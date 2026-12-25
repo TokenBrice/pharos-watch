@@ -326,7 +326,7 @@ Some stablecoins trade so little that CoinGecko's `last_updated_at` is hours to 
 
 `fetchFiatCoinGeckoTokens` in `worker/src/cron/sync-stablecoins/supplemental-assets/fiat-cg.ts` runs a relaxed fallback for CoinGecko-only supplemental assets (USD3 tries step 2 before step 1):
 
-1. Try `resolveSupplementalPrice` first (standard 15-minute gate). An undated quote comes after step 3, never for BUIDL, msUSD, AUSD or M.
+1. Try `resolveSupplementalPrice` first (standard 15-minute gate). An undated quote comes after step 3, never for BUIDL, msUSD or M.
 2. Try the same DefiLlama coins endpoint with an exact `chain:contract` key. Five coins have a reviewed contract: dUSD (Dialectic), svZCHF, sAID (gone from CoinGecko) and USD3 on Ethereum, GLDT on ICP. If they have a `geckoId`, the quote must also pass publication validation, which needs the price cache. Other assets need one unambiguous supported supply contract and no `geckoId`. Accepted quotes have a matching DefiLlama symbol, confidence of at least `0.8` and an upstream timestamp within the 3-hour `defillama-contract` budget. They pass the contract fill-default check across unrelated assets and the shared peg-aware bounds, then publish as `source: "defillama-contract"` or value the on-chain fallback supply.
 3. If that returns null but `cgData[geckoId].usd` is a positive finite number, build a resolution with `source: "coingecko-low-volume"`, `priceConfidence: "fallback"`, and `priceObservedAtMode: "upstream"` from `last_updated_at`; a missing upstream clock rejects the low-volume resolution instead of publishing a local-fetch quote.
 4. NAV/yield-bearing assets (`flags.navToken || flags.yieldBearing`) are never par-valued. An admitted reserve NAV

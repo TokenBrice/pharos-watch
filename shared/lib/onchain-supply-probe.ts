@@ -461,9 +461,6 @@ const XDAI_NATIVE_SUPPLY_ENABLED: boolean = false;
 /** Ripio's minting and distribution wallets, which DefiLlama reports as unreleased. */
 const RIPIO_UNRELEASED_WALLETS = ["0xb6c9e6451a4b4f65249f60de4fd12da1088a2807", "0x7e3022272b9d6386eb36569c8e5b7a2457d48d5c"];
 
-/** Agora's key account for AUSD it holds back, the same address on six chains. */
-const AGORA_RESERVE_WALLET = "0x080f646713bce0da8c08770d407818de47639cf5";
-
 /** Reviewed deployment stock, accounting and supply preference, owned together per asset. */
 export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnchainSupplyPlan>> = {
   // Reviewed 2026-11-12: issuer-identified native share registers. Verified EVM
@@ -800,47 +797,6 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     ],
     canonicalSupplyChain: "ethereum",
     escrowResidual: { escrowAddress: "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd", unattributedChainLabel: "M unattributed bridge escrow" },
-  },
-  // Reviewed 2026-12-24 (DEC-20261224-1, #2813): Agora issues AUSD on each chain itself and holds part of it back. Its own
-  // feed gives total and circulating AUSD per chain and names no wallet. Where AUSD is read, these wallets explain it to the
-  // last digit on Ethereum, Monad, Polygon, Arbitrum, Katana and Solana, and within 0.003 on Avalanche: key account 0x080f...9cf5,
-  // one Solana account, and four AUSD/USDC pairs from Agora's own factory
-  // 0x8468587af422ad440f58a57e955eca6a970b5375. The pairs give depositors no shares, and only Agora's roles can empty
-  // them. 0x4a4593c5d963473a95f0762bd6df4571542af651 has 5,933,912.55 AUSD on four chains and no known owner; Agora
-  // counts it as circulating, and so does this plan. Three chains are not read, 162,633 (0.2%) of the 92,312,759
-  // Agora reports, a reviewed exception of docs/supply-snapshot.md: Sui (105,995.65) needs a holder exclusion its
-  // reader does not have, Injective (55,762.62) has no reader and CORE (875) is not in CHAIN_META, so no catalog row
-  // can be listed below for it. AUSD0 on Plasma (1.5) is a third-party copy, locked in
-  // 0x38b8b7ca28e672018a299b20565aca8cf200c844 on Ethereum, so its row comes out of the Ethereum row and the total
-  // stays. Keep it measured: one copy without a share leaves AUSD's whole LayerZero exposure unpriced.
-  // https://api.agora.finance/v0/metrics
-  // https://github.com/agora-finance/stable-swap-examples
-  "ausd-agora": {
-    preferMcap: true,
-    requireStateClock: true,
-    aggregateContracts: [
-      { chain: "ethereum", excludedHolders: [AGORA_RESERVE_WALLET, "0xa19d9d64ece53a3a85e2c30725d31d09bec157a9"] },
-      ...[
-        supplyProbeChain("monad", { excludedHolders: [AGORA_RESERVE_WALLET, "0xf33286e3222d1c829daceac48c0ec651f6452470"] }),
-        { chain: "immutable-zkevm", rpcUrl: "https://rpc.immutable.com", fallbackRpcUrl: "https://immutable-zkevm.drpc.org" },
-        supplyProbeChain("mantle"),
-        { chain: "polygon", excludedHolders: [AGORA_RESERVE_WALLET, "0x1e0d1a788de8446aa17aa2f59927bf0b4d11c243"] },
-        { chain: "avalanche", excludedHolders: [AGORA_RESERVE_WALLET, "0x12a0d0f4ea75a01c69ed6bfd20aa7d1ef1550458"] },
-        { chain: "solana", excludedTokenAccounts: ["8TPqC5mkCQBz21aM2jEyW5nHAwEYsfos4hmGrisPzzrt"] },
-        supplyProbeChain("katana", { excludedHolders: [AGORA_RESERVE_WALLET] }),
-        { chain: "base" },
-        { chain: "arbitrum", excludedHolders: [AGORA_RESERVE_WALLET] },
-        { chain: "bsc" },
-        supplyProbeChain("plume", { allowZeroSupply: true }),
-        supplyProbeChain("fraxtal", { allowZeroSupply: true }),
-      ].map((leg) => ({ ...leg, addsToCanonical: true as const })),
-      supplyProbeChain("plasma", { allowZeroSupply: true }),
-    ],
-    canonicalSupplyChain: "ethereum",
-    unreadableDeployments: [
-      { chain: "sui", address: "0x2053d08c1e2bd02791056171aab0fd12bd7cd7efad2ab8f6b9c8902f14df2ff2::ausd::AUSD" },
-      { chain: "injective", address: "factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd" },
-    ],
   },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 14,211,413.21 of 18,967,740.33 MUSD belong to Mezo itself.
   // Its bootstrap-loan contract 0x391ecc7ffefc48cff41d0f2bb36e38b82180b993, which TroveManager and

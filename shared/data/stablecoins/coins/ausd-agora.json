@@ -167,23 +167,5 @@
       ]
     }
   },
-  "notices": [
-    {
-      "type": "warning",
-      "title": "One unnamed wallet holds 5.9 million of the counted AUSD",
-      "message": "On December 24, 2026, one wallet held about 5.93 million AUSD on Ethereum, Monad, Avalanche and Polygon. That is about 6% of the supply shown here. No public source says who controls it, so Pharos still counts these tokens. The supply shown here leaves out about 15.9 million AUSD that Agora holds back. It is also about 0.16 million AUSD (0.2%) below the circulating supply that Agora reports, because Pharos cannot read AUSD on Sui, Injective and CORE yet.",
-      "asOf": "2026-12-24",
-      "sources": [
-        {
-          "label": "Etherscan: the unnamed wallet",
-          "url": "https://etherscan.io/address/0x4a4593c5d963473a95f0762bd6df4571542af651"
-        },
-        {
-          "label": "Agora: total and circulating supply per chain",
-          "url": "https://api.agora.finance/v0/metrics"
-        }
-      ]
-    }
-  ],
   "launchDate": "2024-07-07"
 }

@@ -705,20 +705,12 @@ export const SUPPLY_PERIMETER_CHANGES = [
     marketWide: false,
   },
   // === 2026-12-25 issuer and protocol stock (DEC-20261224-1, #2813) ===
-  // msUSD leaves out 23,757,675 tokens that Metronome holds itself (53% of 44,966,870). AUSD leaves out 15,870,637 that
-  // Agora holds back (15% of 108,183,397) and 162,633 on Sui, Injective and CORE that no reader can count yet.
+  // msUSD leaves out 23,757,675 tokens that Metronome holds itself (53% of 44,966,870).
   {
     stablecoinId: "msusd-metronome",
     changedAt: RELEASE_2026_12_25_CHANGED_AT,
     chainIds: ["ethereum", "optimism", "base", "plasma", "hemi"],
     evidenceUrl: "https://etherscan.io/address/0x4c73f025a1947ec770327b9956fc61f535f72c22",
-    marketWide: false,
-  },
-  {
-    stablecoinId: "ausd-agora",
-    changedAt: RELEASE_2026_12_25_CHANGED_AT,
-    chainIds: ["ethereum", "monad", "polygon", "avalanche", "arbitrum", "katana", "solana", "sui", "injective"],
-    evidenceUrl: "https://api.agora.finance/v0/metrics",
     marketWide: false,
   },
   // M keeps its total. Its rows change: Solana loses the old mint's 15,470,452 M, which no bridge deposit covers. Noble's

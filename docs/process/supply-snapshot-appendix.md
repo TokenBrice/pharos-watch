@@ -86,7 +86,7 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `thbill-theo` | $117.4M | $45.0M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, two separate issues. |
 
-Ten coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC; read 2026-12-24).
+Nine coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC; read 2026-12-24).
 
 | Coin | Before | After | Left out, and what stays |
 | --- | ---: | ---: | --- |
@@ -99,7 +99,6 @@ Ten coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GG
 | `idrx-idrx` | $1.00M | $1.11M | The issuer's minter Safe on six chains (13.63 billion). 20,563,863,278 stay, 77,853,244.27 of them on the retired Solana mint that IDRX still redeems. |
 | `myrc-blox` | $1.52M | $0.54M | 4,098,013.95 in one wallet, by ruling. 2,267,284.24 stay. |
 | `msusd-metronome` | $37.4M | $17.6M | 23,757,675.31: Metronome's own vault (18,167,383.68), the unlent part of its Morpho vault (5,162,101.00), a second strategy and its Safes. Borrowed msUSD and pool positions stay. |
-| `ausd-agora` | $108.0M | $92.0M | 15,870,636.55 that Agora holds back. One unnamed wallet with 5,933,912.55 stays. Sui, Injective and CORE are not read: 162,633, 0.2% of Agora's 92,312,759. |
 
 USDQ follows [DefiLlama](#defillama-perimeter-reviews).
 
