@@ -30,7 +30,7 @@ import {
   countFallbackCoingeckoAssets,
 } from "./metadata";
 import { isAbortResult, runDepegPipeline, type DepegPipelineResult } from "./post-enrichment";
-import { COMMITTED_PUBLICATION_ABORT_REASON } from "../../lib/cron-result";
+import { COMMITTED_PUBLICATION_ABORT_REASON, createCronResult, type CronMetadataRecord } from "../../lib/cron-result";
 import {
   abortResult,
   returnIfAborted,
@@ -38,10 +38,10 @@ import {
   reportStablecoinsStage,
   type StablecoinsStalenessSummary,
 } from "./runtime";
-import { buildSyncMetadata, type CronResult, type PreviousStablecoinsCacheState, type StablecoinsFxSelection } from "./shared";
+import { createDegradedSyncResult, type CronResult, type PreviousStablecoinsCacheState, type StablecoinsFxSelection } from "./shared";
 import { isFallbackBackedTrackedBaseline, queueTrackedAdditionsNotice } from "./telegram-tracked-additions";
 import type { PeggedAsset } from "./enrich-prices";
-import { persistChainDropoutState, type SupplyChainGuardResult } from "./chain-dropout-guard";
+import { serializeChainDropoutState, type SupplyChainGuardResult } from "./chain-dropout-guard";
 
 type MainMetadataInput = Omit<
   Parameters<typeof buildStablecoinsSyncResult>[0],
@@ -227,19 +227,13 @@ export async function runStablecoinsPostIntakePublication(
   const rowsDropped = input.metadata.path === "main" ? input.metadata.input.droppedMalformedAssets : 0;
   const sourceCoverage = main ? { defillama: true } : { defillama: false, coingeckoFallbackAssets: rowsRead };
   const fallbackMode = main ? null : "coingecko-supply-fallback";
-  const blockedResult = (summary: StablecoinsStalenessSummary): CronResult => ({
-    status: "degraded",
-    itemCount: input.assets.length,
-    metadata: buildSyncMetadata({
-      rowsRead, rowsWritten: 0, rowsDropped, sourceCoverage,
-      fallbackMode: main ? "stale-prices-blocked" : "coingecko-supply-fallback-stale-blocked",
-      validationFailures: 1,
-      stalenessWarning: true, priceStaleness: summary, staleWriteBlocked: true,
-      upstreamFetchOk: main, payloadAccepted: false, cacheWriteSucceeded: false, depegPipelineSucceeded: false,
-    }, {
-      cacheWriteMode: "no-write",
-      capabilities: { stablecoinsCache: false, depegPipeline: false },
-    }),
+  const blockedResult = (summary: StablecoinsStalenessSummary) => createDegradedSyncResult(input.assets.length, {
+    reason: "stablecoins-prices-severely-stale",
+    rowsRead, rowsWritten: 0, rowsDropped, sourceCoverage,
+    fallbackMode: main ? "stale-prices-blocked" : "coingecko-supply-fallback-stale-blocked",
+    validationFailures: 1,
+    stalenessWarning: true, priceStaleness: summary, staleWriteBlocked: true,
+    upstreamFetchOk: main, payloadAccepted: false, cacheWriteSucceeded: false, depegPipelineSucceeded: false,
   });
   const staleness = await checkStablecoinsPriceStaleness({
     previousAssetsById: input.previousAssetsById,
@@ -285,7 +279,9 @@ export async function runStablecoinsPostIntakePublication(
     labels.cacheValidationProgressMessage,
     { itemsDone: input.assets.length, itemsTotal: input.assets.length },
   );
+  const guardState = input.supplyChainGuard && serializeChainDropoutState(input.supplyChainGuard);
   const cacheResult = await validateAndWriteStablecoinsCache({
+    chainDropoutState: guardState && "value" in guardState ? guardState.value : undefined,
     assets: input.assets,
     fxFallbackRates: input.fxFallbackRates,
     fxReferenceObservations: input.fxReferenceObservations,
@@ -340,6 +336,7 @@ export async function runStablecoinsPostIntakePublication(
           responseReadyCacheError: cacheResult.responseReadyCacheError,
           depegPipelineSucceeded: depegResult != null && !depegResult.depegHeldReason && depegResult.depegErrorCount === 0,
           previousActivePriceCoverage: input.previousActivePriceCoverage,
+          supplyChainGuardStateMissing: guardState && "missingReason" in guardState ? guardState.missingReason : undefined,
         })
       : buildFallbackStablecoinsSyncResult({
           ...input.metadata.input, ...completion,
@@ -376,26 +373,22 @@ export async function runStablecoinsPostIntakePublication(
     const capabilities = readRecord(metadata?.capabilities);
     if (!metadata || !capabilities) throw new Error("sync-stablecoins published result metadata is malformed");
     const interruptedMetadata = readRecord(JSON.parse(interrupted.metadata ?? "{}"));
-    return {
+    return createCronResult({
       ...result, aborted: true, status: "degraded",
-      metadata: JSON.stringify({
+      metadata: {
         ...metadata,
         ...(metadata.reason ? { preAbortReason: metadata.reason } : {}),
         reason: COMMITTED_PUBLICATION_ABORT_REASON, stage: interruptedMetadata?.stage, detail: interruptedMetadata?.detail,
         depegPipelineSucceeded: depegResult != null && metadata.depegPipelineSucceeded,
         capabilities: { ...capabilities, depegPipeline: depegResult != null && capabilities.depegPipeline },
-      }),
-    };
+      } as unknown as CronMetadataRecord & { reason: string },
+    });
   };
 
   try {
     if (input.signal?.aborted) return publishedAbort();
     await seedAbsentActivePriceCoverageMarketCaps(input.db, activePriceCoverage, Math.floor(Date.now() / 1000));
     const admittedAssetIds = new Set(input.assets.map((asset) => asset.id));
-
-    if (input.supplyChainGuard) {
-      await persistChainDropoutState(input.db, input.supplyChainGuard, input.syncStartSec, input.signal);
-    }
 
     await reportStablecoinsStage(
       input.reportProgress,

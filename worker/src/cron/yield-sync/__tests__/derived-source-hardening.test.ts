@@ -7,6 +7,7 @@ import { YIELD_ADAPTER_MANIFEST } from "../../../lib/yield-config/yield-config";
 import { fetchOnChainRates } from "../sources-rpc";
 import { makeChainRpcs } from "../../../test-helpers/chain-rpc-fixtures.test-support";
 import { ON_CHAIN_RATE_CONFIGS, INTENTIONAL_GAP_REASONS } from "../../../lib/yield-config/yield-config-rate-sources";
+import { YIELD_POOL_MAP } from "../../../lib/yield-config/yield-config-pools";
 import { isPriceDerivedYieldEligible } from "../../../lib/yield-config/yield-config-registry";
 import { appendLinkedVariantParentYieldSources } from "../resolve-linked-variants";
 import { resolveTrackedYieldSources } from "../resolve-observations";
@@ -40,15 +41,15 @@ function benchmarks() {
   return { ...registry, USD: usd, USD_EFFR: { ...usd, key: "USD_EFFR" as const, rate: 3.6 } };
 }
 
-async function resolve(product = benchmarks().USD, price = 1.001, previousRate = 1, dlPools: ReturnType<typeof makeDlYieldPool>[] = []) {
+async function resolve(product = benchmarks().USD, price = 1.001, previousRate = 1, dlPools: ReturnType<typeof makeDlYieldPool>[] = [], id = "sdai-sky") {
   const db = mockD1([
-    { match: "pharos:yield-sync:tier1-previous-rate", rows: [{ stablecoin_id: "sdai-sky", exchange_rate: previousRate, recorded_at: now - 7 * DAY_SECONDS }] },
+    { match: "pharos:yield-sync:tier1-previous-rate", rows: [{ stablecoin_id: id, exchange_rate: previousRate, recorded_at: now - 7 * DAY_SECONDS }] },
     { match: "yield-sync:price-anchor", rows: [{ price: 1, price_observed_at: now - 30 * DAY_SECONDS }] },
     { match: "yield-sync:price-latest", rows: [{ price, price_observed_at: now }] },
   ]);
   const riskFreeRates = { ...benchmarks(), USD: product };
   const result = await resolveTrackedYieldSources({ db, startSec: now, sevenDaysAgoSec: now - 7 * DAY_SECONDS,
-    dlPools, onChainRates: new Map([["sdai-sky", { rate: 1, sourceObservedAt: now }]]), safetyScores: new Map(), riskFreeRates });
+    dlPools, onChainRates: new Map([[id, { rate: 1, sourceObservedAt: now }]]), safetyScores: new Map(), riskFreeRates });
   return { ...result, riskFreeRates };
 }
 
@@ -194,6 +195,18 @@ describe("derived source admission", () => {
       expect(row.provenance).not.toHaveProperty("benchmarkFreshness");
     } else {
       expect(goldSources).toEqual([]);
+    }
+  });
+
+  it("asks the price only about a DeFiLlama 0%, never a measured on-chain 0%", async () => {
+    vi.useFakeTimers().setSystemTime(now * 1000);
+    const idle = "susde-ethena";
+    const zero = makeDlYieldPool({ pool: YIELD_POOL_MAP[idle], symbol: "SUSDE", apy: 0, apyBase: 0 });
+    // Without a prior rate the on-chain row is a seed, so only DeFiLlama's 0% was measured.
+    for (const [previousRate, dlPools, asksPrice] of [[1, [], false], [1, [zero], false], [0, [zero], true]] as const) {
+      const rows = (await resolve(undefined, 1.001, previousRate, [...dlPools], idle)).resolved.filter(({ id }) => id === idle);
+      expect(rows.some((row) => row.yield?.sourceKey === `onchain:${idle}` && row.yield.currentApy === 0)).toBe(true);
+      expect(rows.some((row) => row.yield?.dataSource === "price-derived")).toBe(asksPrice);
     }
   });
 

@@ -33,6 +33,7 @@ const PRICE_REFRESH_POLICY = {
   // A pool read has no market clock (R3/R6), so a screened quote is clocked only by the newest
   // exact-pair CoinGecko trade at or above the dust floor. Trade probes are one request per pool:
   // 40 at ~0.5 s plus 250 ms pacing fit inside the shared budget/deadline checks; the rest defer.
+  // Best pools and second-protocol pools share the cap one-for-one.
   maxTradeRequests: 40,
   minTradeUsd: 1_000,
   // Trade prices are execution prints (fees/slippage); a qualifying print must sit within this band of the screened pool quote.
@@ -84,6 +85,7 @@ interface Probe {
   network: string;
   tokenIds: string[];
   poolReadAt: number;
+  /** 0: a coin's best-supported pool. 1: its best pool on another protocol. 2+: everything else. */
   rank: number;
   support: number;
   entries: ProbeEntry[];
@@ -254,6 +256,7 @@ export async function refreshPoolPrices(input: RefreshGraph & {
     demand: measurePriceRefreshDemand(input, plan),
     requests: 0,
     tradeRequests: 0,
+    secondProtocolTradeRequests: 0,
     breakerWrites: 0,
     refreshed: 0,
     unchangedByReason: {} as Record<string, number>,
@@ -445,17 +448,28 @@ export async function refreshPoolPrices(input: RefreshGraph & {
       }
     }
   }
-  // Each coin's best-supported screened pool is probed before any coin's second (then support, then oldest clock).
-  const byCoin = new Map<string, Array<{ probe: Probe; support: number }>>();
+  // Ranking every coin's best pool first spent the whole cap before any second protocol was read, so no coin
+  // could gain a second price lane. Alternate the two queues (each by support, then oldest clock), then the rest.
+  const byCoin = new Map<string, Array<{ probe: Probe; support: number; protocol: string }>>();
   for (const probe of probes.values()) for (const entry of probe.entries) {
     const rows = byCoin.get(entry.contributor.stablecoinId) ?? [];
-    rows.push({ probe, support: entry.support });
+    rows.push({ probe, support: entry.support, protocol: entry.contributor.evidence.protocol });
     byCoin.set(entry.contributor.stablecoinId, rows);
   }
   for (const rows of byCoin.values()) {
-    rows.sort((a, b) => b.support - a.support).forEach((row, rank) => { row.probe.rank = Math.min(row.probe.rank, rank); });
+    rows.sort((a, b) => b.support - a.support);
+    const secondProtocol = rows.findIndex((row) => row.protocol !== rows[0]!.protocol);
+    for (const [index, { probe }] of rows.entries()) {
+      probe.rank = Math.min(probe.rank, index === 0 ? 0 : index === secondProtocol ? 1 : index + 1);
+    }
   }
-  const ranked = [...probes.values()].sort((a, b) => a.rank - b.rank || b.support - a.support || oldestFirst(a.candidate, b.candidate));
+  const ordered = [...probes.values()].sort((a, b) => a.rank - b.rank || b.support - a.support || oldestFirst(a.candidate, b.candidate));
+  const [bestPools, secondProtocolPools] = [0, 1].map((rank) => ordered.filter((probe) => probe.rank === rank));
+  const ranked = [
+    ...Array.from({ length: Math.max(bestPools!.length, secondProtocolPools!.length) },
+      (_, index) => [bestPools![index], secondProtocolPools![index]]).flat().filter((probe) => probe !== undefined),
+    ...ordered.filter((probe) => probe.rank > 1),
+  ];
   function admitTrade(probe: Probe, entry: ProbeEntry, trades: readonly CgPoolTrade[], nowSec: number): string | null {
     const scoped = (id: string) => canonicalExitRouteScopedId(probe.candidate.chain, id);
     const [tracked, counter] = entry.side === "base" ? probe.tokenIds : [...probe.tokenIds].reverse();
@@ -493,6 +507,7 @@ export async function refreshPoolPrices(input: RefreshGraph & {
     });
     summary.requests++;
     summary.tradeRequests++;
+    if (probe.rank === 1) summary.secondProtocolTradeRequests++;
     let result: CgPoolTradesResult;
     let transportReason = "coingecko-transport-failure";
     try {

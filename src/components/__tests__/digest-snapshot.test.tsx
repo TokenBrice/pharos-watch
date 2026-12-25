@@ -77,7 +77,7 @@ describe("DigestSnapshot", () => {
     expect(container.textContent).not.toContain("pipeline gap");
   });
   it("prints rounded scores, labelled reason codes and duplicate symbols without debug syntax", () => {
-    const coin = { symbol: "USDA", grade: "C", score: 47.81, pillars: { backing: { score: 53.239999999999995 }, exit: { score: 42.54 }, control: { score: 60 } }, reasonCodes: ["missing-reserve-composition"], caps: [], bindingCap: null };
+    const coin = { symbol: "USDA", grade: "C", score: 47.81, pillars: { backing: { score: 53.239999999999995 }, exit: { score: 42.54 }, control: { score: 60 } }, reasonCodes: ["peg-price-unavailable-adverse-history"], caps: [], bindingCap: null };
     mockSnapshot({
       totalMcapUsd: 250e9,
       safetyScores: { model: "v9", mentionedCoins: [coin, { ...coin, score: 30 }], gradeDistribution: { C: 2 }, provenance: { ...makeReportCardsV9Response().safetyScoreIdentity, methodologyVersion: "10.0", publishedAt: 1_756_684_800 } },
@@ -85,10 +85,10 @@ describe("DigestSnapshot", () => {
     });
     const text = render(<DigestSnapshot date="2026-09-01" />).container.textContent ?? "";
     expect(text).toContain("backing 53.2, exit 42.5, control 60");
-    expect(text).toContain("Reserve composition not published");
+    expect(text).toContain("No trusted price, and the peg record is adverse");
     expect(text).toContain("12.35% APY");
     expect(text).toContain("Negative trend");
-    expect(text).not.toMatch(/=|missing-reserve-composition|negative-trend/);
+    expect(text).not.toMatch(/=|peg-price-unavailable|negative-trend/);
   });
 
   it("keeps the edition's captured depeg count when the day-overlap query returns other episodes", () => {
@@ -112,7 +112,8 @@ describe("DigestSnapshot", () => {
       totalMcapUsd: 1e9, activeDepegCount: 1,
       topDepegs: [{ stablecoinId: "usdc-circle", symbol: "USDC", bps: -5000, currentBps: -100, severityBasis: "current", mcapUsd: 1e8 }],
       redemptionBackstops: [{ stablecoinId: "usdc-circle", symbol: "USDC", effectiveExitScore: 92, immediateCapacityUsd: 5e8, immediateCapacityRatio: 0.5 }],
-      dataNotes: ["Partial band-stable coverage"],
+      dataNotes: ["mint-burn-gauge-valuation-partial-band-stable: 3 weighted coin(s) withheld; band holds", "future-note: kept detail"],
+      degradedSources: ["mint-burn-gauge-stale", "mint-burn-gauge-read", "yield-anomalies-query"],
     });
     render(<DigestSnapshot date="2026-09-01" />);
     const links = screen.getAllByText("USDC");
@@ -121,7 +122,9 @@ describe("DigestSnapshot", () => {
     expect(row.textContent).toContain("-100 bps below peg");
     expect(row.textContent).toContain("historical peak -5000 bps");
     expect(row.textContent).not.toContain("-5000 bps below peg");
-    expectText("Partial band-stable coverage");
+    expectText("The mint and burn gauge leaves out 3 coins because the US dollar valuation of their flows is incomplete. Its band would be the same with them.");
+    expectText("Kept detail");
+    expectText("Incomplete inputs at capture: mint and burn flows, yields");
   });
 
   it("labels a peak fallback and legacy capture as historical with current unavailable", () => {

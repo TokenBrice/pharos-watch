@@ -569,7 +569,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At Base block 73947596, the messenger had a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On Base the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On Base the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers itself, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-22",
         "observedBlock": 73947596,
@@ -780,7 +780,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At Robinhood Chain block 144498115, the messenger had a 7,500 PAXG rolling capacity and a refill of about 0.087 PAXG per second, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On Robinhood Chain the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On Robinhood Chain the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers itself, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-23",
         "observedBlock": 144498115,

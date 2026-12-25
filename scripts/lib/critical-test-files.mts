@@ -152,6 +152,21 @@ function buildCriticalCoverageOptions(criticalFiles: readonly string[], maxWorke
   ];
 }
 
+/**
+ * Advisory PR scope: measure `sources` with only the tests that import them.
+ * Indirect hits from other owners are missing, so a source at its floor is
+ * conclusive and a shortfall still needs the weekly full-owner run.
+ */
+export function buildTouchedCoverageArgs(
+  sources: readonly string[],
+  { ownership = CRITICAL_OWNERSHIP, exists, maxWorkers }: Pick<CriticalCoverageBuildOptions, "ownership" | "exists" | "maxWorkers"> = {},
+): { args: string[]; tests: string[] } {
+  const tests = collectOwningTests(sources, ownership);
+  if (tests.length === 0) throw new Error("Empty critical coverage test selection");
+  assertExecutableTestFiles(tests, { exists });
+  return { args: ["run", ...buildCriticalCoverageOptions(sources, maxWorkers), ...tests], tests };
+}
+
 export function buildCriticalContractTestArgs(extraArgs: readonly string[] = []): string[] {
   assertExecutableTestFiles(CRITICAL_CONTRACT_TEST_FILES);
   return ["run", ...CRITICAL_CONTRACT_TEST_FILES, ...extraArgs];

@@ -13,6 +13,7 @@ import { formatCurrency, formatAddress, formatPercentChange, formatScore } from 
 import { getNetColor } from "@shared/lib/classification/flows";
 import { PSI_BAND_CLASSES, type ConditionBand } from "@shared/lib/classification";
 import { buildStablecoinUrl } from "@shared/lib/urls";
+import { formatDegradedInputs, formatDigestDataNote } from "@shared/lib/digest-data-notes";
 import type { DigestSnapshotInputData, DigestSnapshotResponse, DigestWeeklySnapshotSummary } from "@shared/types/digest";
 import type { DepegEvent } from "@shared/types/peg";
 import { Activity, ArrowDownUp, BarChart3, CheckCircle, Compass, ImageOff, Layers, Shield, ShieldBan, ShieldCheck, TrendingUp, TriangleAlert } from "lucide-react";
@@ -615,13 +616,13 @@ function DigestSnapshotContent({ date, hideAtAGlance }: { date: string; hideAtAG
                 {dataNotes.length > 0 && (
                   <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
                     {dataNotes.map((note, index) => (
-                      <li key={index}>{note}</li>
+                      <li key={index}>{formatDigestDataNote(note)}</li>
                     ))}
                   </ul>
                 )}
                 {degradedSources.length > 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Degraded inputs at capture: <span className="font-mono">{degradedSources.join(", ")}</span>
+                    Incomplete inputs at capture: {formatDegradedInputs(degradedSources).join(", ")}
                   </p>
                 )}
               </div>

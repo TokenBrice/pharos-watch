@@ -215,3 +215,17 @@ jobs:
             --title "chore(v9): refresh CDP shock-coverage measurements" \
             --body "$PR_BODY" \
             --auto-merge
+
+  incident:
+    needs: [targets, measure, refresh, freshness]
+    # The morning freshness check can open this issue; only a completed refresh closes it.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || needs.refresh.result == 'success') }}
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/upsert-incident-issue.yml
+    with:
+      key: shock-coverage-refresh
+      title: Shock coverage refresh failed
+      outcome: ${{ needs.refresh.result == 'success' && 'success' || 'failure' }}
+      runbook: docs/process/shock-coverage-refresh.md

@@ -14,9 +14,7 @@ import { dewsCache, dewsCoin, makeDb, publishShapedRankingsPayload } from "./com
 import * as publishedMintBurn from "../../lib/mint-burn-published-gauge";
 
 vi.mock("@shared/lib/stablecoins/registry", async () => {
-  const actual = await vi.importActual<typeof import("@shared/lib/stablecoins/registry")>(
-    "@shared/lib/stablecoins/registry",
-  );
+  const actual = await vi.importActual<typeof import("@shared/lib/stablecoins/registry")>("@shared/lib/stablecoins/registry");
   return { ...actual, FROZEN_IDS: new Set<string>() };
 });
 
@@ -40,23 +38,14 @@ vi.mock("@shared/lib/psi-eligible", () => {
 
 vi.mock("@shared/lib/peg-rates", async (importOriginal) => ({
   ...await importOriginal<typeof import("@shared/lib/peg-rates")>(),
-  derivePegRates: vi.fn(() => ({
-    rates: { peggedUSD: 1 },
-    sources: { peggedUSD: "median" },
-    counts: { peggedUSD: 1 },
-  })),
+  derivePegRates: vi.fn(() => ({ rates: { peggedUSD: 1 }, sources: { peggedUSD: "median" }, counts: { peggedUSD: 1 } })),
   getPegReference: vi.fn((pegType: string, rates: Record<string, number>) => rates[pegType] ?? 1),
-  normalizePegType: vi.fn((pegType: string | undefined) =>
-    pegType === "peggedBRL" ? "peggedREAL" : pegType,
-  ),
+  normalizePegType: vi.fn((pegType: string | undefined) => pegType === "peggedBRL" ? "peggedREAL" : pegType),
 }));
 
 vi.mock("../../lib/db", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../lib/db")>();
-  return {
-    ...actual,
-    batchExecute: vi.fn(async () => {}),
-  };
+  return {...actual, batchExecute: vi.fn(async () => {}) };
 });
 
 vi.mock("../../lib/db-cache", async (importOriginal) => ({
@@ -67,14 +56,7 @@ vi.mock("../../lib/db-cache", async (importOriginal) => ({
   writeFreshnessSentinel: vi.fn(async () => {}),
 }));
 
-vi.mock("../../lib/dews", () => ({
-  computeDEWS: vi.fn(() => ({
-    score: 12,
-    band: "CALM",
-    signals: {},
-    amplifiers: { psi: 1, contagion: 1 },
-  })),
-}));
+vi.mock("../../lib/dews", () => ({ computeDEWS: vi.fn(() => ({ score: 12, band: "CALM", signals: {}, amplifiers: { psi: 1, contagion: 1 } })) }));
 
 import { getCache, writeFreshnessSentinel } from "../../lib/db-cache";
 import { computeDEWS } from "../../lib/dews";
@@ -140,6 +122,17 @@ async function seededStressDb(ids: string[]) {
 const onCacheRead = (read: (key: Parameters<typeof getCache>[1]) => ReturnType<typeof getCache>) =>
   vi.mocked(getCache).mockImplementation(async (_db, key) => read(key));
 
+/** Serves one stablecoins payload; `pointer` overrides what the published-generation key returns. */
+const serveStablecoins = (payload: unknown, pointer = payload) => onCacheRead(async (key) =>
+  (key === "dews:bootstrap-complete" ? null : key === "dews:published-generation" ? pointer : payload) as never);
+const publishedPointer = (updatedAt: number) => ({
+  value: JSON.stringify({
+    updatedAt, source: "compute-dews", publishStatus: "published",
+    coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdt-tether"]),
+  }),
+  updatedAt,
+});
+
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 const runMetadata = (result: Awaited<ReturnType<typeof computeAndStoreDEWS>>) => JSON.parse(result.metadata ?? "{}");
 
@@ -163,11 +156,7 @@ describe("computeAndStoreDEWS", () => {
     vi.mocked(derivePegRates).mockClear();
     vi.mocked(writeFreshnessSentinel).mockClear();
     vi.spyOn(publishedMintBurn, "readPublishedMintBurnGauge").mockResolvedValue({ kind: "unavailable", reason: "missing" });
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete") return null;
-      if (key === "dews:published-generation") return null;
-      return dewsCache([dewsCoin()], { fxFallbackRates: { peggedEUR: 1.08 } }) as never;
-    });
+    serveStablecoins(dewsCache([dewsCoin()], { fxFallbackRates: { peggedEUR: 1.08 } }), null);
   });
 
   it.each([
@@ -178,13 +167,9 @@ describe("computeAndStoreDEWS", () => {
   ] as const)("publishes DEWS without the amplifier for inadmissible PSI %s", async (_label, offset, reason) => {
     const nowSec = nowSeconds();
     const storedAt = offset == null ? null : nowSec + offset;
-    const result = await runWithInputs({
-      psiSample: storedAt == null ? null : { score: 0, stored_at: storedAt },
-    });
+    const result = await runWithInputs({ psiSample: storedAt == null ? null : { score: 0, stored_at: storedAt } });
     const metadata = runMetadata(result);
-    expect(metadata.dependencies.psi).toMatchObject({
-      updatedAt: storedAt, freshnessBudgetSec: 3600, reason,
-    });
+    expect(metadata.dependencies.psi).toMatchObject({ updatedAt: storedAt, freshnessBudgetSec: 3600, reason });
     expectScoringInput({ psiScore: reason == null ? 0 : null });
     // PSI requires a fresh DEWS generation, so holding here would deadlock both producers.
     expect(metadata.publicationPointerWritten).toBe(true);
@@ -216,9 +201,7 @@ describe("computeAndStoreDEWS", () => {
     });
     if (reason !== null) {
       expect(result.status).toBe("degraded");
-      expect(metadata.sourceFailures).toContainEqual({
-        source: "stablecoins-cache", reason: `stablecoins-cache-${reason}`,
-      });
+      expect(metadata.sourceFailures).toContainEqual({ source: "stablecoins-cache", reason: `stablecoins-cache-${reason}` });
       expect(metadata.publicationPointerWritten).toBe(false);
       expect(metadata.freshnessSentinelPublished).toBe(false);
       expect(vi.mocked(writeFreshnessSentinel)).not.toHaveBeenCalled();
@@ -234,22 +217,16 @@ describe("computeAndStoreDEWS", () => {
     const { sqlite, db } = sqliteFixtures.open();
     const nowSec = nowSeconds();
     const acceptedAt = nowSec - 1800;
-    const pointer = JSON.stringify({
-      updatedAt: acceptedAt, source: "compute-dews", publishStatus: "published",
-    });
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-      .run("dews:published-generation", pointer, acceptedAt);
+    const pointer = JSON.stringify({ updatedAt: acceptedAt, source: "compute-dews", publishStatus: "published" });
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("dews:published-generation", pointer, acceptedAt);
     sqlite.prepare(`INSERT INTO stress_signal_publication_rows
       (stablecoin_id, computed_at, score, band, signals_json) VALUES (?, ?, 22, 'WATCH', '{}')`)
       .run("usdt-tether", acceptedAt);
-    vi.mocked(getCache).mockResolvedValue({
-      ...dewsCache(), updatedAt: nowSec - DEWS_STABLECOINS_FRESHNESS_BUDGET_SEC - 1,
-    });
+    vi.mocked(getCache).mockResolvedValue({...dewsCache(), updatedAt: nowSec - DEWS_STABLECOINS_FRESHNESS_BUDGET_SEC - 1 });
     await computeAndStoreDEWS(db);
     expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get("dews:published-generation"))
       .toEqual({ value: pointer, updated_at: acceptedAt });
-    expect(sqlite.prepare("SELECT computed_at, score FROM stress_signal_publication_rows").all())
-      .toEqual([{ computed_at: acceptedAt, score: 22 }]);
+    expect(sqlite.prepare("SELECT computed_at, score FROM stress_signal_publication_rows").all()).toEqual([{ computed_at: acceptedAt, score: 22 }]);
     expect(vi.mocked(writeFreshnessSentinel)).not.toHaveBeenCalled();
   });
 
@@ -260,10 +237,7 @@ describe("computeAndStoreDEWS", () => {
     const real = await vi.importActual<typeof DewsModule>("../../lib/dews");
     const previous = vi.mocked(computeDEWS).getMockImplementation()!;
     vi.mocked(computeDEWS).mockImplementation(real.computeDEWS);
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete" || key === "dews:published-generation") return null;
-      return dewsCache([dewsCoin({ price: 1, priceSource, priceObservedAtMode })]) as never;
-    });
+    serveStablecoins(dewsCache([dewsCoin({ price: 1, priceSource, priceObservedAtMode })]), null);
     try {
       await runWithInputs({ dexPriceRows: [] });
       const reading = vi.mocked(computeDEWS).mock.results[0]?.value as DEWSResult | null;
@@ -290,29 +264,19 @@ describe("computeAndStoreDEWS", () => {
     const result = await runWithInputs({ dexMethodologyVersion: current, dexHistoryMethodologyVersion: historical });
 
     expect(result.itemCount).toBe(1);
-    expectScoringInput({
-      stablecoinId: "usdt-tether",
-      liquidityScore7dAgo: 73,
-      tvl7dAgo,
-    });
+    expectScoringInput({ stablecoinId: "usdt-tether", liquidityScore7dAgo: 73, tvl7dAgo });
   });
 
   it("excludes delisted and quarantined cache rows from DEWS coverage", async () => {
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete" || key === "dews:published-generation") return null;
-      return dewsCache([
+    serveStablecoins(dewsCache([
         dewsCoin(),
         usdHistory("bfusd-binance", "BFUSD", 1_000_000, 1_000_000, 1_000_000),
         usdHistory("benji-franklin-templeton", "BENJI", 1_000_000, 1_000_000, 1_000_000),
-      ], { fxFallbackRates: { peggedEUR: 1.08 } }) as never;
-    });
+    ], { fxFallbackRates: { peggedEUR: 1.08 } }), null);
 
     const result = await runWithInputs();
-    const metadata = runMetadata(result) as { sourceCoverage: Record<string, number> };
-    const derivePegRateCalls = vi.mocked(derivePegRates).mock.calls;
-    const pegAssets = derivePegRateCalls[derivePegRateCalls.length - 1]?.[0] ?? [];
-
-    expect(pegAssets.map((asset) => asset.id)).toEqual(["usdt-tether"]);
+    const metadata = runMetadata(result);
+    expect(vi.mocked(derivePegRates).mock.lastCall?.[0].map((asset) => asset.id)).toEqual(["usdt-tether"]);
     expect(metadata.sourceCoverage.stablecoins).toBe(1);
   });
 
@@ -323,20 +287,11 @@ describe("computeAndStoreDEWS", () => {
     expect(result.itemCount).toBe(1);
     expect(writeFreshnessSentinel).toHaveBeenCalledTimes(1);
     expect(writeFreshnessSentinel).toHaveBeenCalledWith(expect.anything(), "dews", nowSeconds(), `dews:${nowSeconds()}`, undefined);
-    const metadata = runMetadata(result) as {
-      d1Cost?: { rowsWritten: number; coverage: string; reasons: string[] };
-      freshnessSentinelPublished: boolean;
-      publicationPointerWritten: boolean;
-      publishedGeneration: number | null;
-      currentGenerationRows: number;
-      latestGenerationRows: number | null;
-    };
-    expect(metadata.freshnessSentinelPublished).toBe(true);
-    expect(metadata.publicationPointerWritten).toBe(true);
-    expect(metadata.publishedGeneration).toBe(nowSeconds());
-    expect(metadata.currentGenerationRows).toBe(1);
-    expect(metadata.latestGenerationRows).toBe(1);
-    expect(metadata.d1Cost?.reasons).toContain("outer-cron-lifecycle-excluded");
+    expect(runMetadata(result)).toMatchObject({
+      freshnessSentinelPublished: true, publicationPointerWritten: true, publishedGeneration: nowSeconds(),
+      currentGenerationRows: 1, latestGenerationRows: 1,
+      d1Cost: { reasons: expect.arrayContaining(["outer-cron-lifecycle-excluded"]) },
+    });
   });
 
   it("does not publish the DEWS freshness sentinel for zero-result runs", async () => {
@@ -345,14 +300,8 @@ describe("computeAndStoreDEWS", () => {
 
     expect(result.itemCount).toBe(0);
     expect(result.status).toBe("degraded");
-    expect(runMetadata(result).reason).toBe("dews-no-publishable-assets");
     expect(writeFreshnessSentinel).not.toHaveBeenCalled();
-    const metadata = runMetadata(result) as {
-      rowsWritten: number;
-      freshnessSentinelPublished: boolean;
-    };
-    expect(metadata.rowsWritten).toBe(0);
-    expect(metadata.freshnessSentinelPublished).toBe(false);
+    expect(runMetadata(result)).toMatchObject({ reason: "dews-no-publishable-assets", rowsWritten: 0, freshnessSentinelPublished: false });
   });
 
   it("passes cached fxFallbackRates into peg-rate derivation", async () => {
@@ -363,31 +312,17 @@ describe("computeAndStoreDEWS", () => {
 
   it("preserves explicit zero supply-history anchors for DEWS scoring", async () => {
     const now = nowSeconds();
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete") return null;
-      return dewsCache([dewsCoin({
-        circulatingNative: 100_000_000,
-        supplyObservedAt: now,
-        supplySource: "onchain-circulating-supply",
-      })]) as never;
-    });
+    serveStablecoins(dewsCache([dewsCoin({ circulatingNative: 100_000_000, supplyObservedAt: now, supplySource: "onchain-circulating-supply" })]));
     const day = Math.floor(now / 86_400) * 86_400;
     await runWithInputs({ nativeHistoryRows: [1, 7].map((offset) => {
       const snapshotDate = day - offset * 86_400;
       return {
         stablecoin_id: "usdt-tether", snapshot_date: snapshotDate, circulating_native: 0,
-        supply_provenance: JSON.stringify({
-          supplySource: "onchain-circulating-supply", supplyObservedAt: snapshotDate, supplyChainGuard: null,
-        }),
+        supply_provenance: JSON.stringify({ supplySource: "onchain-circulating-supply", supplyObservedAt: snapshotDate, supplyChainGuard: null }),
       };
     }) });
 
-    expectScoringInput({
-      stablecoinId: "usdt-tether",
-      circulatingCurrent: 100_000_000,
-      circulatingPrevDay: 0,
-      circulatingPrevWeek: 0,
-    });
+    expectScoringInput({ stablecoinId: "usdt-tether", circulatingCurrent: 100_000_000, circulatingPrevDay: 0, circulatingPrevWeek: 0 });
   });
 
   it.each([
@@ -396,18 +331,13 @@ describe("computeAndStoreDEWS", () => {
     // Undated non-USD lookbacks are dollar caps.
     [false, "eurc-euro-coin", null, null],
   ] as const)("uses legacy USD stock without native history (clock %s, %s)", async (hasClock, id, day, week) => {
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete") return null;
-      return dewsCache([dewsCoin({
+    serveStablecoins(dewsCache([dewsCoin({
         id, pegType: id === "usdt-tether" ? "peggedUSD" : "peggedEUR", circulatingNative: 90_000_000,
         supplyObservedAt: hasClock ? nowSeconds() : undefined,
-      })]) as never;
-    });
+    })]));
     await runWithInputs();
 
-    expectScoringInput({
-      stablecoinId: id, circulatingCurrent: 100_000_000, circulatingPrevDay: day, circulatingPrevWeek: week,
-    });
+    expectScoringInput({ stablecoinId: id, circulatingCurrent: 100_000_000, circulatingPrevDay: day, circulatingPrevWeek: week });
   });
 
   it("withholds EURC carry velocity while publishing the dated USD comparison", async () => {
@@ -443,22 +373,9 @@ describe("computeAndStoreDEWS", () => {
   it("keeps a mature mint/burn baseline when a fresh 24h row is quiet", async () => {
     const nowSec = nowSeconds();
     await runWithInputs({
-      mintBurn24hRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          total_burn: 0,
-          total_mint: 0,
-          latest_hour_ts: nowSec - 3600,
-        },
-      ],
+      mintBurn24hRows: [{ stablecoin_id: "usdt-tether", total_burn: 0, total_mint: 0, latest_hour_ts: nowSec - 3600 }],
       mintBurn30dRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          total_burn: 3_500_000,
-          total_mint: 2_100_000,
-          days_with_data: 14,
-          latest_hour_ts: nowSec - 3600,
-        },
+        { stablecoin_id: "usdt-tether", total_burn: 3_500_000, total_mint: 2_100_000, days_with_data: 14, latest_hour_ts: nowSec - 3600 },
       ],
     });
 
@@ -469,14 +386,11 @@ describe("computeAndStoreDEWS", () => {
       burnBaseline30dUsd: 3_500_000 / 30,
       flowHolderPressureWithheld: true,
       flowEpochIssue: null,
-      flowDataAgeDays: expect.any(Number),
+      flowDataAgeDays: 0,
       flowBaselineDays: 30,
       sourceAges: expect.objectContaining({ mintBurn: 0 }),
       staleFlags: expect.objectContaining({ mintBurn: false }),
     });
-    const calls = vi.mocked(computeDEWS).mock.calls;
-    const input = calls[calls.length - 1]?.[0];
-    expect(input?.flowDataAgeDays).toBe(0);
   });
 
   it("holds publication on a missing gauge despite an old eventful baseline", async () => {
@@ -484,19 +398,15 @@ describe("computeAndStoreDEWS", () => {
     const result = await runWithInputs({
       mintBurnProofAvailable: false,
       mintBurn30dRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          total_burn: 3_500_000,
-          total_mint: 2_100_000,
-          days_with_data: 14,
-          latest_hour_ts: nowSec - 2 * 86400,
-        },
+        { stablecoin_id: "usdt-tether", total_burn: 3_500_000, total_mint: 2_100_000, days_with_data: 14, latest_hour_ts: nowSec - 2 * 86400 },
       ],
     });
 
     expect(result.status).toBe("degraded");
-    expect(JSON.parse(result.metadata!)).toMatchObject({ publicationPointerWritten: false,
-      sourceFailures: [{ source: "mint-burn-hourly", reason: "published-gauge-missing" }] });
+    expect(runMetadata(result)).toMatchObject({ publicationPointerWritten: false,
+      // The exact list also proves no separate freshness failure is reported.
+      sourceFailures: [{ source: "mint-burn-hourly", reason: "published-gauge-missing" }],
+      sourceCoverage: { mintBurnHourlyStaleRows: 0, mintBurnHourlyFreshRows: 0 } });
     expectScoringInput({
       stablecoinId: "usdt-tether",
       burnVolume24hUsd: null,
@@ -506,15 +416,6 @@ describe("computeAndStoreDEWS", () => {
       flowBaselineDays: null,
       sourceAges: expect.objectContaining({ mintBurn: null }),
     });
-    const metadata = runMetadata(result) as {
-      sourceFailures: Array<{ source: string }>;
-      sourceCoverage: Record<string, number>;
-    };
-    expect(metadata.sourceFailures).not.toContainEqual(
-      expect.objectContaining({ source: "mint-burn-hourly-freshness" }),
-    );
-    expect(metadata.sourceCoverage.mintBurnHourlyStaleRows).toBe(0);
-    expect(metadata.sourceCoverage.mintBurnHourlyFreshRows).toBe(0);
   });
 
 
@@ -527,45 +428,19 @@ describe("computeAndStoreDEWS", () => {
     expect(result.status).toBe("degraded");
     expect(result.itemCount).toBe(1);
     expect(writeFreshnessSentinel).not.toHaveBeenCalled();
-    const metadata = runMetadata(result) as {
-      freshnessSentinelPublished: boolean;
-      publicationPointerWritten: boolean;
-      publishedGeneration: number | null;
-      degradedSources: string[];
-    };
-    expect(metadata.freshnessSentinelPublished).toBe(false);
-    expect(metadata.publicationPointerWritten).toBe(false);
-    expect(metadata.publishedGeneration).toBeNull();
-    expect(metadata.degradedSources).toEqual(["dex-liquidity"]);
+    expect(runMetadata(result)).toMatchObject({
+      freshnessSentinelPublished: false, publicationPointerWritten: false, publishedGeneration: null, degradedSources: ["dex-liquidity"],
+      sourceFailures: expect.arrayContaining([expect.objectContaining({ source: "dex-liquidity" })]),
+    });
     expect(sqlSeen.some((sql) => sql.includes("pharos:dews:publication-row-insert"))).toBe(false);
     expect(sqlSeen.some((sql) => sql.includes("pharos:dews:publication-generation-withheld"))).toBe(true);
-    expect(runMetadata(result).sourceFailures).toContainEqual(
-      expect.objectContaining({ source: "dex-liquidity" }),
-    );
   });
 
   it("quarantines malformed previous stress signals while publishing a healthy peer", async () => {
     const nowSec = nowSeconds();
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete") return null;
-      if (key === "dews:published-generation") return {
-        value: JSON.stringify({
-          updatedAt: nowSec - 900, source: "compute-dews", publishStatus: "published",
-          coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdt-tether"]),
-        }),
-        updatedAt: nowSec - 900,
-      };
-      return dewsCache([dewsCoin(), dewsCoin({ id: "pyusd-paypal", symbol: "PYUSD" })]) as never;
-    });
+    serveStablecoins(dewsCache([dewsCoin(), dewsCoin({ id: "pyusd-paypal", symbol: "PYUSD" })]), publishedPointer(nowSec - 900));
     const result = await runWithInputs({
-      prevSignalRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          signals_json: "{bad-json",
-          band: "CALM",
-          computed_at: nowSec - 900,
-        },
-      ],
+      prevSignalRows: [{ stablecoin_id: "usdt-tether", signals_json: "{bad-json", band: "CALM", computed_at: nowSec - 900 }],
     });
 
     expect(result.status).toBeUndefined();
@@ -576,29 +451,16 @@ describe("computeAndStoreDEWS", () => {
       quarantinedStablecoinIds: ["usdt-tether"],
       publicationPointerWritten: true,
       quality: { reasons: ["dews-asset-inputs-quarantined"] },
+      fallbackMode: null, malformedCoreInputRows: 1,
+      malformedPersistedInputs: expect.arrayContaining([expect.objectContaining({
+        source: "stress_signals", stablecoinId: "usdt-tether", context: "stress_signals.signals_json",
+        reason: "json-parse-failed", degradesRun: false,
+      })]),
     });
-    const metadata = runMetadata(result) as {
-      fallbackMode: string | null;
-      malformedCoreInputRows: number;
-      malformedPersistedInputs: Array<{ source: string; stablecoinId: string; context: string }>;
-    };
-    expect(metadata.fallbackMode).toBeNull();
-    expect(metadata.malformedCoreInputRows).toBe(1);
-    expect(metadata.malformedPersistedInputs).toContainEqual(
-      expect.objectContaining({
-        source: "stress_signals",
-        stablecoinId: "usdt-tether",
-        context: "stress_signals.signals_json",
-        reason: "json-parse-failed",
-        degradesRun: false,
-      }),
-    );
   });
 
   it("holds the accepted generation when every asset is quarantined", async () => {
-    const result = await runWithInputs({
-      yieldWarningRows: [{ stablecoin_id: "usdt-tether", warning_signals: "{bad-json" }],
-    });
+    const result = await runWithInputs({ yieldWarningRows: [{ stablecoin_id: "usdt-tether", warning_signals: "{bad-json" }] });
     expect(result.status).toBe("degraded");
     expect(result.itemCount).toBe(0);
     expect(computeDEWS).not.toHaveBeenCalled();
@@ -611,22 +473,16 @@ describe("computeAndStoreDEWS", () => {
   });
 
   it("withholds for an unscopable core input but ignores an out-of-cohort asset rejection", async () => {
-    const held = await runWithInputs({
-      yieldWarningRows: [{ stablecoin_id: "aggregate", warning_signals: "{bad-json" }],
-    });
+    const held = await runWithInputs({ yieldWarningRows: [{ stablecoin_id: "aggregate", warning_signals: "{bad-json" }] });
     expect(held.status).toBe("degraded");
-    expect(JSON.parse(held.metadata ?? "{}")).toMatchObject({
+    expect(runMetadata(held)).toMatchObject({
       reason: "dews-cohort-dependency-unavailable",
       degradedSources: ["malformed-persisted-inputs"],
       publicationPointerWritten: false,
     });
-    const published = await runWithInputs({
-      yieldWarningRows: [{ stablecoin_id: "out-of-cohort", warning_signals: "{bad-json" }],
-    });
+    const published = await runWithInputs({ yieldWarningRows: [{ stablecoin_id: "out-of-cohort", warning_signals: "{bad-json" }] });
     expect(published.status).toBeUndefined();
-    expect(JSON.parse(published.metadata ?? "{}")).toMatchObject({
-      degradedSources: [], quarantinedStablecoinIds: [], publicationPointerWritten: true,
-    });
+    expect(runMetadata(published)).toMatchObject({ degradedSources: [], quarantinedStablecoinIds: [], publicationPointerWritten: true });
   });
 
   it("degrades only the asset's worst-pool component for unreadable top-pool detail, without a cohort hold", async () => {
@@ -634,19 +490,14 @@ describe("computeAndStoreDEWS", () => {
     const dexRow = { weighted_balance_ratio: 0.5, avg_pool_stress: 50, liquidity_score: 80, total_tvl_usd: 5_000_000, updated_at: nowSec };
     const run = async (topPoolsJson: string) => {
       vi.mocked(computeDEWS).mockClear();
-      const result = await runWithInputs({
-        dexLiqRows: [{ stablecoin_id: "usdt-tether", ...dexRow, top_pools_json: topPoolsJson }],
-      });
+      const result = await runWithInputs({ dexLiqRows: [{ stablecoin_id: "usdt-tether",...dexRow, top_pools_json: topPoolsJson }] });
       return { result, input: vi.mocked(computeDEWS).mock.calls[0]?.[0] };
     };
 
     const invalid = await run("{bad-json");
     expect(invalid.input).toMatchObject({ topPools: null, topPoolsUnavailableReason: "top-pools-json-parse-failed" });
     expect(invalid.result.status).toBeUndefined();
-    const metadata = JSON.parse(invalid.result.metadata ?? "{}") as {
-      malformedCoreInputRows: number;
-      malformedPersistedInputs: Array<{ source: string; stablecoinId: string; context: string; degradesRun: boolean }>;
-    };
+    const metadata = runMetadata(invalid.result);
     expect(metadata.malformedCoreInputRows).toBe(0);
     expect(metadata.malformedPersistedInputs).toContainEqual(expect.objectContaining({
       source: "dex_liquidity", stablecoinId: "usdt-tether", context: "dex_liquidity.top_pools_json", degradesRun: false,
@@ -682,11 +533,7 @@ describe("computeAndStoreDEWS", () => {
 
   it.each([
     ["excludes staged and failed yield warnings while retaining published and legacy rows", {
-      yieldWarningRows: [
-        warningRow("yield-spike", 1, "published"),
-        warningRow("reward-heavy", 1, "failed"),
-        warningRow("tvl-outflow", 1, "staged"),
-      ],
+      yieldWarningRows: [warningRow("yield-spike", 1, "published"), warningRow("reward-heavy", 1, "failed"), warningRow("tvl-outflow", 1, "staged")],
       filter: "publication_state IS NULL OR publication_state = 'published'",
       expected: "yield-spike",
     }],
@@ -709,16 +556,8 @@ describe("computeAndStoreDEWS", () => {
         rankings: [
           {
             id: "usdt-tether",
-            sourceRisk: {
-              sourceRiskPenalty: 1.5,
-              rewardShare: 0.9,
-              sourceAgeSeconds: 30_000,
-              venueRiskTier: "unknown",
-            },
-            rankChangeAttribution: {
-              rankDelta: -5,
-              primaryDriver: "source-risk",
-            },
+            sourceRisk: { sourceRiskPenalty: 1.5, rewardShare: 0.9, sourceAgeSeconds: 30_000, venueRiskTier: "unknown" },
+            rankChangeAttribution: { rankDelta: -5, primaryDriver: "source-risk" },
           },
         ],
       },
@@ -729,14 +568,8 @@ describe("computeAndStoreDEWS", () => {
     expect(sqlSeen.some((sql) => sql.includes("pharos:dews:yield-rankings-cache"))).toBe(true);
     expectScoringInput({
       stablecoinId: "usdt-tether",
-      yieldSourceRisk: expect.objectContaining({
-        sourceRiskPenalty: 1.5,
-        rewardShare: 0.9,
-      }),
-      yieldRankChangeAttribution: expect.objectContaining({
-        rankDelta: -5,
-        primaryDriver: "source-risk",
-      }),
+      yieldSourceRisk: expect.objectContaining({ sourceRiskPenalty: 1.5, rewardShare: 0.9 }),
+      yieldRankChangeAttribution: expect.objectContaining({ rankDelta: -5, primaryDriver: "source-risk" }),
     });
   });
 
@@ -766,12 +599,8 @@ describe("computeAndStoreDEWS", () => {
       yieldRankingsUpdatedAt: nowSec - ageSec,
     });
 
-    const metadata = runMetadata(result) as {
-      reason: string;
-      sourceFailures: Array<{ source: string; reason: string }>;
-      dependencies: { yieldRankings: { generationId: string | null; ageSeconds: number | null; reason: string | null } };
-    };
-    expect(metadata.sourceFailures.some((failure) => failure.source === "yield-rankings-freshness")).toBe(stale);
+    const metadata = runMetadata(result);
+    expect(JSON.stringify(metadata.sourceFailures).includes('"yield-rankings-freshness"')).toBe(stale);
     expect(metadata.reason).toBe(stale ? "dews-cohort-dependency-unavailable" : "dews-generation-published");
     expect(metadata.dependencies.yieldRankings).toMatchObject({
       generationId: `yield-rankings:${nowSec - ageSec}`,
@@ -784,10 +613,7 @@ describe("computeAndStoreDEWS", () => {
       sourceAges: expect.objectContaining({ yieldRankings: stale ? null : expect.any(Number) }),
       staleFlags: expect.objectContaining({ yieldRankings: !stale && ageSec > producerBudgetSec }),
     });
-    expectScoringInput({
-      stablecoinId: "usdt-tether",
-      yieldSourceRisk: expect.objectContaining({ rewardShare: 0.9 }),
-    });
+    expectScoringInput({ stablecoinId: "usdt-tether", yieldSourceRisk: expect.objectContaining({ rewardShare: 0.9 }) });
   });
 
   it.each([
@@ -809,23 +635,15 @@ describe("computeAndStoreDEWS", () => {
       expect(metadata.sourceFailures).toContainEqual({ source: "yield-rankings-freshness", reason: `yield-rankings ${reason}` });
       expect(writeFreshnessSentinel).not.toHaveBeenCalled();
     }
-    expectScoringInput({
-      yieldSourceRisk: expect.objectContaining({ rewardShare: 0.9 }),
-    });
+    expectScoringInput({ yieldSourceRisk: expect.objectContaining({ rewardShare: 0.9 }) });
   });
 
   it("degrades on a missing mandatory source table", async () => {
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete") return null;
-      return dewsCache() as never;
-    });
+    serveStablecoins(dewsCache());
     const result = await runWithInputs({ failDexPricesMissingTable: true });
 
     expect(result.status).toBe("degraded");
-    const metadata = runMetadata(result) as {
-      sourceFailures: Array<{ source: string }>;
-    };
-    expect(metadata.sourceFailures.map((failure) => failure.source)).toContain("dex-prices");
+    expect(runMetadata(result).sourceFailures).toContainEqual(expect.objectContaining({ source: "dex-prices" }));
   });
 
   it.each([
@@ -889,47 +707,27 @@ describe("computeAndStoreDEWS", () => {
 
   it("keeps stale dex_liquidity failures visible when publication diagnostics fail", async () => {
     const nowSec = nowSeconds();
-    const result = await runWithInputs({
-      failDexPublicationDiagnostics: true,
-      dexLiqRows: [staleDexRow(nowSec)],
-    });
+    const result = await runWithInputs({ failDexPublicationDiagnostics: true, dexLiqRows: [staleDexRow(nowSec)] });
 
     expect(result.status).toBe("degraded");
     expect(runMetadata(result)).toMatchObject({
       sourceFailures: expect.arrayContaining([expect.objectContaining({ source: "dex-liquidity-freshness" })]),
       sourceCoverage: { dexLiquidityStaleRows: 1, dexLiquidityFreshRows: 0 },
       dependencies: {
-        dexLiquidity: {
-          diagnosticsError: "publication diagnostics unavailable",
-          latestGenerationId: null,
-          latestPublishedAgeSec: null,
-        },
+        dexLiquidity: { diagnosticsError: "publication diagnostics unavailable", latestGenerationId: null, latestPublishedAgeSec: null },
       },
     });
   });
 
   it("does not smooth with stale previous stress-signal rows", async () => {
     const nowSec = nowSeconds();
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete") return null;
-      if (key === "dews:published-generation") return {
-        value: JSON.stringify({
-          updatedAt: nowSec - 3 * 3600, source: "compute-dews", publishStatus: "published",
-          coverageVersion: 2, expectedRowCount: 1, stablecoinIdsDigest: buildDewsStablecoinIdsDigest(["usdt-tether"]),
-        }),
-        updatedAt: nowSec - 3 * 3600,
-      };
-      return dewsCache([dewsCoin()], { fxFallbackRates: { peggedEUR: 1.08 } }) as never;
-    });
+    serveStablecoins(dewsCache([dewsCoin()], { fxFallbackRates: { peggedEUR: 1.08 } }), publishedPointer(nowSec - 3 * 3600));
     const result = await runWithInputs({
       prevSignalRows: [
         {
           stablecoin_id: "usdt-tether",
           signals_json: JSON.stringify({
-            signals: {
-              pool: { value: 90, available: true },
-              diverg: { value: 80, available: true },
-            },
+            signals: { pool: { value: 90, available: true }, diverg: { value: 80, available: true } },
             amplifiers: { psi: 1, contagion: 1 },
           }),
           band: "WARNING",
@@ -944,10 +742,7 @@ describe("computeAndStoreDEWS", () => {
       prevDivergValue: undefined,
       staleFlags: expect.objectContaining({ previousSignals: true }),
     });
-    const metadata = runMetadata(result) as {
-      sourceCoverage: Record<string, number>;
-    };
-    expect(metadata.sourceCoverage.previousStressSignalsStaleRows).toBe(1);
+    expect(runMetadata(result).sourceCoverage.previousStressSignalsStaleRows).toBe(1);
   });
 
   it.each([
@@ -968,13 +763,10 @@ describe("computeAndStoreDEWS", () => {
     expectScoringInput({
       stablecoinId: "usdt-tether",
       burnBaseline30dUsd: expected,
-      flowDataAgeDays: expect.any(Number),
+      flowDataAgeDays: 0,
       flowBaselineDays: 30,
       staleFlags: expect.objectContaining({ mintBurn: false }),
     });
-    const calls = vi.mocked(computeDEWS).mock.calls;
-    const input = calls[calls.length - 1]?.[0];
-    expect(input?.flowDataAgeDays).toBe(0);
   });
 
   it.each([
@@ -983,13 +775,10 @@ describe("computeAndStoreDEWS", () => {
     { source: null, available: false, reference: 0, reason: "peg-reference-missing" },
   ])("uses the selected $source reference for non-USD divergence", async ({ source, available, reference, reason }) => {
     const nowSec = nowSeconds();
-    const observation = { pegKey: "peggedEUR", usdPerUnit: 1.08, source: "openExchangeRates",
-      cadence: "intraday", observedAtSec: nowSec - 60 };
+    const observation = { pegKey: "peggedEUR", usdPerUnit: 1.08, source: "openExchangeRates", cadence: "intraday", observedAtSec: nowSec - 60 };
     const generation = `stablecoins:${nowSec}`;
     const sessionOpenedAtSec = getReferenceSessionState("fx", nowSec).sessionOpenedAtSec;
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete") return null;
-      return dewsCache([dewsCoin({
+    serveStablecoins(dewsCache([dewsCoin({
         id: "eurc-euro-coin", symbol: "EURC", pegType: "peggedEUR", price: 1.05,
         priceSource: "coinbase", priceObservedAt: nowSec - 30, priceObservedAtMode: "upstream",
         circulating: { peggedEUR: 100_000_000 },
@@ -1001,8 +790,7 @@ describe("computeAndStoreDEWS", () => {
           contributors: [{ observedAtSec: nowSec - 60, derivation: "traded-market", provenanceKey: "coinbase" }] }
         : source == null ? undefined
           : { kind: source, generation, observation, repricing: { source: observation.source, sessionOpenedAtSec, preCloseUsdPerUnit: 1.11 } },
-      } }) as never;
-    });
+    } }));
     vi.mocked(derivePegRates).mockReturnValueOnce({
       rates: { peggedUSD: 1, peggedEUR: 1.08 },
       sources: { peggedUSD: "median", peggedEUR: "fx" },
@@ -1030,9 +818,7 @@ describe("computeAndStoreDEWS", () => {
     const asset = dewsCoin({ id: "eurc-euro-coin", symbol: "EURC", pegType: "peggedEUR", price });
     vi.mocked(getCache).mockImplementation(async (_db, key) =>
       key === "stablecoins" ? dewsCache([asset], { fxFallbackRates: { peggedEUR: 1.08 } }) as never : null);
-    vi.mocked(derivePegRates).mockReturnValueOnce({
-      rates: { peggedEUR: 1.08 }, sources: { peggedEUR: "fx" }, counts: { peggedEUR: 1 },
-    });
+    vi.mocked(derivePegRates).mockReturnValueOnce({ rates: { peggedEUR: 1.08 }, sources: { peggedEUR: "fx" }, counts: { peggedEUR: 1 } });
     await runWithInputs({ dexPriceRows: [] });
     expectScoringInput({
       pegRef: 1.08, pegReferenceAvailable: available, referenceAdmission: undefined,
@@ -1042,36 +828,22 @@ describe("computeAndStoreDEWS", () => {
   });
 
   it("includes blacklist counts for PYUSD and USD1 when those tracker rows exist", async () => {
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete") return null;
-      return dewsCache([
+    serveStablecoins(dewsCache([
         usdHistory("pyusd-paypal", "PYUSD", 50_000_000, 49_000_000, 48_000_000),
         usdHistory("usd1-world-liberty-financial", "USD1", 75_000_000, 74_000_000, 73_000_000),
-      ]) as never;
-    });
+    ]));
     const nowSec = nowSeconds();
     const events = (stablecoin: string, config_key: string, ages: number[]) =>
       ages.map((age) => ({ stablecoin, config_key, timestamp: nowSec - age }));
     await runWithInputs({
       blacklistRows: [
-        ...events("PYUSD", "ethereum-0x6c3ea9036406852006290770bedfcaba0e23a0e8",
-          [1_000, 2_000, 2 * 86400, 3 * 86400, 4 * 86400]),
+        ...events("PYUSD", "ethereum-0x6c3ea9036406852006290770bedfcaba0e23a0e8", [1_000, 2_000, 2 * 86400, 3 * 86400, 4 * 86400]),
         ...events("USD1", "ethereum-0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d", [1_000, 2 * 86400, 3 * 86400]),
       ],
     });
 
-    expectScoringInput({
-      stablecoinId: "pyusd-paypal",
-      blacklistEvents24h: 2,
-      blacklistEvents7d: 5,
-      hasBlacklistTracking: true,
-    });
-    expectScoringInput({
-      stablecoinId: "usd1-world-liberty-financial",
-      blacklistEvents24h: 1,
-      blacklistEvents7d: 3,
-      hasBlacklistTracking: true,
-    });
+    expectScoringInput({ stablecoinId: "pyusd-paypal", blacklistEvents24h: 2, blacklistEvents7d: 5, hasBlacklistTracking: true });
+    expectScoringInput({ stablecoinId: "usd1-world-liberty-financial", blacklistEvents24h: 1, blacklistEvents7d: 3, hasBlacklistTracking: true });
   });
 
   it("purges orphan stress rows while retaining eligible history across bounded batches", async () => {
@@ -1090,35 +862,23 @@ describe("computeAndStoreDEWS", () => {
   });
 
   it("retires current stress rows for eligible assets with no current supply", async () => {
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete") return null;
-      return dewsCache([dewsCoin(), usdHistory("pyusd-paypal", "PYUSD", 0, 0, 0)]) as never;
-    });
+    serveStablecoins(dewsCache([dewsCoin(), usdHistory("pyusd-paypal", "PYUSD", 0, 0, 0)]));
     const { db, sqlite, priorTime } = await seededStressDb(["usdt-tether", "pyusd-paypal"]);
 
     const result = await computeAndStoreDEWS(db);
 
     expect(computeDEWS).toHaveBeenCalledTimes(1);
     expectScoringInput({ stablecoinId: "usdt-tether" });
-    expect(sqlite.prepare("SELECT DISTINCT stablecoin_id FROM stress_signals").all())
-      .toEqual([{ stablecoin_id: "usdt-tether" }]);
+    expect(sqlite.prepare("SELECT DISTINCT stablecoin_id FROM stress_signals").all()).toEqual([{ stablecoin_id: "usdt-tether" }]);
     expect(sqlite.prepare("SELECT score FROM stress_signal_history WHERE stablecoin_id = ? AND snapshot_date = ?")
       .all("pyusd-paypal", priorTime)).toEqual([{ score: 22 }]);
-    const metadata = runMetadata(result) as {
-      rowsRetiredCurrent: number;
-      rowsSkippedNoCurrentSupply: number;
-      sourceCoverage: Record<string, number>;
-    };
-    expect(metadata.rowsRetiredCurrent).toBe(1);
-    expect(metadata.rowsSkippedNoCurrentSupply).toBe(1);
-    expect(metadata.sourceCoverage.coinsSkippedNoCurrentSupply).toBe(1);
+    expect(runMetadata(result)).toMatchObject({
+      rowsRetiredCurrent: 1, rowsSkippedNoCurrentSupply: 1, sourceCoverage: { coinsSkippedNoCurrentSupply: 1 },
+    });
   });
 
   it("does not retire stress rows for an asset whose circulating buckets are absent", async () => {
-    onCacheRead(async (key) => {
-      if (key === "dews:bootstrap-complete") return null;
-      return dewsCache([dewsCoin(), usdHistory("pyusd-paypal", "PYUSD", undefined, 0, 0)]) as never;
-    });
+    serveStablecoins(dewsCache([dewsCoin(), usdHistory("pyusd-paypal", "PYUSD", undefined, 0, 0)]));
     const { db, sqlite } = await seededStressDb(["usdt-tether", "pyusd-paypal"]);
 
     const result = await computeAndStoreDEWS(db);
@@ -1127,10 +887,7 @@ describe("computeAndStoreDEWS", () => {
     // its current row survives instead of being permanently deleted.
     expect(sqlite.prepare("SELECT DISTINCT stablecoin_id FROM stress_signals ORDER BY stablecoin_id").all())
       .toEqual([{ stablecoin_id: "pyusd-paypal" }, { stablecoin_id: "usdt-tether" }]);
-    const metadata = runMetadata(result) as {
-      rowsRetiredCurrent: number;
-      rowsSkippedNoCurrentSupply: number;
-    };
+    const metadata = runMetadata(result);
     expect(metadata.rowsRetiredCurrent).toBe(0);
     expect(metadata.rowsSkippedNoCurrentSupply).toBe(0);
   });

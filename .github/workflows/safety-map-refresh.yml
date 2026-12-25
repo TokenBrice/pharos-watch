@@ -147,3 +147,15 @@ jobs:
           node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/maintenance/publish-safety-score-map.ts summary
           --job-status="${JOB_STATUS}"
           --out-dir="${MAP_OUT_DIR}"
+
+  incident:
+    needs: plan
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/upsert-incident-issue.yml
+    with:
+      key: safety-map-refresh
+      title: Safety map refresh failed
+      outcome: ${{ needs.plan.result == 'success' && 'success' || 'failure' }}

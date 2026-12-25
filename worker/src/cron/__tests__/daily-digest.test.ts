@@ -507,14 +507,17 @@ describe("market and risk collectors", () => {
     expect(r.value!.topPressure.map((c) => c.symbol)).not.toContain("FDUSD"); expect(r.qualityReasons).toContain("mint-burn-pressure-supply-unavailable");
   });
 
-  it("isolates a failed supply confirmation query from small pressure and the gauge", async () => {
-    const ctx = ctxFor([]), baseCoins = gaugeCoins();
+  it.each(["the only chunk", "a later chunk", "none"])("discards partial supply confirmations when %s fails", async (failed) => {
+    const ctx = ctxFor([]), baseCoins = gaugeCoins(), usg = usgCoin(baseCoins[0]), day = ctx.todayTs;
+    const many = failed === "the only chunk" ? [] : Array.from({ length: 90 }, (_, i) => ({ ...usg, stablecoinId: `x${i}`, symbol: `X${i}` }));
+    const rows = [[day - 86400, 40_710_000], [day, 3_860_000]].map(([snapshot_date, circulating_usd]) => ({ stablecoin_id: "usg-tangent", snapshot_date, circulating_usd }));
     const r = await colMb({ ...ctx, db: mockD1([
-      gVal({ window: gaugeWindow(ctx.todayTs), coins: [...baseCoins, usgCoin(baseCoins[0])] }),
-      { match: supplyQuery, rows: [], throwError: new Error("D1 unavailable") },
+      gVal({ window: gaugeWindow(day), coins: [...baseCoins, usg, ...many] }),
+      { match: `${supplyQuery} (?) AND`, rows: [], ...(failed !== "none" && { throwError: new Error("D1 unavailable") }) },
+      { match: supplyQuery, rows, allowUnused: true },
     ]) });
-    expect(r.value?.gaugeScore).toBe(G_SCORE); expect(r.value?.topPressure.map((c) => c.symbol)).toEqual(["XAUT", "USDC"]);
-    expectReason(r, "mint-burn-pressure-supply-query"); expect(r.qualityReasons).toContain("mint-burn-pressure-supply-unavailable");
+    expect(r.value?.gaugeScore).toBe(G_SCORE); expect(r.value?.topPressure.map((c) => c.symbol)).toEqual(failed === "none" ? ["USG", "XAUT", "USDC"] : ["XAUT", "USDC"]);
+    expect(r.degradedReasons.includes("mint-burn-pressure-supply-query")).toBe(failed !== "none"); expect(r.qualityReasons).toContain("mint-burn-pressure-supply-unavailable");
   });
 
   it.each([[3.86e6 / 67.7e9, false], [0.009999, false], [0.01, true], [undefined, false], [null, false]] as const)(

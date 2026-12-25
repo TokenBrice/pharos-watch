@@ -263,7 +263,7 @@ describe("tracked holder source contracts", () => {
         });
         if (!healthy) expect(history.historyRows.filter((row) => row.data_source === "onchain")
           .map((row) => row.exchange_rate).sort((a, b) => (a ?? 0) - (b ?? 0)))
-          .toEqual(observedAt === recoveryAt ? [1.25, 1.2525] : [1.25]);
+          .toEqual(observedAt === recoveryAt ? [1.25, 1.25, 1.25, 1.2525] : outage ? [1.25, 1.25, 1.25] : [1.25]);
         const evaluation = await evaluateYieldSourcesCooperative({ ...input, ...await buildYieldHistoryEvaluationInputsCooperative(history) });
         const { previewRankingsPayload, publicationViews, acceptedSources } = buildPreviewYieldRankingsArtifacts({
           ...evaluation, startSec: observedAt, riskFreeRateMeta, riskFreeRate: riskFreeRateMeta.rate,
@@ -277,8 +277,8 @@ describe("tracked holder source contracts", () => {
         await publishYieldRowsAtomically(db, { ...generation, ...rows, rankingsPayload: { ...previewRankingsPayload, publication: generation } });
         const [published] = JSON.parse((await readYieldRankingsCoinCache(db, parentId))!.value).rankings;
         if (flat) {
-          expect(previewRankingsPayload.rankings).toEqual([]);
-          expect(published).toBeUndefined();
+          // A measured 0% publishes, and both rows keep its share price in history.
+          expect(published).toMatchObject({ currentApy: 0, provenance: { sourceKey: linkedKey } });
           continue;
         }
         if (outage) {

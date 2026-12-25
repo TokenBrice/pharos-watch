@@ -108,7 +108,7 @@ describe("portfolio page model", () => {
     expect(freeze.unavailableUsd).toBe(200);
     expect(freeze.unavailableIds).toEqual(["unknown-synthetic-id"]);
     expect(freeze.buckets.find((bucket) => bucket.key === "direct")?.sharePct).toBeCloseTo(60, 5);
-    expect(freeze.buckets.find((bucket) => bucket.key === "unfreezable")?.sharePct).toBeCloseTo(20, 5);
+    expect(freeze.buckets.find((bucket) => bucket.key === "none-known")?.sharePct).toBeCloseTo(20, 5);
 
     const peg = strips.find((strip) => strip.id === "peg")!;
     expect(peg.buckets[0]).toMatchObject({ key: "USD", label: "USD", amountUsd: 800, sharePct: 80 });

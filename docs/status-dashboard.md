@@ -431,7 +431,7 @@ Price-source health buckets cover every non-retired pricing-source registry key,
 
 Counted cron causes (`cron_error_runs`, `unhealthy_crons_present`, `multiple_unhealthy_crons`, `watch_unhealthy_crons_present`, `watch_cron_error_runs`, `degraded_cron_warning`) name the jobs behind the count: the message ends `Jobs: <id>, ...` (first six, then "and N more") and `subjects` carries every job id, sourced from `CronHealthSnapshot.cronFindingJobs`. Persisted transitions therefore record which job opened an incident.
 
-Runbook links are intentionally sparse. `withRunbook()` in `worker/src/lib/status/evaluation-rules.ts` attaches `runbookUrl` only for registered cause codes; `RUNBOOK_BY_CODE` is the owning map. Public-impact causes such as `cache_ratio_*`, `mint_burn_public_*`, `open_circuit_groups`, and `cron_error_runs` can appear without a Runbook link.
+Every warning or critical cause carries a `runbookUrl` from `RUNBOOK_BY_CODE` in `worker/src/lib/status/evaluation-rules.ts`; a code without a row fails typecheck. Info causes may have none.
 
 Each cron definition now carries `statusImpact: "critical" | "watch"` in `shared/lib/cron-jobs.ts`. Only critical lanes can degrade `availabilityStatus` through cron availability; watch-tier cron failures stay operator-visible through cron rows, info causes, `summary.watchUnhealthyCrons`, and `summary.cronErrors`. Independent public output floors still apply: a watch-tier Safety producer cannot leave admin availability healthy while its accepted Safety publication is held, unavailable or stale.
 
@@ -832,11 +832,12 @@ The cron metadata now includes:
 
 - `probeMode` / `probeBaseUrl`
 - `probePlanes.internal` / `probePlanes.external`, each with status, counts, p95 latency, and observed origins
+- `probeFreshnessWarnings` (producer `Warning` headers) and `siteDataProbe` (one rotating site-only page); neither fails a probe
 - `internalExternalDiscrepancy`, with `reason` values such as `in-sync`, `external-worse`, and `internal-worse`
-- Bootstrap misses are persisted in `status_probe_runs.details.bootstrapMisses`; they are not returned as a top-level cron metadata field.
+- Bootstrap misses persist only in `status_probe_runs.details.bootstrapMisses`.
 - `freshnessDiagnostics` when raw status had to fall back from a freshness sentinel to table or cron evidence
-- `latencySummary` (`minMs`, `medianMs`, `p95Ms`, `maxMs`): shared conventional median averages even middle pairs; p95 uses shared nearest-rank (95) and is reported, not classified; classification uses the second-slowest sample. Empty connectivity populations remain stale, not healthy zero-latency observations.
-- `slowestProbes` (top slow endpoints for the run)
+- `latencySummary` (`minMs`, `medianMs`, `p95Ms`, `maxMs`): the median averages even middle pairs; nearest-rank p95 is reported, not classified; classification uses the second-slowest sample. Empty connectivity populations remain stale, not healthy zero-latency observations.
+- `slowestProbes`
 
 A freshness sentinel records **which generation is served** (R3), never whether
 that generation's inputs were clean. Input quality travels beside it, on every

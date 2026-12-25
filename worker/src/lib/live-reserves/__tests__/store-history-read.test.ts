@@ -63,7 +63,7 @@ describe("store-history-read", () => {
     expect(timeline[1]).toMatchObject({ attemptId: "a1", status: "ok", failureCategory: null, warningCodes: [], durationMs: 42 });
   });
 
-  it("caps the timeline limit and treats malformed payloads as empty", async () => {
+  it("caps the timeline limit and reports malformed payloads as unavailable", async () => {
     const { sqlite, db } = fixtures.open();
     for (let index = 0; index < 5; index++) {
       insertAttempt(sqlite, { attemptedAt: 1000 + index, status: "ok",
@@ -72,7 +72,7 @@ describe("store-history-read", () => {
     const timeline = await loadReserveSyncAttemptTimeline(db, "usdc-circle", 3);
     expect(timeline).toHaveLength(3);
     expect(timeline.map((entry) => entry.attemptedAt)).toEqual([1004, 1003, 1002]);
-    expect(timeline[0]).toMatchObject({ failureCategory: null, warningCodes: [], durationMs: null });
+    expect(timeline[0]).toMatchObject({ failureCategory: null, warningCodes: null, metadataUnavailable: true, durationMs: null });
   });
 
   it("returns the newest non-skipped attempt so circuit skips cannot inherit an older failure", async () => {

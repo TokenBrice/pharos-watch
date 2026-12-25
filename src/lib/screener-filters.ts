@@ -14,6 +14,12 @@
  */
 import { createTableComparator } from "@/lib/table-comparator";
 import {
+  BLACKLIST_STATUS_BUCKET_ORDER,
+  resolveBlacklistStatusBucket,
+  type BlacklistStatusBucketKey,
+} from "@shared/lib/blacklist-status-buckets";
+import type { BlacklistStatus } from "@shared/lib/report-card-blacklist-matchers";
+import {
   MINT_AUTHORITY_FILTER_VALUES,
   MINT_AUTHORITY_SCORE_FILTER_VALUES,
   type MintAuthorityScoreFilterValue,
@@ -55,12 +61,9 @@ const SCREENER_COIN_VALUES = CLIENT_TRACKED_STABLECOINS.map((coin) => coin.id);
 export const SAFETY_EVIDENCE_VALUES = ["strong", "adequate", "limited", "insufficient", "nr"] as const;
 export type SafetyEvidenceValue = (typeof SAFETY_EVIDENCE_VALUES)[number];
 
-/**
- * Blacklistability buckets. Maps the reviewed status to friendlier URL keys.
- * Upstream exposure remains outside this legacy three-bucket screener filter.
- */
-export const BLACKLISTABLE_VALUES = ["yes", "no", "possible"] as const;
-export type BlacklistableValue = (typeof BLACKLISTABLE_VALUES)[number];
+/** Blacklistability buckets: the reviewed status under its shared URL keys. */
+const BLACKLISTABLE_VALUES = BLACKLIST_STATUS_BUCKET_ORDER;
+export type BlacklistableValue = BlacklistStatusBucketKey;
 
 /** Lifecycle rows published in the screener; policy-withheld records stay detail-only. */
 export const SCREENER_LIFECYCLE_VALUES = ["active", "pre-launch", "frozen"] as const satisfies readonly StablecoinStatus[];
@@ -516,6 +519,13 @@ export function normalizeScreenerDeepLinkAliases(params: URLSearchParams): boole
     changed = true;
   }
 
+  // `inherited` is the registry's word for the `upstream` bucket.
+  const blacklistable = params.get("blacklistable")?.split(",").map((value) => value.trim());
+  if (blacklistable?.includes("inherited")) {
+    params.set("blacklistable", [...new Set(blacklistable.map((value) => value === "inherited" ? "upstream" : value))].join(","));
+    changed = true;
+  }
+
   // Singular `lifecycle=<single-status>` is itself the canonical key
   // (the existing schema reads it as an enumList delimited by ","), so the
   // only normalization needed is the "pin lifecycle=active" default when
@@ -528,14 +538,9 @@ export function normalizeScreenerDeepLinkAliases(params: URLSearchParams): boole
   return changed;
 }
 
-/** Project the reviewed status to the screener's legacy three buckets. */
-export function projectBlacklistable(
-  value: boolean | "possible" | "inherited" | undefined,
-): BlacklistableValue | null {
-  if (value === true) return "yes";
-  if (value === false) return "no";
-  if (value === "possible") return value;
-  return null;
+/** Every reviewed status keeps its shared bucket; only an unreviewed coin has none. */
+export function projectBlacklistable(value: BlacklistStatus | null | undefined): BlacklistableValue | null {
+  return value == null ? null : resolveBlacklistStatusBucket(value);
 }
 
 const FILTER_KEYS = Object.keys(SCREENER_URL_SCHEMA) as (keyof ScreenerFilters)[];

@@ -3,6 +3,7 @@ import { SafetyScoreV9PublicationIdentitySchema } from "./safety-score-publicati
 import { Sha256Schema } from "./safety-schema-primitives";
 import { SafetyGradesResponseSchema } from "./report-cards-v9";
 import { refineV9RatingStatusFields } from "./safety-score-v9-causes";
+import { refineV9GradeQualifiers } from "./safety-score-v9-public";
 
 /** Publish-time projection only: no independent scoring or freshness authority. */
 export const SafetyScoreIndexSchema = z.object({
@@ -21,8 +22,10 @@ export const SafetyScoreIndexSchema = z.object({
     ctx.addIssue({ code: "custom", path: ["publishedAtSec"], message: "Publication cannot predate evidence" });
   }
   for (const [id, entry] of Object.entries(index.scores)) {
-    refineV9RatingStatusFields(entry, {
+    const entryCtx: Parameters<typeof refineV9RatingStatusFields>[1] = {
       ...ctx, addIssue: (issue) => ctx.addIssue({ ...issue, path: ["scores", id, ...(issue.path ?? [])] }),
-    });
+    };
+    refineV9RatingStatusFields(entry, entryCtx);
+    refineV9GradeQualifiers(entry, entryCtx);
   }
 });

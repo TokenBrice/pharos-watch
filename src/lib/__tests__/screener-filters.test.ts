@@ -515,15 +515,11 @@ describe("SCREENER_URL_SCHEMA codec", () => {
   });
 });
 
-describe("projectBlacklistable", () => {
-  it.each<[boolean | "possible" | undefined, string | null]>([
-    [true, "yes"],
-    [false, "no"],
-    ["possible", "possible"],
-    [undefined, null],
-  ])("maps %s to %s", (value, expected) => {
-    expect(projectBlacklistable(value)).toBe(expected);
-  });
+it("projects every reviewed freeze status and reads the `inherited` deep link as upstream", () => {
+  expect(([true, "inherited", "possible", false, undefined] as const).map(projectBlacklistable)).toEqual(["yes", "upstream", "possible", "no", null]);
+  const params = new URLSearchParams("blacklistable=no,inherited");
+  expect(normalizeScreenerDeepLinkAliases(params)).toBe(true);
+  expect(decodeState(params.toString(), SCREENER_URL_SCHEMA).blacklistable).toEqual(["no", "upstream"]);
 });
 
 describe("normalizeScreenerDeepLinkAliases", () => {

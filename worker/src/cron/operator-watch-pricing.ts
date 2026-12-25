@@ -97,8 +97,11 @@ async function fxEvidenceConditions(db: D1Database, now: number): Promise<Operat
   const recovered = Number.isSafeInteger(successAt) && successAt > 0 && successAt <= now;
   const conditions: OperatorWatchCondition[] = [{
     section: "fx-rates", id: quotaAlert, active: restricted && !(recovered && successAt > attemptedAt),
-    unknown: !restricted,
-    label: `Open Exchange Rates HTTP ${quota?.statusCode} access restriction (${attemptedAt})`,
+    // No event row means no restriction was recorded; only an event that cannot be read stays unknown.
+    unknown: !restricted && rows.has(eventKey(quotaAlert)),
+    label: restricted
+      ? `Open Exchange Rates HTTP ${quota?.statusCode} access restriction (${attemptedAt})`
+      : "Open Exchange Rates access restriction",
   }];
   for (const type of publicationAlerts) {
     const event = metadata(type);

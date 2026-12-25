@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { URL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { REVIEWED_ONCHAIN_SUPPLY_PLANS } from "@shared/lib/onchain-supply-probe";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { MINT_BURN_FLOW_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
 import { syncMintBurnConfig } from "../../cron/mint-burn/sync-config";
 import { mintBurnAlchemyEndpoint } from "../mint-burn-pipeline/rpc";
 
@@ -89,6 +89,8 @@ function makeRow(overrides: Partial<MintBurnRow> = {}): MintBurnRow {
     amount_raw: overrides.amount_raw === undefined ? String(Math.round((overrides.amount ?? 100) * 1e6)) : overrides.amount_raw,
   });
 }
+const agoraBurner = "0xf3c1cc8eef9f4a38cd7a8de03c51ea2cf09ed0b0";
+const flowRuleAt = (version = "6.56") => MINT_BURN_FLOW_METHODOLOGY_CHANGELOG.find((entry) => entry.version === version)!.effectiveAt;
 const bridgeConfig = makeMintBurnConfig({
   asset: { contractAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7" },
   adapter: "transfer-zero-address",
@@ -163,14 +165,7 @@ describe("mint-burn shared pipeline modules", () => {
     sqlite.exec("DELETE FROM mint_burn_dirty_hours");
 
     const affectedHours = new Map<string, MintBurnAffectedHour>();
-    const result = await persistMintBurnRows(
-      db,
-      [
-        first,
-        makeRow({ id: "id-2", direction: "mint", timestamp: 7_205, flow_type: "standard" }),
-      ],
-      affectedHours,
-    );
+    const result = await persistMintBurnRows(db, [first, makeRow({ id: "id-2", timestamp: 7205 })], affectedHours);
 
     expect(result.inserted).toBe(1);
     expect(affectedHours.size).toBe(2);
@@ -216,19 +211,10 @@ describe("mint-burn shared pipeline modules", () => {
     })).rejects.toThrow("stop after committed batch");
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_events").get()).toEqual({ count: 50 });
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_dirty_hours").get()).toEqual({ count: 1 });
-  });
 
-  it("does not start mint/burn insert batches after cancellation", async () => {
-    const { db } = fixtures.open();
-    const batch = vi.spyOn(db, "batch");
-    const controller = new AbortController();
-    controller.abort(new Error("stop mint/burn persistence"));
-
-    await expect(insertMintBurnRows(db, [makeRow({ id: "id-1" })], { signal: controller.signal })).rejects.toThrow(
-      "stop mint/burn persistence",
-    );
-
-    expect(batch).not.toHaveBeenCalled();
+    const next = vi.spyOn(db, "batch");
+    await expect(insertMintBurnRows(db, [makeRow()], { signal: controller.signal })).rejects.toThrow("stop after");
+    expect(next).not.toHaveBeenCalled();
   });
 
   it("returns bridge/review/effective burn counters", async () => {
@@ -241,13 +227,7 @@ describe("mint-burn shared pipeline modules", () => {
 
     const counters = await classifyRows(rows);
 
-    expect(counters).toEqual({
-      effectiveBurns: 1,
-      bridgeBurns: 1,
-      reviewBurns: 1,
-      txContextShortfalls: 0,
-      deferredTxHashes: [],
-    });
+    expect(counters).toEqual({ effectiveBurns: 1, bridgeBurns: 1, reviewBurns: 1, txContextShortfalls: 0, deferredTxHashes: [] });
     expect(vi.mocked(getAlchemyTransactionContextBatchMany)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(classifyBridgeAwareBurnRows)).toHaveBeenCalledTimes(1);
   });
@@ -342,11 +322,10 @@ describe("mint-burn shared pipeline modules", () => {
       const fee = rows[0]!;
       const stored = sqlite.prepare("SELECT flow_type, burn_type, burn_review_reason FROM mint_burn_events WHERE id = ?");
       sqlite.prepare("UPDATE mint_burn_events SET flow_type = 'standard', burn_type = NULL, burn_review_reason = NULL WHERE id = ?").run(fee.id);
-      expect(stored.get(fee.id)).toEqual({
-        flow_type: "standard", burn_type: "review_required", burn_review_reason: "ousd-trustee-fee-unproven",
-      });
-      await updateEventClassifications(db, [{ ...fee, flow_type: "protocol_internal", burn_type: null, burn_review_reason: null }]);
-      expect(stored.get(fee.id)).toEqual({ flow_type: "protocol_internal", burn_type: null, burn_review_reason: null });
+      expect(stored.get(fee.id)).toEqual({ flow_type: "standard", burn_type: "review_required", burn_review_reason: "ousd-trustee-fee-unproven" });
+      const internal = { flow_type: "protocol_internal", burn_type: null, burn_review_reason: null } as const;
+      await updateEventClassifications(db, [{ ...fee, ...internal }]);
+      expect(stored.get(fee.id)).toEqual(internal);
     }
   });
 
@@ -385,11 +364,8 @@ describe("mint-burn shared pipeline modules", () => {
 
     const counters = await classifyRows(rows);
 
-    expect(counters.txContextShortfalls).toBe(2);
-    expect(counters.deferredTxHashes).toEqual(["0xbridge-mint", "0xbridge-burn"]);
-    expect(counters.effectiveBurns).toBe(0);
-    expect(counters.bridgeBurns).toBe(0);
-    expect(counters.reviewBurns).toBe(0);
+    expect(counters).toMatchObject({ txContextShortfalls: 2, deferredTxHashes: ["0xbridge-mint", "0xbridge-burn"],
+      effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0 });
     expect(rows).toMatchObject([
       { id: "mint-bridge", flow_type: "standard", burn_type: null, burn_review_reason: null },
       { id: "burn-bridge", flow_type: "standard", burn_type: "bridge_burn", burn_review_reason: null },
@@ -476,48 +452,11 @@ describe("mint-burn shared pipeline modules", () => {
 
     const rows = [
       makeRow({ id: "mint-standard", direction: "mint", amount_usd: 100, timestamp: 3_605, tx_hash: "0xmint-standard" }),
-      makeRow({
-        id: "burn-standard",
-        direction: "burn",
-        burn_type: "effective_burn",
-        amount_usd: 25,
-        timestamp: 3_610,
-        tx_hash: "0xburn-standard",
-      }),
-      makeRow({
-        id: "mint-roundtrip",
-        direction: "mint",
-        amount_usd: 999,
-        timestamp: 3_615,
-        tx_hash: "0xroundtrip",
-        flow_type: "atomic_roundtrip",
-      }),
-      makeRow({
-        id: "burn-roundtrip",
-        direction: "burn",
-        burn_type: "effective_burn",
-        amount_usd: 777,
-        timestamp: 3_620,
-        tx_hash: "0xroundtrip",
-        flow_type: "atomic_roundtrip",
-      }),
-      makeRow({
-        id: "mint-bridge",
-        direction: "mint",
-        amount_usd: 999,
-        timestamp: 3_615,
-        tx_hash: "0xbridge-mint",
-        flow_type: "bridge_transfer",
-      }),
-      makeRow({
-        id: "burn-bridge",
-        direction: "burn",
-        burn_type: "bridge_burn",
-        amount_usd: 777,
-        timestamp: 3_620,
-        tx_hash: "0xbridge-burn",
-        flow_type: "bridge_transfer",
-      }),
+      makeRow({ id: "burn-standard", direction: "burn", burn_type: "effective_burn", amount_usd: 25, timestamp: 3_610, tx_hash: "0xburn-standard" }),
+      makeRow({ id: "mint-roundtrip", direction: "mint", amount_usd: 999, timestamp: 3_615, tx_hash: "0xroundtrip", flow_type: "atomic_roundtrip" }),
+      makeRow({ id: "burn-roundtrip", direction: "burn", burn_type: "effective_burn", amount_usd: 777, timestamp: 3_620, tx_hash: "0xroundtrip", flow_type: "atomic_roundtrip" }),
+      makeRow({ id: "mint-bridge", direction: "mint", amount_usd: 999, timestamp: 3_615, tx_hash: "0xbridge-mint", flow_type: "bridge_transfer" }),
+      makeRow({ id: "burn-bridge", direction: "burn", burn_type: "bridge_burn", amount_usd: 777, timestamp: 3_620, tx_hash: "0xbridge-burn", flow_type: "bridge_transfer" }),
       makeRow({ id: "mint-unresolved", timestamp: 3610, burn_type: "review_required", amount_usd: 500, tx_hash: "0xreview-mint" }),
       makeRow({ id: "burn-unresolved", direction: "burn", timestamp: 3610, burn_type: "review_required", amount_usd: 500, tx_hash: "0xreview-burn" }),
     ];
@@ -597,13 +536,7 @@ describe("mint-burn shared pipeline modules", () => {
   it("removes stale hourly rows when an affected bucket has no rows left after recompute", async () => {
     const { db, sqlite } = fixtures.open();
 
-    const burnRow = makeRow({
-      id: "burn-effective",
-      direction: "burn",
-      burn_type: "effective_burn",
-      amount_usd: 125,
-      timestamp: 3_610,
-    });
+    const burnRow = makeRow({ direction: "burn", burn_type: "effective_burn", amount_usd: 125, timestamp: 3610 });
 
     await insertMintBurnRows(db, [burnRow]);
     await recalcAffectedHours(db, collectAffectedHours([burnRow]));
@@ -618,39 +551,22 @@ describe("mint-burn shared pipeline modules", () => {
   it("records unpriced counted events beside known subtotals instead of zero dollars", async () => {
     const { db, sqlite } = fixtures.open();
     const unpricedMint = { ...makeRow({ id: "mint-unpriced", direction: "mint", timestamp: 3_605, tx_hash: "0xmint" }), amount_usd: null };
-    const pricedBurn = makeRow({
-      id: "burn-priced", direction: "burn", burn_type: "effective_burn", amount_usd: 1_000_000, timestamp: 3_610, tx_hash: "0xburn",
-    });
-    const unpricedBurn = {
-      ...makeRow({ id: "burn-unpriced", direction: "burn", burn_type: "effective_burn", timestamp: 7_210, tx_hash: "0xburn-2" }),
-      amount_usd: null,
-    };
+    const pricedBurn = makeRow({ id: "burn-priced", direction: "burn", burn_type: "effective_burn", amount_usd: 1e6, timestamp: 3610, tx_hash: "0xburn" });
+    const unpricedBurn = { ...makeRow({ id: "burn-unpriced", direction: "burn", burn_type: "effective_burn", timestamp: 7_210, tx_hash: "0xburn-2" }), amount_usd: null };
     const rows = [unpricedMint, pricedBurn, unpricedBurn];
     await insertMintBurnRows(db, rows);
     await recalcAffectedHours(db, collectAffectedHours(rows));
 
-    const hourly = () => sqlite.prepare(
-      `SELECT hour_ts, mint_count, burn_count, mint_unpriced_event_count, burn_unpriced_event_count,
-              mint_volume_usd, burn_volume_usd, net_flow_usd
-         FROM mint_burn_hourly ORDER BY hour_ts`,
-    ).all();
+    const hourly = () => sqlite.prepare(`SELECT hour_ts, mint_count, burn_count, mint_unpriced_event_count, burn_unpriced_event_count,
+      mint_volume_usd, burn_volume_usd, net_flow_usd FROM mint_burn_hourly ORDER BY hour_ts`).all();
     expect(hourly()).toEqual([
-      {
-        hour_ts: 3600, mint_count: 1, burn_count: 1, mint_unpriced_event_count: 1, burn_unpriced_event_count: 0,
-        mint_volume_usd: 0, burn_volume_usd: 1_000_000, net_flow_usd: -1_000_000,
-      },
-      {
-        hour_ts: 7200, mint_count: 0, burn_count: 1, mint_unpriced_event_count: 0, burn_unpriced_event_count: 1,
-        mint_volume_usd: 0, burn_volume_usd: 0, net_flow_usd: 0,
-      },
+      { hour_ts: 3600, mint_count: 1, burn_count: 1, mint_unpriced_event_count: 1, burn_unpriced_event_count: 0, mint_volume_usd: 0, burn_volume_usd: 1_000_000, net_flow_usd: -1_000_000 },
+      { hour_ts: 7200, mint_count: 0, burn_count: 1, mint_unpriced_event_count: 0, burn_unpriced_event_count: 1, mint_volume_usd: 0, burn_volume_usd: 0, net_flow_usd: 0 },
     ]);
 
     sqlite.prepare("UPDATE mint_burn_events SET amount_usd = 3000000 WHERE id = 'mint-unpriced'").run();
     await recalcAffectedHours(db, collectAffectedHours([unpricedMint]));
-    expect(hourly()[0]).toEqual({
-      hour_ts: 3600, mint_count: 1, burn_count: 1, mint_unpriced_event_count: 0, burn_unpriced_event_count: 0,
-      mint_volume_usd: 3_000_000, burn_volume_usd: 1_000_000, net_flow_usd: 2_000_000,
-    });
+    expect(hourly()[0]).toEqual({ hour_ts: 3600, mint_count: 1, burn_count: 1, mint_unpriced_event_count: 0, burn_unpriced_event_count: 0, mint_volume_usd: 3_000_000, burn_volume_usd: 1_000_000, net_flow_usd: 2_000_000 });
   });
 
   it("ignores duplicate IDs, excludes unclassified burns, and persists reclassification", async () => {
@@ -672,13 +588,7 @@ describe("mint-burn shared pipeline modules", () => {
   it("replays a reviewed protocol-internal burn out of counted flow and fails closed on amount drift", async () => {
     const { db, sqlite } = fixtures.open();
     const reviewedId = "arbitrum-0x46dc4ae95582c3d92d2ada242fc7445b6f4408284d271f69e2f98668993559d7-4";
-    const base = {
-      stablecoin_id: "usdai-usd-ai",
-      chain_id: "arbitrum",
-      direction: "burn" as const,
-      burn_type: "effective_burn" as const,
-      timestamp: 3_610,
-    };
+    const base = { stablecoin_id: "usdai-usd-ai", chain_id: "arbitrum", direction: "burn", burn_type: "effective_burn", timestamp: 3_610 } as const;
     const reviewed = makeRow({ ...base, id: reviewedId, amount: 128_895_244.1, amount_usd: 128_889_257.84 });
     const drifted = makeRow({ ...base, id: "arbitrum-0xother-1", amount: 50, amount_usd: 50 });
 
@@ -704,7 +614,7 @@ describe("mint-burn shared pipeline modules", () => {
       .toEqual({ flow_type: "standard" });
   });
 
-  it("tags only the same coin and chain's supply-excluded counterparties, case-insensitively", () => {
+  it("tags only the same coin and chain's issuer counterparties, case-insensitively", () => {
     const exclusion = CURATED_ONCHAIN_SUPPLY_EXCLUSIONS["usg-tangent"];
     const base = { stablecoin_id: "usg-tangent", chain_id: exclusion.chain };
     const mint = makeRow({ ...base, counterparty: exclusion.holderAddresses[0].toUpperCase() });
@@ -713,15 +623,28 @@ describe("mint-burn shared pipeline modules", () => {
     const wrongChain = makeRow({ ...base, chain_id: "arbitrum", counterparty: mint.counterparty });
     const wrongCoin = makeRow({ counterparty: mint.counterparty });
     const missingCounterparty = makeRow({ ...base });
-    // apxUSD's Safe opted in. Ondo's Safe leaves USDon's supply only, so its flows still count.
-    const [apxusd, usdon] = ["apxusd-apyx", "usdon-ondo"].map((stablecoin_id) => makeRow({ stablecoin_id, chain_id: "ethereum",
-      counterparty: REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoin_id].aggregateContracts![0].excludedHolders![0] }));
+    // Two wallets left out of supply, two named for flows only. Each rule starts with its version.
+    const [issuer, earlier] = [0, -1].map((shift) => [["apxusd-apyx", "0xf9862efc1704ac05e687f66e5cd8c130e5663ce2", "6.55"],
+      ["xaum-matrixdock", "0x89bb23e4a82e04a253d9f11767fedf321c127799"], ["msusd-metronome", "0x82ed3fc9d93112124b04b6c7b35394a5aba8af39"],
+      ["ausd-agora", agoraBurner],
+    ].map(([stablecoin_id, counterparty, version]) => makeRow({ stablecoin_id, chain_id: "ethereum", counterparty, timestamp: flowRuleAt(version) + shift })));
+    const counted = [holder, wrongChain, wrongCoin, missingCounterparty, ...earlier];
 
-    applySupplyExcludedProtocolInternalFlows([mint, burn, holder, wrongChain, wrongCoin, missingCounterparty, apxusd, usdon]);
+    applySupplyExcludedProtocolInternalFlows([mint, burn, ...issuer, ...counted]);
 
-    expect([mint, burn, apxusd].map((row) => row.flow_type)).toEqual(Array(3).fill("protocol_internal"));
+    expect([mint, burn, ...issuer].map((row) => row.flow_type)).toEqual(Array(6).fill("protocol_internal"));
     expect(burn.burn_type).toBe("effective_burn");
-    expect([holder, wrongChain, wrongCoin, missingCounterparty, usdon].map((row) => row.flow_type)).toEqual(Array(5).fill("standard"));
+    expect(counted.map((row) => row.flow_type)).toEqual(Array(8).fill("standard"));
+  });
+
+  it("repeats an issuer burn without changing an hour stored before the rule", async () => {
+    const { db, sqlite } = fixtures.open();
+    const burns = [-3600, 0].map((shift) => makeRow({ id: `burn${shift}`, stablecoin_id: "ausd-agora", direction: "burn",
+      burn_type: "effective_burn", counterparty: agoraBurner, timestamp: flowRuleAt() + shift }));
+    await insertMintBurnRows(db, burns);
+    expect(await persistMintBurnRows(db, burns)).toMatchObject({ inserted: 0, rowsUpdated: 1 });
+    await recalcAffectedHours(db, collectAffectedHours(burns));
+    expect(sqlite.prepare("SELECT burn_count FROM mint_burn_hourly ORDER BY hour_ts").all()).toEqual([{ burn_count: 1 }, { burn_count: 0 }]);
   });
 
   it("replays stored PegKeeper mints and burns out of hourly aggregates without removing ledger rows", async () => {
@@ -812,9 +735,7 @@ describe("mint-burn shared pipeline modules", () => {
     await updateEventClassifications(db, [
       { ...burn, flow_type: "standard", burn_type: "effective_burn", burn_review_reason: "reviewed-supply-destruction" },
     ]);
-    expect(stored()).toEqual({
-      burn_type: "effective_burn", burn_review_reason: "reviewed-supply-destruction", flow_type: "atomic_roundtrip",
-    });
+    expect(stored()).toEqual({ burn_type: "effective_burn", burn_review_reason: "reviewed-supply-destruction", flow_type: "atomic_roundtrip" });
   });
 
   it("keeps the high cursor in monotonic mode and permits rewind in replace mode", async () => {
@@ -858,32 +779,12 @@ describe("parseMintBurnLogs — custom counterparty encoding", () => {
       asset: { stablecoinId: "test", symbol: "TEST", contractAddress: "0xc0", decimals: 18, dustThreshold: 0, startBlock: 1 },
       adapter: "custom-events",
     });
-    const eventDef: MintBurnEventDef = {
-      signature: "Deposited(address,address,uint256)",
-      topicHash: FAKE_TOPIC,
-      direction: "mint",
-      amountEncoding: "nth-data-uint256",
-      dataSlot: 2,
-      counterpartyEncoding: { source: "data", slot: 0 },
-    };
-    const logs: AlchemyLogEntry[] = [{
-      address: "0xc0",
-      topics: [FAKE_TOPIC],
-      data: "0x" + USER_DATA + TOKEN_DATA + AMOUNT_DATA,
-      blockNumber: "0x64",
-      transactionHash: "0xtx",
-      logIndex: "0x0",
-      blockHash: "0xhash",
-      transactionIndex: "0x0",
-      removed: false,
-    }];
-    const { rows } = parseMintBurnLogs(
-      config,
-      eventDef,
-      logs,
-      new Map([[100, 1700000000]]),
-      { priceObservations: new Map(), priceHistory: new Map() },
-    );
+    const eventDef: MintBurnEventDef = { signature: "Deposited(address,address,uint256)", topicHash: FAKE_TOPIC, direction: "mint",
+      amountEncoding: "nth-data-uint256", dataSlot: 2, counterpartyEncoding: { source: "data", slot: 0 } };
+    const logs: AlchemyLogEntry[] = [{ address: "0xc0", topics: [FAKE_TOPIC], data: "0x" + USER_DATA + TOKEN_DATA + AMOUNT_DATA,
+      blockNumber: "0x64", transactionHash: "0xtx", logIndex: "0x0", blockHash: "0xhash", transactionIndex: "0x0", removed: false }];
+    const { rows } = parseMintBurnLogs(config, eventDef, logs, new Map([[100, 1700000000]]),
+      { priceObservations: new Map(), priceHistory: new Map() });
     expect(rows[0].counterparty).toBe("0xaaaa1111aaaa2222aaaa3333aaaa4444aaaa5555");
   });
 });

@@ -61,6 +61,7 @@ const {
   parseUint256Hex,
   resolveClosestBlockAtOrBeforeTimestamp,
 } = await import("../evm-rpc");
+const { observeVaultNavBatchShadow } = await import("../authoritative-price-sources/erc4626-nav");
 
 function rpcResponse(body: unknown): Response {
   // Single-response fixtures must carry the same identity as the real request.
@@ -991,6 +992,17 @@ describe("evm-rpc helpers", () => {
     fetchWithRetryMock.mockClear(); fetchWithRetryMock.mockRejectedValueOnce(new Error("network error")).mockResolvedValueOnce(httpFailure(500));
     expect(await fetchTokenSupply("optimism", { chainRpcs: thrownRun, maxRetries: 0 })).toBeNull();
     expect(attemptedUrls()).toEqual([dwellirUrl, publicUrl]);
+  });
+
+  it("honors earlier demotions in shadow vault reads without adding any to the live run", async () => {
+    const demoted = "https://eth-demoted.n.dwellir.com", healthy = "https://eth-healthy.n.dwellir.com";
+    const chainRpcs = chainRpcsWith("ethereum", [dwellirEndpoint(demoted), dwellirEndpoint(healthy)]);
+    fetchWithRetryMock.mockRejectedValue(new DOMException("timed out", "TimeoutError"));
+    await fetchTokenSupply("ethereum", { chainRpcs, onlyRpcUrl: demoted, maxRetries: 0 });
+    const shadow = { stablecoinIds: ["gtusdc-gauntlet"], directRates: new Map(), stageDeadlineMs: Infinity, chainRpcs };
+    expect((await observeVaultNavBatchShadow(shadow)).indeterminateChains).toEqual({ ethereum: "batch-unavailable" });
+    expect(attemptedUrls().filter((url) => url.includes("dwellir"))).toEqual([demoted, healthy]);
+    expect(evmRpcUrlsForCalls("ethereum", chainInfoCalls(), { chainRpcs })).toEqual([healthy]);
   });
 
   it("reports a Dwellir 403 as a capability failure without retrying the url", async () => {

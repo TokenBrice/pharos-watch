@@ -6,6 +6,7 @@ import {
   REDEMPTION_ACCESS_LABELS,
   REDEMPTION_HOLDER_ELIGIBILITY_LABELS,
   REDEMPTION_SETTLEMENT_LABELS,
+  lacksVerifiedReserveReport,
 } from "@shared/lib/classification";
 import { formatPercent } from "@shared/lib/format";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
@@ -61,9 +62,8 @@ function resolveReserveSourceDetail(
   usedCuratedSlices: boolean,
 ): string | null {
   const liveLabel = coin.liveReservesConfig?.display?.label ?? null;
-  const providerLabel = coin.proofOfReserves?.provider && coin.proofOfReserves.provider.length <= 72
-    ? coin.proofOfReserves.provider
-    : null;
+  const provider = lacksVerifiedReserveReport(coin.proofOfReserves) ? null : coin.proofOfReserves?.provider;
+  const providerLabel = provider && provider.length <= 72 ? provider : null;
 
   if (usedResultSlices && reserves) {
     if (reserves.mode === "live") {

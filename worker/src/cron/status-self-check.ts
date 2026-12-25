@@ -13,10 +13,10 @@ import { median, percentileNearestRank } from "@shared/lib/stats";
 import { cancelResponseBodyQuietly, readResponseJsonWithinLimitWithSignal } from "../lib/response-body";
 import { DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES } from "../lib/fetch-retry";
 
-import { getProbePaths } from "@shared/lib/api-endpoints";
+import { API_PATHS, getProbePaths } from "@shared/lib/api-endpoints";
 import { SITE_DATA_PROXY_SECRET_HEADER } from "@shared/lib/site-data-lane";
 import { mintSiteSessionToken, SITE_SESSION_HEADER } from "@shared/lib/site-session-token";
-import { evaluateStatusProbePayload, hasStatusProbePayloadContract } from "./status-probe-contracts";
+import { evaluateStatusProbePayload, hasStatusProbePayloadContract, readProbeFreshnessWarning } from "./status-probe-contracts";
 import type { StatusProbeComparison, StatusProbePlaneSummary, StatusProbeSummary } from "@shared/types/status";
 import type { StatusHealthValue } from "@shared/types/status/core";
 import { computeRawStatus } from "../lib/status-evaluation";
@@ -52,6 +52,8 @@ interface ProbeResult {
   error?: string;
   bootstrapMiss?: boolean;
   semanticStatus?: StatusHealthValue;
+  /** Producer `Warning` verdict. Recorded for operators only; it never fails the probe. */
+  freshnessWarning?: string;
 }
 
 interface ProbeLatencySummary {
@@ -112,6 +114,8 @@ interface CollectedStatusSelfCheckProbes {
   probeCandidateIdentities: string[];
   internalProbes: ProbeResult[];
   externalProbes: ProbeResult[];
+  /** Metadata only: kept out of `probes`, so it cannot move the visible `/status` level. */
+  siteDataProbe: ProbeResult | null;
   probes: ProbeResult[];
   internalSummary: StatusProbePlaneSummary | null;
   externalSummary: StatusProbePlaneSummary | null;
@@ -127,6 +131,8 @@ const DEFAULT_SELF_URL = API_ORIGIN;
 const HEALTH_PROBE_PATH = "/api/health";
 const STATUS_SELF_CHECK_INTERVAL_SEC = CRON_INTERVALS["status-self-check"];
 export const STATUS_DEEP_PROBE_ROTATION_BUCKETS = 3;
+/** Site-only pages with their own published artifact, one per rotation bucket. */
+const SITE_DATA_PROBE_PATHS = [API_PATHS.homepageSnapshot(), API_PATHS.dexLiquidityTable(), API_PATHS.reportCardsV9Table()] as const;
 const PROBE_TIMEOUT_MS = 10_000;
 const OPS_API_ACCESS_GATE_EXPECTED_STATUSES = [302, 403] as const;
 const SITE_API_ACCESS_GATE_EXPECTED_STATUSES = [401, 403] as const;
@@ -342,12 +348,13 @@ function resolveProbeBaseUrl(selfUrl?: string): URL {
 async function evaluateProbeResponse(
   path: string,
   response: Response,
-): Promise<Pick<ProbeResult, "ok" | "error" | "semanticStatus">> {
+): Promise<Pick<ProbeResult, "ok" | "error" | "semanticStatus" | "freshnessWarning">> {
   const httpOk = response.status >= 200 && response.status < 300;
   const payloadContract = hasStatusProbePayloadContract(path);
   if ((!payloadContract && path !== HEALTH_PROBE_PATH) || !httpOk) {
+    const freshnessWarning = httpOk ? readProbeFreshnessWarning(response.headers) : null;
     await cancelResponseBodyQuietly(response);
-    return { ok: httpOk };
+    return { ok: httpOk, ...(freshnessWarning ? { freshnessWarning } : {}) };
   }
 
   try {
@@ -405,6 +412,7 @@ function buildProbeResult(config: {
   error?: string;
   bootstrapMiss?: boolean;
   semanticStatus?: StatusHealthValue;
+  freshnessWarning?: string;
 }): ProbeResult {
   return {
     path: config.path,
@@ -418,6 +426,7 @@ function buildProbeResult(config: {
     ...(config.error ? { error: config.error } : {}),
     ...(config.bootstrapMiss ? { bootstrapMiss: true } : {}),
     ...(config.semanticStatus ? { semanticStatus: config.semanticStatus } : {}),
+    ...(config.freshnessWarning ? { freshnessWarning: config.freshnessWarning } : {}),
   };
 }
 
@@ -471,9 +480,7 @@ async function probePathExternally(
     return buildProbeResult({
       ...identity,
       status,
-      ok: semantic.ok,
-      error: semantic.error,
-      semanticStatus: semantic.semanticStatus,
+      ...semantic,
     });
   } catch (error) {
     return buildProbeResult({
@@ -538,9 +545,7 @@ async function probePathInternally(
     return buildProbeResult({
       ...identity,
       status,
-      ok: semantic.ok,
-      error: semantic.error,
-      semanticStatus: semantic.semanticStatus,
+      ...semantic,
     });
   } catch (error) {
     return buildProbeResult({
@@ -597,12 +602,12 @@ function buildExternalProductionProbeTargets(siteApiSharedSecret?: string | null
 }
 
 async function runExternalProductionProbes(
-  siteApiSharedSecret: string | null | undefined,
+  targets: readonly ExternalProductionProbeTarget[],
   siteSessionSigningKey: string | undefined,
   signal?: AbortSignal,
 ): Promise<ProbeResult[]> {
   const probes: ProbeResult[] = [];
-  for (const target of buildExternalProductionProbeTargets(siteApiSharedSecret)) {
+  for (const target of targets) {
     if (signal?.aborted) break;
     if (target.headers?.[SITE_DATA_PROXY_SECRET_HEADER]) {
       const token = await mintSiteSessionToken({ key: siteSessionSigningKey ?? "", kind: "automation", nowSec: Math.floor(Date.now() / 1000) });
@@ -667,7 +672,13 @@ async function collectStatusSelfCheckProbes(
   }
 
   await options.reportProgress?.({ stage: "external-probes" });
-  const externalProbes = await runExternalProductionProbes(siteApiSharedSecret, options.siteSessionSigningKey, signal);
+  const externalTargets = buildExternalProductionProbeTargets(siteApiSharedSecret);
+  const externalProbes = await runExternalProductionProbes(externalTargets, options.siteSessionSigningKey, signal);
+  const siteTarget = externalTargets.find((target) => target.lane === "site-api" && target.headers);
+  const siteDataPath = SITE_DATA_PROBE_PATHS[probeSelection.rotationBucket];
+  const [siteDataProbe = null] = siteTarget && siteDataPath
+    ? await runExternalProductionProbes([{ ...siteTarget, label: "site-data", path: siteDataPath }], options.siteSessionSigningKey, signal)
+    : [];
   const probes: ProbeResult[] = [...internalProbes, ...externalProbes];
   const internalSummary = summarizeProbePlane(internalProbes);
   const externalSummary = summarizeProbePlane(externalProbes);
@@ -681,7 +692,7 @@ async function collectStatusSelfCheckProbes(
       origin: probeBaseUrl.origin,
       path,
     })),
-    ...buildExternalProductionProbeTargets(siteApiSharedSecret).map((target) => getProbePathIdentity({
+    ...externalTargets.map((target) => getProbePathIdentity({
       plane: "external",
       lane: target.lane,
       origin: target.origin,
@@ -695,6 +706,7 @@ async function collectStatusSelfCheckProbes(
     probeCandidateIdentities,
     internalProbes,
     externalProbes,
+    siteDataProbe,
     probes,
     internalSummary,
     externalSummary,
@@ -737,6 +749,7 @@ export async function runStatusSelfCheck(db: D1Database, options: StatusSelfChec
     probeSelection,
     probeCandidateIdentities,
     probes,
+    siteDataProbe,
     internalSummary,
     externalSummary,
     internalExternalDiscrepancy,
@@ -1007,6 +1020,9 @@ export async function runStatusSelfCheck(db: D1Database, options: StatusSelfChec
       probePlanes: planes,
       internalExternalDiscrepancy,
       slowestProbes,
+      probeFreshnessWarnings: [...probes, ...(siteDataProbe ? [siteDataProbe] : [])]
+        .flatMap(({ plane, path, freshnessWarning }) => freshnessWarning ? [{ plane, path, warning: freshnessWarning }] : []),
+      siteDataProbe: siteDataProbe ? { ...toProbeRow(siteDataProbe), ok: siteDataProbe.ok } : { reason: "site-data-probe-not-run" },
       probeRotation,
       probeBaseUrl: probeBaseUrl.origin,
       probeMode,

@@ -3,6 +3,7 @@ import { ApiMetaEnvelopeSchema } from "@pharos/contracts/api-meta";
 import { DepegDirectionSchema } from "./peg";
 import { RedemptionCapacitySemanticsSchema } from "./redemption";
 import { V9RatingStatusSchema } from "./safety-score-v9-causes";
+import { V9GradeQualifierShape } from "./safety-score-v9-public";
 import { StressSignalAgeClassificationSchema } from "./stress";
 
 const RiskCheckUnresolvedInputSchema = z.object({
@@ -41,6 +42,7 @@ const RiskCheckAssetSchema = z.object({
     ratingStatus: z.enum(V9RatingStatusSchema.options).nullable(),
     score: z.number().nullable(),
     grade: z.string().nullable(),
+    ...V9GradeQualifierShape,
     pillars: RiskCheckSafetyPillarsSchema.nullable(),
     publicationStatus: z.enum(["current", "held", "stale", "unavailable"]),
     heldSinceSec: z.number().int().nullable(),

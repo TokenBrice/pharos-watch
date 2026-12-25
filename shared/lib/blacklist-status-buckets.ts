@@ -1,4 +1,11 @@
 import { getResolvedBlacklistStatus } from "./blacklist-status";
+import {
+  FREEZE_STATUS_KEYS,
+  FREEZE_STATUS_TAXONOMY,
+  normalizeFreezeStatusFromReview,
+  type BlacklistStatus,
+  type FreezeStatusBucketKey,
+} from "./classification/freeze";
 import { getCirculatingRawOrNull } from "./supply";
 import {
   CLIENT_ACTIVE_STABLECOINS as ACTIVE_STABLECOINS,
@@ -6,7 +13,7 @@ import {
 } from "./stablecoins/client-registry";
 import type { StablecoinData } from "../types/supply";
 
-export type BlacklistStatusBucketKey = "yes" | "upstream" | "possible" | "no";
+export type BlacklistStatusBucketKey = FreezeStatusBucketKey;
 
 export interface BlacklistStatusBucket {
   status: string;
@@ -19,12 +26,8 @@ export interface BlacklistStatusBucket {
   supplyUnavailableCount: number;
 }
 
-export const BLACKLIST_STATUS_BUCKET_ORDER: readonly BlacklistStatusBucketKey[] = [
-  "yes",
-  "upstream",
-  "possible",
-  "no",
-];
+export const BLACKLIST_STATUS_BUCKET_ORDER: readonly BlacklistStatusBucketKey[] =
+  FREEZE_STATUS_KEYS.map((key) => FREEZE_STATUS_TAXONOMY[key].bucketKey);
 
 export const BLACKLIST_STATUS_BUCKET_COLORS: Record<BlacklistStatusBucketKey, string> = {
   yes: "#ef4444",
@@ -33,20 +36,8 @@ export const BLACKLIST_STATUS_BUCKET_COLORS: Record<BlacklistStatusBucketKey, st
   no: "#22c55e",
 };
 
-const BLACKLIST_STATUS_BUCKET_LABELS: Record<BlacklistStatusBucketKey, string> = {
-  yes: "Yes",
-  upstream: "Upstream",
-  possible: "Possible",
-  no: "No",
-};
-
-export function resolveBlacklistStatusBucket(
-  value: boolean | "possible" | "inherited",
-): BlacklistStatusBucketKey {
-  if (value === true) return "yes";
-  if (value === "possible") return "possible";
-  if (value === "inherited") return "upstream";
-  return "no";
+export function resolveBlacklistStatusBucket(value: BlacklistStatus): BlacklistStatusBucketKey {
+  return FREEZE_STATUS_TAXONOMY[normalizeFreezeStatusFromReview(value)].bucketKey;
 }
 
 export function getBlacklistStatusBucketForStablecoin(
@@ -80,8 +71,8 @@ export function buildBlacklistStatusBuckets(
     }
   }
 
-  return BLACKLIST_STATUS_BUCKET_ORDER.map((key) => ({
-    status: BLACKLIST_STATUS_BUCKET_LABELS[key],
+  return FREEZE_STATUS_KEYS.map((statusKey) => FREEZE_STATUS_TAXONOMY[statusKey]).map(({ bucketKey: key, shortLabel }) => ({
+    status: shortLabel,
     key,
     count: counts[key].count,
     marketCap: counts[key].marketCap,

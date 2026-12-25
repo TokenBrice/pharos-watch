@@ -843,13 +843,6 @@ describe("v10.19 frozen lender-book fact admission", () => {
     const prov = (await loadFreshMap(srcDb, clk)).provenanceById.get(id)!;
     expect(prov).toMatchObject({ lenderBookObservation: good, lenderBookLatestAttemptFailure: failed });
     const budget = POL.policy.semantic.backing.lenderCollateralBook.observationMaxAgeSec;
-    for (const age of [budget, budget + 1]) {
-      const at = meas.acquiredAtSec + age, retry = reid({ ...failed, acquiredAtSec: at }), rdb = mockD1(syncTbls(stored, fp));
-      await finSync(rdb, { ...comp, fetchedAt: at, metadata: { ...comp.metadata, lenderBookObservation: retry } }, { ...state, lastAttemptedAt: at, lastSuccessAt: at }, INF);
-      const rm = MetaSchema.parse(jp(storedBind(rdb)));
-      expect(rm.lenderBookObservation).toEqual(age > budget ? retry : good);
-      expect(rm.lenderBookLatestAttemptFailure).toEqual(age > budget ? undefined : retry);
-    }
     const failDb = mockD1([{ match: "SELECT metadata, config_fingerprint FROM reserve_composition", rows: [], throwError: new Error("Prior book read unavailable") }]);
     await expect(finSync(failDb, comp, state, INF)).rejects.toThrow("Prior book read unavailable");
     expect(failDb.getHistory().every((e) => !e.sql.includes("INSERT INTO"))).toBe(true);

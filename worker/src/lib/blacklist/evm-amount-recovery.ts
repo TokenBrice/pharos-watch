@@ -137,18 +137,50 @@ export async function recoverEvmBracketAmount(options: {
     const network = DRPC_NETWORK[config.chain.chainId];
     const drpcUrl = options.drpcApiKey && network
       ? `https://lb.drpc.org/ogrpc?network=${network}&dkey=${options.drpcApiKey}` : null;
-    const targets = [
+    const nonDwellirEndpoints = endpoints.filter((endpoint) => endpoint.operator !== "dwellir" && endpoint.url !== drpcUrl);
+    const dwellirArchiveEndpoints = endpoints.filter(
+      (endpoint) =>
+        endpoint.operator === "dwellir"
+        && endpoint.url !== drpcUrl
+        && endpoint.stateHistory === "archive"
+        && !endpoint.routingDisabled,
+    );
+    const dwellirOtherLogEndpoints = endpoints.filter(
+      (endpoint) =>
+        endpoint.operator === "dwellir"
+        && endpoint.url !== drpcUrl
+        && !(endpoint.stateHistory === "archive" && !endpoint.routingDisabled),
+    );
+    // Order targets: (1) dRPC, (2) non-Dwellir registry incumbents, (3) Dwellir archive.
+    const batchTargets = [
       ...(drpcUrl ? [{ url: drpcUrl, provider: "drpc" as const, endpoint: undefined }] : []),
-      ...endpoints.filter((endpoint) => endpoint.url !== drpcUrl).map((endpoint) => ({
+      ...nonDwellirEndpoints.map((endpoint) => ({
+        url: endpoint.url, provider: "chain_rpc" as const, endpoint,
+      })),
+      ...dwellirArchiveEndpoints.map((endpoint) => ({
+        url: endpoint.url, provider: "chain_rpc" as const, endpoint,
+      })),
+    ];
+    const targets = [
+      ...batchTargets,
+      ...dwellirOtherLogEndpoints.map((endpoint) => ({
         url: endpoint.url, provider: "chain_rpc" as const, endpoint,
       })),
     ];
     const addressTopic = `0x${row.address.slice(2).toLowerCase().padStart(64, "0")}`;
-    const balanceUrls = new Set(registryRpcEndpoints(rpc)
+    const incumbentBalanceUrls = new Set(registryRpcEndpoints(rpc)
       .filter((endpoint) => endpoint.operator !== "dwellir").map((endpoint) => endpoint.url));
-    for (const target of targets) {
-      // Batch only the intersection of the incumbent balance/log routes; noBatch stays sequential.
-      if (target.endpoint && (!balanceUrls.has(target.url) || target.endpoint.noBatch)) continue;
+    for (const target of batchTargets) {
+      // Batch only the intersection of eligible balance/log routes; noBatch stays sequential.
+      if (target.endpoint) {
+        if (target.endpoint.noBatch) continue;
+        const eligible = target.endpoint.operator === "dwellir"
+          ? target.endpoint.stateHistory === "archive"
+            && target.endpoint.logsHistory === "full"
+            && !target.endpoint.routingDisabled
+          : incumbentBalanceUrls.has(target.url);
+        if (!eligible) continue;
+      }
       throwIfAborted(signal);
       const stopped = budgetError();
       if (stopped) return failed(stopped);
@@ -179,7 +211,10 @@ export async function recoverEvmBracketAmount(options: {
       const after = parseUint256Hex(values[1]);
       const outgoing = values[2];
       const incoming = values[3];
+      const maxLogResults = target.endpoint?.maxLogResults;
       if (before == null || after == null || !Array.isArray(outgoing) || !Array.isArray(incoming)
+        || (maxLogResults != null && (!Number.isSafeInteger(maxLogResults) || maxLogResults < 1
+          || outgoing.length >= maxLogResults || incoming.length >= maxLogResults))
         || !outgoing.every((log): log is AlchemyLogEntry => validRpcTransferLog(log, row, config)
           && log.topics[1].toLowerCase() === addressTopic)
         || !incoming.every((log): log is AlchemyLogEntry => validRpcTransferLog(log, row, config)

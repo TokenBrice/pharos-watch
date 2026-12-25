@@ -10,12 +10,11 @@ import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-sup
 const deuroRawCode = readGzipJsonFixture<{
   bridge: string; token: string; eursBridge: string; eurs: string; eursDelegate: string;
 }>(new URL("./fixtures/deuro-bridge-code.json.gz", import.meta.url));
-const usduRuntime = readGzipJsonFixture<{ label: string; code: string }[]>(
-  new URL("./fixtures/usdu-uniswap-v3-runtime.json.gz", import.meta.url),
-);
+const usduRuntime = readGzipJsonFixture<{ label: string; code: string }[]>(new URL("./fixtures/usdu-uniswap-v3-runtime.json.gz", import.meta.url));
 
 export const fetchEvmCallHexAtBlockMock = vi.fn();
 export const fetchEvmRpcBatchMock = vi.fn();
+export const fetchEvmMulticall3Aggregate3AtBlockMock = vi.fn();
 export const fetchEvmBlockNumberMock = vi.fn();
 export const fetchEvmBlockHeaderMock = vi.fn();
 export const fetchEvmBlockTimestampMock = vi.fn();
@@ -24,11 +23,7 @@ export const resolveClosestBlockAtOrBeforeTimestampMock = vi.fn();
 vi.mock("@shared/lib/stablecoins/registry", () => ({
   ...mockRegistry({
     stablecoins: [
-      {
-        id: "cusd-cap",
-        symbol: "CUSD",
-        contracts: [{ chain: "ethereum", address: "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc", decimals: 18 }],
-      },
+      { id: "cusd-cap", symbol: "CUSD", contracts: [{ chain: "ethereum", address: "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc", decimals: 18 }] },
       {
         id: "iusd-infinifi",
         symbol: "iUSD",
@@ -45,41 +40,13 @@ vi.mock("@shared/lib/stablecoins/registry", () => ({
         contracts: [{ chain: "ethereum", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 }],
       },
       { id: "yusd-aegis", symbol: "YUSD", geckoId: "aegis-yusd" },
-      {
-        id: "gho-aave",
-        symbol: "GHO",
-        contracts: [{ chain: "ethereum", address: "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f", decimals: 18 }],
-      },
-      {
-        id: "sgho-aave",
-        symbol: "sGHO",
-        contracts: [{ chain: "ethereum", address: "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d", decimals: 18 }],
-      },
-      {
-        id: "aid-gaib",
-        symbol: "AID",
-        contracts: [{ chain: "ethereum", address: "0x18f52b3fb465118731d9e0d276d4eb3599d57596", decimals: 18 }],
-      },
-      {
-        id: "said-gaib",
-        symbol: "sAID",
-        contracts: [{ chain: "ethereum", address: "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8", decimals: 18 }],
-      },
-      {
-        id: "usds-sky",
-        symbol: "USDS",
-        contracts: [{ chain: "ethereum", address: "0xdc035d45d973e3ec169d2276ddab16f1e407384f", decimals: 18 }],
-      },
-      {
-        id: "susds-sky",
-        symbol: "sUSDS",
-        contracts: [{ chain: "ethereum", address: "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", decimals: 18 }],
-      },
-      {
-        id: "usde-ethena",
-        symbol: "USDe",
-        contracts: [{ chain: "ethereum", address: "0x4c9edd5852cd905f086c759e8383e09bff1e68b3", decimals: 18 }],
-      },
+      { id: "gho-aave", symbol: "GHO", contracts: [{ chain: "ethereum", address: "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f", decimals: 18 }] },
+      { id: "sgho-aave", symbol: "sGHO", contracts: [{ chain: "ethereum", address: "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d", decimals: 18 }] },
+      { id: "aid-gaib", symbol: "AID", contracts: [{ chain: "ethereum", address: "0x18f52b3fb465118731d9e0d276d4eb3599d57596", decimals: 18 }] },
+      { id: "said-gaib", symbol: "sAID", contracts: [{ chain: "ethereum", address: "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8", decimals: 18 }] },
+      { id: "usds-sky", symbol: "USDS", contracts: [{ chain: "ethereum", address: "0xdc035d45d973e3ec169d2276ddab16f1e407384f", decimals: 18 }] },
+      { id: "susds-sky", symbol: "sUSDS", contracts: [{ chain: "ethereum", address: "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", decimals: 18 }] },
+      { id: "usde-ethena", symbol: "USDe", contracts: [{ chain: "ethereum", address: "0x4c9edd5852cd905f086c759e8383e09bff1e68b3", decimals: 18 }] },
       {
         id: "susde-ethena",
         symbol: "sUSDe",
@@ -89,9 +56,7 @@ vi.mock("@shared/lib/stablecoins/registry", () => ({
   }),
   // Deliberately permissive: everything is active except the id these suites
   // assert is excluded from authoritative-override eligibility.
-  ACTIVE_IDS: {
-    has: (stablecoinId: string) => stablecoinId !== "usx-dforce",
-  },
+  ACTIVE_IDS: { has: (stablecoinId: string) => stablecoinId !== "usx-dforce" },
 }));
 
 vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal) => {
@@ -112,20 +77,16 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal
       symbol: mockMeta.symbol,
       ...(mockMeta.geckoId != null ? { geckoId: mockMeta.geckoId } : {}),
       // Fixture deployments own first-contract diagnostics; canonical extras only supply NAV routes.
-      contracts: [
-        ...mockContracts,
-        ...(canonicalMeta.contracts?.filter((deployment) => !mockChains.has(deployment.chain)) ?? []),
-      ],
+      contracts: [...mockContracts,...(canonicalMeta.contracts?.filter((deployment) => !mockChains.has(deployment.chain)) ?? [])],
     } satisfies WorkerRuntimeRegistry.WorkerRuntimeStablecoinMeta);
   }
-  return {
-    ...actual,
-    WORKER_TRACKED_META_BY_ID: trackedMetaById,
-    WORKER_ACTIVE_IDS: registry.ACTIVE_IDS,
-  };
+  return {...actual, WORKER_TRACKED_META_BY_ID: trackedMetaById, WORKER_ACTIVE_IDS: registry.ACTIVE_IDS };
 });
 
 vi.mock("../evm-rpc", () => ({
+  MULTICALL3_ADDRESS: "0xmulticall3",
+  forkChainRpcs: (chainRpcs: unknown) => chainRpcs,
+  fetchEvmMulticall3Aggregate3AtBlock: (...args: unknown[]) => fetchEvmMulticall3Aggregate3AtBlockMock(...args),
   fetchEvmRpcBatch: (...args: unknown[]) => fetchEvmRpcBatchMock(...args),
   fetchEvmCallHexAtBlock: (...args: unknown[]) => fetchEvmCallHexAtBlockMock(...args),
   fetchEvmBlockNumber: (...args: unknown[]) => fetchEvmBlockNumberMock(...args),
@@ -137,6 +98,7 @@ vi.mock("../evm-rpc", () => ({
 
 export function resetAuthoritativePriceSourceMocks(): void {
   fetchEvmCallHexAtBlockMock.mockReset();
+  fetchEvmMulticall3Aggregate3AtBlockMock.mockReset().mockResolvedValue(null);
   fetchEvmBlockNumberMock.mockReset().mockResolvedValue(33_333_333);
   fetchEvmBlockHeaderMock.mockReset().mockImplementation(async () => ({
     number: 33_333_333,
@@ -150,24 +112,15 @@ export function resetAuthoritativePriceSourceMocks(): void {
 import { encodeAbiParameters, parseAbiParameters } from "viem/utils";
 import { encodeUint256 } from "../evm-selectors";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
-import type {
-  HistoricalMarketPriceSeriesResult,
-  HistoricalMarketSourceDiagnostics,
-  PricePoint,
-} from "../historical-market-prices";
+import type { HistoricalMarketPriceSeriesResult, HistoricalMarketSourceDiagnostics, PricePoint } from "../historical-market-prices";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { CircuitRecord } from "../circuit-breaker";
 import { CIRCUIT_SOURCE } from "../constants";
-import type {
-  AuthoritativeLivePriceOverrideOptions,
-  CurrentPriceOverride,
-} from "../authoritative-price-sources";
+import type { AuthoritativeLivePriceOverrideOptions, CurrentPriceOverride } from "../authoritative-price-sources";
 import { fetchAuthoritativeLivePriceOverrides } from "../authoritative-price-sources";
 import type { PeggedAsset } from "../pegged-asset";
 
-type HistoricalMetaOverrides = Omit<Partial<StablecoinMeta>, "flags"> & {
-  flags?: Partial<StablecoinMeta["flags"]>;
-};
+type HistoricalMetaOverrides = Omit<Partial<StablecoinMeta>, "flags"> & { flags?: Partial<StablecoinMeta["flags"]>; };
 
 export function makeHistoricalMeta(
   id: string,
@@ -180,15 +133,7 @@ export function makeHistoricalMeta(
     id,
     name,
     symbol,
-    flags: {
-      pegCurrency: "USD",
-      backing: "rwa-backed",
-      governance: "centralized",
-      yieldBearing: false,
-      rwa: false,
-      navToken: false,
-      ...flags,
-    },
+    flags: { pegCurrency: "USD", backing: "rwa-backed", governance: "centralized", yieldBearing: false, rwa: false, navToken: false,...flags },
     ...metaOverrides,
   };
 }
@@ -225,46 +170,21 @@ export function makeCircuitCacheRow(
   const key = `circuit:${source}`;
   const record = options.record === null
     ? null
-    : {
-        state: "closed" as const,
-        consecutiveFailures: 0,
-        lastFailureAt: null,
-        lastSuccessAt: null,
-        openedAt: null,
-        ...options.record,
-      };
+    : { state: "closed" as const, consecutiveFailures: 0, lastFailureAt: null, lastSuccessAt: null, openedAt: null,...options.record };
   const row = record
     ? { key, value: JSON.stringify(record), updated_at: options.updatedAt ?? 0 }
     : null;
-  return {
-    match: "SELECT value, updated_at FROM cache WHERE key = ?",
-    matchBinds: [key],
-    rows: row ? [row] : [],
-    first: row,
-  };
+  return { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: [key], rows: row ? [row] : [], first: row };
 }
 
 export function makeOpenProtocolRedeemCircuitDb(nowSec: number, source: string = CIRCUIT_SOURCE.PROTOCOL_REDEEM) {
   return mockD1([
-    makeCircuitCacheRow(source, {
-      record: {
-        state: "open",
-        consecutiveFailures: 3,
-        lastFailureAt: nowSec,
-        openedAt: nowSec,
-      },
-      updatedAt: nowSec,
-    }),
+    makeCircuitCacheRow(source, { record: { state: "open", consecutiveFailures: 3, lastFailureAt: nowSec, openedAt: nowSec }, updatedAt: nowSec }),
   ], { assertMatchesUsed: true });
 }
 
 export function asset(id: string, overrides: Partial<PeggedAsset> = {}): PeggedAsset {
-  return {
-    id,
-    name: id,
-    symbol: id,
-    ...overrides,
-  };
+  return { id, name: id, symbol: id,...overrides };
 }
 
 export function unpricedChild(id: string, overrides: Partial<PeggedAsset> = {}): PeggedAsset {
@@ -438,13 +358,7 @@ const decodeBase64Hex = (b64: string): `0x${string}` => `0x${Buffer.from(b64, "b
 export const evmWord = (n: bigint): `0x${string}` => `0x${n.toString(16).padStart(64, "0")}`;
 const evmAddressWord = (addrWithout0x: string): `0x${string}` => `0x${addrWithout0x.padStart(64, "0")}`;
 
-const AID_CODES = [
-  aidRawCode.redeemer,
-  aidRawCode.beacon,
-  aidRawCode.redeemerImpl,
-  aidRawCode.aid,
-  aidRawCode.aidImpl,
-].map(decodeBase64Hex);
+const AID_CODES = [aidRawCode.redeemer, aidRawCode.beacon, aidRawCode.redeemerImpl, aidRawCode.aid, aidRawCode.aidImpl].map(decodeBase64Hex);
 
 const DEURO_CODES = {
   bridge: decodeBase64Hex(deuroRawCode.bridge),
@@ -492,9 +406,7 @@ export function createAidRedeemerFixture(nowSec: number) {
     ),
   });
   const mockHealthy = (ts = nowSec - 12) => {
-    fetchEvmRpcBatchMock
-      .mockReset()
-      .mockResolvedValueOnce([{ number: "0x19422ef", hash, timestamp: `0x${ts.toString(16)}` }])
+    fetchEvmRpcBatchMock.mockReset().mockResolvedValueOnce([{ number: "0x19422ef", hash, timestamp: `0x${ts.toString(16)}` }])
       .mockImplementationOnce(async () => state)
       .mockResolvedValueOnce([{ hash }]);
   };
@@ -610,9 +522,7 @@ export async function expectPostRpcAgeAndAbort(opts: {
   hash: string;
   state: unknown[];
 }): Promise<void> {
-  fetchEvmRpcBatchMock
-    .mockReset()
-    .mockResolvedValueOnce([{ number: "0x123", hash: opts.hash, timestamp: `0x${(opts.nowSec - 5).toString(16)}` }])
+  fetchEvmRpcBatchMock.mockReset().mockResolvedValueOnce([{ number: "0x123", hash: opts.hash, timestamp: `0x${(opts.nowSec - 5).toString(16)}` }])
     .mockImplementationOnce(async () => {
       vi.setSystemTime((opts.nowSec + 20) * 1000);
       return opts.state;
@@ -682,8 +592,7 @@ export function createDeuroBridgeFixtures(nowSec: number) {
     return { assetsById };
   };
   const mockHealthy = (laneValues = eurcState) => {
-    fetchEvmRpcBatchMock
-      .mockResolvedValueOnce([{ number: "0x123", hash, timestamp: `0x${(nowSec - 12).toString(16)}` }])
+    fetchEvmRpcBatchMock.mockResolvedValueOnce([{ number: "0x123", hash, timestamp: `0x${(nowSec - 12).toString(16)}` }])
       .mockImplementationOnce(async () => laneValues)
       .mockResolvedValueOnce([{ hash }]);
   };

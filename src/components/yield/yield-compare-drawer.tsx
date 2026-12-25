@@ -38,7 +38,7 @@ import { isRequestCancellation, RequestSequence } from "@/lib/request";
 import { downloadCsvWithPreamble } from "@/lib/exports/csv";
 import { getLogoSrc, type LogoMap } from "@/lib/logos";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
-import { PYS_NULL_REASON_TEXT, YIELD_COMPARE_CSV_COLUMNS } from "@/lib/yield-presentation";
+import { PYS_NULL_REASON_TEXT, resolveYieldDisplaySafety, YIELD_COMPARE_CSV_COLUMNS } from "@/lib/yield-presentation";
 import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
 
 interface YieldCompareDrawerProps {
@@ -159,7 +159,7 @@ const COMPARE_ROW_DESCRIPTORS: readonly CompareRowDescriptor[] = [
         safetyScore={row.safetyScore}
         safetySrLabel={formatYieldSafetySrLabel(row.safetyGrade, row.safetyScore, Boolean(row.isTokenizedFund))}
         opportunityDerived={isOpportunityDerivedSafety(row.provenance?.safetyProvenance)}
-        usedDefaultSafety={row.provenance?.usedDefaultSafety === true}
+        usedDefaultSafety={resolveYieldDisplaySafety(row).usedDefaultSafety}
         tokenizedFund={row.isTokenizedFund}
         compact
       />

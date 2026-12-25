@@ -1,5 +1,8 @@
 import type { D1Database, D1PreparedStatement, D1Result } from "@shared/types/cloudflare-runtime";
 import type { DatabaseSync, StatementSync } from "node:sqlite";
+import { D1_MAX_BOUND_PARAMETERS } from "../lib/d1-capacity";
+
+const TOO_MANY_VARIABLES = "D1_ERROR: too many SQL variables";
 
 export interface SqliteD1Options {
   onAll?: (sql: string) => void;
@@ -11,8 +14,8 @@ export function createSqliteD1(
   sqlite: DatabaseSync,
   options: SqliteD1Options = {},
 ): D1Database {
-  // Every external operation shares the connection queue. Batch execution uses
-  // private synchronous statements so it cannot enqueue behind itself.
+  // Batch execution uses private synchronous statements so it cannot enqueue
+  // behind itself.
   let queue: Promise<unknown> = Promise.resolve();
   const schedule = <T>(operation: () => T): Promise<T> => {
     const pending = queue.then(operation);
@@ -20,10 +23,7 @@ export function createSqliteD1(
     return pending;
   };
   const batchExecutors = new WeakMap<D1PreparedStatement, () => unknown>();
-  // node:sqlite re-parses SQL on every prepare() call, and hot suites execute
-  // tens of thousands of statements through batch(); StatementSync objects are
-  // stateless between run/all/get calls, so caching them by SQL text keeps
-  // semantics identical while avoiding repeated parsing.
+  // StatementSync is stateless between calls; caching saves hot suites the re-parse.
   const preparedStatements = new Map<string, StatementSync>();
   const prepareCached = (sql: string): StatementSync => {
     const cached = preparedStatements.get(sql);
@@ -55,7 +55,10 @@ export function createSqliteD1(
       };
     };
     const statement = {
-      bind: (...args: unknown[]) => makeStatement(sql, args),
+      bind: (...args: unknown[]) => {
+        if (args.length > D1_MAX_BOUND_PARAMETERS) throw new Error(TOO_MANY_VARIABLES);
+        return makeStatement(sql, args);
+      },
       all: <T>() => schedule(() => {
         const results = prepareCached(sql).all(...(boundValues as never[])) as T[];
         options.onAll?.(sql);
@@ -80,7 +83,14 @@ export function createSqliteD1(
     return statement;
   };
   return {
-    prepare: (sql: string) => makeStatement(sql),
+    // D1 platform limits. Raw `sqlite` and exec() stay free for seeds.
+    prepare: (sql: string) => {
+      if (Buffer.byteLength(sql) > 100_000) throw new Error("D1_ERROR: statement too long");
+      for (const [, index] of sql.matchAll(/\?(\d{3,})/g)) {
+        if (Number(index) > D1_MAX_BOUND_PARAMETERS) throw new Error(TOO_MANY_VARIABLES);
+      }
+      return makeStatement(sql);
+    },
     batch: <T = unknown>(statements: D1PreparedStatement[]) => schedule(() => {
       sqlite.exec("BEGIN IMMEDIATE");
       try {

@@ -10,7 +10,7 @@ Enforcement is part of the ESLint configuration and runs on every changed file:
 
 Bundle-graph enforcement is owned by `scripts/ci/check-runtime-reachability.ts` and its data table in `scripts/lib/runtime-reachability-policies.mts`. It detects transitive scheduled-runtime, mint/burn and memory-constrained-cron, public-safety-projection, Pages Functions and client-registry boundary violations that direct-import lint cannot see.
 
-The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_FILES` in `scripts/lib/eslint-rules/restrictions.mjs`. Every exempt file MUST have an entry below explaining why retirement is not feasible today.
+The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_FILES` in `scripts/lib/eslint-rules/restrictions.mjs`. Every exempt file MUST have an entry below explaining why retirement is not feasible today. Each waiver names one exact file whose header points here.
 
 ## Active Waivers
 
@@ -24,8 +24,7 @@ The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_
   - `CONTRACT_CONFIGS` is constructed from `CONTRACT_CONFIG_SPECS` via `resolveBlacklistContractConfig`, which uses the same worker-resolution path.
   - In each case the refactor expands the change surface dramatically without removing the architectural exception.
 - **Mitigations:**
-  - The waiver names the validator's exact path. Each addition requires a documented architectural review on this page.
-  - The script header comment names the waiver and points to this document.
+  - Each addition requires a documented architectural review on this page.
   - The script is build-time only (it never ships in any deployed bundle), so the cross-layer import has no runtime impact.
 - **Retirement plan:** None. The waiver is acceptable as long as it remains a single build-time validator and the registries remain worker-resident.
 
@@ -36,7 +35,6 @@ The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_
 - **Reason:** The receipt exercises the Worker's detector, persistence, pending confirmer, FX publication state, PSI reference admission and DEWS divergence with captured evidence.
 - **What was tried:** The script uses shared session, admission and peg-selection contracts wherever they already exist. Moving the remaining implementation to `shared/` would pull in Worker database hydration and lifecycle persistence. A second implementation would allow the receipt to disagree with production.
 - **Mitigations:**
-  - The waiver names this exact entrypoint and its header points here.
   - The Node CLI runs outside deployed bundles. Lifecycle writes use disposable in-memory SQLite and the confirmation transport uses captured responses.
   - The optional `--d1` mode issues paginated event-ledger SELECTs. Results are written to the CLI's output directory.
 - **Retirement plan:** Remove the waiver if the production lifecycle exposes a runtime-neutral replay entrypoint with equivalent evidence and persistence semantics, or when the tool is retired.
@@ -45,10 +43,9 @@ The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_
 
 - **Waiver ID:** `curation-digest-expiry-lookahead`
 - **Status:** Active for the offline weekly curation digest.
-- **Reason:** The weekly curation digest (`npm run digest:curation`) prints a 14-day expiry lookahead across every dated operational review and disposition registry, reusing each registry's own exported data without re-declaring dates. Several dated registries (`STABLECOIN_PUBLICATION_WAIVERS`, `STABLECOIN_PRICE_GAP_REVIEWS`, `PSI_HISTORICAL_PRICE_GAP_REVIEWS`, `STABLECOIN_MARKET_HOURS_CALENDARS`, `REVIEWED_SUPPLY_VALUE_REBASELINES`, `REVIEWED_SUPPLY_CARRIES`, `REVIEWED_CHAIN_SUPPLY_COLLAPSES`, `DEPEG_NO_PARITY_QUOTE_REVIEWS`, `DEPEG_BLIND_EVENT_REVIEWS`, `RESERVE_FEED_REVIEWS`, `REVIEWED_CHAIN_TVL_DISPOSITIONS`, `YIELD_OPPORTUNITY_EXCLUSIONS`, and `YIELD_ADAPTER_LIFECYCLE`) live in `worker/src/` beside the cron and health evaluators that enforce them.
+- **Reason:** The weekly curation digest (`npm run digest:curation`) prints a 14-day expiry lookahead across every dated operational review and disposition registry, reusing each registry's own exported data without re-declaring dates. The dated registries it imports live in `worker/src/` beside the cron and health evaluators that enforce them.
 - **What was tried:** Shared registries (`CHAIN_MATURITY_REVIEWS_V1`, `YIELD_RISK_CONFIG`, `YIELD_DEPENDENCY_CONCENTRATION`, and `DEX_COVERAGE_WAIVERS`) are imported directly from `shared/`. Moving the remaining Worker-resident operational review tables into `shared/` would touch ~10 Worker runtime modules and their reachability graphs without removing the digest's read-only role; duplicating dates in `scripts/` would violate the single-authority rule.
 - **Mitigations:**
-  - The waiver names this exact entrypoint and its header comment points to this document.
   - The script is an offline maintenance CLI (`npm run digest:curation`) that never ships in any deployed bundle and never runs as a CI gate.
 - **Retirement plan:** Drop individual Worker imports if a registry moves to `shared/`, and retire the waiver if all dated operational review registries become shared.
 
@@ -59,10 +56,18 @@ The reviewed frontend→worker waivers are listed in `FRONTEND_TO_WORKER_WAIVED_
 - **Reason:** Rolling daily validation archives copy the first accepted Safety Score V9 capture per UTC day from `captures/safety-score-v9-accepted/**` to `pinned/validation/rolling/v9-accepted/<day>.json.gz`. Importing `archiveObjectKey` and `decodeSafetyScoreCaptureArchiveObject` directly from `worker/src/lib/safety-score-v9/capture-archive-contract.ts` preserves a single authority (R5) for canonical key derivation, SHA-256/byte-length verification, schema parsing, and index-to-object identity validation without re-implementing the contract in `scripts/`.
 - **What was tried:** Moving `capture-archive-contract.ts` into `shared/lib/` would modify Worker/shared runtime surfaces and trigger unnecessary Worker/V9 resource deployments for a maintenance-only CLI addition.
 - **Mitigations:**
-  - The waiver names this exact entrypoint and its header points here.
   - `capture-archive-contract.ts` imports only `node:buffer`, `@shared/lib/sha256`, and `@shared/types/safety-score-capture-archive` (no Worker-only bindings or runtime globals).
   - The script is an operator-invoked offline CLI that never ships in any Pages or Worker bundle.
 - **Retirement plan:** Retire the waiver if `capture-archive-contract.ts` is promoted into `shared/lib/` during a scheduled Worker/V9 release, or after the post-cliff validation archive window closes.
+
+### 5. `scripts/lib/reserve-index-probe.mjs`
+
+- **Waiver ID:** `assurance-index-probe`
+- **Status:** Active for `check:assurance-freshness`.
+- **Reason:** The daily watch asks the production adapters whether an official index lists a newer report, so its discovery, host and date rules match what the Worker accepts.
+- **What was tried:** The adapters depend on Worker request, circuit and database modules, so moving them to `shared/` would change the Worker and V9 inputs. A second index parser could disagree with production.
+- **Mitigations:** Only this re-export imports Worker code. The CLI passes no database, keys or caches, and never ships in a bundle.
+- **Retirement plan:** Retire it if report discovery moves to `shared/`.
 
 ## Adding a Waiver
 

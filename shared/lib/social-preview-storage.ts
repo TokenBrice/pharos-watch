@@ -1,4 +1,4 @@
-/** A dedicated permanent bucket; no dataset or capture expiry policy applies. */
+/** A dedicated permanent bucket; no expiry policy applies. Dated dataset editions share it (`dataset-edition-storage.ts`). */
 export const SOCIAL_PREVIEW_BUCKET_NAME = "pharos-social-previews";
 export const SOCIAL_PREVIEW_ASSET_OBJECT_PREFIX = "evergreen/v2/";
 export const SOCIAL_SCORECARD_OBJECT_PREFIX = "scorecards/v1/";

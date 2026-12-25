@@ -10,7 +10,9 @@ import {
   SYNC_ORDERED_CONFIGURED_COINS,
 } from "./live-reserves/sync-queue-roster";
 import type { LiveReserveCohortGrading } from "../cron/sync-live-reserves-shared";
-import { runWithOverloadRetry } from "./d1-overload-retry";
+import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
+import { runVerifiedCas } from "./fenced-atomic-publish";
+import { logWorkerEvent } from "./structured-log";
 import { hasActiveChildLeaseForScheduledSlot } from "./scheduled-slot-reconciliation";
 import { parseJsonObject } from "./json-parse";
 import {
@@ -168,7 +170,7 @@ const CHECKPOINT_COLUMNS = [
 const ACTIVE_CHECKPOINT_STATES: readonly ScheduledCheckpointState[] = ["running", "recovering"];
 const LIVE_RESERVE_SCHEDULE_KEY = "fourHourlyReserveSync";
 const LIVE_RESERVE_CHECKPOINT_JOB = "sync-live-reserves";
-export const LIVE_RESERVE_SLOT_JOBS = flattenScheduledSlotPlanJobs(
+const LIVE_RESERVE_SLOT_JOBS = flattenScheduledSlotPlanJobs(
   SCHEDULED_SLOT_PLANS.fourHourlyReserveSync,
 );
 // Derived from the slot plan: a hand-kept copy of the chain silently diverges
@@ -251,6 +253,7 @@ async function requireChanged(
 export async function beginLiveReserveCheckpoint(
   db: D1Database,
   input: BeginLiveReserveCheckpointInput,
+  windowWait?: OverloadRetryOptions,
 ): Promise<ScheduledRecoveryCheckpoint> {
   const timestamp = input.nowSec ?? nowSec();
   const childDispositions = Object.fromEntries(
@@ -279,6 +282,7 @@ export async function beginLiveReserveCheckpoint(
         timestamp,
       )
       .run(),
+    3, undefined, windowWait,
   );
 
   const checkpoint = await loadLiveReserveCheckpoint(db, {
@@ -344,9 +348,11 @@ export async function advanceLiveReserveCheckpoint(
   db: D1Database,
   identity: ScheduledCheckpointIdentity,
   input: ScheduledCheckpointAdvance,
+  windowWait?: OverloadRetryOptions,
 ): Promise<void> {
   await requireChanged(
-    runWithOverloadRetry(() => buildScheduledCheckpointAdvanceStatement(db, identity, input).run()),
+    runWithOverloadRetry(() => buildScheduledCheckpointAdvanceStatement(db, identity, input).run(),
+      3, undefined, windowWait),
     identity,
   );
 }
@@ -370,6 +376,7 @@ export async function setLiveReserveCheckpointChildDisposition(
   childJob: string,
   disposition: ScheduledChildDisposition,
   timestamp = nowSec(),
+  windowWait?: OverloadRetryOptions,
 ): Promise<void> {
   const checkpoint = await loadLiveReserveCheckpoint(db, identity);
   if (!checkpoint || checkpoint.executionGeneration !== identity.executionGeneration || checkpoint.invocationId !== identity.invocationId) {
@@ -390,6 +397,7 @@ export async function setLiveReserveCheckpointChildDisposition(
         )
         .bind(childJob, disposition, timestamp, ...identityBinds(identity))
         .run(),
+      3, undefined, windowWait,
     ),
     identity,
   );
@@ -398,36 +406,69 @@ export async function setLiveReserveCheckpointChildDisposition(
 /** Hand off a settled slice, preserving the one frontier and its domain fence.
  * The next claim replaces invocation_id; old writers cannot win the takeover.
  * Unlike crash reconciliation, an intentional handoff is not abandonment.
+ *
+ * The row keeps this attempt's token, because `ready` and a one-second clock
+ * cannot say who wrote them. A lost acknowledgement whose token is found under
+ * an already advanced checkpoint is `superseded`: a successor owns the frontier,
+ * so the caller must not send a second handoff.
  */
 export async function continueLiveReserveCheckpoint(
   db: D1Database,
   identity: ScheduledCheckpointIdentity,
   resealReason: string | null = null,
-): Promise<void> {
-  await requireChanged(runWithOverloadRetry(() => db.prepare(
+  windowWait?: OverloadRetryOptions,
+): Promise<"ready" | "superseded"> {
+  const timestamp = nowSec();
+  const token = crypto.randomUUID();
+  let outcome: "ready" | "superseded" = "ready";
+  const committed = await runVerifiedCas(async () => (await db.prepare(
     `UPDATE worker_scheduled_checkpoints
         SET state = 'ready', recovery_owner = NULL, recovery_lease_until = NULL, updated_at = ?,
             error = ?,
-            child_dispositions_json = CASE WHEN ? IS NULL THEN child_dispositions_json
-              ELSE json_set(child_dispositions_json, '$."sync-live-reserves"', 'continuation_pending') END
+            child_dispositions_json = json_set(CASE WHEN ? IS NULL THEN child_dispositions_json
+              ELSE json_set(child_dispositions_json, '$."sync-live-reserves"', 'continuation_pending') END,
+              '$._handoffToken', ?)
       WHERE ${identityWhereSql()}
         AND state IN ('running', 'recovering')
         AND (? IS NULL OR (error IS NULL AND items_done = items_total AND next_item_key IS NULL
           AND json_extract(child_dispositions_json, '$."sync-live-reserves"') = 'failed'))
         AND current_item_key IS NULL AND current_domain_attempt_id IS NULL
         AND NOT EXISTS (SELECT 1 FROM json_each(child_dispositions_json) WHERE value = 'running')`,
-  ).bind(nowSec(), resealReason, resealReason, ...identityBinds(identity), resealReason).run()), identity);
+  ).bind(timestamp, resealReason, resealReason, token, ...identityBinds(identity), resealReason).run())
+    .meta.changes === 1, async () => {
+    const row = await db.prepare(
+      `SELECT state, invocation_id, recovery_owner,
+              json_extract(child_dispositions_json, '$._handoffToken') = ? AS ours
+         FROM worker_scheduled_checkpoints
+        WHERE schedule_key = ? AND slot_started_at = ? AND job = ? AND attempt_no = ? AND execution_generation = ?`,
+    ).bind(token, identity.scheduleKey, identity.slotStartedAt, identity.job, identity.attemptNo, identity.executionGeneration)
+      .first<{ state: string; invocation_id: string; recovery_owner: string | null; ours: number | null }>();
+    if (row?.ours !== 1) return false;
+    if (row.state !== "ready" || row.invocation_id !== identity.invocationId) {
+      outcome = "superseded";
+      logWorkerEvent({
+        scope: "lib", level: "warn", event: "reserve-checkpoint-handoff-superseded", status: "skipped_neutral",
+        message: "Reserve handoff committed, but a successor already advanced the checkpoint",
+        metadata: { reason: "reserve-checkpoint-handoff-superseded", ...identity,
+          successorState: row.state, successorInvocationId: row.invocation_id, successorOwner: row.recovery_owner },
+      });
+    }
+    return true;
+  }, undefined, windowWait);
+  if (!committed) throw new ScheduledCheckpointOwnershipLostError(identity);
+  return outcome;
 }
 
 export async function finishLiveReserveCheckpoint(
   db: D1Database,
   identity: ScheduledCheckpointIdentity,
   input: { state: "completed" | "failed"; error?: string | null; nowSec?: number },
+  windowWait?: OverloadRetryOptions,
 ): Promise<void> {
   const timestamp = input.nowSec ?? nowSec();
-  await requireChanged(
-    runWithOverloadRetry(() =>
-      db
+  const finished = await runVerifiedCas(
+    async () => {
+      const result = await db
         .prepare(
           `UPDATE worker_scheduled_checkpoints
               SET state = ?, error = ?, completed_at = ?, updated_at = ?,
@@ -437,10 +478,18 @@ export async function finishLiveReserveCheckpoint(
               AND state IN ('running', 'recovering')`,
         )
         .bind(input.state, input.error ?? null, timestamp, timestamp, ...identityBinds(identity))
-        .run(),
-    ),
-    identity,
+        .run();
+      return result.meta.changes === 1;
+    },
+    async () => {
+      const row = await db.prepare(
+        `SELECT state, error, completed_at FROM worker_scheduled_checkpoints WHERE ${identityWhereSql()}`,
+      ).bind(...identityBinds(identity)).first<{ state: string; error: string | null; completed_at: number | null }>();
+      return row?.state === input.state && row.error === (input.error ?? null) && row.completed_at === timestamp;
+    },
+    undefined, windowWait,
   );
+  if (!finished) throw new ScheduledCheckpointOwnershipLostError(identity);
 }
 
 async function loadLatestActiveCheckpointForSlot(
@@ -1079,7 +1128,7 @@ export async function releaseUnstartedLiveReserveRecoveryClaim(
         AND queue_hash = ? AND next_item_key IS ?
         AND current_item_key IS NULL AND current_domain_attempt_id IS ?
         AND items_done = ? AND items_total = ?
-        AND json(child_dispositions_json) = json(?)
+        AND json_remove(child_dispositions_json, '$._handoffToken') = json(?)
         AND source_attempt_no IS ? AND updated_at = ? AND completed_at IS NULL`,
   ).bind(
     nowSec(),

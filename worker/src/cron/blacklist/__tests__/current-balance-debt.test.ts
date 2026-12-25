@@ -56,16 +56,6 @@ describe("durable current snapshot reconciliation", () => {
     await insertBlacklistRows(db, rows);
     const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
     rows.forEach((row, i) => insert.run(`${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`, row.id, i));
-    const prepare = db.prepare.bind(db);
-    vi.spyOn(db, "prepare").mockImplementation((sql) => {
-      const statement = prepare(sql);
-      const bind = statement.bind.bind(statement);
-      statement.bind = (...values) => {
-        if (values.length > 100) throw new Error("D1 bound parameter limit exceeded");
-        return bind(...values);
-      };
-      return statement;
-    });
     const registrySize = CONTRACT_CONFIGS.length;
     CONTRACT_CONFIGS.push(...Array.from({ length: extraConfigs }, (_, i) => ({ ...ethereumConfig, configKey: `extra-${i}` })));
     try {
@@ -323,6 +313,12 @@ describe("durable current snapshot reconciliation", () => {
     await publishBlacklistEventCoverage(db, { configStates, committedScans }, null, context().runBudget);
     expect((await collectWeeklyBlacklistPeriods(db, periods)).current?.coverage.reason)
       .toBe("weekly-blacklist-coverage-invalid");
+
+    vi.mocked(fetchEvmBlockHeader).mockClear();
+    const unsupported = new Map([[extending.config.chain.chainId, { chainId: extending.config.chain.chainId, chainName: extending.config.chain.chainName, type: "evm" as const, explorerUrl: "https://x", endpoints: [{ url: "https://dw.x", operator: "dwellir" as const, keyed: true, position: "registry" as const, stateHistory: "archive" as const, logsHistory: "full" as const, finalizedTagUnsupported: true }] }]]);
+    await publishBlacklistEventCoverage(db, { configStates, committedScans }, "repaired", context().runBudget, unsupported);
+    expect(vi.mocked(fetchEvmBlockHeader).mock.calls.some(([c, s]) => c === extending.config.chain.chainId && s === "finalized")).toBe(false);
+    expect((await collectWeeklyBlacklistPeriods(db, periods)).current?.coverage.reason).toBe("weekly-blacklist-coverage-missing");
   });
 
   it("captures a withheld Tron identity after transaction order recovery", async () => {

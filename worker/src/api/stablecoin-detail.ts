@@ -1,6 +1,7 @@
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { readRecord } from "@shared/lib/type-guards";
 import { parseJson } from "../lib/json-parse";
+import { runFencedBestEffort } from "../lib/db";
 import { getCache } from "../lib/db-cache";
 import { errorResponse } from "../lib/api-response";
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -169,10 +170,11 @@ async function claimDetailRefreshLease(db: D1Database, id: string): Promise<Deta
 
 async function releaseDetailRefreshLease(db: D1Database, lease: DetailRefreshLease): Promise<void> {
   try {
-    await db
-      .prepare("DELETE FROM cache WHERE key = ? AND json_valid(value) AND json_extract(value, '$.owner') = ?")
-      .bind(lease.key, lease.owner)
-      .run();
+    await runFencedBestEffort(
+      db.prepare("DELETE FROM cache WHERE key = ? AND json_valid(value) AND json_extract(value, '$.owner') = ?")
+        .bind(lease.key, lease.owner),
+      "owner-scoped-cleanup",
+    );
   } catch (err) {
     // The lease expires on its own; release is only a fast-path cleanup.
     logWorkerEventArgs("api", "warn",

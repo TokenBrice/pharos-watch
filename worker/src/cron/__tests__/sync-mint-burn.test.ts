@@ -730,14 +730,9 @@ describe("syncMintBurn", () => {
     vi.mocked(getAlchemyTransactionContextBatchMany).mockImplementation(async (_url, txHashes: string[]) =>
       new Map(txHashes.map((txHash) => [txHash, txHash === mintBurnTestHash(14)
         ? {
-            tx: {
-              hash: txHash,
-              to: "0x80226fc0ee2b096224eeac085bb9a8cba1146f7d",
-              input: "0x96f4e9f9",
-            },
+            tx: { hash: txHash, to: "0x80226fc0ee2b096224eeac085bb9a8cba1146f7d", input: "0x96f4e9f9", blockHash: mintBurnTestHash(2) },
             receipt: {
-              transactionHash: txHash,
-              to: "0x80226fc0ee2b096224eeac085bb9a8cba1146f7d",
+              transactionHash: txHash, to: "0x80226fc0ee2b096224eeac085bb9a8cba1146f7d", status: "0x1", blockHash: mintBurnTestHash(2),
               logs: [makeBurnLog({ txHash, sender: "0x9359cd75549dae00cdd8d22297bc9b13fbbe4b79" }), {
                 ...makeReceiptLog(txHash, [CCIP_BURNED_TOPIC, topicAddress("0x80226fc0ee2b096224eeac085bb9a8cba1146f7d")]),
                 address: "0x9359cd75549dae00cdd8d22297bc9b13fbbe4b79",
@@ -746,16 +741,8 @@ describe("syncMintBurn", () => {
             },
           }
         : {
-            tx: {
-              hash: txHash,
-              to: "0x1111111111111111111111111111111111111111",
-              input: "0xdeadbeef",
-            },
-            receipt: {
-              transactionHash: txHash,
-              to: "0x1111111111111111111111111111111111111111",
-              logs: [makeReceiptLog(txHash, [])],
-            },
+            tx: { hash: txHash, to: "0x1111111111111111111111111111111111111111", input: "0xdeadbeef", blockHash: mintBurnTestHash(2) },
+            receipt: { transactionHash: txHash, to: "0x1111111111111111111111111111111111111111", status: "0x1", blockHash: mintBurnTestHash(2), logs: [makeBurnLog({ txHash, sender: "0x1234000000000000000000000000000000000000", logIndex: 1 })] },
           }])),
     );
 

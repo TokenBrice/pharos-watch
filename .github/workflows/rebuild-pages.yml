@@ -32,3 +32,15 @@ jobs:
       SITE_SESSION_SIGNING_KEY: ${{ secrets.SITE_SESSION_SIGNING_KEY }}
       R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID: ${{ secrets.R2_SOCIAL_PREVIEWS_ACCESS_KEY_ID }}
       R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY }}
+
+  incident:
+    needs: [pages-prepare, pages-release]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/upsert-incident-issue.yml
+    with:
+      key: rebuild-pages
+      title: Daily Pages rebuild failed
+      outcome: ${{ needs.pages-release.result == 'success' && 'success' || 'failure' }}

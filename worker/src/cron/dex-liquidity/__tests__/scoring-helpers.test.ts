@@ -15,10 +15,11 @@ import {
 import { DEX_DEAD_POOL_TVL_MIN_USD, DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import { computeLiquidityScore, initLiquidityFallbackCounters } from "../pool-helpers";
 import { isPlausibleDexObservationPrice } from "../../../lib/dex-liquidity-price-sanity";
+import { classifyDexObservationLineage } from "../../../lib/dex-liquidity-price-lineage";
 import type { LiquiditySourceMixByFamily } from "../types";
 import { makeObs, makePool, scorePoolGraph, withCompleteVolume } from "./scoring-test-builders";
 import { captureObservedPoolPrices, measurePriceRefreshDemand, priceRefreshDeadlines, refreshPoolPrices } from "../price-refresh";
-import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_ACTIVE_IDS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import * as cg from "../../../lib/coingecko-onchain";
 import * as breaker from "../../../lib/circuit-breaker";
 import { createSlotDeadline } from "../../../lib/cron-timeouts";
@@ -150,6 +151,24 @@ describe("source-stage exact-pool price refresh", () => {
     expect(fetch.mock.calls[1]![0]).toContain(`/pools/${address(0)}/trades?trade_volume_in_usd_greater_than=1000`);
     expect(p).toMatchObject(reason ? { price: 0.99, priceObservedAt: now - 6 * 3600 }
       : { price: 1.0021, priceObservedAt: now - 600, priceSource: "cg_onchain", priceEvidenceTvlUsd: 30_000 });
+  });
+
+  it("shares trade probes one-for-one between best pools and second-protocol pools", async () => {
+    // 45 coins would need 45 best-pool probes; the first 25 also have a second protocol, and one has a second pool on its best protocol.
+    const ids = [...WORKER_TRACKED_META_BY_ID.values()].filter((meta) => WORKER_ACTIVE_IDS.has(meta.id) && meta.pegCurrency === "USD" && !meta.navToken
+      && meta.contracts?.some((row) => row.chain === "ethereum")).slice(0, 45).map((meta) => meta.id);
+    const attribution = new Map<number, string>();
+    const metrics = new Map(ids.map((id, i) => {
+      const entry = (n: number, project: string, tvlUsd: number) => { attribution.set(n, id); return pool(n, { project, tvlUsd, priceEvidenceTvlUsd: tvlUsd }); };
+      return [id, { stablecoinId: id, symbol: id, pools: [entry(i, "curve", 79_000 - i), ...(i < 25 ? [entry(100 + i, "uniswap-v3", 60_000 - i)] : []), ...(i ? [] : [entry(200, "curve", 70_000)])] }];
+    }));
+    const fetch = vi.fn(async (url: string) => reply(url.includes("/trades") ? [] : url.split("/multi/")[1]!.split("?")[0]!.split(",").map((id) =>
+      row(Number(id), { volume_usd: { h24: "1", h1: "5000" } }, { base_token: { data: { id: `eth_${token(attribution.get(Number(id))!)}`, type: "token" } }, quote_token: { data: { id: `eth_${address(999)}`, type: "token" } } }))));
+    vi.stubGlobal("fetch", fetch);
+    expect(await refreshPoolPrices({ ...context(metrics), db: makeNoopD1(), sourceStartedAtSec: now - 60, apiKey: "test" }))
+      .toMatchObject({ tradeRequests: 40, secondProtocolTradeRequests: 20, unchangedByReason: { "no-qualifying-trade": 40, "trade-probe-deferred": 31 } });
+    const probed = fetch.mock.calls.flatMap(([url]) => url.includes("/trades") ? [Number(url.split("/pools/")[1]!.split("/")[0])] : []);
+    expect(probed).toEqual(Array.from({ length: 20 }, (_, i) => [i, 100 + i]).flat());
   });
 
   it.each([429, 500])("preserves clocks on HTTP %i, consumes bodies and stops after three failures", async (status) => {
@@ -311,16 +330,9 @@ describe("protocol price evidence admission", () => {
       makePool({ project: "orca", price: 1, priceEvidenceTvlUsd: 0 }),
       makePool({ project: "balancer", price: 0.999, priceEvidenceTvlUsd: 200_000 }),
     ]]]));
-    expect(retained.get("usdc-circle")).toEqual([
-      expect.objectContaining({ protocol: "balancer", price: 0.999, tvl: 200_000 }),
-    ]);
-    const sources = aggregateProtocolSources([
-      ...retained.get("usdc-circle")!,
-      makeObs({ protocol: "orca", tvl: 0 }),
-    ]);
-    expect(sources).toEqual([
-      expect.objectContaining({ protocol: "balancer", price: 0.999, tvl: 200_000 }),
-    ]);
+    expect(retained.get("usdc-circle")).toEqual([expect.objectContaining({ protocol: "balancer", price: 0.999, tvl: 200_000 })]);
+    const sources = aggregateProtocolSources([...retained.get("usdc-circle")!, makeObs({ protocol: "orca", tvl: 0 })]);
+    expect(sources).toEqual([expect.objectContaining({ protocol: "balancer", price: 0.999, tvl: 200_000 })]);
     expect(aggregateProtocolSources([makeObs({ tvl: 0 })])).toEqual([]);
   });
 });
@@ -408,9 +420,7 @@ describe("aggregateProtocolSources", () => {
       expect.objectContaining({ sourceFamily: "dl", observedAt: 1_000 }),
       expect.objectContaining({ sourceFamily: "gecko_terminal", observedAt: 3_000 }),
     ]);
-    expect(aggregateProtocolSources([
-      makeObs({ observedAt: 1_000 }), makeObs({ observedAt: undefined }),
-    ])[0]?.observedAt).toBeUndefined();
+    expect(aggregateProtocolSources([makeObs({ observedAt: 1_000 }), makeObs({ observedAt: undefined })])[0]?.observedAt).toBeUndefined();
   });
 });
 
@@ -455,10 +465,7 @@ describe("collapseDuplicateObservations", () => {
   });
 
   it("passes through observations with no identifiable key (no poolKey, not derived_unique)", () => {
-    const obs = [
-      makeObs({ identityConfidence: "none" }),
-      makeObs({ identityConfidence: "derived_ambiguous", derivedMatchKey: "usdc:usdt" }),
-    ];
+    const obs = [makeObs({ identityConfidence: "none" }), makeObs({ identityConfidence: "derived_ambiguous", derivedMatchKey: "usdc:usdt" })];
     const { collapsed, duplicateGroups } = collapseDuplicateObservations(obs);
     expect(collapsed).toHaveLength(2);
     expect(duplicateGroups).toBe(0);
@@ -519,18 +526,13 @@ describe("quarantineProtocolTvlOutliers", () => {
     "tezos", "icon-balanced", "kava-swap", "osmosis-sqs", "noble-swap", "sundaeswap",
   ] as const)("rejects the entire oversized %s group, preserving raw and modeled values", (source) => {
     const trusted = makePool({ source: "direct_api", tvlUsd: 150_000 });
-    const fallback = makePool({
-      poolId: "ethereum:0xfallback", source, tvlUsd: 80_000,
-      extra: { qualityAdjustedTvl: 40_000, effectiveTvl: 20_000 },
-    });
+    const fallback = makePool({ poolId: "ethereum:0xfallback", source, tvlUsd: 80_000, extra: { qualityAdjustedTvl: 40_000, effectiveTvl: 20_000 } });
     const pools = new Map([["coin", [trusted, fallback]]]);
     expect(quarantineProtocolTvlOutliers(pools, new Map([["balancer", 180_000]]))).toEqual({
       reason: "fallback-protocol-tvl-exceeds-headroom", poolCount: 1, protocolCount: 1, tvlUsd: 80_000,
     });
     expect(pools.get("coin")).toEqual([trusted]);
-    expect(fallback).toMatchObject({
-      tvlUsd: 80_000, extra: { qualityAdjustedTvl: 40_000, effectiveTvl: 20_000 },
-    });
+    expect(fallback).toMatchObject({ tvlUsd: 80_000, extra: { qualityAdjustedTvl: 40_000, effectiveTvl: 20_000 } });
     expect(fallback.extra?.measurement).toBeUndefined();
   });
 
@@ -553,18 +555,13 @@ describe("quarantineProtocolTvlOutliers", () => {
     const suspect = makePool({ poolId: "ethereum:0xfallback", source: "gecko_terminal", tvlUsd: 20_000 });
     const healthy = makePool({ poolId: "base:0xhealthy", project: "orca", source: "gecko_terminal", tvlUsd: 20_000 });
     const pools = new Map([["usdc-circle", [trusted, suspect]], ["usdt-tether", [{ ...suspect }, healthy]]]);
-    expect(quarantineProtocolTvlOutliers(pools, new Map([["balancer", 100_000]]))).toMatchObject({
-      poolCount: 1, protocolCount: 1, tvlUsd: 20_000,
-    });
+    expect(quarantineProtocolTvlOutliers(pools, new Map([["balancer", 100_000]]))).toMatchObject({ poolCount: 1, protocolCount: 1, tvlUsd: 20_000 });
     expect(pools.get("usdc-circle")).toEqual([trusted]);
     expect(pools.get("usdt-tether")).toEqual([healthy]);
   });
 
   it.each([100_000, 200_000, 0, Number.NaN, undefined])("admits raw fallback at/below a usable bound or without evidence (%s)", (cap) => {
-    const pool = makePool({
-      source: "gecko_terminal", tvlUsd: 100_000,
-      extra: { qualityAdjustedTvl: 60_000, effectiveTvl: 30_000 },
-    });
+    const pool = makePool({ source: "gecko_terminal", tvlUsd: 100_000, extra: { qualityAdjustedTvl: 60_000, effectiveTvl: 30_000 } });
     const pools = new Map([["coin", [pool]]]);
     expect(quarantineProtocolTvlOutliers(pools, cap == null ? new Map() : new Map([["balancer", cap]]))).toMatchObject({
       poolCount: 0, protocolCount: 0, tvlUsd: 0,
@@ -774,9 +771,7 @@ describe("accumulateGlobalAggregate", () => {
     { baseChain: "ethereum", baseTvlUsd: 3_000_000, overlapTvl: 3_000_000 },
     { baseChain: "base", baseTvlUsd: 20_000_000, overlapTvl: 0 },
     { baseChain: null, baseTvlUsd: 0, overlapTvl: 0 },
-  ])("nets $overlapTvl from repeated metapool attributions with base $baseChain TVL $baseTvlUsd", ({
-    baseChain, baseTvlUsd, overlapTvl,
-  }) => {
+  ])("nets $overlapTvl from repeated metapool attributions with base $baseChain TVL $baseTvlUsd", ({ baseChain, baseTvlUsd, overlapTvl }) => {
     const seen = new Map<string, GlobalPoolAggregateEntry>();
     const protocols: Record<string, number> = {};
     const chainTvl: Record<string, number> = {};
@@ -797,5 +792,23 @@ describe("accumulateGlobalAggregate", () => {
     expect(chainTvl.ethereum).toBe(totalTvl - (baseChain === "base" ? baseTvlUsd : 0));
     expect(seen.get(`ethereum:${metapool.poolId}`)?.tvl).toBe(12_900_000 - overlapTvl);
     expect(metapool.tvlUsd).toBe(12_900_000);
+  });
+
+  it("classifies every lineage gap reason cleanly", () => {
+    const mark = { stablecoinId: "usdc-circle", priceUsd: 1, observedAtSec: 2_000, source: "binance" };
+    const base = makeObs({ chain: "Ethereum", protocol: "curve", sourceFamily: "direct_api", identityConfidence: "exact", observedAt: 1_500, poolKey: `ethereum:0x${"a".repeat(40)}`, counterpartyPrice: mark });
+    const cases: [Partial<DexPriceObs>, string][] = [
+      [{ counterpartyPrice: undefined }, "lineage-absent"],
+      [{ mergedLineage: { upstreamKeys: [], providerFamily: null, venueFamily: null } }, "merged-receipt-unproven"],
+      [{ identityConfidence: "none" }, "identity-not-exact"],
+      [{ sourceFamily: "dl" }, "source-not-direct"],
+      [{ observedAt: 2_500 }, "counterparty-mark-invalid"],
+      [{ counterpartyPrice: { ...mark, source: "  " } }, "counterparty-mark-invalid"],
+      [{ poolKey: `base:0x${"a".repeat(40)}` }, "pool-key-invalid"],
+      [{ poolKey: "ethereum:bad" }, "pool-key-invalid"],
+      [{ counterpartyPrice: { ...mark, upstreamKeys: [] } }, "counterparty-lineage-unproven"],
+      [{ counterpartyPrice: { ...mark, source: "unknown-feed" } }, "counterparty-venue-unmapped"],
+    ];
+    for (const [patch, expected] of cases) expect(classifyDexObservationLineage({ ...base, ...patch })).toBe(expected);
   });
 });

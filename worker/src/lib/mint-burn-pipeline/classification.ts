@@ -7,6 +7,7 @@
  */
 import {
   getAlchemyTransactionContextBatchMany,
+  type AlchemyLogEntry,
   type AlchemyTransactionContextBatch,
 } from "../alchemy-logs";
 import { mapWithConcurrency } from "../concurrency";
@@ -17,6 +18,7 @@ import {
 } from "../mint-burn-bridge-classifier";
 import { classifyOriginDollarFeeMints, classifyUsycEthereumReceiptRows } from "../mint-burn-bridge-classifier-protocols";
 import { usesUsycEthereumReceiptProof, type MintBurnContractConfig } from "../mint-burn-contracts";
+import { normalizeMintBurnBridgeDetections } from "../mint-burn-contracts-types";
 import { budgetExhausted } from "../evm-logs";
 import type { RpcEndpoint } from "../chain-registry";
 import type { MintBurnSupplyProofEvidence } from "../mint-burn-supply-proofs";
@@ -39,11 +41,76 @@ const TX_CONTEXT_BATCH_SIZE = 20;
 const TX_CONTEXT_BATCH_CONCURRENCY = 3;
 const TX_CONTEXT_MIN_REMAINING_MS = 2_000;
 
+type ScannedLogIdentity = Pick<AlchemyLogEntry, "address" | "topics" | "data" | "logIndex">;
+
 interface BridgeClassificationOptions {
   deadlineMs?: number;
   blockHashesByTx?: ReadonlyMap<string, string>;
+  scannedLogs?: readonly AlchemyLogEntry[];
   rangeSupplyProof?: MintBurnSupplyProofEvidence;
   requireCanonicalReceipt?: boolean;
+}
+
+interface ScannedVerificationIndex {
+  readonly blockHashesByTx: ReadonlyMap<string, string> | undefined;
+  readonly scannedLogsByTx: ReadonlyMap<string, readonly ScannedLogIdentity[]> | undefined;
+}
+
+function resolveScannedVerification(options?: BridgeClassificationOptions): ScannedVerificationIndex {
+  const scannedLogs = options?.scannedLogs;
+  if (!scannedLogs || scannedLogs.length === 0) {
+    return { blockHashesByTx: options?.blockHashesByTx, scannedLogsByTx: undefined };
+  }
+  const blockHashesByTx = new Map<string, string>(options?.blockHashesByTx ?? []);
+  const scannedLogsByTx = new Map<string, ScannedLogIdentity[]>();
+  for (const log of scannedLogs) {
+    const txHash = log.transactionHash;
+    const hash = typeof log.blockHash === "string" && /^0x[0-9a-f]{64}$/i.test(log.blockHash)
+      ? log.blockHash.toLowerCase()
+      : "missing-block-hash";
+    const previous = blockHashesByTx.get(txHash);
+    blockHashesByTx.set(txHash, previous != null && previous !== hash ? "conflicting-block-hashes" : hash);
+    const list = scannedLogsByTx.get(txHash);
+    const identity: ScannedLogIdentity = {
+      address: log.address,
+      topics: log.topics,
+      data: log.data,
+      logIndex: log.logIndex,
+    };
+    if (list) list.push(identity);
+    else scannedLogsByTx.set(txHash, [identity]);
+  }
+  return { blockHashesByTx, scannedLogsByTx };
+}
+
+function receiptMatchesScannedLogs(
+  context: MintBurnTxContext | null,
+  scannedLogs: readonly ScannedLogIdentity[] | undefined,
+): boolean {
+  if (!scannedLogs || scannedLogs.length === 0) return true;
+  const receiptLogs = context?.receiptLogs;
+  if (!receiptLogs || receiptLogs.length === 0) return false;
+  const byIndex = new Map<number, (typeof receiptLogs)[number]>();
+  for (const log of receiptLogs) {
+    if (typeof log.logIndex !== "string" || !/^0x[0-9a-f]+$/i.test(log.logIndex)) return false;
+    const index = Number(log.logIndex);
+    if (!Number.isSafeInteger(index) || byIndex.has(index)) return false;
+    byIndex.set(index, log);
+  }
+  for (const scanned of scannedLogs) {
+    if (typeof scanned.logIndex !== "string" || !/^0x[0-9a-f]+$/i.test(scanned.logIndex)) return false;
+    const index = Number(scanned.logIndex);
+    if (!Number.isSafeInteger(index)) return false;
+    const receiptLog = byIndex.get(index);
+    if (!receiptLog) return false;
+    if (receiptLog.address.toLowerCase() !== scanned.address.toLowerCase()) return false;
+    if (receiptLog.data.toLowerCase() !== scanned.data.toLowerCase()) return false;
+    if (receiptLog.topics.length !== scanned.topics.length) return false;
+    for (let i = 0; i < scanned.topics.length; i++) {
+      if (receiptLog.topics[i]!.toLowerCase() !== scanned.topics[i]!.toLowerCase()) return false;
+    }
+  }
+  return true;
 }
 
 interface TxContextResolution {
@@ -68,6 +135,8 @@ function toTxContext(batch: AlchemyTransactionContextBatch): TxContextResolution
     (typeof txRecord.to !== "string" && txRecord.to !== null)
     || typeof txRecord.input !== "string"
     || (typeof receiptRecord.to !== "string" && receiptRecord.to !== null)
+    || (receiptRecord.status !== undefined && receiptRecord.status !== "0x1")
+    || (txRecord.hash !== undefined && receiptRecord.transactionHash !== undefined && txRecord.hash !== receiptRecord.transactionHash)
     || !Array.isArray(receiptRecord.logs)
     || !receiptRecord.logs.every((log) => {
       if (!log || typeof log !== "object") return false;
@@ -78,7 +147,9 @@ function toTxContext(batch: AlchemyTransactionContextBatch): TxContextResolution
         && logRecord.topics.every((topic) => typeof topic === "string" && /^0x[0-9a-f]{64}$/i.test(topic))
         && typeof logRecord.data === "string" && /^0x[0-9a-f]*$/i.test(logRecord.data) && logRecord.data.length % 2 === 0
         && typeof logRecord.logIndex === "string" && /^0x[0-9a-f]+$/i.test(logRecord.logIndex)
-        && Number.isSafeInteger(Number(logRecord.logIndex));
+        && Number.isSafeInteger(Number(logRecord.logIndex))
+        && logRecord.removed !== true
+        && (logRecord.transactionHash === undefined || logRecord.transactionHash === receiptRecord.transactionHash);
     })
     || new Set(receiptRecord.logs.map((log) => Number((log as Record<string, unknown>).logIndex))).size !== receiptRecord.logs.length
   ) {
@@ -137,16 +208,24 @@ async function resolveTxContextBatch(
   txHashes: string[],
   budget: MintBurnRequestBudget,
   txContextCache: Map<string, MintBurnTxContext | null>,
+  scannedVerification: ScannedVerificationIndex,
   signal?: AbortSignal,
   options?: BridgeClassificationOptions,
 ): Promise<Map<string, TxContextResolution>> {
   const resolutions = new Map<string, TxContextResolution>();
   const uncached: string[] = [];
+  const { blockHashesByTx, scannedLogsByTx } = scannedVerification;
 
   for (const txHash of txHashes) {
-    const cacheKey = `${txHash}:${options?.blockHashesByTx?.get(txHash) ?? "unverified"}`;
+    const expectedHash = blockHashesByTx?.get(txHash)?.toLowerCase();
+    const cacheKey = `${txHash}:${expectedHash ?? "unverified"}`;
     const cached = txContextCache.get(cacheKey);
-    if (cached !== undefined && (!options?.requireCanonicalReceipt || cached?.supplyProofContext)) {
+    const scannedLogs = scannedLogsByTx?.get(txHash);
+    if (
+      cached !== undefined
+      && (!options?.requireCanonicalReceipt || cached?.supplyProofContext)
+      && receiptMatchesScannedLogs(cached, scannedLogs)
+    ) {
       resolutions.set(txHash, { context: cached, shortfall: false });
     } else {
       uncached.push(txHash);
@@ -171,14 +250,26 @@ async function resolveTxContextBatch(
     const unresolved: string[] = [];
     for (const txHash of pending) {
       const batch = fetched.get(txHash) ?? { tx: null, receipt: null };
-      const expectedHash = options?.blockHashesByTx?.get(txHash);
+      const expectedHash = blockHashesByTx?.get(txHash)?.toLowerCase();
+      const scannedLogs = scannedLogsByTx?.get(txHash);
       const hashMatches = expectedHash == null || (batch.receipt != null
-        && (batch.receipt.blockHash == null || (typeof batch.receipt.blockHash === "string" && batch.receipt.blockHash.toLowerCase() === expectedHash))
-        && (batch.tx?.blockHash == null || (typeof batch.tx.blockHash === "string" && batch.tx.blockHash.toLowerCase() === expectedHash))
+        && batch.tx != null
+        && batch.receipt.status === "0x1"
+        && typeof batch.receipt.blockHash === "string" && batch.receipt.blockHash.toLowerCase() === expectedHash
+        && typeof batch.tx.blockHash === "string" && batch.tx.blockHash.toLowerCase() === expectedHash
+        && batch.receipt.transactionHash === txHash && batch.tx.hash === txHash
+        && (batch.receipt.blockNumber == null || batch.tx.blockNumber == null || Number(batch.receipt.blockNumber) === Number(batch.tx.blockNumber))
         && batch.receipt.logs.length > 0
-        && batch.receipt.logs.every((log) => log.blockHash?.toLowerCase() === expectedHash));
+        && batch.receipt.logs.every((log) =>
+          log.blockHash?.toLowerCase() === expectedHash
+          && log.removed === false
+          && log.transactionHash === txHash
+          && (batch.receipt!.blockNumber == null || log.blockNumber === batch.receipt!.blockNumber)));
       let resolution = hashMatches ? toTxContext(batch) : { context: null, shortfall: true,
         ...(batch.unavailableReason ? { unavailableReason: batch.unavailableReason } : {}) };
+      if (!resolution.shortfall && !receiptMatchesScannedLogs(resolution.context, scannedLogs)) {
+        resolution = { context: null, shortfall: true };
+      }
       if (options?.requireCanonicalReceipt && !resolution.shortfall && !resolution.context?.supplyProofContext) {
         resolution = { context: null, shortfall: true };
       }
@@ -306,10 +397,11 @@ export async function classifyBridgeBurnRows(
     return { effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, txContextShortfalls: 0, deferredTxHashes: [] };
   }
 
+  const hasBridgeDetection = normalizeMintBurnBridgeDetections(config.bridgeDetection).length > 0;
   const requiresSupplyProof = requiresReviewedSupplyBurnProof(config) && options?.rangeSupplyProof?.status !== "proven";
   const rebaseVault = config.originDollarRebaseVault;
   const usycReceipt = "usycReceiptProof" in config && usesUsycEthereumReceiptProof(config);
-  if (!config.bridgeDetection && !requiresSupplyProof && !rebaseVault && !usycReceipt) {
+  if (!hasBridgeDetection && !requiresSupplyProof && !rebaseVault && !usycReceipt) {
     classifyBridgeAwareBurnRows(rows, undefined, new Map());
     const burnRows = rows.filter((row) => row.direction === "burn");
     return {
@@ -323,14 +415,27 @@ export async function classifyBridgeBurnRows(
 
   const burnRows = rows.filter((row) => row.direction === "burn");
   const receiptRequiredHashes = new Set(rows
-    .filter((row) => config.bridgeDetection || ((rebaseVault || usycReceipt) && row.direction === "mint"))
+    .filter((row) => hasBridgeDetection || ((rebaseVault || usycReceipt) && row.direction === "mint"))
     .map((row) => row.tx_hash));
   const txHashes = [...new Set([...receiptRequiredHashes, ...(requiresSupplyProof ? burnRows.map((row) => row.tx_hash) : [])])];
+  const batchOptions = rebaseVault || usycReceipt || requiresSupplyProof
+    ? { ...options, requireCanonicalReceipt: true }
+    : options;
+  const scannedVerification = txHashes.length > 0
+    ? resolveScannedVerification(batchOptions)
+    : { blockHashesByTx: undefined, scannedLogsByTx: undefined };
   const batchResults = await mapWithConcurrency(
     chunkTxHashes(txHashes),
     TX_CONTEXT_BATCH_CONCURRENCY,
-    (txHashBatch) => resolveTxContextBatch(rpcEndpoints, txHashBatch, budget, txContextCache, signal,
-      rebaseVault || usycReceipt || requiresSupplyProof ? { ...options, requireCanonicalReceipt: true } : options),
+    (txHashBatch) => resolveTxContextBatch(
+      rpcEndpoints,
+      txHashBatch,
+      budget,
+      txContextCache,
+      scannedVerification,
+      signal,
+      batchOptions,
+    ),
   );
   const txContextByHash = new Map<string, MintBurnTxContext | null>();
   let txContextShortfalls = 0;

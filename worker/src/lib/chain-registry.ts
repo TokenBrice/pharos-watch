@@ -32,6 +32,8 @@ export interface RpcEndpoint {
   readonly logsHistory: RpcLogsHistory;
   /** Maximum inclusive eth_getLogs block span; absence preserves caller defaults. */
   readonly maxLogBlockSpan?: number;
+  /** Maximum returned log count per eth_getLogs request before provider truncation. */
+  readonly maxLogResults?: number;
   readonly finalizedTagUnsupported?: boolean;
   /** Send JSON-RPC calls as sequential single objects, never batch arrays. */
   readonly noBatch?: boolean;
@@ -103,8 +105,34 @@ const CCIP_ARCHIVE_ALCHEMY_CHAINS: Readonly<Record<string, { slug: string; verif
   xlayer: { slug: ALCHEMY_RPC_NAMES.xlayer, verifiedAt: "2026-11-27" },
 };
 
+/**
+ * Keyless near-head fallbacks for the Dwellir-only chains with no other endpoint. Each URL is also
+ * the chain's parity comparator pin, which the parity lane calls directly rather than through routing.
+ * Admitted 2026-12-25: 159/159 checked state reads matched Dwellir over 2026-12-21..25 (one Cronos 503),
+ * plus three serial numbered totalSupply reads per chain.
+ */
+export const DWELLIR_ONLY_PUBLIC_FALLBACKS = {
+  flow: "https://mainnet.evm.nodes.onflow.org",
+  manta: "https://pacific-rpc.manta.network/http",
+  cronos: "https://evm.cronos.org",
+  pulsechain: "https://rpc.pulsechain.com",
+  "immutable-zkevm": "https://rpc.immutable.com",
+  boba: "https://mainnet.boba.network",
+  astar: "https://evm.astar.network",
+  taiko: "https://rpc.mainnet.taiko.xyz",
+  chiliz: "https://rpc.ankr.com/chiliz",
+  viction: "https://rpc.viction.xyz",
+} as const;
+/** Same probe: the finalized tag is rejected, or on Chiliz answers block 0. */
+const FALLBACKS_WITHOUT_FINALIZED_TAG: ReadonlySet<string> = new Set(["immutable-zkevm", "chiliz", "viction"]);
+
 /** Reviewed keyless routes; state-only probes do not admit archive/log inventory. */
 const REVIEWED_PUBLIC_ENDPOINTS: Readonly<Record<string, readonly RpcEndpoint[]>> = {
+  ...Object.fromEntries(Object.entries(DWELLIR_ONLY_PUBLIC_FALLBACKS).map(([chainId, url]): [string, RpcEndpoint[]] => [chainId, [{
+    url, operator: "public", keyed: false, position: "supplemental",
+    stateHistory: "recent", logsHistory: "none", verifiedAt: "2026-12-25",
+    ...(FALLBACKS_WITHOUT_FINALIZED_TAG.has(chainId) ? { finalizedTagUnsupported: true } : {}),
+  }]])),
   // Mento numbered Multicall3, quotes and EIP-1967 storage verified on Celo (42220).
   celo: [{
     url: "https://celo-rpc.publicnode.com", operator: "public", keyed: false, position: "supplemental",
@@ -310,6 +338,7 @@ function appendDwellirEndpoints(
       logsHistory: entry.logsHistory,
       verifiedAt: entry.verifiedAt,
       maxLogBlockSpan: entry.maxLogBlockSpan,
+      ...(entry.maxLogResults != null ? { maxLogResults: entry.maxLogResults } : {}),
       ...(entry.finalizedTagUnsupported ? { finalizedTagUnsupported: true } : {}),
       routingDisabled,
     };

@@ -57,7 +57,7 @@ export interface TronTransactionInfo {
   blockNumber: number;
   timestampMs: number;
   succeeded: boolean;
-  logs: ReadonlyArray<{ address: string; topics: readonly string[] }>;
+  logs: ReadonlyArray<{ address: string; topics: readonly string[]; data?: string }>;
 }
 
 export interface TronTrc20Transfer {
@@ -246,6 +246,7 @@ export async function fetchTronTransactionInfo(
     logs: (parsed.data.log ?? []).map((log) => ({
       address: toPrefixedLowerHex(log.address),
       topics: log.topics.map(toPrefixedLowerHex),
+      data: log.data != null && log.data.length > 0 ? toPrefixedLowerHex(log.data) : "0x",
     })),
   };
 }

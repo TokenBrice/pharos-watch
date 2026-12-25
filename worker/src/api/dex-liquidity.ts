@@ -37,6 +37,7 @@ import { DAY_SECONDS, unixNowSec, WEEK_SECONDS } from "@shared/lib/time-constant
 import { readCoinProjectionId } from "../lib/api-coin-projection";
 import type { DexLiquidityData, DexLiquidityTableMap } from "@shared/types/dex-liquidity";
 import { getDexPriceSourceEntries } from "../lib/depeg-trust-policy";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 
 /** Per-coin history lookback before the coin's own published `updated_at`. */
 const DEX_HISTORY_READ_WINDOW_SEC = 10 * DAY_SECONDS;
@@ -153,7 +154,10 @@ export const handleDexLiquidity = async (
   const { day: trend24hToleranceSec, week: trend7dToleranceSec } = getDexLiquidityTrendTolerances();
   // A missing coin still carries the census selected in the same SQL snapshot.
   const selectedRows = result.results ?? [];
-  const rows = selectedRows.filter((row) => row.stablecoin_id != null);
+  // List projections carry the active roster and the global row. A coin read stays
+  // available for frozen detail pages.
+  const rows = selectedRows.filter((row) => row.stablecoin_id != null
+    && (stablecoinId != null || row.stablecoin_id === "__global__" || WORKER_ACTIVE_IDS.has(row.stablecoin_id)));
   const cacheControl = advisoryUnavailableReason ? CACHE_PROFILES.noStore : CACHE_PROFILES.custom;
   // Cohort freshness follows the newest published producer row, as before the
   // compact projections. Individual rows retain their own clocks and warnings.

@@ -3,13 +3,7 @@ import { CURVE_POOL_CONFIGS, type CurvePoolConfig } from "@shared/lib/curve-pool
 import { fetchCurveOnchainPrices, fetchCurveOracleEma } from "../curve-onchain";
 import { configuredPrimaryUpstreamKeys } from "../dex-liquidity-price-lineage";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
-import {
-  fetchEvmBlockNumber,
-  fetchEvmBlockTimestamp,
-  fetchEvmCallHexAtBlock,
-  fetchEvmRpcBatch,
-  fetchEvmUint256AtBlock,
-} from "../evm-rpc";
+import { fetchEvmBlockNumber, fetchEvmBlockTimestamp, fetchEvmCallHexAtBlock, fetchEvmRpcBatch, fetchEvmUint256AtBlock } from "../evm-rpc";
 
 const curveExpandedPostA19 = readGzipJsonFixture<{ routes: Omit<CurvePoolConfig, "terminalQuoteAsset">[] }>(
   new URL("../../../../shared/lib/__tests__/fixtures/curve-expanded-post-a19.json.gz", import.meta.url),
@@ -58,8 +52,7 @@ describe("fetchCurveOnchainPrices", () => {
   });
 
   it("preserves all post-A19 RPC calldata, pinned blocks and route clocks", async () => {
-    const baselineRoutes: CurvePoolConfig[] = curveExpandedPostA19.routes
-      .filter((route) => route.stablecoinId !== "pmusd-precious-metals")
+    const baselineRoutes: CurvePoolConfig[] = curveExpandedPostA19.routes.filter((route) => route.stablecoinId !== "pmusd-precious-metals")
       .map((route) => ({ ...route, terminalQuoteAsset: "USDC" }));
     const baselineByPool = new Map(baselineRoutes.map((r) => [`${r.poolAddress}:${r.outputIndex}`, r]));
     mockEvmCall.mockImplementation(async (_chain, address, calldata) => {
@@ -139,9 +132,7 @@ describe("fetchCurveOnchainPrices", () => {
       a === guardedRoutes[0].poolAddress ? 2_444_987_775_061_124_694n
         : a === guardedRoutes[1].poolAddress ? 2_450_980_392_156_862_745n : U18));
     const batch = (q: number, inp: number, sm: number, imp: number) => [q, inp, sm, imp].map((v) => hexWord(BigInt(v) * U18));
-    mockRpcBatch
-      .mockResolvedValueOnce(batch(70_123, 3_501_403, 407, 3_948))
-      .mockResolvedValueOnce(batch(65_177, 3_262_285, 406, 3_928));
+    mockRpcBatch.mockResolvedValueOnce(batch(70_123, 3_501_403, 407, 3_948)).mockResolvedValueOnce(batch(65_177, 3_262_285, 406, 3_928));
     const both = await fetchCurveOnchainPrices([...guardedRoutes, crvusd, frxusd], PAR_MARK);
     expect(both.value.prices.get("guarded-usd")).toBeCloseTo(0.409, 3);
     expect(both.value.observedAtByCoinId.get("guarded-usd")).toBe(1_799_999_850);
@@ -151,9 +142,7 @@ describe("fetchCurveOnchainPrices", () => {
       `ethereum:${guardedRoutes[0].poolAddress.toLowerCase()}`, `ethereum:${crvusd.poolAddress.toLowerCase()}`,
       `ethereum:${guardedRoutes[1].poolAddress.toLowerCase()}`, `arbitrum:${frxusd.poolAddress.toLowerCase()}`,
     ]);
-    mockRpcBatch
-      .mockResolvedValueOnce(batch(10_000, 3_501_403, 407, 3_948))
-      .mockResolvedValueOnce(batch(65_177, 3_262_285, 406, 3_928));
+    mockRpcBatch.mockResolvedValueOnce(batch(10_000, 3_501_403, 407, 3_948)).mockResolvedValueOnce(batch(65_177, 3_262_285, 406, 3_928));
     const oneLeft = await fetchCurveOnchainPrices([...guardedRoutes, crvusd, frxusd], PAR_MARK);
     expect(oneLeft.value.prices.get("guarded-usd")).toBeCloseTo(0.408, 3);
     expect(oneLeft.value.sellGuardRejections).toEqual([expect.objectContaining({
@@ -178,41 +167,20 @@ describe("fetchCurveOnchainPrices", () => {
     expect(mockEvmCall).not.toHaveBeenCalled();
   });
 
-  it("parses get_dy response into implied price", async () => {
-    mockEvmCall.mockResolvedValue(hexWord(999000));
-    const config = makeCurveConfig();
-    const outcome = await fetchCurveOnchainPrices([config], PAR_MARK);
-    expect(outcome.kind).toBe("ok");
-    expect(outcome.value.prices.size).toBe(1);
-    expect(outcome.value.prices.get("usdt-tether")).toBeCloseTo(1.001, 3);
-    expect(outcome.value.observedAtByCoinId.get("usdt-tether")).toBe(FRESH_BLOCK_TIMESTAMP);
-    expect(outcome.value.routeTypeByCoinId.get("usdt-tether")).toBe("direct");
-    expect(outcome.value.hopDepthByCoinId.get("usdt-tether")).toBe(0);
-    expect(mockEvmCall).toHaveBeenCalledWith("ethereum", config.poolAddress, expect.any(String), FRESH_BLOCK_NUMBER, expect.any(Object));
-  });
-
-  it("computes correct implied price with different decimals (DAI 18 decimals)", async () => {
-    mockEvmCall.mockResolvedValue(hexWord("1001000000000000000"));
-    const outcome = await fetchCurveOnchainPrices([makeCurveConfig({ stablecoinId: "dai-makerdao", outputIndex: 0, outputDecimals: 18 })], PAR_MARK);
-    expect(outcome.value.prices.get("dai-makerdao")).toBeCloseTo(0.999, 3);
-  });
-
-  it("sizes get_dy quotes up for low-decimal outputs (GUSD 2-decimal artifact)", async () => {
-    mockEvmCall.mockResolvedValue(hexWord(9997));
-    const config = makeCurveConfig({
-      stablecoinId: "gusd-gemini", poolAddress: "0x4f062658EaAF2C1ccf8C8e36D6824CDf41167956",
-      inputIndex: 2, outputIndex: 0, outputDecimals: 2, useUnderlying: true,
-    });
-    const outcome = await fetchCurveOnchainPrices([config], PAR_MARK);
-    expect(BigInt(`0x${(mockEvmCall.mock.calls[0][2] as string).slice(-64)}`)).toBe(100n * 10n ** 6n);
-    expect(outcome.value.prices.get("gusd-gemini")).toBeCloseTo(100 / 99.97, 8);
-    expect(outcome.value.prices.get("gusd-gemini")).not.toBeCloseTo(1 / 0.99, 8);
-  });
-
-  it("keeps 1-unit quotes for outputs with >= 6 decimals", async () => {
-    mockEvmCall.mockResolvedValue(hexWord(999000));
-    await fetchCurveOnchainPrices([makeCurveConfig()], PAR_MARK);
-    expect(BigInt(`0x${(mockEvmCall.mock.calls[0][2] as string).slice(-64)}`)).toBe(10n ** 6n);
+  it.each([
+    ["a 6-decimal output on a 1-unit quote", {}, 999_000, 1 / 0.999, "0x5e0d443f", 1n],
+    ["an 18-decimal output", { stablecoinId: "dai-makerdao", outputIndex: 0, outputDecimals: 18 }, "1001000000000000000", 1 / 1.001, "0x5e0d443f", 1n],
+    ["a 100-unit quote for a 2-decimal output", { stablecoinId: "gusd-gemini", inputIndex: 2, outputIndex: 0, outputDecimals: 2, useUnderlying: true }, 9997, 100 / 99.97, "0x07211ef7", 100n],
+    ["get_dy_underlying", { stablecoinId: "lusd-liquity", inputIndex: 2, outputIndex: 0, outputDecimals: 18, useUnderlying: true }, "999000000000000000", 1 / 0.999, "0x07211ef7", 1n],
+  ] as const)("implies the price from %s", async (_label, overrides, quote, price, selector, units) => {
+    mockEvmCall.mockResolvedValue(hexWord(quote));
+    const config = makeCurveConfig(overrides), id = config.stablecoinId;
+    const { kind, value } = await fetchCurveOnchainPrices([config], PAR_MARK);
+    expect([kind, value.prices.size]).toEqual(["ok", 1]);
+    expect(value.prices.get(id)).toBeCloseTo(price, 8);
+    expect([value.observedAtByCoinId.get(id), value.routeTypeByCoinId.get(id), value.hopDepthByCoinId.get(id)]).toEqual([FRESH_BLOCK_TIMESTAMP, "direct", 0]);
+    expect(mockEvmCall).toHaveBeenCalledWith("ethereum", config.poolAddress, expect.stringMatching(`^${selector}`), FRESH_BLOCK_NUMBER, expect.any(Object));
+    expect(BigInt(`0x${(mockEvmCall.mock.calls[0]![2] as string).slice(-64)}`)).toBe(units * 10n ** 6n);
   });
 
   it("returns no-data outcome when RPC returns null for every pool", async () => {
@@ -220,17 +188,6 @@ describe("fetchCurveOnchainPrices", () => {
     const outcome = await fetchCurveOnchainPrices([makeCurveConfig()], PAR_MARK);
     expect(outcome.kind).toBe("no-data");
     expect(outcome.value.prices.size).toBe(0);
-  });
-
-  it("uses get_dy_underlying selector when useUnderlying is true", async () => {
-    mockEvmCall.mockResolvedValue(hexWord("999000000000000000"));
-    const config = makeCurveConfig({
-      stablecoinId: "lusd-liquity", poolAddress: "0xEd279fDD11cA84bEef15AF5D39BB4d4bEE23F0cA",
-      inputIndex: 2, outputIndex: 0, outputDecimals: 18, useUnderlying: true,
-    });
-    const outcome = await fetchCurveOnchainPrices([config], PAR_MARK);
-    expect(outcome.value.prices.get("lusd-liquity")).toBeCloseTo(1.001, 3);
-    expect((mockEvmCall.mock.calls[0][2] as string).startsWith("0x07211ef7")).toBe(true);
   });
 
   it("quotes the USD1 crv2pool metapool through get_dy_underlying(USDC -> USD1) without claiming base-pool lineage", async () => {
@@ -266,13 +223,13 @@ describe("fetchCurveOnchainPrices", () => {
     inputIndex: 0, outputIndex: 1, inputDecimals: 18, outputDecimals: 18, hop: { viaStablecoinId: "crvusd-curve" },
   });
 
-  it("resolves hop prices by multiplying with via-token price", async () => {
-    mockEvmCall.mockResolvedValueOnce(hexWord("999000000000000000")).mockResolvedValueOnce(hexWord("998000000000000000"));
-    const outcome = await fetchCurveOnchainPrices([crvusdHopBase, ghoHop], PAR_MARK);
+  it.each([["before", 0], ["after", 1]] as const)("multiplies a hop by its via-token price with the via config %s it", async (_label, viaIndex) => {
+    const configs = viaIndex ? [ghoHop, crvusdHopBase] : [crvusdHopBase, ghoHop];
+    mockEvmCall.mockImplementation(async (_chain, address) => hexWord(address === ghoHop.poolAddress ? "998000000000000000" : "999000000000000000"));
+    const outcome = await fetchCurveOnchainPrices(configs, PAR_MARK);
     expect(outcome.value.prices.get("crvusd-curve")).toBeCloseTo(1.001, 3);
     expect(outcome.value.prices.get("gho-aave")).toBeCloseTo((1 / 0.998) * (1 / 0.999), 3);
-    expect(outcome.value.routeTypeByCoinId.get("gho-aave")).toBe("one-hop");
-    expect(outcome.value.hopDepthByCoinId.get("gho-aave")).toBe(1);
+    expect([outcome.value.routeTypeByCoinId.get("gho-aave"), outcome.value.hopDepthByCoinId.get("gho-aave")]).toEqual(["one-hop", 1]);
   });
 
   it.each(["usat-tether", "usdq-quantoz"])(
@@ -318,19 +275,10 @@ describe("fetchCurveOnchainPrices", () => {
     mockEvmCall.mockResolvedValue(hexWord(1_000_000));
     const outcome = await fetchCurveOnchainPrices([dependent, via], PAR_MARK);
     expect([...outcome.value.prices]).toEqual([["dependent", 1], ["via", 1]]);
-    expect([...outcome.value.observedAtByCoinId]).toEqual([
-      ["dependent", 1_799_999_800], ["via", 1_799_999_800],
-    ]);
+    expect([...outcome.value.observedAtByCoinId]).toEqual([["dependent", 1_799_999_800], ["via", 1_799_999_800]]);
     expect(mockEvmCall.mock.calls.map(([chain, target, , block]) => [chain, target, block]))
       .toEqual([["arbitrum", dependent.poolAddress, 200], ["ethereum", via.poolAddress, 100]]);
-    expect(mockBlockTimestamp.mock.calls.map(([chain, block]) => [chain, block]))
-      .toEqual([["arbitrum", 200], ["ethereum", 100]]);
-  });
-
-  it("resolves one-hop prices even when via config appears later", async () => {
-    mockEvmCall.mockResolvedValueOnce(hexWord("998000000000000000")).mockResolvedValueOnce(hexWord("999000000000000000"));
-    const outcome = await fetchCurveOnchainPrices([ghoHop, crvusdHopBase], PAR_MARK);
-    expect(outcome.value.prices.get("gho-aave")).toBeCloseTo((1 / 0.998) * (1 / 0.999), 3);
+    expect(mockBlockTimestamp.mock.calls.map(([chain, block]) => [chain, block])).toEqual([["arbitrum", 200], ["ethereum", 100]]);
   });
 
   it("excludes hop coin when via-token RPC fails", async () => {
@@ -436,19 +384,50 @@ describe("fetchCurveOnchainPrices", () => {
     },
   );
 
-  it("settles every chain's block read before rethrowing the first rejection", async () => {
+  it.each([
+    ["missing block", () => Promise.resolve(null), FRESH_BLOCK_TIMESTAMP],
+    ["rejected read", () => Promise.reject<null>(new Error("rpc broke")), FRESH_BLOCK_TIMESTAMP],
+    ["stale block", () => Promise.resolve(FRESH_BLOCK_NUMBER), 1_799_999_699],
+  ] as const)("skips only the failing chain and hops through it: %s", async (_label, baseBlock, baseTimestamp) => {
+    mockBlockNumber.mockImplementation(async (chain) => chain === "base" ? baseBlock() : FRESH_BLOCK_NUMBER);
+    mockBlockTimestamp.mockImplementation(async (chain) => chain === "base" ? baseTimestamp : FRESH_BLOCK_TIMESTAMP);
+    mockEvmCall.mockResolvedValue(hexWord(1_000_000));
+    const outcome = await fetchCurveOnchainPrices([
+      makeCurveConfig(), makeCurveConfig({ stablecoinId: "on-base", chain: "base" }),
+      makeCurveConfig({ stablecoinId: "via-base", hop: { viaStablecoinId: "on-base" } }),
+    ], PAR_MARK);
+    expect(outcome.kind).toBe("ok");
+    expect([...outcome.value.prices.keys()]).toEqual(["usdt-tether"]);
+    expect(Object.keys(outcome.value.unavailableChains!)).toEqual(["base"]);
+    expect(mockEvmCall.mock.calls.every(([chain]) => chain === "ethereum")).toBe(true);
+  });
+
+  it("settles every chain's block read before rethrowing a caller abort", async () => {
     let settleBase!: (value: number) => void;
+    const controller = new AbortController();
     mockBlockNumber.mockImplementation((chain) => chain === "ethereum"
       ? Promise.reject(new Error("rpc aborted"))
       : new Promise<number>((resolve) => { settleBase = resolve; }));
     let rejected = false;
-    const pending = fetchCurveOnchainPrices([makeCurveConfig(), makeCurveConfig({ chain: "base" })], PAR_MARK)
+    const pending = fetchCurveOnchainPrices([makeCurveConfig(), makeCurveConfig({ chain: "base" })], PAR_MARK, controller.signal)
       .catch((error: unknown) => { rejected = true; throw error; });
+    controller.abort();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(rejected).toBe(false);
     settleBase(FRESH_BLOCK_NUMBER);
     await expect(pending).rejects.toThrow("rpc aborted");
   });
+
+  it.each([[undefined, "0x5e0d443f"], ["int128", "0x5e0d443f"], ["uint256", "0x556d6e9f"]] as const)(
+    "quotes both sides through the pool's %s index ABI", async (indexAbi, selector) => {
+      mockEvmCall.mockResolvedValue(hexWord(U18));
+      mockRpcBatch.mockResolvedValue([10n ** 11n, 10n ** 24n, 10n ** 9n, 10n ** 10n].map(hexWord));
+      const config = makeCurveConfig({ indexAbi, outputDecimals: 18, sellGuard: guardedSellConfig });
+      expect((await fetchCurveOnchainPrices([config], PAR_MARK)).value.prices.get("usdt-tether")).toBe(1);
+      const sells = mockRpcBatch.mock.calls[0]![1].slice(2).map(({ params }) => (params[0] as { data: string }).data);
+      expect([mockEvmCall.mock.calls[0]![2], ...sells].map((data) => data.slice(0, 10))).toEqual([selector, selector, selector]);
+    },
+  );
 
   it("returns upstream-error when block number RPC fails", async () => {
     mockBlockNumber.mockResolvedValue(null);
@@ -479,12 +458,7 @@ describe("fetchCurveOracleEma", () => {
 
   it("rejects the exact EMA bounds and missing RPC values", async () => {
     vi.mocked(fetchEvmBlockNumber).mockResolvedValue(200);
-    for (const [raw, timestamp] of [
-      [10n * 10n ** 18n, 1_700_000_000],
-      [0n, 1_700_000_000],
-      [null, 1_700_000_000],
-      [10n ** 18n, null],
-    ] as const) {
+    for (const [raw, timestamp] of [[10n * 10n ** 18n, 1_700_000_000], [0n, 1_700_000_000], [null, 1_700_000_000], [10n ** 18n, null]] as const) {
       vi.mocked(fetchEvmUint256AtBlock).mockResolvedValue(raw);
       vi.mocked(fetchEvmBlockTimestamp).mockResolvedValue(timestamp);
       expect(await fetchCurveOracleEma("ethereum", "0xaa", "0xbb", new Map())).toBeNull();

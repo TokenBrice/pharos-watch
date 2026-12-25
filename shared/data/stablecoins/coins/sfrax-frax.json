@@ -121,7 +121,6 @@
       "decimals": 9
     }
   ],
-  "collateralQuality": "rwa",
   "custodyModel": "unknown",
   "governanceQuality": "wrapper",
   "launchDate": "2023-10-18",

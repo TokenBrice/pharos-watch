@@ -67,7 +67,7 @@ export async function handleReserveContinuationBatch(
       if (leased.status !== "ok" || !claim) return;
       const status = summary?.jobsErrored ? "error" : summary?.jobsDegraded || summary?.jobsSkipped ? "degraded" : "ok";
       if (!await finishReserveContinuation(env.DB, claim.fence, status, { ...summary,
-        deliveryAttempt: delivery.attempts, readyToClaimMs: claim.readyToClaimMs, eventEntryMs })) {
+        deliveryAttempt: delivery.attempts, readyToClaimMs: claim.readyToClaimMs, eventEntryMs }, deadline)) {
         throw new Error("reserve-queue-terminal-superseded");
       }
       // Semantic child failures are durably recorded and retried only by cron.
@@ -75,7 +75,7 @@ export async function handleReserveContinuationBatch(
     } catch (error) {
       if (claim && consumer.workDrained) await finishReserveContinuation(env.DB, claim.fence, "error", {
         reason: "reserve-queue-consumer-failed", deliveryAttempt: delivery.attempts,
-      });
+      }, deadline);
       throw error;
     }
   };

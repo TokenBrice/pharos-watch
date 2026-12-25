@@ -53,6 +53,7 @@ import { resolveOutput, usesPrimaryRedemptionReviewTerms } from "../redemption-e
 import {
   buildOutputReview,
   hasUsableRedemptionCapacityObservation,
+  isUnpricedExitPayout,
   redemptionExecutionModel,
   redemptionHolderAccess,
   redemptionSettlement,
@@ -1102,6 +1103,27 @@ function projectUnavailableRailStaticTerms(
   };
 }
 
+/**
+ * A weak Exit stays while the reading behind it is missing: a tracked coin it pays out has no price, or the chain rows
+ * that proved the empty market are gone. It ends once the producers had time to measure again.
+ */
+export function resolveHeldExitCeiling(context: AssetBuildContext): Pick<V9AssetFactsV3, "priorVerifiedEmptyExitCeiling"> {
+  const { fixedInput, asset: { assetId } } = context;
+  const witness = context.verifiedEmptyExitByAssetId?.[assetId];
+  if (witness === undefined || witness.verifiedAtSec > fixedInput.clockSec) return {};
+  // Only a coin that had chain rows can have lost them. An empty market without payout coins was proven from its rows.
+  const chainRowsLost = (witness.payoutKeys === undefined || witness.chainRows === true) &&
+    Object.keys(fixedInput.chainCirculatingById[assetId] ?? {}).length === 0;
+  const missing = chainRowsLost || witness.payoutKeys?.some((key) => isUnpricedExitPayout(fixedInput, key)) === true;
+  const inputMissingAtSec = missing ? fixedInput.clockSec : witness.inputMissingAtSec;
+  if (inputMissingAtSec === undefined || inputMissingAtSec > fixedInput.clockSec ||
+    fixedInput.clockSec - inputMissingAtSec > context.extension.routeFreshness.redemptionMaxAgeSec) return {};
+  return { priorVerifiedEmptyExitCeiling: {
+    scoreCeiling: witness.scoreCeiling ?? 0, verifiedAtSec: witness.verifiedAtSec,
+    sourceGenerationId: witness.dexGenerationId, inputMissingAtSec,
+  } };
+}
+
 export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["supply"]): {
   exitStatus: V9FactStatusV2;
   exitCoverage?: V9AssetFactsV3["exitCoverage"];
@@ -1392,7 +1414,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
     const resolvePriorVerifiedEmptyExitCeiling = (): V9AssetFactsV3["priorVerifiedEmptyExitCeiling"] => {
       if (fluidStateUnknown) return undefined;
       const witness = context.verifiedEmptyExitByAssetId?.[context.asset.assetId];
-      if (witness === undefined) return undefined;
+      if (witness === undefined || witness.scoreCeiling !== undefined) return undefined;
       const maxAgeSec = policy.policy.semantic.exit.verifiedEmptyCarryMaxAgeSec;
       if (witness.verifiedAtSec > context.fixedInput.clockSec || context.fixedInput.clockSec - witness.verifiedAtSec > maxAgeSec) {
         return undefined;

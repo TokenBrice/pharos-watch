@@ -34,7 +34,7 @@ interface RuntimeSchema<T> {
   safeParse(value: unknown): { success: true; data: T } | { success: false; error: { issues: readonly unknown[] } };
 }
 
-export type SelectorCanonicalSnapshotEnv = Pick<SiteDataProxyEnv, "SITE_API_ORIGIN" | "SITE_API_SHARED_SECRET" | "SITE_SESSION_SIGNING_KEY">;
+export type SelectorCanonicalSnapshotEnv = Pick<SiteDataProxyEnv, "SITE_API" | "SITE_API_ORIGIN" | "SITE_API_SHARED_SECRET" | "SITE_SESSION_SIGNING_KEY">;
 
 async function fetchCanonicalSource<T>(
   request: Request,
@@ -58,6 +58,7 @@ async function fetchCanonicalSource<T>(
       [SITE_DATA_PROXY_SECRET_HEADER]: secret,
       ...(token ? { [SITE_SESSION_HEADER]: token } : {}),
     }),
+    serviceBinding: env.SITE_API,
     timeoutMs: SELECTOR_CANONICAL_FETCH_TIMEOUT_MS,
     timeoutReason: new DOMException("Canonical selector source timed out", "TimeoutError"),
     logPrefix: "selector-snapshot",

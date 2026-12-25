@@ -131,8 +131,16 @@ async function fetchBalanceViaChainRpc(
 
   const data = encodeBalanceOfCallData(address);
   const blockTag = blockNumberOrTag === "latest" ? "latest" : "0x" + blockNumberOrTag.toString(16);
-  // Balance recovery retains its incumbent operators, independent of state placement.
-  const urls = registryRpcEndpoints(rpc).filter((endpoint) => endpoint.operator !== "dwellir").map((endpoint) => endpoint.url);
+  // Prefer non-Dwellir registry incumbents first; fall back to Dwellir archive
+  // endpoints for Dwellir-only chains and when incumbents prune historical state.
+  const endpoints = registryRpcEndpoints(rpc);
+  const incumbentUrls = endpoints
+    .filter((endpoint) => endpoint.operator !== "dwellir")
+    .map((endpoint) => endpoint.url);
+  const dwellirArchiveUrls = endpoints
+    .filter((endpoint) => endpoint.operator === "dwellir" && endpoint.stateHistory === "archive" && !endpoint.routingDisabled)
+    .map((endpoint) => endpoint.url);
+  const urls = [...incumbentUrls, ...dwellirArchiveUrls];
 
   for (const rpcUrl of urls) {
     throwIfAborted(signal);

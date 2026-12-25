@@ -29,6 +29,8 @@ export interface CurvePoolConfig {
   sellGuard?: CurveSellGuardConfig;
   /** Use get_dy_underlying selector for metapools (e.g., LUSD/3Crv) */
   useUnderlying?: boolean;
+  /** Coin-index type of the pool's get_dy: StableSwap "int128" (default), Twocrypto and Tricrypto "uint256". Not for `useUnderlying`. */
+  indexAbi?: "int128" | "uint256";
   /** Hop ratio in the intermediate token, multiplied by that token's resolved USD price. */
   hop?: { viaStablecoinId: string };
   /** Explicit route metadata for diagnostics and wrapper/chained-hop opt-in */
@@ -117,7 +119,8 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
   priceRoute("usdg-paxos", "0xc061caa073f3d95F80f8e5428d32D2d76F5e1622", {
     outputDecimals: 6, routeType: "direct",
   }),
-  // NUSD/USDC (factory-stable-ng, ~$4.9M TVL)
+  // NUSD/USDC (factory-stable-ng). Drained from ~$4.9M to ~$21K TVL ($6.2K USDC) by 2026-12-25, and
+  // still NUSD's only live price source: a sellGuard here would withdraw the published price.
   priceRoute("nusd-neutrl", "0x7E19F0253A564e026C63eeAA9338d6DBddeF3b09", { routeType: "direct" }),
   // USDC/USDf (factory-stable-ng, ~$3.6M TVL)
   priceRoute("usdf-falcon", "0x72310DAAed61321b02B08A547150c07522c6a976", {

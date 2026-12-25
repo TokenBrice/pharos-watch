@@ -564,9 +564,13 @@ export async function collectPrimaryProviderQuotes(params: {
                     : "missing-liquidity";
               rejectionReasonCounts[providerReason] = (rejectionReasonCounts[providerReason] ?? 0) + 1;
             }
-            if (outcome.kind === "upstream-error") {
-              rejectionReasonCounts["upstream-error"] = (rejectionReasonCounts["upstream-error"] ?? 0) + 1;
+            const chainFailures = Object.values(outcome.value.unavailableChains ?? {});
+            const upstreamErrors = chainFailures.length || (outcome.kind === "upstream-error" ? 1 : 0);
+            if (upstreamErrors > 0) {
+              rejectionReasonCounts["upstream-error"] = (rejectionReasonCounts["upstream-error"] ?? 0) + upstreamErrors;
             }
+            const errorMessage = chainFailures.length > 0 ? chainFailures.join("; ")
+              : outcome.kind === "upstream-error" ? outcome.reason : undefined;
             const assetAttempts = sellGuardRejections.map((rejection) =>
               createPricingAssetAttempt({
                 assetId: rejection.stablecoinId,
@@ -593,7 +597,7 @@ export async function collectPrimaryProviderQuotes(params: {
               resolvedCount: outcome.value.prices.size,
               ...(Object.keys(rejectionReasonCounts).length > 0 ? { rejectionReasonCounts } : {}),
               ...(Object.keys(sellGuardRejectionCounts).length > 0 ? { sellGuardRejectionCounts } : {}),
-              ...(outcome.kind === "upstream-error" && outcome.reason ? { errorMessage: outcome.reason } : {}),
+              ...(errorMessage ? { errorMessage } : {}),
               ...(assetAttempts.length > 0 ? { assetAttempts } : {}),
             });
             return success;

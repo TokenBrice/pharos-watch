@@ -1,4 +1,5 @@
 import { createRateLimiter } from "../../lib/evm-logs";
+import { DEFAULT_BLACKLIST_SHARD_COUNT } from "../../lib/blacklist/sharding";
 import { syncBlacklist } from "../../cron/sync-blacklist";
 import type { ScheduledRuntimeContext } from "./context";
 import { runSinglePropagatingSlotJob } from "./slot-summary";
@@ -17,6 +18,7 @@ export async function runSixHourlyBlacklistSlot(runtime: ScheduledRuntimeContext
       onProgress: reportProgress,
       chainRpcs: runtime.chainRpcs,
       dwellirNative: runtime.dwellirNative,
+      shardCount: DEFAULT_BLACKLIST_SHARD_COUNT,
     });
   });
 }

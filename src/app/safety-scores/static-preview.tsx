@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SafetyGradeQualifierLabels } from "@/components/safety-scores/safety-grade-qualifier-labels";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { getSafetyGradeBadgeClassName } from "@/lib/report-card-ui";
@@ -33,19 +34,7 @@ function PreviewCard({ row }: { row: SafetyScoresPreviewRow }) {
           </Badge>
           <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <span className="pharos-numeric text-sm font-semibold text-foreground">{row.score}/100</span>
-            {row.provisional ? (
-              <span className="rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-muted-foreground">
-                Provisional
-              </span>
-            ) : null}
-            {row.gradeHoldRawGrade ? (
-              <span
-                className="rounded-full border border-border/60 px-2 py-0.5 text-2xs font-medium text-muted-foreground"
-                title={`Published letter retained; this score's raw band is ${row.gradeHoldRawGrade}.`}
-              >
-                Grade held
-              </span>
-            ) : null}
+            <SafetyGradeQualifierLabels provisional={row.provisional} gradeHoldRawGrade={row.gradeHoldRawGrade} />
           </div>
         </CardContent>
       </Card>

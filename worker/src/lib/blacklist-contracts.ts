@@ -22,6 +22,8 @@ export interface ContractEventConfig {
   startBlock?: number;     // Optional deployment/start block for initial sync bootstrapping
   /** Inclusive contiguous bootstrap windows from `startBlock`; see BlacklistContractSpec. */
   bootstrapWindows?: readonly (readonly [number, number])[];
+  /** When true on Tron, bootstrap from `startBlock` (and optional `bootstrapWindows`) via JSON-RPC. */
+  tronRpcBootstrap?: boolean;
   events: BlacklistEventDef[];
 }
 
@@ -50,6 +52,8 @@ export interface BlacklistEventDef {
   amountTopicIndex?: number;   // EVM: which topics[] slot holds an indexed uint256 amount
   amountDataIndex?: number;    // EVM: which 32-byte data slot holds a non-indexed uint256 amount
   tronResultKey?: string;      // Tron: which result key holds the affected address
+  tronAmountKey?: string;      // Tron: which result key holds the amount
+  tronBoolKey?: string;        // Tron: which result key holds the direction bool when eventTypeFromDataBoolIndex is set
   /** When set, the uint8/bool at this 32-byte data slot decides whether this
    *  event means 'blacklist' (non-zero) or 'unblacklist' (zero). Overrides
    *  `eventType` for the produced row. */
@@ -200,6 +204,7 @@ const WLFI_FREEZE_DESTROY_EVENTS: readonly BlacklistEventDef[] = [
     addressTopicIndex: 2,
     amountDataIndex: 0,
     tronResultKey: "account",
+    tronAmountKey: "amount",
   },
   {
     signature: "FrozenFundsReallocated(address,address,address,uint256)",
@@ -209,6 +214,7 @@ const WLFI_FREEZE_DESTROY_EVENTS: readonly BlacklistEventDef[] = [
     addressTopicIndex: 2,
     amountDataIndex: 0,
     tronResultKey: "account",
+    tronAmountKey: "amount",
   },
 ];
 
@@ -648,6 +654,10 @@ function resolveBlacklistContractConfig(
     decimalsOverride: spec.decimalsOverride,
   });
 
+  if (spec.tronRpcBootstrap && (spec.chainId !== "tron" || typeof spec.startBlock !== "number"
+    || !Number.isSafeInteger(spec.startBlock) || spec.startBlock <= 0)) {
+    throw new Error(`tronRpcBootstrap for ${spec.stablecoinId} on ${spec.chainId} requires a Tron spec with positive integer startBlock`);
+  }
   return {
     configKey: buildBlacklistConfigKey(spec.chainId, resolvedContract.contractAddress),
     chain,
@@ -657,6 +667,7 @@ function resolveBlacklistContractConfig(
     decimals: resolvedContract.decimals,
     startBlock: spec.startBlock,
     ...(spec.bootstrapWindows ? { bootstrapWindows: spec.bootstrapWindows } : {}),
+    ...(spec.tronRpcBootstrap ? { tronRpcBootstrap: true } : {}),
     events: [...BLACKLIST_EVENT_FAMILIES[spec.eventFamily]],
   };
 }

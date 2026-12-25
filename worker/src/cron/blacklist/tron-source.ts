@@ -18,7 +18,7 @@ interface TronEventResult {
   transaction_id: string;
   event_index: number;
   event_name: string;
-  result: Record<string, string>;
+  result: Record<string, unknown>;
 }
 
 interface TronEventsResponse {
@@ -95,10 +95,20 @@ function buildTronEventsUrl(args: {
   return url.toString();
 }
 
+function parseTronDirectionBool(value: unknown): boolean | null {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true" || normalized === "1") return true;
+    if (normalized === "false" || normalized === "0") return false;
+  }
+  return null;
+}
+
 export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult): BlacklistRow | null {
   const eventDef = getBlacklistEventBySignature(config, evt.event_name);
   if (!eventDef) return null;
-  const eventType = eventDef.eventType;
+  let eventType = eventDef.eventType;
   if (!/^[0-9a-f]{64}$/i.test(evt.transaction_id)
     || !Number.isSafeInteger(evt.event_index) || evt.event_index < 0
     || !Number.isSafeInteger(evt.block_number) || evt.block_number < 0
@@ -106,14 +116,80 @@ export function parseTronEvent(config: ContractEventConfig, evt: TronEventResult
     throw new BlacklistDecodeError("invalid-log-identity");
   }
 
-  // A configured field is required; legacy Tether names may use positional "0".
-  const affectedAddress = canonicalTronAddress(eventDef.tronResultKey
-    ? (evt.result[eventDef.tronResultKey] ?? "")
-    : (evt.result._user || evt.result._blackListedUser || evt.result["0"] || ""));
+  if (typeof eventDef.eventTypeFromDataBoolIndex === "number") {
+    const boolPos = typeof eventDef.addressDataIndex === "number"
+      ? eventDef.eventTypeFromDataBoolIndex
+      : eventDef.eventTypeFromDataBoolIndex + (eventDef.addressTopicIndex ?? 1);
+    const rawBool = eventDef.tronBoolKey
+      ? evt.result[eventDef.tronBoolKey]
+      : (evt.result.isBlacklisted ?? evt.result._isBlacklisted ?? evt.result.restricted ?? evt.result[String(boolPos)]);
+    const parsedBool = parseTronDirectionBool(rawBool);
+    if (parsedBool === null) throw new BlacklistDecodeError("invalid-direction-bool");
+    eventType = parsedBool ? "blacklist" : "unblacklist";
+  }
+
+  // A configured field is required; addressDataIndex / addressTopicIndex map positional keys when unconfigured.
+  const rawAddress = eventDef.tronResultKey
+    ? evt.result[eventDef.tronResultKey]
+    : typeof eventDef.addressDataIndex === "number"
+      ? (evt.result[String(eventDef.addressDataIndex)]
+        || evt.result._user || evt.result._blackListedUser || evt.result.account || evt.result._account)
+      : (evt.result._user || evt.result._blackListedUser || evt.result.account || evt.result._account
+        || evt.result[String((eventDef.addressTopicIndex ?? 1) - 1)]);
+  const affectedAddress = canonicalTronAddress(typeof rawAddress === "string" ? rawAddress : "");
   if (!affectedAddress) throw new BlacklistDecodeError("invalid-address");
-  // Every configured Tron amount is the final uint256; USD1 has preceding indexed addresses.
-  const amountPosition = eventDef.signature.slice(eventDef.signature.indexOf("(") + 1, -1).split(",").length - 1;
-  const rawAmountStr = evt.result._balance || evt.result._value || evt.result.amount || evt.result[String(amountPosition)];
+  let rawAmountVal: unknown;
+  if (eventDef.hasAmount) {
+    const paramTypes = eventDef.signature.slice(eventDef.signature.indexOf("(") + 1, -1).split(",").map((p) => p.trim());
+    if (typeof eventDef.amountDataIndex === "number") {
+      // Configured amountDataIndex is authoritative; never let legacy named aliases override or substitute for it.
+      let pos = -1;
+      if (typeof eventDef.addressDataIndex === "number") {
+        for (let indexed = 0; indexed <= 3; indexed++) {
+          if (paramTypes[indexed + eventDef.addressDataIndex] === "address"
+            && /^u?int\d*$/.test(paramTypes[indexed + eventDef.amountDataIndex] ?? "")) {
+            pos = indexed + eventDef.amountDataIndex;
+            break;
+          }
+        }
+      } else {
+        for (let indexed = eventDef.addressTopicIndex ?? 1; indexed <= 3; indexed++) {
+          if (/^u?int\d*$/.test(paramTypes[indexed + eventDef.amountDataIndex] ?? "")) {
+            pos = indexed + eventDef.amountDataIndex;
+            break;
+          }
+        }
+      }
+      const posKey = pos >= 0 && pos < paramTypes.length ? String(pos) : undefined;
+      const keyName = eventDef.tronAmountKey;
+      const parseStrictDecimal = (value: unknown): string | null =>
+        typeof value === "string" && /^[0-9]+$/.test(value) ? value : null;
+      const posParsed = posKey !== undefined && Object.prototype.hasOwnProperty.call(evt.result, posKey) && evt.result[posKey] !== undefined
+        ? parseStrictDecimal(evt.result[posKey]) : undefined;
+      const keyParsed = keyName !== undefined && Object.prototype.hasOwnProperty.call(evt.result, keyName) && evt.result[keyName] !== undefined
+        ? parseStrictDecimal(evt.result[keyName]) : undefined;
+      if (posParsed === null || keyParsed === null) {
+        rawAmountVal = undefined;
+      } else if (posParsed !== undefined && keyParsed !== undefined) {
+        rawAmountVal = posParsed === keyParsed ? posParsed : undefined;
+      } else {
+        rawAmountVal = posParsed ?? keyParsed;
+      }
+    } else if (eventDef.tronAmountKey) {
+      rawAmountVal = evt.result[eventDef.tronAmountKey];
+    } else {
+      // Legacy named aliases and trailing positional fallback only when no explicit amount slot/key is configured.
+      rawAmountVal = evt.result._balance || evt.result._value || evt.result.amount;
+      if (!rawAmountVal) {
+        const amountPosition = paramTypes.length - 1;
+        if (amountPosition >= 0 && /^u?int\d*$/.test(paramTypes[amountPosition] ?? "")) {
+          const candidate = evt.result[String(amountPosition)];
+          if (typeof candidate === "string" && candidate.length > 0) rawAmountVal = candidate;
+        }
+      }
+    }
+  }
+  const rawAmountStr = typeof rawAmountVal === "string" ? rawAmountVal : undefined;
   const amount =
     eventDef.hasAmount && rawAmountStr && /^[0-9]+$/.test(rawAmountStr)
       ? decimalNumberFromBigInt(BigInt(rawAmountStr), config.decimals) : null;

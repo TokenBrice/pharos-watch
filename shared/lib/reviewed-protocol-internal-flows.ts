@@ -9,8 +9,8 @@
  * move is not headlined as holder-driven supply change.
  *
  * Entries are keyed by exact event id (chain, tx hash, log index) and pinned to
- * the reviewed token amount. The only address-level exception is inventory
- * curated as non-circulating on the same chain (getFlowExcludedHolders() in the
+ * the reviewed token amount. The only address-level exception is the issuer
+ * wallets reviewed for the same coin and chain (getFlowExcludedHolders() in the
  * Worker). Everything else needs per-event review: USD.AI's burn used the same
  * `withdraw()` path as ordinary redemptions.
  */

@@ -136,28 +136,58 @@ export function directUsdVenueKeys(source: string, symbol: string | undefined, s
   if (product?.quoteAsset === "USDC") return ["venue:coinbase", "venue:bitstamp"];
 }
 
+/**
+ * `lineage-absent` rows carry no receipt and keep the legacy admission rule. Every other reason is a
+ * receipt that failed to prove its upstreams, which blocks the whole group.
+ */
+export type DexLineageGapReason =
+  | "lineage-absent"
+  | "merged-receipt-unproven"
+  | "identity-not-exact"
+  | "source-not-direct"
+  | "counterparty-mark-invalid"
+  | "pool-key-invalid"
+  | "counterparty-lineage-unproven"
+  | "counterparty-venue-unmapped";
+
+function hasLineageReceipt(row: DexPriceObs): boolean {
+  return row.mergedLineage != null || row.counterpartyPrice != null;
+}
+
 /** The physical pool of a provider's token-USD mark need not have formed that mark. */
 export function getDexObservationLineage(row: DexPriceObs): DexObservationLineage | null {
+  const lineage = classifyDexObservationLineage(row);
+  return typeof lineage === "string" ? null : lineage;
+}
+
+/** The proven lineage of a row, or the machine-readable reason it has none. */
+export function classifyDexObservationLineage(row: DexPriceObs): DexObservationLineage | DexLineageGapReason {
+  if (!hasLineageReceipt(row)) return "lineage-absent";
   if (row.mergedLineage !== undefined) {
     const merged = row.mergedLineage;
-    return merged && readDexPriceLineage(merged).upstreamKeys?.length ? merged : null;
+    return merged && readDexPriceLineage(merged).upstreamKeys?.length ? merged : "merged-receipt-unproven";
   }
-  const mark = row.counterpartyPrice;
-  if (row.identityConfidence !== "exact" || row.sourceFamily !== "direct_api" || !mark ||
-    !Number.isSafeInteger(row.observedAt) || !Number.isSafeInteger(mark.observedAtSec) ||
-    row.observedAt! <= 0 || row.observedAt! > mark.observedAtSec || !Number.isFinite(mark.priceUsd) || mark.priceUsd <= 0) return null;
+  const mark = row.counterpartyPrice!;
+  if (row.identityConfidence !== "exact") return "identity-not-exact";
+  if (row.sourceFamily !== "direct_api") return "source-not-direct";
+  if (!Number.isSafeInteger(row.observedAt) || !Number.isSafeInteger(mark.observedAtSec) ||
+    row.observedAt! <= 0 || row.observedAt! > mark.observedAtSec || !Number.isFinite(mark.priceUsd) || mark.priceUsd <= 0) {
+    return "counterparty-mark-invalid";
+  }
   const prefix = row.poolKey?.split(":")[0];
-  if (prefix !== row.chain.toLowerCase()) return null;
+  if (prefix !== row.chain.toLowerCase()) return "pool-key-invalid";
   const key = prefix === "tron"
     ? `tron:${canonicalTronAddress(row.poolKey!.slice(5)) ?? ""}`
     : row.poolKey;
-  if (!isCanonicalPricePoolKey(key)) return null;
+  if (!isCanonicalPricePoolKey(key)) return "pool-key-invalid";
   const published = readDexPriceLineage(mark);
-  if (typeof mark.source !== "string" || !mark.source.trim()) return null;
+  if (typeof mark.source !== "string" || !mark.source.trim()) return "counterparty-mark-invalid";
   const symbol = WORKER_TRACKED_META_BY_ID.get(mark.stablecoinId)?.symbol;
   const venueKeys = mark.source.split("+").map((source) => directUsdVenueKeys(source, symbol, mark.stablecoinId));
-  if (published.upstreamKeys?.length === 0 || (published.pricePoolKeys?.length === 0 && !published.upstreamKeys)) return null;
-  if (!published.upstreamKeys?.length && venueKeys.some((keys) => keys == null)) return null;
+  if (published.upstreamKeys?.length === 0 || (published.pricePoolKeys?.length === 0 && !published.upstreamKeys)) {
+    return "counterparty-lineage-unproven";
+  }
+  if (!published.upstreamKeys?.length && venueKeys.some((keys) => keys == null)) return "counterparty-venue-unmapped";
   const inferredVenues = venueKeys.flatMap((keys) => keys ?? []);
   const upstreamKeys = [...new Set([key, ...(published.upstreamKeys ?? []), ...(published.pricePoolKeys ?? []), ...inferredVenues])];
   // DEWS has room for one provider and one venue per counted input. Do not
@@ -173,7 +203,7 @@ export function getDexGroupLineage(rows: readonly DexPriceObs[]) {
     const lineage = getDexObservationLineage(row);
     if (lineage) inputs.push(lineage);
   }
-  if (!inputs.length && !rows.some((row) => row.mergedLineage != null || row.counterpartyPrice != null)) return null;
+  if (!inputs.length && !rows.some(hasLineageReceipt)) return null;
   // An explicitly incomplete receipt also survives duplicate-pool collapse.
   if (inputs.length !== rows.length) return { upstreamKeys: [], pricePoolKeys: [], aggregateContributors: undefined };
   const upstreamKeys = [...new Set(inputs.flatMap((input) => input.upstreamKeys))].sort();

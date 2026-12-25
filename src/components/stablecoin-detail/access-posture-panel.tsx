@@ -11,8 +11,7 @@ import { EvidenceModule } from "@/components/stablecoin-detail/evidence-module";
 import { FactGrid } from "@/components/stablecoin-detail/fact-grid";
 import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
 import { RailCard } from "@/components/stablecoin-detail/rail-card";
-import { FREEZE_STATUS_DISPLAY } from "@/components/stablecoin-detail/freeze-seizure-card";
-import { ACCESS_LOOKTHROUGH_NOT_ADDITIVE_NOTE } from "@shared/lib/classification";
+import { ACCESS_LOOKTHROUGH_NOT_ADDITIVE_NOTE, FREEZE_STATUS_TAXONOMY } from "@shared/lib/classification";
 import type { StablecoinSafetyScoreV9AccessRow } from "@/lib/stablecoin-safety-score-v9-presentation";
 import type { TransferReviewDeployment, TransferReviewView } from "@/lib/transfer-review";
 
@@ -47,9 +46,9 @@ const SCORED_ROW_COPY: Record<string, { label?: string; hint: string }> = {
 
 /** Freeze exposure in the Freeze & seizure module's words; "None known" stays as published. */
 const FREEZE_EXPOSURE_WORDS: Record<string, string> = {
-  Direct: FREEZE_STATUS_DISPLAY.freezable.label,
-  Upstream: FREEZE_STATUS_DISPLAY.inherited.label,
-  Possible: FREEZE_STATUS_DISPLAY.possible.label,
+  Direct: FREEZE_STATUS_TAXONOMY.direct.badgeLabel,
+  Upstream: FREEZE_STATUS_TAXONOMY.upstream.badgeLabel,
+  Possible: FREEZE_STATUS_TAXONOMY.possible.badgeLabel,
 };
 
 type AccessRowView = StablecoinSafetyScoreV9AccessRow & { hint?: string };

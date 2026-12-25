@@ -1,4 +1,5 @@
 import { MINT_BURN_CONFIGS } from "./mint-burn-contracts";
+import { isMintBurnBridgeSpoke } from "./mint-burn-canonical-chain";
 import { SafetyGradesResponseSchema, V9PublicationHealthSchema } from "@shared/types/report-cards-v9";
 import type { SafetyScoreGradeSnapshot } from "./safety-score-index";
 import {
@@ -8,8 +9,11 @@ import {
 import { isSafetyScoreV9SnapshotFresh } from "./safety-score-v9/consumer-freshness";
 import { RISKY_GRADES, SAFE_GRADES } from "@shared/lib/safety-grade-buckets";
 
+// A bridge spoke never publishes issuer flow, so a coin tracked only through one
+// has no flow that could ever settle its cohort.
 const TRACKED_IDS = new Set(MINT_BURN_CONFIGS
-  .filter((config) => config.enabled !== false).map((config) => config.stablecoinId));
+  .filter((config) => config.enabled !== false && !isMintBurnBridgeSpoke(config.stablecoinId, config.chain.chainId))
+  .map((config) => config.stablecoinId));
 
 export interface FlightToQualityClassification {
   safeIds: Set<string>;

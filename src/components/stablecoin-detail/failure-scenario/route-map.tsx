@@ -494,7 +494,7 @@ function VerticalRouteMap({ route, anchorPrefix, onOpenStep, sharedLabel }: Rout
                         </span>
                         <p className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 py-0.5">
                           <span className="text-xs font-medium text-foreground">{lane.branch.label}</span>
-                          <KeysPill>{lane.branch.keys}</KeysPill>
+                          <KeysPill className="max-w-full">{lane.branch.keys}</KeysPill>
                         </p>
                       </div>
                       <VerticalRun

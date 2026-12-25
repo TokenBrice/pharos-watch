@@ -271,8 +271,9 @@ export async function enqueueTelegramJob(
   return { created: Number(results[0]?.meta?.changes ?? 0) > 0 };
 }
 
-export function parseTelegramDeliveryOptions(raw: string | null): TelegramDeliveryOptions {
-  return parseJsonObject(raw) ?? {};
+/** `null` when the stored options are unreadable; a delivery stored without options has none. */
+export function parseTelegramDeliveryOptions(raw: string | null): TelegramDeliveryOptions | null {
+  return raw ? parseJsonObject(raw) : {};
 }
 
 /**

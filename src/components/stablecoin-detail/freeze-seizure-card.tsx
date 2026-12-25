@@ -19,12 +19,13 @@ import { Badge } from "@/components/ui/badge";
 import { useBlacklistSummary } from "@/hooks/use-blacklist-events";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import type { MethodologyContextKey } from "@/lib/methodology-context";
-import type {
-  BlacklistabilityClientStatus,
-  BlacklistabilityClientSummary,
+import {
+  FREEZE_STATUS_DISPLAY,
+  type BlacklistabilityClientStatus,
+  type BlacklistabilityClientSummary,
 } from "@/lib/stablecoin-detail-blacklistability-client";
 import type { TransferReviewView } from "@/lib/transfer-review";
-import { SEVERITY_TONE_CLASS, type SeverityTone } from "@/lib/severity-tone";
+import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
 import { formatBlacklistValuation } from "@/lib/blacklist-valuation";
 import { formatCompactUsdShort } from "@shared/lib/format";
@@ -37,21 +38,6 @@ const METHODOLOGY_TOPIC: Record<BlacklistabilityClientStatus, MethodologyContext
   "not-freezable": "freezableNo",
   possible: "freezablePossible",
   inherited: "freezableUpstream",
-};
-
-/**
- * The reader vocabulary for a reviewed freeze status: the header badge, the
- * power station and the Access posture panel's freeze row say the same words.
- * "possible" (an admin pause or upgrade path, no holder-targeted freeze)
- * reads "Restrictable", the transfer-review word for the same power, so the
- * badge never says more than the prose. Every status that leaves a holder
- * exposed is amber; only "Not freezable" is green.
- */
-export const FREEZE_STATUS_DISPLAY: Record<BlacklistabilityClientStatus, { label: string; tone: SeverityTone }> = {
-  freezable: { label: "Freezable", tone: "caution" },
-  "not-freezable": { label: "Not freezable", tone: "ok" },
-  possible: { label: "Restrictable", tone: "caution" },
-  inherited: { label: "Upstream freeze risk", tone: "caution" },
 };
 
 /**

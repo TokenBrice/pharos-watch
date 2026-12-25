@@ -6,6 +6,7 @@ import {
   UNKNOWN_REPORT_CARD_GRADE_RANK,
 } from "../report-card-core";
 import { V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
+import { SAFETY_SCORE_GRADE_FLOORS, SAFETY_SCORE_PILLAR_WEIGHTS } from "../safety-score-display-scale";
 
 describe("scoreToGrade", () => {
   it("keeps the grade conversion bound to policy thresholds", () => {
@@ -14,6 +15,12 @@ describe("scoreToGrade", () => {
       if (minScore > 0) expect(scoreToGrade(minScore - 0.1)).not.toBe(grade);
     }
     expect(scoreToGrade(null)).toBe("NR");
+  });
+
+  it("keeps the schema-free display scale equal to the policy", () => {
+    const { gradeThresholds, pillarWeights } = V9_CANDIDATE_POLICY_V1.policy.semantic.formula;
+    expect(SAFETY_SCORE_GRADE_FLOORS).toEqual(gradeThresholds.map(({ grade, minScore }) => ({ grade, min: minScore })));
+    expect(SAFETY_SCORE_PILLAR_WEIGHTS).toEqual(pillarWeights);
   });
 
   it("clamps scores to 0-100 range", () => {

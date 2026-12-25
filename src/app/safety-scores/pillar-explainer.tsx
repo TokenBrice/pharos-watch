@@ -1,4 +1,4 @@
-import { V9_PILLAR_WEIGHTS } from "@shared/types/safety-score-v9-grade";
+import { SAFETY_SCORE_PILLAR_WEIGHTS } from "@shared/lib/safety-score-display-scale";
 
 const PILLARS: ReadonlyArray<{
   key: "backing" | "exit" | "control";
@@ -12,7 +12,7 @@ const PILLARS: ReadonlyArray<{
   {
     key: "backing",
     label: "Backing",
-    weight: V9_PILLAR_WEIGHTS.backing * 100,
+    weight: SAFETY_SCORE_PILLAR_WEIGHTS.backing * 100,
     question: "Is there real value behind the token?",
     description: "Tests the quality, transparency, and structure of reserves or collateral.",
     signals: "Assets · Custody · Mechanism",
@@ -21,7 +21,7 @@ const PILLARS: ReadonlyArray<{
   {
     key: "exit",
     label: "Exit",
-    weight: V9_PILLAR_WEIGHTS.exit * 100,
+    weight: SAFETY_SCORE_PILLAR_WEIGHTS.exit * 100,
     question: "Can I get my value out?",
     description: "Tests real redemption and market routes at meaningful size, not theoretical liquidity.",
     signals: "Redemption · Depth · Route diversity",
@@ -30,7 +30,7 @@ const PILLARS: ReadonlyArray<{
   {
     key: "control",
     label: "Control",
-    weight: V9_PILLAR_WEIGHTS.control * 100,
+    weight: SAFETY_SCORE_PILLAR_WEIGHTS.control * 100,
     question: "Who can change or break the system?",
     description: "Tests minting, oracle, bridge, and intervention powers that can harm holders.",
     signals: "Minting · Oracles · Bridges",

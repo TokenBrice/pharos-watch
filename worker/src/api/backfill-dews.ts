@@ -1,7 +1,6 @@
 import { admittedDepegOnset, type DepegTransitionEvidence } from "../lib/tape-projectors/depeg";
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { BRZ_UNVERIFIED_PEAK_EVENT_IDS } from "@shared/data/depegs/backfill-replay-suppressions";
-import { isDewsAlertBand, isThreatBand } from "@shared/lib/classification";
 import { isDdrIneligibleAuditVerdict } from "@shared/lib/depeg-audit";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import { resolvePsiInclusiveStablecoinId } from "@shared/lib/stablecoin-id-registry";
@@ -11,8 +10,19 @@ import { parseDexVolumeAvailabilityRecord } from "@shared/lib/dex-volume-availab
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { errorResponse, jsonResponse, methodNotAllowedResponse } from "../lib/api-response";
-import { BACKTEST_ANCHORS, BACKTEST_NEGATIVE_CONTROLS } from "../lib/backtest-anchors";
-import { BACKTEST_LOOKBACK_DAYS } from "../lib/backtest-anchors";
+import {
+  BACKTEST_ANCHORS,
+  BACKTEST_LOOKBACK_DAYS,
+  BACKTEST_NEGATIVE_CONTROL_COHORT,
+  BACKTEST_NEGATIVE_CONTROLS,
+  type BacktestAnchor,
+} from "@shared/lib/backtest-anchors";
+import {
+  evaluateBacktestWindow,
+  type BacktestClockMode,
+  type BacktestDailyRow,
+  type BacktestWindowEvaluation,
+} from "@shared/lib/backtest-window";
 import { computeHistoricalDEWS } from "../lib/dews";
 import type { HistoricalDEWSInput } from "../lib/dews";
 import { assembleDewsScoringInput } from "../lib/dews/input-assembly";
@@ -28,6 +38,8 @@ import { getDexLiquidityTrendTolerances, getDexTvlObservedAt, selectLiquidityObs
 import type { DexHistoryRow } from "../lib/dex-liquidity-response";
 import { parseOptionalDayWindow } from "../lib/backfill-day-window";
 import { parseJsonObject } from "../lib/json-parse";
+import { mapWithConcurrency } from "../lib/concurrency";
+import { deleteCapped } from "../lib/capped-delete";
 import { EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL } from "../lib/depeg-event-projection";
 
 interface DepegEventRow extends DepegTransitionEvidence {
@@ -290,17 +302,25 @@ async function handlePruneHistoryRepair(
     return jsonResponse(responseBody);
   }
 
-  const deleteSql = stablecoinId
-    ? "DELETE FROM stress_signal_history WHERE snapshot_date >= ? AND snapshot_date <= ? AND stablecoin_id = ?"
-    : "DELETE FROM stress_signal_history WHERE snapshot_date >= ? AND snapshot_date <= ?";
-  const deleteBinds = stablecoinId == null ? [startDay, endDay] : [startDay, endDay, stablecoinId];
-  const deleteResult = await db.prepare(deleteSql).bind(...deleteBinds).run();
+  const { pruned, cappedAtLimit } = await deleteCapped(
+    db,
+    stablecoinId
+      ? `DELETE FROM stress_signal_history WHERE rowid IN (SELECT rowid FROM stress_signal_history
+          WHERE snapshot_date >= ? AND snapshot_date <= ? AND stablecoin_id = ? LIMIT ?)`
+      : `DELETE FROM stress_signal_history WHERE rowid IN (SELECT rowid FROM stress_signal_history
+          WHERE snapshot_date >= ? AND snapshot_date <= ? LIMIT ?)`,
+    (limit) => [startDay, endDay, ...(stablecoinId ? [stablecoinId] : []), limit],
+    PRUNE_HISTORY_BATCH_ROWS,
+    PRUNE_HISTORY_RUN_ROWS,
+  );
   const boundaryAfter = await queryHistoryBoundary(db, stablecoinId, endDay);
 
   return jsonResponse({
     ...responseBody,
     dryRun: false,
-    prunedRows: deleteResult.meta?.changes ?? 0,
+    prunedRows: pruned,
+    // A capped run leaves rows inside the window; repeat the request to finish.
+    ...(cappedAtLimit ? { incomplete: true, reason: "prune-row-cap-reached" } : {}),
     oldestRemainingDay: boundaryAfter.oldestRemainingDay,
     nextRetainedDayAfterWindow: boundaryAfter.nextRetainedDayAfterWindow,
   });
@@ -611,98 +631,96 @@ interface BacktestMetricsPerAnchor {
   firstAlertBand: string | null;
   alertDays: number;
   bandTransitions: number;
+  priorDayPeakScore: number | null;
   pegType: string | null;
   evaluation: BacktestWindowEvaluation;
 }
 
-interface BacktestWindowEvaluation {
-  availability: "available" | "partial" | "unavailable";
-  reasons: string[];
-  observedDays: number;
-  expectedDays: number;
-}
-
-async function readBacktestWindow(db: D1Database, stablecoinId: string, windowStart: number, windowEnd: number) {
+async function readBacktestRows(db: D1Database, stablecoinId: string, windowStart: number, windowEnd: number) {
   const rows = await db
     .prepare(
       "SELECT snapshot_date, score, band, observed_at FROM stress_signal_history WHERE stablecoin_id = ? AND snapshot_date >= ? AND snapshot_date <= ? ORDER BY snapshot_date ASC",
     )
     .bind(stablecoinId, windowStart, windowEnd)
-    .all<{ snapshot_date: number; score: number; band: string; observed_at: number | null }>();
-  // Daily history is keyed by UTC midnight. The cutoff's own UTC day is still open
-  // at the cutoff and its row is resealed by later runs that day, so only strictly
-  // prior full days are required; the cutoff-day row is scored only when its known
-  // clock is at or before the cutoff and never makes the window incomplete.
-  const firstDay = Math.ceil(windowStart / DAY_SECONDS) * DAY_SECONDS;
-  const cutoffDay = bucketUnixSecondsToUtcDay(windowEnd);
-  const expectedDays = Math.max(0, (cutoffDay - firstDay) / DAY_SECONDS);
-  const wellFormed = rows.results.filter((row) =>
-    row.snapshot_date % DAY_SECONDS === 0 &&
-    Number.isFinite(row.score) && row.score >= 0 && row.score <= 100 &&
-    isThreatBand(row.band),
-  );
-  // A row counts as a prediction only when its recorded generation clock is at or
-  // before the cutoff. Legacy rows (NULL clock) and clocks before their own day are
-  // unknown, never inferred from snapshot_date.
-  const clockKnown = (row: typeof wellFormed[number]): row is typeof row & { observed_at: number } =>
-    row.observed_at != null && row.observed_at >= row.snapshot_date;
-  const observations = wellFormed.filter(clockKnown).filter((row) => row.observed_at <= windowEnd);
-  const required = wellFormed.filter((row) => row.snapshot_date < cutoffDay);
-  // Primary key guarantees one row per coin/day.
-  const complete = expectedDays > 0 &&
-    observations.filter((row) => row.snapshot_date < cutoffDay).length === expectedDays;
-  const evaluation: BacktestWindowEvaluation = {
-    availability: complete ? "available" : observations.length > 0 ? "partial" : "unavailable",
-    reasons: complete ? [] : rows.results.length === 0 ? ["history-unavailable"] : [
-      ...(required.some((row) => !clockKnown(row)) ? ["observation-clock-unavailable"] : []),
-      ...(required.some((row) => clockKnown(row) && row.observed_at > windowEnd) ? ["observed-after-cutoff"] : []),
-      ...(required.length < expectedDays ? ["incomplete-daily-history"] : []),
-    ],
-    observedDays: observations.length,
-    expectedDays,
-  };
-  return { alertRows: observations.filter((row) => isDewsAlertBand(row.band)), evaluation };
+    .all<BacktestDailyRow>();
+  return rows.results;
 }
 
-async function handleBacktestMetrics(db: D1Database): Promise<Response> {
-  const perAnchor = await Promise.all(
-    BACKTEST_ANCHORS.map(async (anchor): Promise<BacktestMetricsPerAnchor> => {
-      const windowStart = anchor.onsetAt - BACKTEST_LOOKBACK_DAYS * DAY_SECONDS;
-      const { alertRows, evaluation } = await readBacktestWindow(db, anchor.stablecoinId, windowStart, anchor.onsetAt);
-      const row = alertRows[0] ?? null;
-      const detected = evaluation.availability === "available" ? row != null : null;
-      let bandTransitions = 0;
-      for (let i = 1; i < alertRows.length; i++) {
-        if (alertRows[i]?.band !== alertRows[i - 1]?.band) bandTransitions++;
-      }
-      return {
-        stablecoinId: anchor.stablecoinId,
-        onsetAt: anchor.onsetAt,
-        detected,
-        leadTimeDays: detected === true && row ? (anchor.onsetAt - row.observed_at) / DAY_SECONDS : null,
-        firstAlertBand: row?.band ?? null,
-        alertDays: alertRows.length,
-        bandTransitions,
-        evaluation,
-        pegType: PSI_ELIGIBLE_META_BY_ID.get(anchor.stablecoinId)
-          ? `pegged${PSI_ELIGIBLE_META_BY_ID.get(anchor.stablecoinId)!.flags.pegCurrency}`
-          : null,
-      };
-    }),
-  );
+const BACKTEST_READ_CONCURRENCY = 4;
+const PRUNE_HISTORY_BATCH_ROWS = 1_000;
+const PRUNE_HISTORY_RUN_ROWS = 50_000;
 
-  const negativeControls = await Promise.all(
-    BACKTEST_NEGATIVE_CONTROLS.map(async (control) => {
-      const { alertRows, evaluation } = await readBacktestWindow(db, control.stablecoinId, control.windowStart, control.windowEnd);
+/** Opt-in diagnostics over date-bounded pre-0325 days, kept apart from every strict metric. */
+function summarizePriorDayBounded(entries: readonly { anchor: BacktestAnchor; rows: readonly BacktestDailyRow[] }[]) {
+  const perAnchor = entries.map(({ anchor, rows }) => {
+    const windowStart = anchor.onsetAt - BACKTEST_LOOKBACK_DAYS * DAY_SECONDS;
+    const { evaluation, alerts, boundedDays } = evaluateBacktestWindow(rows, windowStart, anchor.onsetAt, "prior-day-bounded");
+    const detected = evaluation.availability === "available" ? alerts.length > 0 : null;
+    return {
+      stablecoinId: anchor.stablecoinId,
+      onsetAt: anchor.onsetAt,
+      detected,
+      leadTimeDaysMin: detected ? (anchor.onsetAt - alerts[0]!.at) / DAY_SECONDS : null,
+      firstAlertBand: alerts[0]?.band ?? null,
+      alertDays: alerts.length,
+      boundedDays,
+      evaluation,
+    };
+  });
+  const evaluable = perAnchor.filter((entry) => entry.detected !== null);
+  return {
+    clockProvenance: "date-bounded-pre-0325",
+    evaluableAnchors: evaluable.length,
+    detectionRate: evaluable.length === 0 ? null : evaluable.filter((entry) => entry.detected).length / evaluable.length,
+    perAnchor,
+  };
+}
+
+async function handleBacktestMetrics(db: D1Database, clockMode: BacktestClockMode): Promise<Response> {
+  const anchorRows = await mapWithConcurrency(BACKTEST_ANCHORS, BACKTEST_READ_CONCURRENCY, async (anchor) => ({
+    anchor,
+    rows: await readBacktestRows(db, anchor.stablecoinId, anchor.onsetAt - BACKTEST_LOOKBACK_DAYS * DAY_SECONDS, anchor.onsetAt),
+  }));
+  const perAnchor = anchorRows.map(({ anchor, rows }): BacktestMetricsPerAnchor => {
+    const windowStart = anchor.onsetAt - BACKTEST_LOOKBACK_DAYS * DAY_SECONDS;
+    const { alerts, evaluation, priorDayPeakScore } = evaluateBacktestWindow(rows, windowStart, anchor.onsetAt);
+    const first = alerts[0] ?? null;
+    const detected = evaluation.availability === "available" ? first != null : null;
+    let bandTransitions = 0;
+    for (let i = 1; i < alerts.length; i++) {
+      if (alerts[i]?.band !== alerts[i - 1]?.band) bandTransitions++;
+    }
+    return {
+      stablecoinId: anchor.stablecoinId,
+      onsetAt: anchor.onsetAt,
+      detected,
+      leadTimeDays: detected === true && first ? (anchor.onsetAt - first.at) / DAY_SECONDS : null,
+      firstAlertBand: first?.band ?? null,
+      alertDays: alerts.length,
+      bandTransitions,
+      priorDayPeakScore,
+      evaluation,
+      pegType: PSI_ELIGIBLE_META_BY_ID.get(anchor.stablecoinId)
+        ? `pegged${PSI_ELIGIBLE_META_BY_ID.get(anchor.stablecoinId)!.flags.pegCurrency}`
+        : null,
+    };
+  });
+
+  const negativeControls = await mapWithConcurrency(
+    BACKTEST_NEGATIVE_CONTROLS,
+    BACKTEST_READ_CONCURRENCY,
+    async (control) => {
+      const rows = await readBacktestRows(db, control.stablecoinId, control.windowStart, control.windowEnd);
+      const { alerts, evaluation } = evaluateBacktestWindow(rows, control.windowStart, control.windowEnd);
       return {
         stablecoinId: control.stablecoinId,
         windowStart: control.windowStart,
         windowEnd: control.windowEnd,
-        falsePositiveDays: evaluation.availability === "available" ? alertRows.length : null,
-        firstAlertBand: alertRows[0]?.band ?? null,
+        falsePositiveDays: evaluation.availability === "available" ? alerts.length : null,
+        firstAlertBand: alerts[0]?.band ?? null,
         evaluation,
       };
-    }),
+    },
   );
 
   const evaluable = perAnchor.filter((entry) => entry.detected !== null);
@@ -725,7 +743,8 @@ async function handleBacktestMetrics(db: D1Database): Promise<Response> {
   }
   const truePositives = detected.length;
   const falseNegativeIncidents = evaluable.length - truePositives;
-  const precisionDenominator = falsePositiveDays === null ? null : truePositives + falsePositiveDays;
+  // Without an evaluable anchor, true positives are unmeasured rather than zero.
+  const precisionDenominator = falsePositiveDays === null || evaluable.length === 0 ? null : truePositives + falsePositiveDays;
   const recall = evaluable.length === 0 ? null : truePositives / evaluable.length;
 
   return jsonResponse({
@@ -733,7 +752,8 @@ async function handleBacktestMetrics(db: D1Database): Promise<Response> {
     precision: precisionDenominator === null || precisionDenominator === 0 ? null : truePositives / precisionDenominator,
     precisionUnavailableReason: observedNegativeControlDays === 0
       ? "no-observed-negative-control-exposure"
-      : precisionDenominator === 0 ? "no-positive-outcomes" : null,
+      : evaluable.length === 0 ? "no-evaluable-anchors"
+        : precisionDenominator === 0 ? "no-positive-outcomes" : null,
     recall,
     evaluableAnchors: evaluable.length,
     excludedAnchors: perAnchor.length - evaluable.length,
@@ -749,6 +769,7 @@ async function handleBacktestMetrics(db: D1Database): Promise<Response> {
     },
     cohortMetrics: {
       byPegType,
+      negativeControlCohort: BACKTEST_NEGATIVE_CONTROL_COHORT,
       negativeControlCount: BACKTEST_NEGATIVE_CONTROLS.length,
       evaluableNegativeControlCount: evaluableControls.length,
       observedNegativeControlDays,
@@ -758,6 +779,7 @@ async function handleBacktestMetrics(db: D1Database): Promise<Response> {
     dataSource: "stress_signal_history",
     diagnosticMode: "legacy-reconstruction remains available at GET /api/backfill-dews without mode=backtest-metrics",
     perAnchor,
+    ...(clockMode === "prior-day-bounded" ? { priorDayBounded: summarizePriorDayBounded(anchorRows) } : {}),
   });
 }
 
@@ -785,7 +807,11 @@ export async function handleBackfillDEWS({
 
   if (method === "GET") {
     if (mode === "backtest-metrics") {
-      return handleBacktestMetrics(db);
+      const clockMode = url.searchParams.get("clock-mode") ?? "strict";
+      if (clockMode !== "strict" && clockMode !== "prior-day-bounded") {
+        return errorResponse(400, `Unsupported clock mode: ${clockMode}`);
+      }
+      return handleBacktestMetrics(db, clockMode);
     }
     if (repairMode) {
       if (!dryRun) {

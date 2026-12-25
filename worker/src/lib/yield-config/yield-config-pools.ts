@@ -78,9 +78,6 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   // BOLD (269) - not yield-bearing by itself; its Stability Pool opportunity is
   //              published by the deterministic Liquity V2 branch reader
   //              (`onchain:bold-liquity`), not by a curated DeFiLlama pool.
-  // fxUSD - fx-protocol Stability Pool, Ethereum, $33.9M TVL, ~4.0% APY
-  //         (DL symbol is FXUSDSTABILITYPOOLV2.0, not fxUSD — must use static map)
-  "fxusd-f-x-protocol": "abd6c9e1-3b52-459a-a31b-9022a4dcf7e2",
   // ── Stablewatch Wave 1: New wrapper pools ─────────────────────────
   // infiniFi siUSD - infinifi native savings, Ethereum (handed off from iusd-infinifi)
   "siusd-infinifi": "8fa2e60e-365a-41fc-8d50-fadde5041f94",
@@ -96,12 +93,8 @@ export const YIELD_POOL_MAP: Record<string, string> = {
   "savusd-avant": "c74227a1-e738-4021-bbe1-13363815aecb",
   // Neutrl USD -> sNUSD: the pendle PT-buying pin 0f38d9a4-... left DeFiLlama
   // and Neutrl paused ordinary mint/redemption in August 2026; no native pool.
-  // Yuzu USD -> syzUSD - yuzu-money native savings, Plasma, $28M TVL, ~7.3% APY
-  "yzusd-yuzu": "6174b1d6-8212-4964-95bf-ca9c539864ba",
-  // Staked Yuzu USD (syzUSD) - shares the yuzu-money Plasma savings pool with parent yzusd-yuzu (DefiLlama tracks only the SYZUSD wrapper)
+  // Staked Yuzu USD (syzUSD) - DefiLlama tracks only this wrapper; unstaked yzUSD earns nothing
   "syzusd-yuzu": "6174b1d6-8212-4964-95bf-ca9c539864ba",
-  // Noon USN -> sUSN - morpho-v1 collateral, Ethereum, $10M TVL, APY via on-chain rate
-  "usn-noon": "a18a761b-49cd-416d-8342-839cac722094",
   // Cap stcUSD - cap native staking, Ethereum, $90M+ TVL, ~5.9% APY
   "stcusd-cap": "bf6ca887-e357-49ec-8031-0d1a6141c455",
   // Corroborating quotes for the selected Morpho V1 API rows.

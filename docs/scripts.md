@@ -42,7 +42,7 @@ For sealed-event input corruption, preview `worker/scripts/record-depeg-input-co
 
 ### Offline validation CLIs
 
-`audit:source-independence` and `backtest:stress-signals` accept saved evidence and optional report destinations. Preserve source clocks and separate measured observations from unavailable inputs. See [V9 resource lane](./testing.md#v9-resource-lane) for offline measurement and proposal-only calibration.
+`audit:source-independence` and `backtest:stress-signals` accept saved evidence and optional report destinations. `backtest:stress-signals --clock-mode prior-day-bounded` adds separate pre-0325 diagnostics; rows with a malformed clock are rejected and counted. Preserve source clocks; keep measured observations apart from unavailable inputs. See [V9 resource lane](./testing.md#v9-resource-lane) for offline measurement and proposal-only calibration.
 
 | Verification CLI | Selection contract |
 | --- | --- |
@@ -110,12 +110,12 @@ Effect and network describe capabilities across modes. Default identifies the st
 | --- | --- | --- | --- | --- |
 | [local workspace preparation](#local-workspace-preparation) | read-only | none | check | `agent:closure-check`, `agent:doctor` |
 | [local workspace preparation](#local-workspace-preparation) | local-write | none | dry-run | `agent:gc` |
-| [validation command index](#validation-command-index) | read-only | none | check | `agent:route`, `check:agent-guides`, `check:agent-skills`, `check:architecture-boundaries`, `check:build-size`, `check:calendar-horizon`, `check:cli-args-policy`, `check:critical-coverage-completeness` |
-| [validation command index](#validation-command-index) | read-only | none | check | `check:cron-connections`, `check:cron-sync`, `check:cross-model-review`, `check:dependency-review-gaps`, `check:design-docs`, `check:dex-census-provider-drift`, `check:doc-sync`, `check:editorial-content` |
-| [validation command index](#validation-command-index) | read-only | none | check | `check:env-contract`, `check:failure-scenarios`, `check:feature-flag-inlining`, `check:fetch-body-timeouts`, `check:frozen-invariants`, `check:homepage-health-copy`, `check:html-fixture-age`, `check:html-fixture-metadata` |
-| [validation command index](#validation-command-index) | read-only | none | check | `check:incident-review-keys`, `check:inline-escape-comments`, `check:migrations`, `check:new-asset-evidence-packet`, `check:pages-artifact`, `check:phishing-signatures`, `check:provider-resilience`, `check:review-registry-wiring` |
-| [validation command index](#validation-command-index) | read-only | none | check | `check:runtime-reachability`, `check:safety-score-v9-data`, `check:script-entrypoints`, `check:sensitive-page-copy`, `check:sql-safety`, `check:stablecoin-data`, `check:structural`, `check:test-corpus-budget` |
-| [validation command index](#validation-command-index) | read-only | none | check | `check:test-tier`, `check:unused-code`, `check:verified-doc-links`, `check:worker-config`, `lint:typed`, `seo:check`, `typecheck:guards`, `validate:worker-scheduled-smoke` |
+| [validation command index](#validation-command-index) | read-only | none | check | `agent:route`, `check:agent-guides`, `check:agent-skills`, `check:architecture-boundaries`, `check:build-size`, `check:calendar-horizon`, `check:cli-args-policy`, `check:critical-coverage-completeness`, `check:cron-connections` |
+| [validation command index](#validation-command-index) | read-only | none | check | `check:cron-sync`, `check:cross-model-review`, `check:d1-write-fencing`, `check:dependency-review-gaps`, `check:design-docs`, `check:dex-census-provider-drift`, `check:doc-sync`, `check:editorial-content`, `check:env-contract` |
+| [validation command index](#validation-command-index) | read-only | none | check | `check:failure-scenarios`, `check:feature-flag-inlining`, `check:fetch-body-timeouts`, `check:frozen-invariants`, `check:homepage-health-copy`, `check:html-fixture-age`, `check:html-fixture-metadata`, `check:incident-review-keys`, `check:inline-escape-comments` |
+| [validation command index](#validation-command-index) | read-only | none | check | `check:migrations`, `check:new-asset-evidence-packet`, `check:pages-artifact`, `check:phishing-signatures`, `check:provider-resilience`, `check:review-registry-wiring`, `check:runtime-reachability`, `check:safety-score-v9-data`, `check:script-entrypoints` |
+| [validation command index](#validation-command-index) | read-only | none | check | `check:sensitive-page-copy`, `check:sql-safety`, `check:stablecoin-data`, `check:structural`, `check:test-corpus-budget`, `check:test-tier`, `check:unused-code`, `check:verified-doc-links`, `check:worker-config` |
+| [validation command index](#validation-command-index) | read-only | none | check | `lint:typed`, `seo:check`, `typecheck:guards`, `validate:worker-scheduled-smoke` |
 | [routing index](#routing-index) | local-write | none | check | `agent:scripts` |
 | [local workspace preparation](#local-workspace-preparation) | local-write | none | write | `agent:setup`, `prepare` |
 | [verified worktree bootstrap](#verified-worktree-bootstrap) | local-write | remote | dry-run | `agent:worktree` |
@@ -126,22 +126,21 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [validation command index](#validation-command-index) | read-only | remote | check | `audit:deps`, `check:dependency-audit`, `check:remote-d1-baseline-ledger`, `ci:failures`, `verify:coingecko-ids` |
 | [curation audits](#curation-audits) | local-write | none | check | `audit:dex-pricing-source-gaps`, `audit:mint-authority-review`, `audit:source-independence`, `backtest:stress-signals`, `check:addition`, `curation:impact`, `digest:curation` |
 | [curation audits](#curation-audits) | local-write | remote | write | `audit:mint-burn-conservation-admission`, `candidates:ai-summaries`, `candidates:annotations`, `candidates:l2beat-bridge-routes`, `ci:census`, `measure:protocol-api-mechanism-metrics`, `pulse:fetch` |
-| [curation audits](#curation-audits) | read-only | remote | check | `audit:pricing-providers`, `calibrate:yield-venue-risk`, `freeze-stablecoin`, `gate:runtime`, `ops:due-sweep`, `ops:dwellir-audit`, `verify:coin-live` |
+| [curation audits](#curation-audits) | read-only | remote | check | `audit:pricing-providers`, `calibrate:yield-venue-risk`, `check:assurance-freshness`, `freeze-stablecoin`, `gate:runtime`, `ops:due-sweep`, `ops:dwellir-audit`, `verify:coin-live` |
 | [web vitals analysis](#web-vitals-analysis) | read-only | remote | check | `audit:seo-render-budget` |
-| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `bootstrap:generated`, `bootstrap:generated:all`, `bootstrap:generated:history`, `bootstrap:generated:worker`, `build:daily-social`, `build:og-cemetery`, `build:og-evergreen`, `build:world-map` |
-| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `generate:design-docs`, `generate:safety-score-v9-evaluation-build`, `generate:wrangler-crons`, `generated:compile-input`, `logos:cemetery-atlas`, `logos:compact`, `postbuild`, `subset:fonts` |
+| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `bootstrap:generated`, `bootstrap:generated:all`, `bootstrap:generated:history`, `bootstrap:generated:worker`, `build:daily-social`, `build:og-cemetery`, `build:og-evergreen`, `build:world-map`, `generate:design-docs` |
+| [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `generate:safety-score-v9-evaluation-build`, `generate:wrangler-crons`, `generated:compile-input`, `logos:cemetery-atlas`, `logos:compact`, `postbuild`, `subset:fonts` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `build`, `dependency-scenarios:compute`, `generate:public-datasets`, `generated:post-refresh`, `generated:write`, `prebuild`, `refresh:html-fixtures`, `sync:digests` |
 | [safety score map refresh](#safety-score-map-refresh) | local-write | remote | write | `build:safety-score-map`, `build:safety-score-map:monthly` |
 | [pr and release gates](#pr-and-release-gates) | local-write | none | write | `calibrate:v9-resource`, `coverage:critical:update-baseline`, `measure:v9-resource`, `qualify:worker-memory`, `test-corpus:update`, `test-timings:build` |
 | [curation audits](#curation-audits) | local-write | none | dry-run | `changelog:collect`, `scaffold:pre-launch-stub`, `v9:evidence` |
-| [smoke and operations](#smoke-and-operations) | read-only | remote | check | `check:cloudflare-account-state`, `check:safe-browsing`, `seo:live-smoke`, `test:smoke-api`, `test:smoke-ops`, `test:smoke-pages-assets`, `test:smoke-transport`, `test:smoke-ui` |
-| [smoke and operations](#smoke-and-operations) | read-only | remote | check | `test:smoke-ui:mobile` |
+| [smoke and operations](#smoke-and-operations) | read-only | remote | check | `check:cloudflare-account-state`, `check:safe-browsing`, `seo:live-smoke`, `test:smoke-api`, `test:smoke-ops`, `test:smoke-pages-assets`, `test:smoke-transport`, `test:smoke-ui`, `test:smoke-ui:mobile` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | read-only | remote | check | `check:cron-liveness`, `check:remote-d1-schema`, `ops:cron-delivery`, `ops:d1`, `ops:watch-worker-cron`, `ops:worker-status-profile` |
 | [validation command index](#validation-command-index) | local-write | none | check | `check:doc-corpus-budget`, `check:route-context-budgets`, `check:site-csp-sync` |
 | [pr and release gates](#pr-and-release-gates) | local-write | remote | check | `check:focused`, `check:pages-release`, `check:pr`, `check:pr:static`, `check:release`, `check:worker-package`, `validate:pages-smoke` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | check | `check:generated-artifacts` |
-| [pr and release gates](#pr-and-release-gates) | local-write | none | check | `check:test-plan-parity`, `coverage:critical`, `lint`, `lint:changed`, `lint:typed:changed`, `test`, `test:critical-contracts`, `test:pr` |
-| [pr and release gates](#pr-and-release-gates) | local-write | none | check | `test:profile`, `test:v9-resource`, `test:watch`, `typecheck`, `typecheck:tests`, `typecheck:worker` |
+| [pr and release gates](#pr-and-release-gates) | local-write | none | check | `check:test-plan-parity`, `coverage:critical`, `lint`, `lint:changed`, `lint:typed:changed`, `test`, `test:critical-contracts`, `test:pr`, `test:profile` |
+| [pr and release gates](#pr-and-release-gates) | local-write | none | check | `test:v9-resource`, `test:watch`, `typecheck`, `typecheck:tests`, `typecheck:worker` |
 | [one time and operator tools](#one-time-and-operator-tools) | remote-write | remote | dry-run | `ci:upsert-red-issue` |
 | [smoke and operations](#smoke-and-operations) | local-write | remote | execute | `dev`, `preview:agent` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | execute | `dev:next`, `qa:visual` |
@@ -151,15 +150,14 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | check | `lighthouse:static`, `smoke:static-export-ui`, `validate:worker-heavy-runtime-smoke`, `validate:worker-smoke` |
 | [one time and operator tools](#one-time-and-operator-tools) | local-write | none | write | `migrate:stablecoin-sidecar` |
-| [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:social-previews`, `register:telegram` |
+| [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:dataset-editions`, `publish:social-previews`, `register:telegram` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | local-write | local | write | `ops:benchmark-worker-compatibility` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | local-write | remote | write | `ops:d1-insights`, `ops:night-watch-worker`, `ops:worker-incidents`, `ops:worker-memory` |
 | [http route telemetry](#http-route-telemetry) | read-only | remote | check | `ops:http-telemetry` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | read-only | none | check | `ops:worker-evidence-report` |
 | [daily social posters](#daily-social-posters) | remote-write | remote | check | `publish:daily-social` |
 | [curation audits](#curation-audits) | local-write | none | write | `pulse:build`, `safety-score-v9:mint-posture-queue`, `scenarios:approve` |
-| [safety score capture time replay](#safety-score-capture-time-replay) | local-write | none | write | `report-cards:capture-fixed-input`, `safety-score-v9:admit-receipt`, `safety-score-v9:curation-worklist`, `safety-score-v9:diff`, `safety-score-v9:expiry-queue`, `safety-score-v9:missing-data-registry`, `safety-score-v9:movers`, `safety-score-v9:replay` |
-| [safety score capture time replay](#safety-score-capture-time-replay) | local-write | none | write | `safety-score-v9:sensitivity` |
+| [safety score capture time replay](#safety-score-capture-time-replay) | local-write | none | write | `report-cards:capture-fixed-input`, `safety-score-v9:admit-receipt`, `safety-score-v9:curation-worklist`, `safety-score-v9:diff`, `safety-score-v9:expiry-queue`, `safety-score-v9:missing-data-registry`, `safety-score-v9:movers`, `safety-score-v9:replay`, `safety-score-v9:sensitivity` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | read-only | none | check | `safety-score-v9:anchor-gate`, `safety-score-v9:check-monotonicity` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | read-only | remote | check | `safety-score-v9:attribution-evidence` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | local-write | remote | write | `safety-score-v9:live-withheld` |
@@ -258,7 +256,7 @@ For live mutation, use the script-specific execute and confirmation guards and f
 
 Use `node --import tsx scripts/maintenance/register-telegram.ts --action all` to preview redacted payloads offline. `--check` and `--dry-run` are aliases. Only `--execute` calls the Bot API. Supply `TELEGRAM_BOT_TOKEN` and, for webhook or all, `TELEGRAM_WEBHOOK_SECRET` via environment. Automatic Worker reconciliation remains primary.
 
-`publish:social-previews` validates local assets offline by default. Only `--execute` checks production binding and lifecycle, renders missing images and creates absent permanent R2 objects. Follow [storage prerequisites](./deployment-process.md#social-preview-storage-prerequisites). For snapshot offload, copy, pointer publication and inline deletion preview by default and require `--execute` plus their [receipt gates](#operator-cli-contract). Verify is read-only. Restore writes scratch SQLite.
+`publish:social-previews` validates local assets offline by default. Only `--execute` checks production binding and lifecycle, renders missing images and creates absent permanent R2 objects. `publish:dataset-editions` does the same for dated dataset files. Follow [storage prerequisites](./deployment-process.md#social-preview-storage-prerequisites). For snapshot offload, copy, pointer publication and inline deletion preview by default and require `--execute` plus their [receipt gates](#operator-cli-contract). Verify is read-only. Restore writes scratch SQLite.
 
 ### Artifact Destinations
 

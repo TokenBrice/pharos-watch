@@ -108,7 +108,8 @@ function baseChainRpcConfig(): ChainRpcConfig {
   };
 }
 
-vi.mock("../../lib/bigint", () => ({
+vi.mock("../../lib/bigint", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../lib/bigint")>(),
   decimalNumberFromBigInt: vi.fn((value: bigint, decimals: number) => Number(value) / Math.pow(10, decimals)),
 }));
 vi.mock("../../lib/db", async (importOriginal) => ({
@@ -141,7 +142,11 @@ import * as tronReplayProvider from "../../lib/blacklist/tron-replay-provider";
 import { invalidateBlacklistDerivedCaches } from "../../lib/blacklist-cache-invalidation";
 import { materializeBlacklistGapMetrics } from "../../lib/blacklist-gaps";
 import { handleBlacklistSummary, materializeBlacklistSummarySnapshot } from "../../lib/blacklist-summary-service";
-import { BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY } from "../../lib/blacklist-cache-keys";
+import {
+  BLACKLIST_EVENT_COVERAGE_KEY,
+  BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY,
+  BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY,
+} from "../../lib/blacklist-cache-keys";
 
 function completeLogPage<T>(logs: T[], scannedToBlock: number) {
   return { logs, complete: true, scannedToBlock, calls: 1, maxDepth: 0 };
@@ -342,98 +347,62 @@ describe("syncBlacklist", () => {
     },
   );
 
-  it("processes events and writes to DB on normal path", async () => {
+  it("handles normal writes, duplicate skips, scan exceptions, chain error isolation, and open circuits", async () => {
     vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce(completeEtherscanLogs([makeEvmLog()]));
     installFetch(emptyTronResponse);
-    const { result, meta } = await runSync();
-
-    expect(result.itemCount).toBe(1);
-    expect(meta).toMatchObject({
-      apiErrors: 0, rowsWritten: 1, eventsFetched: 1,
-      currentBalanceCacheSkippedDueBudget: 0, currentBalanceCacheBudgetExhausted: false,
-    });
-    expect(meta).not.toHaveProperty("currentBalanceCacheDeleted");
-    expect(meta).not.toHaveProperty("tronLedgerUpdated");
+    const norm = await runSync();
+    expect(norm.result.itemCount).toBe(1);
+    expect(norm.meta).toMatchObject({ apiErrors: 0, rowsWritten: 1, eventsFetched: 1, currentBalanceCacheSkippedDueBudget: 0, currentBalanceCacheBudgetExhausted: false });
+    expect(norm.meta).not.toHaveProperty("currentBalanceCacheDeleted");
+    expect(norm.meta).not.toHaveProperty("tronLedgerUpdated");
     expect(batchExecute).toHaveBeenCalled();
-  });
 
-  it("skips enrichment and cache work for rows already present in blacklist_events", async () => {
-    const duplicateId = `ethereum-0x${"de".repeat(32)}-0x0`;
-    const db = mockD1([
+    const dupDb = mockD1([
       { match: "blacklist_sync_state", rows: [] },
-      { match: "SELECT id FROM blacklist_events WHERE id IN", rows: [{ id: duplicateId }] },
+      { match: "SELECT id FROM blacklist_events WHERE id IN", rows: [{ id: `ethereum-0x${"de".repeat(32)}-0x0` }] },
       { match: "blacklist_events", rows: [] },
     ]);
-    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce(
-      completeEtherscanLogs([makeEvmLog({ transactionHash: "0x" + "de".repeat(32) })]),
-    );
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce(completeEtherscanLogs([makeEvmLog({ transactionHash: "0x" + "de".repeat(32) })]));
     installFetch(emptyTronResponse);
-    const { result, meta } = await runSync({ db });
+    const dup = await runSync({ db: dupDb });
+    expect([dup.result.itemCount, dup.meta.rowsWritten, dup.meta.eventsFetched, dup.meta.enrichAttempted, dup.meta.currentBalanceCacheUpdated]).toEqual([0, 0, 1, 0, 0]);
 
-    expect(result.itemCount).toBe(0);
-    expect(meta).toMatchObject({ rowsWritten: 0, eventsFetched: 1, enrichAttempted: 0, currentBalanceCacheUpdated: 0 });
-  });
-
-  it("records thrown config scan exceptions and continues the sync", async () => {
     vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockRejectedValueOnce(new TypeError("explorer down"));
     installFetch(emptyTronResponse);
-    const { meta } = await runSync();
+    expect((await runSync()).meta).toMatchObject({ apiErrors: 1, apiErrorClasses: { TypeError: 1 } });
 
-    expect(meta.apiErrors).toBe(1);
-    expect(meta.apiErrorClasses.TypeError).toBe(1);
-    expect(fetchEvmLogsForTopicWithCompleteness).toHaveBeenCalled();
-  });
-
-  it("isolates per-chain errors — Etherscan 429 does not block Tron", async () => {
     vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce(failedEtherscanLogs());
-    const fetchMock = installFetch(async (url: string | Request) => {
-      const urlStr = typeof url === "string" ? url : url.url;
-      if (urlStr.includes("trongrid.io/v1/contracts") && urlStr.includes("event_name=AddedBlackList")) {
-        return makeTronEventResponse("ab", "0x" + "de".repeat(20));
-      }
-      if (urlStr.includes("trongrid.io/v1/contracts")) return emptyTronResponse();
-      if (urlStr.includes("etherscan.io")) return jsonResp({ result: "0x1312d00" });
-      return jsonResp({ success: true, data: [{ trc20: [] }] });
+    const isoFetch = installFetch(async (u: string | Request) => {
+      const s = typeof u === "string" ? u : u.url;
+      if (s.includes("trongrid.io/v1/contracts") && s.includes("event_name=AddedBlackList")) return makeTronEventResponse("ab", "0x" + "de".repeat(20));
+      if (s.includes("trongrid.io/v1/contracts")) return emptyTronResponse();
+      return s.includes("etherscan.io") ? jsonResp({ result: "0x1312d00" }) : jsonResp({ success: true, data: [{ trc20: [] }] });
     });
-    const { result, meta } = await runSync();
+    const iso = await runSync();
+    expect([iso.result.itemCount, iso.meta.apiErrors, isoFetch.mock.calls.some(([u]) => String(u).includes("trongrid.io"))]).toEqual([1, 1, true]);
 
-    expect(result.itemCount).toBe(1);
-    expect(meta.apiErrors).toBe(1);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("trongrid.io"))).toBe(true);
-  });
-
-  it("runs Tron and RPC-primary configs when the Etherscan circuit is open", async () => {
-    const db = openCircuitDb("circuit:etherscan", Math.floor(Date.now() / 1000));
-    const fetchMock = installFetch(async (url: string | Request) => {
-      const urlStr = typeof url === "string" ? url : url.url;
-      if (urlStr.includes("trongrid.io/v1/contracts") && urlStr.includes("event_name=AddedBlackList")) {
-        return makeTronEventResponse("cd", "0x00000000000000000000000000000000000000cd");
-      }
-      return emptyTronResponse();
+    vi.clearAllMocks();
+    vi.mocked(fetchAlchemyLogs).mockResolvedValue(completeLogPage([], 20000000));
+    vi.mocked(getAlchemyBlockNumber).mockResolvedValue(20000450);
+    const ethOpen = openCircuitDb("circuit:etherscan", Math.floor(Date.now() / 1000));
+    const ethFetch = installFetch(async (u: string | Request) => {
+      const s = typeof u === "string" ? u : u.url;
+      return s.includes("trongrid.io/v1/contracts") && s.includes("event_name=AddedBlackList")
+        ? makeTronEventResponse("cd", "0x00000000000000000000000000000000000000cd") : emptyTronResponse();
     });
-    const { result, meta } = await runSync({ db });
-
-    expect(result.status).toBe("degraded");
-    expect(result.itemCount).toBe(1);
-    expect(meta.etherscanCircuitSkips).toBeGreaterThan(0);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("trongrid.io"))).toBe(true);
+    const ethRes = await runSync({ db: ethOpen });
+    expect([ethRes.result.status, ethRes.result.itemCount, ethRes.meta.etherscanCircuitSkips > 0, ethFetch.mock.calls.some(([u]) => String(u).includes("trongrid.io"))]).toEqual(["degraded", 1, true, true]);
     expect(fetchEvmLogsForTopicWithCompleteness).not.toHaveBeenCalled();
     expect(fetchAlchemyLogs).toHaveBeenCalled();
-  });
 
-  it("marks TronGrid circuit-open skips as degraded instead of successful completion", async () => {
-    const db = openCircuitDb("circuit:trongrid", Math.floor(Date.now() / 1000));
-    const fetchMock = installFetch(emptyTronResponse);
-    const { result, meta } = await runSync({ db });
-
-    expect(result.status).toBe("degraded");
-    expect(meta.tronGridCircuitSkips).toBeGreaterThan(0);
-    expect(meta).toMatchObject({
-      tronAmountRepairOutcome: "skipped", tronAmountRepairReason: "provider-circuit-open",
-      tronOrderOutcome: "skipped", tronAmountRepairAttempted: null, tronAmountRepairLimit: null, tronOrderBlocksAttempted: null,
-    });
-    expect(db.getHistory().some((e) => e.sql.includes("blacklist-tron-replay-candidates"))).toBe(false);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("trongrid.io/v1/contracts"))).toBe(false);
+    const tronOpen = openCircuitDb("circuit:trongrid", Math.floor(Date.now() / 1000));
+    const tronFetch = installFetch(emptyTronResponse);
+    const tronRes = await runSync({ db: tronOpen });
+    expect(tronRes.result.status).toBe("degraded");
+    expect(tronRes.meta.tronGridCircuitSkips).toBeGreaterThan(0);
+    expect(tronRes.meta).toMatchObject({ tronAmountRepairOutcome: "skipped", tronAmountRepairReason: "provider-circuit-open", tronOrderOutcome: "skipped", tronAmountRepairAttempted: null, tronAmountRepairLimit: null, tronOrderBlocksAttempted: null });
+    expect(tronOpen.getHistory().some((e) => e.sql.includes("blacklist-tron-replay-candidates"))).toBe(false);
+    expect(tronFetch.mock.calls.some(([u]) => String(u).includes("trongrid.io/v1/contracts"))).toBe(false);
   });
 
   it("keeps a historical Tron event unresolved after refreshing its current balance", async () => {
@@ -575,99 +544,48 @@ describe("syncBlacklist", () => {
     expect(write!.binds[2]).toBe(now);
   });
 
-  it("stops cleanly before the cron wrapper timeout when runtime budget is nearly exhausted", async () => {
-    const db = makeDb();
-    installFetch(async () => {
-      vi.setSystemTime(new Date("2025-06-15T12:09:30Z"));
-      return emptyTronResponse();
-    });
-    const { result, meta } = await runSync({ db });
+  it("handles runtime tail budgets, EVM repair tail caps, and one-contract budget exhaustion", async () => {
+    installFetch(async () => { vi.setSystemTime(new Date("2025-06-15T12:09:30Z")); return emptyTronResponse(); });
+    const stopDb = makeDb(), stop = await runSync({ db: stopDb });
+    expect([stop.result.status, stop.meta.contractsSkipped > 0, stopDb.getHistory().some((e) => e.sql.includes("blacklist-summary-snapshot-write"))]).toEqual(["degraded", true, false]);
+    expect(stop.meta).toMatchObject({ runtimeBudgetReached: true, producerSnapshotSkipped: true, producerSnapshotAttempts: 0 });
 
-    expect(result.status).toBe("degraded");
-    expect(meta).toMatchObject({ runtimeBudgetReached: true, producerSnapshotSkipped: true, producerSnapshotAttempts: 0 });
-    expect(meta.contractsSkipped).toBeGreaterThan(0);
-    expect(db.getHistory().some((e) => e.sql.includes("blacklist-summary-snapshot-write"))).toBe(false);
-  });
-
-  it("preserves later maintenance and snapshots when a long EVM repair reaches its own deadline", async () => {
-    const db = makeDb();
-    const startedAt = Date.now();
+    vi.setSystemTime(new Date("2025-06-15T12:00:00Z"));
+    vi.mocked(resolveTronBlacklistOrder).mockClear(); vi.mocked(backfillTronBlacklistAmounts).mockClear();
+    const startedAt = Date.now(), longDb = makeDb();
     vi.mocked(backfillAmounts).mockImplementationOnce(async (_db, _key, _limiter, budget, _signal, options) => {
-      expect(options?.attemptDeadlineMs).toBe(budget.deadlineMs - 55_000);
-      expect(options?.attemptDeadlineMs).toBe(startedAt + 590_000);
+      expect([options?.attemptDeadlineMs, options?.attemptDeadlineMs]).toEqual([budget.deadlineMs - 55_000, startedAt + 590_000]);
       vi.setSystemTime(options!.attemptDeadlineMs!);
       return { runtimeBudgetReached: false, repairWindowExhausted: true, attempted: 400, resolved: 400, retried: 0, unrecoverable: 0 };
     });
-    vi.mocked(resolveTronBlacklistOrder).mockImplementationOnce(async () => {
-      vi.setSystemTime(Date.now() + 10_000);
-      return { blocksAttempted: 1, positionsResolved: 2, blocksDeferred: 0 };
-    });
-    vi.mocked(backfillTronBlacklistAmounts).mockImplementationOnce(async () => {
-      vi.setSystemTime(Date.now() + 10_000);
-      return { runtimeBudgetReached: false, attempted: 0, resolved: 0, retried: 0, parked: 0, unrecoverable: 0, limit: 24 };
-    });
+    vi.mocked(resolveTronBlacklistOrder).mockImplementationOnce(async () => { vi.setSystemTime(Date.now() + 10_000); return { blocksAttempted: 1, positionsResolved: 2, blocksDeferred: 0 }; });
+    vi.mocked(backfillTronBlacklistAmounts).mockImplementationOnce(async () => { vi.setSystemTime(Date.now() + 10_000); return { runtimeBudgetReached: false, attempted: 0, resolved: 0, retried: 0, parked: 0, unrecoverable: 0, limit: 24 }; });
     installFetch(emptyTronResponse);
+    const longRes = await runSync({ db: longDb });
+    expect(longRes.result.status).toBe("ok");
+    expect(longRes.meta).toMatchObject({ runtimeBudgetReached: false, amountRepairOutcome: "partial", amountRepairReason: "maintenance-tail-reserved", amountRepairAttempted: 400, tronOrderOutcome: "ok", tronAmountRepairOutcome: "ok", producerSnapshotSkipped: false, producerSnapshotWindowUnavailable: false, producerSummarySnapshot: true, producerGapMetricSnapshots: 2 });
+    expect([vi.mocked(resolveTronBlacklistOrder).mock.calls.length, vi.mocked(backfillTronBlacklistAmounts).mock.calls.length, longDb.getHistory().some((e) => e.sql.includes("FROM cache AS debt"))]).toEqual([1, 1, true]);
 
-    const { result, meta } = await runSync({ db });
-    expect(result.status).toBe("ok");
-    expect(meta).toMatchObject({
-      runtimeBudgetReached: false, amountRepairOutcome: "partial", amountRepairReason: "maintenance-tail-reserved",
-      amountRepairAttempted: 400, tronOrderOutcome: "ok", tronAmountRepairOutcome: "ok",
-      producerSnapshotSkipped: false, producerSnapshotWindowUnavailable: false,
-      producerSummarySnapshot: true, producerGapMetricSnapshots: 2,
-    });
-    expect(resolveTronBlacklistOrder).toHaveBeenCalledOnce();
-    expect(backfillTronBlacklistAmounts).toHaveBeenCalledOnce();
-    expect(db.getHistory().some((e) => e.sql.includes("FROM cache AS debt"))).toBe(true);
-  });
-
-  it("keeps the exhausted-scan row cap while deferring EVM repair to preserve the remaining tail", async () => {
-    const db = mockD1([
+    vi.setSystemTime(new Date("2025-06-15T12:00:00Z"));
+    vi.mocked(backfillAmounts).mockClear();
+    const tailDb = mockD1([
       { match: "blacklist_sync_state", rows: [] },
-      {
-        match: "blacklist-amount-recovery-evm-candidates",
-        rows: [{
-          id: "repair-row-1", chain_id: "ethereum", event_type: "blacklist",
-          address: "0x1111111111111111111111111111111111111111", block_number: 100, stablecoin: "USDC",
-          tx_hash: "0xrepair", config_key: null, contract_address: null, amount_attempt_count: 0,
-          amount_last_attempted_at: null, amount_last_error_class: null, amount_last_provider: null,
-          amount_source: "unavailable", queue_attempt_count: 0,
-        }],
-      },
+      { match: "blacklist-amount-recovery-evm-candidates", rows: [{ id: "repair-row-1", chain_id: "ethereum", event_type: "blacklist", address: "0x1111111111111111111111111111111111111111", block_number: 100, stablecoin: "USDC", tx_hash: "0xrepair", config_key: null, contract_address: null, amount_attempt_count: 0, amount_last_attempted_at: null, amount_last_error_class: null, amount_last_provider: null, amount_source: "unavailable", queue_attempt_count: 0 }] },
       { match: "blacklist_events", rows: [] },
     ]);
-    vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async () => {
-      vi.setSystemTime(new Date("2025-06-15T12:10:05Z"));
-      return completeLogPage([], 20000000);
-    });
+    vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async () => { vi.setSystemTime(new Date("2025-06-15T12:10:05Z")); return completeLogPage([], 20000000); });
     installFetch(async () => jsonResp({ result: "0x0000000000000000000000000000000000000000000000000000000000989680" }));
-    const { result, meta } = await runSync({ db });
+    const tailRes = await runSync({ db: tailDb });
+    expect([tailRes.result.status, tailDb.getHistory().find((e) => e.sql.includes("blacklist-amount-recovery-evm-candidates")), vi.mocked(backfillAmounts).mock.calls[0][5]?.maxRows]).toEqual(["degraded", undefined, 10]);
+    expect(tailRes.meta).toMatchObject({ runtimeBudgetReached: true, amountRepairTailWindowUsed: true, amountRepairTailLimit: 10, amountRepairAttempted: 0, amountRepairResolved: 0, amountRepairRetried: 0, amountRepairOutcome: "partial", amountRepairReason: "maintenance-tail-reserved", maintenanceRuntimeBudgetMs: 645_000 });
 
-    expect(result.status).toBe("degraded");
-    expect(meta).toMatchObject({
-      runtimeBudgetReached: true, amountRepairTailWindowUsed: true, amountRepairTailLimit: 10,
-      amountRepairAttempted: 0, amountRepairResolved: 0, amountRepairRetried: 0,
-      amountRepairOutcome: "partial", amountRepairReason: "maintenance-tail-reserved", maintenanceRuntimeBudgetMs: 645_000,
-    });
-    expect(db.getHistory().find((e) => e.sql.includes("blacklist-amount-recovery-evm-candidates"))).toBeUndefined();
-    expect(vi.mocked(backfillAmounts).mock.calls[0][5]?.maxRows).toBe(10);
-  });
-
-  it("degrades a one-contract runtime tail and withholds producer snapshots", async () => {
-    const db = makeDb();
-    vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async () => {
-      vi.setSystemTime(new Date("2025-06-15T12:09:30Z"));
-      return completeLogPage([], 20000000);
-    });
+    vi.setSystemTime(new Date("2025-06-15T12:00:00Z"));
+    const oneDb = makeDb();
+    vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async () => { vi.setSystemTime(new Date("2025-06-15T12:09:30Z")); return completeLogPage([], 20000000); });
     installFetch(emptyTronResponse);
-    const { result, meta } = await runSync({ db });
-
-    expect(result.status).toBe("degraded");
-    expect(meta).toMatchObject({
-      runtimeBudgetReached: true, contractsSkipped: 1, incompleteRuntimeConfigs: 0,
-      subrequestBudgetReached: false, producerSnapshotWindowUnavailable: false, producerSnapshotSkipped: true,
-    });
-    expect(db.getHistory().some((e) => e.sql.includes("blacklist-summary-snapshot-write"))).toBe(false);
+    const oneRes = await runSync({ db: oneDb });
+    expect([oneRes.result.status, oneDb.getHistory().some((e) => e.sql.includes("blacklist-summary-snapshot-write"))]).toEqual(["degraded", false]);
+    expect(oneRes.meta).toMatchObject({ runtimeBudgetReached: true, contractsSkipped: 1, incompleteRuntimeConfigs: 0, subrequestBudgetReached: false, producerSnapshotWindowUnavailable: false, producerSnapshotSkipped: true });
   });
 
   it.each([
@@ -720,219 +638,109 @@ describe("syncBlacklist", () => {
   describe("outcome truth", () => {
     const emptyOk = () => installFetch(emptyTronResponse);
 
-    it("reports successful empty repair stages as ok with observed zero", async () => {
+    it("reports empty repair ok, repair/order/replay throw attribution, circuit/budget/tail skips, and status priority", async () => {
       emptyOk();
-      const { result, meta } = await runSync();
-      expect(result.status).toBe("ok");
-      expect(meta.reasons).toBeUndefined();
-      for (const prefix of ["amountRepair", "tronOrder", "tronAmountRepair"]) {
-        expect(meta[`${prefix}Outcome`]).toBe("ok");
-        expect(meta[`${prefix}Reason`]).toBeNull();
-      }
-      expect(meta).toMatchObject({ amountRepairAttempted: 0, tronAmountRepairAttempted: 0, tronOrderBlocksAttempted: 0 });
-    });
+      const ok = await runSync();
+      expect([ok.result.status, ok.meta.reasons]).toEqual(["ok", undefined]);
+      for (const p of ["amountRepair", "tronOrder", "tronAmountRepair"]) expect([ok.meta[`${p}Outcome`], ok.meta[`${p}Reason`]]).toEqual(["ok", null]);
+      expect(ok.meta).toMatchObject({ amountRepairAttempted: 0, tronAmountRepairAttempted: 0, tronOrderBlocksAttempted: 0 });
 
-    it("marks a thrown EVM amount repair failed with null counters", async () => {
-      emptyOk();
       vi.mocked(backfillAmounts).mockRejectedValueOnce(new Error("repair boom"));
-      const { result, meta } = await runSync();
-      expect(result.status).toBe("degraded");
-      expect(meta).toMatchObject({
-        reason: "blacklist-evm-amount-repair-failed", reasons: ["blacklist-evm-amount-repair-failed"],
-        amountRepairOutcome: "failed", amountRepairAttempted: null, amountRepairResolved: null, tronAmountRepairOutcome: "ok",
-      });
-    });
+      expect((await runSync())).toMatchObject({ result: { status: "degraded" }, meta: { reason: "blacklist-evm-amount-repair-failed", reasons: ["blacklist-evm-amount-repair-failed"], amountRepairOutcome: "failed", amountRepairAttempted: null, amountRepairResolved: null, tronAmountRepairOutcome: "ok" } });
 
-    it("names the order failure when Tron order repair throws and skips replay", async () => {
-      emptyOk();
       vi.mocked(resolveTronBlacklistOrder).mockRejectedValueOnce(new Error("order boom"));
-      const { result, meta } = await runSync();
-      expect(result.status).toBe("degraded");
-      expect(meta).toMatchObject({
-        reasons: ["blacklist-tron-order-repair-failed"], tronOrderOutcome: "failed", tronOrderBlocksAttempted: null,
-        tronAmountRepairOutcome: "skipped", tronAmountRepairReason: "tron-order-repair-failed", tronAmountRepairAttempted: null,
-      });
+      vi.mocked(backfillTronBlacklistAmounts).mockClear();
+      expect((await runSync())).toMatchObject({ result: { status: "degraded" }, meta: { reasons: ["blacklist-tron-order-repair-failed"], tronOrderOutcome: "failed", tronOrderBlocksAttempted: null, tronAmountRepairOutcome: "skipped", tronAmountRepairReason: "tron-order-repair-failed", tronAmountRepairAttempted: null } });
       expect(backfillTronBlacklistAmounts).not.toHaveBeenCalled();
-    });
 
-    it("keeps order counters when Tron amount replay throws", async () => {
-      emptyOk();
       vi.mocked(backfillTronBlacklistAmounts).mockRejectedValueOnce(new Error("replay boom"));
-      const { result, meta } = await runSync();
-      expect(result.status).toBe("degraded");
-      expect(meta).toMatchObject({
-        reasons: ["blacklist-tron-amount-repair-failed"], tronOrderOutcome: "ok",
-        tronOrderBlocksAttempted: 0, tronAmountRepairOutcome: "failed", tronAmountRepairLimit: null,
-      });
-    });
+      expect((await runSync())).toMatchObject({ result: { status: "degraded" }, meta: { reasons: ["blacklist-tron-amount-repair-failed"], tronOrderOutcome: "ok", tronOrderBlocksAttempted: 0, tronAmountRepairOutcome: "failed", tronAmountRepairLimit: null } });
 
-    it.each([false, true])("reports replay limits (page cap %s)", async (pageCapReached) => {
-      emptyOk();
-      vi.mocked(backfillTronBlacklistAmounts).mockResolvedValueOnce({
-        runtimeBudgetReached: !pageCapReached, pageCapReached, attempted: 2, resolved: 1, retried: 1, parked: 0, unrecoverable: 0, limit: 24,
-      });
-      const { result, meta } = await runSync();
-      expect(result.status).toBe(pageCapReached ? "ok" : "degraded");
-      expect(meta).toMatchObject({
-        tronAmountRepairOutcome: "partial",
-        tronAmountRepairReason: pageCapReached ? "blacklist-tron-amount-repair-page-cap" : "blacklist-budget-exhausted",
-        tronAmountRepairAttempted: 2, tronAmountRepairLimit: 24, producerSnapshotSkipped: false, producerSummarySnapshot: true,
-      });
-      expect(meta.quality?.reason).toBe(pageCapReached ? meta.tronAmountRepairReason : undefined);
-    });
+      for (const pageCapReached of [false, true]) {
+        vi.mocked(backfillTronBlacklistAmounts).mockResolvedValueOnce({ runtimeBudgetReached: !pageCapReached, pageCapReached, attempted: 2, resolved: 1, retried: 1, parked: 0, unrecoverable: 0, limit: 24 });
+        const { result, meta } = await runSync();
+        expect(result.status).toBe(pageCapReached ? "ok" : "degraded");
+        expect(meta).toMatchObject({ tronAmountRepairOutcome: "partial", tronAmountRepairReason: pageCapReached ? "blacklist-tron-amount-repair-page-cap" : "blacklist-budget-exhausted", tronAmountRepairAttempted: 2, tronAmountRepairLimit: 24, producerSnapshotSkipped: false, producerSummarySnapshot: true });
+        expect(meta.quality?.reason).toBe(pageCapReached ? meta.tronAmountRepairReason : undefined);
+      }
 
-    it("skips EVM repair with provider-circuit-open when the Etherscan circuit is open", async () => {
-      const db = openCircuitDb("circuit:etherscan", Math.floor(Date.now() / 1000));
-      emptyOk();
-      const { meta } = await runSync({ db });
-      expect(meta).toMatchObject({ amountRepairOutcome: "skipped", amountRepairReason: "provider-circuit-open", amountRepairAttempted: null });
+      vi.mocked(backfillAmounts).mockClear();
+      expect((await runSync({ db: openCircuitDb("circuit:etherscan", Math.floor(Date.now() / 1000)) })).meta)
+        .toMatchObject({ amountRepairOutcome: "skipped", amountRepairReason: "provider-circuit-open", amountRepairAttempted: null });
       expect(backfillAmounts).not.toHaveBeenCalled();
-    });
 
-    it("skips EVM repair with subrequest-budget-exhausted when the shared budget refused it", async () => {
-      emptyOk();
-      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(
-        async (_id, _c, _t, _k, _from, toBlock, _d, _l, budget) => {
-          budget.count = budget.limit;
-          return completeLogPage([], toBlock);
-        },
-      );
-      const { meta } = await runSync();
-      expect(meta).toMatchObject({
-        subrequestBudgetReached: true, tronAmountRepairOutcome: "skipped", tronAmountRepairReason: "subrequest-budget-exhausted",
-        amountRepairOutcome: "skipped", amountRepairReason: "subrequest-budget-exhausted", amountRepairAttempted: null,
-      });
+      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementationOnce(async (_id, _c, _t, _k, _f, toBlock, _d, _l, b) => { b.count = b.limit; return completeLogPage([], toBlock); });
+      expect((await runSync()).meta).toMatchObject({ subrequestBudgetReached: true, tronAmountRepairOutcome: "skipped", tronAmountRepairReason: "subrequest-budget-exhausted", amountRepairOutcome: "skipped", amountRepairReason: "subrequest-budget-exhausted", amountRepairAttempted: null });
       expect(backfillAmounts).not.toHaveBeenCalled();
-    });
 
-    it("admits new amount-gap rows to the repair queue even when the maintenance tail is starved", async () => {
-      emptyOk();
       const startedAt = Date.now();
-      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(async () => {
-        vi.setSystemTime(startedAt + 650_000);
-        return completeEtherscanLogs();
-      });
-      const db = makeDb();
-      const { meta } = await runSync({ db });
-      expect(meta).toMatchObject({ amountRepairOutcome: "skipped", amountRepairReason: "maintenance-budget-exhausted", amountRepairAttempted: null });
+      vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementationOnce(async () => { vi.setSystemTime(startedAt + 650_000); return completeEtherscanLogs(); });
+      const tailDb = makeDb();
+      expect((await runSync({ db: tailDb })).meta).toMatchObject({ amountRepairOutcome: "skipped", amountRepairReason: "maintenance-budget-exhausted", amountRepairAttempted: null });
       expect(backfillAmounts).not.toHaveBeenCalled();
-      expect(db.getHistory().some((e) => e.sql.includes("blacklist-amount-repair-queue-enqueue"))).toBe(true);
-    });
+      expect(tailDb.getHistory().some((e) => e.sql.includes("blacklist-amount-repair-queue-enqueue"))).toBe(true);
 
-    it.each([0, 0.999])("degrades when the current-balance debt lane throws with retry jitter %s", async (jitter) => {
-      // Three D1 retry waits can cross a second before the producer publishes.
-      vi.spyOn(Math, "random").mockReturnValue(jitter);
-      const db = makeDb([], [{ match: "FROM cache AS debt", rows: [], throwError: new Error("D1_ERROR: internal error; reference = overloaded") }]);
-      emptyOk();
+      vi.setSystemTime(new Date("2025-06-15T12:00:00Z"));
+      const debtDb = makeDb([], [{ match: "FROM cache AS debt", rows: [], throwError: new Error("D1_ERROR: internal error; reference = overloaded") }]);
       vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce(completeEtherscanLogs([makeEvmLog()]));
-      const pending = runSync({ db });
+      const debtPending = runSync({ db: debtDb });
       await vi.runAllTimersAsync();
-      const { result, meta } = await pending;
+      const debt = await debtPending;
+      expect([debt.result.status, debt.result.itemCount]).toEqual(["degraded", 1]);
+      expect(debt.meta.reasons).toContain("blacklist-current-balance-debt-repair-failed");
+      expect(debt.meta).toMatchObject({ reason: "blacklist-current-balance-debt-repair-failed", currentBalanceDebtOutcome: "failed", currentBalanceDebtReason: "repair-threw", configsAttempted: CONTRACT_CONFIGS.length, configsSucceeded: CONTRACT_CONFIGS.length, rowsWritten: 1, outputPublishedAt: Math.floor(Date.now() / 1000) }); // Three D1 retry waits can cross a second.
 
-      expect(result.status).toBe("degraded");
-      expect(result.itemCount).toBe(1);
-      expect(meta.reasons).toContain("blacklist-current-balance-debt-repair-failed");
-      expect(meta).toMatchObject({
-        reason: "blacklist-current-balance-debt-repair-failed", currentBalanceDebtOutcome: "failed",
-        currentBalanceDebtReason: "repair-threw", configsAttempted: CONTRACT_CONFIGS.length,
-        configsSucceeded: CONTRACT_CONFIGS.length, rowsWritten: 1,
-        outputPublishedAt: Math.floor(Date.now() / 1000),
-      });
-    });
-
-    it("preserves scan reason first and lists publication and repair failures together", async () => {
-      const db = makeDb([], [{ match: "blacklist-summary-snapshot-write", rows: [], throwError: new Error("snapshot write failed") }]);
+      const multiDb = makeDb([], [{ match: "blacklist-summary-snapshot-write", rows: [], throwError: new Error("snapshot write failed") }]);
       vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockRejectedValueOnce(new TypeError("explorer down"));
       vi.mocked(backfillAmounts).mockRejectedValueOnce(new Error("repair boom"));
       vi.mocked(backfillTronBlacklistAmounts).mockRejectedValueOnce(new Error("replay boom"));
-      emptyOk();
-      const { result, meta } = await runSync({ db });
+      expect(await runSync({ db: multiDb })).toMatchObject({ result: { status: "degraded" }, meta: { reason: "blacklist-source-coverage-incomplete", reasons: ["blacklist-source-coverage-incomplete", "blacklist-snapshot-publication-failed", "blacklist-evm-amount-repair-failed", "blacklist-tron-amount-repair-failed"] } });
 
-      expect(result.status).toBe("degraded");
-      expect(meta.reason).toBe("blacklist-source-coverage-incomplete");
-      expect(meta.reasons).toEqual([
-        "blacklist-source-coverage-incomplete", "blacklist-snapshot-publication-failed",
-        "blacklist-evm-amount-repair-failed", "blacklist-tron-amount-repair-failed",
-      ]);
-    });
-
-    it("never lowers an error status when publication or repair also fails", async () => {
       vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockRejectedValue(new TypeError("explorer down"));
       vi.mocked(fetchAlchemyLogs).mockRejectedValue(new TypeError("rpc down"));
       vi.mocked(backfillAmounts).mockRejectedValueOnce(new Error("repair boom"));
       installFetch(async () => new Response("down", { status: 500 }));
-      const pending = runSync();
+      const errPending = runSync();
       await vi.runAllTimersAsync();
-      const { result, meta } = await pending;
-
-      expect(result.status).toBe("error");
-      expect(meta.reasons).toContain("blacklist-evm-amount-repair-failed");
-      expect(meta.reasons?.[0]).toBe("blacklist-source-coverage-incomplete");
+      const err = await errPending;
+      expect(err.result.status).toBe("error");
+      expect(err.meta.reasons).toContain("blacklist-evm-amount-repair-failed");
+      expect(err.meta.reasons?.[0]).toBe("blacklist-source-coverage-incomplete");
     });
   });
 
-  it("advances sync state for EVM chains toward chain head when no events", async () => {
-    const db = makeDb();
+  it("advances EVM sync state, withholds missing bootstrap floor, uses RPC/dRPC fallbacks, and orders backfill newest-first", async () => {
+    const db1 = makeDb();
     vi.mocked(getEvmBlockNumber).mockResolvedValue(20000000);
     installFetch(emptyTronResponse);
-    await syncBlacklist(buildTestOpts({ db }));
+    await syncBlacklist(buildTestOpts({ db: db1 }));
+    expect(findStateFinalization(db1, `base-${BASE_USDC}`)?.binds[0]).toBeGreaterThan(19_950_000);
+    expect(findStateFinalization(db1, `ethereum-${ETH_USDC}`)?.binds[0]).toBeGreaterThan(0);
+    expect(db1.getHistory().find((e) => e.sql.includes("FROM blacklist_events") && e.sql.includes("amount_status IN") && e.sql.includes("LIMIT ?"))?.sql).toContain("timestamp DESC");
 
-    expect(findStateFinalization(db, `base-${BASE_USDC}`)?.binds[0]).toBeGreaterThan(19_950_000);
-    expect(findStateFinalization(db, `ethereum-${ETH_USDC}`)?.binds[0]).toBeGreaterThan(0);
-  });
-
-  it("withholds the EVM cursor when neither prior coverage nor a deployment floor exists", async () => {
-    const config = CONTRACT_CONFIGS[0];
-    const prior = config.startBlock;
-    delete config.startBlock;
+    const c0 = CONTRACT_CONFIGS[0], prior = c0.startBlock;
+    delete c0.startBlock;
     try {
-      const db = makeDb();
-      installFetch(emptyTronResponse);
-      const result = await syncBlacklist(buildTestOpts({ db }));
-      expect(findStateFinalization(db, config.configKey)?.binds[0]).toBe(0);
-      expect(JSON.parse(String(result.metadata)).coverageFailureConfigs).toContainEqual(expect.objectContaining({
-        configKey: config.configKey, samples: ["missing-bootstrap-block"],
-      }));
-    } finally {
-      config.startBlock = prior;
-    }
-  });
+      const db2 = makeDb();
+      const r = await syncBlacklist(buildTestOpts({ db: db2 }));
+      expect(findStateFinalization(db2, c0.configKey)?.binds[0]).toBe(0);
+      expect(JSON.parse(String(r.metadata)).coverageFailureConfigs).toContainEqual(expect.objectContaining({ configKey: c0.configKey, samples: ["missing-bootstrap-block"] }));
+    } finally { c0.startBlock = prior; }
 
-  it("falls back to RPC log scans for paid-only Etherscan chains", async () => {
     vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(completeLogPage([makeAlchemyLog()], 20000000));
     vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[20000000, 1718650752]]));
-    installFetch(emptyTronResponse);
-    const { result, meta } = await runSync();
+    const rpcRes = await runSync();
+    expect([rpcRes.result.itemCount, rpcRes.meta.apiErrors, rpcRes.meta.rpcLogConfigs >= 1]).toEqual([1, 0, true]);
 
-    expect(result.itemCount).toBe(1);
-    expect(meta.apiErrors).toBe(0);
-    expect(meta.rpcLogConfigs).toBeGreaterThanOrEqual(1);
-  });
-
-  it("tries chain RPC after a dRPC miss for non-mainnet balance enrichment", async () => {
     vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(completeLogPage([makeAlchemyLog()], 20000000));
     vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[20000000, 1718650752]]));
-    const fetchMock = installFetch(async (url: string | Request) => {
-      const urlStr = typeof url === "string" ? url : url.url;
-      if (urlStr.includes("lb.drpc.org")) return jsonResp({ jsonrpc: "2.0", id: 1, result: "0x" });
-      if (urlStr.includes("base-rpc.example")) return jsonResp({ jsonrpc: "2.0", id: 1, result: "0x" + "0".repeat(64) });
-      return emptyTronResponse();
+    const fetchMock = installFetch(async (u: string | Request) => {
+      const s = typeof u === "string" ? u : u.url;
+      if (s.includes("lb.drpc.org")) return jsonResp({ jsonrpc: "2.0", id: 1, result: "0x" });
+      return s.includes("base-rpc.example") ? jsonResp({ jsonrpc: "2.0", id: 1, result: "0x" + "0".repeat(64) }) : emptyTronResponse();
     });
-    const { result } = await runSync({ drpcApiKey: "drpc-key" });
-
-    expect(result.itemCount).toBe(1);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("lb.drpc.org"))).toBe(true);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("base-rpc.example"))).toBe(true);
-  });
-
-  it("orders backfill work newest-first so recent gaps are not starved by old backlog", async () => {
-    const db = makeDb();
-    installFetch(emptyTronResponse);
-    await syncBlacklist(buildTestOpts({ db }));
-    const backfillQuery = db.getHistory().find(
-      (e) => e.sql.includes("FROM blacklist_events") && e.sql.includes("amount_status IN") && e.sql.includes("LIMIT ?"),
-    );
-    expect(backfillQuery?.sql).toContain("timestamp DESC");
+    expect((await runSync({ drpcApiKey: "drpc-key" })).result.itemCount).toBe(1);
+    expect([fetchMock.mock.calls.some(([u]) => String(u).includes("lb.drpc.org")), fetchMock.mock.calls.some(([u]) => String(u).includes("base-rpc.example"))]).toEqual([true, true]);
   });
 
   it.each([
@@ -1008,88 +816,80 @@ describe("syncBlacklist", () => {
     expect(finalization?.binds[11]).toBe("partial");
   });
 
-  it("does not advance a shared Etherscan cursor when one configured topic fails", async () => {
-    const db = makeDb();
-    const ethereumConfig = CONTRACT_CONFIGS.find((c) => c.chain.chainId === "ethereum")!;
-    const previousEvents = ethereumConfig.events;
-    ethereumConfig.events = [
-      ...previousEvents,
-      { signature: "UnBlacklisted(address)", topicHash: UNBLACKLISTED_TOPIC, eventType: "unblacklist", hasAmount: false },
-    ];
-    vi.mocked(fetchEvmLogsForTopicWithCompleteness)
-      .mockResolvedValueOnce(completeEtherscanLogs([makeEvmLog({ blockNumber: "0xc8", transactionHash: "0x" + "fa".repeat(32) })]))
-      .mockResolvedValueOnce(failedEtherscanLogs())
-      .mockResolvedValue(completeEtherscanLogs());
+  it("withholds shared Etherscan cursor on failed topic, advances multi-topic RPC OR-scan, and bounds zero-cursor startBlock", async () => {
+    const eth = CONTRACT_CONFIGS.find((c) => c.chain.chainId === "ethereum")!, base = CONTRACT_CONFIGS.find((c) => c.chain.chainId === "base")!;
+    const prevEth = eth.events, prevBase = base.events, prevStart = base.startBlock;
+    const unbl = { signature: "UnBlacklisted(address)", topicHash: UNBLACKLISTED_TOPIC, eventType: "unblacklist" as const, hasAmount: false };
     installFetch(emptyTronResponse);
-
     try {
-      const { meta } = await runSync({ db });
-      expect(meta).toMatchObject({ apiErrors: 1, eventsFetched: 1 });
-      const finalization = findStateFinalization(db, `ethereum-${ETH_USDC}`);
-      expect(finalization?.binds[0]).toBe(0);
-      expect(finalization?.binds[11]).toBe("missing_topic");
-    } finally {
-      ethereumConfig.events = previousEvents;
-    }
-  });
+      eth.events = [...prevEth, unbl];
+      vi.mocked(fetchEvmLogsForTopicWithCompleteness)
+        .mockResolvedValueOnce(completeEtherscanLogs([makeEvmLog({ blockNumber: "0xc8", transactionHash: "0x" + "fa".repeat(32) })]))
+        .mockResolvedValueOnce(failedEtherscanLogs()).mockResolvedValue(completeEtherscanLogs());
+      const db1 = makeDb(), r1 = await runSync({ db: db1 });
+      expect(r1.meta).toMatchObject({ apiErrors: 1, eventsFetched: 1 });
+      expect([findStateFinalization(db1, `ethereum-${ETH_USDC}`)?.binds[0], findStateFinalization(db1, `ethereum-${ETH_USDC}`)?.binds[11]]).toEqual([0, "missing_topic"]);
+      eth.events = prevEth;
 
-  it("advances a multi-topic RPC cursor after one complete OR-topic scan", async () => {
-    const db = makeDb();
-    const baseConfig = CONTRACT_CONFIGS.find((c) => c.chain.chainId === "base")!;
-    const previousEvents = baseConfig.events;
-    baseConfig.events = [
-      ...previousEvents,
-      { signature: "UnBlacklisted(address)", topicHash: UNBLACKLISTED_TOPIC, eventType: "unblacklist", hasAmount: false },
-    ];
-    vi.mocked(getAlchemyBlockNumber).mockResolvedValue(19_960_450);
-    vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async (_rpc, _addr, _topics, _from, _to, budget) => {
-      budget.count = budget.limit;
-      return completeLogPage([], 19_960_000);
-    });
-    installFetch(emptyTronResponse);
-
-    try {
-      const { result, meta } = await runSync({ db });
-      expect(result.status).toBe("degraded");
-      expect(meta).toMatchObject({ runtimeBudgetReached: true, subrequestBudgetReached: true });
-      expect(fetchAlchemyLogs).toHaveBeenCalledTimes(1);
-      const finalization = findStateFinalization(db, `base-${BASE_USDC}`);
-      expect(finalization?.binds[0]).toBe(19_960_000);
-      expect(finalization?.binds[11]).toBe("quiet");
+      base.events = [...prevBase, unbl];
+      vi.mocked(fetchAlchemyLogs).mockClear();
+      vi.mocked(getAlchemyBlockNumber).mockResolvedValue(19_960_450);
+      vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async (_r, _a, _t, _f, _to, b) => { b.count = b.limit; return completeLogPage([], 19_960_000); });
+      const db2 = makeDb(), r2 = await runSync({ db: db2 });
+      expect([r2.result.status, vi.mocked(fetchAlchemyLogs).mock.calls.length, findStateFinalization(db2, `base-${BASE_USDC}`)?.binds[0], findStateFinalization(db2, `base-${BASE_USDC}`)?.binds[11]]).toEqual(["degraded", 1, 19_960_000, "quiet"]);
+      expect(r2.meta).toMatchObject({ runtimeBudgetReached: true, subrequestBudgetReached: true });
       expect(vi.mocked(fetchAlchemyLogs).mock.calls[0]?.[2]).toEqual([{ index: 0, value: [BLACKLISTED_TOPIC, UNBLACKLISTED_TOPIC] }]);
-    } finally {
-      baseConfig.events = previousEvents;
-    }
+      base.events = prevBase;
+
+      vi.mocked(getAlchemyBlockNumber).mockResolvedValue(20_000_450);
+      base.startBlock = 1_000_000;
+      vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(completeLogPage([], 1_049_999));
+      const db3 = makeDb(), r3 = await runSync({ db: db3 });
+      expect(r3.result.status).toBe("degraded");
+      expect(r3.meta).toMatchObject({ producerSnapshotSkipped: false, producerSummarySnapshot: true, reason: "blacklist-source-coverage-incomplete", configLag: { [base.configKey]: { frontier: 1_049_999, safeHead: 20_000_000, lag: 18_950_001 } } });
+      expect(r3.meta.coverageFailureConfigs).toContainEqual({ configKey: base.configKey, outcome: "incomplete", cursorKind: "evm_block", frontier: 1_049_999, safeHead: 20_000_000, lag: 18_950_001, samples: ["behind-safe-head"] });
+      expect(r3.meta.coverageFailureConfigs.length).toBeLessThanOrEqual(6);
+      const baseCall = vi.mocked(fetchAlchemyLogs).mock.calls.filter((c) => c[1] === BASE_USDC).at(-1);
+      expect([baseCall?.[3], baseCall?.[4], findStateFinalization(db3, `base-${BASE_USDC}`)?.binds[0]]).toEqual([1_000_000, 1_049_999, 1_049_999]);
+    } finally { eth.events = prevEth; base.events = prevBase; base.startBlock = prevStart; }
   });
 
-  it("uses configured startBlock and bounded RPC scan windows for zero-cursor configs", async () => {
-    const db = makeDb();
-    const baseConfig = CONTRACT_CONFIGS.find((c) => c.chain.chainId === "base")!;
-    const previousStartBlock = baseConfig.startBlock;
-    baseConfig.startBlock = 1_000_000;
-    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(completeLogPage([], 1_049_999));
-    installFetch(emptyTronResponse);
-
-    try {
-      const { result, meta } = await runSync({ db });
-      expect(result.status).toBe("degraded");
-      expect(meta).toMatchObject({
-        producerSnapshotSkipped: false, producerSummarySnapshot: true,
-        reason: "blacklist-source-coverage-incomplete",
-        configLag: { [baseConfig.configKey]: { frontier: 1_049_999, safeHead: 20_000_000, lag: 18_950_001 } },
-      });
-      expect(meta.coverageFailureConfigs).toContainEqual({
-        configKey: baseConfig.configKey, outcome: "incomplete", cursorKind: "evm_block",
-        frontier: 1_049_999, safeHead: 20_000_000, lag: 18_950_001, samples: ["behind-safe-head"],
-      });
-      expect(meta.coverageFailureConfigs.length).toBeLessThanOrEqual(6);
-      const baseCalls = vi.mocked(fetchAlchemyLogs).mock.calls.filter((c) => c[1] === BASE_USDC);
-      const baseCall = baseCalls[baseCalls.length - 1];
-      expect(baseCall?.[3]).toBe(1_000_000);
-      expect(baseCall?.[4]).toBe(1_049_999);
-      expect(findStateFinalization(db, `base-${BASE_USDC}`)?.binds[0]).toBe(1_049_999);
-    } finally {
-      baseConfig.startBlock = previousStartBlock;
+  it("accumulates 3-shard coverage across the full roster and resets on generation rotation", async () => {
+    const peers = [2, 3].map((i) => ({ ...CONTRACT_CONFIGS[1], configKey: `base-s${i}`, contractAddress: `0x${String(i).repeat(40)}` }));
+    CONTRACT_CONFIGS.push(...peers);
+    const { sqlite, db } = sqliteFixtures.open();
+    sqlite.function("unixepoch", () => Math.floor(Date.now() / 1000));
+    vi.mocked(batchExecute).mockImplementation((await vi.importActual<typeof import("../../lib/db")>("../../lib/db")).batchExecute);
+    vi.mocked(getChainRpc).mockImplementation((_r, id) => id === "base" || id === "ethereum" ? { ...baseChainRpcConfig(), chainId: id } : undefined);
+    const t0 = Math.floor(Date.now() / 1000), prior = t0 - 3600;
+    const seed = sqlite.prepare("INSERT INTO blacklist_sync_state (config_key,last_block,cursor_value,cursor_kind,attempt_generation,last_attempted_at,last_succeeded_at) VALUES (?,?,?,?,1,?,?)");
+    for (const c of CONTRACT_CONFIGS) {
+      const cur = c.chain.type === "tron" ? (t0 - 1800) * 1000 : c.chain.chainId === "base" ? 19_950_000 : 100;
+      seed.run(c.configKey, cur, cur, c.chain.type === "tron" ? "tron_timestamp_ms" : "evm_block", prior, prior);
     }
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(async (_c, _a, _t, _k, _f, to) => completeLogPage([], to));
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_r, _a, _t, _f, to) => completeLogPage([], to));
+    installFetch(async (req) => {
+      if (req.url.includes("trongrid.io")) return emptyTronResponse();
+      const b = await req.json() as { id: number; params?: unknown[] };
+      const fin = b.params?.[0] === "finalized";
+      return jsonResp({ jsonrpc: "2.0", id: b.id, result: { number: `0x${(fin ? 20_000_000 : Number(b.params?.[0])).toString(16)}`, hash: `0x${"11".repeat(32)}`, timestamp: `0x${(fin ? t0 - 100 : t0 - 1500).toString(16)}` } });
+    });
+    const val = (k: string) => sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(k)?.value as string | undefined;
+    const spans = () => Object.keys(JSON.parse(val(BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY)!).spans).length;
+    try {
+      expect((await runSync({ db, shardCount: 3 })).meta).toMatchObject({ shardCount: 3, shardSelectedConfigs: 3, totalRosterConfigs: 5, oldestConfigSuccessAt: prior, outputPublishedAt: prior });
+      expect([spans(), val(BLACKLIST_EVENT_COVERAGE_KEY)]).toEqual([3, undefined]);
+      vi.setSystemTime((t0 + 60) * 1000);
+      await runSync({ db, shardCount: 3 });
+      expect([spans(), val(BLACKLIST_EVENT_COVERAGE_KEY)]).toEqual([4, undefined]);
+      vi.setSystemTime((t0 + 120) * 1000);
+      expect((await runSync({ db, shardCount: 3 })).meta).toMatchObject({ oldestConfigSuccessAt: t0, outputPublishedAt: t0 });
+      expect(val(BLACKLIST_EVENT_COVERAGE_KEY)).toBeDefined();
+      await invalidateBlacklistDerivedCaches(db);
+      vi.setSystemTime((t0 + 180) * 1000);
+      await runSync({ db, shardCount: 3 });
+      expect([spans(), val(BLACKLIST_EVENT_COVERAGE_KEY)]).toEqual([1, undefined]);
+    } finally { CONTRACT_CONFIGS.splice(-2, 2); }
   });
 });

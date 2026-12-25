@@ -29,10 +29,16 @@ export function isOnChainBootstrapYieldSeed(row: OnChainBootstrapYieldSeedRow): 
     && row.apy_base == null;
 }
 
+const TRAILING_SEVEN_DAY_RETURN_SOURCE_KEYS: ReadonlySet<string> = new Set([
+  OPTIONAL_YIELD_SOURCES.ybold.sourceKey,
+  OPTIONAL_YIELD_SOURCES.re.sourceKey,
+]);
+
 /**
  * True where a row's current APY already is the return over the last 7 days:
- * the on-chain share-price lane and Yearn's staked yBOLD figure. Averaging
- * those observations would describe about 14 days and lag the share price.
+ * the on-chain share-price lane, Yearn's staked yBOLD figure, and Re Protocol's
+ * 7-day NAV-compounded reUSD source. Averaging those observations would
+ * describe about 14 days and lag the underlying NAV / share price.
  */
 export function isTrailingSevenDayReturn(row: {
   dataSource: string;
@@ -41,7 +47,7 @@ export function isTrailingSevenDayReturn(row: {
   sourceKey: string;
 }): boolean {
   return (row.dataSource === "onchain" && row.exchangeRate != null && !row.apyReward)
-    || row.sourceKey.replace(/^linked-variant:[^:]+:/, "") === OPTIONAL_YIELD_SOURCES.ybold.sourceKey;
+    || TRAILING_SEVEN_DAY_RETURN_SOURCE_KEYS.has(row.sourceKey.replace(/^linked-variant:[^:]+:/, ""));
 }
 
 /** The publisher stores empty warnings as SQL NULL in yield_data and yield_history; null output means malformed evidence. */

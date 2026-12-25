@@ -33,7 +33,7 @@ function routingIndex(scripts: Script[]): string {
     "| --- | --- | --- | --- | --- |",
     ...[...rows].flatMap(([key, names]) => {
       const lines: string[] = [];
-      for (let i = 0; i < names.length; i += 8) lines.push(`${key} ${names.slice(i, i + 8).join(", ")} |`);
+      for (let i = 0; i < names.length; i += 9) lines.push(`${key} ${names.slice(i, i + 9).join(", ")} |`);
       return lines;
     }),
   ].join("\n");

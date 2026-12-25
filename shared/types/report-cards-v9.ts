@@ -9,7 +9,9 @@ import {
   SafetyScoreV9WitnessHistoricalCardSchema,
   SafetyScoreV9DependencyProvenanceSchema,
   SafetyScoreV9CommonModeGroupsSchema,
+  V9GradeQualifierShape,
   findSafetyScoreV9ParentAttributionIssues,
+  refineV9GradeQualifiers,
   type SafetyScoreV9CurrentCard,
   type SafetyScoreV9CardValidationInput,
 } from "./safety-score-v9-public";
@@ -603,6 +605,7 @@ export const SafetyGradesResponseSchema = z
           grade: V9GradeSchema.nullable(),
           ratingStatus: V9RatingStatusSchema,
           partialEvidence: V9CompactPartialEvidenceSchema.nullable(),
+          ...V9GradeQualifierShape,
           notRatedReason: V9ReasonCodeSchema.optional(),
           listingClass: ListingClassSchema.nullable().optional(),
         })
@@ -612,6 +615,7 @@ export const SafetyGradesResponseSchema = z
   .strict().superRefine((response, ctx) => {
     for (const row of response.grades) {
       refineV9RatingStatusFields(row, ctx);
+      refineV9GradeQualifiers(row, ctx);
       if (row.notRatedReason !== undefined && row.ratingStatus !== "not-rated") {
         ctx.addIssue({ code: "custom", message: "notRatedReason is only allowed on not-rated rows" });
       }

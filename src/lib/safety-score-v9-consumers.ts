@@ -3,8 +3,9 @@ import { ReportCardsV9TableResponseSchema, type ReportCardsV9TableResponse, type
 import { projectV9TableCard } from "@shared/lib/report-cards-v9-projections";
 import { readV9CardMintComponent, V9_PILLAR_KEYS } from "@/lib/safety-score-v9-card-readers";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
-import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
+import type { SafetyScoreV9CurrentCard, SafetyScoreV9GradeHold } from "@shared/types/safety-score-v9-public";
 import type { ReportCardGrade as V9Grade } from "@shared/types/report-card-grade";
+import { normalizeFreezeStatusFromV9Exposure, type FreezeStatusKey } from "@shared/lib/classification/freeze";
 import { getV9GradeRiskBucket, type V9GradeRiskBucket } from "@shared/lib/safety-grade-buckets";
 import type { PublishedMintComponent } from "@/lib/mint-authority-display";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
@@ -107,13 +108,19 @@ export interface V9SafetyTableRow {
   grade: V9Grade | null;
   ratingStatus: ReportCardsV9TableCard["ratingStatus"];
   partialEvidence: ReportCardsV9TableCard["partialEvidence"];
+  /** More than half of the scoring weight is priced as unknown. */
+  provisional: boolean;
+  unknownPricedWeightShare: number | null;
+  /** Present while hysteresis retains the published letter over a new raw band. */
+  gradeHold: SafetyScoreV9GradeHold | null;
   riskBucket: V9GradeRiskBucket | null;
   pillars: ReportCardsV9TableCard["pillars"];
   evidence: ReportCardsV9TableCard["evidence"];
   weakestPillar: ReportCardsV9TableCard["weakestPillar"];
   bindingCapReason: NonNullable<ReportCardsV9TableCard["bindingCap"]>["reason"] | null;
   accessPosture: ReportCardsV9TableCard["accessPosture"];
-  freezeStatus: V9FreezeStatus;
+  /** Null while the score's exposure reading is unknown. */
+  freezeStatus: FreezeStatusKey | null;
   /**
    * Published Economic Control mint component. Safety 9.1 made this the single
    * source for the public mint score and band, so the cross-coin projection
@@ -138,13 +145,16 @@ export function buildV9SafetyTableRows(
       grade: card.grade,
       ratingStatus: card.ratingStatus,
       partialEvidence: card.partialEvidence,
+      provisional: card.provisional === true,
+      unknownPricedWeightShare: card.unknownPricedWeightShare ?? null,
+      gradeHold: card.gradeHold ?? null,
       riskBucket: card.grade === null ? null : getV9GradeRiskBucket(card.grade),
       pillars: card.pillars,
       evidence: card.evidence,
       weakestPillar: card.weakestPillar,
       bindingCapReason: card.bindingCap?.reason ?? null,
       accessPosture: card.accessPosture,
-      freezeStatus: mapV9FreezeStatus(card),
+      freezeStatus: normalizeFreezeStatusFromV9Exposure(card.accessPosture.freezeExposure),
       mint: readV9CardMintComponent(card),
     }))
     .filter((row) => riskFilter === "all" || row.riskBucket === riskFilter)
@@ -168,21 +178,6 @@ export function buildV9SafetyTableMap(
         value: Object.fromEntries(rows.value.map((row) => [row.id, row])),
       }
     : rows;
-}
-
-export type V9FreezeStatus = "not-observed" | "possible" | "upstream" | "direct" | "unknown";
-
-function mapV9FreezeStatus(card: Pick<ReportCardsV9TableCard, "accessPosture">): V9FreezeStatus {
-  switch (card.accessPosture.freezeExposure) {
-    case "none-known":
-      return "not-observed";
-    case "direct":
-    case "upstream":
-    case "possible":
-      return card.accessPosture.freezeExposure;
-    case "unknown":
-      return "unknown";
-  }
 }
 
 export interface V9PortfolioProjection {

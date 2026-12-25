@@ -60,6 +60,26 @@ export async function executeAtomicBatch(
   return result.reduce((changes, row) => changes + Number(row?.meta?.changes ?? 0), 0);
 }
 
+/** Why nobody has to notice that a fenced write changed no row. */
+export type FencedBestEffortDisposition =
+  /** The row has moved on, and the newer writer's value is the right one. */
+  | "loser-is-noop"
+  /** Diagnostic marking; the error that led here stays authoritative. */
+  | "failure-marking"
+  /** Removes only rows this owner or generation wrote. */
+  | "owner-scoped-cleanup";
+
+/**
+ * Run a fenced single write whose lost race needs no handling (ADR-50).
+ * `check:d1-write-fencing` rejects SQL that carries no fence.
+ */
+export async function runFencedBestEffort(
+  statement: { run(): Promise<unknown> },
+  _disposition: FencedBestEffortDisposition,
+): Promise<void> {
+  await statement.run();
+}
+
 /**
  * Prepare bounded multi-row INSERT statements without exceeding D1's bind limit.
  * Pass the INSERT target/columns and, optionally, a bind-free ON CONFLICT clause.

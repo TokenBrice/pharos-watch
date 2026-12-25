@@ -58,8 +58,15 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("susdf-falcon", "ethereum", "0xc8cf6d7991f15525488b2a83df53468d682ba4b0", 18, 18, 18),
   // ERC-4626 over USN (USD-pegged); no dedicated native DL pool pin.
   erc4626Rate("susn-noon", "ethereum", "0xE24a3DC889621612422A64E6388927901608B91D", 18, 18, 18),
-  // ERC-4626 over USD T-bill exposure; no pinned DL pool.
-  erc4626Rate("thbill-theo", "ethereum", "0x5FA487BCa6158c64046B2813623e20755091DA0b", 6, 6, 6),
+  // No tvlRead: totalAssets() reverts, and the row publishes the coin's own supply.
+  {
+    stablecoinId: "thbill-theo",
+    chain: "ethereum",
+    contract: "0x5FA487BCa6158c64046B2813623e20755091DA0b",
+    selector: "0x07a2d13a",
+    decimals: 6,
+    inputAmount: ONE_SHARE_INPUT[6],
+  },
   // Non-holder receipts. asset(), one share, totalAssets() and deposit access
   // reviewed 2026-12-18 at Ethereum 26658845-6 and BSC 140108271.
   stakingVault("thusd-theo", "ethereum", "0xa808bc9775cb41c52c7842f8b50427fe7a770326",
@@ -117,6 +124,19 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
   erc4626Rate("senpyusdprimev2-sentora", "ethereum", "0xc21b08c16458202593d4d9b26b9984ee67b38bbd", 18, 6, 6),
   erc4626Rate("sdai-gnosis", "gnosis", "0xaf204776c7245bf4147c2612bf6e5972ee483701", 18, 18, 18),
   erc4626Rate("senpyusdmain-sentora", "ethereum", "0xb576765fb15505433af24fee2c0325895c559fb2", 18, 6, 6),
+  // asset(), decimals, one share and totalAssets() reviewed 2026-12-25 on each
+  // chain. Exit fees (apyUSD 10 bp, srUSDe 2.5 bp) cancel out of the return.
+  erc4626Rate("steakusdc-steakhouse", "ethereum", "0xbeef088055857739c12cd3765f20b7679def0f51", 18, 6, 6),
+  erc4626Rate("steakusdt-steakhouse", "ethereum", "0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9", 18, 6, 6),
+  erc4626Rate("apyusd-apyx", "ethereum", "0x38eeb52f0771140d10c4e9a9a72349a329fe8a6a", 18, 18, 18),
+  erc4626Rate("syzusd-yuzu", "plasma", "0xc8a8df9b210243c55d31c73090f06787ad0a1bf6", 18, 18, 18),
+  erc4626Rate("sdola-inverse-finance", "ethereum", "0xb45ad160634c528cc3d2926d9807104fa3157305", 18, 18, 18),
+  erc4626Rate("said-gaib", "ethereum", "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8", 18, 18, 18),
+  erc4626Rate("srusde-strata", "ethereum", "0x3d7d6fdf07ee548b939a80edbc9b2256d0cdc003", 18, 18, 18),
+  {
+    ...erc4626Rate("witry-brix", "ethereum", "0xe346c29b5b60ef870b9724c57ccfbbc631e47dee", 18, 18, 18),
+    returnDenomination: "TRY",
+  },
   // Ethereum block 26658438: fixed share quantities track holder rebases.
   {
     stablecoinId: "stbt-matrixdock",

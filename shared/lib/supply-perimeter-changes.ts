@@ -37,10 +37,13 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
  * One clock for the entries first published by the 2026-12-24 release (#2340, #2789, #2807, #2813). Provisional: set it before
  * the merge, then to the first production publication. A clock later than the deploy shows the wider supply as growth;
  * one from an earlier UTC day than the deploy counts a daily row of the old quantity as new.
+ * The exported clocks also start Mint/Burn issuer-wallet rules: move them only together with that changelog's `effectiveAt`.
  */
-const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T23:30:00Z") / 1000;
+export const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T23:30:00Z") / 1000;
 /** The same for the release after it (#2813), planned for a merge at 07:25 UTC. */
 const RELEASE_2026_12_25_CHANGED_AT = Date.parse("2026-12-25T07:30:00Z") / 1000;
+/** The same for the second release of that day (#2813, #2780). Provisional, planned for 15:00 UTC. */
+export const RELEASE_2026_12_25_SECOND_CHANGED_AT = Date.parse("2026-12-25T15:00:00Z") / 1000;
 
 /**
  * changedAt is first publication of the redefined quantity; evidence may have been read earlier.
@@ -720,6 +723,41 @@ export const SUPPLY_PERIMETER_CHANGES = [
     changedAt: RELEASE_2026_12_25_CHANGED_AT,
     chainIds: ["ethereum", "solana", "noble", "linea", "soneium", "rise", "fluent", "bsc", "base", "optimism", "plume"],
     evidenceUrl: "https://etherscan.io/token/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b?a=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+    marketWide: false,
+  },
+  // AUSD leaves out 15,870,637 tokens that Agora holds back (15% of 108,183,397) and 162,633 on Sui, Injective and CORE
+  // that no reader can count yet (DEC-20261225-1).
+  {
+    stablecoinId: "ausd-agora",
+    changedAt: RELEASE_2026_12_25_SECOND_CHANGED_AT,
+    chainIds: ["ethereum", "monad", "polygon", "avalanche", "arbitrum", "katana", "solana", "sui", "injective"],
+    evidenceUrl: "https://api.agora.finance/v0/metrics",
+    marketWide: false,
+  },
+  // xDAI counts the native coin, not only wrapped WXDAI (DEC-20261224-4, #2780). Its stored days are repaired before this
+  // takes effect, so the chart has no step.
+  {
+    stablecoinId: "xdai-gnosis",
+    changedAt: RELEASE_2026_12_25_SECOND_CHANGED_AT,
+    chainIds: ["gnosis"],
+    evidenceUrl: "https://docs.gnosischain.com/about/tokens/xdai",
+    marketWide: false,
+  },
+  // MAI is counted on 13 chains without QiDao's own wallets, instead of CoinGecko's copy of a feed that stopped on
+  // 2026-08-10 (DEC-20261225-2): 7.78M MAI after 11.86M.
+  {
+    stablecoinId: "mai-qidao",
+    changedAt: RELEASE_2026_12_25_SECOND_CHANGED_AT,
+    chainIds: ["polygon", "ethereum", "optimism", "arbitrum", "base", "bsc", "avalanche", "metis", "kava", "linea", "gnosis", "celo", "fraxtal"],
+    evidenceUrl: "https://docs.mai.finance/docs/functions/smart-contract-addresses",
+    marketWide: false,
+  },
+  // HBD's count stays. Its coins are valued at the market price instead of $1 (DEC-20261225-2), about 10% less.
+  {
+    stablecoinId: "hbd-hive",
+    changedAt: RELEASE_2026_12_25_SECOND_CHANGED_AT,
+    chainIds: ["hive"],
+    evidenceUrl: "https://hive.io/hbd/",
     marketWide: false,
   },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude

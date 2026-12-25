@@ -32,6 +32,9 @@ export type ApiMeta = ApiMetaEnvelope & { reason?: string | null };
 export interface DetailSnapshotSafetyAssessment {
   grade: SafetyGrade | null;
   score: number | null;
+  /** Published qualifiers of the letter; absent when it carries none. */
+  provisional?: true;
+  gradeHoldRawGrade?: SafetyGrade;
   dewsScore: number | null;
   dewsBand: ThreatBand | null;
   liquidityScore: number | null;

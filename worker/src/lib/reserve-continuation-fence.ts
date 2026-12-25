@@ -2,9 +2,10 @@ import type { ReserveContinuationMessage } from "@shared/types/reserve-continuat
 import { LIVE_RESERVE_QUEUE_HASH } from "./live-reserves/sync-queue-roster";
 import { loadLiveReserveCheckpoint, type ScheduledRecoveryCheckpoint } from "./reserve-checkpoint";
 import { reserveRecoveryAdmissionSql, RESERVE_RECOVERY_CLAIM_SEC } from "./reserve-producer-priority";
-import { runWithOverloadRetry } from "./d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry } from "./d1-overload-retry";
+import { runVerifiedCas } from "./fenced-atomic-publish";
 import type { ScheduledExecutionFence } from "./scheduled-execution-contract";
-import { assertSlotDeadline, type SlotDeadline } from "./cron-timeouts";
+import { assertSlotDeadline, SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS, type SlotDeadline } from "./cron-timeouts";
 
 export interface ReserveContinuationClaim {
   fence: ScheduledExecutionFence;
@@ -79,7 +80,7 @@ export async function claimReserveContinuation(
         WHERE delivery_id = ? AND execution_owner = ? AND state = 'running')`).bind(
       input.owner, input.owner, timestamp + RESERVE_RECOVERY_CLAIM_SEC, timestamp,
       ...exactBinds, input.deliveryId, input.owner),
-  ]));
+  ]), 3, undefined, boundedWindowWait(input.deadline.platformDeadlineMs));
   assertSlotDeadline(input.deadline);
   if (results[0].meta.changes !== 1 || results[1].meta.changes !== 1) {
     // A transport retry can replay a committed batch and report zero changes.
@@ -138,14 +139,22 @@ export async function heartbeatReserveContinuation(db: D1Database, fence: Schedu
 
 export async function finishReserveContinuation(
   db: D1Database, fence: ScheduledExecutionFence, status: "ok" | "degraded" | "error", metadata: unknown,
+  deadline?: SlotDeadline,
 ): Promise<boolean> {
   const timestamp = Math.floor(Date.now() / 1000);
-  const result = await runWithOverloadRetry(() => db.prepare(`UPDATE reserve_continuation_executions
+  return runVerifiedCas(async () => (await db.prepare(`UPDATE reserve_continuation_executions
     SET state = 'finished', result_status = ?, finished_at = ?, updated_at = ?, metadata = ?
     WHERE delivery_id = ? AND execution_owner = ? AND execution_generation = ? AND state = 'running'
       AND NOT EXISTS (SELECT 1 FROM reserve_continuation_child_attempts
         WHERE delivery_id = ? AND execution_generation = ? AND terminal_token IS NULL)`).bind(
     status, timestamp, timestamp, JSON.stringify(metadata), fence.deliveryId, fence.owner, fence.generation,
-    fence.deliveryId, fence.generation).run());
-  return result.meta.changes === 1;
+    fence.deliveryId, fence.generation).run()).meta.changes === 1, async () => {
+    const row = await db.prepare(`SELECT state, result_status, execution_owner, execution_generation, finished_at
+      FROM reserve_continuation_executions WHERE delivery_id = ?`).bind(fence.deliveryId).first<{
+      state: string; result_status: string | null; execution_owner: string; execution_generation: number; finished_at: number | null;
+    }>();
+    return row?.state === "finished" && row.result_status === status && row.execution_owner === fence.owner
+      && row.execution_generation === fence.generation && row.finished_at === timestamp;
+    // Reconcilers leave the event alone until its deadline plus this reserve has passed.
+  }, undefined, boundedWindowWait(deadline && deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS));
 }

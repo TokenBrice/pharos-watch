@@ -23,6 +23,8 @@ import { currentInput, persistAndMaterialize } from "../../lib/__tests__/safety-
 import * as activeSafetyScoreSource from "../../lib/safety-score-index";
 import { TapeEventsResponseSchema } from "@shared/types/tape-event";
 import { handleBlacklist } from "../blacklist";
+import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
+import { includeActiveTrackedIds } from "../../lib/exclude-frozen";
 import { handleDepegEvents } from "../depeg-events";
 import { handleMintBurnEvents } from "../mint-burn-events";
 import { handleEvents } from "../events";
@@ -207,8 +209,10 @@ for (const feed of feeds) {
         vi.useFakeTimers();
         vi.setSystemTime(NOW * 1000);
         const timestamp = state === "fresh" ? NOW - 30 : state === "retained-old" ? NOW - 8 * 86_400 : null;
+        const blRows = includeActiveTrackedIds(CONTRACT_CONFIGS, (c) => c.stablecoinId).map((c) => ({ config_key: c.configKey, last_block: 1, last_succeeded_at: timestamp }));
         const db = mockD1([
           { match: "FROM cron_runs", rows: [], first: { started_at: timestamp }, ...(state === "lookup_failed" ? { throwError: new Error("history unavailable") } : {}) },
+          ...(feed.name === "blacklist" ? [{ match: "FROM blacklist_sync_state", rows: state === "missing" ? [] : blRows, ...(state === "lookup_failed" ? { throwError: new Error("history unavailable") } : {}) }] : []),
           ...(feed.name === "depeg-events" ? [queryRows("pharos:depeg-event-projection:active-incidents")] : []),
           { match: `FROM ${feed.table}`, rows: populated ? [feed.row] : [] },
           ...(feed.name === "mint-burn-events" ? mintBurnScopeTables : []),

@@ -992,27 +992,28 @@ function parseHeldBaselines(value: unknown): Record<string, number> | undefined 
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
+/**
+ * Throws on a corrupt row, so both callers take their failed-read path. An empty state would restart the
+ * confirmation counts and drop the held baselines, letting a drifted value pass as the new normal.
+ */
 function parseConfirmationState(value: string | null): Record<string, ConfirmationEntry> {
   if (!value) return {};
-  try {
-    const parsed = readRecord(JSON.parse(value));
-    if (!parsed) return {};
-    return Object.fromEntries(
-      Object.entries(parsed).flatMap(([id, entry]) => {
-        if (!entry || typeof entry !== "object") return [];
-        const record = entry as { signature?: unknown; runs?: unknown; held?: unknown };
-        if (typeof record.signature !== "string" || !Number.isInteger(record.runs)) return [];
-        const held = parseHeldBaselines(record.held);
-        return [[id, {
-          signature: record.signature,
-          runs: Number(record.runs),
-          ...(held ? { held } : {}),
-        }] as const];
-      }),
-    );
-  } catch {
-    return {};
-  }
+  const parsed = readRecord(JSON.parse(value));
+  if (!parsed) throw new Error("Supply integrity confirmation state is not an object");
+  return Object.fromEntries(
+    Object.entries(parsed).map(([id, entry]) => {
+      const record = readRecord(entry);
+      if (typeof record?.signature !== "string" || !Number.isInteger(record.runs)) {
+        throw new Error(`Supply integrity confirmation state is malformed for ${id}`);
+      }
+      const held = parseHeldBaselines(record.held);
+      return [id, {
+        signature: record.signature,
+        runs: Number(record.runs),
+        ...(held ? { held } : {}),
+      }] as const;
+    }),
+  );
 }
 
 /**

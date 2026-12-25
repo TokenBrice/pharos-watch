@@ -453,11 +453,15 @@ function sendClaimedRow(
   options: TelegramDeliveryDrainOptions,
 ): Promise<SendToChatResult> {
   const stored = parseTelegramDeliveryOptions(row.options_json);
+  if (!stored) {
+    // The alert text still matters; only its buttons, preview and sound settings are lost.
+    logTelegramEvent({ level: "warn", message: "Sending a Telegram delivery without its unreadable stored options", reason: "options-unreadable" });
+  }
   const opts = {
-    disableNotification: silent || stored.disableNotification === true,
-    ...(stored.disableWebPagePreview ? { disableWebPagePreview: true } : {}),
-    ...(stored.linkPreviewOptions ? { linkPreviewOptions: stored.linkPreviewOptions } : {}),
-    ...(stored.replyMarkup != null ? { replyMarkup: stored.replyMarkup } : {}),
+    disableNotification: silent || stored?.disableNotification === true,
+    ...(stored?.disableWebPagePreview ? { disableWebPagePreview: true } : {}),
+    ...(stored?.linkPreviewOptions ? { linkPreviewOptions: stored.linkPreviewOptions } : {}),
+    ...(stored?.replyMarkup != null ? { replyMarkup: stored.replyMarkup } : {}),
     signal: options.signal,
   };
   return (options.sendMessage ?? sendToChat)(row.chat_id, row.body ?? "", botToken, opts);
