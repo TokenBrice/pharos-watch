@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PUBLIC_DATASET_TOPICS } from "../../shared/lib/api-endpoints/datasets";
 import {
-  assertDatasetEdition, DATASET_EDITION_CACHE_CONTROL, DATASET_EDITION_CONTENT_TYPES, DATASET_EDITION_OBJECT_PREFIX,
+  assertDatasetEditionSets, DATASET_EDITION_CACHE_CONTROL, DATASET_EDITION_CONTENT_TYPES, DATASET_EDITION_OBJECT_PREFIX,
   datasetEditionIdentity, type DatasetEditionExtension, type DatasetEditionIdentity,
 } from "../../shared/lib/dataset-edition-storage";
 import { SOCIAL_PREVIEW_BUCKET_NAME } from "../../shared/lib/social-preview-storage";
@@ -139,8 +139,8 @@ export async function publishDatasetEditions({
   const { editions, missing } = backfill
     ? await readBackfillEditions(manifest.pages.project, backfill, env, fetchImpl)
     : { editions: readExportEditions(datasetsDir), missing: [] };
-  // A created object is permanent: nothing malformed may enter.
-  for (const edition of editions) assertDatasetEdition(edition, edition.bytes);
+  // A created object is permanent: nothing malformed, misdated or partial may enter.
+  assertDatasetEditionSets(editions);
   if (!execute) return { files: editions.length, created: 0, existing: 0, missing, dryRun: true };
 
   if (manifest.pages.production.requiredR2Bindings?.SOCIAL_PREVIEWS !== SOCIAL_PREVIEW_BUCKET_NAME) {

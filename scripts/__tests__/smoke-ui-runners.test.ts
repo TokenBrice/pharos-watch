@@ -675,7 +675,7 @@ describe("Pages asset-coherence smoke helpers", () => {
 
   it("requires retained dataset editions only from the retention start", async () => {
     const now = Date.parse("2027-01-04T06:37:00Z");
-    const fetcher = vi.fn(async (url: URL) => Response.json({ _meta: { endpoint: url.pathname.split("/")[2], rowCount: 0 }, rows: [] }));
+    const fetcher = vi.fn(async (url: URL) => Response.json({ _meta: { endpoint: url.pathname.split("/")[2], asOfISO: "2027-01-02T08:00:00Z", rowCount: 0 }, rows: [] }));
     vi.stubGlobal("fetch", fetcher);
     try {
       expect(await verifyRetainedDatasetEditions("https://pharos.watch", now)).toEqual(["2027-01-02"]);

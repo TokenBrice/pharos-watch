@@ -228,27 +228,29 @@ describe("permanent evergreen preview assets", () => {
 
 describe("dated dataset editions", () => {
   const path = "scores-latest/2026-12-01.json";
+  const exported = (asOfISO: string) => JSON.stringify({ _meta: { endpoint: "scores-latest", asOfISO, rowCount: 0 }, rows: [] });
   const archived = { arrayBuffer: async () => new TextEncoder().encode("archived").buffer, text: async () => "", customMetadata: { sha256: "abc" } };
   it.each([
     ["the archive over the current export", path, async () => archived, 200, 200, "archived", {}],
     ["a conditional read", path, async () => archived, 200, 304, "", { "If-None-Match": '"abc"' }],
     ["the export when the archive has no copy", path, async () => null, 200, 200, "export", {}],
-    ["the export when the archive fails", path, async () => { throw new Error("R2 down"); }, 200, 200, "export", {}],
+    ["a verified export when the archive fails", path, async () => { throw new Error("R2 down"); }, 200, 200, exported("2026-12-01T08:00:00Z"), {}],
+    ["no export from another day when the archive fails", path, async () => { throw new Error("R2 down"); }, 200, 503, "", {}, exported("2026-11-07T08:00:00Z")],
     ["a proven absence", path, async () => null, 404, 404, "", {}],
     ["an unproven absence", path, async () => { throw new Error("R2 down"); }, 404, 503, "", {}],
     ["an impossible date from the export only", "scores-latest/2026-02-30.json", async () => archived, 404, 404, "export", {}],
-  ])("serves %s", async (_case, name, read, exportStatus, status, body, headers) => {
+  ])("serves %s", async (_case, name, read, exportStatus, status, body, headers, bundled = body.startsWith("{") ? body : "export") => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const get = vi.fn(read as () => Promise<typeof archived | null>);
     const response = await serveDatasetEdition({
       request: new Request(`https://pharos.watch/datasets/${name}`, { headers: headers as Record<string, string> }),
-      env: { SOCIAL_PREVIEWS: { get, put: vi.fn() } }, next: async () => new Response("export", { status: exportStatus }),
+      env: { SOCIAL_PREVIEWS: { get, put: vi.fn() } }, next: async () => new Response(bundled, { status: exportStatus }),
     });
     expect([response.status, await response.text()]).toEqual([status, body]);
     if (body === "archived") {
       expect(get).toHaveBeenCalledWith("datasets/v1/scores-latest/2026-12-01.json");
       expect([response.headers.get("content-type"), response.headers.get("access-control-allow-origin")]).toEqual(["application/json; charset=utf-8", "*"]);
     }
-    if (body === "" && status !== 304) expect(response.headers.get("cache-control")).toBe("no-store");
+    if ((body === "" && status !== 304) || body.startsWith("{")) expect(response.headers.get("cache-control")).toBe("no-store");
   });
 });

@@ -393,8 +393,12 @@ describe("permanent social preview publication", () => {
 
 describe("dated dataset edition archive", () => {
   const topics = ["top-stablecoins", "depeg-history", "scores-latest", "peg-mechanism-distribution"];
-  const body = (topic: string, extension: string) => extension === "csv" ? `# Pharos pharos.watch | Endpoint: ${topic} | x\nid\n`
-    : JSON.stringify({ _meta: { endpoint: topic, ...(extension === "json" ? { rowCount: 0 } : {}) }, ...(extension === "json" ? { rows: [] } : {}) });
+  // One record whose quoted field holds a comma, a quote and a line break.
+  const body = (topic: string, extension: string, date = "2026-12-24") => {
+    const _meta = { endpoint: topic, asOfISO: `${date}T08:00:00Z`, rowCount: 1 };
+    return extension === "csv" ? `# Pharos pharos.watch | Endpoint: ${topic} | As of: ${_meta.asOfISO} | x\nid,name\na,"b,""\nc"\n`
+      : extension === "json" ? JSON.stringify({ _meta, rows: [{}] }) : `${JSON.stringify({ _meta })}\n{}\n`;
+  };
 
   it("archives an export once, dry by default, and refuses a malformed edition", async () => {
     const { repoRoot, write, client, stored, env, fetchImpl, noS3 } = await publicationFixture();
@@ -403,11 +407,21 @@ describe("dated dataset edition archive", () => {
     await expect(publish()).resolves.toEqual({ files: 12, created: 0, existing: 0, missing: [], dryRun: true });
     noS3();
     await expect(publish(true)).resolves.toMatchObject({ created: 12, existing: 0 });
-    write("out/datasets/scores-latest/2026-12-24.csv", `${body("scores-latest", "csv")}changed\n`);
+    write("out/datasets/scores-latest/2026-12-24.csv", body("scores-latest", "csv").replace("\na,", "\nchanged,"));
     await expect(publish(true)).resolves.toMatchObject({ created: 0, existing: 12 });
     expect(stored.get("datasets/v1/scores-latest/2026-12-24.csv")?.bytes.toString()).toBe(body("scores-latest", "csv"));
-    write("out/datasets/depeg-history/2026-12-24.json", "<!DOCTYPE html>");
-    await expect(publish(true)).rejects.toThrow("Invalid dataset edition depeg-history/2026-12-24.json");
+    const refuse = async (extension: string, value: string, message: string) => {
+      write(`out/datasets/depeg-history/2026-12-24.${extension}`, value);
+      await expect(publish(true)).rejects.toThrow(message);
+      write(`out/datasets/depeg-history/2026-12-24.${extension}`, body("depeg-history", extension));
+    };
+    await refuse("json", "<!DOCTYPE html>", "Invalid dataset edition depeg-history/2026-12-24.json");
+    for (const extension of ["csv", "json", "ndjson"]) await refuse(extension, body("depeg-history", extension, "2026-11-07"), "dated 2026-11-07");
+    const csv = body("depeg-history", "csv");
+    for (const broken of [`${csv}d\n`, csv.slice(0, -1), csv.slice(0, -3)]) await refuse("csv", broken, "truncated or uneven CSV records");
+    await refuse("csv", `${csv}d,e\n`, "Inconsistent dataset edition depeg-history/2026-12-24");
+    rmSync(join(repoRoot, "out/datasets/depeg-history/2026-12-24.ndjson"));
+    await expect(publish(true)).rejects.toThrow("Incomplete dataset edition depeg-history/2026-12-24: only csv, json");
   });
 
   it("recovers the first release's bytes and names dates without a deployment", async () => {
@@ -422,7 +436,7 @@ describe("dated dataset edition archive", () => {
       ] });
       const [, , topic, file] = url.pathname.split("/");
       return url.hostname.startsWith("first.") && file!.startsWith("2026-12-01.")
-        ? new Response(body(topic!, file!.split(".")[1]!)) : new Response("<html>", { status: 404 });
+        ? new Response(body(topic!, file!.split(".")[1]!, "2026-12-01")) : new Response("<html>", { status: 404 });
     });
     await expect(publishDatasetEditions({ repoRoot, client, env, fetchImpl, backfill: { from: "2026-12-01", to: "2026-12-02" } }))
       .resolves.toEqual({ files: 12, created: 0, existing: 0, missing: ["2026-12-02"], dryRun: true });
