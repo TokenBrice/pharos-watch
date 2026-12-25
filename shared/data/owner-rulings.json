@@ -301,6 +301,32 @@
         "worker/src/lib/yield-config/yield-config-rate-sources.ts"
       ],
       "origin": "December 25, 2026 Operator Decision Pack (D1-D24)"
+    },
+    {
+      "id": "DEC-20261225-6",
+      "date": "2026-12-25",
+      "domain": "platform-review",
+      "question": "How are the 10 decisions (D1 to D10) in the Swarm #2 Operator Decision Pack settled?",
+      "decision": "Approve D1 through D10 with an Operator override to Option B on D5. D1 to D3: approve the lifecycle, MiCA, and pre-launch update batch. D4: approve PR #2842 UI launch. D5 (Operator override to Option B): enable single-custodian concentration scoring (scoreReserveCustodianConcentration: true) in Safety Score v10.75, yielding 0 grade flips across the 365-coin replay (DGLD 58 to 56 C, FDUSD 64 to 63 C+, FIDD Backing 89.84 to 85.14 with overall 84 A unchanged) plus 15 shared reserve-custodian and 66 shared oracle-feed Dependency Map groups. D6: approve 13 reviewed failure scenario dossiers (eurc-circle, rlusd-ripple, usdg-paxos, usd0-usual, bold-liquity, dai-makerdao, susds-sky, frxusd-frax, susde-ethena, usdtb-ethena, paxg-paxos, xaut-tether, usdf-falcon) and hold tusd-trueusd in draft. D7: approve FreezeWatch v4.73 multichain expansion, event-time USD valuation, 3-shard schedule, and automatic 200-row/run historical USD valuation backfill. D8: approve Mint/Burn Flow v6.57 adding 12 verified Ethereum bridge-detection rails. D9: approve the public /api/ documentation page copy refresh advertising the live 24 MCP tools, exempt URN dataset resources, and 100% documented OpenAPI 3.1 specification. D10: approve the Q1 2027 non-EVM Phase 1-2 roadmap with conditional Sui integration after #2752.",
+      "alternativesConsidered": [
+        "Keep scoreReserveCustodianConcentration disabled (Option A diagnostic-only B-2 default) on D5"
+      ],
+      "bindsTo": [
+        "data/failure-scenarios.json",
+        "docs/api-page.md",
+        "docs/report-cards.md",
+        "shared/data/methodology-changelogs/blacklist-tracker/v4.json",
+        "shared/data/methodology-changelogs/mint-burn-flow/v6.json",
+        "shared/data/methodology-changelogs/safety-score/v10.json",
+        "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
+        "src/app/api/api-landing-sections.tsx",
+        "src/app/api/api-offer-cards.tsx",
+        "src/app/api/api-preview-tabs.tsx",
+        "src/app/api/api-reference-panel.tsx",
+        "src/app/api/terms/page.tsx",
+        "worker/src/api/mcp-projections.ts"
+      ],
+      "origin": "Swarm #2 Operator Decision Pack (D1-D10)"
     }
   ]
 }

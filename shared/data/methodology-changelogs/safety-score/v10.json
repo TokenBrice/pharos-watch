@@ -1,5 +1,19 @@
 [
   {
+    "version": "10.75",
+    "title": "Single-custodian reserve concentration scoring and shared custodian/oracle Dependency Map groups",
+    "date": "2026-12-25",
+    "effectiveAt": 1798221600,
+    "summary": "Enables single-custodian concentration scoring across reviewed reserve-custodian domains (scoreReserveCustodianConcentration: true under DEC-20261225-6 D5) and surfaces shared reserve-custodian and oracle-feed common-mode groups in the Dependency Map. On the 365-coin replay, 0 coins change grade, 2 change overall score within their grade (DGLD 58 to 56 C, FDUSD 64 to 63 C+), and FIDD Backing moves from 89.84 to 85.14 while its 84 A grade stays unchanged.",
+    "impact": [
+      "Reserve concentration now evaluates reviewed reserve-custodian domains alongside non-exempt reserve-issuer domains using the existing concentration bands, without double-charging custodian domains in structural common-mode penalties (DEC-20261225-6 D5 Option B override).",
+      "On the December 25 365-coin replay, 0 coins flip grade: DGLD moves from 58 to 56 (C), FDUSD moves from 64 to 63 (C+), and FIDD Backing drops from 89.84 to 85.14 with its overall score 84 (A) unchanged.",
+      "Dependency Map common-mode diagnostics gain 15 shared reserve-custodian groups and 66 shared oracle-feed groups while keeping cross-asset reserve-custodian and oracle-feed common-mode groups diagnostic-only."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.74",
     "title": "Tether's gold figures for XAUT count for seven days",
     "date": "2026-12-25",

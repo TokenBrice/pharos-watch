@@ -400,11 +400,12 @@ describe("explicit document baseline refresh", () => {
 
 describe("scenario approval brief and hash-bound recording", () => {
   const eurc = records["eurc-circle"]!;
+  const eurcDraft = { ...eurc, review: { status: "draft" as const } };
   const sourceFile = readFileSync("data/failure-scenarios.json", "utf8");
   const hash = computeFailureScenarioContentHash(eurc);
 
   it("lists the primary sources to check on a first approval and names the exact fingerprint", () => {
-    const brief = buildScenarioBrief(eurc, { unavailableReason: "never approved" });
+    const brief = buildScenarioBrief(eurcDraft, { unavailableReason: "never approved" });
     expect(brief).toMatchObject({ reviewState: "draft", contentSha256: hash, changes: null, recommendation: { decision: "approve-if-confirmed" } });
     const card = renderScenarioBrief(brief);
     expect(card).toContain(`Primary sources to check (${eurc.sources.length})`);
@@ -433,7 +434,8 @@ describe("scenario approval brief and hash-bound recording", () => {
   it("finds the approved baseline in history and skips unapproved or mismatched revisions", () => {
     const approved = JSON.stringify({ "eurc-circle": { ...eurc, review: { status: "approved", reviewedBy: "Maintainer", reviewedAt: "2026-12-01T00:00:00.000Z", contentSha256: hash } } });
     const tampered = JSON.stringify({ "eurc-circle": { ...eurc, review: { status: "approved", reviewedBy: "Maintainer", reviewedAt: "2026-12-01T00:00:00.000Z", contentSha256: "f".repeat(64) } } });
-    const revisions: Record<string, string> = { new: sourceFile, mid: tampered, old: approved };
+    const draft = JSON.stringify({ "eurc-circle": eurcDraft });
+    const revisions: Record<string, string> = { new: draft, mid: tampered, old: approved };
     expect(findApprovedBaseline("eurc-circle", undefined, (commit) => revisions[commit]!, ["new", "mid", "old"])).toMatchObject({ commit: "old", reviewedBy: "Maintainer" });
     expect(findApprovedBaseline("eurc-circle", "e".repeat(64), (commit) => revisions[commit]!, ["new", "mid", "old"])).toHaveProperty("unavailableReason");
   });

@@ -345,9 +345,9 @@ describe("Safety Score v9 backing exposure primitives", () => {
       .toEqual(evaluateReserves([{ ...base, risk: "very-high" } as unknown as V9ReserveExposureFactV2]));
   });
 
-  const OPTION_B1_POLICY = loadV9MethodologyPolicy({
+  const OPTION_B2_POLICY = loadV9MethodologyPolicy({
     ...POLICY.policy,
-    semantic: { ...POLICY.policy.semantic, backing: { ...POLICY.policy.semantic.backing, reserve: { ...POLICY.policy.semantic.backing.reserve, scoreReserveCustodianConcentration: true } } },
+    semantic: { ...POLICY.policy.semantic, backing: { ...POLICY.policy.semantic.backing, reserve: { ...POLICY.policy.semantic.backing.reserve, scoreReserveCustodianConcentration: false } } },
   });
 
   it("identifies a reviewed common-mode concentration across separate exposures without double-charging custodians", () => {
@@ -356,19 +356,19 @@ describe("Safety Score v9 backing exposure primitives", () => {
       exposure({ key: "c", weight: 0.3 }), exposure({ key: "d", weight: 0.3 }),
     ]);
     expect(issuerShared.structuralReasons).toContainEqual(expect.objectContaining({ kind: "unsafe-backing", severity: "moderate", responsibility: "measured-adverse", materialShare: 0.4 }));
-    const custodianShared = evaluateV9ReserveExposures(asset([
+    const custodianShared = evaluateReserves([
       exposure({ key: "a", weight: 0.2, custodian: "entity:shared" }), exposure({ key: "b", weight: 0.2, custodian: "entity:shared" }),
       exposure({ key: "c", weight: 0.3 }), exposure({ key: "d", weight: 0.3 }),
-    ]), OPTION_B1_POLICY);
+    ]);
     expect(contrib(custodianShared, "reserve:concentration")).toMatchObject({ score: 92 });
     expect(custodianShared.structuralReasons.filter((r) => r.pathKey.includes("reserve-custodian"))).toEqual([]);
   });
 
-  it("gates allocated-commodity custodian concentration behind scoreReserveCustodianConcentration (B-2 vs B-1)", () => {
+  it("gates allocated-commodity custodian concentration behind scoreReserveCustodianConcentration (B-1 default vs B-2)", () => {
     const gold = (key: string, custodian: string) => exposure({ key, weight: 0.5, assetClass: "commodity-allocated", issuer: "physical-gold", custodian });
-    expect(contrib(evaluateReserves([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]), "reserve:concentration")).toMatchObject({ score: 98, failureDomains: [] });
-    const separateCustodians = evaluateV9ReserveExposures(asset([gold("gold-a", "vault-a"), gold("gold-b", "vault-b")]), OPTION_B1_POLICY);
-    const sharedCustodian = evaluateV9ReserveExposures(asset([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]), OPTION_B1_POLICY);
+    expect(contrib(evaluateV9ReserveExposures(asset([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]), OPTION_B2_POLICY), "reserve:concentration")).toMatchObject({ score: 98, failureDomains: [] });
+    const separateCustodians = evaluateReserves([gold("gold-a", "vault-a"), gold("gold-b", "vault-b")]);
+    const sharedCustodian = evaluateReserves([gold("gold-a", "shared-vault"), gold("gold-b", "shared-vault")]);
     const ordinaryIssuer = evaluateReserves([exposure({ key: "cash-a", weight: 0.5, issuer: "bank", custodian: "bank-vault-a" }), exposure({ key: "cash-b", weight: 0.5, issuer: "bank", custodian: "bank-vault-b" })]);
     const separateConcentration = contrib(separateCustodians, "reserve:concentration");
     expect(separateConcentration).toMatchObject({ score: 75 });

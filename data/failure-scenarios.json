@@ -7273,8 +7273,10 @@
       "observedAt": "2026-12-25T12:40:47Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned pre-execution at Ethereum block 26707436 on 2026-12-25 (Dec 17 spell pending with done() == false); awaiting maintainer approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:01.654Z",
+      "contentSha256": "d589cef1c69221162ff59a665fe74d3cdc6e61c2f481d0fda9a1d46545e30a6d"
     }
   },
   "usdg-paxos": {
@@ -7800,8 +7802,10 @@
       "observedAt": "2026-12-25T12:40:59Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned at Ethereum block 26707437 and Arbitrum block 536586027 on 2026-12-25; awaiting maintainer approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:00.979Z",
+      "contentSha256": "e1db98b94fed13a06abf6756bb3e8e1591ffff725ed95f8108e90a94d18b38ae"
     }
   },
   "rlusd-ripple": {
@@ -8313,8 +8317,10 @@
       "observedAt": "2026-12-25T12:40:59Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned at Ethereum block 26707437 on 2026-12-25; awaiting maintainer approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:00.756Z",
+      "contentSha256": "48158f821bdd512fea72469ae513379b827a240107fac14539c7f8bd24114a29"
     }
   },
   "xaut-tether": {
@@ -8914,8 +8920,10 @@
       "observedAt": "2026-12-25T12:41:11.000Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned at Ethereum block 26707438, Arbitrum block 536586062 and BNB Chain block 141410253 on 2026-12-25; terms/fees kept at 2026-12-07 pending browser read; awaiting maintainer approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:03.001Z",
+      "contentSha256": "dc8893533c86b019baf3900b27e75b9f27b2233aed81f595c732a8012f39377a"
     }
   },
   "paxg-paxos": {
@@ -9464,8 +9472,10 @@
       "observedAt": "2026-12-25T12:40:59Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned at Ethereum block 26707437 on 2026-12-25; awaiting maintainer approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:02.770Z",
+      "contentSha256": "f9da52b875ffb147db61b89e3a219da9714e2dd1e69799d96ff4dcadfb67b1b1"
     }
   },
   "usdf-falcon": {
@@ -10101,8 +10111,10 @@
       "observedAt": "2026-12-25T12:41:11Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned at Ethereum block 26707438 and BSC block 141410275 on 2026-12-25; awaiting maintainer review and approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:03.223Z",
+      "contentSha256": "be3886e8e6e91b569768ee639f1d9eef6d39d462cf333f73fffbc1c4cad367af"
     }
   },
   "eurc-circle": {
@@ -10542,8 +10554,10 @@
       "observedAt": "2026-12-25T12:40:47Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned at Ethereum block 26707436 on 2026-12-25 with November 30 Deloitte examination; awaiting maintainer approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:00.518Z",
+      "contentSha256": "930100c0c7ce92289554a05d637c03f548fb6965598bc6201ccb9dde4ca125b2"
     }
   },
   "usdtb-ethena": {
@@ -11091,8 +11105,10 @@
       "observedAt": "2026-12-25T12:40:59Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned at Ethereum block 26,707,437 and Arbitrum block 536,586,028 on 2026-12-25 (Oct 31 examined reserve figures retained); awaiting maintainer review and approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:02.554Z",
+      "contentSha256": "b7d987a20f360e0322704064420759033bae5359731c9e112acbb036e9ad776e"
     }
   },
   "fdusd-first-digital": {
@@ -12436,8 +12452,10 @@
       "observedAt": "2026-12-25T12:40:47Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned at finalized Ethereum block 26707436 on 2026-12-25; awaiting maintainer review and approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:01.427Z",
+      "contentSha256": "3a56c2e1c29fb286378ce4a3d264a644024fb0ae7fe1a8a66aa6ba163f7f995a"
     }
   },
   "susds-sky": {
@@ -13260,8 +13278,10 @@
       "observedAt": "2026-12-25T12:40:59Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned pre-execution at Ethereum block 26,707,437 on 2026-12-25 (Dec 17 spell pending with done() == false); awaiting maintainer review and approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:01.875Z",
+      "contentSha256": "a89e728bc1eead49389079f899478b5a25f6a07b3d5579edb8260cfdb57d1c69"
     }
   },
   "susde-ethena": {
@@ -13941,8 +13961,10 @@
       "observedAt": "2026-12-25T12:40:59Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned at Ethereum block 26,707,437 on 2026-12-25 (incorporating 50M/block redeem cap, broadened backing-shock risks across separate Ethena issuer feeds, and preserving block 26,575,552 for unread direct sUSDe DEX pools); awaiting maintainer review and approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:02.331Z",
+      "contentSha256": "71981015fe628fc6e3b4c44cd83ebf92c30f653b7efd4e82c0140c75573238ac"
     }
   },
   "usd0-usual": {
@@ -14599,8 +14621,10 @@
       "observedAt": "2026-12-25T12:40:59Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned on 2026-12-25 at Ethereum block 26,707,437, Arbitrum block 536,586,031 and BNB Chain block 141,410,235 (with corrected partial-fill UniV3 USD0/USDC exit math and separate documented exposure for unreadable TAC); awaiting maintainer review and approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:01.204Z",
+      "contentSha256": "591114fc118b11c4609fa8d01564345dee1224c83570ae500751f7b72b422bd7"
     }
   },
   "tusd-trueusd": {
@@ -15892,8 +15916,10 @@
       "observedAt": "2026-12-25T12:40:47Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Draft re-pinned on 2026-12-25 at Ethereum block 26,707,436, Polygon block 99,664,617, BSC block 141,410,216, Arbitrum block 536,586,002 and Fraxtal block 45,695,182 (retaining verified burn(holder, 0) behavior); awaiting maintainer review and approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice (DEC-20261225-6 D6)",
+      "reviewedAt": "2026-12-25T17:05:02.103Z",
+      "contentSha256": "e4cc374147738fca0cda22b8d6b7b7773e182977bda2203a8d3da1803c90fbd9"
     }
   }
 }

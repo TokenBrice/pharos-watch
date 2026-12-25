@@ -34,8 +34,8 @@
       "semanticDigest": "sha256:7420eac37a6dd519031ed4e1b7ad7b9fb3a8e4abd5847c4eb65939ffb4d4dabd"
     },
     "safety-score": {
-      "version": "v10.74",
-      "semanticDigest": "sha256:350bb758feadd17791262319b7d4e26904b636aec4f37e5a879371095ddea2e5"
+      "version": "v10.75",
+      "semanticDigest": "sha256:2c246d6b58bdb644ce381e2912edd0c0ca775a74b0938d2c81c58fa0fadafc38"
     },
     "blacklist-tracker": {
       "version": "v4.73",

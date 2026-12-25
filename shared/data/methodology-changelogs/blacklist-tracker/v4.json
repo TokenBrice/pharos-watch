@@ -4,10 +4,10 @@
     "title": "Expanded multichain roster, event-time USD valuation, and 3-shard sync",
     "date": "2026-12-25",
     "effectiveAt": 1798214400,
-    "summary": "Expands FreezeWatch by 63 verified contracts across 17 EVM and Tron chains, adds DEC-08 historical event-time USD valuation for non-USD, gold, and NAV coins, recovers 6-decimal Paxos PYUSD and USDG wipes, and moves sync to a 3-shard 2-hour schedule with onboarding rollout protection.",
+    "summary": "Expands FreezeWatch by 63 verified contracts across 17 EVM and Tron chains, adds DEC-08 historical event-time USD valuation for non-USD, gold, and NAV coins, recovers 6-decimal Paxos PYUSD and USDG wipes, and moves sync to a 3-shard 2-hour schedule with onboarding rollout protection (DEC-20261225-6 D7).",
     "impact": [
       "Adds 63 verified contracts across 17 EVM and Tron chains and extends receipt-proven Paxos FrozenAddressWiped recovery to 6-decimal PYUSD and USDG.",
-      "Values historical non-USD, gold, and NAV events using DEC-08 observed or replay-safe quotes within ±86,400 seconds (fail-closed unavailable when absent), plus bounded automatic D1 backfill up to 200 rows per run.",
+      "Values historical non-USD, gold, and NAV events using DEC-08 observed or replay-safe quotes within ±86,400 seconds (fail-closed unavailable when absent), plus bounded automatic D1 backfill up to 200 rows per run (DEC-20261225-6 D7).",
       "Moves scheduled scans to 3 */2 * * * across three shards (preserving the six-hour full cycle), schedules established configs ahead of capped never-synced onboarding configs, and discloses onboardingConfigCount alongside the established roster clock."
     ],
     "commits": [],

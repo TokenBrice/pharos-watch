@@ -393,7 +393,7 @@ describe("rpc parity gate math", () => {
   it.each([
     { chainId: "base", tolerance: 3 },
     { chainId: "arbitrum", tolerance: 24 },
-    { chainId: "robinhood", tolerance: 6 },
+    { chainId: "robinhood", tolerance: 48 },
   ])("reports the shared chain-time freshness budget for $chainId", ({ chainId, tolerance }) => {
     const summary = summaryFor(chainId, parityRunWindow(RPC_PARITY_GATE_MIN_RUNS));
     expect(summary.latestFreshness.blockTolerance).toBe(tolerance);
