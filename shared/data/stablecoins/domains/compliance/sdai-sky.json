@@ -15,7 +15,8 @@
         "label": "Spark MiCA information: SPK token whitepapers",
         "url": "https://docs.spark.fi/mica/"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

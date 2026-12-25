@@ -5,8 +5,8 @@
     "tokenType": "EMT",
     "references": [
       {
-        "label": "Kraken EEA stablecoin restrictions: RLUSD delisted for EEA clients",
-        "url": "https://support.kraken.com/articles/stablecoin-offerings-for-eea-clients"
+        "label": "Kraken EEA restriction list: RLUSD cannot be deposited or traded by EEA clients",
+        "url": "https://support.kraken.com/articles/where-is-kraken-licensed-or-regulated"
       },
       {
         "label": "ESMA interim MiCA EMT issuer register: Ripple/RLUSD not listed",
@@ -16,7 +16,8 @@
         "label": "Ripple USD product page",
         "url": "https://ripple.com/solutions/stablecoin/"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

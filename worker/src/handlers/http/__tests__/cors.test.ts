@@ -75,4 +75,15 @@ describe("cors helpers", () => {
     expect(response.headers.get("Vary")).toBeNull();
     expect(response.headers.get("Content-Security-Policy")).toBe("default-src 'none'; img-src data:; frame-ancestors 'none'");
   });
+
+  it("allows wildcard CORS on api.pharos.watch/api/mcp only, never ops host or credentials", () => {
+    const pre = (host: string) => handleCorsPreflight(new Request(`https://${host}/api/mcp`, { method: "OPTIONS", headers: { Origin: "https://inspector.example" } }), null);
+    const a = pre("api.pharos.watch"), o = pre("ops-api.pharos.watch");
+    expect([a?.status, a?.headers.get("Access-Control-Allow-Origin"), a?.headers.get("Access-Control-Allow-Credentials"), a?.headers.get("Mcp-Session-Id"), a?.headers.get("Vary")]).toEqual([204, "*", null, null, null]);
+    for (const h of ["MCP-Protocol-Version", "Mcp-Session-Id", "Mcp-Method", "Mcp-Name"]) expect(a?.headers.get("Access-Control-Allow-Headers")).toContain(h);
+    expect([o?.status, o?.headers.get("Access-Control-Allow-Origin")]).toEqual([403, null]);
+    const ar = addCorsHeaders(new Response("{}", { headers: { Vary: "Origin" } }), null, "/api/mcp", "api.pharos.watch");
+    const or = addCorsHeaders(new Response("{}"), null, "/api/mcp", "ops-api.pharos.watch");
+    expect([ar.headers.get("Access-Control-Allow-Origin"), ar.headers.get("Access-Control-Allow-Credentials"), ar.headers.get("Vary"), or.headers.get("Access-Control-Allow-Origin"), or.headers.get("Vary")]).toEqual(["*", null, null, null, "Origin"]);
+  });
 });

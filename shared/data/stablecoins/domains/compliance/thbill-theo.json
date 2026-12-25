@@ -15,7 +15,8 @@
         "label": "Theo thBILL yield documentation: fixed share of pooled ULTRA and FILQ exposure; no claim on underlying fund units",
         "url": "https://docs.theo.xyz/products/thbill/how-thbill-generates-yield.md"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

@@ -1,0 +1,713 @@
+{
+  "schemaVersion": 1,
+  "shardId": "pendle-tranches",
+  "scoringRole": "non-scoring-informational",
+  "records": [
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "armusdcs-wintermute",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xa2eaad0d586cf9fd73bb2c09cf6a7e3e187d68cd",
+      "collateralAssets": [
+        {
+          "label": "PT-reUSD-10DEC2026",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x77ee147391eac11c92817e771860ff4aad265d89"
+        },
+        {
+          "label": "PT-USDat-14JAN2027",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x034f45accb8949e55366bec6d4023d1c1e372dad"
+        },
+        {
+          "label": "PT-USD3-17DEC2026",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x8252e5bf13d74e483841035043e75d7e24c315af"
+        }
+      ],
+      "measurementBasis": "pinned-onchain-block",
+      "asOf": "2026-10-21",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Wintermute USDC Select exact vault identity and accounting",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho Vault V2 mechanism documentation",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Pinned VaultV2 primary source, gate and loss semantics",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "bbqusdc-steakhouse",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xbeefff209270748ddd194831b3fa287a5386f5bc",
+      "collateralAssets": [
+        {
+          "label": "ethereum borrower-pricing root 0x217d6ddcdb95112c51657f6270e8c079cfdb51f0",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x77ee147391eac11c92817e771860ff4aad265d89"
+        },
+        {
+          "label": "ethereum borrower-pricing root 0x3464a61a68c486241fe07201c913f055bdce35bf",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x3464a61a68c486241fe07201c913f055bdce35bf"
+        }
+      ],
+      "measurementBasis": "pinned-onchain-block",
+      "asOf": "2026-10-30",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Morpho Smokehouse USDC vault",
+          "url": "https://app.morpho.org/ethereum/vault/0xBEeFFF209270748ddd194831b3fa287a5386f5bC"
+        },
+        {
+          "label": "Morpho Vaults V1 contract documentation",
+          "url": "https://docs.morpho.org/developers/contracts/morpho-vaults/"
+        },
+        {
+          "label": "Existing frozen complete NAV-accounted lender book morpho-lender-book:v1:3a9e404a79f61bb299a452595e0de5889f3fdd72595c0911e21252b2326a0bb2; ethereum block 26236015, hash 0xa4ed7279a8c4640cc0c887129811ae3a28ce2dee6eb5544a302a28c63a5c7371, as of 2026-10-20T19:53:59Z; not a new RPC observation",
+          "url": "https://eth.blockscout.com/block/26236015"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "hyperusdca-hyperithm",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "monad",
+      "vaultOrMarketAddress": "0x78999cc96d2ba0341588c60ccb0e91c6c33cf371",
+      "collateralAssets": [
+        {
+          "label": "PT-USDat-14JAN2027 / USDC",
+          "tokenChain": "monad",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x597921a5b5ad74a0bf573fd7b58f80c383dcdab2"
+        }
+      ],
+      "measurementBasis": "pinned-onchain-block",
+      "asOf": "2026-10-15",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Exact Morpho Vault V2 deployment",
+          "url": "https://app.morpho.org/monad/vault/0x78999cc96d2ba0341588c60ccb0e91c6c33cf371"
+        },
+        {
+          "label": "Verified deployment code identity",
+          "url": "https://monadscan.com/address/0x78999cc96d2ba0341588c60ccb0e91c6c33cf371#code"
+        },
+        {
+          "label": "Pinned monad block 110016412",
+          "url": "https://monadscan.com/block/110016412"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "iusd-infinifi",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c",
+      "collateralAssets": [
+        {
+          "label": "Pendle PT reUSD 10DEC2026",
+          "trackedAssetId": "reusd-re-protocol",
+          "collateralClass": "principal-token",
+          "sharePct": null
+        },
+        {
+          "label": "Pendle PT stcUSD 18MAR2027",
+          "trackedAssetId": "stcusd-cap",
+          "collateralClass": "principal-token",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-10",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "infiniFi real-time protocol data (2026-10-27)",
+          "url": "https://eth-api.infinifi.xyz/api/protocol/data"
+        },
+        {
+          "label": "Morpho Steakhouse Prime USDC vault on Base",
+          "url": "https://app.morpho.org/base/vault/0xBEEFE94c8aD530842bfE7d8B397938fFc1cb83b2/steakhouse-prime-usdc"
+        },
+        {
+          "label": "Verified Monad AaveV3Farm source",
+          "url": "https://sourcify.dev/server/v2/contract/143/0xA171c4a6e0d73DB80911A0C003508fB235F29b63?fields=abi,sources,compilation"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "kpkusdcyield-kpk",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13",
+      "collateralAssets": [
+        {
+          "label": "PT-cUSD-23JUL2026 / USDC",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x25b30502467639e8fa118451105269e9b9813dd2"
+        },
+        {
+          "label": "PT-siUSD-7JAN2027 / USDC",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0xf9c1d6954eb6c59731cd277bc27bbc5239c67570"
+        }
+      ],
+      "measurementBasis": "pinned-onchain-block",
+      "asOf": "2026-10-21",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Exact KPK USDC Yield Morpho Vault V2 deployment",
+          "url": "https://app.morpho.org/ethereum/vault/0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13"
+        },
+        {
+          "label": "Partially verified VaultV2 source; explorer deployed bytecode matches pinned RPC",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13"
+        },
+        {
+          "label": "Ethereum RPC pinned block 26107704, observed 2026-10-02T22:44:52.884200+00:00",
+          "url": "https://eth-mainnet.g.alchemy.com"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "money-defi-money",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "arbitrum",
+      "vaultOrMarketAddress": "0x69420f9e38a4e60a62224c489be4bf7a94402496",
+      "collateralAssets": [
+        {
+          "label": "Arbitrum PENDLE market",
+          "tokenChain": "arbitrum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x66853e19d73c0f9301fe099c324a1e9726953433"
+        }
+      ],
+      "measurementBasis": "pinned-onchain-block",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "defi.money documentation: how MONEY is made",
+          "url": "https://docs.defi.money/welcome/how-does-it-work/how-is-usdmoney-made"
+        },
+        {
+          "label": "defi.money documentation: deployed contract addresses",
+          "url": "https://docs.defi.money/welcome/deployments/contracts-addresses"
+        },
+        {
+          "label": "MONEY controller, regulator and market roster (Arbitrum block 536293075)",
+          "url": "https://arbiscan.io/address/0x1337F001E280420EcCe9E7B934Fa07D67fdb62CD"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "pendleusdc-pendle",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x55c1b6e461a6334b567baf0feb5d728715446f05",
+      "collateralAssets": [
+        {
+          "label": "PT-reUSD-20MAY2027",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0xcc84c47214fa4e0945b1c467dcb6b0b144f5e329"
+        },
+        {
+          "label": "PT-sUSDE-25FEB2027",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x9f1b325d13bb04ecb9fa53dfc48363ec69186bd7"
+        }
+      ],
+      "measurementBasis": "pinned-onchain-block",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Morpho vault page",
+          "url": "https://app.morpho.org/ethereum/vault/0x55c1b6e461a6334b567baf0feb5d728715446f05"
+        },
+        {
+          "label": "Ethereum block 26699692, 2026-12-24T10:38:47Z, read with two RPC operators",
+          "url": "https://etherscan.io/block/26699692"
+        },
+        {
+          "label": "Ethereum RPC operator 1",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "roxusdcy-rockawayx",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xe0181090c22579b6a217f1522cbf8c9f1f0c1965",
+      "collateralAssets": [
+        {
+          "label": "PT-fxSAVE-29APR2027 / USDC",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0xb829544a26f783e3c425c643fea41a7c3f651661"
+        },
+        {
+          "label": "PT-stcUSD-18MAR2027 / USDC",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0xfcfa6e78930328a705aaa671dc7ae854c4f4f5af"
+        },
+        {
+          "label": "PT-ONyc-14JAN2027 / USDC",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0xbe464f7ac2c7517bfd31a48c556dfb3047e6fdb5"
+        },
+        {
+          "label": "PT-siUSD-7JAN2027 / USDC",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x29e00eb20ec0062890e53ee80fd87d208d447bf9"
+        },
+        {
+          "label": "PT-reUSD-10DEC2026 / USDC",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x77ee147391eac11c92817e771860ff4aad265d89"
+        },
+        {
+          "label": "PT-reUSD-20MAY2027 / USDC",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0xcc84c47214fa4e0945b1c467dcb6b0b144f5e329"
+        },
+        {
+          "label": "PT-strUSD-26NOV2026 / USDC",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0xcb8c6585bd593a4b7d91bfcc85ff1dcfa04a640b"
+        }
+      ],
+      "measurementBasis": "pinned-onchain-block",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Morpho: RockawayX USDC Yield vault",
+          "url": "https://app.morpho.org/ethereum/vault/0xE0181090c22579B6A217f1522cbf8c9f1F0C1965/rockawayx-usdc-yield"
+        },
+        {
+          "label": "Vault source verified on Sourcify",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xe0181090c22579b6a217f1522cbf8c9f1f0c1965?fields=sources,compilation"
+        },
+        {
+          "label": "Lending adapter source verified on Sourcify",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xce0b17e6e94c9068b760557ba11a7bb1943f5674?fields=sources,compilation"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "senrlusdv2-sentora",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf",
+      "collateralAssets": [
+        {
+          "label": "Morpho market 0x1749e02006bc6bd6a86af52d231511f6911d5e42318e028e51a28dfabc68dd47",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x968eb911db90bb8ea9e4792b05c94500bc1a62d7"
+        }
+      ],
+      "measurementBasis": "pinned-onchain-block",
+      "asOf": "2026-10-15",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Sentora RLUSD Main exact vault",
+          "url": "https://app.morpho.org/ethereum/vault/0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf"
+        },
+        {
+          "label": "Exact verified VaultV2 source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf"
+        },
+        {
+          "label": "Exact current MorphoMarketV1AdapterV2 source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3c6eab22cfc03fc32ad1bf836f2f886a5015dfff"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "skymoneyusdsflagship-sky",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xe15fcc81118895b67b6647bbd393182df44e11e0",
+      "collateralAssets": [
+        {
+          "label": "Borrower market 1 (0x9a8dab6d)",
+          "tokenChain": "ethereum",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0xda5901ef31ecafa6561b2e56b4997fadd3db4646"
+        }
+      ],
+      "measurementBasis": "pinned-onchain-block",
+      "asOf": "2026-10-15",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Sky.money curated vault disclosure",
+          "url": "https://sky.money/vaults"
+        },
+        {
+          "label": "Verified exact deployed VaultV2 source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe15fcc81118895b67b6647bbd393182df44e11e0"
+        },
+        {
+          "label": "Ethereum block 26197300, fixed-block vault, adapter and Safe reads",
+          "url": "https://etherscan.io/block/26197300"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "trusd-tori",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xd0580192e98ea6ceb9c7b6191ed2e27560911697",
+      "collateralAssets": [
+        {
+          "label": "USDC supplied to Morpho on Ethereum (Tori token collateral)",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "principal-token",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-10-27",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Accountable Tori nested_split: collateral-tagged Ethereum/Base Morpho USDC and Monad AUSD leaves, ts 1795471260171 (2026-11-23T22:01:00.171Z)",
+          "url": "https://cache.accountable.capital/dashboard/tori"
+        },
+        {
+          "label": "Morpho primary API userByAddress for Tori Custodian (0x63392EaB...1CC7) and DeFi Operator (0xD07d3169...00eb) on Ethereum (chainId 1) and Base (chainId 8453), reviewed 2026-11-23",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Pinned Ethereum Morpho Blue position and market reads at block 26481106 (hash 0x25cf6d9940110cbd5f3964148d7c9f388d98668a01e2c28b1c8ab493ff66bbaf, 2026-11-23T23:24:59Z)",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "usdxl-last",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "hyperevm",
+      "vaultOrMarketAddress": "0xca79db4b49f608ef54a5cb813fbed3a6387bc645",
+      "collateralAssets": [
+        {
+          "label": "HypurrFi pooled PT-kHYPE-13NOV2025 collateral",
+          "tokenChain": "hyperevm",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x291abb9f62f0152b441d4c6ecc03765439572168"
+        },
+        {
+          "label": "HypurrFi pooled PT-kHYPE-19MAR2026 collateral",
+          "tokenChain": "hyperevm",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null,
+          "oracleFeedAddress": "0x000c297b3b094624ae96c33a7411b7ea9ba7a397"
+        }
+      ],
+      "measurementBasis": "pinned-onchain-block",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "HypurrFi USDXL docs",
+          "url": "https://docs.hypurrfi.com/products/usdxl"
+        },
+        {
+          "label": "HypurrFi USDXL agent reference (debt positions and partial USDT0 reserve)",
+          "url": "https://docs.hypurrfi.com/agents/usdxl"
+        },
+        {
+          "label": "USDXL token on HyperEVM: supply, facilitator list and buckets (read 2026-12-24)",
+          "url": "https://hyperevmscan.io/address/0xca79db4b49f608ef54a5cb813fbed3a6387bc645"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "usg-tangent",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1",
+      "collateralAssets": [
+        {
+          "label": "Pendle Principal Token (PT) fixed-yield borrower collateral tranche",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-12-19",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Tangent contracts registry",
+          "url": "https://docs.tangent.finance/docs/faq/contracts"
+        },
+        {
+          "label": "Tangent USG overview",
+          "url": "https://docs.tangent.finance/docs/usg/overview_usg"
+        },
+        {
+          "label": "Exact verified USG runtime and all issuance entrypoints",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1?fields=all"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "yusd-yieldfi",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x19ebd191f7a24ece672ba13a302212b5ef7f35cb",
+      "collateralAssets": [
+        {
+          "label": "Pendle Principal Token (PT) fixed-yield borrower collateral tranche",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-10-27",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "YieldFi yUSD token terms",
+          "url": "https://docs.yield.fi/legal-documents/token-terms/yusd"
+        },
+        {
+          "label": "YieldFi Prime transparency and analytics documentation",
+          "url": "https://docs.yield.fi/prime-analytics/transparency-and-analytics"
+        },
+        {
+          "label": "YieldFi yUSD contract",
+          "url": "https://etherscan.io/address/0x19ebd191f7a24ece672ba13a302212b5ef7f35cb#code"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "yvusd-yearn",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x696d02db93291651ed510704c9b286841d506987",
+      "collateralAssets": [
+        {
+          "label": "Pendle Principal Token (PT) fixed-yield borrower collateral tranche",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-12-21",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Yearn yvUSD architecture and risk documentation",
+          "url": "https://docs.yearn.fi/getting-started/products/yvaults/yvusd/"
+        },
+        {
+          "label": "Yearn Curation yvUSD risk report (October 2026 snapshot)",
+          "url": "https://curation.yearn.fi/report/yearn-yvusd/"
+        },
+        {
+          "label": "Sourcify verified VaultV3 v3.0.4 implementation (0xd8063123bba3b480569244ae66bfe72b6c84b00d)",
+          "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=all"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "yzusd-yuzu",
+      "protocolEntityId": "pendle",
+      "exposureKind": "pendle-pt-yt-tranche",
+      "chain": "plasma",
+      "vaultOrMarketAddress": "0x6695c0f8706c5ace3bdf8995073179cca47926dc",
+      "collateralAssets": [
+        {
+          "label": "Re reUSD principal-token position",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null
+        },
+        {
+          "label": "Sky PT sUSDS loop",
+          "trackedAssetId": "susds-sky",
+          "collateralClass": "principal-token",
+          "sharePct": null
+        },
+        {
+          "label": "Agora AUSD Pendle PT loop",
+          "trackedAssetId": "ausd-agora",
+          "collateralClass": "principal-token",
+          "sharePct": null
+        },
+        {
+          "label": "Agora AUSD Pendle PT",
+          "trackedAssetId": "ausd-agora",
+          "collateralClass": "principal-token",
+          "sharePct": null
+        },
+        {
+          "label": "Global Dollar USDG Pendle PT loop",
+          "trackedAssetId": null,
+          "collateralClass": "principal-token",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-11-22",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Yuzu Accountable dashboard API (retrieved 2026-11-22T15:42Z; dashboard ts 2026-11-22T15:31:11.623Z; exposure_split_ts 2026.11.17 07:50:11 UTC)",
+          "url": "https://cache.accountable.capital/dashboard/yuzu"
+        },
+        {
+          "label": "Yuzu proof of reserve dashboard",
+          "url": "https://yuzu.accountable.capital/"
+        },
+        {
+          "label": "Yuzu live Alpha asset whitelist (eligibility list, not held contract proofs)",
+          "url": "https://app.yuzu.money/asset-whitelist"
+        }
+      ]
+    }
+  ]
+}

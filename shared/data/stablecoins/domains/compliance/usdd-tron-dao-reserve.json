@@ -15,7 +15,8 @@
         "label": "ESMA current EMT issuer and white-paper register",
         "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "unclear",

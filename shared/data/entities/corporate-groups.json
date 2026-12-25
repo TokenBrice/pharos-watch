@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "groupId": "group:anchorage",
+      "name": "Anchorage Digital",
+      "brandTokens": [
+        "anchorage",
+        "anchorage digital"
+      ],
+      "ringFencingNote": "Anchorage Digital Bank, N.A. (OCC federally chartered digital-asset bank) is legally ring-fenced from non-bank Anchorage Digital operational affiliates."
+    },
+    {
+      "groupId": "group:banking-circle",
+      "name": "Banking Circle Group",
+      "brandTokens": [
+        "banking circle"
+      ],
+      "ringFencingNote": "Banking Circle S.A. (Luxembourg CSSF credit institution) is completely unrelated to Circle Internet Group and maintains an independent European banking balance sheet and fiduciary estate."
+    },
+    {
+      "groupId": "group:bbva",
+      "name": "BBVA Group",
+      "brandTokens": [
+        "bbva"
+      ],
+      "ringFencingNote": "Spanish parent Banco Bilbao Vizcaya Argentaria, S.A. (ES) and Mexican banking subsidiary BBVA México, S.A., Institución de Banca Múltiple, Grupo Financiero BBVA México (MX) are separately chartered banking entities under distinct national regulators (ECB/Banco de España vs. CNBV/Banxico) and are never merged into one failure domain."
+    },
+    {
+      "groupId": "group:bitgo",
+      "name": "BitGo Holdings",
+      "brandTokens": [
+        "bitgo",
+        "bitgo trust"
+      ],
+      "ringFencingNote": "BitGo Bank & Trust, N.A. (OCC federal trust bank), BitGo Trust Company, Inc. (South Dakota chartered trust), and BitGo, Inc. (unregulated technology affiliate) hold separate legal and custodial perimeters."
+    },
+    {
+      "groupId": "group:blackrock",
+      "name": "BlackRock, Inc.",
+      "brandTokens": [
+        "blackrock"
+      ],
+      "ringFencingNote": "BlackRock, Inc. (investment manager) is legally distinct from BlackRock USD Institutional Digital Liquidity Fund Ltd. (BUIDL, BVI corporate fund)."
+    },
+    {
+      "groupId": "group:bny-mellon",
+      "name": "The Bank of New York Mellon Corporation",
+      "brandTokens": [
+        "bny",
+        "bny mellon",
+        "bank of new york",
+        "bank of new york mellon"
+      ],
+      "ringFencingNote": "The Bank of New York Mellon (NY state-chartered bank), BNY Mellon Trust Company, N.A. (OCC national trust), The Bank of New York Mellon SA/NV (Belgium), and BNY Mellon Fund Management (Luxembourg) S.A. are separate legal entities with distinct charters and insolvency estates."
+    },
+    {
+      "groupId": "group:brinks",
+      "name": "The Brink's Company",
+      "brandTokens": [
+        "brink's",
+        "brinks"
+      ],
+      "ringFencingNote": "Brink's Global Services Ltd. (UK), Brink's Hong Kong Limited (HK), and Brink's Singapore operate separate regional bullion vaults and local custody bailment contracts."
+    },
+    {
+      "groupId": "group:circle",
+      "name": "Circle Internet Group",
+      "brandTokens": [
+        "circle",
+        "circle internet",
+        "circle internet financial"
+      ],
+      "ringFencingNote": "Circle Internet Financial, LLC (US MTL), Circle Internet Financial Europe SAS (France ACPR MiCA EMI), Circle International Bermuda Limited (BMA), and First National Digital Currency Bank, N.A. (Circle National Trust) are separately licensed legal entities. Banking Circle S.A. is an unrelated corporate group."
+    },
+    {
+      "groupId": "group:deloitte",
+      "name": "Deloitte Global Network",
+      "brandTokens": [
+        "deloitte"
+      ],
+      "ringFencingNote": "Deloitte & Touche LLP (US) and Deloitte GmbH Wirtschaftsprufungsgesellschaft (Germany) are independent member firms of the Deloitte network."
+    },
+    {
+      "groupId": "group:ethena",
+      "name": "Ethena Group",
+      "brandTokens": [
+        "ethena"
+      ],
+      "ringFencingNote": "Ethena (BVI) Limited and Ethena OpCo Ltd. are separate BVI corporate entities within the Ethena issuer structure."
+    },
+    {
+      "groupId": "group:fidelity",
+      "name": "FMR LLC (Fidelity)",
+      "brandTokens": [
+        "fidelity",
+        "fidelity investments"
+      ],
+      "ringFencingNote": "Fidelity Digital Assets, National Association (OCC national trust bank) and Fidelity Investments brokerage/asset-management entities operate under separate regulatory charters."
+    },
+    {
+      "groupId": "group:jpmorgan",
+      "name": "JPMorgan Chase & Co.",
+      "brandTokens": [
+        "jpmorgan",
+        "j.p. morgan",
+        "jp morgan"
+      ],
+      "ringFencingNote": "JPMorgan Chase Bank, N.A. (OCC national bank) and J.P. Morgan SE, Dublin Branch (EU credit institution branch) are separately chartered banking entities."
+    },
+    {
+      "groupId": "group:kpmg",
+      "name": "KPMG Global Network",
+      "brandTokens": [
+        "kpmg"
+      ],
+      "ringFencingNote": "KPMG LLP (US) and KPMG SA Neuchatel (Switzerland) are independent member firms operating under separate national audit standards."
+    },
+    {
+      "groupId": "group:loomis",
+      "name": "Loomis AB Group",
+      "brandTokens": [
+        "loomis"
+      ],
+      "ringFencingNote": "Loomis Schweiz AG (Swiss vault operator) and Loomis International operate separate local precious-metal custody entities."
+    },
+    {
+      "groupId": "group:moonpay",
+      "name": "MoonPay Group",
+      "brandTokens": [
+        "moonpay"
+      ],
+      "ringFencingNote": "MoonPay USA LLC (US state-regulated entity) and MoonPay Digital Assets Limited (Bermuda) operate under separate regulatory perimeters."
+    },
+    {
+      "groupId": "group:openeden",
+      "name": "OpenEden Group",
+      "brandTokens": [
+        "openeden"
+      ],
+      "ringFencingNote": "OpenEden Digital Limited (Bermuda BMA USDO issuer) and Treasury Bills Institutional Liquidity Limited (BVI TBILL fund issuer) are separate legal entities."
+    },
+    {
+      "groupId": "group:paxos",
+      "name": "Paxos Holdings",
+      "brandTokens": [
+        "paxos",
+        "paxos trust",
+        "paxos global"
+      ],
+      "ringFencingNote": "Paxos Trust Company, LLC (NYDFS), Paxos Trust Company, N.A. (OCC national trust), Paxos Digital Singapore Pte. Ltd. (MAS MPI), and Paxos Issuance Europe Oy (FIN-FSA MiCA EMI) operate under separate regulatory perimeters and ring-fenced reserve estates."
+    },
+    {
+      "groupId": "group:quantoz",
+      "name": "Quantoz Group",
+      "brandTokens": [
+        "quantoz"
+      ],
+      "ringFencingNote": "Quantoz Payments B.V. (DNB-authorized MiCA EMI) is legally separated from Stichting Quantoz, the bankruptcy-remote Dutch foundation safeguarding customer reserves."
+    },
+    {
+      "groupId": "group:societe-generale",
+      "name": "Societe Generale Group",
+      "brandTokens": [
+        "societe generale",
+        "société générale",
+        "sg-forge",
+        "sg forge"
+      ],
+      "ringFencingNote": "Societe Generale-FORGE (ACPR-authorized MiCA electronic money institution) is a separately capitalized subsidiary distinct from parent credit institution Societe Generale S.A."
+    },
+    {
+      "groupId": "group:standard-chartered",
+      "name": "Standard Chartered Group",
+      "brandTokens": [
+        "standard chartered",
+        "zodia",
+        "zodia custody",
+        "libeara"
+      ],
+      "ringFencingNote": "Standard Chartered Bank (Singapore) Ltd (MAS bank), Zodia Custody Limited (UK FCA / regional digital-asset custody JV), and Libeara (Singapore tokenization venture) are separate legal entities."
+    },
+    {
+      "groupId": "group:state-street",
+      "name": "State Street Corporation",
+      "brandTokens": [
+        "state street"
+      ],
+      "ringFencingNote": "State Street Bank and Trust Company (US Massachusetts trust company) and State Street Global Advisors Europe Limited (Ireland/EU asset manager) are distinct legal entities."
+    },
+    {
+      "groupId": "group:straitsx",
+      "name": "StraitsX Group",
+      "brandTokens": [
+        "straitsx"
+      ],
+      "ringFencingNote": "StraitsX SGD Issuance Pte. Ltd. and StraitsX USD Issuance Pte. Ltd. are separate MAS-regulated Singapore issuing entities for XSGD and XUSD."
+    },
+    {
+      "groupId": "group:telcoin",
+      "name": "Telcoin Group",
+      "brandTokens": [
+        "telcoin"
+      ],
+      "ringFencingNote": "Telcoin Digital Asset Bank (Nebraska digital asset depository) and Telcoin LLC are separate legal entities."
+    },
+    {
+      "groupId": "group:tether",
+      "name": "Tether Group",
+      "brandTokens": [
+        "tether"
+      ],
+      "ringFencingNote": "Tether International, S.A. de C.V. (USDT/MXNT issuer) and TG Commodities, S.A. de C.V. (XAUt gold issuer) are distinct El Salvador legal entities with separate reserve pools."
+    },
+    {
+      "groupId": "group:tori",
+      "name": "Tori Group",
+      "brandTokens": [
+        "tori"
+      ],
+      "ringFencingNote": "Tori (BVI) Limited and Tori Foundation are separate legal entities across TRUSD and sTRUSD."
+    },
+    {
+      "groupId": "group:vnx",
+      "name": "VNX Group",
+      "brandTokens": [
+        "vnx"
+      ],
+      "ringFencingNote": "VNX Commodities AG (Liechtenstein precious-metal token issuer) and VNX Global Ltd are distinct entities across product lines."
+    }
+  ]
+}

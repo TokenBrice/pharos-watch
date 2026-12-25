@@ -5,12 +5,12 @@
     "tokenType": "EMT",
     "references": [
       {
-        "label": "Telcoin Europe MiCAR stablecoin notice (accessed 2026-11-20): EURS listed among the stablecoins no longer tradable for Telcoin Europe customers from 31 March 2025, with send and receive still allowed",
-        "url": "https://www.telcoin.co.jp/en/support-center/digital-assets/micar-stablecoins-compliance"
-      },
-      {
         "label": "YouHodler MiCA update, changes from 30 June 2024 (accessed 2026-11-20): EURS (Stasis EUR) named among stablecoins no longer available for some EU services, including yield accounts",
         "url": "https://help.youhodler.com/en/articles/9540317-important-mica-update"
+      },
+      {
+        "label": "Telcoin Europe MiCAR stablecoin notice (historical, EU registration expired 30 June 2026; accessed 2026-11-20): EURS listed among the stablecoins no longer tradable for Telcoin Europe customers from 31 March 2025, with send and receive still allowed",
+        "url": "https://www.telcoin.co.jp/en/support-center/digital-assets/micar-stablecoins-compliance"
       },
       {
         "label": "ESMA interim MiCA EMT issuer register (EMTWP.csv, accessed 2026-11-20): no STSS (Malta) Limited row and no EURS white paper; the only Maltese EMT rows are StablR Ltd and Stable mint Ltd",
@@ -24,7 +24,8 @@
         "label": "STASIS Terms of Business (accessed 2026-11-20): contracting party STSS (Malta) Limited, Malta; EURS is a euro-referenced claim redeemed at par through the STSS treasury wallet",
         "url": "https://stasis.net/terms"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

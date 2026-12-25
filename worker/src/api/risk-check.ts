@@ -39,8 +39,8 @@ import {
 import { loadActiveSafetyScoreIndex } from "../lib/safety-score-index";
 import { hasUsableStablecoinsPayload, loadStablecoinsCache } from "../lib/stablecoins-cache";
 import {
+  evaluateComplianceDependency,
   loadComplianceIndex,
-  resolveComplianceUpdatedAtSec,
   resolveGeniusRegimeEffective,
 } from "./compliance";
 import { cacheMatchesLatestManifest, decorateDdrResponse, staleSnapshotResponse } from "./depeg-resolver";
@@ -470,7 +470,10 @@ export async function handleRiskCheck(db: D1Database, url: URL): Promise<Respons
     }
   }
 
-  const complianceUpdatedAt = resolveComplianceUpdatedAtSec(resolvedIds.map((id) => complianceIndex.byId.get(id)), nowSec);
+  const complianceDependency = evaluateComplianceDependency(
+    resolvedIds.map((id) => complianceIndex.byId.get(id)),
+    nowSec,
+  );
   const geniusEffective = resolveGeniusRegimeEffective();
 
   // Assemble per-asset blocks
@@ -539,7 +542,7 @@ export async function handleRiskCheck(db: D1Database, url: URL): Promise<Respons
     ddr: { reason: ddrDependencyReason, snapshot: ddrSnapshot, view: ddrView, expired: ddrExpired },
     dex: { readOk: dexRead.ok, cohortUpdatedAt: dexCohortUpdatedAt, generationId: dexGenerationId },
     redemption: redemptionAdmission,
-    complianceUpdatedAt,
+    complianceDependency,
   }), safetyPublicationStatus);
   const envelope = buildRiskCheckEnvelope(freshness, nowSec, {
     status: safetyPublicationStatus,

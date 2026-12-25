@@ -23,7 +23,8 @@
         "label": "Exact native VaultV2 loss-bearing share mechanics; structural ART/EMT exclusion, not a statement on EU offering, securities or CASP law",
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf3557ad5e984211ac8a0874a670344f2c3376471"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

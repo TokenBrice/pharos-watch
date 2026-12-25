@@ -50,6 +50,7 @@ import {
 import { validateWorkerEnvContract } from "../../lib/env";
 import type { Env } from "../../lib/env";
 import { logWorkerEvent } from "../../lib/structured-log";
+import { classifyMcpHandshakeRequest } from "../../lib/mcp-protocol";
 import {
   isCacheableGetRequest,
   isProtectedPublicApiCacheableGetRequest,
@@ -134,6 +135,7 @@ type AccessGateResult = {
   isSiteProxy: boolean;
   apiKey: AuthenticatedApiKey | null;
   requestLane: "public-api" | "site-api" | null;
+  billable?: boolean;
   response: Response | null;
 };
 
@@ -145,8 +147,9 @@ function gateResult(
   requestLane: AccessGateResult["requestLane"],
   response: Response | null = null,
   apiKey: AuthenticatedApiKey | null = null,
+  billable = true,
 ): AccessGateResult {
-  return { isAdmin: false, isSiteProxy: false, apiKey, requestLane, response };
+  return { isAdmin: false, isSiteProxy: false, apiKey, requestLane, billable, response };
 }
 
 /**
@@ -471,6 +474,78 @@ export async function evaluateAccessGate(
     );
   }
 
+  const enforcePerMinuteRateLimit = async (): Promise<AccessGateResult | null> => {
+    // Donor quotas are global and self-serve revocation requires D1, so neither
+    // tier may degrade to the isolate-local limiter during a dependency outage.
+    const canUseIsolateFallbackRateLimit = isCacheableGetRequest(request, url)
+      && apiKeyAuth.key.tier !== "donor" && apiKeyAuth.key.tier !== "self-serve";
+    const isolateFallbackRateLimit = resolveIsolateFallbackApiKeyRateLimit(apiKeyAuth.key.rateLimitPerMinute);
+    let rateLimitResponse: Response | null;
+    if (isApiKeyRateLimitDependencyCircuitOpen()) {
+      const degraded = degradeRateLimit({
+        canFallback: canUseIsolateFallbackRateLimit,
+        fallbackEvent: "api_key_rate_limit_circuit_open_fallback",
+        fallbackMessage: "API key rate-limit dependency circuit open; using isolate-local fallback limiter",
+        failClosedEvent: "api_key_rate_limit_circuit_open_fail_closed",
+        failClosedMessage: "API key rate-limit dependency circuit open; failing closed",
+        apiKeyId: apiKeyAuth.key.id,
+        fallbackLimit: isolateFallbackRateLimit,
+      });
+      if (!degraded) {
+        return gateResult("public-api", publicApiUnavailableResponse());
+      }
+      rateLimitResponse = degraded.rateLimitResponse;
+    } else {
+      try {
+        rateLimitResponse = await checkApiKeyRateLimit(
+          env.DB,
+          apiKeyAuth.key.id,
+          apiKeyAuth.key.rateLimitPerMinute,
+          undefined,
+          execCtx,
+        );
+        recordApiKeyRateLimitDependencySuccess();
+      } catch (err) {
+        const circuit = recordApiKeyRateLimitDependencyFailure();
+        const degraded = degradeRateLimit({
+          canFallback: canUseIsolateFallbackRateLimit,
+          fallbackEvent: "api_key_rate_limit_dependency_unavailable_fallback",
+          fallbackMessage: "API key rate-limit dependency unavailable; using isolate-local fallback limiter",
+          failClosedEvent: "api_key_rate_limit_dependency_unavailable_fail_closed",
+          failClosedMessage: "API key rate-limit dependency unavailable",
+          apiKeyId: apiKeyAuth.key.id,
+          fallbackLimit: isolateFallbackRateLimit,
+          error: err,
+          fallbackMetadata: {
+            consecutiveFailures: circuit.consecutiveFailures,
+            circuitOpened: circuit.opened,
+            openUntilMs: circuit.openUntilMs || null,
+          },
+        });
+        if (!degraded) {
+          return gateResult("public-api", publicApiUnavailableResponse());
+        }
+        rateLimitResponse = degraded.rateLimitResponse;
+      }
+    }
+    if (rateLimitResponse) {
+      return gateResult("public-api", rateLimitResponse, apiKeyAuth.key);
+    }
+    return null;
+  };
+
+  // Keyed POST /api/mcp: enforce the global per-minute rate limit BEFORE
+  // reading the request body, then exempt only single-object handshake calls
+  // from monthly quota and D1 usage writes (returning billable: false).
+  const isMcpPost = url.pathname === API_PATHS.mcp() && request.method === "POST";
+  if (isMcpPost) {
+    const rateLimitFailure = await enforcePerMinuteRateLimit();
+    if (rateLimitFailure) return rateLimitFailure;
+    if (await classifyMcpHandshakeRequest(request)) {
+      return gateResult("public-api", null, apiKeyAuth.key, false);
+    }
+  }
+
   // Monthly volume quota: month-to-date usage from api_key_request_stats via a
   // per-isolate memo; fails open and performs no usage read before the
   // effective date.
@@ -484,61 +559,9 @@ export async function evaluateAccessGate(
     return gateResult("public-api", monthlyQuotaResponse, apiKeyAuth.key);
   }
 
-  // Donor quotas are global and self-serve revocation requires D1, so neither
-  // tier may degrade to the isolate-local limiter during a dependency outage.
-  const canUseIsolateFallbackRateLimit = isCacheableGetRequest(request, url)
-    && apiKeyAuth.key.tier !== "donor" && apiKeyAuth.key.tier !== "self-serve";
-  const isolateFallbackRateLimit = resolveIsolateFallbackApiKeyRateLimit(apiKeyAuth.key.rateLimitPerMinute);
-  let rateLimitResponse: Response | null;
-  if (isApiKeyRateLimitDependencyCircuitOpen()) {
-    const degraded = degradeRateLimit({
-      canFallback: canUseIsolateFallbackRateLimit,
-      fallbackEvent: "api_key_rate_limit_circuit_open_fallback",
-      fallbackMessage: "API key rate-limit dependency circuit open; using isolate-local fallback limiter",
-      failClosedEvent: "api_key_rate_limit_circuit_open_fail_closed",
-      failClosedMessage: "API key rate-limit dependency circuit open; failing closed",
-      apiKeyId: apiKeyAuth.key.id,
-      fallbackLimit: isolateFallbackRateLimit,
-    });
-    if (!degraded) {
-      return gateResult("public-api", publicApiUnavailableResponse());
-    }
-    rateLimitResponse = degraded.rateLimitResponse;
-  } else {
-    try {
-      rateLimitResponse = await checkApiKeyRateLimit(
-        env.DB,
-        apiKeyAuth.key.id,
-        apiKeyAuth.key.rateLimitPerMinute,
-        undefined,
-        execCtx,
-      );
-      recordApiKeyRateLimitDependencySuccess();
-    } catch (err) {
-      const circuit = recordApiKeyRateLimitDependencyFailure();
-      const degraded = degradeRateLimit({
-        canFallback: canUseIsolateFallbackRateLimit,
-        fallbackEvent: "api_key_rate_limit_dependency_unavailable_fallback",
-        fallbackMessage: "API key rate-limit dependency unavailable; using isolate-local fallback limiter",
-        failClosedEvent: "api_key_rate_limit_dependency_unavailable_fail_closed",
-        failClosedMessage: "API key rate-limit dependency unavailable",
-        apiKeyId: apiKeyAuth.key.id,
-        fallbackLimit: isolateFallbackRateLimit,
-        error: err,
-        fallbackMetadata: {
-          consecutiveFailures: circuit.consecutiveFailures,
-          circuitOpened: circuit.opened,
-          openUntilMs: circuit.openUntilMs || null,
-        },
-      });
-      if (!degraded) {
-        return gateResult("public-api", publicApiUnavailableResponse());
-      }
-      rateLimitResponse = degraded.rateLimitResponse;
-    }
-  }
-  if (rateLimitResponse) {
-    return gateResult("public-api", rateLimitResponse, apiKeyAuth.key);
+  if (!isMcpPost) {
+    const rateLimitFailure = await enforcePerMinuteRateLimit();
+    if (rateLimitFailure) return rateLimitFailure;
   }
   const entitlementResponse = checkApiKeyEndpointEntitlement(apiKeyAuth.key, url.pathname);
   if (entitlementResponse) {

@@ -15,7 +15,8 @@
         "label": "Variable-value savings-share mechanics support structural ART/EMT exclusion; not a statement on EU offering, securities or CASP law",
         "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVault.sol"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

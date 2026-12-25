@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
   "name": "watch.pharos/pharos",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "title": "Pharos Stablecoin Intelligence",
-  "description": "Independent stablecoin Safety Scores, DEWS depeg alerts, reserves, and MiCA/GENIUS compliance.",
+  "description": "Independent stablecoin Safety Scores, DEWS depeg alerts, reserves, liquidity, yield, and MiCA/GENIUS compliance.",
   "websiteUrl": "https://pharos.watch/api/",
   "repository": {
     "url": "https://github.com/TokenBrice/pharos-watch",
@@ -14,7 +14,6 @@
       "type": "streamable-http",
       "url": "https://api.pharos.watch/api/mcp",
       "supportedProtocolVersions": [
-        "2026-07-28",
         "2025-11-25",
         "2025-06-18",
         "2025-03-26"
@@ -22,7 +21,7 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Optional Pharos API key from https://pharos.watch/api/. Omit it for keyless get_safety_grades. Supporter and Free partner keys unlock the six core tools; Commercial and Institutional keys unlock all eight, adding get_risk_check and get_compliance.",
+          "description": "Optional Pharos API key from https://pharos.watch/api/. Omit it for 3 keyless tools (get_safety_grades, get_dependency_graph, get_dependency_scenarios) and public URN datasets. Supporter and Free partner keys unlock 22 tools plus coin, digest, and snapshot URN resources; Commercial and Institutional keys unlock all 24 tools and compliance URN datasets.",
           "isRequired": false,
           "isSecret": true
         }
