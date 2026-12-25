@@ -134,6 +134,36 @@
         "surface:2764581eb21b38ce390d683a"
       ],
       "rationale": "CFX documents MOVEUSD conversion back to regulated banking and customer-specific withdrawal quotes. The reviewed public surfaces publish no numeric executable redemption limit, funded payout facility size or committed completion bound. Illustrative UI amounts, deposit backing and indicative settlement descriptions are not capacity."
+    },
+    {
+      "_order": 2383,
+      "id": "sw3-3a1-20261225-moveusd-cfx-exit-settlement",
+      "assetId": "moveusd-cfx",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:moveusd-cfx:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "CFX lists generic typical bank rail durations (same-day US wire, 1-2 day ACH) in product overview copy, but publishes no contractual MOVEUSD-to-USD maximum settlement deadline, cut-off SLA, or unconditional completion guarantee across its Terms and Conditions (updated Nov 4, 2026) or complete API documentation.",
+      "sourcesRefs": [
+        "source:53bf8df4e6cb9294bb4a5e77",
+        "source:18a97111ddb83100feb19c81"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4aacbf45178efb6ce481b054",
+        "surface:7e3a31ab436ce67bb77ac1d4",
+        "surface:2e66f8a59e3666cd0da2a30c",
+        "surface:7f6452258eb5eb00b5f3eab0",
+        "surface:4d1f18b310dcbcc4c2e4335c",
+        "surface:245985f6a9b9d213e558b05e"
+      ]
     }
   ],
   "sourceObservations": [
@@ -255,6 +285,30 @@
         "location": "Get Withdrawal Usage",
         "excerpt": "Retrieve withdrawal product usages for a given identity or organization.",
         "assertion": "The public usage page describes identity/organization-specific withdrawal data behind authenticated access, without actual current customer limit values."
+      }
+    },
+    {
+      "_order": 3450,
+      "id": "source:53bf8df4e6cb9294bb4a5e77",
+      "value": {
+        "url": "https://docs.cfx.to/docs/key-features.md",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Product Capabilities — Withdrawals",
+        "excerpt": "ACH withdrawals providing 1-2 day settlement | Wire (US): Wire withdrawals with same day settlement | SWIFT (Intl): SWIFT international withdrawal support",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for moveusd-cfx."
+      }
+    },
+    {
+      "_order": 3451,
+      "id": "source:18a97111ddb83100feb19c81",
+      "value": {
+        "url": "https://cfx.to/legal/terms-and-conditions",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Terms and Conditions (Last updated November 4, 2026)",
+        "excerpt": "CFX Labs Inc. and its affiliates (\"CFX,\" \"we,\" \"us,\" and \"our\") oversee this website ... [Website terms disclaim liability for delays in transmission and publish no MOVEUSD withdrawal cutoff or guaranteed completed-payout SLA.]",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for moveusd-cfx."
       }
     }
   ],

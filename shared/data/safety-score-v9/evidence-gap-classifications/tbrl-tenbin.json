@@ -1,0 +1,122 @@
+{
+  "entries": [
+    {
+      "_order": 2395,
+      "id": "sw3-3a1-20261225-tbrl-tenbin-exit-settlement",
+      "assetId": "tbrl-tenbin",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:tbrl-tenbin:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Once submitted, order EIP-712 expiry is capped at 600s (standard) / 120s (cosigned), but backend HSM approval/execution is completely discretionary ('Once a submitted order is deemed executable, Tenbin's backend will submit the order on-chain'), and Terms §3.2 & §15 allow unilateral suspension/delay/limitation without notice and disclaim continuous redemption availability. No binding maximum settlement SLA is published (C).",
+      "sourcesRefs": [
+        "source:d21b9688a1f9e46385d981d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d06754e416f10bfa6f468eaa",
+        "surface:6cf8aabf6f62383517c4305d",
+        "surface:3bfbdbc3b50318c77a4bb1e6"
+      ]
+    },
+    {
+      "_order": 2396,
+      "id": "sw3-3a1-20261225-tbrl-tenbin-exit-cost",
+      "assetId": "tbrl-tenbin",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:tbrl-tenbin:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Default protocol fee is 0 bps, but Tenbin passes through unbounded gas, FCM/NFA commissions, hedge-unwind execution cost ('almost only in the range of a few basis points' qualitatively), an unquantified volatility spread on cosigned orders, and an unbounded Conditional Market Adjustment Fee; Terms §3.2 permits fee changes 'at any time in Tenbin's sole discretion'. No numeric cost ceiling is disclosed (C).",
+      "sourcesRefs": [
+        "source:94a1afc203a8fee0e891ff4f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:162b1290a271051b977da9a7",
+        "surface:6cf8aabf6f62383517c4305d",
+        "surface:0eca343fe520fd613bf7df0c",
+        "surface:3bfbdbc3b50318c77a4bb1e6"
+      ]
+    },
+    {
+      "_order": 2397,
+      "id": "sw3-3a1-20261225-tbrl-tenbin-exit-capacity",
+      "assetId": "tbrl-tenbin",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:tbrl-tenbin:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Standing free-liquidity floor and per-asset off-chain Ripple Prime/FCM margin availability are undisclosed (aggregate-only Base Chainlink PoR; collateral-management.md states only 'a portion of collateral as free on-chain liquidity'). Live on-chain idle USDC across manager ($479.72) + custodian ($325.81) is only $805.53 (0.25% of supply), while the Morpho V2 Vault ($249,588.49 across 4 adapters, down from $355.1k on Nov 27) reports idle USDC = $0 and maxWithdraw(manager) = 0, requiring curator deallocation (C). DEX TVL is $1,230.",
+      "sourcesRefs": [
+        "source:f1e5f66fd5b902a57b8e7261"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d9aa18fa6f38eb3e4993ba58",
+        "surface:d06754e416f10bfa6f468eaa",
+        "surface:3bfbdbc3b50318c77a4bb1e6"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3377,
+      "id": "source:d21b9688a1f9e46385d981d2",
+      "value": {
+        "url": "https://tenbinlabs.xyz/terms-of-use",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "TENBIN MAKES NO REPRESENTATION, WARRANTY, OR GUARANTEE REGARDING... THE ABILITY TO CONTINUOUSLY MINT OR REDEEM TOKENS AT ANY TIME. MINTING, REDEMPTION, OR TRANSFER OF TOKENS MAY BE SUSPENDED, DELAYED, OR UNAVAILABLE AT ANY TIME.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for tbrl-tenbin."
+      }
+    },
+    {
+      "_order": 3378,
+      "id": "source:94a1afc203a8fee0e891ff4f",
+      "value": {
+        "url": "https://docs.tenbinlabs.xyz/solution-overview/minting-and-redemption/protocol-pricing.md",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Tenbin only passes back the true execution costs associated with each order and, under unusual market conditions, a Conditional Market Adjustment Fee... subject to change at any time in Tenbin's sole discretion.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for tbrl-tenbin."
+      }
+    },
+    {
+      "_order": 3379,
+      "id": "source:f1e5f66fd5b902a57b8e7261",
+      "value": {
+        "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/collateral-management.md",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Tenbin maintains a portion of collateral as free on-chain liquidity to support redemptions. The size of this buffer is informed by ongoing analysis...",
+        "assertion": "Reviewed primary issuer documentation discloses no binding capacity bound for tbrl-tenbin."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

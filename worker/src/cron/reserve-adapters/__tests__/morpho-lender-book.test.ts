@@ -460,6 +460,8 @@ describe("Morpho NAV-accounted lender-book producer", () => {
     vi.setSystemTime((PIN.timestamp + 60) * 1000);
     const start = Date.now();
     const f = fixture();
+    const exp = f.config.params?.deployedExposure as Record<string, unknown>;
+    f.config = { ...f.config, params: { ...f.config.params, deployedExposure: { ...exp, reviewedAt: "2026-10-13" } } };
     f.rpc["paused()"] = false;
     f.rpc["convertToAssets(uint256)"] = 100n;
     // Morpho book remains supported; ordinary redemption uses observed idle.

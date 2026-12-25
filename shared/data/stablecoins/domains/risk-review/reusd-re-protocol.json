@@ -637,9 +637,9 @@
         "scope": "unknown",
         "reviewDisposition": "unresolved",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-10-25",
+        "observedAt": "2026-12-25",
         "reviewNote": "Deployment verified 2026-10-25 against the issuer smart-contract inventory. At MegaETH block 30168945 (2026-10-25T22:05:56Z), this exact token returned Re Protocol reUSD/reUSD, 18 decimals and observed zero totalSupply. Ethereum configures no CCIP lane to MegaETH; the selector earlier read as MegaETH (9027416829622342829) is Sei. Native issuance, current transfer peers, controller closure, caps and incident state remain unresolved; observed zero is a stock observation, not a claim of no deployment or no authority. Re-read 2026-12-06 at MegaETH block 33751040 (hash 0x0c93cfa2d627c99f87cda0e387e6759a9856b09d9b58984c90bc9d6f1cd08187, 2026-12-06T09:07:31Z): the token is a 268-byte EIP-1967 proxy to ShareToken implementation 0x0a790e1f85594e27d8eb26907fe280f0e0f166de returning Re Protocol reUSD / reUSD / 18 decimals and totalSupply 0. DEFAULT_ADMIN_ROLE and UPGRADER_ROLE are held by the 48-hour TimelockController 0xd2e52e2480f26869c032520769cc2aee6a0f5e75 (getMinDelay 172800), on which the Re 3-of-5 Safe 0x8eec10616802ef639ca55c98ac856553fadefbad holds PROPOSER_ROLE, EXECUTOR_ROLE and CANCELLER_ROLE but not admin; the issuer documentation's statement that the Safe itself holds the token roles is therefore not what the pin shows. No probed address holds MINTER_ROLE: the CCIP pool identities used on other chains have no pool code on MegaETH (0xf00b3b06…, 0x6530660e… and 0xd156a8e8… hold no code, 0xd2e52e24… is the timelock and 0x2ba4e08a… reverts every pool getter), and neither the Safe nor the timelock is a minter. The issuer inventory lists this token and CRE NAV oracles at 0x9fa87bdca3d28163bdeb14abcea4fc3cbe2a380f and 0x7cbeb68f3c257d310418fef27d0d3e67c55f1043, but no local deposit ICL and no CCIP pool. With zero supply and no identified mint path, the native-versus-bridge issuance model stays unresolved; no route is invented.",
-        "observedBlock": 30168945,
+        "observedBlock": 35430032,
         "sources": [
           {
             "label": "Re Protocol exact reUSD deployment inventory",
@@ -661,7 +661,9 @@
             "label": "Re Protocol exact reUSD deployment inventory and role model (retrieved 2026-12-06)",
             "url": "https://docs.re.xyz/products/smart-contracts.md"
           }
-        ]
+        ],
+        "controllerChain": "megaeth",
+        "controllerAddress": "0xd2e52e2480f26869c032520769cc2aee6a0f5e75"
       },
       {
         "id": "tempo:0x20c000000000000000000000383a23bacb546ab9",
@@ -900,6 +902,36 @@
           }
         ],
         "evidence": "The mint authority ALGjEEQcjtJS7aQXvDPoFTLdp74t1ub9w8rVwKbsSHB2 is a 1-of-2 SPL multisig, so this member can mint without the CCIP pool signer. EsX25TxVd8Uc4CFBdqQCZM86aHw7KxxCdgLhpwrArJ8E derives as vault 0 of Squads V4 multisig GdGXtkMcZsnprpEwUWHizx9qTszWZsb8nPwP3Rsp6w7f, which returns threshold 3, five members, time lock 172800 seconds and no config authority. Members: 4EeLm8a1ptp84yyPr3nkn2GFjgUJzDqQ4kgAUb22w3nF, BNs7wHDM2GSKcFN8xNGMMx1rpXNbtRrieCXjwMjTtY6U, BnmgKndeoZ7ktdW983JfhXA8dWaTkAGsWbvUxtA7Jxdw, DUi3LRvHniGCe5XRc8QUHR1NA5JP27jiXBNUa5cMAFpU, EKsw5v2fRTAqj7Rag4zqodcxn5CDkVaE7kox1RjCNZqP."
+      },
+      {
+        "id": "reusd-megaeth-token-admin-timelock",
+        "label": "reUSD MegaETH token DEFAULT_ADMIN and UPGRADER timelock",
+        "routeRefs": [
+          "megaeth:0xd25f563e12ff616262f8c947fec108db934f8059"
+        ],
+        "capabilities": [
+          "admin",
+          "upgrade"
+        ],
+        "controllerChain": "megaeth",
+        "controllerAddress": "0xd2e52e2480f26869c032520769cc2aee6a0f5e75",
+        "authorityType": "timelock",
+        "timelockDelaySec": 172800,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "contract:megaeth:0xd25f563e12ff616262f8c947fec108db934f8059",
+          "contract:megaeth:0xd2e52e2480f26869c032520769cc2aee6a0f5e75",
+          "safe:megaeth:0x8eec10616802ef639ca55c98ac856553fadefbad"
+        ],
+        "observedAt": "2026-12-25",
+        "observedBlock": 35430032,
+        "sources": [
+          {
+            "label": "MegaETH mainnet RPC pinned read and full genesis-to-head RoleGranted/RoleRevoked log scan at block 35430032",
+            "url": "https://mainnet.megaeth.com/rpc"
+          }
+        ],
+        "evidence": "At pinned MegaETH block 35430032 (hash 0x2f0655e18202a18242e0dda834cc77c7592c1009cb830e9c104f6d2aebe897f3, 2026-12-25T19:30:43Z), EIP-1967 proxy 0xd25f563e... (impl 0x0a790e1f..., totalSupply=0) has complete RoleGranted/RoleRevoked history from block 0: Safe 0x8eec1061... (3-of-5) granted DEFAULT_ADMIN_ROLE and UPGRADER_ROLE to 48-hour TimelockController 0xd2e52e2480f26869c032520769cc2aee6a0f5e75 (getMinDelay=172800) at block 30503705 and revoked both from itself. MINTER_ROLE has never been granted."
       }
     ]
   }

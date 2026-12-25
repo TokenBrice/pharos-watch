@@ -470,7 +470,7 @@ function indexHtml(extra = ""): string {
 describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () => {
   const fdusdDate = (url: string, label: string) => FDUSD_INDEPENDENT_ASSURANCE_PROFILE.reportDateFromCandidate?.(url, label);
   const verifyFdusd = (html?: string) =>
-    verifyFixtureIndex("FDUSD", FDUSD_INDEPENDENT_ASSURANCE_PROFILE, "fdusd-independent-assurance.html", html);
+    verifyFixtureIndex("FDUSD", FDUSD_INDEPENDENT_ASSURANCE_PROFILE, "fdusd-independent-assurance.html.gz", html);
 
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -1095,7 +1095,7 @@ describe("MYRC hash-pinned examination", () => {
 });
 
 const rlusdReviewed = getManifest("RLUSD");
-const html = readFileSync(new URL("./fixtures/rlusd-independent-assurance.html", import.meta.url), "utf8");
+const html = readGzipTextFixture(new URL("./fixtures/rlusd-independent-assurance.html.gz", import.meta.url));
 const pdf = "%PDF-1.7\nfixture\n";
 const fixtureManifest = {
   ...rlusdReviewed,

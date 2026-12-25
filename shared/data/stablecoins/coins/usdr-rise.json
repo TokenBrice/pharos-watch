@@ -14,7 +14,11 @@
       "swapperAddress": "0x0000000000000000000000000000000000000001",
       "slice": { "name": "M token held by RISE Dollar", "risk": "low", "coinId": "m-m0", "depType": "wrapper" },
       "sourceUrls": ["https://docs.risechain.com/docs/rise-evm/usdr", "https://docs.m0.org/resources/addresses/m0-platform", "https://explorer.risechain.com/api/v2/smart-contracts/0xf7f9638cb444D65e5A40bF5ff98ebE4ff319F04E"],
-      "rpcUrl": "https://rpc.risechain.com"
+      "rpcUrl": "https://rpc.risechain.com",
+      "holderExit": {
+        "tokenAddress": "0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "outputCoinId": "wm-m0"
+      }
     }
   },
   "id": "usdr-rise",

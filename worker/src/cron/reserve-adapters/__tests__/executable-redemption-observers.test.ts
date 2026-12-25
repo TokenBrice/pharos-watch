@@ -28,15 +28,21 @@ import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-f
 import { erc20Abi, erc4626Abi } from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-abis";
 import { EARN_PROTOCOL_CONFIG_ABI, EARN_VALIDATOR_ABI, EARN_VAULT_ABI } from "../../../lib/redemption-backstop-capacity/observers/ember-eearn-observer";
 import { NOON_SUSN_VAULT_ABI, NOON_SUSN_WITHDRAWAL_HANDLER_ABI } from "../../../lib/redemption-backstop-capacity/observers/noon-susn-observer";
-import lidoPin from "./fixtures/lido-earnusd-pinned-state.json";
+interface LidoPinFixture {
+  blockNumber: number;
+  blockTimestamp: number;
+  identities: Record<string, { address: string; codeHash: string; implementationAddress: string; implementationCodeHash: string }>;
+  reads: Array<{ name: string; func: string; raw: string }>;
+}
+const lidoPin = readGzipJsonFixture<LidoPinFixture>(new URL("./fixtures/lido-earnusd-pinned-state.json.gz", import.meta.url));
 import { EvmCodeIdentityError } from "../../../lib/evm-code-identity-error";
 import { uint256Observation } from "../../../lib/reserve-observation/evm-observation-plan";
 import type { AdapterContext } from "../types";
 import { expectRecentPinRouting } from "../../../test-helpers/recent-pin-routing";
 import { observeSaturnV2Queue } from "../../../lib/redemption-backstop-capacity/observers/saturn-v2-queue-observer";
 import { observeApyusdUnlockReceipt } from "../../../lib/redemption-backstop-capacity/observers/apyusd-unlock-receipt-observer";
-import monetrix from "./fixtures/monetrix-observer-pinned.json";
-import saturn from "./fixtures/saturn-observer-pinned.json";
+const monetrix = readGzipJsonFixture<Fixture>(new URL("./fixtures/monetrix-observer-pinned.json.gz", import.meta.url));
+const saturn = readGzipJsonFixture<Fixture>(new URL("./fixtures/saturn-observer-pinned.json.gz", import.meta.url));
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";

@@ -95,6 +95,34 @@
         "surface:27e5204b918e6c03113a861d"
       ],
       "rationale": "No executable redemption capacity bound, daily liquidity cap, or funded cash floor is published for the direct institutional M (M0) offchain-issuer redemption route. M0's MinterGateway documentation confirms that on-chain burnM(minter, amount) only reduces a Minter's $M debt obligation while backing U.S. Treasury collateral is held off-chain in Minter SPVs; on-chain collateral attestations are reserve-backing telemetry rather than executable USD payout capacity. M0's Liquidity documentation states that primary-market direct redemption requires onboarding with an Issuer and that Onchain Orchestration relies on dynamic solver quotes without a published aggregate capacity floor. Minter One Ltd (MXON) Website Terms of Use (March 2026, Section 2) explicitly state that \"Any services provided by Minter One will be subject to separate written agreements entered into between Minter One and the relevant counterparty\" and publish no redemption capacity schedule."
+    },
+    {
+      "_order": 2379,
+      "id": "sw3-3a1-20261225-m-m0-exit-settlement",
+      "assetId": "m-m0",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:m-m0:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Direct institutional M redemption through Minter One (MXON) is governed exclusively by private bilateral written agreements with no published settlement timeline, cut-off, or maximum completed-payout SLA. M0 Swap Facility and Limit Order Protocol are distinct extension-level / solver routes, not direct M fiat redemption.",
+      "sourcesRefs": [
+        "source:31054fea31958c70e29bd2af",
+        "source:a7e3049183f131ddafcc869c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8664955c3af03f16b474ffa8",
+        "surface:27e5204b918e6c03113a861d",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:210e8bc42bd3cd91f53547f3"
+      ]
     }
   ],
   "sourceObservations": [
@@ -157,6 +185,30 @@
         "excerpt": "Nothing on this Website constitutes an offer or solicitation to provide services, and no binding agreement is created by use of the Website or submission of the contact form. Any services provided by Minter One will be subject to separate written agreements entered into between Minter One and the relevant counterparty.",
         "assertion": "MXON (Minter One) places all institutional issuance and redemption services under private bilateral agreements and discloses no public redemption capacity bound."
       }
+    },
+    {
+      "_order": 3445,
+      "id": "source:31054fea31958c70e29bd2af",
+      "value": {
+        "url": "https://www.mxon.co/terms-of-use",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Section 1 & Section 2 (Last updated: March 2026)",
+        "excerpt": "Minter One's services are currently offered only to organisations. ... Nothing on this Website constitutes an offer or solicitation to provide services, and no binding agreement is created by use of the Website or submission of the contact form. Any services provided by Minter One will be subject to separate written agreements entered into between Minter One and the relevant counterparty.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for m-m0."
+      }
+    },
+    {
+      "_order": 3446,
+      "id": "source:a7e3049183f131ddafcc869c",
+      "value": {
+        "url": "https://docs.m0.org/build/accessing-liquidity",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Primary Market Liquidity (Direct with Issuers)",
+        "excerpt": "For large-scale minting/redeeming of your stablecoin extension directly against supported stablecoins or USD. This involves an onboarding process with the Issuer of the desired stablecoin.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for m-m0."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -179,6 +231,16 @@
       "_order": 3816,
       "id": "surface:f2f6e2f849b274a743c3cd9e",
       "value": "https://docs.m0.org/raw/api-reference/protocol/recipes/network-supply.md"
+    },
+    {
+      "_order": 4017,
+      "id": "surface:8664955c3af03f16b474ffa8",
+      "value": "https://www.mxon.co/"
+    },
+    {
+      "_order": 4018,
+      "id": "surface:210e8bc42bd3cd91f53547f3",
+      "value": "https://www.m0.org/faq"
     }
   ]
 }

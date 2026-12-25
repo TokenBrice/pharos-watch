@@ -1228,18 +1228,27 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     ],
   }),
   "usdv-delpho": defineQueueRedeemConfig({
-    outputAssetType: "mixed-collateral",
-    outputAssets: ["asset:usdc", "asset:usdt"],
+    outputAssetType: "stable-basket",
+    outputAssets: ["usdc-circle", "usdt-tether"],
     settlementModel: "days",
     executionModel: "rules-based-nav",
     capacityModel: { kind: "unquantified" },
     costModel: {
       ...documentedVariableFee(
-        "0.20% redemption fee for the Stablecoin market (USDC/USDT0) and 0.50% for the HYPE/kHYPE market; the separate 25 bps USDC PSM is outside this queued route.",
+        "0.20% redemption fee for the Stablecoin market (USDC/USDT0, mapped by outputAssets); the separate HYPE/kHYPE market pays kHYPE/WHYPE at 0.50%, and the separate 25 bps USDC PSM is outside this queued route.",
         "formula",
       ),
       feeBpsMin: 20,
       feeBpsMax: 50,
+    },
+    v9RouteReviewTerms: {
+      settlementModel: "days",
+      settlementDelaySec: 172_800,
+      reviewedAt: "2026-12-22",
+      docs: [
+        sourceRef("Delpho redemptions and the peg documentation", "https://delpho.gitbook.io/delpho-docs/how-delpho-works/redemptions-and-the-peg", ["route", "settlement"]),
+        sourceRef("Delpho parameters documentation", "https://delpho.gitbook.io/delpho-docs/parameters", ["settlement", "fees"]),
+      ],
     },
     reviewedAt: "2026-12-22",
     docs: [
@@ -1256,8 +1265,9 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       ]),
     ],
     notes: [
-      "Any USDV holder may queue direct market redemptions on a 24-hour epoch cycle; requests in the final 12 hours of an epoch settle in the next epoch (up to ~48 hours).",
-      "Per-24h caps apply (Stablecoin market: 5 to 50,000 USDV/tx, 150,000/wallet, 250,000 global; HYPE market: 100 to 10,000 USDV/tx, 50,000/wallet and global). A separate USDC PSM (25 bps) serves instant exits only up to its idle HyperEVM buffer (~$20.9K at the 2026-11-27 review).",
+      "outputAssets (usdc-circle, usdt-tether) is scoped to the Stablecoin market (HyperEVM USDC and USDT0); the separate HYPE/kHYPE market pays HYPE/kHYPE collateral and is not covered by this stable-basket output mapping.",
+      "Any USDV holder may queue direct market redemptions on a 24-hour epoch cycle (epochDuration = 86,400s, withdrawalRequestCutoff = 43,200s, withdrawalWaitEpochs = 1); requests in the final 12 hours of an epoch settle in the next epoch (maximum 48 hours = 172,800s).",
+      "Per-24h caps apply (Stablecoin market: 5 to 50,000 USDV/tx, 150,000/wallet, 250,000 global; HYPE market: 100 to 10,000 USDV/tx, 50,000/wallet and global). A separate USDC PSM (25 bps, 10,000 USDV/day cap) is outside this queued route.",
       "Redemption fills only against positions in the chosen market; the HYPE/kHYPE market had one borrower, owing 3,000 USDV against kHYPE, at the 2026-12-24 check.",
     ],
   }),

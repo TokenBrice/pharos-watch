@@ -125,6 +125,39 @@
         "surface:b2cfe898595d97615ef38523"
       ],
       "rationale": "The issuer documents A7A5 corporate sales after compliance and bank-account linkage and publishes \"до 600 тыс/мес в каждую сторону\" for the PSB MIR retail card branch. That retail monthly ceiling (currency unspecified in the bullet) is not the corporate route's issuer-wide funded executable capacity; the searched surfaces publish no such funded amount or guaranteed aggregate throughput."
+    },
+    {
+      "_order": 2290,
+      "id": "sw3-3a1-20261225-a7a5-old-vector-exit-settlement",
+      "assetId": "a7a5-old-vector",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:a7a5-old-vector:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "A7A5 User Agreement sections 3.6, 5.2, and 5.6 restrict execution to participating bank working days/hours, require operator receipt confirmation before the payment agent transfers RUB, and reserve unilateral changes to methods, limits, and terms without publishing any maximum settlement SLA or bank-credit deadline. The relocated English GitBook sell guides (individuals and legal entities), FAQ, and Terms of Use likewise omit any completion timeframe.",
+      "sourcesRefs": [
+        "source:dc1aafb3d6ba8dd229175813",
+        "source:f69c6ea08d369d40d4315a6b",
+        "source:dd5eef8d4dd0155aff902176"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2ff17d5497786ebfe9f116d4",
+        "surface:d35f74716ec53b3a6315f4c7",
+        "surface:398c5aec40eabbd97da0c134",
+        "surface:73b2148aaed6e985a340987c",
+        "surface:1f71f7e4e2214434b0360d88",
+        "surface:afaa682c55f00429a7b534aa",
+        "surface:25109697ce1c7b7ff68e5169",
+        "surface:1933bb0868c5c0311b8ba2ae"
+      ]
     }
   ],
   "sourceObservations": [
@@ -283,6 +316,42 @@
         "excerpt": "0x6fA0BE17e4beA2fCfA22ef89BF8ac9aab0AB0fc9",
         "assertion": "The issuer separately identifies the tracked Ethereum A7A5 deployment and wA7A5."
       }
+    },
+    {
+      "_order": 3302,
+      "id": "source:dc1aafb3d6ba8dd229175813",
+      "value": {
+        "url": "https://www.a7a5.io/User%20agreement.pdf",
+        "observedAt": "2026-12-25T19:18:00Z",
+        "datumAsOf": null,
+        "location": "Sections 3.6, 5.2, 5.6",
+        "excerpt": "3.6. Исполнение поручений и заявок Пользователя по операциям, связанным с Предложением, может быть ограничено Рабочими днями и часами, в которые банки, участвующие в операциях, совершают платежи. ... 5.2. После подтверждения Оператором получения А7А5 Платежный агент осуществляет в рамках поручения Пользователя соответствующий перевод на реквизиты, указанные Пользователем. ... 5.6. Способы и условия проведения операций по купле-продаже А7А5, включая используемые платёжные и технологические решения, возможные лимиты и ограничения, могут изменяться и (или) ограничиваться с учётом фактической ситуации, требований применимого регулирования, а также требований Платежного агента и Оператора.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for a7a5-old-vector."
+      }
+    },
+    {
+      "_order": 3303,
+      "id": "source:f69c6ea08d369d40d4315a6b",
+      "value": {
+        "url": "https://docs-en.a7a5.tech/how-to-sell-a7a5/for-legal-entities.md",
+        "observedAt": "2026-12-25T19:18:00Z",
+        "datumAsOf": null,
+        "location": "Steps 1-7 (For Legal Entities)",
+        "excerpt": "Once you have sent the tokens, click the \"I Have Transferred\" button. Legal entities that are residents of the Russian Federation can sell A7A5 through a non-resident broker.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for a7a5-old-vector."
+      }
+    },
+    {
+      "_order": 3304,
+      "id": "source:dd5eef8d4dd0155aff902176",
+      "value": {
+        "url": "https://docs-en.a7a5.tech/how-to-sell-a7a5/for-individuals.md",
+        "observedAt": "2026-12-25T19:18:00Z",
+        "datumAsOf": null,
+        "location": "Section 1 (Direct Sale on the Website)",
+        "excerpt": "6. Payment Receipt: Once the order has been successfully processed, the funds will be credited to the specified bank card.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for a7a5-old-vector."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -365,6 +434,36 @@
       "_order": 3582,
       "id": "surface:b2cfe898595d97615ef38523",
       "value": "https://docs.a7a5.tech/znakomstvo-s-a7a5/adresa-smart-kontraktov.md"
+    },
+    {
+      "_order": 3909,
+      "id": "surface:2ff17d5497786ebfe9f116d4",
+      "value": "https://www.a7a5.io/User%20agreement.pdf"
+    },
+    {
+      "_order": 3910,
+      "id": "surface:398c5aec40eabbd97da0c134",
+      "value": "https://docs-en.a7a5.tech/how-to-sell-a7a5/for-individuals.md"
+    },
+    {
+      "_order": 3911,
+      "id": "surface:73b2148aaed6e985a340987c",
+      "value": "https://docs-en.a7a5.tech/how-to-sell-a7a5/for-legal-entities.md"
+    },
+    {
+      "_order": 3912,
+      "id": "surface:afaa682c55f00429a7b534aa",
+      "value": "https://docs-en.a7a5.tech/legal/user-agreement.md"
+    },
+    {
+      "_order": 3913,
+      "id": "surface:25109697ce1c7b7ff68e5169",
+      "value": "https://docs-en.a7a5.tech/introduction-to-a7a5/faq.md"
+    },
+    {
+      "_order": 3914,
+      "id": "surface:1933bb0868c5c0311b8ba2ae",
+      "value": "https://www.a7a5.io/"
     }
   ]
 }

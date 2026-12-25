@@ -59,6 +59,102 @@
         "surface:d97f9aaef17693931975acf3"
       ],
       "rationale": "System-wide oracle tier cannot be established from the configurable reference bot. Site, whitepaper/legal notes, FAQ, reserve transparency and linked source disclose independent market makers but not an exhaustive active operator/version/feed/fallback census. Reference MEXC/CoinEx code is available; it does not attest deployed configurations across every active pricing path."
+    },
+    {
+      "_order": 2327,
+      "id": "sw3-3a1-20261225-fusd-freedom-dollar-exit-settlement",
+      "assetId": "fusd-freedom-dollar",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:fusd-freedom-dollar:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Scoped to the active offchain-issuer route (redemption:fusd-freedom-dollar:offchain-issuer): Freedom Swap uses an off-chain operator relay after Zano deposit confirmation (quoting ~20 bps on DAI/USDC alongside the visible $48,705 vaultContractV2 balance) with no binding maximum settlement SLA. API documentation notes that when payoutsPaused is enabled deposits queue indefinitely, and requests above automated caps are settled manually.",
+      "sourcesRefs": [
+        "source:09c3c6d7660be5515e1715f3",
+        "source:1f985533cffb4cf97e17fa74",
+        "source:b813f6941045d1a034cb98e8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15ce41aea9c746b724aa30",
+        "surface:d96243d9e4229b8d767215e5",
+        "surface:0539302a6c685a726be6357f",
+        "surface:443e1d4c9513b60eaef20db8",
+        "surface:2ff3c84d61b3f798413550e7",
+        "surface:4dc7556bc8e1d56efb5cfa56",
+        "surface:0e38265faf79dce2fdd0e194"
+      ]
+    },
+    {
+      "_order": 2328,
+      "id": "sw3-3a1-20261225-fusd-freedom-dollar-exit-cost",
+      "assetId": "fusd-freedom-dollar",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:fusd-freedom-dollar:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Scoped to the active offchain-issuer route (redemption:fusd-freedom-dollar:offchain-issuer): Freedom Swap publishes no binding fee ceiling. Live /api/rates and /api/fee-estimate quote ~20 bps (buy=1.002; 10,000 fUSD -> 9,979.98 and 100,000 fUSD -> 99,800.34 ETH DAI/USDC plus Ethereum payout gas of 150,000 gas * gasPrice * 1.25), while the visible Ethereum vaultContractV2 holds $48,705 ($48,705.47 at block 26709373). Operator rates are dynamically configurable off-chain with no contractual or smart-contract fee cap.",
+      "sourcesRefs": [
+        "source:09c3c6d7660be5515e1715f3",
+        "source:1f985533cffb4cf97e17fa74",
+        "source:b813f6941045d1a034cb98e8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15ce41aea9c746b724aa30",
+        "surface:d96243d9e4229b8d767215e5",
+        "surface:0539302a6c685a726be6357f",
+        "surface:443e1d4c9513b60eaef20db8",
+        "surface:2ff3c84d61b3f798413550e7",
+        "surface:4dc7556bc8e1d56efb5cfa56",
+        "surface:0e38265faf79dce2fdd0e194"
+      ]
+    },
+    {
+      "_order": 2329,
+      "id": "sw3-3a1-20261225-fusd-freedom-dollar-exit-capacity",
+      "assetId": "fusd-freedom-dollar",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:fusd-freedom-dollar:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Scoped to the active offchain-issuer route (redemption:fusd-freedom-dollar:offchain-issuer): no standing maximum DAI/USDC payout capacity or committed facility limit is published. At Ethereum block 26709373, the visible vaultContractV2 held $48,705 ($48,665.80 DAI + $39.20 USDC + $0.47 USDT, plus $39.39 DAI in bridgeContract), yet /api/fee-estimate quoted 100,000 fUSD -> 99,800.34 DAI/USDC at ~20 bps, demonstrating reliance on undisclosed off-chain liquidity replenishment with no binding fee ceiling or whole-facility capacity bound.",
+      "sourcesRefs": [
+        "source:09c3c6d7660be5515e1715f3",
+        "source:1f985533cffb4cf97e17fa74",
+        "source:b813f6941045d1a034cb98e8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15ce41aea9c746b724aa30",
+        "surface:d96243d9e4229b8d767215e5",
+        "surface:0539302a6c685a726be6357f",
+        "surface:443e1d4c9513b60eaef20db8",
+        "surface:2ff3c84d61b3f798413550e7",
+        "surface:4dc7556bc8e1d56efb5cfa56",
+        "surface:0e38265faf79dce2fdd0e194"
+      ]
     }
   ],
   "sourceObservations": [
@@ -84,6 +180,42 @@
         "location": "Repository description",
         "excerpt": "Each bot operates independently, using on-chain reserves and open-source logic to stabilize price and further decentralize the fUSD ecosystem.",
         "assertion": "Reference source is not a complete live operator/version/feed/fallback inventory."
+      }
+    },
+    {
+      "_order": 3374,
+      "id": "source:09c3c6d7660be5515e1715f3",
+      "value": {
+        "url": "https://freedomswap.com/docs/freedom-swap-api.md",
+        "observedAt": "2026-12-25T19:10:35Z",
+        "datumAsOf": null,
+        "location": "Freedom Swap API documentation",
+        "excerpt": "USDC/DAI are exact (no pool leg). Every payout to Ethereum, Tron or Solana carries its Ethereum gas, deducted from the amount and shown in bridgeFee (150,000 gas for USDC or DAI). payoutsPaused — deposits are still accepted but payouts queue.",
+        "assertion": "Documents operator-relayed offchain-issuer payout mechanics, gas deduction, and indefinite queueing when payoutsPaused is active, with no contractual fee ceiling, capacity commitment, or maximum settlement SLA."
+      }
+    },
+    {
+      "_order": 3375,
+      "id": "source:1f985533cffb4cf97e17fa74",
+      "value": {
+        "url": "https://freedomswap.com/api/rates",
+        "observedAt": "2026-12-25T19:10:40Z",
+        "datumAsOf": null,
+        "location": "Live /api/rates quote parameters",
+        "excerpt": "buy: 1.002, sell: 0.998, emergencyStop: false, payoutsPaused: false, feeCapThreshold: 10000, maxZanoSwapFusd: 5308.23, maxBtcWithdrawalFusd: 10000, maxXmrWithdrawalFusd: 1000",
+        "assertion": "Live quote reflects ~20 bps operator spread (buy=1.002) and off-chain mutable parameters without a binding fee ceiling, whole-facility DAI/USDC capacity guarantee, or settlement deadline."
+      }
+    },
+    {
+      "_order": 3376,
+      "id": "source:b813f6941045d1a034cb98e8",
+      "value": {
+        "url": "https://etherscan.io/address/0x4d6547cE1f04A4722799b429978b5a0a1Ed97fEe",
+        "observedAt": "2026-12-25T19:11:35Z",
+        "datumAsOf": null,
+        "location": "Ethereum block 26709373 (vaultContractV2 balances)",
+        "excerpt": "vaultContractV2 held 48,665.80 DAI + 39.20 USDC + 0.47 USDT ($48,705.47) at Ethereum block 26709373 (0x69920112...)",
+        "assertion": "Visible on-chain vault holds $48,705 in stablecoins while /api/fee-estimate quotes 100,000 fUSD -> 99,800.34 DAI/USDC (~20 bps), confirming unverified off-chain fulfillment beyond the visible vault."
       }
     }
   ],
@@ -122,6 +254,36 @@
       "_order": 1435,
       "id": "surface:d97f9aaef17693931975acf3",
       "value": "https://raw.githubusercontent.com/freedomdollar/market-making-node/ae474128aa43ad03c293d52b8d042fe6d1866df9/src/main/java/com/zanable/marketmaking/bot/services/ZanoPriceService.java"
+    },
+    {
+      "_order": 3961,
+      "id": "surface:9d15ce41aea9c746b724aa30",
+      "value": "https://freedomswap.com/docs/freedom-swap-api.md"
+    },
+    {
+      "_order": 3962,
+      "id": "surface:d96243d9e4229b8d767215e5",
+      "value": "https://freedomswap.com/api/rates"
+    },
+    {
+      "_order": 3963,
+      "id": "surface:0539302a6c685a726be6357f",
+      "value": "https://freedomswap.com/api/application-data"
+    },
+    {
+      "_order": 3964,
+      "id": "surface:443e1d4c9513b60eaef20db8",
+      "value": "https://freedomswap.com/api/withdrawal-tokens"
+    },
+    {
+      "_order": 3965,
+      "id": "surface:2ff3c84d61b3f798413550e7",
+      "value": "https://freedomswap.com/api/fee-estimate"
+    },
+    {
+      "_order": 3966,
+      "id": "surface:0e38265faf79dce2fdd0e194",
+      "value": "https://etherscan.io/address/0x4d6547cE1f04A4722799b429978b5a0a1Ed97fEe"
     }
   ]
 }

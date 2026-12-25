@@ -1,4 +1,5 @@
 // Nightly tier: PR coverage retained by shared/lib/__tests__/live-reserve-adapters-schemas.test.ts
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { describe, expect, it, vi } from "vitest";
 import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveWarning } from "@shared/types/live-reserves";
 import {
@@ -291,8 +292,7 @@ const EXPECTED_DIRECT_ASSET_RISK = {
 
 type CanonicalDirectAsset = keyof typeof EXPECTED_DIRECT_ASSET_RISK;
 
-import fraxBalanceSheetFixture from "./fixtures/frax-balance-sheet.json";
-const FRAX_BALANCE_SHEET_FIXTURE = fraxBalanceSheetFixture as unknown as FraxBalanceSheetResponse;
+const FRAX_BALANCE_SHEET_FIXTURE = readGzipJsonFixture<FraxBalanceSheetResponse>(new URL("./fixtures/frax-balance-sheet.json.gz", import.meta.url));
 
 /**
  * Slice label -> direct asset the label reports. Adapters label a reserve row

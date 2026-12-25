@@ -272,12 +272,13 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       routeId: "redemption:vnxau-vnx:offchain-issuer",
       channel: "VNX legacy vnx.li issuer-platform exchange",
       suspendedAt: "2026-06-30",
-      reviewedAt: "2026-10-02",
+      reviewedAt: "2026-12-24",
       reviewer: "BuildRailSuspension",
-      reason: "VNX's June 19 notice suspended exchange operations on the legacy vnx.li platform from June 30, 2026 at 18:00 CET; the remaining-balance withdrawal window ended July 31 at 18:00 CET. This removes only that channel's credit, not VNXAU holder rights or other market and issuer channels.",
+      reason: "VNX's June 19 notice suspended exchange operations on the legacy vnx.li platform from June 30, 2026 at 18:00 CET (with balance withdrawals through July 31), and VNX's December 7 notice announced that the legacy platform closed on 16 December 2026. This removes only that legacy channel's credit, not VNXAU holder rights or other market and issuer channels.",
       sources: [
         { url: "https://vnx.li/blog", quote: "Please be informed that exchange operations on the VNX platform, available at vnx.li, will be suspended as of June 30, 2026, at 18:00 CET." },
         { url: "https://vnx.li/blog", quote: "After the suspension of exchange operations, clients will still be able to withdraw their remaining balances to their whitelisted wallets or bank accounts until July 31, at 18:00 CET." },
+        { url: "https://vnx.li/news/vnx-platform-closure.html", quote: "Published Dec 7, 2026 | Closure date Dec 16, 2026. This follows our notice of 19 June 2026 announcing the suspension of platform services as of 30 June 2026, at 18:00 CET." },
         { url: "https://vnx.li/vnxau", quote: "VNX Commodities AG does not offer VNXAU to the public and does not provide purchase, sale, exchange, custody or trading services in relation to VNXAU." },
       ],
     },
@@ -289,6 +290,11 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
       sourceRef(
         "VNX platform suspension notice",
         "https://vnx.li/blog",
+        ["route", "access", "settlement"],
+      ),
+      sourceRef(
+        "VNX legacy platform closure notice (published December 7, 2026)",
+        "https://vnx.li/news/vnx-platform-closure.html",
         ["route", "access", "settlement"],
       ),
       sourceRefRouteCapacityAccess("VNX Gold executive summary", "https://web.archive.org/web/20260715010128/https://vnx.gitbook.io/vnx-platform/vnx-gold/executive-summary"),
@@ -632,11 +638,11 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
     },
     costModel: {
       ...documentedVariableFee(
-        "Schedule A charges a $200 application fee plus 10% for physical vault collection (minimum 1 troy oz bar) or 10.7% for digital stablecoin redemption; customer bears collection transport, insurance, taxes, gas, and 10 bps on-chain transfer tax.",
+        "Schedule A charges a $200 application fee plus 10% for physical vault collection (minimum 1 troy oz bar) or 10.7% in Terms v4.0 / 11.5% in Doma's live fee API (10% redemption fee + 0.8% commodity discount + 0.7% digital charge) for digital stablecoin redemption; customer bears collection transport, insurance, taxes, gas, and 10 bps on-chain transfer tax separately.",
         "formula",
       ),
       feeBpsMin: 1000,
-      feeBpsMax: 1070,
+      feeBpsMax: 1150,
       feeComponents: [{ currency: "USD", terms: { flatAmount: 200 } }],
     },
     docs: [
@@ -694,11 +700,11 @@ export const COMMODITY_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopConfig
     },
     costModel: {
       ...documentedVariableFee(
-        "Schedule A charges a $200 application fee plus 10% for physical vault collection (minimum 100 troy oz bar) or 10.7% for digital stablecoin redemption; customer bears collection transport, insurance, taxes, gas, and 10 bps on-chain transfer tax.",
+        "Schedule A charges a $200 application fee plus 10% for physical vault collection (minimum 100 troy oz bar) or 10.7% in Terms v4.0 / 11.5% in Doma's live fee API (10% redemption fee + 0.8% commodity discount + 0.7% digital charge) for digital stablecoin redemption; customer bears collection transport, insurance, taxes, gas, and 10 bps on-chain transfer tax separately.",
         "formula",
       ),
       feeBpsMin: 1000,
-      feeBpsMax: 1070,
+      feeBpsMax: 1150,
       feeComponents: [{ currency: "USD", terms: { flatAmount: 200 } }],
     },
     docs: [

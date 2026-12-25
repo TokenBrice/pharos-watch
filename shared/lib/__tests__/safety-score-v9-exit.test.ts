@@ -1,3 +1,4 @@
+import { buildFluidLiquidityLayerResourceKey } from "../measured-execution-deployment-policies";
 import { describe, expect, it } from "vitest";
 import { loadV9MethodologyPolicy, V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import type { V9AssetFactsBase } from "../../types/safety-score-v9-facts";
@@ -51,64 +52,21 @@ const evalRoutes = (
 ) => evaluateV9Exit({ circulatingUsd: 20_000_000, ...extra, routes }, policy);
 const stressReq = (supply: number | null) => selectV9ExitStressRequest(supply, P);
 
-function certificateRoute(options: {
-  routeKey?: string;
-  certification: "exact-lower-bound" | "exact-complete";
-  physicalResourceKeys?: string[];
-  requestedNotionalUsd?: number;
-  executionCostBps?: number;
-  modelConfidence?: V9ExitEvaluationRoute["modelConfidence"];
-  rawUnits?: string;
-}) {
-  const review = validateExitExecutionModelReviews(executionReviews, P)
-    .find((entry) => entry.identity.assetId === "susds-sky")!;
-  const clockSec = Math.ceil(Date.parse(review.reviewedAt) / 1000);
-  const model = P.policy.semantic.exit.executionModels[review.modelId]!;
-  const requestedNotionalUsd = options.requestedNotionalUsd ?? 100_000;
-  const executionCostBps = options.executionCostBps ?? 200;
-  const requestedRawInput = (BigInt(requestedNotionalUsd) * 10n ** BigInt(review.producer.inputDecimals)).toString();
-  const certificate = makeExecutionCertificate();
-  Object.assign(certificate, {
-    modelId: review.modelId, identity: review.identity, holder: review.holder,
-    reviewDigest: exitExecutionReviewDigest(review), observedAtSec: clockSec,
-    sourceMaxAgeSec: model.sourceMaxAgeSec, priceMaxAgeSec: model.priceMaxAgeSec,
-  });
+function certificateRoute(o: { routeKey?: string; certification: "exact-lower-bound" | "exact-complete"; physicalResourceKeys?: string[]; requestedNotionalUsd?: number; executionCostBps?: number; modelConfidence?: V9ExitEvaluationRoute["modelConfidence"]; rawUnits?: string }) {
+  const review = validateExitExecutionModelReviews(executionReviews, P).find((e) => e.identity.assetId === "susds-sky")!;
+  const clockSec = Math.ceil(Date.parse(review.reviewedAt) / 1000), model = P.policy.semantic.exit.executionModels[review.modelId]!;
+  const requestedNotionalUsd = o.requestedNotionalUsd ?? 100_000, executionCostBps = o.executionCostBps ?? 200;
+  const requestedRawInput = (BigInt(requestedNotionalUsd) * 10n ** BigInt(review.producer.inputDecimals)).toString(), certificate = makeExecutionCertificate();
+  Object.assign(certificate, { modelId: review.modelId, identity: review.identity, holder: review.holder, reviewDigest: exitExecutionReviewDigest(review), observedAtSec: clockSec, sourceMaxAgeSec: model.sourceMaxAgeSec, priceMaxAgeSec: model.priceMaxAgeSec });
   certificate.source.timestamp = clockSec;
   certificate.observationGenerationId = domainDigest("safety-score-v10.exit-execution-source.v1", certificate.source);
-  Object.assign(certificate.inputReference, {
-    assetKey: review.identity.assetId, deployment: review.identity.deployment,
-    decimals: review.producer.inputDecimals, observedAtSec: clockSec,
-  });
-  certificate.inputGenerationId = exitExecutionInputGenerationId(
-    review.identity.assetId, { requestedNotionalUsd, maxCostBps: 200 }, certificate.inputReference,
-  );
-  certificate.gates = model.requiredGates.map((gateId) => ({
-    gateId, verdict: "passed", evidenceId: `observed:${gateId}`, observedAtSec: clockSec, reason: null,
-  }));
+  Object.assign(certificate.inputReference, { assetKey: review.identity.assetId, deployment: review.identity.deployment, decimals: review.producer.inputDecimals, observedAtSec: clockSec });
+  certificate.inputGenerationId = exitExecutionInputGenerationId(review.identity.assetId, { requestedNotionalUsd, maxCostBps: 200 }, certificate.inputReference);
+  certificate.gates = model.requiredGates.map((gateId) => ({ gateId, verdict: "passed", evidenceId: `observed:${gateId}`, observedAtSec: clockSec, reason: null }));
   const point = certificate.points[0]!;
-  point.certification = options.certification;
-  Object.assign(point, {
-    requestedNotionalUsd, executableUsd: requestedNotionalUsd,
-    executionCostBps, allInCostBps: executionCostBps,
-    requestedRawInput, executedRawInput: requestedRawInput, fees: [],
-  });
-  Object.assign(point.outputs[0]!, {
-    assetKey: review.identity.outputAssetKeys[0],
-    deployment: `${review.producer.chain}:${review.producer.outputToken}`,
-    decimals: review.producer.outputDecimals, observedAtSec: clockSec,
-    rawUnits: options.rawUnits ?? (BigInt(requestedNotionalUsd) * 98n * 10n ** BigInt(review.producer.outputDecimals) / 100n).toString(),
-  });
-  return {
-    assetId: review.identity.assetId, clockSec, certificate,
-    route: route({
-      ...(options.routeKey ? { routeKey: options.routeKey } : {}),
-      executionModelId: certificate.modelId, executionCertificate: certificate,
-      modelConfidence: options.modelConfidence ?? "medium", observationConfidence: "medium",
-      coverageClass: options.certification,
-      capacityCurve: [pt(point.requestedNotionalUsd, point.executableUsd, executionCostBps, point.maxCostBps)],
-      ...(options.physicalResourceKeys ? { physicalResourceKeys: options.physicalResourceKeys } : {}),
-    }),
-  };
+  Object.assign(point, { certification: o.certification, requestedNotionalUsd, executableUsd: requestedNotionalUsd, executionCostBps, allInCostBps: executionCostBps, requestedRawInput, executedRawInput: requestedRawInput, fees: [] });
+  Object.assign(point.outputs[0]!, { assetKey: review.identity.outputAssetKeys[0], deployment: `${review.producer.chain}:${review.producer.outputToken}`, decimals: review.producer.outputDecimals, observedAtSec: clockSec, rawUnits: o.rawUnits ?? (BigInt(requestedNotionalUsd) * 98n * 10n ** BigInt(review.producer.outputDecimals) / 100n).toString() });
+  return { assetId: review.identity.assetId, clockSec, certificate, route: route({ ...(o.routeKey ? { routeKey: o.routeKey } : {}), executionModelId: certificate.modelId, executionCertificate: certificate, modelConfidence: o.modelConfidence ?? "medium", observationConfidence: "medium", coverageClass: o.certification, capacityCurve: [pt(point.requestedNotionalUsd, point.executableUsd, executionCostBps, point.maxCostBps)], ...(o.physicalResourceKeys ? { physicalResourceKeys: o.physicalResourceKeys } : {}) }) };
 }
 
 function expectMissingRoute(result: V9ExitEvaluationResult) {
@@ -337,231 +295,77 @@ describe("Exit circulating amount admission", () => {
 });
 
 describe("evaluateV9Exit", () => {
-  it.each(["missing-supply", "stale-supply", "unusable-supply"] as const)(
-    "retains %s sizing uncertainty independently of route evidence",
-    (sizingUncertaintyReason) => {
-      const result = evalRoutes([route()], { circulatingUsd: null, supplyObservedAtSec: 1_700_000_000, sizingUncertaintyReason });
-      expect(result.stressRequest).toMatchObject({ requestedNotionalUsd: 25_000_000, supplyObservedAtSec: 1_700_000_000, sizingUncertaintyReason });
-      expect(result.routes).toHaveLength(1);
-    },
-  );
-
-  it("distinguishes a cost rejection from contradictory depth on a larger request", () => {
-    const request = stressReq(20_000_000);
-    const small = pt(100_000, 100_000);
-    const larger = pt(25_000_000, 0);
-    expect(resolveV9ExitCapacityAtRequest([larger, small], request)).toBeNull();
-    expect(resolveV9ExitCapacityAtRequest([{ ...larger, executionCostBps: 201 }, small], request)?.executableUsd).toBe(100_000);
+  it.each(["missing-supply", "stale-supply", "unusable-supply"] as const)("retains %s sizing uncertainty independently of route evidence", (sizingUncertaintyReason) => {
+    const r = evalRoutes([route()], { circulatingUsd: null, supplyObservedAtSec: 1_700_000_000, sizingUncertaintyReason });
+    expect(r.stressRequest).toMatchObject({ requestedNotionalUsd: 25_000_000, supplyObservedAtSec: 1_700_000_000, sizingUncertaintyReason });
+    expect(r.routes).toHaveLength(1);
   });
 
-  it("lets a complete 1:1 redemption route support a strong exit score despite absent DEX depth", () => {
-    const result = evalRoutes([route()]);
-    expect(result.primaryRouteKey).toBe("redemption:issuer");
-    expect(result.score).toBeGreaterThanOrEqual(90);
+  it("handles cost rejection, 1:1 redemption, terms gaps, measured zeros, institutional access, and score-25 floor", () => {
+    const req = stressReq(20_000_000), small = pt(100_000, 100_000), larger = pt(25_000_000, 0);
+    expect([resolveV9ExitCapacityAtRequest([larger, small], req), resolveV9ExitCapacityAtRequest([{ ...larger, executionCostBps: 201 }, small], req)?.executableUsd]).toEqual([null, 100_000]);
+    const full = evalRoutes([route()]);
+    expect([full.primaryRouteKey, full.score! >= 90]).toEqual(["redemption:issuer", true]);
+    const gapC = route({ routeKey: "redemption:terms-gap", scoreEligible: false, coverageClass: "diagnostic", evidenceKind: "documented-terms", feeEvidence: "disclosed-unquantified" });
+    const gR = evalRoutes([gapC]), gM = evalRoutes([{ ...gapC, capacityCurve: [] }]);
+    expect([gR.primaryRouteKey, gM.score, gM.primaryRouteKey]).toEqual([gapC.routeKey, 50, null]);
+    expect(gR.routes[0]).toMatchObject({ included: true, score: 70, components: { cost: 50 } });
+    const zR = evalRoutes([route({ capacityCurve: route().capacityCurve.map((p) => ({ ...p, executableUsd: 0, completionRatio: 0 })) }), route({ routeKey: "missing", capacityCurve: [], feeEvidence: "disclosed-unquantified" })]);
+    expect([zR.score, zR.primaryRouteKey]).toEqual([0, "redemption:issuer"]);
+    const inst = evalRoutes([route({ routeKey: "redemption:institutional", evidenceKind: "documented-terms", access: "issuer-api", holderEligibility: "verified-customer", settlement: "same-day", settlementDelaySec: 86_400, modelConfidence: "medium", feeEvidence: "disclosed-unquantified" })], { circulatingUsd: 1_000_000_000 });
+    expect(inst.routes[0]).toMatchObject({ components: { access: 55, cost: 50, capacity: 78.3 }, supportedComponentCeiling: 75.325, confidenceFactor: 0.85 });
+    expect(inst.routes[0]!.score).toBeCloseTo(64.02625, 10);
+    const fl = evalRoutes([route({ access: "manual", modelConfidence: "low", capacityCurve: route().capacityCurve.map((p) => ({ ...p, executionCostBps: 920 / 7 })) })]);
+    expect(fl.routes[0]!.score).toBeCloseTo(25, 10);
+    expect([fl.score, fl.primaryRouteKey !== null]).toEqual([25, true]);
   });
 
-  it("scores a reviewed terms gap with a usable curve and caps only bounded recovery", () => {
-    const candidate = route({
-      routeKey: "redemption:terms-gap", scoreEligible: false, coverageClass: "diagnostic",
-      evidenceKind: "documented-terms", feeEvidence: "disclosed-unquantified",
-    });
-    const result = evalRoutes([candidate]);
-    expect(result.primaryRouteKey).toBe(candidate.routeKey);
-    expect(result.routes[0]).toMatchObject({ included: true, score: 70, components: { cost: 50 } });
-
-    const missingCurve = evalRoutes([{ ...candidate, capacityCurve: [] }]);
-    expect(missingCurve.score).toBe(50);
-    expect(missingCurve.primaryRouteKey).toBeNull();
+  it("preserves route settlement delays and credits a 30-day queue", () => {
+    const imm = route({ routeKey: "redemption:immediate" }), nt = route({ routeKey: "redemption:near-term", settlement: "same-day", settlementDelaySec: 86_400 }), q = route({ routeKey: "redemption:queued", settlement: "queued", settlementDelaySec: 30 * 86_400 });
+    const r = evalRoutes([q, nt, imm]);
+    expect([r.stressRequest?.comparisonWindowSec, r.primaryRouteKey, r.routes.find((e) => e.routeKey === q.routeKey)!.settlementDelaySec, r.routes.find((e) => e.routeKey === nt.routeKey)?.settlementDelaySec]).toEqual([300, imm.routeKey, 30 * 86_400, 86_400]);
+    const q30 = evalRoutes([route({ routeKey: "redemption:30-day-queue", settlement: "queued", settlementDelaySec: 30 * 86_400 })]);
+    expect([q30.score! > 0, q30.primaryRouteKey, q30.routes[0]?.settlementDelaySec]).toEqual([true, "redemption:30-day-queue", 30 * 86_400]);
   });
 
-  it("does not lift a measured zero because an alternative has no usable curve", () => {
-    const measured = route({ capacityCurve: route().capacityCurve.map((p) => ({ ...p, executableUsd: 0, completionRatio: 0 })) });
-    const missing = route({ routeKey: "missing", capacityCurve: [], feeEvidence: "disclosed-unquantified" });
-    const result = evalRoutes([measured, missing]);
-    expect(result.score).toBe(0);
-    expect(result.primaryRouteKey).toBe(measured.routeKey);
-  });
-
-  it("charges institutional access once and keeps reviewed unquantified fees at unknown quality", () => {
-    const result = evalRoutes([route({
-      routeKey: "redemption:institutional", evidenceKind: "documented-terms",
-      access: "issuer-api", holderEligibility: "verified-customer",
-      settlement: "same-day", settlementDelaySec: 86_400, modelConfidence: "medium", feeEvidence: "disclosed-unquantified",
-    })], { circulatingUsd: 1_000_000_000 });
-    expect(result.routes[0]).toMatchObject({
-      components: { access: 55, cost: 50, capacity: 78.3 },
-      supportedComponentCeiling: 75.325, confidenceFactor: 0.85,
-    });
-    expect(result.routes[0]!.score).toBeCloseTo(64.02625, 10);
-  });
-
-  it("keeps a measured route score of 25 below bounded unknown rather than applying a floor", () => {
-    const result = evalRoutes([route({
-      access: "manual", modelConfidence: "low",
-      capacityCurve: route().capacityCurve.map((p) => ({ ...p, executionCostBps: 920 / 7 })),
-    })]);
-    expect(result.routes[0]!.score).toBeCloseTo(25, 10);
-    expect(result.score).toBe(25);
-    expect(result.primaryRouteKey).not.toBeNull();
-  });
-
-  it("preserves route settlement delays independently of the request window", () => {
-    const immediate = route({ routeKey: "redemption:immediate" });
-    const nearTerm = route({ routeKey: "redemption:near-term", settlement: "same-day", settlementDelaySec: 86_400 });
-    const queued = route({ routeKey: "redemption:queued", settlement: "queued", settlementDelaySec: 30 * 86_400 });
-    const result = evalRoutes([queued, nearTerm, immediate]);
-    expect(result.stressRequest?.comparisonWindowSec).toBe(300);
-    expect(result.primaryRouteKey).toBe(immediate.routeKey);
-    expect(result.routes.find((e) => e.routeKey === queued.routeKey)!.settlementDelaySec).toBe(30 * 86_400);
-    expect(result.routes.find((e) => e.routeKey === nearTerm.routeKey)?.settlementDelaySec).toBe(86_400);
-  });
-
-  it("credits a 30-day queue without treating it as immediate capacity", () => {
-    const result = evalRoutes([route({ routeKey: "redemption:30-day-queue", settlement: "queued", settlementDelaySec: 30 * 86_400 })]);
-    expect(result.score).toBeGreaterThan(0);
-    expect(result.primaryRouteKey).toBe("redemption:30-day-queue");
-    expect(result.routes[0]?.settlementDelaySec).toBe(30 * 86_400);
-  });
-
-  const queuedZero = (): Partial<V9ExitEvaluationRoute> => ({
-    access: "whitelisted-onchain", holderEligibility: "issuer-discretionary", queueDepthUsd: 3_104.889979,
-    execution: "opaque", capacityCurve: [pt(100_000, 0), pt(1_000_000, 0)],
-  });
-
+  const queuedZero = (): Partial<V9ExitEvaluationRoute> => ({ access: "whitelisted-onchain", holderEligibility: "issuer-discretionary", queueDepthUsd: 3_104.889979, execution: "opaque", capacityCurve: [pt(100_000, 0), pt(1_000_000, 0)] });
   it.each([
-    {
-      name: "eEARN-like unproven settlement bound",
-      overrides: { ...queuedZero(), settlementBoundUnproven: true },
-      circulatingUsd: 5_800_000, reason: "unproven-settlement-bound", checkConfidence: true,
-    },
-    {
-      name: "non-score-eligible queued zero",
-      overrides: queuedZero(),
-      circulatingUsd: 5_800_000, reason: "missing-same-notional-route", checkConfidence: false,
-    },
-    {
-      name: "immaterial reserve lower bound",
-      overrides: { routeKey: "redemption:autousd-operator-queue", settlementDelaySec: 30 * 86_400, capacityCurve: [pt(1_000_000, 1_000, 5)] },
-      circulatingUsd: 20_000_000, reason: "missing-same-notional-route", checkConfidence: false,
-    },
-  ])("treats $name as bounded uncertainty instead of exhaustion", ({ overrides, circulatingUsd, reason, checkConfidence }) => {
-    const candidate = route({
-      routeKey: "redemption:eearn-operator-queue", routeFamily: "protocol-redemption", scoreEligible: false,
-      evidenceKind: "live-reserve-state", settlement: "queued", capacityScoringHorizon: "queued", ...overrides,
-    });
-    const result = evalRoutes([candidate], { circulatingUsd, portfolioStatus: "reviewed-complete" });
-    expect(result.score).toBe(50);
-    expect(result.primaryRouteKey).toBeNull();
-    expect(result.reasons).toContain(reason);
-    expect(result.reasons).not.toContain("no-viable-exit-path");
-    expect(result.routes[0]).toMatchObject({
-      included: false, exclusionReason: reason, score: null,
-      ...(checkConfidence ? { observationConfidence: "high", modelConfidence: "high", confidenceFactor: null, capacityPoint: null, components: null } : {}),
-    });
+    { name: "eEARN-like unproven settlement bound", overrides: { ...queuedZero(), settlementBoundUnproven: true }, circulatingUsd: 5_800_000, reason: "unproven-settlement-bound", checkConfidence: true },
+    { name: "non-score-eligible queued zero", overrides: queuedZero(), circulatingUsd: 5_800_000, reason: "missing-same-notional-route", checkConfidence: false },
+    { name: "immaterial reserve lower bound", overrides: { routeKey: "redemption:autousd-operator-queue", settlementDelaySec: 30 * 86_400, capacityCurve: [pt(1_000_000, 1_000, 5)] }, circulatingUsd: 20_000_000, reason: "missing-same-notional-route", checkConfidence: false },
+  ] as const)("treats $name as bounded uncertainty instead of exhaustion", ({ overrides, circulatingUsd, reason, checkConfidence }) => {
+    const r = evalRoutes([route({ routeKey: "redemption:eearn-operator-queue", routeFamily: "protocol-redemption", scoreEligible: false, evidenceKind: "live-reserve-state", settlement: "queued", capacityScoringHorizon: "queued", ...overrides })], { circulatingUsd, portfolioStatus: "reviewed-complete" });
+    expect([r.score, r.primaryRouteKey, r.reasons.includes(reason), r.reasons.includes("no-viable-exit-path")]).toEqual([50, null, true, false]);
+    expect(r.routes[0]).toMatchObject({ included: false, exclusionReason: reason, score: null, ...(checkConfidence ? { observationConfidence: "high", modelConfidence: "high", confidenceFactor: null, capacityPoint: null, components: null } : {}) });
   });
 
-  it("prices queue backlog and minimum redemption gates through the reviewed constraint bands", () => {
-    const base = route({
-      routeKey: "redemption:queue-terms", capacityScoringHorizon: "queued", settlement: "queued",
-      settlementDelaySec: 30 * 86_400, access: "issuer-api", dailyLimitUsd: 1_000_000,
-    });
-    const unconstrained = evalRoutes([base]);
-    const constrained = evalRoutes([{ ...base, queueDepthUsd: 1_500_000, minRedeemUsd: 1_000_000 }]);
-    expect(constrained.score!).toBeLessThan(unconstrained.score!);
-    expect(constrained.routes[0]).toMatchObject({
-      capacityScoringHorizon: "queued", settlementDelaySec: 30 * 86_400,
-      queueDepthUsd: 1_500_000, dailyLimitUsd: 1_000_000, minRedeemUsd: 1_000_000,
-      capsApplied: expect.arrayContaining(["queue-backlog:0.65", "minimum-redeem:0.75"]),
-    });
+  it("prices queue/min-redeem constraints, ignores weak optional routes, and scales independent redundancy", () => {
+    const base = route({ routeKey: "redemption:queue-terms", capacityScoringHorizon: "queued", settlement: "queued", settlementDelaySec: 30 * 86_400, access: "issuer-api", dailyLimitUsd: 1_000_000 });
+    const unc = evalRoutes([base]), con = evalRoutes([{ ...base, queueDepthUsd: 1_500_000, minRedeemUsd: 1_000_000 }]);
+    expect(con.score!).toBeLessThan(unc.score!);
+    expect(con.routes[0]).toMatchObject({ capacityScoringHorizon: "queued", settlementDelaySec: 30 * 86_400, queueDepthUsd: 1_500_000, dailyLimitUsd: 1_000_000, minRedeemUsd: 1_000_000, capsApplied: expect.arrayContaining(["queue-backlog:0.65", "minimum-redeem:0.75"]) });
+    const strong = route(), b0 = evalRoutes([strong]), wk = evalRoutes([strong, dexRoute({ routeKey: "dex:weak", capacityCurve: [pt(1_000_000, 10_000, 150)], failureDomains: ["redemption-rail:issuer"], physicalResourceKeys: ["rail:issuer"] })]);
+    expect([wk.score, wk.reasons.includes("correlated-exit-routes")]).toEqual([b0.score, true]);
+    const ind = evalRoutes([strong, dexRoute({ routeKey: "dex:independent", failureDomains: ["dex-protocol:independent", "chain:ethereum"], physicalResourceKeys: ["pool:independent"] })]);
+    expect([ind.diversificationRouteKey !== null, ind.diversificationBonus > 0, ind.score! < 100]).toEqual([true, true, true]);
+    const ps = ind.routes.find((e) => e.routeKey === ind.primaryRouteKey)!.score!, bs = ind.routes.find((e) => e.routeKey === ind.diversificationRouteKey)!.score!;
+    expect(ind.diversificationBonus).toBeCloseTo(Math.min(100 - ps, 100 * P.policy.semantic.exit.independentRouteBenefitLimit) * (bs / 100), 2);
   });
 
-  it("does not let a weak optional route lower the best credible route", () => {
-    const strong = route();
-    const baseline = evalRoutes([strong]);
-    const withWeak = evalRoutes([strong, dexRoute({
-      routeKey: "dex:weak", capacityCurve: [pt(1_000_000, 10_000, 150)],
-      failureDomains: ["redemption-rail:issuer"], physicalResourceKeys: ["rail:issuer"],
-    })]);
-    expect(withWeak.score).toBe(baseline.score);
-    expect(withWeak.reasons).toContain("correlated-exit-routes");
-  });
-
-  it("scales bounded redundancy credit by the independent route's own quality", () => {
-    const result = evalRoutes([route(), dexRoute({
-      routeKey: "dex:independent", failureDomains: ["dex-protocol:independent", "chain:ethereum"], physicalResourceKeys: ["pool:independent"],
-    })]);
-    expect(result.diversificationRouteKey).not.toBeNull();
-    expect(result.diversificationBonus).toBeGreaterThan(0);
-    expect(result.score).toBeLessThan(100);
-    const primaryScore = result.routes.find((e) => e.routeKey === result.primaryRouteKey)!.score!;
-    const backupScore = result.routes.find((e) => e.routeKey === result.diversificationRouteKey)!.score!;
-    expect(result.diversificationBonus).toBeCloseTo(
-      Math.min(100 - primaryScore, 100 * P.policy.semantic.exit.independentRouteBenefitLimit) * (backupScore / 100), 2,
-    );
-  });
-
-  it("accepts a conservative exact lower bound and excludes diagnostic coverage", () => {
-    const lowerBound = evalRoutes([route({ coverageClass: "exact-lower-bound" })]);
-    const diagnostic = evalRoutes([route({ coverageClass: "diagnostic" })]);
-    expect(lowerBound.score).not.toBeNull();
-    expect(diagnostic.score).toBe(50);
-    expect(diagnostic.primaryRouteKey).toBeNull();
-    expect(diagnostic.reasons).toContain("unsupported-same-notional-route");
-    expect(lowerBound.score!).toBeGreaterThan(diagnostic.score!);
-  });
-
-  it("does not infer measured absence from a reviewed diagnostic inventory", () => {
-    const diagnosticRoute = route({ coverageClass: "diagnostic" });
-    const reviewed = evalRoutes([diagnosticRoute], { portfolioStatus: "reviewed-complete" });
-    const incomplete = evalRoutes([diagnosticRoute], { portfolioStatus: "incomplete" });
-    expect(reviewed.score).toBe(50);
-    expect(reviewed.reasons).not.toContain("no-viable-exit-path");
-    expect(incomplete.score).toBe(reviewed.score);
-    expect(incomplete.primaryRouteKey).toBeNull();
-    expect(incomplete.reasons).toEqual(expect.arrayContaining(["unsupported-same-notional-route", "missing-same-notional-route"]));
-  });
-
-  it("does not self-suppress the missing-route echo when there is no route to diagnose", () => {
-    const withDiag = evalRoutes([route({ coverageClass: "diagnostic" })], { portfolioStatus: "incomplete" });
-    expect(withDiag.reasons).toEqual(["missing-same-notional-route", "unsupported-same-notional-route"]);
-    expect(withDiag.primaryRouteKey).toBeNull();
-    expect(withDiag.routes[0]).toMatchObject({ included: false, score: null, capacityPoint: null, exclusionReason: "unsupported-same-notional-route" });
-    expect(withDiag.reasons).not.toContain("no-viable-exit-path");
-
-    const withoutAny = evalRoutes([], { portfolioStatus: "incomplete" });
-    expect(withoutAny.reasons).toEqual(["missing-same-notional-route"]);
-    expect(withoutAny.score).toBe(50);
-    expect(withoutAny.score).toBe(withDiag.score);
-  });
-
-  it("keeps unresolved optional output visible without invalidating a resolved route", () => {
-    const result = evalRoutes([route(), route({ routeKey: "dex:unknown-output", outputResolved: false })]);
-    expect(result.score).not.toBeNull();
-    expect(result.reasons).not.toContain("unresolved-exit-output");
-    expect(result.routes.find((t) => t.routeKey === "dex:unknown-output")?.exclusionReason).toBe("unresolved-exit-output");
-  });
-
-  it("applies output-value loss to capacity and route quality", () => {
+  it("handles diagnostic coverage, unresolved outputs, output-value loss, and cost sentinel monotonicity", () => {
+    const lb = evalRoutes([route({ coverageClass: "exact-lower-bound" })]), dg = evalRoutes([route({ coverageClass: "diagnostic" })]);
+    expect([lb.score !== null, dg.score, dg.primaryRouteKey, dg.reasons.includes("unsupported-same-notional-route"), lb.score! > dg.score!]).toEqual([true, 50, null, true, true]);
+    const rev = evalRoutes([route({ coverageClass: "diagnostic" })], { portfolioStatus: "reviewed-complete" }), inc = evalRoutes([route({ coverageClass: "diagnostic" })], { portfolioStatus: "incomplete" }), emp = evalRoutes([], { portfolioStatus: "incomplete" });
+    expect([rev.score, rev.reasons.includes("no-viable-exit-path"), inc.score, inc.primaryRouteKey, inc.reasons, emp.reasons, emp.score]).toEqual([50, false, 50, null, ["missing-same-notional-route", "unsupported-same-notional-route"], ["missing-same-notional-route"], 50]);
+    expect(inc.routes[0]).toMatchObject({ included: false, score: null, capacityPoint: null, exclusionReason: "unsupported-same-notional-route" });
+    const unres = evalRoutes([route(), route({ routeKey: "dex:unknown-output", outputResolved: false })]);
+    expect([unres.score !== null, unres.reasons.includes("unresolved-exit-output"), unres.routes.find((t) => t.routeKey === "dex:unknown-output")?.exclusionReason]).toEqual([true, false, "unresolved-exit-output"]);
     expect(evalRoutes([route({ outputValueRetention: 0.6 })]).score).toBeLessThan(evalRoutes([route()]).score!);
-  });
-
-  it("distinguishes the bounded-unknown cost sentinel from measured execution costs", () => {
-    const traceAtCost = (executionCostBps: number) => evalRoutes([dexRoute({
-      routeKey: "dex:measured-cost", feeEvidence: executionCostBps === 200 ? "disclosed-unquantified" : null,
-      capacityCurve: [pt(1_000_000, 1_000_000, executionCostBps)],
-    })]).routes.find((e) => e.routeKey === "dex:measured-cost")!;
-
-    const boundedUnknown = traceAtCost(200);
-    const favorable = traceAtCost(80);
-    const adverse = traceAtCost(180);
-    expect(boundedUnknown.components?.cost).toBe(50);
-    expect(favorable.components?.cost).toBeGreaterThan(50);
-    expect(favorable.score).toBeGreaterThan(boundedUnknown.score!);
-    expect(adverse.components?.cost).toBeLessThan(50);
-    expect(adverse.score).toBeLessThan(boundedUnknown.score!);
-
-    const scores = [0, 20, 50, 80, 100, 120, 150, 180, 199].map((c) => traceAtCost(c).score!);
-    expect(scores.every((s, i) => i === 0 || s <= scores[i - 1]!)).toBe(true);
+    const tr = (c: number) => evalRoutes([dexRoute({ routeKey: "dex:measured-cost", feeEvidence: c === 200 ? "disclosed-unquantified" : null, capacityCurve: [pt(1_000_000, 1_000_000, c)] })]).routes.find((e) => e.routeKey === "dex:measured-cost")!;
+    const bu = tr(200), fav = tr(80), adv = tr(180);
+    expect([bu.components?.cost, fav.components!.cost! > 50, fav.score! > bu.score!, adv.components!.cost! < 50, adv.score! < bu.score!]).toEqual([50, true, true, true, true]);
+    const ss = [0, 20, 50, 80, 100, 120, 150, 180, 199].map((c) => tr(c).score!);
+    expect(ss.every((s, i) => i === 0 || s <= ss[i - 1]!)).toBe(true);
   });
 
   it.each([
@@ -703,164 +507,86 @@ describe("evaluateV9Exit", () => {
 });
 
 describe("reliable non-atomic redemption credit", () => {
-  const redemptionRoute = (overrides: Partial<V9ExitEvaluationRoute> = {}) =>
-    documentedRedemption({ routeKey: "redemption:eventual", routeFamily: "eventual-redemption", ...overrides });
+  const redemptionRoute = (o: Partial<V9ExitEvaluationRoute> = {}) => documentedRedemption({ routeKey: "redemption:eventual", routeFamily: "eventual-redemption", ...o });
 
-  it.each(["eventual-redemption", "issuer-redemption", "protocol-redemption"] as const)(
-    "credits reliable %s above zero but below atomic redemption",
-    (routeFamily) => {
-      const result = evalRoutes([redemptionRoute({ routeFamily })]);
-      expect(result.primaryRouteKey).toBe("redemption:eventual");
-      expect(result.routes[0].routeFamily).toBe(routeFamily);
-      expect(result.score).toBeGreaterThan(55);
-      const atomic = evalRoutes([redemptionRoute({ settlement: "atomic", settlementDelaySec: 300, routeFamily: "issuer-redemption", scoreEligible: true })]);
-      expect(result.score).toBeLessThan(atomic.score!);
-    },
-  );
-
-  it("scores a slower settlement tier strictly below a same-day tier", () => {
-    const sameDay = evalRoutes([redemptionRoute()]);
-    const days = evalRoutes([redemptionRoute({ settlement: "days", settlementDelaySec: 1_209_600 })]);
-    expect(days.score!).toBeLessThan(sameDay.score!);
-    expect(days.score!).toBeGreaterThan(50);
+  it.each(["eventual-redemption", "issuer-redemption", "protocol-redemption"] as const)("credits reliable %s below atomic and never promotes documented zero", (routeFamily) => {
+    const r = evalRoutes([redemptionRoute({ routeFamily })]), atomic = evalRoutes([redemptionRoute({ settlement: "atomic", settlementDelaySec: 300, routeFamily: "issuer-redemption", scoreEligible: true })]);
+    expect([r.primaryRouteKey, r.routes[0].routeFamily, r.score! > 55, r.score! < atomic.score!]).toEqual(["redemption:eventual", routeFamily, true, true]);
+    const z = evalRoutes([redemptionRoute({ routeFamily, capacityCurve: [pt(1_000_000, 0, 200)] })]);
+    expect([z.score, z.primaryRouteKey]).toEqual([50, null]);
+    expect(z.routes[0]).toMatchObject({ routeFamily, included: false, score: null, exclusionReason: "missing-same-notional-route" });
+    expectMissingRoute(z);
   });
 
-  it.each(["eventual-redemption", "issuer-redemption", "protocol-redemption"] as const)(
-    "does not promote documented zero-clearing %s terms to measured adversity",
-    (routeFamily) => {
-      const result = evalRoutes([redemptionRoute({ routeFamily, capacityCurve: [pt(1_000_000, 0, 200)] })]);
-      expect(result.score).toBe(50);
-      expect(result.primaryRouteKey).toBeNull();
-      expect(result.routes[0]).toMatchObject({ routeFamily, included: false, score: null, exclusionReason: "missing-same-notional-route" });
-      expectMissingRoute(result);
-    },
-  );
-
-  it("keeps an unresolved-output documented redemption excluded", () => {
-    expect(evalRoutes([redemptionRoute({ outputResolved: false })]).score).toBe(50);
-  });
-
-  it.each([0, 1_000])("does not let a complete inventory turn documented $%i capacity into an exhaustion measurement", (executableUsd) => {
-    const candidate = redemptionRoute({ capacityCurve: [pt(1_000_000, executableUsd, 10)] });
-    for (const portfolioStatus of ["incomplete", "reviewed-complete"] as const) {
-      const result = evalRoutes([candidate], { portfolioStatus });
-      expect(result.score).toBe(50);
-      expect(result.primaryRouteKey).toBeNull();
-      expect(result.reasons).not.toContain("no-viable-exit-path");
-      expect(result.routes[0]).toMatchObject({ included: false, score: null, exclusionReason: "missing-same-notional-route" });
+  it("discounts slower settlement, excludes unresolved output, and keeps documented capacity non-exhaustive", () => {
+    const sameDay = evalRoutes([redemptionRoute()]), days = evalRoutes([redemptionRoute({ settlement: "days", settlementDelaySec: 1_209_600 })]);
+    expect([days.score! < sameDay.score!, days.score! > 50, evalRoutes([redemptionRoute({ outputResolved: false })]).score]).toEqual([true, true, 50]);
+    for (const u of [0, 1_000]) {
+      const c = redemptionRoute({ capacityCurve: [pt(1_000_000, u, 10)] });
+      for (const portfolioStatus of ["incomplete", "reviewed-complete"] as const) {
+        const r = evalRoutes([c], { portfolioStatus });
+        expect([r.score, r.primaryRouteKey, r.reasons.includes("no-viable-exit-path")]).toEqual([50, null, false]);
+        expect(r.routes[0]).toMatchObject({ included: false, score: null, exclusionReason: "missing-same-notional-route" });
+      }
     }
   });
 
-  it.each([
-    { observationState: "stale" }, { failureDomains: [] }, { evidenceKind: "measured-executable-depth" },
-    { lane: "dex" }, { routeFamily: "dex-amm" },
-  ] satisfies Partial<V9ExitEvaluationRoute>[])("rejects non-atomic evidence with %j", (overrides) => {
-    const valid = evalRoutes([redemptionRoute()]);
-    const invalid = evalRoutes([redemptionRoute(overrides)]);
-    expect(valid.primaryRouteKey).toBe("redemption:eventual");
-    expect(valid.score).toBeGreaterThan(50);
-    expect(invalid.primaryRouteKey).toBeNull();
-    expect(invalid.routes[0]).toMatchObject({ included: false, score: null, exclusionReason: "unsupported-same-notional-route" });
-  });
+  it.each([{ observationState: "stale" }, { failureDomains: [] }, { evidenceKind: "measured-executable-depth" }, { lane: "dex" }, { routeFamily: "dex-amm" }] satisfies Partial<V9ExitEvaluationRoute>[])(
+    "rejects non-atomic evidence with %j", (overrides) => {
+      const valid = evalRoutes([redemptionRoute()]), invalid = evalRoutes([redemptionRoute(overrides)]);
+      expect([valid.primaryRouteKey, valid.score! > 50, invalid.primaryRouteKey]).toEqual(["redemption:eventual", true, null]);
+      expect(invalid.routes[0]).toMatchObject({ included: false, score: null, exclusionReason: "unsupported-same-notional-route" });
+    },
+  );
 });
 
 describe("Lever 3 issuer/protocol redemption credit", () => {
-  it("applies the settlement haircut: a 7-day issuer redemption scores strictly below a same-day one", () => {
-    const sameDay = evalRoutes([documentedRedemption()]);
-    const sevenDay = evalRoutes([documentedRedemption({ settlement: "days", settlementDelaySec: 604_800 })]);
-    expect(sevenDay.score!).toBeLessThan(sameDay.score!);
-    expect(sevenDay.score!).toBeGreaterThan(50);
-  });
-
-  it("does not classify an explicitly score-eligible protocol redemption as non-atomic", () => {
-    const atomicProtocol = documentedRedemption({
-      routeKey: "redemption:protocol-atomic", routeFamily: "protocol-redemption", scoreEligible: true,
-      evidenceKind: "onchain-contract-state", settlement: "atomic", settlementDelaySec: 0,
-    });
-    expect(isV9CreditableNonAtomicRedemption({
-      lane: atomicProtocol.lane, routeFamily: atomicProtocol.routeFamily, scoreEligible: atomicProtocol.scoreEligible,
-      observationState: atomicProtocol.observationState, outputResolved: atomicProtocol.outputResolved,
-      coverageClass: atomicProtocol.coverageClass, evidenceKind: atomicProtocol.evidenceKind,
-      failureDomainCount: atomicProtocol.failureDomains.length,
-    }, P)).toBe(false);
-
-    const result = evalRoutes([atomicProtocol]);
-    expect(result.primaryRouteKey).toBe("redemption:protocol-atomic");
-    expect(result.score).toBeGreaterThan(50);
-    expect(result.routes[0]?.included).toBe(true);
+  it("applies 7-day settlement haircut and keeps score-eligible protocol redemption atomic", () => {
+    const sameDay = evalRoutes([documentedRedemption()]), sevenDay = evalRoutes([documentedRedemption({ settlement: "days", settlementDelaySec: 604_800 })]);
+    expect([sevenDay.score! < sameDay.score!, sevenDay.score! > 50]).toEqual([true, true]);
+    const ap = documentedRedemption({ routeKey: "redemption:protocol-atomic", routeFamily: "protocol-redemption", scoreEligible: true, evidenceKind: "onchain-contract-state", settlement: "atomic", settlementDelaySec: 0 });
+    expect(isV9CreditableNonAtomicRedemption({ lane: ap.lane, routeFamily: ap.routeFamily, scoreEligible: ap.scoreEligible, observationState: ap.observationState, outputResolved: ap.outputResolved, coverageClass: ap.coverageClass, evidenceKind: ap.evidenceKind, failureDomainCount: ap.failureDomains.length }, P)).toBe(false);
+    const r = evalRoutes([ap]);
+    expect([r.primaryRouteKey, r.score! > 50, r.routes[0]?.included]).toEqual(["redemption:protocol-atomic", true, true]);
   });
 });
 
 describe("reviewed unquantified fees", () => {
-  it.each([
-    { name: "hchf-like HBAR-denominated dynamic fee", settlement: "immediate" as const, delay: 300 },
-    { name: "usbd-like coreRate plus 75 bps fee", settlement: "atomic" as const, delay: 0 },
-  ])("never reduces conservative credit when $name becomes disclosed", ({ settlement, delay }) => {
-    const modeled = route({
-      scoreEligible: false, coverageClass: "modelled-terms-lower-bound", evidenceKind: "documented-terms",
-      settlement, settlementDelaySec: delay,
-      capacityCurve: route().capacityCurve.map((p) => ({ ...p, executionCostBps: 200 })),
-    });
-    const opaque = evalRoutes([{ ...modeled, feeEvidence: "undisclosed-reviewed" }]);
-    const disclosed = evalRoutes([{ ...modeled, feeEvidence: "disclosed-unquantified" }]);
-    expect(disclosed.score).toBe(opaque.score);
-    expect(disclosed.routes[0]).toMatchObject({ included: true, score: opaque.routes[0]!.score, components: opaque.routes[0]!.components });
-  });
+  it.each([{ name: "hchf-like HBAR-denominated dynamic fee", settlement: "immediate" as const, delay: 300 }, { name: "usbd-like coreRate plus 75 bps fee", settlement: "atomic" as const, delay: 0 }])(
+    "never reduces conservative credit when $name becomes disclosed", ({ settlement, delay }) => {
+      const modeled = route({ scoreEligible: false, coverageClass: "modelled-terms-lower-bound", evidenceKind: "documented-terms", settlement, settlementDelaySec: delay, capacityCurve: route().capacityCurve.map((p) => ({ ...p, executionCostBps: 200 })) });
+      const opaque = evalRoutes([{ ...modeled, feeEvidence: "undisclosed-reviewed" }]), disclosed = evalRoutes([{ ...modeled, feeEvidence: "disclosed-unquantified" }]);
+      expect(disclosed.score).toBe(opaque.score);
+      expect(disclosed.routes[0]).toMatchObject({ included: true, score: opaque.routes[0]!.score, components: opaque.routes[0]!.components });
+    },
+  );
 
   it("does not replace a measured over-budget execution cost with the uncertain-fee assumption", () => {
-    const measured = route({ feeEvidence: "disclosed-unquantified", capacityCurve: [pt(1_000_000, 0, 250)] });
-    const result = evalRoutes([measured], { portfolioStatus: "reviewed-complete" });
-    expect(result.score).toBe(0);
-    expect(result.routes[0]).toMatchObject({ included: true, score: 0, capacityPoint: { executionCostBps: 250 } });
+    const r = evalRoutes([route({ feeEvidence: "disclosed-unquantified", capacityCurve: [pt(1_000_000, 0, 250)] })], { portfolioStatus: "reviewed-complete" });
+    expect(r.score).toBe(0); expect(r.routes[0]).toMatchObject({ included: true, score: 0, capacityPoint: { executionCostBps: 250 } });
   });
 });
 
 describe("undisclosed-fee routes stay bounded at the portfolio level", () => {
   it.each(["both", "secondary"] as const)("withholds diversification for %s undisclosed fees despite independent routes", (fees) => {
-    const routes = [
-      route({ routeKey: "redemption:primary" }),
-      dexRoute({ routeKey: "dex:backup", failureDomains: ["dex-protocol:backup", "chain:ethereum"], physicalResourceKeys: ["pool:backup"] }),
-    ];
+    const routes = [route({ routeKey: "redemption:primary" }), dexRoute({ routeKey: "dex:backup", failureDomains: ["dex-protocol:backup", "chain:ethereum"], physicalResourceKeys: ["pool:backup"] })];
     const disclosed = evalRoutes(routes);
-    expect(disclosed.diversificationRouteKey).toBe("redemption:primary");
-    expect(disclosed.diversificationBonus).toBeGreaterThan(0);
-
-    const opaqueRoutes = routes.map((c) => ({
-      ...c, ...(fees === "both" || c.routeKey === disclosed.diversificationRouteKey ? { feeEvidence: "undisclosed-reviewed" as const } : {}),
-    }));
+    expect([disclosed.diversificationRouteKey, disclosed.diversificationBonus > 0]).toEqual(["redemption:primary", true]);
+    const opaqueRoutes = routes.map((c) => ({ ...c, ...(fees === "both" || c.routeKey === disclosed.diversificationRouteKey ? { feeEvidence: "undisclosed-reviewed" as const } : {}) }));
     const opaque = evalRoutes(opaqueRoutes);
-    expect(opaque.diversificationRouteKey).toBe("redemption:primary");
-    expect(opaque.diversificationBonus).toBe(0);
-    expect(opaque.primaryRouteKey).toBe("dex:backup");
-    expect(opaque.score).toBe(evalRoutes([opaqueRoutes[1]]).score);
+    expect([opaque.diversificationRouteKey, opaque.diversificationBonus, opaque.primaryRouteKey, opaque.score]).toEqual(["redemption:primary", 0, "dex:backup", evalRoutes([opaqueRoutes[1]]).score]);
   });
 });
 
 describe("stale exit-route observations", () => {
   const staleFactor = P.policy.semantic.exit.staleObservationConfidenceFactor;
-  const atomicDex = (overrides: Partial<V9ExitEvaluationRoute> = {}) =>
-    dexRoute({ settlement: "atomic", execution: "deterministic-onchain", ...overrides });
+  const atomicDex = (o: Partial<V9ExitEvaluationRoute> = {}) => dexRoute({ settlement: "atomic", execution: "deterministic-onchain", ...o });
 
-  it("derates a stale route instead of dropping it out of the capacity denominator", () => {
-    const current = evalRoutes([atomicDex()]);
-    const stale = evalRoutes([atomicDex({ observationState: "stale" })]);
-    expect(stale.primaryRouteKey).toBe(current.primaryRouteKey);
-    expect(stale.reasons).not.toContain("missing-runtime-route-evidence");
-    expect(stale.reasons).not.toContain("no-viable-exit-path");
-    expect(stale.score!).toBeGreaterThan(0);
-    expect(stale.score!).toBeLessThan(current.score!);
-    expect(staleFactor).toBeGreaterThan(0);
-    expect(staleFactor).toBeLessThan(1);
-    expect(stale.score!).toBeGreaterThan(current.score! * staleFactor * 0.95);
-    expect(stale.score!).toBeLessThanOrEqual(current.score! * staleFactor * 1.05);
-  });
-
-  it("keeps a missing observation excluded without inventing exhaustion", () => {
+  it("derates stale routes and excludes missing observations without inventing exhaustion", () => {
+    const current = evalRoutes([atomicDex()]), stale = evalRoutes([atomicDex({ observationState: "stale" })]);
+    expect([stale.primaryRouteKey, stale.reasons.includes("missing-runtime-route-evidence"), stale.reasons.includes("no-viable-exit-path"), stale.score! > 0, stale.score! < current.score!, staleFactor > 0 && staleFactor < 1, stale.score! > current.score! * staleFactor * 0.95, stale.score! <= current.score! * staleFactor * 1.05]).toEqual([current.primaryRouteKey, false, false, true, true, true, true, true]);
     const missing = evalRoutes([atomicDex({ observationState: "missing" })], { portfolioStatus: "reviewed-complete" });
-    expect(missing.primaryRouteKey).toBeNull();
-    expect(missing.reasons).toContain("missing-runtime-route-evidence");
-    expect(missing.reasons).not.toContain("no-viable-exit-path");
-    expect(missing.score).toBe(50);
+    expect([missing.primaryRouteKey, missing.reasons.includes("missing-runtime-route-evidence"), missing.reasons.includes("no-viable-exit-path"), missing.score]).toEqual([null, true, false, 50]);
   });
 });
 
@@ -1120,39 +846,26 @@ describe("bounded settlement subfactors", () => {
 
   it("excludes physical-delivery routes with not-applicable USD capacity without dollar credit or unresolved-output reasons", () => {
     const settlementGap = gap("C", "physical-settlement");
-    const naCap = {
-      applicability: { state: "not-applicable" as const, policyRuleId: "v9.exit.physical-delivery-capacity", rationale: "Physical delivery.", gapId: null },
-      observationState: "known" as const, evidenceRefIds: ["ev:physical"], gapIds: [] as string[],
-    };
-    const basePhysical = {
-      routeKey: "redemption:gen:redemption:gold:offchain-issuer", routeId: "redemption:gold:offchain-issuer",
-      lane: "redemption" as const, sourceGenerationId: "gen", routeFamily: "eventual-redemption" as const,
-      holderAccess: "institutional-eligible" as const, executionModel: "discretionary" as const, executionCertainty: "conditional" as const,
-      modelConfidence: "low" as const, observationConfidence: "low" as const, capacityEvidenceTier: "documented" as const, observationHistory: null,
-      evidenceKind: "documented-terms" as const, coverageClass: "diagnostic" as const, capacityScoringHorizon: "eventual" as const,
-      settlementModel: "bounded-delay" as const, settlementSlaSec: null, queueDepthUsd: null, dailyLimitUsd: null, minRedeemUsd: null,
-      settlementEvidenceRefIds: ["ev:physical"], physicalResourceKeys: ["issuer:gold"], status: naCap,
-      factorStatuses: { capacity: naCap, settlement: settlementGap.status },
-      scoreEligible: false, request: null, capacityCurve: [], failureDomains: [{ kind: "redemption-rail" as const, key: "gold" }],
-      output: {
-        status: { applicability: { state: "required" as const, policyRuleId: "v9.exit.output-valuation", rationale: null, gapId: null }, observationState: "known" as const, evidenceRefIds: ["ev:physical-out"], gapIds: [] as string[] },
-        kind: "physical-commodity-delivery" as const, sameNotionalEligible: false as const, assetKeys: ["commodity:xau"], basketWeights: [], valuation: null,
-      },
-    };
-    const projectedPhysical = projectV9ExitEvaluationRoute(basePhysical);
-    expect(projectV9ExitEvaluationRoute({ ...basePhysical, holderAccess: "issuer-only" })).toMatchObject({
-      access: "manual", holderEligibility: "issuer-discretionary",
+    const naCap = { applicability: { state: "not-applicable" as const, policyRuleId: "v9.exit.physical-delivery-capacity", rationale: "Physical delivery.", gapId: null }, observationState: "known" as const, evidenceRefIds: ["ev:physical"], gapIds: [] as string[] };
+    const basePhysical = makeNormalizedExitRoute({
+      routeKey: "redemption:gen:redemption:gold:offchain-issuer", routeId: "redemption:gold:offchain-issuer", sourceGenerationId: "gen",
+      routeFamily: "eventual-redemption", holderAccess: "institutional-eligible", executionModel: "discretionary", executionCertainty: "conditional",
+      modelConfidence: "low", observationConfidence: "low", capacityEvidenceTier: "documented", observationHistory: null, coverageClass: "diagnostic",
+      capacityScoringHorizon: "eventual", settlementModel: "bounded-delay", settlementSlaSec: null, queueDepthUsd: null, dailyLimitUsd: null, minRedeemUsd: null,
+      settlementEvidenceRefIds: ["ev:physical"], physicalResourceKeys: ["issuer:gold"], status: naCap, factorStatuses: { capacity: naCap, settlement: settlementGap.status },
+      scoreEligible: false, request: null, capacityCurve: [], failureDomains: [{ kind: "redemption-rail", key: "gold" }],
+      output: { status: { applicability: { state: "required", policyRuleId: "v9.exit.output-valuation", rationale: null, gapId: null }, observationState: "known", evidenceRefIds: ["ev:physical-out"], gapIds: [] }, kind: "physical-commodity-delivery", sameNotionalEligible: false, assetKeys: ["commodity:xau"], basketWeights: [], valuation: null },
     });
+    const projectedPhysical = projectV9ExitEvaluationRoute(basePhysical);
+    expect(projectV9ExitEvaluationRoute({ ...basePhysical, holderAccess: "issuer-only" })).toMatchObject({ access: "manual", holderEligibility: "issuer-discretionary" });
     expect(projectedPhysical).toMatchObject({ applicability: "not-applicable", outputResolved: false });
     const reqMissing = gap("U", "req-cap").status;
     expect(projectV9ExitEvaluationRoute({ ...basePhysical, status: reqMissing, output: { ...basePhysical.output, kind: "fiat", sameNotionalEligible: undefined } }).applicability).toBe("required");
     expect(projectV9ExitEvaluationRoute({ ...basePhysical, status: reqMissing, factorStatuses: { capacity: { ...naCap, applicability: { ...naCap.applicability, policyRuleId: "v9.other" } } } }).applicability).toBe("required");
-
     const alone = evalRoutes([projectedPhysical], { portfolioStatus: "reviewed-complete", gaps: [settlementGap.gap] });
     expect(alone).toMatchObject({ score: 50, aggregationDisposition: "included", primaryRouteKey: null, limitedEvidenceCauses: ["U"], causeGapIds: [] });
     expect(alone.reasons).not.toContain("unresolved-exit-output");
     expect(alone.routes[0]).toMatchObject({ included: false, score: null, scoringDisposition: "not-applicable", effectiveScoringWeight: 0, exclusionReason: null, cause: null, causeGapIds: [] });
-
     const usd = dexRoute({ routeKey: "dex:gold:usdc" });
     expect(evalRoutes([usd, projectedPhysical])).toMatchObject({ score: evalRoutes([usd]).score, primaryRouteKey: usd.routeKey });
   });
@@ -1164,95 +877,50 @@ const point = (executableUsd: number) => pt(1_000_000, executableUsd);
 
 describe("Exit exhaustion requires an exhaustive measurement", () => {
   it.each([0, 667.62])("does not infer exhaustion from a $%s exact lower bound", (executableUsd) => {
-    const result = evaluateInventory([makeExitRoute({ coverageClass: "exact-lower-bound", capacityCurve: [point(executableUsd)] })]);
-    expect(result.score).toBe(50);
-    expectMissingRoute(result);
-    expect(result.routes[0]!.capsApplied).not.toContain("zero-executable-capacity");
+    const r = evaluateInventory([makeExitRoute({ coverageClass: "exact-lower-bound", capacityCurve: [point(executableUsd)] })]);
+    expect(r.score).toBe(50); expectMissingRoute(r); expect(r.routes[0]!.capsApplied).not.toContain("zero-executable-capacity");
   });
 
   it("does not promote non-score-eligible documented zero to a measurement", () => {
-    const result = evaluateInventory([makeExitRoute({ scoreEligible: false, evidenceKind: "documented-terms",
-        observationConfidence: "low", modelConfidence: "low", capacityCurve: [point(0)] })]);
-    expect(result.score).toBe(50);
-    expectMissingRoute(result);
+    const r = evaluateInventory([makeExitRoute({ scoreEligible: false, evidenceKind: "documented-terms", observationConfidence: "low", modelConfidence: "low", capacityCurve: [point(0)] })]);
+    expect(r.score).toBe(50); expectMissingRoute(r);
   });
 
   it.each([0, 667.62])("keeps a $%s exact-complete measurement adverse", (executableUsd) => {
-    const result = evaluateInventory([makeExitRoute({ capacityCurve: [point(executableUsd)] })]);
-    expect(result.score).toBe(0);
-    expect(result.reasons).toContain("no-viable-exit-path");
-    expect(result.routes[0]!.included).toBe(true);
+    const r = evaluateInventory([makeExitRoute({ capacityCurve: [point(executableUsd)] })]);
+    expect([r.score, r.routes[0]!.included]).toEqual([0, true]); expect(r.reasons).toContain("no-viable-exit-path");
   });
 
   it("retains exact-complete measured zero when its observation ages from known to stale", () => {
-    const results = (["known", "stale"] as const).map((observationState) => evaluateInventory([makeExitRoute({ observationState, capacityCurve: [point(0)] })]));
-    const known = results[0]!;
-    const stale = results[1]!;
-    expect(known.score).toBe(0);
-    expect(stale.score).toBe(known.score);
-    expect(stale.reasons).toContain("no-viable-exit-path");
-    expect(stale.reasons).not.toContain("missing-same-notional-route");
-    expect(stale.routes[0]).toMatchObject({
-      included: true, score: 0, capacityPoint: { executableUsd: 0 },
-      capsApplied: expect.arrayContaining(["zero-executable-capacity", "observation:stale"]),
-    });
+    const [known, stale] = (["known", "stale"] as const).map((observationState) => evaluateInventory([makeExitRoute({ observationState, capacityCurve: [point(0)] })])) as [V9ExitEvaluationResult, V9ExitEvaluationResult];
+    expect([known.score, stale.score]).toEqual([0, 0]);
+    expect(stale.reasons).toContain("no-viable-exit-path"); expect(stale.reasons).not.toContain("missing-same-notional-route");
+    expect(stale.routes[0]).toMatchObject({ included: true, score: 0, capacityPoint: { executableUsd: 0 }, capsApplied: expect.arrayContaining(["zero-executable-capacity", "observation:stale"]) });
   });
 
-  it("still credits the material capacity proved by a lower bound", () => {
-    const result = evaluateInventory([makeExitRoute({ coverageClass: "exact-lower-bound", capacityCurve: [point(1_000_000)] })]);
-    expect(result.score).toBeGreaterThan(50);
-    expect(result.primaryRouteKey).toBe("redemption:issuer");
-    expect(result.routes[0]!.capacityPoint!.executableUsd).toBe(1_000_000);
+  it("credits material lower bounds, preserves materiality boundary, and keeps weak credit below unknown", () => {
+    const mat = evaluateInventory([makeExitRoute({ coverageClass: "exact-lower-bound", capacityCurve: [point(1_000_000)] })]);
+    expect([mat.score! > 50, mat.primaryRouteKey, mat.routes[0]!.capacityPoint!.executableUsd]).toEqual([true, "redemption:issuer", 1_000_000]);
+    const bnd = evaluateInventory([makeExitRoute({ coverageClass: "exact-lower-bound", outputValueRetention: 0.9999, capacityCurve: [point(10_000)] })]);
+    expect(bnd.routes[0]).toMatchObject({ included: true, capacityPoint: { executableUsd: 9_999 } });
+    expect([bnd.score! > 0, bnd.score! < 50, bnd.routes[0]!.capsApplied.includes("insufficient-completion:50")]).toEqual([true, true, true]);
+    const wk = evaluateInventory([makeExitRoute({ coverageClass: "exact-lower-bound", observationConfidence: "low", modelConfidence: "low", settlement: "queued", settlementDelaySec: 30 * 86_400, capacityCurve: [point(100_000)] })]);
+    expect([wk.score! > 0, wk.score! < 50, wk.reasons.includes("missing-same-notional-route"), wk.reasons.includes("no-viable-exit-path")]).toEqual([true, true, false, false]);
+    expect(wk.routes[0]).toMatchObject({ included: true, capacityPoint: { executableUsd: 100_000 } });
   });
 
-  it("keeps the raw-capacity materiality boundary when valuing lower-bound credit", () => {
-    const result = evaluateInventory([makeExitRoute({ coverageClass: "exact-lower-bound", outputValueRetention: 0.9999,
-        capacityCurve: [point(10_000)] })]);
-    expect(result.routes[0]).toMatchObject({ included: true, capacityPoint: { executableUsd: 9_999 } });
-    expect(result.score).toBeGreaterThan(0);
-    expect(result.score).toBeLessThan(50);
-    expect(result.routes[0]!.capsApplied).toContain("insufficient-completion:50");
-  });
+  it.each([{ coverageClass: "exact-lower-bound" as const }, { scoreEligible: false, lane: "dex" as const, routeFamily: "dex-amm" as const }, { executionModelId: "unreviewed-model" }, { outputResolved: false }])(
+    "does not replace an admitted measured zero with an unmeasured alternative %j", (alternative) => {
+      const r = evaluateInventory([makeExitRoute({ capacityCurve: [point(0)] }), makeExitRoute({ routeKey: "redemption:alternative", capacityCurve: [point(0)], ...alternative })]);
+      expect([r.score, r.primaryRouteKey, r.routes.find((x) => x.routeKey === "redemption:alternative")!.included]).toEqual([0, "redemption:issuer", false]);
+    },
+  );
 
-  it("keeps weak positive lower-bound credit below unknown without discarding its executable prefix", () => {
-    const result = evaluateInventory([makeExitRoute({ coverageClass: "exact-lower-bound", observationConfidence: "low",
-        modelConfidence: "low", settlement: "queued", settlementDelaySec: 30 * 86_400,
-        capacityCurve: [point(100_000)] })]);
-    expect(result.score).toBeGreaterThan(0);
-    expect(result.score).toBeLessThan(50);
-    expect(result.reasons).not.toContain("missing-same-notional-route");
-    expect(result.reasons).not.toContain("no-viable-exit-path");
-    expect(result.routes[0]).toMatchObject({ included: true, capacityPoint: { executableUsd: 100_000 } });
-  });
-
-  it.each([
-    { coverageClass: "exact-lower-bound" as const },
-    { scoreEligible: false, lane: "dex" as const, routeFamily: "dex-amm" as const },
-    { executionModelId: "unreviewed-model" },
-    { outputResolved: false },
-  ])("does not replace an admitted measured zero with an unmeasured alternative %j", (alternative) => {
-    const result = evaluateInventory([makeExitRoute({ capacityCurve: [point(0)] }),
-        makeExitRoute({ routeKey: "redemption:alternative", capacityCurve: [point(0)], ...alternative })]);
-    expect(result.score).toBe(0);
-    expect(result.primaryRouteKey).toBe("redemption:issuer");
-    expect(result.routes.find((route) => route.routeKey === "redemption:alternative")!.included).toBe(false);
-  });
-
-  it("does not treat an unavailable execution certificate as measured absence", () => {
-    const result = evaluateInventory([makeExitRoute({ executionModelId: "unreviewed-model" })]);
-    expect(result.score).toBe(50);
-    expectMissingRoute(result);
-  });
-
-  it.each(["reviewed-complete", "incomplete"] as const)("distinguishes a proven-empty %s inventory from unavailable coverage", (portfolioStatus) => {
-    const result = evaluateInventory([], portfolioStatus);
-    if (portfolioStatus === "reviewed-complete") {
-      expect(result.score).toBe(0);
-      expect(result.reasons).toEqual(["no-viable-exit-path"]);
-    } else {
-      expect(result.score).toBe(50);
-      expect(result.reasons).toEqual(["missing-same-notional-route"]);
-    }
+  it("separates unavailable certificates and proven-empty vs incomplete inventories", () => {
+    const u = evaluateInventory([makeExitRoute({ executionModelId: "unreviewed-model" })]);
+    expect(u.score).toBe(50); expectMissingRoute(u);
+    const e = evaluateInventory([], "reviewed-complete"), i = evaluateInventory([], "incomplete");
+    expect([e.score, e.reasons, i.score, i.reasons]).toEqual([0, ["no-viable-exit-path"], 50, ["missing-same-notional-route"]]);
   });
 });
 
@@ -1270,5 +938,16 @@ describe("v10.70 parent Exit", () => {
     const z = evalRoutes([dead, red], { serialParentExitCeilings: new Map([["p", 0]]) });
     expect([z.score, z.primaryRouteKey, z.reasons.includes("no-viable-exit-path"), z.routes.find((x) => x.routeKey === "red:p")!.capsApplied.includes("parent-exit-ceiling")]).toEqual([0, "red:p", false, true]);
     expect(evalRoutes([], { portfolioStatus: "incomplete", serialParentExitCeilings: new Map([["p", 30]]) }).score).toBe(50);
+  });
+
+  it("never double-sums co-located Fluid Liquidity Layer pools", () => {
+    const [eK, aK] = [buildFluidLiquidityLayerResourceKey("ethereum")!, buildFluidLiquidityLayerResourceKey("arbitrum")!];
+    expect(projectV9ExitEvaluationRoute(makeNormalizedExitRoute({ physicalResourceKeys: ["p:1", eK] })).physicalResourceKeys).toContain(eK);
+    const f = (k: string, ch: string, p: string, u: number, ks: string[]) => dexRoute({ routeKey: k, capacityCurve: [pt(1e7, u, 15)], failureDomains: [`chain:${ch}`, `dex-protocol:${p}`], physicalResourceKeys: ks });
+    const [e1, e2, a1, c1] = [f("f:e1", "ethereum", "fluid", 775e4, ["p:1", eK]), f("f:e2", "ethereum", "fluid", 75e5, ["p:2", eK]), f("f:a1", "arbitrum", "fluid", 4e6, ["p:3", aK]), f("c:e1", "ethereum", "curve", 372e3, ["p:4"])];
+    const q = { requestedNotionalUsd: 1e7, maxCostBps: 200, comparisonWindowSec: 86_400, rawSupplyRequestUsd: 1e7 };
+    const cap = (rs: V9ExitEvaluationRoute[]) => resolveV9DistinctExitCapacity(rs, q, P).valuedExecutableUsd;
+    const div = (rs: V9ExitEvaluationRoute[]) => evaluateV9Exit({ circulatingUsd: 1e8, routes: rs }, P).diversificationBonus;
+    expect([cap([e1, e2]), cap([e1, e2, a1]), cap([e1, e2, c1]), div([e1, e2]), div([e1, a1])]).toEqual([775e4, 1175e4, 8122e3, 0, 0]);
   });
 });
