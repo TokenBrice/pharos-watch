@@ -57,12 +57,7 @@ const ENGINES = [
 const SUPPLY_RAW = "1089426064492673845";
 const SIRS_POOL = "KT1TxqZ8QtKvLu3V3JH7Gx58n7Co8pgtpQU5";
 
-const PRICES = {
-  xtz: 0.26451934257566284,
-  tzbtc: 78594.36340735995,
-  usdt: 0.9998506038138302,
-  uusd: 0.998109515196378,
-};
+const PRICES = { xtz: 0.26451934257566284, tzbtc: 78594.36340735995, usdt: 0.9998506038138302, uusd: 0.998109515196378 };
 
 function buildPayloadMap(): Map<string, unknown> {
   const map = new Map<string, unknown>();
@@ -100,23 +95,13 @@ function makeState(overrides: Partial<YouvesTezosState> = {}): YouvesTezosState 
       collateralRaw: engine.balance,
       mintedRaw: engine.minted,
     })),
-    collateralTokens: {
-      xtz: 1_481_121.490239,
-      tzbtc: 1.63079774,
-      sirs: 11_110_976,
-      usdt: Number(BigInt("13408639257002")) / 10 ** 6,
-    },
+    collateralTokens: { xtz: 1_481_121.490239, tzbtc: 1.63079774, sirs: 11_110_976, usdt: Number(BigInt("13408639257002")) / 10 ** 6 },
     sirsPool: { xtz: 2_014_899.740444, tzbtc: 7.79087808, lpSupply: 14_226_393 },
     prices: { ...PRICES },
     ...overrides,
   };
 }
-const priceKeys = {
-  xtz: "tezos:tezos",
-  tzbtc: `tezos:${TZBTC_TOKEN.toLowerCase()}`,
-  usdt: `tezos:${USDT_TOKEN.toLowerCase()}`,
-  uusd: `tezos:${UUSD_TOKEN.toLowerCase()}`,
-};
+const priceKeys = { xtz: "tezos:tezos", tzbtc: `tezos:${TZBTC_TOKEN.toLowerCase()}`, usdt: `tezos:${USDT_TOKEN.toLowerCase()}`, uusd: `tezos:${UUSD_TOKEN.toLowerCase()}` };
 const DEFILLAMA_ENDPOINT = `https://coins.llama.fi/prices/current/${Object.values(priceKeys).sort().join(",")}`;
 
 function installYouvesNetwork(
@@ -127,14 +112,8 @@ function installYouvesNetwork(
   const json: Record<string, unknown> = Object.fromEntries(payloads);
   json[DEFILLAMA_ENDPOINT] = {
     coins: Object.fromEntries(
-      (Object.keys(priceKeys) as (keyof typeof PRICES)[])
-        .filter((key) => prices[key] != null)
-        .map((key) => [priceKeys[key], {
-          price: prices[key],
-          timestamp: HEAD_TIME_SEC,
-          confidence: 1,
-          ...quoteOverrides[key],
-        }]),
+      (Object.keys(priceKeys) as (keyof typeof PRICES)[]).filter((key) => prices[key] != null)
+        .map((key) => [priceKeys[key], { price: prices[key], timestamp: HEAD_TIME_SEC, confidence: 1,...quoteOverrides[key] }]),
     ),
   };
   return installAdapterNetwork({ json });
@@ -187,23 +166,15 @@ describe("adaptYouvesTezosState", () => {
       }),
     });
     const warnings = result.warnings ?? [];
-    expect(warnings.find((warning) => warning.code === "xtz-vault-contract-custody")).toMatchObject({
-      severity: "info",
-      effect: "info",
-    });
+    expect(warnings.find((warning) => warning.code === "xtz-vault-contract-custody")).toMatchObject({ severity: "info", effect: "info" });
     expect(warnings.filter((warning) => warning.effect === "degraded")).toEqual([]);
   });
 
   it("degrades when par-valued liability exceeds collateral regardless of uUSD market discount", () => {
-    const result = adaptYouvesTezosState(makeState({
-      prices: { xtz: 0.0001, tzbtc: 0.001, usdt: 0.001, uusd: 0.5 },
-    }));
+    const result = adaptYouvesTezosState(makeState({ prices: { xtz: 0.0001, tzbtc: 0.001, usdt: 0.001, uusd: 0.5 } }));
     expect(result.metadata?.totalLiabilitiesUsd).toBeCloseTo(expectedValues().supply, 6);
     expect(result.metadata?.details?.uusdMarketPriceUsd).toBe(0.5);
-    expect(result.warnings!.find((entry) => entry.code === "reserve-undercollateralized")).toMatchObject({
-      severity: "warning",
-      effect: "degraded",
-    });
+    expect(result.warnings!.find((entry) => entry.code === "reserve-undercollateralized")).toMatchObject({ severity: "warning", effect: "degraded" });
   });
 });
 
@@ -285,9 +256,7 @@ describe("fetchYouvesTezosReserves", () => {
   });
 
   it("propagates a TzKT failure", async () => {
-    await expect(runAdapterWithFakeTimers(() => runYouves({
-      json: { [`${TZKT_ORIGIN}/v1/head`]: { status: 503, body: "upstream unavailable" } },
-    }))).rejects.toThrow("503");
+    await expect(runAdapterWithFakeTimers(() => runYouves({ json: { [`${TZKT_ORIGIN}/v1/head`]: { status: 503, body: "upstream unavailable" } } }))).rejects.toThrow("503");
   });
 });
 
@@ -309,9 +278,7 @@ describe("TzKT complete bigmap census", () => {
     );
   }
   it("preserves valid pinned pagination", async () => {
-    const network = installAdapterNetwork({ json: {
-      [firstUrl]: Array.from({ length: 10_000 }, () => valid), [nextUrl]: [valid],
-    } });
+    const network = installAdapterNetwork({ json: { [firstUrl]: Array.from({ length: 10_000 }, () => valid), [nextUrl]: [valid] } });
     const result = await readKeys();
     expect(result).toHaveLength(10_001);
     expect(network.requests.map((request) => request.url)).toEqual([firstUrl, nextUrl]);
@@ -347,24 +314,11 @@ function baseDgp(headBlockId: string = PRIMARY_HEAD_ID, time = hiveTime(NOW_SEC 
 }
 
 function baseFeed() {
-  return {
-    current_median_history: {
-      base: "0.040 HBD",
-      quote: "1.000 HIVE",
-    },
-    market_median_history: {
-      base: "0.040 HBD",
-      quote: "1.000 HIVE",
-    },
-  };
+  return { current_median_history: { base: "0.040 HBD", quote: "1.000 HIVE" }, market_median_history: { base: "0.040 HBD", quote: "1.000 HIVE" } };
 }
 
 function baseAccount() {
-  return {
-    name: "hive.fund",
-    hbd_balance: "23191525.049 HBD",
-    savings_hbd_balance: "0.000 HBD",
-  };
+  return { name: "hive.fund", hbd_balance: "23191525.049 HBD", savings_hbd_balance: "0.000 HBD" };
 }
 
 interface NodeFixture {
@@ -375,12 +329,7 @@ interface NodeFixture {
 }
 
 function fixture(dgp: Record<string, unknown> = baseDgp()): NodeFixture {
-  return {
-    dgpBefore: dgp,
-    dgpAfter: { ...dgp },
-    feed: baseFeed(),
-    account: baseAccount(),
-  };
+  return { dgpBefore: dgp, dgpAfter: { ...dgp }, feed: baseFeed(), account: baseAccount() };
 }
 
 function rpcResult(id: number, result: unknown) {
@@ -410,21 +359,13 @@ function hiveNetwork(
     if (override !== undefined) return override;
     if (Array.isArray(body)) {
       const [feedRequest, accountRequest] = body as Array<{ id: number }>;
-      return [
-        rpcResult(feedRequest.id, node.feed),
-        rpcResult(accountRequest.id, [node.account]),
-      ];
+      return [rpcResult(feedRequest.id, node.feed), rpcResult(accountRequest.id, [node.account])];
     }
     const rpc = body as { id: number };
     return rpcResult(rpc.id, rpc.id === 1 ? node.dgpBefore : node.dgpAfter);
   };
 
-  return {
-    json: {
-      [PRIMARY_URL]: respond,
-      [FALLBACK_URL]: respond,
-    },
-  };
+  return { json: { [PRIMARY_URL]: respond, [FALLBACK_URL]: respond } };
 }
 
 async function fetchFixture(
@@ -432,12 +373,7 @@ async function fetchFixture(
   config: Partial<LiveReservesConfig> = {},
   ctx?: Partial<AdapterContext>,
 ) {
-  return runAdapter("hive-hbd-protocol", "hbd-hive", {
-    network,
-    config,
-    nowSec: NOW_SEC,
-    ctx,
-  });
+  return runAdapter("hive-hbd-protocol", "hbd-hive", { network, config, nowSec: NOW_SEC, ctx });
 }
 
 
@@ -591,16 +527,11 @@ describe("adaptZephyrScanner", () => {
 
   it.each(["1", " TRUE "])("rejects x-stale %s before dating the snapshot", async (value) => {
     const url = zsd.liveReservesConfig.inputs.primary.url;
-    await expect(runAdapter("zephyr-scanner", zsd.id, {
-      network: { json: { [url]: { json: ZEPHYR_CAPTURE, headers: { "x-stale": value } } } },
-    })).rejects.toThrow("x-stale");
+    await expect(runAdapter("zephyr-scanner", zsd.id, { network: { json: { [url]: { json: ZEPHYR_CAPTURE, headers: { "x-stale": value } } } } })).rejects.toThrow("x-stale");
   });
 
   it("bounds reserve freshness by the used price, not a newer capture", () => {
-    const result = adaptZephyrScanner({ results: [{
-      ...snapshot,
-      captured_at,
-    }] });
+    const result = adaptZephyrScanner({ results: [{...snapshot, captured_at }] });
     expect(result.metadata?.sourceTimestamp).toBe(1710000000);
     expect(result.metadata?.details).toMatchObject({ capturedAt: captured_at });
   });
@@ -612,10 +543,7 @@ describe("adaptZephyrScanner", () => {
       pricing_record: { spot: 1_000_000_000_000 },
       raw: { pr: { spot: 2_000_000_000_000, timestamp: 1_792_411_200 } },
     }] });
-    expect(result.metadata).toMatchObject({
-      totalReserveUsd: 100, collateralizationRatio: 2, freshnessMode: "unverified",
-      details: { freshnessReason: expect.any(String) },
-    });
+    expect(result.metadata).toMatchObject({ totalReserveUsd: 100, collateralizationRatio: 2, freshnessMode: "unverified", details: { freshnessReason: expect.any(String) } });
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
   });
 
@@ -649,10 +577,7 @@ describe("adaptZephyrScanner", () => {
   });
 
   it("does not date raw USD assets with a different selected spot clock", () => {
-    const result = adaptZephyrScanner({ results: [{
-      ...snapshot,
-      raw: { ...snapshot.raw, pr: { timestamp: 1700000000 } },
-    }] });
+    const result = adaptZephyrScanner({ results: [{...snapshot, raw: { ...snapshot.raw, pr: { timestamp: 1700000000 } } }] });
     expect(result.metadata?.sourceTimestamp).toBe(1700000000);
   });
 
@@ -685,8 +610,7 @@ describe("adaptZephyrScanner", () => {
         ...snapshot, configFingerprint: computeLiveReserveConfigFingerprint({ ...config, version }),
       }, sync, { liveReservesConfig: config }, snapshot.fetchedAt).reasons).toContain("config-mismatch");
     }
-    expect(evaluateLiveReserveAdmission(snapshot, sync, { liveReservesConfig: config }, snapshot.fetchedAt).reasons)
-      .not.toContain("config-mismatch");
+    expect(evaluateLiveReserveAdmission(snapshot, sync, { liveReservesConfig: config }, snapshot.fetchedAt).reasons).not.toContain("config-mismatch");
   });
 
   it("degrades undercollateralized snapshots", () => {
@@ -696,10 +620,7 @@ describe("adaptZephyrScanner", () => {
       pricing_record: { spot: 1_000_000_000_000 },
     }] });
     expect(result.metadata?.collateralizationRatio).toBe(0.5);
-    expect(result.warnings?.[0]).toMatchObject({
-      code: "reserve-undercollateralized",
-      effect: "degraded",
-    });
+    expect(result.warnings?.[0]).toMatchObject({ code: "reserve-undercollateralized", effect: "degraded" });
   });
 
   it("maps the ZYS yield reserve to the exact tracked ZSD dependency", () => {
@@ -714,13 +635,7 @@ describe("adaptZephyrScanner", () => {
     }] }, "zys-zephyr-protocol");
 
     expect(result.slices).toEqual([
-      expect.objectContaining({
-        name: "ZSD yield reserve backing ZYS shares",
-        pct: 100,
-        coinId: "zsd-zephyr-protocol",
-        depType: "wrapper",
-        assetClass: "stablecoin",
-      }),
+      expect.objectContaining({ name: "ZSD yield reserve backing ZYS shares", pct: 100, coinId: "zsd-zephyr-protocol", depType: "wrapper", assetClass: "stablecoin" }),
     ]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "verified",
@@ -734,12 +649,7 @@ describe("adaptZephyrScanner", () => {
         reserveAssetId: "zsd-zephyr-protocol",
         zysCirculating: 183_232.76192926418,
         sharePriceZsd: 1.94166718,
-        adapterStatus: {
-          asset: "zys-zephyr-protocol",
-          sliceSumPct: 100,
-          unresolvedBucketCount: 0,
-          classificationResult: "complete",
-        },
+        adapterStatus: { asset: "zys-zephyr-protocol", sliceSumPct: 100, unresolvedBucketCount: 0, classificationResult: "complete" },
       },
     });
     expect(result.metadata).not.toHaveProperty("totalReserveUsd");
@@ -747,10 +657,7 @@ describe("adaptZephyrScanner", () => {
 
     expectValidAdapterOutput("zephyr-scanner", result, {
       subjectId: "zys-zephyr-protocol",
-      knownStablecoinIds: new Set([
-        "zsd-zephyr-protocol",
-        "zys-zephyr-protocol",
-      ]),
+      knownStablecoinIds: new Set(["zsd-zephyr-protocol", "zys-zephyr-protocol"]),
       now: 1784505000,
     });
   });
@@ -786,8 +693,7 @@ function xprNetwork(
   {
     supply = "3070109.941917 XMD",
     mpd = "100000.000000 MPD",
-    balances = ["0.000005 XPAX", "2966476.041224 XUSDC", "0.000000 XBUSD",
-      "0.000000 XTUSD", "0.000000 XUSDT", "3635.920021 XPYUSD"],
+    balances = ["0.000005 XPAX", "2966476.041224 XUSDC", "0.000000 XBUSD", "0.000000 XTUSD", "0.000000 XUSDT", "3635.920021 XPYUSD"],
     headBlockNum = 402_559_039,
     headBlockId = HEAD_ID,
     omitHeadBlockId = false,
@@ -796,11 +702,7 @@ function xprNetwork(
 ): AdapterNetworkSpec {
   if (status !== undefined) {
     const failure = { status, body: "upstream unavailable" };
-    return { json: {
-      [`${baseUrl}/v1/chain/get_info`]: failure,
-      [`${baseUrl}/v1/chain/get_currency_stats`]: failure,
-      [`${baseUrl}/v1/chain/get_currency_balance`]: failure,
-    } };
+    return { json: { [`${baseUrl}/v1/chain/get_info`]: failure, [`${baseUrl}/v1/chain/get_currency_stats`]: failure, [`${baseUrl}/v1/chain/get_currency_balance`]: failure } };
   }
   return {
     json: {
@@ -810,19 +712,14 @@ function xprNetwork(
         ...(omitHeadBlockId ? {} : { head_block_id: headBlockId }),
         head_block_time: "2026-09-09T15:59:18.500",
       },
-      [`${baseUrl}/v1/chain/get_currency_stats`]: {
-        XMD: { supply, max_supply: "0.000000 XMD", issuer: "xmd.treasury" },
-      },
+      [`${baseUrl}/v1/chain/get_currency_stats`]: { XMD: { supply, max_supply: "0.000000 XMD", issuer: "xmd.treasury" } },
       [`${baseUrl}/v1/chain/get_currency_balance`]: async (request: Request) =>
         (await request.clone().json() as { code: string }).code === "mpd.token" ? [mpd] : balances,
     },
   };
 }
 
-const TWO_NODE_INPUTS = {
-  primary: { kind: "http-json" as const, url: PRIMARY },
-  fallbacks: [{ kind: "http-json" as const, url: FALLBACK }],
-};
+const TWO_NODE_INPUTS = { primary: { kind: "http-json" as const, url: PRIMARY }, fallbacks: [{ kind: "http-json" as const, url: FALLBACK }] };
 
 describe("fetchXprAccountBalancesReserves", () => {
   it("measures XUSDC, MPD and XPYUSD against supply with keyed metadata", async () => {
@@ -837,10 +734,7 @@ describe("fetchXprAccountBalancesReserves", () => {
     const meta = xmdReserves as V9ExtensionRegistryMeta;
     const clock = Date.UTC(2026, 10, 6) / 1000;
     const classify = (row = live) => buildReviewedReserveClassifications([row], meta, clock)[0]!;
-    expect(classify()).toMatchObject({
-      issuerOrObligorKey: xmdReserves.reserves[2]!.issuerOrObligor,
-      trackedAssetId: null, liquidityHorizon: "unknown",
-    });
+    expect(classify()).toMatchObject({ issuerOrObligorKey: xmdReserves.reserves[2]!.issuerOrObligor, trackedAssetId: null, liquidityHorizon: "unknown" });
     expect(classify({ ...live, sourceKey: "xpr:other:xtokens:xpyusd" }).issuerOrObligorKey).toBeNull();
     expect(result.slices.every(row => !row.coinId)).toBe(true);
     expect(xmdReserves.reserves.map(row => row.pct)).toEqual([96.220617, 3.779383, 0]);
@@ -849,8 +743,7 @@ describe("fetchXprAccountBalancesReserves", () => {
       freshnessMode: "not-applicable", supplyTokens: expect.closeTo(3_070_109.941917, 4),
       totalReserveUsd: expect.closeTo(2_970_111.961245, 4),
       collateralizationRatio: expect.closeTo(0.9674, 4), unknownExposurePct: expect.closeTo(3.26, 2),
-      details: { headBlockNum: 402_559_039, headBlockId: HEAD_ID,
-        headBlockTime: "2026-09-09T15:59:18.500", treasuryAccount: "xmd.treasury" },
+      details: { headBlockNum: 402_559_039, headBlockId: HEAD_ID, headBlockTime: "2026-09-09T15:59:18.500", treasuryAccount: "xmd.treasury" },
     });
     expectWarnings(result, ["bridge-wrapper-unverified", "xpr-unmeasured-treasury"]);
   });
@@ -867,15 +760,9 @@ describe("fetchXprAccountBalancesReserves", () => {
 
   it("rejects missing head block identity", async () => {
     const { config } = resolveAdapterCoin(ADAPTER, COIN);
-    const nodes = [config.inputs.primary, ...(config.inputs.fallbacks ?? [])]
-      .filter((input) => input.kind === "http-json")
-      .map((input) => input.url);
+    const nodes = [config.inputs.primary, ...(config.inputs.fallbacks ?? [])].filter((input) => input.kind === "http-json").map((input) => input.url);
     await expect(runAdapter(ADAPTER, COIN, {
-      network: {
-        json: Object.fromEntries(
-          nodes.flatMap((url) => Object.entries(xprNetwork(url, { omitHeadBlockId: true }).json ?? {})),
-        ),
-      },
+      network: { json: Object.fromEntries(nodes.flatMap((url) => Object.entries(xprNetwork(url, { omitHeadBlockId: true }).json ?? {}))) },
       validate: false,
     })).rejects.toThrow("head_block_id");
   });
@@ -884,17 +771,10 @@ describe("fetchXprAccountBalancesReserves", () => {
     // Finish the lazy import before advancing retry timers, even when shuffled first.
     await import("../xpr-account-balances");
     const failOver = (fallback: InstallOptions) => runAdapterWithFakeTimers(() => runAdapter(ADAPTER, COIN, {
-      network: { json: {
-        ...xprNetwork(PRIMARY, { status: 503 }).json!,
-        ...xprNetwork(FALLBACK, fallback).json!,
-      } },
+      network: { json: {...xprNetwork(PRIMARY, { status: 503 }).json!,...xprNetwork(FALLBACK, fallback).json! } },
       config: { inputs: TWO_NODE_INPUTS },
     }));
-    const { result } = await failOver({
-      headBlockNum: 402_559_846,
-      headBlockId: "17fe921dc85be25c",
-      balances: ["2966476.041224 XUSDC", "3635.920021 XPYUSD"],
-    });
+    const { result } = await failOver({ headBlockNum: 402_559_846, headBlockId: "17fe921dc85be25c", balances: ["2966476.041224 XUSDC", "3635.920021 XPYUSD"] });
     expect(result.metadata?.details).toMatchObject({ headBlockNum: 402_559_846 });
     expect(result.slices).toHaveLength(3);
 
@@ -904,18 +784,9 @@ describe("fetchXprAccountBalancesReserves", () => {
   it("cancels without probing fallbacks", async () => {
     const controller = new AbortController();
     controller.abort(new Error("xpr adapter cancelled"));
-    const network = installAdapterNetwork({
-      json: {
-        ...xprNetwork(PRIMARY).json!,
-        ...xprNetwork(FALLBACK).json!,
-      },
-    });
+    const network = installAdapterNetwork({ json: {...xprNetwork(PRIMARY).json!,...xprNetwork(FALLBACK).json! } });
 
-    await expect(runAdapter(ADAPTER, COIN, {
-      network,
-      signal: controller.signal,
-      config: { inputs: TWO_NODE_INPUTS },
-    })).rejects.toThrow("xpr adapter cancelled");
+    await expect(runAdapter(ADAPTER, COIN, { network, signal: controller.signal, config: { inputs: TWO_NODE_INPUTS } })).rejects.toThrow("xpr adapter cancelled");
     expect(network.requests.every((request) => !request.url.startsWith(FALLBACK))).toBe(true);
   });
 });

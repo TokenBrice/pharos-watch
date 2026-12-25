@@ -202,15 +202,8 @@ const OP_FRAX = "0x2e3d870790dc77a83dd1d18184acc7439a53f475";
 const BANDS_Y_SELECTOR = toFunctionSelector("bands_y(int256)");
 const BANDS_X_SELECTOR = toFunctionSelector("bands_x(int256)");
 
-const CONTROLLER_ABI = parseAbi([
-  "function get_market_count() view returns (uint256)",
-  "function get_all_markets() view returns (address[])",
-]);
-const OPERATOR_ABI = parseAbi([
-  "function COLLATERAL_TOKEN() view returns (address)",
-  "function AMM() view returns (address)",
-  "function total_debt() view returns (uint256)",
-]);
+const CONTROLLER_ABI = parseAbi(["function get_market_count() view returns (uint256)", "function get_all_markets() view returns (address[])"]);
+const OPERATOR_ABI = parseAbi(["function COLLATERAL_TOKEN() view returns (address)", "function AMM() view returns (address)", "function total_debt() view returns (uint256)"]);
 const LLAMMA_ABI = parseAbi([
   "function min_band() view returns (int256)",
   "function max_band() view returns (int256)",
@@ -218,11 +211,7 @@ const LLAMMA_ABI = parseAbi([
   "function bands_x(int256) view returns (uint256)",
   "function bands_y(int256) view returns (uint256)",
 ]);
-const ERC20_ABI = parseAbi([
-  "function symbol() view returns (string)",
-  "function decimals() view returns (uint8)",
-  "function totalSupply() view returns (uint256)",
-]);
+const ERC20_ABI = parseAbi(["function symbol() view returns (string)", "function decimals() view returns (uint8)", "function totalSupply() view returns (uint256)"]);
 
 function word(value: bigint | number): `0x${string}` {
   return encodeAbiParameters(parseAbiParameters("uint256"), [BigInt(value)]);
@@ -329,8 +318,7 @@ function moneyNetwork(
 
   controller("arbitrum", [OP1, OP2], ARB_SUPPLY, marketCountOverride);
   const { wbtc } = options;
-  market("arbitrum", OP1, AMM1, WBTC, options.wbtcSymbol ?? "WBTC", 8, arbDebt1,
-    [0, wbtc?.maxBand ?? 1, wbtc?.activeBand ?? 0]);
+  market("arbitrum", OP1, AMM1, WBTC, options.wbtcSymbol ?? "WBTC", 8, arbDebt1, [0, wbtc?.maxBand ?? 1, wbtc?.activeBand ?? 0]);
   if (wbtc == null) {
     put("arbitrum", AMM1, LLAMMA_ABI, "bands_y", [0n], word(500_000n * 10n ** 12n));
     put("arbitrum", AMM1, LLAMMA_ABI, "bands_x", [0n], word(0n));
@@ -364,9 +352,7 @@ function moneyNetwork(
   const arbAssets = [`arbitrum:${WBTC.toLowerCase()}`, `arbitrum:${WETH.toLowerCase()}`];
   const baseAsset = `base:${WSTETH.toLowerCase()}`;
   const moneyKeys = ["arbitrum", "base", "optimism"].map((chain) => `${chain}:${MONEY.toLowerCase()}`);
-  const priceMap = new Map<string, number>([
-    [arbAssets[0], 100_000], [arbAssets[1], 3_000], [baseAsset, 4_000],
-  ]);
+  const priceMap = new Map<string, number>([[arbAssets[0], 100_000], [arbAssets[1], 3_000], [baseAsset, 4_000]]);
   for (const key of moneyKeys) priceMap.set(key, moneyPrice);
   const missing = scenario.missingPriceFor?.toLowerCase();
   if (missing) {
@@ -379,9 +365,7 @@ function moneyNetwork(
   const addPriceRoute = (assets: readonly string[]) => {
     const sorted = [...assets].sort();
     const coins = Object.fromEntries(
-      sorted
-        .filter((asset) => priceMap.has(asset))
-        .map((asset) => [asset, { price: priceMap.get(asset), timestamp: MONEY_NOW_SEC, confidence: 1 }]),
+      sorted.filter((asset) => priceMap.has(asset)).map((asset) => [asset, { price: priceMap.get(asset), timestamp: MONEY_NOW_SEC, confidence: 1 }]),
     );
     json[`${PRICE_ENDPOINT}/${sorted.join(",")}`] = { coins };
   };
@@ -438,11 +422,7 @@ describe("money-llamma adapter", () => {
     });
     expect(output.metadata?.collateralizationRatio).toBeUndefined();
     expect(output.metadata?.ratioUnavailableReason).toBe("not-comparable");
-    expect(output.metadata?.details).toMatchObject({
-      proofKind: "defi-money-llamma-onchain-census",
-      liabilityValuation: "par",
-      softLiquidatedMoneyTokens: 2,
-    });
+    expect(output.metadata?.details).toMatchObject({ proofKind: "defi-money-llamma-onchain-census", liabilityValuation: "par", softLiquidatedMoneyTokens: 2 });
     expect(output.metadata?.allChainBlocks).toHaveLength(3);
     expectWarnings(output, []);
   });
@@ -453,11 +433,7 @@ describe("money-llamma adapter", () => {
     expect(result.slices.find((slice) => slice.sourceKey === "money-llamma:peg-keeper-frax")).toMatchObject({
       name: "FRAX in PegKeeper Curve pools", pct: expect.closeTo(297 / 380_297 * 100, 6), coinId: "frax-frax", depType: "collateral",
     });
-    expect(result.metadata).toMatchObject({
-      totalReserveUsd: 380_297,
-      totalLiabilitiesTokens: 1_500 + 1_000 - 200,
-      ratioUnavailableReason: "not-comparable",
-    });
+    expect(result.metadata).toMatchObject({ totalReserveUsd: 380_297, totalLiabilitiesTokens: 1_500 + 1_000 - 200, ratioUnavailableReason: "not-comparable" });
   });
 
   it("stops on a PegKeeper pool coin that was not reviewed", async () => {
@@ -489,10 +465,7 @@ describe("money-llamma adapter", () => {
   });
 
   it.each([0n, 2n])("checks the coverage shortfall only when %s MONEY was converted inside LLAMMA", async (convertedMoney) => {
-    const output = await fetchMoneyFixture({
-      baseDebt: 379_001n * WAD,
-      baseSoftLiquidatedMoney: convertedMoney * WAD,
-    });
+    const output = await fetchMoneyFixture({ baseDebt: 379_001n * WAD, baseSoftLiquidatedMoney: convertedMoney * WAD });
 
     expect(output.metadata?.totalLiabilitiesUsd).toBe(380_001);
     expect(output.metadata?.totalReserveUsd).toBe(380_000);
@@ -543,9 +516,7 @@ describe("money-llamma adapter", () => {
   });
 
   it("fits a wide band span into bounded Multicall3 pages", async () => {
-    const run = await runMoney(moneyNetwork({}, 2, {
-      wbtc: { maxBand: 2_047, activeBand: 0, bandY: () => 500_000n * 10n ** 12n, bandX: () => 0n },
-    }));
+    const run = await runMoney(moneyNetwork({}, 2, { wbtc: { maxBand: 2_047, activeBand: 0, bandY: () => 500_000n * 10n ** 12n, bandX: () => 0n } }));
     const arbitrumUrl = primaryRpcUrl(run.network.chainRpcs.get("arbitrum")) ?? "";
     expect(arbitrumUrl).not.toBe("");
     // 2 048 collateral reads plus the active band's MONEY read for WBTC and
@@ -555,9 +526,7 @@ describe("money-llamma adapter", () => {
     // count larger.
     const arbitrumPosts = run.network.requests.filter((request) => request.url.startsWith(arbitrumUrl)).length;
     expect(arbitrumPosts).toBe(1 + 4 + 2);
-    expect(run.network.rpcCalls.filter((call) =>
-      !call.viaMulticall && (call.selector === BANDS_Y_SELECTOR || call.selector === BANDS_X_SELECTOR)
-    )).toHaveLength(0);
+    expect(run.network.rpcCalls.filter((call) => !call.viaMulticall && (call.selector === BANDS_Y_SELECTOR || call.selector === BANDS_X_SELECTOR))).toHaveLength(0);
     expect(run.network.unmatched).toHaveLength(0);
     expect(run.result.metadata?.details).toMatchObject({ bandReadCount: 2_048 + 2 + 1 });
   });
@@ -576,8 +545,7 @@ const PRICE_FEED_ADDRESS = "0x2222222222222222222222222222222222222222" as const
 const PRIORITY_REGISTRY_ADDRESS = "0x3333333333333333333333333333333333333333" as const;
 
 function encodeStates() {
-  return encodeAbiParameters(parseAbiParameters("uint256, uint256, uint8, uint8, uint8, uint8"),
-    [100n * WAD, 20_000_000n * WAD, 130, 80, 20, 1]);
+  return encodeAbiParameters(parseAbiParameters("uint256, uint256, uint8, uint8, uint8, uint8"), [100n * WAD, 20_000_000n * WAD, 130, 80, 20, 1]);
 }
 
 
@@ -601,30 +569,15 @@ function installYamatoNetwork(options: NetworkOptions = {}): AdapterNetwork {
   read(PRIORITY_REGISTRY_ADDRESS, toFunctionSelector("getRedeemablesCap()"), word(0n));
   const quote = options.ethPrice === null
     ? {}
-    : {
-        [ETH_PRICE_KEY]: {
-          price: options.ethPrice ?? 3_000,
-          timestamp: YAMATO_NOW_SEC,
-          confidence: 1,
-        },
-      };
-  return installAdapterNetwork({
-    chains: { ethereum: ETHEREUM_RPC },
-    block: BLOCK,
-    rpc,
-    json: { [ETH_PRICE_URL]: { coins: quote } },
-  });
+    : { [ETH_PRICE_KEY]: { price: options.ethPrice ?? 3_000, timestamp: YAMATO_NOW_SEC, confidence: 1 } };
+  return installAdapterNetwork({ chains: { ethereum: ETHEREUM_RPC }, block: BLOCK, rpc, json: { [ETH_PRICE_URL]: { coins: quote } } });
 }
 
 async function fetchYamatoFixture(
   network = installYamatoNetwork(),
   params: Record<string, unknown> = {},
 ) {
-  const { result } = await runAdapter("yamato", "cjpy-yamato", {
-    network,
-    nowSec: YAMATO_NOW_SEC,
-    params: { yamatoAddress: YAMATO_ADDRESS, ...params },
-  });
+  const { result } = await runAdapter("yamato", "cjpy-yamato", { network, nowSec: YAMATO_NOW_SEC, params: { yamatoAddress: YAMATO_ADDRESS, ...params } });
   return result;
 }
 
@@ -881,9 +834,7 @@ describe("GHO fetch boundary", () => {
   it("preserves dependency identity and local attribution through RPC decoding", async () => {
     const { result, network } = await runGho();
     expect(network.rpcCalls.length).toBeGreaterThan(0);
-    expect(usdcSlice(result)).toMatchObject({ sourceKey: `gho:${MODULE}`, pct: 50,
-      depType: "collateral",
-    });
+    expect(usdcSlice(result)).toMatchObject({ sourceKey: `gho:${MODULE}`, pct: 50, depType: "collateral" });
     expect(coreMinterPct(result)).toBe(50);
   });
 
@@ -965,9 +916,7 @@ describe("GHO fetch boundary", () => {
     expectRedemption(result, { routeStatus: "paused", capacityUsd: 0 });
     expect(result.metadata?.redemption).toHaveProperty("capacityRatioOfSupply", 0);
     expect(result.metadata?.trackedGsmBackingUsd).toBe(100);
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "tracked-gsm-seized", effect: "degraded" }),
-    ]));
+    expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "tracked-gsm-seized", effect: "degraded" })]));
   });
 });
 
@@ -1025,18 +974,12 @@ function networkFor(
 }
 
 function fetchPool(network = networkFor()) {
-  return runAdapter("liquity-native-active-pool", "meusd-mezo", {
-    network,
-    nowSec: 1_800_000_000,
-  });
+  return runAdapter("liquity-native-active-pool", "meusd-mezo", { network, nowSec: 1_800_000_000 });
 }
 
 describe("fetchLiquityNativeActivePoolReserves", () => {
   function openRedemption(feeBps: number) {
-    return {
-      freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain",
-      holderEligibility: "any-holder", settlementDelaySec: 0, feeBps,
-    };
+    return { freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain", holderEligibility: "any-holder", settlementDelaySec: 0, feeBps };
   }
 
   it("backs the MUSD held outside the protocol and redeems only eligible Trove debt", async () => {
@@ -1083,9 +1026,7 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
   });
 
   it("withholds capacity while a Trove sits below the minimum ratio", async () => {
-    const { result } = await fetchPool(networkFor(undefined, undefined, {
-      [`mezo:${TROVE_MANAGER}:getCurrentICR(address,uint256)`]: WAD,
-    }));
+    const { result } = await fetchPool(networkFor(undefined, undefined, { [`mezo:${TROVE_MANAGER}:getCurrentICR(address,uint256)`]: WAD }));
     expectNoRedemptionFields(result, "capacityUsd", "capacityKind");
   });
 
@@ -1106,29 +1047,16 @@ describe("fetchLiquityNativeActivePoolReserves", () => {
         },
       },
     });
-    expect(result.slices).toMatchObject([{
-      sourceKey: `liquity-native-active-pool:${params.activePoolAddress}`,
-      pct: 100, risk: "medium",
-    }]);
-    expect(result.metadata).toMatchObject({
-      totalDebtUsd: 1_000_000,
-      totalReserveUsd: 2_000_000,
-      collateralizationRatio: 2,
-      redemption: openRedemption(50),
-    });
+    expect(result.slices).toMatchObject([{ sourceKey: `liquity-native-active-pool:${params.activePoolAddress}`, pct: 100, risk: "medium" }]);
+    expect(result.metadata).toMatchObject({ totalDebtUsd: 1_000_000, totalReserveUsd: 2_000_000, collateralizationRatio: 2, redemption: openRedemption(50) });
     expectNoRedemptionFields(result, "capacityUsd", "capacityKind");
     expect(result.metadata).not.toHaveProperty("immediateRedeemableUsd");
   });
 
-  it.each([
-    [110n * 10n ** 16n, "open"],
-    [110n * 10n ** 16n - 1n, "degraded"],
-  ] as const)("compares raw TCR %s against MCR without rounded-ratio loss", async (tcr, status) => {
+  it.each([[110n * 10n ** 16n, "open"], [110n * 10n ** 16n - 1n, "degraded"]] as const)("compares raw TCR %s against MCR without rounded-ratio loss", async (tcr, status) => {
     const { result } = await fetchPool(networkFor(tcr));
     expect(result.metadata?.redemption?.routeStatus).toBe(status);
-    expect(result.warnings?.map(({ code }) => code) ?? []).toEqual(
-      status === "open" ? [] : ["redemption-route-status-degraded"],
-    );
+    expect(result.warnings?.map(({ code }) => code) ?? []).toEqual(status === "open" ? [] : ["redemption-route-status-degraded"]);
   });
 
   it("distinguishes unreadable TCR from a degraded measured ratio", async () => {

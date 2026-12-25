@@ -69,10 +69,7 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const REMAP_KEYS: Record<string, string> = {
-  "coingecko:hyperliquid": `solana:${p.exoPairs[1].mint}`,
-  "coingecko:zcash": `solana:${p.exoPairs[2].mint}`,
-};
+const REMAP_KEYS: Record<string, string> = { "coingecko:hyperliquid": `solana:${p.exoPairs[1].mint}`, "coingecko:zcash": `solana:${p.exoPairs[2].mint}` };
 const QUOTES = Object.fromEntries(Object.entries(capture.quotes.result.coins).map(([k, v]) => [REMAP_KEYS[k] ?? k, v]));
 const PRICE_URL = `https://coins.llama.fi/prices/current/${Object.keys(QUOTES).sort().join(",")}`;
 const quote = (address: string) => Object.entries(QUOTES).find(([k]) => k.endsWith(`:${address}`))![1].price;
@@ -96,9 +93,7 @@ function hyloNetwork(
           jsonrpc: "2.0", id: 1,
           result: {
             context: { slot: capture.response.result.context.slot },
-            value: addresses.map((address) => accounts[address]
-              ? { ...accounts[address], executable: false, data: [accounts[address].data, "base64"] }
-              : null),
+            value: addresses.map((address) => accounts[address] ? { ...accounts[address], executable: false, data: [accounts[address].data, "base64"] } : null),
           },
         };
       },
@@ -108,10 +103,7 @@ function hyloNetwork(
 }
 
 function run(network: AdapterNetworkSpec = hyloNetwork()) {
-  return runAdapter("hylo-solana", "hyusd-hylo", {
-    network,
-    nowSec: NOW_SEC,
-  });
+  return runAdapter("hylo-solana", "hyusd-hylo", { network, nowSec: NOW_SEC });
 }
 describe("hylo-solana", () => {
   it("values the recorded complete census against hyUSD supply at one observed slot", async () => {

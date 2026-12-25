@@ -338,10 +338,8 @@ describe("adaptKavaCdpState", () => {
   });
 
   it("fails closed on a stale or future pinned block", () => {
-    expect(() => adaptKavaCdpState(makeState({ nowSec: BLOCK_TIME_SEC + 10 * 60 })))
-      .toThrow("latest block identity or freshness validation failed");
-    expect(() => adaptKavaCdpState(makeState({ nowSec: BLOCK_TIME_SEC - 120 })))
-      .toThrow("latest block identity or freshness validation failed");
+    expect(() => adaptKavaCdpState(makeState({ nowSec: BLOCK_TIME_SEC + 10 * 60 }))).toThrow("latest block identity or freshness validation failed");
+    expect(() => adaptKavaCdpState(makeState({ nowSec: BLOCK_TIME_SEC - 120 }))).toThrow("latest block identity or freshness validation failed");
   });
 
   it("fails closed when a principal row is not USDX-denominated", () => {
@@ -390,9 +388,7 @@ describe("fetchKavaCdpReserves", () => {
   });
 
   it("fails over to the archive fallback when primary returns HTTP 502, binding collateral and latest block to the same origin", async () => {
-    const archiveBlock: KavaCdpState["block"] = {
-      block: { header: { ...LATEST_BLOCK.block.header, height: "23626256" } },
-    };
+    const archiveBlock: KavaCdpState["block"] = { block: { header: { ...LATEST_BLOCK.block.header, height: "23626256" } } };
     const network = installAdapterNetwork({
       json: {
         [TOTAL_COLLATERAL_URL]: { status: 502, body: "Bad Gateway" },
@@ -403,17 +399,13 @@ describe("fetchKavaCdpReserves", () => {
     const { result } = await runAdapterWithFakeTimers(() => runKava(network));
     expect(result.slices).toHaveLength(7);
     expect(result.metadata?.details).toMatchObject({ blockHeight: 23626256 });
-    const archiveUrls = network.requests
-      .map((request) => request.url)
-      .filter((url) => url.startsWith(`${ARCHIVE_LCD_ORIGIN}/`));
+    const archiveUrls = network.requests.map((request) => request.url).filter((url) => url.startsWith(`${ARCHIVE_LCD_ORIGIN}/`));
     expect(archiveUrls).toEqual(Object.keys(ARCHIVE_KAVA_LCD_FIXTURES));
     expect(network.requests.some((request) => request.url === `${LCD_ORIGIN}/cosmos/base/tendermint/v1beta1/blocks/latest`)).toBe(false);
   });
 
   it("never mixes origins when a mid-sequence primary read fails with HTTP 502", async () => {
-    const archiveBlock: KavaCdpState["block"] = {
-      block: { header: { ...LATEST_BLOCK.block.header, height: "23626300" } },
-    };
+    const archiveBlock: KavaCdpState["block"] = { block: { header: { ...LATEST_BLOCK.block.header, height: "23626300" } } };
     const archiveCollateral = structuredClone(TOTAL_COLLATERAL);
     archiveCollateral.total_collateral.find((row) => row.collateral_type === "busd-a")!.amount.amount = "96207769963709";
     const network = installAdapterNetwork({
@@ -445,9 +437,7 @@ describe("fetchKavaCdpReserves", () => {
   it("propagates cancellation without probing the archive fallback", async () => {
     const controller = new AbortController();
     controller.abort(new Error("kava-cdp cancelled"));
-    const network = installAdapterNetwork({
-      json: { ...KAVA_LCD_FIXTURES, ...ARCHIVE_KAVA_LCD_FIXTURES },
-    });
+    const network = installAdapterNetwork({ json: { ...KAVA_LCD_FIXTURES, ...ARCHIVE_KAVA_LCD_FIXTURES } });
 
     await expect(runKava(network, { signal: controller.signal, validate: false })).rejects.toThrow("kava-cdp cancelled");
     expect(network.requests.every((request) => !request.url.startsWith(`${ARCHIVE_LCD_ORIGIN}/`))).toBe(true);
@@ -512,14 +502,7 @@ function hederaNetwork(options: {
       },
       [FRANKFURTER_URL]: fx,
       [DEFILLAMA_URL]: {
-        coins: hbarPrice == null ? {} : {
-          "coingecko:hedera-hashgraph": {
-            price: hbarPrice,
-            timestamp: 1_788_980_926,
-            confidence: 1,
-            ...options.quoteOverrides,
-          },
-        },
+        coins: hbarPrice == null ? {} : { "coingecko:hedera-hashgraph": { price: hbarPrice, timestamp: 1_788_980_926, confidence: 1,...options.quoteOverrides } },
       },
     },
   };
@@ -551,18 +534,10 @@ describe("adaptHliquityHederaState", () => {
 
     const totalHbar = Number(TROVE_COLLATERAL) / 1e8;
     const debtHchf = Number(DEBT) / 1e8;
-    expect(result.slices).toEqual([expect.objectContaining({
-      sourceKey: "hliquity-hedera:hbar",
-      pct: 100,
-      risk: "high",
-      assetClass: "cryptoasset",
-    })]);
+    expect(result.slices).toEqual([expect.objectContaining({ sourceKey: "hliquity-hedera:hbar", pct: 100, risk: "high", assetClass: "cryptoasset" })]);
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(totalHbar * HBAR_PRICE_USD, 4);
     expect(result.metadata?.totalLiabilitiesUsd).toBeCloseTo(debtHchf * CHF_USD_RATE, 4);
-    expect(result.metadata?.collateralizationRatio).toBeCloseTo(
-      (totalHbar * HBAR_PRICE_USD) / (debtHchf * CHF_USD_RATE),
-      4,
-    );
+    expect(result.metadata?.collateralizationRatio).toBeCloseTo((totalHbar * HBAR_PRICE_USD) / (debtHchf * CHF_USD_RATE), 4);
     expect(result.metadata?.supplyTokens).toBeCloseTo(debtHchf, 8);
     expect(result.metadata?.observedBlock).toEqual({ chain: "hedera", number: 99_808_682, timestamp: 1_788_980_926 });
     expect(result.metadata?.redemption).toMatchObject({
@@ -584,10 +559,7 @@ describe("adaptHliquityHederaState", () => {
     expect(result.slices).toEqual([expect.objectContaining({ pct: 100, assetClass: "cryptoasset" })]);
     expect(result.metadata?.totalReserveUsd).toBe(100);
     expect(result.metadata?.collateralizationRatio).toBe(1);
-    expect(result.metadata?.details).toMatchObject({
-      systemTroveCollateralHbar: 100,
-      depositorOwnedStabilityPoolCollateralRaw: stabilityPoolCollateralRaw.toString(),
-    });
+    expect(result.metadata?.details).toMatchObject({ systemTroveCollateralHbar: 100, depositorOwnedStabilityPoolCollateralRaw: stabilityPoolCollateralRaw.toString() });
     expect(result.metadata?.details).not.toHaveProperty("totalCollateralHbar");
   });
 
@@ -611,9 +583,7 @@ describe("adaptHliquityHederaState", () => {
     expect(result.slices).toHaveLength(1);
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata?.totalReserveUsd).toBeUndefined();
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "hbar-price-unavailable", effect: "degraded" }),
-    ]));
+    expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "hbar-price-unavailable", effect: "degraded" })]));
   });
 
   it("reports the redemption route paused when the protocol TCR clears below MCR", () => {
@@ -621,14 +591,11 @@ describe("adaptHliquityHederaState", () => {
 
     expect(result.metadata?.redemption).toMatchObject({ routeStatus: "paused" });
     expect(result.metadata?.redemption?.capacityUsd).toBeUndefined();
-    expect(result.warnings).toEqual(expect.arrayContaining([
-      expect.objectContaining({ code: "redemption-route-status-degraded", effect: "degraded" }),
-    ]));
+    expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "redemption-route-status-degraded", effect: "degraded" })]));
   });
 
   it("fails closed on a zero collateral or debt census", () => {
-    expect(() => adaptHliquityHederaState(buildState({ troveCollateralRaw: 0n, stabilityPoolCollateralRaw: SP_COLLATERAL })))
-      .toThrow(/collateral/);
+    expect(() => adaptHliquityHederaState(buildState({ troveCollateralRaw: 0n, stabilityPoolCollateralRaw: SP_COLLATERAL }))).toThrow(/collateral/);
     expect(() => adaptHliquityHederaState(buildState({ debtRaw: 0n }))).toThrow(/debt/);
   });
 
@@ -717,11 +684,7 @@ it.each([-601, 601])("rejects a latest mirror block offset by %i seconds before 
 
 // Recorded live census (probed via api.koios.rest on 2026-09-09)
 
-const TIP = {
-  hash: "499b2403106b31f32cfdb638fa6598bd573daabdcad6658ec84bbc2055bed75b",
-  block_no: 13_919_726,
-  block_time: 1_788_981_858,
-};
+const TIP = { hash: "499b2403106b31f32cfdb638fa6598bd573daabdcad6658ec84bbc2055bed75b", block_no: 13_919_726, block_time: 1_788_981_858 };
 const KOIOS = "https://api.koios.rest/api/v1";
 const BANK_ADDRESS =
   "addr1z8mcpc26j64fmhhd6sv5qj5mk9xqnfxgm6k8zmk7h2rlu4qm5kjdmrpmng059yellupyvwgay2v0lz6663swmds7hp0qhxg9gt";

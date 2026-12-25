@@ -258,10 +258,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
 
   it("keeps the configured scale with an info warning when decimals() reverts", async () => {
     const b1 = testAddress("b1");
-    const { result } = await runBranches(
-      makeBranchConfig([stableBranch("Non-ERC20 branch", 6)]),
-      { rpc: singleTokenRpc(b1, 1_000_000n, null) },
-    );
+    const { result } = await runBranches(makeBranchConfig([stableBranch("Non-ERC20 branch", 6)]), { rpc: singleTokenRpc(b1, 1_000_000n, null) });
     await expect(runBranches(
       makeBranchConfig([stableBranch("Non-ERC20 branch", 6)]),
       { rpc: { [`${b1}:${BALANCE_OF_SELECTOR}`]: 1_000_000n } },
@@ -310,17 +307,13 @@ describe("fetchEvmBranchBalancesReserves", () => {
     }));
     expect(result.metadata).toMatchObject({ censusComplete: complete, valuationComplete: true, redemption: { capacityUsd: 7, routeStatus: "open", routeStatusSource: "onchain" } });
     expect(result.slices).toHaveLength(2);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "redemption-capacity-non-stable-assets-skipped", effect: complete ? "info" : "degraded",
-    }));
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "redemption-capacity-non-stable-assets-skipped", effect: complete ? "info" : "degraded" }));
   });
 
   it.each([true, false])("separates a Honey pause only when composition is complete %s", async (complete) => {
     const { result } = await runHoneyVault({ custody: true, factoryPaused: true }, makeHoneyConfig({ census: complete }));
     expect(result.slices[0]).toMatchObject({ pct: 100 });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "honey-redemption-paused", effect: complete ? "info" : "degraded",
-    }));
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "honey-redemption-paused", effect: complete ? "info" : "degraded" }));
     expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused", routeStatusSource: "onchain" });
   });
 
@@ -358,10 +351,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
       rpc: branchRpc({ balances: { [ADDR_B]: 1_000_000n, [ADDR_C]: secondBalance }, decimals: { [ADDR_B]: 0n, [ADDR_C]: 0n } }),
     });
     expect(result.slices).toEqual([
-      expectedSlice(
-        `evm-branch-balances:rootstock:${ADDR_B}`, "Sovryn Zero ZUSD",
-        expect.closeTo((1_000_000 / total) * 100, 10), "medium",
-      ),
+      expectedSlice(`evm-branch-balances:rootstock:${ADDR_B}`, "Sovryn Zero ZUSD", expect.closeTo((1_000_000 / total) * 100, 10), "medium"),
       expectedSlice(
         `evm-branch-balances:rootstock:${ADDR_C}`, "Dollar on Chain DOC",
         expect.closeTo((Number(secondBalance) / total) * 100, 10), "medium", "doc-money-on-chain", "collateral",
@@ -391,9 +381,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
       json: ethereumPrice(ADDR_B, 2000),
       rpc: singleTokenRpc(ADDR_B, WAD, 18n, { "0xf949982b91c8c61e952b3ba942cbbfaef5386684:0xc52861f2": 5_000_000_000_000_000n }),
     }, { validate: false });
-    expect(result.metadata).toMatchObject({
-      branchCount: 1, freshnessMode: "not-applicable", redemption: { feeBps: 50 }, details: { proofKind: "onchain-branch-balances" },
-    });
+    expect(result.metadata).toMatchObject({ branchCount: 1, freshnessMode: "not-applicable", redemption: { feeBps: 50 }, details: { proofKind: "onchain-branch-balances" } });
   });
 
   function runWbtcWithUnpricedEth(eth: bigint | null, btc: bigint) {
@@ -429,14 +417,8 @@ describe("fetchEvmBranchBalancesReserves", () => {
     const { result } = await runBranches(makeBranchConfig([
       { name: "USYC", holder: ADDR_A, token: ethToken(ADDR_B, 6), risk: "low" },
       { name: "Wrapped stable", holder: ADDR_C, token: ethToken(ADDR_D, 18), risk: "low", priceUsd: 1 },
-    ]), {
-      json: ethereumPrice(ADDR_B, 1.12),
-      rpc: branchRpc({ balances: { [ADDR_B]: 1_000_000n, [ADDR_D]: 2n * WAD }, decimals: { [ADDR_B]: 6n, [ADDR_D]: 18n } }),
-    });
-    expect(result.slices).toEqual([
-      ethSlice(ADDR_D, "Wrapped stable", expect.closeTo((2 / 3.12) * 100, 8)),
-      ethSlice(ADDR_B, "USYC", expect.closeTo((1.12 / 3.12) * 100, 8)),
-    ]);
+    ]), { json: ethereumPrice(ADDR_B, 1.12), rpc: branchRpc({ balances: { [ADDR_B]: 1_000_000n, [ADDR_D]: 2n * WAD }, decimals: { [ADDR_B]: 6n, [ADDR_D]: 18n } }) });
+    expect(result.slices).toEqual([ethSlice(ADDR_D, "Wrapped stable", expect.closeTo((2 / 3.12) * 100, 8)), ethSlice(ADDR_B, "USYC", expect.closeTo((1.12 / 3.12) * 100, 8))]);
   });
 
   function ethereumAddress(id: string) {
@@ -476,10 +458,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
     }]);
     const { result, network } = await runBranches(
       makeBranchConfig([{ ...usdcBranch(), name: "Hashnote USYC", coinId: "usyc-hashnote", underlyingPrice1to1: true }]),
-      {
-        json: { ...missingPrice(ADDR_B), ...missingPrice(usycUnderlying) },
-        rpc: singleTokenRpc(ADDR_B, 1_000_000n, 6n),
-      },
+      { json: { ...missingPrice(ADDR_B), ...missingPrice(usycUnderlying) }, rpc: singleTokenRpc(ADDR_B, 1_000_000n, 6n) },
       { ctx: { db } },
     );
     expect(result.slices).toEqual([{ ...ethSlice(ADDR_B, "Hashnote USYC", 100), coinId: "usyc-hashnote" }]);
@@ -490,10 +469,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
     const { result } = await runBranches(makeBranchConfig([{
       ...usdcBranch(), name: "sUSDe branch", token: ethToken(ADDR_B, 18),
       risk: "medium", coinId: "usde-ethena", depType: "wrapper",
-    }]), {
-      json: ethereumPrice(ADDR_B, 1.23),
-      rpc: singleTokenRpc(ADDR_B, 50n * WAD, 18n),
-    });
+    }]), { json: ethereumPrice(ADDR_B, 1.23), rpc: singleTokenRpc(ADDR_B, 50n * WAD, 18n) });
     expect(result.warnings).toBeUndefined();
     expect(result.slices).toEqual([expectedSlice(`evm-branch-balances:ethereum:${ADDR_B}`, "sUSDe branch", 100, "medium", "usde-ethena", "wrapper")]);
   });
@@ -523,13 +499,8 @@ describe("fetchEvmBranchBalancesReserves", () => {
   });
 
   const runWbtcWithDebt = (debt: bigint) => runBranches(
-    makeBranchConfig([wbtcBranch({ holder: ADDR_A, token: ethToken(ADDR_B, 8) })], {
-      params: { debtSelector: "0x18160ddd", debtDecimals: 18, census: REVIEWED_CENSUS },
-    }),
-    {
-      json: ethereumPrice(ADDR_B, 60000),
-      rpc: singleTokenRpc(ADDR_B, 100_000_000n, 8n, { [`${ADDR_A}:totalSupply()`]: debt }),
-    },
+    makeBranchConfig([wbtcBranch({ holder: ADDR_A, token: ethToken(ADDR_B, 8) })], { params: { debtSelector: "0x18160ddd", debtDecimals: 18, census: REVIEWED_CENSUS } }),
+    { json: ethereumPrice(ADDR_B, 60000), rpc: singleTokenRpc(ADDR_B, 100_000_000n, 8n, { [`${ADDR_A}:totalSupply()`]: debt }) },
   );
 
   it("emits collateralizationRatio metadata when a debtSelector is configured", async () => {
@@ -582,6 +553,10 @@ describe("fetchEvmBranchBalancesReserves", () => {
     expect(ok.slices).toEqual([expectedSlice(`evm-branch-balances:ethereum:${wstEth}`, "wstETH-backed USDN vault", 100, "medium")]);
     expect(ok.metadata?.redemption).toMatchObject({ capacityKind: "live-direct-bounded", feeBps: 4, routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys: ["asset:wsteth"] });
     expect((ok.metadata?.redemption as { capacityUsd: number }).capacityUsd).toBeCloseTo(38_140.64, 0);
+    // A zero limit means no imbalance bound: the whole vault expo, still capped by the asset balance.
+    for (const [bv, wsteth] of [[undefined, 252.105649], [400n * WAD, 375.514725]] as const) {
+      expect(((await mk({ lim: 0n, bv })).result.metadata?.redemption as { capacityUsd: number }).capacityUsd).toBeCloseTo(wsteth * 1973.451103, 0);
+    }
     // Exhausted imbalance headroom publishes measured zero, never missing.
     expect((await mk({ bv: 230n * WAD })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, capacityRatioOfSupply: 0, routeStatus: "open", feeBps: 4 });
     expect((await mk({ paused: 1n })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused" });
@@ -599,10 +574,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
   it("preserves wrapper depeg warnings when debt reconciliation also warns", async () => {
     const { result } = await runBranches(
       makeBranchConfig([usdcBranch()], { params: { debtSelector: "0x18160ddd", debtDecimals: 18, census: REVIEWED_CENSUS } }),
-      {
-        json: ethereumPrice(ADDR_B, 0.9),
-        rpc: singleTokenRpc(ADDR_B, 100_000_000n, 6n, { [`${ADDR_A}:totalSupply()`]: 100n * WAD }),
-      },
+      { json: ethereumPrice(ADDR_B, 0.9), rpc: singleTokenRpc(ADDR_B, 100_000_000n, 6n, { [`${ADDR_A}:totalSupply()`]: 100n * WAD }) },
     );
     expect(result.warnings?.map((w) => w.code)).toEqual(["wrapper-depeg-detected", "undercollateralized"]);
   });
@@ -611,8 +583,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
     const { result, network } = await runWstEthBook();
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata?.totalDebtUsd).toBeUndefined();
-    expect(network.rpcCalls.filter((c) => c.method === "eth_call").map((c) => c.selector))
-      .toEqual([BALANCE_OF_SELECTOR, DECIMALS_SELECTOR]);
+    expect(network.rpcCalls.filter((c) => c.method === "eth_call").map((c) => c.selector)).toEqual([BALANCE_OF_SELECTOR, DECIMALS_SELECTOR]);
   });
 });
 
@@ -659,9 +630,7 @@ type BranchBook = Parameters<typeof adaptBranchBalanceReserves>[0];
 const adaptUsd0Balances = (
   branch: BranchBook["balances"][number]["branch"], balances: BranchBook["balances"],
   overrides: Partial<Pick<BranchBook, "censusComplete" | "liabilityUsd">> = {},
-) => adaptBranchBalanceReserves({
-  adapterKey: "evm-branch-balances", priceMap: new Map([[branch.name, 1]]), balances, ...overrides,
-});
+) => adaptBranchBalanceReserves({ adapterKey: "evm-branch-balances", priceMap: new Map([[branch.name, 1]]), balances, ...overrides });
 
 describe("branch reserve census and unavailable residual", () => {
   function docPrice(quote: { price: number; timestamp?: number; confidence?: number }) {
@@ -680,11 +649,7 @@ describe("branch reserve census and unavailable residual", () => {
     const { result, network } = await runAdapter("evm-branch-balances", "xusd-babelfish", {
       config: babelFish.liveReservesConfig as LiveReservesConfig,
       nowSec: Date.parse("2026-10-07T20:47:43Z") / 1000,
-      network: {
-        rpc,
-        block: { number: Number(header.number), timestamp: Number(header.timestamp), hash: header.hash },
-        json: docPrice({ price: 0.9862258051288336 }),
-      },
+      network: { rpc, block: { number: Number(header.number), timestamp: Number(header.timestamp), hash: header.hash }, json: docPrice({ price: 0.9862258051288336 }) },
     });
     expect(network.rpcCalls.filter((c) => c.method === "eth_call").every((c) => c.block === "0x8dfda7")).toBe(true);
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
@@ -766,10 +731,7 @@ describe("branch reserve census and unavailable residual", () => {
     }
     const { result } = await runAdapter("evm-branch-balances", "xusd-babelfish", {
       config, nowSec: CENSUS_NOW_SEC,
-      network: {
-        rpc, block: { timestamp: CENSUS_NOW_SEC },
-        json: docPrice({ price: 1, timestamp: CENSUS_NOW_SEC, confidence: 0.99 }),
-      },
+      network: { rpc, block: { timestamp: CENSUS_NOW_SEC }, json: docPrice({ price: 1, timestamp: CENSUS_NOW_SEC, confidence: 0.99 }) },
     });
     expect(result.slices.find((s) => s.sourceKey?.endsWith(fundedBAsset))?.pct).toBeCloseTo((99 / 108) * 100, 10);
     expect(result.metadata).toMatchObject({ unknownExposurePct: 0, ratioUnavailableReason: "not-comparable", ratioWithheldReason: "halted-nominal-basket-leg" });
@@ -811,16 +773,14 @@ describe("branch reserve census and unavailable residual", () => {
     const config = { ...usd0Config, params: { ...usd0Config.params, branches: [branch], census: { ...usd0Params.census, identity: "holder" } } } as LiveReservesConfig;
     const accepted = await runUsual(usualNetwork({ registry: [branch.holder] }), config);
     expect(accepted.result.metadata).toMatchObject({ censusComplete: true, unknownExposurePct: 0, collateralizationRatio: 0.1 });
-    await expect(runUsual(usualNetwork({ registry: [branch.token.address] }), config))
-      .rejects.toThrow(/reserve registry drift/);
+    await expect(runUsual(usualNetwork({ registry: [branch.token.address] }), config)).rejects.toThrow(/reserve registry drift/);
   });
 
   it("keeps observed zero USDtb distinct from USD0-denominated circular claims", async () => {
     const { result } = await runUsual(usualNetwork());
     expect(result.metadata).toMatchObject({ censusComplete: true, unknownExposurePct: 0 });
     expect(result.slices.some((s) => s.name === "U0R" || s.name === "EVK Vault eUSD0-4")).toBe(false);
-    expect(result.slices.filter((s) => s.selfReferential).map((s) => s.name).sort())
-      .toEqual(["Self-referential claim (EVK Vault eUSD0-4)", "Self-referential claim (U0R)"]);
+    expect(result.slices.filter((s) => s.selfReferential).map((s) => s.name).sort()).toEqual(["Self-referential claim (EVK Vault eUSD0-4)", "Self-referential claim (U0R)"]);
     const details = result.metadata?.details as {
       branchObservations: Array<{ name: string; balanceRaw: string | null }>;
       unavailableBranches: Array<{ name: string; reason: string }>;
@@ -883,9 +843,7 @@ describe("branch reserve census and unavailable residual", () => {
   });
 
   it("rejects an unsupported census mode instead of silently dropping its completeness contract", () => {
-    expect(() => readBranchBalanceParams({
-      ...usd0Config, params: { ...usd0Config.params, census: { kind: "assumed-complete" } },
-    }, "evm-branch-balances")).toThrow();
+    expect(() => readBranchBalanceParams({...usd0Config, params: { ...usd0Config.params, census: { kind: "assumed-complete" } } }, "evm-branch-balances")).toThrow();
   });
 });
 
@@ -916,10 +874,7 @@ describe("branch multichain and receipt observations", () => {
   const aggregateRead = () => ({ contract: holder, selector: "0xa5fdc5de", args: [abiWord(BigInt(token))] });
 
   function receiptBranch(name: string, decimals: number) {
-    return {
-      ...optBranch(name), token: { chain: "optimism", address: token, decimals },
-      priceToken: { chain: "optimism", address: underlying },
-    };
+    return {...optBranch(name), token: { chain: "optimism", address: token, decimals }, priceToken: { chain: "optimism", address: underlying } };
   }
 
   function firstObservation(result: BranchResult) {
@@ -1018,10 +973,7 @@ describe("branch multichain and receipt observations", () => {
   });
 
   it("scales 18-decimal underlying claims and rejects missing conversion rates", async () => {
-    const receipt = {
-      ...receiptBranch("mewETH", 8), priceUsd: 2_000,
-      receipt: { kind: "compound-v2", exchangeRateSelector: "0x12345678" },
-    };
+    const receipt = {...receiptBranch("mewETH", 8), priceUsd: 2_000, receipt: { kind: "compound-v2", exchangeRateSelector: "0x12345678" } };
     let rate: bigint | null = 2n * 10n ** 26n;
     const network: AdapterNetworkSpec = {
       rpc: {
@@ -1040,10 +992,7 @@ describe("branch multichain and receipt observations", () => {
 
   it("scales backing-ratio-vault receipts and withholds when pricing is unavailable", async () => {
     const vault = "0x087ebaf3f1b094b2046912a5e5f0bad78df3eaa7";
-    const dBranch = {
-      ...receiptBranch("dUSDC", 18),
-      receipt: { kind: "backing-ratio-vault" as const, vault },
-    };
+    const dBranch = {...receiptBranch("dUSDC", 18), receipt: { kind: "backing-ratio-vault" as const, vault } };
     let ratio: string | null = abiWords(8n * 10n ** 17n, 1n);
     const network: AdapterNetworkSpec = {
       rpc: {
@@ -1067,9 +1016,7 @@ describe("branch multichain and receipt observations", () => {
     ratio = abiWords(0n, 1n);
     const zeroValued = await runOpt([dBranch, optimismUsdc()], network);
     expect(zeroValued.result.slices).toEqual([expect.objectContaining({ name: "USDC", pct: 100 })]);
-    expect(firstObservation(zeroValued.result)).toMatchObject({
-      balanceRaw: (100n * WAD).toString(), backingRatioRaw: "0", valuationBalanceRaw: "0",
-    });
+    expect(firstObservation(zeroValued.result)).toMatchObject({ balanceRaw: (100n * WAD).toString(), backingRatioRaw: "0", valuationBalanceRaw: "0" });
     await expect(runOpt([{ ...dBranch, receipt: { kind: "backing-ratio-vault" as const, vault: usdcToken } }], network)).rejects.toThrow("identity mismatch");
   });
 });
@@ -1132,10 +1079,7 @@ const pricedValue = (amount: bigint, index: number) => Number(amount) / 10 ** TO
 
 describe("nUSD LP-attributable reserve observation", () => {
   function runSnapshot(snapshot: Snapshot, options: Parameters<typeof networkFor>[1]) {
-    return runAdapter("evm-branch-balances", "nusd-nexus", {
-      network: networkFor(snapshot, options),
-      nowSec: snapshot.timestamp,
-    });
+    return runAdapter("evm-branch-balances", "nusd-nexus", { network: networkFor(snapshot, options), nowSec: snapshot.timestamp });
   }
 
   for (const snapshot of SNAPSHOTS) {
@@ -1201,7 +1145,11 @@ describe("nUSD LP-attributable reserve observation", () => {
     expect(red.feeBps).toBeCloseTo(15.5, 1);
     const costCapped = (await runSnapshot(SNAPSHOTS[0], { multicall: true, quote: (lp) => (lp * (lp <= 200_000n * WAD ? 99_500n : 97_000n)) / (100_000n * 10n ** 12n) })).result;
     expect((costCapped.metadata?.redemption as { capacityUsd: number }).capacityUsd).toBeLessThanOrEqual(200_000);
-    expect((await runSnapshot(SNAPSHOTS[0], { multicall: true, quote: () => null })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, capacityRatioOfSupply: 0, routeStatus: "open" });
+    expect((await runSnapshot(SNAPSHOTS[0], { multicall: true, quote: (lp) => (lp * 97_000n) / (100_000n * 10n ** 12n) })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, capacityRatioOfSupply: 0, routeStatus: "open", feeBps: 300 });
+    // An unexplained revert of the minimum quote is unavailable while the pool still holds USDC.
+    const reverted = (await runSnapshot(SNAPSHOTS[0], { multicall: true, quote: () => null })).result;
+    expect(reverted.metadata).not.toHaveProperty("redemption");
+    expectAdapterWarning(reverted, "nexus-pool-redemption-unavailable", "info");
     expect((await runSnapshot(SNAPSHOTS[0], { multicall: true, poolPaused: 1n })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused" });
     const rpcErr = (await runSnapshot(SNAPSHOTS[0], { multicall: false })).result;
     expect(rpcErr.metadata).not.toHaveProperty("redemption");

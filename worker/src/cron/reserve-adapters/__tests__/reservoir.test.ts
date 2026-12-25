@@ -41,19 +41,14 @@ describe("adaptReservoirReserves", () => {
 
   it("maps the reviewed Arbitrum USDG vaults without treating lending collateral as cash", () => {
     const result = adaptReservoirReserves({
-      assets: [{ chainId: 42161, address: "0x390c1bb01F3F627144a40617e287d4cE3D5aBCfa",
-        label: "Morpho - Gauntlet USDG Premium", totalBalanceValue: "3" },
-      { chainId: 42161, address: "0xbeeFf72B77e7584a450E887125F25E8D8819016a",
-        label: "Morpho - Steakhouse USDG Pro", totalBalanceValue: "1" }],
+      assets: [{ chainId: 42161, address: "0x390c1bb01F3F627144a40617e287d4cE3D5aBCfa", label: "Morpho - Gauntlet USDG Premium", totalBalanceValue: "3" },
+      { chainId: 42161, address: "0xbeeFf72B77e7584a450E887125F25E8D8819016a", label: "Morpho - Steakhouse USDG Pro", totalBalanceValue: "1" }],
       liabilities: [], totalAssets: "4", totalLiabilities: "4", equity: "0",
     });
     expect(result.slices).toEqual([expect.objectContaining({
       sourceKey: "reservoir:gauntlet-usdg-premium", coinId: "usdg-paxos",
       depType: "collateral", risk: "high", pct: 75,
-    }), expect.objectContaining({
-      sourceKey: "reservoir:steakhouse-usdg-pro", coinId: "usdg-paxos",
-      depType: "collateral", risk: "high", pct: 25,
-    })]);
+    }), expect.objectContaining({ sourceKey: "reservoir:steakhouse-usdg-pro", coinId: "usdg-paxos", depType: "collateral", risk: "high", pct: 25 })]);
     expect(result.stableBucketLiquidityUsd).toBe(0);
     expect(result.immediateRedeemableUsd).toBe(0);
     expect(result.unknownExposurePct).toBe(0);
@@ -177,10 +172,7 @@ describe("adaptReservoirReserves", () => {
     expect(result.metadata?.redemption?.feeBps).toBeCloseTo(1.34, 10);
     const amount = 4n * 10n ** 18n;
     const burn = (amount * 100_000_000n + 100_000_002n) / 100_000_003n;
-    expect(result.metadata?.savingsExit).toMatchObject({
-      previewAmountRaw: amount.toString(),
-      burnAmountRaw: (burn * 1_000_134n / 1_000_000n).toString(),
-    });
+    expect(result.metadata?.savingsExit).toMatchObject({ previewAmountRaw: amount.toString(), burnAmountRaw: (burn * 1_000_134n / 1_000_000n).toString() });
   });
 
   it("binds the wsrUSD direct rUSD conversion without borrowing the srUSD fee", async () => {
@@ -342,22 +334,17 @@ describe("adaptReservoirReserves", () => {
 
   it.each([
     // The first matching bucket wins, so a pair label never counts twice.
-    [{ "Aave - PYUSD/USDC": 50, "Fluid - USDT0 (Plasma)": 30, USDC: 20 },
-      { "PYUSD lending markets": 50, "USDT / USDT0 positions": 30, "USDC positions": 20 }],
+    [{ "Aave - PYUSD/USDC": 50, "Fluid - USDT0 (Plasma)": 30, USDC: 20 }, { "PYUSD lending markets": 50, "USDT / USDT0 positions": 30, "USDC positions": 20 }],
     [{ "Fluid - USDT0/USDC LP": 100 }, { "USDT / USDT0 positions": 100 }],
     [{ USDC: 40, USDT: 35, USD1: 25 }, { "USDC positions": 40, "USDT / USDT0 positions": 35, "USD1 lending markets": 25 }],
   ])("classifies the labels %j by exclusive patterns", (labels, expected) => {
-    const { slices } = adaptReservoirReserves(book(
-      Object.entries(labels).map(([label, value]) => ({ label, totalBalanceValue: String(value) }))));
+    const { slices } = adaptReservoirReserves(book(Object.entries(labels).map(([label, value]) => ({ label, totalBalanceValue: String(value) }))));
     expect(Object.fromEntries(slices.map((slice) => [slice.name, slice.pct]))).toEqual(expected);
   });
 });
 
 it("classifies Agua before its USDC denomination and excludes it from the USDC bucket", () => {
-  const result = adaptReservoirReserves({
-    ...SAMPLE_RESPONSE,
-    assets: [{ label: "Agua Global Carry USDC Vault", totalBalanceValue: "100" }],
-  });
+  const result = adaptReservoirReserves({...SAMPLE_RESPONSE, assets: [{ label: "Agua Global Carry USDC Vault", totalBalanceValue: "100" }] });
   expect(result.slices).toEqual([expect.objectContaining({ sourceKey: "reservoir:agua", risk: "high", pct: 100 })]);
   expect(result.immediateRedeemableUsd).toBe(0);
 });
@@ -373,9 +360,6 @@ it("marks rUSD holdings self-referential by address or case-insensitive label an
   expect(mat.metadata?.collateralizationRatio).toBeUndefined();
   expect(mat.metadata).toMatchObject({ selfReferentialAssetsUsd: 10, ratioWithheldReason: "self-referential-claims" });
 
-  const { result: small } = await runReservoir("rusd-reservoir", book([
-    { label: "USDC", totalBalanceValue: "96" },
-    { label: "Morpho - srUSD", totalBalanceValue: "4" },
-  ]));
+  const { result: small } = await runReservoir("rusd-reservoir", book([{ label: "USDC", totalBalanceValue: "96" }, { label: "Morpho - srUSD", totalBalanceValue: "4" }]));
   expect(small.metadata?.collateralizationRatio).toBeCloseTo(96 / 95, 10);
 });

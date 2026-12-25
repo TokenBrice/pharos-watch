@@ -240,8 +240,12 @@ export async function observeNexusPoolOneTokenRedemption(
   }
 
   const minEval = ladderEvals[0]!;
-  if (minEval.kind !== "admissible") {
-    const exhaustedFeeBps = minEval.kind === "over-cost" && minEval.costBps <= 10_000
+  // The pool holds output and LP supply here, so a failed minimum quote is unexplained: unavailable, never a measured zero.
+  if (minEval.kind !== "admissible" && minEval.kind !== "over-cost") {
+    return nexusUnavailable(`NexusPool minimum withdrawal quote is unusable (${minEval.kind}) while the pool holds output; USDC redemption telemetry omitted`);
+  }
+  if (minEval.kind === "over-cost") {
+    const exhaustedFeeBps = minEval.costBps <= 10_000
       ? roundBps(minEval.costBps)
       : swapFeeBps;
     return {
@@ -319,7 +323,7 @@ export interface UsdnHeadroomState {
  * `(totalExpo - balanceLong - newVaultExpo) * 10_000 / newVaultExpo <= limitBps`
  * => `newVaultExpo >= ceil((totalExpo - balanceLong) * 10_000 / (10_000 + limitBps))`.
  */
-export function computeUsdnWithdrawalHeadroomRaw(input: {
+function computeUsdnWithdrawalHeadroomRaw(input: {
   paused: boolean;
   balanceVault: bigint;
   pendingBalanceVault: bigint;
@@ -333,7 +337,8 @@ export function computeUsdnWithdrawalHeadroomRaw(input: {
   if (effectiveVaultExpo <= 0n) return 0n;
   const longTradingExpo = input.totalExpo > input.balanceLong ? input.totalExpo - input.balanceLong : 0n;
   let headroom: bigint;
-  if (longTradingExpo === 0n) {
+  // `_checkImbalanceLimitWithdrawal` returns early on a zero limit: no imbalance bound applies.
+  if (input.imbalanceLimitBps === 0n || longTradingExpo === 0n) {
     headroom = effectiveVaultExpo;
   } else {
     const denom = BPS_DIVISOR + input.imbalanceLimitBps;
