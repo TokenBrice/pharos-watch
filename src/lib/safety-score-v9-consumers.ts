@@ -3,7 +3,7 @@ import { ReportCardsV9TableResponseSchema, type ReportCardsV9TableResponse, type
 import { projectV9TableCard } from "@shared/lib/report-cards-v9-projections";
 import { readV9CardMintComponent, V9_PILLAR_KEYS } from "@/lib/safety-score-v9-card-readers";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
-import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
+import type { SafetyScoreV9CurrentCard, SafetyScoreV9GradeHold } from "@shared/types/safety-score-v9-public";
 import type { ReportCardGrade as V9Grade } from "@shared/types/report-card-grade";
 import { getV9GradeRiskBucket, type V9GradeRiskBucket } from "@shared/lib/safety-grade-buckets";
 import type { PublishedMintComponent } from "@/lib/mint-authority-display";
@@ -107,6 +107,11 @@ export interface V9SafetyTableRow {
   grade: V9Grade | null;
   ratingStatus: ReportCardsV9TableCard["ratingStatus"];
   partialEvidence: ReportCardsV9TableCard["partialEvidence"];
+  /** More than half of the scoring weight is priced as unknown. */
+  provisional: boolean;
+  unknownPricedWeightShare: number | null;
+  /** Present while hysteresis retains the published letter over a new raw band. */
+  gradeHold: SafetyScoreV9GradeHold | null;
   riskBucket: V9GradeRiskBucket | null;
   pillars: ReportCardsV9TableCard["pillars"];
   evidence: ReportCardsV9TableCard["evidence"];
@@ -138,6 +143,9 @@ export function buildV9SafetyTableRows(
       grade: card.grade,
       ratingStatus: card.ratingStatus,
       partialEvidence: card.partialEvidence,
+      provisional: card.provisional === true,
+      unknownPricedWeightShare: card.unknownPricedWeightShare ?? null,
+      gradeHold: card.gradeHold ?? null,
       riskBucket: card.grade === null ? null : getV9GradeRiskBucket(card.grade),
       pillars: card.pillars,
       evidence: card.evidence,

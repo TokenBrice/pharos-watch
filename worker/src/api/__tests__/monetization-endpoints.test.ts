@@ -51,6 +51,7 @@ const USDC_ETH = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const USDC_ETH_CHECKSUM = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
 const USDT_ETH = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 
+const QUALIFIERS = { provisional: true, unknownPricedWeightShare: 0.55, gradeHold: { rawGrade: "A+", heldFromGenerationId: "gen-prev" } };
 function makeSafetyScoreCacheRows(nowSec: number, overrides?: { held?: boolean; buidlMode?: "post-cutover" | "pre-cutover-rated" }) {
   const base = makeReportCardsV9Response();
   const publishedAtSec = nowSec - 60;
@@ -67,7 +68,7 @@ function makeSafetyScoreCacheRows(nowSec: number, overrides?: { held?: boolean; 
     schemaVersion: 2, safetyScoreIdentity: identity, publicationResultDigest: resultDigest, asOfSec, publishedAtSec,
     expectedCount: overrides?.buidlMode ? 4 : 3,
     scores: {
-      "usdc-circle": { score: 88, grade: "A-", ratingStatus: "rated", partialEvidence: null },
+      "usdc-circle": { score: 88, grade: "A-", ratingStatus: "rated", partialEvidence: null, ...QUALIFIERS },
       "usdt-tether": { score: null, grade: null, ratingStatus: "pipeline-gap", partialEvidence: { reasonCode: "partial-evidence-pipeline-gap", excludedPillars: ["backing", "exit"], causes: ["A"] } },
       "dai-makerdao": { score: null, grade: "NR", ratingStatus: "not-rated", partialEvidence: null },
       ...(overrides?.buidlMode === "post-cutover"
@@ -510,7 +511,7 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect([r.status, r.headers.get("Cache-Control"), r.headers.get("X-Safety-Score-Status")]).toEqual([200, "no-store", "held"]);
     const body = RiskCheckResponseSchema.parse(await r.json());
     expect(body.assets["usdc-circle"]).toMatchObject({
-      safety: { publicationStatus: "held", unavailableReason: "v9-publication-held" },
+      safety: { publicationStatus: "held", unavailableReason: "v9-publication-held", ...QUALIFIERS },
       peg: { pegScore: null, unavailableReason: "peg-analytics-missing-cache" },
       redemption: { score: 92 },
     });

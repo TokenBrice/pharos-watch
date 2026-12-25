@@ -5,7 +5,9 @@ import {
   ReportCardsV9EnvelopeBaseShape,
   ReportCardsV9DependencyGraphSchema,
 } from "./report-cards-v9";
-import { SafetyScoreV9CurrentCardBaseSchema, SafetyScoreV9ResolvedCurrentCardSchema } from "./safety-score-v9-public";
+import {
+  SafetyScoreV9CurrentCardBaseSchema, SafetyScoreV9ResolvedCurrentCardSchema, V9GradeQualifierShape, refineV9GradeQualifiers,
+} from "./safety-score-v9-public";
 import type { ReportCardsV9CurrentResponse } from "./report-cards-v9-current";
 import type { SafetyScoreV9CurrentCard } from "./safety-score-v9-public";
 import { refineV9RatingStatusFields, V9CompactPartialEvidenceSchema } from "./safety-score-v9-causes";
@@ -37,6 +39,7 @@ const common = {
 export const ReportCardsV9TableCardSchema = z.object({
   id: card.id, score: card.score, grade: card.grade, ratingStatus: card.ratingStatus,
   partialEvidence: V9CompactPartialEvidenceSchema.nullable(),
+  ...V9GradeQualifierShape,
   pillars: V9EvidencePillarsSchema,
   localAuthorityExposure: card.localAuthorityExposure,
   evidence: z.object({ level: card.evidence.shape.level }).strict(),
@@ -46,6 +49,7 @@ export const ReportCardsV9TableCardSchema = z.object({
   mint: z.object({ score: z.number().finite().min(0).max(100), posture: z.string().nullable() }).strict().nullable(),
 }).strict().superRefine((value, ctx) => {
   refineV9RatingStatusFields(value, ctx);
+  refineV9GradeQualifiers(value, ctx);
   if (value.localAuthorityExposure !== undefined && value.ratingStatus !== "rated") {
     ctx.addIssue({ code: "custom", path: ["localAuthorityExposure"], message: "Local authority exposure is only shown on rated cards" });
   }

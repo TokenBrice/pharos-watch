@@ -8,6 +8,7 @@ import { CoinStateChip, describeCoinState } from "@/components/coin-state-chip";
 import { TableCell } from "@/components/table";
 import { DeviationIcon } from "@/components/severity-icon";
 import { MintAuthorityScoreBadge } from "@/components/safety-scores/mint-authority-score-badge";
+import { SafetyGradeQualifierLabels } from "@/components/safety-scores/safety-grade-qualifier-labels";
 import { RowSparkline } from "@/components/row-sparkline";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { StablecoinIdentityTransition } from "@/components/view-transitions";
@@ -111,6 +112,13 @@ function MobileRiskSummary({ model }: { model: StablecoinTableRowModel }) {
           —
         </span>
       )}
+      {!isUngradedFund && model.reportCard ? (
+        <SafetyGradeQualifierLabels
+          provisional={model.reportCard.provisional}
+          gradeHoldRawGrade={model.reportCard.gradeHold?.rawGrade ?? null}
+          variant="text"
+        />
+      ) : null}
       {partial ? (
         <span className="whitespace-normal text-3xs text-muted-foreground" title={partial.summary}>
           {partial.gaps.map(formatPartialEvidenceGap).join(" · ")}
@@ -306,6 +314,11 @@ function RiskCells({ row, model }: RowCellsProps) {
             >
               {model.reportCard.grade ?? "Pipeline gap"}
             </Badge>
+            <SafetyGradeQualifierLabels
+              provisional={model.reportCard.provisional}
+              gradeHoldRawGrade={model.reportCard.gradeHold?.rawGrade ?? null}
+              variant="text"
+            />
             {partial ? (
               <span className="block text-3xs text-muted-foreground" title={partial.summary}>
                 {partial.gaps.map(formatPartialEvidenceGap).join(" · ")}

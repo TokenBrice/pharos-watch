@@ -11,6 +11,7 @@ import { TableCell, TableRow } from "@/components/table";
 import { TablePagination, type TablePaginationProps } from "@/components/table-pagination";
 import { Button } from "@/components/ui/button";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
+import { SafetyGradeQualifierLabels } from "@/components/safety-scores/safety-grade-qualifier-labels";
 import { SafetyScoreTopDriver } from "@/components/safety-scores/safety-score-top-driver";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { MAX_COMPARE_COINS } from "@/lib/compare-config";
@@ -364,12 +365,18 @@ export function SafetyScoresMatrixTable({
                   </Link>
                 </TableCell>
                 <TableCell className="w-[132px]">
-                  <SafetyGradeBadge
-                    grade={card.grade}
-                    score={card.score}
-                    showScore
-                    size="sm"
-                  />
+                  <div className="flex flex-col items-start gap-1">
+                    <SafetyGradeBadge
+                      grade={card.grade}
+                      score={card.score}
+                      showScore
+                      size="sm"
+                    />
+                    <SafetyGradeQualifierLabels
+                      provisional={card.provisional === true}
+                      gradeHoldRawGrade={card.gradeHold?.rawGrade ?? null}
+                    />
+                  </div>
                 </TableCell>
                 <TableCell className="w-[104px] text-right">
                   <PillarScoreCell score={backingScore} label="Backing" />
@@ -449,13 +456,18 @@ export function SafetyScoresMatrixTable({
                       </span>
                     </Link>
                   </div>
-                  <SafetyGradeBadge
-                    grade={card.grade}
-                    score={card.score}
-                    showScore
-                    size="sm"
-                    className="shrink-0"
-                  />
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <SafetyGradeBadge
+                      grade={card.grade}
+                      score={card.score}
+                      showScore
+                      size="sm"
+                    />
+                    <SafetyGradeQualifierLabels
+                      provisional={card.provisional === true}
+                      gradeHoldRawGrade={card.gradeHold?.rawGrade ?? null}
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 border-t border-border/40 pt-2.5">

@@ -26,7 +26,7 @@ import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-curre
 import { composeDescription, lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import { buildRegulatoryStandingView } from "@/lib/regulatory-standing";
-import { getSnapshotSafetyAssessment, type SnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
+import { formatSafetyQualifierSuffix, getSnapshotSafetyAssessment, type SnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { projectCustodyClientSummary } from "@/lib/stablecoin-detail-custody-client";
 import { stripTermMarkup } from "@/lib/term-markup";
@@ -1148,14 +1148,16 @@ function getComparisonGrades(left: StablecoinMeta, right: StablecoinMeta): Compa
 }
 
 function formatGradeScore(assessment: SnapshotSafetyAssessment): string {
-  return assessment.score !== null ? `${assessment.grade} ${assessment.score}/100` : assessment.grade;
+  const score = assessment.score !== null ? ` ${assessment.score}/100` : "";
+  return `${assessment.grade}${score}${formatSafetyQualifierSuffix(assessment)}`;
 }
 
 function formatGradeClause(assessment: SnapshotSafetyAssessment): string {
   const article = assessment.grade.startsWith("A") || assessment.grade === "F" ? "an" : "a";
+  const qualifiers = formatSafetyQualifierSuffix(assessment);
   return assessment.score !== null
-    ? `${article} ${assessment.grade} Safety Score grade (${assessment.score}/100)`
-    : `${article} ${assessment.grade} Safety Score grade`;
+    ? `${article} ${assessment.grade} Safety Score grade (${assessment.score}/100${qualifiers})`
+    : `${article} ${assessment.grade} Safety Score grade${qualifiers}`;
 }
 
 function describeCoinWithGrade(coin: StablecoinMeta, assessment: SnapshotSafetyAssessment): string {

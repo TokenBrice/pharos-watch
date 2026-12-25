@@ -26,11 +26,13 @@ const mockGetSnapshotSafetyAssessment = vi.hoisted(() =>
 vi.mock("@/lib/redemption-review-currency", () => ({
   getCurrentRedemptionConfig: mockGetCurrentRedemptionConfig,
 }));
-vi.mock("@/lib/safety-grade-snapshot", () => ({
+vi.mock("@/lib/safety-grade-snapshot", async (original) => ({
+  ...await original<typeof import("@/lib/safety-grade-snapshot")>(),
   getSnapshotSafetyAssessment: mockGetSnapshotSafetyAssessment,
 }));
 vi.mock("@/lib/datasets/public-dataset-current", () => ({
   PUBLIC_DATASET_CURRENT_DATE: "2026-10-19",
+  PUBLIC_DATASET_CURRENT_EXPORTS: { "scores-latest": { rows: [] } },
 }));
 
 mockGetSnapshotSafetyAssessment.mockImplementation((id) => {

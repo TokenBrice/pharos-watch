@@ -55,7 +55,7 @@ import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-curre
 import { dateScore, formatFuzzyDate, isWithinPostLaunchRetentionWindow } from "@/lib/pre-launch";
 import type { FaqItem } from "@/lib/faq";
 import { lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
-import { getSnapshotSafetyAssessment, type SnapshotReleasePin } from "@/lib/safety-grade-snapshot";
+import { formatSafetyQualifierSuffix, getSnapshotSafetyAssessment, type SnapshotReleasePin } from "@/lib/safety-grade-snapshot";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import { STABLECOIN_HISTORICAL_CONTEXT } from "@/lib/stablecoin-detail-historical-context";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
@@ -308,8 +308,8 @@ function buildSafetyAnswer(coin: StablecoinMeta, release?: SnapshotReleasePin): 
   }
 
   const gradeClause = assessment.score !== null
-    ? `${assessment.grade} (${assessment.score}/100)`
-    : assessment.grade;
+    ? `${assessment.grade} (${assessment.score}/100${formatSafetyQualifierSuffix(assessment)})`
+    : `${assessment.grade}${formatSafetyQualifierSuffix(assessment)}`;
   const tierSentence = {
     safe: "That grade is in the Score's upper band, which does not rule out losses.",
     neutral: "That is a middle-band grade: it meets baseline expectations but carries meaningful weaknesses.",

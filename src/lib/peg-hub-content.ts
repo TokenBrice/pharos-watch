@@ -18,7 +18,7 @@ import type { PegCurrency } from "@shared/types/core";
 import { formatRegisterDeathDate } from "@/components/cemetery/cemetery-register-model";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";
-import { buildSafetyScoresPreview, SAFETY_SCORES_PREVIEW_MAX_ROWS } from "@/lib/safety-grade-snapshot";
+import { buildSafetyScoresPreview, formatSafetyQualifierSuffix, SAFETY_SCORES_PREVIEW_MAX_ROWS } from "@/lib/safety-grade-snapshot";
 
 /** MiCA status is shown only where EU authorization is the cohort's live question. */
 const MICA_AT_A_GLANCE_PEGS: ReadonlySet<PegCurrency> = new Set<PegCurrency>(["EUR", "GBP", "CHF"]);
@@ -131,8 +131,7 @@ export function buildPegAtAGlanceRows(
     if (!preview) continue;
     safetyPublishedAtSec = preview.publishedAtSec;
     for (const row of preview.rows) {
-      const status = `${row.provisional ? ", provisional" : ""}${row.gradeHoldRawGrade ? ", grade held" : ""}`;
-      scoresById.set(row.id, `${row.grade} (${row.score}${status})`);
+      scoresById.set(row.id, `${row.grade} (${row.score}${formatSafetyQualifierSuffix(row)})`);
     }
   }
 
