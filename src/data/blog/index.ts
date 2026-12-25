@@ -31,7 +31,7 @@ export const BLOG_POSTS: readonly BlogPost[] = [
     slug: "eu-mica-stablecoin-compliance-jan-2027",
     title: "EU MiCA Stablecoin Compliance: January 2027 Guide",
     description:
-      "How EU MiCA EMT and ART rules apply ahead of the January 8, 2027 ESMA CASP remediation milestone, mapped across 250 assessed Pharos stablecoins.",
+      "How EU MiCA EMT and ART rules apply ahead of the January 8, 2027 ESMA CASP remediation milestone, mapped across 250 assessed Pharos assets.",
     datePublished: "2026-12-25",
   },
   {

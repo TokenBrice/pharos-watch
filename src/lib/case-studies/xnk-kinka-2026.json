@@ -18,7 +18,7 @@
   "relatedCoins": [
     {
       "coinId": "paxg-paxos",
-      "note": "Paxos Gold (PAXG) is a larger gold-backed commodity token regulated by NYDFS with published monthly Paxos attestations and London Good Delivery bar redemption from 430 PAXG."
+      "note": "Paxos Gold (PAXG) is a larger gold-backed commodity token issued under an OCC national trust charter, with monthly KPMG reserve examinations and London Good Delivery bar redemption from 430 PAXG."
     },
     {
       "coinId": "xaut-tether",
@@ -44,7 +44,7 @@
     {
       "dateISO": "2026-01-29",
       "headline": "Thin markets drive +651 bps upside and -601 bps downside prints",
-      "body": "Between January 29 and February 2, 2026, XNK records three confirmed dislocations against spot gold, swinging +510 bps and +651 bps above spot before dropping -601 bps below spot on February 2.",
+      "body": "Between January 29 and February 2, 2026, XNK logs nine recorded dislocations against spot gold, three of them beyond 500 bps (+510, +651, -601), swinging above spot on January 29 before dropping below spot on February 2.",
       "severity": "med"
     },
     {
@@ -83,7 +83,7 @@
       "paragraphs": [
         "Kinka's whitepaper defined each XNK as a claim equivalent to one fine troy ounce of 99.99% Japanese-brand gold bullion stored with Loomis International and managed through Gold Management LLC. The legal issuer was Kinka (BVI) Ltd., an offshore British Virgin Islands entity controlled by Tokyo-listed unbanked (TSE 8746). Supply existed primarily on Ethereum, alongside a Cardano PlutusV3 deployment whose tokens were never sold.",
         "Two structural parameters governed how closely XNK tracked spot gold. First, physical redemption through Gold Management LLC and storage desks required AML/KYC onboarding plus a minimum lot of 321.5 XNK, corresponding to ten 1 kg gold bars. At 2026 gold prices above $4,400 per ounce, that single physical-delivery minimum exceeded $1.4 million, shutting ordinary holders out of direct metal arbitrage.",
-        "Second, XNK's peak market capitalization reached only $2.66 million. With tiny circulating supply and high physical redemption thresholds, secondary trading lacked continuous market-making depth. Between January 29 and February 2, 2026, Pharos recorded three confirmed dislocations against spot gold: +510 bps and +651 bps on the upside followed by a -601 bps downside drop."
+        "Second, XNK's peak market capitalization reached only $2.66 million. With tiny circulating supply and high physical redemption thresholds, secondary trading lacked continuous market-making depth. Between January 29 and February 2, 2026, Pharos logged nine recorded dislocations against spot gold, three of them beyond 500 bps (+510, +651, -601)."
       ]
     },
     {

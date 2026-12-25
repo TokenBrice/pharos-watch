@@ -15,7 +15,7 @@ Across Pharos's active registry, 94 of the 107 yield-bearing stablecoins are NAV
 
 ## Why NAV tokens are not par-pegged
 
-Treating a NAV-accruing token like a $1.00 payment stablecoin produces false alarms on the upside and blind spots on the downside. If `sUSDe` or `USYC` trades at $1.14 because it has accrued 14% cumulative yield since inception, a naive par-peg monitor would flag a +1,400 bps upside depeg when the token is actually trading exactly at fair value. Conversely, if the same token falls from $1.14 to $1.05 during a liquidity crunch, a $1.00 monitor still sees a price above one dollar even though holders just lost nearly 8% of their accrued value.
+Treating a NAV-accruing token like a $1.00 payment stablecoin produces false alarms on the upside and blind spots on the downside. If `sUSDe` or `USYC` trades at $1.14 because it has accrued 14% cumulative yield since inception, a naive par-peg monitor would flag a +1,400 bps upside depeg when the token is actually trading exactly at fair value. Conversely, if the same token falls from $1.14 to $1.05 during a liquidity crunch, a $1.00 monitor still sees a price above one dollar even though holders just lost nearly 8% of their position value, or about 64% of the accrued yield.
 
 For that reason, Pharos separates NAV tokens from par-pegged coins across its analytics stack:
 

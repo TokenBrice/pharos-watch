@@ -1,4 +1,4 @@
-The European Union's Markets in Crypto-Assets Regulation (Regulation (EU) 2023/1114, known as MiCA) enters another operational checkpoint on January 8, 2027, when the European Securities and Markets Authority (ESMA) expects crypto-asset service providers (CASPs) to complete remediation of legacy exposure to non-compliant stablecoins. Ahead of that date, Pharos tracks 250 active stablecoins with explicit MiCA assessments drawn from ESMA registers, national competent authorities, issuer white papers, and European venue restriction notices.
+The European Union's Markets in Crypto-Assets Regulation (Regulation (EU) 2023/1114, known as MiCA) enters another operational checkpoint on January 8, 2027, when the European Securities and Markets Authority (ESMA) expects crypto-asset service providers (CASPs) to complete remediation of legacy exposure to non-compliant stablecoins. Ahead of that date, Pharos tracks 250 MiCA-assessed active assets (233 active stablecoins plus 17 tokenized funds, all out of scope), with assessments drawn from ESMA registers, national competent authorities, issuer white papers, and European venue restriction notices.
 
 This guide is informational and source-backed, not legal advice. Statuses reflect reviewed public evidence in Pharos's compliance registry as of December 25, 2026, and missing regime metadata on an unreviewed coin means not assessed rather than authorized or non-compliant.
 
@@ -13,16 +13,16 @@ In practice, Pharos's active registry contains zero authorized ARTs. Every one o
 
 ## MiCA authorization status across Pharos's registry
 
-Across the 250 active stablecoins assessed under MiCA on the [MiCA compliance hub](/compliance/mica/), the distribution is sharply concentrated:
+Across the 250 active assets assessed under MiCA on the [MiCA compliance hub](/compliance/mica/) (233 active stablecoins and 17 out-of-scope tokenized funds), the distribution is sharply concentrated:
 
-| MiCA status | Active coins | Share of assessed | Representative examples |
+| MiCA status | Assessed assets | Share of assessed | Representative examples |
 | --- | --- | --- | --- |
 | Authorized (EMT) | 14 | 5.6% | USDC, EURC, EURCV, USDCV, EURE, EURI, USDG, EURAU, CHFAU, EURQ, USDQ, EUROP, EURW, USDSM |
 | Pending | 1 | 0.4% | USDM (Moneta, filed with Finanstilsynet) |
 | Non-compliant | 35 | 14.0% | USDT, DAI, USDS, USDe, FDUSD, PYUSD, RLUSD, PAXG, XAUT, EURS |
 | Out of scope | 200 | 80.0% | LUSD, BOLD, ZCHF, yield wrappers, territorial EEA exclusions, tokenized funds |
 
-Among the 14 authorized EMTs, 13 operate under electronic-money institution (EMI) authorizations and one (EURI, issued by Banking Circle S.A. under Luxembourg's CSSF) operates under a credit-institution license. National supervision is spread across seven European authorities:
+Among the 14 authorized EMTs, 13 operate under electronic-money institution (EMI) authorizations and one (EURI, issued by Banking Circle S.A. under Luxembourg's CSSF) operates under a credit-institution license. National supervision is spread across eight European authorities:
 
 - **France (ACPR):** Circle Internet Financial Europe SAS issues USDC and EURC; Société Générale - Forge issues EURCV and USDCV; SALVUS issues EUROP.
 - **Germany (BaFin):** AllUnity GmbH issues EURAU and CHFAU.

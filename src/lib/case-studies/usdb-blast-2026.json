@@ -98,7 +98,7 @@
       "id": "what-protocol-position-risk-adds-above-collateral",
       "heading": "What protocol-position risk adds above collateral",
       "paragraphs": [
-        "Before the wind-down, casual observers often treated USDB as equivalent to DAI or USDC because those assets sat in Ethereum contracts behind the bridge. Pharos's Safety Score V10 classification explicitly separated USDB from fiat-cash tokens and placed it in the protocol-position archetype, lowering its score when it stopped borrowing a cash label.",
+        "Before the wind-down, casual observers often treated USDB as equivalent to DAI or USDC because those assets sat in Ethereum contracts behind the bridge. Pharos's Safety Score V10 classification explicitly separated USDB from fiat-cash tokens and placed it in the protocol-position archetype.",
         "Two structural realities separated USDB from holding DAI directly on Ethereum. First, Blast's USDB implementation, ProxyAdmin, and L2BlastBridge introduced upgradeable administrative controls and bridge-governance risk on top of MakerDAO. Second, exit depended on Blast sequencer availability, bridge proof generation, and L2 DEX depth. Even nine months before the shutdown, thinning Blast liquidity produced a -548 bps drop to $0.945 on January 31, 2026 and a +537 bps spike to $1.054 on February 6, 2026.",
         "When Blast switched off its L2 frontend and operations, those local operational dependencies became binding. Contract-level L1 escape hatches protect sophisticated actors who can construct state proofs directly, but they do not preserve secondary-market liquidity, DeFi integrations, or retail usability."
       ]

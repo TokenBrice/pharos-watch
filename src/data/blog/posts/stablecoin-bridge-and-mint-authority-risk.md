@@ -1,4 +1,4 @@
-When a multi-chain stablecoin breaks its peg, the failure rarely begins with a missing bank statement. More often, it begins with a compromised signing key, an unchecked mint path, a mutable proxy upgrade, or a bridge lockbox that stops honoring redemptions on one chain while the parent token stays solvent on Ethereum. Across all 345 active stablecoins tracked by Pharos (and 478 total tracked records including frozen and pre-launch assets), every active coin carries a reviewed Mint Authority profile inside the Economic Control pillar, paired separately with Bridge Risk where cross-chain representations exist.
+When a multi-chain stablecoin breaks its peg, the failure rarely begins with a missing bank statement. More often, it begins with a compromised signing key, an unchecked mint path, a mutable proxy upgrade, or a bridge lockbox that stops honoring redemptions on one chain while the parent token stays solvent on Ethereum. Across all 345 active stablecoins tracked by Pharos (out of 475 non-delisted stablecoin records: 345 active, 79 pre-launch, 50 frozen, and 1 quarantined, excluding tokenized funds and delisted assets), every active coin carries a reviewed Mint Authority profile inside the Economic Control pillar, paired separately with Bridge Risk where cross-chain representations exist.
 
 ## Canonical, lock-and-mint, and burn-and-mint bridges compared
 
@@ -45,7 +45,8 @@ An enforceable economic bound preserved across every bypass and upgrade path add
 Even when a token's current `mint()` function appears capped or deposit-gated, a mutable proxy contract lets its upgrade administrator replace the entire logic in a single transaction unless an unavoidable timelock stands in the way. Across Pharos's 345 active stablecoins, upgradeability splits heavily toward mutable architectures:
 
 - **Mutable proxies (243 active coins):** 92 use `transparent-proxy`, 78 use `uups`, 69 use `custom` upgrade mechanics, 3 use `beacon` proxies, and 1 uses a `diamond` proxy.
-- **Immutable or non-upgradable (102 active coins):** 97 are `immutable` and 5 carry `none` (such as native non-EVM denominations without proxy layers).
+- **Immutable contracts (97 active coins):** 97 carry an explicit `immutable` native upgradeability model.
+- **No native upgradeability record (5 active coins):** `USDCx`, `xDAI`, `KAU`, `USDK`, and `KAG` have no native upgradeability record (cross-chain representation upgrades are reviewed separately under Bridge Risk rather than counted as immutable).
 
 An immutable proxy does not prove immutable economics if a separate module, facilitator, or strategist role can mint unbacked supply or drain vault reserves. Likewise, Safe modules, guards, fallback handlers, and arbitrary-call executors must be audited alongside the headline owner address. A 3-of-5 multisig with a 48-hour timelock provides no real delay if a co-equal Safe module or unguarded role can execute immediate mints or upgrades around it.
 
