@@ -229,10 +229,12 @@ export async function resolveVaultNavSupplyPrice(
     : PREVIEW_REDEEM_VAULTS_BY_ID.has(stablecoinId) ? previewRedeemProvider
     : [idleCdoTrancheProvider, m0ExtensionProvider].find((route) => route.matches(stablecoinId)) ?? null;
   const parentId = config?.parentId ?? provider?.liveParentByAssetId?.[stablecoinId];
-  if (!provider || !parentId) return null;
+  const circuitSource = provider?.liveCircuitSource;
+  if (!provider || !circuitSource || !parentId) return null;
   const parentAsset = parentAssetsById.get(parentId);
   if (!parentAsset) return null;
-  const liveAllowed = !db || await shouldAttemptFetch(db, CIRCUIT_SOURCE.PROTOCOL_REDEEM);
+  const liveAllowed = !db || await shouldAttemptFetch(db, circuitSource);
+  if (!liveAllowed && !provider.supportsCachedVaultRate) return null;
 
   const nowSec = Math.floor(Date.now() / 1000);
   const context: LivePriceContext = {
@@ -248,7 +250,7 @@ export async function resolveVaultNavSupplyPrice(
     const override = await provider.fetchLivePrice!(stub, context, signal);
     if (db) {
       if (liveAllowed && override) {
-        await recordOutcomeSafe(db, CIRCUIT_SOURCE.PROTOCOL_REDEEM, "source" in override && override.source !== CACHED_VAULT_RATE_SOURCE);
+        await recordOutcomeSafe(db, circuitSource, "source" in override && override.source !== CACHED_VAULT_RATE_SOURCE);
       }
       if (context.vaultRateWrites!.size > 0) {
         await writeVaultRateCache(db, context.vaultRateWrites!, nowSec);
@@ -257,7 +259,7 @@ export async function resolveVaultNavSupplyPrice(
     return override && "price" in override ? override : null;
   } catch (error) {
     if (signal?.aborted) throw error;
-    if (db && liveAllowed) await recordOutcomeSafe(db, CIRCUIT_SOURCE.PROTOCOL_REDEEM, false);
+    if (db && liveAllowed) await recordOutcomeSafe(db, circuitSource, false);
     logWorkerEventArgs(
       "lib",
       "warn",

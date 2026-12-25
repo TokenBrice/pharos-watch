@@ -244,9 +244,9 @@ export function makeCircuitCacheRow(
   };
 }
 
-export function makeOpenProtocolRedeemCircuitDb(nowSec: number) {
+export function makeOpenProtocolRedeemCircuitDb(nowSec: number, source: string = CIRCUIT_SOURCE.PROTOCOL_REDEEM) {
   return mockD1([
-    makeCircuitCacheRow(CIRCUIT_SOURCE.PROTOCOL_REDEEM, {
+    makeCircuitCacheRow(source, {
       record: {
         state: "open",
         consecutiveFailures: 3,
