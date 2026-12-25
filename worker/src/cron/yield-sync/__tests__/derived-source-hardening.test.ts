@@ -182,10 +182,10 @@ describe("derived source admission", () => {
     }
   });
 
-  it("gates sUSDat 30d fallback for rolling deploy, withholds apy7d across storage-to-digest, and keeps linked USDat 45d anchor budget", async () => {
+  it("enables sUSDat 30d fallback by default, withholds apy7d across storage-to-digest, and keeps linked USDat 45d anchor budget", async () => {
     vi.useFakeTimers().setSystemTime(now * 1000);
     const id = "susdat-saturn", parent = "usdat-saturn", gen = "gen-susdat-30d";
-    const mk = (fallbackRow: Record<string, unknown> | null, enableThirtyDayOnChainFallback?: boolean) => resolveTrackedYieldSources({
+    const mk = (fallbackRow: Record<string, unknown> | null) => resolveTrackedYieldSources({
       db: mockD1([
         { match: "pharos:yield-sync:tier1-previous-rate", rows: [{ stablecoin_id: id, source_key: `onchain:${id}`, exchange_rate: 1.0, recorded_at: now - 7 * D }] },
         { match: "pharos:yield-sync:tier1-30d-fallback-rate", rows: fallbackRow ? [fallbackRow] : [], first: fallbackRow },
@@ -194,13 +194,10 @@ describe("derived source admission", () => {
       startSec: now, sevenDaysAgoSec: now - 7 * D, dlPools: [],
       onChainRates: new Map([[id, { rate: 1.06, sourceObservedAt: now }]]),
       safetyScores: new Map(), riskFreeRates: baseEvaluationInput().riskFreeRates,
-      ...(enableThirtyDayOnChainFallback !== undefined ? { enableThirtyDayOnChainFallback } : {}),
     });
     const fallbackRow = { exchange_rate: 1.05, recorded_at: now - 30 * D };
-    // Phase-1 rolling default: never emits 30d fallback / apy7d: null while older Pages expects z.number().
-    expect((await mk(fallbackRow)).resolved.filter((e) => e.id === id).some((e) => e.yield?.returnWindowDays === 30 || e.yield?.dataSource === "onchain" || e.yield?.dataSource === "price-derived")).toBe(false);
-    // Phase-2 active behavior: 30d fallback withholds apy7d across rankings, linked USDat, and storage-to-digest.
-    const recovered = (await mk(fallbackRow, true)).resolved.filter((e) => e.id === id);
+    // Production default: 30d fallback activates and withholds apy7d across rankings, linked USDat, and storage-to-digest.
+    const recovered = (await mk(fallbackRow)).resolved.filter((e) => e.id === id);
     expect(recovered.some((e) => e.yield?.dataSource === "onchain" && e.yield.comparisonAnchorObservedAt === now - 30 * D && e.yield.returnWindowDays === 30)).toBe(true);
     appendLinkedVariantParentYieldSources(recovered);
     expect(getComparisonAnchorStaleThresholdMs("onchain", `linked-variant:${id}:onchain:${id}`)).toBe(getComparisonAnchorStaleThresholdMs("onchain", `onchain:${id}`));
@@ -242,7 +239,7 @@ describe("derived source admission", () => {
       }).success;
       expect([wrapDigest(null), wrapDigest(5.5)]).toEqual([true, true]);
     } finally { sqlite.close(); }
-    expect((await mk(null, true)).resolved.filter((e) => e.id === id).some((e) => e.yield?.dataSource === "price-derived")).toBe(false);
+    expect((await mk(null)).resolved.filter((e) => e.id === id).some((e) => e.yield?.dataSource === "price-derived")).toBe(false);
   });
 
   it("does not project a bootstrap anchor into a parent yield opportunity", () => {
