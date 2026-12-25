@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import {
+  normalizeTeamDomain,
   verifyAccessJwt,
+  verifyAccessJwtClaims,
   verifyAccessJwtUserIdentity,
   _resetJwksCache,
 } from "@shared/lib/cloudflare-access-jwt";
@@ -228,6 +230,26 @@ describe("verifyAccessJwt", () => {
           expectedType: "app",
         }),
       ).resolves.toEqual({ email: "operator@example.com", subject: "operator-subject" });
+    });
+
+    it("returns normalized identity claims for user and service tokens, and null when unverified", async () => {
+      const claims = async (overrides: Record<string, unknown>) => {
+        const { token, jwk } = await makeSignedJwt(validHeader(), validClaims({ sub: "operator-1", ...overrides }));
+        mockFetch([{ match: () => true, body: { keys: [jwk] } }]);
+        return verifyAccessJwtClaims({ token, aud: AUD, teamDomain: TEAM_DOMAIN });
+      };
+
+      await expect(claims({ email: " Operator@Example.com " }))
+        .resolves.toEqual({ email: "operator@example.com", sub: "operator-1", commonName: null });
+      await expect(claims({ email: undefined, sub: "", common_name: "client.access" }))
+        .resolves.toEqual({ email: null, sub: null, commonName: "client.access" });
+      await expect(claims({ aud: "other-audience" })).resolves.toBeNull();
+    });
+
+    it("normalizes Access team URLs without accepting spoofed hosts", () => {
+      expect(normalizeTeamDomain(" pharos-test ")).toBe("pharos-test");
+      expect(normalizeTeamDomain("https://pharos-test.cloudflareaccess.com/")).toBe("pharos-test");
+      for (const u of ["https://pharos-test.cloudflareaccess.com.evil.com", "https://a.b.cloudflareaccess.com", "https://[invalid"]) expect(normalizeTeamDomain(u)).toBe(u);
     });
   });
 
