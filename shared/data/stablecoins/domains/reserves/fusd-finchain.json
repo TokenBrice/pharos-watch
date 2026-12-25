@@ -3,7 +3,7 @@
   "reserves": [
     {
       "name": "Taikang Kaitai US Dollar Money Market Fund tokenized unlisted class (TKUSD)",
-      "pct": 24.8949,
+      "pct": 24.8999,
       "risk": "low",
       "assetClass": "fund-share",
       "issuerOrObligor": "Taikang Kaitai US Dollar Money Market Fund (Unlisted Tokenised Class)",
@@ -19,7 +19,7 @@
     },
     {
       "name": "ChinaAMC USD Digital Money Market Fund tokenized unlisted Class F USD (CUMFU)",
-      "pct": 24.8085,
+      "pct": 24.8012,
       "risk": "low",
       "assetClass": "fund-share",
       "issuerOrObligor": "ChinaAMC USD Digital Money Market Fund (Tokenized Unlisted Class)",
@@ -35,7 +35,7 @@
     },
     {
       "name": "Finloop USD Instant Digital Liquidity Token - Acc (FUIDL-AC), referencing BNY Mellon U.S. Dollar Liquidity Fund",
-      "pct": 50.2965,
+      "pct": 50.2989,
       "risk": "low",
       "assetClass": "fund-share",
       "issuerOrObligor": "Finloop USD Instant Digital Liquidity Token - Acc",
@@ -51,40 +51,40 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-19",
-    "reviewer": "GLM reserve renewal 2026-11-19 (stale-composition drain)",
+    "reviewedAt": "2026-12-25",
+    "reviewer": "Claude Opus 5.6 reserve renewal 2026-12-25",
     "confidence": "verified",
     "sources": [
       {
-        "label": "FinChain reserve API: FUSD reserve-asset USD values and six-decimal ratios observed 2026-11-19 against the bundle timestamped 2026-11-19T07:04:41Z; embedded updated_at 1776736295 remains the April 21 configuration time",
+        "label": "FinChain reserve API: FUSD reserve-asset USD values and six-decimal ratios observed 2026-12-25 against the bundle timestamped 2026-12-25T01:01:06Z; embedded updated_at 1776736295 remains the April 21 configuration time",
         "url": "https://api.finchain.global/api/v0/fusd-data"
       },
       {
-        "label": "Ethereum updateBundle tx 0x19a8c8858c0a0e3cff80826e6a748e3f0febce07432780148079915643b853da at block 26447516 (2026-11-19T07:05:23Z): bundle timestamp 1795071881 (2026-11-19T07:04:41Z) and unit prices 10.39194 / 104.718 / 1.025198",
-        "url": "https://eth.blockscout.com/api/v2/transactions/0x19a8c8858c0a0e3cff80826e6a748e3f0febce07432780148079915643b853da"
+        "label": "Ethereum updateBundle tx 0xc3e851b55c58385d26e64fd9eefd2e9b47608a94510c489c86d5158a9d0f7d93 at block 26703974 (2026-12-25T01:01:47Z): bundle timestamp 1798160466 (2026-12-25T01:01:06Z) and unit prices 10.43499 / 105.0998 / 1.02929",
+        "url": "https://etherscan.io/tx/0xc3e851b55c58385d26e64fd9eefd2e9b47608a94510c489c86d5158a9d0f7d93"
       },
       {
-        "label": "TKUSD-F (Taikang Kaitai tokenized class, FinChain ADR) holders observed 2026-11-19: treasury Safe 0x7c2E652F8bB1DA76D172e11f8a099C663B3fFF54 holds 29454.777687614181854707",
-        "url": "https://eth.blockscout.com/api/v2/tokens/0x63f84fbb95E292ff6DFD5B04a94fD80ceEE7B345/holders"
+        "label": "TKUSD-F (Taikang Kaitai tokenized class, FinChain ADR): treasury Safe 0x7c2E652F8bB1DA76D172e11f8a099C663B3fFF54 holds 119914.525851836398386459 at Ethereum block 26706427 (2026-12-25)",
+        "url": "https://etherscan.io/token/0x63f84fbb95E292ff6DFD5B04a94fD80ceEE7B345?a=0x7c2E652F8bB1DA76D172e11f8a099C663B3fFF54"
       },
       {
-        "label": "CUMFU-F (ChinaAMC tokenized Class F, FinChain ADR) holders observed 2026-11-19: treasury Safe holds 2,912.872410986250252253 CUMFU-F, valued at the bundle unit price of $104.718",
-        "url": "https://eth.blockscout.com/api/v2/tokens/0xD310DDccbc79C7F03d00ce70c1E863F47Ea2023d/holders"
+        "label": "CUMFU-F (ChinaAMC tokenized Class F, FinChain ADR): treasury Safe holds 11858.711606477056163933 at Ethereum block 26706427",
+        "url": "https://etherscan.io/token/0xD310DDccbc79C7F03d00ce70c1E863F47Ea2023d?a=0x7c2E652F8bB1DA76D172e11f8a099C663B3fFF54"
       },
       {
-        "label": "FUIDL holders observed 2026-11-19: treasury Safe 0x7c2E652F8bB1DA76D172e11f8a099C663B3fFF54 holds 603214.372809156550710427",
-        "url": "https://eth.blockscout.com/api/v2/tokens/0x59B7B1d1E3AD1404688D60bAB83Fa66f10c096C7/holders"
+        "label": "FUIDL: treasury Safe holds 2455770.207114467728939201 at Ethereum block 26706427",
+        "url": "https://etherscan.io/token/0x59B7B1d1E3AD1404688D60bAB83Fa66f10c096C7?a=0x7c2E652F8bB1DA76D172e11f8a099C663B3fFF54"
       },
       {
         "label": "Verified SimpleBundleAggregator implementation executing the issuer's bundle updates in proxy 0xc90EBba0868d4d6F2023A4B30146515Eb0F5c7A8",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbb199ed75d4fdd04833bb4477285eda0bd91abc1"
+        "url": "https://sourcify.dev/server/v2/contract/1/0xb14f0def827fb89486886a43f8f20b8427f6b10d"
       },
       {
-        "label": "Taikang Kaitai Funds August 2026 explanatory memorandum: Appendix D tokenized Class T redemption, printed pp.273-274",
-        "url": "https://hk.taikangasset.cn/productinformation/7ac3dc4f-394d-4003-9b8b-83cd1c492e63.9).pdf"
+        "label": "Taikang Kaitai Funds December 2026 explanatory memorandum: Annex D tokenized Class T redemption, printed pp.325-326",
+        "url": "https://hk.taikangasset.cn/productinformation/bd801a91-309c-413f-9276-308511979eb4.pdf"
       },
       {
-        "label": "ChinaAMC Digital OFC September 14 2026 prospectus: Schedule 5 tokenized unlisted-share redemption, printed p.126",
+        "label": "ChinaAMC Digital OFC September 14 2026 prospectus: Schedule 5 tokenized unlisted-share redemption, printed pp.126-127",
         "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/E-CleanProspectus-ChinaAMCDigitalOFC-CN(September2026)_1789336483417.pdf"
       },
       {
@@ -100,35 +100,35 @@
         "url": "https://fusd.finchain.global/#reserves"
       }
     ],
-    "rationale": "Issuer reserve API observed 2026-11-19: TKUSD 306092.282443025320983203, CUMFU 305030.173133658153915429 and FUIDL-AC 618414.168575201677475228 in issuer-marked USD, totaling 1229536.624151885152373860 against 1227691.888 FUSD supply (reserve ratio 1.001503). The tuple reconciles exactly to an on-chain bundle published the same morning: updateBundle tx 0x19a8c8858c0a0e3cff80826e6a748e3f0febce07432780148079915643b853da (Ethereum block 26447516, 2026-11-19T07:05:23Z) carries bundle timestamp 1795071881 = 2026-11-19T07:04:41Z and unit prices 10.39194, 104.718 and 1.025198. Treasury Safe 0x7c2E652F8bB1DA76D172e11f8a099C663B3fFF54 balances 29454.777687614181854707 TKUSD-F, 2912.872410986250252253 CUMFU-F and 603214.372809156550710427 FUIDL multiplied by those prices reproduce all three API values to full published precision. The publisher EOA 0xabc967e50c211DfD38Ddf7089b3838934C939e9A has submitted updateBundle calls roughly twice daily through proxy 0xc90EBba0868d4d6F2023A4B30146515Eb0F5c7A8 into the verified SimpleBundleAggregator code, so the observation is a live same-day snapshot. The API's updated_at 1776736295 remains the April 21 configuration timestamp and does not date the book; the bundle timestamp does. Percentages are the API's published six-decimal ratios (24.8949%, 24.8085%, 50.2965%). The three fund products and their value weights are materially unchanged from October. Slice names, classification fields and liquidity horizons carry over unchanged from the October review (Kaitai August 2026 memorandum Appendix D and ChinaAMC September 14 2026 prospectus Schedule 5 govern token-redemption delay categories; FUIDL-AC liquidity remains unknown). No finite maturityDaysMax is inferred. This records a current token-inventory and publisher-NAV observation, not a financial report or independently authenticated underlying fund holdings; independent reconciliation to fund-held assets, NAV administration, holder priority and recovery safeguards remains unverified across 100% of the book.",
-    "compositionBasis": "Issuer API per-asset USD values and six-decimal ratios served against the on-chain reserve bundle timestamped 2026-11-19T07:04:41Z (Ethereum block 26447516), reconciled exactly to current treasury Safe token balances multiplied by the bundle's unit prices",
+    "rationale": "Issuer reserve API observed 2026-12-25: TKUSD 1251306.878118654298798715, CUMFU 1246348.218098417307418125 and FUIDL-AC 2527699.716480850488719830 in issuer-marked USD, totaling 5025354.812697922094936670 against 5018718.495 FUSD supply (reserve ratio 1.001322). The tuple reconciles exactly to the on-chain bundle published the same day: updateBundle tx 0xc3e851b55c58385d26e64fd9eefd2e9b47608a94510c489c86d5158a9d0f7d93 (Ethereum block 26703974, 2026-12-25T01:01:47Z) carries bundle timestamp 1798160466 = 2026-12-25T01:01:06Z and unit prices 10.43499, 105.0998 and 1.02929. Treasury Safe 0x7c2E652F8bB1DA76D172e11f8a099C663B3fFF54 balances at block 26706427 (119914.525851836398386459 TKUSD-F, 11858.711606477056163933 CUMFU-F and 2455770.207114467728939201 FUIDL) multiplied by those prices reproduce all three API values to full published precision. The API's updated_at 1776736295 remains the April 21 configuration timestamp and does not date the book; the bundle timestamp does. Percentages are the API's published six-decimal ratios. The three fund products are unchanged and their weights moved by less than 0.01 points since November 19, while the book grew about fourfold. The December 2026 Taikang memorandum and the ChinaAMC September 14 2026 prospectus both allow payment within one calendar month in extreme conditions, so both keep the over-seven-days horizon; FUIDL-AC liquidity remains unknown. No finite maturityDaysMax is inferred. This records a current token-inventory and publisher-NAV observation, not a financial report or independently authenticated underlying fund holdings; independent reconciliation to fund-held assets, NAV administration, holder priority and recovery safeguards remains unverified across 100% of the book.",
+    "compositionBasis": "Issuer API per-asset USD values and six-decimal ratios served against the on-chain reserve bundle timestamped 2026-12-25T01:01:06Z (Ethereum block 26703974), reconciled exactly to treasury Safe token balances at block 26706427 multiplied by the bundle's unit prices",
     "scope": "full-composition",
     "knownUnknownExposure": "Current reserve token quantities and publisher-marked product weights are observable on-chain. Independent reconciliation to fund-held assets, fund NAV administration, underlying holdings and maturities, holder priority and recovery safeguards remain unverified.",
-    "knownUnknownExposurePct": 99.9999,
+    "knownUnknownExposurePct": 100,
     "nonLinkDispositions": [
       {
         "reserveIndex": 0,
         "reserveName": "Taikang Kaitai US Dollar Money Market Fund tokenized unlisted class (TKUSD)",
-        "pct": 24.8949,
+        "pct": 24.8999,
         "disposition": "insufficient-evidence",
         "rationale": "Exact issuer-labelled token inventory and NAV weight are observed; underlying fund holdings, obligations, liquidity and enforceable FUSD holder rights are unverified."
       },
       {
         "reserveIndex": 1,
         "reserveName": "ChinaAMC USD Digital Money Market Fund tokenized unlisted Class F USD (CUMFU)",
-        "pct": 24.8085,
+        "pct": 24.8012,
         "disposition": "insufficient-evidence",
         "rationale": "Exact issuer-labelled token inventory and NAV weight are observed; underlying fund holdings, obligations, liquidity and enforceable FUSD holder rights are unverified."
       },
       {
         "reserveIndex": 2,
         "reserveName": "Finloop USD Instant Digital Liquidity Token - Acc (FUIDL-AC), referencing BNY Mellon U.S. Dollar Liquidity Fund",
-        "pct": 50.2965,
+        "pct": 50.2989,
         "disposition": "insufficient-evidence",
         "rationale": "The immediate instrument is issuer-disclosed FUIDL-AC, referencing the BNY fund; no direct FUSD ownership of BNY fund units or independently reconciled underlying collateral is inferred."
       }
     ],
-    "compositionAsOf": "2026-11-19"
+    "compositionAsOf": "2026-12-25"
   },
   "custodyProfile": {
     "providers": [
