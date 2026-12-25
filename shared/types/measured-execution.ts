@@ -175,6 +175,19 @@ export const DexMeasuredExecutionTargetSchema = /* @__PURE__ */ (() => z.object(
 }))();
 export type DexMeasuredExecutionTarget = z.infer<typeof DexMeasuredExecutionTargetSchema>;
 
+/**
+ * Same-block direct pool call that explains a quoter output of zero. Fluid only:
+ * its resolver returns 0 for every inner failure.
+ */
+const DexMeasuredExecutionDirectZeroProofSchema = /* @__PURE__ */ (() => z.object({
+  blockNumber: z.number().int().nonnegative(),
+  blockHash: CanonicalBytes32Schema,
+  target: CanonicalEvmAddressSchema,
+  callData: z.string().regex(/^0x[0-9a-f]+$/),
+  returnData: z.string().regex(/^0x[0-9a-f]+$/),
+}))();
+export type DexMeasuredExecutionDirectZeroProof = z.infer<typeof DexMeasuredExecutionDirectZeroProofSchema>;
+
 const DexMeasuredExecutionQuotePointProofSchema = /* @__PURE__ */ (() => z.object({
   amountInRaw: z.string().regex(/^[1-9][0-9]*$/),
   amountOutRaw: z.string().regex(/^[0-9]+$/),
@@ -186,6 +199,7 @@ const DexMeasuredExecutionQuotePointProofSchema = /* @__PURE__ */ (() => z.objec
   passesCostBound: z.boolean(),
   /** A decoded Multicall inner failure at this exact input, not an RPC failure. */
   reverted: z.literal(true).optional(),
+  directZeroProof: DexMeasuredExecutionDirectZeroProofSchema.optional(),
 }))();
 export type DexMeasuredExecutionQuotePointProof = z.infer<typeof DexMeasuredExecutionQuotePointProofSchema>;
 
@@ -443,6 +457,12 @@ const DexMeasuredExecutionFluidDexPoolProvenanceSchema = /* @__PURE__ */ (() => 
   outputBorrowableLimitRaw: true,
   outputLiquidityLayerCapRaw: true,
   poolTokenAddresses: true,
+}).extend({
+  /** Every zero quote the Liquidity Layer cap does not explain. A missing proof fails validation. */
+  uncappedZeroQuotes: z.array(z.object({
+    amountInRaw: z.string().regex(/^[1-9][0-9]*$/),
+    directZeroProof: DexMeasuredExecutionDirectZeroProofSchema.optional(),
+  })).max(16),
 }))();
 
 /** Public, proof-free projection retained on DEX pool rows. */
@@ -490,7 +510,7 @@ export function toDexMeasuredExecutionPublicProfile(
 ): DexMeasuredExecutionPublicProfile {
   const parsed = DexMeasuredExecutionProfileSchema.parse(input);
   const {
-    quoteProof: _quoteProof,
+    quoteProof,
     poolBindingProof,
     registryBindingProof,
     stableSwapNgFactoryBindingProof,
@@ -556,7 +576,15 @@ export function toDexMeasuredExecutionPublicProfile(
       : {}),
     ...(fluidDexPoolProof
       ? {
-          fluidDexPoolProvenance: fluidDexPoolProof,
+          fluidDexPoolProvenance: {
+            ...fluidDexPoolProof,
+            uncappedZeroQuotes: quoteProof
+              .filter((point) => point.amountOutRaw === "0" && !(
+                !point.reverted && point.returnData.length === 66 &&
+                BigInt(point.returnData) > BigInt(fluidDexPoolProof.outputLiquidityLayerCapRaw)
+              ))
+              .map(({ amountInRaw, directZeroProof }) => ({ amountInRaw, directZeroProof })),
+          },
         }
       : {}),
   });

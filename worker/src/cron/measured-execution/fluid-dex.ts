@@ -1,5 +1,4 @@
 import {
-  decodeErrorResult,
   decodeFunctionData,
   decodeFunctionResult,
   encodeFunctionData,
@@ -17,6 +16,12 @@ import {
   FLUID_DEX_REVIEWED_DEPLOYMENTS,
   type ReviewedFluidDexDeployment,
 } from "@shared/lib/measured-execution-deployment-policies";
+import {
+  FLUID_ADDRESS_DEAD,
+  classifyFluidZeroRevert,
+  isValidFluidDirectZeroProof,
+  type FluidZeroVerdict,
+} from "@shared/lib/fluid-zero-quote-proof";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import {
   fetchEvmCodeStatusAtBlock,
@@ -45,32 +50,6 @@ import {
 export const FLUID_DEX_ADAPTER_PROFILE_ID = FLUID_DEX_DEPLOYMENT.adapterProfileId;
 
 const FLUID_NATIVE_TOKEN_ADDRESS = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
-export const FLUID_ADDRESS_DEAD = "0x000000000000000000000000000000000000dead" as const;
-
-/**
- * Known FluidDexError codes indicating genuine zero swap capacity (paused pool,
- * uninitialized pool, pool/Liquidity-Layer limits, or insufficient reserves).
- * Unknown error codes, empty revert data, and out-of-gas fail closed as
- * unavailable (ADR-28).
- */
-const FLUID_ZERO_CAPACITY_ERROR_IDS: ReadonlySet<bigint> = new Set([
-  51_005n, // DexT1__PoolNotInitialized
-  51_006n, // DexT1__TokenReservesTooLow
-  51_009n, // DexT1__NoSwapRoute
-  51_011n, // DexT1__LiquidityLayerTokenUtilizationCapReached
-  51_017n, // DexT1__WithdrawLimitReached
-  51_019n, // DexT1__DebtLimitReached
-  51_043n, // DexT1__SwapAndArbitragePaused
-  51_045n, // DexT1__SwapInLimitingAmounts
-  51_049n, // DexT1__LimitingAmountsSwapAndNonPerfectActions
-]);
-
-/**
- * Solidity 0.8 Panic(0x11) arithmetic underflow raised in `FluidDexT1._swapIn`
- * when `amountOut > tokenOutRealReserves` at `tokenOutRealReserves - temp_`.
- * Out-of-gas always reverts with empty data (`0x`), never Panic(0x11).
- */
-const FLUID_RESERVE_UNDERFLOW_PANIC_CODE = 0x11n;
 
 const FLUID_DEX_RESOLVER_ABI = parseAbi([
   "function FACTORY() view returns (address)",
@@ -89,9 +68,6 @@ const FLUID_DEX_RESERVES_RESOLVER_ABI = parseAbi([
 
 const FLUID_DEX_POOL_SWAP_IN_ABI = parseAbi([
   "function swapIn(bool swap0to1_, uint256 amountIn_, uint256 amountOutMin_, address to_) payable returns (uint256 amountOut_)",
-  "error FluidDexError(uint256 errorId_)",
-  "error FluidDexSwapResult(uint256 amountOut)",
-  "error Panic(uint256 code)",
 ]);
 
 const fluidDexBindingMulticallExecutor = createEvmQuotePlanMulticallExecutor({});
@@ -255,6 +231,15 @@ function decodePoolReservesAdjustedLimits(data: `0x${string}`): DecodedPoolReser
   }
 }
 
+/**
+ * `withdrawable + borrowable` is an upper bound. With only smart collateral or
+ * only smart debt it is that single leg's limit. A pool with both splits each
+ * swap by its reserves, so one leg can hit its limit before the sum is reached.
+ *
+ * ACTIVATION BLOCKER: before the lifecycle moves from `shadow` to `active`,
+ * replay pools with both legs and prove this joint bound, or bound each leg by
+ * its own limit. The sum must not size scored capacity unproven.
+ */
 function selectOutputLiquidityLayerLimits(
   decoded: DecodedPoolReservesLimits,
   swap0to1: boolean,
@@ -877,37 +862,10 @@ function decodeEstimateSwapInResult(data: `0x${string}`): bigint {
  * certify measured zero capacity; empty reverts, OOG, and unknown errors fail
  * closed as unavailable (ADR-28).
  */
-export function classifyFluidZeroDisambiguationResult(
-  result: EvmMulticall3Result,
-): { ok: true; reason: string } | { ok: false; reason: string } {
-  if (result.success) return { ok: false, reason: "fluid-zero-unexpected-success" };
-  if (result.returnData === "0x") return { ok: false, reason: "fluid-zero-empty-revert" };
-  try {
-    const decoded = decodeErrorResult({
-      abi: FLUID_DEX_POOL_SWAP_IN_ABI,
-      data: result.returnData,
-    });
-    if (decoded.errorName === "FluidDexError") {
-      const errorId = decoded.args[0];
-      return FLUID_ZERO_CAPACITY_ERROR_IDS.has(errorId)
-        ? { ok: true, reason: `fluid-dex-error:${errorId}` }
-        : { ok: false, reason: `fluid-zero-unexpected-error:${errorId}` };
-    }
-    if (decoded.errorName === "Panic") {
-      const code = decoded.args[0];
-      return code === FLUID_RESERVE_UNDERFLOW_PANIC_CODE
-        ? { ok: true, reason: "fluid-reserve-underflow-panic-0x11" }
-        : { ok: false, reason: `fluid-zero-unexpected-panic:0x${code.toString(16)}` };
-    }
-    if (decoded.errorName === "FluidDexSwapResult") {
-      return decoded.args[0] === 0n
-        ? { ok: true, reason: "fluid-swap-result-zero" }
-        : { ok: false, reason: "fluid-zero-disambiguation-mismatch" };
-    }
-    return { ok: false, reason: "fluid-zero-unknown-revert" };
-  } catch {
-    return { ok: false, reason: "fluid-zero-unknown-revert" };
-  }
+function classifyFluidZeroDisambiguationResult(result: EvmMulticall3Result): FluidZeroVerdict {
+  return result.success
+    ? { ok: false, reason: "fluid-zero-unexpected-success" }
+    : classifyFluidZeroRevert(result.returnData);
 }
 
 export async function quoteFluidDexRequests(
@@ -976,6 +934,9 @@ export async function quoteFluidDexRequests(
     executeMulticall: fluidDexQuoteMulticallExecutor,
     retryFailedCallsIndividually: true,
     emptyRevert: "failure",
+    // The resolver catches pool failures and returns 0. A revert of the resolver
+    // itself says nothing about capacity, so it is unavailable, never zero.
+    dataRevert: "failure",
   });
 
   if (zeroCandidates.size === 0) return outcomes;
@@ -1102,6 +1063,13 @@ export async function quoteFluidDexRequests(
           ...outcome.point.adapterMetadata,
           swapExhaustedOrPaused: true,
           zeroDisambiguationReason: verdict.reason,
+        },
+        directZeroProof: {
+          blockNumber: input.blockNumber,
+          blockHash: input.blockHash,
+          target: item.plan.call.target,
+          callData: item.plan.call.callData.toLowerCase(),
+          returnData: read.result.returnData.toLowerCase(),
         },
       };
     }
@@ -1275,35 +1243,33 @@ export function validateFluidDexProfileProof(profile: DexMeasuredExecutionProfil
         issues.add("fluid-call-data-mismatch");
       }
       if (point.reverted) {
+        issues.add("fluid-resolver-revert-not-measured");
+        continue;
+      }
+      const estimatedOut = decodeEstimateSwapInResult(point.returnData as `0x${string}`);
+      const capped = verifiedOutputCapRaw != null && estimatedOut > verifiedOutputCapRaw;
+      if (capped) {
         if (
           point.amountOutRaw !== "0" ||
           point.outputUsd !== 0 ||
           point.costBps !== 10_000 ||
           point.passesCostBound
         ) {
-          issues.add("invalid-revert-proof");
+          issues.add("fluid-liquidity-layer-cap-exceeded");
         }
-        try {
-          decodeEstimateSwapInResult(point.returnData as `0x${string}`);
-          issues.add("revert-data-decodes-as-success");
-        } catch {
-          // Revert payload must not decode as a successful estimateSwapIn uint256.
-        }
-      } else {
-        const estimatedOut = decodeEstimateSwapInResult(point.returnData as `0x${string}`);
-        if (verifiedOutputCapRaw != null && estimatedOut > verifiedOutputCapRaw) {
-          if (
-            point.amountOutRaw !== "0" ||
-            point.outputUsd !== 0 ||
-            point.costBps !== 10_000 ||
-            point.passesCostBound
-          ) {
-            issues.add("fluid-liquidity-layer-cap-exceeded");
-          }
-        } else if (estimatedOut.toString() !== point.amountOutRaw) {
-          issues.add("fluid-return-data-mismatch");
-        }
+      } else if (estimatedOut.toString() !== point.amountOutRaw) {
+        issues.add("fluid-return-data-mismatch");
       }
+      const zeroProofValid = estimatedOut === 0n && validatedTarget
+        ? isValidFluidDirectZeroProof(point.directZeroProof, {
+            blockNumber: profile.blockNumber,
+            blockHash: profile.blockHash,
+            poolAddress: validatedTarget.poolAddress,
+            swap0to1: validatedTarget.swap0to1,
+            amountInRaw: point.amountInRaw,
+          })
+        : point.directZeroProof == null;
+      if (!zeroProofValid) issues.add("fluid-direct-zero-proof-invalid");
     } catch {
       issues.add("abi-decode-failed");
     }

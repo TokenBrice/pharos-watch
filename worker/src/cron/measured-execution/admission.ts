@@ -403,6 +403,12 @@ export function estimateAdmissionCohortRpcRequestBreakdown(
   );
   // Fluid pool binding runs Pass 1 (getDexId + getDexTokens), Pass 2 (getDexAddress),
   // and Pass 3 (DexReservesResolver.getPoolReservesAdjusted).
+  //
+  // This is the nominal cost. It excludes the direct swapIn calls that confirm a
+  // zero quote, because their number is known only after quoting: at most one more
+  // batch per quote batch, plus one single-call retry per empty revert. They draw
+  // on the lane's shared runtime budget. If it runs out, the target is
+  // unavailable, never zero.
   quoteRpcRequests += 3 * countAdmissionBatches(
     fluidDexRows,
     (row) => `${row.target.chain}:fluid-dex-pool-binding`,

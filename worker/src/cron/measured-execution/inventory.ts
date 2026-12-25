@@ -282,10 +282,8 @@ export function buildFluidMeasuredExecutionTargets(input: {
     const canonicalTokens = tokenAddresses as [`0x${string}`, `0x${string}`];
     if (canonicalTokens[0] === canonicalTokens[1]) continue;
     const poolId = canonicalExitRouteAssetKey(chain, poolAddress);
-    if (
-      input.fluidSwapStatuses != null &&
-      input.fluidSwapStatuses.get(poolId)?.observation.status !== "active"
-    ) continue;
+    // A missing status index is not evidence that the pool is unpaused.
+    if (input.fluidSwapStatuses?.get(poolId)?.observation.status !== "active") continue;
     const dexMeta = input.fluidTokenMetaByPool?.get(poolId);
     const metaMatchesOrder =
       dexMeta != null &&

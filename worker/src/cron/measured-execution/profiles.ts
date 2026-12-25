@@ -129,6 +129,7 @@ export function buildDexMeasuredExecutionProfile(input: {
     costBps: point.costBps,
     passesCostBound: point.passesCostBound,
     ...(point.reverted ? { reverted: true as const } : {}),
+    ...(point.directZeroProof ? { directZeroProof: point.directZeroProof } : {}),
   }));
 
   return {

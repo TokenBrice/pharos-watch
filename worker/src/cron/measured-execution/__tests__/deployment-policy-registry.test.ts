@@ -94,6 +94,8 @@ describe("fluid-dex measured execution (shadow)", () => {
     const prof = buildDexMeasuredExecutionProfile({ target, targetGenerationId: "tg", quoteGenerationId: "qg", quotedAt: fx.blockTs, blockNumber: fx.blockNumber, blockHash: ctx.blockHash, endpointAddress: dep.endpointAddress, endpointCodeHash: dep.expectedCodeHash, fluidDexPoolProof: proof, points: qs.map((q) => q.point!) });
     expect([me.validateDexMeasuredExecutionProfile({ profile: prof, quotedTarget: target, currentTarget: target, expectedTargetGenerationId: "tg", expectedQuoteGenerationId: "qg", nowSec: fx.blockTs + 60 }), fluid.validateFluidDexProfileProof(prof)]).toEqual([[], []]);
     expect(fluid.validateFluidDexProfileProof({ ...prof, quoteProof: prof.quoteProof.map((p, i) => (i ? p : { ...p, amountOutRaw: "1" })) })).toContain("fluid-return-data-mismatch");
+    const bare = { ...prof, quoteProof: prof.quoteProof.map(({ directZeroProof: _, ...p }) => p) };
+    expect([fluid.validateFluidDexProfileProof(bare), me.toDexMeasuredExecutionPublicProfile(bare).fluidDexPoolProvenance?.uncappedZeroQuotes]).toEqual([["fluid-direct-zero-proof-invalid"], [{ amountInRaw: prof.quoteProof[3]!.amountInRaw }]]);
 
     // Liquidity Layer cap bounds over-quotes & rejects uncapped tamper
     mMc.mockImplementation(async (_c, cs) => cs.map((c) => ({ label: c.label, success: true, returnData: enc("estimateSwapIn", BigInt(fx.capTest.overCapOut)) })));
@@ -112,7 +114,8 @@ describe("fluid-dex measured execution (shadow)", () => {
     // Shadow isolation + end-to-end sharedResourceKey -> routeReview physicalResourceKeys
     const pub = me.toDexMeasuredExecutionPublicProfile(prof), fsA = { status: "active" as const, reason: "fluid-swaps-active" as const, checkedAtSec: fx.blockTs, maxAgeSec: FLUID_SWAP_STATUS_MAX_AGE_SEC, poolAddress: fx.pool };
     const poolIn = { poolId: `ethereum:${fx.pool}`, project: "fluid", chain: "ethereum", tvlUsd: fx.target.retainedTvlUsd, symbol: "sUSDai-USDC", poolType: "fluid-dex", source: "direct_api" as const, extra: { fluidSwapStatus: fsA, measuredExecution: pub, measuredExecutionPhysicalPoolId: `ethereum:${fx.pool}` } };
-    expect(validateMeasuredExecutionProfile(pub, { pool: poolIn, stablecoinId: "susdai-usdai", observedAt: fx.blockTs + 60 })).toEqual([]);
+    const p4 = (p: typeof prof) => validateMeasuredExecutionProfile(me.toDexMeasuredExecutionPublicProfile(p), { pool: poolIn, stablecoinId: "susdai-usdai", observedAt: fx.blockTs + 60 });
+    expect([p4(prof), p4(bare)]).toEqual([[], ["unproven-fluid-zero-quote"]]);
     expect([buildP4DexExitRouteObservations({ stablecoinId: "susdai-usdai", retainedPools: [poolIn], observedAt: fx.blockTs + 60 }).coverage.unsupportedReasons.shadowMeasuredProfileWithoutGate, pub.fluidDexPoolProvenance?.outputLiquidityLayerCapRaw]).toEqual([1, fx.withdrawable]);
     const reg = DEX_EXECUTION_CAPABILITY_REGISTRY.find((r) => r.profileId === FLUID_DEX_ADAPTER_PROFILE_ID)! as { lifecycle: string };
     try {
@@ -122,14 +125,14 @@ describe("fluid-dex measured execution (shadow)", () => {
       expect(buildSafetyScoreV9RouteReviews({ clockSec: fx.blockTs + 60, dexGenerationId: "g", redemptionGenerationId: "r", dexLiqMap: { "susdai-usdai": { exitRouteObservations: e2e.observations } }, pegDataById: {}, redemptionBackstopMap: {} } as never, "susdai-usdai")[0]?.physicalResourceKeys).toContain(expKey);
     } finally { reg.lifecycle = "shadow"; }
 
-    // Outer revert vs empty revert + target filtering + exact RPC budget (116)
+    // Outer reverts are unavailable, never zero + target filtering + exact RPC budget (116)
     const rev = `0x08c379a0${encodeAbiParameters([{ type: "string" }], ["FluidDexError"]).slice(2)}` as `0x${string}`;
     mMc.mockImplementation(async (_c, cs) => cs.map((c) => ({ label: c.label, success: false, returnData: c.label.startsWith("0:") ? rev : "0x" as const })));
     const ro = await qReq([1e3, 1e5]);
-    expect([ro[0]?.point?.amountOutRaw, ro[0]?.point?.reverted, ro[1]?.failureReason, ro[1]?.point]).toEqual(["0", true, "quoter-empty-revert", undefined]);
+    expect(ro.map((o) => [o.failureReason, o.point])).toEqual([["quoter-revert", undefined], ["quoter-empty-revert", undefined]]);
     const pRow = fx.poolRow as unknown as Parameters<typeof inv.buildFluidMeasuredExecutionTargets>[0]["pools"][number];
-    const bt = (ps: typeof pRow[], p = false) => inv.buildFluidMeasuredExecutionTargets({ pools: ps, chainAddressToId: new Map([[`ethereum:${fx.t0}`, "susdai-usdai"], [`ethereum:${fx.t1}`, "usdc-circle"]]), symbolToChainScopedIds: new Map(), stablecoinPriceById: new Map([["susdai-usdai", 1.133867], ["usdc-circle", 1]]), fluidSwapStatuses: new Map([[`ethereum:${fx.pool}`, { observation: p ? { ...fsA, status: "paused" as const, reason: "fluid-swaps-paused" as const } : fsA, fingerprint: null }]]), capturedAt: fx.blockTs }).size;
-    expect([bt([pRow, { ...pRow, tvlUsd: 5e3 }, { ...pRow, chain: "bsc" }]), bt([pRow], true)]).toEqual([2, 0]);
+    const bt = (ps: typeof pRow[], p = false, known = true) => inv.buildFluidMeasuredExecutionTargets({ pools: ps, chainAddressToId: new Map([[`ethereum:${fx.t0}`, "susdai-usdai"], [`ethereum:${fx.t1}`, "usdc-circle"]]), symbolToChainScopedIds: new Map(), stablecoinPriceById: new Map([["susdai-usdai", 1.133867], ["usdc-circle", 1]]), fluidSwapStatuses: !known ? undefined : new Map([[`ethereum:${fx.pool}`, { observation: p ? { ...fsA, status: "paused" as const, reason: "fluid-swaps-paused" as const } : fsA, fingerprint: null }]]), capturedAt: fx.blockTs }).size;
+    expect([bt([pRow, { ...pRow, tvlUsd: 5e3 }, { ...pRow, chain: "bsc" }]), bt([pRow], true), bt([pRow], false, false)]).toEqual([2, 0, 0]);
     expect(adm.estimateAdmissionCohortRpcRequestBreakdown((fx.cohort as [string, number][]).flatMap(([c, n]) => Array.from({ length: n }, (_, i) => mkFT({ chain: c, poolId: `${c}:0x${(i + 1).toString(16).padStart(40, "0")}` })))).totalRpcRequests).toBe(116);
   });
 });

@@ -18,6 +18,7 @@ import {
   getReviewedFluidDexDeployment,
   getReviewedUniswapV4Deployment,
 } from "./measured-execution-deployment-policies";
+import { isValidFluidDirectZeroProof } from "./fluid-zero-quote-proof";
 import {
   CURVE_STABLESWAP_ADAPTER_PROFILE_ID,
   CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID,
@@ -173,6 +174,13 @@ export function validateMeasuredExecutionProfile(
       evmProfile.executionEndpoint.address !== deployment.resolverAddress ||
       evmProfile.executionEndpoint.codeHash !== deployment.resolverCodeHash
     ) issues.push("invalid-fluid-dex-identity");
+    if (provenance?.uncappedZeroQuotes.some((quote) => !isValidFluidDirectZeroProof(quote.directZeroProof, {
+      blockNumber: evmProfile.blockNumber,
+      blockHash: evmProfile.blockHash,
+      poolAddress: provenance.poolAddress,
+      swap0to1: evmProfile.tokenIn.address === provenance.poolTokenAddresses[0],
+      amountInRaw: quote.amountInRaw,
+    }))) issues.push("unproven-fluid-zero-quote");
   } else if (profile.adapterProfileId === CURVE_STABLESWAP_ADAPTER_PROFILE_ID) {
     const evmProfile = profile as DexMeasuredExecutionPublicProfile;
     if (

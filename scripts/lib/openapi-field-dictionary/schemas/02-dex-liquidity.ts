@@ -172,6 +172,7 @@ export const SCHEMA_DICTIONARY_02_DEX_LIQUIDITY: SchemaDictionaryFragment = {
     "DexLiquidityResponse.topPools.extra.measuredExecution.fluidDexPoolProvenance.outputWithdrawableLimitRaw": "Same-block Liquidity Layer withdrawable output-token limit in raw token units.",
     "DexLiquidityResponse.topPools.extra.measuredExecution.fluidDexPoolProvenance.outputBorrowableLimitRaw": "Same-block Liquidity Layer borrowable output-token limit in raw token units.",
     "DexLiquidityResponse.topPools.extra.measuredExecution.fluidDexPoolProvenance.outputLiquidityLayerCapRaw": "Effective same-block Liquidity Layer output-token cap (`withdrawable + borrowable`) in raw token units.",
+    "DexLiquidityResponse.topPools.extra.measuredExecution.fluidDexPoolProvenance.uncappedZeroQuotes": "Zero-output quotes that the Liquidity Layer cap does not explain, each with the direct pool call that proves it.",
     "DexLiquidityResponse.topPools.extra.measuredExecution.fluidDexPoolProvenance.poolTokenAddresses": "Ordered on-chain `[token0, token1]` addresses of the Fluid DEX pool.",
     "DexLiquidityResponse.topPools.extra.permanentLiquidity": "Reviewed protocol-owned or provably locked LP share metadata for this pool.",
     "DexLiquidityResponse.topPools.extra.permanentLiquidity.lpShare": "Fraction (0-1) of LP token supply held in a provably locked contract.",
