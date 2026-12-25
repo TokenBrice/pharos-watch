@@ -2,7 +2,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { URL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { REVIEWED_ONCHAIN_SUPPLY_PLANS } from "@shared/lib/onchain-supply-probe";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { syncMintBurnConfig } from "../../cron/mint-burn/sync-config";
 import { mintBurnAlchemyEndpoint } from "../mint-burn-pipeline/rpc";
@@ -712,7 +711,7 @@ describe("mint-burn shared pipeline modules", () => {
       .toEqual({ flow_type: "standard" });
   });
 
-  it("tags only the same coin and chain's supply-excluded counterparties, case-insensitively", () => {
+  it("tags only the same coin and chain's issuer counterparties, case-insensitively", () => {
     const exclusion = CURATED_ONCHAIN_SUPPLY_EXCLUSIONS["usg-tangent"];
     const base = { stablecoin_id: "usg-tangent", chain_id: exclusion.chain };
     const mint = makeRow({ ...base, counterparty: exclusion.holderAddresses[0].toUpperCase() });
@@ -721,15 +720,16 @@ describe("mint-burn shared pipeline modules", () => {
     const wrongChain = makeRow({ ...base, chain_id: "arbitrum", counterparty: mint.counterparty });
     const wrongCoin = makeRow({ counterparty: mint.counterparty });
     const missingCounterparty = makeRow({ ...base });
-    // apxUSD's Safe opted in. Ondo's Safe leaves USDon's supply only, so its flows still count.
-    const [apxusd, usdon] = ["apxusd-apyx", "usdon-ondo"].map((stablecoin_id) => makeRow({ stablecoin_id, chain_id: "ethereum",
-      counterparty: REVIEWED_ONCHAIN_SUPPLY_PLANS[stablecoin_id].aggregateContracts![0].excludedHolders![0] }));
+    // Two wallets left out of supply, two named for flows only.
+    const issuer = [["apxusd-apyx", "0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"], ["xaum-matrixdock", "0x89bb23e4a82e04a253d9f11767fedf321c127799"],
+      ["msusd-metronome", "0x82ed3fc9d93112124b04b6c7b35394a5aba8af39"], ["ausd-agora", "0xf3c1cc8eef9f4a38cd7a8de03c51ea2cf09ed0b0"],
+    ].map(([stablecoin_id, counterparty]) => makeRow({ stablecoin_id, chain_id: "ethereum", counterparty }));
 
-    applySupplyExcludedProtocolInternalFlows([mint, burn, holder, wrongChain, wrongCoin, missingCounterparty, apxusd, usdon]);
+    applySupplyExcludedProtocolInternalFlows([mint, burn, holder, wrongChain, wrongCoin, missingCounterparty, ...issuer]);
 
-    expect([mint, burn, apxusd].map((row) => row.flow_type)).toEqual(Array(3).fill("protocol_internal"));
+    expect([mint, burn, ...issuer].map((row) => row.flow_type)).toEqual(Array(6).fill("protocol_internal"));
     expect(burn.burn_type).toBe("effective_burn");
-    expect([holder, wrongChain, wrongCoin, missingCounterparty, usdon].map((row) => row.flow_type)).toEqual(Array(5).fill("standard"));
+    expect([holder, wrongChain, wrongCoin, missingCounterparty].map((row) => row.flow_type)).toEqual(Array(4).fill("standard"));
   });
 
   it("replays stored PegKeeper mints and burns out of hourly aggregates without removing ledger rows", async () => {

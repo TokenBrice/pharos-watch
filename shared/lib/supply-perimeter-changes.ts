@@ -742,6 +742,23 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://docs.gnosischain.com/about/tokens/xdai",
     marketWide: false,
   },
+  // MAI is counted on 13 chains without QiDao's own wallets, instead of CoinGecko's copy of a feed that stopped on
+  // 2026-08-10 (DEC-20261225-2): 7.78M MAI after 11.86M.
+  {
+    stablecoinId: "mai-qidao",
+    changedAt: RELEASE_2026_12_25_SECOND_CHANGED_AT,
+    chainIds: ["polygon", "ethereum", "optimism", "arbitrum", "base", "bsc", "avalanche", "metis", "kava", "linea", "gnosis", "celo", "fraxtal"],
+    evidenceUrl: "https://docs.mai.finance/docs/functions/smart-contract-addresses",
+    marketWide: false,
+  },
+  // HBD's count stays. Its coins are valued at the market price instead of $1 (DEC-20261225-2), about 10% less.
+  {
+    stablecoinId: "hbd-hive",
+    changedAt: RELEASE_2026_12_25_SECOND_CHANGED_AT,
+    chainIds: ["hive"],
+    evidenceUrl: "https://hive.io/hbd/",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

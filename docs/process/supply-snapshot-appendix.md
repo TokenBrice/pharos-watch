@@ -86,7 +86,7 @@ Nine coins take the full chain count under owner ruling DEC-20261224-1 ([#2813](
 | `thbill-theo` | $117.4M | $45.0M | 42,678,179.60 on Ethereum, which holds the tokens bridged to four chains. |
 | `onyc-onre` | $254.5M | $261.5M | 222,410,362.03 on Solana and Ethereum, two separate issues. |
 
-Ten coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC, DEC-20261225-1 for AUSD's unread chains; read 2026-12-24 and 25).
+Eleven coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GGBR and IDRX's retired mint, DEC-20261224-4 for MYRC, DEC-20261225-1 for AUSD's unread chains, DEC-20261225-2 for MAI; read 2026-12-24 and 25).
 
 | Coin | Before | After | Left out, and what stays |
 | --- | ---: | ---: | --- |
@@ -100,6 +100,7 @@ Ten coins leave out issuer or protocol stock (same ruling; DEC-20261224-3 for GG
 | `myrc-blox` | $1.52M | $0.54M | 4,098,013.95 in one wallet, by ruling. 2,267,284.24 stay. |
 | `msusd-metronome` | $37.4M | $17.6M | 23,757,675.31: Metronome's own vault (18,167,383.68), the unlent part of its Morpho vault (5,162,101.00), a second strategy and its Safes. Borrowed msUSD and pool positions stay. |
 | `ausd-agora` | $108.1M | $92.1M | 15,870,636.55 that Agora holds back. One unnamed wallet with 5,933,927.55 stays. Not read: 162,633 (0.2%) on Sui, Injective and CORE. |
+| `mai-qidao` | $11.8M | $7.76M | 395,801,304 on 12 chains: 190.4M burned or in the MAI contracts, the rest QiDao's. 7,783,050 stay. Not read: 965,308 on Fantom, Moonbeam and Polygon zkEVM (stopped, or no bridge) and 10,860 on three unlisted chains. |
 
 USDQ follows [DefiLlama](#defillama-perimeter-reviews).
 
@@ -147,7 +148,7 @@ Still counted for XMD, because nothing public shows it is Metallicus's own: 32,4
 
 Release B (2026-09-28) activated [nullable chain observations](../supply-snapshot.md#chain-observation-absence) in `/api/stablecoins`.
 
-HBD history before the 2026-10-29 adoption (Pricing 6.61) retains CoinGecko's total-supply basis and is intentionally not rebased: no reconciled day-end treasury source is available. The chart step records the perimeter change, not redemptions; rebase only if such a source becomes available ([#1742](https://github.com/TokenBrice/pharos-watch/issues/1742)).
+HBD history before the 2026-10-29 adoption (Pricing 6.61) retains CoinGecko's total-supply basis and is intentionally not rebased: no reconciled day-end treasury source is available. The chart step records the perimeter change, not redemptions; rebase only if such a source becomes available ([#1742](https://github.com/TokenBrice/pharos-watch/issues/1742)). Days from 2026-11-19 to 2026-12-25 mix quotes, $0.73 on December 8-14 and $1 after it.
 
 Chart overlays retain reviewed post-cutover listing-class exits in `CORE_AGGREGATE_V2_POST_CUTOVER_EXIT_DATES` (`usdcx-movement` leaves at `2026-11-27` UTC so published `2026-11-25` and `2026-11-26` history is not restated).
 

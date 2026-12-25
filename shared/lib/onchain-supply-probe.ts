@@ -35,8 +35,11 @@ export interface CuratedOnchainSupplyContractConfig {
   excludedHolders?: readonly string[];
   /** Their deposits in an EVM contract that keeps its own books, read as `selector(holder)` in token units at the same block. */
   excludedDeposits?: readonly { contract: string; selector: string; holder: string }[];
-  /** Mints to and burns from this leg's `excludedHolders` also leave Mint/Burn flows. Needs its own owner ruling. */
-  excludesHolderFlows?: true;
+  /**
+   * More issuer or protocol wallets, reviewed like `excludedHolders`, through which that stock is minted or burned.
+   * Their mints and burns leave Mint/Burn flows, as those of `excludedHolders` do; their balance stays counted.
+   */
+  flowOnlyHolders?: readonly string[];
   /**
    * Some reviewed native deployments are live with zero supply. Keep this
    * opt-in so ordinary aggregate paths still fail closed on empty reads.
@@ -765,7 +768,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
         "0x5c9d6e4573fdc5262d1f398911ca59d7e7d9886e",
         "0x603921f83443dff470410eca896c43626debc090",
         "0xd1de3f9cd4ae2f23da941a67ca4c739f8dd9af33",
-      ] },
+      ], flowOnlyHolders: ["0x82ed3fc9d93112124b04b6c7b35394a5aba8af39"] },
       { chain: "optimism", excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618"] },
       { chain: "base", excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618", "0x3132d5bae89d248deda77aba04a43255ef188264"] },
       supplyProbeChain("plasma", { excludedHolders: ["0xe01df4ac1e1e57266900e62c37f12c986495a618"] }),
@@ -801,10 +804,11 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // one Solana account, and four AUSD/USDC pairs from Agora's own factory
   // 0x8468587af422ad440f58a57e955eca6a970b5375. The pairs give depositors no shares, and only Agora's roles can empty
   // them. 0x4a4593c5d963473a95f0762bd6df4571542af651 has 5,933,927.55 AUSD on five chains and no known owner; Agora
-  // counts it as circulating, and so does this plan. Three chains are not read, 162,633 (0.2%) of the 92,312,759
-  // Agora reports, which DEC-20261225-1 accepts: Sui (105,995.65) needs a holder exclusion its
-  // reader does not have, Injective (55,762.62) has no reader and CORE (875) is not in CHAIN_META, so no catalog row
-  // can be listed below for it. AUSD0 on Plasma (1.5) is a third-party copy, locked in
+  // counts it as circulating, and so does this plan. The flow-only wallet burns for Agora: apart from test
+  // amounts it got 134.4M from the Ethereum pair and 5.0M from one account (DEC-20261225-2). Three chains are not read,
+  // 162,633 (0.2%) of the 92,312,759 Agora reports, which DEC-20261225-1 accepts: Sui (105,995.65) needs a holder
+  // exclusion its reader does not have, Injective (55,762.62) has no reader and CORE (875) is not in CHAIN_META, so no
+  // catalog row can be listed below for it. AUSD0 on Plasma (1.5) is a third-party copy, locked in
   // 0x38b8b7ca28e672018a299b20565aca8cf200c844 on Ethereum, so its row comes out of the Ethereum row and the total
   // stays. Keep it measured: one copy without a share leaves AUSD's whole LayerZero exposure unpriced.
   // https://api.agora.finance/v0/metrics
@@ -813,7 +817,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum", excludedHolders: [AGORA_RESERVE_WALLET, "0xa19d9d64ece53a3a85e2c30725d31d09bec157a9"] },
+      { chain: "ethereum", excludedHolders: [AGORA_RESERVE_WALLET, "0xa19d9d64ece53a3a85e2c30725d31d09bec157a9"],
+        flowOnlyHolders: ["0xf3c1cc8eef9f4a38cd7a8de03c51ea2cf09ed0b0"] },
       ...[
         supplyProbeChain("monad", { excludedHolders: [AGORA_RESERVE_WALLET, "0xf33286e3222d1c829daceac48c0ec651f6452470"] }),
         { chain: "immutable-zkevm", rpcUrl: "https://rpc.immutable.com", fallbackRpcUrl: "https://immutable.gateway.tenderly.co" },
@@ -834,6 +839,128 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     unreadableDeployments: [
       { chain: "sui", address: "0x2053d08c1e2bd02791056171aab0fd12bd7cd7efad2ab8f6b9c8902f14df2ff2::ausd::AUSD" },
       { chain: "injective", address: "factory/inj1n636d9gzrqggdk66n2f97th0x8yuhfrtx520e7/ausd" },
+    ],
+  },
+  // Reviewed 2026-12-25 (DEC-20261225-2, #2813): QiDao mints MAI on each chain ahead of demand, so 395.8M of 403.6M at the
+  // pins do not circulate: 190.4M sit at burn addresses or in the MAI contracts themselves, the rest in vaults, peg modules,
+  // managers and bridge wallets. Left out is every address with 100 MAI or more that QiDao names in its supply list of
+  // 2026-08-10 or on its address page, and two peg modules that neither names:
+  // 0x4a00e5dea744b71f866c40a00e7190651c89bb0a (Polygon) and 0xa57fc9fdb45756086ef20b2d9a037841617b4241 (Ethereum).
+  // Smaller named wallets (492 MAI) and wallets without a known owner stay counted, 7,783,050 MAI in all. QiDao's list also
+  // names its wrapper for Axelar on Ethereum (2,763,273), so axlWMAI is not counted: of 2,620,210 read on nine chains,
+  // QiDao's own addresses hold all but 111,516, of which 100,000 are on Linea. Not read: Fantom, whose bridge is dead
+  // (851,261, DEC-20261224-8), Moonbeam, stopped on 2026-08-10 (44,047), and Polygon zkEVM, stopped on 2026-07-03
+  // (70,000, of which QiDao's own addresses hold all but 35). Cronos, Moonriver and Dogechain (10,860 in QiDao's list) are
+  // not in the catalog and not counted.
+  // https://docs.mai.finance/docs/functions/smart-contract-addresses
+  "mai-qidao": {
+    preferMcap: true,
+    requireStateClock: true,
+    aggregateContracts: [
+      {
+        chain: "polygon",
+        excludedHolders: [
+          "0x1d8a6b7941ef1349c1b5e378783cd56b001ecfbc", "0x000000000000000000000000000000000000dead", "0xa3fa99a148fa48d14ed51d610c367c61876997f1",
+          "0x0000000000000000000000000000000000000001", "0x11a33631a5b5349af3f165d2b7901a4d67e561ad", "0x6872298e80713f77b603eec3c8b9e25075bedb49",
+          "0x169d47043cc0c94c39fa327941c56cb0344dc508", "0x4a00e5dea744b71f866c40a00e7190651c89bb0a", "0xb5b31e6a13ae856bc30b3c76b16edad9f432b54f",
+          "0x3fd939b017b31eaadf9ae50c7ff7fa5c0661d47c", "0x3bcbac61456c9c9582132d1493a00e318ea9c122", "0x7dda5e1a389e0c1892caf55940f5fce6588a9ae0",
+          "0x37131aedd3da288467b6ebe9a77c523a700e6ca1", "0xf1104493ec315af2cb52f0c19605443334928d38", "0xb1f28350539b06d5a35d016908eef0424bd13c4b",
+          "0x88d84a85a87ed12b8f098e8953b322ff789fcd1a", "0x4b7509ce029656341d0b59d387d9b5312e41615a", "0x61167073e31b1dad85a3e531211c7b8f1e5cae72",
+          "0x578375c3af7d61586c2c3a7ba87d2eed640efa40", "0xc1a2d967dfaa6a10f3461bc21864c23c1dd51eea", "0x305f113ff78255d4f8524c8f50c7300b91b10f6a",
+          "0xa3b0a659f2147d77a443f70d96b3cc95e7a26390", "0x9e6e3e8161fffb31a6030e56a3e024842567154f", "0x95dd59343a893637be1c3228060ee6afbf6f0730",
+          "0x9a05b116b56304f5f4b3f1d5da4641bffffae6ab", "0xf086dedf6a89e7b16145b03a6cb0c0a9979f1433", "0x11826d20b6a16a22450978642404da95b4640123",
+          "0xff2c44fb819757225a176e825255a01b3b8bb051", "0x87ee36f780ae843a78d5735867bc1c13792b7b11", "0x947d711c25220d8301c087b25ba111fe8cbf6672",
+          "0x98b5f32dd9670191568b661a3e847ed764943875", "0x7d75f83f0abe2ece0b9daf41cceddf38cb66146b", "0xd2fe44055b5c874fee029119f70336447c8e8827",
+          "0xc63c477465a792537d291adb32ed15c0095e106b", "0xf0f5f7c21d181b7a1f9aa36ed46db3e620eda385", "0x1dcc1f864a4bd0b8f4ad33594b758b68e9fa872c",
+          "0x57cbf36788113237d64e46f25a88855c3dff1691", "0x701a1824e5574b0b6b1c8da808b184a7ab7a2867",
+        ],
+      },
+      {
+        chain: "ethereum",
+        excludedHolders: [
+          "0x3182e6856c3b59c39114416075770ec9dc9ff436", "0x05770332d4410b6d7f07fd497e4c00f8f7bfb74a", "0x60d133c666919b54a3254e0d3f14332cb783b733",
+          "0x8c45969ad19d297c9b85763e90d0344c6e2ac9d1", "0x9d3c8a651e48e4d89ca5d1553035a4be3c17cfe6", "0x82e90eb7034c1df646bd06afb9e67281aab5ed28",
+          "0xcc61ee649a95f2e2f0830838681f839bdb7cb823", "0xa57fc9fdb45756086ef20b2d9a037841617b4241", "0x98eb27e5f24fb83b7d129d789665b08c258b4ccf",
+          "0x954ac12c339c60eafbb32213b15af3f7c7a0dec2", "0x594f17028522bf85e830b689973682967e0dbcbc", "0xca3eb45fb186ed4e75b9b22a514ff1d4abadd123",
+          "0x4b641f607570b9053035780615f5b56a91f38f90",
+        ],
+      },
+      {
+        chain: "optimism",
+        excludedHolders: [
+          "0xb1a8d1d6dc07ca0e1e78a0004aa0bb034fa73d60", "0x0000000000000000000000000000000000000001", "0xdfa46478f9e5ea86d57387849598dbfb2e964b02",
+          "0x6ffcd0a428bde1ece553e326b9569a15b18be76c", "0x6c2297c3fe015b9c20a0184c859afad3929c72b4", "0x062016cd29fabb26c52bab646878987fc9b0bc55",
+          "0x000000000000000000000000000000000000dead", "0x65e66a61d0a8f1e686c2d6083ad611a10d84d97a", "0xbf1aea8670d2528e08334083616dd9c5f3b087ae",
+          "0xa478e708a27853848c6bc979668fe6225fee46fa", "0x7198ff382b5798dab7dc72a23c1fec9dc091893b",
+        ],
+      },
+      {
+        chain: "arbitrum",
+        excludedHolders: [
+          "0xf32e759d5f1c63ed62042497d3a50f044ee0982b", "0x0000000000000000000000000000000000000001", "0xd371281896f2f5f7a2c65f49d23a2b6ecfd594f3",
+          "0xa864956ff961ce62c266a8563b46577d3573372e", "0xb237f4264938f0903f5ec120bb1aa4bee3562fff", "0xc76a3cbefe490ae4450b2fcc2c38666aa99f7aa0",
+          "0x950eceee9e7d7366a24fc9d2ed4c0c37d17a0fa9", "0x99415856b37be9e75c0153615c7954f9ddb97a6e", "0x97142b22417a1c2302abda20b4d00754c6699044",
+        ],
+      },
+      {
+        chain: "base",
+        excludedHolders: [
+          "0x88960e693ce3bd88e8b46450097ab9ec25b6cd4c", "0x19286b2786b0abd65334cc054f5763b95fd39022", "0xe816f03e31a75cabe64861064a6219ebe62c613d",
+          "0x83d41737d086033a9c3ace2f1ad9350d7d91cf02", "0x7333fd58d8d73a8e5fc1a16c8037ada4f580fa2b", "0x654a31ba7d714cfcab19b17d0066171c1a292349",
+          "0x8d6cebd76f18e1558d4db88138e2defb3909fad6", "0x20658fdabd4c79f1b3666e5bccaef78b5059b109", "0x806c0287f0e7124567c35d9a2a20b79c94179313",
+          "0x491e3a7cda79af2bba5de48c58445644821d14de", "0x8fc068436e798997c29b767ef559a8ba51e253fb",
+        ],
+      },
+      {
+        chain: "bsc",
+        excludedHolders: [
+          "0xff34fdcf12174293a518e585807c9b60decf5843", "0x0000000000000000000000000000000000000001", "0xdc6b30aee17c967788d1e04bc466b969f5726d7a",
+          "0xa56f9a54880afbc30cf29bb66d2d9adcdcaeadd6", "0xc412ecccaa35621cfcbada4ce203e3ef78c4114a", "0x014a177e9642d1b4e970418f894985dc1b85657f",
+        ],
+      },
+      {
+        chain: "avalanche",
+        excludedHolders: [
+          "0x3cf6a36876bdecadeab420aff93171439abf9ca2", "0xbe56bff41ad57971dedfba69f88b1d085e349d47", "0x0000000000000000000000000000000000000001",
+          "0xfa19c1d104f4aefb8d5564f02b3adca1b515da58", "0x000000000000000000000000000000000000dead", "0x1f8f7a1d38e41eaf0ed916def29bdd13f2a3f11a",
+          "0x8736f92646b2542b3e5f3c63590ca7fe313e283b", "0x73a755378788a4542a780002a75a7bae7f558730", "0xad95a5fe898679b927c266eb2edfabc7fe268c27",
+          "0xa9122dacf3fccf1aae6b8ddd1f75b6267e5cbbb8", "0x13a7fe3ab741ea6301db8b164290be711f546a73", "0x3b79a28264fc52c7b4cea90558aa0b162f7faf57",
+        ],
+      },
+      supplyProbeChain("metis", {
+        excludedHolders: [
+          "0xc9d3750d3ccb25835799087a34bf9ed9cad854d8", "0xc96ea79a32ec5b74a25b15bb331a03bcff424d6d", "0x10dcbee8afa39a847707e16aea5eb34c6b01aba9",
+          "0x6c2297c3fe015b9c20a0184c859afad3929c72b4", "0x7a802aab2185480dfe16d936462fd3becceecb00", "0xc09c73f7b32573d178138e76c0e286ba21085c20",
+          "0x19cb63ccbfac2f28b1fd79923f6adfc096e6ebb4", "0x5a03716bd1f338d7849f5c9581ad5015ce0020b0", "0x2c78f1b70ccf63cdee49f9233e9faa99d43aa07e",
+        ],
+      }),
+      supplyProbeChain("kava", {
+        excludedHolders: [
+          "0xe43d58b8e376650440ff8b249226b1d8c95c3a83", "0xb84df10966a5d7e1ab46d9276f55d57bd336afc7", "0xb7f5f034a973e30bbfeecbbbe8960aa0d1f63894",
+          "0xf390830df829cf22c53c8840554b98eafc5dcbc2",
+        ],
+      }),
+      supplyProbeChain("linea", {
+        excludedHolders: [
+          "0x2f5cedaff534cc816ed6f551eb2b73d6f1daa440", "0x8ab01c5ee3422099156ab151eecb83c095626599", "0x7f9dd991e8fd0cbb52cb8eb35dd35c474a9a7a70",
+          "0xcdc0482831bac3d4c6ce5be18edec75ff052c42c", "0xa8f1af37779a8a3a3b1410a547fa92b57574fbf5",
+        ],
+      }),
+      {
+        chain: "gnosis",
+        excludedHolders: [
+          "0x981447aa21ed8bba120d12fdcd03f6b1207accfa", "0x0000000000000000000000000000000000000001", "0x000000000000000000000000000000000000dead",
+          "0x4f5af8bc14812fe5e4c7253ebf5335481e3a9e80", "0x5c49b268c9841aff1cc3b0a418ff5c3442ee3f3b", "0x79afad49e968e7bea7a23933e294a94e33e60158",
+          "0x014a177e9642d1b4e970418f894985dc1b85657f",
+        ],
+      },
+      { chain: "celo", excludedHolders: ["0x0000000000000000000000000000000000000001"] },
+      supplyProbeChain("fraxtal", { allowZeroSupply: true }),
+    ],
+    unreadableDeployments: [
+      { chain: "fantom", address: "0xfb98b335551a418cd0737375a2ea0ded62ea213b" },
+      { chain: "moonbeam", address: "0xdfa46478f9e5ea86d57387849598dbfb2e964b02" },
+      { chain: "polygon-zkevm", address: "0x615b25500403eb688be49221b303084d9cf0e5b4" },
     ],
   },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): 14,211,413.21 of 18,967,740.33 MUSD belong to Mezo itself.
@@ -872,14 +999,13 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // executes mints through MinterV0, but cannot mint the token itself (role 4). It owns that CCIP
   // pool and, at the same address, the pools on Base, BNB Chain and Monad. On Solana it is the
   // account of the Squads vault that can mint apxUSD there. Apyx also leaves its pool positions out
-  // of its own figure; no public list names them, so they stay counted. The Safe's own mints and burns on
-  // Ethereum, the only chain with flow tracking, do not count as flows either (DEC-20261224-3).
+  // of its own figure; no public list names them, so they stay counted.
   // Control record: shared/data/stablecoins/domains/mint-authority/apxusd-apyx.json
   "apxusd-apyx": {
     preferMcap: true,
     requireStateClock: true,
     aggregateContracts: [
-      { chain: "ethereum", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"], excludesHolderFlows: true },
+      { chain: "ethereum", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       { chain: "base", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       { chain: "bsc", excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] },
       supplyProbeChain("monad", { excludedHolders: ["0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"] }),

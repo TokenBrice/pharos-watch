@@ -7,6 +7,8 @@ import {
 } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { detectDefiLlamaContractFillDefaultPrices } from "@shared/lib/pricing-source-policy";
 import { REVIEWED_ONCHAIN_SUPPLY_PLANS, getOnchainSupplyHoldReason, isOnchainSupplyPartitionExcluded, prefersReviewedNativeFiatSupply, selectCuratedAggregateOnchainSupplyProbeContracts, selectSupplementalOnchainSupplyProbeContract } from "@shared/lib/onchain-supply-probe";
+import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { ONCHAIN_PARTITION_DIVERGENCE_DETAIL_LIMIT, type OnchainPartitionSummary } from "@shared/types/status/cron";
@@ -254,17 +256,27 @@ export async function fetchFiatCoinGeckoTokens(
           if (!hiveSupply) return null;
           const hbdPriceResolution = priceResolution && isReasonablePrice(priceResolution.price, pKey, fxFallbackRates)
             ? priceResolution : null;
-          // HBD savings pay interest in HBD units; the token is not an accumulating NAV share.
-          const valuationPrice = hbdPriceResolution?.price ?? pegReferencePrice ?? 1.0;
-          const mcap = hiveSupply.supply * valuationPrice;
-          if (!Number.isFinite(mcap) || mcap < 0) return null;
+          // HBD savings pay interest in HBD units; the token is not an accumulating NAV share. The Hive market is read later
+          // in the run and half the reads find no recent trade, so the last price we published values the units for up to a
+          // day. Never par, HBD trades well below it (DEC-20261225-2): without such a price the last supply figure is
+          // carried, or the row stays without one so that its price can return.
+          const previous = previousAssetsById?.get(meta.id);
+          const quote = [
+            { price: previous?.price, observedAt: previous?.priceObservedAt },
+            { price: previous?.valuationPriceUsd, observedAt: previous?.valuationObservedAtSec },
+          ].find(({ price, observedAt: at }) => price != null && at != null && nowSec - at <= DAY_SECONDS);
+          if (!quote && previous && getCirculatingRawOrNull(previous) != null) return null;
+          const valuationPrice = quote?.price ?? null;
+          const mcap = valuationPrice == null ? null : hiveSupply.supply * valuationPrice;
+          if (mcap != null && (!Number.isFinite(mcap) || mcap < 0)) return null;
           return buildSupplementalAsset({
-            meta, priceResolution: hbdPriceResolution, nowSec, mcap, supplySource: "onchain-circulating-supply",
+            meta, priceResolution: hbdPriceResolution, nowSec, mcap,
+            supplySource: mcap == null ? "onchain-supply-withheld" : "onchain-circulating-supply",
             supplyObservedAt: hiveSupply.observedAt,
             chainLabels: ["Hive"],
             circulatingNative: hiveSupply.supply,
             valuationPriceUsd: valuationPrice,
-            valuationObservedAtSec: hbdPriceResolution?.observedAt,
+            valuationObservedAtSec: quote?.observedAt,
           });
         }
         // USD is the base currency; fxFallbackRates omits peggedUSD. Default to 1.0 for
