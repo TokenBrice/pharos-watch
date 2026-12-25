@@ -349,7 +349,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
 
   it.each([
     { authorityType: "issuer-backend", reconciliation: undefined, cadence: "monthly", expected: "periodic", score: 75 },
-    { authorityType: "issuer-backend", reconciliation: "unknown", cadence: "monthly", expected: "periodic", score: 75 },
+    { authorityType: "issuer-backend", reconciliation: "unknown", cadence: "monthly", expected: "unknown", score: 60 },
     { authorityType: "issuer-backend", reconciliation: "none", cadence: "monthly", expected: "none", score: 60 },
     { authorityType: "issuer-backend", reconciliation: "unknown", cadence: "none", expected: "unknown", score: 60 },
     { authorityType: "issuer-backend", reconciliation: "unknown", cadence: "undisclosed", expected: "unknown", score: 60 },

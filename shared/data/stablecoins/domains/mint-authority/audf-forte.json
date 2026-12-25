@@ -175,7 +175,7 @@
       }
     ],
     "economicCapSemantics": "unbounded",
-    "reconciliation": "periodic",
+    "reconciliation": "unknown",
     "supervision": "attestation-only",
     "review": {
       "sources": [
@@ -200,7 +200,7 @@
           "url": "https://redbelly.routescan.io/token/0xd2a530170D71a9Cfe1651Fb468E2B98F7Ed7456b"
         }
       ],
-      "evidence": "On 2026-10-01, pinned reads reconfirmed the AUDF implementation and ProxyAdmin on Ethereum, Polygon, Base, and Avalanche. ProxyAdmin owner() names the Admin Safe. The Ethereum, Polygon, and Base Safe has five owners and threshold 2; Avalanche has three owners and threshold 2 and is now represented separately. The previous operational EOA mint claim confused BLACKLIST_ROLE hash 0x22435ed... with MINT_ROLE hash 0x154c008...; current MINT_ROLE reads on Polygon and Base return false for that EOA. Reads on 2026-12-22 show the 2-of-5 Admin Safe holding DEFAULT_ADMIN_ROLE and MINT_ROLE on Redbelly (block 3313811) and Arc (block 37778551). Direct Safe issuance and mutable ProxyAdmin powers remain adverse controls; no economic-cap or supervision tier is upgraded.",
+      "evidence": "On 2026-10-01, pinned reads reconfirmed the AUDF implementation and ProxyAdmin on Ethereum, Polygon, Base, and Avalanche. ProxyAdmin owner() names the Admin Safe. The Ethereum, Polygon, and Base Safe has five owners and threshold 2; Avalanche has three owners and threshold 2 and is now represented separately. The previous operational EOA mint claim confused BLACKLIST_ROLE hash 0x22435ed... with MINT_ROLE hash 0x154c008...; current MINT_ROLE reads on Polygon and Base return false for that EOA. Reads on 2026-12-22 show the 2-of-5 Admin Safe holding DEFAULT_ADMIN_ROLE and MINT_ROLE on Redbelly (block 3313811) and Arc (block 37778551). Direct Safe issuance and mutable ProxyAdmin powers remain adverse controls; no economic-cap or supervision tier is upgraded. Assurance credit withdrawal 2026-12-25 (Track 3B-3b): reconciliation periodic is withdrawn to unknown because the dated independent examination covers the bank balance only and does not reconcile AUDF token liabilities; attestation-only supervision stands. reviewedAt and existing provenance remain unchanged.",
       "reviewer": "Codex FIX-09 mint-bridge-boundary migration",
       "reviewedAt": "2026-08-16",
       "disposition": "scoreable"
