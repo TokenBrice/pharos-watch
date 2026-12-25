@@ -149,25 +149,24 @@ describe("cache-backed native supply", () => {
     expect(tokens.map(token => token.totalCirculating)).toEqual([{ peggedUSD: 1000 }, {}, {}]);
   });
 
-  it("keeps stale external history stale when no supply-history rescue exists", async () => {
-    const now = 1_800_000_000;
-    vi.useFakeTimers();
-    vi.setSystemTime(now * 1000);
-    const { db } = fixtures.open();
-    const waitUntil = vi.fn();
-    const helpers = createDetailResponseHelpers({
-      db, stablecoinId: "probe", pegType: "peggedUSD", cached: null,
-      execCtx: { waitUntil } as unknown as ExecutionContext,
-    });
+  it("keeps stale external history stale and marks failed D1 history reads unavailable", async () => {
+    const now = 1_800_000_000; vi.useFakeTimers(); vi.setSystemTime(now * 1000);
+    const { db } = fixtures.open(), waitUntil = vi.fn();
+    const mk = (d: D1Database, id = "probe", pegType = "peggedUSD") => createDetailResponseHelpers({ db: d, stablecoinId: id, pegType, cached: null, execCtx: { waitUntil } as unknown as ExecutionContext });
     const observedAt = now - 40 * 86400;
-    const resolved = await helpers.resolveTokensWithSupplyHistoryFallback([{ date: observedAt }],
-      { tokensSource: "defillama", emptyReason: "empty", staleReason: "stale" });
+    const resolved = await mk(db).resolveTokensWithSupplyHistoryFallback([{ date: observedAt }], { tokensSource: "defillama", emptyReason: "empty", staleReason: "stale" });
     expect(resolved).toMatchObject({ observedAt, fallback: true });
-    const response = helpers.createResponseFromResolvedTokens(resolved);
-    expectHeaders(response, {
-      "X-Data-Updated-At": String(observedAt),
-      "Cache-Control": "no-store",
-    });
+    expectHeaders(mk(db).createResponseFromResolvedTokens(resolved), { "X-Data-Updated-At": String(observedAt), "Cache-Control": "no-store" });
+    const failingDb = { prepare: () => { throw new Error("D1 read failed"); } } as unknown as D1Database;
+    const wrapRes = await mk(failingDb, "kau-kinesis", "peggedGOLD").serveWrapperHistory();
+    expect(wrapRes.status).toBe(503);
+    expectHeaders(wrapRes, { "X-Data-Freshness": "unknown", "X-Data-Freshness-Reason": "wrapper-history-read-failed", "Cache-Control": "no-store" });
+    expect(await wrapRes.json()).toMatchObject({ error: "History unavailable", historyUnavailableReason: "wrapper-history-read-failed" });
+    const xaut = await mk(failingDb, "xaut-tether", "peggedGOLD").resolveTokensWithSupplyHistoryFallback([{ date: now - 60 }], { tokensSource: "coingecko-market-cap", emptyReason: "e", staleReason: "s" });
+    expect(xaut).toMatchObject({ fallback: true, historyUnavailableReason: "xaut-native-history-read-failed" });
+    const xautRes = mk(failingDb, "xaut-tether", "peggedGOLD").createResponseFromResolvedTokens(xaut);
+    expectHeaders(xautRes, { "X-Data-Freshness-Reason": "xaut-native-history-read-failed", "Cache-Control": "no-store" });
+    expect(await xautRes.json()).toMatchObject({ historyUnavailableReason: "xaut-native-history-read-failed" });
     expect(waitUntil).not.toHaveBeenCalled();
   });
 });

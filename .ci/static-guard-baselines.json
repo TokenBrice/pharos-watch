@@ -44,17 +44,6 @@
           ]
         }
       },
-      "worker/src/api/stablecoin-detail/shared.ts": {
-        "catchFailOpenReturn": {
-          "count": 2,
-          "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
-          "fingerprints": [
-            "2f9137fd743d7fd68387398b",
-            "2f65e18da5b68170c7b933f9"
-          ]
-        }
-      },
       "worker/src/cron/sync-live-reserves-finalize.ts": {
         "catchFailOpenReturn": {
           "count": 1,

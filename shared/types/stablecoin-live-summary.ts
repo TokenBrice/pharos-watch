@@ -32,6 +32,7 @@ export const StablecoinLiveSummarySchema = z.object({
   supplyRestored: z.boolean().optional(),
   /** Chains excluded (unavailable) from a partial-coverage current supply. */
   supplyExcludedChains: z.array(z.string()).min(1).optional(),
+  historyUnavailableReason: z.string().min(1).optional(),
   circulating: StablecoinDetailPegBucketsSchema,
   circulatingPrevDay: StablecoinDetailPegBucketsSchema,
   circulatingPrevWeek: StablecoinDetailPegBucketsSchema,

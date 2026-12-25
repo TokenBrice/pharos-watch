@@ -11,7 +11,7 @@ import { addFreshnessHeaders } from "../../lib/api-freshness-headers";
 import { loadStablecoinsCache, type StablecoinsCacheLoadResult } from "../../lib/stablecoins-cache";
 import { hasUsableCurrentPrice } from "../../lib/current-peg-observations";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { applyWrapperDetailHistoryFreshness, createWrapperDetailUnavailableResponse, hasCurrentCommodityHistory } from "./shared";
+import { applyWrapperDetailHistoryFreshness, createDetailHistoryUnavailableResponse, createWrapperDetailUnavailableResponse, hasCurrentCommodityHistory } from "./shared";
 
 interface OverlayCanonicalDetailInput {
   detail: Record<string, unknown>;
@@ -70,8 +70,11 @@ export async function overlayCanonicalDetailObject(
       headers.delete("Content-Length");
       hasWrapperHistory = wrapper && currentHistory && applyWrapperDetailHistoryFreshness(detail, headers, now);
       if (wrapper && !hasWrapperHistory) {
-        detail = { tokens: [] };
-        unavailableResponse = createWrapperDetailUnavailableResponse();
+        const failedReason = typeof detail.historyUnavailableReason === "string" ? detail.historyUnavailableReason : undefined;
+        detail = failedReason ? { tokens: [], historyUnavailableReason: failedReason } : { tokens: [] };
+        unavailableResponse = failedReason
+          ? createDetailHistoryUnavailableResponse(failedReason)
+          : createWrapperDetailUnavailableResponse();
         status = unavailableResponse.status;
         statusText = unavailableResponse.statusText;
         headers = new Headers(unavailableResponse.headers);
@@ -214,8 +217,15 @@ export async function overlayCanonicalDetailObject(
     if (wrapperCurrentOnly) {
       headers.set("X-Data-Updated-At", String(canonical.updatedAt));
       headers.set("X-Data-Age", String(cacheAge));
-      headers.delete("X-Data-Freshness");
-      headers.delete("X-Data-Freshness-Reason");
+      if (typeof detail.historyUnavailableReason === "string") {
+        headers.set("Cache-Control", "no-store");
+        headers.set("X-Data-Freshness", "degraded");
+        headers.set("X-Data-Freshness-Reason", detail.historyUnavailableReason);
+        headers.set("Warning", '110 - "History unavailable"');
+      } else {
+        headers.delete("X-Data-Freshness");
+        headers.delete("X-Data-Freshness-Reason");
+      }
     } else if (!hasWrapperHistory) {
       headers.set("X-Data-Age", String(Math.max(cacheAge, Number(headers.get("X-Data-Age") ?? 0))));
       const detailUpdatedAt = headers.get("X-Data-Updated-At");
@@ -289,7 +299,13 @@ export async function resolveDetailOverlay(
   let input = source;
   if (input instanceof Response) {
     if (!active || source.status !== 503 || !isKinesisWrapperSupplyCutoverActive(stablecoinId, now)) return source;
-    input = { detail: { tokens: [] }, status: source.status, statusText: source.statusText, headers: source.headers };
+    const failedReason = source.headers.get("X-Data-Freshness-Reason") === "wrapper-history-read-failed"
+      ? "wrapper-history-read-failed"
+      : undefined;
+    input = {
+      detail: failedReason ? { tokens: [], historyUnavailableReason: failedReason } : { tokens: [] },
+      status: source.status, statusText: source.statusText, headers: source.headers,
+    };
   }
   if (!active || !isRecord(input.detail)) return input;
   const result = await overlayCanonicalDetailObject(db, stablecoinId, { ...input, detail: input.detail }, publication, now);
