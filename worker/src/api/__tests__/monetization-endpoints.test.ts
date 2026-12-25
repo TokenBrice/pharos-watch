@@ -32,7 +32,7 @@ import { handleSafetyBadge, resetBadgeLogoCacheForTest } from "../badge";
 import { handleMcp } from "../mcp";
 import { handleResolve, resolveContractDeployment } from "../resolve";
 import { handleRiskCheck } from "../risk-check";
-import { buildDdrBlock, buildLiquidityBlock } from "../risk-check-assembly";
+import { buildDdrBlock, buildLiquidityBlock, buildPegBlock } from "../risk-check-assembly";
 import { summarizeRiskCheckFreshness } from "../risk-check-dependencies";
 import { resolveRoute } from "../../router";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
@@ -595,6 +595,15 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(body.assets["usdc-circle"].redemption).toMatchObject({ score: null, capacitySemantics: "eventual-only", eventualRedeemabilityScore: 72, unavailableReason: "eventual-only" });
   });
 
+  it.each([
+    ["nominal", { priceSource: "protocol-par" }, {}, "price-nominal-reference"],
+    ["refused", { priceSource: "coingecko" }, { currentPriceUnavailable: true }, "price-unavailable"],
+  ])("withholds every price field of a %s quote", (_kind, quote, state, unavailableReason) => {
+    const scAsset = { ...quote, price: 1, priceConfidence: "high", priceObservedAt: 1, currentPeg: { currentDeviationBps: 0, ...state } } as never;
+    expect(buildPegBlock({ scAsset, pegCoin: undefined, stablecoinsUnavailableReason: null, pegAnalyticsUnavailableReason: null, activeDepeg: null, activeDepegsUnavailableReason: null, activeDepegRowUnreadable: false }))
+      .toMatchObject({ price: null, priceSource: null, priceConfidence: null, priceObservedAt: null, currentDeviationBps: null, unavailableReason });
+  });
+
   it("quarantines per asset on /api/risk-check: degraded stablecoins, one price producer, unreadable depeg rows, DEX admission", async () => {
     const nowSec = freezeNow();
     const freshAt = nowSec - 60;
@@ -614,7 +623,7 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     const body = RiskCheckResponseSchema.parse(await res.json());
     expect(body._meta.dependencies?.stablecoins).toMatchObject({ status: "degraded", reason: "filtered-malformed-entries" });
     expect(body.assets["usdc-circle"]).toMatchObject({
-      peg: { price: null, priceSource: "coingecko", priceObservedAt: freshAt, unavailableReason: "price-unavailable", activeDepeg: { eventId: 801, direction: "below" } },
+      peg: { price: null, priceSource: null, priceObservedAt: null, unavailableReason: "price-unavailable", activeDepeg: { eventId: 801, direction: "below" } },
       ddr: { unavailableReason: "no-ddr-row" },
       liquidity: { dexPriceUsd: 0.9999 },
     });
