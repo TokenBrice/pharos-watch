@@ -1052,9 +1052,9 @@ describe("Safety Score v9 fact evaluation", () => {
     expect(cleared.basis).toBe("measured-adverse");
     expect(run({})).toEqual(cleared);
     expect(run(undefined, { rowLost: true }).score).toBeLessThanOrEqual(cleared.score);
-    // Between the 10% and 15% share floors only a route with other gaps leaves the Control pillar.
+    // Between the 10% and 15% share floors no open question lifts the known tier out of the Control pillar.
     const small = (gaps?: Partial<Control>) => run(gaps, {}, 0.12, "external-validated-network").control;
-    expect([small(), small({}), small({ claimImpairment: "unknown" })]).toEqual([65, 65, 75]);
+    expect([small(), small({}), small({ claimImpairment: "unknown" })]).toEqual([65, 65, 65]);
     for (const [gaps, route] of [
       [{ capSemantics: { kind: "unknown", bound: null } }], [{ claimImpairment: "unknown" }], [{ scopedQuestionFresh: true }],
       [{ authority: { authorityKey: "elm", model: "unknown", threshold: null } }], [{}, { lapsedReview: true }], [{}, { upperBound: true }],
