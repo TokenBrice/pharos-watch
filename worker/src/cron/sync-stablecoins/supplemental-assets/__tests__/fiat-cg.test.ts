@@ -154,39 +154,35 @@ describe("fetchFiatCoinGeckoTokens", () => {
     expect(row).toMatchObject(unavailable);
   });
 
-  async function readHbd(supply: number, usd?: number, usd_market_cap?: number) {
-    fetchHiveHbdProtocolSupplyMock.mockResolvedValue({ supply, observedAt });
-    fetchWithRetryMock.mockImplementation(emptyPrices);
-    const assets = await fetchFiatCoinGeckoTokens(usd == null ? {} : {
-      [hbd.geckoId]: { usd, usd_market_cap, last_updated_at: observedAt },
+  async function readHbd(supply: number | null, previous?: object) {
+    fetchHiveHbdProtocolSupplyMock.mockImplementation(async () => {
+      if (supply == null) throw new Error("nodes disagree");
+      return { supply, observedAt };
     });
+    fetchWithRetryMock.mockImplementation(emptyPrices);
+    const assets = await fetchFiatCoinGeckoTokens({
+      [hbd.geckoId]: { usd: 1.53, usd_market_cap: 99_000_000, last_updated_at: observedAt },
+    }, undefined, undefined, undefined, undefined, new Map(previous && [[hbd.id, { ...hbd, ...previous }]]));
     return assets.find(row => row.id === hbd.id)!;
   }
 
-  it.each([0, 99_000_000])("publishes HBD native supply regardless of CoinGecko cap %s", async (cap) => {
-    expect(await readHbd(8_737_126.658, 1.53, cap)).toMatchObject({
-      circulating: { peggedUSD: 8_737_126.658 },
-      price: null,
-      supplySource: "onchain-circulating-supply", supplyObservedAt: observedAt,
-      chains: ["Hive"],
-      circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: null,
+  it("values HBD native supply at its last published price, never at CoinGecko's cap", async () => {
+    expect(await readHbd(1_000, { price: 0.9, priceObservedAt: observedAt })).toMatchObject({
+      circulating: { peggedUSD: 900 }, price: null, valuationPriceUsd: 0.9, valuationObservedAtSec: observedAt,
+      supplySource: "onchain-circulating-supply", supplyObservedAt: observedAt, chains: ["Hive"], chainCirculating: {},
     });
     expect(fetchHiveHbdProtocolSupplyMock).toHaveBeenCalledWith(hbd.liveReservesConfig, expect.any(AbortSignal));
   });
 
-  it("values HBD units at an admitted market price", async () => {
-    expect((await readHbd(1_000, 0.98, 0)).circulating).toEqual({ peggedUSD: 980 });
-  });
-
-  it.each([0, 1_000])("admits observed HBD supply %s without inventing a market quote", async (supply) => {
-    expect(await readHbd(supply)).toMatchObject({
-      circulating: { peggedUSD: supply }, price: null, supplyObservedAt: observedAt,
-      supplySource: "onchain-circulating-supply", chainCirculating: {},
-    });
+  it("keeps HBD's market valuation for a day, then carries the last figure, never par", async () => {
+    const row = { circulating: { peggedUSD: 900 }, valuationPriceUsd: 0.9, valuationObservedAtSec: nowSec - 86_000 };
+    expect((await readHbd(0, row)).circulating).toEqual({ peggedUSD: 0 });
+    expect(await readHbd(1_000, { ...row, valuationObservedAtSec: nowSec - 87_000 })).toBeUndefined();
+    expect(await readHbd(1_000)).toMatchObject({ circulating: {}, supplySource: "onchain-supply-withheld" });
   });
 
   it("retains the original native supply clock through bounded restoration and then expires it", async () => {
-    const previous = await readHbd(1_000);
+    const previous = await readHbd(1_000, { price: 1, priceObservedAt: observedAt });
     const previousById = new Map([[hbd.id, previous]]);
     const restored = restoreMissingTrackedAssets([], previousById, nowSec);
     expect(restored.assets.find((asset) => asset.id === hbd.id)).toMatchObject({
@@ -199,11 +195,8 @@ describe("fetchFiatCoinGeckoTokens", () => {
 
   it("withholds HBD on a native read failure even when CoinGecko reports a positive cap", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    fetchHiveHbdProtocolSupplyMock.mockRejectedValue(new Error("nodes disagree"));
-    fetchWithRetryMock.mockImplementation(emptyPrices);
     try {
-      const assets = await fetchFiatCoinGeckoTokens({ [hbd.geckoId]: { usd: 0.98, usd_market_cap: 99_000_000, last_updated_at: observedAt } });
-      expect(assets.some((asset) => asset.id === hbd.id)).toBe(false);
+      expect(await readHbd(null)).toBeUndefined();
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('"reason":"hive-native-supply-unavailable"'));
     } finally {
       warn.mockRestore();

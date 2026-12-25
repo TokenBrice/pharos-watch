@@ -118,6 +118,18 @@
   "notices": [
     {
       "type": "info",
+      "title": "No current market price",
+      "message": "The last usable market quote for IDRT dates from December 15, 2026, so Pharos shows no price. Its market cap values each IDRT at the exchange rate of the rupiah.",
+      "asOf": "2026-12-25",
+      "sources": [
+        {
+          "label": "CoinGecko: Rupiah Token",
+          "url": "https://www.coingecko.com/en/coins/rupiah-token"
+        }
+      ]
+    },
+    {
+      "type": "info",
       "title": "Wirex EEA trading restriction",
       "message": "Wirex lists IDRT among 13 tokens removed from EEA trading under MiCA, restricting access on that venue. Because this is a single exchange policy and not an EU regulator ruling, Pharos leaves IDRT's MiCA status unassessed.",
       "asOf": "2026-11-26",

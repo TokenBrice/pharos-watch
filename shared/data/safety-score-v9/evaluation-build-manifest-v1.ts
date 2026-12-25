@@ -86,11 +86,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "2092e894b5dab1001866ca72c0cdcfa89dafc3685f08677a4748b8433695c20d"
+      "sha256": "449b21e6ea4067a987112eeb4260eb72c52ccbad324090ec2a5d9581565f3236"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "09de992160faeb3f5aca87fc2f6c028068b7b805f023823209ab1ed2d2212e10"
+      "sha256": "de82a359803e57e4957e704c39ec02ef6ab0ab5a0b10735ef9282b1edb0ffac9"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
@@ -258,7 +258,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/onchain-supply-probe.ts",
-      "sha256": "568d182f87828de8bff0145a4ce3a3acb3b382e17753a6a6347918e946186489"
+      "sha256": "7492771f81dd1dd11151c18fb709f0a53111eb93a999e9c0d03b44c8684bf79f"
     },
     {
       "path": "shared/lib/p4-exit-route-amm-simulation.ts",
@@ -810,7 +810,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/supply-perimeter-changes.ts",
-      "sha256": "14b02c26adddad2481d982f315fbbf8049a4b7127497e7fbac7de7e2bb63a65d"
+      "sha256": "3984345cf315d88ef4409f1fa0aa854ba516d6b3d18c21d176fad59ae82e7bc0"
     },
     {
       "path": "shared/lib/supply.ts",
@@ -1459,7 +1459,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-24-block-26699684-shock-coverage.json.gz"
     }
   ],
-  "digest": "b62d84d47ff30ba7a48f459b98b087048495c864270f9c67c2c813d18105c842"
+  "digest": "444fae39fe77279100ffc7f8f844d4be782e41faba9e35b54cefc573a4eba4e4"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

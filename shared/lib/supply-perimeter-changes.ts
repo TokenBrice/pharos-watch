@@ -742,6 +742,14 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://docs.gnosischain.com/about/tokens/xdai",
     marketWide: false,
   },
+  // HBD's count stays. Its coins are valued at the market price instead of $1 (DEC-20261225-2), about 10% less.
+  {
+    stablecoinId: "hbd-hive",
+    changedAt: RELEASE_2026_12_25_SECOND_CHANGED_AT,
+    chainIds: ["hive"],
+    evidenceUrl: "https://hive.io/hbd/",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

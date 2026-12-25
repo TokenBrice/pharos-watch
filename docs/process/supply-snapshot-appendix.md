@@ -147,7 +147,7 @@ Still counted for XMD, because nothing public shows it is Metallicus's own: 32,4
 
 Release B (2026-09-28) activated [nullable chain observations](../supply-snapshot.md#chain-observation-absence) in `/api/stablecoins`.
 
-HBD history before the 2026-10-29 adoption (Pricing 6.61) retains CoinGecko's total-supply basis and is intentionally not rebased: no reconciled day-end treasury source is available. The chart step records the perimeter change, not redemptions; rebase only if such a source becomes available ([#1742](https://github.com/TokenBrice/pharos-watch/issues/1742)).
+HBD history before the 2026-10-29 adoption (Pricing 6.61) retains CoinGecko's total-supply basis and is intentionally not rebased: no reconciled day-end treasury source is available. The chart step records the perimeter change, not redemptions; rebase only if such a source becomes available ([#1742](https://github.com/TokenBrice/pharos-watch/issues/1742)). Days from 2026-11-19 to 2026-12-25 mix quotes, $0.73 on December 8-14 and $1 after it.
 
 Chart overlays retain reviewed post-cutover listing-class exits in `CORE_AGGREGATE_V2_POST_CUTOVER_EXIT_DATES` (`usdcx-movement` leaves at `2026-11-27` UTC so published `2026-11-25` and `2026-11-26` history is not restated).
 
