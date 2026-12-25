@@ -29,7 +29,7 @@ import { logMalformedJsonPath } from "../../lib/json-decode-observability";
 import { isWatchdogCriticalDigestDegradedSource } from "../digest-input-quality";
 import { rollupDigestInputs, type RollupSummary } from "../daily-digest/collectors-shared";
 import { currentDepegBps } from "../daily-digest/digest-evidence";
-import { yieldExposureUsd, yieldImpactScore } from "../daily-digest/yield-exposure";
+import { yieldExposureRank, yieldImpactScore } from "../daily-digest/yield-exposure";
 import {
   activeDepegEditorialCandidateId,
   buildBlacklistActivityCandidate,
@@ -220,7 +220,8 @@ function collectCanonicalWeeklyRiskCandidates(parsed: WeeklyParsedRow[]): Weekly
 
 const ARTIFACT_RISK_TIER = { none: 0, low: 0, medium: 1, high: 2 } as const;
 
-function buildWeeklyRiskLeaderboard(params: {
+/** Every admitted signal in rank order; callers cut the display slice after reading the lead gate from it. */
+function rankWeeklyRiskSignals(params: {
   parsed: WeeklyParsedRow[];
   depegs: WeeklyDepegSignal[];
   blacklist: WeeklyBlacklistActivity | null;
@@ -277,8 +278,7 @@ function buildWeeklyRiskLeaderboard(params: {
       const riskDelta = ARTIFACT_RISK_TIER[a.artifactRisk ?? "none"] - ARTIFACT_RISK_TIER[b.artifactRisk ?? "none"];
       return suppressionDelta || criticalDelta || gateDelta || riskDelta ||
         b.severityScore - a.severityScore || b.impactScore - a.impactScore;
-    })
-    .slice(0, 7);
+    });
 }
 
 function removeCandidateIds(ids: string[] | undefined, quarantinedIds: ReadonlySet<string>): string[] | undefined {
@@ -504,7 +504,11 @@ function isValidDigestInputDataEnvelope(value: unknown): value is DigestInputDat
   const yieldsValid = isOptionalArrayOf(
     value.yieldAnomalies,
     (entry): entry is Record<string, unknown> =>
-      isSymbolRecord(entry) && isFiniteNum(entry.currentApy) && isFiniteNum(entry.mcapUsd) && isStringArray(entry.warnings),
+      isSymbolRecord(entry) && [entry.currentApy, entry.apy7d, entry.apy30d].every(isFiniteNum)
+      && isFiniteNum(entry.mcapUsd) && entry.mcapUsd >= 0 && isStringArray(entry.warnings)
+      && (entry.sourceTvlUsd == null || (isFiniteNum(entry.sourceTvlUsd) && entry.sourceTvlUsd >= 0))
+      && (entry.yieldSource == null || typeof entry.yieldSource === "string")
+      && (entry.stablecoinId === undefined || typeof entry.stablecoinId === "string"),
   );
   const liquidityValid = isOptionalArrayOf(
     value.liquidityShifts,
@@ -688,7 +692,7 @@ function sanitizeSafetyForWeekly(
   };
 }
 
-interface WeeklyTopSignals extends Omit<WeeklyInputData["weeklySignals"], "riskLeaderboard" | "topBlacklistEvents"> {
+interface WeeklyTopSignals extends Omit<WeeklyInputData["weeklySignals"], "riskLeaderboard" | "blockedLeads" | "topBlacklistEvents"> {
   allDepegObservations: WeeklyDepegSignal[];
   rankedDepegSignals: WeeklyDepegSignal[];
 }
@@ -943,7 +947,7 @@ function collectWeeklyTopSignals(
           date: d.date,
         }];
       }),
-    yieldExposureUsd,
+    (row) => yieldExposureRank(row),
   );
   const topLiquidityShifts = topSignals(
     parsed,
@@ -1133,7 +1137,7 @@ export function buildWeeklyInputData(
 
   const spikeMetrics = buildWeeklySpikeMetrics(parsed, allDepegObservations);
 
-  const riskLeaderboard = buildWeeklyRiskLeaderboard({
+  const riskSignals = rankWeeklyRiskSignals({
     parsed,
     depegs: rankedDepegSignals,
     blacklist: blacklist?.current ?? null,
@@ -1237,7 +1241,9 @@ export function buildWeeklyInputData(
     gaugeRange: gauges.length >= 3 ? { min: Math.min(...gauges), max: Math.max(...gauges) } : null,
     spikeMetrics,
     weeklySignals: {
-      riskLeaderboard,
+      riskLeaderboard: riskSignals.slice(0, 7),
+      blockedLeads: riskSignals.filter((signal) => signal.suppressReason || signal.corroborated === false)
+        .map(({ id, kind, symbols }) => ({ id, kind, symbols })),
       topDepegSignals,
       topSupplySignals,
       topDewsChanges,

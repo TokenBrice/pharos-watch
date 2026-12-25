@@ -7,7 +7,7 @@ import { makeAsset } from "../../test-helpers/__shared/fixtures";
 import { currentPegObservation, makeCollectorCtx } from "./daily-digest.test-support";
 import { collectActiveDepegs } from "../daily-digest/collectors-market";
 import { buildEditorialCandidates, buildStoryClusters, compareEditorialCandidates } from "../daily-digest/editorial-candidates";
-import { parseDigestModelResponse, validateDigestModelOutput } from "../daily-digest/response";
+import { parseDigestModelResponse, validateDigestModelOutput, type DigestYieldFact } from "../daily-digest/response";
 import { buildCriticalDailyLeadRequirements } from "../daily-digest/critical-lead-requirements";
 import { buildChangeSummary } from "../daily-digest/digest-change-summary";
 import { digestNeedsRevision, parseDigestAudit } from "../digest/heavy-review";
@@ -257,9 +257,15 @@ describe("liquidity lead gating and total order", () => {
     ["USDS Rate Peaks At 43.74%, Then Eases", "Quiet day.", "blocked-yield-headline"],
     ["USDS Supply Falls 3%", "$USDS, a $4.5B coin, saw its yield hit 43.7%.", "yield-sized-by-market-cap"],
     ["USDS Supply Falls 3%", "A $107M vault on the $4.52B $USDS saw its yield hit 43.7%.", null],
+    ["USDS Supply Falls 3%", "USDS pays 43% on $4.52B.", "yield-sized-by-market-cap"],
+    ["USDS Supply Falls 3%", "USDS offers 43.7% at Vault on $4.52 billion, with $900M at Other.", "yield-sized-by-market-cap"],
+    ["USDS Supply Falls 3%", "USDS fell 3% to $4.52B.", null],
   ])("checks who earns a venue's rate: %s / %s", (digestTitle, digestText, code) => {
     const found = validateDigestModelOutput(modelOutput(digestTitle, digestText),
-      { kind: "weekly", blockedYieldSymbols: ["USDS"], yieldFacts: [{ symbol: "USDS", mcapUsd: 4.52e9, sourceTvlUsd: 107e6 }] })
+      { kind: "weekly", blockedYieldSymbols: ["USDS"], yieldFacts: [
+        // Three editions of the same week; each claim binds to the reading it names.
+        [111e6, 43.2, "Vault"], [107e6, 43.7, "Vault"], [900e6, 12, "Other"],
+      ].map(([sourceTvlUsd, currentApy, yieldSource]) => ({ symbol: "USDS", mcapUsd: 4.52e9, sourceTvlUsd, currentApy, yieldSource }) as DigestYieldFact) })
       .filter((issue) => /yield/.test(issue.code));
     expect(found.map((issue) => [issue.code, issue.severity])).toEqual(code ? [[code, "hard"]] : []);
   });
@@ -307,6 +313,8 @@ describe("overhaul ranking, clustering, lead-shadowing, validators, and heavy re
     const yieldCand = cands.find((c) => c.id === "yield:usds-sky");
     expect(yieldCand).toMatchObject({ novelty: "chronic", impactScore: 5.5 });
     expect(yieldCand?.suppressReason).toBeUndefined();
+    expect(buildEditorialCandidates({ ...input, yieldAnomalies: [{ ...y, sourceTvlUsd: null }] }).find((c) => c.kind === "yield"))
+      .toMatchObject({ impactScore: 0, headlineFacts: expect.arrayContaining(["venue TVL unavailable"]) });
     expect(buildEditorialCandidates({ ...input, mintBurnFlows: undefined }, null).find((c) => c.id === "yield:usds-sky")).toMatchObject({ suppressReason: "uncorroborated single-source yield flag", novelty: "new" });
     expect(buildEditorialCandidates({ ...input, mintBurnFlows: { ...input.mintBurnFlows!, topPressure: [{ stablecoinId: "usg", symbol: "USG", intensity: -100, net24hUsd: -100_000 }] } }).find((c) => c.id === "mint-burn:usg:pressure")!.impactScore).toBeLessThan(1);
     const clusters = buildStoryClusters(input, cands);

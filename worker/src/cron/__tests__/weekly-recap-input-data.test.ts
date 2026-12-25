@@ -164,13 +164,15 @@ describe("weekly recap canonical candidate aggregation", () => {
     const anomaly = (symbol: string, warnings: string[], mcapUsd: number, sourceTvlUsd?: number) =>
       ({ symbol, currentApy: 5, apy7d: 5, apy30d: 5, warnings, mcapUsd, sourceTvlUsd, yieldSource: "Vault" });
     const weekly = buildWeeklyInputData(days(7, (index) => ({
-      yieldAnomalies: index === 0 ? [anomaly("AGED", ["aging"], 9e12), anomaly("BIG", ["spike"], 4.52e9, 107e6), anomaly("MIXD", ["aging", "reward-heavy"], 1e9)] : [],
+      yieldAnomalies: index === 0 ? [anomaly("AGED", ["aging"], 9e12), anomaly("MIXD", ["aging", "reward-heavy"], 9e9), anomaly("ZERO", ["spike"], 1e9, 0), anomaly("BIG", ["spike"], 4.52e9, 107e6)] : [],
       // Persisted before rates were sized by their venue.
-      editorialCandidates: index === 0 ? [candidate("yield:big", "yield", 4545, "BIG")] : [],
+      editorialCandidates: index === 0 ? [candidate("yield:mixd", "yield", 9045, "MIXD"), candidate("yield:big", "yield", 4545, "BIG")] : [],
     })))!;
-    // A venue's rate ranks on the venue's TVL, not the coin's market cap.
-    expect(weekly.weeklySignals.topYieldAnomalies.map((entry) => [entry.symbol, entry.warnings])).toEqual([["MIXD", ["reward-heavy"]], ["BIG", ["spike"]]]);
-    expect(weekly.weeklySignals.riskLeaderboard).toMatchObject([{ id: "weekly:yield:big", corroborated: false, impactScore: 5.107 }]);
+    // A venue's rate ranks on the venue's TVL. Without one it follows every measured venue and never borrows the coin's market cap.
+    expect(weekly.weeklySignals.topYieldAnomalies.map((entry) => [entry.symbol, entry.warnings])).toEqual([["BIG", ["spike"]], ["ZERO", ["spike"]], ["MIXD", ["reward-heavy"]]]);
+    expect(weekly.weeklySignals.riskLeaderboard).toMatchObject([
+      { id: "weekly:yield:big", corroborated: false, impactScore: 5.107 }, { id: "weekly:yield:mixd", impactScore: 0 },
+    ]);
     expect(buildWeeklyPrompt(weekly)).toMatch(/BIG: 5% APY at Vault, \$107\S* venue TVL, spike/);
   });
 
@@ -1098,6 +1100,8 @@ describe("weekly recap empty risk leaderboard", () => {
       { mintBurnFlows: { topContributors: [null] } },
       { mintBurnFlows: { topPressure: [{ symbol: "USDM" }] } },
       { topDepegs: [{ symbol: "USDM", bps: 100, mcapUsd: 1e8, currentPriceUsd: "1" }] },
+      ...[{ apy30d: undefined }, { sourceTvlUsd: -1 }, { sourceTvlUsd: "1" }, { yieldSource: 1 }, { stablecoinId: 1 }].map((bad) =>
+        ({ yieldAnomalies: [{ symbol: "USDM", currentApy: 5, apy7d: 5, apy30d: 5, mcapUsd: 1e9, warnings: ["spike"], ...bad }] })),
     ].map((fields, index) => ({ ...row(-index - 1), input_data: JSON.stringify({ ...digestInput(), ...fields }) }));
     const weekly = buildWeeklyInputData([...badNested, ...malformed, ...days(6, undefined, 3)])!;
     expect(weekly.dailyDigests).toHaveLength(6);

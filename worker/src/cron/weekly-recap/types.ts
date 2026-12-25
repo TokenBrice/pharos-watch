@@ -119,6 +119,8 @@ export interface WeeklyInputData {
   spikeMetrics: WeeklySpikeMetrics;
   weeklySignals: {
     riskLeaderboard: WeeklyRiskLeaderboardSignal[];
+    /** Suppressed or uncorroborated signals from every admitted candidate, not only the leaderboard rows: context, never the lead. */
+    blockedLeads: Pick<WeeklyRiskLeaderboardSignal, "id" | "kind" | "symbols">[];
     topDepegSignals: WeeklyDepegSignal[];
     topSupplySignals: { stablecoinId?: string; symbol: string; label: string; amountUsd: number }[];
     topDewsChanges: { symbol: string; from: string; to: string; score: number; mcapUsd: number | null; driver: string }[];

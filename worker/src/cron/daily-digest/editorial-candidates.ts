@@ -471,7 +471,7 @@ function addRiskCandidates(
         : "uncorroborated single-source yield flag";
     const poolContext = anomaly.sourceTvlUsd != null
       ? `${anomaly.yieldSource ? `${anomaly.yieldSource} ` : ""}TVL ${formatCurrency(anomaly.sourceTvlUsd)}`
-      : `${formatCurrency(anomaly.mcapUsd)} market cap`;
+      : "venue TVL unavailable";
     addCandidate(candidates, {
       id: candidateId("yield", [anomaly.stablecoinId ?? anomaly.symbol]),
       kind: "yield",

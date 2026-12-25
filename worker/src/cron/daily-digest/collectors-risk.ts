@@ -2,7 +2,7 @@ import { projectV9CompactPartialEvidence, projectV9EvidencePillars } from "@shar
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { DigestInputData, DigestRedemptionBackstopContext } from "@shared/types/digest";
 import { round1 } from "@shared/lib/math";
-import { yieldExposureUsd } from "./yield-exposure";
+import { yieldExposureRank } from "./yield-exposure";
 import { selectInvestmentWarningSignals } from "@shared/lib/yield-warning-signals";
 import { getCirculatingRawOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
@@ -675,7 +675,7 @@ export async function collectYieldAnomalies(
           warnings,
           mcapUsd,
           yieldSource: row.yield_source ?? null,
-          sourceTvlUsd: row.source_tvl_usd != null && Number.isFinite(row.source_tvl_usd) ? row.source_tvl_usd : null,
+          sourceTvlUsd: row.source_tvl_usd != null && Number.isFinite(row.source_tvl_usd) && row.source_tvl_usd >= 0 ? row.source_tvl_usd : null,
           apyBase: pct(row.apy_base),
           apyReward: pct(row.apy_reward),
           excessYield: pct(row.excess_yield),
@@ -685,7 +685,7 @@ export async function collectYieldAnomalies(
         };
       })
       .filter((row): row is NonNullable<typeof row> => row !== null)
-      .sort((a, b) => yieldExposureUsd(b) * b.warnings.length - yieldExposureUsd(a) * a.warnings.length)
+      .sort((a, b) => yieldExposureRank(b, b.warnings.length) - yieldExposureRank(a, a.warnings.length))
       .slice(0, 5);
 
     const averages = await loadSevenDaySampleAverages(ctx, candidates, degradedReasons);

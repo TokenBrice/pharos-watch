@@ -15,7 +15,7 @@ const NOTE_COPY: Record<string, (detail: string) => string | null> = {
   "mint-burn-gauge-valuation-partial-band-stable": (detail) => {
     const count = /^(\d+) /.exec(detail)?.[1];
     return count == null ? null
-      : `The mint and burn gauge leaves out ${count} coin${count === "1" ? "" : "s"} with flows that have no dollar value. Its band would be the same with them.`;
+      : `The mint and burn gauge leaves out ${count} coin${count === "1" ? "" : "s"} because the US dollar valuation of their flows is incomplete. Its band would be the same with them.`;
   },
 };
 

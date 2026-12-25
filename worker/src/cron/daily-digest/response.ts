@@ -15,6 +15,7 @@ import { findQuarantinedDigestSignalClaims } from "@shared/lib/digest-signal-qua
 import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DigestInputData } from "@shared/types/digest";
 import { formatCurrency } from "@shared/lib/format";
+import { round1 } from "@shared/lib/math";
 import {
   EDITORIAL_STYLE_HASH,
   EDITORIAL_STYLE_VERSION,
@@ -127,8 +128,12 @@ export interface DigestValidationProfile {
   /** Coins whose only yield signal may not lead; a title may not headline their rate. */
   blockedYieldSymbols?: string[];
   /** Size behind each quoted rate, so copy cannot pair it with the coin's market cap. */
-  yieldFacts?: { symbol: string; mcapUsd: number; sourceTvlUsd?: number | null }[];
+  yieldFacts?: readonly DigestYieldFact[];
 }
+
+/** One edition's reading of a coin's rate at one venue. */
+export type DigestYieldFact = Pick<NonNullable<DigestInputData["yieldAnomalies"]>[number],
+  "symbol" | "currentApy" | "mcapUsd" | "sourceTvlUsd" | "yieldSource">;
 
 export interface DigestDepegFact {
   symbol: string;
@@ -541,7 +546,7 @@ export function validateDigestModelOutput(
     });
   }
 
-  const headlinedYield = YIELD_CLAIM.test(parsed.digestTitle)
+  const headlinedYield = (YIELD_CLAIM.test(parsed.digestTitle) || quotesYieldPercent(parsed.digestTitle))
     && profile.blockedYieldSymbols?.find((symbol) => sentenceMentionsSymbol(parsed.digestTitle, symbol));
   if (headlinedYield) {
     issues.push({
@@ -685,22 +690,41 @@ export function validateDigestModelOutput(
   return issues;
 }
 
-const YIELD_CLAIM = /\b(?:apy|yields?|rates?|pays?|earns?)\b/i;
+const YIELD_CLAIM = /\b(?:ap[yr]|yield(?:s|ed|ing)?|rates?|pays?|earns?)\b/i;
+/** Words that state a rate only next to a percentage; "offers" alone can mean anything. */
+const quotesYieldPercent = (text: string) => text.includes("%")
+  && (YIELD_CLAIM.test(text) || /\b(?:paid|paying|earned|earning|offer(?:s|ed|ing)?)\b/i.test(text));
 
-/** A venue's rate sized by the coin's market cap overstates the money that earns it. */
-function lintYieldSizing(copy: string, facts: NonNullable<DigestValidationProfile["yieldFacts"]>): DigestValidationIssue[] {
+/**
+ * A venue's rate sized by the coin's market cap overstates the money that earns it.
+ * Each sentence binds to the coin's daily readings at the venue and rate it names, so
+ * that day's venue TVL supports the claim and another day's reading cannot refute it.
+ */
+function lintYieldSizing(copy: string, facts: readonly DigestYieldFact[]): DigestValidationIssue[] {
   return copy.split(/(?<=[.!?])\s+|\n+/).flatMap((sentence) => {
-    if (!/\b(?:apy|yields?)\b/i.test(sentence)) return [];
-    const amounts = [...sentence.matchAll(/\$([\d.]+)\s?(billion|million|b|m)\b/gi)]
-      .map(([, value, unit]) => Number(value) * (/^b/i.test(unit!) ? 1e9 : 1e6));
+    if (!/\b(?:ap[yr]|yield(?:s|ed|ing)?)\b/i.test(sentence) && !quotesYieldPercent(sentence)) return [];
+    const amounts = [...sentence.matchAll(/\$([\d.,]*\d)\s?(billion|million|bn|b|m)\b/gi)]
+      .map(([, value, unit]) => Number(value!.replaceAll(",", "")) * (/^b/i.test(unit!) ? 1e9 : 1e6));
+    const rates = [...sentence.matchAll(/([\d.]*\d)\s?%/g)].map(([, value]) => Number(value));
     const quotes = (usd: number) => amounts.some((amount) => Math.abs(amount - usd) <= usd * 0.02);
-    const fact = facts.find(({ symbol, mcapUsd, sourceTvlUsd }) => sourceTvlUsd != null && sourceTvlUsd < mcapUsd / 2
-      && sentenceMentionsSymbol(sentence, symbol) && quotes(mcapUsd) && !quotes(sourceTvlUsd));
-    return fact ? [{
-      code: "yield-sized-by-market-cap",
-      severity: "hard" as const,
-      message: `Copy sizes ${fact.symbol}'s rate by its market cap; the venue holds ${formatCurrency(fact.sourceTvlUsd!)}.`,
-    }] : [];
+    const narrow = (rows: DigestYieldFact[], matches: (row: DigestYieldFact) => boolean) => {
+      const hits = rows.filter(matches);
+      return hits.length > 0 ? hits : rows;
+    };
+    return [...new Set(facts.map(({ symbol }) => symbol))].flatMap((symbol) => {
+      if (!sentenceMentionsSymbol(sentence, symbol)) return [];
+      const readings = facts.filter((fact) => fact.symbol === symbol);
+      if (!readings.some(({ mcapUsd }) => quotes(mcapUsd))) return [];
+      const atVenue = narrow(readings.filter(({ sourceTvlUsd }) => sourceTvlUsd != null),
+        ({ yieldSource }) => Boolean(yieldSource) && sentence.toLowerCase().includes(yieldSource!.toLowerCase()));
+      const bound = narrow(atVenue, ({ currentApy }) => rates.some((rate) => Math.abs(rate - currentApy) < 1));
+      if (bound.length === 0 || bound.some((row) => row.sourceTvlUsd! >= row.mcapUsd / 2 || quotes(row.sourceTvlUsd!))) return [];
+      return [{
+        code: "yield-sized-by-market-cap",
+        severity: "hard" as const,
+        message: `Copy sizes ${symbol}'s rate by its market cap; the venue held ${formatCurrency(bound[0]!.sourceTvlUsd!)} at ${round1(bound[0]!.currentApy)}%.`,
+      }];
+    });
   });
 }
 

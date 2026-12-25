@@ -122,7 +122,7 @@ describe("DigestSnapshot", () => {
     expect(row.textContent).toContain("-100 bps below peg");
     expect(row.textContent).toContain("historical peak -5000 bps");
     expect(row.textContent).not.toContain("-5000 bps below peg");
-    expectText("The mint and burn gauge leaves out 3 coins with flows that have no dollar value. Its band would be the same with them.");
+    expectText("The mint and burn gauge leaves out 3 coins because the US dollar valuation of their flows is incomplete. Its band would be the same with them.");
     expectText("Kept detail");
     expectText("Incomplete inputs at capture: mint and burn flows, yields");
   });
