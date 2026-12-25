@@ -1111,7 +1111,6 @@
         "shared/types/digest*.ts",
         "shared/data/safety-score-v9/**",
         "scripts/maintenance/curation-impact.ts",
-        "scripts/maintenance/refresh-bridge-outsider-reach.ts",
         "worker/scripts/diff-safety-score-v9-movers.ts",
         "worker/src/lib/safety-score-v9/**",
         "shared/lib/__tests__/safety-score-v9-control-bridge*.test.ts",

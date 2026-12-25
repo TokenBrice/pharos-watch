@@ -819,7 +819,7 @@ export interface FluidDexQuoteBatchInput {
   rpcBudget?: DexMeasuredExecutionRpcBudget;
 }
 
-export function encodeFluidDexEstimateSwapIn(
+function encodeFluidDexEstimateSwapIn(
   target: DexMeasuredExecutionTarget,
   amountInRaw: bigint,
 ): `0x${string}` {

@@ -313,7 +313,7 @@ description = "Reviewed GLDT evidence-gap wave ids and Gold DAO article slug are
 targetRules = ["gitlab-deploy-token"]
 condition = "AND"
 regexTarget = "match"
-regexes = ['''^(?:gldt\-gold-dao-df16e419ba0|gldt\-gold-dao-8e6db88665b|gldt\-gold-dao-4d85e1c0e1b|gldt\-gold-dao-3892111dfe4|gldt\-launches-as-the-worl)$''']
+regexes = ['''^(?:gldt\-gold-dao-df16e419ba0|gldt\-gold-dao-8e6db88665b|gldt\-gold-dao-4d85e1c0e1b|gldt\-gold-dao-3892111dfe4|gldt\-gold-dao-exit-capaci|gldt\-gold-dao-exit-access|gldt\-gold-dao-exit-holder|gldt\-launches-as-the-worl)$''']
 paths = ['''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v1\.json|evidence-gap-classifications/[^/]+\.json)$''']
 
 [[allowlists]]
@@ -365,6 +365,17 @@ condition = "AND"
 regexTarget = "secret"
 regexes = ['''^EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v$''']
 paths = ['''(?:^|/)worker/src/cron/dex-liquidity/__tests__/fixtures/(?:raydium-wave4-simulation|solana-clmm-wave4-pinned)\.json$''']
+
+# Transfer-review overlays cite the Stellar AUDD issuer account and the Solana
+# StandX DUSD Token-2022 mint; `contractOrTokenId` trips generic-api-key. Both are
+# public on-chain identifiers. Exact values only, only in the overlay registry.
+[[allowlists]]
+description = "Reviewed Stellar AUDD issuer and Solana DUSD mint in transfer-review overlays"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU$''', '''^DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/transfer-review-overlays-v1\.json$''']
 
 # HyperCore's spot asset identity is public, but its 16-byte hex shape also
 # fits credentials. Bind only feUSD's reviewed identifier to its risk review.

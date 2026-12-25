@@ -106,7 +106,7 @@ Compare captures before and after an infrastructure change by `period`, `sortBy`
 
 ## Routing Index
 
-Effect and network describe capabilities across modes. Default identifies the starting mode. Commands requiring a phase can reject a missing phase. JSON includes credential names (some apply only to specific modes), selected supported flags and the guide anchor. Confirm exact requirements in command help. Regenerate with `npm run agent:scripts -- --write-doc` and verify with `--check-doc`.
+Effect and network describe capabilities across modes. Default identifies the starting mode. Commands requiring a phase can reject a missing phase. JSON includes credential names (some apply only to specific modes), selected supported flags and the guide anchor. Confirm requirements in command help. Regenerate with `npm run agent:scripts -- --write-doc` and verify with `--check-doc`.
 
 <!-- GENERATED-START: scripts-routing-index -->
 
