@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import type { ReserveContinuationMessage } from "@shared/types/reserve-continuation";
 import { claimReserveContinuation, finishReserveContinuation, heartbeatReserveContinuation } from "../reserve-continuation-fence";
 import { beginLiveReserveCheckpoint, continueLiveReserveCheckpoint, claimNextLiveReserveCheckpointRecovery, loadLiveReserveCheckpoint } from "../reserve-checkpoint";
@@ -81,6 +82,23 @@ describe("reserve Queue exact checkpoint and execution authority", () => {
     });
     expect(claim?.checkpoint.recoveryLeaseUntil).toBeGreaterThanOrEqual(NOW);
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM reserve_continuation_executions").get()).toEqual({ count: 1 });
+  });
+
+  it.each(["ready", "superseded", "finish"])("keeps its own %s verdict after a lost acknowledgement", async (verdict) => {
+    const { db, sqlite, message, options } = await setup();
+    const claim = (await claimReserveContinuation(db, message, options))!;
+    let lost = false;
+    const faultDb = createSqliteD1(sqlite, {
+      rowsWritten(_sql, changes) {
+        if (lost || changes !== 1) return changes;
+        lost = true;
+        if (verdict === "superseded") sqlite.exec("UPDATE worker_scheduled_checkpoints SET state='recovering', invocation_id='next'");
+        throw new Error("Network connection lost");
+      },
+    });
+    expect(verdict === "finish" ? await finishReserveContinuation(faultDb, claim.fence, "ok", {})
+      : await continueLiveReserveCheckpoint(faultDb, claim.checkpoint)).toBe(verdict === "finish" || verdict);
+    expect(lost).toBe(true);
   });
 
   it("claims atomically, deduplicates delivery/frontier and preserves the original root", async () => {

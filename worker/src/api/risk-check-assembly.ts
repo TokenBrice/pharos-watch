@@ -1,5 +1,6 @@
 import { SAFETY_SCORE_PUBLICATION_AGE_REASON } from "@pharos/contracts/api-meta";
 import { parseDexVolumeAvailabilityRecord, readStoredDexVolumeWindow } from "@shared/lib/dex-volume-availability";
+import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { TOKENIZED_FUND_NOT_GRADED_REASON_CODE } from "@shared/lib/safety-score-v9/public";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import type { WorkerRuntimeStablecoinMeta } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -7,6 +8,7 @@ import type { DdrV2ResponseRow } from "@shared/types/depeg-resolver";
 import type { PegSummaryCoin } from "@shared/types/peg";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import type { RiskCheckAsset } from "@shared/types/risk-check";
+import { pickV9GradeQualifiers } from "@shared/types/safety-score-v9-public";
 import { BLACKLIST_TRACKED_STABLECOIN_IDS } from "../lib/blacklist-contracts";
 import { rowToPublicDepegEvent } from "../lib/depeg-event-projection";
 import type { DepegRow } from "../lib/depeg-helpers";
@@ -128,6 +130,7 @@ export function buildSafetyBlock(
     ratingStatus: isUngradedFund ? "not-rated" : (safetyCard?.ratingStatus ?? null),
     score: isUngradedFund ? null : (safetyCard?.score ?? null),
     grade: isUngradedFund ? "NR" : (safetyCard?.grade ?? null),
+    ...(isUngradedFund || !safetyCard ? {} : pickV9GradeQualifiers(safetyCard)),
     pillars,
     publicationStatus,
     heldSinceSec: publicationStatus === "held" ? (snapshot?.publicationHealth.heldSinceSec ?? null) : null,
@@ -139,6 +142,8 @@ export function buildSafetyBlock(
 /**
  * Peg slice: every price field comes from one producer per asset (the live
  * stablecoins publication, else the peg-analytics row), never a field mix.
+ * A refused, missing or nominal quote withholds its source, confidence, clock
+ * and deviation with it.
  */
 export function buildPegBlock(input: {
   scAsset: StablecoinsCachePayload["peggedAssets"][number] | undefined;
@@ -152,25 +157,20 @@ export function buildPegBlock(input: {
   activeDepegRowUnreadable: boolean;
 }): RiskCheckAsset["peg"] {
   const { scAsset, pegCoin } = input;
-  const priceFields = scAsset
+  const quote = scAsset ?? pegCoin;
+  const pegState = scAsset ? scAsset.currentPeg : pegCoin;
+  const nominalQuote = quote !== undefined && !isObservedPrice(quote);
+  const observed = quote !== undefined && !nominalQuote && pegState?.currentPriceUnavailable !== true
+    && typeof quote.price === "number" && Number.isFinite(quote.price) && quote.price > 0;
+  const priceFields = observed
     ? {
-        price: scAsset.price ?? null,
-        priceSource: scAsset.priceSource ?? null,
-        priceConfidence: scAsset.priceConfidence ?? null,
-        priceObservedAt: scAsset.priceObservedAt ?? null,
-        currentDeviationBps: scAsset.currentPeg?.currentDeviationBps ?? null,
-        pegReferenceUnavailable: scAsset.currentPeg?.pegReferenceUnavailable === true,
+        price: quote.price ?? null,
+        priceSource: quote.priceSource ?? null,
+        priceConfidence: quote.priceConfidence ?? null,
+        priceObservedAt: quote.priceObservedAt ?? null,
+        currentDeviationBps: pegState?.currentDeviationBps ?? null,
       }
-    : pegCoin
-      ? {
-          price: pegCoin.price ?? null,
-          priceSource: pegCoin.priceSource ?? null,
-          priceConfidence: pegCoin.priceConfidence ?? null,
-          priceObservedAt: pegCoin.priceObservedAt ?? null,
-          currentDeviationBps: pegCoin.currentDeviationBps,
-          pegReferenceUnavailable: pegCoin.pegReferenceUnavailable === true,
-        }
-      : null;
+    : { price: null, priceSource: null, priceConfidence: null, priceObservedAt: null, currentDeviationBps: null };
   const pegScore = pegCoin?.pegScore ?? null;
   const pegPct = pegCoin?.pegPct ?? null;
   let unavailableReason: string | null = null;
@@ -178,12 +178,12 @@ export function buildPegBlock(input: {
     unavailableReason = input.activeDepegsUnavailableReason;
   } else if (input.activeDepegRowUnreadable) {
     unavailableReason = "active-depeg-row-unreadable";
-  } else if (!priceFields) {
+  } else if (!quote) {
     unavailableReason = input.stablecoinsUnavailableReason ?? "price-row-not-published";
-  } else if (priceFields.price == null) {
-    unavailableReason = "price-unavailable";
+  } else if (!observed) {
+    unavailableReason = nominalQuote ? "price-nominal-reference" : "price-unavailable";
   } else if (priceFields.currentDeviationBps == null) {
-    unavailableReason = priceFields.pegReferenceUnavailable ? "peg-reference-unavailable" : "deviation-unavailable";
+    unavailableReason = pegState?.pegReferenceUnavailable === true ? "peg-reference-unavailable" : "deviation-unavailable";
   } else if (input.pegAnalyticsUnavailableReason) {
     unavailableReason = input.pegAnalyticsUnavailableReason;
   } else if (!pegCoin) {
@@ -192,11 +192,7 @@ export function buildPegBlock(input: {
     unavailableReason = "peg-score-unavailable";
   }
   return {
-    price: priceFields?.price ?? null,
-    priceSource: priceFields?.priceSource ?? null,
-    priceConfidence: priceFields?.priceConfidence ?? null,
-    priceObservedAt: priceFields?.priceObservedAt ?? null,
-    currentDeviationBps: priceFields?.currentDeviationBps ?? null,
+    ...priceFields,
     pegScore,
     pegPct,
     activeDepeg: input.activeDepeg,

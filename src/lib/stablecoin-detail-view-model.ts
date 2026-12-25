@@ -15,6 +15,7 @@ import {
   buildDetailStaleQueries,
   resolveReportCardSnapshotUpdatedAtMs,
 } from "@/lib/stablecoin-detail-query-view-model";
+import { listTrackedChains } from "@shared/lib/stablecoins/deployment-counts";
 import type {
   BuildStablecoinDetailViewModelParams,
   StablecoinDetailViewModel,
@@ -63,7 +64,7 @@ export function buildStablecoinDetailViewModel({
     supplyRestored: summaryData.supplyRestored,
     supplyExcludedChains: summaryData.supplyExcludedChains,
     pegType: `pegged${coin.flags.pegCurrency}`,
-    chains: [...new Set(coin.contracts?.map((contract) => contract.chain) ?? [])],
+    chains: listTrackedChains(coin),
   };
 
   const isNavToken = coin.flags.navToken ?? false;

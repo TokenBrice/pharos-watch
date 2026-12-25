@@ -3,7 +3,6 @@ import {
   mutableActiveStablecoins,
   mutableTrackedMetaById,
   makeDb,
-  getPublishedYieldRows,
   findPublishedYieldRow,
   getYieldRankingsCachePayload,
   mockD1WithYieldPruneTables,
@@ -61,6 +60,7 @@ const lusdCache = (now = nowSecs()) => cacheRow({ peggedAssets: [{
   id: "lusd-liquity", symbol: "LUSD", circulating: { peggedUSD: 10_000_000 },
   price: 0.99, priceSource: "coingecko", priceObservedAt: now, priceObservedAtMode: "upstream",
 }] }, now);
+const MORPHO_KEY = "protocol-api:morpho-vault:ethereum:0xvault";
 const breakersOpen = () => vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
 const rateDerivedConfigs = () => yieldRateSources.RATE_DERIVED_CONFIGS as typeof yieldRateSources.RATE_DERIVED_CONFIGS;
 /** Registers a generic exchangeRate read for id 100; callers empty the list again. */
@@ -110,39 +110,20 @@ async function expectDegradedSync(db: D1Database, reason: string) {
 describe("syncYieldData", () => {
   beforeEach(resetSyncYieldDataTest);
   afterEach(cleanupSyncYieldDataTest);
-  it("uses cached supplemental sources on the post-V9 publication path", async () => {
+  it.each([
+    ["alone", {}],
+    ["when another family cache is malformed", { "yield:supplemental-sources:v1:beefy": cacheRow("{bad json", nowSecs()) }],
+  ])("uses a cached supplemental family on the post-V9 publication path %s", async (_label, otherFamilies) => {
     const db = makeDb();
-    const nowSec = nowSecs();
-
-    readCaches({ "yield:supplemental-sources:v1:morpho": morphoFamily(nowSec) });
+    readCaches({ "yield:supplemental-sources:v1:morpho": morphoFamily(nowSecs()), ...otherFamilies });
     offline();
 
-    const result = await syncYieldData(db);
-
-    expect(result.itemCount).toBe(1);
-    const supplementalRow = published(db, "100", "protocol-api:morpho-vault:ethereum:0xvault");
-    expect(supplementalRow).toBeDefined();
+    expect((await syncYieldData(db)).itemCount).toBe(1);
+    expect(published(db, "100", MORPHO_KEY)).toBeDefined();
     expect(vi.mocked(getCaches)).toHaveBeenCalledWith(
       expect.anything(),
       expect.arrayContaining(["yield:supplemental-sources:v1:morpho", "yield:supplemental-sources:v1:beefy"]),
     );
-  });
-
-  it("loads valid supplemental family caches even when another family cache is malformed", async () => {
-    const db = makeDb();
-    const nowSec = nowSecs();
-
-    readCaches({
-      "yield:supplemental-sources:v1:morpho": morphoFamily(nowSec),
-      "yield:supplemental-sources:v1:beefy": cacheRow("{bad json", nowSec),
-    });
-    offline();
-
-    const result = await syncYieldData(db);
-
-    expect(result.itemCount).toBe(1);
-    const supplementalRow = published(db, "100", "protocol-api:morpho-vault:ethereum:0xvault");
-    expect(supplementalRow).toBeDefined();
   });
 
   it("ignores the legacy aggregate supplemental cache when a family cache is missing", async () => {
@@ -152,15 +133,12 @@ describe("syncYieldData", () => {
     readCaches({
       "yield:supplemental-sources:v1:morpho": morphoFamily(nowSec),
       "yield:supplemental-sources:v1": cacheRow({
-            version: 1,
-            updatedAt: nowSec,
-            source: "sync-yield-supplemental",
-            sourceCount: 2,
-            data: [
-              { ...morphoCandidate(nowSec), stablecoinId: undefined },
-              { ...supplementalCandidate("protocol-api:beefy:ethereum:beefy-sdai", nowSec, { currentApy: 5.8, apyBase: 5.8, sourcePool: "beefy-sdai", sourceTvlUsd: 20_000_000, yieldSource: "Beefy: sDAI" }), stablecoinId: undefined },
-            ],
-          }, nowSec),
+        version: 1, updatedAt: nowSec, source: "sync-yield-supplemental", sourceCount: 2,
+        data: [
+          { ...morphoCandidate(nowSec), stablecoinId: undefined },
+          { ...supplementalCandidate("protocol-api:beefy:ethereum:beefy-sdai", nowSec, { currentApy: 5.8, apyBase: 5.8, sourcePool: "beefy-sdai", sourceTvlUsd: 20_000_000, yieldSource: "Beefy: sDAI" }), stablecoinId: undefined },
+        ],
+      }, nowSec),
     });
     offline();
 
@@ -171,15 +149,8 @@ describe("syncYieldData", () => {
     const metadata = runMeta(result);
     expect(metadata.quality.reasons).toContain("yield-supplemental:partial-family-cache");
     expect(metadata.sourceCoverage?.supplementalFallbackMode).toBe("partial-family-cache");
-    const rows = getPublishedYieldRows(db);
-    expect(
-      rows.some(
-        (row) => row.stablecoin_id === "100" && row.source_key === "protocol-api:morpho-vault:ethereum:0xvault",
-      ),
-    ).toBe(true);
-    expect(
-      rows.some((row) => row.stablecoin_id === "100" && row.source_key === "protocol-api:beefy:ethereum:beefy-sdai"),
-    ).toBe(false);
+    expect(published(db, "100", MORPHO_KEY)).toBeDefined();
+    expect(published(db, "100", "protocol-api:beefy:ethereum:beefy-sdai")).toBeUndefined();
     expect(vi.mocked(getCache).mock.calls.some((call) => call[1] === "yield:supplemental-sources:v1")).toBe(false);
   });
 
@@ -298,11 +269,8 @@ describe("syncYieldData", () => {
 
     await syncYieldData(db);
 
-    const blockedRow = published(db, "usdc-circle", "protocol-api:morpho-vault:ethereum:0xresolv");
-    const allowedRow = published(db, "usdc-circle", "protocol-api:morpho-vault:ethereum:0xusdc-prime");
-
-    expect(blockedRow).toBeUndefined();
-    expect(allowedRow).toBeDefined();
+    expect(published(db, "usdc-circle", "protocol-api:morpho-vault:ethereum:0xresolv")).toBeUndefined();
+    expect(published(db, "usdc-circle", "protocol-api:morpho-vault:ethereum:0xusdc-prime")).toBeDefined();
   });
 
   it("drops supplemental lending suggestions when venue TVL is unavailable", async () => {
@@ -317,9 +285,7 @@ describe("syncYieldData", () => {
 
     await syncYieldData(db);
 
-    const droppedRow = published(db, "usdc-circle", "aave-v3-onchain:ethereum:0xusdc");
-
-    expect(droppedRow).toBeUndefined();
+    expect(published(db, "usdc-circle", "aave-v3-onchain:ethereum:0xusdc")).toBeUndefined();
   });
 
   it.each([
@@ -680,54 +646,24 @@ describe("syncYieldData", () => {
     }
   });
 
-  it("returns degraded when published yield-bearing coverage regresses against the previous rankings snapshot", async () => {
-    const db = makeDb();
+  it.each([
+    ["yield-bearing coverage", Array<string>(10).fill("100"), offline,
+      { previousPublishedYieldBearingCount: 10, currentPublishedYieldBearingCount: 0 }],
+    ["lending-opportunity coverage", ["100", ...Array<string>(10).fill("usdc-circle")], mockSdaiYieldPool, {
+      previousPublishedOpportunityCount: 10, currentPublishedOpportunityCount: 0,
+      previousPublishedRankingCount: 11, currentPublishedRankingCount: 1,
+    }],
+    ["total ranking count", Array.from({ length: 10 }, (_, index) => `legacy-opportunity-${index}`), mockSdaiYieldPool,
+      { previousPublishedRankingCount: 10, currentPublishedRankingCount: 1 }],
+  ])("returns degraded when published %s regresses against the previous snapshot", async (_label, ids, mockSources, counts) => {
     const nowSec = nowSecs();
-
-    readCaches({ "yield-rankings": cacheRow({ rankings: Array.from({ length: 10 }, () => ({ id: "100" })) }, nowSec) });
-    offline();
-
-    const metadata = await expectDegradedSync(db, "rankings-payload-shrunk");
-    expect(metadata.previousPublishedYieldBearingCount).toBe(10);
-    expect(metadata.currentPublishedYieldBearingCount).toBe(0);
-    expect(batchExecute).not.toHaveBeenCalled();
-  });
-
-  it("returns degraded when published lending-opportunity coverage regresses against the previous snapshot", async () => {
-    const db = makeDb();
-    const nowSec = nowSecs();
-
     readCaches({
-      "yield-rankings": cacheRow({
-        rankings: [{ id: "100" }, ...Array.from({ length: 10 }, () => ({ id: "usdc-circle" }))],
-      }, nowSec),
+      "yield-rankings": cacheRow({ rankings: ids.map((id) => ({ id })) }, nowSec),
       risk_free_rate: retainedUsdBenchmark(nowSec),
     });
-    mockSdaiYieldPool();
+    mockSources();
 
-    const metadata = await expectDegradedSync(db, "rankings-payload-shrunk");
-    expect(metadata.previousPublishedOpportunityCount).toBe(10);
-    expect(metadata.currentPublishedOpportunityCount).toBe(0);
-    expect(metadata.previousPublishedRankingCount).toBe(11);
-    expect(metadata.currentPublishedRankingCount).toBe(1);
-    expect(batchExecute).not.toHaveBeenCalled();
-  });
-
-  it("returns degraded when total published ranking count regresses against the previous snapshot", async () => {
-    const db = makeDb();
-    const nowSec = nowSecs();
-
-    readCaches({
-      "yield-rankings": cacheRow({
-        rankings: Array.from({ length: 10 }, (_, index) => ({ id: `legacy-opportunity-${index}` })),
-      }, nowSec),
-      risk_free_rate: retainedUsdBenchmark(nowSec),
-    });
-    mockSdaiYieldPool();
-
-    const metadata = await expectDegradedSync(db, "rankings-payload-shrunk");
-    expect(metadata.previousPublishedRankingCount).toBe(10);
-    expect(metadata.currentPublishedRankingCount).toBe(1);
+    expect(await expectDegradedSync(makeDb(), "rankings-payload-shrunk")).toMatchObject(counts);
     expect(batchExecute).not.toHaveBeenCalled();
   });
 

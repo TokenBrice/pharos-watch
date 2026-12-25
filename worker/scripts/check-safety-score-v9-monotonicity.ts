@@ -43,13 +43,22 @@
  *      score/preCap rise.
  *  10. Extended only (`--extended`, advisory): drop `ECONOMIC_PARTITION_V1`
  *      chain-supply rows and report any score/preCap rise.
+ *  11. Extended only (`--extended`, advisory): on a fixture whose measured
+ *      evidence is adverse (shallow DEX exits, reviewed reserve books, lender
+ *      books lent entirely without collateral), lose one evidence class at a time:
+ *      each asset's own DEX routes while the feed stays current, every admitted
+ *      lender book past its age budget, and every authored reserve bound past
+ *      its own. Rises are known and reported per pillar, before caps and as
+ *      published; a sweep that loses nothing, or moves no pillar, fails. `--only-extended` runs 8 to 11 alone.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import reserveBoundRegistry from "@shared/data/safety-score-v9/reserve-bound-facts-v1.json";
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { ECONOMIC_PARTITION_V1 } from "@shared/lib/safety-score-v9/economic-partition";
+import { deriveLenderBookObservationIdentity, supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
 import { scoreV9EvaluatedAsset, type V9ProductionScoreTrace } from "@shared/lib/safety-score-v9/score";
 import { loadV9CandidateMethodologyPolicy, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { computeRedemptionPayloadFingerprint, computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
@@ -58,6 +67,8 @@ import { resolveChainId } from "@shared/types/chain-identity";
 import type { BridgeRouteDeployment } from "@shared/types/stablecoin-meta-control-schemas";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { V9AssetFactsV3 } from "@shared/types/safety-score-v9-facts";
+import { V9_QUALITY_PILLARS, type V9QualityPillar } from "@shared/types/safety-score-v9-quality-pillars";
+import { LenderBookObservationSchema, type LenderBookObservation } from "@shared/types/safety-score-v9-lender-book";
 import {
   CliUsageError,
   parseStrictCliArgs,
@@ -90,6 +101,7 @@ const USAGE = `Usage: npm run safety-score-v9:check-monotonicity -- [options]
 Options:
   --capture <path>   Optional V9 capture JSON to sweep instead of the offline full-registry fixture
   --extended         Also run the advisory extended evidence-loss perturbation sweeps
+  --only-extended    Run the advisory extended sweeps without the gating ones
   --json             Emit machine-readable JSON summary
   -h, --help         Show this help`;
 
@@ -106,7 +118,15 @@ interface SweepOutcome {
   failClosedQuarantines?: string[];
   violations: MonotonicityViolation[];
   advisory?: boolean;
+  /** Evidence-loss sweeps: assets whose own baseline was adverse on the pillar that lost evidence. */
+  baselineWitnesses?: number;
+  /** Evidence-loss sweeps: assets with any pillar change, so a clean result is not an idle one. */
+  movedAssets?: number;
+  /** Evidence-loss sweeps: pillar rises, visible even when a cap hides them from the published score. */
+  pillarRises?: Record<V9QualityPillar, string[]>;
 }
+
+type Pipeline = Awaited<ReturnType<typeof buildSafetyScoreV9Candidate>>;
 
 function deriveSweepClockSec(): number {
   let maxSec = Math.floor(Date.parse("2026-11-25T00:00:00.000Z") / 1_000);
@@ -834,11 +854,282 @@ function buildBindingIncidentFixedInput(
   );
 }
 
+type DexRowArgs = [
+  output: { kind: "fiat"; currency: "USD"; assetKeys: string[] } | { kind: "tracked-stablecoin"; assetKeys: string[] },
+  completionRatio: number,
+  options?: { confidence?: "high" | "medium" | "low"; executionCostBps?: number },
+];
+
+function makeSweepDexRow(
+  assetId: string,
+  clockSec: number,
+  ...[output, completionRatio, options = {}]: DexRowArgs
+): NativeDexLiquidityRow {
+  const observedAt = clockSec - 100;
+  return {
+    updatedAt: observedAt,
+    exitRouteObservations: [
+      {
+        routeId: `dex:wrapper-sweep:${assetId}`,
+        routeFamily: "dex-amm",
+        scope: {
+          kind: "chain-contract",
+          chain: "ethereum",
+          contractOrPoolId: `${assetId}:wrapper-sweep-pool`,
+          protocol: "sweep-fixture",
+        },
+        requestedNotionalUsd: 100_000,
+        settlementHorizonSec: 300,
+        maxCostBps: 200,
+        executableUsd: 100_000 * completionRatio,
+        completionRatio,
+        ...(options.executionCostBps === undefined ? {} : { executionCostBps: options.executionCostBps }),
+        output,
+        evidenceKind: "reserve-based-amm-simulation",
+        confidence: options.confidence ?? "high",
+        scoreEligible: true,
+        observedAt,
+        freshnessSeconds: clockSec - observedAt,
+        commonModeKeys: ["chain:ethereum", "protocol:sweep-fixture"],
+        capacityCurve: [100_000, 1_000_000, 10_000_000, 100_000_000].map((notional) => ({
+          requestedNotionalUsd: notional,
+          maxCostBps: 200,
+          executableUsd: notional * completionRatio,
+          completionRatio,
+          ...(options.executionCostBps === undefined ? {} : { executionCostBps: options.executionCostBps }),
+        })),
+      },
+    ],
+    exitRouteObservationCoverage: {
+      status: "populated",
+      capabilityMatrixVersion: "p4a.4",
+      retainedPoolCount: 1,
+      observationCount: 1,
+      scoreEligibleObservationCount: 1,
+      scoreEligiblePoolCount: 1,
+      scoreEligibleCapabilityPoolCount: 1,
+      unsupportedPoolCount: 0,
+      evidenceCounts: { "reserve-based-amm-simulation": 1 },
+      unsupportedReasons: {},
+    },
+  };
+}
+
+/** A row the producer publishes when it could not list an asset's pools. */
+function makeLostDexRow(updatedAt: number, unsupportedReasons: Record<string, number> = {}): NativeDexLiquidityRow {
+  return {
+    updatedAt,
+    exitRouteObservations: [],
+    exitRouteObservationCoverage: {
+      status: "unknown",
+      capabilityMatrixVersion: "p4a.4",
+      retainedPoolCount: 0,
+      observationCount: 0,
+      scoreEligibleObservationCount: 0,
+      scoreEligiblePoolCount: 0,
+      scoreEligibleCapabilityPoolCount: 0,
+      unsupportedPoolCount: 0,
+      evidenceCounts: {},
+      unsupportedReasons,
+    },
+  };
+}
+
+function rebuildInput(
+  { baseInputGenerationId: _generationId, ...input }: Readonly<SafetyScoreV9CompilerInput>,
+  overrides: Partial<SafetyScoreV9CompilerInput>,
+): SafetyScoreV9CompilerInput {
+  return normalizeSafetyScoreV9CompilerInput({
+    ...input,
+    ...overrides,
+    ...(overrides.dexLiqMap && {
+      dexPayloadFingerprint: computeNativeDexLiquidityPayloadFingerprint(overrides.dexLiqMap, input.dexGenerationId),
+    }),
+  });
+}
+
+function sealLenderBook(book: LenderBookObservation): LenderBookObservation {
+  return LenderBookObservationSchema.parse({ ...book, ...deriveLenderBookObservationIdentity(book) });
+}
+
+/** A complete book with everything lent in one market that has no collateral behind it. */
+function makeAdverseLenderBook(assetId: string, clockSec: number): LenderBookObservation {
+  const word = (digit: string) => `0x${digit.repeat(64)}`, address = (digit: string) => `0x${digit.repeat(40)}`;
+  const acquiredAtSec = clockSec - 100;
+  return sealLenderBook({
+    schemaVersion: 1, assetId, sourceGenerationId: "sweep-fixture", contentSha256: "0".repeat(64), acquiredAtSec,
+    maxAgeSec: V9_CANDIDATE_POLICY_V1.policy.semantic.backing.lenderCollateralBook.observationMaxAgeSec,
+    status: "ok", censusScope: "complete-nav-accounted-current-book",
+    deployments: [{
+      chain: "ethereum", vault: address("1"), kind: "metamorpho-v1.1",
+      pin: { chain: "ethereum", number: 1, hash: word("1"), timestampSec: acquiredAtSec, finality: "finalized" },
+      loanToken: address("2"), loanDecimals: 6, totalAssetsRaw: "1000000", totalSupplyRaw: "1000000",
+      idleAssetsRaw: "0", reconciledAssetsRaw: "1000000", reconciliationResidualRaw: "0",
+      codeHashes: {}, selectorsRead: [],
+      markets: [{
+        account: address("1"), adapter: null, morpho: address("3"), marketId: word("4"),
+        loanToken: address("2"), collateralToken: address("0"), oracle: address("0"), irm: address("5"), lltvRaw: "0",
+        supplySharesRaw: "1000000", positionBorrowSharesRaw: "0", positionCollateralRaw: "0",
+        marketSupplyAssetsRaw: "1000000", marketSupplySharesRaw: "1000000",
+        marketBorrowAssetsRaw: "900000", marketBorrowSharesRaw: "900000",
+        marketLastUpdateSec: acquiredAtSec, marketFeeRaw: "0", includedAssetsRaw: "1000000",
+        accruedMethod: "morpho-blue-expected-balances", collateralMode: "unsecured",
+      }],
+    }],
+  });
+}
+
+/** Move a book and its pins back by more than its age budget; its content stays the same. */
+function expireLenderBook(book: Extract<LenderBookObservation, { status: "ok" }>): LenderBookObservation {
+  const back = (sec: number) => sec - book.maxAgeSec - 86_400;
+  return sealLenderBook({
+    ...book, acquiredAtSec: back(book.acquiredAtSec),
+    deployments: book.deployments.map((deployment) => ({
+      ...deployment, pin: { ...deployment.pin, timestampSec: back(deployment.pin.timestampSec) },
+      markets: deployment.markets.map((market) => ({ ...market, marketLastUpdateSec: back(market.marketLastUpdateSec) })),
+    })),
+  });
+}
+
+/**
+ * Rounds in which no asset feeds another, so losing one round's routes together
+ * reads the same for each of its assets as losing that asset's routes alone.
+ */
+function independentRounds(assetIds: readonly string[], compiledAssets: readonly V9AssetFactsV3[]): string[][] {
+  const upstreamById = new Map(assetIds.map((id) => [id, collectDependencyClosure(new Set([id]), compiledAssets, false)]));
+  const rounds: string[][] = [];
+  for (const id of assetIds) {
+    const round = rounds.find((members) => members.every((member) =>
+      !upstreamById.get(id)!.has(member) && !upstreamById.get(member)!.has(id)));
+    if (round) round.push(id); else rounds.push([id]);
+  }
+  return rounds;
+}
+
+/** Sweep 11: lose one evidence class at a time from adverse measured evidence. */
+async function runEvidenceLossSweeps(
+  captured: Readonly<SafetyScoreV9CompilerInput>,
+  isCapture: boolean,
+  evaluate: (input: Readonly<SafetyScoreV9CompilerInput>) => Promise<Pipeline>,
+): Promise<SweepOutcome[]> {
+  const { clockSec } = captured;
+  const lenderIds = captured.activeAssetIds.filter((id) => supportsLenderBookObservation(ACTIVE_META_BY_ID.get(id)?.liveReservesConfig));
+  const input = isCapture ? captured : rebuildInput(captured, {
+    dexLiqMap: Object.fromEntries(captured.activeAssetIds.map((id) => [id, makeSweepDexRow(
+      id, clockSec, { kind: "fiat", currency: "USD", assetKeys: ["fiat:USD"] }, 0.02, { confidence: "low", executionCostBps: 195 },
+    )])),
+    // Without live rows the reviewed books, and the authored bounds that name them, are in use.
+    // A lender book speaks only through the live parent-token claim it breaks down.
+    liveReserveMap: Object.fromEntries(lenderIds.map((id) => [id, ACTIVE_META_BY_ID.get(id)!.reserves!])),
+    liveReserveProvenanceMap: Object.fromEntries(lenderIds.map((id) => [id,
+      { source: "morpho-lender-book", fetchedAt: clockSec - 100, lenderBookObservation: makeAdverseLenderBook(id, clockSec) }])),
+  });
+  const baseline = await evaluate(input);
+  const factsById = (pipeline: Pipeline) => new Map(pipeline.compiledFacts.assets.map((asset) => [asset.assetId, asset]));
+
+  const measure = async (
+    name: string,
+    itemsHeld: (asset: V9AssetFactsV3) => number,
+    isWitness: (assetId: string) => boolean,
+    losses: readonly { assetIds: ReadonlySet<string>; evaluateLoss: () => Promise<Pipeline> }[],
+  ): Promise<SweepOutcome> => {
+    const outcome: SweepOutcome = {
+      name, advisory: true, mutatedAssets: 0, mutatedRoutes: 0, baselineWitnesses: 0, movedAssets: 0, checkedAssets: 0,
+      scoreRises: [], preCapRises: [], inheritableRises: [], newQuarantines: [], violations: [],
+      pillarRises: { exit: [], backing: [], control: [] },
+    };
+    const before = factsById(baseline);
+    const moved = new Set<string>();
+    const inputsBefore = new Map(baseline.evaluatedSet.assets.map((asset) => [asset.assetId, asset.scoreInput.pillars]));
+    for (const { assetIds, evaluateLoss } of losses) {
+      const pipeline = await evaluateLoss();
+      const after = factsById(pipeline);
+      const lost = [...assetIds].filter((id) => {
+        const left = before.get(id), right = after.get(id);
+        if (!left || !right || itemsHeld(right) >= itemsHeld(left)) return false;
+        outcome.mutatedRoutes! += itemsHeld(left) - itemsHeld(right);
+        return true;
+      });
+      outcome.mutatedAssets += lost.length;
+      outcome.baselineWitnesses! += lost.filter(isWitness).length;
+      const round = summarizeSweep(name, lost.length, baseline, pipeline, { sameFixedInput: false });
+      const tag = (entry: string) => assetIds.has(entry.split(":")[0]!) ? entry : `${entry}@downstream`;
+      outcome.checkedAssets = round.checkedAssets;
+      outcome.scoreRises.push(...round.scoreRises.map(tag));
+      outcome.preCapRises.push(...round.preCapRises.map(tag));
+      outcome.inheritableRises.push(...round.inheritableRises.map(tag));
+      outcome.newQuarantines.push(...round.newQuarantines);
+      outcome.violations.push(...round.violations);
+      for (const { assetId, scoreInput } of pipeline.evaluatedSet.assets) {
+        for (const pillar of V9_QUALITY_PILLARS) {
+          const left = inputsBefore.get(assetId)?.[pillar].score ?? null, right = scoreInput.pillars[pillar].score;
+          if (left !== right) moved.add(assetId);
+          if (left !== null && right !== null && right > left) outcome.pillarRises![pillar].push(tag(`${assetId}:${left}->${right}`));
+        }
+      }
+    }
+    outcome.movedAssets = moved.size;
+    if (!outcome.mutatedAssets || !outcome.baselineWitnesses || !outcome.movedAssets) {
+      throw new Error(`${name} is vacuous: lost evidence on ${outcome.mutatedAssets} asset(s), ${outcome.baselineWitnesses} with an adverse baseline, and moved ${outcome.movedAssets}`);
+    }
+    return outcome;
+  };
+
+  const dexRoutes = (asset: V9AssetFactsV3) => asset.exitRoutes.filter((route) => route.routeFamily === "dex-amm" || route.routeFamily === "dex-orderbook").length;
+  const wasAdverse = (pillar: V9QualityPillar) => {
+    const scores = new Map(baseline.evaluatedSet.assets.map((asset) => [asset.assetId, asset.scoreInput.pillars[pillar].score]));
+    return (id: string) => (scores.get(id) ?? 100) < 50;
+  };
+  const routed = baseline.compiledFacts.assets.filter((asset) => dexRoutes(asset) > 0).map((asset) => asset.assetId);
+  const dexLoss = await measure("dex-route-loss-per-asset", dexRoutes, wasAdverse("exit"),
+    independentRounds(routed, baseline.compiledFacts.assets).map((round) => ({
+      assetIds: new Set(round),
+      evaluateLoss: () => evaluate(rebuildInput(input, { dexLiqMap: {
+        ...input.dexLiqMap,
+        ...Object.fromEntries(round.map((id) => [id, makeLostDexRow(input.dexLiqMap[id]!.updatedAt!, { deploymentCensusUnavailable: 1 })])),
+      } })),
+    })));
+
+  const admittedBook = (asset: V9AssetFactsV3) => Number(asset.lenderBook?.observation?.status === "ok" &&
+    (asset.lenderBook.status.observationState === "known" || asset.lenderBook.status.observationState === "bounded-unknown"));
+  const provenance = Object.fromEntries(Object.entries(input.liveReserveProvenanceMap).map(([id, row]) => [id,
+    row.lenderBookObservation?.status === "ok" ? { ...row, lenderBookObservation: expireLenderBook(row.lenderBookObservation) } : row]));
+  const allIds = new Set(input.activeAssetIds);
+  const bookExpiry = await measure("lender-book-expiry", admittedBook, wasAdverse("backing"),
+    [{ assetIds: allIds, evaluateLoss: () => evaluate(rebuildInput(input, { liveReserveProvenanceMap: provenance })) }]);
+
+  const knownBounds = (asset: V9AssetFactsV3) =>
+    (asset.reserveBoundFacts ?? []).filter((fact) => fact.status.observationState === "known").length;
+  const boundExpiry = await measure("reserve-bound-expiry", knownBounds, wasAdverse("backing"), [{
+    assetIds: allIds,
+    evaluateLoss: async () => {
+      // Authored bounds have no input seam. Date them back in the loaded registry, then restore it.
+      const authored = structuredClone(reserveBoundRegistry.assets);
+      const dateBack = (node: unknown, asOfSec: number): void => {
+        if (node === null || typeof node !== "object") return;
+        for (const [key, value] of Object.entries(node)) {
+          // A fact repeats its snapshot time in its scope, amounts and coverage.
+          if (value === asOfSec) (node as Record<string, unknown>)[key] = asOfSec - 3 * 366 * 86_400;
+          else dateBack(value, asOfSec);
+        }
+      };
+      for (const facts of Object.values(reserveBoundRegistry.assets)) for (const fact of facts) dateBack(fact, fact.asOfSec);
+      try {
+        return await evaluate(input);
+      } finally {
+        Object.assign(reserveBoundRegistry.assets, authored);
+      }
+    },
+  }]);
+  return [dexLoss, bookExpiry, boundExpiry];
+}
+
 async function main(): Promise<void> {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
     options: {
       capture: { type: "string" },
       extended: { type: "boolean" },
+      "only-extended": { type: "boolean" },
       json: { type: "boolean" },
     },
   });
@@ -846,7 +1137,7 @@ async function main(): Promise<void> {
 
   const sweeps: SweepOutcome[] = [];
   const capture = typeof values.capture === "string" ? loadCaptureInput(values.capture) : null;
-  const extended = values.extended === true;
+  const mode = values["only-extended"] === true ? "extended-only" : values.extended === true ? "all" : "gating";
   const distributions: Distribution[] = capture ? ["skewed"] : ["skewed", "uniform"];
   for (const distribution of distributions) {
     const input = capture ?? {
@@ -855,7 +1146,7 @@ async function main(): Promise<void> {
       laneIncidentCertificates: undefined,
       laneEmitterDescriptors: undefined,
     };
-    for (const sweep of await runSweeps(input, distribution, extended)) {
+    for (const sweep of await runSweeps(input, distribution, mode, capture !== null)) {
       sweeps.push({ ...sweep, name: capture ? sweep.name : `${distribution}/${sweep.name}` });
     }
   }
@@ -869,8 +1160,12 @@ async function main(): Promise<void> {
     for (const s of sweeps) {
       const routeDetail = s.mutatedRoutes === undefined ? "" : ` routes=${s.mutatedRoutes}`;
       process.stdout.write(
-        `${s.name}: mutated=${s.mutatedAssets}${routeDetail} checked=${s.checkedAssets} scoreRises=${s.scoreRises.length} preCapRises=${s.preCapRises.length} inheritableRises=${s.inheritableRises.length} newQuarantines=${s.newQuarantines.length} violations=${s.violations.length}${s.advisory ? " advisory" : ""}\n`,
+        `${s.name}: mutated=${s.mutatedAssets}${routeDetail} checked=${s.checkedAssets} scoreRises=${s.scoreRises.length} preCapRises=${s.preCapRises.length} inheritableRises=${s.inheritableRises.length} newQuarantines=${s.newQuarantines.length} violations=${s.violations.length}${s.baselineWitnesses === undefined ? "" : ` baselineWitnesses=${s.baselineWitnesses} moved=${s.movedAssets}`}${s.advisory ? " advisory" : ""}\n`,
       );
+      for (const pillar of s.pillarRises ? V9_QUALITY_PILLARS : []) {
+        const rises = s.pillarRises![pillar];
+        process.stdout.write(`  ${pillar}Rises=${rises.length}${rises.length > 0 ? `: ${rises.slice(0, 15).join(", ")}` : ""}\n`);
+      }
       if (s.scoreRises.length > 0) process.stderr.write(`  scoreRises: ${s.scoreRises.slice(0, 15).join(", ")}\n`);
       if (s.preCapRises.length > 0) process.stderr.write(`  preCapRises: ${s.preCapRises.slice(0, 15).join(", ")}\n`);
       if (s.inheritableRises.length > 0) process.stderr.write(`  inheritableRises: ${s.inheritableRises.slice(0, 15).join(", ")}\n`);
@@ -892,7 +1187,8 @@ async function main(): Promise<void> {
 async function runSweeps(
   captureInput: ReturnType<typeof loadCaptureInput>,
   distribution: Distribution,
-  extended: boolean,
+  mode: "gating" | "all" | "extended-only",
+  isCapture: boolean,
 ): Promise<SweepOutcome[]> {
   const runCandidateOnInput = async (
     fixedInput: Readonly<SafetyScoreV9CompilerInput>,
@@ -926,7 +1222,12 @@ async function runSweeps(
   const baseline = await runCandidate();
   runNegativeSelfTest(baseline);
 
-  const sweeps: SweepOutcome[] = [sweepCommonModeEvidence(baseline)];
+  const sweeps: SweepOutcome[] = [];
+  if (mode === "extended-only") {
+    await runExtendedSweeps();
+    return sweeps;
+  }
+  sweeps.push(sweepCommonModeEvidence(baseline));
 
   // Sweep 1: Whole-profile bridge review expiry across all assets with bridgeRouteRisk
   const expired = cloneMetaMap((_id, meta) =>
@@ -1302,75 +1603,8 @@ async function runSweeps(
       new Set([wrapperPair.parentId, wrapperPair.childId]),
     );
     const pairClockSec = pairSlice.clockSec;
-    const pairObservedAt = pairClockSec - 100;
-    const makePairDexRow = (
-      assetId: string,
-      output: { kind: "fiat"; currency: "USD"; assetKeys: string[] } | { kind: "tracked-stablecoin"; assetKeys: string[] },
-      completionRatio: number,
-      options: { confidence?: "high" | "medium" | "low"; executionCostBps?: number } = {},
-    ): NativeDexLiquidityRow => ({
-      updatedAt: pairObservedAt,
-      exitRouteObservations: [
-        {
-          routeId: `dex:wrapper-sweep:${assetId}`,
-          routeFamily: "dex-amm",
-          scope: {
-            kind: "chain-contract",
-            chain: "ethereum",
-            contractOrPoolId: `${assetId}:wrapper-sweep-pool`,
-            protocol: "sweep-fixture",
-          },
-          requestedNotionalUsd: 100_000,
-          settlementHorizonSec: 300,
-          maxCostBps: 200,
-          executableUsd: 100_000 * completionRatio,
-          completionRatio,
-          ...(options.executionCostBps === undefined ? {} : { executionCostBps: options.executionCostBps }),
-          output,
-          evidenceKind: "reserve-based-amm-simulation",
-          confidence: options.confidence ?? "high",
-          scoreEligible: true,
-          observedAt: pairObservedAt,
-          freshnessSeconds: pairClockSec - pairObservedAt,
-          commonModeKeys: ["chain:ethereum", "protocol:sweep-fixture"],
-          capacityCurve: [100_000, 1_000_000, 10_000_000, 100_000_000].map((notional) => ({
-            requestedNotionalUsd: notional,
-            maxCostBps: 200,
-            executableUsd: notional * completionRatio,
-            completionRatio,
-            ...(options.executionCostBps === undefined ? {} : { executionCostBps: options.executionCostBps }),
-          })),
-        },
-      ],
-      exitRouteObservationCoverage: {
-        status: "populated",
-        capabilityMatrixVersion: "p4a.4",
-        retainedPoolCount: 1,
-        observationCount: 1,
-        scoreEligibleObservationCount: 1,
-        scoreEligiblePoolCount: 1,
-        scoreEligibleCapabilityPoolCount: 1,
-        unsupportedPoolCount: 0,
-        evidenceCounts: { "reserve-based-amm-simulation": 1 },
-        unsupportedReasons: {},
-      },
-    });
-    const makeEmptyDexRow = (): NativeDexLiquidityRow => ({
-      updatedAt: pairObservedAt,
-      exitRouteObservations: [],
-      exitRouteObservationCoverage: {
-        status: "unknown",
-        capabilityMatrixVersion: "p4a.4",
-        retainedPoolCount: 0,
-        observationCount: 0,
-        scoreEligibleObservationCount: 0,
-        scoreEligiblePoolCount: 0,
-        scoreEligibleCapabilityPoolCount: 0,
-        unsupportedPoolCount: 0,
-        evidenceCounts: {},
-        unsupportedReasons: {},
-      },
-    });
+    const makePairDexRow = (assetId: string, ...rest: DexRowArgs) => makeSweepDexRow(assetId, pairClockSec, ...rest);
+    const makeEmptyDexRow = () => makeLostDexRow(pairClockSec - 100);
     const rebuildPairInput = (
       dexLiqMap: Record<string, NativeDexLiquidityRow>,
       overrides: Partial<SafetyScoreV9CompilerInput> = {},
@@ -1540,7 +1774,10 @@ async function runSweeps(
     );
   }
 
-  if (extended) {
+  if (mode === "all") await runExtendedSweeps();
+  return sweeps;
+
+  async function runExtendedSweeps(): Promise<void> {
     const baseInput = captureInput.fixedInput;
     const withoutBaseId = (): Omit<SafetyScoreV9CompilerInput, "baseInputGenerationId"> => {
       const { baseInputGenerationId: _generationId, ...rest } = baseInput;
@@ -1666,9 +1903,12 @@ async function runSweeps(
         { sameFixedInput: false, advisory: true },
       ),
     );
-  }
 
-  return sweeps;
+    // Sweep 11 does not depend on the chain distribution, so one pass covers it.
+    if (distribution === "skewed") {
+      sweeps.push(...await runEvidenceLossSweeps(baseInput, isCapture, (input) => runCandidateOnInput(input, undefined, isCapture)));
+    }
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

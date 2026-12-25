@@ -32,7 +32,7 @@ import { handleSafetyBadge, resetBadgeLogoCacheForTest } from "../badge";
 import { handleMcp } from "../mcp";
 import { handleResolve, resolveContractDeployment } from "../resolve";
 import { handleRiskCheck } from "../risk-check";
-import { buildDdrBlock, buildLiquidityBlock } from "../risk-check-assembly";
+import { buildDdrBlock, buildLiquidityBlock, buildPegBlock } from "../risk-check-assembly";
 import { summarizeRiskCheckFreshness } from "../risk-check-dependencies";
 import { resolveRoute } from "../../router";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
@@ -51,6 +51,7 @@ const USDC_ETH = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const USDC_ETH_CHECKSUM = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
 const USDT_ETH = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 
+const QUALIFIERS = { provisional: true, unknownPricedWeightShare: 0.55, gradeHold: { rawGrade: "A+", heldFromGenerationId: "gen-prev" } };
 function makeSafetyScoreCacheRows(nowSec: number, overrides?: { held?: boolean; buidlMode?: "post-cutover" | "pre-cutover-rated" }) {
   const base = makeReportCardsV9Response();
   const publishedAtSec = nowSec - 60;
@@ -67,7 +68,7 @@ function makeSafetyScoreCacheRows(nowSec: number, overrides?: { held?: boolean; 
     schemaVersion: 2, safetyScoreIdentity: identity, publicationResultDigest: resultDigest, asOfSec, publishedAtSec,
     expectedCount: overrides?.buidlMode ? 4 : 3,
     scores: {
-      "usdc-circle": { score: 88, grade: "A-", ratingStatus: "rated", partialEvidence: null },
+      "usdc-circle": { score: 88, grade: "A-", ratingStatus: "rated", partialEvidence: null, ...QUALIFIERS },
       "usdt-tether": { score: null, grade: null, ratingStatus: "pipeline-gap", partialEvidence: { reasonCode: "partial-evidence-pipeline-gap", excludedPillars: ["backing", "exit"], causes: ["A"] } },
       "dai-makerdao": { score: null, grade: "NR", ratingStatus: "not-rated", partialEvidence: null },
       ...(overrides?.buidlMode === "post-cutover"
@@ -310,7 +311,7 @@ function buildRiskCheckMockDb(nowSec: number, options?: {
     queryRows("FROM depeg_resolver_prediction_lock_state ls"),
     { match: "FROM depeg_resolver_publication_snapshots", first: null, rows: [] },
     { match: "FROM depeg_resolver_publication_snapshot_refs", first: null, rows: [] },
-    queryRows("SELECT *\n         FROM depeg_resolver_prediction_errata", options?.ddrErratum
+    queryRows("\n         FROM depeg_resolver_prediction_errata", options?.ddrErratum
         ? [{ id: 1, public_prediction_id: 42, incident_key: "inc-777", event_id: 777, assessment_id: 10, reason: "upstream_data_error", operator_note: "test erratum", replacement_assessment_id: null, replacement_row_hash: null, row_hash_before: "b".repeat(64), created_at: freshAt, created_by: "test" }]
         : []),
   ]);
@@ -372,7 +373,7 @@ function freezeNow(nowSec = NOW_SEC) {
 }
 const riskUrl = (query = "") => new URL(`https://api.pharos.watch/api/risk-check${query && "?"}${query}`);
 const hasSql = (sqls: string[], fragment: string) => sqls.some((sql) => sql.includes(fragment));
-const ERRATA_SQL = "SELECT *\n         FROM depeg_resolver_prediction_errata";
+const ERRATA_SQL = "\n         FROM depeg_resolver_prediction_errata";
 
 describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
   afterEach(() => vi.useRealTimers());
@@ -510,7 +511,7 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect([r.status, r.headers.get("Cache-Control"), r.headers.get("X-Safety-Score-Status")]).toEqual([200, "no-store", "held"]);
     const body = RiskCheckResponseSchema.parse(await r.json());
     expect(body.assets["usdc-circle"]).toMatchObject({
-      safety: { publicationStatus: "held", unavailableReason: "v9-publication-held" },
+      safety: { publicationStatus: "held", unavailableReason: "v9-publication-held", ...QUALIFIERS },
       peg: { pegScore: null, unavailableReason: "peg-analytics-missing-cache" },
       redemption: { score: 92 },
     });
@@ -594,6 +595,15 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(body.assets["usdc-circle"].redemption).toMatchObject({ score: null, capacitySemantics: "eventual-only", eventualRedeemabilityScore: 72, unavailableReason: "eventual-only" });
   });
 
+  it.each([
+    ["nominal", { priceSource: "protocol-par" }, {}, "price-nominal-reference"],
+    ["refused", { priceSource: "coingecko" }, { currentPriceUnavailable: true }, "price-unavailable"],
+  ])("withholds every price field of a %s quote", (_kind, quote, state, unavailableReason) => {
+    const scAsset = { ...quote, price: 1, priceConfidence: "high", priceObservedAt: 1, currentPeg: { currentDeviationBps: 0, ...state } } as never;
+    expect(buildPegBlock({ scAsset, pegCoin: undefined, stablecoinsUnavailableReason: null, pegAnalyticsUnavailableReason: null, activeDepeg: null, activeDepegsUnavailableReason: null, activeDepegRowUnreadable: false }))
+      .toMatchObject({ price: null, priceSource: null, priceConfidence: null, priceObservedAt: null, currentDeviationBps: null, unavailableReason });
+  });
+
   it("quarantines per asset on /api/risk-check: degraded stablecoins, one price producer, unreadable depeg rows, DEX admission", async () => {
     const nowSec = freezeNow();
     const freshAt = nowSec - 60;
@@ -613,7 +623,7 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     const body = RiskCheckResponseSchema.parse(await res.json());
     expect(body._meta.dependencies?.stablecoins).toMatchObject({ status: "degraded", reason: "filtered-malformed-entries" });
     expect(body.assets["usdc-circle"]).toMatchObject({
-      peg: { price: null, priceSource: "coingecko", priceObservedAt: freshAt, unavailableReason: "price-unavailable", activeDepeg: { eventId: 801, direction: "below" } },
+      peg: { price: null, priceSource: null, priceObservedAt: null, unavailableReason: "price-unavailable", activeDepeg: { eventId: 801, direction: "below" } },
       ddr: { unavailableReason: "no-ddr-row" },
       liquidity: { dexPriceUsd: 0.9999 },
     });

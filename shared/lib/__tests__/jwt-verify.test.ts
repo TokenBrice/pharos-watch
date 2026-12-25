@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import {
+  normalizeTeamDomain,
   verifyAccessJwt,
+  verifyAccessJwtClaims,
   verifyAccessJwtUserIdentity,
   _resetJwksCache,
 } from "@shared/lib/cloudflare-access-jwt";
@@ -127,31 +129,14 @@ describe("verifyAccessJwt", () => {
 
 
   describe("malformed tokens", () => {
-    it("rejects empty string", async () => {
-      expect(await verifyAccessJwt({ token: "", aud: AUD, teamDomain: TEAM_DOMAIN })).toBe(false);
-    });
-
-
-    it("rejects token with two parts", async () => {
-      expect(await verifyAccessJwt({ token: "abc.def", aud: AUD, teamDomain: TEAM_DOMAIN })).toBe(false);
-    });
-
-    it("rejects token with four parts", async () => {
-      expect(await verifyAccessJwt({ token: "a.b.c.d", aud: AUD, teamDomain: TEAM_DOMAIN })).toBe(false);
-    });
-
-    it("rejects token with invalid base64url header", async () => {
-      expect(await verifyAccessJwt({ token: "!!!.abc.def", aud: AUD, teamDomain: TEAM_DOMAIN })).toBe(false);
-    });
-
-    it("rejects token with header missing kid", async () => {
-      const { token } = makeJwtParts({ alg: "RS256" }, validClaims());
+    it.each([
+      ["empty string", ""], ["two parts", "abc.def"], ["four parts", "a.b.c.d"], ["invalid base64url header", "!!!.abc.def"],
+      ["header missing kid", makeJwtParts({ alg: "RS256" }, validClaims()).token],
+      ["header missing alg", makeJwtParts({ kid: "k1" }, validClaims()).token],
+    ])("rejects %s", async (_name, token) => {
+      const fetchMock = mockFetch([]);
       await expectRejected(token);
-    });
-
-    it("rejects token with header missing alg", async () => {
-      const { token } = makeJwtParts({ kid: "k1" }, validClaims());
-      await expectRejected(token);
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 
@@ -246,6 +231,26 @@ describe("verifyAccessJwt", () => {
         }),
       ).resolves.toEqual({ email: "operator@example.com", subject: "operator-subject" });
     });
+
+    it("returns normalized identity claims for user and service tokens, and null when unverified", async () => {
+      const claims = async (overrides: Record<string, unknown>) => {
+        const { token, jwk } = await makeSignedJwt(validHeader(), validClaims({ sub: "operator-1", ...overrides }));
+        mockFetch([{ match: () => true, body: { keys: [jwk] } }]);
+        return verifyAccessJwtClaims({ token, aud: AUD, teamDomain: TEAM_DOMAIN });
+      };
+
+      await expect(claims({ email: " Operator@Example.com " }))
+        .resolves.toEqual({ email: "operator@example.com", sub: "operator-1", commonName: null });
+      await expect(claims({ email: undefined, sub: "", common_name: "client.access" }))
+        .resolves.toEqual({ email: null, sub: null, commonName: "client.access" });
+      await expect(claims({ aud: "other-audience" })).resolves.toBeNull();
+    });
+
+    it("normalizes Access team URLs without accepting spoofed hosts", () => {
+      expect(normalizeTeamDomain(" pharos-test ")).toBe("pharos-test");
+      expect(normalizeTeamDomain("https://pharos-test.cloudflareaccess.com/")).toBe("pharos-test");
+      for (const u of ["https://pharos-test.cloudflareaccess.com.evil.com", "https://a.b.cloudflareaccess.com", "https://[invalid"]) expect(normalizeTeamDomain(u)).toBe(u);
+    });
   });
 
 
@@ -256,10 +261,18 @@ describe("verifyAccessJwt", () => {
       await expectRejected(token);
     });
 
-    it("returns false when JWKS returns non-200", async () => {
-      mockFetch([{ match: () => true, body: "not found", status: 404 }]);
-      const { token } = makeJwtParts(validHeader(), validClaims());
+    it.each([
+      ["non-200", 404, (keys: string) => keys, true], ["oversized", 200, (keys: string) => keys + " ".repeat(65_536), true],
+      ["schema-invalid", 200, () => '{"keys":[{"kid":"test-kid-1"}]}', false], ["keyless", 200, () => "{}", false],
+    ] as const)("rejects a %s key set and releases an unread body", async (_name, status, body, cancelled) => {
+      const { token, jwk } = await makeSignedJwt(validHeader(), validClaims());
+      const cancel = vi.fn();
+      const stream = new ReadableStream({
+        start(c) { c.enqueue(new TextEncoder().encode(body(JSON.stringify({ keys: [jwk] })))); if (!cancelled) c.close(); }, cancel,
+      });
+      vi.stubGlobal("fetch", async () => new Response(stream, { status }));
       await expectRejected(token);
+      expect(cancel).toHaveBeenCalledTimes(cancelled ? 1 : 0);
     });
 
     it("returns false when JWKS has no matching kid", async () => {
@@ -268,40 +281,25 @@ describe("verifyAccessJwt", () => {
       await expectRejected(token);
     });
 
-    it("retries with a fresh JWKS fetch when the cached key set misses the token kid", async () => {
+    it("reads the key set again for an unlisted kid at most once per cooldown", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
       const old = await makeSignedJwt(validHeader({ kid: "old-kid" }), validClaims());
       const rotated = await makeSignedJwt(validHeader({ kid: "rotated-kid" }), validClaims());
-      const fetchMock = mockFetch([
-        {
-          match: () => true,
-          outcomes: [
-            { body: { keys: [old.jwk] } },
-            { body: { keys: [rotated.jwk] } },
-          ],
-        },
-      ]);
-
-      expect(await verifyAccessJwt({ token: old.token, aud: AUD, teamDomain: TEAM_DOMAIN })).toBe(true);
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-
-      expect(await verifyAccessJwt({ token: rotated.token, aud: AUD, teamDomain: TEAM_DOMAIN })).toBe(true);
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(fetchMock).toHaveBeenNthCalledWith(
-        1,
-        JWKS_URL,
-        expect.objectContaining({ signal: expect.any(AbortSignal) }),
-      );
-      expect(fetchMock).toHaveBeenNthCalledWith(
-        2,
-        JWKS_URL,
-        expect.objectContaining({ signal: expect.any(AbortSignal) }),
-      );
-    });
-
-    it("returns false when JWKS response has no keys array", async () => {
-      mockFetch([{ match: () => true, body: {} }]);
-      const { token } = makeJwtParts(validHeader(), validClaims());
-      await expectRejected(token);
+      const ecKey = { kid: "ec", kty: "EC", alg: "ES256" };
+      const fetchMock = mockFetch([{ match: () => true, outcomes: [
+        { body: { keys: [old.jwk] } }, new Error("network error"), { body: { keys: [ecKey, rotated.jwk] } },
+      ] }]);
+      const step = async (token: string, advanceMs: number, accepted: boolean, fetches: number) => {
+        vi.setSystemTime(Date.now() + advanceMs);
+        expect(await verifyAccessJwt({ token, aud: AUD, teamDomain: TEAM_DOMAIN })).toBe(accepted);
+        expect(fetchMock).toHaveBeenCalledTimes(fetches);
+      };
+      await step(old.token, 0, true, 1);
+      await step(rotated.token, 29_999, false, 1);
+      await step(rotated.token, 1, false, 2);
+      await step(rotated.token, 29_999, false, 2);
+      await step(old.token, 0, true, 2);
+      await step(rotated.token, 1, true, 3);
     });
   });
 

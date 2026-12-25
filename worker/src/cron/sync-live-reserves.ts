@@ -48,6 +48,7 @@ import {
   didReserveSyncAttemptBecomeAuthoritative,
 } from "../lib/live-reserves/store";
 import { createD1CostTracker } from "../lib/d1-cost";
+import { boundedWindowWait } from "../lib/d1-overload-retry";
 import { resolveReserveFeedReviews } from "../lib/reserve-feed-reviews";
 
 interface ReserveCoinQueueResult {
@@ -204,7 +205,7 @@ async function runReserveCoinQueue(args: {
         nextItemKey: coin.id,
         itemsDone: globalIndex,
         ...recoveryLeaseField(args.recovering),
-      });
+      }, boundedWindowWait(args.runStartedMs + args.budgetConfig.runBudgetMs));
       phaseTimings.stages.checkpoint += Date.now() - checkpointStartedMs;
       checkpointBoundaryAdvanced = true;
       counts.deferredCoins = args.orderedCoins.length - index;
@@ -318,7 +319,7 @@ async function runReserveCoinQueue(args: {
       nextItemKey: null,
       itemsDone: args.startIndex + args.orderedCoins.length,
       ...recoveryLeaseField(args.recovering),
-    });
+    }, boundedWindowWait(args.runStartedMs + args.budgetConfig.runBudgetMs));
     phaseTimings.stages.checkpoint += Date.now() - checkpointStartedMs;
   }
 
@@ -379,7 +380,7 @@ export async function syncLiveReserves(
         nextItemKey: checkpointResumeId,
         itemsDone: completedIndex + 1,
         ...recoveryLeaseField(checkpoint.state === "recovering"),
-      });
+      }, boundedWindowWait(runStartedMs + budgetConfig.runBudgetMs));
       checkpoint = { ...checkpoint, nextItemKey: checkpointResumeId, currentDomainAttemptId: null, itemsDone: completedIndex + 1 };
     }
   }

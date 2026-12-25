@@ -8,6 +8,8 @@ import type {
   D1QuotaThresholdState,
 } from "../types/status/d1-capacity";
 
+/** Per-statement cap. Source: https://developers.cloudflare.com/d1/platform/limits/ */
+export const D1_MAX_BOUND_PARAMETERS = 100;
 export const D1_PAID_MAX_DATABASE_SIZE_BYTES = 10_000_000_000;
 export const D1_CAPACITY_FORECAST_WINDOW_SEC = 30 * 24 * 60 * 60;
 const D1_CAPACITY_MIN_FORECAST_SPAN_SEC = 24 * 60 * 60;

@@ -42,3 +42,16 @@ jobs:
           languages: javascript-typescript
           config-file: ./.github/codeql/codeql-config.yml
       - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+
+  incident:
+    needs: codeql-analyze
+    # Alerts stay in code scanning and leave the job green; only a scan that did not finish opens this issue.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/upsert-incident-issue.yml
+    with:
+      key: codeql-scan
+      title: CodeQL scan did not run
+      outcome: ${{ needs.codeql-analyze.result == 'success' && 'success' || 'failure' }}

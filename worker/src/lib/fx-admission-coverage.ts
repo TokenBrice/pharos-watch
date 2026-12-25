@@ -15,6 +15,8 @@ const CACHE_KEY = "fx-reference-admission-coverage:v1";
 const second = z.number().int().positive();
 const coverageSchema = z.object({
   generation: z.string().min(1),
+  /** Generation of the publication that directly replaced this cohort, set in that publication's own batch. */
+  successor: z.string().min(1).optional(),
   currencies: z.record(z.string(), z.object({
     decisionAt: second,
     sessionOpenedAt: second,
@@ -30,10 +32,23 @@ function parseCoverage(value: string | undefined) {
   return json.ok ? coverageSchema.safeParse(json.value).data ?? null : null;
 }
 
-/** The publisher supplies the predecessor seen in the same transaction as its successful cache CAS. */
+/**
+ * Runs in the publisher's batch before its supply write and marks the coverage of the cohort being replaced.
+ * A replayed batch finds its own cohort, matches nothing and keeps the first attempt's mark, so the
+ * predecessor is proven by generation and never guessed from its age.
+ */
+export function prepareFxAdmissionSuccessor(db: D1Database, generation: string): D1PreparedStatement {
+  return db.prepare(`
+    UPDATE cache SET value = json_set(value, '$.successor', ?) WHERE key = ? AND EXISTS (
+      SELECT 1 FROM cache AS base WHERE base.key = 'stablecoins' AND base.updated_at = cache.updated_at
+        AND CASE WHEN json_valid(base.value) THEN json_extract(base.value, '$.fxAdmissionCoverageGeneration') END
+          = CASE WHEN json_valid(cache.value) THEN json_extract(cache.value, '$.generation') END)
+  `).bind(generation, CACHE_KEY);
+}
+
+/** Continuity needs the coverage row whose recorded successor is this generation; otherwise it is unknown. */
 export async function recordFxAdmissionCoverage(
-  db: D1Database, assets: readonly StablecoinData[], generationAt: number, previousAt: number | null,
-  generation: string, previousGeneration: string | null,
+  db: D1Database, assets: readonly StablecoinData[], generationAt: number, generation: string,
   legacyOptions?: {
     state: FxRateState | null;
     decisionAt: number;
@@ -41,8 +56,8 @@ export async function recordFxAdmissionCoverage(
     pegs?: ReadonlySet<string>;
   },
 ): Promise<void> {
-  const priorRow = await getCache(db, CACHE_KEY);
-  const prior = priorRow && priorRow.updatedAt === previousAt ? parseCoverage(priorRow.value) : null;
+  const stored = parseCoverage((await getCache(db, CACHE_KEY))?.value);
+  const prior = stored?.successor === generation ? stored : null;
   const currencies: Coverage["currencies"] = {};
   const originalClocks = legacyOptions && !legacyOptions.pegs ? new Map(assets.map((asset) => [asset.id, asset.priceObservedAt])) : undefined;
   for (const asset of assets) {
@@ -76,7 +91,7 @@ export async function recordFxAdmissionCoverage(
     }
     const current = currencies[currency];
     if (current && (current.missingSince === null || !admitted)) continue;
-    const previous = prior && prior.generation === previousGeneration ? prior.currencies[currency] : null;
+    const previous = prior?.currencies[currency];
     const since = previous?.missingSince;
     const continuous = previous && since != null && since >= session.sessionOpenedAtSec &&
       previous.sessionOpenedAt === session.sessionOpenedAtSec && previous.decisionAt <= decisionAt &&

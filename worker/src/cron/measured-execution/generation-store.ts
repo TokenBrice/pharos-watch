@@ -1,4 +1,4 @@
-import { executeAtomicBatch } from "../../lib/db";
+import { executeAtomicBatch, runFencedBestEffort } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { parseJson } from "../../lib/json-parse";
 export const DEX_MEASURED_TARGET_SURFACE = "dex-measured-execution-targets";
@@ -263,14 +263,14 @@ export async function loadSupersededQuoteGenerations(input: {
 
 export async function markGenerationFailed(db: D1Database, surface: string, id: string, reason: string): Promise<void> {
   try {
-    await db
-      .prepare(
+    await runFencedBestEffort(
+      db.prepare(
         `UPDATE surface_publication_generations
        SET state = 'failed', failure_reason = ?
        WHERE surface = ? AND generation_id = ? AND state IN ('candidate', 'validated')`,
-      )
-      .bind(reason.slice(0, 500), surface, id)
-      .run();
+      ).bind(reason.slice(0, 500), surface, id),
+      "failure-marking",
+    );
   } catch {
     // The original publication error remains authoritative.
   }

@@ -51,7 +51,8 @@ export async function loadPredictionErrata(
   const readRows = async (whereSql: string, binds: unknown[]) => {
     const result = await db
       .prepare(
-        `SELECT *
+        `SELECT id, public_prediction_id, incident_key, event_id, assessment_id, reason, operator_note,
+                replacement_assessment_id, replacement_row_hash, row_hash_before, created_at, created_by
          FROM depeg_resolver_prediction_errata
          ${whereSql}
          ORDER BY created_at DESC, id DESC`,

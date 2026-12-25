@@ -1239,10 +1239,7 @@ describe("computeDepegResolver", () => {
       outcomes.push(sealed);
       return sealed;
     });
-    const result = await computeDepegResolver({
-      db, runAt: NOW_SEC, storeContracts: stores,
-      stablecoinsCacheSafe: true, depegPipelineHealthy: true,
-    });
+    const result = await runResolver(db, stores);
     const metadata = JSON.parse(result.metadata ?? "{}");
     expect(result.itemCount).toBe(1);
     expect(metadata.repairRequiredEvents).toEqual([
@@ -1252,6 +1249,13 @@ describe("computeDepegResolver", () => {
     expect(stores.sealPublicNoCall).toHaveBeenCalledWith(db, expect.objectContaining({ eventId: 43 }));
     expect(db.getHistory().some((entry) => entry.sql.includes("INSERT INTO worker_repair_tasks"))).toBe(true);
     expect(readDdrSnapshotPayload(db).rows.map((row: { eventId: number }) => row.eventId)).toEqual([43]);
+
+    // The first run emptied the shared policy-universe array.
+    events.push(activeEvent({ started_at: startedAt }));
+    const held = await runResolver(db, stores, { stablecoinsCacheSafe: false });
+    expect(JSON.parse(held.metadata!)).toMatchObject({
+      reason: "stablecoins-cache-unsafe", repairRequiredEvents: metadata.repairRequiredEvents,
+    });
   });
 
   it("alerts once per newly quarantined event id and never re-alerts the same id", async () => {
@@ -1286,19 +1290,8 @@ describe("computeDepegResolver", () => {
             entry.sql.includes("INSERT INTO cache") && String(entry.binds[0]).startsWith(keyPrefix),
         );
 
-    const runOptions = {
-      runAt: NOW_SEC,
-      slot: "quarter-hour" as const,
-      stablecoinsCacheSafe: true,
-      depegPipelineHealthy: true,
-    };
-
     const firstDb = quarantineDb(null);
-    const firstResult = await computeDepegResolver({
-      db: firstDb,
-      ...runOptions,
-      storeContracts: quarantiningStores([42]),
-    });
+    const firstResult = await runResolver(firstDb, quarantiningStores([42]));
     expect(firstResult.status).not.toBe("degraded");
     const firstMetadata = JSON.parse(firstResult.metadata ?? "{}") as {
       repairRequiredEventCount?: number;
@@ -1316,21 +1309,13 @@ describe("computeDepegResolver", () => {
 
     // Second run with the same id: no re-alert, marker untouched.
     const secondDb = quarantineDb("[42]");
-    await computeDepegResolver({
-      db: secondDb,
-      ...runOptions,
-      storeContracts: quarantiningStores([42]),
-    });
+    await runResolver(secondDb, quarantiningStores([42]));
     expect(cacheWrites(secondDb, "cron:event:")).toHaveLength(0);
     expect(cacheWrites(secondDb, "ddr:quarantine-alerted-event-ids")).toHaveLength(0);
 
     // Third run with an additional new id: alerts for the new id only.
     const thirdDb = quarantineDb("[42]");
-    await computeDepegResolver({
-      db: thirdDb,
-      ...runOptions,
-      storeContracts: quarantiningStores([42, 43]),
-    });
+    await runResolver(thirdDb, quarantiningStores([42, 43]));
     const thirdAlert = cacheWrites(thirdDb, "cron:event:compute-depeg-resolver:quarantine-repair-required");
     expect(thirdAlert).toHaveLength(1);
     expect(String(thirdAlert[0].binds[1])).toContain("#43");

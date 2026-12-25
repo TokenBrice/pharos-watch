@@ -25,7 +25,7 @@ Keep generated artifacts with their owning source changes and use `npm run check
 
 Use `npm run check:pr -- --json` for local outcomes. Dirty or limited runs report `incomplete` unless a check failed.
 
-The local runner executes the secret, docs, static and selected-test leaves. CI-owned lanes include the classifier-selected `pages-artifact` lane: GitHub runs it on a dedicated runner and keeps it required, while the local summary shows it as `deferred-to-ci`. Add `--with-pages` for local Pages build/size/SEO diagnosis. Measured coverage is not a PR/local lane; use `CRITICAL_COVERAGE_RATCHET_ALL=1 npm run coverage:critical` directly for the weekly-equivalent measurement when changing coverage floors.
+The local runner executes the secret, docs, static and selected-test leaves. CI-owned lanes include the classifier-selected `pages-artifact` lane: GitHub runs it on a dedicated runner and keeps it required, while the local summary shows it as `deferred-to-ci`. Add `--with-pages` for local Pages build/size/SEO diagnosis.
 
 When CI fails, collect **every failed leaf**, reproduce narrowly, fix all causal defects in one revision, rerun focused checks, then push once. Use the [workflow incident runbook](./runbooks/workflow-incidents.md) for remote evidence and incident handling.
 
@@ -495,7 +495,7 @@ Apply these rules to new and edited tests:
 
 ## Coverage
 
-`npm test -- --coverage` produces V8 text/LCOV evidence; there is no full-suite percentage gate. PRs enforce ownership completeness and uninstrumented adaptive execution. Weekly/manual `all-critical-ratchet` is the sole measured gate for the full derived critical-owner source set.
+`npm test -- --coverage` produces V8 text/LCOV evidence; there is no full-suite percentage gate. PRs enforce ownership completeness; the advisory `critical-coverage` job measures touched critical sources with their importing tests only. Weekly/manual `all-critical-ratchet` is the sole measured gate.
 
 ### Critical Coverage Gate
 

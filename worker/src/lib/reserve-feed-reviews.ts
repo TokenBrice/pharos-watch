@@ -140,7 +140,7 @@ export async function matchReserveFeedReview(
     || failure.lastError?.includes("future-portfolio-timestamp")) return null;
   if (failure.adapterKey !== review.adapterKey || failure.failureCategory !== review.failureCategory) return null;
   // Exact warning set prevents a new fatal condition inheriting an old review.
-  if (failure.warningCodes.length !== review.warningCodes.length
+  if (failure.warningCodes === null || failure.warningCodes.length !== review.warningCodes.length
     || failure.warningCodes.some((code) => !review.warningCodes.includes(code))) return null;
   if (review.failureCategory === null && (failure.status === "error" || failure.lastError !== null
     || state.lastAttemptedAt == null || state.lastSuccessAt !== state.lastAttemptedAt

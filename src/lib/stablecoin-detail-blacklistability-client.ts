@@ -1,6 +1,13 @@
 import { SEVERITY_TONE_CLASS, type SeverityTone } from "@/lib/severity-tone";
 import type { StablecoinLink } from "@shared/types/stablecoin-meta-primitives";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import {
+  FREEZE_STATUS_KEYS,
+  FREEZE_STATUS_TAXONOMY,
+  isBlacklistStatus,
+  normalizeFreezeStatusFromReview,
+  type FreezeStatusKey,
+} from "@shared/lib/classification/freeze";
 import { isRecord, stringValue } from "@shared/lib/type-guards";
 import { readStablecoinLinks } from "@/lib/stablecoin-detail-links-client";
 
@@ -33,29 +40,28 @@ export interface BlacklistabilityClientSummary {
   reviewedAt: string | null;
 }
 
-// One freeze vocabulary across the dossier (the Freeze & seizure module, its
-// Evidence index chip and Access posture): every exposed state is amber, only
-// "Not freezable" is green.
-const STATUS_LABELS: Record<BlacklistabilityClientStatus, string> = {
-  freezable: "Freezable",
-  "not-freezable": "Not freezable",
-  possible: "Restrictable",
-  inherited: "Upstream freeze risk",
-};
+const CLIENT_STATUS_BY_KEY = {
+  direct: "freezable",
+  upstream: "inherited",
+  possible: "possible",
+  "none-known": "not-freezable",
+} as const satisfies Record<FreezeStatusKey, BlacklistabilityClientStatus>;
 
-const STATUS_TONES: Record<BlacklistabilityClientStatus, SeverityTone> = {
-  freezable: "caution",
-  "not-freezable": "ok",
-  possible: "caution",
-  inherited: "caution",
-};
+/**
+ * One freeze vocabulary across the dossier: the Freeze & seizure header badge
+ * and power station, its Evidence index chip and the Access posture row say
+ * the same words. "possible" (an admin pause or upgrade path, no
+ * holder-targeted freeze) reads "Restrictable", the transfer-review word for
+ * the same power, so the badge never says more than the prose. Every exposed
+ * state is amber; only "Not freezable" is green.
+ */
+export const FREEZE_STATUS_DISPLAY = Object.fromEntries(FREEZE_STATUS_KEYS.map((key) => {
+  const { badgeLabel, tone } = FREEZE_STATUS_TAXONOMY[key];
+  return [CLIENT_STATUS_BY_KEY[key], { label: badgeLabel, tone }];
+})) as Record<BlacklistabilityClientStatus, { label: string; tone: SeverityTone }>;
 
 function statusValue(value: unknown): BlacklistabilityClientStatus | null {
-  if (value === true) return "freezable";
-  if (value === false) return "not-freezable";
-  if (value === "possible") return "possible";
-  if (value === "inherited") return "inherited";
-  return null;
+  return isBlacklistStatus(value) ? CLIENT_STATUS_BY_KEY[normalizeFreezeStatusFromReview(value)] : null;
 }
 
 /**
@@ -150,8 +156,8 @@ export function projectBlacklistabilityClientSummary(
 
   return {
     status,
-    statusLabel: STATUS_LABELS[status],
-    statusToneClass: SEVERITY_TONE_CLASS[STATUS_TONES[status]].pill,
+    statusLabel: FREEZE_STATUS_DISPLAY[status].label,
+    statusToneClass: SEVERITY_TONE_CLASS[FREEZE_STATUS_DISPLAY[status].tone].pill,
     statusNote: describeFreezeControl(descriptor).note,
     evidence,
     basisLabel: sources.length > 0 ? "Sourced review" : sourceFreeRationale ? "Rationale only" : "Unsourced",

@@ -329,7 +329,7 @@ export function encodeMulticall3Aggregate3CallData(calls: readonly EvmMulticall3
   return `${MULTICALL3_AGGREGATE3_SELECTOR}${encodeUint256(32)}${encodeUint256(calls.length)}${offsets.join("")}${encodedCalls.join("")}` as `0x${string}`;
 }
 
-export function decodeMulticall3Aggregate3Result(
+function decodeMulticall3Aggregate3Result(
   result: `0x${string}`,
   labels: readonly string[],
 ): EvmMulticall3Result[] | null {
@@ -425,6 +425,13 @@ function demoteFailedDwellirAttempt(
   const demoted = demotedSupplementalRpcOriginsByRun.get(chainRpcs) ?? new Set<string>();
   demoted.add(origin);
   demotedSupplementalRpcOriginsByRun.set(chainRpcs, demoted);
+}
+
+/** Copy a run's routing with its current demotions; failures seen through the copy never reach the original. */
+export function forkChainRpcs(chainRpcs: Map<string, ChainRpcConfig>): Map<string, ChainRpcConfig> {
+  const fork = new Map(chainRpcs);
+  demotedSupplementalRpcOriginsByRun.set(fork, new Set(demotedSupplementalRpcOriginsByRun.get(chainRpcs)));
+  return fork;
 }
 
 /** Recent state is admitted only for the exact authenticated number/hash. */

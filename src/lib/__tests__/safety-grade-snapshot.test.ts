@@ -52,6 +52,9 @@ describe("toScoresLatestSnapshotRow", () => {
     }, AS_OF)).toEqual({
       grade: "A-", score: 81, dewsScore: 17, dewsBand: "WATCH", liquidityScore: null, asOfMs: Date.parse(AS_OF),
     });
+    expect(toScoresLatestSnapshotRow({
+      safetyGrade: "B+", safetyScore: 81, safetyDisplay: { provisional: true, gradeHold: { rawGrade: "A-", heldFromGenerationId: "g" } },
+    }, AS_OF)).toMatchObject({ grade: "B+", provisional: true, gradeHoldRawGrade: "A-" });
     // An unrated coin can still carry its DEWS and liquidity reads.
     expect(toScoresLatestSnapshotRow({ safetyGrade: "NR", liquidityScore: 0 }, AS_OF)).toMatchObject({
       grade: null, score: null, liquidityScore: 0,

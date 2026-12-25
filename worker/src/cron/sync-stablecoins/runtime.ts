@@ -1,6 +1,6 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import {
-  buildSyncMetadata,
+  createDegradedSyncResult,
   isSevereStalenessOverlapRepresentative,
   SEVERE_PRICE_STALENESS_RATIO,
   type PreviousStablecoinsCacheState,
@@ -83,12 +83,7 @@ function readAbortDetail(signal: AbortSignal | undefined): string {
 }
 
 export function abortResult(signal: AbortSignal | undefined, stage: string): CronResult {
-  return {
-    aborted: true,
-    status: "degraded",
-    itemCount: 0,
-    metadata: buildSyncMetadata({ reason: "aborted", stage, detail: readAbortDetail(signal) }),
-  };
+  return { aborted: true, ...createDegradedSyncResult(0, { reason: "aborted", stage, detail: readAbortDetail(signal) }) };
 }
 
 export function returnIfAborted(signal: AbortSignal | undefined, stage: string): CronResult | null {

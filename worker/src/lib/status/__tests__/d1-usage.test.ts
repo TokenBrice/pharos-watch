@@ -1,91 +1,64 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY } from "@shared/lib/operational-cache-keys";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import {
-  D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY,
+  D1_TABLES_WITHOUT_GROWTH_TRACKING,
   getD1UsageSummary,
   refreshD1CapacityMonitoring,
   refreshD1TableGrowthSnapshot,
 } from "../d1-usage";
 
-const CONFIG = {
-  accountId: "acct-123",
-  apiToken: "cf-token",
-  databaseId: "db-123",
-};
-
+const CONFIG = { accountId: "acct-123", apiToken: "cf-token", databaseId: "db-123" };
 const NOW = 1_712_600_000;
+const DAY_SEC = 86_400;
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function mockSuccessfulDatabaseInfo(result: Record<string, unknown> = {}) {
-  return {
-    match: "/d1/database/db-123",
-    body: {
-      success: true,
-      result: {
-        uuid: "db-123",
-        name: "stablecoin-db",
-        file_size: 1_589_248_000,
-        num_tables: 56,
-        region: "EEUR",
-        read_replication: {
-          mode: "disabled",
-        },
-        ...result,
-      },
-    },
-  };
-}
-
-function mockSuccessfulAnalytics(groups: Array<Record<string, unknown>> = []) {
-  return {
-    match: "/graphql",
-    body: {
-      data: {
-        viewer: {
-          accounts: [{
-            d1AnalyticsAdaptiveGroups: groups,
-          }],
-        },
-      },
-    },
-  };
-}
+const databaseInfo = (body: unknown) => ({ match: "/d1/database/db-123", body });
+const mockSuccessfulDatabaseInfo = (result: Record<string, unknown> = {}) => databaseInfo({
+  success: true,
+  result: {
+    uuid: "db-123", name: "stablecoin-db", file_size: 1_589_248_000, num_tables: 56, region: "EEUR",
+    read_replication: { mode: "disabled" }, ...result,
+  },
+});
+const analytics = (account: object, errors?: object[]) => ({ match: "/graphql", body: { errors, data: { viewer: { accounts: [account] } } } });
+const mockSuccessfulAnalytics = (groups: object[] = []) => analytics({ d1AnalyticsAdaptiveGroups: groups });
+const growthRow = (tableName: string, rowCount: unknown, patch: object = {}) => ({
+  tableName, rowCount, previousRowCount: null, rowCountDelta: null, oldestTimestamp: null, newestTimestamp: null, ...patch,
+});
+const growthSnapshot = (checkedAt: number, tables: object[] = []) => ({
+  checkedAt, utcDay: Math.floor(checkedAt / DAY_SEC) * DAY_SEC, previousCheckedAt: null, tables, topGrowers: [], failedTables: [],
+});
+const cacheRead = (snapshot: ReturnType<typeof growthSnapshot>) => ({
+  match: "SELECT value, updated_at FROM cache WHERE key = ?",
+  matchBinds: [D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY],
+  rows: [{ key: D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY, value: JSON.stringify({ version: 1, snapshot }), updated_at: snapshot.checkedAt }],
+});
+const cacheWrite = { match: "INSERT INTO cache (key, value, updated_at)", rows: [], runMeta: { changes: 1 } };
 
 const emptyGrowth = (window: string, windowSeconds: number) => ({
-  window,
-  windowSeconds,
-  sampleCount: 1,
-  spanHours: 0,
-  valid: false,
-  growthBytesPerDay: null,
+  window, windowSeconds, sampleCount: 1, spanHours: 0, valid: false, growthBytesPerDay: null,
 });
 
 describe("getD1UsageSummary", () => {
+  const idleQuota = {
+    observed24h: 0, projectedMonthly: 0, utilizationPercent: 0, thresholdState: "normal", crossedThresholdPercent: null, nextThresholdPercent: 80,
+  };
+  const unavailableQuota = {
+    observed24h: null, projectedMonthly: null, utilizationPercent: null, thresholdState: "unavailable",
+    crossedThresholdPercent: null, nextThresholdPercent: null,
+  };
   it("preserves the public summary shape for valid REST and GraphQL payloads", async () => {
     mockFetch([
       mockSuccessfulDatabaseInfo(),
       mockSuccessfulAnalytics([
-        {
-          sum: {
-            readQueries: 900_000,
-            writeQueries: 700_000,
-            rowsRead: 1_600_000_000,
-            rowsWritten: 1_500_000,
-          },
-        },
-        {
-          sum: {
-            readQueries: 42_012,
-            writeQueries: 9_241,
-            rowsRead: 33_139_670,
-            rowsWritten: 55_568,
-          },
-        },
+        { sum: { readQueries: 900_000, writeQueries: 700_000, rowsRead: 1_600_000_000, rowsWritten: 1_500_000 } },
+        { sum: { readQueries: 42_012, writeQueries: 9_241, rowsRead: 33_139_670, rowsWritten: 55_568 } },
       ]),
     ]);
 
@@ -159,337 +132,94 @@ describe("getD1UsageSummary", () => {
   });
 
   it("handles REST success with missing optional database fields intentionally", async () => {
-    mockFetch([
-      {
-        match: "/d1/database/db-123",
-        body: {
-          success: true,
-          result: {},
-        },
-      },
-      mockSuccessfulAnalytics([]),
-    ]);
+    mockFetch([databaseInfo({ success: true, result: {} }), mockSuccessfulAnalytics([])]);
 
     await expect(getD1UsageSummary(CONFIG, NOW)).resolves.toMatchObject({
-      databaseId: "db-123",
-      databaseName: null,
-      databaseSizeBytes: null,
-      numTables: null,
-      region: null,
-      readReplicationMode: null,
-      readQueries24h: 0,
-      writeQueries24h: 0,
-      rowsRead24h: 0,
-      rowsWritten24h: 0,
-      capacity: null,
+      databaseId: "db-123", databaseName: null, databaseSizeBytes: null, numTables: null, region: null, readReplicationMode: null,
+      readQueries24h: 0, writeQueries24h: 0, rowsRead24h: 0, rowsWritten24h: 0, capacity: null, tableGrowth: null,
       quota: {
-        rowsRead: {
-          observed24h: 0,
-          projectedMonthly: 0,
-          includedMonthlyAllowance: 25_000_000_000,
-          utilizationPercent: 0,
-          thresholdState: "normal",
-          crossedThresholdPercent: null,
-          nextThresholdPercent: 80,
-        },
-        rowsWritten: {
-          observed24h: 0,
-          projectedMonthly: 0,
-          includedMonthlyAllowance: 50_000_000,
-          utilizationPercent: 0,
-          thresholdState: "normal",
-          crossedThresholdPercent: null,
-          nextThresholdPercent: 80,
-        },
+        rowsRead: { ...idleQuota, includedMonthlyAllowance: 25_000_000_000 },
+        rowsWritten: { ...idleQuota, includedMonthlyAllowance: 50_000_000 },
       },
-      tableGrowth: null,
     });
   });
 
   it.each([
-    ["fails clearly when GraphQL returns errors", () => expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow("D1 analytics quota exceeded"), () => ({
-        match: "/graphql",
-        body: {
-          errors: [{ message: "D1 analytics quota exceeded" }],
-          data: {
-            viewer: {
-              accounts: [{
-                d1AnalyticsAdaptiveGroups: [],
-              }],
-            },
-          },
-        },
-      })],
-    ["keeps a present-but-null analytics metric unavailable instead of a zero-volume claim", () => expect(getD1UsageSummary(CONFIG, NOW)).resolves.toMatchObject({
-      readQueries24h: null,
-      writeQueries24h: null,
-      rowsRead24h: null,
-      rowsWritten24h: null,
-      quota: {
-        rowsRead: {
-          observed24h: null,
-          projectedMonthly: null,
-          utilizationPercent: null,
-          thresholdState: "unavailable",
-          crossedThresholdPercent: null,
-          nextThresholdPercent: null,
-        },
-        rowsWritten: {
-          observed24h: null,
-          projectedMonthly: null,
-          utilizationPercent: null,
-          thresholdState: "unavailable",
-          crossedThresholdPercent: null,
-          nextThresholdPercent: null,
-        },
-      },
-    }), () => mockSuccessfulAnalytics([{ sum: { readQueries: null, writeQueries: null, rowsRead: null, rowsWritten: null } }])],
-    ["fails clearly when GraphQL analytics nodes are missing", () => expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow(
-      "Cloudflare D1 analytics response was missing d1AnalyticsAdaptiveGroups",
-    ), () => ({ match: "/graphql", body: { data: { viewer: { accounts: [{}] } } } })],
-    ["fails clearly when GraphQL analytics metrics are malformed", () => expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow(
-      "Cloudflare D1 analytics sum.readQueries must be a finite number when present",
-    ), () => mockSuccessfulAnalytics([{ sum: { readQueries: "not-a-number" } }])],
-  ] as const)("%s", async (_title, assertion, response) => {
-    mockFetch([
-      mockSuccessfulDatabaseInfo(),
-      response(),
-    ]);
-
-    await assertion();
+    ["GraphQL returns errors", "D1 analytics quota exceeded", undefined, analytics({ d1AnalyticsAdaptiveGroups: [] }, [{ message: "D1 analytics quota exceeded" }])],
+    ["GraphQL analytics nodes are missing", "Cloudflare D1 analytics response was missing d1AnalyticsAdaptiveGroups", undefined, analytics({})],
+    ["GraphQL analytics metrics are malformed", "Cloudflare D1 analytics sum.readQueries must be a finite number when present", undefined,
+      mockSuccessfulAnalytics([{ sum: { readQueries: "not-a-number" } }])],
+    ["REST reports an unsuccessful envelope", "database token rejected", { success: false, errors: [{ message: "database token rejected" }] }],
+    ["Cloudflare returns invalid JSON", "Cloudflare D1 database info fetch failed: invalid JSON response", "not-json"],
+  ])("fails clearly when %s", async (_case, message, info, response = mockSuccessfulAnalytics()) => {
+    mockFetch([info ? databaseInfo(info) : mockSuccessfulDatabaseInfo(), response]);
+    await expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow(message);
   });
 
-  it("fails clearly when REST reports an unsuccessful envelope", async () => {
-    mockFetch([
-      {
-        match: "/d1/database/db-123",
-        body: {
-          success: false,
-          errors: [{ message: "database token rejected" }],
-        },
-      },
-      mockSuccessfulAnalytics([]),
-    ]);
-
-    await expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow("database token rejected");
+  it("keeps a present-but-null analytics metric unavailable instead of a zero-volume claim", async () => {
+    mockFetch([mockSuccessfulDatabaseInfo(),
+      mockSuccessfulAnalytics([{ sum: { readQueries: null, writeQueries: null, rowsRead: null, rowsWritten: null } }])]);
+    await expect(getD1UsageSummary(CONFIG, NOW)).resolves.toMatchObject({
+      readQueries24h: null, writeQueries24h: null, rowsRead24h: null, rowsWritten24h: null,
+      quota: { rowsRead: unavailableQuota, rowsWritten: unavailableQuota },
+    });
   });
 
-  it("fails clearly when Cloudflare returns invalid JSON", async () => {
-    mockFetch([
-      {
-        match: "/d1/database/db-123",
-        body: "not-json",
-      },
-      mockSuccessfulAnalytics([]),
-    ]);
-
-    await expect(getD1UsageSummary(CONFIG, NOW)).rejects.toThrow(
-      "Cloudflare D1 database info fetch failed: invalid JSON response",
-    );
-  });
   it.each([
     ["keeps", 50 * 3_600, true],
     ["drops", 50 * 3_600 + 1, false],
   ] as const)("%s a cached table-growth snapshot at the 50-hour age gate", async (_label, ageSec, expected) => {
-    mockFetch([
-      mockSuccessfulDatabaseInfo({ file_size: null }),
-      mockSuccessfulAnalytics([]),
-    ]);
-    const snapshot = {
-      checkedAt: NOW - ageSec,
-      utcDay: Math.floor((NOW - ageSec) / 86_400) * 86_400,
-      previousCheckedAt: null,
-      tables: [],
-      topGrowers: [],
-      failedTables: [],
-    };
-    const db = mockD1([{
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      matchBinds: [D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY],
-      rows: [{
-        key: D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY,
-        value: JSON.stringify({ version: 1, snapshot }),
-        updated_at: snapshot.checkedAt,
-      }],
-    }]);
-
-    const summary = await getD1UsageSummary(CONFIG, NOW, db);
-
+    mockFetch([mockSuccessfulDatabaseInfo({ file_size: null }), mockSuccessfulAnalytics([])]);
+    const snapshot = growthSnapshot(NOW - ageSec);
+    const summary = await getD1UsageSummary(CONFIG, NOW, mockD1([cacheRead(snapshot)]));
     expect(summary.tableGrowth).toEqual(expected ? snapshot : null);
   });
 });
 
-
 describe("refreshD1TableGrowthSnapshot", () => {
   it("records bounded per-table rows, deltas, timestamps, and top growers", async () => {
-    const previousSnapshot = {
-      version: 1,
-      snapshot: {
-        checkedAt: NOW - 86_400,
-        utcDay: NOW - 86_400,
-        previousCheckedAt: null,
-        tables: [
-          {
-            tableName: "cron_runs",
-            rowCount: 10,
-            previousRowCount: null,
-            rowCountDelta: null,
-            oldestTimestamp: NOW - 20_000,
-            newestTimestamp: NOW - 10_000,
-          },
-          {
-            tableName: "supply_history",
-            rowCount: 100,
-            previousRowCount: null,
-            rowCountDelta: null,
-            oldestTimestamp: NOW - 30_000,
-            newestTimestamp: NOW - 10_000,
-          },
-        ],
-        topGrowers: [],
-      },
-    };
+    const previous = growthSnapshot(NOW - DAY_SEC, [growthRow("cron_runs", 10), growthRow("supply_history", 100)]);
     const db = mockD1([
-      {
-        match: "INSERT INTO cache (key, value, updated_at)",
-        rows: [],
-        runMeta: { changes: 1 },
-      },
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY],
-        rows: [{
-          key: D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY,
-          value: JSON.stringify(previousSnapshot),
-          updated_at: NOW - 86_400,
-        }],
-      },
-      {
-        match: "FROM sqlite_master",
-        rows: [{ name: "cron_runs" }, { name: "supply_history" }],
-      },
-      {
-        match: 'FROM "cron_runs"',
-        rows: [{ row_count: 15, oldest_timestamp: NOW - 21_000, newest_timestamp: NOW - 1_000 }],
-      },
-      {
-        match: 'FROM "supply_history"',
-        rows: [{ row_count: 120, oldest_timestamp: NOW - 31_000, newest_timestamp: NOW - 500 }],
-      },
+      cacheWrite,
+      cacheRead(previous),
+      { match: "FROM sqlite_master", rows: [{ name: "cron_runs" }, { name: "supply_history" }] },
+      { match: 'FROM "cron_runs"', rows: [{ row_count: 15, oldest_timestamp: NOW - 21_000, newest_timestamp: NOW - 1_000 }] },
+      { match: 'FROM "supply_history"', rows: [{ row_count: 120, oldest_timestamp: NOW - 31_000, newest_timestamp: NOW - 500 }] },
     ]);
 
     await expect(refreshD1TableGrowthSnapshot(db, NOW)).resolves.toEqual({
-      checkedAt: NOW,
-      utcDay: Math.floor(NOW / 86_400) * 86_400,
-      previousCheckedAt: NOW - 86_400,
-      tables: [
-        {
-          tableName: "cron_runs",
-          rowCount: 15,
-          previousRowCount: 10,
-          rowCountDelta: 5,
-          oldestTimestamp: NOW - 21_000,
-          newestTimestamp: NOW - 1_000,
-        },
-        {
-          tableName: "supply_history",
-          rowCount: 120,
-          previousRowCount: 100,
-          rowCountDelta: 20,
-          oldestTimestamp: NOW - 31_000,
-          newestTimestamp: NOW - 500,
-        },
-      ],
+      ...growthSnapshot(NOW, [
+        growthRow("cron_runs", 15, { previousRowCount: 10, rowCountDelta: 5, oldestTimestamp: NOW - 21_000, newestTimestamp: NOW - 1_000 }),
+        growthRow("supply_history", 120, { previousRowCount: 100, rowCountDelta: 20, oldestTimestamp: NOW - 31_000, newestTimestamp: NOW - 500 }),
+      ]),
+      previousCheckedAt: NOW - DAY_SEC,
       topGrowers: [
         { tableName: "supply_history", rowCount: 120, rowCountDelta: 20 },
         { tableName: "cron_runs", rowCount: 15, rowCountDelta: 5 },
       ],
-      failedTables: [],
     });
     expect(db.getHistory().filter((entry) => entry.sql.includes("FROM \""))).toHaveLength(2);
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
   });
 
   it("uses the cached UTC-day snapshot to avoid rerunning measurement", async () => {
-    const cachedSnapshot = {
-      version: 1,
-      snapshot: {
-        checkedAt: NOW,
-        utcDay: Math.floor(NOW / 86_400) * 86_400,
-        previousCheckedAt: NOW - 86_400,
-        tables: [],
-        topGrowers: [],
-        failedTables: [],
-      },
-    };
-    const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY],
-        rows: [{
-          key: D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY,
-          value: JSON.stringify(cachedSnapshot),
-          updated_at: NOW,
-        }],
-      },
-    ]);
-
-    await expect(refreshD1TableGrowthSnapshot(db, NOW + 3_600)).resolves.toEqual(cachedSnapshot.snapshot);
+    const cached = growthSnapshot(NOW);
+    const db = mockD1([cacheRead(cached)]);
+    await expect(refreshD1TableGrowthSnapshot(db, NOW + 3_600)).resolves.toEqual(cached);
     expect(db.getHistory().some((entry) => entry.sql.includes("FROM sqlite_master"))).toBe(false);
     expect(() => db.assertAllMatchesUsed()).not.toThrow();
   });
 
   it("rejects malformed cached table-growth rows instead of returning cast data", async () => {
-    const db = mockD1([
-      {
-        match: "INSERT INTO cache (key, value, updated_at)",
-        rows: [],
-        runMeta: { changes: 1 },
-      },
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY],
-        rows: [{
-          key: D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY,
-          value: JSON.stringify({
-            version: 1,
-            snapshot: {
-              checkedAt: NOW,
-              utcDay: Math.floor(NOW / 86_400) * 86_400,
-              previousCheckedAt: null,
-              tables: [{
-                tableName: "supply_history",
-                rowCount: "poisoned",
-                previousRowCount: null,
-                rowCountDelta: null,
-                oldestTimestamp: null,
-                newestTimestamp: null,
-              }],
-              topGrowers: [],
-            },
-          }),
-          updated_at: NOW,
-        }],
-      },
-      {
-        match: "FROM sqlite_master",
-        rows: [],
-      },
-    ]);
-
-    await expect(refreshD1TableGrowthSnapshot(db, NOW)).resolves.toMatchObject({
-      checkedAt: NOW,
-      tables: [],
-      topGrowers: [],
-      failedTables: [],
-    });
+    const db = mockD1([cacheWrite, cacheRead(growthSnapshot(NOW, [growthRow("supply_history", "poisoned")])), { match: "FROM sqlite_master", rows: [] }]);
+    await expect(refreshD1TableGrowthSnapshot(db, NOW)).resolves.toEqual(growthSnapshot(NOW));
   });
 
   it.each([undefined, "invalid", "0", -1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1])(
     "marks malformed census counts as failed without losing valid zero (%s)",
     async (rowCount) => {
       const db = mockD1([
-        { match: "INSERT INTO cache (key, value, updated_at)", rows: [], runMeta: { changes: 1 } },
+        cacheWrite,
         { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
         { match: "FROM sqlite_master", rows: [{ name: "cron_runs" }, { name: "supply_history" }, { name: "cache" }] },
         { match: 'FROM "cron_runs"', rows: [], first: rowCount === undefined ? null : { row_count: rowCount } },
@@ -498,10 +228,7 @@ describe("refreshD1TableGrowthSnapshot", () => {
       ]);
       const snapshot = await refreshD1TableGrowthSnapshot(db, NOW);
       expect(snapshot?.failedTables).toEqual(["cron_runs"]);
-      expect(snapshot?.tables).toEqual([
-        { tableName: "supply_history", rowCount: 0, previousRowCount: null, rowCountDelta: null, oldestTimestamp: null, newestTimestamp: null },
-        { tableName: "cache", rowCount: 3, previousRowCount: null, rowCountDelta: null, oldestTimestamp: null, newestTimestamp: null },
-      ]);
+      expect(snapshot?.tables).toEqual([growthRow("supply_history", 0), growthRow("cache", 3)]);
       expect(() => db.assertAllMatchesUsed()).not.toThrow();
     },
   );
@@ -512,29 +239,8 @@ describe("refreshD1TableGrowthSnapshot census resilience", () => {
   const fixtures = createLatestSchemaFixtureTracker();
   afterEach(() => fixtures.closeAll());
 
-  const DAY_SEC = 86_400;
-
-  function cachedSnapshot(checkedAt: number, rowCount: number) {
-    const utcDay = Math.floor(checkedAt / DAY_SEC) * DAY_SEC;
-    return JSON.stringify({
-      version: 1,
-      snapshot: {
-        checkedAt,
-        utcDay,
-        previousCheckedAt: null,
-        tables: [{
-          tableName: "supply_history",
-          rowCount,
-          previousRowCount: null,
-          rowCountDelta: null,
-          oldestTimestamp: null,
-          newestTimestamp: null,
-        }],
-        topGrowers: [],
-      },
-    });
-  }
-
+  const cachedSnapshot = (checkedAt: number, rowCount: number) =>
+    JSON.stringify({ version: 1, snapshot: growthSnapshot(checkedAt, [growthRow("supply_history", rowCount)]) });
 
   it.each([false, true])("stops once the run is cancelled, publishing nothing (final table %s)", async (final) => {
     const { db, sqlite } = fixtures.open();
@@ -553,39 +259,13 @@ describe("refreshD1TableGrowthSnapshot census resilience", () => {
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache WHERE key = ?").get(D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY)).toEqual({ n: 0 });
   });
 
-  it("isolates a table measurement failure in the published snapshot", async () => {
-    const observedAt = 1_800_000_000;
-    const { db } = fixtures.open();
-    let failMeasurement = true;
-    const flakyDb = new Proxy(db, {
-      get(target, property, receiver) {
-        if (property !== "prepare") return Reflect.get(target, property, receiver);
-        return (sql: string) => {
-          const statement = target.prepare(sql);
-          if (!sql.includes('FROM "supply_history"')) return statement;
-          return new Proxy(statement, {
-            get(statementTarget, statementProperty, statementReceiver) {
-              if (statementProperty !== "first") {
-                return Reflect.get(statementTarget, statementProperty, statementReceiver);
-              }
-              return async () => {
-                if (failMeasurement) {
-                  failMeasurement = false;
-                  throw new Error("measurement failed");
-                }
-                return statementTarget.first();
-              };
-            },
-          });
-        };
-      },
-    }) as D1Database;
-
-    const snapshot = await refreshD1TableGrowthSnapshot(flakyDb, observedAt);
-
-    expect(snapshot?.checkedAt).toBe(observedAt);
-    expect(snapshot?.failedTables).toEqual(["supply_history"]);
-    expect(snapshot?.tables.some((row) => row.tableName === "supply_history")).toBe(false);
+  it("tracks or exempts every migrated table exactly once", async () => {
+    const { db, sqlite } = fixtures.open();
+    const snapshot = await refreshD1TableGrowthSnapshot(db, 1_800_000_000);
+    expect(snapshot?.failedTables).toEqual([]);
+    expect([...snapshot!.tables.map((row) => row.tableName), ...D1_TABLES_WITHOUT_GROWTH_TRACKING].sort()).toEqual(
+      sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()
+        .map((row) => (row as { name: string }).name).sort());
   });
 
   it("nulls deltas and excludes growers when the baseline is three days old", async () => {
@@ -606,27 +286,19 @@ describe("refreshD1TableGrowthSnapshot census resilience", () => {
     expect(snapshot?.topGrowers.some((row) => row.tableName === "supply_history")).toBe(false);
   });
 
-  it.each([null, undefined, "invalid", "0", -1, 0.5, NaN, Infinity])(
-    "rejects invalid row counts in a mixed SQLite census (%s)",
+  it.each([new Error("measurement failed"), null, undefined, "invalid", "0", -1, 0.5, NaN, Infinity])(
+    "isolates a failed or invalid table count in a mixed SQLite census (%s)",
     async (rowCount) => {
       const { db } = fixtures.open();
-      const invalidDb = new Proxy(db, {
-        get(target, property, receiver) {
-          if (property !== "prepare") return Reflect.get(target, property, receiver);
-          return (sql: string) => {
-            const statement = target.prepare(sql);
-            if (!sql.includes('FROM "supply_history"')) return statement;
-            return new Proxy(statement, {
-              get(statementTarget, statementProperty, statementReceiver) {
-                if (statementProperty !== "first") return Reflect.get(statementTarget, statementProperty, statementReceiver);
-                return async () => rowCount === undefined ? null : { row_count: rowCount };
-              },
-            });
-          };
-        },
-      }) as D1Database;
+      const first = async () => {
+        if (rowCount instanceof Error) throw rowCount;
+        return rowCount === undefined ? null : { row_count: rowCount };
+      };
+      const invalidDb = new Proxy(db, { get: (target, property, receiver) => property !== "prepare"
+        ? Reflect.get(target, property, receiver)
+        : (sql: string) => sql.includes('FROM "supply_history"') ? { first } : target.prepare(sql) }) as D1Database;
       const snapshot = await refreshD1TableGrowthSnapshot(invalidDb, 1_800_000_000);
-      expect(snapshot?.failedTables).toEqual(["supply_history"]);
+      expect(snapshot).toMatchObject({ checkedAt: 1_800_000_000, failedTables: ["supply_history"] });
       expect(snapshot?.tables.some((row) => row.tableName === "supply_history")).toBe(false);
       expect(snapshot?.tables.find((row) => row.tableName === "cron_runs")?.rowCount).toBe(0);
     },

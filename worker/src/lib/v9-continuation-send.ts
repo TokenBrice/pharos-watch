@@ -38,7 +38,7 @@ export async function sendV9Continuation(
   env: ScheduledEnv,
   message: V9ContinuationMessage | undefined,
   deadline: SlotDeadline,
-): Promise<"disabled" | "sent" | "stale" | "deadline" | "failed"> {
+): Promise<"disabled" | "sent" | "stale" | "deadline" | "failed" | "validate-timeout"> {
   if (!message || env.WORKER_V9_QUEUE_MODE !== "on" || !env.V9_CONTINUATION_QUEUE) {
     return "disabled";
   }

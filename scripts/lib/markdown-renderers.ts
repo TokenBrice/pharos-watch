@@ -15,8 +15,9 @@ import {
   GOVERNANCE_LABELS,
   GOVERNANCE_LABELS_SHORT,
   MECHANISM_ARCHETYPE_LABELS,
-  PEG_LABELS_SHORT,
   getMechanismExplainerPath,
+  getProfilePegLabel,
+  lacksVerifiedReserveReport,
 } from "@shared/lib/classification";
 import failureScenarios from "../../data/failure-scenarios.json";
 import { getActiveChainIds } from "@shared/lib/chains";
@@ -111,6 +112,8 @@ import { buildStablecoinDetailDescription } from "../../src/lib/page-metadata";
 import { getCurrentRedemptionConfig } from "../../src/lib/redemption-review-currency";
 import { buildRegulatoryStandingView } from "../../src/lib/regulatory-standing";
 import {
+  formatSafetyQualifierSuffix,
+  formatSafetyScoreCell,
   formatSnapshotSafetyScoreLabel,
   getSnapshotSafetyAssessment,
   SAFETY_SCORES_PREVIEW_MAX_ROWS,
@@ -203,10 +206,12 @@ function dedupeSourceLinks(links: readonly MarkdownSourceLink[]): MarkdownSource
 
 /** Reviewed reserve evidence, in source order; the transparency page is the labelled fallback. */
 function buildReserveSourceLinks(coin: StablecoinMeta): MarkdownSourceLink[] {
+  // An unverified proof record is not a citable reserve source (ADR-29).
+  const proof = lacksVerifiedReserveReport(coin.proofOfReserves) ? undefined : coin.proofOfReserves;
   return dedupeSourceLinks([
     ...(coin.reserveReview?.sources ?? []),
-    ...(coin.proofOfReserves?.latestReport?.sources ?? []),
-    ...(coin.proofOfReserves?.url ? [{ label: "Reserve source", url: coin.proofOfReserves.url }] : []),
+    ...(proof?.latestReport?.sources ?? []),
+    ...(proof?.url ? [{ label: "Reserve source", url: proof.url }] : []),
   ]);
 }
 
@@ -307,7 +312,7 @@ export function renderStablecoinDetail(
     `# ${coin.name} (${coin.symbol})`,
     [
       ...(activeTokenizedFund ? ["**Classification:** Tokenized fund — not a stablecoin; not Safety-graded"] : []),
-      `**Peg:** ${PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency}`,
+      `**${coin.flags.navToken ? "NAV reference" : "Peg"}:** ${coinPegLabel(coin)}`,
       `**Backing:** ${BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing}`,
       `**Governance:** ${GOVERNANCE_LABELS[coin.flags.governance] ?? coin.flags.governance}`,
       `**Status:** ${coin.status ?? "active"}`,
@@ -552,8 +557,15 @@ function coinLink(coin: Pick<StablecoinMeta, "id" | "name" | "symbol">): string 
   return mdLink(`${coin.name} (${coin.symbol})`, buildStablecoinUrl(coin.id));
 }
 
-function coinLine(coin: Pick<StablecoinMeta, "id" | "name" | "symbol" | "flags">): string {
-  return `- ${coinLink(coin)}: ${PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency} · ${BACKING_LABELS_SHORT[coin.flags.backing]} · ${GOVERNANCE_LABELS_SHORT[coin.flags.governance]}`;
+function coinPegLabel(coin: Pick<StablecoinMeta, "flags" | "pegReferenceId">): string {
+  return getProfilePegLabel(
+    coin.flags,
+    coin.pegReferenceId ? TRACKED_META_BY_ID.get(coin.pegReferenceId)?.symbol : undefined,
+  );
+}
+
+function coinLine(coin: Pick<StablecoinMeta, "id" | "name" | "symbol" | "flags" | "pegReferenceId">): string {
+  return `- ${coinLink(coin)}: ${coinPegLabel(coin)} · ${BACKING_LABELS_SHORT[coin.flags.backing]} · ${GOVERNANCE_LABELS_SHORT[coin.flags.governance]}`;
 }
 
 const STATIC_CONTEXT_NOTE =
@@ -759,8 +771,7 @@ function admitFreezeFreeSafetyScores(coins: readonly StablecoinMeta[], assessedA
     if (!preview) continue;
     snapshotDate = preview.snapshotDate;
     for (const row of preview.rows) {
-      const status = `${row.provisional ? ", provisional" : ""}${row.gradeHoldRawGrade ? ", grade held" : ""}`;
-      cells.set(row.id, `${row.grade} (${row.score}/100${status})`);
+      cells.set(row.id, `${row.grade} (${row.score}/100${formatSafetyQualifierSuffix(row)})`);
     }
   }
   return { cells, snapshotDate };
@@ -772,7 +783,7 @@ function renderFreezeFreeStablecoinsMarkdown(nowSec = Math.floor(Date.now() / 1_
   const openReviews = coins.filter((coin) => getFreezeExposureQualification(coin) !== null);
   const rows = coins.map((coin) => [
     coinLink(coin),
-    PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency,
+    coinPegLabel(coin),
     GOVERNANCE_LABELS[coin.flags.governance] ?? coin.flags.governance,
     BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing,
     getFreezeExposureQualification(coin)
@@ -819,8 +830,7 @@ const COMPLIANCE_DISCLAIMER =
 
 function formatSafetyCell(id: string): string {
   const assessment = getSnapshotSafetyAssessment(id);
-  if (!assessment) return "Not rated";
-  return assessment.score !== null ? `${assessment.grade} (${assessment.score})` : assessment.grade;
+  return assessment ? formatSafetyScoreCell(assessment) : "Not rated";
 }
 
 function micaRegisterReference(row: MicaComplianceRow): string {

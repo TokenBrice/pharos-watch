@@ -9,6 +9,7 @@ import { aggregateMultichainErc20Supply } from "../../cron/reserve-adapters/mult
 import {
   buildAlchemyRpcUrl,
   buildChainRpcs,
+  DWELLIR_ONLY_PUBLIC_FALLBACKS,
   DWELLIR_ONLY_REGISTRY_CHAINS,
   getRpcAuthHeaders,
   hasRegistryRpc,
@@ -91,12 +92,15 @@ describe("buildChainRpcs", () => {
       for (const config of chainRpcs.values()) {
         expect(config.endpoints.some((endpoint) => endpoint.operator === "dwellir")).toBe(false);
         expect(config.endpoints.some((endpoint) => endpoint.url.includes(".n.dwellir.com"))).toBe(false);
-        for (const endpoint of (config?.endpoints.filter((endpoint) => endpoint.position === "supplemental") ?? [])) {
+        const fallbackUrl = (DWELLIR_ONLY_PUBLIC_FALLBACKS as Record<string, string>)[config.chainId];
+        for (const endpoint of config.endpoints.filter(({ position }) => position === "supplemental")) {
           expect(endpoint).toMatchObject({
-            operator: ["pharos", "ink", "celo", "elysium"].includes(config.chainId) ? "public" : "alchemy",
-            stateHistory: ["ink", "celo", "elysium"].includes(config.chainId) ? "unknown" : "archive", logsHistory: "none",
+            operator: fallbackUrl || ["pharos", "ink", "celo", "elysium"].includes(config.chainId) ? "public" : "alchemy",
+            stateHistory: fallbackUrl ? "recent" : ["ink", "celo", "elysium"].includes(config.chainId) ? "unknown" : "archive",
+            logsHistory: "none",
           });
         }
+        if (fallbackUrl) expect([config.endpoints.map(({ url }) => url), logScanRpcEndpoints(config)]).toEqual([[fallbackUrl], []]);
       }
     }
   });

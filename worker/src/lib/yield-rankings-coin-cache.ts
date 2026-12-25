@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { YieldCoinCohortSchema, type YieldCoinCohort } from "@shared/types/yield";
+import { runFencedBestEffort } from "./db";
 import { getCache, MATCHING_CACHE_VERSION_KEY_SQL } from "./db-cache";
 import { parseJsonObjectWithSchema } from "./json-parse";
 
@@ -131,6 +132,6 @@ export async function publishYieldCoinCohort(db: D1Database, owner: string, coho
 }
 
 export async function releaseYieldCoinCohort(db: D1Database, owner: string): Promise<void> {
-  await db.prepare(`DELETE FROM cache WHERE key = ? AND json_valid(value)
-    AND json_extract(value, '$.owner') = ?`).bind(COHORT_LEASE_KEY, owner).run();
+  await runFencedBestEffort(db.prepare(`DELETE FROM cache WHERE key = ? AND json_valid(value)
+    AND json_extract(value, '$.owner') = ?`).bind(COHORT_LEASE_KEY, owner), "owner-scoped-cleanup");
 }

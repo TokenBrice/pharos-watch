@@ -293,7 +293,7 @@ describe("CI workflow scope", () => {
     expect(scenarios.on.schedule).toEqual([{ cron: "17 2 * * *" }]);
     const relay = readWorkflow("bcb-selic-relay.yml");
     expect([relay.on.schedule, relay.concurrency]).toEqual([[{ cron: "17 11 * * *" }, { cron: "17 22 * * *" }], { group: "bcb-selic-relay", "cancel-in-progress": false }]);
-    expect(Object.keys(map.jobs)).toEqual(["plan"]);
+    expect(Object.keys(map.jobs)).toEqual(["plan", "incident"]);
     const steps = map.jobs.plan.steps as WorkflowStep[];
     expect(steps.filter((step) => step.uses?.startsWith("actions/checkout@"))).toHaveLength(1);
     expect(steps.some((step) => step.uses?.startsWith("actions/download-artifact@"))).toBe(false);
@@ -730,7 +730,7 @@ describe("CI workflow scope", () => {
         expect(steps[checkout].with?.ref, id).toBeUndefined();
       }
     }
-    expect(localJobs).toBe(3);
+    expect(localJobs).toBe(4);
   });
 
   it("caches installed dependencies only in secret-free jobs", () => {
@@ -803,7 +803,7 @@ describe("CI workflow scope", () => {
       const red = jobs[lane + "-red"];
       expect(red.permissions).toEqual({ actions: "read", contents: "read", issues: "write" });
       expect(red.if).toBe("${{ always() && github.ref == 'refs/heads/main' }}");
-      expect([...red.needs!].sort()).toEqual(Object.keys(jobs).filter((id) => !["node26-proof", "ci-report", lane + "-red"].includes(id)).sort());
+      expect([...red.needs!].sort()).toEqual(Object.keys(jobs).filter((id) => !["node26-proof", "ci-report", "advisory-invariants", lane + "-red"].includes(id)).sort());
       expect(red).toMatchObject({ concurrency: { group: lane + "-validation-red-publication", "cancel-in-progress": false } });
       const writers = red.steps!.filter((step) => step.env?.GH_TOKEN);
       expect(writers).toHaveLength(1);
@@ -1110,6 +1110,32 @@ describe("external scheduler delivery monitor", () => {
     const result = runMonitor({ operatorAlerts: undefined });
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("Operator alert receipt absent");
+  });
+  it.each(["bcb-selic-relay", "dependency-scenarios-refresh", "ops-followups", "ddr-curation-watch", "rebuild-pages",
+    "safety-map-refresh", "shock-coverage-refresh", "validation-archive-roll", "codeql", "zizmor"])("reports a failed %s run in one issue", (name) => {
+    const { incident, ...work } = readWorkflow(`${name}.yml`).jobs;
+    expect([incident.needs].flat().sort()).toEqual(Object.keys(work).sort());
+    expect(incident.if).toContain("!cancelled() && github.ref == 'refs/heads/main'");
+    expect(incident).toMatchObject({ uses: "$/.github/workflows/upsert-incident-issue.yml", permissions: { contents: "read", issues: "write" } });
+    expect(existsSync(incident.with.runbook ?? "docs/runbooks/workflow-incidents.md")).toBe(true);
+  });
+  it.each([
+    [0, 0, 0, "outcome=success\n"], [3, 1_800_000_000_000, 0, "outcome=failure\n"], [null, 0, 1, ""], ["0", 0, 1, ""],
+  ])("grades a dead-letter backlog of %s and never reads a gap as zero", (backlog_count, oldest_message_timestamp_ms, status, output) => {
+    const root = mkdtempSync(join(tmpdir(), "pharos-dlq-"));
+    try {
+      const queues = ["reserve", "v9"].map((id) => ({ queue_id: id, queue_name: `pharos-${id}-continuation-dlq` }));
+      const curl = `curl() { case "\${*: -1}" in */metrics) echo "$METRICS";; *) echo "$QUEUES";; esac; }\n`;
+      const env = { ...process.env, RUNNER_TEMP: root, GITHUB_OUTPUT: join(root, "out"), GITHUB_STEP_SUMMARY: join(root, "summary"),
+        GITHUB_REPOSITORY: "o/r", CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "a", QUEUES: JSON.stringify({ result: queues }),
+        METRICS: JSON.stringify({ success: true, result: { backlog_count, oldest_message_timestamp_ms } }) };
+      writeFileSync(env.GITHUB_OUTPUT, "");
+      const run = spawnSync("bash", ["-c", curl + stepById(readWorkflow("worker-memory-monitor.yml").jobs.memory.steps, "dlq")!.run], { env, encoding: "utf8" });
+      expect([run.status, readFileSync(env.GITHUB_OUTPUT, "utf8")], run.stderr).toEqual([status, output]);
+      if (output.includes("failure")) expect(readFileSync(env.GITHUB_STEP_SUMMARY, "utf8")).toContain("| `pharos-v9-continuation-dlq` | 3 | 2027-01-15T08:00:00Z |");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
   it("closes the delivery incident on a passing run", () => {
     const workflow = readWorkflow("cron-liveness.yml");

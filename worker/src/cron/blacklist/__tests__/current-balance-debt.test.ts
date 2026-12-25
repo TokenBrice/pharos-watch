@@ -56,16 +56,6 @@ describe("durable current snapshot reconciliation", () => {
     await insertBlacklistRows(db, rows);
     const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
     rows.forEach((row, i) => insert.run(`${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`, row.id, i));
-    const prepare = db.prepare.bind(db);
-    vi.spyOn(db, "prepare").mockImplementation((sql) => {
-      const statement = prepare(sql);
-      const bind = statement.bind.bind(statement);
-      statement.bind = (...values) => {
-        if (values.length > 100) throw new Error("D1 bound parameter limit exceeded");
-        return bind(...values);
-      };
-      return statement;
-    });
     const registrySize = CONTRACT_CONFIGS.length;
     CONTRACT_CONFIGS.push(...Array.from({ length: extraConfigs }, (_, i) => ({ ...ethereumConfig, configKey: `extra-${i}` })));
     try {

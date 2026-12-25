@@ -85,7 +85,7 @@ function dexCacheMeta(poolCount: number) {
 }
 
 const emptyReviewDb = createMockD1Preset([{ match: "yield_coverage_review_dispositions", rows: [] }]);
-const cachedRankings = () => ({ value: '{"rankings":[]}', updatedAt: 1_774_526_300 });
+const EMPTY_RANKINGS = '{"rankings":[]}';
 // A measured zero supply, and a protocol without a category.
 const freshZeroRow = () => ({ value: '[{"id":"x","slug":"x","circulating":{"peggedUSD":0}}]', updatedAt: Math.floor(Date.now() / 1000) });
 
@@ -165,6 +165,25 @@ describe("buildProtocolCategoryLookupFromCachePayload", () => {
 
 const mockSafetySnapshot = () => mockComputeSafetyScoresSnapshot.mockResolvedValue(successfulSafetySnapshot());
 
+/** Serves the audit's cache reads. A bare string is a payload read 100 s ago; an unlisted key is missing. */
+function mockCaches(rows: Record<string, string | { value: string; updatedAt: number } | undefined>) {
+  mockGetCache.mockImplementation(async (_db, key) => {
+    const row = rows[key];
+    return typeof row === "string" ? { value: row, updatedAt: 1_774_526_300 } : row ?? null;
+  });
+}
+
+const metadataOf = (result: { metadata?: string | null }) => JSON.parse(result.metadata ?? "{}");
+const publishedReport = () => JSON.parse(String(mockSetCache.mock.calls.find((call) => call[1] === "yield-coverage-audit")?.[2]));
+
+/** An audit that defers before publishing anything. */
+async function expectDeferred(metadata: Record<string, unknown>, db = mockD1()) {
+  const result = await runYieldCoverageAudit(db);
+  expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
+  expect(metadataOf(result)).toMatchObject(metadata);
+  expect(mockSetCache).not.toHaveBeenCalled();
+}
+
 describe("coverage detector pre-cap cohorts", () => {
   it("omits former sBOLD pools from native recommendations despite positive APY", () => {
     const held = lendingPool({
@@ -193,20 +212,18 @@ describe("coverage detector pre-cap cohorts", () => {
 
     mockLoadDlStablecoinPools.mockResolvedValue({ pools,
       meta: dexCacheMeta(pools.length) });
-    mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins") return freshZeroRow();
-      if (key === "yield-rankings") return { value: JSON.stringify({ rankings: publishedRows.map((row) => ({
+    mockCaches({
+      stablecoins: freshZeroRow(),
+      "yield-rankings": JSON.stringify({ rankings: publishedRows.map((row) => ({
         id: row.stablecoinId, sourceTvlUsd: row.sourceTvlUsd,
         sourceRisk: { venueProtocol: row.venueProtocol }, provenance: { sourceKey: row.sourceKey },
-      })) }), updatedAt: 1_774_526_300 };
-      if (key === "defillama-protocols") return { value: JSON.stringify({ protocols:
-        projects.map((slug) => ({ slug, category: "Lending" })) }), updatedAt: 1_774_526_300 };
-      return null;
+      })) }),
+      "defillama-protocols": JSON.stringify({ protocols: projects.map((slug) => ({ slug, category: "Lending" })) }),
     });
     mockSafetySnapshot();
     const db = emptyReviewDb();
     await runYieldCoverageAudit(db);
-    const report = JSON.parse(String(mockSetCache.mock.calls[0]?.[2]));
+    const report = publishedReport();
     expect(report.lendingAllowlistRecommendationCount).toBe(25);
     expect(report.venueRiskConfigMissingCount).toBe(25);
     expect(report.lendingAllowlistRecommendations).toHaveLength(20);
@@ -246,39 +263,20 @@ describe("runYieldCoverageAudit", () => {
   ] as const)("defers without publishing falsely clean supply evidence for %s cache", async (state, value, offset) => {
     mockNewUsdcLenderPool();
     mockSafetySnapshot();
-    mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "yield-rankings") return cachedRankings();
-      if (key === "stablecoins" && value != null) return { value, updatedAt: Math.floor(Date.now() / 1000) + offset };
-      return null;
+    mockCaches({
+      "yield-rankings": EMPTY_RANKINGS,
+      stablecoins: value == null ? undefined : { value, updatedAt: Math.floor(Date.now() / 1000) + offset },
     });
-    const result = await runYieldCoverageAudit(mockD1());
-    expect(result.status).toBe("degraded");
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-      reason: `stablecoins-cache-${state}`,
-      stablecoinSupplyMapState: state,
-    });
-    expect(mockSetCache).not.toHaveBeenCalled();
+    await expectDeferred({ reason: `stablecoins-cache-${state}`, stablecoinSupplyMapState: state });
   });
 
   it("defers when the compact safety snapshot is not complete and never requests computed V8 scores", async () => {
     mockNewUsdcLenderPool();
     mockComputeSafetyScoresSnapshot.mockResolvedValue(degradedSafetyFixture("safety-score-v9-publication:completeness-mismatch") as never);
-    mockGetCache.mockImplementation(async (_db, key) =>
-      key === "yield-rankings"
-        ? cachedRankings()
-        : null
-    );
-
-    const result = await runYieldCoverageAudit(mockD1());
-
-    expect(result.status).toBe("degraded");
-    expect(result.itemCount).toBe(0);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-      reason: "safety-snapshot-unavailable:safety-score-v9-publication:completeness-mismatch",
-    });
+    mockCaches({ "yield-rankings": EMPTY_RANKINGS });
+    await expectDeferred({ reason: "safety-snapshot-unavailable:safety-score-v9-publication:completeness-mismatch" });
     expect(mockComputeSafetyScoresSnapshot).toHaveBeenCalledOnce();
     expect(mockComputeSafetyScoresSnapshot).toHaveBeenCalledWith(expect.anything());
-    expect(mockSetCache).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -296,22 +294,10 @@ describe("runYieldCoverageAudit", () => {
     JSON.stringify({ rankings: [{ id: "coin", provenance: { sourceKey: 42 } }] }),
   ])("defers without report or durable candidate writes for malformed rankings: %s", async (value) => {
     mockNewUsdcLenderPool();
-    mockGetCache.mockImplementation(async (_db, key) =>
-      key === "yield-rankings"
-        ? { value, updatedAt: 1_774_526_300 }
-        : null
-    );
-
+    mockCaches({ "yield-rankings": value });
     const db = mockD1();
-    const result = await runYieldCoverageAudit(db);
-
-    expect(result.status).toBe("degraded");
-    expect(result.itemCount).toBe(0);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-      reason: "yield-rankings-cache-malformed",
-    });
+    await expectDeferred({ reason: "yield-rankings-cache-malformed" }, db);
     expect(mockComputeSafetyScoresSnapshot).not.toHaveBeenCalled();
-    expect(mockSetCache).not.toHaveBeenCalled();
     expect(db.getHistory()).toEqual([]);
   });
 
@@ -319,18 +305,10 @@ describe("runYieldCoverageAudit", () => {
     lifecycleFixture.coins = [{ id: "sbold-k3-capital", symbol: "sBOLD" }, { id: "susde-ethena", symbol: "sUSDe" }];
     mockNewUsdcLenderPool();
     mockSafetySnapshot();
-    mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "yield-rankings") return cachedRankings();
-      if (key === "stablecoins") return freshZeroRow();
-      if (key === "defillama-protocols") {
-        return { value: JSON.stringify({ protocols: [] }), updatedAt: 1_774_526_300 };
-      }
-      return null;
-    });
+    mockCaches({ "yield-rankings": EMPTY_RANKINGS, stablecoins: freshZeroRow(), "defillama-protocols": '{"protocols":[]}' });
     const result = await runYieldCoverageAudit(emptyReviewDb());
     expect(result.status).toBe("ok");
-    expect(mockSetCache).toHaveBeenCalledWith(expect.anything(), "yield-coverage-audit", expect.any(String));
-    const report = JSON.parse(String(mockSetCache.mock.calls[0]?.[2]));
+    const report = publishedReport();
     expect(report.intentionalGapIds).toContain("sbold-k3-capital");
     expect(report.yieldBearingMissingFromRankings).toEqual(["susde-ethena"]);
     expect(report.queueTotals.byKind["ranking-missing"]).toBe(1);
@@ -366,23 +344,17 @@ describe("runYieldCoverageAudit", () => {
       [rejection]: [pinnedPool, overridePool],
       meta: dexCacheMeta(pools.length),
     });
-    mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins") return freshZeroRow();
-      if (key === "yield-rankings") {
-        return { value: JSON.stringify({ rankings: [{ id: pinnedCoin }] }), updatedAt: 1_774_526_300 };
-      }
-      if (key === "defillama-protocols") {
-        return { value: JSON.stringify({ protocols: [] }), updatedAt: 1_774_526_300 };
-      }
-      return null;
+    mockCaches({
+      stablecoins: freshZeroRow(),
+      "yield-rankings": JSON.stringify({ rankings: [{ id: pinnedCoin }] }),
+      "defillama-protocols": '{"protocols":[]}',
     });
     mockSafetySnapshot();
 
     const result = await runYieldCoverageAudit(emptyReviewDb());
     expect(result.status).toBe("ok");
 
-    const cacheCall = mockSetCache.mock.calls.find((call) => call[1] === "yield-coverage-audit");
-    const report = JSON.parse(String(cacheCall?.[2])) as {
+    const report = publishedReport() as {
       dlApyEnvelopeRejectedCount: number;
       staleAutoLendingOverrides: Array<{ stablecoinId: string; reasons: string[] }>;
       deadCuratedPins: Array<{
@@ -422,31 +394,25 @@ describe("runYieldCoverageAudit", () => {
       pools: dlPools,
       meta: { mode: "dex-cache", updatedAt: nowSec - 600, ageSeconds: 600, poolCount: dlPools.length, fallbackMode: null },
     });
-    mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins") return freshZeroRow();
-      if (key === "defillama-protocols") return { value: "[]", updatedAt: nowSec };
-      if (key === "yield-rankings") {
-        return {
-          value: JSON.stringify({
-            updatedAt: staleRankingsUpdatedAt,
-            rankings: [{
-              id: targetStablecoinId,
-              sourceTvlUsd: 1_000_000,
-              sourceRisk: { venueProtocol: "usual" },
-              provenance: { sourceKey: "defillama:busd0-usual" },
-            }],
-          }),
+    mockCaches({
+      stablecoins: freshZeroRow(),
+      "defillama-protocols": { value: "[]", updatedAt: nowSec },
+      "yield-rankings": {
+        value: JSON.stringify({
           updatedAt: staleRankingsUpdatedAt,
-        };
-      }
-      return null;
+          rankings: [{
+            id: targetStablecoinId, sourceTvlUsd: 1_000_000,
+            sourceRisk: { venueProtocol: "usual" }, provenance: { sourceKey: "defillama:busd0-usual" },
+          }],
+        }),
+        updatedAt: staleRankingsUpdatedAt,
+      },
     });
     mockSafetySnapshot();
 
     await runYieldCoverageAudit(emptyReviewDb());
 
-    const auditWrite = mockSetCache.mock.calls.find((call) => call[1] === "yield-coverage-audit");
-    const report = JSON.parse(String(auditWrite?.[2])) as {
+    const report = publishedReport() as {
       deadCuratedPins: Array<{ stablecoinId: string; pin: string; coverage: string | null }>;
       rankingsMeta?: { updatedAt?: number; ageSeconds?: number };
     };
@@ -469,21 +435,8 @@ describe("runYieldCoverageAudit", () => {
   ])("defers with explicit V9 provenance for %s", async (_label, reason) => {
     mockNewUsdcLenderPool();
     mockComputeSafetyScoresSnapshot.mockResolvedValue(degradedSafetyFixture(reason) as never);
-    mockGetCache.mockImplementation(async (_db, key) =>
-      key === "yield-rankings"
-        ? cachedRankings()
-        : null
-    );
-
-    const result = await runYieldCoverageAudit(mockD1());
-
-    expect(result.status).toBe("degraded");
-    expect(result.itemCount).toBe(0);
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-      reason: `safety-snapshot-unavailable:${reason}`,
-      safetyScoreIdentity: null,
-    });
-    expect(mockSetCache).not.toHaveBeenCalled();
+    mockCaches({ "yield-rankings": EMPTY_RANKINGS });
+    await expectDeferred({ reason: `safety-snapshot-unavailable:${reason}`, safetyScoreIdentity: null });
   });
 
   it("reports bounded progress stages through cache publication", async () => {
@@ -496,30 +449,14 @@ describe("runYieldCoverageAudit", () => {
       pools: dlPools,
       meta: dexCacheMeta(1),
     });
-    mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins") return freshZeroRow();
-      if (key === "defillama-protocols") {
-        return {
-          value: JSON.stringify({ protocols: [{ slug: "new-lender", category: "Lending" }] }),
-          updatedAt: 1_774_526_300,
-        };
-      }
-      if (key === "yield-rankings") {
-        return cachedRankings();
-      }
-      if (key === "report_card_cache") {
-        return {
-          value: JSON.stringify({
-            scores: {
-              "dllr-sovryn": { score: 49, grade: "D" },
-            },
-            updatedAt: Math.floor(Date.now() / 1000),
-            methodologyVersion: SAFETY_SCORE_METHODOLOGY_VERSION,
-          }),
-          updatedAt: Math.floor(Date.now() / 1000),
-        };
-      }
-      return null;
+    const updatedAt = Math.floor(Date.now() / 1000);
+    mockCaches({
+      stablecoins: freshZeroRow(),
+      "defillama-protocols": JSON.stringify({ protocols: [{ slug: "new-lender", category: "Lending" }] }),
+      "yield-rankings": EMPTY_RANKINGS,
+      report_card_cache: { updatedAt, value: JSON.stringify({
+        scores: { "dllr-sovryn": { score: 49, grade: "D" } }, updatedAt, methodologyVersion: SAFETY_SCORE_METHODOLOGY_VERSION,
+      }) },
     });
     mockSafetySnapshot();
 
@@ -556,21 +493,8 @@ describe("runYieldCoverageAudit", () => {
     });
 
     expect(result.status).toBe("ok");
-    expect(mockSetCache).toHaveBeenCalledWith(
-      db,
-      "yield-coverage-audit",
-      expect.stringContaining('"reportedAt"'),
-    );
-    const cachedReport = JSON.parse(String(mockSetCache.mock.calls[0]?.[2])) as {
-      staleVenueRiskScoreCount: number;
-      operatorQueue: {
-        persistence: string;
-        promotionMode: string;
-        suppressedItemCount: number;
-        recommendationCandidates: Array<{ id: string }>;
-      };
-      operatorReviewSummary: { suppressedItemCount: number };
-    };
+    expect(mockSetCache).toHaveBeenCalledWith(db, "yield-coverage-audit", expect.stringContaining('"reportedAt"'));
+    const cachedReport = publishedReport();
     expect(cachedReport.operatorQueue).toMatchObject({
       persistence: "durable",
       promotionMode: "human-reviewed",
@@ -615,20 +539,15 @@ describe("runYieldCoverageAudit", () => {
     ["ok", JSON.stringify({ data: [{ slug: "new-lender", category: "Lending" }] }), 1, 1],
   ])("publishes admitted protocol evidence and matching terminal status: %s %s", async (status, value, count, categorized) => {
     mockNewUsdcLenderPool();
-    mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "defillama-protocols" && typeof value === "string") return { value, updatedAt: 1_774_526_300 };
-      if (key === "stablecoins") return freshZeroRow();
-      if (key === "yield-rankings") return cachedRankings();
-      return null;
-    });
+    mockCaches({ "defillama-protocols": value, stablecoins: freshZeroRow(), "yield-rankings": EMPTY_RANKINGS });
     mockSafetySnapshot();
     const result = await runYieldCoverageAudit(emptyReviewDb());
-    const report = JSON.parse(String(mockSetCache.mock.calls[0]?.[2]));
+    const report = publishedReport();
     expect(report.protocolCategoryMeta).toMatchObject({
       status, protocolCount: count, categorizedProtocolCount: categorized, highConfidenceCategoryCount: categorized,
     });
     expect(result.status).toBe(status === "ok" ? "ok" : "degraded");
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+    expect(metadataOf(result)).toMatchObject({
       protocolCategoryStatus: status, protocolCategoryCount: categorized,
       reason: status === "ok" ? "coverage-audit-completed" : `protocol-category-cache-${status}`,
     });
@@ -649,18 +568,14 @@ describe("runYieldCoverageAudit", () => {
     expect(buckets.reviewDueAdapters).toHaveLength(Math.min(count, 100));
     expect(buckets.reviewDueAdaptersTruncated).toBe(count > 100);
     mockNewUsdcLenderPool();
-    mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins" || key === "defillama-protocols") return freshZeroRow();
-      if (key === "yield-rankings") return cachedRankings();
-      return null;
-    });
+    mockCaches({ stablecoins: freshZeroRow(), "defillama-protocols": freshZeroRow(), "yield-rankings": EMPTY_RANKINGS });
     mockSafetySnapshot();
     const result = await runYieldCoverageAudit(emptyReviewDb());
-    const report = JSON.parse(String(mockSetCache.mock.calls[0]?.[2]));
+    const report = publishedReport();
     expect(report.lifecycleReviewDueCount).toBe(count);
     expect(report.reviewDueAdapters).toHaveLength(Math.min(count, 100));
     expect(report.reviewDueAdaptersTruncated).toBe(count > 100);
-    expect(JSON.parse(result.metadata ?? "{}").lifecycleReviewDueCount).toBe(count);
+    expect(metadataOf(result).lifecycleReviewDueCount).toBe(count);
     const event = vi.mocked(logCronEvent).mock.calls.find(([, entry]) => entry.eventType === "lifecycle-review-due")?.[1];
     if (count === 0) {
       expect(event).toBeUndefined();
@@ -693,30 +608,17 @@ describe("runYieldCoverageAudit", () => {
       pools: dlPools,
       meta: dexCacheMeta(2),
     });
-    mockGetCache.mockImplementation(async (_db, key) => {
-      if (key === "stablecoins") return freshZeroRow();
-      if (key === "defillama-protocols") {
-        return {
-          value: JSON.stringify({
-            protocols: [
-              { slug: "new-lender", category: "Lending" },
-              { slug: "new-dex", category: "Dexs" },
-            ],
-          }),
-          updatedAt: 1_774_526_300,
-        };
-      }
-      if (key === "yield-rankings") {
-        return cachedRankings();
-      }
-      return null;
+    mockCaches({
+      stablecoins: freshZeroRow(),
+      "defillama-protocols": JSON.stringify([{ slug: "new-lender", category: "Lending" }, { slug: "new-dex", category: "Dexs" }]),
+      "yield-rankings": EMPTY_RANKINGS,
     });
     mockSafetySnapshot();
 
     const result = await runYieldCoverageAudit(mockD1([matchRows("yield_coverage_review_dispositions")]));
 
     expect(result.status).toBe("ok");
-    const report = JSON.parse(String(mockSetCache.mock.calls[0]?.[2])) as {
+    const report = publishedReport() as {
       queueTotals: { byKind: Record<string, number>; byKindScope: string; totalItemCount: number; publishedItemCount: number; truncatedItemCount: number; suppressedItemCount: number; truncated: boolean };
       operatorQueue: {
         allowedActions: string[];
@@ -853,51 +755,15 @@ describe("identifyCoverageGaps", () => {
     expect(projects(`linked-variant:child:protocol-api:morpho-vault:ethereum:0x${"A".repeat(40)}`)).toEqual(["beefy"]);
   });
 
-  it("recommends high-confidence protocols with >$10M TVL and 3+ pools", () => {
-    const dlPools = protocolBasket("rising-protocol", "USDC", 3_000_000);
-    const gaps = identifyCoverageGaps(
-      dlPools,
-      new Set(),
-      undefined,
-      new Map([["rising-protocol", "Lending"]]),
-    );
-    expect(gaps.protocolRecommendations).toContainEqual(
-      expect.objectContaining({
-        project: "rising-protocol",
-        protocolCategory: "Lending",
-        totalTvlUsd: 11_000_000,
-        recommendedTier: "high-confidence",
-      }),
-    );
-  });
-
-  it("requires an allowed lending category before assigning high-confidence", () => {
-    const dlPools = [
-      ...protocolBasket("aggregator-protocol", "DAI", 4_000_000),
-      ...protocolBasket("missing-category-protocol", "DAI", 4_000_000, 4),
-    ];
-
-    const gaps = identifyCoverageGaps(
-      dlPools,
-      new Set(),
-      undefined,
-      new Map([["aggregator-protocol", "Yield Aggregator"]]),
-    );
-
-    expect(gaps.protocolRecommendations).toContainEqual(
-      expect.objectContaining({
-        project: "aggregator-protocol",
-        protocolCategory: "Yield Aggregator",
-        recommendedTier: "review-needed",
-      }),
-    );
-    expect(gaps.protocolRecommendations).toContainEqual(
-      expect.objectContaining({
-        project: "missing-category-protocol",
-        protocolCategory: null,
-        recommendedTier: "review-needed",
-      }),
-    );
+  it.each([
+    ["over $10M TVL, 3+ pools and an allowed category", protocolBasket("candidate", "USDC", 3_000_000), "Lending", 11_000_000, "high-confidence"],
+    ["a category outside lending", protocolBasket("candidate", "DAI", 4_000_000), "Yield Aggregator", 12_000_000, "review-needed"],
+    ["no category", protocolBasket("candidate", "DAI", 4_000_000), null, 12_000_000, "review-needed"],
+    ["under $10M TVL and 3 pools", [lendingPool({ pool: "p1", project: "candidate", symbol: "USDC", tvlUsd: 6_000_000 })], null, 6_000_000, "review-needed"],
+  ])("tiers a protocol with %s", (_name, pools, protocolCategory, totalTvlUsd, recommendedTier) => {
+    const categories = new Map(protocolCategory ? [["candidate", protocolCategory]] : []);
+    expect(identifyCoverageGaps(pools, new Set(), undefined, categories).protocolRecommendations)
+      .toContainEqual(expect.objectContaining({ project: "candidate", protocolCategory, totalTvlUsd, recommendedTier }));
   });
 
   it("targets yield-config-lending-venues.ts and escapes provider slugs in suggested lending allowlist snippets", () => {
@@ -929,105 +795,29 @@ describe("identifyCoverageGaps", () => {
     expect(gaps.lendingAllowlistRecommendations[0]?.suggestedConfig?.snippet).toMatch(/^  "evil\\"/u);
   });
 
-  it("marks review-needed for protocols with <$10M TVL or <3 pools", () => {
-    const dlPools: DlPool[] = [
-      makeDlYieldPool({
-        pool: "p1",
-        project: "small-protocol",
-        symbol: "USDC",
-        tvlUsd: 6_000_000,
-        apy: 3,
-        apyBase: 3,
-        apyMean30d: 3,
-      }),
-    ];
-    const gaps = identifyCoverageGaps(dlPools, new Set());
-    expect(gaps.protocolRecommendations).toContainEqual(
-      expect.objectContaining({
-        project: "small-protocol",
-        recommendedTier: "review-needed",
-      }),
-    );
+  const usdxPool = (overrides: Partial<DlPool>) => makeDlYieldPool({
+    pool: "be50b874-8147-440d-b8ca-f2c202e9ed64", chain: "Flare", project: "clearpool-lending", symbol: "USDX",
+    underlyingTokens: ["0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b"], ...overrides,
   });
-
+  const eurcvPool = makeDlYieldPool({
+    pool: "d3b28212-a46b-4db8-8bb7-2c946b3cbe76", project: "morpho-blue", symbol: "STEAKEURCV", tvlUsd: 2_000_000,
+  });
   it.each([
-    {
-      name: "flags deterministic auto-lending overrides that no longer pass static venue gates",
-      pools: [makeDlYieldPool({
-        pool: "be50b874-8147-440d-b8ca-f2c202e9ed64",
-        chain: "Flare",
-        project: "clearpool-lending",
-        symbol: "USDX",
-        tvlUsd: 1,
-        apy: 0.01,
-        apyBase: 0.01,
-        apyMean30d: 0.01,
-        underlyingTokens: ["0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b"],
-      })],
-      options: { stablecoinSupplyById: new Map([["usdx-hex-trust", 1_000_000]]) },
-      expected: {
-        stablecoinId: "usdx-hex-trust",
-        pool: "be50b874-8147-440d-b8ca-f2c202e9ed64",
-        reasons: expect.arrayContaining(["below-apy-floor", "below-tvl-floor"]),
-      },
-    },
-    {
-      name: "applies the same supply-relative TVL floor as hourly auto-lending publication",
-      pools: [makeDlYieldPool({
-        pool: "be50b874-8147-440d-b8ca-f2c202e9ed64",
-        chain: "Flare",
-        project: "clearpool-lending",
-        symbol: "USDX",
-        tvlUsd: 500_000,
-        underlyingTokens: ["0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b"],
-      })],
-      options: { stablecoinSupplyById: new Map([["usdx-hex-trust", 1_000_000_000]]) },
-      expected: {
-        stablecoinId: "usdx-hex-trust",
-        requiredMinTvlUsd: 1_000_000,
-        reasons: expect.arrayContaining(["below-tvl-floor"]),
-      },
-    },
-    {
-      name: "flags deterministic auto-lending overrides that no longer pass the safety gate",
-      pools: [makeDlYieldPool({
-        pool: "d3b28212-a46b-4db8-8bb7-2c946b3cbe76",
-        project: "morpho-blue",
-        symbol: "STEAKEURCV",
-        tvlUsd: 2_000_000,
-      })],
-      options: {
-        stablecoinSupplyById: new Map([["eurcv-societe-generale-forge", 1_000_000]]),
-        safetyScores: new Map([["eurcv-societe-generale-forge", { score: 49 }]]),
-      },
-      expected: {
-        stablecoinId: "eurcv-societe-generale-forge",
-        reasons: expect.arrayContaining(["below-safety-score"]),
-      },
-    },
-  ])("$name", ({ pools, options, expected }) => {
-    const stale = identifyStaleAutoLendingOverrides(pools, options);
-    expect(stale).toContainEqual(expect.objectContaining(expected));
-  });
-
-  it("does not report a below-safety-score verdict for an unrated card in an ok snapshot", () => {
-    const stablecoinId = "eurcv-societe-generale-forge";
-    const stale = identifyStaleAutoLendingOverrides(
-      [makeDlYieldPool({
-        pool: "d3b28212-a46b-4db8-8bb7-2c946b3cbe76",
-        project: "morpho-blue",
-        symbol: "STEAKEURCV",
-        tvlUsd: 2_000_000,
-      })],
-      {
-        stablecoinSupplyById: new Map([[stablecoinId, 1_000_000]]),
-        // Snapshot available, but this coin has no rated card.
-        safetyScores: new Map(),
-      },
-    );
-
-    expect(stale.find((entry) => entry.stablecoinId === stablecoinId)?.reasons)
-      .toEqual(["safety-score-unavailable"]);
+    ["the static venue gates", "usdx-hex-trust", usdxPool({ tvlUsd: 1, apy: 0.01, apyBase: 0.01, apyMean30d: 0.01 }), 1_000_000, undefined,
+      { pool: "be50b874-8147-440d-b8ca-f2c202e9ed64", reasons: expect.arrayContaining(["below-apy-floor", "below-tvl-floor"]) }],
+    ["the supply-relative TVL floor of hourly publication", "usdx-hex-trust", usdxPool({ tvlUsd: 500_000 }), 1_000_000_000, undefined,
+      { requiredMinTvlUsd: 1_000_000, reasons: expect.arrayContaining(["below-tvl-floor"]) }],
+    ["the safety gate", "eurcv-societe-generale-forge", eurcvPool, 1_000_000, [49],
+      { reasons: expect.arrayContaining(["below-safety-score"]) }],
+    // The snapshot is available, but this coin has no rated card.
+    ["an unrated card, which is not a low score", "eurcv-societe-generale-forge", eurcvPool, 1_000_000, [],
+      { reasons: ["safety-score-unavailable"] }],
+  ])("flags a deterministic auto-lending override that fails %s", (_name, stablecoinId, pool, supply, scores, expected) => {
+    const stale = identifyStaleAutoLendingOverrides([pool], {
+      stablecoinSupplyById: new Map([[stablecoinId, supply]]),
+      ...(scores ? { safetyScores: new Map(scores.map((score) => [stablecoinId, { score }])) } : {}),
+    });
+    expect(stale.find((entry) => entry.stablecoinId === stablecoinId)).toMatchObject(expected);
   });
 });
 
@@ -1142,6 +932,9 @@ describe("identifyDeadCuratedPins", () => {
       "native-pool:yousd-yield-optimizer",
       "native-pool:nusd-neutrl",
       "native-pool:usdu-unitas",
+      "native-pool:yzusd-yuzu",
+      "native-pool:fxusd-f-x-protocol",
+      "native-pool:usn-noon",
       "variant-pool:nusd-neutrl",
       "variant-pool:usdu-unitas",
       "variant-pool:yzusd-yuzu",
@@ -1150,7 +943,7 @@ describe("identifyDeadCuratedPins", () => {
       expect(walked.has(key), key).toBe(false);
     }
     // The remaining live native pins still resolve when DeFiLlama lists them.
-    const liveIds = ["yzusd-yuzu", "fxusd-f-x-protocol"];
+    const liveIds = ["syzusd-yuzu", "said-gaib"];
     const live = liveIds.map((id) => makeDlYieldPool({ pool: YIELD_POOL_MAP[id]!, project: "p", symbol: "S" }));
     for (const id of liveIds) {
       expect(identifyDeadCuratedPins(live).some((pin) => pin.stablecoinId === id), id).toBe(false);

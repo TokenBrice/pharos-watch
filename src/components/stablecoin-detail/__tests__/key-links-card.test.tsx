@@ -48,73 +48,33 @@ function withReport(assuranceMethod: string | null) {
   } as StablecoinMeta;
 }
 
+const reservesHref = () => screen.getByRole("link", { name: /View reserves/ }).getAttribute("href");
 
 describe("KeyLinksCard", () => {
-  it("renders the curated links and the reserve attestation link", () => {
-    render(<KeyLinksCard meta={meta} />);
+  // Without a latest report the storage type may not assert an audit.
+  it.each([["examination", "Examination"], ["audit", "Audit"], ["unknown", "Independent Report"], [null, "Independent Report"]])(
+    "renders the curated links and names the reviewed assurance method (%s)", (method, label) => {
+      render(<KeyLinksCard meta={withReport(method)} />);
+      expect(screen.getByRole("heading", { name: "Key links" })).toBeTruthy();
+      for (const { label: name, url } of meta.links!) expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(url);
+      expect(screen.getByText(`${label} by Deloitte`)).toBeTruthy();
+      expect(reservesHref()).toBe("https://example.com/reserves");
+    },
+  );
 
-    expect(screen.getByRole("heading", { name: "Key links" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Website" }).getAttribute("href")).toBe("https://example.com");
-    expect(screen.getByRole("link", { name: "Docs" }).getAttribute("href")).toBe("https://docs.example.com");
-    expect(screen.getByRole("link", { name: /View reserves/ }).getAttribute("href")).toBe(
-      "https://example.com/reserves",
-    );
-    expect(screen.getByText(/Deloitte/)).toBeTruthy();
-    // Without a latest report the storage type may not assert an audit.
-    expect(screen.getByText("Independent Report by Deloitte")).toBeTruthy();
-  });
-
-  it.each([
-    ["examination", "Examination by Deloitte"],
-    ["audit", "Audit by Deloitte"],
-    ["unknown", "Independent Report by Deloitte"],
-    [null, "Independent Report by Deloitte"],
-  ])("names the reviewed assurance method (%s)", (method, label) => {
-    render(<KeyLinksCard meta={withReport(method)} />);
-    expect(screen.getByText(label)).toBeTruthy();
-  });
-
-  it("keeps the provider and reserve source for every report state", () => {
-    render(<KeyLinksCard meta={withReport("examination")} />);
-    expect(screen.getByText("Examination by Deloitte")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /View reserves/ }).getAttribute("href")).toBe(
-      "https://example.com/reserves",
-    );
-  });
-
-  it("drops the attestation block when no proof of reserves is published", () => {
-    render(<KeyLinksCard meta={{ ...meta, proofOfReserves: undefined } as StablecoinMeta} />);
-
+  it("drops the attestation block without a proof, and the card without links too", () => {
+    const { container, rerender } = render(<KeyLinksCard meta={{ ...meta, proofOfReserves: undefined }} />);
     expect(screen.queryByText("Proof of Reserves")).toBeNull();
     expect(screen.getByRole("link", { name: "Website" })).toBeTruthy();
-  });
-
-  it("renders nothing when the coin has neither links nor an attestation", () => {
-    const { container } = render(
-      <KeyLinksCard meta={{ ...meta, links: [], proofOfReserves: undefined } as StablecoinMeta} />,
-    );
-
+    rerender(<KeyLinksCard meta={{ ...meta, links: [], proofOfReserves: undefined }} />);
     expect(container.firstChild).toBeNull();
   });
 
   it("bounds verbose proof-of-reserves provider notes and folds the full prose", () => {
-    const verboseProvider =
+    const provider =
       "Deloitte LLP (independent CPA examination covering segregated Treasury accounts and cash balances held at regulated U.S. custodians as reported monthly across Circle reserve disclosures). Additional disclosures cover overnight reverse repo agreements.";
-    const { container } = render(
-      <KeyLinksCard
-        meta={{
-          ...meta,
-          proofOfReserves: {
-            type: "independent-audit",
-            url: "https://example.com/por",
-            provider: verboseProvider,
-          },
-        } as StablecoinMeta}
-      />,
-    );
-
+    const { container } = render(<KeyLinksCard meta={{ ...meta, proofOfReserves: { ...meta.proofOfReserves!, provider } }} />);
     expect(container.textContent).toContain("Attestation notes");
-    expect(container.textContent).toContain("Deloitte LLP");
-    expect(container.querySelector("details[data-module-fold]")?.textContent).toContain(verboseProvider);
+    expect(container.querySelector("details[data-module-fold]")?.textContent).toContain(provider);
   });
 });

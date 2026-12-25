@@ -41,3 +41,15 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           RUN_ID: ${{ github.run_id }}
         run: node --import tsx worker/scripts/relay-bcb-selic.ts --workflow-run-id "${RUN_ID}"
+
+  incident:
+    needs: relay
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/upsert-incident-issue.yml
+    with:
+      key: bcb-selic-relay
+      title: BCB SELIC relay failed
+      outcome: ${{ needs.relay.result == 'success' && 'success' || 'failure' }}

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { fetchHermeticaStakingSource, fetchMetalXSource } from "../sources-optional-native-p3";
+import { CHAINLINK_NAV_YIELD_CONFIGS, CHAINLINK_NAV_YIELD_ENABLED_IDS, fetchChainlinkNavReads } from "../sources-chainlink-nav";
 import { ON_CHAIN_RATE_CONFIGS } from "../../../lib/yield-config/yield-config-rate-sources";
 import type { RpcEndpoint } from "../../../lib/chain-registry";
 import { makeChainRpcConfig, makeChainRpcs, registryRpcEndpoint } from "../../../test-helpers/chain-rpc-fixtures.test-support";
@@ -327,10 +328,10 @@ describe("pinned native yield", () => {
       return Response.json(url.endsWith("/get_info") ? info : url.includes("table=accounts") ? cash
         : url.includes("table=markets.enbl") ? rows.flags ?? flags() : rows.market ?? market);
     });
-  it("compounds the Metal X borrow rate before utilization and reserves at one irreversible block", async () => {
+  it("compounds the Metal X supply rate after utilization and reserves at one irreversible block", async () => {
     const fetch = serve();
     const source = await run();
-    expect(source?.currentApy).toBeCloseTo(3.03970632, 7);
+    expect(source?.currentApy).toBeCloseTo(3.01570914, 7);
     expect(source?.sourceTvlUsd).toBeCloseTo(1532658.3773, 3);
     expect(source?.chain).toBe("xpr");
     expect(source?.sourceObservedAt).toBe(Date.parse(timestamp + "Z") / 1000 - 0.5);
@@ -358,7 +359,7 @@ describe("pinned native yield", () => {
 
   it("fails over per XPR read and throws once both hosts fail", async () => {
     const fetch = serve({}, (url) => url.startsWith("https://proton.greymass.com") ? 503 : url.startsWith(primary) ? 504 : undefined);
-    expect((await run())?.currentApy).toBeCloseTo(3.03970632, 7);
+    expect((await run())?.currentApy).toBeCloseTo(3.01570914, 7);
     expect(fetch.mock.calls.filter(([url]) => String(url).startsWith("https://proton.eosusa.io/v2/"))).toHaveLength(3);
     const headers = fetch.mock.calls[1]![1]?.headers as Record<string, string>;
     expect([headers.Accept, Boolean(headers["User-Agent"])]).toEqual(["application/json", true]);
@@ -418,5 +419,52 @@ describe("pinned native yield", () => {
     expect(await read("8768258bc0c1", [{ exchange_rate: 1.287, source_observed_at: prior }]))
       .toMatchObject({ comparisonAnchorObservedAt: prior, currentApy: expect.closeTo(2.329, 1) });
     await expect(read("0")).rejects.toThrow("unreconciled");
+  });
+});
+
+describe("fetchChainlinkNavReads", () => {
+  const nowSec = Date.parse("2026-12-25T10:00:00Z") / 1000;
+  const all = new Set(CHAINLINK_NAV_YIELD_CONFIGS.map((config) => config.stablecoinId));
+  const at = (iso: string) => Date.parse(`${iso}:00Z`) / 1000;
+  const words = (...values: (bigint | number)[]) => `0x${values.map((value) => value.toString(16).padStart(64, "0")).join("")}`;
+  const round = (id: bigint | number, answer: number, updatedAt: number) => words(id, answer, updatedAt, updatedAt, id);
+  /** Live rounds read on 2026-12-25; every other feed answers the daily default. */
+  const live: Record<string, Record<string, string>> = {
+    "mglo-midas-fasanara": { latest: round(9, 102277588, at("2026-12-24T13:53")), "round-8": round(8, 101720039, at("2026-11-25T13:53")) },
+    "mglobal-midas-fasanara": { latest: round(10, 103839618, at("2026-12-24T10:51")), "round-9": round(9, 103347058, at("2026-11-25T10:51")) },
+  };
+  const read = async (feeds = live, enabledIds: ReadonlySet<string> = all) => {
+    const multicall = vi.fn(async ({ calls }: { chain?: string; calls: readonly { label: string }[] }) => calls.map(({ label }) => {
+      const [id, kind] = label.split(":");
+      const answers = feeds[id] ?? { latest: round((1n << 64n) + 5n, 106601200, at("2026-12-24T14:56")) };
+      const returnData = kind === "feed-decimals" ? words(8) : answers[kind === "feed-latest-round-data" ? "latest" : kind];
+      return { label, success: returnData != null, returnData: returnData ?? "0x" };
+    }));
+    return { multicall, reads: await fetchChainlinkNavReads({ nowSec, enabledIds, multicall: multicall as never }) };
+  };
+
+  it("stays dormant: no coin is enabled and no request is sent", async () => {
+    const { multicall, reads } = await read(live, CHAINLINK_NAV_YIELD_ENABLED_IDS);
+    expect([CHAINLINK_NAV_YIELD_ENABLED_IDS.size, reads.size, multicall.mock.calls.length]).toEqual([0, 0, 0]);
+  });
+
+  it("reads all eight feeds in one batch per chain and settles monthly funds on their own epoch", async () => {
+    const { multicall, reads } = await read();
+    expect(multicall.mock.calls.map(([call]) => call.chain).sort()).toEqual(["base", "ethereum"]);
+    expect([...reads.keys()].sort()).toEqual([...all].sort());
+    expect(reads.get("eutbl-spiko")).toEqual({ rate: 1.066012, sourceObservedAt: at("2026-12-24T14:56"), returnDenomination: "EUR", venueProtocol: "spiko" });
+    expect(reads.get("mglo-midas-fasanara")).toMatchObject({
+      rate: 1.02277588, previousEpoch: { exchangeRate: 1.01720039, recordedAt: at("2026-11-25T13:53") },
+    });
+  });
+
+  it.each([
+    ["a missing previous round", "2026-12-24T13:53", {}],
+    ["a mid-month correction", "2026-12-24T13:53", { "round-8": round(8, 101720039, at("2026-12-20T13:53")) }],
+    ["a skipped month", "2026-12-24T13:53", { "round-8": round(8, 101720039, at("2026-10-25T13:53")) }],
+    ["a feed past its age bound", "2026-11-01T00:00", { "round-8": round(8, 101720039, at("2026-10-01T00:00")) }],
+  ])("omits a monthly fund on %s and keeps the others", async (_case, latest, rounds) => {
+    const { reads } = await read({ ...live, "mglo-midas-fasanara": { latest: round(9, 102277588, at(latest)), ...rounds } });
+    expect([reads.has("mglo-midas-fasanara"), reads.size]).toEqual([false, all.size - 1]);
   });
 });

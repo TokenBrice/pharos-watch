@@ -1,6 +1,7 @@
 import { DWELLIR_CHAINS } from "@shared/lib/dwellir-chains";
 import { getNominalBlockIntervalSec } from "@shared/types/chain-identity";
 import {
+  DWELLIR_ONLY_PUBLIC_FALLBACKS,
   getChainRpc,
   getRpcAuth,
   registryRpcEndpoints,
@@ -124,22 +125,22 @@ export const RPC_PARITY_TARGETS: readonly RpcParityTarget[] = [
   { chainId: "scroll", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x06efdbff2a14a7c8e15944d1f4a48f9f95f663a4", blockTimeSec: 3, comparator: { source: "pin", url: "https://rpc.scroll.io" } },
   { chainId: "unichain", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x078d782b760474a361dda0af3839290b0ef57ad6", blockTimeSec: 1, comparator: { source: "pin", url: "https://mainnet.unichain.org" } },
   { chainId: "xdc", latestStateProbe: "state-bracket", coinId: "usdc-circle", contract: "0xfa2958cb79b0491cc627c1557f441ef849ca8eb1", blockTimeSec: 2, comparator: { source: "pin", url: "https://erpc.xinfin.network" } },
-  { chainId: "manta", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xb73603c5d87fa094b7314c74ace2e64d165016fb", blockTimeSec: 12, comparator: { source: "pin", url: "https://pacific-rpc.manta.network/http" } },
+  { chainId: "manta", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xb73603c5d87fa094b7314c74ace2e64d165016fb", blockTimeSec: 12, comparator: { source: "pin", url: DWELLIR_ONLY_PUBLIC_FALLBACKS.manta } },
   { chainId: "robinhood", latestStateProbe: "arbsys-block-number", coinId: "usde-ethena", contract: "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34", blockTimeSec: 1, comparator: { source: "pin", url: "https://robinhood-rpc.publicnode.com" } },
   { chainId: "arc", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x3600000000000000000000000000000000000000", blockTimeSec: 1, comparator: { source: "pin", url: "https://arc-rpc.publicnode.com" } },
   // Numeric USDC state and logs live-verified in the 2026-10-05 chain harness.
   { chainId: "etherlink", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x796ea11fa2dd751ed01b53c372ffdb4aaa8f00f9", blockTimeSec: 1, comparator: { source: "pin", url: "https://node.mainnet.etherlink.com" } },
-  { chainId: "cronos", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x3d7f2c478aafdb65542bcb44bceec05849999d2d", blockTimeSec: 0.4, comparator: { source: "pin", url: "https://evm.cronos.org" } },
-  { chainId: "flow", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xf1815bd50389c46847f0bda824ec8da914045d14", blockTimeSec: 1, comparator: { source: "pin", url: "https://mainnet.evm.nodes.onflow.org" } },
-  { chainId: "pulsechain", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", blockTimeSec: 10, comparator: { source: "pin", url: "https://rpc.pulsechain.com" } },
-  { chainId: "immutable-zkevm", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x6de8acc0d406837030ce4dd28e7c08c5a96a30d2", blockTimeSec: 2, comparator: { source: "pin", url: "https://rpc.immutable.com" } },
-  { chainId: "boba", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x66a2a913e447d6b4bf33efbec43aaef87890fbbc", blockTimeSec: 2, comparator: { source: "pin", url: "https://mainnet.boba.network" } },
-  { chainId: "astar", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x6a2d262d56735dba19dd70682b39f6be9a931d98", blockTimeSec: 6, comparator: { source: "pin", url: "https://evm.astar.network" } },
-  { chainId: "taiko", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x07d83526730c7438048d55a4fc0b850e2aab6f0b", blockTimeSec: 2, comparator: { source: "pin", url: "https://rpc.mainnet.taiko.xyz" } },
+  { chainId: "cronos", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x3d7f2c478aafdb65542bcb44bceec05849999d2d", blockTimeSec: 0.4, comparator: { source: "pin", url: DWELLIR_ONLY_PUBLIC_FALLBACKS.cronos } },
+  { chainId: "flow", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xf1815bd50389c46847f0bda824ec8da914045d14", blockTimeSec: 1, comparator: { source: "pin", url: DWELLIR_ONLY_PUBLIC_FALLBACKS.flow } },
+  { chainId: "pulsechain", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", blockTimeSec: 10, comparator: { source: "pin", url: DWELLIR_ONLY_PUBLIC_FALLBACKS.pulsechain } },
+  { chainId: "immutable-zkevm", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x6de8acc0d406837030ce4dd28e7c08c5a96a30d2", blockTimeSec: 2, comparator: { source: "pin", url: DWELLIR_ONLY_PUBLIC_FALLBACKS["immutable-zkevm"] } },
+  { chainId: "boba", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x66a2a913e447d6b4bf33efbec43aaef87890fbbc", blockTimeSec: 2, comparator: { source: "pin", url: DWELLIR_ONLY_PUBLIC_FALLBACKS.boba } },
+  { chainId: "astar", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x6a2d262d56735dba19dd70682b39f6be9a931d98", blockTimeSec: 6, comparator: { source: "pin", url: DWELLIR_ONLY_PUBLIC_FALLBACKS.astar } },
+  { chainId: "taiko", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x07d83526730c7438048d55a4fc0b850e2aab6f0b", blockTimeSec: 2, comparator: { source: "pin", url: DWELLIR_ONLY_PUBLIC_FALLBACKS.taiko } },
   // 2026-10-28: tracked BRZ/USDC deployments; local Multicall3 heights.
   // Ankr and the Viction public node matched three serial numeric reads.
-  { chainId: "chiliz", latestStateProbe: "multicall3-block-number", coinId: "brz-transfero", contract: "0xe9185ee218cae427af7b9764a011bb89fea761b4", blockTimeSec: 3, comparator: { source: "pin", url: "https://rpc.ankr.com/chiliz" } },
-  { chainId: "viction", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xcca4e6302510d555b654b3eab9c0fcb223bcfdf0", blockTimeSec: 2, comparator: { source: "pin", url: "https://rpc.viction.xyz" } },
+  { chainId: "chiliz", latestStateProbe: "multicall3-block-number", coinId: "brz-transfero", contract: "0xe9185ee218cae427af7b9764a011bb89fea761b4", blockTimeSec: 3, comparator: { source: "pin", url: DWELLIR_ONLY_PUBLIC_FALLBACKS.chiliz } },
+  { chainId: "viction", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xcca4e6302510d555b654b3eab9c0fcb223bcfdf0", blockTimeSec: 2, comparator: { source: "pin", url: DWELLIR_ONLY_PUBLIC_FALLBACKS.viction } },
   // 2026-12-21: Multicall3 returns X Layer height. On Elysium (Orbit) it returns HyperEVM
   // L1 height, so use ArbSys for local execution height.
   { chainId: "xlayer", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x74b7f16337b8972027f6196a17a631ac6de26d22", blockTimeSec: 1, comparator: { source: "registry" } },

@@ -19,15 +19,15 @@ export type ScheduledSlotPolicy = {
   readonly childSilenceSec: number;
   readonly hardDeadSec: number;
 };
-const DEFAULT_POLICY: ScheduledSlotPolicy = Object.freeze({
+export const DEFAULT_SCHEDULED_SLOT_POLICY: ScheduledSlotPolicy = Object.freeze({
   heartbeatSec: 60, slotSilenceSec: 300, childSilenceSec: 300,
   hardDeadSec: (SCHEDULED_EVENT_WALL_CLOCK_LIMIT_MS + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS) / 1000,
 });
-const LONG_POLICY: ScheduledSlotPolicy = Object.freeze({ ...DEFAULT_POLICY, slotSilenceSec: 360 });
+const LONG_POLICY: ScheduledSlotPolicy = Object.freeze({ ...DEFAULT_SCHEDULED_SLOT_POLICY, slotSilenceSec: 360 });
 export function resolveScheduledSlotPolicy(scheduleKey: string): ScheduledSlotPolicy {
-  return longRunners[scheduleKey] ? LONG_POLICY : DEFAULT_POLICY;
+  return longRunners[scheduleKey] ? LONG_POLICY : DEFAULT_SCHEDULED_SLOT_POLICY;
 }
 /** Bound values only; filter by this expression before LIMIT, then repeat in CAS. */
 export function scheduledSlotSilenceSql(column = "slot_key"): { sql: string; bindings: string[] } {
-  return { sql: `CASE WHEN ${column} IN (${LONG_RUNNERS.map(() => "?").join(", ")}) THEN ${LONG_POLICY.slotSilenceSec} ELSE ${DEFAULT_POLICY.slotSilenceSec} END`, bindings: [...LONG_RUNNERS] };
+  return { sql: `CASE WHEN ${column} IN (${LONG_RUNNERS.map(() => "?").join(", ")}) THEN ${LONG_POLICY.slotSilenceSec} ELSE ${DEFAULT_SCHEDULED_SLOT_POLICY.slotSilenceSec} END`, bindings: [...LONG_RUNNERS] };
 }

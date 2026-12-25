@@ -52,7 +52,7 @@ import { resolveYieldZone } from "@/lib/yield-scatter";
 import { resolveYieldRowBenchmark } from "@/lib/yield-benchmark";
 import { getYieldBenchmarkComparisonApy, hasYieldBenchmarkUnitMismatch } from "@shared/lib/yield-benchmark-freshness";
 import { buildYieldStoryCallouts } from "@/lib/yield-story-callouts";
-import { formatYieldApyDelta } from "@/lib/yield-presentation";
+import { formatYieldApyDelta, resolveYieldDisplaySafety } from "@/lib/yield-presentation";
 import { formatCompactBenchmarkLabel } from "@/components/yield/yield-row-metrics";
 import { trackEvent } from "@/lib/analytics";
 import { formatCurrency, formatPercent } from "@shared/lib/format";
@@ -176,12 +176,13 @@ function formatHeroRiskContext(
 ): ReactNode {
   // E5: judge the hero zone against the row's own benchmark.
   const benchmark = resolveYieldRowBenchmark(row, benchmarks, riskFreeRate);
-  const zone = row.isTokenizedFund ? null : resolveYieldZone(row.safetyScore, row.apy30d, benchmark.rate);
+  const { safetyScore, safetyGrade } = resolveYieldDisplaySafety(row);
+  const zone = resolveYieldZone(safetyScore, row.apy30d, benchmark.rate);
   const opportunitySafety = isOpportunityDerivedSafety(row.provenance?.safetyProvenance);
   const gradeDisplay = row.isTokenizedFund
     ? "Not graded"
-    : row.safetyGrade && row.safetyGrade !== "NR"
-      ? `${row.safetyGrade}${opportunitySafety ? "\u2020" : ""}`
+    : safetyGrade
+      ? `${safetyGrade}${opportunitySafety ? "\u2020" : ""}`
       : "NR";
   const pys = row.pharosYieldScore !== null ? `PYS ${row.pharosYieldScore.toFixed(1)}` : "PYS NR";
   const states = row.coinStates ?? [];

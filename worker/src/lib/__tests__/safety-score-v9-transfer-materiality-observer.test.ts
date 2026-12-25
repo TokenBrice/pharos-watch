@@ -30,6 +30,8 @@ import {
   materializeSafetyScoreV9FactSetExtension
 } from "../safety-score-v9/fact-set";
 import type { SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
+import { ReviewedRegistryEntryError } from "@shared/lib/safety-score-v9/reviewed-registry";
+import { REVIEWED_PROVIDER_CHAIN_PARTITIONS } from "../safety-score-v9/supply-attribution-contract";
 import type * as SupplyAttributionContract from "../safety-score-v9/supply-attribution-contract";
 import { safetyScoreV9TransferDeploymentKey } from "../safety-score-v9/extension-transfer";
 import { compileSafetyScoreV9FactSet } from "./safety-score-v9-fact-set.test-support";
@@ -200,6 +202,12 @@ describe("complete independent-liability censuses", () => {
     expect(packet("wsrusd-reservoir", generation)?.observations).toHaveLength(21);
     expect(generation.observationsByAssetId["sfrxusd-frax"]?.find(row => row.deploymentKey.startsWith("aptos:")))
       .toMatchObject({ rawTokenUnits: "0", decimals: 6, blockNumber: "123456789", observedAtSec: CLOCK - 10, status: "accepted" });
+  });
+
+  it("rejects only the chains whose reader throws", async () => {
+    const fail = async () => { throw new Error("reader down"); };
+    const { observationsByAssetId } = await observeCensus(input(), { fetchMoveFungibleAssetSupply: fail, observeEconomicSolanaMint: fail });
+    expect(new Set(Object.values(observationsByAssetId).flat().filter(row => row.status === "rejected").map(row => row.deploymentKey.split(":")[0]))).toEqual(new Set(["aptos", "movement", "solana"]));
   });
 
   it("captures all finalized Solana mints before shared anchor reads can advance their context", async () => {
@@ -485,6 +493,15 @@ describe("bounded same-chain provider census", () => {
     expect(attempts).toBe(2);
     expect(generation.observationsByAssetId["usdc-circle"]).toHaveLength(2);
     expect(generation.observationsByAssetId["usdc-circle"]?.every(row => row.status === (unavailable ? "rejected" : "accepted"))).toBe(true);
+  });
+
+  it("reads nothing for an asset whose reviewed partition is quarantined", async () => {
+    const lookup = vi.spyOn(REVIEWED_PROVIDER_CHAIN_PARTITIONS, "getAll").mockImplementation(() => { throw new ReviewedRegistryEntryError("usdc-circle", "expired"); });
+    const resolve = vi.fn(async () => 100);
+    try {
+      expect((await observeCensus(input(), { resolveClosestBlockAtOrBeforeTimestamp: resolve })).observationsByAssetId["usdc-circle"]).toEqual([]);
+      expect(resolve).not.toHaveBeenCalled();
+    } finally { lookup.mockRestore(); }
   });
 
   it("rejects catalog expansion before issuing any additional contract probes", async () => {

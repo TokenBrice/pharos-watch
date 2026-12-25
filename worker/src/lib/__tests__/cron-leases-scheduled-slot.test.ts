@@ -251,6 +251,26 @@ describe("runScheduledSlotWithFence", () => {
     expect(db.getRuns()).toEqual([]);
   });
 
+  it.each([false, true])("keeps its own finish after a lost acknowledgement (new owner: %s)", async (superseded) => {
+    const db = makeLeaseDb();
+    let lost = false;
+    const faultDb = createSqliteD1(db.sqlite, {
+      rowsWritten(sql, changes) {
+        if (!lost && changes === 1 && sql.includes("result_status = ?")) {
+          lost = true;
+          if (superseded) db.sqlite.exec("UPDATE cron_slot_executions SET execution_owner = 'thief'");
+          throw new Error("Network connection lost");
+        }
+        return changes;
+      },
+    });
+    const run = runScheduledSlotWithFence(faultDb, "quarterHourly", async () => ZERO_COUNTS, {
+      slotStartedAt: nowSec(), owner: "claimant",
+    }).catch((error) => error);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(await run).toEqual(superseded ? expect.any(AggregateError) : expect.objectContaining({ resultStatus: "ok" }));
+  });
+
   it.each([
     { caller: "unidentified", workerRole: undefined, reconciledByWorkerVersion: null },
     { caller: "same-role public", workerRole: "public", reconciledByWorkerVersion: null },

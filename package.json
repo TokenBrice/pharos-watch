@@ -95,6 +95,7 @@
     "test:watch": "vitest",
     "audit:pricing-providers": "node --import tsx scripts/maintenance/audit-pricing-provider-config.ts",
     "check:provider-resilience": "node --import tsx scripts/ci/check-provider-resilience.ts",
+    "check:d1-write-fencing": "node --import tsx scripts/ci/check-d1-write-fencing.ts",
     "check:fetch-body-timeouts": "node --import tsx scripts/ci/check-fetch-body-timeouts.ts",
     "check:inline-escape-comments": "node --import tsx scripts/ci/check-inline-escape-comments.ts",
     "check:cross-model-review": "node --import tsx scripts/ci/cross-model-review-gate.ts",

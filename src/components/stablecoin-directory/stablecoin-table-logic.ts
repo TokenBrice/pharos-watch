@@ -21,7 +21,8 @@ import type { FilterTag } from "@shared/types/stablecoin-meta-primitives";
 import type { PegSummaryCoin } from "@shared/types/peg";
 import type { StablecoinData } from "@shared/types/supply";
 import type { V9SafetyTableRow } from "@/lib/safety-score-v9-consumers";
-import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
+import { getResolvedBlacklistStatus, getResolvedBlacklistStatusLabel } from "@shared/lib/blacklist-status";
+import { FREEZE_STATUS_TAXONOMY, normalizeFreezeStatusFromReview } from "@shared/lib/classification/freeze";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 
 export type StablecoinTableSourceGenerations = Partial<Record<"stablecoins" | "pegSummary" | "dexLiquidity" | "reportCards", number | null>>;
@@ -258,11 +259,8 @@ export function sortStablecoins({
       return grade == null || grade === "NR" ? null : getReportCardGradeRank(grade);
     },
     blacklistable: (r) => {
-      const status = getResolvedBlacklistStatus(r.id);
-      if (status === null) return null;
-      if (status === true) return 3;
-      if (status === "possible" || status === "inherited") return 1;
-      return 0;
+      const key = normalizeFreezeStatusFromReview(getResolvedBlacklistStatus(r.id));
+      return key === null ? null : FREEZE_STATUS_TAXONOMY[key].sortRank;
     },
     mintAuthority: (r) => resolveMintAuthorityScoreDisplay(reportCards?.[r.id]?.mint).score,
     peg: (r) => {
@@ -351,8 +349,7 @@ export function exportStablecoinsCsv(
         header: "Blacklistable",
         accessor: (row) => {
           if (!TRACKED_META_BY_ID.has(row.id)) return null;
-          const status = getResolvedBlacklistStatus(row.id);
-          return status === true ? "Yes" : status === "inherited" ? "Upstream" : status === "possible" ? "Possible" : status === false ? "No" : "Unknown";
+          return getResolvedBlacklistStatusLabel(row.id) ?? "Unknown";
         },
       },
       {

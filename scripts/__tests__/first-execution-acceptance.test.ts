@@ -255,6 +255,22 @@ describe("post-deploy first-execution monitor", () => {
     expect(rollout((i) => i < 3 ? [{ ...failed, degraded_reason: `reason-${i}` }] : []).status).toBe("pending");
   });
 
+  it("excuses only a known outage's own reason, until its row expires", () => {
+    const degraded_reason = "circuit-open:xsgd", down = { ...dex, status: "degraded", degraded_reason };
+    const verdict = (rows: object[], expiresAt = "2027-01-16") => check({
+      cronRuns: { ...cronRuns, [dex.job]: rows },
+      knownOutages: [{ worker: "stablecoin-heavy", job: dex.job, reason: degraded_reason, issue: 2353, expiresAt }],
+    });
+    expect(verdict([down])).toMatchObject({ status: "passed", canCloseIssue: false });
+    expect(verdict([down]).jobs).toContainEqual(expect.objectContaining({ outcome: "known-outage", reason: "#2353 until 2027-01-16", degradedReason: degraded_reason }));
+    expect(dexRows(verdict([down, { ...dex, started_at: startedAt + 1 }]))).toEqual(["passed"]);
+    expect(dexRows(verdict([down, { ...down, degraded_reason: "circuit-open:other", started_at: startedAt + 1 }]))).toEqual(["failed"]);
+    for (const expiresAt of ["2027-01-15", "soon"]) {
+      expect(verdict([{ ...dex }], expiresAt)).toMatchObject({ status: "failed", jobs: expect.arrayContaining([
+        expect.objectContaining({ job: dex.job, outcome: "failed", reason: "known-outage-expired" })]) });
+    }
+  });
+
   it("grades a queue on delivery and its degraded child on the child's own runs", () => {
     const queue = { ...coins, job: "pharos-reserve-continuation", delivery_id: "d" };
     const child = "sync-live-reserves", degraded_reason = "reserve-persist-failed";

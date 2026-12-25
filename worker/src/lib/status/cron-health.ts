@@ -1,5 +1,6 @@
 import { parseJsonObject } from "../json-parse";
 import { chunkArray } from "@shared/lib/collections";
+import { mapWithConcurrency } from "@shared/lib/concurrency";
 import {
   CRON_INTERVALS,
   getCronJobMeta,
@@ -113,6 +114,7 @@ export const CRON_IN_FLIGHT_STALE_FLOOR_SEC = 300;
 // Each per-job branch here contributes two SELECT terms because it wraps a
 // latest-N subquery, so keep batches to five jobs or fewer.
 const CRON_HISTORY_QUERY_JOB_BATCH_SIZE = 5;
+const CRON_HISTORY_READ_CONCURRENCY = 6;
 
 const CRON_HISTORY_SELECT_COLUMNS =
   "job, started_at, duration_ms, status, error, item_count, metadata, schedule_key, degraded_reason";
@@ -384,19 +386,17 @@ async function fetchCronHistoryRows(
   confirmedOutputAtByJob?: Map<string, number>;
 }> {
   try {
-    // Each batch is an independent SELECT, so fire all batches concurrently
-    // rather than awaiting them in sequence; D1's HTTP/2 connection is
-    // multiplexed and this avoids serialising N batch round-trips.
+    // Each batch is an independent SELECT, so a few run at once instead of serialising the round-trips.
     const batches = chunkArray(cronJobs, CRON_HISTORY_QUERY_JOB_BATCH_SIZE);
-    const batchResults = await Promise.all(
-      batches.map(async (jobBatch) => {
+    const batchResults = await mapWithConcurrency(batches, CRON_HISTORY_READ_CONCURRENCY,
+      async (jobBatch) => {
         const batchJobSet = new Set(jobBatch);
         const batchRows = await db
           .prepare(buildCronHistoryQuery(jobBatch.length))
           .bind(...jobBatch)
           .all<CronHistoryRow>();
         return (batchRows.results ?? []).filter((row) => batchJobSet.has(row.job));
-      }),
+      },
     );
     const rows = batchResults.flat();
     const requiredCounts = new Map<string, number>();
@@ -421,7 +421,7 @@ async function fetchCronHistoryRows(
     // that superseded an earlier error. Both lookups preserve the indexed
     // per-job LIMIT and compound-query batch bound of the display-history read.
     const [requiredBatches, provenBatches] = await Promise.all([
-      Promise.all(chunkArray(jobsMissingRequiredRun, CRON_HISTORY_QUERY_JOB_BATCH_SIZE).map(async (jobBatch) => {
+      mapWithConcurrency(chunkArray(jobsMissingRequiredRun, CRON_HISTORY_QUERY_JOB_BATCH_SIZE), CRON_HISTORY_READ_CONCURRENCY, async (jobBatch) => {
         const jobSet = new Set(jobBatch);
         const result = await db
           .prepare(buildCronHistoryQuery(jobBatch.length, "latest-required"))
@@ -429,8 +429,8 @@ async function fetchCronHistoryRows(
           .all<CronHistoryRow>();
         return (result.results ?? []).filter((row) => jobSet.has(row.job)
           && isExecutedCronRunStatus(parseCronRunStatus(row.status)));
-      })),
-      Promise.all(chunkArray(jobsMissingProvenSkip, CRON_HISTORY_QUERY_JOB_BATCH_SIZE).map(async (jobBatch) => {
+      }),
+      mapWithConcurrency(chunkArray(jobsMissingProvenSkip, CRON_HISTORY_QUERY_JOB_BATCH_SIZE), CRON_HISTORY_READ_CONCURRENCY, async (jobBatch) => {
         const jobSet = new Set(jobBatch);
         const result = await db
           .prepare(buildCronHistoryQuery(jobBatch.length, "latest-proven-satisfied"))
@@ -439,7 +439,7 @@ async function fetchCronHistoryRows(
         return (result.results ?? []).filter((row) => jobSet.has(row.job)
           && parseCronRunStatus(row.status) === NEUTRAL_CRON_RUN_STATUS
           && isProvenSatisfiedNeutralSkipReason(parseMetadataObject(row.metadata)?.reason));
-      })),
+      }),
     ]);
     const seenRuns = new Set(rows.map((row) => `${row.job}:${row.started_at}`));
     for (const row of [...requiredBatches.flat(), ...provenBatches.flat()]) {
@@ -474,11 +474,11 @@ async function fetchCronHistoryRows(
     // Display history can contain an entire day of successful no-op attempts.
     // Recover the actual output clock independently, without renewing it from
     // an admission/readback attempt or expanding the UI's ten-row window.
-    await Promise.all(cronJobs.filter((job) =>
+    await mapWithConcurrency(cronJobs.filter((job) =>
       (historyCounts.get(job) ?? 0) >= CRON_HISTORY_ROWS_PER_JOB
       && !freshOkOutputJobs.has(job)
       && getCronJobMeta(job)?.freshnessSurface !== "none",
-    ).map(async (job) => {
+    ), CRON_HISTORY_READ_CONCURRENCY, async (job) => {
       // output_at never exceeds the attempt's completion, so attempts that started before
       // the freshness window (less a run-duration slack) cannot contribute; keep an index range scan.
       const windowStart = now - CRON_INTERVALS[job] * 2 - CRON_OUTPUT_LOOKBACK_DURATION_SLACK_SEC;
@@ -495,7 +495,7 @@ async function fetchCronHistoryRows(
       if (result?.ok_output_at != null && now - result.ok_output_at <= CRON_INTERVALS[job] * 2) {
         freshOkOutputJobs.add(job);
       }
-    }));
+    });
     rows.sort((a, b) => b.started_at - a.started_at);
     return { value: rows, error: null, freshOutputJobs, freshOkOutputJobs, confirmedOutputAtByJob };
   } catch (err) {
