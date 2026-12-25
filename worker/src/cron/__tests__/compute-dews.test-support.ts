@@ -184,7 +184,6 @@ interface MakeDbOptions {
   yieldRankingsUpdatedAt?: number;
   signalIds?: string[];
   historyIds?: string[];
-  historySnapshotIds?: string[];
   dexPublicationLatest?: {
     generation_id: string;
     state: string;
@@ -242,9 +241,6 @@ export function makeDb(sqlSeen: string[], opts: MakeDbOptions = {}): D1Database 
       if (sql.includes("pharos:dews:publication-generation-ids")
         || sql.includes("pharos:dews:stress-latest-generation-ids")) {
         return idResult(computedSnapshotIds);
-      }
-      if (sql.includes("pharos:dews:stress-history-daily-ids")) {
-        return idResult(opts.historySnapshotIds ?? computedSnapshotIds);
       }
       if (sql.includes("pharos:dews:orphan-ids:stress_signals")) {
         return idResult(opts.signalIds ?? ["usdt-tether"]);

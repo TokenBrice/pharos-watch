@@ -54,8 +54,8 @@ import { malformedInputDegradesRun } from "./malformed-input";
  * 7. For each eligible coin: assemble {@link DEWSInput}, call `computeDEWS`,
  *    collect scored results.
  * 8. Batch-upsert current scores to `stress_signals`.
- * 9. Seal the day's `stress_signal_history` rows and fold this generation into
- *    their daily summary.
+ * 9. Fold this generation into the day's `stress_signal_history` rows: close and
+ *    daily summary.
  * 10. Delete orphan rows for coins removed from the PSI universe.
  * 11. Prune stale rows (signals > 7d, history > 365d).
  *

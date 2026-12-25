@@ -157,9 +157,6 @@ function makeDb(): D1Database {
         || sql.includes("pharos:dews:stress-latest-generation-ids")) {
         return { results: fixtures.map((f) => ({ stablecoin_id: f.id })) as T[] };
       }
-      if (sql.includes("pharos:dews:stress-history-daily-ids")) {
-        return { results: fixtures.map((f) => ({ stablecoin_id: f.id })) as T[] };
-      }
       if (sql.includes("pharos:dews:orphan-ids:stress_signals")) {
         return { results: fixtures.map((f) => ({ stablecoin_id: f.id })) as T[] };
       }

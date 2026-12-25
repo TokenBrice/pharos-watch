@@ -33,11 +33,11 @@ function buildDewsRow(stablecoinId: string, score = 12, band: ThreatBand = "CALM
   } as unknown as DewsComputedRow;
 }
 
-const SEALED_COLUMNS = "stablecoin_id, snapshot_date, score, band, signals_json, observed_at";
+const STORED_PAYLOAD = "stablecoin_id, snapshot_date, score, band, signals_json";
 const readDaily = (sqlite: DatabaseSync, columns = "stablecoin_id, score") =>
   sqlite.prepare(`SELECT ${columns} FROM stress_signal_history ORDER BY stablecoin_id`).all();
 
-const DAY_START = 1_800_000_000;
+const DAY_START = 1_799_971_200;
 const openDatabases: DatabaseSync[] = [];
 /** Every database closes after its test. */
 function openDewsDb(options?: Parameters<typeof createLatestSchemaSqlite>[0]) {
@@ -46,10 +46,8 @@ function openDewsDb(options?: Parameters<typeof createLatestSchemaSqlite>[0]) {
   return { db, nowSec: Math.floor(Date.now() / 1000), sqlite };
 }
 
-/** Record one generation `offset` seconds into the day; null leaves its clock unknown. */
-function recordDaily(db: D1Database, rows: DewsComputedRow[], offset: number | null = null, quarantined?: ReadonlySet<string>) {
-  return reconcileDailyDewsHistorySnapshot(db, rows, DAY_START, undefined, quarantined, offset == null ? null : DAY_START + offset);
-}
+/** Record one generation `offset` seconds into the day. */
+const recordDaily = (db: D1Database, rows: DewsComputedRow[], offset: number) => reconcileDailyDewsHistorySnapshot(db, rows, DAY_START + offset);
 
 /** Publish one generation; every row shares the score and band. */
 function publish(db: D1Database, nowSec: number, ids: readonly string[], options: {
@@ -186,9 +184,9 @@ describe("persistDewsResults", () => {
     }
     const served = StressSignalsAllResponseSchema.parse(await (await handleStressSignals(db, new URL("https://x/api/stress-signals"))).json());
     expect(served.signals["usdc-circle"]?.signals).toMatchObject(expected["usdc-circle"]);
-    const history = readDaily(sqlite, SEALED_COLUMNS);
+    const history = readDaily(sqlite, STORED_PAYLOAD);
     await persistDewsResults({ db, results, eligibleIds: ids, degradedSources: [], nowSec: nowSec + 60 });
-    expect(readDaily(sqlite, SEALED_COLUMNS)).toEqual(history);
+    expect(readDaily(sqlite, STORED_PAYLOAD)).toEqual(history);
   });
 
   it("updates every latest-row field in place while preserving publication and sparse history clocks", async () => {
@@ -239,64 +237,44 @@ describe("persistDewsResults", () => {
     expect(await readDewsPublishedGenerationResult(db, nowSec)).toMatchObject({ computedAt: nowSec });
   });
 
-  it.each(["score", "band", "signals"] as const)("reseals changed identities without rewriting identical rows (%s)", async (field) => {
+  it.each([[[0, 1, 2]], [[2, 1, 0]], [[1, 2, 0]]])("keeps departed coins and counts each coin's own runs, in order %j", async (order) => {
     const { sqlite, db } = openDewsDb();
-    const initial = ["unchanged", "changed", "departed"].map((id) => buildDewsRow(id));
-    await recordDaily(db, initial, 60);
-    const readUnchanged = () => sqlite.prepare(`SELECT rowid, ${SEALED_COLUMNS} FROM stress_signal_history WHERE stablecoin_id = 'unchanged'`).get();
-    const unchanged = readUnchanged();
-    sqlite.exec(`CREATE TABLE daily_write_audit (operation TEXT NOT NULL, stablecoin_id TEXT NOT NULL);
-      CREATE TRIGGER audit_daily_update AFTER UPDATE ON stress_signal_history BEGIN
-        INSERT INTO daily_write_audit VALUES ('update', NEW.stablecoin_id); END;
-      CREATE TRIGGER audit_daily_delete AFTER DELETE ON stress_signal_history BEGIN
-        INSERT INTO daily_write_audit VALUES ('delete', OLD.stablecoin_id); END;
-      CREATE TRIGGER audit_daily_insert AFTER INSERT ON stress_signal_history BEGIN
-        INSERT INTO daily_write_audit VALUES ('insert', NEW.stablecoin_id); END;`);
-    const changed = buildDewsRow("changed");
-    if (field === "score") changed.score = 44;
-    if (field === "band") changed.band = "ALERT";
-    if (field === "signals") changed.signals = { ...changed.signals, supply: { value: 22, available: true } };
-    const results = [buildDewsRow("unchanged"), changed, buildDewsRow("new")];
-    expect(await recordDaily(db, results, 120)).toEqual({
-      rewritten: true, previousOwnedRowCount: 3, sealedRowCount: 3,
-    });
-    expect(readDailyHistoryIds(sqlite, DAY_START)).toEqual(["changed", "new", "unchanged"]);
-    expect(readUnchanged()).toEqual(unchanged);
-    expect(sqlite.prepare("SELECT * FROM daily_write_audit ORDER BY operation").all()).toEqual([
-      { operation: "delete", stablecoin_id: "departed" },
-      { operation: "insert", stablecoin_id: "new" },
-      { operation: "update", stablecoin_id: "unchanged" }, { operation: "update", stablecoin_id: "changed" },
+    const evidence = [[...FROZEN_IDS][0]!, "quarantined"];
+    for (const id of evidence) insertDailyHistoryRow(sqlite, id, DAY_START);
+    const untouched = () => sqlite.prepare("SELECT * FROM stress_signal_history WHERE signals_json = '{}'").all();
+    const before = untouched();
+    const generations: Record<string, number>[] = [
+      { leaves: 80, returns: 75, stays: 12 }, { joins: 40, stays: 13 }, { joins: 12, returns: 20, stays: 14 },
+    ];
+    for (const index of order) {
+      await recordDaily(db, Object.entries(generations[index]!).map(([id, score]) =>
+        buildDewsRow(id, score, score >= 40 ? "ALERT" : "CALM")), (index + 1) * 10);
+    }
+    expect(sqlite.prepare(`SELECT stablecoin_id, score, observed_at - snapshot_date AS clock, max_score, first_alert_at - snapshot_date AS alert, sample_count
+      FROM stress_signal_history WHERE signals_json != '{}' ORDER BY stablecoin_id`).all().map((row) => Object.values(row))).toEqual([
+      ["joins", 12, 30, 40, 20, 2],
+      ["leaves", 80, 10, 80, 10, 1],
+      ["returns", 20, 30, 75, 10, 2],
+      ["stays", 14, 30, 14, null, 3],
     ]);
-    const stored = sqlite.prepare("SELECT score, band, signals_json FROM stress_signal_history WHERE stablecoin_id = 'changed'").get()!;
-    expect(stored.score).toBe(changed.score);
-    expect(stored.band).toBe(changed.band);
-    expect(JSON.parse(String(stored.signals_json)).signals).toEqual(changed.signals);
-    results[1] = buildDewsRow("changed", 99);
-    expect(await recordDaily(db, results)).toMatchObject({ rewritten: false });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM daily_write_audit").get()).toEqual({ count: 4 });
-    const clocks = () => readDaily(sqlite, "stablecoin_id, observed_at - snapshot_date, sample_count").map((row) => Object.values(row));
-    // A joiner's earlier readings are unknown, so only day-long members carry a summary.
-    expect(clocks()).toEqual([["changed", 120, 2], ["new", 120, null], ["unchanged", 60, 2]]);
-    // A generation older than the newest folded one cannot change membership.
-    expect(await recordDaily(db, [buildDewsRow("late")], 90)).toMatchObject({ rewritten: false });
-    // A same-second conflict leaves a rewritten seal's clock unknown, but its sample is folded.
-    await recordDaily(db, [...results, buildDewsRow("later")], 120);
-    expect(clocks()).toEqual([["changed", null, 3], ["later", 120, null], ["new", 120, null], ["unchanged", 60, 3]]);
+    // A sample count below these three ledger rows marks a partly observed day.
+    expect(sqlite.prepare("SELECT MAX(sequence) AS runs FROM stress_signal_history_generations WHERE snapshot_date = ?").get(DAY_START)).toEqual({ runs: 3 });
+    expect(untouched()).toEqual(before);
   });
 
-  // Reading: [clock offset (null = unknown), score, band, payload marker].
+  // Reading: [clock offset, score, band, payload marker].
   // Summary: [max score, band, clock, payload, first-alert clock, band, samples].
-  type Reading = [number | null, number, ThreatBand, number];
+  type Reading = [number, number, ThreatBand, number];
   const NO_SUMMARY = [null, null, null, null, null, null, null];
   const readSummary = (sqlite: DatabaseSync) => {
-    const { seal_clock, seal_payload, score, ...summary } = sqlite.prepare(
-      `SELECT score, observed_at - snapshot_date AS seal_clock, json_extract(signals_json, '$.signals.supply.value') AS seal_payload,
+    const { close_clock, close_payload, score, ...summary } = sqlite.prepare(
+      `SELECT score, observed_at - snapshot_date AS close_clock, json_extract(signals_json, '$.signals.supply.value') AS close_payload,
               max_score, max_band, max_observed_at - snapshot_date AS max_clock,
               json_extract(max_signals_json, '$.signals.supply.value') AS max_payload,
               first_alert_at - snapshot_date AS alert_clock, first_alert_band, sample_count
          FROM stress_signal_history`,
     ).get()!;
-    return { seal: [score, seal_clock, seal_payload], summary: Object.values(summary) };
+    return { close: [score, close_clock, close_payload], summary: Object.values(summary) };
   };
   const foldReadings = async (db: D1Database, readings: Reading[]) => {
     for (const [offset, score, band, value] of readings) {
@@ -306,21 +284,17 @@ describe("persistDewsResults", () => {
 
   it.each<[string, Reading[], unknown[], unknown[]]>([
     ["tied peak keeps its first envelope", [[10, 70, "WARNING", 1], [20, 70, "WARNING", 2], [30, 30, "CALM", 3]],
-      [70, 10, 1], [70, "WARNING", 10, 1, 10, "WARNING", 3]],
+      [30, 30, 3], [70, "WARNING", 10, 1, 10, "WARNING", 3]],
     ["late high and its replay", [[20, 12, "CALM", 1], [30, 12, "CALM", 2], [10, 70, "WARNING", 3], [10, 70, "WARNING", 3]],
-      [12, 20, 1], [70, "WARNING", 10, 3, 10, "WARNING", 3]],
+      [12, 30, 2], [70, "WARNING", 10, 3, 10, "WARNING", 3]],
     ["late lower alert", [[20, 70, "WARNING", 1], [10, 45, "ALERT", 2]], [70, 20, 1], [70, "WARNING", 20, 1, 10, "ALERT", 2]],
     ["identical retry", [[10, 70, "WARNING", 1], [10, 70, "WARNING", 1]], [70, 10, 1], [70, "WARNING", 10, 1, 10, "WARNING", 1]],
     ["same-second conflict and both replays", [[10, 12, "CALM", 1], [10, 70, "WARNING", 2], [10, 12, "CALM", 1], [10, 70, "WARNING", 2]],
       [12, 10, 1], [70, "WARNING", 10, 2, 10, "WARNING", 2]],
-    ["unknown and out-of-day clocks", [[null, 70, "WARNING", 1], [null, 80, "DANGER", 2], [-1, 80, "DANGER", 2], [86_400, 80, "DANGER", 2]],
-      [70, null, 1], NO_SUMMARY],
-    ["unknown clock after a known one", [[10, 12, "CALM", 1], [null, 80, "DANGER", 2]], [12, 10, 1], [12, "CALM", 10, 1, null, null, 1]],
-    ["row sealed without a summary stays unknown", [[null, 12, "CALM", 1], [10, 80, "DANGER", 2]], [12, null, 1], NO_SUMMARY],
-  ])("folds daily history: %s", async (_label, readings, seal, summary) => {
+  ])("folds daily history: %s", async (_label, readings, close, summary) => {
     const { sqlite, db } = openDewsDb();
     await foldReadings(db, readings);
-    expect(readSummary(sqlite)).toEqual({ seal, summary });
+    expect(readSummary(sqlite)).toEqual({ close, summary });
   });
 
   it.each(["ON", "OFF"])("clears the summary when an older Worker rewrites the row (recursive_triggers %s)", async (recursive) => {
@@ -330,7 +304,7 @@ describe("persistDewsResults", () => {
       ON CONFLICT(stablecoin_id, snapshot_date) DO UPDATE SET score = excluded.score, band = excluded.band,
         signals_json = excluded.signals_json${clock && ", observed_at = excluded.observed_at"}`;
     const changed = "json_set(signals_json, '$.signals.supply.value', 9)";
-    for (const [payload, clock, sealClock, summary] of [
+    for (const [payload, clock, closeClock, summary] of [
       ["signals_json", "", 10, [70, "WARNING", 10, 1, 10, "WARNING", 1]],
       [changed, "", null, NO_SUMMARY],
       [changed, "observed_at", null, NO_SUMMARY],
@@ -340,49 +314,30 @@ describe("persistDewsResults", () => {
       sqlite.exec(`PRAGMA recursive_triggers = ${recursive}`);
       await foldReadings(db, [[10, 70, "WARNING", 1]]);
       sqlite.exec(older(payload, clock));
-      expect(readSummary(sqlite)).toEqual({ seal: [70, sealClock, payload === changed ? 9 : 1], summary });
-      // The returning Worker cannot rebuild what the older writer did not record.
+      expect(readSummary(sqlite)).toEqual({ close: [70, closeClock, payload === changed ? 9 : 1], summary });
+      // The returning Worker sets the close but cannot rebuild what the older writer did not record.
       await foldReadings(db, [[20, 80, "DANGER", 2]]);
-      if (payload === changed) expect(readSummary(sqlite).summary).toEqual(NO_SUMMARY);
+      expect(readSummary(sqlite)).toEqual({
+        close: [80, 20, 2], summary: payload === changed ? NO_SUMMARY : [80, "DANGER", 20, 2, 10, "WARNING", 2],
+      });
+      // The older Worker deletes a departed coin's row: its count restarts below the ledger's three rows.
+      sqlite.exec("DELETE FROM stress_signal_history");
+      await foldReadings(db, [[30, 12, "CALM", 3]]);
+      expect(readSummary(sqlite)).toEqual({ close: [12, 30, 3], summary: [12, "CALM", 30, 3, null, null, 1] });
+      expect(sqlite.prepare("SELECT COUNT(*) AS runs FROM stress_signal_history_generations").get()).toEqual({ runs: 3 });
     }
-  });
-
-  // One letter per coin. A racing generation, or a pre-0331 Worker's SQL, commits between the last one's read and its batch.
-  const legacyReseal = "DELETE FROM stress_signal_history WHERE stablecoin_id = 'B'";
-  it.each<[string, [string, number][], [string, number] | string | null, Record<string, number | null>]>([
-    ["a stale older read", [["AB", 10], ["AB", 15]], ["B", 20], { B: 3 }],
-    ["a stale newest read", [["AB", 10], ["AB", 30]], ["B", 20], { A: null, B: 3 }],
-    ["a day without any summary", [["A", 10], ["B", 20], ["B", 40], ["AB", 30]], null, { B: null }],
-    ["two attempts at one generation", [["AB", 10]], ["AB", 10], { A: 1, B: 1 }],
-    ["a legacy swap", [["AB", 10], ["B", 30]], legacyReseal, { B: null }],
-    ["a legacy departure", [["AB", 10], ["AB", 30]], legacyReseal, { A: 2, B: null }],
-    ["a newer legacy clock", [["AB", 10], ["B", 30]], `UPDATE stress_signal_history SET observed_at = ${DAY_START + 40}`, { A: 1, B: 2 }],
-  ])("keeps the newest accepted membership after %s", async (_label, generations, racing, samples) => {
-    const { sqlite, db } = openDewsDb();
-    const record = (target: D1Database, [ids, at]: [string, number]) => recordDaily(target, [...ids].map((id) => buildDewsRow(id)), at);
-    const last = generations.pop()!;
-    for (const generation of generations) await record(db, generation);
-    const batch = vi.fn((statements: D1PreparedStatement[]) => db.batch(statements));
-    if (racing) batch.mockImplementationOnce(async (statements) => {
-      if (typeof racing === "string") sqlite.exec(racing);
-      else await record(db, racing);
-      return db.batch(statements);
-    });
-    await record({ ...db, batch } as unknown as D1Database, last);
-    expect(Object.fromEntries(readDaily(sqlite, "stablecoin_id, sample_count").map((row) => [row.stablecoin_id, row.sample_count]))).toEqual(samples);
   });
 
   it("keeps daily upserts inside D1's bound limit across multiple statements", async () => {
     const statements: string[] = [];
     const { sqlite, db } = openDewsDb({
       onRun: (sql) => {
-        if (/stress-history-daily-(seal|update)/.test(sql)) statements.push(sql);
+        if (sql.includes("stress-history-daily-fold")) statements.push(sql);
       },
     });
     const rows = Array.from({ length: 41 }, (_, index) => buildDewsRow(`coin-${index}`));
-    expect(await recordDaily(db, rows)).toMatchObject({ rewritten: true, sealedRowCount: 41 });
     await recordDaily(db, rows, 0);
-    expect(statements.map((sql) => sql.match(/\?/g)?.length)).toEqual([91, 91, 91, 91, 91, 78, 97, 97, 17]);
+    expect(statements.map((sql) => sql.match(/\?/g)?.length)).toEqual([91, 91, 91, 91, 91, 78]);
     expect(readDailyHistoryIds(sqlite, DAY_START)).toHaveLength(41);
   });
 
@@ -394,7 +349,7 @@ describe("persistDewsResults", () => {
       publish(db, computedAt, admitted, { eligible: ids, quarantined });
     await persist(baseline, ids, []);
     const sparseBefore = readDewsRows(sqlite, "stress_signals");
-    const daily = () => readDaily(sqlite, SEALED_COLUMNS);
+    const daily = () => readDaily(sqlite, STORED_PAYLOAD);
     const dailyBefore = daily();
     await expect(persist(quarantined, ["usdc-circle"], ["usdt-tether"])).resolves.toMatchObject({
       currentGenerationRows: 1, latestGenerationRows: 1, publicationPointerWritten: true,
@@ -431,30 +386,21 @@ describe("persistDewsResults", () => {
     await expect(publish(db, nowSec, ["usdt-tether"])).rejects.toThrow("no such table: stress_signals_latest");
   });
 
-  it("replaces count-equal swaps and shrinkage with the exact daily identity set beside frozen and quarantined evidence", async () => {
+  it("rolls back the ledger claim with a failed fold, so a retry still counts the generation", async () => {
     const { sqlite, db } = openDewsDb();
-    const evidence = [[...FROZEN_IDS][0]!, "quarantined"];
     insertDailyHistoryRow(sqlite, "usdt-tether", DAY_START);
-    insertDailyHistoryRow(sqlite, "stale-coin", DAY_START);
-    for (const id of evidence) insertDailyHistoryRow(sqlite, id, DAY_START);
-    for (const ids of [["usdt-tether", "usdc-circle"], ["usdc-circle"]]) {
-      expect(await recordDaily(db, ids.map((id) => buildDewsRow(id)), null, new Set(evidence.slice(1))))
-        .toMatchObject({ rewritten: true, previousOwnedRowCount: 2, sealedRowCount: ids.length });
-      expect(readDailyHistoryIds(sqlite, DAY_START)).toEqual([...ids, ...evidence].sort());
-    }
-    expect(sqlite.prepare("SELECT score, signals_json FROM stress_signal_history WHERE stablecoin_id = 'quarantined'").get()).toEqual({ score: 1, signals_json: "{}" });
-  });
-
-  it("rolls back the daily delete when an exact-set replacement insert fails", async () => {
-    const { sqlite, db } = openDewsDb();
-    insertDailyHistoryRow(sqlite, "legacy-a", DAY_START);
-    insertDailyHistoryRow(sqlite, "legacy-b", DAY_START);
-    sqlite.exec(`CREATE TRIGGER fail_daily_history_seal BEFORE INSERT ON stress_signal_history
-      WHEN NEW.stablecoin_id = 'usdc-circle' BEGIN SELECT RAISE(ABORT, 'daily history seal failed'); END;`);
-    for (const [second, error] of [["usdc-circle", "daily history seal failed"], ["usdt-tether", "duplicate stablecoin identities"]] as const) {
-      await expect(recordDaily(db, [buildDewsRow("usdt-tether"), buildDewsRow(second)])).rejects.toThrow(error);
-    }
-    expect(readDailyHistoryIds(sqlite, DAY_START)).toEqual(["legacy-a", "legacy-b"]);
+    const before = readDaily(sqlite, "*");
+    sqlite.exec(`CREATE TRIGGER fail_daily_history_fold BEFORE INSERT ON stress_signal_history
+      WHEN NEW.stablecoin_id = 'usdc-circle' BEGIN SELECT RAISE(ABORT, 'daily history fold failed'); END;`);
+    const rows = [buildDewsRow("usdt-tether"), buildDewsRow("usdc-circle")];
+    await expect(recordDaily(db, rows, 10)).rejects.toThrow("daily history fold failed");
+    expect(readDaily(sqlite, "*")).toEqual(before);
+    sqlite.exec("DROP TRIGGER fail_daily_history_fold");
+    await recordDaily(db, rows, 10);
+    // The row from before 0331 takes the close but keeps its unknown summary.
+    expect(readDaily(sqlite, "stablecoin_id, score, sample_count")).toEqual([
+      { stablecoin_id: "usdc-circle", score: 12, sample_count: 1 }, { stablecoin_id: "usdt-tether", score: 12, sample_count: null },
+    ]);
   });
 
   it("publishes complete generations, withholds a degraded generation, and rolls back an interrupted publication", async () => {
@@ -523,7 +469,7 @@ describe("persistDewsResults", () => {
     ]);
   });
 
-  it("seeds daily values from the first accepted same-cohort recovery, not the rejected first run", async () => {
+  it("closes the day on the newest accepted run, never on a rejected one", async () => {
     const { db, nowSec, sqlite } = openDewsDb();
     const persist = (clock: number, score: number, degraded: string[] = []) => publish(db, clock, ["usdt-tether"], { score, degraded });
     const daily = () => readDaily(sqlite);
@@ -531,12 +477,12 @@ describe("persistDewsResults", () => {
     expect(daily()).toEqual([]);
     await expect(persist(nowSec - 120, 25)).resolves.toMatchObject({ publicationPointerWritten: true });
     expect(daily()).toEqual([{ stablecoin_id: "usdt-tether", score: 25 }]);
-    await persist(nowSec - 60, 80, ["dex-liquidity-freshness"]);
-    await persist(nowSec, 40);
-    expect(daily()).toEqual([{ stablecoin_id: "usdt-tether", score: 25 }]);
+    await persist(nowSec - 60, 40);
+    await persist(nowSec, 80, ["dex-liquidity-freshness"]);
+    expect(daily()).toEqual([{ stablecoin_id: "usdt-tether", score: 40 }]);
   });
 
-  it("reseals changed membership only after acceptance, not a dependency hold or older-pointer refusal", async () => {
+  it("folds changed membership only after acceptance, not a dependency hold or older-pointer refusal", async () => {
     const { db, nowSec, sqlite } = openDewsDb();
     const eligible = ["usdt-tether", "usdc-circle", "dai-makerdao"];
     const persist = (clock: number, ids: string[], score: number, degraded: string[] = []) => publish(db, clock, ids, { score, degraded, eligible });
@@ -549,7 +495,9 @@ describe("persistDewsResults", () => {
     await expect(persist(nowSec - 180, ["usdt-tether", "dai-makerdao"], 60)).resolves.toMatchObject({ publicationPointerWritten: false });
     expect(daily()).toEqual(before);
     await persist(nowSec, ["usdt-tether", "dai-makerdao"], 35);
-    expect(daily()).toEqual([{ stablecoin_id: "dai-makerdao", score: 35 }, { stablecoin_id: "usdt-tether", score: 35 }]);
+    expect(daily()).toEqual([
+      { stablecoin_id: "dai-makerdao", score: 35 }, { stablecoin_id: "usdc-circle", score: 12 }, { stablecoin_id: "usdt-tether", score: 35 },
+    ]);
   });
 
   it.each([
