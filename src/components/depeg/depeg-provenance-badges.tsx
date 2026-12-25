@@ -90,8 +90,9 @@ export function DepegProvenanceBadges({
         <Tooltip>
           <TooltipTrigger asChild>
             <span
+              tabIndex={0}
               data-testid="event-source"
-              className={cn(reasonLeadingClass, BADGE_CLASS, "cursor-help")}
+              className={cn(reasonLeadingClass, BADGE_CLASS, "pharos-focus-ring cursor-help")}
               aria-label={sourceTooltip}
             >
               {source}
@@ -104,8 +105,9 @@ export function DepegProvenanceBadges({
         <Tooltip>
           <TooltipTrigger asChild>
             <span
+              tabIndex={0}
               data-testid="event-pending-reason"
-              className={cn(source ? "ml-1" : reasonLeadingClass, BADGE_CLASS, "cursor-help")}
+              className={cn(source ? "ml-1" : reasonLeadingClass, BADGE_CLASS, "pharos-focus-ring cursor-help")}
               aria-label="Reason this incident used the pending-confirmation path."
             >
               {formatDepegPendingReason(pendingReason)}
@@ -120,8 +122,9 @@ export function DepegProvenanceBadges({
         <Tooltip>
           <TooltipTrigger asChild>
             <span
+              tabIndex={0}
               data-testid="event-confirmed-by"
-              className={cn(pendingReason || source ? "ml-1" : reasonLeadingClass, BADGE_CLASS, "cursor-help")}
+              className={cn(pendingReason || source ? "ml-1" : reasonLeadingClass, BADGE_CLASS, "pharos-focus-ring cursor-help")}
               aria-label="Sources that corroborated the pending incident."
             >
               confirmed: {formatDepegConfirmationSources(confirmationSources)}

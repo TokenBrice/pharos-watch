@@ -6,6 +6,16 @@ import { compareYieldRows, type YieldTableSortKey } from "@/components/yield/yie
 import { TABLE_PAGE_SIZE } from "@/lib/constants";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
 
+const YIELD_SORT_KEYS: readonly YieldTableSortKey[] = [
+  "pys",
+  "apy30d",
+  "safetyScore",
+  "tvl",
+  "yieldStability",
+  "yieldType",
+  "sourceCount",
+];
+
 function scrollToVisibleRow(id: string) {
   const row = Array.from(document.querySelectorAll<HTMLElement>("[data-yield-row-display]"))
     .find((element) => element.dataset.yieldRowDisplay === id && element.getClientRects().length > 0);
@@ -16,6 +26,7 @@ export function useYieldLeaderboardController(rows: readonly YieldViewModelRow[]
   const table = useSortedPaginatedTable<YieldViewModelRow, YieldTableSortKey>(rows, {
     defaultKey: "pys",
     defaultDirection: "desc",
+    urlSort: { allowedKeys: YIELD_SORT_KEYS },
     compareRows: compareYieldRows,
     pageSize: TABLE_PAGE_SIZE,
     resetPageOnTotalChange: true,

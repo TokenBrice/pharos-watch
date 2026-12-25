@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { cn } from "@/lib/utils";
 import { API_PATHS } from "@shared/lib/api-endpoints";
@@ -171,7 +171,21 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
   const exampleNote = `Exact response shape. The Safety grade and compliance fields come from the ${examples.asOfDate} release; market fields are illustrative.`;
   const [activeTab, setActiveTab] = useState<PreviewTabId>("risk-gate");
   const [activeMcpClient, setActiveMcpClient] = useState<McpClientId>("keyless");
+  const tabRefs = useRef<Partial<Record<PreviewTabId, HTMLButtonElement | null>>>({});
   const mcpConfig = MCP_CLIENTS.find((client) => client.id === activeMcpClient) ?? MCP_CLIENTS[0];
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % PREVIEW_TABS.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + PREVIEW_TABS.length) % PREVIEW_TABS.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = PREVIEW_TABS.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = PREVIEW_TABS[nextIndex]!;
+    setActiveTab(nextTab.id);
+    tabRefs.current[nextTab.id]?.focus();
+  };
 
   return (
     <section
@@ -187,15 +201,22 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
           </h2>
         </div>
         <div role="tablist" aria-label="Integration preview tabs" className="flex flex-wrap gap-2">
-          {PREVIEW_TABS.map((tab) => {
+          {PREVIEW_TABS.map((tab, index) => {
             const selected = tab.id === activeTab;
             return (
               <button
                 key={tab.id}
+                ref={(node) => {
+                  tabRefs.current[tab.id] = node;
+                }}
+                id={`api-preview-tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={selected}
+                aria-controls={`api-preview-panel-${tab.id}`}
+                tabIndex={selected ? 0 : -1}
                 onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
                   "pharos-control-pill pharos-focus-ring cursor-pointer",
                   selected && "border-foreground/40 bg-foreground text-background hover:bg-foreground/90",
@@ -209,7 +230,12 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
       </div>
 
       {activeTab === "risk-gate" ? (
-        <div className="space-y-4">
+        <div
+          id="api-preview-panel-risk-gate"
+          role="tabpanel"
+          aria-labelledby="api-preview-tab-risk-gate"
+          className="space-y-4"
+        >
           <p className="text-sm leading-relaxed text-muted-foreground">
             One call for vault allocators, DEX routers, and treasury risk desks. Pass up to 25 canonical IDs or{" "}
             <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">chain:address</code>{" "}
@@ -229,7 +255,12 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
       ) : null}
 
       {activeTab === "compliance" ? (
-        <div className="space-y-4">
+        <div
+          id="api-preview-panel-compliance"
+          role="tabpanel"
+          aria-labelledby="api-preview-tab-compliance"
+          className="space-y-4"
+        >
           <p className="text-sm leading-relaxed text-muted-foreground">
             Structured EU MiCA and U.S. GENIUS Act dossiers across tracked stablecoins, preserving explicit{" "}
             <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">not-reviewed</code>{" "}
@@ -248,7 +279,12 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
       ) : null}
 
       {activeTab === "mcp" ? (
-        <div className="space-y-4">
+        <div
+          id="api-preview-panel-mcp"
+          role="tabpanel"
+          aria-labelledby="api-preview-tab-mcp"
+          className="space-y-4"
+        >
           <p className="text-sm leading-relaxed text-muted-foreground">
             Stateless Streamable HTTP MCP server at{" "}
             <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
@@ -269,13 +305,14 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
             <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_compliance</code>)
             and compliance URN datasets.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div role="group" aria-label="MCP client configuration" className="flex flex-wrap gap-2">
             {MCP_CLIENTS.map((client) => {
               const selected = client.id === mcpConfig.id;
               return (
                 <button
                   key={client.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => setActiveMcpClient(client.id)}
                   className={cn(
                     "pharos-control-pill pharos-focus-ring cursor-pointer text-xs",

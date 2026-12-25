@@ -61,6 +61,34 @@ describe("useUrlFilters", () => {
       expect(screen.getByTestId("peg-filter").textContent).toBe("USD");
     });
   });
+
+  it("preserves same-tick multi-writes, hash, and synchronous history notifications", () => {
+    window.history.replaceState(null, "", "/liquidity/?existing=1#data");
+    const events: Event[] = [];
+    const listener = (e: Event) => events.push(e);
+    window.addEventListener("pharos:url-filter-history-change", listener);
+    try {
+      const { result } = renderHook(() => useUrlFilters());
+      act(() => {
+        result.current.setParam("peg", "EUR");
+        result.current.setParams({ tier: "deep" });
+        result.current.replaceParams((p) => p.set("sort", "tvl"));
+        result.current.pushSearchParams((p) => p.set("route", "protocol:curve"));
+      });
+      const qs = new URLSearchParams(window.location.search);
+      expect(Object.fromEntries(qs)).toEqual({
+        existing: "1",
+        peg: "EUR",
+        tier: "deep",
+        sort: "tvl",
+        route: "protocol:curve",
+      });
+      expect(window.location.hash).toBe("#data");
+      expect(events.length).toBeGreaterThanOrEqual(4);
+    } finally {
+      window.removeEventListener("pharos:url-filter-history-change", listener);
+    }
+  });
 });
 
 describe("useHomeAltFilters", () => {

@@ -14,7 +14,7 @@ import { QUALITY_TIER_3_CLASSES, PEG_DEVIATION_TONE_CLASSES } from "@shared/lib/
 import { makeDews, makePendingIncident } from "./depeg.test-support";
 
 vi.mock("@/hooks/use-prefetch-stablecoin", () => ({ usePrefetchStablecoin: () => vi.fn() }));
-afterEach(cleanupFrontendTest);
+afterEach(() => { window.history.replaceState(null, "", "/"); cleanupFrontendTest(); });
 
 const makeCoin = (overrides: Partial<PegSummaryCoin> = {}): PegSummaryCoin => makePegSummaryCoin({
   id: "coin-a", symbol: "SUSD", name: "Synthetic USD", governance: "decentralized", currentDeviationBps: -6899, pegScore: 0, pegPct: 62.1, eventCount: 607, worstDeviationBps: -6988, activeDepeg: true, lastEventAt: 1_700_000_000, trackingSpanDays: 700,
@@ -133,6 +133,7 @@ describe("DepegControlBoard", () => {
     expect(within(screen.getAllByRole("button", { name: /open .* depeg detail/i })[0]).getByText("LIVE")).toBeTruthy();
     fireEvent.click(assetHeaderBtn);
     expect(assetHeaderBtn.closest("th")?.getAttribute("aria-sort")).toBe("ascending");
+    expect(window.location.search).toBe("?dir=asc");
     expect(within(screen.getAllByRole("button", { name: /open .* depeg detail/i })[0]).getByText("CLEAR")).toBeTruthy();
   });
 

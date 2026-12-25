@@ -37,8 +37,15 @@ export function YieldSourceRiskBar({
     const bar = (
       <div
         role="img"
+        tabIndex={tooltip ? 0 : undefined}
         aria-label="Source-risk score unavailable"
-        className={cn("flex gap-px overflow-hidden rounded-full bg-muted/30", widthClass, heightClass, className)}
+        className={cn(
+          "flex gap-px overflow-hidden rounded-full bg-muted/30",
+          tooltip && "pharos-focus-ring cursor-help",
+          widthClass,
+          heightClass,
+          className,
+        )}
       >
         <div className="h-full w-full animate-pulse bg-muted/30" />
       </div>
@@ -58,8 +65,15 @@ export function YieldSourceRiskBar({
   const bar = (
     <div
       role="img"
+      tabIndex={tooltip ? 0 : undefined}
       aria-label={`Source-risk score: ${Math.round(clamped)} of 100`}
-      className={cn("flex gap-px overflow-hidden rounded-full", widthClass, heightClass, className)}
+      className={cn(
+        "flex gap-px overflow-hidden rounded-full",
+        tooltip && "pharos-focus-ring cursor-help",
+        widthClass,
+        heightClass,
+        className,
+      )}
     >
       {Array.from({ length: SEGMENTS }).map((_, index) => (
         <div key={index} className={cn("h-full flex-1", getSegmentClass(index, clamped))} />

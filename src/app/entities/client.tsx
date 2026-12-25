@@ -1,8 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import Link from "next/link";
 import { Building2, Search } from "lucide-react";
+import { useUrlState } from "@/hooks/use-url-state";
+import type { UrlStateSchema } from "@/lib/url-state";
 import {
   ENTITY_KIND_VALUES,
   ENTITY_ROLE_VALUES,
@@ -29,6 +31,22 @@ import type { EntityDirectoryEntry } from "@/lib/entities/hub-model";
 const SELECT_CLASS =
   "pharos-focus-ring min-h-11 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 sm:min-h-8";
 
+interface EntitiesUrlState {
+  q: string;
+  kind: EntityKind | "all";
+  role: EntityRole | "all";
+  perimeter: RegulatoryPerimeter | "all";
+  jurisdiction: string;
+  group: string;
+}
+
+const ENTITY_KIND_FILTER_VALUES: readonly (EntityKind | "all")[] = ["all", ...ENTITY_KIND_VALUES];
+const ENTITY_ROLE_FILTER_VALUES: readonly (EntityRole | "all")[] = ["all", ...ENTITY_ROLE_VALUES];
+const REGULATORY_PERIMETER_FILTER_VALUES: readonly (RegulatoryPerimeter | "all")[] = [
+  "all",
+  ...REGULATORY_PERIMETER_VALUES,
+];
+
 export function EntitiesDirectoryClient({
   entries,
   corporateGroups,
@@ -38,12 +56,19 @@ export function EntitiesDirectoryClient({
   corporateGroups: readonly { groupId: string; name: string }[];
   jurisdictions: readonly string[];
 }) {
-  const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<EntityKind | "all">("all");
-  const [role, setRole] = useState<EntityRole | "all">("all");
-  const [perimeter, setPerimeter] = useState<RegulatoryPerimeter | "all">("all");
-  const [jurisdiction, setJurisdiction] = useState<string>("all");
-  const [groupId, setGroupId] = useState<string>("all");
+  const schema = useMemo<UrlStateSchema<EntitiesUrlState>>(
+    () => ({
+      q: { kind: "string", defaultValue: "", trim: false },
+      kind: { kind: "enum", defaultValue: "all", allowedValues: ENTITY_KIND_FILTER_VALUES },
+      role: { kind: "enum", defaultValue: "all", allowedValues: ENTITY_ROLE_FILTER_VALUES },
+      perimeter: { kind: "enum", defaultValue: "all", allowedValues: REGULATORY_PERIMETER_FILTER_VALUES },
+      jurisdiction: { kind: "enum", defaultValue: "all", allowedValues: ["all", ...jurisdictions] },
+      group: { kind: "enum", defaultValue: "all", allowedValues: ["all", ...corporateGroups.map((g) => g.groupId)] },
+    }),
+    [corporateGroups, jurisdictions],
+  );
+  const { state, patchState, replaceState } = useUrlState(schema);
+  const { q: query, kind, role, perimeter, jurisdiction, group: groupId } = state;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -78,14 +103,16 @@ export function EntitiesDirectoryClient({
     jurisdiction !== "all" ||
     groupId !== "all";
 
-  const resetAll = () => {
-    setQuery("");
-    setKind("all");
-    setRole("all");
-    setPerimeter("all");
-    setJurisdiction("all");
-    setGroupId("all");
-  };
+  const resetAll = useCallback(() => {
+    replaceState({
+      q: "",
+      kind: "all",
+      role: "all",
+      perimeter: "all",
+      jurisdiction: "all",
+      group: "all",
+    });
+  }, [replaceState]);
 
   return (
     <div className="space-y-4">
@@ -119,7 +146,7 @@ export function EntitiesDirectoryClient({
             <input
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => patchState({ q: event.target.value })}
               placeholder="Search legal entity, protocol, group..."
               aria-label="Search entities by name, legal name, jurisdiction, or role"
               className="pharos-focus-ring h-11 w-full rounded-full border border-border bg-background pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground sm:h-8"
@@ -129,7 +156,7 @@ export function EntitiesDirectoryClient({
           <select
             aria-label="Filter by entity kind"
             value={kind}
-            onChange={(event) => setKind(event.target.value as EntityKind | "all")}
+            onChange={(event) => patchState({ kind: event.target.value as EntityKind | "all" })}
             className={SELECT_CLASS}
           >
             <option value="all">Kind: All</option>
@@ -143,7 +170,7 @@ export function EntitiesDirectoryClient({
           <select
             aria-label="Filter by entity role"
             value={role}
-            onChange={(event) => setRole(event.target.value as EntityRole | "all")}
+            onChange={(event) => patchState({ role: event.target.value as EntityRole | "all" })}
             className={SELECT_CLASS}
           >
             <option value="all">Role: All</option>
@@ -157,7 +184,7 @@ export function EntitiesDirectoryClient({
           <select
             aria-label="Filter by regulatory perimeter"
             value={perimeter}
-            onChange={(event) => setPerimeter(event.target.value as RegulatoryPerimeter | "all")}
+            onChange={(event) => patchState({ perimeter: event.target.value as RegulatoryPerimeter | "all" })}
             className={SELECT_CLASS}
           >
             <option value="all">Perimeter: All</option>
@@ -171,7 +198,7 @@ export function EntitiesDirectoryClient({
           <select
             aria-label="Filter by jurisdiction"
             value={jurisdiction}
-            onChange={(event) => setJurisdiction(event.target.value)}
+            onChange={(event) => patchState({ jurisdiction: event.target.value })}
             className={SELECT_CLASS}
           >
             <option value="all">Jurisdiction: All</option>
@@ -185,7 +212,7 @@ export function EntitiesDirectoryClient({
           <select
             aria-label="Filter by corporate group"
             value={groupId}
-            onChange={(event) => setGroupId(event.target.value)}
+            onChange={(event) => patchState({ group: event.target.value })}
             className={SELECT_CLASS}
           >
             <option value="all">Corporate group: All</option>

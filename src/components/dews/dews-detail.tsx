@@ -15,6 +15,7 @@ import { QueryErrorNotice } from "@/components/query-error-notice";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
 import { DateTooltip, MonoYAxis, TimeXAxis } from "@/components/chart-primitives/axes";
+import { ScreenReaderDataTable } from "@/components/chart-primitives/data-table";
 import { formatChartDate } from "@shared/lib/format";
 import { MethodologyHint, MethodologyLabel } from "@/components/methodology-hint";
 import { ScoreBadgeWrapper } from "@/components/score-badge-wrapper";
@@ -375,6 +376,32 @@ export function DEWSDetail({ stablecoinId }: DEWSDetailProps) {
               aria-label="DEWS score history"
               aria-describedby={chartSummaryId}
             >
+              <ScreenReaderDataTable
+                data={chartData}
+                columns={[
+                  { id: "date", label: "Date", format: (row) => formatChartDate(Number(row.ts), "short-year") },
+                  ...(showBreakdown
+                    ? Object.entries(SIGNAL_META).map(([key, signalMeta]) => ({
+                        id: key,
+                        label: sentenceCase(signalMeta.name),
+                        format: (row: Record<string, unknown>) =>
+                          typeof row[key] === "number" ? `${Math.round(row[key] as number)}/100` : "Not scored",
+                      }))
+                    : [
+                        {
+                          id: "score",
+                          label: "DEWS score",
+                          format: (row: Record<string, unknown>) =>
+                            `${Math.round(Number(row.score))}/100 (${THREAT_BAND_LABELS[row.band as ThreatBand] ?? String(row.band ?? "")})`,
+                        },
+                      ]),
+                ]}
+                caption={(rows, truncated, total) =>
+                  truncated
+                    ? `DEWS score history: most recent ${rows.length} of ${total} days`
+                    : `DEWS score history: ${total} days`
+                }
+              />
               {isChartReady ? (
                 <AreaChart
                   width={width}

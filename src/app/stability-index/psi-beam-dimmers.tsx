@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts";
 import { DateTooltip, TimeXAxis } from "@/components/chart-primitives/axes";
+import { ScreenReaderDataTable } from "@/components/chart-primitives/data-table";
 import { MethodologyLabel } from "@/components/methodology-hint";
 import { TimeRangeButtons } from "@/components/time-range-buttons";
 import { useTimeRangeFilter } from "@/hooks/use-time-range-filter";
@@ -13,7 +14,7 @@ import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { CHART_DRAW_IN, CHART_NO_ANIM } from "@/lib/chart-animation";
 import { CHART_AMBER, CHART_GREEN, CHART_ORANGE, CHART_RED, CHART_SLATE } from "@/lib/chart-colors";
 import { cn } from "@/lib/utils";
-import { formatScore } from "@shared/lib/format";
+import { formatChartDate, formatScore } from "@shared/lib/format";
 import { type PsiBeamDimmerKey, type PsiBeamDimmerLane, type PsiComponentPoint } from "./view-model";
 import { PSI_LANE_TONE_CLASSES } from "@shared/lib/classification";
 
@@ -139,6 +140,26 @@ export function PsiBeamDimmers({
           />
         ) : null}
       </div>
+
+      {hasTrend && filteredData.length > 0 ? (
+        <ScreenReaderDataTable
+          data={filteredData}
+          columns={[
+            { id: "date", label: "Date", format: (row) => formatChartDate(row.ts, "short-year") },
+            ...lanes.map((lane) => ({
+              id: lane.key,
+              label: lane.label,
+              format: (row: PsiComponentPoint) =>
+                row[lane.key] == null ? "Unavailable" : formatScore(row[lane.key]!),
+            })),
+          ]}
+          caption={(rows, truncated, total) =>
+            truncated
+              ? `PSI component trend: most recent ${rows.length} of ${total} samples`
+              : `PSI component trend: ${total} samples`
+          }
+        />
+      ) : null}
 
       <div className={gridClass}>
         {lanes.map((lane, index) => {
