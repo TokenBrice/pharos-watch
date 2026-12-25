@@ -39,8 +39,8 @@ export const MARKET_PERIMETER_MARKERS: readonly MarketPerimeterMarker[] = [
  * one from an earlier UTC day than the deploy counts a daily row of the old quantity as new.
  */
 const RELEASE_2026_12_24_CHANGED_AT = Date.parse("2026-12-24T23:30:00Z") / 1000;
-/** The same for the release after it (#2813), planned for a merge at 04:25 UTC. */
-const RELEASE_2026_12_25_CHANGED_AT = Date.parse("2026-12-25T04:30:00Z") / 1000;
+/** The same for the release after it (#2813), planned for a merge at 07:25 UTC. */
+const RELEASE_2026_12_25_CHANGED_AT = Date.parse("2026-12-25T07:30:00Z") / 1000;
 
 /**
  * changedAt is first publication of the redefined quantity; evidence may have been read earlier.
@@ -706,7 +706,7 @@ export const SUPPLY_PERIMETER_CHANGES = [
   },
   // === 2026-12-25 issuer and protocol stock (DEC-20261224-1, #2813) ===
   // msUSD leaves out 23,757,675 tokens that Metronome holds itself (53% of 44,966,870). AUSD leaves out 15,870,637 that
-  // Agora holds back (15% of 108,183,397) and 161,758 on Sui and Injective that no reader can count yet.
+  // Agora holds back (15% of 108,183,397) and 162,633 on Sui, Injective and CORE that no reader can count yet.
   {
     stablecoinId: "msusd-metronome",
     changedAt: RELEASE_2026_12_25_CHANGED_AT,

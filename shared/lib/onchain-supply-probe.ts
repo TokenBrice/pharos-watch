@@ -802,13 +802,14 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     escrowResidual: { escrowAddress: "0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd", unattributedChainLabel: "M unattributed bridge escrow" },
   },
   // Reviewed 2026-12-24 (DEC-20261224-1, #2813): Agora issues AUSD on each chain itself and holds part of it back. Its own
-  // feed gives total and circulating AUSD per chain and names no wallet. These wallets explain its figure to the last
-  // digit on Ethereum, Monad, Polygon, Arbitrum, Katana and Solana, and within 0.003 on Avalanche: key account 0x080f...9cf5,
+  // feed gives total and circulating AUSD per chain and names no wallet. Where AUSD is read, these wallets explain it to the
+  // last digit on Ethereum, Monad, Polygon, Arbitrum, Katana and Solana, and within 0.003 on Avalanche: key account 0x080f...9cf5,
   // one Solana account, and four AUSD/USDC pairs from Agora's own factory
   // 0x8468587af422ad440f58a57e955eca6a970b5375. The pairs give depositors no shares, and only Agora's roles can empty
   // them. 0x4a4593c5d963473a95f0762bd6df4571542af651 has 5,933,912.55 AUSD on four chains and no known owner; Agora
-  // counts it as circulating, and so does this plan. Sui (105,995.65 circulating) needs a holder exclusion its reader
-  // does not have, and Injective (55,762.62) has no reader. AUSD0 on Plasma (1.5) is a third-party copy, locked in
+  // counts it as circulating, and so does this plan. Three chains are not read, 162,633 of the 92,312,759
+  // Agora reports: Sui (105,995.65) needs a holder exclusion its reader does not have, Injective (55,762.62) has no
+  // reader and CORE (875) is not in CHAIN_META. AUSD0 on Plasma (1.5) is a third-party copy, locked in
   // 0x38b8b7ca28e672018a299b20565aca8cf200c844 on Ethereum, so its row comes out of the Ethereum row and the total
   // stays. Keep it measured: one copy without a share leaves AUSD's whole LayerZero exposure unpriced.
   // https://api.agora.finance/v0/metrics
