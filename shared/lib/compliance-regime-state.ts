@@ -111,8 +111,16 @@ export const GENIUS_REGIME_STATE = {
       label: "OCC GENIUS licensing and registration forms submitted for OMB review (91 FR 66939), comments due November 23, 2026",
       url: "https://www.govinfo.gov/content/pkg/FR-2026-10-23/html/2026-21704.htm",
     },
+    {
+      label: "FDIC final rule on issuer applications and standards (91 FR 82356), published December 14, 2026",
+      url: "https://www.govinfo.gov/content/pkg/FR-2026-12-14/html/2026-25361.htm",
+    },
+    {
+      label: "FDIC PPSI reporting forms notice (91 FR 82453), comments due January 13, 2027",
+      url: "https://www.govinfo.gov/content/pkg/FR-2026-12-14/html/2026-25362.htm",
+    },
   ],
-  reviewedAt: "2026-10-26",
+  reviewedAt: "2026-12-25",
 } as const satisfies GeniusRegimeState;
 
 export function isGeniusRegimeEffective(state: GeniusRegimeState = GENIUS_REGIME_STATE): boolean {

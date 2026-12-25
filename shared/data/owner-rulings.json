@@ -214,6 +214,26 @@
         "shared/data/stablecoins/listing-decisions.json"
       ],
       "origin": "#2739, #2790"
+    },
+    {
+      "id": "DEC-20261225-1",
+      "date": "2026-12-25",
+      "domain": "platform-review",
+      "question": "Does the owner approve the recommended defaults across the 24 items (D1 to D24) in the December 25, 2026 Operator Decision Pack?",
+      "decision": "Approve the recommended defaults (Option A) for all 24 decisions D1 to D24. For the urgent pre-seal, live-risk and yield release: add FDIC final rule 91 FR 82356 and reporting notice 91 FR 82453 to GENIUS regime state (D1); update Anzens USDA to official-application-pending before the December 28 seal (D3); withdraw the drifted cUSD failure scenario to draft immediately (D4); remove the 99.6%-drained NUSD Curve pool immediately (D13); apply the self-referential collateral rule to OUSD's Curve AMO OUSD slice (D7); ship Yield v8.76 native-vault priority and Pendle/Beefy delivery-time scoring (D6); quarantine frozen cgUSD, mark retired hbUSDT accrual-ended, align USD rate-derived curves to USD_EFFR and update verified fee spreads (D20). Remaining scheduled December 2026 and January 2027 decisions (D2, D5, D7 USDX, D8 to D12, D14 to D19, D21 to D24) follow their sequenced release windows under this ruling.",
+      "bindsTo": [
+        "data/failure-scenarios.json",
+        "docs/yield-intelligence.md",
+        "shared/data/methodology-changelogs/yield-methodology/v8.json",
+        "shared/data/stablecoins/coins/ousd-origin-protocol.json",
+        "shared/data/stablecoins/domains/compliance/usda-anzens.json",
+        "shared/lib/compliance-regime-state.ts",
+        "shared/lib/curve-pool-configs.ts",
+        "worker/src/cron/reserve-adapters/origin-vault-balances.ts",
+        "worker/src/lib/yield-config/yield-benchmark-dependencies.ts",
+        "worker/src/lib/yield-config/yield-config-rate-sources.ts"
+      ],
+      "origin": "December 25, 2026 Operator Decision Pack (D1-D24)"
     }
   ]
 }
