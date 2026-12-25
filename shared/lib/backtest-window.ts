@@ -1,0 +1,117 @@
+import { isDewsAlertBand, isThreatBand } from "./classification";
+import { DAY_SECONDS } from "./time-constants";
+import { DEWS_CLOCKED_HISTORY_START_SEC, DEWS_HISTORY_START_SEC } from "./backtest-anchors";
+
+/** One `stress_signal_history` row. An absent or NULL clock or 0331 summary column is unknown. */
+export interface BacktestDailyRow {
+  snapshot_date: number;
+  score: number | null;
+  band: string | null;
+  observed_at: number | null;
+  max_score?: number | null;
+  max_band?: string | null;
+  max_observed_at?: number | null;
+  first_alert_at?: number | null;
+  first_alert_band?: string | null;
+  sample_count?: number | null;
+}
+
+/**
+ * `strict` scores only readings with a recorded clock. `prior-day-bounded` also
+ * admits pre-0325 rows on full days before the onset. Every repository writer of
+ * that era (9bfe79160 to 1c3e387ad) dated a row from the wall clock at write time,
+ * after its generation was computed, so the reading happened before that UTC day
+ * ended. It has no proven lower bound, so only a minimum lead time follows. Its
+ * results are diagnostics and never join strict metrics.
+ */
+export type BacktestClockMode = "strict" | "prior-day-bounded";
+
+export interface BacktestWindowEvaluation {
+  availability: "available" | "partial" | "unavailable";
+  reasons: string[];
+  observedDays: number;
+  expectedDays: number;
+}
+
+export interface BacktestWindowResult {
+  evaluation: BacktestWindowEvaluation;
+  /** First known alert of each scored day, oldest first. */
+  alerts: { at: number; band: string }[];
+  /** Highest score over the prior full days; null unless each one recorded its peak. */
+  priorDayPeakScore: number | null;
+  /** Days admitted on their date bound alone; always zero in strict mode. */
+  boundedDays: number;
+}
+
+/** Readings of one row whose clock lies inside the row's own UTC day. */
+function readClockedReadings(row: BacktestDailyRow): { at: number; band: string }[] {
+  const summary = row.sample_count == null
+    ? []
+    : [[row.first_alert_at, row.first_alert_band], [row.max_observed_at, row.max_band]] as const;
+  return [[row.observed_at, row.band] as const, ...summary].flatMap(([at, band]) =>
+    at != null && at >= row.snapshot_date && at < row.snapshot_date + DAY_SECONDS && band != null && isThreatBand(band)
+      ? [{ at, band }]
+      : []);
+}
+
+/**
+ * Score the UTC days of `[windowStart, windowEnd]`. Every full day before the
+ * cutoff's own day is required. The cutoff day is still open at the cutoff: it is
+ * scored only on readings up to the cutoff and never counts as a gap.
+ */
+export function evaluateBacktestWindow(
+  rows: readonly BacktestDailyRow[],
+  windowStart: number,
+  windowEnd: number,
+  clockMode: BacktestClockMode = "strict",
+): BacktestWindowResult {
+  const firstDay = Math.ceil(windowStart / DAY_SECONDS) * DAY_SECONDS;
+  const cutoffDay = Math.floor(windowEnd / DAY_SECONDS) * DAY_SECONDS;
+  const expectedDays = Math.max(0, (cutoffDay - firstDay) / DAY_SECONDS);
+  const bounded = clockMode === "prior-day-bounded";
+  const scoped = rows.filter((row) =>
+    row.snapshot_date >= firstDay && (bounded ? row.snapshot_date < cutoffDay : row.snapshot_date <= cutoffDay));
+
+  const wellFormedDays = new Set<number>();
+  const observedDays = new Set<number>();
+  const alerts = new Map<number, { at: number; band: string }>();
+  const peaks = new Map<number, number>();
+  const gaps = new Set<string>();
+  let boundedDays = 0;
+  for (const row of scoped) {
+    const day = row.snapshot_date;
+    if (day % DAY_SECONDS !== 0 || row.band == null || !isThreatBand(row.band)) continue;
+    if (row.score != null && !(row.score >= 0 && row.score <= 100)) continue;
+    if (day < cutoffDay) wellFormedDays.add(day);
+    let readings = readClockedReadings(row).filter((reading) => reading.at <= windowEnd);
+    if (readings.length === 0 && bounded && row.observed_at == null
+      && day >= DEWS_HISTORY_START_SEC && day < DEWS_CLOCKED_HISTORY_START_SEC) {
+      readings = [{ at: day + DAY_SECONDS, band: row.band }];
+      boundedDays++;
+    }
+    if (readings.length === 0) {
+      if (day < cutoffDay) gaps.add(row.observed_at == null ? "observation-clock-unavailable" : "observation-clock-outside-day");
+      continue;
+    }
+    observedDays.add(day);
+    for (const reading of readings) {
+      const first = alerts.get(day);
+      if (isDewsAlertBand(reading.band) && (!first || reading.at < first.at)) alerts.set(day, reading);
+    }
+    if (day < cutoffDay && row.sample_count != null && row.max_score != null) peaks.set(day, row.max_score);
+  }
+
+  const complete = expectedDays > 0 && [...observedDays].filter((day) => day < cutoffDay).length === expectedDays;
+  if (wellFormedDays.size < expectedDays) gaps.add("incomplete-daily-history");
+  return {
+    evaluation: {
+      availability: complete ? "available" : observedDays.size > 0 ? "partial" : "unavailable",
+      reasons: complete ? [] : scoped.length === 0 ? ["history-unavailable"] : [...gaps],
+      observedDays: observedDays.size,
+      expectedDays,
+    },
+    alerts: [...alerts.values()].sort((left, right) => left.at - right.at),
+    priorDayPeakScore: complete && peaks.size === expectedDays ? Math.max(...peaks.values()) : null,
+    boundedDays,
+  };
+}

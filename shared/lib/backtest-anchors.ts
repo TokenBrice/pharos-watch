@@ -50,6 +50,20 @@ export interface BacktestNegativeControl {
  * the live pipeline, not the backtest fixture.
  */
 export const DEWS_HISTORY_START_SEC = 1_772_323_200; // 2026-03-01T00:00:00Z
+/**
+ * UTC day on which the clock-writing Worker went live (0325 activated at
+ * 2026-12-04T20:26:57Z). A NULL clock on an earlier day never existed; from this
+ * day on it may be a rollback reset, so its origin is unknown.
+ */
+export const DEWS_CLOCKED_HISTORY_START_SEC = 1_796_342_400; // 2026-12-04T00:00:00Z
+
+/** Which clock evidence can exist for a window: none, a date only, or recorded clocks. */
+export type BacktestEra = "pre-dews" | "pre-0325" | "post-0325";
+
+export function backtestEra(windowStart: number, windowEnd: number): BacktestEra {
+  if (windowEnd < DEWS_HISTORY_START_SEC) return "pre-dews";
+  return windowStart < DEWS_CLOCKED_HISTORY_START_SEC ? "pre-0325" : "post-0325";
+}
 
 export const BACKTEST_ANCHORS: readonly BacktestAnchor[] = Object.freeze([
   {
@@ -73,8 +87,20 @@ export const BACKTEST_ANCHORS: readonly BacktestAnchor[] = Object.freeze([
 ]);
 
 /**
- * Negative controls intentionally start empty until each calm window is verified
- * against both depeg_events absence and available stress_signal_history coverage.
- * Tests reject placeholder entries so calibration does not invent calm windows.
+ * Frozen calm cohort. Members are large, liquid coins chosen by the absence of any
+ * `depeg_events` row overlapping the window or the 14 days before it, never by
+ * their DEWS score. A changed member or window needs a new version.
  */
-export const BACKTEST_NEGATIVE_CONTROLS: readonly BacktestNegativeControl[] = Object.freeze([]);
+export const BACKTEST_NEGATIVE_CONTROL_COHORT = "post-0325-calm-v1";
+
+export const BACKTEST_NEGATIVE_CONTROLS: readonly BacktestNegativeControl[] = Object.freeze(
+  ["usdt-tether", "usdc-circle", "dai-makerdao", "pyusd-paypal", "usds-sky", "eurc-circle"].map((stablecoinId) => ({
+    stablecoinId,
+    windowStart: 1_796_515_200, // 2026-12-06T00:00:00Z
+    windowEnd: 1_797_724_800, // 2026-12-20T00:00:00Z
+    description: "Calm window after the generation clock went live",
+    verificationNote:
+      "Verified on 2026-12-25 against a production D1 extract: no overlapping depeg event since 2026-11-22 and 14 of 14 daily rows with an in-day clock.",
+    sourceUrls: [`https://api.pharos.watch/api/depeg-events?stablecoin=${stablecoinId}&limit=100`],
+  })),
+);

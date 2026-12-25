@@ -42,7 +42,7 @@ For sealed-event input corruption, preview `worker/scripts/record-depeg-input-co
 
 ### Offline validation CLIs
 
-`audit:source-independence` and `backtest:stress-signals` accept saved evidence and optional report destinations. Preserve source clocks and separate measured observations from unavailable inputs. See [V9 resource lane](./testing.md#v9-resource-lane) for offline measurement and proposal-only calibration.
+`audit:source-independence` and `backtest:stress-signals` accept saved evidence and optional report destinations. `backtest:stress-signals --clock-mode prior-day-bounded` adds separate pre-0325 diagnostics. Preserve source clocks; keep measured observations apart from unavailable inputs. See [V9 resource lane](./testing.md#v9-resource-lane) for offline measurement and proposal-only calibration.
 
 | Verification CLI | Selection contract |
 | --- | --- |
