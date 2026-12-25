@@ -26,6 +26,8 @@ import usdxKava2022 from "./usdx-kava-2022.json";
 import ftxContagion2022 from "./ftx-contagion-2022.json";
 import usddTronReserve2024 from "./usdd-tron-reserve-2024.json";
 import usdrRealUsd2023 from "./usdr-real-usd-2023.json";
+import usdbBlast2026 from "./usdb-blast-2026.json";
+import xnkKinka2026 from "./xnk-kinka-2026.json";
 
 /**
  * Canonical display + sitemap order. Tier 1 (one per archetype, marquee) first,
@@ -59,6 +61,8 @@ export const CASE_STUDY_LIST = [
   maiQidaoBridge2023,
   pmusdPreciousMetals,
   apxusdDatCollateral,
+  usdbBlast2026,
+  xnkKinka2026,
 ] as readonly CaseStudy[];
 
 export const CASE_STUDY_OUTCOME_COUNTS: Readonly<Record<CaseStudy["outcome"], number>> =

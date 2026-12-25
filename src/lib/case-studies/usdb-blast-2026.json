@@ -1,0 +1,165 @@
+{
+  "slug": "usdb-blast-2026",
+  "eyebrow": "Protocol-position wind-down",
+  "title": "USDB Blast: when the host chain switched off",
+  "subtitle": "Blast's native yield-bearing dollar held DAI inside MakerDAO's DSR on Ethereum, yet ended as a live asset when Blast wound down its L2 in October 2026 with $40.4M still in the canonical bridge.",
+  "lead": [
+    "USDB launched on February 29, 2024 as the native yield-bearing dollar of Blast, an Ethereum Layer 2 network designed around automatic rebasing balances. Rather than holding dollars in a bank account or issuing borrower-backed debt vaults on L2, Blast bridged user deposits of USDC, USDT, and DAI onto Ethereum and deployed DAI through its USDYieldManager contract into MakerDAO's Dai Savings Rate (DSR). At its height, USDB reached a peak market capitalization of $425.7 million.",
+    "What ended USDB in October 2026 was not a shortfall in Ethereum collateral or a collapse in MakerDAO's DSR. It was the shutdown of the network that hosted the token. On October 2, 2026, Blast announced that it would wind down its Ethereum L2 because operating costs exceeded revenue. On October 26, 2026, the normal withdrawal interface closed with roughly $40.4 million still sitting in the canonical bridge, leaving remaining USDB holders reliant on direct contract-level L1 exits.",
+    "USDB is the clearest protocol-position failure mode in Pharos's archive: a token whose upstream collateral remained intact on Ethereum could not survive as a live stablecoin once its host chain, secondary pools, and bridge interface shut down. Wrapping a liquid L1 dollar inside a chain-bound yield manager creates a separate continuity layer that upstream backing cannot rescue."
+  ],
+  "takeaways": [
+    "USDB existed solely on Blast L2 while its underlying DAI backing sat in Ethereum's USDYieldManager and MakerDAO DSR, peaking at $425.7 million in supply.",
+    "Blast announced its L2 wind-down on October 2, 2026 because operating costs exceeded revenue, and closed its normal withdrawal interface on October 26 with about $40.4 million still in the canonical bridge.",
+    "Tracked Blast USDB pools fell to zero 24-hour volume as supply contracted from about $11.4 million to $8.6 million; Pharos froze USDB on November 2, 2026.",
+    "For bridge-issued protocol positions, host-chain liveness and withdrawal UX are failure domains independent of whether the underlying L1 collateral stays solvent."
+  ],
+  "primaryCoinId": "usdb-blast",
+  "relatedCoins": [
+    {
+      "coinId": "dai-makerdao",
+      "note": "Ethereum DAI held inside MakerDAO's DSR through Blast's USDYieldManager contract served as the underlying redemption asset for USDB withdrawals."
+    },
+    {
+      "coinId": "usdc-circle",
+      "note": "USDC was an accepted bridge deposit input into Blast alongside USDT and DAI, though USDB redemptions back to Ethereum settled in DAI."
+    }
+  ],
+  "archetype": "protocol-position",
+  "outcome": "died",
+  "eventDateLabel": "October 2026",
+  "eventWindow": {
+    "startISO": "2026-10-02",
+    "endISO": "2026-11-02"
+  },
+  "cemeteryId": "usdb-blast",
+  "timeline": [
+    {
+      "dateISO": "2024-02-29",
+      "headline": "USDB launches as Blast L2's native rebasing dollar",
+      "body": "Blast mainnet opens with USDB at 0x4300000000000000000000000000000000000003. Users receive auto-rebasing USDB on L2 by bridging USDC, USDT, or DAI from Ethereum, where USDYieldManager routes DAI into MakerDAO's DSR.",
+      "severity": "low",
+      "href": "https://docs.blast.io/about-blast"
+    },
+    {
+      "dateISO": "2026-01-31",
+      "headline": "Thin L2 liquidity shows in a 548 bps downside dislocation",
+      "body": "As Blast ecosystem activity slows, USDB prints a confirmed downside depeg to $0.945 (-548 bps) over eight hours on January 31, followed six days later by a +537 bps upside print to $1.054.",
+      "severity": "med"
+    },
+    {
+      "dateISO": "2026-10-01",
+      "headline": "Pharos pins USDB's L1 yield-manager and DSR bindings",
+      "body": "At Ethereum block 26099927, Pharos verifies USDYieldManager (0xa230285d5683c74935ad14c446e137c8c8828438) pointing to DAI and a single DSR provider while noting that whole-liability reconciliation and default priority remain unresolved.",
+      "severity": "low",
+      "href": "https://eth.blockscout.com/api/v2/smart-contracts/0xecddf748a60e23609c07af6ca3856744b139b911"
+    },
+    {
+      "dateISO": "2026-10-02",
+      "headline": "Blast announces the wind-down of its Ethereum L2",
+      "body": "Blast announces it will shut down its L2 network because operating costs exceed revenue, giving users a short window to withdraw bridged assets through the standard interface.",
+      "severity": "high",
+      "href": "https://x.com/blast/status/2106032805280891073"
+    },
+    {
+      "dateISO": "2026-10-26",
+      "headline": "Normal withdrawal interface closes with $40.4M in the bridge",
+      "body": "Blast closes the standard L2 withdrawal interface with roughly $40.4 million still sitting in the canonical bridge. USDB supply drops from about $11.4 million to $8.6 million over the month, and tracked Blast pools record zero 24-hour volume.",
+      "severity": "high",
+      "href": "https://x.com/blast/status/2106032805280891073"
+    },
+    {
+      "dateISO": "2026-11-02",
+      "headline": "Pharos freezes USDB as an archived wind-down asset",
+      "body": "After CoinGecko's final quote on October 30 reflects idle pools, Pharos freezes USDB as a discontinued archive while noting that L1 bridge contracts still accept contract-level exits under Blast's withdrawal guides.",
+      "severity": "high"
+    }
+  ],
+  "sections": [
+    {
+      "id": "how-usdb-worked",
+      "heading": "How USDB worked",
+      "paragraphs": [
+        "USDB was designed as an automatic rebasing dollar native to the Blast L2. Instead of issuing a standalone fiat reserve token, Blast accepted Ethereum deposits of USDC, USDT, and DAI through its canonical L1 bridge, converted and held DAI through the Ethereum USDYieldManager contract inside MakerDAO's Dai Savings Rate (DSR), and reported accumulated yield back to Blast L2 so user balances rebased upward automatically.",
+        "Pinned contract reads on Ethereum (block 26099927) and Blast (block 41038766) confirmed that architecture: USDYieldManager held TOKEN() equal to DAI with one active DSR provider, while Blast's L2 USDB contract bound its bridge and reporter hooks directly to L2BlastBridge and the Ethereum manager. Holders exiting back to Ethereum redeemed USDB for DAI by proving a bridge withdrawal.",
+        "That design made USDB a protocol-position liability rather than a direct fiat claim or a borrower CDP. At its peak, USDB grew to $425.7 million in circulating supply as users chased Blast incentives and native yield. Yet every dollar of USDB existed exclusively on Blast L2, with no native Ethereum deployment and no redemption rail outside Blast's canonical bridge."
+      ]
+    },
+    {
+      "id": "why-the-host-chain-shutdown-ended-the-token",
+      "heading": "Why the host-chain shutdown ended the token",
+      "paragraphs": [
+        "On October 2, 2026, Blast announced that it would wind down its Ethereum Layer 2 network because operating costs exceeded revenue. That announcement triggered an orderly but compressed exit race: USDB circulation had already shrunk far below its $425.7 million peak to roughly $11.4 million, and contracted further to about $8.6 million over the final month.",
+        "When the normal withdrawal interface closed on October 26, 2026, roughly $40.4 million in total assets still sat inside Blast's canonical bridge. Every tracked USDB liquidity pool on Blast fell to zero 24-hour trading volume, and CoinGecko's final October 30 price prints came solely from idle pools. On November 2, 2026, Pharos moved USDB to frozen archive status.",
+        "Crucially, MakerDAO's DSR never failed and Ethereum DAI never lost its peg. Remaining holders retained contract-level exit paths documented in Blast's L1 withdrawal guides. Even so, a stablecoin that cannot trade, mint, or redeem through an active user interface has ceased to function as money. The protocol position ended because the chain hosting its liability ledger stopped operating."
+      ]
+    },
+    {
+      "id": "what-protocol-position-risk-adds-above-collateral",
+      "heading": "What protocol-position risk adds above collateral",
+      "paragraphs": [
+        "Before the wind-down, casual observers often treated USDB as equivalent to DAI or USDC because those assets sat in Ethereum contracts behind the bridge. Pharos's Safety Score V10 classification explicitly separated USDB from fiat-cash tokens and placed it in the protocol-position archetype, lowering its score when it stopped borrowing a cash label.",
+        "Two structural realities separated USDB from holding DAI directly on Ethereum. First, Blast's USDB implementation, ProxyAdmin, and L2BlastBridge introduced upgradeable administrative controls and bridge-governance risk on top of MakerDAO. Second, exit depended on Blast sequencer availability, bridge proof generation, and L2 DEX depth. Even nine months before the shutdown, thinning Blast liquidity produced a -548 bps drop to $0.945 on January 31, 2026 and a +537 bps spike to $1.054 on February 6, 2026.",
+        "When Blast switched off its L2 frontend and operations, those local operational dependencies became binding. Contract-level L1 escape hatches protect sophisticated actors who can construct state proofs directly, but they do not preserve secondary-market liquidity, DeFi integrations, or retail usability."
+      ]
+    },
+    {
+      "id": "lessons",
+      "heading": "Lessons",
+      "paragraphs": [
+        "A high-quality L1 reserve asset does not immunize a single-chain L2 wrapper against network discontinuation. Holders of bridge-issued protocol positions carry full exposure to host-chain economics, sequencer longevity, and withdrawal-interface continuity alongside the underlying collateral.",
+        "Early liquidity decay shows up in bidirectional peg noise long before a formal wind-down notice. Wide upside and downside prints on thin pools signal that arbitrageurs are already leaving the chain.",
+        "Separating protocol-position liabilities from direct fiat or CDP claims matters because operational exit friction can strand tens of millions of dollars even when every dollar of underlying collateral remains intact on Ethereum."
+      ]
+    }
+  ],
+  "watchpoints": [
+    "Single-chain L2 native dollars whose backing sits in an L1 bridge yield manager with no multi-chain native minting or off-chain redemption rail.",
+    "Declining host-chain fee revenue and shrinking L2 DEX liquidity, which signal elevated network wind-down risk well before an official sunset announcement.",
+    "Bidirectional depeg prints on thin secondary pools (-500 bps and +500 bps within days), indicating that bridge arbitrageurs are no longer maintaining tight spreads.",
+    "Bridge upgrade admins and proxy controllers that sit between holders and otherwise sound L1 collateral."
+  ],
+  "crossLinks": [
+    {
+      "href": "/learn/mechanisms/protocol-position/",
+      "label": "Mechanism: protocol-position tokens"
+    },
+    {
+      "href": "/learn/case-studies/multichain-usdc-2023/",
+      "label": "Case study: Multichain USDC bridge failure"
+    },
+    {
+      "href": "/cemetery/",
+      "label": "Stablecoin Cemetery"
+    },
+    {
+      "href": "/stablecoin/usdb-blast/",
+      "label": "Archived USDB Blast profile"
+    },
+    {
+      "href": "/stablecoin/dai-makerdao/",
+      "label": "DAI profile (underlying DSR collateral)"
+    }
+  ],
+  "sources": [
+    {
+      "label": "Blast: L2 wind-down announcement (October 2, 2026)",
+      "href": "https://x.com/blast/status/2106032805280891073"
+    },
+    {
+      "label": "Blast documentation: USDB rebasing and DAI redemption",
+      "href": "https://docs.blast.io/about-blast"
+    },
+    {
+      "label": "Blockscout: Pinned USDYieldManager implementation source (Ethereum block 26099927)",
+      "href": "https://eth.blockscout.com/api/v2/smart-contracts/0xecddf748a60e23609c07af6ca3856744b139b911"
+    },
+    {
+      "label": "GitHub: Blast L2 USDB implementation source",
+      "href": "https://github.com/blast-io/blast/blob/b82105486bfe33c8b12986e7cd42388fbab7d1d2/blast-optimism/packages/contracts-bedrock/src/L2/USDB.sol"
+    }
+  ],
+  "metaTitle": "USDB Blast Wind-Down (2026): Protocol-Position Exit",
+  "metaDescription": "Blast wound down its L2 in October 2026 with $40.4M still in the canonical bridge, ending USDB despite intact L1 DAI collateral in MakerDAO DSR.",
+  "datePublished": "2026-12-25"
+}

@@ -1,0 +1,162 @@
+{
+  "slug": "xnk-kinka-2026",
+  "eyebrow": "Commodity-claim dissolution",
+  "title": "Kinka Gold (XNK): when the bullion issuer dissolved",
+  "subtitle": "Gold prices stayed strong, yet Kinka's parent company resolved to abolish its crypto business and dissolve the BVI issuer in October 2026, exposing how high bar minimums and missing vault reports shape commodity-token risk.",
+  "lead": [
+    "Kinka (XNK) launched on February 21, 2024 as a gold-backed commodity token representing one fine troy ounce of 99.99% Japanese-brand physical bullion stored at Loomis International through Gold Management LLC and issued by Kinka (BVI) Ltd., a subsidiary of Tokyo Stock Exchange-listed unbanked (TSE 8746). Unlike a dollar stablecoin targeting $1.00, XNK tracked the market price of one troy ounce of gold and reached a peak market capitalization of $2.66 million.",
+    "What ended XNK was not a drop in gold prices or a physical vault theft. It was a corporate decision by the listed parent company. After signaling a wind-down in August 2026, unbanked resolved on October 16, 2026 to abolish its crypto business and dissolve Kinka (BVI) Ltd. by March 31, 2027. The Ethereum buyback and bullion-exchange window closed at 17:00 JST on October 30, 2026, with recovered Ethereum tokens and the never-sold Cardano supply scheduled for burning.",
+    "XNK is a clean case study in the structural limits of small commodity-claim tokens. Even when physical bullion is cited as backing, a 321.5 XNK minimum for physical bar delivery, the absence of published token-specific vault attestations, and thin secondary liquidity leave ordinary holders dependent on a single corporate issuer's continuity and buyback terms."
+  ],
+  "takeaways": [
+    "Each XNK represented one troy ounce of 99.99% Japanese-brand gold bullion stored with Loomis International, peaking at $2.66 million in market capitalization.",
+    "Physical gold exchange required a 321.5 XNK minimum (ten 1 kg bars), placing direct bullion redemption out of reach for small holders and leaving exits tied to thin markets or issuer buybacks.",
+    "Pharos's August 2026 reserve review found no published XNK-specific vault report or custodian certificate on the issuer's site, while early-2026 secondary trading recorded deviations up to +651 bps and -601 bps.",
+    "On October 16, 2026, parent unbanked (TSE 8746) resolved to dissolve Kinka (BVI) Ltd. by March 31, 2027, closing the Ethereum buyback and bullion-exchange window on October 30, 2026."
+  ],
+  "primaryCoinId": "xnk-kinka",
+  "relatedCoins": [
+    {
+      "coinId": "paxg-paxos",
+      "note": "Paxos Gold (PAXG) is a larger gold-backed commodity token regulated by NYDFS with published monthly Paxos attestations and London Good Delivery bar redemption from 430 PAXG."
+    },
+    {
+      "coinId": "xaut-tether",
+      "note": "Tether Gold (XAUT) is a Swiss-vaulted physical gold token with a published 25 bps redemption fee and deeper secondary exchange liquidity than small regional gold tokens."
+    }
+  ],
+  "archetype": "commodity-claim",
+  "outcome": "died",
+  "eventDateLabel": "October 2026",
+  "eventWindow": {
+    "startISO": "2026-08-18",
+    "endISO": "2026-10-30"
+  },
+  "cemeteryId": "xnk-kinka",
+  "timeline": [
+    {
+      "dateISO": "2024-02-21",
+      "headline": "Kinka launches XNK on Ethereum",
+      "body": "Kinka (BVI) Ltd. launches XNK (0x722a89f1b925fe41883978219c2176aecc7d6699), a one-troy-ounce gold claim backed by 99.99% Japanese-brand bullion vaulted with Loomis International through Gold Management LLC.",
+      "severity": "low",
+      "href": "https://kinka-gold.com/wp-content/uploads/2024/01/Kinka_white-paper_ver2.pdf"
+    },
+    {
+      "dateISO": "2026-01-29",
+      "headline": "Thin markets drive +651 bps upside and -601 bps downside prints",
+      "body": "Between January 29 and February 2, 2026, XNK records three confirmed dislocations against spot gold, swinging +510 bps and +651 bps above spot before dropping -601 bps below spot on February 2.",
+      "severity": "med"
+    },
+    {
+      "dateISO": "2026-08-08",
+      "headline": "Pharos audit confirms no public XNK vault attestation exists",
+      "body": "Enumerating Kinka's full site media library turns up no dated XNK vault report, custodian certificate, or reserve attestation; the whitepaper's reference to regular Japanese audits points only to the parent company's unpublished statutory audit.",
+      "severity": "med",
+      "href": "https://kinka-gold.com/wp-content/uploads/2024/01/Kinka_white-paper_ver2.pdf"
+    },
+    {
+      "dateISO": "2026-08-18",
+      "headline": "Kinka announces token wind-down",
+      "body": "Kinka publishes wind-down notice on its website ahead of formal parent-company board action to exit the crypto business.",
+      "severity": "high",
+      "href": "https://kinka-gold.com/"
+    },
+    {
+      "dateISO": "2026-10-16",
+      "headline": "Parent unbanked (TSE 8746) resolves to dissolve Kinka (BVI) Ltd.",
+      "body": "In a formal Tokyo Stock Exchange TDnet disclosure, unbanked resolves to abolish its crypto business and dissolve Kinka (BVI) Ltd. by March 31, 2027.",
+      "severity": "high",
+      "href": "https://www.release.tdnet.info/inbs/140120261016552360.pdf"
+    },
+    {
+      "dateISO": "2026-10-30",
+      "headline": "Buyback and bullion-exchange window closes; Pharos freezes XNK",
+      "body": "The Ethereum buyback and bullion-exchange window closes at 17:00 JST on October 30, 2026, with recovered XNK and the never-sold Cardano supply scheduled for burning. Pharos moves XNK to frozen archive status.",
+      "severity": "high",
+      "href": "https://www.release.tdnet.info/inbs/140120261016552360.pdf"
+    }
+  ],
+  "sections": [
+    {
+      "id": "anatomy-of-the-commodity-claim",
+      "heading": "Anatomy of the commodity claim",
+      "paragraphs": [
+        "Kinka's whitepaper defined each XNK as a claim equivalent to one fine troy ounce of 99.99% Japanese-brand gold bullion stored with Loomis International and managed through Gold Management LLC. The legal issuer was Kinka (BVI) Ltd., an offshore British Virgin Islands entity controlled by Tokyo-listed unbanked (TSE 8746). Supply existed primarily on Ethereum, alongside a Cardano PlutusV3 deployment whose tokens were never sold.",
+        "Two structural parameters governed how closely XNK tracked spot gold. First, physical redemption through Gold Management LLC and storage desks required AML/KYC onboarding plus a minimum lot of 321.5 XNK, corresponding to ten 1 kg gold bars. At 2026 gold prices above $4,400 per ounce, that single physical-delivery minimum exceeded $1.4 million, shutting ordinary holders out of direct metal arbitrage.",
+        "Second, XNK's peak market capitalization reached only $2.66 million. With tiny circulating supply and high physical redemption thresholds, secondary trading lacked continuous market-making depth. Between January 29 and February 2, 2026, Pharos recorded three confirmed dislocations against spot gold: +510 bps and +651 bps on the upside followed by a -601 bps downside drop."
+      ]
+    },
+    {
+      "id": "transparency-and-control-gaps",
+      "heading": "Transparency and control gaps",
+      "paragraphs": [
+        "For commodity-backed tokens, independent bar-list reconciliation is the sole public check that vaulted metal matches on-chain token supply. When Pharos audited Kinka's public materials on August 8, 2026, enumerating the entire site media library located no dated XNK reserve artifact, custodian certificate, or third-party vault attestation. The whitepaper's mention of regular audits by a Japanese accounting firm referred to the listed parent company's statutory corporate audit rather than a token-level reserve examination.",
+        "On-chain mint authority carried separate concentration risks. Ethereum XNK used an owner-controlled mintable ERC-20 whose owner was an unverified token-sale contract controlled through a 1-day OpenZeppelin TimelockController backed by a 2-of-3 Gnosis Safe, with DEFAULT_ADMIN_ROLE shared between the deployer EOA and the timelock. On Cardano, minting sat behind an NFT-gated PlutusV3 policy whose controlling NFT holder was not publicly enumerable.",
+        "None of these weaknesses caused a theft or reserve loss. Yet together they meant holders held an opaque corporate obligation in the British Virgin Islands rather than a verifiable, independently audited bullion entitlement."
+      ]
+    },
+    {
+      "id": "corporate-dissolution-and-redemption-cutoff",
+      "heading": "Corporate dissolution and the redemption cutoff",
+      "paragraphs": [
+        "On August 18, 2026, Kinka announced a wind-down of XNK. Two months later, on October 16, 2026, parent company unbanked published a formal TDnet filing disclosing its board resolution to abolish its crypto business and dissolve Kinka (BVI) Ltd. by March 31, 2027.",
+        "Holders were given until 17:00 JST on October 30, 2026 to complete Ethereum buybacks or bullion exchanges, after which the issuer scheduled all recovered XNK and the never-sold Cardano inventory for burning. Pharos froze XNK on October 30, 2026 under an abandoned cause of death.",
+        "The sequence highlights a recurring hazard in niche gold tokens: physical bullion does not expire, but a small corporate issuer with thin volume and rising compliance overhead can decide to exit the business on a two-month schedule. Holders who miss a fixed buyback deadline face an illiquid token whose legal issuer is entering dissolution."
+      ]
+    },
+    {
+      "id": "lessons",
+      "heading": "Lessons",
+      "paragraphs": [
+        "A commodity token is only as durable as the legal issuer and redemption rail standing between the ERC-20 contract and the vault. Gold held its value throughout 2026, yet XNK still ended because its parent company shut down its crypto subsidiary.",
+        "Minimum physical delivery sizes directly shape peg discipline and retail exit rights. A 321.5-ounce minimum for ten 1 kg bars leaves smaller holders completely dependent on secondary pools or issuer-administered buybacks during a wind-down.",
+        "Corporate parent audits never substitute for dated, token-specific vault attestations reconciling physical bar serial numbers or allocated ounces directly against circulating on-chain supply."
+      ]
+    }
+  ],
+  "watchpoints": [
+    "Small commodity tokens (sub-$10M supply) where high physical-bar redemption minimums block retail arbitrage and leave exit liquidity reliant on one issuer.",
+    "Commodity issuers citing parent-company financial audits instead of dated, token-specific custodian bar lists or third-party vault attestations.",
+    "Offshore BVI or unregulated issuer structures where corporate dissolution notices impose tight, irreversible buyback windows.",
+    "Wide bidirectional dislocations (+500 bps to -600 bps) against spot metal prices, signaling that authorized bullion dealers are not actively arbitraging the token."
+  ],
+  "crossLinks": [
+    {
+      "href": "/learn/mechanisms/commodity-claim/",
+      "label": "Mechanism: commodity-claim tokens"
+    },
+    {
+      "href": "/cemetery/",
+      "label": "Stablecoin Cemetery"
+    },
+    {
+      "href": "/stablecoin/xnk-kinka/",
+      "label": "Archived XNK Kinka profile"
+    },
+    {
+      "href": "/stablecoin/paxg-paxos/",
+      "label": "PAXG profile (Paxos Gold)"
+    },
+    {
+      "href": "/stablecoin/xaut-tether/",
+      "label": "XAUT profile (Tether Gold)"
+    }
+  ],
+  "sources": [
+    {
+      "label": "unbanked (TSE 8746) TDnet disclosure: dissolution of Kinka (BVI) Ltd. (October 16, 2026)",
+      "href": "https://www.release.tdnet.info/inbs/140120261016552360.pdf"
+    },
+    {
+      "label": "Kinka whitepaper (version 2, January 2024)",
+      "href": "https://kinka-gold.com/wp-content/uploads/2024/01/Kinka_white-paper_ver2.pdf"
+    },
+    {
+      "label": "Kinka terms of use (version 1, December 2022)",
+      "href": "https://kinka-gold.com/wp-content/uploads/2022/12/Kinka_Terms-of-Use_ver1.pdf"
+    }
+  ],
+  "metaTitle": "Kinka Gold (XNK) Wind-Down (2026): Commodity Exit",
+  "metaDescription": "unbanked dissolved BVI gold-token issuer Kinka in October 2026, closing XNK's buyback window and exposing high bar minimums and missing vault reports.",
+  "datePublished": "2026-12-25"
+}
