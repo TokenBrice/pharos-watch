@@ -6,7 +6,7 @@ import type { SubrequestBudget } from "./evm-logs";
 import { budgetExhausted } from "./evm-logs";
 import { batchExecute, buildInClause, D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "./db";
 import { rethrowIfAborted, throwIfAborted } from "./abort";
-import { isRpcBatchNotExecutedError, isSplittableLogRangeError, requestJsonRpcAtUrl } from "./evm-rpc";
+import { classifySplittableLogError, isRpcBatchNotExecutedError, requestJsonRpcAtUrl } from "./evm-rpc";
 import { logWorkerEvent } from "./structured-log";
 import type { CacheRetentionPolicy } from "./db-cache";
 import { isD1ResourceWindowError, isRetriableD1OverloadError, runWithOverloadRetry } from "./d1-overload-retry";
@@ -79,6 +79,26 @@ export interface AlchemyLogsFetchResult {
   failureReason?: string;
 }
 
+export interface AlchemyMultiAddressLogsFetchResult {
+  /** Per-lowercase-address fetch results; incomplete addresses must fall back. */
+  resultsByAddress: Map<string, AlchemyLogsFetchResult>;
+  /** True only when every requested address completed through toBlock. */
+  complete: boolean;
+  calls: number;
+  maxDepth: number;
+  failureReason?: string;
+}
+
+export interface FetchAlchemyLogsOptions {
+  deadlineMs?: number;
+  maxSplitCalls?: number;
+  endpoint?: RpcEndpoint;
+  headBlock?: number;
+  maxLogResults?: number;
+  /** Honor endpoint.maxLogBlockSpan even for non-Dwellir endpoints (e.g. CCIP_ARCHIVE_ALCHEMY_CHAINS failover). */
+  respectEndpointLogSpan?: boolean;
+}
+
 export interface AlchemyTopicFilter {
   index: number;
   value: string | readonly string[];
@@ -117,6 +137,14 @@ export function buildAlchemyUrl(chainId: string, apiKey: string): string | null 
   const slug = ALCHEMY_CHAINS[chainId];
   if (!slug) return null;
   return buildAlchemyRpcUrl(slug, apiKey);
+}
+
+const HEX_QUANTITY = /^0x[0-9a-f]+$/i;
+
+function isLogInRequestedRange(log: AlchemyLogEntry, fromBlock: number, toBlock: number): boolean {
+  if (!HEX_QUANTITY.test(log.blockNumber)) return false;
+  const blockNumber = Number(log.blockNumber);
+  return Number.isSafeInteger(blockNumber) && blockNumber >= fromBlock && blockNumber <= toBlock;
 }
 
 function isAlchemyLogEntry(value: unknown): value is AlchemyLogEntry {
@@ -462,6 +490,40 @@ export async function getAlchemyTransactionContextBatchMany(
   return results;
 }
 
+function resolveLogTransportGuards(
+  fromBlock: number,
+  options?: FetchAlchemyLogsOptions,
+): { span?: number; maxLogResults?: number; failureReason?: string } {
+  const endpoint = options?.endpoint;
+  // A retained-block count floors at `head - retainedBlocks + 1`, the same
+  // boundary evm-rpc.ts admits; one block earlier was silently a pruned page.
+  if (endpoint?.logsHistory === "none" || (typeof endpoint?.logsHistory === "object"
+    && (options?.headBlock == null || fromBlock < options.headBlock - endpoint.logsHistory.retainedBlocks + 1))) {
+    return { failureReason: "log-history-unavailable" };
+  }
+  // Preserve incumbent lane windows; Dwellir and explicitly opted-in failover routes honor measured caps.
+  const span = endpoint?.operator === "dwellir" || options?.respectEndpointLogSpan
+    ? endpoint?.maxLogBlockSpan
+    : undefined;
+  if (span != null && (!Number.isSafeInteger(span) || span < 1)) {
+    return { failureReason: "invalid-log-span" };
+  }
+  const maxLogResults = options?.maxLogResults ?? endpoint?.maxLogResults;
+  if (maxLogResults != null && (!Number.isSafeInteger(maxLogResults) || maxLogResults < 1)) {
+    return { failureReason: "invalid-log-result-cap" };
+  }
+  return { span, maxLogResults };
+}
+
+function buildTopicArray(topics: readonly AlchemyTopicFilter[]): (string | readonly string[] | null)[] {
+  const topicArray: (string | readonly string[] | null)[] = [];
+  for (const { index, value } of topics) {
+    while (topicArray.length <= index) topicArray.push(null);
+    topicArray[index] = value;
+  }
+  return topicArray;
+}
+
 export async function fetchAlchemyLogs(
   alchemyUrl: string,
   contractAddress: string,
@@ -470,25 +532,15 @@ export async function fetchAlchemyLogs(
   toBlock: number,
   budget: SubrequestBudget,
   signal?: AbortSignal,
-  options?: { deadlineMs?: number; maxSplitCalls?: number; endpoint?: RpcEndpoint; headBlock?: number },
+  options?: FetchAlchemyLogsOptions,
 ): Promise<AlchemyLogsFetchResult | null> {
   const callBudget = {
     count: 0,
     limit: Math.max(1, Math.floor(options?.maxSplitCalls ?? DEFAULT_LOG_SPLIT_MAX_CALLS)),
   };
-  const endpoint = options?.endpoint;
-  // A retained-block count floors at `head - retainedBlocks + 1`, the same
-  // boundary evm-rpc.ts admits; one block earlier was silently a pruned page.
-  if (endpoint?.logsHistory === "none" || (typeof endpoint?.logsHistory === "object"
-    && (options?.headBlock == null || fromBlock < options.headBlock - endpoint.logsHistory.retainedBlocks + 1))) {
-    return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: 0,
-      failureReason: "log-history-unavailable" };
-  }
-  // Preserve incumbent lane windows; these measured caps admit the new Dwellir route.
-  const span = endpoint?.operator === "dwellir" ? endpoint.maxLogBlockSpan : undefined;
-  if (span != null && (!Number.isSafeInteger(span) || span < 1)) {
-    return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: 0,
-      failureReason: "invalid-log-span" };
+  const { span, maxLogResults, failureReason } = resolveLogTransportGuards(fromBlock, options);
+  if (failureReason) {
+    return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: 0, failureReason };
   }
   if (span != null && toBlock - fromBlock + 1 > span) {
     const logs: AlchemyLogEntry[] = [];
@@ -497,7 +549,7 @@ export async function fetchAlchemyLogs(
     for (let start = fromBlock; start <= toBlock; start += span) {
       const end = Math.min(toBlock, start + span - 1);
       const page = await fetchAlchemyLogsRange(alchemyUrl, contractAddress, topics, start, end,
-        budget, signal, 0, options, callBudget);
+        budget, signal, 0, options, callBudget, maxLogResults);
       logs.push(...page.logs);
       calls += page.calls;
       maxDepth = Math.max(maxDepth, page.maxDepth);
@@ -516,6 +568,7 @@ export async function fetchAlchemyLogs(
     0,
     options,
     callBudget,
+    maxLogResults,
   );
 }
 
@@ -536,6 +589,7 @@ async function fetchAlchemyLogsRange(
   depth: number,
   options: { deadlineMs?: number; maxSplitCalls?: number } | undefined,
   callBudget: LogSplitCallBudget,
+  maxLogResults?: number,
 ): Promise<FetchLogsRangeResult> {
   if (fromBlock > toBlock) {
     return { logs: [], complete: true, scannedToBlock: toBlock, calls: 0, maxDepth: depth };
@@ -568,18 +622,12 @@ async function fetchAlchemyLogsRange(
   budget.count++;
   callBudget.count++;
 
-  const topicArray: (string | readonly string[] | null)[] = [];
-  for (const { index, value } of topics) {
-    while (topicArray.length <= index) topicArray.push(null);
-    topicArray[index] = value;
-  }
-
   const params = [
     {
       address: contractAddress,
       fromBlock: "0x" + fromBlock.toString(16),
       toBlock: "0x" + toBlock.toString(16),
-      topics: topicArray,
+      topics: buildTopicArray(topics),
     },
   ];
 
@@ -591,43 +639,55 @@ async function fetchAlchemyLogsRange(
       return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: depth,
         failureReason: rpc.unavailableReason };
     }
+    const rangeSize = toBlock - fromBlock + 1;
+    let resultCapHit = false;
     if (Array.isArray(rpc.result)) {
       if (!rpc.result.every((log) => isAlchemyLogEntry(log) && log.blockHash.length > 0)) {
         return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 1, maxDepth: depth,
           failureReason: "invalid-log-payload" };
       }
-      return { logs: rpc.result, complete: true, scannedToBlock: toBlock, calls: 1, maxDepth: depth };
+      if (!rpc.result.every((log) => isLogInRequestedRange(log, fromBlock, toBlock))) {
+        return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 1, maxDepth: depth,
+          failureReason: "invalid-raw-log" };
+      }
+      if (maxLogResults == null || rpc.result.length < maxLogResults) {
+        return { logs: rpc.result, complete: true, scannedToBlock: toBlock, calls: 1, maxDepth: depth };
+      }
+      // Result hit provider's silent truncation cap (e.g., Sonic 5,000 logs): treat as incomplete and split.
+      resultCapHit = true;
     }
 
-    const rangeSize = toBlock - fromBlock + 1;
-    const canSplit = depth < LOG_SPLIT_MAX_DEPTH && rangeSize > LOG_SPLIT_MIN_RANGE;
-    const splitRecommended = isSplittableLogRangeError({
-      message: rpc.error?.message ?? null,
-      code: rpc.error?.code ?? null,
-      status: rpc.status,
-      transientHttpError: rpc.transientHttpError,
-    });
+    const errorKind = resultCapHit
+      ? "result-size"
+      : classifySplittableLogError({
+          message: rpc.error?.message ?? null,
+          code: rpc.error?.code ?? null,
+          status: rpc.status,
+          transientHttpError: rpc.transientHttpError,
+        });
+    const minRange = resultCapHit ? 1 : LOG_SPLIT_MIN_RANGE;
+    const canSplit = depth < LOG_SPLIT_MAX_DEPTH && rangeSize > minRange;
 
-    if (!canSplit || !splitRecommended) {
+    if (!canSplit || !errorKind) {
       return {
         logs: [],
         complete: false,
         scannedToBlock: fromBlock - 1,
         calls: 1,
         maxDepth: depth,
-        failureReason: splitRecommended ? "split-limit" : "provider-error",
+        failureReason: resultCapHit ? "log-result-cap-exceeded" : errorKind ? "split-limit" : "provider-error",
       };
     }
 
     const mid = Math.floor((fromBlock + toBlock) / 2);
-    if (mid <= fromBlock || mid >= toBlock) {
+    if (mid < fromBlock || mid >= toBlock) {
       return {
         logs: [],
         complete: false,
         scannedToBlock: fromBlock - 1,
         calls: 1,
         maxDepth: depth,
-        failureReason: "unsplittable-range",
+        failureReason: resultCapHit ? "log-result-cap-exceeded" : "unsplittable-range",
       };
     }
 
@@ -644,6 +704,7 @@ async function fetchAlchemyLogsRange(
       depth + 1,
       options,
       callBudget,
+      maxLogResults,
     );
     if (!left.complete) {
       return {
@@ -667,6 +728,7 @@ async function fetchAlchemyLogsRange(
       depth + 1,
       options,
       callBudget,
+      maxLogResults,
     );
 
     return {
@@ -695,6 +757,335 @@ async function fetchAlchemyLogsRange(
       maxDepth: depth,
       failureReason: "exception",
     };
+  }
+}
+
+function makeFailedMultiAddressResult(
+  addresses: readonly string[],
+  fromBlock: number,
+  calls: number,
+  maxDepth: number,
+  failureReason?: string,
+): AlchemyMultiAddressLogsFetchResult {
+  const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+  for (const address of addresses) {
+    resultsByAddress.set(address, {
+      logs: [],
+      complete: false,
+      scannedToBlock: fromBlock - 1,
+      calls,
+      maxDepth,
+      ...(failureReason ? { failureReason } : {}),
+    });
+  }
+  return { resultsByAddress, complete: false, calls, maxDepth, ...(failureReason ? { failureReason } : {}) };
+}
+
+/**
+ * Same-chain multi-address `eth_getLogs` fetcher.
+ * Splits block range FIRST on block-range errors, and splits addresses ONLY on
+ * result-size / log-count / timeout errors or configured `maxLogResults` caps.
+ * Never buffers across chunks; caller controls chunk size and releases arrays.
+ */
+export async function fetchAlchemyLogsMultiAddress(
+  alchemyUrl: string,
+  contractAddresses: readonly string[],
+  topics: AlchemyTopicFilter[],
+  fromBlock: number,
+  toBlock: number,
+  budget: SubrequestBudget,
+  signal?: AbortSignal,
+  options?: FetchAlchemyLogsOptions,
+): Promise<AlchemyMultiAddressLogsFetchResult> {
+  const uniqueAddresses = [...new Set(contractAddresses.map((address) => address.toLowerCase()))];
+  if (uniqueAddresses.length === 0) {
+    return { resultsByAddress: new Map(), complete: true, calls: 0, maxDepth: 0 };
+  }
+  const callBudget: LogSplitCallBudget = {
+    count: 0,
+    limit: Math.max(1, Math.floor(options?.maxSplitCalls ?? DEFAULT_LOG_SPLIT_MAX_CALLS)),
+  };
+  const { span, maxLogResults, failureReason } = resolveLogTransportGuards(fromBlock, options);
+  if (failureReason) {
+    return makeFailedMultiAddressResult(uniqueAddresses, fromBlock, 0, 0, failureReason);
+  }
+  if (span != null && toBlock - fromBlock + 1 > span) {
+    let activeAddresses = [...uniqueAddresses];
+    const logsByAddress = new Map<string, AlchemyLogEntry[]>(uniqueAddresses.map((addr) => [addr, []]));
+    const failedByAddress = new Map<string, AlchemyLogsFetchResult>();
+    let totalCalls = 0;
+    let maxDepth = 0;
+    let firstFailureReason: string | undefined;
+
+    for (let start = fromBlock; start <= toBlock && activeAddresses.length > 0; start += span) {
+      const end = Math.min(toBlock, start + span - 1);
+      const page = await fetchAlchemyLogsMultiAddressRange(
+        alchemyUrl, activeAddresses, topics, start, end, budget, signal, 0, options, callBudget, maxLogResults,
+      );
+      totalCalls += page.calls;
+      maxDepth = Math.max(maxDepth, page.maxDepth);
+      const nextActive: string[] = [];
+      for (const addr of activeAddresses) {
+        const entry = page.resultsByAddress.get(addr);
+        if (entry?.complete) {
+          logsByAddress.get(addr)!.push(...entry.logs);
+          nextActive.push(addr);
+        } else {
+          const reason = entry?.failureReason ?? page.failureReason;
+          firstFailureReason ??= reason;
+          failedByAddress.set(addr, {
+            logs: [...logsByAddress.get(addr)!, ...(entry?.logs ?? [])],
+            complete: false,
+            scannedToBlock: entry?.scannedToBlock ?? start - 1,
+            calls: totalCalls,
+            maxDepth,
+            ...(reason ? { failureReason: reason } : {}),
+          });
+        }
+      }
+      activeAddresses = nextActive;
+    }
+
+    const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+    for (const addr of uniqueAddresses) {
+      const failed = failedByAddress.get(addr);
+      if (failed) {
+        resultsByAddress.set(addr, failed);
+      } else {
+        resultsByAddress.set(addr, {
+          logs: logsByAddress.get(addr)!.slice(),
+          complete: true,
+          scannedToBlock: toBlock,
+          calls: totalCalls,
+          maxDepth,
+        });
+      }
+    }
+    return {
+      resultsByAddress,
+      complete: failedByAddress.size === 0,
+      calls: totalCalls,
+      maxDepth,
+      ...(firstFailureReason ? { failureReason: firstFailureReason } : {}),
+    };
+  }
+  return fetchAlchemyLogsMultiAddressRange(
+    alchemyUrl, uniqueAddresses, topics, fromBlock, toBlock, budget, signal, 0, options, callBudget, maxLogResults,
+  );
+}
+
+async function fetchAlchemyLogsMultiAddressRange(
+  alchemyUrl: string,
+  addresses: readonly string[],
+  topics: AlchemyTopicFilter[],
+  fromBlock: number,
+  toBlock: number,
+  budget: SubrequestBudget,
+  signal: AbortSignal | undefined,
+  blockDepth: number,
+  options: { deadlineMs?: number; maxSplitCalls?: number } | undefined,
+  callBudget: LogSplitCallBudget,
+  maxLogResults?: number,
+): Promise<AlchemyMultiAddressLogsFetchResult> {
+  if (fromBlock > toBlock) {
+    const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+    for (const addr of addresses) {
+      resultsByAddress.set(addr, { logs: [], complete: true, scannedToBlock: toBlock, calls: 0, maxDepth: blockDepth });
+    }
+    return { resultsByAddress, complete: true, calls: 0, maxDepth: blockDepth };
+  }
+  if (options?.deadlineMs != null && Date.now() >= options.deadlineMs) {
+    return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth);
+  }
+  if (budgetExhausted(budget)) {
+    return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth, "subrequest-budget-exhausted");
+  }
+  if (callBudget.count >= callBudget.limit) {
+    return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth, "split-call-cap");
+  }
+  budget.count++;
+  callBudget.count++;
+
+  const addressSet = new Set(addresses);
+  const params = [
+    {
+      address: addresses.length === 1 ? addresses[0] : addresses,
+      fromBlock: "0x" + fromBlock.toString(16),
+      toBlock: "0x" + toBlock.toString(16),
+      topics: buildTopicArray(topics),
+    },
+  ];
+
+  try {
+    const timeoutMs =
+      options?.deadlineMs != null ? Math.max(1, options.deadlineMs - Date.now()) : ALCHEMY_RPC_TIMEOUT_MS;
+    const rpc = await jsonRpcCall<AlchemyLogEntry[]>(alchemyUrl, "eth_getLogs", params, signal, timeoutMs);
+    if (rpc.unavailableReason) {
+      return makeFailedMultiAddressResult(addresses, fromBlock, 0, blockDepth, rpc.unavailableReason);
+    }
+
+    const rangeSize = toBlock - fromBlock + 1;
+    let resultCapHit = false;
+    if (Array.isArray(rpc.result)) {
+      if (!rpc.result.every((log) => isAlchemyLogEntry(log) && log.blockHash.length > 0)) {
+        return makeFailedMultiAddressResult(addresses, fromBlock, 1, blockDepth, "invalid-log-payload");
+      }
+      if (!rpc.result.every((log) => isLogInRequestedRange(log, fromBlock, toBlock))) {
+        return makeFailedMultiAddressResult(addresses, fromBlock, 1, blockDepth, "invalid-raw-log");
+      }
+      if (maxLogResults == null || rpc.result.length < maxLogResults) {
+        // Reject entire batch response if any log carries an unrequested emitter address.
+        const buckets = new Map<string, AlchemyLogEntry[]>(addresses.map((addr) => [addr, []]));
+        for (const log of rpc.result) {
+          const logAddress = log.address.toLowerCase();
+          if (!addressSet.has(logAddress)) {
+            return makeFailedMultiAddressResult(addresses, fromBlock, 1, blockDepth, "invalid-raw-log");
+          }
+          buckets.get(logAddress)!.push(log);
+        }
+        const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+        for (const addr of addresses) {
+          resultsByAddress.set(addr, {
+            logs: buckets.get(addr)!.slice(),
+            complete: true,
+            scannedToBlock: toBlock,
+            calls: 1,
+            maxDepth: blockDepth,
+          });
+        }
+        return { resultsByAddress, complete: true, calls: 1, maxDepth: blockDepth };
+      }
+      // Hit provider truncation cap (e.g. Sonic 5,000-log cap): treat as result-size split.
+      resultCapHit = true;
+    }
+
+    const errorKind = resultCapHit
+      ? "result-size"
+      : classifySplittableLogError({
+          message: rpc.error?.message ?? null,
+          code: rpc.error?.code ?? null,
+          status: rpc.status,
+          transientHttpError: rpc.transientHttpError,
+        });
+
+    if (!errorKind) {
+      return makeFailedMultiAddressResult(addresses, fromBlock, 1, blockDepth, "provider-error");
+    }
+
+    // Adaptive split order:
+    // 1. Block-range errors -> split BLOCK RANGE FIRST (never split addresses on a block-span error).
+    // 2. Result-size / log-count / timeout / maxLogResults cap -> split ADDRESSES first when > 1,
+    //    then fall through to block-range splitting once down to 1 address.
+    if (errorKind === "result-size" && addresses.length > 1) {
+      const midAddr = Math.floor(addresses.length / 2);
+      const left = await fetchAlchemyLogsMultiAddressRange(
+        alchemyUrl, addresses.slice(0, midAddr), topics, fromBlock, toBlock,
+        budget, signal, blockDepth, options, callBudget, maxLogResults,
+      );
+      const right = await fetchAlchemyLogsMultiAddressRange(
+        alchemyUrl, addresses.slice(midAddr), topics, fromBlock, toBlock,
+        budget, signal, blockDepth, options, callBudget, maxLogResults,
+      );
+      const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+      for (const [addr, res] of left.resultsByAddress) resultsByAddress.set(addr, res);
+      for (const [addr, res] of right.resultsByAddress) resultsByAddress.set(addr, res);
+      return {
+        resultsByAddress,
+        complete: left.complete && right.complete,
+        calls: 1 + left.calls + right.calls,
+        maxDepth: Math.max(blockDepth, left.maxDepth, right.maxDepth),
+        ...(left.failureReason ?? right.failureReason ? { failureReason: left.failureReason ?? right.failureReason } : {}),
+      };
+    }
+
+    const minRange = resultCapHit ? 1 : LOG_SPLIT_MIN_RANGE;
+    const canSplitBlockRange = blockDepth < LOG_SPLIT_MAX_DEPTH && rangeSize > minRange;
+    if (!canSplitBlockRange) {
+      return makeFailedMultiAddressResult(
+        addresses, fromBlock, 1, blockDepth, resultCapHit ? "log-result-cap-exceeded" : "split-limit",
+      );
+    }
+
+    const mid = Math.floor((fromBlock + toBlock) / 2);
+    if (mid < fromBlock || mid >= toBlock) {
+      return makeFailedMultiAddressResult(
+        addresses, fromBlock, 1, blockDepth, resultCapHit ? "log-result-cap-exceeded" : "unsplittable-range",
+      );
+    }
+
+    const leftRange = await fetchAlchemyLogsMultiAddressRange(
+      alchemyUrl, addresses, topics, fromBlock, mid,
+      budget, signal, blockDepth + 1, options, callBudget, maxLogResults,
+    );
+    const continuing = addresses.filter((addr) => leftRange.resultsByAddress.get(addr)?.complete === true);
+    if (continuing.length === 0) {
+      return {
+        resultsByAddress: leftRange.resultsByAddress,
+        complete: false,
+        calls: 1 + leftRange.calls,
+        maxDepth: Math.max(blockDepth, leftRange.maxDepth),
+        failureReason: leftRange.failureReason,
+      };
+    }
+
+    const rightRange = await fetchAlchemyLogsMultiAddressRange(
+      alchemyUrl, continuing, topics, mid + 1, toBlock,
+      budget, signal, blockDepth + 1, options, callBudget, maxLogResults,
+    );
+    const resultsByAddress = new Map<string, AlchemyLogsFetchResult>();
+    let allComplete = true;
+    let firstFailure: string | undefined = leftRange.failureReason ?? rightRange.failureReason;
+    for (const addr of addresses) {
+      const leftRes = leftRange.resultsByAddress.get(addr);
+      if (!leftRes?.complete) {
+        allComplete = false;
+        resultsByAddress.set(addr, leftRes ?? {
+          logs: [], complete: false, scannedToBlock: fromBlock - 1,
+          calls: 1 + leftRange.calls, maxDepth: Math.max(blockDepth, leftRange.maxDepth),
+          ...(leftRange.failureReason ? { failureReason: leftRange.failureReason } : {}),
+        });
+        continue;
+      }
+      const rightRes = rightRange.resultsByAddress.get(addr);
+      if (!rightRes?.complete) {
+        allComplete = false;
+        firstFailure ??= rightRes?.failureReason;
+        resultsByAddress.set(addr, {
+          logs: [...leftRes.logs, ...(rightRes?.logs ?? [])],
+          complete: false,
+          scannedToBlock: rightRes?.scannedToBlock ?? mid,
+          calls: 1 + leftRange.calls + rightRange.calls,
+          maxDepth: Math.max(blockDepth, leftRange.maxDepth, rightRange.maxDepth),
+          ...(rightRes?.failureReason ? { failureReason: rightRes.failureReason } : {}),
+        });
+        continue;
+      }
+      resultsByAddress.set(addr, {
+        logs: [...leftRes.logs, ...rightRes.logs],
+        complete: true,
+        scannedToBlock: toBlock,
+        calls: 1 + leftRange.calls + rightRange.calls,
+        maxDepth: Math.max(blockDepth, leftRange.maxDepth, rightRange.maxDepth),
+      });
+    }
+    return {
+      resultsByAddress,
+      complete: allComplete,
+      calls: 1 + leftRange.calls + rightRange.calls,
+      maxDepth: Math.max(blockDepth, leftRange.maxDepth, rightRange.maxDepth),
+      ...(firstFailure ? { failureReason: firstFailure } : {}),
+    };
+  } catch (e) {
+    rethrowIfAborted(e, signal);
+    logWorkerEvent({
+      scope: "lib",
+      level: "warn",
+      event: "alchemy_get_logs_failed",
+      ...rpcDiagnostic(alchemyUrl, "eth_getLogs failed"),
+      metadata: { method: "eth_getLogs", addressCount: addresses.length },
+      error: e,
+    });
+    return makeFailedMultiAddressResult(addresses, fromBlock, 1, blockDepth, "exception");
   }
 }
 

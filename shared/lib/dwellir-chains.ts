@@ -17,6 +17,8 @@ export interface DwellirChainEntry {
   readonly logsHistory: RpcLogsHistory;
   /** Maximum inclusive block count for one eth_getLogs request, separate from retention. */
   readonly maxLogBlockSpan?: number;
+  /** Maximum returned log count per eth_getLogs request before provider truncation. */
+  readonly maxLogResults?: number;
   /** Explicit negative capability; numbered success does not establish finalized-tag support. */
   readonly finalizedTagUnsupported?: boolean;
   readonly verifiedAt: string;
@@ -52,7 +54,7 @@ export const DWELLIR_CHAINS: readonly DwellirChainEntry[] = [
   { chainId: "monad", host: "api-monad-mainnet-full", evmChainId: 143, stateHistory: "recent", logsHistory: { retainedBlocks: 1_400_000 }, maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "mantle", host: "api-mantle-mainnet", evmChainId: 5000, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   // Vendor: 5,000-log result cap; 100 blocks without an address or topic filter.
-  { chainId: "sonic", host: "api-sonic-mainnet-archive", evmChainId: 146, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
+  { chainId: "sonic", host: "api-sonic-mainnet-archive", evmChainId: 146, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, maxLogResults: 5_000, verifiedAt: "2026-10-11" },
   { chainId: "hyperevm", host: "api-hyperliquid-mainnet-evm", evmChainId: 999, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "linea", host: "api-linea-mainnet-archive", evmChainId: 59144, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },
   { chainId: "berachain", host: "api-berachain-mainnet", evmChainId: 80094, stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 10_000, verifiedAt: "2026-10-11" },

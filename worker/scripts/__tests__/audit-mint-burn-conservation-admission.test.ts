@@ -260,4 +260,16 @@ describe("conservation admission CLI journal and write boundary", () => {
     for (const entry of previous.entries.filter((item) => item.stablecoinId !== config.stablecoinId)) expect(merged.entries).toContainEqual(entry);
     expect(readFileSync(f.runtimePath, "utf8")).toBe(renderMintBurnConservationRuntime(merged));
   });
+
+  it("audits and replays via DWELLIR_API_KEY without ALCHEMY_API_KEY", async () => {
+    const f = fixture(), out = join(f.directory, "dw");
+    vi.stubEnv("ALCHEMY_API_KEY", ""); vi.stubEnv("DWELLIR_API_KEY", "dw-key");
+    const net = installRpcFixture();
+    await runAdmissionAuditCli(["--ids", config.stablecoinId, "--out", out, "--to-block", "102", "--window-blocks", "2"], f);
+    expect(net.mock.calls.every(([r]) => (r as Request).url.includes(".n.dwellir.com"))).toBe(true);
+    vi.stubGlobal("fetch", vi.fn(() => { throw new Error("network"); })); vi.stubEnv("DWELLIR_API_KEY", "");
+    await runAdmissionAuditCli(replayArgs(f, join(out, "journal.jsonl")), f);
+    const fn = `${config.chain.chainId}-${config.contractAddress.toLowerCase()}.json`;
+    expect(readFileSync(join(f.directory, "replay", fn), "utf8")).toBe(readFileSync(join(out, fn), "utf8"));
+  });
 });

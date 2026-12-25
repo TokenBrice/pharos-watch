@@ -37,6 +37,7 @@ import {
 } from "../../../src/lib/alchemy-logs";
 import { getMintBurnFinalizedHead } from "../../../src/lib/mint-burn-pipeline/rpc";
 import { MINT_BURN_CONFIGS } from "../../../src/lib/mint-burn-contracts";
+import { normalizeMintBurnBridgeDetections } from "../../../src/lib/mint-burn-contracts-types";
 import { BRIDGE_RECEIPTS, receiptContext } from "../../../src/lib/__tests__/mint-burn-bridge-classifier.test-support";
 
 const TRON_USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
@@ -125,71 +126,46 @@ describe("handleBackfillMintBurn", () => {
   it("updates an existing destination CCTP mint using MessageReceived and matching token mint evidence", async () => {
     const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
     const ZERO_TOPIC = "0x0000000000000000000000000000000000000000000000000000000000000000";
-    const detection = MINT_BURN_CONFIGS.find((config) => config.stablecoinId === "usdc-circle" && config.chain.chainId === "ethereum")!.bridgeDetection!;
+    const detection = normalizeMintBurnBridgeDetections(MINT_BURN_CONFIGS.find((config) => config.stablecoinId === "usdc-circle" && config.chain.chainId === "ethereum")!.bridgeDetection)[0]!;
     if (detection.protocol !== "cctp") throw new Error("USDC must have CCTP detection");
     const receiveContext = receiptContext(BRIDGE_RECEIPTS.find((fixture) => fixture.name === "v2-receive")!);
-    const transfer = receiveContext.receiptLogs!.find((log) => log.topics[0] === TRANSFER_TOPIC)!;
+    const transferIndex = receiveContext.receiptLogs!.findIndex((log) => log.topics[0] === TRANSFER_TOPIC);
+    const transfer = receiveContext.receiptLogs![transferIndex]!;
     const USDC_CONTRACT = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
     const TX_HASH = `0x${"d".repeat(64)}`;
+    const BLOCK_HASH = `0x${"a".repeat(64)}`;
     const BLOCK_NUMBER = 21_950_000;
     const MINT_RECIPIENT = transfer.topics[2];
 
-    vi.mocked(fetchAlchemyLogs).mockReset().mockImplementation(async (_url, _address, topics) => {
-      const isMintTopic = topics.some(
-        (t) => t.index === 1 && t.value === ZERO_TOPIC,
-      );
-      if (!isMintTopic) {
-        return { logs: [], complete: true, scannedToBlock: BLOCK_NUMBER, calls: 1, maxDepth: 0 };
-      }
-      return {
-        logs: [
-          {
-            address: USDC_CONTRACT,
-            topics: [TRANSFER_TOPIC, ZERO_TOPIC, MINT_RECIPIENT],
-            data: transfer.data,
-            blockNumber: "0x" + BLOCK_NUMBER.toString(16),
-            transactionHash: TX_HASH,
-            transactionIndex: "0x0",
-            blockHash: `0x${"a".repeat(64)}`,
-            logIndex: "0x1",
-            removed: false,
-          },
-        ],
-        complete: true,
-        scannedToBlock: BLOCK_NUMBER,
-        calls: 1,
-        maxDepth: 0,
-      };
-    });
-
-    vi.mocked(resolveBlockTimestamps)
-      .mockReset()
-      .mockResolvedValue(new Map([[BLOCK_NUMBER, Math.floor(Date.now() / 3_600_000) * 3600 - 3600]]));
-
-    // Real-shaped destination receipt: no DepositForBurn or deposit selector.
-    const txContext = {
-      tx: {
-        hash: TX_HASH,
-        to: receiveContext.to,
-        input: receiveContext.inputSelector!,
-      },
+    const seedUsdcReceive = () => {
+      vi.mocked(fetchAlchemyLogs).mockReset().mockImplementation(async (_url, _address, topics) => {
+        if (!topics.some((t) => t.index === 1 && t.value === ZERO_TOPIC)) {
+          return { logs: [], complete: true, scannedToBlock: BLOCK_NUMBER, calls: 1, maxDepth: 0 };
+        }
+        return {
+          logs: [{
+            address: USDC_CONTRACT, topics: [TRANSFER_TOPIC, ZERO_TOPIC, MINT_RECIPIENT], data: transfer.data,
+            blockNumber: "0x" + BLOCK_NUMBER.toString(16), transactionHash: TX_HASH, transactionIndex: "0x0",
+            blockHash: BLOCK_HASH, logIndex: "0x" + transferIndex.toString(16), removed: false,
+          }],
+          complete: true, scannedToBlock: BLOCK_NUMBER, calls: 1, maxDepth: 0,
+        };
+      });
+      vi.mocked(resolveBlockTimestamps).mockReset()
+        .mockResolvedValue(new Map([[BLOCK_NUMBER, Math.floor(Date.now() / 3_600_000) * 3600 - 3600]]));
+    };
+    const makeTxContext = () => ({
+      tx: { hash: TX_HASH, to: receiveContext.to, input: receiveContext.inputSelector!, blockHash: BLOCK_HASH },
       receipt: {
-        transactionHash: TX_HASH,
-        to: receiveContext.to,
+        transactionHash: TX_HASH, to: receiveContext.to, status: "0x1", blockHash: BLOCK_HASH,
         logs: receiveContext.receiptLogs!.map((log, index) => ({
-          ...log,
-          blockNumber: "0x" + BLOCK_NUMBER.toString(16),
-          transactionHash: TX_HASH,
-          transactionIndex: "0x0",
-          blockHash: `0x${"a".repeat(64)}`,
-          logIndex: "0x" + index.toString(16),
-          removed: false,
+          ...log, blockNumber: "0x" + BLOCK_NUMBER.toString(16), transactionHash: TX_HASH,
+          transactionIndex: "0x0", blockHash: BLOCK_HASH, logIndex: "0x" + index.toString(16), removed: false,
         })),
       },
-    };
-    vi.mocked(getAlchemyTransactionContextBatchMany)
-      .mockReset()
-      .mockResolvedValue(new Map([[TX_HASH, txContext]]));
+    });
+    seedUsdcReceive();
+    vi.mocked(getAlchemyTransactionContextBatchMany).mockReset().mockResolvedValue(new Map([[TX_HASH, makeTxContext()]]));
 
     const db = makeBackfillDb();
 
@@ -213,6 +189,22 @@ describe("handleBackfillMintBurn", () => {
     const history = db.getHistory();
     expect(history.some((entry) => entry.sql.includes("UPDATE mint_burn_events") && entry.binds.includes("bridge_transfer"))).toBe(true);
     expect(history.some((entry) => entry.sql.includes("DELETE FROM mint_burn_hourly"))).toBe(true);
+
+    for (const mut of ["bad-hash", "no-hash", "no-status", "omitted-log"] as const) {
+      seedUsdcReceive();
+      const bad = makeTxContext();
+      if (mut === "bad-hash") bad.receipt.blockHash = `0x${"b".repeat(64)}`;
+      if (mut === "no-hash") delete (bad.receipt as { blockHash?: string }).blockHash;
+      if (mut === "no-status") delete (bad.receipt as { status?: string }).status;
+      if (mut === "omitted-log") bad.receipt.logs.splice(transferIndex, 1);
+      vi.mocked(getAlchemyTransactionContextBatchMany).mockReset().mockResolvedValue(new Map([[TX_HASH, bad]]));
+      const badDb = makeBackfillDb();
+      const badRes = await backfillResponse(badDb, postBody(JSON.stringify({
+        configKey: `ethereum-${USDC_CONTRACT}`, fromBlock: BLOCK_NUMBER, toBlock: BLOCK_NUMBER,
+      })));
+      expect(badRes.status, mut).toBe(502);
+      expect(badDb.getHistory().some((e) => e.sql.includes("UPDATE mint_burn_events") || e.sql.includes("INSERT OR IGNORE INTO mint_burn_events")), mut).toBe(false);
+    }
   });
 });
 
@@ -231,11 +223,14 @@ function log(block: number, truncated = false, source = config): AlchemyLogEntry
   };
 }
 
+const AUTH = { trustedAdmin: undefined, alchemyApiKey: "test" };
+const countRows = (s: DatabaseSync, t: string) => s.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()?.n;
+const rawBackfill = (db: D1Database, body: Record<string, number | string>) => backfillResponse(db, postBody(JSON.stringify({ configKey: key, ...body })), AUTH);
+
 async function backfill(db: D1Database, range: Record<string, number | string>) {
-  const request = postBody(JSON.stringify({ configKey: key, ...range }));
-  const response = await backfillResponse(db, request, { trustedAdmin: undefined, alchemyApiKey: "test" });
-  expect(response.status, await response.clone().text()).toBe(200);
-  return response.json() as Promise<Record<string, unknown>>;
+  const res = await rawBackfill(db, range);
+  expect(res.status, await res.clone().text()).toBe(200);
+  return res.json() as Promise<Record<string, unknown>>;
 }
 
 function lastBlock(sqlite: DatabaseSync) {
@@ -244,16 +239,12 @@ function lastBlock(sqlite: DatabaseSync) {
 
 beforeEach(() => {
   visibleLogs = [];
-  vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({
-    number: HEAD, timestamp: 1_700_000_000, hash: `0x${"a".repeat(64)}`,
-  });
+  vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({ number: HEAD, timestamp: 1_700_000_000, hash: `0x${"a".repeat(64)}` });
   vi.mocked(fetchAlchemyLogs).mockImplementation(async (_url, _address, topics, from, to) => ({
-    logs: visibleLogs.filter((entry) => topics.every((topic) => entry.topics[topic.index] === topic.value)
-      && parseInt(entry.blockNumber, 16) >= from && parseInt(entry.blockNumber, 16) <= to),
+    logs: visibleLogs.filter((e) => topics.every((t) => e.topics[t.index] === t.value) && parseInt(e.blockNumber, 16) >= from && parseInt(e.blockNumber, 16) <= to),
     complete: true, scannedToBlock: to, calls: 1, maxDepth: 0,
   }));
-  vi.mocked(resolveBlockTimestamps).mockImplementation(async (_url, blocks) =>
-    new Map(blocks.map((block) => [block, Math.floor(Date.now() / 3_600_000) * 3600 - 3600])));
+  vi.mocked(resolveBlockTimestamps).mockImplementation(async (_url, blocks) => new Map(blocks.map((b) => [b, Math.floor(Date.now() / 3_600_000) * 3600 - 3600])));
 });
 afterEach(() => fixtures.closeAll());
 
@@ -262,80 +253,55 @@ describe("admin mint/burn safe retry frontiers", () => {
     const { db, sqlite } = fixtures.open();
     const source = kind === "shared" ? MINT_BURN_CONFIGS.find((c) => c.stablecoinId === "buidl-blackrock")! : config;
     const hour = Math.floor(Date.now() / 3_600_000) * 3600 - (kind === "retained" ? 3600 : 10 * 86400);
-    sqlite.prepare(`INSERT INTO mint_burn_hourly (stablecoin_id, chain_id, hour_ts, mint_count, burn_count,
-      mint_volume_usd, burn_volume_usd, net_flow_usd) VALUES (?, ?, ?, 1, 1, 100, 90, 10)`)
+    sqlite.prepare("INSERT INTO mint_burn_hourly (stablecoin_id, chain_id, hour_ts, mint_count, burn_count, mint_volume_usd, burn_volume_usd, net_flow_usd) VALUES (?, ?, ?, 1, 1, 100, 90, 10)")
       .run(source.stablecoinId, source.chain.chainId, hour);
-    visibleLogs = [log(102, false, source)]; // Pruned 100 mint / 90 burn: replay only the mint.
-    vi.mocked(resolveBlockTimestamps).mockImplementation(async (_url, blocks) => new Map(blocks.map((block) =>
-      [block, block === 102 ? hour + 100 : block < 102 ? hour - 100 : block === 103 ? hour + 200 : hour + 3700])));
+    visibleLogs = [log(102, false, source)];
+    vi.mocked(resolveBlockTimestamps).mockImplementation(async (_url, blocks) => new Map(blocks.map((b) => [b, b === 102 ? hour + 100 : b < 102 ? hour - 100 : b === 103 ? hour + 200 : hour + 3700])));
     const safe = kind === "retained" || kind === "interior";
-    const result = await backfill(db, { configKey: `${source.chain.chainId}-${source.contractAddress}`,
-      fromBlock: kind === "pruned" ? 102 : 100, toBlock: 104, chunkSize: 2,
-      maxChunks: kind === "edge" ? 2 : 3 });
+    const result = await backfill(db, { configKey: `${source.chain.chainId}-${source.contractAddress}`, fromBlock: kind === "pruned" ? 102 : 100, toBlock: 104, chunkSize: 2, maxChunks: kind === "edge" ? 2 : 3 });
     expect(result).toMatchObject({ done: safe, hoursRebuilt: safe ? 1 : 0, rowsInserted: safe ? 1 : 0 });
     expect(sqlite.prepare("SELECT net_flow_usd FROM mint_burn_hourly").get()?.net_flow_usd).toBe(safe ? 0 : 10);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_dirty_hours").get()?.n).toBe(0);
-    expect(result.skippedHours).toEqual(safe ? [] : [expect.objectContaining({ hourTs: hour,
-      reason: kind === "shared" ? "shared-bucket-configs-not-scanned" : "raw-hour-incomplete" })]);
+    expect(countRows(sqlite, "mint_burn_dirty_hours")).toBe(0);
+    expect(result.skippedHours).toEqual(safe ? [] : [expect.objectContaining({ hourTs: hour, reason: kind === "shared" ? "shared-bucket-configs-not-scanned" : "raw-hour-incomplete" })]);
   });
-
 
   it.each<Record<string, number>>([{}, { toBlock: HEAD }])("waits for finality before ingesting a replacement fork (%j)", async (range) => {
     const { db, sqlite } = fixtures.open();
-    vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({
-      number: HEAD - 10, timestamp: 1_700_000_000, hash: `0x${"a".repeat(64)}`,
-    });
+    vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({ number: HEAD - 10, timestamp: 1_700_000_000, hash: `0x${"a".repeat(64)}` });
     visibleLogs = [{ ...log(HEAD - 5), transactionHash: `0x${"e".repeat(64)}`, blockHash: `0x${"b".repeat(64)}` }];
     await backfill(db, { fromBlock: HEAD - 10, ...range });
     expect(lastBlock(sqlite)).toBeUndefined();
     sqlite.prepare("INSERT INTO mint_burn_sync_state (config_key, last_block) VALUES (?, ?)").run(key, HEAD - 11);
-    const first = await backfill(db, { fromBlock: HEAD - 10, ...range });
-    expect(first).toMatchObject({ done: true, rowsInserted: 0 });
-    expect(lastBlock(sqlite)).toBe(HEAD - 10);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_events").get()?.count).toBe(0);
-    vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({
-      number: HEAD, timestamp: 1_700_000_000, hash: `0x${"c".repeat(64)}`,
-    });
+    expect(await backfill(db, { fromBlock: HEAD - 10, ...range })).toMatchObject({ done: true, rowsInserted: 0 });
+    expect([lastBlock(sqlite), countRows(sqlite, "mint_burn_events")]).toEqual([HEAD - 10, 0]);
+    vi.mocked(getMintBurnFinalizedHead).mockResolvedValue({ number: HEAD, timestamp: 1_700_000_000, hash: `0x${"c".repeat(64)}` });
     visibleLogs = [{ ...log(HEAD - 5), transactionHash: `0x${"f".repeat(64)}`, blockHash: `0x${"c".repeat(64)}` }];
-    const second = await backfill(db, {});
-    expect(second).toMatchObject({ done: true, rowsInserted: 1 });
+    expect(await backfill(db, {})).toMatchObject({ done: true, rowsInserted: 1 });
     expect(lastBlock(sqlite)).toBe(HEAD);
     expect(sqlite.prepare("SELECT tx_hash FROM mint_burn_events").all()).toEqual([{ tx_hash: `0x${"f".repeat(64)}` }]);
   });
 
   it.each(["removed", "emitter", "direction"])("rejects %s response identity without backfill writes", async (kind) => {
     const { db, sqlite } = fixtures.open();
-    const dai = MINT_BURN_CONFIGS.find((entry) => entry.stablecoinId === "dai-makerdao")!;
-    const mint = dai.events.find((event) => event.direction === "mint")!;
-    const word = (value: number) => `0x${value.toString(16).padStart(64, "0")}`;
-    const badLog: AlchemyLogEntry = { address: dai.contractAddress, topics: [mint.topicHash, word(0), word(1)],
-      data: word(20_000), blockNumber: "0x66", blockHash: word(12), transactionHash: word(20),
-      transactionIndex: "0x0", logIndex: "0x0", removed: false };
+    const dai = MINT_BURN_CONFIGS.find((e) => e.stablecoinId === "dai-makerdao")!;
+    const mint = dai.events.find((e) => e.direction === "mint")!;
+    const word = (v: number) => `0x${v.toString(16).padStart(64, "0")}`;
+    const badLog: AlchemyLogEntry = { address: dai.contractAddress, topics: [mint.topicHash, word(0), word(1)], data: word(20_000), blockNumber: "0x66", blockHash: word(12), transactionHash: word(20), transactionIndex: "0x0", logIndex: "0x0", removed: false };
     if (kind === "removed") badLog.removed = true;
     if (kind === "emitter") badLog.address = `0x${"1".repeat(40)}`;
     if (kind === "direction") badLog.topics = [mint.topicHash, word(1), word(0)];
-    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_url, _address, topics, _from, to) => ({
-      logs: topics.some((topic) => topic.index === 1) ? [badLog] : [],
-      complete: true, scannedToBlock: to, calls: 1, maxDepth: 0,
-    }));
-    const request = postBody(JSON.stringify({ configKey: `ethereum-${dai.contractAddress}`, fromBlock: 101, toBlock: 102 }));
-    const response = await backfillResponse(db, request, { trustedAdmin: undefined, alchemyApiKey: "test" });
-    expect(response.status).toBe(502);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_events").get()?.count).toBe(0);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_hourly").get()?.count).toBe(0);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_sync_state").get()?.count).toBe(0);
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_u, _a, topics, _f, to) => ({ logs: topics.some((t) => t.index === 1) ? [badLog] : [], complete: true, scannedToBlock: to, calls: 1, maxDepth: 0 }));
+    expect((await rawBackfill(db, { configKey: `ethereum-${dai.contractAddress}`, fromBlock: 101, toBlock: 102 })).status).toBe(502);
+    expect([countRows(sqlite, "mint_burn_events"), countRows(sqlite, "mint_burn_hourly"), countRows(sqlite, "mint_burn_sync_state")]).toEqual([0, 0, 0]);
   });
 
   it("refuses a missing finalized head without writing raw events, hours or a cursor", async () => {
     const { db, sqlite } = fixtures.open();
     vi.mocked(getMintBurnFinalizedHead).mockResolvedValue(null);
-    const request = postBody(JSON.stringify({ configKey: key, fromBlock: 100, toBlock: 110 }));
-    const response = await backfillResponse(db, request, { trustedAdmin: undefined, alchemyApiKey: "test" });
-    expect(response.status).toBe(502);
-    expect(await response.json()).toMatchObject({ error: "finality-head-unavailable: ethereum" });
-    expect(lastBlock(sqlite)).toBeUndefined();
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_events").get()?.count).toBe(0);
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_hourly").get()?.count).toBe(0);
+    const res = await rawBackfill(db, { fromBlock: 100, toBlock: 110 });
+    expect(res.status).toBe(502);
+    expect(await res.json()).toMatchObject({ error: "finality-head-unavailable: ethereum" });
+    expect([lastBlock(sqlite), countRows(sqlite, "mint_burn_events"), countRows(sqlite, "mint_burn_hourly")]).toEqual([undefined, 0, 0]);
   });
 
   it("preserves explicit finalized historical range advancement", async () => {
@@ -348,25 +314,18 @@ describe("admin mint/burn safe retry frontiers", () => {
   it("refuses incomplete ranges even after decode quarantine", async () => {
     const { db, sqlite } = fixtures.open();
     visibleLogs = [log(100), log(101, true)];
-    // Each admin request is a distinct observation; retries within one second are deduplicated.
     let clock = Date.now();
     const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
     onTestFinished(() => now.mockRestore());
-    const first = await backfill(db, { fromBlock: 100, toBlock: 102 });
-    expect(first).toMatchObject({ rowsParsed: 1, rowsInserted: 0, rowsDropped: 1, rowsDroppedDecode: 1,
-      rowsQuarantinedDecode: 0, earliestDecodeFailureBlock: 101, nextFromBlock: 100, done: false });
+    expect(await backfill(db, { fromBlock: 100, toBlock: 102 })).toMatchObject({ rowsParsed: 1, rowsInserted: 0, rowsDropped: 1, rowsDroppedDecode: 1, rowsQuarantinedDecode: 0, earliestDecodeFailureBlock: 101, nextFromBlock: 100, done: false });
     expect(lastBlock(sqlite)).toBeUndefined();
     clock += 1000;
     expect(await backfill(db, { fromBlock: 100, toBlock: 102 })).toMatchObject({ rowsDroppedDecode: 1, nextFromBlock: 100, done: false });
     expect(lastBlock(sqlite)).toBeUndefined();
     clock += 1000;
-    const third = await backfill(db, { fromBlock: 100, toBlock: 102 });
-    expect(third).toMatchObject({ done: false, incompleteRange: true, rowsDropped: 1, rowsDroppedDecode: 1, rowsQuarantinedDecode: 1,
-      decodeQuarantines: [{ blockNumber: 101, reason: "amount-decode-retry-exhausted", attempts: 3 }] });
-    expect(lastBlock(sqlite)).toBeUndefined();
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM mint_burn_events").get()?.count).toBe(0);
-    const retry = sqlite.prepare("SELECT value FROM cache WHERE key LIKE 'mint-burn:decode-retry:%'").get();
-    expect(JSON.parse(String(retry?.value))).toMatchObject({ attempts: 3, quarantined: true });
+    expect(await backfill(db, { fromBlock: 100, toBlock: 102 })).toMatchObject({ done: false, incompleteRange: true, rowsDropped: 1, rowsDroppedDecode: 1, rowsQuarantinedDecode: 1, decodeQuarantines: [{ blockNumber: 101, reason: "amount-decode-retry-exhausted", attempts: 3 }] });
+    expect([lastBlock(sqlite), countRows(sqlite, "mint_burn_events")]).toEqual([undefined, 0]);
+    expect(JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key LIKE 'mint-burn:decode-retry:%'").get()?.value))).toMatchObject({ attempts: 3, quarantined: true });
   });
 
   it("ingests corrected amount data on the next observation without quarantine", async () => {
@@ -374,8 +333,7 @@ describe("admin mint/burn safe retry frontiers", () => {
     visibleLogs = [log(101, true)];
     expect(await backfill(db, { fromBlock: 100, toBlock: 102 })).toMatchObject({ done: false, nextFromBlock: 100 });
     visibleLogs = [log(101)];
-    expect(await backfill(db, { fromBlock: 100, toBlock: 102 })).toMatchObject({ done: true, rowsInserted: 1, rowsDroppedDecode: 0,
-      rowsQuarantinedDecode: 0 });
+    expect(await backfill(db, { fromBlock: 100, toBlock: 102 })).toMatchObject({ done: true, rowsInserted: 1, rowsDroppedDecode: 0, rowsQuarantinedDecode: 0 });
     expect(lastBlock(sqlite)).toBe(102);
   });
 });

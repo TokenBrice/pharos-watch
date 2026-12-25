@@ -23,8 +23,10 @@ import { publishBlacklistEventCoverage } from "./blacklist/coverage";
 import { deriveSyncBlacklistStatus } from "./blacklist/sync-support";
 import { shouldAttemptFetch } from "../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../lib/constants";
+import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { getOldestBlacklistSuccessAt } from "../lib/blacklist/state";
+import { DEFAULT_BLACKLIST_SHARD_COUNT } from "../lib/blacklist/sharding";
 import { BLACKLIST_COVERAGE_LAG_TOLERANCE_BLOCKS, scanBlacklistConfigs } from "./blacklist/config-scan";
 import type { DwellirNativeCapability } from "../lib/dwellir-native";
 import { refreshBlacklistAmountRepairQueue } from "../lib/blacklist/amount-repair-queue";
@@ -81,6 +83,7 @@ export interface SyncBlacklistOptions {
   onProgress?: CronProgressReporter;
   chainRpcs?: Map<string, ChainRpcConfig>;
   dwellirNative?: DwellirNativeCapability;
+  shardCount?: number;
 }
 
 export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBlacklistResult> {
@@ -113,6 +116,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     onProgress,
     chainRpcs,
     dwellirNative: opts.dwellirNative,
+    shardCount: opts.shardCount ?? DEFAULT_BLACKLIST_SHARD_COUNT,
   });
   const {
     totalFetchedEvents,
@@ -293,7 +297,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     }) : undefined;
   const derivedStatus = deriveSyncBlacklistStatus(apiErrors - (isolatedPartial ? 1 : 0), runtimeBudgetHit, {
     contractsSkipped,
-    totalConfigs: configStates.length,
+    totalConfigs: scan.shardConfigStates.length,
     incompleteRuntimeConfigs,
     subrequestBudgetHit: subrequestBudgetReached,
   });
@@ -321,9 +325,18 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   } else {
     let operation = "materializeBlacklistGapMetrics";
     const snapshotNow = Math.floor(Date.now() / 1000);
-    // Configs that did not reach their safe head this run hold the coverage clock back.
+    const runStartedAtSec = Math.floor(runStartedAtMs / 1000);
+    const isShardedRun = scan.shardSelection.shardCount > 1;
+    // Configs that did not reach their safe head this run (or off-shard configs
+    // beyond the full-cycle SLA) hold the coverage clock back.
     const behindConfigs = configStates
-      .filter((state) => state.lastSucceededAt == null || state.lastSucceededAt < Math.floor(runStartedAtMs / 1000))
+      .filter((state) => {
+        if (state.lastSucceededAt == null) return true;
+        if (!isShardedRun || scan.shardSelection.selectedKeys.has(state.configKey)) {
+          return state.lastSucceededAt < runStartedAtSec;
+        }
+        return runStartedAtSec - state.lastSucceededAt > CRON_INTERVALS["sync-blacklist"];
+      })
       .map((state) => ({
         configKey: state.configKey,
         symbol: state.config.stablecoin,
@@ -454,7 +467,12 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
           ...(isolatedPartial ? { configKey: isolatedPartial.configKey } : {}),
         } } : {}),
         outputPublishedAt: status !== "error" && (counters.totalInsertedRows > 0 || configsSucceeded > 0)
-          ? Math.floor(Date.now() / 1000) : null,
+          ? oldestSuccessAt : null,
+        shardCount: scan.shardSelection.shardCount,
+        shardSelectedConfigs: scan.shardConfigStates.length,
+        shardBaseQuotaCount: scan.shardSelection.baseQuotaCount,
+        shardOverdueCatchUpCount: scan.shardSelection.overdueCatchUpCount,
+        totalRosterConfigs: scan.shardSelection.totalRosterCount,
         ...(status !== "ok" ? {
           reason: reasons[0] ?? "blacklist-source-coverage-incomplete",
           ...(failureReasons.length > 0 ? { reasons } : {}),

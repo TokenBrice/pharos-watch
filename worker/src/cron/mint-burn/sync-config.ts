@@ -3,10 +3,10 @@ import { applyMintBurnRangeSupplyProof, completeMintBurnComplementaryFalseZeroPr
 import { acceptMintBurnSupplyProof, invalidateConflictingMintBurnSupplyProofs, invalidateMintBurnSupplyProofs, invalidateMintBurnSupplyProofRange, isComplementaryFalseZeroProof, isPersistableMintBurnSupplyProof, persistMintBurnSupplyProof } from "../../lib/mint-burn-supply-proofs";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { withRpcRequestOperation } from "../../lib/rpc-request-observer";
-import type { AlchemyLogEntry, AlchemyTopicFilter } from "../../lib/alchemy-logs";
+import type { AlchemyLogEntry, AlchemyLogsFetchResult, AlchemyTopicFilter } from "../../lib/alchemy-logs";
 import { blockHashesForLogs } from "../../lib/alchemy-logs";
 import type { RpcEndpoint } from "../../lib/chain-registry";
-import { fetchMintBurnLogs, resolveMintBurnBlockTimestamps } from "../../lib/mint-burn-pipeline/rpc";
+import { fetchMintBurnLogs, resolveMintBurnBlockTimestamps, validateMintBurnLogRange } from "../../lib/mint-burn-pipeline/rpc";
 import { budgetExhausted, createBudget, decodeUint256AtSlotOrNull } from "../../lib/evm-logs";
 import type { MintBurnTxContext } from "../../lib/mint-burn-bridge-classifier";
 import { classifyBridgeBurnRows, reconcileReviewedSupplyBurns } from "../../lib/mint-burn-pipeline/classification";
@@ -102,6 +102,12 @@ export interface MintBurnConfigSummary {
   }>;
 }
 
+export interface MintBurnPrefetchedLogs {
+  fromBlock: number;
+  scanTo: number;
+  byEventLabel: ReadonlyMap<string, AlchemyLogsFetchResult>;
+}
+
 export interface SyncMintBurnConfigInput {
   db: D1Database;
   config: MintBurnContractConfig;
@@ -123,6 +129,8 @@ export interface SyncMintBurnConfigInput {
   conservationBoundary?: ConservationBoundaryEvidence;
   tronReader?: TronJsonRpcReader;
   supplyProofRepair?: boolean;
+  /** Chunk-scoped multi-address prefetched logs valid ONLY for exact (fromBlock, scanTo). */
+  prefetchedLogs?: MintBurnPrefetchedLogs;
   /** Keep repair diagnostics visible even if a subsequent D1 operation throws. */
   summary?: MintBurnConfigSummary;
 }
@@ -200,7 +208,7 @@ export function createMintBurnConfigSummary(
   };
 }
 
-function eventDefLabel(eventDef: MintBurnEventDef): string {
+export function eventDefLabel(eventDef: MintBurnEventDef): string {
   return `${eventDef.signature}:${eventDef.direction}`;
 }
 
@@ -275,32 +283,52 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
   let reviewBurns = 0;
 
   const allConfigLogs: Array<{ eventDef: MintBurnEventDef; logs: AlchemyLogEntry[] }> = [];
+  const exactPrefetch = input.prefetchedLogs != null
+    && input.prefetchedLogs.fromBlock === fromBlock
+    && input.prefetchedLogs.scanTo === scanTo
+    ? input.prefetchedLogs.byEventLabel
+    : undefined;
   for (const eventDef of config.events) {
     const label = eventDefLabel(eventDef);
-    if (budgetExhausted(configBudget)) {
-      summary.failedEventDefs.push(`${label}:budget`);
-      summary.eventCoverage.push({
-        eventDef: label,
-        status: "budget",
-        complete: false,
-        scannedToBlock: fromBlock - 1,
-        rowsRead: 0,
-      });
-      continue;
-    }
-
     const topics = eventDefTopicFilters(eventDef);
+    const prefetched = exactPrefetch?.get(label);
 
-    const fetched = await withRpcRequestOperation(key, `logs:${label}`, () => fetchMintBurnLogs(
-      rpcEndpoints,
-      config.contractAddress,
-      topics,
-      fromBlock,
-      scanTo,
-      configBudget,
-      signal,
-      { deadlineMs, endpointHeads, tronReader, priorLogs: allConfigLogs.flatMap(({ logs }) => logs) },
-    ), logRpcEvidenceIncomplete);
+    let fetched: AlchemyLogsFetchResult | null;
+    if (prefetched?.complete === true) {
+      // Copy prefetched log array so in-place decode-quarantine splicing cannot alias across configs,
+      // and re-validate against this config's cross-direction priorLogs.
+      fetched = validateMintBurnLogRange(
+        { ...prefetched, logs: prefetched.logs.slice() },
+        config.contractAddress,
+        topics,
+        fromBlock,
+        scanTo,
+        allConfigLogs.flatMap(({ logs }) => logs),
+      );
+    } else {
+      if (budgetExhausted(configBudget)) {
+        summary.failedEventDefs.push(`${label}:budget`);
+        summary.eventCoverage.push({
+          eventDef: label,
+          status: "budget",
+          complete: false,
+          scannedToBlock: fromBlock - 1,
+          rowsRead: 0,
+        });
+        continue;
+      }
+
+      fetched = await withRpcRequestOperation(key, `logs:${label}`, () => fetchMintBurnLogs(
+        rpcEndpoints,
+        config.contractAddress,
+        topics,
+        fromBlock,
+        scanTo,
+        configBudget,
+        signal,
+        { deadlineMs, endpointHeads, tronReader, priorLogs: allConfigLogs.flatMap(({ logs }) => logs) },
+      ), logRpcEvidenceIncomplete);
+    }
 
     if (!fetched) {
       rpcEvidenceIncomplete = true;
@@ -529,9 +557,11 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     configBudget,
     txContextCache,
     signal,
-    { deadlineMs, ...(rangeSupplyProof?.status === "proven" ? { rangeSupplyProof } : {}), blockHashesByTx: rpcEndpoints.length > 1 || config.originDollarRebaseVault || requiresReviewedSupplyBurnProof(config) ? new Map(allConfigLogs.flatMap(({ logs }) =>
-      logs.filter((log) => typeof log.blockHash === "string")
-        .map((log) => [log.transactionHash, log.blockHash.toLowerCase()] as const))) : undefined },
+    {
+      deadlineMs,
+      ...(rangeSupplyProof?.status === "proven" ? { rangeSupplyProof } : {}),
+      ...(config.chain.type === "evm" ? { scannedLogs: allConfigLogs.flatMap(({ logs }) => logs) } : {}),
+    },
   ), (result) => result.txContextShortfalls > (result.txContextRequestsNotStarted ?? 0));
   if (burnCounts.supplyProofContextShortfalls) {
     summary.supplyProofContextShortfalls = burnCounts.supplyProofContextShortfalls;

@@ -34,11 +34,11 @@ import {
 import {
   claimBlacklistConfigAttempt,
   finalizeBlacklistConfigAttempt,
-  orderBlacklistConfigStatesFairly,
   recordBlacklistConfigSkips,
   type BlacklistConfigAttempt,
   type BlacklistConfigState,
 } from "../../lib/blacklist/state";
+import { selectBlacklistShardStates, type BlacklistShardSelection } from "../../lib/blacklist/sharding";
 
 const COVERAGE_FAILURE_CONFIG_SAMPLE_LIMIT = 6;
 
@@ -106,6 +106,8 @@ type ScanState = {
 
 export type BlacklistConfigScanSummary = ScanState & {
   configStates: BlacklistConfigState[];
+  shardConfigStates: BlacklistConfigState[];
+  shardSelection: BlacklistShardSelection;
   zeroCursorConfigs: string[];
   etherscanCircuitAllowed: boolean;
 };
@@ -122,6 +124,7 @@ type ScanBlacklistConfigsArgs = {
   onProgress?: CronProgressReporter;
   chainRpcs?: Map<string, ChainRpcConfig>;
   dwellirNative?: DwellirNativeCapability;
+  shardCount?: number;
 };
 
 type ScanSingleConfigArgs = ScanBlacklistConfigsArgs & {
@@ -216,10 +219,18 @@ async function scanBlacklistConfig(args: {
   getChainTimestampCache: (chainId: string) => Map<string, number>;
 }): Promise<BlacklistScanResult> {
   if (args.config.chain.type === "tron") {
+    if (!args.tronReader && args.config.tronRpcBootstrap) {
+      return {
+        rows: [], latestCursor: args.lastBlock, nextCursor: null, scannedToCursor: null, safeHead: null,
+        apiError: true, incomplete: true, usedRpcLogs: false, coverageOutcome: "provider_error",
+        topicCount: args.config.events.length, coveredTopicCount: 0, providerCalls: 0, maxSplitDepth: 0,
+        failureSamples: ["tron-rpc-reader-unavailable"],
+      };
+    }
     const result = args.tronReader ? await fetchTronEventsWithRpc({
       config: args.config, apiKey: args.trongridApiKey, lastTimestampMs: args.lastBlock,
       runBudget: args.runBudget, rateLimit: args.tronLimiter, signal: args.signal, db: args.db,
-      reader: args.tronReader, eventApiAllowed: args.tronGridAllowed,
+      reader: args.tronReader, eventApiAllowed: args.tronGridAllowed && !args.config.tronRpcBootstrap,
     }) : await fetchTronEventsIncremental(
       args.config,
       args.trongridApiKey,
@@ -573,7 +584,11 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
     return cache;
   };
   const { configStates, zeroCursorConfigs } = await loadBlacklistConfigStates(args.db, args.signal);
-  const orderedConfigStates = orderBlacklistConfigStatesFairly(configStates);
+  const shardSelection = selectBlacklistShardStates(configStates, {
+    shardCount: args.shardCount,
+    nowSec: Math.floor(Date.now() / 1000),
+  });
+  const orderedConfigStates = shardSelection.selectedStates;
   const etherscanCircuitAllowed = await shouldAttemptFetch(args.db, CIRCUIT_SOURCE.ETHERSCAN);
   await reportCronProgress(
     args.onProgress,
@@ -653,5 +668,12 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
     await processConfigScan(singleConfigArgs);
   }
 
-  return { ...state, configStates, zeroCursorConfigs, etherscanCircuitAllowed };
+  return {
+    ...state,
+    configStates,
+    shardConfigStates: orderedConfigStates,
+    shardSelection,
+    zeroCursorConfigs,
+    etherscanCircuitAllowed,
+  };
 }

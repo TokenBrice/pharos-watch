@@ -4,9 +4,15 @@ import { normalizeBlacklistSyncStateKey } from "../blacklist-cache-keys";
 import { runWithOverloadRetry } from "../d1-overload-retry";
 import { inferBlacklistCursorKind, type BlacklistConfigState } from "./state";
 
+export interface LoadBlacklistConfigStatesOptions {
+  maxRetries?: number;
+  waitOutResourceWindow?: boolean;
+}
+
 export async function loadBlacklistConfigStates(
   db: D1Database,
   signal?: AbortSignal,
+  options?: LoadBlacklistConfigStatesOptions,
 ): Promise<{ configStates: BlacklistConfigState[]; zeroCursorConfigs: string[] }> {
   const eligibleConfigs = includeActiveTrackedIds(CONTRACT_CONFIGS, (c) => c.stablecoinId);
 
@@ -44,9 +50,9 @@ export async function loadBlacklistConfigStates(
           consecutive_failures: number | null;
           last_outcome: string | null;
         }>(),
-    3,
+    options?.maxRetries ?? 3,
     signal,
-    { waitOutResourceWindow: true },
+    { waitOutResourceWindow: options?.waitOutResourceWindow ?? true },
   );
   type LoadedStateRow = NonNullable<typeof rows.results>[number];
   const stateByKey = new Map<string, LoadedStateRow>();
