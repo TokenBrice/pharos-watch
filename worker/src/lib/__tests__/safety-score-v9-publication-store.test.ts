@@ -434,7 +434,7 @@ describe("Safety Score V9 publication store", () => {
     expect(sqlite.prepare("SELECT key FROM cache").all()).toEqual([]);
   });
 
-  it.each(["card", "legacy-schema", "unsupported-schema", "chronology", "membership", "foreign-gap", "parent", "health-clock"] as const)(
+  it.each(["card", "legacy-schema", "unsupported-schema", "chronology", "membership", "foreign-gap", "parent", "health-clock", "unpublished"] as const)(
     "refuses invalid %s before any accepted D1 write", async scenario => {
       const { sqlite, db } = database();
       const publication = makeWorkerSafetyScoreV9Publication();
@@ -449,6 +449,7 @@ describe("Safety Score V9 publication store", () => {
       }];
       const input = currentInput(publication);
       if (scenario === "health-clock") input.publicationHealth.acceptedAtSec = publication.publishedAtSec + 1;
+      if (scenario === "unpublished") delete input.publication;
       await expect(persistSafetyScoreV9Publication(db, input)).rejects.toThrow();
       expect(sqlite.prepare("SELECT key FROM cache").all()).toEqual([]);
     },
@@ -468,24 +469,15 @@ describe("Safety Score V9 publication store", () => {
     const incoming = publishedFixture("report-cards:v9:incoming", 150);
     const olderHealth = currentInput(older).publicationHealth;
     await persistSafetyScoreV9Publication(db, currentInput(older));
-    const olderHealthRow = sqlite
-      .prepare("SELECT value, updated_at FROM cache WHERE key = ?")
-      .get(SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth) as {
-        value: string;
-        updated_at: number;
-      };
+    const { value, updated_at } = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
+      .get(SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth)!;
     await persistSafetyScoreV9Publication(db, {
       ...currentInput(newer),
       publicationReplayCaptureValue: "accepted-delta",
       publicationReplayBaseValue: "accepted-base",
     });
-    sqlite
-      .prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?")
-      .run(
-        olderHealthRow.value,
-        olderHealthRow.updated_at,
-        SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth,
-      );
+    sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?")
+      .run(value, updated_at, SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth);
     await expect(persistSafetyScoreV9Publication(db, {
       ...currentInput(incoming),
       publicationReplayCaptureValue: "stale-delta",
@@ -493,9 +485,7 @@ describe("Safety Score V9 publication store", () => {
     }))
       .rejects.toThrow(/Stale or conflicting Safety Score v9 publication/);
     await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(newer);
-    await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(
-      olderHealth,
-    );
+    await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(olderHealth);
     await expect(loadSafetyScoreV9PublicationAttempt(db)).resolves.toMatchObject({
       attemptedAtSec: 200,
       publicationGenerationId: newer.publicationGenerationId,
@@ -506,9 +496,7 @@ describe("Safety Score V9 publication store", () => {
 
   it("rejects held health that loses the retained publication identity", async () => {
     const { db } = database();
-    const publication = makeWorkerSafetyScoreV9Publication({
-      publishedAtSec: 110,
-    });
+    const publication = makeWorkerSafetyScoreV9Publication({ publishedAtSec: 110 });
     const currentHealth = currentInput(publication).publicationHealth;
     await persistSafetyScoreV9Publication(db, currentInput(publication));
 
@@ -525,9 +513,7 @@ describe("Safety Score V9 publication store", () => {
       publicationAttempt: heldAttempt(120),
       publicationClockSec: 120,
     })).rejects.toThrow(/does not match the stored publication/);
-    await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(
-      currentHealth,
-    );
+    await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(currentHealth);
   });
 
   it("rejects current publication writes missing per-fact disclosure paths", async () => {
@@ -552,20 +538,14 @@ describe("Safety Score V9 publication store", () => {
     const { sqlite, db } = database();
     const older = publishedFixture("report-cards:v9:older", 100);
     await persistSafetyScoreV9Publication(db, currentInput(older));
-    sqlite
-      .prepare("UPDATE cache SET value = ? WHERE key = ?")
-      .run(
-        "{\"legacy\":true}",
-        SAFETY_SCORE_V9_CACHE_KEYS.publication,
-      );
+    sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?")
+      .run('{"legacy":true}', SAFETY_SCORE_V9_CACHE_KEYS.publication);
     await expect(loadSafetyScoreV9Publication(db)).rejects.toThrow();
 
     const replacement = publishedFixture("report-cards:v9:replacement", 110);
     await persistSafetyScoreV9Publication(db, currentInput(replacement));
 
-    await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(
-      replacement,
-    );
+    await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(replacement);
     await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toMatchObject({
       status: "current",
       acceptedPublicationGenerationId: replacement.publicationGenerationId,
@@ -591,9 +571,7 @@ describe("Safety Score V9 publication store", () => {
     });
 
     await expect(loadSafetyScoreV9Publication(db)).resolves.toBeNull();
-    await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(
-      health,
-    );
+    await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(health);
   });
 
   it.each(["dex-stale", "coverage-floor-failed", "assessment-failed"] as const)(
@@ -672,23 +650,21 @@ describe("Safety Score V9 publication store", () => {
     const older = publishedFixture("report-cards:v9:older", 100);
     const newer = publishedFixture("report-cards:v9:newer", 200);
     await persistSafetyScoreV9Publication(db, currentInput(older));
-    const olderRows = cacheRows(sqlite) as Array<{ key: string; value: string; updated_at: number }>;
+    const olderRows = cacheRows(sqlite);
     await persistSafetyScoreV9Publication(db, currentInput(newer));
-    const newerRows = cacheRows(sqlite) as Array<{ key: string; value: string; updated_at: number }>;
-    for (const row of olderRows) {
-      sqlite
-        .prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?")
-        .run(row.value, row.updated_at, row.key);
-    }
+    const newerRows = cacheRows(sqlite);
+    const install = (rows: typeof newerRows) => {
+      for (const row of rows) {
+        sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?")
+          .run(row.value!, row.updated_at!, row.key!);
+      }
+    };
+    install(olderRows);
 
     let raced = false;
     const installNewerRows = () => {
       raced = true;
-      for (const row of newerRows) {
-        sqlite
-          .prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?")
-          .run(row.value, row.updated_at, row.key);
-      }
+      install(newerRows);
     };
     const racingDb = {
       ...db,
@@ -740,24 +716,14 @@ describe("Safety Score V9 publication store", () => {
 
   it("publishes canonical ratings and advances held health without replacing them", async () => {
     const { sqlite, db } = database();
-    const publication = makeWorkerSafetyScoreV9Publication({
-      publishedAtSec: 110,
-    });
+    const publication = makeWorkerSafetyScoreV9Publication({ publishedAtSec: 110 });
     const currentHealth = currentInput(publication).publicationHealth;
     await persistSafetyScoreV9Publication(db, currentInput(publication));
-    await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(
-      publication,
-    );
-    await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(
-      currentHealth,
-    );
-    await expect(loadSafetyScoreV9PublicationAttempt(db)).resolves.toMatchObject(
-      {
-        outcome: "published-clean",
-        publicationGenerationId:
-          publication.publicationGenerationId,
-      },
-    );
+    await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(publication);
+    await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(currentHealth);
+    await expect(loadSafetyScoreV9PublicationAttempt(db)).resolves.toMatchObject({
+      outcome: "published-clean", publicationGenerationId: publication.publicationGenerationId,
+    });
     expect(
       sqlite.prepare("SELECT key FROM cache ORDER BY key").all().map((row) => String(row.key))
         .filter((key) => !key.startsWith(SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX)
@@ -788,9 +754,7 @@ describe("Safety Score V9 publication store", () => {
     });
     expect(readProjections(sqlite)).toEqual(projectionRows);
 
-    await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(
-      publication,
-    );
+    await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(publication);
     await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toMatchObject(
       {
         status: "held",
@@ -825,11 +789,8 @@ describe("Safety Score V9 publication store", () => {
 
   it("records failed attempt metadata without replacing accepted attempt, publication, or health", async () => {
     const { sqlite, db } = database();
-    const publication = makeWorkerSafetyScoreV9Publication({
-      publishedAtSec: 110,
-    });
+    const publication = makeWorkerSafetyScoreV9Publication({ publishedAtSec: 110 });
     const input = currentInput(publication);
-    const currentHealth = input.publicationHealth;
     await persistSafetyScoreV9Publication(db, {
       ...input,
       publicationAttempt: {
@@ -858,32 +819,14 @@ describe("Safety Score V9 publication store", () => {
     });
     expect(readProjections(sqlite)).toEqual(projectionRows);
 
-    await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(
-      publication,
-    );
-    await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(
-      currentHealth,
-    );
-    await expect(loadSafetyScoreV9PublicationAttempt(db)).resolves.toMatchObject(
-      {
-        outcome: "published-partial",
-        publicationGenerationId:
-          publication.publicationGenerationId,
-        affectedAssetIds: ["usdc-circle"],
-      },
-    );
-    await expect(
-      loadSafetyScoreV9FailedPublicationAttempt(db),
-    ).resolves.toMatchObject(
-      {
-        outcome: "failed",
-        publicationGenerationId: null,
-        failure: {
-          stage: "compile",
-          message: "compiler failed",
-        },
-      },
-    );
+    await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(publication);
+    await expect(loadSafetyScoreV9PublicationHealth(db)).resolves.toEqual(input.publicationHealth);
+    await expect(loadSafetyScoreV9PublicationAttempt(db)).resolves.toMatchObject({
+      outcome: "published-partial", publicationGenerationId: publication.publicationGenerationId, affectedAssetIds: ["usdc-circle"],
+    });
+    await expect(loadSafetyScoreV9FailedPublicationAttempt(db)).resolves.toMatchObject({
+      outcome: "failed", publicationGenerationId: null, failure: { stage: "compile", message: "compiler failed" },
+    });
   });
 
   it("loads attempt records persisted before quarantine causes were recorded", async () => {

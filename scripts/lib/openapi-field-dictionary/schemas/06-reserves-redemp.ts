@@ -82,6 +82,7 @@ export const SCHEMA_DICTIONARY_06_RESERVES_REDEMP: SchemaDictionaryFragment = {
     "StablecoinReservesResponse.reserves.blacklistabilityExposure": "Structured exposure level characterizing freeze/seizure risk on this reserve slice.",
     "StablecoinReservesResponse.reserves.assetClass": "Normalized collateral asset class (e.g. cash, t-bills, crypto-bluechip, credit).",
     "StablecoinReservesResponse.reserves.issuerOrObligor": "Primary sovereign, bank, or protocol obligor behind this reserve slice.",
+    "StablecoinReservesResponse.reserves.custodianEntityId": "Canonical Pharos entity ID attributing explicit slice-level reserve custody to a ring-fenced legal entity.",
     "StablecoinReservesResponse.reserves.riskFactors": "Machine-readable risk factor tags affecting this reserve slice.",
     "StablecoinReservesResponse.reserves.liquidityHorizon": "Expected liquidation horizon bucket for converting this reserve slice to cash.",
     "StablecoinReservesResponse.reserves.maturityDaysMax": "Maximum stated maturity in days for fixed-income instruments in this slice.",
