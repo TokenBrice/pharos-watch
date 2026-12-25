@@ -6,6 +6,8 @@
   "symbol": "USX",
   "oneLiner": "USX was dForce's CDP-style stablecoin, frozen in July 2026 after legacy dForce/Unitus debt left it trading far below $1 with no credible par-redemption route.",
   "status": "frozen",
+  "windDownAnnouncedAt": "2026-03-11",
+  "windDownSourceUrl": "https://snapshot.org/#/s:dforcenet.eth/proposal/0x74b65a80e978de700bba1845669772c16963ecb44075b1699c37fecd19eeecb6",
   "frozenAt": "2026-07-18",
   "obituary": {
     "causeOfDeath": "counterparty-failure",

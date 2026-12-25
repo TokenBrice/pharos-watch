@@ -20,7 +20,14 @@ export interface DirectImportPolicy {
 }
 
 export interface RuntimeReachabilityPolicy {
-  id: "scheduled" | "mint-burn" | "memory-constrained-cron" | "pages-functions" | "client-registry" | "public-safety-projections";
+  id:
+    | "scheduled"
+    | "mint-burn"
+    | "memory-constrained-cron"
+    | "pages-functions"
+    | "client-registry"
+    | "public-safety-projections"
+    | "loan-collateral-firewall";
   entrypoints: EntrypointSelector;
   forbidden: ForbiddenSelector;
   directImports?: DirectImportPolicy;
@@ -157,6 +164,30 @@ export const RUNTIME_REACHABILITY_POLICIES = [
     failureHeading: "Client stablecoin registry reachability failed",
     remediation: "Use the compact client registry and load detail projections through loadClientStablecoinDetail(id).",
     successLabel: "Client stablecoin registry reachability",
+  },
+  {
+    id: "loan-collateral-firewall",
+    runtime: "worker",
+    entrypoints: {
+      kind: "paths",
+      paths: [
+        "worker/src/lib/safety-score-v9/candidate.ts",
+        "shared/lib/dependency-derivation.ts",
+        "shared/lib/dependency-graph.ts",
+        "worker/src/api/dependency-graph.ts",
+      ],
+    },
+    forbidden: {
+      kind: "prefixes",
+      prefixes: [
+        "shared/lib/loan-collateral-exposure/",
+        "shared/data/loan-collateral-exposure/",
+      ],
+    },
+    failureHeading: "Non-scoring loan-collateral firewall failed",
+    remediation:
+      "Keep shared/lib/loan-collateral-exposure and shared/data/loan-collateral-exposure strictly informational; never import them from Safety Score v9 or dependency-graph derivation.",
+    successLabel: "Non-scoring loan-collateral firewall",
   },
 ] as const satisfies readonly RuntimeReachabilityPolicy[];
 

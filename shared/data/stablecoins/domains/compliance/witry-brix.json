@@ -19,7 +19,8 @@
         "label": "Brix staking documentation: wiTRY represents a proportional iTRY pool share with an increasing exchange rate",
         "url": "https://docs.brix.money/itry/staking.md"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

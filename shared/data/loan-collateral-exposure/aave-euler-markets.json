@@ -1,0 +1,1352 @@
+{
+  "schemaVersion": 1,
+  "shardId": "aave-euler-markets",
+  "scoringRole": "non-scoring-informational",
+  "records": [
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "alusd-alchemix",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xbc6da0fe9ad5f3b0d58160288917aa56653660e9",
+      "collateralAssets": [
+        {
+          "label": "Aave V3 USDC supply (Optimism MYT)",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave V3 USDC supply (Arbitrum MYT)",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-11-19",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Ethereum MYT vault (Morpho VaultV2) adapters(), totalAssets() and adapter realAssets() at block 26443250, hash 0xba8a86f0640eeeafed3c3bacdd419d3f67bb7213603b7a1389cb85c24409860f",
+          "url": "https://etherscan.io/address/0x9B44efCa3e2a707B63Dc00CE79d646E5E5D24bA5"
+        },
+        {
+          "label": "Optimism MYT vault adapters(), totalAssets() and adapter realAssets() at block 159710914, hash 0x68687b771298ce35918aa4402939221295892fa5c6fecee48976536a039550ed",
+          "url": "https://optimistic.etherscan.io/address/0xAf510a560744880410f0f65e3341A020FBC2cA41"
+        },
+        {
+          "label": "Arbitrum MYT vault adapters(), totalAssets() and adapter realAssets() at block 525377731, hash 0x23c0b37aa96bbb731241ed2a954bd8ff6787fd9c0935842f90cfb9d6eb0c300e",
+          "url": "https://arbiscan.io/address/0xEba62B842081CeF5a8184318Dc5C4E4aACa9f651"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "alusd-alchemix",
+      "protocolEntityId": "euler",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xbc6da0fe9ad5f3b0d58160288917aa56653660e9",
+      "collateralAssets": [
+        {
+          "label": "Euler eUSDC-1 vault position (Arbitrum MYT)",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-11-19",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Ethereum MYT vault (Morpho VaultV2) adapters(), totalAssets() and adapter realAssets() at block 26443250, hash 0xba8a86f0640eeeafed3c3bacdd419d3f67bb7213603b7a1389cb85c24409860f",
+          "url": "https://etherscan.io/address/0x9B44efCa3e2a707B63Dc00CE79d646E5E5D24bA5"
+        },
+        {
+          "label": "Optimism MYT vault adapters(), totalAssets() and adapter realAssets() at block 159710914, hash 0x68687b771298ce35918aa4402939221295892fa5c6fecee48976536a039550ed",
+          "url": "https://optimistic.etherscan.io/address/0xAf510a560744880410f0f65e3341A020FBC2cA41"
+        },
+        {
+          "label": "Arbitrum MYT vault adapters(), totalAssets() and adapter realAssets() at block 525377731, hash 0x23c0b37aa96bbb731241ed2a954bd8ff6787fd9c0935842f90cfb9d6eb0c300e",
+          "url": "https://arbiscan.io/address/0xEba62B842081CeF5a8184318Dc5C4E4aACa9f651"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "cusd-cap",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
+      "collateralAssets": [
+        {
+          "label": "Aave V3 USDC supply",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Cap Ethereum cUSD vault read interface",
+          "url": "https://etherscan.io/address/0xcccc62962d17b8914c62d74ffb843d73b2a3cccc#readProxyContract"
+        },
+        {
+          "label": "Cap contract addresses: Lender, Delegation and Fractional Reserve Vault",
+          "url": "https://docs.cap.app/developers/addresses"
+        },
+        {
+          "label": "Cap Lender documentation: delegated collateral, loan-to-value and liquidation terms",
+          "url": "https://docs.cap.app/concepts/lender"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "dusd-dialectic",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x1e33e98af620f1d563fcd3cfd3c75ace841204ef",
+      "collateralAssets": [
+        {
+          "label": "Aave V3 Horizon positions",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        },
+        {
+          "label": "Aave V4 positions",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Dialectic Meccanico Machine Terms v1.2 (official published PDF; SHA-256 f53e8e9e65095956520b278415bbb4628ebf267eab8150eab4f9b4003d8638e9; HTTP 200 2026-12-06)",
+          "url": "https://makina.finance/MeccanicoToS.pdf"
+        },
+        {
+          "label": "Makina Machine share price and AUM",
+          "url": "https://docs.makina.finance/concepts/architecture/machine/share-price"
+        },
+        {
+          "label": "Makina Risk Manager",
+          "url": "https://docs.makina.finance/concepts/governance/risk-manager"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "eusd-electronic-usd",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f",
+      "collateralAssets": [
+        {
+          "label": "Static Aave USDT (saEthUSDT)",
+          "trackedAssetId": "usdt-tether",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-07",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "EUSD Reserve Protocol deployment and live basket",
+          "url": "https://app.reserve.org/ethereum/token/0xa0d69e286b938e21cbf7e51d71f6a4c8918f482f/overview"
+        },
+        {
+          "label": "eUSD BasketHandler 0x6d309297ddDFeA104A6E89a132e2f05ce3828e07 on Etherscan",
+          "url": "https://etherscan.io/address/0x6d309297ddDFeA104A6E89a132e2f05ce3828e07"
+        },
+        {
+          "label": "eUSD BackingManager 0xF014FEF41cCB703975827C8569a3f0940cFD80A4 on Etherscan",
+          "url": "https://etherscan.io/address/0xF014FEF41cCB703975827C8569a3f0940cFD80A4"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "frax-frax",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x853d955acef822db058eb8505911ed77f175b99e",
+      "collateralAssets": [
+        {
+          "label": "stkAAVE",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Frax Legacy FRAX balance-sheet API, source as of 2026-12-24T10:23:47Z (totalAssets $105,919,248.47), observed 2026-12-24",
+          "url": "https://api.frax.finance/v2/lfrax/balance-sheet/latest"
+        },
+        {
+          "label": "Ethereum block 26699618 (2026-12-24T10:23:47Z), pinned cross-check of the largest rows",
+          "url": "https://etherscan.io/block/26699618"
+        },
+        {
+          "label": "Frax balance-sheet API, source as of 2026-11-20T00:43:47Z, observed 2026-11-20",
+          "url": "https://api.frax.finance/v2/frax/balance-sheet/latest"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "fxsave-f-x-protocol",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x7743e50f534a7f9f1791dde7dcd89f7783eefc39",
+      "collateralAssets": [
+        {
+          "label": "Aave pooled lending market borrower collateral",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-10-27",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "f(x) fxSAVE integration documentation",
+          "url": "https://fxprotocol.gitbook.io/fx-docs/developers/integrating-fxsave"
+        },
+        {
+          "label": "f(x) Stability Pool documentation",
+          "url": "https://fxprotocol.gitbook.io/fx-docs/f-x-protocol-mechanisms/stability-pool"
+        },
+        {
+          "label": "Pinned SavingFxUSD implementation",
+          "url": "https://github.com/AladdinDAO/fx-protocol-contracts/blob/59551dba909da826f54d090c552cc8dceaa29bd9/contracts/core/SavingFxUSD.sol"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "gho-aave",
+      "protocolEntityId": "aave",
+      "exposureKind": "borrow-market-collateral-mint",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "collateralAssets": [
+        {
+          "label": "CoreGhoDirectMinter",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        },
+        {
+          "label": "stataUSDT GSM",
+          "trackedAssetId": "gho-aave",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave-wrapped USDT0 in the Plasma GSM",
+          "trackedAssetId": "gho-aave",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "HorizonGhoDirectMinter",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        },
+        {
+          "label": "Aave-wrapped USDC in the Monad GSM",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave-wrapped USDC in the Arbitrum GSM",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave-wrapped USAT in the Avalanche GSM",
+          "trackedAssetId": "gho-aave",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "LidoGhoDirectMinter",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        },
+        {
+          "label": "stataUSDC GSM",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Aave GHO documentation",
+          "url": "https://aave.com/docs/ecosystem/gho"
+        },
+        {
+          "label": "Aave GHO analytics",
+          "url": "https://aave.tokenlogic.xyz/gho"
+        },
+        {
+          "label": "GHO facilitator registry and bucket state on Ethereum",
+          "url": "https://etherscan.io/address/0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f#readContract"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "hollar-hydrated",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "hydration",
+      "vaultOrMarketAddress": "0x531a654d1696ed52e7275a8cede955e82620f99a",
+      "collateralAssets": [
+        {
+          "label": "Aave pooled lending market borrower collateral",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-10-09",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Hydration HOLLAR documentation",
+          "url": "https://docs.hydration.net/products/hollar/"
+        },
+        {
+          "label": "Hydration borrow markets",
+          "url": "https://app.hydration.net/borrow/markets"
+        },
+        {
+          "label": "Hydration token facilitator source",
+          "url": "https://github.com/galacticcouncil/hollar/blob/7bbf3e1dc03313db72c1ad488aaa56c55b6e299c/src/contracts/gho/GhoToken.sol"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "itry-brix",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xb492b4afd9658093694cf9452d5c272e8230f3b0",
+      "collateralAssets": [
+        {
+          "label": "Aave pooled lending market borrower collateral",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-12-16",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Brix iTRY backing and custody documentation",
+          "url": "https://docs.brix.money/itry/backing.md"
+        },
+        {
+          "label": "Brix collateral management: Zodia and Fast Access Vault",
+          "url": "https://docs.brix.money/technical/collateral-management.md"
+        },
+        {
+          "label": "Brix iTRY Token Terms, sections 1, 5, 7 and 15 (updated 2026-03-25)",
+          "url": "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "iusd-infinifi",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x48f9e38f3070ad8945dfeae3fa70987722e3d89c",
+      "collateralAssets": [
+        {
+          "label": "Aave USDC",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave USDG",
+          "trackedAssetId": "usdg-paxos",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-10",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "infiniFi real-time protocol data (2026-10-27)",
+          "url": "https://eth-api.infinifi.xyz/api/protocol/data"
+        },
+        {
+          "label": "Morpho Steakhouse Prime USDC vault on Base",
+          "url": "https://app.morpho.org/base/vault/0xBEEFE94c8aD530842bfE7d8B397938fFc1cb83b2/steakhouse-prime-usdc"
+        },
+        {
+          "label": "Verified Monad AaveV3Farm source",
+          "url": "https://sourcify.dev/server/v2/contract/143/0xA171c4a6e0d73DB80911A0C003508fB235F29b63?fields=abi,sources,compilation"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "jpydf-deltaforesight",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xb122f4a154f84708407213d6a715181180012f45",
+      "collateralAssets": [
+        {
+          "label": "USDC collateral in dUSDC branch (CollateralVault, Aave V3 and Morpho V2)",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-11-27",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "JPY DeFi Collateral Assets",
+          "url": "https://jpydf.gitbook.io/jpy-defi/collateral-and-pricing/collateral-assets.md"
+        },
+        {
+          "label": "JPY DeFi dToken custody and backing ratio",
+          "url": "https://jpydf.gitbook.io/jpy-defi/collateral-and-pricing/dtoken.md"
+        },
+        {
+          "label": "JPY DeFi Collateral Strategies",
+          "url": "https://jpydf.gitbook.io/jpy-defi/collateral-and-pricing/strategies.md"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "jpyt-dephaser",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "optimism",
+      "vaultOrMarketAddress": "0xc47da4cb96ce65a96844a01bfae509f9d5454534",
+      "collateralAssets": [
+        {
+          "label": "USDT locked on Optimism DepositManager and supplied to Aave V3 (aOptUSDT)",
+          "trackedAssetId": "usdt-tether",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "USDC locked on Base DepositManager and supplied to Aave V3 (aBasUSDC)",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-09-09",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "DePhaser JPYT overview (USDT/USDC lock routes)",
+          "url": "https://docs.dephaser.com/concept/what-is-jpyt.md"
+        },
+        {
+          "label": "DePhaser money flow",
+          "url": "https://docs.dephaser.com/how-it-works/money-flow.md"
+        },
+        {
+          "label": "UsdtDepositManager source (Aave supply + totalDepositToken)",
+          "url": "https://github.com/0xDephaser/contracts/blob/main/src/UsdtDepositManager.sol"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "mai-qidao",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "polygon",
+      "vaultOrMarketAddress": "0xa3fa99a148fa48d14ed51d610c367c61876997f1",
+      "collateralAssets": [
+        {
+          "label": "USDC in the Base and Polygon stability modules",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "QiDao smart-contract registry (issuer docs)",
+          "url": "https://docs.mai.finance/docs/functions/smart-contract-addresses"
+        },
+        {
+          "label": "Polygon public RPC reads, dual provider (dRPC, publicnode)",
+          "url": "https://polygon.drpc.org"
+        },
+        {
+          "label": "Base public RPC reads (publicnode)",
+          "url": "https://base-rpc.publicnode.com"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "mglobal-midas-fasanara",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x7433806912eae67919e66aea853d46fa0aef98a8",
+      "collateralAssets": [
+        {
+          "label": "Aave V3 Ethereum USDC (aEthUSDC liquidity reserve)",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Midas PoR v2 canonical token and reserve-wallet registry (tokens.json, read 2026-12-24: two aEthUSDC wallets and two USDC wallets for mGLOBAL)",
+          "url": "https://raw.githubusercontent.com/midas-apps/midas-por-v2/main/tokens.json"
+        },
+        {
+          "label": "Midas PoR v2 partner integration guide (SaveRegistryWithClaim 0x2D6e9F60...809d and IPFS recovery)",
+          "url": "https://raw.githubusercontent.com/midas-apps/midas-por-v2/main/INTEGRATION.md"
+        },
+        {
+          "label": "Ethereum block 26699850 (2026-12-24T11:10:47Z), read through two RPC operators: mGLOBAL supply, NAV oracle, aEthUSDC and USDC balances",
+          "url": "https://etherscan.io/block/26699850"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "msusd-metronome",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xab5eb14c09d416f0ac63661e57edb7aecdb9befa",
+      "collateralAssets": [
+        {
+          "label": "Aave pooled lending market borrower collateral",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-09-30",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Metronome Synth deposit and mintage caps",
+          "url": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/metronome-synth-mintage-and-deposit-caps"
+        },
+        {
+          "label": "Metronome Synth liquidation design",
+          "url": "https://docs.metronome.io/metronome-synth/risks/liquidation"
+        },
+        {
+          "label": "Metronome Synth supported assets",
+          "url": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/supported-assets"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "nect-beraborrow",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "berachain",
+      "vaultOrMarketAddress": "0x1ce0a25d13ce4d52071ae7e02cf1f6606f4c79d3",
+      "collateralAssets": [
+        {
+          "label": "beraETH",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-10-27",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Beraborrow contract-address registry",
+          "url": "https://beraborrow.gitbook.io/docs/additional-resources/contract-addresses"
+        },
+        {
+          "label": "Beraborrow collateral documentation",
+          "url": "https://beraborrow.gitbook.io/docs"
+        },
+        {
+          "label": "Beraborrow derivative identity: beraETH is bridged pxETH from Redacted (retrieved 2026-10-20)",
+          "url": "https://beraborrow.gitbook.io/docs/borrowing/understanding-collateral/eth-and-btc-based-derivatives"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "sgho-aave",
+      "protocolEntityId": "aave",
+      "exposureKind": "borrow-market-collateral-mint",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d",
+      "collateralAssets": [
+        {
+          "label": "GHO deposited in Aave Savings module",
+          "trackedAssetId": "gho-aave",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "sGHO yield-index accrual above the vault GHO balance",
+          "trackedAssetId": "gho-aave",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-06",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Aave sGHO documentation",
+          "url": "https://aave.com/docs/aave-v3/guides/sgho"
+        },
+        {
+          "label": "Aave sGHO documentation (live canonical path after 308 redirect)",
+          "url": "https://aave.com/docs/ecosystem/gho/sgho"
+        },
+        {
+          "label": "Ethereum PublicNode RPC: pinned reads at block 26285088 (2026-10-27T15:57:11Z)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "stkgho-umbrella-aave",
+      "protocolEntityId": "aave",
+      "exposureKind": "borrow-market-collateral-mint",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x4f827a63755855cdf3e8f3bcd20265c833f15033",
+      "collateralAssets": [
+        {
+          "label": "GHO staked in Aave Umbrella safety module",
+          "trackedAssetId": "gho-aave",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-10-22",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Pinned exact Umbrella stkGHO asset, totalAssets, GHO balance, pause, cooldown, window and implementation; observed 2026-10-22T13:08:17.385Z and 13:09:06.359Z",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Ethereum block 26248000, hash 0xa0e29bc4e36526c9587442208ab78842dc095171147ad5f454f39a3fc7573703, 2026-10-22T11:57:35Z",
+          "url": "https://etherscan.io/block/26248000"
+        },
+        {
+          "label": "Verified active Umbrella StakeToken implementation and slashing/withdrawal code",
+          "url": "https://sourcify.dev/server/v2/contract/1/0x75e8ac0c063b6966e2a9954adedf39bde9370197?fields=sources,abi"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "syrupusdc-maple",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
+      "collateralAssets": [
+        {
+          "label": "Aave V3 USDC supply",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Maple syrupUSDC structure",
+          "url": "https://docs.maple.finance/syrupusdc-for-lenders/introduction"
+        },
+        {
+          "label": "Maple syrupUSDC withdrawals",
+          "url": "https://docs.maple.finance/syrupusdc-for-lenders/risk"
+        },
+        {
+          "label": "Maple proof of reserves",
+          "url": "https://maple.finance/insights/introducing-proof-of-reserves"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "syrupusdt-maple",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d",
+      "collateralAssets": [
+        {
+          "label": "Aave pooled lending market borrower collateral",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-10-22",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Maple syrupUSDC and syrupUSDT lender documentation",
+          "url": "https://docs.maple.finance/syrupusdc-for-lenders/introduction"
+        },
+        {
+          "label": "Maple Proof of Reserves announcement",
+          "url": "https://maple.finance/insights/introducing-proof-of-reserves"
+        },
+        {
+          "label": "Verified exact syrupUSDT MaplePool",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "tbrl-tenbin",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x4c1b46adb8877e389171ec6ef67b385094c0afad",
+      "collateralAssets": [
+        {
+          "label": "USDC lent through Tenbin's tBRL vault (Spark USDC Vault, Steakhouse Prime USDC, Aave)",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Tenbin public assets API: tBRL backing by location, off-chain figure timed 2026-12-24T10:14:56Z (read 2026-12-24)",
+          "url": "https://public-api.tenbin.xyz/v1/assets"
+        },
+        {
+          "label": "Ethereum finalized block 26699716 (2026-12-24T10:43:35Z), read through PublicNode and a second operator",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Chainlink aggregated Tenbin off-chain reserves on Base, updated 2026-12-24T10:17:03Z, read through PublicNode and Base",
+          "url": "https://base-rpc.publicnode.com"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "tmxn-tenbin",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x8d015afcb6f437010653352eb1e58152c4e23734",
+      "collateralAssets": [
+        {
+          "label": "USDC lent through Tenbin's tMXN vault (Steakhouse Prime USDC, Spark USDC Vault, Aave)",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Tenbin public assets API: tMXN backing by location, off-chain figure timed 2026-12-24T10:14:59Z (read 2026-12-24)",
+          "url": "https://public-api.tenbin.xyz/v1/assets"
+        },
+        {
+          "label": "Ethereum finalized block 26699716 (2026-12-24T10:43:35Z), read through PublicNode and a second operator",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Chainlink aggregated Tenbin off-chain reserves on Base, updated 2026-12-24T10:17:03Z, read through PublicNode and Base",
+          "url": "https://base-rpc.publicnode.com"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "usd0-usual",
+      "protocolEntityId": "euler",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5",
+      "collateralAssets": [
+        {
+          "label": "EVK Vault eUSD0-4 (Euler)",
+          "trackedAssetId": null,
+          "collateralClass": "yield-bearing-stable",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-12-19",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Pinned eth_call batch at Ethereum block 26663700 (0x1f79952e8ac0515621d6022b94f9b8bcacf3944ffe0871fa31b3215efaaed072, 2026-12-19T10:05:59Z), observed 2026-12-19T12:48:41Z. Registry, treasury balances, decimals, oracle prices, both vaults and USD0 supply",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Usual collateral registry 0x43882c864a406d55411b8c166bca604709fdf624, seven assets at block 26663700",
+          "url": "https://etherscan.io/address/0x43882c864a406d55411b8c166bca604709fdf624"
+        },
+        {
+          "label": "Usual collateral treasury 0xdd82875f0840aad58a455a70b88eed9f59cec7c7",
+          "url": "https://etherscan.io/address/0xdd82875f0840aad58a455a70b88eed9f59cec7c7"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "usd3-3jane",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc",
+      "collateralAssets": [
+        {
+          "label": "Aave USDC liquidity buffer",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-11-06",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "3Jane USD3 on-chain accounting (Ethereum block 25648096, 2026-07-30)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "3Jane backing overview (credit sleeves and Aave idle reserve)",
+          "url": "https://docs.3jane.xyz/backing/backing.md"
+        },
+        {
+          "label": "3Jane USD3/sUSD3 suppliers (senior liability and the two credit sleeves)",
+          "url": "https://docs.3jane.xyz/usd3-susd3/suppliers.md"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "usdd-tron-dao-reserve",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "tron",
+      "vaultOrMarketAddress": "txdk8mbtrbxeyumns83cfkpayyt8xwv9hz",
+      "collateralAssets": [
+        {
+          "label": "Smart Allocator (stablecoin DeFi via Spark/Aave/JustLend)",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-09-30",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "USDD Data Platform latest Tron collateral",
+          "url": "https://app-api.usdd.io/data-platform/latest-collateral?chain=tron"
+        },
+        {
+          "label": "USDD Data Platform Tron collateral history",
+          "url": "https://app-api.usdd.io/data-platform/collateral-history?interval=WEEKLY&chain=tron"
+        },
+        {
+          "label": "USDD global allocator assets and chain-specific debt (accessed 2026-09-30)",
+          "url": "https://openapi.usdd.io/api/v1/smart-allocator/detail-overview"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "usde-ethena",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+      "collateralAssets": [
+        {
+          "label": "Liquid Cash strategy basket",
+          "trackedAssetId": null,
+          "collateralClass": "rwa",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-10-27",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Ethena collateral positions API (accessed 2026-10-27)",
+          "url": "https://app.ethena.fi/api/positions/current/collateral"
+        },
+        {
+          "label": "Ethena category breakdown API (accessed 2026-10-27)",
+          "url": "https://app.ethena.fi/api/collateral-breakdown"
+        },
+        {
+          "label": "Ethena transparency",
+          "url": "https://app.ethena.fi/dashboards/transparency"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "usdm-mega",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "megaeth",
+      "vaultOrMarketAddress": "0xfafddbb3fc7688494971a79cc65dca3ef82079e7",
+      "collateralAssets": [
+        {
+          "label": "Aave pooled lending market borrower collateral",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-12-22",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "MegaUSD transparency backing-and-supply API (source lastUpdatedAt 2026-12-22T21:54:11.000Z)",
+          "url": "https://app.megausd.money/api/transparency/backing-and-supply/current"
+        },
+        {
+          "label": "MegaUSD reserve-composition disclosure",
+          "url": "https://megausd.money/"
+        },
+        {
+          "label": "MegaETH USDm announcement (2025-09-08)",
+          "url": "https://www.megaeth.com/blog-news/megaeth-introduces-usdm"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "usdxl-last",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "hyperevm",
+      "vaultOrMarketAddress": "0xca79db4b49f608ef54a5cb813fbed3a6387bc645",
+      "collateralAssets": [
+        {
+          "label": "Aave pooled lending market borrower collateral",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "HypurrFi USDXL docs",
+          "url": "https://docs.hypurrfi.com/products/usdxl"
+        },
+        {
+          "label": "HypurrFi USDXL agent reference (debt positions and partial USDT0 reserve)",
+          "url": "https://docs.hypurrfi.com/agents/usdxl"
+        },
+        {
+          "label": "USDXL token on HyperEVM: supply, facilitator list and buckets (read 2026-12-24)",
+          "url": "https://hyperevmscan.io/address/0xca79db4b49f608ef54a5cb813fbed3a6387bc645"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "usn-noon",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xda67b4284609d2d48e5d10cfac411572727dc1ed",
+      "collateralAssets": [
+        {
+          "label": "Aave pooled lending market borrower collateral",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-11-06",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Noon Hyperliquid category identity re-reviewed 2026-10-07: HYPE spot plus matched HYPE/USDC perpetual; sourceKey update only, September 22 composition unchanged",
+          "url": "https://docs.noon.capital/3.-the-yield-engine/yield-strategies/funding-rate-arbitrage-perps.md"
+        },
+        {
+          "label": "Noon HYPE funding-rate arbitrage: Hyperliquid spot and HYPE/USDC perpetual",
+          "url": "https://docs.noon.capital/3.-the-yield-engine/yield-strategies/funding-rate-arbitrage-perps"
+        },
+        {
+          "label": "Noon CLO strategy: Janus Henderson JAAA ETF and Dinari deployment (accessed 2026-09-30)",
+          "url": "https://docs.noon.capital/3.-the-yield-engine/yield-strategies/clos.md"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "usn-noon",
+      "protocolEntityId": "euler",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "ethereum",
+      "vaultOrMarketAddress": "0xda67b4284609d2d48e5d10cfac411572727dc1ed",
+      "collateralAssets": [
+        {
+          "label": "DeFi Lending (Euler)",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-11-06",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Noon Hyperliquid category identity re-reviewed 2026-10-07: HYPE spot plus matched HYPE/USDC perpetual; sourceKey update only, September 22 composition unchanged",
+          "url": "https://docs.noon.capital/3.-the-yield-engine/yield-strategies/funding-rate-arbitrage-perps.md"
+        },
+        {
+          "label": "Noon HYPE funding-rate arbitrage: Hyperliquid spot and HYPE/USDC perpetual",
+          "url": "https://docs.noon.capital/3.-the-yield-engine/yield-strategies/funding-rate-arbitrage-perps"
+        },
+        {
+          "label": "Noon CLO strategy: Janus Henderson JAAA ETF and Dinari deployment (accessed 2026-09-30)",
+          "url": "https://docs.noon.capital/3.-the-yield-engine/yield-strategies/clos.md"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "uty-xsy",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "avalanche",
+      "vaultOrMarketAddress": "0xba515304d8153c4b162dc79f867e152df9c127eb",
+      "collateralAssets": [
+        {
+          "label": "Megaeth",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-10-30",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "YieldPoint core flows",
+          "url": "https://docs.yieldpoint.io/protocol/architecture/flows"
+        },
+        {
+          "label": "XSY protocol mechanics",
+          "url": "https://xsy-1.gitbook.io/xsy-main/protocol-mechanics"
+        },
+        {
+          "label": "XSY risk disclosures",
+          "url": "https://xsy-1.gitbook.io/xsy-main/risks"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "vbill-vaneck",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "avalanche",
+      "vaultOrMarketAddress": "0x7f4546ef315efc65336187fe3765ea779ac90183",
+      "collateralAssets": [
+        {
+          "label": "Aave pooled lending market borrower collateral",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-11-06",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Securitize VanEck VBILL product page",
+          "url": "https://securitize.io/primary-market/vaneck-vbill"
+        },
+        {
+          "label": "Securitize and VanEck VBILL launch disclosure",
+          "url": "https://investors.securitize.io/news/news-details/2025/VanEck-Launches-First-Tokenized-Fund-VBILL-on-Securitize-05-13-2025/default.aspx"
+        },
+        {
+          "label": "RedStone service disclosure dated 2026-07-06: administrator-calculated single-source NAV, VBILL daily NAV and interest feeds on Ethereum/BNB Chain/Solana/Avalanche, 24-hour push heartbeat; accessed 2026-11-06",
+          "url": "https://www.redstone.finance/blog/tokenize-the-world-redstones-role-in-the-securitize-ecosystem/"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "yousd-yield-optimizer",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "base",
+      "vaultOrMarketAddress": "0x0000000f2eb9f69274678c76222b35eec7588a65",
+      "collateralAssets": [
+        {
+          "label": "Aave pooled lending market borrower collateral",
+          "trackedAssetId": null,
+          "collateralClass": "other-unknown",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "eligible-menu-only",
+      "asOf": "2026-12-24",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Ethereum block 26699674",
+          "url": "https://etherscan.io/block/26699674"
+        },
+        {
+          "label": "Base block 74592048",
+          "url": "https://basescan.org/block/74592048"
+        },
+        {
+          "label": "Arbitrum block 536258956",
+          "url": "https://arbiscan.io/block/536258956"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "scoringRole": "non-scoring-informational",
+      "coinId": "yzusd-yuzu",
+      "protocolEntityId": "aave",
+      "exposureKind": "pooled-lending-supply",
+      "chain": "plasma",
+      "vaultOrMarketAddress": "0x6695c0f8706c5ace3bdf8995073179cca47926dc",
+      "collateralAssets": [
+        {
+          "label": "Aave USDT",
+          "trackedAssetId": "usdt-tether",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave RLUSD",
+          "trackedAssetId": "rlusd-ripple",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave GHO Savings",
+          "trackedAssetId": "gho-aave",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave GHO",
+          "trackedAssetId": "gho-aave",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave USDT0",
+          "trackedAssetId": "usdt-tether",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave USDC",
+          "trackedAssetId": "usdc-circle",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave GHO (lowercase source label)",
+          "trackedAssetId": "gho-aave",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        },
+        {
+          "label": "Aave USDT (uppercase source label)",
+          "trackedAssetId": "usdt-tether",
+          "collateralClass": "stablecoin",
+          "sharePct": null
+        }
+      ],
+      "measurementBasis": "curated-disclosure",
+      "asOf": "2026-11-22",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Pharos B1 Loan-Collateral Exposure Curation (2026-12-25)",
+      "sources": [
+        {
+          "label": "Yuzu Accountable dashboard API (retrieved 2026-11-22T15:42Z; dashboard ts 2026-11-22T15:31:11.623Z; exposure_split_ts 2026.11.17 07:50:11 UTC)",
+          "url": "https://cache.accountable.capital/dashboard/yuzu"
+        },
+        {
+          "label": "Yuzu proof of reserve dashboard",
+          "url": "https://yuzu.accountable.capital/"
+        },
+        {
+          "label": "Yuzu live Alpha asset whitelist (eligibility list, not held contract proofs)",
+          "url": "https://app.yuzu.money/asset-whitelist"
+        }
+      ]
+    }
+  ]
+}

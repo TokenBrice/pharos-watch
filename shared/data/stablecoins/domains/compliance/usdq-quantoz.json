@@ -19,7 +19,8 @@
         "label": "DNB public register - Quantoz Payments B.V.",
         "url": "https://www.dnb.nl/en/public-register/information-detail/?registerCode=WFTEG&relationNumber=R186418"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

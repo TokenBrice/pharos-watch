@@ -11,7 +11,8 @@
         "label": "Morpho Vault V2 lending and receipt-token mechanics",
         "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

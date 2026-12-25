@@ -67,7 +67,14 @@ export function compareCandidates(a: EvaluatedYieldSource, b: EvaluatedYieldSour
   if (confidenceDiff !== 0) return confidenceDiff;
 
   if (a.sourceRiskPenaltyProvided || b.sourceRiskPenaltyProvided) {
-    const utilityDiff = b.sourceRiskAdjustedUtility - a.sourceRiskAdjustedUtility;
+    // Option 2 risk-aware arbitration (DEC-20261225-5 D21): discovered external
+    // opportunities compare risk-adjusted yieldEfficiency (incorporating capped
+    // opportunity safety) so parents surface safer blue-chip venues over low-grade
+    // child vaults, while equal-safety candidates preserve exact rowUtility order.
+    const useRiskAware = a.evidenceClass === "discovered-observation" && b.evidenceClass === "discovered-observation";
+    const aMetric = useRiskAware ? (a.yieldEfficiency ?? a.sourceRiskAdjustedUtility) : a.sourceRiskAdjustedUtility;
+    const bMetric = useRiskAware ? (b.yieldEfficiency ?? b.sourceRiskAdjustedUtility) : b.sourceRiskAdjustedUtility;
+    const utilityDiff = bMetric - aMetric;
     if (utilityDiff !== 0) return utilityDiff;
   }
 
@@ -242,10 +249,7 @@ export function selectYieldSourceGroup(params: {
       config.poolId === candidate.sourceKey && config.yieldType === candidate.yieldType,
     ))
     .map((candidate) => candidate.yieldType));
-  const preferred = morphoSource && sortedCandidates.find((candidate) =>
-    !candidate.rejected && candidate.sourceKey === morphoSource.sourceKey,
-  );
-  const winner = preferred ?? sortedCandidates.find((candidate) =>
+  const winner = sortedCandidates.find((candidate) =>
     !candidate.rejected
     && candidate.sourceKey !== morphoSource?.corroboratingPoolId
     && !(candidate.dataSource === "defillama-auto" && curatedTypes.has(candidate.yieldType)

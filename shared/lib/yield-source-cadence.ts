@@ -1,6 +1,6 @@
 import { REVIEWED_BUSINESS_CALENDARS } from "../data/business-calendars/reviewed";
 import { localDateInIanaTimezone, nextIanaLocalHourDueAt } from "./iana-local-time";
-import { isMorphoNetYieldSourceKey, MORPHO_NET_YIELD_SOURCE_PREFIX, ZEPHYR_YIELD_HISTORY_POLICY } from "./yield-source-history";
+import { isMorphoNetYieldSourceKey, MORPHO_NET_YIELD_SOURCE_PREFIX, unwrapLinkedVariantSourceKey, ZEPHYR_YIELD_HISTORY_POLICY } from "./yield-source-history";
 import { CRON_INTERVALS } from "./cron-jobs";
 import { DAY_MS, HOUR_SECONDS, SECONDS_PER_MINUTE } from "./time-constants";
 
@@ -51,7 +51,7 @@ export const OPTIONAL_YIELD_SOURCES = {
     sourceKey: "onchain:lusd-liquity",
     manifestLabel: "B.Protocol LQTY-only",
     yieldSource: "B.Protocol Stability Pool (LQTY only)",
-    yieldType: "lending-vault",
+    yieldType: "lending-opportunity",
     venueProtocol: "liquity-v1",
     standalone: true,
     dispatchOrder: 0,
@@ -64,7 +64,7 @@ export const OPTIONAL_YIELD_SOURCES = {
     sourceKey: "onchain:bold-liquity",
     manifestLabel: "Liquity V2 Stability Pools (interest-only) - APR",
     yieldSource: "Liquity V2 Stability Pools (interest-only) - APR",
-    yieldType: "lending-vault",
+    yieldType: "lending-opportunity",
     venueProtocol: "liquity-v2",
     standalone: true,
     dispatchOrder: 2,
@@ -153,7 +153,7 @@ export const OPTIONAL_YIELD_SOURCES = {
     sourceKey: "onchain:hbd-hive",
     manifestLabel: "Hive HBD savings APR",
     yieldSource: "Hive Savings - variable APR (3-day withdrawal)",
-    yieldType: "governance-set",
+    yieldType: "lending-opportunity",
     venueProtocol: "hive",
     standalone: false,
     dispatchOrder: 16,
@@ -205,9 +205,27 @@ export const OPTIONAL_YIELD_SOURCES = {
  */
 export const PENDLE_SUPPLEMENTAL_FETCH_CADENCE_MS = DAY_MS;
 
-export const SLOW_NAV_SOURCE_KEYS: ReadonlySet<string> = new Set(
-  Object.values(OPTIONAL_YIELD_SOURCES).filter((source) => source.slowNav).map((source) => source.sourceKey),
-);
+/** On-chain Chainlink NAV feeds updated on business days (DEC-20261225-5 D23 shadow freshness prep). */
+export const CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS: ReadonlySet<string> = new Set([
+  "onchain:eutbl-spiko",
+  "onchain:jaaa-janus-henderson-anemoy",
+  "onchain:jtrsy-anemoy",
+  "onchain:mf-one-midas",
+  "onchain:tbill-openeden",
+  "onchain:ustbl-spiko",
+]);
+
+/** On-chain Chainlink NAV feeds settling on monthly epochs (~29d). */
+export const CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS: ReadonlySet<string> = new Set([
+  "onchain:mglo-midas-fasanara",
+  "onchain:mglobal-midas-fasanara",
+]);
+
+export const SLOW_NAV_SOURCE_KEYS: ReadonlySet<string> = new Set([
+  ...Object.values(OPTIONAL_YIELD_SOURCES).filter((source) => source.slowNav).map((source) => source.sourceKey),
+  ...CHAINLINK_NAV_BUSINESS_DAY_SOURCE_KEYS,
+  ...CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS,
+]);
 
 const USYC_NAV_CALENDAR = REVIEWED_BUSINESS_CALENDARS["us-federal-reserve"];
 export const USYC_NAV_FUTURE_SKEW_SEC = 5 * SECONDS_PER_MINUTE;
@@ -248,7 +266,17 @@ export function getUsycNavFreshness(
 }
 
 export function isSupplementalOnchainSource(sourceKey: string | null | undefined): boolean {
-  return sourceKey?.startsWith("aave-v3-onchain:") === true || sourceKey?.startsWith("compound-v3:") === true;
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
+  return baseKey?.startsWith("aave-v3-onchain:") === true || baseKey?.startsWith("compound-v3:") === true;
+}
+
+/**
+ * Pendle and Beefy publish no observation time for a quote (yield v8.76), so
+ * only the time Pharos received the quote can bound its age.
+ */
+export function isClocklessProviderSource(sourceKey: string | null | undefined): boolean {
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
+  return baseKey?.startsWith("protocol-api:pendle:") === true || baseKey?.startsWith("protocol-api:beefy:") === true;
 }
 
 export function getYieldSourceAgingThresholdMs(
@@ -261,18 +289,22 @@ export function getYieldSourceAgingThresholdMs(
 }
 
 export function getYieldSourceProducerCadenceMs(dataSource: string, sourceKey?: string | null): number {
+  const baseKey = unwrapLinkedVariantSourceKey(sourceKey);
+  if (dataSource === "onchain" && baseKey != null && CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS.has(baseKey)) {
+    return 30 * DAY_MS;
+  }
   if (
     dataSource === "price-derived" ||
     dataSource === "rate-derived" ||
-    (dataSource === "protocol-api" && sourceKey != null && SLOW_NAV_SOURCE_KEYS.has(sourceKey))
+    ((dataSource === "protocol-api" || dataSource === "onchain") && baseKey != null && SLOW_NAV_SOURCE_KEYS.has(baseKey))
   ) {
     return DAY_MS;
   }
-  if (dataSource === "protocol-api" && sourceKey?.startsWith("protocol-api:pendle:") === true) {
+  if (dataSource === "protocol-api" && baseKey?.startsWith("protocol-api:pendle:") === true) {
     return PENDLE_SUPPLEMENTAL_FETCH_CADENCE_MS;
   }
-  if ((dataSource === "protocol-api" && !isMorphoNetYieldSourceKey(sourceKey))
-    || (dataSource === "onchain" && isSupplementalOnchainSource(sourceKey))) {
+  if ((dataSource === "protocol-api" && !isMorphoNetYieldSourceKey(baseKey))
+    || (dataSource === "onchain" && isSupplementalOnchainSource(baseKey))) {
     return CRON_INTERVALS["sync-yield-supplemental"] * 1000;
   }
   return CRON_INTERVALS["sync-yield-data"] * 1000;

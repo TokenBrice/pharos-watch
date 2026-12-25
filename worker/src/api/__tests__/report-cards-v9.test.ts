@@ -255,7 +255,8 @@ describe("materialized V9 response", () => {
         const mcp = await handleMcp(db, new Request(url, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
           params: { name: "get_safety_report_card", arguments: Object.fromEntries(url.searchParams) } }) }), undefined, null, true);
         const { _transport: _t, ...viaMcp } = (await mcp.json() as { result: { structuredContent: Record<string, unknown> } }).result.structuredContent;
-        expect(viaMcp).toEqual(await (await handle(db, url)).json()); // MCP forwards every keyed opt-in
+        const viaRest = await (await handle(db, url)).json() as Record<string, unknown>;
+        expect(viaMcp).toEqual({ ...viaRest, urn: `urn:pharos:coin:${card.id}` }); // MCP forwards every keyed opt-in + URN
       }
       for (const key of ["payoutAssets", "inputCapacityUsd", "testedNotionalUsd", "costEvidence"]) expect(servedExit.primaryRoute!.capacity).not.toHaveProperty(key);
       for (const key of ["conversion", "payoutAssets"]) expect(servedExit.alternatives[0]).not.toHaveProperty(key);

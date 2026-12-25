@@ -1458,6 +1458,7 @@ async function persistDexLiquidityScoreState(
     message: "Staging DEX liquidity generation",
     providerFamily: "d1", total: scoreState.scoreResults.size, counts: { candidateRows: scoreState.scoreResults.size },
   });
+  const upstreamReadFailures = [...sourceState.failedSources, ...(sourceState.degradedSources ?? [])];
   const persistence: DexLiquidityPersistence =
     (await runWithOverloadRetry(
       () =>
@@ -1473,6 +1474,7 @@ async function persistDexLiquidityScoreState(
           scoreState.retainedPoolsByStablecoin,
           sourceState.curveIdentityAttachment?.status,
           scoreState.diagnostics.curveNavRejectionsByStablecoin,
+          ...(upstreamReadFailures.length > 0 ? [upstreamReadFailures] : []),
         ),
       3,
       ctx.signal,

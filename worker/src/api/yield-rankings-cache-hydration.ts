@@ -21,7 +21,6 @@ import {
   scoreYieldPys,
   getRankingStaleThresholdMs,
   getComparisonAnchorStaleThresholdMs,
-  isDefiLlamaDataSource,
   resolveEvidenceNullReason,
   type YieldSourceAgeTier,
 } from "../lib/yield-ranking-helpers";
@@ -33,6 +32,7 @@ import {
   type YieldBenchmarkFreshness,
 } from "@shared/lib/yield-benchmark-freshness";
 import { getUsycNavReportWindow, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import { unwrapLinkedVariantSourceKey } from "@shared/lib/yield-source-history";
 import {
   buildYieldRankBaseline,
   buildYieldRankChangeAttribution,
@@ -41,8 +41,10 @@ import {
 import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { type ActiveSafetyScoreIndex, type SafetyScoreGradeSnapshot } from "../lib/safety-score-index";
 import { resolveYieldBenchmarkDependencies } from "../lib/yield-config/yield-benchmark-dependencies";
+import { resolveLinkedVariantSourceOwnerId } from "../lib/yield-source-links";
 import {
   getDefiLlamaDeliveryAt,
+  getRowDeliveryAt,
   resolvePublishedBenchmarks,
   resolveHydratedBenchmarkFreshness,
 } from "./yield-rankings-cache-freshness";
@@ -92,7 +94,29 @@ function resolveHydratedSourceFreshness(row: YieldRanking, ageTier: YieldSourceA
  * the same engine the yield-sync write path runs, so the read path re-bins
  * rather than re-deriving (ADR-19).
  */
-function resolveHydratedSafety(params: { row: YieldRanking; safety: { score: number; grade: string } | undefined }) {
+function resolveLinkedVariantSafetyCard(
+  parentId: string,
+  sourceKey: string | null | undefined,
+  scores: ReadonlyMap<string, SafetyScoreGradeSnapshot["cards"][number]>,
+  preservePublishedSafety: boolean,
+): { score: number | null; grade: string | null; pipelineGap?: boolean } | null | undefined {
+  if (preservePublishedSafety) return undefined;
+  const ownerId = resolveLinkedVariantSourceOwnerId(parentId, sourceKey);
+  if (ownerId == null) return undefined;
+  const card = scores.get(ownerId);
+  if (card == null) return null;
+  return {
+    score: card.score ?? null,
+    grade: card.grade ?? null,
+    pipelineGap: card.ratingStatus === "pipeline-gap",
+  };
+}
+
+function resolveHydratedSafety(params: {
+  row: YieldRanking;
+  safety: { score: number; grade: string } | undefined;
+  linkedVariantSafety?: { score: number | null; grade: string | null; pipelineGap?: boolean } | null;
+}) {
   return resolveYieldRowSafety({
     yieldType: params.row.yieldType,
     underlyingSafety: params.safety,
@@ -100,14 +124,17 @@ function resolveHydratedSafety(params: { row: YieldRanking; safety: { score: num
     sourceRisk: params.row.sourceRisk,
     sourceTvlUsd: params.row.sourceTvlUsd,
     ratedProvenance: "live-report-card",
+    linkedVariantSafety: params.linkedVariantSafety,
   });
 }
 
 function hydrateAltSourcesWithLiveSafety(
   row: YieldRanking,
   safety: { score: number; grade: string } | undefined,
+  scores: ReadonlyMap<string, SafetyScoreGradeSnapshot["cards"][number]>,
 ): YieldRanking["altSources"] {
   return row.altSources.map((source) => {
+    const linkedVariantSafety = resolveLinkedVariantSafetyCard(row.id, source.sourceKey, scores, false);
     const { sourceRisk } = resolveYieldRowSafety({
       yieldType: source.yieldType,
       underlyingSafety: safety,
@@ -115,6 +142,7 @@ function hydrateAltSourcesWithLiveSafety(
       sourceRisk: source.sourceRisk ?? null,
       sourceTvlUsd: source.sourceTvlUsd,
       ratedProvenance: "live-report-card",
+      linkedVariantSafety,
     });
     return sourceRisk === source.sourceRisk ? source : { ...source, sourceRisk };
   });
@@ -237,15 +265,15 @@ function hydrateYieldRankingsWithLiveSafety(
       const { productKey, productMeta, productFreshness } = benchmarkDependencies;
       const sourceKey = row.provenance?.sourceKey;
       const sourceObservedAt = row.provenance?.sourceObservedAt;
-      const isUsycNav = sourceKey === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey;
+      const isUsycNav = unwrapLinkedVariantSourceKey(sourceKey) === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey;
       const sourceAgeTier = classifyYieldSourceAgeTier({
         dataSource: row.dataSource, sourceKey, sourceObservedAt, nowSec: now,
         sourceAgeSeconds: finiteNumber(row.provenance?.sourceAgeSeconds),
         productFreshness: productKey == null ? undefined : productFreshness,
       });
-      const deliveryAgeSeconds = sourceObservedAt === null && sourceAgeTier === "unknown"
-        && isDefiLlamaDataSource(row.dataSource) && poolDeliveryAt != null
-        ? now - poolDeliveryAt : null;
+      const deliveryAt = getRowDeliveryAt(row, poolDeliveryAt, now);
+      const deliveryAgeSeconds = sourceObservedAt === null && sourceAgeTier === "unknown" && deliveryAt != null
+        ? now - deliveryAt : null;
       const deliveryStale = deliveryAgeSeconds != null
         && deliveryAgeSeconds * 1000 > getRankingStaleThresholdMs(row.dataSource, sourceKey);
       const deliveryFresh = deliveryAgeSeconds != null && !deliveryStale;
@@ -278,8 +306,11 @@ function hydrateYieldRankingsWithLiveSafety(
         independentWarnings.push("data-stale");
       }
       const currentSafety = preservePublishedSafety ? undefined : scores.get(row.id);
-      const pipelineGap = currentSafety?.ratingStatus === "pipeline-gap";
-      if (pipelineGap || (currentSafety?.grade === "NR" && currentSafety.score == null)) {
+      const linkedVariantSafety = resolveLinkedVariantSafetyCard(row.id, sourceKey, scores, preservePublishedSafety);
+      const pipelineGap = currentSafety?.ratingStatus === "pipeline-gap" || linkedVariantSafety?.pipelineGap === true;
+      const linkedUnrated = linkedVariantSafety !== undefined
+        && (linkedVariantSafety?.grade === "NR" && linkedVariantSafety.score == null);
+      if (pipelineGap || (currentSafety?.grade === "NR" && currentSafety.score == null) || linkedUnrated) {
         const reason = pipelineGap ? "safety-snapshot-unavailable" as const : "report-card-grade-not-rated" as const;
         return {
           originalRow: publishedRow,
@@ -335,7 +366,7 @@ function hydrateYieldRankingsWithLiveSafety(
         : currentSafety?.score != null && currentSafety.grade != null
           ? { score: currentSafety.score, grade: currentSafety.grade }
           : undefined;
-      const resolvedSafety = resolveHydratedSafety({ row, safety });
+      const resolvedSafety = resolveHydratedSafety({ row, safety, linkedVariantSafety });
       const hydratedSafety = preservePublishedSafety ? {
         ...resolvedSafety,
         safetyScore: row.safetyScore ?? DEFAULT_SAFETY_SCORE,
@@ -387,7 +418,7 @@ function hydrateYieldRankingsWithLiveSafety(
           yieldToRisk: preservePublishedSafety ? row.yieldToRisk
             : 101 - safetyInputScore > 0 ? row.apy30d / (101 - safetyInputScore) : null,
           sourceRisk: hydratedSafety.sourceRisk,
-          altSources: preservePublishedSafety ? row.altSources : hydrateAltSourcesWithLiveSafety(row, safety),
+          altSources: preservePublishedSafety ? row.altSources : hydrateAltSourcesWithLiveSafety(row, safety, scores),
           provenance: row.provenance
             ? {
                 ...row.provenance,

@@ -711,6 +711,235 @@ export const BACKFILL_REPLAY_SUPPRESSIONS: readonly BackfillReplaySuppression[] 
     ],
     reviewedAt: "2026-10-31",
   },
+  // 2026-12-25 Operator-approved (DEC-20261225-5, D9) multi-reviewer Path-A
+  // artifact suppressions (44 Opus+Neon dual-verified + 2 Astra tie-break
+  // confirmed = 46 events across 16 non-overlapping ±2h windows).
+  {
+    coinId: "alusd-alchemix",
+    direction: "below",
+    windowStart: 1_621_769_810, // 2021-05-23T11:36:50Z (#55427 start − 2h)
+    windowEnd: 1_621_786_385, // 2021-05-23T16:13:05Z (#55427 end + 2h)
+    reason:
+      "CoinGecko alUSD 2021 feed artifact (#55427, -300 bps): alUSD was Ethereum-only in May 2021 and full on-chain Transfer/Swap decoding across blocks 12490302..12491573 found 19 Curve swaps ($15.22M) clearing 0.9972-1.0001 with zero trades below 0.9900.",
+    evidenceUrls: [
+      "https://etherscan.io/tx/0x5c76b5f9b6996bfa4593b8648391718aae7aad5d88e5e4903fa28fe963e4ed0f",
+      "https://etherscan.io/address/0x43b4fdfd4ff969587185cdb6f0bd875c5fc83f8c",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "alusd-alchemix",
+    direction: "above",
+    windowStart: 1_621_789_684, // 2021-05-23T17:08:04Z (#55430 start − 2h)
+    windowEnd: 1_621_807_348, // 2021-05-23T22:02:28Z (#55430 end + 2h)
+    reason:
+      "CoinGecko alUSD 2021 feed artifact (#55430, +176 bps): alUSD was Ethereum-only in May 2021 and full on-chain decoding across blocks 12491844..12493192 found 26 swaps ($2.78M) topping out at 0.9998 with zero upside trades above 1.0100.",
+    evidenceUrls: [
+      "https://etherscan.io/tx/0xb703afd232e8bbba095b2a707ca498d38283a80d1695b31f5bf9db6072f0a2be",
+      "https://etherscan.io/tx/0xaf7e4747ed15f82f1ef83880097b7855050d2a962dddcaa29d3666ff506ca1dd",
+      "https://etherscan.io/address/0x43b4fdfd4ff969587185cdb6f0bd875c5fc83f8c",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "alusd-alchemix",
+    direction: "above",
+    windowStart: 1_621_833_761, // 2021-05-24T05:22:41Z (#55432 start − 2h)
+    windowEnd: 1_621_872_068, // 2021-05-24T16:01:08Z (#55433 end + 2h, merged adjacent ±2h windows)
+    reason:
+      "CoinGecko alUSD 2021 feed artifacts (#55432 +261 bps, #55433 +296 bps): alUSD was Ethereum-only in May 2021 and full on-chain decoding across overlapping blocks 12495126..12497974 found 36 swaps ($829k) topping out at 1.0008 with zero upside trades above 1.0100.",
+    evidenceUrls: [
+      "https://etherscan.io/tx/0x7d00f33488d1c872cd1499373a6e3bba600502f18587d8f514bcf998e83ce049",
+      "https://etherscan.io/tx/0x0f8eafc3212ce32a4e227172f514d15652054c841367f32cdb9e59b304a8f217",
+      "https://etherscan.io/tx/0x1a1bddaf86a55c6822e6e799c5f1bc9c576936eb17a65887ea1028686c9fa112",
+      "https://etherscan.io/tx/0xd63a8e30ba2fc81c4ddee48ccdd708be596fa273adc42f5028a0dd4c20494101",
+      "https://etherscan.io/address/0x43b4fdfd4ff969587185cdb6f0bd875c5fc83f8c",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "alusd-alchemix",
+    direction: "below",
+    windowStart: 1_624_633_338, // 2021-06-25T15:02:18Z (#55492 start − 2h)
+    windowEnd: 1_624_651_376, // 2021-06-25T20:02:56Z (#55492 end + 2h)
+    reason:
+      "CoinGecko alUSD 2021 feed artifact (#55492, -307 bps): alUSD was Ethereum-only in June 2021 and full on-chain decoding across blocks 12703921..12705234 found 9 swaps ($14.5k) clearing >=0.9925 (0.9904 even at 1m Binance ETH low) with zero trades below 0.9900.",
+    evidenceUrls: [
+      "https://etherscan.io/tx/0x1e489a68e10f795e9cf88abe47bd89210c63f29d2976c7de63c69c67e200fff7",
+      "https://etherscan.io/address/0x43b4fdfd4ff969587185cdb6f0bd875c5fc83f8c",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "alusd-alchemix",
+    direction: "above",
+    windowStart: 1_631_534_847, // 2021-09-13T12:07:27Z (#55611 start − 2h)
+    windowEnd: 1_631_552_855, // 2021-09-13T17:07:35Z (#55611 end + 2h)
+    reason:
+      "CoinGecko alUSD 2021 feed artifact (#55611, +335 bps): alUSD was Ethereum-only in September 2021 and full on-chain decoding across blocks 13217258..13218623 found 2 swaps ($300k) clearing 0.9990-0.9994 with zero upside trades above 1.0100.",
+    evidenceUrls: [
+      "https://etherscan.io/tx/0x1c41dad2847663cf7fb3cf3f6ebac5ca102e6369913f176c45b38cac62bed46f",
+      "https://etherscan.io/address/0x43b4fdfd4ff969587185cdb6f0bd875c5fc83f8c",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "alusd-alchemix",
+    direction: "below",
+    windowStart: 1_643_300_336, // 2022-01-27T16:18:56Z (#55753 start − 2h)
+    windowEnd: 1_643_318_305, // 2022-01-27T21:18:25Z (#55753 end + 2h)
+    reason:
+      "CoinGecko alUSD 2022 feed artifact (#55753, -517 bps): alUSD was Ethereum-only in January 2022 and full on-chain decoding across blocks 14088719..14090101 found 3 Curve swaps ($934k) clearing 0.9987-0.9996 with zero trades below 0.9900.",
+    evidenceUrls: [
+      "https://etherscan.io/tx/0xfccd97de51a3e00de70d50702dc2e4229b185e3b88fe01149c873cd3df37f461",
+      "https://etherscan.io/address/0x43b4fdfd4ff969587185cdb6f0bd875c5fc83f8c",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "gho-aave",
+    direction: "below",
+    windowStart: 1_706_724_452, // 2024-01-31T18:07:32Z (#27316 start − 2h)
+    windowEnd: 1_706_742_471, // 2024-01-31T23:07:51Z (#27316 end + 2h)
+    reason:
+      "CoinGecko GHO feed artifact (#27316, -130 bps): GHO was Ethereum-only in January 2024 with no active CEX markets; all 15 in-window Ethereum swaps (and all 47 swaps in the 24h lookback) cleared >=0.9960 with zero trades below 0.9900.",
+    evidenceUrls: [
+      "https://etherscan.io/tx/0xe302fae81c91f62f0c9d96b528a4683b9fe4409ac9a4c943927e2eefe63d2430",
+      "https://etherscan.io/tx/0x6173800935474091b1ed80a887ac3b67b82728dbeaada123fcd6f68bc4854740",
+      "https://etherscan.io/tx/0x803bb1a1068a305d2c573d98509fe888e3c5d2497b012874331d831374fa0f20",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "gho-aave",
+    direction: "below",
+    windowStart: 1_711_541_624, // 2024-03-27T12:13:44Z (#27414 start − 2h)
+    windowEnd: 1_711_559_643, // 2024-03-27T17:14:03Z (#27414 end + 2h)
+    reason:
+      "CoinGecko GHO feed artifact (#27414, -119 bps): GHO was Ethereum-only in March 2024; the only 2 in-window swaps cleared 0.9943-0.9970 and the 24h lookback GHO/GYD swap cleared at 0.9960 using contemporaneous Balancer GYD/USDC ($1.000020), with zero trades below 0.9900.",
+    evidenceUrls: [
+      "https://etherscan.io/tx/0x3fa78d6c607b5b9ae1fe76aa357c6969a9f02fd8594f695a1fb1ae42a8f8981f",
+      "https://etherscan.io/tx/0x678c700c88380547d5c99ea40d75c31ff75c171f471aa9264670d6adbb0d2d2d",
+      "https://etherscan.io/tx/0x2218355545415de2cd0131e4ccd3fe15fd5220f52678bf406c70dfd34668469c",
+      "https://etherscan.io/tx/0x68a83913f10e638731634e33a690cac3dd775128f19e54fb9dd5b8f7b6333812",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "reusd-resupply",
+    direction: "below",
+    windowStart: 1_773_733_566, // 2026-03-17T07:46:06Z (#87707 start − 2h)
+    windowEnd: 1_773_878_471, // 2026-03-19T00:01:11Z (#87852 end + 2h, contiguous span covering 30 events #87707..#87852)
+    reason:
+      "CoinGecko scrvUSD mispricing artifact (30 live reUSD episodes #87707..#87852, -356 to -583 bps): reUSD had zero CEX listings and zero Uniswap v4 swaps across Ethereum blocks 24675813..24687815; all 41 Curve swaps cleared 0.9969-1.0038 and all 5 CoW swaps cleared 0.9942-1.0053 using verified ERC-4626 counter-asset NAVs.",
+    evidenceUrls: [
+      "https://etherscan.io/tx/0x3d1d347b9e5f29a0a92055a093d10d49a2f353b99e072d8ce513a6fd169eb6e2",
+      "https://etherscan.io/tx/0x0c21adc4581b58bbde0f594e2a423e91fe7651335b8cd1651a6f345cf24216d3",
+      "https://etherscan.io/address/0xc522a6606bba746d7960404f22a3db936b6f4f50",
+      "https://etherscan.io/address/0xed785af60bed688baa8990cd5c4166221599a441",
+      "https://etherscan.io/address/0x48d670d189b4b48757992d36897bca6e3f889040",
+      "https://etherscan.io/address/0xb0ef04ace97d350e24efa5139d2590d26a61a8dc",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "rlusd-ripple",
+    direction: "below",
+    windowStart: 1_759_302_096, // 2025-10-01T07:01:36Z (#26703 start − 2h)
+    windowEnd: 1_759_320_140, // 2025-10-01T12:02:20Z (#26703 end + 2h)
+    reason:
+      "CoinGecko 2025-10-01T09:00Z batch conversion glitch (#26703, -107 bps): Ethereum swaps cleared 0.9998-1.0004 (85 swaps), Kraken/Bitstamp/Bybit/Bitget stayed >=0.9992, and XRPL had zero in-episode trades below 0.9900; CoinGecko retroactively scrubbed 09:00Z to 0.99949.",
+    evidenceUrls: [
+      "https://www.bitstamp.net/api/v2/ohlc/rlusdusd/?step=300&limit=80&start=1759302000",
+      "https://api.kraken.com/0/public/Trades?pair=RLUSDUSD&since=1759305600000000000",
+      "https://etherscan.io/tx/0x3c2c9c6b4e83e205752c6d8ca9b5904b110aa2c8f7546370e2b1c15e9e561213",
+      "https://etherscan.io/tx/0x4f4fcbac3db19004f506a52578c28e5e4fc9cc50cd21a82ac6ff3bb6f6c96e35",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "usdo-openeden",
+    direction: "below",
+    windowStart: 1_759_302_136, // 2025-10-01T07:02:16Z (#36789 start − 2h)
+    windowEnd: 1_759_320_136, // 2025-10-01T12:02:16Z (#36789 end + 2h)
+    reason:
+      "CoinGecko 2025-10-01T09:00Z batch conversion glitch (#36789, -209 bps): all 8 Ethereum USDO swaps executed at 0.9999-1.0002 USDC (0.9975 net of router fees) with zero Base or BSC swaps.",
+    evidenceUrls: [
+      "https://etherscan.io/tx/0x075fb8d3a7f75dbf34bc5a4d721f7f6e479fb372e7e872dbb06587ffb91f6d99",
+      "https://etherscan.io/tx/0xc382f25eda802eb4a212ba9c121e301b45ff0237d898b24095f9531f5293af61",
+      "https://www.coingecko.com/en/coins/openeden-open-dollar",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "usdp-paxos",
+    direction: "below",
+    windowStart: 1_710_900_098, // 2024-03-20T02:01:38Z (#41047 start − 2h)
+    windowEnd: 1_710_918_110, // 2024-03-20T07:01:50Z (#41047 end + 2h)
+    reason:
+      "CoinGecko 2024-03-20T04:00Z single-bar BTC-lag glitch (#41047, -129 bps): all Ethereum swaps cleared 0.9994-1.0000 raw (>=0.9970 conservative USD bound), Binance USDPUSDT stayed 1.0000-1.0009 (implied USD >=0.9992), and Solana had zero trades.",
+    evidenceUrls: [
+      "https://api.binance.com/api/v3/klines?symbol=USDPUSDT&interval=5m&startTime=1710903600000&endTime=1710918000000",
+      "https://api.exchange.coinbase.com/products/USDT-USD/candles?granularity=300&start=2024-03-20T03:00:00Z&end=2024-03-20T07:00:00Z",
+      "https://etherscan.io/tx/0xcdab8f32767e16c03aa3537218347e4b0c876667ce8e5b6e6c71a0a9ce1c44d9",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "gusd-gemini",
+    direction: "below",
+    windowStart: 1_710_900_071, // 2024-03-20T02:01:11Z (#40576 start − 2h)
+    windowEnd: 1_710_918_092, // 2024-03-20T07:01:32Z (#40576 end + 2h)
+    reason:
+      "CoinGecko 2024-03-20T04:00Z single-bar BTC-lag glitch (#40576, -124 bps): all 38 Ethereum transactions cleared 0.9992-1.0019 and Coinbase GUSD-USD traded 0.9980-1.0000 with zero trades below 0.9900.",
+    evidenceUrls: [
+      "https://api.exchange.coinbase.com/products/GUSD-USD/candles?granularity=300&start=2024-03-20T03:00:00Z&end=2024-03-20T07:00:00Z",
+      "https://etherscan.io/tx/0x7333b606211196eba57c09ac6acc5b46cde3c21ee36a2587b3469e9fd1e7e469",
+      "https://etherscan.io/tx/0x7c37fef208a23c747f2c02fdbe1398161b287b05b452543f4967f34c1f7db2cc",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "usd0-usual",
+    direction: "above",
+    windowStart: 1_736_795_015, // 2025-01-13T19:03:35Z (#27266 start − 2h)
+    windowEnd: 1_736_813_017, // 2025-01-14T00:03:37Z (#27266 end + 2h)
+    reason:
+      "CoinGecko 2025-01-13T21:00Z single-bar BTC-lag glitch (#27266, +151 bps): all 89 Ethereum transactions (including 10 Curve USD0/USDC swaps at 0.9994-0.9999) cleared 0.9983-1.0002 with zero Arbitrum/Base/BSC upside trades above 1.0100.",
+    evidenceUrls: [
+      "https://etherscan.io/address/0x14100f81e33C33Ecc7CDac70181Fb45B6E78569F",
+      "https://etherscan.io/tx/0x9c65865298b8fc9a5f426315d74189cd153e481be99426990fbfd4fbded4603f",
+      "https://etherscan.io/tx/0xf327c6a69199bdf5ceedefe4c3f116a6eac4c4ecf9f8233284506844a6835697",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "pyusd-paypal",
+    direction: "below",
+    windowStart: 1_710_900_087, // 2024-03-20T02:01:27Z (#26590 start − 2h)
+    windowEnd: 1_710_918_105, // 2024-03-20T07:01:45Z (#26590 end + 2h)
+    reason:
+      "CoinGecko 2024-03-20T04:00Z single-bar BTC-lag glitch (#26590, -132 bps, Astra tie-break confirmed): in-episode lows stayed >=0.9942 across Ethereum (0.9983), Coinbase (1.0000), Kraken PYUSDUSD (0.9993), Crypto.com (0.9995), and KuCoin (0.9942); the sole off-peg Kraken ETH/PYUSD print occurred 43m after episode closure.",
+    evidenceUrls: [
+      "https://api.exchange.coinbase.com/products/PYUSD-USD/candles?granularity=300&start=2024-03-20T03:00:00Z&end=2024-03-20T07:00:00Z",
+      "https://api.kraken.com/0/public/Trades?pair=PYUSDUSD&since=1710903600000000000",
+    ],
+    reviewedAt: "2026-12-25",
+  },
+  {
+    coinId: "usdp-paxos",
+    direction: "above",
+    windowStart: 1_634_956_168, // 2021-10-23T02:29:28Z (#40971 start − 2h)
+    windowEnd: 1_634_974_273, // 2021-10-23T07:31:13Z (#40971 end + 2h)
+    reason:
+      "CoinGecko 2021-10-23T04:29Z single-bar artifact (#40971, +112 bps, Astra tie-break confirmed): Coinbase PAX-USDT printed 1.01 on a 0.01 tick while USDT/USD traded 0.9998-0.9999 (+98 to +99 bps USD, below 100 bps threshold), and Coinbase PAX-USD (<=1.0000) and Binance USDPUSDT (<=1.0004) stayed at par.",
+    evidenceUrls: [
+      "https://api.exchange.coinbase.com/products/PAX-USD/candles?granularity=300&start=2021-10-23T03:00:00Z&end=2021-10-23T07:00:00Z",
+      "https://api.binance.com/api/v3/klines?symbol=USDPUSDT&interval=5m&startTime=1634958000000&endTime=1634972400000",
+      "https://api.exchange.coinbase.com/products/PAX-USDT/trades?after=2971",
+    ],
+    reviewedAt: "2026-12-25",
+  },
 ];
 
 const KNOWN_STABLECOIN_IDS = new Set(canonicalOrderAsset as readonly string[]);

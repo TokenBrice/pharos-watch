@@ -15,7 +15,8 @@
         "label": "K3 Capital sBOLD: ERC-4626 yield-bearing representation of a Liquity V2 Stability Pool deposit",
         "url": "https://k3-capital.gitbook.io/sbold/introducing-sbold"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

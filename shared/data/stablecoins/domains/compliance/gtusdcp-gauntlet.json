@@ -11,7 +11,8 @@
         "label": "Morpho: proportional vault shares and ERC-4626 mechanics",
         "url": "https://docs.morpho.org/developers/earn/concepts/vault-mechanics/"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

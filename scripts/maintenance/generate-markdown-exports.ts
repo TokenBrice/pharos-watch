@@ -44,36 +44,38 @@ export function writeMarkdownRoute(outDir: string, route: MarkdownRoute): void {
   writeFileSync(target, route.body, "utf-8");
 }
 
+export function* iterateAllMarkdownRoutes(): Generator<MarkdownRoute> {
+  yield { path: "/methodology/", body: buildMethodologyIndexMarkdown() };
+
+  for (const key of METHODOLOGY_CHANGELOG_KEYS) {
+    yield {
+      path: getMethodologyChangelogPath(key),
+      body: buildMethodologyChangelogMarkdown(key),
+    };
+  }
+  for (const archive of METHODOLOGY_HISTORY_ARCHIVES) {
+    yield { path: archive.path, body: buildMethodologyChangelogMarkdown(archive.changelog.markdownKey, archive.archive) };
+  }
+
+  yield* iterateStablecoinRoutes();
+
+  yield { path: "/changelog/", body: renderChangelogIndex() };
+  for (const archive of CHANGELOG_MONTH_ARCHIVES) {
+    yield { path: archive.path, body: renderChangelogIndex(archive.entries, archive.path) };
+  }
+
+  yield* iterateDigestRoutes();
+  yield* iterateDocRoutes();
+  yield* iterateExportedFamilyRoutes();
+}
+
 export async function main(): Promise<void> {
   let count = 0;
 
-  const write = (route: MarkdownRoute) => {
+  for (const route of iterateAllMarkdownRoutes()) {
     writeMarkdownRoute(OUT_DIR, route);
     count += 1;
-  };
-
-  write({ path: "/methodology/", body: buildMethodologyIndexMarkdown() });
-
-  for (const key of METHODOLOGY_CHANGELOG_KEYS) {
-    write({
-      path: getMethodologyChangelogPath(key),
-      body: buildMethodologyChangelogMarkdown(key),
-    });
   }
-  for (const archive of METHODOLOGY_HISTORY_ARCHIVES) {
-    write({ path: archive.path, body: buildMethodologyChangelogMarkdown(archive.changelog.markdownKey, archive.archive) });
-  }
-
-  for (const route of iterateStablecoinRoutes()) write(route);
-
-  write({ path: "/changelog/", body: renderChangelogIndex() });
-  for (const archive of CHANGELOG_MONTH_ARCHIVES) {
-    write({ path: archive.path, body: renderChangelogIndex(archive.entries, archive.path) });
-  }
-
-  for (const route of iterateDigestRoutes()) write(route);
-  for (const route of iterateDocRoutes()) write(route);
-  for (const route of iterateExportedFamilyRoutes()) write(route);
 
   console.log(`generate-markdown-exports: wrote ${count} markdown variants`);
 }

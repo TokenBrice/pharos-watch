@@ -157,7 +157,7 @@ export interface V9ExitRouteTrace {
 
 export interface V9ExitEvaluationResult {
   score: number | null;
-  aggregationDisposition: "included" | "excluded-a-b";
+  aggregationDisposition: "included" | "excluded-a-b" | "unavailable";
   causeGapIds: readonly string[];
   limitedEvidenceCauses: readonly ("A" | "C" | "U")[];
   supportedComponentKeys: readonly string[];
@@ -1387,12 +1387,17 @@ export function evaluateV9Exit(
       2,
     );
     const ceiling = provenEmptyInventory ? undefined : args.priorVerifiedEmptyExitCeiling;
+    const ceilingExpired = ceiling?.expired === true;
     return {
       ...pillarMetadata,
-      aggregationDisposition: pureExcludedInventory ? "excluded-a-b" : "included",
+      aggregationDisposition: pureExcludedInventory
+        ? "excluded-a-b"
+        : ceilingExpired
+          ? "unavailable"
+          : "included",
       score: provenEmptyInventory
         ? 0
-        : pureExcludedInventory
+        : pureExcludedInventory || ceilingExpired
           ? null
           : ceiling !== undefined
             ? Math.min(baseUnavailableScore, ceiling.scoreCeiling)

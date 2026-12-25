@@ -5,7 +5,10 @@ import type { PegCurrency } from "../../types/core";
 import type { StablecoinMeta } from "../../types/stablecoin-meta-schemas";
 import type { StablecoinStatus } from "../../types/stablecoin-taxonomy";
 import { buildStablecoinRegistryIndexes } from "./registry-indexes";
-import type { WORKER_RUNTIME_ROUTE_FIELDS } from "./worker-runtime-projection";
+import type {
+  WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS,
+  WORKER_RUNTIME_ROUTE_FIELDS,
+} from "./worker-runtime-projection";
 import {
   isActiveStablecoinMeta,
   isDelistedStablecoinMeta,
@@ -16,6 +19,10 @@ import {
 } from "./status";
 
 type WorkerRuntimeBridgeRoute = Pick<BridgeRouteDeployment, (typeof WORKER_RUNTIME_ROUTE_FIELDS)[number]>;
+type WorkerRuntimeReserveReview = Pick<
+  NonNullable<StablecoinMeta["reserveReview"]>,
+  (typeof WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS)[number]
+> & Partial<NonNullable<StablecoinMeta["reserveReview"]>>;
 
 export interface WorkerRuntimeStablecoinMeta {
   id: string;
@@ -34,8 +41,8 @@ export interface WorkerRuntimeStablecoinMeta {
   tradedContracts?: ContractDeployment[];
   liveReserveCircuitSource?: string;
   liveReservesConfig?: StablecoinMeta["liveReservesConfig"];
-  /** Present for configured or suspended live-reserve feeds only. */
-  reserveReview?: StablecoinMeta["reserveReview"];
+  /** Full review for configured/suspended live feeds; compact slice for readable curated-only coins. */
+  reserveReview?: WorkerRuntimeReserveReview;
   variantOf?: StablecoinMeta["variantOf"];
   variantKind?: StablecoinMeta["variantKind"];
   yieldConfig?: StablecoinMeta["yieldConfig"];
@@ -76,9 +83,12 @@ export type WorkerStablecoinMetaView = Omit<
   "pegCurrency" | "governance" | "navToken" | "liveReserveCircuitSource"
 >;
 
-/** Configured feeds retain the complete adapter input slice in the projection. */
-export type WorkerLiveReserveStablecoinMeta = Omit<WorkerRuntimeStablecoinMeta, "liveReservesConfig">
-  & { liveReservesConfig: NonNullable<StablecoinMeta["liveReservesConfig"]> };
+/** Configured feeds retain the complete adapter input slice and full reserveReview in the projection. */
+export type WorkerLiveReserveStablecoinMeta = Omit<WorkerRuntimeStablecoinMeta, "liveReservesConfig" | "reserveReview">
+  & {
+    liveReservesConfig: NonNullable<StablecoinMeta["liveReservesConfig"]>;
+    reserveReview?: StablecoinMeta["reserveReview"];
+  };
 
 export function hasWorkerLiveReserves(
   coin: WorkerRuntimeStablecoinMeta,

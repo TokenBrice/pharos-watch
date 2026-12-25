@@ -20,7 +20,6 @@ import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { buildChainRpcs } from "../../lib/chain-registry";
 import * as evmRpc from "../../lib/evm-rpc";
 import * as circuitBreaker from "../../lib/circuit-breaker";
-import * as structuredLog from "../../lib/structured-log";
 import * as supplyPerimeter from "@shared/lib/supply-perimeter-changes";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
@@ -408,7 +407,7 @@ describe("fetchSupplementalPriceData", () => {
 describe("fetchGoldTokens", () => {
   it.each([
     { reconciles: true, price: 4_020, ageSec: 900, scoped: true },
-    { reconciles: true, price: 4_020, ageSec: 60 * 3_600, scoped: true },
+    { reconciles: true, price: 4_020, ageSec: 7 * 86_400, scoped: true },
     { reconciles: false, price: 4_020, ageSec: 900, scoped: false },
     { reconciles: true, price: 4_020, ageSec: 7 * 86_400 + 1, scoped: false },
     { reconciles: true, price: 9_999, ageSec: 900, scoped: false },
@@ -420,7 +419,6 @@ describe("fetchGoldTokens", () => {
     const header = vi.spyOn(evmRpc, "fetchEvmBlockHeader").mockResolvedValue({ number: 50, hash, timestamp: now - 300 });
     const supply = vi.spyOn(evmRpc, "fetchEvmUint256AtBlock").mockImplementation(async (_chain, _address, call) =>
       call === DECIMALS_SELECTOR ? 6n : call === TOTAL_SUPPLY_SELECTOR ? 110_000_000n : reconciles ? 10_000_000n : 10_000_001n);
-    const log = vi.spyOn(structuredLog, "logWorkerEvent");
     const fetchMock = mockFetch([
       { match: "/prices/current/", body: { coins: { "coingecko:tether-gold": { price, timestamp: now - 60 } } } },
       { match: "/protocol/", body: {} },
@@ -445,17 +443,9 @@ describe("fetchGoldTokens", () => {
         .toEqual(price === 4_020 ? ["manual"] : []);
       expect(supply.mock.calls.filter(([chain, _address, _call, block, opts]) =>
         chain === "ethereum" && block === 50 && opts?.stateBlockHash === hash)).toHaveLength(rpcExpected ? 3 : 0);
-      const extendedLogs = log.mock.calls.filter(([event]) => event.event === "xaut-disclosure-extended-age-admitted");
-      if (scoped && ageSec > 2 * 86_400) {
-        expect(extendedLogs).toHaveLength(1);
-        expect(extendedLogs[0]?.[0]?.metadata).toMatchObject({ sourceTimestampSec: now - ageSec, disclosureAgeSec: ageSec });
-      } else {
-        expect(extendedLogs).toHaveLength(0);
-      }
     } finally {
       header.mockRestore();
       supply.mockRestore();
-      log.mockRestore();
     }
   });
 

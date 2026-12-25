@@ -11,7 +11,8 @@
         "label": "Reservoir savings rate and price calculations",
         "url": "https://docs.reservoir.xyz/products/savings-srusd-and-wsrusd/srusd-and-wsrusd-calculations.md"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

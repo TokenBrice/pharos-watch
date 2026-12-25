@@ -21,18 +21,19 @@
         }
       ]
     },
-    "authorizationStatus": "no-public-authorization-found",
-    "issuerPathway": "unknown",
+    "authorizationStatus": "official-application-pending",
+    "issuerPathway": "federal-qualified-nonbank",
     "issuerEntity": "Anzens Inc.",
     "issuerDomicile": "United States",
-    "licensingRegulator": "FinCEN MSB registration (issuer-reported); BitGo third-party custody under published terms",
+    "licensingRegulator": "OCC (pending GENIUS license and waiver application); FinCEN MSB registration (issuer-reported); BitGo third-party custody under published terms",
+    "primaryFederalRegulator": "OCC",
     "foreignExceptionStatus": "not-applicable",
     "enforcementStatus": "no-public-action-found",
     "daspOfferSaleStatus": "not-yet-restricted",
     "reserveDisclosurePresent": true,
     "reserveDisclosureUrl": "https://www.anzens.com/attestation",
     "redemptionPolicyPresent": true,
-    "notes": "Anzens publishes monthly USDA examinations by The Network Firm. Its AML statement claims GENIUS alignment without identifying a filing or qualification route.",
+    "notes": "The OCC GENIUS Act register lists Anzens, Inc. with a pending payment stablecoin issuer license application and pending transition waiver request, both received December 18, 2026. Anzens Inc. (Delaware corporation) is the USDA issuer named in the Anzens terms and publishes monthly USDA examinations by The Network Firm.",
     "references": [
       {
         "label": "OCC Bulletin 2026-3 GENIUS proposed rule",
@@ -131,28 +132,17 @@
         "url": "https://difi.az.gov/licensing/financial-enterprises",
         "sourceKind": "state-regulator",
         "accessedAt": "2026-10-07"
+      },
+      {
+        "label": "OCC GENIUS Act payment stablecoin applications and waiver requests register",
+        "url": "https://www.occ.gov/topics/charters-and-licensing/genius-act/index-genius-act.html",
+        "sourceKind": "federal-regulator",
+        "sourceDate": "2026-12-18",
+        "accessedAt": "2026-12-25"
       }
     ],
-    "negativeEvidenceReview": {
-      "sourcesChecked": [
-        "OCC licensing table",
-        "Federal Register search for Anzens",
-        "Anzens AML statement and archive"
-      ],
-      "summary": "No public USDA GENIUS approval or filing surfaced. The reported issuer reply about an application process could not be independently verified.",
-      "reviewer": "Pharos compliance research",
-      "reviewedAt": "2026-12-18",
-      "references": [
-        {
-          "label": "Anzens USDA reports",
-          "url": "https://www.anzens.com/attestation",
-          "sourceKind": "issuer-disclosure",
-          "accessedAt": "2026-12-18"
-        }
-      ]
-    },
     "reviewer": "Pharos compliance research",
-    "reviewedAt": "2026-12-18",
+    "reviewedAt": "2026-12-25",
     "monthlyAttestationPresent": true
   }
 }

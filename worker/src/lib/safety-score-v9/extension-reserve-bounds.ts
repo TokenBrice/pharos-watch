@@ -101,15 +101,20 @@ function admitReserveBound(payload: ReserveBoundedFact, rows: readonly ReserveSl
   }
   if (payload.provenance.confidence === "low") rejectionReason = "confidence-insufficient";
   if (payload.asOfSec > clock) rejectionReason = "snapshot-future";
-  if (payload.provenance.kind === "reviewed-research") {
-    const reviewSec = Date.parse(`${payload.provenance.reviewedAt}T00:00:00Z`) / 1000 + 86400;
-    if (reviewSec > clock) rejectionReason = "review-day-not-elapsed";
-    else if (clock - reviewSec > expiry.reviewedReserveClassificationMaxAgeSec) rejectionReason = "review-stale";
-  }
-  if (clock - payload.asOfSec > maxAge) rejectionReason = "snapshot-stale";
+  const reviewSec = payload.provenance.kind === "reviewed-research"
+    ? Date.parse(`${payload.provenance.reviewedAt}T00:00:00Z`) / 1000 + 86400
+    : null;
+  if (reviewSec !== null && reviewSec > clock) rejectionReason = "review-day-not-elapsed";
   if (payload.kind === "business-calendar-liquidity" && !payload.businessDayTerms.conditional && payload.businessDayTerms.assurance === "binding-guarantee") {
     const bound = maximumBusinessDaySettlement(payload.businessDayTerms, clock);
     if (bound.state === "unknown") rejectionReason = `business-calendar-${bound.reason}`;
+  }
+  // Classify age staleness only after all non-age admission checks pass, so a
+  // rejected bound (e.g. confidence-insufficient or unmatched) never ages into
+  // an expired adverse ceiling.
+  if (rejectionReason === null) {
+    if (reviewSec !== null && clock - reviewSec > expiry.reviewedReserveClassificationMaxAgeSec) rejectionReason = "review-stale";
+    if (clock - payload.asOfSec > maxAge) rejectionReason = "snapshot-stale";
   }
   return { fact, maxAge, rejectionReason };
 }
@@ -132,17 +137,20 @@ export function buildSafetyScoreV9ReserveBoundFacts(assetId: string, rows: reado
     }
   }
   return [...byKey.values()].flatMap(({ authored: research, live: observation }) => {
-    const candidates = [observation, research].filter((fact): fact is ReserveBoundedFact => fact !== undefined).map((payload) => ({ payload, ...admitReserveBound(payload, rows, context) })).filter((candidate) => candidate.rejectionReason !== "snapshot-stale" && candidate.rejectionReason !== "review-stale");
-    if (candidates.length === 2) {
-      const [first, second] = candidates;
+    const allCandidates = [observation, research].filter((fact): fact is ReserveBoundedFact => fact !== undefined).map((payload) => ({ payload, ...admitReserveBound(payload, rows, context) }));
+    const freshCandidates = allCandidates.filter((candidate) => candidate.rejectionReason !== "snapshot-stale" && candidate.rejectionReason !== "review-stale");
+    if (freshCandidates.length === 2) {
+      const [first, second] = freshCandidates;
       if (first!.fact.kind !== second!.fact.kind || reserveBoundScopeKey(first!.fact.scope) !== reserveBoundScopeKey(second!.fact.scope) ||
         (first!.fact.kind === "currently-liquid-fraction" && second!.fact.kind === "currently-liquid-fraction" && (first!.fact.assetId !== second!.fact.assetId || first!.fact.chain !== second!.fact.chain || first!.fact.unit !== second!.fact.unit))) {
         throw new Error(`Conflicting bounded reserve identity at ${first!.payload.factKey}`);
       }
     }
-    // Live takes precedence only after admission. Keep at most one rejected,
-    // non-expired candidate for diagnostics when neither source is admissible.
-    const selected = candidates.find((candidate) => candidate.rejectionReason === null) ?? candidates[0];
+    // Live takes precedence only after admission. Keep at most one rejected
+    // candidate for diagnostics, and retain stale candidates (DEC-20261225-5 D18 3c)
+    // so compilation emits a typed stale gap and adverse bounds remain ceiling-only.
+    const selected = allCandidates.find((candidate) => candidate.rejectionReason === null)
+      ?? allCandidates.sort((a, b) => b.payload.asOfSec - a.payload.asOfSec)[0];
     return selected ? [selected.payload] : [];
   }).sort((a, b) => a.factKey.localeCompare(b.factKey, "en-US"));
 }
@@ -187,9 +195,10 @@ export function compileSafetyScoreV9ReserveBoundFacts(context: AssetBuildContext
     }
     // Producer source generation identifies the retained capture run; payload retains the exact block/API identity.
     const evidenceId = `${context.asset.assetId}:reserve-bound:${payload.factKey}`;
+    const stale = rejectionReason === "snapshot-stale" || rejectionReason === "review-stale";
     addEvidence(context, createV9EvidenceReference({ evidenceId, sourceId: producer && payload.provenance.kind === "producer-observation" ? payload.provenance.sourceId : "reserve-bound-facts-reviewed", sourceGenerationId: source.generationId, disposition: rejectionReason === null ? "observed" : "rejected", observedAtSec: Math.min(payload.asOfSec, clock), publishedAtSec: null, url: payload.sourceUrls[0]!, contentSha256: domainDigest("safety-score-v9.reserve-bound-evidence.v1", payload), maxAgeSec: maxAge, rejection: rejectionReason === null ? null : { code: rejectionReason, reason: rejectionReason, rejectedAtSec: clock } }, clock));
     let gapIds: string[] = [];
-    if (rejectionReason !== null) gapIds = [addGap(context, createV9FactGapV3({ gapId: `${evidenceId}:unavailable`, reasonCode: "unreviewed-reserve-envelope", ownerDomain: "backing", policyRuleId: "v9.backing.reserve-bounds", observationState: "unsupported", responsibility: producer ? "producer-failed" : "method-unsupported", path: { kind: "local-component", componentKey: `reserve-bound:${payload.factKey}` }, message: rejectionReason, evidenceRefIds: [evidenceId] }))];
-    return { fact, status: createV9FactStatus({ applicability: requiredV9Applicability("v9.backing.reserve-bounds"), observationState: rejectionReason === null ? "known" : "unsupported", evidenceRefIds: [evidenceId], gapIds }), sourceGenerationId: source.generationId, freshnessMaxAgeSec: maxAge, rejectionReason };
+    if (rejectionReason !== null) gapIds = [addGap(context, createV9FactGapV3({ gapId: `${evidenceId}:unavailable`, reasonCode: "unreviewed-reserve-envelope", ownerDomain: "backing", policyRuleId: "v9.backing.reserve-bounds", observationState: stale ? "stale" : "unsupported", responsibility: producer ? "producer-failed" : "method-unsupported", path: { kind: "local-component", componentKey: `reserve-bound:${payload.factKey}` }, message: rejectionReason, evidenceRefIds: [evidenceId] }))];
+    return { fact, status: createV9FactStatus({ applicability: requiredV9Applicability("v9.backing.reserve-bounds"), observationState: rejectionReason === null ? "known" : stale ? "stale" : "unsupported", evidenceRefIds: [evidenceId], gapIds }), sourceGenerationId: source.generationId, freshnessMaxAgeSec: maxAge, rejectionReason };
   });
 }

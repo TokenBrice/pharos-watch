@@ -346,12 +346,17 @@ function buildYieldSourceCandidates(
   const supersededFallbackKeys = new Set<string>();
   for (const { stablecoinId, sourceKey } of Object.values(MORPHO_NET_YIELD_SOURCES)) {
     const linkedPrefix = `linked-variant:${stablecoinId}:`;
-    if (sourceKeys.has(sourceKey)) {
-      supersededFallbackKeys.add(`onchain:${stablecoinId}`);
+    const onchainKey = `onchain:${stablecoinId}`;
+    if (sourceKeys.has(onchainKey)) {
+      supersededFallbackKeys.add(sourceKey);
+      if (id === stablecoinId) supersededFallbackKeys.add("price-derived");
+    } else if (sourceKeys.has(sourceKey)) {
       if (id === stablecoinId) supersededFallbackKeys.add("price-derived");
     }
-    if (sourceKeys.has(linkedPrefix + sourceKey)) {
-      supersededFallbackKeys.add(`${linkedPrefix}onchain:${stablecoinId}`);
+    if (sourceKeys.has(linkedPrefix + onchainKey)) {
+      supersededFallbackKeys.add(linkedPrefix + sourceKey);
+      supersededFallbackKeys.add(`${linkedPrefix}price-derived`);
+    } else if (sourceKeys.has(linkedPrefix + sourceKey)) {
       supersededFallbackKeys.add(`${linkedPrefix}price-derived`);
     }
   }

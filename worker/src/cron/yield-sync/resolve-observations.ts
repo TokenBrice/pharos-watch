@@ -1,3 +1,4 @@
+import { THIRTY_DAYS_SECONDS } from "@shared/lib/time-constants";
 import type { OnChainRateValue } from "./sources-rpc";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
@@ -53,6 +54,44 @@ function resolveMeasuredSourceTvlUsd(params: {
     }
   }
   return null;
+}
+
+// RELEASE ORDER (two-phase rolling deploy for `apy7d: null` wire compatibility):
+// Phase 1 (PR 3): deploy tolerant `apy7d: number | null` Pages and Worker readers
+// with this emitter gate set to `false` so Worker never emits `apy7d: null` on the
+// wire during the Worker-first deploy window while live Pages still validates
+// `apy7d: z.number()`.
+// Phase 2 (Worker-only follow-up immediately after PR 3's Pages deploy activates):
+// flip this constant to `true` to activate sUSDat's 30-day anchor fallback.
+const ENABLE_SUSDAT_30D_ANCHOR_FALLBACK: boolean = false;
+const THIRTY_DAY_ONCHAIN_FALLBACK_IDS: ReadonlySet<string> = new Set(["susdat-saturn"]);
+
+async function loadTier1ThirtyDayFallbackRow(
+  db: D1Database,
+  stablecoinId: string,
+  startSec: number,
+  sevenDaysAgoSec: number,
+  signal?: AbortSignal,
+): Promise<{ exchangeRate: number | null; recordedAt: number } | undefined> {
+  const earliestSec = startSec - THIRTY_DAYS_SECONDS;
+  const row = await runWithOverloadRetry(() => db
+    .prepare(
+      `SELECT /* pharos:yield-sync:tier1-30d-fallback-rate */
+         exchange_rate, COALESCE(source_observed_at, recorded_at) AS recorded_at
+       FROM yield_history
+       WHERE stablecoin_id = ?
+         AND source_key = ?
+         AND recorded_at >= ?
+         AND recorded_at <= ?
+         AND exchange_rate > 0
+         AND (publication_generation_id IS NULL OR publication_state = 'published')
+       ORDER BY recorded_at ASC, rowid ASC
+       LIMIT 1`,
+    )
+    .bind(stablecoinId, buildOnChainSourceKey(stablecoinId), earliestSec, sevenDaysAgoSec)
+    .first<{ exchange_rate: number | null; recorded_at: number }>(),
+    3, signal, { waitOutResourceWindow: true });
+  return row ? { exchangeRate: row.exchange_rate, recordedAt: row.recorded_at } : undefined;
 }
 
 export async function loadTier1PrevRateRows(
@@ -166,7 +205,10 @@ export async function resolveTrackedYieldSources(params: {
   prices?: YieldPriceMap;
   coingeckoApiKey?: string | null;
   onOptionalSourceOutcome?: (outcome: { label: string; outcome: "failed" | "timeout" }) => void;
+  enableThirtyDayOnChainFallback?: boolean;
 }): Promise<YieldResolutionResult> {
+  const enableThirtyDayOnChainFallback =
+    params.enableThirtyDayOnChainFallback ?? ENABLE_SUSDAT_30D_ANCHOR_FALLBACK;
   const resolved: ResolvedYieldEntry[] = [];
   const tier1PrevRates = new Map<string, number | null>();
   const envelopeRejections: YieldResolutionResult["envelopeRejections"] = [];
@@ -222,6 +264,7 @@ export async function resolveTrackedYieldSources(params: {
     const morphoNetConfig = morphoNetConfigById.get(id);
     const comparisonPoolId = morphoNetConfig?.corroboratingPoolId;
     let hasAnySource = false;
+    let onChainEnvelopeRejected = false;
     const holder = holders.has(id);
     const rateConfig = onChainRateConfigById.get(id);
     const morphoFallbackChain = morphoNetConfig ? rateConfig?.chain : undefined;
@@ -250,7 +293,7 @@ export async function resolveTrackedYieldSources(params: {
         onChainTvlUsd: onChainRate.sourceTvlUsd,
       });
 
-      const observation = deriveOnChainRateObservation({
+      let observation = deriveOnChainRateObservation({
         id,
         symbol,
         rate,
@@ -260,6 +303,33 @@ export async function resolveTrackedYieldSources(params: {
         sourceTvlUsd,
         returnDenomination: rateConfig.returnDenomination,
       });
+      if (observation.rejection?.rejectionReason === "apy-sanity-envelope") {
+        onChainEnvelopeRejected = true;
+        if (enableThirtyDayOnChainFallback && THIRTY_DAY_ONCHAIN_FALLBACK_IDS.has(id)) {
+          const fallbackPrevRow = await loadTier1ThirtyDayFallbackRow(
+            params.db, id, params.startSec, params.sevenDaysAgoSec, params.signal,
+          );
+          if (fallbackPrevRow && fallbackPrevRow.recordedAt !== usablePrevRow?.recordedAt) {
+            const fallbackObservation = deriveOnChainRateObservation({
+              id,
+              symbol,
+              rate,
+              previousRate: fallbackPrevRow,
+              sourceObservedAt: onChainRate.sourceObservedAt,
+              nativePoolId,
+              sourceTvlUsd,
+              returnDenomination: rateConfig.returnDenomination,
+            });
+            if (fallbackObservation.source) {
+              observation = {
+                ...fallbackObservation,
+                source: { ...fallbackObservation.source, returnWindowDays: 30 },
+              };
+              onChainEnvelopeRejected = false;
+            }
+          }
+        }
+      }
       if (observation.source) {
         const source = observation.source;
         if (rateConfig.tvlRead && onChainRate.sourceTvlUsd == null && sourceTvlUsd != null) source.sourceTvlFromPool = true;
@@ -391,6 +461,7 @@ export async function resolveTrackedYieldSources(params: {
     const shouldTryPriceDerived =
       (meta.flags.navToken || PRICE_DERIVED_FALLBACK_IDS.has(id))
       && isPriceDerivedYieldEligible(id, INTENTIONAL_GAP_REASONS[id])
+      && !onChainEnvelopeRejected
       && (!hasAnySource || allDlSourcesZero);
     if (shouldTryPriceDerived) {
       const priceDerived = await getPriceDerivedApy(params.db, id, params.signal);

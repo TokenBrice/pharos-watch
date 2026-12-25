@@ -19,22 +19,10 @@ import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-supp
 import { compileRouteFactorStatuses, createAssetBuildContext } from "../safety-score-v9/fact-set-context";
 import { createV9EvidenceReference } from "@shared/lib/safety-score-v9/evidence";
 import { makeExecutionCertificate } from "@shared/lib/__tests__/safety-score-v9-exit-execution.test-support";
-import {
-  compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
-  materializeSafetyScoreV9FactSetExtension
-} from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { buildSafetyScoreV9RetainedRedemptionRoutes as retainedRedemptions, buildSafetyScoreV9RouteReviews as routeReviews } from "../safety-score-v9/extension-routes";
-import {
-  V9_EVALUATION_TEST_TIMEOUT_MS,
-  makeV9BoundedUnknownFeeRedemptionFixedInput as boundedUnknownFeeRedemptionFixedInput,
-  makeV9FixedInput as exactFixedInput,
-  makeV9Extension as extension,
-  makeV9QueuedRedemptionFixedInput as queuedRedemption,
-  v9RouteReview as routeReview,
-  v9ExitRouteObservation,
-  v9Status,
-} from "../../test-helpers/v9-fixed-input";
+import { V9_EVALUATION_TEST_TIMEOUT_MS, makeV9BoundedUnknownFeeRedemptionFixedInput as boundedUnknownFeeRedemptionFixedInput, makeV9FixedInput as exactFixedInput, makeV9Extension as extension, makeV9QueuedRedemptionFixedInput as queuedRedemption, v9RouteReview as routeReview, v9ExitRouteObservation, v9Status } from "../../test-helpers/v9-fixed-input";
 import { buildRoutes, resolveHeldExitCeiling } from "../safety-score-v9/fact-set-exit";
 import { captureRedemptionReserveQuarantine } from "../safety-score-v9/redemption-reserve-quarantine";
 import { buildSupply } from "../safety-score-v9/fact-set-peg-supply";
@@ -45,58 +33,32 @@ import { boundedRouteTerms, emptyDexCoverage, exactCapacityPoint, factBuilderCon
 const P = V9_CANDIDATE_POLICY_V1;
 type FixedDraft = ReturnType<typeof exactFixedInput>;
 type CompiledAsset = ReturnType<typeof compileFS>["assets"][number];
-const redemptionOf = <T extends { lane: string }>(routes: readonly T[]) => routes.find((route) => route.lane === "redemption")!;
+const redemptionOf = <T extends { lane: string }>(routes: readonly T[]) => routes.find((r) => r.lane === "redemption")!;
 const capturedRedemption = (fixed: FixedDraft) => fixed.redemptionBackstopMap.alpha!.capacityProfile!.exitRouteObservations![0]!;
 const capturedDex = (fixed: FixedDraft) => fixed.dexLiqMap.alpha!.exitRouteObservations![0]!;
-const VERIFIED_NO_POOLS = {
-  totalSupplyUsd: 10_000_000, verifiedNoPoolsSupplyUsd: 10_000_000, verifiedNoPoolsSupplyRatio: 1,
-  observedSupplyUsd: 0, observedSupplyRatio: 0, providerInaccessibleSupplyUsd: 0,
-  providerInaccessibleSupplyRatio: 0, unknownSupplyUsd: 0, unknownSupplyRatio: 0, unknownChains: [] as string[],
-};
-const emptyDexCov = (extra?: Partial<NonNullable<NonNullable<FixedDraft["dexLiqMap"][string]>["exitRouteObservationCoverage"]>>) => ({
-  ...emptyDexCoverage(), scoreEligiblePoolCount: 0, ...extra,
-});
-function attachRedemption(
-  draft: FixedDraft, assetId: string, row: NonNullable<FixedDraft["redemptionBackstopMap"][string]>, generationId: string, updatedAt = draft.clockSec,
-) {
+const VERIFIED_NO_POOLS = { totalSupplyUsd: 10_000_000, verifiedNoPoolsSupplyUsd: 10_000_000, verifiedNoPoolsSupplyRatio: 1, observedSupplyUsd: 0, observedSupplyRatio: 0, providerInaccessibleSupplyUsd: 0, providerInaccessibleSupplyRatio: 0, unknownSupplyUsd: 0, unknownSupplyRatio: 0, unknownChains: [] as string[] };
+const emptyDexCov = (extra?: Partial<NonNullable<NonNullable<FixedDraft["dexLiqMap"][string]>["exitRouteObservationCoverage"]>>) => ({ ...emptyDexCoverage(), scoreEligiblePoolCount: 0, ...extra });
+function attachRedemption(draft: FixedDraft, assetId: string, row: NonNullable<FixedDraft["redemptionBackstopMap"][string]>, generationId: string, updatedAt = draft.clockSec) {
   draft.redemptionBackstopMap = { ...draft.redemptionBackstopMap, [assetId]: row };
   draft.redemptionGenerationId = generationId;
   draft.redemptionStale = false;
   draft.inputFreshness.redemptionBackstops = freshCapture(updatedAt);
 }
-function reviewedFor(
-  fixed: FixedDraft,
-  opts?: { assetId?: string; withClock?: boolean; routeReviews?: boolean; retained?: boolean; emptyRoutes?: boolean },
-) {
+function reviewedFor(fixed: FixedDraft, opts?: { assetId?: string; withClock?: boolean; routeReviews?: boolean; retained?: boolean; emptyRoutes?: boolean }) {
   const assetId = opts?.assetId ?? "alpha";
-  const rev = structuredClone(extension({
-    ...(opts?.assetId ? { assetId } : {}),
-    ...(opts?.withClock ? { clockSec: fixed.clockSec } : {}),
-    registryFingerprint: fixed.registryFingerprint,
-  }));
+  const rev = structuredClone(extension({ ...(opts?.assetId ? { assetId } : {}), ...(opts?.withClock ? { clockSec: fixed.clockSec } : {}), registryFingerprint: fixed.registryFingerprint }));
   if (opts?.emptyRoutes) rev.assets[0]!.routeReviews = [];
   else if (opts?.routeReviews) rev.assets[0]!.routeReviews = routeReviews(fixed, assetId);
   if (opts?.retained) rev.assets[0]!.retainedRoutes = retainedRedemptions(fixed, assetId);
   return rev;
 }
-function compileReviewedRoutes(fixed: FixedDraft, reviewed = reviewedFor(fixed, { routeReviews: true })) {
-  return compileFS(fixed, reviewed).assets[0]!.exitRoutes;
-}
+const compileReviewedRoutes = (fixed: FixedDraft, reviewed = reviewedFor(fixed, { routeReviews: true })) => compileFS(fixed, reviewed).assets[0]!.exitRoutes;
 function compileIsolated(fixed: FixedDraft, reviewed: ReturnType<typeof extension>) {
   const normalized = normalizeSafetyScoreV9CompilerInput(fixed);
-  return compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
-    normalized, materializeSafetyScoreV9FactSetExtension(normalized, reviewed),
-  );
+  return compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(normalized, materializeSafetyScoreV9FactSetExtension(normalized, reviewed));
 }
-function evalExitFor(
-  asset: CompiledAsset, routes = asset.exitRoutes,
-  extra?: { circulatingUsd?: number; portfolioStatus?: Parameters<typeof evaluateV9Exit>[0]["portfolioStatus"] },
-) {
-  return evaluateV9Exit({
-    circulatingUsd: extra?.circulatingUsd ?? asset.supply.circulatingUsd,
-    ...(extra?.portfolioStatus ? { portfolioStatus: extra.portfolioStatus } : {}),
-    gaps: asset.gaps, portfolioFactStatus: asset.exitStatus, routes: routes.map(projectV9ExitEvaluationRoute),
-  }, P);
+function evalExitFor(asset: CompiledAsset, routes = asset.exitRoutes, extra?: { circulatingUsd?: number; portfolioStatus?: Parameters<typeof evaluateV9Exit>[0]["portfolioStatus"] }) {
+  return evaluateV9Exit({ circulatingUsd: extra?.circulatingUsd ?? asset.supply.circulatingUsd, ...(extra?.portfolioStatus ? { portfolioStatus: extra.portfolioStatus } : {}), gaps: asset.gaps, portfolioFactStatus: asset.exitStatus, routes: routes.map(projectV9ExitEvaluationRoute) }, P);
 }
 
 describe("route compiler policy reuse", () => {
@@ -123,35 +85,21 @@ describe("route compiler policy reuse", () => {
 
 describe("route evidence independent of sizing and status labels", () => {
   it("uses maximum stress with stale supply while preserving original evidence clocks", () => {
-    const draft = structuredClone(queuedRedemption());
-    const supplyObservedAt = draft.aggregateCirculatingById.alpha!.observedAtSec!;
+    const draft = structuredClone(queuedRedemption()), supplyObservedAt = draft.aggregateCirculatingById.alpha!.observedAtSec!;
     draft.clockSec += 100_000;
-    draft.inputFreshness.dexLiquidity.ageSeconds =
-      draft.clockSec - draft.inputFreshness.dexLiquidity.updatedAt!;
-    draft.inputFreshness.dexLiquidity.stale = true;
-    draft.liquidityStale = true;
+    draft.inputFreshness.dexLiquidity.ageSeconds = draft.clockSec - draft.inputFreshness.dexLiquidity.updatedAt!;
+    draft.inputFreshness.dexLiquidity.stale = draft.liquidityStale = true;
     const row = draft.redemptionBackstopMap.alpha!;
-    row.updatedAt = draft.clockSec;
-    row.sourceTimestamp = draft.clockSec;
+    row.updatedAt = row.sourceTimestamp = draft.clockSec;
     draft.inputFreshness.redemptionBackstops = freshCapture(draft.clockSec);
     const observation = row.capacityProfile!.exitRouteObservations![0]!;
     observation.observedAt = draft.clockSec;
     observation.freshnessSeconds = 0;
-    observation.capacityCurve!.push({
-      requestedNotionalUsd: 25_000_000, maxCostBps: 200,
-      executableUsd: 1_000_000, completionRatio: 0.04,
-    });
-    const routeObservedAt = observation.observedAt;
-    const fixed = rebuildFixed(draft);
-    const reviewed = reviewedFor(fixed, { withClock: true, routeReviews: true });
+    observation.capacityCurve!.push({ requestedNotionalUsd: 25_000_000, maxCostBps: 200, executableUsd: 1_000_000, completionRatio: 0.04 });
+    const routeObservedAt = observation.observedAt, fixed = rebuildFixed(draft), reviewed = reviewedFor(fixed, { withClock: true, routeReviews: true });
     reviewed.sources.chainSupply.observedAtSec = supplyObservedAt;
-    const context = factBuilderContext(fixed, reviewed);
-    const supply = buildSupply(context);
-    const built = buildRoutes(context, supply);
-    const result = evaluateV9Exit({
-      circulatingUsd: selectV9ExitCirculatingUsd(supply),
-      routes: built.exitRoutes.map(projectV9ExitEvaluationRoute), gaps: [...context.gaps.values()],
-    }, V9_CANDIDATE_POLICY_V1);
+    const context = factBuilderContext(fixed, reviewed), supply = buildSupply(context), built = buildRoutes(context, supply);
+    const result = evaluateV9Exit({ circulatingUsd: selectV9ExitCirculatingUsd(supply), routes: built.exitRoutes.map(projectV9ExitEvaluationRoute), gaps: [...context.gaps.values()] }, V9_CANDIDATE_POLICY_V1);
     expect(selectV9ExitCirculatingUsd(supply)).toBeNull();
     expect(result.stressRequest?.requestedNotionalUsd).toBe(25_000_000);
     const route = redemptionOf(built.exitRoutes);
@@ -167,23 +115,16 @@ describe("route evidence independent of sizing and status labels", () => {
     { routeStatus: "suspended", evidenceKind: "onchain-contract-state", admitted: false },
     { routeStatus: "open", evidenceKind: "documented-terms", admitted: false },
   ] as const)("uses execution, not status labels: $routeStatus / $evidenceKind", ({ routeStatus, evidenceKind, admitted }) => {
-    const draft = structuredClone(queuedRedemption(300, true));
-    const row = draft.redemptionBackstopMap.alpha!;
-    Object.assign(row, { routeStatus, routeStatusSource: "static-config", sourceMode: "dynamic",
-      capacityKind: "live-direct", settlementModel: "atomic", settlementDelaySec: 0,
-      accessModel: "permissionless-onchain", holderEligibility: "any-holder", feeBps: 0 });
+    const draft = structuredClone(queuedRedemption(300, true)), row = draft.redemptionBackstopMap.alpha!;
+    Object.assign(row, { routeStatus, routeStatusSource: "static-config", sourceMode: "dynamic", capacityKind: "live-direct", settlementModel: "atomic", settlementDelaySec: 0, accessModel: "permissionless-onchain", holderEligibility: "any-holder", feeBps: 0 });
     const observation = row.capacityProfile!.exitRouteObservations![0]!;
     observation.evidenceKind = evidenceKind;
     if (routeStatus === "unknown") observation.scoreEligible = false;
-    const fixed = rebuildFixed(draft);
-    const reviewed = reviewedFor(fixed, { withClock: true, routeReviews: true });
-    const context = factBuilderContext(fixed, reviewed);
+    const fixed = rebuildFixed(draft), context = factBuilderContext(fixed, reviewedFor(fixed, { withClock: true, routeReviews: true }));
     const route = redemptionOf(buildRoutes(context, buildSupply(context)).exitRoutes);
     expect(route.status.observationState).toBe(routeStatus === "paused" || routeStatus === "suspended" ? "unsupported" : "known");
     if (routeStatus === "open" || routeStatus === "unknown") expect(route.coverageClass).toBe(admitted ? "exact-lower-bound" : "diagnostic");
-    const result = evaluateV9Exit({ circulatingUsd: 20_000_000, gaps: [...context.gaps.values()],
-      routes: [projectV9ExitEvaluationRoute(route)] }, V9_CANDIDATE_POLICY_V1);
-    expect(result.primaryRouteKey === route.routeKey).toBe(admitted);
+    expect(evaluateV9Exit({ circulatingUsd: 20_000_000, gaps: [...context.gaps.values()], routes: [projectV9ExitEvaluationRoute(route)] }, V9_CANDIDATE_POLICY_V1).primaryRouteKey === route.routeKey).toBe(admitted);
   });
 });
 
@@ -1148,15 +1089,23 @@ describe("direct exit fact builder", () => {
 
   it("compiles priorVerifiedEmptyExitCeiling on unavailable DEX coverage, prevents score jump, expires after 48h, and clears on positive route (v10.50)", () => {
     const t0 = Date.parse("2026-10-20T12:00:00Z") / 1_000;
-    const run = (clockSec: number, status: "populated" | "unknown", acceptedPublication?: ReturnType<typeof buildSafetyScoreV9AcceptedPublicationBaseline>) => {
+    const run = (
+      clockSec: number, status: "populated" | "unknown",
+      acceptedPublication?: ReturnType<typeof buildSafetyScoreV9AcceptedPublicationBaseline>,
+      covPatch?: Partial<ReturnType<typeof emptyDexCov>>,
+      extra?: { pricedPayout?: boolean; totalOnly?: boolean },
+    ) => {
       const d = exactFixedInput({ clockSec });
       d.dexLiqMap.alpha!.exitRouteObservations = [];
       d.dexLiqMap.alpha!.exitRouteObservationCoverage = emptyDexCov({
         status, scoreEligibleCapabilityPoolCount: 0,
         unsupportedReasons: status === "populated" ? {} : { deploymentCensusUnavailable: 1 },
+        ...covPatch,
       });
-      if (status === "populated") d.dexDeploymentSupplyCoverageById.alpha = { ...VERIFIED_NO_POOLS, unknownChains: [] };
+      if (status === "populated" && !covPatch) d.dexDeploymentSupplyCoverageById.alpha = { ...VERIFIED_NO_POOLS, unknownChains: [] };
       else delete d.dexDeploymentSupplyCoverageById.alpha;
+      if (extra?.pricedPayout) d.exitOutputPriceById = { "usdc-circle": { ...outputPrice(1, "coingecko", clockSec), admission: "guarded-nav" as const } };
+      if (extra?.totalOnly) d.chainCirculatingById = { alpha: {} };
       const fixed = rebuildFixed(d);
       const rev = structuredClone(extension({ clockSec, registryFingerprint: fixed.registryFingerprint }));
       rev.assets[0]!.routeReviews = [];
@@ -1184,9 +1133,39 @@ describe("direct exit fact builder", () => {
     expect(cappedCard.score).toBe(emptyScore);
     expect(cappedCard.pillars.exit.reasons.some((r) => r.code === "no-viable-exit-path")).toBe(false);
     expect(cappedCard.scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 0 }));
+    const lowAccepted = { ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...accepted.verifiedEmptyExitByAssetId!.alpha, scoreCeiling: 25, completeMeasured: true as const } } };
+    const lowCapped = run(t1, "unknown", lowAccepted);
+    expect(cardOf(lowCapped).scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 25 }));
+    // Unmeasured branches with retained target-unresolved pools or unsupported surfaces also enforce the prior ceiling.
+    const exitScoreOf = (c: ReturnType<typeof cardOf>) => c.pillars.exit.score ?? c.scoreTrace.aggregation?.pricedUnknownPillars?.find((p) => p.pillar === "exit")?.score;
+    const unresolvedPools = { retainedPoolCount: 4, unsupportedPoolCount: 4, scoreEligibleCapabilityPoolCount: 4, unsupportedReasons: { "target-unresolved": 4 } };
+    expect(exitScoreOf(cardOf(run(t1, "populated", undefined, unresolvedPools)))).toBe(50);
+    for (const cov of [unresolvedPools, { unsupportedReasons: { deploymentCensusUnsupportedMethod: 1 } }, { retainedPoolCount: 2, unsupportedPoolCount: 2, scoreEligibleCapabilityPoolCount: 0, unsupportedReasons: { "unsupported-protocol": 2 } }]) {
+      expect(exitScoreOf(cardOf(run(t1, "populated", lowAccepted, cov)))).toBe(25);
+      expect(cardOf(run(t0 + 172_801, "populated", lowAccepted, cov))).toMatchObject({ ratingStatus: "not-rated", score: null, grade: "NR" });
+    }
     const expired = run(t0 + 172_801, "unknown", accepted);
-    expect(factsOf(expired).priorVerifiedEmptyExitCeiling).toBeUndefined();
-    expect(cardOf(expired).score!).toBeGreaterThan(emptyScore);
+    expect(factsOf(expired).priorVerifiedEmptyExitCeiling?.expired).toBe(true);
+    expect(cardOf(expired)).toMatchObject({ ratingStatus: "not-rated", score: null, grade: "NR" });
+    const nr = { ratingStatus: "not-rated", score: null, grade: "NR" }, aw = accepted.verifiedEmptyExitByAssetId!.alpha;
+    const withW = (patch: object) => ({ ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...aw, ...patch } } });
+    const nextBase = (p: ReturnType<typeof buildSafetyScoreV9Candidate>) => buildSafetyScoreV9AcceptedPublicationBaseline(p.candidate, {}, p.verifiedEmptyExitBaselineOptions);
+    const w1 = run(t1, "unknown", withW({ scoreCeiling: 27, completeMeasured: true as const, payoutKeys: ["usdc-circle"], inputMissingAtSec: t0 }), undefined, { pricedPayout: true });
+    expect(exitScoreOf(cardOf(w1))).toBe(27);
+    const b1 = nextBase(w1);
+    expect(b1.verifiedEmptyExitByAssetId?.alpha).not.toHaveProperty("inputMissingAtSec");
+    expect(exitScoreOf(cardOf(run(t1 + 3_600, "unknown", b1, undefined, { pricedPayout: true })))).toBe(27);
+    const w49 = run(t0 + 49 * 3_600, "unknown", b1, undefined, { pricedPayout: true });
+    expect(factsOf(w49).priorVerifiedEmptyExitCeiling?.expired).toBe(true);
+    expect(cardOf(w49)).toMatchObject(nr);
+    expect(cardOf(run(t0 + 50 * 3_600, "unknown", nextBase(w49), undefined, { pricedPayout: true }))).toMatchObject(nr);
+    const incRun = run(t1, "unknown", withW({ scoreCeiling: 27, payoutKeys: ["usdc-circle"], inputMissingAtSec: t0 }), undefined, { pricedPayout: true });
+    expect(factsOf(incRun).priorVerifiedEmptyExitCeiling).toBeUndefined();
+    expect(exitScoreOf(cardOf(incRun))).toBe(50);
+    expect(nextBase(incRun).verifiedEmptyExitByAssetId).toBeUndefined();
+    const totOnly = run(t0 + 49 * 3_600, "unknown", withW({ scoreCeiling: 27, completeMeasured: true as const }), undefined, { totalOnly: true });
+    expect(factsOf(totOnly).priorVerifiedEmptyExitCeiling?.expired).toBe(true);
+    expect(cardOf(totOnly)).toMatchObject(nr);
     const posFixed = exactFixedInput({ clockSec: t1 });
     const recovered = buildSafetyScoreV9Candidate({
       fixedInput: posFixed, extension: extension({ clockSec: t1, registryFingerprint: posFixed.registryFingerprint }), publishedAtSec: t1, acceptedPublication: accepted,
@@ -1211,6 +1190,7 @@ describe("direct exit fact builder", () => {
     // With payout coins too, unless the supply only ever was a total.
     expect(held({ ...weak, chainRows: true }, true, { alpha: {} })).toMatchObject({ scoreCeiling: 27, inputMissingAtSec: now });
     expect(held(weak, true, { alpha: {} })).toBeUndefined();
+    expect(held({ scoreCeiling: 27, completeMeasured: true }, true, { alpha: {} })).toBeUndefined();
     expect(held({}, true)).toBeUndefined();
   });
 

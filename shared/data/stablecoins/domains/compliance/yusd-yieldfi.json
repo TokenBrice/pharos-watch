@@ -15,7 +15,8 @@
         "label": "YieldFi terms: series-limited contractual vault certificates",
         "url": "https://docs.yield.fi/legal-documents/terms-and-conditions"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

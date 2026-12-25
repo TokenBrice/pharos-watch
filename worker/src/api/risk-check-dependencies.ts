@@ -45,12 +45,6 @@ const SAFETY_SCORE_POLICY: DependencyPolicy = {
   freshBudgetSec: SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC,
   degradedBudgetSec: SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC * 2,
 };
-const COMPLIANCE_POLICY: DependencyPolicy = {
-  maxAgeSec: COMPLIANCE_REVIEW_BUDGET_SEC,
-  cacheKey: "compliance",
-  freshBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC,
-  degradedBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC * 2,
-};
 
 export interface GradedDependency {
   meta: ApiDependencyMeta;
@@ -163,7 +157,7 @@ export interface RiskCheckDependencySources {
   ddr: { reason: string | null; snapshot: DdrResponse | null; view: DdrResponse | null; expired: boolean };
   dex: { readOk: boolean; cohortUpdatedAt: number | null; generationId: string | null };
   redemption: { ok: false } | { ok: true; run: { run_id: string; max_updated_at: number | null } };
-  complianceUpdatedAt: number | null;
+  complianceDependency: ApiDependencyMeta;
 }
 
 /** Per-producer dependency metadata (R3 / R4): each graded against its own budget. */
@@ -257,9 +251,10 @@ export function gradeRiskCheckDependencies(sources: RiskCheckDependencySources):
     ddr: ddrDep,
     dexLiquidity: dexDep,
     redemptionBackstops: redemptionDep,
-    compliance: sources.complianceUpdatedAt == null
-      ? unavailableDependency(COMPLIANCE_POLICY, "missing-review-date", nowSec)
-      : gradeDependency(COMPLIANCE_POLICY, sources.complianceUpdatedAt, nowSec),
+    compliance: {
+      meta: sources.complianceDependency,
+      degradedBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC * 2,
+    },
   };
 }
 

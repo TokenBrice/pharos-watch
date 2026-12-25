@@ -439,7 +439,7 @@ it.each(["history", "current-only", "empty", "read-failure", "expired"] as const
       for (const [served, payload] of [[response, body], [compact, compactBody]] as const) {
         expect(served.status).toBe(503);
         expectNoStore(served);
-        expect(payload).toMatchObject({ reason: "wrapper-detail-unavailable" });
+        expect(payload).toMatchObject({ reason: scenario === "read-failure" ? "wrapper-history-read-failed" : "wrapper-detail-unavailable" });
       }
     }
   },

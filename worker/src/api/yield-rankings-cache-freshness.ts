@@ -19,7 +19,8 @@ import {
   getYieldBenchmarkRecordMaxAgeSeconds,
   isYieldBenchmarkFixingEffective,
 } from "@shared/lib/yield-benchmark-freshness";
-import { getUsycNavReportWindow, OPTIONAL_YIELD_SOURCES, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
+import { getUsycNavReportWindow, isClocklessProviderSource, OPTIONAL_YIELD_SOURCES, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
+import { unwrapLinkedVariantSourceKey } from "@shared/lib/yield-source-history";
 import { API_FRESHNESS_ALLOWED_FUTURE_SKEW_SEC, assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { type ActiveSafetyScoreIndex } from "../lib/safety-score-index";
 import { resolveYieldBenchmarkDependencies } from "../lib/yield-config/yield-benchmark-dependencies";
@@ -40,6 +41,14 @@ export function getDefiLlamaDeliveryAt(payload: Pick<YieldRankingsResponse, "met
   // A retained pre-v8.58 publication still follows its original score eligibility.
   return Number(payload.methodology?.version) >= 8.58 && pools?.mode !== "unavailable"
     ? readDefiLlamaBatchTimestamp(pools?.updatedAt, now) : null;
+}
+
+/** The clock that bounds a row whose provider publishes no observation time. */
+export function getRowDeliveryAt(row: Pick<YieldRanking, "dataSource" | "provenance">, poolDeliveryAt: number | null, now?: number): number | null {
+  if (isDefiLlamaDataSource(row.dataSource)) return poolDeliveryAt;
+  // Publications before v8.76 carry no fetch time here and stay unscored.
+  return isClocklessProviderSource(row.provenance?.sourceKey)
+    ? readDefiLlamaBatchTimestamp(row.provenance?.sourceFetchedAt, now) : null;
 }
 
 export function resolvePublishedBenchmarks(payload: YieldRankingsResponse) {
@@ -151,7 +160,7 @@ export function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publish
   const poolDeliveryAt = getDefiLlamaDeliveryAt(payload);
   for (const row of payload.rankings) {
     const sourceKey = row.provenance?.sourceKey;
-    if (sourceKey === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey) {
+    if (unwrapLinkedVariantSourceKey(sourceKey) === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey) {
       const observedAt = usycObservationAt(row.provenance, publishedAt);
       const window = getUsycNavReportWindow(observedAt);
       if (window && observedAt != null) {
@@ -170,9 +179,10 @@ export function resolveYieldCohortExpiry(payload: YieldRankingsResponse, publish
         boundary(`source-aging:${row.id}`, source, getRankingAgingThresholdMs(row.dataSource, sourceKey) / 1000);
         const staleBudget = getRankingStaleThresholdMs(row.dataSource, sourceKey) / 1000;
         boundary(`source-stale:${row.id}`, source, staleBudget);
-        if (source == null && isDefiLlamaDataSource(row.dataSource)) {
-          boundary(`delivery-stale:${row.id}`, poolDeliveryAt, staleBudget);
-          if (poolDeliveryAt != null) transitionAt(`delivery-admission:${row.id}`, Math.ceil(poolDeliveryAt));
+        const deliveryAt = source == null ? getRowDeliveryAt(row, poolDeliveryAt) : null;
+        if (deliveryAt != null) {
+          boundary(`delivery-stale:${row.id}`, deliveryAt, staleBudget);
+          transitionAt(`delivery-admission:${row.id}`, Math.ceil(deliveryAt));
         }
       }
     }

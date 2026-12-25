@@ -259,6 +259,48 @@
         "data/failure-scenarios.json"
       ],
       "origin": "#2815"
+    },
+    {
+      "id": "DEC-20261225-4",
+      "date": "2026-12-25",
+      "domain": "scores",
+      "question": "How long may the Safety Score of XAUT use the token figures that Tether publishes?",
+      "decision": "Seven days instead of 48 hours. XAUT goes from 73 B back to about 80 A-.",
+      "bindsTo": [
+        "worker/src/lib/safety-score-v9/xaut-supply-attribution-contract.ts"
+      ],
+      "origin": "#2813"
+    },
+    {
+      "id": "DEC-20261225-5",
+      "date": "2026-12-25",
+      "domain": "platform-review",
+      "question": "Does the owner approve the recommended defaults across the 24 items (D1 to D24) in the December 25, 2026 Operator Decision Pack?",
+      "decision": "Approve the recommended defaults (Option A) for all 24 decisions D1 to D24. Consolidated Operator PR 3 delivers: FDIC final rule 91 FR 82356 and reporting notice 91 FR 82453 in GENIUS regime state (D1); Anzens USDA updated to official-application-pending before the December 28 seal (D3); drifted cUSD failure scenario withdrawn to draft (D4); 99.6%-drained NUSD Curve pool removed (D13); self-referential collateral deduction on OUSD's Curve AMO OUSD slice (D7); 46 verified Path-A depeg replay suppressions (D9); 49 day-exact cemetery upgrades, MUST peakMcap fix, VAI recovery note, and 15 frozen coin wind-down metadata upgrades (D12); Chainlink EUR/GBP/XAU/XAG migrated to Polygon with Multicall3 batching (D15); Safety Score monotonicity ceilings (3a/3b/3c) and DEX route-set hold I2/I5 guards (D18); explicit unavailable state on failed coin-detail D1 history reads (D19); Yield v8.76 combining native-vault priority and Pendle/Beefy delivery-time scoring (D6), cgUSD quarantine, hbUSDT accrual-ended, USD_EFFR curve/spread alignment (D20), linked-variant child safety caps with Option 2 arbitration, 7 bypass closures, yBOLD Option A2b and deposit-only opportunity risk (D21), venue-risk registry batch and holds (D22), and yield semantics, disclosures and slow-NAV freshness prep (D23). Remaining scheduled December 2026 and January 2027 items follow their sequenced release windows under this ruling.",
+      "bindsTo": [
+        "data/failure-scenarios.json",
+        "docs/process/report-cards-appendix.md",
+        "docs/process/worker-infrastructure-appendix.md",
+        "docs/yield-intelligence.md",
+        "shared/data/dead-stablecoins.json",
+        "shared/data/depegs/backfill-replay-suppressions.ts",
+        "shared/data/methodology-changelogs/yield-methodology/v8.json",
+        "shared/data/stablecoins/coins/ousd-origin-protocol.json",
+        "shared/data/stablecoins/domains/compliance/usda-anzens.json",
+        "shared/lib/compliance-regime-state.ts",
+        "shared/lib/curve-pool-configs.ts",
+        "shared/lib/safety-score-v9/evaluate-asset.ts",
+        "shared/lib/yield-opportunity-risk.ts",
+        "shared/lib/yield-source-cadence.ts",
+        "shared/lib/yield-source-risk-registry.ts",
+        "worker/src/api/stablecoin-detail/shared.ts",
+        "worker/src/cron/dex-liquidity/persistence.ts",
+        "worker/src/cron/reserve-adapters/origin-vault-balances.ts",
+        "worker/src/lib/chainlink-feeds.ts",
+        "worker/src/lib/yield-config/yield-benchmark-dependencies.ts",
+        "worker/src/lib/yield-config/yield-config-rate-sources.ts"
+      ],
+      "origin": "December 25, 2026 Operator Decision Pack (D1-D24)"
     }
   ]
 }

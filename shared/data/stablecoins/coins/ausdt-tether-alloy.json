@@ -4,6 +4,8 @@
   "symbol": "aUSD₮",
   "oneLiner": "aUSDT is Alloy by Tether's dollar stablecoin, minted by KYC-verified users depositing Tether Gold (XAUT) into Ethereum vaults at up to 75% LTV.",
   "status": "frozen",
+  "windDownAnnouncedAt": "2026-06-17",
+  "windDownSourceUrl": "https://tether.io/news/tether-updates-users-on-strategic-changes-to-its-product-support-offering/",
   "frozenAt": "2026-07-11",
   "flags": {
     "backing": "rwa-backed",

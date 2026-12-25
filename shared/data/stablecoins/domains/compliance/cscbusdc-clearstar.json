@@ -23,7 +23,8 @@
         "label": "Clearstar curator terms: website operator is not a fixed-value share redemption obligor",
         "url": "https://www.clearstar.xyz/legal/terms-of-service.html"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

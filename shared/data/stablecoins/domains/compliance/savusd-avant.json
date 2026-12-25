@@ -15,7 +15,8 @@
         "label": "Avant: savUSD is a yield-bearing senior-tranche token received by staking avUSD",
         "url": "https://docs.avantprotocol.com/overview/core-tokens"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

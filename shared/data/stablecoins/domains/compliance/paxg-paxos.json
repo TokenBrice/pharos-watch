@@ -32,7 +32,8 @@
         "label": "ESMA interim EMT register, 2026-11-20 snapshot: Paxos Issuance Europe Oy (FIN-FSA) notified white papers are EUROe, eUSD and USDG only, none for PAXG",
         "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

@@ -843,17 +843,24 @@ describe("v10.19 frozen lender-book fact admission", () => {
     const prov = (await loadFreshMap(srcDb, clk)).provenanceById.get(id)!;
     expect(prov).toMatchObject({ lenderBookObservation: good, lenderBookLatestAttemptFailure: failed });
     const budget = POL.policy.semantic.backing.lenderCollateralBook.observationMaxAgeSec;
+    for (const age of [budget, budget + 1]) {
+      const at = meas.acquiredAtSec + age, retry = reid({ ...failed, acquiredAtSec: at }), rdb = mockD1(syncTbls(stored, fp));
+      await finSync(rdb, { ...comp, fetchedAt: at, metadata: { ...comp.metadata, lenderBookObservation: retry } }, { ...state, lastAttemptedAt: at, lastSuccessAt: at }, INF);
+      const rm = MetaSchema.parse(jp(storedBind(rdb)));
+      expect(rm.lenderBookObservation).toEqual(good);
+      expect(rm.lenderBookLatestAttemptFailure).toEqual(retry);
+    }
     const failDb = mockD1([{ match: "SELECT metadata, config_fingerprint FROM reserve_composition", rows: [], throwError: new Error("Prior book read unavailable") }]);
     await expect(finSync(failDb, comp, state, INF)).rejects.toThrow("Prior book read unavailable");
     expect(failDb.getHistory().every((e) => !e.sql.includes("INSERT INTO"))).toBe(true);
     for (const age of [100, budget, budget + 1]) {
       const bc = context(good, undefined, meas.acquiredAtSec + age), ctx = { ...bc, fixedInput: { ...bc.fixedInput, liveReserveProvenanceMap: { [id]: { ...prov, fetchedAt: bc.fixedInput.clockSec } } } };
       const fact = buildBook(ctx)!;
-      expect(okBook(fact)).toBe(true); expect(fact).toMatchObject({ observation: good, latestAttemptFailure: failed });
+      expect(okBook(fact)).toBe(true); expect(fact).toMatchObject({ observation: good, latestAttemptFailure: failed, ...(age > budget ? { ceilingOnly: true } : {}) });
       const compRes = compileIso(ctx.fixedInput, ctx.extension);
       expect(compRes.quarantines).toEqual([]);
       const ev = evRes(compRes.factSet.assets[0]!, { inheritedStablecoinBacking: usdcParent });
-      expect(ev.score).toBeCloseTo(age > budget ? 90 : origQ, 8);
+      expect(ev.score).toBeCloseTo(origQ, 8);
       expect(ev.contributions[0]!.factors!.find((f) => f.componentKey.endsWith(":latest-attempt"))).toMatchObject({ score: null, effectiveScoringWeight: 0, cause: "A", scoringDisposition: "excluded-pipeline" });
       expect(ctx.gaps.get(fact.latestAttemptStatus!.gapIds[0]!)!.causeProof).toMatchObject({ cause: "A", rejectionCode: reason, sourceGenerationId: failed.sourceGenerationId });
       if (age > budget) { expect(fact.status.observationState).toBe("stale"); expect(ctx.gaps.get(fact.status.gapIds[0]!)!.causeProof).toMatchObject({ cause: "A", rejectionCode: "stale" }); }
@@ -895,9 +902,9 @@ describe("v10.19 frozen lender-book fact admission", () => {
     }
   });
 
-  it.each([28_801, -1])("rejects stale/future source age %s without admitting partial quality", (age) => {
+  it.each([28_801, -1])("rejects stale/future source age %s without admitting live quality", (age) => {
     const ctx = context(book({ age })), fact = buildBook(ctx)!, reason = age > 0 ? "stale" : "future-dated", g = ctx.gaps.get(fact.status.gapIds[0]!)!;
-    expect(fact.collaterals).toEqual([]); expect(evalBook(fact, 90, POL)).toBeNull();
+    expect([fact.ceilingOnly, fact.collaterals.length, evalBook(fact, 90, POL)]).toEqual(age > 0 ? [true, 1, null] : [undefined, 0, null]);
     expect(g).toMatchObject({ causeProof: { cause: "A", rejectionCode: reason }, observationState: fact.status.observationState, message: expect.stringContaining(`reason=${reason}`) });
     const comp = compileIso(ctx.fixedInput, ctx.extension);
     expect(comp.quarantines).toEqual([]); expect(okSet(comp.factSet)).toBe(true);
@@ -910,7 +917,7 @@ describe("v10.19 frozen lender-book fact admission", () => {
     expect(fact.status.observationState).toBe(age === 28_800 ? "known" : "stale");
     expect(comp.quarantines).toEqual([]); expect(okSet(comp.factSet)).toBe(true);
     if (age === 28_800) expect(evalBook(fact, 90, POL)).not.toBeNull();
-    else { expect(fact.collaterals).toEqual([]); expect(evalBook(fact, 90, POL)).toBeNull(); expect(ctx.gaps.get(fact.status.gapIds[0]!)?.causeProof).toMatchObject({ cause: "A", rejectionCode: "stale" }); }
+    else { expect([fact.ceilingOnly, evalBook(fact, 90, POL)]).toEqual([true, null]); expect(ctx.gaps.get(fact.status.gapIds[0]!)?.causeProof).toMatchObject({ cause: "A", rejectionCode: "stale" }); }
   });
 
   it.each(["rpc-unavailable", "unreconciled", "incomplete-census", "zero-nav", "census-limit"] as const)("preserves producer reason %s while keeping independent denomination facts", (reason) => {

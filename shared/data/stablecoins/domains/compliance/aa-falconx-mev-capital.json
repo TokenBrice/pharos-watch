@@ -11,7 +11,8 @@
         "label": "Pareto integrator guide: variable tranche prices and accrued-interest valuation",
         "url": "https://docs.pareto.credit/developers/integrators/smart-contract/"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

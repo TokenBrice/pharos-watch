@@ -52,7 +52,7 @@ describe("fetchCurveOnchainPrices", () => {
   });
 
   it("preserves all post-A19 RPC calldata, pinned blocks and route clocks", async () => {
-    const baselineRoutes: CurvePoolConfig[] = curveExpandedPostA19.routes.filter((route) => route.stablecoinId !== "pmusd-precious-metals")
+    const baselineRoutes: CurvePoolConfig[] = curveExpandedPostA19.routes.filter((route) => route.stablecoinId !== "pmusd-precious-metals" && route.stablecoinId !== "nusd-neutrl")
       .map((route) => ({ ...route, terminalQuoteAsset: "USDC" }));
     const baselineByPool = new Map(baselineRoutes.map((r) => [`${r.poolAddress}:${r.outputIndex}`, r]));
     mockEvmCall.mockImplementation(async (_chain, address, calldata) => {

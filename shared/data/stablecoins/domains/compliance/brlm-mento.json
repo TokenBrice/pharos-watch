@@ -23,6 +23,7 @@
         "label": "Mento deployments (accessed 2026-11-20): StableTokenBRL 0xe8537a3d056Da446677B9E9d6c5dB704EaAb4787 on Celo mainnet",
         "url": "https://docs.mento.org/mento-v3/build/deployments/addresses.md"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   }
 }

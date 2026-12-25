@@ -11,7 +11,8 @@
         "label": "3Jane Terms of Use",
         "url": "https://www.3jane.xyz/pdf/terms-of-service.pdf"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

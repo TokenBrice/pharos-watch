@@ -31,7 +31,8 @@
         "label": "Paxos MiCA compliance page: Paxos Issuance Europe Oy (PIE) named as USDG issuer",
         "url": "https://www.paxos.com/eu"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",
