@@ -892,7 +892,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At Arbitrum block 535795316, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On Arbitrum the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On Arbitrum the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers itself, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-22",
         "observedBlock": 535795316,
@@ -957,7 +957,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At Ink block 64479269, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On Ink the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On Ink the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers itself, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-22",
         "observedBlock": 64479269,
@@ -1022,7 +1022,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At X Layer block 79208651, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On X Layer the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On X Layer the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers itself, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-22",
         "observedBlock": 79208651,
@@ -1087,7 +1087,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At Robinhood Chain block 144428951, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On Robinhood Chain the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On Robinhood Chain the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers itself, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-22",
         "observedBlock": 144428951,
@@ -1152,7 +1152,7 @@
         "routeChecks": {
           "signingModel": "Bridge mint on a destination chain needs one signature from witness EOA 0x800ac3242a6bacfca4b510be2cc6a156f9c28025 and one from attestor EOA 0x531f8a5df301199c1a307fdf0353335f0295bfea.",
           "rateLimits": "At Mantle block 104923700, the messenger had a 300,000,000 USDG rolling capacity with a 3,472 USDG-per-second refill, allowAnyMintAndBurnAddress=true.",
-          "pausersAdminsUpgraders": "On Mantle the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint a manager who appoints new witness and attestor signers, without delay. That EOA also holds PAUSE_ROLE."
+          "pausersAdminsUpgraders": "On Mantle the default admin is EOA 0x3af3e85f4f97de7ad0f000b724fb77fe5ffc024b itself, so that one key can upgrade the messenger immediately, or appoint new witness and attestor signers itself, without delay. That EOA also holds PAUSE_ROLE."
         },
         "observedAt": "2026-12-22",
         "observedBlock": 104923700,
