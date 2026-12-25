@@ -291,6 +291,8 @@ describe("bridge outsider reach guards", () => {
     const at = Date.parse("2026-12-25") / 1000;
     expect(nativeBridgesWithoutReach(usdg.id, usdg.bridgeRouteRisk, at)).toEqual([]);
     expect(nativeBridgesWithoutReach(usdg.id, usdg.bridgeRouteRisk, at + 91 * 86_400).length).toBeGreaterThan(0);
+    const { routes } = TRACKED_META_BY_ID.get("ceur-celo")!.bridgeRouteRisk!;
+    expect(nativeBridgesWithoutReach("ceur-celo", { routes }, at)[0]).toContain("protocol:wormhole on celo:");
   });
 });
 

@@ -140,18 +140,27 @@ const canMintOrRelease = (control: BridgeRouteControl) =>
 /** A pool can be recorded under its owner, which has the reading but not the capability. */
 export const reachesSupply = (control: BridgeRouteControl): boolean => canMintOrRelease(control) || control.outsiderReach !== undefined;
 
-/** Bridge controls that can mint or release on a coin's native chains and have no current record. */
+/** Bridges that can mint or release on a coin's native chains and have no current record, or no control at all. */
 export function nativeBridgesWithoutReach(
   assetId: string,
   profile: Pick<BridgeRouteRiskProfile, "routes" | "controls"> | undefined,
   clockSec: number,
 ): string[] {
-  const nativeIds = new Set((profile?.routes ?? []).filter((route) => route.routeClass === "native")
-    .map((route) => normalizeDeploymentId(`${route.destinationChain}:${route.contractAddress}`)));
-  return (profile?.controls ?? []).filter(reachesSupply).flatMap((control) =>
-    control.routeRefs.map(normalizeDeploymentId)
+  const native = (profile?.routes ?? []).filter((route) => route.routeClass === "native")
+    .map((route) => ({ route, id: normalizeDeploymentId(`${route.destinationChain}:${route.contractAddress}`) }));
+  const nativeIds = new Set(native.map(({ id }) => id));
+  const reaching = (profile?.controls ?? []).filter(reachesSupply);
+  const networks = (keys: readonly string[] | undefined) => [...new Set((keys ?? []).flatMap((key) => sharedBridgeNetwork(key) ?? []))];
+  return [
+    ...reaching.flatMap((control) => control.routeRefs.map(normalizeDeploymentId)
       .filter((ref) => nativeIds.has(ref) && !currentOutsiderReach(assetId, control, ref, clockSec))
-      .map((ref) => `${control.id} on ${ref}`));
+      .map((ref) => `${control.id} on ${ref}`)),
+    // A route that names a shared network needs a control that says what the network can mint there.
+    ...native.flatMap(({ route, id }) => networks(route.failureDomainKeys)
+      .filter((network) => !reaching.some((control) => control.routeRefs.some((ref) => normalizeDeploymentId(ref) === id) &&
+        networks(control.failureDomainKeys).includes(network)))
+      .map((network) => `${network} on ${id}`)),
+  ];
 }
 
 interface OutsiderReach {
