@@ -10,6 +10,7 @@ import {
   PEG_SCORE_LOOKBACK_SEC,
   computeKeptPenaltyPegScore,
   computePremiumWeightedPegScore,
+  lastPricedAtSec,
 } from "../peg-score";
 import { DAY_SECONDS as DAY } from "../time-constants";
 import { deriveV9WindowedPegScore } from "../safety-score-v9/formula";
@@ -555,15 +556,19 @@ describe("computePremiumWeightedPegScore", () => {
   });
 
   it("stops the fading of recorded depegs at the last price", () => {
-    const events = [closed(300, 270, -900)], lastPrice = ago(10);
-    const kept = (now: number, lastPriceSec?: number) => computeKeptPenaltyPegScore(events, START, now, 0.25, undefined, lastPriceSec);
-    const pegScore = computePremiumWeightedPegScore(events, START, lastPrice, 0.25)!;
-    for (const days of [0, 90, 1_200]) expect(kept(ago(-days), lastPrice)).toEqual({ pegScore, sinceSec: lastPrice });
-    expect(computePremiumWeightedPegScore(events, START, ago(-1_200), 0.25)).toBeGreaterThan(pegScore);
+    const weightedAt = (list: DepegEvent[], now: number) => computePremiumWeightedPegScore(list, now - PEG_SCORE_LOOKBACK_SEC, now, 0.25)!;
+    // The older event has left today's four years, but not those of the last price.
+    const events = [closed(300, 270, -900)], sec = ago(10), window = [...events, closed(1_500, 1_465, -4_000)], start = (now: number) => now - PEG_SCORE_LOOKBACK_SEC;
+    const kept = (now: number, lastPriced?: Parameters<typeof computeKeptPenaltyPegScore>[5]) => computeKeptPenaltyPegScore(events, start(now), now, 0.25, undefined, lastPriced);
+    const pegScore = weightedAt(window, sec);
+    for (const days of [0, 90, 1_100]) {
+      expect(kept(ago(-days), { sec, events: window, trackingStartSec: start(sec) })).toEqual({ pegScore, sinceSec: sec });
+      expect(weightedAt(events, ago(-days))).toBeGreaterThan(pegScore);
+    }
     expect(kept(P_NOW)).toBeNull();
+    expect(kept(P_NOW, { sec, events: [], trackingStartSec: START })).toBeNull();
     // An event's own dates were priced too.
-    expect(kept(P_NOW, 0)).toMatchObject({ sinceSec: ago(270) });
-    expect(computeKeptPenaltyPegScore([], START, P_NOW, 0.25, undefined, lastPrice)).toBeNull();
+    expect([0, sec, P_NOW + 1].map((price) => lastPricedAtSec(events, P_NOW, price))).toEqual([ago(270), sec, P_NOW]);
   });
 
   it("returns null exactly when the public score is null", () => {

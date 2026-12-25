@@ -396,10 +396,17 @@ export function computePremiumWeightedPegScore(
   return computePegScoreCore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency).premiumWeightedPegScore;
 }
 
+/** When a coin without a price was last priced. The dates of an event were priced too, also where the cached price carries an earlier source clock. */
+export function lastPricedAtSec(events: DepegEvent[], nowSec: number, lastPriceSec: number): number {
+  return Math.min(nowSec, events.reduce((last, event) => Math.max(
+    last, event.startedAt, event.endedAt ?? 0, event.priceCoverage?.lastTrustedObservationAt ?? 0), lastPriceSec));
+}
+
 /**
  * The same Safety peg input while prices are missing. An open depeg without a trusted price keeps its last active penalty
- * until a trusted price returns or the event closes (DEC-20261225-1). A coin with no price at all since `lastPriceSec` is
- * scored as of that time, so its recorded depegs stop fading too (DEC-20261225-2). Null when nothing is kept.
+ * until a trusted price returns or the event closes (DEC-20261225-1). A coin with no price at all is scored as of its last
+ * one, on the lookback window of that time (`lastPriced`), so its recorded depegs neither fade nor leave (DEC-20261225-2).
+ * Null when nothing is kept.
  */
 export function computeKeptPenaltyPegScore(
   events: DepegEvent[],
@@ -407,17 +414,14 @@ export function computeKeptPenaltyPegScore(
   nowSec: number,
   premiumWeight: number,
   pegCurrency?: string,
-  lastPriceSec?: number,
+  lastPriced?: { sec: number; events: DepegEvent[]; trackingStartSec: number | null },
 ): { pegScore: number; sinceSec: number } | null {
-  const unpriced = lastPriceSec !== undefined && events.some(isScoredPegEvent);
+  const unpriced = lastPriced?.events.some(isScoredPegEvent) ? lastPriced : null;
   if (!unpriced && !events.some((event) => event.endedAt === null)) return null;
   const kept = computePegScoreCore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency, true);
   if (unpriced && kept.premiumWeightedPegScore !== null) {
-    // The dates of an event were priced as well, also where the cached price carries an earlier source clock.
-    const lastSec = Math.min(nowSec, events.reduce((last, event) => Math.max(
-      last, event.startedAt, event.endedAt ?? 0, event.priceCoverage?.lastTrustedObservationAt ?? 0), lastPriceSec));
-    const pegScore = computePegScoreCore(events, trackingStartSec, lastSec, premiumWeight, pegCurrency, true).premiumWeightedPegScore;
-    if (pegScore !== null && pegScore <= kept.premiumWeightedPegScore) return { pegScore, sinceSec: kept.penaltyKeptSinceSec ?? lastSec };
+    const pegScore = computePegScoreCore(unpriced.events, unpriced.trackingStartSec, unpriced.sec, premiumWeight, pegCurrency, true).premiumWeightedPegScore;
+    if (pegScore !== null && pegScore <= kept.premiumWeightedPegScore) return { pegScore, sinceSec: kept.penaltyKeptSinceSec ?? unpriced.sec };
   }
   if (kept.penaltyKeptSinceSec === null || kept.premiumWeightedPegScore === null ||
       kept.premiumWeightedPegScore === computePremiumWeightedPegScore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency)) return null;

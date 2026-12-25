@@ -78,6 +78,8 @@ export interface PegAnalyticsSnapshot {
   admittedPegById: Map<string, { admission: ReferenceAdmission; deviationBps: number | null; reference: PegSummaryCoin["pegReference"] }>;
   lastAffectedAtById: Map<string, number | null>;
   lastUncertainAffectedAtById?: Map<string, number>;
+  /** Where the peg history of a coin begins before the lookback cap; null when only its events date it. */
+  trackingAnchorById?: Map<string, number | null>;
 }
 
 function openIncidentPriority(tier: OpenIncidentTier | null): number {
@@ -211,12 +213,12 @@ function resolveTrackingAnchor(
   events: DepegEvent[],
   firstObservedAtSec: number | undefined,
   fourYearsAgoSec: number,
-): { trackingStart: number | null; coverage: PegHistoryCoverage | null } {
+): { anchor: number | null; trackingStart: number | null; coverage: PegHistoryCoverage | null } {
   const auditedCoverageStart = parseAuditedCoverageStartSec(meta.pegScoreCoverage?.startDate);
   const launchStart = parseLaunchDateSec(meta.launchDate);
   const anchor = auditedCoverageStart ?? launchStart ?? firstObservedAtSec ?? null;
   const trackingStart = coinTrackingStart(events, fourYearsAgoSec, anchor);
-  if (trackingStart == null) return { trackingStart: null, coverage: null };
+  if (trackingStart == null) return { anchor, trackingStart: null, coverage: null };
 
   const source: PegHistoryCoverage["source"] = auditedCoverageStart != null
     ? "audited-replay"
@@ -227,6 +229,7 @@ function resolveTrackingAnchor(
         : "first-event";
 
   return {
+    anchor,
     trackingStart,
     coverage: {
       startedAt: trackingStart,
@@ -391,6 +394,7 @@ export async function derivePegAnalyticsSnapshot(
   const admittedPegById: PegAnalyticsSnapshot["admittedPegById"] = new Map();
   const lastAffectedAtById = new Map<string, number | null>();
   const lastUncertainAffectedAtById = new Map<string, number>();
+  const trackingAnchorById = new Map<string, number | null>();
   for (const meta of WORKER_ACTIVE_STABLECOINS) {
     if (!includeNavTokens && meta.flags.navToken) continue;
 
@@ -418,12 +422,13 @@ export async function derivePegAnalyticsSnapshot(
       currentSupplyUnavailable: !meta.flags.navToken,
     };
 
-    const { trackingStart, coverage: historyCoverage } = resolveTrackingAnchor(
+    const { anchor, trackingStart, coverage: historyCoverage } = resolveTrackingAnchor(
       meta,
       events,
       firstSeenMap.get(meta.id),
       trackingFallbackStart,
     );
+    trackingAnchorById.set(meta.id, anchor);
     const scoreResult = meta.flags.navToken
       ? { ...NULL_PEG_SCORE_RESULT }
       : computePegScore(events, trackingStart, nowSec, meta.flags.pegCurrency);
@@ -529,5 +534,6 @@ export async function derivePegAnalyticsSnapshot(
     legacyFxReferenceIds,
     lastAffectedAtById,
     lastUncertainAffectedAtById,
+    trackingAnchorById,
   };
 }
