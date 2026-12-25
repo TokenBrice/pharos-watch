@@ -982,6 +982,9 @@ describe("Safety Score v9 public projection", () => {
     const c = resolveW(pc(i));
     expect(c.evidence.reasons).toEqual([{ code, path: "peg", message: "No trusted price since Oct 14, 2026, so the open depeg keeps its last penalty." }]);
     expect(c.reasonCodes).toContain(code);
+    const held = rfx("held-exit");
+    held.exit = { ...held.exit!, priorVerifiedEmptyExitCeiling: { scoreCeiling: 27, verifiedAtSec: Date.UTC(2026, 9, 14) / 1000, sourceGenerationId: "dex:g1", inputMissingAtSec: 1 } };
+    expect(resolveW(pc(held)).evidence.reasons).toMatchObject([{ path: "exit:held", message: expect.stringContaining("The exit result of Oct 14, 2026 stays until") }]);
   });
 
   it("rejects conflicting renderings but publishes distinct paths for the same reason code", () => {

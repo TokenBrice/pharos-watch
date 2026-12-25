@@ -1765,7 +1765,9 @@ const V9AssetFactsBaseFields = {
     scoreCeiling: z.number().finite().min(0).max(100),
     verifiedAtSec: UnixSecondsSchema,
     sourceGenerationId: CanonicalTextSchema,
-    maxAgeSec: z.number().int().positive(),
+    // v10.73: absent while the hold waits for a missing input instead of a time limit.
+    maxAgeSec: z.number().int().positive().optional(),
+    inputMissingAtSec: UnixSecondsSchema.optional(),
   }).strict().optional(),
   exitRoutes: canonicalArrayBy(V9ExitRouteFactV2Schema, (route) => route.routeKey),
   controlStatus: V9FactStatusV2Schema,

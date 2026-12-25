@@ -98,8 +98,8 @@ function currentInputHealth(): V9PublicationInputHealth {
   };
 }
 
-function producerFailedCard(args: { id?: string; score: number | null; grade: SafetyScoreV9CurrentResponse["cards"][number]["grade"] }) {
-  return makeWorkerV9Card({ id: args.id ?? "alpha", score: null, grade: null, ratingStatus: "pipeline-gap" });
+function producerFailedCard(id = "alpha") {
+  return makeWorkerV9Card({ id, score: null, grade: null, ratingStatus: "pipeline-gap" });
 }
 
 describe("Safety Score V9 publication assessment", () => {
@@ -159,7 +159,7 @@ describe("Safety Score V9 publication assessment", () => {
     const input = { inputHealth: currentInputHealth(), acceptedPublication: null, coverageFloors: [], expiredMeasuredExitAssetIds: expired };
     // Detection without quarantine fails closed rather than publishing the stale rating.
     expect(() => assessV9Publication({ ...input, candidate: publication })).toThrow("alpha is not quarantined");
-    const quarantined = candidate([producerFailedCard({ id: "alpha", score: null, grade: null }), ...publication.cards.slice(1)]);
+    const quarantined = candidate([producerFailedCard(), ...publication.cards.slice(1)]);
     expect(assessV9Publication({
       ...input, candidate: quarantined, quarantinedAssetIds: ["alpha"], quarantineAffectedAssetIds: ["alpha"],
     })).toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["alpha"] });
@@ -180,7 +180,7 @@ describe("Safety Score V9 publication assessment", () => {
       observationWindowEndedAt: clockSec, freshnessMaxSec: 10_800,
     };
     expect(first).toEqual({ assetIds: ["alpha"], witnessesByAssetId: { alpha: [witness] } });
-    const stubbed = candidate([producerFailedCard({ id: "alpha", score: null, grade: null }), ...publication.cards.slice(1)]);
+    const stubbed = candidate([producerFailedCard(), ...publication.cards.slice(1)]);
     const baseline = buildSafetyScoreV9AcceptedPublicationBaseline(stubbed, first.witnessesByAssetId);
 
     // Next cycle: an alternate route is selected and the stale former route is
@@ -208,7 +208,7 @@ describe("Safety Score V9 publication assessment", () => {
   it("validates retained witnesses against the baseline cohort and chronology", () => {
     const { card, clockSec } = measuredHistoryFixture();
     const publication = candidate([card, makeWorkerV9Card({ id: "beta" })]);
-    const stubbed = candidate([producerFailedCard({ id: "alpha", score: null, grade: null }), makeWorkerV9Card({ id: "beta" })]);
+    const stubbed = candidate([producerFailedCard(), makeWorkerV9Card({ id: "beta" })]);
     const witness = { routeId: "route", dexGenerationId: "dex-liquidity-1", observationWindowEndedAt: clockSec, freshnessMaxSec: 10_800 };
     const parse = (value: unknown) => AcceptedPublicationBaselineSchema.safeParse(value).success;
     expect(parse(buildSafetyScoreV9AcceptedPublicationBaseline(stubbed, { alpha: [witness] }))).toBe(true);
@@ -271,7 +271,7 @@ describe("Safety Score V9 publication assessment", () => {
     const baseline = buildSafetyScoreV9AcceptedPublicationBaseline(publication);
     fixedInput.clockSec = clockSec + 10_801;
     fixedInput.dexGenerationId = "dex-liquidity-next";
-    publication.cards[0] = producerFailedCard({ id: "alpha", score: null, grade: null });
+    publication.cards[0] = producerFailedCard();
     const expired = expiredMeasuredExitAssetIds(fixedInput, publication, baseline);
     expect(expired).toEqual(["alpha"]);
     expect(assessV9Publication({
@@ -294,7 +294,7 @@ describe("Safety Score V9 publication assessment", () => {
     fixedInput.clockSec += 10_801;
     const health = currentInputHealth();
     health.dex.state = "stale";
-    publication.cards[0] = producerFailedCard({ id: "alpha", score: null, grade: null });
+    publication.cards[0] = producerFailedCard();
     // Whole-source staleness remains a global hold beside the asset-local quarantine.
     expect(assessV9Publication({
       inputHealth: health, candidate: publication, acceptedPublication: null, coverageFloors: [],
@@ -331,67 +331,21 @@ describe("Safety Score V9 publication assessment", () => {
   });
 
   it.each([
-    ["dex-stale", { dex: { state: "stale" as const } }],
-    ["dex-unavailable", { dex: { state: "unavailable" as const } }],
-    [
-      "redemption-stale",
-      { redemption: { state: "stale" as const } },
-    ],
-    [
-      "redemption-unavailable",
-      { redemption: { state: "unavailable" as const } },
-    ],
-    [
-      "live-reserves-unavailable",
-      { liveReserves: { state: "unavailable" as const, coverageRatio: null } },
-    ],
-  ] as Array<
-    [
-      string,
-      {
-        dex?: { state: "stale" | "unavailable" };
-        redemption?: { state: "stale" | "unavailable" };
-        liveReserves?: { state: "unavailable"; coverageRatio: null };
-      },
-    ]
-  >)("holds a known global input failure: %s", (code, patch) => {
+    ["dex-stale", "dex", "stale"], ["dex-unavailable", "dex", "unavailable"],
+    ["redemption-stale", "redemption", "stale"], ["redemption-unavailable", "redemption", "unavailable"],
+    ["live-reserves-unavailable", "liveReserves", "unavailable"],
+  ] as const)("holds a known global input failure: %s", (code, input, state) => {
     const health = currentInputHealth();
-    const inputHealth = {
-      ...health,
-      ...(patch.dex
-        ? { dex: { ...health.dex, ...patch.dex } }
-        : {}),
-      ...(patch.redemption
-        ? { redemption: { ...health.redemption, ...patch.redemption } }
-        : {}),
-      ...(patch.liveReserves
-        ? { liveReserves: patch.liveReserves }
-        : {}),
-    };
-    expect(
-      assessV9Publication({
-        inputHealth,
-        candidate: candidate(),
-        acceptedPublication: acceptedPublication(),
-        coverageFloors: [],
-      }),
-    ).toMatchObject({
-      decision: "hold",
-      reasons: [{ code }],
-    });
+    Object.assign(health[input], { state }, input === "liveReserves" ? { coverageRatio: null } : {});
+    expect(assessV9Publication({ ...plainInput(), acceptedPublication: acceptedPublication(), inputHealth: health }))
+      .toMatchObject({ decision: "hold", reasons: [{ code }] });
   });
 
   it("holds fulfilled live-reserve coverage below the calibrated 60% floor", () => {
-    const assess = (coverageRatio: number) =>
-      assessV9Publication({
-        inputHealth: {
-          ...currentInputHealth(),
-          liveReserves: { state: "available", coverageRatio },
-        },
-        candidate: candidate(),
-        acceptedPublication: acceptedPublication(),
-        coverageFloors: [],
-      });
+    const assess = (coverageRatio: number) => assessV9Publication({
+      ...plainInput(), acceptedPublication: acceptedPublication(),
+      inputHealth: { ...currentInputHealth(), liveReserves: { state: "available", coverageRatio } },
+    });
 
     // Production baseline 2026-09-17: 173/212 admitted (0.816).
     expect(assess(0.816).decision).toBe("publish");
@@ -412,124 +366,38 @@ describe("Safety Score V9 publication assessment", () => {
   });
 
   it("does not hold non-applicable redemption or unrelated cron failures", () => {
-    expect(
-      assessV9Publication({
-        inputHealth: {
-          ...currentInputHealth(),
-          redemption: {
-            state: "not-applicable",
-            generationId: null,
-            updatedAtSec: null,
-          },
-        },
-        candidate: candidate(),
-        acceptedPublication: acceptedPublication(),
-        coverageFloors: [],
-      }),
-    ).toEqual({
-      decision: "publish",
-      reasons: [],
-      affectedAssetIds: [],
-    });
+    expect(assessV9Publication({
+      ...plainInput(), acceptedPublication: acceptedPublication(),
+      inputHealth: { ...currentInputHealth(), redemption: { state: "not-applicable", generationId: null, updatedAtSec: null } },
+    })).toEqual({ decision: "publish", reasons: [], affectedAssetIds: [] });
   });
 
   it("holds the existing active-result and rateability coverage floors", () => {
-    const result = assessV9Publication({
-      inputHealth: currentInputHealth(),
-      candidate: candidate(),
-      acceptedPublication: acceptedPublication(),
+    expect(assessV9Publication({
+      ...plainInput(), acceptedPublication: acceptedPublication(),
       coverageFloors: [
-        {
-          id: "active-result-count",
-          status: "fail",
-          observed: 0,
-          required: "= 1",
-          detail: "missing result",
-        },
-        {
-          id: "minimum-rateable-assets",
-          status: "fail",
-          observed: 0,
-          required: ">= 1",
-          detail: "below floor",
-        },
+        { id: "active-result-count", status: "fail", observed: 0, required: "= 1", detail: "missing result" },
+        { id: "minimum-rateable-assets", status: "fail", observed: 0, required: ">= 1", detail: "below floor" },
       ],
-    });
-    expect(result).toMatchObject({
-      decision: "hold",
-      reasons: [
-        {
-          code: "coverage-floor-failed",
-          floorIds: [
-            "active-result-count",
-            "minimum-rateable-assets",
-          ],
-        },
-      ],
+    })).toMatchObject({
+      decision: "hold", reasons: [{ code: "coverage-floor-failed", floorIds: ["active-result-count", "minimum-rateable-assets"] }],
     });
   });
 
-
   it("counts direct quarantines without relying on a previous scoring identity", () => {
-    const cards = Array.from({ length: 10 }, (_, index) =>
-      index === 0
-        ? producerFailedCard({
-            id: `asset-${index}`,
-            score: null,
-            grade: "NR",
-          })
-        : makeWorkerV9Card({
-            id: `asset-${index}`,
-            score: 80,
-            grade: "A-",
-          }),
-    );
-    const accepted = candidate(
-      cards.map((card) =>
-        makeWorkerV9Card({
-          id: card.id,
-          score: 80,
-          grade: "A-",
-        }),
-      ),
-    );
+    const healthy = Array.from({ length: 10 }, (_, index) => makeWorkerV9Card({ id: `asset-${index}`, score: 80, grade: "A-" }));
+    const accepted = candidate(healthy);
     accepted.evaluationBuildDigest = digest("9");
+    const cards = [producerFailedCard("asset-0"), ...healthy.slice(1)];
+
+    expect(assessV9Publication({ ...plainInput(), candidate: candidate(cards), acceptedPublication: null, quarantinedAssetIds: ["asset-0"] }))
+      .toEqual({ decision: "publish", reasons: [], affectedAssetIds: ["asset-0"] });
 
     expect(
       assessV9Publication({
-        inputHealth: currentInputHealth(),
-        candidate: candidate(cards),
-        acceptedPublication: null,
-        coverageFloors: [],
-        quarantinedAssetIds: ["asset-0"],
-      }),
-    ).toEqual({
-      decision: "publish",
-      reasons: [],
-      affectedAssetIds: ["asset-0"],
-    });
-
-    expect(
-      assessV9Publication({
-        inputHealth: currentInputHealth(),
-        candidate: candidate(
-          cards.map((card, index) =>
-            index === 1
-              ? producerFailedCard({
-                  id: card.id,
-                  score: null,
-                  grade: "NR",
-                })
-              : card,
-          ),
-        ),
+        ...plainInput(), candidate: candidate([cards[0]!, producerFailedCard("asset-1"), ...cards.slice(2)]),
         acceptedPublication: acceptedPublication(accepted),
-        coverageFloors: [],
-        quarantinedAssetIds: ["asset-0"],
-        quarantineAffectedAssetIds: [
-          "asset-0",
-          "asset-1",
-        ],
+        quarantinedAssetIds: ["asset-0"], quarantineAffectedAssetIds: ["asset-0", "asset-1"],
       }),
     ).toEqual({
       decision: "hold",
@@ -546,7 +414,7 @@ describe("Safety Score V9 publication assessment", () => {
     const directIds = ids.slice(0, 39);
     const affectedIds = ids.slice(0, 59);
     const publication = candidate(ids.map((id, index) => index < 59
-      ? producerFailedCard({ id, score: null, grade: null })
+      ? producerFailedCard(id)
       : makeWorkerV9Card({ id, score: 80, grade: "A-" })));
     const input = {
       inputHealth: currentInputHealth(),
@@ -593,7 +461,7 @@ describe("Safety Score V9 publication assessment", () => {
     { ratingStatus: "pipeline-gap", score: null, grade: "NR" },
   ] satisfies Array<Partial<SafetyScoreV9CurrentResponse["cards"][number]>>)(
     "rejects a quarantine that is not a null-score/null-grade technical gap: %j", patch => {
-      const card = producerFailedCard({ id: "alpha", score: null, grade: null });
+      const card = producerFailedCard();
       const input = {
         inputHealth: currentInputHealth(), candidate: candidate(card),
         acceptedPublication: null, coverageFloors: [], quarantinedAssetIds: ["alpha"],
@@ -609,7 +477,7 @@ describe("Safety Score V9 publication assessment", () => {
     { affected: [] },
   ])("rejects an incomplete or foreign quarantine-impact census: %j", ({ affected }) => {
     const cards = [
-      producerFailedCard({ id: "alpha", score: null, grade: null }),
+      producerFailedCard(),
       ...Array.from({ length: 9 }, (_, index) => makeWorkerV9Card({ id: `healthy-${index}` })),
     ];
     const input = {
@@ -626,51 +494,27 @@ describe("Safety Score V9 publication assessment", () => {
 
   it("populates, carries across unavailable runs up to 48h, expires, clears, and validates verifiedEmptyExitByAssetId (v10.50)", () => {
     const t0 = 1_700_000_000;
-    const verifiedEmptyCard = (id: string) => {
+    const exitCard = (id: string, score: 0 | null) => {
       const card = makeWorkerV9Card({ id, score: 18, grade: "F" });
       card.pillars.exit = {
-        ...card.pillars.exit,
-        score: 0,
-        aggregationDisposition: "included",
-        reasons: [{ code: "no-viable-exit-path", message: "No viable exit path", path: "exit:no-viable-exit-path", cause: "D", causeGapRefs: [] }],
+        ...card.pillars.exit, score, aggregationDisposition: score === 0 ? "included" : "unavailable",
+        reasons: [score === 0
+          ? { code: "no-viable-exit-path", message: "No viable exit path", path: "exit:no-viable-exit-path", cause: "D", causeGapRefs: [] }
+          : { code: "missing-runtime-route-evidence", message: "No exact DEX route", path: "exit:missing-runtime-route-evidence", cause: "U", causeGapRefs: [] }],
       };
       card.breakdowns!.exit = {
-        ...card.breakdowns!.exit,
-        evaluatedScore: 0,
-        publishedScore: 0,
-        primaryRoute: null,
-        diversification: null,
-        alternatives: [],
+        ...card.breakdowns!.exit, evaluatedScore: score, publishedScore: score, primaryRoute: null, diversification: null, alternatives: [],
       };
       return card;
     };
-    const unavailableExitCard = (id: string) => {
-      const card = makeWorkerV9Card({ id, score: 18, grade: "F" });
-      card.pillars.exit = {
-        ...card.pillars.exit,
-        score: null,
-        aggregationDisposition: "unavailable",
-        reasons: [{ code: "missing-runtime-route-evidence", message: "No exact DEX route", path: "exit:missing-runtime-route-evidence", cause: "U", causeGapRefs: [] }],
-      };
-      card.breakdowns!.exit = {
-        ...card.breakdowns!.exit,
-        evaluatedScore: null,
-        publishedScore: null,
-        primaryRoute: null,
-        diversification: null,
-        alternatives: [],
-      };
-      return card;
-    };
+    const publicationAt = (cards: Parameters<typeof candidate>[0], age: number, name: string) => ({
+      ...candidate(cards), sourceGenerations: { registry: "registry:test", dex: `dex-liquidity-${t0 + age}` },
+      asOfSec: t0 + age, publishedAtSec: t0 + age + 30, publicationGenerationId: `report-cards:v9:v1:${name}`,
+    });
+    const beta = makeWorkerV9Card({ id: "beta", score: 80, grade: "A-" });
 
-    const pub0 = {
-      ...candidate([verifiedEmptyCard("alpha"), makeWorkerV9Card({ id: "beta", score: 80, grade: "A-" }), verifiedEmptyCard("gamma")]),
-      sourceGenerations: { registry: "registry:test", dex: "dex-liquidity-1700000000" },
-      asOfSec: t0,
-      publishedAtSec: t0 + 30,
-      publicationGenerationId: "report-cards:v9:v1:pub0",
-    };
-    const baseline0 = AcceptedPublicationBaselineSchema.parse(buildSafetyScoreV9AcceptedPublicationBaseline(pub0));
+    const baseline0 = AcceptedPublicationBaselineSchema.parse(buildSafetyScoreV9AcceptedPublicationBaseline(
+      publicationAt([exitCard("alpha", 0), beta, exitCard("gamma", 0)], 0, "pub0")));
     expect(Object.keys(baseline0.verifiedEmptyExitByAssetId ?? {})).toEqual(["alpha", "gamma"]);
     expect(baseline0.verifiedEmptyExitByAssetId).toEqual({
       alpha: { verifiedAtSec: t0, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:pub0" },
@@ -678,13 +522,7 @@ describe("Safety Score V9 publication assessment", () => {
     });
 
     // Intermediate unavailable run within 48h preserves original verifiedAtSec; positive route on gamma clears gamma immediately.
-    const pub1 = {
-      ...candidate([unavailableExitCard("alpha"), makeWorkerV9Card({ id: "beta", score: 80, grade: "A-" }), makeWorkerV9Card({ id: "gamma", score: 75, grade: "B+" })]),
-      sourceGenerations: { registry: "registry:test", dex: "dex-liquidity-1700003600" },
-      asOfSec: t0 + 3_600,
-      publishedAtSec: t0 + 3_630,
-      publicationGenerationId: "report-cards:v9:v1:pub1",
-    };
+    const pub1 = publicationAt([exitCard("alpha", null), beta, makeWorkerV9Card({ id: "gamma", score: 75, grade: "B+" })], 3_600, "pub1");
     const baseline1 = AcceptedPublicationBaselineSchema.parse(
       buildSafetyScoreV9AcceptedPublicationBaseline(pub1, {}, {
         priorVerifiedEmptyExitByAssetId: baseline0.verifiedEmptyExitByAssetId,
@@ -695,7 +533,7 @@ describe("Safety Score V9 publication assessment", () => {
       alpha: { verifiedAtSec: t0, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:pub0" },
     });
     // An included alternative is a positive route even without a primary, so nothing is carried.
-    const alternativeCard = unavailableExitCard("alpha");
+    const alternativeCard = exitCard("alpha", null);
     alternativeCard.breakdowns!.exit.alternatives = [{
       key: "dex:alt", routeId: "alt", lane: "dex", label: "Backup", routeFamily: "dex-amm", score: 40, included: true, exclusionReason: null,
     }] as never;
@@ -704,15 +542,8 @@ describe("Safety Score V9 publication assessment", () => {
     }).verifiedEmptyExitByAssetId).toBeUndefined();
 
     // Past 48h window, carried witness expires.
-    const pubExpired = {
-      ...candidate([unavailableExitCard("alpha")]),
-      sourceGenerations: { registry: "registry:test", dex: "dex-liquidity-1700172801" },
-      asOfSec: t0 + 172_801,
-      publishedAtSec: t0 + 172_831,
-      publicationGenerationId: "report-cards:v9:v1:pubExpired",
-    };
     const baselineExpired = AcceptedPublicationBaselineSchema.parse(
-      buildSafetyScoreV9AcceptedPublicationBaseline(pubExpired, {}, {
+      buildSafetyScoreV9AcceptedPublicationBaseline(publicationAt([exitCard("alpha", null)], 172_801, "pubExpired"), {}, {
         priorVerifiedEmptyExitByAssetId: baseline1.verifiedEmptyExitByAssetId,
         verifiedEmptyCarryMaxAgeSec: 172_800,
       }),
@@ -720,25 +551,10 @@ describe("Safety Score V9 publication assessment", () => {
     expect(baselineExpired.verifiedEmptyExitByAssetId).toBeUndefined();
 
     // Schema rejects unsorted keys, unknown asset IDs, and future verifiedAtSec.
-    expect(AcceptedPublicationBaselineSchema.safeParse({
-      ...baseline0,
-      verifiedEmptyExitByAssetId: {
-        gamma: baseline0.verifiedEmptyExitByAssetId!.gamma,
-        alpha: baseline0.verifiedEmptyExitByAssetId!.alpha,
-      },
-    }).success).toBe(false);
-    expect(AcceptedPublicationBaselineSchema.safeParse({
-      ...baseline0,
-      verifiedEmptyExitByAssetId: {
-        unknown: baseline0.verifiedEmptyExitByAssetId!.alpha,
-      },
-    }).success).toBe(false);
-    expect(AcceptedPublicationBaselineSchema.safeParse({
-      ...baseline0,
-      verifiedEmptyExitByAssetId: {
-        alpha: { ...baseline0.verifiedEmptyExitByAssetId!.alpha, verifiedAtSec: baseline0.publishedAtSec + 1 },
-      },
-    }).success).toBe(false);
+    const { alpha, gamma } = baseline0.verifiedEmptyExitByAssetId!;
+    for (const verifiedEmptyExitByAssetId of [
+      { gamma, alpha }, { unknown: alpha }, { alpha: { ...alpha, verifiedAtSec: baseline0.publishedAtSec + 1 } },
+    ]) expect(AcceptedPublicationBaselineSchema.safeParse({ ...baseline0, verifiedEmptyExitByAssetId }).success).toBe(false);
   });
 
   it("handles ungraded tokenized funds in exit expiry, cardDeteriorated exemption, and verified-empty Exit carry", () => {
@@ -806,6 +622,13 @@ describe("Safety Score V9 publication assessment", () => {
       }),
     );
     expect(fundBaseClear.verifiedEmptyExitByAssetId).toBeUndefined();
+    // A weak measured Exit records its payout coins; a run that holds it keeps its date, and any other run ends it.
+    const weakBase = (weakExitStateByAssetId: object, priorVerifiedEmptyExitByAssetId = {}) => AcceptedPublicationBaselineSchema.parse(
+      buildSafetyScoreV9AcceptedPublicationBaseline(fundPub1, {}, { priorVerifiedEmptyExitByAssetId, weakExitStateByAssetId } as never)).verifiedEmptyExitByAssetId;
+    const weak = weakBase({ alpha: { score: 27, payoutKeys: ["usdc-circle"] } });
+    expect(weak).toMatchObject({ alpha: { verifiedAtSec: t0 + 3_600, scoreCeiling: 27, payoutKeys: ["usdc-circle"] } });
+    expect(weakBase({ alpha: { heldInputMissingAtSec: t0 + 9 } }, weak)).toEqual({ alpha: { ...weak!.alpha, inputMissingAtSec: t0 + 9 } });
+    expect(weakBase({}, weak)).toBeUndefined();
   });
 
 });

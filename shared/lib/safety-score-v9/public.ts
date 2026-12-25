@@ -105,6 +105,7 @@ export interface V9PublicCardProjectionInput {
     | "diversificationRouteKey"
     | "diversificationBonus"
     | "routes"
+    | "priorVerifiedEmptyExitCeiling"
   >;
   control?: Pick<V9EconomicControlResult, "score" | "components" | "controlFacts" | "processDiagnostics" | "issuanceFacts">;
   display?: {
@@ -1298,7 +1299,11 @@ function projectScoreTrace(
 }
 
 function publicEvidenceReasons(input: V9PublicCardProjectionInput): readonly V9PillarReason[] {
-  const reasons = input.evidenceReasons ?? [];
+  const held = input.exit?.priorVerifiedEmptyExitCeiling;
+  const reasons = [...(input.evidenceReasons ?? []), ...(held?.inputMissingAtSec === undefined ? [] : [{
+    code: "missing-same-notional-route" as const, path: "exit:held", responsibility: "producer-failed" as const,
+    message: `The exit result of ${formatUtcDayLabel(new Date(held.verifiedAtSec * 1000))} stays until a new one arrives, because the price of the coin it pays out or the supply per chain was missing.`,
+  }])];
   const keptSinceSec = input.scoreInput.peg.depegPenaltyKeptSinceSec;
   return keptSinceSec === undefined ? reasons : [...reasons, {
     code: "peg-price-unavailable-adverse-history", path: "peg", responsibility: "measured-adverse",

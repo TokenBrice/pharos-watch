@@ -83,6 +83,7 @@ import {
   classifyV9DocumentationAsset,
   exitPillarFreshnessFromDexInput,
   extractV9InternalTokenizedFundState,
+  extractV9WeakExitState,
   compilerFactSchemaIdentity,
   prepareV9PublicationExtensionOptions,
   producerCapabilityIdentity,
@@ -96,6 +97,7 @@ import type {
   BuildAcceptedBaselineVerifiedEmptyOptions,
   SafetyScoreV9InternalExitRouteSummary,
   SafetyScoreV9VerifiedEmptyExitWitness,
+  SafetyScoreV9WeakExitState,
 } from "./publication-assessment";
 
 export const V9_EVAL_DEFAULT_MAX_CHUNK_ASSETS = 70;
@@ -144,6 +146,7 @@ export interface V9EvalChunkSummaryPayload {
   internalLenderBackingScores: Array<[string, number]>;
   internalVerifiedEmptyExitState: Array<[string, "verified-empty" | "positive-route"]>;
   internalExitRoutes: Array<[string, SafetyScoreV9InternalExitRouteSummary]>;
+  weakExitState: Array<[string, SafetyScoreV9WeakExitState]>;
   dexObservedAtSec: Array<[string, number | null]>;
   foreignCauseGaps: string[];
   projectionFailures: Array<[string, string]>;
@@ -390,6 +393,7 @@ export function evaluateV9Chunk(input: {
   const internalLenderBackingScores: Array<[string, number]> = [];
   const internalVerifiedEmptyExitState: Array<[string, "verified-empty" | "positive-route"]> = [];
   const internalExitRoutes: Array<[string, SafetyScoreV9InternalExitRouteSummary]> = [];
+  const weakExitState: V9EvalChunkSummaryPayload["weakExitState"] = [];
   const dexObservedAtSec: Array<[string, number | null]> = [];
   const foreignCauseGapSet = new Set<string>();
   const drafts: V9InternedPublicCardDraft[] = [];
@@ -431,6 +435,8 @@ export function evaluateV9Chunk(input: {
     evaluatedById.set(asset.assetId, snapshot.evaluatedShim);
     if (input.exportedUpstreamIds.has(asset.assetId)) exportedUpstreams.push(snapshot);
 
+    const weakExit = extractV9WeakExitState(evaluatedAsset, asset, input.envelope.policy.semantic.unknownQuality.exit.U);
+    if (weakExit !== null) weakExitState.push([asset.assetId, weakExit]);
     const tokenizedFundState = extractV9InternalTokenizedFundState(evaluatedAsset);
     if (tokenizedFundState !== null) {
       if (tokenizedFundState.lenderBackingScore !== null) {
@@ -550,6 +556,7 @@ export function evaluateV9Chunk(input: {
       internalLenderBackingScores,
       internalVerifiedEmptyExitState,
       internalExitRoutes,
+      weakExitState,
       dexObservedAtSec,
       foreignCauseGaps: [...foreignCauseGapSet].sort(),
       projectionFailures: projectionFailures.map(({ assetId }) => [assetId, projectionError!.messageFor(assetId)]),
@@ -788,6 +795,7 @@ export async function assembleV9ChunkedCandidate(input: {
             [...internalVerifiedEmpty].sort(([left], [right]) => compareText(left, right)),
           ),
         }),
+    weakExitStateByAssetId: Object.fromEntries(input.chunkSummaries.flatMap((summary) => summary.weakExitState)),
   };
 
   return {

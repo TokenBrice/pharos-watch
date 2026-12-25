@@ -35,7 +35,7 @@ import {
   v9ExitRouteObservation,
   v9Status,
 } from "../../test-helpers/v9-fixed-input";
-import { buildRoutes } from "../safety-score-v9/fact-set-exit";
+import { buildRoutes, resolveHeldExitCeiling } from "../safety-score-v9/fact-set-exit";
 import { captureRedemptionReserveQuarantine } from "../safety-score-v9/redemption-reserve-quarantine";
 import { buildSupply } from "../safety-score-v9/fact-set-peg-supply";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
@@ -1201,6 +1201,22 @@ describe("direct exit fact builder", () => {
     });
     expect(recovered.compiledFacts.assets[0]!.priorVerifiedEmptyExitCeiling).toBeUndefined();
     expect(buildSafetyScoreV9AcceptedPublicationBaseline(recovered.candidate, {}, { priorVerifiedEmptyExitByAssetId: accepted.verifiedEmptyExitByAssetId }).verifiedEmptyExitByAssetId).toBeUndefined();
+  });
+
+  it("holds a weak Exit, with its own date, while a payout price or the chain rows are missing (v10.73)", () => {
+    const fixed = exactFixedInput(), now = fixed.clockSec, verifiedAtSec = now - 90 * 86_400, weak = { scoreCeiling: 27, payoutKeys: ["usdc-circle"] };
+    const grace = factBuilderContext().extension.routeFreshness.redemptionMaxAgeSec;
+    const held = (witness: object, priced = false, chains = fixed.chainCirculatingById) => {
+      const ctx = factBuilderContext(rebuildFixed({ ...fixed, chainCirculatingById: chains, exitOutputPriceById: priced ? { "usdc-circle": { ...outputPrice(1, "coingecko", now), admission: "guarded-nav" as const } } : {} }));
+      return resolveHeldExitCeiling({ ...ctx, verifiedEmptyExitByAssetId: { alpha: { verifiedAtSec, dexGenerationId: "dex:then", publicationGenerationId: "then", ...witness } } }).priorVerifiedEmptyExitCeiling;
+    };
+    expect(held(weak)).toEqual({ scoreCeiling: 27, verifiedAtSec, sourceGenerationId: "dex:then", inputMissingAtSec: now });
+    expect(held(weak, true)).toBeUndefined();
+    // A price that is back leaves the producers two redemption runs to measure again.
+    expect(held({ ...weak, inputMissingAtSec: now - grace }, true)).toMatchObject({ inputMissingAtSec: now - grace });
+    expect(held({ ...weak, inputMissingAtSec: now - grace - 1 }, true)).toBeUndefined();
+    expect(held({}, true, { alpha: {} })).toMatchObject({ scoreCeiling: 0, verifiedAtSec });
+    expect(held({}, true)).toBeUndefined();
   });
 
   it("marks physical-commodity-delivery USD capacity not-applicable without affecting non-physical routes", () => {
