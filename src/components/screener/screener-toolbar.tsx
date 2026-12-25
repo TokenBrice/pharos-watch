@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useId, useState } from "react";
+import dynamic from "next/dynamic";
 import { ArrowDown, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterSearchInput } from "@/components/filter-search-input";
@@ -33,11 +34,16 @@ import {
   MINT_AUTHORITY_SCORE_FILTER_VALUES,
   MINT_AUTHORITY_STATUS_CONFIG,
   PEG_METADATA,
+  REDEMPTION_ROUTE_FAMILY_DISPLAY,
   SAFETY_EVIDENCE_LABELS,
   THREAT_BAND_LABELS,
   type MintAuthorityScoreFilterValue,
   type MintAuthorityStatusKind,
 } from "@shared/lib/classification";
+import { GENIUS_STATUS_SHORT_LABELS } from "@shared/lib/genius";
+import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
+import { GENIUS_AUTHORIZATION_STATUS_VALUES, MICA_STATUS_VALUES } from "@shared/types/compliance-vocabulary";
+import { RedemptionRouteFamilySchema } from "@shared/types/redemption";
 import { DEADLINE_HORIZON_DAYS } from "@shared/lib/coin-state";
 import { CUSTODY_MODEL_VALUES, type CustodyModel } from "@shared/types/custody";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
@@ -97,6 +103,23 @@ const SAFETY_EVIDENCE_OPTIONS: readonly FilterPillOption<SafetyEvidenceValue>[] 
   SAFETY_EVIDENCE_VALUES.map((value) => ({ value, label: SAFETY_EVIDENCE_LABELS[value] }));
 const CUSTODY_MODEL_OPTIONS: readonly FilterPillOption<CustodyModel>[] =
   CUSTODY_MODEL_VALUES.map((value) => ({ value, label: CUSTODY_MODEL_LABELS[value] }));
+const MICA_SUMMARY_OPTIONS: readonly FilterPillOption<string>[] =
+  MICA_STATUS_VALUES.map((value) => ({ value, label: MICA_STATUS_BADGE_STYLES[value].label }));
+const GENIUS_SUMMARY_OPTIONS: readonly FilterPillOption<string>[] =
+  GENIUS_AUTHORIZATION_STATUS_VALUES.map((value) => ({ value, label: GENIUS_STATUS_SHORT_LABELS[value] }));
+const REDEMPTION_SUMMARY_OPTIONS: readonly FilterPillOption<string>[] =
+  RedemptionRouteFamilySchema.options.map((value) => ({
+    value,
+    label: REDEMPTION_ROUTE_FAMILY_DISPLAY[value].label,
+  }));
+
+const ScreenerCrossDomainFacets = dynamic(
+  () =>
+    import("@/components/screener/screener-cross-domain-facets").then(
+      (mod) => mod.ScreenerCrossDomainFacets,
+    ),
+  { ssr: false },
+);
 
 const FILTER_SUMMARY: Record<keyof ScreenerFilters, { label: string; options?: readonly FilterPillOption<string>[] }> = {
   coins: { label: "Coin" },
@@ -123,6 +146,16 @@ const FILTER_SUMMARY: Record<keyof ScreenerFilters, { label: string; options?: r
   mintAuthority: { label: "Mint route", options: MINT_AUTHORITY_OPTIONS },
   mintAuthorityScoreMin: { label: "Mint Control ≥" },
   mintAuthorityScores: { label: "Mint posture", options: MINT_AUTHORITY_SCORE_OPTIONS },
+  entities: { label: "Entity" },
+  custodians: { label: "Custodian" },
+  infra: { label: "Infra rail" },
+  hasBorrowExposure: { label: "Has borrow-market collateral" },
+  mica: { label: "MiCA", options: MICA_SUMMARY_OPTIONS },
+  genius: { label: "GENIUS", options: GENIUS_SUMMARY_OPTIONS },
+  yieldMin: { label: "30d APY ≥" },
+  pysMin: { label: "PYS ≥" },
+  redemptionFamily: { label: "Redemption", options: REDEMPTION_SUMMARY_OPTIONS },
+  chains: { label: "Chain" },
 };
 
 function filterLabel(key: keyof ScreenerFilters, value: string | number | boolean) {
@@ -130,7 +163,8 @@ function filterLabel(key: keyof ScreenerFilters, value: string | number | boolea
   if (typeof value === "boolean") return label;
   if (typeof value === "string") return `${label} · ${options?.find((option) => option.value === value)?.label ?? value}`;
   const prefix = key === "supplyMin" || key === "supplyMax" ? "$" : "";
-  return `${label} ${prefix}${value.toLocaleString("en-US", { maximumSignificantDigits: 21 })}`;
+  const suffix = key === "yieldMin" ? "%" : "";
+  return `${label} ${prefix}${value.toLocaleString("en-US", { maximumSignificantDigits: 21 })}${suffix}`;
 }
 
 const GRADE_TIER_PRESETS: ReadonlyArray<{ key: string; label: string; grades: readonly ReportCardGrade[] }> = [
@@ -716,6 +750,10 @@ export function ScreenerToolbar({
           justEntered={justEnteredPegs}
           onChange={(next) => update("pegs", next)}
         />
+
+        {showAllFilters ? (
+          <ScreenerCrossDomainFacets filters={filters} onChange={onChange} />
+        ) : null}
       </div>
     </div>
   );

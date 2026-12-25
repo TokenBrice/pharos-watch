@@ -57,8 +57,10 @@ vi.mock("@/hooks/use-stablecoins", () => ({
 vi.mock("@/hooks/api-hooks", () => ({
   useDexLiquidityTable: mocks.useDexLiquidityTable,
   usePegSummary: mocks.usePegSummary,
+  useRedemptionBackstops: () => queryResult(undefined, 0),
   useReportCardsV9Table: mocks.useReportCardsV9,
   useStressSignals: mocks.useStressSignals,
+  useYieldRankingsSummary: () => queryResult(undefined, 0),
 }));
 
 vi.mock("@/hooks/use-coin-states", () => ({

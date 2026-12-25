@@ -545,3 +545,24 @@ describe("normalizeScreenerDeepLinkAliases", () => {
   );
 });
 
+import { getScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
+
+describe("screener cross-domain facets", () => {
+  it("round-trips cross-domain URL params, filters rows strictly, and indexes canonical entities", () => {
+    const q = "chains=ethereum,base&custodians=the-bank-of-new-york-mellon&entities=circle-internet-financial-llc&genius=ppsi-approved&hasBorrowExposure=true&infra=morpho&mica=authorized&pysMin=60&redemptionFamily=offchain-issuer&yieldMin=4.5";
+    const dec = decodeState(q, SCREENER_URL_SCHEMA);
+    expect(decodeState(encodeState(dec, SCREENER_URL_SCHEMA), SCREENER_URL_SCHEMA)).toEqual(dec);
+
+    const rows = [
+      makeRow({ id: "a", directEntityIds: ["circle-internet-financial-llc"], directCustodianIds: ["the-bank-of-new-york-mellon"], infraEntityIds: ["morpho"], hasBorrowExposure: true, micaStatus: "authorized", geniusStatus: "ppsi-approved", yieldApy30d: 6, pysScore: 70, redemptionRouteFamily: "offchain-issuer", chains: ["ethereum"] }),
+      makeRow({ id: "b", directEntityIds: [], directCustodianIds: [], infraEntityIds: ["aave"], hasBorrowExposure: false, micaStatus: null, geniusStatus: null, yieldApy30d: null, pysScore: null, redemptionRouteFamily: null, chains: ["solana"] }),
+    ];
+    expect(applyFilters(rows, { ...SCREENER_FILTER_DEFAULTS, custodians: ["the-bank-of-new-york-mellon"], infra: ["morpho"], hasBorrowExposure: true, mica: ["authorized"], yieldMin: 5, pysMin: 60, redemptionFamily: ["offchain-issuer"], chains: ["ethereum"] }).map((r) => r.id)).toEqual(["a"]);
+    expect(applyFilters(rows, { ...SCREENER_FILTER_DEFAULTS, chains: ["solana"] }).map((r) => r.id)).toEqual(["b"]);
+
+    const index = getScreenerCrossDomainIndex();
+    expect(index.custodianOptions.some((o) => o.value === "the-bank-of-new-york-mellon")).toBe(true);
+    expect(index.byCoinId.get("steakusdg-steakhouse")?.hasBorrowExposure).toBe(true);
+  });
+});
+

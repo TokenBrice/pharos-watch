@@ -9,7 +9,15 @@ import { ScreenerTable } from "@/components/screener/screener-table";
 import { getSupplyChangePercent } from "@/components/stablecoin-directory/stablecoin-table-logic";
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { logosById } from "@/lib/logos";
-import { usePegSummary, useReportCardsV9Table, useStressSignals, useDexLiquidityTable } from "@/hooks/api-hooks";
+import {
+  useDexLiquidityTable,
+  usePegSummary,
+  useRedemptionBackstops,
+  useReportCardsV9Table,
+  useStressSignals,
+  useYieldRankingsSummary,
+} from "@/hooks/api-hooks";
+import type { ScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
 import { getNextSortState } from "@/hooks/use-sort";
 import { useUrlSearchSync } from "@/hooks/use-url-search-sync";
 import { useUrlFilters } from "@/hooks/use-url-filters";
@@ -110,6 +118,14 @@ const EXPORT_COLUMNS: CsvColumn<ScreenerRow>[] = [
       ? null
       : MINT_AUTHORITY_SCORE_FILTER_CONFIG[row.mintAuthorityScoreBand].label,
   },
+  { header: "custodian_entities", accessor: (row) => row.directCustodianNames?.join("; ") ?? "" },
+  { header: "infra_rails", accessor: (row) => row.infraNames?.join("; ") ?? "" },
+  { header: "borrow_market_protocols", accessor: (row) => row.borrowProtocolIds?.join("; ") ?? "" },
+  { header: "mica_status", accessor: (row) => row.micaStatus ?? "" },
+  { header: "genius_status", accessor: (row) => row.geniusStatus ?? "" },
+  { header: "yield_apy_30d", accessor: (row) => row.yieldApy30d ?? "" },
+  { header: "pys_score", accessor: (row) => row.pysScore ?? "" },
+  { header: "redemption_route_family", accessor: (row) => row.redemptionRouteFamily ?? "" },
 ];
 
 export function ScreenerClient() {
@@ -164,6 +180,36 @@ export function ScreenerClient() {
     fallback: SCREENER_FILTER_DEFAULTS,
   });
 
+  const needsCrossDomainIndex =
+    filters.entities.length > 0 ||
+    filters.custodians.length > 0 ||
+    filters.infra.length > 0 ||
+    filters.hasBorrowExposure ||
+    filters.mica.length > 0 ||
+    filters.genius.length > 0;
+  const [crossDomainIndex, setCrossDomainIndex] = useState<ScreenerCrossDomainIndex | null>(null);
+  useEffect(() => {
+    if (!hasHydrated || crossDomainIndex !== null) return;
+    let cancelled = false;
+    void import("@/lib/screener-cross-domain").then((mod) => {
+      if (!cancelled) setCrossDomainIndex(mod.getScreenerCrossDomainIndex());
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasHydrated, crossDomainIndex]);
+
+  const {
+    data: yieldData,
+    isLoading: isYieldLoading,
+    error: yieldError,
+  } = useYieldRankingsSummary();
+  const {
+    data: redemptionData,
+    isLoading: isRedemptionLoading,
+    error: redemptionError,
+  } = useRedemptionBackstops({ enabled: hasHydrated });
+
   // Normalize legacy singular deep-link aliases (e.g. `/screener/?mechanism=cdp`)
   // into the canonical plural URL schema, once after hydration. Pins
   // `lifecycle=active` when arriving via a mechanism
@@ -217,6 +263,10 @@ export function ScreenerClient() {
   // Source-local projections must not be rebuilt (or readmitted) whenever a
   // sibling query arrives.
   const pegById = useMemo(() => buildPegSummaryCoinMap(pegData?.coins), [pegData?.coins]);
+  const yieldById = useMemo(
+    () => new Map((yieldData?.rankings ?? []).map((entry) => [entry.id, entry])),
+    [yieldData?.rankings],
+  );
   const safetyProjection = useMemo(
     () => reportData ? buildV9SafetyTableMap(reportData, reportData.safetyScoreIdentity) : null,
     [reportData],
@@ -292,10 +342,23 @@ export function ScreenerClient() {
         mintAuthorityScoreBadgeClassName: mintAuthorityScore?.badgeClassName ?? null,
         mintAuthorityScoreDetail: mintAuthorityScore?.detail ?? null,
         states: coinStates.get(meta.id),
+        chains: meta.chainIds,
+        directEntityIds: crossDomainIndex?.byCoinId.get(meta.id)?.directEntityIds,
+        directCustodianIds: crossDomainIndex?.byCoinId.get(meta.id)?.directCustodianIds,
+        directCustodianNames: crossDomainIndex?.byCoinId.get(meta.id)?.directCustodianNames,
+        infraEntityIds: crossDomainIndex?.byCoinId.get(meta.id)?.infraEntityIds,
+        infraNames: crossDomainIndex?.byCoinId.get(meta.id)?.infraNames,
+        hasBorrowExposure: crossDomainIndex?.byCoinId.get(meta.id)?.hasBorrowExposure ?? false,
+        borrowProtocolIds: crossDomainIndex?.byCoinId.get(meta.id)?.borrowProtocolIds,
+        micaStatus: crossDomainIndex?.byCoinId.get(meta.id)?.micaStatus ?? null,
+        geniusStatus: crossDomainIndex?.byCoinId.get(meta.id)?.geniusStatus ?? null,
+        yieldApy30d: yieldById.get(meta.id)?.apy30d ?? yieldById.get(meta.id)?.currentApy ?? null,
+        pysScore: yieldById.get(meta.id)?.pharosYieldScore ?? null,
+        redemptionRouteFamily: redemptionData?.coins[meta.id]?.routeFamily ?? null,
       });
     }
     return rows;
-  }, [stablecoinsData, pegById, safetyById, safetyPublicationAvailable, stressData, dexData, coinStates]);
+  }, [stablecoinsData, pegById, safetyById, safetyPublicationAvailable, stressData, dexData, coinStates, crossDomainIndex, yieldById, redemptionData]);
 
   const scoreFilterDataState = resolveScreenerFilterDataState(filters, {
     dews: { loading: isStressLoading, hasData: stressData != null, error: stressError },
@@ -304,6 +367,9 @@ export function ScreenerClient() {
     liquidity: { loading: isDexLoading, hasData: dexData != null, error: dexError },
     // Deadline states wait for the visitor's day clock: loading until then, never zero matches.
     clock: { loading: !clockReady, hasData: clockReady },
+    crossDomain: { loading: needsCrossDomainIndex && crossDomainIndex === null, hasData: crossDomainIndex !== null },
+    yield: { loading: isYieldLoading, hasData: yieldData != null, error: yieldError },
+    redemption: { loading: isRedemptionLoading, hasData: redemptionData != null, error: redemptionError },
   });
   const normalizedSearch = deferredSearch.trim().toLowerCase();
   const filteredRows = useMemo(() => {

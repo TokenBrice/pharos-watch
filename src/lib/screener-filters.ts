@@ -49,11 +49,29 @@ import {
 import {
   type V9QualityPillar,
 } from "@shared/types/safety-score-v9";
+import {
+  GENIUS_AUTHORIZATION_STATUS_VALUES,
+  MICA_STATUS_VALUES,
+  type GeniusAuthorizationStatus,
+  type MicaStatus,
+} from "@shared/types/compliance-vocabulary";
+import {
+  RedemptionRouteFamilySchema,
+  type RedemptionRouteFamily,
+} from "@shared/types/redemption";
 import type {
   GovernanceType,
   MechanismArchetype,
   StablecoinStatus,
 } from "@shared/types/stablecoin-taxonomy";
+
+const SLUG_ITEM_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
+function normalizeSlugItem(value: string): string | null {
+  const lower = value.trim().toLowerCase();
+  return SLUG_ITEM_PATTERN.test(lower) ? lower : null;
+}
+
+export const REDEMPTION_FAMILY_VALUES = RedemptionRouteFamilySchema.options;
 
 export const PEG_VALUES = Object.keys(PEG_METADATA) as readonly PegCurrency[];
 export const SAFETY_GRADE_VALUES = ReportCardGradeSchema.options;
@@ -97,6 +115,16 @@ export interface ScreenerFilters {
   mintAuthority: readonly MintAuthorityStatusKind[];
   mintAuthorityScoreMin: number;
   mintAuthorityScores: readonly MintAuthorityScoreFilterValue[];
+  entities: readonly string[];
+  custodians: readonly string[];
+  infra: readonly string[];
+  hasBorrowExposure: boolean;
+  mica: readonly MicaStatus[];
+  genius: readonly GeniusAuthorizationStatus[];
+  yieldMin: number;
+  pysMin: number;
+  redemptionFamily: readonly RedemptionRouteFamily[];
+  chains: readonly string[];
 }
 
 /** Default scalar ranges. A value at the bound counts as "no filter". */
@@ -125,6 +153,16 @@ export const SCREENER_FILTER_DEFAULTS: ScreenerFilters = {
   mintAuthority: [],
   mintAuthorityScoreMin: 0,
   mintAuthorityScores: [],
+  entities: [],
+  custodians: [],
+  infra: [],
+  hasBorrowExposure: false,
+  mica: [],
+  genius: [],
+  yieldMin: 0,
+  pysMin: 0,
+  redemptionFamily: [],
+  chains: [],
 };
 
 /**
@@ -261,6 +299,57 @@ export const SCREENER_URL_SCHEMA: UrlStateSchema<ScreenerFilters> = {
     defaultValue: SCREENER_FILTER_DEFAULTS.mintAuthorityScores,
     allowedValues: MINT_AUTHORITY_SCORE_FILTER_VALUES,
   },
+  entities: {
+    kind: "enumList",
+    defaultValue: SCREENER_FILTER_DEFAULTS.entities,
+    normalizeItem: normalizeSlugItem,
+  },
+  custodians: {
+    kind: "enumList",
+    defaultValue: SCREENER_FILTER_DEFAULTS.custodians,
+    normalizeItem: normalizeSlugItem,
+  },
+  infra: {
+    kind: "enumList",
+    defaultValue: SCREENER_FILTER_DEFAULTS.infra,
+    normalizeItem: normalizeSlugItem,
+  },
+  hasBorrowExposure: {
+    kind: "boolean",
+    defaultValue: SCREENER_FILTER_DEFAULTS.hasBorrowExposure,
+  },
+  mica: {
+    kind: "enumList",
+    defaultValue: SCREENER_FILTER_DEFAULTS.mica,
+    allowedValues: MICA_STATUS_VALUES,
+  },
+  genius: {
+    kind: "enumList",
+    defaultValue: SCREENER_FILTER_DEFAULTS.genius,
+    allowedValues: GENIUS_AUTHORIZATION_STATUS_VALUES,
+  },
+  yieldMin: {
+    kind: "boundedNumber",
+    defaultValue: SCREENER_FILTER_DEFAULTS.yieldMin,
+    min: 0,
+    max: 100,
+  },
+  pysMin: {
+    kind: "boundedNumber",
+    defaultValue: SCREENER_FILTER_DEFAULTS.pysMin,
+    min: 0,
+    max: 100,
+  },
+  redemptionFamily: {
+    kind: "enumList",
+    defaultValue: SCREENER_FILTER_DEFAULTS.redemptionFamily,
+    allowedValues: REDEMPTION_FAMILY_VALUES,
+  },
+  chains: {
+    kind: "enumList",
+    defaultValue: SCREENER_FILTER_DEFAULTS.chains,
+    normalizeItem: normalizeSlugItem,
+  },
 };
 
 export interface ScreenerRow {
@@ -331,6 +420,20 @@ export interface ScreenerRow {
   states?: readonly CoinState[];
   /** Published DEWS band beside `dewsScore`; null when unread. */
   dewsBand?: ThreatBand | null;
+  /** Cross-domain facets (populated lazily for entity/infra/compliance/yield/redemption/chain filtering & export). */
+  chains?: readonly string[];
+  directEntityIds?: readonly string[];
+  directCustodianIds?: readonly string[];
+  directCustodianNames?: readonly string[];
+  infraEntityIds?: readonly string[];
+  infraNames?: readonly string[];
+  hasBorrowExposure?: boolean;
+  borrowProtocolIds?: readonly string[];
+  micaStatus?: MicaStatus | null;
+  geniusStatus?: GeniusAuthorizationStatus | null;
+  yieldApy30d?: number | null;
+  pysScore?: number | null;
+  redemptionRouteFamily?: RedemptionRouteFamily | null;
 }
 
 export type ScreenerSortKey =
@@ -372,7 +475,11 @@ export interface ScreenerFilterSourceState {
 }
 
 /** `clock` is the visitor's day clock (`useCoinStates().clockReady`), which deadline states need. */
-export type ScreenerFilterSources = Record<"dews" | "report" | "peg" | "liquidity" | "clock", ScreenerFilterSourceState>;
+export type ScreenerFilterSources = Record<"dews" | "report" | "peg" | "liquidity" | "clock", ScreenerFilterSourceState> & {
+  yield?: ScreenerFilterSourceState;
+  redemption?: ScreenerFilterSourceState;
+  crossDomain?: ScreenerFilterSourceState;
+};
 
 function isScoreRangeActive(minValue: number, maxValue: number): boolean {
   return minValue > 0 || maxValue < 100;
@@ -415,6 +522,16 @@ export function resolveScreenerFilterDataState(
     filters.mintAuthorityScoreMin > 0 ||
     filters.mintAuthorityScores.length > 0;
 
+  const crossDomainActive =
+    filters.entities.length > 0 ||
+    filters.custodians.length > 0 ||
+    filters.infra.length > 0 ||
+    filters.hasBorrowExposure ||
+    filters.mica.length > 0 ||
+    filters.genius.length > 0;
+  const yieldActive = filters.yieldMin > 0 || filters.pysMin > 0;
+  const redemptionActive = filters.redemptionFamily.length > 0;
+
   const required = [
     // A depeg or DEWS state comes from a live feed and a deadline state from the
     // day clock; the other curated notice states need neither.
@@ -424,6 +541,9 @@ export function resolveScreenerFilterDataState(
     ...(reportActive ? [sources.report] : []),
     ...(filters.pegScoreMin > 0 ? [sources.peg] : []),
     ...(filters.liquidityScoreMin > 0 ? [sources.liquidity] : []),
+    ...(crossDomainActive && sources.crossDomain ? [sources.crossDomain] : []),
+    ...(yieldActive && sources.yield ? [sources.yield] : []),
+    ...(redemptionActive && sources.redemption ? [sources.redemption] : []),
   ];
   if (required.some((source) => !source.hasData && (source.error || !source.loading))) return "unavailable";
   return required.some((source) => !source.hasData) ? "loading" : "ready";
@@ -451,6 +571,13 @@ export function applyFilters(rows: readonly ScreenerRow[], filters: ScreenerFilt
   const mintAuthorityScoreSet = filters.mintAuthorityScores.length > 0 ? new Set(filters.mintAuthorityScores) : null;
   const custodyModelSet = filters.custodyModels.length > 0 ? new Set(filters.custodyModels) : null;
   const stateSet = filters.states.length > 0 ? new Set<CoinStateKind>(filters.states) : null;
+  const entitySet = filters.entities.length > 0 ? new Set(filters.entities) : null;
+  const custodianSet = filters.custodians.length > 0 ? new Set(filters.custodians) : null;
+  const infraSet = filters.infra.length > 0 ? new Set(filters.infra) : null;
+  const micaSet = filters.mica.length > 0 ? new Set(filters.mica) : null;
+  const geniusSet = filters.genius.length > 0 ? new Set(filters.genius) : null;
+  const redemptionFamilySet = filters.redemptionFamily.length > 0 ? new Set(filters.redemptionFamily) : null;
+  const chainSet = filters.chains.length > 0 ? new Set(filters.chains) : null;
 
   return rows.filter((row) => {
     // Picker handoffs use `coins` as an exact inspection mode. The remaining
@@ -484,6 +611,16 @@ export function applyFilters(rows: readonly ScreenerRow[], filters: ScreenerFilt
     if (mintAuthoritySet && !mintAuthoritySet.has(row.mintAuthority)) return false;
     if (!passesMinimum(row.mintAuthorityScore, filters.mintAuthorityScoreMin)) return false;
     if (mintAuthorityScoreSet && (row.mintAuthorityScoreBand === null || !mintAuthorityScoreSet.has(row.mintAuthorityScoreBand))) return false;
+    if (entitySet && !row.directEntityIds?.some((id) => entitySet.has(id))) return false;
+    if (custodianSet && !row.directCustodianIds?.some((id) => custodianSet.has(id))) return false;
+    if (infraSet && !row.infraEntityIds?.some((id) => infraSet.has(id))) return false;
+    if (filters.hasBorrowExposure && !row.hasBorrowExposure) return false;
+    if (micaSet && (!row.micaStatus || !micaSet.has(row.micaStatus))) return false;
+    if (geniusSet && (!row.geniusStatus || !geniusSet.has(row.geniusStatus))) return false;
+    if (!passesMinimum(row.yieldApy30d, filters.yieldMin)) return false;
+    if (!passesMinimum(row.pysScore, filters.pysMin)) return false;
+    if (redemptionFamilySet && (!row.redemptionRouteFamily || !redemptionFamilySet.has(row.redemptionRouteFamily))) return false;
+    if (chainSet && !row.chains?.some((chainId) => chainSet.has(chainId))) return false;
     return true;
   });
 }
