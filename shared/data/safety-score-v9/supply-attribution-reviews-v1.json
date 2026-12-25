@@ -3956,7 +3956,7 @@
         "https://rpc.mevblocker.io"
       ],
       "adapterSourceUrls": [
-        "https://raw.githubusercontent.com/TokenBrice/pharos-watch/f3c846968325356499fa71dc7ed14e0724c74900/shared/lib/onchain-supply-probe.ts"
+        "https://raw.githubusercontent.com/TokenBrice/pharos-watch/be470c294f6012e79aa90690adca027a4945bf76/shared/lib/onchain-supply-probe.ts"
       ],
       "accounting": "disjoint-same-unit-total-supplies",
       "exhaustiveChainScope": true,
@@ -3986,7 +3986,7 @@
         "https://base-rpc.publicnode.com"
       ],
       "adapterSourceUrls": [
-        "https://raw.githubusercontent.com/TokenBrice/pharos-watch/f3c846968325356499fa71dc7ed14e0724c74900/shared/lib/onchain-supply-probe.ts"
+        "https://raw.githubusercontent.com/TokenBrice/pharos-watch/be470c294f6012e79aa90690adca027a4945bf76/shared/lib/onchain-supply-probe.ts"
       ],
       "accounting": "disjoint-same-unit-total-supplies",
       "exhaustiveChainScope": true,
