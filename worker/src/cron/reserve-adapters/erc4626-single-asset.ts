@@ -68,10 +68,46 @@ import {
 } from "../../lib/redemption-backstop-capacity/observers/executable-redemption-observers";
 import { observeMorphoLenderBook } from "./morpho-lender-book";
 import { supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
+import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
 
 const YEARN_V3_IS_SHUTDOWN_SELECTOR = "0xbf86d690";
 /** A reviewed `unheldSliceName` explains only a small gap (percent of totalAssets()); a larger one is not what was reviewed. */
 const UNHELD_SLICE_NAME_MAX_PCT = 0.1;
+/** Standing-structure review horizon for ERC-4626 `deployedExposure` attributions (90 days). */
+export const DEPLOYED_EXPOSURE_MAX_AGE_SEC =
+  V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.standingStructureMaxAgeSec;
+
+type Erc4626DeployedExposure = NonNullable<LiveReserveAdapterParamsByKey["erc4626-single-asset"]["deployedExposure"]>;
+
+function evaluateDeployedExposure(
+  exposure: Erc4626DeployedExposure,
+  nowSec: number,
+): { valid: true; exposure: Erc4626DeployedExposure } | { valid: false; reason: string } {
+  const reviewedAtSec = parseIsoDateOrUtcInstantSec(exposure.reviewedAt);
+  if (!Number.isFinite(reviewedAtSec)) {
+    return {
+      valid: false,
+      reason: `Reviewed deployedExposure date ${exposure.reviewedAt} is invalid; deployed share stays unattributed`,
+    };
+  }
+  if (reviewedAtSec > nowSec) {
+    return {
+      valid: false,
+      reason: `Reviewed deployedExposure date ${exposure.reviewedAt} is in the future relative to the run clock; deployed share stays unattributed`,
+    };
+  }
+  const ageSec = nowSec - reviewedAtSec;
+  if (ageSec > DEPLOYED_EXPOSURE_MAX_AGE_SEC) {
+    const ageDays = Math.floor(ageSec / 86_400);
+    const maxDays = Math.floor(DEPLOYED_EXPOSURE_MAX_AGE_SEC / 86_400);
+    return {
+      valid: false,
+      reason: `Reviewed deployedExposure (${exposure.reviewedAt}, ${ageDays}d old) exceeded the ${maxDays}d standing-structure review budget; deployed share stays unattributed`,
+    };
+  }
+  return { valid: true, exposure };
+}
 
 type Erc4626WrapperProfile = Pick<LiveReserveAdapterParamsByKey["erc4626-single-asset"],
   "redemptionLiquidity" | "redemptionRoute" | "walletCashAccounting">;
@@ -580,10 +616,19 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
     ));
   }
   // A reviewed `deployedExposure` covers the non-idle positions, not idle
-  // holdings. Publish measured shares under distinct keys; classification
-  // enrichment remains subject to the consumer's unique-match and age gates.
-  // An unreadable holding stays unattributed.
-  const reviewedDeployedExposure = idleUnderlyingBalanceRaw == null ? null : params.deployedExposure ?? null;
+  // holdings. Publish measured shares under distinct keys only while the review
+  // is valid and within the standing-structure expiry budget; expired, future,
+  // or unreadable holdings fall back to unattributed deployed exposure.
+  const nowSec = _ctx?.nowSec ?? Math.floor(Date.now() / 1000);
+  let reviewedDeployedExposure: Erc4626DeployedExposure | null = null;
+  if (params.deployedExposure) {
+    const deployedReview = evaluateDeployedExposure(params.deployedExposure, nowSec);
+    if (!deployedReview.valid) {
+      warnings.push(reserveDegradedWarning("erc4626-deployed-exposure-expired", deployedReview.reason));
+    } else if (idleUnderlyingBalanceRaw != null) {
+      reviewedDeployedExposure = deployedReview.exposure;
+    }
+  }
   const deployedPct = compositionPctFromRaw(bookRaw - bookIdleRaw, bookRaw, "erc4626-single-asset deployed share");
   const attributedPct = compositionPctFromRaw(attributedRaw, bookRaw, "erc4626-single-asset attributed share");
   const unknownExposurePct = params.pooledClaim ? 100 : reviewedDeployedExposure ? 0

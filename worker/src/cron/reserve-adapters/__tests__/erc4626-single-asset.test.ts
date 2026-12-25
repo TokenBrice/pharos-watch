@@ -18,6 +18,7 @@ import {
 } from "./reserve-adapter.test-support";
 import { morphoRateLimitCacheKey, persistMorphoRateLimitBackoff } from "../../../lib/morpho-rate-limit";
 import type { RedemptionCapacityTelemetry } from "../erc4626-capacity-observation";
+import { DEPLOYED_EXPOSURE_MAX_AGE_SEC } from "../erc4626-single-asset";
 import { rpowRay } from "../erc4626-capacity-stusds";
 import {
   finalizeErc4626RedemptionCapacity, projectErc4626RedemptionMetadata, projectErc4626RedemptionTelemetry,
@@ -101,17 +102,13 @@ describe("fetchErc4626SingleAssetReserves", () => {
       expect(computeLiveReserveConfigFingerprint(corrected))
         .not.toBe(computeLiveReserveConfigFingerprint(previous));
 
-      const result = await runTrackedVault("sdai-sky", () => corrected);
+      const result = await runTrackedVault("sdai-sky", () => corrected, { nowSec: Date.parse("2026-10-25T00:00:00Z") / 1000 });
       expect(result.slices).toEqual([expect.objectContaining({
-        sourceKey: `erc4626-single-asset:ethereum:${vault}:deployed`,
-        coinId: "dai-makerdao", depType: "wrapper", pct: 100,
+        sourceKey: `erc4626-single-asset:ethereum:${vault}:deployed`, coinId: "dai-makerdao", depType: "wrapper", pct: 100,
       })]);
       expect(result.metadata).toMatchObject({
-        totalAssetsRaw: accountedAssets.toString(),
-        idleUnderlyingBalanceRaw: idleBalance.toString(),
-        deployedPct: 100,
-        unknownExposurePct: 0,
-        details: { walletCashAccounting },
+        totalAssetsRaw: accountedAssets.toString(), idleUnderlyingBalanceRaw: idleBalance.toString(),
+        deployedPct: 100, unknownExposurePct: 0, details: { walletCashAccounting },
       });
     },
   );
@@ -124,7 +121,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
         asset: "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
         decimals: 18, totalAssets, totalSupply: totalAssets, convertedAssets: totalAssets, idleBalance,
       });
-      return runTrackedVault("senrlusdv2-sentora");
+      return runTrackedVault("senrlusdv2-sentora", undefined, { nowSec: Date.parse("2026-12-01T00:00:00Z") / 1000 });
     };
     await expect(run(totalAssets + totalAssets / 100n)).rejects.toThrow(/exceeds totalAssets/);
     const result = await run(totalAssets + 1n);
@@ -141,10 +138,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
       const result = await runTrackedVault("syrupusdg-maple");
       expect(result.slices).toEqual([{
         sourceKey: "erc4626-single-asset:ethereum:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a:pooled-claim",
-        name: "Maple syrupUSDG pooled loans and strategy claim",
-        pct: 100,
-        risk: "medium",
-        assetClass: "protocol-position",
+        name: "Maple syrupUSDG pooled loans and strategy claim", pct: 100, risk: "medium", assetClass: "protocol-position",
       }]);
       expect(result.metadata?.unknownExposurePct).toBe(100);
       const coin = TRACKED_META_BY_ID.get("syrupusdg-maple")!;
@@ -180,37 +174,17 @@ describe("fetchErc4626SingleAssetReserves", () => {
     const result = await runTrackedVault("syrupusdg-maple", asUnderlyingFixture);
 
     expect(result.slices).toEqual([
-      expectedSlice(
-        "erc4626-single-asset:ethereum:0xe343167631d89b6ffc58b88d6b7fb0228795491d", "Maple syrupUSDG idle underlying",
-        25, "medium", "usdc-circle", "wrapper",
-      ),
-      expectedSlice(
-        "erc4626-single-asset:ethereum:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a:deployed", "Maple syrupUSDG deployed strategy positions",
-        75, "high",
-      ),
+      expectedSlice("erc4626-single-asset:ethereum:0xe343167631d89b6ffc58b88d6b7fb0228795491d", "Maple syrupUSDG idle underlying", 25, "medium", "usdc-circle", "wrapper"),
+      expectedSlice("erc4626-single-asset:ethereum:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a:deployed", "Maple syrupUSDG deployed strategy positions", 75, "high"),
     ]);
     expectWarnings(result);
     expect(result.metadata).toMatchObject({
-      freshnessMode: "not-applicable",
-      chain: "ethereum",
-      contractAddress: "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a",
-      assetAddress: "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
-      totalAssetsRaw: "100000000",
-      totalSupplyRaw: "100000000",
-      convertToAssetsRaw: "100000000",
-      idleUnderlyingBalanceRaw: "25000000",
-      underlyingDecimals: 6,
-      details: {
-        proofKind: "erc4626-total-assets",
-        assetAddressMatchesExpected: true,
-        navConsistencyRatio: 1,
-      },
-      redemption: {
-        capacityUsd: 25,
-        capacityRatioOfSupply: 0.25,
-        ...LIVE_ONCHAIN,
-        routeStatus: "unknown",
-      },
+      freshnessMode: "not-applicable", chain: "ethereum",
+      contractAddress: "0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a", assetAddress: "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
+      totalAssetsRaw: "100000000", totalSupplyRaw: "100000000", convertToAssetsRaw: "100000000",
+      idleUnderlyingBalanceRaw: "25000000", underlyingDecimals: 6,
+      details: { proofKind: "erc4626-total-assets", assetAddressMatchesExpected: true, navConsistencyRatio: 1 },
+      redemption: { capacityUsd: 25, capacityRatioOfSupply: 0.25, ...LIVE_ONCHAIN, routeStatus: "unknown" },
     });
     expect(result.metadata?.unknownExposurePct).toBe(75);
     expectAbsent(result.metadata, "deployedPct");
@@ -265,17 +239,10 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
   it("uses documented-eventual redemption telemetry when asset() is absent with no expected asset", async () => {
     installErc4626Network({ asset: null, idleBalance: null, decimals: null });
-
     const result = await runTrackedVault("syrupusdg-maple", cloneConfigWithoutExpectedAsset);
-
     expect(result.metadata).toMatchObject({
-      totalAssetsRaw: "100000000",
-      totalSupplyRaw: "100000000",
-      convertToAssetsRaw: "100000000",
-      details: { navConsistencyRatio: 1 },
-      redemption: {
-        capacityKind: "documented-eventual",
-      },
+      totalAssetsRaw: "100000000", totalSupplyRaw: "100000000", convertToAssetsRaw: "100000000",
+      details: { navConsistencyRatio: 1 }, redemption: { capacityKind: "documented-eventual" },
     });
     expectAbsent(result.metadata, "assetAddress");
     expectAbsent(result.metadata?.redemption, "capacityUsd", "freshnessKind");
@@ -283,15 +250,10 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
   it("suppresses redemption capacity when underlying decimals are invalid", async () => {
     installErc4626Network({ decimals: 37 });
-
     const result = await runTrackedVault("syrupusdg-maple");
-
     expect(result.metadata).toMatchObject({
       assetAddress: "0xe343167631d89b6ffc58b88d6b7fb0228795491d",
-      redemption: {
-        capacityKind: "documented-eventual",
-        routeStatus: "unknown",
-      },
+      redemption: { capacityKind: "documented-eventual", routeStatus: "unknown" },
     });
     expectAbsent(result.metadata, "idleUnderlyingBalanceRaw", "underlyingDecimals");
     expectAbsent(result.metadata?.redemption, "capacityUsd", "routeStatusSource");
@@ -337,20 +299,11 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
   it("uses full convertible backing as capacity for atomic-full-backing vaults even with zero idle balance", async () => {
     installErc4626Network({ idleBalance: 0 });
-
     const result = await runSyrupWith({ source: "atomic-full-backing" });
-
     expect(result.metadata).toMatchObject({
-      idleUnderlyingBalanceRaw: "0",
-      redemptionCapacityRaw: "100000000",
-      redemptionCapacitySource: "erc4626-atomic-full-backing",
-      underlyingDecimals: 6,
-      redemption: {
-        capacityUsd: 100,
-        capacityRatioOfSupply: 1,
-        ...LIVE_ONCHAIN,
-        routeStatus: "unknown",
-      },
+      idleUnderlyingBalanceRaw: "0", redemptionCapacityRaw: "100000000",
+      redemptionCapacitySource: "erc4626-atomic-full-backing", underlyingDecimals: 6,
+      redemption: { capacityUsd: 100, capacityRatioOfSupply: 1, ...LIVE_ONCHAIN, routeStatus: "unknown" },
     });
   });
 
@@ -441,36 +394,21 @@ describe("fetchErc4626SingleAssetReserves", () => {
 
   it.each(["open", "restricted", "unreadable"] as const)("preserves an observed sBOLD pause with a %s collateral-health gate", async (gate) => {
     installSbold({
-      paused: 1,
-      fragments: calcFragmentsResult(85_000_000n, gate === "restricted" ? 7_500_001n : 0n),
+      paused: 1, fragments: calcFragmentsResult(85_000_000n, gate === "restricted" ? 7_500_001n : 0n),
       maxCollateral: gate === "unreadable" ? null : uint256Result(7_500_000n),
     });
-
     const result = await runSyrupWith({ source: "sbold-sp-withdrawable" });
-
-    expect(result.metadata?.redemption).toMatchObject({
-      routeStatus: "paused",
-      routeStatusSource: "onchain",
-    });
+    expect(result.metadata?.redemption).toMatchObject({ routeStatus: "paused", routeStatusSource: "onchain" });
     expectAdapterWarning(result, "erc4626-redemption-paused", "degraded");
   });
 
   it("degrades sBOLD to the idle balance when the calcFragments probe cannot be decoded", async () => {
     installSbold({ fragments: "0x", maxCollateral: null });
-
     const result = await runSyrupWith({ source: "sbold-sp-withdrawable" });
-
-    expectWarnings(result, {
-        code: "sbold-sp-withdrawable-unavailable",
-        severity: "warning",
-      });
+    expectWarnings(result, { code: "sbold-sp-withdrawable-unavailable", severity: "warning" });
     expect(result.metadata).toMatchObject({
-      idleUnderlyingBalanceRaw: "1000000",
-      redemptionCapacitySource: "erc4626-idle-underlying",
-      redemption: {
-        capacityUsd: 1,
-        routeStatus: "unknown",
-      },
+      idleUnderlyingBalanceRaw: "1000000", redemptionCapacitySource: "erc4626-idle-underlying",
+      redemption: { capacityUsd: 1, routeStatus: "unknown" },
     });
     expectAbsent(result.metadata, "sboldSpWithdrawableRaw");
   });
@@ -582,7 +520,7 @@ describe("fetchErc4626SingleAssetReserves", () => {
     const params = parseLiveReserveAdapterParams("erc4626-single-asset", coin.liveReservesConfig!.params);
     const vault = coin.contracts!.find((c) => c.chain === "base")!.address;
     installErc4626Network({ chain: "base", vault, asset: params.slice.expectedAssetAddress, idleBalance: 150_000_000n });
-    const result = await runTrackedVault(id);
+    const result = await runTrackedVault(id, undefined, { nowSec: Date.parse("2026-12-01T00:00:00Z") / 1000 });
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0]).toMatchObject({ sourceKey: `erc4626-single-asset:base:${vault.toLowerCase()}:deployed`, pct: 100 });
     expect(result.metadata?.deployedPct).toBe(100);
@@ -796,24 +734,13 @@ describe("fetchErc4626SingleAssetReserves", () => {
   it("skips NAV ratio when totalSupply is zero but still emits readable idle capacity USD", async () => {
     const conversionCalls: string[] = [];
     installErc4626Network({ totalSupply: 0, convertedAssets: null, extraHandlers: [({ call }) => {
-      if (call?.data.startsWith("0x07a2d13a")) {
-        conversionCalls.push(call.data);
-      }
+      if (call?.data.startsWith("0x07a2d13a")) conversionCalls.push(call.data);
       return undefined;
     }] });
-
     const result = await runTrackedVault("syrupusdg-maple");
-
     expect(result.metadata).toMatchObject({
-      totalAssetsRaw: "100000000",
-      totalSupplyRaw: "0",
-      idleUnderlyingBalanceRaw: "25000000",
-      underlyingDecimals: 6,
-      redemption: {
-        capacityUsd: 25,
-        capacityRatioOfSupply: 0.25,
-        capacityKind: "live-direct",
-      },
+      totalAssetsRaw: "100000000", totalSupplyRaw: "0", idleUnderlyingBalanceRaw: "25000000", underlyingDecimals: 6,
+      redemption: { capacityUsd: 25, capacityRatioOfSupply: 0.25, capacityKind: "live-direct" },
     });
     expectAbsent(result.metadata, "convertToAssetsRaw");
     expectAbsent(result.metadata?.details, "navConsistencyRatio");
@@ -823,19 +750,12 @@ describe("fetchErc4626SingleAssetReserves", () => {
   it("uses explicit RPC URLs for ERC-4626 vaults on chains without registry RPCs", async () => {
     const scenario = catalogCases[0];
     installErc4626Network({ asset: scenario.asset, vault: scenario.vault, idleBalance: 0, decimals: 18 });
-
     const result = await runTrackedVault(scenario.id);
-
     expect(result.slices).toEqual([expectedSlice("erc4626-single-asset:plasma:0xc8a8df9b210243c55d31c73090f06787ad0a1bf6:deployed", "Staked Yuzu USD deployed strategy positions", 100, "high")]);
     expectAbsent(result.slices[0], "coinId");
     expect(result.metadata).toMatchObject({
-      chain: "plasma",
-      contractAddress: "0xc8a8df9b210243c55d31c73090f06787ad0a1bf6",
-      assetAddress: "0x6695c0f8706c5ace3bdf8995073179cca47926dc",
-      details: {
-        proofKind: "erc4626-total-assets",
-        assetAddressMatchesExpected: true,
-      },
+      chain: "plasma", contractAddress: "0xc8a8df9b210243c55d31c73090f06787ad0a1bf6", assetAddress: "0x6695c0f8706c5ace3bdf8995073179cca47926dc",
+      details: { proofKind: "erc4626-total-assets", assetAddressMatchesExpected: true },
     });
   });
 
@@ -843,21 +763,15 @@ describe("fetchErc4626SingleAssetReserves", () => {
     const scenario = catalogCases[1];
     installErc4626Network({
       asset: scenario.asset, vault: scenario.vault, idleBalance: 0, decimals: 18,
-      extraHandlers: [({ call }) => call?.data === "0x35269315"
-        ? jsonResponse({ result: uint256Result(86_400) }) : undefined],
+      extraHandlers: [({ call }) => call?.data === "0x35269315" ? jsonResponse({ result: uint256Result(86_400) }) : undefined],
     });
-
     const result = await runTrackedVault(scenario.id);
-
     expect(result.slices).toEqual([expectedSlice("erc4626-single-asset:avalanche:0x06d47f3fb376649c3a9dafe069b3d6e35572219e:deployed", "Avant Staked USD deployed strategy positions", 100, "high")]);
     expectAbsent(result.slices[0], "coinId");
     expect(result.metadata).toMatchObject({
-      chain: "avalanche",
-      assetAddress: "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+      chain: "avalanche", assetAddress: "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
       redemption: { capacityKind: "documented-bound", settlementDelaySec: 86_400 },
-      details: {
-        assetAddressMatchesExpected: true,
-      },
+      details: { assetAddressMatchesExpected: true },
     });
   });
 
@@ -1159,6 +1073,31 @@ describe("ERC-4626 held versus deployed exposure", () => {
     const result = await runTrackedVault("syrupusdg-maple", asUnderlyingFixture);
     expect(result.slices).toEqual([expect.objectContaining({ pct: 100, coinId: "usdc-circle", risk: "medium" })]);
     expect(result.metadata?.unknownExposurePct).toBe(0);
+  });
+
+  it.each([
+    ["90d boundary", DEPLOYED_EXPOSURE_MAX_AGE_SEC, true],
+    ["expired", DEPLOYED_EXPOSURE_MAX_AGE_SEC + 1, false],
+    ["future", -1, false],
+  ] as const)("guards deployedExposure expiry (%s)", async (_l, offsetSec, valid) => {
+    installErc4626Network({ idleBalance: 25_000_000n });
+    const reviewedAt = "2026-09-11";
+    const r = await runTrackedVault("syrupusdg-maple", (c) => {
+      const cloned = asUnderlyingFixture(c);
+      cloned.params!.deployedExposure = { basis: "Reviewed lending allocation to USDC markets", reviewedAt };
+      return cloned;
+    }, { nowSec: Date.parse(`${reviewedAt}T00:00:00Z`) / 1000 + offsetSec });
+    if (valid) {
+      expect(r.metadata).toMatchObject({ unknownExposurePct: 0, deployedPct: 75, deployedExposureBasis: expect.any(String) });
+      expect(r.slices[1]).toMatchObject({ pct: 75, coinId: "usdc-circle", depType: "wrapper" });
+      expectWarnings(r);
+    } else {
+      expect(r.metadata?.unknownExposurePct).toBe(75);
+      expectAbsent(r.metadata, "deployedPct", "deployedExposureBasis");
+      expect(r.slices[1]).toMatchObject({ pct: 75, risk: "high" });
+      expectAbsent(r.slices[1], "coinId", "depType");
+      expectWarnings(r, { code: "erc4626-deployed-exposure-expired", effect: "degraded", message: expect.stringContaining(reviewedAt) });
+    }
   });
 
   const vaultRpc = (total: bigint, idle: bigint) => ({
