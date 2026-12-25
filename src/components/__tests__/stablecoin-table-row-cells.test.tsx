@@ -63,7 +63,7 @@ describe("StablecoinTableRowCells peg deviation", () => {
     const table = buildV9SafetyTableMap(response, response.safetyScoreIdentity);
     if (table.status !== "available") throw new Error(table.reason);
     row.reportCards = table.value;
-    Object.assign(table.value[card.id]!, { provisional: card.grade !== null, gradeHold: card.gradeHold ?? null });
+    Object.assign(table.value[card.id]!, { provisional: card.grade !== null });
     row.isVisible = (column) => column === "grade" || column === "name";
     const html = renderCells(row);
     const [mobile, desktop] = html.split("</td>");

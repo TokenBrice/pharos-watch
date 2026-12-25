@@ -3,7 +3,7 @@ import { SafetyScoreV9PublicationIdentitySchema } from "./safety-score-publicati
 import { Sha256Schema } from "./safety-schema-primitives";
 
 // Independent of the compressed canonical publication's raw-size budget.
-export const V9_PUBLIC_REPRESENTATION_VERSION = 3;
+export const V9_PUBLIC_REPRESENTATION_VERSION = 4;
 export const V9_PUBLIC_READABLE_REPRESENTATION_VERSIONS = [3, 4] as const;
 export const V9_PUBLIC_MATERIALIZATION_CACHE_KEY = "report-cards:v9:public-materialization";
 export const V9_PUBLIC_FRAGMENT_MAX_BYTES = 256 * 1024;
