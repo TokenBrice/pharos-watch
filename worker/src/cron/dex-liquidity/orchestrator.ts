@@ -18,7 +18,11 @@ import { createD1CostTracker } from "../../lib/d1-cost";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { loadPriceValidationReferences } from "../../lib/price-validation";
 import { upsertStagedPools } from "../dex-discovery/persistence";
-import { DIRECT_POOL_REVIEW_VERSION, STAGED_POOL_FRESH_HOURS } from "../dex-discovery/types";
+import {
+  DEX_UNREAD_VOLUME_CANDIDATES_KEY,
+  DIRECT_POOL_REVIEW_VERSION,
+  STAGED_POOL_FRESH_HOURS,
+} from "../dex-discovery/types";
 import {
   STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC,
 } from "./staged-pool-writeback";
@@ -48,6 +52,7 @@ import {
 import { buildDexLiquidityPublicationGenerationId, persistScores, writeHistoricalSnapshots } from "./persistence";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { DexApiPool } from "../../lib/dex-api-types";
+import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { isPreferredDirectApiPool } from "../../lib/dex-api-pool-shaping";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { buildFxReferenceClosureMarks, getClosedReferenceDexValuation } from "../../lib/dex-api-token-pricing";
@@ -57,6 +62,7 @@ import { POOL_CHALLENGE_MIN_TVL } from "../../lib/price-depeg-voting-policy";
 import { buildDirectApiPoolIdentity } from "./direct-source-helpers";
 import {
   buildAuthoritativeStagedPoolConfirmationIndex,
+  filterPrimaryPoolsByAuthoritativeOrcaCensus,
 } from "./orchestrator-phases/authoritative";
 import {
   buildDexDirectApiFetchers,
@@ -992,6 +998,51 @@ async function buildDexLiquidityPoolState(
         `${primarySkippedByDirectApiWildcardIdentity} optional wildcard matches`,
     );
   }
+  const confirmedOrcaKeys = sourceState.authoritativeConfirmation.confirmedExactKeysByProtocol.get("orca");
+  if (
+    sourceState.authoritativeConfirmation.enforcedChainsByProtocol.get("orca")?.has("solana") &&
+    confirmedOrcaKeys &&
+    confirmedOrcaKeys.size > 0
+  ) {
+    let freshPositiveCgOnchainPoolKeys: Set<string> | null = null;
+    try {
+      const freshCgRows = await runWithOverloadRetry(
+        () =>
+          ctx.db
+            .prepare(
+              `SELECT DISTINCT pool_id FROM dex_pool_registry
+                WHERE source = 'cg_onchain' AND chain = 'solana' AND volume_24h > 0 AND refreshed_at >= ?`,
+            )
+            .bind(ctx.syncStartSec - STAGED_POOL_FRESH_HOURS * 3600)
+            .all<{ pool_id: string }>(),
+        3,
+        ctx.signal,
+      );
+      freshPositiveCgOnchainPoolKeys = new Set(
+        (freshCgRows.results ?? []).map((row) => canonicalExitRouteScopedKey("solana", row.pool_id)),
+      );
+    } catch (error) {
+      rethrowIfAborted(error, ctx.signal);
+      logWorkerEventArgs("handler", "warn", JSON.stringify({
+        scope: "dex-liquidity",
+        message: "Failed to query fresh positive Solana cg_onchain pools for DL Orca census veto; skipping DL Orca veto",
+        error: toErrorMessage(error),
+      }));
+    }
+    if (freshPositiveCgOnchainPoolKeys != null) {
+      const orcaCensusFilter = filterPrimaryPoolsByAuthoritativeOrcaCensus(
+        preferredPrimaryPools,
+        confirmedOrcaKeys,
+        freshPositiveCgOnchainPoolKeys,
+      );
+      preferredPrimaryPools = orcaCensusFilter.filteredPools;
+      if (orcaCensusFilter.skippedCount > 0) {
+        logWorkerEventArgs("handler", "info",
+          `[dex-liquidity] Vetoed ${orcaCensusFilter.skippedCount} unconfirmed DL Orca Solana pool(s) via exhaustive Orca census`,
+        );
+      }
+    }
+  }
   const knownPoolIndex = buildKnownPoolAddresses(
     preferredPrimaryPools,
     sourceState.dataSources.dexProjects,
@@ -1139,6 +1190,32 @@ async function buildDexLiquidityPoolState(
     }));
   }
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.stagedWritebackMs = Date.now() - stagedWritebackStartedAtMs;
+  // Best-effort refresh queue for exact-ID live pools still lacking 24h volume
+  // after the merge; a kv_config failure never blocks DEX publication.
+  const unreadVolumeCandidates = staged.unreadVolumeCandidates ?? [];
+  try {
+    await runWithOverloadRetry(
+      () =>
+        ctx.db
+          .prepare(
+            `INSERT INTO kv_config (key, value)
+             VALUES (?, ?)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+          )
+          .bind(DEX_UNREAD_VOLUME_CANDIDATES_KEY, JSON.stringify(unreadVolumeCandidates))
+          .run(),
+      3,
+      ctx.signal,
+    );
+  } catch (error) {
+    rethrowIfAborted(error, ctx.signal);
+    logWorkerEventArgs("handler", "warn", JSON.stringify({
+      scope: "dex-liquidity",
+      message: "Failed to persist unread volume candidates to kv_config",
+      error: toErrorMessage(error),
+      candidates: unreadVolumeCandidates.length,
+    }));
+  }
   // Disjoint V3/Slipstream and V4 pool families each issue serial RPCs. Their
   // bounded pair peaks at two, below the four-connection reservation.
   const targetEnrichmentStartedAtMs = Date.now();

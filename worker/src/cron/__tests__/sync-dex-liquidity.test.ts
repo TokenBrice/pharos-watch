@@ -88,6 +88,7 @@ vi.mock("../../lib/dex-api-pool-shaping", async () => ({ ...(await vi.importActu
 
 import { DEX_LIQUIDITY_STAGE_LEAD_SEC as STAGE_LEAD, getCronSlotStartedAtForSchedule as slotAt } from "@shared/lib/cron-jobs";
 import { consumeDexLiquidityScoringStage as consumeStageFn, filterPrimaryPoolsPreferDirectApi as filterPools, stageDexLiquidityScoring as stageFn } from "../dex-liquidity/orchestrator";
+import { filterPrimaryPoolsByAuthoritativeOrcaCensus } from "../dex-liquidity/orchestrator-phases/authoritative";
 import { MissingDexLiquidityScoringStageError as MissingStageErr, loadDexLiquidityScoringStage as loadStage, loadDexLiquidityScoringStageWhenReady as loadStageReady, markDexLiquidityScoringStageConsumed as markConsumed, persistDexLiquidityScoringStage as persistStage } from "../dex-liquidity/scoring-stage";
 import { loadStablecoinsCache as loadCache } from "../../lib/stablecoins-cache";
 import { convertToGtNewPools as convGt, extractPriceObservations as extObs } from "../../lib/dex-api-pool-shaping";
@@ -114,41 +115,21 @@ import { readDexSourcePaginationState as readPag } from "../dex-liquidity/source
 const vm = vi.mocked, js = JSON.stringify, jp = JSON.parse, nowS = () => Math.floor(Date.now() / 1e3);
 const USDT = "usdt-tether", USDC = "usdc-circle", GK = "graph-key", STG_JOB = "sync-dex-liquidity-stage";
 function emptyStmt(sql: string) {
-  const result = {
-    all: async () => ({ results: [], success: true }),
-    first: async () => sql.includes("FROM cache") ? null : { cnt: 0 },
-    run: async () => ({ success: true, meta: {} }),
-  };
+  const result = { all: async () => ({ results: [], success: true }), first: async () => sql.includes("FROM cache") ? null : { cnt: 0 }, run: async () => ({ success: true, meta: {} }) };
   return { ...result, bind: () => result };
 }
 const db = makeNoopD1({ prepare: emptyStmt, batch: async () => [], exec: async () => ({ count: 0, duration: 0 }), dump: async () => new ArrayBuffer(0) });
-function coverageCount(cnt: number) {
-  return { match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: { cnt } };
-}
-
-function globalLiquidity(first: { total_tvl_usd: number | null; updated_at?: number | null }) {
-  return matchFirst("SELECT total_tvl_usd, updated_at", { ...first, methodology_version: LIQUIDITY_METHODOLOGY_VERSION });
-}
-
-function coverageRows(rows: Array<{ stablecoin_id: string; total_tvl_usd: number }> = []) {
-  return [
-    { match: "GROUP BY coverage_class", rows: [] },
-    { match: "ORDER BY total_tvl_usd DESC", rows },
-  ];
-}
-
-function emptyProtocolRows() {
-  return { match: "SELECT r.stablecoin_id, r.total_tvl_usd, r.protocol_tvl_json", rows: [] };
-}
-
+const coverageCount = (cnt: number) => ({ match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: { cnt } });
+const globalLiquidity = (first: { total_tvl_usd: number | null; updated_at?: number | null }) => matchFirst("SELECT total_tvl_usd, updated_at", { ...first, methodology_version: LIQUIDITY_METHODOLOGY_VERSION });
+const coverageRows = (rows: Array<{ stablecoin_id: string; total_tvl_usd: number }> = []) => [{ match: "GROUP BY coverage_class", rows: [] }, { match: "ORDER BY total_tvl_usd DESC", rows }];
+const emptyProtocolRows = () => ({ match: "SELECT r.stablecoin_id, r.total_tvl_usd, r.protocol_tvl_json", rows: [] });
 const guardDb = (tables: Array<MockTableConfig & { alsoMatch?: string }>, ov: Record<string, unknown> = {}) => makeNoopD1({
   prepare: (sql: string) => {
     const t = tables.find(({ match, alsoMatch }) => sql.includes(match) && (!alsoMatch || sql.includes(alsoMatch)));
     if (t) return mockD1([t]).prepare(sql);
     if (sql.includes("FROM cache") || sql.includes("INTO cache")) return emptyStmt(sql);
     throw new Error(`Unexpected D1 query in sync-dex-liquidity test: ${sql}`);
-  },
-  ...ov,
+  }, ...ov,
 });
 
 async function runCycle(database: D1Database = db, gk: string | null = GK, sig?: AbortSignal, cgKey?: string | null, rpcs?: Map<string, ChainRpcConfig>, prog?: CronProgressReporter, opts?: { publishShadowTargets?: boolean }): Promise<CronResult> {
@@ -469,11 +450,9 @@ describe("dex liquidity scoring stage cycle", () => {
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const address = "0x97f32e5091d0e6aee24beb398e6592ae111dee9c";
     const tokens = ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "0xd0580192e98ea6ceb9c7b6191ed2e27560911697"];
-    const pool = llamaPool({ pool: "e3a3baab-c962-525b-a9a7-231325714c8b", chain: "Ethereum", project: "fluid-dex",
-      symbol: "USDC-TRUSD", tvlUsd: 2_593_517, underlyingTokens: tokens });
+    const pool = llamaPool({ pool: "e3a3baab-c962-525b-a9a7-231325714c8b", chain: "Ethereum", project: "fluid-dex", symbol: "USDC-TRUSD", tvlUsd: 2_593_517, underlyingTokens: tokens });
     const index: FluidSwapStatusIndex = new Map();
-    indexFluidSwapStatuses(index, "ethereum", [{ address, token0Address: tokens[0], token1Address: tokens[1],
-      state: { isSwapAndArbitragePaused: paused } }], now);
+    indexFluidSwapStatuses(index, "ethereum", [{ address, token0Address: tokens[0], token1Address: tokens[1], state: { isSwapAndArbitragePaused: paused } }], now);
     indexFluidDefiLlamaAliases(index, { data: [{ ...pool, pool_old: `Ethereum-${address}`, poolTokenAddress: address }] });
     vm(fetchFluid).mockResolvedValueOnce(apiRes([], { fluidSwapStatuses: index }));
     vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ pools: [pool], rawPoolCount: 1, dexProjects: new Set([pool.project]) }));
@@ -485,9 +464,7 @@ describe("dex liquidity scoring stage cycle", () => {
     });
     const refresh = vi.spyOn(priceRef, "refreshPoolPrices");
     await stageSrc();
-    expect([...(refresh.mock.calls[0]![0].observedThisRun ?? [])]).toEqual(paused ? [] : [
-      js([USDC, `ethereum:defillama:${pool.pool}`, 1, now]),
-    ]);
+    expect([...(refresh.mock.calls[0]![0].observedThisRun ?? [])]).toEqual(paused ? [] : [js([USDC, `ethereum:defillama:${pool.pool}`, 1, now])]);
   });
 
   it("threads tracked stablecoin cache prices into direct API conversion, observations and the scorer", async () => {
@@ -766,9 +743,7 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
   const USDS_MINT = "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA", USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
   const solMap = new Map([[`solana:${USDS_MINT}`, "usds-sky"], [`solana:${USDC_MINT}`, USDC]]);
 
-  const dedup = (derived: number) => ({
-    skippedByExactIdentity: 0, skippedByUniqueDerivedIdentity: derived, skippedByOptionalWildcardIdentity: 0,
-  });
+  const dedup = (derived: number) => ({ skippedByExactIdentity: 0, skippedByUniqueDerivedIdentity: derived, skippedByOptionalWildcardIdentity: 0 });
 
   it("does not let an absurd direct-API pool suppress a healthy primary pool", () => {
     const r = filterPools([llamaPool({ pool: "0xpool", chain: "Fantom", project: "balancer-stable", symbol: "USDC-USDT", tvlUsd: 2.5e6, volumeUsd1d: 25e4, volumeUsd7d: 1.5e6, stablecoin: true, underlyingTokens: ["0xusdc", "0xusdt"], count: 2 })], [apiPool({ source: "balancer", chain: "Fantom", poolAddress: "0xpool", poolType: "balancer-stable", tokens: [{ address: "0xusdc", symbol: "USDC", decimals: 6 }, { address: "0xusdt", symbol: "USDT", decimals: 6 }], tvlUsd: 337e9, volume24hUsd: 1e5, balances: [1e6, 1e6] })]);
@@ -780,41 +755,18 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
     expect(filterPools([primary], [direct])).toMatchObject({ filteredPools: [], ...dedup(1) });
   });
 
-  function raydiumPrimary(tvlUsd: number, poolMeta?: string) {
-    return llamaPool({
-      pool: "5b6c56a9-3b81-48ee-bee7-3f0dcd862e4d", chain: "Solana", project: "raydium-amm", symbol: "USDS-USDC",
-      tvlUsd, volumeUsd1d: 1_034_471, stablecoin: true, underlyingTokens: [USDS_MINT, USDC_MINT],
-      ...(poolMeta ? { poolMeta } : {}),
-    });
-  }
-
-  function raydiumTokens() {
-    return [
-      { address: USDS_MINT, symbol: "USDS", decimals: 6 },
-      { address: USDC_MINT, symbol: "USDC", decimals: 6 },
-    ];
-  }
+  const raydiumPrimary = (tvlUsd: number, poolMeta?: string) => llamaPool({ pool: "5b6c56a9-3b81-48ee-bee7-3f0dcd862e4d", chain: "Solana", project: "raydium-amm", symbol: "USDS-USDC", tvlUsd, volumeUsd1d: 1_034_471, stablecoin: true, underlyingTokens: [USDS_MINT, USDC_MINT], ...(poolMeta ? { poolMeta } : {}) });
+  const raydiumTokens = () => [{ address: USDS_MINT, symbol: "USDS", decimals: 6 }, { address: USDC_MINT, symbol: "USDC", decimals: 6 }];
 
   it("deduplicates a DL raydium-amm stable pair against the direct Raydium pool via the tracked-pair stability hint", () => {
-    const pools = [raydiumPrimary(9_101_152)];
-    const mkRay = (poolAddress: string, tvlUsd: number): DexApiPool => ({
-      source: "raydium", chain: "solana", poolAddress, poolType: "raydium-amm", tokens: raydiumTokens(),
-      price: 1, tvlUsd, volume24hUsd: tvlUsd / 9, feeRate: 0.0025, balances: [tvlUsd / 2, tvlUsd / 2],
-    });
+    const pools = [raydiumPrimary(9_101_152)], mkRay = (poolAddress: string, tvlUsd: number): DexApiPool => ({ source: "raydium", chain: "solana", poolAddress, poolType: "raydium-amm", tokens: raydiumTokens(), price: 1, tvlUsd, volume24hUsd: tvlUsd / 9, feeRate: 0.0025, balances: [tvlUsd / 2, tvlUsd / 2] });
     const single = [mkRay("AS5MV3ib4bfudpsb65yfmyQwrB9nRbY4rEqMSpjwbAcT", 9_101_153)];
     expect(filterPools(pools, single, solMap)).toMatchObject({ filteredPools: [], skippedByUniqueDerivedIdentity: 1 });
     expect(filterPools(pools, [...single, mkRay("7kJb5ZQF2jWc5m9R8t2xVb4nD6yPeHhTQ3sLuNvAaBbC", 56_127)], solMap).filteredPools).toHaveLength(1);
   });
 
   it("deduplicates a DL Concentrated raydium-amm pool against the identical direct Raydium CLMM pool", () => {
-    const primary = raydiumPrimary(3_234_788, "Concentrated - 0.01%");
-    const direct = apiPool({
-      source: "raydium", chain: "solana", poolAddress: "AS5MV3ib4bfudpsb65yfmyQwrB9nRbY4rEqMSpjwbAcT",
-      poolType: "raydium-clmm", tokens: raydiumTokens(), tvlUsd: 3_234_790, volume24hUsd: 1_034_500,
-      balances: [1_617_000, 1_617_500],
-    });
-    expect(filterPools([primary], [direct], solMap))
-      .toMatchObject({ filteredPools: [], skippedByUniqueDerivedIdentity: 1 });
+    expect(filterPools([raydiumPrimary(3_234_788, "Concentrated - 0.01%")], [apiPool({ source: "raydium", chain: "solana", poolAddress: "AS5MV3ib4bfudpsb65yfmyQwrB9nRbY4rEqMSpjwbAcT", poolType: "raydium-clmm", tokens: raydiumTokens(), tvlUsd: 3_234_790, volume24hUsd: 1_034_500, balances: [1_617_000, 1_617_500] })], solMap)).toMatchObject({ filteredPools: [], skippedByUniqueDerivedIdentity: 1 });
   });
 
   it("does not use optional wildcard dedup when multiple direct API Orca pools share the same pair", () => {
@@ -846,5 +798,17 @@ describe("filterPrimaryPoolsPreferDirectApi", () => {
     const { primary, direct } = makeOrcaPair(), r = filterPools([primary, { ...primary, pool: "second-primary" }], [direct]);
     expect(r.filteredPools.map((p) => p.pool)).toEqual([primary.pool, "second-primary"]);
     expect(r).toMatchObject({ skippedByUniqueDerivedIdentity: 0, skippedByOptionalWildcardIdentity: 0 });
+  });
+
+  it("vetoes unconfirmed DL Orca Solana pools while honoring fresh positive cg_onchain exemption", () => {
+    const okAddr = "9j7M8s9d5M5x6o8N9vQm3P4r5T6u7V8w9X1y2Z3a4Bc", myrcAddr = "3qZa8bvh111111111111111111111111111111111111", drained = "5ezUfGzm111111111111111111111111111111111111";
+    const mk = (pool: string, tvlUsd = 25e3) => llamaPool({ pool, chain: "Solana", project: "orca-dex", symbol: "MYRC-USDC", tvlUsd, underlyingTokens: [USDC_MINT] });
+    const res = filterPrimaryPoolsByAuthoritativeOrcaCensus(
+      [mk(okAddr), mk(myrcAddr), mk(drained), mk(drained, 5e3), mk("4f44c5d5-b1c2-4b1c-a111-123456789abc")],
+      new Set([`solana:${okAddr}`]),
+      new Set([`solana:${myrcAddr}`]),
+    );
+    expect(res.skippedCount).toBe(1);
+    expect(res.filteredPools.map((p) => [p.pool, p.tvlUsd])).toEqual([[okAddr, 25e3], [myrcAddr, 25e3], [drained, 5e3], ["4f44c5d5-b1c2-4b1c-a111-123456789abc", 25e3]]);
   });
 });

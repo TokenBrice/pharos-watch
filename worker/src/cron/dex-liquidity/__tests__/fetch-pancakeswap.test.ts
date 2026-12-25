@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
 
-vi.mock("../../../lib/fetch-retry", () => ({
-  fetchTextWithRetry: vi.fn(),
-}));
+vi.mock("../../../lib/fetch-retry", () => ({ fetchTextWithRetry: vi.fn() }));
 
 import { fetchTextWithRetry } from "../../../lib/fetch-retry";
 import { buildPancakePageSkips, fetchPancakeSwapPools } from "../fetch-pancakeswap";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
+import { buildAuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-phases/authoritative";
 import { acknowledgeDexSourcePagination } from "../source-pagination-state";
 
 describe("fetchPancakeSwapPools", () => {
@@ -16,13 +15,8 @@ describe("fetchPancakeSwapPools", () => {
     expect(buildPancakePageSkips("1250")).toEqual([0, 1250, 1500]);
   });
 
-  function response(body: unknown): Response {
-    return new Response(JSON.stringify(body), { status: 200 });
-  }
-
-  async function textResult(response: Response) {
-    return { response, body: await response.text() };
-  }
+  const response = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+  const textResult = async (res: Response) => ({ response: res, body: await res.text() });
 
   function makePool(id: string, feeTier = "100") {
     return {
@@ -38,6 +32,12 @@ describe("fetchPancakeSwapPools", () => {
     };
   }
 
+  function mockOnePool(pool: ReturnType<typeof makePool>, ...hourDatas: [unknown?]) {
+    vi.mocked(fetchTextWithRetry).mockImplementationOnce(async () => textResult(response({ data: { pools: [pool] } })))
+      .mockImplementationOnce(async () => textResult(response({ data: { poolHourDatas: hourDatas.length ? hourDatas[0] : [] } })))
+      .mockImplementation(async () => textResult(response({ data: { pools: [] } })));
+  }
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useRealTimers();
@@ -48,10 +48,7 @@ describe("fetchPancakeSwapPools", () => {
     vi.restoreAllMocks();
   });
   it.each([undefined, null, {}, "invalid"])("keeps pools but leaves malformed hourly collections unobserved: %s", async (collection) => {
-    vi.mocked(fetchTextWithRetry)
-      .mockImplementationOnce(async () => textResult(response({ data: { pools: [makePool("0xpool")] } })))
-      .mockImplementationOnce(async () => textResult(response({ data: { poolHourDatas: collection } })))
-      .mockImplementation(async () => textResult(response({ data: { pools: [] } })));
+    mockOnePool(makePool("0xpool"), collection);
     const result = await fetchPancakeSwapPools("graph-key");
     expect(result.pools[0]?.volume24hUsd).toBeNull();
     expect(result.pools[0]).toHaveProperty("volumeWindowEndSec", null);
@@ -76,12 +73,7 @@ describe("fetchPancakeSwapPools", () => {
     const currentHourStart = Math.floor(now.getTime() / 1000 / 3600) * 3600;
     const oldestIncludedHourStart = currentHourStart - DAY_SECONDS;
 
-    vi.mocked(fetchTextWithRetry)
-      .mockImplementationOnce(async () => textResult(response({
-        data: {
-          pools: [makePool("0xpool")],
-        },
-      })))
+    vi.mocked(fetchTextWithRetry).mockImplementationOnce(async () => textResult(response({ data: { pools: [makePool("0xpool")] } })))
       .mockImplementationOnce(async (_url, init) => {
         const body = JSON.parse(String(init?.body));
         expect(body.query).toContain("poolHourDatas");
@@ -114,91 +106,45 @@ describe("fetchPancakeSwapPools", () => {
   });
 
   it("preserves a valid zero-decimal token instead of defaulting it to 18", async () => {
-    const zeroDecimalPool = makePool("0xpool");
-    zeroDecimalPool.token1.decimals = "0";
-    vi.mocked(fetchTextWithRetry)
-      .mockImplementationOnce(async () => textResult(response({ data: { pools: [zeroDecimalPool] } })))
-      .mockImplementationOnce(async () => textResult(response({ data: { poolHourDatas: [] } })))
-      .mockImplementation(async () => textResult(response({ data: { pools: [] } })));
-
-    const result = await fetchPancakeSwapPools("graph-key");
-
-    expect(result.pools[0]?.tokens[1]?.decimals).toBe(0);
+    const p = makePool("0xpool"); p.token1.decimals = "0";
+    mockOnePool(p);
+    expect((await fetchPancakeSwapPools("graph-key")).pools[0]?.tokens[1]?.decimals).toBe(0);
   });
 
   it("publishes the neutral bucket and no fee rate for a malformed feeTier", async () => {
-    const malformedFeePool = makePool("0xpool");
-    malformedFeePool.feeTier = undefined as unknown as string;
-
-    vi.mocked(fetchTextWithRetry)
-      .mockImplementationOnce(async () => textResult(response({ data: { pools: [malformedFeePool] } })))
-      .mockImplementationOnce(async () => textResult(response({ data: { poolHourDatas: [] } })))
-      .mockImplementation(async () => textResult(response({ data: { pools: [] } })));
-
+    const p = makePool("0xpool"); p.feeTier = undefined as unknown as string;
+    mockOnePool(p);
     const result = await fetchPancakeSwapPools("graph-key");
-
     expect(result.pools[0]?.poolType).toBe("pancakeswap-v3-unknown-fee");
     expect(result.pools[0]?.feeRate).toBeNull();
   });
 
   it("falls back to 18 decimals for malformed Pancake token metadata", async () => {
-    const malformedDecimalPool = makePool("0xpool");
-    malformedDecimalPool.token0.decimals = 6 as unknown as string;
-    malformedDecimalPool.token1.decimals = null as unknown as string;
-
-    vi.mocked(fetchTextWithRetry)
-      .mockImplementationOnce(async () => textResult(response({ data: { pools: [malformedDecimalPool] } })))
-      .mockImplementationOnce(async () => textResult(response({ data: { poolHourDatas: [] } })))
-      .mockImplementation(async () => textResult(response({ data: { pools: [] } })));
-
+    const p = makePool("0xpool");
+    p.token0.decimals = 6 as unknown as string; p.token1.decimals = null as unknown as string;
+    mockOnePool(p);
     const result = await fetchPancakeSwapPools("graph-key");
-
-    expect(result.ok).toBe(true);
-    expect(result.degraded).toBe(false);
-    expect(result.errors).toHaveLength(0);
-    expect(result.pools[0]?.tokens[0]?.decimals).toBe(6);
-    expect(result.pools[0]?.tokens[1]?.decimals).toBe(18);
+    expect(result).toMatchObject({ ok: true, degraded: false, errors: [] });
+    expect(result.pools[0]?.tokens.map((t) => t.decimals)).toEqual([6, 18]);
   });
 
   it("maps Pancake's asymmetric token1Price to the token1-per-token0 pool ratio", async () => {
-    const wonPool = makePool("0xwon-usdt");
-    wonPool.token0 = {
-      id: "0x5868a0bc3a64cff82e19a135e17fe18e18e03bc1",
-      symbol: "WON",
-      decimals: "6",
-    };
-    wonPool.token1 = { id: "0xusdt", symbol: "USDT", decimals: "18" };
-    wonPool.token0Price = "1349.284";
-    wonPool.token1Price = "0.00074113379";
-
-    vi.mocked(fetchTextWithRetry)
-      .mockImplementationOnce(async () => textResult(response({ data: { pools: [wonPool] } })))
-      .mockImplementationOnce(async () => textResult(response({ data: { poolHourDatas: [] } })))
-      .mockImplementation(async () => textResult(response({ data: { pools: [] } })));
-
+    const p = makePool("0xwon-usdt");
+    p.token0 = { id: "0x5868a0bc3a64cff82e19a135e17fe18e18e03bc1", symbol: "WON", decimals: "6" };
+    p.token1 = { id: "0xusdt", symbol: "USDT", decimals: "18" };
+    p.token0Price = "1349.284"; p.token1Price = "0.00074113379";
+    mockOnePool(p);
     const result = await fetchPancakeSwapPools("graph-key");
-
     expect(result.pools[0]?.price).toBeCloseTo(0.00074113379, 11);
     expect(result.pools[0]?.price).not.toBe(1349.284);
   });
 
   it("keeps pool coverage when the hourly volume query fails for a page", async () => {
-    vi.mocked(fetchTextWithRetry)
-      .mockImplementationOnce(async () => textResult(response({
-        data: {
-          pools: [makePool("0xpool", "500")],
-        },
-      })))
-      .mockImplementationOnce(async () => {
-        throw new Error("hourdata timeout");
-      })
+    vi.mocked(fetchTextWithRetry).mockImplementationOnce(async () => textResult(response({ data: { pools: [makePool("0xpool", "500")] } })))
+      .mockImplementationOnce(async () => { throw new Error("hourdata timeout"); })
       .mockImplementation(async () => textResult(response({ data: { pools: [] } })));
-
     const result = await fetchPancakeSwapPools("graph-key");
-
-    expect(result.ok).toBe(true);
-    expect(result.degraded).toBe(false);
-    expect(result.errors).toHaveLength(0);
+    expect(result).toMatchObject({ ok: true, degraded: false, errors: [] });
     expect(result.pools).toHaveLength(1);
     expect(result.pools[0]?.volume24hUsd).toBeNull();
   });
@@ -234,13 +180,7 @@ describe("fetchPancakeSwapPools", () => {
       .mockImplementationOnce(async (_url, init) => {
         const body = JSON.parse(String(init?.body));
         expect(body.query).toContain("\"0xpool40\"");
-        return textResult(response({
-          data: {
-            poolHourDatas: [
-              { periodStartUnix: windowEndSec - HOUR_SECONDS, volumeUSD: "2000", pool: { id: "0xpool40" } },
-            ],
-          },
-        }));
+        return textResult(response({ data: { poolHourDatas: [{ periodStartUnix: windowEndSec - HOUR_SECONDS, volumeUSD: "2000", pool: { id: "0xpool40" } }] } }));
       })
       .mockImplementation(async () => textResult(response({ data: { pools: [] } })));
 
@@ -256,12 +196,7 @@ describe("fetchPancakeSwapPools", () => {
   });
 
   it("surfaces non-json 200 responses as degraded diagnostics instead of throwing a raw parse error", async () => {
-    vi.mocked(fetchTextWithRetry)
-      .mockImplementationOnce(async () =>
-        textResult(new Response("GET,HEAD", {
-          status: 200,
-          headers: { "content-type": "text/plain" },
-        })))
+    vi.mocked(fetchTextWithRetry).mockImplementationOnce(async () => textResult(new Response("GET,HEAD", { status: 200, headers: { "content-type": "text/plain" } })))
       .mockImplementation(async () => textResult(response({ data: { pools: [] } })));
 
     const result = await fetchPancakeSwapPools("graph-key");
@@ -274,17 +209,9 @@ describe("fetchPancakeSwapPools", () => {
   });
 
   it("defers cursor writes until acknowledgement and reports storage failure there", async () => {
-    vi.mocked(fetchTextWithRetry).mockImplementation(async () =>
-      textResult(response({ data: { pools: [] } })));
+    vi.mocked(fetchTextWithRetry).mockImplementation(async () => textResult(response({ data: { pools: [] } })));
     const run = vi.fn(async () => { throw new Error("pagination state write failed"); });
-    const db = makeNoopD1({
-      prepare: vi.fn(() => ({
-        bind: vi.fn(() => ({
-          first: vi.fn(async () => null),
-          run,
-        })),
-      })),
-    });
+    const db = makeNoopD1({ prepare: vi.fn(() => ({ bind: vi.fn(() => ({ first: vi.fn(async () => null), run })) })) });
 
     const result = await fetchPancakeSwapPools("graph-key", undefined, db);
 
@@ -293,10 +220,22 @@ describe("fetchPancakeSwapPools", () => {
     expect(await acknowledgeDexSourcePagination(db, result.pendingPaginationUpdates ?? [])).toEqual({
       attempts: 2,
       written: 0,
-      failures: [
-        { sourceKey: "pancakeswap-v3:ethereum", errorClass: "write-failed" },
-        { sourceKey: "pancakeswap-v3:base", errorClass: "write-failed" },
-      ],
+      failures: [{ sourceKey: "pancakeswap-v3:ethereum", errorClass: "write-failed" }, { sourceKey: "pancakeswap-v3:base", errorClass: "write-failed" }],
     });
+  });
+
+  it.each([
+    ["a multi-page Base tail", "ethereum", (one: unknown[], full: unknown[]) => [one, full, one]],
+    ["an empty Ethereum page", "base", (one: unknown[]) => [[], one]],
+    ["a malformed Ethereum id", "base", (one: unknown[]) => [[makePool("0xbad")], one]],
+  ] as const)("keeps %s out of the final census index", async (_label, chain, pagesOf) => {
+    const id = (i: number) => `0x${i.toString(16).padStart(40, "a")}`;
+    const pages: unknown[][] = pagesOf([makePool(id(1))], Array.from({ length: 250 }, (_, i) => makePool(id(i + 2))));
+    vi.mocked(fetchTextWithRetry).mockImplementation(async (_u, init) => textResult(response({ data: String(init?.body).includes("poolHourDatas") ? { poolHourDatas: [] } : { pools: pages.shift() ?? [] } })));
+    const result = await fetchPancakeSwapPools("graph-key"), census = result.physicalPoolCensus!;
+    const index = buildAuthoritativeStagedPoolConfirmationIndex([{ name: "PancakeSwap", circuitKey: "pancakeswap", normalizedProtocol: "pancakeswap",
+      supportedChains: ["ethereum", "base"], censusScope: "exhaustive", authoritativeExactPoolKeys: new Set(census.exactPoolKeys), result }]);
+    expect(index.enforcedChainsByProtocol.get("pancakeswap")).toEqual(new Set([chain]));
+    expect(index.confirmedExactKeysByProtocol.get("pancakeswap")).toContain(`${chain}:${id(1)}`);
   });
 });
