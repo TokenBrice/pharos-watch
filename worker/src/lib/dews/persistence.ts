@@ -518,34 +518,34 @@ export async function persistDewsResults(params: {
     publicationPointerWritten = pointerWrite.written;
     publishedGeneration = pointerWrite.written ? params.nowSec : null;
     if (pointerWrite.written) {
-      await runWithOverloadRetry(() =>
-        params.db
-          .prepare(
-            `/* pharos:dews:publication-generation-retention */
-             DELETE FROM stress_signal_publication_rows
-              WHERE computed_at < (
-                SELECT MIN(computed_at)
-                  FROM (
-                    SELECT DISTINCT computed_at
-                      FROM stress_signal_publication_rows
-                     ORDER BY computed_at DESC
-                     LIMIT 2
-                  )
-              )`,
-          )
-          .run(),
-        3,
-        params.signal,
-      );
+      try {
+        // First after the pointer, because a later run repeats the steps below but not this reading.
+        // History failure is visible to the caller, but cannot undo or invalidate
+        // the already accepted current generation, ledger proof or freshness.
+        await reconcileDailyDewsHistorySnapshot(params.db, params.results, params.nowSec, params.signal);
+      } finally {
+        await runWithOverloadRetry(() =>
+          params.db
+            .prepare(
+              `/* pharos:dews:publication-generation-retention */
+               DELETE FROM stress_signal_publication_rows
+                WHERE computed_at < (
+                  SELECT MIN(computed_at)
+                    FROM (
+                      SELECT DISTINCT computed_at
+                        FROM stress_signal_publication_rows
+                       ORDER BY computed_at DESC
+                       LIMIT 2
+                    )
+                )`,
+            )
+            .run(),
+          3,
+          params.signal,
+        );
+        await writeFreshnessSentinel(params.db, "dews", params.nowSec, `dews:${params.nowSec}`, params.signal);
+      }
     }
-  }
-
-  if (publicationPointerWritten) {
-    throwIfAborted(params.signal);
-    await writeFreshnessSentinel(params.db, "dews", params.nowSec, `dews:${params.nowSec}`, params.signal);
-    // History failure is visible to the caller, but cannot undo or invalidate
-    // the already accepted current generation, ledger proof or freshness.
-    await reconcileDailyDewsHistorySnapshot(params.db, params.results, params.nowSec, params.signal);
   }
 
   return {

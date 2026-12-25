@@ -317,6 +317,20 @@ describe("persistDewsResults", () => {
     expect(readSummary(sqlite)).toEqual({ close: [10, 30, 3], summary: [90, "DANGER", 20, 2, 20, "DANGER", 3] });
   });
 
+  it.each(["DELETE ON stress_signal_publication_rows", "INSERT ON cache WHEN NEW.key = 'freshness:dews'"])(
+    "keeps a published peak and first alert when a later step fails: %s", async (step) => {
+      const { sqlite, db } = openDewsDb();
+      const run = (hour: number, score = 12, band: ThreatBand = "CALM") => publish(db, DAY_START + hour * 3_600, ["usdt-tether"], { score, band });
+      await run(0);
+      await run(1);
+      sqlite.exec(`CREATE TRIGGER fail_step BEFORE ${step} BEGIN SELECT RAISE(ABORT, 'clean-up failed'); END;`);
+      await expect(run(2, 70, "WARNING")).rejects.toThrow("clean-up failed");
+      sqlite.exec("DROP TRIGGER fail_step");
+      await run(3);
+      await run(4);
+      expect(readSummary(sqlite)).toEqual({ close: [12, 14_400, 10], summary: [70, "WARNING", 7_200, 10, 7_200, "WARNING", 5] });
+    });
+
   it.each(["ON", "OFF"])("clears the summary when an older Worker rewrites the row (recursive_triggers %s)", async (recursive) => {
     const older = (payload: string, clock: string) => `INSERT INTO stress_signal_history
       (stablecoin_id, snapshot_date, score, band, signals_json${clock && ", observed_at"})
