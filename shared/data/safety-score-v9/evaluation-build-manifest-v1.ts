@@ -54,7 +54,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
-      "sha256": "c1ecfd5e1959450d5132e6098d2d9c7267050420c52b6a1d69787ae2e7603989"
+      "sha256": "4a8f5f4d18d89f0405ba93bb60c30d0a239832c5d2dec129465fc9c7fdc078db"
     },
     {
       "path": "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
@@ -62,11 +62,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
-      "sha256": "2fa00c7f81d6e301effbb118cd5b0dde54159a6667f05dc79f2035006ee19e17"
+      "sha256": "df0596733c2c99574b039b61e2f4cdceefb0d818f8c64ee31a50cf832dfe4798"
     },
     {
       "path": "shared/data/safety-score-v9/shock-coverage-runtime.generated.json",
-      "sha256": "2046ff8b06d26062957b366cca189aa9c14edab8d6a497c9a90da12c909d4408"
+      "sha256": "7b9e306b999c88e50f4c99e6d643ed76071dee2c7fd7c5361314a06562e05eda"
     },
     {
       "path": "shared/data/safety-score-v9/supply-attribution-reviews-v1.json",
@@ -86,11 +86,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "2092e894b5dab1001866ca72c0cdcfa89dafc3685f08677a4748b8433695c20d"
+      "sha256": "97b35e7e81143848b094e732253283273690f16bee14b9dcf4d98c01303ec6aa"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "09de992160faeb3f5aca87fc2f6c028068b7b805f023823209ab1ed2d2212e10"
+      "sha256": "04238278a03e4366b2d41418abb4420a2bfe185422f06b9d46c2030b608cf949"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
@@ -258,7 +258,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/onchain-supply-probe.ts",
-      "sha256": "568d182f87828de8bff0145a4ce3a3acb3b382e17753a6a6347918e946186489"
+      "sha256": "daedf9cea2f3bd2f2ed4b07b0d8371722fe68c7caad59eed90713be13a687629"
     },
     {
       "path": "shared/lib/p4-exit-route-amm-simulation.ts",
@@ -286,7 +286,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/peg-score.ts",
-      "sha256": "ffbdcab0f878edd8a139eb65efa8649afe43632093f8e49f07bfcf1e3df9fe59"
+      "sha256": "9d81a312da8b013ce38fd4a83dc21955fb73155e675185b8a3960476246418cd"
     },
     {
       "path": "shared/lib/peg-taxonomy.ts",
@@ -294,7 +294,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/peg-utils.ts",
-      "sha256": "9a661180eed81b1a58208639f25f2be1b2815228f7b272e1014c4cb31eba977c"
+      "sha256": "baff78f94a6675edeac011fc45e8f2d02523794984818dbdd6cb2412ab350e90"
     },
     {
       "path": "shared/lib/physical-commodity-delivery.ts",
@@ -590,7 +590,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-asset.ts",
-      "sha256": "dfd1208812b74fff540355f77ba8a2f4241049a346f99ed31ce5a3783cf53a6b"
+      "sha256": "58984214384811e57432952336b1bda4e635d1da141ab89edf63f6e5c6a06fdc"
     },
     {
       "path": "shared/lib/safety-score-v9/evaluate-set.ts",
@@ -690,7 +690,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/public.ts",
-      "sha256": "a030dd323d3b015a9aa954809d8eb1a84f93b8c1754b7fbcd3a0d99f712b7bb3"
+      "sha256": "a549e6f79f8482adba152b09b9c017f0151feaab66df0aad9da92d1255010f9a"
     },
     {
       "path": "shared/lib/safety-score-v9/reasons.ts",
@@ -730,7 +730,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/score.ts",
-      "sha256": "cca74156cb9557d458e9c28aede56d7b02a049a6e917ca0e94f9d0a28a56df6f"
+      "sha256": "5913e82af3130e9c7e7cc3e29dc7e87c8092b4505878829fffd8ff72748ba1d2"
     },
     {
       "path": "shared/lib/safety-score-v9/stress.ts",
@@ -810,7 +810,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/supply-perimeter-changes.ts",
-      "sha256": "14b02c26adddad2481d982f315fbbf8049a4b7127497e7fbac7de7e2bb63a65d"
+      "sha256": "9809c9c75f7b7cc5022f2cfa1a552880328dbc293c1ddbe8211d7381cffcb768"
     },
     {
       "path": "shared/lib/supply.ts",
@@ -1050,7 +1050,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9-facts.ts",
-      "sha256": "9158d626d2f188095e15723e6fdcc8a5b38dcf77e86e12afd0337a2c355e65c8"
+      "sha256": "cf5839e81a7a153fa897ca5cd0abe6215c9a787ed28c4d9347bdd0fd65891dcd"
     },
     {
       "path": "shared/types/safety-score-v9-grade.ts",
@@ -1370,7 +1370,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-peg-supply.ts",
-      "sha256": "93b50965c2e411c90460f6fd35d9c5c4f2d73ab7a9964c006d34c0bd93303253"
+      "sha256": "91d50f24af44daefef19bbdfad7bfb65d638bb4e89b0a7d885f5623a7d543270"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-schema.ts",
@@ -1390,7 +1390,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/native-input.ts",
-      "sha256": "049d4710b42be9aa9659e7eb7640a84a2c1914697167c9475ef4806b477c5902"
+      "sha256": "7c288813dc09e6325b5d6d5bb03181ab954a8d39864da7973b86f29c4e999d27"
     },
     {
       "path": "worker/src/lib/safety-score-v9/peg-provenance.ts",
@@ -1451,15 +1451,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/bd-basedollar/2026-11-24-block-61690667-shock-coverage.json.gz"
     },
     {
-      "sha256": "0a3d518c3190aec834279f754dd76df89e6ec3184e5b95562ffcea0b222d052b",
-      "r2Key": "captures/bold-liquity/2026-12-24-block-26699684-shock-coverage.json.gz"
+      "sha256": "3d49a09ca8db4121b99ead6f1a3c41cb8ecfc4938ba2b2f9a50ae1aba8c9d04d",
+      "r2Key": "captures/bold-liquity/2026-12-25-block-26706857-shock-coverage.json.gz"
     },
     {
-      "sha256": "0eeb62dc56c30e59d98fa4f2e7562a94e5eb51e3b438e5873cfc9949cbe0738f",
-      "r2Key": "captures/lusd-liquity/2026-12-24-block-26699684-shock-coverage.json.gz"
+      "sha256": "4920d4d721054c02531211387f3a3b432f3e495bc5ac890d7e864a73c91db5fc",
+      "r2Key": "captures/lusd-liquity/2026-12-25-block-26706857-shock-coverage.json.gz"
     }
   ],
-  "digest": "b62d84d47ff30ba7a48f459b98b087048495c864270f9c67c2c813d18105c842"
+  "digest": "d7f0e842f87483c8b30fb87f97276f68cdca256c6a577c084d17e800c2411c0f"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
