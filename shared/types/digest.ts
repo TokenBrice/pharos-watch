@@ -399,7 +399,7 @@ const DigestStabilityIndexSchema = z.object({
 const DigestYieldAnomalySchema = z.object({
   symbol: z.string(),
   currentApy: z.number(),
-  apy7d: z.number(),
+  apy7d: z.number().nullable(),
   /** Mean of the last 7 days' samples where `apy7d` is a return; null when unmeasured. */
   apy7dAverage: z.number().nullable().optional(),
   apy30d: z.number(),

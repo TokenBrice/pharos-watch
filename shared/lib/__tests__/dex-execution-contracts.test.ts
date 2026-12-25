@@ -26,9 +26,9 @@ describe("Curve authored configuration equivalence", () => {
     const policies = [CURVE_DOLA_SUSDE_RATE_BEARING_POLICY, CURVE_USD1_METAPOOL_POLICY,
       CURVE_NXUSD_METAPOOL_POLICY, ...CURVE_R3_METAPOOL_POLICIES];
     const routes = curveExpandedPostA19.routes
-      .filter((route) => route.stablecoinId !== "pmusd-precious-metals")
+      .filter((route) => route.stablecoinId !== "pmusd-precious-metals" && route.stablecoinId !== "nusd-neutrl")
       .map((route) => ({ ...route, terminalQuoteAsset: "USDC" }));
-    expect(CURVE_POOL_CONFIGS).toHaveLength(39);
+    expect(CURVE_POOL_CONFIGS).toHaveLength(38);
     expect(policies).toHaveLength(13);
     // Strict equality distinguishes omitted optional keys from own undefined keys,
     // including nested hop, token role, rate-provider and base-pool descriptors.

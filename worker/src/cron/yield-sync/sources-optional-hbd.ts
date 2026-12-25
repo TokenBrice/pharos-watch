@@ -55,5 +55,7 @@ export async function fetchHiveHbdSavingsSource(
     sourceKey, yieldSource, yieldType, currentApy: apr, apyBase: apr, apyReward: null,
     sourcePool: null, sourceTvlUsd: null, dataSource: "onchain", exchangeRate: null,
     sourceObservedAt, comparisonAnchorObservedAt: null,
+    venueProtocol: "hive",
+    sourceRisk: { withdrawalDelaySeconds: 259200 },
   };
 }

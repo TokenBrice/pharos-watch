@@ -17,7 +17,7 @@ import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-eviden
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { ExitExecutionModelReviewSchema } from "@shared/types/exit-route";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import { buildSafetyScoreV9ReserveBoundFacts } from "../../src/lib/safety-score-v9/extension-reserve-bounds";
+import { buildSafetyScoreV9ReserveBoundFacts, compileSafetyScoreV9ReserveBoundFacts } from "../../src/lib/safety-score-v9/extension-reserve-bounds";
 import { buildSafetyScoreV9BaselineExtension } from "../../src/lib/safety-score-v9/extension";
 import { getSafetyScoreV9MechanismOverlayEvidence } from "../../src/lib/safety-score-v9/extension-mechanism";
 import { makeV9FixedInput } from "../../src/test-helpers/v9-fixed-input";
@@ -539,27 +539,29 @@ describe("evidence family boundary parity with production resolvers (canonical r
     expect(rows.length).toBeGreaterThan(0);
   });
 
-  it("matches the production bound selection: a stale bound is filtered from compilation one second after its boundary", () => {
-    const rows = boundaries.filter((entry) => entry.family === "reserve-bound-fact");
+  it("matches production bound compilation across expiry boundaries", () => {
+    const rows = boundaries.filter((e) => e.family === "reserve-bound-fact");
     const { aggregate, previousAggregate } = reserveBounds.maturityPresentations["usdg-paxos"];
-    const live = [{
-      name: "Government money market funds (PDS and PIE)", sourceKey: "paxos-independent-assurance:usdg:government-mmf",
-      pct: 100, risk: "very-low", assetClass: "money-market-fund", liquidityHorizon: "one-day",
-    }] as const;
+    const assets = reserveBounds.assets as Record<string, readonly { factKey: string; scope: { exposureKey?: string } }[]>;
+    let transitions = 0;
     for (const row of rows) {
-      const portfolio = row.scope === aggregate || row.scope === previousAggregate ? live : [];
-      const selected = (clockSec: number, key = row.scope) => buildSafetyScoreV9ReserveBoundFacts(row.assetId, portfolio, { clockSec })
-        .some((fact) => fact.factKey === key);
+      const k = assets[row.assetId]?.find((f) => f.factKey === (row.scope === previousAggregate ? aggregate : row.scope))?.scope.exposureKey;
+      const p = k ? [{ name: "x", pct: 100, risk: "very-low" as const, sourceKey: k }] : [];
+      const state = (clockSec: number, key = row.scope) => compileSafetyScoreV9ReserveBoundFacts({
+        fixedInput: { clockSec, liveReserveMap: { [row.assetId]: p }, liveReserveProvenanceMap: {}, pegDataById: {}, sourceGeneration: "g" },
+        extension: { sources: { liveReserves: { generationId: "g", maxAgeSec: null }, researchOverlays: { generationId: "g" } } },
+        asset: { assetId: row.assetId, reserveBoundFacts: buildSafetyScoreV9ReserveBoundFacts(row.assetId, p, { clockSec }) },
+        evidence: new Map(), gaps: new Map(), causeResolutionDiagnostics: [],
+      } as never).find((f) => f.fact.factKey === key)?.status.observationState ?? null;
       if (row.scope === previousAggregate) {
-        // The replacement takes effect before the previous review's nominal expiry.
-        for (const clock of [row.lastAdmittedSec, row.lastAdmittedSec + 1]) {
-          expect([selected(clock), selected(clock, aggregate)]).toEqual([false, true]);
-        }
-        continue;
+        for (const t of [row.lastAdmittedSec, row.lastAdmittedSec + 1]) expect([state(t), state(t, aggregate)]).toEqual([null, "known"]);
+      } else {
+        const a = state(row.lastAdmittedSec), b = state(row.lastAdmittedSec + 1);
+        if (a === "known") { transitions++; expect([row.scope, b]).toEqual([row.scope, "stale"]); }
+        else expect([row.scope, a, b]).toEqual([row.scope, "unsupported", "unsupported"]);
       }
-      expect([row.scope, selected(row.lastAdmittedSec), selected(row.lastAdmittedSec + 1)]).toEqual([row.scope, true, false]);
     }
-    expect(rows.length).toBeGreaterThan(0);
+    expect(transitions).toBeGreaterThan(0);
   });
 });
 

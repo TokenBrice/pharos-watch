@@ -92,7 +92,9 @@ describe("appendLinkedVariantParentYieldSources", () => {
       }
       const { evaluatedSources, bestSourceKeyByCoin } = await evaluate(resolved, history);
       const winner = evaluatedSources.find(({ id, sourceKey }) => id === stablecoinId && sourceKey === bestSourceKeyByCoin.get(id));
-      if (net === "zero" && comparison && (chain === "ok" || price)) {
+      if (net === "zero" && comparison && chain === "ok") {
+        expect.soft(winner?.sourceKey, JSON.stringify(states)).toBe(onchainKey);
+      } else if (net === "zero" && comparison && chain === "missing" && price) {
         expect.soft(winner?.sourceKey, JSON.stringify(states)).toBe(sourceKey);
       }
       const projections = evaluatedSources.filter(({ id, sourceKey }) => id === parentId && sourceKey !== "other-pool");

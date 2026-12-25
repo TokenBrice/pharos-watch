@@ -441,6 +441,7 @@ export const YIELD_SECTION_CONTENT = defineMethodologySectionContent({
     "Yield v8.73 takes a vault source's size from the vault's own assets, valued at the observed USD price, before any curated pool. sGHO therefore shows its own vault instead of the legacy Safety Module. For on-chain share-price sources, the 7-day APY is now the return over the last 7 days. FalconX, which settles once a month, uses only a source that spans whole settlements. yBOLD shows the 7-day return of staked yBOLD, scores its 30-day return and says that unstaked yBOLD earns 0%. PYS weights and freshness budgets are unchanged.",
     "Yield v8.74 shows the full published supply on all chains as TVL when the coin itself earns the yield, such as a T-bill fund or a savings token. Lending markets, stability pools and other deposits still show what the venue holds. If the supply is unavailable, the TVL is blank. PYS weights and freshness budgets are unchanged.",
     "Yield v8.75 takes the Canadian reference rate from the Bank of Canada's daily Bank Rate series and stops using it after eight days. The JLTXX row stays usable for six days and counts as aging after 84 hours.",
+    "Yield v8.76 ranks a coin's own vault above a tranche that another protocol builds on it. Pendle and Beefy yields can have a PYS based on the time Pharos received them: 48 hours for Pendle and six hours for Beefy. PYS weights are unchanged.",
   ],
 });
 

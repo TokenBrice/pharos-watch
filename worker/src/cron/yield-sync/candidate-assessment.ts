@@ -11,6 +11,7 @@ import {
   type PysSourceRiskPenaltyInput,
   PYS_DEFAULT_SAFETY_SCORE as DEFAULT_SAFETY_SCORE,
 } from "@shared/lib/yield-scoring";
+import { isClocklessProviderSource } from "@shared/lib/yield-source-cadence";
 import { resolveBenchmarkForStablecoin } from "./benchmarks";
 import {
   classifyYieldBenchmarkFreshness,
@@ -34,6 +35,7 @@ import { resolveDependencyConcentration } from "@shared/lib/yield-source-risk-re
 import { isCoinSupplyTvlSource, resolveYieldRowSafety } from "@shared/lib/yield-opportunity-risk";
 import { resolveYieldBenchmarkDependencies } from "../../lib/yield-config/yield-benchmark-dependencies";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
+import { resolveLinkedVariantSourceOwnerId } from "../../lib/yield-source-links";
 import type {
   ConfidenceTier,
   EvaluatedYieldSource,
@@ -50,8 +52,11 @@ import {
 import { resolvePenaltyOrderingFields } from "./candidate-scoring";
 import { computeYieldCandidateStatistics } from "./candidate-statistics";
 
+/** Third-party venues: their API describes the venue, not what the coin itself earns. */
+const EXTERNAL_VENUE_YIELD_TYPES: ReadonlySet<YieldType | undefined> = new Set<YieldType>(["lending-opportunity", "structured-tranche"]);
+
 function getConfidenceTier(source: Pick<ResolvedYield, "dataSource" | "yieldType">): ConfidenceTier {
-  if (source.yieldType === "lending-opportunity") return "discovered";
+  if (EXTERNAL_VENUE_YIELD_TYPES.has(source.yieldType)) return "discovered";
 
   switch (source.dataSource) {
     case "onchain":
@@ -79,7 +84,7 @@ function resolveCalculationMode(source: ResolvedYield): YieldCalculationMode {
 }
 
 export function resolveEvidenceClass(source: ResolvedYield): YieldEvidenceClass {
-  if (source.yieldType === "lending-opportunity") return "discovered-observation";
+  if (EXTERNAL_VENUE_YIELD_TYPES.has(source.yieldType)) return "discovered-observation";
 
   switch (source.dataSource) {
     case "onchain":
@@ -208,7 +213,8 @@ function assessYieldQuote(
     comparisonAnchorObservedAt: y.comparisonAnchorObservedAt ?? null,
     sourceFreshness,
     sourceOverdue,
-    deliveryFresh: sourceObservedAt == null && isDefiLlamaDataSource(y.dataSource) && transportKnown && !transportOverdue,
+    deliveryFresh: sourceObservedAt == null && transportKnown && !transportOverdue
+      && (isDefiLlamaDataSource(y.dataSource) || isClocklessProviderSource(sourceKey)),
     anomalies,
     usedLegacyHistory: historySelection.usedLegacyHistory,
     rejected: input.safetySnapshotAvailable === false || sourceFreshness === "stale"
@@ -250,6 +256,12 @@ export function assessYieldSourceGroup(
     const safetySnapshotUnavailable = input.safetySnapshotAvailable === false;
     const safety = safetySnapshotUnavailable ? undefined : input.safetyScores.get(stablecoinId);
     if (safety == null) defaultSafetyIds.add(stablecoinId);
+    const linkedVariantOwnerId = resolveLinkedVariantSourceOwnerId(stablecoinId, sourceKey);
+    const linkedVariantSafety = linkedVariantOwnerId == null
+      ? undefined
+      : safetySnapshotUnavailable
+        ? undefined
+        : input.safetyScores.get(linkedVariantOwnerId) ?? null;
     // Canonical safety-resolution ladder (yield v8.33): the same
     // `resolveYieldRowSafety` the read path runs during live-safety hydration.
     // Opportunity-level risk for external opportunities (yield v8.32): the
@@ -275,6 +287,7 @@ export function assessYieldSourceGroup(
       sourceRisk: y.sourceRisk ?? null,
       sourceTvlUsd: y.sourceTvlUsd,
       ratedProvenance: "cached-publish",
+      linkedVariantSafety,
     });
     const {
       underlyingSafetyGrade,

@@ -29,11 +29,11 @@ const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(ca
 
 describe("ERC-4626 deployment parity", () => {
   it("preserves every rate field in deterministic source order, including Axis and independent precisions", () => {
-    // 78 ERC-4626/Axis/XGLD entries, three Wave 3B custom readers, two fixed-share
+    // 80 ERC-4626/Axis/XGLD/ysyBOLD/sUSDai entries, three Wave 3B custom readers, two fixed-share
     // rebase readers (STBT, USDN) and five standalone vaults beside Theo's.
-    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(89);
-    // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn, syrupusdc-maple, wsrusd-reservoir).
-    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("5be3958c9c3909181c10e73186453c50051512b433b577ab218ba1f364fa1619");
+    expect(ON_CHAIN_RATE_CONFIGS).toHaveLength(91);
+    // Includes XGLD's XAUt denomination and reviewed tvlRead bindings (susdc-spark-v1, susdat-saturn, syrupusdc-maple, wsrusd-reservoir, ybold-yearn).
+    expect(digest(ON_CHAIN_RATE_CONFIGS)).toBe("fcd17745dbd174c50f816fa46a2f937b7edb8f0c63d0ec1bdcce8a1a88ae446c");
   });
 
   it("preserves every NAV deployment triple, trust flag and route order", () => {

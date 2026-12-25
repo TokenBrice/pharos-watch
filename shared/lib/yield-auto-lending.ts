@@ -7,7 +7,6 @@
  */
 export const AUTO_LENDING_OVERRIDES = {
   "u-united-stables": { poolId: "d8e9bb79-79d3-4897-8a4f-8d489040097d", bypassSafety: true },
-  "eurcv-societe-generale-forge": { poolId: "d3b28212-a46b-4db8-8bb7-2c946b3cbe76", bypassSafety: false },
   "usdx-hex-trust": { poolId: "be50b874-8147-440d-b8ca-f2c202e9ed64", bypassSafety: true },
   "usdo-openeden": { poolId: "f083596e-032d-4d6b-a7a8-1836d3f99bcd", bypassSafety: true },
 } as const satisfies Readonly<Record<string, { poolId: string; bypassSafety: boolean }>>;

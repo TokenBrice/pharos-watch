@@ -1,5 +1,24 @@
 [
   {
+    "version": "8.76",
+    "title": "Vault priority, clockless quotes, linked-variant safety caps, venue-risk ratings and EFFR alignment",
+    "date": "2026-12-25",
+    "effectiveAt": 1798239600,
+    "summary": "A coin's own vault now ranks above tranches built on it, Pendle and Beefy yields can score from delivery time, linked-variant opportunities inherit the lower of parent and variant safety with risk-aware arbitration, reviewed venue-risk tiers and holds update across active venues, and modeled USD Treasury proxies align to USD_EFFR with prospectus spreads.",
+    "impact": [
+      "apyUSD shows the yield of its own vault again instead of a Royco tranche, and has a yield score again. The Royco tranche stays in its list of sources under a reviewed hold.",
+      "USDfr and USDat, whose main source is a Pendle fixed yield, can have a yield score. So can Pendle and Beefy yields listed as alternative sources on other coins: Pendle scores for 48 hours and Beefy for six hours after Pharos receives the quote, still marked with no known observation time.",
+      "Linked-variant opportunity rows cap their opportunity safety at the lower of the parent coin and the tracked variant child, using risk-aware arbitration (Option 2) across discovered opportunities; seven unlinked DeFiLlama child-vault bypasses (including EURCV) are closed so they inherit child safety, deposit-only pools (HBD with 3-day withdrawal delay, BOLD, LUSD) carry opportunity risk, and staked yBOLD caps stability under Option A2b while evaluating negative-trend against published 30-day APY.",
+      "The venue-risk registry incorporates reviewed ratings across active venues (including upgrading reservoir-protocol to high and rating monolith-market, enosys-loans, layerbank, somnialend, axis-protocol, ember-protocol, tori-finance, usdd-tron-dao-reserve, jpmorgan, and hashnote) alongside reviewed holds on hbd-hive (hive) and apyusd-apyx (royco-dawn).",
+      "Modeled USD Treasury products now draw both their product yield and comparison hurdle from USD_EFFR, removing a 36 bps positive-excess mismatch against the 3-month T-bill series, and align fee spreads to primary prospectuses (BUIDL 50 bps, YLDS 35 bps, USTBL 25 bps, EUTBL 25 bps, FUSD 25 bps).",
+      "cgUSD's modeled proxy is quarantined after 81 days of frozen Base rebases since October 5, and retired hbUSDT is marked accrual-ended so noisy price-derived yield is excluded.",
+      "Yield semantics and disclosures tighten across sUSDat native accrual, Morpho 7-day realized APY, Merkl base-only attribution, sUSDai redemptionSharePrice() anchor-only tracking, YUSD/srUSD disclosures, and business-day (6-day) / monthly-epoch (45-day) slow-NAV freshness windows prepared for eight shadow-gated Chainlink NAV RWA funds.",
+      "The formula of the yield score and its weights do not change."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.75",
     "title": "The Canadian reference rate follows the daily Bank Rate",
     "date": "2026-12-24",

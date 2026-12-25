@@ -49,7 +49,6 @@
   ],
   "custodyModel": "institutional-regulated",
   "governanceQuality": "regulated-entity",
-
   "launchDate": "2024-12-06",
   "notices": [
     {
@@ -65,7 +64,7 @@
   "frozenAt": "2026-05-24",
   "obituary": {
     "causeOfDeath": "counterparty-failure",
-    "deathDate": "2026-05",
+    "deathDate": "2026-05-24",
     "epitaph": "One compromised mint key broke the backing",
     "obituary": "StablR suspended USDR minting and redemption after a May 24, 2026 cybersecurity incident let an attacker mint unbacked USDR as part of a coordinated USDR/EURR exploit. StablR disclosed that the affected tokens were temporarily not backed 1:1 under MiCAR, announced on May 29 that its Board had activated its Recovery Plan, and on August 25 put unauthorised USDR in circulation at about 14.33M while stating that properly issued tokens remained fully backed. With no public restoration of minting, redemption, or full backing confirmed, Pharos freezes USDR as an archived incident asset rather than treating it as an active redeemable stablecoin.",
     "sourceUrl": "https://www.stablr.com/insights/stablr-discloses-cybersecurity-incident-affecting-usdr-and-eurr-token-operations",

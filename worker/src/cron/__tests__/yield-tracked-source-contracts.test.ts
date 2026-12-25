@@ -180,8 +180,8 @@ describe("tracked holder source contracts", () => {
       const earlier = { ...row, yield: { ...quote, currentApy: 1, sourceObservedAt: observedAt - 60 } };
       const riskFreeRateMeta = makeBenchmarkMeta();
       for (const [i, [resolved, expected]] of ([
-        [[earlier], sourceKey], [[dl, onchain, morpho], sourceKey],
-        [[dl, onchain], onchain.yield.sourceKey], [[dl, onchain, morpho], sourceKey], [[dl], undefined],
+        [[earlier], sourceKey], [[dl, onchain, morpho], onchain.yield.sourceKey],
+        [[dl, onchain], onchain.yield.sourceKey], [[dl, morpho], sourceKey], [[dl], undefined],
       ] as const).entries()) {
         const publishedAt = startSec + i * 3600;
         const dlPoolsMeta = { ...makeYieldSourceMeta(), updatedAt: publishedAt };
@@ -199,13 +199,12 @@ describe("tracked holder source contracts", () => {
         expect(JSON.parse((await readYieldRankingsCoinCache(db, id))!.value).rankings).toEqual(JSON.parse(JSON.stringify(rankings)));
         if (i === 1) {
           const summary = projectYieldRankingsSummary(previewRankingsPayload);
-          expect(summary.rankings[0]).toMatchObject({ currentApy: 3, dataSource: "protocol-api" });
+          expect(summary.rankings[0]).toMatchObject({ currentApy: 5, dataSource: "onchain" });
           expect.soft(PreviousRankingsSchema.safeParse(previewRankingsPayload).error?.issues).toBeUndefined();
           expect.soft(PreviousSummarySchema.safeParse(summary).error?.issues).toBeUndefined();
-          expect(rankings[0]?.altSources.map(({ currentApy }) => currentApy).sort()).toEqual([4, 5]);
-          expect.soft(rankings[0]?.decisionLedger?.selectedReasonDetail).toBe("morpho-net-preferred");
-          expect.soft(rankings[0]?.decisionLedger?.alternatives.find((alt) => alt.sourceKey === onchain.yield.sourceKey)?.selectionRank).toBe(2);
-          expect.soft(rankings[0]?.altSources.find((alt) => alt.sourceKey === onchain.yield.sourceKey)?.selectionRank).toBe(2);
+          expect(rankings[0]?.altSources.map(({ currentApy }) => currentApy).sort()).toEqual([3, 4]);
+          expect.soft(rankings[0]?.decisionLedger?.alternatives.find((alt) => alt.sourceKey === sourceKey)?.selectionRank).toBe(2);
+          expect.soft(rankings[0]?.altSources.find((alt) => alt.sourceKey === sourceKey)?.selectionRank).toBe(2);
         }
       }
       expect(sqlite.prepare("SELECT recorded_at, is_best, apy FROM yield_history WHERE source_key = ? ORDER BY recorded_at DESC LIMIT 1")
@@ -263,7 +262,7 @@ describe("tracked holder source contracts", () => {
         });
         if (!healthy) expect(history.historyRows.filter((row) => row.data_source === "onchain")
           .map((row) => row.exchange_rate).sort((a, b) => (a ?? 0) - (b ?? 0)))
-          .toEqual(observedAt === recoveryAt ? [1.25, 1.25, 1.25, 1.2525] : outage ? [1.25, 1.25, 1.25] : [1.25]);
+          .toEqual(observedAt === recoveryAt ? [1.25, 1.25, 1.25, 1.25, 1.2525] : outage ? [1.25, 1.25, 1.25, 1.25] : [1.25, 1.25]);
         const evaluation = await evaluateYieldSourcesCooperative({ ...input, ...await buildYieldHistoryEvaluationInputsCooperative(history) });
         const { previewRankingsPayload, publicationViews, acceptedSources } = buildPreviewYieldRankingsArtifacts({
           ...evaluation, startSec: observedAt, riskFreeRateMeta, riskFreeRate: riskFreeRateMeta.rate,
@@ -295,13 +294,13 @@ describe("tracked holder source contracts", () => {
         const expectedApy = computeApyFromRate(1.255, 1.2525, 7);
         const expectedApy30d = computeApyFromRate(1.255, 1.25, anchorDays + 7);
         expect(published).toMatchObject(healthy
-          ? { currentApy: 3, provenance: { sourceKey: `linked-variant:${id}:${sourceKey}` } }
+          ? { currentApy: 5, provenance: { sourceKey: linkedKey } }
           : { currentApy: expectedApy, apy30d: expectedApy30d, sourceTvlUsd: 1_000_000,
             provenance: { sourceKey: linkedKey, apy30dAnchorObservedAt: anchorAt } });
         const priorRate = sqlite.prepare("SELECT exchange_rate_prev FROM yield_data WHERE stablecoin_id = ? AND source_key = ?");
         if (healthy) {
-          expect.soft(priorRate.get(id, sourceKey)).toEqual({ exchange_rate_prev: null });
-          expect.soft(priorRate.get(parentId, `linked-variant:${id}:${sourceKey}`)).toEqual({ exchange_rate_prev: null });
+          expect.soft(priorRate.get(id, onchainKey)).toEqual({ exchange_rate_prev: 1.25 });
+          expect.soft(priorRate.get(parentId, linkedKey)).toEqual({ exchange_rate_prev: 1.25 });
         } else {
           expect(priorRate.get(parentId, linkedKey)).toEqual({ exchange_rate_prev: 1.2525 });
           const { rows: selectorRows } = buildSelectorRows({

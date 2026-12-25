@@ -153,6 +153,10 @@ describe("yield config registry", () => {
           decimals: 18,
           inputAmount: `0x${"0".repeat(64)}`,
         });
+      } else if (config.stablecoinId === "ybold-yearn") {
+        // ysyBOLD stakes yBOLD (flat 1.0 PPS); expectedAssetAddress pins yBOLD.
+        expect(config.contract).toBe("0x23346b04a7f55b8760e5860aa5a77383d63491cd");
+        expect(config.tvlRead?.expectedAssetAddress).toBe(coin.contracts?.[0]?.address.toLowerCase());
       } else {
         const contract = coin.contracts?.find(
           (entry) => entry.chain === config.chain
@@ -413,89 +417,33 @@ describe("yield config registry", () => {
 
   it("records auto-lending same-symbol collision blocks", () => {
     expect(Object.keys(AUTO_LENDING_COLLISION_BLOCKLIST).sort()).toEqual([
-      "cusd-celo",
-      "dusd-alto",
-      "nusd-nexus",
-      "sdola-inverse-finance",
-      "usda-alpha-partner",
-      "usda-avalon",
-      "usdcx-movement",
-      "usdx-kava",
-      "usn-noon",
-      "usx-dforce",
-      "vusd-virtue",
-      "xusd-straitsx",
+      "cusd-celo", "dai-makerdao", "dusd-alto", "gho-aave", "nusd-nexus", "pyusd-paypal", "rlusd-ripple",
+      "sdola-inverse-finance", "usda-alpha-partner", "usda-avalon", "usdc-circle", "usdcx-movement",
+      "usdg-paxos", "usdx-kava", "usn-noon", "usx-dforce", "vusd-virtue", "xusd-straitsx",
     ]);
-
-    expect(isAutoLendingCollisionBlockedForStablecoin("dusd-alto", {
-      pool: "a5f9e3ff-9601-553d-a020-60870b3e3f19",
-      project: "yearn-finance",
-      chain: "Ethereum",
-      symbol: "FRXUSDDUSD",
-      underlyingTokens: ["0xCAcd6fd266aF91b8AeD52aCCc382b4e165586E29", "0x63d74d22E689C715a04F2C13962b1f77F443d35b"],
-    })).toBe(true);
-    expect(isAutoLendingCollisionBlockedForStablecoin("sdola-inverse-finance", {
-      pool: "98fcaeb8-6e0a-4552-8f42-41d801a48528",
-      project: "yearn-finance",
-      chain: "Ethereum",
-      symbol: "REUSDSDOLA",
-      underlyingTokens: ["0x57aB1E0003F623289CD798B1824Be09a793e4Bec", "0xb45ad160634c528Cc3D2926d9807104FA3157305"],
-    })).toBe(true);
-    // The multi-asset pins are pool-scoped: another Yearn vault with the same
-    // symbol stays eligible, and a candidate without a pool id cannot match.
-    expect(isAutoLendingCollisionBlockedForStablecoin("dusd-alto", {
-      pool: "00000000-1111-2222-3333-444444444444",
-      project: "yearn-finance",
-      chain: "Ethereum",
-      symbol: "FRXUSDDUSD",
-    })).toBe(false);
-    expect(isAutoLendingCollisionBlockedForStablecoin("dusd-alto", {
-      project: "yearn-finance",
-      chain: "Ethereum",
-      symbol: "FRXUSDDUSD",
-    })).toBe(false);
-
-    expect(isAutoLendingCollisionBlockedForStablecoin("usdx-kava", {
-      project: "clearpool-lending",
-      chain: "Flare",
-      symbol: "USDX",
-      underlyingTokens: ["0x4A771cC1a39fDd8AA08B8eA51F7FD412e73b3d2B"],
-    })).toBe(true);
-    expect(isAutoLendingCollisionBlockedForStablecoin("vusd-virtue", {
-      project: "curvance",
-      chain: "Monad",
-      symbol: "VUSD",
-      underlyingTokens: ["0x8d3F1518F8B516f6542E17f48e3f8589EcABc365"],
-    })).toBe(true);
-    expect(isAutoLendingCollisionBlockedForStablecoin("usdx-hex-trust", {
-      project: "clearpool-lending",
-      chain: "Flare",
-      symbol: "USDX",
-      underlyingTokens: ["0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b"],
-    })).toBe(false);
-    expect(isAutoLendingCollisionBlockedForStablecoin("nusd-nexus", {
-      project: "pendle",
-      chain: "Ethereum",
-      symbol: "NUSD",
-      underlyingTokens: ["0xe556aba6fe6036275ec1f87eda296be72c811bce"],
-    })).toBe(true);
+    for (const [id, pool, expected] of [
+      ["dusd-alto", { pool: "a5f9e3ff-9601-553d-a020-60870b3e3f19", project: "yearn-finance", chain: "Ethereum", symbol: "FRXUSDDUSD", underlyingTokens: ["0xCAcd6fd266aF91b8AeD52aCCc382b4e165586E29", "0x63d74d22E689C715a04F2C13962b1f77F443d35b"] }, true],
+      ["sdola-inverse-finance", { pool: "98fcaeb8-6e0a-4552-8f42-41d801a48528", project: "yearn-finance", chain: "Ethereum", symbol: "REUSDSDOLA", underlyingTokens: ["0x57aB1E0003F623289CD798B1824Be09a793e4Bec", "0xb45ad160634c528Cc3D2926d9807104FA3157305"] }, true],
+      ["dusd-alto", { pool: "00000000-1111-2222-3333-444444444444", project: "yearn-finance", chain: "Ethereum", symbol: "FRXUSDDUSD" }, false],
+      ["dusd-alto", { project: "yearn-finance", chain: "Ethereum", symbol: "FRXUSDDUSD" }, false],
+      ["usdx-kava", { project: "clearpool-lending", chain: "Flare", symbol: "USDX", underlyingTokens: ["0x4A771cC1a39fDd8AA08B8eA51F7FD412e73b3d2B"] }, true],
+      ["vusd-virtue", { project: "curvance", chain: "Monad", symbol: "VUSD", underlyingTokens: ["0x8d3F1518F8B516f6542E17f48e3f8589EcABc365"] }, true],
+      ["usdx-hex-trust", { project: "clearpool-lending", chain: "Flare", symbol: "USDX", underlyingTokens: ["0x4a771cc1a39fdd8aa08b8ea51f7fd412e73b3d2b"] }, false],
+      ["nusd-nexus", { project: "pendle", chain: "Ethereum", symbol: "NUSD", underlyingTokens: ["0xe556aba6fe6036275ec1f87eda296be72c811bce"] }, true],
+    ] as const) {
+      expect(isAutoLendingCollisionBlockedForStablecoin(id, pool), id).toBe(expected);
+    }
   });
 
-  it("distinguishes EFFR APY sources from EFFR PYS benchmark overrides", () => {
-    const effrApyConfigs = RATE_DERIVED_CONFIGS.filter((entry) => entry.label.toUpperCase().includes("EFFR"));
-    const effrOverrideOnlyConfigs = RATE_DERIVED_CONFIGS.filter(
-      (entry) => entry.benchmarkOverrideKey === "USD_EFFR" && !entry.label.toUpperCase().includes("EFFR"),
-    );
-
-    for (const config of effrApyConfigs) {
-      expect(config.benchmarkCurrency, config.stablecoinId).toBe("USD_EFFR");
-      expect(config.benchmarkOverrideKey, config.stablecoinId).toBe("USD_EFFR");
-    }
-
-    expect(effrOverrideOnlyConfigs.length).toBeGreaterThan(0);
-    for (const config of effrOverrideOnlyConfigs) {
-      expect(config.benchmarkOverrideKey, config.stablecoinId).toBe("USD_EFFR");
-      expect(config.benchmarkCurrency, config.stablecoinId).toBeUndefined();
+  it("aligns USD rate-derived configs on USD_EFFR and records quarantined gaps", () => {
+    const usdConfigs = RATE_DERIVED_CONFIGS.filter((entry) => entry.benchmarkOverrideKey === "USD_EFFR");
+    expect(usdConfigs.map((c) => [c.stablecoinId, c.spreadBps])).toEqual([
+      ["buidl-blackrock", 50], ["fusd-finchain", 25], ["ustbl-spiko", 25], ["wtgxx-wisdomtree", 25], ["ylds-figure", 35],
+    ]);
+    expect(RATE_DERIVED_CONFIGS.find((c) => c.stablecoinId === "eutbl-spiko")?.spreadBps).toBe(25);
+    for (const id of ["cgusd-cygnus-finance", "hbusdt-hyperbeat"]) {
+      expect(YIELD_ADAPTER_LIFECYCLE[id]?.reason?.code, id).toBe("accrual-ended");
+      expect(isPriceDerivedYieldEligible(id, INTENTIONAL_GAP_REASONS[id]), id).toBe(false);
     }
   });
 

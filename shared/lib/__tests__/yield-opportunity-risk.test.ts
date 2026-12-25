@@ -225,7 +225,7 @@ describe("resolveYieldRowSafety — canonical ladder (yield v8.33)", () => {
   it.each([
     [{ marketStatus: null }, ["market-status"]],
     [{ marketStatus: undefined }, ["market-status"]],
-    [{ venueRiskWeighted: null }, ["venue-review"]],
+    [{ venueProtocol: "unreviewed-tranche-venue", venueRiskWeighted: null }, ["venue-review"]],
     [{ marketTvlUsd: null }, ["market-size"]],
   ] as const)("withholds Royco judgments when critical evidence is missing: %j", (missing, expected) => {
     const result = resolveYieldRowSafety(ladderInput({
@@ -240,12 +240,17 @@ describe("resolveYieldRowSafety — canonical ladder (yield v8.33)", () => {
     }));
     expect(result.opportunityEvidenceComplete).toBe(false);
     expect(result.safetyProvenance).toBe("cached-publish");
-    expect(result.sourceRisk?.trancheSafetyScore).toBeNull();
-    expect(result.sourceRisk?.trancheSafetyPenalty).toBeNull();
     expect(result.opportunityRisk).toMatchObject({
       opportunitySafetyScore: null,
       missingCriticalEvidence: [...expected],
     });
+  });
+
+  it("caps linked-variant safety by child rating and inherits unrated child status", () => {
+    const base = { yieldType: "lending-opportunity" as const, underlyingSafety: { score: 88, grade: "A+" }, sourceTvlUsd: 5e6, sourceRisk: { venueProtocol: "pareto-credit" } };
+    expect(resolveYieldRowSafety(ladderInput({ ...base, linkedVariantSafety: { score: 49, grade: "D" } }))).toMatchObject({ safetyScore: 49, safetyGrade: "D", safetyProvenance: "opportunity-safety" });
+    expect(resolveYieldRowSafety(ladderInput({ ...base, linkedVariantSafety: { score: null, grade: "NR" } }))).toMatchObject({ safetyGrade: "NR", safetyEvidenceObserved: false });
+    expect(resolveYieldRowSafety(ladderInput({ ...base, linkedVariantSafety: { score: null, grade: null, pipelineGap: true } }))).toMatchObject({ safetyProvenance: "safety-snapshot-unavailable", safetyEvidenceObserved: false });
   });
 
   it("an unavailable safety snapshot strips every safety-derived field", () => {

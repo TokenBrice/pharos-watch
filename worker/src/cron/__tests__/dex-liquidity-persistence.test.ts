@@ -874,6 +874,7 @@ describe("dex-liquidity persistence", () => {
       globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1),
       nowSec,
       new Map(),
+      undefined, undefined, undefined, undefined, undefined, ["curve-api:ethereum"],
     );
     await writeHistoricalSnapshots(db, scoreMap, undefined, nowSec);
 

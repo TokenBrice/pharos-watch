@@ -196,16 +196,16 @@ describe("handleYieldRankings", () => {
       .toMatchObject({ pharosYieldScore: null, pysNullReason: "source-stale", warningSignals: ["data-stale", "opportunity-evidence-missing"] });
   });
 
-  it("keeps unreviewed Royco tranche rows NR during live safety hydration", async () => {
-    const sh = { deploymentPlace: "structured-tranche", venueProtocol: "royco-dawn", venueChain: "ethereum", venueRiskTier: "unknown" as const, marketStatus: "normal", marketCoverageRatio: 0.36, marketMinCoverageRatio: 0.15, marketUtilizationRatio: 0.41, marketUtilizationLimitRatio: 0.9, marketDrawdownRatio: 0 };
+  it("keeps unreviewed structured-tranche rows NR during live safety hydration", async () => {
+    const sh = { deploymentPlace: "structured-tranche", venueProtocol: "unreviewed-tranche-venue", venueChain: "ethereum", venueRiskTier: "unknown" as const, marketStatus: "normal", marketCoverageRatio: 0.36, marketMinCoverageRatio: 0.15, marketUtilizationRatio: 0.41, marketUtilizationLimitRatio: 0.9, marketDrawdownRatio: 0 };
     const row = await rowOf([ratedRow({
       yieldSource: "Royco Dawn Senior: Rated Coin", yieldType: "structured-tranche", safetyScore: 50, safetyGrade: "C-",
       provenance: { ...baseRow.provenance, sourceKey: "royco-dawn:1:0xabc:senior", safetyProvenance: "cached-publish" },
       sourceRisk: { ...sh, sourceRiskPenalty: 1.2, trancheSide: "senior", trancheTvlUsd: 2_900_000, kycRequired: true, accessRestricted: true, investabilityFlags: ["kyc-required", "us-persons-restricted", "withdrawals-underlying-dependent"] },
-      altSources: [{ sourceKey: "royco-dawn:1:0xabc:junior", yieldSource: "Royco Dawn Junior: Rated Coin", yieldType: "structured-tranche", currentApy: 12, apy30d: 11, sourceTvlUsd: 1_500_000, dataSource: "protocol-api", sourceRisk: { ...sh, sourceRiskPenalty: 1.3, trancheSide: "junior", trancheTvlUsd: 1_500_000, underlyingSafetyScore: 50, trancheSafetyScore: 20, trancheSafetyPenalty: 30 } }],
+      altSources: [{ sourceKey: "royco-dawn:1:0xabc:junior", yieldSource: "Royco Dawn Junior: Rated Coin", yieldType: "structured-tranche", currentApy: 12, apy30d: 11, sourceTvlUsd: 1_500_000, dataSource: "protocol-api", sourceRisk: { ...sh, sourceRiskPenalty: 1.3, trancheSide: "junior", trancheTvlUsd: 1_500_000, underlyingSafetyScore: 50 } }],
     })]);
-    expect(row).toMatchObject({ safetyScore: 66, safetyGrade: "B-", pharosYieldScore: null, pysNullReason: "opportunity-evidence-missing", provenance: { safetyProvenance: "live-report-card", usedDefaultSafety: false, scoreQualification: "NR" }, sourceRisk: { underlyingSafetyScore: 66, trancheSafetyScore: null, trancheSafetyPenalty: null, trancheSide: "senior", opportunityRisk: { missingCriticalEvidence: ["venue-review"] } } });
-    expect(row?.altSources[0]?.sourceRisk).toMatchObject({ underlyingSafetyScore: 66, trancheSafetyScore: null, trancheSafetyPenalty: null, trancheSide: "junior", opportunityRisk: { missingCriticalEvidence: ["venue-review"] } });
+    expect(row).toMatchObject({ safetyScore: 66, safetyGrade: "B-", pharosYieldScore: null, pysNullReason: "opportunity-evidence-missing", provenance: { safetyProvenance: "live-report-card", usedDefaultSafety: false, scoreQualification: "NR" }, sourceRisk: { underlyingSafetyScore: 66, trancheSide: "senior", opportunityRisk: { missingCriticalEvidence: ["venue-review"] } } });
+    expect(row?.altSources[0]?.sourceRisk).toMatchObject({ underlyingSafetyScore: 66, trancheSide: "junior", opportunityRisk: { missingCriticalEvidence: ["venue-review"] } });
   });
 
   it.each([null, undefined])("withholds Royco PYS on hydration when market status is %s", async (marketStatus) => {
@@ -451,12 +451,11 @@ describe("handleYieldRankings", () => {
     expect(row.provenance).toMatchObject({ sourceAgeSeconds: null, sourceFreshness: "unknown" });
   });
 
-  it.each(["live", "publish-time"] as const)("keeps rate product evidence independent of healthy EFFR with %s safety", async (br) => {
+  it.each(["live", "publish-time"] as const)("evaluates EFFR rate-derived product evidence with %s safety", async (br) => {
     const at = nowS(); if (br === "publish-time") failIdx();
     for (const st of ["healthy", "retained", "stale", "hardcoded"] as const) {
-      const prod = { ...baseBench, fetchedAt: st === "hardcoded" ? null : st === "stale" ? at - 49 * 3600 : at, ageSeconds: st === "hardcoded" ? null : st === "stale" ? 49 * 3600 : 0, source: st === "hardcoded" ? "hardcoded-fallback" : "fred", isFallback: st === "hardcoded", fallbackMode: st === "retained" ? "retained" : st === "hardcoded" ? "default" : null };
-      const row = await rowOf([mkRank({ id: "ustbl-spiko", dataSource: "rate-derived", yieldType: "nav-appreciation", benchmarkKey: "USD_EFFR", safetyScore: 66, safetyGrade: "B-", provenance: mkProv({ sourceKey: "rate-derived", sourceObservedAt: at, sourceAgeSeconds: 0, sourceFreshness: "fresh" }) })], { benchmarks: { USD: prod, USD_EFFR: { ...baseBench, key: "USD_EFFR", fetchedAt: at } } }, at);
-      expect(row.provenance?.benchmarkFreshness).toBe("healthy");
+      const prod = { ...baseBench, key: "USD_EFFR" as const, fetchedAt: st === "hardcoded" ? null : st === "stale" ? at - 49 * 3600 : at, ageSeconds: st === "hardcoded" ? null : st === "stale" ? 49 * 3600 : 0, source: st === "hardcoded" ? "hardcoded-fallback" : "nyfed-effr", isFallback: st === "hardcoded", fallbackMode: st === "retained" ? "retained" : st === "hardcoded" ? "default" : null };
+      const row = await rowOf([mkRank({ id: "ustbl-spiko", dataSource: "rate-derived", yieldType: "nav-appreciation", benchmarkKey: "USD_EFFR", safetyScore: 66, safetyGrade: "B-", provenance: mkProv({ sourceKey: "rate-derived", sourceObservedAt: at, sourceAgeSeconds: 0, sourceFreshness: "fresh" }) })], { benchmarks: { USD: { ...baseBench, fetchedAt: at }, USD_EFFR: prod } }, at);
       if (st === "stale" || st === "hardcoded") expect(row).toMatchObject({ pysNullReason: "source-stale", pharosYieldScore: null });
       else { expect(row.pharosYieldScore).not.toBeNull(); expect(row.warningSignals.includes("reference-benchmark-degraded")).toBe(st === "retained"); }
     }
@@ -471,7 +470,7 @@ describe("handleYieldRankings", () => {
       const { rankings } = await getJson(dbWith([
         mkRank({ id: "usyc-hashnote", dataSource: "protocol-api", safetyScore: 66, safetyGrade: "B-", warningSignals: ["aging"], provenance: mkProv({ sourceKey: "protocol-api:hashnote-usyc", sourceObservedAt: repAt }) }),
         mkRank({ id: "ustbl-spiko", dataSource: "rate-derived", benchmarkKey: "USD", safetyScore: 66, safetyGrade: "B-", warningSignals: ["aging"], provenance: mkProv({ sourceKey: "rate-derived", sourceObservedAt: fri, sourceMaxAgeSeconds: 5 * 86400 }) }),
-      ], { benchmarks: { USD: { ...baseBench, recordDate: "2027-01-15", fetchedAt: now, maxRecordAgeSec: 5 * 86400 } }, provenance: { ...basePay.provenance!, safetySnapshot: { ...basePay.provenance!.safetySnapshot, publishedAt: br === "degraded" ? fri : now } } }, now));
+      ], { benchmarks: { USD: { ...baseBench, recordDate: "2027-01-15", fetchedAt: now, maxRecordAgeSec: 5 * 86400 }, USD_EFFR: { ...baseBench, key: "USD_EFFR", recordDate: "2027-01-15", fetchedAt: now, maxRecordAgeSec: 5 * 86400 } }, provenance: { ...basePay.provenance!, safetySnapshot: { ...basePay.provenance!.safetySnapshot, publishedAt: br === "degraded" ? fri : now } } }, now));
       const nav = rankings.find((r) => r.dataSource === "protocol-api")!, fix = rankings.find((r) => r.dataSource === "rate-derived")!;
       expect(nav.provenance).toMatchObject({ sourceFreshness: fr, sourceMaxAgeSeconds: stAt - repAt });
       expect(nav.warningSignals.includes("aging")).toBe(ag); if (fr === "stale") expect(nav.pysNullReason).toBe("source-stale");
@@ -507,7 +506,7 @@ describe("handleYieldRankings", () => {
         if (exp) benchmarks[exp].recordDate = "2026-01-01";
         const bk = id === "eutbl-spiko" ? "EUR" : "USD_EFFR", bc = id === "eutbl-spiko" ? "EUR" : "USD";
         const row = await rowOf([mkRank({ id, dataSource: "rate-derived", yieldType: "nav-appreciation", benchmarkKey: bk, benchmarkCurrency: bc, safetyScore: 66, safetyGrade: "B-", provenance: mkProv({ sourceKey: "rate-derived", sourceObservedAt: at, sourceAgeSeconds: 0, sourceFreshness: "fresh", benchmarkKey: bk, benchmarkCurrency: bc }) })], { benchmarks }, at);
-        const reason = exp === (id === "ustbl-spiko" ? "USD" : "EUR") ? "source-stale" : exp === bk || (id === "eutbl-spiko" && exp === "USD") ? "benchmark-stale" : null;
+        const reason = exp === (id === "ustbl-spiko" ? "USD_EFFR" : "EUR") ? "source-stale" : id === "eutbl-spiko" && exp === "USD" ? "benchmark-stale" : null;
         expect(row.pysNullReason, `${id}/${exp}`).toBe(reason);
         expect(row.provenance?.sourceFreshness).toBe(reason === "source-stale" ? "stale" : "fresh");
         if (reason) expect(row.pharosYieldScore).toBeNull(); else expect(row.pharosYieldScore).toBeTypeOf("number");
@@ -659,5 +658,17 @@ describe("VERITAS-II finding: degraded yield rows retain nested safety numbers",
     expect(admitYieldPublication({ updatedAt: at, publication: pub(at) }, at - 1)).toBeNull();
     expect(admitYieldPublication({ updatedAt: at, publication: { ...pub(at), status: "draft" } }, at)).toBeNull();
     expect(admitYieldPublication(null, at)).toBeNull();
+  });
+
+  it("keeps linked USDat 30d comparison anchor fresh within the 45d sUSDat budget during hydration", async () => {
+    const at = nowS(), key = "linked-variant:susdat-saturn:onchain:susdat-saturn";
+    for (const [days, exp] of [[30, "fresh"], [46, "stale"]] as const) {
+      const row = await rowOf([mkRank({
+        id: "usdat-saturn", dataSource: "onchain", apy7d: null,
+        provenance: mkProv({ sourceKey: key, sourceObservedAt: at, sourceAgeSeconds: 0, comparisonAnchorObservedAt: at - days * 86400, comparisonAnchorAgeSeconds: days * 86400 }),
+      })], {}, at);
+      expect(row.apy7d).toBeNull();
+      expect(row.provenance?.sourceFreshness).toBe(exp);
+    }
   });
 });

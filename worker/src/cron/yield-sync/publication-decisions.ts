@@ -1,7 +1,7 @@
 import {
   EXTERNAL_OPPORTUNITY_YIELD_TYPES,
 } from "@shared/lib/yield-opportunity-risk";
-import { getUsycNavReportWindow, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import { getUsycNavReportWindow, isClocklessProviderSource, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { isMorphoNetYieldSourceKey } from "@shared/lib/yield-source-history";
 import {
   type YieldDecisionReasonCode,
@@ -270,7 +270,7 @@ export function buildYieldSourceProvenance(params: {
   return {
     sourceKey: source.sourceKey,
     sourceObservedAt,
-    ...(source.dataSource === "rate-derived" && source.sourceFetchedAt !== undefined ? { sourceFetchedAt: source.sourceFetchedAt } : {}),
+    ...((source.dataSource === "rate-derived" || isClocklessProviderSource(source.sourceKey)) && source.sourceFetchedAt !== undefined ? { sourceFetchedAt: source.sourceFetchedAt } : {}),
     sourceAgeSeconds,
     sourceMaxAgeSeconds: usycWindow != null && sourceObservedAt != null
       ? usycWindow.staleAfterSec - sourceObservedAt

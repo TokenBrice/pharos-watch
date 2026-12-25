@@ -856,7 +856,6 @@ const APPROVED_FAILURE_SCENARIO_CATALOG = [
   { coinId: "usdt-tether", title: "How does USDT break?", reviewedAt: "2026-11-29T17:52:47.059Z" },
   { coinId: "usd1-world-liberty-financial", title: "How does USD1 break?", reviewedAt: "2026-11-29T17:53:08.232Z" },
   { coinId: "lusd-liquity", title: "How does LUSD break?", reviewedAt: "2026-11-29T17:53:24.703Z" },
-  { coinId: "cusd-cap", title: "How does cUSD break?", reviewedAt: "2026-11-29T17:53:34.866Z" },
   { coinId: "pyusd-paypal", title: "How does PYUSD break?", reviewedAt: "2026-11-29T17:53:49.336Z" },
   { coinId: "pusd-polymarket", title: "How does pUSD break?", reviewedAt: "2026-11-29T17:54:02.283Z" },
 ] as const;

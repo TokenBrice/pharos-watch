@@ -6,6 +6,8 @@
   "detailProvider": "coingecko",
   "marketAvailability": "legacy-or-wind-down",
   "status": "frozen",
+  "windDownAnnouncedAt": "2026-08-28",
+  "windDownSourceUrl": "https://blog.solomonlabs.org/p/winding-down-the-original-usdv",
   "frozenAt": "2026-10-29",
   "flags": {
     "backing": "crypto-backed",

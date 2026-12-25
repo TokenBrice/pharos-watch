@@ -63,6 +63,7 @@ export function buildStablecoinDetailViewModel({
     supplyObservedAt: summaryData.supplyObservedAt,
     supplyRestored: summaryData.supplyRestored,
     supplyExcludedChains: summaryData.supplyExcludedChains,
+    historyUnavailableReason: summaryData.historyUnavailableReason,
     pegType: `pegged${coin.flags.pegCurrency}`,
     chains: listTrackedChains(coin),
   };

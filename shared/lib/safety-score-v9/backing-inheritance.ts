@@ -3,7 +3,7 @@ import { meetsV9ParentWeight } from "../../types/dependency-types";
 import { sumReserveWeights } from "../dependency-derivation";
 import { clampScore } from "../math";
 import { decimalSnap } from "./formula";
-import { evaluateV1019LenderBook, v1019LenderMarketQuality } from "./lender-book";
+import { evaluateV1019LenderBook, evaluateV1019LenderBookCeiling, v1019LenderMarketQuality } from "./lender-book";
 import { lenderMarketKey } from "./lender-book-registry";
 import { unknownQuality } from "./policy";
 import { gapsForV9Ids, type V9GapIndex } from "./gap-index";
@@ -18,7 +18,7 @@ import {
   type V9InheritedStablecoinBacking,
 } from "./backing-primitives";
 
-function verifiedLiveParentDenominatedExposures(
+export function verifiedLiveParentDenominatedExposures(
   asset: Pick<V9BackingAssetInput, "reserveStatus" | "reserveExposures" | "reserveResiduals">,
   inherited: Pick<V9InheritedStablecoinBacking, "parentAssetId">,
 ): readonly V9ReserveExposureFactV2[] | undefined {
@@ -62,6 +62,33 @@ export function verifiedLiveLenderBookExposures(
   if (asset.lenderBook?.observation?.assetId !== asset.assetId ||
     evaluateV1019LenderBook(asset.lenderBook, inherited.parentBackingScore, policy) === null) return undefined;
   return verifiedLiveParentDenominatedExposures(asset, inherited);
+}
+
+/** DEC-20261225-5 D18 3b: compute the reserve score ceiling for an age-expired (>8h) complete lender book. */
+export function expiredLenderBookReserveScoreCeiling(
+  asset: Pick<V9BackingAssetInput, "assetId" | "lenderBook" | "reserveStatus" | "reserveExposures" | "reserveResiduals">,
+  inherited: Pick<V9InheritedStablecoinBacking, "parentAssetId" | "parentBackingScore" | "weight">,
+  policy: V9BackingEvaluationPolicy,
+  gapIndex: V9GapIndex,
+): number | undefined {
+  if (asset.lenderBook?.ceilingOnly !== true || asset.lenderBook.observation?.assetId !== asset.assetId) return undefined;
+  if (verifiedLiveParentDenominatedExposures(asset, inherited) === undefined) return undefined;
+  const evaluation = evaluateV1019LenderBookCeiling(asset.lenderBook, inherited.parentBackingScore, policy);
+  if (evaluation === null) return undefined;
+  const weight = Math.max(0, Math.min(1, inherited.weight));
+  const residuals = weight >= 1 ? [] : asset.reserveResiduals ?? [{
+    residualId: "unidentified", weight: 1 - weight, status: asset.reserveStatus,
+  }];
+  let includedWeight = weight;
+  let weightedSum = evaluation.reserveQuality * weight;
+  for (const residual of residuals) {
+    const causes = gapsForV9Ids(gapIndex, residual.status.gapIds).map((gap) => gap.causeProof.cause);
+    const cause = causes.includes("C") ? "C" : causes.includes("U") ? "U" : causes.includes("A") ? "A" : causes.includes("B") ? "B" : null;
+    if (cause === "A" || cause === "B") continue;
+    includedWeight += residual.weight;
+    weightedSum += unknownQuality("backing", cause, policy.policy.semantic) * residual.weight;
+  }
+  return includedWeight > 0 ? clampScore(decimalSnap(weightedSum / includedWeight)) : undefined;
 }
 
 /**

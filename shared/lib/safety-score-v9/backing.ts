@@ -11,7 +11,9 @@ import { decimalSnap } from "./formula";
 import { resolveV9ReasonTreatment, unknownQuality } from "./policy";
 import { createV9GapIndex, type V9GapIndex } from "./gap-index";
 import { canonicalDomains, canonicalUniqueBy, compareText, domainKey, uniqueSorted } from "./primitives";
-import { inheritedStablecoinReserveEvaluation, verifiedLiveInheritedExposures, verifiedLiveLenderBookExposures } from "./backing-inheritance";
+import { expiredLenderBookReserveScoreCeiling, inheritedStablecoinReserveEvaluation, verifiedLiveInheritedExposures, verifiedLiveLenderBookExposures } from "./backing-inheritance";
+import { reserveBoundScopeKey } from "./reserve-bound-facts";
+import type { V9ReserveBoundedFact } from "../../types/reserve-bounded-facts";
 import {
   backingPolicy,
   createV9BackingStructuralReason,
@@ -960,6 +962,62 @@ function capExpiredReviewedReserveEvaluation(
   };
 }
 
+function expiredAdverseReserveBoundCeiling(
+  asset: V9BackingAssetInput,
+  policy: V9BackingEvaluationPolicy,
+  gapIndex: V9GapIndex,
+  genericScore: number | null,
+): number | undefined {
+  if (genericScore === null || !asset.reserveBoundFacts?.length) return undefined;
+  const clockSec = asset.asOfSec ?? 0;
+  const currentKeys = new Set(
+    asset.reserveBoundFacts
+      .filter((row) => row.status.observationState === "known" && row.rejectionReason === null &&
+        row.fact.asOfSec <= clockSec && clockSec - row.fact.asOfSec <= row.freshnessMaxAgeSec)
+      .map((row) => `${row.fact.kind}:${reserveBoundScopeKey(row.fact.scope)}`),
+  );
+  const expired = asset.reserveBoundFacts.filter((row) =>
+    (row.rejectionReason === "snapshot-stale" || row.rejectionReason === "review-stale") &&
+    row.fact.provenance.confidence !== "low" &&
+    row.fact.asOfSec <= clockSec &&
+    !currentKeys.has(`${row.fact.kind}:${reserveBoundScopeKey(row.fact.scope)}`),
+  );
+  if (expired.length === 0) return undefined;
+  const revive = (row: V9ReserveBoundedFact): V9ReserveBoundedFact => ({
+    ...row,
+    rejectionReason: null,
+    freshnessMaxAgeSec: Math.max(row.freshnessMaxAgeSec, clockSec - row.fact.asOfSec),
+    status: {
+      ...row.status,
+      observationState: "known",
+      evidenceRefIds: row.status.evidenceRefIds.length > 0 ? row.status.evidenceRefIds : [`expired-bound:${row.fact.factKey}`],
+    },
+  });
+  const adverse: V9ReserveBoundedFact[] = [];
+  let minScore = Infinity;
+  for (const candidate of expired) {
+    const revived = revive(candidate);
+    const trial = evaluateGenericV9ReserveExposures({
+      ...asset,
+      reserveBoundFacts: asset.reserveBoundFacts.map((row) => row === candidate ? revived : row),
+    }, policy, gapIndex);
+    if (trial.score !== null && trial.score < genericScore - SCORE_EPSILON) {
+      adverse.push(candidate);
+      minScore = Math.min(minScore, trial.score);
+    }
+  }
+  if (adverse.length === 0) return undefined;
+  if (adverse.length > 1) {
+    const adverseSet = new Set(adverse);
+    const combined = evaluateGenericV9ReserveExposures({
+      ...asset,
+      reserveBoundFacts: asset.reserveBoundFacts.map((row) => adverseSet.has(row) ? revive(row) : row),
+    }, policy, gapIndex);
+    if (combined.score !== null) minScore = Math.min(minScore, combined.score);
+  }
+  return Number.isFinite(minScore) ? minScore : undefined;
+}
+
 export function evaluateV9ReserveExposures(
   asset: V9BackingAssetInput,
   policy: V9BackingEvaluationPolicy,
@@ -975,10 +1033,19 @@ export function evaluateV9ReserveExposures(
     : verifiedLiveInheritedExposures(asset, inherited) ??
       verifiedLiveLenderBookExposures(asset, inherited, policy);
   if (inherited !== undefined && exposures !== undefined) {
-    return inheritedStablecoinReserveEvaluation(asset, inherited, policy, gapIndex, exposures);
+    const evaluated = inheritedStablecoinReserveEvaluation(asset, inherited, policy, gapIndex, exposures);
+    const lenderCeiling = expiredLenderBookReserveScoreCeiling(asset, inherited, policy, gapIndex);
+    const ceiling = asset.admittedScoreCeiling === undefined
+      ? lenderCeiling
+      : lenderCeiling === undefined ? asset.admittedScoreCeiling : Math.min(asset.admittedScoreCeiling, lenderCeiling);
+    return ceiling === undefined ? evaluated : capExpiredReviewedReserveEvaluation(evaluated, ceiling);
   }
   const generic = evaluateGenericV9ReserveExposures(asset, policy, gapIndex);
   let ceiling = asset.admittedScoreCeiling;
+  if (inherited !== undefined) {
+    const lenderCeiling = expiredLenderBookReserveScoreCeiling(asset, inherited, policy, gapIndex);
+    if (lenderCeiling !== undefined) ceiling = ceiling === undefined ? lenderCeiling : Math.min(ceiling, lenderCeiling);
+  }
   if (ceiling === undefined && asset.reserveExposures.some((row) => row.selfReferential && row.status.observationState === "stale")) {
     // Age drops the coin's claims on itself from the score, so the last admitted reading of the same rows stays a ceiling.
     const known = (status: V9FactStatusV2): V9FactStatusV2 =>
@@ -989,6 +1056,8 @@ export function evaluateV9ReserveExposures(
         .map(([factor, status]) => [factor, known(status)])) as typeof row.factorStatuses }),
     })) }, policy, gapIndex).score ?? undefined;
   }
+  const boundCeiling = expiredAdverseReserveBoundCeiling(asset, policy, gapIndex, generic.score);
+  if (boundCeiling !== undefined) ceiling = ceiling === undefined ? boundCeiling : Math.min(ceiling, boundCeiling);
   return ceiling === undefined ? generic : capExpiredReviewedReserveEvaluation(generic, ceiling);
 }
 

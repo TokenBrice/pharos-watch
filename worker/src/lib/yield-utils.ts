@@ -1,6 +1,7 @@
 import { logWorkerEventArgs } from "./structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import { unwrapLinkedVariantSourceKey } from "@shared/lib/yield-source-history";
 export function buildOnChainSourceKey(stablecoinId: string): string {
   return `onchain:${stablecoinId}`;
 }
@@ -45,9 +46,11 @@ export function isTrailingSevenDayReturn(row: {
   exchangeRate: number | null;
   apyReward: number | null;
   sourceKey: string;
+  returnWindowDays?: number | null;
 }): boolean {
+  if (row.returnWindowDays != null && row.returnWindowDays !== 7) return false;
   return (row.dataSource === "onchain" && row.exchangeRate != null && !row.apyReward)
-    || TRAILING_SEVEN_DAY_RETURN_SOURCE_KEYS.has(row.sourceKey.replace(/^linked-variant:[^:]+:/, ""));
+    || TRAILING_SEVEN_DAY_RETURN_SOURCE_KEYS.has(unwrapLinkedVariantSourceKey(row.sourceKey) ?? "");
 }
 
 /** The publisher stores empty warnings as SQL NULL in yield_data and yield_history; null output means malformed evidence. */

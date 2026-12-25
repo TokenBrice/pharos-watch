@@ -4852,22 +4852,22 @@
         "id": "fr-vault-roles",
         "effect": "invalidates",
         "condition": "The developer Safe loses the Yearn WITHDRAW_LIMIT_MANAGER role, closing the recorded direct withdrawal-restriction route.",
-        "status": "not-met",
-        "checkedAtBlock": 26521648
+        "status": "met",
+        "checkedAtBlock": 26706446
       },
       {
         "id": "fr-vault-debt-roles",
         "effect": "invalidates",
         "condition": "The developer Safe loses the Yearn ADD_STRATEGY_MANAGER, DEBT_MANAGER or MAX_DEBT_MANAGER role, closing the recorded reallocation route.",
-        "status": "not-met",
-        "checkedAtBlock": 26521648
+        "status": "met",
+        "checkedAtBlock": 26706446
       },
       {
         "id": "central-direct-roles",
         "effect": "invalidates",
         "condition": "The developer Safe loses its direct grant for either Delegation network registration or EigenAgentManager service-manager configuration, closing the recorded direct lending-configuration route.",
-        "status": "not-met",
-        "checkedAtBlock": 26521648
+        "status": "met",
+        "checkedAtBlock": 26706446
       },
       {
         "id": "add-eigen-agent",
@@ -5176,10 +5176,7 @@
       "observedAt": "2026-11-29"
     },
     "review": {
-      "status": "approved",
-      "reviewedBy": "TokenBrice",
-      "reviewedAt": "2026-11-29T17:53:34.866Z",
-      "contentSha256": "ace7086b666a98ce8e24c99bf9acabed58cbbc0990339f19596518cc34b8828e"
+      "status": "draft"
     }
   },
   "pyusd-paypal": {

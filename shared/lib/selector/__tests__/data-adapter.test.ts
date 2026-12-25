@@ -264,18 +264,19 @@ describe("yield ingestion", () => {
     expect(selectYieldSource(legacy, input)).toBeNull();
   });
 
-  it.each(Object.values(MORPHO_NET_YIELD_SOURCES))("only recommends $stablecoinId's share-price rates as fallbacks", ({ stablecoinId, sourceKey, vaultAddress }) => {
+  it.each(Object.values(MORPHO_NET_YIELD_SOURCES))("prefers $stablecoinId's Tier-1 onchain rate over Morpho API fallback", ({ stablecoinId, sourceKey, vaultAddress }) => {
     const sourceRisk = { venueProtocol: "morpho-blue", venueChain: "ethereum" };
     const input = makeInput({ profile: "yield", minApy: 3.5 });
     for (const prefix of ["", `linked-variant:${stablecoinId}:`]) {
       const id = prefix ? "usdc-circle" : stablecoinId;
-      const onchain = { sourceKey: `${prefix}onchain:${stablecoinId}`, yieldType: "lending-vault", apy30d: 5, sourceRisk };
+      const onchain = { sourceKey: `${prefix}onchain:${stablecoinId}`, yieldType: "lending-vault", apy30d: 3, sourceRisk };
+      const morpho = { ...onchain, sourceKey: prefix + sourceKey, apy30d: 5 };
       const supplemental = { ...onchain, sourceKey: `protocol-api:morpho-vault:ethereum:${vaultAddress}`, apy30d: 6 };
       const price = { ...onchain, sourceKey: `${prefix}price-derived`, apy30d: 4 };
-      for (const fallbackQuote of [onchain, price]) {
-        const net = adaptYield({ id, provenance: { sourceKey: prefix + sourceKey }, apy30d: 3, sourceRisk, altSources: [fallbackQuote, supplemental] });
-        expect.soft(selectYieldSource(net, input)).toBeNull();
-        expect.soft(selectYieldSource(net, { ...input, minApy: 3 })).toMatchObject({ sourceKey: prefix + sourceKey });
+      for (const fallbackQuote of [morpho, price]) {
+        const primary = adaptYield({ id, provenance: { sourceKey: onchain.sourceKey }, apy30d: 3, sourceRisk, altSources: [fallbackQuote, supplemental] });
+        expect.soft(selectYieldSource(primary, input)).toBeNull();
+        expect.soft(selectYieldSource(primary, { ...input, minApy: 3 })).toMatchObject({ sourceKey: onchain.sourceKey });
         const fallback = adaptYield({ id, provenance: { sourceKey: fallbackQuote.sourceKey }, sourceRisk, altSources: [supplemental] });
         expect.soft(fallback.yieldSources?.map((quote) => quote.sourceKey)).toEqual([fallbackQuote.sourceKey]);
       }

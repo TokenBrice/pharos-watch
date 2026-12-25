@@ -82,6 +82,50 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
     since: "2026-12-23", reviewedAt: "2026-12-23", nextReviewAt: "2027-01-06", owner: "ops",
     reason: "On 2026-12-22 DefiLlama quoted the staked yBOLD vault's 30-day return (38.67%) as yBOLD's current APY, while the vault returned 13.90% over the last 7 days and unstaked yBOLD returned nothing. The yBOLD price does not measure the staked return either. Keep both on hold so a failed Yearn read shows no yield instead of a different window. Remove the hold when DefiLlama states the window and the staked vault. https://yields.llama.fi/chart/4c29f645-12db-461f-a1d7-16900d624271 https://kong.yearn.fi/api/gql",
   },
+  {
+    projects: ["stables-labs-usdx"],
+    since: "2026-12-25", reviewedAt: "2026-12-25", nextReviewAt: "2027-01-08", owner: "ops",
+    reason: "Stables Labs USDX suffered a permanent November 2025 collapse (~$0.01) with bad-debt extraction across Euler, Lista and Silo and $0 DeFiLlama TVL (DEC-20261225-5 D22). https://defillama.com/protocol/stables-labs-usdx",
+  },
+  {
+    projects: ["overnight-finance"],
+    since: "2026-12-25", reviewedAt: "2026-12-25", nextReviewAt: "2027-01-08", owner: "ops",
+    reason: "Overnight Finance faces a May 2026 federal lawsuit alleging >$15M founder treasury misappropriation and reports $0 DeFiLlama TVL (DEC-20261225-5 D22). https://defillama.com/protocol/overnight-finance",
+  },
+  {
+    projects: ["lazy-summer-protocol"],
+    since: "2026-12-25", reviewedAt: "2026-12-25", nextReviewAt: "2027-01-08", owner: "ops",
+    reason: "Lazy Summer was exploited on 2026-07-06 for ~$6.0M and governance approved a wind-down; all 16 vaults are withdrawal-only with $0 yield pools (DEC-20261225-5 D22). https://forum.summer.fi/raw/1006",
+  },
+  {
+    projects: ["more-markets"],
+    since: "2026-12-25", reviewedAt: "2026-12-25", nextReviewAt: "2027-01-08", owner: "ops",
+    reason: "MORE Markets paused after a 2026-11-16 liquidation exploit (~$308k); all nine Flow EVM reserves remained frozen on 2026-12-25. Keep held until reserves reopen and loss reconciliation is published (DEC-20261225-5 D22). https://docs.more.markets/resources/organization.md",
+  },
+  {
+    projects: ["segment-finance"],
+    since: "2026-12-25", reviewedAt: "2026-12-25", nextReviewAt: "2027-01-08", owner: "ops",
+    reason: "Segment Finance reported $272k TVL against $403k borrowed on 2026-12-25 ($11.9k sole stablecoin pool, distressed BNB utilization) and was removed from the lending allowlist (DEC-20261225-5 D22). https://defillama.com/protocol/segment-finance",
+  },
+  {
+    projects: ["bitway", "bitway-earn"],
+    since: "2026-12-25", reviewedAt: "2026-12-25", nextReviewAt: "2027-01-08", owner: "ops",
+    reason: "Bitway sends deposits to multisigs, exchanges and custodians without published balances (15,894 USDT idle vs 547,949 bwUSDT on 2026-12-25; 2-of-3 zero-delay Safe can drain). Keep held until custody balances are verifiable (DEC-20261225-5 D22). https://docs.bitway.com/bitway-earn/how-does-it-work.md",
+  },
+  {
+    projects: ["royco-dawn"],
+    since: "2026-12-25", reviewedAt: "2026-12-25", nextReviewAt: "2027-01-08", owner: "ops",
+    reason: "Royco marks Royco Dawn a legacy deployment with known accounting limitations no longer under active development. Keep held per DEC-20261225-5 D22. https://docs.royco.org/royco-dawn/legacy-deployment.md",
+  },
+  {
+    projects: ["hive"],
+    assetSources: {
+      stablecoinId: "hbd-hive",
+      sourceKeys: ["onchain:hbd-hive"],
+    },
+    since: "2026-12-25", reviewedAt: "2026-12-25", nextReviewAt: "2027-01-08", owner: "ops",
+    reason: "Hive HBD debt ratio exceeded the 30% haircut threshold on 2026-12-25 (~$0.90-$0.91 HIVE conversion) with a 3-day savings withdrawal lock; keep unqualified opportunity publication held pending haircut and withdrawal-risk disclosure (DEC-20261225-5 D22). https://hive.io/hbd/",
+  },
 ];
 
 export function findReviewedYieldSourceExclusion(params: {

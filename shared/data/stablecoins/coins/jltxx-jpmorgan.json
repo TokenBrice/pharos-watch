@@ -8,7 +8,7 @@
     "governance": "centralized",
     "yieldBearing": true,
     "rwa": true,
-    "navToken": true
+    "navToken": false
   },
   "mechanismArchetype": "tbill",
   "mechanismArchetypeReview": {

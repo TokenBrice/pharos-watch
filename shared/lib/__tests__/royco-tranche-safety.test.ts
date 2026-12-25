@@ -96,15 +96,10 @@ describe("computeRoycoDawnTrancheSafetyScore", () => {
       expect(derived?.penalty).toBe(explicit?.penalty);
     });
 
-    it("treats an unbacked tier as unknown when no weighted score resolves", () => {
-      // Royco Dawn is not in the reviewed venue registry, so production rows
-      // (which publish `venueRiskTier: "unknown"` and no weighted score) land on
-      // the unknown band — 1 point below the medium band for a senior tranche.
-      const unknownVenue = computeRoycoDawnTrancheSafetyScore({
-        underlyingSafetyScore: 82,
-        sourceRisk: { ...baseRisk, trancheSide: "senior", venueRiskTier: "medium", venueRiskWeighted: null },
-      });
-      expect(unknownVenue?.penalty).toBe(5);
+    it("falls back to unknown on explicit null and uses the registry when omitted", () => {
+      const sourceRisk = { ...baseRisk, trancheSide: "senior" as const, venueRiskTier: "medium" as const, venueRiskWeighted: null };
+      expect(computeRoycoDawnTrancheSafetyScore({ underlyingSafetyScore: 82, sourceRisk, venueRiskWeighted: null })?.penalty).toBe(5);
+      expect(computeRoycoDawnTrancheSafetyScore({ underlyingSafetyScore: 82, sourceRisk })?.penalty).toBe(11);
     });
 
     it("accepts an explicitly resolved weighted score from the caller", () => {
