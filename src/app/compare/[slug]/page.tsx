@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Bell, Code2, Rss } from "lucide-react";
-import { BACKING_LABELS_SHORT, GOVERNANCE_LABELS_SHORT, getProofOfReservesStyle } from "@shared/lib/classification";
+import { BACKING_LABELS_SHORT, GOVERNANCE_LABELS_SHORT, getProofOfReservesLabel } from "@shared/lib/classification";
+import { describeTrackedChains } from "@shared/lib/stablecoins/deployment-counts";
 import { formatPharosUrn } from "@shared/lib/citation/urn";
 import { BackToSource } from "@/components/back-to-source";
 import { CiteThisPage } from "@/components/cite-this-page";
@@ -211,9 +212,9 @@ function StaticComparisonContent(page: (typeof STATIC_COMPARISON_PAGES)[number])
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">{coin.name}</h2>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               <li>{coin.flags.yieldBearing ? "Yield-bearing design" : "Non-yield-bearing design"}</li>
-              <li>{coin.contracts?.length ?? 0} tracked chain deployments</li>
+              <li>Tracked chains: {describeTrackedChains(coin)}</li>
               <li>
-                {getProofOfReservesStyle(coin.proofOfReserves)?.label ?? "No linked proof-of-reserves provider"}
+                {getProofOfReservesLabel(coin.proofOfReserves) ?? "No linked proof-of-reserves provider"}
               </li>
             </ul>
             <Link

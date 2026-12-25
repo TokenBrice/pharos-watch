@@ -104,23 +104,43 @@ const POR_ASSURANCE_METHOD_LABELS: Partial<Record<ProofAssuranceMethod, string>>
   examination: "Examination",
 };
 
+/** Reviewed absence of an independent report, or one no reviewer could retrieve. */
+export const NO_VERIFIED_RESERVE_REPORT_LABEL = "No independently verified public reserve report";
+
+/**
+ * Attestor tiers recording that no independently verified public reserve
+ * report exists (`none`) or could be retrieved (`undisclosed`). Copy must not
+ * turn such a record into positive reserve evidence (ADR-29).
+ */
+export function lacksVerifiedReserveReport(proof: StablecoinMeta["proofOfReserves"] | null): boolean {
+  return proof?.attestorTier === "none" || proof?.attestorTier === "undisclosed";
+}
+
 /**
  * Presentation resolver shared by every proof-of-reserves surface. The
  * storage type alone cannot distinguish an examination from an audit, so an
  * `independent-audit` record is named by its reviewed `assuranceMethod`; an
  * unknown, absent or non-opinion method stays a neutral "Independent Report".
- * Absent proof returns `null`, leaving the caller's existing absence copy.
+ * Absent proof returns `null`, leaving the caller's existing absence copy; so
+ * does a record without a verified report, whose type names no evidence.
  * Presentation only: the proof object is never modified and the scoring
  * eligibility read of the same method is untouched.
  */
 export function getProofOfReservesStyle(
   proof: StablecoinMeta["proofOfReserves"] | null,
 ): BadgeStyle | null {
-  if (!proof) return null;
+  if (!proof || lacksVerifiedReserveReport(proof)) return null;
   const style = POR_BADGE_STYLES[proof.type];
   if (proof.type !== "independent-audit") return style;
   const methodLabel = proof.latestReport ? POR_ASSURANCE_METHOD_LABELS[proof.latestReport.assuranceMethod] : undefined;
   return methodLabel ? { label: methodLabel, cls: POR_INDEPENDENT_ENGAGEMENT_CLS } : style;
+}
+
+/** The report label, or the reviewed-absence label; null only when no record exists. */
+export function getProofOfReservesLabel(proof: ProofOfReserves): string;
+export function getProofOfReservesLabel(proof: ProofOfReserves | null | undefined): string | null;
+export function getProofOfReservesLabel(proof: ProofOfReserves | null | undefined): string | null {
+  return proof ? (getProofOfReservesStyle(proof)?.label ?? NO_VERIFIED_RESERVE_REPORT_LABEL) : null;
 }
 
 /**

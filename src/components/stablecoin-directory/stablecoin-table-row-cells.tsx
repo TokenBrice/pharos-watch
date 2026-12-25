@@ -17,7 +17,7 @@ import type { StablecoinTableRowCellProps } from "@/components/stablecoin-direct
 import { confidenceClass } from "@/lib/confidence";
 import { getScoreColor, pegScoreColor } from "@/lib/severity-colors";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { BACKING_BADGE_STYLES, BACKING_LABELS_SHORT, DIRECTION_TONE_CLASSES, GOVERNANCE_BADGE_STYLES, GOVERNANCE_LABELS_SHORT, QUALITY_TIER_3_CLASSES } from "@shared/lib/classification";
+import { BACKING_BADGE_STYLES, BACKING_LABELS_SHORT, DIRECTION_TONE_CLASSES, FREEZE_STATUS_TAXONOMY, GOVERNANCE_BADGE_STYLES, GOVERNANCE_LABELS_SHORT, QUALITY_TIER_3_CLASSES, normalizeFreezeStatusFromReview, type FreezeStatusKey } from "@shared/lib/classification";
 import { formatBps, formatCurrency, formatPercentChange, roundForDisplay } from "@shared/lib/format";
 import { getNetColor } from "@shared/lib/classification/flows";
 import { getSafetyGradeBadgeClassName } from "@/lib/report-card-ui";
@@ -283,7 +283,15 @@ function MarketCells({ row, model }: RowCellsProps) {
   );
 }
 
+const FREEZE_CELL_CLASSES: Record<FreezeStatusKey, string> = {
+  direct: QUALITY_TIER_3_CLASSES.bad.text,
+  upstream: QUALITY_TIER_3_CLASSES.watch.text,
+  possible: QUALITY_TIER_3_CLASSES.watch.text,
+  "none-known": QUALITY_TIER_3_CLASSES.good.text,
+};
+
 function RiskCells({ row, model }: RowCellsProps) {
+  const freezeStatus = normalizeFreezeStatusFromReview(model.blacklistStatus);
   const isUngradedFund = model.isTokenizedFund && model.reportCard?.ratingStatus !== "pipeline-gap";
   const partial = !isUngradedFund && model.reportCard ? describePartialEvidence(model.reportCard) : null;
   const stabilityCell = model.meta?.flags.navToken || model.pegScore === null
@@ -332,16 +340,10 @@ function RiskCells({ row, model }: RowCellsProps) {
       {row.isVisible("liquidity") ? <TableCell className="text-right pharos-numeric text-sm">{liquidityCell}</TableCell> : null}
       {row.isVisible("blacklistable") ? (
         <TableCell className="text-center pharos-numeric text-sm">
-          {model.blacklistStatus === true ? (
-            <span className={QUALITY_TIER_3_CLASSES.bad.text}>Yes</span>
-          ) : model.blacklistStatus === false ? (
-            <span className={QUALITY_TIER_3_CLASSES.good.text}>No</span>
-          ) : model.blacklistStatus === "possible" ? (
-            <span className={QUALITY_TIER_3_CLASSES.watch.text}>Possible</span>
-          ) : model.blacklistStatus === "inherited" ? (
-            <span className={QUALITY_TIER_3_CLASSES.watch.text}>Upstream</span>
-          ) : (
+          {freezeStatus === null ? (
             <span className="text-muted-foreground">—</span>
+          ) : (
+            <span className={FREEZE_CELL_CLASSES[freezeStatus]}>{FREEZE_STATUS_TAXONOMY[freezeStatus].shortLabel}</span>
           )}
         </TableCell>
       ) : null}

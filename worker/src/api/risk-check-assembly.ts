@@ -7,8 +7,8 @@ import type { DdrV2ResponseRow } from "@shared/types/depeg-resolver";
 import type { PegSummaryCoin } from "@shared/types/peg";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import type { RiskCheckAsset } from "@shared/types/risk-check";
-import { pickV9GradeQualifiers } from "@shared/types/safety-score-v9-public";
 import { BLACKLIST_TRACKED_STABLECOIN_IDS } from "../lib/blacklist-contracts";
+import { pickV9GradeQualifiers } from "@shared/types/safety-score-v9-public";
 import { rowToPublicDepegEvent } from "../lib/depeg-event-projection";
 import type { DepegRow } from "../lib/depeg-helpers";
 import { normalizeDexLiquidityEvidence } from "../lib/dex-liquidity";
@@ -129,8 +129,8 @@ export function buildSafetyBlock(
     ratingStatus: isUngradedFund ? "not-rated" : (safetyCard?.ratingStatus ?? null),
     score: isUngradedFund ? null : (safetyCard?.score ?? null),
     grade: isUngradedFund ? "NR" : (safetyCard?.grade ?? null),
-    ...(isUngradedFund || !safetyCard ? {} : pickV9GradeQualifiers(safetyCard)),
     pillars,
+    ...(isUngradedFund || !safetyCard ? {} : pickV9GradeQualifiers(safetyCard)),
     publicationStatus,
     heldSinceSec: publicationStatus === "held" ? (snapshot?.publicationHealth.heldSinceSec ?? null) : null,
     methodologyVersion: snapshot?.methodology.version ?? null,

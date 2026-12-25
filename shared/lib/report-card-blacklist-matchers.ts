@@ -1,14 +1,12 @@
 import type { StablecoinMeta } from "../types/stablecoin-meta-schemas";
+import { FREEZE_STATUS_TAXONOMY, normalizeFreezeStatusFromReview, type BlacklistStatus } from "./classification/freeze";
 
-export type BlacklistStatus = NonNullable<StablecoinMeta["blacklistabilityReview"]>["reviewedStatus"];
+export type { BlacklistStatus };
 
 export function getBlacklistStatusLabel(
   status: BlacklistStatus,
 ): "Yes" | "Possible" | "Upstream" | "No" {
-  if (status === true) return "Yes";
-  if (status === "possible") return "Possible";
-  if (status === "inherited") return "Upstream";
-  return "No";
+  return FREEZE_STATUS_TAXONOMY[normalizeFreezeStatusFromReview(status)].shortLabel;
 }
 
 export function resolveBlacklistStatus(meta: StablecoinMeta): BlacklistStatus {

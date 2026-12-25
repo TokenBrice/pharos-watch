@@ -36,6 +36,7 @@ export * from "./classification/coverage";
 export * from "./classification/peg-severity";
 export * from "./classification/depeg";
 export * from "./classification/flows";
+export * from "./classification/freeze";
 export * from "./classification/pre-launch";
 export * from "./classification/provenance";
 export * from "./classification/score-tiers";

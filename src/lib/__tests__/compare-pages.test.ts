@@ -68,9 +68,6 @@ type Proof = NonNullable<StablecoinMeta["proofOfReserves"]>;
 type LatestReport = NonNullable<Proof["latestReport"]>;
 type ComparisonRow = ReturnType<typeof buildComparisonAtAGlanceRows>[number];
 
-const EXAMINATION_SCOPE = "Examination; assets and liabilities; full liability reconciliation";
-const ATTESTATION_PARTIAL_SCOPE = "Attestation; assets and liabilities; partial liability reconciliation";
-const USDE_SCOPE = "Method not established; assets only; liability reconciliation unknown";
 
 const VERIFIED_REPORT: LatestReport = {
   periodEnd: "2026-09-30",
@@ -130,72 +127,22 @@ function expectedReportFacts(coin: StablecoinMeta): { period: string; scope: str
   };
 }
 
-const REDEMPTION_FACTS: Record<
-  string,
-  { eligibility: string; minimum: string | null; feeBasis: string | null }
-> = {
-  "usdc-circle": {
-    eligibility: "Verified customers (reviewed 2026-05-17)",
-    minimum: null,
-    feeBasis: "1:1 via Circle Mint; EEA burn fee is 0 bps, other Circle fees may vary (reviewed 2026-05-17)",
-  },
-  "usdt-tether": {
-    eligibility: "Verified customers (reviewed 2026-04-16)",
-    minimum: "$100,000 (reviewed 2026-04-16)",
-    feeBasis: "0.10%, with a minimum fee of $1,000 (reviewed 2026-04-16)",
-  },
-  "usdg-paxos": {
-    eligibility: "Verified customers (reviewed 2026-06-10)",
-    minimum: null,
-    feeBasis: "Paxos states it does not charge a USDG redemption fee (reviewed 2026-06-10)",
-  },
-  "rlusd-ripple": {
-    eligibility: "Verified customers (reviewed 2026-10-07)",
-    minimum: null,
-    feeBasis:
-      "Ripple Mint charges no mint or redeem fees; applicable Customer Agreement conditions and standard bank/payment costs remain separate (reviewed 2026-10-07)",
-  },
-  "paxg-paxos": {
-    eligibility: "Verified customers (reviewed 2026-12-18)",
-    minimum: "430 PAXG deposit for a full bar; excess tokens returned (reviewed 2026-12-18)",
-    feeBasis:
-      "Standard tariff effective 2026-09-01: 12.5-50 bps on rolling-30-day net redemptions, plus 5 bps for in-kind gold conversion. Customer-specific pricing may override it; delivery, dealer, tax and bank costs are separate (reviewed 2026-10-09).",
-  },
-  "xaut-tether": {
-    eligibility: "Verified customers (reviewed 2026-12-18)",
-    minimum: "430 XAUT deposit for a full bar; excess tokens returned (reviewed 2026-12-18)",
-    feeBasis: "25 bps issuer redemption fee, plus delivery and applicable fees (reviewed 2026-12-18)",
-  },
-  "usde-ethena": {
-    eligibility: "Whitelisted primary-market participants (reviewed 2026-03-23)",
-    minimum: null,
-    feeBasis: "Per-asset Ethena redemption fee that changes over time (reviewed 2026-03-23)",
-  },
-  "usds-sky": { eligibility: "Not recorded", minimum: null, feeBasis: null },
+/** Reviewed eligibility, minimum and fee basis; null reads Not recorded or leaves the row out. */
+const REDEMPTION_FACTS: Record<string, readonly [eligibility: string | null, minimum: string | null, feeBasis: string | null]> = {
+  "usdc-circle": ["Verified customers (reviewed 2026-05-17)", null, "1:1 via Circle Mint; EEA burn fee is 0 bps, other Circle fees may vary (reviewed 2026-05-17)"],
+  "usdt-tether": ["Verified customers (reviewed 2026-04-16)", "$100,000 (reviewed 2026-04-16)", "0.10%, with a minimum fee of $1,000 (reviewed 2026-04-16)"],
+  "usdg-paxos": ["Verified customers (reviewed 2026-06-10)", null, "Paxos states it does not charge a USDG redemption fee (reviewed 2026-06-10)"],
+  "rlusd-ripple": ["Verified customers (reviewed 2026-10-07)", null,
+    "Ripple Mint charges no mint or redeem fees; applicable Customer Agreement conditions and standard bank/payment costs remain separate (reviewed 2026-10-07)"],
+  "paxg-paxos": ["Verified customers (reviewed 2026-12-18)", "430 PAXG deposit for a full bar; excess tokens returned (reviewed 2026-12-18)",
+    "Standard tariff effective 2026-09-01: 12.5-50 bps on rolling-30-day net redemptions, plus 5 bps for in-kind gold conversion. Customer-specific pricing may override it; delivery, dealer, tax and bank costs are separate (reviewed 2026-10-09)."],
+  "xaut-tether": ["Verified customers (reviewed 2026-12-18)", "430 XAUT deposit for a full bar; excess tokens returned (reviewed 2026-12-18)",
+    "25 bps issuer redemption fee, plus delivery and applicable fees (reviewed 2026-12-18)"],
+  "usde-ethena": ["Whitelisted primary-market participants (reviewed 2026-03-23)", null, "Per-asset Ethena redemption fee that changes over time (reviewed 2026-03-23)"],
+  "usds-sky": [null, null, null],
 };
-
-function expectRedemptionRows(page: ComparisonPage, nowSec = NOW_SEC) {
-  const rows = buildComparisonAtAGlanceRows(page, nowSec);
-  for (const [side, coin] of [["left", page.left], ["right", page.right]] as const) {
-    const facts = REDEMPTION_FACTS[coin.id];
-    const eligibility = findRow(rows, "Direct redemption eligibility");
-    const minimum = findRow(rows, "Redemption minimum");
-    const feeBasis = findRow(rows, "Redemption fee basis");
-    if (facts.eligibility === "Not recorded" && facts.minimum === null && facts.feeBasis === null) {
-      // The redemption rows are still present when the other side has evidence.
-      expect(eligibility?.[side] ?? "Not recorded").toBe("Not recorded");
-      expect(minimum?.[side] ?? "Not recorded").toBe("Not recorded");
-      expect(feeBasis?.[side] ?? "Not recorded").toBe("Not recorded");
-      continue;
-    }
-    expect(eligibility?.[side]).toBe(facts.eligibility);
-    if (facts.minimum !== null) expect(minimum?.[side]).toBe(facts.minimum);
-    else expect(minimum?.[side] ?? "Not recorded").toBe("Not recorded");
-    if (facts.feeBasis !== null) expect(feeBasis?.[side]).toBe(facts.feeBasis);
-    else expect(feeBasis?.[side] ?? "Not recorded").toBe("Not recorded");
-  }
-  return rows;
-}
+const REDEMPTION_ROWS = ["Direct redemption eligibility", "Redemption minimum", "Redemption fee basis"] as const;
+const REPORT_ROWS = ["Latest reviewed report period", "Assurance scope"] as const;
 
 beforeEach(() => {
   mockGetCurrentRedemptionConfig.mockReset().mockImplementation(registryRedemption);
@@ -330,11 +277,7 @@ describe("comparison evidence pilot scope", () => {
     const page = getPage("usdt-tether-vs-dai-makerdao");
     expect(buildComparisonEvidenceRows(page, NOW_SEC)).toEqual([]);
     const labels = buildComparisonAtAGlanceRows(page, NOW_SEC).map((row) => row.label);
-    expect(labels).not.toContain("Latest reviewed report period");
-    expect(labels).not.toContain("Assurance scope");
-    expect(labels).not.toContain("Direct redemption eligibility");
-    expect(labels).not.toContain("Redemption minimum");
-    expect(labels).not.toContain("Redemption fee basis");
+    for (const label of [...REPORT_ROWS, ...REDEMPTION_ROWS]) expect(labels).not.toContain(label);
   });
 
   it("places at most five evidence rows immediately after Reserve signal", () => {
@@ -355,45 +298,25 @@ describe("comparison evidence pilot scope", () => {
 describe("reviewed report evidence", () => {
   it("renders the reviewed report period and scope for every pilot pair", () => {
     for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const page = getPage(slug);
-      const rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
-      for (const [side, coin] of [["left", page.left], ["right", page.right]] as const) {
-        const expected = expectedReportFacts(coin);
-        expect(findRow(rows, "Latest reviewed report period"), slug).toEqual(
-          expect.objectContaining({ [side]: expected.period }),
-        );
-        expect(findRow(rows, "Assurance scope"), slug).toEqual(
-          expect.objectContaining({ [side]: expected.scope }),
-        );
+      const page = getPage(slug), rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
+      for (const side of ["left", "right"] as const) {
+        const { period, scope } = expectedReportFacts(page[side]);
+        expect(REPORT_ROWS.map((label) => findRow(rows, label)?.[side]), slug).toEqual([period, scope]);
       }
     }
   });
 
   it("keeps USDT partial and USDe unknown instead of promoting either", () => {
-    const usdtRows = comparisonRows(USDT_USDC);
-    expect(findRow(usdtRows, "Assurance scope")?.left).toBe(ATTESTATION_PARTIAL_SCOPE);
-    expect(findRow(usdtRows, "Assurance scope")?.left).toContain("partial liability reconciliation");
-
-    const usdeRows = comparisonRows("usde-ethena-vs-usds-sky");
-    expect(findRow(usdeRows, "Assurance scope")?.left).toBe(USDE_SCOPE);
-    expect(findRow(usdeRows, "Assurance scope")?.left).toContain("Method not established");
-    expect(findRow(usdeRows, "Assurance scope")?.left).toContain("assets only");
+    expect(findRow(comparisonRows(USDT_USDC), "Assurance scope")?.left).toBe("Attestation; assets and liabilities; partial liability reconciliation");
+    expect(findRow(comparisonRows("usde-ethena-vs-usds-sky"), "Assurance scope")?.left)
+      .toBe("Method not established; assets only; liability reconciliation unknown");
   });
 
   it("does not read the storage type as an audit for examination records", () => {
-    for (const coinId of ["usdc-circle", "usdg-paxos", "rlusd-ripple", "paxg-paxos"]) {
-      const page = getPage(
-        {
-          "usdc-circle": "usdc-circle-vs-usdg-paxos",
-          "usdg-paxos": "usdc-circle-vs-usdg-paxos",
-          "rlusd-ripple": "rlusd-ripple-vs-usdc-circle",
-          "paxg-paxos": "paxg-paxos-vs-xaut-tether",
-        }[coinId]!,
-      );
-      const side = page.left.id === coinId ? "left" : "right";
-      const rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
-      expect(findRow(rows, "Assurance scope")?.[side], coinId).not.toMatch(/\bAudit\b/);
-      expect(findRow(rows, "Reserve signal")?.[side], coinId).toBe("Examination");
+    for (const [slug, side] of [[USDC_USDG, "left"], [USDC_USDG, "right"], ["rlusd-ripple-vs-usdc-circle", "left"], ["paxg-paxos-vs-xaut-tether", "left"]] as const) {
+      const rows = comparisonRows(slug);
+      expect(findRow(rows, "Assurance scope")?.[side], slug).not.toMatch(/\bAudit\b/);
+      expect(findRow(rows, "Reserve signal")?.[side], slug).toBe("Examination");
     }
   });
 
@@ -410,12 +333,9 @@ describe("reviewed report evidence", () => {
     expect(JSON.stringify(usdeRow)).not.toContain("Chaos Labs");
   });
 
-  it("never leaks reviewer notes or the long USDe provider note into a fact", () => {
+  it("never leaks the long USDe provider note into a fact", () => {
     for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const rows = comparisonRows(slug);
-      const serialized = JSON.stringify(rows);
-      expect(serialized).not.toContain("Synthetic reviewer note");
-      expect(serialized).not.toContain("real-time dashboard and monthly custodian reporting");
+      expect(JSON.stringify(comparisonRows(slug))).not.toContain("real-time dashboard and monthly custodian reporting");
     }
   });
 });
@@ -429,23 +349,19 @@ describe("report evidence admission", () => {
     ]) {
       const page = pageWithProofs(USDC_USDG, leftProof, undefined);
       const labels = buildComparisonEvidenceRows(page, NOW_SEC).map((row) => row.label);
-      expect(labels).not.toContain("Latest reviewed report period");
-      expect(labels).not.toContain("Assurance scope");
+      for (const label of REPORT_ROWS) expect(labels).not.toContain(label);
       // Redemption evidence is independent of the report rows.
       expect(labels).toContain("Direct redemption eligibility");
     }
   });
 
-  it("keeps one-sided absence explicit as Not recorded", () => {
-    const page = pageWithProofs(USDC_USDG, proofWith(report()), undefined);
-    const rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
-    const period = findRow(rows, "Latest reviewed report period");
-    const scope = findRow(rows, "Assurance scope");
-    expect(period?.left).toBe("2026-09-30");
-    expect(period?.right).toBe("Not recorded");
-    expect(scope?.left).toBe(EXAMINATION_SCOPE);
-    expect(scope?.right).toBe("Not recorded");
+  it("keeps one-sided absence explicit as Not recorded, without the reviewer note", () => {
+    const rows = buildComparisonAtAGlanceRows(pageWithProofs(USDC_USDG, proofWith(report()), undefined), NOW_SEC);
+    const [period, scope] = REPORT_ROWS.map((label) => findRow(rows, label));
+    expect([period?.left, period?.right, scope?.left, scope?.right])
+      .toEqual(["2026-09-30", "Not recorded", "Examination; assets and liabilities; full liability reconciliation", "Not recorded"]);
     expect(period?.rightSources).toBeUndefined();
+    expect(JSON.stringify(rows)).not.toContain(VERIFIED_REPORT.reviewer);
   });
 
   it("retains an explicitly unknown scope instead of inventing one", () => {
@@ -484,7 +400,11 @@ describe("report evidence admission", () => {
 describe("reviewed redemption evidence", () => {
   it("renders the reviewed eligibility, minimum and fee basis for every pilot pair", () => {
     for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      expectRedemptionRows(getPage(slug));
+      const page = getPage(slug), rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
+      for (const side of ["left", "right"] as const) {
+        expect(REDEMPTION_ROWS.map((label) => findRow(rows, label)?.[side] ?? "Not recorded"), slug)
+          .toEqual(REDEMPTION_FACTS[page[side].id].map((fact) => fact ?? "Not recorded"));
+      }
     }
   });
 
@@ -504,18 +424,13 @@ describe("reviewed redemption evidence", () => {
 
     mockGetCurrentRedemptionConfig.mockReturnValue(null);
     const absent = comparisonRows(USDT_USDC);
-    expect(findRow(absent, "Direct redemption eligibility")).toBeUndefined();
-    expect(findRow(absent, "Redemption minimum")).toBeUndefined();
-    expect(findRow(absent, "Redemption fee basis")).toBeUndefined();
+    for (const label of REDEMPTION_ROWS) expect(findRow(absent, label)).toBeUndefined();
     // Report evidence is server-owned and survives the config omission.
     expect(findRow(absent, "Latest reviewed report period")?.left).toBe("2026-09-30");
 
     mockRedemption("usdt-tether", null);
-    const oneSided = comparisonRows(USDT_USDC);
-    expect(findRow(oneSided, "Direct redemption eligibility")?.left).toBe("Not recorded");
-    expect(findRow(oneSided, "Direct redemption eligibility")?.right).toBe(
-      "Verified customers (reviewed 2026-05-17)",
-    );
+    expect(findRow(comparisonRows(USDT_USDC), "Direct redemption eligibility"))
+      .toMatchObject({ left: "Not recorded", right: "Verified customers (reviewed 2026-05-17)" });
   });
 
   it("admits a physical review on its expiry day and withholds it the next day", () => {
@@ -657,35 +572,16 @@ describe("comparison rows and JSON-LD parity", () => {
   });
 
   it("labels NAV wrappers by their reference asset instead of a fixed dollar peg", () => {
-    const navPage = getPage("sdai-sky-vs-susde-ethena");
-    const rows = buildComparisonAtAGlanceRows(navPage, NOW_SEC);
-    expect(findRow(rows, "Peg target")).toEqual({
-      label: "Peg target",
-      left: "DAI-denominated NAV",
-      right: "USDe-denominated NAV",
-    });
-    expect(navPage.intro).toContain("sDAI is valued at DAI-denominated NAV, while sUSDe is valued at USDe-denominated NAV.");
-    expect(buildComparisonIntro(navPage.left, navPage.right))
-      .toContain("sDAI is valued at DAI-denominated NAV, while sUSDe is valued at USDe-denominated NAV.");
-    const apxPair = getPage("apxusd-apyx-vs-apyusd-apyx");
-    expect(apxPair.intro).toContain("apxUSD targets the US dollar");
-    expect(buildComparisonIntro(apxPair.left, apxPair.right)).toContain("apxUSD targets the US dollar");
+    const navPage = getPage("sdai-sky-vs-susde-ethena"), apxPair = getPage("apxusd-apyx-vs-apyusd-apyx");
+    for (const intro of [navPage.intro, buildComparisonIntro(navPage.left, navPage.right)]) {
+      expect(intro).toContain("sDAI is valued at DAI-denominated NAV, while sUSDe is valued at USDe-denominated NAV.");
+    }
+    for (const intro of [apxPair.intro, buildComparisonIntro(apxPair.left, apxPair.right)]) expect(intro).toContain("apxUSD targets the US dollar");
     expect(navPage.intro).not.toContain("Both target the US Dollar");
-
-    expect(findRow(comparisonRows("gho-aave-vs-sgho-aave"), "Peg target")).toEqual({
-      label: "Peg target",
-      left: "US Dollar",
-      right: "GHO-denominated NAV",
-    });
-  });
-
-  it("keeps the plain peg label for non-NAV dollar tokens", () => {
-    expect(findRow(comparisonRows(USDT_USDC), "Peg target")).toEqual({
-      label: "Peg target",
-      left: "US Dollar",
-      right: "US Dollar",
-    });
     expect(getPage(USDT_USDC).intro).toContain("both target one US dollar.");
+    for (const [slug, left, right] of [
+      ["sdai-sky-vs-susde-ethena", "DAI-denominated NAV", "USDe-denominated NAV"], ["gho-aave-vs-sgho-aave", "US Dollar", "GHO-denominated NAV"], [USDT_USDC, "US Dollar", "US Dollar"],
+    ] as const) expect(findRow(comparisonRows(slug), "Peg target")).toEqual({ label: "Peg target", left, right });
   });
 
   it("never publishes an arbitrary first reserve asset as the reserve signal", () => {

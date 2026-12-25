@@ -7,7 +7,7 @@ import type { FaqItem } from "@/lib/faq";
 import { FREEZEWATCH_SUBHUBS } from "@/lib/freezewatch-subhubs";
 import { buildPageMetadata } from "@/lib/page-metadata";
 import { getResolvedBlacklistStatusLabel } from "@shared/lib/blacklist-status";
-import { CUSTODY_MODEL_LABELS, EVENT_LABELS } from "@shared/lib/classification";
+import { CUSTODY_MODEL_LABELS, EVENT_LABELS, lacksVerifiedReserveReport } from "@shared/lib/classification";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import FreezeWatchClient from "../client";
 import { FreezeWatchRelatedLinks } from "../registry-block";
@@ -92,7 +92,7 @@ export default async function FreezeWatchCoinPage({ params }: PageProps) {
     ? "freeze, release or wipe"
     : "freeze or release";
   const reviewedAt = coin.blacklistabilityReview?.reviewedAt;
-  const reserveReport = coin.proofOfReserves;
+  const reserveReport = lacksVerifiedReserveReport(coin.proofOfReserves) ? undefined : coin.proofOfReserves;
   const reserveDate = reserveReport?.latestReport?.periodEnd;
 
   return (

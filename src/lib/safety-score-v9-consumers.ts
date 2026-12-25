@@ -5,6 +5,7 @@ import { readV9CardMintComponent, V9_PILLAR_KEYS } from "@/lib/safety-score-v9-c
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
 import type { SafetyScoreV9CurrentCard, SafetyScoreV9GradeHold } from "@shared/types/safety-score-v9-public";
 import type { ReportCardGrade as V9Grade } from "@shared/types/report-card-grade";
+import { normalizeFreezeStatusFromV9Exposure, type FreezeStatusKey } from "@shared/lib/classification/freeze";
 import { getV9GradeRiskBucket, type V9GradeRiskBucket } from "@shared/lib/safety-grade-buckets";
 import type { PublishedMintComponent } from "@/lib/mint-authority-display";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
@@ -118,7 +119,8 @@ export interface V9SafetyTableRow {
   weakestPillar: ReportCardsV9TableCard["weakestPillar"];
   bindingCapReason: NonNullable<ReportCardsV9TableCard["bindingCap"]>["reason"] | null;
   accessPosture: ReportCardsV9TableCard["accessPosture"];
-  freezeStatus: V9FreezeStatus;
+  /** Null while the score's exposure reading is unknown. */
+  freezeStatus: FreezeStatusKey | null;
   /**
    * Published Economic Control mint component. Safety 9.1 made this the single
    * source for the public mint score and band, so the cross-coin projection
@@ -152,7 +154,7 @@ export function buildV9SafetyTableRows(
       weakestPillar: card.weakestPillar,
       bindingCapReason: card.bindingCap?.reason ?? null,
       accessPosture: card.accessPosture,
-      freezeStatus: mapV9FreezeStatus(card),
+      freezeStatus: normalizeFreezeStatusFromV9Exposure(card.accessPosture.freezeExposure),
       mint: readV9CardMintComponent(card),
     }))
     .filter((row) => riskFilter === "all" || row.riskBucket === riskFilter)
@@ -176,21 +178,6 @@ export function buildV9SafetyTableMap(
         value: Object.fromEntries(rows.value.map((row) => [row.id, row])),
       }
     : rows;
-}
-
-export type V9FreezeStatus = "not-observed" | "possible" | "upstream" | "direct" | "unknown";
-
-function mapV9FreezeStatus(card: Pick<ReportCardsV9TableCard, "accessPosture">): V9FreezeStatus {
-  switch (card.accessPosture.freezeExposure) {
-    case "none-known":
-      return "not-observed";
-    case "direct":
-    case "upstream":
-    case "possible":
-      return card.accessPosture.freezeExposure;
-    case "unknown":
-      return "unknown";
-  }
 }
 
 export interface V9PortfolioProjection {

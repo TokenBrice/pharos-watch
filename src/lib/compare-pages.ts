@@ -8,7 +8,10 @@ import {
   PROOF_ASSURANCE_SCOPE_LABELS,
   REDEMPTION_HOLDER_ELIGIBILITY_LABELS,
   getProfilePegLabel,
+  getFreezeStatusLabel,
+  getProofOfReservesLabel,
   getProofOfReservesStyle,
+  lacksVerifiedReserveReport,
 } from "@shared/lib/classification";
 import { BACKING_DESCRIPTORS } from "@shared/lib/classification/descriptors";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
@@ -20,10 +23,11 @@ import type { RedemptionDocSourceSupport } from "@shared/types/redemption";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
+import { describeTrackedChains } from "@shared/lib/stablecoins/deployment-counts";
 import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "@/lib/presentation-pilots.mjs";
 import { STATIC_COMPARE_PAIRS, buildComparePrefillUrl, buildStaticComparisonSlug } from "@/lib/compare-links";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
-import { composeDescription, lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
+import { composeDescription, normalizeWhitespace } from "@/lib/page-metadata";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import { buildRegulatoryStandingView } from "@/lib/regulatory-standing";
 import { formatSafetyQualifierSuffix, getSnapshotSafetyAssessment, type SnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
@@ -1115,19 +1119,16 @@ export function assertStaticComparePairs() {
 }
 
 function describeBlacklistability(coin: StablecoinMeta): string {
-  const status = getResolvedBlacklistStatus(coin.id);
-  if (status === true) return "Issuer blacklist controls";
-  if (status === "inherited") return "Upstream freeze exposure";
-  if (status === "possible") return "Possible freeze or upstream-blacklist exposure";
-  return "No clear blacklist signal";
+  return getFreezeStatusLabel(getResolvedBlacklistStatus(coin.id), "staticCompareLabel");
 }
 
 function describeReserveSignal(coin: StablecoinMeta): string {
-  if (coin.proofOfReserves?.type === "real-time") return "Real-time reserve reporting";
+  const proof = coin.proofOfReserves;
+  if (proof?.type === "real-time" && !lacksVerifiedReserveReport(proof)) return "Real-time reserve reporting";
   // The storage type cannot distinguish an examination from an audit, so the
   // blanket "{provider} attestations" label is replaced by the shared resolver.
-  const proofStyle = getProofOfReservesStyle(coin.proofOfReserves);
-  if (proofStyle) return proofStyle.label;
+  const proofLabel = getProofOfReservesLabel(proof);
+  if (proofLabel) return proofLabel;
   if (coin.collateral) return coin.collateral.split(/[.;]/)[0]?.trim() ?? "Collateral profile disclosed";
   return "Collateral profile disclosed";
 }
@@ -1454,7 +1455,7 @@ function getComparisonReportEvidence(coin: StablecoinMeta): ComparisonReportEvid
   const report = coin.proofOfReserves?.latestReport;
   // The reviewed structured report is the authority: never infer a period or
   // scope from the storage type, provider note or build date.
-  if (!report || report.confidence !== "verified") return null;
+  if (!report || lacksVerifiedReserveReport(coin.proofOfReserves) || report.confidence !== "verified") return null;
   const sources = toCitationSources(report.sources);
   if (sources.length === 0) return null;
   return {
@@ -1664,7 +1665,7 @@ function buildComparisonSideEvidence(coin: StablecoinMeta, nowSec: number, today
 
 function describeStaticSafetyLens(coin: StablecoinMeta, nowSec: number): string {
   const { symbol, proofOfReserves } = coin;
-  const proof = lacksVerifiedReserveReport(proofOfReserves) ? null : getProofOfReservesStyle(proofOfReserves);
+  const proof = getProofOfReservesStyle(proofOfReserves);
   const custody = projectCustodyClientSummary(coin);
   const custodian = custody?.providers.find(({ roleLabel, name }) =>
     (roleLabel === "Custodian" || roleLabel === "Bank") &&
@@ -1832,8 +1833,8 @@ export function buildComparisonAtAGlanceRows(
     ...buildComparisonEvidenceRows(page, nowSec).map(finalizeComparisonEvidenceRow),
     {
       label: "Tracked chains",
-      left: `${left.contracts?.length ?? 0} deployments`,
-      right: `${right.contracts?.length ?? 0} deployments`,
+      left: describeTrackedChains(left),
+      right: describeTrackedChains(right),
     },
   ];
 }
