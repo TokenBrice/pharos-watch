@@ -226,10 +226,15 @@ function compactDirectApiProviderEntry(
     if (
       (rawPool.source === "pancakeswap" ||
         rawPool.source === "uniswap-v3-shadow" ||
-        rawPool.source === "aerodrome-slipstream") &&
+        rawPool.source === "aerodrome-slipstream" ||
+        rawPool.source === "fluid") &&
       hasTrackedDirectApiToken(rawPool, lookups)
     ) {
-      measuredExecutionPools.push(rawPool);
+      measuredExecutionPools.push(
+        rawPool.source === "fluid"
+          ? { ...rawPool, tokens: rawPool.tokens.map((token) => ({ ...token })) }
+          : rawPool,
+      );
     }
     // Exact-execution shadow censuses do not alter liquidity scores or price
     // consensus before their separate activation reviews.

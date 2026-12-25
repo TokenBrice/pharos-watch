@@ -30,7 +30,12 @@ import {
   type DexMeasuredExecutionObservationHistory,
   type DexMeasuredExecutionPublicProfile,
 } from "../types/measured-execution";
-import { UNISWAP_V4_DEPLOYMENT, UNISWAP_V4_REVIEWED_DEPLOYMENTS } from "./measured-execution-deployment-policies";
+import {
+  FLUID_DEX_DEPLOYMENT,
+  FLUID_DEX_REVIEWED_DEPLOYMENTS,
+  UNISWAP_V4_DEPLOYMENT,
+  UNISWAP_V4_REVIEWED_DEPLOYMENTS,
+} from "./measured-execution-deployment-policies";
 import type { ExitExecutionAdmission } from "./safety-score-v9/exit-execution";
 import { getCurveCompositePolicy, isCurveCompositeAdapterProfileId } from "./curve-composite-policies";
 import { SOLIDLY_V2_DEPLOYMENTS } from "./solidly-v2-deployments";
@@ -41,6 +46,7 @@ export const REFERENCE_NOTIONAL_USD = EXIT_ROUTE_SCORING_TABLES.request.referenc
 export const CURVE_STABLESWAP_ADAPTER_PROFILE_ID = DEX_MEASURED_ADAPTER_PROFILE_IDS.curveStableSwap;
 export const CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID = DEX_MEASURED_ADAPTER_PROFILE_IDS.curveStableSwapNg;
 const UNISWAP_V4_ADAPTER_PROFILE_ID = UNISWAP_V4_DEPLOYMENT.adapterProfileId;
+export const FLUID_DEX_ADAPTER_PROFILE_ID = FLUID_DEX_DEPLOYMENT.adapterProfileId;
 export const CURVE_STABLESWAP_MIN_COMPLETE_CYCLES = 3;
 export const CURVE_STABLESWAP_MIN_SUCCESSFUL_OBSERVATIONS = 3;
 export const CURVE_STABLESWAP_NG_MIN_COMPLETE_CYCLES = 3;
@@ -180,6 +186,18 @@ export const DEX_EXECUTION_CAPABILITY_REGISTRY: readonly DexExecutionCapabilityR
     lifecycle: "active",
     eligibleChains: UNISWAP_V4_REVIEWED_DEPLOYMENTS.filter((deployment) => deployment.mode === "active" && deployment.scoreEligible).map((deployment) => deployment.chain),
     shadowChains: UNISWAP_V4_REVIEWED_DEPLOYMENTS.filter((deployment) => deployment.mode === "shadow").map((deployment) => deployment.chain),
+    proofKind: "evm-state-and-call-proof",
+  }),
+  // Fluid DEX exact resolver quoting (`FluidDexResolver.estimateSwapIn`).
+  // Collection remains shadow-only in PR #1; Draft PR #2 activates scoring via
+  // a 1-line lifecycle flip (`"shadow"` -> `"active"`).
+  capabilityRegistration({
+    profileId: FLUID_DEX_ADAPTER_PROFILE_ID,
+    capabilityId: "fluid-dex-measured-exact",
+    adapterId: DEX_EXACT_QUOTE_ADAPTER_IDS.fluidDex,
+    platform: "evm",
+    lifecycle: "shadow",
+    eligibleChains: FLUID_DEX_REVIEWED_DEPLOYMENTS.map((deployment) => deployment.chain),
     proofKind: "evm-state-and-call-proof",
   }),
   capabilityRegistration({
@@ -431,6 +449,26 @@ export const DEX_ROUTE_SOURCE_CAPABILITIES: readonly DexRouteSourceCapability[] 
     scoreEligible: true,
     limitations: [
       "Activated only for exact hook-free Ethereum PoolKeys verified against the pinned PoolManager, StateView, and Quoter deployment.",
+    ],
+  },
+  {
+    id: "fluid-dex-measured-exact",
+    sourceFamilies: ["direct_api", "dl"],
+    model: "measured-quote",
+    tokenIdentity: "exact",
+    exactBalancesOrReserves: "absent",
+    poolInvariantParameters: "exact",
+    outputIdentity: "exact",
+    fees: "exact",
+    observationTime: "source-observed",
+    outputEvidenceKind: "measured-executable-depth",
+    confidence: "high",
+    outputKinds: ["tracked-stablecoin", "collateral"],
+    commonModeKeyKinds: ["chain", "protocol", "pool", "asset", "token", "fluid-liquidity-layer"],
+    scoreEligible: true,
+    limitations: [
+      "Activated only for Fluid DEX pools verified against the pinned FluidDexResolver, DexFactory, and Liquidity Layer.",
+      "Co-located Fluid pools on one chain share one Liquidity Layer physical resource key so capacity and diversification never double-sum.",
     ],
   },
   {
@@ -952,6 +990,11 @@ export function isQuoterV2MeasuredExecutionAdapter(adapterProfileId: string): bo
 export function isUniswapV4MeasuredExecutionAdapter(adapterProfileId: string): boolean {
   return getDexExecutionCapabilityRegistration(adapterProfileId)?.adapterId ===
     DEX_EXACT_QUOTE_ADAPTER_IDS.uniswapV4;
+}
+
+export function isFluidDexMeasuredExecutionAdapter(adapterProfileId: string): boolean {
+  return getDexExecutionCapabilityRegistration(adapterProfileId)?.adapterId ===
+    DEX_EXACT_QUOTE_ADAPTER_IDS.fluidDex;
 }
 
 export function capabilityForPool(

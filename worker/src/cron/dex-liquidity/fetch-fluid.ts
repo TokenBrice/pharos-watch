@@ -1,9 +1,11 @@
 import { indexFluidDefiLlamaAliases, indexFluidSwapStatuses, type FluidSwapStatusIndex } from "./fluid-swap-status";
 import { passesRawTokenVolumeSourcePreflight } from "./pool-volume-sanity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { readRecord } from "@shared/lib/type-guards";
+import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import type { DexApiFetchResult, DexApiPool } from "../../lib/dex-api-types";
+import type { DexApiFetchResult, DexApiPool, FluidPoolTokenMeta } from "../../lib/dex-api-types";
 import { DIRECT_API_POOL_MIN_TVL_USD, makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
 import { USER_AGENT } from "../../lib/constants";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
@@ -192,6 +194,48 @@ async function enrichFluidPool(
   }
 }
 
+function indexFluidPoolTokenMeta(
+  index: Map<string, FluidPoolTokenMeta>,
+  chain: string,
+  payload: unknown,
+): void {
+  if (!Array.isArray(payload)) return;
+  for (const item of payload as unknown[]) {
+    const row = readRecord(item);
+    const poolAddress = canonicalEvmAddress(row?.address, { allowZero: false });
+    const token0Address = canonicalEvmAddress(row?.token0Address, { allowZero: false });
+    const token1Address = canonicalEvmAddress(row?.token1Address, { allowZero: false });
+    const token0 = readRecord(row?.token0);
+    const token1 = readRecord(row?.token1);
+    const token0Symbol = typeof token0?.symbol === "string" ? token0.symbol.trim() : "";
+    const token1Symbol = typeof token1?.symbol === "string" ? token1.symbol.trim() : "";
+    const token0Decimals = typeof token0?.decimals === "number" ? token0.decimals : Number.NaN;
+    const token1Decimals = typeof token1?.decimals === "number" ? token1.decimals : Number.NaN;
+    if (
+      !poolAddress ||
+      !token0Address ||
+      !token1Address ||
+      token0Address === token1Address ||
+      !token0Symbol ||
+      !token1Symbol ||
+      !Number.isInteger(token0Decimals) ||
+      token0Decimals <= 0 ||
+      token0Decimals > 255 ||
+      !Number.isInteger(token1Decimals) ||
+      token1Decimals <= 0 ||
+      token1Decimals > 255
+    ) continue;
+    index.set(canonicalExitRouteAssetKey(chain, poolAddress), {
+      token0Address,
+      token1Address,
+      token0Symbol,
+      token1Symbol,
+      token0Decimals,
+      token1Decimals,
+    });
+  }
+}
+
 export async function fetchFluidPools(
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
@@ -199,6 +243,7 @@ export async function fetchFluidPools(
 ): Promise<DexApiFetchResult> {
   const results: DexApiPool[] = [];
   const fluidSwapStatuses: FluidSwapStatusIndex = new Map();
+  const fluidTokenMetaByPool = new Map<string, FluidPoolTokenMeta>();
   const errors: string[] = [];
   const warnings: string[] = [];
   let successfulChains = 0;
@@ -208,6 +253,7 @@ export async function fetchFluidPools(
     try {
       const state = await readFluidIndex(`${FLUID_API_BASE}/${chainId}/dexes`, 2_500, 1, signal);
       indexFluidSwapStatuses(fluidSwapStatuses, chain, state.payload, state.checkedAtSec);
+      indexFluidPoolTokenMeta(fluidTokenMetaByPool, chain, state.payload);
     } catch (error) {
       rethrowIfAborted(error, signal);
       errors.push(`${chain} swap state: ${toErrorMessage(error)}`);
@@ -335,5 +381,6 @@ export async function fetchFluidPools(
     warnings,
   });
   result.fluidSwapStatuses = fluidSwapStatuses;
+  if (fluidTokenMetaByPool.size > 0) result.fluidTokenMetaByPool = fluidTokenMetaByPool;
   return result;
 }

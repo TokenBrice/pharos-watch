@@ -24,6 +24,7 @@ import { CURVE_STABLESWAP_ADAPTER_PROFILE_ID, getCurveStableSwapPolicy, type Cur
 import { getCurveStableSwapNgPolicy, type CurveStableSwapNgPoolPolicy } from "./curve-stableswap-ng";
 import { getCurveCompositePolicy, matchesCurveCompositeTarget, type CurveCompositePoolPolicy } from "@shared/lib/curve-composite-policies";
 import { getUniswapV4Deployment, type UniswapV4Deployment } from "./uniswap-v4";
+import { getFluidDexDeployment, type FluidDexDeployment } from "./fluid-dex";
 import { DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE } from "./valuation-admission";
 
 export const MEASURED_EXECUTION_RPC_REQUEST_LIMIT = 1_300;
@@ -127,6 +128,7 @@ export function projectMeasuredExecutionPacingStop(
 export type TargetDeployment =
   | { kind: "quoter-v2"; config: DexMeasuredExecutionDeployment }
   | { kind: "uniswap-v4"; config: UniswapV4Deployment }
+  | { kind: "fluid-dex"; config: FluidDexDeployment }
   | {
       kind: "curve-cryptoswap";
       config: CurveCryptoSwapPoolPolicy & { endpointAddress: `0x${string}` };
@@ -155,6 +157,10 @@ export function resolveTargetDeployment(target: DexMeasuredExecutionTarget): Tar
   if (registration.adapterId === DEX_EXACT_QUOTE_ADAPTER_IDS.uniswapV4) {
     const deployment = getUniswapV4Deployment(target.chain);
     return deployment ? { kind: "uniswap-v4", config: deployment } : null;
+  }
+  if (registration.adapterId === DEX_EXACT_QUOTE_ADAPTER_IDS.fluidDex) {
+    const deployment = getFluidDexDeployment(target.chain);
+    return deployment ? { kind: "fluid-dex", config: deployment } : null;
   }
   if (registration.adapterId === DEX_EXACT_QUOTE_ADAPTER_IDS.curveCryptoSwap) {
     const prefix = `${target.chain.trim().toLowerCase()}:`;
@@ -213,6 +219,8 @@ export function isDexMeasuredExecutionTargetScoreEligible(target: DexMeasuredExe
       return deployment.config.mode === "active" && deployment.config.scoreEligible === true;
     case "uniswap-v4":
       return deployment.config.mode === "active" && deployment.config.scoreEligible === true;
+    case "fluid-dex":
+      return isDexExecutionProfileAdmittedForScoring(target, registration);
     case "quoter-v2":
       return isDexMeasuredExecutionDeploymentScoreEligible(target.adapterProfileId, target.chain);
     case "curve-composite":
@@ -230,11 +238,14 @@ export function isDexMeasuredExecutionTargetInLane(
 ): boolean {
   const deployment = resolveTargetDeployment(target);
   if (!deployment) return false;
-  if ((deployment.kind === "quoter-v2" || deployment.kind === "uniswap-v4") &&
+  if ((deployment.kind === "quoter-v2" || deployment.kind === "uniswap-v4" || deployment.kind === "fluid-dex") &&
     target.protocol !== deployment.config.protocol) return false;
   if (lane === "active") return isDexMeasuredExecutionTargetScoreEligible(target);
   if (deployment.kind === "quoter-v2") {
     return !isDexMeasuredExecutionDeploymentScoreEligible(target.adapterProfileId, target.chain);
+  }
+  if (deployment.kind === "fluid-dex") {
+    return !isDexMeasuredExecutionTargetScoreEligible(target);
   }
   if (deployment.kind === "curve-cryptoswap") {
     return false; // Reviewed CryptoSwap policies have no shadow mode.
@@ -317,6 +328,8 @@ function estimateDeploymentSetupRpcRequests(deployment: TargetDeployment): numbe
       return 2; // Quoter and factory bytecode.
     case "uniswap-v4":
       return 4; // PoolManager, StateView, Quoter bytecode, then immutable bindings.
+    case "fluid-dex":
+      return 4; // Resolver, Factory, Liquidity bytecode, then immutable FACTORY()/LIQUIDITY() bindings.
     case "curve-cryptoswap":
       return 10; // Pool/dependency code, dependency addresses, coins, and kill-state probe.
     case "curve-stableswap":
@@ -370,6 +383,9 @@ export function estimateAdmissionCohortRpcRequestBreakdown(
   const uniswapV4Rows = executable.filter(
     (row) => row.deployment.kind === "uniswap-v4",
   );
+  const fluidDexRows = executable.filter(
+    (row) => row.deployment.kind === "fluid-dex",
+  );
   const quoteGroupKey = (row: typeof executable[number]) =>
     `${row.target.chain}:${row.deployment.kind}`;
   let quoteRpcRequests = countAdmissionBatches(
@@ -384,6 +400,11 @@ export function estimateAdmissionCohortRpcRequestBreakdown(
   quoteRpcRequests += countAdmissionBatches(
     uniswapV4Rows,
     (row) => `${row.target.chain}:uniswap-v4-pool-state`,
+  );
+  // Fluid pool binding runs Pass 1 (getDexId + getDexTokens) and Pass 2 (getDexAddress).
+  quoteRpcRequests += 2 * countAdmissionBatches(
+    fluidDexRows,
+    (row) => `${row.target.chain}:fluid-dex-pool-binding`,
   );
 
   const probeNotionals = [...new Set(

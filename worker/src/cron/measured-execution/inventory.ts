@@ -7,10 +7,13 @@ import {
 } from "@shared/types/measured-execution";
 import { SolanaDexNativeTargetSchema, type SolanaDexNativeTarget, type SolanaDexShadowTarget } from "@shared/types/solana-dex-bank";
 import type { PriceValidationReferences } from "../../lib/price-validation";
-import type { DexApiPool } from "../../lib/dex-api-types";
+import type { DexApiPool, FluidPoolTokenMeta } from "../../lib/dex-api-types";
+import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
+import type { FluidSwapStatusIndex } from "../dex-liquidity/fluid-swap-status";
 import { getAdmittedDexMarketMark, getClosedReferenceDexValuation, getMeasuredTokenReferenceUsdPrice, type DexValuationPrices } from "../../lib/dex-api-token-pricing";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { getDexMeasuredExecutionDeployment, isTickSpacingQuoterV2Profile, type DexMeasuredExecutionDeployment } from "./registry";
+import { FLUID_DEX_ADAPTER_PROFILE_ID, getFluidDexDeployment } from "./fluid-dex";
 import { normalizeEvmAddress } from "../../lib/evm-selectors";
 import { getCurveFiatMarketAssetId, hasIndependentCurveFiatMarkProvenance } from "./valuation-admission";
 // Alias the canonical key builder locally instead of importing token-resolution's
@@ -241,6 +244,135 @@ export function buildPancakeMeasuredExecutionTargets(input: {
           ...(outputStablecoinId ? { trackedAssetId: outputStablecoinId } : {}),
         },
         feePips,
+        retainedTvlUsd: pool.tvlUsd,
+        retainedPoolPriceUsd: inputPrice,
+        capturedAt: input.capturedAt,
+      }, { tokenIn: input.stablecoinPriceById, tokenOut: input.stablecoinPriceById });
+      targets.set(buildMeasuredPoolDirectionKey(stablecoinId, poolId), target);
+    }
+  }
+  return targets;
+}
+
+const FLUID_NATIVE_TOKEN_ADDRESS = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+
+export function buildFluidMeasuredExecutionTargets(input: {
+  pools: readonly DexApiPool[];
+  chainAddressToId: Map<string, string>;
+  symbolToChainScopedIds: Map<string, Map<string, string[]>>;
+  validationReferences?: PriceValidationReferences;
+  stablecoinPriceById?: DexValuationPrices;
+  fluidSwapStatuses?: FluidSwapStatusIndex;
+  fluidTokenMetaByPool?: ReadonlyMap<string, FluidPoolTokenMeta>;
+  capturedAt: number;
+}): Map<string, DexMeasuredExecutionTarget> {
+  const targets = new Map<string, DexMeasuredExecutionTarget>();
+  for (const pool of input.pools) {
+    if (pool.source !== "fluid" || pool.tokens.length !== 2) continue;
+    const chain = canonicalExitRouteChain(pool.chain);
+    if (getFluidDexDeployment(chain) == null) continue;
+    const poolAddress = normalizeEvmAddress(pool.poolAddress);
+    const tokenAddresses = pool.tokens.map((token) => normalizeEvmAddress(token.address));
+    if (
+      poolAddress == null ||
+      tokenAddresses.some((address) => address == null) ||
+      !Number.isFinite(pool.tvlUsd) ||
+      pool.tvlUsd < DIRECT_API_POOL_MIN_TVL_USD
+    ) continue;
+    const canonicalTokens = tokenAddresses as [`0x${string}`, `0x${string}`];
+    if (canonicalTokens[0] === canonicalTokens[1]) continue;
+    const poolId = canonicalExitRouteAssetKey(chain, poolAddress);
+    if (
+      input.fluidSwapStatuses != null &&
+      input.fluidSwapStatuses.get(poolId)?.observation.status !== "active"
+    ) continue;
+    const dexMeta = input.fluidTokenMetaByPool?.get(poolId);
+    const metaMatchesOrder =
+      dexMeta != null &&
+      dexMeta.token0Address === canonicalTokens[0] &&
+      dexMeta.token1Address === canonicalTokens[1];
+
+    const resolvedTokens = pool.tokens.map((token, index) => ({
+      address: canonicalTokens[index]!,
+      symbol: token.symbol.trim() || (metaMatchesOrder ? (index === 0 ? dexMeta!.token0Symbol : dexMeta!.token1Symbol) : ""),
+      decimals:
+        Number.isInteger(token.decimals) && token.decimals > 0
+          ? token.decimals
+          : metaMatchesOrder
+            ? (index === 0 ? dexMeta!.token0Decimals : dexMeta!.token1Decimals)
+            : 0,
+    }));
+    if (
+      resolvedTokens.some(
+        (token) =>
+          !token.symbol ||
+          !Number.isInteger(token.decimals) ||
+          token.decimals <= 0 ||
+          token.decimals > 255,
+      )
+    ) continue;
+
+    for (let inputIndex = 0; inputIndex < 2; inputIndex += 1) {
+      const outputIndex = inputIndex === 0 ? 1 : 0;
+      const tokenIn = resolvedTokens[inputIndex]!;
+      const tokenOut = resolvedTokens[outputIndex]!;
+      if (tokenIn.address === FLUID_NATIVE_TOKEN_ADDRESS) continue;
+      const stablecoinId = input.chainAddressToId.get(buildChainAddressKey(chain, tokenIn.address));
+      if (!stablecoinId) continue;
+      const outputStablecoinId = input.chainAddressToId.get(buildChainAddressKey(chain, tokenOut.address));
+      if (outputStablecoinId === stablecoinId) continue;
+      const inputPrice = getMeasuredTokenReferenceUsdPrice(
+        input.capturedAt,
+        tokenIn,
+        chain,
+        input.chainAddressToId,
+        input.symbolToChainScopedIds,
+        input.validationReferences,
+        input.stablecoinPriceById,
+      );
+      if (inputPrice == null || !Number.isFinite(inputPrice) || inputPrice <= 0) continue;
+      let outputPrice = getMeasuredTokenReferenceUsdPrice(
+        input.capturedAt,
+        tokenOut,
+        chain,
+        input.chainAddressToId,
+        input.symbolToChainScopedIds,
+        input.validationReferences,
+        input.stablecoinPriceById,
+      );
+      if (outputPrice == null && outputStablecoinId == null && pool.price != null && Number.isFinite(pool.price) && pool.price > 0) {
+        const impliedOutputPrice = inputIndex === 0 ? inputPrice / pool.price : inputPrice * pool.price;
+        if (
+          Number.isFinite(impliedOutputPrice) &&
+          impliedOutputPrice > 0 &&
+          Math.round(impliedOutputPrice * 100_000_000) > 0
+        ) {
+          outputPrice = impliedOutputPrice;
+        }
+      }
+      if (outputPrice == null || !Number.isFinite(outputPrice) || outputPrice <= 0) continue;
+      if (!hasCoherentPancakeSpotPrice(pool, inputIndex, inputPrice, outputPrice)) continue;
+      const target = buildMeasuredExecutionTargetValue({
+        stablecoinId,
+        adapterProfileId: FLUID_DEX_ADAPTER_PROFILE_ID,
+        protocol: "fluid",
+        chain,
+        poolId,
+        poolTokenAddresses: canonicalTokens,
+        tokenIn: {
+          address: tokenIn.address,
+          symbol: tokenIn.symbol,
+          decimals: tokenIn.decimals,
+          referencePriceUsd: inputPrice,
+          trackedAssetId: stablecoinId,
+        },
+        tokenOut: {
+          address: tokenOut.address,
+          symbol: tokenOut.symbol,
+          decimals: tokenOut.decimals,
+          referencePriceUsd: outputPrice,
+          ...(outputStablecoinId ? { trackedAssetId: outputStablecoinId } : {}),
+        },
         retainedTvlUsd: pool.tvlUsd,
         retainedPoolPriceUsd: inputPrice,
         capturedAt: input.capturedAt,

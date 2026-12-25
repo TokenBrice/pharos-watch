@@ -55,6 +55,7 @@ const CanonicalBytes32Schema = /* @__PURE__ */ (() => z.string().regex(/^0x[a-f0
 export const DEX_EXACT_QUOTE_ADAPTER_IDS = {
   quoterV2: "evm-quoter-v2",
   uniswapV4: "evm-uniswap-v4",
+  fluidDex: "evm-fluid-dex",
   curveCryptoSwap: "evm-curve-cryptoswap",
   curveStableSwap: "evm-curve-stableswap",
   curveStableSwapNg: "evm-curve-stableswap-ng",
@@ -76,6 +77,7 @@ export interface DexRequestBudget {
 }
 
 export const DEX_MEASURED_ADAPTER_PROFILE_IDS = {
+  fluidDex: "fluid-dex-resolver-estimate-swap-in-v1",
   curveStableSwap: "curve-stableswap-main-registry-get-dy-v1",
   curveStableSwapNg: "curve-stableswap-ng-factory-get-dy-v2",
   curveRateBearing: "curve-stableswap-ng-rate-bearing-get-dy-v1",
@@ -315,6 +317,31 @@ export type DexMeasuredExecutionUniswapV4PoolProof = z.infer<
   typeof DexMeasuredExecutionUniswapV4PoolProofSchema
 >;
 
+const DexMeasuredExecutionFluidDexPoolProofSchema = /* @__PURE__ */ (() => z.object({
+  blockNumber: z.number().int().nonnegative(),
+  blockHash: CanonicalBytes32Schema,
+  dexId: z.number().int().positive(),
+  poolAddress: CanonicalEvmAddressSchema,
+  factoryAddress: CanonicalEvmAddressSchema,
+  factoryCodeHash: CanonicalBytes32Schema,
+  liquidityLayerAddress: CanonicalEvmAddressSchema,
+  liquidityLayerCodeHash: CanonicalBytes32Schema,
+  resolverFactoryCallData: z.string().regex(/^0x[0-9a-f]+$/),
+  resolverFactoryReturnData: z.string().regex(/^0x[0-9a-f]+$/),
+  resolverLiquidityCallData: z.string().regex(/^0x[0-9a-f]+$/),
+  resolverLiquidityReturnData: z.string().regex(/^0x[0-9a-f]+$/),
+  dexIdCallData: z.string().regex(/^0x[0-9a-f]+$/),
+  dexIdReturnData: z.string().regex(/^0x[0-9a-f]+$/),
+  dexAddressCallData: z.string().regex(/^0x[0-9a-f]+$/),
+  dexAddressReturnData: z.string().regex(/^0x[0-9a-f]+$/),
+  dexTokensCallData: z.string().regex(/^0x[0-9a-f]+$/),
+  dexTokensReturnData: z.string().regex(/^0x[0-9a-f]+$/),
+  poolTokenAddresses: z.array(CanonicalEvmAddressSchema).length(2),
+}))();
+export type DexMeasuredExecutionFluidDexPoolProof = z.infer<
+  typeof DexMeasuredExecutionFluidDexPoolProofSchema
+>;
+
 export const DexMeasuredExecutionProfileSchema = /* @__PURE__ */ (() => z.object({
   schemaVersion: z.literal(DEX_MEASURED_EXECUTION_SCHEMA_VERSION),
   kind: z.literal("measured-executable-depth"),
@@ -345,6 +372,7 @@ export const DexMeasuredExecutionProfileSchema = /* @__PURE__ */ (() => z.object
   stableSwapNgFactoryBindingProof: DexMeasuredExecutionStableSwapNgFactoryBindingProofSchema.optional(),
   curveCompositeProof: DexMeasuredExecutionCurveCompositeProofSchema.optional(),
   uniswapV4PoolProof: DexMeasuredExecutionUniswapV4PoolProofSchema.optional(),
+  fluidDexPoolProof: DexMeasuredExecutionFluidDexPoolProofSchema.optional(),
   maxCostBps: z.literal(DEX_MEASURED_MAX_COST_BPS),
   marginalOutputRatio: z.number().finite().nonnegative(),
   capacityCurve: z.array(ExitRouteCapacityPointSchema).length(DEX_MEASURED_CAPACITY_NOTIONALS_USD.length),
@@ -389,6 +417,17 @@ const DexMeasuredExecutionUniswapV4PoolProvenanceSchema = /* @__PURE__ */ (() =>
   lpFee: true,
   liquidity: true,
 }))();
+const DexMeasuredExecutionFluidDexPoolProvenanceSchema = /* @__PURE__ */ (() => DexMeasuredExecutionFluidDexPoolProofSchema.pick({
+  blockNumber: true,
+  blockHash: true,
+  dexId: true,
+  poolAddress: true,
+  factoryAddress: true,
+  factoryCodeHash: true,
+  liquidityLayerAddress: true,
+  liquidityLayerCodeHash: true,
+  poolTokenAddresses: true,
+}))();
 
 /** Public, proof-free projection retained on DEX pool rows. */
 export const DexMeasuredExecutionPublicProfileSchema = /* @__PURE__ */ (() => DexMeasuredExecutionProfileSchema.omit({
@@ -398,6 +437,7 @@ export const DexMeasuredExecutionPublicProfileSchema = /* @__PURE__ */ (() => De
   stableSwapNgFactoryBindingProof: true,
   curveCompositeProof: true,
   uniswapV4PoolProof: true,
+  fluidDexPoolProof: true,
 }).extend({
   observationHistory: DexMeasuredExecutionObservationHistorySchema.transform(toDexMeasuredExecutionPublicHistory).optional(),
   poolProvenance: DexMeasuredExecutionPoolProvenanceSchema.optional(),
@@ -424,6 +464,7 @@ export const DexMeasuredExecutionPublicProfileSchema = /* @__PURE__ */ (() => De
     basePoolTokenAddresses: z.array(CanonicalEvmAddressSchema).min(2).max(8).optional(),
   }).optional(),
   uniswapV4PoolProvenance: DexMeasuredExecutionUniswapV4PoolProvenanceSchema.optional(),
+  fluidDexPoolProvenance: DexMeasuredExecutionFluidDexPoolProvenanceSchema.optional(),
 }))();
 export type DexMeasuredExecutionPublicProfile = z.infer<typeof DexMeasuredExecutionPublicProfileSchema>;
 
@@ -439,6 +480,7 @@ export function toDexMeasuredExecutionPublicProfile(
     stableSwapNgFactoryBindingProof,
     curveCompositeProof,
     uniswapV4PoolProof,
+    fluidDexPoolProof,
     ...profile
   } = parsed;
   return DexMeasuredExecutionPublicProfileSchema.parse({
@@ -494,6 +536,11 @@ export function toDexMeasuredExecutionPublicProfile(
     ...(uniswapV4PoolProof
       ? {
           uniswapV4PoolProvenance: uniswapV4PoolProof,
+        }
+      : {}),
+    ...(fluidDexPoolProof
+      ? {
+          fluidDexPoolProvenance: fluidDexPoolProof,
         }
       : {}),
   });
@@ -718,7 +765,7 @@ export function validateDexMeasuredExecutionProfile(input: {
     currentTarget.targetId !== quotedTarget.targetId ||
     profile.adapterProfileId !== currentTarget.adapterProfileId
   ) issues.add("identity-mismatch");
-  for (const proof of [profile.uniswapV4PoolProof, profile.stableSwapNgFactoryBindingProof, profile.curveCompositeProof]) {
+  for (const proof of [profile.uniswapV4PoolProof, profile.fluidDexPoolProof, profile.stableSwapNgFactoryBindingProof, profile.curveCompositeProof]) {
     if (proof && (proof.blockNumber !== profile.blockNumber || proof.blockHash !== profile.blockHash)) {
       issues.add("identity-mismatch");
     }

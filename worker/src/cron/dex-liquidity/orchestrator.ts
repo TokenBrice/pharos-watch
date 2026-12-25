@@ -87,6 +87,7 @@ import {
   getDexLiquiditySourceQualityReasons,
 } from "./orchestrator-metadata";
 import {
+  buildFluidMeasuredExecutionTargets,
   buildPancakeMeasuredExecutionTargets,
   buildSlipstreamMeasuredExecutionTargets,
   buildUniV3DirectMeasuredExecutionTargets,
@@ -753,14 +754,24 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   const pancakeMeasuredExecutionTargets = buildPancakeMeasuredExecutionTargets(directTargetInput);
   const slipstreamMeasuredExecutionTargets = buildSlipstreamMeasuredExecutionTargets(directTargetInput);
   const uniswapV3BscShadowTargets = buildUniV3DirectMeasuredExecutionTargets(directTargetInput);
-  // The scoring-stage contract predates direct Uniswap targets and names this
-  // generic EVM target accumulator after its first direct CL source. Target
-  // adapter identity remains explicit, and the registry routes BSC Uniswap V3
-  // into the separate shadow generation.
+  const fluidDirectResult = directApiPhase.results.find((entry) => entry.normalizedProtocol === "fluid")?.result;
+  const fluidMeasuredExecutionTargets = buildFluidMeasuredExecutionTargets({
+    ...directTargetInput,
+    fluidSwapStatuses: fluidDirectResult?.fluidSwapStatuses,
+    fluidTokenMetaByPool: fluidDirectResult?.fluidTokenMetaByPool,
+  });
+  // The scoring-stage contract predates direct Uniswap and Fluid targets and
+  // names this generic EVM target accumulator after its first direct CL source.
+  // Target adapter identity remains explicit, and the registry routes shadow
+  // cohorts into the separate shadow generation.
   for (const [key, target] of uniswapV3BscShadowTargets) {
     slipstreamMeasuredExecutionTargets.set(key, target);
   }
   uniswapV3BscShadowTargets.clear();
+  for (const [key, target] of fluidMeasuredExecutionTargets) {
+    slipstreamMeasuredExecutionTargets.set(key, target);
+  }
+  fluidMeasuredExecutionTargets.clear();
 
   // Keep the compact direct pool list needed for preference and integration,
   // but release provider-owned graphs before loading the larger primary sources.

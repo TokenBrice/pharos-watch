@@ -1,5 +1,6 @@
 import { CURVE_LITE_DEPLOYMENTS } from "./dex-deployment-coverage";
 import { admitFluidSwapStatus } from "./fluid-swap-status";
+import { buildFluidLiquidityLayerResourceKey } from "./measured-execution-deployment-policies";
 import { EXIT_ROUTE_SCORING_TABLES } from "./exit-route-scoring";
 import { validateExitRouteCapacityCurve } from "./exit-route-capacity-point";
 import type { ExitRouteObservation, ExitRouteOutput } from "../types/exit-route";
@@ -55,6 +56,10 @@ function commonModeKeys(pool: P4DexRoutePoolInput, output: ExitRouteOutput): str
   ]);
   if (pool.poolType === "orderbook") keys.add(`venue:${normalizedKey(pool.project)}`);
   else keys.add(`chain:${canonicalExitRouteChain(pool.chain)}`);
+  if (normalizedKey(pool.project) === "fluid") {
+    const fluidLiquidityLayerKey = buildFluidLiquidityLayerResourceKey(pool.chain);
+    if (fluidLiquidityLayerKey) keys.add(fluidLiquidityLayerKey);
+  }
   if (output.currency) keys.add(`fiat:${normalizedKey(output.currency)}`);
   for (const assetId of output.trackedAssetIds ?? []) keys.add(`asset:${normalizedKey(assetId)}`);
   for (const assetKey of output.assetKeys ?? []) keys.add(`token:${assetKey}`);
@@ -259,6 +264,9 @@ export function buildP4DexExitRouteObservations(params: {
             historyIsFresh && historyIsMature
               ? capability.confidence
               : "medium";
+          const sharedResourceKey = normalizedKey(pool.project) === "fluid"
+            ? buildFluidLiquidityLayerResourceKey(pool.chain)
+            : null;
           observations.push({
             routeId: buildDexRouteId([
               normalizedKey(params.stablecoinId),
@@ -286,6 +294,7 @@ export function buildP4DexExitRouteObservations(params: {
             observedAt: profile.quotedAt,
             freshnessSeconds: Math.max(0, params.observedAt - profile.quotedAt),
             commonModeKeys: commonModeKeys(physicalPool, output),
+            ...(sharedResourceKey ? { sharedResourceKey } : {}),
             capacityCurve,
             ...(observationHistory ? { observationHistory } : {}),
           });
