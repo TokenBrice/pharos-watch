@@ -269,6 +269,28 @@ function leaseOwnershipBoundaryMs(lease: { leaseUntil: number; heartbeatAt: numb
   return deadAtSec * 1000 - Math.min(5_000, (deadAtSec - lease.heartbeatAt) * 100);
 }
 
+/** Bound cleanup waiting on an in-flight renewal so a hung D1 write cannot wedge settlement. */
+async function drainInFlightRenewal(inFlight: Promise<void> | null, deadlineMs?: number): Promise<boolean> {
+  if (!inFlight) return true;
+  const settled = inFlight.then(() => true, () => true);
+  const maxWaitMs = Math.max(
+    0,
+    Math.min(CRON_ABORT_GRACE_MS, deadlineMs == null ? Infinity : deadlineMs - Date.now()),
+  );
+  if (maxWaitMs <= 0) return Promise.race([settled, Promise.resolve(false)]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      settled,
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), maxWaitMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Lease wrapper primitive for cron jobs. Acquires lease, keeps it alive with heartbeats,
  * runs the job, and releases the lease only after the job settles. If the job ignores
@@ -389,18 +411,27 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
   }
   const leaseWaitDurationMs = Date.now() - acquisitionStartedMs;
   let ownershipBoundaryMs = leaseOwnershipBoundaryMs(acquisition);
-  // Waiting past the boundary buys nothing: the lease expires on its own by then.
-  const releaseLease = () => releaseCronLease(db, job, owner,
-    boundedWindowWait(ownershipBoundaryMs, opts?.deadline?.platformDeadlineMs));
+  let confirmedLeaseUntilMs = acquisition.leaseUntil * 1000;
+  let shouldReleaseLease = true;
+  let ownershipUncertain = false;
+  // Waiting past confirmed expiry buys nothing: the lease expires on its own by then.
+  const releaseLeaseIfOwned = async (context = ""): Promise<void> => {
+    if (!shouldReleaseLease || ownershipUncertain || Date.now() >= confirmedLeaseUntilMs) return;
+    try {
+      await releaseCronLease(db, job, owner, {
+        ...boundedWindowWait(ownershipBoundaryMs, confirmedLeaseUntilMs, opts?.deadline?.platformDeadlineMs),
+        deadlineMs: confirmedLeaseUntilMs,
+      });
+    } catch (releaseErr) {
+      // Best-effort release: lease expiry still guarantees eventual progress.
+      logWorkerEventArgs("lib", "error", `[cron-lease] Failed to release lease for ${job}${context}:`, releaseErr);
+    }
+  };
   try {
     await notifyLeaseState("acquired", acquisition);
     assertSlotDeadline(opts?.deadline);
   } catch (error) {
-    try {
-      await releaseLease();
-    } catch (releaseError) {
-      logWorkerEventArgs("lib", "error", `[cron-lease] Failed to release lease for ${job} after observer failure:`, releaseError);
-    }
+    await releaseLeaseIfOwned(" after observer failure");
     throw error;
   }
 
@@ -411,13 +442,53 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
   let leaseLastRenewedAt: number | null = null;
   let leaseLost = false;
   const leaseController = new AbortController();
+  const renewalAbortController = new AbortController();
+  const stopSignals = [leaseController.signal, opts?.abortSignal].filter((signal): signal is AbortSignal => signal != null);
+  const combinedSignal = stopSignals.length <= 1
+    ? stopSignals[0]!
+    : AbortSignal.any(stopSignals);
+
+  let timersCleared = false;
+  let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+  let intervalTimer: ReturnType<typeof setInterval> | undefined;
+  let renewalInFlight: Promise<void> | null = null;
+  const clearExpiryTimer = () => {
+    if (expiryTimer !== undefined) {
+      clearTimeout(expiryTimer);
+      expiryTimer = undefined;
+    }
+  };
+  const abortRenewalLoop = () => {
+    if (!renewalAbortController.signal.aborted) {
+      renewalAbortController.abort(new Error("Cron lease renewal stopped"));
+    }
+  };
+  const clearHeartbeat = () => {
+    abortRenewalLoop();
+    if (timersCleared) return;
+    timersCleared = true;
+    if (intervalTimer !== undefined) {
+      clearInterval(intervalTimer);
+      intervalTimer = undefined;
+    }
+    clearExpiryTimer();
+  };
+  const canIssueRenewal = () =>
+    !timersCleared
+    && !leaseLost
+    && !combinedSignal.aborted
+    && !renewalAbortController.signal.aborted
+    && Date.now() < ownershipBoundaryMs
+    && Date.now() < confirmedLeaseUntilMs;
   const abortForLeaseLoss = (failureCount: number) => {
     if (leaseLost) return;
     leaseLost = true;
+    clearHeartbeat();
     leaseController.abort(new CronLeaseLostError(job, failureCount));
   };
   const abortForLeaseStateObserverFailure = (error: CronLeaseStateObserverError) => {
     if (leaseController.signal.aborted) return;
+    clearHeartbeat();
     leaseController.abort(error);
   };
   const markRenewError = () => {
@@ -432,54 +503,109 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
     leaseRenewFailuresTotal++;
     abortForLeaseLoss(renewFailures);
   };
-
-  let renewalInFlight: Promise<void> | null = null;
-  const timer = setInterval(() => {
-    if (renewalInFlight) {
-      // A renewal that never settles cannot keep work running past the lease it failed to extend.
-      if (Date.now() >= ownershipBoundaryMs) abortForLeaseLoss(renewFailures);
+  const armOwnershipExpiryTimer = () => {
+    clearExpiryTimer();
+    if (timersCleared || leaseLost || combinedSignal.aborted) return;
+    const onBoundaryReached = () => {
+      expiryTimer = undefined;
+      if (timersCleared || leaseLost || combinedSignal.aborted) return;
+      if (renewalInFlight) ownershipUncertain = true;
+      abortForLeaseLoss(renewFailures);
+    };
+    const delayMs = ownershipBoundaryMs - Date.now();
+    if (delayMs <= 0) {
+      onBoundaryReached();
       return;
     }
-    leaseRenewAttempts++;
-    renewalInFlight = runWithOverloadRetry(() => renewCronLeaseState(db, job, owner, ttlSec), 2, opts?.abortSignal,
-      boundedWindowWait(ownershipBoundaryMs, opts?.deadline?.platformDeadlineMs))
-      .then(async (renewal) => {
-        if (!renewal.renewed) {
-          markOwnershipLost();
-          return;
-        }
-        leaseRenewSuccesses++;
-        leaseLastRenewedAt = renewal.heartbeatAt;
-        ownershipBoundaryMs = leaseOwnershipBoundaryMs(renewal);
-        renewFailures = 0;
-        await notifyLeaseState("renewed", renewal);
-        assertSlotDeadline(opts?.deadline);
-      })
-      .catch((error) => {
-        if (error instanceof CronLeaseStateObserverError) {
-          abortForLeaseStateObserverFailure(error);
-          return;
-        }
-        markRenewError();
-      })
-      .finally(() => {
-        renewalInFlight = null;
-      });
-  }, heartbeatSec * 1000);
-
-  const stopSignals = [leaseController.signal, opts?.abortSignal].filter((signal): signal is AbortSignal => signal != null);
-  const combinedSignal = stopSignals.length <= 1
-    ? stopSignals[0]!
-    : AbortSignal.any(stopSignals);
-
-  let shouldReleaseLease = true;
-  let timerCleared = false;
-  const clearHeartbeat = () => {
-    if (timerCleared) return;
-    clearInterval(timer);
-    timerCleared = true;
+    expiryTimer = setTimeout(onBoundaryReached, delayMs);
   };
-  combinedSignal.addEventListener("abort", clearHeartbeat, { once: true });
+
+  if (combinedSignal.aborted) clearHeartbeat();
+  else combinedSignal.addEventListener("abort", clearHeartbeat, { once: true });
+  armOwnershipExpiryTimer();
+  if (!timersCleared && !combinedSignal.aborted) {
+    intervalTimer = setInterval(() => {
+      if (timersCleared || leaseLost || combinedSignal.aborted || renewalAbortController.signal.aborted) return;
+      if (Date.now() >= ownershipBoundaryMs || Date.now() >= confirmedLeaseUntilMs) {
+        if (renewalInFlight) ownershipUncertain = true;
+        abortForLeaseLoss(renewFailures);
+        return;
+      }
+      if (renewalInFlight) return;
+      leaseRenewAttempts++;
+      const renewalDeadlineMs = Math.min(ownershipBoundaryMs, confirmedLeaseUntilMs);
+      const attempt = runWithOverloadRetry(
+        async () => {
+          if (!canIssueRenewal()) {
+            throw renewalAbortController.signal.reason ?? new Error("Cron lease renewal stopped");
+          }
+          return renewCronLeaseState(db, job, owner, ttlSec);
+        },
+        2,
+        renewalAbortController.signal,
+        {
+          ...boundedWindowWait(renewalDeadlineMs, opts?.deadline?.platformDeadlineMs),
+          deadlineMs: renewalDeadlineMs,
+        },
+      )
+        .then(async (renewal) => {
+          if (!canIssueRenewal()) {
+            if (
+              leaseLost
+              || combinedSignal.aborted
+              || Date.now() >= ownershipBoundaryMs
+              || Date.now() >= confirmedLeaseUntilMs
+              || !renewal.renewed
+            ) {
+              ownershipUncertain = true;
+              if (!timersCleared && !leaseLost && !combinedSignal.aborted) {
+                abortForLeaseLoss(renewFailures);
+              }
+            }
+            return;
+          }
+          if (!renewal.renewed) {
+            markOwnershipLost();
+            return;
+          }
+          leaseRenewSuccesses++;
+          leaseLastRenewedAt = renewal.heartbeatAt;
+          confirmedLeaseUntilMs = renewal.leaseUntil * 1000;
+          ownershipBoundaryMs = leaseOwnershipBoundaryMs(renewal);
+          renewFailures = 0;
+          armOwnershipExpiryTimer();
+          await notifyLeaseState("renewed", renewal);
+          if (timersCleared || leaseLost || combinedSignal.aborted || renewalAbortController.signal.aborted) return;
+          assertSlotDeadline(opts?.deadline);
+        })
+        .catch((error) => {
+          if (error instanceof CronLeaseStateObserverError) {
+            abortForLeaseStateObserverFailure(error);
+            return;
+          }
+          if (timersCleared || leaseLost || combinedSignal.aborted || renewalAbortController.signal.aborted) {
+            if (
+              leaseLost
+              || combinedSignal.aborted
+              || Date.now() >= ownershipBoundaryMs
+              || Date.now() >= confirmedLeaseUntilMs
+            ) {
+              ownershipUncertain = true;
+            }
+            return;
+          }
+          markRenewError();
+        })
+        .finally(() => {
+          if (renewalInFlight === attempt) renewalInFlight = null;
+        });
+      renewalInFlight = attempt;
+    }, heartbeatSec * 1000);
+  }
+
+  const terminalDeadlineMs = opts?.deadline
+    ? opts.deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS
+    : undefined;
 
   try {
     let result: T | undefined;
@@ -488,8 +614,7 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
         result = await fn({ leaseOwner: owner, signal: combinedSignal });
         return result;
       }, combinedSignal,
-      { platformDeadlineMs: opts?.deadline
-        ? opts.deadline.platformDeadlineMs + SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS : undefined },
+      { platformDeadlineMs: terminalDeadlineMs },
     );
     if (outcome.status === "aborted") {
       clearHeartbeat();
@@ -525,14 +650,8 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
   } finally {
     combinedSignal.removeEventListener("abort", clearHeartbeat);
     clearHeartbeat();
-    await renewalInFlight;
-    if (shouldReleaseLease) {
-      try {
-        await releaseLease();
-      } catch (releaseErr) {
-        // Best-effort release: lease expiry still guarantees eventual progress.
-        logWorkerEventArgs("lib", "error", `[cron-lease] Failed to release lease for ${job}:`, releaseErr);
-      }
-    }
+    const renewalDrained = await drainInFlightRenewal(renewalInFlight, terminalDeadlineMs);
+    if (!renewalDrained) ownershipUncertain = true;
+    await releaseLeaseIfOwned();
   }
 }
