@@ -307,7 +307,7 @@ export function ScenarioSteps({
                       <span id={`${anchorPrefix}-route-${lane.branch.id}`} className="text-sm font-semibold text-foreground">
                         {lane.branch.label}
                       </span>
-                      <KeysPill>{lane.branch.keys}</KeysPill>
+                      <KeysPill className="max-w-full">{lane.branch.keys}</KeysPill>
                     </p>
                     <p className="text-xs leading-relaxed text-muted-foreground text-pretty">
                       {lane.branch.premise}
