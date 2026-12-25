@@ -82,7 +82,6 @@ it("keeps a provisional, held letter qualified from the dated preview through hy
   const gradeHold = { rawGrade: "C+" as const, heldFromGenerationId: "gen-prev" };
   const card = makeV9Card({ id: "usdt-tether", score: 61, grade: "B-", provisional: true, unknownPricedWeightShare: 0.55, gradeHold });
   const table = projectV9Table(makeReportCardsV9Response({ cards: [card] }));
-  Object.assign(table.cards[0]!, { provisional: true, unknownPricedWeightShare: 0.55, gradeHold });
   const rows = buildV9SafetyTableRows(table, table.safetyScoreIdentity);
   const hydrated = rows.status === "available" ? rows.value[0]! : null;
   expect(hydrated).toMatchObject({ grade: "B-", score: 61, provisional: true, unknownPricedWeightShare: 0.55, gradeHold });

@@ -194,7 +194,7 @@ describe("Safety Score v9 public projection", () => {
   });
 
   it.each([false, true])("reconciles both Q* lanes with interned witnesses (overlap=%s)", (overlap) => {
-    expect(REP_VER).toBe(3);
+    expect(REP_VER).toBe(4);
     const i = fx("qstar", { score: 80, grade: "A-" });
     const prod = mkScoreIn({
       assetId: "qstar",

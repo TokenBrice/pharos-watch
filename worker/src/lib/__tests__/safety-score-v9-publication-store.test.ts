@@ -33,7 +33,6 @@ import {
   V9_PUBLIC_MATERIALIZATION_CACHE_KEY as MAT_KEY,
   loadV9PublicMaterializedResponse as loadMat,
   materializeV9AcceptedPublication as materializePub,
-  stageV9PublicMaterialization as stageMat,
 } from "../report-cards-v9-materialization";
 import {
   buildSafetyScoreV9AcceptedProjections as buildProj,
@@ -529,7 +528,7 @@ describe("Safety Score V9 publication store", () => {
     await expect(loadFailedAttempt(db)).resolves.toMatchObject({ outcome: "failed", quarantines: [{ assetId: "usdt", code: "fact-build-failed", message: "cause not recorded (legacy record)" }] });
   });
 
-  it("records tokenized-fund-not-graded as scoreIndex notRatedReason even when another NR code precedes it", async () => {
+  it("carries a grade hold and the tokenized-fund notRatedReason, even behind another NR code, into the score index", async () => {
     const { sqlite, db } = database();
     const fundCard = makeWorkerV9Card({
       id: "buidl-blackrock", ratingStatus: "not-rated", score: null, grade: "NR",
@@ -539,41 +538,45 @@ describe("Safety Score V9 publication store", () => {
       ],
       reasonCodes: ["critical-unresolved", "tokenized-fund-not-graded"],
     });
-    await persist(db, { ...currentInput(mkPub({ cards: [fundCard] })), deferPublicMaterialization: true });
+    const gradeHold = { rawGrade: "B-" as const, heldFromGenerationId: "gen-prev" };
+    await persist(db, { ...currentInput(mkPub({ cards: [fundCard, makeWorkerV9Card({ id: "usdc-circle", score: 65, grade: "B", gradeHold })] })), deferPublicMaterialization: true });
     const scoreIndex = JSON.parse(getV(sqlite, K.scoreIndex)!) as { scores: Record<string, { grade: string | null; notRatedReason?: string }> };
     expect(scoreIndex.scores["buidl-blackrock"]).toMatchObject({ grade: "NR", notRatedReason: "tokenized-fund-not-graded" });
+    expect(scoreIndex.scores["usdc-circle"]).toMatchObject({ grade: "B", gradeHold });
   });
 
-  function cloneGenV4(s: DatabaseSync, genId: string, retireOthers = false) {
+  function cloneGenVersion(s: DatabaseSync, genId: string, fromVer: 3 | 4, toVer: 3 | 4, deleteFrom = false) {
     type R = { generation_id: string; payload_sha256: string; manifest: string; created_at: number; representation_key?: string };
-    for (const r of s.prepare("SELECT generation_id, payload_sha256, manifest, created_at FROM safety_score_public_manifests WHERE generation_id = ? AND projection_version = 3").all(genId) as R[]) {
-      s.prepare("INSERT INTO safety_score_public_manifests VALUES (?, 4, ?, ?, ?, NULL)").run(r.generation_id, r.payload_sha256, sjson({ ...JSON.parse(r.manifest), version: 4 }), r.created_at);
+    for (const r of s.prepare("SELECT generation_id, payload_sha256, manifest, created_at FROM safety_score_public_manifests WHERE generation_id = ? AND projection_version = ?").all(genId, fromVer) as R[]) {
+      s.prepare("INSERT INTO safety_score_public_manifests VALUES (?, ?, ?, ?, ?, NULL)").run(r.generation_id, toVer, r.payload_sha256, sjson({ ...JSON.parse(r.manifest), version: toVer }), r.created_at);
     }
-    s.prepare("INSERT INTO safety_score_public_fragments SELECT generation_id, 4, payload_sha256, ordinal, body FROM safety_score_public_fragments WHERE generation_id = ? AND projection_version = 3").run(genId);
-    for (const r of s.prepare("SELECT generation_id, payload_sha256, representation_key, manifest, created_at FROM safety_score_site_manifests WHERE generation_id = ? AND projection_version = 3").all(genId) as R[]) {
-      s.prepare("INSERT INTO safety_score_site_manifests VALUES (?, 4, ?, ?, ?, ?, NULL)").run(r.generation_id, r.payload_sha256, r.representation_key!, sjson({ ...JSON.parse(r.manifest), version: 4 }), r.created_at);
+    s.prepare("INSERT INTO safety_score_public_fragments SELECT generation_id, ?, payload_sha256, ordinal, body FROM safety_score_public_fragments WHERE generation_id = ? AND projection_version = ?").run(toVer, genId, fromVer);
+    for (const r of s.prepare("SELECT generation_id, payload_sha256, representation_key, manifest, created_at FROM safety_score_site_manifests WHERE generation_id = ? AND projection_version = ?").all(genId, fromVer) as R[]) {
+      s.prepare("INSERT INTO safety_score_site_manifests VALUES (?, ?, ?, ?, ?, ?, NULL)").run(r.generation_id, toVer, r.payload_sha256, r.representation_key!, sjson({ ...JSON.parse(r.manifest), version: toVer }), r.created_at);
     }
-    s.prepare("INSERT INTO safety_score_site_fragments SELECT generation_id, 4, payload_sha256, representation_key, ordinal, body FROM safety_score_site_fragments WHERE generation_id = ? AND projection_version = 3").run(genId);
-    if (retireOthers) {
-      s.prepare("UPDATE safety_score_public_manifests SET retired_at = created_at + 1 WHERE NOT (generation_id = ? AND projection_version = 4)").run(genId);
-      s.prepare("UPDATE safety_score_site_manifests SET retired_at = created_at + 1 WHERE NOT (generation_id = ? AND projection_version = 4)").run(genId);
+    s.prepare("INSERT INTO safety_score_site_fragments SELECT generation_id, ?, payload_sha256, representation_key, ordinal, body FROM safety_score_site_fragments WHERE generation_id = ? AND projection_version = ?").run(toVer, genId, fromVer);
+    if (deleteFrom) {
+      for (const t of ["safety_score_public_fragments", "safety_score_public_manifests", "safety_score_site_fragments", "safety_score_site_manifests"]) {
+        s.prepare(`DELETE FROM ${t} WHERE generation_id = ? AND projection_version = ?`).run(genId, fromVer);
+      }
     }
   }
 
-  it("reads v3 while heavy writes v3, prefers v4 when co-present, and serves v4 after v3 retires", async () => {
+  it("reads v3 during v4 cutover, prefers v4 when co-present, and serves v4 after v3 retires", async () => {
     const { sqlite, db } = database();
     const pub = pubFx("report-cards:v9:v34-compat", 110);
     await persistAndMaterialize(db, currentInput(pub));
     const coinId = pub.cards[0]!.id, detailUrl = new URL(`https://example.com/api/report-cards/v9-detail?stablecoin=${coinId}`);
-    expect(JSON.parse(getV(sqlite, MAT_KEY)!).projectionVersion).toBe(3);
+    expect(JSON.parse(getV(sqlite, MAT_KEY)!).projectionVersion).toBe(4);
     const readAll = async (ver: 3 | 4) => {
       for (const k of [undefined, "table", `coin:${coinId}`]) expect((await loadMat(db, k)).representationIdentity.version).toBe(ver);
       const resps = [await hFull(db), await hTable(db), await hDetail(db, detailUrl)];
       for (const r of resps) expect(r.status).toBe(200);
       return Promise.all(resps.map(r => r.text()));
     };
+    cloneGenVersion(sqlite, pub.publicationGenerationId, 4, 3, true);
     const v3Bodies = await readAll(3);
-    cloneGenV4(sqlite, pub.publicationGenerationId, false);
+    cloneGenVersion(sqlite, pub.publicationGenerationId, 3, 4, false);
     expect(await readAll(4)).toEqual(v3Bodies);
     sqlite.prepare("UPDATE safety_score_public_manifests SET retired_at = created_at + 1 WHERE projection_version = 3").run();
     sqlite.prepare("UPDATE safety_score_site_manifests SET retired_at = created_at + 1 WHERE projection_version = 3").run();
@@ -585,15 +588,15 @@ describe("Safety Score V9 publication store", () => {
       const { sqlite, db } = database();
       const genA = pubFx("report-cards:v9:race-a", 100), genB = pubFx("report-cards:v9:race-b", 120);
       await persistAndMaterialize(db, currentInput(genA));
+      cloneGenVersion(sqlite, genA.publicationGenerationId, 4, 3, true);
       const { acceptedMaterialization: m } = await persist(db, { ...currentInput(genB), deferPublicMaterialization: true });
-      await stageMat(db, m!.publication, m!.health, m!.payloadSha256);
       let lagHits = 0;
       const racingDb = {
         ...db,
         prepare: (sql: string) => {
           const st = db.prepare(sql);
           if (!sql.includes("m.generation_id != ?")) return st;
-          return { ...st, bind: (...a: unknown[]) => { const b = st.bind(...a); return { ...b, first: async <T = unknown>() => { if (lagHits++ === 0) cloneGenV4(sqlite, genB.publicationGenerationId, true); return b.first<T>(); } }; } };
+          return { ...st, bind: (...a: unknown[]) => { const b = st.bind(...a); return { ...b, first: async <T = unknown>() => { if (lagHits++ === 0) await materializePub(db, m!); return b.first<T>(); } }; } };
         },
       } as D1Database;
       const coinId = genB.cards[0]!.id, detailUrl = new URL(`https://example.com/api/report-cards/v9-detail?stablecoin=${coinId}`);
