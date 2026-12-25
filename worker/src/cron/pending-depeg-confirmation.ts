@@ -3,10 +3,17 @@ import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants
 import { pricesAgreeWithinBps } from "../lib/price-divergence";
 import { getPendingExpiryLimitSec, readPendingObservationReceipt, type DepegObservationReceipt } from "../lib/depeg-pending";
 import {
+  DEPEG_EVENT_MIN_SUPPLY_USD,
   DEPEG_PENDING_MIN_AGE_SEC,
   DEPEG_PRIMARY_PRICE_MAX_AGE_SEC,
   DEPEG_SEVERITY_BPS,
+  DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD,
+  DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC,
+  getDepegSustainedSingleSourceThresholdBps,
 } from "@shared/lib/depeg-config";
+import { getPrimaryPriceAgeSec } from "@shared/lib/depeg-primary-trust";
+import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { POOL_CHALLENGE_MIN_TVL } from "../lib/price-depeg-voting-policy";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import { getPegReference, normalizePegType, type PegRateSource } from "@shared/lib/peg-rates";
@@ -108,6 +115,8 @@ export interface CollectedConfirmationEvidence {
   offchainPeakCandidate: PeakCandidate | null;
   dexStatus: DirectionalSignalStatus;
   dexConfirmationVeto?: boolean;
+  dexRowUnreadableAtFloor?: boolean;
+  sustainedSingleSourceAtParPoolVeto?: boolean;
   dexPeakCandidates: PeakCandidate[];
   dexConfirmationKeys: string[];
   cexStatus: DirectionalSignalStatus;
@@ -170,6 +179,10 @@ export interface ConfirmationPlanReady {
   primarySameDirectionDepegged: boolean;
   primaryConfirmationSources: string[];
   temporalSameDirectionConfirmed: boolean;
+  sustainedSingleSourceOnsetEligible?: boolean;
+  sustainedSingleSourceOnsetReady?: boolean;
+  sustainedSingleSourcePrice?: number | null;
+  sustainedSingleSourceSignal?: DepegSignal | null;
   trustedObservationAt?: number;
   preserveUntilReopen?: boolean;
   age: number;
@@ -502,11 +515,12 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     clockedNative != null && clockedNative.updatedAt > pendingState.firstSeenAt &&
     repeatedNativeSignal?.direction === pendingState.direction && signalCrossesThreshold(repeatedNativeSignal, defaultThreshold)
     ? clockedNative : null;
+  const peerEligiblePools = input.challengerPools?.filter((pool) => pool.tvlUsd >= POOL_CHALLENGE_MIN_TVL);
   const peerMove = reference && asset && (isNativeOrigin || peerWritesEnabled) && (isPeerRelative || !directAdmitted)
     ? assessIndependentPeerMove({ reference, asset,
       native: isNativeOrigin && (!onsetNativeVenue || usableNative?.venue === onsetNativeVenue) ? null : usableNative,
       pools: silverEntitlementRequired
-        ? input.challengerPools?.filter((pool) => hasSecondaryQuoteUnit(pool.observedAt)) : input.challengerPools,
+        ? peerEligiblePools?.filter((pool) => hasSecondaryQuoteUnit(pool.observedAt)) : peerEligiblePools,
       excludedVenue: onsetNativeVenue || undefined,
       threshold: defaultThreshold, recoveryThreshold, now })
     : null;
@@ -698,6 +712,40 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     now - latestClock <= (pairSecondaryQuote ? DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC : DEPEG_PENDING_MIN_AGE_SEC) &&
     (latestClock !== pendingState.lastSeenAt || Math.abs(pendingState.lastSeenBps) >= threshold) &&
     (!independentBasis || primarySameDirectionDepegged || distinctNative != null);
+  const sustainedThreshold = getDepegSustainedSingleSourceThresholdBps(pegType ?? row.peg_type);
+  const sustainedSupply = getCirculatingRawOrNull(asset);
+  const sustainedSingleSourcePrice =
+    asset != null && asset.price != null && Number.isFinite(asset.price) && asset.price > 0
+      ? asset.price
+      : null;
+  const sustainedSingleSourceSignal =
+    sustainedSingleSourcePrice != null && Number.isFinite(pegReference) && pegReference > 0
+      ? deriveDepegSignal(sustainedSingleSourcePrice, pegReference)
+      : null;
+  const sustainedSingleSourceOnsetEligible =
+    !isNativeOrigin &&
+    !isPeerRelative &&
+    !independentBasis &&
+    directAdmitted &&
+    asset != null &&
+    primaryTrust === "confirm_required" &&
+    asset.priceSource !== "cached" &&
+    asset.priceObservedAtMode === "upstream" &&
+    asset.priceConfidence === "single-source" &&
+    getPrimaryPriceAgeSec(asset, now) <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
+    sustainedSupply != null &&
+    sustainedSupply >= DEPEG_EVENT_MIN_SUPPLY_USD &&
+    sustainedSupply < DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD &&
+    sustainedSingleSourceSignal != null &&
+    sustainedSingleSourceSignal.direction === pendingState.direction &&
+    signalCrossesThreshold(sustainedSingleSourceSignal, sustainedThreshold) &&
+    Math.abs(pendingState.firstSeenBps) >= sustainedThreshold &&
+    Math.abs(pendingState.lastSeenBps) >= sustainedThreshold &&
+    now - latestClock <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC;
+  const sustainedSingleSourceOnsetReady =
+    sustainedSingleSourceOnsetEligible &&
+    lastSeenRunAt - seenState.firstSeenAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC &&
+    latestClock - pendingState.firstSeenAt >= DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC;
 
   if (nativePegRecovered) {
     logWorkerEventArgs("handler", "info",
@@ -790,6 +838,12 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     primarySameDirectionDepegged,
     primaryConfirmationSources,
     temporalSameDirectionConfirmed,
+    ...(sustainedSingleSourceOnsetEligible ? {
+      sustainedSingleSourceOnsetEligible: true,
+      sustainedSingleSourceOnsetReady,
+      sustainedSingleSourcePrice,
+      sustainedSingleSourceSignal,
+    } : {}),
     trustedObservationAt,
     preserveUntilReopen,
     age,

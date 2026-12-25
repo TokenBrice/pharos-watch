@@ -3,9 +3,53 @@ import { z } from "zod";
 import { median } from "./stats";
 import { isPegScoreExcludedAuditVerdict } from "./depeg-audit";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "./depeg-closure";
-import { DEPEG_SEVERITY_BPS } from "./depeg-config";
+import { DEPEG_SEVERITY_BPS, getDepegThresholdBpsForPegCurrency } from "./depeg-config";
 import { getReferenceSessionState, isReferenceMarketClosed, replayReferenceMarketEventStart, type ReferenceMarket } from "./reference-market-hours";
 import { getPegTaxonomyByType } from "./peg-taxonomy";
+
+export interface LiveBlindOpenContext {
+  /** Current admitted live primary deviation in bps (signed), or null/undefined if unavailable. */
+  liveDeviationBps?: number | null;
+  /** Scoring clock in unix seconds, bounding the blind open span. */
+  nowSec: number;
+  /** Optional peg currency override (defaults to event.pegType taxonomy). */
+  pegCurrency?: string;
+}
+
+/**
+ * True when an open depeg event has lost current trusted coverage ("gone blind")
+ * while the coin's live primary quote remains off peg past the trigger threshold
+ * in the event's same direction. Returns false (fail-closed) when live deviation
+ * is missing, unavailable, back inside threshold, or pointing the other way.
+ */
+export function isBlindOpenLiveOffPeg(
+  event: PegScoreEvent,
+  liveContext?: LiveBlindOpenContext,
+): boolean {
+  if (event.endedAt !== null || liveContext == null) return false;
+  const { liveDeviationBps, nowSec, pegCurrency } = liveContext;
+  if (liveDeviationBps == null || !Number.isFinite(liveDeviationBps) || event.startedAt > nowSec) return false;
+  if (event.admittedCoverage !== undefined && event.admittedCoverage.length === 0) return false;
+  if (hasCurrentTrustedDepegObservation(event, nowSec)) return false;
+  const cov = event.priceCoverage;
+  if (
+    cov?.lastObservationKind === "trusted-at-par" &&
+    cov.lastTrustedObservationAt != null &&
+    nowSec >= cov.lastTrustedObservationAt &&
+    nowSec - cov.lastTrustedObservationAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC
+  ) {
+    return false;
+  }
+  const currency = pegCurrency ?? getPegTaxonomyByType(event.pegType)?.currency ?? (event.pegType === "USD" ? "USD" : undefined);
+  const thresholdBps = getDepegThresholdBpsForPegCurrency(currency);
+  if (Math.abs(liveDeviationBps) < thresholdBps) return false;
+  const liveIsBelow = liveDeviationBps < 0;
+  if ((event.direction === "below") !== liveIsBelow) return false;
+  if (Number.isFinite(event.peakDeviationBps) && event.peakDeviationBps !== 0 && (event.peakDeviationBps < 0) !== liveIsBelow) {
+    return false;
+  }
+  return true;
+}
 
 export const PegReferenceHoldSchema = z.strictObject({
   reason: z.literal("reference-market-closed"),
@@ -27,22 +71,40 @@ export function isScoredPegEvent(event: DepegEvent): boolean {
 
 /**
  * Explicitly admitted coverage takes precedence over the legacy closure
- * projection. An uninstrumented open row has no defensible duration.
+ * projection. An uninstrumented open row has no defensible duration unless
+ * corroborated by a live primary quote remaining off peg in the same direction.
  */
-export function depegObservedIntervals(event: PegScoreEvent, closures: Array<[number, number]> = []): Array<[number, number]> {
+export function depegObservedIntervals(
+  event: PegScoreEvent,
+  closures: Array<[number, number]> = [],
+  liveContext?: LiveBlindOpenContext,
+): Array<[number, number]> {
+  let base: Array<[number, number]>;
   if (event.admittedCoverage !== undefined) {
-    return event.admittedCoverage.map(({ fromSec, toSec }) => [fromSec, toSec]);
-  }
-  if (event.priceCoverage != null) {
+    base = event.admittedCoverage.map(({ fromSec, toSec }) => [fromSec, toSec]);
+  } else if (event.priceCoverage != null) {
     // The legacy detector recorded trusted off-peg observations through a severe closure move.
     const peak = Math.abs(event.currentFragmentPeakBps ?? event.peakDeviationBps);
-    return Number.isFinite(peak) && peak >= DEPEG_SEVERITY_BPS.severe
+    base = Number.isFinite(peak) && peak >= DEPEG_SEVERITY_BPS.severe
       ? event.priceCoverage.intervals
       : subtractIntervals(event.priceCoverage.intervals, closures);
+  } else if (event.endedAt == null) {
+    base = [];
+  } else {
+    const start = legacyPegEventStart(event);
+    base = start === null ? [] : subtractIntervals([[start, event.endedAt]], closures);
   }
-  if (event.endedAt == null) return [];
-  const start = legacyPegEventStart(event);
-  return start === null ? [] : subtractIntervals([[start, event.endedAt]], closures);
+
+  if (!isBlindOpenLiveOffPeg(event, liveContext)) return base;
+  const start = event.admittedCoverage !== undefined
+    ? event.admittedCoverage[0]?.fromSec ?? null
+    : legacyPegEventStart(event);
+  if (start === null || start >= liveContext!.nowSec) return base;
+  const peak = Math.abs(event.currentFragmentPeakBps ?? event.peakDeviationBps);
+  const severe = Number.isFinite(peak) && peak >= DEPEG_SEVERITY_BPS.severe;
+  let blindSpan = subtractIntervals([[start, liveContext!.nowSec]], event.priceCoverage?.atParIntervals ?? []);
+  if (!severe) blindSpan = subtractIntervals(blindSpan, closures);
+  return mergeDepegIntervals([...base, ...blindSpan]);
 }
 
 export function legacyPegOnsetPeakBps(event: DepegEvent): number | null {
@@ -81,25 +143,42 @@ export function isCurrentPegReferenceHold(hold: z.output<typeof PegReferenceHold
   return checkedAt >= hold.declaredAtSec && checkedAt <= now && now - checkedAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC;
 }
 
-export function activePegPeakBps(event: PegScoreEvent, now: number, market: ReferenceMarket | null): number | null {
+export function activePegPeakBps(
+  event: PegScoreEvent,
+  now: number,
+  market: ReferenceMarket | null,
+  liveContext?: LiveBlindOpenContext,
+): number | null {
   if (event.endedAt !== null) return null;
+  const fragmentPeak = event.currentFragmentPeakBps ?? event.peakDeviationBps;
   const coverage = event.priceCoverage;
   const lastTrusted = coverage?.lastTrustedObservationAt;
-  if (lastTrusted == null || !coverage || lastTrusted > now || coverage.lastObservationKind === "trusted-at-par") return null;
-  const currentTrusted = hasCurrentTrustedDepegObservation(event, now);
-  const fragmentPeak = event.currentFragmentPeakBps ?? event.peakDeviationBps;
-  const admitted = event.admittedCoverage === undefined
-    ? !isReferenceMarketClosed(market, lastTrusted) || (currentTrusted && coverage.lastObservationKind !== "blind" &&
-      Number.isFinite(fragmentPeak) && Math.abs(fragmentPeak) >= DEPEG_SEVERITY_BPS.severe)
-    : event.admittedCoverage.some(({ fromSec, toSec }) => fromSec <= lastTrusted && lastTrusted < toSec);
-  if (!admitted) return null;
-  if (currentTrusted) return event.peakDeviationBps;
-  const hold = event.referenceHold;
-  if (!hold || !isCurrentPegReferenceHold(hold, now) || coverage.gapStartedAt == null || hold.lastTrustedAtSec !== lastTrusted ||
-      hold.lastTrustedPeakBps !== fragmentPeak ||
-      hold.declaredAtSec < coverage.gapStartedAt || hold.declaredAtSec > now ||
-      hold.declaredAtSec < lastTrusted || !isReferenceMarketClosed(market, hold.declaredAtSec)) return null;
-  return event.peakDeviationBps;
+  if (lastTrusted != null && coverage && lastTrusted <= now && coverage.lastObservationKind !== "trusted-at-par") {
+    const currentTrusted = hasCurrentTrustedDepegObservation(event, now);
+    const admitted = event.admittedCoverage === undefined
+      ? !isReferenceMarketClosed(market, lastTrusted) || (currentTrusted && coverage.lastObservationKind !== "blind" &&
+        Number.isFinite(fragmentPeak) && Math.abs(fragmentPeak) >= DEPEG_SEVERITY_BPS.severe)
+      : event.admittedCoverage.some(({ fromSec, toSec }) => fromSec <= lastTrusted && lastTrusted < toSec);
+    if (admitted) {
+      if (currentTrusted) return event.peakDeviationBps;
+      const hold = event.referenceHold;
+      if (hold && isCurrentPegReferenceHold(hold, now) && coverage.gapStartedAt != null && hold.lastTrustedAtSec === lastTrusted &&
+          hold.lastTrustedPeakBps === fragmentPeak &&
+          hold.declaredAtSec >= coverage.gapStartedAt && hold.declaredAtSec <= now &&
+          hold.declaredAtSec >= lastTrusted && isReferenceMarketClosed(market, hold.declaredAtSec)) {
+        return event.peakDeviationBps;
+      }
+    }
+  }
+  if (isBlindOpenLiveOffPeg(event, liveContext)) {
+    const onsetAdmitted = event.admittedCoverage === undefined
+      ? legacyPegEventStart(event) !== null
+      : event.admittedCoverage.length > 0;
+    const sessionAdmitted = !isReferenceMarketClosed(market, now) ||
+      (Number.isFinite(fragmentPeak) && Math.abs(fragmentPeak) >= DEPEG_SEVERITY_BPS.severe);
+    if (onsetAdmitted && sessionAdmitted) return event.peakDeviationBps;
+  }
+  return null;
 }
 
 /**
@@ -132,9 +211,13 @@ function subtractIntervals(intervals: Array<[number, number]>, exclusions: Array
   });
 }
 
-function knownDepegIntervals(event: DepegEvent, closures: Array<[number, number]>): Array<[number, number]> {
+function knownDepegIntervals(
+  event: DepegEvent,
+  closures: Array<[number, number]>,
+  liveContext?: LiveBlindOpenContext,
+): Array<[number, number]> {
   return [
-    ...depegObservedIntervals(event, closures),
+    ...depegObservedIntervals(event, closures, liveContext),
     ...subtractIntervals(event.priceCoverage?.atParIntervals ?? [], closures),
   ];
 }
@@ -157,12 +240,18 @@ export function hasCurrentTrustedDepegObservation(event: DepegEvent, now: number
 }
 
 /** Merge unknown complements too, so overlapping incidents do not double-count blind time. */
-export function mergeUnknownDepegSeconds(events: DepegEvent[], windowStart: number, now: number, closures: Array<[number, number]> = []): number {
+export function mergeUnknownDepegSeconds(
+  events: DepegEvent[],
+  windowStart: number,
+  now: number,
+  closures: Array<[number, number]> = [],
+  liveContext?: LiveBlindOpenContext,
+): number {
   const intervals: Array<[number, number]> = closures.map(([from, to]) => [Math.max(from, windowStart), Math.min(to, now)]);
   for (const event of events) {
     const end = Math.min(event.endedAt ?? now, now);
     let cursor = Math.max(event.startedAt, windowStart);
-    const known = mergeDepegIntervals(knownDepegIntervals(event, closures));
+    const known = mergeDepegIntervals(knownDepegIntervals(event, closures, liveContext));
     for (const [start, observedEnd] of known) {
       if (start > cursor) intervals.push([cursor, Math.min(start, end)]);
       cursor = Math.max(cursor, Math.min(observedEnd, end));
@@ -170,7 +259,7 @@ export function mergeUnknownDepegSeconds(events: DepegEvent[], windowStart: numb
     if (end > cursor) intervals.push([cursor, end]);
   }
   const unknown = mergeDepegIntervals(intervals);
-  const trusted = mergeDepegIntervals(events.flatMap((event) => knownDepegIntervals(event, closures).map(
+  const trusted = mergeDepegIntervals(events.flatMap((event) => knownDepegIntervals(event, closures, liveContext).map(
     ([start, end]) => [Math.max(start, windowStart), Math.min(end, now)] as [number, number],
   )));
   let coveredUnknown = 0;
@@ -193,8 +282,9 @@ export function mergeDepegSeconds(
   windowStart: number,
   now: number,
   closures: Array<[number, number]> = [],
+  liveContext?: LiveBlindOpenContext,
 ): number {
-  const intervals = events.flatMap((event) => depegObservedIntervals(event, closures).map(
+  const intervals = events.flatMap((event) => depegObservedIntervals(event, closures, liveContext).map(
     ([start, end]) => [Math.max(start, windowStart), Math.min(end, now)] as [number, number],
   ));
   return mergeIntervalsSeconds(intervals);

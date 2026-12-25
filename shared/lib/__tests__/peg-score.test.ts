@@ -177,99 +177,57 @@ describe("scheduled reference coverage", () => {
 });
 
 describe("coinTrackingStart", () => {
-  const fourYearsAgo = NOW - PEG_SCORE_LOOKBACK_SEC;
-  it("returns null when no data and no firstSeen", () => expect(coinTrackingStart([], fourYearsAgo)).toBeNull());
-  it("uses firstSeenSec when available", () => expect(coinTrackingStart([], fourYearsAgo, NOW - 365 * DAY)).toBe(NOW - 365 * DAY));
-  it("clamps to fourYearsAgo if firstSeen is earlier", () => expect(coinTrackingStart([], fourYearsAgo, NOW - 10 * 365 * DAY)).toBe(fourYearsAgo));
-  it("uses the earliest event when firstSeen is unavailable", () => {
-    const events = [makeEvent({ startedAt: NOW - 100 * DAY, peakDeviationBps: -200 }), makeEvent({ startedAt: NOW - 50 * DAY, peakDeviationBps: -200 })];
-    expect(coinTrackingStart(events, fourYearsAgo)).toBe(NOW - 100 * DAY);
-  });
-  it("prefers firstSeen over the earliest event when it is older", () => {
-    const firstSeen = NOW - 300 * DAY;
-    expect(coinTrackingStart([makeEvent({ startedAt: NOW - 100 * DAY, peakDeviationBps: -200 })], fourYearsAgo, firstSeen)).toBe(firstSeen);
+  const fourY = NOW - PEG_SCORE_LOOKBACK_SEC;
+  it("resolves anchor from firstSeen, clamp, and earliest event", () => {
+    expect(coinTrackingStart([], fourY)).toBeNull();
+    expect(coinTrackingStart([], fourY, NOW - 365 * DAY)).toBe(NOW - 365 * DAY);
+    expect(coinTrackingStart([], fourY, NOW - 10 * 365 * DAY)).toBe(fourY);
+    const evs = [makeEvent({ startedAt: NOW - 100 * DAY, peakDeviationBps: -200 }), makeEvent({ startedAt: NOW - 50 * DAY, peakDeviationBps: -200 })];
+    expect(coinTrackingStart(evs, fourY)).toBe(NOW - 100 * DAY);
+    expect(coinTrackingStart([evs[0]], fourY, NOW - 300 * DAY)).toBe(NOW - 300 * DAY);
   });
 });
 
 describe("computePegScore", () => {
-  it("becomes eligible at exactly seven days, not one second earlier", () => {
+  it("handles eligibility boundary, null start, and clean history", () => {
     expect(computePegScore([], NOW - 7 * DAY + 1, NOW).pegScore).toBeNull();
     expect(computePegScore([], NOW - 7 * DAY, NOW).pegScore).toBe(100);
-  });
-
-  it("returns null pegScore with stable defaults when no tracking start exists", () => {
     expect(computePegScore([], coinTrackingStart([], NOW - PEG_SCORE_LOOKBACK_SEC), NOW)).toMatchObject({
-      pegScore: null, pegPct: null, severityScore: 100, spreadPenalty: 0, eventCount: 0,
-      worstDeviationBps: null, activeDepeg: false, lastEventAt: null, trackingSpanDays: 0,
+      pegScore: null, pegPct: null, severityScore: 100, spreadPenalty: 0, eventCount: 0, worstDeviationBps: null, activeDepeg: false, lastEventAt: null, trackingSpanDays: 0,
     });
-  });
-
-  it("returns 100 for a coin with no depeg events over 30+ days", () => {
     expect(computePegScore([], NOW - 60 * DAY, NOW)).toMatchObject({ pegScore: 100, pegPct: 100, severityScore: 100 });
   });
 
-  it("scores the explicit four-year window while preserving a younger first-seen anchor", () => {
-    const events = [makeEvent({ startedAt: NOW - 10 * DAY, endedAt: NOW - 9 * DAY, peakDeviationBps: -200 })];
+  it("scores the four-year window, active depegs, magnitude floor, recency, and NaN peaks", () => {
+    const ev = makeEvent({ startedAt: NOW - 10 * DAY, endedAt: NOW - 9 * DAY, peakDeviationBps: -200 });
     for (const [firstSeen, trackingSpanDays] of [[NOW - 120 * DAY, 120], [NOW - 10 * 365 * DAY, 1461]]) {
-      const start = coinTrackingStart(events, NOW - PEG_SCORE_LOOKBACK_SEC, firstSeen);
-      expect(computePegScore(events, start, NOW)).toMatchObject({ eventCount: 1, trackingSpanDays, worstDeviationBps: -200 });
+      expect(computePegScore([ev], coinTrackingStart([ev], NOW - PEG_SCORE_LOOKBACK_SEC, firstSeen), NOW)).toMatchObject({ eventCount: 1, trackingSpanDays, worstDeviationBps: -200 });
     }
+    const act = computePegScore([{ ...makeEvent({ startedAt: NOW - DAY, endedAt: null, peakDeviationBps: 500 }), priceCoverage: trustedCov(NOW - DAY, NOW) }], NOW - 90 * DAY, NOW);
+    expect(act.pegScore).toBeLessThan(100);
+    expect(act.activeDepeg).toBe(true);
+    const eStart = NOW - DAY, rw = 1 / (1 + (NOW - eStart) / (365.25 * DAY)), floor = (400 / 2000) * rw;
+    expect(floor).toBeGreaterThan((400 / 100) * (2 / 24 / 30) * rw);
+    expect(100 - computePegScore([makeEvent({ startedAt: eStart, endedAt: eStart + 7200, peakDeviationBps: 400 })], NOW - 30 * DAY, NOW).severityScore).toBeCloseTo(floor, 6);
+    expect(computePegScore([makeEvent({ startedAt: NOW - 30 * DAY, endedAt: NOW - 20 * DAY, peakDeviationBps: 5000 })], NOW - 365 * DAY, NOW).pegScore!)
+      .toBeLessThan(computePegScore([makeEvent({ startedAt: NOW - 350 * DAY, endedAt: NOW - 340 * DAY, peakDeviationBps: 5000 })], NOW - 365 * DAY, NOW).pegScore!);
+    const nanEvs = [makeEvent({ startedAt: NOW - 30 * DAY, endedAt: NOW - 29 * DAY, peakDeviationBps: NaN }), makeEvent({ startedAt: NOW - 20 * DAY, endedAt: NOW - 19 * DAY, peakDeviationBps: 200 })];
+    const nanRes = computePegScore(nanEvs, NOW - 90 * DAY, NOW);
+    expect(Number.isFinite(nanRes.pegScore)).toBe(true);
+    expect(nanRes.pegScore).toBe(computePegScore(nanEvs.map((e) => ({ ...e, peakDeviationBps: Number.isNaN(e.peakDeviationBps) ? 0 : e.peakDeviationBps })), NOW - 90 * DAY, NOW).pegScore);
   });
 
-  it("penalizes active depeg events", () => {
-    const result = computePegScore([{ ...makeEvent({ startedAt: NOW - DAY, endedAt: null, peakDeviationBps: 500 }), priceCoverage: trustedCov(NOW - DAY, NOW) }], NOW - 90 * DAY, NOW);
-    expect(result.pegScore).toBeLessThan(100);
-    expect(result.activeDepeg).toBe(true);
-  });
-
-  it("uses the magnitude floor for brief high-deviation events", () => {
-    const start = NOW - 30 * DAY;
-    const eventStart = NOW - DAY;
-    const events = [makeEvent({ startedAt: eventStart, endedAt: eventStart + 7200, peakDeviationBps: 400 })];
-    const recencyWeight = 1 / (1 + (NOW - eventStart) / (365.25 * DAY));
-    const magnitudeFloor = (400 / 2000) * recencyWeight;
-    expect(magnitudeFloor).toBeGreaterThan((400 / 100) * (2 / 24 / 30) * recencyWeight);
-    expect(100 - computePegScore(events, start, NOW).severityScore).toBeCloseTo(magnitudeFloor, 6);
-  });
-
-  it("weights recent events more heavily than old ones", () => {
-    const start = NOW - 365 * DAY;
-    const recent = computePegScore([makeEvent({ startedAt: NOW - 30 * DAY, endedAt: NOW - 20 * DAY, peakDeviationBps: 5000 })], start, NOW);
-    const old = computePegScore([makeEvent({ startedAt: NOW - 350 * DAY, endedAt: NOW - 340 * DAY, peakDeviationBps: 5000 })], start, NOW);
-    expect(recent.pegScore!).toBeLessThan(old.pegScore!);
-  });
-
-  it("handles NaN peakDeviationBps without producing NaN score", () => {
+  it("handles provenance exclusions, pre-window boundary, and low-confidence downweighting", () => {
     const start = NOW - 90 * DAY;
-    const events = [
-      makeEvent({ startedAt: NOW - 30 * DAY, endedAt: NOW - 29 * DAY, peakDeviationBps: NaN }),
-      makeEvent({ startedAt: NOW - 20 * DAY, endedAt: NOW - 19 * DAY, peakDeviationBps: 200 }),
-    ];
-    const result = computePegScore(events, start, NOW);
-    expect(Number.isFinite(result.pegScore)).toBe(true);
-    expect(result.pegScore).toBe(computePegScore(events.map((e) => ({ ...e, peakDeviationBps: Number.isNaN(e.peakDeviationBps) ? 0 : e.peakDeviationBps })), start, NOW).pegScore);
-  });
-
-  it("excludes false-positive and disputed events from PegScore inputs", () => {
-    const excluded = [
+    expect(computePegScore([
       makeEvent({ startedAt: NOW - 30 * DAY, endedAt: NOW - 20 * DAY, peakDeviationBps: 5000, provenance: { auditVerdict: "false_positive", confidenceTier: "low" } }),
       makeEvent({ startedAt: NOW - 10 * DAY, endedAt: NOW - 9 * DAY, peakDeviationBps: 800, provenance: { auditVerdict: "disputed", confidenceTier: "medium" } }),
-    ];
-    expect(computePegScore(excluded, NOW - 90 * DAY, NOW)).toMatchObject({ pegScore: 100, scoredEventCount: 0, excludedEventCount: 2, qualityAdjusted: true });
-  });
-
-  it("excludes incidents that ended before the tracking boundary from every score input", () => {
-    const start = NOW - 90 * DAY;
-    const observed = makeEvent({ startedAt: NOW - 30 * DAY, endedAt: NOW - 29 * DAY, peakDeviationBps: 250 });
-    const preCoverage = makeEvent({ startedAt: start - 30 * DAY, endedAt: start, peakDeviationBps: 10_000 });
-    expect(computePegScore([preCoverage, observed], start, NOW)).toEqual(computePegScore([observed], start, NOW));
-  });
-
-  it("downweights low-confidence events without dropping them", () => {
-    const start = NOW - 180 * DAY;
+    ], start, NOW)).toMatchObject({ pegScore: 100, scoredEventCount: 0, excludedEventCount: 2, qualityAdjusted: true });
+    const obs = makeEvent({ startedAt: NOW - 30 * DAY, endedAt: NOW - 29 * DAY, peakDeviationBps: 250 });
+    expect(computePegScore([makeEvent({ startedAt: start - 30 * DAY, endedAt: start, peakDeviationBps: 10_000 }), obs], start, NOW)).toEqual(computePegScore([obs], start, NOW));
     const base = makeEvent({ startedAt: NOW - 30 * DAY, endedAt: NOW - 20 * DAY, peakDeviationBps: 4000 });
-    const high = computePegScore([{ ...base, provenance: { confidenceTier: "high" } }], start, NOW);
-    const low = computePegScore([{ ...base, provenance: { confidenceTier: "low" } }], start, NOW);
+    const high = computePegScore([{ ...base, provenance: { confidenceTier: "high" } }], NOW - 180 * DAY, NOW);
+    const low = computePegScore([{ ...base, provenance: { confidenceTier: "low" } }], NOW - 180 * DAY, NOW);
     expect(low.pegScore!).toBeGreaterThan(high.pegScore!);
     expect(low).toMatchObject({ scoredEventCount: 1, lowConfidenceEventCount: 1, qualityAdjusted: true });
   });
@@ -328,76 +286,42 @@ describe("computePegScore", () => {
   });
 });
 
-describe("active depeg penalty thresholds", () => {
-  const now = 1_700_000_000;
-  const trackingStart = now - 365 * DAY;
+describe("active depeg penalty thresholds & young coin", () => {
+  const now = 1_700_000_000, trackingStart = now - 365 * DAY;
   const activeEv = (peakDeviationBps: number) => ({ ...makeEvent({ startedAt: now - DAY, peakDeviationBps }), priceCoverage: trustedCov(now - DAY, now) });
 
-  it.each([
-    { name: "uses the 5-point floor at 100 bps", peakDeviationBps: -100, expected: 95 },
-    { name: "scales a 500 bps depeg to 10 points", peakDeviationBps: -500, expected: 90 },
-    { name: "caps a 5000 bps depeg at 50 points", peakDeviationBps: -5000, expected: 49 },
-  ])("$name", ({ peakDeviationBps, expected }) => {
-    expect(computePegScore([activeEv(peakDeviationBps)], trackingStart, now).pegScore).toBe(expected);
-  });
-
-  it("uses the worst concurrent active penalty rather than summing penalties", () => {
+  it("applies floor/scaling/cap and uses worst concurrent penalty", () => {
+    for (const [bps, expected] of [[-100, 95], [-500, 90], [-5000, 49]]) expect(computePegScore([activeEv(bps)], trackingStart, now).pegScore).toBe(expected);
     expect(computePegScore([-100, -500].map(activeEv), trackingStart, now).pegScore).toBe(87);
-  });
-});
-
-describe("young coin with chronic depegs", () => {
-  const now = 1_700_000_000;
-  const trackingStart = now - 30 * DAY;
-  const events = Array.from({ length: 120 }, (_, i) =>
-    makeEvent({ startedAt: trackingStart + i * 6 * 3600, endedAt: trackingStart + i * 6 * 3600 + 7200, peakDeviationBps: -350 }),
-  );
-
-  it("scores chronic depegs against the coin's actual age, not across four years", () => {
-    const { pegScore } = computePegScore(events, trackingStart, now);
+    const young = now - 30 * DAY;
+    const events = Array.from({ length: 120 }, (_, i) => makeEvent({ startedAt: young + i * 6 * 3600, endedAt: young + i * 6 * 3600 + 7200, peakDeviationBps: -350 }));
+    const { pegScore } = computePegScore(events, young, now);
     expect(pegScore).toBeLessThan(80);
     expect(computePegScore(events, now - 4 * 365.25 * DAY, now).pegScore!).toBeGreaterThan(pegScore! + 15);
   });
 });
 
 describe("computeRecentPegStats", () => {
-  it("requires a past tracking anchor", () => {
+  it("enforces anchor bounds, window clipping, old unresolved, future starts, crossings, and false positives", () => {
     for (const anchor of [null, NOW, NOW + DAY]) expect(computeRecentPegStats([], anchor, NOW)).toBeNull();
-  });
-
-  it("excludes boundary-ended incidents but clips straddling time to the recent window", () => {
     const boundary = NOW - 90 * DAY;
-    const ended = makeEvent({ startedAt: boundary - DAY, endedAt: boundary, peakDeviationBps: -9000 });
-    const straddling = makeEvent({ startedAt: boundary - DAY, endedAt: boundary + DAY, peakDeviationBps: -200 });
-    const result = computeRecentPegStats([ended, straddling], boundary - 30 * DAY, NOW);
-    expect(result).toMatchObject({ observedDays: 90, coverageLimited: false, incidentCount: 1, thresholdCrossingCount: 1, worstDeviationBps: -200 });
-    expect(result!.pegPct).toBeCloseTo(98.8888888889);
-  });
-
-  it("keeps an old unresolved event out of the recent census when its only admitted hour predates it", () => {
-    const start = NOW - 180 * DAY;
-    const event = makeEvent({ startedAt: start, peakDeviationBps: -500, constituentEventCount: 2, admittedCoverage: [{ fromSec: start, toSec: start + 3600 }] });
-    expect(computeRecentPegStats([event], start, NOW)).toMatchObject({ observedDays: 0, coverageLimited: true, pegPct: null, incidentCount: 0, thresholdCrossingCount: 0, worstDeviationBps: null });
-    expect(computePegScore([event], start, NOW)).toMatchObject({ eventCount: 1, activeDepeg: true, worstDeviationBps: -500 });
-  });
-
-  it("ignores future-start incidents in both score and recent summaries", () => {
-    const event = makeEvent({ startedAt: NOW + 1, peakDeviationBps: -9000 });
-    expect(computeRecentPegStats([event], NOW - 90 * DAY, NOW)).toEqual(computeRecentPegStats([], NOW - 90 * DAY, NOW));
-    expect(computePegScore([event], NOW - 90 * DAY, NOW)).toEqual(computePegScore([], NOW - 90 * DAY, NOW));
-  });
-
-  it("counts one crossing for absent or zero constituent counts", () => {
-    const event = makeEvent({ startedAt: NOW - DAY, endedAt: NOW, peakDeviationBps: -200 });
-    expect(computeRecentPegStats([event, { ...event, constituentEventCount: 0 }], NOW - 90 * DAY, NOW)).toMatchObject({ incidentCount: 2, thresholdCrossingCount: 2 });
-  });
-
-  it("uses only observed coverage and exposes grouped threshold crossings", () => {
+    const clipped = computeRecentPegStats([
+      makeEvent({ startedAt: boundary - DAY, endedAt: boundary, peakDeviationBps: -9000 }),
+      makeEvent({ startedAt: boundary - DAY, endedAt: boundary + DAY, peakDeviationBps: -200 }),
+    ], boundary - 30 * DAY, NOW)!;
+    expect(clipped).toMatchObject({ observedDays: 90, coverageLimited: false, incidentCount: 1, thresholdCrossingCount: 1, worstDeviationBps: -200 });
+    expect(clipped.pegPct).toBeCloseTo(98.8888888889);
+    const oldStart = NOW - 180 * DAY;
+    const oldEv = makeEvent({ startedAt: oldStart, peakDeviationBps: -500, constituentEventCount: 2, admittedCoverage: [{ fromSec: oldStart, toSec: oldStart + 3600 }] });
+    expect(computeRecentPegStats([oldEv], oldStart, NOW)).toMatchObject({ observedDays: 0, coverageLimited: true, pegPct: null, incidentCount: 0, thresholdCrossingCount: 0, worstDeviationBps: null });
+    expect(computePegScore([oldEv], oldStart, NOW)).toMatchObject({ eventCount: 1, activeDepeg: true, worstDeviationBps: -500 });
+    const future = makeEvent({ startedAt: NOW + 1, peakDeviationBps: -9000 });
+    expect(computeRecentPegStats([future], boundary, NOW)).toEqual(computeRecentPegStats([], boundary, NOW));
+    expect(computePegScore([future], boundary, NOW)).toEqual(computePegScore([], boundary, NOW));
+    const single = makeEvent({ startedAt: NOW - DAY, endedAt: NOW, peakDeviationBps: -200 });
+    expect(computeRecentPegStats([single, { ...single, constituentEventCount: 0 }], boundary, NOW)).toMatchObject({ incidentCount: 2, thresholdCrossingCount: 2 });
     expect(computeRecentPegStats([makeEvent({ startedAt: NOW - 10 * DAY, endedAt: NOW - 8 * DAY, peakDeviationBps: -220, constituentEventCount: 4 })], NOW - 20 * DAY, NOW)).toMatchObject({ windowDays: 90, observedDays: 20, coverageLimited: true, pegPct: 90, incidentCount: 1, thresholdCrossingCount: 4, worstDeviationBps: -220 });
-  });
-
-  it("excludes audited false positives from the recent window", () => {
-    expect(computeRecentPegStats([makeEvent({ startedAt: NOW - 5 * DAY, endedAt: NOW - 4 * DAY, peakDeviationBps: -500, provenance: { auditVerdict: "false_positive" } })], NOW - 90 * DAY, NOW)).toMatchObject({ pegPct: 100, incidentCount: 0, thresholdCrossingCount: 0 });
+    expect(computeRecentPegStats([makeEvent({ startedAt: NOW - 5 * DAY, endedAt: NOW - 4 * DAY, peakDeviationBps: -500, provenance: { auditVerdict: "false_positive" } })], boundary, NOW)).toMatchObject({ pegPct: 100, incidentCount: 0, thresholdCrossingCount: 0 });
   });
 });
 
@@ -594,89 +518,87 @@ it("withholds legacy onset admission when the opening fragment peak is unavailab
 
 describe("mergeDepegSeconds", () => {
   it.each([
-    ["returns 0 for no events", [], 0, 1000, 0],
-    ["computes duration of a single resolved event", [[100, 500]], 0, 1000, 400],
-    ["sums non-overlapping intervals", [[100, 200], [400, 500]], 0, 1000, 200],
-    ["merges overlapping intervals", [[100, 400], [300, 600]], 0, 1000, 500],
-    ["merges adjacent intervals", [[100, 300], [300, 500]], 0, 1000, 400],
-    ["handles fully nested intervals", [[100, 600], [200, 400]], 0, 1000, 500],
-    ["merges multiple overlapping intervals out of order", [[500, 700], [100, 300], [250, 550]], 0, 1000, 600],
-    ["clamps events to window boundaries", [[50, 300]], 100, 1000, 200],
-    ["filters intervals that end before the window", [[10, 50]], 100, 1000, 0],
-    ["does not invent the end of an uninstrumented active interval", [[800, null]], 0, 1000, 0],
-  ] as [string, [number, number | null][], number, number, number][])("%s", (_name, pairs, windowStart, now, expected) => {
-    expect(mergeDepegSeconds(pairs.map(([startedAt, endedAt]) => ({ startedAt, endedAt })) as never, windowStart, now)).toBe(expected);
+    ["empty", [], 0, 1000, 0], ["single", [[100, 500]], 0, 1000, 400], ["disjoint", [[100, 200], [400, 500]], 0, 1000, 200],
+    ["overlap", [[100, 400], [300, 600]], 0, 1000, 500], ["adjacent", [[100, 300], [300, 500]], 0, 1000, 400],
+    ["nested", [[100, 600], [200, 400]], 0, 1000, 500], ["unsorted", [[500, 700], [100, 300], [250, 550]], 0, 1000, 600],
+    ["clamped", [[50, 300]], 100, 1000, 200], ["before", [[10, 50]], 100, 1000, 0], ["open", [[800, null]], 0, 1000, 0],
+  ] as [string, [number, number | null][], number, number, number][])("%s", (_n, pairs, ws, now, exp) => {
+    expect(mergeDepegSeconds(pairs.map(([startedAt, endedAt]) => ({ startedAt, endedAt })) as never, ws, now)).toBe(exp);
   });
 });
 
 describe("worstDeviation", () => {
   it.each([
-    ["returns null for empty array", [], null],
-    ["returns the signed value for a single event", [-350], -350],
-    ["returns the event with the largest absolute negative deviation", [-200, -500, -100], -500],
-    ["returns the event with the largest absolute positive deviation", [200, 600, -100], 600],
-    ["compares absolute values across signs", [300, -400], -400],
-    ["keeps the first signed value when absolute values tie", [-100, 100], -100],
-  ] as [string, number[], number | null][])("%s", (_name, peaks, expected) => {
-    expect(worstDeviation(peaks.map((peakDeviationBps) => ({ peakDeviationBps })) as never)).toBe(expected);
+    ["empty", [], null], ["single", [-350], -350], ["neg", [-200, -500, -100], -500],
+    ["pos", [200, 600, -100], 600], ["mixed", [300, -400], -400], ["tie", [-100, 100], -100],
+  ] as [string, number[], number | null][])("%s", (_n, peaks, exp) => {
+    expect(worstDeviation(peaks.map((peakDeviationBps) => ({ peakDeviationBps })) as never)).toBe(exp);
   });
 });
 
 describe("medianOfRounded", () => {
   it.each([
-    { name: "empty cohort", values: [], expected: null },
-    { name: "no finite observations", values: [NaN, Infinity, -Infinity], expected: null },
-    { name: "observed parity", values: [0], expected: 0 },
-    { name: "odd cohort", values: [30.8, 10.2, 20.6], expected: 21 },
-    { name: "even cohort", values: [10, 21], expected: 16 },
-  ])("preserves absence and rounds the median for $name", ({ values, expected }) => {
-    expect(medianOfRounded(values)).toBe(expected);
-  });
+    ["empty", [], null], ["non-finite", [NaN, Infinity, -Infinity], null], ["zero", [0], 0], ["odd", [30.8, 10.2, 20.6], 21], ["even", [10, 21], 16],
+  ] as [string, number[], number | null][])("%s", (_n, values, exp) => expect(medianOfRounded(values)).toBe(exp));
 });
 
 const openEvent = (priceCoverage: DepegPriceCoverage) => makeEvent({ peakDeviationBps: -2000, startedAt: 0, priceCoverage });
 
 describe("three-state trusted price coverage", () => {
-  it("counts confirmed at-par time as known without bridging the state boundary or a blind run", () => {
-    let coverage = advanceDepegPriceCoverage(null, 0, "trusted-off-peg");
-    coverage = advanceDepegPriceCoverage(coverage, 600, "trusted-off-peg");
-    coverage = advanceDepegPriceCoverage(coverage, 900, "trusted-at-par");
-    coverage = advanceDepegPriceCoverage(coverage, 1500, "trusted-at-par");
-    const recovered = openEvent(coverage);
-    expect(coverage.lastTrustedObservationAt).toBe(1500);
-    expect(coverage.gapStartedAt).toBe(900);
-    expect(mergeDepegSeconds([recovered], 0, 1500)).toBe(600);
-    expect(mergeUnknownDepegSeconds([recovered], 0, 1500)).toBe(300);
-    expect(computePegScore([recovered], 0, 1500).pegPct).toBe(50);
-    expect(hasCurrentTrustedDepegObservation(recovered, 1500)).toBe(false);
-
-    coverage = advanceDepegPriceCoverage(coverage, 1800, "blind");
-    expect(coverage.lastTrustedObservationAt).toBe(1500);
-    coverage = advanceDepegPriceCoverage(coverage, 2100, "trusted-at-par");
-    coverage = advanceDepegPriceCoverage(coverage, 2700, "trusted-at-par");
-    const resumed = openEvent(coverage);
-    expect(mergeDepegSeconds([resumed], 0, 2700)).toBe(600);
-    expect(mergeUnknownDepegSeconds([resumed], 0, 2700)).toBe(900);
-    expect(computePegScore([resumed], 0, 2700).pegPct).toBeCloseTo(100 * (1 - 600 / 1800));
+  it("counts confirmed at-par time as known without bridging transitions or blind runs", () => {
+    let cov = advanceDepegPriceCoverage(null, 0, "trusted-off-peg");
+    for (const [t, k] of [[600, "trusted-off-peg"], [900, "trusted-at-par"], [1500, "trusted-at-par"]] as const) cov = advanceDepegPriceCoverage(cov, t, k);
+    const rec = openEvent(cov);
+    expect([cov.lastTrustedObservationAt, cov.gapStartedAt, mergeDepegSeconds([rec], 0, 1500), mergeUnknownDepegSeconds([rec], 0, 1500), computePegScore([rec], 0, 1500).pegPct, hasCurrentTrustedDepegObservation(rec, 1500)]).toEqual([1500, 900, 600, 300, 50, false]);
+    for (const [t, k] of [[1800, "blind"], [2100, "trusted-at-par"], [2700, "trusted-at-par"]] as const) cov = advanceDepegPriceCoverage(cov, t, k);
+    const res = openEvent(cov);
+    expect([mergeDepegSeconds([res], 0, 2700), mergeUnknownDepegSeconds([res], 0, 2700)]).toEqual([600, 900]);
+    expect(computePegScore([res], 0, 2700).pegPct).toBeCloseTo(100 * (1 - 600 / 1800));
   });
 
-  it("preserves a newer blind gap when an older trusted quote arrives", () => {
-    const trusted = advanceDepegPriceCoverage(null, 11_959, "trusted-off-peg");
-    const blind = advanceDepegPriceCoverage(trusted, 12_915, "blind");
+  it("preserves a newer blind gap on older trusted quotes and enforces the 1200s at-par boundary", () => {
+    const blind = advanceDepegPriceCoverage(advanceDepegPriceCoverage(null, 11_959, "trusted-off-peg"), 12_915, "blind");
     expect(advanceDepegPriceCoverage(blind, 12_306, "trusted-off-peg")).toEqual(blind);
-    expect(advanceDepegPriceCoverage(blind, 12_915, "trusted-off-peg")).toMatchObject({
-      gapStartedAt: null, lastTrustedObservationAt: 12_915, intervals: [[11_959, 11_959], [12_915, 12_915]],
-    });
+    expect(advanceDepegPriceCoverage(blind, 12_915, "trusted-off-peg")).toMatchObject({ gapStartedAt: null, lastTrustedObservationAt: 12_915, intervals: [[11_959, 11_959], [12_915, 12_915]] });
+    let cov = advanceDepegPriceCoverage(null, 0, "trusted-at-par");
+    cov = advanceDepegPriceCoverage(advanceDepegPriceCoverage(cov, 1200, "trusted-at-par"), 2401, "trusted-at-par");
+    const ev = openEvent(cov);
+    expect(cov.atParIntervals).toEqual([[0, 1200], [2401, 2401]]);
+    expect([mergeDepegSeconds([ev], 0, 2401), mergeUnknownDepegSeconds([ev], 0, 2401), computePegScore([ev], 0, 2401).pegPct]).toEqual([0, 1201, 100]);
+  });
+});
+
+describe("blind-open live-off-peg corroboration (D11)", () => {
+  const clock = sec("2026-12-24T14:00:00Z"), start = clock - 365 * DAY, openAt = clock - 60 * DAY;
+  const blindEv = (over: Partial<DepegEvent> = {}): DepegEvent => makeEvent({
+    startedAt: openAt, endedAt: null, direction: "below", peakDeviationBps: -1200,
+    priceCoverage: { intervals: [[openAt, openAt]], lastTrustedObservationAt: openAt, gapStartedAt: openAt + 900, lastObservationKind: "blind" }, ...over,
   });
 
-  it("extends at-par coverage at the 1200-second boundary but not across a 1201-second gap", () => {
-    let coverage = advanceDepegPriceCoverage(null, 0, "trusted-at-par");
-    coverage = advanceDepegPriceCoverage(coverage, 1200, "trusted-at-par");
-    coverage = advanceDepegPriceCoverage(coverage, 2401, "trusted-at-par");
-    const event = openEvent(coverage);
-    expect(coverage.atParIntervals).toEqual([[0, 1200], [2401, 2401]]);
-    expect(mergeDepegSeconds([event], 0, 2401)).toBe(0);
-    expect(mergeUnknownDepegSeconds([event], 0, 2401)).toBe(1201);
-    expect(computePegScore([event], 0, 2401).pegPct).toBe(100);
+  it("penalizes blind open events only while live primary stays off peg in same direction", () => {
+    const ev = blindEv(), base = computePegScore([ev], start, clock, "USD"), off = computePegScore([ev], start, clock, "USD", -1500);
+    expect(base).toMatchObject({ pegScore: 100, pegPct: 100, unknownCoverageSeconds: 60 * DAY });
+    expect(off.unknownCoverageSeconds).toBe(0);
+    expect(off.pegPct!).toBeCloseTo(100 * (1 - 60 / 365), 4);
+    expect(off.pegScore!).toBeLessThan(65);
+    expect(computePremiumWeightedPegScore([ev], start, clock, 0.25, "USD", -1500)).toBe(off.pegScore);
+    expect(computeRecentPegStats([ev], start, clock, "USD", -1500)!.pegPct!).toBeCloseTo(100 * (1 - 60 / 90), 4);
+    expect(computeKeptPenaltyPegScore([ev], start, clock, 0.25, "USD", undefined, -1500)).toBeNull();
+    for (const dev of [-50, 0, 29, 300, null, undefined, NaN]) expect(computePegScore([ev], start, clock, "USD", dev)).toEqual(base);
+    expect(computePegScore([blindEv({ admittedCoverage: [] })], start, clock, "USD", -1500).pegScore).toBe(100);
+    expect(computePegScore([blindEv({ priceCoverage: { intervals: [[openAt, openAt]], atParIntervals: [[clock - 60, clock - 60]], lastTrustedObservationAt: clock - 60, gapStartedAt: openAt + 900, lastObservationKind: "trusted-at-par" } })], start, clock, "USD", -1500).pegScore).toBe(100);
+    const atPar = blindEv({ priceCoverage: { intervals: [[openAt, openAt]], atParIntervals: [[openAt + 10 * DAY, openAt + 20 * DAY]], lastTrustedObservationAt: openAt + 20 * DAY, gapStartedAt: openAt + 20 * DAY + 900, lastObservationKind: "blind" } });
+    expect(computePegScore([atPar], start, clock, "USD", -1500).pegPct!).toBeCloseTo(100 * (1 - 50 / 365), 4);
+  });
+
+  it("applies non-USD threshold and low-confidence severity on sustained-single-source events", () => {
+    const ars = blindEv({ pegType: "peggedARS", peakDeviationBps: -612 });
+    expect(computePegScore([ars], start, clock, "ARS", -149).pegScore).toBe(100);
+    expect(computePegScore([ars], start, clock, "ARS", -730).pegScore!).toBeLessThan(80);
+    const sus = blindEv({ confirmationSources: "temporal:24h+sustained-single-source", priceCoverage: { intervals: [], lastTrustedObservationAt: null, gapStartedAt: openAt, lastObservationKind: "blind" } });
+    const low = computePegScore([sus], start, clock, "USD", -1200);
+    expect(low.lowConfidenceEventCount).toBe(1);
+    expect(low.severityScore).toBeGreaterThan(computePegScore([blindEv()], start, clock, "USD", -1200).severityScore);
+    expect(computePegScore([{ ...sus, provenance: { confidenceTier: "high" } }], start, clock, "USD", -1200).lowConfidenceEventCount).toBe(0);
   });
 });

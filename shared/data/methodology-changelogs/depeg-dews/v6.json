@@ -1,5 +1,19 @@
 [
   {
+    "version": "6.63",
+    "title": "Blind-open PegScore live corroboration and 24-hour sustained single-source onset",
+    "date": "2026-12-25",
+    "effectiveAt": 1798156800,
+    "summary": "Open confirmed depegs that lost secondary confirmation count their blind elapsed duration and active penalty toward PegScore while the live primary quote stays off peg in the same direction, and single-source stablecoins ($1M to $500M) staying off peg for 24 continuous hours at >=2% USD or >=3% non-USD promote unless vetoed by a qualifying $50K+ on-chain pool at par.",
+    "impact": [
+      "Blind-open PegScore (`shared/lib/peg-utils.ts`, `shared/lib/peg-score.ts`, `worker/src/lib/peg-analytics.ts`, Safety Score V9 capture/provenance): an open event that has gone blind counts its unrecovered open-session blind span (excluding confirmed at-par intervals and scheduled market closures unless severe) as observed depeg duration instead of excising it into unknown coverage, and retains its active-depeg penalty strictly while the admitted live primary quote stays past the peg trigger threshold in the same direction. Recovered, at-par, opposite-direction, and unavailable live quotes stay fail-closed with no false blind-open penalty.",
+      "24-hour sustained single-source onset (`shared/lib/depeg-config.ts`, `worker/src/cron/pending-depeg-confirmation*.ts`): mirroring the existing 24-hour sustained single-source recovery rule, USD-domain pending candidates backed by a fresh upstream-dated single-source primary with $1M to $500M circulating supply that remain continuously off peg at >=200 bps USD or >=300 bps non-USD for 24 hours promote as `temporal:24h+sustained-single-source` at reduced (`low`) severity weight. Any fresh qualifying $50K+ on-chain DEX pool trading inside the peg threshold or in the opposite direction, or any opposing secondary source or unreadable >=$1M DEX lane, vetoes promotion and extended retention.",
+      "Capital-controlled fiat FX benchmarks (`shared/lib/peg-taxonomy.ts`, `docs/depeg-detection.md`): ARS (`wARS`) and NGN (`cNGN`) remain benchmarked against official central-bank FX rates rather than parallel market rates, with parallel-market spread context preserved as disclosure."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.62",
     "title": "Keep depeg recovery active at capacity",
     "date": "2026-12-18",

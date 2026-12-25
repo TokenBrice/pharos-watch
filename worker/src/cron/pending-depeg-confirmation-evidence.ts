@@ -1,10 +1,10 @@
 import { getClockedTradedNativeQuote, independenceKey, isIndependentDexObservation, isIndependentVenue, knownPoolVenue } from "./depeg-detection/reference-policy";
 import { selectIndependentChallengerPools } from "../lib/dex-liquidity-price-lineage";
 import { normalizePegType } from "@shared/lib/peg-rates";
-import { DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD, DEX_FRESHNESS_SEC, DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { BINANCE_MARKETS } from "@shared/lib/pricing-provider-config";
 import { CIRCUIT_SOURCE, USER_AGENT } from "../lib/constants";
-import { divergingProtocolGroupsOutvote, POOL_CHALLENGE_HIGH_TVL_USD } from "../lib/price-depeg-voting-policy";
+import { divergingProtocolGroupsOutvote, POOL_CHALLENGE_HIGH_TVL_USD, POOL_CHALLENGE_MIN_TVL } from "../lib/price-depeg-voting-policy";
 import { cgHeaders, cgSimplePricePath, cgUrl } from "../lib/coingecko";
 import { recordOutcomeSafe } from "../lib/circuit-breaker";
 import {
@@ -25,6 +25,7 @@ import {
 import {
   classifyDirectionalSignal,
   deriveDepegSignal,
+  signalCrossesThreshold,
   type DepegSignal,
 } from "@shared/lib/depeg-signals";
 import type { PendingDepegState } from "../lib/depeg-pending";
@@ -258,6 +259,8 @@ export async function collectConfirmationEvidence(
     offchainPeakCandidate: args.evidence.offchainPeakCandidate,
     dexStatus: args.evidence.dexStatus,
     dexConfirmationVeto: args.evidence.dexConfirmationVeto,
+    dexRowUnreadableAtFloor: args.evidence.dexRowUnreadableAtFloor,
+    sustainedSingleSourceAtParPoolVeto: args.evidence.sustainedSingleSourceAtParPoolVeto,
     dexPeakCandidates: [...args.evidence.dexPeakCandidates],
     dexConfirmationKeys: [...args.evidence.dexConfirmationKeys],
     cexStatus: args.evidence.cexStatus,
@@ -368,6 +371,10 @@ export async function collectConfirmationEvidence(
   }
 
   const dexRow = dexPriceRows.get(row.stablecoin_id);
+  if (!isNativeOrigin && dexRow != null && dexRow.source_total_tvl >= DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD &&
+      (!isTrustedDexPriceRow(dexRow, now, "depeg") || getDexAggregateRejectionReason(dexRow, now, "depeg") != null)) {
+    evidence.dexRowUnreadableAtFloor = true;
+  }
   if (isNativeOrigin) {
     addSource(evidence.unavailableSources, "dex:usd-native-origin");
   } else if (dexRow != null && isTrustedDexPriceRow(dexRow, now, "depeg")) {
@@ -504,7 +511,8 @@ export async function collectConfirmationEvidence(
   const poolContradictFamilies = new Set<string>();
   const poolRecoverFamilies = new Set<string>();
   let poolHighTvlConfirm: PoolConfirmation | null = null;
-  const pools = poolChallengers.get(row.stablecoin_id);
+  const allPools = poolChallengers.get(row.stablecoin_id);
+  const pools = allPools?.filter((pool) => pool.tvlUsd >= POOL_CHALLENGE_MIN_TVL);
   if (isNativeOrigin) {
     addSource(evidence.unavailableSources, "pool:usd-native-origin");
   } else if (pools?.length) {
@@ -619,6 +627,62 @@ export async function collectConfirmationEvidence(
       : poolHighTvlConfirm != null
         ? [poolHighTvlConfirm]
         : [...poolConfirmGroups.values()];
+
+  if (!isNativeOrigin) {
+    const isAtParOrOpposing = (price: number): boolean => {
+      if (!Number.isFinite(price) || price <= 0) return false;
+      const sig = deriveDepegSignal(price, pegReference);
+      return sig != null && (!signalCrossesThreshold(sig, threshold) || sig.direction !== pendingState.direction);
+    };
+    let atParVeto = false;
+    for (const source of dexPriceSources.get(row.stablecoin_id) ?? []) {
+      if (
+        !Number.isFinite(source.tvl) ||
+        source.tvl < DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD ||
+        !isFreshDexPoolObservation(source.observedAt, now) ||
+        (allowsUsdObservation && !allowsUsdObservation(source.price, source.observedAt, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC))
+      ) {
+        continue;
+      }
+      if (isAtParOrOpposing(source.price)) {
+        atParVeto = true;
+        break;
+      }
+    }
+    if (!atParVeto) {
+      for (const pool of allPools ?? []) {
+        if (
+          !Number.isFinite(pool.tvlUsd) ||
+          pool.tvlUsd < DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD
+        ) {
+          continue;
+        }
+        const poolFresh = (pool.observedAt == null && pool.upstreamKeys === undefined) ||
+          isFreshDexPoolObservation(pool.observedAt, now);
+        if (!poolFresh) continue;
+        if (allowsUsdObservation && (!isFreshDexPoolObservation(pool.observedAt, now) ||
+            !allowsUsdObservation(pool.price, pool.observedAt, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC))) {
+          continue;
+        }
+        if (isAtParOrOpposing(pool.price)) {
+          atParVeto = true;
+          break;
+        }
+      }
+    }
+    if (
+      !atParVeto &&
+      dexRow != null &&
+      isTrustedDexPriceRow(dexRow, now, "depeg") &&
+      (!allowsUsdObservation || allowsUsdObservation(dexRow.dex_price_usd, dexRow.aggregateObservedAt, DEX_FRESHNESS_SEC)) &&
+      isAtParOrOpposing(dexRow.dex_price_usd)
+    ) {
+      atParVeto = true;
+    }
+    if (atParVeto) {
+      evidence.sustainedSingleSourceAtParPoolVeto = true;
+    }
+  }
 
   return evidence;
 }

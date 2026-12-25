@@ -429,10 +429,30 @@ export async function derivePegAnalyticsSnapshot(
       trackingFallbackStart,
     );
     trackingAnchorById.set(meta.id, anchor);
+
+    const clocked = options.fxReferenceObservations !== undefined;
+    const capturedPeg = asset?.currentPeg;
+    if (observation?.legacyFxReference === true) legacyFxReferenceIds.add(meta.id);
+    const needsAdmission = observation?.legacyFxReference !== true && getReferenceMarket(meta.flags.pegCurrency) !== null &&
+      (clocked || capturedPeg?.referenceAdmission !== undefined || capturedPeg?.admittedDeviationBps !== undefined);
+    const packet = needsAdmission && !clocked && capturedPeg ? capturedPeg : currentPegObservation;
+    const admission = ReferenceAdmissionSchema.safeParse("referenceAdmission" in packet ? packet.referenceAdmission : undefined);
+    const admittedDeviation = AdmittedDeviationBpsSchema.safeParse("admittedDeviationBps" in packet ? packet.admittedDeviationBps : undefined);
+    if (needsAdmission && admission.success && admission.data.decisionAtSec <= nowSec &&
+        (admission.data.status !== "admitted" || admission.data.quoteObservedAtSec === asset?.priceObservedAt)) admittedPegById.set(meta.id, {
+      admission: admission.data,
+      deviationBps: admission.data.status === "admitted" && admission.data.kind === packet.pegReference?.source && asset && isObservedPrice(asset)
+        ? admittedDeviation.data ?? null : null,
+      reference: packet.pegReference,
+    });
+
+    const projected = admittedPegById.get(meta.id);
+    const currentDeviationBps = needsAdmission ? projected?.deviationBps ?? null : packet.currentDeviationBps;
+
     const scoreResult = meta.flags.navToken
       ? { ...NULL_PEG_SCORE_RESULT }
-      : computePegScore(events, trackingStart, nowSec, meta.flags.pegCurrency);
-    const recent90d = meta.flags.navToken ? null : computeRecentPegStats(events, trackingStart, nowSec, meta.flags.pegCurrency);
+      : computePegScore(events, trackingStart, nowSec, meta.flags.pegCurrency, currentDeviationBps);
+    const recent90d = meta.flags.navToken ? null : computeRecentPegStats(events, trackingStart, nowSec, meta.flags.pegCurrency, currentDeviationBps);
     lastAffectedAtById.set(meta.id, scoreResult.lastAffectedAtSec ?? null);
     if (scoreResult.lastUncertainAffectedAtSec != null) lastUncertainAffectedAtById.set(meta.id, scoreResult.lastUncertainAffectedAtSec);
 
@@ -465,23 +485,6 @@ export async function derivePegAnalyticsSnapshot(
       }
     }
 
-    const clocked = options.fxReferenceObservations !== undefined;
-    const capturedPeg = asset?.currentPeg;
-    if (observation?.legacyFxReference === true) legacyFxReferenceIds.add(meta.id);
-    const needsAdmission = observation?.legacyFxReference !== true && getReferenceMarket(meta.flags.pegCurrency) !== null &&
-      (clocked || capturedPeg?.referenceAdmission !== undefined || capturedPeg?.admittedDeviationBps !== undefined);
-    const packet = needsAdmission && !clocked && capturedPeg ? capturedPeg : currentPegObservation;
-    const admission = ReferenceAdmissionSchema.safeParse("referenceAdmission" in packet ? packet.referenceAdmission : undefined);
-    const admittedDeviation = AdmittedDeviationBpsSchema.safeParse("admittedDeviationBps" in packet ? packet.admittedDeviationBps : undefined);
-    if (needsAdmission && admission.success && admission.data.decisionAtSec <= nowSec &&
-        (admission.data.status !== "admitted" || admission.data.quoteObservedAtSec === asset?.priceObservedAt)) admittedPegById.set(meta.id, {
-      admission: admission.data,
-      deviationBps: admission.data.status === "admitted" && admission.data.kind === packet.pegReference?.source && asset && isObservedPrice(asset)
-        ? admittedDeviation.data ?? null : null,
-      reference: packet.pegReference,
-    });
-
-    const projected = admittedPegById.get(meta.id);
     pegDataById.set(meta.id, {
       id: meta.id,
       symbol: meta.symbol,
@@ -496,7 +499,7 @@ export async function derivePegAnalyticsSnapshot(
         ...(asset.priceObservedAt === undefined || missingPriceObservedAtIds?.has(meta.id) ? {} : { priceObservedAt: asset.priceObservedAt }),
       } : {}),
       ...(asset?.nominalPriceReference ? { nominalPriceReference: asset.nominalPriceReference } : {}),
-      currentDeviationBps: needsAdmission ? projected?.deviationBps ?? null : packet.currentDeviationBps,
+      currentDeviationBps,
       ...(needsAdmission ? { admittedDeviationBps: projected?.deviationBps ?? null } : {}),
       ...(projected ? { referenceAdmission: projected.admission } : {}),
       pegReference: packet.pegReference,

@@ -3,7 +3,7 @@ import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/r
 import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { isScoredPegEvent } from "@shared/lib/peg-utils";
 import {
-  PEG_SCORE_LOOKBACK_SEC, coinTrackingStart, computeKeptPenaltyPegScore, computePremiumWeightedPegScore, getPegIncidentCoverage, lastPricedAtSec,
+  PEG_SCORE_LOOKBACK_SEC, coinTrackingStart, computeKeptPenaltyPegScore, computePegScore, computePremiumWeightedPegScore, getPegIncidentCoverage, lastPricedAtSec,
 } from "@shared/lib/peg-score";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
 import { parseDirectMetalReferences } from "./reference-evidence";
@@ -690,6 +690,18 @@ export async function buildNativeSafetyScoreV9Capture(
       referenceAdmission: parentEvidence.referenceAdmission,
       admittedDeviationBps: parentEvidence.admittedDeviationBps,
     };
+    const wrapperEvents = pegAnalytics.eventsByCoin?.get(assetId) ?? [];
+    if (row.currentDeviationBps != null && wrapperEvents.some((event) => event.endedAt === null)) {
+      const recomputed = computePegScore(wrapperEvents, row.historyCoverage?.startedAt ?? null, clockSec, row.pegCurrency, row.currentDeviationBps);
+      pegRows.set(assetId, {
+        ...row,
+        pegScore: recomputed.pegScore,
+        pegPct: recomputed.pegPct,
+        severityScore: recomputed.severityScore,
+        spreadPenalty: recomputed.spreadPenalty,
+        unknownCoverageSeconds: recomputed.unknownCoverageSeconds,
+      });
+    }
   }
   const pegDataById = Object.fromEntries(pegRows);
   // The directional peg input: the premium-weighted score the summary cannot
@@ -715,14 +727,15 @@ export async function buildNativeSafetyScoreV9Capture(
     // captured row, this capture bound the wrong window or clock for that asset,
     // so the directional score below could not be trusted either.
     const pegCurrency = pegRow.pegCurrency;
-    const recomputedLegacyPegScore = computePremiumWeightedPegScore(events, trackingStartSec, clockSec, 1, pegCurrency);
+    const liveDeviationBps = pegRow.currentDeviationBps;
+    const recomputedLegacyPegScore = computePremiumWeightedPegScore(events, trackingStartSec, clockSec, 1, pegCurrency, liveDeviationBps);
     if (recomputedLegacyPegScore !== pegRow.pegScore) {
       throw new Error(
         `Directional peg input for ${stablecoinId} recomputes peg score ${recomputedLegacyPegScore} at tracking start ${trackingStartSec}; the captured peg row reports ${pegRow.pegScore}`,
       );
     }
     directionalPegScoreById[stablecoinId] = computePremiumWeightedPegScore(
-      events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency,
+      events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency, liveDeviationBps,
     );
     const lastPricedSec = lastPricedSecById.get(stablecoinId);
     let lastPriced: Parameters<typeof computeKeptPenaltyPegScore>[5];
@@ -733,7 +746,7 @@ export async function buildNativeSafetyScoreV9Capture(
       lastPriced = { sec: lastPricedSec, events: windowEvents,
         trackingStartSec: anchor === undefined ? trackingStartSec : coinTrackingStart(windowEvents, windowStartSec, anchor) };
     }
-    const keptPenalty = computeKeptPenaltyPegScore(events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency, lastPriced);
+    const keptPenalty = computeKeptPenaltyPegScore(events, trackingStartSec, clockSec, pegPremiumWeight, pegCurrency, lastPriced, liveDeviationBps);
     if (keptPenalty) pegEvidenceById[stablecoinId] = { ...pegEvidenceById[stablecoinId], keptPenalty };
   }
   const safetyScoreV9DirectionalPeg = {

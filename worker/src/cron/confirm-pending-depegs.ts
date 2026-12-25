@@ -2,7 +2,7 @@ import { nativePegQuoteRequest } from "./depeg-detection/hydration";
 import type { FxRateState } from "../lib/fx-rate-state";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
-import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import type { PegAssetBase } from "@shared/types/price";
 import { CIRCUIT_SOURCE } from "../lib/constants";
 import { MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
@@ -88,7 +88,12 @@ export async function confirmPendingDepegs(
   const { dexPriceRows, dexPriceSources } = await loadDexPrices(db, now, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC);
 
   throwIfAborted(signal);
-  const poolChallengers = await loadDexPoolChallengers(db, POOL_CHALLENGE_MIN_TVL, DEX_FRESHNESS_SEC, now);
+  const poolChallengers = await loadDexPoolChallengers(
+    db,
+    Math.min(POOL_CHALLENGE_MIN_TVL, DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD),
+    DEX_FRESHNESS_SEC,
+    now,
+  );
 
   throwIfAborted(signal);
   const openEvents = await db

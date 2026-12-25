@@ -6,7 +6,7 @@ Two-stage depeg detection pipeline for stablecoins. Stage 1 runs every 15 minute
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-detection -->`v6.62`<!-- GENERATED-END: methodology-version-depeg-detection -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-detection -->`v6.63`<!-- GENERATED-END: methodology-version-depeg-detection -->
 - **Runtime/version source:** `shared/lib/methodology-versions/registry.ts`
 - **Public changelog route:** `/methodology/depeg-changelog/`
 - **Structured changelog:** `shared/data/methodology-changelogs/depeg-dews/`
@@ -43,6 +43,11 @@ Confirmed events feed DDR's canonical incidents and immutable public forecasts o
 | `DEPEG_DEX_PROTOCOL_CORROBORATION_MIN` | 2 protocol groups | Aggregate DEX corroboration minimum; per-source evidence uses `DEX_PROTOCOL_SOURCE_FRESHNESS_SEC` (35 min), distinct from the aggregate row's 75 min |
 | `POOL_CHALLENGE_CONFIRM_MIN` | 2 protocol/source-family groups | Challenger group minimum; pools require `POOL_CHALLENGE_MIN_TVL` ($100k). Confirming/diverging groups must match or outnumber opposing/recovery groups, except the recovery high-TVL veto below |
 | `POOL_CHALLENGE_HIGH_TVL_USD` | $5,000,000 | Pending confirmation: replaces the second-group minimum but not the opposing vote. Live recovery: a single qualifying pool vetoes directly |
+| `DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC` | 86,400 (24 h) | Continuous in-band single-source primary window required to retire an uncorroborated open USD-domain event |
+| `DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC` | 86,400 (24 h) | Continuous off-peg single-source primary window required to promote an uncorroborated $1M–$500M onset |
+| `DEPEG_SUSTAINED_SINGLE_SOURCE_THRESHOLD_BPS` / `_NON_USD` | 200 / 300 bps | Minimum deviation (2% USD / 3% non-USD) required across the 24-hour sustained single-source onset window |
+| `DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD` | $500,000,000 | Supply ceiling for 24-hour sustained single-source onset promotion (larger coins require multi-source confirmation) |
+| `DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD` | $50,000 | Minimum TVL for a fresh on-chain DEX pool trading inside threshold or opposite direction to veto sustained single-source onset |
 | `DEPEG_LONG_RUNNING_AGE_DAYS` | 30 days | Canonical onset age past which an open confirmed incident classifies as long-running unless re-escalated |
 | `DEPEG_REESCALATION_MIN_STEP_BPS` / `MAX_STEP_BPS` / `STEP_RATIO` | 250 / 1,500 bps / 25% | Upward-ratcheting step above the Day-30-seeded anchor required to re-escalate a `>30d` open incident |
 | `DEPEG_REESCALATION_CONFIRM_MIN_AGE_SEC` | 900 (15 min) | Minimum separation between two consecutive trusted primary/native qualifying observations to confirm re-escalation |
@@ -121,7 +126,7 @@ Validation gates (skip if any fail):
 - Price valid: observed, finite and > 0
 - Supply >= $1M (via `getCirculatingRawOrNull()`) for live event recording. Observed sub-floor supply, including zero, closes existing rows as `coverage-lost-supply` with `recovery_price = NULL`; unavailable supply keeps the lifecycle open and records blind coverage
 - Peg reference valid: finite and > 0
-- Non-USD fiat peg references use the live FX rate whenever it is available; a fiat peer median is only a fallback and needs at least 3 live contributors. Commodity references may use a peer median only once at least 3 live same-metal contributors are admitted, otherwise they use a direct spot rate when available and fail closed without one. A 1- or 2-coin gold/silver median never anchors deviation
+- Non-USD fiat peg references use the live FX rate whenever it is available; a fiat peer median is only a fallback and needs at least 3 live contributors. Capital-controlled fiat pegs (`ARS`, `NGN`) remain benchmarked against official central-bank FX rates rather than parallel or crypto-dollar rates; parallel-market spread disclosures live in `OFFICIAL_FX_PARALLEL_MARKET_DISCLOSURES` (`shared/lib/peg-taxonomy.ts`). Commodity references may use a peer median only once at least 3 live same-metal contributors are admitted, otherwise they use a direct spot rate when available and fail closed without one. A 1- or 2-coin gold/silver median never anchors deviation
 - FX and bullion lifecycle decisions follow [reference admission and calibration](#reference-admission-and-calibration). A held quote supplies no onset, peak, direction or recovery update. Candidate and open-event canaries can exempt a matching scheduled hold during its evidence budget. A candidate already stalled, or an event already blind at closure onset, remains actionable.
 - Floating `VAR`/`OTHER` pegs have no authoritative reference — their peer median is another coin's level, not a peg — so signal derivation fails closed and they cannot open or mutate live depeg state
 - Supported non-USD fiat pegs with reliable CoinGecko native pairs also consult a fresh native-currency quote before mutating live state; a native quote inside the recovery band or pointing the other way vetoes the derived USD/FX onset for that cycle, while a threshold-crossing native quote can initiate a pending candidate when the primary USD-vs-reference path is still inside threshold
@@ -295,6 +300,7 @@ Age checks:
 | Full 15 minutes beyond the trigger threshold | native-origin candidate plus a fresh non-CoinGecko canonical USD family normalized through authoritative FX, both beyond threshold in the same direction | none decisive | PROMOTE |
 | Full 15 minutes beyond the trigger threshold | native-origin candidate only | normalized independent canonical price is at peg or points in the opposite direction | REJECT |
 | Full 15 minutes | only soft off-chain evidence on a `low-confidence` row | none | Keep pending; require CEX, aggregate DEX, or pool confirmation |
+| Full 24 hours continuously at `>=200 bps` USD / `>=300 bps` non-USD | fresh upstream-dated `single-source` primary on a `$1M–$500M` USD-domain coin | none (vetoed by any fresh `$50K+` on-chain DEX pool inside threshold or opposite direction, unreadable `>=$1M` DEX lane, or opposing secondary source) | PROMOTE (`temporal:24h+sustained-single-source`, low severity weight, blind coverage) |
 | At least 15 minutes | any | decisive opposing evidence with no same-direction rescue | REJECT under the safeguards below |
 | any | none | none | Keep pending until dynamic expiry, then expire or record `unconfirmed-severe` |
 
@@ -304,7 +310,7 @@ The event can start at the episode’s first quote clock when that clock follows
 
 Native-currency confirmers on USD-origin candidates normalize their price by multiplying the native quote (reference 1) by the candidate's admitted USD peg reference before peak selection; native-origin candidates retain native prices and reference 1. Pool peak candidates are exposed and consumed only when the pool confirmation policy accepts them, so rejected minority pools cannot deepen a primary-led promotion or supply uncredited event peaks.
 
-Pending rows that pass the 45-minute base expiry but still have same-direction primary evidence, unavailable sources, or open confirmation circuits remain pending until their final dynamic limit. Rows that exceed that final limit are deleted with a recorded pending outcome; extreme-move expiries use `unconfirmed-severe` instead of the generic `expired` label.
+Pending rows that pass the 45-minute base expiry but still have same-direction primary evidence, unavailable sources, or open confirmation circuits remain pending until their final dynamic limit. Eligible sustained single-source onset candidates (`$1M–$500M`, fresh upstream-dated `single-source` primary, continuous `>=200 bps` USD / `>=300 bps` non-USD with no opposing source or `$50K+` at-par DEX pool veto) retain their pending row through the 24-hour window (`DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC + DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC`). Rows that exceed their final limit are deleted with a recorded pending outcome; extreme-move expiries use `unconfirmed-severe` instead of the generic `expired` label.
 
 ## Event Lifecycle
 
@@ -436,14 +442,25 @@ Detection contributes eligible episodes, observed price intervals and audit prov
 - The 90-day companion starts at the later of its window boundary or tracking
   anchor and reports observed days, incidents, threshold crossings, peg percentage
   and coverage limitation under the same audit exclusions.
-- The current-depeg penalty needs, beside an open event, a trusted off-peg
-  observation, no explicit gap and age ≤1200 s. Observed peaks count for
-  severity/spread without current coverage. Safety alone keeps the last penalty
-  until a trusted price returns; one in the deadband past par is blind and does
-  not end it. A fresh legacy observation during a reference-market closure
-  qualifies at the ±2,500 bps severe band. Recorded legacy severe off-peg
-  intervals count as off-peg and observed time through the closure; blind spans do
-  not. An admitted-coverage ledger, even empty, takes precedence.
+- The current-depeg penalty needs, beside an open event, either a trusted off-peg
+  observation (no explicit gap and age ≤1200 s), a valid closed-market reference hold,
+  or — when an open event has gone blind (and is not explicitly excluded by empty
+  `admittedCoverage` or a fresh trusted at-par observation) — an admitted live primary
+  quote that remains past the trigger threshold in the same direction as the event's
+  direction and peak sign. Under that live-off-peg blind corroboration, the event's
+  open-session blind span (excluding confirmed `atParIntervals` and scheduled closures
+  unless severe) counts as observed depeg duration instead of being excised into
+  `unknownCoverageSeconds`, and its active penalty applies. When the live primary quote
+  is back inside threshold, opposite direction, or unavailable, the blind open event
+  stays fail-closed without penalty. Observed peaks count for severity/spread without
+  current coverage; events promoted via `temporal:24h+sustained-single-source` receive
+  low-confidence (`0.5x`) severity weight unless overridden by explicit provenance.
+  Safety alone keeps the last penalty when unpriced until a trusted price returns; one
+  in the deadband past par is blind and does not end it. A fresh legacy observation
+  during a reference-market closure qualifies at the ±2,500 bps severe band. Recorded
+  legacy severe off-peg intervals count as off-peg and observed time through the
+  closure; blind spans do not. An admitted-coverage ledger, even empty, takes
+  precedence.
 - Since v6.49 `/api/peg-summary` publishes `pegScore`, `pegPct` and `recent90d`
   as null on a row with `currentPriceUnavailable: true` (no price row, a rejected
   price, or a nominal-only reference such as `protocol-par`), which names the reason,

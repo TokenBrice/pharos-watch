@@ -442,6 +442,7 @@ export interface BuildSafetyScoreV9PegProvenanceSummaryInput {
   clockSec: number;
   expectedLegacyInclusive: SafetyScoreV9PegScoreProjection;
   pegCurrency?: string;
+  liveDeviationBps?: number | null;
 }
 
 export interface CaptureSafetyScoreV9PegProvenanceInput {
@@ -770,6 +771,7 @@ export function buildSafetyScoreV9PegProvenanceSummary(
     effectiveTrackingStartSec,
     clockSec,
     input.pegCurrency,
+    input.liveDeviationBps,
   );
   assertLegacyInclusiveMatch(
     assetId,
@@ -785,6 +787,7 @@ export function buildSafetyScoreV9PegProvenanceSummary(
     effectiveTrackingStartSec,
     clockSec,
     input.pegCurrency,
+    input.liveDeviationBps,
   );
 
   const eventSetSha256 = domainDigest(EVENT_SET_DIGEST_DOMAIN, {
@@ -855,6 +858,7 @@ export function captureSafetyScoreV9PegProvenanceById(
       trackingStartSec: pegSummary.historyCoverage?.startedAt ?? null,
       clockSec,
       pegCurrency: pegSummary.pegCurrency,
+      liveDeviationBps: pegSummary.currentDeviationBps,
       expectedLegacyInclusive: projectSafetyScoreV9PegScoreResult(pegSummary),
     });
   }
