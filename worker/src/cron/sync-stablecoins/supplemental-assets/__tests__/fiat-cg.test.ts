@@ -182,19 +182,25 @@ describe("fetchFiatCoinGeckoTokens", () => {
     expect(await readHbd(1_000)).toMatchObject({ circulating: {}, supplySource: "onchain-supply-withheld" });
   });
 
-  it("retains the original native supply clock through bounded restoration and then expires it", async () => {
-    const previous = await readHbd(1_000, { price: 1, priceObservedAt: observedAt });
-    const previousById = new Map([[hbd.id, previous]]);
-    const restored = restoreMissingTrackedAssets([], previousById, nowSec);
-    expect(restored.assets.find((asset) => asset.id === hbd.id)).toMatchObject({
-      circulating: { peggedUSD: 1_000 }, supplyObservedAt: nowSec - 30, supplyRestored: true,
-    });
-    const expired = restoreMissingTrackedAssets([], previousById, nowSec + 7 * 86_400);
-    expect(expired.droppedIds).toContain(hbd.id);
-    expect(expired.assets.some((asset) => asset.id === hbd.id)).toBe(false);
+  it("carries HBD at the newest published price for seven days, then keeps the row without a supply", async () => {
+    const previous = { ...await readHbd(1_000, { price: 0.9, priceObservedAt: observedAt }), price: 0.8, priceObservedAt: nowSec };
+    const restore = (row: object, at = nowSec) => {
+      const { assets, droppedIds } = restoreMissingTrackedAssets([], new Map([[hbd.id, { ...previous, ...row }]]), at);
+      expect(droppedIds).not.toContain(hbd.id);
+      return assets.find(({ id }) => id === hbd.id);
+    };
+    const carried = { circulating: { peggedUSD: 800 }, valuationPriceUsd: 0.8, valuationObservedAtSec: nowSec, supplyObservedAt: observedAt, supplyRestored: true };
+    expect(restore({})).toMatchObject(carried);
+    expect(restore({ ...carried, price: null }, nowSec + 6 * 86_400)).toMatchObject(carried);
+    const unavailable = { price: null, circulating: {}, supplySource: "onchain-supply-withheld" };
+    expect(restore({}, nowSec + 7 * 86_400)).toMatchObject(unavailable);
+    // The undated $1 of rows from before Pricing 7.72 is no market price.
+    const nominal = { price: null, circulating: { peggedUSD: 1_000 }, valuationPriceUsd: 1, valuationObservedAtSec: undefined };
+    expect(restore(nominal)).toMatchObject(unavailable);
+    expect(restore({ ...nominal, price: 0.8 })).toMatchObject(carried);
   });
 
-  it("withholds HBD on a native read failure even when CoinGecko reports a positive cap", async () => {
+  it("withholds HBD on a native read failure despite a CoinGecko cap", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       expect(await readHbd(null)).toBeUndefined();
