@@ -113,14 +113,15 @@ function MobilePulseKpiGrid(): React.JSX.Element {
   }, [nextExpiryAtMs, pulseObservedAtSec, refetchSnapshot]);
 
   // An earlier lead or horizon expiry can own the timer above. Peg health still expires on
-  // time when that revalidation fails or returns the same snapshot.
+  // time and stays withheld until a post-boundary observation arrives.
   const pegReferenceExpiryAtMs = pulse?.pegHealth?.referenceExpiryAtMs ?? null;
+  const [crossedPegExpiryAtMs, setCrossedPegExpiryAtMs] = useState<number | null>(null);
   useEffect(() => {
     if (pegReferenceExpiryAtMs == null) return;
-    const timer = setTimeout(
-      () => setExpiryClockMs((clockMs) => Math.max(clockMs, Date.now())),
-      Math.min(Math.max(0, pegReferenceExpiryAtMs - Date.now()), 2_147_483_647),
-    );
+    const timer = setTimeout(() => {
+      setExpiryClockMs((clockMs) => Math.max(clockMs, Date.now()));
+      setCrossedPegExpiryAtMs((prev) => (prev == null ? pegReferenceExpiryAtMs : Math.max(prev, pegReferenceExpiryAtMs)));
+    }, Math.min(Math.max(0, pegReferenceExpiryAtMs - Date.now()), 2_147_483_647));
     return () => clearTimeout(timer);
   }, [pegReferenceExpiryAtMs]);
 
@@ -161,10 +162,12 @@ function MobilePulseKpiGrid(): React.JSX.Element {
   const hasOpenIncidents = activeDepegs?.hasOpenIncidents ?? false;
 
   // Every peg-health figure depends on the same references, so expiry withholds the whole
-  // tile until a snapshot with a later expiry arrives.
-  const pegHealth = pegReferenceExpiryAtMs != null && nowMs >= pegReferenceExpiryAtMs
-    ? null
-    : (pulse?.pegHealth ?? null);
+  // tile until an unexpired observation at or after the crossed boundary arrives.
+  const observedAtMs = pulseObservedAtSec != null ? pulseObservedAtSec * 1000 : null;
+  const pegHealthExpired =
+    (pegReferenceExpiryAtMs != null && nowMs >= pegReferenceExpiryAtMs)
+    || (crossedPegExpiryAtMs != null && (observedAtMs == null || observedAtMs < crossedPegExpiryAtMs));
+  const pegHealth = pegHealthExpired ? null : (pulse?.pegHealth ?? null);
   const pegBuckets = pegHealth?.buckets;
   const pegBucketTotal = pegBuckets
     ? pegBuckets.healthy + pegBuckets.mild + pegBuckets.moderate + pegBuckets.severe
