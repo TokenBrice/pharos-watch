@@ -109,7 +109,7 @@ export interface YouvesTezosState {
   collateralTokens: Record<YouvesEngineConfig["assetKey"], number>;
   /** The XTZ/tzBTC pool one SIRS is a share of, in whole XTZ and tzBTC. */
   sirsPool: { xtz: number; tzbtc: number; lpSupply: number };
-  prices: Record<"xtz" | "tzbtc" | "usdt" | "uusd", number>;
+  prices: Record<"xtz" | "tzbtc" | "usdt", number> & { uusd?: number };
 }
 
 /** Adapts a complete pinned census into the adapter result; exported for tests. */
@@ -135,12 +135,14 @@ export function adaptYouvesTezosState(state: YouvesTezosState): AdapterResult {
     throw new Error(`${ADAPTER_KEY}: no priced collateral value could be measured`);
   }
 
-  const totalLiabilitiesUsd = state.supplyTokens * state.prices.uusd;
+  // Value uUSD debt at $1 par face value so secondary-market discounts never
+  // shrink liabilities or inflate CR; market price stays diagnostic metadata.
+  const totalLiabilitiesUsd = state.supplyTokens;
   const collateralizationRatio = totalLiabilitiesUsd > 0 ? totalReserveUsd / totalLiabilitiesUsd : undefined;
   if (collateralizationRatio != null && collateralizationRatio < 1) {
     warnings.push(reserveDegradedWarning(
       "reserve-undercollateralized",
-      `${ADAPTER_KEY}: engine collateral covers ${(collateralizationRatio * 100).toFixed(2)}% of market-valued uUSD supply`,
+      `${ADAPTER_KEY}: engine collateral covers ${(collateralizationRatio * 100).toFixed(2)}% of par-valued uUSD supply`,
     ));
   }
 
@@ -171,6 +173,8 @@ export function adaptYouvesTezosState(state: YouvesTezosState): AdapterResult {
     },
     sirsPool: state.sirsPool,
     prices: state.prices,
+    liabilityValuation: "par" as const,
+    uusdMarketPriceUsd: state.prices.uusd ?? null,
   };
 
   return {
@@ -198,10 +202,10 @@ export function adaptYouvesTezosState(state: YouvesTezosState): AdapterResult {
  * Reads the Youves uUSD (uusd-youves) collateral census directly off TzKT at
  * one pinned Tezos level: the uUSD token's total supply, the nine engines'
  * vault-context collateral sums (XTZ, tzBTC, SIRS, USDt), and both reserves
- * of the pool behind SIRS. Collateral and the uUSD liability are valued with
- * DefiLlama quotes; the adapter fails closed when any of the four collateral
- * assets or uUSD lacks a qualified quote, so an `independent` snapshot only
- * publishes when every material collateral has a supported valuation path.
+ * of the pool behind SIRS. Collateral assets are valued with DefiLlama quotes
+ * (failing closed when any of the four collateral assets lacks a qualified
+ * quote), while the uUSD liability is valued at $1 par and its market quote is
+ * retained strictly as diagnostic metadata.
  */
 export const fetchYouvesTezosReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, ADAPTER_KEY);
@@ -279,8 +283,10 @@ export const fetchYouvesTezosReserves: AdapterFn = async (_coin, config, signal,
   };
   const sirsPool = { xtz: poolAmount("xtzPool", 6), tzbtc: poolAmount("tokenPool", 8), lpSupply: poolAmount("lqtTotal", 0) };
 
-  // DefiLlama valuation for every material asset plus the uUSD liability.
-  const { prices: priceMap, warnings: priceWarnings } = await fetchDefiLlamaPrices(
+  // DefiLlama valuation for every material collateral asset; uUSD market quote
+  // is fetched in the same batch strictly as diagnostic metadata.
+  const uusdPriceAssetKey = `tezos:${UUSD_TOKEN.toLowerCase()}`;
+  const { prices: priceMap, warnings: rawPriceWarnings } = await fetchDefiLlamaPrices(
     [
       { key: "xtz", ...SLICE_META.xtz.defillama },
       { key: "tzbtc", ...SLICE_META.tzbtc.defillama },
@@ -290,6 +296,7 @@ export const fetchYouvesTezosReserves: AdapterFn = async (_coin, config, signal,
     signal,
     ctx,
   );
+  const priceWarnings = rawPriceWarnings.filter((warning) => !warning.message.includes(uusdPriceAssetKey));
   const requirePrice = (key: string): number => {
     const price = priceMap.get(key);
     if (price == null || !Number.isFinite(price) || price <= 0) {
@@ -297,6 +304,7 @@ export const fetchYouvesTezosReserves: AdapterFn = async (_coin, config, signal,
     }
     return price;
   };
+  const diagnosticUusdPrice = priceMap.get("uusd");
 
   const collateralTokens = {
     xtz: tokenUnitsOrThrow(collateralRaw.get("xtz") ?? 0n, 6, `${ADAPTER_KEY}: token amount overflows the number range`),
@@ -316,7 +324,9 @@ export const fetchYouvesTezosReserves: AdapterFn = async (_coin, config, signal,
       xtz: requirePrice("xtz"),
       tzbtc: requirePrice("tzbtc"),
       usdt: requirePrice("usdt"),
-      uusd: requirePrice("uusd"),
+      ...(diagnosticUusdPrice != null && Number.isFinite(diagnosticUusdPrice) && diagnosticUusdPrice > 0
+        ? { uusd: diagnosticUusdPrice }
+        : {}),
     },
   });
   return {

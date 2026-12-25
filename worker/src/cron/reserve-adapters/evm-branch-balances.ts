@@ -442,7 +442,10 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
   }
   applyBabelFishAccounting({ coinId: coin.id, debtSelector, debtRaw, debtDecimals, balances, censusComplete, result, totalDebtUsd });
   // Unknown or circular claims cannot become a full collateralization numerator.
-  if (totalDebtUsd != null && totalDebtUsd > 0 && censusComplete && result.metadata?.valuationComplete === true) {
+  if (
+    totalDebtUsd != null && totalDebtUsd > 0 && censusComplete && result.metadata?.valuationComplete === true
+    && result.metadata.ratioUnavailableReason == null && result.metadata.ratioWithheldReason == null
+  ) {
     const details = result.metadata.details as { knownReserveValueUsd: number; selfReferentialValueUsd?: number };
     const selfReferentialValueUsd = details.selfReferentialValueUsd ?? 0;
     const measuredBookUsd = details.knownReserveValueUsd + selfReferentialValueUsd;

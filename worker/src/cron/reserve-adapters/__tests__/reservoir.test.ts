@@ -15,8 +15,6 @@ const book = (assets: ReservoirReservesResponse["assets"]): ReservoirReservesRes
 
 afterEach(() => vi.unstubAllGlobals());
 const PREVIEW_REDEEM_SELECTOR = toFunctionSelector("previewRedeem(uint256)");
-
-
 const SAMPLE_RESPONSE: ReservoirReservesResponse = {
   complete: true,
   assets: [
@@ -28,13 +26,8 @@ const SAMPLE_RESPONSE: ReservoirReservesResponse = {
     { label: "Fluid - USDT0 (Plasma)", totalBalanceValue: "10" },
     { label: "USDC", totalBalanceValue: "5" },
   ],
-  liabilities: [],
-  totalAssets: "100",
-  totalLiabilities: "95",
-  equity: "5",
+  liabilities: [], totalAssets: "100", totalLiabilities: "95", equity: "5",
 };
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe("adaptReservoirReserves", () => {
   it("replays the issuer PRIME vault as a PYUSD claim without losing its credit risk", () => {
@@ -95,15 +88,8 @@ describe("adaptReservoirReserves", () => {
     expect(result.slices[0].depType).toBeUndefined();
   });
   it("groups live balance-sheet assets into reserve slices", () => {
-    const {
-      slices,
-      stableBucketLiquidityUsd,
-      immediateRedeemableUsd,
-      supplyUsd,
-      unknownExposurePct,
-    } = adaptReservoirReserves(SAMPLE_RESPONSE);
-
-    expect(slices).toEqual([
+    const r = adaptReservoirReserves(SAMPLE_RESPONSE);
+    expect(r.slices).toEqual([
       expectedSlice("reservoir:usd1", "USD1 lending markets", 30, "medium", "usd1-world-liberty-financial", "collateral"),
       expectedSlice("reservoir:pyusd", "PYUSD lending markets", 30, "medium", "pyusd-paypal", "collateral"),
       expectedSlice("reservoir:rlusd", "RLUSD lending markets", 15, "medium", "rlusd-ripple", "collateral"),
@@ -111,27 +97,19 @@ describe("adaptReservoirReserves", () => {
       expectedSlice("reservoir:usdt", "USDT / USDT0 positions", 10, "medium", "usdt-tether", "collateral"),
       expectedSlice("reservoir:usdc", "USDC positions", 5, "medium", "usdc-circle", "collateral"),
     ]);
-    // The broader stable bucket remains diagnostic, while the modeled terminal
-    // USDC route is limited to the actual USDC slice.
-    expect(stableBucketLiquidityUsd).toBe(95);
-    expect(immediateRedeemableUsd).toBe(5);
-    expect(supplyUsd).toBe(95);
-    expect(unknownExposurePct).toBe(0);
+    expect([r.stableBucketLiquidityUsd, r.immediateRedeemableUsd, r.supplyUsd, r.unknownExposurePct]).toEqual([95, 5, 95, 0]);
   });
 
   it("classifies current Reservoir AUSD and Steakhouse Prime strategy rows", () => {
-    const { slices, unknownExposurePct, stableBucketLiquidityUsd, immediateRedeemableUsd } = adaptReservoirReserves(book([
+    const r = adaptReservoirReserves(book([
       { label: "Morpho - Grove x Steakhouse High Yield AUSD", totalBalanceValue: "60" },
       { label: "Morpho - Steakhouse Prime Instant V2 Adapter", totalBalanceValue: "40" },
     ]));
-
-    expect(slices).toEqual([
+    expect(r.slices).toEqual([
       expectedSlice("reservoir:ausd", "AUSD lending markets", 60, "medium", "ausd-agora", "collateral"),
       expectedSlice("reservoir:usdc", "USDC positions", 40, "medium", "usdc-circle", "collateral"),
     ]);
-    expect(stableBucketLiquidityUsd).toBe(95);
-    expect(immediateRedeemableUsd).toBe(40);
-    expect(unknownExposurePct).toBe(0);
+    expect([r.stableBucketLiquidityUsd, r.immediateRedeemableUsd, r.unknownExposurePct]).toEqual([95, 40, 0]);
   });
 
   it("classifies reviewed Reservoir PRIME, PT USDat and Hastra AUTO rows as high-risk buckets", () => {
@@ -141,13 +119,9 @@ describe("adaptReservoirReserves", () => {
       { label: "Pendle - PT USDat", totalBalanceValue: "20" },
       { chainId: 1, address: "0x997E2Efbce91D170B00EA402e35a66C887EE1da9", label: "Hastra - AUTO", totalBalanceValue: "5" },
     ]));
-
     expect(slices).toEqual([
       expect.objectContaining({ sourceKey: "reservoir:prime-unverified", pct: 75, risk: "high" }),
-      expectedSlice(
-        "reservoir:usdat", "Pendle PT USDat tokenized-treasury principal token",
-        20, "high", "usdat-saturn", "collateral",
-      ),
+      expectedSlice("reservoir:usdat", "Pendle PT USDat tokenized-treasury principal token", 20, "high", "usdat-saturn", "collateral"),
       expectedSlice("reservoir:hastra-auto", "Hastra AUTO real-world auto credit", 5, "high"),
     ]);
     expect(unknownExposurePct).toBe(0);
@@ -158,33 +132,16 @@ describe("adaptReservoirReserves", () => {
   });
 
   it("does not classify assets from non-authoritative description or icon metadata", () => {
-    const { slices, unknownAssets, unknownExposurePct, immediateRedeemableUsd } = adaptReservoirReserves({
-      assets: [
-        {
-          label: "Mystery Strategy Vault",
-          description: "opaque strategy; not USDC backed; not an AUSD market",
-          iconPath: "/icons/not-USDC-or-AUSD.svg",
-          totalBalanceValue: "100",
-        },
-      ],
-      liabilities: [],
-      totalAssets: "100",
-      totalLiabilities: "95",
-      equity: "5",
+    const r = adaptReservoirReserves({
+      assets: [{ label: "Mystery Strategy Vault", description: "opaque strategy; not USDC backed; not an AUSD market", iconPath: "/icons/not-USDC-or-AUSD.svg", totalBalanceValue: "100" }],
+      liabilities: [], totalAssets: "100", totalLiabilities: "95", equity: "5",
     });
-
-    expect(slices).toEqual([expectedSlice("reservoir:unknown", "Unmapped reserve positions", 100, "high")]);
-    expect(unknownAssets).toEqual(["Mystery Strategy Vault"]);
-    expect(unknownExposurePct).toBe(100);
-    expect(immediateRedeemableUsd).toBe(0);
+    expect(r.slices).toEqual([expectedSlice("reservoir:unknown", "Unmapped reserve positions", 100, "high")]);
+    expect([r.unknownAssets, r.unknownExposurePct, r.immediateRedeemableUsd]).toEqual([["Mystery Strategy Vault"], 100, 0]);
   });
 
   it("keeps source total-assets gaps explicit instead of renormalizing disclosed rows", () => {
-    const { slices, unknownAssets, sourceTotalGapPct } = adaptReservoirReserves({
-      ...SAMPLE_RESPONSE,
-      totalAssets: "125",
-    });
-
+    const { slices, unknownAssets, sourceTotalGapPct } = adaptReservoirReserves({ ...SAMPLE_RESPONSE, totalAssets: "125" });
     expect(unknownAssets).toContain("Unmapped Reservoir balance-sheet total-assets gap");
     expect(sourceTotalGapPct).toBe(20);
     expect(slices).toEqual(expect.arrayContaining([expectedSlice("reservoir:unknown", "Unmapped reserve positions", 20, "high")]));
@@ -196,44 +153,22 @@ describe("adaptReservoirReserves", () => {
 
   it("emits unverified freshness for timestamp-less protocol API telemetry", async () => {
     const { result } = await runReservoir("rusd-reservoir", SAMPLE_RESPONSE);
-
     expect(result.metadata).toMatchObject({
       freshnessMode: "unverified",
-      details: {
-        freshnessSource: "protocol-balance-sheet-api",
-        freshnessReason: expect.stringContaining("not independently freshness-verified"),
-      },
-      totalAssetsUsd: 100,
-      totalLiabilitiesUsd: 95,
-      shareholderEquityUsd: 5,
-      collateralizationRatio: 100 / 95,
-      stableBucketLiquidityUsd: 95,
-      // The balance-sheet USDC bucket stays diagnostic; capacity comes from the PSM.
-      balanceSheetUsdcBucketUsd: 5,
+      details: { freshnessSource: "protocol-balance-sheet-api", freshnessReason: expect.stringContaining("not independently freshness-verified") },
+      totalAssetsUsd: 100, totalLiabilitiesUsd: 95, shareholderEquityUsd: 5,
+      collateralizationRatio: 100 / 95, stableBucketLiquidityUsd: 95, balanceSheetUsdcBucketUsd: 5,
     });
-    // No timestamped disclosure exists; the adapter must not invent score-grade
-    // freshness for the composition itself.
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
   });
 
   it("binds redemption capacity to the same-run USDC PSM balance and reports the route open", async () => {
     const { result } = await runReservoir("srusd-reservoir", SAMPLE_RESPONSE, { balance: 4_000000n, paused: false });
-
     expect(result.metadata).toMatchObject({
       psmUnderlyingBalanceRaw: "4000000",
-      redemption: {
-        capacityUsd: 4,
-        capacityKind: "live-direct",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "open",
-        routeStatusSource: "onchain",
-        holderEligibility: "any-holder",
-        settlementDelaySec: 0,
-      },
+      redemption: { capacityUsd: 4, capacityKind: "live-direct", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain", holderEligibility: "any-holder", settlementDelaySec: 0 },
     });
     expect(result.warnings ?? []).not.toContainEqual(expect.objectContaining({ code: "reservoir-psm-unreadable" }));
-    // Reservoir's balance sheet is protocol-wide, so the adapter has no
-    // per-coin supply to divide by; the ratio is derived downstream.
     expect(result.metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
   });
 
@@ -256,38 +191,28 @@ describe("adaptReservoirReserves", () => {
 
   it("does not attribute the SavingModule exit fee to rUSD, which redeems straight at the PSM", async () => {
     const { result } = await runReservoir("rusd-reservoir", SAMPLE_RESPONSE, { redeemFee: 134n });
-
     expect(result.metadata).not.toHaveProperty("redemptionFeeBps");
     expect(result.metadata?.redemption?.feeBps).toBeUndefined();
-    // Capacity still publishes: the PSM leg is shared by all three coins.
     expect(result.metadata?.redemption?.capacityKind).toBe("live-direct");
   });
 
   it("omits fee telemetry when redeemFee() breaches the contract's own 1e6 bound", async () => {
     const { result } = await runReservoir("srusd-reservoir", SAMPLE_RESPONSE, { redeemFee: 1_000_000n });
-
-    expect(result.metadata?.redemption?.feeBps).toBeUndefined();
     expect(result.metadata?.redemption).toBeUndefined();
   });
 
   it("reports the route paused when the PSM paused() read returns true", async () => {
     const { result } = await runReservoir("srusd-reservoir", SAMPLE_RESPONSE, { paused: true });
-
-    expect(result.metadata?.redemption).toMatchObject({
-      routeStatus: "paused",
-      routeStatusSource: "onchain",
-    });
+    expect(result.metadata?.redemption).toMatchObject({ routeStatus: "paused", routeStatusSource: "onchain" });
   });
 
   it("pins all PSM and savings calls to one header and does not clamp to API liabilities", async () => {
     const now = Math.floor(Date.now() / 1000);
-    let pins = 0;
-    let headers = 0;
-    const { result, network } = await runReservoir("srusd-reservoir", SAMPLE_RESPONSE,
-      { balance: 200_000000n, blockTimestamp: now - 12,
-        onPin: () => { pins++; }, onHeader: () => { headers++; } });
-    expect(pins).toBe(1);
-    expect(headers).toBe(1);
+    let pins = 0, headers = 0;
+    const { result, network } = await runReservoir("srusd-reservoir", SAMPLE_RESPONSE, {
+      balance: 200_000000n, blockTimestamp: now - 12, onPin: () => { pins++; }, onHeader: () => { headers++; },
+    });
+    expect([pins, headers]).toEqual([1, 1]);
     expect(network.rpcCalls.filter((call) => call.method === "eth_call").every((call) => call.block === `0x${(26_142_993).toString(16)}`)).toBe(true);
     expect(result.metadata?.redemption).toMatchObject({
       capacityUsd: 200, sourceTimestamp: now - 12, blockNumber: 26_142_993,
@@ -296,120 +221,65 @@ describe("adaptReservoirReserves", () => {
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
   });
 
-  it.each([
-    ["rusd-reservoir", 2, 0],
-    ["srusd-reservoir", 3, 0],
-    ["wsrusd-reservoir", 5, 2],
-  ] as const)("batches pinned %s identities and dependent quotes within %d RPC requests", async (coinId, rpcRequests, ladderReads) => {
+  it.each([["rusd-reservoir", 2, 0], ["srusd-reservoir", 3, 0], ["wsrusd-reservoir", 5, 2]] as const)(
+    "batches pinned %s identities and dependent quotes within %d RPC requests", async (coinId, rpcRequests, ladderReads) => {
     const { result, network } = await runReservoir(coinId, SAMPLE_RESPONSE);
     expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 4, outputAssetKeys: ["usdc-circle"] });
-    // Counts actual boundary requests, not decoded aggregate members. Includes
-    // exactly one validated latest header in addition to the state batches.
     expect(network.requests.filter((request) => request.method === "POST")).toHaveLength(rpcRequests);
     const directReads = network.rpcCalls.filter((call) => call.method === "eth_call" && !call.viaMulticall);
     expect(directReads).toHaveLength(ladderReads);
-    expect(directReads.every((call) => call.contract === "0xd3fd63209fa2d55b07a0f6db36c2f43900be3094"
-      && call.selector === PREVIEW_REDEEM_SELECTOR)).toBe(true);
+    expect(directReads.every((call) => call.contract === "0xd3fd63209fa2d55b07a0f6db36c2f43900be3094" && call.selector === PREVIEW_REDEEM_SELECTOR)).toBe(true);
     expect(network.rpcCalls.every((call) => call.block === `0x${(26_142_993).toString(16)}`)).toBe(true);
   });
 
-  const unprovedWrapperCases: ReservoirNetworkOptions[] = [
+  it.each<ReservoirNetworkOptions>([
     { rpcOverrides: { "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48:decimals()": 18n } },
     { rpcOverrides: { "0x4809010926aec940b550d34a46a52739f996d75d:paused()": 2n } },
-    { failPin: true },
-    { wrapperAsset: "0x738d1115b90efa71ae468f1287fc864775e23a31" },
-    { mintAuthorized: false },
-  ];
-  it.each(unprovedWrapperCases)("withholds an unproved exact wsrUSD route (%s)", async (options) => {
+    { failPin: true }, { wrapperAsset: "0x738d1115b90efa71ae468f1287fc864775e23a31" }, { mintAuthorized: false },
+  ])("withholds an unproved exact wsrUSD route (%s)", async (options) => {
     const { result } = await runReservoir("wsrusd-reservoir", SAMPLE_RESPONSE, options);
     expect(result.metadata?.redemption).toBeUndefined();
     expect(result.metadata?.freshnessMode).toBe("unverified");
   });
 
   it("withholds redemption telemetry when the PSM underlying() is not the pinned USDC address", async () => {
-    const { result } = await runReservoir("srusd-reservoir", SAMPLE_RESPONSE, {
-      underlying: "0x1111111111111111111111111111111111111111",
-    });
-
-    expect(result.metadata?.redemption).toBeUndefined();
-    expect(result.metadata?.immediateRedeemableUsd).toBeUndefined();
-    // The balance-sheet bucket must not silently become the capacity fallback.
+    const { result } = await runReservoir("srusd-reservoir", SAMPLE_RESPONSE, { underlying: "0x1111111111111111111111111111111111111111" });
+    expect([result.metadata?.redemption, result.metadata?.immediateRedeemableUsd]).toEqual([undefined, undefined]);
     expect(result.metadata).toMatchObject({ balanceSheetUsdcBucketUsd: 5 });
-    expect(result.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "reservoir-psm-unreadable", effect: "info" })]),
-    );
+    expectAdapterWarning(result, "reservoir-psm-unreadable", "info");
   });
 
   it("withholds redemption telemetry when the PSM balance read fails", async () => {
     const { result } = await runReservoir("srusd-reservoir", SAMPLE_RESPONSE, { balance: null });
-
-    expect(result.metadata?.redemption).toBeUndefined();
-    expect(result.metadata?.immediateRedeemableUsd).toBeUndefined();
+    expect([result.metadata?.redemption, result.metadata?.immediateRedeemableUsd]).toEqual([undefined, undefined]);
   });
 
   it("scores the PSM-bound route capacity as live-direct through the backstop entry", async () => {
     const now = Math.floor(Date.now() / 1000);
     const { result } = await runReservoir("wsrusd-reservoir", SAMPLE_RESPONSE, { blockTimestamp: now });
     const reserveSnapshot = reservoirSnapshot(result, now);
-    const liveMetadata = readRedemptionBackstopLiveMetadata("wsrusd-reservoir", reserveSnapshot, now);
-
-    expect(liveMetadata.canUseCapacity).toBe(true);
-    expect(liveMetadata.capacityConfidence).toBe("live-direct");
-    expect(liveMetadata.routeStatus).toBe("open");
-    expect(liveMetadata.immediateRedeemableUsd).toBe(4);
-    expect(liveMetadata.immediateRedeemableRatio).toBeNull();
-
-    const config = getRedemptionBackstopConfig("wsrusd-reservoir");
-    expect(config).toBeDefined();
-    const entry = await buildRedemptionBackstopEntry(
-      {} as D1Database,
-      "wsrusd-reservoir",
-      config!,
-      95,
-      null,
-      now,
-      { reserveSnapshotMetadata: reserveSnapshot },
-    );
-
-    expect(entry.immediateCapacityUsd).toBe(4);
-    expect(entry.capacityProfile?.scoringUsd).toBe(4);
-    const observation = entry.capacityProfile?.exitRouteObservations?.[0];
-    expect(ExitRouteObservationSchema.safeParse(observation).success).toBe(true);
-    expect(observation?.output).toEqual({
-      kind: "tracked-stablecoin",
-      trackedAssetIds: ["usdc-circle"],
+    expect(readRedemptionBackstopLiveMetadata("wsrusd-reservoir", reserveSnapshot, now)).toMatchObject({
+      canUseCapacity: true, capacityConfidence: "live-direct", routeStatus: "open", immediateRedeemableUsd: 4, immediateRedeemableRatio: null,
     });
-    expect(observation?.capacityCurve?.every((point) => point.executableUsd <= 4)).toBe(true);
-    // The live redeemFee() read gives resolveCostBps a real number, so the
-    // observation carries a bounded cost instead of the undisclosed-fee marker
-    // that previously kept it out of V9's score-eligible set.
-    expect(observation?.scoreEligible).toBe(true);
-    expect(observation?.feeEvidence).toBeUndefined();
+    const config = getRedemptionBackstopConfig("wsrusd-reservoir")!;
+    const entry = await buildRedemptionBackstopEntry({} as D1Database, "wsrusd-reservoir", config, 95, null, now, { reserveSnapshotMetadata: reserveSnapshot });
+    expect([entry.immediateCapacityUsd, entry.capacityProfile?.scoringUsd]).toEqual([4, 4]);
+    const obs = entry.capacityProfile?.exitRouteObservations?.[0];
+    expect(ExitRouteObservationSchema.safeParse(obs).success).toBe(true);
+    expect(obs?.output).toEqual({ kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] });
+    expect(obs?.capacityCurve?.every((point) => point.executableUsd <= 4)).toBe(true);
+    expect([obs?.scoreEligible, obs?.feeEvidence]).toEqual([true, undefined]);
   });
 
-  // Reservoir's `totalLiabilities` is the protocol-wide book, 150-770x each
-  // coin's own supply, so a ratio computed at the adapter is not that coin's
-  // ratio. Three distinct supplies pin the denominator actually used.
-  it.each([
-    ["rusd-reservoir", 80],
-    ["srusd-reservoir", 40],
-    ["wsrusd-reservoir", 10],
-  ] as const)("derives %s capacity ratio from its own supply", async (coinId, supplyUsd) => {
+  it.each([["rusd-reservoir", 80], ["srusd-reservoir", 40], ["wsrusd-reservoir", 10]] as const)(
+    "derives %s capacity ratio from its own supply", async (coinId, supplyUsd) => {
     const now = Math.floor(Date.now() / 1000);
     const { result } = await runReservoir(coinId, SAMPLE_RESPONSE);
-
     const entry = await buildRedemptionBackstopEntry(
-      {} as D1Database,
-      coinId,
-      getRedemptionBackstopConfig(coinId)!,
-      supplyUsd,
-      null,
-      now,
+      {} as D1Database, coinId, getRedemptionBackstopConfig(coinId)!, supplyUsd, null, now,
       { reserveSnapshotMetadata: reservoirSnapshot(result, now, coinId) },
     );
-
-    expect(entry.immediateCapacityUsd).toBe(4);
-    expect(entry.immediateCapacityRatio).toBe(4 / supplyUsd);
+    expect([entry.immediateCapacityUsd, entry.immediateCapacityRatio]).toEqual([4, 4 / supplyUsd]);
   });
 
   it("does not borrow the PSM capacity when the preceding srUSD fee leg is unreadable", async () => {
@@ -425,92 +295,49 @@ describe("adaptReservoirReserves", () => {
   });
 
   it("falls back to neutral API headers when browser-style headers fail", async () => {
-    const { result, network } = await runReservoir("rusd-reservoir", SAMPLE_RESPONSE, {
-      rejectBrowserHeaders: true,
-    });
-
-    expect(result.metadata).toMatchObject({
-      totalAssetsUsd: 100,
-      totalLiabilitiesUsd: 95,
-      collateralizationRatio: 100 / 95,
-    });
-    // First attempt carries the browser pair (403 from the table), retry carries
-    // no origin at all — the responder rejects any unexpected header set.
-    expect(
-      network.requests.filter((request) => request.method === "GET").map((request) => request.url),
-    ).toEqual([RESERVOIR_ENDPOINT, RESERVOIR_ENDPOINT]);
+    const { result, network } = await runReservoir("rusd-reservoir", SAMPLE_RESPONSE, { rejectBrowserHeaders: true });
+    expect(result.metadata).toMatchObject({ totalAssetsUsd: 100, totalLiabilitiesUsd: 95, collateralizationRatio: 100 / 95 });
+    expect(network.requests.filter((r) => r.method === "GET").map((r) => r.url)).toEqual([RESERVOIR_ENDPOINT, RESERVOIR_ENDPOINT]);
   });
 
   it("aggregates unknown exposure into one warning instead of one warning per position", async () => {
     const { result } = await runReservoir("rusd-reservoir", {
       ...SAMPLE_RESPONSE,
-      assets: [...SAMPLE_RESPONSE.assets,
-        { label: "Mystery Adapter A", totalBalanceValue: "3" },
-        { label: "Mystery Adapter B", totalBalanceValue: "2" },
-      ],
+      assets: [...SAMPLE_RESPONSE.assets, { label: "Mystery Adapter A", totalBalanceValue: "3" }, { label: "Mystery Adapter B", totalBalanceValue: "2" }],
       totalAssets: "105",
     });
-
-    expect(result.warnings).toEqual([
-      expect.objectContaining({
-        code: "unknown-position",
-        message: expect.stringContaining("Mystery Adapter A, Mystery Adapter B"),
-      }),
-    ]);
-    expect(result.metadata).toMatchObject({
-      unknownAssetCount: 2,
-      unknownAssetLabels: ["Mystery Adapter A", "Mystery Adapter B"],
-      unknownExposurePct: (5 / 105) * 100,
-    });
+    expect(result.warnings).toEqual([expect.objectContaining({ code: "unknown-position", message: expect.stringContaining("Mystery Adapter A, Mystery Adapter B") })]);
+    expect(result.metadata).toMatchObject({ unknownAssetCount: 2, unknownAssetLabels: ["Mystery Adapter A", "Mystery Adapter B"], unknownExposurePct: (5 / 105) * 100 });
   });
 
   it("emits a degraded warning when totalAssets exceeds disclosed asset rows", async () => {
     const { result } = await runReservoir("rusd-reservoir", { ...SAMPLE_RESPONSE, totalAssets: "125" });
-
-    expect(result.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "source-total-gap", effect: "degraded" })]),
-    );
+    expectAdapterWarning(result, "source-total-gap", "degraded");
     expect(result.warnings).not.toContainEqual(expect.objectContaining({ code: "source-rows-exceed-total" }));
-    expect(result.metadata).toMatchObject({
-      sourceTotalGapPct: 20,
-    });
+    expect(result.metadata).toMatchObject({ sourceTotalGapPct: 20 });
   });
 
   it("admits asset rows within the reconciliation tolerance above totalAssets without a gap or warning", async () => {
     const { result } = await runReservoir("rusd-reservoir", { ...SAMPLE_RESPONSE, totalAssets: "99.6" });
-
     expect(result.warnings?.filter((warning) => warning.effect !== "info") ?? []).toEqual([]);
     expect(result.metadata).not.toHaveProperty("sourceTotalGapPct");
   });
 
-  // runReservoir also runs output validation, so these slices reach the sync
-  // core's fatal-warning gate instead of being rejected as malformed first.
   it.each(["99", "50"])("withholds asset rows above totalAssets %s with a fatal source-rows-exceed-total warning", async (totalAssets) => {
     const { result } = await runReservoir("rusd-reservoir", { ...SAMPLE_RESPONSE, totalAssets, totalLiabilities: "40" });
-
     expectAdapterWarning(result, "source-rows-exceed-total", "fatal");
     expect(result.warnings).not.toContainEqual(expect.objectContaining({ code: "source-total-gap" }));
   });
 
   it("rejects a contra row with its own reason instead of dropping it from the reconciled rows", async () => {
     await expect(runReservoir("rusd-reservoir", {
-      ...SAMPLE_RESPONSE,
-      assets: [...SAMPLE_RESPONSE.assets, { label: "USDC accrued fee offset", totalBalanceValue: "-10" }],
-      totalAssets: "90",
+      ...SAMPLE_RESPONSE, assets: [...SAMPLE_RESPONSE.assets, { label: "USDC accrued fee offset", totalBalanceValue: "-10" }], totalAssets: "90",
     })).rejects.toThrow(/invalid value: -10/);
   });
 
   it("emits a degraded warning when total liabilities exceed total assets", async () => {
     const { result } = await runReservoir("rusd-reservoir", { ...SAMPLE_RESPONSE, totalAssets: "100", totalLiabilities: "120", equity: "-20" });
-
-    expect(result.warnings).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          code: "reservoir-insolvent",
-          effect: "degraded",
-        }),
-      ]),
-    );
+    expectAdapterWarning(result, "reservoir-insolvent", "degraded");
   });
 
   it.each([
@@ -533,4 +360,22 @@ it("classifies Agua before its USDC denomination and excludes it from the USDC b
   });
   expect(result.slices).toEqual([expect.objectContaining({ sourceKey: "reservoir:agua", risk: "high", pct: 100 })]);
   expect(result.immediateRedeemableUsd).toBe(0);
+});
+
+it("marks rUSD holdings self-referential by address or case-insensitive label and gates CR", async () => {
+  const { result: mat } = await runReservoir("rusd-reservoir", book([
+    { label: "USDC", totalBalanceValue: "90" },
+    { label: "Morpho - rUSD vault", totalBalanceValue: "6" },
+    { label: "Opaque Vault", address: "0x09D4214C03D01F49544C0448DBE3A27F768F2B34", totalBalanceValue: "4" },
+  ]));
+  expect(mat.slices).toContainEqual(expect.objectContaining({ sourceKey: "reservoir:rusd", risk: "very-high", selfReferential: true, pct: 10 }));
+  expectAdapterWarning(mat, "self-referential-reserve", "degraded");
+  expect(mat.metadata?.collateralizationRatio).toBeUndefined();
+  expect(mat.metadata).toMatchObject({ selfReferentialAssetsUsd: 10, ratioWithheldReason: "self-referential-claims" });
+
+  const { result: small } = await runReservoir("rusd-reservoir", book([
+    { label: "USDC", totalBalanceValue: "96" },
+    { label: "Morpho - srUSD", totalBalanceValue: "4" },
+  ]));
+  expect(small.metadata?.collateralizationRatio).toBeCloseTo(96 / 95, 10);
 });

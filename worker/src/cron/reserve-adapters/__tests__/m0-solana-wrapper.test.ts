@@ -230,7 +230,7 @@ const expectedTotalCollateralUsd = 63_740_454.117967;
 const expectedPrincipalTokens = 7_488_272.868217;
 
 describe("adaptKavaCdpState", () => {
-  it("publishes one slice per priced collateral denom with market-valued liability metrics", () => {
+  it("publishes one slice per priced collateral denom with par-valued liability metrics", () => {
     const result = adaptKavaCdpState(makeState());
 
     expect(result.slices).toHaveLength(7);
@@ -251,9 +251,9 @@ describe("adaptKavaCdpState", () => {
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
       ratioUnavailableReason: "not-comparable",
-      totalLiabilitiesUsd: expect.closeTo(4_942_260.09302322, 6),
+      totalLiabilitiesUsd: expect.closeTo(expectedPrincipalTokens, 6),
       supplyTokens: expect.closeTo(10_001_377.482335, 6),
-      supplyUsd: expect.closeTo(6_600_909.1383411, 6),
+      supplyUsd: expect.closeTo(10_001_377.482335, 6),
       details: expect.objectContaining({
         oracleValuedCollateralUsd: expect.closeTo(expectedTotalCollateralUsd, 6),
         proofKind: "kava-cdp-module-totals",
@@ -261,6 +261,7 @@ describe("adaptKavaCdpState", () => {
         blockHeight: 22494995,
         blockTimeIso: BLOCK_TIME_ISO,
         usdxPriceUsd: 0.66,
+        liabilityValuation: "par",
         principalUsdxTokens: expect.closeTo(expectedPrincipalTokens, 6),
       }),
     });
@@ -326,11 +327,14 @@ describe("adaptKavaCdpState", () => {
     expect(result.warnings?.map(({ code }) => code)).toEqual(["collateral-proxy-priced"]);
   });
 
-  it("fails closed when the USDX liability price market is missing", () => {
+  it("values USDX principal at par when the diagnostic usdx:usd market is missing", () => {
     const state = makeState();
     state.prices.prices = state.prices.prices.filter((market) => market.market_id !== "usdx:usd");
-
-    expect(() => adaptKavaCdpState(state)).toThrow("USDX liability price market usdx:usd is missing");
+    const result = adaptKavaCdpState(state);
+    expect(result.metadata).toMatchObject({
+      totalLiabilitiesUsd: expect.closeTo(expectedPrincipalTokens, 6),
+      details: expect.objectContaining({ usdxPriceUsd: null, liabilityValuation: "par" }),
+    });
   });
 
   it("fails closed on a stale or future pinned block", () => {

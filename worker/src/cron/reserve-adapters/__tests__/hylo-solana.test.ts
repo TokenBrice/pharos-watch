@@ -69,15 +69,20 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const PRICE_URL = capture.quotes.url;
-const quote = (address: string) => Object.entries(capture.quotes.result.coins).find(([key]) => key.endsWith(`:${address}`))![1].price;
+const REMAP_KEYS: Record<string, string> = {
+  "coingecko:hyperliquid": `solana:${p.exoPairs[1].mint}`,
+  "coingecko:zcash": `solana:${p.exoPairs[2].mint}`,
+};
+const QUOTES = Object.fromEntries(Object.entries(capture.quotes.result.coins).map(([k, v]) => [REMAP_KEYS[k] ?? k, v]));
+const PRICE_URL = `https://coins.llama.fi/prices/current/${Object.keys(QUOTES).sort().join(",")}`;
+const quote = (address: string) => Object.entries(QUOTES).find(([k]) => k.endsWith(`:${address}`))![1].price;
 const sourceKey = (pool: string) => `hylo-solana:${pool}-pool`;
 
 function hyloNetwork(
   includePrices = true,
   onAccounts?: (rpc: { method: string; params: unknown[] }, requestIndex: number) => void,
 ): AdapterNetworkSpec {
-  const coins = capture.quotes.result.coins;
+  const coins = QUOTES;
   let accountRequests = 0;
   return {
     json: {
@@ -129,10 +134,15 @@ describe("hylo-solana", () => {
     }));
   });
 
-  it("quotes hyloSOL under its own on-chain mint identity", async () => {
+  it("quotes hyloSOL, HYPE and ZEC under Solana mints while keeping cbBTC and ONYC on CoinGecko", async () => {
     const hyloSol = p.lsts.find((lst) => lst.priceChain === "solana")!;
+    const hype = p.exoPairs.find((pair) => pair.pool === "hype-pool")!;
+    const zec = p.exoPairs.find((pair) => pair.pool === "zec-pool")!;
     const { result, network } = await run();
-    expect(network.requests.some((request) => request.url.includes(`solana:${hyloSol.mint}`))).toBe(true);
+    const priceReq = network.requests.find((request) => request.url.startsWith("https://coins.llama.fi/"))!.url;
+    for (const token of [`solana:${hyloSol.mint}`, `solana:${hype.mint}`, `solana:${zec.mint}`, "coingecko:coinbase-wrapped-btc", "coingecko:onyc"]) {
+      expect(priceReq).toContain(token);
+    }
     const breakdown = result.metadata?.details?.lstBreakdown as Array<{ mint: string; valueUsd: number }>;
     expect(breakdown.find((row) => row.mint === hyloSol.mint)?.valueUsd).toBeCloseTo(capture.verification.lsts[1].amount * quote(hyloSol.mint), 5);
   });

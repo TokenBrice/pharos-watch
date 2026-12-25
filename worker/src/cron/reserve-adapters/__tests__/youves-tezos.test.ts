@@ -148,7 +148,7 @@ function expectedValues() {
   const sirsUsd = (11_110_976 / 14_226_393) * (2_014_899.740444 * PRICES.xtz + 7.79087808 * PRICES.tzbtc);
   const total = xtzUsd + tzbtcUsd + usdtUsd + sirsUsd;
   const supply = Number(BigInt(SUPPLY_RAW)) / 1e12;
-  return { xtzUsd, tzbtcUsd, usdtUsd, sirsUsd, total, supply, liabilities: supply * PRICES.uusd };
+  return { xtzUsd, tzbtcUsd, usdtUsd, sirsUsd, total, supply, liabilities: supply };
 }
 describe("adaptYouvesTezosState", () => {
   it("publishes the four reviewed collateral slices with pinned-level metadata", () => {
@@ -182,6 +182,8 @@ describe("adaptYouvesTezosState", () => {
         chainId: "tezos",
         level: LEVEL,
         levelTimestampIso: HEAD_TIME_ISO,
+        liabilityValuation: "par",
+        uusdMarketPriceUsd: PRICES.uusd,
       }),
     });
     const warnings = result.warnings ?? [];
@@ -192,13 +194,16 @@ describe("adaptYouvesTezosState", () => {
     expect(warnings.filter((warning) => warning.effect === "degraded")).toEqual([]);
   });
 
-  it("degrades when the market-valued liability exceeds collateral", () => {
+  it("degrades when par-valued liability exceeds collateral regardless of uUSD market discount", () => {
     const result = adaptYouvesTezosState(makeState({
-      prices: { xtz: 0.0001, tzbtc: 0.001, usdt: 0.001, uusd: PRICES.uusd },
+      prices: { xtz: 0.0001, tzbtc: 0.001, usdt: 0.001, uusd: 0.5 },
     }));
-
-    const warning = result.warnings!.find((entry) => entry.code === "reserve-undercollateralized");
-    expect(warning).toMatchObject({ severity: "warning", effect: "degraded" });
+    expect(result.metadata?.totalLiabilitiesUsd).toBeCloseTo(expectedValues().supply, 6);
+    expect(result.metadata?.details?.uusdMarketPriceUsd).toBe(0.5);
+    expect(result.warnings!.find((entry) => entry.code === "reserve-undercollateralized")).toMatchObject({
+      severity: "warning",
+      effect: "degraded",
+    });
   });
 });
 
@@ -229,7 +234,7 @@ describe("fetchYouvesTezosReserves", () => {
     await expect(runYouves(installYouvesNetwork(payloads))).rejects.toThrow("mints token 2, not uUSD");
   });
 
-  describe.each(["xtz", "tzbtc", "usdt", "uusd"] as const)("%s valuation quality", (asset) => {
+  describe.each(["xtz", "tzbtc", "usdt"] as const)("%s valuation quality", (asset) => {
     it("fails closed when the quote is missing", async () => {
       const prices: Partial<typeof PRICES> = { ...PRICES };
       delete prices[asset];
@@ -252,6 +257,15 @@ describe("fetchYouvesTezosReserves", () => {
       expect(admission.eligible).toBe(false);
       expect(admission.reasons).toEqual(["degraded-snapshot"]);
     });
+  });
+
+  it("keeps uUSD market quote diagnostic without failing or degrading admission", async () => {
+    const prices: Partial<typeof PRICES> = { ...PRICES };
+    delete prices.uusd;
+    const run = await runYouves(installYouvesNetwork(buildPayloadMap(), prices));
+    expect(run.result.metadata?.totalLiabilitiesUsd).toBeCloseTo(expectedValues().supply, 6);
+    expect(run.result.metadata?.details?.uusdMarketPriceUsd).toBeNull();
+    expect(evaluateAdapterSnapshotAdmission(run, HEAD_TIME_SEC).eligible).toBe(true);
   });
 
   it("fails closed when token supply is below the engine minted sum", async () => {
@@ -457,105 +471,59 @@ describe("hive-hbd-protocol adapter", () => {
 
   it("accepts a bracketed two-node agreement and emits the reviewed protocol slice", async () => {
     const { result, network } = await fetchFixture();
-
-    expect(result.slices).toEqual([
-      expect.objectContaining({
-        name: "Hive protocol HIVE conversion mechanism (endogenous HIVE value)",
-        pct: 100,
-        risk: "high",
-      }),
-    ]);
+    expect(result.slices).toEqual([expect.objectContaining({ name: "Hive protocol HIVE conversion mechanism (endogenous HIVE value)", pct: 100, risk: "high" })]);
     expect(result.slices[0]).not.toHaveProperty("coinId");
-    expect(result.metadata).toMatchObject({ freshnessMode: "not-applicable" });
-    for (const key of ["sourceTimestamp", "collateralizationRatio", "totalReserveUsd", "supplyUsd", "redemption"]) {
-      expect(result.metadata).not.toHaveProperty(key);
-    }
-    expect(result.metadata?.details).toMatchObject({
-      treasuryAccount: "hive.fund",
-      thresholdState: "print-stop",
-      protocolDebtRatioPct: expect.closeTo(28.31, 2),
-    });
+    expect(result.metadata).toMatchObject({ freshnessMode: "not-applicable", details: { treasuryAccount: "hive.fund", thresholdState: "print-stop", protocolDebtRatioPct: expect.closeTo(28.31, 2) } });
+    for (const key of ["sourceTimestamp", "collateralizationRatio", "totalReserveUsd", "supplyUsd", "redemption"]) expect(result.metadata).not.toHaveProperty(key);
     expectAdapterWarning(result, "hbd-print-stop-active", "info");
     expect(network.requests).toHaveLength(6);
   });
 
   it("retains the peer through transport failures and still requires both nodes", async () => {
     let calls = 0;
-    const network = hiveNetwork({}, (request) => {
-      if (request.url.startsWith(PRIMARY_URL) && ++calls <= 3) {
-        return { status: 429, headers: { "Retry-After": "1" } };
-      }
-    });
+    const network = hiveNetwork({}, (req) => (req.url.startsWith(PRIMARY_URL) && ++calls <= 3 ? { status: 429, headers: { "Retry-After": "1" } } : undefined));
     const { result, network: observed } = await runAdapterWithFakeTimers(() => fetchFixture(network));
     expect(result.metadata?.details).toMatchObject({ sourceNodes: [PRIMARY_URL, FALLBACK_URL] });
-    expect(observed.requests).toHaveLength(9);
-    expect(calls).toBe(6);
-    await expect(fetchFixture(hiveNetwork({}, (request) => (
-      request.url.startsWith(PRIMARY_URL) ? { status: 403 } : undefined
-    )))).rejects.toThrow("HTTP 403");
+    expect([observed.requests.length, calls]).toEqual([9, 6]);
+    await expect(fetchFixture(hiveNetwork({}, (req) => (req.url.startsWith(PRIMARY_URL) ? { status: 403 } : undefined)))).rejects.toThrow("HTTP 403");
   });
 
   it("rejects disagreement in a material feed input", async () => {
-    await expect(fetchFixture(hiveNetwork({
-      fallback: {
-        feed: { ...baseFeed(), current_median_history: { base: "0.041 HBD", quote: "1.000 HIVE" } },
-      },
-    }))).rejects.toThrow(/ratioBps: primary=2831, fallback=2781/);
+    await expect(fetchFixture(hiveNetwork({ fallback: { feed: { ...baseFeed(), current_median_history: { base: "0.041 HBD", quote: "1.000 HIVE" } } } }))).rejects.toThrow(/ratioBps: primary=2831, fallback=2781/);
   });
 
   it("rejects a changing head across the material read bracket", async () => {
-    await expect(fetchFixture(hiveNetwork({
-      primary: { dgpAfter: baseDgp("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb") },
-    }))).rejects.toThrow("crossed a changing Hive head");
+    await expect(fetchFixture(hiveNetwork({ primary: { dgpAfter: baseDgp("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb") } }))).rejects.toThrow("crossed a changing Hive head");
   });
 
-  it.each([PRIMARY_URL, `${PRIMARY_URL}/`, "https://API.OPENHIVE.NETWORK./other-rpc"])(
-    "rejects duplicate node hosts before fetching: %s",
-    async (url) => {
-      await expect(fetchFixture(undefined, {
-        inputs: {
-          primary: { kind: "http-json", url: PRIMARY_URL },
-          fallbacks: [{ kind: "http-json", url }],
-        },
-      })).rejects.toThrow("two distinct Hive node hosts");
-    },
-  );
+  it.each([PRIMARY_URL, `${PRIMARY_URL}/`, "https://API.OPENHIVE.NETWORK./other-rpc"])("rejects duplicate node hosts before fetching: %s", async (url) => {
+    await expect(fetchFixture(undefined, { inputs: { primary: { kind: "http-json", url: PRIMARY_URL }, fallbacks: [{ kind: "http-json", url }] } })).rejects.toThrow("two distinct Hive node hosts");
+  });
 
   it("retains the coherent peer through the harness network and I/O limiter after head progression", async () => {
-    let active = 0;
-    let maxActive = 0;
+    let active = 0, maxActive = 0;
     const completedBrackets: string[] = [];
     const network = installAdapterNetwork(hiveNetwork({}, async (request, body) => {
-      active += 1;
-      maxActive = Math.max(maxActive, active);
+      maxActive = Math.max(maxActive, ++active);
       await Promise.resolve();
       const url = request.url.replace(/\/+$/, "");
       let payload: unknown;
       if (!Array.isArray(body) && (body as { id: number }).id === 4) {
-        if (url === PRIMARY_URL && completedBrackets.length < 2) {
-          payload = rpcResult(4, baseDgp("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"));
-        }
+        if (url === PRIMARY_URL && completedBrackets.length < 2) payload = rpcResult(4, baseDgp("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"));
         completedBrackets.push(url);
       }
       active -= 1;
       return payload;
     }));
     const { result } = await fetchFixture(network, {}, { ioLimiter: createAdapterIoLimiter(2) });
-
     expect(result.metadata?.details).toMatchObject({ sourceNodes: [PRIMARY_URL, FALLBACK_URL] });
     expect(maxActive).toBeLessThanOrEqual(2);
     expect(active).toBe(0);
   });
 
   it("accepts adjacent heads with equal derived material quantities", async () => {
-    const adjacent = {
-      ...baseDgp("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", hiveTime(NOW_SEC - 27)),
-      head_block_number: 109_000_001,
-      last_irreversible_block_num: 108_999_999,
-    };
-    const { result, network } = await fetchFixture(hiveNetwork({
-      fallback: { dgpBefore: adjacent, dgpAfter: adjacent },
-    }));
+    const adjacent = { ...baseDgp("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", hiveTime(NOW_SEC - 27)), head_block_number: 109_000_001, last_irreversible_block_num: 108_999_999 };
+    const { result, network } = await fetchFixture(hiveNetwork({ fallback: { dgpBefore: adjacent, dgpAfter: adjacent } }));
     expect(result.metadata?.details).toMatchObject({ protocolDebtRatioBps: 2831 });
     expect(network.requests).toHaveLength(6);
   });
@@ -563,17 +531,11 @@ describe("hive-hbd-protocol adapter", () => {
   it("resamples only the lagging node until it converges beyond one retry", async () => {
     let fallbackSamples = 0;
     const network = hiveNetwork({}, async (request, body) => {
-      const url = request.url.replace(/\/+$/, "");
-      if (url === FALLBACK_URL && !Array.isArray(body)) {
+      if (request.url.replace(/\/+$/, "") === FALLBACK_URL && !Array.isArray(body)) {
         const rpc = body as { id: number };
         if (rpc.id === 1) fallbackSamples += 1;
-        return rpcResult(rpc.id, {
-          ...baseDgp(),
-          head_block_number: 109_000_000 - Math.max(0, 7 - fallbackSamples),
-          last_irreversible_block_num: 108_999_990,
-        });
+        return rpcResult(rpc.id, { ...baseDgp(), head_block_number: 109_000_000 - Math.max(0, 7 - fallbackSamples), last_irreversible_block_num: 108_999_990 });
       }
-      return undefined;
     });
     const { result } = await fetchFixture(network);
     expect(result.metadata?.details).toMatchObject({ protocolDebtRatioBps: 2831 });
@@ -584,18 +546,14 @@ describe("hive-hbd-protocol adapter", () => {
     vi.useFakeTimers();
     let reads = 0;
     const network = hiveNetwork({}, async (request, body) => {
-      reads += 1;
-      if (reads > 6) {
+      if (++reads > 6) {
         request.signal.throwIfAborted();
-        return new Promise((_, reject) => {
-          request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
-        });
+        return new Promise((_, reject) => { request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true }); });
       }
       if (!Array.isArray(body) && (body as { id: number }).id === 4) {
         await new Promise((resolve) => setTimeout(resolve, 10_000));
         return rpcResult(4, baseDgp("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"));
       }
-      return undefined;
     });
     const pending = expect(fetchFixture(network)).rejects.toThrow();
     await vi.advanceTimersByTimeAsync(19_000);
@@ -604,33 +562,23 @@ describe("hive-hbd-protocol adapter", () => {
   });
 
   it("rejects malformed feed payloads", async () => {
-    await expect(fetchFixture(hiveNetwork({
-      primary: {
-        feed: { current_median_history: { base: "0.040 HIVE", quote: "1.000 HBD" } },
-      },
-    }))).rejects.toThrow("invalid HBD asset format");
+    await expect(fetchFixture(hiveNetwork({ primary: { feed: { current_median_history: { base: "0.040 HIVE", quote: "1.000 HBD" } } } }))).rejects.toThrow("invalid HBD asset format");
   });
 
   it("rejects stale DGP head time", async () => {
     const stale = baseDgp(PRIMARY_HEAD_ID, hiveTime(NOW_SEC - 1_801));
-    await expect(fetchFixture(hiveNetwork({
-      primary: { dgpBefore: stale, dgpAfter: stale },
-      fallback: { dgpBefore: stale, dgpAfter: stale },
-    }))).rejects.toThrow("head time is stale");
+    await expect(fetchFixture(hiveNetwork({ primary: { dgpBefore: stale, dgpAfter: stale }, fallback: { dgpBefore: stale, dgpAfter: stale } }))).rejects.toThrow("head time is stale");
   });
 
   it("rejects treasury arithmetic that would make counted debt negative", async () => {
     const account = { ...baseAccount(), hbd_balance: "40000000.000 HBD" };
-    await expect(fetchFixture(hiveNetwork({ primary: { account }, fallback: { account } })))
-      .rejects.toThrow("treasury HBD exceeds current HBD supply");
+    await expect(fetchFixture(hiveNetwork({ primary: { account }, fallback: { account } }))).rejects.toThrow("treasury HBD exceeds current HBD supply");
   });
 
   it("keeps hard-limit state visible as degraded without clamping the ratio", async () => {
     const feed = { ...baseFeed(), current_median_history: { base: "0.030 HBD", quote: "1.000 HIVE" } };
     const { result } = await fetchFixture(hiveNetwork({ primary: { feed }, fallback: { feed } }));
-
-    expect(result.metadata?.details).toMatchObject({ thresholdState: "hard-limit" });
-    expect(result.metadata?.details).toMatchObject({ protocolDebtRatioPct: expect.any(Number) });
+    expect(result.metadata?.details).toMatchObject({ thresholdState: "hard-limit", protocolDebtRatioPct: expect.any(Number) });
     expectAdapterWarning(result, "hbd-hard-limit-reached", "degraded");
   });
 });

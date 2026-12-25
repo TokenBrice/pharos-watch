@@ -687,7 +687,9 @@ describe("branch reserve census and unavailable residual", () => {
       },
     });
     expect(network.rpcCalls.filter((c) => c.method === "eth_call").every((c) => c.block === "0x8dfda7")).toBe(true);
-    expect(result.metadata?.collateralizationRatio).toBeCloseTo(0.9994367388064652, 10);
+    expect(result.metadata?.collateralizationRatio).toBeUndefined();
+    expect(result.metadata).toMatchObject({ ratioUnavailableReason: "not-comparable", ratioWithheldReason: "halted-nominal-basket-leg" });
+    expectAdapterWarning(result, "babelfish-nominal-ratio-withheld", "info");
     const details = result.metadata?.details as {
       valuationBasis: string; liabilityBasis: string;
       nominalReconciliation: { reserveAtParUsd: number; shortfallAtParUsd: number; ratio: number };
@@ -770,7 +772,9 @@ describe("branch reserve census and unavailable residual", () => {
       },
     });
     expect(result.slices.find((s) => s.sourceKey?.endsWith(fundedBAsset))?.pct).toBeCloseTo((99 / 108) * 100, 10);
-    expect(result.metadata).toMatchObject({ unknownExposurePct: 0, collateralizationRatio: 1 });
+    expect(result.metadata).toMatchObject({ unknownExposurePct: 0, ratioUnavailableReason: "not-comparable", ratioWithheldReason: "halted-nominal-basket-leg" });
+    expect(result.metadata?.collateralizationRatio).toBeUndefined();
+    expectAdapterWarning(result, "babelfish-nominal-ratio-withheld", "info");
   });
 
   it("withholds reserve weights rather than deriving missing collateral from liabilities", async () => {

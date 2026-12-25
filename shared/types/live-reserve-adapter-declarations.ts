@@ -356,6 +356,7 @@ const hyloSolanaParamsSchema = z.object({
     pair: hyloAddressSchema, vault: hyloAddressSchema, mint: hyloAddressSchema,
     oracle: hyloAddressSchema, feedId: z.string().regex(/^[0-9a-f]{64}$/),
     pool: z.enum(["cbbtc-pool", "hype-pool", "zec-pool", "onyc-pool"]), name: z.string().min(1),
+    priceChain: z.enum(["coingecko", "solana"]).optional(),
     priceAddress: z.string().min(1),
   }).strict()).length(4).refine((pairs) => new Set(pairs.map((pair) => pair.pool)).size === pairs.length),
   inactiveExoPairs: z.array(hyloAddressSchema).max(16),
@@ -1926,6 +1927,7 @@ const mentoParamsSchema = z
       activePoolAddress: EvmAddressSchema,
       defaultPoolAddress: EvmAddressSchema,
       collateralTokenAddress: EvmAddressSchema,
+      troveManagerAddress: EvmAddressSchema,
     }).strict().optional(),
     redemption: mentoRedemptionParamsSchema.optional(),
   })
