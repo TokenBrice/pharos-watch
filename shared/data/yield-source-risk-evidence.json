@@ -612,7 +612,8 @@
     "2026-11-07 review of risk factors last revised 2024-08-23: reserves may be deployed through third-party asset managers, initially Fortunafi, and may use derivatives/leverage; fund insolvency leaves no secured protocol claim. The Reservoir Foundation is described as nominal fund subscriber without a contractual relationship to token holders. Current applicability and actual reserve composition require a separate reconciliation. https://docs.reservoir.xyz/security-and-compliance/risk-factors",
     "2026-11-07 review: srUSD/wsrUSD have no contractual lock-up, but immediate redemption requires PSM liquidity. srUSD burns one day of yield as a fee; wsrUSD has no fee. The proof-of-reserves documentation also conditions savings exits on available PSM liquidity and gives trUSD its own maturity schedule. https://docs.reservoir.xyz/products/savings-srusd-and-wsrusd https://docs.reservoir.xyz/products/proof-of-reserves",
     "2026-11-07 DeFiLlama API read: reservoir-protocol is CDP, latest upstream point 2026-11-07T19:13:11Z $89,795,562 TVL, first returned point 2024-11-11. Listed chains: Arbitrum, Base, Optimism, Mantle, Hyperliquid L1, Katana, Tempo, Sei, Solana, Binance, Berachain, Monad, Ethereum, World Chain, Pharos, Plume Mainnet and Plasma. CurrentChainTvls is concentrated in Monad $68.71M and Pharos $20.00M, with Ethereum $1.09M; chain listings are not a verified full reserve or withdrawal-liquidity census. https://api.llama.fi/protocol/reservoir-protocol",
-    "2026-12-07 re-review: pinned Ethereum read at block 26575251 confirms wsrUSD 0xd3fd63209fa2d55b07a0f6db36c2f43900be3094 totalAssets of $93.05M. DeFiLlama reports $93.00M TVL across seven chains led by Monad ($72.9M) and Pharos ($20.1M), while Yields lists Ethereum WSRUSD ($93.1M) and SRUSD ($0.6M) both at 6.00% APY (https://api.llama.fi/protocol/reservoir-protocol; https://yields.llama.fi/pools). No new incident was established; live role holders, reserve composition and cross-chain audit coverage remain unverified, sub-scores and partial confidence unchanged."
+    "2026-12-07 re-review: pinned Ethereum read at block 26575251 confirms wsrUSD 0xd3fd63209fa2d55b07a0f6db36c2f43900be3094 totalAssets of $93.05M. DeFiLlama reports $93.00M TVL across seven chains led by Monad ($72.9M) and Pharos ($20.1M), while Yields lists Ethereum WSRUSD ($93.1M) and SRUSD ($0.6M) both at 6.00% APY (https://api.llama.fi/protocol/reservoir-protocol; https://yields.llama.fi/pools). No new incident was established; live role holders, reserve composition and cross-chain audit coverage remain unverified, sub-scores and partial confidence unchanged.",
+    "2026-12-25 re-review: Ethereum block 26706518 confirms single EOA 0xb7570e32ded63b25163369d5eb4d8e89e70e5602 holds DEFAULT_ADMIN_ROLE on rUSD and wsrUSD (totalAssets $92.98M; 3-of-5 ops Safe 0x4e8a4894... at block 26691862); centralization escalated 4 to 5 (high tier). https://etherscan.io/address/0xb7570e32ded63b25163369d5eb4d8e89e70e5602"
   ],
   "avant-avusd": [
     "2026-11-07 review: Omniscia independently reviewed the avUSD System in June 2024 (initial 2024-06-19, final 2024-06-26), including role-mediated minting and collateral custody; it reports three medium findings, two alleviated and one acknowledged, with 21 total alleviated and five acknowledged findings. This report does not cover every current contract. https://omniscia.io/reports/avant-protocol-avusd-system-667c1e7026467900183ec9e9/",
@@ -785,7 +786,8 @@
     "2026-12-06 review: slashing docs apply realized losses pro rata to locked-iUSD first and to senior iUSD and siUSD only after the junior tranche is depleted; risk disclosures add that redemptions can be unavailable during illiquidity with AMM sales at depegged prices as the exit, and the liquid keeper reserve targets a 25% liquid share. https://docs.infinifi.xyz/slashing-mechanics.md ; https://docs.infinifi.xyz/risk-disclosures.md ; https://docs.infinifi.xyz/liquid-keeper-reserve.md",
     "2026-12-06 23:33:11 UTC pinned Ethereum reads at block 26574475 (0x9bb8f8983586cd362e25a7d81aa467b3ac1eaa754d63cef2748ee258669a54a5): team Safe 0x80608f852D152024c0a2087b16939235fEc2400c is 4-of-7; Timelock 0x4B174afbeD7b98BA01F50E36109EEE5e6d327c32 has getMinDelay 10800s (the docs say one day) and 0x3D18480CC32B6AB3B833dCabD80E76CfD41c48a9 has 604800s; InfiniFiCore 0xF6d48735EcCf12bDC1DF2674b1ce3fcb3bD25490 lists two GOVERNOR members (0xd0ec80032c0da717bd78b9569321d9069365241e, a verified FluidRewardsClaimer, and the long timelock) and eight PAUSE members; siUSD 0xDBDC1Ef57537E34680B898E1FEBD3D68c7389bCB holds 47,104,089.40 iUSD over 42,642,044.66 shares with asset iUSD 0x48f9e38f3070AD8945DFEae3FA70987722E3D89c. https://etherscan.io/address/0xF6d48735EcCf12bDC1DF2674b1ce3fcb3bD25490",
     "2026-12-06 22:45 UTC DeFiLlama read: infiniFi category Yield, TVL $61,334,689 across Ethereum $56.7M, Monad $4.3M and Base $0.27M; the yields feed lists the Ethereum SIUSD pool 8fa2e60e-365a-41fc-8d50-fadde5041f94 at $43.7M and 6.00% APY. https://api.llama.fi/protocol/infinifi ; https://yields.llama.fi/pools",
-    "No new protocol exploit was established in the reviewed protocol security/governance records; this is not an exhaustive incident attestation. Offchain NAV inputs for private-credit farms were not independently verified."
+    "No new protocol exploit was established in the reviewed protocol security/governance records; this is not an exhaustive incident attestation. Offchain NAV inputs for private-credit farms were not independently verified.",
+    "2026-12-25 re-review: Ethereum block 26706518 confirms siUSD $51.26M; pinned reads verify zero-delay 4-of-7 Safe proxy upgrades on Base/Monad OutlandVaults and siUSD plus 3-hour (10800s) Ethereum Short Timelock outpost-mint bypass; centralization escalated 3 to 4 (3.85 high). https://etherscan.io/block/26706518"
   ],
   "fluid-lite": [
     "2026-12-06 review: the Fluid audit index lists PeckShield (pre-launch), StateMind, MixBytes (vault, DEX, liquidity layer), Cantina (DEX) and Statemind reviews for the core protocol; no Fluid Lite-specific report is published, and the Lite docs cover only the ERC-4626 interface, withdrawal fee and pause flags. https://docs.fluid.instadapp.io/audits-and-security.html ; https://docs.fluid.instadapp.io/lite-usd/concepts ; https://docs.fluid.instadapp.io/lite-usd/addresses",
@@ -829,7 +831,8 @@
     "2026-12-07 00:03:11 UTC pinned Ethereum reads at block 26574625 (0x803bc8909df7238f3d9179c8af4d45a9b60fda1e08c3c45940d0a52bd470909a): USYC 0x136471a34f6ef19fE571EFFC1CA711fdb8E49f2b is an EIP-1967 UUPS proxy to YieldCoin 0xbf0f2f3aad6b99893d80c550fbacec915545eb92 (owner-only upgradeToAndCall, zero admin slot) with owner 0x13ff8cabb86edf94a2df4f98773bda4005182dd6 holding no code and totalSupply 27,888,507.878527; Teller 0xeE35F963BFC71b51eC95147f26c030D674ea30e6 is a UUPS proxy to Teller 0xb69ecb156dc0028198028c501340d5367845ca72 with owner 0x8b1a2015758578669e1ddbd98242648130a3a55b holding no code; RolesAuthority 0x902D906b8d988092213bE799B18Bd2cbd64F808C is owned by 0x8fb098d65b38f8425de8f80ad54ee990fb5d2fc0 (no code); GenericAggregatorProxy 0x74f2199AEb743f68f05943e5715A33EaF2b61f53 is owned by 0x1de107dc268f4be3ee688cf24c7742f6ebb19e98 (no code) and latestRoundData answered 1.1459312535250243 at round 567 updated 2026-12-04T13:35:23Z, while SDYCAggregatorProxy 0x4c48bcb2160F8e0aDbf9D4F3B034f1e36d1f8b3e answered 0 at round 857 updated 2026-12-04T14:03:59Z. https://etherscan.io/address/0x136471a34f6ef19fE571EFFC1CA711fdb8E49f2b ; https://usyc.docs.hashnote.com/overview/smart-contracts",
     "2026-12-07 review: the verified Teller implementation exposes owner-set per-account subscription and redemption limits and fee rates, but the limit(address) and authority() calls reverted at the pinned block, so global redemption capacity was not read; the repository's usyc-hashnote sidecar records one-block settlement below instant capacity and T+0/T+1 for larger redemptions. https://eth.blockscout.com/api/v2/smart-contracts/0xb69ecb156dc0028198028c501340d5367845ca72",
     "2026-12-07 00:31 UTC DeFiLlama read: circle-usyc category RWA with no current TVL series; the yields feed lists the Ethereum USYC pool 448a64ff-06fd-4e56-b63c-03662ac39010 at $31.96M and 3.30% APY, and a BSC USYC pool 7c0a89c7-70cf-460c-b62e-cb278bf97e8f at $2,199.85M that is inconsistent with the Ethereum pool and is not used here. https://api.llama.fi/protocol/circle-usyc ; https://yields.llama.fi/pools",
-    "No protocol exploit was established in the reviewed issuer documentation and onchain control records; this is not an exhaustive incident attestation. Fund-level reserve composition and the claimed external audit were not independently verified."
+    "No protocol exploit was established in the reviewed issuer documentation and onchain control records; this is not an exhaustive incident attestation. Fund-level reserve composition and the claimed external audit were not independently verified.",
+    "2026-12-25 re-review: uniform register rubric (DEC-20261225-5 D22) scores unilateral zero-delay keypair control of USYC token, Teller, RolesAuthority and NAV oracle at centralization 5 (3.45 medium, partial), aligned with JPMorgan; hashnote slug aliased to circle-usyc. https://usyc.docs.hashnote.com ; https://etherscan.io/address/0x136471a34f6ef19fe571effc1ca711fdb8e49f2b"
   ],
   "fx-protocol": [
     "2026-12-07 review: f(x) Protocol V2 mints fxUSD as a WBTC/wstETH CDP stablecoin; the FxUSDBasePool stability pool swaps fxUSD against USDC on Chainlink prices to hold the peg, halts peg maintenance on a USDC depeg, and repurchases fxUSD at no more than 1:1 when short; fxSAVE is Concentrator's ERC-4626 tokenized stability pool that auto-compounds wstETH/WBTC rewards from xPOSITION fees, reserve yield and Aave into more fxUSD and USDC, or FXN emissions. https://fxprotocol.gitbook.io/fx-docs/f-x-protocol-mechanisms/stability-pool",
@@ -942,5 +945,112 @@
     "2026-12-07 02:05:59 UTC pinned reads: Solana RPC (https://api.mainnet-beta.solana.com) at slot 478411538 confirms ONyc mint 5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5 supply 237,475,245.61 (9 decimals), mintAuthority PDA AbpE5YLpdpxj2jRczG9P341Jicf67NvZsaZYrATbMnNX, freezeAuthority 45YnzauhsBM8CpUz96Djf8UG5vqq2Dua62wuW9H3jaJ5, and OnRe program onreuGhHHgVzMWSkj2oQDLDtvvGvoepBPkqyaubFcwe (last deploy slot 452310149) upgrade authority FvmhydbpHGQzMUp51GmhB1fwsrkyfmnRsTg7oPwDe25f; Ethereum block 26575236 confirms Boss Safe 0xbD590530dC8AD7427a526Bd071e4f3B6047B605E at 3-of-5. https://solscan.io/token/5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5 ; https://etherscan.io/address/0xbD590530dC8AD7427a526Bd071e4f3B6047B605E",
     "2026-12-07 DeFiLlama read: onre category RWA returns no standard protocol TVL series, while Yields lists the Solana ONYC pool 7083d6a5-e3cb-4eeb-8204-f1b735e4ecbb at $249.93M and 11.02% APY. https://api.llama.fi/protocol/onre ; https://yields.llama.fi/pools",
     "No OnRe protocol exploit was established in reviewed security/governance records; this is not an exhaustive incident attestation. Squads multisig thresholds/timelock parameters and offchain reinsurance trust balances were not independently read onchain."
+  ],
+  "brix": [
+    "2026-12-25 review: Audit index lists Zellic with fix review and two BlockSec reviews; Code4rena November 2025 contest reported 0 high and 3 medium findings: https://docs.brix.money/resources/audits.md ; https://code4rena.com/reports/2025-11-brix-money",
+    "2026-12-25 review: Security, risk, staking and reserve docs: https://docs.brix.money/itry/security.md ; https://docs.brix.money/itry/risks.md ; https://docs.brix.money/itry/staking.md ; https://docs.brix.money/itry/proof-of-reserves.md",
+    "2026-12-25 review: Ethereum block 26688430 confirms single deployer EOA still holds uncapped MINTER_ROLE on iTRY; block 26706519 confirms StakediTryAdmin 0x15bf1ac31c5b8c0e0960d656de02ba5593b19c47 owned by 3-of-6 Safe 0x7ac3bb10225a4ef27134bcf54454d545a1738662 (60.08M iTRY, 300s cooldown). https://etherscan.io/address/0x15bf1ac31c5b8c0e0960d656de02ba5593b19c47"
+  ],
+  "makina": [
+    "2026-12-25 review: Audits, upgrade delay and redemption queue docs: https://docs.makina.finance/contracts/security ; https://docs.makina.finance/concepts/governance/protocol-upgrades ; https://docs.makina.finance/concepts/architecture/machine/redemptions",
+    "2026-12-25 review: January 20 2026 flash-loan exploit post-mortem, restitution update and CertiK analysis: https://makinafi.substack.com/p/post-mortem-january-20th-2026-incident ; https://makinafi.substack.com/p/recovery-and-restitution-strategy ; https://www.certik.com/blog/makina-incident-analysis",
+    "2026-12-25 review: Ethereum block 26706519 confirms AccessManager 0x0fcefa3f1047f35521a49cd8b06fabd588665d7f, 3-of-6 Security Council Safe 0x89faa3b02ef5ab185b8ace489af62748acb50afc and operator EOA 0x425bbc2cff0c7e7960baa9bac2f0cb67b41d3bef; DUSD holds 19.24% unsecured dialUSDC credit. https://etherscan.io/address/0x0fcefa3f1047f35521a49cd8b06fabd588665d7f"
+  ],
+  "aster-usdf": [
+    "2026-12-25 review: Aster audit index (PeckShield USDF; Halborn USDF and asUSDF): https://docs.asterdex.com/overview/audit-reports.md",
+    "2026-12-25 review: Custody, MirrorX delta-neutral strategy and redemption FAQ (0.1% fee, up to 7d queue): https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management.md ; https://docs.asterdex.com/usdf-stablecoin/overview/faqs.md",
+    "2026-12-25 review: BNB Chain block 141385471 confirms 4-of-7 Safe 0xa8c0c6ee62f5ad95730fe23ccf37d1c1ffaa1c3f controlling 6h timelock 0xe829a87f4dfa41b032d8b6feca6c2213d6ee1861; 11.75M asUSDF shares. https://bscscan.com/address/0xa8c0c6ee62f5ad95730fe23ccf37d1c1ffaa1c3f"
+  ],
+  "re-protocol": [
+    "2026-12-25 review: Audits, custody structure and redemption caps (20%/day, 10%/wallet): https://docs.re.xyz/transparency-and-data-show-me-the-receipts/audits-attestations-custody-structure.md ; https://hacken.io/audits/re-protocol/ ; https://docs.re.xyz/minting-and-redemptions/redemptions.md",
+    "2026-12-25 review: Liquidity warning — December redemption outflows (259.9M to 136.59M supply, 4.82M sUSDe ~4% instant buffer): https://cryptonews.net/news/market/33901073/ ; https://cryptonews.net/news/defi/33922975/",
+    "2026-12-25 review: Ethereum block 26706519 confirms 2-day timelock 0x69ddea332723cf5407151aaf68b9b076557fca93 and 3-of-5 Safe 0x8eec10616802ef639ca55c98ac856553fadefbad. https://etherscan.io/address/0x69ddea332723cf5407151aaf68b9b076557fca93"
+  ],
+  "monetrix-usdm": [
+    "2026-12-25 review: Audits, security design, redemption guide and April 2026 Code4rena report: https://doc.monetrix.xyz/risk-and-security/audits-and-contracts ; https://doc.monetrix.xyz/risk-and-security/security-design.md ; https://doc.monetrix.xyz/guide/getting-started/redeem.md ; https://code4rena.com/reports/2026-04-monetrix",
+    "2026-12-25 review: HyperEVM block 54832937 confirms timelock operator 2-of-3 Safe 0x73a964d19e409e390628afb1b5b42dde130f45ee, 1.836M USDM, 1.619M sUSDM and redeemCooldown 172800s. https://hyperevmscan.io/address/0x73a964d19e409e390628afb1b5b42dde130f45ee"
+  ],
+  "royco-dawn": [
+    "2026-12-25 review: Legacy deployment deprecation notice and accounting limitations: https://docs.royco.org/royco-dawn/legacy-deployment.md",
+    "2026-12-25 review: Audits, governance, withdrawals and risk framework: https://docs.royco.org/royco-dawn/security-and-audits.md ; https://docs.royco.org/royco-dawn/governance-and-fees.md ; https://docs.royco.org/royco-dawn/deposits-and-withdrawals.md ; https://docs.royco.org/royco-dawn/risk-framework.md",
+    "2026-12-25 review: Ethereum block 26706519 confirms vault curator 3-of-5 Safe 0x170ff06326ebb64bf609a848fc143143994af6c8; timelock delay unverified on-chain. https://etherscan.io/address/0x170ff06326ebb64bf609a848fc143143994af6c8"
+  ],
+  "hive": [
+    "2026-12-25 review: Hive HBD documentation and node source: https://hive.io/hbd/ ; https://github.com/openhive-network/hive",
+    "2026-12-25 review: api.hive.blog block 112829211 confirms hbd_interest_rate 800, hbd_print_rate 0, HBD supply 31.63M and active debt-ratio haircut. https://api.hive.blog"
+  ],
+  "jpmorgan": [
+    "2026-12-25 review: SEC filings for JLTXX fund terms and allowlist/in-kind redemption rules: https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm ; https://www.sec.gov/Archives/edgar/data/1659326/000119312526470983/d154824d497.htm",
+    "2026-12-25 review: Pinned Ethereum block 26505066 confirms single-owner zero-delay mint and DiamondCut upgrade authority (Solana single-key mint/upgrade/freeze/burn); scored centralization 5 under uniform register rubric. https://eth.blockscout.com/address/0x09864f52b035ae22ee739dfa5c748fa080d07bd8"
+  ],
+  "strata-markets": [
+    "2026-12-25 review: Audits, security, roles and srUSDe terms: https://docs.strata.markets/technical-documentation/audits.md ; https://docs.strata.markets/technical-documentation/security.md ; https://docs.strata.markets/technical-documentation/roles-and-permissions.md ; https://docs.strata.markets/markets/ethena-usde/srusde.md",
+    "2026-12-25 review: Ethereum block 26706519 confirms owner timelock 0xb2a3cf69c97afd4de7882e5fee120e4efc77b706 with 172800s delay; $6.95M protocol TVL ($1.79M srUSDe). https://etherscan.io/address/0xb2a3cf69c97afd4de7882e5fee120e4efc77b706"
+  ],
+  "monolith-market": [
+    "2026-12-25 review: Audits, risks, immutability deadline and holder terms: https://docs.monolith.market/security/audits ; https://docs.monolith.market/security/risks.md ; https://docs.monolith.market/protocol/immutability-deadline.md ; https://docs.monolith.market/faq/holder-staker.md",
+    "2026-12-25 review: Ethereum block 26706519 confirms manager Safe 0x9d5df30f475cea915b1ed4c0cca59255c897b61b and 2-day timelock 0x926df14a23be491164dcf93f4c468a50ef659d5b (128,376 invUSD vault, 109,356 paid debt). https://etherscan.io/address/0x9d5df30f475cea915b1ed4c0cca59255c897b61b"
+  ],
+  "neverland": [
+    "2026-12-25 review: Neverland public audit repository (Composable Security, Sherlock, Octane + Aave V3): https://github.com/Neverland-Money/security-audits",
+    "2026-12-25 review: DeFiLlama reports $2.57M Monad TVL ($4.28M borrowed; AUSD $192K, USDT0 $186K, USDC $8.6K); live Monad Safe/timelock controls unverified on-chain. https://defillama.com/protocol/neverland"
+  ],
+  "tori-finance": [
+    "2026-12-25 review: Tori audit catalog (Sherlock Feb 2026, Nethermind Mar 2026, $1M bounty): https://docs.tori.finance/security/audits.md",
+    "2026-12-25 review: Ethereum block 26688430 confirms 3-of-5 Safe and 86400s timelock for UUPS upgrades; DeFiLlama reports $55.8M Ethereum TVL ($50.5M strUSD pool). https://defillama.com/protocol/tori-finance"
+  ],
+  "enosys-loans": [
+    "2026-12-25 review: Dedaub audits (October 20 and December 2 2025): https://dedaub.com/audits/flare-finance/enosys-october-20-2025/ ; https://dedaub.com/audits/flare-finance/enosys-multi-decimal-collateral-support-december-2-2025/",
+    "2026-12-25 review: Flare block 77629468 confirms ProxyAdmin and TroveManager owner is EOA 0xfc75f3c7dba8decd0f5c923fe577bf2ff111bce4 (token owner 2-of-6 Safe 0xdedda08961216adb9ca09b88986d110127b24270); DeFiLlama $2.81M TVL. https://flare-explorer.flare.network/address/0xfc75f3c7dba8decd0f5c923fe577bf2ff111bce4 ; https://defillama.com/protocol/enosys-loans"
+  ],
+  "layerbank": [
+    "2026-12-25 review: Audit catalog and TBA governance docs: https://docs.layerbank.finance/other-information/audit-report.md ; https://docs.layerbank.finance/tokenomics/usdulab/governance-tba.md",
+    "2026-12-25 review: Rootstock block 9526404 confirms AddressesProvider 0x0c32000a7d7d4454a3CC3B700a8b12678ade7052 owned by EOA 0x57b5D81C59ca9DB03d91a1182812AB15619c9D3a (768,299 USDRIF supplied, 310,461 borrowed). https://rootstock.blockscout.com/address/0x0c32000a7d7d4454a3CC3B700a8b12678ade7052"
+  ],
+  "metal-x": [
+    "2026-12-25 review: PeckShield audit, governance, liquidity and 2024 exploit/reopening notices: https://lending.docs.metalx.com/developers/audit ; https://lending.docs.metalx.com/fundamentals/governance.md ; https://lending.docs.metalx.com/fundamentals/liquidity.md ; https://metalx.com/news/loan-protocol-update ; https://metalx.com/news/loan-phased-reopening-announcement",
+    "2026-12-25 review: XPR block 420992179 confirms lending.loan owner swapscold (2-of-4 Metallicus, zero delay); XMD 1,293,860 borrowed vs 289,876 cash."
+  ],
+  "somnialend": [
+    "2026-12-25 review: Earn docs, audit index and DeFiLlama TVL ($773k): https://app.dreamdex.io/docs/trading/earn ; https://app.dreamdex.io/docs/security/audits ; https://defillama.com/protocol/somnialend",
+    "2026-12-25 review: Somnia block 500343117 confirms AddressesProvider 0x1C13Fea2A9a3Ae9962f12B6afAC1AFcd8205f752 and admin 2-of-5 Safe 0xa98902EF9BcBe12E04a3a2f2Df7a30d92F0fF8b6 (no timelock). https://explorer.somnia.network/address/0x1C13Fea2A9a3Ae9962f12B6afAC1AFcd8205f752"
+  ],
+  "bifi": [
+    "2026-12-25 review: Audits, governance and July 2022 incident: https://docs.bifi.finance/guide/more/security.md ; https://docs.bifi.finance/guide/more/bdao-en.md ; https://www.web3isgoinggreat.com/single/more-than-2-25-million-stolen-from-bifrosts-bifi-platform",
+    "2026-12-25 review: Bifrost block 41436187 confirms handler 0x4bae7ba39e4e71660307dce780f1ec9b7b7666ee getOwner() = EOA 0xf357a08C8D4A385Cebddb517a44b210A0F6b3393; USDC 247,918 supplied, 217,615 borrowed."
+  ],
+  "smardex-usdn": [
+    "2026-12-25 review: SmarDex USDN audits (Guardian Dec 2024, Bailsec) and HackenProof bounty: https://docs.smardex.io/ultimate-synthetic-delta-neutral/audits.md",
+    "2026-12-25 review: Pinned Ethereum block 25527046 confirms 2-of-3 Safe 0x1e3e1128... holds zero-delay UUPS upgrade authority over USDN proxy 0x656cb8c6...; DeFiLlama reports $774.2K Ethereum TVL. https://defillama.com/protocol/smardex-usdn"
+  ],
+  "venus-flux": [
+    "2026-12-25 review: DeFiLlama reports $1.05M BSC TVL ($473.5K borrowed; $406K USDT / $210K USDC), audits=0 and [2026-03-23, Affected by Resolv hack] hallmark. https://defillama.com/protocol/venus-flux"
+  ],
+  "lorenzo-protocol": [
+    "2026-12-25 review: Pinned BSC blocks 125055810/128504671 and Ethereum block 26689701 confirm single EOA 0x604e486a... bypasses 2-of-3 Safe 0x60707dfd... on zero-delay CeDeFiManager and owns CCIP burn-and-mint pools; DeFiLlama $289.4M parent ($80.0M BSC). https://defillama.com/protocol/lorenzo-protocol"
+  ],
+  "usdd-tron-dao-reserve": [
+    "2026-12-25 review: Pinned reads (Eth 25711756, BSC 114778869, Tron 85180039) verify zero-delay GovActionsProxy mint-rail control and Smart Allocator urns alongside ChainSecurity/CertiK audits; DeFiLlama $955.3M TVL (93.7% Tron) and $184.0M sUSDD pools. https://defillama.com/protocol/usdd"
+  ],
+  "axis-protocol": [
+    "2026-12-25 review: Axis OpenZeppelin V2 audit docs: https://docs.axis.to/backing-reserves-and-transparency/audits.md",
+    "2026-12-25 review: Ethereum block 26701700 confirms Dec 24 StakedUSDx 0xeb892628... upgrade to unverified implementation 0x3b2d3e5b... and direct 3-of-6 Safe MARKET_ROLE on USDx. https://etherscan.io/address/0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4"
+  ],
+  "saturn-protocol": [
+    "2026-12-25 review: Saturn docs, runbook and Certora V2 assessment: https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits.md ; https://saturncredit.gitbook.io/saturn-docs/solution/susdat-overview.md",
+    "2026-12-25 review: Ethereum block 26197300 confirms 432000s UUPS timelock, 1-hour oracle/parameter timelock, 98.7% STRCon NAV concentration and 300 bps Elevated redemption fee. https://etherscan.io/address/0xd166337499e176bbc38a1fbd113ab144e5bd2df7"
+  ],
+  "unitas": [
+    "2026-12-25 review: Pinned Solana slot 484803141 and BSC block 103620388 confirm zero-delay 3-of-4 Squads and 3-of-5 BSC Safe upgrade control; DeFiLlama reports $74.4M TVL ($68.1M BSC, $6.3M Solana; $53.8M sUSDu pools). https://defillama.com/protocol/unitas"
+  ],
+  "zephyr-protocol": [
+    "2026-12-25 review: Pinned v2.3.0 consensus source audit confirms single hard-coded RSA pricing-record key and HF7-HF11 emergency hard forks including the June 11 2025 1,921,650 ZEPH MEXC reconciliation mint. https://github.com/ZephyrProtocol/zephyr"
+  ],
+  "ember-protocol": [
+    "2026-12-25 review: Ethereum block 26689444 confirms single EOA controls 24h CTG One Governance timelock and zero-delay Sui vault package upgrades ($35.7M of $110.5M DeFiLlama TVL) alongside privileged updateVaultRate pricing. https://defillama.com/protocol/ember-protocol"
+  ],
+  "yieldfi": [
+    "2026-12-25 review: YieldFi audit catalog (Sherlock, Cyfrin, Halborn, Cantina): https://docs.yield.fi/resources/audits.md",
+    "2026-12-25 review: Pinned Ethereum block 26688738 confirms zero-delay EOA proxy upgrades across 5 chains, uncapped Manager.mintYToken, active yUSD/vyUSD mint/redeem pause after ~$850K Saga EVM exploit contagion, and $10.2M DeFiLlama TVL. https://defillama.com/protocol/yieldfi"
   ]
 }

@@ -301,7 +301,7 @@ describe("DEX liquidity scoring stage", () => {
     const { candidate: cand, observation: obs, coverage } = makeDexRouteHoldFixture();
     cand.exitRouteObservations = [obs("thin", 1e3, at)];
     const prev = JSON.stringify({ exitRouteAdmissionPolicyVersion: 1, exitRouteObservationCoverage: coverage, exitRouteObservations: [{ ...obs("v3", 24.6e6, at - 600), evidenceKind: "measured-executable-depth", scope: { kind: "chain-contract", chain: "ethereum", protocol: "uniswap-v3", contractOrPoolId: t.poolId.slice(9) } }] });
-    const hold = (m: Map<string, string>) => { let d = ""; return [selectStillFreshDexRouteSetHold(cand, prev, at, (x) => { d = x; }, { stablecoinId: eur, rejectedAssetIds: new Set(), poolReasons: m }), d] as const; };
+    const hold = (m: Map<string, string>) => { let d = ""; return [selectStillFreshDexRouteSetHold(cand, prev, at, (x) => { d = x; }, { stablecoinId: eur, rejectedAssetIds: new Set(), poolReasons: m, upstreamReadFailures: ["univ3-subgraph:ethereum"] }), d] as const; };
     expect(hold(new Map())[1]).toBe("held");
     const qm = { quoteGenerationId: "q", targetGenerationId: "tg" };
     for (const [x, inG, st, p, want, inv] of [

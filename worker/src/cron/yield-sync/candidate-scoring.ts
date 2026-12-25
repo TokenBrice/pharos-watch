@@ -22,6 +22,7 @@ type PenaltyDerivedFields = Pick<
   | "sourceRiskPenaltyReason"
   | "sourceRiskPenaltyProvided"
   | "sourceRiskAdjustedUtility"
+  | "yieldEfficiency"
   | "hurdleRebase"
   | "pharosYieldScore"
   | "pysNullReason"
@@ -35,6 +36,7 @@ export function resolvePenaltyOrderingFields(params: PenaltyFieldsInput): Penalt
     sourceRiskPenaltyReason: components.sourceRiskPenaltyReason,
     sourceRiskPenaltyProvided: components.sourceRiskPenaltyProvided,
     sourceRiskAdjustedUtility: components.rowUtility,
+    yieldEfficiency: components.yieldEfficiency,
     hurdleRebase: components.hurdleRebase,
     pharosYieldScore: null,
     pysNullReason: params.safetySnapshotUnavailable
@@ -55,6 +57,7 @@ export function resolvePenaltyDerivedFields(params: PenaltyFieldsInput): Penalty
     sourceRiskPenaltyReason: components.sourceRiskPenaltyReason,
     sourceRiskPenaltyProvided: components.sourceRiskPenaltyProvided,
     sourceRiskAdjustedUtility: components.rowUtility,
+    yieldEfficiency: components.yieldEfficiency,
     hurdleRebase: components.hurdleRebase,
     pharosYieldScore,
     pysNullReason,

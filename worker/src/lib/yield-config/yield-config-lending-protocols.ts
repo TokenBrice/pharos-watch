@@ -59,8 +59,20 @@ export const AUTO_LENDING_COLLISION_BLOCKLIST: Record<string, readonly AutoLendi
     { project: "pendle", symbol: "CUSD", reason: "Cap CUSD is unrelated to Celo Dollar" },
     { project: "beefy", symbol: "CUSD", reason: "Cap CUSD vault is unrelated to Celo Dollar" },
   ],
+  "dai-makerdao": [
+    { pool: "c8a24fee", reason: "Tracked child vault sdai-sky reaches DAI through linked-variant projection" },
+  ],
   "dusd-alto": [
     { pool: "a5f9e3ff", reason: "multi-asset Yearn vault (frxUSD+DUSD)" },
+  ],
+  "gho-aave": [
+    { pool: "19d024ed", reason: "Tracked child vault sgho-aave reaches GHO through linked-variant projection" },
+  ],
+  "pyusd-paypal": [
+    { pool: "699f25fe", reason: "Tracked child vault senpyusdmain-sentora reaches PYUSD through linked-variant projection" },
+  ],
+  "rlusd-ripple": [
+    { pool: "f04f40c0", reason: "Tracked child vault sxsrlusd-sentora reaches RLUSD through linked-variant projection" },
   ],
   "usda-alpha-partner": [
     { project: "liqwid", chain: "Cardano", symbol: "USDA", reason: "Liqwid USDA is Anzens USDA, not Alpha Partner USDA" },
@@ -68,8 +80,14 @@ export const AUTO_LENDING_COLLISION_BLOCKLIST: Record<string, readonly AutoLendi
   "usda-avalon": [
     { project: "liqwid", chain: "Cardano", symbol: "USDA", reason: "Liqwid USDA is Anzens USDA, not Avalon USDA" },
   ],
+  "usdc-circle": [
+    { pool: "8276be38", reason: "Tracked child vault sirloinusdc-steakhouse reaches USDC through linked-variant projection" },
+  ],
   "usdcx-movement": [
     { project: "liqwid", chain: "Cardano", symbol: "USDCX", reason: "Cardano USDCX is unrelated to Movement USDCX" },
+  ],
+  "usdg-paxos": [
+    { pool: "4c004503", reason: "Tracked child vault syrupusdg-maple reaches USDG through linked-variant projection" },
   ],
   "nusd-nexus": [
     {

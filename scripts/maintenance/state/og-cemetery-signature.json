@@ -15,7 +15,7 @@
     "effort": 10,
     "compressionLevel": 9
   },
-  "documentSha256": "00b16e5aea24fd0112f1e23992282a29c8241bad904fc0cbc18a6b2907cc59c2",
+  "documentSha256": "40797a55dbea602598bf50cd5b9c3dbb628b11f1bd0c1586aab1f12c338be854",
   "summary": {
     "total": 137,
     "firstYear": 2018,
@@ -24,8 +24,8 @@
     "atlasImageSha256": "bcf0e5b122fbbca0f6d80298148a75a0fef23ea14ea7928f98bf24da8fa18c5b"
   },
   "image": {
-    "sha256": "9c4d7e0e5401318c7f8a385da01434bee653ee3302dd286154e7cf903f1b566e",
-    "bytes": 139514,
+    "sha256": "15d6005bf1808ba4beb34e7ddd93d8b7fe55ebcf79e9f3faf5098c8c51d08c6c",
+    "bytes": 140952,
     "width": 1200,
     "height": 630
   }

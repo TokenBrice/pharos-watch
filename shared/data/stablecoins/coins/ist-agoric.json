@@ -59,6 +59,8 @@
     }
   ],
   "status": "frozen",
+  "windDownAnnouncedAt": "2025-04-16",
+  "windDownSourceUrl": "https://community.agoric.com/t/sunset-inter-protocol-and-begin-wind-down-process/787",
   "frozenAt": "2025-07-01",
   "obituary": {
     "causeOfDeath": "abandoned",

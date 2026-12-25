@@ -70,7 +70,7 @@ const FULL_USD_RATES = {
   CZK: 21.8, PLN: 3.8998, AED: 3.6725, NZD: 1.7,
 };
 
-const ETH_SILVER_FEED = "0x379589227b15F1a12195D3f2d90bBc9F31f95235";
+const POLY_SILVER_FEED = "0x461c7B8D370a240DdB46B402748381C3210136b3";
 const ALL_FX_DOWN = {
   frankfurter: "unavailable", secondary: "omit", cdn: "unavailable", pages: "unavailable", exchangeRate: "unavailable",
 } as const;
@@ -159,7 +159,7 @@ function staleSilverDb(now: number) {
 function mockSilverChainlinkCorroboration(now: number, roundAgeSec: number) {
   const silverObservedAt = now - 30;
   const { routes, chainRpcs } = makeChainlinkFxFeed({
-    chain: "ethereum", feedAddress: ETH_SILVER_FEED, answer: 5_037_800_000n, updatedAt: now - roundAgeSec,
+    chain: "polygon", feedAddress: POLY_SILVER_FEED, answer: 5_037_800_000n, updatedAt: now - roundAgeSec,
   });
   mockFetch([
     ...routes.filter((r) => !(typeof r.match === "string" && r.match.includes("gold-api.com/price/XAG"))),
@@ -171,7 +171,7 @@ function mockSilverChainlinkCorroboration(now: number, roundAgeSec: number) {
 function mockOlderSilverChainlink(now: number, answer: bigint) {
   const olderUpdatedAt = now - 11 * 3600;
   const { routes, chainRpcs } = makeChainlinkFxFeed({
-    chain: "ethereum", feedAddress: ETH_SILVER_FEED, answer, updatedAt: olderUpdatedAt,
+    chain: "polygon", feedAddress: POLY_SILVER_FEED, answer, updatedAt: olderUpdatedAt,
   });
   mockFetch(routes, { requireMatch: true });
   return { chainRpcs, olderUpdatedAt };
@@ -689,7 +689,7 @@ describe("syncFxRates", () => {
   it.each([0, 7 * 3600])("reports a partial Chainlink batch with one readable round aged %ss", async (age) => {
     const now = nowSec();
     const { routes, chainRpcs } = makeChainlinkFxFeed({
-      chain: "base", feedAddress: "0xc91D87E81faB8f93699ECf7Ee9B44D11e1D53F0F",
+      chain: "polygon", feedAddress: "0x73366Fe0AA0Ded304479862808e02506FE556a98",
       answer: 108_101_000n, updatedAt: now - age,
     });
     mockFetch(routes, { requireMatch: true });
@@ -810,7 +810,7 @@ describe("syncFxRates", () => {
   it("selects the dated Chainlink gold round when the spot clock is one second ahead", async () => {
     const now = nowSec();
     const { routes, chainRpcs } = makeChainlinkFxFeed({
-      chain: "arbitrum", feedAddress: "0x1F954Dc24a49708C26E0C1777f16750B5C6d5a2c",
+      chain: "polygon", feedAddress: "0x0C466540B2ee1a31b441671eac0ca886e051E410",
       answer: 291_000_000_000n, updatedAt: now - 15,
     });
     mockFetch([{ match: "gold-api.com/price/XAU", body: { price: 2900, updatedAt: new Date((now + 1) * 1000).toISOString() } }, ...routes], { requireMatch: true });

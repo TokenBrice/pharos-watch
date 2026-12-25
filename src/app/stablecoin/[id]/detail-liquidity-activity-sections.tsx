@@ -25,10 +25,12 @@ function ExpandableMcapChart({
   stablecoinId,
   supplyHistory,
   current,
+  historyUnavailable,
 }: {
   stablecoinId: string;
   supplyHistory: ReadyDetailViewModel["supplyHistory"];
   current: { mcap: number | null; prevDay: number | null };
+  historyUnavailable?: boolean;
 }) {
   const [range, setRange] = useState<TimeRangeOption>("90d");
 
@@ -40,6 +42,7 @@ function ExpandableMcapChart({
       onControlledRangeChange={setRange}
       expandHistoryOnWideRange
       current={current}
+      historyUnavailable={historyUnavailable}
     />
   );
 }
@@ -109,7 +112,12 @@ export function DetailLiquidityActivitySections({
           <section id="chart" className={SECTION_SCROLL_MT}>
             {frozenNote}
             <LazySection minHeight={420}>
-              <ExpandableMcapChart stablecoinId={viewModel.id} supplyHistory={viewModel.supplyHistory} current={current} />
+              <ExpandableMcapChart
+                stablecoinId={viewModel.id}
+                supplyHistory={viewModel.supplyHistory}
+                current={current}
+                historyUnavailable={Boolean(viewModel.supplyError || viewModel.coinData.historyUnavailableReason)}
+              />
             </LazySection>
           </section>
         )}

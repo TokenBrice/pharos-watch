@@ -244,7 +244,7 @@ describe("XAUT representation-group supply observer", () => {
     ["transparency-source-unavailable", null, null],
     ["transparency-payload-invalid", "{}", null],
     ["transparency-clock-skew", transparencyBody({ sourceTimestampSec: BLOCK_TIME_SEC + 101 }), BLOCK_TIME_SEC + 101],
-    ["transparency-stale", transparencyBody({ sourceTimestampSec: BLOCK_TIME_SEC - 172_801 }), BLOCK_TIME_SEC - 172_801],
+    ["transparency-stale", transparencyBody({ sourceTimestampSec: BLOCK_TIME_SEC - 604_801 }), BLOCK_TIME_SEC - 604_801],
     ["transparency-liability-state-invalid", transparencyBody({ quarantined: "0.000001" }), null],
     ["transparency-onchain-mismatch", transparencyBody({ notIssued: "94923.429467" }), null],
   ] as const)("rejects %s", async (rejectionCode, body, rejectedSourceObservedAtSec) => {
@@ -257,8 +257,13 @@ describe("XAUT representation-group supply observer", () => {
   });
 
   it("reconciles a treasury-only mint after the daily disclosure on the circulating liability", async () => {
-    const observeSupply = (onchain?: OnchainSupplyOverrides) => observe(observerDependencies(onchain));
-    // Tether's 2026-09-28 treasury mint after its daily disclosure snapshot.
+    const observeSupply = (onchain?: OnchainSupplyOverrides) => {
+      const dependencies = observerDependencies(onchain);
+      // The oldest disclosure still accepted: seven days at the scoring clock.
+      dependencies.fetchTetherTransparencyText.mockResolvedValue(transparencyBody({ sourceTimestampSec: BLOCK_TIME_SEC - 604_700 }));
+      return observe(dependencies);
+    };
+    // Tether's 2026-09-28 treasury mint.
     const treasuryMintRaw = 119_670_541_000n;
     const baseline = await observeSupply();
     const minted = await observeSupply({
@@ -320,7 +325,7 @@ describe("XAUT representation-group supply observer", () => {
     });
     vi.spyOn(nativeSupply, "fetchTonJettonSupply").mockResolvedValue({ blockTimestampSec: BLOCK_TIME_SEC - (mode === "skew" ? 121 : 120),
       rawSupply: 5n, masterchainSeqno: 42, decimals: 6, blockHash: "ton", responseSha256: "a".repeat(64) });
-    const sourceTimestampSec = BLOCK_TIME_SEC - 172_800 - Number(mode === "stale");
+    const sourceTimestampSec = BLOCK_TIME_SEC - 604_800 - Number(mode === "stale");
     const transport = mockFetchStrict([
       { match: "https://app.tether.to/transparency.json", body: { ...JSON.parse(transparencyBody({ sourceTimestampSec })),
         data: { xaut: { id: sourceTimestampSec, currency_iso: "xaut", totaltokens_eth: "707747.089",

@@ -1,5 +1,20 @@
 [
   {
+    "version": "10.74",
+    "title": "Tether's gold figures for XAUT count for seven days",
+    "date": "2026-12-25",
+    "effectiveAt": 1798218000,
+    "summary": "The score of XAUT (Tether Gold) uses the token figures that Tether publishes. It accepted them for 48 hours. It now accepts them for seven days, as Pharos already does for XAUT's supply. On December 25 figures, 1 coin changes grade: XAUT goes from 73 B to 81 A-.",
+    "impact": [
+      "Tether's latest figures are from December 22, 2026. They were too old for the score from December 25. Without them Pharos cannot tell how much XAUT depends on its bridge to other chains, and the score counted that risk as unknown. With them, about 4.2% of the XAUT in circulation is locked in that bridge.",
+      "The other checks stay. Tether's figures must match our own reading of Ethereum exactly and must show no quarantined XAUT. The age limit of our own reading does not change.",
+      "The longer limit has a cost. If Tether quarantines XAUT or counts a wallet differently after the date of its figures, the score can miss that for up to seven days instead of two.",
+      "Figures older than seven days are not used, and the bridge risk then counts as unknown again."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.73",
     "title": "Open depegs and weak exits keep counting while a price is missing",
     "date": "2026-12-25",

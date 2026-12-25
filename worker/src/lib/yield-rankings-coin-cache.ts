@@ -20,6 +20,11 @@ type YieldCoinCache = { value: string; updatedAt: number };
 // SQLite trim defaults to ASCII space. Match the whitespace removed by String.trim().
 const JS_WHITESPACE_SQL = "char(9,10,11,12,13,32,160,5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,8232,8233,8239,8287,12288,65279)";
 
+export const YIELD_SERVED_CACHE_KEY_SQL = `(
+                SELECT COALESCE(version.key, base.key) FROM cache AS base
+                LEFT JOIN cache AS version ON version.key = '${YIELD_RANKINGS_VERSION_KEY}' AND version.updated_at = base.updated_at
+                WHERE base.key = 'yield-rankings')`;
+
 // The served generation is the one the rankings endpoint would serve: the
 // publication contract (published status, schema version, finite clocks) plus
 // the endpoint's payload-vs-row clock identity. A staged, failed, incomplete
@@ -41,10 +46,7 @@ export const YIELD_SERVED_GENERATION_SQL = `(
                            AND json_extract(value, '$.updatedAt') = updated_at
                            AND json_extract(value, '$.publication.updatedAt') = updated_at
                           THEN json_extract(value, '$.publication.generationId') END
-              FROM cache WHERE key = (
-                SELECT COALESCE(version.key, base.key) FROM cache AS base
-                LEFT JOIN cache AS version ON version.key = '${YIELD_RANKINGS_VERSION_KEY}' AND version.updated_at = base.updated_at
-                WHERE base.key = 'yield-rankings'))`;
+              FROM cache WHERE key = ${YIELD_SERVED_CACHE_KEY_SQL})`;
 
 export async function readYieldFreshnessAge(db: D1Database, now: number): Promise<number | null> {
   const row = await db.prepare("SELECT (? - MAX(updated_at)) as age FROM yield_data WHERE is_best = 1 AND (publication_generation_id IS NULL OR publication_state = 'published')")

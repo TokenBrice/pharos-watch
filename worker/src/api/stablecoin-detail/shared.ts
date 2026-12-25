@@ -63,6 +63,7 @@ type ResolvedDetailHistory = {
   tokensSource: DetailTokensSource;
   observedAt: number | null;
   fallback: boolean;
+  historyUnavailableReason?: string;
 };
 type DefiLlamaCoinChartPricePoint = { timestamp: number; price: number };
 
@@ -125,6 +126,14 @@ export function createWrapperDetailUnavailableResponse(): Response {
   });
 }
 
+export function createDetailHistoryUnavailableResponse(reason = "history-read-failed"): Response {
+  return jsonResponse({ error: "History unavailable", reason, historyUnavailableReason: reason }, {
+    status: 503,
+    noStore: true,
+    headers: { "X-Data-Freshness": "unknown", "X-Data-Freshness-Reason": reason },
+  });
+}
+
 function detailHistoryFreshness(observedAt: number, now: number) {
   return {
     ...buildFreshnessMeta(observedAt, DETAIL_HISTORY_MAX_AGE_SECONDS, "stablecoin-detail", {
@@ -179,11 +188,14 @@ export function buildFallbackDetailFromTokens(
 ): { detail: Record<string, unknown>; headers: Headers } {
   const now = Math.floor(Date.now() / 1000);
   const assessment = assessFreshnessTimestamp(now, observedAt);
+  const historyUnavailableReason = typeof body?.historyUnavailableReason === "string"
+    ? body.historyUnavailableReason
+    : undefined;
   const meta = assessment.reason == null && observedAt != null
-    ? detailHistoryFreshness(observedAt, now)
+    ? { ...detailHistoryFreshness(observedAt, now), ...(historyUnavailableReason ? { reason: historyUnavailableReason } : {}) }
     : { updatedAt: null, ageSeconds: null, assessedAt: now, status: "unknown" as const,
         freshBudgetSec: DETAIL_HISTORY_MAX_AGE_SECONDS, degradedBudgetSec: DETAIL_HISTORY_MAX_AGE_SECONDS,
-        reason: assessment.reason };
+        reason: historyUnavailableReason ?? assessment.reason };
   const headers = new Headers({
     "Content-Type": "application/json",
     "Cache-Control": CACHE_PROFILES.noStore,
@@ -191,7 +203,9 @@ export function buildFallbackDetailFromTokens(
     "X-Data-Age": meta.ageSeconds == null ? "unavailable" : String(meta.ageSeconds),
     "X-Data-Freshness": meta.status,
     "X-Data-Freshness-Reason": meta.reason ?? DETAIL_HISTORY_FALLBACK_REASON,
-    Warning: '110 - "Stablecoin detail history is retained fallback data"',
+    Warning: historyUnavailableReason
+      ? '110 - "History unavailable"'
+      : '110 - "Stablecoin detail history is retained fallback data"',
   });
   return { detail: { ...body, tokens, _meta: meta }, headers };
 }
@@ -355,17 +369,25 @@ export function createDetailResponseHelpers(config: {
     history: ResolvedDetailHistory,
     body?: Record<string, unknown>,
   ): Response => {
-    const detail = { ...body, ...historyVersion, tokensSource: history.tokensSource };
+    const detail = {
+      ...body,
+      ...historyVersion,
+      tokensSource: history.tokensSource,
+      ...(history.historyUnavailableReason ? { historyUnavailableReason: history.historyUnavailableReason } : {}),
+    };
     return history.fallback || !isDetailHistoryFresh(history.tokens)
       ? createFallbackResponseFromTokens(history.tokens, history.observedAt, detail)
       : createFreshResponseFromBody(JSON.stringify({ ...detail, tokens: history.tokens }));
   };
 
   const serveWrapperHistory = async (): Promise<Response> => {
-    const tokens = await loadSupplyHistoryFallback("wrapper-history").catch((error) => {
+    let tokens: DetailTokens;
+    try {
+      tokens = await loadSupplyHistoryFallback("wrapper-history");
+    } catch (error) {
       logUpstreamException("wrapper-supply-history", config.stablecoinId, error);
-      return [];
-    });
+      return createDetailHistoryUnavailableResponse("wrapper-history-read-failed");
+    }
     const observedAt = tokens.reduce((latest, token) => Math.max(latest, Number(token.supplyObservedAt)), 0);
     if (observedAt <= 0) return createWrapperDetailUnavailableResponse();
     const body = JSON.stringify({ ...supplyHistoryBody, commodityHistoryObservedAt: observedAt, tokens });
@@ -400,11 +422,19 @@ export function createDetailResponseHelpers(config: {
 
     if (config.stablecoinId === "xaut-tether") {
       const startDay = bucketUnixSecondsToUtcDay(Date.now() / 1000) - 32 * DAY_SECONDS;
-      const scopedHistory = await fetchSupplyHistoryFallback(config.db, config.stablecoinId, config.pegType, startDay)
-        .catch((error) => {
-          logUpstreamException("xaut-native-supply-history", config.stablecoinId, error);
-          return [];
-        });
+      let scopedHistory: DetailTokens;
+      try {
+        scopedHistory = await fetchSupplyHistoryFallback(config.db, config.stablecoinId, config.pegType, startDay);
+      } catch (error) {
+        logUpstreamException("xaut-native-supply-history", config.stablecoinId, error);
+        return {
+          tokens,
+          tokensSource,
+          observedAt: getLatestDetailTokenDate(tokens),
+          fallback: true,
+          historyUnavailableReason: "xaut-native-history-read-failed",
+        };
+      }
       const byDay = new Map(scopedHistory.filter((token) => token.nativeSupplySource === "onchain-circulating-supply")
         .map((token) => [token.date, token]));
       tokens = tokens.map((token) => {

@@ -476,7 +476,7 @@ describe("Wave 3B custom Tier-1 readers and reviewed native pools", () => {
       safetyScores: new Map([[parent, { score: 70, grade: "B" }]]), safetySnapshotAvailable: true, riskFreeRates: baseEvaluationInput().riskFreeRates,
       stablecoinSupplyById: new Map([[parent, 400_000_000]]), stablecoinSupplyMapState: "ok",
     });
-    expect(resolved.flatMap(({ id, yield: source }) => id === parent ? [source?.sourceKey] : [])).toEqual([vaultPool.pool]);
+    expect(resolved.flatMap(({ id, yield: source }) => id === parent ? [source?.sourceKey] : [])).toEqual(["linked-variant:steakeurcv-steakhouse:onchain:steakeurcv-steakhouse"]);
     expect(hasSource(resolved, "steakeurcv-steakhouse", "onchain:steakeurcv-steakhouse")).toBe(true);
   });
 

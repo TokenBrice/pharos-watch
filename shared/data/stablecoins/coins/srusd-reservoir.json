@@ -87,9 +87,23 @@
     }
   },
   "yieldConfig": {
-    "yieldSource": "Reservoir savings vault",
+    "yieldSource": "Reservoir savings vault (100 bps exit fee)",
     "yieldType": "nav-appreciation"
   },
+  "notices": [
+    {
+      "type": "warning",
+      "title": "100 bps (1%) redemption exit fee",
+      "message": "Exiting srUSD through Reservoir's SavingModule incurs a 100 bps (1%) redeemFee (~61 days of yield at 6% APY). Reservoir's wrapped wsrUSD ERC-4626 token accrues the same rate with a 0 bps exit fee.",
+      "asOf": "2026-12-25",
+      "sources": [
+        {
+          "label": "Reservoir: savings srUSD and wsrUSD docs",
+          "url": "https://docs.reservoir.xyz/products/savings-srusd-and-wsrusd"
+        }
+      ]
+    }
+  ],
   "launchDate": "2024-11-11",
   "mechanismArchetype": "rwa-credit-fund"
 }

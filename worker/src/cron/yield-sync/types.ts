@@ -46,6 +46,8 @@ export interface ResolvedYield {
   sourceObservedAt?: number | null;
   sourceFetchedAt?: number | null;
   returnDenomination?: string;
+  /** Explicit return horizon in days when a fallback anchor (e.g. 30d) supersedes the nominal 7d window. */
+  returnWindowDays?: number;
   comparisonAnchorObservedAt?: number | null;
   sourceRisk?: YieldSourceRisk | null;
   /** Explicit venue for the row; first input to `resolveYieldVenueProtocol`. */

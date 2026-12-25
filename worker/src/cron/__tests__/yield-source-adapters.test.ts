@@ -434,7 +434,7 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
           exchangeRate: null,
           sourceKey: `onchain:${config.stablecoinId}`,
           yieldSource: config.sourceLabel,
-          yieldType: config === ENOSYS_SP_CONFIG ? "lending-opportunity" : "lending-vault",
+          yieldType: "lending-opportunity",
         }),
       );
     });
@@ -512,7 +512,7 @@ describe("fetchMorphoVaultSources", () => {
       { match: "/v0/vaults-v1?", respond: (req) => { const c = new URL(req.url).searchParams.get("cursor"); return { body: pages[c == null ? 0 : pages.findIndex((p) => p.cursor === c) + 1] ?? { data: [], cursor: null } }; } },
       { match: "/v0/tokens/", respond: pick(o.price, (c, a) => ({ data: { chain_id: +c, address: a, price: 1, timestamp: OBS } })) },
       { match: "/state", respond: pick(o.state, (c, a) => ({ data: { chain_id: +c, address: a, total_assets: "142917322000000" } })) },
-      { match: "/apy/history?lookback=six_hours", respond: pick(o.hist, (c, a) => ({ params: { chain_id: c, vault_address: a }, data: [{ timestamp: OBS, apy: 0.02968 }] })) },
+      { match: "/apy/history?lookback=seven_days", respond: pick(o.hist, (c, a) => ({ params: { chain_id: c, vault_address: a }, data: [{ timestamp: OBS, apy: 0.02968 }] })) },
     ], { requireMatch: true });
   }
 

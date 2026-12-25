@@ -18,7 +18,7 @@ export function resolveYieldBenchmarkDependencies<Meta extends YieldBenchmarkMet
   const config = params.dataSource === "rate-derived"
     ? RATE_DERIVED_CONFIGS.find(({ stablecoinId }) => stablecoinId === ownerId) : undefined;
   const productKey = config
-    ? config.benchmarkCurrency ?? getBenchmarkKeyForPegCurrency(WORKER_TRACKED_META_BY_ID.get(ownerId)?.flags.pegCurrency) ?? "USD"
+    ? config.benchmarkCurrency ?? config.benchmarkOverrideKey ?? getBenchmarkKeyForPegCurrency(WORKER_TRACKED_META_BY_ID.get(ownerId)?.flags.pegCurrency) ?? "USD"
     : null;
   const productMeta = productKey == null ? null : params.benchmarks[productKey] ?? null;
   const classify = (key: YieldBenchmarkKey): YieldBenchmarkFreshness => {

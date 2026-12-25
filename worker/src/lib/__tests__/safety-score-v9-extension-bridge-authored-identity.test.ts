@@ -141,10 +141,15 @@ const NEGATIVE_REVIEW = V9NegativeIncidentReviewSchema.parse({
 
 describe("Safety Score v9 authored bridge-control identity", () => {
   it("keys a single-control lane by its authored id without touching the digest control key", () => {
-    const metadata = meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)], { controls: [bridgeControl()] }) });
+    const metadata = meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)], { controls: [bridgeControl({ outsiderReach: [{
+      kind: "mint-limit", capacityTokens: 1, refillTokensPerSec: 0, routeRef: BASE_ROUTE,
+      observedAt: "2026-10-01", observedBlock: 1, evidence: "Fixture", sources: [SOURCE],
+    }] })] }) });
     const adapted = adapt(metadata);
     expect(adapted.controls).toHaveLength(1);
     const control = adapted.controls[0]!;
+    // Without a token value the limit is no share of supply.
+    expect(control.bridgeReach).toMatchObject([{ mintShare: null }]);
     expect(control.authoredControlId).toBe("fixture-bridge-control");
     expect(control).not.toHaveProperty("authoredControlIds");
     expect(control.deploymentKey).toBe(BASE_ROUTE);
@@ -175,11 +180,13 @@ describe("Safety Score v9 authored bridge-control identity", () => {
     expect(fallback.authoredControlId).toBeUndefined();
     expect(fallback.authoredControlIds).toBeUndefined();
 
-    const supplyControl = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)]) }), unmatchedSupplyReview(PRODUCER_ROUTE_KEY))
-      .controls.find((control) => control.controlKey.startsWith("bridge-supply:"));
-    expect(supplyControl).toBeDefined();
-    expect(supplyControl!.authoredControlId).toBeUndefined();
-    expect(supplyControl!.authoredControlIds).toBeUndefined();
+    for (const key of [PRODUCER_ROUTE_KEY, "unmatched-chain-label-pool:fixture"]) {
+      const supplyControl = adapt(meta({ bridgeRouteRisk: bridgeProfile([route(BASE_ROUTE)]) }), unmatchedSupplyReview(key))
+        .controls.find((control) => control.controlKey.startsWith("bridge-supply:"));
+      expect(supplyControl).toBeDefined();
+      expect(supplyControl!.authoredControlId).toBeUndefined();
+      expect(supplyControl!.authoredControlIds).toBeUndefined();
+    }
   });
 
   it("keeps authored ids stable across producer supply-key churn and compiles gap ids unchanged", () => {

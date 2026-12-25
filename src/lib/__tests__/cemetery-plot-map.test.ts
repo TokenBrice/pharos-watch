@@ -178,7 +178,7 @@ describe("buildCemeteryPlotMap: year cypress", () => {
       count: 1,
       label: "2021 · 1 death",
     });
-    for (const cypress of desktop.cypress.filter((c) => c.year === 2019 || c.year === 2020)) {
+    for (const cypress of desktop.cypress.filter((c) => c.year === 2019)) {
       expect(cypress.count).toBeNull();
       expect(cypress.label).toBe(`${cypress.year} · none recorded`);
     }
@@ -202,12 +202,12 @@ describe("buildCemeteryPlotMap: year blocks", () => {
     expect(oldest).toMatchObject({
       key: "2018-2021",
       years: [2018, 2019, 2020, 2021],
-      emptyYears: [2019, 2020],
+      emptyYears: [2019],
       empty: false,
       text: "2018–21 · 6",
-      sub: "2019–20 none recorded",
+      sub: "2019 none recorded",
     });
-    expect(portrait.blocks.find((b) => b.key === "2019-2020")).toMatchObject({ empty: true, sub: "none recorded" });
+    expect(portrait.blocks.find((b) => b.key === "2019")).toMatchObject({ empty: true, sub: "none recorded" });
   });
 });
 

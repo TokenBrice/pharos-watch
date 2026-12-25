@@ -130,7 +130,7 @@ const ETHEREUM_USDC_ADDRESS = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const ETHEREUM_USDC_DECIMALS = 6;
 const MORPHO_FEE_WAD_MAX = 10n ** 18n;
 const MORPHO_PRICE_FUTURE_SKEW_SEC = 5 * 60;
-const MORPHO_REST_MAX_RESPONSE_BYTES = 16 * 1024;
+const MORPHO_REST_MAX_RESPONSE_BYTES = 32 * 1024;
 const MORPHO_REST_LIST_MAX_RESPONSE_BYTES = 1024 * 1024;
 const MORPHO_REST_LIST_LIMIT = 1000;
 const MORPHO_REST_LIST_MAX_PAGES = 10;
@@ -337,7 +337,7 @@ export async function fetchMorphoNetVaultSource(
 
   const historyBody = await fetchMorphoRestJson(
     db,
-    `/vaults-v1/${vaultKey}/apy/history?lookback=six_hours`,
+    `/vaults-v1/${vaultKey}/apy/history?lookback=seven_days`,
     signal,
     "Morpho V1 vault APY history query failed",
   );
@@ -872,7 +872,7 @@ export async function fetchMorphoVaultSources(
       }
     }
 
-    // Both versions use the clocked six-hour post-fee native APY, including
+    // Both versions use the clocked seven-day post-fee native APY, including
     // losses. Never substitute apy_excluding_loss or add external incentives.
     const results: ResolvedYieldCandidate[] = [];
     for (let offset = 0; offset < eligibleVaults.length; offset += MORPHO_REST_CONCURRENCY) {
@@ -882,7 +882,7 @@ export async function fetchMorphoVaultSources(
         chunk.map(async (vault) => ({
           vault,
           outcome: await fetchMorphoSupplementalRestJson(
-            `/vaults-${vault.version}/${vault.chainId}:${vault.vaultAddressLower}/apy/history?lookback=six_hours`,
+            `/vaults-${vault.version}/${vault.chainId}:${vault.vaultAddressLower}/apy/history?lookback=seven_days`,
             MORPHO_REST_MAX_RESPONSE_BYTES,
           ),
           apyCheckedAt: Math.floor(Date.now() / 1000),
