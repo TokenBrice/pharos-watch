@@ -140,6 +140,9 @@ describe("supply deployment failure reasons", () => {
     probeTrackedTokenSupplyMock.mockClear();
     probeTrackedTokenSupplyMock.mockResolvedValue(100n * 10n ** 18n);
     expect(await fetchOnChainMcap(meta, 1, chainRpcs)).toMatchObject({ mcap: 100 });
+    // Base holds locked USD3 copies. Listed alone, they are not USD3's supply.
+    const usd3 = tracked("usd3-3jane");
+    expect(await fetchOnChainMcap({ ...usd3, contracts: usd3.contracts!.filter(({ chain }) => chain === "base") }, 1, chainRpcs)).toBeNull();
     expect(probeTrackedTokenSupplyMock.mock.calls[0]?.slice(4, 7))
       .toEqual([{ chainRpcs }, incumbentUrls[0], incumbentUrls[1]]);
   });
@@ -638,6 +641,11 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(chains?.Ethereum?.current).toBeCloseTo(307.64444464 * 1.2, 6);
     expect(chains?.Arbitrum?.current).toBe(0);
     expect(fetchIcrcLedgerTotalSupplyMock.mock.calls[0]?.[0]).toMatchObject({ canisterId: "6c7su-kiaaa-aaaar-qaira-cai" });
+    // A failed read keeps this count: CoinGecko's cap leaves out the tokens burned on ICP.
+    const { id, name, symbol } = meta;
+    expect(prefersOnChainSupplyMcap(meta)).toBe(true);
+    expect(restorePreferredNativeSupply({ id, name, symbol }, { ...result!, id, name, symbol, circulating: { peggedGOLD: result!.mcap } }, now + 60))
+      .toMatchObject({ supplySource: "onchain-total-supply", circulatingNative: 594_800, supplyRestored: true });
   });
 
   it("reads hbUSDT's HyperEVM-only supply through its reviewed pin when the Worker registry has no HyperEVM RPC", async () => {

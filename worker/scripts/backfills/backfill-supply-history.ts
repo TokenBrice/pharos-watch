@@ -23,7 +23,9 @@ import {
   CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS,
   getOnchainSupplyHoldReason,
   isKinesisWrapperSupplyId,
+  isPinnedNativeSharesWorkflow,
   isProviderBackfillFencedByNativeCutover,
+  leavesOutReviewedStock,
   onchainSupplyProbeFamily,
   REVIEWED_ONCHAIN_SUPPLY_PLANS,
   selectCuratedAggregateOnchainSupplyProbeContracts,
@@ -306,6 +308,7 @@ interface HistoricalEvmLeg {
  * deployment, or every leg of a reviewed plan that only sums plain EVM totalSupply() reads.
  */
 function selectHistoricalEvmRoster(meta: Pick<(typeof PSI_ELIGIBLE_STABLECOINS)[number], "id" | "contracts">): HistoricalEvmLeg[] | null {
+  if (leavesOutReviewedStock(meta.id)) return null;
   const single = selectSingleHistoricalEvmContract(meta.contracts);
   if (single) return [{ contract: single }];
   const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
@@ -871,7 +874,7 @@ async function backfillCommodity(
   let fencedNativeCutoverDays = 0;
   if (marketHistory?.prices.length) {
     fallthroughReason =
-      "CoinGecko market caps all zero and historical on-chain totalSupply unavailable";
+      "CoinGecko market caps all zero or not admitted, and historical on-chain totalSupply unavailable";
     // Use the first valid exact-timestamp cap/price pair per UTC day.
     // A price without a matching cap remains eligible for historical on-chain replay.
     const cgMcapByTimestamp = new Map<number, number>();
@@ -898,8 +901,9 @@ async function backfillCommodity(
         }
         continue;
       }
-      const cgMcap = cgMcapByTimestamp.get(ts);
-      const resolvedMcap = resolveMarketCap(cgMcap, undefined, price);
+      // JLTXX's caps from before its native cutover stay: the fence above stops the later ones.
+      const capAdmitted = isCoinGeckoSupplyAuthority(meta, snapshotDate) || isPinnedNativeSharesWorkflow(meta);
+      const resolvedMcap = capAdmitted ? resolveMarketCap(cgMcapByTimestamp.get(ts), undefined, price) : 0;
       if (!Number.isFinite(resolvedMcap) || resolvedMcap <= 0) {
         missingMarketCapDates.add(snapshotDate);
         continue;

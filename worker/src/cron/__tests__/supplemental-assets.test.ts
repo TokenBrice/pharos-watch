@@ -572,7 +572,9 @@ describe("fetchGoldTokens", () => {
     ]);
     const fetchMock = mockFetch([{ match: "/prices/current/", body: { coins: {} } }], { requireMatch: true });
 
-    await expect(fetchGoldTokens({}, undefined, db)).resolves.toEqual(["xaut-tether", "gldy-streamex", "xaum-matrixdock", "ggbr-goldfish-gold"].map((id) =>
+    // GLDT's CoinGecko cap misses the tokens burned on ICP, so it does not stand in for the unread chains.
+    const cg = { [WORKER_ACTIVE_META_BY_ID.get("gldt-gold-dao")!.geckoId!]: { usd: 1.2, usd_market_cap: 592_800, last_updated_at: nowSec } };
+    await expect(fetchGoldTokens(cg, undefined, db)).resolves.toEqual(["xaut-tether", "gldy-streamex", "xaum-matrixdock", "ggbr-goldfish-gold", "gldt-gold-dao"].map((id) =>
       expect.objectContaining({ id, circulating: {}, supplySource: "onchain-supply-withheld" })));
 
     expect(fetchMock).toHaveBeenCalled();

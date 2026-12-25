@@ -1169,7 +1169,9 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   // 494,000 on ICP and 300 on Ethereum, together the 494,300 of the issuer's own
   // feed and exactly the 4,943 grams of locked gold.
   // https://api.gldt.org/v1/tokens/gldt/bridge/supply
+  // CoinGecko's cap has only the ICP tokens, so it never replaces this count.
   "gldt-gold-dao": {
+    preferMcap: true,
     aggregateContracts: [
       { chain: "icp" },
       { chain: "ethereum", address: "0x86856814e74456893cfc8946bedcbb472b5fa856" },
