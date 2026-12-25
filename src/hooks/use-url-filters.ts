@@ -89,6 +89,8 @@ function subscribeToUrlChanges(listener: () => void): () => void {
 
 const getSearchSnapshot = () => window.location.search;
 const getServerSearchSnapshot = () => null;
+const readLiveSearchParams = () =>
+  new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
 
 export function useUrlFilters() {
   // Static HTML and its first hydration render cannot know the browser query.
@@ -123,7 +125,7 @@ export function useUrlFilters() {
 
   const setParam = useCallback(
     (key: string, value: string) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = readLiveSearchParams();
       if (isUrlFilterClearValue(value)) {
         params.delete(key);
       } else {
@@ -131,12 +133,12 @@ export function useUrlFilters() {
       }
       writeParams(params, "replace");
     },
-    [searchParams, writeParams],
+    [writeParams],
   );
 
   const setParams = useCallback(
     (updates: Record<string, string>) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = readLiveSearchParams();
       for (const [key, value] of Object.entries(updates)) {
         if (isUrlFilterClearValue(value)) {
           params.delete(key);
@@ -146,25 +148,25 @@ export function useUrlFilters() {
       }
       writeParams(params, "replace");
     },
-    [searchParams, writeParams],
+    [writeParams],
   );
 
   const pushSearchParams = useCallback(
     (updater: (params: URLSearchParams) => void) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = readLiveSearchParams();
       updater(params);
       writeParams(params, "push");
     },
-    [searchParams, writeParams],
+    [writeParams],
   );
 
   const replaceParams = useCallback(
     (updater: (params: URLSearchParams) => void) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = readLiveSearchParams();
       updater(params);
       writeParams(params, "replace");
     },
-    [searchParams, writeParams],
+    [writeParams],
   );
 
   return { searchParams, isReady, getParam, setParam, setParams, pushSearchParams, replaceParams };

@@ -6,7 +6,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { z } from "zod";
 import { createHash } from "node:crypto";
-import type { ChangelogEntry, MethodologyChangelogDetailBlock } from "@shared/types/editorial-content";
+import type { CaseStudy, ChangelogEntry, MethodologyChangelogDetailBlock } from "@shared/types/editorial-content";
 import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
 import { MINT_AUTHORITY_METHODOLOGY_PATH, MINT_AUTHORITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { EDITORIAL_POLICY, scanEditorialText } from "@shared/lib/editorial-style";
@@ -251,22 +251,95 @@ const LEGACY_PILLAR_RANKING = [
   "bbbe1b04ad9e1932f5d8f38d",
 ];
 
+// Shrink only: legacy hard findings across the six extended prose corpora
+// (case studies, blog, mechanism explainers, failure scenarios, cemetery, compare).
+const LEGACY_SIX_CORPUS_EDITORIAL = [
+  // data/failure-scenarios.json
+  "870f14443c0428c32e619e0f", "bd2ce098d6f6190c73c592ce", "d2bc8e1223f22df35b7d90d7", "0c1e6ac641684ab497e0cb7d",
+  "5b5da2cac0254efac3ea4539", "aa860a339f0255e87adad2f1", "8eb19106ffc5c5f91dcfb8a5", "0fbff176f62a3603829c5b47",
+  "0931d558c53d26a9ff2d1d03", "2493220a09f9e1b28c6f1708", "89a349878f228d0b099ef301", "7822adf65dc5cb0795249769",
+  "080790508e849e1c273c8bae", "220da7f4e8bb6cbbb8c30f64", "ee5e66f908a026dee1e8bc9d", "4da3d3d1bd379171549cf4a4",
+  "9f64916efd64d1e784796340", "82398c80de38b2d58a7f9ff6", "d4a248c349839a521a142a3d", "4c170302c25e655b666e352f",
+  // shared/data/dead-stablecoins.json
+  "063d9dad58a4037d3e5b1260", "15236dcd6a99cbee44cb07fc",
+  // src/lib/compare-pages.ts
+  "6649b385c38d353dad294ed5",
+];
+
 const summaries = z.record(z.string(), z.object({ title: z.string(), text: z.string(), updatedAt: z.string().optional(), factsAsOf: z.string().optional() }));
 const MONTH = "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
 /** The group is set when the text names a month without a day. */
 const STATED_DATE = new RegExp(String.raw`\b(?:\d{1,2} ${MONTH}|${MONTH} \d{1,2},?|(${MONTH})) 20\d{2}\b`, "g");
 const annotations = z.array(z.object({ label: z.string(), note: z.string().optional(), quoted: z.boolean().optional() }));
+const cemeteryRows = z.array(z.object({ id: z.string(), epitaph: z.string().optional(), obituary: z.string().optional() }));
+const scenarioStage = z.object({
+  id: z.string(),
+  title: z.string().optional(),
+  actor: z.string().optional(),
+  action: z.string().optional(),
+  actionIsCode: z.boolean().optional(),
+  elapsed: z.string().optional(),
+  cost: z.string().optional(),
+  missingDefense: z.string().optional(),
+  explanation: z.string().optional(),
+});
+const scenarioMap = z.record(z.string(), z.object({
+  title: z.string().optional(),
+  thesis: z.string().optional(),
+  premise: z.string().optional(),
+  stages: z.array(scenarioStage).optional(),
+  branchPoint: z.object({
+    branches: z.array(z.object({
+      id: z.string(),
+      label: z.string().optional(),
+      keys: z.string().optional(),
+      premise: z.string().optional(),
+      stages: z.array(scenarioStage).optional(),
+    })),
+  }).optional(),
+  keyFigures: z.array(z.object({ label: z.string().optional() })).optional(),
+  window: z.object({ label: z.string().optional(), note: z.string().optional() }).optional(),
+  defenders: z.array(z.object({ why: z.string().optional() })).optional(),
+  falsifiers: z.array(z.object({ id: z.string(), condition: z.string().optional() })).optional(),
+  exposure: z.array(z.object({ label: z.string().optional(), detail: z.string().optional() })).optional(),
+}));
+
+const MECHANISM_NON_PROSE_KEYS = new Set(["archetype", "id", "coinId", "href", "date", "name"]);
+
+function unwrapExpression(expr: ts.Expression): ts.Expression {
+  let current = expr;
+  while (ts.isAsExpression(current) || ts.isSatisfiesExpression(current) || ts.isParenthesizedExpression(current)) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function findConstInitializer(sourceFile: ts.SourceFile, name: string): ts.Expression | null {
+  for (const statement of sourceFile.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const declaration of statement.declarationList.declarations) {
+      if (ts.isIdentifier(declaration.name) && declaration.name.text === name && declaration.initializer) {
+        return unwrapExpression(declaration.initializer);
+      }
+    }
+  }
+  return null;
+}
+
+function propertyKeyName(name: ts.PropertyName): string | null {
+  return ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : null;
+}
 
 function proseGuard(issues: string[]) {
-  const remaining = new Set<string>([...LEGACY_EDITORIAL, ...LEGACY_PILLAR_RANKING]);
+  const remaining = new Set<string>([...LEGACY_EDITORIAL, ...LEGACY_PILLAR_RANKING, ...LEGACY_SIX_CORPUS_EDITORIAL]);
   function reject(path: string, field: string, rule: string, value: string, message: string) {
     const fingerprint = createHash("sha256").update(JSON.stringify([path, field, rule, value])).digest("hex").slice(0, 24);
     if (!remaining.delete(fingerprint)) issues.push(`${path}:${field} [${rule}] ${message}`);
   }
 
-  function scan(path: string, field: string, register: string, value: string | undefined) {
+  function scan(path: string, field: string, register: string, value: string | undefined, exemptions?: readonly string[]) {
     if (value === undefined) return;
-    const hard = scanEditorialText(value, { register, field }).filter((finding) => finding.severity === "hard");
+    const hard = scanEditorialText(value, { register, field, exemptions }).filter((finding) => finding.severity === "hard");
     for (const rule of new Set(hard.map((finding) => finding.ruleId))) {
       const matches = hard.filter((finding) => finding.ruleId === rule).map(({ excerpt }) => excerpt);
       reject(path, field, rule, value, matches.join(", "));
@@ -355,13 +428,206 @@ function proseGuard(issues: string[]) {
     }
   }
 
+  function caseStudy(path: string, study: CaseStudy) {
+    const prose = (field: string, text: string | undefined) => scan(path, field, "long-form", text);
+    prose("eyebrow", study.eyebrow);
+    prose("title", study.title);
+    prose("subtitle", study.subtitle);
+    prose("metaTitle", study.metaTitle);
+    prose("metaDescription", study.metaDescription);
+    study.lead.forEach((text, i) => prose(`lead[${i}]`, text));
+    study.takeaways?.forEach((text, i) => prose(`takeaways[${i}]`, text));
+    study.relatedCoins?.forEach((row) => prose(`relatedCoins[${row.coinId}].note`, row.note));
+    study.timeline.forEach((row, i) => {
+      prose(`timeline[${i}].headline`, row.headline);
+      prose(`timeline[${i}].body`, row.body);
+    });
+    for (const section of study.sections) {
+      prose(`sections[${section.id}].heading`, section.heading);
+      section.paragraphs.forEach((text, j) => prose(`sections[${section.id}].paragraphs[${j}]`, text));
+    }
+    study.dataWidgets?.forEach((widget, i) => prose(`dataWidgets[${i}].caption`, widget.caption));
+    study.watchpoints.forEach((text, i) => prose(`watchpoints[${i}]`, text));
+    study.crossLinks.forEach((link, i) => prose(`crossLinks[${i}].label`, link.label));
+  }
+
+  function scanExtendedCorpora(root: string) {
+    // 1. Blog markdown posts + blog registry metadata (register: long-form)
+    const blogPostsDir = "src/data/blog/posts";
+    const blogPostFiles = globSync(`${blogPostsDir}/*.md`, { cwd: root }).sort();
+    if (!blogPostFiles.length) issues.push(`${blogPostsDir}: missing blog post sources`);
+    for (const file of blogPostFiles) {
+      const label = file.replaceAll("\\", "/");
+      try {
+        const raw = readFileSync(join(root, file), "utf8");
+        const stripped = raw.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]+`/g, "");
+        scan(label, "body", "long-form", stripped);
+      } catch (error) { issues.push(`${label}: ${String(error)}`); }
+    }
+    const blogIndexPath = "src/data/blog/index.ts";
+    try {
+      const sf = ts.createSourceFile(blogIndexPath, readFileSync(join(root, blogIndexPath), "utf8"), ts.ScriptTarget.Latest, true);
+      const postsExpr = findConstInitializer(sf, "BLOG_POSTS");
+      if (!postsExpr || !ts.isArrayLiteralExpression(postsExpr)) {
+        issues.push(`${blogIndexPath}: missing BLOG_POSTS array`);
+      } else {
+        for (const el of postsExpr.elements) {
+          const obj = unwrapExpression(el);
+          if (!ts.isObjectLiteralExpression(obj)) continue;
+          const fields: Record<string, string> = {};
+          for (const prop of obj.properties) {
+            if (!ts.isPropertyAssignment(prop)) continue;
+            const key = propertyKeyName(prop.name);
+            const val = unwrapExpression(prop.initializer);
+            if (key && ts.isStringLiteralLike(val)) fields[key] = val.text;
+          }
+          const slug = fields.slug ?? "unknown";
+          for (const field of ["title", "description", "coverAlt"] as const) {
+            scan(blogIndexPath, `${slug}.${field}`, "long-form", fields[field]);
+          }
+        }
+      }
+    } catch (error) { issues.push(`${blogIndexPath}: ${String(error)}`); }
+
+    // 2. Mechanism explainers (register: reference-teaching)
+    const mechDir = "src/lib/mechanism-explainers";
+    const mechFiles = globSync(`${mechDir}/*.ts`, { cwd: root })
+      .filter((file) => !["index.ts", "types.ts", "editorial-check.ts"].includes(basename(file)) && !file.endsWith(".test.ts"))
+      .sort();
+    if (!mechFiles.length) issues.push(`${mechDir}: missing mechanism explainer sources`);
+    for (const file of mechFiles) {
+      const label = file.replaceAll("\\", "/");
+      try {
+        const sf = ts.createSourceFile(label, readFileSync(join(root, file), "utf8"), ts.ScriptTarget.Latest, true);
+        const contentExpr = findConstInitializer(sf, "content");
+        if (!contentExpr) { issues.push(`${label}: missing content export`); continue; }
+        const walk = (expr: ts.Expression, prefix: string): void => {
+          const node = unwrapExpression(expr);
+          if (ts.isStringLiteralLike(node)) { scan(label, prefix, "reference-teaching", node.text); return; }
+          if (ts.isArrayLiteralExpression(node)) {
+            node.elements.forEach((el, index) => {
+              const unwrapped = unwrapExpression(el);
+              let key = `${prefix}[${index}]`;
+              if (ts.isObjectLiteralExpression(unwrapped)) {
+                for (const prop of unwrapped.properties) {
+                  if (!ts.isPropertyAssignment(prop)) continue;
+                  const propKey = propertyKeyName(prop.name);
+                  const propVal = unwrapExpression(prop.initializer);
+                  if ((propKey === "id" || propKey === "coinId") && ts.isStringLiteralLike(propVal)) {
+                    key = `${prefix}[${propVal.text}]`;
+                    break;
+                  }
+                }
+              }
+              walk(unwrapped, key);
+            });
+            return;
+          }
+          if (ts.isObjectLiteralExpression(node)) {
+            for (const prop of node.properties) {
+              if (!ts.isPropertyAssignment(prop)) continue;
+              const key = propertyKeyName(prop.name);
+              if (!key || MECHANISM_NON_PROSE_KEYS.has(key)) continue;
+              walk(prop.initializer, prefix ? `${prefix}.${key}` : key);
+            }
+          }
+        };
+        walk(contentExpr, "");
+      } catch (error) { issues.push(`${label}: ${String(error)}`); }
+    }
+
+    // 3. Failure scenarios (READ-ONLY scan, register: analytical-explanation)
+    const scenarioPath = "data/failure-scenarios.json";
+    try {
+      const scenarios = scenarioMap.parse(JSON.parse(readFileSync(join(root, scenarioPath), "utf8")));
+      const scanStage = (coinId: string, prefix: string, stage: z.output<typeof scenarioStage>) => {
+        const key = `${coinId}.${prefix}[${stage.id}]`;
+        for (const field of ["title", "actor", "elapsed", "cost", "missingDefense", "explanation"] as const) {
+          scan(scenarioPath, `${key}.${field}`, "analytical-explanation", stage[field]);
+        }
+        if (!stage.actionIsCode) scan(scenarioPath, `${key}.action`, "analytical-explanation", stage.action);
+      };
+      for (const [coinId, scenario] of Object.entries(scenarios)) {
+        for (const field of ["title", "thesis", "premise"] as const) {
+          scan(scenarioPath, `${coinId}.${field}`, "analytical-explanation", scenario[field]);
+        }
+        scenario.stages?.forEach((stage) => scanStage(coinId, "stages", stage));
+        scenario.branchPoint?.branches.forEach((branch) => {
+          for (const field of ["label", "keys", "premise"] as const) {
+            scan(scenarioPath, `${coinId}.branches[${branch.id}].${field}`, "analytical-explanation", branch[field]);
+          }
+          branch.stages?.forEach((stage) => scanStage(coinId, `branches[${branch.id}].stages`, stage));
+        });
+        scenario.keyFigures?.forEach((fig, i) => scan(scenarioPath, `${coinId}.keyFigures[${i}].label`, "analytical-explanation", fig.label));
+        if (scenario.window) {
+          scan(scenarioPath, `${coinId}.window.label`, "analytical-explanation", scenario.window.label);
+          scan(scenarioPath, `${coinId}.window.note`, "analytical-explanation", scenario.window.note);
+        }
+        scenario.defenders?.forEach((def, i) => scan(scenarioPath, `${coinId}.defenders[${i}].why`, "analytical-explanation", def.why));
+        scenario.falsifiers?.forEach((fal) => scan(scenarioPath, `${coinId}.falsifiers[${fal.id}].condition`, "analytical-explanation", fal.condition));
+        scenario.exposure?.forEach((exp, i) => {
+          scan(scenarioPath, `${coinId}.exposure[${i}].label`, "analytical-explanation", exp.label);
+          scan(scenarioPath, `${coinId}.exposure[${i}].detail`, "analytical-explanation", exp.detail);
+        });
+      }
+    } catch (error) { issues.push(`${scenarioPath}: ${String(error)}`); }
+
+    // 4. Cemetery (register: cemetery with literal-cemetery exemption)
+    const cemeteryPath = "shared/data/dead-stablecoins.json";
+    try {
+      const rows = cemeteryRows.parse(JSON.parse(readFileSync(join(root, cemeteryPath), "utf8")));
+      for (const row of rows) {
+        scan(cemeteryPath, `${row.id}.epitaph`, "cemetery", row.epitaph, ["literal-cemetery"]);
+        scan(cemeteryPath, `${row.id}.obituary`, "cemetery", row.obituary, ["literal-cemetery"]);
+      }
+    } catch (error) { issues.push(`${cemeteryPath}: ${String(error)}`); }
+
+    // 5. Compare pages (register: analytical-explanation)
+    const comparePath = "src/lib/compare-pages.ts";
+    try {
+      const sf = ts.createSourceFile(comparePath, readFileSync(join(root, comparePath), "utf8"), ts.ScriptTarget.Latest, true);
+      const editorialExpr = findConstInitializer(sf, "COMPARISON_EDITORIAL");
+      if (!editorialExpr || !ts.isObjectLiteralExpression(editorialExpr)) {
+        issues.push(`${comparePath}: missing COMPARISON_EDITORIAL map`);
+      } else {
+        for (const prop of editorialExpr.properties) {
+          if (!ts.isPropertyAssignment(prop)) continue;
+          const slug = propertyKeyName(prop.name);
+          const entry = unwrapExpression(prop.initializer);
+          if (!slug || !ts.isObjectLiteralExpression(entry)) continue;
+          for (const fieldProp of entry.properties) {
+            if (!ts.isPropertyAssignment(fieldProp)) continue;
+            const fieldKey = propertyKeyName(fieldProp.name);
+            const fieldVal = unwrapExpression(fieldProp.initializer);
+            if ((fieldKey === "intro" || fieldKey === "answer") && ts.isStringLiteralLike(fieldVal)) {
+              scan(comparePath, `${slug}.${fieldKey}`, "analytical-explanation", fieldVal.text);
+            } else if (fieldKey === "sections" && ts.isArrayLiteralExpression(fieldVal)) {
+              fieldVal.elements.forEach((secEl, i) => {
+                const secObj = unwrapExpression(secEl);
+                if (!ts.isObjectLiteralExpression(secObj)) return;
+                for (const secProp of secObj.properties) {
+                  if (!ts.isPropertyAssignment(secProp)) continue;
+                  const secKey = propertyKeyName(secProp.name);
+                  const secVal = unwrapExpression(secProp.initializer);
+                  if ((secKey === "question" || secKey === "answer") && ts.isStringLiteralLike(secVal)) {
+                    scan(comparePath, `${slug}.sections[${i}].${secKey}`, "analytical-explanation", secVal.text);
+                  }
+                }
+              });
+            }
+          }
+        }
+      }
+    } catch (error) { issues.push(`${comparePath}: ${String(error)}`); }
+  }
+
   function finish() {
     const base = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA;
     if (base) {
       const prior = execFileSync("git", ["show", "--end-of-options", `${base}:scripts/ci/check-editorial-content.ts`], { encoding: "utf8" });
       // The first adoption has no baseline. Once present, replacements as
       // well as net growth must fail even when old debt is removed together.
-      for (const [name, fingerprints] of Object.entries({ LEGACY_EDITORIAL, LEGACY_PILLAR_RANKING })) {
+      for (const [name, fingerprints] of Object.entries({ LEGACY_EDITORIAL, LEGACY_PILLAR_RANKING, LEGACY_SIX_CORPUS_EDITORIAL })) {
         if (!prior.includes(`const ${name} = [`)) continue;
         for (const fingerprint of fingerprints) {
           if (!prior.includes(`"${fingerprint}"`)) issues.push(`[new-editorial-allowance] Remove ${fingerprint}`);
@@ -370,13 +636,14 @@ function proseGuard(issues: string[]) {
     }
     for (const fingerprint of remaining) issues.push(`[stale-editorial-allowance] Remove ${fingerprint}`);
   }
-  return { scanSidecars, weekly, methodology, finish };
+  return { scanSidecars, scanExtendedCorpora, weekly, methodology, caseStudy, finish };
 }
 
 export function checkEditorialContent(repoRoot = process.cwd()): string[] {
   const issues: string[] = [];
   const guard = proseGuard(issues);
   guard.scanSidecars(repoRoot);
+  guard.scanExtendedCorpora(repoRoot);
   const routes = new Set(PUBLIC_ROUTE_PATHS);
   const coinFiles = readdirSync(join(repoRoot, "shared/data/stablecoins/coins")).filter((name) => name.endsWith(".json")).sort();
   issues.push(...coinNoticeEditorialIssues(repoRoot, coinFiles));
@@ -425,6 +692,7 @@ export function checkEditorialContent(repoRoot = process.cwd()): string[] {
         if (Array.isArray(parsed.data)) guard.methodology(label, parsed.data);
       } else if (surface.dir === "src/lib/case-studies") {
         const study = CaseStudyContentSchema.parse(parsed.data);
+        guard.caseStudy(label, study);
         if (basename(path, ".json") !== study.slug) issues.push(`${label}: Filename must match slug`);
       }
     }

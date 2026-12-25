@@ -10,6 +10,7 @@ import { buildPrStaticCheckPlan, STRUCTURAL_CHECKS } from "../maintenance/run-pr
 import { validateMethodologyVersion } from "../lib/editorial-content";
 import { buildMethodologyVersionArtifacts, deriveMethodologyVersions } from "../build-data/generate-methodology-versions";
 import { checkEditorialContent } from "../ci/check-editorial-content";
+import * as geo from "../maintenance/run-geo-citation-benchmark";
 import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
 import { withTempRepo } from "./helpers/test-state";
 import {
@@ -100,7 +101,7 @@ describe("authored editorial JSON", () => {
     expect(WeeklyContentSchema.safeParse({ ...weekly, summary: [{ ...weekly.summary[0], href: "//example.com" }] }).success).toBe(false);
   });
 
-  it("gates authored prose, preserves verbatim labels and ratchets legacy findings", () => {
+  it("gates authored prose, preserves verbatim labels and ratchets legacy findings", async () => {
     const notices = (title: string, message: string, status?: string) => JSON.stringify({ status, notices: [{ title, message }] });
     const weekly = WeeklyContentSchema.parse(load("src/data/changelogs/2026-08-23.json"));
     const history = MethodologyContentSchema.parse(load("shared/data/methodology-changelogs/depeg-dews/v6.json"));
@@ -134,7 +135,12 @@ describe("authored editorial JSON", () => {
       "shared/lib/methodology-versions/mint-authority.ts": "export {};",
       "shared/data/methodology-changelogs/index.ts": "export {};",
       "src/data/changelogs/index.ts": "export {};",
-      "src/lib/case-studies/index.ts": "export {};",
+      "src/lib/case-studies/index.ts": 'import"./usdc-svb-2023.json";',
+      "src/lib/case-studies/usdc-svb-2023.json": JSON.stringify({ ...(load("src/lib/case-studies/usdc-svb-2023.json") as object), subtitle: bad }),
+      "src/data/blog/posts/a.md": bad, "src/data/blog/index.ts": `const BLOG_POSTS=[{slug:"a",title:"${bad}"}];`,
+      "src/lib/mechanism-explainers/x.ts": `const content={h:"${bad}"};`, "data/failure-scenarios.json": '{"c":{"thesis":"low-risk"}}',
+      "shared/data/dead-stablecoins.json": `[{"id":"x","epitaph":"obituary","obituary":"${bad}"}]`,
+      "src/lib/compare-pages.ts": 'const COMPARISON_EDITORIAL={a:{intro:"low-risk"}};',
       "src/lib/case-studies/nested/prose.ts": "export {};",
       "src/lib/case-studies/nested/unregistered.json": "{}",
       "src/lib/case-studies/__mocks__/prose.ts": "export {};",
@@ -148,7 +154,9 @@ describe("authored editorial JSON", () => {
     }, (cwd) => {
       const issues = checkEditorialContent(cwd);
       const hard = issues.filter((issue) => issue.includes("[no-clause-dash]")).join("\n");
-      for (const key of ["demo.title", "[0].note", "[1].label", ".summary", ":headline", ":fieldNotes"]) expect(hard).toContain(key);
+      const all = issues.join("\n");
+      for (const k of ["demo.title", "[0].note", "[1].label", ".summary", ":headline", ":fieldNotes", "svb-2023.json:subtitle", "a.md:body", "a.title", "x.ts:h", "x.obituary"]) expect(hard).toContain(k);
+      expect(all).toContain("c.thesis"); expect(all).toContain("a.intro"); expect(all).not.toContain("x.epitaph");
       expect(issues.filter((issue) => issue.includes("[no-pillar-ranking]")).map((issue) => issue.split(" ")[0])).toEqual(["data/ai-summaries.json:ranked.text"]);
       expect(issues.filter((issue) => issue.includes("[fact-date]"))).toEqual(["dated", "month"].map((id, i) => `data/ai-summaries.json:${id}.factsAsOf [fact-date] The text states a fact of ${["2026-12-22", "2026-11"][i]}`));
       expect(hard).not.toContain("[0].label");
@@ -166,6 +174,16 @@ describe("authored editorial JSON", () => {
       expect(coinIssues.filter((issue) => issue.includes("long.json"))).toHaveLength(3);
       expect(coinIssues.filter((issue) => !issue.includes("bad.json") && !issue.includes("long.json"))).toEqual(["title", "message"].map((field) => `shared/data/stablecoins/coins/hard.json:notices[0].${field} [no-clause-dash] —`));
     });
+    expect(geo.evaluateOfflineReadiness()).toMatchObject({ status: "pass", totalQueries: 75, routesValid: 75 });
+    for (const r of [await geo.collectGa4AiReferrals({ env: {} }), await geo.collectCloudflareAiCrawlers({ env: {} })]) expect(r.reason).toBe("missing-credentials");
+    expect(geo.AI_CRAWLER_USER_AGENTS).not.toContain("Google-Extended");
+    expect(geo.UNOBSERVABLE_AI_ROBOTS_DIRECTIVES).toEqual(["Google-Extended", "Applebot-Extended"]);
+    const ga4Env = { GA4_PROPERTY_ID: "123", GA4_ACCESS_TOKEN: "tok" };
+    const badEnv = await geo.collectGa4AiReferrals({ env: ga4Env, fetchImpl: async () => Response.json({}) });
+    const ga4 = (rowCount: number, value = "1") => geo.collectGa4AiReferrals({ env: ga4Env, fetchImpl: async () => Response.json({ dimensionHeaders: [{ name: "sessionSource" }, { name: "landingPagePlusQueryString" }], metricHeaders: [{ name: "sessions" }, { name: "engagedSessions" }, { name: "screenPageViews" }], rowCount, rows: [{ dimensionValues: [{ value: "chatgpt.com" }, { value: "/" }], metricValues: [{ value }, { value: "1" }, { value: "1" }] }] }) });
+    const [trunc, short, badMetric, ok] = [await ga4(10_000), await ga4(2), await ga4(1, "bad"), await ga4(1)];
+    expect([short.status, short.totalSessions, ok.totalSessions]).toEqual(["unavailable", null, 1]);
+    expect([badEnv.reason, trunc.reason, short.reason, badMetric.reason]).toEqual(["ga4-invalid-envelope", "ga4-result-truncated", "ga4-row-count-mismatch", "ga4-invalid-metric-value"]);
   });
 
   it("wires authored JSON validation into the owning structural guard", () => {
@@ -267,30 +285,18 @@ describe("mechanism explainer guard", () => {
 const CALM_HOMEPAGE = {
   "src/app/page.tsx": "export default function Page() { return <main>Updating</main>; }",
   "src/components/homepage/home-alt-hero.tsx": "export const Hero = () => <p>Market pulse</p>;",
-  // Excluded from the guard: the wrapper owns the neutral crash fallback.
   "src/components/homepage/home-section-error-boundary.tsx": "export const notice = 'temporarily unavailable';",
   "src/components/home-alt-mini-cards/peg-health-card.tsx": "export const Card = () => <p>Peg data</p>;",
 };
 
 describe("homepage health copy guard", () => {
-  it("rejects missing required sources", () => {
+  it("validates required sources, calm copy, warnings, callouts, and path scoping", () => {
     withTempRepo("pharos-homepage-copy", {}, (cwd) => expect(() => checkHomepageHealthCopy({ cwd })).toThrow());
-  });
-
-  it("accepts calm authored homepage source", () => {
     withTempRepo("pharos-homepage-copy", CALM_HOMEPAGE, (cwd) => {
-      const stdout: string[] = [];
-      expect(checkHomepageHealthCopy({
-        cwd,
-        stdout: { write: (text) => stdout.push(text) },
-        stderr: { write: () => { throw new Error("Unexpected failure output"); } },
-      })).toBe(0);
-      expect(stdout.join("")).toContain("3 files scanned");
-      expect(findHomepageHealthCopy(collectHomepageCopyFiles(cwd), cwd)).toEqual([]);
+      const out: string[] = [];
+      expect(checkHomepageHealthCopy({ cwd, stdout: { write: (t) => out.push(t) }, stderr: { write: () => { throw new Error("unexpected"); } } })).toBe(0);
+      expect([out.join("").includes("3 files scanned"), findHomepageHealthCopy(collectHomepageCopyFiles(cwd), cwd)]).toEqual([true, []]);
     });
-  });
-
-  it("reports warning phrases and JSX state text with the offending file", () => {
     withTempRepo("pharos-homepage-copy", {
       ...CALM_HOMEPAGE,
       "src/app/page.tsx": "export const notice = 'Data quality warning';",
@@ -300,90 +306,36 @@ describe("homepage health copy guard", () => {
         { file: "src/app/page.tsx", match: "Data quality warning" },
         { file: "src/components/homepage/home-alt-hero.tsx", match: ">Data is stale<" },
       ]);
-      expect(checkHomepageHealthCopy({
-        cwd,
-        stdout: { write: () => { throw new Error("Unexpected passing output"); } },
-        stderr: { write: () => {} },
-      })).toBe(1);
+      expect(checkHomepageHealthCopy({ cwd, stdout: { write: () => { throw new Error("unexpected"); } }, stderr: { write: () => {} } })).toBe(1);
     });
-  });
-
-  it("selects the authored homepage surfaces, not every component", () => {
-    for (const file of [
-      "src/app/page.tsx",
-      "src/components/homepage/home-alt-hero.tsx",
-      "src/components/homepage/homepage-title.tsx",
-      "src/components/homepage/homepage-client-view-model.ts",
-      "src/components/home-alt-mini-cards/peg-health-card.tsx",
-      "scripts/ci/check-homepage-health-copy.ts",
-      "scripts/lib/homepage-copy-policy.mjs",
-    ]) expect(isHomepageCopyPath(file), file).toBe(true);
-    for (const file of [
-      "src/components/stablecoin-directory/stablecoin-table.tsx",
-      "src/components/homepage/home-section-error-boundary.tsx",
-      "src/components/home-alt-mini-cards/fixture.json",
-      "src/components/home-alt-mini-cards/__tests__/emblem.tsx",
-      "src/components/homepage/home-hero.test.tsx",
-      "src/components/home-alt-hero.tsx",
-      "src/components/homepage/nested/home-alt-hero.tsx",
-      "src/app/depeg/page.tsx",
-    ]) expect(isHomepageCopyPath(file), file).toBe(false);
-  });
-
-  it("scans warning copy in callouts and TypeScript view models", () => {
     const added = ["src/components/home-alt-mini-cards/callout.tsx", "src/components/homepage/homepage-client-view-model.ts"];
-    withTempRepo("pharos-homepage-copy", {
-      ...CALM_HOMEPAGE,
-      ...Object.fromEntries(added.map((file) => [file, "export const warning = 'Data quality warning';"])),
-    }, (cwd) => {
-      expect(collectHomepageCopyFiles(cwd)).toHaveLength(5);
-      expect(findHomepageHealthCopy(collectHomepageCopyFiles(cwd), cwd).map(({ file }) => file)).toEqual(added);
+    withTempRepo("pharos-homepage-copy", { ...CALM_HOMEPAGE, ...Object.fromEntries(added.map((f) => [f, "export const warning = 'Data quality warning';"])) }, (cwd) => {
+      expect([collectHomepageCopyFiles(cwd).length, findHomepageHealthCopy(collectHomepageCopyFiles(cwd), cwd).map(({ file }) => file)]).toEqual([5, added]);
     });
+    for (const f of ["src/app/page.tsx", "src/components/homepage/home-alt-hero.tsx", "src/components/homepage/homepage-title.tsx", "src/components/homepage/homepage-client-view-model.ts", "src/components/home-alt-mini-cards/peg-health-card.tsx", "scripts/ci/check-homepage-health-copy.ts", "scripts/lib/homepage-copy-policy.mjs"]) expect(isHomepageCopyPath(f), f).toBe(true);
+    for (const f of ["src/components/stablecoin-directory/stablecoin-table.tsx", "src/components/homepage/home-section-error-boundary.tsx", "src/components/home-alt-mini-cards/fixture.json", "src/components/home-alt-mini-cards/__tests__/emblem.tsx", "src/components/homepage/home-hero.test.tsx", "src/components/home-alt-hero.tsx", "src/components/homepage/nested/home-alt-hero.tsx", "src/app/depeg/page.tsx"]) expect(isHomepageCopyPath(f), f).toBe(false);
   });
 });
 
 describe("sensitive page copy", () => {
-  it("reports the same collected files in the passing scan count", () => {
+  it("reports scanned count and enforces comment exclusion, multiline detection, and line numbers", () => {
     withTempRepo("pharos-sensitive-copy", {
-      "pages/first.tsx": "export const copy = 'Funding information';",
-      "pages/nested/second.css": ".safe { color: white; }",
-      "pages/__tests__/ignored.tsx": "export const copy = 'connect wallet';",
-      "pages/ignored.json": "{\"copy\":\"connect wallet\"}",
-      "outside/page.tsx": "export const copy = 'connect wallet';",
+      "pages/first.tsx": "export const copy = 'Funding information';", "pages/nested/second.css": ".safe { color: white; }",
+      "pages/__tests__/ignored.tsx": "export const copy = 'connect wallet';", "pages/ignored.json": '{"copy":"connect wallet"}', "outside/page.tsx": "export const copy = 'connect wallet';",
     }, (cwd) => {
-      const stdout: string[] = [];
-      const stderr: string[] = [];
-      expect(checkSensitivePageCopy({
-        roots: ["pages", "missing"], cwd,
-        stdout: { write: (text) => stdout.push(text) },
-        stderr: { write: (text) => stderr.push(text) },
-      })).toBe(0);
-      expect(stdout.join("")).toContain("2 files scanned");
-      expect(stderr).toEqual([]);
+      const out: string[] = [], err: string[] = [];
+      expect(checkSensitivePageCopy({ roots: ["pages", "missing"], cwd, stdout: { write: (t) => out.push(t) }, stderr: { write: (t) => err.push(t) } })).toBe(0);
+      expect([out.join("").includes("2 files scanned"), err]).toEqual([true, []]);
     });
-  });
-
-  it("preserves comment exclusion, multiline detection, line numbers, and duplicate suppression", () => {
-    withTempRepo("pharos-sensitive-copy", {
-      "pages/page.tsx": [
-        "// connect wallet is forbidden in authored copy",
-        "const first = 'connect wallet';",
-        "const second = `claim",
-        "your tokens`;",
-      ].join("\n"),
-    }, (cwd) => {
+    withTempRepo("pharos-sensitive-copy", { "pages/page.tsx": "// connect wallet is forbidden\nconst first = 'connect wallet';\nconst second = `claim\nyour tokens`;" }, (cwd) => {
       expect(collectSensitiveCopyFindings([join(cwd, "pages/page.tsx")], cwd)).toMatchObject([
         { file: "pages/page.tsx", line: 2, id: "connect-wallet", term: "connect wallet" },
         { file: "pages/page.tsx", line: 3, id: "claim-or-airdrop", term: "claim your tokens" },
       ]);
-      const stderr: string[] = [];
-      expect(checkSensitivePageCopy({
-        roots: ["pages"], cwd,
-        stdout: { write: () => { throw new Error("Unexpected passing output"); } },
-        stderr: { write: (text) => stderr.push(text) },
-      })).toBe(1);
-      expect(stderr.join("")).toContain("pages/page.tsx:2 [connect-wallet]");
-      expect(stderr.join("")).toContain("pages/page.tsx:3 [claim-or-airdrop]");
+      const err: string[] = [];
+      expect(checkSensitivePageCopy({ roots: ["pages"], cwd, stdout: { write: () => { throw new Error("unexpected"); } }, stderr: { write: (t) => err.push(t) } })).toBe(1);
+      expect(err.join("")).toContain("pages/page.tsx:2 [connect-wallet]");
+      expect(err.join("")).toContain("pages/page.tsx:3 [claim-or-airdrop]");
     });
   });
 });

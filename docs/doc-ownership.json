@@ -1670,10 +1670,13 @@
         },
         {
           "sources": [
+            "scripts/lib/app-route-catalog.mjs",
+            "scripts/lib/app-route-catalog.d.mts",
             "scripts/lib/safety-scores-replay.ts",
             "scripts/maintenance/smoke-static-export-ui.ts",
             "scripts/maintenance/serve-static-export.ts",
             "scripts/maintenance/preview-agent.ts",
+            "scripts/maintenance/qa-a11y.ts",
             "scripts/maintenance/qa-visual.ts",
             "scripts/maintenance/dev.ts",
             "scripts/maintenance/dev-api-proxy.ts",
@@ -1691,6 +1694,8 @@
             "scripts/maintenance/report-build-size.mjs",
             "scripts/maintenance/lighthouse-static-export.ts",
             "scripts/maintenance/analyze-web-vitals.mjs",
+            "scripts/maintenance/run-geo-citation-benchmark.ts",
+            "scripts/maintenance/geo-citation-benchmark-queries.json",
             "scripts/maintenance/__tests__/probe-page-performance.test.ts",
             "scripts/maintenance/__tests__/report-build-size.test.ts",
             "scripts/maintenance/__tests__/analyze-web-vitals.test.ts",
@@ -1722,7 +1727,13 @@
       ],
       "testOwnership": [
         {
-          "sources": ["scripts/maintenance/preview-agent.ts", "scripts/maintenance/qa-visual.ts"],
+          "sources": [
+            "scripts/lib/app-route-catalog.mjs",
+            "scripts/lib/app-route-catalog.d.mts",
+            "scripts/maintenance/preview-agent.ts",
+            "scripts/maintenance/qa-a11y.ts",
+            "scripts/maintenance/qa-visual.ts"
+          ],
           "tests": ["scripts/__tests__/smoke-ui-runners.test.ts"]
         },
         {
@@ -2247,7 +2258,7 @@
     { "skill": "pharos-ci-failure-triage", "sources": [".github/workflows/*.y*ml"] },
     { "skill": "ci-slim-pass", "sources": ["scripts/lib/pr-lanes.mts", ".ci/test-corpus-budget.json", "scripts/lib/nightly-test-tier.mts"] },
     { "skill": "stablecoin-pulse-report", "sources": ["scripts/maintenance/pulse-report/**"] },
-    { "skill": "frontend-visual-qa", "sources": ["scripts/maintenance/qa-visual.ts", "scripts/maintenance/preview-agent.ts"] },
+    { "skill": "frontend-visual-qa", "sources": ["scripts/maintenance/qa-a11y.ts", "scripts/maintenance/qa-visual.ts", "scripts/maintenance/preview-agent.ts"] },
     { "skill": "prod-incident-triage", "sources": ["docs/runbooks/**", "docs/incident-response/**", "scripts/maintenance/worker-incident-bundle.mjs", "scripts/maintenance/worker-evidence-report.mjs", "scripts/maintenance/watch-worker-cron.mjs"] },
     { "skill": "operator-review-brief", "sources": ["scripts/maintenance/curation-impact.ts"] },
     {

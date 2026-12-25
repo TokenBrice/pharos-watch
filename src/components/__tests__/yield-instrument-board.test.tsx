@@ -167,7 +167,7 @@ describe("YieldInstrumentBoard", () => {
   });
   it.each(rowRenderers)("opens the shared workbench for native yield on %s", (_name, renderRow) => {
     renderRow({ ...baseRow, id: "susde-ethena", symbol: "sUSDe" });
-    expect(screen.getByRole("link", { name: "View full yield analysis for sUSDe" }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: "Deep dive — View full yield analysis for sUSDe" }).getAttribute("href"))
       .toBe("/yield/coin?id=susde-ethena");
   });
   it.each(rowRenderers)("leads the coin badges with the row's top exceptional state on %s", (_name, renderRow) => {

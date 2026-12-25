@@ -18,6 +18,7 @@ import {
   buildUpstreamHeaders as buildUpstreamHeadersShared,
   buildProxyResponse as buildProxyResponseShared,
 } from "../../lib/proxy-utils";
+import { applySecurityHeaders } from "../../lib/security-headers";
 import { DEFAULT_PROXY_TIMEOUT_MS } from "../../lib/upstream-proxy";
 import {
   createProxyRequest,
@@ -31,6 +32,7 @@ const FORWARDED_REQUEST_HEADERS = [
   "Accept",
   "Content-Type",
   "Idempotency-Key",
+  "X-Request-Id",
   // Required by the Worker's CSRF gate on mutating admin routes; the browser
   // sends it (see src/components/status/admin-action-button.tsx) but the
   // default Pages proxy only forwards an explicit allow-list.
@@ -43,7 +45,9 @@ const FORWARDED_RESPONSE_HEADERS = [
   "Warning",
   "X-Data-Age",
   "X-Execution-Certainty",
+  "X-Idempotency-Conflict",
   "X-Idempotent-Replay",
+  "X-Request-Id",
 ] as const;
 const ACCESS_SESSION_COOKIE = "CF_Authorization";
 export const MAX_OPS_ADMIN_REQUEST_BODY_BYTES = 128 * 1024;
@@ -103,6 +107,7 @@ function applyAdminResponsePolicy(response: Response): Response {
       headers.set("Referrer-Policy", "no-referrer");
       headers.set("X-Content-Type-Options", "nosniff");
       headers.set("X-Robots-Tag", NOINDEX_HEADER_VALUE);
+      applySecurityHeaders(headers);
     },
   });
 }

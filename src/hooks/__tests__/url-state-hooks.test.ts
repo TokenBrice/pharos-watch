@@ -7,192 +7,84 @@ import { useCompareSelection } from "@/hooks/use-compare-selection";
 import { useHomeAltFilters } from "@/hooks/use-home-alt-filters";
 import { isUrlFilterClearValue, useUrlFilters } from "@/hooks/use-url-filters";
 
-vi.mock("@/lib/analytics", () => ({
-  trackEvent: vi.fn(),
-}));
-
-function UrlFilterProbe() {
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+const Probe = () => createElement("div", { "data-testid": "peg-filter" }, useUrlFilters().searchParams.get("peg") ?? "");
+function LateProbe({ nextUrl }: { nextUrl: string }) {
   const { searchParams } = useUrlFilters();
+  useLayoutEffect(() => { window.history.replaceState(null, "", nextUrl); }, [nextUrl]);
   return createElement("div", { "data-testid": "peg-filter" }, searchParams.get("peg") ?? "");
 }
-
-function LateCommittedUrlProbe({ nextUrl }: { nextUrl: string }) {
-  const { searchParams } = useUrlFilters();
-  useLayoutEffect(() => {
-    window.history.replaceState(null, "", nextUrl);
-  }, [nextUrl]);
-  return createElement("div", { "data-testid": "peg-filter" }, searchParams.get("peg") ?? "");
-}
-
-beforeEach(() => {
-  window.history.replaceState(null, "", "/");
-});
-
+beforeEach(() => { window.history.replaceState(null, "", "/"); });
 
 describe("isUrlFilterClearValue", () => {
-  it.each([
-    { name: "clears only explicit global sentinel values", values: ["", "all"], expected: true },
-    { name: "preserves numeric and non-sentinel string values", values: ["1", "0", "USD"], expected: false },
-  ])("$name", ({ values, expected }) => {
-    for (const value of values) {
-      expect(isUrlFilterClearValue(value)).toBe(expected);
-    }
+  it.each([[["", "all"], true], [["1", "0", "USD"], false]] as const)("classifies %j -> %s", (vals, exp) => {
+    for (const v of vals) expect(isUrlFilterClearValue(v)).toBe(exp);
   });
 });
 
 describe("useUrlFilters", () => {
-  it("syncs search params after same-page history navigation", async () => {
-    render(createElement(UrlFilterProbe));
-
+  it("syncs same-page pushState, mount-committed replaceState, and batched same-tick writes", async () => {
+    const first = render(createElement(Probe));
     expect(screen.getByTestId("peg-filter").textContent).toBe("");
-
-    await act(async () => {
-      window.history.pushState(null, "", "/?peg=fiat-non-usd-peg#home-alt-rankings");
-      await Promise.resolve();
-    });
-
+    await act(async () => { window.history.pushState(null, "", "/?peg=fiat-non-usd-peg#home-alt-rankings"); await Promise.resolve(); });
     expect(screen.getByTestId("peg-filter").textContent).toBe("fiat-non-usd-peg");
-  });
+    first.unmount();
 
-  it("syncs the current browser URL after a route commits during mount", async () => {
-    render(createElement(LateCommittedUrlProbe, { nextUrl: "/screener/?peg=USD" }));
+    const late = render(createElement(LateProbe, { nextUrl: "/screener/?peg=USD" }));
+    await waitFor(() => expect(screen.getByTestId("peg-filter").textContent).toBe("USD"));
+    late.unmount();
 
-    await waitFor(() => {
-      expect(screen.getByTestId("peg-filter").textContent).toBe("USD");
-    });
+    window.history.replaceState(null, "", "/liquidity/?existing=1#data");
+    const events: Event[] = [], onEvt = (e: Event) => events.push(e);
+    window.addEventListener("pharos:url-filter-history-change", onEvt);
+    try {
+      const { result } = renderHook(() => useUrlFilters());
+      act(() => {
+        result.current.setParam("peg", "EUR");
+        result.current.setParams({ tier: "deep" });
+        result.current.replaceParams((p) => p.set("sort", "tvl"));
+        result.current.pushSearchParams((p) => p.set("route", "protocol:curve"));
+      });
+      expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({ existing: "1", peg: "EUR", tier: "deep", sort: "tvl", route: "protocol:curve" });
+      expect([window.location.hash, events.length >= 4]).toEqual(["#data", true]);
+    } finally { window.removeEventListener("pharos:url-filter-history-change", onEvt); }
   });
 });
 
 describe("useHomeAltFilters", () => {
-  it("updates after same-page URL navigation", async () => {
+  it("syncs URL navigation and universe transitions", async () => {
     const { result } = renderHook(() => useHomeAltFilters());
-
-    expect(result.current.activePeg).toBe("all");
-
-    await act(async () => {
-      window.history.pushState(null, "", "/?peg=fiat-non-usd-peg#home-alt-rankings");
-      await Promise.resolve();
-    });
-
-    expect(result.current.activePeg).toBe("fiat-non-usd-peg");
-    expect(result.current.activeFilters).toEqual(["fiat-non-usd-peg"]);
-  });
-
-  it("defaults to the core universe and exposes variants, catalog, and funds through the URL", async () => {
-    const { result } = renderHook(() => useHomeAltFilters());
-
-    expect(result.current.activeUniverse).toBe("core");
-
-    await act(async () => {
-      result.current.setActiveUniverse("variants");
-      await Promise.resolve();
-    });
-
-    expect(result.current.activeUniverse).toBe("variants");
-    expect(window.location.search).toBe("?variant=variants");
-
-    await act(async () => {
-      result.current.setActiveUniverse("funds");
-      await Promise.resolve();
-    });
-
-    expect(result.current.activeUniverse).toBe("funds");
-    expect(window.location.search).toBe("?variant=funds");
-
-    await act(async () => {
-      result.current.setActiveUniverse("core");
-      await Promise.resolve();
-    });
-
-    expect(window.location.search).toBe("");
+    expect([result.current.activePeg, result.current.activeUniverse]).toEqual(["all", "core"]);
+    await act(async () => { window.history.pushState(null, "", "/?peg=fiat-non-usd-peg#home-alt-rankings"); await Promise.resolve(); });
+    expect([result.current.activePeg, result.current.activeFilters]).toEqual(["fiat-non-usd-peg", ["fiat-non-usd-peg"]]);
+    for (const [u, search] of [["variants", "?variant=variants"], ["funds", "?variant=funds"], ["core", ""]] as const) {
+      window.history.replaceState(null, "", "/");
+      await act(async () => { result.current.setActiveUniverse(u); await Promise.resolve(); });
+      expect([result.current.activeUniverse, window.location.search]).toEqual([u, search]);
+    }
   });
 });
 
-function renderAt(url: string | URL | null) {
-  window.history.replaceState(null, "", url);
-
-  const { result } = renderHook(() => useCompareSelection());
-  return result;
-}
-
 describe("useCompareSelection", () => {
-  beforeEach(() => {
-    window.history.replaceState(null, "", "/compare/");
+  const renderAt = (url: string) => { window.history.replaceState(null, "", url); return renderHook(() => useCompareSelection()).result; };
+  beforeEach(() => { window.history.replaceState(null, "", "/compare/"); });
+
+  it.each([
+    ["/compare/?coins=1,usdc-circle&range=30d", "?coins=usdc-circle&range=30d", ["usdc-circle"]],
+    ["/compare/?coins=usdc-circle,usdt-tether&range=90d", "?coins=usdc-circle,usdt-tether&range=90d", ["usdc-circle", "usdt-tether"]],
+    ["/compare/#coins=usdc-circle,1", "?coins=usdc-circle", ["usdc-circle"]],
+    ["/compare/?coins=usdt-tether#coins=usdc-circle", "?coins=usdt-tether", ["usdt-tether"]],
+  ] as const)("normalizes %s", async (url, search, ids) => {
+    const result = renderAt(url);
+    await waitFor(() => expect([window.location.search, window.location.hash, result.current.selectedIds]).toEqual([search, "", ids]));
   });
 
-  it("rewrites mixed legacy and canonical compare params to canonical ids", async () => {
-    const result = renderAt("/compare/?coins=1,usdc-circle&range=30d");
-
-    await waitFor(() => {
-      expect(window.location.search).toBe("?coins=usdc-circle&range=30d");
-    });
-
-    expect(result.current.selectedIds).toEqual(["usdc-circle"]);
-  });
-
-  it("leaves canonical params unchanged", async () => {
-    const result = renderAt("/compare/?coins=usdc-circle,usdt-tether&range=90d");
-
-    await waitFor(() => {
-      expect(result.current.selectedIds).toEqual(["usdc-circle", "usdt-tether"]);
-    });
-
-    expect(window.location.search).toBe("?coins=usdc-circle,usdt-tether&range=90d");
-  });
-
-  it("adopts a static-link #coins= prefill into the query and drops the fragment", async () => {
-    const result = renderAt("/compare/#coins=usdc-circle,1");
-
-    await waitFor(() => {
-      expect(window.location.search).toBe("?coins=usdc-circle");
-    });
-    expect(window.location.hash).toBe("");
-    expect(result.current.selectedIds).toEqual(["usdc-circle"]);
-  });
-
-  it("keeps an explicit query selection over a prefill fragment", async () => {
-    const result = renderAt("/compare/?coins=usdt-tether#coins=usdc-circle");
-
-    await waitFor(() => {
-      expect(window.location.hash).toBe("");
-    });
-    expect(window.location.search).toBe("?coins=usdt-tether");
-    expect(result.current.selectedIds).toEqual(["usdt-tether"]);
-  });
-
-  it("adopts a #coins= prefill after a same-route history push", async () => {
-    const result = renderAt("/compare/");
-    expect(result.current.selectedIds).toEqual([]);
-
-    // Next commits a same-route hash link with pushState, which fires no
-    // `hashchange`; only the patched history event announces it.
-    await act(async () => {
-      window.history.pushState(null, "", "/compare/#coins=paxg-paxos,xaut-tether");
-      await Promise.resolve();
-    });
-
-    await waitFor(() => {
-      expect(result.current.selectedIds).toEqual(["paxg-paxos", "xaut-tether"]);
-    });
-    expect(window.location.search).toBe("?coins=paxg-paxos%2Cxaut-tether");
-    expect(window.location.hash).toBe("");
-  });
-
-  it("switches an explicit selection when a same-route prefill link clears the query", async () => {
-    const result = renderAt("/compare/?coins=usdt-tether,usdc-circle");
-    await waitFor(() => {
-      expect(result.current.selectedIds).toEqual(["usdt-tether", "usdc-circle"]);
-    });
-
-    await act(async () => {
-      window.history.pushState(null, "", "/compare/#coins=paxg-paxos,xaut-tether");
-      await Promise.resolve();
-    });
-
-    await waitFor(() => {
-      expect(result.current.selectedIds).toEqual(["paxg-paxos", "xaut-tether"]);
-    });
-    expect(window.location.search).toBe("?coins=paxg-paxos%2Cxaut-tether");
-    expect(window.location.hash).toBe("");
+  it.each(["/compare/", "/compare/?coins=usdt-tether,usdc-circle"])("adopts same-route #coins= pushState from %s", async (start) => {
+    const result = renderAt(start);
+    if (start.includes("usdt")) await waitFor(() => expect(result.current.selectedIds).toEqual(["usdt-tether", "usdc-circle"]));
+    else expect(result.current.selectedIds).toEqual([]);
+    await act(async () => { window.history.pushState(null, "", "/compare/#coins=paxg-paxos,xaut-tether"); await Promise.resolve(); });
+    await waitFor(() => expect(result.current.selectedIds).toEqual(["paxg-paxos", "xaut-tether"]));
+    expect([window.location.search, window.location.hash]).toEqual(["?coins=paxg-paxos%2Cxaut-tether", ""]);
   });
 });

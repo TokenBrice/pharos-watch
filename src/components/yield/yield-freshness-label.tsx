@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { YieldSourceFreshnessDisplay } from "@/lib/yield-source-risk";
@@ -8,7 +8,7 @@ import type { YieldSourceFreshnessDisplay } from "@/lib/yield-source-risk";
 type YieldFreshnessLabelMode = "interactive" | "plain-title";
 
 const YIELD_FRESHNESS_LABEL_CLASS_NAMES: Record<YieldFreshnessLabelMode, string | undefined> = {
-  interactive: "cursor-help",
+  interactive: "pharos-focus-ring cursor-help rounded-xs",
   "plain-title": undefined,
 };
 
@@ -29,17 +29,23 @@ export function YieldFreshnessLabel({
   render?: (props: YieldFreshnessLabelRenderProps) => ReactNode;
 }) {
   const labelClassName = cn(YIELD_FRESHNESS_LABEL_CLASS_NAMES[mode], freshness.textClassName, className);
-  const label = render ? render({ className: labelClassName, label: freshness.displayText }) : (
-    <span className={labelClassName}>{freshness.displayText}</span>
-  );
+  const rendered = render ? render({ className: labelClassName, label: freshness.displayText }) : null;
 
   if (mode === "plain-title") {
-    return render ? label : <span className={labelClassName} title={freshness.tooltipText}>{freshness.displayText}</span>;
+    return rendered ?? <span className={labelClassName} title={freshness.tooltipText}>{freshness.displayText}</span>;
   }
+
+  const trigger = rendered
+    ? isValidElement<{ tabIndex?: number }>(rendered)
+      ? cloneElement(rendered as ReactElement<{ tabIndex?: number }>, {
+          tabIndex: rendered.props.tabIndex ?? 0,
+        })
+      : <span tabIndex={0} className={labelClassName}>{rendered}</span>
+    : <span tabIndex={0} className={labelClassName}>{freshness.displayText}</span>;
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{label}</TooltipTrigger>
+      <TooltipTrigger asChild>{trigger}</TooltipTrigger>
       <TooltipContent className="text-2xs">{freshness.tooltipText}</TooltipContent>
     </Tooltip>
   );

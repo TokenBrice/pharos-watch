@@ -829,4 +829,14 @@ describe("open-incident sidecar and live coverage overlay", () => {
     expect((await parsed(db)).body.openIncidents?.[U]?.eventId).toBe(after);
   });
 
+  it("projects ?stablecoin=<id> with freshness headers, openIncidents availability, and 400/404 validation", async () => {
+    const db = makePegSummaryDb([usdt({ price: 1.0002 }), eurc({ price: 1.1 })], { peggedEUR: 1.1 });
+    const req = (q: string) => handlePegSummary(db, { url: new URL(`https://x/api/peg-summary?stablecoin=${q}`) });
+    const [full, coinRes] = await Promise.all([handlePegSummary(db), req("usdt-tether")]);
+    expect([coinRes.status, coinRes.headers.get("X-Data-Updated-At")]).toEqual([200, full.headers.get("X-Data-Updated-At")]);
+    const body = PegSummaryResponseSchema.parse(await coinRes.json());
+    expect([body.coins.map((c) => c.id), body.summary, body.openIncidents]).toEqual([["usdt-tether"], null, {}]);
+    expect(body.openIncidentsAsOfSec).toBeTypeOf("number");
+    expect([(await req("")).status, (await req("bad-id")).status]).toEqual([400, 404]);
+  });
 });

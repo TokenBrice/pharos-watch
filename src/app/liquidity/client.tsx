@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useCallback, useState } from "react";
+import { useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
@@ -33,7 +33,7 @@ import { PEG_LABELS_SHORT } from "@shared/lib/classification";
 import { formatDateTimeLocale, timeAgo } from "@shared/lib/format";
 import { dexVolumeToTvlRatio } from "@shared/lib/dex-volume-availability";
 import { LIQUIDITY_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
-import { prettifyProtocol } from "@/lib/dex-display-constants";
+import { normalizeChain, prettifyProtocol } from "@/lib/dex-display-constants";
 import type { CsvColumn } from "@/lib/exports/csv";
 import { LiquidityStatusChip } from "./status-chip";
 import { LiquidityContentLoadingState } from "./loading-state";
@@ -113,15 +113,38 @@ const LIQUIDITY_EXPORT_COLUMNS: CsvColumn<LiquidityRow>[] = [
   { header: "Durability", accessor: (row) => row.liq.durabilityScore },
 ];
 
+function parseLiquidityRouteParam(raw: string | null): LiquidityRouteFilter | null {
+  if (!raw) return null;
+  const separator = raw.indexOf(":");
+  if (separator <= 0) return null;
+  const kind = raw.slice(0, separator);
+  const key = raw.slice(separator + 1);
+  if ((kind !== "protocol" && kind !== "chain") || !key) return null;
+  const label =
+    key === "_other-routes"
+      ? "Other routes"
+      : kind === "protocol"
+        ? prettifyProtocol(key)
+        : normalizeChain(key);
+  return { kind, key, label };
+}
+
 export function LiquidityClient() {
   const { data: liquidityMap, isLoading, error, dataUpdatedAt, refetch, meta } = useDexLiquidity();
   const stablecoinsQuery = useStablecoins();
   const logos = logosById;
-  const { getParam, setParam } = useUrlFilters();
+  const { searchParams, getParam, setParam } = useUrlFilters();
   const { state: { peg: pegFilter, tier: triageFilter }, patchState } = useUrlState(
     LIQUIDITY_URL_SCHEMA, { normalize: "tier" },
   );
-  const [routeFilter, setRouteFilter] = useState<LiquidityRouteFilter | null>(null);
+  const routeFilter = useMemo(
+    () => parseLiquidityRouteParam(searchParams.get("route")),
+    [searchParams],
+  );
+  const setRouteFilter = useCallback(
+    (next: LiquidityRouteFilter | null) => setParam("route", next ? `${next.kind}:${next.key}` : ""),
+    [setParam],
+  );
   const setPegFilter = useCallback(
     (v: PegCurrency | "all") => {
       trackEvent("filter_applied", { page: "liquidity", filter_type: "peg", filter_value: v });
@@ -182,7 +205,7 @@ export function LiquidityClient() {
     patchState({ peg: "all", tier: "all" });
     setRouteFilter(null);
     setSearchInput("");
-  }, [patchState, setSearchInput]);
+  }, [patchState, setRouteFilter, setSearchInput]);
 
   const searchActive = deferredSearch.trim().length > 0;
   const hasAnyFilter = pegFilter !== "all" || triageFilter !== "all" || routeFilter != null || searchActive;

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { parsePreviewOptions } from "../maintenance/preview-agent";
-import { contactSheet, parseVisualOptions, visualReport } from "../maintenance/qa-visual";
+import { buildA11yReport, parseA11yOptions, WCAG_21_AA_TAGS } from "../maintenance/qa-a11y";
+import { contactSheet, CONTRAST_SCAN_SELECTOR, parseVisualOptions, scanPage, visualReport } from "../maintenance/qa-visual";
 import { changedVisualRoutes } from "../ci/run-pages-artifact-lane";
 import { CliUsageError } from "../lib/cli-args.mjs";
 import { JSDOM } from "jsdom";
@@ -9,11 +10,13 @@ import {
   getTouchScanOutcome,
   ROUTE_CAPTURE_FN,
   assertRouteSummary,
+  DEFAULT_MOBILE_AXE_TAGS,
   DEFAULT_MOBILE_UI_ROUTES,
   DEFAULT_TABLET_VIEWPORT,
   getMobileWorkerCount,
   getTableScanOutcome,
   parseArgs,
+  parseRouteList,
   parseThemeList,
   attachRuntimeMessageListeners,
   captureRoute,
@@ -78,6 +81,16 @@ describe("offline operator previews", () => {
     for (const args of [["--viewports", "0x12"], ["--themes", "system"], ["--routes", "/,"], ["--out-dir", ".", "--base-dir", "./"]]) {
       expect(() => parseVisualOptions(args)).toThrow(CliUsageError);
     }
+    expect(CONTRAST_SCAN_SELECTOR).toContain("a,button,span,label,summary,dt,dd,caption,input");
+    expect(scanPage.toString()).not.toContain("__name");
+    expect(WCAG_21_AA_TAGS).toContain("wcag21a");
+    expect(DEFAULT_MOBILE_AXE_TAGS).toContain("wcag21a");
+    expect(buildA11yReport([{ route: "/", template: "page.tsx", width: 390, height: 844, theme: "light", status: "error", httpStatus: null, passesCount: 0, incompleteCount: 0, violationCount: 0, nodeCount: 0, violations: [], interactive: [] }], { discoveredTemplates: 1, fullCatalog: true, frozenTime: new Date(0) }).routeTemplateCoverage).toMatchObject({ attemptedTemplates: 1, auditedTemplates: 0, coveragePct: 0 });
+    expect(parseA11yOptions(["--help"])).toBeNull();
+    const a = parseA11yOptions(["--dry-run", "--interactive"])!;
+    expect(a.routes).toHaveLength(a.discoveredTemplates);
+    expect(a.routes).toContain("/yield/coin/?id=usdc-circle");
+    expect(a.tasks.some((t) => t.interactive)).toBe(true);
   });
 
   it("aggregates issues and embeds escaped before/after pairs in a portable sheet", () => {
@@ -525,9 +538,9 @@ describe("smoke-mobile-ui defaults and theme/tablet options", () => {
     expect(parseThemeList("light,dark,unknown,DARK")).toEqual(["light", "dark"]);
     expect(parseThemeList("")).toEqual(["light"]);
     expect(DEFAULT_TABLET_VIEWPORT).toMatchObject({ width: 768, height: 1024 });
-    const parsed = parseArgs(["--themes", "light,dark", "--include-tablet"]);
-    expect(parsed.themes).toBe("light,dark");
-    expect(parsed.includeTablet).toBe(true);
+    expect(parseArgs(["--themes", "light,dark", "--include-tablet", "--include-dark", "--all-routes", "--axe"])).toMatchObject({ includeTablet: true, includeDark: true, allRoutes: true, axe: true });
+    expect(parseRouteList("", DEFAULT_MOBILE_UI_ROUTES, { allRoutes: true }).length).toBeGreaterThanOrEqual(71);
+    expect(assertRouteSummary(routeSummary({ axeScan: { violations: [{ id: "color-contrast", impact: "serious", nodeCount: 1 }] } }), { strictTouchTargets: false })[0]).toContain("axe WCAG 2.1 AA");
   });
 });
 describe("assertNonceProtectedHtml", () => {

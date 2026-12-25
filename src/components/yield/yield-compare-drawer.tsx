@@ -134,7 +134,13 @@ const COMPARE_ROW_DESCRIPTORS: readonly CompareRowDescriptor[] = [
       return (
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className="cursor-help">{"—"}</span>
+            <button
+              type="button"
+              aria-label={`Pharos Yield Score unavailable: ${reason}`}
+              className="pharos-focus-ring cursor-help rounded-xs"
+            >
+              {"—"}
+            </button>
           </TooltipTrigger>
           <TooltipContent className="max-w-[220px] text-2xs">{reason}</TooltipContent>
         </Tooltip>

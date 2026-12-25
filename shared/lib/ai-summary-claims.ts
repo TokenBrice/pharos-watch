@@ -4,7 +4,12 @@ import {
   type AiSummaryClaimTokenName,
   type AiSummaryClaimValues,
 } from "../types/editorial";
+import { MICA_STATUS_VALUES, type MicaStatus } from "../types/compliance-vocabulary";
 import { ReportCardGradeSchema } from "../types/report-card-grade";
+import type { StablecoinMeta } from "../types/stablecoin-meta-schemas";
+import { isThreatBand, THREAT_BAND_LABELS } from "./classification/risk";
+import { MICA_STATUS_BADGE_STYLES } from "./mica";
+import { listTrackedChains } from "./stablecoins/deployment-counts";
 
 export interface AiSummaryClaimIssue {
   code: "duplicate-token" | "invalid-facts-as-of" | "placeholder-count" | "unregistered-placeholder" | "wrong-registration";
@@ -17,31 +22,16 @@ export interface ResolvedAiSummaryClaims {
   issues: AiSummaryClaimIssue[];
 }
 
-const CLAIM_PLACEHOLDER_PATTERN = /\{\{(?:grade|score|supplyUsd)\}\}/g;
+const CLAIM_PLACEHOLDER_PATTERN =
+  /\{\{(?:grade|score|supplyUsd|chainCount|micaStatus|dewsBand|topReserveShare)\}\}/g;
 const ISO_DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MICA_STATUS_SET: ReadonlySet<string> = new Set(MICA_STATUS_VALUES);
 
 export const AI_SUMMARY_UNAVAILABLE_NOTICE =
   "The current Safety Score and live assessment are available on the interactive page.";
 
-/** Static outputs must not turn missing live inputs into editorial claims. */
-export function hasAvailableAiSummaryClaims(
-  text: string,
-  tokens: readonly AiSummaryClaimToken[] | undefined,
-  values: AiSummaryClaimValues = {},
-): boolean {
-  const placeholders = text.match(CLAIM_PLACEHOLDER_PATTERN) ?? [];
-  if (placeholders.length === 0) return true;
-  if (validateAiSummaryClaimTokens(text, tokens).length > 0) return false;
-
-  return placeholders.every((placeholder) => {
-    const claim = tokens?.find((entry) => entry.placeholder === placeholder);
-    if (!claim) return false;
-    const value = values[claim.source];
-    if (claim.token === "grade") return ReportCardGradeSchema.safeParse(value).success;
-    return typeof value === "number"
-      && Number.isFinite(value)
-      && (claim.token !== "supplyUsd" || value >= 0);
-  });
+function isMicaStatus(value: unknown): value is MicaStatus {
+  return typeof value === "string" && MICA_STATUS_SET.has(value);
 }
 
 function formatSupplyUsd(value: number): string {
@@ -58,17 +48,81 @@ function formatSupplyUsd(value: number): string {
   return `$${scaled.toFixed(precision).replace(/\.0+$|(?<=\.[0-9])0+$/, "")}${scale.suffix}`;
 }
 
-function formatClaimValue(token: AiSummaryClaimTokenName, value: string | number | null | undefined): string {
+function formatTopReserveShare(value: number): string {
+  if (!Number.isFinite(value) || value <= 0 || value > 100) return "N/A";
+  return value < 0.1 ? "<0.1%" : `${Number(value.toFixed(1))}%`;
+}
+
+type ClaimValueCodec = {
+  isValid: (value: string | number | null | undefined) => boolean;
+  format: (value: string | number | null | undefined) => string;
+};
+
+const CLAIM_VALUE_CODECS: Record<AiSummaryClaimTokenName, ClaimValueCodec> = {
+  grade: {
+    isValid: (value) => ReportCardGradeSchema.safeParse(value).success,
+    format: (value) => {
+      const parsed = ReportCardGradeSchema.safeParse(value);
+      return parsed.success ? parsed.data : "N/A";
+    },
+  },
+  score: {
+    isValid: (value) => typeof value === "number" && Number.isFinite(value),
+    format: (value) => (typeof value === "number" && Number.isFinite(value) ? String(Math.round(value)) : "N/A"),
+  },
+  supplyUsd: {
+    isValid: (value) => typeof value === "number" && Number.isFinite(value) && value >= 0,
+    format: (value) => (typeof value === "number" ? formatSupplyUsd(value) : "N/A"),
+  },
+  chainCount: {
+    isValid: (value) => typeof value === "number" && Number.isInteger(value) && value >= 1,
+    format: (value) => (typeof value === "number" && Number.isInteger(value) && value >= 1 ? String(value) : "N/A"),
+  },
+  micaStatus: {
+    isValid: (value) => isMicaStatus(value),
+    format: (value) => (isMicaStatus(value) ? MICA_STATUS_BADGE_STYLES[value].label : "N/A"),
+  },
+  dewsBand: {
+    isValid: (value) => typeof value === "string" && isThreatBand(value),
+    format: (value) => (typeof value === "string" && isThreatBand(value) ? THREAT_BAND_LABELS[value] : "N/A"),
+  },
+  topReserveShare: {
+    isValid: (value) => typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 100,
+    format: (value) => (typeof value === "number" ? formatTopReserveShare(value) : "N/A"),
+  },
+};
+
+/** Build-time static claim values derivable directly from checked-in coin metadata. */
+export function buildStaticAiSummaryClaimValues(
+  coin: Pick<StablecoinMeta, "contracts" | "mica">,
+): AiSummaryClaimValues {
+  const chains = listTrackedChains(coin).length;
+  return {
+    "stablecoin.chain-count": chains > 0 ? chains : null,
+    "compliance.mica-status": coin.mica?.status ?? null,
+  };
+}
+
+/** Static outputs must not turn missing live inputs into editorial claims. */
+export function hasAvailableAiSummaryClaims(
+  text: string,
+  tokens: readonly AiSummaryClaimToken[] | undefined,
+  values: AiSummaryClaimValues = {},
+): boolean {
+  const placeholders = text.match(CLAIM_PLACEHOLDER_PATTERN) ?? [];
+  if (placeholders.length === 0) return true;
+  if (validateAiSummaryClaimTokens(text, tokens).length > 0) return false;
+
+  return placeholders.every((placeholder) => {
+    const claim = tokens?.find((entry) => entry.placeholder === placeholder);
+    if (!claim) return false;
+    return CLAIM_VALUE_CODECS[claim.token].isValid(values[claim.source]);
+  });
+}
+
+function formatClaimValue(kind: AiSummaryClaimTokenName, value: string | number | null | undefined): string {
   if (value == null) return "N/A";
-  // These are closed enum dispatches, not comparisons of secrets.
-  // eslint-disable-next-line security/detect-possible-timing-attacks
-  if (token === "supplyUsd") return typeof value === "number" ? formatSupplyUsd(value) : "N/A";
-  // eslint-disable-next-line security/detect-possible-timing-attacks
-  if (token === "score") {
-    return typeof value === "number" && Number.isFinite(value) ? String(Math.round(value)) : "N/A";
-  }
-  const grade = ReportCardGradeSchema.safeParse(value);
-  return grade.success ? grade.data : "N/A";
+  return CLAIM_VALUE_CODECS[kind].format(value);
 }
 
 export function validateAiSummaryClaimTokens(

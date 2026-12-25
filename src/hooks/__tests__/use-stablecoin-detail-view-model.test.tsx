@@ -31,11 +31,11 @@ vi.mock("@/hooks/use-freshness-boundary", () => ({ useFreshnessBoundary: () => D
 vi.mock("@/lib/stablecoin-detail-view-model", () => ({ buildStablecoinDetailViewModel: mocks.buildStablecoinDetailViewModel }));
 vi.mock("../use-stablecoins", () => ({ useSupplyHistory: mocks.useSupplyHistory }));
 vi.mock("../api-hooks", () => ({
-  useDexLiquidityCoin: mocks.useDexLiquidity, usePegSummary: mocks.usePegSummary, useRegisteredApiQuery: mocks.useRegisteredApiQuery,
-  useReportCardsV9Detail: mocks.useReportCardsV9, useStressSignals: mocks.useStressSignals, useYieldRankingsCoin: mocks.useYieldRankings,
+  useDexLiquidityCoin: mocks.useDexLiquidity, usePegSummaryCoin: mocks.usePegSummary, useRegisteredApiQuery: mocks.useRegisteredApiQuery,
+  useReportCardsV9Detail: mocks.useReportCardsV9, useStressSignalDetail: mocks.useStressSignals, useYieldRankingsCoin: mocks.useYieldRankings,
   useRedemptionBackstopCoin: () => queryResult({ refetch: mocks.refetchRedemptionBackstops }), useDepegResolver: () => queryResult({}),
 }));
-vi.mock("../use-mint-burn-flows", () => ({ useMintBurnFlows: mocks.useMintBurnFlows }));
+vi.mock("../use-mint-burn-flows", () => ({ useMintBurnFlowsCoin: mocks.useMintBurnFlows }));
 vi.mock("../use-blacklist-events", () => ({ useBlacklistSummary: mocks.useBlacklistSummary }));
 vi.mock("../use-stablecoin-reserves", () => ({ useStablecoinReserves: mocks.useStablecoinReserves }));
 
@@ -253,8 +253,9 @@ describe("useStablecoinDetailViewModel", () => {
       mocks.useMintBurnFlows.mockReturnValue(queryResult({ data: { coins: [{ stablecoinId: coin.id }] }, refetch: mocks.refetchFlows } as Parameters<typeof queryResult>[0]));
       renderDetail(coin, { archivedLiveSummary: archived, supplementalQueryControls: { liquidity: true, reportCards: true, redemption: true, yield: true, stress: true, flows: true, blacklist: true, reserves: true } });
       const params = lastBuildParams();
-      for (const m of [mocks.useDexLiquidity, mocks.useReportCardsV9, mocks.useYieldRankings, mocks.useMintBurnFlows]) expect(m.mock.calls.at(-1)?.[1]).toMatchObject({ enabled: false });
-      expect(mocks.useStressSignals.mock.calls.at(-1)?.[0]).toMatchObject({ enabled: false });
+      for (const m of [mocks.useDexLiquidity, mocks.useReportCardsV9, mocks.useYieldRankings]) expect(m.mock.calls.at(-1)?.[1]).toMatchObject({ enabled: false });
+      expect(mocks.useMintBurnFlows.mock.calls.at(-1)?.[2]).toMatchObject({ enabled: false });
+      expect(mocks.useStressSignals.mock.calls.at(-1)?.[2]).toMatchObject({ enabled: false });
       expect([params.queries.dexLiquidity.enabled, params.queries.reportCards.enabled, params.queries.redemptionBackstops.enabled, params.supplemental.yieldRankings.enabled, params.supplemental.stressSignals.enabled, params.supplemental.reserves.enabled]).toEqual([false, false, false, false, false, false]);
       expect(params.supplemental.flows).toMatchObject({ enabled: false, data: undefined, historyEligible: true });
       const health = buildDetailStaleQueries(params.queries, params.supplemental, coin.id);

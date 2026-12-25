@@ -231,7 +231,12 @@ export function TapeFilters({ state, setParam, coin, onClearCoin }: TapeFiltersP
         <TooltipProvider delayDuration={200}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <div role="group" aria-label="Filter by severity floor" className="pharos-segmented max-w-full flex-wrap">
+              <div
+                role="group"
+                tabIndex={0}
+                aria-label="Filter by severity floor"
+                className="pharos-focus-ring pharos-segmented max-w-full flex-wrap"
+              >
                 {TAPE_FILTER_SEVERITY_VALUES.map((sev) => {
                   const active = state.severity === sev;
                   return (

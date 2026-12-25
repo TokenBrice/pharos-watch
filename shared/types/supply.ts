@@ -422,6 +422,13 @@ export const StablecoinListResponseSchema = z.object({
 });
 export type StablecoinListResponse = z.infer<typeof StablecoinListResponseSchema>;
 
+/** Compact site-only circulating market-cap map (`id -> circulatingUsd | null`). */
+export const StablecoinMcapsResponseSchema = z.object({
+  mcaps: z.record(z.string(), z.number().finite().nonnegative().nullable()),
+  updatedAt: z.number().int().nonnegative(),
+});
+export type StablecoinMcapsResponse = z.infer<typeof StablecoinMcapsResponseSchema>;
+
 const SupplyHistoryPointSchema = z.object({
   date: z.number(),
   circulatingUsd: z.number(),

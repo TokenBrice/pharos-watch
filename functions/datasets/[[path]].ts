@@ -6,6 +6,7 @@ import {
 } from "@shared/lib/dataset-edition-storage";
 import { etagMatches } from "@shared/lib/http-response";
 import type { SocialPreviewBucket } from "@shared/lib/social-preview-storage";
+import { applySecurityHeaders } from "../lib/security-headers";
 
 interface Context {
   request: Request;
@@ -29,7 +30,7 @@ export async function onRequest({ request, env, next }: Context): Promise<Respon
       if (stored) {
         const bytes = await stored.arrayBuffer();
         const sha256 = stored.customMetadata?.sha256;
-        const headers = {
+        const headers = applySecurityHeaders(new Headers({
           "Content-Type": DATASET_EDITION_CONTENT_TYPES[edition.extension],
           "Content-Length": String(bytes.byteLength),
           "Cache-Control": DATASET_EDITION_CACHE_CONTROL,
@@ -37,7 +38,7 @@ export async function onRequest({ request, env, next }: Context): Promise<Respon
           "X-Content-Type-Options": "nosniff",
           "X-Robots-Tag": "noindex, follow",
           ...(sha256 ? { ETag: `"${sha256}"` } : {}),
-        };
+        }));
         if (sha256 && etagMatches(request.headers.get("If-None-Match"), `"${sha256}"`)) {
           return new Response(null, { status: 304, headers });
         }
@@ -52,19 +53,19 @@ export async function onRequest({ request, env, next }: Context): Promise<Respon
     const bundled = await next();
     if (bundled.status !== 404) return bundled;
     await bundled.body?.cancel();
-    return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    return new Response(null, { status: 404, headers: applySecurityHeaders(new Headers({ "Cache-Control": "no-store" })) });
   }
   try {
     // A plain GET, because a HEAD or conditional read returns no bytes to check.
     const bundled = await next(new Request(request.url));
     const bytes = new Uint8Array(await bundled.arrayBuffer());
-    const headers = new Headers(bundled.headers);
+    const headers = applySecurityHeaders(new Headers(bundled.headers));
     headers.set("Cache-Control", "no-store");
     if (!bundled.ok) throw new Error(`export returned HTTP ${bundled.status}`);
     assertDatasetEdition(edition, bytes);
     return new Response(request.method === "HEAD" ? null : bytes, { headers });
   } catch (error) {
     console.warn("[datasets] no verified export for an unreadable archive", error);
-    return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+    return new Response(null, { status: 503, headers: applySecurityHeaders(new Headers({ "Cache-Control": "no-store" })) });
   }
 }

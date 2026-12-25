@@ -120,6 +120,19 @@ interface DepegControlBoardProps {
 
 const BOARD_PAGE_SIZE = 12;
 
+const DEPEG_SORT_KEYS: readonly DepegTableSortKey[] = [
+  "__attention",
+  "pegScore",
+  "dewsScore",
+  "currentDeviationBps",
+  "pegPct",
+  "eventCount",
+  "worstDeviationBps",
+  "activeDepeg",
+  "dexAgrees",
+  "trackingSpanDays",
+];
+
 const METRIC_HELP = {
   attention: "Priority order: active depegs (material off-peg and recent or escalating ahead of quiet >30d or near-par), awaiting confirmations, DEWS stress band, and current deviation magnitude.",
   deviation: "Current deviation from the peg in basis points. 100 bps equals 1%.",
@@ -434,6 +447,7 @@ export function DepegControlBoard({
   const tableState = useSortedPaginatedTable<DepegTrackerRow, DepegTableSortKey>(statusFilteredRows, {
     defaultKey: "__attention",
     defaultDirection: "desc",
+    urlSort: { allowedKeys: DEPEG_SORT_KEYS },
     compareRows,
     pageSize: BOARD_PAGE_SIZE,
     resetPageOnTotalChange: true,

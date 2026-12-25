@@ -661,6 +661,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/lib/stablecoins/registry.ts",
       "shared/lib/stablecoins/status.ts",
       "src/lib/stablecoin-taxonomy-urls.ts",
+      "worker/src/lib/mint-burn-contracts-data.ts",
     ],
   }),
   generatedArtifact({

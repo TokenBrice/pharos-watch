@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-is-mobile";
+import { useMinuteClockSec } from "@/hooks/use-minute-clock-sec";
 import Link from "next/link";
-import { useMemo } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { HomeSectionErrorBoundary } from "@/components/homepage/home-section-error-boundary";
 import { ActiveDepegsCard } from "@/components/home-alt-mini-cards/active-depegs-card";
@@ -10,32 +11,12 @@ import { MintBurnCard } from "@/components/home-alt-mini-cards/mint-burn-card";
 import { PegHealthCard } from "@/components/home-alt-mini-cards/peg-health-card";
 import { PsiBandCard } from "@/components/home-alt-mini-cards/psi-band-card";
 import { RecentFreezesCard } from "@/components/home-alt-mini-cards/recent-freezes-card";
-import {
-  SupplyMovesCard,
-  computeSupplyMovers,
-  formatSupplyMovePct,
-  selectPeakSupplyMover,
-} from "@/components/home-alt-mini-cards/supply-moves-card";
+import { SupplyMovesCard, formatSupplyMovePct } from "@/components/home-alt-mini-cards/supply-moves-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePegSummary, useStabilityIndex } from "@/hooks/api-hooks";
-import { useMintBurnFlows } from "@/hooks/use-mint-burn-flows";
-import { useBlacklistSummary } from "@/hooks/use-blacklist-events";
-import { useMinuteClockSec, useOpenIncidentHorizonClock } from "@/hooks/use-minute-clock-sec";
-import { useStablecoins } from "@/hooks/use-stablecoins";
+import { useHomepageSnapshot } from "@/hooks/api-hooks";
 import { usePsiBeaconState } from "@/hooks/use-psi-beacon-state";
-import { bucketByDeviationBps } from "@/lib/home-alt-aggregates";
-import { getDisplayedPsi } from "@shared/lib/psi-view-model";
-import { aggregateCoinFlows24h, inferHas24hActivity } from "@shared/lib/mint-burn-coin-helpers";
-import { buildBlacklistStatusBuckets } from "@shared/lib/blacklist-status-buckets";
-import { computeFreezableSummary, formatShare } from "@shared/lib/freezewatch/freezable-summary";
-import {
-  isNearParUnconfirmedOpenIncident,
-  partitionActiveDepegRows,
-  selectActiveDepegCoins,
-} from "@shared/lib/active-depegs";
-import { getCirculatingRawOrNull } from "@shared/lib/supply";
-import { ACTIVE_STABLECOIN_ID_SET } from "@/lib/stablecoin-static-data";
-import { buildActiveDepegRow } from "@/components/homepage/active-depeg-row";
+import { formatShare } from "@shared/lib/freezewatch/freezable-summary";
+import { isNearParUnconfirmedOpenIncident } from "@shared/lib/active-depegs";
 import { formatScore, formatSignedCompactUsd } from "@shared/lib/format";
 import {
   type ConditionBand,
@@ -95,122 +76,141 @@ function MobilePulseTile({
 }
 
 /**
- * Dense mobile (< md) 2x3 Pulse KPI tile grid (Q7): cuts mobile pre-table
- * scroll height while sharing every desktop query cache with zero extra
- * network calls.
+ * Dense mobile (< md) 2x3 Pulse KPI tile grid (Q7): reads the compact
+ * `/api/homepage-snapshot` `pulse` projection already fetched by the hero,
+ * avoiding full-market JSON downloads on narrow viewports.
  */
 function MobilePulseKpiGrid(): React.JSX.Element {
-  const pegQuery = usePegSummary();
-  const psiQuery = useStabilityIndex();
-  const flowsQuery = useMintBurnFlows();
-  const stablecoinsQuery = useStablecoins();
-  const blacklistSummaryQuery = useBlacklistSummary();
+  const snapshotQuery = useHomepageSnapshot();
+  const snapshot = snapshotQuery.data;
+  const isInitialLoading = snapshotQuery.isLoading && !snapshot;
+  const pulse = snapshot?.pulse;
   const nowSec = useMinuteClockSec();
+  const [expiryClockMs, setExpiryClockMs] = useState(0);
+  const nowMs = Math.max(nowSec > 0 ? nowSec * 1000 : 0, expiryClockMs);
 
-  const pegSummary = pegQuery.data?.summary;
-  const activeCount = pegSummary?.activeDepegCount ?? null;
-  const openIncidents = pegQuery.data?.openIncidents;
-  const openIncidentsAsOfSec = pegQuery.data?.openIncidentsAsOfSec;
-  const clockSec = nowSec > 0 ? nowSec : (openIncidentsAsOfSec ?? 0);
-  const horizonClockSec = useOpenIncidentHorizonClock(
-    openIncidents,
-    openIncidentsAsOfSec,
-    clockSec,
-    pegQuery.refetch,
-  );
-  const marketCaps = useMemo(
-    () => new Map((stablecoinsQuery.data?.peggedAssets ?? []).map((coin) => [coin.id, getCirculatingRawOrNull(coin)])),
-    [stablecoinsQuery.data?.peggedAssets],
-  );
-  const activeDepegState = useMemo(() => {
-    const coins = selectActiveDepegCoins(pegQuery.data?.coins ?? [], ACTIVE_STABLECOIN_ID_SET);
-    const rows = coins.map((coin) => buildActiveDepegRow(
-      coin, openIncidents?.[coin.id], marketCaps.get(coin.id) ?? null, clockSec, horizonClockSec,
-    ));
-    const partitioned = partitionActiveDepegRows(rows, openIncidents, horizonClockSec);
-    const splitConsistent =
-      activeCount === null
-      || (partitioned.recentCount !== null
-        && partitioned.longRunningCount !== null
-        && partitioned.recentCount + partitioned.longRunningCount === activeCount);
-    const splitAvailable = partitioned.splitAvailable && splitConsistent;
-    const hasLongRunning = splitAvailable && (partitioned.longRunningCount ?? 0) > 0;
-    const leadPool = hasLongRunning
-      ? (partitioned.recentRows.length > 0 ? partitioned.recentRows : partitioned.longRunningRows)
-      : partitioned.allRows;
-    const lead = leadPool[0] ?? null;
-    const leadIsLongRunning = hasLongRunning && partitioned.recentRows.length === 0 && lead !== null;
-    return {
-      hasLongRunning,
-      recentCount: partitioned.recentCount,
-      lead,
-      leadIsLongRunning,
-    };
-  }, [pegQuery.data?.coins, openIncidents, clockSec, horizonClockSec, marketCaps, activeCount]);
+  const nextExpiryAtMs = pulse?.nextExpiryAtMs ?? null;
+  const pulseObservedAtSec = pulse?.observedAtSec ?? null;
+  const revalidatedKeyRef = useRef<string | null>(null);
+  const refetchSnapshot = snapshotQuery.refetch;
 
-  const pegBuckets = useMemo(() => bucketByDeviationBps(pegQuery.data?.coins ?? []), [pegQuery.data?.coins]);
-  const pegBucketTotal = pegBuckets.healthy + pegBuckets.mild + pegBuckets.moderate + pegBuckets.severe;
+  // Revalidate once and immediately advance the local expiry clock when any
+  // server-projected horizon, coverage, or FX reference expiry passes.
+  useEffect(() => {
+    if (nextExpiryAtMs == null) return;
+    const key = `${pulseObservedAtSec ?? "none"}:${nextExpiryAtMs}`;
+    if (revalidatedKeyRef.current === key) return;
+    const delayMs = Math.max(0, nextExpiryAtMs - Date.now());
+    const timer = setTimeout(() => {
+      if (revalidatedKeyRef.current === key) return;
+      revalidatedKeyRef.current = key;
+      setExpiryClockMs(Date.now());
+      if (refetchSnapshot) {
+        void Promise.resolve(refetchSnapshot({ cancelRefetch: false })).catch(() => undefined);
+      }
+    }, Math.min(delayMs, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [nextExpiryAtMs, pulseObservedAtSec, refetchSnapshot]);
 
-  const psiCurrent = psiQuery.data?.current ?? null;
-  const displayedPsi = psiCurrent ? getDisplayedPsi(psiCurrent) : null;
+  // An earlier lead or horizon expiry can own the timer above. Peg health still expires on
+  // time and stays withheld until a post-boundary observation arrives.
+  const pegReferenceExpiryAtMs = pulse?.pegHealth?.referenceExpiryAtMs ?? null;
+  const [crossedPegExpiryAtMs, setCrossedPegExpiryAtMs] = useState<number | null>(null);
+  useEffect(() => {
+    if (pegReferenceExpiryAtMs == null) return;
+    const timer = setTimeout(() => {
+      setExpiryClockMs((clockMs) => Math.max(clockMs, Date.now()));
+      setCrossedPegExpiryAtMs((prev) => (prev == null ? pegReferenceExpiryAtMs : Math.max(prev, pegReferenceExpiryAtMs)));
+    }, Math.min(Math.max(0, pegReferenceExpiryAtMs - Date.now()), 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [pegReferenceExpiryAtMs]);
+
+  const activeDepegs = pulse?.activeDepegs ?? null;
+  const horizonExpired =
+    nowMs > 0
+    && activeDepegs?.horizonExpiryAtMs != null
+    && nowMs >= activeDepegs.horizonExpiryAtMs;
+  const fallbackIncidents = snapshot?.incidents.data ?? null;
+  const activeCount = activeDepegs?.activeCount ?? fallbackIncidents?.activeDepegCount ?? null;
+  const hasLongRunning = horizonExpired
+    ? false
+    : activeDepegs
+      ? activeDepegs.hasLongRunning
+      : (fallbackIncidents?.longRunningActiveDepegCount ?? 0) > 0;
+  const recentCount = horizonExpired
+    ? null
+    : activeDepegs
+      ? activeDepegs.recentCount
+      : (fallbackIncidents?.recentActiveDepegCount ?? null);
+  const rawLead = horizonExpired ? null : (activeDepegs?.lead ?? null);
+  const leadReferenceExpired =
+    nowMs > 0
+    && rawLead?.referenceExpiryAtMs != null
+    && nowMs >= rawLead.referenceExpiryAtMs;
+  const leadEvidenceExpired =
+    nowMs > 0
+    && rawLead?.evidenceExpiryAtMs != null
+    && nowMs >= rawLead.evidenceExpiryAtMs;
+  const lead = rawLead
+    ? {
+        ...rawLead,
+        bps: leadReferenceExpired ? null : rawLead.bps,
+        referenceNote: leadReferenceExpired ? "Reference not yet updated" : rawLead.referenceNote,
+        evidence: leadEvidenceExpired ? ("unconfirmed" as const) : rawLead.evidence,
+      }
+    : null;
+  const hasOpenIncidents = activeDepegs?.hasOpenIncidents ?? false;
+
+  // Every peg-health figure depends on the same references, so expiry withholds the whole
+  // tile until an unexpired observation at or after the crossed boundary arrives.
+  const observedAtMs = pulseObservedAtSec != null ? pulseObservedAtSec * 1000 : null;
+  const pegHealthExpired =
+    (pegReferenceExpiryAtMs != null && nowMs >= pegReferenceExpiryAtMs)
+    || (crossedPegExpiryAtMs != null && (observedAtMs == null || observedAtMs < crossedPegExpiryAtMs));
+  const pegHealth = pegHealthExpired ? null : (pulse?.pegHealth ?? null);
+  const pegBuckets = pegHealth?.buckets;
+  const pegBucketTotal = pegBuckets
+    ? pegBuckets.healthy + pegBuckets.mild + pegBuckets.moderate + pegBuckets.severe
+    : 0;
+
+  const displayedPsi = snapshot?.psi.data ?? null;
   const beacon = usePsiBeaconState({
-    current: psiCurrent,
-    meta: psiQuery.meta,
-    dataUpdatedAt: psiQuery.dataUpdatedAt,
-    error: psiQuery.error,
-    isLoading: psiQuery.isLoading,
+    current: displayedPsi,
+    meta: snapshot?.psi.meta ?? null,
+    dataUpdatedAt: snapshotQuery.dataUpdatedAt,
+    error: snapshotQuery.error,
+    isLoading: snapshotQuery.isLoading,
   });
   const psiBand = displayedPsi?.band as ConditionBand | undefined;
   const psiBandLabel = psiBand ? psiBand.charAt(0) + psiBand.slice(1).toLowerCase() : null;
   const psiBandClass = psiBand && beacon.isCurrent ? (PSI_BAND_CLASSES[psiBand] ?? "text-foreground") : "text-muted-foreground";
 
-  const { flowNetUsd, hasFlowActivity } = useMemo(() => {
-    const activeCoins = (flowsQuery.data?.coins ?? []).filter((coin) => inferHas24hActivity(coin) !== false);
-    const totalNet = aggregateCoinFlows24h(flowsQuery.data?.coins ?? []).net;
-    return {
-      flowNetUsd: totalNet.valueUsd ?? totalNet.subtotal?.valueUsd ?? null,
-      hasFlowActivity: activeCoins.length > 0,
-    };
-  }, [flowsQuery.data?.coins]);
-  const flowBand = flowsQuery.data?.gauge?.band;
+  const mintBurn = pulse?.mintBurn.data ?? null;
+  const flowBand = mintBurn?.band;
   const flowBandLabel = flowBand ? flowBand.charAt(0) + flowBand.slice(1).toLowerCase() : "—";
 
-  const { supplyMovePeak, supplyMoveUpCount, supplyMoveDownCount, supplyMovesEvaluated } = useMemo(() => {
-    const payloadObservedAtSec = stablecoinsQuery.meta?.updatedAt ?? Math.floor((stablecoinsQuery.dataUpdatedAt ?? 0) / 1000);
-    const { ups, downs, upCount, downCount, evaluated } = computeSupplyMovers(
-      stablecoinsQuery.data?.peggedAssets ?? [],
-      payloadObservedAtSec,
-    );
-    return {
-      supplyMovePeak: selectPeakSupplyMover(ups, downs),
-      supplyMoveUpCount: upCount,
-      supplyMoveDownCount: downCount,
-      supplyMovesEvaluated: evaluated,
-    };
-  }, [stablecoinsQuery.data, stablecoinsQuery.meta?.updatedAt, stablecoinsQuery.dataUpdatedAt]);
+  const supplyMoves = pulse?.supplyMoves ?? null;
+  const supplyMovePeak = supplyMoves?.peak ?? null;
 
-  const freezable = useMemo(
-    () => computeFreezableSummary(stablecoinsQuery.data ? buildBlacklistStatusBuckets(stablecoinsQuery.data.peggedAssets) : null),
-    [stablecoinsQuery.data],
-  );
-  const freezeCount24h = blacklistSummaryQuery.data?.stats.recentFreezeCount24h ?? null;
-  const freezableShareAvailable = freezable.freezableShare != null && freezable.coverage !== "unavailable";
+  const freezable = pulse?.freezable ?? null;
+  const freezableShareAvailable = freezable != null && freezable.freezableShare != null && freezable.coverage !== "unavailable";
+  const freezeCount24h = freezable?.freezeCount24h ?? null;
 
   return (
     <div className="grid grid-cols-2 gap-2.5 md:hidden" data-testid="mobile-pulse-kpi-grid">
       <MobilePulseTile
         href="/depeg/"
         label="Active depegs"
-        isLoading={pegQuery.isLoading && !pegQuery.data}
-        unavailable={!pegQuery.data || activeCount === null}
+        isLoading={isInitialLoading}
+        unavailable={activeCount === null}
         value={
           activeCount !== null ? (
-            activeDepegState.hasLongRunning ? (
+            hasLongRunning ? (
               <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
                 <span>{activeCount}</span>
                 <span className="text-xs font-normal text-muted-foreground">
-                  {activeDepegState.recentCount && activeDepegState.recentCount > 0
-                    ? `· ${activeDepegState.recentCount} recent`
+                  {recentCount != null && recentCount > 0
+                    ? `· ${recentCount} recent`
                     : "· all >30d"}
                 </span>
               </span>
@@ -224,36 +224,36 @@ function MobilePulseKpiGrid(): React.JSX.Element {
         subline={
           activeCount === 0 ? (
             <span className={DIRECTION_TONE_CLASSES.up}>No open incidents</span>
-          ) : activeDepegState.lead ? (
+          ) : lead ? (
             <span>
-              {activeDepegState.leadIsLongRunning ? ">30d · " : null}
-              {activeDepegState.lead.symbol}{" "}
-              {activeDepegState.lead.bps != null ? (
+              {lead.isLongRunning ? ">30d · " : null}
+              {lead.symbol}{" "}
+              {lead.bps != null ? (
                 <>
-                  <span className={activeDepegState.lead.bps < 0 ? DEPEG_DIRECTION_CLASSES.below.text : DEPEG_DIRECTION_CLASSES.above.text}>
-                    {activeDepegState.lead.bps < 0 ? "↓" : "↑"}{Math.abs(Math.round(activeDepegState.lead.bps))} bps
+                  <span className={lead.bps < 0 ? DEPEG_DIRECTION_CLASSES.below.text : DEPEG_DIRECTION_CLASSES.above.text}>
+                    {lead.bps < 0 ? "↓" : "↑"}{Math.abs(Math.round(lead.bps))} bps
                   </span>
-                  {openIncidents !== undefined && isNearParUnconfirmedOpenIncident(
-                    activeDepegState.lead.evidence,
-                    activeDepegState.lead.bps,
-                    activeDepegState.lead.pegCurrency,
+                  {hasOpenIncidents && isNearParUnconfirmedOpenIncident(
+                    lead.evidence,
+                    lead.bps,
+                    lead.pegCurrency,
                   ) ? (
                     <span className="text-muted-foreground"> · Near par</span>
                   ) : null}
                 </>
               ) : (
                 <span className="text-muted-foreground">
-                  {activeDepegState.lead.referenceNote ?? "Current deviation unavailable"}
+                  {lead.referenceNote ?? "Current deviation unavailable"}
                 </span>
               )}
             </span>
-          ) : activeDepegState.hasLongRunning && activeDepegState.recentCount === 0 ? (
+          ) : hasLongRunning && recentCount === 0 ? (
             "All >30d open"
           ) : (
             "Confirmed incidents"
           )
         }
-        extra={activeCount !== null && activeCount > 0 && openIncidents !== undefined && activeDepegState.lead?.evidence === "unconfirmed" ? (
+        extra={activeCount !== null && activeCount > 0 && hasOpenIncidents && lead?.evidence === "unconfirmed" ? (
           <span className="block text-2xs text-muted-foreground">{OPEN_INCIDENT_EVIDENCE_LABELS.unconfirmed}</span>
         ) : null}
       />
@@ -261,24 +261,24 @@ function MobilePulseKpiGrid(): React.JSX.Element {
       <MobilePulseTile
         href="/depeg/"
         label="Peg health"
-        isLoading={pegQuery.isLoading && !pegSummary}
-        unavailable={!pegSummary}
+        isLoading={isInitialLoading}
+        unavailable={!pegHealth}
         value={
-          pegSummary ? (
+          pegHealth ? (
             <>
-              {pegSummary.coinsAtPeg}
+              {pegHealth.coinsAtPeg}
               <span className="mx-0.5 text-base font-normal text-muted-foreground/60">/</span>
-              <span className="text-lg font-semibold text-muted-foreground">{pegSummary.totalTracked}</span>
+              <span className="text-lg font-semibold text-muted-foreground">{pegHealth.totalTracked}</span>
             </>
           ) : "—"
         }
         subline={
-          pegSummary?.medianDeviationBps != null
-            ? `${pegSummary.medianDeviationBps.toFixed(0)} bps median`
+          pegHealth?.medianDeviationBps != null
+            ? `${pegHealth.medianDeviationBps.toFixed(0)} bps median`
             : "Priced non-NAV"
         }
         extra={
-          pegBucketTotal > 0 ? (
+          pegBuckets && pegBucketTotal > 0 ? (
             <div className="mt-1 flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full bg-muted/60" aria-hidden="true">
               {(["healthy", "mild", "moderate", "severe"] as const).map((level) => {
                 const count = pegBuckets[level];
@@ -299,7 +299,7 @@ function MobilePulseKpiGrid(): React.JSX.Element {
       <MobilePulseTile
         href="/stability-index/"
         label="Stability Index"
-        isLoading={psiQuery.isLoading && !displayedPsi}
+        isLoading={isInitialLoading}
         unavailable={!displayedPsi}
         value={displayedPsi ? formatScore(displayedPsi.score) : "—"}
         subline={
@@ -312,23 +312,27 @@ function MobilePulseKpiGrid(): React.JSX.Element {
       <MobilePulseTile
         href="/flows/"
         label="Mint / Burn"
-        isLoading={flowsQuery.isLoading && !flowsQuery.data}
-        unavailable={!flowsQuery.data}
+        isLoading={isInitialLoading}
+        unavailable={!mintBurn}
         value={flowBandLabel}
         subline={
-          !hasFlowActivity
+          mintBurn?.has24hActivity === false
             ? "No 24h activity"
-            : flowNetUsd != null
-              ? `Net ${formatSignedCompactUsd(flowNetUsd)}`
-              : "24h flows"
+            : mintBurn?.has24hActivity === null
+              ? "Activity unavailable"
+              : mintBurn?.netFlow24hUsd != null
+                ? `Net ${formatSignedCompactUsd(mintBurn.netFlow24hUsd)}`
+                : mintBurn?.netFlow24hSubtotal != null
+                  ? `Net ${formatSignedCompactUsd(mintBurn.netFlow24hSubtotal.valueUsd)}${mintBurn.netFlow24hSubtotal.coverageUnknown ? "*" : ""} (${mintBurn.netFlow24hSubtotal.included}/${mintBurn.netFlow24hSubtotal.total})`
+                  : "Net flows unavailable"
         }
       />
 
       <MobilePulseTile
         href="/flows/"
         label="Biggest move (7d)"
-        isLoading={stablecoinsQuery.isLoading && !stablecoinsQuery.data}
-        unavailable={!stablecoinsQuery.data || !supplyMovesEvaluated}
+        isLoading={isInitialLoading}
+        unavailable={!supplyMoves || !supplyMoves.evaluated}
         value={
           supplyMovePeak ? (
             <span className={supplyMovePeak.pctChange >= 0 ? DIRECTION_TONE_CLASSES.up : DIRECTION_TONE_CLASSES.down}>
@@ -339,11 +343,11 @@ function MobilePulseKpiGrid(): React.JSX.Element {
           )
         }
         subline={
-          supplyMovePeak ? (
+          supplyMovePeak && supplyMoves ? (
             <span>
               {supplyMovePeak.symbol}
               {" · "}
-              {supplyMoveUpCount}↑ {supplyMoveDownCount}↓
+              {supplyMoves.upCount}↑ {supplyMoves.downCount}↓
             </span>
           ) : (
             "No 7d moves"
@@ -354,13 +358,13 @@ function MobilePulseKpiGrid(): React.JSX.Element {
       <MobilePulseTile
         href="/freezewatch/"
         label="Freezable supply"
-        isLoading={stablecoinsQuery.isLoading && !stablecoinsQuery.data}
-        unavailable={!stablecoinsQuery.data || !freezableShareAvailable}
+        isLoading={isInitialLoading}
+        unavailable={!freezableShareAvailable}
         value={freezableShareAvailable ? formatShare(freezable.freezableShare!) : "—"}
         subline={
           freezeCount24h != null
             ? `${freezeCount24h.toLocaleString("en-US")} ${freezeCount24h === 1 ? "freeze" : "freezes"} 24h`
-            : freezable.coverage === "partial"
+            : freezable?.coverage === "partial"
               ? "Observed supply"
               : "Tracked supply"
         }

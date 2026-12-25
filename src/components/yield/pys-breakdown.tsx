@@ -77,7 +77,7 @@ function ModeConditionalTooltip({
   tooltip: string;
   ariaLabel: string;
   tooltipMaxWidth?: string;
-  children: React.ReactElement<{ className?: string; "aria-label"?: string; title?: string }>;
+  children: React.ReactElement<{ className?: string; "aria-label"?: string; title?: string; tabIndex?: number }>;
 }) {
   if (mode === "popover") {
     return React.cloneElement(children, { "aria-label": ariaLabel, title: tooltip });
@@ -86,7 +86,8 @@ function ModeConditionalTooltip({
     <Tooltip>
       <TooltipTrigger asChild>
         {React.cloneElement(children, {
-          className: cn(children.props.className, "cursor-help"),
+          tabIndex: 0,
+          className: cn(children.props.className, "pharos-focus-ring cursor-help"),
           "aria-label": ariaLabel,
         })}
       </TooltipTrigger>
@@ -255,13 +256,17 @@ function PysBreakdownBody(props: Omit<PysBreakdownProps, "pysNullReason">) {
             className="flex items-baseline justify-between gap-3"
             aria-label={`Plus benchmark adjustment ${formatYieldApyDelta(benchmarkAdjustment)} (${(PYS_BENCHMARK_SPREAD_WEIGHT * 100).toFixed(0)} percent of ${formatYieldApyDelta(benchmarkSpread)} spread versus ${benchmarkRefLabel})`}
           >
-            <span aria-hidden="true" className="flex items-center gap-1 text-muted-foreground">
-              <span>+ benchmark adj.</span>
+            <span className="flex items-center gap-1 text-muted-foreground">
+              <span aria-hidden="true">+ benchmark adj.</span>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex h-3 w-3 cursor-help items-center justify-center rounded-full text-muted-foreground/70">
+                  <button
+                    type="button"
+                    aria-label="Explain benchmark adjustment"
+                    className="pharos-focus-ring inline-flex h-3 w-3 cursor-help items-center justify-center rounded-full text-muted-foreground/70"
+                  >
                     <Info className="h-3 w-3" aria-hidden="true" />
-                  </span>
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-[260px] text-2xs">
                   {`${(PYS_BENCHMARK_SPREAD_WEIGHT * 100).toFixed(0)}% of ${formatYieldApyDelta(benchmarkSpread)} spread vs ${benchmarkRefLabel}`}
@@ -285,13 +290,17 @@ function PysBreakdownBody(props: Omit<PysBreakdownProps, "pysNullReason">) {
             className="flex items-baseline justify-between gap-3"
             aria-label={`Plus USD hurdle re-base ${formatYieldApyDelta(hurdleRebase)} (USD 3M T-Bill benchmark minus ${benchmarkRefLabel}; equal excess over the local hurdle scores equally in every currency)`}
           >
-            <span aria-hidden="true" className="flex items-center gap-1 text-muted-foreground">
-              <span>+ USD hurdle re-base</span>
+            <span className="flex items-center gap-1 text-muted-foreground">
+              <span aria-hidden="true">+ USD hurdle re-base</span>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex h-3 w-3 cursor-help items-center justify-center rounded-full text-muted-foreground/70">
+                  <button
+                    type="button"
+                    aria-label="Explain USD hurdle re-base"
+                    className="pharos-focus-ring inline-flex h-3 w-3 cursor-help items-center justify-center rounded-full text-muted-foreground/70"
+                  >
                     <Info className="h-3 w-3" aria-hidden="true" />
-                  </span>
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-[260px] text-2xs">
                   {`USD 3M T-Bill benchmark minus ${benchmarkRefLabel}. Scores excess over the local hurdle on a USD footing instead of crediting the local policy rate as yield.`}
@@ -306,8 +315,8 @@ function PysBreakdownBody(props: Omit<PysBreakdownProps, "pysNullReason">) {
           className="flex items-baseline justify-between gap-3"
           aria-label={`Effective yield ${formatPercent(effectiveYield)}`}
         >
-          <span aria-hidden="true" className="flex items-center gap-1 text-foreground">
-            <span>= Effective yield</span>
+          <span className="flex items-center gap-1 text-foreground">
+            <span aria-hidden="true">= Effective yield</span>
             {showEffectiveYieldFloor ? (
               <ClampBadge
                 mode={mode}
@@ -327,8 +336,8 @@ function PysBreakdownBody(props: Omit<PysBreakdownProps, "pysNullReason">) {
           className="flex items-baseline justify-between gap-3"
           aria-label={`Divided by source-risk penalty ${sourceRiskPenalty.toFixed(2)} times${sourceRiskDelta !== null ? ` (${formatSignedPysDelta(sourceRiskDelta)})` : ""}`}
         >
-          <span aria-hidden="true" className="flex items-center gap-1 text-muted-foreground">
-            <span>{"÷"} source-risk penalty</span>
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <span aria-hidden="true">{"÷"} source-risk penalty</span>
             {showSourceRiskClamp ? (
               <ClampBadge
                 mode={mode}
@@ -370,7 +379,8 @@ function PysBreakdownBody(props: Omit<PysBreakdownProps, "pysNullReason">) {
                 <TooltipTrigger asChild>
                   <span
                     role="listitem"
-                    className="inline-flex cursor-help items-center rounded-full border border-state-warn bg-state-warn-subtle px-1.5 py-0.5 text-3xs text-state-warn-bright"
+                    tabIndex={0}
+                    className="pharos-focus-ring inline-flex cursor-help items-center rounded-full border border-state-warn bg-state-warn-subtle px-1.5 py-0.5 text-3xs text-state-warn-bright"
                     aria-label={`${driver.label}: ${driver.description}`}
                   >
                     {driver.label}
@@ -388,8 +398,8 @@ function PysBreakdownBody(props: Omit<PysBreakdownProps, "pysNullReason">) {
           className="flex items-baseline justify-between gap-3"
           aria-label={`Divided by safety penalty ${adjustedRiskPenalty.toFixed(2)} times${safetyDelta !== null ? ` (${formatSignedPysDelta(safetyDelta)})` : ""}`}
         >
-          <span aria-hidden="true" className="flex items-center gap-1 text-muted-foreground">
-            <span>{"÷"} safety penalty</span>
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <span aria-hidden="true">{"÷"} safety penalty</span>
             {showDefaultSafety ? (
               <ClampBadge
                 mode={mode}
@@ -417,8 +427,8 @@ function PysBreakdownBody(props: Omit<PysBreakdownProps, "pysNullReason">) {
           className="flex items-baseline justify-between gap-3"
           aria-label={consistencyPct == null ? "Consistency unavailable" : `Multiplied by consistency ${consistencyPct} percent (30-day APY variance)${sustainabilityDelta !== null ? ` (${formatSignedPysDelta(sustainabilityDelta)})` : ""}`}
         >
-          <span aria-hidden="true" className="flex items-center gap-1 text-muted-foreground">
-            <span>{"×"} consistency</span>
+          <span className="flex items-center gap-1 text-muted-foreground">
+            <span aria-hidden="true">{"×"} consistency</span>
             {showSustainabilityFloor ? (
               <ClampBadge
                 mode={mode}

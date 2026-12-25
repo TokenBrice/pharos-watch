@@ -42,6 +42,7 @@ import type {
 } from "@shared/types/stablecoin-meta-schemas";
 import {
   AI_SUMMARY_UNAVAILABLE_NOTICE,
+  buildStaticAiSummaryClaimValues,
   hasAvailableAiSummaryClaims,
   resolveAiSummaryClaims,
 } from "@shared/lib/ai-summary-claims";
@@ -941,9 +942,10 @@ export function StablecoinDetailSeoContent({
   // Live claims are withheld until the interactive dossier has their inputs.
   // Active tokenized funds and inactive records have no interactive Safety Score,
   // so omit a grade-claiming summary instead of promising one.
+  const staticClaimValues = buildStaticAiSummaryClaimValues(coin);
   const summaryText = summary
-    ? hasAvailableAiSummaryClaims(summary.text, summary.claimTokens)
-      ? resolveAiSummaryClaims(summary.text, summary.claimTokens).text
+    ? hasAvailableAiSummaryClaims(summary.text, summary.claimTokens, staticClaimValues)
+      ? resolveAiSummaryClaims(summary.text, summary.claimTokens, staticClaimValues).text
       : active && !activeTokenizedFund
         ? AI_SUMMARY_UNAVAILABLE_NOTICE
         : null

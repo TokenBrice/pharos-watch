@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { useMintBurnFlows } from "@/hooks/use-mint-burn-flows";
+import { useUrlFilters } from "@/hooks/use-url-filters";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
 import type { StaleQuery } from "@/components/stale-data-banner";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -81,9 +82,15 @@ function worstServedDataHealth(queries: readonly StaleQuery[], hydrated: boolean
 
 export default function FlowsClient({ faqItems }: { faqItems: readonly FaqItem[] }) {
   const hydrated = useHydrated();
+  const { searchParams, setParam } = useUrlFilters();
   // The overview already needs the authoritative weekly window. Start the chart
   // there too; the 30-day variant is fetched only when the reader selects it.
-  const [hours, setHours] = useState(168);
+  const rawHours = Number(searchParams.get("hours"));
+  const hours = rawHours === 24 || rawHours === 720 ? rawHours : 168;
+  const setHours = useCallback(
+    (nextHours: number) => setParam("hours", nextHours === 168 ? "" : String(nextHours)),
+    [setParam],
+  );
   const [highlightedCoinId, setHighlightedCoinId] = useState<string | null>(null);
   const [highlightRequestKey, setHighlightRequestKey] = useState(0);
   const handleSelectRunLineCoin = useCallback((coinId: string) => {
