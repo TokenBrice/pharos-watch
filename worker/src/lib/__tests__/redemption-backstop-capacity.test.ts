@@ -741,12 +741,14 @@ function compileV9Asset(row: RedemptionBackstopEntry, clockSec = rd2Now, genId =
   return compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
 }
 
+const KNOWN_COST_IDS = new Set(["mxnt-tether", "pyusdx-moonpay"]);
 function assertConsumerGaps(row: RedemptionBackstopEntry, clockSec = rd2Now) {
   const asset = compileV9Asset(row, clockSec);
   const redemptionRoutes = asset.exitRoutes.filter((route) => route.lane === "redemption");
   expect(redemptionRoutes).toHaveLength(1);
   for (const factor of ["capacity", "settlement", "cost"] as const) {
-    expect(redemptionRoutes[0]!.factorStatuses[factor]?.observationState).toBe("missing");
+    expect(redemptionRoutes[0]!.factorStatuses[factor]?.observationState)
+      .toBe(factor === "cost" && KNOWN_COST_IDS.has(row.stablecoinId) ? "known" : "missing");
   }
   expect(redemptionRoutes[0]!.capacityCurve).toEqual([]);
   expect(redemptionRoutes[0]!.request).toBeNull();
