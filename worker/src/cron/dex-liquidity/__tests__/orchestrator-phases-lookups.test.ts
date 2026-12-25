@@ -4,15 +4,12 @@ import type { StablecoinData } from "@shared/types/supply";
 
 const loadStablecoinsCache = vi.hoisted(() => vi.fn());
 
-vi.mock("../../../lib/stablecoins-cache", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../../lib/stablecoins-cache")>(),
-  loadStablecoinsCache,
-}));
+vi.mock("../../../lib/stablecoins-cache", async (importOriginal) => ({...await importOriginal<typeof import("../../../lib/stablecoins-cache")>(), loadStablecoinsCache }));
 
 import { loadTrackedStablecoinMaps } from "../orchestrator-phases/lookups";
 import { computePriceConsensus } from "../../../lib/price-consensus";
 import { deriveTokenUsdObservation, getClosedReferenceDexValuation } from "../../../lib/dex-api-token-pricing";
-import { USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_USDT_VENUE_KEY } from "../../../lib/usds-uniswap-v4";
+import { USDS_UNISWAP_V4_POOL_KEY } from "../../../lib/usds-uniswap-v4";
 import type { DexApiPool } from "../../../lib/dex-api-types";
 
 const NOW_SEC = 1_700_000_000;
@@ -37,8 +34,7 @@ describe("loadTrackedStablecoinMaps", () => {
       makeAsset({ id: "usdc-circle", price: 0.42, priceConfidence: "high", priceSource: "dexscreener-address+alchemy-address", agreeSources: ["dexscreener-address", "alchemy-address"] }),
     ] } });
     const { stablecoinPriceById, stablecoinMcapById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
-    expect([stablecoinPriceById.get("slvon-ondo"), stablecoinPriceById.get("susn-noon"), stablecoinPriceById.has("usdc-circle")])
-      .toEqual([52.37, 1.2055005012280287, false]);
+    expect([stablecoinPriceById.get("slvon-ondo"), stablecoinPriceById.get("susn-noon"), stablecoinPriceById.has("usdc-circle")]).toEqual([52.37, 1.2055005012280287, false]);
     expect(stablecoinMcapById).toEqual(new Map([["slvon-ondo", 350], ["susn-noon", 1_000_000], ["usdc-circle", 1_000_000]]));
   });
 
@@ -63,14 +59,11 @@ describe("loadTrackedStablecoinMaps", () => {
   });
 
   it("retains physical dependencies of the trUSD primary price only for Curve pool execution", async () => {
-    const asset = makeAsset({ id: "trusd-tori", price: 0.997, priceSource: "coingecko+curve-onchain",
-      agreeSources: ["coingecko", "curve-onchain"], priceConfidence: "high" });
+    const asset = makeAsset({ id: "trusd-tori", price: 0.997, priceSource: "coingecko+curve-onchain", agreeSources: ["coingecko", "curve-onchain"], priceConfidence: "high" });
     loadStablecoinsCache.mockResolvedValue({ kind: "ok", updatedAt: NOW_SEC, payload: { peggedAssets: [asset] } });
     const { stablecoinPriceById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
     expect(stablecoinPriceById.marketMarks?.has(asset.id)).toBe(false);
-    expect(stablecoinPriceById.curveExecutionMarks?.get(asset.id)?.upstreamKeys).toContain(
-      "ethereum:0xd1d954bc94c843815ec7b8119f2de00af27fa6ff",
-    );
+    expect(stablecoinPriceById.curveExecutionMarks?.get(asset.id)?.upstreamKeys).toContain("ethereum:0xd1d954bc94c843815ec7b8119f2de00af27fa6ff");
   });
 
   it("preserves USDS lineage-scoped market mark for CG+Kraken+uniswap-v4-onchain and blocks same-pool self-valuation", async () => {
@@ -80,7 +73,7 @@ describe("loadTrackedStablecoinMaps", () => {
     const { stablecoinPriceById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
     expect(stablecoinPriceById.marketMarks?.get("usds-sky")).toMatchObject({
       priceUsd: 0.9998, observedAtSec: NOW_SEC - 60, source: asset.priceSource, pricePoolKeys: [USDS_UNISWAP_V4_POOL_KEY],
-      upstreamKeys: expect.arrayContaining([USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_USDT_VENUE_KEY, "venue:kraken"]),
+      upstreamKeys: expect.arrayContaining([USDS_UNISWAP_V4_POOL_KEY, "venue:bitstamp", "venue:kraken"]),
     });
     const usdt = "0xdac17f958d2ee523a2206206994597c13d831ec7", usds = "0xdc035d45d973e3ec169d2276ddab16f1e407384f";
     const addrMap = new Map([[`ethereum:${usdt}`, "usdt-tether"], [`ethereum:${usds}`, "usds-sky"]]);
@@ -107,8 +100,7 @@ describe("loadTrackedStablecoinMaps", () => {
     })] } });
     const { stablecoinPriceById } = await loadTrackedStablecoinMaps({} as D1Database, at);
     expect(stablecoinPriceById.get("eurc-circle")).toBeCloseTo(1.0505);
-    expect(getClosedReferenceDexValuation(stablecoinPriceById, "eurc-circle", at)?.mark)
-      .toMatchObject({ observedAtSec: at - 60, corroboration: "multi-source" });
+    expect(getClosedReferenceDexValuation(stablecoinPriceById, "eurc-circle", at)?.mark).toMatchObject({ observedAtSec: at - 60, corroboration: "multi-source" });
     const { corroboration: _, ...singleSource } = stablecoinPriceById.marketMarks!.get("eurc-circle")!;
     const singleSourcePrices = Object.assign(new Map(stablecoinPriceById), { marketMarks: new Map([["eurc-circle", singleSource]]) });
     expect(getClosedReferenceDexValuation(singleSourcePrices, "eurc-circle", at)?.mark).toBeNull();

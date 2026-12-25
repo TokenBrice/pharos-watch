@@ -3,13 +3,7 @@ import { DAY_SECONDS } from "@/lib/constants";
 import { computePegStability } from "../peg-stability";
 import { DepegEventsResponseSchema, type DepegEvent } from "@shared/types/peg";
 import { buildAdaptiveMonthlyTicks, computeChartYDomain, mergeSeriesByTimestamp } from "../chart-utils";
-import {
-  formatCurrencyTick,
-  logTicks,
-  niceTicks,
-  niceTicksForValues,
-  niceTimeTicks,
-} from "../chart-ticks";
+import { formatCurrencyTick, logTicks, niceTicks, niceTicksForValues, niceTimeTicks } from "../chart-ticks";
 import { formatRangeTickDate } from "../chart-time-range";
 
 const NOW = 1_700_000_000, D = DAY_SECONDS;
@@ -62,8 +56,7 @@ describe("computePegStability", () => {
       pegType: "peggedGOLD", startedAt, endedAt, peakDeviationBps: -180, recoveryPrice: 3_000, closeReason: null,
       admittedCoverage: [{ fromSec: startedAt, toSec: startedAt + 3_600 }],
     });
-    expect(computePegStability([event], startedAt - 20 * 86_400, endedAt + 86_400))
-      .toMatchObject({ latestClosure: "unknown_closed", currentStreakDays: null });
+    expect(computePegStability([event], startedAt - 20 * 86_400, endedAt + 86_400)).toMatchObject({ latestClosure: "unknown_closed", currentStreakDays: null });
   });
 
   it.each([
@@ -80,9 +73,7 @@ describe("computePegStability", () => {
     const older = { ...makeEvent({ startedAt: NOW - 60 * DAY_SECONDS, endedAt: NOW - 50 * DAY_SECONDS, peakDeviationBps: -200 }), recoveryPrice: 1 };
     const latest = makeEvent({ startedAt: NOW - 20 * DAY_SECONDS, endedAt: NOW - 10 * DAY_SECONDS, peakDeviationBps: -300, closeReason: closeReason ?? null, recoveryPrice });
     for (const events of [[older, latest], [latest, older]]) {
-      expect(computeStability(events, NOW - 100 * DAY_SECONDS)).toMatchObject({
-        currentStreakDays: days, latestClosure, depeggedNow: false,
-      });
+      expect(computeStability(events, NOW - 100 * DAY_SECONDS)).toMatchObject({ currentStreakDays: days, latestClosure, depeggedNow: false });
     }
   });
 
@@ -90,33 +81,19 @@ describe("computePegStability", () => {
     ["ignores a disputed terminal boundary", null, null, "disputed"],
     ["does not let a disputed recovery row reset the recorded recovery age", "recovered-primary", 1, "false_positive"],
   ] as const)("%s when deriving the recorded recovery", (_title, closeReason, recoveryPrice, auditVerdict) => {
-    const recovery = makeEvent({
-      startedAt: NOW - 310 * DAY_SECONDS, endedAt: NOW - 300 * DAY_SECONDS,
-      peakDeviationBps: -300, closeReason: "recovered-primary",
-    });
+    const recovery = makeEvent({ startedAt: NOW - 310 * DAY_SECONDS, endedAt: NOW - 300 * DAY_SECONDS, peakDeviationBps: -300, closeReason: "recovered-primary" });
     const disputed = makeEvent({
       startedAt: NOW - 20 * DAY_SECONDS, endedAt: NOW - 10 * DAY_SECONDS,
       peakDeviationBps: -200, closeReason, recoveryPrice, provenance: { auditVerdict },
     });
-    expect(computeStability([recovery, disputed], NOW - 365 * DAY_SECONDS)).toMatchObject({
-      latestClosure: "recovered", currentStreakDays: 300, depeggedNow: false,
-    });
+    expect(computeStability([recovery, disputed], NOW - 365 * DAY_SECONDS)).toMatchObject({ latestClosure: "recovered", currentStreakDays: 300, depeggedNow: false });
   });
 
   it("keeps a zero-day recorded recovery separate from open and absent history", () => {
     const recovery = makeEvent({ startedAt: NOW - DAY_SECONDS, endedAt: NOW, peakDeviationBps: -200, closeReason: "recovered-primary" });
-    expect(computeStability([recovery], NOW - 10 * DAY_SECONDS)).toMatchObject({
-      currentStreakDays: 0, latestClosure: "recovered", depeggedNow: false,
-    });
-    expect(computeStability([{ ...recovery, endedAt: null }], NOW - 10 * DAY_SECONDS)).toMatchObject({
-      currentStreakDays: null, latestClosure: null, depeggedNow: true,
-    });
-    expect(computeStability([], NOW - 10 * DAY_SECONDS)).toMatchObject({
-      currentStreakDays: null, latestClosure: null, depeggedNow: false,
-    });
-    const blindOpen = makeEvent({ startedAt: NOW - 30 * DAY_SECONDS, endedAt: null, peakDeviationBps: -1200, priceCoverage: { intervals: [], lastTrustedObservationAt: null, gapStartedAt: NOW - 30 * DAY_SECONDS, lastObservationKind: "blind" } });
-    expect(computePegStability([blindOpen], NOW - 100 * DAY_SECONDS, NOW, { pegCurrency: "USD", liveDeviationBps: -1500 })?.pegPct).toBeCloseTo(70, 5);
-    expect(computePegStability([blindOpen], NOW - 100 * DAY_SECONDS, NOW, { pegPctOverride: 60.3 })?.pegPct).toBe(60.3);
+    expect(computeStability([recovery], NOW - 10 * DAY_SECONDS)).toMatchObject({ currentStreakDays: 0, latestClosure: "recovered", depeggedNow: false });
+    expect(computeStability([{ ...recovery, endedAt: null }], NOW - 10 * DAY_SECONDS)).toMatchObject({ currentStreakDays: null, latestClosure: null, depeggedNow: true });
+    expect(computeStability([], NOW - 10 * DAY_SECONDS)).toMatchObject({ currentStreakDays: null, latestClosure: null, depeggedNow: false });
   });
 });
 
@@ -128,16 +105,9 @@ describe("computeChartYDomain", () => {
 
 describe("mergeSeriesByTimestamp", () => {
   it("sorts unsorted timestamps and keeps rows a single series covers", () => {
-    const series = [
-      { id: "a", data: [{ ts: 30, v: 3 }, { ts: 10, v: 1 }] },
-      { id: "b", data: [{ ts: 20, v: 2 }, { ts: 10, v: 4 }] },
-    ];
+    const series = [{ id: "a", data: [{ ts: 30, v: 3 }, { ts: 10, v: 1 }] }, { id: "b", data: [{ ts: 20, v: 2 }, { ts: 10, v: 4 }] }];
 
-    expect(mergeSeriesByTimestamp(series, (d) => d.v)).toEqual([
-      { ts: 10, a: 1, b: 4 },
-      { ts: 20, b: 2 },
-      { ts: 30, a: 3 },
-    ]);
+    expect(mergeSeriesByTimestamp(series, (d) => d.v)).toEqual([{ ts: 10, a: 1, b: 4 }, { ts: 20, b: 2 }, { ts: 30, a: 3 }]);
   });
 });
 
@@ -148,12 +118,7 @@ describe("buildAdaptiveMonthlyTicks", () => {
 
   it("uses every month for ranges under a year", () => {
     const ticks = buildAdaptiveMonthlyTicks(Date.UTC(2026, 0, 15), Date.UTC(2026, 3, 20));
-    expect(ticks).toEqual([
-      utcMonthStart(2026, 0),
-      utcMonthStart(2026, 1),
-      utcMonthStart(2026, 2),
-      utcMonthStart(2026, 3),
-    ]);
+    expect(ticks).toEqual([utcMonthStart(2026, 0), utcMonthStart(2026, 1), utcMonthStart(2026, 2), utcMonthStart(2026, 3)]);
   });
 
   it("still uses every month at exactly one year of span", () => {

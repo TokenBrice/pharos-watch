@@ -129,23 +129,3 @@ export const PEG_FX_RATE_BOUNDS = Object.fromEntries(
     ? [[entry.canonicalPegType, [...entry.fxRateBounds]]]
     : []),
 ) as Record<string, [number, number]>;
-
-/**
- * Capital-controlled fiat pegs remain benchmarked against official central-bank
- * FX rates rather than parallel or crypto-dollar rates; spreads between on-chain
- * venues and official FX are disclosed as context rather than redefining the peg.
- */
-export const OFFICIAL_FX_PARALLEL_MARKET_DISCLOSURES: Partial<
-  Record<PegCurrency, { officialBenchmark: string; disclosure: string }>
-> = {
-  ARS: {
-    officialBenchmark: "Official BCRA ARS/USD exchange rate",
-    disclosure:
-      "Measured against the official ARS exchange rate; Argentine capital controls can cause on-chain venues to track parallel crypto/CCL dollar rates at a persistent discount to official FX.",
-  },
-  NGN: {
-    officialBenchmark: "Official CBN NGN/USD exchange rate",
-    disclosure:
-      "Measured against the official NGN exchange rate; FX market restrictions can create persistent spreads between on-chain/crypto NGN venues and the official central-bank benchmark.",
-  },
-};
