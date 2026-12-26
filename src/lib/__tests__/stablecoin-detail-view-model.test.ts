@@ -320,7 +320,8 @@ describe("stablecoin detail view-model builder", () => {
     expect(read().consensusSources).toBeNull();
     summary.priceChecks = [{ kind: "jupiter", source: "jupiter", mint: "1".repeat(32), blockId: 1, liquidityUsd: 1e6,
       priceUsd: 0.8, agrees: true, observedAt: T0, checkedAt: T0, freshnessBudgetSec: 60 }];
-    const vm = ready({ id: USDC, asset: summary, queries: { pegSummary: pegQ([legacy]) } });
+    const vm = ready({ id: USDC, asset: { ...summary, priceConfidence: "single-source", priceObservedAtMode: "upstream", priceObservedAt: T0 },
+      queries: { pegSummary: pegQ([legacy]) } });
     match(vm, { coinData: { priceChecks: summary.priceChecks }, ...sources, dexPriceCheck: null });
   });
 

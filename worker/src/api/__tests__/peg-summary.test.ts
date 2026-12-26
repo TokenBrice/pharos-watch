@@ -118,7 +118,8 @@ describe("handlePegSummary", () => {
       blockHash: "0x" + "b".repeat(64), blockNumber: 1, blockTimestamp: at, generationId: "g",
       quoteAssetId: "usdc-circle", quoteSource: "bitstamp", quoteObservedAt: at - 1,
       priceUsd: 1, observedAt: at - 1, checkedAt: at, freshnessBudgetSec: 1, agrees: false } as const];
-    const asset = makeAsset({ priceChecks, price: 0.98, priceObservedAt: at, currentPeg: {
+    const asset = makeAsset({ priceChecks, priceSource: "coingecko", priceConfidence: "single-source",
+      price: 0.98, priceObservedAt: at, currentPeg: {
       currentDeviationBps: null, pegReference: priceRefused ? { valueUsd: 1, source: "fallback", contributorCount: 0, asOf: at } : null,
       pegReferenceUnavailable: !priceRefused, currentPriceUnavailable: priceRefused, primaryTrust: "unusable", dexPriceCheck: null,
     } });

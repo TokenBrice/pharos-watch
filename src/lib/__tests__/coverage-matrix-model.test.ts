@@ -221,6 +221,7 @@ describe("buildCoverageMatrixModel", () => {
   const cg = "coingecko", pair = [cg, "jupiter"];
   const checked = {
     price: 1, priceSource: cg, consensusSources: [cg], agreeSources: [cg],
+    priceConfidence: "single-source" as const, priceObservedAt: 9, priceObservedAtMode: "upstream" as const,
     priceChecks: [{ kind: "jupiter" as const, source: "jupiter" as const, mint: "m", blockId: 1, liquidityUsd: 1e6,
       priceUsd: 1, observedAt: 9, checkedAt: 10, freshnessBudgetSec: 60, agrees: true }],
   };
@@ -239,7 +240,7 @@ describe("buildCoverageMatrixModel", () => {
   });
 
   it("keeps market checks out of family votes", () => {
-    const model = pricing({ ...checked, priceConfidence: "single-source" });
+    const model = pricing(checked);
     expect(model.pricingSources).toEqual(pair.map((name) => ({ name, count: 1 })));
     expect(model.rows[0].statuses.price).toMatchObject({ priceConfidence: "single-source", sourceNames: pair, marketCheckNames: ["jupiter"] });
     expect(model.sourceDepthProgress).toMatchObject({ atLeastTwoCount: 1, agreementCount: 0, agreementObservedCount: 1 });

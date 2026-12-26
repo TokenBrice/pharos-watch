@@ -518,7 +518,10 @@ Mint/Burn v6.42 adds reviewed conditional range supply proof and retained range 
 
 `/api/stablecoins`, `/api/peg-summary`, `/api/stablecoin/:id` and its live summary may include `priceChecks` for that generation’s market price. Legacy, unchecked, masked, unavailable, nominal and replayed quotes omit it.
 
-Up to five distinct sources report `dex-execution` or `jupiter` comparisons. They appear in `consensusSources` without voting in `agreeSources` or changing confidence. `agrees` means `priceUsd` was within 50 bps of the selected price. The oldest input (`observedAt`) must be within `freshnessBudgetSec` of `checkedAt` (Unix seconds). Request time does not expire the evidence.
+Each check reports a separately observed USD price. The checks leave `consensusSources`, `agreeSources`, confidence and the selected price unchanged. To reproduce the Coverage page’s observed-source count, take the distinct union of the reported candidates and `priceChecks[].source`. A missing candidate array means unknown depth. `agrees` compares the two prices within 50 basis points of their midpoint. The oldest comparison input (`observedAt`) must be within `freshnessBudgetSec` of `checkedAt` (Unix seconds). The receipt describes that publication. It grants no freshness at request time.
+
+- `dex-execution` reports a fee-inclusive sell quote near $1,000. `generationId` identifies the active pool inventory. The block number, hash and timestamp identify the new simulation. `quoteAssetId`, `quoteSource` and `quoteObservedAt` identify the independent dollar conversion.
+- `jupiter` reports the Solana mint, block ID, measured liquidity in USD and the block’s timestamp. The receipt belongs only to the next quarter-hour publication.
 
 ## Supply Provenance
 

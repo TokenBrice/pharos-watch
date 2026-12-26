@@ -97,7 +97,7 @@ export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   nominalPriceReference: "Nominal par reference (`protocol-par`) carried separately from observed market quotes under pricing v6.38.",
   priceDerivation: "Parent-quote derivation attribution (vault NAV or inherited parent quote); descriptive only, never replacing `priceConfidence`.",
   priceChecks: "Independent comparisons for this published market price, at most one per source. Omitted when none were usable. These checks do not vote or change price confidence.",
-  consensusSources: "Sources consulted for this price, including non-voting comparisons in `priceChecks`.",
+  consensusSources: "Ordered list of providers that supplied candidates during price selection. Separate market checks do not add candidates.",
   agreeSources: "Sources agreeing in price selection. Diagnostic checks alone never add a source here.",
   priceSourceConfidenceProfile: "Breakdown of active DEX pricing lanes supporting the published price confidence.",
   currentPeg: "Same-observation current peg deviation, peg reference, trust tier, and optional DEX price cross-check.",

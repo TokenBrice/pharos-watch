@@ -16,7 +16,7 @@ const dexCheck = {
   quoteAssetId: "Canonical stablecoin ID of the quote asset.",
   quoteSource: "Exchange providing the USD price of the quote asset.",
   quoteObservedAt: "Exchange observation timestamp in Unix seconds (UTC).",
-  generationId: "Published active execution quote generation ID.",
+  generationId: "Published active pool inventory generation used to select the route for a fresh quote.",
 };
 const jupiterCheck = {
   ...comparison,

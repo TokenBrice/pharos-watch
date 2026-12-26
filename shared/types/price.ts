@@ -49,16 +49,18 @@ export const PriceChecksSchema = z.array(PriceCheckSchema).min(1).max(5).refine(
 export function canCarryPriceChecks(row: {
   price?: number | null;
   priceSource?: string | null;
+  priceConfidence?: PriceConfidence | null;
+  priceObservedAt?: number | null;
   priceObservedAtMode?: PriceObservedAtMode | null;
   currentPeg?: { currentPriceUnavailable: boolean };
   frozen?: boolean;
   priceDerivation?: PriceDerivation;
 }): boolean {
   return typeof row.price === "number" && Number.isFinite(row.price) && row.price > 0 &&
-    !row.frozen && !row.currentPeg?.currentPriceUnavailable && !row.priceDerivation?.cachedVaultRate &&
-    row.priceObservedAtMode !== "nominal_reference" && row.priceObservedAtMode !== "unsupported" &&
-    typeof row.priceSource === "string" && row.priceSource.split("+").every((part) =>
-      !["", "missing", "cached", "protocol-redeem-cached-rate", "protocol-par"].includes(part.trim().toLowerCase()));
+    !row.frozen && !row.currentPeg?.currentPriceUnavailable && !row.priceDerivation &&
+    row.priceConfidence === "single-source" && row.priceObservedAtMode === "upstream" &&
+    row.priceObservedAt != null && Number.isSafeInteger(row.priceObservedAt) && row.priceObservedAt > 0 &&
+    !!row.priceSource && !row.priceSource.includes("+") && row.priceSource !== "cached";
 }
 
 export const DETAIL_PROVIDER_VALUES = ["defillama", "coingecko", "commodity"] as const;

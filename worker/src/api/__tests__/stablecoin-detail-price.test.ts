@@ -26,7 +26,7 @@ const quote = {
   priceUpdatedAt: NOW - 70, priceObservedAt: NOW - 90, priceObservedAtMode: "upstream",
   priceSyncedAt: NOW - 60, consensusSources: ["coingecko", "defillama-list"], agreeSources: ["coingecko"],
 };
-const priceChecks = [{ kind: "jupiter", source: "jupiter", mint: "mint", blockId: 1, liquidityUsd: 10,
+const priceChecks = [{ kind: "jupiter", source: "jupiter", mint: "mint", blockId: 1, liquidityUsd: 50_000,
   priceUsd: 1, checkedAt: NOW - 60, observedAt: NOW - 90, freshnessBudgetSec: 30, agrees: true }];
 
 function canonicalCoin(overrides: Record<string, unknown> = {}) {
@@ -486,6 +486,7 @@ describe("detail response paths", () => {
 
   it.each([false, true])("projects independent clocks and quarantine (%s)", async (quarantined) => {
     const db = makeDb({
+      priceSource: "coingecko", priceConfidence: "single-source", consensusSources: ["coingecko"],
       priceChecks, priceObservedAt: NOW - 120, supplyObservedAt: NOW - 600, circulating: quarantined ? {} : { peggedUSD: 200 }, supplyRestored: !quarantined,
       ...(quarantined ? { supplyChainGuard: {
         status: "unavailable", reason: "supply-chain-dropout", quarantinedSince: NOW - 8 * 86_400,
