@@ -1,4 +1,5 @@
 import aliasesFile from "@shared/data/entities/aliases.json";
+import entitiesFile from "@shared/data/entities/entities.json";
 import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import {
   CLIENT_CORPORATE_GROUPS,
@@ -27,6 +28,7 @@ import type {
   ClientCorporateGroupSummary,
   ClientEntitySummary,
   EntityAliasBinding,
+  CanonicalEntity,
   EntityKind,
   EntityRole,
   EntityShareBasis,
@@ -100,6 +102,17 @@ const GENIUS_SIGNAL_STATUSES = new Set<GeniusAuthorizationStatus>([
   "issuer-announced-intent",
 ]);
 
+const REGISTERED_ALIASES_BY_ENTITY_ID: ReadonlyMap<string, readonly string[]> = (() => {
+  const map = new Map<string, readonly string[]>();
+  const entities = (entitiesFile as { entities?: readonly CanonicalEntity[] }).entities ?? [];
+  for (const entity of entities) {
+    if (entity.registeredNameAliases?.length) {
+      map.set(entity.id, entity.registeredNameAliases);
+    }
+  }
+  return map;
+})();
+
 const ALIAS_RAW_TERMS_BY_ENTITY_ID: ReadonlyMap<string, readonly string[]> = (() => {
   const map = new Map<string, Set<string>>();
   const bindings = (aliasesFile as { aliases?: readonly EntityAliasBinding[] }).aliases ?? [];
@@ -135,6 +148,8 @@ export interface EntityDirectoryEntry {
   totalDirectCoinCount: number;
   /** Active coins where this entity is a direct custodian. */
   activeDirectCustodianCoinCount: number;
+  /** Active coins where this entity is a verified direct custodian (matches Bulkhead Plan census). */
+  activeVerifiedDirectCustodianCoinCount: number;
   /** Active direct custody links with an explicit published share percentage. */
   activeDirectCustodianExplicitShareCount: number;
   /** Active coins appearing in non-scoring borrow-market records for this protocol. */
@@ -192,6 +207,9 @@ function buildDirectorySearchTerms(
   for (const alias of ALIAS_RAW_TERMS_BY_ENTITY_ID.get(entity.id) ?? []) {
     add(alias);
   }
+  for (const registeredAlias of REGISTERED_ALIASES_BY_ENTITY_ID.get(entity.id) ?? []) {
+    add(registeredAlias);
+  }
   for (const coinId of new Set([...directCoinIds, ...borrowCoinIds])) {
     const meta = CLIENT_TRACKED_META_BY_ID.get(coinId);
     if (!meta) continue;
@@ -217,16 +235,21 @@ export function getEntityDirectoryEntries(): EntityDirectoryEntry[] {
     const indirectCoinIds = getIndirectCoinIdsForEntity(entity.id);
 
     let activeDirectCustodianExplicitShareCount = 0;
+    let activeVerifiedDirectCustodianCoinCount = 0;
     for (const coinId of activeDirectCustodianCoinIds) {
       const links = getClientEntityLinksForCoin(coinId);
-      const hasExplicit = links.some(
+      const matchingCustodyLinks = links.filter(
         (link) =>
           link.entityId === entity.id &&
           link.exposureLayer === "direct" &&
-          link.surfaces.includes("custody-provider") &&
-          link.sharePct !== null,
+          link.surfaces.includes("custody-provider"),
       );
-      if (hasExplicit) activeDirectCustodianExplicitShareCount += 1;
+      if (matchingCustodyLinks.some((link) => link.confidence === "verified")) {
+        activeVerifiedDirectCustodianCoinCount += 1;
+      }
+      if (matchingCustodyLinks.some((link) => link.sharePct !== null)) {
+        activeDirectCustodianExplicitShareCount += 1;
+      }
     }
 
     let micaAuthorizedCoinCount = 0;
@@ -264,6 +287,7 @@ export function getEntityDirectoryEntries(): EntityDirectoryEntry[] {
       activeDirectCoinCount: activeDirectCoinIds.length,
       totalDirectCoinCount: directCoinIds.length,
       activeDirectCustodianCoinCount: activeDirectCustodianCoinIds.length,
+      activeVerifiedDirectCustodianCoinCount,
       activeDirectCustodianExplicitShareCount,
       activeBorrowMarketCoinCount: activeBorrowMarketCoinIds.length,
       indirectCoinCount: indirectCoinIds.length,

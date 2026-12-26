@@ -2280,7 +2280,7 @@
       "legalName": "Krona Two S.à.r.l.",
       "displayName": "Krona Two S.a.r.l.",
       "jurisdiction": "LU",
-      "regulatoryPerimeter": "eea-non-mica-regulated",
+      "regulatoryPerimeter": "unknown",
       "roles": [
         "custodian"
       ],
@@ -2638,7 +2638,7 @@
       "legalName": "Midas Software GmbH",
       "displayName": "Midas Software GmbH",
       "jurisdiction": "DE",
-      "regulatoryPerimeter": "eea-non-mica-regulated",
+      "regulatoryPerimeter": "unknown",
       "roles": [
         "issuer"
       ],
@@ -3905,7 +3905,7 @@
       "legalName": "STSS (Malta) Limited",
       "displayName": "STSS (Malta) Limited",
       "jurisdiction": "MT",
-      "regulatoryPerimeter": "eea-non-mica-regulated",
+      "regulatoryPerimeter": "unknown",
       "roles": [
         "issuer"
       ],
