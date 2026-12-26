@@ -59,6 +59,7 @@ import {
   canRecoverUndatedListPrice,
   chainlinkNavAgeForAsset,
   clearPriceMetadata,
+  hasExpiredLowVolumePrice,
   isRetiredQuote,
   validateAssetPricingSourceFreshness,
   type CronResult,
@@ -242,7 +243,7 @@ export async function runPostEnrichmentPricePipeline(
 
   const now = Math.floor(Date.now() / 1000);
   for (const asset of assets) {
-    if (!hasMissingPrice(asset) && isRetiredQuote(asset.id, asset.priceSource, now)) {
+    if (!hasMissingPrice(asset) && hasExpiredLowVolumePrice(asset, now)) {
       clearPriceMetadata(asset);
     }
   }
@@ -252,8 +253,9 @@ export async function runPostEnrichmentPricePipeline(
   if (priceCacheReadAbort) return priceCacheReadAbort;
   const { byId: staged, summary: priceObservationEffectiveness, jupiterChecks } =
     await loadPriceCorroborationObservations(db, now, signal);
+  const postReadNow = Math.floor(Date.now() / 1000);
   for (const [id, observations] of staged) {
-    const admitted = observations.filter((row) => !isRetiredQuote(id, row.source, now, row.chain));
+    const admitted = observations.filter((row) => !isRetiredQuote(id, row.source, postReadNow, row.chain));
     priceObservationEffectiveness.publication.policyRejected += observations.length - admitted.length;
     staged.set(id, admitted);
   }
@@ -295,7 +297,13 @@ export async function runPostEnrichmentPricePipeline(
     };
     const replayableQuote = (assetId: string): PriceCacheEntry | undefined => {
       const cached = input.priceCache.get(assetId);
-      return isRetiredQuote(assetId, cached?.source, now) ? undefined : cached;
+      const replayNow = Math.floor(Date.now() / 1000);
+      if (!cached) return undefined;
+      if (isRetiredQuote(assetId, cached.source, replayNow)) return undefined;
+      if (hasExpiredLowVolumePrice({
+        id: assetId, priceSource: cached.source ?? undefined, agreeSources: cached.agreeSources, consensusSources: cached.consensusSources,
+      }, replayNow)) return undefined;
+      return cached;
     };
     const contractQuoteRows: { id: string; price: number; lineageGroup: string; tokenKey?: string }[] = [];
     for (const [id, observations] of staged) {
@@ -464,6 +472,13 @@ export async function runPostEnrichmentPricePipeline(
         syncedAt: cached.syncedAt ?? cached.updatedAt,
       });
       cachedFallbackCount++;
+    }
+  }
+
+  const finalNow = Math.floor(Date.now() / 1000);
+  for (const asset of assets) {
+    if (!hasMissingPrice(asset) && hasExpiredLowVolumePrice(asset, finalNow)) {
+      clearPriceMetadata(asset);
     }
   }
 

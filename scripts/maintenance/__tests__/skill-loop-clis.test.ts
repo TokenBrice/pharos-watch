@@ -36,9 +36,11 @@ describe("maintenance skill loops", () => {
       circulating: { peggedMXN: 985586 } };
     const peerRow = (id: string, price = mxnt.price) => ({ id, name: "Peer", symbol: "PEER", pegType: "peggedMXN", price,
       circulating: { peggedMXN: 170499 } });
-    const withPeer = (peer: Record<string, unknown>) => evaluateRuntimeGate({ symbol: "MXNT", peg: "MXN", llamaId: "281" },
-      { list: { peggedAssets: [mxnt, peer] }, detail: { ...mxnt, chains: ["Ethereum"] } }, 2000).paths[0];
+    const withPeer = (peer: unknown, extra: unknown[] = []) => evaluateRuntimeGate({ symbol: "MXNT", peg: "MXN", llamaId: "281" },
+      { list: { peggedAssets: [mxnt, peer, ...extra] }, detail: { ...mxnt, chains: ["Ethereum"] } }, 2000).paths[0];
     expect(withPeer(peerRow("487"))).toMatchObject({ price: null, supplyUsd: 985586 });
+    expect(withPeer({ id: "487", name: "tMXN", symbol: "tMXN", price: mxnt.price, circulating: { peggedMXN: 170499 } }, [null]))
+      .toMatchObject({ price: null, supplyUsd: 985586 });
     for (const other of [withPeer(peerRow("281")), withPeer(peerRow("unknown")), withPeer(peerRow("50")),
       withPeer(peerRow("487", 0.05038165)), withPeer({ id: "487", price: mxnt.price })]) {
       expect(other.price).toBe(mxnt.price);

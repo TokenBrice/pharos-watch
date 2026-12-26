@@ -450,6 +450,19 @@ export function isLowVolumeReviewExpired(assetId: string, nowSec: number): boole
   return assetId === "stt-silvertimes" && nowSec >= Date.UTC(2027, 0, 2) / 1000;
 }
 
+/** True when an asset carries a dated low-volume CoinGecko quote past expiry (including cached/unknown-origin carry). */
+export function hasExpiredLowVolumePrice(
+  asset: Pick<PeggedAsset, "id" | "priceSource" | "agreeSources" | "consensusSources">,
+  nowSec: number,
+): boolean {
+  if (!isLowVolumeReviewExpired(asset.id, nowSec)) return false;
+  if (asset.priceSource !== "cached") {
+    return splitCompositePriceSource(asset.priceSource ?? "").includes("coingecko-low-volume");
+  }
+  const sources = [...asset.agreeSources ?? [], ...asset.consensusSources ?? []].filter((s) => s !== "cached");
+  return sources.length === 0 || sources.some((s) => splitCompositePriceSource(s).includes("coingecko-low-volume"));
+}
+
 /** A staged, cached or restored quote that this release would no longer collect for the asset. */
 export function isRetiredQuote(assetId: string, source: string | null | undefined, nowSec: number, chain?: string): boolean {
   const parts = splitCompositePriceSource(source ?? "");

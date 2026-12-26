@@ -789,4 +789,34 @@ describe("exact-address coverage refresh", () => {
     expect(slot1).toMatchObject(expected);
     expect(await runSlot(now + 900, slot1)).toMatchObject(expected);
   });
+
+  it("preserves live share-rate contract quotes while expiring STT low-volume quotes across cutoff", async () => {
+    vi.useFakeTimers();
+    const cutoff = Date.UTC(2027, 0, 2) / 1000;
+    const svzchf = makePeggedAsset({ id: "svzchf-frankencoin", symbol: "svZCHF", pegType: "peggedCHF", navToken: true,
+      price: 1.19, priceSource: "defillama-contract", priceConfidence: "fallback", priceObservedAt: cutoff - 60, priceObservedAtMode: "upstream" });
+    const susdc = makePeggedAsset({ id: "susdc-spark", symbol: "spUSDC", pegType: "peggedUSD", navToken: true,
+      price: 1.04, priceSource: "defillama-contract", priceConfidence: "fallback", priceObservedAt: cutoff - 60, priceObservedAtMode: "upstream" });
+    const sttCached = makePeggedAsset({ id: "stt-silvertimes", symbol: "STT", pegType: "peggedSILVER", commodityOunces: 1,
+      price: 43, priceSource: "cached", priceConfidence: "fallback", agreeSources: ["coingecko-low-volume"], priceObservedAt: cutoff - 60 });
+    vi.setSystemTime(cutoff * 1_000);
+    await runPostEnrichmentPricePipeline({ assets: [svzchf, susdc, sttCached], db, syncStartSec: cutoff,
+      validationContexts: createValidationContextResolver(), authoritativeOverrides: new Map(),
+      authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map() }, "");
+    expect([svzchf.price, susdc.price, sttCached.price]).toEqual([1.19, 1.04, null]);
+    await seedCache(PRICE_CORROBORATION_OBSERVATIONS_KEY, { observations: [{ id: "stt-silvertimes", source: "coingecko-low-volume",
+      price: 43, observedAt: cutoff - 60, observedAtMode: "upstream" }] }, cutoff - 10);
+    const origPrepare = db.prepare.bind(db);
+    vi.spyOn(db, "prepare").mockImplementation(((sql: string) => {
+      if (sql.includes("cache")) vi.setSystemTime((cutoff + 1) * 1_000);
+      return origPrepare(sql);
+    }) as typeof db.prepare);
+    vi.setSystemTime((cutoff - 1) * 1_000);
+    const sttMissing = makePeggedAsset({ id: "stt-silvertimes", symbol: "STT", pegType: "peggedSILVER", commodityOunces: 1, price: null });
+    await publishPrice(sttMissing, cutoff - 1, {
+      validationReferences: { rates: { peggedSILVER: 42.6 }, type: "fresh", updatedAt: cutoff - 60, updatedAtByPeg: { peggedSILVER: cutoff - 60 }, typeByPeg: { peggedSILVER: "fresh" } },
+      priceCache: new Map([["stt-silvertimes", { price: 43, updatedAt: cutoff - 60, source: "coingecko-low-volume", observedAt: cutoff - 60, observedAtMode: "upstream", agreeSources: ["coingecko-low-volume"] }]]),
+    });
+    expect(sttMissing.price).toBeNull();
+  });
 });

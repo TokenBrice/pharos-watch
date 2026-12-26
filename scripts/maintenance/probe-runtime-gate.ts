@@ -35,15 +35,17 @@ const identitySchema = z.object({
   platforms: z.record(z.string(), z.string().nullable()).optional(),
   tickers: z.array(z.object({ is_stale: z.boolean(), market: z.object({ identifier: z.string() }) })).optional(),
 });
-const listSchema = z.object({ peggedAssets: z.array(z.object({ id: z.unknown(), price: z.unknown() }).passthrough()) });
-const listRowSchema = z.object({
+const listSchema = z.object({ peggedAssets: z.array(z.unknown()) });
+const peerRowSchema = z.object({
   id: z.union([z.string(), z.number()]).transform(String),
   price: z.unknown(),
   symbol: z.string(),
   name: z.string(),
+  circulating: z.unknown(),
+});
+const listRowSchema = peerRowSchema.extend({
   pegType: z.string(),
   gecko_id: z.string().nullish(),
-  circulating: z.unknown(),
 });
 const detailSchema = z.object({
   symbol: z.string(),
@@ -110,7 +112,9 @@ export function evaluateRuntimeGate(candidate: Candidate, evidence: Evidence, no
     });
   }
   if (llamaId) {
-    const list = listSchema.safeParse(evidence.list).data?.peggedAssets;
+    const rawList = listSchema.safeParse(evidence.list).data?.peggedAssets;
+    const list = rawList?.filter((entry): entry is Record<string, unknown> =>
+      entry != null && typeof entry === "object" && !Array.isArray(entry));
     const rawRow = list?.find((asset) => String(asset.id) === llamaId);
     const row = listRowSchema.safeParse(rawRow).data;
     const detail = detailSchema.safeParse(evidence.detail).data;
@@ -133,7 +137,7 @@ export function evaluateRuntimeGate(candidate: Candidate, evidence: Evidence, no
       getPegTaxonomyByType(row.pegType)?.currency === peg;
     const price = z.number().positive().safeParse(row?.price).data;
     const isAdmittedPeer = (candidateRow: { id?: unknown; price?: unknown }): boolean => {
-      const parsed = listRowSchema.safeParse(candidateRow).data;
+      const parsed = peerRowSchema.safeParse(candidateRow).data;
       if (!parsed || !parsed.name.trim() || !parsed.symbol.trim()) return false;
       const peerCirculating = z.record(z.string(), z.number().nonnegative()).safeParse(parsed.circulating).data;
       const peerSupply = peerCirculating ? getCirculatingRawOrNull({ circulating: peerCirculating }) : null;
@@ -192,7 +196,7 @@ export async function runGate(argv: string[]) {
   });
   if (values.help)
     return console.log(
-      "gate:runtime --symbol <sym> [--gecko-id <id>] [--llama-id <id>] [--address <chain:addr>] [--peg USD] [--timeout-ms <n>] [--dry-run] [--json]\nChecks standard provider paths. Review issuer, market and custom supply evidence separately.",
+      "gate:runtime --symbol <sym> [--gecko-id <id>] [--llama-id <id>] [--address <chain:addr>] [--peg USD] [--nav-token] [--timeout-ms <n>] [--dry-run] [--json]\nChecks standard provider paths. Review issuer, market and custom supply evidence separately.",
     );
   const symbol = requireCliString(values.symbol, "--symbol");
   let geckoId = typeof values["gecko-id"] === "string" ? values["gecko-id"] : undefined;
