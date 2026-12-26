@@ -69,7 +69,7 @@ export default function EntitiesPage() {
       >
         <FaqSection
           items={ENTITIES_FAQ_ITEMS}
-          title="Entities & custody FAQ"
+          title="Issuers & custodians FAQ"
           includeJsonLd
         />
       </DisclosurePanel>

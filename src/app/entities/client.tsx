@@ -26,6 +26,7 @@ import { FilterCombobox } from "@/components/filter-combobox";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { TableCell, TableRow } from "@/components/table";
 import { useReportCardsV9Table } from "@/hooks/api-hooks";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useSortedPaginatedTable } from "@/hooks/use-sorted-paginated-table";
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -40,12 +41,19 @@ import {
 } from "@/lib/entities/labels";
 import { getLogoSrc, logosById } from "@/lib/logos";
 import { getSafetyGradeBadgeClassName } from "@/lib/report-card-ui";
-import { buildV9SafetyTableMap } from "@/lib/safety-score-v9-consumers";
+import {
+  buildV9SafetyTableMap,
+  type V9SafetyTableRow,
+} from "@/lib/safety-score-v9-consumers";
 import type { TableSortState } from "@/hooks/use-sorted-table-rows";
 import type { UrlStateSchema } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@shared/lib/format";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import {
+  buildSupplyObservationProvenance,
+  classifySupplyAmountCoverage,
+} from "@shared/lib/supply-provenance";
 import {
   ENTITY_ROLE_VALUES,
   REGULATORY_PERIMETER_VALUES,
@@ -58,7 +66,7 @@ import {
 } from "@shared/types/report-card-grade";
 
 type DirectoryTab = "counterparties" | "protocols" | "all";
-type DirectorySortKey = "supply" | "coins" | "custody" | "protocols" | "perimeter" | "name";
+type DirectorySortKey = "supply" | "coins" | "scope" | "perimeter" | "name";
 
 interface EntitiesUrlState {
   tab: DirectoryTab;
@@ -78,19 +86,38 @@ interface PreviewCoin {
   readonly supplyUsd: number | null;
 }
 
-interface GradeSpanInfo {
-  readonly label: string;
-  readonly singleGrade: SafetyGrade | null;
+interface SupplyObservation {
+  readonly amount: number | null;
+  readonly complete: boolean;
 }
+
+type GradeSpanInfo =
+  | {
+      readonly status: "rated";
+      readonly label: string;
+      readonly singleGrade: SafetyGrade | null;
+    }
+  | {
+      readonly status: "not-rated";
+      readonly label: "NR";
+      readonly singleGrade: null;
+    }
+  | {
+      readonly status: "unavailable";
+    };
 
 interface EnrichedDirectoryRow {
   readonly entry: EntityDirectoryEntry;
   readonly supplyUsd: number | null;
-  readonly supplyKnownCount: number;
+  readonly supplyCompleteCount: number;
   readonly supplyTotalCount: number;
+  readonly partialCoverage: boolean;
+  readonly hasPartialChainSupply: boolean;
   readonly previewCoins: readonly PreviewCoin[];
   readonly gradeSpan: GradeSpanInfo | null;
 }
+
+const SHORT_TOKEN_BOUNDARY_CHAR_RE = /[\s·/\-()]/;
 
 const DIRECTORY_TAB_VALUES: readonly DirectoryTab[] = ["counterparties", "protocols", "all"];
 const ENTITY_ROLE_FILTER_VALUES: readonly (EntityRole | "all")[] = ["all", ...ENTITY_ROLE_VALUES];
@@ -101,8 +128,7 @@ const REGULATORY_PERIMETER_FILTER_VALUES: readonly (RegulatoryPerimeter | "all")
 const SORT_ALLOWED_KEYS: readonly DirectorySortKey[] = [
   "supply",
   "coins",
-  "custody",
-  "protocols",
+  "scope",
   "perimeter",
   "name",
 ];
@@ -145,9 +171,24 @@ function tokenizeQuery(query: string): string[] {
     .filter((token) => token.length > 0);
 }
 
+function matchesShortTokenAtWordBoundary(haystack: string, token: string): boolean {
+  let index = haystack.indexOf(token);
+  while (index !== -1) {
+    if (index === 0 || SHORT_TOKEN_BOUNDARY_CHAR_RE.test(haystack[index - 1]!)) {
+      return true;
+    }
+    index = haystack.indexOf(token, index + 1);
+  }
+  return false;
+}
+
 function matchesTokens(entry: EntityDirectoryEntry, tokens: readonly string[]): boolean {
   if (tokens.length === 0) return true;
-  return tokens.every((token) => entry.searchTerms.includes(token));
+  return tokens.every((token) =>
+    token.length <= 2
+      ? matchesShortTokenAtWordBoundary(entry.searchTerms, token)
+      : entry.searchTerms.includes(token),
+  );
 }
 
 function EntityKindRoleIcon({ entry }: { entry: EntityDirectoryEntry }) {
@@ -169,10 +210,21 @@ function EntityKindRoleIcon({ entry }: { entry: EntityDirectoryEntry }) {
   return <Building2 className={iconClass} aria-hidden="true" />;
 }
 
+function getScopeSortMetric(entry: EntityDirectoryEntry, tab: DirectoryTab): number {
+  if (tab === "protocols") {
+    return entry.sharedOracleFeedCount + entry.activeBorrowMarketCoinCount;
+  }
+  if (tab === "all" && entry.kind === "protocol-network") {
+    return entry.sharedOracleFeedCount + entry.activeBorrowMarketCoinCount;
+  }
+  return entry.activeDirectCustodianCoinCount;
+}
+
 function compareDirectoryRows(
   left: EnrichedDirectoryRow,
   right: EnrichedDirectoryRow,
   sort: TableSortState<DirectorySortKey>,
+  tab: DirectoryTab,
 ): number {
   const dir = sort.direction === "asc" ? 1 : -1;
 
@@ -197,15 +249,9 @@ function compareDirectoryRows(
       if (totalDiff !== 0) return totalDiff * dir;
       return left.entry.displayName.localeCompare(right.entry.displayName);
     }
-    case "custody": {
-      const diff = left.entry.activeDirectCustodianCoinCount - right.entry.activeDirectCustodianCoinCount;
+    case "scope": {
+      const diff = getScopeSortMetric(left.entry, tab) - getScopeSortMetric(right.entry, tab);
       if (diff !== 0) return diff * dir;
-      return tieBreak();
-    }
-    case "protocols": {
-      const leftTotal = left.entry.sharedOracleFeedCount + left.entry.activeBorrowMarketCoinCount;
-      const rightTotal = right.entry.sharedOracleFeedCount + right.entry.activeBorrowMarketCoinCount;
-      if (leftTotal !== rightTotal) return (leftTotal - rightTotal) * dir;
       return tieBreak();
     }
     case "perimeter": {
@@ -225,47 +271,94 @@ function compareDirectoryRows(
 
 function buildGradeSpan(
   coinIds: readonly string[],
-  safetyById: Readonly<Record<string, { grade: string | null }>>,
+  safetyById: Readonly<Record<string, V9SafetyTableRow>>,
   safetyAvailable: boolean,
 ): GradeSpanInfo | null {
   if (coinIds.length === 0) return null;
-  if (!safetyAvailable) return null;
+  if (!safetyAvailable) return { status: "unavailable" };
 
   let bestIndex = Number.POSITIVE_INFINITY;
   let worstIndex = Number.NEGATIVE_INFINITY;
+  let hasConfirmedNotRated = false;
+  let hasUnavailable = false;
 
   for (const coinId of coinIds) {
-    const rawGrade = safetyById[coinId]?.grade;
-    if (!rawGrade || rawGrade === "NR") continue;
-    const idx = GRADE_RANK.get(rawGrade as SafetyGrade);
-    if (idx === undefined) continue;
-    if (idx < bestIndex) bestIndex = idx;
-    if (idx > worstIndex) worstIndex = idx;
+    const card = safetyById[coinId];
+    if (!card || card.ratingStatus === "pipeline-gap") {
+      hasUnavailable = true;
+      continue;
+    }
+    if (card.ratingStatus === "not-rated" || card.grade === "NR") {
+      hasConfirmedNotRated = true;
+      continue;
+    }
+    if (card.ratingStatus === "rated" && card.grade !== null) {
+      const idx = GRADE_RANK.get(card.grade as SafetyGrade);
+      if (idx !== undefined) {
+        if (idx < bestIndex) bestIndex = idx;
+        if (idx > worstIndex) worstIndex = idx;
+        continue;
+      }
+    }
+    hasUnavailable = true;
   }
 
-  if (!Number.isFinite(bestIndex)) {
-    return { label: "NR", singleGrade: null };
+  if (Number.isFinite(bestIndex)) {
+    const best = SAFETY_GRADE_VALUES[bestIndex]!;
+    const worst = SAFETY_GRADE_VALUES[worstIndex]!;
+    return best === worst
+      ? { status: "rated", label: best, singleGrade: best }
+      : { status: "rated", label: `${best}–${worst}`, singleGrade: null };
   }
-  const best = SAFETY_GRADE_VALUES[bestIndex]!;
-  const worst = SAFETY_GRADE_VALUES[worstIndex]!;
-  if (best === worst) {
-    return { label: best, singleGrade: best };
+  if (hasConfirmedNotRated && !hasUnavailable) {
+    return { status: "not-rated", label: "NR", singleGrade: null };
   }
-  return { label: `${best}–${worst}`, singleGrade: null };
+  return { status: "unavailable" };
 }
 
-function GradeSpanPill({ span }: { span: GradeSpanInfo | null }) {
-  if (!span) return null;
+function GradeSpanPill({
+  span,
+  isLoading,
+  hasActiveCoins,
+}: {
+  span: GradeSpanInfo | null;
+  isLoading: boolean;
+  hasActiveCoins: boolean;
+}) {
+  if (!hasActiveCoins) return null;
+  if (isLoading) {
+    return (
+      <span
+        data-nosnippet
+        className="inline-block h-4 w-9 animate-pulse rounded-sm bg-muted align-middle"
+        aria-label="Loading safety grade span"
+      />
+    );
+  }
+  if (!span || span.status === "unavailable") {
+    return (
+      <span
+        title="Published V9 Safety Score unavailable"
+        className="pharos-numeric text-3xs text-muted-foreground"
+      >
+        —<span className="sr-only">Unavailable</span>
+      </span>
+    );
+  }
   const badgeClass =
-    span.singleGrade !== null
+    span.status === "rated" && span.singleGrade !== null
       ? getSafetyGradeBadgeClassName(span.singleGrade)
-      : span.label === "NR"
+      : span.status === "not-rated"
         ? "border-border/60 bg-muted/40 text-muted-foreground"
         : "border-border/70 bg-muted/40 text-foreground";
 
   return (
     <span
-      title={`Published V9 Safety Score span across exposed active coins: ${span.label}`}
+      title={
+        span.status === "not-rated"
+          ? "Confirmed not rated in published V9 Safety Scores"
+          : `Published V9 Safety Score span across exposed active coins: ${span.label}`
+      }
       className={cn(
         "pharos-numeric inline-flex items-center rounded-sm border px-1.5 py-0.5 text-3xs font-medium",
         badgeClass,
@@ -276,12 +369,18 @@ function GradeSpanPill({ span }: { span: GradeSpanInfo | null }) {
   );
 }
 
+function formatUpdatedTime(timestampMs: number | undefined): string | null {
+  if (!timestampMs || !Number.isFinite(timestampMs) || timestampMs <= 0) return null;
+  return new Date(timestampMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
 export function EntitiesDirectoryClient({
   payload,
 }: {
   payload: EntityDirectoryPayload;
 }) {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const prefersReduced = usePrefersReducedMotion();
 
   const schema = useMemo<UrlStateSchema<EntitiesUrlState>>(
     () => ({
@@ -329,13 +428,28 @@ export function EntitiesDirectoryClient({
     includeEmpty,
   } = state;
 
-  const { data: stablecoinsData } = useStablecoins();
-  const { data: reportData } = useReportCardsV9Table();
+  const {
+    data: stablecoinsData,
+    isLoading: stablecoinsLoading,
+    isError: stablecoinsError,
+    dataUpdatedAt: stablecoinsUpdatedAt,
+  } = useStablecoins();
+  const {
+    data: reportData,
+    isLoading: reportLoading,
+    isError: reportError,
+    dataUpdatedAt: reportUpdatedAt,
+  } = useReportCardsV9Table();
 
   const supplyById = useMemo(() => {
-    const map = new Map<string, number | null>();
+    const map = new Map<string, SupplyObservation>();
     for (const asset of stablecoinsData?.peggedAssets ?? []) {
-      map.set(asset.id, getCirculatingRawOrNull(asset));
+      const amount = getCirculatingRawOrNull(asset);
+      const complete =
+        amount !== null &&
+        Number.isFinite(amount) &&
+        classifySupplyAmountCoverage(buildSupplyObservationProvenance(asset)) === "complete";
+      map.set(asset.id, { amount, complete });
     }
     return map;
   }, [stablecoinsData]);
@@ -347,6 +461,40 @@ export function EntitiesDirectoryClient({
   }, [reportData]);
 
   const safetyAvailable = safetyProjection !== null;
+  const hasSupplyData = Boolean(stablecoinsData?.peggedAssets);
+  const isSupplyLoading = Boolean(stablecoinsLoading) && !hasSupplyData;
+  const isGradesLoading = Boolean(reportLoading) && !reportData;
+  const supplyFetchFailed = Boolean(stablecoinsError);
+  const gradesFetchFailed = Boolean(reportError);
+
+  const liveDataNotice = useMemo(() => {
+    if (!supplyFetchFailed && !gradesFetchFailed) return null;
+    if (supplyFetchFailed && gradesFetchFailed) {
+      if (!hasSupplyData && !safetyAvailable) {
+        return "Live supply and published V9 Safety Scores failed to load and are shown as unavailable (—). No zero values are substituted.";
+      }
+      return "Live supply and published V9 Safety Score refresh failed — showing retained figures where available and unavailable (—) otherwise.";
+    }
+    if (supplyFetchFailed) {
+      if (!hasSupplyData) {
+        return "Live supply failed to load — exposed coin supply is shown as unavailable (—). No zero values are substituted.";
+      }
+      const updatedLabel = formatUpdatedTime(stablecoinsUpdatedAt);
+      return `Live supply refresh failed — showing retained circulating supply figures${updatedLabel ? ` (last updated ${updatedLabel})` : ""}.`;
+    }
+    if (!safetyAvailable) {
+      return "Published V9 Safety Scores failed to load and are shown as unavailable (—).";
+    }
+    const updatedLabel = formatUpdatedTime(reportUpdatedAt);
+    return `Published V9 Safety Score refresh failed — showing retained grades${updatedLabel ? ` (last updated ${updatedLabel})` : ""}.`;
+  }, [
+    gradesFetchFailed,
+    hasSupplyData,
+    reportUpdatedAt,
+    safetyAvailable,
+    stablecoinsUpdatedAt,
+    supplyFetchFailed,
+  ]);
 
   const queryTokens = useMemo(() => tokenizeQuery(query), [query]);
 
@@ -408,8 +556,11 @@ export function EntitiesDirectoryClient({
 
   const filteredEntries = useMemo(() => filterWithOmittedFacet("none"), [filterWithOmittedFacet]);
 
-  // Cross-filtered facet options (ignore each facet's own selection when counting).
-  const roleOptions = useMemo(() => {
+  const quickRoles = tab === "protocols" ? PROTOCOL_QUICK_ROLES : COUNTERPARTY_QUICK_ROLES;
+  const quickRoleSet = useMemo(() => new Set<EntityRole>(quickRoles), [quickRoles]);
+
+  // Cross-filtered facet options (ignore each facet's own selection when counting; omit 0-count options unless selected).
+  const moreRoleOptions = useMemo(() => {
     const pool = filterWithOmittedFacet("role");
     const counts = new Map<EntityRole, number>();
     for (const entry of pool) {
@@ -417,16 +568,16 @@ export function EntitiesDirectoryClient({
         counts.set(item, (counts.get(item) ?? 0) + 1);
       }
     }
-    const items = ENTITY_ROLE_VALUES.map((value) => ({
-      value,
-      count: counts.get(value) ?? 0,
-      label: `${ENTITY_ROLE_LABELS[value]} (${counts.get(value) ?? 0})`,
-    })).sort((a, b) => {
-      if ((a.count > 0) !== (b.count > 0)) return a.count > 0 ? -1 : 1;
-      return b.count - a.count || a.label.localeCompare(b.label);
-    });
-    return [{ value: "all", label: `All (${pool.length})` }, ...items];
-  }, [filterWithOmittedFacet]);
+    const items = ENTITY_ROLE_VALUES.filter((value) => !quickRoleSet.has(value))
+      .map((value) => ({
+        value,
+        count: counts.get(value) ?? 0,
+        label: `${ENTITY_ROLE_LABELS[value]} (${counts.get(value) ?? 0})`,
+      }))
+      .filter((item) => item.count > 0 || item.value === role)
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    return [{ value: "all", label: "Any" }, ...items];
+  }, [filterWithOmittedFacet, quickRoleSet, role]);
 
   const perimeterOptions = useMemo(() => {
     const pool = filterWithOmittedFacet("perimeter");
@@ -438,12 +589,11 @@ export function EntitiesDirectoryClient({
       value,
       count: counts.get(value) ?? 0,
       label: `${REGULATORY_PERIMETER_LABELS[value]} (${counts.get(value) ?? 0})`,
-    })).sort((a, b) => {
-      if ((a.count > 0) !== (b.count > 0)) return a.count > 0 ? -1 : 1;
-      return b.count - a.count || a.label.localeCompare(b.label);
-    });
+    }))
+      .filter((item) => item.count > 0 || item.value === perimeter)
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
     return [{ value: "all", label: `All (${pool.length})` }, ...items];
-  }, [filterWithOmittedFacet]);
+  }, [filterWithOmittedFacet, perimeter]);
 
   const jurisdictionOptions = useMemo(() => {
     const pool = filterWithOmittedFacet("jurisdiction");
@@ -460,12 +610,10 @@ export function EntitiesDirectoryClient({
           label: `${formatJurisdictionLabel(item.code)} (${count})`,
         };
       })
-      .sort((a, b) => {
-        if ((a.count > 0) !== (b.count > 0)) return a.count > 0 ? -1 : 1;
-        return b.count - a.count || a.label.localeCompare(b.label);
-      });
+      .filter((item) => item.count > 0 || item.value === jurisdiction)
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
     return [{ value: "all", label: `All (${pool.length})` }, ...items];
-  }, [filterWithOmittedFacet, payload.jurisdictions]);
+  }, [filterWithOmittedFacet, jurisdiction, payload.jurisdictions]);
 
   const groupOptions = useMemo(() => {
     const pool = filterWithOmittedFacet("group");
@@ -483,26 +631,28 @@ export function EntitiesDirectoryClient({
           label: `${item.name} (${count})`,
         };
       })
-      .sort((a, b) => {
-        if ((a.count > 0) !== (b.count > 0)) return a.count > 0 ? -1 : 1;
-        return b.count - a.count || a.label.localeCompare(b.label);
-      });
+      .filter((item) => item.count > 0 || item.value === groupId)
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
     return [{ value: "all", label: `All (${pool.length})` }, ...items];
-  }, [filterWithOmittedFacet, payload.corporateGroups]);
+  }, [filterWithOmittedFacet, groupId, payload.corporateGroups]);
 
   const enrichedRows = useMemo<EnrichedDirectoryRow[]>(() => {
     const safetyMap = safetyProjection ?? {};
     return filteredEntries.map((entry) => {
       const totalCount = entry.activeDirectCoinIds.length;
-      let knownCount = 0;
+      let completeCount = 0;
+      let hasPartialChainSupply = false;
       let sum = 0;
       const previewCandidates: PreviewCoin[] = [];
 
       for (const coinId of entry.activeDirectCoinIds) {
-        const coinSupply = supplyById.get(coinId) ?? null;
-        if (coinSupply !== null && Number.isFinite(coinSupply)) {
-          knownCount += 1;
+        const obs = supplyById.get(coinId);
+        const coinSupply = obs?.complete && obs.amount !== null ? obs.amount : null;
+        if (coinSupply !== null) {
+          completeCount += 1;
           sum += coinSupply;
+        } else if (obs && obs.amount !== null && !obs.complete) {
+          hasPartialChainSupply = true;
         }
         const meta = payload.coinMetaById[coinId];
         previewCandidates.push({
@@ -522,24 +672,37 @@ export function EntitiesDirectoryClient({
         return a.symbol.localeCompare(b.symbol);
       });
 
-      const supplyUsd = totalCount > 0 && knownCount > 0 ? sum : null;
+      const supplyUsd = totalCount > 0 && completeCount > 0 ? sum : null;
+      const partialCoverage =
+        (completeCount > 0 && completeCount < totalCount) || hasPartialChainSupply;
       const gradeSpan = buildGradeSpan(entry.activeDirectCoinIds, safetyMap, safetyAvailable);
 
       return {
         entry,
         supplyUsd,
-        supplyKnownCount: knownCount,
+        supplyCompleteCount: completeCount,
         supplyTotalCount: totalCount,
+        partialCoverage,
+        hasPartialChainSupply,
         previewCoins: previewCandidates.slice(0, 3),
         gradeSpan,
       };
     });
   }, [filteredEntries, payload.coinMetaById, safetyAvailable, safetyProjection, supplyById]);
 
+  const compareRowsForTab = useCallback(
+    (
+      left: EnrichedDirectoryRow,
+      right: EnrichedDirectoryRow,
+      sort: TableSortState<DirectorySortKey>,
+    ) => compareDirectoryRows(left, right, sort, tab),
+    [tab],
+  );
+
   const table = useSortedPaginatedTable<EnrichedDirectoryRow, DirectorySortKey>(enrichedRows, {
     defaultKey: "supply",
     defaultDirection: "desc",
-    compareRows: compareDirectoryRows,
+    compareRows: compareRowsForTab,
     pageSize: 25,
     resetPageOnTotalChange: true,
     urlSort: {
@@ -557,17 +720,56 @@ export function EntitiesDirectoryClient({
     [groupId, payload.corporateGroups],
   );
 
+  const hiddenGroupMemberCount = useMemo(() => {
+    if (!selectedGroup || includeEmpty) return 0;
+    const visibleGroupMembers = payload.entries.filter(
+      (entry) =>
+        entry.corporateGroupId === selectedGroup.groupId && hasActiveExposure(entry),
+    ).length;
+    return Math.max(selectedGroup.memberCount - visibleGroupMembers, 0);
+  }, [includeEmpty, payload.entries, selectedGroup]);
+
+  const handleTabChange = useCallback(
+    (nextTab: DirectoryTab) => {
+      const roleValidInNextTab =
+        role === "all" ||
+        payload.entries.some(
+          (entry) =>
+            matchesTab(entry, nextTab) &&
+            (includeEmpty || hasActiveExposure(entry)) &&
+            entry.roles.includes(role),
+        );
+      patchState({
+        tab: nextTab,
+        ...(roleValidInNextTab ? {} : { role: "all" }),
+      });
+    },
+    [includeEmpty, patchState, payload.entries, role],
+  );
+
   const handleBulkheadPerimeterSelect = useCallback(
     (nextPerimeter: RegulatoryPerimeter | "all") => {
-      patchState({
-        perimeter: nextPerimeter,
-        ...(nextPerimeter !== "all" && tab === "protocols" ? { tab: "counterparties" } : {}),
-      });
-      if (nextPerimeter !== "all") {
-        document.getElementById("data")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      if (nextPerimeter === "all") {
+        patchState({ perimeter: "all" });
+        return;
       }
+      patchState({
+        tab: "counterparties",
+        q: "",
+        role: "all",
+        perimeter: nextPerimeter,
+        jurisdiction: "all",
+        group: "all",
+        shared: false,
+      });
+      const dataSection = document.getElementById("data");
+      dataSection?.scrollIntoView?.({
+        behavior: prefersReduced ? "auto" : "smooth",
+        block: "start",
+      });
+      dataSection?.focus?.({ preventScroll: true });
     },
-    [patchState, tab],
+    [patchState, prefersReduced],
   );
 
   const resetFilters = useCallback(() => {
@@ -645,30 +847,28 @@ export function EntitiesDirectoryClient({
     (shared ? 1 : 0) +
     (includeEmpty ? 1 : 0);
 
-  const quickRoles = tab === "protocols" ? PROTOCOL_QUICK_ROLES : COUNTERPARTY_QUICK_ROLES;
-
   const columns = useMemo<readonly DataTableColumn<DirectorySortKey>[]>(() => {
     const finalColumn: DataTableColumn<DirectorySortKey> =
       tab === "protocols"
         ? {
-            id: "protocols",
+            id: "scope",
             label: "Feeds & borrow (info)",
-            sortKey: "protocols",
+            sortKey: "scope",
             className: "text-right",
             title: "Shared oracle feeds and non-scoring borrow-market collateral disclosures",
           }
         : tab === "all"
           ? {
-              id: "custody",
+              id: "scope",
               label: "Scope & grades",
-              sortKey: "custody",
+              sortKey: "scope",
               className: "text-right",
               title: "Direct custody count, protocol scope, and published V9 Safety Score span",
             }
           : {
-              id: "custody",
+              id: "scope",
               label: "Direct custody",
-              sortKey: "custody",
+              sortKey: "scope",
               className: "text-right",
               title: "Active coins where this entity is a direct custodian, plus published V9 grade span",
             };
@@ -730,7 +930,7 @@ export function EntitiesDirectoryClient({
           ariaLabel="Directory scope"
           options={tabOptions}
           value={tab}
-          onChange={(nextTab) => patchState({ tab: nextTab })}
+          onChange={handleTabChange}
           className="max-w-full flex-wrap"
           buttonClassName="min-h-11 px-3 text-xs sm:min-h-8"
         />
@@ -781,7 +981,7 @@ export function EntitiesDirectoryClient({
                 aria-pressed={active}
                 onClick={() => patchState({ role: active ? "all" : quickRole })}
                 className={cn(
-                  "pharos-focus-ring pharos-control-pill min-h-10 px-2.5 text-xs sm:min-h-7",
+                  "pharos-focus-ring pharos-control-pill min-h-11 px-2.5 text-xs sm:min-h-8",
                   active && "pharos-control-pill-active",
                 )}
               >
@@ -790,6 +990,16 @@ export function EntitiesDirectoryClient({
             );
           })}
 
+          {moreRoleOptions.length > 1 ? (
+            <FilterCombobox
+              label="More roles"
+              value={role !== "all" && !quickRoleSet.has(role) ? role : "all"}
+              onValueChange={(next) => patchState({ role: next as EntityRole | "all" })}
+              options={moreRoleOptions}
+              triggerClassName="pharos-control-pill min-h-11 text-xs sm:min-h-8"
+            />
+          ) : null}
+
           <span aria-hidden="true" className="mx-1 hidden h-4 w-px bg-border/70 sm:inline-block" />
 
           <button
@@ -797,7 +1007,7 @@ export function EntitiesDirectoryClient({
             aria-pressed={shared}
             onClick={() => patchState({ shared: !shared })}
             className={cn(
-              "pharos-focus-ring pharos-control-pill min-h-10 px-2.5 text-xs sm:min-h-7",
+              "pharos-focus-ring pharos-control-pill min-h-11 px-2.5 text-xs sm:min-h-8",
               shared && "pharos-control-pill-active",
             )}
           >
@@ -810,7 +1020,7 @@ export function EntitiesDirectoryClient({
               aria-pressed={includeEmpty}
               onClick={() => patchState({ includeEmpty: !includeEmpty })}
               className={cn(
-                "pharos-focus-ring pharos-control-pill min-h-10 px-2.5 text-xs sm:min-h-7",
+                "pharos-focus-ring pharos-control-pill min-h-11 px-2.5 text-xs sm:min-h-8",
                 includeEmpty && "pharos-control-pill-active",
               )}
             >
@@ -821,32 +1031,25 @@ export function EntitiesDirectoryClient({
 
         <div className="flex flex-wrap items-center gap-2">
           <FilterCombobox
-            label="Role"
-            value={role}
-            onValueChange={(next) => patchState({ role: next as EntityRole | "all" })}
-            options={roleOptions}
-            triggerClassName="pharos-control-pill min-h-10 text-xs sm:min-h-8"
-          />
-          <FilterCombobox
             label="Perimeter"
             value={perimeter}
             onValueChange={(next) => patchState({ perimeter: next as RegulatoryPerimeter | "all" })}
             options={perimeterOptions}
-            triggerClassName="pharos-control-pill min-h-10 text-xs sm:min-h-8"
+            triggerClassName="pharos-control-pill min-h-11 text-xs sm:min-h-8"
           />
           <FilterCombobox
             label="Jurisdiction"
             value={jurisdiction}
             onValueChange={(next) => patchState({ jurisdiction: next })}
             options={jurisdictionOptions}
-            triggerClassName="pharos-control-pill min-h-10 text-xs sm:min-h-8"
+            triggerClassName="pharos-control-pill min-h-11 text-xs sm:min-h-8"
           />
           <FilterCombobox
             label="Group"
             value={groupId}
             onValueChange={(next) => patchState({ group: next })}
             options={groupOptions}
-            triggerClassName="pharos-control-pill min-h-10 text-xs sm:min-h-8"
+            triggerClassName="pharos-control-pill min-h-11 text-xs sm:min-h-8"
           />
         </div>
       </div>
@@ -869,8 +1072,9 @@ export function EntitiesDirectoryClient({
               <button
                 key={chip.key}
                 type="button"
+                aria-label={`Remove ${chip.label} filter`}
                 onClick={chip.onRemove}
-                className="pharos-focus-ring inline-flex min-h-8 items-center gap-1 rounded-full border border-border/80 bg-muted/45 px-2.5 py-0.5 text-2xs font-medium text-foreground transition-colors hover:border-foreground/40 sm:min-h-6"
+                className="pharos-focus-ring inline-flex min-h-11 items-center gap-1 rounded-full border border-border/80 bg-muted/45 px-2.5 py-0.5 text-2xs font-medium text-foreground transition-colors hover:border-foreground/40 sm:min-h-8"
               >
                 <span>{chip.label}</span>
                 <X className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
@@ -879,7 +1083,7 @@ export function EntitiesDirectoryClient({
             <button
               type="button"
               onClick={resetFilters}
-              className="pharos-focus-ring pharos-control-pill min-h-8 px-2.5 text-2xs sm:min-h-6"
+              className="pharos-focus-ring pharos-control-pill min-h-11 px-2.5 text-2xs sm:min-h-8"
             >
               Reset filters
             </button>
@@ -897,7 +1101,16 @@ export function EntitiesDirectoryClient({
         onSelectPerimeter={handleBulkheadPerimeterSelect}
       />
 
-      <section id="data" tabIndex={-1} className="space-y-4">
+      <section id="data" tabIndex={-1} aria-label="Data table" className="space-y-4">
+        {liveDataNotice ? (
+          <p
+            role="status"
+            className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+          >
+            {liveDataNotice}
+          </p>
+        ) : null}
+
         {selectedGroup ? (
           <div
             role="region"
@@ -910,19 +1123,33 @@ export function EntitiesDirectoryClient({
                 <span className="pharos-numeric text-xs text-muted-foreground">
                   {selectedGroup.memberCount}{" "}
                   {selectedGroup.memberCount === 1 ? "ring-fenced legal entity" : "ring-fenced legal entities"}
+                  {!includeEmpty && hiddenGroupMemberCount > 0 ? (
+                    <> &middot; {hiddenGroupMemberCount} registry-only hidden</>
+                  ) : null}
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {selectedGroup.ringFencingNote}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => patchState({ group: "all" })}
-              className="pharos-focus-ring pharos-control-pill min-h-10 shrink-0 px-3 text-xs sm:min-h-8"
-            >
-              Clear group
-            </button>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {!includeEmpty && hiddenGroupMemberCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => patchState({ includeEmpty: true })}
+                  className="pharos-focus-ring pharos-control-pill min-h-11 shrink-0 px-3 text-xs sm:min-h-8"
+                >
+                  Show registry-only
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => patchState({ group: "all" })}
+                className="pharos-focus-ring pharos-control-pill min-h-11 shrink-0 px-3 text-xs sm:min-h-8"
+              >
+                Clear group
+              </button>
+            </div>
           </div>
         ) : null}
 
@@ -965,7 +1192,7 @@ export function EntitiesDirectoryClient({
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="pharos-focus-ring pharos-control-pill min-h-10 px-3 text-xs sm:min-h-8"
+                    className="pharos-focus-ring pharos-control-pill min-h-11 px-3 text-xs sm:min-h-8"
                   >
                     Reset filters
                   </button>
@@ -982,16 +1209,26 @@ export function EntitiesDirectoryClient({
               const visibleRoles = orderedRoles.slice(0, 3);
               const extraRoleCount = Math.max(orderedRoles.length - visibleRoles.length, 0);
               const extraCoinCount = Math.max(entry.activeDirectCoinCount - row.previewCoins.length, 0);
+              const hasActiveCoins = entry.activeDirectCoinCount > 0;
+              const supplyNullLabel = !hasActiveCoins
+                ? "No direct active coins"
+                : supplyFetchFailed && !hasSupplyData
+                  ? "Live supply failed"
+                  : "Unavailable";
+              const probableCustodyCount = Math.max(
+                entry.activeDirectCustodianCoinCount - entry.activeVerifiedDirectCustodianCoinCount,
+                0,
+              );
 
               return (
                 <TableRow key={entry.id}>
                   {/* 1. Entity / protocol */}
-                  <TableCell className="max-w-xs">
+                  <TableCell className="max-w-[11rem] sm:max-w-xs">
                     <div className="min-w-0 space-y-0.5">
                       <Link
                         href={entry.href}
                         prefetch={false}
-                        className="pharos-focus-ring inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline"
+                        className="pharos-focus-ring inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline sm:min-h-8"
                       >
                         <EntityKindRoleIcon entry={entry} />
                         <span className="min-w-0 truncate" title={entry.displayName}>
@@ -1007,8 +1244,9 @@ export function EntitiesDirectoryClient({
                         <div>
                           <button
                             type="button"
+                            aria-label={`Filter by corporate group ${entry.corporateGroupName}`}
                             onClick={() => patchState({ group: entry.corporateGroupId! })}
-                            className="pharos-focus-ring inline-flex items-center rounded-sm border border-border/60 bg-muted/35 px-1.5 py-0.5 text-3xs font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+                            className="pharos-focus-ring inline-flex min-h-11 items-center rounded-sm border border-border/60 bg-muted/35 px-2 py-0.5 text-3xs font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground sm:min-h-8"
                           >
                             {entry.corporateGroupName}
                           </button>
@@ -1020,14 +1258,44 @@ export function EntitiesDirectoryClient({
                   {/* 2. Exposed coin supply */}
                   <TableCell className="text-right">
                     <div className="flex flex-col items-end">
-                      <span className="pharos-numeric text-xs font-semibold text-foreground">
-                        {row.supplyUsd === null ? "—" : formatCurrency(row.supplyUsd)}
-                      </span>
-                      {row.supplyKnownCount > 0 && row.supplyKnownCount < row.supplyTotalCount ? (
-                        <span className="pharos-numeric text-3xs text-muted-foreground">
-                          {row.supplyKnownCount}/{row.supplyTotalCount} known
-                        </span>
-                      ) : null}
+                      {isSupplyLoading && hasActiveCoins ? (
+                        <span
+                          data-nosnippet
+                          className="inline-block h-4 w-16 animate-pulse rounded-sm bg-muted align-middle"
+                          aria-label="Loading live supply"
+                        />
+                      ) : row.supplyUsd === null ? (
+                        <>
+                          <span
+                            className="pharos-numeric text-xs font-semibold text-muted-foreground"
+                            title={supplyNullLabel}
+                          >
+                            —<span className="sr-only">{supplyNullLabel}</span>
+                          </span>
+                          {row.hasPartialChainSupply ? (
+                            <span
+                              className="pharos-numeric text-3xs text-muted-foreground"
+                              title="Partial-chain observations are excluded from the complete exposed supply total"
+                            >
+                              {row.supplyCompleteCount}/{row.supplyTotalCount} complete (partial)
+                            </span>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <span className="pharos-numeric text-xs font-semibold text-foreground">
+                            {formatCurrency(row.supplyUsd)}
+                          </span>
+                          {row.partialCoverage ? (
+                            <span
+                              className="pharos-numeric text-3xs text-muted-foreground"
+                              title="Partial coverage: only active coins with complete chain supply are summed"
+                            >
+                              {row.supplyCompleteCount}/{row.supplyTotalCount} complete
+                            </span>
+                          ) : null}
+                        </>
+                      )}
                     </div>
                   </TableCell>
 
@@ -1112,7 +1380,11 @@ export function EntitiesDirectoryClient({
                           {entry.sharedOracleFeedCount} feeds &middot; {entry.activeBorrowMarketCoinCount}{" "}
                           borrow (info)
                         </span>
-                        <GradeSpanPill span={row.gradeSpan} />
+                        <GradeSpanPill
+                          span={row.gradeSpan}
+                          isLoading={isGradesLoading}
+                          hasActiveCoins={hasActiveCoins}
+                        />
                       </div>
                     ) : (
                       <div className="flex flex-col items-end gap-1">
@@ -1120,8 +1392,18 @@ export function EntitiesDirectoryClient({
                           <span className="pharos-numeric text-xs font-semibold text-foreground">
                             {entry.activeDirectCustodianCoinCount}
                           </span>
-                          <GradeSpanPill span={row.gradeSpan} />
+                          <GradeSpanPill
+                            span={row.gradeSpan}
+                            isLoading={isGradesLoading}
+                            hasActiveCoins={hasActiveCoins}
+                          />
                         </div>
+                        {probableCustodyCount > 0 ? (
+                          <span className="pharos-numeric text-3xs text-muted-foreground">
+                            {entry.activeVerifiedDirectCustodianCoinCount} verified &middot;{" "}
+                            {probableCustodyCount} probable
+                          </span>
+                        ) : null}
                         {entry.activeDirectCustodianExplicitShareCount > 0 ? (
                           <span className="pharos-numeric text-3xs text-muted-foreground">
                             {entry.activeDirectCustodianExplicitShareCount} explicit{" "}

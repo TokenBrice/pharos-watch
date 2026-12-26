@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { FeatureHeroSplit, HeroMetricRow } from "@/components/feature-hero-split";
 import type {
   BulkheadCompartment,
@@ -31,6 +32,8 @@ type CompartmentRun =
 
 const SOLID_CRATE_CLASS =
   "inline-block h-3 w-3 shrink-0 rounded-xs border border-foreground/80 bg-foreground/75";
+const HOLLOW_CRATE_CLASS =
+  "inline-block h-3 w-3 shrink-0 rounded-xs border-2 border-foreground/75 bg-background";
 const HATCHED_CRATE_CLASS =
   "inline-block h-3 w-3 shrink-0 rounded-xs border border-foreground/65 bg-muted-foreground/45 bg-[image:repeating-linear-gradient(135deg,var(--color-card)_0_1.5px,transparent_1.5px_4px)]";
 
@@ -67,32 +70,41 @@ function buildCompartmentRuns(compartments: readonly BulkheadCompartment[]): Com
 }
 
 function formatCrateTitle(crate: BulkheadCrate): string {
+  if (crate.explicitShare && crate.sharePct === 0) {
+    return `${crate.symbol}: 0.0% (dust / nominal)`;
+  }
   return `${crate.symbol}: ${crate.sharePct != null ? `${crate.sharePct.toFixed(1)}%` : "share undisclosed"}`;
 }
 
 function CrateSquare({ crate }: { crate: BulkheadCrate }) {
   const title = formatCrateTitle(crate);
+  const isZeroShare = crate.explicitShare && crate.sharePct === 0;
+  const crateClass = isZeroShare
+    ? HOLLOW_CRATE_CLASS
+    : crate.explicitShare
+      ? SOLID_CRATE_CLASS
+      : HATCHED_CRATE_CLASS;
   return (
     <span
       title={title}
       aria-label={title}
-      className={crate.explicitShare ? SOLID_CRATE_CLASS : HATCHED_CRATE_CLASS}
+      className={crateClass}
     />
   );
 }
 
 function CompartmentBay({
   compartment,
-  hasRightWall,
+  inGroup = false,
 }: {
   compartment: BulkheadCompartment;
-  hasRightWall: boolean;
+  inGroup?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "flex min-w-[8.25rem] max-w-[13rem] flex-1 flex-col justify-between px-2.5 py-2 transition-colors hover:bg-muted/35",
-        hasRightWall && "border-r-2 border-foreground/30",
+        "flex min-w-[8.25rem] flex-1 flex-col justify-between border-r-2 border-b-2 border-foreground/55 px-2.5 py-2 transition-colors hover:bg-muted/35",
+        inGroup ? "max-w-none" : "max-w-[13rem]",
       )}
     >
       <Link
@@ -144,64 +156,75 @@ function DesktopBulkheadDeckRow({
         aria-pressed={isActive}
         onClick={() => onSelectPerimeter(isActive ? "all" : deck.perimeter)}
         className={cn(
-          "pharos-focus-ring flex w-44 shrink-0 flex-col justify-between gap-1 border-r-2 border-foreground/35 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/40 lg:w-52",
+          "pharos-focus-ring flex w-44 shrink-0 flex-col justify-between gap-1 border-r-2 border-foreground/55 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/40 focus-visible:ring-inset focus-visible:ring-offset-0 lg:w-52",
           isActive && "bg-foreground/[0.06]",
         )}
       >
         <span className="text-xs font-medium leading-snug text-foreground">{deck.label}</span>
         <span className="pharos-numeric text-3xs text-muted-foreground">
-          {deck.compartments.length} {deck.compartments.length === 1 ? "entity" : "entities"} &middot;{" "}
+          {deck.compartments.length}{" "}
+          {deck.compartments.length === 1 ? "verified custodian" : "verified custodians"} &middot;{" "}
           {deck.totalCrateCount} {deck.totalCrateCount === 1 ? "link" : "links"}
         </span>
       </button>
 
-      <div className="flex min-w-0 flex-1 flex-wrap items-stretch">
-        {runs.map((run, runIndex) => {
-          const isLastRun = runIndex === runs.length - 1;
-          if (run.kind === "group") {
-            return (
-              <div
-                key={`group:${run.groupId}`}
-                className={cn(
-                  "flex min-w-[16.5rem] flex-[2_1_17rem] flex-col",
-                  !isLastRun && "border-r-2 border-foreground/30",
-                )}
-              >
-                <div className="px-2 pt-1.5">
-                  <p
-                    className="truncate text-center text-3xs font-medium text-muted-foreground"
-                    title={`${run.groupName} (corporate group — informational only; legal entities remain ring-fenced)`}
-                  >
-                    {run.groupName}
-                  </p>
-                  <div
-                    aria-hidden="true"
-                    className="mx-1.5 mt-0.5 h-1.5 rounded-t-xs border-l-2 border-r-2 border-t-2 border-foreground/45"
-                  />
-                </div>
-                <div className="flex flex-1 items-stretch">
-                  {run.compartments.map((comp, compIndex) => (
-                    <CompartmentBay
-                      key={comp.entityId}
-                      compartment={comp}
-                      hasRightWall={compIndex < run.compartments.length - 1}
+      <div className="min-w-0 flex-1 overflow-hidden">
+        <div className="-mb-0.5 -mr-0.5 flex flex-wrap items-stretch">
+          {runs.map((run) => {
+            if (run.kind === "group") {
+              return (
+                <div
+                  key={`group:${run.groupId}`}
+                  className="flex min-w-[16.5rem] flex-[2_1_17rem] flex-col"
+                >
+                  <div className="border-r-2 border-foreground/55 px-2 pt-1.5">
+                    <p
+                      className="truncate text-center text-3xs font-medium text-muted-foreground"
+                      title={`${run.groupName} (corporate group — informational only; legal entities remain ring-fenced)`}
+                    >
+                      {run.groupName}
+                    </p>
+                    <div
+                      aria-hidden="true"
+                      className="mx-1.5 mt-0.5 h-1.5 rounded-t-xs border-l-2 border-r-2 border-t-2 border-foreground/55"
                     />
-                  ))}
+                  </div>
+                  <div className="flex flex-1 items-stretch">
+                    {run.compartments.map((comp) => (
+                      <CompartmentBay
+                        key={comp.entityId}
+                        compartment={comp}
+                        inGroup
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            );
-          }
+              );
+            }
 
-          return (
-            <CompartmentBay
-              key={run.compartment.entityId}
-              compartment={run.compartment}
-              hasRightWall={!isLastRun}
-            />
-          );
-        })}
+            return (
+              <CompartmentBay
+                key={run.compartment.entityId}
+                compartment={run.compartment}
+              />
+            );
+          })}
+        </div>
       </div>
     </div>
+  );
+}
+
+function MobileCompartmentChip({ compartment }: { compartment: BulkheadCompartment }) {
+  return (
+    <Link
+      href={compartment.href}
+      prefetch={false}
+      className="pharos-focus-ring inline-flex min-h-11 items-center gap-1 rounded-md border border-border/70 bg-background px-2.5 py-1 text-2xs text-foreground hover:border-foreground/40 sm:min-h-8"
+    >
+      <span className="max-w-[11rem] truncate font-medium">{compartment.displayName}</span>
+      <span className="pharos-numeric text-muted-foreground">({compartment.crates.length})</span>
+    </Link>
   );
 }
 
@@ -245,7 +268,7 @@ export function EntityBulkheadHero({
           />
           <HeroMetricRow
             label="Outside verified census"
-            value={`${bulkhead.probableOnlyActiveCoinCount} probable-only · ${bulkhead.unresolvedActiveCoinCount} unresolved`}
+            value={`${bulkhead.probableOnlyActiveCoinCount} probable-only · ${bulkhead.unresolvedActiveCoinCount} no named link`}
             detail={`of ${bulkhead.totalActiveAssetCount} active`}
           />
         </div>
@@ -284,7 +307,7 @@ export function EntityBulkheadHero({
             ) : null}
           </div>
 
-          <div className="overflow-hidden rounded-lg border-2 border-foreground/30 bg-background/60">
+          <div className="overflow-hidden rounded-lg border-2 border-foreground/55 bg-background/60">
             {bulkhead.decks.map((deck) => (
               <DesktopBulkheadDeckRow
                 key={deck.perimeter}
@@ -301,7 +324,11 @@ export function EntityBulkheadHero({
           >
             <li className="pharos-chart-legend-chip">
               <span aria-hidden="true" className={SOLID_CRATE_CLASS} />
-              <span>Solid crate = explicit custody share</span>
+              <span>Solid crate = explicit &gt;0% share (not sized by %)</span>
+            </li>
+            <li className="pharos-chart-legend-chip">
+              <span aria-hidden="true" className={HOLLOW_CRATE_CLASS} />
+              <span>Hollow crate = 0% explicit</span>
             </li>
             <li className="pharos-chart-legend-chip">
               <span aria-hidden="true" className={HATCHED_CRATE_CLASS} />
@@ -327,7 +354,14 @@ export function EntityBulkheadHero({
         {bulkhead.decks.map((deck) => {
           const isActive = activePerimeter === deck.perimeter;
           const preview = deck.compartments.slice(0, 3);
-          const overflow = deck.compartments.length - preview.length;
+          const remaining = deck.compartments.slice(3);
+          let explicitCount = 0;
+          for (const comp of deck.compartments) {
+            for (const crate of comp.crates) {
+              if (crate.explicitShare) explicitCount += 1;
+            }
+          }
+          const undisclosedCount = deck.totalCrateCount - explicitCount;
 
           return (
             <div
@@ -339,13 +373,17 @@ export function EntityBulkheadHero({
                   <p className="text-sm font-medium text-foreground">{deck.label}</p>
                   <p className="pharos-numeric text-2xs text-muted-foreground">
                     {deck.compartments.length}{" "}
-                    {deck.compartments.length === 1 ? "custodian" : "custodians"} &middot;{" "}
+                    {deck.compartments.length === 1 ? "verified custodian" : "verified custodians"} &middot;{" "}
                     {deck.totalCrateCount} verified {deck.totalCrateCount === 1 ? "link" : "links"}
+                  </p>
+                  <p className="pharos-numeric text-2xs text-muted-foreground">
+                    {explicitCount} explicit &middot; {undisclosedCount} undisclosed
                   </p>
                 </div>
                 <button
                   type="button"
                   aria-pressed={isActive}
+                  aria-label={`Filter directory by ${deck.label}`}
                   onClick={() => onSelectPerimeter(isActive ? "all" : deck.perimeter)}
                   className={cn(
                     "pharos-focus-ring pharos-control-pill min-h-11 shrink-0 px-3 text-xs",
@@ -357,20 +395,22 @@ export function EntityBulkheadHero({
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {preview.map((comp) => (
-                  <Link
-                    key={comp.entityId}
-                    href={comp.href}
-                    prefetch={false}
-                    className="pharos-focus-ring inline-flex min-h-8 items-center gap-1 rounded-md border border-border/70 bg-background px-2 py-0.5 text-2xs text-foreground hover:border-foreground/40"
-                  >
-                    <span className="max-w-[11rem] truncate font-medium">{comp.displayName}</span>
-                    <span className="pharos-numeric text-muted-foreground">({comp.crates.length})</span>
-                  </Link>
+                  <MobileCompartmentChip key={comp.entityId} compartment={comp} />
                 ))}
-                {overflow > 0 ? (
-                  <span className="pharos-numeric text-2xs text-muted-foreground">+{overflow} more</span>
-                ) : null}
               </div>
+              {remaining.length > 0 ? (
+                <DisclosurePanel
+                  variant="plain"
+                  summary={`+${remaining.length} more`}
+                  summaryClassName="pharos-numeric text-2xs"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {remaining.map((comp) => (
+                      <MobileCompartmentChip key={comp.entityId} compartment={comp} />
+                    ))}
+                  </div>
+                </DisclosurePanel>
+              ) : null}
             </div>
           );
         })}
