@@ -162,6 +162,10 @@ export function buildDetailPegPriceSnapshot(
   const isNavToken = coin.flags.navToken ?? false;
   const pegScoreResult = pegSummaryData?.coins.find((candidate) => candidate.id === id) ?? null;
   const currentPeg = resolveCurrentPeg(summaryData, pegScoreResult, nowMs);
+  // A legacy peg row may predate the displayed quote. Once either payload
+  // carries comparisons, keep all price evidence on the detail generation.
+  const evidence = summaryData && !summaryData.currentPeg && (summaryData.priceChecks || pegScoreResult?.priceChecks)
+    ? null : currentPeg;
   const currency = coin.flags.pegCurrency ?? "USD";
   const pegRef = isNavToken
     ? getQuoteMatchedNavPriceReference(currency, summaryData?.priceObservedAt, pegSummaryData?.coins)
@@ -176,13 +180,13 @@ export function buildDetailPegPriceSnapshot(
     pegScoreResult,
     // Legacy archives have no active peg row; unread provenance stays null.
     // A present publication's empty lists never borrow sibling sources.
-    consensusSources: currentPeg
-      ? (currentPeg.consensusSources ?? [])
+    consensusSources: evidence
+      ? (evidence.consensusSources ?? [])
       : (summaryData?.consensusSources ?? null),
-    agreeSources: currentPeg
-      ? (currentPeg.agreeSources ?? [])
+    agreeSources: evidence
+      ? (evidence.agreeSources ?? [])
       : (summaryData?.agreeSources ?? null),
-    dexPriceCheck: currentPeg?.dexPriceCheck ?? null,
+    dexPriceCheck: evidence?.dexPriceCheck ?? null,
     priceUnusable: currentPeg?.currentPriceUnavailable === true
       || currentPeg?.primaryTrust === "unusable"
       || (currentPeg ?? summaryData)?.priceSource === "missing",

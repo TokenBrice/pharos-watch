@@ -9,10 +9,13 @@ import { Badge } from "@/components/ui/badge";
 import { DetailModuleCard } from "@/components/stablecoin-detail/module-title";
 import { MethodologyLabel } from "@/components/methodology-hint";
 import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
+import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
 import { RailCard, RailStamp } from "@/components/stablecoin-detail/rail-card";
 import { DETAIL_HEADER_ICON_BUTTON_CLASS } from "@/components/stablecoin-detail/section-title-class";
 import { PROTOCOL_LOGOS } from "@/lib/dex-display-constants";
+import { CHAIN_META } from "@shared/types/chain-identity";
 import type { PegSummaryCoin } from "@shared/types/peg";
+import type { PriceCheck } from "@shared/types/price";
 import type { DetailQuote } from "@/lib/stablecoin-detail-view-model-types";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
@@ -21,14 +24,14 @@ import { PRICE_TRANSPARENCY_SOURCE_KEYS, getPricingSourceLabel } from "@shared/l
 import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { CONFIDENCE_LEVEL_COLORS, ORACLE_BRAND_SWATCH_CLASSES } from "@shared/lib/classification";
-import { formatCurrency, formatUsdPriceAdaptive, timeAgo } from "@shared/lib/format";
+import { formatCurrency, formatDateTimeLocale, formatIsoTimestamp, formatUsdPriceAdaptive, timeAgo } from "@shared/lib/format";
 import { normalizePegType } from "@shared/lib/peg-rates";
 import { getPegTaxonomyByCurrency, getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
-import { isCurrentDeviationHeld, referenceAdmissionNote, resolvePriceObservedAtSec } from "@/lib/current-peg";
+import { hasObservedDisplayPrice, isCurrentDeviationHeld, referenceAdmissionNote, resolvePriceObservedAtSec } from "@/lib/current-peg";
 import { resolvePriceTransparencySourceStatus, type SourceStatus } from "./price-transparency-status";
 
 interface PriceTransparencyCardProps {
-  coinData: Pick<DetailQuote, "price" | "priceSource" | "priceConfidence" | "priceUpdatedAt" | "priceObservedAt" | "priceObservedAtMode" | "nominalPriceReference" | "pegType">;
+  coinData: Pick<DetailQuote, "price" | "priceSource" | "priceConfidence" | "priceUpdatedAt" | "priceObservedAt" | "priceObservedAtMode" | "priceChecks" | "nominalPriceReference" | "pegType">;
   /** Null when neither the peg row nor the admitted summary was read: unread provenance, not zero sources. */
   consensusSources: string[] | null;
   agreeSources: string[] | null;
@@ -221,6 +224,63 @@ function SourceLogo({ sourceKey, compact = false }: { sourceKey: string; compact
   );
 }
 
+function checkBasis(check: PriceCheck): string {
+  if (check.kind === "jupiter") return "Solana price feed";
+  const [chain] = check.poolKey.split(":");
+  const quote = check.quoteAssetId === "usdc-circle" ? "USDC" : "USDT";
+  return `${CHAIN_META[chain]?.name ?? chain} · ${quote}/USD via ${getPricingSourceLabel(check.quoteSource)}`;
+}
+
+function PriceChecks({ checks, unit, compact }: { checks: PriceCheck[]; unit: PriceUnit; compact: boolean }) {
+  if (!checks.length) return null;
+  const title = "Price checks at update";
+  const content = (
+    <div className="text-xs text-muted-foreground">
+      <p>
+        These comparisons do not set the primary price.
+        {checks.some((check) => check.kind === "dex-execution") && " DEX execution quotes include fees on a ~$1K trade."}
+      </p>
+      <ul aria-label={title} className="mt-1 divide-y divide-border/50">
+        {checks.map((check) => {
+          const observed = formatIsoTimestamp(check.observedAt);
+          return (
+            <li key={check.source} className="space-y-1 py-2 last:pb-0">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="flex items-center gap-2 text-sm text-foreground">
+                  <SourceLogo sourceKey={check.source} compact />
+                  {getPricingSourceLabel(check.source)}
+                </span>
+                <span className="ml-auto flex items-center gap-3">
+                  <span className="pharos-numeric text-sm text-foreground">{formatPriceIn(check.priceUsd, unit)}</span>
+                  <span className={check.agrees ? SEVERITY_TONE_CLASS.ok.text : SEVERITY_TONE_CLASS.rose.text}>
+                    {check.agrees ? "Within" : "Outside"} {DEX_AGREEMENT_THRESHOLD_LABEL}
+                  </span>
+                </span>
+              </div>
+              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                <span>{checkBasis(check)}</span>
+                <span title={`Checked ${formatDateTimeLocale(check.checkedAt)} UTC`}>
+                  Observed <time dateTime={observed} className="pharos-numeric">{observed.slice(0, 19).replace("T", " ")} UTC</time>
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+  return compact ? (
+    <ModuleDisclosure label={title} count={checks.length} className="border-t border-border/50 px-4 py-1">
+      {content}
+    </ModuleDisclosure>
+  ) : (
+    <div className="space-y-1 border-t border-border/50 pt-3">
+      <p className="pharos-label">{title}</p>
+      {content}
+    </div>
+  );
+}
+
 function SourceChip({ sourceKey, label, muted = false }: { sourceKey: string; label: string; muted?: boolean }) {
   // One line per source: a long venue name truncates (full name on hover)
   // instead of growing its row to two lines.
@@ -393,20 +453,13 @@ export function PriceTransparencyCard({
   // Unread provenance cannot say a source was unused: withhold the source lists
   // and the depth count instead of publishing an absent read as zero sources.
   const sourceProvenanceUnread = consensusSources == null || agreeSources == null;
-  const knownConsensusSources = consensusSources ?? [];
+  const knownConsensusSources = observed ? consensusSources ?? [] : [];
   const knownAgreeSources = agreeSources ?? [];
-
-  // If the DEX Price Check has data, dex-promoted is available even if it wasn't
-  // included in the consensus sources (the consensus pipeline uses a stricter
-  // freshness threshold than the UI display tier).
-  const effectiveConsensusSources = !observed ? [] :
-    dexPriceCheck && !knownConsensusSources.includes("dex-promoted")
-      ? [...knownConsensusSources, "dex-promoted"]
-      : knownConsensusSources;
+  const checks = hasObservedDisplayPrice(coinData) ? coinData.priceChecks ?? [] : [];
 
   const sources: SourceInfo[] = sourceProvenanceUnread ? [] : PRICE_TRANSPARENCY_SOURCE_KEYS.map((key) => ({
     key,
-    status: resolvePriceTransparencySourceStatus(key, observed ? knownAgreeSources : [], effectiveConsensusSources, isProtocolRedeem),
+    status: resolvePriceTransparencySourceStatus(key, observed ? knownAgreeSources : [], knownConsensusSources, isProtocolRedeem),
     label: getPricingSourceLabel(key),
   }));
 
@@ -414,9 +467,11 @@ export function PriceTransparencyCard({
     ...(isProtocolRedeem ? [{ key: "protocol-redemption", label: "Protocol Redemption" }] : []),
     ...sources.filter((s) => s.status === "used"),
   ];
-  const availableSources = sources.filter((s) => s.status === "available");
+  // A published comparison replaces its plain chip. Only the published
+  // candidate list determines depth, never the number of comparison rows.
+  const availableSources = sources.filter((s) => s.status === "available" && !checks.some((check) => check.source === s.key));
   const noDataCount = sources.filter((s) => s.status === "no-data").length;
-  const sourceDepthCount = effectiveConsensusSources.length;
+  const sourceDepthCount = knownConsensusSources.length;
   // The full card opens capped: "also checked" sources beyond the cap sit
   // behind one toggle; registry sources with no feed collapse to a count.
   const inlineAvailableCap = Math.max(0, INLINE_SOURCE_CAP - usedSources.length);
@@ -547,6 +602,7 @@ export function PriceTransparencyCard({
           </div>
         ) : null}
 
+        <PriceChecks checks={checks} unit={unit} compact />
         {sourceProvenanceUnread ? null : (
           <div className="border-t border-border/50 px-4 py-4">
             <div className="flex items-center justify-between gap-3">
@@ -653,6 +709,7 @@ export function PriceTransparencyCard({
           </div>
         )}
 
+        <PriceChecks checks={checks} unit={unit} compact={false} />
         <EvidenceFooter topic="priceTransparency" />
     </DetailModuleCard>
   );

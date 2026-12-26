@@ -59,6 +59,7 @@ export function buildStablecoinDetailViewModel({
     priceObservedAt: summaryData.priceObservedAt,
     priceObservedAtMode: summaryData.priceObservedAtMode,
     priceSyncedAt: summaryData.priceSyncedAt,
+    priceChecks: summaryData.priceChecks,
     nominalPriceReference: summaryData.nominalPriceReference,
     supplyObservedAt: summaryData.supplyObservedAt,
     supplyRestored: summaryData.supplyRestored,

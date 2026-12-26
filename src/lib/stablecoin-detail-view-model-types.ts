@@ -67,7 +67,7 @@ export interface DetailSupplyHistoryInput extends DetailQueryResource<SupplyHist
 /** Detail quote plus registry-only presentation context; never a fabricated list row. */
 export type DetailQuote = Pick<StablecoinLiveSummary,
   "price" | "priceSource" | "priceConfidence" | "priceUpdatedAt" | "priceObservedAt"
-  | "priceObservedAtMode" | "priceSyncedAt" | "nominalPriceReference" | "supplyRestored"
+  | "priceObservedAtMode" | "priceSyncedAt" | "priceChecks" | "nominalPriceReference" | "supplyRestored"
 > & Partial<Pick<StablecoinLiveSummary, "supplyObservedAt" | "supplyExcludedChains" | "historyUnavailableReason">> & { pegType: string; chains: string[] };
 
 export interface StablecoinDetailViewModelQueryInputs {
