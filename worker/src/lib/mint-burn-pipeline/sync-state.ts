@@ -9,9 +9,15 @@ import { commitMintBurnMaterializedCoverage, type MintBurnScanCoverage } from ".
 // reads below that ceiling with a small safety margin.
 const READ_SYNC_STATE_BATCH_SIZE = 90;
 
+export interface MintBurnSyncStateLoadOptions {
+  signal?: AbortSignal;
+  deadlineMs?: number;
+}
+
 export async function ensureMintBurnSyncStateRows(
   db: D1Database,
   configs: MintBurnContractConfig[],
+  options?: MintBurnSyncStateLoadOptions,
 ): Promise<void> {
   if (configs.length === 0) return;
   const initStateStmts = configs.map((config) =>
@@ -19,7 +25,11 @@ export async function ensureMintBurnSyncStateRows(
       .prepare("INSERT OR IGNORE INTO mint_burn_sync_state (config_key, last_block) VALUES (?, ?)")
       .bind(mintBurnConfigKey(config), config.startBlock - 1),
   );
-  await batchExecute(db, initStateStmts);
+  await batchExecute(db, initStateStmts, {
+    signal: options?.signal,
+    waitOutResourceWindow: true,
+    ...(options?.deadlineMs != null ? { windowWaitLimitMs: options.deadlineMs } : {}),
+  });
 }
 
 export async function readMintBurnSyncStateForConfig(
@@ -33,6 +43,7 @@ export async function readMintBurnSyncStateForConfig(
 export async function readMintBurnSyncStateBatch(
   db: D1Database,
   configs: MintBurnContractConfig[],
+  options?: MintBurnSyncStateLoadOptions,
 ): Promise<Map<string, number>> {
   const lastBlocks = new Map<string, number>();
   if (configs.length === 0) return lastBlocks;
@@ -43,14 +54,25 @@ export async function readMintBurnSyncStateBatch(
   for (let i = 0; i < configKeys.length; i += READ_SYNC_STATE_BATCH_SIZE) {
     const keyChunk = configKeys.slice(i, i + READ_SYNC_STATE_BATCH_SIZE);
     const inClause = buildInClause(keyChunk);
-    const rows = await runWithOverloadRetry(() => db
-      .prepare(
-        `SELECT config_key, last_block
-         FROM mint_burn_sync_state
-         WHERE config_key IN (${inClause.sql})`,
-      )
-      .bind(...inClause.binds)
-      .all<{ config_key: string; last_block: number }>());
+    const rows = await runWithOverloadRetry(
+      () => db
+        .prepare(
+          `SELECT config_key, last_block
+           FROM mint_burn_sync_state
+           WHERE config_key IN (${inClause.sql})`,
+        )
+        .bind(...inClause.binds)
+        .all<{ config_key: string; last_block: number }>(),
+      3,
+      options?.signal,
+      {
+        allowDocumentedResetErrors: true,
+        waitOutResourceWindow: true,
+        ...(options?.deadlineMs != null
+          ? { deadlineMs: options.deadlineMs, windowWaitLimitMs: options.deadlineMs }
+          : {}),
+      },
+    );
 
     for (const row of rows.results ?? []) {
       fetchedLastBlocks.set(row.config_key, row.last_block);

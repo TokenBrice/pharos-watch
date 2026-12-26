@@ -1,6 +1,7 @@
 import { buildInClause } from "./db";
 import { chunkArray } from "./collections";
 import { D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "./d1-primitives";
+import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 import { buildPriceValidationContext, validatePriceCandidate } from "./price-validation";
 import { isObservedPrice, isReplaySafePriceSource } from "@shared/lib/pricing-source-policy";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
@@ -223,29 +224,51 @@ export function projectEventTimePriceHistory(
   return priceHistory;
 }
 
+export interface EventTimePriceLoadOptions {
+  signal?: AbortSignal;
+  deadlineMs?: number;
+}
+
+function buildEventTimePriceRetryOptions(options?: EventTimePriceLoadOptions): OverloadRetryOptions {
+  return {
+    allowDocumentedResetErrors: true,
+    waitOutResourceWindow: true,
+    ...(options?.deadlineMs != null
+      ? { deadlineMs: options.deadlineMs, windowWaitLimitMs: options.deadlineMs }
+      : {}),
+  };
+}
+
 async function loadEventTimePriceHistoryRows(
   db: D1Database,
   idChunks: string[][],
   earliestEventTimestamp?: number,
   latestEventTimestamp?: number,
+  options?: EventTimePriceLoadOptions,
 ): Promise<SupplyHistoryPriceRow[]> {
   const snapshotStart = earliestEventTimestamp == null ? []
     : [bucketUnixSecondsToUtcDay(earliestEventTimestamp) - SNAPSHOT_SCAN_MARGIN_SEC];
   const snapshotEnd = latestEventTimestamp == null ? []
     : [bucketUnixSecondsToUtcDay(latestEventTimestamp) + SNAPSHOT_SCAN_MARGIN_SEC];
+  const retryOptions = buildEventTimePriceRetryOptions(options);
   const rows: SupplyHistoryPriceRow[] = [];
   for (const idChunk of idChunks) {
     const historyInClause = buildInClause(idChunk);
-    const priceHistoryRows = await db
-      .prepare(
-        `SELECT stablecoin_id, snapshot_date, ${SUPPLY_HISTORY_MARKET_PRICE_SQL} AS price,
-           ${SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL} AS price_observed_at
-         FROM supply_history WHERE stablecoin_id IN (${historyInClause.sql})${snapshotStart.length ? " AND snapshot_date >= ?" : ""}${snapshotEnd.length ? " AND snapshot_date <= ?" : ""}
-           AND ${SUPPLY_HISTORY_MARKET_PRICE_SQL} IS NOT NULL AND ${SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL} IS NOT NULL
-         ORDER BY stablecoin_id, snapshot_date ASC`,
-      )
-      .bind(...historyInClause.binds, ...snapshotStart, ...snapshotEnd)
-      .all<SupplyHistoryPriceRow>();
+    const priceHistoryRows = await runWithOverloadRetry(
+      () => db
+        .prepare(
+          `SELECT stablecoin_id, snapshot_date, ${SUPPLY_HISTORY_MARKET_PRICE_SQL} AS price,
+             ${SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL} AS price_observed_at
+           FROM supply_history WHERE stablecoin_id IN (${historyInClause.sql})${snapshotStart.length ? " AND snapshot_date >= ?" : ""}${snapshotEnd.length ? " AND snapshot_date <= ?" : ""}
+             AND ${SUPPLY_HISTORY_MARKET_PRICE_SQL} IS NOT NULL AND ${SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL} IS NOT NULL
+           ORDER BY stablecoin_id, snapshot_date ASC`,
+        )
+        .bind(...historyInClause.binds, ...snapshotStart, ...snapshotEnd)
+        .all<SupplyHistoryPriceRow>(),
+      3,
+      options?.signal,
+      retryOptions,
+    );
     rows.push(...(priceHistoryRows.results ?? []));
   }
   return rows;
@@ -264,6 +287,7 @@ export async function loadEventTimePriceContextBatch(
   sqlInChunkSize = D1_SAFE_IN_CLAUSE_BIND_LIMIT,
   earliestEventTimestamp?: number,
   latestEventTimestamp?: number,
+  options?: EventTimePriceLoadOptions,
 ): Promise<EventTimePriceContext> {
   const uniqueIds = [...new Set(stablecoinIds)];
   const priceObservations = new Map<string, EventTimePriceObservation>();
@@ -273,16 +297,28 @@ export async function loadEventTimePriceContextBatch(
   }
 
   const idChunks = chunkArray(uniqueIds, sqlInChunkSize);
-  const historyRows = await loadEventTimePriceHistoryRows(db, idChunks, earliestEventTimestamp, latestEventTimestamp);
+  const historyRows = await loadEventTimePriceHistoryRows(
+    db,
+    idChunks,
+    earliestEventTimestamp,
+    latestEventTimestamp,
+    options,
+  );
+  const retryOptions = buildEventTimePriceRetryOptions(options);
   const rows: PriceCacheObservationRow[] = [];
   for (const idChunk of idChunks) {
     const priceInClause = buildInClause(idChunk);
-    const priceRows = await db
-      .prepare(
-        `SELECT asset_id, price, updated_at, observed_at, observed_at_mode, source FROM price_cache WHERE asset_id IN (${priceInClause.sql})`,
-      )
-      .bind(...priceInClause.binds)
-      .all<PriceCacheObservationRow>();
+    const priceRows = await runWithOverloadRetry(
+      () => db
+        .prepare(
+          `SELECT asset_id, price, updated_at, observed_at, observed_at_mode, source FROM price_cache WHERE asset_id IN (${priceInClause.sql})`,
+        )
+        .bind(...priceInClause.binds)
+        .all<PriceCacheObservationRow>(),
+      3,
+      options?.signal,
+      retryOptions,
+    );
     rows.push(...(priceRows.results ?? []));
   }
 
