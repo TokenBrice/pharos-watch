@@ -274,7 +274,7 @@ function YieldEmptyStateNotice({
  */
 const YIELD_STAGE_CLASS = "min-h-[max(560px,calc(100svh-8rem))] space-y-6";
 
-export function YieldClient() {
+export function YieldClient({ preview }: { preview?: ReactNode } = {}) {
   const { data, meta, isLoading, error, dataUpdatedAt, refetch } = useLiveYieldRankings(useYieldRankingsSummary());
   const adapterManifestQuery = useYieldAdapterManifest();
   const logos = logosById;
@@ -536,7 +536,7 @@ export function YieldClient() {
   if (isLoading) {
     return (
       <div className={YIELD_STAGE_CLASS}>
-        <YieldContentLoadingState />
+        {preview ?? <YieldContentLoadingState />}
       </div>
     );
   }
@@ -544,6 +544,7 @@ export function YieldClient() {
   if (!data) {
     return (
       <div className={YIELD_STAGE_CLASS}>
+        {preview}
         <QueryErrorNotice
           error={error}
           hasData={false}

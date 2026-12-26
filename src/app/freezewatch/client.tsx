@@ -195,7 +195,6 @@ export default function FreezeWatchClient({
 
   return (
     <div className="space-y-6">
-      {(!controller.summary || heroUnavailable || heroLoading) && preview}
       {focusedCoinId ? (
         <CoinCrossTrackerHatnote
           coinId={focusedCoinId}
@@ -268,6 +267,7 @@ export default function FreezeWatchClient({
             />
           </FeatureHeroSplit>
 
+          {(!controller.summary || heroUnavailable || heroLoading) && preview}
           <BlacklistStats
             summary={controller.summary}
             isLoading={controller.summaryLoading}

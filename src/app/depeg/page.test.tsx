@@ -1,20 +1,34 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { DEPEG_PENDING_MIN_AGE_SEC } from "@shared/lib/depeg-config";
+import { SiteSessionRequiredError } from "@/lib/api";
 import { METHODOLOGY_CONTEXT } from "@/lib/methodology-context";
+import { DepegClient } from "./client";
+import { makeCoin, makePegSummaryResult } from "./client.test-support";
 import DepegPage, { metadata } from "./page";
 
-const { EVENTS } = vi.hoisted(() => ({
+const { peg, failed, EVENTS } = vi.hoisted(() => ({
+  peg: vi.fn((): object => ({})),
+  failed: () => ({ error: new SiteSessionRequiredError("/api/peg-summary", 401, null) }),
   EVENTS: [
     { slug: "disputed", provenance: { auditVerdict: "disputed" } },
     { slug: "false-positive", provenance: { auditVerdict: "false_positive" } },
-    { slug: "confirmed", symbol: "AAA", startedAt: 1794699110, peakDeviationBps: -650, provenance: { auditVerdict: "confirmed" } },
+    { slug: "confirmed", symbol: "AAA", direction: "below", peakBasis: "peer-relative",
+      startedAt: 1794699110, peakDeviationBps: -650, provenance: { auditVerdict: "confirmed" } },
     { slug: "legacy", provenance: null },
   ],
 }));
 
 vi.mock("@/lib/depeg-event-page-data", () => ({ DEPEG_EVENT_ENTRIES: EVENTS }));
-vi.mock("./client", () => ({ DepegClient: () => <div>depeg client</div>, default: () => <div>depeg client</div> }));
+vi.mock("next/dynamic", () => ({ default: () => ({ preview }: { preview?: React.ReactNode }) =>
+  preview && <DepegClient preview={preview} /> }));
+vi.mock("@/hooks/use-prefetch-stablecoin", () => ({ usePrefetchStablecoin: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: vi.fn() }));
+vi.mock("@/hooks/use-stablecoins", () => ({ useStablecoins: failed }));
+vi.mock("@/hooks/api-hooks", () => ({
+  usePegSummary: peg, useStressSignals: failed, useDepegResolver: failed, useDepegResolverReview: failed,
+}));
+vi.mock("@/hooks/use-depeg-events", () => ({ useInfiniteDepegEvents: failed, useActiveDepegEvents: failed }));
 vi.mock("./depeg-event-archive", () => ({ DepegEventArchivePreview: () => null }));
 
 const QUESTION = "What counts as a depeg event on Pharos?";
@@ -30,12 +44,20 @@ function renderFaq(question: string): { html: string; answer: string | undefined
   return { html, answer: entry?.acceptedAnswer.text };
 }
 
+it("keeps the preview on 401 until the peg summary arrives", () => {
+  const coins = [makeCoin("a", "A", { activeDepeg: true })];
+  peg.mockReturnValueOnce(failed()).mockReturnValueOnce(makePegSummaryResult({ coins }));
+  expect(renderToStaticMarkup(<DepegPage />)).toContain("peg-preview");
+  expect(renderToStaticMarkup(<DepegPage />)).not.toContain("peg-preview");
+});
+
 describe("depeg FAQ pending confirmation", () => {
   it("states universal pending confirmation identically in visible copy and FAQPage JSON-LD", () => {
     expect(DEPEG_PENDING_MIN_AGE_SEC / 60).toBe(15);
     const { html, answer } = renderFaq(QUESTION);
     expect(html).toMatch(/href="\/depeg\/confirmed\/?"/);
     expect(html).not.toContain("/depeg/disputed");
+    expect(html).toContain("below the peer median (lower confidence)");
     expect(answer).toBe(ANSWER);
     expect(html).toContain(ANSWER.replace(/'/g, "&#x27;"));
     expect(html).not.toMatch(/opens events immediately|rejects the pending incident instead/);

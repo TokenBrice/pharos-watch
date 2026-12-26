@@ -68,7 +68,7 @@ const YIELD_PICKER_NOTE = (
   </p>
 );
 
-function YieldPreview() {
+function buildYieldPreview() {
   const preview = getHubSupplyPreview(5, (coin) => coin.flags.yieldBearing === true);
   if (!preview) return null;
   return (
@@ -100,6 +100,7 @@ function YieldPreview() {
   );
 }
 
+const preview = buildYieldPreview();
 const route = createClientFeaturePage({
   path: "/yield/",
   metadata: {
@@ -107,7 +108,8 @@ const route = createClientFeaturePage({
     description: desc,
   },
   loadClient: () => import("@/components/yield/yield-client").then((m) => ({ default: m.YieldClient })),
-  loading: <YieldContentLoadingState />,
+  clientProps: { preview },
+  loading: preview ?? <YieldContentLoadingState />,
   shell: {
     breadcrumbName: "Yield Intelligence",
     title: "Yield Intelligence",
@@ -132,7 +134,6 @@ const route = createClientFeaturePage({
     ],
     leadDisclosureLabel: "How to read Safety and PYS",
   },
-  beforeClient: <YieldPreview />,
   afterClient: (
     <>
       {YIELD_PICKER_NOTE}

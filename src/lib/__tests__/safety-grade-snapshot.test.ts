@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
+import { getPegHealthPreview } from "@/lib/hub-static-snapshots";
+import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import {
   buildSafetyScoresPreview,
   formatSnapshotSafetyScoreLabel,
@@ -14,21 +15,28 @@ import { scoreToGrade } from "@shared/types/safety-score-v9-grade";
 const buildPreview = (rows: PreviewTestRow[], overrides?: Parameters<typeof makePreviewDataset>[1], now = PREVIEW_ASSESSED_AT_SEC) =>
   buildSafetyScoresPreview(makePreviewDataset(rows, overrides), PREVIEW_REGISTRY, now);
 
+it("only shows Calm for a matching, measured DEWS score", () => {
+  const scores = PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"];
+  for (const dewsScore of [undefined, null, NaN, -1, 98, 101, 0]) {
+    const rows = scores.rows.map((row) => ({ ...row, dewsScore, dewsBand: "CALM" }));
+    const { dews } = getPegHealthPreview({ ...scores, rows })!.rows[0];
+    if (dewsScore === 0) expect(dews?.label).toBe("Calm");
+    else expect(dews).toBeNull();
+  }
+});
+
 describe("toSnapshotSafetyAssessment", () => {
-  it("maps rated grades to the shared risk buckets", () => {
-    expect(toSnapshotSafetyAssessment("A+", 95)).toEqual({ grade: "A+", score: 95, bucket: "safe" });
-    expect(toSnapshotSafetyAssessment("B-", 62)).toEqual({ grade: "B-", score: 62, bucket: "safe" });
-    expect(toSnapshotSafetyAssessment("C", 48)).toEqual({ grade: "C", score: 48, bucket: "neutral" });
-    expect(toSnapshotSafetyAssessment("D", 30)).toEqual({ grade: "D", score: 30, bucket: "risky" });
-    expect(toSnapshotSafetyAssessment("F", 10)).toEqual({ grade: "F", score: 10, bucket: "risky" });
+  it.each([
+    ["A+", 95, "safe"], ["B-", 62, "safe"], ["C", 48, "neutral"], ["D", 30, "risky"], ["F", 10, "risky"],
+  ] as const)("maps %s to the shared risk bucket", (grade, score, bucket) => {
+    expect(toSnapshotSafetyAssessment(grade, score)).toEqual({ grade, score, bucket });
   });
 
   it("drops unrated or malformed rows and non-finite scores", () => {
-    expect(toSnapshotSafetyAssessment(null, 50)).toBeNull();
-    expect(toSnapshotSafetyAssessment("NR", 50)).toBeNull();
-    expect(toSnapshotSafetyAssessment("Z", 50)).toBeNull();
-    expect(toSnapshotSafetyAssessment("B", "62")).toEqual({ grade: "B", score: null, bucket: "safe" });
-    expect(toSnapshotSafetyAssessment("B", Number.NaN)).toEqual({ grade: "B", score: null, bucket: "safe" });
+    for (const grade of [null, "NR", "Z"]) expect(toSnapshotSafetyAssessment(grade, 50)).toBeNull();
+    for (const score of ["62", NaN]) {
+      expect(toSnapshotSafetyAssessment("B", score)).toEqual({ grade: "B", score: null, bucket: "safe" });
+    }
   });
 });
 
@@ -103,17 +111,12 @@ describe("production scores-latest freshness assertion", () => {
   });
 
   it.each([
-    { date: "2026-10-17", replay: "", allowed: true },
-    { date: "2026-10-15", replay: "", allowed: true },
-    { date: "2026-10-14", replay: "", allowed: false },
-    { date: "2026-10-14", replay: "0", allowed: false },
-    { date: "2026-10-14", replay: "true", allowed: false },
-    { date: "2026-10-14", replay: "1", allowed: true },
-    { date: "2026-10-18", replay: "", allowed: false },
-    { date: "2026-10-18", replay: "1", allowed: false },
-    { date: "invalid", replay: "", allowed: false },
-    { date: "invalid", replay: "1", allowed: false },
-  ])("date=$date replay=$replay allowed=$allowed", async ({ date, replay, allowed }) => {
+    ["2026-10-17", "", true], ["2026-10-15", "", true],
+    ["2026-10-14", "", false], ["2026-10-14", "0", false],
+    ["2026-10-14", "true", false], ["2026-10-14", "1", true],
+    ["2026-10-18", "", false], ["2026-10-18", "1", false],
+    ["invalid", "", false], ["invalid", "1", false],
+  ] as const)("date=%s replay=%s allowed=%s", async (date, replay, allowed) => {
     vi.stubEnv("PHAROS_PAGES_REPLAY", replay);
     vi.doMock("@/lib/datasets/public-dataset-current", () => ({
       PUBLIC_DATASET_CURRENT_DATE: date,
@@ -294,24 +297,12 @@ describe("buildSafetyScoresPreview", () => {
   });
 
   it("preserves recorded grade-hold facts and rejects an inconsistent held letter", () => {
-    const rows = [
-      ratedRow("asset-a", 84, "A-", {
-        safetyDisplay: {
-          nrReasons: [],
-          reasonCodes: [],
-          partialEvidence: null,
-          gradeHold: { rawGrade: "A", heldFromGenerationId: "v9-publication-prior" },
-        },
-      }),
-      ratedRow("asset-b", 84, "A-", {
-        safetyDisplay: {
-          nrReasons: [],
-          reasonCodes: [],
-          partialEvidence: null,
-          gradeHold: { rawGrade: "B+", heldFromGenerationId: "v9-publication-prior" },
-        },
-      }),
-    ];
+    const rows = ["A", "B+"].map((rawGrade, i) => ratedRow(PREVIEW_REGISTRY[i].id, 84, "A-", {
+      safetyDisplay: {
+        nrReasons: [], reasonCodes: [], partialEvidence: null,
+        gradeHold: { rawGrade, heldFromGenerationId: "v9-publication-prior" },
+      },
+    }));
     const preview = buildPreview(rows)!;
     expect(preview.rows).toHaveLength(1);
     expect(preview.rows[0]).toMatchObject({ id: "asset-a", grade: "A-", gradeHoldRawGrade: "A" });

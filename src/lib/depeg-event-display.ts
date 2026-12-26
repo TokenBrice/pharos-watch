@@ -4,7 +4,7 @@ import {
   CLIENT_TRACKED_META_BY_ID,
   CLIENT_TRACKED_STABLECOINS,
 } from "@shared/lib/stablecoins/client-registry";
-import { formatDeviationBps, formatIsoDate, formatLongDate, formatPrice, formatUsdPriceAdaptive } from "@shared/lib/format";
+import { formatDeviationBps, formatIsoDate, formatPrice, formatUsdPriceAdaptive } from "@shared/lib/format";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
 import {
   getReferenceMarket,
@@ -18,6 +18,9 @@ import { formatApproxDurationSeconds } from "@shared/lib/relative-time";
 import { classifyDepegClosure, isDepegRecovery } from "@shared/lib/depeg-closure";
 import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 import { DEPEG_AUDIT_DISPUTED_BADGE, DEPEG_CLOSURE_LABELS } from "@shared/lib/classification";
+import { formatEventLongDate, formatEventTimestamp, formatEventUtcTime } from "./depeg-event-format";
+
+export { formatEventTimestamp, formatEventUtcTime };
 
 const META_DESCRIPTION_MAX_CHARS = 180;
 
@@ -96,25 +99,6 @@ export function buildSameDayDirectionCollisionSlugs(events: readonly DepegEventD
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return new Set(events.filter((event) => (counts.get(collisionKey(event)) ?? 0) > 1).map((event) => event.slug));
-}
-
-function formatEventLongDate(seconds: number): string {
-  return formatLongDate(new Date(seconds * 1000), { utc: true });
-}
-
-export function formatEventUtcTime(seconds: number): string {
-  const time = new Date(seconds * 1000).toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: "UTC",
-  });
-  return `${time} UTC`;
-}
-
-export function formatEventTimestamp(seconds: number, includeTime: boolean): string {
-  const date = formatEventLongDate(seconds);
-  return includeTime ? `${date} at ${formatEventUtcTime(seconds)}` : date;
 }
 
 type EventPricePoint = "start" | "peak" | "recovery" | "reference";

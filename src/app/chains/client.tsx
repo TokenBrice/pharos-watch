@@ -22,7 +22,7 @@ import { ChartSkeleton } from "@/components/chart-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatChainShare, trendColor } from "@/lib/chain-ui";
-import { formatEventTimestamp } from "@/lib/depeg-event-display";
+import { formatEventTimestamp } from "@/lib/depeg-event-format";
 import { formatCompactUsd, formatCompactUsdOrSubDollar, formatIsoDate, formatProseList, formatSignedPercent } from "@shared/lib/format";
 import { harborFlag, isSupplyRetained, type HarborSceneInput } from "@shared/lib/harbor-scene";
 import type { ApiMeta } from "@/lib/api";

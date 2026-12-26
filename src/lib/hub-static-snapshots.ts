@@ -2,7 +2,8 @@ import "server-only";
 
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { readDatedSupplyRankObservation } from "@/lib/peg-hub-content";
-import { isThreatBand, THREAT_BAND_LABELS } from "@shared/lib/classification";
+import { THREAT_BAND_LABELS } from "@shared/lib/classification";
+import { selectorDewsBand } from "@shared/lib/selector/selector-labels";
 import { formatIsoDate } from "@shared/lib/format";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
@@ -78,6 +79,7 @@ const scoresSchema = z.object({
   _meta: snapshotMeta.extend({ endpoint: z.literal("scores-latest") }),
   rows: z.array(z.object({
     stablecoinId: z.string().min(1),
+    dewsScore: z.unknown().optional(),
     dewsBand: z.unknown(),
     dewsComputedAt: z.unknown(),
     liquidityScore: z.unknown(),
@@ -86,8 +88,8 @@ const scoresSchema = z.object({
   })),
 });
 
-function readHubScores() {
-  const scores = scoresSchema.safeParse(PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"]);
+function readHubScores(dataset: unknown = PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"]) {
+  const scores = scoresSchema.safeParse(dataset);
   if (!scores.success) return null;
   const { _meta, rows } = scores.data;
   const capturedAt = Date.parse(_meta.asOfISO);
@@ -116,15 +118,17 @@ export function getLiquidityPreview() {
   return { ...supply, rows };
 }
 
-export function getPegHealthPreview() {
+export function getPegHealthPreview(dataset?: unknown) {
   const supply = getHubSupplyPreview(6, (coin) => !coin.flags.navToken);
   if (!supply) return null;
-  const scores = readHubScores();
+  const scores = readHubScores(dataset);
   const rows = supply.rows.map((row) => {
     const source = scores?.byId.get(row.id);
     const date = observationDate(source?.dewsComputedAt, scores?.capturedAt);
-    const band = source?.dewsBand;
-    const dews = date && typeof band === "string" && isThreatBand(band)
+    const score = source?.dewsScore;
+    const band = typeof score === "number" && Number.isFinite(score) && score >= 0 && score <= 100
+      ? selectorDewsBand(score) : null;
+    const dews = date && band && band === source?.dewsBand
       ? { date, label: THREAT_BAND_LABELS[band] } : null;
     return { ...row, dews };
   });

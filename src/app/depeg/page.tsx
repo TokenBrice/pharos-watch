@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getPegHealthPreview } from "@/lib/hub-static-snapshots";
+import { depegDirectionLabel } from "@/lib/depeg-event-display";
 import { hasUnverifiedDepegPeak } from "@/lib/depeg-event-config";
 import { formatDeviationBps, formatIsoDate } from "@shared/lib/format";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
@@ -55,7 +56,7 @@ const FAQ_ITEMS = [
   },
 ] as const satisfies readonly FaqItem[];
 
-function PegHealthPreview() {
+function buildPegHealthPreview() {
   const monitored = getPegHealthPreview();
   const events = DEPEG_EVENT_ENTRIES.filter((event) =>
     !isDisputedAuditVerdict(event.provenance?.auditVerdict) && !hasUnverifiedDepegPeak(event)
@@ -90,7 +91,8 @@ function PegHealthPreview() {
               <li key={event.slug}>
                 <time className="pharos-meta block">{formatIsoDate(event.startedAt)}</time>
                 <Link href={`/depeg/${event.slug}/`} prefetch={false} className="pharos-prose-link">
-                  {event.symbol} · {formatDeviationBps(event.peakDeviationBps)} {event.direction} peg
+                  {event.symbol} · {formatDeviationBps(event.peakDeviationBps)} {depegDirectionLabel(event.direction, event.peakBasis)}
+                  {event.peakBasis === "peer-relative" && " (lower confidence)"}
                 </Link>
               </li>
             ))}
@@ -101,6 +103,7 @@ function PegHealthPreview() {
   );
 }
 
+const preview = buildPegHealthPreview();
 const route = createClientFeaturePage({
   path: "/depeg/",
   metadata: {
@@ -108,7 +111,8 @@ const route = createClientFeaturePage({
     description: depegDescription,
   },
   loadClient: () => import("./client").then((m) => ({ default: m.DepegClient })),
-  loading: <DepegContentLoadingState />,
+  clientProps: { preview },
+  loading: preview ?? <DepegContentLoadingState />,
   shell: {
     breadcrumbName: "Depeg Tracker",
     title: "Depeg Tracker",
@@ -134,7 +138,6 @@ const route = createClientFeaturePage({
       "Live stablecoin depegs, pending confirmations, and early stress warnings, with recovery forecasts.",
     ],
   },
-  beforeClient: <PegHealthPreview />,
   afterClient: (
     <>
       <DepegEventArchivePreview />

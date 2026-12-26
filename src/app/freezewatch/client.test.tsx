@@ -186,19 +186,9 @@ describe("FreezeWatchClient", () => {
     vi.setSystemTime(new Date("2026-10-20T12:00:00Z"));
     mockSummary();
     mocks.useBlacklistEventsPage.mockReturnValue(stubQuery({ data: { events: [], total: 0 } }));
-    mocks.useReportCardsV9.mockReturnValue(stubQuery({
-      data: { cards: [] },
-      meta: {
-        updatedAt: Date.now() / 1000 - 100, ageSeconds: 100, status: "stale",
-        freshBudgetSec: 10, degradedBudgetSec: 20,
-      },
-    }));
-    mocks.useStablecoins.mockReturnValue(stubQuery({
-      data: { peggedAssets: [] }, meta: {
-        updatedAt: Date.now() / 1000 - 100, ageSeconds: 100, status: "fresh",
-        freshBudgetSec: 10, degradedBudgetSec: 20,
-      },
-    }));
+    const clock = { updatedAt: Date.now() / 1000 - 100, ageSeconds: 100, freshBudgetSec: 10, degradedBudgetSec: 20 };
+    mocks.useReportCardsV9.mockReturnValue(stubQuery({ data: { cards: [] }, meta: { ...clock, status: "stale" } }));
+    mocks.useStablecoins.mockReturnValue(stubQuery({ data: { peggedAssets: [] }, meta: { ...clock, status: "fresh" } }));
     const { rerender } = render(<FreezeWatchClient />);
     const notice = screen.getByText((text) => text.startsWith("Supply last refreshed"));
     expect(notice.closest('[role="status"]')?.getAttribute("data-health-state")).toBe("stale");
@@ -255,8 +245,7 @@ describe("FreezeWatchClient", () => {
 
   it("retains auxiliary summary facts without reader notices for failed refreshes", () => {
     const summary = makeSummary();
-    // The headline comes from the ledger total, which can exceed the archived
-    // quarterly rows; keep the two figures distinct so the wiring is pinned.
+    // The ledger total exceeds the archived quarterly rows.
     summary.totalEvents = 9;
     summary.stats.perCoinQuarterlyEventTypes.USDC = [{ quarter: "Q1 '26", blacklist: 7, unblacklist: 0, destroy: 0 }];
     mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: summary, error: new Error("summary offline") }));
@@ -277,7 +266,6 @@ describe("FreezeWatchClient", () => {
       screen.getByText("Freezable supply data is temporarily unavailable. No status claim is being made."),
     ).toBeTruthy();
     expect(screen.getByText("Freeze status data is temporarily unavailable. No status claim is being made.")).toBeTruthy();
-    // Support failures use the source-qualified freshness notice, not raw transport errors.
     expect(screen.getByText("Could not refresh Supply.")).toBeTruthy();
     expect(screen.queryByText("0%")).toBeNull();
     expect(screen.queryByText("$0")).toBeNull();
@@ -296,7 +284,6 @@ describe("FreezeWatchClient", () => {
     const stat = screen.getByText("Freeze-exposed value").closest("div");
     expect(stat?.textContent).toContain("—");
     expect(stat?.textContent).not.toContain("$0");
-    // Registry counts stay visible.
     const chip = screen.getByRole("button", { name: `Universe: Active assets, ${CLIENT_ACTIVE_STABLECOINS.length} classified. What this counts` });
     fireEvent.click(chip);
     expect(screen.getByText(/includes .* stablecoins and .* tokenized funds/)).toBeTruthy();
@@ -323,25 +310,29 @@ describe("FreezeWatchClient", () => {
     });
   });
 
-  it("shows error notices instead of the empty-ledger copy and zeroed totals when the reads fail", () => {
+  it("keeps coverage below the form through failure, without empty or zero claims", () => {
+    const { rerender, container } = render(<FreezeWatchPage />);
+    expect(container.textContent).toMatch(/Check an address[^]*?Issuer freeze coverage/);
     const failure = new Error("blacklist summary unavailable");
     mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: undefined, error: failure }));
     mocks.useStablecoins.mockReturnValue(stubQuery({ data: undefined, error: failure }));
 
-    render(<FreezeWatchPage />);
+    rerender(<FreezeWatchPage />);
     expect(screen.getByText(/core stablecoins with direct freeze controls/)).toBeTruthy();
 
     expect(screen.getByText("Freeze ledger chart is temporarily unavailable. No status claim is being made.")).toBeTruthy();
-    expect(screen.queryByText("No freeze events recorded yet.")).toBeNull();
-    expect(screen.queryByText("$0")).toBeNull();
-    expect(screen.queryByText("0%")).toBeNull();
-    expect(screen.queryByText("Events tracked")).toBeNull();
-    expect(screen.queryByText(/No live coverage configurations/)).toBeNull();
-    expect(screen.getByText(/Watched contract coverage is temporarily unavailable/)).toBeTruthy();
-    expect(screen.getByText(/Intervention seismograph is temporarily unavailable/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Retry watched contract coverage" }));
-    fireEvent.click(screen.getByRole("button", { name: "Retry intervention seismograph" }));
+    for (const text of ["No freeze events recorded yet.", "$0", "0%", "Events tracked", /No live coverage configurations/]) {
+      expect(screen.queryByText(text)).toBeNull();
+    }
+    for (const panel of ["Watched contract coverage", "Intervention seismograph"]) {
+      expect(screen.getByText((text) => text.startsWith(panel + " is temporarily unavailable"))).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: `Retry ${panel.toLowerCase()}` }));
+    }
     expect(mocks.useBlacklistSummary.mock.results.at(-1)?.value.refetch).toHaveBeenCalledTimes(2);
+    mockSummary();
+    mocks.useStablecoins.mockReturnValue(stubQuery({ data: { peggedAssets: [] } }));
+    rerender(<FreezeWatchPage />);
+    expect(screen.queryByText("Issuer freeze coverage")).toBeNull();
   });
 
   const ADDR = "0x" + "ab".repeat(20);
@@ -392,22 +383,16 @@ describe("FreezeWatchClient", () => {
     expect(screen.getByText(/Pharos records 1 freeze, release or wipe event for this address\./)).toBeTruthy();
   });
 
-  it("uses renamed capability tiers without Safe haven, keeps a single Unfreezable share, deduplicates the seismograph heading, and scrolls from the lattice", () => {
+  it("shows each tier and seismograph heading once and scrolls from the lattice", () => {
     const scrollSpy = vi.fn();
     HTMLElement.prototype.scrollIntoView = scrollSpy;
-    const oneYes = CLIENT_ACTIVE_STABLECOINS.find((m) => CLIENT_TRACKED_META_BY_ID.get(m.id)?.blacklistStatus === true);
-    const oneNo = CLIENT_ACTIVE_STABLECOINS.find((m) => CLIENT_TRACKED_META_BY_ID.get(m.id)?.blacklistStatus === false);
+    const asset = (status: boolean, peggedUSD: number) => {
+      const { id } = CLIENT_ACTIVE_STABLECOINS.find((m) => CLIENT_TRACKED_META_BY_ID.get(m.id)?.blacklistStatus === status)!;
+      return makeStablecoin({ id, circulating: { peggedUSD } });
+    };
     mockSummary();
-    mocks.useStablecoins.mockReturnValue(
-      stubQuery({
-        data: {
-          peggedAssets: [
-            ...(oneYes ? [makeStablecoin({ id: oneYes.id, circulating: { peggedUSD: 99_950_000_000 } })] : []),
-            ...(oneNo ? [makeStablecoin({ id: oneNo.id, circulating: { peggedUSD: 50_000_000 } })] : []),
-          ],
-        },
-      }),
-    );
+    const peggedAssets = [asset(true, 99_950_000_000), asset(false, 50_000_000)];
+    mocks.useStablecoins.mockReturnValue(stubQuery({ data: { peggedAssets } }));
 
     const { container } = render(<FreezeWatchClient />);
 
@@ -415,25 +400,13 @@ describe("FreezeWatchClient", () => {
     const search = screen.getByLabelText("Search events by address");
     expect(search.closest(jump.getAttribute("href")!)?.getAttribute("tabindex")).toBe("-1");
 
-    // Renamed tiers & zero "Safe haven" or duplicate "Unfreezable market share" card.
-    expect(screen.getByText("Direct freeze")).toBeTruthy();
-    expect(screen.getByText("Upstream exposure")).toBeTruthy();
-    expect(screen.getByText("Possible controls")).toBeTruthy();
-    expect(screen.getByText("Unfreezable")).toBeTruthy();
-    expect(screen.queryByText(/Safe haven/i)).toBeNull();
-    expect(screen.queryByText(/Unfreezable market share/i)).toBeNull();
+    for (const tier of ["Direct freeze", "Upstream exposure", "Possible controls", "Unfreezable"]) {
+      expect(screen.getByText(tier)).toBeTruthy();
+    }
+    expect(screen.queryByText(/Safe haven|Unfreezable market share/i)).toBeNull();
+    expect(container.querySelector('[data-bucket-segment="no"]')?.className).toContain("min-w-[4px]");
+    expect(screen.getByRole("heading", { name: "Quarterly freeze, release, and wipe events" })).toBeTruthy();
 
-    // Non-zero tiny Unfreezable bar slice carries min-w-[4px] visual floor.
-    const noSegment = container.querySelector('[data-bucket-segment="no"]');
-    expect(noSegment?.className).toContain("min-w-[4px]");
-
-    // Exactly one h2 for "Quarterly freeze, release, and wipe events".
-    const seismographHeadings = screen.getAllByRole("heading", {
-      name: "Quarterly freeze, release, and wipe events",
-    });
-    expect(seismographHeadings).toHaveLength(1);
-
-    // SovereigntyLattice prose says "above" and clicking a cell scrolls smoothly to #data.
     expect(screen.getByText(/filter the event ledger above/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "USDC Ethereum coverage supported" }));
     expect(scrollSpy).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
