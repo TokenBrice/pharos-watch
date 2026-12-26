@@ -28,10 +28,15 @@ import { getPriceCache } from "../../../lib/price-cache";
 import { makePeggedAsset } from "./_fixtures";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { StablecoinDetailResponseSchema, StablecoinListResponseSchema } from "@shared/types/supply";
-import type { PeggedAsset } from "../enrich-prices";
+import { pendingPriceChecks, type PeggedAsset } from "../../../lib/pegged-asset";
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); });
+
+function openAt(at: number) {
+  vi.spyOn(Date, "now").mockReturnValue(at * 1000);
+  return fixtures.open();
+}
 
 async function readCompanion(db: D1Database) {
   return JSON.parse((await getCache(db, getResponseReadyCacheKey("stablecoins")))!.value) as { body: string };
@@ -41,9 +46,9 @@ async function readCompanionList(db: D1Database) {
   return StablecoinListResponseSchema.parse(JSON.parse((await readCompanion(db)).body));
 }
 
-function legacyFxAsset(at: number, price: number, id = "eurc-circle", pegType = "peggedEUR") {
+function marketAsset(at: number, price: number, id = "eurc-circle", pegType = "peggedEUR", overrides: Partial<PeggedAsset> = {}) {
   return makePeggedAsset({ id, pegType, pegMechanism: "fiat-backed", price, priceSource: "coingecko",
-    priceObservedAt: at, priceObservedAtMode: "upstream", circulating: { [pegType]: 1e8 }, chainCirculating: {}, chains: [] });
+    priceObservedAt: at, priceObservedAtMode: "upstream", circulating: { [pegType]: 1e8 }, chainCirculating: {}, chains: [], ...overrides });
 }
 
 function publish(input: ValidateAndCacheInput, blocked = () => ({ metadata: "blocked" })) {
@@ -52,15 +57,10 @@ function publish(input: ValidateAndCacheInput, blocked = () => ({ metadata: "blo
 
 describe("validateAndWriteStablecoinsCache", () => {
   const syncStartSec = 1_777_000_000;
+  const start = Date.parse("2026-11-17T12:00:00Z") / 1000;
   it("publishes an independent mark alongside an explicitly unavailable native quantity", async () => {
-    const { db } = fixtures.open();
-    vi.spyOn(Date, "now").mockReturnValue(syncStartSec * 1000);
-    const asset = makePeggedAsset({
-      id: "usdt-tether", pegMechanism: "fiat-backed", price: 1, priceSource: "coingecko",
-      priceObservedAt: syncStartSec, priceObservedAtMode: "upstream",
-      circulating: { peggedUSD: 100_000_000 }, circulatingNative: null,
-      chainCirculating: {}, chains: [],
-    });
+    const { db } = openAt(syncStartSec);
+    const asset = marketAsset(syncStartSec, 1, "usdt-tether", "peggedUSD", { circulatingNative: null });
     expect(await publish({ db, syncStartSec, validationContext: "main", assets: [asset] })).toMatchObject({ written: true });
     const response = await overlayCanonicalDetail(db, asset.id, Response.json({ price: 10, priceSource: "defillama" }));
     expect(projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(await response.json()), asset.id)).toMatchObject({
@@ -78,13 +78,12 @@ describe("validateAndWriteStablecoinsCache", () => {
       return results as never;
     };
     const guard = async () => (await getCache(db, CHAIN_DROPOUT_STATE_KEY));
-    const start = Date.parse("2026-11-17T12:00:00Z") / 1000;
     const clock = vi.spyOn(Date, "now");
     for (let interval = 0; interval <= 8; interval++) {
       const at = start + interval * 900;
       clock.mockReturnValue(at * 1000);
       lose = lostAck && interval === 8;
-      expect(await publish({ db, syncStartSec: at, validationContext: "main", assets: [legacyFxAsset(at, 1.1)],
+      expect(await publish({ db, syncStartSec: at, validationContext: "main", assets: [marketAsset(at, 1.1)],
         fxReferenceObservations: {}, chainDropoutState: String(at) })).toMatchObject({ written: true });
       expect([lose, await guard()]).toEqual([false, { value: String(at), updatedAt: at }]);
     }
@@ -102,7 +101,6 @@ describe("validateAndWriteStablecoinsCache", () => {
   });
   it.each([false, true])("measures each legacy FX source separately with stale EUR = %s", async (staleEur) => {
     const { db, sqlite } = fixtures.open();
-    const start = Date.parse("2026-11-17T12:00:00Z") / 1000;
     const clock = vi.spyOn(Date, "now");
     for (let i = 0; i <= 9; i++) {
       const at = start + i * 900;
@@ -114,7 +112,7 @@ describe("validateAndWriteStablecoinsCache", () => {
       }
       const selection = await loadFreshFxRates(db);
       expect(selection).not.toHaveProperty("fxReferenceObservations");
-      const assets = [legacyFxAsset(at - 60, 1.122), legacyFxAsset(at - 60, 0.2, "brz-transfero", "peggedREAL")];
+      const assets = [marketAsset(at - 60, 1.122), marketAsset(at - 60, 0.2, "brz-transfero", "peggedREAL")];
       expect(await publish({ db, ...selection, assets, validationContext: "main", syncStartSec: at,
         publishFxReferenceEvidence: i === 9 })).toMatchObject({ written: true });
     }
@@ -143,7 +141,7 @@ describe("validateAndWriteStablecoinsCache", () => {
         state.enforcePublicationOrder();
         await persistFxRateState(db, state.usableRates, state.buildPersistedMeta(), at);
       }
-      const asset = legacyFxAsset(at - 60, 1.122);
+      const asset = marketAsset(at - 60, 1.122);
       const selection = await loadFreshFxRates(db);
       expect(selection.fxReferenceObservations).toHaveProperty("peggedGBP");
       expect(await publish({ db, ...selection, assets: [asset], validationContext: "main", syncStartSec: at,
@@ -163,9 +161,8 @@ describe("validateAndWriteStablecoinsCache", () => {
   });
 
   it("keeps the verified legacy gold median in the list and peg summary when only GBP is clocked", async () => {
-    const { db } = fixtures.open();
     const at = Date.parse("2026-11-18T15:00:00Z") / 1000;
-    vi.spyOn(Date, "now").mockReturnValue(at * 1000);
+    const { db } = openAt(at);
     await persistFxRateState(db, { peggedGOLD: 4_100, peggedGBP: 1.27 }, {
       usableSyncAt: at, mode: "live", consecutiveFallbackRuns: 0, legacyDetectionPegs: ["peggedGOLD"],
       sourceUpdatedAtByPeg: { peggedGOLD: at - 600, peggedGBP: at - 300 },
@@ -175,10 +172,10 @@ describe("validateAndWriteStablecoinsCache", () => {
     }, at);
     const assets = ["paxg-paxos", "xaut-tether", "kau-kinesis"].map((id, index) => {
       const meta = WORKER_TRACKED_META_BY_ID.get(id)!;
-      return makePeggedAsset({ id, symbol: meta.symbol, pegType: "peggedGOLD", pegMechanism: "rwa-backed",
-        price: 4165.60 * (meta.commodityOunces ?? 1) * (index === 1 ? 0.9997 : 1),
-        priceSource: "coingecko", priceObservedAt: at - 120, priceObservedAtMode: index === 2 ? "local_fetch" : "upstream",
-        circulating: { peggedGOLD: 1e8 }, chainCirculating: {}, chains: [] });
+      const price = 4165.60 * (meta.commodityOunces ?? 1) * (index === 1 ? 0.9997 : 1);
+      return marketAsset(at - 120, price, id, "peggedGOLD", {
+        symbol: meta.symbol, pegMechanism: "rwa-backed", priceObservedAtMode: index === 2 ? "local_fetch" : "upstream",
+      });
     });
     expect(await publish({ db, ...await loadFreshFxRates(db), assets, validationContext: "main",
       syncStartSec: at, publishFxReferenceEvidence: true })).toMatchObject({ written: true });
@@ -196,13 +193,12 @@ describe("validateAndWriteStablecoinsCache", () => {
 
   it("admits a legacy EUR peer median only while its original contributor clocks support the comparison", async () => {
     const { db } = fixtures.open();
-    const start = Date.parse("2026-11-17T12:00:00Z") / 1000;
     const clock = vi.spyOn(Date, "now");
     for (let i = 0; i <= 9; i++) {
       const at = start + i * 900;
       clock.mockReturnValue(at * 1000);
       const assets = ["eurc-circle", "eure-monerium", "eurcv-societe-generale-forge", "eurs-stasis"].map((id, j) => ({
-        ...legacyFxAsset(at - 60, j === 0 ? 1.122 : 1.1, id),
+        ...marketAsset(at - 60, j === 0 ? 1.122 : 1.1, id),
         priceObservedAt: i === 9 && j === 3 ? undefined : at - 60, priceUpdatedAt: at - 60,
       }));
       expect(await publish({ db, assets, validationContext: "main", syncStartSec: at })).toMatchObject({ written: true });
@@ -219,10 +215,8 @@ describe("validateAndWriteStablecoinsCache", () => {
   });
 
   it.each([undefined, {}])("serves the equal-clock replacement after companion failure with FX evidence %j", async (fxReferenceObservations) => {
-    const { db, sqlite } = fixtures.open();
-    vi.spyOn(Date, "now").mockReturnValue(syncStartSec * 1000);
-    const asset = makePeggedAsset({ id: "usdc-circle", pegMechanism: "fiat-backed", price: 1, priceSource: "pyth",
-      priceObservedAt: syncStartSec - 20, priceObservedAtMode: "upstream", circulating: { peggedUSD: 1e8 }, chainCirculating: {}, chains: [] });
+    const { db, sqlite } = openAt(syncStartSec);
+    const asset = marketAsset(syncStartSec - 20, 1, "usdc-circle", "peggedUSD", { priceSource: "pyth" });
     const input = { db, assets: [asset], syncStartSec, fxReferenceObservations, validationContext: "main" as const };
     expect(await publish(input)).toMatchObject({ written: true });
     const key = getResponseReadyCacheKey("stablecoins");
@@ -258,9 +252,8 @@ describe("validateAndWriteStablecoinsCache", () => {
     expect(await getCache(db, key)).toBeNull();
   });
   it.each(["main", "fallback"] as const)("round trips the accepted prices, denominator, clocks and dated supply through %s", async (validationContext) => {
-    const { db } = fixtures.open();
     const now = Date.parse("2027-03-29T16:00:00Z") / 1000;
-    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    const { db } = openAt(now);
     const repricing = { sessionOpenedAtSec: Date.parse("2027-03-28T21:00:00Z") / 1000, preCloseUsdPerUnit: 0.19, source: "openExchangeRates" } as const;
     const fx = { pegKey: "peggedREAL", usdPerUnit: 0.2, cadence: "intraday", source: "openExchangeRates", observedAtSec: now - 120, repricing } as const;
     const contributors = ["a", "b", "c"].map((assetId, i) => ({
@@ -268,10 +261,9 @@ describe("validateAndWriteStablecoinsCache", () => {
     }));
     const silver = { pegKey: "peggedSILVER", usdPerUnit: 30, cadence: "intraday", source: "peer-median", observedAtSec: now - 180, contributors } as const;
     const baselines = { week: { observedAt: now - 7 * 86400, circulatingUsd: 2_000_000, circulatingNative: null } };
-    const asset = Object.assign(makePeggedAsset({
-      id: "brz-transfero", pegType: fx.pegKey, pegMechanism: "fiat-backed", price: 0.204, priceSource: "coingecko",
-      priceObservedAt: now - 60, priceObservedAtMode: "upstream", circulating: { peggedREAL: 2_000_000 }, chainCirculating: {}, chains: [],
-    }), { supplyChangeBaselines: baselines });
+    const asset = marketAsset(now - 60, 0.204, "brz-transfero", fx.pegKey, {
+      circulating: { peggedREAL: 2_000_000 }, supplyChangeBaselines: baselines,
+    });
     const input = { assets: [asset], db, syncStartSec: now, validationContext, publishFxReferenceEvidence: true, fxFallbackRates: { [fx.pegKey]: fx.usdPerUnit } };
     const generations: FxReferenceEvidenceMap[] = [{ [fx.pegKey]: fx, [silver.pegKey]: silver }, {}];
     for (const evidence of generations) {
@@ -305,9 +297,8 @@ describe("validateAndWriteStablecoinsCache", () => {
   });
 
   it("publishes XAGm's quote and matched entitlement with an incomparable rollback peg", async () => {
-    const { db, sqlite } = fixtures.open();
     const id = "xagm-matrixdock", now = Date.parse("2027-03-30T14:00:00Z") / 1000;
-    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    const { db, sqlite } = openAt(now);
     const config = WORKER_TRACKED_META_BY_ID.get(id)!.liveReservesConfig!;
     const ozPerToken = 0.998380822;
     const metadata = { freshnessMode: "not-applicable", observedBlock: { chain: "ethereum", number: 100, timestamp: now - 120 },
@@ -318,8 +309,9 @@ describe("validateAndWriteStablecoinsCache", () => {
     sqlite.prepare(`INSERT INTO reserve_sync_state (stablecoin_id, adapter_key, breaker_key, last_attempted_at, last_success_at,
       last_status, warning_count, warnings, metadata, last_success_attempt_id) VALUES (?, ?, 'xagm', ?, ?, 'ok', 0, '[]', '{}', 'a')`)
       .run(id, config.adapter, now - 60, now - 60);
-    const asset = makePeggedAsset({ id, pegType: "peggedSILVER", pegMechanism: "commodity", price: ozPerToken * 30,
-      priceObservedAt: now, priceObservedAtMode: "upstream", priceSource: "coingecko", circulating: { peggedSILVER: 2_000_000 }, chainCirculating: {}, chains: [] });
+    const asset = marketAsset(now, ozPerToken * 30, id, "peggedSILVER", {
+      pegMechanism: "commodity", circulating: { peggedSILVER: 2_000_000 },
+    });
     const input = { db, assets: [asset], validationContext: "main" as const, syncStartSec: now, fxFallbackRates: { peggedSILVER: 30 } };
     await publish(input);
     let [coin] = (await readCompanionList(db)).peggedAssets;
@@ -358,54 +350,68 @@ describe("validateAndWriteStablecoinsCache", () => {
         .toBe("buidl-bootstrap-predecessor-unavailable");
     }
   });
-  it.each([[0.8, false], [null, false], [0.8, true]] as const)("publishes quote-bound fields at %s with DEX overload=%s", async (price, overload) => {
+  it.each(["main", "fallback", "overload", "missing", "masked", "intake", "stale", "restamped"])("binds published checks to the producer quote (%s)", async (mode) => {
+    const now = syncStartSec + 100;
+    const price = mode === "missing" ? null : 0.8;
+    const source = mode === "masked" ? "protocol-par" : "coingecko";
+    const unavailable = price == null || mode === "masked";
+    const overload = mode === "overload";
     const derive = vi.spyOn(currentPeg, "deriveCurrentPegObservationMap");
-    const { db, sqlite } = fixtures.open();
-    vi.spyOn(Date, "now").mockReturnValue(1_777_000_100_000);
+    const { db, sqlite } = openAt(now);
     sqlite.prepare("INSERT INTO dex_prices (stablecoin_id, symbol, dex_price_usd, source_pool_count, source_total_tvl, updated_at, price_sources_json) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .run("usdc-circle", "USDC", 0.8, 4, 10_000_000, 1_777_000_090,
-        JSON.stringify({ aggregateObservedAt: 1_777_000_101 - DEX_PRICE_CHECK_FRESHNESS_SEC, sources: [] }));
+      .run("usdc-circle", "USDC", 0.8, 4, 10_000_000, now - 10,
+        JSON.stringify({ aggregateObservedAt: now + 1 - DEX_PRICE_CHECK_FRESHNESS_SEC, sources: [] }));
     const prepare = db.prepare.bind(db);
     const dexRead = vi.spyOn(db, "prepare").mockImplementation((sql) => {
       if (overload && sql.includes("FROM dex_prices")) throw new Error("D1 DB is overloaded: consumed within a 10 second window");
       return prepare(sql);
     });
     const chainPartition = {
-      basis: "onchain-share", observedAt: 1_777_000_000, onchainUsd: 102, ratio: 1.02, admission: "carried",
+      basis: "onchain-share", observedAt: syncStartSec, onchainUsd: 102, ratio: 1.02, admission: "carried",
     } as const;
-    const asset = makePeggedAsset({
-      id: "usdc-circle", pegMechanism: "fiat-backed", price, priceSource: "coingecko",
-      priceConfidence: "single-source", priceObservedAt: 1_777_000_000, priceObservedAtMode: "upstream",
-      agreeSources: ["coingecko"], consensusSources: ["coingecko"],
+    const syncedAt = mode === "stale" ? now - 1 : now;
+    const checks = [{ kind: "jupiter", source: "jupiter", mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      blockId: 42, liquidityUsd: 50000, priceUsd: 0.999, agrees: false, observedAt: now - 20, checkedAt: now, freshnessBudgetSec: 600 } as const];
+    const asset = marketAsset(syncStartSec, 0.8, "usdc-circle", "peggedUSD", {
+      symbol: "USDC", priceSource: source, priceConfidence: "single-source", priceSyncedAt: syncedAt,
+      agreeSources: [source], consensusSources: [source],
       circulating: { peggedUSD: 2_000_000 }, circulatingPrevDay: { peggedUSD: 90 },
-      supplySource: "coingecko-fallback", supplyObservedAt: 1_777_000_050,
+      supplySource: "coingecko-fallback", supplyObservedAt: now - 50,
       chainCirculating: { Ethereum: { chainId: "ethereum", current: 100 } }, chains: ["Ethereum"], chainPartition,
     });
-    await publish({
-      assets: [asset], db, syncStartSec: 1_777_000_100, validationContext: "main",
-    });
+    if (mode === "intake") Object.assign(asset, { priceChecks: checks });
+    else asset[pendingPriceChecks] = { price: 0.8, source, observedAt: syncStartSec, syncedAt, checks };
+    asset.price = price;
+    if (mode === "restamped") asset.priceObservedAt = now;
+    await publish({ assets: [asset], db, syncStartSec: now, validationContext: mode === "fallback" ? mode : "main" });
     dexRead.mockRestore();
     const canonical = JSON.parse((await getCache(db, "stablecoins"))!.value);
     expect(StablecoinListResponseSchema.parse(canonical).peggedAssets[0]).toMatchObject({
       chainPartition, circulating: asset.circulating, circulatingPrevDay: asset.circulatingPrevDay,
       supplySource: asset.supplySource, supplyObservedAt: asset.supplyObservedAt,
     });
-    const companion = await readCompanion(db);
-    expect(JSON.parse(companion.body)).toEqual(canonical);
+    expect(JSON.parse((await readCompanion(db)).body)).toEqual(canonical);
     expect((await loadPreviousStablecoinsById(db)).previousAssetsById.get(asset.id)?.chainPartition).toEqual(chainPartition);
-    const published = canonical.peggedAssets[0];
-    expect(published.currentPeg).toMatchObject({ currentDeviationBps: price == null ? null : -2_000, currentPriceUnavailable: price == null });
+    const [published] = canonical.peggedAssets;
+    const { currentPeg: peg } = published;
+    const { dexPriceCheck, dexPriceCheckExpiresAt } = peg;
+    expect(peg).toMatchObject({ currentDeviationBps: unavailable ? null : -2_000, currentPriceUnavailable: unavailable });
     expect(published.price).toBe(price);
-    expect(published.currentPeg.dexPriceCheckExpiresAt).toBe(price == null || overload ? null : 1_777_000_101);
-    expect(published.currentPeg.dexPriceCheck?.agrees ?? null).toBe(price == null || overload ? null : true);
+    expect(dexPriceCheckExpiresAt).toBe(unavailable || overload ? null : now + 1);
+    expect(dexPriceCheck?.agrees ?? null).toBe(unavailable || overload ? null : true);
     expect(derive).toHaveBeenCalledOnce();
     derive.mockClear();
     const summary = await (await handlePegSummary(db)).json() as { coins: { id: string }[] };
     const summaryCoin = summary.coins.find(({ id }) => id === asset.id);
-    expect(CurrentPegSchema.parse({ ...summaryCoin, dexPriceCheck: published.currentPeg.dexPriceCheck, dexPriceCheckExpiresAt: published.currentPeg.dexPriceCheckExpiresAt })).toEqual(published.currentPeg);
+    expect(CurrentPegSchema.parse({ ...summaryCoin, dexPriceCheck, dexPriceCheckExpiresAt })).toEqual(peg);
     expect(derive).toHaveBeenCalledTimes(2);
     const detail = await (await overlayCanonicalDetail(db, asset.id, Response.json({ price: 1 }))).json();
-    expect(projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(detail))).toMatchObject({ price, currentPeg: published.currentPeg });
+    const live = projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(detail));
+    expect(live).toMatchObject({ price: unavailable ? null : price, currentPeg: peg });
+    for (const row of [published, summaryCoin, live]) {
+      expect(row.priceChecks).toEqual(mode === "main" || mode === "fallback" || overload ? checks : undefined);
+      if (!unavailable) expect(row).toMatchObject({ priceConfidence: "single-source", agreeSources: ["coingecko"], consensusSources: ["coingecko"] });
+    }
   });
 
   it.each(["main", "fallback"] as const)("withholds sFRAX current supply and retained chain quantities at %s publication", async (validationContext) => {
