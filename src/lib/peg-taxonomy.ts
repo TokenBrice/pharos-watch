@@ -251,7 +251,7 @@ export const PRE_LAUNCH_PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = PRE_LAU
     description: count
       ? `${status}Pharos lists ${count} upcoming ${shortLabel} stablecoin${count === 1 ? "" : "s"} (${formatCoinSymbolList(topCoins)}). Follow target dates and issuer milestones.`
       : `${status}Explore the issuers, launch dates and milestones for these ${shortLabel} stablecoins.`,
-    intro: PEG_MARKET_CONTEXT[peg] ?? PEG_INTRO[peg] ?? `These stablecoins target ${PEG_LABELS[peg]}.`,
+    intro: PEG_INTRO[peg] ?? PEG_MARKET_CONTEXT[peg] ?? `These stablecoins target ${PEG_LABELS[peg]}.`,
     topCoins,
     riskSummary: `An issuer can launch before Pharos has reliable price and supply data. The ${shortLabel} market table opens when a project qualifies for live tracking.`,
     filterTag: pegCurrencyToFilterTag(peg),

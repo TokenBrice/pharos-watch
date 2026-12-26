@@ -15,27 +15,14 @@ import {
 } from "@/lib/page-metadata";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { isStablecoinTitleTreatment } from "@/lib/stablecoin-title-cohort";
-import { formatFuzzyDate } from "@/lib/pre-launch";
+import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";
 
-// Cohort membership is frozen in stablecoin-title-cohort.json.
-const TREATMENT_ID = "usdc-circle";
-const CONTROL_ID = "usdt-tether";
-
-function titleOf(coin: StablecoinMeta): string {
-  return buildStablecoinDetailMetadata(coin).title as string;
-}
-
-function descriptionOf(coin: StablecoinMeta): string {
-  return buildStablecoinDetailMetadata(coin).description as string;
-}
-
-function testCoin(overrides: Partial<StablecoinMeta> = {}): StablecoinMeta {
-  return makeStablecoinMeta({ id: CONTROL_ID, symbol: "TSTX", name: "Test Dollar", ...overrides });
-}
-
-function trackedCoin(id: string): StablecoinMeta {
-  return TRACKED_META_BY_ID.get(id)!;
-}
+const TREATMENT_ID = "usdc-circle", CONTROL_ID = "usdt-tether";
+const titleOf = (coin: StablecoinMeta) => buildStablecoinDetailMetadata(coin).title as string;
+const descriptionOf = (coin: StablecoinMeta) => buildStablecoinDetailMetadata(coin).description as string;
+const testCoin = (overrides: Partial<StablecoinMeta> = {}): StablecoinMeta =>
+  makeStablecoinMeta({ id: CONTROL_ID, symbol: "TSTX", name: "Test Dollar", ...overrides });
+const trackedCoin = (id: string): StablecoinMeta => TRACKED_META_BY_ID.get(id)!;
 
 describe("composeDescription", () => {
   it("appends whole sentences in priority order and skips any that do not fit", () => {
@@ -161,38 +148,27 @@ describe("pre-launch metadata", () => {
   });
 
   it("leads with the target and newest dated milestone without inferring dates", () => {
-    const coin = testCoin({
-      status: "pre-launch",
-      oneLiner: "TSTX is Acme's planned dollar stablecoin.",
-      milestones,
-      expectedLaunchDate: "2026-Q4",
-    });
+    const coin = testCoin({ status: "pre-launch", launchPhase: "announced", launchDate: "2026-08-01", oneLiner: "TSTX is Acme's planned dollar stablecoin.", milestones, expectedLaunchDate: "2026-Q4" });
     expect(getLatestDatedMilestoneDate(coin)).toBe("2026-10-05");
     expect(descriptionOf(coin)).toMatch(/^Target launch Q4 2026\. Latest milestone on Oct 5, 2026\. TSTX/);
+    expect(descriptionOf(coin)).not.toContain("Aug");
     expect(descriptionOf(testCoin({ status: "pre-launch", oneLiner: "TSTX is planned." }))).toBe("TSTX is planned.");
   });
 
   it("titles a launched row for status, not launch intent, and drops the target", () => {
-    const launched = testCoin({
-      status: "pre-launch",
-      launchPhase: "launched",
-      launchDate: "2026-10-05",
-      expectedLaunchDate: "2026-Q3",
-      oneLiner: "TSTX is Acme's dollar stablecoin.",
-      milestones,
-    });
+    const launched = testCoin({ status: "pre-launch", launchPhase: "launched", launchDate: "2026-10-05", expectedLaunchDate: "2026-Q3", oneLiner: "TSTX is Acme's dollar stablecoin.", milestones });
     expect(titleOf(launched)).toBe("TSTX Stablecoin (Test Dollar): Status & Tracking");
     expect(descriptionOf(launched)).toMatch(/^Launched Oct 5, 2026\. Tracking pending\. TSTX/);
     expect(descriptionOf(launched)).not.toContain("Q3");
-    expect(descriptionOf(testCoin({ status: "pre-launch", launchPhase: "launched", launchDate: "2026-10-05" })))
-      .not.toContain("pre-launch");
+    expect(descriptionOf(testCoin({ status: "pre-launch", launchPhase: "launched", launchDate: "2026-10-05" }))).not.toContain("pre-launch");
   });
 
   it("keeps launch dates and milestones inside the opening 140 characters", () => {
     for (const coin of TRACKED_STABLECOINS.filter((c) => c.status === "pre-launch")) {
       const opening = descriptionOf(coin).slice(0, 140);
-      if (coin.launchPhase === "launched") expect(opening, coin.id).toMatch(/^Launched .*Tracking pending/);
-      for (const date of [coin.launchDate ?? coin.expectedLaunchDate, getLatestDatedMilestoneDate(coin)]) {
+      const launched = isLaunchedAwaitingData(coin);
+      if (launched) expect(opening, coin.id).toMatch(/^Launched .*Tracking pending/);
+      for (const date of [launched ? coin.launchDate : coin.expectedLaunchDate, getLatestDatedMilestoneDate(coin)]) {
         if (date) expect(opening, coin.id).toContain(formatFuzzyDate(date));
       }
     }
