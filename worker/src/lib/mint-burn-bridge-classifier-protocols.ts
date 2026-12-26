@@ -5,6 +5,7 @@ import {
   type MintBurnBridgeDetectionConfig,
   type MintBurnCcipBridgeDetectionConfig,
   type MintBurnCctpBridgeDetectionConfig,
+  type MintBurnCircleGatewayBridgeDetectionConfig,
   type MintBurnLayerZeroOftBridgeDetectionConfig,
   type MintBurnPaxosPathBridgeDetectionConfig,
   type MintBurnSecuritizeWormholeBridgeDetectionConfig,
@@ -49,6 +50,9 @@ export const BRIDGE_TOPICS = {
   dsTokenIssue: topic("Issue(address,uint256,uint256)"),
   securitizeBridgeSend: topic("DSTokenBridgeSend(uint16,address,bytes32,bytes32,string,uint256)"),
   securitizeBridgeReceive: topic("DSTokenBridgeReceive(uint16,address,bytes32,bytes32,string,uint256)"),
+  gatewayAttestationUsed: topic("AttestationUsed(address,address,bytes32,uint32,bytes32,bytes32,uint256)"),
+  gatewayBurned: topic("GatewayBurned(address,address,bytes32,uint32,bytes32,address,uint256,uint256,uint256,uint256)"),
+  gatewayInsufficientBalance: topic("InsufficientBalance(address,address,uint256,uint256,uint256)"),
 };
 const NTT_SEND_TRANSCEIVER_MESSAGE_DATA = parseAbiParameters(
   "uint16 recipientChain, (bytes32 sourceNttManagerAddress, bytes32 recipientNttManagerAddress, bytes nttManagerPayload, bytes transceiverPayload) message",
@@ -932,6 +936,283 @@ function classifySecuritizeWormhole(
   });
 }
 
+interface ParsedGatewayBurned {
+  token: string;
+  depositor: string;
+  specHash: string;
+  value: bigint;
+  fee: bigint;
+  fromAvailable: bigint;
+  fromWithdrawing: bigint;
+}
+
+interface ParsedGatewayInsufficientBalance {
+  token: string;
+  depositor: string;
+  requested: bigint;
+  available: bigint;
+  withdrawing: bigint;
+}
+
+function parseGatewayBurned(log: Log, gatewayWallet: string): ParsedGatewayBurned | null {
+  if (!isEvent(log, gatewayWallet, BRIDGE_TOPICS.gatewayBurned, 4, 7)) return null;
+  const token = address(log.topics[1]);
+  const depositor = address(log.topics[2]);
+  const specHash = log.topics[3]!;
+  if (!token || !depositor || specHash === ZERO) return null;
+  const data = words(log);
+  if (BigInt(data[0]!) > 0xffffffffn || !address(data[2])) return null;
+  const value = BigInt(data[3]!), fee = BigInt(data[4]!);
+  const fromAvailable = BigInt(data[5]!), fromWithdrawing = BigInt(data[6]!);
+  if (value + fee !== fromAvailable + fromWithdrawing) return null;
+  return { token, depositor, specHash, value, fee, fromAvailable, fromWithdrawing };
+}
+
+function parseGatewayInsufficientBalance(log: Log, gatewayWallet: string): ParsedGatewayInsufficientBalance | null {
+  if (!isEvent(log, gatewayWallet, BRIDGE_TOPICS.gatewayInsufficientBalance, 3, 3)) return null;
+  const token = address(log.topics[1]);
+  const depositor = address(log.topics[2]);
+  if (!token || !depositor) return null;
+  const data = words(log);
+  return { token, depositor, requested: BigInt(data[0]!), available: BigInt(data[1]!), withdrawing: BigInt(data[2]!) };
+}
+
+function insufficientBalanceMatchesBurned(
+  insuff: ParsedGatewayInsufficientBalance,
+  burned: ParsedGatewayBurned,
+): boolean {
+  const deducted = burned.fromAvailable + burned.fromWithdrawing;
+  return insuff.token === burned.token
+    && insuff.depositor === burned.depositor
+    && insuff.available === burned.fromAvailable
+    && insuff.withdrawing === burned.fromWithdrawing
+    && insuff.requested > deducted;
+}
+
+/**
+ * Receipt-bound Circle Gateway (GatewayMinter + GatewayWallet) classifier.
+ * - Mint: exact consecutive triple Mint(gatewayMinter, recipient, value) -> Transfer(0x0, recipient, value)
+ *   -> AttestationUsed(token, recipient, specHash, ..., value) on gatewayMinter with receipt-unique specHash.
+ * - Burn (forward-summing): contiguous GatewayBurned+ (each with receipt-unique specHash and any immediately
+ *   preceding InsufficientBalance bound by token, depositor, balance components and requested > deducted)
+ *   on gatewayWallet for token -> Transfer(gatewayWallet, feeRecipient, sum(fee)) (always required, including 0)
+ *   -> Burn(gatewayWallet, sum(value)) -> Transfer(gatewayWallet, 0x0, sum(value)).
+ *   Broken batch state carries through wallet settlement and resets only after a complete, valid settlement.
+ */
+function classifyCircleGateway(
+  rows: MintBurnBridgeClassifiableRow[],
+  logs: Log[],
+  detection: MintBurnCircleGatewayBridgeDetectionConfig,
+  used: Set<Log>,
+  unprovenTransfers: Set<Log>,
+): void {
+  const tokenAddress = detection.tokenAddress.toLowerCase();
+  const gatewayMinter = detection.gatewayMinterAddress.toLowerCase();
+  const gatewayWallet = detection.gatewayWalletAddress.toLowerCase();
+  const minterWord = addressWord(gatewayMinter);
+  const walletWord = addressWord(gatewayWallet);
+
+  const minterSpecHashCounts = new Map<string, number>();
+  const walletSpecHashCounts = new Map<string, number>();
+  for (const log of logs) {
+    if (log.address === gatewayMinter && log.topics[0] === BRIDGE_TOPICS.gatewayAttestationUsed && log.topics.length >= 4) {
+      const hash = log.topics[3]!;
+      minterSpecHashCounts.set(hash, (minterSpecHashCounts.get(hash) ?? 0) + 1);
+    } else if (log.address === gatewayWallet && log.topics[0] === BRIDGE_TOPICS.gatewayBurned && log.topics.length >= 4) {
+      const hash = log.topics[3]!;
+      walletSpecHashCounts.set(hash, (walletSpecHashCounts.get(hash) ?? 0) + 1);
+    }
+  }
+
+  let walletBatch: {
+    logs: Log[];
+    burnSum: bigint;
+    feeSum: bigint;
+    expectedLogIndex: number;
+    pendingInsuff: ParsedGatewayInsufficientBalance | null;
+    hasBurned: boolean;
+    valid: boolean;
+  } | null = null;
+
+  for (let pos = 0; pos < logs.length; pos++) {
+    const event = logs[pos]!;
+    if (used.has(event)) {
+      if (walletBatch) {
+        walletBatch.valid = false;
+        walletBatch.pendingInsuff = null;
+      }
+      continue;
+    }
+
+    if (event.address === gatewayMinter && event.topics[0] === BRIDGE_TOPICS.gatewayAttestationUsed) {
+      if (walletBatch) {
+        walletBatch.valid = false;
+        walletBatch.pendingInsuff = null;
+      }
+      const prev1 = logs[pos - 1];
+      const prev2 = logs[pos - 2];
+      const validShape = isEvent(event, gatewayMinter, BRIDGE_TOPICS.gatewayAttestationUsed, 4, 4);
+      if (!validShape) {
+        if (prev1 && !used.has(prev1) && isEvent(prev1, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1) && prev1.topics[1] === ZERO) {
+          unprovenTransfers.add(prev1);
+        }
+        continue;
+      }
+      if (address(event.topics[1]) !== tokenAddress) continue;
+      const recipient = address(event.topics[2]);
+      const specHash = event.topics[3]!;
+      const data = words(event);
+      const valueWord = data[3]!;
+      const value = BigInt(valueWord);
+      const headerValid = recipient != null && specHash !== ZERO
+        && minterSpecHashCounts.get(specHash) === 1
+        && BigInt(data[0]!) <= 0xffffffffn && value > 0n;
+      const recipientWord = event.topics[2]!;
+
+      const tripleValid = headerValid
+        && prev2 != null && prev1 != null && !used.has(prev2) && !used.has(prev1)
+        && Number(prev2.logIndex) + 1 === Number(prev1.logIndex)
+        && Number(prev1.logIndex) + 1 === Number(event.logIndex)
+        && isEvent(prev2, tokenAddress, BRIDGE_TOPICS.mint, 3, 1)
+        && prev2.topics[1] === minterWord && prev2.topics[2] === recipientWord && prev2.data === valueWord
+        && isEvent(prev1, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+        && prev1.topics[1] === ZERO && prev1.topics[2] === recipientWord && prev1.data === valueWord;
+
+      if (tripleValid) {
+        used.add(prev2);
+        used.add(event);
+        markTransfer(rows, prev1, used);
+      } else {
+        if (prev1 && !used.has(prev1) && isEvent(prev1, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1) && prev1.topics[1] === ZERO) {
+          unprovenTransfers.add(prev1);
+        }
+        if (recipient) {
+          const matchingMint = matchTransfer(logs, used, tokenAddress, event, ZERO, recipientWord, valueWord);
+          if (matchingMint) unprovenTransfers.add(matchingMint);
+        }
+      }
+      continue;
+    }
+
+    const eventIndex = Number(event.logIndex);
+    const isWalletInsuff = event.address === gatewayWallet && event.topics[0] === BRIDGE_TOPICS.gatewayInsufficientBalance;
+    const isWalletBurned = event.address === gatewayWallet && event.topics[0] === BRIDGE_TOPICS.gatewayBurned;
+
+    if (walletBatch == null) {
+      if (isWalletInsuff) {
+        const insuff = parseGatewayInsufficientBalance(event, gatewayWallet);
+        if (insuff != null && insuff.token !== tokenAddress) {
+          const next = logs[pos + 1];
+          const nextBurned = next && !used.has(next) && Number(next.logIndex) === eventIndex + 1
+            ? parseGatewayBurned(next, gatewayWallet)
+            : null;
+          if (nextBurned && insufficientBalanceMatchesBurned(insuff, nextBurned)) continue;
+          walletBatch = {
+            logs: [event], burnSum: 0n, feeSum: 0n, expectedLogIndex: eventIndex + 1,
+            pendingInsuff: null, hasBurned: false, valid: false,
+          };
+          continue;
+        }
+        walletBatch = {
+          logs: [event], burnSum: 0n, feeSum: 0n, expectedLogIndex: eventIndex + 1,
+          pendingInsuff: insuff, hasBurned: false, valid: insuff != null,
+        };
+      } else if (isWalletBurned) {
+        const burned = parseGatewayBurned(event, gatewayWallet);
+        if (burned != null && burned.token !== tokenAddress) continue;
+        const valid = burned != null && walletSpecHashCounts.get(burned.specHash) === 1;
+        walletBatch = {
+          logs: [event],
+          burnSum: valid ? burned.value : 0n,
+          feeSum: valid ? burned.fee : 0n,
+          expectedLogIndex: eventIndex + 1,
+          pendingInsuff: null,
+          hasBurned: true,
+          valid,
+        };
+      }
+      continue;
+    }
+
+    if (eventIndex !== walletBatch.expectedLogIndex) {
+      walletBatch.valid = false;
+      walletBatch.pendingInsuff = null;
+    }
+
+    if (isWalletInsuff) {
+      if (walletBatch.pendingInsuff != null) {
+        walletBatch.valid = false;
+        walletBatch.pendingInsuff = null;
+      } else if (walletBatch.valid) {
+        const insuff = parseGatewayInsufficientBalance(event, gatewayWallet);
+        if (insuff != null && insuff.token === tokenAddress) {
+          walletBatch.pendingInsuff = insuff;
+        } else {
+          walletBatch.valid = false;
+          walletBatch.pendingInsuff = null;
+        }
+      }
+      walletBatch.logs.push(event);
+      walletBatch.expectedLogIndex = eventIndex + 1;
+      continue;
+    }
+
+    if (isWalletBurned) {
+      if (walletBatch.valid) {
+        const burned = parseGatewayBurned(event, gatewayWallet);
+        const matchesInsuff = walletBatch.pendingInsuff == null
+          || (burned != null && insufficientBalanceMatchesBurned(walletBatch.pendingInsuff, burned));
+        if (burned != null && burned.token === tokenAddress && walletSpecHashCounts.get(burned.specHash) === 1 && matchesInsuff) {
+          walletBatch.burnSum += burned.value;
+          walletBatch.feeSum += burned.fee;
+          walletBatch.pendingInsuff = null;
+          walletBatch.hasBurned = true;
+        } else {
+          walletBatch.valid = false;
+          walletBatch.pendingInsuff = null;
+        }
+      }
+      walletBatch.logs.push(event);
+      walletBatch.expectedLogIndex = eventIndex + 1;
+      continue;
+    }
+
+    const burnEvent = logs[pos + 1];
+    const burnTransfer = logs[pos + 2];
+    const validSettlement = walletBatch.valid && walletBatch.hasBurned && walletBatch.pendingInsuff == null
+      && walletBatch.burnSum > 0n
+      && isEvent(event, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+      && event.topics[1] === walletWord
+      && address(event.topics[2]) != null && event.topics[2] !== ZERO
+      && BigInt(event.data) === walletBatch.feeSum
+      && burnEvent != null && !used.has(burnEvent)
+      && Number(burnEvent.logIndex) === eventIndex + 1
+      && isEvent(burnEvent, tokenAddress, BRIDGE_TOPICS.burn, 2, 1)
+      && burnEvent.topics[1] === walletWord && BigInt(burnEvent.data) === walletBatch.burnSum
+      && burnTransfer != null && !used.has(burnTransfer)
+      && Number(burnTransfer.logIndex) === eventIndex + 2
+      && isEvent(burnTransfer, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+      && burnTransfer.topics[1] === walletWord && burnTransfer.topics[2] === ZERO
+      && BigInt(burnTransfer.data) === walletBatch.burnSum;
+
+    if (validSettlement) {
+      for (const groupLog of walletBatch.logs) used.add(groupLog);
+      used.add(event);
+      used.add(burnEvent!);
+      markTransfer(rows, burnTransfer!, used);
+      pos += 2;
+      walletBatch = null;
+    } else {
+      walletBatch.valid = false;
+      walletBatch.pendingInsuff = null;
+      if (isEvent(event, tokenAddress, BRIDGE_TOPICS.transfer, 3, 1)
+        && event.topics[1] === walletWord && event.topics[2] === ZERO) {
+        unprovenTransfers.add(event);
+      }
+    }
+  }
+}
+
 function knownBridgeAddressesFor(detection: MintBurnBridgeDetectionConfig): string[] {
   switch (detection.protocol) {
     case "ccip":
@@ -946,6 +1227,8 @@ function knownBridgeAddressesFor(detection: MintBurnBridgeDetectionConfig): stri
       return [detection.messengerAddress, ...detection.knownBridgePoolAddresses];
     case "securitize-wormhole":
       return [...detection.bridgeAddresses, ...detection.knownBridgePoolAddresses];
+    case "circle-gateway":
+      return [detection.gatewayMinterAddress, detection.gatewayWalletAddress, ...detection.knownBridgePoolAddresses];
   }
 }
 
@@ -1007,6 +1290,9 @@ export function classifyCompositeBridge(
           break;
         case "securitize-wormhole":
           classifySecuritizeWormhole(txRows, logs, detection, used, unprovenBridgeTransfers);
+          break;
+        case "circle-gateway":
+          classifyCircleGateway(txRows, logs, detection, used, unprovenBridgeTransfers);
           break;
       }
     }
