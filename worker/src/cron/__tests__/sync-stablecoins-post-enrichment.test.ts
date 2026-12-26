@@ -229,6 +229,7 @@ describe("runPostEnrichmentPricePipeline", () => {
       });
       const recovered = list("alusdb-alchemix");
       const rejected: [PeggedAsset, number, number?][] = [
+        [list("fpi-frax"), 0.9988], // A frozen contract quote cannot veto the active recovery at this price.
         [list("rcusd-r25"), 0.9987, 1801], [list("rusd-reservoir"), 0.98],
         [list("usdso-somnia"), 1], [list("usdnr-nerona"), 0.99987355779],
         [list("itry-brix", "peggedTRY", 0.0195), 0.01951], [list("iusd-indigo-protocol"), 0.9995],
@@ -251,7 +252,7 @@ describe("runPostEnrichmentPricePipeline", () => {
         priceSource: "defillama-contract", priceConfidence: "fallback", priceObservedAtMode: "upstream",
         agreeSources: ["defillama-contract"], consensusSources: ["defillama-contract"] });
       expect(fillResult).toMatchObject({ priceCacheEntries: [], priceObservationEffectiveness: { publication: {
-        alreadyPriced: 1, assetAbsent: 0, policyRejected: 8, selected: 3, notNeededAfterSelection: 0,
+        alreadyPriced: 1, assetAbsent: 0, policyRejected: 9, selected: 3, notNeededAfterSelection: 0,
       } } });
     } finally {
       guard.mockRestore();
@@ -340,7 +341,7 @@ describe("runPostEnrichmentPricePipeline", () => {
     const incumbent = stored();
 
     const result = await runPostEnrichmentPricePipeline({
-      ...pipelineInput(asset, db),
+      ...pipelineInput(asset, db), assets: [asset, makeAsset({ frozen: true })],
       validationReferences: undefined,
     }, "");
 
@@ -354,12 +355,9 @@ describe("runPostEnrichmentPricePipeline", () => {
     expect(stored()).toEqual(incumbent);
   });
 
-  it("keeps a severe USX fallback when same-run CoinGecko and DexScreener quotes corroborate it", async () => {
+  it("keeps a severe fallback when same-run CoinGecko and DexScreener quotes corroborate it", async () => {
     const asset = makeAsset({
-      id: "usx-dforce",
-      name: "dForce USD",
-      symbol: "USX",
-      geckoId: "token-dforce-usd",
+      id: "fixture-usd", name: "Fixture", symbol: "FIX", geckoId: undefined,
       pegType: "peggedUSD",
       price: 0.3904,
       priceSource: "dexscreener-exact",
@@ -368,7 +366,7 @@ describe("runPostEnrichmentPricePipeline", () => {
       agreeSources: ["dexscreener-exact"],
     });
     const primaryPriceResults = new Map<string, PrimaryPriceResult>([
-      ["usx-dforce", {
+      [asset.id, {
         price: 0.390247,
         source: "coingecko",
         selectedSource: "coingecko",

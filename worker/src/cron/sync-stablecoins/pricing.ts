@@ -8,7 +8,7 @@ import {
   type PriceValidationContext,
   type PriceValidationReferences,
 } from "../../lib/price-validation";
-import { recordRejectedQuote, type RejectedSevereQuote, type PeggedAsset, type PrimaryPriceResult } from "./enrich-prices-shared";
+import { isFrozenAsset, recordRejectedQuote, type RejectedSevereQuote, type PeggedAsset, type PrimaryPriceResult } from "./enrich-prices-shared";
 import { assetPriceObservationClock, clearPriceMetadata, stampPriceMetadata, validateAssetPricingSourceFreshness } from "./shared";
 import { classifyPrimaryDepegTrust } from "../../lib/depeg-trust-policy";
 import { getPricingSourceRegistryEntry, isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
@@ -144,6 +144,7 @@ export function createValidationContextResolver(): ValidationContextResolver {
 export function buildDlListPrices(assets: PeggedAsset[]): Map<string, DlListQuote> {
   const dlListPrices = new Map<string, DlListQuote>();
   for (const asset of assets) {
+    if (isFrozenAsset(asset)) continue;
     if (
       asset.supplySource !== "coingecko-fallback" &&
       (asset.priceSource == null || asset.priceSource === "defillama" || asset.priceSource === "defillama-list") &&
@@ -431,6 +432,7 @@ export function prevalidatePrices(input: {
   } = input;
 
   for (const asset of assets) {
+    if (isFrozenAsset(asset)) continue;
     if (asset.price == null || typeof asset.price !== "number" || asset.price === 0) continue;
     const candidatePrices = getPrimaryCandidatePricesForCurrentAsset(asset, primaryPriceResults);
     const decision = validatePublishedAssetPrice({
@@ -488,6 +490,8 @@ export function applyConsensusResults(input: {
   } = input;
 
   for (const asset of assets) {
+    if (!asset.supplySource) asset.supplySource = "defillama";
+    if (isFrozenAsset(asset)) continue;
     const primaryPriceResult = primaryPriceResults.get(asset.id);
 
     if (!primaryPriceResult) {
@@ -524,10 +528,6 @@ export function applyConsensusResults(input: {
           stampExistingSingleSource(asset, syncStartSec);
         }
       }
-    }
-
-    if (!asset.supplySource) {
-      asset.supplySource = "defillama";
     }
   }
 }
@@ -611,6 +611,7 @@ export function applyProtocolPriceOverrides(input: {
   const assessmentAtSec = Math.floor(Date.now() / 1000);
   let appliedCount = 0;
   for (const asset of assets) {
+    if (isFrozenAsset(asset)) continue;
     const override = overrides.get(asset.id);
     delete asset.nominalPriceReference;
     if (hasCurrentAssetPrice(asset) && !isObservedPrice(asset)) clearPriceMetadata(asset);
@@ -707,6 +708,7 @@ export function applyProtocolPriceOverrides(input: {
 export function settleNominalPriceReferences(assets: PeggedAsset[], syncStartSec: number, references?: PriceValidationReferences): void {
   const assessmentAtSec = Math.floor(Date.now() / 1000);
   for (const asset of assets) {
+    if (isFrozenAsset(asset)) continue;
     if (asset.priceSource === "mento-broker" && protocolParProvider.matches(asset.id) &&
       !hasFreshMentoBrokerQuote(asset, assessmentAtSec, references)) clearPriceMetadata(asset);
     const reference = asset.nominalPriceReference;

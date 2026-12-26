@@ -131,9 +131,7 @@ export async function runFallbackIntakePhase(
     );
     return buildInsufficientFallbackResult(coingeckoAssets.length);
   }
-  // Frozen coins are absent from every upstream list, so the outage publication
-  // injects their captured DefiLlama rows exactly as the primary intake does:
-  // merge before structural admission, then normalize the provider buckets.
+  // As in primary intake, merge archives before structural admission and chain normalization.
   const { validAssets } = filterStructurallyValidAssets(
     mergeFrozenSnapshots(coingeckoAssets, FROZEN_SNAPSHOTS, input.syncStartSec),
   );

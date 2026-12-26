@@ -304,7 +304,7 @@ describe("enrichMissingPrices", () => {
 
   it.each([
     ["allowlisted", "dllr-sovryn", "DLLR", "sovryn-dollar", 0.998, true],
-    ["unallowlisted", "usx-dforce", "USX", "token-dforce-usd", 0.414, false],
+    ["unallowlisted", "usdc-circle", "USDC", "usd-coin", 0.998, false],
   ])("handles %s low-volume CoinGecko fallback", async (_label, id, symbol, geckoId, usd, allowed) => {
     const observedAt = Math.floor(Date.now() / 1000) - 3600;
     const assets = [makePeggedAsset({ id, name: symbol, symbol, price: null, priceSource: "defillama", geckoId, circulating: { peggedUSD: 2_000_000 } })];

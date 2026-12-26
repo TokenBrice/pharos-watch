@@ -31,8 +31,8 @@ describe("runSharedPriceCompletion authoritative repair", () => {
   });
 
   it("re-resolves local authoritative dependencies after fallback without repeating RPC providers", async () => {
-    authoritativeMocks.fetch.mockResolvedValueOnce(new Map([["usdn-noble", { price: 0.9998, source: "protocol-redeem", confidence: "high", observedAt: 1_800_000_000, observedAtMode: "local_fetch" }]]));
-    const asset: PeggedAsset = { id: "usdn-noble", name: "Noble Dollar", symbol: "USDN", pegType: "peggedUSD", price: null };
+    authoritativeMocks.fetch.mockResolvedValueOnce(new Map([["wm-m0", { price: 0.9998, source: "protocol-redeem", confidence: "high", observedAt: 1_800_000_000, observedAtMode: "local_fetch" }]]));
+    const asset: PeggedAsset = { id: "wm-m0", name: "Wrapped M", symbol: "wM", pegType: "peggedUSD", price: null };
     const chainRpcs = new Map();
     const initialOverrides = new Map();
     const result = await runSharedPriceCompletion({
@@ -63,18 +63,23 @@ describe("runSharedPriceCompletion authoritative repair", () => {
     expect(asset).toMatchObject({ price: 1, priceSource: "cached", priceConfidence: "fallback", priceObservedAt: now - 30 });
   });
 
-  it("publishes a clockless MONEY cache row with only its collection clock", async () => {
+  it("replays a clockless quote with its collection clock but skips frozen FPI", async () => {
     const { db, sqlite } = createLatestSchemaSqlite();
     try {
       const now = Math.floor(Date.now() / 1000);
-      const asset: PeggedAsset = { id: "money-defi-money", name: "MONEY", symbol: "MONEY", pegType: "peggedUSD", price: null };
-      await savePriceCache(db, [{ id: asset.id, price: 0.998, source: "coingecko-low-volume", confidence: "fallback",
-        observedAt: null, observedAtMode: "unknown", syncedAt: now - 60 }]);
-      const result = await runSharedPriceCompletion({ assets: [asset], db, syncStartSec: now,
+      const asset: PeggedAsset = { id: "dllr-sovryn", name: "Sovryn Dollar", symbol: "DLLR", pegType: "peggedUSD", price: null };
+      const fpi: PeggedAsset = { id: "fpi-frax", name: "Frax Price Index", symbol: "FPI", pegType: "peggedVAR", price: null };
+      await savePriceCache(db, [
+        { id: fpi.id, price: 5.87, source: "coingecko", observedAt: now, observedAtMode: "upstream", syncedAt: now },
+        { id: asset.id, price: 0.998, source: "coingecko-low-volume", confidence: "fallback",
+          observedAt: null, observedAtMode: "unknown", syncedAt: now - 60 },
+      ]);
+      const result = await runSharedPriceCompletion({ assets: [asset, fpi], db, syncStartSec: now,
         validationContexts: createValidationContextResolver(), authoritativeOverrides: new Map(),
         authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: await getPriceCache(db),
       }, "");
       expect(result).toMatchObject({ cachedFallbackCount: 1 });
+      expect(fpi.price).toBeNull();
       expect(asset).toMatchObject({ price: 0.998, priceObservedAt: null, priceUpdatedAt: null, priceSyncedAt: now - 60 });
     } finally {
       sqlite.close();
@@ -104,8 +109,8 @@ describe("runSharedPriceCompletion authoritative repair", () => {
     else expect(asset.price).toBeNull();
   });
 
-  it("withholds an uncorroborated AZND Curve exact-pool override", async () => {
-    const asset: PeggedAsset = { id: "aznd-mu-digital", name: "Anzen USDz NZD", symbol: "AZND", pegType: "peggedUSD", price: null };
+  it("withholds an uncorroborated Curve exact-pool override", async () => {
+    const asset: PeggedAsset = { id: "fixture-usd", name: "Fixture", symbol: "FIX", pegType: "peggedUSD", price: null };
     const result = await runSharedPriceCompletion({
       assets: [asset], db: mockD1([]), syncStartSec: 1_800_000_000, validationContexts: createValidationContextResolver(),
       authoritativeOverrides: new Map([[asset.id, { price: 0.194, source: "curve-thin-onchain", confidence: "fallback", observedAt: 1_799_999_940, observedAtMode: "upstream" }]]),
