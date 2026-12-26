@@ -316,6 +316,8 @@ describe("stablecoin detail view-model builder", () => {
     expect(read().dexPriceCheck).toBeNull();
     delete summary.currentPeg;
     match(read(), { deviationBps: 0, consensusSources: [], agreeSources: [], priceUnusable: false });
+    delete legacy.consensusSources;
+    expect(read().consensusSources).toBeNull();
     summary.priceChecks = [{ kind: "jupiter", source: "jupiter", mint: "1".repeat(32), blockId: 1, liquidityUsd: 1e6,
       priceUsd: 0.8, agrees: true, observedAt: T0, checkedAt: T0, freshnessBudgetSec: 60 }];
     const vm = ready({ id: USDC, asset: summary, queries: { pegSummary: pegQ([legacy]) } });

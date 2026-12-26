@@ -40,7 +40,7 @@ const matrix = (ov?: MatrixInputOverrides) => buildCoverageMatrixModel(makeMatri
 const cards = (...list: ReturnType<typeof makeReportCardsV9Response>["cards"]) => makeReportCardsV9Response({ cards: list });
 const assets = (...peggedAssets: NonNullable<DeepPartial<QueryPayload<"stablecoins">>["peggedAssets"]>) => ({ peggedAssets });
 const usdAsset = (id: string, peggedUSD: number) => ({ id, circulating: { peggedUSD } });
-const usdcAsset = (peggedUSD: number) => ({ ...usdAsset(USDC, peggedUSD), name: "USD Coin", symbol: "USDC" });
+const usdcAsset = (peggedUSD: number) => usdAsset(USDC, peggedUSD);
 const usdcSources = () => ({ id: USDC, consensusSources: ["CoinGecko", "DefiLlama", "Pyth"] });
 const usdcCoverage = () => ({
   dexLiquidity: { [USDC]: { coverageClass: "primary" as const } },
@@ -114,7 +114,7 @@ describe("buildCoverageMatrixModel", () => {
 
   it("uses reviewed FreezeWatch status before stale V9 freeze exposure", () => {
     const model = matrix({
-      stablecoins: { peggedAssets: [{ id: LUSD, name: "Liquity USD", symbol: "LUSD", circulating: { peggedUSD: 1_000 } }] },
+      stablecoins: assets(usdAsset(LUSD, 1_000)),
       reportCards: cards(makeV9Card({ id: LUSD, accessPosture: { ...makeV9Card().accessPosture, freezeExposure: "possible" } })),
       activeStablecoins: tracked(LUSD),
     });
@@ -166,7 +166,7 @@ describe("buildCoverageMatrixModel", () => {
 
   it("selects widest/narrowest/mostConcentrated features consistently with featureSummaries", () => {
     const model = matrix({
-      stablecoins: assets(usdcAsset(5_000), { id: DAI, name: "Dai", symbol: "DAI", circulating: { peggedUSD: 2_000 } }, { id: USDT, name: "Tether", symbol: "USDT", circulating: { peggedUSD: 1_000 } }),
+      stablecoins: assets(usdcAsset(5_000), usdAsset(DAI, 2_000), usdAsset(USDT, 1_000)),
       pegSummary: { summary: {}, coins: [{ ...usdcSources(), priceConfidence: "high" }, { id: DAI, consensusSources: ["CoinGecko"], priceConfidence: "low" }] },
       ...usdcCoverage(), activeStablecoins: tracked(USDC, DAI, USDT),
     });
@@ -198,7 +198,7 @@ describe("buildCoverageMatrixModel", () => {
 
   it("marks redemption coverage as Data n/a when the redemption feed is unavailable", () => {
     const error = new Error("redemption feed unavailable");
-    const model = matrix({ stablecoins: assets(usdcAsset(1_000)), reportCards: { cards: [], dependencyGraph: { edges: [] } }, errors: { redemptionBackstops: error }, activeStablecoins: tracked(USDC) });
+    const model = matrix({ stablecoins: assets(usdcAsset(1_000)), reportCards: cards(), errors: { redemptionBackstops: error }, activeStablecoins: tracked(USDC) });
     expect(model.rows[0].statuses.redemption).toMatchObject({ kind: "data-unavailable", label: "Data n/a", available: false });
     expect([model.unavailableFeatures, feat(model, "redemption")?.coveragePct, model.isInitialDataLoading]).toEqual([["redemption"], null, false]);
     expect(model.narrowestFeature?.feature.key).not.toBe("redemption");
@@ -210,7 +210,7 @@ describe("buildCoverageMatrixModel", () => {
     const model = matrix({
       stablecoins: assets(usdcAsset(1_000)),
       redemptionBackstops: { coins: { [USDC]: { stablecoinId: USDC, resolutionState: "resolved", routeStatus: "paused", routeStatusReason: detail, routeFamily: "offchain-issuer", modelConfidence: "medium", capacitySemantics: "immediate-bounded", score: 65 } } },
-      reportCards: { cards: [], dependencyGraph: { edges: [] } }, activeStablecoins: tracked(USDC),
+      reportCards: cards(), activeStablecoins: tracked(USDC),
     });
     expect(model.rows[0].statuses.redemption).toMatchObject({ kind: "impaired", label: "Impaired", available: false, detail });
     const rs = feat(model, "redemption");
@@ -218,14 +218,32 @@ describe("buildCoverageMatrixModel", () => {
     expect(rs?.breakdown.find((i) => i.key === "impaired")).toMatchObject({ label: "impaired", count: 1 });
   });
 
+  const cg = "coingecko", pair = [cg, "jupiter"];
+  const checked = {
+    price: 1, priceSource: cg, consensusSources: [cg], agreeSources: [cg],
+    priceChecks: [{ kind: "jupiter" as const, source: "jupiter" as const, mint: "m", blockId: 1, liquidityUsd: 1e6,
+      priceUsd: 1, observedAt: 9, checkedAt: 10, freshnessBudgetSec: 60, agrees: true }],
+  };
+  const pricing = (quote: DeepPartial<QueryPayload<"pegSummary">["coins"][number]>) =>
+    matrix({ activeStablecoins: tracked(USDC), stablecoins: assets(usdAsset(USDC, 100)), pegSummary: { coins: [{ id: USDC, ...quote }] } });
+
   it.each([
-    { sources: undefined, total: 0, below: 0, exactTwo: 0, atTarget: 0, pct: null },
-    { sources: [], total: 1, below: 1, exactTwo: 0, atTarget: 0, pct: 0 },
-    { sources: ["CoinGecko", "DefiLlama"], total: 1, below: 1, exactTwo: 1, atTarget: 0, pct: 0 },
-    { sources: ["CoinGecko", "DefiLlama", "Pyth"], total: 1, below: 0, exactTwo: 0, atTarget: 1, pct: 100 },
-  ])("counts source depth only when observed: $sources", ({ sources, total, below, exactTwo, atTarget, pct }) => {
-    const model = matrix({ activeStablecoins: tracked(USDC), stablecoins: assets(usdAsset(USDC, 100)), pegSummary: { coins: [{ id: USDC, consensusSources: sources }] } });
-    expect(model.sourceDepthProgress).toMatchObject({ totalCount: total, belowTargetCount: below, exactTwoCount: exactTwo, atTargetCount: atTarget, atTargetPct: pct, atTargetMcapPct: pct });
+    [{}, undefined], [{ consensusSources: [] }, 0], [{ consensusSources: pair }, 2], [usdcSources(), 3],
+    [checked, 2], [{ ...checked, price: null }, 1], [{ ...checked, consensusSources: [...pair, cg] }, 2], [{ ...checked, consensusSources: undefined }, undefined],
+    [{ ...checked, priceSyncedAt: 11 }, 1], [{ ...checked, priceSource: "cached" }, 1], [{ ...checked, priceSource: "protocol-par" }, 1],
+  ])("measures distinct sources for %o", (quote, depth) => {
+    const model = pricing(quote), total = Number(depth != null), target = Number(depth === 3);
+    const pct = total ? target * 100 : null;
+    expect(model.rows[0].statuses.price.sourceCount).toBe(depth);
+    expect(model.sourceDepthProgress).toMatchObject({ totalCount: total, belowTargetCount: total - target, exactTwoCount: Number(depth === 2), atTargetCount: target, atTargetPct: pct, atTargetMcapPct: pct });
+  });
+
+  it("keeps market checks out of family votes", () => {
+    const model = pricing({ ...checked, priceConfidence: "single-source" });
+    expect(model.pricingSources).toEqual(pair.map((name) => ({ name, count: 1 })));
+    expect(model.rows[0].statuses.price).toMatchObject({ priceConfidence: "single-source", sourceNames: pair, marketCheckNames: ["jupiter"] });
+    expect(model.sourceDepthProgress).toMatchObject({ atLeastTwoCount: 1, agreementCount: 0, agreementObservedCount: 1 });
+    expect(pricing({ ...checked, agreeSources: pair }).sourceDepthProgress.agreementObservedCount).toBe(0);
   });
 
   it("cannot name a cap-skew winner without any observed cap shares", () => {
@@ -277,7 +295,8 @@ describe("buildCoverageMatrixModel", () => {
   });
 
   it("treats a flagged current-price failure as uncovered at zero source depth", () => {
-    const model = matrix({ activeStablecoins: tracked(USDC), stablecoins: assets(usdAsset(USDC, 100)), pegSummary: { coins: [{ id: USDC, consensusSources: ["a", "b", "c"], currentPriceUnavailable: true }] } });
+    const model = pricing({ ...checked, ...usdcSources(), currentPriceUnavailable: true });
+    expect(model.pricingSources).toEqual([]);
     expect(model.rows[0].statuses.price).toMatchObject({ kind: "missing", available: false, detail: "No observed market price is available for this asset." });
     expect(model.rows[0].statuses.price.sourceCount).toBeUndefined();
     expect(model.sourceDepthProgress).toMatchObject({ totalCount: 1, atTargetCount: 0, belowTargetCount: 1, atTargetPct: 0, atTargetMcapPct: 0 });

@@ -24,6 +24,7 @@ import {
   type CoverageMatrixFilterKey,
   type CoverageMatrixSortKey,
 } from "@/components/coverage/coverage-matrix-controls";
+import { SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
 import { cn } from "@/lib/utils";
 import { CoverageBadge } from "@/components/coverage/coverage-badge";
 import { CoverageCoinIdentity } from "@/components/coverage/coverage-coin-identity";
@@ -133,7 +134,7 @@ export function CoverageFeatureSnapshotCard({
           <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
             <FeatureSnapshotInsight
               label="Source target"
-              title="3+ candidates"
+              title={`${SOURCE_DEPTH_TARGET}+ observed sources`}
               detail={
                 <>
                   <span className="text-foreground">
@@ -262,7 +263,7 @@ export function CoveragePricingSourcesCard({
           Where Pharos gets its prices
         </CardTitle>
         <CardDescription className="max-w-3xl leading-relaxed">
-          Counts show how many coins each provider quotes. Candidate prices can disagree.
+          Each provider counts once per coin, whether it supplied a price candidate or a market check. Checks never set the price.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-0">

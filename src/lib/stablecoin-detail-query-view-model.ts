@@ -180,12 +180,8 @@ export function buildDetailPegPriceSnapshot(
     pegScoreResult,
     // Legacy archives have no active peg row; unread provenance stays null.
     // A present publication's empty lists never borrow sibling sources.
-    consensusSources: evidence
-      ? (evidence.consensusSources ?? [])
-      : (summaryData?.consensusSources ?? null),
-    agreeSources: evidence
-      ? (evidence.agreeSources ?? [])
-      : (summaryData?.agreeSources ?? null),
+    consensusSources: (evidence ?? summaryData)?.consensusSources ?? null,
+    agreeSources: (evidence ?? summaryData)?.agreeSources ?? null,
     dexPriceCheck: evidence?.dexPriceCheck ?? null,
     priceUnusable: currentPeg?.currentPriceUnavailable === true
       || currentPeg?.primaryTrust === "unusable"

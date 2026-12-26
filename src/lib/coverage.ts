@@ -6,6 +6,7 @@ import {
 } from "@shared/lib/classification";
 import type { BlacklistStatus } from "@shared/lib/report-card-blacklist-matchers";
 import { COVERAGE_FEATURE_MODULES as modules } from "@/lib/coverage-feature-modules";
+import { SOURCE_DEPTH_TARGET, type PriceSourceQuote } from "@/lib/price-source-depth";
 import { DATA_UNAVAILABLE_KIND } from "@/lib/coverage/shared";
 import { COVERAGE_FEATURES } from "@/lib/coverage-features";
 import type {
@@ -72,10 +73,7 @@ interface BuildCoverageRowInput {
   /** False when the market cap was never observed; `marketCapUsd` then carries a 0 placeholder. */
   marketCapAvailable?: boolean;
   hasPegCoverage: boolean;
-  consensusSources?: string[];
-  priceConfidence?: string;
-  /** True when the peg-summary row publishes no usable current market price. */
-  currentPriceUnavailable?: boolean;
+  pegQuote?: PriceSourceQuote;
   safetyScore: number | null | undefined;
   safetyRatingStatus: SafetyScoreV9CurrentCard["ratingStatus"] | null | undefined;
   safetyReasonCodes?: readonly string[];
@@ -186,7 +184,7 @@ function countAvailableFeatures(
 
 function isHeadlineFeatureCovered(featureKey: CoverageFeatureKey, status: CoverageStatus): boolean {
   if (featureKey === "price") {
-    return (status.sourceCount ?? 0) >= 3;
+    return (status.sourceCount ?? 0) >= SOURCE_DEPTH_TARGET;
   }
   if (featureKey === "reserves") {
     return status.kind === "live";
@@ -207,9 +205,7 @@ export function buildCoverageRow({
   marketCapUsd,
   marketCapAvailable = true,
   hasPegCoverage,
-  consensusSources,
-  priceConfidence,
-  currentPriceUnavailable,
+  pegQuote,
   safetyScore,
   safetyRatingStatus,
   safetyReasonCodes,
@@ -225,7 +221,7 @@ export function buildCoverageRow({
 }: BuildCoverageRowInput): CoverageRow {
   const hasData = (key: CoverageFeatureKey) => dataAvailability?.[key] !== false;
   const statuses = {
-    price: modules.price.resolve(coin, hasPegCoverage, consensusSources, priceConfidence, currentPriceUnavailable, hasData("price")),
+    price: modules.price.resolve(coin, hasPegCoverage, pegQuote, hasData("price")),
     safety: modules.safety.resolve(
       safetyScore,
       safetyRatingStatus,

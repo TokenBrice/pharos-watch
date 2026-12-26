@@ -1,15 +1,19 @@
 import { COVERAGE_UNAVAILABLE_BADGE_CLASS } from "@shared/lib/classification";
 import { type CoverageStatus, type CoverageTone, COVERAGE_BADGE_TONE_CLASS } from "@/lib/coverage";
+import { pluralize } from "@shared/lib/plural";
 import { cn } from "@/lib/utils";
 import { getPricingSourceLabel } from "@shared/lib/pricing-sources";
 
 function buildSourceTooltip(status: CoverageStatus): string {
   if (!status.sourceNames?.length) return status.detail;
 
-  const confidenceLabel = status.priceConfidence
+  const confidenceLabel = status.priceConfidence === "single-source" ? "Single-source price" : status.priceConfidence
     ? `${status.priceConfidence.charAt(0).toUpperCase()}${status.priceConfidence.slice(1).replace("-", " ")} confidence`
     : "";
-  const sourceList = status.sourceNames.map((s) => getPricingSourceLabel(s)).join(", ");
+  const sourceList = status.sourceNames.map((key) => {
+    const role = status.marketCheckNames?.includes(key) ? "market check" : "candidate";
+    return `${getPricingSourceLabel(key)} (${role})`;
+  }).join(", ");
 
   return confidenceLabel ? `${confidenceLabel} — ${sourceList}` : sourceList;
 }
@@ -30,10 +34,10 @@ export interface CoverageBadgeProps {
 
 export function CoverageBadge({ status, compact = false }: CoverageBadgeProps) {
   const countSuffix =
-    status.sourceCount != null && status.sourceCount > 0
+    status.sourceCount != null
       ? compact
         ? ` (${status.sourceCount})`
-        : ` (${status.sourceCount} sources)`
+        : ` (${pluralize(status.sourceCount, "source")})`
       : "";
   const tooltip = buildSourceTooltip(status);
   const isUnavailableOrChecking =

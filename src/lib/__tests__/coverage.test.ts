@@ -51,6 +51,7 @@ const LIVE_CFG = {
 
 const CURATED: StablecoinMeta["reserves"] = [{ name: "Cash", pct: 100, risk: "very-low" }];
 const CUR_COIN = mkCoin({ reserves: CURATED }), SRCS = ["coingecko", "defillama", "pyth"];
+const priced = (consensusSources = SRCS) => ({ pegQuote: { consensusSources } });
 const NR = { safetyScore: null, safetyRatingStatus: "not-rated" as const };
 const cfgCoin = (k: keyof typeof LIVE_CFG) => mkCoin({ liveReservesConfig: LIVE_CFG[k] });
 const noData = (k: string) => ({ dataAvailability: { [k]: false } });
@@ -114,15 +115,15 @@ describe("coverage helpers", () => {
   it("handles NAV price-only, explicit current-price unavailability, and tracked source depths", () => {
     match(price.resolve(navCoin(true), false), { kind: "price-only", available: true });
     for (const c of [mkCoin(), navCoin(true)]) {
-      const m = price.resolve(c, true, SRCS, "high", true);
+      const m = price.resolve(c, true, { consensusSources: SRCS, priceConfidence: "high", currentPriceUnavailable: true });
       match(m, { kind: "missing", label: "Missing", available: false, detail: "No observed market price is available for this asset." });
       expect(m.sourceCount).toBeUndefined();
     }
-    const r = row("unpriced", { consensusSources: SRCS, currentPriceUnavailable: true });
+    const r = row("unpriced", { pegQuote: { consensusSources: SRCS, currentPriceUnavailable: true } });
     match(r.statuses.price, { kind: "missing", available: false });
     expect([r.statuses.price.sourceCount, price.legendItems.find((i) => i.kinds.includes("missing"))?.description]).toEqual([undefined, "No observed market price is currently available for this asset."]);
-    match(price.resolve(mkCoin(), true, SRCS, "high"), { kind: "tracked", sourceCount: 3, sourceNames: SRCS, priceConfidence: "high" });
-    match(price.resolve(mkCoin(), true, [], "single-source"), { kind: "tracked", sourceCount: 0, sourceNames: [], priceConfidence: "single-source" });
+    match(price.resolve(mkCoin(), true, { consensusSources: SRCS, priceConfidence: "high" }), { kind: "tracked", sourceCount: 3, sourceNames: SRCS, priceConfidence: "high" });
+    match(price.resolve(mkCoin(), true, { consensusSources: [], priceConfidence: "single-source" }), { kind: "tracked", sourceCount: 0, sourceNames: [], priceConfidence: "single-source" });
   });
 
   it("maps DEX coverage classes and keeps missing classes out of denominators", () => {
@@ -257,14 +258,14 @@ describe("coverage helpers", () => {
 
   it("summarizes Price with observed-depth populations, source-depth buckets, and empty denominators", () => {
     const base = sum("price", [
-      row("one", { consensusSources: SRCS }, 800),
+      row("one", priced(), 800),
       row("two", { coin: navCoin(), hasPegCoverage: false }, 200),
     ]);
     match(base, { availableCount: 1, totalCount: 1, coveragePct: 100, mcapSharePct: 100 });
-    expect(base.breakdown).toEqual(bks(["tracked", 1], ["price-only", 1], ["sources-3-4", "3–4 candidates", 1]));
+    expect(base.breakdown).toEqual(bks(["tracked", 1], ["price-only", 1], ["sources-3-4", "3–4 sources", 1]));
 
     const mixed = sum("price", [
-      row("three", { consensusSources: ["a", "b", "c"] }, 500), row("one", { consensusSources: ["a"] }, 300),
+      row("three", priced(), 500), row("one", priced(["a"]), 300),
       row("missing", { hasPegCoverage: false }, 100), row("unknown", { hasPegCoverage: true }, 1_000),
       row("nav", { coin: navCoin() }, 5_000), row("dark", noData("price"), 7_000),
     ]);
@@ -274,10 +275,10 @@ describe("coverage helpers", () => {
     hasBk(mixed, [bk(["price-only", 1]), dna(1)]);
     match(sum("price", [row("nav", { coin: navCoin() })]), { availableCount: 0, totalCount: 0, coveragePct: null, coverageUnavailable: false, coverageLabel: "n/a" });
 
-    const depth = sum("price", [row("deep", { consensusSources: ["a", "b", "c", "d", "e"] }, 500), row("shallow", { consensusSources: ["a"] }, 500), row("zero", { consensusSources: [] }, 500)]);
-    hasBk(depth, bks(["tracked", 3], ["sources-5-plus", "5+ candidates", 1], ["sources-1", "1 candidate", 1], ["sources-0", "0 candidates", 1]));
+    const depth = sum("price", [row("deep", priced([..."abcde"]), 500), row("shallow", priced(["a"]), 500), row("zero", priced([]), 500)]);
+    hasBk(depth, bks(["tracked", 3], ["sources-5-plus", "5+ sources", 1], ["sources-1", "1 source", 1], ["sources-0", "0 sources", 1]));
 
-    const unm = sum("price", [row("measured", { consensusSources: ["a", "b", "c"] }, 500), row("unknown", {}, 500)]);
+    const unm = sum("price", [row("measured", priced(), 500), row("unknown", {}, 500)]);
     expect(unm.breakdown).toContainEqual(bk(["tracked", 2]));
     expect(unm.breakdown.some((i) => i.key.startsWith("sources-"))).toBe(false);
   });

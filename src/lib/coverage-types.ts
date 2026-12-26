@@ -15,6 +15,7 @@ export interface CoverageStatus {
   detail: string;
   sourceCount?: number;
   sourceNames?: string[];
+  marketCheckNames?: string[];
   priceConfidence?: string;
   score?: number | null;
   scoreBand?: string;

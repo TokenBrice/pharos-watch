@@ -39,6 +39,7 @@ import {
   type CoverageFeatureSummary,
 } from "@/lib/coverage";
 import { buildV9DependencyCoverageFacts } from "@/lib/dependency-coverage-facts";
+import { readPriceSources } from "@/lib/price-source-depth";
 import { countsTowardPriceDepth } from "@/lib/coverage/price";
 
 type CoverageMica = NonNullable<CoverageCoinMeta["mica"]>;
@@ -147,12 +148,13 @@ function buildQueryAvailability(input: CoverageMatrixModelInput): Record<Coverag
 }
 
 function buildPricingSourceCounts(pegSummaryData: PegSummaryResponse | undefined) {
-  const consensusMap = new Map<string, number>();
+  const marketMap = new Map<string, number>();
   const authMap = new Map<string, number>();
 
   for (const coin of pegSummaryData?.coins ?? []) {
-    for (const src of coin.consensusSources ?? []) {
-      const target = isPricingSourceProtocolOverride(src) ? authMap : consensusMap;
+    if (coin.currentPriceUnavailable) continue;
+    for (const src of readPriceSources(coin).names ?? []) {
+      const target = isPricingSourceProtocolOverride(src) ? authMap : marketMap;
       target.set(src, (target.get(src) ?? 0) + 1);
     }
   }
@@ -161,7 +163,7 @@ function buildPricingSourceCounts(pegSummaryData: PegSummaryResponse | undefined
     [...map.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
 
   return {
-    pricingSources: toSorted(consensusMap),
+    pricingSources: toSorted(marketMap),
     authoritativeSources: toSorted(authMap),
   };
 }
@@ -192,7 +194,6 @@ export function buildCoverageMatrixModel(input: CoverageMatrixModelInput) {
   const coverageQueries = getCoverageMatrixQueries(input);
   const queryAvailability = buildQueryAvailability(input);
   const assetById = new Map((input.stablecoins.data?.peggedAssets ?? []).map((asset) => [asset.id, asset]));
-  const pegIds = new Set((input.pegSummary.data?.coins ?? []).map((coin) => coin.id));
   const pegCoinById = new Map((input.pegSummary.data?.coins ?? []).map((coin) => [coin.id, coin]));
   const yieldIds = new Set((input.yieldRankings.data?.rankings ?? []).map((row) => row.id));
   const flowById = new Map((input.mintBurnFlows.data?.coins ?? []).map((row) => [row.stablecoinId, row]));
@@ -231,10 +232,8 @@ export function buildCoverageMatrixModel(input: CoverageMatrixModelInput) {
       coin: { ...coin, ...complianceFields(input.complianceById[coin.id]) },
       marketCapUsd: mcap ?? 0,
       marketCapAvailable: mcap != null,
-      hasPegCoverage: pegIds.has(coin.id),
-      consensusSources: pegCoin?.consensusSources,
-      priceConfidence: pegCoin?.priceConfidence ?? undefined,
-      currentPriceUnavailable: pegCoin?.currentPriceUnavailable === true,
+      hasPegCoverage: pegCoin != null,
+      pegQuote: pegCoin,
       safetyScore: reportCard?.score ?? null,
       safetyRatingStatus: reportCard?.ratingStatus,
       safetyReasonCodes: reportCard?.reasonCodes,
@@ -272,9 +271,9 @@ export function buildCoverageMatrixModel(input: CoverageMatrixModelInput) {
   let agreementCount = 0;
   let agreementObservedCount = 0;
   for (const row of depthRows) {
-    const candidates = row.statuses.price.sourceNames;
-    if (!candidates) continue;
-    const agreement = hasFamilyAgreement(candidates, pegCoinById.get(row.id)?.agreeSources);
+    const peg = pegCoinById.get(row.id);
+    if (row.statuses.price.sourceCount == null || !peg?.consensusSources) continue;
+    const agreement = hasFamilyAgreement(peg.consensusSources, peg.agreeSources);
     if (agreement == null) continue;
     agreementObservedCount++;
     if (agreement) agreementCount++;

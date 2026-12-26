@@ -1,4 +1,5 @@
 import { COVERAGE_FEATURE_MODULES as modules } from "@/lib/coverage-feature-modules";
+import { SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
 import { countsTowardPriceDepth } from "@/lib/coverage/price";
 import { hasCertifiedExitWithoutScore, hasEventualScore } from "@/lib/coverage/redemption";
 import { countsTowardSafetyCoverage } from "@/lib/coverage/safety";
@@ -11,9 +12,9 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
     label: "Price & Depeg",
     shortLabel: "Price",
     description: "Live price monitoring, peg summary coverage, and depeg event detection.",
-    headlineCountLabel: "≥3 candidate sources",
-    headlineCoverageLabel: (coveragePct) => `${coveragePct.toFixed(0)}% with ≥3 candidate sources`,
-    headlineFilter: (row) => (row.statuses.price.sourceCount ?? 0) >= 3,
+    headlineCountLabel: `≥${SOURCE_DEPTH_TARGET} observed sources`,
+    headlineCoverageLabel: (coveragePct) => `${coveragePct.toFixed(0)}% with ≥${SOURCE_DEPTH_TARGET} observed sources`,
+    headlineFilter: (row) => (row.statuses.price.sourceCount ?? 0) >= SOURCE_DEPTH_TARGET,
     denominatorFilter: countsTowardPriceDepth,
     href: "/depeg/",
     statusKinds: modules.price.statusKinds,

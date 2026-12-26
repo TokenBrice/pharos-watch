@@ -1,3 +1,4 @@
+import { readPriceSources, type PriceSourceQuote } from "@/lib/price-source-depth";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type {
   CoverageBreakdownItem,
@@ -46,16 +47,14 @@ const PRICE_STATUS_PRESETS = {
 function resolvePrice(
   coin: Pick<StablecoinMeta, "flags">,
   hasPegCoverage: boolean,
-  consensusSources?: string[],
-  priceConfidence?: string,
-  currentPriceUnavailable = false,
+  quote: PriceSourceQuote = {},
   dataAvailable = true,
 ): CoverageStatus {
   if (!dataAvailable) {
     return createDataUnavailableStatus("Price and depeg");
   }
 
-  if (currentPriceUnavailable) {
+  if (quote.currentPriceUnavailable) {
     const status = createPresetStatus(PRICE_STATUS_PRESETS.missing);
     status.detail = "No observed market price is available for this asset.";
     return status;
@@ -67,13 +66,13 @@ function resolvePrice(
 
   if (hasPegCoverage) {
     const status = createPresetStatus(PRICE_STATUS_PRESETS.tracked);
-    if (consensusSources !== undefined) {
-      status.sourceCount = consensusSources.length;
-      status.sourceNames = consensusSources;
+    const { names, checks } = readPriceSources(quote);
+    if (names) {
+      status.sourceCount = names.length;
+      status.sourceNames = names;
+      if (checks.length) status.marketCheckNames = checks.map((check) => check.source);
     }
-    if (priceConfidence !== undefined) {
-      status.priceConfidence = priceConfidence;
-    }
+    if (quote.priceConfidence) status.priceConfidence = quote.priceConfidence;
     return status;
   }
 
@@ -117,11 +116,11 @@ function formatPrice(
   if (counts.length === get("tracked")) {
     const depth = (min: number, max = min) => counts.filter((n) => n >= min && n <= max).length;
     items.push(
-      breakdownItem("sources-5-plus", "5+ candidates", depth(5, Infinity)),
-      breakdownItem("sources-3-4", "3–4 candidates", depth(3, 4)),
-      breakdownItem("sources-2", "2 candidates", depth(2)),
-      breakdownItem("sources-1", "1 candidate", depth(1)),
-      breakdownItem("sources-0", "0 candidates", depth(0)),
+      breakdownItem("sources-5-plus", "5+ sources", depth(5, Infinity)),
+      breakdownItem("sources-3-4", "3–4 sources", depth(3, 4)),
+      breakdownItem("sources-2", "2 sources", depth(2)),
+      breakdownItem("sources-1", "1 source", depth(1)),
+      breakdownItem("sources-0", "0 sources", depth(0)),
     );
   }
   items.push(breakdownItem("missing", "Missing", get("missing")));
@@ -131,7 +130,7 @@ function formatPrice(
 const PRICE_LEGEND: readonly CoverageLegendItem[] = [
   {
     term: "Tracked",
-    description: "Price and depeg monitoring are available. The count includes all candidate sources, even when their prices disagree.",
+    description: "Price and depeg monitoring are available. Each source counts once across price candidates and market checks.",
     kinds: ["tracked"],
   },
   {

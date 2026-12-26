@@ -295,7 +295,7 @@ export function CoverageFeatureSnapshotRow({
         {priceDepth && summary.totalCount > 0 ? (
           <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span>
-              ≥2 candidates{" "}
+              ≥2 observed sources{" "}
               <span className="pharos-numeric font-medium text-foreground">
                 {priceDepth.atLeastTwoCount}/{summary.totalCount}
               </span>
@@ -313,6 +313,7 @@ export function CoverageFeatureSnapshotRow({
                 <span className="pharos-numeric font-medium text-foreground">
                   {priceDepth.agreementCount}/{priceDepth.agreementObservedCount}
                 </span>
+                {priceDepth.agreementObservedCount < summary.totalCount && " with agreement data"}
               </span>
             ) : null}
           </div>
@@ -365,8 +366,8 @@ export function CoverageFeatureSnapshotRow({
             </ul>
             {isPrice ? (
               <p className="mt-1.5 text-xs text-muted-foreground">
-                Candidates can disagree. The agreement count includes only coins with reported agreement data.
-                Each source family counts once per coin.
+                Depth counts price candidates and market checks once per source. Only candidates supporting
+                the selected price count toward family agreement.
               </p>
             ) : null}
           </DisclosurePanel>

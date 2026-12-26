@@ -58,7 +58,7 @@ describe("PriceTransparencyCard", () => {
     const triggers = screen.getAllByRole("button", { name: "Explain Price Transparency" });
     expectNoRole("button", { name: "Explain Peg Score" });
     act(() => { triggers.at(-1)!.click(); });
-    expectText("The current USD price with its confidence, candidate source depth and, where available, a DEX check.");
+    expectText("The current USD price, its confidence and the sources checked. Market checks do not set the price.");
     expectNoText(/time-at-peg/);
   });
 
@@ -127,22 +127,28 @@ describe("PriceTransparencyCard", () => {
     expectText(/other tracked sources? had no feed for this coin\./);
   });
 
+  const at = Date.parse("2026-11-13T19:00:00Z") / 1000;
+  const clock = { observedAt: at, checkedAt: at + 30, freshnessBudgetSec: 60 };
+  const jupiter = { ...clock, kind: "jupiter", source: "jupiter", priceUsd: 1.19, agrees: true, mint: "1".repeat(32), blockId: 1, liquidityUsd: 1e6 } as const;
+
+  it("counts a non-voting check", () => {
+    renderCard({ coinData: quote({ price: 1.19, priceChecks: [jupiter], priceConfidence: "single-source", priceObservedAt: at }) });
+    for (const text of ["2 sources checked · target 3", "Set by CoinGecko", "Single-source price", "Market checks at update"]) expectText(text);
+  });
+
   it("names the source shortfall", () => {
     renderCard({ coinData: quote({ priceSource: "coingecko+kraken" }), consensusSources: [cg, "kraken"], agreeSources: [cg, "kraken"] });
-    expectText("2 of 3 target sources");
+    expectText("2 sources checked · target 3");
   });
 
   it.each([false, true])("compares in CHF without adding votes (compact=%s)", (compact) => {
-    const at = Date.parse("2026-11-13T19:00:00Z") / 1000;
-    const clock = { observedAt: at, checkedAt: at + 30, freshnessBudgetSec: 60 };
     renderCard({
-      coinData: quote({ pegType: "peggedCHF", price: 1.189, priceChecks: [
-        { ...clock, kind: "jupiter", source: "jupiter", priceUsd: 1.19, agrees: true, mint: "1".repeat(32), blockId: 1, liquidityUsd: 1e6 },
+      coinData: quote({ pegType: "peggedCHF", price: 1.189, priceObservedAt: at, priceChecks: [
+        jupiter,
         { ...clock, kind: "dex-execution", source: "uniswap-v3-dex", priceUsd: 1.1662, agrees: false,
           poolKey: "base:0x" + "1".repeat(40), blockNumber: 1, blockHash: "0x" + "a".repeat(64), blockTimestamp: at + 1,
           generationId: "g", quoteAssetId: "usdc-circle", quoteSource: "coinbase", quoteObservedAt: at },
       ] }),
-      consensusSources: [cg, "jupiter", "uniswap-v3-dex"],
       dexPriceCheck: { agrees: true, dexPrice: 1.1866, dexDeviationBps: -20, sourcePools: 5, sourceTvl: 3_390_000, observedAtSec: at },
       pegCurrency: "CHF", pegRef: 1.19, compact,
     });
@@ -171,19 +177,12 @@ describe("PriceTransparencyCard", () => {
       compact: true,
     });
     expectRole("heading", { name: "Price Transparency" });
-    expectText("$1.0000");
-    expectText("High confidence");
-    expectText("3 sources checked");
     expectNoText("DEX prices");
-    expectText("DEX check");
-    expectText("Agrees");
-    expectText("DEX price is within 0.5% of the primary price.");
-    expectText("$0.9992");
-    expectText(/12 DEX price sources/);
-    expectText("0.08% from reference");
-    expectText("CoinGecko");
-    expectText("Kraken");
-    expectText("Uniswap V3");
+    for (const text of [
+      "$1.0000", "High confidence", "3 sources checked", "DEX check", "Agrees",
+      "DEX price is within 0.5% of the primary price.", "$0.9992", /12 DEX price sources/,
+      "0.08% from reference", "CoinGecko", "Kraken", "Uniswap V3",
+    ]) expectText(text);
     for (const logo of [cg, "kraken", "uniswap-v3"]) {
       expect(container.querySelector(`img[src*="${logo}.png"]`)).toBeTruthy();
     }
