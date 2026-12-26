@@ -106,6 +106,7 @@ describe("TopNav", () => {
     fireEvent.click(btn("Risk"));
     expect(document.querySelector('[data-section-menu="risk"] p.pharos-label')?.textContent).toBe("On the quick bar");
     expect(lnk("Depeg & Recovery")).toBeTruthy();
+    expect(lnk("Issuers & Custodians").getAttribute("href")).toMatch(/^\/entities\/?$/);
   });
 
   it("handles mouse hover intent, click-to-pin, brief neighbor sweeps, and pinned-menu protection", () => {

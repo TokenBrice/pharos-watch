@@ -17,6 +17,7 @@ const fixtures = vi.hoisted(() => {
   const compliance = [
     {
       id: "euro-emt",
+      micaAuthorizedEntityId: "euro-issuer-sa",
       mica: {
         status: "authorized",
         tokenType: "EMT",
@@ -39,6 +40,7 @@ const fixtures = vi.hoisted(() => {
     },
     {
       id: "dollar-intent",
+      geniusIssuerEntityId: "intent-labs",
       mica: { status: "out-of-scope" },
       proofOfReserves: { latestReport: { periodEnd: "2026-06-30", publishedAt: "2026-07-29" } },
       genius: {
@@ -207,6 +209,10 @@ describe("Compliance model", () => {
       throw new Error("Expected both GENIUS fixture rows");
     }
 
+    expect(intent.issuerEntityId).toBe("intent-labs");
+    expect(review.issuerEntityId).toBeUndefined();
+    const micaRow = viewModel({ regime: "mica" }).rows.find((row) => row.id === "euro-emt");
+    expect(micaRow?.regime === "mica" ? micaRow.authorizedEntityId : undefined).toBe("euro-issuer-sa");
     expect(intent.primaryFederalRegulator).toBe("OCC");
     expect(intent.reserveReportNote).toContain("period end 2026-06-30");
     expect(intent.reserveReportNote).toContain("published 2026-07-29");

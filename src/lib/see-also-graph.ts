@@ -132,9 +132,31 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "Explore EUR, CHF, GBP, and regional stablecoins.",
     },
     {
-      href: "/docs/",
-      label: "Documentation",
-      description: "Read compliance evidence rules and data contracts.",
+      href: "/entities/",
+      label: "Issuers & Custodians",
+      description: "Inspect ring-fenced legal entities, banks, and reserve custodians.",
+    },
+  ],
+  "/entities/": [
+    {
+      href: "/dependency-map/",
+      label: "Dependency Map",
+      description: "Trace upstream collateral, wrappers, and shared failure domains.",
+    },
+    {
+      href: "/compliance/",
+      label: "Compliance",
+      description: "Check MiCA and GENIUS regulatory posture coin by coin.",
+    },
+    {
+      href: "/portfolio/",
+      label: "Portfolio",
+      description: "Roll up direct custodian and rail concentration across your book.",
+    },
+    {
+      href: "/screener/",
+      label: "Screener",
+      description: "Filter tracked stablecoins by custodian, entity, or infrastructure.",
     },
   ],
   "/dependency-map/": [
@@ -149,9 +171,9 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "Roll up shared upstream exposure across your book.",
     },
     {
-      href: "/freezewatch/",
-      label: "FreezeWatch",
-      description: "Audit indirect freeze inheritance from upstream issuers.",
+      href: "/entities/",
+      label: "Issuers & Custodians",
+      description: "Explore legal custodians, banks, and shared oracle rails.",
     },
     {
       href: "/learn/scenarios/",

@@ -196,6 +196,19 @@ describe("command palette model", () => {
       .filter((item) => item.section === "Actions");
     expect(apiActions.some((item) => item.label === "Open API reference")).toBe(true);
   });
+
+  it("ranks entity ties by active direct exposure, supports multi-token/role queries, and labels registry-only hubs", () => {
+    const ents = (query: string) => buildCommandPaletteResultDescriptors({ query, history: [], isDark: false }).filter((i) => i.section === "Entities");
+    const circle = ents("circle");
+    expect([circle.length, circle.map((i) => i.href).indexOf("/entities/circle-internet-financial-llc/") < circle.map((i) => i.href).indexOf("/entities/circle-international-bermuda-ltd/"), circle.some((i) => i.href === "/entities/banking-circle-sa/")]).toEqual([5, true, false]);
+    expect(ents("bny")[0]).toMatchObject({ href: "/entities/the-bank-of-new-york-mellon/", sublabel: "Custodian · US" });
+    expect(ents("paxos")[0]?.href).toBe("/entities/paxos-trust-company-na/");
+    expect(ents("custodian").some((i) => i.href === "/entities/the-bank-of-new-york-mellon/")).toBe(true);
+    expect(ents("chainlink").slice(0, 2).map((i) => [i.href, i.sublabel])).toEqual([
+      ["/entities/chainlink/", "Oracle network · Multi-chain"],
+      ["/entities/chainlink-ccip/", "Bridge rail · Multi-chain"],
+    ]);
+  });
 });
 
 describe("command palette action helpers", () => {

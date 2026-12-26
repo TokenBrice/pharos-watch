@@ -33,6 +33,13 @@ export interface CustodyProviderClientRow {
   roleLabel: string;
   jurisdiction: string | null;
   sharePct: number | null;
+  /** Canonical entity ID when exact direct resolution matches raw `provider.name`. */
+  entityId?: string;
+}
+
+export interface ProjectCustodyClientOptions {
+  /** Server-side exact direct resolver called on raw `provider.name` before short-name truncation. */
+  resolveEntityId?: (rawProviderName: string, coinId: string) => string | undefined;
 }
 
 /**
@@ -399,7 +406,10 @@ export function shouldDisplayCustodyModule(
   return resolvedArchetype !== "cdp" && resolvedArchetype !== "algorithmic";
 }
 
-export function projectCustodyClientSummary(coin: StablecoinMeta): CustodyClientSummary | null {
+export function projectCustodyClientSummary(
+  coin: StablecoinMeta,
+  options?: ProjectCustodyClientOptions,
+): CustodyClientSummary | null {
   const profile = coin.custodyProfile;
   // Single untrusted boundary: custodyProfile is typed as CustodyProfile, but
   // the client detail coin only ever passes through a projection built here —
@@ -408,26 +418,33 @@ export function projectCustodyClientSummary(coin: StablecoinMeta): CustodyClient
   // place raw data enters. `providers` not being an array is the load-bearing
   // shape check: everything else below assumes it can be iterated.
   if (!profile || !Array.isArray(profile.providers)) return null;
+  const resolveEntityId = options?.resolveEntityId;
   const holders: CustodyHolderRow[] = profile.providers
-    .map((provider, index) => ({
-      key: `${provider.name}:${index}`,
-      name: provider.name,
-      shortName: shortProviderName(provider.name),
-      identified: !UNIDENTIFIED_PROVIDER_PATTERN.test(provider.name),
-      roleLabel: ROLE_LABELS[provider.role] ?? provider.role,
-      jurisdiction: provider.jurisdiction ?? null,
-      sharePct: typeof provider.sharePct === "number" && Number.isFinite(provider.sharePct) ? provider.sharePct : null,
-    }))
+    .map((provider, index) => {
+      const identified = !UNIDENTIFIED_PROVIDER_PATTERN.test(provider.name);
+      const entityId = identified ? resolveEntityId?.(provider.name, coin.id) : undefined;
+      return {
+        key: `${provider.name}:${index}`,
+        name: provider.name,
+        shortName: shortProviderName(provider.name),
+        identified,
+        roleLabel: ROLE_LABELS[provider.role] ?? provider.role,
+        jurisdiction: provider.jurisdiction ?? null,
+        sharePct: typeof provider.sharePct === "number" && Number.isFinite(provider.sharePct) ? provider.sharePct : null,
+        ...(entityId ? { entityId } : {}),
+      };
+    })
     .toSorted((left, right) => (right.sharePct ?? -1) - (left.sharePct ?? -1));
   const providers: CustodyProviderClientRow[] = holders
     .filter((holder) => holder.identified)
-    .map(({ key, name, shortName, roleLabel, jurisdiction, sharePct }) => ({
+    .map(({ key, name, shortName, roleLabel, jurisdiction, sharePct, entityId }) => ({
       key,
       name,
       shortName,
       roleLabel,
       jurisdiction,
       sharePct,
+      ...(entityId ? { entityId } : {}),
     }));
   const unnamedHolders: CustodyUnnamedHolderClientRow[] = holders
     .filter((holder) => !holder.identified)

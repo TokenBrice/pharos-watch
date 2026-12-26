@@ -5,7 +5,7 @@ import {
   SupplyObservationProvenanceSchema,
   type SupplyChainGuardProvenance,
   type SupplyObservationProvenance,
-} from "../types/supply";
+} from "../types/supply-provenance-schemas";
 
 /**
  * One coverage authority for recorded supply observations (K-031). `complete`: provenance was recorded and

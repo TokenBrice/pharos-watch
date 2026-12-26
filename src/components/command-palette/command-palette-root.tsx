@@ -343,7 +343,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       >
         <DialogTitle className="sr-only">Command palette</DialogTitle>
         <DialogDescription className="sr-only">
-          Search stablecoins, pages, chains, recent depegs, and command verbs.
+          Search stablecoins, entities, pages, chains, recent depegs, and command verbs.
         </DialogDescription>
         <div className="relative shrink-0">
           <Search aria-hidden="true" className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -447,8 +447,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             {groupedResults.map((group) => {
               const sectionId = `cp-section-${group.section.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
               const hideInlineHeader = recentIsFirst && group.section === "Recent";
-              const total = group.items[0]?.stablecoinMatchCount;
-              const shown = total == null ? 0 : group.items.filter((item) => item.kind === "stablecoin").length;
+              const stablecoinTotal = group.items[0]?.stablecoinMatchCount;
+              const entityTotal = group.items[0]?.entityMatchCount;
+              const total = stablecoinTotal ?? entityTotal;
+              const shown = stablecoinTotal != null
+                ? group.items.filter((item) => item.kind === "stablecoin").length
+                : total != null
+                  ? group.items.length
+                  : 0;
               return (
                 <div key={group.section} role="group" aria-labelledby={sectionId}>
                   {!hideInlineHeader && (

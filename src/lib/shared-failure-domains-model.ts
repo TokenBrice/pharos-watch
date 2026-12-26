@@ -27,6 +27,8 @@ export interface SharedFailureDomainRow {
   id: string;
   kind: SafetyScoreV9CommonModeGroups[number]["kind"];
   key: string;
+  entityId: string | null;
+  entityDisplayName: string | null;
   members: { id: string; name: string; symbol: string }[];
   knownUsd: number | null;
   publicationMemberCount: number;
@@ -48,10 +50,25 @@ export interface SharedFailureDomainsModel {
   rows: SharedFailureDomainRow[];
 }
 
-export function buildSharedFailureDomainsModel({ groups, cards, supplyOf }: {
+const CANONICAL_ENTITY_KEY_PREFIX = "entity:";
+
+function resolveCanonicalEntityDomain(
+  key: string,
+  entityNamesById: Readonly<Record<string, string>> | undefined,
+): { entityId: string; entityDisplayName: string } | null {
+  if (!entityNamesById || !key.startsWith(CANONICAL_ENTITY_KEY_PREFIX)) return null;
+  const candidateId = key.slice(CANONICAL_ENTITY_KEY_PREFIX.length);
+  if (!candidateId || !Object.hasOwn(entityNamesById, candidateId)) return null;
+  const displayName = entityNamesById[candidateId];
+  if (!displayName) return null;
+  return { entityId: candidateId, entityDisplayName: displayName };
+}
+
+export function buildSharedFailureDomainsModel({ groups, cards, supplyOf, entityNamesById }: {
   groups: SharedFailureDomainGroups | null;
   cards: readonly SharedFailureDomainCard[];
   supplyOf: SupplyOf;
+  entityNamesById?: Readonly<Record<string, string>>;
 }): SharedFailureDomainsModel {
   if (groups === null) return { status: "not-published", rows: [] };
   const cardById = new Map(cards.map(card => [card.id, card]));
@@ -94,9 +111,23 @@ export function buildSharedFailureDomainsModel({ groups, cards, supplyOf }: {
         referencesUnresolved: effect.referencesUnresolved === true || caps.length !== effect.capIndices.length || adjustments.length !== effect.deploymentAdjustmentIndices.length,
       };
     });
-    rows.push({ id: group.id, kind: group.kind, key: group.key, members, knownUsd,
-      publicationMemberCount, marketCapMemberCount, unavailableMemberCount, oldestAsOfSec, supplyDateIncomplete,
-      effects, pricedEffectsIncomplete: group.pricedEffectsIncomplete === true });
+    const resolvedEntity = resolveCanonicalEntityDomain(group.key, entityNamesById);
+    rows.push({
+      id: group.id,
+      kind: group.kind,
+      key: group.key,
+      entityId: resolvedEntity?.entityId ?? null,
+      entityDisplayName: resolvedEntity?.entityDisplayName ?? null,
+      members,
+      knownUsd,
+      publicationMemberCount,
+      marketCapMemberCount,
+      unavailableMemberCount,
+      oldestAsOfSec,
+      supplyDateIncomplete,
+      effects,
+      pricedEffectsIncomplete: group.pricedEffectsIncomplete === true,
+    });
   }
   rows.sort((a, b) => (b.knownUsd ?? -1) - (a.knownUsd ?? -1) || a.id.localeCompare(b.id));
   return { status: "published", rows };

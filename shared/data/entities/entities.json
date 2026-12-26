@@ -50,7 +50,7 @@
       "legalName": "Aegis Vault Ltd.",
       "displayName": "Aegis Vault Ltd.",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -184,7 +184,7 @@
       "legalName": "AnchorX Global Limited",
       "displayName": "AnchorX Global Limited",
       "jurisdiction": "KZ",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -204,7 +204,7 @@
       "legalName": "Anzens Inc.",
       "displayName": "Anzens Inc.",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -227,7 +227,7 @@
         "Arion Bank"
       ],
       "jurisdiction": "IS",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "eea-non-mica-regulated",
       "roles": [
         "bank"
       ],
@@ -248,7 +248,7 @@
       "legalName": "AUDC Pty Ltd",
       "displayName": "AUDC Pty Ltd",
       "jurisdiction": "AU",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -268,7 +268,7 @@
       "legalName": "AVENIA SOCIEDADE PRESTADORA DE SERVICOS DE ATIVOS VIRTUAIS LTDA",
       "displayName": "AVENIA SOCIEDADE PRESTADORA DE SERVICOS DE ATIVOS VIRTUAIS LTDA",
       "jurisdiction": "BR",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -310,7 +310,7 @@
       "legalName": "Banco Genial S.A.",
       "displayName": "Banco Genial S.A.",
       "jurisdiction": "BR",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "regional-bank-or-custodian",
       "roles": [
         "custodian",
         "bank"
@@ -362,7 +362,7 @@
       "legalName": "BBVA México, S.A., Institución de Banca Múltiple, Grupo Financiero BBVA México",
       "displayName": "BBVA México",
       "jurisdiction": "MX",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "regional-bank-or-custodian",
       "roles": [
         "custodian",
         "bank"
@@ -460,7 +460,7 @@
       "legalName": "Bilira Kripto Varlık Alım Satım Platformu A.Ş.",
       "displayName": "Bilira Kripto Varlık Alım Satım Platformu A.Ş.",
       "jurisdiction": "TR",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -558,7 +558,7 @@
       "displayName": "BlackRock BUIDL Fund Ltd.",
       "corporateGroupId": "group:blackrock",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer",
         "reserve-obligor"
@@ -583,7 +583,7 @@
       "displayName": "BlackRock, Inc.",
       "corporateGroupId": "group:blackrock",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-sec-or-broker-dealer",
       "roles": [
         "custodian",
         "reserve-obligor"
@@ -607,7 +607,7 @@
       "legalName": "BlockTower South Africa (Pty) Ltd",
       "displayName": "BlockTower South Africa (Pty) Ltd",
       "jurisdiction": "ZA",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -627,7 +627,7 @@
       "legalName": "BLOX Blockchain Sdn. Bhd.",
       "displayName": "BLOX Blockchain Sdn. Bhd.",
       "jurisdiction": "MY",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -648,7 +648,7 @@
       "displayName": "BNY Mellon Fund Management (Luxembourg)",
       "corporateGroupId": "group:bny-mellon",
       "jurisdiction": "LU",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "eea-non-mica-regulated",
       "roles": [
         "custodian",
         "reserve-obligor"
@@ -675,7 +675,7 @@
       "displayName": "BNY Mellon SA/NV (Belgium)",
       "corporateGroupId": "group:bny-mellon",
       "jurisdiction": "BE",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "eea-non-mica-regulated",
       "roles": [
         "custodian",
         "bank"
@@ -732,7 +732,7 @@
       "legalName": "Brale Inc.",
       "displayName": "Brale Inc.",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
       "roles": [
         "issuer"
       ],
@@ -752,7 +752,7 @@
       "legalName": "Bridge Building Inc.",
       "displayName": "Bridge Building Inc.",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-state-trust-or-mtl",
       "roles": [
         "issuer"
       ],
@@ -773,7 +773,7 @@
       "displayName": "Brink's Global Services (UK)",
       "corporateGroupId": "group:brinks",
       "jurisdiction": "GB",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "precious-metals-vault",
       "roles": [
         "custodian",
         "subcustodian"
@@ -802,7 +802,7 @@
       ],
       "corporateGroupId": "group:brinks",
       "jurisdiction": "HK",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "precious-metals-vault",
       "roles": [
         "custodian",
         "subcustodian"
@@ -828,7 +828,7 @@
       "displayName": "Brink's Singapore",
       "corporateGroupId": "group:brinks",
       "jurisdiction": "SG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "precious-metals-vault",
       "roles": [
         "custodian",
         "subcustodian"
@@ -853,7 +853,7 @@
       "legalName": "BRL1 CONSORTIUM S.A.",
       "displayName": "BRL1 CONSORTIUM S.A.",
       "jurisdiction": "BR",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -895,7 +895,7 @@
       "legalName": "CADC Reserve Trust",
       "displayName": "CADC Reserve Trust",
       "jurisdiction": "CA",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -939,7 +939,7 @@
         "Casa de Bolsa BASE"
       ],
       "jurisdiction": "MX",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "regional-bank-or-custodian",
       "roles": [
         "custodian"
       ],
@@ -960,7 +960,7 @@
       "legalName": "Catena Digital Pty Ltd trading as Macropod Global",
       "displayName": "Catena Digital Pty Ltd trading as Macropod Global",
       "jurisdiction": "AU",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -980,7 +980,7 @@
       "legalName": "Caverna Auctus Inc. (Neutrl)",
       "displayName": "Caverna Auctus Inc.",
       "jurisdiction": "PA",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -1000,7 +1000,7 @@
       "legalName": "Ceffu",
       "displayName": "Ceffu",
       "jurisdiction": "SG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "regional-bank-or-custodian",
       "roles": [
         "custodian"
       ],
@@ -1290,7 +1290,7 @@
       "legalName": "Comtech FZCO",
       "displayName": "Comtech FZCO",
       "jurisdiction": "AE",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -1310,7 +1310,7 @@
       "legalName": "Coordinate Origin Limited",
       "displayName": "Coordinate Origin Limited",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -1351,7 +1351,7 @@
       "legalName": "Crown Sociedade Prestadora de Serviços de Ativos Virtuais Ltda.",
       "displayName": "Crown Sociedade Prestadora de Serviços de Ativos Virtuais Ltda.",
       "jurisdiction": "BR",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -1414,7 +1414,7 @@
       "displayName": "Deloitte & Touche LLP (US)",
       "corporateGroupId": "group:deloitte",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "audit-or-attestation-firm",
       "roles": [
         "attestor"
       ],
@@ -1438,7 +1438,7 @@
       "displayName": "Deloitte GmbH (Germany)",
       "corporateGroupId": "group:deloitte",
       "jurisdiction": "DE",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "audit-or-attestation-firm",
       "roles": [
         "attestor"
       ],
@@ -1461,7 +1461,7 @@
       "legalName": "Dialectic Meccanico Ltd.",
       "displayName": "Dialectic Meccanico Ltd.",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -1529,7 +1529,7 @@
       "legalName": "Etherfuse MX, S.A. de C.V.",
       "displayName": "Etherfuse MX, S.A. de C.V.",
       "jurisdiction": "MX",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -1571,7 +1571,7 @@
       "legalName": "Falcon Digital Limited",
       "displayName": "Falcon Digital Limited",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -1591,7 +1591,7 @@
       "legalName": "FD121 (BVI) Limited",
       "displayName": "FD121 (BVI) Limited",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -1637,7 +1637,7 @@
       "displayName": "Fidelity Investments",
       "corporateGroupId": "group:fidelity",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-sec-or-broker-dealer",
       "roles": [
         "custodian",
         "reserve-obligor"
@@ -1661,7 +1661,7 @@
       "legalName": "Figure Certificate Company",
       "displayName": "Figure Certificate Company",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-sec-or-broker-dealer",
       "roles": [
         "issuer"
       ],
@@ -1681,7 +1681,7 @@
       "legalName": "Fireblocks Inc.",
       "displayName": "Fireblocks",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "regional-bank-or-custodian",
       "roles": [
         "custodian",
         "infrastructure"
@@ -1748,7 +1748,7 @@
       "legalName": "Forte Securities Australia Pty Limited",
       "displayName": "Forte Securities Australia Pty Limited",
       "jurisdiction": "AU",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -1768,7 +1768,7 @@
       "legalName": "Financial Reserves and Asset Exploration Inc. (dba FRAX Inc)",
       "displayName": "Financial Reserves and Asset Exploration Inc.",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -1808,7 +1808,7 @@
       "legalName": "GGBR, Ltd",
       "displayName": "GGBR, Ltd",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -1849,7 +1849,7 @@
       "legalName": "Gold Token SA (GTSA)",
       "displayName": "Gold Token SA",
       "jurisdiction": "CH",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -1869,7 +1869,7 @@
       "legalName": "GoldZip Company Limited",
       "displayName": "GoldZip Company Limited",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -1889,7 +1889,7 @@
       "legalName": "Grupo Financiero Actinver, S.A. de C.V.",
       "displayName": "Actinver",
       "jurisdiction": "MX",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "regional-bank-or-custodian",
       "roles": [
         "custodian"
       ],
@@ -1910,7 +1910,7 @@
       "legalName": "Hashnote International Short Duration Fund Ltd.",
       "displayName": "Hashnote Short Duration Fund (USYC)",
       "jurisdiction": "KY",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer",
         "reserve-obligor"
@@ -1932,7 +1932,7 @@
       "legalName": "Herculis House",
       "displayName": "Herculis House (Switzerland)",
       "jurisdiction": "CH",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "precious-metals-vault",
       "roles": [
         "custodian"
       ],
@@ -1953,7 +1953,7 @@
       "legalName": "Herculis Tokens S.A.",
       "displayName": "Herculis Tokens S.A.",
       "jurisdiction": "PA",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -1973,7 +1973,7 @@
       "legalName": "HTMI Limited",
       "displayName": "HTMI Limited",
       "jurisdiction": "HK",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -2060,7 +2060,7 @@
       "legalName": "iTRY Limited",
       "displayName": "iTRY Limited",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -2106,7 +2106,7 @@
       "displayName": "J.P. Morgan SE (Dublin)",
       "corporateGroupId": "group:jpmorgan",
       "jurisdiction": "IE",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "eea-non-mica-regulated",
       "roles": [
         "bank",
         "custodian"
@@ -2130,7 +2130,7 @@
       "legalName": "JPYC Inc.",
       "displayName": "JPYC Inc.",
       "jurisdiction": "JP",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -2150,7 +2150,7 @@
       "legalName": "JTC (Luxembourg) S.A.",
       "displayName": "JTC Luxembourg",
       "jurisdiction": "LU",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "eea-non-mica-regulated",
       "roles": [
         "infrastructure"
       ],
@@ -2171,7 +2171,7 @@
       "legalName": "KGSToken LLC (ОсОО «КейДжиЭсТокен»)",
       "displayName": "KGSToken LLC",
       "jurisdiction": "KG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -2191,7 +2191,7 @@
       "legalName": "KK Yap & Associates",
       "displayName": "KK Yap & Associates",
       "jurisdiction": "SG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "audit-or-attestation-firm",
       "roles": [
         "attestor"
       ],
@@ -2212,7 +2212,7 @@
       "legalName": "KMS Labs S.A.",
       "displayName": "KMS Labs S.A.",
       "jurisdiction": "PA",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -2233,7 +2233,7 @@
       "displayName": "KPMG LLP (US)",
       "corporateGroupId": "group:kpmg",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "audit-or-attestation-firm",
       "roles": [
         "attestor"
       ],
@@ -2257,7 +2257,7 @@
       "displayName": "KPMG SA Neuchatel (Switzerland)",
       "corporateGroupId": "group:kpmg",
       "jurisdiction": "CH",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "audit-or-attestation-firm",
       "roles": [
         "attestor"
       ],
@@ -2280,7 +2280,7 @@
       "legalName": "Krona Two S.à.r.l.",
       "displayName": "Krona Two S.a.r.l.",
       "jurisdiction": "LU",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "unknown",
       "roles": [
         "custodian"
       ],
@@ -2460,7 +2460,7 @@
       "displayName": "Loomis International",
       "corporateGroupId": "group:loomis",
       "jurisdiction": "CH",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "precious-metals-vault",
       "roles": [
         "custodian",
         "subcustodian"
@@ -2485,7 +2485,7 @@
       "displayName": "Loomis Schweiz AG (Switzerland)",
       "corporateGroupId": "group:loomis",
       "jurisdiction": "CH",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "precious-metals-vault",
       "roles": [
         "custodian",
         "subcustodian"
@@ -2509,7 +2509,7 @@
       "legalName": "Lumina Secure S.A.",
       "displayName": "Lumina Secure S.A.",
       "jurisdiction": "PA",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -2551,7 +2551,7 @@
       "legalName": "Malca-Amit Singapore Pte. Ltd.",
       "displayName": "Malca-Amit Singapore",
       "jurisdiction": "SG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "precious-metals-vault",
       "roles": [
         "custodian",
         "subcustodian"
@@ -2573,7 +2573,7 @@
       "legalName": "Marex Capital Markets Inc.",
       "displayName": "Marex",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-sec-or-broker-dealer",
       "roles": [
         "prime-broker",
         "custodian"
@@ -2595,7 +2595,7 @@
       "legalName": "MegaUSD (BVI) Ltd",
       "displayName": "MegaUSD (BVI) Ltd",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -2638,7 +2638,7 @@
       "legalName": "Midas Software GmbH",
       "displayName": "Midas Software GmbH",
       "jurisdiction": "DE",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "unknown",
       "roles": [
         "issuer"
       ],
@@ -2700,7 +2700,7 @@
       "displayName": "MoonPay Digital Assets Ltd.",
       "corporateGroupId": "group:moonpay",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -2747,7 +2747,7 @@
       "legalName": "Moore Blockchain and Digital Assets JHB (Pty) Ltd",
       "displayName": "Moore JHB (South Africa)",
       "jurisdiction": "ZA",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "audit-or-attestation-firm",
       "roles": [
         "attestor"
       ],
@@ -2810,7 +2810,7 @@
       "legalName": "Noon YBS Issuer Ltd",
       "displayName": "Noon YBS Issuer Ltd",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -2830,7 +2830,7 @@
       "legalName": "Nvío Pagos El Salvador, S.A. de C.V. (Juno)",
       "displayName": "Nvío Pagos El Salvador, S.A. de C.V.",
       "jurisdiction": "SV",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -2850,7 +2850,7 @@
       "legalName": "Old Vector LLC",
       "displayName": "Old Vector LLC",
       "jurisdiction": "KG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -2892,7 +2892,7 @@
       "legalName": "Ondo Global Markets (BVI) Limited",
       "displayName": "Ondo Global Markets (BVI) Limited",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -3069,7 +3069,7 @@
       "legalName": "Philoro Edelmetallhandel AG",
       "displayName": "Philoro Edelmetallhandel AG",
       "jurisdiction": "LI",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "precious-metals-vault",
       "roles": [
         "subcustodian",
         "custodian"
@@ -3091,7 +3091,7 @@
       "legalName": "Pleasing Golden International Limited",
       "displayName": "Pleasing Golden International Limited",
       "jurisdiction": "HK",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -3111,7 +3111,7 @@
       "legalName": "Prometheus Solutions Ltd",
       "displayName": "Prometheus Solutions Ltd",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -3131,7 +3131,7 @@
       "legalName": "PT IDRX Indo Inovasi",
       "displayName": "PT IDRX Indo Inovasi",
       "jurisdiction": "ID",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -3151,7 +3151,7 @@
       "legalName": "PT Rupiah Token Indonesia",
       "displayName": "PT Rupiah Token Indonesia",
       "jurisdiction": "ID",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -3171,7 +3171,7 @@
       "legalName": "PricewaterhouseCoopers LLP",
       "displayName": "PwC",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "audit-or-attestation-firm",
       "roles": [
         "attestor"
       ],
@@ -3214,7 +3214,7 @@
       "legalName": "QCAD Digital Trust",
       "displayName": "QCAD Digital Trust",
       "jurisdiction": "CA",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -3258,7 +3258,7 @@
       "legalName": "RealFi Reserve Ltd.",
       "displayName": "RealFi Reserve Ltd.",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -3323,7 +3323,7 @@
       "legalName": "Resilience (BVI) Ltd",
       "displayName": "Resilience (BVI) Ltd",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -3363,7 +3363,7 @@
       "legalName": "Ripple Prime",
       "displayName": "Ripple Prime (Hidden Road)",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-sec-or-broker-dealer",
       "roles": [
         "prime-broker",
         "custodian"
@@ -3405,7 +3405,7 @@
       "legalName": "Saturn",
       "displayName": "Saturn",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -3425,7 +3425,7 @@
       "legalName": "Securitize, LLC",
       "displayName": "Securitize",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-sec-or-broker-dealer",
       "roles": [
         "infrastructure",
         "custodian"
@@ -3490,7 +3490,7 @@
       "legalName": "SLD y Asociados S.A.",
       "displayName": "SLD y Asociados S.A.",
       "jurisdiction": "AR",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "audit-or-attestation-firm",
       "roles": [
         "attestor"
       ],
@@ -3589,7 +3589,7 @@
       "legalName": "Solayer Labs, Inc.",
       "displayName": "Solayer Labs, Inc.",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -3631,7 +3631,7 @@
       "legalName": "SPIKO SICAV",
       "displayName": "SPIKO SICAV",
       "jurisdiction": "FR",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "eea-non-mica-regulated",
       "roles": [
         "issuer"
       ],
@@ -3720,7 +3720,7 @@
       "legalName": "StandX Issuer Ltd",
       "displayName": "StandX Issuer Ltd",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -3740,7 +3740,7 @@
       "legalName": "Startale Group",
       "displayName": "Startale Group",
       "jurisdiction": "SG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -3789,7 +3789,7 @@
       ],
       "corporateGroupId": "group:state-street",
       "jurisdiction": "IE",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "eea-non-mica-regulated",
       "roles": [
         "custodian",
         "reserve-obligor"
@@ -3814,7 +3814,7 @@
       "displayName": "Stichting Quantoz (Reserve Foundation)",
       "corporateGroupId": "group:quantoz",
       "jurisdiction": "NL",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "eea-non-mica-regulated",
       "roles": [
         "custodian"
       ],
@@ -3885,7 +3885,7 @@
       "legalName": "Streamex, Ltd.",
       "displayName": "Streamex, Ltd.",
       "jurisdiction": "KY",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -3905,7 +3905,7 @@
       "legalName": "STSS (Malta) Limited",
       "displayName": "STSS (Malta) Limited",
       "jurisdiction": "MT",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "unknown",
       "roles": [
         "issuer"
       ],
@@ -3925,7 +3925,7 @@
       "legalName": "STT Assets Limited",
       "displayName": "STT Assets Limited",
       "jurisdiction": "HK",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -3945,7 +3945,7 @@
       "legalName": "suiUSDe Ltd",
       "displayName": "suiUSDe Ltd",
       "jurisdiction": "unknown",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "unknown",
       "roles": [
         "issuer"
       ],
@@ -3965,7 +3965,7 @@
       "legalName": "Super Money SA (Pty) Ltd (2022/614959/07)",
       "displayName": "Super Money SA (Pty) Ltd",
       "jurisdiction": "ZA",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -3985,7 +3985,7 @@
       "legalName": "TAU Pty Ltd (ACN 649 232 995), trading as AUDX Token",
       "displayName": "TAU Pty Ltd (ACN 649 232 995), trading as AUDX Token",
       "jurisdiction": "AU",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -4005,7 +4005,7 @@
       "legalName": "Techteryx",
       "displayName": "Techteryx",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -4074,7 +4074,7 @@
       "legalName": "Tenbin AssetCo (BVI) SPC Ltd.",
       "displayName": "Tenbin AssetCo (BVI) SPC Ltd.",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -4095,7 +4095,7 @@
       "displayName": "Tether International (El Salvador)",
       "corporateGroupId": "group:tether",
       "jurisdiction": "SV",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer",
         "reserve-obligor"
@@ -4120,7 +4120,7 @@
       "displayName": "TG Commodities (Tether Gold)",
       "corporateGroupId": "group:tether",
       "jurisdiction": "SV",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer",
         "reserve-obligor"
@@ -4225,7 +4225,7 @@
       "legalName": "Transfero Asset Management LTD",
       "displayName": "Transfero Asset Management LTD",
       "jurisdiction": "BS",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -4245,7 +4245,7 @@
       "legalName": "TransGuard Group",
       "displayName": "TransGuard Group",
       "jurisdiction": "AE",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "precious-metals-vault",
       "roles": [
         "custodian"
       ],
@@ -4267,7 +4267,7 @@
       "displayName": "OpenEden TBILL Fund Ltd. (BVI)",
       "corporateGroupId": "group:openeden",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer",
         "reserve-obligor"
@@ -4358,7 +4358,7 @@
       "legalName": "United Stables Limited",
       "displayName": "United Stables Limited",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -4403,7 +4403,7 @@
       "legalName": "Universal Digital INTL Limited",
       "displayName": "Universal Digital INTL Limited",
       "jurisdiction": "AE",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -4445,7 +4445,7 @@
       "legalName": "USX Ltd",
       "displayName": "USX Ltd",
       "jurisdiction": "CH",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -4465,7 +4465,7 @@
       "legalName": "VanEck Treasury Fund, Ltd.",
       "displayName": "VanEck Treasury Fund, Ltd.",
       "jurisdiction": "VG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "offshore-corporate-or-fund",
       "roles": [
         "issuer"
       ],
@@ -4486,7 +4486,7 @@
       "displayName": "VNX Commodities AG",
       "corporateGroupId": "group:vnx",
       "jurisdiction": "LI",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "eea-non-mica-regulated",
       "roles": [
         "issuer"
       ],
@@ -4533,7 +4533,7 @@
       "legalName": "Vórtx Serviços Fiduciários Ltda.",
       "displayName": "Vortx Servicos Fiduciarios",
       "jurisdiction": "BR",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "regional-bank-or-custodian",
       "roles": [
         "custodian"
       ],
@@ -4554,7 +4554,7 @@
       "legalName": "WAGMI S.A.S. (Minteo)",
       "displayName": "WAGMI S.A.S.",
       "jurisdiction": "CO",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -4595,7 +4595,7 @@
       "legalName": "Western Asset Management Company, LLC",
       "displayName": "Western Asset Management",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-sec-or-broker-dealer",
       "roles": [
         "reserve-obligor"
       ],
@@ -4616,7 +4616,7 @@
       "legalName": "Westpac Banking Corporation",
       "displayName": "Westpac",
       "jurisdiction": "AU",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "regional-bank-or-custodian",
       "roles": [
         "bank"
       ],
@@ -4637,7 +4637,7 @@
       "legalName": "WisdomTree Digital Management, Inc.",
       "displayName": "WisdomTree Digital Management",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-sec-or-broker-dealer",
       "roles": [
         "issuer"
       ],
@@ -4658,7 +4658,7 @@
       "legalName": "WisdomTree Digital Trust",
       "displayName": "WisdomTree Digital Trust",
       "jurisdiction": "US",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "us-sec-or-broker-dealer",
       "roles": [
         "issuer",
         "reserve-obligor"
@@ -4702,7 +4702,7 @@
       "legalName": "WrappedCBDC Limited",
       "displayName": "WrappedCBDC Limited",
       "jurisdiction": "NG",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -4743,7 +4743,7 @@
       "legalName": "XSY Foundation",
       "displayName": "XSY Foundation",
       "jurisdiction": "unknown",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "unknown",
       "roles": [
         "issuer"
       ],
@@ -4763,7 +4763,7 @@
       "legalName": "YUZU FINTECH LLC",
       "displayName": "YUZU FINTECH LLC",
       "jurisdiction": "GE",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],
@@ -4783,7 +4783,7 @@
       "legalName": "ZARP Stablecoin (Pty) Ltd",
       "displayName": "ZARP Stablecoin (Pty) Ltd",
       "jurisdiction": "ZA",
-      "regulatoryPerimeter": "other-regulated",
+      "regulatoryPerimeter": "national-issuer-or-vasp",
       "roles": [
         "issuer"
       ],

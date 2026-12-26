@@ -77,7 +77,23 @@ function GeniusRow({ row }: { row: GeniusComplianceRow }) {
         {GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES[row.status].label}
         {WATCH_IDS.has(row.id) ? <small>Implementation Watch</small> : null}
       </td>
-      <td>{row.issuerEntity ?? <HubEmptyCell />}</td>
+      <td>
+        {row.issuerEntity ? (
+          row.issuerEntityId ? (
+            <Link
+              href={`/entities/${row.issuerEntityId}/`}
+              prefetch={false}
+              className="pharos-focus-ring rounded-sm underline decoration-border/80 underline-offset-4 hover:text-brand-accent-text hover:decoration-current"
+            >
+              {row.issuerEntity}
+            </Link>
+          ) : (
+            row.issuerEntity
+          )
+        ) : (
+          <HubEmptyCell />
+        )}
+      </td>
       <td>{regulator ?? <HubEmptyCell />}</td>
       <td>
         {row.reserveDisclosureUrl && row.reserveDisclosurePresent ? (

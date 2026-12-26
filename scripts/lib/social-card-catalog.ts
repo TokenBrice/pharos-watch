@@ -507,7 +507,7 @@ const RECORDS: Readonly<Record<string, RecordEntry>> = {
     description: "Reviewed GENIUS Act posture for tracked stablecoins: issuer pathway, regulator and disclosures. Implementation signals, not legal approvals.",
   },
   "/entities/": {
-    label: "Entities & infra", accent: "ink", title: "Stablecoin entities and infrastructure",
+    label: "Issuers & Custodians", accent: "ink", title: "Stablecoin issuers, custodians, and infrastructure",
     dek: "Ring-fenced custodians, issuers, attestors, oracle networks and lending protocols.",
     description: "Directory of ring-fenced legal entities, regulated custodians, issuers, attestors, and on-chain infrastructure exposed across tracked stablecoins.",
   },

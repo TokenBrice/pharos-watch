@@ -21,6 +21,7 @@ const ROUTE_PRESENTATION: Readonly<Record<string, RoutePresentationDescriptor>> 
   "/freezewatch": { dataAnchor: true },
   "/depeg": { dataAnchor: true, mobileBottomNav: true },
   "/compliance": { dataAnchor: true },
+  "/entities": { dataAnchor: true },
   "/yield": { dataAnchor: true, mobileBottomNav: true },
   "/api": { feedback: false },
   "/api/reference": { feedback: false },

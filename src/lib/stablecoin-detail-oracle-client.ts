@@ -18,12 +18,27 @@ import { titleCaseSlug } from "@/lib/title-case-slug";
 export interface OracleFeedClientRow {
   key: string;
   provider: string;
+  /** Canonical entity ID when exact direct resolution matches raw `feed.provider`. */
+  providerEntityId?: string;
   path: string;
   chain: string;
   /** Display name of `chain` ("Ethereum"), never the slug. */
   chainLabel: string;
   heartbeatLabel: string | null;
   stalenessLabel: string | null;
+}
+
+export interface OracleProviderEntityClientRow {
+  label: string;
+  entityId: string;
+}
+
+export interface ProjectOracleRiskClientOptions {
+  /** Server-side exact direct resolver on surface `"oracle-provider"`. */
+  resolveEntity?: (
+    rawProvider: string,
+    coinId: string,
+  ) => { readonly id: string; readonly displayName: string } | undefined;
 }
 
 /** One distinct feed across the profile, with the branches that read it. */
@@ -90,6 +105,8 @@ export interface OracleRiskClientSummary {
   feedCount: number;
   /** Distinct feed providers in first-seen order; empty when none are itemized. */
   providers: string[];
+  /** Distinct direct oracle provider entities resolved on surface `"oracle-provider"`. */
+  providerEntities?: OracleProviderEntityClientRow[];
   /** Distinct feeds across every branch, first-seen order. */
   feeds: OracleFeedSummaryRow[];
   /** Loosest reviewed staleness bound across the feeds. */
@@ -337,6 +354,7 @@ export function dedupeOracleFeeds(branches: readonly OracleBranchClientRow[]): O
       const existing = byIdentity.get(identity);
       if (existing) {
         if (!existing.branchLabels.includes(branch.label)) existing.branchLabels.push(branch.label);
+        if (!existing.providerEntityId && feed.providerEntityId) existing.providerEntityId = feed.providerEntityId;
       } else {
         byIdentity.set(identity, { ...feed, branchLabels: [branch.label] });
       }
@@ -395,9 +413,16 @@ function resolvePriceDelayLabel(tier: OracleRiskTier, branches: readonly OracleB
   return namesOsm ? "OSM" : "Yes";
 }
 
-export function projectOracleRiskClientSummary(coin: StablecoinMeta): OracleRiskClientSummary | null {
+export function projectOracleRiskClientSummary(
+  coin: StablecoinMeta,
+  options?: ProjectOracleRiskClientOptions,
+): OracleRiskClientSummary | null {
   const profile = coin.oracleRisk;
   if (!profile) return null;
+
+  const resolveEntity = options?.resolveEntity;
+  const providerEntities: OracleProviderEntityClientRow[] = [];
+  const seenProviderEntityIds = new Set<string>();
 
   const branches: OracleBranchClientRow[] = (profile.branches ?? []).map((branch) => ({
     id: branch.id,
@@ -406,22 +431,30 @@ export function projectOracleRiskClientSummary(coin: StablecoinMeta): OracleRisk
     tierLabel: oracleTierLabel(branch.tier),
     summary: branch.summary,
     debtSharePct: branch.debtSharePct ?? null,
-    feeds: (branch.feeds ?? []).map((feed, index) => ({
-      // A position, not the text again: every row ships in the page payload.
-      key: `${branch.id}:${index}`,
-      provider: feed.provider,
-      path: feed.path,
-      chain: feed.chain,
-      chainLabel: chainLabel(feed.chain),
-      // Zero heartbeat/staleness reads as "unset" (nothing meaningful to show),
-      // but a zero liquidationDelaySec below is a real, load-bearing fact —
-      // instant liquidation — so it renders as "None" rather than being hidden.
-      heartbeatLabel: feed.heartbeatSec != null && feed.heartbeatSec > 0 ? formatOracleDurationSec(feed.heartbeatSec) : null,
-      stalenessLabel:
-        feed.stalenessBoundSec != null && feed.stalenessBoundSec > 0
-          ? formatOracleDurationSec(feed.stalenessBoundSec)
-          : null,
-    })),
+    feeds: (branch.feeds ?? []).map((feed, index) => {
+      const resolvedProvider = resolveEntity?.(feed.provider, coin.id);
+      if (resolvedProvider && !seenProviderEntityIds.has(resolvedProvider.id)) {
+        seenProviderEntityIds.add(resolvedProvider.id);
+        providerEntities.push({ label: resolvedProvider.displayName, entityId: resolvedProvider.id });
+      }
+      return {
+        // A position, not the text again: every row ships in the page payload.
+        key: `${branch.id}:${index}`,
+        provider: feed.provider,
+        ...(resolvedProvider ? { providerEntityId: resolvedProvider.id } : {}),
+        path: feed.path,
+        chain: feed.chain,
+        chainLabel: chainLabel(feed.chain),
+        // Zero heartbeat/staleness reads as "unset" (nothing meaningful to show),
+        // but a zero liquidationDelaySec below is a real, load-bearing fact —
+        // instant liquidation — so it renders as "None" rather than being hidden.
+        heartbeatLabel: feed.heartbeatSec != null && feed.heartbeatSec > 0 ? formatOracleDurationSec(feed.heartbeatSec) : null,
+        stalenessLabel:
+          feed.stalenessBoundSec != null && feed.stalenessBoundSec > 0
+            ? formatOracleDurationSec(feed.stalenessBoundSec)
+            : null,
+      };
+    }),
     collateralParameters: (branch.collateralParameters ?? []).map((parameter, index) => ({
       key: String(index),
       asset: parameter.asset,
@@ -514,6 +547,7 @@ export function projectOracleRiskClientSummary(coin: StablecoinMeta): OracleRisk
     branchCount: branches.length,
     feedCount: feeds.length,
     providers: [...new Set(feeds.map((feed) => feed.provider))],
+    ...(providerEntities.length > 0 ? { providerEntities } : {}),
     feeds,
     maxStalenessLabel,
     worstMaxLtvPct: maxLtvValues.length > 0 ? Math.max(...maxLtvValues) : null,

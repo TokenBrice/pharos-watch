@@ -5,10 +5,11 @@ Exact-match identity registry (`shared/data/entities/`) and non-scoring borrow-m
 ## Entity Registry
 
 - `corporate-groups.json`: parent groups, lowercase `brandTokens`, ring-fencing notes (UI rollups only; never merged in failure domains).
-- `entities.json`: canonical entities (`id`, `kind`, `legalName`, `displayName`, `jurisdiction`, `regulatoryPerimeter`, `roles`, `distinctFromIds`, `sources`).
+- `entities.json`: canonical entities (`id`, `kind`, `legalName`, `displayName`, `jurisdiction`, `regulatoryPerimeter`, `roles`, `distinctFromIds`, `sources`, `reviewedAt`). Perimeters distinguish prudential charters, SEC/broker-dealers, EEA non-MiCA, bullion vaults, audit firms, regional/national entities, and offshore vehicles (neutral UI pills).
 - `aliases.json`: exact surface-scoped bindings with `exposureLayer` (`direct`, `look-through-issuer`, `borrower-collateral`) and `confidence` (`verified`, `probable`).
 - `non-entity-dispositions.json`: `undisclosed`, `non-custodian-curator`, `onchain-self-custody`, `multi-party-unsplit`, `generic-category`.
-- `entities.client.generated.json`: compiled by `scripts/build-data/build-entity-registry.ts`, including shared oracle feeds (`feed:<chain>:<address>`).
+- `entities.client.generated.json`: compiled by `scripts/build-data/build-entity-registry.ts` with direct/indirect maps, `reviewedAt`, and shared oracle feeds (`feed:<chain>:<address>`, build-time `pairLabel`).
+- Surfaces: `/entities/` ("Issuers & Custodians", Bulkhead Plan hero, non-additive live supply) and `/entities/[slug]/` (split `groupMembers` vs `notToBeConfusedWith`, `CoinStateChip`, separate indirect section).
 
 ## Ring-Fencing & ADR-28
 

@@ -76,8 +76,8 @@ import { downloadPortfolioRiskPack as dlPack, parsePortfolioImportText as parseI
 import { computePortfolioLoanCollateralExposure as loanFn } from "@/lib/portfolio-workbench/loan-collateral";
 import { buildPortfolioWorkbenchStaticData as buildSd } from "@/lib/portfolio-workbench/server-data";
 import { MIN_INDEXABLE_ENTITY_ACTIVE_COINS as MIN_IDX, getIndexableEntityIds as idxIds } from "@/lib/entities/entity-indexing";
-import { buildEntityHubData as hub, getEntityDirectoryEntries as dirEntries } from "@/lib/entities/hub-model";
-import { formatEntityShareLabel as fmtShare } from "@/lib/entities/labels";
+import { buildEntityHubData as hub, getEntityDirectoryPayload as dirPayload } from "@/lib/entities/hub-model";
+import { formatEntityShareLabel as fmtShare, SURFACE_SHORT_LABELS } from "@/lib/entities/labels";
 
 const dlMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/exports/download", () => ({ triggerFileDownload: (...a: unknown[]) => dlMock(...a) }));
@@ -131,10 +131,22 @@ describe("portfolio v2 workbench & entity hubs", () => {
 
   it("enforces hub indexability, ring-fencing, Screener links, and share labels", () => {
     const idx = new Set(idxIds());
-    for (const e of dirEntries()) expect(idx.has(e.id)).toBe(e.activeCoinCount >= MIN_IDX);
-    expect(hub("the-bank-of-new-york-mellon")?.siblingEntities.length).toBeGreaterThan(0);
+    for (const e of dirPayload().entries) expect(idx.has(e.id)).toBe(e.activeDirectCoinCount + e.activeBorrowMarketCoinCount >= MIN_IDX || hub(e.id)?.indexable === true);
+    expect(hub("the-bank-of-new-york-mellon")?.groupMembers.length).toBeGreaterThan(0);
+    expect(hub("banking-circle-sa")?.groupMembers).toEqual([]);
+    expect(hub("banking-circle-sa")?.notToBeConfusedWith.some((e) => e.id === "circle-internet-financial-llc")).toBe(true);
     expect(hub("morpho")?.borrowMarketRows.every((r) => r.record.scoringRole === "non-scoring-informational")).toBe(true);
-    expect([hub("morpho")?.screenerHref, hub("euler")?.screenerHref, hub("united-states-treasury")?.screenerHref]).toEqual(["/screener/?infra=morpho", "/screener/?infra=euler", null]);
-    expect([fmtShare(null, "unmeasured", false), fmtShare(42.5, "explicit-provider-share", false)]).toEqual(["Share undisclosed", "42.5%"]);
+    expect([hub("morpho")?.screenerHref, hub("euler")?.screenerHref, hub("united-states-treasury")?.screenerHref]).toEqual([
+      "/screener/?infra=morpho",
+      "/screener/?infra=euler",
+      null,
+    ]);
+    expect(hub("blackrock-buidl-fund-ltd")?.screenerHref).toBe("/screener/?entities=blackrock-buidl-fund-ltd&includeFunds=true");
+    expect([hub("anchorage-digital-bank-na")?.screenerHref, hub("anchorage-digital-bank-na")?.screenerCustodyHref]).toEqual([
+      "/screener/?entities=anchorage-digital-bank-na",
+      "/screener/?custodians=anchorage-digital-bank-na",
+    ]);
+    expect([fmtShare(null, "unmeasured", false), fmtShare(42.5, "explicit-provider-share", false), SURFACE_SHORT_LABELS["genius-issuer"]]).toEqual(["Share undisclosed", "42.5%", "Issuer"]);
+    expect(["midas-software-gmbh", "stss-limited", "krona-two-sarl"].map((id) => hub(id)?.entity.regulatoryPerimeter)).toEqual(["unknown", "unknown", "unknown"]);
   });
 });

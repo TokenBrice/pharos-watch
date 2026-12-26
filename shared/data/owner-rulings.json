@@ -381,6 +381,26 @@
         "worker/src/lib/mint-burn-contracts-data.ts"
       ],
       "origin": "#2855, PR #2857"
+    },
+    {
+      "id": "DEC-20261226-2",
+      "date": "2026-12-26",
+      "domain": "entities-ui",
+      "question": "How should the /entities/ directory, entity detail hubs, regulatory perimeter taxonomy, and global navigation discoverability be redesigned and released?",
+      "decision": "Approve the Issuers & Custodians redesign (keeping /entities/ URL stable) with Vault icon in Risk nav, footer placement beside Compliance, bidirectional See-Also links (/compliance/, /dependency-map/, /portfolio/), and command palette entity search without altering top quick rail, mobile bottom nav, or homepage default shortcuts. Default directory to Counterparties (Protocols and All in segmented switch), hide 20 zero-exposure registry-only entities behind opt-in includeEmpty toggle, sort by live ADR-28 Exposed coin supply descending (nulls last), and add the stacked Bulkhead Plan hero scoped to verified shared direct custody (51 of 62). Neutralize all regulatory perimeter badge tones, split the 118-entity other-regulated catch-all into sharper perimeters, surface non-custody indirect/look-through references on entity hubs with primary-function section ordering and date-only provenance (deferring new reserve-obligor bindings), and ship to production.",
+      "bindsTo": [
+        "docs/entity-registry.md",
+        "shared/data/entities/entities.json",
+        "shared/types/entities.ts",
+        "src/app/entities/client.tsx",
+        "src/app/entities/page.tsx",
+        "src/app/entities/[slug]/page.tsx",
+        "src/components/entities/entity-bulkhead-hero.tsx",
+        "src/components/footer.tsx",
+        "src/lib/nav-config.ts",
+        "src/lib/see-also-graph.ts"
+      ],
+      "origin": "Entities 9-Seat Cross-Model Review Council and Operator Session Approval (2026-12-26)"
     }
   ]
 }

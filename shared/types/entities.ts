@@ -7,7 +7,7 @@ import {
 import { StablecoinLinkSchema } from "./stablecoin-meta-primitives";
 import { HttpUrlSchema } from "./validators";
 
-export const ENTITY_KIND_VALUES = [
+const ENTITY_KIND_VALUES = [
   "legal-entity",
   "protocol-network",
   "sovereign-issuer",
@@ -61,13 +61,19 @@ export type ExposureLayer = (typeof EXPOSURE_LAYER_VALUES)[number];
 export const REGULATORY_PERIMETER_VALUES = [
   "us-federal-bank-or-trust",
   "us-state-trust-or-mtl",
+  "us-sec-or-broker-dealer",
   "eu-mica-emi-or-credit",
+  "eea-non-mica-regulated",
   "uk-fca",
   "sg-mas",
   "ch-finma",
   "bm-bma",
   "hk-trust",
-  "other-regulated",
+  "precious-metals-vault",
+  "audit-or-attestation-firm",
+  "regional-bank-or-custodian",
+  "national-issuer-or-vasp",
+  "offshore-corporate-or-fund",
   "unregulated-affiliate",
   "onchain-protocol",
   "sovereign",
@@ -269,6 +275,7 @@ const CanonicalOracleFeedEntrySchema = z.strictObject({
   coinIds: z.array(CanonicalTextSchema).min(1),
   activeCoinIds: z.array(CanonicalTextSchema),
   rawProviders: z.array(CanonicalTextSchema),
+  pairLabel: CanonicalTextSchema.optional(),
 });
 export type CanonicalOracleFeedEntry = z.output<typeof CanonicalOracleFeedEntrySchema>;
 
@@ -284,6 +291,7 @@ const ClientEntitySummarySchema = z.strictObject({
   distinctFromIds: z.array(EntityIdSchema),
   lei: z.string().regex(LEI_PATTERN).optional(),
   website: HttpUrlSchema.optional(),
+  reviewedAt: StrictIsoDateSchema,
 });
 export type ClientEntitySummary = z.output<typeof ClientEntitySummarySchema>;
 
@@ -314,6 +322,7 @@ export const ClientEntityRegistrySchema = z.strictObject({
   corporateGroups: z.array(ClientCorporateGroupSummarySchema),
   coinIdsByEntityId: z.record(EntityIdSchema, z.array(CanonicalTextSchema)),
   directCustodianCoinIdsByEntityId: z.record(EntityIdSchema, z.array(CanonicalTextSchema)),
+  indirectCoinIdsByEntityId: z.record(EntityIdSchema, z.array(CanonicalTextSchema)),
   entityLinksByCoinId: z.record(CanonicalTextSchema, z.array(ClientCoinEntityLinkSchema)),
   sharedOracleFeeds: z.array(CanonicalOracleFeedEntrySchema),
   sharedOracleFeedCountByCoinId: z.record(CanonicalTextSchema, z.number().int().nonnegative()),
