@@ -413,6 +413,26 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
     );
   });
 
+  it("accepts only the dated DexScreener loss and preserves changed or expired findings", () => {
+    const start = Date.parse("2026-12-26T10:12:00Z") / 1000;
+    const evidence = { explanation: "evaluated", baselineTvlUsd: 133410897.06883772,
+      currentTvlUsd: 33177425.11017774, unexplainedLossUsd: 98374372.60023195 } as const;
+    const run = (nowSec = start, pools = 111, tvl = 32e6, sourceFamilyTvlEvidence: DexLiquidityDriftCandidate["sourceFamilyTvlEvidence"] = evidence) => drift({
+      nowSec, currentSourceFamilyPools: { dexscreener: pools },
+      previousCandidates: [{ flag, baselineValue: 180, observedValue: 111, consecutiveRuns: 10, sourceFamilyTvlEvidence }],
+      scoreResults: new Map([["usd1", { ...scoreResult(tvl), sourceMix: mix(tvl) }]]),
+    });
+    const accepted = persist(run(start, 110)).sourceCoverage;
+    expect(accepted.qualityDriftCandidates).toEqual([]);
+    expect(accepted.qualityDriftAccepted).toMatchObject([{ flag, baselineValue: 180, expiresAt: "2026-12-28T10:12:00Z" }]);
+    expect(accepted.qualityDriftRebaselined).toMatchObject([{ flag, acceptedValue: 111, runs: 11 }]);
+    for (const changed of [run(start - 1), run(start + 2 * 86400), run(start, 99), run(start, 111, 29e6),
+      run(start, 111, 32e6, { ...evidence, unexplainedLossUsd: 98e6 }), run(start, 111, 32e6, { ...evidence, explanation: "unavailable" })]) {
+      expect(changed.cohortDriftFlags).toEqual([flag]);
+      expect(changed.qualityDriftAccepted).toEqual([]);
+    }
+  });
+
   it("allocates one coin's gains across both losing families once", () => {
     const first = drift({
       previousSourceFamilyPools: { dl: 10, dexscreener: 10 }, currentSourceFamilyPools: {},

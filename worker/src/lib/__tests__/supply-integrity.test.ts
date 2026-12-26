@@ -193,6 +193,16 @@ describe("supply integrity", () => {
     vi.useRealTimers();
   });
 
+  it.each(REVIEWED_SUPPLY_CARRIES)("only acknowledges the reviewed $stablecoinId observation", async (review) => {
+    const { stablecoinId: id, reviewedAt, expiresAt, supplyObservedAt } = review;
+    const read = async (now: number, clock = supplyObservedAt) =>
+      (await loadReport({ assets: [{ id, current: 10, previous: 10, supplyRestored: true,
+        currentSource: "coingecko-fallback", supplyObservedAt: clock }] }, now)).value.acknowledgedCarryReviews;
+    expect(await read(reviewedAt)).toEqual([review]);
+    expect(await read(expiresAt)).toEqual([]);
+    expect(await read(reviewedAt, reviewedAt - 1)).toEqual([]);
+  });
+
   const carryReview = (stablecoinId: string, reason: "defillama-list-fill-default-carry" | "nav-parent-price-gap" | "coingecko-cap-carry") => ({
     stablecoinId, reviewedAt: 1794127260, expiresAt: 1794732060, owner: "ops" as const, reason, evidence: `fixture evidence for ${stablecoinId}`,
   });

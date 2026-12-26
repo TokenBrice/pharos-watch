@@ -401,6 +401,42 @@
         "src/lib/see-also-graph.ts"
       ],
       "origin": "Entities 9-Seat Cross-Model Review Council and Operator Session Approval (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-4",
+      "date": "2026-12-26",
+      "domain": "dex-liquidity",
+      "question": "Should Pharos accept the reviewed DexScreener source-family retention step (180 to 111 pools; $133.41M to $33.18M TVL after fake $92.86M Meteora SLUSD/USDT removal and CoinGecko pool takeover) while leaving chain drops open under #2829?",
+      "decision": "Approve a dated source-family rebaseline disposition in orchestrator-drift.ts matching the exact Dec 26 DexScreener loss packet (baseline 180 pools / $133.41M TVL, accepted level 111 pools / $33.18M TVL, unexplained loss $98.37M) expiring 2026-12-28T10:12:00Z. Further >10% drops from the approved level and chain TVL drops under #2829 remain open.",
+      "bindsTo": [
+        "docs/dex-liquidity.md",
+        "docs/runbooks/review-renewal.md",
+        "worker/src/cron/dex-liquidity/orchestrator-drift.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D4 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-5",
+      "date": "2026-12-26",
+      "domain": "supply-integrity",
+      "question": "Should Pharos re-baseline the verified on-chain supply moves for sbc-brale, mantrausd-mantra, sdlr-doma, and usdq-quantoz (withholding usdcx-movement due to pinned xReserve reconciliation discrepancy)?",
+      "decision": "Approve 14-day reviewed supply value re-baselines (expiring 2027-01-09T10:12:00Z) in supply-integrity.ts for sbc-brale ($1,498,127.12), mantrausd-mantra ($43,612.03), sdlr-doma ($3,374,392.02), and usdq-quantoz ($455,017.05) backed by pinned on-chain supply reads. Withhold usdcx-movement because pinned Ethereum xReserve vs Movement balances diverge by ~106 USDCx.",
+      "bindsTo": [
+        "worker/src/lib/supply-integrity.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D5 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-6",
+      "date": "2026-12-26",
+      "domain": "supply-integrity",
+      "question": "Should Pharos add 48-hour dated supply-carry reviews for susd1plus-lorenzo and stt-silvertimes pinned to their frozen CoinGecko cap observation clocks?",
+      "decision": "Approve 48-hour operational supply-carry acknowledgements (expiring 2026-12-28T10:12:00Z) in supply-integrity.ts for susd1plus-lorenzo (pinned to 2026-12-23T06:47:13Z) and stt-silvertimes (pinned to 2026-12-25T18:35:43Z). Publication values, original clocks, and the 7-day carry ceiling remain unchanged.",
+      "bindsTo": [
+        "docs/runbooks/review-renewal.md",
+        "worker/src/lib/supply-integrity.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D6 (2026-12-26)"
     }
   ]
 }
