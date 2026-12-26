@@ -15,13 +15,15 @@ import { FilterSearchInput } from "@/components/filter-search-input";
 import { InteractiveTableRow } from "@/components/interactive-table-row";
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
+import { FaqSection } from "@/components/faq-section";
+import type { FaqItem } from "@/lib/faq";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { ChartSkeleton } from "@/components/chart-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatChainShare, trendColor } from "@/lib/chain-ui";
 import { formatEventTimestamp } from "@/lib/depeg-event-display";
-import { formatCompactUsd, formatSignedPercent } from "@shared/lib/format";
+import { formatCompactUsd, formatCompactUsdOrSubDollar, formatIsoDate, formatProseList, formatSignedPercent } from "@shared/lib/format";
 import { harborFlag, isSupplyRetained, type HarborSceneInput } from "@shared/lib/harbor-scene";
 import type { ApiMeta } from "@/lib/api";
 import { CardExpandButton } from "@/components/home-alt-mini-cards/pulse-card-header";
@@ -53,7 +55,24 @@ const CHAIN_COLUMNS: readonly DataTableColumn<ChainSortKey>[] = [
   { id: "dominant", label: "Dominant", className: "hidden lg:table-cell" },
 ] as const;
 
-export function ChainsLeaderboardClient() {
+// The FAQ shares the leaderboard query. Its server answer only claims deployment
+// counts until the publication supplies dated, chain-local dollar amounts.
+export function ChainsFaq({ items }: { items: readonly [FaqItem, FaqItem] }) {
+  const { data, dataUpdatedAt } = useChains();
+  const coverage = data?.supplyCoverage;
+  let answer = items[1].answer;
+  if (data && coverage && data.chains.length && Number.isSafeInteger(data.updatedAt) && data.updatedAt > 0
+    && data.updatedAt * 1000 <= dataUpdatedAt && data.chains.every(({ totalUsd }) => Number.isFinite(totalUsd) && totalUsd > 0)) {
+    const leaders = [...data.chains].sort((a, b) => b.totalUsd - a.totalUsd).slice(0, 3);
+    const names = formatProseList(leaders.map(({ name, totalUsd }) => `${name} (${formatCompactUsdOrSubDollar(totalUsd)})`));
+    const partial = coverage.aggregateUnavailableAssetCount > 0 || coverage.chainUnavailableObservationCount > 0;
+    answer = `The largest observed stablecoin supplies as of ${formatIsoDate(data.updatedAt)} were on ${names}.`
+      + (partial ? " Coverage was partial. Totals exclude missing observations." : "");
+  }
+  return <FaqSection items={[items[0], { ...items[1], answer }]} title="Chains FAQ" includeJsonLd />;
+}
+
+export function ChainsLeaderboardClient({ preview }: { preview?: React.ReactNode } = {}) {
   const { data, isLoading, isError, error, refetch, dataUpdatedAt, meta } = useChains();
   const { sortKey, sortDirection, toggleSort, getAriaSortValue } = useSort<ChainSortKey>("totalUsd", "desc");
   const chains = data?.chains;
@@ -70,6 +89,7 @@ export function ChainsLeaderboardClient() {
     [data, meta],
   );
 
+  if (isLoading && preview) return preview;
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -105,15 +125,13 @@ export function ChainsLeaderboardClient() {
   }
   if (isError && !data) {
     return (
-      <QueryErrorNotice
-        error={error}
-        onRetry={() => {
-          void refetch();
-        }}
-      />
+      <>
+        {preview}
+        <QueryErrorNotice error={error} onRetry={() => void refetch()} />
+      </>
     );
   }
-  if (!data || !harborInput) return null;
+  if (!data || !harborInput) return preview ?? null;
   // the stamp dates the supply generation: it takes the full source date on the same rule as Harbor's retained scene, not on Chain Health lag
   const retained = isError || isSupplyRetained(harborInput._meta);
 

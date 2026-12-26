@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { ChainsLeaderboardClient } from "./client";
+import { ChainsFaq, ChainsLeaderboardClient } from "./client";
 import { makeChain } from "@/hooks/__tests__/chain-profile-fixtures";
 import { formatCompactUsd } from "@shared/lib/format";
 import { RatioSchema } from "@shared/types/ratio";
@@ -92,7 +92,9 @@ describe("ChainsLeaderboardClient", () => {
         makeChain({ totalUsd: 200_000_000, dominanceShare: 0.44 }),
       ],
       supplyCoverage: coverage(3, 4, ["tron"]),
-    });
+    }, { dataUpdatedAt: 1_760_000_000_000 });
+    render(<ChainsFaq items={[{ question: "Health?", answer: "Health" }, { question: "Supply?", answer: "Unknown" }]} />);
+    expectText(/as of 2025-10-09.*Ethereum.*Tron.*Coverage was partial/);
     expectText("Largest chain's share · Ethereum · partial");
     const hero = screen.getByRole("group", { name: "Chain concentration" });
     expect(hero.textContent).toContain("44.0%");

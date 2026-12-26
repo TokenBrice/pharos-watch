@@ -8,7 +8,7 @@ const { EVENTS } = vi.hoisted(() => ({
   EVENTS: [
     { slug: "disputed", provenance: { auditVerdict: "disputed" } },
     { slug: "false-positive", provenance: { auditVerdict: "false_positive" } },
-    { slug: "confirmed", provenance: { auditVerdict: "confirmed" } },
+    { slug: "confirmed", symbol: "AAA", startedAt: 1794699110, peakDeviationBps: -650, provenance: { auditVerdict: "confirmed" } },
     { slug: "legacy", provenance: null },
   ],
 }));
@@ -34,6 +34,8 @@ describe("depeg FAQ pending confirmation", () => {
   it("states universal pending confirmation identically in visible copy and FAQPage JSON-LD", () => {
     expect(DEPEG_PENDING_MIN_AGE_SEC / 60).toBe(15);
     const { html, answer } = renderFaq(QUESTION);
+    expect(html).toMatch(/href="\/depeg\/confirmed\/?"/);
+    expect(html).not.toContain("/depeg/disputed");
     expect(answer).toBe(ANSWER);
     expect(html).toContain(ANSWER.replace(/'/g, "&#x27;"));
     expect(html).not.toMatch(/opens events immediately|rejects the pending incident instead/);

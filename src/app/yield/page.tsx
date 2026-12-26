@@ -1,3 +1,7 @@
+import { ContentTable } from "@/components/table";
+import { getHubSupplyPreview } from "@/lib/hub-static-snapshots";
+import { YIELD_TYPE_LABELS } from "@shared/lib/classification";
+import { formatCompactUsd } from "@shared/lib/format";
 import Link from "next/link";
 import { AlertsHeaderLink } from "@/components/alerts-header-link";
 import { FaqSection } from "@/components/faq-section";
@@ -64,6 +68,38 @@ const YIELD_PICKER_NOTE = (
   </p>
 );
 
+function YieldPreview() {
+  const preview = getHubSupplyPreview(5, (coin) => coin.flags.yieldBearing === true);
+  if (!preview) return null;
+  return (
+    <section className="space-y-2" aria-labelledby="yield-preview">
+      <h2 id="yield-preview" className="pharos-section-title">Yield-bearing stablecoins by supply</h2>
+      <p className="pharos-meta">
+        Top {preview.rows.length} of {preview.count} with observed supply as of <time>{preview.date}</time>.
+        The live Pharos Yield Score compares 30-day APY with the peg’s benchmark and accounts for
+        coin safety, yield volatility and source risk.
+      </p>
+      <ContentTable
+        variant="lean"
+        tableAriaLabel="Yield-bearing stablecoins by circulating supply"
+        columns={[
+          { id: "coin", header: "Stablecoin", rowHeader: true },
+          { id: "type", header: "Yield mechanism" },
+          { id: "supply", header: "Supply", cellClassName: "pharos-numeric" },
+        ]}
+        rows={preview.rows.map(({ coin, href, supplyUsd }) => ({
+          id: coin.id,
+          cells: {
+            coin: <Link href={href} prefetch={false} className="pharos-prose-link">{coin.symbol}</Link>,
+            type: coin.yieldConfig ? YIELD_TYPE_LABELS[coin.yieldConfig.yieldType] : "Unavailable",
+            supply: formatCompactUsd(supplyUsd),
+          },
+        }))}
+      />
+    </section>
+  );
+}
+
 const route = createClientFeaturePage({
   path: "/yield/",
   metadata: {
@@ -96,6 +132,7 @@ const route = createClientFeaturePage({
     ],
     leadDisclosureLabel: "How to read Safety and PYS",
   },
+  beforeClient: <YieldPreview />,
   afterClient: (
     <>
       {YIELD_PICKER_NOTE}

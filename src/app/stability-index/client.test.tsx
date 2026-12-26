@@ -346,7 +346,8 @@ describe("StabilityIndexClient", () => {
       stabilityState.data!.headlineAggregates!.computedAt -= 1;
     }
     stabilityState = { ...stabilityState, isError: true, error: new Error("psi down") };
-    render(<StabilityIndexClient />);
+    render(<StabilityIndexClient preview={<p>Dated digest</p>} />);
+    expect(screen.getByText("Dated digest")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("psi down");
     expect(screen.queryByTestId("psi-beacon")).toBeNull();
   });

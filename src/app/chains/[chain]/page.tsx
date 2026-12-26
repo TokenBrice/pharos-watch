@@ -267,11 +267,13 @@ function DeploymentAnchorList({ deployments }: { deployments: readonly ChainTrac
 }
 
 function ChainDeploymentAnchors({
+  defaultOpen,
   chainName,
   deployments,
 }: {
   chainName: string;
   deployments: readonly ChainTrackedDeployment[];
+  defaultOpen: boolean;
 }) {
   const { stablecoins, funds } = partitionChainDeployments(deployments);
   if (stablecoins.length === 0 && funds.length === 0) {
@@ -281,20 +283,22 @@ function ChainDeploymentAnchors({
   return (
     <>
       {stablecoins.length > 0 ? (
-        <ModuleDisclosure label={`Tracked stablecoins on ${chainName}`} count={stablecoins.length}>
+        <ModuleDisclosure label={`Tracked stablecoins on ${chainName}`} count={stablecoins.length} defaultOpen={defaultOpen}>
           <nav className="mt-2 space-y-3" aria-labelledby="chain-deployment-anchors-heading">
             <h2 id="chain-deployment-anchors-heading" className="sr-only">
               Tracked stablecoins on {chainName}
             </h2>
             <p className="text-sm text-muted-foreground">
-              Tracked stablecoin profiles with verified contract deployments on {chainName}.
+              {stablecoinCountLabel(stablecoins.length)} across{" "}
+              {deploymentCountLabel(stablecoins.reduce((count, coin) => count + coin.contractCount, 0))} on {chainName}.
+              {" "}The registry counts each stablecoin once, even when it has several contracts.
             </p>
             <DeploymentAnchorList deployments={stablecoins} />
           </nav>
         </ModuleDisclosure>
       ) : null}
       {funds.length > 0 ? (
-        <ModuleDisclosure label={`Tracked tokenized funds on ${chainName} (not stablecoins)`} count={funds.length}>
+        <ModuleDisclosure label={`Tracked tokenized funds on ${chainName} (not stablecoins)`} count={funds.length} defaultOpen={defaultOpen}>
           <nav className="mt-2 space-y-3" aria-labelledby="chain-fund-anchors-heading">
             <h2 id="chain-fund-anchors-heading" className="sr-only">
               Tracked tokenized funds on {chainName}
@@ -396,7 +400,11 @@ export default async function ChainProfilePage({ params }: { params: Promise<{ c
         {CHAIN_CONTRACT_TABLE_CHAIN_IDS.has(chain) ? (
           <ChainContractTable chainName={meta.name} deployments={deployments} />
         ) : null}
-        <ChainDeploymentAnchors chainName={meta.name} deployments={deployments} />
+        <ChainDeploymentAnchors
+          chainName={meta.name}
+          deployments={deployments}
+          defaultOpen={!CHAIN_CONTRACT_TABLE_CHAIN_IDS.has(chain)}
+        />
         <ChainRouteCta chainName={meta.name} deployments={deployments} />
         <ChainRelatedHubs chainId={chain} taxonomyLinks={taxonomyLinks} />
         <ChainResearchSurfaces chainName={meta.name} />

@@ -67,10 +67,12 @@ function HeroStat({ label, value, loading }: { label: string; value: string; loa
 
 export default function FreezeWatchClient({
   children,
+  preview,
   initialCoin,
   eventTypes = "freeze, release or wipe",
 }: {
   children?: ReactNode;
+  preview?: ReactNode;
   initialCoin?: BlacklistStablecoin;
   eventTypes?: string;
 }) {
@@ -193,6 +195,7 @@ export default function FreezeWatchClient({
 
   return (
     <div className="space-y-6">
+      {(!controller.summary || heroUnavailable || heroLoading) && preview}
       {focusedCoinId ? (
         <CoinCrossTrackerHatnote
           coinId={focusedCoinId}

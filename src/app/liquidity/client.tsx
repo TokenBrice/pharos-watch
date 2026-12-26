@@ -129,7 +129,7 @@ function parseLiquidityRouteParam(raw: string | null): LiquidityRouteFilter | nu
   return { kind, key, label };
 }
 
-export function LiquidityClient() {
+export function LiquidityClient({ preview }: { preview?: React.ReactNode } = {}) {
   const { data: liquidityMap, isLoading, error, dataUpdatedAt, refetch, meta } = useDexLiquidity();
   const stablecoinsQuery = useStablecoins();
   const logos = logosById;
@@ -301,19 +301,22 @@ export function LiquidityClient() {
     </div>
   );
 
-  if (isLoading) return <LiquidityContentLoadingState />;
+  if (isLoading) return preview ?? <LiquidityContentLoadingState />;
+  const notices = (
+    <QueryFreshnessNotices
+      error={error}
+      hasData={!!liquidityMap}
+      onRetry={handleRetry}
+      queries={[{ preset: "dexLiquidity", dataUpdatedAt, error, hasData: !!liquidityMap, meta }]}
+      // Degraded or stale data is the hero's status chip; the body only reports a hard error.
+      showFreshnessBanner={false}
+    />
+  );
+  if (!liquidityMap && preview) return <>{preview}{notices}</>;
 
   return (
     <div className="space-y-6">
-      <QueryFreshnessNotices
-        error={error}
-        hasData={!!liquidityMap}
-        onRetry={handleRetry}
-        queries={[{ preset: "dexLiquidity", dataUpdatedAt, error, hasData: !!liquidityMap, meta }]}
-        // Degraded or stale data is the hero's status chip; the body only reports a hard error.
-        showFreshnessBanner={false}
-      />
-
+      {notices}
       {summaryStats && liquidityMap && (
         <LiquidityHero
           stats={summaryStats}

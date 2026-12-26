@@ -17,7 +17,7 @@ function PreviewCard({ row }: { row: SafetyScoresPreviewRow }) {
       title={`${row.name} (${row.symbol})`}
       className="pharos-focus-ring block h-full rounded-xl transition-transform active:scale-[0.995]"
     >
-      <Card className="pharos-card-shell pharos-interactive-card h-full min-h-[274px] cursor-pointer gap-0 py-0">
+      <Card className="pharos-card-shell pharos-interactive-card h-full min-h-36 cursor-pointer gap-0 py-0">
         <CardContent className="relative flex flex-1 flex-col items-center justify-center gap-2.5 px-2 pb-3 pt-3 sm:px-4">
           <div className="flex min-w-0 max-w-full items-center gap-2">
             <span className="truncate text-sm font-medium" title={row.name}>{row.name}</span>
@@ -53,24 +53,34 @@ export function StaticSafetyScoresPreview({ preview }: { preview: SafetyScoresPr
   // dataset's calendar date: a late publication can land on the next UTC day.
   const publishedDate = publishedIso.slice(0, 10);
   return (
-    <section id="data" aria-label="Safety score cards" tabIndex={-1}>
-      <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <Link
-          href={`/datasets/scores-latest/${preview.snapshotDate}.json`}
-          prefetch={false}
-          className="pharos-focus-ring rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          <time dateTime={publishedIso}>Grades as of {publishedDate}</time>
-        </Link>
-        <span className="text-xs text-muted-foreground">
-          Top {preview.shownCount} of {preview.eligibleRatedCount} rated active stablecoins by Safety Score
-        </span>
-      </div>
-      <div className={PREVIEW_GRID_CLASS}>
-        {preview.rows.map((row) => (
-          <PreviewCard key={row.id} row={row} />
-        ))}
-      </div>
-    </section>
+    <>
+      <section id="data" aria-label="Safety score cards" tabIndex={-1}>
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <Link
+            href={`/datasets/scores-latest/${preview.snapshotDate}.json`}
+            prefetch={false}
+            className="pharos-focus-ring rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            <time dateTime={publishedIso}>Grades as of {publishedDate}</time>
+          </Link>
+          <span className="text-xs text-muted-foreground">
+            Top {preview.shownCount} of {preview.eligibleRatedCount} rated active stablecoins by Safety Score
+          </span>
+        </div>
+        <div className={PREVIEW_GRID_CLASS}>
+          {preview.rows.map((row) => (
+            <PreviewCard key={row.id} row={row} />
+          ))}
+        </div>
+      </section>
+      {preview.relatedProfiles?.length ? (
+        <nav className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="More rated profiles">
+          <span className="text-muted-foreground">Other scores by rank on {publishedDate}</span>
+          {preview.relatedProfiles.map(({ symbol, href, rank }) => (
+            <Link key={href} href={href} prefetch={false} className="pharos-prose-link">{symbol} (#{rank})</Link>
+          ))}
+        </nav>
+      ) : null}
+    </>
   );
 }

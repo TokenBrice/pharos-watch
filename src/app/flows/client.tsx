@@ -80,7 +80,7 @@ function worstServedDataHealth(queries: readonly StaleQuery[], hydrated: boolean
   return worst;
 }
 
-export default function FlowsClient({ faqItems }: { faqItems: readonly FaqItem[] }) {
+export default function FlowsClient({ faqItems, preview }: { faqItems: readonly FaqItem[]; preview?: React.ReactNode }) {
   const hydrated = useHydrated();
   const { searchParams, setParam } = useUrlFilters();
   // The overview already needs the authoritative weekly window. Start the chart
@@ -203,7 +203,7 @@ export default function FlowsClient({ faqItems }: { faqItems: readonly FaqItem[]
         showFreshnessBanner={showDataHealthBanner}
       />
 
-      {summaryData == null && !isSummaryLoading ? null : (
+      {summaryData == null && (preview || !isSummaryLoading) ? preview : (
         <>
           <FlowGaugeHero
             gauge={gauge}
@@ -269,10 +269,11 @@ export default function FlowsClient({ faqItems }: { faqItems: readonly FaqItem[]
                 treating it as a standalone bank-run signal.
               </p>
             </div>
-            <FaqSection items={faqItems} title="Mint/burn flow FAQ" includeJsonLd />
           </div>
         </ModuleDisclosure>
       </div>
+
+      <FaqSection items={faqItems} title="Mint/burn flow FAQ" includeJsonLd />
 
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/50 pt-4 text-xs text-muted-foreground">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import FreezeWatchClient from "./client";
+import FreezeWatchPage from "./page";
 import FreezeWatchCoinPage, { generateStaticParams } from "./[coin]/page";
 import FreezeFreeStablecoinsPage from "../stablecoins/freeze-free/page";
 import { installMatchMediaMock } from "@/test-utils/frontend";
@@ -327,7 +328,8 @@ describe("FreezeWatchClient", () => {
     mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: undefined, error: failure }));
     mocks.useStablecoins.mockReturnValue(stubQuery({ data: undefined, error: failure }));
 
-    render(<FreezeWatchClient />);
+    render(<FreezeWatchPage />);
+    expect(screen.getByText(/core stablecoins with direct freeze controls/)).toBeTruthy();
 
     expect(screen.getByText("Freeze ledger chart is temporarily unavailable. No status claim is being made.")).toBeTruthy();
     expect(screen.queryByText("No freeze events recorded yet.")).toBeNull();

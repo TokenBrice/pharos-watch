@@ -11,7 +11,8 @@ import {
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { scoreToGrade } from "@shared/types/safety-score-v9-grade";
 
-const buildPreview = (rows: PreviewTestRow[]) => buildSafetyScoresPreview(makePreviewDataset(rows), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC);
+const buildPreview = (rows: PreviewTestRow[], overrides?: Parameters<typeof makePreviewDataset>[1], now = PREVIEW_ASSESSED_AT_SEC) =>
+  buildSafetyScoresPreview(makePreviewDataset(rows, overrides), PREVIEW_REGISTRY, now);
 
 describe("toSnapshotSafetyAssessment", () => {
   it("maps rated grades to the shared risk buckets", () => {
@@ -236,31 +237,20 @@ function ratedRow(id: string, score: number, grade: string, extra: Partial<Previ
 }
 
 describe("buildSafetyScoresPreview", () => {
-  it("selects the top 20 by score with a code-unit id tie-break and reports full counts", () => {
-    const rows: PreviewTestRow[] = [];
-    for (let index = 0; index < 22; index += 1) {
-      rows.push(ratedRow(`asset-${String(index).padStart(2, "0")}`, 90 - index, scoreToGrade(90 - index)));
-    }
-    const preview = buildSafetyScoresPreview(
-      makePreviewDataset(rows),
-      PREVIEW_REGISTRY.concat(
-        Array.from({ length: 22 }, (_, index) => ({
-          id: `asset-${String(index).padStart(2, "0")}`,
-          name: `Asset ${index}`,
-          symbol: `A${index}`,
-        })),
-      ),
-      PREVIEW_ASSESSED_AT_SEC,
-    )!;
+  it("selects the top 50 by score with a code-unit id tie-break and reports full counts", () => {
+    const rows = Array.from({ length: 52 }, (_, index) =>
+      ratedRow(`asset-${String(index).padStart(2, "0")}`, 90 - index, scoreToGrade(90 - index)));
+    const registry = rows.map(({ stablecoinId: id }) => ({ id, name: id, symbol: id }));
+    const preview = buildSafetyScoresPreview(makePreviewDataset(rows), registry, PREVIEW_ASSESSED_AT_SEC)!;
 
     expect(preview.kind).toBe("safety-grade-preview");
-    expect(preview.shownCount).toBe(20);
-    expect(preview.eligibleRatedCount).toBe(22);
-    expect(preview.rows).toHaveLength(20);
+    expect(preview.shownCount).toBe(50);
+    expect(preview.eligibleRatedCount).toBe(52);
+    expect(preview.rows).toHaveLength(50);
     expect(preview.rows[0]).toMatchObject({ id: "asset-00", grade: "A+", score: 90 });
     expect(preview.publicationCompleteness).toEqual({
-      expectedCount: 22,
-      ratedCount: 22,
+      expectedCount: 52,
+      ratedCount: 52,
       notRatedCount: 0,
       pipelineGapCount: 0,
     });
@@ -330,81 +320,38 @@ describe("buildSafetyScoresPreview", () => {
 
   it("returns null for a legacy projection, missing metadata or a mismatched methodology label", () => {
     const rows = [ratedRow("asset-a", 85, "A")];
-    expect(buildSafetyScoresPreview(makePreviewDataset(rows, { safety: null }), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC))
-      .toBeNull();
+    expect(buildPreview(rows, { safety: null })).toBeNull();
     expect(buildSafetyScoresPreview({ _meta: {}, rows }, PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC)).toBeNull();
-    expect(buildSafetyScoresPreview(
-      makePreviewDataset(rows, { methodologyLabel: "safety-score v9.0 | dews v6.38" }),
-      PREVIEW_REGISTRY,
-      PREVIEW_ASSESSED_AT_SEC,
-    )).toBeNull();
+    expect(buildPreview(rows, { methodologyLabel: "safety-score v9.0 | dews v6.38" })).toBeNull();
   });
 
-  it("enforces the calendar retention boundary, non-future clocks and the replay waiver", () => {
+  it("waives only retention in replay", () => {
     const rows = [ratedRow("asset-a", 85, "A")];
-    const boundary = Date.parse("2026-10-29T23:59:00Z") / 1000;
-    expect(buildSafetyScoresPreview(makePreviewDataset(rows), PREVIEW_REGISTRY, boundary)).not.toBeNull();
-    expect(buildSafetyScoresPreview(
-      makePreviewDataset(rows),
-      PREVIEW_REGISTRY,
-      Date.parse("2026-10-30T00:00:00Z") / 1000,
-    )).toBeNull();
-    expect(buildSafetyScoresPreview(
-      makePreviewDataset(rows, { snapshotDate: "2026-10-29" }),
-      PREVIEW_REGISTRY,
-      PREVIEW_ASSESSED_AT_SEC,
-    )).toBeNull();
-    expect(buildSafetyScoresPreview(
-      makePreviewDataset(rows, { publishedAtSec: PREVIEW_ASSESSED_AT_SEC + 1 }),
-      PREVIEW_REGISTRY,
-      PREVIEW_ASSESSED_AT_SEC,
-    )).toBeNull();
-
+    const expiry = Date.parse("2026-10-30T00:00:00Z") / 1000;
+    expect(buildPreview(rows, {}, expiry - 60)).not.toBeNull();
+    expect(buildPreview(rows, {}, expiry)).toBeNull();
+    expect(buildPreview(rows, { snapshotDate: "2026-10-29" })).toBeNull();
+    expect(buildPreview(rows, { publishedAtSec: PREVIEW_ASSESSED_AT_SEC + 1 })).toBeNull();
     vi.stubEnv("PHAROS_PAGES_REPLAY", "1");
     try {
-      expect(buildSafetyScoresPreview(
-        makePreviewDataset(rows),
-        PREVIEW_REGISTRY,
-        Date.parse("2026-11-05T00:00:00Z") / 1000,
-      )).not.toBeNull();
-      expect(buildSafetyScoresPreview(
-        makePreviewDataset(rows, { snapshotDate: "2026-11-06" }),
-        PREVIEW_REGISTRY,
-        Date.parse("2026-11-05T00:00:00Z") / 1000,
-      )).toBeNull();
+      const replay = Date.parse("2026-11-05T00:00:00Z") / 1000;
+      expect(buildPreview(rows, {}, replay)).not.toBeNull();
+      expect(buildPreview(rows, { snapshotDate: "2026-11-06" }, replay)).toBeNull();
     } finally {
       vi.unstubAllEnvs();
     }
   });
 
-  it("rejects a dataset whose completeness does not reconcile with its rows", () => {
+  it("rejects mismatched completeness", () => {
     const rows = [ratedRow("asset-a", 85, "A")];
-    const completeness = { ...completenessFor(rows), ratedCount: 2 };
-    expect(buildSafetyScoresPreview(
-      makePreviewDataset(rows, { completeness }),
-      PREVIEW_REGISTRY,
-      PREVIEW_ASSESSED_AT_SEC,
-    )).toBeNull();
+    expect(buildPreview(rows, { completeness: { ...completenessFor(rows), ratedCount: 2 } })).toBeNull();
   });
 
   it("rejects NR and pipeline-gap rows that carry rated values", () => {
     const rated = ratedRow("asset-a", 85, "A");
-    const notRated = [rated, {
-      stablecoinId: "asset-b",
-      safetyScore: 50,
-      safetyGrade: "NR",
-      ratingStatus: "not-rated" as const,
-    }];
-    expect(buildSafetyScoresPreview(makePreviewDataset(notRated), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC))
-      .toBeNull();
-    const pipelineGap = [rated, {
-      stablecoinId: "asset-c",
-      safetyScore: null,
-      safetyGrade: "NR",
-      ratingStatus: "pipeline-gap" as const,
-    }];
-    expect(buildSafetyScoresPreview(makePreviewDataset(pipelineGap), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC))
-      .toBeNull();
+    const invalid = { stablecoinId: "asset-b", safetyGrade: "NR" };
+    expect(buildPreview([rated, { ...invalid, safetyScore: 50, ratingStatus: "not-rated" }])).toBeNull();
+    expect(buildPreview([rated, { ...invalid, safetyScore: null, ratingStatus: "pipeline-gap" }])).toBeNull();
   });
 
   it("returns null when no rated row belongs to the active registry", () => {
@@ -433,8 +380,7 @@ describe("buildSafetyScoresPreview", () => {
       openEvidence: { semantics: "open-question-v1", totals: { questions: 2, open: 1, issuer: 1, documentation: 0, obligations: 3 } },
       openEvidenceUnavailableReason: null,
     };
-    const preview = (displayProjection: unknown) =>
-      buildSafetyScoresPreview(makePreviewDataset(rows, { displayProjection }), PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC);
+    const preview = (displayProjection: unknown) => buildPreview(rows, { displayProjection });
 
     expect(buildPreview(rows)).toMatchObject(admitted);
     expect(preview(v2)).toMatchObject(admitted);
