@@ -1,7 +1,7 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
-import { isRecord } from "@shared/lib/type-guards";
 import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { CURVE_API_CHAIN_PATHS } from "./constants";
+import { isStructurallyCompleteDefiLlamaEnrichedRow } from "./defillama-v4-identity";
 import type { LlamaPool } from "./types";
 
 export const DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES = 64 * 1024;
@@ -68,19 +68,16 @@ export function attachDefiLlamaCurvePoolIdentities(
   const uuidsByPhysicalKey = new Map<string, Set<string>>();
 
   for (const row of fetchedRows) {
-    if (!isRecord(row) || typeof row.pool !== "string" || row.pool.trim().length === 0) {
+    if (!isStructurallyCompleteDefiLlamaEnrichedRow(row)) {
       continue;
     }
     const uuid = row.pool;
-    const rawChain = typeof row.chain === "string" ? row.chain.trim() : "";
-    const canonicalChain = rawChain.length > 0 ? canonicalExitRouteChain(rawChain) : "";
-    const match = typeof row.pool_old === "string"
-      ? /^(0x[0-9a-f]{40})-([a-z0-9_-]+)$/i.exec(row.pool_old)
-      : null;
+    const canonicalChain = canonicalExitRouteChain(row.chain.trim());
+    const match = /^(0x[0-9a-f]{40})-([a-z0-9_-]+)$/i.exec(row.pool_old.trim());
     const expectedSuffix = canonicalChain.length > 0
       ? (CURVE_API_CHAIN_PATHS[canonicalChain] ?? canonicalChain)
       : "";
-    const poolAddress = match ? match[1]!.toLowerCase() : null;
+    const poolAddress = match ? canonicalEvmAddress(match[1]!, { allowZero: false }) : null;
     const chainSuffixMatches =
       canonicalChain.length > 0 && match != null && match[2]!.toLowerCase() === expectedSuffix;
 
@@ -97,9 +94,9 @@ export function attachDefiLlamaCurvePoolIdentities(
     }
 
     const poolTokenAddressOk =
-      typeof row.poolTokenAddress !== "string" ||
-      row.poolTokenAddress.trim().length === 0 ||
-      canonicalEvmAddress(row.poolTokenAddress) === poolAddress;
+      row.poolTokenAddress === undefined ||
+      row.poolTokenAddress === null ||
+      (poolAddress !== null && canonicalEvmAddress(row.poolTokenAddress, { allowZero: false }) === poolAddress);
     const tokens = curveTokenSet(row.underlyingTokens);
 
     freshByUuid.set(

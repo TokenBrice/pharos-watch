@@ -269,62 +269,80 @@ function compactPrimaryPoolsForTrackedStablecoins(
   };
 }
 
-function selectHourlyRefreshSlice(sortedUuids: readonly string[], maxSlice: number, nowMs: number): Set<string> {
-  if (sortedUuids.length === 0) return new Set();
+function selectHourlyRefreshSlice<T>(sortedItems: readonly T[], maxSlice: number, nowMs: number): T[] {
+  if (sortedItems.length === 0 || maxSlice <= 0) return [];
   const hour = Math.floor(nowMs / 3_600_000);
-  const sliceSize = sortedUuids.length >= POOL_IDENTITY_REFRESH_PERIOD_HOURS
-    ? Math.min(maxSlice, Math.ceil(sortedUuids.length / POOL_IDENTITY_REFRESH_PERIOD_HOURS))
+  const sliceSize = sortedItems.length >= POOL_IDENTITY_REFRESH_PERIOD_HOURS
+    ? Math.min(maxSlice, Math.ceil(sortedItems.length / POOL_IDENTITY_REFRESH_PERIOD_HOURS))
     : 1;
-  const slotCount = Math.max(Math.ceil(sortedUuids.length / sliceSize), POOL_IDENTITY_REFRESH_PERIOD_HOURS);
+  const slotCount = Math.max(Math.ceil(sortedItems.length / sliceSize), POOL_IDENTITY_REFRESH_PERIOD_HOURS);
   const slot = hour % slotCount;
-  return new Set(sortedUuids.slice(slot * sliceSize, (slot + 1) * sliceSize));
+  return sortedItems.slice(slot * sliceSize, (slot + 1) * sliceSize);
 }
 
 function selectBoundedIdentityTargets<T>(
   uncachedSorted: readonly T[],
-  refreshTargets: readonly T[],
+  cachedSorted: readonly T[],
   budgetLimit: number,
   nowMs: number,
-): { selected: T[]; deferredUncached: T[] } {
+): { selected: T[]; selectedRefreshCount: number; deferredUncached: T[] } {
   if (budgetLimit <= 0) {
-    return { selected: [], deferredUncached: [...uncachedSorted] };
+    return { selected: [], selectedRefreshCount: 0, deferredUncached: [...uncachedSorted] };
   }
-  // Always reserve a small slice for cached refreshes even under a full uncached backlog.
-  const refreshCap = uncachedSorted.length < POOL_IDENTITY_REFRESH_UNCACHED_SKIP_THRESHOLD
-    ? refreshTargets.length
-    : Math.min(refreshTargets.length, POOL_IDENTITY_REFRESH_RESERVE_MIN);
-  const selectedRefresh = refreshTargets.slice(0, Math.min(refreshCap, budgetLimit));
+  // Rotate across all cached entries using the effective cap so backlog throttling never skips bucket tails.
+  const effectiveRefreshCap = Math.min(
+    budgetLimit,
+    uncachedSorted.length < POOL_IDENTITY_REFRESH_UNCACHED_SKIP_THRESHOLD
+      ? POOL_IDENTITY_REFRESH_SLICE_MAX
+      : POOL_IDENTITY_REFRESH_RESERVE_MIN,
+  );
+  const selectedRefresh = selectHourlyRefreshSlice(cachedSorted, effectiveRefreshCap, nowMs);
   const uncachedBudget = Math.max(0, budgetLimit - selectedRefresh.length);
 
+  let head: T[];
+  const tail: T[] = [];
+  let deferredUncached: T[] = [];
   if (uncachedSorted.length <= uncachedBudget) {
-    return { selected: [...uncachedSorted, ...selectedRefresh], deferredUncached: [] };
-  }
-  if (uncachedBudget === 0) {
-    return { selected: [...selectedRefresh], deferredUncached: [...uncachedSorted] };
+    head = [...uncachedSorted];
+  } else if (uncachedBudget === 0) {
+    head = [];
+    deferredUncached = [...uncachedSorted];
+  } else {
+    // Reserve a rotating tail slice so persistently unresolvable high-priority UUIDs
+    // can never starve the deferred tail.
+    const tailCount = uncachedBudget >= 4
+      ? Math.min(
+          uncachedSorted.length - 1,
+          Math.max(1, Math.min(POOL_IDENTITY_TAIL_RESERVE_MAX, Math.floor(uncachedBudget / 8))),
+        )
+      : 0;
+    const headCount = uncachedBudget - tailCount;
+    head = uncachedSorted.slice(0, headCount);
+    const overflow = uncachedSorted.slice(headCount);
+    const hour = Math.floor(nowMs / 3_600_000);
+    const tailStart = overflow.length > 0 ? (hour * Math.max(1, tailCount)) % overflow.length : 0;
+    const selectedTailIndexes = new Set<number>();
+    for (let i = 0; i < tailCount && i < overflow.length; i++) {
+      const idx = (tailStart + i) % overflow.length;
+      selectedTailIndexes.add(idx);
+      tail.push(overflow[idx]!);
+    }
+    deferredUncached = overflow.filter((_, idx) => !selectedTailIndexes.has(idx));
   }
 
-  // Reserve a rotating tail slice so persistently unresolvable high-priority UUIDs
-  // can never starve the deferred tail.
-  const tailCount = uncachedBudget >= 4
-    ? Math.min(
-        uncachedSorted.length - 1,
-        Math.max(1, Math.min(POOL_IDENTITY_TAIL_RESERVE_MAX, Math.floor(uncachedBudget / 8))),
-      )
-    : 0;
-  const headCount = uncachedBudget - tailCount;
-  const head = uncachedSorted.slice(0, headCount);
-  const overflow = uncachedSorted.slice(headCount);
-  const hour = Math.floor(nowMs / 3_600_000);
-  const tailStart = overflow.length > 0 ? (hour * Math.max(1, tailCount)) % overflow.length : 0;
-  const tail: T[] = [];
-  const selectedTailIndexes = new Set<number>();
-  for (let i = 0; i < tailCount && i < overflow.length; i++) {
-    const idx = (tailStart + i) % overflow.length;
-    selectedTailIndexes.add(idx);
-    tail.push(overflow[idx]!);
+  // Interleave reserved refresh + tail items early before the main head backlog so
+  // deadline or rate-limit clipping cannot starve refreshes or tail UUIDs across cycles.
+  const selected: T[] = [];
+  const frontCount = Math.max(selectedRefresh.length, tail.length);
+  for (let i = 0; i < frontCount; i++) {
+    if (i < selectedRefresh.length) selected.push(selectedRefresh[i]!);
+    if (i < tail.length) selected.push(tail[i]!);
+    if (i < head.length) selected.push(head[i]!);
   }
-  const deferredUncached = overflow.filter((_, idx) => !selectedTailIndexes.has(idx));
-  return { selected: [...head, ...tail, ...selectedRefresh], deferredUncached };
+  for (let i = frontCount; i < head.length; i++) {
+    selected.push(head[i]!);
+  }
+  return { selected, selectedRefreshCount: selectedRefresh.length, deferredUncached };
 }
 
 function isEligibleForPoolIdentityFetch(pool: LlamaPool, dexProjects: ReadonlySet<string>): boolean {
@@ -413,26 +431,29 @@ async function attachCurvePoolIdentities(
   cleanCachedUuids.sort();
   uncachedTargets.sort((left, right) => right.tvlUsd - left.tvlUsd || left.uuid.localeCompare(right.uuid));
 
-  const refreshUuids = selectHourlyRefreshSlice(cleanCachedUuids, POOL_IDENTITY_REFRESH_SLICE_MAX, nowMs);
-  const refreshTargets = [...refreshUuids].map((uuid) => eligibleByUuid.get(uuid)!);
-  const { selected: toFetchTargets, deferredUncached } = selectBoundedIdentityTargets(
+  const cleanCachedTargets = cleanCachedUuids.map((uuid) => eligibleByUuid.get(uuid)!);
+  const { selected: toFetchTargets, selectedRefreshCount, deferredUncached } = selectBoundedIdentityTargets(
     uncachedTargets,
-    refreshTargets,
+    cleanCachedTargets,
     budget.rateLimitedStatus === null ? budget.remaining : 0,
     nowMs,
   );
 
   const fetchedRows: unknown[] = [];
+  let fetchedCount = 0;
+  let skippedFetchCount = 0;
   let failedFetchCount = deferredUncached.length;
   if (toFetchTargets.length > 0 && budget.rateLimitedStatus === null) {
     const deadlineMs = Date.now() + CURVE_IDENTITY_PHASE_BUDGET_MS;
     await mapWithConcurrency(toFetchTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
       if (budget.rateLimitedStatus !== null || budget.remaining <= 0) {
+        skippedFetchCount++;
         failedFetchCount++;
         return;
       }
       const remainingMs = deadlineMs - Date.now();
       if (remainingMs <= 0) {
+        skippedFetchCount++;
         failedFetchCount++;
         return;
       }
@@ -457,11 +478,18 @@ async function attachCurvePoolIdentities(
         );
       } catch (error) {
         if (error instanceof FetchRequestNotStartedError) {
+          if (error.attemptsStarted > 0) {
+            fetchedCount++;
+          } else {
+            budget.remaining++;
+            skippedFetchCount++;
+          }
           failedFetchCount++;
           return;
         }
         throw error;
       }
+      fetchedCount++;
       if (res?.response.status === 402 || res?.response.status === 429) {
         budget.rateLimitedStatus = res.response.status;
       }
@@ -550,9 +578,10 @@ async function attachCurvePoolIdentities(
       attachedPoolCount,
       curvePoolCount,
       unmatchedPoolCount,
-      fetchedCount: toFetchTargets.length,
+      fetchedCount,
+      skippedFetchCount,
       deferredCount: deferredUncached.length,
-      cachedCount: Math.max(0, cleanCachedUuids.length - refreshUuids.size),
+      cachedCount: Math.max(0, cleanCachedUuids.length - selectedRefreshCount),
       failedFetchCount,
       ...(budget.rateLimitedStatus != null ? { rateLimitedStatus: budget.rateLimitedStatus } : {}),
     },
@@ -667,27 +696,21 @@ async function attachNonCurvePoolIdentities(
       left.uuid.localeCompare(right.uuid),
   );
 
-  const refreshUuids = selectHourlyRefreshSlice(cleanCachedUuids, POOL_IDENTITY_REFRESH_SLICE_MAX, nowMs);
-  const refreshTargets = [...refreshUuids]
-    .map((uuid) => eligibleByUuid.get(uuid)!)
-    .sort(
-      (left, right) =>
-        poolIdentityLookupPriority(left.project) - poolIdentityLookupPriority(right.project) ||
-        right.tvlUsd - left.tvlUsd ||
-        left.uuid.localeCompare(right.uuid),
-    );
+  const cleanCachedTargets = cleanCachedUuids.map((uuid) => eligibleByUuid.get(uuid)!);
   const phaseCap = budget.rateLimitedStatus === null
     ? Math.min(MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN, budget.remaining)
     : 0;
-  const { selected: boundedTargets, deferredUncached } = selectBoundedIdentityTargets(
+  const { selected: boundedTargets, selectedRefreshCount, deferredUncached } = selectBoundedIdentityTargets(
     uncachedTargets,
-    refreshTargets,
+    cleanCachedTargets,
     phaseCap,
     nowMs,
   );
 
   const failedProjects = new Set<string>();
   const rowsByProject = new Map<string, unknown[]>();
+  let fetchedCount = 0;
+  let skippedFetchCount = 0;
   for (const deferred of deferredUncached) {
     failedProjects.add(deferred.project);
   }
@@ -696,11 +719,13 @@ async function attachNonCurvePoolIdentities(
     const deadlineMs = Date.now() + POOL_IDENTITY_PHASE_BUDGET_MS;
     await mapWithConcurrency(boundedTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
       if (budget.rateLimitedStatus !== null || budget.remaining <= 0) {
+        skippedFetchCount++;
         failedProjects.add(target.project);
         return;
       }
       const remainingMs = deadlineMs - Date.now();
       if (remainingMs <= 0) {
+        skippedFetchCount++;
         failedProjects.add(target.project);
         return;
       }
@@ -725,11 +750,18 @@ async function attachNonCurvePoolIdentities(
         );
       } catch (error) {
         if (error instanceof FetchRequestNotStartedError) {
+          if (error.attemptsStarted > 0) {
+            fetchedCount++;
+          } else {
+            budget.remaining++;
+            skippedFetchCount++;
+          }
           failedProjects.add(target.project);
           return;
         }
         throw error;
       }
+      fetchedCount++;
       if (res?.response.status === 402 || res?.response.status === 429) {
         budget.rateLimitedStatus = res.response.status;
       }
@@ -834,9 +866,10 @@ async function attachNonCurvePoolIdentities(
       event: "defillama-pool-identities",
       message: "Joined exact DeFiLlama pool identities",
       metadata: {
-        fetchedCount: boundedTargets.length,
+        fetchedCount,
+        skippedFetchCount,
         deferredCount: deferredUncached.length,
-        cachedCount: Math.max(0, cleanCachedUuids.length - refreshUuids.size),
+        cachedCount: Math.max(0, cleanCachedUuids.length - selectedRefreshCount),
         attachedPoolCount,
         failedProjects: failedList,
         ...(budget.rateLimitedStatus != null ? { rateLimitedStatus: budget.rateLimitedStatus } : {}),

@@ -25,21 +25,17 @@ describe("fetchFluidPools", () => {
   it("traces fluid-dex UUIDs from fetch-primary attachment into attachFluidSwapStatuses", async () => {
     const x = (c: string) => `0x${c.repeat(40)}`, addr = "0x97f32e5091d0e6aee24beb398e6592ae111dee9c", liveAddr = x("1"), dupAddr = x("2");
     const tokens = ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "0xd0580192e98ea6ceb9c7b6191ed2e27560911697"];
-    const mkDl = (pool: string, underlyingTokens = tokens) => ({
-      pool, chain: "Ethereum", project: "fluid-dex", symbol: "USDC-TRUSD", tvlUsd: 1e5, volumeUsd1d: 1e4, volumeUsd7d: 7e4,
-      apy: 1, apyBase: 1, apyReward: 0, stablecoin: true, exposure: "multi", underlyingTokens, count: 1, sigma: 0,
-    });
-    const p1 = mkDl("u-p"), p2 = mkDl("u-n", [tokens[0]!, x("0")]), p3 = mkDl("u-wc"), p4 = mkDl("u-pt"), p5 = mkDl("u-fp", [tokens[0]!, dupAddr]);
-    const off = { address: addr, token0Address: tokens[0], token1Address: tokens[1], state: { isSwapAndArbitragePaused: true } };
-    const live = { address: liveAddr, token0Address: tokens[0], token1Address: x("e"), state: { isSwapAndArbitragePaused: false } };
-    const dup = { address: dupAddr, token0Address: tokens[0], token1Address: tokens[1], state: { isSwapAndArbitragePaused: true } };
+    const mkDl = (pool: string, underlyingTokens = tokens) => ({ pool, chain: "Ethereum", project: "fluid-dex", symbol: "USDC-TRUSD", tvlUsd: 1e5, volumeUsd1d: 1e4, volumeUsd7d: 7e4, apy: 1, apyBase: 1, apyReward: 0, stablecoin: true, exposure: "multi", underlyingTokens, count: 1, sigma: 0 });
+    const rows = [mkDl("u-p"), mkDl("u-n", [tokens[0]!, x("0")]), mkDl("u-wc"), mkDl("u-pt"), mkDl("u-fp", [tokens[0]!, dupAddr])];
+    const [p1, p2, p3, p4, p5] = rows;
+    const mkDex = (address: string, token1Address: string, isSwapAndArbitragePaused: boolean) => ({ address, token0Address: tokens[0], token1Address, state: { isSwapAndArbitragePaused } });
+    const off = mkDex(addr, tokens[1]!, true), live = mkDex(liveAddr, x("e"), false), dup = mkDex(dupAddr, tokens[1]!, true);
     mockFetch([
-      { match: "poolsEnriched?pool=u-p", body: { data: [{ ...p1, pool_old: `Ethereum-${addr}`, poolTokenAddress: addr }] } },
-      { match: "poolsEnriched?pool=u-n", body: { data: [{ ...p2, pool_old: `Ethereum-${liveAddr}` }] } },
-      { match: "poolsEnriched?pool=u-wc", body: { data: [{ ...p3, pool_old: `polygon-${addr}` }] } },
-      { match: "poolsEnriched?pool=u-pt", body: { data: [{ ...p4, pool_old: `ethereum-${x("4")}`, poolTokenAddress: liveAddr }] } },
-      { match: "poolsEnriched?pool=u-fp", body: { data: [{ ...p5, pool_old: `ethereum-${dupAddr}` }] } },
-      { match: "yields.llama.fi/pools", body: { data: [p1, p2, p3, p4, p5, ...Array.from({ length: 1000 }, (_, i) => ({ ...mkDl(`f${i}`, [x("0")]), project: "aave-v3", exposure: "single" }))] } },
+      ...[
+        [p1, `Ethereum-${addr}`, addr], [p2, `Ethereum-${liveAddr}`], [p3, `polygon-${addr}`],
+        [p4, `ethereum-${x("4")}`, liveAddr], [p5, `ethereum-${dupAddr}`],
+      ].map(([p, pool_old, poolTokenAddress]) => ({ match: `poolsEnriched?pool=${(p as typeof p1).pool}`, body: { data: [{ ...(p as object), pool_old, ...(poolTokenAddress ? { poolTokenAddress } : {}) }] } })),
+      { match: "yields.llama.fi/pools", body: { data: [...rows, ...Array.from({ length: 1000 }, (_, i) => ({ ...mkDl(`f${i}`, [x("0")]), project: "aave-v3", exposure: "single" }))] } },
       { match: "api.llama.fi/protocols", body: [{ slug: "fluid-dex", category: "Dexs" }] },
       { match: "curve.finance", body: { data: { poolData: [] } } },
       { match: "/dexes/stats/tickers", body: [] },

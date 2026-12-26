@@ -19,10 +19,38 @@ export function isDefiLlamaPoolIdentityExcluded(project: string, chain: string):
 }
 
 type DefiLlamaEnrichedPoolParseResult =
-  | { ok: true; row: Record<string, unknown> }
+  | { ok: true; row: StructurallyCompleteDefiLlamaEnrichedRow }
   | { ok: false };
 
-/** Validate a single-pool `poolsEnriched?pool=<uuid>` envelope. Empty `data: []` for a listed pool is a failed read. */
+export interface StructurallyCompleteDefiLlamaEnrichedRow extends Record<string, unknown> {
+  pool: string;
+  project: string;
+  chain: string;
+  pool_old: string;
+  underlyingTokens: string[];
+}
+
+/** True when a `poolsEnriched` row carries non-empty identity fields rather than a partial/truncated stub. */
+export function isStructurallyCompleteDefiLlamaEnrichedRow(
+  row: unknown,
+): row is StructurallyCompleteDefiLlamaEnrichedRow {
+  return (
+    isRecord(row) &&
+    typeof row.pool === "string" &&
+    row.pool.trim().length > 0 &&
+    typeof row.project === "string" &&
+    row.project.trim().length > 0 &&
+    typeof row.chain === "string" &&
+    row.chain.trim().length > 0 &&
+    typeof row.pool_old === "string" &&
+    row.pool_old.trim().length > 0 &&
+    Array.isArray(row.underlyingTokens) &&
+    row.underlyingTokens.length > 0 &&
+    row.underlyingTokens.every((token) => typeof token === "string" && token.trim().length > 0)
+  );
+}
+
+/** Validate a single-pool `poolsEnriched?pool=<uuid>` envelope. Empty `data: []` or incomplete rows are failed reads. */
 export function parseDefiLlamaEnrichedPoolPayload(
   payload: unknown,
   expectedUuid: string,
@@ -30,8 +58,8 @@ export function parseDefiLlamaEnrichedPoolPayload(
   if (!isRecord(payload) || !Array.isArray(payload.data) || payload.data.length !== 1) {
     return { ok: false };
   }
-  const row = payload.data[0];
-  if (!isRecord(row) || row.pool !== expectedUuid) return { ok: false };
+  const row: unknown = payload.data[0];
+  if (!isStructurallyCompleteDefiLlamaEnrichedRow(row) || row.pool !== expectedUuid) return { ok: false };
   return { ok: true, row };
 }
 
@@ -127,17 +155,17 @@ function resolveDefiLlamaPoolIdentityRow(
   row: unknown,
   project: string,
 ): { uuid: string; identity: ResolvedDefiLlamaPoolIdentity | null; claimedKey: string | null } | null {
-  if (!isRecord(row) || typeof row.pool !== "string") return null;
-  const chain = typeof row.chain === "string" ? canonicalExitRouteChain(row.chain) : "";
+  if (!isStructurallyCompleteDefiLlamaEnrichedRow(row)) return null;
+  const chain = canonicalExitRouteChain(row.chain.trim());
   const tokens = chain ? poolIdentityTokenSet(project, chain, row.underlyingTokens) : null;
-  const poolId = row.project === project && chain && typeof row.pool_old === "string"
+  const poolId = row.project === project && chain
     ? physicalPoolId(project, chain, row.pool_old.trim())
     : null;
   const poolTokenAddressOk =
     project !== "fluid-dex" ||
-    typeof row.poolTokenAddress !== "string" ||
-    row.poolTokenAddress.trim().length === 0 ||
-    canonicalEvmAddress(row.poolTokenAddress, { allowZero: false }) === poolId;
+    row.poolTokenAddress === undefined ||
+    row.poolTokenAddress === null ||
+    (poolId !== null && canonicalEvmAddress(row.poolTokenAddress, { allowZero: false }) === poolId);
   const claimedKey = poolId ? `${chain}:${poolId}` : null;
   return {
     uuid: row.pool,
