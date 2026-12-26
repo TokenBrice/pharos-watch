@@ -108,9 +108,9 @@ import { getObituaryLead } from "../../src/lib/cemetery-editorial";
 import { buildCemeteryFaq, buildCemeteryStats, formatCemeteryPeak } from "../../src/lib/cemetery-stats";
 import { COVERAGE_FEATURES } from "../../src/lib/coverage-features";
 import { hasUnverifiedDepegPeak } from "../../src/lib/depeg-event-config";
+import { buildDepegEventMetaTitle } from "../../src/lib/depeg-event-meta-title";
 import {
   buildDepegEventDescription,
-  buildDepegEventMetaTitle,
   buildDepegEventSynopsis,
   buildDepegEventTitle,
   depegDirectionLabel,

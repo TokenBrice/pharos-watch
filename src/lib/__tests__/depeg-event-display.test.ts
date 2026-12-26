@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildExploreDepegEventLinks, COLLIDING_DEPEG_EVENT_SLUGS, DEPEG_EVENT_ENTRIES, NOINDEX_DEPEG_EVENT_SLUGS } from "@/lib/depeg-event-page-data";
 import { readDepegEventSnapshot } from "@/lib/depeg-event-snapshot";
+import { buildDepegEventMetaTitle } from "@/lib/depeg-event-meta-title";
 import {
   buildDepegEventDescription,
-  buildDepegEventMetaTitle,
   buildDepegEventSynopsis,
   buildDepegEventTitle,
   formatEventNavigationLabel,
@@ -125,21 +125,16 @@ describe("depeg event search title and description", () => {
     expect(buildDepegEventMetaTitle(usdc, false)).toBe("USDC Depeg, March 11, 2023: 12.1% Below Peg");
   });
 
-  it("disambiguates shared tickers in meta titles within the 70-char budget", () => {
-    const cases = [
-      ["usdx-hex-trust", "USDX", "USDX (Hex Trust)"],
-      ["usdx-kava", "USDX", "USDX (Kava)"],
-      ["usda-anzens", "USDA", "USDA (Anzens)"],
-      ["usda-alpha-partner", "USDA", "USDA (Alpha Partner)"],
-      ["msusd-metronome", "msUSD", "msUSD (Metronome Synth USD)"],
-      ["msusd-main-street", "msUSD", "msUSD (Main Street USD)"],
-      ["reusd-resupply", "reUSD", "reUSD (Resupply USD)"],
-      ["reusd-re-protocol", "reUSD", "reUSD (Re Protocol)"],
-    ] as const;
-    for (const [stablecoinId, symbol, expectedPrefix] of cases) {
-      const metaTitle = buildDepegEventMetaTitle({ ...usdc, stablecoinId, symbol }, false);
-      expect(metaTitle, stablecoinId).toContain(expectedPrefix);
-      expect(`${metaTitle} | Pharos`.length, stablecoinId).toBeLessThanOrEqual(70);
+  it("disambiguates shared tickers in meta titles within 70 chars", () => {
+    for (const [id, sym, prefix] of [
+      ["usdx-hex-trust", "USDX", "USDX (Hex Trust)"], ["usdx-kava", "USDX", "USDX (Kava)"],
+      ["usda-anzens", "USDA", "USDA (Anzens)"], ["usda-alpha-partner", "USDA", "USDA (Alpha Partner)"],
+      ["msusd-metronome", "msUSD", "msUSD (Metronome Synth USD)"], ["msusd-main-street", "msUSD", "msUSD (Main Street USD)"],
+      ["reusd-resupply", "reUSD", "reUSD (Resupply USD)"], ["reusd-re-protocol", "reUSD", "reUSD (Re Protocol)"],
+    ] as const) {
+      const t = buildDepegEventMetaTitle({ ...usdc, stablecoinId: id, symbol: sym }, false);
+      expect(t, id).toContain(prefix);
+      expect(`${t} | Pharos`.length, id).toBeLessThanOrEqual(70);
     }
   });
 
@@ -382,45 +377,30 @@ describe("depeg event noindex tier", () => {
     slug, stablecoinId: "coin-a", startedAt: DAY, endedAt: DAY + 3_600, peakDeviationBps: -600, pendingReason: null, ...o,
   });
 
-  it("recognises low-confidence holds inside compound pending reasons", () => {
+  it("collapses 7-day serials to one lead, handles low-confidence & eligibility, and skips disputed/<200 bps leads", () => {
     expect([
       isLowConfidenceDepegEvent({ pendingReason: "confirmation-window+low-confidence" }),
       isLowConfidenceDepegEvent({ pendingReason: "low-confidence" }),
       isLowConfidenceDepegEvent({ pendingReason: "extreme-move+native-origin" }),
       isLowConfidenceDepegEvent({ pendingReason: null }),
     ]).toEqual([true, true, false, false]);
-  });
-
-  it("collapses same-coin serials within a 7-day episode to one lead and starts a new episode after 7 days", () => {
     expect([...buildNoindexDepegEventSlugs([
-      ev("a-1", { startedAt: DAY + 60, peakDeviationBps: -700 }),
-      ev("a-2", { startedAt: DAY + 3_600, peakDeviationBps: 1_200 }),
-      ev("a-3", { startedAt: DAY + 7_200, peakDeviationBps: -800 }),
-      ev("a-next-day", { startedAt: DAY + 86_400, endedAt: DAY + 90_000, peakDeviationBps: -550 }),
-      ev("a-after-gap", { startedAt: DAY + 9 * 86_400, endedAt: DAY + 9 * 86_400 + 3_600, peakDeviationBps: -550 }),
-      ev("b-1", { stablecoinId: "coin-b", startedAt: DAY + 60, peakDeviationBps: -550 }),
+      ev("a-1", { startedAt: DAY + 60, peakDeviationBps: -700 }), ev("a-2", { startedAt: DAY + 3_600, peakDeviationBps: 1_200 }),
+      ev("a-3", { startedAt: DAY + 7_200, peakDeviationBps: -800 }), ev("a-next-day", { startedAt: DAY + 86_400, endedAt: DAY + 90_000, peakDeviationBps: -550 }),
+      ev("a-after-gap", { startedAt: DAY + 9 * 86_400, endedAt: DAY + 9 * 86_400 + 3_600, peakDeviationBps: -550 }), ev("b-1", { stablecoinId: "coin-b", startedAt: DAY + 60, peakDeviationBps: -550 }),
     ])].sort()).toEqual(["a-1", "a-3", "a-next-day"]);
     expect([...buildNoindexDepegEventSlugs([
       ev("usdc-2023-03-11", { stablecoinId: "usdc-circle", peakDeviationBps: -1_200 }),
       ev("usdc-2023-03-12", { stablecoinId: "usdc-circle", startedAt: DAY + 86_400, peakDeviationBps: -1_800 }),
     ])]).toEqual(["usdc-2023-03-12"]);
-  });
-
-  it("noindexes low-confidence events only while open and leads all-low clusters with the largest closed event", () => {
     expect([...buildNoindexDepegEventSlugs([
-      ev("solo-open", { stablecoinId: "coin-c", endedAt: null, pendingReason: "low-confidence" }),
-      ev("solo-closed", { stablecoinId: "coin-d", pendingReason: "low-confidence" }),
-      ev("big-low", { peakDeviationBps: -2_000, endedAt: null, pendingReason: "confirmation-window+low-confidence" }),
-      ev("small-trusted", { startedAt: DAY + 60 }),
+      ev("solo-open", { stablecoinId: "coin-c", endedAt: null, pendingReason: "low-confidence" }), ev("solo-closed", { stablecoinId: "coin-d", pendingReason: "low-confidence" }),
+      ev("big-low", { peakDeviationBps: -2_000, endedAt: null, pendingReason: "confirmation-window+low-confidence" }), ev("small-trusted", { startedAt: DAY + 60 }),
     ])].sort()).toEqual(["big-low", "solo-open"]);
     expect([...buildNoindexDepegEventSlugs([
-      ev("low-small", { startedAt: DAY + 60, pendingReason: "low-confidence" }),
-      ev("low-mid", { startedAt: DAY + 7_200, peakDeviationBps: -900, pendingReason: "low-confidence" }),
+      ev("low-small", { startedAt: DAY + 60, pendingReason: "low-confidence" }), ev("low-mid", { startedAt: DAY + 7_200, peakDeviationBps: -900, pendingReason: "low-confidence" }),
       ev("low-big-open", { peakDeviationBps: -2_000, endedAt: null, pendingReason: "low-confidence" }),
     ])].sort()).toEqual(["low-big-open", "low-small"]);
-  });
-
-  it("indexes >=200 bps events, case studies, and search impressions, and keeps disputed/<200 bps off episode leads", () => {
     expect([
       isSearchEligibleDepegEvent({ slug: "mim-replay", peakDeviationBps: -9_201 }),
       isSearchEligibleDepegEvent({ slug: "small", peakDeviationBps: -199 }),
@@ -430,12 +410,9 @@ describe("depeg event noindex tier", () => {
     expect([...buildNoindexDepegEventSlugs([ev("kag-2026-06-14", { pendingReason: "low-confidence" }), ev("usdp-2026-05-06", { peakDeviationBps: -550 }), ev("bigger-sibling", { peakDeviationBps: -900 })])]).toEqual([]);
     const d = { provenance: { auditVerdict: "disputed" } };
     expect([...buildNoindexDepegEventSlugs([
-      ev("d-hi", { peakDeviationBps: -800, ...d }),
-      ev("u-lo", { startedAt: DAY + 60 }),
-      ev("d1", { stablecoinId: "c-b", peakDeviationBps: -700, ...d }),
-      ev("d2", { stablecoinId: "c-b", startedAt: DAY + 60, peakDeviationBps: -500, ...d }),
-      ev("tiny", { stablecoinId: "c-c", peakDeviationBps: -150 }),
-      ev("lc", { stablecoinId: "c-c", startedAt: DAY + 60, pendingReason: "low-confidence" }),
+      ev("d-hi", { peakDeviationBps: -800, ...d }), ev("u-lo", { startedAt: DAY + 60 }),
+      ev("d1", { stablecoinId: "c-b", peakDeviationBps: -700, ...d }), ev("d2", { stablecoinId: "c-b", startedAt: DAY + 60, peakDeviationBps: -500, ...d }),
+      ev("tiny", { stablecoinId: "c-c", peakDeviationBps: -150 }), ev("lc", { stablecoinId: "c-c", startedAt: DAY + 60, pendingReason: "low-confidence" }),
     ])].sort()).toEqual(["d-hi", "d2", "tiny"]);
     expect([NOINDEX_DEPEG_EVENT_SLUGS.has("nect-2026-02-22-down-49475"), NOINDEX_DEPEG_EVENT_SLUGS.has("nect-2026-02-22-down-24455")]).toEqual([true, false]);
   });

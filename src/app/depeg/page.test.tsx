@@ -52,7 +52,7 @@ it("keeps the preview on 401 until the peg summary arrives", () => {
 });
 
 describe("depeg FAQ pending confirmation", () => {
-  it("states universal pending confirmation identically in visible copy and FAQPage JSON-LD", () => {
+  it("verifies FAQ confirmation, PegScore gate, non-disputed metadata, and contextual help parity", () => {
     expect(DEPEG_PENDING_MIN_AGE_SEC / 60).toBe(15);
     const { html, answer } = renderFaq(QUESTION);
     expect(html).toMatch(/href="\/depeg\/confirmed\/?"/);
@@ -61,21 +61,11 @@ describe("depeg FAQ pending confirmation", () => {
     expect(answer).toBe(ANSWER);
     expect(html).toContain(ANSWER.replace(/'/g, "&#x27;"));
     expect(html).not.toMatch(/opens events immediately|rejects the pending incident instead/);
-  });
-
-  it("states the PegScore tracking gate without a retired early-score label", () => {
-    const { answer } = renderFaq("How is the peg score calculated?");
-    expect(answer).toContain("fewer than 7 days of tracking history");
-    expect(answer).not.toContain("historyCoverage");
-    expect(answer).not.toMatch(/Early score/i);
-  });
-
-  it("describes only non-disputed recorded events in the route metadata", () => {
+    const pegAns = renderFaq("How is the peg score calculated?").answer;
+    expect(pegAns).toContain("fewer than 7 days of tracking history");
+    expect(pegAns).not.toContain("historyCoverage");
+    expect(pegAns).not.toMatch(/Early score/i);
     expect(metadata.description).toContain("2 recorded depeg events");
-  });
-
-  it("keeps the contextual help line consistent with the FAQ minimum", () => {
-    expect(METHODOLOGY_CONTEXT.activeDepegs.detail)
-      .toBe("Every new depeg must hold for at least 15 minutes and pass source-trust checks before it counts as live. Open incidents older than 30 days are separated as long-running unless two trusted primary or native observations at least 15 minutes apart confirm a fresh re-escalation, which promotes them back into Recent for 7 days.");
+    expect(METHODOLOGY_CONTEXT.activeDepegs.detail).toBe("Every new depeg must hold for at least 15 minutes and pass source-trust checks before it counts as live. Open incidents older than 30 days are separated as long-running unless two trusted primary or native observations at least 15 minutes apart confirm a fresh re-escalation, which promotes them back into Recent for 7 days.");
   });
 });

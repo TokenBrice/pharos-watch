@@ -418,15 +418,15 @@ describe("same-ticker disambiguation and variant relationships", () => {
     const bar = (id: string) => renderToString(<StablecoinFirstFoldAnswer coin={get(id)} />).replace(/<[^>]+>/g, "");
     expect(bar("gusd-gemini") + bar("susd-solayer") + bar("usdx-axis")).toMatch(/Gate USD \(GUSD\) \(delisted\).*sUSD \(Synthetix\) \(frozen\).*USDX \(Kava\)/);
     expect(renderToString(<StablecoinDetailSeoContent coin={get("gusd-gate")} />)).toMatch(/confused with:.*gusd-gemini/);
-    for (const id of ["euri-banking-circle", "a7a5-old-vector"]) {
-      expect(buildFirstFoldSafetySummary(get(id))).toMatch(/^As of 2026-10-19, Pharos had not published a Safety Score grade for .*\(no independently verified public reserve report\)/);
-    }
+    for (const id of ["euri-banking-circle", "a7a5-old-vector"]) expect(buildFirstFoldSafetySummary(get(id))).toMatch(/^As of 2026-10-19, Pharos had not published a Safety Score grade for .*\(no independently verified public reserve report\)/);
     for (const id of ["ctusd-citrea", "uusd-anything-labs", "usda-alpha-partner", "cgusd-cygnus-finance", "usdrf-realfi"]) {
-      expect(buildFirstFoldSafetySummary(get(id))).toMatch(/undisclosed or unverified reserve allocation \(no proof-of-reserves report listed\)/);
-      expect(buildFirstFoldSafetySummary(get(id))).not.toMatch(/is backed by|a live reserve feed/);
+      const v = buildFirstFoldSafetySummary(get(id));
+      expect(v).toMatch(/undisclosed or unverified reserve allocation \(no proof-of-reserves report listed\)/);
+      expect(v).not.toMatch(/is backed by|a live reserve feed/);
     }
-    expect(buildFirstFoldSafetySummary(get("nusd-nexus"))).toMatch(/56\.7% USDT.*nominal pool balances as of Aug 20, 2026 \(a scoped reserve report\)/);
-    expect(buildFirstFoldSafetySummary(get("satusd-river"))).toMatch(/62\.5% Prime Vault.*gross product deposits as of Sep 29, 2026 \(a scoped reserve report\)/);
+    const s = buildFirstFoldSafetySummary;
+    expect(s(get("nusd-nexus"))).toMatch(/56\.7% USDT.*nominal pool balances as of Aug 20, 2026 \(a scoped reserve report\)/);
+    expect(s(get("satusd-river"))).toMatch(/62\.5% Prime Vault.*gross product deposits as of Sep 29, 2026 \(a scoped reserve report\)/);
     expect(buildStablecoinFaqItems(get("usdf-falcon"))[1].question).toBe("Is Falcon USDf safe?");
     expect(renderToString(<StablecoinFirstFoldAnswer coin={get("usdf-falcon")} />)).toContain("Is <!-- -->Falcon USDf<!-- --> safe?");
 

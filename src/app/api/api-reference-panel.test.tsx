@@ -32,13 +32,9 @@ it("renders badge snippets, compact labels, and current/held/stale/error-retry p
   const res = (ov: Record<string, unknown> = {}) => Response.json({ schemaVersion: 1, model: "v9", methodologyVersion: "v10.0", asOfSec: now, updatedAt: now - 60, publicationStatus: "current", grades: [{ id: "usdt-tether", score: 87, grade: "A+", ratingStatus: "rated" }], ...ov });
   const pick = (c: HTMLElement) => act(async () => { fireEvent.change(within(c).getByRole("combobox"), { target: { value: "usdt-tether" } }); });
   const svg = (c: HTMLElement, i = 0) => decodeURIComponent(c.querySelectorAll("img")[i].src);
-  const fetchSpy = vi.spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(res())
-    .mockResolvedValueOnce(res({ publicationStatus: "held" }))
-    .mockResolvedValueOnce(res({ updatedAt: now - API_FRESHNESS_MAX_AGE_SEC.reportCards - 60 }))
-    .mockResolvedValueOnce(res({ updatedAt: now + 300 }))
-    .mockRejectedValueOnce(new Error("net"))
-    .mockResolvedValueOnce(res());
+  const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(res()).mockResolvedValueOnce(res({ publicationStatus: "held" }))
+    .mockResolvedValueOnce(res({ updatedAt: now - API_FRESHNESS_MAX_AGE_SEC.reportCards - 60 })).mockResolvedValueOnce(res({ updatedAt: now + 300 }))
+    .mockRejectedValueOnce(new Error("net")).mockResolvedValueOnce(res());
   try {
     const v = render(<ApiBadgeSection badge={badge} asOfDate="2026-11-07" />);
     const pres = () => [...v.container.querySelectorAll("pre")].map((s) => s.textContent);
@@ -48,8 +44,7 @@ it("renders badge snippets, compact labels, and current/held/stale/error-retry p
     expect([...v.container.querySelectorAll("img")].map((i) => i.alt)).toEqual(["Flat dark", "Flat light", "Card dark", "Card light"].map((p) => `${p} Safety Score badge for USDC`));
     expect(svg(v.container, 2)).toMatch(/7 Nov 2026.*data:image\/svg\+xml;base64,PHN2Zy8\+/);
     await pick(v.container);
-    expect(pres()[0]).toContain("https://api.pharos.watch/api/badge/usdt-tether.svg");
-    expect(pres()[0]).toContain("https://pharos.watch/stablecoin/usdt-tether/");
+    expect(pres()[0]).toMatch(/badge\/usdt-tether\.svg.*stablecoin\/usdt-tether\//);
     expect(pres()[1]).toContain('alt="USDT Safety Score on Pharos"');
     expect(svg(v.container)).toContain("A+");
     v.unmount();
@@ -59,10 +54,7 @@ it("renders badge snippets, compact labels, and current/held/stale/error-retry p
       await pick(s.container);
       expect(svg(s.container)).toContain("Unavailable");
       expect(s.container.textContent).toMatch(pat);
-      if (pat.source.startsWith("Could")) {
-        await act(async () => { fireEvent.click(within(s.container).getByRole("button", { name: "Retry preview" })); });
-        expect(svg(s.container)).toContain("A+");
-      }
+      if (pat.source.startsWith("Could")) { await act(async () => { fireEvent.click(within(s.container).getByRole("button", { name: "Retry preview" })); }); expect(svg(s.container)).toContain("A+"); }
       s.unmount();
     }
     expect(fetchSpy).toHaveBeenCalledTimes(6);

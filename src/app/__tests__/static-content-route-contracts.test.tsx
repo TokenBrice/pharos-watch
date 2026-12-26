@@ -196,7 +196,7 @@ describe("static content route adapters", () => {
     expect(html).toMatch(/Edited by .*#team.*TokenBrice.*Sources checked.*#person-tokenbrice/s);
     const urls = [...html.split('id="sources"')[1]!.split("</ol>")[0]!.matchAll(/href="(https:[^"]+)"/g)];
     expect(urls.length).toBeGreaterThan(0);
-    for (const [, url] of urls) expect(html.replaceAll("\\u002f", "/")).toContain(`"url":"${url}"`);
+    for (const [, u] of urls) expect(html.replaceAll("\\u002f", "/")).toContain(`"url":"${u}"`);
   });
 
   it("renders dossiers with reciprocal links", async () => {
@@ -216,31 +216,13 @@ describe("static content route adapters", () => {
     }
   });
 
-  it("renders the indexable /datasets/ hub with DataCatalog + Dataset + BreadcrumbList JSON-LD and all 5 MIT datasets", () => {
+  it("renders /datasets/ hub with DataCatalog, 5 Dataset nodes, BreadcrumbList, and MIT downloads", () => {
     expect(datasetsMetadata.alternates?.canonical).toBe("/datasets/");
     expect(datasetsMetadata.robots).toMatchObject({ index: true, follow: true });
     const html = renderToStaticMarkup(<DatasetsPage />);
-    for (const token of [
-      "/datasets/top-stablecoins/latest.json",
-      "/datasets/scores-latest/latest.csv",
-      "/datasets/depeg-history/latest.ndjson",
-      "/datasets/peg-mechanism-distribution/latest.json",
-      "/datasets/stablecoin-cemetery.json",
-      "=IMPORTDATA(",
-      "urn:pharos:dataset:scores-latest",
-      "Cite this page",
-      "/api/",
-      "/api/reference/",
-      "/methodology/",
-      "/safety-scores/",
-    ]) expect(html).toContain(token);
-    const scripts = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]!));
-    const nodes = scripts.flat();
-    expect(nodes.some((n) => n["@type"] === "BreadcrumbList")).toBe(true);
-    expect(nodes.some((n) => n["@type"] === "DataCatalog")).toBe(true);
-    const datasetNodes = nodes.filter((n) => n["@type"] === "Dataset");
-    expect(datasetNodes).toHaveLength(5);
-    expect(nodes.every((n) => n.isPartOf?.["@type"] !== "WebPage")).toBe(true);
+    for (const token of ["/datasets/top-stablecoins/latest.json", "/datasets/scores-latest/latest.csv", "/datasets/depeg-history/latest.ndjson", "/datasets/peg-mechanism-distribution/latest.json", "/datasets/stablecoin-cemetery.json", "=IMPORTDATA(", "urn:pharos:dataset:scores-latest", "Cite this page", "/api/", "/api/reference/", "/methodology/", "/safety-scores/"]) expect(html).toContain(token);
+    const nodes = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].flatMap((m) => JSON.parse(m[1]!));
+    expect([nodes.some((n) => n["@type"] === "BreadcrumbList"), nodes.some((n) => n["@type"] === "DataCatalog"), nodes.filter((n) => n["@type"] === "Dataset").length, nodes.every((n) => n.isPartOf?.["@type"] !== "WebPage")]).toEqual([true, true, 5, true]);
   });
 
   it("returns route-specific missing metadata and rejects missing pages", async () => {

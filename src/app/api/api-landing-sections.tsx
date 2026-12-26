@@ -203,12 +203,12 @@ const BADGE_PICKER_COINS: readonly BadgePickerCoin[] = [
   { id: "gho-aave", symbol: "GHO", name: "GHO" },
   { id: "lusd-liquity", symbol: "LUSD", name: "Liquity USD" },
   { id: "bold-liquity", symbol: "BOLD", name: "Liquity BOLD" },
-  { id: "crvusd-curve", symbol: "crvUSD", name: "Curve crvUSD" },
-  { id: "frxusd-frax", symbol: "frxUSD", name: "Frax USD" },
+  { id: "crvusd-curve", symbol: "crvUSD", name: "crvUSD" },
+  { id: "frxusd-frax", symbol: "FRXUSD", name: "Frax USD" },
   { id: "usdf-falcon", symbol: "USDf", name: "Falcon USD" },
   { id: "usdp-paxos", symbol: "USDP", name: "Pax Dollar" },
   { id: "usd0-usual", symbol: "USD0", name: "Usual USD" },
-  { id: "eure-monerium", symbol: "EURe", name: "Monerium EUR emoney" },
+  { id: "eure-monerium", symbol: "EURE", name: "Monerium EUR emoney" },
 ] as const;
 
 const QUICK_PICK_IDS = [
@@ -246,10 +246,10 @@ interface LiveBadgeGradesState {
   asOfDate?: string;
   updatedAt: number | null;
   publicationStatus?: "current" | "held";
-  byId: Record<string, LiveBadgeGradeRow>;
+  byId: ReadonlyMap<string, LiveBadgeGradeRow>;
 }
 
-const INITIAL_LIVE_BADGE_GRADES: LiveBadgeGradesState = { status: "idle", updatedAt: null, byId: {} };
+const INITIAL_LIVE_BADGE_GRADES: LiveBadgeGradesState = { status: "idle", updatedAt: null, byId: new Map() };
 
 function parseLiveBadgeGrades(payload: unknown): Omit<LiveBadgeGradesState, "status"> | null {
   if (typeof payload !== "object" || payload === null) return null;
@@ -263,16 +263,16 @@ function parseLiveBadgeGrades(payload: unknown): Omit<LiveBadgeGradesState, "sta
     ? record.updatedAt
     : null;
   if (!Array.isArray(record.grades)) return null;
-  const byId: Record<string, LiveBadgeGradeRow> = {};
+  const byId = new Map<string, LiveBadgeGradeRow>();
   for (const item of record.grades) {
     if (typeof item !== "object" || item === null) continue;
     const row = item as Record<string, unknown>;
     if (typeof row.id !== "string" || typeof row.ratingStatus !== "string") continue;
-    byId[row.id] = {
+    byId.set(row.id, {
       grade: typeof row.grade === "string" ? row.grade : null,
       score: typeof row.score === "number" && Number.isFinite(row.score) ? row.score : null,
       ratingStatus: row.ratingStatus,
-    };
+    });
   }
   return { asOfDate, updatedAt, publicationStatus, byId };
 }
@@ -286,7 +286,11 @@ function Snippet({ label, code }: { label: string; code: string }) {
     <div className="overflow-hidden rounded-xl border border-border/60 bg-[var(--code-surface-bg)] text-[var(--code-surface-fg)]">
       <div className="flex items-center justify-between border-b border-[var(--code-surface-border)] px-3 py-2">
         <span className="text-2xs font-semibold text-[var(--code-surface-muted)]">{label}</span>
-        <CopyButton text={code} className="size-8 shrink-0" />
+        <CopyButton
+          text={code}
+          ariaLabel={`Copy ${label} snippet`}
+          className="size-11 shrink-0 text-[var(--code-surface-fg)]/80 hover:text-[var(--code-surface-fg)] sm:size-8"
+        />
       </div>
       <pre className="whitespace-pre-wrap px-3 py-3 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">
         <code>{code}</code>
@@ -355,7 +359,7 @@ function resolvePreviewBadgeState(
     };
   }
 
-  const row = liveGrades.byId[coin.id];
+  const row = liveGrades.byId.get(coin.id);
   if (row?.ratingStatus === "rated" && row.grade && row.score !== null) {
     return {
       state: {
@@ -414,7 +418,7 @@ export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) return;
-        setLiveGrades({ status: "error", updatedAt: null, byId: {} });
+        setLiveGrades({ status: "error", updatedAt: null, byId: new Map() });
       });
     return () => controller.abort();
   }, [selectedCoinId, liveGrades.status]);

@@ -408,8 +408,8 @@ describe("ShareButton", () => {
     expect(screen.queryByRole("button", { name: "Copy live badge (HTML)" })).toBeNull();
   });
 
-  it("embeds live badges directly with style/theme toggles and manual-copy fallback", async () => {
-    const writeText = mockCopy();
+  it("embeds live badges with style/theme toggles and manual-copy fallback", async () => {
+    const writeText = mockCopy(), u = "https://api.pharos.watch/api/badge/usdc-circle.svg?style=card", p = "https://pharos.watch/stablecoin/usdc-circle/";
     render(<EmbedBadgeButton stablecoinId="usdc-circle" coinSymbol="USDC" />);
     const toggle = button("Embed live USDC Safety Score badge");
     fireEvent.click(toggle);
@@ -417,10 +417,10 @@ describe("ShareButton", () => {
     fireEvent.click(button("card"));
     fireEvent.click(button("light"));
     await select("Copy USDC badge Markdown");
-    expect(writeText).toHaveBeenCalledWith("[![USDC Safety Score on Pharos](https://api.pharos.watch/api/badge/usdc-circle.svg?style=card&theme=light)](https://pharos.watch/stablecoin/usdc-circle/)");
+    expect(writeText).toHaveBeenCalledWith(`[![USDC Safety Score on Pharos](${u}&theme=light)](${p})`);
     writeText.mockRejectedValueOnce(new Error("blocked"));
     await select("Copy USDC badge HTML");
-    expect(screen.getByRole("textbox", { name: "Live badge snippet" })).toHaveProperty("value", '<a href="https://pharos.watch/stablecoin/usdc-circle/"><img src="https://api.pharos.watch/api/badge/usdc-circle.svg?style=card&amp;theme=light" alt="USDC Safety Score on Pharos" /></a>');
+    expect(screen.getByRole("textbox", { name: "Live badge snippet" })).toHaveProperty("value", `<a href="${p}"><img src="${u}&amp;theme=light" alt="USDC Safety Score on Pharos" /></a>`);
     fireEvent.click(button("dark"));
     expect(screen.queryByRole("textbox")).toBeNull();
     await select("Copy USDC badge HTML");

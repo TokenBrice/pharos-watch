@@ -275,9 +275,8 @@ describe("HeroIdentityHeader", () => {
     has(pSaved, ">Provisional<", ">Grade held<", "data-safety-verdict-pending", "data-hero-status-row", ">Embed badge<");
     lacks(pSaved, 'data-nosnippet="true" class="sm:row-span-3 xl:hidden"');
     for (const rc of [makeV9Card({ id: "usdc-circle", grade: null, score: null, ratingStatus: "not-rated" }), null]) {
-      const bad = renderHdr({ reportCard: rc, savedAssessment }, "settled");
-      has(bad, 'data-nosnippet="true" class="sm:row-span-3 xl:hidden"');
-      lacks(bad, ">Embed badge<");
+      const b = renderHdr({ reportCard: rc, savedAssessment }, "settled");
+      has(b, 'data-nosnippet="true" class="sm:row-span-3 xl:hidden"'); lacks(b, ">Embed badge<");
     }
   });
 
