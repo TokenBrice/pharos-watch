@@ -1,9 +1,7 @@
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { readFileSync, readdirSync } from "node:fs";
-import { URL } from "node:url";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { queryTapeEvents } from "../../tape-event-store";
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -71,20 +69,24 @@ function insertFlow(sqlite: DatabaseSync, overrides: Row) {
     VALUES (${entries.map(() => "?").join(", ")})`).run(...entries.map(([, value]) => value as SQLInputValue));
 }
 
-const migrations = new URL("../../../../migrations/", import.meta.url);
-const rollbackProtection = "0315_mint_burn_rollback_protection.sql";
+const rollbackProtection = readGzipTextFixture("worker/src/lib/__tests__/fixtures/0315_mint_burn_rollback_protection.sql.gz");
 
-function applyPreRollbackProtectionMigrations(sqlite: DatabaseSync) {
-  for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < rollbackProtection).sort()) {
-    sqlite.exec(readFileSync(new URL(name, migrations), "utf8"));
-  }
+function openBeforeRollbackProtection() {
+  const fixture = fixtures.open();
+  // Undo just the 0315 schema additions in this private fixture so the original repair runs against legacy rows.
+  fixture.sqlite.exec(`
+    DROP TRIGGER trg_mint_burn_usdz_receipt_review;
+    DROP TRIGGER trg_mint_burn_mezo_spoke_insert;
+    DROP TRIGGER trg_mint_burn_mezo_spoke_update;
+    DROP TRIGGER trg_mint_burn_mezo_spoke_policy;
+    ALTER TABLE mint_burn_events DROP COLUMN usdz_receipt_review;
+  `);
+  return fixture;
 }
 
 describe("mint_burn projector", () => {
   it("retires a prior $12M MUSD spoke claim and blocks legacy writers from counting new spoke rows", async () => {
-    using sqlite = new DatabaseSync(":memory:");
-    applyPreRollbackProtectionMigrations(sqlite);
-    const db = createSqliteD1(sqlite);
+    const { db, sqlite } = openBeforeRollbackProtection();
     const spoke = { stablecoin_id: "meusd-mezo", symbol: "MUSD", amount: 12_000_000, amount_usd: 12_000_000 };
     insertFlow(sqlite, { ...spoke, id: "old-spoke" });
     insertFlow(sqlite, { ...spoke, id: "issuer", chain_id: "mezo" });
@@ -98,7 +100,7 @@ describe("mint_burn projector", () => {
       VALUES ('false-claim', 'mint_burn.large_mint', 'notice', 1700000000000, 'meusd-mezo', 'ethereum',
         'MUSD minted $12.0M', '', '{}', 'mint_burn_events', 'old-spoke', 'updated', 1700000000)`);
 
-    sqlite.exec(readFileSync(new URL(rollbackProtection, migrations), "utf8"));
+    sqlite.exec(rollbackProtection);
     insertFlow(sqlite, { ...spoke, id: "new-legacy-spoke" });
     sqlite.exec("UPDATE mint_burn_events SET flow_type = 'standard' WHERE id = 'old-spoke'");
     expect(sqlite.prepare(`SELECT id FROM mint_burn_events m WHERE ${mintBurnTapeEligibleSql("m")} ORDER BY id`).all())
@@ -114,9 +116,7 @@ describe("mint_burn projector", () => {
   });
 
   it("fences an in-flight $12M MUSD cache write through migration and legacy policy sync", async () => {
-    using sqlite = new DatabaseSync(":memory:");
-    applyPreRollbackProtectionMigrations(sqlite);
-    const db = createSqliteD1(sqlite);
+    const { db, sqlite } = openBeforeRollbackProtection();
     const spoke = MINT_BURN_CONFIGS.find((config) => config.stablecoinId === "meusd-mezo" && config.chain.chainId === "ethereum")!;
     const spokeKey = mintBurnConfigKey(spoke);
     const cacheKey = aggregateFlowCacheKey(24);
@@ -128,7 +128,7 @@ describe("mint_burn projector", () => {
     const stale = sqlite.prepare("SELECT mint_count, mint_volume_usd FROM mint_burn_hourly").get()!;
     expect(stale).toEqual({ mint_count: 1, mint_volume_usd: 12_000_000 });
 
-    sqlite.exec(`BEGIN; ${readFileSync(new URL(rollbackProtection, migrations), "utf8")} COMMIT;`);
+    sqlite.exec(`BEGIN; ${rollbackProtection} COMMIT;`);
     // The rollback Worker's upsert supplies only the env-derived keys.
     sqlite.prepare(`INSERT INTO mint_burn_publication_policy (id, disabled_keys, updated_at) VALUES (1, ?, ?)
       ON CONFLICT(id) DO UPDATE SET disabled_keys = excluded.disabled_keys, updated_at = excluded.updated_at`)

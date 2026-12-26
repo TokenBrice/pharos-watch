@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildBlacklistAmountRepairQueueUpdate, refreshBlacklistAmountRepairQueue } from "../../../lib/blacklist/amount-repair-queue";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -131,10 +130,7 @@ describe("blacklist amount repair queue", () => {
         ('evm-release-pending', 'pending', 20, 'missing-event-amount', 0, 0, NULL, NULL, 1000, 1000);
     `);
 
-    const migrationSql = readFileSync(
-      resolve(process.cwd(), "worker/migrations/0322_tron_unblacklist_amount_status.sql"),
-      "utf8",
-    );
+    const migrationSql = readGzipTextFixture("worker/src/cron/blacklist/__tests__/fixtures/0322_tron_unblacklist_amount_status.sql.gz");
     sqlite.exec(migrationSql);
     sqlite.exec(migrationSql);
 

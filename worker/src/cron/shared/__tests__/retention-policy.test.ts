@@ -84,7 +84,6 @@ describe("retention policy registry", () => {
     }
     for (const table of [
       "mint_burn_writer_epoch_coverage", "telegram_reference_alert_plans", "v9_eval_chunks",
-      "api_key_request_rate_limit_v2", "api_key_self_serve_issuance_limits",
     ]) {
       expect(RETENTION_NON_APPEND_TABLES[table]).toBeTruthy();
     }

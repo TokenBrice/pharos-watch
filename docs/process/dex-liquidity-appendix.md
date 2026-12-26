@@ -364,7 +364,7 @@ Measured execution dispatch is a closed per-kind adapter table: each family supp
 
 **Meteora DLMM collector retirement (2026-10-08):** The unfunded observer has stopped: the measured lane no longer dispatches a DLMM collector. Its dedicated collector, orphaned quote math, tests and pinned reference fixture have been removed. Ordinary `fetch-meteora` liquidity, volume and price intake is unchanged. This is a stop-only priority decision, not evidence of venue-wide illiquidity or authorization to remove the retained profile or stored history.
 
-The retained `dex_meteora_dlmm_shadow_quotes` history remains score-ineligible; deployed migration `0256` and fresh-schema replay are unchanged. Stopping the writer also stops its opportunistic seven-day pruning, so retention/cleanup needs a separate operated decision. Historical SDK/reference comparisons remain diagnostics, not same-slot deployed execution or scoring proof; they do not require keeping orphaned executable math or test fixtures in the current tree. Any future table/index cleanup requires exact scope ratification, an indefinite durable R2 export, a recorded Time Travel bookmark and closed rollback floor; never insert that DROP into the ordinary pre-Worker rollout.
+The December 7 operated cleanup retired `dex_meteora_dlmm_shadow_quotes` from production. The #2408 baseline omits the table from fresh replay. Historical migration 0256 and archived comparisons retain their original provenance and give no current scoring credit.
 
 Every Curve `get_dy` family shares one Multicall3 transport and one token-binding check, and the QuoterV2 and Uniswap V4 stages share one quote-plan transport and reverted-point projection. CryptoSwap keeps its own deployment verifier and quote preparation: its dependency addresses are discovered on chain rather than declared, its code hashes are collected as evidence for the reviewed-family decision instead of failing the read, and the absent `is_killed` method is itself a proof. Its reviewed Ethereum TwoCrypto cohort is already active; `CURVE_CRYPTOSWAP_REVIEWED_COHORT` and `getCurveCryptoSwapReviewedPolicy` name that reviewed authority without changing eligibility.
 
@@ -543,7 +543,7 @@ All exact-in ladder probes reuse one final bank with final-bank mint decimals, n
 
 `join.ts` reads only current native pointers in one snapshot, never legacy success/EVM pointers or superseded native LKG. Three-hour diagnostics retain source/generation/slot/original clocks and named missing/stale/failure states, never score-facing profiles. Supplemental EVM slots do not collect native; Cetus/Standard/CPMM/DLMM never enter pointers.
 
-Legacy `dex_native_shadow_quotes_v2` (0243) and Orca-only 0242 rows remain frozen, not copied/restamped/deleted; stopping collector pruning is not active retention. Keep table/index/non-scoring constraints and deployed/fresh-schema SQL for rollback Workers. Even with operator-approved rollback closure, physical removal needs separate destructive release, indefinite durable R2 export, Time Travel bookmark and fresh row/no-use verification.
+The December 7 operated cleanup retired `dex_native_shadow_quotes_v2` (0243) and the Orca-only `dex_native_shadow_quotes` (0242). The #2408 baseline omits both. Preserve historical captures and their original clocks. Neither dataset may be copied into successor generations or scoring history.
 
 
 **Solana Phase B activation checklist:** Orca and Raydium CLMM collection remain enabled and score activation remains OFF. DLMM repeated collection is retired, not promoted. Review the authoritative native generations alongside exact pool/slot/notional/model diagnostics; successful ladders and diagnostic generation provenance alone do not establish cohort-wide same-slot independent execution, complete frozen proof, production acceptance or score eligibility.
@@ -698,7 +698,7 @@ The lane was designed for hourly reads to target `DEX_FRESHNESS_SEC` (75 minutes
 
 #### Legacy staging cleanup
 
-`dex_pool_staging` has no current collector/merge/status-clock use and pre-registry rollback is closed. Dropping table/index remains a separate operated release after compatible soak, indefinite durable R2 export and Time Travel bookmark. Migration 0241 still backfills it with `INSERT OR IGNORE`; baseline DDL/fixtures/schema expectations stay until an approved squash absorbs it.
+Migration 0241 historically backfilled `dex_pool_staging`. The December 7 operated cleanup retired it and its indexes after pre-registry rollback closed. The #2408 baseline omits staging and preserves the authoritative `dex_pool_registry`.
 
 ### Global Deduped Aggregates (`__global__`)
 

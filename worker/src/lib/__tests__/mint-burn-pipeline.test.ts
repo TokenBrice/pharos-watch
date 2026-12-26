@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { URL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -127,17 +127,9 @@ describe("mint-burn shared pipeline modules", () => {
     vi.clearAllMocks();
   });
 
-  it("can insert a receipt-aware OUSD event at the documented rollout floor", async () => {
-    const guide = readFileSync(new URL("../../../../docs/deployment-process.md", import.meta.url), "utf8");
-    const rollout = guide.split("## Reference and supply rollout")[1]?.split("\n##")[0];
-    const floor = rollout?.match(/worker\/migrations\/(\d{4}_[\w-]+\.sql)\)/)?.[1];
-    const directory = new URL("../../../migrations/", import.meta.url);
-    const migrations = readdirSync(directory).filter((name) => name.endsWith(".sql")).sort();
-    expect(migrations).toContain(floor);
+  it("inserts a receipt-aware OUSD event on the fresh baseline schema", async () => {
     using sqlite = new DatabaseSync(":memory:");
-    for (const name of migrations.slice(0, migrations.indexOf(floor!) + 1)) {
-      sqlite.exec(readFileSync(new URL(name, directory), "utf8"));
-    }
+    sqlite.exec(readFileSync(new URL("../../../migrations/0000_baseline.sql", import.meta.url), "utf8"));
     const row = makeRow({ stablecoin_id: "ousd-origin-protocol", symbol: "OUSD", flow_type: "protocol_internal" });
     expect(await insertMintBurnRows(createSqliteD1(sqlite), [row])).toEqual({ inserted: 1, ignored: 0 });
     expect(sqlite.prepare("SELECT receipt_flow_exclusion FROM mint_burn_events WHERE id = ?").get(row.id))

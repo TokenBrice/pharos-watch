@@ -1,8 +1,5 @@
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve as resolvePath } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { computeDuration, groupIncidents, structuralClass, type DdrStratumKey } from "@shared/lib/depeg-resolver";
@@ -452,13 +449,13 @@ describe("DDR supply history provenance", () => {
     expect(replaced.resolution.factors.some((factor) => factor.code === "R3_no_supply_anomaly")).toBe(false);
   });
 
-  it("keeps USD inputs on the unchanged pre-0306 schema and degrades on a failed USD read", async () => {
-    const sqlite = new DatabaseSync(":memory:");
+  it("keeps USD inputs without the 0306 columns and degrades on a failed USD read", async () => {
+    const { sqlite } = fixtures.open();
     try {
-      const migrations = resolvePath(__dirname, "../../../../migrations");
-      for (const file of readdirSync(migrations).filter((name) => /^\d{4}_.*\.sql$/.test(name) && Number(name.slice(0, 4)) < 306).sort()) {
-        sqlite.exec(readFileSync(resolvePath(migrations, file), "utf8"));
-      }
+      // Reproduce the legacy reader surface without replaying absorbed migrations.
+      sqlite.exec(`CREATE TEMP TABLE supply_history AS
+        SELECT stablecoin_id, snapshot_date, circulating_usd, price, price_observed_at, supply_provenance
+        FROM main.supply_history`);
       seedResolverInputs(sqlite);
       const event = activeRow();
       const insert = sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES (?, ?, ?)");
@@ -482,6 +479,8 @@ describe("DDR supply history provenance", () => {
           }));
         }
       }
+      // Before 0312 the resolver must exclude assets needing the new receipt classifier.
+      sqlite.exec("DROP TABLE mint_burn_writer_epoch_hours");
       const context = await loadContext(db, event, usdt, ousd);
       expect(context.mintBurnCoveredEventIds).toEqual(new Set([usdt.id]));
       expect(context.mintBurnHourlyByCoin.get(usdt.stablecoin_id)?.map((row) => row.netFlowUsd)).toEqual([100]);

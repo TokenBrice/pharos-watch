@@ -68,7 +68,7 @@ export const handleDexLiquidity = async (
   // `updated_at` (the 7d baseline needs observedAt - 7d - 36h tolerance).
   // A cohort-wide MIN(updated_at) let one stale published row drag every
   // request back months; CROSS JOIN keeps the published rows as the outer
-  // loop so each window seeks idx_dex_hist_coin_date.
+  // loop so each window seeks idx_dex_hist_coin_date_unique.
   const historyRead = db
     .prepare(
       `SELECT h.stablecoin_id, h.total_tvl_usd, h.snapshot_date, h.coverage_class, h.coverage_confidence,

@@ -1,6 +1,5 @@
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { URL as NodeURL } from "node:url";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { loadProducerHeads, prepareProducerOutcomeStatements, recordProducerOutcome, utcCalendarMonth } from "../producer-history";
 import { recordBudgetSurfaceTelemetry } from "../budget-surface-telemetry";
@@ -375,7 +374,7 @@ describe("producer history", () => {
         invoked_at, completed_at, outcome, productive, created_at
       ) SELECT printf('backfill-%d', id), 'existing', printf('job-%d', id % 10), 'path',
         'scheduled-job', printf('invocation-%d', id), 100, 101, 'ok', id % 2, 101 FROM n`);
-    const migration = readFileSync(new NodeURL("../../../migrations/0272_producer_history_retained_counters.sql", import.meta.url), "utf8");
+    const migration = readGzipTextFixture("worker/src/lib/__tests__/fixtures/0272_producer_history_retained_counters.sql.gz");
     sqlite.exec(migration);
     expect(sqlite.prepare(`SELECT * FROM worker_producer_retained_counts ORDER BY job`).all()).toHaveLength(10);
     expect(sqlite.prepare(`SELECT SUM(invocation_count) AS invocations, SUM(productive_count) AS productive

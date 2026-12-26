@@ -1,9 +1,8 @@
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { afterEach, describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import type { DatabaseSync } from "node:sqlite";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { baselineCreateStatement, createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { handleDepegEvents } from "../../api/depeg-events";
 import { fetchPaginatedEvents } from "../api-pagination";
@@ -19,7 +18,6 @@ import { prepareDepegEventsCountStatements } from "../depeg-events-count-cache";
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => fixtures.closeAll());
 
-const MIGRATION = readFileSync("worker/migrations/0292_depeg_event_effective_onset_lookup_indexes.sql", "utf8");
 const CURRENT_EVENT_INDEX = "idx_ddr_incident_current_event_all";
 const ALIAS_INDEX = "idx_ddr_incident_superseded_alias";
 const PAGE_ORDER = "effective_started_at DESC, id DESC";
@@ -379,7 +377,7 @@ describe("public depeg page effective onset", () => {
     fixture.sqlite.exec(`DROP INDEX ${ALIAS_INDEX}`);
     const unindexed = queryPlan(fixture, current.sql, []);
     expect(unindexed.some((detail) => /SCAN (owner|alias)\b/.test(detail))).toBe(true);
-    fixture.sqlite.exec(MIGRATION);
+    fixture.sqlite.exec(baselineCreateStatement(CURRENT_EVENT_INDEX) + baselineCreateStatement(ALIAS_INDEX));
     expectIndexedLookupPlan(queryPlan(fixture, current.sql, []));
   });
 

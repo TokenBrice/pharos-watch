@@ -1,6 +1,5 @@
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { URL as NodeURL } from "node:url";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { type MockD1Database } from "@shared/test-utils/mock-d1";
 import { projectFreezeBlocked, projectFreezeDestroyed, projectFreezeUnblocked } from "../freeze";
@@ -13,10 +12,7 @@ import { CONTRACT_CONFIGS } from "../../blacklist-contracts";
 import { SOURCE_RECONCILIATION_LOOKBACK_SEC } from "../types";
 import { handleEvents } from "../../../api/events";
 
-const CHAIN_MIGRATION = readFileSync(
-  new NodeURL("../../../../migrations/0266_tape_freeze_chain_identity.sql", import.meta.url),
-  { encoding: "utf8" },
-);
+const CHAIN_MIGRATION = readGzipTextFixture("worker/src/lib/__tests__/fixtures/0266_tape_freeze_chain_identity.sql.gz");
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => {
   fixtures.closeAll();

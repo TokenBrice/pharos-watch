@@ -1,7 +1,8 @@
--- Active fresh-database baseline, accepted 2026-07-30.
--- Consolidates historical migrations 0001 through 0227.
--- Existing databases retain their applied-migration ledger; fresh databases apply
--- this baseline followed by active migrations 0228 onward. See MANIFEST.md.
+-- Active fresh-database baseline (#2408).
+-- Consolidates historical migrations 0001 through 0328 (0250 was never assigned).
+-- Omits objects already removed by completed destructive cleanup operations;
+-- see MANIFEST.md. Existing databases retain their applied-migration ledger and
+-- must already record this exact filename; fresh databases apply the active tail next.
 
 CREATE TABLE IF NOT EXISTS admin_action_audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,6 +34,60 @@ CREATE TABLE IF NOT EXISTS api_key_audit_log (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS api_key_donor_claims (
+  address TEXT PRIMARY KEY CHECK (length(address) = 42 AND address GLOB '0x[0-9a-f]*'),
+  key_prefix TEXT NOT NULL UNIQUE,
+  claimed_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS api_key_donor_credits (
+  address TEXT NOT NULL CHECK (length(address) = 42 AND address GLOB '0x[0-9a-f]*'),
+  chain TEXT NOT NULL,
+  tx_hash TEXT NOT NULL,
+  credited_at INTEGER NOT NULL,
+  PRIMARY KEY (address, chain, tx_hash)
+);
+
+CREATE TABLE IF NOT EXISTS api_key_donor_transfer_credits (
+  address TEXT NOT NULL CHECK (length(address) = 42 AND address GLOB '0x[0-9a-f]*'),
+  chain TEXT NOT NULL,
+  tx_hash TEXT NOT NULL,
+  transfer_discriminator TEXT NOT NULL,
+  credited_at INTEGER NOT NULL,
+  PRIMARY KEY (address, chain, tx_hash, transfer_discriminator)
+);
+
+CREATE TABLE IF NOT EXISTS api_key_email_grants (
+  id TEXT PRIMARY KEY,
+  purpose TEXT NOT NULL CHECK (purpose IN ('issue', 'rotate')),
+  email_norm TEXT NOT NULL,
+  key_name TEXT NOT NULL,
+  plan TEXT NOT NULL CHECK (plan IN ('free_partner', 'commercial', 'institutional')),
+  spec_json TEXT,
+  api_key_id INTEGER,
+  expected_key_prefix TEXT,
+  code_hash TEXT NOT NULL UNIQUE,
+  created_by TEXT NOT NULL,
+  provider_message_id TEXT,
+  expires_at INTEGER NOT NULL,
+  redeemed_at INTEGER,
+  redeemed_key_prefix TEXT,
+  revoked_at INTEGER,
+  revoke_reason TEXT CHECK (revoke_reason IS NULL OR revoke_reason IN ('operator', 'send_failed', 'superseded', 'stale')),
+  created_at INTEGER NOT NULL,
+  CHECK (
+    (purpose = 'issue' AND spec_json IS NOT NULL AND api_key_id IS NULL AND expected_key_prefix IS NULL)
+    OR (purpose = 'rotate' AND spec_json IS NULL AND api_key_id IS NOT NULL AND expected_key_prefix IS NOT NULL)
+  )
+);
+
+CREATE TABLE IF NOT EXISTS api_key_monthly_usage (
+  api_key_id INTEGER NOT NULL,
+  month_start INTEGER NOT NULL,
+  request_count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (api_key_id, month_start)
+);
+
 CREATE TABLE IF NOT EXISTS api_key_rate_limit (
   api_key_id INTEGER NOT NULL,
   bucket_start INTEGER NOT NULL,
@@ -41,81 +96,11 @@ CREATE TABLE IF NOT EXISTS api_key_rate_limit (
   PRIMARY KEY (api_key_id, bucket_start)
 );
 
-CREATE TABLE IF NOT EXISTS api_key_request_rate_limit_v2 (
-  scope TEXT NOT NULL CHECK (scope IN (
-    'submission_ip',
-    'submission_email',
-    'verification_ip',
-    'verification_token'
-  )),
-  subject_hash TEXT NOT NULL,
-  bucket_start INTEGER NOT NULL,
-  count INTEGER NOT NULL DEFAULT 0,
-  last_seen_at INTEGER NOT NULL,
-  PRIMARY KEY (scope, subject_hash, bucket_start)
-);
-
 CREATE TABLE IF NOT EXISTS api_key_request_stats (
   api_key_id INTEGER NOT NULL,
   bucket_start INTEGER NOT NULL,
-  request_count INTEGER NOT NULL DEFAULT 0,
+  request_count INTEGER NOT NULL DEFAULT 0, source_v2_request_count INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (api_key_id, bucket_start)
-);
-
-CREATE TABLE IF NOT EXISTS api_key_requests (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  request_id TEXT NOT NULL UNIQUE,
-  api_key_id INTEGER,
-  status TEXT NOT NULL CHECK (status IN (
-    'pending_verification',
-    'issued',
-    'rejected',
-    'blocked',
-    'expired'
-  )),
-  normalized_email TEXT NOT NULL,
-  email_hash TEXT NOT NULL,
-  email_verified INTEGER NOT NULL DEFAULT 0,
-  requester_name TEXT,
-  organization TEXT,
-  project_url TEXT,
-  use_case TEXT NOT NULL,
-  expected_cadence TEXT,
-  expected_volume TEXT,
-  accepted_terms INTEGER NOT NULL DEFAULT 0,
-  self_serve_rate_limit_per_minute INTEGER NOT NULL,
-  self_serve_expires_at INTEGER,
-  ip_hash TEXT NOT NULL,
-  user_agent_hash TEXT,
-  honeypot_triggered INTEGER NOT NULL DEFAULT 0,
-  verification_token_hash TEXT,
-  verification_sent_at INTEGER,
-  verification_expires_at INTEGER,
-  email_provider_message_id TEXT,
-  issued_at INTEGER,
-  rejected_at INTEGER,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
-, issuance_locked_at INTEGER);
-
-CREATE TABLE IF NOT EXISTS api_key_self_serve_email_claims (
-  email_hash TEXT PRIMARY KEY,
-  normalized_email TEXT NOT NULL,
-  api_key_id INTEGER,
-  request_id TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('pending_verification', 'issued', 'released')),
-  claimed_at INTEGER NOT NULL,
-  released_at INTEGER,
-  updated_at INTEGER NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS api_key_self_serve_issuance_limits (
-  scope TEXT NOT NULL CHECK (scope IN ('submission_ip_daily')),
-  subject_hash TEXT NOT NULL,
-  bucket_start INTEGER NOT NULL,
-  count INTEGER NOT NULL DEFAULT 0,
-  updated_at INTEGER NOT NULL,
-  PRIMARY KEY (scope, subject_hash, bucket_start)
 );
 
 CREATE TABLE IF NOT EXISTS api_key_self_serve_revocations (
@@ -140,7 +125,7 @@ CREATE TABLE IF NOT EXISTS api_keys (
   last_used_at INTEGER,
   last_used_route TEXT
 , traffic_class TEXT NOT NULL DEFAULT 'external'
-  CHECK (traffic_class IN ('external', 'site')), expires_at INTEGER, pepper_version INTEGER NOT NULL DEFAULT 1);
+  CHECK (traffic_class IN ('external', 'site')), expires_at INTEGER, pepper_version INTEGER NOT NULL DEFAULT 1, monthly_request_quota INTEGER, plan TEXT);
 
 CREATE TABLE IF NOT EXISTS api_request_consumer_stats (
   bucket_start INTEGER NOT NULL,
@@ -150,6 +135,18 @@ CREATE TABLE IF NOT EXISTS api_request_consumer_stats (
   consumer_class TEXT NOT NULL CHECK (consumer_class IN ('site', 'external')),
   request_count INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (bucket_start, route_key, lane, consumer_class)
+);
+
+CREATE TABLE IF NOT EXISTS api_request_source_samples (
+  bucket_start INTEGER NOT NULL,
+  route_key TEXT NOT NULL,
+  route_path TEXT NOT NULL,
+  lane TEXT NOT NULL CHECK (lane IN ('public-api', 'site-api')),
+  consumer_class TEXT NOT NULL CHECK (consumer_class IN ('site', 'external')),
+  authentication_class TEXT NOT NULL CHECK (authentication_class IN ('keyed', 'unkeyed', 'not-applicable')),
+  sample_inverse_rate INTEGER NOT NULL CHECK (sample_inverse_rate > 0),
+  sample_count INTEGER NOT NULL DEFAULT 0 CHECK (sample_count >= 0),
+  PRIMARY KEY (bucket_start, route_key, lane, consumer_class, authentication_class, sample_inverse_rate)
 );
 
 CREATE TABLE IF NOT EXISTS authoritative_vault_rates (
@@ -205,7 +202,7 @@ CREATE TABLE IF NOT EXISTS blacklist_events (
   explorer_tx_url TEXT NOT NULL,
   explorer_address_url TEXT NOT NULL,
   methodology_version TEXT NOT NULL DEFAULT '3.1'
-, amount_native REAL, amount_usd_at_event REAL, amount_source TEXT NOT NULL DEFAULT 'unavailable', amount_status TEXT NOT NULL DEFAULT 'recoverable_pending', contract_address TEXT, config_key TEXT, event_signature TEXT, event_topic0 TEXT, amount_attempt_count INTEGER NOT NULL DEFAULT 0, amount_last_attempted_at INTEGER, amount_last_error_class TEXT, amount_last_provider TEXT, suppression_reason TEXT, reconciliation_manifest_id TEXT, reconciliation_run_id TEXT, provenance_source TEXT, provenance_observed_at INTEGER, source_event_index INTEGER);
+, amount_native REAL, amount_usd_at_event REAL, amount_source TEXT NOT NULL DEFAULT 'unavailable', amount_status TEXT NOT NULL DEFAULT 'recoverable_pending', contract_address TEXT, config_key TEXT, event_signature TEXT, event_topic0 TEXT, amount_attempt_count INTEGER NOT NULL DEFAULT 0, amount_last_attempted_at INTEGER, amount_last_error_class TEXT, amount_last_provider TEXT, suppression_reason TEXT, reconciliation_manifest_id TEXT, reconciliation_run_id TEXT, provenance_source TEXT, provenance_observed_at INTEGER, source_event_index INTEGER, transaction_index INTEGER CHECK (transaction_index IS NULL OR transaction_index >= 0));
 
 CREATE TABLE IF NOT EXISTS blacklist_reconciliation_runs (
   run_id TEXT PRIMARY KEY,
@@ -246,7 +243,7 @@ CREATE TABLE IF NOT EXISTS block_timestamp_cache (
   chain_id TEXT NOT NULL,
   block_number INTEGER NOT NULL,
   timestamp INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL, block_hash TEXT,
   PRIMARY KEY (chain_id, block_number)
 );
 
@@ -260,7 +257,7 @@ CREATE TABLE IF NOT EXISTS chain_supply_history (
   chain_id TEXT NOT NULL,
   snapshot_date INTEGER NOT NULL,
   total_usd REAL NOT NULL,
-  stablecoin_count INTEGER NOT NULL,
+  stablecoin_count INTEGER NOT NULL, coverage_status TEXT, missing_contributors_json TEXT,
   PRIMARY KEY (chain_id, snapshot_date)
 );
 
@@ -293,7 +290,7 @@ CREATE TABLE IF NOT EXISTS cron_runs (
   error TEXT,
   item_count INTEGER,
   metadata TEXT
-, slot_started_at INTEGER, idempotency_key TEXT, schedule_key TEXT, producer_path TEXT, producer_kind TEXT, invocation_id TEXT, worker_version TEXT, productive INTEGER NOT NULL DEFAULT 0, publication_count INTEGER NOT NULL DEFAULT 0, calendar_period TEXT);
+, slot_started_at INTEGER, idempotency_key TEXT, schedule_key TEXT, producer_path TEXT, producer_kind TEXT, invocation_id TEXT, worker_version TEXT, productive INTEGER NOT NULL DEFAULT 0, publication_count INTEGER NOT NULL DEFAULT 0, calendar_period TEXT, degraded_reason TEXT);
 
 CREATE TABLE IF NOT EXISTS cron_slot_executions (
   slot_key TEXT NOT NULL,
@@ -304,7 +301,7 @@ CREATE TABLE IF NOT EXISTS cron_slot_executions (
   started_at INTEGER NOT NULL,
   finished_at INTEGER,
   updated_at INTEGER NOT NULL,
-  metadata TEXT, execution_generation INTEGER NOT NULL DEFAULT 0, invocation_id TEXT, worker_version TEXT,
+  metadata TEXT, execution_generation INTEGER NOT NULL DEFAULT 0, invocation_id TEXT, worker_version TEXT, child_marker_version INTEGER,
   PRIMARY KEY (slot_key, slot_started_at)
 );
 
@@ -379,7 +376,7 @@ CREATE TABLE IF NOT EXISTS depeg_events (
   recovery_price REAL,
   peg_reference REAL NOT NULL,
   source TEXT NOT NULL DEFAULT 'live'   -- "live" | "backfill"
-, confirmation_sources TEXT, pending_reason TEXT, close_reason TEXT, recovery_first_seen_at INTEGER);
+, confirmation_sources TEXT, pending_reason TEXT, close_reason TEXT, recovery_first_seen_at INTEGER, recovery_last_seen_at INTEGER, price_coverage_json TEXT, last_trusted_price_at INTEGER, price_coverage_gap_started_at INTEGER, peak_peg_reference REAL, peak_quote_domain TEXT, recovery_peg_reference REAL, admitted_coverage_json TEXT, disposition TEXT, recovery_evidence_source TEXT, peer_basis_json TEXT, reference_hold_json TEXT, recovery_usd_observed_at INTEGER, recovery_usd_first_seen_at INTEGER, peak_escalated_at INTEGER, peak_escalation_anchor_bps INTEGER, peak_escalation_candidate_at INTEGER, peak_escalation_candidate_seen_at INTEGER);
 
 CREATE TABLE IF NOT EXISTS depeg_pending (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -392,7 +389,7 @@ CREATE TABLE IF NOT EXISTS depeg_pending (
   first_price REAL NOT NULL,
   peg_reference REAL NOT NULL,
   reason TEXT NOT NULL DEFAULT 'large-cap'
-, last_seen_bps INTEGER, last_seen_at INTEGER, last_price REAL, peak_seen_bps INTEGER, peak_price REAL, updated_at INTEGER);
+, last_seen_bps INTEGER, last_seen_at INTEGER, last_price REAL, peak_seen_bps INTEGER, peak_price REAL, updated_at INTEGER, peak_peg_reference REAL, peer_basis_json TEXT, reference_market_held_at INTEGER);
 
 CREATE TABLE IF NOT EXISTS depeg_pending_outcomes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -513,6 +510,16 @@ CREATE TABLE IF NOT EXISTS depeg_resolver_event_repair_authorizations (
   CHECK (expires_at >= created_at)
 );
 
+CREATE TABLE IF NOT EXISTS depeg_resolver_first_publications_v2 (
+  public_prediction_id INTEGER PRIMARY KEY,
+  incident_key TEXT NOT NULL CHECK (length(trim(incident_key)) > 0),
+  snapshot_token TEXT NOT NULL,
+  snapshot_sequence INTEGER NOT NULL CHECK (snapshot_sequence > 0),
+  snapshot_generation INTEGER NOT NULL CHECK (snapshot_generation > 0),
+  published_at INTEGER NOT NULL CHECK (published_at > 0),
+  finalized_at INTEGER NOT NULL CHECK (finalized_at > 0)
+);
+
 CREATE TABLE IF NOT EXISTS depeg_resolver_incident_event_links (
   incident_key TEXT NOT NULL CHECK (length(trim(incident_key)) > 0),
   event_id INTEGER NOT NULL,
@@ -581,7 +588,7 @@ CREATE TABLE IF NOT EXISTS depeg_resolver_incidents (
   superseded_by_incident_key TEXT,
   source_fingerprint TEXT NOT NULL CHECK (length(source_fingerprint) = 64 AND source_fingerprint NOT GLOB '*[^0-9a-f]*'),
   created_at INTEGER NOT NULL CHECK (created_at > 0),
-  updated_at INTEGER NOT NULL CHECK (updated_at >= created_at),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= created_at), closed_pre_lock_at INTEGER,
   CHECK (superseded_by_incident_key IS NULL OR superseded_by_incident_key != incident_key)
 );
 
@@ -621,7 +628,7 @@ CREATE TABLE IF NOT EXISTS depeg_resolver_lock_opportunity_audit (
   backstop_at IS NULL OR backstop_at > 0
 ), backstop_delay_sec INTEGER CHECK (
   backstop_delay_sec IS NULL OR backstop_delay_sec >= 0
-));
+), attempt_key TEXT);
 
 CREATE TABLE IF NOT EXISTS depeg_resolver_prediction_errata (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -758,6 +765,26 @@ CREATE TABLE IF NOT EXISTS depeg_resolver_publication_snapshot_finalizations (
   validated_public_prediction_count INTEGER NOT NULL CHECK (validated_public_prediction_count >= 0)
 );
 
+CREATE TABLE IF NOT EXISTS depeg_resolver_publication_snapshot_refs (
+  snapshot_token TEXT PRIMARY KEY CHECK (length(trim(snapshot_token)) > 0),
+  snapshot_kind TEXT NOT NULL CHECK (snapshot_kind = 'ddr_public'),
+  snapshot_sequence INTEGER NOT NULL UNIQUE CHECK (snapshot_sequence > 0),
+  snapshot_generation INTEGER NOT NULL CHECK (snapshot_generation > 0),
+  published_at INTEGER NOT NULL CHECK (published_at > 0),
+  base_payload_hash TEXT NOT NULL CHECK (length(base_payload_hash) = 64 AND base_payload_hash NOT GLOB '*[^0-9a-f]*'),
+  base_payload_content_hash TEXT NOT NULL CHECK (length(base_payload_content_hash) = 64 AND base_payload_content_hash NOT GLOB '*[^0-9a-f]*'),
+  payload_snapshot_token TEXT NOT NULL REFERENCES depeg_resolver_publication_snapshots_v2(snapshot_token),
+  base_payload_clock_json TEXT NOT NULL CHECK (json_valid(base_payload_clock_json)),
+  public_prediction_ids_hash TEXT NOT NULL CHECK (length(public_prediction_ids_hash) = 64 AND public_prediction_ids_hash NOT GLOB '*[^0-9a-f]*'),
+  public_prediction_ids_json TEXT NOT NULL CHECK (json_valid(public_prediction_ids_json)),
+  public_prediction_row_hashes_json TEXT NOT NULL CHECK (json_valid(public_prediction_row_hashes_json)),
+  base_row_count INTEGER NOT NULL CHECK (base_row_count >= 0),
+  public_prediction_count INTEGER NOT NULL CHECK (public_prediction_count >= 0),
+  created_at INTEGER NOT NULL CHECK (created_at > 0),
+  finalized_at INTEGER NOT NULL CHECK (finalized_at > 0),
+  validator_version TEXT NOT NULL CHECK (length(trim(validator_version)) > 0)
+);
+
 CREATE TABLE IF NOT EXISTS depeg_resolver_publication_snapshot_rows (
   snapshot_token TEXT NOT NULL,
   public_prediction_id INTEGER NOT NULL,
@@ -782,6 +809,50 @@ CREATE TABLE IF NOT EXISTS depeg_resolver_publication_snapshots (
   created_at INTEGER NOT NULL CHECK (created_at > 0)
 );
 
+CREATE TABLE IF NOT EXISTS depeg_resolver_publication_snapshots_v2 (
+  snapshot_token TEXT PRIMARY KEY CHECK (length(trim(snapshot_token)) > 0),
+  snapshot_kind TEXT NOT NULL CHECK (snapshot_kind = 'ddr_public'),
+  snapshot_sequence INTEGER NOT NULL UNIQUE CHECK (snapshot_sequence > 0),
+  snapshot_generation INTEGER NOT NULL CHECK (snapshot_generation > 0),
+  published_at INTEGER NOT NULL CHECK (published_at > 0),
+  base_payload_hash TEXT NOT NULL CHECK (length(base_payload_hash) = 64 AND base_payload_hash NOT GLOB '*[^0-9a-f]*'),
+  public_prediction_ids_hash TEXT NOT NULL CHECK (length(public_prediction_ids_hash) = 64 AND public_prediction_ids_hash NOT GLOB '*[^0-9a-f]*'),
+  public_prediction_ids_json TEXT NOT NULL CHECK (json_valid(public_prediction_ids_json)),
+  public_prediction_row_hashes_json TEXT NOT NULL CHECK (json_valid(public_prediction_row_hashes_json)),
+  base_payload_gzip BLOB NOT NULL,
+  base_payload_bytes INTEGER NOT NULL CHECK (base_payload_bytes > 0),
+  compressed_payload_bytes INTEGER NOT NULL CHECK (compressed_payload_bytes > 0),
+  base_row_count INTEGER NOT NULL CHECK (base_row_count >= 0),
+  public_prediction_count INTEGER NOT NULL CHECK (public_prediction_count >= 0),
+  created_at INTEGER NOT NULL CHECK (created_at > 0),
+  finalized_at INTEGER NOT NULL CHECK (finalized_at > 0),
+  validator_version TEXT NOT NULL CHECK (length(trim(validator_version)) > 0)
+, base_payload_content_hash TEXT
+  CHECK (base_payload_content_hash IS NULL
+         OR (length(base_payload_content_hash) = 64 AND base_payload_content_hash NOT GLOB '*[^0-9a-f]*')));
+
+CREATE TABLE IF NOT EXISTS depeg_resolver_training_corpus (
+  event_id INTEGER PRIMARY KEY,
+  stablecoin_id TEXT NOT NULL,
+  direction TEXT NOT NULL,
+  started_at INTEGER NOT NULL,
+  ended_at INTEGER NOT NULL,
+  severity_observations_json TEXT NOT NULL CHECK (
+    CASE WHEN json_valid(severity_observations_json)
+      THEN json_type(severity_observations_json) = 'array' ELSE 0 END
+  )
+);
+
+CREATE TABLE IF NOT EXISTS dependency_scenario_payload_chunks (
+  payload_id TEXT NOT NULL,
+  chunk_index INTEGER NOT NULL CHECK (chunk_index >= 0),
+  value TEXT NOT NULL,
+  byte_length INTEGER NOT NULL CHECK (byte_length > 0 AND byte_length <= 32000),
+  sha256 TEXT NOT NULL CHECK (length(sha256) = 64),
+  created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+  PRIMARY KEY (payload_id, chunk_index)
+);
+
 CREATE TABLE IF NOT EXISTS detail_cache_write_generations (
   stablecoin_id TEXT PRIMARY KEY,
   generation INTEGER NOT NULL,
@@ -802,7 +873,7 @@ CREATE TABLE IF NOT EXISTS dex_deployment_outcomes (
   observed_at INTEGER NOT NULL,
   waiver_owner TEXT,
   waiver_reason TEXT,
-  waiver_expires_at INTEGER,
+  waiver_expires_at INTEGER, last_attempt_at INTEGER,
   PRIMARY KEY (stablecoin_id, chain, contract_address)
 );
 
@@ -811,7 +882,7 @@ CREATE TABLE IF NOT EXISTS dex_discovery_meta (
   consecutive_misses INTEGER NOT NULL DEFAULT 0,
   last_crawl_at INTEGER NOT NULL,
   last_hit_at INTEGER
-);
+, deployment_fence_attribution_at INTEGER);
 
 CREATE TABLE IF NOT EXISTS dex_liquidity (
   stablecoin_id TEXT PRIMARY KEY,
@@ -842,7 +913,7 @@ CREATE TABLE IF NOT EXISTS dex_liquidity (
   source_mix_json TEXT,
   balance_measured_tvl_usd REAL NOT NULL DEFAULT 0,
   organic_measured_tvl_usd REAL NOT NULL DEFAULT 0
-, publication_generation_id TEXT, publication_state TEXT);
+, publication_generation_id TEXT, publication_state TEXT, total_volume_7d_measured INTEGER, volume_availability_json TEXT, challenger_pools_json TEXT);
 
 CREATE TABLE IF NOT EXISTS dex_liquidity_history (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -855,7 +926,7 @@ CREATE TABLE IF NOT EXISTS dex_liquidity_history (
   coverage_class TEXT NOT NULL DEFAULT 'unobserved',
   coverage_confidence REAL NOT NULL DEFAULT 0,
   source_mix_json TEXT
-, exit_route_summary_json TEXT);
+, exit_route_summary_json TEXT, volume_availability_json TEXT);
 
 CREATE TABLE IF NOT EXISTS dex_liquidity_publication_generations (
   generation_id TEXT PRIMARY KEY,
@@ -900,7 +971,7 @@ CREATE TABLE IF NOT EXISTS dex_liquidity_run_rows (
   source_mix_json TEXT,
   balance_measured_tvl_usd REAL NOT NULL DEFAULT 0,
   organic_measured_tvl_usd REAL NOT NULL DEFAULT 0,
-  updated_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL, total_volume_7d_measured INTEGER, volume_availability_json TEXT, challenger_pools_json TEXT,
   PRIMARY KEY (generation_id, stablecoin_id),
   FOREIGN KEY (generation_id) REFERENCES dex_liquidity_publication_generations(generation_id)
 );
@@ -935,6 +1006,17 @@ CREATE TABLE IF NOT EXISTS dex_liquidity_scoring_stages (
   UNIQUE (source_slot_started_at)
 );
 
+CREATE TABLE IF NOT EXISTS dex_measured_execution_quote_cohorts (
+  generation_id TEXT NOT NULL,
+  stablecoin_id TEXT NOT NULL,
+  part INTEGER NOT NULL CHECK (part >= 0),
+  payload_json TEXT NOT NULL,
+  payload_bytes INTEGER NOT NULL CHECK (payload_bytes > 0 AND payload_bytes <= 196608),
+  record_count INTEGER NOT NULL CHECK (record_count > 0),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  PRIMARY KEY (generation_id, stablecoin_id, part)
+);
+
 CREATE TABLE IF NOT EXISTS dex_measured_execution_quotes (
   generation_id TEXT NOT NULL,
   target_generation_id TEXT NOT NULL,
@@ -953,6 +1035,17 @@ CREATE TABLE IF NOT EXISTS dex_measured_execution_quotes (
   PRIMARY KEY (generation_id, target_id)
 );
 
+CREATE TABLE IF NOT EXISTS dex_measured_execution_target_cohorts (
+  generation_id TEXT NOT NULL,
+  stablecoin_id TEXT NOT NULL,
+  part INTEGER NOT NULL CHECK (part >= 0),
+  payload_json TEXT NOT NULL,
+  payload_bytes INTEGER NOT NULL CHECK (payload_bytes > 0 AND payload_bytes <= 196608),
+  record_count INTEGER NOT NULL CHECK (record_count > 0),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  PRIMARY KEY (generation_id, stablecoin_id, part)
+);
+
 CREATE TABLE IF NOT EXISTS dex_measured_execution_targets (
   generation_id TEXT NOT NULL,
   target_id TEXT NOT NULL,
@@ -966,15 +1059,42 @@ CREATE TABLE IF NOT EXISTS dex_measured_execution_targets (
   PRIMARY KEY (generation_id, target_id)
 );
 
-CREATE TABLE IF NOT EXISTS dex_pool_staging (
+CREATE TABLE IF NOT EXISTS dex_native_generation_quotes (
+  generation_id TEXT NOT NULL REFERENCES dex_native_generations(generation_id) ON DELETE CASCADE,
+  target_id TEXT NOT NULL,
+  quote_json TEXT NOT NULL CHECK (json_valid(quote_json)),
+  PRIMARY KEY (generation_id, target_id)
+);
+
+CREATE TABLE IF NOT EXISTS dex_native_generations (
+  generation_id TEXT PRIMARY KEY,
+  profile_id TEXT NOT NULL CHECK (profile_id IN ('orca-whirlpool-exact-v1', 'raydium-clmm-exact-v1')),
+  source_generation_id TEXT,
+  started_at INTEGER NOT NULL,
+  published_at INTEGER NOT NULL CHECK (published_at >= started_at),
+  quote_count INTEGER NOT NULL CHECK (quote_count BETWEEN 0 AND 4),
+  score_eligible INTEGER NOT NULL DEFAULT 0 CHECK (score_eligible = 0),
+  UNIQUE (profile_id, generation_id)
+);
+
+CREATE TABLE IF NOT EXISTS dex_native_publication_pointers (
+  profile_id TEXT PRIMARY KEY CHECK (profile_id IN ('orca-whirlpool-exact-v1', 'raydium-clmm-exact-v1')),
+  generation_id TEXT NOT NULL,
+  FOREIGN KEY (profile_id, generation_id) REFERENCES dex_native_generations(profile_id, generation_id)
+);
+
+CREATE TABLE IF NOT EXISTS dex_pool_registry (
   pool_id TEXT NOT NULL,
   stablecoin_id TEXT NOT NULL,
   source TEXT NOT NULL,
   chain TEXT NOT NULL,
   protocol TEXT NOT NULL,
+  dex_id TEXT,
   symbol TEXT NOT NULL,
   tvl_usd REAL,
   volume_24h REAL,
+  quality_multiplier REAL,
+  pool_type TEXT,
   fee_tier REAL,
   balance_ratio REAL,
   is_stable INTEGER,
@@ -986,10 +1106,35 @@ CREATE TABLE IF NOT EXISTS dex_pool_staging (
   raw_json TEXT,
   discovered_at INTEGER NOT NULL,
   refreshed_at INTEGER NOT NULL,
-  dex_id TEXT,
-  quality_multiplier REAL,
-  pool_type TEXT,
-  PRIMARY KEY (pool_id, stablecoin_id)
+  PRIMARY KEY (stablecoin_id, pool_id, source)
+);
+
+CREATE TABLE IF NOT EXISTS dex_price_challenger_heads_v2 (
+  stablecoin_id TEXT PRIMARY KEY,
+  publication_id INTEGER NOT NULL REFERENCES dex_price_challenger_publications_v2(publication_id),
+  has_rows INTEGER NOT NULL DEFAULT 0 CHECK (has_rows IN (0, 1)),
+  source_coverage_complete INTEGER NOT NULL DEFAULT 1 CHECK (source_coverage_complete IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS dex_price_challenger_payloads_v2 (
+  publication_id INTEGER NOT NULL REFERENCES dex_price_challenger_publications_v2(publication_id),
+  stablecoin_id TEXT NOT NULL,
+  pool_id TEXT NOT NULL,
+  chain TEXT NOT NULL,
+  protocol TEXT NOT NULL,
+  source_family TEXT NOT NULL,
+  price_usd REAL NOT NULL,
+  tvl_usd REAL NOT NULL,
+  price_observed_at INTEGER, price_lineage_json TEXT,
+  PRIMARY KEY (publication_id, stablecoin_id, pool_id)
+);
+
+CREATE TABLE IF NOT EXISTS dex_price_challenger_publications_v2 (
+  publication_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  generation_id TEXT NOT NULL,
+  snapshot_at INTEGER NOT NULL,
+  published_at INTEGER NOT NULL,
+  sealed INTEGER NOT NULL DEFAULT 0 CHECK (sealed IN (0, 1))
 );
 
 CREATE TABLE IF NOT EXISTS dex_price_challenger_snapshots (
@@ -1058,6 +1203,15 @@ CREATE TABLE IF NOT EXISTS kv_config (
   value TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS mint_burn_admission (
+  config_key TEXT NOT NULL,
+  config_fingerprint TEXT NOT NULL,
+  admitted_at INTEGER NOT NULL,
+  baseline_from INTEGER NOT NULL,
+  baseline_to INTEGER NOT NULL,
+  PRIMARY KEY (config_key, config_fingerprint)
+);
+
 CREATE TABLE IF NOT EXISTS mint_burn_config_deferral (
   config_key TEXT PRIMARY KEY,
   deferred_until INTEGER NOT NULL,
@@ -1065,6 +1219,13 @@ CREATE TABLE IF NOT EXISTS mint_burn_config_deferral (
   api_errors INTEGER NOT NULL DEFAULT 0,
   coverage REAL,
   created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS mint_burn_dirty_hours (
+  stablecoin_id TEXT NOT NULL,
+  chain_id TEXT NOT NULL,
+  hour_ts INTEGER NOT NULL,
+  PRIMARY KEY (stablecoin_id, chain_id, hour_ts)
 );
 
 CREATE TABLE IF NOT EXISTS mint_burn_events (
@@ -1087,7 +1248,12 @@ CREATE TABLE IF NOT EXISTS mint_burn_events (
   burn_review_reason TEXT,
   flow_type TEXT DEFAULT 'standard'
 , price_repair_status TEXT
-  CHECK (price_repair_status IN ('pending_aggregate', 'recovered', 'irreducible')), price_repair_reason TEXT, price_repair_attempted_at INTEGER, price_repair_run_id TEXT, price_repair_bookmark TEXT);
+  CHECK (price_repair_status IN ('pending_aggregate', 'recovered', 'irreducible')), price_repair_reason TEXT, price_repair_attempted_at INTEGER, price_repair_run_id TEXT, price_repair_bookmark TEXT, amount_raw TEXT
+  CHECK (amount_raw IS NULL OR (length(amount_raw) > 0 AND amount_raw NOT GLOB '*[^0-9]*')), below_display_threshold INTEGER NOT NULL DEFAULT 0
+  CHECK (below_display_threshold IN (0, 1)), supply_proof_id TEXT, receipt_flow_exclusion TEXT
+  CHECK (receipt_flow_exclusion IN ('bridge_transfer', 'protocol_internal',
+    'ousd-trustee-fee-context-unavailable', 'ousd-trustee-fee-unproven')), usdz_receipt_review TEXT
+  CHECK (usdz_receipt_review IN ('known-bridge-pool-without-bridge-signal', 'tx-context-unavailable')));
 
 CREATE TABLE IF NOT EXISTS mint_burn_hourly (
   stablecoin_id TEXT NOT NULL,
@@ -1097,8 +1263,15 @@ CREATE TABLE IF NOT EXISTS mint_burn_hourly (
   burn_count INTEGER NOT NULL DEFAULT 0,
   mint_volume_usd REAL NOT NULL DEFAULT 0,
   burn_volume_usd REAL NOT NULL DEFAULT 0,
-  net_flow_usd REAL NOT NULL DEFAULT 0,
+  net_flow_usd REAL NOT NULL DEFAULT 0, mint_unpriced_event_count INTEGER, burn_unpriced_event_count INTEGER, mint_unresolved_event_count INTEGER, burn_unresolved_event_count INTEGER,
   PRIMARY KEY (stablecoin_id, chain_id, hour_ts)
+);
+
+CREATE TABLE IF NOT EXISTS mint_burn_publication_policy (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  disabled_keys TEXT NOT NULL,
+  paused_keys TEXT NOT NULL DEFAULT '[]',
+  updated_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS mint_burn_run_state (
@@ -1108,10 +1281,67 @@ CREATE TABLE IF NOT EXISTS mint_burn_run_state (
   updated_at INTEGER NOT NULL
 , last_config_key TEXT);
 
+CREATE TABLE IF NOT EXISTS mint_burn_scan_coverage (
+  config_key TEXT NOT NULL,
+  config_fingerprint TEXT NOT NULL,
+  chain_id TEXT NOT NULL,
+  from_block INTEGER NOT NULL CHECK (from_block >= 0),
+  to_block INTEGER NOT NULL CHECK (to_block >= from_block),
+  from_timestamp INTEGER NOT NULL CHECK (from_timestamp > 0),
+  to_timestamp INTEGER NOT NULL CHECK (to_timestamp >= from_timestamp),
+  finality_tag TEXT NOT NULL CHECK (finality_tag = 'finalized'),
+  finalized_block INTEGER NOT NULL CHECK (finalized_block >= to_block),
+  accepted_at INTEGER NOT NULL CHECK (accepted_at >= to_timestamp), writer_epoch TEXT,
+  PRIMARY KEY (config_key, config_fingerprint, from_block)
+);
+
+CREATE TABLE IF NOT EXISTS mint_burn_supply_proof_configs (
+  config_key TEXT PRIMARY KEY,
+  config_fingerprint TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS mint_burn_supply_proofs (
+  proof_id TEXT PRIMARY KEY,
+  config_key TEXT NOT NULL,
+  config_fingerprint TEXT NOT NULL,
+  from_block INTEGER NOT NULL CHECK (from_block >= 1),
+  to_block INTEGER NOT NULL CHECK (to_block >= from_block),
+  status TEXT NOT NULL CHECK (status IN ('proven', 'residual', 'unavailable')),
+  reason TEXT,
+  evidence_json TEXT NOT NULL,
+  checked_at INTEGER NOT NULL,
+  lifecycle TEXT NOT NULL DEFAULT 'pending' CHECK (lifecycle IN ('pending', 'accepted', 'invalidated')),
+  invalidated_at INTEGER,
+  invalidation_reason TEXT
+);
+
+CREATE TABLE IF NOT EXISTS mint_burn_supply_reconciliation (
+  config_key TEXT NOT NULL,
+  day_ts INTEGER NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('ok', 'unexplained-residual', 'review-suppression', 'unavailable', 'unsupported-law')),
+  checked_at INTEGER NOT NULL,
+  receipt_json TEXT NOT NULL,
+  PRIMARY KEY (config_key, day_ts)
+);
+
 CREATE TABLE IF NOT EXISTS mint_burn_sync_state (
   config_key TEXT PRIMARY KEY,         -- "{chainId}-{contractAddress}"
   last_block INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS mint_burn_writer_epoch_coverage (
+  config_key TEXT NOT NULL, config_fingerprint TEXT NOT NULL,
+  chain_id TEXT NOT NULL, stablecoin_id TEXT NOT NULL, writer_epoch TEXT NOT NULL,
+  from_block INTEGER NOT NULL, to_block INTEGER NOT NULL,
+  from_timestamp INTEGER NOT NULL, to_timestamp INTEGER NOT NULL,
+  PRIMARY KEY (config_key, config_fingerprint, writer_epoch, from_block)
+);
+
+CREATE TABLE IF NOT EXISTS mint_burn_writer_epoch_hours (
+  stablecoin_id TEXT NOT NULL, chain_id TEXT NOT NULL, hour_ts INTEGER NOT NULL,
+  writer_epoch TEXT, revision TEXT,
+  PRIMARY KEY (stablecoin_id, chain_id, hour_ts)
+) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS onchain_supply (
   stablecoin_id TEXT NOT NULL,
@@ -1126,16 +1356,6 @@ CREATE TABLE IF NOT EXISTS price_cache (
   price REAL NOT NULL,
   updated_at INTEGER NOT NULL
 , source TEXT, confidence TEXT, observed_at INTEGER, synced_at INTEGER, agree_sources_json TEXT, consensus_sources_json TEXT, observed_at_mode TEXT);
-
-CREATE TABLE IF NOT EXISTS pricing_provider_negative_cache (
-  provider_id TEXT NOT NULL,
-  target_key TEXT NOT NULL,
-  status INTEGER NOT NULL,
-  first_observed_at INTEGER NOT NULL,
-  last_observed_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL,
-  PRIMARY KEY (provider_id, target_key)
-);
 
 CREATE TABLE IF NOT EXISTS pricing_provider_runtime_state (
   provider_id TEXT PRIMARY KEY,
@@ -1287,7 +1507,7 @@ CREATE TABLE IF NOT EXISTS reserve_composition (
   warnings TEXT,
   adapter_source_model TEXT,
   adapter_evidence_class TEXT
-, attempt_id TEXT);
+, attempt_id TEXT, config_fingerprint TEXT);
 
 CREATE TABLE IF NOT EXISTS reserve_composition_history (
   id INTEGER PRIMARY KEY,
@@ -1300,7 +1520,54 @@ CREATE TABLE IF NOT EXISTS reserve_composition_history (
   warning_count INTEGER NOT NULL DEFAULT 0,
   adapter_source_model TEXT,
   adapter_evidence_class TEXT
-, attempt_id TEXT);
+, attempt_id TEXT, payload_sha256 TEXT);
+
+CREATE TABLE IF NOT EXISTS reserve_continuation_child_attempts (
+  attempt_key TEXT PRIMARY KEY,
+  delivery_id TEXT NOT NULL REFERENCES reserve_continuation_executions(delivery_id) ON DELETE CASCADE,
+  schedule_key TEXT NOT NULL,
+  slot_started_at INTEGER NOT NULL,
+  job TEXT NOT NULL,
+  producer_path TEXT NOT NULL,
+  producer_kind TEXT NOT NULL,
+  invocation_id TEXT NOT NULL,
+  attempt_no INTEGER NOT NULL,
+  execution_schedule_key TEXT NOT NULL,
+  execution_slot_started_at INTEGER NOT NULL,
+  execution_invocation_id TEXT NOT NULL,
+  execution_generation INTEGER NOT NULL,
+  execution_owner TEXT NOT NULL,
+  worker_version TEXT,
+  started_at INTEGER,
+  lease_owner TEXT,
+  terminal_source TEXT CHECK (terminal_source IN ('real', 'preflight', 'synthetic')),
+  terminal_token TEXT,
+  terminal_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS reserve_continuation_executions (
+  delivery_id TEXT PRIMARY KEY,
+  schedule_key TEXT NOT NULL,
+  slot_started_at INTEGER NOT NULL,
+  attempt_no INTEGER NOT NULL,
+  checkpoint_generation INTEGER NOT NULL,
+  queue_hash TEXT NOT NULL,
+  next_item_key TEXT,
+  items_done INTEGER NOT NULL,
+  phase TEXT NOT NULL CHECK (phase IN ('reserve', 'tail')),
+  source_invocation_id TEXT NOT NULL,
+  execution_owner TEXT NOT NULL,
+  execution_generation INTEGER NOT NULL,
+  invocation_id TEXT NOT NULL,
+  worker_version TEXT,
+  state TEXT NOT NULL CHECK (state IN ('running', 'reconciling', 'finished')),
+  started_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  deadline_ms INTEGER NOT NULL,
+  finished_at INTEGER,
+  result_status TEXT,
+  metadata TEXT
+);
 
 CREATE TABLE IF NOT EXISTS reserve_sync_attempt_history (
   id INTEGER PRIMARY KEY,
@@ -1326,7 +1593,7 @@ CREATE TABLE IF NOT EXISTS reserve_sync_state (
   warnings TEXT,
   last_error TEXT,
   metadata TEXT NOT NULL DEFAULT '{}'
-, last_attempt_id TEXT, pending_attempt_id TEXT, last_success_attempt_id TEXT);
+, last_attempt_id TEXT, pending_attempt_id TEXT, last_success_attempt_id TEXT, config_fingerprint TEXT);
 
 CREATE TABLE IF NOT EXISTS safety_grade_history (
   stablecoin_id TEXT NOT NULL,
@@ -1341,6 +1608,18 @@ CREATE TABLE IF NOT EXISTS safety_grade_history (
   CHECK (prev_grade IS NULL OR prev_grade IN ('A+','A','A-','B+','B','B-','C+','C','C-','D','F','NR')),
   CHECK (score IS NULL OR (score >= 0 AND score <= 100)),
   CHECK (prev_score IS NULL OR (prev_score >= 0 AND prev_score <= 100))
+);
+
+CREATE TABLE IF NOT EXISTS safety_score_capture_archive (
+  generation_id TEXT PRIMARY KEY,
+  published_at INTEGER NOT NULL,
+  methodology_version TEXT NOT NULL,
+  policy_digest TEXT NOT NULL,
+  evaluation_build_digest TEXT NOT NULL,
+  r2_key TEXT NOT NULL,
+  object_sha256 TEXT NOT NULL,
+  object_bytes INTEGER NOT NULL,
+  archived_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS safety_score_history_v2 (
@@ -1391,6 +1670,83 @@ CREATE TABLE IF NOT EXISTS safety_score_history_v2 (
   )
 );
 
+CREATE TABLE IF NOT EXISTS safety_score_public_fragments (
+  generation_id TEXT NOT NULL,
+  projection_version INTEGER NOT NULL,
+  payload_sha256 TEXT NOT NULL,
+  ordinal INTEGER NOT NULL CHECK(ordinal >= 0 AND ordinal < 128),
+  body TEXT NOT NULL CHECK(length(CAST(body AS BLOB)) BETWEEN 1 AND 262144),
+  PRIMARY KEY (generation_id, projection_version, payload_sha256, ordinal),
+  FOREIGN KEY (generation_id, projection_version, payload_sha256)
+    REFERENCES safety_score_public_manifests(generation_id, projection_version, payload_sha256) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS safety_score_public_manifests (
+  generation_id TEXT NOT NULL,
+  projection_version INTEGER NOT NULL,
+  payload_sha256 TEXT NOT NULL,
+  manifest TEXT NOT NULL CHECK(length(CAST(manifest AS BLOB)) <= 32768),
+  created_at INTEGER NOT NULL,
+  retired_at INTEGER,
+  PRIMARY KEY (generation_id, projection_version, payload_sha256)
+);
+
+CREATE TABLE IF NOT EXISTS safety_score_publication_attempts (
+  attempt_id TEXT PRIMARY KEY,
+  generation_id TEXT NOT NULL,
+  attempted_at INTEGER NOT NULL,
+  published_at INTEGER NOT NULL,
+  outcome TEXT NOT NULL CHECK (outcome IN ('accepted', 'held')),
+  hold_reason_codes_json TEXT NOT NULL CHECK (json_valid(hold_reason_codes_json)),
+  methodology_version TEXT NOT NULL,
+  policy_digest TEXT NOT NULL,
+  evaluation_build_digest TEXT NOT NULL,
+  input_lineage_json TEXT NOT NULL CHECK (json_valid(input_lineage_json)),
+  changed_cards INTEGER,
+  unchanged_cards INTEGER,
+  CHECK ((outcome = 'held' AND changed_cards IS NULL AND unchanged_cards IS NULL)
+    OR (outcome = 'accepted' AND changed_cards IS NOT NULL AND unchanged_cards IS NOT NULL
+      AND changed_cards >= 0 AND unchanged_cards >= 0))
+);
+
+CREATE TABLE IF NOT EXISTS safety_score_publication_journal (
+  generation_id TEXT NOT NULL,
+  stablecoin_id TEXT NOT NULL,
+  published_at INTEGER NOT NULL,
+  methodology_version TEXT NOT NULL,
+  policy_digest TEXT NOT NULL,
+  evaluation_build_digest TEXT NOT NULL,
+  score REAL,
+  grade TEXT,
+  compact_digest TEXT NOT NULL,
+  compact_json TEXT NOT NULL CHECK (json_valid(compact_json)),
+  input_lineage_json TEXT NOT NULL CHECK (json_valid(input_lineage_json)),
+  PRIMARY KEY (generation_id, stablecoin_id)
+);
+
+CREATE TABLE IF NOT EXISTS safety_score_site_fragments (
+  generation_id TEXT NOT NULL,
+  projection_version INTEGER NOT NULL,
+  payload_sha256 TEXT NOT NULL,
+  representation_key TEXT NOT NULL,
+  ordinal INTEGER NOT NULL CHECK(ordinal >= 0 AND ordinal < 128),
+  body TEXT NOT NULL CHECK(length(CAST(body AS BLOB)) BETWEEN 1 AND 262144),
+  PRIMARY KEY (generation_id, projection_version, payload_sha256, representation_key, ordinal),
+  FOREIGN KEY (generation_id, projection_version, payload_sha256, representation_key)
+    REFERENCES safety_score_site_manifests(generation_id, projection_version, payload_sha256, representation_key) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS safety_score_site_manifests (
+  generation_id TEXT NOT NULL,
+  projection_version INTEGER NOT NULL,
+  payload_sha256 TEXT NOT NULL,
+  representation_key TEXT NOT NULL,
+  manifest TEXT NOT NULL CHECK(length(CAST(manifest AS BLOB)) <= 32768),
+  created_at INTEGER NOT NULL,
+  retired_at INTEGER,
+  PRIMARY KEY (generation_id, projection_version, payload_sha256, representation_key)
+);
+
 CREATE TABLE IF NOT EXISTS safety_score_v9_supply_attribution_journal (
   journal_id TEXT PRIMARY KEY,
   schema_version INTEGER NOT NULL CHECK (schema_version = 1),
@@ -1420,6 +1776,30 @@ CREATE TABLE IF NOT EXISTS safety_score_v9_supply_attribution_journal (
   UNIQUE (lane, asset_id, attempt_id)
 );
 
+CREATE TABLE IF NOT EXISTS scheduled_child_attempts (
+  attempt_key TEXT PRIMARY KEY,
+  schedule_key TEXT NOT NULL,
+  slot_started_at INTEGER NOT NULL,
+  job TEXT NOT NULL,
+  producer_path TEXT NOT NULL,
+  producer_kind TEXT NOT NULL,
+  invocation_id TEXT NOT NULL,
+  attempt_no INTEGER NOT NULL,
+  execution_schedule_key TEXT NOT NULL,
+  execution_slot_started_at INTEGER NOT NULL,
+  execution_invocation_id TEXT NOT NULL,
+  execution_generation INTEGER NOT NULL,
+  execution_owner TEXT NOT NULL,
+  worker_version TEXT,
+  started_at INTEGER,
+  lease_owner TEXT,
+  terminal_source TEXT CHECK (terminal_source IN ('real', 'preflight', 'synthetic')),
+  terminal_token TEXT,
+  terminal_at INTEGER,
+  FOREIGN KEY (execution_schedule_key, execution_slot_started_at)
+    REFERENCES cron_slot_executions (slot_key, slot_started_at) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS selector_snapshot_daily_quota (
   quota_date TEXT NOT NULL,
   ip_hash TEXT NOT NULL,
@@ -1427,6 +1807,19 @@ CREATE TABLE IF NOT EXISTS selector_snapshot_daily_quota (
   first_seen_at INTEGER NOT NULL,
   last_seen_at INTEGER NOT NULL,
   PRIMARY KEY (quota_date, ip_hash)
+);
+
+CREATE TABLE IF NOT EXISTS site_data_request_samples (
+  bucket_start INTEGER NOT NULL,
+  route_key TEXT NOT NULL,
+  route_path TEXT NOT NULL,
+  delivery_path TEXT NOT NULL CHECK (delivery_path IN (
+    'pages-cache-hit', 'pages-upstream-fetch', 'pages-upstream-timeout', 'pages-upstream-error'
+  )),
+  upstream_lane TEXT NOT NULL DEFAULT '' CHECK (upstream_lane IN ('', 'site-api', 'public-api-fallback')),
+  sample_inverse_rate INTEGER NOT NULL CHECK (sample_inverse_rate > 0),
+  sample_count INTEGER NOT NULL DEFAULT 0 CHECK (sample_count >= 0),
+  PRIMARY KEY (bucket_start, route_key, delivery_path, upstream_lane, sample_inverse_rate)
 );
 
 CREATE TABLE IF NOT EXISTS site_data_request_stats (
@@ -1443,6 +1836,15 @@ CREATE TABLE IF NOT EXISTS site_data_request_stats (
     CHECK (upstream_lane IN ('', 'site-api', 'public-api-fallback')),
   request_count INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (bucket_start, route_key, delivery_path, upstream_lane)
+);
+
+CREATE TABLE IF NOT EXISTS social_scorecard_daily_quota (
+  quota_date TEXT NOT NULL,
+  quota_key TEXT NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0 CHECK (count >= 0 AND count <= 2000),
+  first_seen_at INTEGER NOT NULL,
+  last_seen_at INTEGER NOT NULL,
+  PRIMARY KEY (quota_date, quota_key)
 );
 
 CREATE TABLE IF NOT EXISTS stability_index (
@@ -1468,12 +1870,10 @@ CREATE TABLE IF NOT EXISTS status_discrepancy_state (
   scope TEXT PRIMARY KEY,
   consecutive_divergent INTEGER NOT NULL DEFAULT 0,
   last_divergent_at INTEGER,
-  last_alert_at INTEGER,
   updated_at INTEGER NOT NULL,
   consecutive_probe_failures INTEGER NOT NULL DEFAULT 0,
   last_probe_failure_at INTEGER,
-  last_probe_alert_at INTEGER
-);
+  probe_path_failure_streaks_json TEXT);
 
 CREATE TABLE IF NOT EXISTS status_probe_runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1518,8 +1918,17 @@ CREATE TABLE IF NOT EXISTS stress_signal_history (
   snapshot_date INTEGER NOT NULL,    -- UTC midnight epoch seconds
   score REAL NOT NULL,
   band TEXT NOT NULL,
-  signals_json TEXT NOT NULL,
+  signals_json TEXT NOT NULL, observed_at INTEGER,
   PRIMARY KEY (stablecoin_id, snapshot_date)
+);
+
+CREATE TABLE IF NOT EXISTS stress_signal_publication_rows (
+  stablecoin_id TEXT NOT NULL,
+  computed_at INTEGER NOT NULL,
+  score REAL NOT NULL,
+  band TEXT NOT NULL,
+  signals_json TEXT NOT NULL,
+  PRIMARY KEY (stablecoin_id, computed_at)
 );
 
 CREATE TABLE IF NOT EXISTS stress_signals (
@@ -1544,7 +1953,7 @@ CREATE TABLE IF NOT EXISTS supply_history (
   stablecoin_id TEXT NOT NULL,
   snapshot_date INTEGER NOT NULL,  -- UTC midnight epoch seconds
   circulating_usd REAL NOT NULL,   -- total mcap in USD
-  price REAL,                      -- USD price at snapshot time
+  price REAL, price_observed_at INTEGER, supply_provenance TEXT, circulating_native REAL, valuation_price_usd REAL, valuation_observed_at_sec INTEGER,                      -- USD price at snapshot time
   PRIMARY KEY (stablecoin_id, snapshot_date)
 );
 
@@ -1596,322 +2005,20 @@ CREATE TABLE IF NOT EXISTS tape_events (
   transition TEXT NOT NULL,          -- opened | updated | resolved | snapshot
   source_url TEXT,
   methodology_version TEXT,
-  created_at INTEGER NOT NULL,       -- epoch sec
+  created_at INTEGER NOT NULL, suppressed_at INTEGER, suppression_reason TEXT,       -- epoch sec
   CONSTRAINT tape_events_severity_chk
     CHECK (severity IN ('info','notice','warning','severe','critical'))
 );
 
-CREATE TABLE IF NOT EXISTS telegram_adoption_client_quota (
-  bucket_start INTEGER NOT NULL,
-  ip_hash TEXT NOT NULL CHECK (length(ip_hash) = 32),
-  request_count INTEGER NOT NULL CHECK (request_count >= 0),
-  updated_at INTEGER NOT NULL,
-  PRIMARY KEY (bucket_start, ip_hash)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_adoption_daily (
-  day TEXT NOT NULL CHECK (length(day) = 10),
-  campaign TEXT NOT NULL CHECK (campaign IN ('landing', 'organic')),
-  placement TEXT NOT NULL CHECK (
-    placement IN ('hero', 'setup', 'miniapp_setup', 'miniapp_home', 'miniapp_watchlist', 'menu', 'unknown')
-  ),
-  stage TEXT NOT NULL CHECK (
-    stage IN ('cta_click', 'bot_start', 'setup_complete', 'first_follow', 'mini_app_session', 'first_mutation')
-  ),
-  feature TEXT NOT NULL DEFAULT '' CHECK (
-    feature IN ('', 'direct', 'preset', 'global', 'recommended_setup', 'coin', 'settings',
-      'quiet_hours', 'snooze', 'timezone', 'unsubscribe', 'forget', 'other')
-  ),
-  latency_bucket TEXT NOT NULL DEFAULT '' CHECK (
-    latency_bucket IN ('', 'lt_30s', '30s_2m', '2m_5m', 'gte_5m', 'unknown')
-  ),
-  outcome TEXT NOT NULL DEFAULT 'success' CHECK (outcome IN ('success', 'readonly', 'failure')),
-  count INTEGER NOT NULL DEFAULT 0 CHECK (count >= 0),
-  first_seen_at INTEGER NOT NULL,
-  last_seen_at INTEGER NOT NULL,
-  PRIMARY KEY (day, campaign, placement, stage, feature, latency_bucket, outcome)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_adoption_ingress_quota (
-  bucket_start INTEGER PRIMARY KEY,
-  request_count INTEGER NOT NULL CHECK (request_count >= 0),
-  updated_at INTEGER NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS telegram_adoption_retention_daily (
-  cohort_day TEXT NOT NULL CHECK (length(cohort_day) = 10),
-  measurement_day TEXT NOT NULL CHECK (length(measurement_day) = 10),
-  window_days INTEGER NOT NULL CHECK (window_days IN (7, 30)),
-  feature TEXT NOT NULL CHECK (feature IN ('any', 'direct', 'preset', 'global')),
-  cohort_size INTEGER NOT NULL CHECK (cohort_size >= 0),
-  retained_count INTEGER NOT NULL CHECK (retained_count >= 0 AND retained_count <= cohort_size),
-  measured_at INTEGER NOT NULL,
-  quality TEXT NOT NULL CHECK (
-    quality IN ('on_time_snapshot', 'catchup_current_state', 'pre_rollout_unavailable')
-  ),
-  PRIMARY KEY (measurement_day, window_days, feature)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_alert_dead_letters (
+CREATE TABLE IF NOT EXISTS telegram_change_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  pending_id INTEGER,
-  chat_id TEXT NOT NULL,
-  message_html TEXT NOT NULL,
-  source_type TEXT,
-  alert_type TEXT,
-  priority INTEGER,
-  created_at INTEGER NOT NULL,
-  expired_at INTEGER NOT NULL,
-  attempts INTEGER NOT NULL DEFAULT 0,
-  last_error_class TEXT,
-  reason TEXT NOT NULL,
-  dedupe_key TEXT,
-  chunk_index INTEGER
-, source_event_id TEXT
-  CHECK (source_event_id IS NULL OR length(source_event_id) <= 200), alert_scope_json TEXT
-  CHECK (alert_scope_json IS NULL OR length(alert_scope_json) <= 65536), preference_generation INTEGER
-  CHECK (preference_generation IS NULL OR preference_generation >= 0), markup_policy_json TEXT
-  CHECK (markup_policy_json IS NULL OR length(markup_policy_json) <= 16384), dead_letter_key TEXT
-  CHECK (dead_letter_key IS NULL OR length(dead_letter_key) <= 200), delivery_state TEXT
-  CHECK (delivery_state IS NULL OR delivery_state IN ('pending', 'sending', 'sent', 'execution_unknown')), delivery_owner TEXT
-  CHECK (delivery_owner IS NULL OR length(delivery_owner) <= 200), delivery_generation INTEGER
-  CHECK (delivery_generation IS NULL OR delivery_generation >= 0), delivery_started_at INTEGER
-  CHECK (delivery_started_at IS NULL OR delivery_started_at >= 0), delivery_completed_at INTEGER
-  CHECK (delivery_completed_at IS NULL OR delivery_completed_at >= 0), delivery_claim_expires_at INTEGER
-  CHECK (delivery_claim_expires_at IS NULL OR delivery_claim_expires_at >= 0));
-
-CREATE TABLE IF NOT EXISTS telegram_alert_job_target_items (
-  job_id TEXT NOT NULL,
-  target_key TEXT NOT NULL,
-  source_event_id TEXT NOT NULL,
-  item_key TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  PRIMARY KEY (job_id, target_key, item_key)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_alert_job_targets (
-  job_id TEXT NOT NULL,
-  target_key TEXT NOT NULL,
-  chat_id TEXT NOT NULL,
-  chunk_index INTEGER NOT NULL DEFAULT 0,
-  alert_type TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'planned'
-    CHECK (status IN ('planned', 'queued', 'sent', 'failed', 'expired')),
-  pending_dedupe_key TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  sent_at INTEGER,
-  enqueued_at INTEGER,
-  failed_at INTEGER,
-  error_class TEXT, effect_state TEXT NOT NULL DEFAULT 'unstarted'
-    CHECK (effect_state IN ('unstarted', 'claimed', 'sending', 'complete', 'execution_unknown')), effect_owner TEXT, effect_generation INTEGER NOT NULL DEFAULT 0, effect_claimed_at INTEGER, effect_started_at INTEGER, effect_completed_at INTEGER, effect_claim_expires_at INTEGER, cancelled_at INTEGER, cancellation_reason TEXT
-  CHECK (cancellation_reason IS NULL OR length(cancellation_reason) <= 80), source_event_id TEXT
-  CHECK (source_event_id IS NULL OR length(source_event_id) <= 200), plan_generation INTEGER
-  CHECK (plan_generation IS NULL OR plan_generation >= 0), plan_key TEXT
-  CHECK (plan_key IS NULL OR length(plan_key) <= 200), plan_ordinal INTEGER, target_ordinal INTEGER, target_schema_version INTEGER
-  CHECK (target_schema_version IS NULL OR target_schema_version = 1), message_html TEXT
-  CHECK (message_html IS NULL OR length(message_html) <= 16384), disable_notification INTEGER
-  CHECK (disable_notification IS NULL OR disable_notification IN (0, 1)), alert_scope_json TEXT
-  CHECK (alert_scope_json IS NULL OR length(alert_scope_json) <= 65536), preference_generation INTEGER
-  CHECK (preference_generation IS NULL OR preference_generation >= 0), markup_policy_json TEXT
-  CHECK (markup_policy_json IS NULL OR length(markup_policy_json) <= 16384), target_expires_at INTEGER, final_delivery_state TEXT
-  CHECK (final_delivery_state IS NULL OR final_delivery_state IN (
-    'accepted', 'failed', 'cancelled', 'expired', 'execution_unknown'
-  )), final_delivery_at INTEGER, final_delivery_error TEXT
-  CHECK (final_delivery_error IS NULL OR length(final_delivery_error) <= 80),
-  PRIMARY KEY (job_id, target_key)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_alert_jobs (
-  job_id TEXT PRIMARY KEY,
-  alert_type TEXT NOT NULL,
-  source_event_id TEXT NOT NULL,
-  severity TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL,
-  status TEXT NOT NULL DEFAULT 'discovered'
-    CHECK (status IN ('discovered', 'queued', 'sent', 'degraded', 'expired')),
-  target_count INTEGER NOT NULL DEFAULT 0,
-  sent_count INTEGER NOT NULL DEFAULT 0,
-  enqueued_count INTEGER NOT NULL DEFAULT 0,
-  failed_count INTEGER NOT NULL DEFAULT 0,
-  last_cursor TEXT,
-  metadata TEXT
-, planned_count INTEGER NOT NULL DEFAULT 0
-  CHECK (planned_count >= 0), accepted_count INTEGER NOT NULL DEFAULT 0
-  CHECK (accepted_count >= 0), cancelled_count INTEGER NOT NULL DEFAULT 0
-  CHECK (cancelled_count >= 0), expired_count INTEGER NOT NULL DEFAULT 0
-  CHECK (expired_count >= 0), execution_unknown_count INTEGER NOT NULL DEFAULT 0
-  CHECK (execution_unknown_count >= 0));
-
-CREATE TABLE IF NOT EXISTS telegram_alert_planning_subscribers (
-  source_event_id TEXT NOT NULL,
-  plan_generation INTEGER NOT NULL,
-  chat_id TEXT NOT NULL,
-  preference_generation INTEGER NOT NULL,
-  last_active_at INTEGER NOT NULL,
-  captured_at INTEGER NOT NULL,
-  planning_outcome TEXT NOT NULL DEFAULT 'pending'
-    CHECK (planning_outcome IN (
-      'pending', 'target_planned', 'no_matching_scope',
-      'preference_changed_ineligible', 'eligible_after_event',
-      'snapshot_missing', 'expired'
-    )),
-  planned_preference_generation INTEGER
-    CHECK (planned_preference_generation IS NULL OR planned_preference_generation >= 0),
-  initially_eligible INTEGER
-    CHECK (initially_eligible IS NULL OR initially_eligible IN (0, 1)),
-  planned_at INTEGER,
-  PRIMARY KEY (source_event_id, plan_generation, chat_id)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_alert_source_events (
-  source_event_id TEXT PRIMARY KEY,
-  schema_version INTEGER NOT NULL DEFAULT 1,
-  status TEXT NOT NULL DEFAULT 'resolving'
-    CHECK (status IN ('resolving', 'planned', 'baseline_committed', 'complete', 'expired')),
-  detected_at INTEGER NOT NULL,
-  expires_at INTEGER NOT NULL,
-  event_payload TEXT NOT NULL,
-  baseline_payload TEXT NOT NULL,
-  attempt_count INTEGER NOT NULL DEFAULT 0,
-  last_attempt_at INTEGER,
-  last_error_class TEXT,
-  baseline_committed_at INTEGER,
-  completed_at INTEGER
-, target_plan_state TEXT NOT NULL DEFAULT 'unstarted'
-  CHECK (target_plan_state IN (
-    'unstarted', 'capturing', 'planning', 'materializing', 'ready',
-    'delivery_open', 'degraded', 'expired'
-  )), target_plan_generation INTEGER NOT NULL DEFAULT 0
-  CHECK (target_plan_generation >= 0), target_plan_owner TEXT
-  CHECK (target_plan_owner IS NULL OR length(target_plan_owner) <= 200), target_plan_claim_expires_at INTEGER, target_plan_started_at INTEGER, target_plan_completed_at INTEGER, target_delivery_opened_at INTEGER, subscriber_horizon_at INTEGER, subscriber_high_water_chat_id TEXT, subscriber_cursor_chat_id TEXT, planning_cursor_chat_id TEXT, target_plan_count INTEGER NOT NULL DEFAULT 0
-  CHECK (target_plan_count >= 0), target_materialized_count INTEGER NOT NULL DEFAULT 0
-  CHECK (target_materialized_count >= 0));
-
-CREATE TABLE IF NOT EXISTS telegram_alert_source_resolution_memberships (
-  source_event_id TEXT NOT NULL,
-  alert_type TEXT NOT NULL
-    CHECK (alert_type IN ('dews', 'depeg', 'safety')),
-  preset_id TEXT NOT NULL,
-  stablecoin_id TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  PRIMARY KEY (source_event_id, alert_type, preset_id, stablecoin_id)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_alert_source_resolution_pages (
-  source_event_id TEXT NOT NULL,
-  page_key TEXT NOT NULL,
-  alert_type TEXT NOT NULL
-    CHECK (alert_type IN ('dews', 'depeg', 'safety')),
-  page_index INTEGER NOT NULL,
-  cursor_chat_id TEXT,
-  cursor_preset_id TEXT,
-  memberships_resolved INTEGER NOT NULL DEFAULT 0,
-  status TEXT NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending', 'complete', 'expired')),
-  attempt_count INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL,
-  completed_at INTEGER,
-  last_error_class TEXT,
-  PRIMARY KEY (source_event_id, page_key)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_alert_source_resolution_targets (
-  source_event_id TEXT NOT NULL,
-  page_key TEXT NOT NULL,
-  preset_id TEXT NOT NULL,
-  chat_id TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  PRIMARY KEY (source_event_id, page_key, preset_id, chat_id)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_alert_target_expiry_progress (
-  source_event_id TEXT NOT NULL,
-  plan_generation INTEGER NOT NULL,
-  state TEXT NOT NULL DEFAULT 'running'
-    CHECK (state IN ('running', 'complete')),
-  processed_subscribers INTEGER NOT NULL DEFAULT 0 CHECK (processed_subscribers >= 0),
-  processed_pages INTEGER NOT NULL DEFAULT 0 CHECK (processed_pages >= 0),
-  processed_plans INTEGER NOT NULL DEFAULT 0 CHECK (processed_plans >= 0),
-  processed_targets INTEGER NOT NULL DEFAULT 0 CHECK (processed_targets >= 0),
-  remaining_subscribers INTEGER NOT NULL DEFAULT 0 CHECK (remaining_subscribers >= 0),
-  remaining_pages INTEGER NOT NULL DEFAULT 0 CHECK (remaining_pages >= 0),
-  remaining_plans INTEGER NOT NULL DEFAULT 0 CHECK (remaining_plans >= 0),
-  remaining_targets INTEGER NOT NULL DEFAULT 0 CHECK (remaining_targets >= 0),
-  started_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL,
-  completed_at INTEGER,
-  PRIMARY KEY (source_event_id, plan_generation)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_alert_target_plan_items (
-  source_event_id TEXT NOT NULL,
-  plan_generation INTEGER NOT NULL,
-  plan_key TEXT NOT NULL,
-  item_key TEXT NOT NULL
-    CHECK (length(item_key) BETWEEN 1 AND 200),
-  created_at INTEGER NOT NULL,
-  PRIMARY KEY (source_event_id, plan_generation, plan_key, item_key)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_alert_target_plan_pages (
-  source_event_id TEXT NOT NULL,
-  plan_generation INTEGER NOT NULL,
-  page_index INTEGER NOT NULL,
-  first_chat_id TEXT,
-  last_chat_id TEXT,
-  status TEXT NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending', 'materializing', 'complete', 'expired')),
-  expected_plan_count INTEGER NOT NULL DEFAULT 0
-    CHECK (expected_plan_count >= 0),
-  materialized_plan_count INTEGER NOT NULL DEFAULT 0
-    CHECK (materialized_plan_count >= 0),
-  expected_target_count INTEGER NOT NULL DEFAULT 0
-    CHECK (expected_target_count >= 0),
-  materialized_target_count INTEGER NOT NULL DEFAULT 0
-    CHECK (materialized_target_count >= 0),
-  cursor_plan_ordinal INTEGER,
-  attempt_count INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL,
-  completed_at INTEGER,
-  last_error_class TEXT
-    CHECK (last_error_class IS NULL OR length(last_error_class) <= 80),
-  PRIMARY KEY (source_event_id, plan_generation, page_index)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_alert_target_plans (
-  source_event_id TEXT NOT NULL,
-  plan_generation INTEGER NOT NULL,
-  plan_key TEXT NOT NULL
-    CHECK (length(plan_key) BETWEEN 1 AND 200),
-  page_index INTEGER NOT NULL,
-  plan_ordinal INTEGER NOT NULL,
-  chat_id TEXT NOT NULL,
-  alert_type TEXT NOT NULL
-    CHECK (alert_type IN ('dews', 'depeg', 'safety', 'launch', 'reserve')),
-  schema_version INTEGER NOT NULL DEFAULT 1
-    CHECK (schema_version = 1),
-  status TEXT NOT NULL DEFAULT 'planned'
-    CHECK (status IN ('planned', 'materializing', 'materialized', 'expired')),
-  preference_generation INTEGER NOT NULL
-    CHECK (preference_generation >= 0),
-  estimated_chunks INTEGER NOT NULL
-    CHECK (estimated_chunks BETWEEN 1 AND 64),
-  plan_payload_json TEXT NOT NULL
-    CHECK (length(plan_payload_json) BETWEEN 2 AND 262144),
-  plan_payload_digest TEXT NOT NULL
-    CHECK (length(plan_payload_digest) = 64),
-  expected_target_count INTEGER NOT NULL DEFAULT 0
-    CHECK (expected_target_count BETWEEN 0 AND 64),
-  materialized_target_count INTEGER NOT NULL DEFAULT 0
-    CHECK (materialized_target_count BETWEEN 0 AND 64),
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL,
-  materialized_at INTEGER,
-  PRIMARY KEY (source_event_id, plan_generation, plan_key),
-  UNIQUE (source_event_id, plan_generation, plan_ordinal)
+  kind TEXT NOT NULL CHECK (kind IN ('safety', 'dews', 'freeze', 'reserve', 'overflow')),
+  stablecoin_id TEXT,
+  -- Set only for per-chat cap overflow rows.
+  chat_id TEXT,
+  source_key TEXT NOT NULL UNIQUE,
+  payload_json TEXT NOT NULL,
+  observed_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS telegram_chat_delivery_diagnostics (
@@ -1923,14 +2030,38 @@ CREATE TABLE IF NOT EXISTS telegram_chat_delivery_diagnostics (
   updated_at INTEGER NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS telegram_delivery_pauses (
-  mode TEXT PRIMARY KEY CHECK (mode IN ('fresh', 'pending', 'admin')),
-  generation INTEGER NOT NULL DEFAULT 0 CHECK (generation >= 0),
+CREATE TABLE IF NOT EXISTS telegram_deliveries (
+  id INTEGER PRIMARY KEY,
+  job_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  chat_id TEXT NOT NULL,
+  seq INTEGER NOT NULL DEFAULT 0 CHECK (seq >= 0),
+  audience TEXT NOT NULL DEFAULT 'alert'
+    CHECK (audience IN ('alert', 'notice', 'channel')),
+  method TEXT NOT NULL DEFAULT 'sendMessage'
+    CHECK (method IN ('sendMessage', 'sendPhoto')),
+  body TEXT,
+  body_hash TEXT NOT NULL,
+  options_json TEXT,
+  coin_ids TEXT,
+  families TEXT,
+  priority INTEGER NOT NULL DEFAULT 50,
+  state TEXT NOT NULL CHECK (state IN (
+    'pending', 'retry', 'sending', 'sent', 'failed', 'blocked',
+    'expired', 'cancelled', 'unknown', 'suppressed_duplicate'
+  )),
+  attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  next_attempt_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
-  reason TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 240),
-  actor TEXT NOT NULL CHECK (length(actor) BETWEEN 1 AND 320),
+  claim_owner TEXT,
+  claim_expires_at INTEGER,
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  sending_at INTEGER,
+  done_at INTEGER,
+  error_class TEXT,
+  status_code INTEGER,
+  reason TEXT,
+  UNIQUE (job_id, chat_id, seq)
 );
 
 CREATE TABLE IF NOT EXISTS telegram_digest_outbox (
@@ -1965,64 +2096,21 @@ CREATE TABLE IF NOT EXISTS telegram_digest_outbox (
   CHECK (
     json_valid(safety_context_json)
     AND json_type(safety_context_json) = 'object'
-  ));
+  ), map_image_url TEXT, map_date TEXT, media_state TEXT NOT NULL DEFAULT 'none'
+  CHECK (media_state IN ('none', 'pending', 'sent')));
 
-CREATE TABLE IF NOT EXISTS telegram_freeze_alert_events (
-  source_event_id TEXT PRIMARY KEY CHECK (length(source_event_id) BETWEEN 1 AND 200),
-  tape_event_id TEXT NOT NULL UNIQUE CHECK (length(tape_event_id) BETWEEN 1 AND 200),
-  blacklist_event_id TEXT NOT NULL CHECK (length(blacklist_event_id) BETWEEN 1 AND 200),
-  event_type TEXT NOT NULL CHECK (event_type IN ('blacklist', 'unblacklist', 'destroy')),
-  detected_at INTEGER NOT NULL,
+CREATE TABLE IF NOT EXISTS telegram_jobs (
+  job_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('planning', 'ready', 'done', 'cancelled')),
+  cursor TEXT,
+  planned_count INTEGER NOT NULL DEFAULT 0 CHECK (planned_count >= 0),
+  created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL,
-  payload_json TEXT NOT NULL CHECK (length(payload_json) BETWEEN 2 AND 262144),
-  status TEXT NOT NULL DEFAULT 'planning' CHECK (status IN ('planning', 'queued', 'complete', 'expired')),
-  cohort_captured_at INTEGER,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL,
-  completed_at INTEGER
+  completed_at INTEGER,
+  error TEXT
 );
-
-CREATE TABLE IF NOT EXISTS telegram_freeze_alert_targets (
-  source_event_id TEXT NOT NULL,
-  target_key TEXT NOT NULL CHECK (length(target_key) BETWEEN 1 AND 200),
-  chat_id TEXT NOT NULL,
-  preference_generation INTEGER NOT NULL CHECK (preference_generation >= 0),
-  pending_dedupe_key TEXT NOT NULL CHECK (length(pending_dedupe_key) BETWEEN 1 AND 200),
-  status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'queued', 'cancelled', 'expired')),
-  created_at INTEGER NOT NULL,
-  queued_at INTEGER,
-  cancelled_at INTEGER,
-  PRIMARY KEY (source_event_id, target_key),
-  FOREIGN KEY (source_event_id) REFERENCES telegram_freeze_alert_events(source_event_id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS telegram_pending_alerts (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  chat_id TEXT NOT NULL,
-  message_html TEXT NOT NULL,
-  disable_notification INTEGER NOT NULL DEFAULT 0,
-  created_at INTEGER NOT NULL,
-  attempts INTEGER NOT NULL DEFAULT 0
-, not_before_at INTEGER, last_error_class TEXT, retry_after_sec INTEGER, updated_at INTEGER, dedupe_key TEXT, chunk_index INTEGER, priority INTEGER NOT NULL DEFAULT 50, source_type TEXT NOT NULL DEFAULT 'risk_alert', alert_type TEXT, expires_at INTEGER, processing_owner TEXT, processing_started_at INTEGER, processing_expires_at INTEGER, delivery_state TEXT NOT NULL DEFAULT 'pending', delivery_started_at INTEGER, delivery_completed_at INTEGER, source_event_id TEXT
-  CHECK (source_event_id IS NULL OR length(source_event_id) <= 200), alert_scope_json TEXT
-  CHECK (alert_scope_json IS NULL OR length(alert_scope_json) <= 65536), preference_generation INTEGER
-  CHECK (preference_generation IS NULL OR preference_generation >= 0), markup_policy_json TEXT
-  CHECK (markup_policy_json IS NULL OR length(markup_policy_json) <= 16384), delivery_owner TEXT
-  CHECK (delivery_owner IS NULL OR length(delivery_owner) <= 200), delivery_generation INTEGER NOT NULL DEFAULT 0
-  CHECK (delivery_generation >= 0), delivery_claim_expires_at INTEGER
-  CHECK (delivery_claim_expires_at IS NULL OR delivery_claim_expires_at >= 0));
-
-CREATE TABLE IF NOT EXISTS telegram_pending_disambiguation (
-  chat_id TEXT PRIMARY KEY,
-  alert_types TEXT NOT NULL,
-  resolved_ids TEXT NOT NULL,
-  ambiguous_ticker TEXT NOT NULL,
-  candidates TEXT NOT NULL,
-  remaining_tickers TEXT NOT NULL,
-  expires_at INTEGER NOT NULL,
-  action_type TEXT NOT NULL DEFAULT 'subscribe',
-  action_payload TEXT NOT NULL DEFAULT '{}'
-, initiator_user_id TEXT);
 
 CREATE TABLE IF NOT EXISTS telegram_preset_subscriptions (
   chat_id TEXT NOT NULL,
@@ -2046,50 +2134,23 @@ CREATE TABLE IF NOT EXISTS telegram_processed_updates (
   error_class TEXT
 , effect_state TEXT NOT NULL DEFAULT 'unstarted', effect_key TEXT, effect_started_at INTEGER, claim_owner TEXT, claim_generation INTEGER NOT NULL DEFAULT 0, intent_version INTEGER CHECK (intent_version IS NULL OR intent_version BETWEEN 1 AND 65535), intent_kind TEXT CHECK (intent_kind IS NULL OR (length(intent_kind) BETWEEN 1 AND 128)), intent_mutates INTEGER NOT NULL DEFAULT 0 CHECK (intent_mutates IN (0, 1)), intent_payload TEXT CHECK (intent_payload IS NULL OR length(intent_payload) <= 65536), intent_recorded_at INTEGER CHECK (intent_recorded_at IS NULL OR intent_recorded_at >= 0), mutation_applied_at INTEGER CHECK (mutation_applied_at IS NULL OR mutation_applied_at >= 0), effect_completed_at INTEGER CHECK (effect_completed_at IS NULL OR effect_completed_at >= 0), effect_kind TEXT CHECK (effect_kind IS NULL OR (length(effect_kind) BETWEEN 1 AND 64)), effect_ordinal INTEGER NOT NULL DEFAULT 0 CHECK (effect_ordinal >= 0));
 
-CREATE TABLE IF NOT EXISTS telegram_recap_preferences (
-  chat_id TEXT PRIMARY KEY,
-  -- Captured by the private command/Mini App mutation; group chats cannot
-  -- create recap preferences. Existing subscribers default to private for
-  -- backward-compatible rollout because no prior durable chat-kind column
-  -- exists.
-  chat_kind TEXT NOT NULL DEFAULT 'private' CHECK (chat_kind = 'private'),
-  enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0, 1)),
-  cadence TEXT NOT NULL DEFAULT 'daily' CHECK (cadence = 'daily'),
-  delivery_hour_local INTEGER NOT NULL DEFAULT 9
-    CHECK (delivery_hour_local BETWEEN 0 AND 23),
-  next_due_at INTEGER,
-  last_window_end_at INTEGER,
-  last_delivered_local_date TEXT,
+CREATE TABLE IF NOT EXISTS telegram_reference_alert_plans (
+  job_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind = 'alert'),
+  payload_json TEXT NOT NULL,
+  state TEXT NOT NULL CHECK (state IN ('planning', 'ready', 'cancelled')),
+  cursor TEXT,
+  planned_count INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  expires_at INTEGER NOT NULL,
+  completed_at INTEGER,
+  error TEXT
 );
 
-CREATE TABLE IF NOT EXISTS telegram_recap_targets (
-  recap_key TEXT PRIMARY KEY,
-  chat_id TEXT NOT NULL,
-  local_date TEXT NOT NULL,
-  window_start_at INTEGER NOT NULL,
-  window_end_at INTEGER NOT NULL,
-  tape_high_water_id INTEGER,
-  preference_generation INTEGER NOT NULL CHECK (preference_generation >= 0),
-  watchlist_fingerprint TEXT NOT NULL,
-  payload_hash TEXT,
-  material_coin_count INTEGER NOT NULL DEFAULT 0 CHECK (material_coin_count >= 0),
-  material_fact_count INTEGER NOT NULL DEFAULT 0 CHECK (material_fact_count >= 0),
-  omitted_fact_count INTEGER NOT NULL DEFAULT 0 CHECK (omitted_fact_count >= 0),
-  pending_dedupe_key TEXT,
-  pending_id INTEGER,
-  status TEXT NOT NULL CHECK (status IN (
-    'skipped_no_changes', 'skipped_paused', 'skipped_stale',
-    'planned', 'queued', 'sent', 'cancelled', 'expired',
-    'execution_unknown', 'failed_permanent'
-  )),
-  terminal_reason TEXT,
-  created_at INTEGER NOT NULL,
-  queued_at INTEGER,
-  completed_at INTEGER,
-  updated_at INTEGER NOT NULL,
-  UNIQUE(chat_id, local_date)
+CREATE TABLE IF NOT EXISTS telegram_rollup_state (
+  chat_id TEXT PRIMARY KEY,
+  last_rollup_local_date TEXT NOT NULL,
+  last_rollup_at INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS telegram_subscribers (
@@ -2107,7 +2168,7 @@ CREATE TABLE IF NOT EXISTS telegram_subscribers (
   global_alert_depeg INTEGER NOT NULL DEFAULT 0,
   global_alert_safety INTEGER NOT NULL DEFAULT 0
 , alert_launch INTEGER NOT NULL DEFAULT 0, global_alert_launch INTEGER NOT NULL DEFAULT 0, alert_snooze_until_ts INTEGER, global_depeg_worsening_bps_step INTEGER, consecutive_block_count INTEGER NOT NULL DEFAULT 0, consecutive_block_first_at INTEGER, timezone TEXT, alert_reserve INTEGER NOT NULL DEFAULT 0, global_alert_reserve INTEGER NOT NULL DEFAULT 0, preference_generation INTEGER NOT NULL DEFAULT 0
-  CHECK (preference_generation >= 0), first_follow_at INTEGER, first_setup_completed_at INTEGER, alert_freeze INTEGER NOT NULL DEFAULT 0 CHECK (alert_freeze IN (0, 1)), global_alert_freeze INTEGER NOT NULL DEFAULT 0 CHECK (global_alert_freeze IN (0, 1)));
+  CHECK (preference_generation >= 0), first_follow_at INTEGER, first_setup_completed_at INTEGER, alert_freeze INTEGER NOT NULL DEFAULT 0 CHECK (alert_freeze IN (0, 1)), global_alert_freeze INTEGER NOT NULL DEFAULT 0 CHECK (global_alert_freeze IN (0, 1)), watcher_active INTEGER NOT NULL DEFAULT 0 CHECK (watcher_active IN (0, 1)), watcher_ever_active INTEGER NOT NULL DEFAULT 0 CHECK (watcher_ever_active IN (0, 1)));
 
 CREATE TABLE IF NOT EXISTS telegram_subscriptions (
   chat_id TEXT NOT NULL,
@@ -2119,38 +2180,6 @@ CREATE TABLE IF NOT EXISTS telegram_subscriptions (
   safety_mode TEXT,
   depeg_worsening_bps_step INTEGER, alert_launch INTEGER NOT NULL DEFAULT 0, alert_snooze_until_ts INTEGER, alert_reserve INTEGER NOT NULL DEFAULT 0, alert_dews_override INTEGER NOT NULL DEFAULT 0 CHECK (alert_dews_override IN (0, 1)), alert_depeg_override INTEGER NOT NULL DEFAULT 0 CHECK (alert_depeg_override IN (0, 1)), alert_safety_override INTEGER NOT NULL DEFAULT 0 CHECK (alert_safety_override IN (0, 1)), alert_launch_override INTEGER NOT NULL DEFAULT 0 CHECK (alert_launch_override IN (0, 1)), alert_reserve_override INTEGER NOT NULL DEFAULT 0 CHECK (alert_reserve_override IN (0, 1)), alert_freeze INTEGER NOT NULL DEFAULT 0 CHECK (alert_freeze IN (0, 1)), alert_freeze_override INTEGER NOT NULL DEFAULT 0 CHECK (alert_freeze_override IN (0, 1)),
   PRIMARY KEY (chat_id, stablecoin_id)
-);
-
-CREATE TABLE IF NOT EXISTS telegram_transport_circuit (
-  singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
-  state TEXT NOT NULL DEFAULT 'closed'
-    CHECK (state IN ('closed', 'open', 'half_open')),
-  generation INTEGER NOT NULL DEFAULT 0 CHECK (generation >= 0),
-  cause_class TEXT,
-  cause_scope TEXT
-    CHECK (cause_scope IS NULL OR cause_scope IN ('fatal', 'transient', 'rate_limit')),
-  distinct_failure_count INTEGER NOT NULL DEFAULT 0
-    CHECK (distinct_failure_count >= 0),
-  first_failure_at INTEGER,
-  last_failure_at INTEGER,
-  last_success_at INTEGER,
-  opened_at INTEGER,
-  next_probe_at INTEGER,
-  probe_owner TEXT CHECK (probe_owner IS NULL OR length(probe_owner) BETWEEN 1 AND 200),
-  probe_generation INTEGER CHECK (probe_generation IS NULL OR probe_generation >= 0),
-  probe_expires_at INTEGER,
-  probe_limit INTEGER CHECK (probe_limit IS NULL OR probe_limit BETWEEN 1 AND 4),
-  probe_attempted INTEGER NOT NULL DEFAULT 0 CHECK (probe_attempted BETWEEN 0 AND 4),
-  updated_at INTEGER NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS telegram_transport_failure_observations (
-  failure_scope TEXT NOT NULL
-    CHECK (failure_scope IN ('transient', 'rate_limit')),
-  chat_id TEXT NOT NULL,
-  error_class TEXT NOT NULL CHECK (length(error_class) BETWEEN 1 AND 80),
-  observed_at INTEGER NOT NULL,
-  PRIMARY KEY (failure_scope, chat_id)
 );
 
 CREATE TABLE IF NOT EXISTS telegram_usage_daily (
@@ -2193,11 +2222,87 @@ CREATE TABLE IF NOT EXISTS telegram_watcher_lifecycle_daily (
   pending_deliveries INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE TABLE IF NOT EXISTS telegram_webhook_operation_mutations (
-  update_id INTEGER PRIMARY KEY NOT NULL,
-  claim_generation INTEGER NOT NULL CHECK (claim_generation >= 1),
-  applied_at INTEGER NOT NULL CHECK (applied_at >= 0),
-  FOREIGN KEY (update_id) REFERENCES telegram_processed_updates(update_id) ON DELETE CASCADE
+CREATE TABLE IF NOT EXISTS telegram_watcher_lifecycle_events_daily (
+  day TEXT PRIMARY KEY,
+  subscribe_events INTEGER NOT NULL DEFAULT 0 CHECK (subscribe_events >= 0),
+  unsubscribe_events INTEGER NOT NULL DEFAULT 0 CHECK (unsubscribe_events >= 0),
+  reactivate_events INTEGER NOT NULL DEFAULT 0 CHECK (reactivate_events >= 0),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS v9_eval_chunks (
+  run_id TEXT NOT NULL REFERENCES v9_eval_runs(run_id) ON DELETE CASCADE,
+  chunk_kind TEXT NOT NULL CHECK (chunk_kind IN ('run_context', 'fact_shard', 'upstream_state', 'card_shard', 'chunk_summary', 'materialize_header')),
+  chunk_index INTEGER NOT NULL CHECK (chunk_index >= 0),
+  part_index INTEGER NOT NULL DEFAULT 0 CHECK (part_index >= 0),
+  quarantine_epoch INTEGER NOT NULL DEFAULT 0 CHECK (quarantine_epoch >= 0),
+  encoding TEXT NOT NULL CHECK (encoding IN ('json', 'deflate-base64', 'gzip-base64')),
+  payload TEXT NOT NULL CHECK (length(CAST(payload AS BLOB)) BETWEEN 1 AND 524288),
+  payload_bytes INTEGER NOT NULL CHECK (payload_bytes BETWEEN 1 AND 524288),
+  payload_sha256 TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (run_id, chunk_kind, chunk_index, part_index)
+);
+
+CREATE TABLE IF NOT EXISTS v9_eval_queue_executions (
+  delivery_id TEXT PRIMARY KEY,
+  run_id TEXT NOT NULL REFERENCES v9_eval_runs(run_id) ON DELETE CASCADE,
+  schedule_key TEXT NOT NULL,
+  slot_started_at INTEGER NOT NULL,
+  stage TEXT NOT NULL CHECK (stage IN ('eval', 'commit', 'materialize')),
+  chunk_index INTEGER CHECK (chunk_index IS NULL OR chunk_index >= 0),
+  quarantine_epoch INTEGER NOT NULL DEFAULT 0 CHECK (quarantine_epoch >= 0),
+  attempt_no INTEGER NOT NULL CHECK (attempt_no >= 1),
+  source_invocation_id TEXT NOT NULL,
+  execution_owner TEXT NOT NULL,
+  execution_generation INTEGER NOT NULL CHECK (execution_generation >= 1),
+  invocation_id TEXT NOT NULL,
+  worker_version TEXT,
+  state TEXT NOT NULL CHECK (state IN ('running', 'reconciling', 'finished')),
+  started_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  deadline_ms INTEGER NOT NULL,
+  finished_at INTEGER,
+  result_status TEXT,
+  failure_reason TEXT,
+  metadata TEXT
+);
+
+CREATE TABLE IF NOT EXISTS v9_eval_runs (
+  run_id TEXT PRIMARY KEY,
+  schema_version INTEGER NOT NULL DEFAULT 1 CHECK (schema_version = 1),
+  schedule_key TEXT NOT NULL,
+  slot_started_at INTEGER NOT NULL,
+  clock_sec INTEGER NOT NULL,
+  source_generation TEXT NOT NULL,
+  base_input_generation_id TEXT NOT NULL,
+  registry_fingerprint TEXT NOT NULL,
+  evaluation_build_digest TEXT NOT NULL,
+  worker_version TEXT,
+  accepted_baseline_generation_id TEXT,
+  accepted_baseline_sha256 TEXT,
+  dex_generation_id TEXT,
+  redemption_generation_id TEXT,
+  fact_set_digest TEXT,
+  plan_digest TEXT NOT NULL,
+  policy_digest TEXT NOT NULL,
+  quarantine_epoch INTEGER NOT NULL DEFAULT 0 CHECK (quarantine_epoch >= 0),
+  chunk_count INTEGER NOT NULL CHECK (chunk_count >= 1),
+  next_chunk_index INTEGER NOT NULL DEFAULT 0 CHECK (next_chunk_index >= 0),
+  materialize_step_count INTEGER NOT NULL DEFAULT 0 CHECK (materialize_step_count >= 0),
+  next_materialize_step INTEGER NOT NULL DEFAULT 0 CHECK (next_materialize_step >= 0),
+  stage TEXT NOT NULL CHECK (stage IN ('seeded', 'evaluating', 'committing', 'materializing', 'completed', 'failed', 'superseded')),
+  state TEXT NOT NULL CHECK (state IN ('active', 'completed', 'failed', 'superseded')),
+  execution_generation INTEGER NOT NULL DEFAULT 1 CHECK (execution_generation >= 1),
+  execution_owner TEXT NOT NULL,
+  publication_generation_id TEXT,
+  payload_sha256 TEXT,
+  superseded_by_run_id TEXT,
+  failure_reason TEXT,
+  plan_metadata_json TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  finished_at INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS worker_canary_runs (
@@ -2259,6 +2364,16 @@ CREATE TABLE IF NOT EXISTS worker_producer_history (
   UNIQUE(schedule_key, job, producer_path, producer_kind, invocation_id)
 );
 
+CREATE TABLE IF NOT EXISTS worker_producer_retained_counts (
+  schedule_key TEXT NOT NULL,
+  job TEXT NOT NULL,
+  producer_path TEXT NOT NULL,
+  producer_kind TEXT NOT NULL,
+  invocation_count INTEGER NOT NULL DEFAULT 0,
+  productive_count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (schedule_key, job, producer_path, producer_kind)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS worker_repair_tasks (
   task_id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,
@@ -2317,7 +2432,7 @@ CREATE TABLE IF NOT EXISTS worker_scheduled_checkpoints (
   error TEXT,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,
-  completed_at INTEGER,
+  completed_at INTEGER, superseded_by_json TEXT,
   PRIMARY KEY (schedule_key, slot_started_at, job, attempt_no)
 );
 
@@ -2380,8 +2495,32 @@ CREATE TABLE IF NOT EXISTS yield_history (
   data_source TEXT NOT NULL,
   warning_signals TEXT,
   yield_source TEXT,
-  yield_type TEXT, publication_generation_id TEXT, publication_state TEXT, pys_at_publish REAL, safety_at_publish REAL, variance_at_publish REAL, pys_inputs_at_publish TEXT,
+  yield_type TEXT, publication_generation_id TEXT, publication_state TEXT, pys_at_publish REAL, safety_at_publish REAL, variance_at_publish REAL, pys_inputs_at_publish TEXT, source_observed_at INTEGER,
   PRIMARY KEY (stablecoin_id, source_key, recorded_at)
+);
+
+CREATE TABLE IF NOT EXISTS yield_history_daily (
+  stablecoin_id TEXT NOT NULL,
+  source_key TEXT NOT NULL,
+  snapshot_date INTEGER NOT NULL,
+  recorded_at INTEGER NOT NULL,
+  is_best INTEGER NOT NULL DEFAULT 0,
+  apy REAL NOT NULL,
+  apy_base REAL,
+  apy_reward REAL,
+  exchange_rate REAL,
+  source_tvl_usd REAL,
+  data_source TEXT NOT NULL,
+  warning_signals TEXT,
+  yield_source TEXT,
+  yield_type TEXT,
+  publication_generation_id TEXT,
+  publication_state TEXT,
+  pys_at_publish REAL,
+  safety_at_publish REAL,
+  variance_at_publish REAL,
+  pys_inputs_at_publish TEXT, source_observed_at INTEGER,
+  PRIMARY KEY (stablecoin_id, source_key, snapshot_date)
 );
 
 CREATE TABLE IF NOT EXISTS yield_publication_generations (
@@ -2425,7 +2564,7 @@ CREATE TABLE IF NOT EXISTS yield_source_decisions (
   source_switch INTEGER NOT NULL DEFAULT 0,
   rejected_count INTEGER NOT NULL DEFAULT 0,
   alternatives_json TEXT NOT NULL,
-  created_at INTEGER NOT NULL, retention_reason TEXT,
+  created_at INTEGER NOT NULL, retention_reason TEXT, trend_fingerprint TEXT,
   PRIMARY KEY (generation_id, stablecoin_id)
 );
 
@@ -2447,54 +2586,24 @@ CREATE INDEX IF NOT EXISTS idx_api_key_audit_log_key
 CREATE INDEX IF NOT EXISTS idx_api_key_audit_log_recent
   ON api_key_audit_log(created_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_api_key_rate_limit_bucket ON api_key_rate_limit(bucket_start);
+CREATE INDEX IF NOT EXISTS idx_api_key_email_grants_created
+  ON api_key_email_grants(created_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_api_key_request_rate_limit_v2_bucket
-  ON api_key_request_rate_limit_v2(bucket_start);
+CREATE INDEX IF NOT EXISTS idx_api_key_email_grants_expires
+  ON api_key_email_grants(expires_at);
+
+CREATE INDEX IF NOT EXISTS idx_api_key_monthly_usage_month
+  ON api_key_monthly_usage(month_start);
+
+CREATE INDEX IF NOT EXISTS idx_api_key_rate_limit_bucket ON api_key_rate_limit(bucket_start);
 
 CREATE INDEX IF NOT EXISTS idx_api_key_request_stats_bucket
   ON api_key_request_stats(bucket_start);
-
-CREATE INDEX IF NOT EXISTS idx_api_key_requests_api_key
-  ON api_key_requests(api_key_id);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_api_key_requests_api_key_unique
-  ON api_key_requests(api_key_id)
-  WHERE api_key_id IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_api_key_requests_email_status
-  ON api_key_requests(email_hash, status, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_api_key_requests_ip_created
-  ON api_key_requests(ip_hash, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_api_key_requests_status_created
-  ON api_key_requests(status, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_api_key_requests_verification_token
-  ON api_key_requests(verification_token_hash);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_api_key_requests_verification_token_unique
-  ON api_key_requests(verification_token_hash)
-  WHERE verification_token_hash IS NOT NULL;
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_api_key_self_serve_claim_api_key_unique
-  ON api_key_self_serve_email_claims(api_key_id)
-  WHERE api_key_id IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_api_key_self_serve_email_claims_status
-  ON api_key_self_serve_email_claims(status, updated_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_api_key_self_serve_issuance_limits_bucket
-  ON api_key_self_serve_issuance_limits(bucket_start);
 
 CREATE INDEX IF NOT EXISTS idx_api_key_self_serve_revocations_request
   ON api_key_self_serve_revocations(request_id);
 
 CREATE INDEX IF NOT EXISTS idx_api_keys_active ON api_keys(is_active, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_api_request_consumer_stats_bucket
-  ON api_request_consumer_stats(bucket_start);
 
 CREATE INDEX IF NOT EXISTS idx_api_request_consumer_stats_lane
   ON api_request_consumer_stats(lane, bucket_start);
@@ -2502,20 +2611,15 @@ CREATE INDEX IF NOT EXISTS idx_api_request_consumer_stats_lane
 CREATE INDEX IF NOT EXISTS idx_api_request_consumer_stats_route
   ON api_request_consumer_stats(route_key, bucket_start);
 
-CREATE INDEX IF NOT EXISTS idx_be_chain_name ON blacklist_events(chain_name);
-
-CREATE INDEX IF NOT EXISTS idx_be_event_type ON blacklist_events(event_type);
-
-CREATE INDEX IF NOT EXISTS idx_be_stablecoin ON blacklist_events(stablecoin);
-
-CREATE INDEX IF NOT EXISTS idx_be_timestamp ON blacklist_events(timestamp DESC);
-
 CREATE INDEX IF NOT EXISTS idx_blacklist_amount_repair_queue_due
   ON blacklist_amount_repair_queue(status, available_at, priority, created_at);
 
 CREATE INDEX IF NOT EXISTS idx_blacklist_amount_repair_queue_lease
   ON blacklist_amount_repair_queue(status, lease_expires_at)
   WHERE status = 'running';
+
+CREATE INDEX IF NOT EXISTS idx_blacklist_balance_identity_reconcile
+ON blacklist_current_balances (chain_id, id);
 
 CREATE INDEX IF NOT EXISTS idx_blacklist_current_balances_chain_stablecoin
   ON blacklist_current_balances(chain_id, stablecoin);
@@ -2527,21 +2631,22 @@ CREATE INDEX IF NOT EXISTS idx_blacklist_current_balances_legacy_identity
   ON blacklist_current_balances(stablecoin, chain_id, LOWER(address))
   WHERE config_key IS NULL AND contract_address IS NULL;
 
-CREATE INDEX IF NOT EXISTS idx_blacklist_current_balances_status
-  ON blacklist_current_balances(status);
-
 CREATE INDEX IF NOT EXISTS idx_blacklist_current_balances_status_observed
   ON blacklist_current_balances(status, observed_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_be_timestamp ON blacklist_events(timestamp DESC);
+
 CREATE INDEX IF NOT EXISTS idx_blacklist_events_amount_status ON blacklist_events(amount_status);
 
-CREATE INDEX IF NOT EXISTS idx_blacklist_events_api_filter
-  ON blacklist_events(stablecoin, chain_name, event_type, timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_blacklist_events_attempted_type
+  ON blacklist_events(event_type, amount_last_attempted_at)
+  WHERE amount_last_attempted_at IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_blacklist_events_backfill
   ON blacklist_events(event_type, amount_status, timestamp DESC);
 
-CREATE INDEX IF NOT EXISTS idx_blacklist_events_chain_ts ON blacklist_events(chain_name, timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_blacklist_events_chain_block
+  ON blacklist_events(chain_id, block_number);
 
 CREATE INDEX IF NOT EXISTS idx_blacklist_events_config_key ON blacklist_events(config_key);
 
@@ -2590,11 +2695,8 @@ CREATE INDEX IF NOT EXISTS idx_blacklist_events_public_stablecoin_page
   ON blacklist_events(stablecoin, timestamp DESC, id DESC)
   WHERE suppression_reason IS NULL;
 
-CREATE INDEX IF NOT EXISTS idx_blacklist_events_reconciliation_manifest
-  ON blacklist_events(reconciliation_manifest_id, id);
-
-CREATE INDEX IF NOT EXISTS idx_blacklist_events_suppression_reason
-  ON blacklist_events(suppression_reason);
+CREATE INDEX IF NOT EXISTS idx_blacklist_semantic_identity
+ON blacklist_events (CASE WHEN lower(substr(id, 1, length(chain_id) + length(tx_hash) + 2)) = chain_id || '-' || lower(tx_hash) || '-' THEN chain_id || ':' || lower(tx_hash) || ':' || (CASE WHEN lower(substr((CASE WHEN instr(substr(id, length(chain_id) + length(tx_hash) + 3), '-') > 0 THEN substr(substr(id, length(chain_id) + length(tx_hash) + 3), 1, instr(substr(id, length(chain_id) + length(tx_hash) + 3), '-') - 1) ELSE substr(id, length(chain_id) + length(tx_hash) + 3) END), 1, 2)) = '0x' THEN substr('0000000000000000' || lower(substr((CASE WHEN instr(substr(id, length(chain_id) + length(tx_hash) + 3), '-') > 0 THEN substr(substr(id, length(chain_id) + length(tx_hash) + 3), 1, instr(substr(id, length(chain_id) + length(tx_hash) + 3), '-') - 1) ELSE substr(id, length(chain_id) + length(tx_hash) + 3) END), 3)), -16) ELSE printf('%016x', CAST((CASE WHEN instr(substr(id, length(chain_id) + length(tx_hash) + 3), '-') > 0 THEN substr(substr(id, length(chain_id) + length(tx_hash) + 3), 1, instr(substr(id, length(chain_id) + length(tx_hash) + 3), '-') - 1) ELSE substr(id, length(chain_id) + length(tx_hash) + 3) END) AS INTEGER)) END) || ':' || (CASE WHEN instr(substr(id, length(chain_id) + length(tx_hash) + 3), '-') > 0 THEN CAST(substr(substr(id, length(chain_id) + length(tx_hash) + 3), instr(substr(id, length(chain_id) + length(tx_hash) + 3), '-') + 1) AS INTEGER) ELSE 0 END) ELSE id END);
 
 CREATE INDEX IF NOT EXISTS idx_blacklist_reconciliation_runs_latest
   ON blacklist_reconciliation_runs(started_at DESC, run_id DESC);
@@ -2634,16 +2736,68 @@ CREATE INDEX IF NOT EXISTS idx_cron_runs_schedule_path_started
 CREATE INDEX IF NOT EXISTS idx_cron_runs_started_job_id
   ON cron_runs(started_at DESC, job, id DESC);
 
+CREATE INDEX IF NOT EXISTS idx_cron_slot_executions_slot_started_at
+  ON cron_slot_executions(slot_key, started_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_cron_slot_executions_slot_started_at_prune
+  ON cron_slot_executions(slot_started_at);
+
+CREATE INDEX IF NOT EXISTS idx_cron_slot_executions_started_at
+  ON cron_slot_executions(started_at DESC);
+
 CREATE INDEX IF NOT EXISTS idx_cron_slot_executions_state_updated
   ON cron_slot_executions(state, updated_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_d1_capacity_observations_observed
   ON d1_capacity_observations(observed_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_daily_digest_generated_at ON daily_digest(generated_at);
+CREATE INDEX IF NOT EXISTS idx_daily_digest_generated_at_id_meta
+  ON daily_digest(generated_at, id, digest_meta);
 
-CREATE INDEX IF NOT EXISTS idx_ddr_assessments_event
-  ON depeg_resolver_assessments(event_id);
+CREATE INDEX IF NOT EXISTS idx_depeg_backfill_runs_stablecoin
+  ON depeg_backfill_runs(stablecoin_id, started_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_depeg_backfill_runs_status
+  ON depeg_backfill_runs(status, started_at);
+
+CREATE INDEX IF NOT EXISTS idx_depeg_event_provenance_audit
+  ON depeg_event_provenance(audit_verdict, confidence_tier);
+
+CREATE INDEX IF NOT EXISTS idx_depeg_event_provenance_run
+  ON depeg_event_provenance(replay_run_id);
+
+CREATE INDEX IF NOT EXISTS idx_depeg_coin_started_id
+  ON depeg_events(stablecoin_id, started_at DESC, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_depeg_open ON depeg_events(stablecoin_id) WHERE ended_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_depeg_open_started_id
+  ON depeg_events(started_at DESC, id DESC)
+  WHERE ended_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_depeg_started_id
+  ON depeg_events(started_at DESC, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_depeg_training_history
+  ON depeg_events(started_at, id, stablecoin_id, peg_type, direction, source,
+    peak_deviation_bps, ended_at, recovery_price, close_reason)
+  WHERE ended_at IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_depeg_unique ON depeg_events(stablecoin_id, started_at, source);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_depeg_pending_coin ON depeg_pending(stablecoin_id);
+
+CREATE INDEX IF NOT EXISTS idx_depeg_pending_outcomes_outcome_time
+  ON depeg_pending_outcomes(outcome, outcome_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_depeg_pending_outcomes_pending_id
+  ON depeg_pending_outcomes(pending_id);
+
+CREATE INDEX IF NOT EXISTS idx_depeg_pending_outcomes_stablecoin_time
+  ON depeg_pending_outcomes(stablecoin_id, outcome_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_depeg_pending_outcomes_training_identity
+  ON depeg_pending_outcomes(stablecoin_id, peg_type, direction, first_seen_at, outcome);
 
 CREATE INDEX IF NOT EXISTS idx_ddr_assessments_lookup
   ON depeg_resolver_assessments(stablecoin_id, assessed_at DESC);
@@ -2659,9 +2813,11 @@ CREATE INDEX IF NOT EXISTS idx_ddr_assessments_public_prediction_review
 CREATE INDEX IF NOT EXISTS idx_ddr_assessments_review
   ON depeg_resolver_assessments(checkpoint, assessed_at DESC);
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_ddr_incident_current_event
-  ON depeg_resolver_incidents(current_event_id)
-  WHERE incident_state = 'active';
+CREATE INDEX IF NOT EXISTS idx_ddr_repair_auth_scope
+  ON depeg_resolver_event_repair_authorizations(event_id, incident_key, operation, expires_at);
+
+CREATE INDEX IF NOT EXISTS idx_ddr_first_publications_v2_incident
+  ON depeg_resolver_first_publications_v2(incident_key, public_prediction_id);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_ddr_incident_event_single_incident
   ON depeg_resolver_incident_event_links(event_id);
@@ -2672,23 +2828,43 @@ CREATE INDEX IF NOT EXISTS idx_ddr_incident_lineage_from
 CREATE INDEX IF NOT EXISTS idx_ddr_incident_lineage_to
   ON depeg_resolver_incident_lineage(to_incident_key, created_at DESC, id DESC);
 
-CREATE INDEX IF NOT EXISTS idx_ddr_incident_match
-  ON depeg_resolver_incidents(stablecoin_id, peg_currency, direction, first_started_at);
-
 CREATE INDEX IF NOT EXISTS idx_ddr_incident_policy_lookup
   ON depeg_resolver_incident_policy_membership(prediction_policy_version, policy_universe_included, stablecoin_id);
 
 CREATE INDEX IF NOT EXISTS idx_ddr_incident_revisions_incident
   ON depeg_resolver_incident_revisions(incident_key, created_at DESC, id DESC);
 
+CREATE INDEX IF NOT EXISTS idx_ddr_incident_closed_pre_lock_at
+  ON depeg_resolver_incidents(closed_pre_lock_at)
+  WHERE closed_pre_lock_at IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ddr_incident_current_event
+  ON depeg_resolver_incidents(current_event_id)
+  WHERE incident_state = 'active';
+
+CREATE INDEX IF NOT EXISTS idx_ddr_incident_current_event_all
+  ON depeg_resolver_incidents(current_event_id);
+
+CREATE INDEX IF NOT EXISTS idx_ddr_incident_match
+  ON depeg_resolver_incidents(stablecoin_id, peg_currency, direction, first_started_at);
+
+CREATE INDEX IF NOT EXISTS idx_ddr_incident_superseded_alias
+  ON depeg_resolver_incidents(
+    superseded_by_incident_key,
+    incident_state,
+    current_started_at DESC,
+    current_event_id DESC
+  );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ddr_lock_opportunity_attempt_key
+  ON depeg_resolver_lock_opportunity_audit(attempt_key)
+  WHERE attempt_key IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_ddr_lock_opportunity_event
   ON depeg_resolver_lock_opportunity_audit(event_id, run_at);
 
 CREATE INDEX IF NOT EXISTS idx_ddr_lock_opportunity_incident
   ON depeg_resolver_lock_opportunity_audit(incident_key, run_at);
-
-CREATE INDEX IF NOT EXISTS idx_ddr_lock_state_state
-  ON depeg_resolver_prediction_lock_state(last_state, eligible_at);
 
 CREATE INDEX IF NOT EXISTS idx_ddr_prediction_errata_event
   ON depeg_resolver_prediction_errata(event_id, created_at DESC);
@@ -2699,62 +2875,41 @@ CREATE INDEX IF NOT EXISTS idx_ddr_prediction_errata_incident
 CREATE INDEX IF NOT EXISTS idx_ddr_prediction_errata_prediction
   ON depeg_resolver_prediction_errata(public_prediction_id, created_at DESC, id DESC);
 
-CREATE INDEX IF NOT EXISTS idx_ddr_public_predictions_assessment
-  ON depeg_resolver_public_predictions(assessment_id);
+CREATE INDEX IF NOT EXISTS idx_ddr_lock_state_state
+  ON depeg_resolver_prediction_lock_state(last_state, eligible_at);
 
 CREATE INDEX IF NOT EXISTS idx_ddr_public_predictions_event
   ON depeg_resolver_public_predictions(event_id);
+
+CREATE INDEX IF NOT EXISTS idx_ddr_publication_snapshot_errata_token
+  ON depeg_resolver_publication_snapshot_errata(snapshot_token, created_at DESC, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_ddr_publication_snapshot_refs_latest
+  ON depeg_resolver_publication_snapshot_refs(snapshot_sequence DESC);
+
+CREATE INDEX IF NOT EXISTS idx_ddr_publication_snapshot_refs_payload
+  ON depeg_resolver_publication_snapshot_refs(payload_snapshot_token);
+
+CREATE INDEX IF NOT EXISTS idx_ddr_publication_snapshot_refs_published
+  ON depeg_resolver_publication_snapshot_refs
+    (snapshot_kind, published_at DESC, snapshot_sequence DESC, snapshot_token);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_ddr_publication_first_prediction
   ON depeg_resolver_publication_snapshot_rows(public_prediction_id)
   WHERE first_published = 1;
 
-CREATE INDEX IF NOT EXISTS idx_ddr_publication_snapshot_errata_token
-  ON depeg_resolver_publication_snapshot_errata(snapshot_token, created_at DESC, id DESC);
-
 CREATE UNIQUE INDEX IF NOT EXISTS idx_ddr_publication_snapshot_sequence
   ON depeg_resolver_publication_snapshots(snapshot_kind, snapshot_sequence);
 
-CREATE INDEX IF NOT EXISTS idx_ddr_repair_auth_scope
-  ON depeg_resolver_event_repair_authorizations(event_id, incident_key, operation, expires_at);
+CREATE INDEX IF NOT EXISTS idx_ddr_publication_snapshots_v2_latest
+  ON depeg_resolver_publication_snapshots_v2(snapshot_sequence DESC);
 
-CREATE INDEX IF NOT EXISTS idx_depeg_backfill_runs_stablecoin
-  ON depeg_backfill_runs(stablecoin_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_ddr_publication_snapshots_v2_published
+  ON depeg_resolver_publication_snapshots_v2
+    (snapshot_kind, published_at DESC, snapshot_sequence DESC, snapshot_token);
 
-CREATE INDEX IF NOT EXISTS idx_depeg_backfill_runs_status
-  ON depeg_backfill_runs(status, started_at);
-
-CREATE INDEX IF NOT EXISTS idx_depeg_coin_started_id
-  ON depeg_events(stablecoin_id, started_at DESC, id DESC);
-
-CREATE INDEX IF NOT EXISTS idx_depeg_event_provenance_audit
-  ON depeg_event_provenance(audit_verdict, confidence_tier);
-
-CREATE INDEX IF NOT EXISTS idx_depeg_event_provenance_run
-  ON depeg_event_provenance(replay_run_id);
-
-CREATE INDEX IF NOT EXISTS idx_depeg_open ON depeg_events(stablecoin_id) WHERE ended_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_depeg_open_started_id
-  ON depeg_events(started_at DESC, id DESC)
-  WHERE ended_at IS NULL;
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_depeg_pending_coin ON depeg_pending(stablecoin_id);
-
-CREATE INDEX IF NOT EXISTS idx_depeg_pending_outcomes_pending_id
-  ON depeg_pending_outcomes(pending_id);
-
-CREATE INDEX IF NOT EXISTS idx_depeg_pending_outcomes_stablecoin_time
-  ON depeg_pending_outcomes(stablecoin_id, outcome_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_depeg_stablecoin ON depeg_events(stablecoin_id);
-
-CREATE INDEX IF NOT EXISTS idx_depeg_started ON depeg_events(started_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_depeg_started_id
-  ON depeg_events(started_at DESC, id DESC);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_depeg_unique ON depeg_events(stablecoin_id, started_at, source);
+CREATE INDEX IF NOT EXISTS idx_dependency_scenario_chunks_retention
+  ON dependency_scenario_payload_chunks (created_at, payload_id, chunk_index);
 
 CREATE INDEX IF NOT EXISTS idx_detail_cache_write_generations_updated
   ON detail_cache_write_generations(updated_at DESC);
@@ -2765,18 +2920,19 @@ CREATE INDEX IF NOT EXISTS idx_dex_deployment_outcomes_outcome
 CREATE INDEX IF NOT EXISTS idx_dex_deployment_outcomes_stablecoin
   ON dex_deployment_outcomes(stablecoin_id, outcome);
 
-CREATE INDEX IF NOT EXISTS idx_dex_hist_coin_date ON dex_liquidity_history(stablecoin_id, snapshot_date DESC);
+CREATE INDEX IF NOT EXISTS idx_dex_liq_score ON dex_liquidity(liquidity_score DESC);
+
+CREATE INDEX IF NOT EXISTS idx_dex_liquidity_publication_state
+  ON dex_liquidity(publication_generation_id, publication_state);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_dex_hist_coin_date_unique
   ON dex_liquidity_history(stablecoin_id, snapshot_date DESC);
 
-CREATE INDEX IF NOT EXISTS idx_dex_liq_score ON dex_liquidity(liquidity_score DESC);
+CREATE INDEX IF NOT EXISTS idx_dex_hist_snapshot_date
+  ON dex_liquidity_history(snapshot_date);
 
 CREATE INDEX IF NOT EXISTS idx_dex_liquidity_generations_state_started
   ON dex_liquidity_publication_generations(state, started_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_dex_liquidity_publication_state
-  ON dex_liquidity(publication_generation_id, publication_state);
 
 CREATE INDEX IF NOT EXISTS idx_dex_liquidity_run_rows_stablecoin
   ON dex_liquidity_run_rows(stablecoin_id, generation_id);
@@ -2784,16 +2940,20 @@ CREATE INDEX IF NOT EXISTS idx_dex_liquidity_run_rows_stablecoin
 CREATE INDEX IF NOT EXISTS idx_dex_liquidity_scoring_stage_chunks_retention
   ON dex_liquidity_scoring_stage_chunks (created_at, generation_id);
 
-CREATE INDEX IF NOT EXISTS idx_dex_liquidity_scoring_stages_slot
-  ON dex_liquidity_scoring_stages (source_slot_started_at DESC);
-
 CREATE INDEX IF NOT EXISTS idx_dex_measured_quotes_target_generation
   ON dex_measured_execution_quotes(target_generation_id, target_id);
 
 CREATE INDEX IF NOT EXISTS idx_dex_measured_targets_generation_coin
   ON dex_measured_execution_targets(generation_id, stablecoin_id, target_id);
 
-CREATE INDEX IF NOT EXISTS idx_dex_price_challengers_lookup ON dex_price_challengers(stablecoin_id, snapshot_at);
+CREATE INDEX IF NOT EXISTS idx_dex_native_generations_retention
+  ON dex_native_generations(published_at, generation_id);
+
+CREATE INDEX IF NOT EXISTS idx_dex_pool_registry_refreshed
+  ON dex_pool_registry (refreshed_at);
+
+CREATE INDEX IF NOT EXISTS idx_dex_price_challenger_heads_v2_publication
+  ON dex_price_challenger_heads_v2(publication_id);
 
 CREATE INDEX IF NOT EXISTS idx_dex_price_run_rows_retention
   ON dex_price_run_rows(updated_at, generation_id);
@@ -2804,27 +2964,29 @@ CREATE INDEX IF NOT EXISTS idx_feedback_rate_limit_ip ON feedback_rate_limit(ip_
 
 CREATE INDEX IF NOT EXISTS idx_mbcd_until ON mint_burn_config_deferral(deferred_until);
 
-CREATE INDEX IF NOT EXISTS idx_mbe_coin_chain_ts ON mint_burn_events(stablecoin_id, chain_id, timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_mbe2_coin ON mint_burn_events(stablecoin_id, timestamp DESC);
 
-CREATE INDEX IF NOT EXISTS idx_mbe_counted_coin_chain_ts
-  ON mint_burn_events(stablecoin_id, chain_id, timestamp DESC)
-  WHERE flow_type = 'standard'
-    AND (direction = 'mint' OR burn_type = 'effective_burn');
+CREATE INDEX IF NOT EXISTS idx_mbe2_tape_large_ts
+  ON mint_burn_events(timestamp) WHERE amount_usd >= 10000000;
+
+CREATE INDEX IF NOT EXISTS idx_mbe2_ts ON mint_burn_events(timestamp DESC);
+
+CREATE INDEX IF NOT EXISTS idx_mbe_coin_chain_ts ON mint_burn_events(stablecoin_id, chain_id, timestamp DESC);
 
 CREATE INDEX IF NOT EXISTS idx_mbe_flow_type_ts
   ON mint_burn_events(flow_type, timestamp DESC);
 
+CREATE INDEX IF NOT EXISTS idx_mbe_historical_price_repair_backlog
+  ON mint_burn_events(price_repair_status, price_repair_attempted_at ASC, timestamp ASC, id ASC)
+  WHERE amount_usd IS NULL OR price_repair_status = 'pending_aggregate';
+
 CREATE INDEX IF NOT EXISTS idx_mbe_null_price_ts ON mint_burn_events(timestamp DESC) WHERE amount_usd IS NULL;
 
-CREATE INDEX IF NOT EXISTS idx_mbe_symbol_ts ON mint_burn_events(symbol, timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_mbe_supply_proof
+  ON mint_burn_events (supply_proof_id) WHERE supply_proof_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_mbe2_burn_type ON mint_burn_events(burn_type, timestamp DESC);
-
-CREATE INDEX IF NOT EXISTS idx_mbe2_chain ON mint_burn_events(chain_id, timestamp DESC);
-
-CREATE INDEX IF NOT EXISTS idx_mbe2_coin ON mint_burn_events(stablecoin_id, timestamp DESC);
-
-CREATE INDEX IF NOT EXISTS idx_mbe2_ts ON mint_burn_events(timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_mbe_transaction_group
+  ON mint_burn_events(tx_hash, stablecoin_id, chain_id);
 
 CREATE INDEX IF NOT EXISTS idx_mbh_chain_coin_hour
   ON mint_burn_hourly(chain_id, stablecoin_id, hour_ts);
@@ -2834,28 +2996,48 @@ CREATE INDEX IF NOT EXISTS idx_mbh_chain_hour_coin
 
 CREATE INDEX IF NOT EXISTS idx_mbh_coin ON mint_burn_hourly(stablecoin_id, hour_ts DESC);
 
+CREATE INDEX IF NOT EXISTS idx_mbh_completeness_unrecorded
+  ON mint_burn_hourly(hour_ts)
+  WHERE mint_unpriced_event_count IS NULL OR burn_unpriced_event_count IS NULL
+     OR mint_unresolved_event_count IS NULL OR burn_unresolved_event_count IS NULL;
+
 CREATE INDEX IF NOT EXISTS idx_mbh_ts ON mint_burn_hourly(hour_ts DESC);
+
+CREATE INDEX IF NOT EXISTS idx_mbh_valuation_unrecorded
+  ON mint_burn_hourly(hour_ts)
+  WHERE mint_unpriced_event_count IS NULL OR burn_unpriced_event_count IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_mbsp_config_lifecycle
+  ON mint_burn_supply_proofs (config_key, lifecycle);
+
+CREATE INDEX IF NOT EXISTS idx_mbsp_config_range
+  ON mint_burn_supply_proofs (config_key, from_block, to_block);
+
+CREATE INDEX IF NOT EXISTS idx_mbsr_day ON mint_burn_supply_reconciliation(day_ts);
+
+CREATE INDEX IF NOT EXISTS idx_mint_burn_writer_epoch_invalidation ON mint_burn_writer_epoch_coverage
+  (stablecoin_id, chain_id, from_timestamp, to_timestamp);
+
+CREATE INDEX IF NOT EXISTS idx_mint_burn_writer_epoch_hours_hour
+  ON mint_burn_writer_epoch_hours(hour_ts);
 
 CREATE INDEX IF NOT EXISTS idx_onchain_supply_updated ON onchain_supply(updated_at);
 
-CREATE INDEX IF NOT EXISTS idx_pricing_provider_negative_cache_expiry
-  ON pricing_provider_negative_cache(provider_id, expires_at);
+CREATE INDEX IF NOT EXISTS idx_public_snapshots_listing
+  ON public_snapshots(snapshot_date, methodology_versions, content_hash, byte_size, created_at);
+
+CREATE INDEX IF NOT EXISTS idx_redemption_backstop_snapshot_run_id
+  ON redemption_backstop(snapshot_run_id);
+
+CREATE INDEX IF NOT EXISTS idx_redemption_backstop_updated_at ON redemption_backstop(updated_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_redemption_backstop_history_date ON redemption_backstop_history(snapshot_date DESC);
 
 CREATE INDEX IF NOT EXISTS idx_redemption_backstop_history_run_id
   ON redemption_backstop_history(snapshot_run_id);
 
-CREATE INDEX IF NOT EXISTS idx_redemption_backstop_run_rows_run_id
-  ON redemption_backstop_run_rows(snapshot_run_id);
-
 CREATE INDEX IF NOT EXISTS idx_redemption_backstop_runs_status_completed
   ON redemption_backstop_runs(status, completed_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_redemption_backstop_snapshot_run_id
-  ON redemption_backstop(snapshot_run_id);
-
-CREATE INDEX IF NOT EXISTS idx_redemption_backstop_updated_at ON redemption_backstop(updated_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_report_card_evidence_journal_asset_latest
   ON report_card_evidence_journal (lane, asset_id, completed_at DESC, attempt_id DESC);
@@ -2863,14 +3045,29 @@ CREATE INDEX IF NOT EXISTS idx_report_card_evidence_journal_asset_latest
 CREATE INDEX IF NOT EXISTS idx_report_card_evidence_journal_retention
   ON report_card_evidence_journal (recorded_at);
 
-CREATE INDEX IF NOT EXISTS idx_reserve_composition_history_coin_attempt
-  ON reserve_composition_history(stablecoin_id, attempt_id);
-
 CREATE UNIQUE INDEX IF NOT EXISTS idx_reserve_composition_history_coin_attempt_unique
   ON reserve_composition_history(stablecoin_id, attempt_id)
   WHERE attempt_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_reserve_composition_history_coin_time ON reserve_composition_history(stablecoin_id, fetched_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_reserve_composition_history_fetched
+  ON reserve_composition_history(fetched_at);
+
+CREATE INDEX IF NOT EXISTS idx_reserve_continuation_children_execution
+  ON reserve_continuation_child_attempts (delivery_id, execution_generation);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reserve_continuation_executions_invocation
+  ON reserve_continuation_executions (invocation_id);
+
+CREATE INDEX IF NOT EXISTS idx_reserve_continuation_executions_recovery
+  ON reserve_continuation_executions (state, updated_at);
+
+CREATE INDEX IF NOT EXISTS idx_reserve_continuation_executions_retention
+  ON reserve_continuation_executions (finished_at);
+
+CREATE INDEX IF NOT EXISTS idx_reserve_continuation_executions_root
+  ON reserve_continuation_executions (schedule_key, slot_started_at, started_at DESC, delivery_id DESC);
 
 CREATE INDEX IF NOT EXISTS idx_reserve_sync_attempt_history_coin_attempt
   ON reserve_sync_attempt_history(stablecoin_id, attempt_id);
@@ -2881,15 +3078,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_reserve_sync_attempt_history_coin_attempt_
 
 CREATE INDEX IF NOT EXISTS idx_reserve_sync_attempt_history_coin_time ON reserve_sync_attempt_history(stablecoin_id, attempted_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_reserve_sync_state_last_success_attempt
-  ON reserve_sync_state(last_success_attempt_id);
-
-CREATE INDEX IF NOT EXISTS idx_reserve_sync_state_pending_attempt
-  ON reserve_sync_state(pending_attempt_id);
+CREATE INDEX IF NOT EXISTS idx_reserve_sync_attempt_history_time
+  ON reserve_sync_attempt_history(attempted_at);
 
 CREATE INDEX IF NOT EXISTS idx_safety_grade_history_coin ON safety_grade_history(stablecoin_id, recorded_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_safety_grade_history_prev_grade_recorded_at
+  ON safety_grade_history(recorded_at DESC)
+  WHERE prev_grade IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_safety_grade_history_recorded_at ON safety_grade_history(recorded_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_safety_score_capture_archive_published
+  ON safety_score_capture_archive(published_at);
 
 CREATE INDEX IF NOT EXISTS idx_safety_score_history_v2_coin
   ON safety_score_history_v2(stablecoin_id, recorded_at DESC, history_id DESC);
@@ -2901,8 +3102,30 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_safety_score_history_v2_legacy_row
 CREATE INDEX IF NOT EXISTS idx_safety_score_history_v2_model_generation
   ON safety_score_history_v2(model, model_publication_generation_id, stablecoin_id);
 
+CREATE INDEX IF NOT EXISTS idx_safety_score_history_v2_organic_recorded_at
+  ON safety_score_history_v2(recorded_at DESC)
+  WHERE transition_kind = 'organic-grade-change' AND prev_grade IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_safety_score_history_v2_recorded_at
   ON safety_score_history_v2(recorded_at DESC, history_id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_safety_score_public_manifests_retention
+  ON safety_score_public_manifests(retired_at);
+
+CREATE INDEX IF NOT EXISTS idx_safety_score_attempts_generation
+  ON safety_score_publication_attempts (generation_id);
+
+CREATE INDEX IF NOT EXISTS idx_safety_score_attempts_time
+  ON safety_score_publication_attempts (attempted_at, attempt_id);
+
+CREATE INDEX IF NOT EXISTS idx_safety_score_journal_coin_time
+  ON safety_score_publication_journal (stablecoin_id, published_at DESC, generation_id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_safety_score_journal_retention
+  ON safety_score_publication_journal (published_at, generation_id, stablecoin_id);
+
+CREATE INDEX IF NOT EXISTS idx_safety_score_site_manifests_retention
+  ON safety_score_site_manifests(retired_at);
 
 CREATE INDEX IF NOT EXISTS idx_safety_score_v9_supply_attribution_journal_asset_latest
   ON safety_score_v9_supply_attribution_journal (
@@ -2915,11 +3138,11 @@ CREATE INDEX IF NOT EXISTS idx_safety_score_v9_supply_attribution_journal_asset_
 CREATE INDEX IF NOT EXISTS idx_safety_score_v9_supply_attribution_journal_retention
   ON safety_score_v9_supply_attribution_journal (recorded_at);
 
+CREATE INDEX IF NOT EXISTS idx_scheduled_child_attempts_execution
+  ON scheduled_child_attempts (execution_schedule_key, execution_slot_started_at, execution_generation);
+
 CREATE INDEX IF NOT EXISTS idx_selector_snapshot_daily_quota_last_seen
   ON selector_snapshot_daily_quota(last_seen_at);
-
-CREATE INDEX IF NOT EXISTS idx_site_data_request_stats_bucket
-  ON site_data_request_stats(bucket_start);
 
 CREATE INDEX IF NOT EXISTS idx_site_data_request_stats_delivery
   ON site_data_request_stats(delivery_path, bucket_start);
@@ -2928,10 +3151,6 @@ CREATE INDEX IF NOT EXISTS idx_site_data_request_stats_route
   ON site_data_request_stats(route_key, bucket_start);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_stability_index_computed_at ON stability_index(computed_at);
-
-CREATE INDEX IF NOT EXISTS idx_staging_coin ON dex_pool_staging(stablecoin_id);
-
-CREATE INDEX IF NOT EXISTS idx_staging_refreshed ON dex_pool_staging(refreshed_at);
 
 CREATE INDEX IF NOT EXISTS idx_status_probe_runs_created_at ON status_probe_runs(created_at DESC);
 
@@ -2945,11 +3164,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_status_transitions_idempotency_key
 
 CREATE INDEX IF NOT EXISTS idx_status_transitions_scope_created_at ON status_transitions(scope, created_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_stress_hist_date ON stress_signal_history(snapshot_date DESC);
+
+CREATE INDEX IF NOT EXISTS idx_stress_signal_publication_generation
+  ON stress_signal_publication_rows(computed_at DESC, stablecoin_id);
+
 CREATE INDEX IF NOT EXISTS idx_stress_coin_date ON stress_signals(stablecoin_id, computed_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_stress_computed ON stress_signals(computed_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_stress_hist_date ON stress_signal_history(snapshot_date DESC);
 
 CREATE INDEX IF NOT EXISTS idx_stress_latest_computed
   ON stress_signals_latest(computed_at DESC);
@@ -2964,65 +3186,6 @@ CREATE INDEX IF NOT EXISTS idx_surface_publication_generations_surface_state_pub
 
 CREATE INDEX IF NOT EXISTS idx_surface_publication_generations_surface_state_started
   ON surface_publication_generations(surface, state, started_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_tadl_chat_expired
-  ON telegram_alert_dead_letters(chat_id, expired_at DESC);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_tadl_dead_letter_key
-  ON telegram_alert_dead_letters(dead_letter_key)
-  WHERE dead_letter_key IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_tadl_expired_at
-  ON telegram_alert_dead_letters(expired_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_taj_created_at
-  ON telegram_alert_jobs(created_at);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_taj_source_alert
-  ON telegram_alert_jobs(source_event_id, alert_type);
-
-CREATE INDEX IF NOT EXISTS idx_taj_status_created
-  ON telegram_alert_jobs(status, created_at);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_tajt_authoritative_pending_identity
-  ON telegram_alert_job_targets(source_event_id, pending_dedupe_key)
-  WHERE plan_generation IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_tajt_authoritative_ready
-  ON telegram_alert_job_targets(
-    source_event_id, plan_generation, status, plan_ordinal, target_ordinal
-  );
-
-CREATE INDEX IF NOT EXISTS idx_tajt_chat_created
-  ON telegram_alert_job_targets(chat_id, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_tajt_created_at
-  ON telegram_alert_job_targets(created_at);
-
-CREATE INDEX IF NOT EXISTS idx_tajt_effect_owner
-  ON telegram_alert_job_targets(effect_owner, effect_generation)
-  WHERE effect_owner IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS idx_tajt_effect_ready
-  ON telegram_alert_job_targets(effect_state, effect_claim_expires_at, status, created_at);
-
-CREATE INDEX IF NOT EXISTS idx_tajt_pending_dedupe
-  ON telegram_alert_job_targets(pending_dedupe_key);
-
-CREATE INDEX IF NOT EXISTS idx_tajt_pending_source_outcome
-  ON telegram_alert_job_targets(pending_dedupe_key, source_event_id, final_delivery_state);
-
-CREATE INDEX IF NOT EXISTS idx_tajt_pending_status
-  ON telegram_alert_job_targets(pending_dedupe_key, status);
-
-CREATE INDEX IF NOT EXISTS idx_tajt_status_created
-  ON telegram_alert_job_targets(status, created_at);
-
-CREATE INDEX IF NOT EXISTS idx_tajti_created_at
-  ON telegram_alert_job_target_items(created_at);
-
-CREATE INDEX IF NOT EXISTS idx_tajti_source_item
-  ON telegram_alert_job_target_items(source_event_id, item_key, job_id, target_key);
 
 CREATE INDEX IF NOT EXISTS idx_tape_coin_ts ON tape_events(coin_id, ts DESC, id DESC)
   WHERE coin_id IS NOT NULL;
@@ -3041,58 +3204,34 @@ CREATE INDEX IF NOT EXISTS idx_tape_ts ON tape_events(ts DESC, id DESC);
 
 CREATE INDEX IF NOT EXISTS idx_tape_type_ts ON tape_events(type, ts DESC, id DESC);
 
-CREATE INDEX IF NOT EXISTS idx_taps_scan
-  ON telegram_alert_planning_subscribers(source_event_id, plan_generation, chat_id);
+CREATE INDEX IF NOT EXISTS idx_telegram_change_log_chat
+  ON telegram_change_log (chat_id, observed_at)
+  WHERE chat_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_tase_resume
-  ON telegram_alert_source_events(status, detected_at)
-  WHERE status IN ('resolving', 'planned', 'baseline_committed');
-
-CREATE INDEX IF NOT EXISTS idx_tase_target_plan_resume
-  ON telegram_alert_source_events(target_plan_state, detected_at)
-  WHERE target_plan_state NOT IN ('delivery_open', 'expired');
-
-CREATE INDEX IF NOT EXISTS idx_tase_terminal_completed
-  ON telegram_alert_source_events(completed_at, source_event_id)
-  WHERE status IN ('complete', 'expired');
-
-CREATE INDEX IF NOT EXISTS idx_tasrm_source_preset
-  ON telegram_alert_source_resolution_memberships(source_event_id, alert_type, preset_id);
-
-CREATE INDEX IF NOT EXISTS idx_tasrp_resume
-  ON telegram_alert_source_resolution_pages(source_event_id, status, alert_type, page_index);
-
-CREATE INDEX IF NOT EXISTS idx_tasrt_chat
-  ON telegram_alert_source_resolution_targets(chat_id, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_tasrt_source_page
-  ON telegram_alert_source_resolution_targets(source_event_id, page_key, preset_id);
-
-CREATE INDEX IF NOT EXISTS idx_tatep_resume
-  ON telegram_alert_target_expiry_progress(state, updated_at, source_event_id);
-
-CREATE INDEX IF NOT EXISTS idx_tatp_resume
-  ON telegram_alert_target_plans(
-    source_event_id, plan_generation, status, page_index, plan_ordinal
-  );
-
-CREATE INDEX IF NOT EXISTS idx_tatpi_source_item
-  ON telegram_alert_target_plan_items(source_event_id, item_key, plan_key);
-
-CREATE INDEX IF NOT EXISTS idx_tatpp_resume
-  ON telegram_alert_target_plan_pages(source_event_id, plan_generation, status, page_index);
+CREATE INDEX IF NOT EXISTS idx_telegram_change_log_observed
+  ON telegram_change_log (observed_at);
 
 CREATE INDEX IF NOT EXISTS idx_tcd_updated
   ON telegram_chat_delivery_diagnostics(updated_at);
 
-CREATE INDEX IF NOT EXISTS idx_tdp_expiry
-  ON telegram_delivery_pauses(expires_at);
+CREATE INDEX IF NOT EXISTS idx_telegram_deliveries_chat
+  ON telegram_deliveries(chat_id, body_hash, created_at);
 
-CREATE INDEX IF NOT EXISTS idx_telegram_adoption_daily_stage_day
-  ON telegram_adoption_daily(stage, day);
+CREATE INDEX IF NOT EXISTS idx_telegram_deliveries_done
+  ON telegram_deliveries(done_at)
+  WHERE done_at IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_telegram_adoption_retention_cohort
-  ON telegram_adoption_retention_daily(cohort_day, window_days, feature);
+CREATE INDEX IF NOT EXISTS idx_telegram_deliveries_due
+  ON telegram_deliveries(priority, created_at, job_id, chat_id, seq)
+  WHERE state IN ('pending', 'retry');
+
+CREATE INDEX IF NOT EXISTS idx_telegram_deliveries_retry_error
+  ON telegram_deliveries(error_class)
+  WHERE state = 'retry' AND error_class IS NOT NULL AND error_class <> '';
+
+CREATE INDEX IF NOT EXISTS idx_telegram_deliveries_sending
+  ON telegram_deliveries(claim_expires_at)
+  WHERE state = 'sending';
 
 CREATE INDEX IF NOT EXISTS idx_telegram_digest_outbox_due
   ON telegram_digest_outbox(state, next_attempt_at, created_at)
@@ -3106,17 +3245,18 @@ CREATE INDEX IF NOT EXISTS idx_telegram_digest_outbox_terminal
   ON telegram_digest_outbox(state, updated_at DESC)
   WHERE state IN ('execution_unknown', 'failed_permanent');
 
-CREATE INDEX IF NOT EXISTS idx_telegram_freeze_alert_targets_page
-  ON telegram_freeze_alert_targets(source_event_id, status, target_key);
+CREATE INDEX IF NOT EXISTS idx_telegram_jobs_completed
+  ON telegram_jobs(completed_at)
+  WHERE completed_at IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_telegram_freeze_alert_targets_resume
-  ON telegram_freeze_alert_targets(source_event_id, status, created_at);
+CREATE INDEX IF NOT EXISTS idx_telegram_jobs_open
+  ON telegram_jobs(state, created_at)
+  WHERE state IN ('planning', 'ready');
 
-CREATE INDEX IF NOT EXISTS idx_telegram_pending_alerts_chat_id
-  ON telegram_pending_alerts (chat_id);
-
-CREATE INDEX IF NOT EXISTS idx_telegram_pending_disambiguation_expires_at
-  ON telegram_pending_disambiguation (expires_at);
+CREATE INDEX IF NOT EXISTS idx_telegram_preset_followers_cursor
+  ON telegram_preset_subscriptions(
+    chat_id, preset_id, alert_dews, alert_depeg, alert_safety, depeg_worsening_bps_step
+  );
 
 CREATE INDEX IF NOT EXISTS idx_telegram_preset_subscriptions_preset
   ON telegram_preset_subscriptions(preset_id);
@@ -3138,15 +3278,7 @@ CREATE INDEX IF NOT EXISTS idx_telegram_processed_updates_received_at
 CREATE INDEX IF NOT EXISTS idx_telegram_processed_updates_status_received_at
   ON telegram_processed_updates (status, received_at);
 
-CREATE INDEX IF NOT EXISTS idx_telegram_recap_preferences_due
-  ON telegram_recap_preferences(enabled, next_due_at, chat_id)
-  WHERE enabled = 1;
-
-CREATE INDEX IF NOT EXISTS idx_telegram_recap_targets_chat
-  ON telegram_recap_targets(chat_id, created_at DESC);
-
-CREATE INDEX IF NOT EXISTS idx_telegram_recap_targets_status
-  ON telegram_recap_targets(status, updated_at, recap_key);
+CREATE INDEX IF NOT EXISTS idx_telegram_reference_alert_plans_order ON telegram_reference_alert_plans(created_at, job_id);
 
 CREATE INDEX IF NOT EXISTS idx_telegram_subscribers_global_alert_depeg
   ON telegram_subscribers (chat_id) WHERE global_alert_depeg = 1;
@@ -3169,12 +3301,6 @@ CREATE INDEX IF NOT EXISTS idx_telegram_subscribers_global_alert_safety
 CREATE INDEX IF NOT EXISTS idx_telegram_subscribers_last_active_at
   ON telegram_subscribers(last_active_at);
 
-CREATE INDEX IF NOT EXISTS idx_telegram_usage_daily_day_event
-  ON telegram_usage_daily(day, event_type);
-
-CREATE INDEX IF NOT EXISTS idx_telegram_watcher_lifecycle_daily_snapshot_at
-  ON telegram_watcher_lifecycle_daily(snapshot_at);
-
 CREATE INDEX IF NOT EXISTS idx_tg_sub_coin ON telegram_subscriptions(stablecoin_id);
 
 CREATE INDEX IF NOT EXISTS idx_tg_sub_depeg_coin_chat
@@ -3189,36 +3315,32 @@ CREATE INDEX IF NOT EXISTS idx_tg_sub_safety_coin_chat
   ON telegram_subscriptions(stablecoin_id, alert_snooze_until_ts, chat_id)
   WHERE alert_safety = 1;
 
-CREATE INDEX IF NOT EXISTS idx_tpa_claim_ready
-  ON telegram_pending_alerts(processing_expires_at, priority, not_before_at, created_at);
+CREATE INDEX IF NOT EXISTS idx_telegram_watcher_lifecycle_daily_snapshot_at
+  ON telegram_watcher_lifecycle_daily(snapshot_at);
 
-CREATE INDEX IF NOT EXISTS idx_tpa_created ON telegram_pending_alerts(created_at);
+CREATE INDEX IF NOT EXISTS idx_v9_eval_chunks_created_at
+  ON v9_eval_chunks (created_at);
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_tpa_dedupe_key
-  ON telegram_pending_alerts(dedupe_key);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_v9_eval_queue_executions_invocation
+  ON v9_eval_queue_executions (invocation_id);
 
-CREATE INDEX IF NOT EXISTS idx_tpa_delivery_claim_ready
-  ON telegram_pending_alerts(delivery_state, processing_expires_at, priority, not_before_at, created_at);
+CREATE INDEX IF NOT EXISTS idx_v9_eval_queue_executions_recovery
+  ON v9_eval_queue_executions (state, updated_at);
 
-CREATE INDEX IF NOT EXISTS idx_tpa_delivery_reconcile
-  ON telegram_pending_alerts(delivery_state, delivery_claim_expires_at, delivery_started_at);
+CREATE INDEX IF NOT EXISTS idx_v9_eval_queue_executions_retention
+  ON v9_eval_queue_executions (finished_at);
 
-CREATE INDEX IF NOT EXISTS idx_tpa_expires_at
-  ON telegram_pending_alerts(expires_at);
+CREATE INDEX IF NOT EXISTS idx_v9_eval_queue_executions_run
+  ON v9_eval_queue_executions (run_id, started_at DESC, delivery_id DESC);
 
-CREATE INDEX IF NOT EXISTS idx_tpa_not_before
-  ON telegram_pending_alerts(not_before_at, created_at)
-  WHERE not_before_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_v9_eval_runs_retention
+  ON v9_eval_runs (finished_at);
 
-CREATE INDEX IF NOT EXISTS idx_tpa_priority_ready
-  ON telegram_pending_alerts(priority, not_before_at, created_at);
+CREATE INDEX IF NOT EXISTS idx_v9_eval_runs_slot
+  ON v9_eval_runs (schedule_key, slot_started_at, created_at DESC, run_id DESC);
 
-CREATE INDEX IF NOT EXISTS idx_tpa_ready
-  ON telegram_pending_alerts(not_before_at, created_at)
-  WHERE not_before_at IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_ttfo_retention
-  ON telegram_transport_failure_observations(observed_at);
+CREATE INDEX IF NOT EXISTS idx_v9_eval_runs_state_updated
+  ON v9_eval_runs (state, updated_at);
 
 CREATE INDEX IF NOT EXISTS idx_worker_canary_runs_check_observed
   ON worker_canary_runs(check_id, observed_at DESC);
@@ -3238,6 +3360,10 @@ CREATE INDEX IF NOT EXISTS idx_worker_producer_heads_job
 CREATE INDEX IF NOT EXISTS idx_worker_producer_heads_productive
   ON worker_producer_heads(producer_kind, last_productive_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_worker_producer_history_calendar_completed
+  ON worker_producer_history(completed_at)
+  WHERE calendar_period IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS idx_worker_producer_history_calendar_period
   ON worker_producer_history(calendar_period, completed_at DESC)
   WHERE calendar_period IS NOT NULL;
@@ -3247,6 +3373,10 @@ CREATE INDEX IF NOT EXISTS idx_worker_producer_history_identity_invoked
 
 CREATE INDEX IF NOT EXISTS idx_worker_producer_history_kind_completed
   ON worker_producer_history(producer_kind, completed_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_worker_producer_history_noncalendar_completed
+  ON worker_producer_history(completed_at)
+  WHERE calendar_period IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_worker_producer_history_productive
   ON worker_producer_history(schedule_key, job, producer_path, producer_kind, productive, completed_at DESC);
@@ -3280,18 +3410,15 @@ CREATE INDEX IF NOT EXISTS idx_worker_scheduled_checkpoints_recovery_ready
 CREATE INDEX IF NOT EXISTS idx_worker_scheduled_checkpoints_slot
   ON worker_scheduled_checkpoints(schedule_key, slot_started_at, job, attempt_no DESC);
 
-CREATE INDEX IF NOT EXISTS idx_yield_apy ON yield_data(apy_30d DESC);
-
-CREATE INDEX IF NOT EXISTS idx_yield_best ON yield_data(stablecoin_id, is_best);
+CREATE INDEX IF NOT EXISTS idx_worker_scheduled_checkpoints_terminal_updated
+  ON worker_scheduled_checkpoints(updated_at)
+  WHERE state IN ('completed', 'failed', 'platform_abandoned');
 
 CREATE INDEX IF NOT EXISTS idx_yield_coverage_review_dispositions_review_window
   ON yield_coverage_review_dispositions(next_review_at, expires_at);
 
 CREATE INDEX IF NOT EXISTS idx_yield_data_publication_generation
   ON yield_data(publication_generation_id, publication_state);
-
-CREATE INDEX IF NOT EXISTS idx_yield_decision_alternatives_coin
-  ON yield_source_decision_alternatives (stablecoin_id, recorded_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_yield_hist_best ON yield_history(stablecoin_id, is_best, recorded_at DESC);
 
@@ -3308,10 +3435,20 @@ CREATE INDEX IF NOT EXISTS idx_yield_history_publication_generation
 CREATE INDEX IF NOT EXISTS idx_yield_history_recorded_coin
   ON yield_history(recorded_at DESC, stablecoin_id);
 
+CREATE INDEX IF NOT EXISTS idx_yield_history_daily_coin_date
+  ON yield_history_daily(stablecoin_id, snapshot_date DESC);
+
+CREATE INDEX IF NOT EXISTS idx_yield_history_daily_date
+  ON yield_history_daily(snapshot_date ASC);
+
 CREATE INDEX IF NOT EXISTS idx_yield_publication_generations_state_started
   ON yield_publication_generations(state, started_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_yield_pys ON yield_data(pharos_yield_score DESC);
+CREATE INDEX IF NOT EXISTS idx_yield_decision_alternatives_coin
+  ON yield_source_decision_alternatives (stablecoin_id, recorded_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_yield_source_decision_alternatives_recorded
+  ON yield_source_decision_alternatives(recorded_at ASC);
 
 CREATE INDEX IF NOT EXISTS idx_yield_source_decisions_coin_created
   ON yield_source_decisions(stablecoin_id, created_at DESC);
@@ -3319,11 +3456,185 @@ CREATE INDEX IF NOT EXISTS idx_yield_source_decisions_coin_created
 CREATE INDEX IF NOT EXISTS idx_yield_source_decisions_created_coin
   ON yield_source_decisions(created_at ASC, stablecoin_id ASC);
 
-CREATE INDEX IF NOT EXISTS idx_yield_source_decisions_generation
-  ON yield_source_decisions(generation_id, stablecoin_id);
-
 CREATE INDEX IF NOT EXISTS idx_yield_source_decisions_retention
   ON yield_source_decisions (retention_reason, created_at DESC);
+
+CREATE VIEW IF NOT EXISTS depeg_events_with_provenance AS
+SELECT
+  e.*,
+  p.public_json AS provenance_json,
+  p.confidence_tier AS provenance_confidence_tier,
+  p.audit_verdict AS provenance_audit_verdict,
+  p.replay_run_id AS provenance_replay_run_id,
+  p.replay_version AS provenance_replay_version
+FROM depeg_events e
+LEFT JOIN depeg_event_provenance p ON p.event_id = e.id;
+
+CREATE VIEW IF NOT EXISTS depeg_resolver_training_observations AS
+SELECT e.id AS event_id, e.stablecoin_id, e.direction, e.started_at, e.ended_at,
+  (SELECT json_group_array(json_object('observedAt', a.assessed_at, 'deviationBps',
+    CASE WHEN json_valid(a.row_json) THEN json_extract(a.row_json, '$.currentDeviationBps') END,
+    'quoteObservedAt', CASE WHEN json_valid(a.row_json) THEN json_extract(a.row_json, '$.currentDeviationObservedAtSec') END))
+   FROM depeg_resolver_assessments a
+   WHERE a.event_id = e.id AND a.stablecoin_id = e.stablecoin_id
+     AND a.direction = e.direction AND a.started_at = e.started_at
+     AND a.assessed_at >= e.started_at AND a.assessed_at <= e.ended_at
+  ) AS severity_observations_json
+FROM depeg_events e WHERE e.ended_at IS NOT NULL;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_depeg_provenance_insert_invalidation_guard
+BEFORE INSERT ON depeg_event_provenance
+WHEN NEW.audit_verdict IN ('false_positive', 'disputed', 'no_data')
+  AND EXISTS (
+    SELECT 1
+    FROM depeg_resolver_public_predictions p
+    JOIN depeg_resolver_incident_event_links l
+      ON l.incident_key = p.incident_key
+     AND l.event_id = NEW.event_id
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM depeg_resolver_event_repair_authorizations a
+    JOIN depeg_resolver_event_repair_authorization_consumptions c
+      ON c.authorization_id = a.id
+     AND c.event_id = a.event_id
+     AND c.incident_key = a.incident_key
+     AND c.operation = a.operation
+    JOIN depeg_resolver_prediction_errata er
+      ON er.id = a.required_erratum_id
+     AND er.incident_key = a.incident_key
+    WHERE a.event_id = NEW.event_id
+      AND a.operation = 'provenance_invalidation'
+      AND a.expires_at >= unixepoch()
+      AND NOT EXISTS (
+        SELECT 1
+        FROM depeg_resolver_event_repair_authorization_uses u
+        WHERE u.authorization_id = a.id
+      )
+  )
+BEGIN
+  SELECT RAISE(ABORT, 'sealed provenance invalidation inserts require repair authorization and erratum');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_depeg_provenance_insert_invalidation_repair_use
+AFTER INSERT ON depeg_event_provenance
+WHEN NEW.audit_verdict IN ('false_positive', 'disputed', 'no_data')
+  AND EXISTS (
+    SELECT 1
+    FROM depeg_resolver_public_predictions p
+    JOIN depeg_resolver_incident_event_links l
+      ON l.incident_key = p.incident_key
+     AND l.event_id = NEW.event_id
+  )
+BEGIN
+  INSERT INTO depeg_resolver_event_repair_authorization_uses
+   (authorization_id, event_id, incident_key, operation, used_at, target_table, target_key)
+  SELECT a.id, a.event_id, a.incident_key, a.operation, unixepoch(),
+         'depeg_event_provenance',
+         CAST(NEW.event_id AS TEXT)
+  FROM depeg_resolver_event_repair_authorizations a
+  JOIN depeg_resolver_event_repair_authorization_consumptions c
+    ON c.authorization_id = a.id
+   AND c.event_id = a.event_id
+   AND c.incident_key = a.incident_key
+   AND c.operation = a.operation
+  JOIN depeg_resolver_prediction_errata er
+    ON er.id = a.required_erratum_id
+   AND er.incident_key = a.incident_key
+  WHERE a.event_id = NEW.event_id
+    AND a.operation = 'provenance_invalidation'
+    AND NOT EXISTS (
+      SELECT 1
+      FROM depeg_resolver_event_repair_authorization_uses u
+      WHERE u.authorization_id = a.id
+    );
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_depeg_provenance_invalidation_guard
+BEFORE UPDATE OF audit_verdict ON depeg_event_provenance
+WHEN NEW.audit_verdict IN ('false_positive', 'disputed', 'no_data')
+  AND COALESCE(OLD.audit_verdict, '') != COALESCE(NEW.audit_verdict, '')
+  AND EXISTS (
+    SELECT 1
+    FROM depeg_resolver_public_predictions p
+    JOIN depeg_resolver_incident_event_links l
+      ON l.incident_key = p.incident_key
+     AND l.event_id = OLD.event_id
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM depeg_resolver_event_repair_authorizations a
+    JOIN depeg_resolver_event_repair_authorization_consumptions c
+      ON c.authorization_id = a.id
+     AND c.event_id = a.event_id
+     AND c.incident_key = a.incident_key
+     AND c.operation = a.operation
+    JOIN depeg_resolver_prediction_errata er
+      ON er.id = a.required_erratum_id
+     AND er.incident_key = a.incident_key
+    WHERE a.event_id = OLD.event_id
+      AND a.operation = 'provenance_invalidation'
+      AND a.expires_at >= unixepoch()
+      AND NOT EXISTS (
+        SELECT 1
+        FROM depeg_resolver_event_repair_authorization_uses u
+        WHERE u.authorization_id = a.id
+      )
+  )
+BEGIN
+  SELECT RAISE(ABORT, 'sealed provenance invalidations require repair authorization and erratum');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_depeg_provenance_invalidation_repair_use
+AFTER UPDATE OF audit_verdict ON depeg_event_provenance
+WHEN NEW.audit_verdict IN ('false_positive', 'disputed', 'no_data')
+  AND COALESCE(OLD.audit_verdict, '') != COALESCE(NEW.audit_verdict, '')
+  AND EXISTS (
+    SELECT 1
+    FROM depeg_resolver_public_predictions p
+    JOIN depeg_resolver_incident_event_links l
+      ON l.incident_key = p.incident_key
+     AND l.event_id = OLD.event_id
+  )
+BEGIN
+  INSERT INTO depeg_resolver_event_repair_authorization_uses
+   (authorization_id, event_id, incident_key, operation, used_at, target_table, target_key)
+  SELECT a.id, a.event_id, a.incident_key, a.operation, unixepoch(),
+         'depeg_event_provenance',
+         CAST(OLD.event_id AS TEXT)
+  FROM depeg_resolver_event_repair_authorizations a
+  JOIN depeg_resolver_event_repair_authorization_consumptions c
+    ON c.authorization_id = a.id
+   AND c.event_id = a.event_id
+   AND c.incident_key = a.incident_key
+   AND c.operation = a.operation
+  JOIN depeg_resolver_prediction_errata er
+    ON er.id = a.required_erratum_id
+   AND er.incident_key = a.incident_key
+  WHERE a.event_id = OLD.event_id
+    AND a.operation = 'provenance_invalidation'
+    AND NOT EXISTS (
+      SELECT 1
+      FROM depeg_resolver_event_repair_authorization_uses u
+      WHERE u.authorization_id = a.id
+    );
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_provenance_audit_verdict_insert_guard
+BEFORE INSERT ON depeg_event_provenance
+WHEN NEW.audit_verdict IS NOT NULL
+  AND NEW.audit_verdict NOT IN ('confirmed', 'disputed', 'false_positive', 'no_data', 'repaired')
+BEGIN
+  SELECT RAISE(ABORT, 'unknown depeg audit verdict');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_provenance_audit_verdict_update_guard
+BEFORE UPDATE OF audit_verdict ON depeg_event_provenance
+WHEN NEW.audit_verdict IS NOT NULL
+  AND NEW.audit_verdict NOT IN ('confirmed', 'disputed', 'false_positive', 'no_data', 'repaired')
+BEGIN
+  SELECT RAISE(ABORT, 'unknown depeg audit verdict');
+END;
 
 CREATE TRIGGER IF NOT EXISTS trg_ddr_depeg_events_delete_repair_use
 AFTER DELETE ON depeg_events
@@ -3475,154 +3786,253 @@ BEGIN
   SELECT RAISE(ABORT, 'sealed depeg event identity updates require incident repair authorization');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_depeg_provenance_insert_invalidation_guard
-BEFORE INSERT ON depeg_event_provenance
-WHEN NEW.audit_verdict IN ('false_positive', 'disputed', 'no_data')
+CREATE TRIGGER IF NOT EXISTS trg_ddr_training_event_delete
+AFTER DELETE ON depeg_events
+BEGIN
+  DELETE FROM depeg_resolver_training_corpus WHERE event_id = OLD.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_training_event_insert
+AFTER INSERT ON depeg_events
+BEGIN
+  DELETE FROM depeg_resolver_training_corpus WHERE event_id = NEW.id;
+  INSERT INTO depeg_resolver_training_corpus
+    SELECT * FROM depeg_resolver_training_observations WHERE event_id = NEW.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_training_event_update
+AFTER UPDATE OF id, stablecoin_id, direction, started_at, ended_at ON depeg_events
+BEGIN
+  DELETE FROM depeg_resolver_training_corpus WHERE event_id IN (OLD.id, NEW.id);
+  INSERT INTO depeg_resolver_training_corpus
+    SELECT * FROM depeg_resolver_training_observations WHERE event_id = NEW.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_count_events_delete
+AFTER DELETE ON depeg_events
+BEGIN
+  DELETE FROM cache WHERE key = 'depeg-events:counts:v1';
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_count_events_insert
+AFTER INSERT ON depeg_events
+BEGIN
+  DELETE FROM cache WHERE key = 'depeg-events:counts:v1';
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_count_events_update
+AFTER UPDATE OF id, stablecoin_id, ended_at ON depeg_events
+WHEN OLD.id IS NOT NEW.id OR OLD.stablecoin_id IS NOT NEW.stablecoin_id
+  OR (OLD.ended_at IS NULL) != (NEW.ended_at IS NULL)
+BEGIN
+  DELETE FROM cache WHERE key = 'depeg-events:counts:v1';
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_events_close_reason_insert
+BEFORE INSERT ON depeg_events
+FOR EACH ROW
+WHEN NEW.close_reason IS NOT NULL
+ AND NEW.close_reason NOT IN (
+   'recovered-primary',
+   'recovered-dex',
+   'recovered-native',
+   'coverage-lost-supply',
+   'superseded-direction',
+   'orphan-tracking-removed'
+ )
+BEGIN
+  SELECT RAISE(ABORT, 'depeg_events.close_reason is invalid');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_events_close_reason_update
+BEFORE UPDATE OF close_reason ON depeg_events
+FOR EACH ROW
+WHEN NEW.close_reason IS NOT NULL
+ AND NEW.close_reason NOT IN (
+   'recovered-primary',
+   'recovered-dex',
+   'recovered-native',
+   'coverage-lost-supply',
+   'superseded-direction',
+   'orphan-tracking-removed'
+ )
+BEGIN
+  SELECT RAISE(ABORT, 'depeg_events.close_reason is invalid');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_events_direction_insert
+BEFORE INSERT ON depeg_events
+FOR EACH ROW
+WHEN NEW.direction NOT IN ('above', 'below')
+BEGIN
+  SELECT RAISE(ABORT, 'depeg_events.direction must be above|below');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_events_direction_update
+BEFORE UPDATE OF direction ON depeg_events
+FOR EACH ROW
+WHEN NEW.direction NOT IN ('above', 'below')
+BEGIN
+  SELECT RAISE(ABORT, 'depeg_events.direction must be above|below');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_events_pending_closure_rollback_guard
+BEFORE INSERT ON depeg_events
+WHEN NEW.source = 'live'
+  AND NEW.confirmation_sources GLOB 'temporal:*'
+  AND NEW.peak_quote_domain IS NULL
   AND EXISTS (
     SELECT 1
-    FROM depeg_resolver_public_predictions p
-    JOIN depeg_resolver_incident_event_links l
-      ON l.incident_key = p.incident_key
-     AND l.event_id = NEW.event_id
-  )
-  AND NOT EXISTS (
-    SELECT 1
-    FROM depeg_resolver_event_repair_authorizations a
-    JOIN depeg_resolver_event_repair_authorization_consumptions c
-      ON c.authorization_id = a.id
-     AND c.event_id = a.event_id
-     AND c.incident_key = a.incident_key
-     AND c.operation = a.operation
-    JOIN depeg_resolver_prediction_errata er
-      ON er.id = a.required_erratum_id
-     AND er.incident_key = a.incident_key
-    WHERE a.event_id = NEW.event_id
-      AND a.operation = 'provenance_invalidation'
-      AND a.expires_at >= unixepoch()
-      AND NOT EXISTS (
-        SELECT 1
-        FROM depeg_resolver_event_repair_authorization_uses u
-        WHERE u.authorization_id = a.id
-      )
+    FROM depeg_pending AS pending,
+      json_each(CASE WHEN json_valid(pending.peer_basis_json) THEN pending.peer_basis_json END) AS receipt
+    WHERE pending.stablecoin_id = NEW.stablecoin_id
+      AND pending.peg_type = NEW.peg_type
+      AND pending.direction = NEW.direction
+      AND pending.first_seen_at = NEW.started_at
+      AND pending.first_price = NEW.start_price
+      AND CASE WHEN receipt.type = 'object' THEN
+        json_extract(receipt.value, '$.basis') = 'benchmark'
+        AND json_extract(receipt.value, '$.referenceAdmission.status') = 'admitted'
+        AND json_extract(receipt.value, '$.referenceAdmission.kind') IN ('fx', 'fallback')
+        AND json_type(receipt.value, '$.referenceAdmission.sessionOpenedAtSec') = 'null'
+        AND CASE receipt.key
+          WHEN 'onset' THEN
+            json_extract(receipt.value, '$.seenAt') = pending.first_seen_at
+            AND json_extract(receipt.value, '$.price') = pending.first_price
+            AND json_extract(receipt.value, '$.pegReference') = pending.peg_reference
+          WHEN 'peak' THEN
+            json_extract(receipt.value, '$.price') = pending.peak_price
+            AND json_extract(receipt.value, '$.bps') = pending.peak_seen_bps
+            AND json_extract(receipt.value, '$.pegReference') = pending.peak_peg_reference
+            AND NEW.peak_price = pending.peak_price
+            AND NEW.peak_deviation_bps = pending.peak_seen_bps
+        END
+        AND (
+          NEW.peg_reference <> json_extract(receipt.value, '$.pegReference')
+          OR ABS((NEW.peak_price / NEW.peg_reference - 1.0) * 10000 - NEW.peak_deviation_bps) > 0.50000001
+        )
+      END
   )
 BEGIN
-  SELECT RAISE(ABORT, 'sealed provenance invalidation inserts require repair authorization and erratum');
+  SELECT RAISE(ABORT, 'incompatible closure pending promotion');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_depeg_provenance_insert_invalidation_repair_use
-AFTER INSERT ON depeg_event_provenance
-WHEN NEW.audit_verdict IN ('false_positive', 'disputed', 'no_data')
-  AND EXISTS (
-    SELECT 1
-    FROM depeg_resolver_public_predictions p
-    JOIN depeg_resolver_incident_event_links l
-      ON l.incident_key = p.incident_key
-     AND l.event_id = NEW.event_id
-  )
+CREATE TRIGGER IF NOT EXISTS trg_depeg_events_source_insert
+BEFORE INSERT ON depeg_events
+FOR EACH ROW
+WHEN NEW.source NOT IN ('live', 'backfill')
 BEGIN
-  INSERT INTO depeg_resolver_event_repair_authorization_uses
-   (authorization_id, event_id, incident_key, operation, used_at, target_table, target_key)
-  SELECT a.id, a.event_id, a.incident_key, a.operation, unixepoch(),
-         'depeg_event_provenance',
-         CAST(NEW.event_id AS TEXT)
-  FROM depeg_resolver_event_repair_authorizations a
-  JOIN depeg_resolver_event_repair_authorization_consumptions c
-    ON c.authorization_id = a.id
-   AND c.event_id = a.event_id
-   AND c.incident_key = a.incident_key
-   AND c.operation = a.operation
-  JOIN depeg_resolver_prediction_errata er
-    ON er.id = a.required_erratum_id
-   AND er.incident_key = a.incident_key
-  WHERE a.event_id = NEW.event_id
-    AND a.operation = 'provenance_invalidation'
-    AND NOT EXISTS (
-      SELECT 1
-      FROM depeg_resolver_event_repair_authorization_uses u
-      WHERE u.authorization_id = a.id
-    );
+  SELECT RAISE(ABORT, 'depeg_events.source must be live|backfill');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_depeg_provenance_invalidation_guard
-BEFORE UPDATE OF audit_verdict ON depeg_event_provenance
-WHEN NEW.audit_verdict IN ('false_positive', 'disputed', 'no_data')
-  AND COALESCE(OLD.audit_verdict, '') != COALESCE(NEW.audit_verdict, '')
-  AND EXISTS (
-    SELECT 1
-    FROM depeg_resolver_public_predictions p
-    JOIN depeg_resolver_incident_event_links l
-      ON l.incident_key = p.incident_key
-     AND l.event_id = OLD.event_id
-  )
-  AND NOT EXISTS (
-    SELECT 1
-    FROM depeg_resolver_event_repair_authorizations a
-    JOIN depeg_resolver_event_repair_authorization_consumptions c
-      ON c.authorization_id = a.id
-     AND c.event_id = a.event_id
-     AND c.incident_key = a.incident_key
-     AND c.operation = a.operation
-    JOIN depeg_resolver_prediction_errata er
-      ON er.id = a.required_erratum_id
-     AND er.incident_key = a.incident_key
-    WHERE a.event_id = OLD.event_id
-      AND a.operation = 'provenance_invalidation'
-      AND a.expires_at >= unixepoch()
-      AND NOT EXISTS (
-        SELECT 1
-        FROM depeg_resolver_event_repair_authorization_uses u
-        WHERE u.authorization_id = a.id
-      )
-  )
+CREATE TRIGGER IF NOT EXISTS trg_depeg_events_source_update
+BEFORE UPDATE OF source ON depeg_events
+FOR EACH ROW
+WHEN NEW.source NOT IN ('live', 'backfill')
 BEGIN
-  SELECT RAISE(ABORT, 'sealed provenance invalidations require repair authorization and erratum');
+  SELECT RAISE(ABORT, 'depeg_events.source must be live|backfill');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_depeg_provenance_invalidation_repair_use
-AFTER UPDATE OF audit_verdict ON depeg_event_provenance
-WHEN NEW.audit_verdict IN ('false_positive', 'disputed', 'no_data')
-  AND COALESCE(OLD.audit_verdict, '') != COALESCE(NEW.audit_verdict, '')
-  AND EXISTS (
-    SELECT 1
-    FROM depeg_resolver_public_predictions p
-    JOIN depeg_resolver_incident_event_links l
-      ON l.incident_key = p.incident_key
-     AND l.event_id = OLD.event_id
-  )
+CREATE TRIGGER IF NOT EXISTS trg_depeg_pending_direction_insert
+BEFORE INSERT ON depeg_pending
+FOR EACH ROW
+WHEN NEW.direction NOT IN ('above', 'below')
 BEGIN
-  INSERT INTO depeg_resolver_event_repair_authorization_uses
-   (authorization_id, event_id, incident_key, operation, used_at, target_table, target_key)
-  SELECT a.id, a.event_id, a.incident_key, a.operation, unixepoch(),
-         'depeg_event_provenance',
-         CAST(OLD.event_id AS TEXT)
-  FROM depeg_resolver_event_repair_authorizations a
-  JOIN depeg_resolver_event_repair_authorization_consumptions c
-    ON c.authorization_id = a.id
-   AND c.event_id = a.event_id
-   AND c.incident_key = a.incident_key
-   AND c.operation = a.operation
-  JOIN depeg_resolver_prediction_errata er
-    ON er.id = a.required_erratum_id
-   AND er.incident_key = a.incident_key
-  WHERE a.event_id = OLD.event_id
-    AND a.operation = 'provenance_invalidation'
-    AND NOT EXISTS (
-      SELECT 1
-      FROM depeg_resolver_event_repair_authorization_uses u
-      WHERE u.authorization_id = a.id
-    );
+  SELECT RAISE(ABORT, 'depeg_pending.direction must be above|below');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_incident_lineage_no_delete
-BEFORE DELETE ON depeg_resolver_incident_lineage
+CREATE TRIGGER IF NOT EXISTS trg_depeg_pending_direction_update
+BEFORE UPDATE OF direction ON depeg_pending
+FOR EACH ROW
+WHEN NEW.direction NOT IN ('above', 'below')
 BEGIN
-  SELECT RAISE(ABORT, 'incident lineage is append-only');
+  SELECT RAISE(ABORT, 'depeg_pending.direction must be above|below');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_incident_lineage_no_update
-BEFORE UPDATE ON depeg_resolver_incident_lineage
+CREATE TRIGGER IF NOT EXISTS trg_ddr_public_prediction_no_delete
+BEFORE DELETE ON depeg_resolver_assessments
+WHEN OLD.checkpoint = 'public_prediction'
 BEGIN
-  SELECT RAISE(ABORT, 'incident lineage is append-only');
+  SELECT RAISE(ABORT, 'public_prediction assessments are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_public_prediction_no_update
+BEFORE UPDATE ON depeg_resolver_assessments
+WHEN OLD.checkpoint = 'public_prediction' OR NEW.checkpoint = 'public_prediction'
+BEGIN
+  SELECT RAISE(ABORT, 'public_prediction assessments are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_training_assessment_delete
+AFTER DELETE ON depeg_resolver_assessments
+BEGIN
+  DELETE FROM depeg_resolver_training_corpus WHERE event_id = OLD.event_id;
+  INSERT INTO depeg_resolver_training_corpus
+    SELECT * FROM depeg_resolver_training_observations WHERE event_id = OLD.event_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_training_assessment_insert
+AFTER INSERT ON depeg_resolver_assessments
+BEGIN
+  DELETE FROM depeg_resolver_training_corpus WHERE event_id = NEW.event_id;
+  INSERT INTO depeg_resolver_training_corpus
+    SELECT * FROM depeg_resolver_training_observations WHERE event_id = NEW.event_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_training_assessment_update
+AFTER UPDATE ON depeg_resolver_assessments
+BEGIN
+  DELETE FROM depeg_resolver_training_corpus WHERE event_id IN (OLD.event_id, NEW.event_id);
+  INSERT INTO depeg_resolver_training_corpus
+    SELECT * FROM depeg_resolver_training_observations WHERE event_id IN (OLD.event_id, NEW.event_id);
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_consumptions_no_delete
+BEFORE DELETE ON depeg_resolver_event_repair_authorization_consumptions
+BEGIN
+  SELECT RAISE(ABORT, 'repair authorization consumptions are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_consumptions_no_update
+BEFORE UPDATE ON depeg_resolver_event_repair_authorization_consumptions
+BEGIN
+  SELECT RAISE(ABORT, 'repair authorization consumptions are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_authorization_uses_no_delete
+BEFORE DELETE ON depeg_resolver_event_repair_authorization_uses
+BEGIN
+  SELECT RAISE(ABORT, 'repair authorization uses are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_authorization_uses_no_update
+BEFORE UPDATE ON depeg_resolver_event_repair_authorization_uses
+BEGIN
+  SELECT RAISE(ABORT, 'repair authorization uses are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_authorizations_no_delete
+BEFORE DELETE ON depeg_resolver_event_repair_authorizations
+BEGIN
+  SELECT RAISE(ABORT, 'repair authorizations are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_authorizations_no_update
+BEFORE UPDATE ON depeg_resolver_event_repair_authorizations
+BEGIN
+  SELECT RAISE(ABORT, 'repair authorizations are immutable; consume through the consumption ledger');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_first_publications_v2_no_delete
+BEFORE DELETE ON depeg_resolver_first_publications_v2
+BEGIN
+  SELECT RAISE(ABORT, 'first-publication memberships are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_first_publications_v2_no_update
+BEFORE UPDATE ON depeg_resolver_first_publications_v2
+BEGIN
+  SELECT RAISE(ABORT, 'first-publication memberships are append-only');
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_ddr_incident_link_sealed_repair_guard
@@ -3696,6 +4106,37 @@ CREATE TRIGGER IF NOT EXISTS trg_ddr_incident_links_no_update
 BEFORE UPDATE ON depeg_resolver_incident_event_links
 BEGIN
   SELECT RAISE(ABORT, 'incident event links are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_count_links_delete
+AFTER DELETE ON depeg_resolver_incident_event_links
+BEGIN
+  DELETE FROM cache WHERE key = 'depeg-events:counts:v1';
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_count_links_insert
+AFTER INSERT ON depeg_resolver_incident_event_links
+BEGIN
+  DELETE FROM cache WHERE key = 'depeg-events:counts:v1';
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_count_links_update
+AFTER UPDATE OF incident_key, event_id ON depeg_resolver_incident_event_links
+WHEN OLD.incident_key IS NOT NEW.incident_key OR OLD.event_id IS NOT NEW.event_id
+BEGIN
+  DELETE FROM cache WHERE key = 'depeg-events:counts:v1';
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_incident_lineage_no_delete
+BEFORE DELETE ON depeg_resolver_incident_lineage
+BEGIN
+  SELECT RAISE(ABORT, 'incident lineage is append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_incident_lineage_no_update
+BEFORE UPDATE ON depeg_resolver_incident_lineage
+BEGIN
+  SELECT RAISE(ABORT, 'incident lineage is append-only');
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_ddr_incident_policy_membership_no_delete
@@ -3836,6 +4277,28 @@ BEGIN
     );
 END;
 
+CREATE TRIGGER IF NOT EXISTS trg_depeg_count_incidents_delete
+AFTER DELETE ON depeg_resolver_incidents
+BEGIN
+  DELETE FROM cache WHERE key = 'depeg-events:counts:v1';
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_count_incidents_insert
+AFTER INSERT ON depeg_resolver_incidents
+BEGIN
+  DELETE FROM cache WHERE key = 'depeg-events:counts:v1';
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_depeg_count_incidents_update
+AFTER UPDATE OF incident_key, current_event_id, incident_state, superseded_by_incident_key
+ON depeg_resolver_incidents
+WHEN OLD.incident_key IS NOT NEW.incident_key OR OLD.current_event_id IS NOT NEW.current_event_id
+  OR OLD.incident_state IS NOT NEW.incident_state
+  OR OLD.superseded_by_incident_key IS NOT NEW.superseded_by_incident_key
+BEGIN
+  DELETE FROM cache WHERE key = 'depeg-events:counts:v1';
+END;
+
 CREATE TRIGGER IF NOT EXISTS trg_ddr_lock_opportunity_no_delete
 BEFORE DELETE ON depeg_resolver_lock_opportunity_audit
 BEGIN
@@ -3846,6 +4309,66 @@ CREATE TRIGGER IF NOT EXISTS trg_ddr_lock_opportunity_no_update
 BEFORE UPDATE ON depeg_resolver_lock_opportunity_audit
 BEGIN
   SELECT RAISE(ABORT, 'lock opportunity audit is append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_prediction_errata_assessment_guard
+BEFORE INSERT ON depeg_resolver_prediction_errata
+WHEN NOT EXISTS (
+  SELECT 1
+  FROM depeg_resolver_public_predictions p
+  WHERE p.id = NEW.public_prediction_id
+    AND p.assessment_id = NEW.assessment_id
+    AND p.incident_key = NEW.incident_key
+    AND p.event_id = NEW.event_id
+)
+BEGIN
+  SELECT RAISE(ABORT, 'errata must reference a matching sealed public prediction');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_prediction_errata_no_delete
+BEFORE DELETE ON depeg_resolver_prediction_errata
+BEGIN
+  SELECT RAISE(ABORT, 'prediction errata are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_prediction_errata_no_self_replacement
+BEFORE INSERT ON depeg_resolver_prediction_errata
+WHEN NEW.replacement_assessment_id IS NOT NULL
+  AND NEW.replacement_assessment_id = NEW.assessment_id
+BEGIN
+  SELECT RAISE(ABORT, 'replacement_assessment_id cannot self-reference');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_prediction_errata_no_update
+BEFORE UPDATE ON depeg_resolver_prediction_errata
+BEGIN
+  SELECT RAISE(ABORT, 'prediction errata are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_prediction_errata_replacement_guard
+BEFORE INSERT ON depeg_resolver_prediction_errata
+WHEN NEW.replacement_assessment_id IS NOT NULL
+  AND (
+    NEW.replacement_row_hash IS NULL
+    OR NOT EXISTS (
+      SELECT 1
+      FROM depeg_resolver_assessments a
+      WHERE a.id = NEW.replacement_assessment_id
+        AND a.checkpoint != 'latest'
+        AND json_valid(a.row_json)
+        AND (
+          a.checkpoint != 'public_prediction'
+          OR EXISTS (
+            SELECT 1
+            FROM depeg_resolver_public_predictions replacement
+            WHERE replacement.assessment_id = NEW.replacement_assessment_id
+              AND replacement.incident_key != NEW.incident_key
+          )
+        )
+    )
+  )
+BEGIN
+  SELECT RAISE(ABORT, 'replacement_assessment_id must reference immutable evidence or a different sealed incident and carry replacement_row_hash');
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_ddr_lock_state_no_delete
@@ -3932,80 +4455,6 @@ AND NOT (
 )
 BEGIN
   SELECT RAISE(ABORT, 'sealed lock-state may only transition through retry, final failure, or published');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_ddr_prediction_errata_assessment_guard
-BEFORE INSERT ON depeg_resolver_prediction_errata
-WHEN NOT EXISTS (
-  SELECT 1
-  FROM depeg_resolver_public_predictions p
-  WHERE p.id = NEW.public_prediction_id
-    AND p.assessment_id = NEW.assessment_id
-    AND p.incident_key = NEW.incident_key
-    AND p.event_id = NEW.event_id
-)
-BEGIN
-  SELECT RAISE(ABORT, 'errata must reference a matching sealed public prediction');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_ddr_prediction_errata_no_delete
-BEFORE DELETE ON depeg_resolver_prediction_errata
-BEGIN
-  SELECT RAISE(ABORT, 'prediction errata are append-only');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_ddr_prediction_errata_no_self_replacement
-BEFORE INSERT ON depeg_resolver_prediction_errata
-WHEN NEW.replacement_assessment_id IS NOT NULL
-  AND NEW.replacement_assessment_id = NEW.assessment_id
-BEGIN
-  SELECT RAISE(ABORT, 'replacement_assessment_id cannot self-reference');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_ddr_prediction_errata_no_update
-BEFORE UPDATE ON depeg_resolver_prediction_errata
-BEGIN
-  SELECT RAISE(ABORT, 'prediction errata are append-only');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_ddr_prediction_errata_replacement_guard
-BEFORE INSERT ON depeg_resolver_prediction_errata
-WHEN NEW.replacement_assessment_id IS NOT NULL
-  AND (
-    NEW.replacement_row_hash IS NULL
-    OR NOT EXISTS (
-      SELECT 1
-      FROM depeg_resolver_assessments a
-      WHERE a.id = NEW.replacement_assessment_id
-        AND a.checkpoint != 'latest'
-        AND json_valid(a.row_json)
-        AND (
-          a.checkpoint != 'public_prediction'
-          OR EXISTS (
-            SELECT 1
-            FROM depeg_resolver_public_predictions replacement
-            WHERE replacement.assessment_id = NEW.replacement_assessment_id
-              AND replacement.incident_key != NEW.incident_key
-          )
-        )
-    )
-  )
-BEGIN
-  SELECT RAISE(ABORT, 'replacement_assessment_id must reference immutable evidence or a different sealed incident and carry replacement_row_hash');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_ddr_public_prediction_no_delete
-BEFORE DELETE ON depeg_resolver_assessments
-WHEN OLD.checkpoint = 'public_prediction'
-BEGIN
-  SELECT RAISE(ABORT, 'public_prediction assessments are immutable');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_ddr_public_prediction_no_update
-BEFORE UPDATE ON depeg_resolver_assessments
-WHEN OLD.checkpoint = 'public_prediction' OR NEW.checkpoint = 'public_prediction'
-BEGIN
-  SELECT RAISE(ABORT, 'public_prediction assessments are immutable');
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_ddr_public_predictions_lock_policy_guard
@@ -4185,7 +4634,11 @@ WHEN NOT EXISTS (
     AND json_valid(a.factors_json)
     AND a.assessed_at = NEW.locked_at
     AND a.stablecoin_id = e.stablecoin_id
-    AND a.peg_currency = CASE WHEN e.peg_type LIKE 'pegged%' THEN substr(e.peg_type, 7) ELSE 'USD' END
+    AND CASE a.peg_currency WHEN 'REAL' THEN 'BRL' ELSE a.peg_currency END = CASE
+      WHEN e.peg_type = 'peggedREAL' THEN 'BRL'
+      WHEN e.peg_type LIKE 'pegged%' THEN substr(e.peg_type, 7)
+      ELSE 'USD'
+    END
     AND a.direction = e.direction
     AND a.started_at = e.started_at
     AND a.event_age_sec = NEW.event_age_at_lock_sec
@@ -4197,7 +4650,11 @@ WHEN NOT EXISTS (
     AND NEW.event_age_at_lock_sec = NEW.locked_at - e.started_at
     AND NEW.eligible_at = e.started_at + NEW.policy_delay_sec
     AND i.stablecoin_id = e.stablecoin_id
-    AND i.peg_currency = CASE WHEN e.peg_type LIKE 'pegged%' THEN substr(e.peg_type, 7) ELSE 'USD' END
+    AND CASE i.peg_currency WHEN 'REAL' THEN 'BRL' ELSE i.peg_currency END = CASE
+      WHEN e.peg_type = 'peggedREAL' THEN 'BRL'
+      WHEN e.peg_type LIKE 'pegged%' THEN substr(e.peg_type, 7)
+      ELSE 'USD'
+    END
     AND i.direction = e.direction
 )
 BEGIN
@@ -4219,6 +4676,18 @@ WHEN NOT EXISTS (
 )
 BEGIN
   SELECT RAISE(ABORT, 'sealed prediction assessment versions must match public prediction versions');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshot_errata_no_delete
+BEFORE DELETE ON depeg_resolver_publication_snapshot_errata
+BEGIN
+  SELECT RAISE(ABORT, 'publication snapshot errata are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshot_errata_no_update
+BEFORE UPDATE ON depeg_resolver_publication_snapshot_errata
+BEGIN
+  SELECT RAISE(ABORT, 'publication snapshot errata are append-only');
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_finalization_guard
@@ -4282,6 +4751,33 @@ CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_finalizations_no_update
 BEFORE UPDATE ON depeg_resolver_publication_snapshot_finalizations
 BEGIN
   SELECT RAISE(ABORT, 'publication snapshot finalizations are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshot_refs_no_delete
+BEFORE DELETE ON depeg_resolver_publication_snapshot_refs
+BEGIN
+  SELECT RAISE(ABORT, 'publication payload references are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshot_refs_no_update
+BEFORE UPDATE ON depeg_resolver_publication_snapshot_refs
+BEGIN
+  SELECT RAISE(ABORT, 'publication payload references are append-only');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshot_refs_sequence_unique
+BEFORE INSERT ON depeg_resolver_publication_snapshot_refs
+WHEN NEW.snapshot_kind = 'ddr_public'
+BEGIN
+  SELECT RAISE(ABORT, 'ddr publication snapshot_sequence is already claimed by another publication table')
+  WHERE EXISTS (
+    SELECT 1 FROM depeg_resolver_publication_snapshots
+    WHERE snapshot_kind = 'ddr_public' AND snapshot_sequence = NEW.snapshot_sequence
+  )
+  OR EXISTS (
+    SELECT 1 FROM depeg_resolver_publication_snapshots_v2
+    WHERE snapshot_kind = 'ddr_public' AND snapshot_sequence = NEW.snapshot_sequence
+  );
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_rows_declared_set_guard
@@ -4367,18 +4863,6 @@ BEGIN
   SELECT RAISE(ABORT, 'publication row must reference an existing publication snapshot');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshot_errata_no_delete
-BEFORE DELETE ON depeg_resolver_publication_snapshot_errata
-BEGIN
-  SELECT RAISE(ABORT, 'publication snapshot errata are append-only');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshot_errata_no_update
-BEFORE UPDATE ON depeg_resolver_publication_snapshot_errata
-BEGIN
-  SELECT RAISE(ABORT, 'publication snapshot errata are append-only');
-END;
-
 CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshots_no_delete
 BEFORE DELETE ON depeg_resolver_publication_snapshots
 BEGIN
@@ -4391,120 +4875,77 @@ BEGIN
   SELECT RAISE(ABORT, 'publication snapshots are append-only');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_authorization_uses_no_delete
-BEFORE DELETE ON depeg_resolver_event_repair_authorization_uses
+CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshots_sequence_unique
+BEFORE INSERT ON depeg_resolver_publication_snapshots
+WHEN NEW.snapshot_kind = 'ddr_public'
 BEGIN
-  SELECT RAISE(ABORT, 'repair authorization uses are append-only');
+  SELECT RAISE(ABORT, 'ddr publication snapshot_sequence is already claimed by another publication table')
+  WHERE EXISTS (
+    SELECT 1 FROM depeg_resolver_publication_snapshots_v2
+    WHERE snapshot_kind = 'ddr_public' AND snapshot_sequence = NEW.snapshot_sequence
+  )
+  OR EXISTS (
+    SELECT 1 FROM depeg_resolver_publication_snapshot_refs
+    WHERE snapshot_kind = 'ddr_public' AND snapshot_sequence = NEW.snapshot_sequence
+  );
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_authorization_uses_no_update
-BEFORE UPDATE ON depeg_resolver_event_repair_authorization_uses
+CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshots_v2_no_delete
+BEFORE DELETE ON depeg_resolver_publication_snapshots_v2
 BEGIN
-  SELECT RAISE(ABORT, 'repair authorization uses are append-only');
+  SELECT RAISE(ABORT, 'compressed publication snapshots are append-only');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_authorizations_no_delete
-BEFORE DELETE ON depeg_resolver_event_repair_authorizations
+CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshots_v2_no_update
+BEFORE UPDATE ON depeg_resolver_publication_snapshots_v2
 BEGIN
-  SELECT RAISE(ABORT, 'repair authorizations are immutable');
+  SELECT RAISE(ABORT, 'compressed publication snapshots are append-only');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_authorizations_no_update
-BEFORE UPDATE ON depeg_resolver_event_repair_authorizations
+CREATE TRIGGER IF NOT EXISTS trg_ddr_publication_snapshots_v2_sequence_unique
+BEFORE INSERT ON depeg_resolver_publication_snapshots_v2
+WHEN NEW.snapshot_kind = 'ddr_public'
 BEGIN
-  SELECT RAISE(ABORT, 'repair authorizations are immutable; consume through the consumption ledger');
+  SELECT RAISE(ABORT, 'ddr publication snapshot_sequence is already claimed by another publication table')
+  WHERE EXISTS (
+    SELECT 1 FROM depeg_resolver_publication_snapshots
+    WHERE snapshot_kind = 'ddr_public' AND snapshot_sequence = NEW.snapshot_sequence
+  )
+  OR EXISTS (
+    SELECT 1 FROM depeg_resolver_publication_snapshot_refs
+    WHERE snapshot_kind = 'ddr_public' AND snapshot_sequence = NEW.snapshot_sequence
+  );
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_consumptions_no_delete
-BEFORE DELETE ON depeg_resolver_event_repair_authorization_consumptions
+CREATE TRIGGER IF NOT EXISTS trg_dex_native_pointer_insert_complete
+BEFORE INSERT ON dex_native_publication_pointers
+WHEN NOT EXISTS (SELECT 1 FROM dex_native_generations g WHERE g.generation_id = NEW.generation_id
+  AND g.profile_id = NEW.profile_id AND g.quote_count =
+    (SELECT COUNT(*) FROM dex_native_generation_quotes q WHERE q.generation_id = g.generation_id))
+BEGIN SELECT RAISE(ABORT, 'native-generation-incomplete'); END;
+
+CREATE TRIGGER IF NOT EXISTS trg_dex_native_pointer_update_complete
+BEFORE UPDATE ON dex_native_publication_pointers
+WHEN NOT EXISTS (SELECT 1 FROM dex_native_generations g WHERE g.generation_id = NEW.generation_id
+  AND g.profile_id = NEW.profile_id AND g.quote_count =
+    (SELECT COUNT(*) FROM dex_native_generation_quotes q WHERE q.generation_id = g.generation_id))
+BEGIN SELECT RAISE(ABORT, 'native-generation-incomplete'); END;
+
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_epoch_dirty_hours_insert AFTER INSERT ON mint_burn_dirty_hours
 BEGIN
-  SELECT RAISE(ABORT, 'repair authorization consumptions are append-only');
+  INSERT INTO mint_burn_writer_epoch_hours (stablecoin_id, chain_id, hour_ts)
+    VALUES (NEW.stablecoin_id, NEW.chain_id, NEW.hour_ts)
+    ON CONFLICT(stablecoin_id, chain_id, hour_ts) DO UPDATE SET writer_epoch = NULL, revision = NULL;
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_ddr_repair_consumptions_no_update
-BEFORE UPDATE ON depeg_resolver_event_repair_authorization_consumptions
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_epoch_dirty_hours_update AFTER UPDATE ON mint_burn_dirty_hours
 BEGIN
-  SELECT RAISE(ABORT, 'repair authorization consumptions are append-only');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_depeg_events_close_reason_insert
-BEFORE INSERT ON depeg_events
-FOR EACH ROW
-WHEN NEW.close_reason IS NOT NULL
- AND NEW.close_reason NOT IN (
-   'recovered-primary',
-   'recovered-dex',
-   'recovered-native',
-   'coverage-lost-supply',
-   'superseded-direction',
-   'orphan-tracking-removed'
- )
-BEGIN
-  SELECT RAISE(ABORT, 'depeg_events.close_reason is invalid');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_depeg_events_close_reason_update
-BEFORE UPDATE OF close_reason ON depeg_events
-FOR EACH ROW
-WHEN NEW.close_reason IS NOT NULL
- AND NEW.close_reason NOT IN (
-   'recovered-primary',
-   'recovered-dex',
-   'recovered-native',
-   'coverage-lost-supply',
-   'superseded-direction',
-   'orphan-tracking-removed'
- )
-BEGIN
-  SELECT RAISE(ABORT, 'depeg_events.close_reason is invalid');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_depeg_events_direction_insert
-BEFORE INSERT ON depeg_events
-FOR EACH ROW
-WHEN NEW.direction NOT IN ('above', 'below')
-BEGIN
-  SELECT RAISE(ABORT, 'depeg_events.direction must be above|below');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_depeg_events_direction_update
-BEFORE UPDATE OF direction ON depeg_events
-FOR EACH ROW
-WHEN NEW.direction NOT IN ('above', 'below')
-BEGIN
-  SELECT RAISE(ABORT, 'depeg_events.direction must be above|below');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_depeg_events_source_insert
-BEFORE INSERT ON depeg_events
-FOR EACH ROW
-WHEN NEW.source NOT IN ('live', 'backfill')
-BEGIN
-  SELECT RAISE(ABORT, 'depeg_events.source must be live|backfill');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_depeg_events_source_update
-BEFORE UPDATE OF source ON depeg_events
-FOR EACH ROW
-WHEN NEW.source NOT IN ('live', 'backfill')
-BEGIN
-  SELECT RAISE(ABORT, 'depeg_events.source must be live|backfill');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_depeg_pending_direction_insert
-BEFORE INSERT ON depeg_pending
-FOR EACH ROW
-WHEN NEW.direction NOT IN ('above', 'below')
-BEGIN
-  SELECT RAISE(ABORT, 'depeg_pending.direction must be above|below');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_depeg_pending_direction_update
-BEFORE UPDATE OF direction ON depeg_pending
-FOR EACH ROW
-WHEN NEW.direction NOT IN ('above', 'below')
-BEGIN
-  SELECT RAISE(ABORT, 'depeg_pending.direction must be above|below');
+  INSERT INTO mint_burn_writer_epoch_hours (stablecoin_id, chain_id, hour_ts)
+    VALUES (OLD.stablecoin_id, OLD.chain_id, OLD.hour_ts)
+    ON CONFLICT(stablecoin_id, chain_id, hour_ts) DO UPDATE SET writer_epoch = NULL, revision = NULL;
+  INSERT INTO mint_burn_writer_epoch_hours (stablecoin_id, chain_id, hour_ts)
+    VALUES (NEW.stablecoin_id, NEW.chain_id, NEW.hour_ts)
+    ON CONFLICT(stablecoin_id, chain_id, hour_ts) DO UPDATE SET writer_epoch = NULL, revision = NULL;
 END;
 
 CREATE TRIGGER IF NOT EXISTS trg_mint_burn_events_amount_insert
@@ -4539,106 +4980,327 @@ BEGIN
   SELECT RAISE(ABORT, 'mint_burn_events.direction must be mint|burn');
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_tadl_assign_dead_letter_key
-AFTER INSERT ON telegram_alert_dead_letters
-WHEN NEW.dead_letter_key IS NULL
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_mezo_spoke_insert
+AFTER INSERT ON mint_burn_events
+WHEN NEW.stablecoin_id = 'meusd-mezo' AND NEW.chain_id = 'ethereum' AND NEW.flow_type IS NOT 'bridge_transfer'
 BEGIN
-  UPDATE telegram_alert_dead_letters
-     SET dead_letter_key = 'legacy:' || NEW.id
-   WHERE id = NEW.id
-     AND NEW.pending_id IS NULL;
+  UPDATE mint_burn_events SET flow_type = 'bridge_transfer' WHERE id = NEW.id;
+END;
 
-  UPDATE telegram_alert_dead_letters
-     SET dead_letter_key = 'pending:' || NEW.pending_id || ':delivery:0'
-   WHERE id = NEW.id
-     AND NEW.pending_id IS NOT NULL
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_mezo_spoke_update
+AFTER UPDATE OF flow_type ON mint_burn_events
+WHEN NEW.stablecoin_id = 'meusd-mezo' AND NEW.chain_id = 'ethereum' AND NEW.flow_type IS NOT 'bridge_transfer'
+BEGIN
+  UPDATE mint_burn_events SET flow_type = 'bridge_transfer' WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_receipt_flow_exclusion
+AFTER UPDATE OF flow_type ON mint_burn_events
+WHEN NEW.receipt_flow_exclusion IN ('bridge_transfer', 'protocol_internal')
+  AND NEW.flow_type IS NOT NEW.receipt_flow_exclusion
+BEGIN
+  UPDATE mint_burn_events SET flow_type = NEW.receipt_flow_exclusion WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_receipt_review
+AFTER UPDATE OF burn_type, burn_review_reason ON mint_burn_events
+WHEN NEW.receipt_flow_exclusion IN ('ousd-trustee-fee-context-unavailable', 'ousd-trustee-fee-unproven')
+  AND (NEW.burn_type IS NOT 'review_required' OR NEW.burn_review_reason IS NOT NEW.receipt_flow_exclusion)
+BEGIN
+  UPDATE mint_burn_events SET burn_type = 'review_required', burn_review_reason = NEW.receipt_flow_exclusion
+    WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_usdz_receipt_review
+AFTER UPDATE OF burn_type, burn_review_reason ON mint_burn_events
+WHEN NEW.usdz_receipt_review IS NOT NULL
+  AND (NEW.burn_type IS NOT 'review_required' OR NEW.burn_review_reason IS NOT NEW.usdz_receipt_review)
+BEGIN
+  UPDATE mint_burn_events SET burn_type = 'review_required', burn_review_reason = NEW.usdz_receipt_review
+    WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_epoch_hourly_delete AFTER DELETE ON mint_burn_hourly
+BEGIN
+  INSERT INTO mint_burn_writer_epoch_hours (stablecoin_id, chain_id, hour_ts)
+    VALUES (OLD.stablecoin_id, OLD.chain_id, OLD.hour_ts)
+    ON CONFLICT(stablecoin_id, chain_id, hour_ts) DO UPDATE SET writer_epoch = NULL, revision = NULL;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_epoch_hourly_insert AFTER INSERT ON mint_burn_hourly
+BEGIN
+  INSERT INTO mint_burn_writer_epoch_hours (stablecoin_id, chain_id, hour_ts)
+    VALUES (NEW.stablecoin_id, NEW.chain_id, NEW.hour_ts)
+    ON CONFLICT(stablecoin_id, chain_id, hour_ts) DO UPDATE SET writer_epoch = NULL, revision = NULL;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_epoch_hourly_update AFTER UPDATE ON mint_burn_hourly
+BEGIN
+  INSERT INTO mint_burn_writer_epoch_hours (stablecoin_id, chain_id, hour_ts)
+    VALUES (OLD.stablecoin_id, OLD.chain_id, OLD.hour_ts)
+    ON CONFLICT(stablecoin_id, chain_id, hour_ts) DO UPDATE SET writer_epoch = NULL, revision = NULL;
+  INSERT INTO mint_burn_writer_epoch_hours (stablecoin_id, chain_id, hour_ts)
+    VALUES (NEW.stablecoin_id, NEW.chain_id, NEW.hour_ts)
+    ON CONFLICT(stablecoin_id, chain_id, hour_ts) DO UPDATE SET writer_epoch = NULL, revision = NULL;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_mint_burn_mezo_spoke_policy
+AFTER UPDATE OF disabled_keys ON mint_burn_publication_policy
+WHEN CASE WHEN json_valid(OLD.disabled_keys) THEN json_extract(OLD.disabled_keys, '$[#-1]') END = 'migration:0315'
+  AND json_extract(NEW.disabled_keys, '$[#-1]') IS NOT 'migration:0315'
+BEGIN
+  UPDATE mint_burn_publication_policy
+  SET disabled_keys = json_insert(NEW.disabled_keys, '$[#]', json_extract(OLD.disabled_keys, '$[#-2]'),
+    '$[#]', 'migration:0315')
+  WHERE id = NEW.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_stress_signal_history_observed_at_rollback_guard
+AFTER UPDATE OF score, band, signals_json ON stress_signal_history
+WHEN NEW.observed_at IS OLD.observed_at
+  AND OLD.observed_at IS NOT NULL
+  AND (NEW.score IS NOT OLD.score OR NEW.band IS NOT OLD.band OR NEW.signals_json IS NOT OLD.signals_json)
+BEGIN
+  UPDATE stress_signal_history SET observed_at = NULL
+  WHERE stablecoin_id = NEW.stablecoin_id AND snapshot_date = NEW.snapshot_date;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_supply_history_guard_legacy_snapshot
+AFTER INSERT ON supply_history
+WHEN NEW.circulating_native IS NULL
+  AND CASE WHEN json_valid(NEW.supply_provenance)
+    THEN json_type(NEW.supply_provenance, '$.nativeQuantityUnavailable') IS NULL
+    ELSE 0 END
+BEGIN
+  UPDATE supply_history
+  SET price = NULL, price_observed_at = NULL,
+      supply_provenance = CASE WHEN NEW.price IS NULL THEN
+        json_set(NEW.supply_provenance, '$.nativeQuantityUnavailable', json('true'))
+      ELSE json_set(NEW.supply_provenance, '$.nativeQuantityUnavailable', json('true'),
+        '$.marketQuote', json_object('price', NEW.price, 'observedAt', NEW.price_observed_at)) END
+  WHERE stablecoin_id = NEW.stablecoin_id AND snapshot_date = NEW.snapshot_date
+    AND EXISTS (
+      SELECT 1 FROM cache, json_each(CASE WHEN json_valid(cache.value) THEN cache.value END, '$.peggedAssets') AS asset
+      WHERE cache.key = 'stablecoins'
+        AND cache.updated_at BETWEEN NEW.snapshot_date - 1800 AND NEW.snapshot_date + 86399
+        AND asset.type = 'object'
+        AND json_extract(asset.value, '$.id') = NEW.stablecoin_id
+        AND json_extract(asset.value, '$.supplySource') IS json_extract(NEW.supply_provenance, '$.supplySource')
+        AND json_extract(asset.value, '$.supplyObservedAt') IS json_extract(NEW.supply_provenance, '$.supplyObservedAt')
+        AND (json_type(asset.value, '$.circulatingNative') = 'null'
+          OR (json_type(asset.value, '$.circulatingNative') IN ('real', 'integer')
+            AND (NEW.price IS NULL OR NEW.circulating_usd / NEW.price <> json_extract(asset.value, '$.circulatingNative'))))
+    );
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_supply_history_guard_measured_conversion
+BEFORE UPDATE OF price ON supply_history
+WHEN OLD.price IS NULL AND NEW.price IS NOT NULL AND OLD.circulating_native IS NOT NULL
+  AND (OLD.circulating_usd / NEW.price IS NOT OLD.circulating_native
+    OR CASE WHEN json_valid(OLD.supply_provenance)
+      THEN json_extract(OLD.supply_provenance, '$.marketQuote.price') IS NOT NULL END)
+BEGIN
+  SELECT RAISE(IGNORE);
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_supply_history_guard_native_unavailable
+BEFORE UPDATE OF price ON supply_history
+WHEN OLD.price IS NULL AND NEW.price IS NOT NULL
+  AND CASE WHEN json_valid(OLD.supply_provenance)
+    THEN json_type(OLD.supply_provenance, '$.nativeQuantityUnavailable') = 'true'
+    ELSE 0 END
+BEGIN
+  SELECT RAISE(IGNORE);
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_telegram_watcher_preset_delete
+AFTER DELETE ON telegram_preset_subscriptions
+BEGIN
+  UPDATE telegram_subscribers
+     SET global_alert_dews = global_alert_dews
+   WHERE chat_id = OLD.chat_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_telegram_watcher_preset_insert
+AFTER INSERT ON telegram_preset_subscriptions
+BEGIN
+  UPDATE telegram_subscribers
+     SET global_alert_dews = global_alert_dews
+   WHERE chat_id = NEW.chat_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_telegram_watcher_preset_update
+AFTER UPDATE OF alert_dews, alert_depeg, alert_safety ON telegram_preset_subscriptions
+BEGIN
+  UPDATE telegram_subscribers
+     SET global_alert_dews = global_alert_dews
+   WHERE chat_id = NEW.chat_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_telegram_reference_alert_plan_closed AFTER UPDATE OF state ON telegram_reference_alert_plans
+WHEN NEW.state IN ('ready', 'cancelled') BEGIN
+  INSERT INTO telegram_jobs (job_id, kind, payload_json, state, cursor, planned_count, created_at, expires_at, completed_at, error)
+  VALUES (NEW.job_id, NEW.kind, NEW.payload_json, NEW.state, NEW.cursor, NEW.planned_count, NEW.created_at, NEW.expires_at, NEW.completed_at, NEW.error);
+  DELETE FROM telegram_reference_alert_plans WHERE job_id = NEW.job_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_telegram_watcher_subscriber_delete
+BEFORE DELETE ON telegram_subscribers
+WHEN OLD.watcher_active = 1
+BEGIN
+  INSERT INTO telegram_watcher_lifecycle_events_daily (day, unsubscribe_events, updated_at)
+  SELECT date('now'), 1, unixepoch()
+   WHERE NOT EXISTS (
+     SELECT 1 FROM cache
+      WHERE key = 'telegram:watcher-migration-suppress:' || OLD.chat_id
+   )
+  ON CONFLICT(day) DO UPDATE SET
+    unsubscribe_events = unsubscribe_events + 1,
+    updated_at = excluded.updated_at;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_telegram_watcher_subscriber_insert
+AFTER INSERT ON telegram_subscribers
+WHEN NEW.global_alert_dews = 1 OR NEW.global_alert_depeg = 1 OR NEW.global_alert_safety = 1
+  OR NEW.global_alert_launch = 1 OR NEW.global_alert_reserve = 1 OR NEW.global_alert_freeze = 1
+BEGIN
+  INSERT INTO telegram_watcher_lifecycle_events_daily (day, subscribe_events, updated_at)
+  SELECT date('now'), 1, unixepoch()
+   WHERE NOT EXISTS (
+     SELECT 1 FROM cache
+      WHERE key = 'telegram:watcher-migration-suppress:' || NEW.chat_id
+   )
+  ON CONFLICT(day) DO UPDATE SET
+    subscribe_events = subscribe_events + 1,
+    updated_at = excluded.updated_at;
+  UPDATE telegram_subscribers
+     SET watcher_active = 1, watcher_ever_active = 1
+   WHERE chat_id = NEW.chat_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_telegram_watcher_subscriber_update
+AFTER UPDATE OF global_alert_dews, global_alert_depeg, global_alert_safety,
+  global_alert_launch, global_alert_reserve, global_alert_freeze ON telegram_subscribers
+BEGIN
+  INSERT INTO telegram_watcher_lifecycle_events_daily (
+    day, subscribe_events, unsubscribe_events, reactivate_events, updated_at
+  )
+  SELECT date('now'),
+         CASE WHEN active = 1 AND watcher_ever_active = 0 THEN 1 ELSE 0 END,
+         CASE WHEN active = 0 THEN 1 ELSE 0 END,
+         CASE WHEN active = 1 AND watcher_ever_active = 1 THEN 1 ELSE 0 END,
+         unixepoch()
+    FROM (
+      SELECT watcher_active, watcher_ever_active,
+             CASE WHEN
+               global_alert_dews = 1 OR global_alert_depeg = 1 OR global_alert_safety = 1
+               OR global_alert_launch = 1 OR global_alert_reserve = 1 OR global_alert_freeze = 1
+               OR EXISTS (SELECT 1 FROM telegram_subscriptions sub WHERE sub.chat_id = NEW.chat_id
+                 AND (sub.alert_dews = 1 OR sub.alert_depeg = 1 OR sub.alert_safety = 1
+                   OR sub.alert_launch = 1 OR sub.alert_reserve = 1 OR sub.alert_freeze = 1))
+               OR EXISTS (SELECT 1 FROM telegram_preset_subscriptions preset WHERE preset.chat_id = NEW.chat_id
+                 AND (preset.alert_dews = 1 OR preset.alert_depeg = 1 OR preset.alert_safety = 1))
+             THEN 1 ELSE 0 END AS active
+        FROM telegram_subscribers WHERE chat_id = NEW.chat_id
+    )
+   WHERE active <> watcher_active
      AND NOT EXISTS (
-       SELECT 1
-         FROM telegram_alert_dead_letters existing
-        WHERE existing.id <> NEW.id
-          AND existing.dead_letter_key = 'pending:' || NEW.pending_id || ':delivery:0'
-     );
-
-  UPDATE telegram_alert_dead_letters
-     SET dead_letter_key = 'legacy-duplicate:' || NEW.id
-   WHERE id = NEW.id
-     AND dead_letter_key IS NULL;
+       SELECT 1 FROM cache
+        WHERE key = 'telegram:watcher-migration-suppress:' || NEW.chat_id
+     )
+  ON CONFLICT(day) DO UPDATE SET
+    subscribe_events = subscribe_events + excluded.subscribe_events,
+    unsubscribe_events = unsubscribe_events + excluded.unsubscribe_events,
+    reactivate_events = reactivate_events + excluded.reactivate_events,
+    updated_at = excluded.updated_at;
+  UPDATE telegram_subscribers
+     SET watcher_active = CASE WHEN
+       global_alert_dews = 1 OR global_alert_depeg = 1 OR global_alert_safety = 1
+       OR global_alert_launch = 1 OR global_alert_reserve = 1 OR global_alert_freeze = 1
+       OR EXISTS (SELECT 1 FROM telegram_subscriptions sub WHERE sub.chat_id = NEW.chat_id
+         AND (sub.alert_dews = 1 OR sub.alert_depeg = 1 OR sub.alert_safety = 1
+           OR sub.alert_launch = 1 OR sub.alert_reserve = 1 OR sub.alert_freeze = 1))
+       OR EXISTS (SELECT 1 FROM telegram_preset_subscriptions preset WHERE preset.chat_id = NEW.chat_id
+         AND (preset.alert_dews = 1 OR preset.alert_depeg = 1 OR preset.alert_safety = 1))
+     THEN 1 ELSE 0 END,
+         watcher_ever_active = MAX(watcher_ever_active, watcher_active)
+   WHERE chat_id = NEW.chat_id;
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_tajt_source_generation_guard
-BEFORE INSERT ON telegram_alert_job_targets
-WHEN NEW.plan_generation IS NOT NULL AND NOT EXISTS (
-  SELECT 1 FROM telegram_alert_source_events source
-   WHERE source.source_event_id = NEW.source_event_id
-     AND source.target_plan_generation = NEW.plan_generation
-     AND source.target_plan_state IN ('planning', 'materializing')
-     AND source.expires_at > NEW.created_at
-)
+CREATE TRIGGER IF NOT EXISTS trg_telegram_watcher_subscription_delete
+AFTER DELETE ON telegram_subscriptions
 BEGIN
-  SELECT RAISE(ABORT, 'telegram target source is not materializable');
+  UPDATE telegram_subscribers
+     SET global_alert_dews = global_alert_dews
+   WHERE chat_id = OLD.chat_id;
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_taps_source_generation_guard
-BEFORE INSERT ON telegram_alert_planning_subscribers
-WHEN NOT EXISTS (
-  SELECT 1 FROM telegram_alert_source_events source
-   WHERE source.source_event_id = NEW.source_event_id
-     AND source.target_plan_generation = NEW.plan_generation
-     AND source.target_plan_state = 'capturing'
-     AND source.expires_at > NEW.captured_at
-)
+CREATE TRIGGER IF NOT EXISTS trg_telegram_watcher_subscription_insert
+AFTER INSERT ON telegram_subscriptions
 BEGIN
-  SELECT RAISE(ABORT, 'telegram planning subscriber source is not capturable');
+  UPDATE telegram_subscribers
+     SET global_alert_dews = global_alert_dews
+   WHERE chat_id = NEW.chat_id;
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_tatp_source_generation_guard
-BEFORE INSERT ON telegram_alert_target_plans
-WHEN NOT EXISTS (
-  SELECT 1 FROM telegram_alert_source_events source
-   WHERE source.source_event_id = NEW.source_event_id
-     AND source.target_plan_generation = NEW.plan_generation
-     AND source.target_plan_state IN ('planning', 'materializing')
-     AND source.expires_at > NEW.created_at
-)
+CREATE TRIGGER IF NOT EXISTS trg_telegram_watcher_subscription_update
+AFTER UPDATE OF alert_dews, alert_depeg, alert_safety, alert_launch, alert_reserve, alert_freeze ON telegram_subscriptions
 BEGIN
-  SELECT RAISE(ABORT, 'telegram target plan source is not materializable');
+  UPDATE telegram_subscribers
+     SET global_alert_dews = global_alert_dews
+   WHERE chat_id = NEW.chat_id;
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_telegram_webhook_operation_mutation_applied
-AFTER INSERT ON telegram_webhook_operation_mutations
+CREATE TRIGGER IF NOT EXISTS trg_producer_retained_counts_delete
+AFTER DELETE ON worker_producer_history
 BEGIN
-  UPDATE telegram_processed_updates
-     SET mutation_applied_at = NEW.applied_at
-   WHERE update_id = NEW.update_id
-     AND claim_generation = NEW.claim_generation;
+  UPDATE worker_producer_retained_counts
+     SET invocation_count = invocation_count - 1,
+         productive_count = productive_count - OLD.productive
+   WHERE schedule_key = OLD.schedule_key AND job = OLD.job
+     AND producer_path = OLD.producer_path AND producer_kind = OLD.producer_kind;
 END;
 
-CREATE TRIGGER IF NOT EXISTS trg_telegram_webhook_operation_mutation_guard
-BEFORE INSERT ON telegram_webhook_operation_mutations
-WHEN NOT EXISTS (
-  SELECT 1
-    FROM telegram_processed_updates
-   WHERE update_id = NEW.update_id
-     AND status = 'processing'
-     AND effect_state = 'planned'
-     AND intent_mutates = 1
-     AND claim_generation = NEW.claim_generation
-)
+CREATE TRIGGER IF NOT EXISTS trg_producer_retained_counts_identity
+AFTER UPDATE OF schedule_key, job, producer_path, producer_kind ON worker_producer_history
+WHEN OLD.schedule_key != NEW.schedule_key OR OLD.job != NEW.job
+ OR OLD.producer_path != NEW.producer_path OR OLD.producer_kind != NEW.producer_kind
 BEGIN
-  SELECT RAISE(ABORT, 'invalid telegram webhook mutation claim');
+  UPDATE worker_producer_retained_counts
+     SET invocation_count = invocation_count - 1,
+         productive_count = productive_count - OLD.productive
+   WHERE schedule_key = OLD.schedule_key AND job = OLD.job
+     AND producer_path = OLD.producer_path AND producer_kind = OLD.producer_kind;
+  INSERT INTO worker_producer_retained_counts (
+    schedule_key, job, producer_path, producer_kind, invocation_count, productive_count
+  ) VALUES (NEW.schedule_key, NEW.job, NEW.producer_path, NEW.producer_kind, 1, NEW.productive)
+  ON CONFLICT(schedule_key, job, producer_path, producer_kind) DO UPDATE SET
+    invocation_count = invocation_count + 1,
+    productive_count = productive_count + NEW.productive;
 END;
 
-CREATE VIEW IF NOT EXISTS depeg_events_with_provenance AS
-SELECT
-  e.*,
-  p.public_json AS provenance_json,
-  p.confidence_tier AS provenance_confidence_tier,
-  p.audit_verdict AS provenance_audit_verdict,
-  p.replay_run_id AS provenance_replay_run_id,
-  p.replay_version AS provenance_replay_version
-FROM depeg_events e
-LEFT JOIN depeg_event_provenance p ON p.event_id = e.id;
+CREATE TRIGGER IF NOT EXISTS trg_producer_retained_counts_insert
+AFTER INSERT ON worker_producer_history
+BEGIN
+  INSERT INTO worker_producer_retained_counts (
+    schedule_key, job, producer_path, producer_kind, invocation_count, productive_count
+  ) VALUES (NEW.schedule_key, NEW.job, NEW.producer_path, NEW.producer_kind, 1, NEW.productive)
+  ON CONFLICT(schedule_key, job, producer_path, producer_kind) DO UPDATE SET
+    invocation_count = invocation_count + 1,
+    productive_count = productive_count + NEW.productive;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_producer_retained_counts_productivity
+AFTER UPDATE OF productive ON worker_producer_history
+WHEN OLD.schedule_key = NEW.schedule_key AND OLD.job = NEW.job
+ AND OLD.producer_path = NEW.producer_path AND OLD.producer_kind = NEW.producer_kind
+ AND OLD.productive != NEW.productive
+BEGIN
+  UPDATE worker_producer_retained_counts
+     SET productive_count = productive_count + NEW.productive - OLD.productive
+   WHERE schedule_key = NEW.schedule_key AND job = NEW.job
+     AND producer_path = NEW.producer_path AND producer_kind = NEW.producer_kind;
+END;
 
 -- Required fresh-database seed rows from the original replay.
 INSERT OR IGNORE INTO blacklist_sync_state VALUES('gnosis-0x0a06c8354a6cc1a07549a38701eac205942e3ac6',33257602,'evm_block',33257602,0,NULL,NULL,NULL,NULL,0,0,NULL,NULL,NULL);
-INSERT OR IGNORE INTO telegram_transport_circuit VALUES(1,'closed',0,NULL,NULL,0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,0);
