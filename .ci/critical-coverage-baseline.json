@@ -181,6 +181,7 @@
     "worker/src/cron/sync-stablecoins/publication.ts": 95.2,
     "worker/src/cron/sync-stablecoins/runtime.ts": 82.4,
     "worker/src/cron/sync-stablecoins/shared.ts": 97.6,
+    "worker/src/cron/sync-stablecoins/single-source-price-checks.ts": 94.2,
     "worker/src/cron/sync-stablecoins/stages.ts": 97,
     "worker/src/cron/sync-stablecoins/supplemental-assets.ts": 91.7,
     "worker/src/cron/sync-stablecoins/supplemental-assets/fiat-cg.ts": 98.4,
