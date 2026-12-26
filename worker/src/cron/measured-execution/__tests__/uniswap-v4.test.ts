@@ -7,16 +7,16 @@ import {
   parseAbiParameters,
 } from "viem/utils";
 
+import * as v4 from "../uniswap-v4";
+import { probePriceRoutes } from "../price-probes";
+
 const rpcMocks = vi.hoisted(() => ({
+  fetchEvmBlockHeaderAtTag: vi.fn(), fetchEvmBlockHeader: vi.fn(), fetchEvmCallHexAtBlock: vi.fn(),
   fetchEvmCodeStatusAtBlock: vi.fn(),
   fetchEvmMulticall3Aggregate3AtBlock: vi.fn(),
 }));
 
-vi.mock("../../../lib/evm-rpc", () => ({
-  fetchEvmCodeStatusAtBlock: rpcMocks.fetchEvmCodeStatusAtBlock,
-  fetchEvmMulticall3Aggregate3AtBlock:
-    rpcMocks.fetchEvmMulticall3Aggregate3AtBlock,
-}));
+vi.mock("../../../lib/evm-rpc", () => rpcMocks);
 
 import { buildDexMeasuredExecutionTargetId, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import {
@@ -283,31 +283,15 @@ describe("hook-free Uniswap V4 measured execution", () => {
 
   it("builds only a reviewed exact hook-free PoolKey target", () => {
     const measuredTarget = target();
-    expect(measuredTarget).toMatchObject({
-      adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID,
-      protocol: "uniswap-v4",
-      chain: "ethereum",
-      poolId: `ethereum:${POOL_ID}`,
-      poolTokenAddresses: [USDC, USDT],
-      feePips: 100,
-      tickSpacing: 1,
+    const identity = {
+      adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID, protocol: "uniswap-v4", chain: "ethereum",
+      poolId: `ethereum:${POOL_ID}`, poolTokenAddresses: [USDC, USDT], feePips: 100, tickSpacing: 1,
       hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
-    });
-    expect(measuredTarget.targetId).toBe(
-      buildDexMeasuredExecutionTargetId({
-        adapterProfileId: UNISWAP_V4_ADAPTER_PROFILE_ID,
-        stablecoinId: "usdc-circle",
-        chain: "ethereum",
-        protocol: "uniswap-v4",
-        poolId: `ethereum:${POOL_ID}`,
-        tokenInAddress: USDC,
-        tokenOutAddress: USDT,
-        poolTokenAddresses: [USDC, USDT],
-        feePips: 100,
-        tickSpacing: 1,
-        hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
-      }),
-    );
+    };
+    expect(measuredTarget).toMatchObject(identity);
+    expect(measuredTarget.targetId).toBe(buildDexMeasuredExecutionTargetId({
+      ...identity, stablecoinId: "usdc-circle", tokenInAddress: USDC, tokenOutAddress: USDT,
+    }));
 
     expect(
       buildUniswapV4MeasuredExecutionTarget({
@@ -421,40 +405,27 @@ describe("hook-free Uniswap V4 measured execution", () => {
   });
 
   it("bounds both swap directions from sqrtPriceX96", () => {
-    // sqrtPriceX96 = 2 * 2^96 encodes 4 token1 raw units per token0 raw unit.
-    const sqrtPriceX96 = 2n * 2n ** 96n;
-    expect(
-      computeUniswapV4SpotBoundAmountOut({
-        amountInRaw: 1_000_000n,
-        sqrtPriceX96,
-        lpFeePips: 0,
-        zeroForOne: true,
-      }),
-    ).toBe(4_000_000n);
-    expect(
-      computeUniswapV4SpotBoundAmountOut({
-        amountInRaw: 1_000_000n,
-        sqrtPriceX96,
-        lpFeePips: 0,
-        zeroForOne: false,
-      }),
-    ).toBe(250_000n);
-    expect(
-      computeUniswapV4SpotBoundAmountOut({
-        amountInRaw: 1_000_000n,
-        sqrtPriceX96,
-        lpFeePips: 3_000,
-        zeroForOne: true,
-      }),
-    ).toBe(3_988_000n);
-    expect(
-      computeUniswapV4SpotBoundAmountOut({
-        amountInRaw: 1_000_000n,
-        sqrtPriceX96: 0n,
-        lpFeePips: 0,
-        zeroForOne: true,
-      }),
-    ).toBeNull();
+    const spot = { amountInRaw: 1_000_000n, sqrtPriceX96: 2n ** 97n, lpFeePips: 0, zeroForOne: true };
+    expect(computeUniswapV4SpotBoundAmountOut(spot)).toBe(4_000_000n);
+    expect(computeUniswapV4SpotBoundAmountOut({ ...spot, zeroForOne: false })).toBe(250_000n);
+    expect(computeUniswapV4SpotBoundAmountOut({ ...spot, lpFeePips: 3_000 })).toBe(3_988_000n);
+    expect(computeUniswapV4SpotBoundAmountOut({ ...spot, sqrtPriceX96: 0n })).toBeNull();
+  });
+
+  it("checks the spot bound at both price probe sizes", async () => {
+    const head = { number: BLOCK, hash: pinnedBlock().blockHash, timestamp: Math.floor(Date.now() / 1000) };
+    rpcMocks.fetchEvmBlockHeaderAtTag.mockResolvedValue(head);
+    rpcMocks.fetchEvmBlockHeader.mockResolvedValue(head);
+    const deployment = ethereumDeployment();
+    const verify = vi.spyOn(v4, "verifyUniswapV4Deployment").mockResolvedValue({ ok: true,
+      codeHash: deployment.expectedCodeHash, runtimeEvidence: v4RuntimeEvidence(deployment, "0x12", "0x34") });
+    for (const breach of [0n, 1_000_000_000n, 10_000_000_000n]) {
+      await runV4ProofScenario({ amountOutRaw: (n) => n * 9999n / 10000n + (n === breach ? 1n : 0n) });
+      const result = await probePriceRoutes({ targets: [target()], chainRpcs: new Map(), maxRequests: 8,
+        deadlineMs: Date.now() + 5000, signal: new AbortController().signal });
+      expect(result.quotes).toHaveLength(breach ? 0 : 1);
+    }
+    verify.mockRestore();
   });
 
   it("accepts V4 quote-shaped revert payloads as zero-execution proof points", async () => {
@@ -530,9 +501,7 @@ describe("hook-free Uniswap V4 measured execution", () => {
                 : liquidityReturnData,
             })),
     );
-    const poolManagerCallData = "0x1234" as const;
-    const poolManagerReturnData = "0x5678" as const;
-    const runtimeEvidence = v4RuntimeEvidence(deployment, poolManagerCallData, poolManagerReturnData);
+    const runtimeEvidence = v4RuntimeEvidence(deployment, "0x1234", "0x5678");
 
     const outcomes = await resolveUniswapV4PoolBindings({
       ...pinnedBlock(),

@@ -6,6 +6,7 @@ vi.mock("../../../lib/rpc-provider-budget", () => ({ recordDwellirCredits }));
 
 import { buildChainRpcs } from "../../../lib/chain-registry";
 import { fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock } from "../../../lib/evm-rpc";
+import { probePriceRoutes } from "../price-probes";
 import { quoteQuoterV2Requests } from "../quoter-v2";
 import { createDexMeasuredExecutionRpcBudget } from "../profiles";
 import { makeV3Target } from "./measured-execution.test-support";
@@ -87,6 +88,15 @@ describe("Quoter V2 execution-budget failover", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("charges price probe header failover to the shared cap", async () => {
+    const { chainRpcs } = setup();
+    fetchMock.mockImplementation(async () => rpcResponse({ error: OOG }));
+    const result = await probePriceRoutes({ targets: [makeV3Target({ chain: "polygon" })], chainRpcs,
+      signal: new AbortController().signal, deadlineMs: Date.now() + 5000, maxRequests: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ quotes: [], requestsUsed: 1, rejections: { "request-budget-exhausted": 1 } });
   });
 
   it("splits first-provider OOG immediately with unchanged quote results and exact metering", async () => {
