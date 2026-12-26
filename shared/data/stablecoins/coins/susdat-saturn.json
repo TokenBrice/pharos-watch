@@ -143,7 +143,7 @@
   "custodyModel": "unknown",
   "governanceQuality": "wrapper",
   "yieldConfig": {
-    "yieldSource": "STRCon/Strategy preferred-credit dividends recognized in Saturn vault NAV",
+    "yieldSource": "Saturn vault NAV (300 bps exit fee in Elevated mode)",
     "yieldType": "nav-appreciation"
   },
   "notices": [

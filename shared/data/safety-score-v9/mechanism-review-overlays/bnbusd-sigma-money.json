@@ -19,16 +19,18 @@
           "url": "https://sourcify.dev/server/v2/contract/56/0x4429ee0c38b8cbc9c1d6d8bab5751618b0751998?fields=sources"
         }
       ],
-      "notes": "Ratio-only entry. At BSC block 141201888 (2026-12-24T10:37:35Z, hash 0xf490d36a83328f05d4e8111bc963efe7830731fb56da539ed377ec640004d31b), two RPC providers agreed on 294,963.633654 bnbUSD of supply, 228,776.833848 USDT held by the bnbUSD token, and 1.461062 WBNB and 5.446789 SY-clisBNB in PoolManager. At DefiLlama BSC prices (USDT 0.999226, WBNB 461.30, SY-clisBNB 478.14) that is 231,877.99 USD of collateral, or 78.61% of supply. The previous reading, at block 140934308 on 2026-12-23, was 81.48%: since then supply rose by 5,249.82 bnbUSD while SY-clisBNB collateral fell from 14.445701 to 5.446789. The six component qualities have not been reviewed and stay unavailable.",
+      "notes": "Ratio-only entry. At BSC block 141201888 (2026-12-24T10:37:35Z, hash 0xf490d36a83328f05d4e8111bc963efe7830731fb56da539ed377ec640004d31b), two RPC providers agreed on 294,963.633654 bnbUSD of supply, 228,776.833848 USDT held by the bnbUSD token, and 1.461062 WBNB and 5.446789 SY-clisBNB in PoolManager. At DefiLlama BSC prices (USDT 0.999226, WBNB 461.30, SY-clisBNB 478.14) that is 231,877.99 USD of collateral, or 78.61% of supply. The previous reading, at block 140934308 on 2026-12-23, was 81.48%: since then supply rose by 5,249.82 bnbUSD while SY-clisBNB collateral fell from 14.445701 to 5.446789. The six component qualities have not been reviewed and stay unavailable. 2026-12-25 re-read at BSC block 141462219 (2026-12-25T19:11:11Z): 228,776.83 USDT plus 1.461062 WBNB and 5.446789 SY-clisBNB ($231,968.03 at DefiLlama BSC prices) against 294,963.63 bnbUSD totalSupply gives collateralizationRatio 0.786429 ($62,995.60 uncovered shortfall). Operator-approved benign monotonicity waiver (S3-D2 Option A, 2026-12-25): measured CR 78.61% -> 78.64% ticks unrounded pre-cap 45.68 -> 45.69 (headline stays 46 D).",
       "metrics": {
-        "collateralizationRatio": 0.786124,
+        "collateralizationRatio": 0.786429,
         "liquidationCapacityRatio": null
       },
+      "metricsMeasuredAt": "2026-12-25",
       "collateralizationMeasurement": {
-        "measurementId": "bnbusd-sigma-money:bsc:141201888",
-        "ratio": 0.786124,
-        "rationale": "The bnbUSD token's USDT reserve and all PoolManager collateral at BSC block 141201888 were worth 231877.99 USD against 294963.633654 bnbUSD of supply, leaving 63085.64 USD uncovered.",
-        "sourceUrl": "https://bscscan.com/address/0x5519a479da8ce3af7f373c16f14870bbeafda265#readProxyContract"
+        "measurementId": "bnbusd-sigma-money:bsc:141462219",
+        "ratio": 0.786429,
+        "rationale": "The bnbUSD token's USDT reserve (228,776.83 USDT) and all PoolManager collateral (1.461062 WBNB, 5.446789 SY-clisBNB) at BSC block 141462219 (2026-12-25T19:11:11Z) were worth $231,968.03 against 294,963.633654 bnbUSD of supply (ratio 0.786429), leaving $62,995.60 uncovered.",
+        "sourceUrl": "https://bscscan.com/address/0x5519a479da8ce3af7f373c16f14870bbeafda265#readProxyContract",
+        "measuredAt": "2026-12-25T19:11:11Z"
       },
       "metricApplicability": {
         "collateralizationRatio": {

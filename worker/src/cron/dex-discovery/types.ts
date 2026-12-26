@@ -14,6 +14,19 @@ export const REVIEWED_DIRECT_POOL_TYPE_PATTERN = /slipstream|^raydium-|^aero-/;
 /** CoinGecko rows whose pool value liquidity v7.68 bounded, or could not bound for lack of a two-token composition. */
 export const CG_POOL_REVIEW_VERSION = "cg-pool-v1";
 
+/** Bounded kv_config queue of exact-ID live pools still lacking 24h volume after the hourly merge. */
+export const DEX_UNREAD_VOLUME_CANDIDATES_KEY = "dex_unread_volume_candidates";
+export const DEX_UNREAD_VOLUME_CANDIDATES_MAX_ENTRIES = 300;
+export const DEX_UNREAD_VOLUME_CANDIDATES_MAX_AGE_SEC = 2 * 3600;
+
+export interface DexUnreadVolumeCandidate {
+  poolId: string;
+  chain: string;
+  stablecoinIds: string[];
+  tvlUsd: number;
+  observedAt: number;
+}
+
 /**
  * Raw pool observation written to dex_pool_registry, one row per (stablecoin, pool, source). Discovery owns its own families;
  * `dl` and `direct_api` rows are the live-lane write-back from the `:10`

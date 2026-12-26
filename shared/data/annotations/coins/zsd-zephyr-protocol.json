@@ -1,0 +1,4 @@
+[
+  {"date":"2025-03-31","kind":"governance","label":"Zephyr HF8 halts ordinary ZSD transfers for mandatory audit migration","severity":"high","href":"https://github.com/ZephyrProtocol/zephyr/releases/tag/v2.1.0","note":"2025-03-31: Zephyr HF8 at block 481500 disables ordinary ZSD transfers and conversions except mandatory per-holder audit migrations, followed by HF9 full pause and HF11 permanent invalidation of non-migrated balances."},
+  {"date":"2026-12-23","kind":"governance","label":"Zephyr reserve ratio falls to ~1.29, blocking new ZSD minting below 4.0","severity":"high","href":"https://zephyrprotocol.com/api/v1/reservesnapshots?limit=1&order=desc","note":"2026-12-23: Zephyr's reserve scanner reports a reserve ratio of about 1.29, below the 4.0 protocol floor required for new ZSD minting, while ZSD redemptions into ZEPH remain open."}
+]

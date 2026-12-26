@@ -28,7 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { MethodologyHint, MethodologyLabel } from "@/components/methodology-hint";
+import { MethodologyHint } from "@/components/methodology-hint";
 import { CoinStateChip } from "@/components/coin-state-chip";
 import { ShareButton } from "@/components/share-button";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
@@ -57,8 +57,7 @@ import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport
 import { cn } from "@/lib/utils";
 import type { HeroCardViewModel, HeroTertiaryMetricViewModel } from "@/lib/stablecoin-detail-view-model";
 import {
-  HeroCardDesktopSection,
-  HeroCardMobileSection,
+  HeroCardMetricsSection,
   HeroChipRail,
   isHeroVerdictShown,
   type HeroSectionBaseProps,
@@ -120,20 +119,19 @@ function renderMetricValue(metric: HeroTertiaryMetricViewModel): React.ReactNode
   return metric.display.value;
 }
 
-// The mobile metric tiles carry the help affordance as an inline glyph sized
-// to the 24px minimum tap target rather than the full-size circular button; a
-// label too long for a narrow tile truncates, never wraps.
-const MOBILE_HINT_BUTTON_CLASS =
-  "h-6 w-6 border-transparent bg-transparent text-muted-foreground hover:border-transparent hover:bg-transparent hover:text-foreground dark:text-muted-foreground";
+// The mobile metric tiles carry the help affordance as an inline borderless
+// glyph sized to the 24px minimum tap target, while desktop cells restore the
+// standard frost-tinted circle; a label too long for a narrow tile truncates.
+const HERO_HINT_BUTTON_CLASS =
+  "h-6 w-6 border-transparent bg-transparent text-muted-foreground hover:border-transparent hover:bg-transparent hover:text-foreground dark:text-muted-foreground lg:border-frost-blue/25 lg:bg-frost-blue/10 lg:text-brand-accent-text lg:hover:border-frost-blue/45 lg:hover:bg-frost-blue/14 lg:hover:text-foreground";
 
 function renderMetricLabel(metric: HeroTertiaryMetricViewModel, mobile = false): React.ReactNode {
   const label = mobile ? (metric.mobileLabel ?? metric.label) : metric.label;
   if (!metric.methodologyTopic) return label;
-  if (!mobile) return <MethodologyLabel topic={metric.methodologyTopic}>{label}</MethodologyLabel>;
   return (
-    <span className="flex min-w-0 items-center gap-1">
+    <span className="flex min-w-0 items-center gap-1 lg:gap-1.5">
       <span className="truncate">{label}</span>
-      <MethodologyHint topic={metric.methodologyTopic} buttonClassName={MOBILE_HINT_BUTTON_CLASS} />
+      <MethodologyHint topic={metric.methodologyTopic} buttonClassName={HERO_HINT_BUTTON_CLASS} />
     </span>
   );
 }
@@ -142,7 +140,7 @@ function toMetricConfig(metric: HeroTertiaryMetricViewModel): HeroTertiaryMetric
   return {
     key: metric.key,
     label: renderMetricLabel(metric),
-    mobileLabel: renderMetricLabel(metric, true),
+    ...(metric.mobileLabel ? { mobileLabel: renderMetricLabel(metric, true) } : {}),
     value: renderMetricValue(metric),
     subValue: metric.display.sub,
     colorClass: metric.display.color,
@@ -484,7 +482,7 @@ function HeroUpdatedStamp({ updatedAtMs, dailySnapshot = false, className }: {
     : `Snapshot · Updated ${hydrated ? formatRelativeAgeSeconds((nowMs - updatedAtMs) / 1000, { nowLabel: "just now" }) : "—"}`;
   return (
     <p
-      className={cn("text-xs text-muted-foreground", className)}
+      className={cn("min-w-0 truncate text-xs text-muted-foreground", className)}
       title={formatDataHealthTimestamp(updatedAtMs, hydrated ? undefined : "en-US", hydrated ? undefined : "UTC")}
     >
       <span data-nosnippet={dailySnapshot ? undefined : true}>{text}</span>
@@ -601,6 +599,14 @@ export function HeroIdentityHeader({
             <span aria-hidden="true" className="text-muted-foreground/60">{"\u00a0·\u00a0"}</span>
             <span className="text-muted-foreground">{verdictLine.detail}</span>
           </p>
+        ) : !isTokenizedFund && model.savedGrade != null && gradeRead === "pending" ? (
+          // Reserve the mobile verdict line's height while the live report card
+          // settles over a saved release grade, matching RailSafetySummary on xl.
+          <p
+            aria-hidden="true"
+            data-safety-verdict-pending=""
+            className="col-start-1 col-end-3 mt-1.5 h-5 w-48 animate-pulse rounded-sm bg-muted sm:col-end-auto xl:hidden motion-reduce:animate-none"
+          />
         ) : null}
       </div>
       <div className="flex w-full min-w-0 flex-col gap-1 lg:w-auto lg:max-w-full lg:gap-2">
@@ -698,12 +704,12 @@ export function HeroIdentityHeader({
             </button>
           </div>
         </div>
-        {opsStatusSlot || updatedAtMs > 0 ? (
-          <div className="flex min-h-6 items-center gap-2 sm:flex-wrap lg:min-h-0 lg:justify-end">
-            {opsStatusSlot}
-            <HeroUpdatedStamp updatedAtMs={updatedAtMs} dailySnapshot={dailySnapshot} className="lg:text-right" />
-          </div>
-        ) : null}
+        {/* Always reserve the status/stamp row from SSR so live timestamps or
+            secondary refresh chips settle in place without shifting the hero. */}
+        <div data-hero-status-row="" className="flex min-h-6 items-center gap-2 sm:flex-wrap lg:min-h-5 lg:justify-end">
+          {opsStatusSlot}
+          <HeroUpdatedStamp updatedAtMs={updatedAtMs} dailySnapshot={dailySnapshot} className="lg:text-right" />
+        </div>
       </div>
     </div>
   );
@@ -751,11 +757,18 @@ export function HeroCard({ model, keyMetric = null, initialRedeemability = null 
     market,
     peg,
   } = model;
-  // A tile without a reading (no DEWS signal, no peg for a NAV token, no
-  // scored liquidity) is left out rather than shown as a dash; the grid lays
-  // out the real tiles only.
+  // Keep structurally applicable active signal tiles mounted (rendering "—"
+  // when unavailable per ADR-28) so pending reads never delete DOM boxes after
+  // hydration and shift content below. Structurally inapplicable tiles (NAV
+  // DEWS/Peg, frozen unavailable tiles) stay omitted from initial render.
+  const isActiveFixedPeg = coin.status !== "frozen" && !price.isNavToken;
   const allMetrics = model.tertiaryMetrics
-    .filter((metric) => metric.display.pending || metric.display.value !== "—")
+    .filter((metric) => {
+      if (metric.display.pending || metric.display.value !== "—") return true;
+      if (coin.status === "frozen") return false;
+      if (metric.key === "liquidity") return true;
+      return isActiveFixedPeg && (metric.key === "dews" || metric.key === "peg-score");
+    })
     .map(toMetricConfig);
   const fourth = resolveFourthMetric(model, allMetrics, keyMetric);
   // Signals first (DEWS, Peg, Liquidity), then the coin's fourth figure.
@@ -772,8 +785,9 @@ export function HeroCard({ model, keyMetric = null, initialRedeemability = null 
     peg,
   };
   const hasLiveRedeemability = model.passportItems.some((item) => item.key === "redeemability");
-  const useInitialRedeemability =
-    !hasLiveRedeemability && initialRedeemability != null && model.passportPendingKeys.includes("redeemability");
+  // Retain the reviewed static redeemability fallback whenever live redemption
+  // is absent so the passport strip keeps a stable slot count after hydration.
+  const useInitialRedeemability = !hasLiveRedeemability && initialRedeemability != null;
   const passportItems = useInitialRedeemability
     ? model.passportItems.length > 0 && model.passportItems[0]!.key === "mechanism"
       ? [model.passportItems[0]!, initialRedeemability, ...model.passportItems.slice(1)]
@@ -789,11 +803,7 @@ export function HeroCard({ model, keyMetric = null, initialRedeemability = null 
 
   return (
     <Card className="pharos-card-shell gap-0 py-0">
-      <HeroCardMobileSection {...sectionBaseProps} tertiaryMetrics={tertiaryMetrics} />
-      <HeroCardDesktopSection
-        {...sectionBaseProps}
-        fourthMetric={fourth}
-      />
+      <HeroCardMetricsSection {...sectionBaseProps} tertiaryMetrics={tertiaryMetrics} fourthMetric={fourth} />
       <HeroChipRail coin={coin} verdict={model.state ? null : verdict} />
       <HeroPassportStrip items={passportItems} pendingKeys={passportPendingKeys} compactDesktop />
     </Card>

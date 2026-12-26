@@ -6,6 +6,14 @@ import { GeniusProfileSchema, MicaProfileSchema } from "./stablecoin-meta-compli
 const mica = MicaProfileSchema.shape;
 const genius = GeniusProfileSchema.shape;
 
+const ComplianceApiRegimeMicaSchema = z.object({
+  cliffRemediationDate: z.iso.date(),
+  latestReviewedAt: z.iso.date().nullable(),
+  oldestReviewedAt: z.iso.date().nullable(),
+  datedRows: z.number().int().nonnegative(),
+  undatedRows: z.number().int().nonnegative(),
+});
+
 const ComplianceApiRegimeGeniusSchema = z.object({
   publicLawDate: z.string(),
   finalRulesIssuedAt: z.string().nullable(),
@@ -79,6 +87,7 @@ const ComplianceApiRowSchema = z.object({
 export type ComplianceApiRow = z.infer<typeof ComplianceApiRowSchema>;
 
 const ComplianceRegimesEnvelopeSchema = z.object({
+  mica: ComplianceApiRegimeMicaSchema,
   genius: ComplianceApiRegimeGeniusSchema,
 });
 

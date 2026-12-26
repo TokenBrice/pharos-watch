@@ -54,12 +54,13 @@ function compareWithinCohort(a: BlacklistConfigState, b: BlacklistConfigState): 
   return attemptSortValue(a) - attemptSortValue(b) || a.configKey.localeCompare(b.configKey);
 }
 
-/**
- * Merge source cohorts by the comparable attempt timestamp, never by the
- * source-specific cursor value. Ties alternate cohorts so a newly migrated
- * Tron cohort is admitted near the front of the first run.
- */
-export function orderBlacklistConfigStatesFairly(states: readonly BlacklistConfigState[]): BlacklistConfigState[] {
+export function isBlacklistConfigOnboarding(
+  state: Pick<BlacklistConfigState, "lastSucceededAt">,
+): boolean {
+  return state.lastSucceededAt == null || state.lastSucceededAt <= 0;
+}
+
+function orderCohortFairly(states: readonly BlacklistConfigState[]): BlacklistConfigState[] {
   const evm = states.filter((state) => state.cursorKind === "evm_block").sort(compareWithinCohort);
   const tron = states.filter((state) => state.cursorKind === "tron_timestamp_ms").sort(compareWithinCohort);
   const ordered: BlacklistConfigState[] = [];
@@ -95,6 +96,22 @@ export function orderBlacklistConfigStatesFairly(states: readonly BlacklistConfi
   }
 
   return ordered;
+}
+
+/**
+ * Merge source cohorts by the comparable attempt timestamp, never by the
+ * source-specific cursor value. Established configs (with a prior proven
+ * success) always precede never-synced onboarding configs so roster expansion
+ * cannot starve live freshness; ties alternate EVM/Tron within each tier.
+ */
+export function orderBlacklistConfigStatesFairly(states: readonly BlacklistConfigState[]): BlacklistConfigState[] {
+  const established: BlacklistConfigState[] = [];
+  const onboarding: BlacklistConfigState[] = [];
+  for (const state of states) {
+    if (isBlacklistConfigOnboarding(state)) onboarding.push(state);
+    else established.push(state);
+  }
+  return [...orderCohortFairly(established), ...orderCohortFairly(onboarding)];
 }
 
 function changedRows(result: D1Result): number {
@@ -171,6 +188,7 @@ export async function finalizeBlacklistConfigAttempt(
     completedAt: number;
   },
   signal?: AbortSignal,
+  windowWaitLimitMs?: number,
 ): Promise<boolean> {
   if (args.nextCursor != null && (!Number.isSafeInteger(args.nextCursor) || args.nextCursor < 0)) {
     throw new RangeError(`Invalid blacklist cursor for ${attempt.configKey}`);
@@ -237,7 +255,7 @@ export async function finalizeBlacklistConfigAttempt(
         .run(),
     3,
     signal,
-    BLACKLIST_D1_RETRY_OPTIONS,
+    { ...BLACKLIST_D1_RETRY_OPTIONS, windowWaitLimitMs },
   );
 
   return changedRows(result) === 1;
@@ -248,6 +266,7 @@ export async function recordBlacklistConfigSkips(
   states: readonly BlacklistConfigState[],
   skippedAt: number,
   signal?: AbortSignal,
+  windowWaitLimitMs?: number,
 ): Promise<void> {
   const statements: D1PreparedStatement[] = [];
   for (const state of states) {
@@ -281,18 +300,21 @@ export async function recordBlacklistConfigSkips(
         ),
     );
   }
-  await batchExecute(db, statements, { signal, waitOutResourceWindow: true });
+  await batchExecute(db, statements, { signal, waitOutResourceWindow: true, windowWaitLimitMs });
 }
 
 export function getOldestBlacklistSuccessAt(states: readonly BlacklistConfigState[]): {
   oldestSuccessAt: number | null;
   neverSucceeded: number;
+  onboardingConfigCount: number;
 } {
   const successful = states
     .map((state) => state.lastSucceededAt)
     .filter((value): value is number => value != null && value > 0);
+  const neverSucceeded = states.length - successful.length;
   return {
-    oldestSuccessAt: successful.length === states.length && successful.length > 0 ? Math.min(...successful) : null,
-    neverSucceeded: states.length - successful.length,
+    oldestSuccessAt: successful.length > 0 ? Math.min(...successful) : null,
+    neverSucceeded,
+    onboardingConfigCount: neverSucceeded,
   };
 }

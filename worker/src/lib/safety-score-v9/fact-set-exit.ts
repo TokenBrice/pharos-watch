@@ -40,7 +40,7 @@ import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { hasCompleteEligibleProviderSupply, REVIEWED_ECONOMIC_SUPPLY_PLANS } from "./supply-attribution-contract";
 import { safetyScoreV9ChainSupplyObservedAtSec, safetyScoreV9ChainSupplyMaxAgeSec } from "./supply-attribution";
 import { evaluateV9Exit, isV9CreditableNonAtomicRedemption, projectV9ExitEvaluationRoute, selectV9ExitCirculatingUsd, selectV9ExitStressRequest } from "@shared/lib/safety-score-v9/exit";
-import { loadV9CandidateMethodologyPolicy, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { loadV9CandidateMethodologyPolicy, unknownQuality, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import type { V9ValidatedPolicyEnvelope } from "@shared/types/safety-score-v9";
 import { admitExitExecutionCertificate, exitExecutionInputGenerationId, exitExecutionReviewDigest, resolveExitExecutionBoundPoint, validateExitExecutionModelReviews } from "@shared/lib/safety-score-v9/exit-execution";
 import reviewedExecutionModels from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
@@ -1111,9 +1111,10 @@ export function resolveHeldExitCeiling(context: AssetBuildContext): Pick<V9Asset
   const { fixedInput, asset: { assetId } } = context;
   const witness = context.verifiedEmptyExitByAssetId?.[assetId];
   if (witness === undefined || witness.verifiedAtSec > fixedInput.clockSec) return {};
-  // Only a coin that had chain rows can have lost them. An empty market without payout coins was proven from its rows.
-  const chainRowsLost = (witness.payoutKeys === undefined || witness.chainRows === true) &&
-    Object.keys(fixedInput.chainCirculatingById[assetId] ?? {}).length === 0;
+  // Only a coin that had chain rows can have lost them. A legacy verified-empty witness (no payoutKeys, no scoreCeiling)
+  // was proven from its chain rows; weak-Exit witnesses (scoreCeiling !== undefined) require explicit chainRows: true.
+  const hadChainRows = (witness.payoutKeys === undefined && witness.scoreCeiling === undefined) || witness.chainRows === true;
+  const chainRowsLost = hadChainRows && Object.keys(fixedInput.chainCirculatingById[assetId] ?? {}).length === 0;
   const missing = chainRowsLost || witness.payoutKeys?.some((key) => isUnpricedExitPayout(fixedInput, key)) === true;
   const inputMissingAtSec = missing ? fixedInput.clockSec : witness.inputMissingAtSec;
   if (inputMissingAtSec === undefined || inputMissingAtSec > fixedInput.clockSec ||
@@ -1128,6 +1129,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
   exitStatus: V9FactStatusV2;
   exitCoverage?: V9AssetFactsV3["exitCoverage"];
   exitRoutes: V9ExitRouteFactV2[];
+  priorVerifiedEmptyExitCeiling?: V9AssetFactsV3["priorVerifiedEmptyExitCeiling"];
 } {
   const reviewByKey = new Map(context.asset.routeReviews.map((review) => [`${review.lane}:${review.routeId}`, review]));
   const consumedReviews = new Set<string>();
@@ -1410,22 +1412,23 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
   const coverage = context.fixedInput.dexLiqMap[context.asset.assetId]?.exitRouteObservationCoverage;
   const fluidStateUnknown = coverage != null && hasUnresolvedFluidSwaps(coverage.unsupportedReasons);
   const unresolvedFluidMessage = "Fluid swap state is unresolved, so the independent exit census is incomplete.";
-  if (routes.length === 0) {
-    const resolvePriorVerifiedEmptyExitCeiling = (): V9AssetFactsV3["priorVerifiedEmptyExitCeiling"] => {
-      if (fluidStateUnknown) return undefined;
-      const witness = context.verifiedEmptyExitByAssetId?.[context.asset.assetId];
-      if (witness === undefined || witness.scoreCeiling !== undefined) return undefined;
-      const maxAgeSec = policy.policy.semantic.exit.verifiedEmptyCarryMaxAgeSec;
-      if (witness.verifiedAtSec > context.fixedInput.clockSec || context.fixedInput.clockSec - witness.verifiedAtSec > maxAgeSec) {
-        return undefined;
-      }
-      return {
-        scoreCeiling: 0,
-        verifiedAtSec: witness.verifiedAtSec,
-        sourceGenerationId: witness.dexGenerationId,
-        maxAgeSec,
-      };
+  const resolvePriorVerifiedEmptyExitCeiling = (): V9AssetFactsV3["priorVerifiedEmptyExitCeiling"] => {
+    const witness = context.verifiedEmptyExitByAssetId?.[context.asset.assetId];
+    if (witness === undefined) return undefined;
+    if (witness.scoreCeiling !== undefined && witness.completeMeasured !== true) return undefined;
+    const maxAgeSec = policy.policy.semantic.exit.verifiedEmptyCarryMaxAgeSec;
+    if (witness.verifiedAtSec > context.fixedInput.clockSec) return undefined;
+    const scoreCeiling = Math.min(unknownQuality("exit", null, policy.policy.semantic), witness.scoreCeiling ?? 0);
+    const expired = context.fixedInput.clockSec - witness.verifiedAtSec > maxAgeSec;
+    return {
+      scoreCeiling,
+      verifiedAtSec: witness.verifiedAtSec,
+      sourceGenerationId: witness.dexGenerationId,
+      maxAgeSec,
+      ...(expired ? { expired: true as const } : {}),
     };
+  };
+  if (routes.length === 0) {
     // Local 0/0 pool coverage proves global exhaustion only when the captured
     // deployment census also accounts for every supply-bearing chain.
     const locallyEmptySurface =
@@ -1511,10 +1514,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
         context.evidence.get(coverageEvidenceId)!.freshness.state === "current"
         ? supplyCoverage!.verifiedNoPoolsSupplyRatio : null;
       if (!fullSupplyVerifiedEmpty) {
-        const priorVerifiedEmptyExitCeiling =
-          (supplyCoverage?.observedSupplyUsd ?? 0) === 0 && (coverage?.retainedPoolCount ?? 0) === 0
-            ? resolvePriorVerifiedEmptyExitCeiling()
-            : undefined;
+        const priorVerifiedEmptyExitCeiling = resolvePriorVerifiedEmptyExitCeiling();
         return {
           exitStatus: missingLocalFact(context, {
             componentKey: "exit-routes",
@@ -1580,6 +1580,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
     // carry the ruling; the code swap rides the v9.04 policy bump.
     const zeroRouteUnsupportedSurface = classifyUnsupportedDexSurface(coverage);
     if (zeroRouteUnsupportedSurface === "census-unsupported") {
+      const priorVerifiedEmptyExitCeiling = resolvePriorVerifiedEmptyExitCeiling();
       return {
         exitStatus: missingLocalFact(context, {
           componentKey: "exit-routes",
@@ -1592,6 +1593,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
           observationState: "unsupported",
         }).status,
         exitRoutes: [],
+        ...(priorVerifiedEmptyExitCeiling === undefined ? {} : { priorVerifiedEmptyExitCeiling }),
       };
     }
     // 2026-08-12 owner ruling, extended here: retained pools exist but
@@ -1600,6 +1602,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
     // below already routes to `method-unsupported`. One condition, one
     // responsibility, regardless of which branch happens to fire.
     if (zeroRouteUnsupportedSurface === "no-exact-capable-venue") {
+      const priorVerifiedEmptyExitCeiling = resolvePriorVerifiedEmptyExitCeiling();
       return {
         exitStatus: missingLocalFact(context, {
           componentKey: "exit-routes",
@@ -1612,12 +1615,10 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
           observationState: "unsupported",
         }).status,
         exitRoutes: [],
+        ...(priorVerifiedEmptyExitCeiling === undefined ? {} : { priorVerifiedEmptyExitCeiling }),
       };
     }
-    const priorVerifiedEmptyExitCeiling =
-      (supplyCoverage?.observedSupplyUsd ?? 0) === 0 && (coverage?.retainedPoolCount ?? 0) === 0
-        ? resolvePriorVerifiedEmptyExitCeiling()
-        : undefined;
+    const priorVerifiedEmptyExitCeiling = resolvePriorVerifiedEmptyExitCeiling();
     return {
       exitStatus: missingLocalFact(context, {
         componentKey: "exit-routes",
@@ -1770,6 +1771,13 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
       ),
     );
   }
+  const priorCeiling = !routes.some((route) =>
+    route.scoreEligible &&
+    route.status.observationState === "known" &&
+    !route.routeSuspension &&
+    !projectV9ExitEvaluationRoute(route).settlementBoundUnproven)
+    ? resolvePriorVerifiedEmptyExitCeiling()
+    : undefined;
   return {
     exitStatus: createV9FactStatus({
       applicability: requiredV9Applicability("v9.exit.same-notional-route"),
@@ -1778,5 +1786,6 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
       gapIds: portfolioGapIds,
     }),
     exitRoutes: routes,
+    ...(priorCeiling === undefined ? {} : { priorVerifiedEmptyExitCeiling: priorCeiling }),
   };
 }

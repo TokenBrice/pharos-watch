@@ -323,6 +323,7 @@ export async function repairMintBurnCoverage(
         txContextCache: context.txContextCache, affectedHours: input.affectedHours, deadlineMs: configDeadlineMs,
         conservationBoundary: boundaries.get(key),
         supplyProofRepair: options.supplyProofRepair,
+        historicalRepair: true,
       });
       budget.count += result.summary.requestBudgetUsed;
       Object.assign(summary, result.summary);

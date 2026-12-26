@@ -483,7 +483,7 @@ function addRiskCandidates(
       confidence: confidenceForData(data.degradedSources, "yield"),
       artifactRisk: artifactRiskForSuppression(suppressReason, highApy ? "medium" : "low"),
       headlineFacts: [
-        `${round1(anomaly.currentApy)}% APY (7d ${round1(anomaly.apy7d)}%, 30d ${round1(anomaly.apy30d)}%)`,
+        `${round1(anomaly.currentApy)}% APY (${anomaly.apy7d != null ? `7d ${round1(anomaly.apy7d)}%, ` : ""}30d ${round1(anomaly.apy30d)}%)`,
         anomaly.warnings.join(", "),
         poolContext,
         corroboration ? `corroborated by ${corroboration}` : "",

@@ -24,6 +24,7 @@ const FOOTER_NAV: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/compare/", label: "Compare" },
   { href: "/upcoming/", label: "Upcoming" },
   { href: "/compliance/", label: "Compliance" },
+  { href: "/entities/", label: "Issuers & Custodians" },
   { href: "/methodology/", label: "Methodology" },
   { href: "/docs/", label: "Docs" },
   { href: "/coverage/", label: "Coverage" },
@@ -46,12 +47,12 @@ export function Footer() {
   return (
     <>
       <RouteSeeAlsoFooter />
-      <footer className="border-t border-border/70 py-1 sm:py-2">
+      <footer className="pharos-no-print border-t border-border/70 py-1 sm:py-2">
       <div className="mx-auto w-full max-w-[120rem] space-y-1 px-4 pb-12 sm:pb-0 lg:px-5 xl:px-9">
         {/* Side-by-side only from xl so 1024px–1279px keeps a full-width
             disclaimer instead of crushing it beside the explore pill strip. */}
         <div className="flex flex-col gap-2 xl:flex-row xl:items-start xl:justify-between xl:gap-6">
-          <p className="min-w-0 flex-1 text-2xs leading-snug text-muted-foreground sm:text-xs">
+          <p className="min-w-0 flex-1 xl:min-w-[20rem] text-2xs leading-snug text-muted-foreground sm:text-xs">
             Pharos tracks stablecoin cap, peg stability, liquidity, and dependency risk. Not financial advice.
           </p>
           <nav

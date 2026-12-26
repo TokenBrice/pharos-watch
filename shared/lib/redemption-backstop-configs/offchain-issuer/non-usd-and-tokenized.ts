@@ -784,46 +784,4 @@ export const NON_USD_AND_TOKENIZED_OFFCHAIN_CONFIGS: Record<string, RedemptionBa
       "supply-full is eventual issuer-term capacity only: no current eMXN reserve or executable-capacity telemetry was published.",
     ],
   },
-  "hlusd-hela": {
-    ...issuerBase,
-    accessModel: "manual",
-    settlementModel: "days",
-    executionModel: "opaque",
-    outputAssetType: "stable-basket",
-    outputAssets: ["usdc-circle", "usdt-tether"],
-    capacityModel: { kind: "unquantified" },
-    costModel: fixedFee(100, "StableHodl documents a 1% OTC fee for selling HLUSD"),
-    holderEligibility: "unknown",
-    reviewedAt: "2026-10-07",
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap",
-      missingScoringFields: ["capacity", "settlement", "cost"],
-      rationale:
-        "HeLa's backing and 1:1 product claims do not establish StableHodl OTC inventory or a full-supply redemption obligation. The manual sell/claim rail publishes a 1% OTC fee but no executable size, completion maximum or all-in deductions; eligibility remains unknown.",
-      reviewedAt: "2026-10-07",
-      docs: [
-        sourceRef("HeLa HLUSD minting/redemption (reviewed 2026-10-07)", "https://docs.helalabs.com/hlusd/minting-redemption-of-hlusd", ["route", "access"]),
-        sourceRef("StableHodl HLUSD sell and claim guide (reviewed 2026-10-07)", "https://docs.stablehodl.com/product/trade-hlusd", ["route", "access", "fees", "settlement"]),
-      ],
-    },
-    docs: [
-      sourceRef("HeLa HLUSD documentation", "https://docs.helalabs.com/hlusd/editor", ["route", "access"]),
-      sourceRef("HeLa HLUSD benefits", "https://docs.helalabs.com/hlusd/markdown", ["route"]),
-      sourceRef("StableHodl HLUSD trading guide", "https://docs.stablehodl.com/product/trade-hlusd", [
-        "route",
-        "fees",
-        "access",
-        "settlement",
-      ]),
-      sourceRef("HeLa HLUSD minting/redemption page", "https://docs.helalabs.com/hlusd/minting-redemption-of-hlusd", [
-        "route",
-        "access",
-      ]),
-    ],
-    notes: [
-      "The modeled backstop is a manual third-party StableHodl OTC rail under HeLa's 1:1 redemption promise: HLUSD is sold for USDT or USDC and the output is claimed after processing.",
-      "Capacity is unquantified: neither HeLa collateral nor the 1:1 promise proves StableHodl cash-out inventory. StableHodl publishes no funded amount, processing-time SLA, geographic eligibility or current availability; days is diagnostic only.",
-      "The documented OTC fee is 1%; wallet connection and a separate claim step remain part of the opaque execution flow, while DEX trading is excluded.",
-    ],
-  },
 };

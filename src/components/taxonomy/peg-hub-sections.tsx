@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { ContentTable, type ContentTableColumn, type ContentTableRow } from "@/components/table/content-table";
 import type { buildPegAtAGlanceRows, FormerPegCoinEntry, UpcomingPegCoinEntry } from "@/lib/peg-hub-content";
@@ -235,14 +236,14 @@ export function PegComparisonsSection({
       />
       <ComparisonChips pages={pages.slice(0, COMPARISON_PREVIEW_COUNT)} />
       {pages.length > COMPARISON_PREVIEW_COUNT ? (
-        <details className="rounded-lg border border-border/60 bg-muted/20">
-          <summary className="pharos-focus-ring cursor-pointer px-4 py-3 text-sm font-medium">
-            Show the remaining {pages.length - COMPARISON_PREVIEW_COUNT} {shortLabel} comparisons
-          </summary>
-          <div className="px-4 pb-4">
-            <ComparisonChips pages={pages.slice(COMPARISON_PREVIEW_COUNT)} />
-          </div>
-        </details>
+        <DisclosurePanel
+          variant="band"
+          className="bg-muted/20"
+          summary={`Show the remaining ${pages.length - COMPARISON_PREVIEW_COUNT} ${shortLabel} comparisons`}
+          contentClassName="border-t-0 px-4 pb-4 pt-0"
+        >
+          <ComparisonChips pages={pages.slice(COMPARISON_PREVIEW_COUNT)} />
+        </DisclosurePanel>
       ) : null}
     </section>
   );
@@ -293,14 +294,14 @@ export function FormerPegCoinsSection({
       />
       <FormerCoinChips entries={entries.slice(0, FORMER_PREVIEW_COUNT)} />
       {entries.length > FORMER_PREVIEW_COUNT ? (
-        <details className="rounded-lg border border-border/60 bg-muted/20">
-          <summary className="pharos-focus-ring cursor-pointer px-4 py-3 text-sm font-medium">
-            Show the remaining {entries.length - FORMER_PREVIEW_COUNT} former {shortLabel} stablecoins
-          </summary>
-          <div className="px-4 pb-4">
-            <FormerCoinChips entries={entries.slice(FORMER_PREVIEW_COUNT)} />
-          </div>
-        </details>
+        <DisclosurePanel
+          variant="band"
+          className="bg-muted/20"
+          summary={`Show the remaining ${entries.length - FORMER_PREVIEW_COUNT} former ${shortLabel} stablecoins`}
+          contentClassName="border-t-0 px-4 pb-4 pt-0"
+        >
+          <FormerCoinChips entries={entries.slice(FORMER_PREVIEW_COUNT)} />
+        </DisclosurePanel>
       ) : null}
     </section>
   );

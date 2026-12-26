@@ -521,13 +521,12 @@
         ],
         "controllerChain": "solana",
         "controllerAddress": "BUo4FKP1hSAZ1zcNGzJHTS1V9zcQM8fzUFpYj1NboRK4",
-        "canRaiseCap": "unknown",
         "failureDomainKeys": [
           "protocol:centrifuge-v3",
           "authority:solana:BUo4FKP1hSAZ1zcNGzJHTS1V9zcQM8fzUFpYj1NboRK4"
         ],
-        "observedAt": "2026-11-06",
-        "observedBlock": 466100000,
+        "observedAt": "2026-12-25",
+        "observedBlock": 485914166,
         "sources": [
           {
             "label": "Centrifuge exact JTRSY deployment registry; undated, retrieved 2026-11-06",
@@ -550,7 +549,7 @@
             "url": "https://solana.com/docs/tokens/extensions/permanent-delegate"
           }
         ],
-        "evidence": "Safety unknowns campaign 2026-11-06 \u2014 k-cfg. Separate control observation reviewed 2026-11-06: exact-slot Alchemy Account Archive getAccountInfo(base64, slot=466100000, commitment=finalized) for JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj and BUo4FKP1hSAZ1zcNGzJHTS1V9zcQM8fzUFpYj1NboRK4, each bracketed by matching finalized getBlock headers, binds block hash 7A1LndoD6qnDiMVtR4VcEsf41wSdfY7omKHARMrfYrma and time 2026-11-06T11:54:34Z. The mint is owned by TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb, initialized, six decimals, raw supply 0. Mint authority, freeze authority, permanent delegate and metadata authorities decode to BUo4. The authority is on the Ed25519 curve, System-owned, non-executable and zero-data: an external on-chain signature authority, not the previously observed Squads PDA or an SPL multisig account. This supersedes only the current controller binding; the October route observations remain historical evidence. The mint-authority field establishes the token mint permission; the freeze and permanent-delegate fields are retained observations, not a complete execution inventory. The bridge-mint vocabulary does not establish the unresolved transfer architecture. Off-chain key custody, human approval quorum, executable-program/source equivalence, complete reachable powers, liability/legal impairment, caps and incident state remain unproved. Observed zero token supply is not a materialSupplyShare or absence-of-risk claim."
+        "evidence": "At finalized Solana slot 485914166 (2026-12-25), Token-2022 mint JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj (6 decimals, supply=0, permanentDelegate + defaultAccountState=frozen) has mintAuthority=freezeAuthority=permanentDelegate=BUo4FKP1hSAZ1zcNGzJHTS1V9zcQM8fzUFpYj1NboRK4, which is owned by SystemProgram (11111111111111111111111111111111, empty data — plain Ed25519 EOA). Token-2022 enforces no supply cap on a direct EOA mint authority (unbounded)."
       },
       {
         "id": "jtrsy-stellar-soroban-admin",
@@ -603,7 +602,7 @@
         "subject": "authority-semantics",
         "question": "The exact-slot token and external-signature authority observations do not establish deployed-program/source equivalence, the complete reachable authority and upgrade graph, an enforceable economic cap, or the legal/holder-liability consequences of delegate transfer, burn and additional minting. Solana transfer architecture and incident history remain unresolved; no complete execution scope, current liability share or key-custody independence is claimed.",
         "reviewedAt": "2026-11-06",
-        "reviewer": "Safety unknowns campaign 2026-11-06 \u2014 k-cfg",
+        "reviewer": "Safety unknowns campaign 2026-11-06 — k-cfg",
         "sources": [
           {
             "label": "Alchemy Account Archive: exact JTRSY mint and BUo4 authority at finalized slot 466100000, hash 7A1LndoD6qnDiMVtR4VcEsf41wSdfY7omKHARMrfYrma, 2026-11-06T11:54:34Z; verified 2026-11-06",

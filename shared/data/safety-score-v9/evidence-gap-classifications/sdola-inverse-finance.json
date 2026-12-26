@@ -1,0 +1,121 @@
+{
+  "entries": [
+    {
+      "_order": 2388,
+      "id": "sw3-w4-sdola-optimism-ccip-execscope-20261225",
+      "assetId": "sdola-inverse-finance",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sdola-inverse-finance:5e5ff61200ec94740d40",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "optimism:0xfc63c9c8ba44ae89c01265453ed4f427c80cbd4e",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The retired optimism sDOLA CCIP pool (optimism:0xfc63c9c8ba44ae89c01265453ed4f427c80cbd4e, immaterial supply share < 2e-9) has revoked mint permissions, but its owner retains setMinter reactivation via the cross-chain GovernanceSender bridge. Inverse Finance documentation (re-verified 2026-12-25) does not publish a complete upstream caller, minter, cap, and upgrade execution-scope inventory. Records researched non-disclosure only; no safe-authority conclusion is claimed.",
+      "sourcesRefs": [
+        "source:8ea42abb06f72cb57070cf62"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:70ab35f67da60c8edf16c5ae"
+      ]
+    },
+    {
+      "_order": 2389,
+      "id": "sw3-w4-sdola-base-ccip-execscope-20261225",
+      "assetId": "sdola-inverse-finance",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sdola-inverse-finance:60737d141c39b86ed4cc",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "base:0xca78ee4544ec5a33af86f1e786efc7d3652bf005",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The retired base sDOLA CCIP pool (base:0xca78ee4544ec5a33af86f1e786efc7d3652bf005, immaterial supply share < 2e-9) has revoked mint permissions, but its owner retains setMinter reactivation via the cross-chain GovernanceSender bridge. Inverse Finance documentation (re-verified 2026-12-25) does not publish a complete upstream caller, minter, cap, and upgrade execution-scope inventory. Records researched non-disclosure only; no safe-authority conclusion is claimed.",
+      "sourcesRefs": [
+        "source:8ea42abb06f72cb57070cf62"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:70ab35f67da60c8edf16c5ae"
+      ]
+    },
+    {
+      "_order": 2390,
+      "id": "sw3-w4-sdola-arbitrum-ccip-execscope-20261225",
+      "assetId": "sdola-inverse-finance",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sdola-inverse-finance:7a4043acab5a55aab38e",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "arbitrum:0x7a1e123e41458aabab8068bfed6010d8f9480898",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The retired arbitrum sDOLA CCIP pool (arbitrum:0x7a1e123e41458aabab8068bfed6010d8f9480898, immaterial supply share < 2e-9) has revoked mint permissions, but its owner retains setMinter reactivation via the cross-chain GovernanceSender bridge. Inverse Finance documentation (re-verified 2026-12-25) does not publish a complete upstream caller, minter, cap, and upgrade execution-scope inventory. Records researched non-disclosure only; no safe-authority conclusion is claimed.",
+      "sourcesRefs": [
+        "source:8ea42abb06f72cb57070cf62"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:70ab35f67da60c8edf16c5ae"
+      ]
+    },
+    {
+      "_order": 2391,
+      "id": "sw3-w4-sdola-berachain-ccip-execscope-20261225",
+      "assetId": "sdola-inverse-finance",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:sdola-inverse-finance:e5e2f5983ea49d50ccd0",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "berachain:0x02eaa69646183c069fc2b64f15923f27b9cf3b03",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "The retired berachain sDOLA CCIP pool (berachain:0x02eaa69646183c069fc2b64f15923f27b9cf3b03, immaterial supply share < 2e-9) has revoked mint permissions, but its owner retains setMinter reactivation via the cross-chain GovernanceSender bridge. Inverse Finance documentation (re-verified 2026-12-25) does not publish a complete upstream caller, minter, cap, and upgrade execution-scope inventory. Records researched non-disclosure only; no safe-authority conclusion is claimed.",
+      "sourcesRefs": [
+        "source:8ea42abb06f72cb57070cf62"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:70ab35f67da60c8edf16c5ae"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3455,
+      "id": "source:8ea42abb06f72cb57070cf62",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/sdola",
+        "observedAt": "2026-12-25T19:35:00Z",
+        "datumAsOf": null,
+        "location": "Inverse Finance sDOLA documentation",
+        "excerpt": "Documents sDOLA ERC-4626 architecture and cross-chain deprecation/shutdown without publishing a complete upstream Ethereum GovernanceSender caller, minter-reactivation, and proxy-upgrade exclusion certificate for retired L2 CCIP pools.",
+        "assertion": "Inverse Finance sDOLA documentation (re-verified 2026-12-25) publishes no complete cross-chain caller/minter/upgrade execution-scope closure for the retired Base, Optimism, Arbitrum, and Berachain CCIP pools."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 4023,
+      "id": "surface:70ab35f67da60c8edf16c5ae",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/sdola"
+    }
+  ]
+}

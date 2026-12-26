@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { LazyDetails } from "@/components/status/lazy-details";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { formatInterval } from "@/components/status/format";
@@ -92,14 +93,17 @@ function BudgetSurfaceStatus({ row }: { row: BudgetOnlySurfaceRow }) {
         <p className="mt-3 break-words font-mono text-xs text-state-danger-strong">{surface.error}</p>
       ) : null}
       {surface.metadata && Object.keys(surface.metadata).length > 0 ? (
-        <details className="mt-3 text-xs">
-          <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-muted-foreground">
-            Full surface metadata
-          </summary>
+        <DisclosurePanel
+          variant="plain"
+          className="mt-3 text-xs"
+          summary="Full surface metadata"
+          summaryClassName="flex w-full min-h-11 items-center justify-between font-normal text-muted-foreground sm:min-h-11"
+          contentClassName="mt-0"
+        >
           <pre className="mt-2 max-h-48 max-w-full overflow-auto rounded-md bg-muted p-2 text-xs">
             {JSON.stringify(surface.metadata, null, 2)}
           </pre>
-        </details>
+        </DisclosurePanel>
       ) : null}
     </LazyDetails>
   );

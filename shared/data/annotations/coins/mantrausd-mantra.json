@@ -1,0 +1,3 @@
+[
+  {"date":"2026-08-20","kind":"exploit","label":"MANTRA native-accounting exploit halts chain 30h 13m; mantraUSD unaffected","severity":"high","href":"https://mantrachain.io/resources/announcements/20th-august-2026-full-incident-post-mortem","note":"2026-08-20: A native-accounting exploit halted MANTRA Chain for 30 hours 13 minutes; the 2026-08-28 post-mortem confirmed application contracts including mantraUSD and admin keys were unaffected."}
+]

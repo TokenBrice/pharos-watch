@@ -15,7 +15,8 @@
         "label": "Bridge identifies Bridge Building Inc. as current OUSD issuer",
         "url": "https://www.withbridge.com/blog/ousd-is-live-issued-by-bridge"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

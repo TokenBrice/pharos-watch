@@ -85,7 +85,7 @@
       }
     ],
     "review": {
-      "evidence": "Historical July 27 and October 3 reviews established minting account 6f6ua-hqaaa-aaaar-qairq-cai, its July supply pin 59450000000000 raw at 8 decimals, and the then-Gold DAO SNS controller loop. They did not bind live swap Wasm to verified NFT-backed construction; the whitepaper alone remains insufficient. The October 3 swap module hash was 720c3678a3605755a1d010532235b6ecc2b8e441ca5ccfda05db1bda1ef5fd8c. The current audit index still ends at the September 21, 2025 Swiss AS 920 report, signed October 2, 2025, comparing 7.9 kg of gold to 790 GLD NFT certificates and expressly disclaiming any audit, review or assurance; GLDT circulating liabilities are outside its scope. Current IC API observations updated October 20 identify ORIGYN Root leu43-oiaaa-aaaaq-aadgq-cai as sole controller of both GLDT ledger and swap, with ORIGYN Governance lnxxh-yaaaa-aaaaq-aadha-cai forming the SNS loop; the swap module hash is unchanged. The historical Gold DAO controller identity is superseded without renewing the aggregate review start. Economic cap is unknown, not an asserted arbitrary-mint finding; the existing direct minter conservatively encodes the unbounded branch and periodic reconciliation yields unbounded-reconciled. SNS upgrade authority alone is not a new D14 trigger.",
+      "evidence": "Historical July 27 and October 3 reviews established minting account 6f6ua-hqaaa-aaaar-qairq-cai, its July supply pin 59450000000000 raw at 8 decimals, and the then-Gold DAO SNS controller loop. They did not bind live swap Wasm to verified NFT-backed construction; the whitepaper alone remains insufficient. The October 3 swap module hash was 720c3678a3605755a1d010532235b6ecc2b8e441ca5ccfda05db1bda1ef5fd8c. The current audit index still ends at the September 21, 2025 Swiss AS 920 report, signed October 2, 2025, comparing 7.9 kg of gold to 790 GLD NFT certificates and expressly disclaiming any audit, review or assurance; GLDT circulating liabilities are outside its scope. Current IC API observations updated October 20 identify ORIGYN Root leu43-oiaaa-aaaaq-aadgq-cai as sole controller of both GLDT ledger and swap, with ORIGYN Governance lnxxh-yaaaa-aaaaq-aadha-cai forming the SNS loop; the swap module hash is unchanged. The historical Gold DAO controller identity is superseded without renewing the aggregate review start. Economic cap is unknown, not an asserted arbitrary-mint finding; the existing direct minter conservatively encodes the unbounded branch and periodic reconciliation yields unbounded-reconciled. SNS upgrade authority alone is not a new D14 trigger. Assurance credit withdrawal 2026-12-25 (Track 3B-3b): reconciliation periodic is withdrawn to unknown and supervision attestation-only to none because the latest KPMG Swiss AS 920 agreed-upon-procedures report (period end 2025-09-21, 460 days old) matches gold to GLD NFTs rather than GLDT supply and expressly disclaims any audit, review, or assurance opinion; reviewedAt and existing provenance remain unchanged.",
       "reviewer": "Sol v10.02 D14/D29 sweep (U11BoundedB)",
       "reviewedAt": "2026-10-03",
       "sources": [
@@ -164,7 +164,7 @@
       ]
     },
     "economicCapSemantics": "unknown",
-    "reconciliation": "periodic",
-    "supervision": "attestation-only"
+    "reconciliation": "unknown",
+    "supervision": "none"
   }
 }

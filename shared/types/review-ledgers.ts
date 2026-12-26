@@ -23,6 +23,7 @@ export const ReviewLedgerEntrySchema = z.object({
   reason: CanonicalTextSchema,
   trigger: CanonicalTextSchema.optional(),
   reviewedBy: CanonicalTextSchema.optional(),
+  sourceIds: z.array(CanonicalTextSchema).min(1).optional(),
 }).strict().superRefine((entry, ctx) => {
   if ((OPEN_REVIEW_LEDGER_STATUSES as readonly string[]).includes(entry.status) && entry.trigger === undefined) {
     issue(ctx, ["trigger"], `A ${entry.status} entry must name the trigger that reopens it`);

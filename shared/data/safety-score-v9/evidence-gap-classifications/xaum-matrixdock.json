@@ -144,6 +144,33 @@
         "surface:89ec0272af284ce7d0f5c674"
       ],
       "rationale": "Frozen physicalToUsd diagnostics reject physical-final-settlement-missing, despite a fresh metal-price source. Binding terms and redemption instructions identify physical metal but do not promise a complete physical-delivery-to-sale-to-final-USD bound or a same-notional executable final-cash quote. The missing output valuation is therefore sourced non-disclosure for this physical route, not evidence that gold has no price. Do not copy the conditional T+3 issuer stablecoin rail to physical liquidation. Existing recently researched settlement C entries remain unchanged."
+    },
+    {
+      "_order": 2425,
+      "id": "sw3-20261225-xaum-matrixdock-reserve-composition",
+      "assetId": "xaum-matrixdock",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 on Matrixdock's official physical gold audit index and transparency page. Bureau Veritas conducts semi-annual inspections (Jan/Jul); the newest indexed XAUm audit remains the July 17, 2026 certificate covering the June 30, 2026 Parcel Ownership List (508 kilo bars), which exceeded the 120-day named-firm report budget in late October 2026. No newer independent audit is published ahead of the January 2027 cycle.",
+      "sourcesRefs": [
+        "source:f00d1c72f9071ca9e6f6da54",
+        "source:478121b2d7c29569d0148f16"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:efd00e3639778526e712ee70",
+        "surface:e89b9ac5a2d5d9c7eb183a3f",
+        "surface:f0b8c40d88096cdb006c96b9"
+      ]
     }
   ],
   "sourceObservations": [
@@ -230,6 +257,30 @@
         "excerpt": "The pickup or delivery time and location will be confirmed by Matrixdock.",
         "assertion": "T+3 applies after stablecoin-order execution, not an unconditional end-to-end physical delivery, sale and final USD settlement bound."
       }
+    },
+    {
+      "_order": 3482,
+      "id": "source:f00d1c72f9071ca9e6f6da54",
+      "value": {
+        "url": "https://docs.matrixdock.com/english/gold-token-xaum/physical-gold-vault-audit.md",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Physical Gold Vault Audit markdown index",
+        "excerpt": "Lists four semi-annual PDFs: Jul 2026, Jan 2026, Jul 2025, Jan 2025. Newest is Matrixdock Gold Bureau Veritas Audit Jul 2026.pdf (period end 2026-06-30).",
+        "assertion": "No Bureau Veritas physical gold vault audit newer than period end 2026-06-30 (issued 2026-07-17) is published as of 2026-12-25."
+      }
+    },
+    {
+      "_order": 3483,
+      "id": "source:478121b2d7c29569d0148f16",
+      "value": {
+        "url": "https://www.matrixdock.com/transparency/underlying-assets?type=xaum&language=en",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": null,
+        "location": "Matrixdock XAUm underlying-assets transparency page",
+        "excerpt": "No post-July-2026 independent physical gold inventory audit or fresh dated whole-book composition is published ahead of the January 2027 semi-annual audit cycle.",
+        "assertion": "XAUm lacks an in-date whole-book reserve composition inside the 120-day named-firm report budget."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -272,6 +323,11 @@
       "_order": 2726,
       "id": "surface:4544f127bd2c10988e5f37a1",
       "value": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2Foa3Zaj3t7Mic13UuT1ph%2FXAUm%20Token%20Terms%20and%20Conditions.docx.pdf?alt=media"
+    },
+    {
+      "_order": 4039,
+      "id": "surface:efd00e3639778526e712ee70",
+      "value": "https://docs.matrixdock.com/english/gold-token-xaum/physical-gold-vault-audit.md"
     }
   ]
 }

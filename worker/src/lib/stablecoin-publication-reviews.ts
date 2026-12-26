@@ -160,26 +160,10 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     expiresAt: Date.UTC(2027, 0, 8, 11, 47) / 1000,
   },
   {
-    stablecoinId: "weusd-picwe",
-    owner: "ops",
-    reason:
-      "Reviewed 2026-12-24 12:36 UTC. Pharos stops showing 99% of the USDC price for WEUSD, so it has no price until a market quotes one (DEC-20261224-8). CoinGecko's $0.665381 ($17.65 in 24h volume) has been frozen since 2026-11-18T03:25:18Z, beyond the seven-day low-volume budget, and its ticker lookup returned coin not found. DefiLlama detail 278 has a null price and its coins API has no CoinGecko or contract quote. DexScreener returned no pairs. GeckoTerminal lists five BSC WEUSD/USDC pools, the largest holding $1,820.78, all with zero 24h volume, and none on Base, Arbitrum, Plume or Movement. Ops rechecks for an admissible quote by expiry.",
-    sources: [
-      "https://api.coingecko.com/api/v3/simple/price?ids=weusd&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
-      "https://api.coingecko.com/api/v3/coins/weusd/tickers",
-      "https://stablecoins.llama.fi/stablecoin/278",
-      "https://coins.llama.fi/prices/current/coingecko:weusd,bsc:0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
-      "https://api.dexscreener.com/latest/dex/tokens/0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
-      "https://api.geckoterminal.com/api/v2/networks/bsc/tokens/0xdd73ea766b80417c0607a3f08e34a0c415d89d56/pools",
-    ],
-    reviewedAt: Date.UTC(2026, 11, 24, 12, 36) / 1000,
-    expiresAt: Date.UTC(2027, 0, 8, 12, 36) / 1000,
-  },
-  {
     stablecoinId: "tryb-bilira",
     owner: "ops",
     reason:
-      "Reviewed 2026-12-18 07:10 UTC. Pharos publishes no price after CoinGecko bilira froze at 2026-12-10T07:15:23Z ($0.01946304 on $1.18 24h volume, past the 7-day coingecko-low-volume fallback budget) with zero tickers. DefiLlama detail 300 reports price null, and coins.llama.fi returns no quote for coingecko:bilira or exact-contract Ethereum, Avalanche, Polygon, Solana, or BSC addresses. Exact-contract DexScreener queries return empty on Ethereum, Polygon, Solana, BSC, Base, and Worldchain, and only two dust pairs on Avalanche (Trader Joe TRYB/USDC.e $58.71 liquidity, $0.46 24h volume; Pangolin TRYB/PNG $55.41 liquidity, $0.48 24h volume). GeckoTerminal lists only sub-floor dust pools (Ethereum: 9 pools, largest TRYB/3Crv at $1,254.47 reserve and $0.00 24h volume; Avalanche: 16, largest $56.71; Polygon: 5, largest $4.51; BSC: 7, largest $12.88; Solana: 0). All observed pools are far below the liquidity floor. Ops rechecks for an admissible market by expiry.",
+      "Re-reviewed 2026-12-25 17:00 UTC (DEC-20261225-6 D1). CoinGecko bilira last updated at 2026-12-20T02:21:32Z ($0.01940338 on $1.02 in 24h volume) with zero tickers, so its 7-day coingecko-low-volume fallback expires on December 27. DefiLlama detail 300 reports price null, and coins.llama.fi returns no quote for coingecko:bilira or the Ethereum and Avalanche contracts. Exact-contract DexScreener queries return empty on Ethereum and Avalanche. GeckoTerminal lists only sub-floor dust pools (Ethereum: 9 pools, largest TRYB/3Crv at $1,270.25 reserve and $0.00 24h volume; Avalanche: 16 pools, largest TRYB/USDC.e at $57.40 and $0.00 24h volume). BiLira remains operational; Ops rechecks for an admissible market by expiry.",
     sources: [
       "https://api.coingecko.com/api/v3/simple/price?ids=bilira&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
       "https://api.coingecko.com/api/v3/coins/bilira/tickers",
@@ -190,8 +174,22 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
       "https://api.geckoterminal.com/api/v2/networks/eth/tokens/0x2c537e5624e4af88a7ae4060c022609376c8d0eb/pools",
       "https://api.geckoterminal.com/api/v2/networks/avax/tokens/0x564a341df6c126f90cf3ecb92120fd7190acb401/pools",
     ],
-    reviewedAt: Date.UTC(2026, 11, 18, 7, 10) / 1000,
-    expiresAt: Date.UTC(2027, 0, 2, 7, 10) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 25, 17, 0) / 1000,
+    expiresAt: Date.UTC(2027, 0, 15, 17, 0) / 1000,
+  },
+  {
+    stablecoinId: "hbd-hive",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-25 17:00 UTC (DEC-20261225-6 D1, #2838). HBD stays active as a live Hive native asset ($7.48M market cap), but CoinGecko hive_dollar ($0.731102, $0 market cap) remains frozen at 2026-12-07T06:31:45Z with zero tickers and coins.llama.fi returns no quote. Pharos relies on the Hive internal market feed, which intermittently falls below admission thresholds across runs while supply valuation uses the last published market price up to 24h (DEC-20261225-2). Acknowledged while Ops investigates secondary feed coverage; bypassed automatically whenever the Hive market returns an observed price.",
+    sources: [
+      "https://api.coingecko.com/api/v3/simple/price?ids=hive_dollar&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.coingecko.com/api/v3/coins/hive_dollar/tickers",
+      "https://coins.llama.fi/prices/current/coingecko:hive_dollar",
+      "https://hive.io/hbd/",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 25, 17, 0) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 17, 0) / 1000,
   },
   {
     stablecoinId: "iusd-initia",
@@ -227,6 +225,70 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     ],
     reviewedAt: Date.UTC(2026, 11, 24, 18, 34) / 1000,
     expiresAt: Date.UTC(2027, 0, 7, 18, 34) / 1000,
+  },
+  {
+    stablecoinId: "nusd-neutrl",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-25 19:08 UTC (DEC-20261225-5 D13). Drained Curve NUSD/USDC pool 0x7e19...3b09 ($26.5K reserve, $0 24h volume) was removed from primary pricing, leaving no admissible market quote. At Ethereum block 26709355 (2026-12-25T19:07:59Z), NUSD supply is 22,574,053.50 (matching DefiLlama detail 346, price null), CoinGecko nusd-2 is frozen at 2026-08-14T09:50:50Z, DexScreener returns no Ethereum pairs, and all GeckoTerminal pools are sub-floor with zero 24h volume. NusdRedemption (0xb3f07d3392102fc23264a78e2a1a8b6421123828) remains unpaused and actively paying 0.51 USDC per burned NUSD (latest payout 2026-12-25T04:49:35Z, block 26705103, tx 0xa656fde8...; treasury 0xfee69fa9c94b9d967390a4f4144e2746603ec1ed holds 1,853,755.74 USDC). NUSD stays active-unpriced while recovery payouts continue; Ops rechecks redemption status and markets by expiry.",
+    sources: [
+      "https://stablecoins.llama.fi/stablecoin/346",
+      "https://api.coingecko.com/api/v3/simple/price?ids=nusd-2&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.dexscreener.com/token-pairs/v1/ethereum/0xe556aba6fe6036275ec1f87eda296be72c811bce",
+      "https://api.geckoterminal.com/api/v2/networks/eth/tokens/0xe556aba6fe6036275ec1f87eda296be72c811bce/pools",
+      "https://eth.blockscout.com/address/0xb3f07d3392102fc23264a78e2a1a8b6421123828",
+      "https://etherscan.io/tx/0xa656fde8b7094e5a13550933c74475c77e9cc90097774a3c8c5aa2700dac3e0b",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 25, 19, 8) / 1000,
+    expiresAt: Date.UTC(2027, 0, 8, 19, 8) / 1000,
+  },
+  {
+    stablecoinId: "bnbusd-sigma-money",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-26 10:21 UTC (DEC-20261226-10). Sigma bnbUSD stays active with $294,964 of DefiLlama supply and no list or BSC contract quote. CoinGecko reported $0.790022 at 2026-12-25T14:23:30Z on $2.98 of 24h volume. Both Curve tickers were stale and the quote fails the micro-volume deviation guard. DexScreener returned no BSC pairs. Ops rechecks for a market price by expiry. This review leaves depeg monitoring in force.",
+    sources: [
+      "https://stablecoins.llama.fi/stablecoin/293",
+      "https://coins.llama.fi/prices/current/bsc:0x5519a479da8ce3af7f373c16f14870bbeafda265",
+      "https://api.coingecko.com/api/v3/simple/price?ids=sigma-bnb-usd&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.coingecko.com/api/v3/coins/sigma-bnb-usd/tickers",
+      "https://api.dexscreener.com/token-pairs/v1/bsc/0x5519a479da8ce3af7f373c16f14870bbeafda265",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 26, 10, 21) / 1000,
+    expiresAt: Date.UTC(2027, 0, 9, 10, 21) / 1000,
+  },
+  {
+    stablecoinId: "mxnt-tether",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-26 10:21 UTC (DEC-20261226-11). DefiLlama reports $985,586 in MXNT supply. Its list and Ethereum contract feeds repeat the same $0.05038164 peso rate for MXNT and tMXN. It matches Chainlink MXN/USD at BSC block 141583305. DexScreener returned no MXNT pairs on Ethereum. Ops rechecks for an independent market quote by expiry.",
+    sources: [
+      "https://stablecoins.llama.fi/stablecoin/281",
+      "https://stablecoins.llama.fi/stablecoins?includePrices=true",
+      "https://bscscan.com/address/0x16c0c1f971b1780f952572670a9d5ce4123582a1#readProxyContract",
+      "https://bscscan.com/block/141583305",
+      "https://coins.llama.fi/prices/current/ethereum:0xed03ed872159e199065401b6d0d487d78d9464aa,ethereum:0x8d015afcb6f437010653352eb1e58152c4e23734",
+      "https://api.dexscreener.com/token-pairs/v1/ethereum/0xed03ed872159e199065401b6d0d487d78d9464aa",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 26, 10, 21) / 1000,
+    expiresAt: Date.UTC(2027, 0, 9, 10, 21) / 1000,
+  },
+  {
+    stablecoinId: "tmxn-tenbin",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-26 10:21 UTC (DEC-20261226-11). DefiLlama reports $170,499 in tMXN supply. Its list and Ethereum contract feeds repeat the same $0.05038164 peso rate for tMXN and MXNT. It matches Chainlink MXN/USD at BSC block 141583305. CoinGecko last quoted $0.04943519 at 2026-12-25T21:43:07Z. The Uniswap tMXN/USDC pool had only $1,203 of liquidity and $4.32 of 24h volume. Ops rechecks for an admissible independent quote by expiry.",
+    sources: [
+      "https://stablecoins.llama.fi/stablecoin/487",
+      "https://stablecoins.llama.fi/stablecoins?includePrices=true",
+      "https://bscscan.com/address/0x16c0c1f971b1780f952572670a9d5ce4123582a1#readProxyContract",
+      "https://bscscan.com/block/141583305",
+      "https://coins.llama.fi/prices/current/ethereum:0xed03ed872159e199065401b6d0d487d78d9464aa,ethereum:0x8d015afcb6f437010653352eb1e58152c4e23734",
+      "https://api.coingecko.com/api/v3/simple/price?ids=tenbin-mexican-peso&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.dexscreener.com/token-pairs/v1/ethereum/0x8d015afcb6f437010653352eb1e58152c4e23734",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 26, 10, 21) / 1000,
+    expiresAt: Date.UTC(2027, 0, 9, 10, 21) / 1000,
   },
 ];
 

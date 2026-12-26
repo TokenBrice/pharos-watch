@@ -145,6 +145,32 @@
         "surface:3eb37af567dad4687447b979"
       ],
       "rationale": "MegaUSD terms establish the exact direct USDm redemption to USDC or other supported assets for whitelisted Mint Users. Limits may be imposed, and service availability and timeliness are expressly unguaranteed. No numeric executable allowance, funded payout facility or committed completion bound is published in the re-opened agreement and terms; backing is not capacity."
+    },
+    {
+      "_order": 2404,
+      "id": "sw3-3a1-20261225-usdm-mega-exit-settlement",
+      "assetId": "usdm-mega",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:usdm-mega:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "MegaUSD (BVI) Ltd's Mint User Agreement (April 2026) and Terms of Service publish zero redemption settlement timeline or delivery SLA. Section 3 makes all redemption subject to 'whitelisting, compliance requirements, and MegaUSD's discretion', allows unilateral suspension or discontinuation without prior notice, and the warranty disclaimer expressly disclaims timeliness ('MEGAUSD DOES NOT WARRANT THAT SERVICES WILL BE UNINTERRUPTED, TIMELY, SECURE, OR ERROR-FREE').",
+      "sourcesRefs": [
+        "source:acd662c6259b395ce44aefb9",
+        "source:b179627ecef2d10f0fc94e8b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c21b85c466eb444ad17eb93",
+        "surface:3eb37af567dad4687447b979"
+      ]
     }
   ],
   "sourceObservations": [
@@ -206,6 +232,30 @@
         "location": "Sections 1, 3 and 9; last updated April 2026",
         "excerpt": "MegaUSD does not warrant that USDm Services will be uninterrupted, timely, secure, or error-free.",
         "assertion": "Identifies MegaUSD (BVI) Ltd and USDC/supported-asset redemption for onboarded Mint Users; availability and timing are not guaranteed."
+      }
+    },
+    {
+      "_order": 3465,
+      "id": "source:acd662c6259b395ce44aefb9",
+      "value": {
+        "url": "https://app.megausd.money/mint-agreement",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": null,
+        "location": "Section 3 (Mint User Services — Service Availability) and Disclaimers",
+        "excerpt": "All services are subject to whitelisting, compliance requirements, and MegaUSD's discretion... Service Availability. MegaUSD does not guarantee that minting or redemption will always be available. MegaUSD reserves the right to change, suspend, or discontinue any service without prior notice... MEGAUSD DOES NOT WARRANT THAT SERVICES WILL BE UNINTERRUPTED, TIMELY, SECURE, OR ERROR-FREE.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdm-mega."
+      }
+    },
+    {
+      "_order": 3466,
+      "id": "source:b179627ecef2d10f0fc94e8b",
+      "value": {
+        "url": "https://app.megausd.money/terms",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": null,
+        "location": "Terms of Service (no redemption settlement deadline disclosed)",
+        "excerpt": "Governs general platform use and defers direct minting/redemption to the Mint User Agreement without establishing a settlement timeline.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdm-mega."
       }
     }
   ],

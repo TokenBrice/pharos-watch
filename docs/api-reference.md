@@ -59,7 +59,7 @@ Public, non-admin routes on `https://api.pharos.watch` that do not require `X-AP
 - `GET /api/badge/:id.svg` (embeddable SVG Safety Score badge; warm edge-cache hits bypass the rate limiter, misses use fail-open `OG_IMAGE_RATE_LIMIT` and return a neutral Unavailable SVG on refusal)
 - `/api/og/*` accepts `GET` and `HEAD`. `HEAD` returns the status and representation headers, including any redirect `Location`, with an empty body. A fresh cached `GET` representation can answer a matching `HEAD If-None-Match` with `304`. A cold `HEAD` leaves the cache untouched.
 - `POST /api/feedback`
-- `POST /api/mcp` (optional `X-API-Key`: requests without `X-API-Key` are throttled per client network via `SAFETY_GRADES_RATE_LIMIT` and can run `initialize`, `ping`, `tools/list`, and `get_safety_grades`; supplying a non-empty invalid key still returns `401`)
+- `POST /api/mcp` (optional `X-API-Key`: keyless requests use `SAFETY_GRADES_RATE_LIMIT` and can run handshake methods, 3 keyless tools — `get_safety_grades`, `get_dependency_graph`, `get_dependency_scenarios` — and public URN datasets; handshake methods are exempt from monthly quotas and D1 usage; non-empty invalid keys return `401`)
 - `POST /api/donor-key-claims` (the supporter-key claim: a Sign-In-With-Ethereum signature from an eligible donor wallet, rate-limited per IP before the body is read)
 - [`POST /api/key-pickup/redeem`](#api-key-pickup) (requires a one-time pickup code from an operator-initiated email)
 - `POST /api/telegram-webhook`
@@ -456,7 +456,7 @@ The standalone redemption contract is described in [Redemption Backstops](./rede
 
 `/api/safety-grades` returns compact Safety Score availability rows from the same accepted publication, without an API key. The changed response adds `schemaVersion: 1`; each `grades[]` row carries `id`, nullable `score`, nullable `grade`, `ratingStatus`, optional `notRatedReason`, and nullable compact `partialEvidence`. `notRatedReason` carries the primary `V9ReasonCode` (for example `"tokenized-fund-not-graded"` on active tokenized funds) and is emitted only when `ratingStatus === "not-rated"` (rejected on non-NR rows by the strict schema). Compact partial metadata contains only `reasonCode`, `excludedPillars` and A/B `causes`, not full component/gap lists. Rated rows have a numeric score and letter grade; not-rated rows have null score and `"NR"`; pipeline-gap rows have null score and null grade. A partial rated result can omit one pillar. Technical availability is not an NR grade, a zero score or a historical downgrade. `methodologyVersion`, `asOfSec`, `updatedAt` and `publicationStatus` describe the same snapshot as the full cards. `X-Safety-Score-Status` is `current`, `held`, or `stale` once the publication exceeds `X-Safety-Score-Freshness-Budget` (7,200 seconds); see [Safety Score contract](./report-cards.md#api).
 
-Use the published `grade` for band-based decisions. A rated asset changes letter after two consecutive publications in the same new band. For example, an asset previously graded B that scores 59 displays **59 / B** on the first C reading. If it scores 58 next, it displays **58 / C**. Each score belongs to the publication served. A retained letter can occur in a current publication and is independent of a publication-wide hold. Changes into or out of NR or a pipeline gap take effect immediately. Schema 1 omits hold provenance. Read `cards[].gradeHold` on `/api/report-cards/v9` for the computed band and prior generation.
+Use the published `grade` for band-based decisions. A rated asset changes letter after two consecutive publications in the same new band. For example, an asset previously graded B that scores 59 displays **59 / B** on the first C reading. If it scores 58 next, it displays **58 / C**. Each score belongs to the publication served. A retained letter can occur in a current publication and is independent of a publication-wide hold. Changes into or out of NR or a pipeline gap take effect immediately. Optional `gradeHold` gives the computed band and prior generation; optional `provisional` marks mostly unknown scoring weight.
 
 ### Dependency graph
 
@@ -470,7 +470,7 @@ Use the published `grade` for band-based decisions. A rated asset changes letter
 
 On `/api/dex-liquidity`, `totalTvlUsd` includes retained pools with paused swaps. For nonempty inventories published under v7.57, `effectiveDepth` reports the admitted `amountUsd`, `coverage`, `pausedPoolCount` and `unknownPoolCount`. Complete coverage can include a confirmed zero. Partial coverage gives a lower bound. Unavailable swap coverage has a null amount and the reason `swap-availability-unverified`. The existing nullable NR reason field keeps its legacy vocabulary. Concentration is null with no usable swaps, and durability is null when swap availability cannot be established. The legacy numeric `effectiveTvlUsd` remains the sum of admitted contributions. Older rows omit the coverage record.
 
-**Wire change (notice 2026-12-04, effective 2027-01-03 00:00 UTC):** `totalTvlUsd`, `effectiveTvlUsd` and `/api/dex-liquidity-history` point `tvl` are typed `number | null`. Until then they are always numbers. From that time an asset or point whose TVL evidence fails validation publishes null with `unavailableReason: "invalid-coverage-evidence"`. A measured zero stays 0. Null means unavailable, never zero liquidity; clients that sum or compare TVL must skip null values.
+**Wire change (notice 2026-12-04, effective 2027-01-03 00:00 UTC):** `totalTvlUsd`, `effectiveTvlUsd` and `/api/dex-liquidity-history` point `tvl` are typed `number | null`. Until then they are always numbers. Then an asset or point whose TVL evidence fails validation publishes null with `unavailableReason: "invalid-coverage-evidence"`. History points whose reviewed `reviewedDisposition` is `quarantine` then publish null `tvl` and `score` with `unavailableReason: "reviewed-valuation-fault"`. `annotate` never changes a number. A measured zero stays 0. Null means unavailable, never zero liquidity; clients that sum or compare TVL must skip null values.
 
 In current and historical DEWS signals, optional `signals.liq.liquidityScore`, `liquidityScore7dAgo` and `tvlDelta7dUnavailableReason` explain which weekly comparison contributed. The retained method and timestamps determine comparability.
 
@@ -514,6 +514,12 @@ Mint/Burn v6.42 adds reviewed conditional range supply proof and retained range 
 
 `GET /api/chains` readers must accept `null` for `globalTotalUsd`, `chainAttributedTotalUsd`, `unattributedTotalUsd`, `attributionDiscrepancyUsd`, `dominanceGeometryTotalUsd` and each chain's `dominanceShare`. Null means unavailable, not observed zero: global supply is null only when neither aggregate nor chain supply was observed, attribution is null without an observed chain current, residual/discrepancy/geometry are null unless both totals exist, and shares are null unless global supply is positive. Derived ratios and conservation claims require their observed totals. Published chain rows and optional `chainDetail` retain numeric observed totals. The shared PharosVille chains contract uses the same schema: external consumers must deploy null guards before a producer introduces null values.
 
+## Price Checks
+
+The stablecoin list, peg summary, detail and live summary may carry `priceChecks` for the same observed quote. For display, count distinct `consensusSources` and check sources together. Omitted candidates leave depth unknown. Checks never change price, confidence or `agreeSources`.
+
+`agrees` means within 50 bps of the midpoint. The oldest input must fit `freshnessBudgetSec` at `checkedAt`. A fee-inclusive `dex-execution` gives the pool, block, USD conversion and fixed fee in millionths (`feeTierPips`) when known. `jupiter` gives the Solana mint, block and liquidity.
+
 ## Supply Provenance
 
 `GET /api/stablecoins` exposes optional per-asset supply provenance on `peggedAssets[]`. The owning schemas are in `shared/types/market.ts`; [Supply Snapshot](./supply-snapshot.md#supply-pipeline) owns admission and carry limits.
@@ -549,15 +555,13 @@ Source-retracted freeze and large mint/burn claims are absent from lists, search
 
 ### Compliance review clocks
 
-For compliance lists and dossiers, `_meta.updatedAt` is the newest non-future MiCA or GENIUS assessment date among returned coins, at midnight UTC. Risk check uses the same rule across resolved IDs for its compliance dependency. This is a latest update, not the oldest review or a guarantee of coverage. An empty or undated scope reports an unknown clock with reason `missing-review-date`. The GENIUS regime has its own review date and does not refresh assessments. Inspect each profile’s `reviewedAt` for individual age. MiCA dates are optional. Risk check retains `compliance.reviewedAt` for GENIUS and adds optional `compliance.micaReviewedAt`.
+Compliance lists, dossiers, and `/api/risk-check` evaluate EU MiCA and U.S. GENIUS review clocks independently per regime (MiCA never borrows GENIUS dates) against a 90-day budget. Each regime binds `_meta.updatedAt` to the oldest valid non-future `reviewedAt` date (midnight UTC) among returned or resolved coins. Any undated or future-dated row caps freshness at `degraded` (or `stale`) with reason `partial-review-dates` (`no-store`); zero valid dates report `unknown` with `missing-review-date`. Combined `regime=all` and `/api/risk-check` scopes take the worst status and oldest valid clock across resolved coins. Risk check keeps `compliance.reviewedAt` (GENIUS) and optional `compliance.micaReviewedAt`.
 
 ## Hosted MCP Server (`POST /api/mcp`)
 
-`POST https://api.pharos.watch/api/mcp` exposes a stateless Streamable HTTP Model Context Protocol (JSON-RPC 2.0) server with optional `X-API-Key` authentication (`GET /api/mcp` answers `405` with `Allow: POST`). Requests without an `X-API-Key` header are rate-limited per client network via `SAFETY_GRADES_RATE_LIMIT` (failing closed with `503` on binding failure and `429` over limit) and expose only the free `get_safety_grades` tool (matching `GET /api/safety-grades`, with optional `stablecoin` filtering). Passing a non-empty invalid `X-API-Key` returns HTTP `401` rather than falling back to anonymous mode. Any active API key (including `free_partner` and donor keys) unlocks six core tools, and `commercial` / `institutional` keys unlock all eight tools. Tool entitlements follow the backing REST endpoints (`shared/lib/api-endpoints/definitions.ts`): anonymous calls to keyed core tools fail before edge-cache reads with `isError: true`, `reason: "api_key_required"`, and `_meta.httpStatus: 401`; non-entitled calls to `get_risk_check` or `get_compliance` fail before edge-cache reads with `isError: true`, `reason: "plan_upgrade_required"`, and `_meta.httpStatus: 403` (non-billable against monthly quota), and unauthorized tools are omitted from `tools/list`. Bodies are bounded to `16 KiB` (`413` on overflow), JSON-RPC batch arrays are rejected with `-32600`, and all responses use `Cache-Control: no-store`. Supported `MCP-Protocol-Version` revisions are `2026-07-28`, `2025-11-25`, `2025-06-18`, and `2025-03-26` (missing header defaults to `2025-03-26`; unsupported values return HTTP `400`).
+`POST https://api.pharos.watch/api/mcp` exposes a stateless Streamable HTTP MCP (JSON-RPC 2.0) server with optional `X-API-Key` auth (`GET` returns `405`, `Allow: POST`). Keyless callers use `SAFETY_GRADES_RATE_LIMIT` (`503` on binding failure, `429` over limit) and access 3 keyless tools (`get_safety_grades`, `get_dependency_graph`, `get_dependency_scenarios`) plus 4 public URN datasets. Any active key (Supporter or Free partner) unlocks 22 tools plus coin, digest, and snapshot URN resources; `commercial`/`institutional` keys unlock all 24 tools (adding `get_risk_check` and `get_compliance`) and compliance URN datasets. Non-empty invalid keys return `401`. Handshake/discovery methods (`initialize`, `ping`, `tools/list`, `resources/list`, `resources/templates/list`, `notifications/initialized`, `notifications/cancelled`) are exempt from monthly quotas and D1 usage accounting. Entitlements derive from `shared/lib/api-endpoints/definitions.ts`: unauthorized tools/resources are omitted from list responses and fail pre-cache with `api_key_required` (`401`) or non-billable `plan_upgrade_required` (`403` / JSON-RPC `-32001`). Bodies cap at `16 KiB` (`413`), batch arrays return `-32600`, and responses use `Cache-Control: no-store`. `initialize` negotiates `2025-11-25` (supporting `2025-11-25`, `2025-06-18`, `2025-03-26`); subsequent `MCP-Protocol-Version` headers also accept `2026-07-28` (default `2025-03-26`; others return `400`).
 
-For REST-backed tool results, the first text block summarizes the response. The second contains the full `structuredContent` as JSON for text-only clients. Read `_transport` for HTTP metadata, including `dataFreshnessBudget` and `dataFreshnessReason` when supplied. Combining `get_compliance`’s `id` with any list filter returns a tool result with `isError: true`. Unexpected tool failures return `-32603`.
-
-Supported methods: `initialize`, `notifications/initialized` (`202`), `ping`, `tools/list`, and `tools/call`. Eight read-only tools are exposed (`get_safety_grades`, `resolve_stablecoin`, `get_risk_check`, `get_compliance`, `get_safety_report_card`, `get_depeg_events`, `get_stress_signals`, `get_stablecoin_reserves`). Each tool's `inputSchema` is generated from the Zod argument schema that admits its calls, and `initialize` `instructions` plus per-tool access notes derive from the backing routes' `publicApiAccess` and `requiredKeyPlans`; `get_safety_report_card` mirrors the keyed `/api/report-cards/v9-detail` opt-ins (`freshness`, `payout`, `reserveAdmission`). Each tool call checks the Worker edge cache under its equivalent REST GET URL before lazily invoking the internal handler, preserving `_meta` and transport freshness headers (`X-Safety-Score-Status`, `X-Data-Updated-At`, `Warning`). Machine-readable MCP discovery metadata lives in root `server.json` (Official MCP Registry schema `2025-12-11`), `https://pharos.watch/.well-known/mcp/server-card.json`, and `https://pharos.watch/.well-known/ai-catalog.json`.
+Supported methods: `initialize`, `notifications/initialized` (`202`), `ping`, `tools/list`, `tools/call`, `resources/list`, `resources/templates/list`, and `resources/read` (accepting `{ uri, _meta? }` over `urn:pharos:*` URNs). Tool results pair a summary text block with JSON `structuredContent` and `_transport` freshness headers. `get_compliance` returns all matching rows when `limit` is omitted (matching `get_safety_grades`), or slices with optional `limit`/`offset` (`total`, `nextOffset`); combining `id` with list filters returns `isError: true`. `get_safety_report_card` mirrors keyed `/api/report-cards/v9-detail` opt-ins (`freshness`, `payout`, `reserveAdmission`). `get_digests` archive mode traverses `?history=all` with `pagination.nextCursor` (`archiveCursor`) and within-chunk `limit`/`offset`, emitting `-weekly` URNs for weekly editions. Discovery metadata lives in `server.json`, `https://pharos.watch/.well-known/mcp/server-card.json`, and `https://pharos.watch/.well-known/ai-catalog.json`.
 
 ## Embeddable Safety Score Badge (`GET /api/badge/:id.svg`)
 
@@ -592,7 +596,7 @@ DEX [price publication](./dex-liquidity.md#dex-price-cross-validation). Malforme
 `GET /api/mint-burn-flows` valuation-gated nullable fields: aggregate `coins[]`: `netFlow24hUsd`, `netFlow7dUsd`, `netFlow30dUsd`, `netFlow90dUsd`, `netFlowDirection24h`; `chains[].netFlow24hUsd`, `hourly[].netFlowUsd`, `gauge.flightToQuality`, `gauge.flightIntensity`; per-coin `netFlowUsd`, `chains[].netFlowUsd`. [Valuation completeness (v6.23)](./mint-burn-flows.md#valuation-completeness) owns gates, exact/partial/legacy semantics and gauge reweighting. `valuation` shapes: coin `{ window24h, baseline, netFlow7d, netFlow30d, netFlow90d, netFlow7dBound?, netFlow30dBound?, netFlow90dBound? }` (v6.25 bounds: `{ kind: "lower" | "upper", valueUsd }` or `null`; a proven one-sided bound on a withheld net); aggregate chain/hourly completeness labels; per-coin totals/chains `{ completeness, mintCompleteness, burnCompleteness, unpricedMintEventCount, unpricedBurnEventCount }`. Absent records are `unknown`, never complete.
 `GET /api/stablecoin-charts` retains invalid/omitted buckets as null, explicit zero as zero, and tags each point with `aggregateUniverse` (`"legacy-provider-all-stablecoins-v1" | "core-stablecoins-v1" | "core-stablecoins-v2"`; pre-tagging cached points default to `"legacy-provider-all-stablecoins-v1"`); see [chart publication](./supply-snapshot.md#supply-pipeline). `GET /api/stability-index` carries optional `current.aggregateUniverse` (`"core-stablecoins-v1" | "core-stablecoins-v2"`), and `GET /api/digest-snapshot` carries optional `inputData.aggregateUniverse` / `prevInputData.aggregateUniverse` (`"core-stablecoins-v1" | "core-stablecoins-v2"`) where `comparison.supplyComparable` requires equal non-null universes alongside matching `memberFingerprint` so pre-cutover and post-cutover Policy 2.0 aggregates are never diffed as outflows.
 
-`GET /api/supply-history?stablecoin=<id>&range=all` returns every retained daily row for one admitted coin in chronological order, with no sliding day cutoff. It uses the same inclusive completed-snapshot fence and producer freshness headers as bounded history, preserving nullable observations and observed zero. Omit `days` in this mode: supplying both is rejected. Missing `range` keeps the existing `days` contract (default 365, bounds 1–5000); empty or non-`all` range values return `400`. The website's `1Y` requests `days=365`, while `All` uses a distinct `range=all` query/cache identity. Every row also carries `supplyProvenance` (Pricing v6.59, migration 0287): the daily writer's validated `{ supplySource, supplyObservedAt, supplyChainGuard }`, or `null` when coverage was not recorded (legacy, prior-Worker or backfill rows, malformed metadata). Null is unknown coverage, never complete; a guard with `partialCoverage` marks a numeric remainder that excludes its unavailable chains. `chains-unavailable` without it is a gap below the guard's 2% materiality bound: the gap removes nothing from the published amount (the provider aggregate plus any admitted repair), and only changes measured across the row are withheld (Pricing v6.78). A stored row stays partial even when the live row compared a matched perimeter (Pricing v6.90).
+`GET /api/supply-history?stablecoin=<id>&range=all` returns every retained daily row for one admitted coin in chronological order with no day cutoff, sharing the completed-snapshot fence, producer freshness headers, nullable observations, and observed zero. Omit `days` (supplying both is rejected); missing `range` keeps `days` (default 365, bounds 1–5000), and invalid `range` returns `400`. The site's `1Y` uses `days=365` and `All` uses a distinct `range=all` query/cache key. Rows carry `supplyProvenance` (Pricing v6.59, migration 0287): validated `{ supplySource, supplyObservedAt, supplyChainGuard }`, or `null` when unrecorded (legacy/backfill/malformed). Null means unknown coverage, never complete; `partialCoverage` marks a remainder excluding unavailable chains. `chains-unavailable` without it is a sub-2% gap: the published amount is unchanged and only cross-row changes are withheld (Pricing v6.78). Stored rows stay partial even when live rows compare a matched perimeter (Pricing v6.90).
 
 <!-- GENERATED-START: public-endpoints -->
 <!-- Generated by scripts/maintenance/generate-api-reference.ts from public/openapi.json and shared/lib/api-endpoints/definitions.ts. -->
@@ -617,7 +621,7 @@ Generated from `public/openapi.json` (`Pharos API` v2026-11). REST catalogue ope
 | GET | `/api/depeg-events` | Depeg incidents | Peg Monitoring | `X-API-Key` required | `stablecoin` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `active` (query, optional, boolean); `includeTotal` (query, optional, boolean); `ledgerGeneration` (query, optional, string); `includePending` (query, optional, boolean); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 409, 429, 503 |
 | GET | `/api/depeg-resolver` | Depeg Duration Resolver | Risk, Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/depeg-resolver-review` | Depeg Duration Resolver Reviewer | Risk, Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
-| GET | `/api/peg-summary` | Peg summary | Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/peg-summary` | Peg summary | Peg Monitoring | `X-API-Key` required | `stablecoin` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
 | GET | `/api/usds-status` | USDS freeze status | Risk | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/dex-liquidity` | DEX liquidity | Liquidity | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/dex-liquidity-history` | DEX liquidity history | Liquidity, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
@@ -762,8 +766,8 @@ Normalized issuer freeze, unfreeze, blacklist, and destruction events with optio
 
 ```json
 {
-  "currentVersion": "4.72",
-  "currentVersionLabel": "v4.72"
+  "currentVersion": "4.73",
+  "currentVersionLabel": "v4.73"
 }
 ```
 
@@ -791,7 +795,7 @@ Historical and active depeg incidents with constituent threshold-crossing counts
 
 ```json
 {
-  "currentVersion": "6.62"
+  "currentVersion": "6.63"
 }
 ```
 
@@ -821,7 +825,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 - **Operation ID:** `pegSummary`
 - **Path:** `/api/peg-summary`
-- **Parameters:** `If-None-Match` (header, optional, string)
+- **Parameters:** `stablecoin` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`PegSummaryResponse`](https://pharos.watch/openapi.json#/components/schemas/PegSummaryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -829,7 +833,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 ```json
 {
-  "currentVersion": "6.62"
+  "currentVersion": "6.63"
 }
 ```
 
@@ -1152,7 +1156,7 @@ Deprecated (30-day notice started 2026-12-22; planned retirement 2027-01-22, whe
 
 ### `GET /api/safety-score-history-v2`
 
-Boundary-aware safety-score history with full score-model identity and transition kinds, plus optional `legacyHistory`: pre-V2 rows that no V2 row supersedes, in the legacy point shape. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history-v2/get).
+Boundary-aware safety-score history with model identity, transition kinds, read-time `boundaryCause` on methodology boundaries, and optional unmatched pre-V2 `legacyHistory`. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history-v2/get).
 
 - **Operation ID:** `safetyScoreHistoryV2`
 - **Path:** `/api/safety-score-history-v2`
@@ -1174,8 +1178,8 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.75",
-  "methodologyVersion": "10.73"
+  "currentVersion": "8.76",
+  "methodologyVersion": "10.75"
 }
 ```
 
@@ -1193,7 +1197,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.75"
+  "methodologyVersion": "8.76"
 }
 ```
 
@@ -1211,8 +1215,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.75",
-  "methodologyVersion": "8.75"
+  "currentVersion": "8.76",
+  "methodologyVersion": "8.76"
 }
 ```
 
@@ -1252,8 +1256,8 @@ Freshness threshold: 3600 s.
 
 ```json
 {
-  "currentVersion": "6.62",
-  "methodologyVersion": "6.62"
+  "currentVersion": "6.63",
+  "methodologyVersion": "6.63"
 }
 ```
 
@@ -1464,7 +1468,7 @@ Optional signal diagnostics retain the input evidence. Divergence can include pe
 
 These website-host routes are outside the public Worker API and OpenAPI catalogue. Their caller gate checks an allowlisted UI hostname from `Origin`, falling back to `Referer`, not strict same-origin equality; external integrations should use the Worker endpoints above.
 
-After host redirects, document middleware serves `/404`, `/404/`, `/_not-found` and `/_not-found/` as HTML `404` with nonce CSP and `Cache-Control: no-store`. These aliases return headers only on `HEAD`. Markdown negotiation gives specific media ranges priority over wildcards when determining the quality of HTML and Markdown. Direct generated Markdown assets retain `X-Robots-Tag: noindex, follow` and the canonical HTML `Link` on `304` revalidation. Negotiated Markdown echoes a twin's `robots` front matter as `X-Robots-Tag`, so `noindex` routes such as non-indexable chain profiles stay `noindex, follow`. `/safety-scores/map.json` serves uncached readiness metadata with `X-Robots-Tag: noindex, follow`.
+After canonical path validation and host redirects, document middleware serves `/404`, `/404/`, `/_not-found` and `/_not-found/` as HTML `404` with static nonce-free CSP and `Cache-Control: no-store`. These aliases return headers only on `HEAD`. Markdown negotiation gives specific media ranges priority over wildcards when determining the quality of HTML and Markdown. Direct generated Markdown assets retain `X-Robots-Tag: noindex, follow` and the canonical HTML `Link` on `304` revalidation. Negotiated Markdown echoes a twin's `robots` front matter as `X-Robots-Tag`, so `noindex` routes such as non-indexable chain profiles stay `noindex, follow`. `/safety-scores/map.json` serves uncached readiness metadata with `X-Robots-Tag: noindex, follow`.
 
 ### `GET /selector-snapshot/:sid`
 

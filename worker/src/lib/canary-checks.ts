@@ -7,6 +7,7 @@ import { loadStablecoinsCache, hasUsableStablecoinsPayload } from "./stablecoins
 import { classifyStablecoinPublicationGap, evaluateStablecoinPublicationCoverage } from "./stablecoin-publication-coverage";
 import { checkSupplyHistoryDailyCoverage } from "./canary-checks-supply";
 import { runWithOverloadRetry } from "./d1-overload-retry";
+import { batchExecute } from "./d1-primitives";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { throwIfAborted } from "./abort";
 import { boundedJson, parseObjectMetadata } from "./json-metadata";
@@ -39,6 +40,7 @@ import { checkTapeClassLiveness } from "./canary-checks-tape";
 import { checkPublicDatasetSnapshotCompleteness } from "./canary-checks-public-dataset";
 import type { WorkerCanaryMode } from "./worker-canary-mode";
 import { PRICING_CANARY_CHECKS } from "./canary-checks-pricing";
+import { HISTORY_CANARY_CHECKS } from "./canary-checks-history";
 
 export {
   normalizeWorkerCanaryMode,
@@ -179,6 +181,7 @@ interface WorkerCanaryRunRow {
 export interface CanaryCheckContext {
   latestPublishedDexGeneration?: Promise<DexPublishedGenerationRow | null>;
   latestDexCurrentSummary?: Promise<DexLatestGenerationSummaryRow>;
+  latestDexHistoryDay?: Promise<number | null>;
 }
 
 export type CanaryCheckDefinition = {
@@ -890,6 +893,7 @@ const CANARY_CHECKS: readonly CanaryCheckDefinition[] = [
     run: checkPublicDatasetSnapshotCompleteness,
   },
   ...PRICING_CANARY_CHECKS,
+  ...HISTORY_CANARY_CHECKS,
 ] as const;
 export const ACTIVE_CANARY_CHECK_IDS: readonly string[] = CANARY_CHECKS.map((definition) => definition.checkId);
 
@@ -978,49 +982,46 @@ function canaryIdempotencyKey(result: Pick<CanaryCheckResult, "checkId" | "obser
   return `${result.checkId}:${result.observedAt}`;
 }
 
-async function persistCanaryRun(
+const UPSERT_CANARY_RUN_SQL = `INSERT INTO worker_canary_runs (
+   id, check_id, idempotency_key, status, severity, observed_at, duration_ms, metadata_json, error, mode
+ ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ ON CONFLICT(idempotency_key) DO UPDATE SET
+   status = excluded.status,
+   severity = excluded.severity,
+   duration_ms = excluded.duration_ms,
+   metadata_json = excluded.metadata_json,
+   error = excluded.error,
+   mode = excluded.mode`;
+
+function buildCanaryRunUpsertStatement(
   db: D1Database,
   result: CanaryCheckResult,
-  options: { mode?: WorkerCanaryMode } = {},
-): Promise<void> {
+  mode: WorkerCanaryMode,
+): D1PreparedStatement {
   // Keep execution identity outside the bounded finding detail: truncation must
   // never turn a newly completed/failed measurement into legacy unknown evidence.
   const metadataJson = JSON.stringify({
     ...parseObjectMetadata(boundedJson(result.metadata, CANARY_METADATA_BUDGET)),
     label: result.label,
     description: result.description,
-    mode: options.mode ?? "shadow",
+    mode,
     executionStatus: result.executionStatus,
     executionFailureReason: result.executionFailureReason,
   });
-  await runWithOverloadRetry(() =>
-    db
-      .prepare(
-        `INSERT INTO worker_canary_runs (
-           id, check_id, idempotency_key, status, severity, observed_at, duration_ms, metadata_json, error, mode
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(idempotency_key) DO UPDATE SET
-           status = excluded.status,
-           severity = excluded.severity,
-           duration_ms = excluded.duration_ms,
-           metadata_json = excluded.metadata_json,
-           error = excluded.error,
-           mode = excluded.mode`,
-      )
-      .bind(
-        canaryRunId(result),
-        result.checkId,
-        canaryIdempotencyKey(result),
-        result.status,
-        result.severity,
-        result.observedAt,
-        result.durationMs,
-        metadataJson,
-        result.error ?? null,
-        options.mode ?? "shadow",
-      )
-      .run(),
-  );
+  return db
+    .prepare(UPSERT_CANARY_RUN_SQL)
+    .bind(
+      canaryRunId(result),
+      result.checkId,
+      canaryIdempotencyKey(result),
+      result.status,
+      result.severity,
+      result.observedAt,
+      result.durationMs,
+      metadataJson,
+      result.error ?? null,
+      mode,
+    );
 }
 
 export async function runAndPersistCanaryChecks(
@@ -1028,10 +1029,10 @@ export async function runAndPersistCanaryChecks(
   options: RunCanaryChecksOptions = {},
 ): Promise<CanaryRunSummary> {
   const summary = await runCanaryChecks(db, options);
-  for (const result of summary.results) {
-    throwIfAborted(options.signal);
-    await persistCanaryRun(db, result, { mode: summary.mode });
-  }
+  const stmts = summary.results.map((result) =>
+    buildCanaryRunUpsertStatement(db, result, summary.mode),
+  );
+  await batchExecute(db, stmts, { signal: options.signal, waitOutResourceWindow: true });
   return summary;
 }
 

@@ -20,7 +20,8 @@
         "label": "ESMA: EMT issuer and whitepaper register",
         "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

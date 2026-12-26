@@ -1,20 +1,10 @@
-import { bytesToBase64 } from "./base64";
 import { API_ORIGIN } from "./runtime-origins";
 import { isRecord } from "./type-guards";
 
-const CSP_NONCE_BYTES = 16;
-
-export function createCspNonce(): string {
-  const bytes = new Uint8Array(CSP_NONCE_BYTES);
-  crypto.getRandomValues(bytes);
-  return bytesToBase64(bytes);
-}
-
-interface ContentSecurityPolicyOptions {
+export interface ContentSecurityPolicyOptions {
   telegramMiniApp?: boolean;
   /** The ops host never loads analytics, so it allows no Google origins. */
   operatorHost?: boolean;
-  nonce?: string;
 }
 
 export function isTelegramMiniAppPath(pathname: string): boolean {
@@ -22,11 +12,11 @@ export function isTelegramMiniAppPath(pathname: string): boolean {
 }
 
 function buildScriptSrc(options: ContentSecurityPolicyOptions): string {
-  // No 'unsafe-eval': the static export, GTM/GA, and telegram-web-app.js all
-  // run without eval (verified against the built chunks — Mythos audit P3-58).
+  // Strict static script-src: zero 'unsafe-inline', zero 'unsafe-eval', and no
+  // per-request nonces because postbuild externalizes all executable inline
+  // scripts into content-hashed /_next/static/inline/<hash>.js assets.
   const scriptSrc = [
     "'self'",
-    ...(options.nonce ? [`'nonce-${options.nonce}'`] : []),
     ...(options.telegramMiniApp ? ["https://telegram.org/js/telegram-web-app.js"] : []),
     ...(!options.telegramMiniApp && !options.operatorHost ? ["https://www.googletagmanager.com/gtag/js"] : []),
     "https://challenges.cloudflare.com/turnstile/v0/api.js",
@@ -60,71 +50,37 @@ export function buildStaticContentSecurityPolicy(options: ContentSecurityPolicyO
   ].join("; ");
 }
 
-export function buildContentSecurityPolicy(nonce: string | undefined, options: ContentSecurityPolicyOptions = {}): string {
-  return buildStaticContentSecurityPolicy({ ...options, nonce });
-}
-
 export const CSP_INVENTORY_FILE = "__pharos_csp.json";
-export const CSP_INVENTORY_MAX_BYTES = 2 * 1024 * 1024;
-export type CspInventory = Readonly<Record<string, readonly number[]>>;
+export const CSP_INVENTORY_MAX_BYTES = 4096;
+export const NON_EXECUTABLE_SCRIPT_TYPES = new Set(["application/ld+json", "application/json"]);
 
-export async function htmlDigest(html: string): Promise<string> {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(html));
-  return bytesToBase64(new Uint8Array(hash));
+export function normalizeScriptType(rawType: string | undefined): string {
+  return (rawType ?? "").split(";", 1)[0].trim().toLowerCase();
 }
 
-// The producer writes compact ASCII JSON. Require that exact representation
-// so duplicate digest keys cannot silently override an earlier offset list.
-export function parseCspInventory(source: string): CspInventory {
-  if (source.length > CSP_INVENTORY_MAX_BYTES || !source.startsWith("{")) throw new Error("Invalid CSP inventory");
+export interface ReleaseSaltManifest {
+  readonly v: 2;
+  readonly releaseSalt: string;
+}
+
+const RELEASE_SALT_RE = /^[a-f0-9]{16,64}$/;
+
+// The producer writes compact ASCII JSON. Reject non-canonical JSON, extra keys,
+// or non-hex salts so edge cache keys cannot be injected or poisoned.
+export function parseReleaseSaltManifest(source: string): ReleaseSaltManifest {
+  if (source.length > CSP_INVENTORY_MAX_BYTES || !source.startsWith("{")) {
+    throw new Error("Invalid release salt manifest");
+  }
   const data: unknown = JSON.parse(source);
-  if (!isRecord(data) || JSON.stringify(data) !== source) {
-    throw new Error("Invalid CSP inventory");
+  if (
+    !isRecord(data)
+    || data.v !== 2
+    || typeof data.releaseSalt !== "string"
+    || !RELEASE_SALT_RE.test(data.releaseSalt)
+    || Object.keys(data).length !== 2
+    || JSON.stringify(data) !== source
+  ) {
+    throw new Error("Invalid release salt manifest");
   }
-  const entries = Object.entries(data);
-  if (!entries.length) {
-    throw new Error("Invalid CSP inventory");
-  }
-  const inventory: Record<string, readonly number[]> = {};
-  for (const [digest, rawOffsets] of entries) {
-    if (!/^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/.test(digest) || !Array.isArray(rawOffsets)) {
-      throw new Error("Invalid CSP inventory entry");
-    }
-    const offsets: number[] = [];
-    for (let i = 0; i < rawOffsets.length; i++) {
-      const pos: unknown = rawOffsets[i];
-      if (typeof pos !== "number" || !Number.isSafeInteger(pos) || pos < 7 || (i > 0 && pos <= offsets[i - 1]! + 7)) {
-        throw new Error("Invalid script offsets");
-      }
-      offsets.push(pos);
-    }
-    inventory[digest] = offsets;
-  }
-  return inventory;
-}
-
-export function isScriptInsertionPoint(html: string, pos: number): boolean {
-  return html.slice(pos - 7, pos).toLowerCase() === "<script" && /[\t\n\f\r >]/.test(html.charAt(pos));
-}
-
-// Both parse5 source locations and String.slice count UTF-16 code units.
-// Only the complete, original UTF-8 document can select insertion points.
-export async function addNonceToInlineScripts(
-  html: string,
-  nonce: string,
-  inventory: CspInventory | undefined,
-): Promise<string> {
-  if (!inventory) return html;
-  const offsets = inventory[await htmlDigest(html)];
-  if (!offsets?.length) return html;
-  let end = html.length;
-  const parts: string[] = [];
-  for (let i = offsets.length - 1; i >= 0; i--) {
-    const pos = offsets[i];
-    if (!isScriptInsertionPoint(html, pos)) return html;
-    parts.push(html.slice(pos, end), ` nonce="${nonce}"`);
-    end = pos;
-  }
-  parts.push(html.slice(0, end));
-  return parts.reverse().join("");
+  return { v: 2, releaseSalt: data.releaseSalt };
 }

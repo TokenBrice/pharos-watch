@@ -13,6 +13,7 @@ import { QueryStateNotice } from "@/components/query-error-notice";
 import { DETAIL_MODULE_BODY_CLASS, DETAIL_MODULE_HEADER_CLASS, DETAIL_MODULE_SHELL_CLASS, DETAIL_MODULE_TITLE_CLASS } from "../section-title-class";
 import { RAIL_METRIC_MAX_SUB_METRICS, RailMetricCard } from "../rail-card";
 import { resolveThresholdGaugeDomain, ShareMeter, ThresholdGauge, thresholdGaugePosition } from "../threshold-gauge";
+import { FactGrid } from "../fact-grid";
 
 const setHash = (hash: string) => act(() => { window.location.hash = hash; window.dispatchEvent(new Event("hashchange")); });
 const stubDesktopViewport = () => Object.defineProperty(window, "matchMedia", {
@@ -324,5 +325,14 @@ describe("ShareMeter", () => {
   it.each([[57.5, 57.5], [140, 100]])("fills %s %% of supply to %s %% of the track", (valuePct, width) => {
     const { container } = render(<ShareMeter valuePct={valuePct} ariaLabel="Liquidation backstop" />);
     expect([fillWidth(container), gauge(container).getAttribute("aria-label")]).toEqual([width, expect.stringContaining(`${valuePct}%`)]);
+  });
+});
+
+describe("FactGrid", () => {
+  it("renders label/value pairs in a named group and returns null when empty", () => {
+    render(<FactGrid aria-label="Custody facts" className="mt-3 grid-cols-3" items={[{ key: "s", label: "Structure", value: "Omnibus" }, { key: "p", label: "Protection", value: "Not disclosed", valueStyle: "figure" }, { key: "sh", label: "Share", value: "62%" }]} />);
+    const group = screen.getByRole("group", { name: "Custody facts" });
+    expect([group.textContent, group.children.length]).toEqual([expect.stringContaining("Not disclosed"), 3]);
+    expect(render(<FactGrid items={[]} />).container.firstChild).toBeNull();
   });
 });

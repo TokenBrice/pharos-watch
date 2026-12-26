@@ -7,7 +7,7 @@ import {
   V9PublicationHealthSchema,
   type V9PublicationHealth,
 } from "@shared/types/report-cards-v9";
-import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
+import { pickV9GradeQualifiers, type SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
 import { primaryV9NotRatedReason } from "@shared/types/safety-score-v9-public-attribution";
 import { throwIfAborted } from "../abort";
 import { executeAtomicBatch } from "../db";
@@ -411,6 +411,7 @@ export async function persistSafetyScoreV9Publication(
             score: card.score, grade: card.grade, ratingStatus: card.ratingStatus,
             partialEvidence: projectV9CompactPartialEvidence(card.partialEvidence),
             ...(notRatedReason ? { notRatedReason } : {}),
+            ...pickV9GradeQualifiers(card),
           },
         ];
       })),

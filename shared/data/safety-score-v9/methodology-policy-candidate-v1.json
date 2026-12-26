@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "policyId": "safety-score-v9",
   "lifecycle": "active",
-  "releaseVersion": "10.73",
+  "releaseVersion": "10.75",
   "semantic": {
     "unknownQuality": {
       "backing": { "C": 35, "U": 50 },
@@ -484,6 +484,7 @@
         "concentrationWeight": 0.15,
         "sovereignConcentrationExemptClasses": ["treasury-bill", "government-security"],
         "nonCounterpartyReserveIssuerConcentrationExemptClasses": ["commodity-allocated"],
+        "scoreReserveCustodianConcentration": true,
         "concentrationBands": [
           {
             "minShareInclusive": 0,

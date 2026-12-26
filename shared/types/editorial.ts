@@ -30,6 +30,22 @@ export const AI_SUMMARY_CLAIM_REGISTRY = {
     placeholder: "{{supplyUsd}}",
     sources: ["stablecoin.circulating-usd"],
   },
+  chainCount: {
+    placeholder: "{{chainCount}}",
+    sources: ["stablecoin.chain-count"],
+  },
+  micaStatus: {
+    placeholder: "{{micaStatus}}",
+    sources: ["compliance.mica-status"],
+  },
+  dewsBand: {
+    placeholder: "{{dewsBand}}",
+    sources: ["stress-signals.dews-band"],
+  },
+  topReserveShare: {
+    placeholder: "{{topReserveShare}}",
+    sources: ["reserves.top-share-pct"],
+  },
 } as const;
 
 export type AiSummaryClaimTokenName = keyof typeof AI_SUMMARY_CLAIM_REGISTRY;

@@ -1,76 +1,76 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
-import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import {
-  LEGACY_BEST_YIELD_SOURCE_KEY,
-  YIELD_HISTORY_OWNERSHIP_HANDOFFS,
-} from "../../lib/yield-history-ownership-handoffs";
+import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { LEGACY_BEST_YIELD_SOURCE_KEY, YIELD_HISTORY_OWNERSHIP_HANDOFFS } from "../../lib/yield-history-ownership-handoffs";
 import { buildYieldHistoryEvaluationInputsCooperative } from "../yield-sync/history-evidence";
-import { loadYieldHistorySnapshots } from "../yield-sync/history-repository";
+import { loadYieldHistorySnapshots, type YieldHistorySnapshotRow } from "../yield-sync/history-repository";
 import { computeYieldCandidateStatistics } from "../yield-sync/candidate-statistics";
-import { purgeYieldHistoryOwnershipHandoffs } from "../yield-sync/history-repair";
-import type { YieldHistorySnapshotRow } from "../yield-sync/history-repository";
-import { evaluateYieldSourcesCooperative, type EvaluateYieldSourcesResult } from "../yield-sync/evaluation";
+import { cleanupFalseLinkedVariantSourceSwitches, purgeYieldHistoryOwnershipHandoffs } from "../yield-sync/history-repair";
+import { evaluateYieldSourcesCooperative, type EvaluateYieldSourcesResult, type EvaluatedYieldSource } from "../yield-sync/evaluation";
 import { baseEvaluationInput, resolvedYield } from "./yield-evaluation.test-support";
-import { cleanupFalseLinkedVariantSourceSwitches } from "../yield-sync/history-repair";
 import { drainDecisionRowsBeforeCutoff, drainRowsBeforeCutoff, pruneYieldTables } from "../yield-sync/history";
 import { classifyDecisionRetention } from "../yield-sync/publication-decisions";
 import { buildYieldStorageRows } from "../yield-sync/publication-rows";
-import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
 
-function createDb(): { sqlite: DatabaseSync; db: D1Database } {
-  return createLatestSchemaSqlite();
+const fixtures = createLatestSchemaFixtureTracker();
+const extraSqlites: DatabaseSync[] = [];
+afterEach(() => {
+  fixtures.closeAll();
+  while (extraSqlites.length > 0) extraSqlites.pop()!.close();
+});
+function openCustomSqlite(options: Parameters<typeof createLatestSchemaSqlite>[0]) {
+  const fixture = createLatestSchemaSqlite(options);
+  extraSqlites.push(fixture.sqlite);
+  return fixture;
 }
+
+const noYield = { yieldToEventLoop: () => Promise.resolve() };
+const sourceMap = (id: string, keys: string[]) => new Map<string, ReadonlySet<string>>([[id, new Set(keys)]]);
 
 function insertHistory(
   sqlite: DatabaseSync,
   row: {
-    stablecoinId: string;
-    sourceKey: string;
-    recordedAt: number;
-    isBest?: number;
-    apy?: number;
-    sourceObservedAt?: number | null;
-    sourceTvlUsd?: number | null;
-    publicationState?: string | null;
-    pysInputsAtPublish?: string | null;
+    stablecoinId: string; sourceKey: string; recordedAt: number; isBest?: number; apy?: number;
+    sourceObservedAt?: number | null; sourceTvlUsd?: number | null;
+    publicationState?: string | null; pysInputsAtPublish?: string | null;
   },
 ): void {
-  sqlite
-    .prepare(
-      `INSERT INTO yield_history (
+  sqlite.prepare(
+    `INSERT INTO yield_history (
       stablecoin_id, source_key, recorded_at, is_best, apy, apy_base,
       source_tvl_usd, data_source, yield_source, yield_type, exchange_rate,
       publication_state, source_observed_at, pys_inputs_at_publish
     ) VALUES (?, ?, ?, ?, ?, NULL, ?, 'defillama', 'Test', 'lending', NULL, ?, ?, ?)`,
-    )
-    .run(
-      row.stablecoinId,
-      row.sourceKey,
-      row.recordedAt,
-      row.isBest ?? 0,
-      row.apy ?? 1,
-      row.sourceTvlUsd ?? null,
-      row.publicationState === undefined ? "published" : row.publicationState,
-      row.sourceObservedAt ?? null,
-      row.pysInputsAtPublish ?? null,
-    );
+  ).run(
+    row.stablecoinId, row.sourceKey, row.recordedAt, row.isBest ?? 0, row.apy ?? 1,
+    row.sourceTvlUsd ?? null, row.publicationState === undefined ? "published" : row.publicationState,
+    row.sourceObservedAt ?? null, row.pysInputsAtPublish ?? null,
+  );
 }
 
+const insertDailyStmt = (sqlite: DatabaseSync) => sqlite.prepare(
+  `INSERT INTO yield_history_daily
+     (stablecoin_id, source_key, snapshot_date, recorded_at, is_best, apy, data_source, publication_state)
+   VALUES (?, ?, ?, ?, 1, ?, 'defillama', 'published')`,
+);
+
+const insertDecisionStmt = (sqlite: DatabaseSync) => sqlite.prepare(
+  `INSERT INTO yield_source_decisions (
+     generation_id, stablecoin_id, selected_source_key, selected_confidence_tier,
+     selected_data_source, selected_apy_30d, selected_reason,
+     previous_best_source_key, source_switch, alternatives_json, created_at, retention_reason, trend_fingerprint
+   ) VALUES (?, ?, ?, 'curated', 'test', 4.2, 'test', ?, ?, '[]', ?, ?, ?)`,
+);
+
+const insertGenerationStmt = (sqlite: DatabaseSync) => sqlite.prepare(
+  "INSERT INTO yield_publication_generations (generation_id, started_at, state, created_at) VALUES (?, ?, ?, ?)",
+);
+
 describe("loadYieldHistorySnapshots", () => {
-  let sqlite: DatabaseSync | null = null;
-
-  afterEach(() => {
-    sqlite?.close();
-    sqlite = null;
-  });
-
   it("counts each USYC NAV report once, without rewriting its publication history", async () => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
-    const stablecoinId = "usyc-hashnote";
-    const sourceKey = "protocol-api:hashnote-usyc";
+    const { sqlite, db } = fixtures.open();
+    const stablecoinId = "usyc-hashnote", sourceKey = "protocol-api:hashnote-usyc";
     const startSec = Date.UTC(2026, 10, 16, 15) / 1000;
     const sevenDaysAgoSec = startSec - 7 * DAY_SECONDS;
     const friday = startSec - 3 * DAY_SECONDS - HOUR_SECONDS;
@@ -79,16 +79,15 @@ describe("loadYieldHistorySnapshots", () => {
       [3, 4, friday], [2, 4, friday], [1, 4, friday],
       [0.5, 100, null], [0.025, 7, startSec - HOUR_SECONDS],
     ] as const) {
-      insertHistory(sqlite, { stablecoinId, sourceKey, recordedAt: startSec - Math.round(daysAgo * DAY_SECONDS),
-        apy, sourceObservedAt, isBest: 1 });
+      insertHistory(sqlite, { stablecoinId, sourceKey, recordedAt: startSec - Math.round(daysAgo * DAY_SECONDS), apy, sourceObservedAt, isBest: 1 });
     }
-    const { historyRows } = await loadYieldHistorySnapshots(fixture.db, [stablecoinId], startSec, sevenDaysAgoSec, {
-      sourceKeysByStablecoin: new Map([[stablecoinId, new Set([sourceKey])]]),
+    const { historyRows } = await loadYieldHistorySnapshots(db, [stablecoinId], startSec, sevenDaysAgoSec, {
+      sourceKeysByStablecoin: sourceMap(stablecoinId, [sourceKey]),
     });
     expect(historyRows).toHaveLength(6);
-    const stats = computeYieldCandidateStatistics(resolvedYield({ sourceKey, dataSource: "protocol-api",
-      yieldType: "nav-appreciation", currentApy: 8, sourceObservedAt: startSec - HOUR_SECONDS }),
-    historyRows, false, startSec, sevenDaysAgoSec, "fresh");
+    const stats = computeYieldCandidateStatistics(resolvedYield({
+      sourceKey, dataSource: "protocol-api", yieldType: "nav-appreciation", currentApy: 8, sourceObservedAt: startSec - HOUR_SECONDS,
+    }), historyRows, false, startSec, sevenDaysAgoSec, "fresh");
     expect(stats).toMatchObject({ apy7d: 6, apy30d: 5, distinctObservationDays30d: 3, apyMin30d: 3, apyMax30d: 8 });
     expect(stats.stdDev30d).toBeCloseTo(Math.sqrt(14 / 3));
   });
@@ -98,43 +97,38 @@ describe("loadYieldHistorySnapshots", () => {
     ["clockless-pool", "defillama", null],
     ["linked-variant:ybold-yearn:protocol-api:yearn:ybold", "protocol-api", null],
   ] as const)("counts verified observation days for %s and keeps its publications", async (sourceKey, dataSource, expectedCount) => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
+    const { sqlite, db } = fixtures.open();
     const startSec = Date.UTC(2026, 10, 16, 1) / 1000;
     const sevenDaysAgoSec = startSec - 7 * DAY_SECONDS;
     const blockAt = expectedCount == null ? null : startSec - 2 * HOUR_SECONDS;
     const yieldSource = resolvedYield({ sourceKey, dataSource, sourceObservedAt: blockAt, sourceFetchedAt: startSec });
-    const input = baseEvaluationInput({
+    const { evaluatedSources } = await evaluateYieldSourcesCooperative(baseEvaluationInput({
       startSec, sevenDaysAgoSec, resolved: [{ id: "coin-a", symbol: "A", yield: yieldSource }],
       dlPoolsMeta: { mode: "direct-fetch", ageSeconds: 0, updatedAt: startSec, poolCount: 1, fallbackMode: null },
-    });
-    const { evaluatedSources } = await evaluateYieldSourcesCooperative(input);
-    const { historyRows: [published] } = buildYieldStorageRows({
-      evaluatedSources, publicationViews: new Map(), startSec, generationId: "test",
-    });
+    }));
+    const { historyRows: [published] } = buildYieldStorageRows({ evaluatedSources, publicationViews: new Map(), startSec, generationId: "test" });
     const publishedInputs = String(published.pys_inputs_at_publish);
     expect(JSON.parse(publishedInputs).sourceObservationVerified).toBe(blockAt == null ? undefined : true);
     for (const age of [0.5 * HOUR_SECONDS, 1.5 * HOUR_SECONDS, ...[2, 3, 4, 5, 6, 7].map((day) => day * DAY_SECONDS)]) {
-      const recordedAt = startSec - age;
-      const providerDelivery = age < 2 * HOUR_SECONDS;
-      insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey, recordedAt, apy: 4,
+      const recordedAt = startSec - age, providerDelivery = age < 2 * HOUR_SECONDS;
+      insertHistory(sqlite, {
+        stablecoinId: "coin-a", sourceKey, recordedAt, apy: 4,
         sourceObservedAt: providerDelivery ? blockAt : recordedAt,
-        pysInputsAtPublish: providerDelivery ? publishedInputs : null });
+        pysInputsAtPublish: providerDelivery ? publishedInputs : null,
+      });
     }
-    const { historyRows } = await loadYieldHistorySnapshots(fixture.db, ["coin-a"], startSec, sevenDaysAgoSec, {
-      sourceKeysByStablecoin: new Map([["coin-a", new Set([sourceKey])]]),
+    const { historyRows } = await loadYieldHistorySnapshots(db, ["coin-a"], startSec, sevenDaysAgoSec, {
+      sourceKeysByStablecoin: sourceMap("coin-a", [sourceKey]),
     });
     expect(historyRows).toHaveLength(8);
-    const stats = computeYieldCandidateStatistics({ ...yieldSource, sourceObservedAt: null },
-      historyRows, false, startSec, sevenDaysAgoSec, "unknown");
+    const stats = computeYieldCandidateStatistics({ ...yieldSource, sourceObservedAt: null }, historyRows, false, startSec, sevenDaysAgoSec, "unknown");
     expect(stats).toMatchObject({ distinctObservationDays30d: expectedCount, apy30d: 37 / 9 });
-    expect(computeYieldCandidateStatistics(yieldSource, historyRows, true, startSec, sevenDaysAgoSec,
-      blockAt == null ? "unknown" : "fresh").distinctObservationDays30d).toBe(expectedCount);
+    expect(computeYieldCandidateStatistics(yieldSource, historyRows, true, startSec, sevenDaysAgoSec, blockAt == null ? "unknown" : "fresh").distinctObservationDays30d)
+      .toBe(expectedCount);
   });
 
   it("keeps published and legacy anchors when newer staged rows compete", async () => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
+    const { sqlite, db } = fixtures.open();
     for (const [stablecoinId, publicationState] of [["coin-a", "published"], ["coin-b", null]] as const) {
       insertHistory(sqlite, { stablecoinId, sourceKey: "source-a", recordedAt: 100, isBest: 1, apy: 4, sourceTvlUsd: 10, publicationState });
       for (const [recordedAt, state] of [[200, "staged"], [300, "failed"]] as const) {
@@ -142,58 +136,35 @@ describe("loadYieldHistorySnapshots", () => {
       }
     }
     insertHistory(sqlite, { stablecoinId: "staged-only", sourceKey: "source-a", recordedAt: 200, isBest: 1, publicationState: "staged" });
-    expect(sqlite.prepare("SELECT publication_state FROM yield_history WHERE stablecoin_id = 'coin-b' AND recorded_at = 100").get()).toEqual({ publication_state: null });
+    expect(sqlite.prepare("SELECT publication_state FROM yield_history WHERE stablecoin_id = 'coin-b' AND recorded_at = 100").get())
+      .toEqual({ publication_state: null });
 
-    const sourceKeysByStablecoin = new Map<string, ReadonlySet<string>>(
-      ["coin-a", "coin-b", "staged-only"].map(
-        (id) => [id, new Set(["source-a"])] as const,
-      ),
-    );
-    const snapshots = await loadYieldHistorySnapshots(
-      fixture.db,
-      ["coin-a", "coin-b", "staged-only"],
-      1_000,
-      300,
-      { sourceKeysByStablecoin },
-    );
-    const identities = (rows: typeof snapshots.historyRows) =>
-      rows.map((row) => [
-        row.stablecoin_id,
-        row.source_key,
-        row.recorded_at,
-        row.source_tvl_usd,
-      ]);
-    const expected = [
-      ["coin-a", "source-a", 100, 10],
-      ["coin-b", "source-a", 100, 10],
-    ];
+    const ids = ["coin-a", "coin-b", "staged-only"];
+    const snapshots = await loadYieldHistorySnapshots(db, ids, 1_000, 300, {
+      sourceKeysByStablecoin: new Map(ids.map((id) => [id, new Set(["source-a"])] as const)),
+    });
+    const identities = (rows: typeof snapshots.historyRows) => rows.map((r) => [r.stablecoin_id, r.source_key, r.recorded_at, r.source_tvl_usd]);
+    const expected = [["coin-a", "source-a", 100, 10], ["coin-b", "source-a", 100, 10]];
     expect(identities(snapshots.historyRows)).toEqual(expected);
     expect(identities(snapshots.prevTvlRows)).toEqual(expected);
     expect(identities(snapshots.prevBestRows)).toEqual(expected);
-    expect(snapshots.historyRows.map((row) => row.apy)).toEqual([4, 4]);
-    expect(snapshots.prevBestRows.map((row) => row.apy)).toEqual([4, 4]);
+    expect(snapshots.historyRows.map((r) => r.apy)).toEqual([4, 4]);
+    expect(snapshots.prevBestRows.map((r) => r.apy)).toEqual([4, 4]);
   });
 
   it("returns one previous TVL row per stablecoin/source bucket", async () => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
-
+    const { sqlite, db } = fixtures.open();
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-a", recordedAt: 100, sourceTvlUsd: 10 });
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-a", recordedAt: 200, sourceTvlUsd: 20 });
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-b", recordedAt: -40 * DAY_SECONDS, sourceTvlUsd: 30 });
     insertHistory(sqlite, { stablecoinId: "coin-b", sourceKey: "source-c", recordedAt: 170, sourceTvlUsd: 40 });
     insertHistory(sqlite, { stablecoinId: "coin-b", sourceKey: "source-c", recordedAt: 190, sourceTvlUsd: 50 });
-
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-a", recordedAt: 300 });
-    const sourceKeysByStablecoin = new Map<string, Set<string>>([
-      ["coin-a", new Set(["source-a", "source-b"])],
-      ["coin-b", new Set(["source-c"])],
-    ]);
-    const snapshots = await loadYieldHistorySnapshots(fixture.db, ["coin-a", "coin-b"], 1_000, 300, {
-      sourceKeysByStablecoin,
-    });
 
-    expect(snapshots.prevTvlRows.map((row) => [row.stablecoin_id, row.source_key, row.recorded_at, row.source_tvl_usd])).toEqual([
+    const snapshots = await loadYieldHistorySnapshots(db, ["coin-a", "coin-b"], 1_000, 300, {
+      sourceKeysByStablecoin: new Map([["coin-a", new Set(["source-a", "source-b"])], ["coin-b", new Set(["source-c"])]]),
+    });
+    expect(snapshots.prevTvlRows.map((r) => [r.stablecoin_id, r.source_key, r.recorded_at, r.source_tvl_usd])).toEqual([
       ["coin-a", "source-a", 200, 20],
       ["coin-a", "source-b", -40 * DAY_SECONDS, 30],
       ["coin-b", "source-c", 190, 50],
@@ -201,52 +172,41 @@ describe("loadYieldHistorySnapshots", () => {
   });
 
   it("breaks previous-best timestamp ties by latest rowid and excludes the cutoff", async () => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
-
+    const { sqlite, db } = fixtures.open();
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-z", recordedAt: 200, isBest: 1, sourceTvlUsd: 10 });
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-a", recordedAt: 200, isBest: 1, sourceTvlUsd: 20 });
     insertHistory(sqlite, { stablecoinId: "coin-b", sourceKey: "source-b", recordedAt: 150, isBest: 1, sourceTvlUsd: 30 });
-
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "at-cutoff", recordedAt: 1_000, isBest: 1 });
-    const snapshots = await loadYieldHistorySnapshots(fixture.db, ["coin-a", "coin-b"], 1_000, 300, { sourceKeysByStablecoin: new Map() });
 
-    expect(snapshots.prevBestRows.map((row) => [row.stablecoin_id, row.source_key, row.recorded_at])).toEqual([
-      ["coin-a", "source-a", 200],
-      ["coin-b", "source-b", 150],
+    const snapshots = await loadYieldHistorySnapshots(db, ["coin-a", "coin-b"], 1_000, 300, { sourceKeysByStablecoin: new Map() });
+    expect(snapshots.prevBestRows.map((r) => [r.stablecoin_id, r.source_key, r.recorded_at])).toEqual([
+      ["coin-a", "source-a", 200], ["coin-b", "source-b", 150],
     ]);
   });
 
   it("excludes ownership-handoff rows before selecting previous-best anchors", async () => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
-
+    const { sqlite, db } = fixtures.open();
     insertHistory(sqlite, { stablecoinId: "usde-ethena", sourceKey: "valid-source", recordedAt: 100, isBest: 1, sourceTvlUsd: 10 });
     insertHistory(sqlite, { stablecoinId: "usde-ethena", sourceKey: LEGACY_BEST_YIELD_SOURCE_KEY, recordedAt: 200, isBest: 1, sourceTvlUsd: 20 });
 
-    const snapshots = await loadYieldHistorySnapshots(fixture.db, ["usde-ethena"], 1_000, 300, {
-      sourceKeysByStablecoin: new Map([["usde-ethena", new Set(["valid-source", LEGACY_BEST_YIELD_SOURCE_KEY])]]),
+    const snapshots = await loadYieldHistorySnapshots(db, ["usde-ethena"], 1_000, 300, {
+      sourceKeysByStablecoin: sourceMap("usde-ethena", ["valid-source", LEGACY_BEST_YIELD_SOURCE_KEY]),
     });
-
-    expect(snapshots.historyRows.map((row) => row.source_key)).toEqual(["valid-source"]);
-    expect(snapshots.prevTvlRows.map((row) => row.source_key)).toEqual(["valid-source"]);
+    expect(snapshots.historyRows.map((r) => r.source_key)).toEqual(["valid-source"]);
+    expect(snapshots.prevTvlRows.map((r) => r.source_key)).toEqual(["valid-source"]);
     expect(snapshots.prevBestRows).toHaveLength(1);
-    expect(snapshots.prevBestRows[0]?.source_key).toBe("valid-source");
-    expect(snapshots.prevBestRows[0]?.recorded_at).toBe(100);
+    expect(snapshots.prevBestRows[0]).toMatchObject({ source_key: "valid-source", recorded_at: 100 });
   });
 
   it("keeps every read under D1's bind cap across large coin and pair chunks", async () => {
-    const fixture = createLatestSchemaSqlite({ onAll: (sql) => {
-      expect(sql.match(/\?/g)?.length ?? 0).toBeLessThanOrEqual(100);
-    } });
-    sqlite = fixture.sqlite;
+    const { sqlite, db } = openCustomSqlite({ onAll: (sql) => { expect(sql.match(/\?/g)?.length ?? 0).toBeLessThanOrEqual(100); } });
     const ids = Array.from({ length: 90 }, (_, i) => `coin-${i}`);
     for (const stablecoinId of ids) {
       insertHistory(sqlite, { stablecoinId, sourceKey: "source-a", recordedAt: 100, isBest: 1, sourceTvlUsd: 10 });
       insertHistory(sqlite, { stablecoinId, sourceKey: "source-b", recordedAt: 100, isBest: 0, sourceTvlUsd: 5 });
     }
     const pacedReads: number[] = [];
-    const snapshots = await loadYieldHistorySnapshots(fixture.db, ids, 1_000, 300, {
+    const snapshots = await loadYieldHistorySnapshots(db, ids, 1_000, 300, {
       chunkSize: 90,
       paceHistoryRead: async (readMs) => { pacedReads.push(readMs); },
       sourceKeysByStablecoin: new Map(ids.map((id) => [id, new Set(["source-a", "source-b"])])),
@@ -255,7 +215,7 @@ describe("loadYieldHistorySnapshots", () => {
     expect(pacedReads).toHaveLength(5);
     expect(snapshots.historyRows).toHaveLength(180);
     expect(snapshots.prevTvlRows).toHaveLength(180);
-    expect(snapshots.prevBestRows.map((row) => row.stablecoin_id)).toEqual(ids);
+    expect(snapshots.prevBestRows.map((r) => r.stablecoin_id)).toEqual(ids);
     expect(snapshots.previousTvlRowsTruncated).toBe(false);
   });
 
@@ -263,16 +223,15 @@ describe("loadYieldHistorySnapshots", () => {
     vi.useFakeTimers();
     try {
       let tripped = false;
-      const fixture = createLatestSchemaSqlite({ onAll: (sql) => {
+      const { sqlite, db } = openCustomSqlite({ onAll: (sql) => {
         if (tripped || !sql.includes("history-window")) return;
         tripped = true;
         throw new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
       } });
-      sqlite = fixture.sqlite;
       insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-a", recordedAt: 100, isBest: 1 });
       let settled = false;
-      const pending = loadYieldHistorySnapshots(fixture.db, ["coin-a"], 1_000, 300, {
-        sourceKeysByStablecoin: new Map(), yieldToEventLoop: () => Promise.resolve(),
+      const pending = loadYieldHistorySnapshots(db, ["coin-a"], 1_000, 300, {
+        sourceKeysByStablecoin: new Map(), ...noYield,
       }).finally(() => { settled = true; });
       await vi.advanceTimersByTimeAsync(5_000);
       // Still inside the spent window: a sub-second backoff would have retried already.
@@ -285,67 +244,31 @@ describe("loadYieldHistorySnapshots", () => {
   });
 
   it("caps source-key-scoped previous TVL history rows and reports truncation", async () => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
-
+    const { sqlite, db } = fixtures.open();
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-a", recordedAt: 100, sourceTvlUsd: 10 });
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-b", recordedAt: 110, sourceTvlUsd: 20 });
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-c", recordedAt: 120, sourceTvlUsd: 30 });
 
-    const snapshots = await loadYieldHistorySnapshots(fixture.db, ["coin-a"], 1_000, 300, {
-      maxPreviousTvlRows: 2,
-      sourceKeysByStablecoin: new Map([["coin-a", new Set(["source-a", "source-b", "source-c"])]]),
+    const snapshots = await loadYieldHistorySnapshots(db, ["coin-a"], 1_000, 300, {
+      maxPreviousTvlRows: 2, sourceKeysByStablecoin: sourceMap("coin-a", ["source-a", "source-b", "source-c"]),
     });
-
-    expect(snapshots.prevTvlRows.map((row) => row.source_key)).toEqual(["source-a", "source-b"]);
+    expect(snapshots.prevTvlRows.map((r) => r.source_key)).toEqual(["source-a", "source-b"]);
     expect(snapshots.previousTvlRowsTruncated).toBe(true);
   });
 });
 
 describe("cleanupFalseLinkedVariantSourceSwitches", () => {
-  let sqlite: DatabaseSync | null = null;
-
-  afterEach(() => {
-    sqlite?.close();
-    sqlite = null;
-  });
+  const startSec = 1_800_000_000;
+  const floorSec = startSec - 7 * DAY_SECONDS;
+  const linkedKey = "linked-variant:child:onchain:child";
 
   it("uses only the seven-day clean-generation window for reclassification", async () => {
     let cleanupSql = "";
-    const fixture = createLatestSchemaSqlite({ onRun: (sql) => { cleanupSql = sql; } });
-    sqlite = fixture.sqlite;
-    const startSec = 1_800_000_000;
-    const floorSec = startSec - 7 * DAY_SECONDS;
-    const linkedKey = "linked-variant:child:onchain:child";
-    const insertGeneration = sqlite.prepare(
-      `INSERT INTO yield_publication_generations (generation_id, started_at, state, created_at)
-       VALUES (?, ?, 'published', ?)`,
-    );
-    const insertDecision = sqlite.prepare(
-      `INSERT INTO yield_source_decisions (
-         generation_id, stablecoin_id, selected_source_key, selected_confidence_tier,
-         selected_data_source, selected_apy_30d, selected_reason,
-         previous_best_source_key, source_switch, alternatives_json, created_at, retention_reason
-       ) VALUES (?, ?, ?, 'curated', 'test', 4.2, 'test', ?, ?, '[]', ?, ?)`,
-    );
-    const addDecision = (
-      generationId: string,
-      stablecoinId: string,
-      previousBestSourceKey: string,
-      sourceSwitch: number,
-      createdAt: number,
-      retentionReason: string,
-    ) => {
-      insertGeneration.run(generationId, createdAt, createdAt);
-      insertDecision.run(
-        generationId,
-        stablecoinId,
-        linkedKey,
-        previousBestSourceKey,
-        sourceSwitch,
-        createdAt,
-        retentionReason,
-      );
+    const { sqlite, db } = openCustomSqlite({ onRun: (sql) => { cleanupSql = sql; } });
+    const insertGeneration = insertGenerationStmt(sqlite), insertDecision = insertDecisionStmt(sqlite);
+    const addDecision = (id: string, coin: string, prevKey: string, sw: number, createdAt: number, reason: string) => {
+      insertGeneration.run(id, createdAt, "published", createdAt);
+      insertDecision.run(id, coin, linkedKey, prevKey, sw, createdAt, reason, null);
     };
 
     addDecision("in-false", "coin-in", "onchain:coin-in", 1, floorSec + 100, "trend");
@@ -355,88 +278,55 @@ describe("cleanupFalseLinkedVariantSourceSwitches", () => {
     addDecision("out-false", "coin-out", "onchain:coin-out", 1, floorSec - 100, "trend");
     addDecision("out-clean-1", "coin-out", linkedKey, 0, floorSec + 400, "audit");
 
-    expect(await cleanupFalseLinkedVariantSourceSwitches(fixture.db, startSec)).toBe(1);
+    expect(await cleanupFalseLinkedVariantSourceSwitches(db, startSec)).toBe(1);
     const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${cleanupSql}`).all(floorSec);
     expect(plan.some((row) => /SEARCH d USING INDEX idx_yield_source_decisions_created_coin \(created_at>/.test(String(row.detail)))).toBe(true);
-    expect(
-      sqlite
-        .prepare(
-          `SELECT generation_id, source_switch, retention_reason
-             FROM yield_source_decisions
-            WHERE generation_id IN ('in-false', 'out-false')
-            ORDER BY generation_id`,
-        )
-        .all(),
-    ).toEqual([
+    expect(sqlite.prepare(
+      "SELECT generation_id, source_switch, retention_reason FROM yield_source_decisions WHERE generation_id IN ('in-false', 'out-false') ORDER BY generation_id",
+    ).all()).toEqual([
       { generation_id: "in-false", source_switch: 0, retention_reason: "audit" },
       { generation_id: "out-false", source_switch: 1, retention_reason: "trend" },
     ]);
   });
 
   it.each([
-    { name: "one clean generation", sources: ["linked-variant:child:onchain:child"], repaired: 0 },
-    { name: "an intervening other source", sources: ["linked-variant:child:onchain:child", "defillama:pool", "linked-variant:child:onchain:child"], repaired: 0 },
-    { name: "a different child identity", sources: ["linked-variant:other:onchain:other", "linked-variant:child:onchain:child"], repaired: 0 },
-    { name: "a different underlying source key", sources: ["linked-variant:child:defillama:pool", "linked-variant:child:onchain:child"], repaired: 0 },
-    { name: "a latest nonlinked source", sources: ["linked-variant:child:onchain:child", "linked-variant:child:onchain:child", "defillama:pool"], repaired: 0 },
-    { name: "a latest source switch", sources: ["linked-variant:child:onchain:child", "linked-variant:child:onchain:child"], latestSwitch: 1, repaired: 0 },
-    { name: "two consecutive identical clean identities", sources: ["linked-variant:child:onchain:child", "linked-variant:child:onchain:child"], repaired: 1 },
-    { name: "an unpublished intervening decision", sources: ["linked-variant:child:onchain:child", "linked-variant:child:onchain:child"], unpublished: true, repaired: 1 },
+    { name: "one clean generation", sources: [linkedKey], repaired: 0 },
+    { name: "an intervening other source", sources: [linkedKey, "defillama:pool", linkedKey], repaired: 0 },
+    { name: "a different child identity", sources: ["linked-variant:other:onchain:other", linkedKey], repaired: 0 },
+    { name: "a different underlying source key", sources: ["linked-variant:child:defillama:pool", linkedKey], repaired: 0 },
+    { name: "a latest nonlinked source", sources: [linkedKey, linkedKey, "defillama:pool"], repaired: 0 },
+    { name: "a latest source switch", sources: [linkedKey, linkedKey], latestSwitch: 1, repaired: 0 },
+    { name: "two consecutive identical clean identities", sources: [linkedKey, linkedKey], repaired: 1 },
+    { name: "an unpublished intervening decision", sources: [linkedKey, linkedKey], unpublished: true, repaired: 1 },
   ])("repairs only the verified alias with $name", async ({ sources, latestSwitch, unpublished, repaired }) => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
-    const startSec = 1_800_000_000;
-    const floorSec = startSec - 7 * DAY_SECONDS;
-    const linkedKey = "linked-variant:child:onchain:child";
-    const addDecision = (
-      id: string, key: string, previousKey: string, sourceSwitch: number, createdAt: number, state = "published",
-    ) => {
-      sqlite!.prepare(
-        `INSERT INTO yield_publication_generations (generation_id, started_at, state, created_at)
-         VALUES (?, ?, ?, ?)`,
-      ).run(id, createdAt, state, createdAt);
-      sqlite!.prepare(
-        `INSERT INTO yield_source_decisions (
-           generation_id, stablecoin_id, selected_source_key, selected_confidence_tier,
-           selected_data_source, selected_apy_30d, selected_reason,
-           previous_best_source_key, source_switch, alternatives_json, created_at, retention_reason
-         ) VALUES (?, 'coin', ?, 'curated', 'test', 4.2, 'test', ?, ?, '[]', ?, ?)`,
-      ).run(id, key, previousKey, sourceSwitch, createdAt, sourceSwitch ? "trend" : "audit");
+    const { sqlite, db } = fixtures.open();
+    const insertGeneration = insertGenerationStmt(sqlite), insertDecision = insertDecisionStmt(sqlite);
+    const addDecision = (id: string, key: string, prevKey: string, sw: number, createdAt: number, state = "published") => {
+      insertGeneration.run(id, createdAt, state, createdAt);
+      insertDecision.run(id, "coin", key, prevKey, sw, createdAt, sw ? "trend" : "audit", null);
     };
     addDecision("alias", linkedKey, "onchain:coin", 1, floorSec - 100);
     addDecision("other-child", "linked-variant:other:onchain:other", "onchain:coin", 1, floorSec - 100);
     addDecision("other-source", "linked-variant:child:defillama:pool", "onchain:coin", 1, floorSec - 100);
     addDecision("real-switch", linkedKey, "defillama:pool", 1, floorSec - 100);
-    sources.forEach((key, index) => {
-      addDecision(`clean-${index}`, key, key, index === sources.length - 1 ? latestSwitch ?? 0 : 0, floorSec + 100 + index);
-    });
+    sources.forEach((key, i) => addDecision(`clean-${i}`, key, key, i === sources.length - 1 ? latestSwitch ?? 0 : 0, floorSec + 100 + i));
     if (unpublished) addDecision("staged", "defillama:pool", linkedKey, 1, floorSec + 200, "staged");
     const persistedRows = sqlite.prepare(
       "SELECT generation_id, selected_source_key, previous_best_source_key, source_switch, retention_reason FROM yield_source_decisions ORDER BY generation_id",
     );
     const before = persistedRows.all();
 
-    expect(await cleanupFalseLinkedVariantSourceSwitches(fixture.db, startSec)).toBe(repaired);
-    expect(persistedRows.all()).toEqual(before.map((row) =>
-      row.generation_id === "alias" && repaired
-        ? { ...row, source_switch: 0, retention_reason: "audit" }
-        : row,
+    expect(await cleanupFalseLinkedVariantSourceSwitches(db, startSec)).toBe(repaired);
+    expect(persistedRows.all()).toEqual(before.map((r) =>
+      r.generation_id === "alias" && repaired ? { ...r, source_switch: 0, retention_reason: "audit" } : r,
     ));
-    expect(await cleanupFalseLinkedVariantSourceSwitches(fixture.db, startSec)).toBe(0);
+    expect(await cleanupFalseLinkedVariantSourceSwitches(db, startSec)).toBe(0);
   });
 });
 
 describe("purgeYieldHistoryOwnershipHandoffs", () => {
-  let sqlite: DatabaseSync | null = null;
-
-  afterEach(() => {
-    sqlite?.close();
-    sqlite = null;
-  });
-
   it("deletes handed-off keys from both the raw and the daily history tier", async () => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
+    const { sqlite, db } = fixtures.open();
     const [onchainKey, handedOffKey] = YIELD_HISTORY_OWNERSHIP_HANDOFFS["usde-ethena"];
     insertHistory(sqlite, { stablecoinId: "usde-ethena", sourceKey: LEGACY_BEST_YIELD_SOURCE_KEY, recordedAt: 300 });
     insertHistory(sqlite, { stablecoinId: "usde-ethena", sourceKey: handedOffKey, recordedAt: 200 });
@@ -444,84 +334,53 @@ describe("purgeYieldHistoryOwnershipHandoffs", () => {
     insertHistory(sqlite, { stablecoinId: "usde-ethena", sourceKey: "valid-source", recordedAt: 150 });
     insertHistory(sqlite, { stablecoinId: "susde-ethena", sourceKey: LEGACY_BEST_YIELD_SOURCE_KEY, recordedAt: 100 });
 
-    const insertDaily = sqlite.prepare(
-      `INSERT INTO yield_history_daily
-         (stablecoin_id, source_key, snapshot_date, recorded_at, is_best, apy, data_source, publication_state)
-       VALUES (?, ?, 86400, ?, 1, ?, 'defillama', 'published')`,
-    );
-    insertDaily.run("usde-ethena", LEGACY_BEST_YIELD_SOURCE_KEY, 300, 4.0);
-    insertDaily.run("usde-ethena", handedOffKey, 200, 5.0);
-    insertDaily.run("usde-ethena", "valid-source", 150, 3.0);
-    insertDaily.run("susde-ethena", LEGACY_BEST_YIELD_SOURCE_KEY, 100, 6.0);
+    const insertDaily = insertDailyStmt(sqlite);
+    insertDaily.run("usde-ethena", LEGACY_BEST_YIELD_SOURCE_KEY, 86400, 300, 4.0);
+    insertDaily.run("usde-ethena", handedOffKey, 86400, 200, 5.0);
+    insertDaily.run("usde-ethena", "valid-source", 86400, 150, 3.0);
+    insertDaily.run("susde-ethena", LEGACY_BEST_YIELD_SOURCE_KEY, 86400, 100, 6.0);
 
-    await purgeYieldHistoryOwnershipHandoffs(fixture.db);
+    await purgeYieldHistoryOwnershipHandoffs(db);
 
-    // Raw tier: every suppressed key family for the handed-off coin is gone;
-    // other coins and the coin's non-handoff source are untouched.
-    expect(
-      sqlite.prepare("SELECT stablecoin_id, source_key FROM yield_history ORDER BY stablecoin_id, source_key").all(),
-    ).toEqual([
+    const remaining = [
       { stablecoin_id: "susde-ethena", source_key: LEGACY_BEST_YIELD_SOURCE_KEY },
       { stablecoin_id: "usde-ethena", source_key: "valid-source" },
-    ]);
-
+    ];
+    // Raw tier: every suppressed key family for the handed-off coin is gone;
+    // other coins and the coin's non-handoff source are untouched.
+    expect(sqlite.prepare("SELECT stablecoin_id, source_key FROM yield_history ORDER BY stablecoin_id, source_key").all()).toEqual(remaining);
     // Daily tier: the same key set is purged there too, while non-handoff
     // sources of the same coin survive. Without this pass, de-registering a
     // handoff would instantly re-expose a year of materialized daily rows.
-    expect(
-      sqlite
-        .prepare("SELECT stablecoin_id, source_key FROM yield_history_daily ORDER BY stablecoin_id, source_key")
-        .all(),
-    ).toEqual([
-      { stablecoin_id: "susde-ethena", source_key: LEGACY_BEST_YIELD_SOURCE_KEY },
-      { stablecoin_id: "usde-ethena", source_key: "valid-source" },
-    ]);
+    expect(sqlite.prepare("SELECT stablecoin_id, source_key FROM yield_history_daily ORDER BY stablecoin_id, source_key").all()).toEqual(remaining);
   });
 });
 
 describe("pruneYieldTables retention", () => {
-  let sqlite: DatabaseSync | null = null;
+  const nowSec = 1_800_000_000;
 
-  afterEach(() => {
-    sqlite?.close();
-    sqlite = null;
-  });
-
-  it("prunes raw history at the 30-day raw policy while keeping the year of daily closes", async () => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
-    const nowSec = 1_800_000_000;
-
+  it("prunes raw history at the 30-day raw policy while preserving permanent daily closes beyond 365 days", async () => {
+    const { sqlite, db } = fixtures.open();
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-a", recordedAt: nowSec - 10 * DAY_SECONDS });
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-a", recordedAt: nowSec - 40 * DAY_SECONDS });
-    sqlite
-      .prepare(
-        `INSERT INTO yield_history_daily
-           (stablecoin_id, source_key, snapshot_date, recorded_at, is_best, apy, data_source, publication_state)
-         VALUES ('coin-a', 'source-a', ?, ?, 1, 4.0, 'defillama', 'published')`,
-      )
-      .run(nowSec - 100 * DAY_SECONDS, nowSec - 100 * DAY_SECONDS);
+    insertDailyStmt(sqlite).run("coin-a", "source-a", nowSec - 400 * DAY_SECONDS, nowSec - 400 * DAY_SECONDS, 4.0);
 
-    await pruneYieldTables(fixture.db, nowSec, { allowDestructiveCleanup: false });
-
-    expect(sqlite.prepare("SELECT recorded_at FROM yield_history").all()).toEqual([
-      { recorded_at: nowSec - 10 * DAY_SECONDS },
-    ]);
+    await pruneYieldTables(db, nowSec, { allowDestructiveCleanup: false });
+    expect(sqlite.prepare("SELECT recorded_at FROM yield_history").all()).toEqual([{ recorded_at: nowSec - 10 * DAY_SECONDS }]);
     expect(sqlite.prepare("SELECT snapshot_date FROM yield_history_daily ORDER BY snapshot_date").all()).toEqual([
-      { snapshot_date: nowSec - 100 * DAY_SECONDS },
+      { snapshot_date: nowSec - 400 * DAY_SECONDS },
       { snapshot_date: Math.floor((nowSec - 40 * DAY_SECONDS) / DAY_SECONDS) * DAY_SECONDS },
     ]);
   });
 
   it("keeps the whole trailing raw day until its daily close is materialized", async () => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
-    const day = Math.floor(1_800_000_000 / DAY_SECONDS) * DAY_SECONDS;
+    const { sqlite, db } = fixtures.open();
+    const day = Math.floor(nowSec / DAY_SECONDS) * DAY_SECONDS;
     const observation = day - 30 * DAY_SECONDS + 60;
     insertHistory(sqlite, { stablecoinId: "coin-a", sourceKey: "source-a", recordedAt: observation });
-    await pruneYieldTables(fixture.db, day + 23 * 3600, { allowDestructiveCleanup: false });
+    await pruneYieldTables(db, day + 23 * 3600, { allowDestructiveCleanup: false });
     expect(sqlite.prepare("SELECT recorded_at FROM yield_history").all()).toEqual([{ recorded_at: observation }]);
-    await pruneYieldTables(fixture.db, day + DAY_SECONDS, { allowDestructiveCleanup: false });
+    await pruneYieldTables(db, day + DAY_SECONDS, { allowDestructiveCleanup: false });
     expect(sqlite.prepare("SELECT recorded_at FROM yield_history").all()).toEqual([]);
     expect(sqlite.prepare("SELECT recorded_at FROM yield_history_daily").all()).toEqual([{ recorded_at: observation }]);
   });
@@ -532,102 +391,46 @@ describe("pruneYieldTables retention", () => {
     // millions of rows exceeded the D1 per-query CPU limit, failing the whole
     // publication run with `D1_ERROR: D1 DB exceeded its CPU time limit` — and
     // it failed the same way every hour. The drain must be bounded and resumable.
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
-    const nowSec = 1_800_000_000;
+    const { sqlite, db } = fixtures.open();
     const cutoffSec = nowSec - 30 * DAY_SECONDS;
     for (let index = 0; index < 12_000; index += 1) {
-      insertHistory(sqlite, {
-        stablecoinId: `coin-${index % 20}`,
-        sourceKey: "source-a",
-        recordedAt: nowSec - 40 * DAY_SECONDS - index,
-      });
+      insertHistory(sqlite, { stablecoinId: `coin-${index % 20}`, sourceKey: "source-a", recordedAt: nowSec - 40 * DAY_SECONDS - index });
     }
     const countRows = (): number => {
-      const row = sqlite?.prepare("SELECT COUNT(*) AS n FROM yield_history").get();
-      if (!row || typeof row !== "object" || !("n" in row) || typeof row.n !== "number") {
-        throw new Error("unexpected sqlite count shape");
-      }
-      return row.n;
+      const r = sqlite.prepare("SELECT COUNT(*) AS n FROM yield_history").get();
+      if (!r || typeof r !== "object" || !("n" in r) || typeof r.n !== "number") throw new Error("unexpected sqlite count shape");
+      return r.n;
     };
     expect(countRows()).toBe(12_000);
 
-    const drain = () =>
-      drainRowsBeforeCutoff({
-        db: fixture.db,
-        table: "yield_history",
-        statementTag: "history-retention-delete",
-        timeColumn: "recorded_at",
-        cutoffSec,
-        excludeFrozenIds: false,
-        maxRows: 5_000,
-      });
-
+    const drain = () => drainRowsBeforeCutoff({
+      db, table: "yield_history", statementTag: "history-retention-delete",
+      timeColumn: "recorded_at", cutoffSec, excludeFrozenIds: false, maxRows: 5_000,
+    });
     // Three bounded passes, each capped, and the third finds only the remainder.
-    const first = await drain();
-    expect(first.deleted).toBe(5_000);
-    expect(first.budgetExhausted).toBe(true);
+    expect(await drain()).toMatchObject({ deleted: 5_000, budgetExhausted: true });
     expect(countRows()).toBe(7_000);
-
-    const second = await drain();
-    expect(second.deleted).toBe(5_000);
+    expect(await drain()).toMatchObject({ deleted: 5_000 });
     expect(countRows()).toBe(2_000);
-
-    const third = await drain();
-    expect(third.deleted).toBe(2_000);
-    expect(third.budgetExhausted).toBe(false);
+    expect(await drain()).toMatchObject({ deleted: 2_000, budgetExhausted: false });
     expect(countRows()).toBe(0);
   });
+
   it("bounds decision retention by eligible rows while preserving trend keepers", async () => {
-    const fixture = createDb();
-    sqlite = fixture.sqlite;
-    const nowSec = 1_800_000_000;
+    const { sqlite, db } = fixtures.open();
     const cutoffSec = nowSec - 30 * DAY_SECONDS;
-    const keeperCount = 4_280;
-    const eligibleCount = 6_000;
-    const insertDecision = sqlite.prepare(
-      `INSERT INTO yield_source_decisions (
-         generation_id, stablecoin_id, selected_source_key, selected_confidence_tier,
-         selected_data_source, selected_apy_30d, selected_reason,
-         source_switch, alternatives_json, created_at, retention_reason
-       ) VALUES (?, 'keeper-coin', 'source', 'curated', 'test', 4.2, 'test', 0, '[]', ?, ?)`,
-    );
+    const keeperCount = 4_280, eligibleCount = 6_000;
+    const insertDecision = insertDecisionStmt(sqlite);
     const firstCreatedAt = cutoffSec - keeperCount - eligibleCount - 10;
-    for (let index = 0; index < keeperCount; index += 1) {
-      insertDecision.run(`keeper-${index}`, firstCreatedAt + index, "trend");
-    }
-    for (let index = 0; index < eligibleCount; index += 1) {
-      insertDecision.run(`eligible-${index}`, firstCreatedAt + keeperCount + index, "audit");
-    }
+    for (let i = 0; i < keeperCount; i += 1) insertDecision.run(`keeper-${i}`, "keeper-coin", "source", null, 0, firstCreatedAt + i, "trend", null);
+    for (let i = 0; i < eligibleCount; i += 1) insertDecision.run(`eligible-${i}`, "keeper-coin", "source", null, 0, firstCreatedAt + keeperCount + i, "audit", null);
 
-    const first = await drainDecisionRowsBeforeCutoff({
-      db: fixture.db,
-      cutoffSec,
-      maxRows: 5_000,
-    });
-    expect(first).toEqual({ deleted: 5_000, budgetExhausted: true });
-    expect(
-      sqlite
-        .prepare(
-          "SELECT retention_reason, COUNT(*) AS count FROM yield_source_decisions GROUP BY retention_reason ORDER BY retention_reason",
-        )
-        .all(),
-    ).toEqual([
-      { retention_reason: "audit", count: 1_000 },
-      { retention_reason: "trend", count: keeperCount },
-    ]);
-
-    const second = await drainDecisionRowsBeforeCutoff({
-      db: fixture.db,
-      cutoffSec,
-      maxRows: 5_000,
-    });
-    expect(second).toEqual({ deleted: 1_000, budgetExhausted: false });
-    expect(
-      sqlite
-        .prepare("SELECT retention_reason, COUNT(*) AS count FROM yield_source_decisions GROUP BY retention_reason")
-        .all(),
-    ).toEqual([{ retention_reason: "trend", count: keeperCount }]);
+    expect(await drainDecisionRowsBeforeCutoff({ db, cutoffSec, maxRows: 5_000 })).toEqual({ deleted: 5_000, budgetExhausted: true });
+    expect(sqlite.prepare("SELECT retention_reason, COUNT(*) AS count FROM yield_source_decisions GROUP BY retention_reason ORDER BY retention_reason").all())
+      .toEqual([{ retention_reason: "audit", count: 1_000 }, { retention_reason: "trend", count: keeperCount }]);
+    expect(await drainDecisionRowsBeforeCutoff({ db, cutoffSec, maxRows: 5_000 })).toEqual({ deleted: 1_000, budgetExhausted: false });
+    expect(sqlite.prepare("SELECT retention_reason, COUNT(*) AS count FROM yield_source_decisions GROUP BY retention_reason").all())
+      .toEqual([{ retention_reason: "trend", count: keeperCount }]);
   });
 });
 
@@ -640,44 +443,29 @@ describe("yield history observation clock admission", () => {
     const { sqlite, db } = createLatestSchemaSqlite();
     try {
       const insert = sqlite.prepare(
-        `INSERT INTO yield_history (
-           stablecoin_id, source_key, recorded_at, is_best, apy,
-           source_tvl_usd, data_source, yield_source, yield_type,
-           publication_state
-         ) VALUES ('coin-a', ?, ?, 1, ?, 1000000, 'defillama', ?, 'lending-vault', 'published')`,
+        `INSERT INTO yield_history (stablecoin_id, source_key, recorded_at, is_best, apy, source_tvl_usd, data_source, yield_source, yield_type, publication_state)
+         VALUES ('coin-a', ?, ?, 1, ?, 1000000, 'defillama', ?, 'lending-vault', 'published')`,
       );
       // Durable prior era, then one challenger publication that this run extends
       // into its second publication: the valid series publishes one switch.
       insert.run(PRIOR_SOURCE, START_SEC - 3 * DAY_SECONDS, 5, "Prior source");
       insert.run(PRIOR_SOURCE, START_SEC - 3 * DAY_SECONDS + HOUR_SECONDS, 5, "Prior source");
       insert.run(CHALLENGER_SOURCE, START_SEC - DAY_SECONDS, 6, "Challenger source");
-      if (seedFutureObservation) {
-        // A skewed upstream clock (e.g. Zephyr's x-last-success-at) is a future
-        // observation, not an ordered sample; it must not enter the 30d window.
-        insert.run(PRIOR_SOURCE, START_SEC + DAY_SECONDS, 5, "Prior source");
-      }
+      // A skewed upstream clock (e.g. Zephyr's x-last-success-at) is a future
+      // observation, not an ordered sample; it must not enter the 30d window.
+      if (seedFutureObservation) insert.run(PRIOR_SOURCE, START_SEC + DAY_SECONDS, 5, "Prior source");
 
-      const snapshots = await loadYieldHistorySnapshots(
-        db,
-        ["coin-a"],
-        START_SEC,
-        START_SEC - 7 * DAY_SECONDS,
-        {
-          sourceKeysByStablecoin: new Map([
-            ["coin-a", new Set([PRIOR_SOURCE, CHALLENGER_SOURCE])],
-          ]),
-        },
-      );
-      const historyInputs = await buildYieldHistoryEvaluationInputsCooperative(snapshots, {
-        yieldToEventLoop: () => Promise.resolve(),
+      const snapshots = await loadYieldHistorySnapshots(db, ["coin-a"], START_SEC, START_SEC - 7 * DAY_SECONDS, {
+        sourceKeysByStablecoin: sourceMap("coin-a", [PRIOR_SOURCE, CHALLENGER_SOURCE]),
       });
+      const historyInputs = await buildYieldHistoryEvaluationInputsCooperative(snapshots, noYield);
       const result = await evaluateYieldSourcesCooperative(baseEvaluationInput({
         resolved: [
           { id: "coin-a", symbol: "A", yield: resolvedYield({ sourceKey: PRIOR_SOURCE, currentApy: 5 }) },
           { id: "coin-a", symbol: "A", yield: resolvedYield({ sourceKey: CHALLENGER_SOURCE, currentApy: 6 }) },
         ],
         ...historyInputs,
-      }), { yieldToEventLoop: () => Promise.resolve() });
+      }), noYield);
       return result.evaluatedSources.find((source) => source.sourceKey === CHALLENGER_SOURCE);
     } finally {
       sqlite.close();
@@ -687,27 +475,16 @@ describe("yield history observation clock admission", () => {
   it("does not let a future-dated best row reorder the source-switch series", async () => {
     const withoutFutureObservation = await publishSwitchSeries(false);
     const withFutureObservation = await publishSwitchSeries(true);
-
     expect(withoutFutureObservation?.sourceSwitchCount30d).toBe(1);
-    expect(withFutureObservation?.sourceSwitchCount30d)
-      .toBe(withoutFutureObservation?.sourceSwitchCount30d);
+    expect(withFutureObservation?.sourceSwitchCount30d).toBe(withoutFutureObservation?.sourceSwitchCount30d);
   });
 });
 
 function row(overrides: Partial<YieldHistorySnapshotRow>): YieldHistorySnapshotRow {
   return {
-    stablecoin_id: "coin-a",
-    source_key: "source-a",
-    recorded_at: 1_700_000_000,
-    is_best: 0,
-    apy: 4.2,
-    apy_base: null,
-    source_tvl_usd: 1_000_000,
-    data_source: "defillama",
-    yield_source: "Source A",
-    yield_type: "lending",
-    exchange_rate: null,
-    ...overrides,
+    stablecoin_id: "coin-a", source_key: "source-a", recorded_at: 1_700_000_000, is_best: 0, apy: 4.2,
+    apy_base: null, source_tvl_usd: 1_000_000, data_source: "defillama", yield_source: "Source A",
+    yield_type: "lending", exchange_rate: null, ...overrides,
   };
 }
 
@@ -736,45 +513,28 @@ describe("yield coordinator history", () => {
   it("aborts after yielding without admitting the next history row or later phases", async () => {
     const controller = new AbortController();
     const trace: string[] = [];
-    await expect(buildYieldHistoryEvaluationInputsCooperative({
-      historyRows: [row({}), row({})],
-      prevTvlRows: [row({})],
-      prevBestRows: [row({})],
-    }, {
-      signal: controller.signal,
-      yieldEveryRows: 1,
-      onProgress: ({ phase, rowsDone }) => { trace.push(`${phase}:${rowsDone}`); },
-      yieldToEventLoop: async () => { trace.push("yield"); controller.abort(); },
-    })).rejects.toThrow();
+    await expect(buildYieldHistoryEvaluationInputsCooperative(
+      { historyRows: [row({}), row({})], prevTvlRows: [row({})], prevBestRows: [row({})] },
+      {
+        signal: controller.signal, yieldEveryRows: 1,
+        onProgress: ({ phase, rowsDone }) => { trace.push(`${phase}:${rowsDone}`); },
+        yieldToEventLoop: async () => { trace.push("yield"); controller.abort(); },
+      },
+    )).rejects.toThrow();
     expect(trace).toEqual(["history-rows:1", "yield"]);
   });
 
   it("normalizes source, legacy, on-chain, TVL, and previous-best history inputs", async () => {
     const historyRows = [
       row({}),
-      row({
-        source_key: null,
-        data_source: "onchain",
-        exchange_rate: 1.01,
-      }),
-      row({
-        stablecoin_id: "lusd-liquity",
-        source_key: "bprotocol-lqty-only",
-        data_source: "onchain",
-        exchange_rate: 1.02,
-      }),
+      row({ source_key: null, data_source: "onchain", exchange_rate: 1.01 }),
+      row({ stablecoin_id: "lusd-liquity", source_key: "bprotocol-lqty-only", data_source: "onchain", exchange_rate: 1.02 }),
     ];
     const result = await buildYieldHistoryEvaluationInputsCooperative({
       historyRows,
-      prevTvlRows: [
-        row({ source_tvl_usd: 9_000 }),
-        row({ source_key: null, source_tvl_usd: 7_000 }),
-        row({ source_tvl_usd: 8_000 }),
-      ],
-      prevBestRows: [
-        row({ is_best: 1 }),
-      ],
-    }, { yieldToEventLoop: () => Promise.resolve() });
+      prevTvlRows: [row({ source_tvl_usd: 9_000 }), row({ source_key: null, source_tvl_usd: 7_000 }), row({ source_tvl_usd: 8_000 })],
+      prevBestRows: [row({ is_best: 1 })],
+    }, noYield);
 
     expect(result.sourceHistory.get("coin-a::source-a")).toEqual([historyRows[0]]);
     expect(result.sourceHistory.get("coin-a::source-a")?.[0]).toBe(historyRows[0]);
@@ -788,102 +548,53 @@ describe("yield coordinator history", () => {
   });
 
   const switchesFor = async (rows: YieldHistorySnapshotRow[]) =>
-    (await buildYieldHistoryEvaluationInputsCooperative({ historyRows: rows, prevTvlRows: [], prevBestRows: [] }, { yieldToEventLoop: () => Promise.resolve() }))
+    (await buildYieldHistoryEvaluationInputsCooperative({ historyRows: rows, prevTvlRows: [], prevBestRows: [] }, noYield))
       .sourceSwitchCount30dByCoin.get("coin-a");
 
   const selectedRow = (recorded_at: number, source_key = "source-a") => row({ source_key, recorded_at, is_best: 1 });
 
   it("counts selected-source switches across 30d history rows, collapsing one-publication gaps", async () => {
     // Durable runs: A A B B A A -> two switches.
-    expect(await switchesFor([
-      selectedRow(100),
-      selectedRow(200),
-      selectedRow(300, "source-b"),
-      selectedRow(400, "source-b"),
-      selectedRow(500),
-      selectedRow(600),
-    ])).toBe(2);
-
+    expect(await switchesFor([selectedRow(100), selectedRow(200), selectedRow(300, "source-b"), selectedRow(400, "source-b"), selectedRow(500), selectedRow(600)])).toBe(2);
     // B2: a one-publication out-and-back is a fetch gap, not two switches.
-    expect(await switchesFor([
-      selectedRow(100),
-      selectedRow(200),
-      selectedRow(300, "source-b"),
-      selectedRow(400),
-      selectedRow(500),
-    ])).toBe(0);
-
+    expect(await switchesFor([selectedRow(100), selectedRow(200), selectedRow(300, "source-b"), selectedRow(400), selectedRow(500)])).toBe(0);
     // Non-best rows never participate in the selected-source series.
-    expect(await switchesFor([
-      selectedRow(100),
-      row({ source_key: "source-b", recorded_at: 200 }),
-      selectedRow(300),
-    ])).toBe(0);
+    expect(await switchesFor([selectedRow(100), row({ source_key: "source-b", recorded_at: 200 }), selectedRow(300)])).toBe(0);
   });
 
   it("skips the legacy-best sentinel in the durable selected-source series", async () => {
     // A coin that only ever published legacy rows and then gains source-aware
     // rows has not switched sources: `isRealSourceSwitch` never charges the
     // sentinel, so the 30d count must not charge it either.
-    expect(await switchesFor([
-      selectedRow(100, "legacy-best"),
-      selectedRow(200, "legacy-best"),
-      selectedRow(300),
-      selectedRow(400),
-    ])).toBe(0);
-
+    expect(await switchesFor([selectedRow(100, "legacy-best"), selectedRow(200, "legacy-best"), selectedRow(300), selectedRow(400)])).toBe(0);
     // A durable legacy era between two runs of one real source is an unchanged
     // source, not two switches.
-    expect(await switchesFor([
-      selectedRow(100),
-      selectedRow(200),
-      selectedRow(300, "legacy-best"),
-      selectedRow(400, "legacy-best"),
-      selectedRow(500),
-      selectedRow(600),
-    ])).toBe(0);
-
+    expect(await switchesFor([selectedRow(100), selectedRow(200), selectedRow(300, "legacy-best"), selectedRow(400, "legacy-best"), selectedRow(500), selectedRow(600)])).toBe(0);
     // A real switch still counts once when it straddles a legacy era.
-    expect(await switchesFor([
-      selectedRow(100),
-      selectedRow(200),
-      selectedRow(300, "legacy-best"),
-      selectedRow(400, "source-b"),
-      selectedRow(500, "source-b"),
-    ])).toBe(1);
+    expect(await switchesFor([selectedRow(100), selectedRow(200), selectedRow(300, "legacy-best"), selectedRow(400, "source-b"), selectedRow(500, "source-b")])).toBe(1);
   });
 
   it("publishes the switch series including the current run, not a transient increment", async () => {
-    const priorKey = "defillama:coin-a:prior";
-    const challengerKey = "defillama:coin-a:challenger";
+    const priorKey = "defillama:coin-a:prior", challengerKey = "defillama:coin-a:challenger";
     const run = async (bestRows: YieldHistorySnapshotRow[], sourceKeys: string[]) => {
       const inputs = await buildYieldHistoryEvaluationInputsCooperative({
-        historyRows: bestRows,
-        prevTvlRows: [],
-        prevBestRows: [row({ source_key: priorKey, is_best: 1 })],
-      }, { yieldToEventLoop: () => Promise.resolve() });
-      return await evaluateYieldSourcesCooperative(baseEvaluationInput({
-        resolved: sourceKeys.map((sourceKey, index) => ({
-          id: "coin-a",
-          symbol: "A",
-          yield: resolvedYield({ sourceKey, currentApy: index === 0 ? 5 : 6 }),
-        })),
+        historyRows: bestRows, prevTvlRows: [], prevBestRows: [row({ source_key: priorKey, is_best: 1 })],
+      }, noYield);
+      return evaluateYieldSourcesCooperative(baseEvaluationInput({
+        resolved: sourceKeys.map((sourceKey, i) => ({ id: "coin-a", symbol: "A", yield: resolvedYield({ sourceKey, currentApy: i === 0 ? 5 : 6 }) })),
         ...inputs,
-      }), { yieldToEventLoop: () => Promise.resolve() });
+      }), noYield);
     };
     const published = (result: EvaluateYieldSourcesResult, sourceKey: string) =>
       result.evaluatedSources.find((source) => source.sourceKey === sourceKey);
-    const priorRun = (recordedAt: number) => row({ source_key: priorKey, is_best: 1, recorded_at: recordedAt });
+    const priorRun = (recorded_at: number) => row({ source_key: priorKey, is_best: 1, recorded_at });
 
     // Durable switch: the challenger wins twice in a row. The first publication
     // sees one run of it, so the collapsed series still reads 0; the second run
     // is the second consecutive publication and charges exactly one switch.
     const durableFirst = published(await run([priorRun(100), priorRun(200)], [priorKey, challengerKey]), challengerKey);
     const durableSecond = published(
-      await run(
-        [priorRun(100), priorRun(200), row({ source_key: challengerKey, is_best: 1, recorded_at: 300 })],
-        [priorKey, challengerKey],
-      ),
+      await run([priorRun(100), priorRun(200), row({ source_key: challengerKey, is_best: 1, recorded_at: 300 })], [priorKey, challengerKey]),
       challengerKey,
     );
     expect(durableFirst?.sourceSwitchCount30d).toBe(0);
@@ -896,10 +607,7 @@ describe("yield coordinator history", () => {
     // the next run erases.
     const excursion = published(await run([priorRun(100), priorRun(200)], [priorKey, challengerKey]), challengerKey);
     const returned = published(
-      await run(
-        [priorRun(100), priorRun(200), row({ source_key: challengerKey, is_best: 1, recorded_at: 300 })],
-        [priorKey],
-      ),
+      await run([priorRun(100), priorRun(200), row({ source_key: challengerKey, is_best: 1, recorded_at: 300 })], [priorKey]),
       priorKey,
     );
     expect(excursion?.sourceSwitchCount30d).toBe(0);
@@ -907,8 +615,7 @@ describe("yield coordinator history", () => {
   });
 
   it("treats a resolved-but-rejected previous winner as no incumbent for both arms", async () => {
-    const incumbent = "defillama:coin-a:prior";
-    const challenger = "defillama:coin-a:challenger";
+    const incumbent = "defillama:coin-a:prior", challenger = "defillama:coin-a:challenger";
     // History with a positive APY against a zero current APY is the
     // `source-zero-vs-history` rejection: the incumbent is resolved this run but
     // not publishable — exactly the fact the 30d count already reads.
@@ -919,24 +626,12 @@ describe("yield coordinator history", () => {
     ];
     const evaluate = async (includeIncumbent: boolean) => {
       const inputs = await buildYieldHistoryEvaluationInputsCooperative({
-        historyRows: bestRows,
-        prevTvlRows: [],
-        prevBestRows: [row({ source_key: incumbent, is_best: 1 })],
-      }, { yieldToEventLoop: () => Promise.resolve() });
-      const entries = [
-        ...(includeIncumbent
-          ? [{ sourceKey: incumbent, currentApy: 0, apyBase: 0 }]
-          : []),
-        { sourceKey: challenger, currentApy: 6, apyBase: 6 },
-      ];
-      return await evaluateYieldSourcesCooperative(baseEvaluationInput({
-        resolved: entries.map((entry) => ({
-          id: "coin-a",
-          symbol: "A",
-          yield: resolvedYield(entry),
-        })),
-        ...inputs,
-      }), { yieldToEventLoop: () => Promise.resolve() });
+        historyRows: bestRows, prevTvlRows: [], prevBestRows: [row({ source_key: incumbent, is_best: 1 })],
+      }, noYield);
+      const entries = [...(includeIncumbent ? [{ sourceKey: incumbent, currentApy: 0, apyBase: 0 }] : []), { sourceKey: challenger, currentApy: 6, apyBase: 6 }];
+      return evaluateYieldSourcesCooperative(baseEvaluationInput({
+        resolved: entries.map((entry) => ({ id: "coin-a", symbol: "A", yield: resolvedYield(entry) })), ...inputs,
+      }), noYield);
     };
 
     const withoutIncumbent = await evaluate(false);
@@ -946,49 +641,23 @@ describe("yield coordinator history", () => {
     expect(withRejectedIncumbent.bestSourceKeyByCoin.get("coin-a")).toBe(challenger);
     expect(withoutIncumbent.bestSourceKeyByCoin.get("coin-a")).toBe(challenger);
     expect(withRejectedIncumbent.sourceSwitches).toBe(withoutIncumbent.sourceSwitches);
-    const rejectedRow = withRejectedIncumbent.evaluatedSources.find(
-      (source) => source.sourceKey === incumbent,
-    );
-    expect(rejectedRow?.rejected).toBe(true);
+    expect(withRejectedIncumbent.evaluatedSources.find((s) => s.sourceKey === incumbent)?.rejected).toBe(true);
     // The winner carries the transient-missing record: the rejected incumbent is
     // not a live candidate for either arm.
-    const winnerRow = withRejectedIncumbent.evaluatedSources.find(
-      (source) => source.sourceKey === challenger,
-    );
-    expect(winnerRow?.anomalies).toContain("previous-source-transiently-missing");
+    expect(withRejectedIncumbent.evaluatedSources.find((s) => s.sourceKey === challenger)?.anomalies)
+      .toContain("previous-source-transiently-missing");
   });
 
   it("preserves linked on-chain identities across consecutive generations", async () => {
     const linkedSourceKey = "linked-variant:child-coin:onchain:child-coin";
+    const linked = (exchange_rate: number, recorded_at?: number) => row({
+      stablecoin_id: "parent-coin", source_key: linkedSourceKey, data_source: "onchain", exchange_rate, is_best: 1,
+      ...(recorded_at === undefined ? {} : { recorded_at }),
+    });
     const result = await buildYieldHistoryEvaluationInputsCooperative({
-      historyRows: [
-        row({
-          stablecoin_id: "parent-coin",
-          source_key: linkedSourceKey,
-          data_source: "onchain",
-          exchange_rate: 1.01,
-          is_best: 1,
-          recorded_at: 100,
-        }),
-        row({
-          stablecoin_id: "parent-coin",
-          source_key: linkedSourceKey,
-          data_source: "onchain",
-          exchange_rate: 1.02,
-          is_best: 1,
-          recorded_at: 200,
-        }),
-      ],
-      prevTvlRows: [],
-      prevBestRows: [row({
-        stablecoin_id: "parent-coin",
-        source_key: linkedSourceKey,
-        data_source: "onchain",
-        exchange_rate: 1.02,
-        is_best: 1,
-      })],
-    }, { yieldToEventLoop: () => Promise.resolve() });
-
+      historyRows: [linked(1.01, 100), linked(1.02, 200)],
+      prevTvlRows: [], prevBestRows: [linked(1.02)],
+    }, noYield);
     expect(result.prevBestSourceKeyByCoin.get("parent-coin")).toBe(linkedSourceKey);
     expect(result.sourceSwitchCount30dByCoin.get("parent-coin")).toBe(0);
   });
@@ -996,122 +665,45 @@ describe("yield coordinator history", () => {
 
 describe("yield history set loading", () => {
   it("loads previous TVL only for requested pairs while retaining selected history", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(
-        `INSERT INTO yield_history (
-           stablecoin_id, source_key, recorded_at, is_best, apy,
-           source_tvl_usd, data_source, publication_state
-         ) VALUES ('coin-a', ?, ?, ?, 4.2, ?, 'test', 'published')`,
-      );
-      insert.run("source-a", 100, 0, 10);
-      insert.run("source-a", 200, 0, 20);
-      insert.run("source-b", 150, 1, 30);
-      insert.run("source-c", 175, 0, 40);
+    const { sqlite, db } = fixtures.open();
+    const insert = sqlite.prepare(
+      `INSERT INTO yield_history (stablecoin_id, source_key, recorded_at, is_best, apy, source_tvl_usd, data_source, publication_state)
+       VALUES ('coin-a', ?, ?, ?, 4.2, ?, 'test', 'published')`,
+    );
+    insert.run("source-a", 100, 0, 10);
+    insert.run("source-a", 200, 0, 20);
+    insert.run("source-b", 150, 1, 30);
+    insert.run("source-c", 175, 0, 40);
 
-      const snapshots = await loadYieldHistorySnapshots(
-        db,
-        ["coin-a"],
-        1_000,
-        300,
-        {
-          sourceKeysByStablecoin: new Map([
-            ["coin-a", new Set(["source-a"])],
-          ]),
-        },
-      );
-
-      expect(
-        snapshots.historyRows.map((row) => [row.source_key, row.recorded_at]),
-      ).toEqual([
-        ["source-a", 100],
-        ["source-b", 150],
-        ["source-a", 200],
-      ]);
-      expect(
-        snapshots.prevTvlRows.map((row) => [row.source_key, row.recorded_at]),
-      ).toEqual([["source-a", 200]]);
-      expect(snapshots.previousTvlRowsTruncated).toBe(false);
-    } finally {
-      sqlite.close();
-    }
+    const snapshots = await loadYieldHistorySnapshots(db, ["coin-a"], 1_000, 300, {
+      sourceKeysByStablecoin: sourceMap("coin-a", ["source-a"]),
+    });
+    expect(snapshots.historyRows.map((r) => [r.source_key, r.recorded_at])).toEqual([["source-a", 100], ["source-b", 150], ["source-a", 200]]);
+    expect(snapshots.prevTvlRows.map((r) => [r.source_key, r.recorded_at])).toEqual([["source-a", 200]]);
+    expect(snapshots.previousTvlRowsTruncated).toBe(false);
   });
 });
 
-function decisionSource(
-  sourceKey: string,
-  anomalies: string[] = [],
-): EvaluatedYieldSource {
-  return {
-    sourceKey,
-    confidenceTier: "curated",
-    anomalies,
-    rejected: false,
-  } as EvaluatedYieldSource;
-}
+const decisionSource = (sourceKey: string, anomalies: string[] = []): EvaluatedYieldSource =>
+  ({ sourceKey, confidenceTier: "curated", anomalies, rejected: false }) as EvaluatedYieldSource;
 
 describe("yield decision retention parity", () => {
   it("drains classifier-generated audit rows and retains trend and episode rows", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const source = decisionSource("source-a");
-      const classifications = [
-        classifyDecisionRetention({
-          sourceSwitch: false,
-          source,
-          candidates: [source],
-        }),
-        classifyDecisionRetention({
-          sourceSwitch: true,
-          source,
-          candidates: [source],
-        }),
-        classifyDecisionRetention({
-          sourceSwitch: false,
-          source,
-          candidates: [decisionSource("source-a", ["source-stale"])],
-        }),
-      ];
-      expect(classifications.map((row) => row.retentionReason)).toEqual([
-        "audit",
-        "trend",
-        "episode",
-      ]);
+    const { sqlite, db } = fixtures.open();
+    const source = decisionSource("source-a");
+    const classifications = [
+      classifyDecisionRetention({ sourceSwitch: false, source, candidates: [source] }),
+      classifyDecisionRetention({ sourceSwitch: true, source, candidates: [source] }),
+      classifyDecisionRetention({ sourceSwitch: false, source, candidates: [decisionSource("source-a", ["source-stale"])] }),
+    ];
+    expect(classifications.map((r) => r.retentionReason)).toEqual(["audit", "trend", "episode"]);
 
-      const insert = sqlite.prepare(
-        `INSERT INTO yield_source_decisions (
-           generation_id, stablecoin_id, selected_source_key,
-           selected_confidence_tier, selected_data_source, selected_apy_30d,
-           selected_reason, source_switch, alternatives_json, created_at,
-           retention_reason, trend_fingerprint
-         ) VALUES (?, 'coin-a', 'source-a', 'curated', 'test', 4.2,
-                   'test', ?, '[]', 100, ?, ?)`,
-      );
-      for (const [index, classification] of classifications.entries()) {
-        insert.run(
-          `generation-${index}`,
-          classification.retentionReason === "trend" ? 1 : 0,
-          classification.retentionReason,
-          classification.trendFingerprint,
-        );
-      }
-
-      expect(await drainDecisionRowsBeforeCutoff({ db, cutoffSec: 200 })).toEqual({
-        deleted: 1,
-        budgetExhausted: false,
-      });
-      expect(
-        sqlite
-          .prepare(
-            "SELECT retention_reason FROM yield_source_decisions ORDER BY retention_reason",
-          )
-          .all(),
-      ).toEqual([
-        { retention_reason: "episode" },
-        { retention_reason: "trend" },
-      ]);
-    } finally {
-      sqlite.close();
+    const insert = insertDecisionStmt(sqlite);
+    for (const [index, c] of classifications.entries()) {
+      insert.run(`generation-${index}`, "coin-a", "source-a", null, c.retentionReason === "trend" ? 1 : 0, 100, c.retentionReason, c.trendFingerprint);
     }
+    expect(await drainDecisionRowsBeforeCutoff({ db, cutoffSec: 200 })).toEqual({ deleted: 1, budgetExhausted: false });
+    expect(sqlite.prepare("SELECT retention_reason FROM yield_source_decisions ORDER BY retention_reason").all())
+      .toEqual([{ retention_reason: "episode" }, { retention_reason: "trend" }]);
   });
 });

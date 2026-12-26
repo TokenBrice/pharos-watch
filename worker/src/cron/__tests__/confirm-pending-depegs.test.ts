@@ -5,7 +5,7 @@ import { insertDexPrice, insertPendingDepeg, makePendingDepegRow } from "../../t
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { tradedPair } from "../depeg-detection/__tests__/reference-fixtures";
-import { DEPEG_PENDING_MIN_AGE_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PENDING_MIN_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { MAX_OPEN_DEPEG_EVENTS } from "../../lib/depeg-threshold-policy";
 
 vi.mock("../../lib/fetch-retry", () => mockFetchRetry({ fetchWithRetry: vi.fn(), passthroughNonResponse: true }));
@@ -302,4 +302,33 @@ describe("confirmPendingDepegs", () => {
     expect(await promote(sqlite, db, 503)).toEqual(NULL_ESC);
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("[depeg-confirm] Failed to load reopen escalation carry-forward"));
   });
+
+  it.each(["bad-tvl", "stale-head", "stale-legacy", "null-chal", "empty-head"] as const)(
+    "blocks sustained single-source promotion through unreadable challenger veto (%s)",
+    async (mode) => {
+      vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+      const { sqlite, db } = openFixture(), since = NOW_SEC - 86_460, fresh = NOW_SEC - 60, stale = NOW_SEC - DEX_FRESHNESS_SEC - 60;
+      const basis = JSON.stringify({ sustainedSingleSource: { sinceSeenAt: since, sinceObservedAt: since, lastSeenAt: fresh, lastObservedAt: fresh, minAbsBps: 266 } });
+      const seed = (id: string, sym: string, pid: number) => {
+        insertPending(sqlite, makePendingRow({ id: pid, stablecoin_id: id, symbol: sym, first_seen_at: since, last_seen_at: fresh, first_seen_bps: -266, last_seen_bps: -266, peak_seen_bps: -266, first_price: 0.9734, last_price: 0.9734, peak_price: 0.9734, reason: "confirmation-window+low-confidence" }));
+        sqlite.prepare("UPDATE depeg_pending SET peer_basis_json = ? WHERE id = ?").run(basis, pid);
+        return makeAsset({ id, symbol: sym, price: 0.9734, priceSource: "coingecko", agreeSources: ["coingecko"], priceConfidence: "single-source", priceObservedAtMode: "upstream", priceObservedAt: fresh, priceUpdatedAt: fresh, circulating: { peggedUSD: 74e6 } });
+      };
+      const assets = [seed("usdt-tether", "USDT", 601)];
+      const putV2 = (at: number, hasRows: number, row?: [string, string, number | string]) => {
+        sqlite.prepare("INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at, sealed) VALUES (1, 'liq', ?, ?, 1)").run(at, at);
+        sqlite.prepare("INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES ('usdt-tether', 1, ?)").run(hasRows);
+        if (row) sqlite.prepare("INSERT INTO dex_price_challenger_payloads_v2 (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd, price_observed_at) VALUES (1, 'usdt-tether', ?, 'Base', ?, 'direct_api', 1, ?, ?)").run(row[0], row[1], row[2], at);
+      };
+      const putLiq = (top: string | null, chal: string | null, at: number) => sqlite.prepare("INSERT INTO dex_liquidity (stablecoin_id, symbol, total_tvl_usd, pool_count, top_pools_json, challenger_pools_json, updated_at) VALUES ('usdt-tether', 'USDT', 80000, 1, ?, ?, ?)").run(top, chal, at);
+      if (mode === "bad-tvl") putV2(fresh, 1, ["p1", "curve", "bad"]);
+      else if (mode === "empty-head") putV2(fresh, 0);
+      else if (mode === "stale-head") { putV2(stale, 1, ["eth:curve", "curve", 80_000]); putLiq(null, JSON.stringify([{ poolId: "base:aero", chain: "Base", protocol: "aero", priceUsd: 0.97, tvlUsd: 80_000, priceObservedAt: fresh }]), fresh); }
+      else if (mode === "stale-legacy") putLiq(JSON.stringify([{ poolId: "eth:curve", chain: "Ethereum", project: "curve", price: 1, tvlUsd: 80_000, priceObservedAt: stale }]), null, stale);
+      else { assets.push(seed("dai-makerdao", "DAI", 602)); putLiq(null, "[null]", fresh); }
+      await confirmPendingDepegs(db, assets);
+      expect(lifecycle(sqlite, "usdt-tether", 601).events).toHaveLength(mode === "empty-head" ? 1 : 0);
+      if (mode === "null-chal") expect(lifecycle(sqlite, "dai-makerdao", 602).events).toHaveLength(1);
+    },
+  );
 });

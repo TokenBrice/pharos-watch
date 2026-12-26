@@ -3,6 +3,118 @@
   "entries": [
     {
       "chainId": "arbitrum",
+      "stablecoinId": "pyusd-paypal",
+      "address": "0x46850ad61c2b7d64d08c9c754f45254596696984",
+      "decimals": 6,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/42161/0x9ce23fc2c05034a878411ebbf926664670f1c831?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "AdminUpgradeabilityProxy -> PYUSD (PaxosTokenV2)",
+        "proxy": {
+          "isProxy": true,
+          "kind": "custom",
+          "implementation": "0x9ce23fc2c05034a878411ebbf926664670f1c831",
+          "implementationSourceVerified": true,
+          "note": "Legacy ZeppelinOS AdminUpgradeabilityProxy (Sourcify match on Arbitrum chain 42161, solc 0.8.17). Implementation stored at zos-lib slot 0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3 (0x9ce23fc2c05034a878411ebbf926664670f1c831, PYUSD / PaxosTokenV2, Sourcify exact_match, solc 0.8.28) and admin at slot 0x10d6a54a4754c8869d6886b5f5d7fbfa5b4522237ea5c60d11bc4e7a1ff9390b (0xc94bcf6e1d8b3558e3b62e743630d50497e3851c); standard EIP-1967 slots are empty. No diamond facets (0 FacetUpdate logs)."
+        },
+        "externalMatches": [
+          {
+            "source": "coingecko",
+            "geckoId": "paypal-usd",
+            "value": "0x46850ad61c2b7d64d08c9c754f45254596696984",
+            "matches": true,
+            "decimalPlace": 6,
+            "detail": "CoinGecko /coins/paypal-usd platforms['arbitrum-one'] and detail_platforms['arbitrum-one'].decimal_place == 6"
+          },
+          {
+            "source": "issuer",
+            "value": "0x46850ad61c2b7d64d08c9c754f45254596696984",
+            "matches": true,
+            "detail": "Paxos/PayPal native PYUSD Arbitrum deployment (https://docs.paxos.com/guides/stablecoin/pyusd/mainnet); reviewed native-issuance route in shared/data/stablecoins/domains/risk-review/pyusd-paypal.json"
+          }
+        ],
+        "onChain": {
+          "block": 536665375,
+          "blockHash": "0x12513834a85dc118039329531457abc7d11e8e90c08323cb126a6bf5a798e947",
+          "timestamp": 1798225529,
+          "decimals": 6,
+          "symbol": "PYUSD",
+          "name": "PayPal USD",
+          "totalSupplyRaw": "98017555309924",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "increaseSupplyToAddress(uint256,address)",
+          "internal": "direct totalSupply_ write",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "PaxosTokenV2.sol:341,344: totalSupply_ += value and emit Transfer(address(0), mintToAddress, value) (+ SupplyIncreased); gated by SupplyControl 0x19ed5c631edd34ac776368c377a855c42bc1876a. increaseSupply()/mint() wrap this path."
+        },
+        {
+          "function": "decreaseSupplyFromAddress(uint256,address)",
+          "internal": "direct totalSupply_ write",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "PaxosTokenV2.sol:379,381: totalSupply_ -= value and emit Transfer(burnFromAddress, address(0), value) (+ SupplyDecreased); balance-checked and gated by SupplyControl. decreaseSupply()/burn() wrap this path."
+        },
+        {
+          "function": "wipeFrozenAddress(address)",
+          "internal": "direct totalSupply_ write",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "PaxosTokenV2.sol:282,285 (ASSET_PROTECTION_ROLE): zeroes frozen account balance, totalSupply_ -= balance, emit Transfer(addr, address(0), balance) (+ FrozenAddressWiped, SupplyDecreased)."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "PaxosTokenV2.sol:128-130 totalSupply() returns stored totalSupply_. Only writers are increaseSupplyToAddress, decreaseSupplyFromAddress, wipeFrozenAddress, and one-time _initializeV1 (line 486)."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Archive eth_getCode bisection verified deployment at Arbitrum block 333898446 (2025-05-06T16:11:45Z, tx 0xe221f1e4cb9b75b1d4351f4a6e348e7735a425ddcad0c14f18935509ab5c379a, empty at block 333898445). PaxosTokenV2._transfer has isNonZeroAddress(to) modifier (line 444); EIP-2612/EIP-3009 and transferFromBatch route through _transfer. privileged-zero-to-zero-mint-possible: increaseSupplyToAddress does not explicitly reject mintToAddress == address(0) (runtime fails closed on ambiguous-zero-transfer). Two disjoint 24h windows ending at finalized-64 (536665311) both pass with residualRaw == '0' (W1: 30 logs, +115,282.552463 PYUSD; W2: 61 logs, -5,618,742.132077 PYUSD). Bridge rails: SupplyControl 0x19ed5c63... authorizes TWO active burn-mint bridges: (1) LayerZero V2 OFTWrapper 0xfab5891ed867a1195303251912013b92c4fc3a1d (non-proxy, debitMode='direct', 90/90 48h receipts match classifyLayerZeroOftTx) and (2) Paxos PATH CrossChainBridgeMessenger 0x9db353112a0b78cc12aead618f792c826d5c679a (0 in 48h, but 1 mint of $3.02M and 3 burns of $2.35M in 30d; composite layerzero-oft + paxos-path (assetDomainId=2, maxFeeRaw=1000000) bridge detection enabled before pinning forward startBlock 536672939).",
+      "windows": [
+        {
+          "fromBlock": 536371108,
+          "fromBlockHash": "0xf72505c181040d68394e042205917b4b096186c2a91d584cfd787295841eae3e",
+          "fromTimestamp": 1798139110,
+          "toBlock": 536665311,
+          "toBlockHash": "0xebf9b2459251dac4ca38e1e22676c7191734220f4fe991d3494c3a420ca57e06",
+          "toTimestamp": 1798225510,
+          "mintRaw": "117516862463",
+          "burnRaw": "2234310000",
+          "supplyDeltaRaw": "115282552463",
+          "residualRaw": "0",
+          "logCount": 30,
+          "journalSha256": "f78fd17d353365b782c26d369f2000e6351738146c3d41f841d3fa6ffed52789"
+        },
+        {
+          "fromBlock": 536061559,
+          "fromBlockHash": "0x2cdfcf1ad00c5b51530d16b808d9b0d5f748437db0989fd4d2e3aefb98f46735",
+          "fromTimestamp": 1798052710,
+          "toBlock": 536371108,
+          "toBlockHash": "0xf72505c181040d68394e042205917b4b096186c2a91d584cfd787295841eae3e",
+          "toTimestamp": 1798139110,
+          "mintRaw": "13119830000",
+          "burnRaw": "5631861962077",
+          "supplyDeltaRaw": "-5618742132077",
+          "residualRaw": "0",
+          "logCount": 61,
+          "journalSha256": "f78fd17d353365b782c26d369f2000e6351738146c3d41f841d3fa6ffed52789"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sw4-mb1"
+    },
+    {
+      "chainId": "arbitrum",
       "stablecoinId": "pyusdx-moonpay",
       "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
       "decimals": 6,
@@ -219,6 +331,458 @@
       ],
       "reviewedAt": "2026-09-22",
       "reviewer": "P4ChainProbe"
+    },
+    {
+      "chainId": "arbitrum",
+      "stablecoinId": "usdg-paxos",
+      "address": "0x004b506865409877c9fa29bfb1eba929984b9bbc",
+      "decimals": 6,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/42161/0x031610e2d186d78d3defbf907f56d1eac843d9de?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "ERC1967Proxy -> USDG (PaxosTokenClaimableRewards)",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x031610e2d186d78d3defbf907f56d1eac843d9de",
+          "implementationSourceVerified": true,
+          "note": "EIP-1967 UUPS proxy (ERC1967Proxy, Sourcify exact_match on Arbitrum chain 42161, solc 0.8.29) pointing to USDG implementation 0x031610e2d186d78d3defbf907f56d1eac843d9de (PaxosTokenClaimableRewards, Sourcify exact_match, solc 0.8.28). Fallback delegates 60 registered selectors across 3 active facets enumerated via FacetUpdate logs from deploy block 431365605 to finalized block 536665375 (296 logs), all Sourcify exact_match: PayoutGroupFacet (0x94b7de346afaff550f393335acaf4a2b9ffee72b), TokenAdminFacet (0x83442a9b6d51d8a125aa91f44787f16b311aca27), TokenExtensionsFacet (0xce517f3b818d7552b4bd5944fbfaab9a07afc0b6)."
+        },
+        "externalMatches": [
+          {
+            "source": "coingecko",
+            "geckoId": "global-dollar",
+            "value": "0x004b506865409877c9fa29bfb1eba929984b9bbc",
+            "matches": true,
+            "decimalPlace": 6,
+            "detail": "CoinGecko /coins/global-dollar platforms['arbitrum-one'] and detail_platforms['arbitrum-one'].decimal_place == 6"
+          },
+          {
+            "source": "issuer",
+            "value": "0x004b506865409877c9fa29bfb1eba929984b9bbc",
+            "matches": true,
+            "detail": "Paxos native USDG Arbitrum deployment (https://docs.paxos.com/guides/stablecoin/usdg/mainnet); reviewed native-issuance route in shared/data/stablecoins/domains/risk-review/usdg-paxos.json"
+          }
+        ],
+        "onChain": {
+          "block": 536665375,
+          "blockHash": "0x12513834a85dc118039329531457abc7d11e8e90c08323cb126a6bf5a798e947",
+          "timestamp": 1798225529,
+          "decimals": 6,
+          "symbol": "USDG",
+          "name": "Global Dollar",
+          "totalSupplyRaw": "69189854395374",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "increaseSupplyToAddress(uint256,address)",
+          "internal": "direct totalSupply_ write",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "PaxosTokenClaimableRewards.sol:267,278: totalSupply_ += value and emit Transfer(address(0), mintToAddress, value) (+ SupplyIncreased); gated by SupplyControl 0x359a1ee087abd3042151b93ec8ea462d6b27bcb6. mint()/increaseSupply() wrap this path."
+        },
+        {
+          "function": "decreaseSupplyFromAddress(uint256,address)",
+          "internal": "direct totalSupply_ write",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "PaxosTokenClaimableRewards.sol:313,324: totalSupply_ -= value and emit Transfer(burnFromAddress, address(0), value) (+ SupplyDecreased); balance-checked and gated by SupplyControl. burn()/decreaseSupply() wrap this path."
+        },
+        {
+          "function": "wipeFrozenAddress(address)",
+          "internal": "direct totalSupply_ write",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "TokenAdminFacet.sol:243-257 (0x83442a9b6d51d8a125aa91f44787f16b311aca27, ASSET_PROTECTION_ROLE): zeroes frozen account balance, totalSupply_ -= balance, emit Transfer(addr, address(0), balance) (+ FrozenAddressWiped, SupplyDecreased)."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "PaxosTokenClaimableRewards.sol:131-133 totalSupply() returns stored totalSupply_. Only writers across implementation and all 3 active facets are increaseSupplyToAddress, decreaseSupplyFromAddress, wipeFrozenAddress, and one-time _initializeV1 (line 440). Claimable rewards transfer from claimSource with non-zero Transfer (ClaimableRewardsBase.sol:456) and never alter totalSupply_."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Archive eth_getCode bisection verified deployment at Arbitrum block 431365605 (2026-02-12T16:05:18Z, tx 0x3c13174e7627b702bd8a20b49a2448e883d5f5b3d473b93545dd6eaf45efc052, empty at block 431365604). ClaimableRewardsBase._transfer reverts on to == address(0) (line 475); claimSource != address(0) enforced (line 167). privileged-zero-to-zero-mint-possible: increaseSupplyToAddress does not explicitly reject mintToAddress == address(0) (runtime fails closed on ambiguous-zero-transfer). Two disjoint 24h windows ending at finalized-64 (536665311) both pass with residualRaw == '0' (W1: 26 logs, +232,197.249602 USDG; W2: 43 logs, -3,700,952.165072 USDG). Bridge rails: SupplyControl 0x359a1ee0... authorizes TWO active burn-mint bridges: (1) LayerZero V2 OFTWrapper proxy 0xc3274ec3f772d8534575eaad5231cf250a48b6b6 (debitMode='direct', 19/19 48h receipts match classifyLayerZeroOftTx) and (2) Paxos PATH CrossChainBridgeMessenger 0x9db353112a0b78cc12aead618f792c826d5c679a (50/69 48h txs, $6.74M of $9.68M 48h volume; 438 mints / 244 burns over 30d; composite layerzero-oft + paxos-path (assetDomainId=3, maxFeeRaw=1000000) bridge detection enabled before pinning forward startBlock 536672939).",
+      "windows": [
+        {
+          "fromBlock": 536371108,
+          "fromBlockHash": "0xf72505c181040d68394e042205917b4b096186c2a91d584cfd787295841eae3e",
+          "fromTimestamp": 1798139110,
+          "toBlock": 536665311,
+          "toBlockHash": "0xebf9b2459251dac4ca38e1e22676c7191734220f4fe991d3494c3a420ca57e06",
+          "toTimestamp": 1798225510,
+          "mintRaw": "882882805319",
+          "burnRaw": "650685555717",
+          "supplyDeltaRaw": "232197249602",
+          "residualRaw": "0",
+          "logCount": 26,
+          "journalSha256": "927d5a8cadda0302f553429e271f9c605d6edaa07ff010062a65240540aa8747"
+        },
+        {
+          "fromBlock": 536061559,
+          "fromBlockHash": "0x2cdfcf1ad00c5b51530d16b808d9b0d5f748437db0989fd4d2e3aefb98f46735",
+          "fromTimestamp": 1798052710,
+          "toBlock": 536371108,
+          "toBlockHash": "0xf72505c181040d68394e042205917b4b096186c2a91d584cfd787295841eae3e",
+          "toTimestamp": 1798139110,
+          "mintRaw": "2224562136419",
+          "burnRaw": "5925514301491",
+          "supplyDeltaRaw": "-3700952165072",
+          "residualRaw": "0",
+          "logCount": 43,
+          "journalSha256": "927d5a8cadda0302f553429e271f9c605d6edaa07ff010062a65240540aa8747"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sw4-mb1"
+    },
+    {
+      "chainId": "avalanche",
+      "stablecoinId": "avusd-avant",
+      "address": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+      "decimals": 18,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+        "sourceVerified": true,
+        "contractName": "AvUSD",
+        "compiler": "v0.8.20+commit.a1b79de6",
+        "proxy": {
+          "isProxy": false,
+          "kind": "none",
+          "implementation": null,
+          "implementationSourceVerified": true,
+          "note": "Immutable non-proxy contract (EIP-1967 implementation/admin/beacon and ZeppelinOS slots all zero). Verified on Routescan Snowtrace (AvUSD, constructor ERC20('avUSD','avUSD')) and Sourcify (runtime match to identical AvantCoin template)."
+        },
+        "externalMatches": [
+          {
+            "source": "coingecko",
+            "geckoId": "avant-usd",
+            "value": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+            "matches": true,
+            "decimalPlace": 18,
+            "detail": "pro-api /coins/avant-usd detail_platforms['avalanche'] matches address and decimal_place == 18"
+          },
+          {
+            "source": "defillama",
+            "llamaId": 271,
+            "value": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+            "matches": true,
+            "detail": "stablecoins.llama.fi/stablecoin/271 primary address is avax:0x24de8771bc5ddb3362db529fc3358f2df3a0e346"
+          }
+        ],
+        "onChain": {
+          "block": 104084907,
+          "blockHash": "0x634a653b5485784cb2937943352cf17c1862341e59281dbff2139947a2dcbd8d",
+          "timestamp": 1798226682,
+          "decimals": 18,
+          "symbol": "avUSD",
+          "name": "avUSD",
+          "totalSupplyRaw": "88414050066638543741834235",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint(address,uint256)",
+          "internal": "_mint -> _update",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "AvUSD.sol; requires minters[msg.sender] (sole active minter AvantMintingV2 0xcb43139e90f019624e3b76c56fb05394b162a49c); OZ v5 _mint reverts on address(0) and calls _update(0, to, amount) -> _totalSupply += amount, emits Transfer(0, to, amount)."
+        },
+        {
+          "function": "burn(uint256) / burnFrom(address,uint256)",
+          "internal": "_burn -> _update",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Inherited OZ v5 ERC20Burnable; _burn reverts on address(0) and calls _update(account, 0, value) -> _totalSupply -= value, emits Transfer(account, 0, value)."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "OZ v5 ERC20.totalSupply() returns stored _totalSupply; only _update(from==0 / to==0) writes _totalSupply."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Archive eth_getCode bisection proves deployment at Avalanche block 53120573 (no code at 53120572). OZ v5 ERC20._transfer reverts on address(0) sender or recipient (ERC20InvalidSender/ERC20InvalidReceiver). Explicit no-rail proof: Avalanche is the canonical home chain; CCIP TokenPool 0xd4fe4186c4a7b089eb849d57b43c5f6a3d3bccbe verified on-chain at finalized block as 'LockReleaseTokenPool 1.5.1' with getToken() == avUSD, holding 1,065,838.10 avUSD locked, and avUSD.minters(pool) == false. Sole active minter is AvantMintingV2 (0xcb43139e90f019624e3b76c56fb05394b162a49c; 25/25 recent mints and 25/25 recent burns route through it). Two contiguous disjoint 24h windows ending at finalized-64 (104085174) pass with residualRaw == 0 (w1: 3 logs, delta -388,677.93 avUSD; w2: 5 logs, delta +88,433.21 avUSD).",
+      "windows": [
+        {
+          "fromBlock": 104001930,
+          "fromBlockHash": "0xb3e0eda481f6314721439c902ae23edbf9f3592eee8b8dbf077a156659c1b9fc",
+          "fromTimestamp": 1798140659,
+          "toBlock": 104085174,
+          "toBlockHash": "0x52511b6b822eb9f12299b0dd61adc4486df9228d0b7a384b46e0312c1cce300e",
+          "toTimestamp": 1798227059,
+          "mintRaw": "1995916275000000000000",
+          "burnRaw": "390673850323154679640423",
+          "supplyDeltaRaw": "-388677934048154679640423",
+          "residualRaw": "0",
+          "logCount": 3,
+          "journalSha256": "050da77906c6ed1d6381f973fafeebec171d9e3b232617408b2199b6306dd24e"
+        },
+        {
+          "fromBlock": 103914030,
+          "fromBlockHash": "0x0e2d1a9dacda0f6d11b8bc84310299c1d5f69fdc970ed4b9707f6270b3b069fc",
+          "fromTimestamp": 1798054259,
+          "toBlock": 104001930,
+          "toBlockHash": "0xb3e0eda481f6314721439c902ae23edbf9f3592eee8b8dbf077a156659c1b9fc",
+          "toTimestamp": 1798140659,
+          "mintRaw": "185092070000000000000000",
+          "burnRaw": "96658856187406850064443",
+          "supplyDeltaRaw": "88433213812593149935557",
+          "residualRaw": "0",
+          "logCount": 5,
+          "journalSha256": "050da77906c6ed1d6381f973fafeebec171d9e3b232617408b2199b6306dd24e"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sw4-wave2a-4b-mb4"
+    },
+    {
+      "chainId": "avalanche",
+      "stablecoinId": "buidl-blackrock",
+      "address": "0x53fc82f14f009009b440a706e31c9021e1196a2f",
+      "decimals": 6,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xf93667d01c7675e2667ee392aa69104df79c4ad0",
+        "sourceVerified": true,
+        "contractName": "ERC1967Proxy -> DSToken",
+        "compiler": "v0.8.20+commit.a1b79de6",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0xf93667d01c7675e2667ee392aa69104df79c4ad0",
+          "implementationSourceVerified": true,
+          "note": "UUPS ERC1967Proxy (Sourcify exact_match). EIP-1967 implementation slot 0x360894...bbc == 0xf93667d01c7675e2667ee392aa69104df79c4ad0 (DSToken verified on Routescan Snowtrace). DSToken links TokenLibrary 0x2ad81183ad6feeaaa6394673fbddd5e1decb0564, whose executable runtime bytecode (15,504 hex chars, stripping self-address placeholder and CBOR metadata) is byte-identical to Ethereum BUIDL-I's verified TokenLibrary 0x550bcacd69c722e19eee0599ef502c358ebc97e5."
+        },
+        "externalMatches": [
+          {
+            "source": "coingecko",
+            "geckoId": "blackrock-usd-institutional-digital-liquidity-fund",
+            "value": "0x53fc82f14f009009b440a706e31c9021e1196a2f",
+            "matches": true,
+            "decimalPlace": 6,
+            "detail": "pro-api /coins/blackrock-usd-institutional-digital-liquidity-fund detail_platforms['avalanche'] matches address and decimal_place == 6"
+          },
+          {
+            "source": "issuer",
+            "value": "0x53fc82f14f009009b440a706e31c9021e1196a2f",
+            "matches": true,
+            "detail": "Securitize / BlackRock BUIDL Avalanche deployment (owner 0xe01605f6b6dc593b7d2917f4a0940db2a625b09e, TrustService 0x0e7b1c6377e8fe4cd1ce219098a6726836a8c4e6)"
+          }
+        ],
+        "onChain": {
+          "block": 104084907,
+          "blockHash": "0x634a653b5485784cb2937943352cf17c1862341e59281dbff2139947a2dcbd8d",
+          "timestamp": 1798226682,
+          "decimals": 6,
+          "symbol": "BUIDL",
+          "name": "BlackRock USD Institutional Digital Liquidity Fund",
+          "totalSupplyRaw": "319714318050000",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "issueTokens(address,uint256) / issueTokensCustom / issueTokensWithMultipleLocks",
+          "internal": "TokenLibrary.issueTokensCustom",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "DSToken.sol:69-120 + TokenLibrary.sol:57-93; onlyIssuerOrAbove; requires _to != address(0) and _value > 0; _tokenData.totalSupply += _value, emits Issue(_to, _value, totalLocked) then Transfer(address(0), _to, _value)."
+        },
+        {
+          "function": "issueTokensWithNoCompliance(address,uint256)",
+          "internal": "TokenLibrary.issueTokensWithNoCompliance",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "DSToken.sol:122-126 + TokenLibrary.sol:95-116; onlyIssuerOrAbove; requires getRegistryService().isWallet(_to); _tokenData.totalSupply += _value, emits Issue(_to, _value, 0) then Transfer(address(0), _to, _value)."
+        },
+        {
+          "function": "burn(address,uint256,string)",
+          "internal": "TokenLibrary.burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "DSToken.sol:132-137 + TokenLibrary.sol:126-136; onlyIssuerOrTransferAgentOrAbove; _tokenData.totalSupply -= _value, emits Burn(_who, _value, _reason) then Transfer(_who, address(0), _value)."
+        },
+        {
+          "function": "omnibusBurn(address,address,uint256,string)",
+          "internal": "TokenLibrary.omnibusBurn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "DSToken.sol:139-146 + TokenLibrary.sol:150-157; onlyTransferAgentOrAbove; _tokenData.totalSupply -= _value, emits OmnibusBurn + Burn + Transfer(_omnibusWallet, address(0), _value)."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "StandardToken.sol:65-67 totalSupply() returns stored tokenData.totalSupply. Only TokenLibrary.issueTokensCustom, issueTokensWithNoCompliance, burn, and omnibusBurn mutate tokenData.totalSupply; seize and omnibusSeize conserve totalSupply and enforce validSeizeParameters (_from != 0, _to != 0)."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Archive eth_getCode bisection proves deployment at Avalanche block 52649153 (no code at 52649152). StandardToken.transferImpl (L96) requires _to != address(0); TokenLibrary.validSeizeParameters (L119-120) requires _from != 0 and _to != 0. Linked TokenLibrary 0x2ad81183ad6feeaaa6394673fbddd5e1decb0564 executable bytecode is byte-identical to Ethereum BUIDL-I verified TokenLibrary 0x550bcacd69c722e19eee0599ef502c358ebc97e5. Two contiguous disjoint 24h windows ending at finalized-64 (104085174) pass with residualRaw == 0 (w1: 0 logs, delta 0; w2: 5 mint logs, mintRaw 35139460000, delta +35139460000). BRIDGE RAIL VERIFIED: Active v2 proxy 0x5170ecb03ea2bf8c25b3233627fbf488a0620eb8 -> implementation 0x5015a904035387f02b85458011013e0a0c73b314 verified on Routescan Snowtrace (SecuritizeBridge, solc v0.8.22+commit.4fc1097e, TrustService role=2 ISSUER, live wormholeCore()=0x54a8e5f9c4cba08f9943965859f6c34eaf03e26c). Source diff against BSC verified SecuritizeBridge (0x5f3154334c6d27c58ae02a6e99422028e36637ab) confirms identical DSTokenBridgeSend/DSTokenBridgeReceive, Wormhole Core LogMessagePublished, and DSToken Burn('bridge')/Issue semantics; Avalanche runs the pre-two-step build (explaining why twoStep* getters revert). Retired v1 proxy 0xcbb5b950...288e has TrustService role=0 (revoked). securitize-wormhole bridge detection enabled before pinning forward startBlock 104086654.",
+      "windows": [
+        {
+          "fromBlock": 104001930,
+          "fromBlockHash": "0xb3e0eda481f6314721439c902ae23edbf9f3592eee8b8dbf077a156659c1b9fc",
+          "fromTimestamp": 1798140659,
+          "toBlock": 104085174,
+          "toBlockHash": "0x52511b6b822eb9f12299b0dd61adc4486df9228d0b7a384b46e0312c1cce300e",
+          "toTimestamp": 1798227059,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "cd8b668d63c5c37779c1b79649659757dfbd1f2df3d25a5bbccf196b3c2c91b6"
+        },
+        {
+          "fromBlock": 103914030,
+          "fromBlockHash": "0x0e2d1a9dacda0f6d11b8bc84310299c1d5f69fdc970ed4b9707f6270b3b069fc",
+          "fromTimestamp": 1798054259,
+          "toBlock": 104001930,
+          "toBlockHash": "0xb3e0eda481f6314721439c902ae23edbf9f3592eee8b8dbf077a156659c1b9fc",
+          "toTimestamp": 1798140659,
+          "mintRaw": "35139460000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "35139460000",
+          "residualRaw": "0",
+          "logCount": 5,
+          "journalSha256": "cd8b668d63c5c37779c1b79649659757dfbd1f2df3d25a5bbccf196b3c2c91b6"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sw4-wave2a-4b-mb4"
+    },
+    {
+      "chainId": "avalanche",
+      "stablecoinId": "usdt-tether",
+      "address": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+      "decimals": 6,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/43114/0xba2a995bd4ab9e605454ccef88169352cd5f75a6?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "TransparentUpgradeableProxy -> TetherToken",
+        "compiler": "0.8.4+commit.c7e474f2",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0xba2a995bd4ab9e605454ccef88169352cd5f75a6",
+          "implementationSourceVerified": true,
+          "note": "OpenZeppelin TransparentUpgradeableProxy (Sourcify exact_match). EIP-1967 implementation slot 0x360894...bbc == 0xba2a995bd4ab9e605454ccef88169352cd5f75a6 (verified on Sourcify match and Routescan Snowtrace); EIP-1967 admin slot 0xb53127...103 == 0x6262bdac4369af889f6c18f7872de2fd0538eaba. Owner multisig: 0xd83d5c96bfb9e5f890e8be48165b13ddb0ecd2aa."
+        },
+        "externalMatches": [
+          {
+            "source": "coingecko",
+            "geckoId": "tether",
+            "value": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+            "matches": true,
+            "decimalPlace": 6,
+            "detail": "pro-api /coins/tether detail_platforms['avalanche'] matches address and decimal_place == 6"
+          },
+          {
+            "source": "issuer",
+            "value": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+            "matches": true,
+            "detail": "Tether native Avalanche C-Chain USDt deployment (tether.to/en/supported-protocols)"
+          }
+        ],
+        "onChain": {
+          "block": 104084907,
+          "blockHash": "0x634a653b5485784cb2937943352cf17c1862341e59281dbff2139947a2dcbd8d",
+          "timestamp": 1798226682,
+          "decimals": 6,
+          "symbol": "USDt",
+          "name": "TetherToken",
+          "totalSupplyRaw": "847205574047338",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint(address,uint256)",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "TetherToken.sol:1108-1111, onlyOwner; calls OZ ERC20Upgradeable._mint(_destination, _amount) (L817-827: rejects address(0), _totalSupply += amount, emits Transfer(0, _destination, _amount)) then emits Mint(_destination, _amount)."
+        },
+        {
+          "function": "redeem(uint256)",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "TetherToken.sol:1113-1116, onlyOwner; calls OZ _burn(owner(), _amount) (L840-855: _totalSupply -= amount, emits Transfer(owner(), 0, _amount)) then emits Redeem(_amount)."
+        },
+        {
+          "function": "destroyBlockedFunds(address)",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "TetherToken.sol:1118-1123, onlyOwner; requires isBlocked[_blockedUser]; calls OZ _burn(_blockedUser, blockedFunds) (L840-855: _totalSupply -= blockedFunds, emits Transfer(_blockedUser, 0, blockedFunds)) then emits DestroyedBlockedFunds(_blockedUser, blockedFunds)."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "TetherToken.sol:600,659-660 totalSupply() returns stored _totalSupply (OZ ERC20Upgradeable). No deprecated/upgradedAddress forwarding exists in this Solidity 0.8.4 implementation; only _mint and _burn write _totalSupply."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "CRITICAL SEMANTICS DIFFERENCE vs Ethereum/Tron USDT: Avalanche USDt is a Solidity 0.8.4 OpenZeppelin ERC20PermitUpgradeable implementation, NOT legacy 0.4.18 TetherToken. Every supply change (mint, redeem, destroyBlockedFunds) calls OZ _mint/_burn and emits canonical zero-address Transfer(0x0, to, amount) / Transfer(from, 0x0, amount) alongside its custom event (Mint/Redeem/DestroyedBlockedFunds). No Issue(uint256) event exists. _transfer (L791-792) requires sender != address(0) and recipient != address(0), so zero-recipient transfers revert. Archive eth_getCode bisection proves deployment at Avalanche block 4663628 (no code at 4663627). Only owner() multisig 0xd83d5c96bfb9e5f890e8be48165b13ddb0ecd2aa can call mint/redeem/destroyBlockedFunds; no burn-mint bridge rail exists (explicit no-rail). Two disjoint 24h windows pass with residualRaw == 0: w1 (recent quiet 24h ending at finalized-64: 0 logs, delta 0) and w2 (active 24h ending at block 99235000 containing the 1,000,000,000 USDt redeem tx 0xf51c3c82... at block 99234093: 1 log, burnRaw 1000000000000000, supplyDeltaRaw -1000000000000000, residualRaw 0).",
+      "windows": [
+        {
+          "fromBlock": 104001930,
+          "fromBlockHash": "0xb3e0eda481f6314721439c902ae23edbf9f3592eee8b8dbf077a156659c1b9fc",
+          "fromTimestamp": 1798140659,
+          "toBlock": 104085174,
+          "toBlockHash": "0x52511b6b822eb9f12299b0dd61adc4486df9228d0b7a384b46e0312c1cce300e",
+          "toTimestamp": 1798227059,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "f271814b572b32fbbf45804d31a25f3fa340720641f06920b40442b66a537935"
+        },
+        {
+          "fromBlock": 99146253,
+          "fromBlockHash": "0x9cf77ecaf0a3f609894d3dfef4ae73d1617ae63a0065024ac19cad3f76500cad",
+          "fromTimestamp": 1793551309,
+          "toBlock": 99235000,
+          "toBlockHash": "0x0415d8da0c805797aefdefb49af9ffd4d67838d3f7f41530db35d7cb32ded714",
+          "toTimestamp": 1793637709,
+          "mintRaw": "0",
+          "burnRaw": "1000000000000000",
+          "supplyDeltaRaw": "-1000000000000000",
+          "residualRaw": "0",
+          "logCount": 1,
+          "journalSha256": "f271814b572b32fbbf45804d31a25f3fa340720641f06920b40442b66a537935"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "sw4-wave2a-4b-mb4"
     },
     {
       "chainId": "base",
@@ -477,6 +1041,573 @@
       ],
       "reviewedAt": "2026-12-18",
       "reviewer": "Codex"
+    },
+    {
+      "chainId": "bsc",
+      "stablecoinId": "buidl-blackrock",
+      "address": "0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f",
+      "decimals": 6,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/56/0xe478ae7036d20fd956ebb5beddd1f6e950657126?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "ERC1967Proxy -> DSToken",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0xe478ae7036d20fd956ebb5beddd1f6e950657126",
+          "admin": null,
+          "implementationSourceVerified": true,
+          "note": "UUPS ERC1967Proxy (170-byte proxy, zero EIP-1967 admin slot). Implementation 0xe478ae7036d20fd956ebb5beddd1f6e950657126 is Sourcify chain 56 match DSToken, byte-identical (19,062 bytes) to Ethereum verified BUIDL-I DSToken 0x9e2693f54831f6f52b0bb952c2935d26919a3626 except UUPS __self and linked library address 0x8f0c67437e4ed079442af8f792488803b2bc5255. Linked BSC TokenLibrary 0x8f0c...5255 (7,805 bytes) is byte-identical to Ethereum verified TokenLibrary 0x550bcacd69c722e19eee0599ef502c358ebc97e5 except its 20-byte library self-address header."
+        },
+        "externalMatches": [
+          {
+            "source": "coingecko",
+            "geckoId": "blackrock-usd-institutional-digital-liquidity-fund",
+            "value": "0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f",
+            "matches": true,
+            "decimalPlace": 6,
+            "detail": "CoinGecko /coins/blackrock-usd-institutional-digital-liquidity-fund platforms['binance-smart-chain'] == 0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f, decimal_place == 6."
+          },
+          {
+            "source": "issuer",
+            "value": "0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f",
+            "matches": true,
+            "detail": "Securitize public-feed.securitize.io/asset-info?symbol=BUIDL bnb entry lists TokenAddress 0x2D5BdC96D9C8AabBDB38c9A27398513e7E5ef84F, decimals 6."
+          }
+        ],
+        "onChain": {
+          "block": 141464018,
+          "blockHash": "0xc6e2dcf9a5da06a7d62504fb093c2401d32f23c72708ade551850ea4f1267ad5",
+          "timestamp": 1798226681,
+          "decimals": 6,
+          "symbol": "BUIDL",
+          "name": "BlackRock USD Institutional Digital Liquidity Fund",
+          "totalSupplyRaw": "271207327195000",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "issueTokens(address,uint256) / issueTokensCustom(address,uint256,uint256,uint256,string,uint256) / issueTokensWithNoCompliance(address,uint256)",
+          "internal": "TokenLibrary.issueTokensCustom",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Paired Issue + Transfer(0, to, value) matching totalIssued increment. issueTokensWithNoCompliance requires registry.isWallet(to); BSC RegistryService 0x403a2b6622e34a5a8c415a19ef5407e24a3638e3 returns isWallet(0x0) == false at pinned block."
+        },
+        {
+          "function": "burn(address,uint256,string)",
+          "internal": "TokenLibrary.burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Paired Burn + Transfer(who, 0, value) matching totalIssued decrement."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "DSToken.totalSupply() returns stored totalIssued updated exclusively by paired TokenLibrary issue/burn functions. seize/omnibusSeize require non-zero endpoints and move balances without changing totalSupply."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "BSC proxy deployed at block 63,931,579 (2025-10-08T18:28:26Z; archive eth_getCode empty at 63,931,578 and present at 63,931,579). StandardToken.transferImpl requires recipient != 0; pinned transfer(0x0, 0) probe reverted on RegistryService ('Wallet not in registry service'). BRIDGE RAIL: Active cross-chain bridge is SecuritizeBridge v2 proxy 0x5ca7e5e00c16f8a1ad05da9651312a6f354ede0e (impl 0x5f3154334c6d27c58ae02a6e99422028e36637ab, TrustService role=2 ISSUER, using Wormhole Core 0x98f3c9e6e3face36baad05fe09d375ef1464288b + Executor 0xec8cccd058dbf28e5d002869aa9afa3992bf4ee0 + twoStepWallet 0xa4e91bcbb048d83543b379b8ff101d2e3ec6975b; NOT Wormhole NTT). Legacy v1 SecuritizeBridge 0x0ddaac0c6fc44523b41b6fa3e0ff32c144b1f517 has TrustService role=0 (revoked) and 0 events in 104 days. securitize-wormhole bridge detection enabled (bridge 0x5ca7e5e0...de0e, Wormhole Core 0x98f3c9e6...288b, dynamic two-step funding proof without pinning mutable twoStepWallet) before pinning forward startBlock 141469257. Two disjoint 24h audit windows passed with residualRaw 0 (W1: 0 logs; W2: 3 dividend mints = 29,955.06 BUIDL).",
+      "windows": [
+        {
+          "fromBlock": 141272398,
+          "fromBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+          "fromTimestamp": 1798140399,
+          "toBlock": 141464279,
+          "toBlockHash": "0x5d1861ca163c7fe8aa0a900d30192bce799e366fb28a2a16114175308dcee994",
+          "toTimestamp": 1798226799,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "a1b32f9f847cc0b226318dcd3cbf7d948c95a9b1da04cdb314410e6c415f0881"
+        },
+        {
+          "fromBlock": 141080485,
+          "fromBlockHash": "0xc6b437d07f6627601ae87e041ec7202e61943ee0da1c7b6261b46dc5aaa8d003",
+          "fromTimestamp": 1798053999,
+          "toBlock": 141272398,
+          "toBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+          "toTimestamp": 1798140399,
+          "mintRaw": "29955060000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "29955060000",
+          "residualRaw": "0",
+          "logCount": 3,
+          "journalSha256": "a1b32f9f847cc0b226318dcd3cbf7d948c95a9b1da04cdb314410e6c415f0881"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Wave2A-mb3 (Gemini Neon)"
+    },
+    {
+      "chainId": "bsc",
+      "stablecoinId": "fdusd-first-digital",
+      "address": "0xc5f0f7b66764f6ec8c8dff7ba683102295e16409",
+      "decimals": 18,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0x7378124a4977a16ecd0fba4631ad0feb7a1926b9?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "TransparentUpgradeabilityProxy -> StablecoinV3",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x7378124a4977a16ecd0fba4631ad0feb7a1926b9",
+          "admin": "0xbb812b978e41929e86ad9ea8c1025710fee85957",
+          "implementationSourceVerified": true,
+          "note": "BSC proxy upgraded to StablecoinV3 0x7378124a4977a16ecd0fba4631ad0feb7a1926b9 at block 139,844,373 (2026-12-17). Its 11,192-byte runtime bytecode is byte-for-byte identical (sha256 9b5f7f4be632af8b6a8a19f6aa136e27b5f1fb70913bb95555c704188614a24e, 0 diffs) to Ethereum Sourcify exact_match StablecoinV3 0x7378124a4977a16ecd0fba4631ad0feb7a1926b9."
+        },
+        "externalMatches": [
+          {
+            "source": "coingecko",
+            "geckoId": "first-digital-usd",
+            "value": "0xc5f0f7b66764f6ec8c8dff7ba683102295e16409",
+            "matches": true,
+            "decimalPlace": 18,
+            "detail": "CoinGecko /coins/first-digital-usd platforms['binance-smart-chain'] == 0xc5f0f7b66764f6ec8c8dff7ba683102295e16409, decimal_place == 18."
+          }
+        ],
+        "onChain": {
+          "block": 141464018,
+          "blockHash": "0xc6e2dcf9a5da06a7d62504fb093c2401d32f23c72708ade551850ea4f1267ad5",
+          "timestamp": 1798226681,
+          "decimals": 18,
+          "symbol": "FDUSD",
+          "name": "First Digital USD",
+          "totalSupplyRaw": "53933394150000000000000000",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint(uint256)",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Stablecoin.sol onlyOwner -> OZ v4 _mint(msg.sender, amount)."
+        },
+        {
+          "function": "mint(address,uint256)",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "StablecoinV2/V3 onlyOwner notFrozen(to) -> OZ v4 _mint(to, amount)."
+        },
+        {
+          "function": "burn(uint256)",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Stablecoin.sol onlyOwner -> OZ v4 _burn(msg.sender, amount)."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "OZ v4 ERC20Upgradeable.totalSupply() returns stored _totalSupply written only by _mint/_burn. StablecoinV3 recoverFrozenFunds moves frozen balance to owner via _transfer (normal non-zero Transfer, no supply change)."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "BSC proxy deployed at block 27,850,220 (2023-05-02T05:56:33Z; archive eth_getCode empty at 27,850,219 and present at 27,850,220). Static transfer(0x0, 0) probe reverted with 'ERC20: transfer to the zero address' at pinned block 141,464,018. No bridge rail (no-rail): native issuance via 4-of-6 Safe 0xfa771871d3d5c85e156d3d379e2ff7699c4d6a66 (and SafeMint operator module 0x75c08fffa8c4a5977d48d2a10ebfe04f9a7a50d0); verified Safe mint 0xcc06026d... and Safe burn 0x7b65724e.... Two disjoint 24h audit windows passed with residualRaw 0 (W1: 0 logs; W2: 0 logs).",
+      "windows": [
+        {
+          "fromBlock": 141272398,
+          "fromBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+          "fromTimestamp": 1798140399,
+          "toBlock": 141464279,
+          "toBlockHash": "0x5d1861ca163c7fe8aa0a900d30192bce799e366fb28a2a16114175308dcee994",
+          "toTimestamp": 1798226799,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "d67b42b635c3d594cb2eaacf991a5ac29fea6a02db707adc20001bb76d873fdd"
+        },
+        {
+          "fromBlock": 141080485,
+          "fromBlockHash": "0xc6b437d07f6627601ae87e041ec7202e61943ee0da1c7b6261b46dc5aaa8d003",
+          "fromTimestamp": 1798053999,
+          "toBlock": 141272398,
+          "toBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+          "toTimestamp": 1798140399,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "d67b42b635c3d594cb2eaacf991a5ac29fea6a02db707adc20001bb76d873fdd"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Wave2A-mb3 (Gemini Neon)"
+    },
+    {
+      "chainId": "bsc",
+      "stablecoinId": "tbill-openeden",
+      "address": "0x5b4681f0d7a01b817675f25892d3ad73572fd1d9",
+      "decimals": 18,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0xc4545bf80f935894cbe138d86b506923dab7c048?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "ERC1967Proxy -> OpenEdenVaultV5",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0xf3c7bbd9f91de0664a3e2ec5063e45872da472d9",
+          "admin": null,
+          "implementationSourceVerified": true,
+          "note": "UUPS ERC1967Proxy (170-byte proxy, zero EIP-1967 admin slot). BSC implementation 0xf3c7bbd9f91de0664a3e2ec5063e45872da472d9 (22,829 bytes) has executable runtime bytecode 100% identical to Ethereum Sourcify exact_match OpenEdenVaultV5 0xc4545bf80f935894cbe138d86b506923dab7c048 (differs ONLY in the 5 occurrences of 20-byte UUPS __self immutable and the 32-byte trailing Solidity CBOR metadata hash). decimals() forwards to underlying() BSC USDC (0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d), returning 18."
+        },
+        "externalMatches": [
+          {
+            "source": "issuer",
+            "value": "0x5b4681f0d7a01b817675f25892d3ad73572fd1d9",
+            "matches": true,
+            "detail": "Official OpenEden smart contract directory (https://docs.openeden.com/tbill/smart-contract-addresses.md) lists BNB Chain TBILL Vault as 0x5b4681F0d7A01B817675F25892D3Ad73572FD1D9."
+          }
+        ],
+        "onChain": {
+          "block": 141464018,
+          "blockHash": "0xc6e2dcf9a5da06a7d62504fb093c2401d32f23c72708ade551850ea4f1267ad5",
+          "timestamp": 1798226681,
+          "decimals": 18,
+          "symbol": "TBILL",
+          "name": "OpenEden T-Bills",
+          "totalSupplyRaw": "217941772693685289576077342",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "deposit(uint256,address)",
+          "internal": "_processDeposit->_deposit->_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Takes underlying BSC USDC (18 dec), mints share-denominated TBILL via OZ v4 _mint; Transfer(0, receiver, shares) == totalSupply delta."
+        },
+        {
+          "function": "mintTo(address,uint256)",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "onlyMaintainer KYC-checked mint via OZ v4 _mint."
+        },
+        {
+          "function": "reIssue(address,address,uint256)",
+          "internal": "_burn+_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "onlyMaintainer wallet migration: paired _burn then _mint for identical amount (observed live in tx 0xb44d644d...; net supply change 0)."
+        },
+        {
+          "function": "burnFrom(address,uint256)",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "onlyMaintainer paired _burn emitting Transfer(from, 0, amount)."
+        },
+        {
+          "function": "redeem(uint256,address) -> processWithdrawalQueue(uint256) / redeemIns(uint256,address)",
+          "internal": "_withdraw->_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Escrows via _transfer to vault then burns via OZ v4 _burn with exact Transfer(from, 0, shares)."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "OZ v4 ERC20Upgradeable.totalSupply() returns stored _totalSupply; OpenEdenVaultV5 never overrides it. Share-denominated ERC-4626 accounting; fees are taken in underlying USDC, never TBILL supply."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "BSC proxy deployed at block 98,422,084 (2026-05-15T10:05:52Z; archive eth_getCode empty at 98,422,083 and present at 98,422,084). Static transfer(0x0, 0) probe reverted with 'ERC20: transfer to the zero address' at pinned block 141,464,018. CoinGecko openeden-tbill does not list BSC yet; external match satisfied by official OpenEden smart-contract-addresses docs. No bridge rail (no-rail): independent native vault; verified deposit mint 0xdb34790d..., pure redemption burn 0x48eb3f87... (26,078,748 TBILL), and reIssue migration 0xb44d644d... (217.94M TBILL burn+mint in one tx). Two disjoint 24h audit windows passed with residualRaw 0 (W1: 0 logs; W2: 0 logs).",
+      "windows": [
+        {
+          "fromBlock": 141272398,
+          "fromBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+          "fromTimestamp": 1798140399,
+          "toBlock": 141464279,
+          "toBlockHash": "0x5d1861ca163c7fe8aa0a900d30192bce799e366fb28a2a16114175308dcee994",
+          "toTimestamp": 1798226799,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "c20e829684c9a690ca223259a0dcb163ebe22d4c95018f2508b52784afbbdc67"
+        },
+        {
+          "fromBlock": 141080485,
+          "fromBlockHash": "0xc6b437d07f6627601ae87e041ec7202e61943ee0da1c7b6261b46dc5aaa8d003",
+          "fromTimestamp": 1798053999,
+          "toBlock": 141272398,
+          "toBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+          "toTimestamp": 1798140399,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "c20e829684c9a690ca223259a0dcb163ebe22d4c95018f2508b52784afbbdc67"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Wave2A-mb3 (Gemini Neon)"
+    },
+    {
+      "chainId": "bsc",
+      "stablecoinId": "u-united-stables",
+      "address": "0xce24439f2d9c6a2289f741120fe202248b666666",
+      "decimals": 18,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/56/0xbef21313c69c009fd7d9510a8d3a481a32473dfc?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "TransparentUpgradeableProxy -> StablecoinV2",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0xbef21313c69c009fd7d9510a8d3a481a32473dfc",
+          "admin": "0x36124fa57e049846e9dc181c8caa31a3c5da4e9c",
+          "implementationSourceVerified": true,
+          "note": "Sourcify chain 56 exact_match StablecoinV2; 12,027-byte runtime bytecode is byte-for-byte identical (sha256 eb35638f66f58d5ff0051a6b4e0f6ae3ac1e456cb00427226fee53d07becbced) to Ethereum verified implementation 0xbef21313c69c009fd7d9510a8d3a481a32473dfc."
+        },
+        "externalMatches": [
+          {
+            "source": "coingecko",
+            "geckoId": "united-stables",
+            "value": "0xce24439f2d9c6a2289f741120fe202248b666666",
+            "matches": true,
+            "decimalPlace": 18,
+            "detail": "CoinGecko /coins/united-stables platforms['binance-smart-chain'] == 0xce24439f2d9c6a2289f741120fe202248b666666, decimal_place == 18."
+          },
+          {
+            "source": "defillama",
+            "llamaId": 336,
+            "value": "0xce24439f2d9c6a2289f741120fe202248b666666",
+            "matches": true,
+            "detail": "DefiLlama stablecoin/336 primary address is bsc:0xce24439f2d9c6a2289f741120fe202248b666666."
+          }
+        ],
+        "onChain": {
+          "block": 141464018,
+          "blockHash": "0xc6e2dcf9a5da06a7d62504fb093c2401d32f23c72708ade551850ea4f1267ad5",
+          "timestamp": 1798226681,
+          "decimals": 18,
+          "symbol": "U",
+          "name": "United Stables",
+          "totalSupplyRaw": "1145493334538467150000000000",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint(uint256)",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Stablecoin.sol onlyOwner mints to owner caller via OZ ERC20Upgradeable._mint."
+        },
+        {
+          "function": "mint(address,uint256)",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Stablecoin.sol onlyOwner mints to recipient via OZ _mint."
+        },
+        {
+          "function": "autoMint(address,uint256,uint256,uint256)",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Stablecoin.sol autoOwner mint path (20M/call limit) via OZ _mint."
+        },
+        {
+          "function": "burn(uint256)",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Stablecoin.sol onlyOwner burns from caller via OZ _burn."
+        },
+        {
+          "function": "autoBurn(uint256,uint256,uint256)",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Stablecoin.sol autoOwner burn path burns from owner() via OZ _burn."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "OZ ERC20Upgradeable.totalSupply() returns private _totalSupply directly; only _mint and _burn write it, each emitting one canonical zero-side Transfer with the identical amount."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "BSC proxy deployed at block 71,922,111 (2025-12-17T03:51:13Z; archive eth_getCode empty at 71,922,110 and present at 71,922,111). Static transfer(0x0, 0) probe reverted with 'ERC20: transfer to the zero address' at pinned block 141,464,018. No bridge rail exists (no-rail): verified native Safe mint 0x959b8f4101935cef66090161aa6e642b4a5cf50d692536cac5fbb0bd47bb815a and Safe burn 0x0b8ca6f79192c385b88d2f011039b2d896ed2dcea6b13ac30f474a9bcd841984. Two disjoint 24h audit windows passed with residualRaw 0 (W1: 1 mint = 25,000,000 U; W2: 0 logs).",
+      "windows": [
+        {
+          "fromBlock": 141272398,
+          "fromBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+          "fromTimestamp": 1798140399,
+          "toBlock": 141464279,
+          "toBlockHash": "0x5d1861ca163c7fe8aa0a900d30192bce799e366fb28a2a16114175308dcee994",
+          "toTimestamp": 1798226799,
+          "mintRaw": "25000000000000000000000000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "25000000000000000000000000",
+          "residualRaw": "0",
+          "logCount": 1,
+          "journalSha256": "4e9e511c7c17186b7809e1ec0e01a5340fd6885bed4de9fe78c9d6de164b4bce"
+        },
+        {
+          "fromBlock": 141080485,
+          "fromBlockHash": "0xc6b437d07f6627601ae87e041ec7202e61943ee0da1c7b6261b46dc5aaa8d003",
+          "fromTimestamp": 1798053999,
+          "toBlock": 141272398,
+          "toBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+          "toTimestamp": 1798140399,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "4e9e511c7c17186b7809e1ec0e01a5340fd6885bed4de9fe78c9d6de164b4bce"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Wave2A-mb3 (Gemini Neon)"
+    },
+    {
+      "chainId": "bsc",
+      "stablecoinId": "usd1-world-liberty-financial",
+      "address": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+      "decimals": 18,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/56/0x694aa534bdef8ed63244eb902e7914e527891f08?fields=sources,compilation",
+        "sourceVerified": true,
+        "contractName": "TransparentUpgradeableProxy -> StablecoinV2",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x694aa534bdef8ed63244eb902e7914e527891f08",
+          "admin": "0xa032fe6c496732bdfc0d235066f55f171fa4aece",
+          "implementationSourceVerified": true,
+          "note": "Sourcify chain 56 exact_match StablecoinV2; 15,071-byte runtime bytecode is byte-for-byte identical (sha256 7ff6e584dc7461b3a18fe3d0170da3c23e59241b9b6cf5a4073ea0d06c232fb7) to Ethereum implementation 0x694aa534bdef8ed63244eb902e7914e527891f08. Owner TokenGovernor 0xee9b1a09aedaced9dcda74964ea447feb93861c2 is also Sourcify exact_match and byte-for-byte identical (12,193 bytes, 0 diffs) to Ethereum."
+        },
+        "externalMatches": [
+          {
+            "source": "coingecko",
+            "geckoId": "usd1-wlfi",
+            "value": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+            "matches": true,
+            "decimalPlace": 18,
+            "detail": "CoinGecko /coins/usd1-wlfi platforms['binance-smart-chain'] == 0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d, decimal_place == 18."
+          },
+          {
+            "source": "defillama",
+            "llamaId": 262,
+            "value": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+            "matches": true,
+            "detail": "DefiLlama stablecoin/262 primary address is bsc:0x8d0D000Ee44948FC98c9B98A4FA4921476f08B0d."
+          }
+        ],
+        "onChain": {
+          "block": 141464018,
+          "blockHash": "0xc6e2dcf9a5da06a7d62504fb093c2401d32f23c72708ade551850ea4f1267ad5",
+          "timestamp": 1798226681,
+          "decimals": 18,
+          "symbol": "USD1",
+          "name": "World Liberty Financial USD",
+          "totalSupplyRaw": "894116432623008480520700852",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint(uint256)",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Stablecoin.sol onlyOwner (TokenGovernor 0xee9b...61c2) mints to msg.sender via OZ v4 _mint; emits Transfer(0, governor, amount) + Mint(governor, governor, amount)."
+        },
+        {
+          "function": "burn(uint256)",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Stablecoin.sol onlyOwner (TokenGovernor 0xee9b...61c2) burns from msg.sender via OZ v4 _burn; emits Transfer(governor, 0, amount) + Burn(governor, governor, amount)."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "OZ v4 ERC20Upgradeable.totalSupply() returns stored _totalSupply moved only by _mint/_burn. StablecoinV2 drain()/reallocate()/recoverERC20 use _transfer with non-zero endpoints and do not alter totalSupply."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "BSC proxy deployed at block 46,151,905 (2025-01-28T03:03:41Z; archive eth_getCode empty at 46,151,904 and present at 46,151,905). Static transfer(0x0, 0) probe reverted with 'ERC20: transfer to the zero address' at pinned block 141,464,018. CCIP BurnMintWithExternalMinterTokenPool 0xce3f7378ae409e1ce0dd6ffa70ab683326b73f04 (Sourcify chain 56 exact_match) is the sole BRIDGE_MINTER_OR_BURNER_ROLE member on TokenGovernor 0xee9b1a09aedaced9dcda74964ea447feb93861c2. Production classifyBridgeAwareBurnRows verified against 4 real BSC receipts: CCIP mint 0x401884c8... -> bridge_transfer, CCIP burn 0x60bef425... -> bridge_burn, NativeMint 0xd4e10157... -> standard, NativeBurn 0x114e0103... -> effective_burn. Two disjoint 24h audit windows passed with residualRaw 0 (W1: 0 logs; W2: 1 CCIP mint = 1 USD1).",
+      "windows": [
+        {
+          "fromBlock": 141272398,
+          "fromBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+          "fromTimestamp": 1798140399,
+          "toBlock": 141464279,
+          "toBlockHash": "0x5d1861ca163c7fe8aa0a900d30192bce799e366fb28a2a16114175308dcee994",
+          "toTimestamp": 1798226799,
+          "mintRaw": "0",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "0",
+          "residualRaw": "0",
+          "logCount": 0,
+          "journalSha256": "153655a06feca9e1fc811913ecca9a9916c72f7705e8bb67560c490488f78533"
+        },
+        {
+          "fromBlock": 141080485,
+          "fromBlockHash": "0xc6b437d07f6627601ae87e041ec7202e61943ee0da1c7b6261b46dc5aaa8d003",
+          "fromTimestamp": 1798053999,
+          "toBlock": 141272398,
+          "toBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+          "toTimestamp": 1798140399,
+          "mintRaw": "1000000000000000000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "1000000000000000000",
+          "residualRaw": "0",
+          "logCount": 1,
+          "journalSha256": "153655a06feca9e1fc811913ecca9a9916c72f7705e8bb67560c490488f78533"
+        }
+      ],
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Wave2A-mb3 (Gemini Neon)"
     },
     {
       "chainId": "ethereum",
@@ -4828,6 +5959,110 @@
       ],
       "reviewedAt": "2026-09-22",
       "reviewer": "SemA22"
+    },
+    {
+      "chainId": "ethereum",
+      "stablecoinId": "itry-brix",
+      "address": "0xb492b4afd9658093694cf9452d5c272e8230f3b0",
+      "decimals": 18,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://etherscan.io/address/0x0679eaa2443e5fea70eea7ac9508fd357406fdad#code",
+        "sourceVerified": true,
+        "contractName": "ERC1967Proxy -> iTry (OpenZeppelin ERC20Upgradeable)",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x0679eaa2443e5fea70eea7ac9508fd357406fdad",
+          "implementationSourceVerified": true,
+          "note": "Verified ERC1967Proxy exposes fallback/receive delegation only; the verified iTry implementation and inherited contracts expose no upgrade selector, implementation-slot setter or arbitrary delegatecall. The implementation is fixed after construction. Hash-pinned EIP-1967 slot reads match at all three audited boundaries; no Upgraded events occur in blocks 26323701-26423700."
+        },
+        "externalMatches": [
+          {
+            "source": "issuer",
+            "value": "0xb492b4afd9658093694cf9452d5c272e8230f3b0",
+            "matches": true,
+            "detail": "https://docs.brix.money/resources/contracts identifies this exact Ethereum iTRY token and separately identifies its locking OFT adapter 0xa21819cb613c9525e31178812b665933471e5e88. Pinned adapter token() matches the configured token at all three conservation boundaries."
+          }
+        ],
+        "onChain": {
+          "block": 26423700,
+          "blockHash": "0xb79b1890f78c40d627a6af223952e7aae76298b97173576322e01d705c70c74f",
+          "timestamp": 1794785351,
+          "decimals": 18,
+          "symbol": "iTry",
+          "name": "iTry",
+          "totalSupplyRaw": "105526365307175497186410053",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint(address,uint256)",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "iTry.mint requires MINTER_CONTRACT and calls inherited OZ _mint: nonzero recipient, stored _totalSupply += amount and one Transfer(address(0),recipient,amount)."
+        },
+        {
+          "function": "burnFrom(address,uint256)",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "MINTER_CONTRACT and allowance-gated. Inherited OZ _burn rejects zero account, decrements _totalSupply by amount and emits one Transfer(account,address(0),amount). Direct burn(uint256) always reverts."
+        },
+        {
+          "function": "redistributeLockedAmount(address,address)",
+          "internal": "_burn + _mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "DEFAULT_ADMIN_ROLE may burn the full blacklisted balance and mint exactly that amount to a non-blacklisted recipient. Each supply change emits its canonical zero-address Transfer; the custom LockedAmountRedistributed event is not indexed. Atomic burn/reissue is raw conservation evidence, not necessarily investor redemption/subscription."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "Inherited OZ ERC20Upgradeable.totalSupply() returns stored _totalSupply. Only _mint and _burn write it; iTry and its inherited access-control, permit and reentrancy contracts provide no rebase, external supply override or independent supply writer. _beforeTokenTransfer only gates access/transfer state."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Verified source and ABI reviewed for proxy, implementation and Ethereum OFT adapter. Ordinary transfer/transferFrom reject either zero endpoint; _mint/_burn reject zero accounts, so counterfeit or ambiguous zero-side Transfers are not exposed. The verified iTRYTokenOFTAdapter inherits RateLimitedOFTAdapter -> OFTAdapter: _debit locks with safeTransferFrom(sender,adapter,amount); _credit unlocks with safeTransfer(recipient,amount); rescueToken rejects the underlying token. These are nonzero-address transfers and do not change Ethereum totalSupply or enter this zero-Transfer config. MegaETH OFT mint/burn events are outside this Ethereum scope, so no speculative bridge exclusions are added. Two disjoint 50000-block windows contain 12 raw mint/burn logs with residual exactly zero. Independent Dwellir EIP-1898 reads corroborate Alchemy production-audit supplies: block 26323700 = 275939310709471575070668758; block 26373700 = 177360052528279238890235943; block 26423700 = 105526365307175497186410053 raw units (18 decimals); matching before/after headers bind the reads. Deployment block 24637760 is confirmed by empty archive code at 24637759, present code at 24637760 and successful creation receipt 0x53179a8beec0f2c914984fe2a8d551d9f4eda068d72bd686ee2876d8bdce1296, including Upgraded to the reviewed implementation. Full history was not summed. Conservation admission does not authorize publication: this leg remains pending its independent durable 90-day scan/valuation admission. Evidence and redacted replay journal: agents/discovery-backlog/fixes/itry/.",
+      "windows": [
+        {
+          "fromBlock": 26373700,
+          "fromBlockHash": "0xd110e3b2d85251a2787711a4ef71847007c6cf1caeb7cb411e802e21967f4980",
+          "fromTimestamp": 1794183575,
+          "toBlock": 26423700,
+          "toBlockHash": "0xb79b1890f78c40d627a6af223952e7aae76298b97173576322e01d705c70c74f",
+          "toTimestamp": 1794785351,
+          "mintRaw": "9826549428103045100312711",
+          "burnRaw": "81660236649206786804138601",
+          "supplyDeltaRaw": "-71833687221103741703825890",
+          "residualRaw": "0",
+          "logCount": 8,
+          "journalSha256": "d014d5f971e9ad0d46a85212fccf580bf09a63acf4a381b892b15b16b87823af"
+        },
+        {
+          "fromBlock": 26323700,
+          "fromBlockHash": "0x842237a68a313dcfe813b380457fc8dc1c69a84e9209c3e99d7a9876f0121910",
+          "fromTimestamp": 1793581631,
+          "toBlock": 26373700,
+          "toBlockHash": "0xd110e3b2d85251a2787711a4ef71847007c6cf1caeb7cb411e802e21967f4980",
+          "toTimestamp": 1794183575,
+          "mintRaw": "788897905618663819567185",
+          "burnRaw": "99368156086811000000000000",
+          "supplyDeltaRaw": "-98579258181192336180432815",
+          "residualRaw": "0",
+          "logCount": 4,
+          "journalSha256": "d014d5f971e9ad0d46a85212fccf580bf09a63acf4a381b892b15b16b87823af"
+        }
+      ],
+      "reviewedAt": "2026-11-16",
+      "reviewer": "Pharos independent-review fix lane: source and pinned conservation review"
     },
     {
       "chainId": "ethereum",
@@ -13329,19 +14564,6 @@
       "reviewer": "SemA12"
     },
     {
-      "chainId": "tron",
-      "stablecoinId": "usdt-tether",
-      "address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
-      "decimals": 6,
-      "disposition": "unsupported",
-      "unsupportedReason": "tron-historical-state-unavailable",
-      "eventSet": "config-events",
-      "notes": "Dwellir Tron JSON-RPC live probes on 2026-10-28: numeric eth_call block tags for totalSupply() at blocks 85550939 and 85550940 return -32602 (QUANTITY not supported, only latest). Object blockNumber and blockHash pins at both boundaries instead return the identical latest supply, despite the intervening Issue of 1000000000000000 raw units. These responses do not establish historical state. No historical supply reads or conservation pass are admitted. Issue/Redeem are the only public flow events; sampled transactions emit same-amount zero-address Transfers that are excluded to avoid double counting. Evidence: agents/tron-part-c/probes.json w2c014-w2c020 and samples.json.",
-      "windows": [],
-      "reviewedAt": "2026-10-28",
-      "reviewer": "W2-tron live JSON-RPC capability review"
-    },
-    {
       "chainId": "polygon",
       "stablecoinId": "copm-minteo",
       "address": "0x12050c705152931cfee3dd56c52fb09dea816c23",
@@ -13453,108 +14675,17 @@
       "reviewer": "Pharos COPM mint/burn source and pinned conservation review"
     },
     {
-      "chainId": "ethereum",
-      "stablecoinId": "itry-brix",
-      "address": "0xb492b4afd9658093694cf9452d5c272e8230f3b0",
-      "decimals": 18,
-      "disposition": "admitted",
-      "unsupportedReason": null,
-      "eventSet": "transfer",
-      "invariant": "transfer-supply",
-      "identity": {
-        "explorerSourceUrl": "https://etherscan.io/address/0x0679eaa2443e5fea70eea7ac9508fd357406fdad#code",
-        "sourceVerified": true,
-        "contractName": "ERC1967Proxy -> iTry (OpenZeppelin ERC20Upgradeable)",
-        "proxy": {
-          "isProxy": true,
-          "kind": "eip1967",
-          "implementation": "0x0679eaa2443e5fea70eea7ac9508fd357406fdad",
-          "implementationSourceVerified": true,
-          "note": "Verified ERC1967Proxy exposes fallback/receive delegation only; the verified iTry implementation and inherited contracts expose no upgrade selector, implementation-slot setter or arbitrary delegatecall. The implementation is fixed after construction. Hash-pinned EIP-1967 slot reads match at all three audited boundaries; no Upgraded events occur in blocks 26323701-26423700."
-        },
-        "externalMatches": [
-          {
-            "source": "issuer",
-            "value": "0xb492b4afd9658093694cf9452d5c272e8230f3b0",
-            "matches": true,
-            "detail": "https://docs.brix.money/resources/contracts identifies this exact Ethereum iTRY token and separately identifies its locking OFT adapter 0xa21819cb613c9525e31178812b665933471e5e88. Pinned adapter token() matches the configured token at all three conservation boundaries."
-          }
-        ],
-        "onChain": {
-          "block": 26423700,
-          "blockHash": "0xb79b1890f78c40d627a6af223952e7aae76298b97173576322e01d705c70c74f",
-          "timestamp": 1794785351,
-          "decimals": 18,
-          "symbol": "iTry",
-          "name": "iTry",
-          "totalSupplyRaw": "105526365307175497186410053",
-          "hasCode": true
-        }
-      },
-      "supplyPaths": [
-        {
-          "function": "mint(address,uint256)",
-          "internal": "_mint",
-          "emitsZeroTransfer": true,
-          "sameAmount": true,
-          "note": "iTry.mint requires MINTER_CONTRACT and calls inherited OZ _mint: nonzero recipient, stored _totalSupply += amount and one Transfer(address(0),recipient,amount)."
-        },
-        {
-          "function": "burnFrom(address,uint256)",
-          "internal": "_burn",
-          "emitsZeroTransfer": true,
-          "sameAmount": true,
-          "note": "MINTER_CONTRACT and allowance-gated. Inherited OZ _burn rejects zero account, decrements _totalSupply by amount and emits one Transfer(account,address(0),amount). Direct burn(uint256) always reverts."
-        },
-        {
-          "function": "redistributeLockedAmount(address,address)",
-          "internal": "_burn + _mint",
-          "emitsZeroTransfer": true,
-          "sameAmount": true,
-          "note": "DEFAULT_ADMIN_ROLE may burn the full blacklisted balance and mint exactly that amount to a non-blacklisted recipient. Each supply change emits its canonical zero-address Transfer; the custom LockedAmountRedistributed event is not indexed. Atomic burn/reissue is raw conservation evidence, not necessarily investor redemption/subscription."
-        }
-      ],
-      "unpairedPaths": [],
-      "totalSupplyView": {
-        "isStoredSum": true,
-        "note": "Inherited OZ ERC20Upgradeable.totalSupply() returns stored _totalSupply. Only _mint and _burn write it; iTry and its inherited access-control, permit and reentrancy contracts provide no rebase, external supply override or independent supply writer. _beforeTokenTransfer only gates access/transfer state."
-      },
-      "zeroRecipientTransferReverts": true,
-      "zeroRecipientTransferBurns": false,
-      "identityIssue": null,
-      "notes": "Verified source and ABI reviewed for proxy, implementation and Ethereum OFT adapter. Ordinary transfer/transferFrom reject either zero endpoint; _mint/_burn reject zero accounts, so counterfeit or ambiguous zero-side Transfers are not exposed. The verified iTRYTokenOFTAdapter inherits RateLimitedOFTAdapter -> OFTAdapter: _debit locks with safeTransferFrom(sender,adapter,amount); _credit unlocks with safeTransfer(recipient,amount); rescueToken rejects the underlying token. These are nonzero-address transfers and do not change Ethereum totalSupply or enter this zero-Transfer config. MegaETH OFT mint/burn events are outside this Ethereum scope, so no speculative bridge exclusions are added. Two disjoint 50000-block windows contain 12 raw mint/burn logs with residual exactly zero. Independent Dwellir EIP-1898 reads corroborate Alchemy production-audit supplies: block 26323700 = 275939310709471575070668758; block 26373700 = 177360052528279238890235943; block 26423700 = 105526365307175497186410053 raw units (18 decimals); matching before/after headers bind the reads. Deployment block 24637760 is confirmed by empty archive code at 24637759, present code at 24637760 and successful creation receipt 0x53179a8beec0f2c914984fe2a8d551d9f4eda068d72bd686ee2876d8bdce1296, including Upgraded to the reviewed implementation. Full history was not summed. Conservation admission does not authorize publication: this leg remains pending its independent durable 90-day scan/valuation admission. Evidence and redacted replay journal: agents/discovery-backlog/fixes/itry/.",
-      "windows": [
-        {
-          "fromBlock": 26373700,
-          "fromBlockHash": "0xd110e3b2d85251a2787711a4ef71847007c6cf1caeb7cb411e802e21967f4980",
-          "fromTimestamp": 1794183575,
-          "toBlock": 26423700,
-          "toBlockHash": "0xb79b1890f78c40d627a6af223952e7aae76298b97173576322e01d705c70c74f",
-          "toTimestamp": 1794785351,
-          "mintRaw": "9826549428103045100312711",
-          "burnRaw": "81660236649206786804138601",
-          "supplyDeltaRaw": "-71833687221103741703825890",
-          "residualRaw": "0",
-          "logCount": 8,
-          "journalSha256": "d014d5f971e9ad0d46a85212fccf580bf09a63acf4a381b892b15b16b87823af"
-        },
-        {
-          "fromBlock": 26323700,
-          "fromBlockHash": "0x842237a68a313dcfe813b380457fc8dc1c69a84e9209c3e99d7a9876f0121910",
-          "fromTimestamp": 1793581631,
-          "toBlock": 26373700,
-          "toBlockHash": "0xd110e3b2d85251a2787711a4ef71847007c6cf1caeb7cb411e802e21967f4980",
-          "toTimestamp": 1794183575,
-          "mintRaw": "788897905618663819567185",
-          "burnRaw": "99368156086811000000000000",
-          "supplyDeltaRaw": "-98579258181192336180432815",
-          "residualRaw": "0",
-          "logCount": 4,
-          "journalSha256": "d014d5f971e9ad0d46a85212fccf580bf09a63acf4a381b892b15b16b87823af"
-        }
-      ],
-      "reviewedAt": "2026-11-16",
-      "reviewer": "Pharos independent-review fix lane: source and pinned conservation review"
+      "chainId": "tron",
+      "stablecoinId": "usdt-tether",
+      "address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      "decimals": 6,
+      "disposition": "unsupported",
+      "unsupportedReason": "tron-historical-state-unavailable",
+      "eventSet": "config-events",
+      "notes": "Dwellir Tron JSON-RPC live probes on 2026-10-28: numeric eth_call block tags for totalSupply() at blocks 85550939 and 85550940 return -32602 (QUANTITY not supported, only latest). Object blockNumber and blockHash pins at both boundaries instead return the identical latest supply, despite the intervening Issue of 1000000000000000 raw units. These responses do not establish historical state. No historical supply reads or conservation pass are admitted. Issue/Redeem are the only public flow events; sampled transactions emit same-amount zero-address Transfers that are excluded to avoid double counting. Evidence: agents/tron-part-c/probes.json w2c014-w2c020 and samples.json.",
+      "windows": [],
+      "reviewedAt": "2026-10-28",
+      "reviewer": "W2-tron live JSON-RPC capability review"
     }
   ]
 }

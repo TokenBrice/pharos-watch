@@ -35,11 +35,13 @@ import { getHeroPegLabel } from "../../shared/lib/classification.ts";
 import { getReserves } from "../../shared/lib/reserve-templates.ts";
 import { decodeClientList } from "../../shared/lib/stablecoins/client-list.ts";
 import {
+  WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS,
   WORKER_RUNTIME_LINK_LABELS,
   WORKER_RUNTIME_ROUTE_ASSET_IDS,
   WORKER_RUNTIME_ROUTE_FIELDS,
 } from "../../shared/lib/stablecoins/worker-runtime-projection.ts";
 import { isRecord as isPlainObject } from "../../shared/lib/type-guards.ts";
+import { createEntityResolver } from "../../shared/lib/entities/resolve.ts";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
@@ -67,7 +69,21 @@ const BLACKLIST_STATUS_FIELD = "blacklistStatus";
 const MINT_AUTHORITY_SUMMARY_FIELD = "mintAuthoritySummary";
 const MINT_AUTHORITY_STATUS_FIELD = "mintAuthorityStatus";
 const EMPTY_SOURCE_BY_ID = new Map();
+let cachedEntityResolver = null;
+
+function readEntityResolver() {
+  if (cachedEntityResolver) return cachedEntityResolver;
+  const readEntityJson = (relPath) => JSON.parse(readFileSync(resolve(REPO_ROOT, relPath), "utf8"));
+  cachedEntityResolver = createEntityResolver({
+    groups: readEntityJson("shared/data/entities/corporate-groups.json").groups,
+    entities: readEntityJson("shared/data/entities/entities.json").entities,
+    aliases: readEntityJson("shared/data/entities/aliases.json").aliases,
+    dispositions: readEntityJson("shared/data/entities/non-entity-dispositions.json").dispositions,
+  });
+  return cachedEntityResolver;
+}
 const MICA_COMPLIANCE_FIELDS = [
+  "reviewedAt",
   "status",
   "tokenType",
   "authorizationType",
@@ -717,6 +733,7 @@ export function buildComplianceRegistryOutput({
   sourceJsonPath = SOURCE_JSON_ABS,
   sourceCoins = readSourceCoins(sourceJsonPath),
   geniusComplianceFields = GENIUS_COMPLIANCE_SUMMARY_FIELDS,
+  entityResolver = readEntityResolver(),
 } = {}) {
   const parsed = sourceCoins;
 
@@ -735,6 +752,15 @@ export function buildComplianceRegistryOutput({
     const entry = { id: coin.id };
     if (genius && isPlainObject(genius)) {
       entry.genius = genius;
+      if (typeof genius.issuerEntity === "string") {
+        const resolved = entityResolver.resolve("genius-issuer", genius.issuerEntity, {
+          coinId: coin.id,
+          allowedExposureLayers: ["direct"],
+        });
+        if (resolved.status === "entity") {
+          entry.geniusIssuerEntityId = resolved.entity.id;
+        }
+      }
       if (coin.proofOfReserves?.latestReport) {
         entry.proofOfReserves = { latestReport: coin.proofOfReserves.latestReport };
       }
@@ -743,6 +769,15 @@ export function buildComplianceRegistryOutput({
     }
     if (mica && isPlainObject(mica)) {
       entry.mica = mica;
+      if (typeof mica.authorizedEntity === "string") {
+        const resolved = entityResolver.resolve("mica-issuer", mica.authorizedEntity, {
+          coinId: coin.id,
+          allowedExposureLayers: ["direct"],
+        });
+        if (resolved.status === "entity") {
+          entry.micaAuthorizedEntityId = resolved.entity.id;
+        }
+      }
     }
     complianceEntries.push(entry);
   });
@@ -918,11 +953,20 @@ export function projectWorkerRuntimeCoin(coin, index) {
   if (coin.links) projected.links = coin.links
     .filter(({ label }, index) => index === 0 || WORKER_RUNTIME_LINK_LABELS.has(label))
     .map(({ label, url }) => ({ label, url }));
-  // Only configured, non-suspended feeds need complete adapter inputs; a
-  // suspended feed keeps its review so the curated fallback stays complete.
+  // Configured, non-suspended feeds need complete adapter inputs; suspended
+  // feeds keep their full review so curated fallbacks stay complete. Readable
+  // curated-only coins project the compact reserveReview slice needed for
+  // curated reserve fallbacks and composition freshness checks.
   if (isPlainObject(coin.liveReservesConfig)) {
     if (!coin.liveReservesConfig.suspended) projected.liveReservesConfig = coin.liveReservesConfig;
     if (coin.reserveReview) projected.reserveReview = coin.reserveReview;
+  } else if (
+    coin.status !== "pre-launch"
+    && Array.isArray(coin.reserves)
+    && coin.reserves.length > 0
+    && isPlainObject(coin.reserveReview)
+  ) {
+    projected.reserveReview = projectRawCoin(coin.reserveReview, WORKER_RUNTIME_CURATED_RESERVE_REVIEW_FIELDS);
   }
   if (
     (coin.status == null || coin.status === "active")

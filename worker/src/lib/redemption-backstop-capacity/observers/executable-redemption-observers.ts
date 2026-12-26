@@ -34,6 +34,9 @@ import { observeSusnNoon } from "./noon-susn-observer";
 import { observeLidoEarn } from "./lido-earnusd-observer";
 
 const RPC_DEADLINE_MS = 10_000;
+const RPC_TIMEOUT_MS = 3_000;
+const STACKS_RPC_DEADLINE_MS = 20_000;
+const STACKS_RPC_TIMEOUT_MS = 4_000;
 const OBSERVATION_BLOCK_LAG = 2;
 
 export function getStableObservationBlockNumber(
@@ -119,14 +122,21 @@ export async function observeExecutableRedemptionRoute(
   // run. The run-scoped context clock can be several minutes old by then, so
   // compare the block against the wall clock unless a test explicitly pins it.
   const nowSec = options.nowSec ?? Math.floor(Date.now() / 1_000);
+  const isStacks = descriptor.chain === "stacks";
+  const deadlineBudgetMs = isStacks ? STACKS_RPC_DEADLINE_MS : RPC_DEADLINE_MS;
+  const timeoutMs = isStacks ? STACKS_RPC_TIMEOUT_MS : RPC_TIMEOUT_MS;
   const rpcOptions: EvmRpcOptions = {
     ...options.rpcOptions,
     chainRpcs: ctx?.chainRpcs ?? options.rpcOptions?.chainRpcs,
     extraRpcUrls: options.extraRpcUrls ?? options.rpcOptions?.extraRpcUrls,
     signal,
-    timeoutMs: 3_000,
-    deadlineMs: Math.min(options.rpcOptions?.deadlineMs ?? Infinity, Date.now() + RPC_DEADLINE_MS),
+    timeoutMs,
+    deadlineMs: Math.min(options.rpcOptions?.deadlineMs ?? Infinity, Date.now() + deadlineBudgetMs),
     maxRetries: 0,
+  };
+  const withFailureReason = (message: string) => {
+    const detail = client.lastFailureReason?.();
+    return detail ? `${message} (${detail})` : message;
   };
   const blockNumber = await runAdapterIo(
     ctx,
@@ -134,7 +144,9 @@ export async function observeExecutableRedemptionRoute(
     () => client.blockNumber(rpcOptions),
     { signal },
   );
-  if (blockNumber == null || !Number.isSafeInteger(blockNumber) || blockNumber <= 0) fail(coinId, "block number unavailable");
+  if (blockNumber == null || !Number.isSafeInteger(blockNumber) || blockNumber <= 0) {
+    fail(coinId, withFailureReason("block number unavailable"));
+  }
   const blockTimestamp = await runAdapterIo(
     ctx,
     `${coinId}-redemption-block-timestamp`,
@@ -146,7 +158,12 @@ export async function observeExecutableRedemptionRoute(
     blockTimestamp < nowSec - EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC ||
     blockTimestamp > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC
   ) {
-    fail(coinId, "block timestamp is unavailable or out of range");
+    fail(
+      coinId,
+      blockTimestamp == null
+        ? withFailureReason("block timestamp is unavailable or out of range")
+        : "block timestamp is unavailable or out of range",
+    );
   }
   let observedBlockHash: string | undefined;
   if (descriptor.sourceLane === "direct" && descriptor.capacityCapability === "measured") {
@@ -154,7 +171,7 @@ export async function observeExecutableRedemptionRoute(
     const header = await runAdapterIo(ctx, `${coinId}-redemption-block-header`,
       () => client.blockHeader!(blockNumber, rpcOptions), { signal });
     if (!header || header.number !== blockNumber || header.timestamp !== blockTimestamp || !/^0x[0-9a-f]{64}$/i.test(header.hash)) {
-      fail(coinId, "block header identity unavailable");
+      fail(coinId, !header ? withFailureReason("block header identity unavailable") : "block header identity unavailable");
     }
     observedBlockHash = header.hash;
     rpcOptions.stateBlockHash = header.hash;

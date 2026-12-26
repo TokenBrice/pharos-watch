@@ -46,12 +46,17 @@ export function buildBlacklistEventInsert(row: BlacklistRow): { sql: string; bin
   };
 }
 
-export async function insertBlacklistRows(db: D1Database, rows: BlacklistRow[], signal?: AbortSignal): Promise<number> {
+export async function insertBlacklistRows(
+  db: D1Database,
+  rows: BlacklistRow[],
+  signal?: AbortSignal,
+  windowWaitLimitMs?: number,
+): Promise<number> {
   throwIfAborted(signal);
   if (rows.length === 0) return 0;
   const stmts = rows.map((row) => {
     const { sql, bindings } = buildBlacklistEventInsert(row);
     return db.prepare(sql).bind(...bindings);
   });
-  return batchExecute(db, stmts, { signal, waitOutResourceWindow: true });
+  return batchExecute(db, stmts, { signal, waitOutResourceWindow: true, windowWaitLimitMs });
 }

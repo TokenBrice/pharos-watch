@@ -1,0 +1,4 @@
+[
+  {"date":"2026-10-19","kind":"governance","label":"Frax removes sfrxUSD bridge route between Abstract and Fraxtal hub","severity":"med","href":"https://docs.frax.com/frxusd/stake-and-unstake-supported-networks","note":"2026-10-19: Frax removes the sfrxUSD bridge route between Abstract and its Fraxtal hub and does not list Abstract as a supported sfrxUSD network."},
+  {"date":"2026-12-15","kind":"governance","label":"Abstract enters limited operational mode with no Frax sfrxUSD exit bridge","severity":"high","href":"https://x.com/AbstractChain/status/2132610390798590071","note":"2026-12-15: Abstract enters limited operational mode with official exit routes covering only ETH, USDC, and PENGU, leaving Abstract sfrxUSD unable to bridge off through Frax while other networks remain unaffected."}
+]

@@ -89,6 +89,7 @@ export interface UpcomingUrlState {
   peg: readonly string[];
   backing: readonly string[];
   target: TargetFilterValue;
+  q: string;
   sort: SortKey;
   dir: SortDirection;
 }
@@ -116,6 +117,11 @@ export function createUpcomingUrlSchema(coins: readonly UpcomingCoin[]): UrlStat
       kind: "enum",
       defaultValue: "all",
       allowedValues: TARGET_FILTER_VALUES,
+    },
+    q: {
+      kind: "string",
+      defaultValue: "",
+      trim: false,
     },
     sort: {
       kind: "enum",
@@ -295,7 +301,8 @@ export function UpcomingClient({
   const clockSnapshot = usePreLaunchClockView(coins);
   const clock = clockSnapshot?.view ?? null;
   const nowMs = clockSnapshot?.nowMs ?? null;
-  const [searchQuery, setSearchQuery] = useState("");
+  const searchQuery = filters.q;
+  const setSearchQuery = useCallback((q: string) => writeFilters({ q }), [writeFilters]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -320,8 +327,7 @@ export function UpcomingClient({
   }, [targetFilter, writeFilters]);
 
   const clearFilters = useCallback(() => {
-    setSearchQuery("");
-    writeFilters({ phase: [], peg: [], backing: [], target: "all" });
+    writeFilters({ phase: [], peg: [], backing: [], target: "all", q: "" });
   }, [writeFilters]);
 
   const countBy = useCallback(

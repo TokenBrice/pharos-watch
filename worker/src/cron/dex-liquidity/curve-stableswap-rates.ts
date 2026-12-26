@@ -16,6 +16,7 @@ import { encodeFunctionData, keccak256, parseAbi } from "viem/utils";
 
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
+import type { SlotDeadline } from "../../lib/cron-timeouts";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import {
   getAdmittedDexMarketMark,
@@ -379,7 +380,8 @@ const CURVE_LITE_FACTORY_ABI = parseAbi([
   "function get_decimals(address) view returns (uint256[])",
   "function is_meta(address) view returns (bool)",
 ]);
-const MAX_PROBES_PER_MULTICALL = 4;
+const MAX_PROBES_PER_MULTICALL = 10;
+const CURVE_STABLESWAP_RATE_MAX_WALL_MS = 45_000;
 
 interface CurveStableswapRateDependencies {
   fetchBlockNumber: typeof fetchEvmBlockNumber;
@@ -683,6 +685,7 @@ async function enrichChain(input: {
   probes: CurveRateProbe[];
   chainRpcs: Map<string, ChainRpcConfig>;
   signal?: AbortSignal;
+  deadlineMs: number;
   resolveNowSec: () => number;
   sourceGenerationId: string;
   chainAddressToId: SymbolLookups["chainAddressToId"];
@@ -695,6 +698,7 @@ async function enrichChain(input: {
     signal: input.signal,
     timeoutMs: 15_000,
     maxRetries: 0,
+    deadlineMs: input.deadlineMs,
   };
   const captureNowSec = input.resolveNowSec();
   let observedFutureHeader = false;
@@ -739,6 +743,7 @@ async function enrichChain(input: {
       const states = new Map<CurveRateProbe, CurveRatePoolState | DexExecutionCapabilityGate["reason"]>();
       for (let start = 0; start < input.probes.length; start += MAX_PROBES_PER_MULTICALL) {
         throwIfAborted(input.signal);
+        if (Date.now() >= input.deadlineMs) return { ok: false, reason: "budget-deferred" };
         const probes = input.probes.slice(start, start + MAX_PROBES_PER_MULTICALL);
         const results = await input.dependencies.fetchMulticall(
           input.chain,
@@ -746,7 +751,7 @@ async function enrichChain(input: {
           blockNumber,
           captureRpcOptions,
         );
-        if (!results) return { ok: false, reason: "transport-unavailable" };
+        if (!results) return { ok: false, reason: Date.now() >= input.deadlineMs ? "budget-deferred" : "transport-unavailable" };
         const byLabel = mapEvmCaptureResults(results);
         for (let batchIndex = 0; batchIndex < probes.length; batchIndex++) {
           const probe = probes[batchIndex]!;
@@ -897,6 +902,7 @@ export async function enrichCurveStableswapRateInputExecutionModels(input: {
   stablecoinPriceById?: DexValuationPrices;
   chainRpcs?: Map<string, ChainRpcConfig>;
   signal?: AbortSignal;
+  deadline?: SlotDeadline;
   nowSec?: number;
   getNowSec?: () => number;
   sourceGenerationId?: string;
@@ -948,13 +954,24 @@ export async function enrichCurveStableswapRateInputExecutionModels(input: {
 
   const dependencies = input.dependencies ?? DEFAULT_DEPENDENCIES;
   const resolveNowSec = input.getNowSec ?? (input.nowSec !== undefined ? () => input.nowSec! : () => Math.floor(Date.now() / 1000));
-  for (const [chain, probes] of probesByChain) {
+  const nowMs = Date.now();
+  const deadlineMs = nowMs + (input.deadline?.childCeilingMs(CURVE_STABLESWAP_RATE_MAX_WALL_MS, nowMs) ?? CURVE_STABLESWAP_RATE_MAX_WALL_MS);
+  const chains = [...probesByChain.keys()].sort();
+  const startIndex = chains.length > 1 ? Math.abs(Math.floor(resolveNowSec() / 3600)) % chains.length : 0;
+  const orderedChains = startIndex === 0 ? chains : [...chains.slice(startIndex), ...chains.slice(0, startIndex)];
+  for (const chain of orderedChains) {
+    const probes = probesByChain.get(chain)!;
+    if (Date.now() >= deadlineMs) {
+      for (const probe of probes.values()) clearProbe(probe, "budget-deferred");
+      continue;
+    }
     try {
       await enrichChain({
         chain,
         probes: [...probes.values()],
         chainRpcs: input.chainRpcs,
         signal: input.signal,
+        deadlineMs,
         resolveNowSec,
         sourceGenerationId: input.sourceGenerationId,
         chainAddressToId: input.chainAddressToId,

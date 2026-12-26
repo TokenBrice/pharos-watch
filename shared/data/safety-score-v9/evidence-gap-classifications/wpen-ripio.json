@@ -135,6 +135,35 @@
         "surface:3cc9829183470996319d6870"
       ],
       "rationale": "wPEN same-notional redemption cost is not disclosed. The issuer's only fee statements are qualitative and transfer-scoped ('No platform fees — Send and receive without additional fees. Network costs may apply.'), with the redemption step adding only 'No delays, no hidden fees.' Neither gives an amount, percentage, tier, minimum or waiver rule. The Ramps off-ramp API prices each conversion through a KYC-scoped, customer-bound quote whose response carries a fees[] array and only the invariant 'The fees must leave a positive amount for the customer to receive', so there is no public wPEN redemption fee schedule to hand to the route-config owner. The whitepaper additionally denies holders any issuer claim, leaving a market sale as the only holder disposal path."
+    },
+    {
+      "_order": 2343,
+      "id": "sw3-3a1-20261225-wpen-ripio-exit-capacity",
+      "assetId": "wpen-ripio",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:wpen-ripio:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Ripio's primary sources conflict on redemption: the wFIAT Whitepaper v1.0 (p. 3) states \"there is no 'redemption' right\", whereas Ripio's live wFIAT page (ripio.com/en/wfiat) states \"Redeem whenever you want. Burn the token and receive local currency in your bank account. No delays, no hidden fees.\" Neither source publishes any funded wPEN redemption capacity, executable limit, Peru Ramps API off-ramp support, or wPEN reserve attestation (ripio.com/en/wfiat lists attestations only for wBRL, wCOP, wARS, and wMXN).",
+      "sourcesRefs": [
+        "source:671131dd320e9458c9f2a963",
+        "source:10985c0c10098257d4359136"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:484f075bf99da6c802d5f0c3",
+        "surface:562e4f88ff20146a84f4c65c",
+        "surface:d41cb4528494ec082c792c94"
+      ]
     }
   ],
   "sourceObservations": [
@@ -269,6 +298,21 @@
       "_order": 3006,
       "id": "surface:fdafd96c59d83327ecce8d1c",
       "value": "https://docs.ripio.com/ramps-api/quotes/create-quote.md"
+    },
+    {
+      "_order": 3982,
+      "id": "surface:484f075bf99da6c802d5f0c3",
+      "value": "https://www.ripio.com/en/cryptocurrencies/wpen"
+    },
+    {
+      "_order": 3983,
+      "id": "surface:562e4f88ff20146a84f4c65c",
+      "value": "https://terms.ripio.com/pe/wallet"
+    },
+    {
+      "_order": 3984,
+      "id": "surface:d41cb4528494ec082c792c94",
+      "value": "https://docs.ripio.com/ramps-api/overview/countries/peru.md"
     }
   ]
 }

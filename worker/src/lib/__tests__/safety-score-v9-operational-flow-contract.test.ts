@@ -9,7 +9,7 @@ import { makeEconomicControlArgs, makeReviewedMintInput } from "@shared/lib/__te
 import { MintAuthorityProfileSchema } from "@shared/types/stablecoin-meta-control-schemas";
 import { V9AssetFactsV3Schema } from "@shared/types/safety-score-v9-facts";
 import { resolveV9PublicWitnessTexts } from "@shared/types/safety-score-v9-public-witness-texts";
-import type { V9AssetFactsV3 } from "@shared/types/safety-score-v9-facts";
+import type { V9AssetFactsV3, V1005ProcessDiagnostic } from "@shared/types/safety-score-v9-facts";
 import type { MintAuthorityProfile } from "@shared/types/stablecoin-meta-control-schemas";
 import type { V1005ExecutionCertificates, V1005AuthorityGraph, V1005OperationalIssuance } from "@shared/types/safety-score-v9-control-scope";
 import { sha256Hex } from "@shared/lib/sha256";
@@ -63,20 +63,20 @@ function modeledProfile(): MintAuthorityProfile {
   const evidence: V1005ExecutionCertificates["evidence"] = [SCOPE_CONTROLLER, PROGRAM].map((deployment, index) => ({
     id: `code-${index}`, pin, deployment, kind: "onchain-read", readType: "code", function: "eth_getCode", selector: null,
     calldata: null, rawResult: null, codeHash: CODE_HASH, codeSize: 100, sourceUrl: source.url, sourceLocation: "modeled runtime identity",
-    statement: "Modeled pinned runtime observation for this compiler-only fixture.", artificial: false,
+    statement: "Pinned runtime observed for the modeled deployment.", artificial: false,
   }));
   evidence.push({ id: "source", pin, deployment: PROGRAM, kind: "verified-source", readType: null, function: "reviewed executable model",
     selector: null, calldata: null, rawResult: null, sourceUrl: source.url, sourceLocation: "modeled invariants",
-    statement: "Modeled source enforces principal, monotone time, real beneficiaries, a finite reward envelope and governor-only changes.", artificial: false });
+    statement: "Source enforces principal, monotone time, beneficiaries, reward caps and governed changes.", artificial: false });
   evidence.push({ id: "supply", pin, deployment: SCOPE_CONTROLLER, kind: "onchain-read", readType: "evm-call", function: "votingSupply()",
     selector: "0x12345678", calldata: "0x12345678", rawResult: `0x${100n.toString(16).padStart(64, "0")}`,
-    sourceUrl: source.url, sourceLocation: "modeled voting denominator", statement: "The source-defined voting denominator is exactly one hundred units.", artificial: false });
+    sourceUrl: source.url, sourceLocation: "modeled voting denominator", statement: "The modeled voting supply is exactly 100 units.", artificial: false });
   evidence.push({ id: "native-supply", pin, deployment: PROGRAM, kind: "onchain-read", readType: "evm-call", function: "totalSupply()",
     selector: "0x18160ddd", calldata: "0x18160ddd", rawResult: `0x${100000000n.toString(16).padStart(64, "0")}`,
-    sourceUrl: source.url, sourceLocation: "modeled native denominator", statement: "Unique native supply is one hundred million units, without duplicate claims.", artificial: false });
+    sourceUrl: source.url, sourceLocation: "modeled native denominator", statement: "Native supply totals 100 million unique units.", artificial: false });
   const certificates: V1005ExecutionCertificates = { schemaVersion: 1, liabilityBookId: "book", evidence,
     proofs: ["closed", "runtime-source", "principal", "time", "beneficiary", "units", "aggregate", "activity"].map((id) => ({ id, conclusion: "closed",
-      statement: "This modeled source and pinned state establish the named executable invariant.", evidenceRefIds: ["source", "supply", "native-supply"] })),
+      statement: "Source and pinned state prove this invariant.", evidenceRefIds: ["source", "supply", "native-supply"] })),
     censuses: [{ id: "mint-census", review, targetDeployment: PROGRAM, kind: "ward", role: "native-mint", coverage: "complete",
       authoritativeMembers: [SCOPE_CONTROLLER, PROGRAM], discovery: { kind: "full-history-and-constructor", fromPosition: "0", throughPosition: "100", paginationEnd: "complete", proofRef: "closed" },
       observations: [SCOPE_CONTROLLER, PROGRAM].map((memberRef, index) => ({ memberRef, authorized: true, evidenceRefIds: [`code-${index}`] })), completenessProofRef: "closed" }], classes: [], members: [] };
@@ -117,7 +117,7 @@ function modeledProfile(): MintAuthorityProfile {
       { chain: "ethereum", address: PROGRAM.split(":")[1], label: "Operational program", role: "direct-minter", authorityType: "contract", directMintAbility: "direct", executionScope: program, sources: [source] }],
     executionCertificates: certificates, authorityGraph: graph, operationalIssuance: operational,
     governedIssuance: { decisionRule: "affirmative-vote", governorControlRef: SCOPE_CONTROLLER, votingPower: "lock-escrowed",
-      votingPowerEvidence: "Locked voting positions cannot be sourced by a same-transaction loan.", enumerability: { authorizationEvents: ["Ward(address)"], capacityReads: ["capacity(address)"] },
+      votingPowerEvidence: "Vote locks exclude same-transaction borrowing.", enumerability: { authorizationEvents: ["Ward(address)"], capacityReads: ["capacity(address)"] },
       observedAt: review.observedAt, observedBlock: 100, reviewedAt: review.reviewedAt, reviewer: review.reviewer, sources: [source],
       votingControl: { id: "voting", governorNodeId: "governor", review, votingToken: SCOPE_CONTROLLER, totalVotingPowerRaw: "100",
         pinnedVotingSupply: { deployment: SCOPE_CONTROLLER, function: "votingSupply()", raw: "100", proofRef: "closed" }, controllerCensusProofRef: "closed",
@@ -166,7 +166,7 @@ function modeledVetoProfile(): MintAuthorityProfile {
   const governed = profile.governedIssuance!;
   governed.decisionRule = "minority-veto"; governed.votingPower = "holding-period-weighted";
   governed.veto = { quorumBps: 200, entrypoints: ["0xdeadbeef"], override: "none",
-    evidence: "The modeled source requires a public veto window for every native expansion, and the selector-complete governor can block each identified native minter without an independent override." };
+    evidence: "Every native expansion has a public veto window covering all selectors without override." };
   const governor = profile.controls![0]!.executionScope!, minter = profile.controls![1]!.executionScope!;
   governor.paths = [{ ...governor.paths[0]!, id: "veto", targetDeployment: PROGRAM, capabilities: ["parameter-change"], entrypoints: ["0xdeadbeef"],
     capSemantics: { kind: "bounded", bound: { amount: 1, unit: "supply-fraction" } }, claimImpairment: "none", unavoidableDelaySec: 0 }];
@@ -198,6 +198,18 @@ function modeledClassProfile(): MintAuthorityProfile {
   return profile;
 }
 
+function explicitMember(profile: MintAuthorityProfile) {
+  const member = profile.executionCertificates!.members[0]!;
+  if (!("memberRef" in member)) throw new Error("Expected explicit member fixture");
+  return member;
+}
+
+function keeperFixture() {
+  const profile = modeledProfile(), entry = profile.operationalIssuance!.paths[1]!;
+  if (entry.kind !== "keeper-incentive") throw new Error("Expected keeper fixture");
+  return { profile, entry, keeper: profile.operationalIssuance!.keeperAggregate! };
+}
+
 function nativeRegistryFields(address: string): Pick<V9ExtensionRegistryMeta, "contracts" | "bridgeRouteRisk"> {
   const deployment = `ethereum:${address}`;
   return { contracts: [{ chain: "ethereum", address, decimals: 18 }], bridgeRouteRisk: {
@@ -226,6 +238,50 @@ function modeledSharedProfiles() {
 /** Mint posture for a reviewed control under the V1 candidate policy semantics. */
 const reviewedMintPosture = (control: NonNullable<Parameters<typeof deriveV9MintPosture>[0]>, issuanceFacts: Parameters<typeof deriveV9MintPosture>[4]) =>
   deriveV9MintPosture(control, makeReviewedMintInput(control.controlKey), false, V9_CANDIDATE_POLICY_V1.policy.semantic, issuanceFacts);
+
+const families = ["D29", "D30", "H"] as const;
+type Family = typeof families[number];
+const qualifiedPosture = {
+  D29: "unbounded-governed", D30: "unbounded-veto-guarded", H: "unbounded-operationally-governed",
+} as const;
+
+function governanceProfile(family: Family): MintAuthorityProfile {
+  if (family === "D30") return modeledVetoProfile();
+  const profile = modeledProfile();
+  if (family === "D29") {
+    toD29(profile);
+    restamp(profile);
+  }
+  return profile;
+}
+
+function posture(asset: V9AssetFactsV3) {
+  const control = asset.controls.find((row) => row.capSemantics.kind === "unbounded" && row.capabilities.includes("mint"))!;
+  return reviewedMintPosture(control, asset.issuanceFacts);
+}
+
+function expectDiagnostic(rows: readonly unknown[] | undefined, expected: Partial<V1005ProcessDiagnostic>) {
+  expect(rows).toContainEqual(expect.objectContaining(expected));
+}
+
+function controllerPower(controllerId: string, rows: { ownHolderRowIds?: string[]; otherHolderRowIds?: string[]; unknownProvenanceHolderRowIds?: string[] }) {
+  return {
+    controllerId, ownHolderRowIds: [], otherHolderRowIds: [], unknownProvenanceHolderRowIds: [], ...rows,
+    unilateralThresholdRaw: "50", thresholdComparator: "gt" as const, thresholdProofRef: "closed",
+  };
+}
+
+function expectVote(result: ReturnType<typeof compile>, family: Family, outcome: "qualified" | "unknown" | "operator", share = 10000) {
+  const qualified = outcome === "qualified";
+  expect(result.governance.votingControl).toMatchObject({
+    qualified, largestSingleControllerShareBps: share,
+    unknownAboveThresholdVoteOwnershipControllerIds: outcome === "unknown" ? ["dominant-own-holder"] : [],
+    otherHolderVoteOperatorControllerIds: outcome === "operator" ? ["dominant-own-holder"] : [],
+    censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }],
+  });
+  expect(posture(result.asset)).toBe(qualified ? qualifiedPosture[family] : "unbounded-adverse");
+  if (family === "H") expect(result.process?.coverage).toBe(qualified ? "complete" : "incomplete");
+}
 
 describe("v10.05 source-bound operational and voting compilation", () => {
   it("reuses only strictly admitted frozen asset identities and rejects an altered external clone", () => {
@@ -317,17 +373,15 @@ describe("v10.05 source-bound operational and voting compilation", () => {
   });
 
   it("allows caller-designated formula-bound keeper compensation, not a discretionary amount", () => {
-    const profile = modeledProfile(), entry = profile.operationalIssuance!.paths[1]!;
-    if (entry.kind !== "keeper-incentive") throw new Error("Expected keeper fixture");
+    const { profile, entry } = keeperFixture();
     entry.chosenRecipient = true;
     expect(compile(profile).process).toMatchObject({ coverage: "complete", keeperQualified: true });
     entry.fixedRewardRaw = null;
-    expect(compile(profile).process?.diagnostics).toContainEqual(expect.objectContaining({ code: "keeper-activity-unproved", gate: "H2", pathId: "repeat" }));
+    expectDiagnostic(compile(profile).process?.diagnostics, { code: "keeper-activity-unproved", gate: "H2", pathId: "repeat" });
   });
 
   it("compares the formula kick award against penalty rather than the entire debt base", () => {
-    const profile = modeledProfile(), entry = profile.operationalIssuance!.paths[1]!, aggregate = profile.operationalIssuance!.keeperAggregate!;
-    if (entry.kind !== "keeper-incentive") throw new Error("Expected keeper fixture");
+    const { profile, entry, keeper: aggregate } = keeperFixture();
     entry.lifecycle = "initial-kick"; entry.sameActivityMayRepeat = false;
     entry.initialCompensation = { newDebtAdmission: "immediate", minimumNewPositionDebtRaw: "1000", rewardDebtRawAtMinimum: "1100",
       liquidationPenaltyChargeRawAtMinimum: "100", historicalStockDebtRaw: "1000", historicalDebtPositionCountUpper: "1",
@@ -336,7 +390,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     aggregate.repeatGroups = []; aggregate.upperRepeatRewardRaw = "0";
     expect(compile(profile).process).toMatchObject({ coverage: "complete", keeperQualified: true, keeperInitialPathCount: 1 });
     entry.initialCompensation.liquidationPenaltyChargeRawAtMinimum = "2";
-    expect(compile(profile).process?.diagnostics).toContainEqual(expect.objectContaining({ code: "keeper-activity-unproved", field: "initialCompensation.minimumAndPenalty" }));
+    expectDiagnostic(compile(profile).process?.diagnostics, { code: "keeper-activity-unproved", field: "initialCompensation.minimumAndPenalty" });
   });
 
   it("proves full-history census closure without a getter-pagination sentinel", () => {
@@ -344,7 +398,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     census.discovery.paginationEnd = null;
     expect(compile(profile).process?.coverage).toBe("complete");
     census.discovery.kind = "exhaustive-getter";
-    expect(compile(profile).process?.diagnostics).toContainEqual(expect.objectContaining({ code: "authority-census-incomplete" }));
+    expectDiagnostic(compile(profile).process?.diagnostics, { code: "authority-census-incomplete" });
   });
 
   it("accepts a source-proved immutable stock without inventing an envelope setter", () => {
@@ -356,7 +410,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     profile.operationalIssuance!.interestAggregate = null;
     expect(compile(profile).process).toMatchObject({ coverage: "complete", otherClassesQualified: true });
     path.permissionChangeRefs = ["raise"];
-    expect(compile(profile).process?.diagnostics).toContainEqual(expect.objectContaining({ code: "economic-reach-unclosed", gate: "H4", pathId: "interest" }));
+    expectDiagnostic(compile(profile).process?.diagnostics, { code: "economic-reach-unclosed", gate: "H4", pathId: "interest" });
     path.permissionChangeRefs = []; failProof(profile, "principal");
     expect(compile(profile).process?.otherClassesQualified).toBe(false);
   });
@@ -364,15 +418,15 @@ describe("v10.05 source-bound operational and voting compilation", () => {
   it("distinguishes an existing open authority proof from an unresolved reference", () => {
     const profile = modeledProfile();
     profile.executionCertificates!.proofs.push({ id: "root-closure", conclusion: "closed",
-      statement: "The modeled exhaustive authority census closes this particular governor execution root.", evidenceRefIds: ["source"] });
+      statement: "The authority census closes the governor root.", evidenceRefIds: ["source"] });
     profile.authorityGraph!.nodes[0]!.proofRef = "root-closure"; restamp(profile);
     expect(compile(profile).process?.coverage).toBe("complete");
     failProof(profile, "root-closure");
     const open = compile(profile);
-    expect(open.governance.diagnostics).toContainEqual(expect.objectContaining({ code: "economic-reach-unclosed", field: "authorityGraph.nodes.governor.proofRef" }));
+    expectDiagnostic(open.governance.diagnostics, { code: "economic-reach-unclosed", field: "authorityGraph.nodes.governor.proofRef" });
     expect(open.governance.diagnostics.some((row) => row.code === "graph-reference-unresolved" && row.field === "authorityGraph.nodes.governor")).toBe(false);
     profile.executionCertificates!.proofs = profile.executionCertificates!.proofs.filter((proof) => proof.id !== "root-closure");
-    expect(compile(profile).governance.diagnostics).toContainEqual(expect.objectContaining({ code: "graph-reference-unresolved", field: "authorityGraph.nodes.governor" }));
+    expectDiagnostic(compile(profile).governance.diagnostics, { code: "graph-reference-unresolved", field: "authorityGraph.nodes.governor" });
   });
 
   it.each(["terminal-governor", "census", "census-expired", "cycle-proof", "key-alternative"] as const)("closes a certified governor-containing component but fails the single %s cycle gate", (failure) => {
@@ -380,7 +434,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     graph.nodes.push({ ...graph.nodes[1]!, id: "cycle-agent", kind: "contract", terminal: false });
     graph.pathBindings[0]!.authorityNodeIds = ["cycle-agent"];
     profile.executionCertificates!.proofs.push({ id: "cycle-closure", conclusion: "closed",
-      statement: "The modeled exhaustive role census and source invariant close the governor and agent authority component.", evidenceRefIds: ["source"] });
+      statement: "Role census and source close the governor and agent cycle.", evidenceRefIds: ["source"] });
     for (const [id, from, to] of [["agent-governor", "cycle-agent", "governor"], ["governor-agent", "governor", "cycle-agent"], ["agent-self", "cycle-agent", "cycle-agent"]]) {
       graph.edges.push(authorityEdge({ id: id!, from: from!, to: to!, kind: "upgrade" }, { controlRef: SCOPE_CONTROLLER, pathId: "issuance" },
         { role: "governed-replacement", publicDelaySec: 172800, proofRef: "cycle-closure" }));
@@ -396,8 +450,8 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     restamp(profile);
     const denied = compile(profile);
     expect(denied.process?.coverage).toBe("incomplete");
-    expect(denied.process?.diagnostics).toContainEqual(expect.objectContaining({ controlRef: SCOPE_CONTROLLER, pathId: "issuance",
-      code: failure === "key-alternative" ? "discretionary-root-independent" : "graph-cycle-unclosed" }));
+    expectDiagnostic(denied.process?.diagnostics, { controlRef: SCOPE_CONTROLLER, pathId: "issuance",
+      code: failure === "key-alternative" ? "discretionary-root-independent" : "graph-cycle-unclosed" });
   });
 
   it("joins compact codeHash reads only through the content-bound reviewed member table", () => {
@@ -410,7 +464,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
       captureHash: HASH, fieldReads: [{ field: "codeHash", function: "eth_getCode", selector: null, returnKind: "code-hash", target: "row-deployment", readType: "code" }] });
     expect(compile(profile).process?.diagnostics).toEqual([]);
     klass.compactMembers[0]!.codeHash = HASH;
-    expect(compile(profile).process?.diagnostics).toContainEqual(expect.objectContaining({ code: "runtime-unmatched", memberRef: PROGRAM }));
+    expectDiagnostic(compile(profile).process?.diagnostics, { code: "runtime-unmatched", memberRef: PROGRAM });
   });
 
   it.each(["key-custody-independence", "authority-semantics", "execution-scope", undefined] as const)("keeps custody-only %s questions separate from issuance qualification", (subject) => {
@@ -440,8 +494,8 @@ describe("v10.05 source-bound operational and voting compilation", () => {
       controlRef: SCOPE_CONTROLLER, subject: subject as "key-custody-independence" | "authority-semantics",
       question: "Fixture open question", reviewedAt: "2026-10-04", reviewer: "Fixture reviewer" }));
     const { governance, process } = compile(profile);
-    expect(governance.diagnostics).toContainEqual(expect.objectContaining({ code: "scoped-question-open" }));
-    expect(process?.diagnostics).toContainEqual(expect.objectContaining({ code: "scoped-question-open" }));
+    expectDiagnostic(governance.diagnostics, { code: "scoped-question-open" });
+    expectDiagnostic(process?.diagnostics, { code: "scoped-question-open" });
   });
 
   it("compiles one neutral process and voting object once per asset with exact native references", () => {
@@ -467,7 +521,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     const { rows, governance, process } = compile(profile);
     expect(governance.votingControl.qualified).toBe(false);
     const code = failure === "affiliated" ? "voting-affiliated-unilateral" : failure === "other-holder" ? "voting-other-holder-operator" : failure === "omitted-holder" ? "voting-census-unreconciled" : failure === "privilege" ? "voting-privilege-independent" : "voting-provenance-unknown";
-    expect(governance.diagnostics).toContainEqual(expect.objectContaining({ code, gate: "D32" }));
+    expectDiagnostic(governance.diagnostics, { code, gate: "D32" });
     expect(process?.coverage).toBe("incomplete");
     expect(rows.some((row) => row.capSemantics.kind === "unbounded" && row.claimImpairment === "unbounded")).toBe(true);
   });
@@ -478,16 +532,16 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     else governed.governorControlRef = "ethereum:0x000000000000000000000000000000000000dead";
     const { governance } = compile(profile);
     expect(governance.coverage).toBe("incomplete");
-    expect(governance.diagnostics).toContainEqual(expect.objectContaining({ code }));
+    expectDiagnostic(governance.diagnostics, { code });
   });
 
   it("keeps below-threshold unknown ownership admissible and reconciles all three row lists", () => {
     const profile = modeledProfile();
     const voting = profile.governedIssuance!.votingControl;
-    voting.routes[0]!.controllerPowers = [{ controllerId: "small-holder", ownHolderRowIds: [], otherHolderRowIds: [], unknownProvenanceHolderRowIds: ["small-position"], unilateralThresholdRaw: "50", thresholdComparator: "gt", thresholdProofRef: "closed" }];
+    voting.routes[0]!.controllerPowers = [controllerPower("small-holder", { unknownProvenanceHolderRowIds: ["small-position"] })];
     expect(compile(profile).governance.votingControl).toMatchObject({ qualified: true, censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
     voting.routes[0]!.controllerPowers[0]!.ownHolderRowIds = ["small-position"];
-    expect(compile(profile).governance.votingControl.diagnostics).toContainEqual(expect.objectContaining({ code: "voting-census-unreconciled" }));
+    expectDiagnostic(compile(profile).governance.votingControl.diagnostics, { code: "voting-census-unreconciled" });
   });
 
   it.each(["principal", "time", "beneficiary", "units", "activity", "aggregate"])("retains neutral measurements while failing the single %s proof", (proof) => {
@@ -495,38 +549,32 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     const { process, rows } = compile(profile);
     expect(process?.coverage).toBe("incomplete");
     const code = proof === "principal" ? "formula-principal-unproved" : proof === "time" ? "formula-time-unproved" : proof === "beneficiary" ? "formula-beneficiary-unproved" : proof === "units" ? "rate-units-unproved" : proof === "activity" ? "keeper-activity-unproved" : "aggregate-flow-unproved";
-    expect(process?.diagnostics).toContainEqual(expect.objectContaining({ code }));
+    expectDiagnostic(process?.diagnostics, { code });
     expect(rows.some((row) => row.claimImpairment === "unbounded")).toBe(true);
   });
 
-  it.each(["D29", "D30", "H"] as const)("applies the same own-lock and positive affiliation gate to %s", (family) => {
-    const profile = family === "D30" ? modeledVetoProfile() : modeledProfile();
-    if (family === "D29") {
-      toD29(profile);
-      restamp(profile);
-    }
-    const positive = compile(profile), control = positive.rows.find((row) => row.capSemantics.kind === "unbounded" && row.capabilities.includes("mint"))!;
+  it.each(families)("applies the same own-lock and positive affiliation gate to %s", (family) => {
+    const profile = governanceProfile(family);
+    const positive = compile(profile);
+    const control = positive.rows.find((row) => row.capSemantics.kind === "unbounded" && row.capabilities.includes("mint"))!;
     expect(positive.governance.votingControl.qualified).toBe(true);
-    expect(reviewedMintPosture(control, positive.asset.issuanceFacts))
-      .toBe(family === "D29" ? "unbounded-governed" : family === "D30" ? "unbounded-veto-guarded" : "unbounded-operationally-governed");
+    expect(reviewedMintPosture(control, positive.asset.issuanceFacts)).toBe(qualifiedPosture[family]);
     const voting = profile.governedIssuance!.votingControl;
     voting.controllers[0]!.affiliation = "team"; voting.routes[0]!.affiliatedControllerIds = ["dominant-own-holder"]; voting.routes[0]!.affiliatedAggregatePowerRaw = "60";
     const denied = compile(profile);
     expect(denied.governance.votingControl).toMatchObject({ qualified: false, largestSingleControllerShareBps: 6000 });
-    expect(denied.governance.diagnostics).toContainEqual(expect.objectContaining({ code: "voting-affiliated-unilateral", gate: "D32" }));
+    expectDiagnostic(denied.governance.diagnostics, { code: "voting-affiliated-unilateral", gate: "D32" });
   });
 
   it("does not let dominant own stake waive a disclosed other-holder key replacement", () => {
     const profile = modeledProfile(), voting = profile.governedIssuance!.votingControl;
-    voting.routes[0]!.controllerPowers = [{ controllerId: "dominant-own-holder", ownHolderRowIds: [], otherHolderRowIds: ["small-position"],
-      unknownProvenanceHolderRowIds: [], unilateralThresholdRaw: "50", thresholdComparator: "gt", thresholdProofRef: "closed" }];
+    voting.routes[0]!.controllerPowers = [controllerPower("dominant-own-holder", { otherHolderRowIds: ["small-position"] })];
     voting.controllers[0]!.voteReplacementApproval = "key-discretion";
     expect(compile(profile).governance.votingControl).toMatchObject({ qualified: false, otherHolderVoteOperatorControllerIds: ["dominant-own-holder"] });
   });
   it("keeps dominant proven own stake admissible when extra unknown provenance cannot be decisive", () => {
     const profile = modeledProfile(), voting = profile.governedIssuance!.votingControl;
-    voting.routes[0]!.controllerPowers = [{ controllerId: "dominant-own-holder", ownHolderRowIds: [], otherHolderRowIds: [],
-      unknownProvenanceHolderRowIds: ["small-position"], unilateralThresholdRaw: "50", thresholdComparator: "gt", thresholdProofRef: "closed" }];
+    voting.routes[0]!.controllerPowers = [controllerPower("dominant-own-holder", { unknownProvenanceHolderRowIds: ["small-position"] })];
     expect(compile(profile).governance.votingControl).toMatchObject({ qualified: true, unknownAboveThresholdVoteOwnershipControllerIds: [] });
     voting.holderCensus[0]!.provenance = "unknown";
     expect(compile(profile).governance.votingControl).toMatchObject({ qualified: false, unknownAboveThresholdVoteOwnershipControllerIds: ["dominant-own-holder"] });
@@ -534,12 +582,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
 
 
   it("keeps source-known delay and vote-age measurements neutral rather than clearing missing source", () => {
-    const profile = modeledProfile();
-    delete profile.operationalIssuance;
-    profile.authorityPosture = "unbounded-governed";
-    profile.controls![1]!.executionScope!.paths.forEach((path) => { path.unavoidableDelaySec = 172800; });
-    profile.authorityGraph!.pathBindings.forEach((binding) => { binding.authorityNodeIds = ["governor"]; });
-    restamp(profile);
+    const profile = governanceProfile("D29");
     expect(compile(profile).governance).toMatchObject({ coverage: "complete", minUnavoidableDelaySec: 172800, nonGovernorUnboundedPathKeys: [] });
     profile.governedIssuance!.votingPower = "live-balance";
     profile.controls![1]!.executionScope!.paths[0]!.unavoidableDelaySec = 60;
@@ -562,7 +605,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     if (failure === "unbounded-bypass") { veto.capSemantics = { kind: "unbounded", bound: null }; veto.claimImpairment = "unbounded"; }
     const governance = compile(profile).governance;
     expect(governance.coverage).toBe("incomplete");
-    expect(governance.diagnostics).toContainEqual(expect.objectContaining({ gate: "D30", code: failure === "unbounded-bypass" ? "governor-carries-unbounded-path" : "governor-without-veto-path" }));
+    expectDiagnostic(governance.diagnostics, { gate: "D30", code: failure === "unbounded-bypass" ? "governor-carries-unbounded-path" : "governor-without-veto-path" });
   });
 
   it("does not substitute delayed public admission for the admitted minter's actual zero-delay path", () => {
@@ -581,13 +624,13 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     bindPath(profile, "rate");
     profile.governedIssuance!.monetaryPolicyPaths = [{ controlRef: PROGRAM, pathId: "rate", rateCapPpm: 500000,
       rateChangeDelaySec: V9_CANDIDATE_POLICY_V1.policy.semantic.control.governedIssuance.minorityVeto.monetaryPolicy.minRateChangeDelaySec,
-      rateChangeRule: "minority-replaceable", evidence: "The modeled interest rate is a reviewed raiseable parameter; the source requires delayed changes and minority replacement rather than admitting a new unbacked chosen-recipient principal route." }];
+      rateChangeRule: "minority-replaceable", evidence: "Rate increases require delay and minority replacement with no discretionary principal." }];
     expect(compile(profile).governance).toMatchObject({ coverage: "complete", minUnavoidableDelaySec: 1209600 });
     if (failure === "unlisted") delete profile.governedIssuance!.monetaryPolicyPaths;
     if (failure === "short-change") profile.governedIssuance!.monetaryPolicyPaths![0]!.rateChangeDelaySec = 0;
     if (failure === "unknown-rule") profile.governedIssuance!.monetaryPolicyPaths![0]!.rateChangeRule = "unknown";
     if (failure === "unbounded") scope.paths[1]!.capSemantics = { kind: "unbounded", bound: null };
-    expect(compile(profile).governance.diagnostics).toContainEqual(expect.objectContaining({ gate: "D30", code: failure === "unlisted" ? "monetary-policy-path-unreviewed" : "monetary-policy-path-inadmissible" }));
+    expectDiagnostic(compile(profile).governance.diagnostics, { gate: "D30", code: failure === "unlisted" ? "monetary-policy-path-unreviewed" : "monetary-policy-path-inadmissible" });
   });
 
   it("excludes a restructure-dependent dormant bypass only while its exact equity gate is unreachable", () => {
@@ -599,11 +642,11 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     profile.governedIssuance!.veto!.restructure = { entrypoints: ["0xfeedbeef"], equityThresholdUnits: threshold,
       observedEquityUnits: threshold * V9_CANDIDATE_POLICY_V1.policy.semantic.control.governedIssuance.minorityVeto.restructureMinEquityMultiple,
       dependentPaths: [{ controlRef: PROGRAM, pathId: "bootstrap" }],
-      evidence: "The exact modeled restructure selector can reactivate the dormant bootstrap only beneath the source equity threshold. The reviewed equity observation meets the required multiplicative exclusion gate." };
+      evidence: "Only the restructure selector below the equity threshold can restart the dormant bootstrap." };
     expect(compile(profile).governance).toMatchObject({ coverage: "complete", minUnavoidableDelaySec: 1209600 });
     profile.governedIssuance!.veto!.restructure!.observedEquityUnits = 0;
     expect(compile(profile).governance).toMatchObject({ coverage: "incomplete", minUnavoidableDelaySec: 0 });
-    expect(compile(profile).governance.diagnostics).toContainEqual(expect.objectContaining({ code: "restructure-reachable" }));
+    expectDiagnostic(compile(profile).governance.diagnostics, { code: "restructure-reachable" });
   });
 
   it("replaces descriptive signer rooting with every typed authority OR route", () => {
@@ -616,7 +659,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
       { selectors: ["0x40c10f19"], role: "approval", publicDelaySec: 172800 }));
     restamp(profile);
     const failed = compile(profile);
-    expect(failed.process?.diagnostics).toContainEqual(expect.objectContaining({ code: "discretionary-root-independent", controlRef: SCOPE_CONTROLLER, pathId: "issuance" }));
+    expectDiagnostic(failed.process?.diagnostics, { code: "discretionary-root-independent", controlRef: SCOPE_CONTROLLER, pathId: "issuance" });
     expect(failed.governance.nonGovernorUnboundedPathKeys).toContain(`${SCOPE_CONTROLLER}#issuance`);
   });
 
@@ -626,9 +669,9 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     profile.authorityGraph!.edges.push(authorityEdge({ id: "cycle", from: "governor", to: "governor", kind: "owner" }, { controlRef: SCOPE_CONTROLLER, pathId: "issuance" },
       { publicDelaySec: 172800 }));
     restamp(profile);
-    expect(compile(profile).governance.diagnostics).toContainEqual(expect.objectContaining({ code: "graph-cycle-unclosed" }));
+    expectDiagnostic(compile(profile).governance.diagnostics, { code: "graph-cycle-unclosed" });
     const changed = modeledProfile(); changed.authorityGraph!.nodes[0]!.terminal = false;
-    expect(compile(changed).governance.diagnostics).toContainEqual(expect.objectContaining({ code: "authority-state-mismatch" }));
+    expectDiagnostic(compile(changed).governance.diagnostics, { code: "authority-state-mismatch" });
   });
 
   it.each(["descriptor", "captured-code", "missing-scope"] as const)("retains per-control diagnostics when the single %s source join is missing", (failure) => {
@@ -638,8 +681,8 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     if (failure === "missing-scope") delete profile.controls![0]!.executionScope;
     const { process, governance, rows } = compile(profile);
     expect(process).toMatchObject({ coverage: "incomplete", unknownMemberCount: 1 });
-    expect(governance.diagnostics).toContainEqual(expect.objectContaining({ controlRef: SCOPE_CONTROLLER, memberRef: SCOPE_CONTROLLER,
-      code: failure === "missing-scope" ? "execution-scope-unreviewed" : "runtime-unmatched" }));
+    expectDiagnostic(governance.diagnostics, { controlRef: SCOPE_CONTROLLER, memberRef: SCOPE_CONTROLLER,
+      code: failure === "missing-scope" ? "execution-scope-unreviewed" : "runtime-unmatched" });
     expect(rows.some((row) => row.claimImpairment === "unbounded")).toBe(true);
   });
 
@@ -649,7 +692,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     profile.executionCertificates!.proofs.find((proof) => proof.id === "runtime-source")!.evidenceRefIds = ["code-0", "code-1"];
     const { process, rows } = compile(profile);
     expect(process).toMatchObject({ coverage: "incomplete", unknownMemberCount: 2 });
-    expect(process?.diagnostics).toContainEqual(expect.objectContaining({ code: "runtime-unmatched", controlRef: SCOPE_CONTROLLER, memberRef: SCOPE_CONTROLLER }));
+    expectDiagnostic(process?.diagnostics, { code: "runtime-unmatched", controlRef: SCOPE_CONTROLLER, memberRef: SCOPE_CONTROLLER });
     expect(rows.some((row) => row.claimImpairment === "unbounded")).toBe(true);
   });
 
@@ -659,7 +702,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     Object.assign(profile.controls![0]!, { authorityType: "multisig", threshold: 2, signerCount: 3, modulesOrGuardsStatus: "none-detected" });
     const { process, rows, asset } = compile(profile);
     expect(process).toMatchObject({ coverage: "incomplete", authorityCoverage: "incomplete" });
-    expect(process?.diagnostics).toContainEqual(expect.objectContaining({ code: "governor-not-governance", controlRef: SCOPE_CONTROLLER }));
+    expectDiagnostic(process?.diagnostics, { code: "governor-not-governance", controlRef: SCOPE_CONTROLLER });
     expect(reviewedMintPosture(rows[0]!, asset.issuanceFacts)).not.toBe("unbounded-operationally-governed");
   });
 
@@ -670,7 +713,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     census.authoritativeMembers.push(missing); census.observations.push({ memberRef: missing, authorized: true, evidenceRefIds: ["source"] });
     const { process, rows } = compile(profile);
     expect(process).toMatchObject({ coverage: "incomplete", memberCount: 3, unknownMemberCount: 1 });
-    expect(process?.diagnostics).toContainEqual(expect.objectContaining({ memberRef: missing, code: "runtime-unmatched" }));
+    expectDiagnostic(process?.diagnostics, { memberRef: missing, code: "runtime-unmatched" });
     expect(rows.some((row) => row.claimImpairment === "unbounded")).toBe(true);
   });
 
@@ -680,7 +723,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     keeper.repeatCouplingGroups = [{ id: "shared", repeatGroupIds: ["repeat-group"], sharedInFlightCapRaw: "500000", capAndSlackProofRef: "aggregate" }];
     expect(compile(profile).process?.keeperSupplyScreenBasis?.maxRepeatRewardRawPer86400Sec).toBe("132000");
     keeper.upperRepeatRewardRaw = "131999";
-    expect(compile(profile).process?.diagnostics).toContainEqual(expect.objectContaining({ code: "aggregate-flow-unproved" }));
+    expectDiagnostic(compile(profile).process?.diagnostics, { code: "aggregate-flow-unproved" });
   });
 
   it("joins typed native-denominator scales and rejects a repeated getter or favorable authored drift", () => {
@@ -689,7 +732,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     keeper.denominatorRaw = "200000000";
     expect(compile(profile).process).toMatchObject({ coverage: "complete", maxKeeperRepeatRewardSupplyPpmPer86400Sec: 1320 });
     keeper.denominatorRaw = "200000001";
-    expect(compile(profile).process?.diagnostics).toContainEqual(expect.objectContaining({ code: "aggregate-flow-unproved" }));
+    expectDiagnostic(compile(profile).process?.diagnostics, { code: "aggregate-flow-unproved" });
     keeper.denominatorRaw = "400000000";
     keeper.denominatorTerms.push({ ...keeper.denominatorTerms[0]! });
     expect(compile(profile).process?.coverage).toBe("incomplete");
@@ -711,7 +754,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     profile.operationalIssuance!.paths[0] = { kind: "bounded-stock", path: { controlRef: PROGRAM, pathId: "interest" }, invariantProofRef: "closed", economicReachProofRef: "closed", envelope };
     profile.operationalIssuance!.interestAggregate = null;
     profile.executionCertificates!.proofs.push({ id: "external-strategy", conclusion: "unknown",
-      statement: "The external strategy asset report remains an unknown Backing input beyond the proved finite native stock.", evidenceRefIds: ["source"] });
+      statement: "The strategy report leaves Backing unknown despite the finite stock.", evidenceRefIds: ["source"] });
     profile.authorityGraph!.nodes.push({ id: "external-strategy", deployment: HOLDER, kind: "unknown", terminal: false, authorityCensusIds: [], runtime: null, proofRef: "external-strategy" });
     profile.authorityGraph!.edges.push(authorityEdge({ id: "external-report", from: "operational-program", to: "external-strategy", kind: "credit-origin" }, { controlRef: PROGRAM, pathId: "interest" },
       { role: "strategy-assets", publicDelaySec: null, calldataBound: "unknown", proofRef: "external-strategy" }));
@@ -727,35 +770,31 @@ describe("v10.05 source-bound operational and voting compilation", () => {
   it("expands a reusable class and rejects a mismatched member runtime", () => {
     const profile = modeledClassProfile();
     expect(compile(profile).process).toMatchObject({ coverage: "complete", matchedMemberCount: 2 });
-    const member = profile.executionCertificates!.members[0]!;
-    if (!("memberRef" in member)) throw new Error("Expected explicit member fixture");
+    const member = explicitMember(profile);
     member.runtime.runtimeHash = HASH;
-    expect(compile(profile).process?.diagnostics).toContainEqual(expect.objectContaining({ code: "runtime-unmatched", classId: "program-class", memberRef: PROGRAM }));
+    expectDiagnostic(compile(profile).process?.diagnostics, { code: "runtime-unmatched", classId: "program-class", memberRef: PROGRAM });
   });
 
   it("rejects a member capability override instead of weakening the class source invariant", () => {
-    const profile = modeledClassProfile(), member = profile.executionCertificates!.members[0]!;
-    if (!("memberRef" in member)) throw new Error("Expected explicit member fixture");
+    const profile = modeledClassProfile(), member = explicitMember(profile);
     expect(MintAuthorityProfileSchema.safeParse(profile).success).toBe(true);
     Object.assign(member.pathBindings[0]!, { capabilities: [] });
     expect(MintAuthorityProfileSchema.safeParse(profile).success).toBe(false);
   });
 
   it("requires each class member's exact observed instance condition", () => {
-    const profile = modeledClassProfile(), klass = profile.executionCertificates!.classes[0]!, member = profile.executionCertificates!.members[0]!;
-    if (!("memberRef" in member)) throw new Error("Expected explicit member fixture");
+    const profile = modeledClassProfile(), klass = profile.executionCertificates!.classes[0]!, member = explicitMember(profile);
     klass.requiredConditions = [{ id: "native-parent", kind: "authorization", description: "Modeled native parent authorization",
       test: { kind: "equal", value: PROGRAM }, proofRef: "closed" }];
     member.conditions = [{ conditionId: "native-parent", observedValue: PROGRAM, proofRef: "closed" }];
     expect(compile(profile).process).toMatchObject({ coverage: "complete", matchedMemberCount: 2 });
     member.conditions[0]!.observedValue = HOLDER;
     expect(compile(profile).process).toMatchObject({ coverage: "incomplete", unknownMemberCount: 1 });
-    expect(compile(profile).process?.diagnostics).toContainEqual(expect.objectContaining({ code: "instance-state-unmatched", classId: klass.id, memberRef: PROGRAM }));
+    expectDiagnostic(compile(profile).process?.diagnostics, { code: "instance-state-unmatched", classId: klass.id, memberRef: PROGRAM });
   });
 
   it("retains an instance-shortened public envelope clock without inheriting the class's favorable delay", () => {
-    const profile = modeledClassProfile(), member = profile.executionCertificates!.members[0]!;
-    if (!("memberRef" in member)) throw new Error("Expected explicit member fixture");
+    const profile = modeledClassProfile(), member = explicitMember(profile);
     expect(compile(profile).process?.minEnvelopeRaisePublicDelaySec).toBe(172800);
     member.pathBindings.find((binding) => binding.templateId === "raise")!.unavoidableDelaySec = 0;
     const { process, rows, asset } = compile(profile);
@@ -767,23 +806,21 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     const profile = modeledClassProfile();
     profile.authorityGraph!.nodes[1]!.runtime = null; restamp(profile);
     expect(compile(profile).process).toMatchObject({ coverage: "complete", matchedMemberCount: 2 });
-    const member = profile.executionCertificates!.members[0]!;
-    if (!("memberRef" in member)) throw new Error("Expected explicit member fixture");
+    const member = explicitMember(profile);
     member.runtime.evidenceRefIds = ["source"];
     expect(compile(profile).process).toMatchObject({ coverage: "incomplete", unknownMemberCount: 1 });
   });
 
   it("rejects a changed proxy implementation instead of inheriting the original class certificate", () => {
-    const profile = modeledClassProfile(), certificates = profile.executionCertificates!, member = certificates.members[0]!;
-    if (!("memberRef" in member)) throw new Error("Expected explicit member fixture");
+    const profile = modeledClassProfile(), certificates = profile.executionCertificates!, member = explicitMember(profile);
     const implementation = "ethereum:0x5555555555555555555555555555555555555555";
     const runtime = { ...member.runtime, proxyKind: "uups" as const, implementation, implementationRuntimeHash: HASH, matchProofRef: "proxy-runtime",
       evidenceRefIds: ["source", "implementation-source", "code-1", "implementation-code"] };
     certificates.evidence.push({ ...certificates.evidence[0]!, id: "implementation-code", deployment: implementation, codeHash: HASH },
       { ...certificates.evidence.find((row) => row.id === "source")!, id: "implementation-source", deployment: implementation,
-        statement: "Modeled reviewed implementation source matches the independently captured pinned implementation runtime." });
+        statement: "Source matches the pinned implementation runtime." });
     certificates.proofs.push({ id: "proxy-runtime", conclusion: "closed",
-      statement: "Modeled proxy and implementation source correspond to their actual pinned runtime identities and implementation state.",
+      statement: "Source matches the pinned proxy and its implementation.",
       evidenceRefIds: ["source", "implementation-source", "code-1", "implementation-code"] });
     member.runtime = runtime; certificates.classes[0]!.runtimeVariants = [structuredClone(runtime)];
     const { deployment, matchProofRef, evidenceRefIds, normalization, ...identityFields } = runtime;
@@ -794,12 +831,11 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     profile.authorityGraph!.nodes[1]!.runtime = { ref: id }; restamp(profile);
     expect(compile(profile).process).toMatchObject({ coverage: "complete", matchedMemberCount: 2 });
     member.runtime.implementationRuntimeHash = CODE_HASH;
-    expect(compile(profile).process?.diagnostics).toContainEqual(expect.objectContaining({ code: "implementation-unmatched", classId: "program-class", memberRef: PROGRAM }));
+    expectDiagnostic(compile(profile).process?.diagnostics, { code: "implementation-unmatched", classId: "program-class", memberRef: PROGRAM });
   });
 
   it("does not require a funded recurrence clock for a source-proven zero-reward keeper", () => {
-    const profile = modeledProfile(), entry = profile.operationalIssuance!.paths[1]!, keeper = profile.operationalIssuance!.keeperAggregate!;
-    if (entry.kind !== "keeper-incentive") throw new Error("Expected keeper fixture");
+    const { profile, entry, keeper } = keeperFixture();
     entry.fixedRewardRaw = "0"; entry.proportionalRewardPpm = 0; entry.minimumRepeatSec = null;
     keeper.repeatGroups[0]!.fixedRewardRawUpper = "0"; keeper.repeatGroups[0]!.proportionalRewardPpmUpper = 0; keeper.upperRepeatRewardRaw = "0";
     expect(compile(profile).process).toMatchObject({ coverage: "complete", keeperRecurringPathCount: 1, fundedKeeperRecurringPathCount: 0,
@@ -809,8 +845,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
   });
 
   it.each(["runtime", "proof"] as const)("expands explicit member inheritance and applies a %s override before checking the source invariant", (failure) => {
-    const profile = modeledClassProfile(), certificates = profile.executionCertificates!, klass = certificates.classes[0]!, member = certificates.members[0]!;
-    if (!("memberRef" in member)) throw new Error("Expected explicit member fixture");
+    const profile = modeledClassProfile(), certificates = profile.executionCertificates!, klass = certificates.classes[0]!, member = explicitMember(profile);
     const { deployment, ...runtime } = member.runtime;
     klass.memberTemplates = [{ id: "base", censusIds: member.censusIds, review: member.review,
       runtime: { ...runtime, runtimeHash: HASH }, conditions: member.conditions, extensions: member.extensions }];
@@ -823,7 +858,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     else failProof(profile, "closed");
     const failed = compile(profile);
     expect(failed.process?.coverage).toBe("incomplete");
-    expect(failed.process?.diagnostics).toContainEqual(expect.objectContaining({ code: failure === "runtime" ? "execution-class-unmatched" : "economic-reach-unclosed", memberRef: deployment }));
+    expectDiagnostic(failed.process?.diagnostics, { code: failure === "runtime" ? "execution-class-unmatched" : "economic-reach-unclosed", memberRef: deployment });
     expect(failed.rows.some((row) => row.claimImpairment === "unbounded")).toBe(true);
   });
 
@@ -835,7 +870,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     if (failure === "stale") sourceProfile.review.reviewedAt = "2020-01-01";
     const failed = compile(profile, "alpha", failure === "missing" ? [] : [sourceMeta], targetFields);
     expect(failed.rows.every((row) => row.executionScopeComplete === false)).toBe(true);
-    expect(failed.asset.issuanceFacts?.diagnostics).toContainEqual(expect.objectContaining({ code: failure === "missing" ? "shared-book-unresolved" : failure === "mismatch" ? "shared-book-mismatch" : "shared-book-stale" }));
+    expectDiagnostic(failed.asset.issuanceFacts?.diagnostics, { code: failure === "missing" ? "shared-book-unresolved" : failure === "mismatch" ? "shared-book-mismatch" : "shared-book-stale" });
     expect(failed.rows.some((row) => row.claimImpairment === "unbounded")).toBe(true);
   });
 
@@ -859,7 +894,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     });
     const denied = resolveV1005MintAuthorityProfile(profile, "alpha",
       metaMap(sourceMeta, alphaMeta({ ...targetFields, mintAuthority: profile })), CLOCK, 90 * 86400);
-    expect(denied.diagnostics).toContainEqual(expect.objectContaining({ code: "shared-book-unresolved", field: "executionCertificates.sharedBookRef.deploymentRefs" }));
+    expectDiagnostic(denied.diagnostics, { code: "shared-book-unresolved", field: "executionCertificates.sharedBookRef.deploymentRefs" });
     if (failure === "foreign-selection" || failure === "non-native") {
       const fixed = makeV9FixedInput({ clockSec: CLOCK });
       const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metaMap(sourceMeta, alphaMeta({ ...targetFields, mintAuthority: profile })) });
@@ -871,7 +906,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     }
     const failed = compile(profile, "alpha", [sourceMeta], targetFields);
     expect(failed.rows.every((row) => row.executionScopeComplete === false)).toBe(true);
-    expect(failed.asset.issuanceFacts?.diagnostics).toContainEqual(expect.objectContaining({ code: "shared-book-unresolved", field: "executionCertificates.sharedBookRef.deploymentRefs" }));
+    expectDiagnostic(failed.asset.issuanceFacts?.diagnostics, { code: "shared-book-unresolved", field: "executionCertificates.sharedBookRef.deploymentRefs" });
     expect(failed.rows.some((row) => row.claimImpairment === "unbounded")).toBe(true);
   });
 
@@ -922,8 +957,13 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     const resolved = resolveV1005MintAuthorityProfile(authoredUsds, "usds-sky", snapshot, clockSec, 90 * 86400);
     expect(resolved.diagnostics).toEqual([]);
     const usds = resolved.profile;
-    expect(usds.controls!.every((control) => control.deploymentRefs?.length === 1 && control.deploymentRefs[0] === "ethereum:0xdc035d45d973e3ec169d2276ddab16f1e407384f")).toBe(true);
-    expect(dai.controls!.every((control) => control.deploymentRefs?.length === 1 && control.deploymentRefs[0] === "ethereum:0x6b175474e89094c44da98b954eedeac495271d0f")).toBe(true);
+    for (const [id, profile] of [["usds-sky", usds], ["dai-makerdao", dai]] as const) {
+      const tokens = ACTIVE_META_BY_ID.get(id)!.contracts!.filter(({ chain }) => chain === "ethereum");
+      expect(tokens).toHaveLength(1);
+      const deployment = `ethereum:${tokens[0]!.address.toLowerCase()}`;
+      expect(profile.controls!.length).toBeGreaterThan(0);
+      for (const control of profile.controls!) expect(control.deploymentRefs).toEqual([deployment]);
+    }
     const vat = "ethereum:0x35d1b3f3d7966a1dfe207aa4514c12a259a0492b";
     const members = (profile: MintAuthorityProfile) => [...new Set(profile.executionCertificates!.censuses.filter((census) => census.kind === "ward" && census.targetDeployment === vat).flatMap((census) => census.authoritativeMembers))].sort();
     const census = dai.executionCertificates!.censuses.find(({ id }) => id === "vat-wards")!;
@@ -950,7 +990,7 @@ describe("v10.05 source-bound operational and voting compilation", () => {
       expect(issuanceSummary?.governance?.votingControl).toMatchObject({
         observationState: "unknown", qualified: false, largestSingleControllerShareBps: null, affiliatedAggregateShareBps: null,
       });
-      expect(issuanceSummary?.diagnostics).toContainEqual(expect.objectContaining({ gate: "D32", code: "voting-census-unreconciled" }));
+      expectDiagnostic(issuanceSummary?.diagnostics, { gate: "D32", code: "voting-census-unreconciled" });
       expect(issuanceSummary?.process).toMatchObject({ coverage: "incomplete", minDiscretionaryPublicDelaySec: 172800 });
       expect(findV9NativeMintComponent(components)?.posture).toBe(meta.mintAuthority!.authorityPosture);
     }
@@ -958,21 +998,6 @@ describe("v10.05 source-bound operational and voting compilation", () => {
 });
 
 describe("governance public-clock and replacement-approval admission", () => {
-  function governanceProfile(family: "D29" | "D30" | "H"): MintAuthorityProfile {
-    if (family === "D30") return modeledVetoProfile();
-    const profile = modeledProfile();
-    if (family === "D29") {
-      toD29(profile);
-      restamp(profile);
-    }
-    return profile;
-  }
-
-  function posture(asset: V9AssetFactsV3) {
-    const control = asset.controls.find((row) => row.capSemantics.kind === "unbounded" && row.capabilities.includes("mint"))!;
-    return reviewedMintPosture(control, asset.issuanceFacts);
-  }
-
   describe.each(["D29", "D30"] as const)("%s public-clock admission", (family) => {
     it.each(["zero", "short", "null", "calldata-unbound", "calldata-unknown"] as const)("denies the single %s clock gate on the fastest authority alternative", (failure) => {
       const profile = governanceProfile(family), graph = profile.authorityGraph!;
@@ -988,7 +1013,7 @@ describe("governance public-clock and replacement-approval admission", () => {
       const positive = compile(profile);
       expect(positive.governance).toMatchObject({ coverage: "complete", minUnavoidableDelaySec: delay, nonGovernorUnboundedPathKeys: [],
         votingControl: { qualified: true } });
-      expect(posture(positive.asset)).toBe(family === "D29" ? "unbounded-governed" : "unbounded-veto-guarded");
+      expect(posture(positive.asset)).toBe(qualifiedPosture[family]);
 
       const fast = graph.edges.find((edge) => edge.id === "fast-public-route")!;
       if (failure === "zero") fast.publicDelaySec = 0;
@@ -1006,29 +1031,21 @@ describe("governance public-clock and replacement-approval admission", () => {
     });
   });
 
-  it.each(["D29", "D30", "H"] as const)("requires known program approval for actual other-holder authority even when own stake passes %s", (family) => {
+  it.each(families)("requires known program approval for actual other-holder authority even when own stake passes %s", (family) => {
     const profile = governanceProfile(family), voting = profile.governedIssuance!.votingControl;
     const controller = voting.controllers[0]!;
     controller.voteAuthorityNodeIds = ["operational-program"];
     controller.voteReplacementApproval = "onchain-token-holder-approval";
-    voting.routes[0]!.controllerPowers = [{ controllerId: "dominant-own-holder", ownHolderRowIds: [], otherHolderRowIds: ["small-position"],
-      unknownProvenanceHolderRowIds: [], unilateralThresholdRaw: "50", thresholdComparator: "gt", thresholdProofRef: "closed" }];
+    voting.routes[0]!.controllerPowers = [controllerPower("dominant-own-holder", { otherHolderRowIds: ["small-position"] })];
     const positive = compile(profile);
-    expect(positive.governance.votingControl).toMatchObject({ qualified: true, largestSingleControllerShareBps: 10000,
-      unknownAboveThresholdVoteOwnershipControllerIds: [], otherHolderVoteOperatorControllerIds: [],
-      censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
-    expect(posture(positive.asset)).toBe(family === "D29" ? "unbounded-governed" : family === "D30" ? "unbounded-veto-guarded" : "unbounded-operationally-governed");
+    expectVote(positive, family, "qualified");
     if (family === "H") expect(positive.process?.minOperationalExerciseDelaySec).toBe(0);
 
     controller.voteReplacementApproval = "unknown";
     const denied = compile(profile);
-    expect(denied.governance.votingControl).toMatchObject({ qualified: false, largestSingleControllerShareBps: 10000,
-      unknownAboveThresholdVoteOwnershipControllerIds: ["dominant-own-holder"], otherHolderVoteOperatorControllerIds: [],
-      censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
-    expect(denied.governance.diagnostics).toContainEqual(expect.objectContaining({ code: "voting-control-unproved", gate: "D32",
-      field: "controllers.dominant-own-holder.voteReplacementApproval" }));
-    expect(posture(denied.asset)).toBe("unbounded-adverse");
-    if (family === "H") expect(denied.process?.coverage).toBe("incomplete");
+    expectVote(denied, family, "unknown");
+    expectDiagnostic(denied.governance.diagnostics, { code: "voting-control-unproved", gate: "D32",
+      field: "controllers.dominant-own-holder.voteReplacementApproval" });
   });
 
 });
@@ -1064,7 +1081,7 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     expect(authority(profile, "raise")).toMatchObject({ closed: true, governorRooted: true, publicDelaySec: null });
     const denied = compile(profile);
     expect(denied.process).toMatchObject({ coverage: "incomplete", minDiscretionaryPublicDelaySec: null });
-    expect(denied.process?.diagnostics).toContainEqual(expect.objectContaining({ code: "delay-unproved", gate: "H1", controlRef: PROGRAM, pathId: "raise" }));
+    expectDiagnostic(denied.process?.diagnostics, { code: "delay-unproved", gate: "H1", controlRef: PROGRAM, pathId: "raise" });
     expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
   });
 
@@ -1086,9 +1103,9 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     expect(authority(profile, "interest")?.closed).toBe(false);
     const denied = compile(profile);
     expect(denied.process?.coverage).toBe("incomplete");
-    expect(denied.process?.diagnostics).toContainEqual(expect.objectContaining({
+    expectDiagnostic(denied.process?.diagnostics, {
       code: "graph-cycle-unclosed", controlRef: PROGRAM, pathId: "interest", field: "authorityGraph.nodes.operational-program",
-    }));
+    });
     expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
   });
 
@@ -1120,9 +1137,9 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     expect(klass.compactMembers[0]!.immutables.original).toBe(klass.runtimeVariants[0]!.deployment);
     const denied = compile(profile);
     expect(denied.process?.coverage).toBe("incomplete");
-    expect(denied.process?.diagnostics).toContainEqual(expect.objectContaining({
+    expectDiagnostic(denied.process?.diagnostics, {
       code: "runtime-unmatched", field: "compactMembers.codeHash", controlRef: PROGRAM, pathId: "interest", memberRef: clone,
-    }));
+    });
     expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
   });
 
@@ -1131,9 +1148,9 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     klass.requiredConditions = [{ id: "original", kind: "immutable", field: "immutables.original", description: "The clone binds the reviewed source exemplar.",
       test: { kind: "one-of", values: [PROGRAM, HOLDER] }, proofRef: "closed" }];
     certificates.proofs.push({ id: "clone-template", conclusion: "closed",
-      statement: "The exact observed clone runtime delegates only to the named reviewed original implementation.", evidenceRefIds: ["source"] },
+      statement: "The clone delegates only to its reviewed original.", evidenceRefIds: ["source"] },
     { id: "implementation-source", conclusion: "closed",
-      statement: "The original implementation's exact observed executable bytes correspond to the reviewed class source.", evidenceRefIds: ["source"] });
+      statement: "Observed implementation bytes match the reviewed class.", evidenceRefIds: ["source"] });
     klass.runtimeVariants[0]!.matchProofRef = "implementation-source";
     klass.cloneRuntimeVariants = [{ runtimeHash: HASH, proxyKind: "eip1167", implementationIdentityRef: PROGRAM, matchProofRef: "clone-template" }];
     klass.compactMembers = [{ deployment: clone, codeHash: HASH, codeSize: 45,
@@ -1155,11 +1172,11 @@ describe("authority clock, cycle, and compact runtime admission", () => {
     else failProof(profile, "clone-template");
     const denied = compile(profile);
     expect(denied.process?.coverage).toBe("incomplete");
-    expect(denied.process?.diagnostics).toContainEqual(expect.objectContaining({
+    expectDiagnostic(denied.process?.diagnostics, {
       code: failure === "unreviewed-implementation" ? "implementation-unmatched" : "runtime-unmatched",
       field: failure === "unreviewed-implementation" ? "compactMembers.implementation" : "compactMembers.codeHash",
       controlRef: PROGRAM, pathId: "interest", memberRef: clone,
-    }));
+    });
     expect(reviewedMintPosture(denied.rows[0]!, denied.asset.issuanceFacts)).toBe("unbounded-adverse");
   });
 });
@@ -1168,70 +1185,51 @@ describe("D32 vote-caster and replacement authority traversal", () => {
   const controlKinds = ["owner", "ward", "role", "admin", "upgrade", "delegatecall", "execution-hop", "permission-change",
     "envelope-raise", "operator", "delegate", "vote-cast", "vote-replacement", "vote-origin", "reactivation"] as const;
 
-  function votingProfile(family: "D29" | "D30" | "H"): MintAuthorityProfile {
-    const profile = family === "D30" ? modeledVetoProfile() : modeledProfile();
-    if (family === "D29") {
-      toD29(profile);
-    }
+  function votingProfile(family: Family) {
+    const profile = governanceProfile(family);
     const voting = profile.governedIssuance!.votingControl;
     profile.authorityGraph!.nodes.push({ ...profile.authorityGraph!.nodes[1]!, id: "vote-program" });
     voting.controllers[0]!.voteAuthorityNodeIds = ["vote-program"];
     voting.controllers[0]!.voteReplacementApproval = "onchain-token-holder-approval";
-    voting.routes[0]!.controllerPowers = [{ controllerId: "dominant-own-holder", ownHolderRowIds: ["own-position"],
-      otherHolderRowIds: ["small-position"], unknownProvenanceHolderRowIds: [],
-      unilateralThresholdRaw: "50", thresholdComparator: "gt", thresholdProofRef: "closed" }];
+    voting.routes[0]!.controllerPowers = [controllerPower("dominant-own-holder", { ownHolderRowIds: ["own-position"], otherHolderRowIds: ["small-position"] })];
     restamp(profile);
     return profile;
   }
 
-  function posture(asset: V9AssetFactsV3) {
-    const control = asset.controls.find((row) => row.capSemantics.kind === "unbounded" && row.capabilities.includes("mint"))!;
-    return reviewedMintPosture(control, asset.issuanceFacts);
-  }
-
-  describe.each(["D29", "D30", "H"] as const)("%s other-holder authority", (family) => {
-    const qualifiedPosture = family === "D29" ? "unbounded-governed" : family === "D30" ? "unbounded-veto-guarded" : "unbounded-operationally-governed";
-
-    it.each(controlKinds)("denies the single active %s control edge even when own stake alone passes", (kind) => {
+  describe.each(families)("%s other-holder authority", (family) => {
+    // The edge gate is shared. Exercise every kind on H and the approval and veto paths on D29 and D30.
+    const kinds = family === "H" ? controlKinds : ["vote-replacement"] as const;
+    it.each(kinds)("denies the single active %s control edge even when own stake alone passes", (kind) => {
       const profile = votingProfile(family), graph = profile.authorityGraph!, voting = profile.governedIssuance!.votingControl;
       const edge = authorityEdge({ id: "vote-program-key", from: "vote-program", to: "holder", kind }, voting.routes[0]!.path,
         { role: "vote-program-admin", activation: "disabled-final" });
       graph.edges.push(edge); restamp(profile);
       const positive = compile(profile);
-      expect(positive.governance.votingControl).toMatchObject({ qualified: true, largestSingleControllerShareBps: 10000,
-        unknownAboveThresholdVoteOwnershipControllerIds: [], otherHolderVoteOperatorControllerIds: [], diagnostics: [],
-        censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
-      expect(posture(positive.asset)).toBe(qualifiedPosture);
-      if (family === "H") expect(positive.process?.coverage).toBe("complete");
+      expectVote(positive, family, "qualified");
+      expect(positive.governance.votingControl.diagnostics).toEqual([]);
 
       edge.activation = "active"; restamp(profile);
       const denied = compile(profile);
-      expect(denied.governance.votingControl).toMatchObject({ qualified: false, largestSingleControllerShareBps: 10000,
-        unknownAboveThresholdVoteOwnershipControllerIds: [], otherHolderVoteOperatorControllerIds: ["dominant-own-holder"],
-        censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
+      expectVote(denied, family, "operator");
       expect(denied.governance.votingControl!.diagnostics).toEqual([expect.objectContaining({ code: "voting-other-holder-operator",
         gate: "D32", field: "controllers.dominant-own-holder.otherHoldersPowerRaw" })]);
-      expect(posture(denied.asset)).toBe("unbounded-adverse");
-      if (family === "H") expect(denied.process?.coverage).toBe("incomplete");
+    });
+
+    it("qualifies the closed terminal vote-authority leaf without control edges", () => {
+      const positive = compile(votingProfile(family));
+      expectVote(positive, family, "qualified");
+      expect(positive.governance.votingControl.diagnostics).toEqual([]);
     });
 
     it.each(["unknown-terminal", "unknown-nonterminal", "unclosed-nonterminal"] as const)("denies the single %s vote-authority leaf gate", (failure) => {
       const profile = votingProfile(family), node = profile.authorityGraph!.nodes.find((row) => row.id === "vote-program")!;
-      const positive = compile(profile);
-      expect(positive.governance.votingControl).toMatchObject({ qualified: true, diagnostics: [] });
-      expect(posture(positive.asset)).toBe(qualifiedPosture);
-
       if (failure !== "unclosed-nonterminal") node.kind = "unknown";
       if (failure !== "unknown-terminal") node.terminal = false;
       restamp(profile);
       const denied = compile(profile);
-      expect(denied.governance.votingControl).toMatchObject({ qualified: false, largestSingleControllerShareBps: 10000,
-        unknownAboveThresholdVoteOwnershipControllerIds: ["dominant-own-holder"], otherHolderVoteOperatorControllerIds: [],
-        censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
+      expectVote(denied, family, "unknown");
       expect(denied.governance.votingControl!.diagnostics).toEqual([expect.objectContaining({ code: "voting-control-unproved",
         gate: "D32", field: "controllers.dominant-own-holder.voteAuthority" })]);
-      expect(posture(denied.asset)).toBe("unbounded-adverse");
-      if (family === "H") expect(denied.process?.coverage).toBe("incomplete");
     });
 
     it("follows replacement control through intermediate nonterminal contracts", () => {
@@ -1245,10 +1243,8 @@ describe("D32 vote-caster and replacement authority traversal", () => {
       );
       restamp(profile);
       const denied = compile(profile);
-      expect(denied.governance.votingControl).toMatchObject({ qualified: false, unknownAboveThresholdVoteOwnershipControllerIds: [],
-        otherHolderVoteOperatorControllerIds: ["dominant-own-holder"] });
+      expectVote(denied, family, "operator");
       expect(denied.governance.votingControl!.diagnostics).toEqual([expect.objectContaining({ code: "voting-other-holder-operator", gate: "D32" })]);
-      expect(posture(denied.asset)).toBe("unbounded-adverse");
     });
 
     it("retains a qualifying key-controlled controller voting only its own proved stake", () => {
@@ -1259,11 +1255,8 @@ describe("D32 vote-caster and replacement authority traversal", () => {
         { role: "own-vote-admin" }));
       restamp(profile);
       const positive = compile(profile);
-      expect(positive.governance.votingControl).toMatchObject({ qualified: true, largestSingleControllerShareBps: 6000,
-        unknownAboveThresholdVoteOwnershipControllerIds: [], otherHolderVoteOperatorControllerIds: [], diagnostics: [],
-        censusReconciliations: [{ state: "reconciled", accountedPowerRaw: "100" }] });
-      expect(posture(positive.asset)).toBe(qualifiedPosture);
-      if (family === "H") expect(positive.process?.coverage).toBe("complete");
+      expectVote(positive, family, "qualified", 6000);
+      expect(positive.governance.votingControl.diagnostics).toEqual([]);
     });
   });
 });

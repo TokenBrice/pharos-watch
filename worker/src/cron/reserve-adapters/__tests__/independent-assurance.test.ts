@@ -204,7 +204,7 @@ function assuranceFenceCases() {
   const december = fiddViewer("nextreport", "december");
   const fiddIndex = `<h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026">${anchor(november, "November")}</div>`;
   const fiddNewerIndex = fiddIndex.replace("</div>", anchor(december, "December") + "</div>");
-  const auddIndex = indexFixture("audd-independent-assurance.html");
+  const auddIndex = indexFixture("audd-independent-assurance.html.gz");
   const auddHost = "https://www.audd.digital";
   return [
     indexCase("agora", "ausd-agora", "AUSD",
@@ -516,8 +516,8 @@ describe("independent-assurance manifest framework", () => {
   });
 
   it.each([
-    ["XSGD", straitsxProfile("XSGD"), "straitsx-independent-assurance-xsgd.html"],
-    ["XUSD", straitsxProfile("XUSD"), "straitsx-independent-assurance-xusd.html"],
+    ["XSGD", straitsxProfile("XSGD"), "straitsx-independent-assurance-xsgd.html.gz"],
+    ["XUSD", straitsxProfile("XUSD"), "straitsx-independent-assurance-xusd.html.gz"],
     ["USDGO", USDGO_PROFILE, "usdgo-transparency.html"],
   ] as const)("accepts the trimmed real %s index shape before verifying PDF bytes", async (product, profile, fixture) => {
     await expect(verifyFixtureIndex(product, profile, fixture)).rejects.toThrow("PDF byte length");
@@ -549,7 +549,7 @@ describe("independent-assurance manifest framework", () => {
   });
 
   it("ignores an unrelated StraitsX whitepaper and reports a newer XSGD report as unreviewed", async () => {
-    const fixture = "straitsx-independent-assurance-xsgd.html";
+    const fixture = "straitsx-independent-assurance-xsgd.html.gz";
     await expect(verifyFixtureIndex("XSGD", straitsxProfile("XSGD"), fixture)).rejects.toThrow("PDF byte length");
 
     const withNewReport = indexFixture(fixture) +
@@ -988,10 +988,10 @@ describe("audd-independent-assurance (William Buck ASRS 4400 AUP)", () => {
   });
 
   it("rejects a candidate whose date cannot be derived from its filename", async () => {
-    const html = indexFixture("audd-independent-assurance.html") +
+    const html = indexFixture("audd-independent-assurance.html.gz") +
       '<a href="https://www.audd.digital/wp-content/uploads/2026/10/AUDC-Agreed-upon-procedures-report-Undated.pdf">Undated</a>';
     await expect(verifyFixtureIndex(
-      "AUDD", AUDD_PROFILE, "audd-independent-assurance.html", html,
+      "AUDD", AUDD_PROFILE, "audd-independent-assurance.html.gz", html,
     )).rejects.toThrow("ambiguous report date");
   });
 

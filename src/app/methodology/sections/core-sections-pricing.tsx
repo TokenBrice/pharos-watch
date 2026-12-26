@@ -15,7 +15,7 @@ import {
   MethodologySectionShell,
   WorkedExample,
 } from "../methodology-shared";
-import { PRICING_PIPELINE_SECTION_CONTENT } from "@/lib/methodology-content";
+import { PRICE_MARKET_CHECKS_EXPLANATION, PRICING_PIPELINE_SECTION_CONTENT } from "@/lib/methodology-content";
 import { METHODOLOGY_SECTION_ACCENT_CLASSES, CONFIDENCE_LEVEL_COLORS } from "@shared/lib/classification";
 import { PRICING_SOURCE_REGISTRY, type PricingSourceKey } from "@shared/lib/pricing-source-registry";
 
@@ -232,6 +232,17 @@ export function PricingPipelineMethodologySection({
           </div>
 
           <div className="space-y-2">
+            <h3 className="text-foreground font-medium">Market checks for single-source prices</h3>
+            <p>{PRICE_MARKET_CHECKS_EXPLANATION}</p>
+            <p>
+              On Uniswap V3 and V4, PancakeSwap V3 and Aerodrome Slipstream, the check estimates what a seller
+              would receive after fees on a trade of about $1,000. A $10,000 trade tests depth. Pharos converts
+              the proceeds using a separate USDC or USDT dollar quote. On Solana it checks the token, liquidity
+              and block time behind a Jupiter quote. Missing or expired observations add no source.
+            </p>
+          </div>
+
+          <div className="space-y-2">
             <h3 className="text-foreground font-medium">Authoritative price overrides</h3>
             <p>For wrapper-style assets whose executable value is set by direct protocol redemption, or by an instantly redeemable tracked base asset, rather than by secondary-market liquidity, the pipeline switches to an authoritative redemption-based mark:</p>
             <ul className="list-disc list-inside space-y-1">
@@ -275,7 +286,7 @@ export function PricingPipelineMethodologySection({
             <p>Pricing v6.52 also requires a chain-dropout release review to fall between that quarantine&apos;s first detection and the current run. An observed list current is still required; an omitted chain or a later incident cannot inherit an older review. Reviewed releases do not add supply or override the DefiLlama aggregate.</p>
             <p>Pricing v6.55 stops one small quarantined chain from blanking a whole asset. Once the seven-day carry has expired, a quarantined deficit of at most 5% of the vetted whole-asset total publishes the observed remainder as partial coverage. Nothing is carried or added, the excluded chain stays unavailable and quarantined, and the stablecoin page labels its market cap &ldquo;Partial supply&rdquo; with the excluded chain names. A larger deficit keeps supply unavailable. Elapsed time still never accepts the collapse.</p>
             <p>Pricing v6.81 guards every coin whose supply comes from DefiLlama&apos;s list, whatever its detail provider. For coins it newly covers, a baseline last written more than seven days before the guard&apos;s previous run, and neither quarantined nor confirmed, gives way to the previous publication&apos;s value for that chain, and only without one is it relearned from the current row, so a change during a longer absence is absorbed, not flagged. Coins guarded before keep their recovery, baseline and comparison logic.</p>
-            <p>DefiLlama-list consensus inputs must retain a DefiLlama origin or an absent legacy source label. Named supplemental prices cannot be relabeled as a second DefiLlama observation; CoinGecko-fallback supply rows remain excluded from this input. Pricing v6.64 rejects a DefiLlama list or contract quote exactly at the peg reference unless another source family corroborates it: a flat default is not an observed price, so the row stays unavailable. Pricing v6.65 also rejects a list price repeated verbatim across five or more list assets in one response, DefiLlama&apos;s fill for unpriced assets.</p>
+            <p>DefiLlama-list consensus inputs must retain a DefiLlama origin or an absent legacy source label. Named supplemental prices cannot be relabeled as a second DefiLlama observation; CoinGecko-fallback supply rows remain excluded from this input. Pricing v6.64 rejects a DefiLlama list or contract quote exactly at the peg reference unless another source family corroborates it: a flat default is not an observed price, so the row stays unavailable. Pharos also requires independent confirmation when five or more assets share the exact same price in one list. For coins pegged to the same non-USD fiat currency, two tracked coins suffice. A shared exchange rate alone cannot show what either coin trades for. This two-coin rule excludes shares priced at net asset value.</p>
             <p>Pricing v6.66 rejects a two-sided CEX book wider than 100 bps of its midpoint, without falling back to that venue&apos;s last trade; a missing bid or ask keeps the last-trade fallback.</p>
             <p>Pricing v6.67 keeps a carried chain&apos;s aggregate history window when its own 1d/7d/30d bucket still equals the carried baseline, so change1d/7d/30d remain observable through the carry. An absent, zero or divergent bucket, or an attribution-ambiguous held total, leaves that window unavailable.</p>
             <p>Pricing v6.68 holds per-protocol DEX lanes to the same co-leg freshness budget as the DEX aggregate. A consensus is dated by its oldest agreeing source, so beside fresher sources an hourly DEX quote joins only while it is no older than 30 minutes and every other source&apos;s own freshness window allows. If the fresh sources cannot agree on their own, a DEX quote up to 30 minutes old that agrees with a fresh hard source still joins only when it lands in that hard source&apos;s agreement group, and the price then carries that quote&apos;s older timestamp. A CoinGecko + DefiLlama-list pair cannot establish independent fresh agreement or hold that lane out. When DEX quotes are the only sources they keep their own window.</p>

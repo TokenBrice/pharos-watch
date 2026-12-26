@@ -4,46 +4,31 @@ const { verifyAccessJwt, apiKeyMocks, endpointRequiredPlansMock } = vi.hoisted((
   verifyAccessJwt: vi.fn(),
   endpointRequiredPlansMock: vi.fn(),
   apiKeyMocks: {
-    authenticateApiKey: vi.fn(),
-    authenticateApiKeyFromFreshCache: vi.fn(),
-    checkApiKeyRateLimit: vi.fn(),
-    checkApiKeyMonthlyRequestQuota: vi.fn(),
-    checkCachedApiKeyMonthlyRequestQuota: vi.fn(),
-    checkIsolateLocalApiKeyRateLimit: vi.fn(),
-    isApiKeyRateLimitDependencyCircuitOpen: vi.fn(),
-    recordApiKeyRateLimitDependencyFailure: vi.fn(),
-    recordApiKeyRateLimitDependencySuccess: vi.fn(),
-    recordApiKeyUsage: vi.fn(),
-    resolveIsolateFallbackApiKeyRateLimit: vi.fn(),
-    getCachedApiKeyByPrefix: vi.fn(),
+    authenticateApiKey: vi.fn(), authenticateApiKeyFromFreshCache: vi.fn(), checkApiKeyRateLimit: vi.fn(),
+    checkApiKeyMonthlyRequestQuota: vi.fn(), checkCachedApiKeyMonthlyRequestQuota: vi.fn(),
+    checkIsolateLocalApiKeyRateLimit: vi.fn(), isApiKeyRateLimitDependencyCircuitOpen: vi.fn(),
+    recordApiKeyRateLimitDependencyFailure: vi.fn(), recordApiKeyRateLimitDependencySuccess: vi.fn(),
+    recordApiKeyUsage: vi.fn(), resolveIsolateFallbackApiKeyRateLimit: vi.fn(), getCachedApiKeyByPrefix: vi.fn(),
   },
 }));
 
-vi.mock("@shared/lib/api-endpoints", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@shared/lib/api-endpoints")>();
+vi.mock("@shared/lib/api-endpoints", async (o) => {
+  const actual = await o<typeof import("@shared/lib/api-endpoints")>();
   endpointRequiredPlansMock.mockImplementation(actual.getEndpointRequiredKeyPlans);
   return { ...actual, getEndpointRequiredKeyPlans: endpointRequiredPlansMock };
 });
-
-vi.mock("@shared/lib/cloudflare-access-jwt", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@shared/lib/cloudflare-access-jwt")>();
-  return { ...actual, verifyAccessJwt };
-});
-
-vi.mock("../../../lib/api-key-auth", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../../lib/api-key-auth")>(),
-  authenticateApiKey: apiKeyMocks.authenticateApiKey,
-  authenticateApiKeyFromFreshCache: apiKeyMocks.authenticateApiKeyFromFreshCache,
+vi.mock("@shared/lib/cloudflare-access-jwt", async (o) => ({ ...await o<typeof import("@shared/lib/cloudflare-access-jwt")>(), verifyAccessJwt }));
+vi.mock("../../../lib/api-key-auth", async (o) => ({
+  ...await o<typeof import("../../../lib/api-key-auth")>(),
+  authenticateApiKey: apiKeyMocks.authenticateApiKey, authenticateApiKeyFromFreshCache: apiKeyMocks.authenticateApiKeyFromFreshCache,
 }));
-
-vi.mock("../../../lib/api-key-core", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../../lib/api-key-core")>(),
+vi.mock("../../../lib/api-key-core", async (o) => ({
+  ...await o<typeof import("../../../lib/api-key-core")>(),
   getCachedApiKeyByPrefix: apiKeyMocks.getCachedApiKeyByPrefix,
   isApiKeyRateLimitDependencyCircuitOpen: apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen,
   recordApiKeyRateLimitDependencyFailure: apiKeyMocks.recordApiKeyRateLimitDependencyFailure,
   recordApiKeyRateLimitDependencySuccess: apiKeyMocks.recordApiKeyRateLimitDependencySuccess,
 }));
-
 vi.mock("../../../lib/api-key-rate-limit", () => ({
   checkApiKeyRateLimit: apiKeyMocks.checkApiKeyRateLimit,
   checkApiKeyMonthlyRequestQuota: apiKeyMocks.checkApiKeyMonthlyRequestQuota,
@@ -53,12 +38,7 @@ vi.mock("../../../lib/api-key-rate-limit", () => ({
   resolveIsolateFallbackApiKeyRateLimit: apiKeyMocks.resolveIsolateFallbackApiKeyRateLimit,
 }));
 
-import {
-  checkCachedPublicApiReadFastRateLimit,
-  evaluateAccessGate,
-  evaluateCachedPublicApiReadFastGate,
-  handleMaintenanceMode,
-} from "../gates";
+import { checkCachedPublicApiReadFastRateLimit, evaluateAccessGate, evaluateCachedPublicApiReadFastGate, handleMaintenanceMode } from "../gates";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { jsonResponse } from "../../../lib/api-response";
 import { makeApiKeyPrefixLookup, makeAuthenticatedApiKeyRow } from "../../../test-helpers/api-key-test-support";
@@ -76,60 +56,21 @@ async function useRealApiKeyAuth() {
   apiKeyMocks.getCachedApiKeyByPrefix.mockImplementation((await vi.importActual<typeof import("../../../lib/api-key-core")>("../../../lib/api-key-core")).getCachedApiKeyByPrefix);
 }
 
-const validKey = {
-  id: 7,
-  keyPrefix: "pharos_test",
-  name: "Test key",
-  tier: "standard",
-  plan: null,
-  trafficClass: "external",
-  rateLimitPerMinute: 60,
-};
-
-function parseWarnEvents(warn: { mock: { calls: unknown[][] } }): Record<string, unknown>[] {
-  return warn.mock.calls.map((call) => JSON.parse(String(call[0])) as Record<string, unknown>);
-}
-
-function makeEnv() {
-  return createWorkerEnv({
-    SITE_API_SHARED_SECRET: "site-secret",
-    SITE_SESSION_SIGNING_KEY: "session-key",
-    CF_ACCESS_OPS_API_AUD: "ops-aud",
-    CF_ACCESS_TEAM_DOMAIN: "pharos-watch",
-  });
-}
-
-function validApiKeyRequest(method = "GET") {
-  return new Request("https://api.pharos.watch/api/stablecoins", {
-    method, headers: { "X-API-Key": "pharos_test_valid" },
-  });
-}
-
-function evaluateWithApiKeyDb(request: Request) {
-  return evaluateAccessGate(request, new URL(request.url), {
-    ...makeEnv(), DB: {} as D1Database, API_KEY_HASH_PEPPER: "pepper",
-  } as never);
-}
-
-const gate = (request: Request, env = makeEnv()) => evaluateAccessGate(request, new URL(request.url), env);
-
-function keyedRequest(apiKey: string) {
-  return new Request("https://api.pharos.watch/api/stablecoins", {
-    headers: { "X-API-Key": apiKey },
-  });
-}
+const validKey = { id: 7, keyPrefix: "pharos_test", name: "Test key", tier: "standard", plan: null, trafficClass: "external", rateLimitPerMinute: 60 };
+const parseWarnEvents = (warn: { mock: { calls: unknown[][] } }) => warn.mock.calls.map((c) => JSON.parse(String(c[0])) as Record<string, unknown>);
+const makeEnv = () => createWorkerEnv({ SITE_API_SHARED_SECRET: "site-secret", SITE_SESSION_SIGNING_KEY: "session-key", CF_ACCESS_OPS_API_AUD: "ops-aud", CF_ACCESS_TEAM_DOMAIN: "pharos-watch" });
+const validApiKeyRequest = (method = "GET") => new Request("https://api.pharos.watch/api/stablecoins", { method, headers: { "X-API-Key": "pharos_test_valid" } });
+const evaluateWithApiKeyDb = (req: Request) => evaluateAccessGate(req, new URL(req.url), { ...makeEnv(), DB: {} as D1Database, API_KEY_HASH_PEPPER: "pepper" } as never);
+const gate = (req: Request, env = makeEnv()) => evaluateAccessGate(req, new URL(req.url), env);
+const keyedRequest = (apiKey: string) => new Request("https://api.pharos.watch/api/stablecoins", { headers: { "X-API-Key": apiKey } });
 
 describe("evaluateAccessGate", () => {
   beforeEach(() => {
     resetApiKeyStateForTests();
     endpointRequiredPlansMock.mockReturnValue(null);
     apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValue(false);
-    apiKeyMocks.recordApiKeyRateLimitDependencyFailure.mockReturnValue({
-      consecutiveFailures: 1,
-      openUntilMs: 0,
-      opened: false,
-    });
-    apiKeyMocks.resolveIsolateFallbackApiKeyRateLimit.mockImplementation((limit: number) => Math.max(limit, 1));
+    apiKeyMocks.recordApiKeyRateLimitDependencyFailure.mockReturnValue({ consecutiveFailures: 1, openUntilMs: 0, opened: false });
+    apiKeyMocks.resolveIsolateFallbackApiKeyRateLimit.mockImplementation((l: number) => Math.max(l, 1));
     apiKeyMocks.checkApiKeyMonthlyRequestQuota.mockResolvedValue(null);
     apiKeyMocks.checkCachedApiKeyMonthlyRequestQuota.mockReturnValue(null);
   });
@@ -138,9 +79,7 @@ describe("evaluateAccessGate", () => {
     vi.useRealTimers();
     resetApiKeyStateForTests();
     verifyAccessJwt.mockReset();
-    for (const mock of Object.values(apiKeyMocks)) {
-      mock.mockReset();
-    }
+    for (const m of Object.values(apiKeyMocks)) m.mockReset();
   });
 
   describe("site sessions", () => {
@@ -153,55 +92,39 @@ describe("evaluateAccessGate", () => {
     });
     afterEach(() => vi.restoreAllMocks());
     const requestFor = (token?: string, host = "site-api.pharos.watch", path = "/api/stablecoins") => new Request(`https://${host}${path}`, {
-      headers: { "X-Pharos-Site-Proxy-Secret": "site-secret", "X-Pharos-Client-IP": "2001:db8:1:2::abcd",
-        "CF-Connecting-IP": "192.0.2.1", ...(token ? { [SITE_SESSION_HEADER]: token } : {}) },
+      headers: { "X-Pharos-Site-Proxy-Secret": "site-secret", "X-Pharos-Client-IP": "2001:db8:1:2::abcd", "CF-Connecting-IP": "192.0.2.1", ...(token ? { [SITE_SESSION_HEADER]: token } : {}) },
     });
-    const mint = (input: Partial<Parameters<typeof mintSiteSessionToken>[0]> = {}) => mintSiteSessionToken({
-      key: "session-key", kind: "browser", sid: "test-session", nowSec: Date.now() / 1000, ...input,
-    });
-    const sessionEnv = (mode: string | undefined) => ({ ...makeEnv(), SITE_SESSION_ENFORCEMENT: mode,
+    const mint = (input: Partial<Parameters<typeof mintSiteSessionToken>[0]> = {}) =>
+      mintSiteSessionToken({ key: "session-key", kind: "browser", sid: "test-session", nowSec: Date.now() / 1000, ...input });
+    const sessionEnv = (mode: string | undefined) => ({
+      ...makeEnv(), SITE_SESSION_ENFORCEMENT: mode,
       SITE_SESSION_RATE_LIMIT: { limit: vi.fn().mockResolvedValue({ success: true }) },
-      SITE_SOURCE_RATE_LIMIT: { limit: vi.fn().mockResolvedValue({ success: true }) } });
+      SITE_SOURCE_RATE_LIMIT: { limit: vi.fn().mockResolvedValue({ success: true }) },
+    });
 
     it("admits real Pages-issued browser and script automation cookies through the proxy in enforce", async () => {
       const env = sessionEnv("enforce");
-      const pagesEnv = { SITE_SESSION_SIGNING_KEY: "session-key", TURNSTILE_SECRET_KEY: "turnstile-key",
-        SITE_API_ORIGIN: "https://site-api.pharos.watch", SITE_API_SHARED_SECRET: "site-secret" };
+      const pagesEnv = { SITE_SESSION_SIGNING_KEY: "session-key", TURNSTILE_SECRET_KEY: "turnstile-key", SITE_API_ORIGIN: "https://site-api.pharos.watch", SITE_API_SHARED_SECRET: "site-secret" };
       resetSiteSessionRateLimitStateForTests();
       vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const request = input instanceof Request ? input : new Request(input, init);
-        if (new URL(request.url).hostname === "challenges.cloudflare.com") {
-          return Response.json({ success: true, hostname: "pharos.watch", action: "site-data" });
-        }
-        return (await gate(request, env)).response ?? Response.json({ admitted: true });
+        const req = input instanceof Request ? input : new Request(input, init);
+        if (new URL(req.url).hostname === "challenges.cloudflare.com") return Response.json({ success: true, hostname: "pharos.watch", action: "site-data" });
+        return (await gate(req, env)).response ?? Response.json({ admitted: true });
       }));
       try {
-        const issued = await issueSession({ env: pagesEnv, request: new Request("https://pharos.watch/_site-data/session", {
-          method: "POST", headers: { Origin: "https://pharos.watch", "CF-Connecting-IP": "192.0.2.1" },
-          body: JSON.stringify({ token: "verified-challenge" }),
-        }) });
-        expect(issued.status).toBe(204);
-        expect(await issued.text()).toBe("");
+        const issued = await issueSession({ env: pagesEnv, request: new Request("https://pharos.watch/_site-data/session", { method: "POST", headers: { Origin: "https://pharos.watch", "CF-Connecting-IP": "192.0.2.1" }, body: JSON.stringify({ token: "verified-challenge" }) }) });
+        expect([issued.status, await issued.text()]).toEqual([204, ""]);
         const browser = readSiteSessionCookie(issued.headers.get("Set-Cookie"));
         expect(browser).toBeTruthy();
         const automation = await siteSessionCookie("https://pharos.watch", { SITE_SESSION_SIGNING_KEY: "session-key" }, Date.now() / 1000);
         for (const token of [browser, automation?.value, null]) {
-          const response = await proxySiteData({ env: pagesEnv, params: { path: "stablecoins" },
-            request: new Request("https://pharos.watch/_site-data/stablecoins", {
-              headers: { Origin: "https://pharos.watch", "CF-Connecting-IP": "192.0.2.1",
-                ...(token ? { Cookie: `${SITE_SESSION_COOKIE_NAME}=${token}` } : {}) },
-            }) });
-          expect(response.status).toBe(token ? 200 : 401);
-          if (!token) expect(response.headers.get("X-Pharos-Session")).toBe("required");
+          const res = await proxySiteData({ env: pagesEnv, params: { path: "stablecoins" }, request: new Request("https://pharos.watch/_site-data/stablecoins", { headers: { Origin: "https://pharos.watch", "CF-Connecting-IP": "192.0.2.1", ...(token ? { Cookie: `${SITE_SESSION_COOKIE_NAME}=${token}` } : {}) } }) });
+          expect(res.status).toBe(token ? 200 : 401);
+          if (!token) expect(res.headers.get("X-Pharos-Session")).toBe("required");
         }
-        await expect(recomputeVerifiedSelectorSnapshot({} as never,
-          new Request("https://pharos.watch/selector-snapshot"), pagesEnv,
-        )).rejects.toThrow("Canonical selector source contract failed");
+        await expect(recomputeVerifiedSelectorSnapshot({} as never, new Request("https://pharos.watch/selector-snapshot"), pagesEnv)).rejects.toThrow("Canonical selector source contract failed");
         expect(env.SITE_SESSION_RATE_LIMIT.limit).toHaveBeenCalledOnce();
-      } finally {
-        vi.unstubAllGlobals();
-        resetSiteSessionRateLimitStateForTests();
-      }
+      } finally { vi.unstubAllGlobals(); resetSiteSessionRateLimitStateForTests(); }
     });
 
     it.each(["observe", "enforce"])("applies all token outcomes in %s on site and preview paths", async (mode) => {
@@ -213,17 +136,12 @@ describe("evaluateAccessGate", () => {
       ] as const) {
         vi.spyOn(Math, "random").mockReturnValue(0);
         for (const host of ["site-api.pharos.watch", "preview.workers.dev"]) {
-          const request = requestFor(token, host);
-          const result = await gate(request, env);
-          expect(result.response?.status ?? 200).toBe(mode === "observe" || outcome === "valid" ? 200 : 401);
-          if (result.response) {
-            expect(result.response.headers.get("X-Pharos-Session")).toBe("required");
-            expect(result.response.headers.get("Cache-Control")).toBe("no-store");
-          }
-          const events = outcome === "valid" ? console.info : console.warn;
-          expect(JSON.parse(String(vi.mocked(events).mock.lastCall?.[0]))).toMatchObject({
-            event: "site_session_gate", metadata: { mode, outcome, tokenKind: outcome === "valid" ? "browser" : null,
-              pathGroup: "stablecoins", clientNetworkHash: await hashClientIp("2001:db8:1:2::/64", "session-key") },
+          const res = await gate(requestFor(token, host), env);
+          expect(res.response?.status ?? 200).toBe(mode === "observe" || outcome === "valid" ? 200 : 401);
+          if (res.response) expect([res.response.headers.get("X-Pharos-Session"), res.response.headers.get("Cache-Control")]).toEqual(["required", "no-store"]);
+          const ev = outcome === "valid" ? console.info : console.warn;
+          expect(JSON.parse(String(vi.mocked(ev).mock.lastCall?.[0]))).toMatchObject({
+            event: "site_session_gate", metadata: { mode, outcome, tokenKind: outcome === "valid" ? "browser" : null, pathGroup: "stablecoins", clientNetworkHash: await hashClientIp("2001:db8:1:2::/64", "session-key") },
           });
         }
       }
@@ -234,45 +152,44 @@ describe("evaluateAccessGate", () => {
     it.each(["observe", "enforce"])("accepts automation and previous-key tokens in %s", async (mode) => {
       const env = sessionEnv(mode);
       env.SITE_SESSION_SIGNING_KEY_PREVIOUS = "old-key";
-      const browser = requestFor(await mint({ key: "old-key" }));
-      expect((await gate(browser, env)).response).toBeNull();
+      expect((await gate(requestFor(await mint({ key: "old-key" })), env)).response).toBeNull();
       expect(env.SITE_SESSION_RATE_LIMIT.limit).toHaveBeenCalledWith({ key: "test-session" });
       expect(env.SITE_SOURCE_RATE_LIMIT.limit).toHaveBeenCalledWith({ key: "2001:db8:1:2::/64" });
       env.SITE_SESSION_RATE_LIMIT.limit.mockRejectedValue(new Error("offline"));
       env.SITE_SOURCE_RATE_LIMIT.limit.mockResolvedValue({ success: false });
-      const automation = requestFor(await mint({ kind: "automation", key: "old-key" }));
-      expect((await gate(automation, env)).response).toBeNull();
+      expect((await gate(requestFor(await mint({ kind: "automation", key: "old-key" })), env)).response).toBeNull();
       expect(env.SITE_SESSION_RATE_LIMIT.limit).toHaveBeenCalledOnce();
       expect(env.SITE_SOURCE_RATE_LIMIT.limit).toHaveBeenCalledOnce();
     });
 
     it.each([undefined, "observe", "OBSERVE", " observe ", "unknown", "enforce"])("fails closed for mode %j unless exactly observe, including a missing current key", async (mode) => {
       const env = { ...sessionEnv(mode), SITE_SESSION_SIGNING_KEY: undefined, SITE_SESSION_SIGNING_KEY_PREVIOUS: "old-key" };
-      const request = requestFor(await mint({ key: "old-key" }));
-      const response = (await gate(request, env)).response;
-      expect(response?.status ?? 200).toBe(mode === "observe" ? 200 : 503);
-      if (response) expect(response.headers.get("Retry-After")).toBe("60");
+      const res = (await gate(requestFor(await mint({ key: "old-key" })), env)).response;
+      expect(res?.status ?? 200).toBe(mode === "observe" ? 200 : 503);
+      if (res) expect(res.headers.get("Retry-After")).toBe("60");
       expect(env.SITE_SESSION_RATE_LIMIT.limit).not.toHaveBeenCalled();
-      expect(JSON.parse(String(vi.mocked(console.warn).mock.lastCall?.[0]))).toMatchObject({
-        metadata: { mode: mode === "observe" ? "observe" : "enforce", outcome: "key-missing", tokenKind: null },
-      });
+      expect(JSON.parse(String(vi.mocked(console.warn).mock.lastCall?.[0]))).toMatchObject({ metadata: { mode: mode === "observe" ? "observe" : "enforce", outcome: "key-missing", tokenKind: null } });
     });
 
-    it("checks the proxy secret, path and method before sessions, including internal build reads", async () => {
+    it("checks proxy secret/path/method before sessions and isolates non-site lanes", async () => {
       const env = sessionEnv("enforce");
-      for (const [path, method, secret, status] of [
-        ["/api/stablecoins", "GET", "wrong", 401], ["/api/feedback", "POST", "site-secret", 404],
-        ["/api/stablecoins", "POST", "site-secret", 405],
-      ] as const) {
-        const request = new Request(`https://site-api.pharos.watch${path}`, { method, headers: { "X-Pharos-Site-Proxy-Secret": secret } });
-        expect((await gate(request, env)).response?.status).toBe(status);
+      for (const [path, method, secret, status] of [["/api/stablecoins", "GET", "wrong", 401], ["/api/feedback", "POST", "site-secret", 404], ["/api/stablecoins", "POST", "site-secret", 405]] as const) {
+        expect((await gate(new Request(`https://site-api.pharos.watch${path}`, { method, headers: { "X-Pharos-Site-Proxy-Secret": secret } }), env)).response?.status).toBe(status);
       }
       expect(console.warn).not.toHaveBeenCalled();
-      const path = "/api/stablecoin-detail-snapshot-inputs";
-      const missing = requestFor(undefined, undefined, path);
-      expect((await gate(missing, env)).response?.status).toBe(401);
-      const valid = requestFor(await mint({ kind: "automation" }), undefined, path);
-      expect((await gate(valid, env)).response).toBeNull();
+      const buildPath = "/api/stablecoin-detail-snapshot-inputs";
+      expect((await gate(requestFor(undefined, undefined, buildPath), env)).response?.status).toBe(401);
+      expect((await gate(requestFor(await mint({ kind: "automation" }), undefined, buildPath), env)).response).toBeNull();
+
+      env.SAFETY_GRADES_RATE_LIMIT = { limit: vi.fn().mockResolvedValue({ success: false }) };
+      for (const kind of ["browser", "automation"] as const) expect((await gate(requestFor(await mint({ kind }), undefined, "/api/dependency-scenarios/v1"), env)).response?.status).toBe(429);
+      const noKeyEnv = { ...env, SITE_SESSION_SIGNING_KEY: undefined };
+      apiKeyMocks.authenticateApiKey.mockResolvedValue({ kind: "valid", key: validKey });
+      for (const path of ["/api/stablecoins", "/api/health"]) expect((await gate(requestFor(undefined, "api.pharos.watch", path), noKeyEnv)).response).toBeNull();
+      expect(apiKeyMocks.authenticateApiKey).toHaveBeenCalledOnce();
+      verifyAccessJwt.mockResolvedValueOnce(true);
+      expect((await gate(new Request("https://ops-api.pharos.watch/api/status", { headers: { "Cf-Access-Jwt-Assertion": "jwt" } }), noKeyEnv)).isAdmin).toBe(true);
+      expect(env.SITE_SESSION_RATE_LIMIT.limit).toHaveBeenCalledOnce();
     });
 
     it.each(["observe", "enforce"])("handles each browser budget failure in %s", async (mode) => {
@@ -282,54 +199,27 @@ describe("evaluateAccessGate", () => {
           if (failure === "missing") env[binding] = undefined as never;
           else if (failure === "throws") env[binding].limit.mockRejectedValue(new Error("offline"));
           else env[binding].limit.mockResolvedValue({ success: false });
-          const request = requestFor(await mint());
-          const response = (await gate(request, env)).response;
-          expect(response?.status ?? 200).toBe(mode === "observe" ? 200 : failure === "exceeded" ? 429 : 503);
-          if (response) expect(response.headers.get("Retry-After")).toBe("60");
-          expect(JSON.parse(String(vi.mocked(console.warn).mock.lastCall?.[0]))).toMatchObject({
-            metadata: { mode, outcome: failure === "exceeded" ? "budget-exceeded" : "budget-unavailable", tokenKind: "browser" },
-          });
+          const res = (await gate(requestFor(await mint()), env)).response;
+          expect(res?.status ?? 200).toBe(mode === "observe" ? 200 : failure === "exceeded" ? 429 : 503);
+          if (res) expect(res.headers.get("Retry-After")).toBe("60");
+          expect(JSON.parse(String(vi.mocked(console.warn).mock.lastCall?.[0]))).toMatchObject({ metadata: { mode, outcome: failure === "exceeded" ? "budget-exceeded" : "budget-unavailable", tokenKind: "browser" } });
         }
       }
     });
 
-    it("preserves the anonymous site throttle for valid sessions and isolates non-site lanes", async () => {
-      const env = sessionEnv("enforce");
-      env.SAFETY_GRADES_RATE_LIMIT = { limit: vi.fn().mockResolvedValue({ success: false }) };
-      for (const kind of ["browser", "automation"] as const) {
-        const request = requestFor(await mint({ kind }), undefined, "/api/dependency-scenarios/v1");
-        expect((await gate(request, env)).response?.status).toBe(429);
-      }
-      const noKeyEnv = { ...env, SITE_SESSION_SIGNING_KEY: undefined };
-      apiKeyMocks.authenticateApiKey.mockResolvedValue({ kind: "valid", key: validKey });
-      for (const path of ["/api/stablecoins", "/api/health"]) {
-        const request = requestFor(undefined, "api.pharos.watch", path);
-        expect((await gate(request, noKeyEnv)).response).toBeNull();
-      }
-      expect(apiKeyMocks.authenticateApiKey).toHaveBeenCalledOnce();
-      verifyAccessJwt.mockResolvedValueOnce(true);
-      const admin = new Request("https://ops-api.pharos.watch/api/status", { headers: { "Cf-Access-Jwt-Assertion": "jwt" } });
-      expect((await gate(admin, noKeyEnv)).isAdmin).toBe(true);
-      expect(env.SITE_SESSION_RATE_LIMIT.limit).toHaveBeenCalledOnce();
-    });
-
     it("caps all sampled details and summarizes exact outcomes per mode without exposing token or network", async () => {
-      const env = sessionEnv("observe");
-      const request = requestFor();
-      for (let i = 0; i < 65; i++) await gate(request, env);
+      const env = sessionEnv("observe"), req = requestFor();
+      for (let i = 0; i < 65; i++) await gate(req, env);
       expect(console.warn).toHaveBeenCalledTimes(60);
       vi.mocked(console.info).mockClear();
       const minute = Math.floor(Date.now() / 60_000);
       vi.setSystemTime(Date.now() + 60_000);
-      await gate(request, env);
+      await gate(req, env);
       expect(console.warn).toHaveBeenCalledTimes(61);
       expect(console.info).toHaveBeenCalledOnce();
-      expect(JSON.parse(String(vi.mocked(console.info).mock.lastCall?.[0]))).toMatchObject({
-        event: "site_session_gate_summary", metadata: { minute, outcomes: { observe: { missing: 65 }, enforce: {} } },
-      });
+      expect(JSON.parse(String(vi.mocked(console.info).mock.lastCall?.[0]))).toMatchObject({ event: "site_session_gate_summary", metadata: { minute, outcomes: { observe: { missing: 65 }, enforce: {} } } });
       vi.mocked(console.info).mockClear();
-      const token = await mint();
-      const valid = requestFor(token);
+      const token = await mint(), valid = requestFor(token);
       vi.spyOn(Math, "random").mockReturnValue(1 / 16);
       await gate(valid, env);
       expect(console.info).not.toHaveBeenCalled();
@@ -337,49 +227,41 @@ describe("evaluateAccessGate", () => {
       await gate(valid, env);
       expect(console.info).toHaveBeenCalledOnce();
       for (let i = 0; i < 100; i++) await gate(valid, env);
-      for (let i = 0; i < 3; i++) await evaluateAccessGate(request, new URL(request.url), sessionEnv("enforce"));
-      expect(console.info).toHaveBeenCalledTimes(59);
-      expect(console.warn).toHaveBeenCalledTimes(61);
+      for (let i = 0; i < 3; i++) await gate(req, sessionEnv("enforce"));
+      expect([vi.mocked(console.info).mock.calls.length, vi.mocked(console.warn).mock.calls.length]).toEqual([59, 61]);
       vi.setSystemTime(Date.now() + 60_000);
-      await gate(request, env);
+      await gate(req, env);
       expect(console.info).toHaveBeenCalledTimes(60);
-      expect(JSON.parse(String(vi.mocked(console.info).mock.lastCall?.[0]))).toMatchObject({
-        event: "site_session_gate_summary", metadata: { minute: minute + 1,
-          outcomes: { observe: { missing: 1, valid: 102 }, enforce: { missing: 3 } } },
-      });
+      expect(JSON.parse(String(vi.mocked(console.info).mock.lastCall?.[0]))).toMatchObject({ event: "site_session_gate_summary", metadata: { minute: minute + 1, outcomes: { observe: { missing: 1, valid: 102 }, enforce: { missing: 3 } } } });
       const logs = JSON.stringify([vi.mocked(console.info).mock.calls, vi.mocked(console.warn).mock.calls]);
-      for (const sensitive of [token, "test-session", "2001:db8", "192.0.2.1", "session-key", "site-secret"]) expect(logs).not.toContain(sensitive);
+      for (const s of [token, "test-session", "2001:db8", "192.0.2.1", "session-key", "site-secret"]) expect(logs).not.toContain(s);
     });
   });
 
   it.each(["/api/safety-grades", "/api/dependency-graph/v1", "/api/dependency-scenarios/v1"])("limits anonymous %s before reading data and fails closed", async (path) => {
-    const env = makeEnv();
-    const limit = vi.fn().mockResolvedValue({ success: true });
+    const env = makeEnv(), limit = vi.fn().mockResolvedValue({ success: true });
     env.SAFETY_GRADES_RATE_LIMIT = { limit };
-    const request = new Request(`https://api.pharos.watch${path}`, { headers: { "CF-Connecting-IP": "192.0.2.1" } });
-    expect((await gate(request, env)).response).toBeNull();
+    const req = new Request(`https://api.pharos.watch${path}`, { headers: { "CF-Connecting-IP": "192.0.2.1" } });
+    expect((await gate(req, env)).response).toBeNull();
     expect(limit).toHaveBeenCalledWith({ key: "192.0.2.1" });
     expect(apiKeyMocks.authenticateApiKey).not.toHaveBeenCalled();
     limit.mockResolvedValueOnce({ success: false });
-    const throttled = (await gate(request, env)).response;
-    expect(throttled?.status).toBe(429);
-    expect(throttled?.headers.get("Cache-Control")).toBe("no-store");
+    const throttled = (await gate(req, env)).response;
+    expect([throttled?.status, throttled?.headers.get("Cache-Control")]).toEqual([429, "no-store"]);
     limit.mockRejectedValueOnce(new Error("unavailable"));
-    expect((await gate(request, env)).response?.status).toBe(503);
+    expect((await gate(req, env)).response?.status).toBe(503);
     env.SAFETY_GRADES_RATE_LIMIT = undefined as never;
-    expect((await gate(request, env)).response?.status).toBe(503);
+    expect((await gate(req, env)).response?.status).toBe(503);
   });
 
   it.each([false, true])("shares IPv6 /64 anonymous buckets (Pages=%s)", async (siteProxy) => {
-    const env = makeEnv();
-    const limit = vi.fn().mockResolvedValue({ success: true });
+    const env = makeEnv(), limit = vi.fn().mockResolvedValue({ success: true });
     env.SAFETY_GRADES_RATE_LIMIT = { limit };
     for (const ip of ["2001:db8:1:2::1", "2001:0DB8:1:0002:ffff::abcd"]) {
-      const request = new Request(`https://${siteProxy ? "site-api" : "api"}.pharos.watch/api/dependency-scenarios/v1`, {
-        headers: { "CF-Connecting-IP": siteProxy ? "192.0.2.1" : ip,
-          ...(siteProxy ? { "X-Pharos-Site-Proxy-Secret": "site-secret", "X-Pharos-Client-IP": ip } : {}) },
+      const req = new Request(`https://${siteProxy ? "site-api" : "api"}.pharos.watch/api/dependency-scenarios/v1`, {
+        headers: { "CF-Connecting-IP": siteProxy ? "192.0.2.1" : ip, ...(siteProxy ? { "X-Pharos-Site-Proxy-Secret": "site-secret", "X-Pharos-Client-IP": ip } : {}) },
       });
-      expect((await gate(request, env)).response).toBeNull();
+      expect((await gate(req, env)).response).toBeNull();
     }
     expect(limit.mock.calls).toEqual([[{ key: "2001:db8:1:2::/64" }], [{ key: "2001:db8:1:2::/64" }]]);
   });
@@ -388,507 +270,329 @@ describe("evaluateAccessGate", () => {
     await useRealApiKeyAuth();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(60_000);
-    const env = makeEnv();
+    const env = makeEnv(), limit = vi.fn().mockResolvedValueOnce({ success: true }).mockResolvedValue({ success: false });
     env.API_KEY_HASH_PEPPER = "pepper";
-    const limit = vi.fn().mockResolvedValueOnce({ success: true }).mockResolvedValue({ success: false });
     env.API_KEY_LOOKUP_RATE_LIMIT = { limit };
-    env.DB = mockD1([makeApiKeyPrefixLookup({ prefix: "0123456789abcdef" }),
-      makeApiKeyPrefixLookup({ prefix: "fedcba9876543210" })]);
-    const request = (prefix: string, ip = "2001:db8:1:2::1") => new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { "CF-Connecting-IP": ip, "X-API-Key": `ph_live_${prefix}_abcdefghijklmnopqrstuvwxyzABCDEF` },
-    });
-    const first = request("0123456789abcdef");
+    env.DB = mockD1([makeApiKeyPrefixLookup({ prefix: "0123456789abcdef" }), makeApiKeyPrefixLookup({ prefix: "fedcba9876543210" })]);
+    const req = (p: string, ip = "2001:db8:1:2::1") => new Request("https://api.pharos.watch/api/stablecoins", { headers: { "CF-Connecting-IP": ip, "X-API-Key": `ph_live_${p}_abcdefghijklmnopqrstuvwxyzABCDEF` } });
+    const first = req("0123456789abcdef"), rotated = req("fedcba9876543210", "2001:0db8:1:0002::ffff");
     expect((await gate(first, env)).response?.status).toBe(401);
-    const rotated = request("fedcba9876543210", "2001:0db8:1:0002::ffff");
     const denied = (await gate(rotated, env)).response;
-    expect(denied?.status).toBe(429);
-    expect(denied?.headers.get("Retry-After")).toBe("60");
+    expect([denied?.status, denied?.headers.get("Retry-After")]).toEqual([429, "60"]);
     const reads = () => (env.DB as ReturnType<typeof mockD1>).getHistory().length;
-    expect(reads()).toBe(2);
-    expect((await gate(first, env)).response?.status).toBe(429);
-    expect(reads()).toBe(2);
-    expect(apiKeyMocks.authenticateApiKey).toHaveBeenCalledTimes(2);
+    expect([reads(), (await gate(first, env)).response?.status, reads(), apiKeyMocks.authenticateApiKey.mock.calls.length]).toEqual([2, 429, 2, 2]);
     expect(limit.mock.calls).toEqual([[{ key: "2001:db8:1:2::/64" }], [{ key: "2001:db8:1:2::/64" }]]);
-    env.DB = mockD1([makeApiKeyPrefixLookup({ row: await makeAuthenticatedApiKeyRow() }),
-      makeApiKeyPrefixLookup({ prefix: "fedcba9876543210" })]);
+    env.DB = mockD1([makeApiKeyPrefixLookup({ row: await makeAuthenticatedApiKeyRow() }), makeApiKeyPrefixLookup({ prefix: "fedcba9876543210" })]);
     await lookupApiKeyByPrefix(env.DB, "0123456789abcdef");
     expect((await gate(first, env)).response).toBeNull();
-    const malformed = request("bad");
-    expect((await gate(malformed, env)).response?.status).toBe(401);
-    expect(limit).toHaveBeenCalledTimes(2);
+    expect([(await gate(req("bad"), env)).response?.status, limit.mock.calls.length]).toEqual([401, 2]);
     vi.setSystemTime(120_000);
     limit.mockResolvedValue({ success: true });
-    expect((await gate(rotated, env)).response?.status).toBe(401);
-    expect(limit).toHaveBeenCalledTimes(3);
+    expect([(await gate(rotated, env)).response?.status, limit.mock.calls.length]).toEqual([401, 3]);
   });
 
   it.each([["standard", "pepper"], ["donor", "old"], ["self-serve", "old"]])("rejects cached wrong secrets without D1 and never charges valid %s keys", async (tier, pepper) => {
     await useRealApiKeyAuth();
-    const env = makeEnv();
-    env.API_KEY_HASH_PEPPER = "pepper";
-    env.API_KEY_HASH_PEPPER_PREVIOUS = "old";
-    const limit = vi.fn().mockResolvedValue({ success: true });
-    env.API_KEY_LOOKUP_RATE_LIMIT = { limit };
-    const db = mockD1([makeApiKeyPrefixLookup({ row: await makeAuthenticatedApiKeyRow({ tier, pepper }) }),
-      { match: "api_key_self_serve_revocations", rows: [] }, { match: "UPDATE api_keys", rows: [] }]);
+    const env = makeEnv(), limit = vi.fn().mockResolvedValue({ success: true });
+    env.API_KEY_HASH_PEPPER = "pepper"; env.API_KEY_HASH_PEPPER_PREVIOUS = "old"; env.API_KEY_LOOKUP_RATE_LIMIT = { limit };
+    const db = mockD1([makeApiKeyPrefixLookup({ row: await makeAuthenticatedApiKeyRow({ tier, pepper }) }), { match: "api_key_self_serve_revocations", rows: [] }, { match: "UPDATE api_keys", rows: [] }]);
     env.DB = db;
-    const request = (secret: string) => new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { "X-API-Key": `ph_live_0123456789abcdef_${secret}` },
-    });
-    const wrong = request("_".repeat(32));
+    const req = (s: string) => keyedRequest(`ph_live_0123456789abcdef_${s}`);
+    const wrong = req("_".repeat(32)), valid = req("abcdefghijklmnopqrstuvwxyzABCDEF");
     for (let i = 0; i < 10; i++) expect((await gate(wrong, env)).response?.status).toBe(401);
     const reads = () => db.getHistory().filter(({ sql }) => sql.includes("FROM api_keys")).length;
-    expect(reads()).toBe(1);
-    expect(limit).toHaveBeenCalledTimes(10);
+    expect([reads(), limit.mock.calls.length]).toEqual([1, 10]);
     limit.mockResolvedValue({ success: false });
-    const valid = request("abcdefghijklmnopqrstuvwxyzABCDEF");
-    for (let i = 0; i < 2; i++) {
-      clearApiKeyCache("0123456789abcdef");
-      expect((await gate(valid, env)).response).toBeNull();
-    }
-    expect(reads()).toBe(3);
-    expect(limit).toHaveBeenCalledTimes(10);
+    for (let i = 0; i < 2; i++) { clearApiKeyCache("0123456789abcdef"); expect((await gate(valid, env)).response).toBeNull(); }
+    expect([reads(), limit.mock.calls.length]).toEqual([3, 10]);
   });
 
   it.each(["missing", "throws"])("authenticates when lookup limiter %s", async (mode) => {
-    const env = makeEnv();
-    env.API_KEY_HASH_PEPPER = "pepper";
+    const env = makeEnv(); env.API_KEY_HASH_PEPPER = "pepper";
     env.API_KEY_LOOKUP_RATE_LIMIT = mode === "missing" ? undefined : { limit: vi.fn().mockRejectedValue(new Error("offline")) };
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     apiKeyMocks.authenticateApiKey.mockResolvedValue({ kind: "valid", key: validKey });
-    const request = keyedRequest("ph_live_0123456789abcdef_abcdefghijklmnopqrstuvwxyzABCDEF");
-    expect((await gate(request, env)).response).toBeNull();
+    const req = keyedRequest("ph_live_0123456789abcdef_abcdefghijklmnopqrstuvwxyzABCDEF");
+    expect((await gate(req, env)).response).toBeNull();
     expect(apiKeyMocks.authenticateApiKey).toHaveBeenCalledOnce();
     apiKeyMocks.authenticateApiKey.mockResolvedValue({ kind: "invalid" });
-    expect((await gate(request, env)).response?.status).toBe(401);
+    expect((await gate(req, env)).response?.status).toBe(401);
     expect(parseWarnEvents(warn)).toContainEqual(expect.objectContaining({ event: "api_key_lookup_rate_limit_unavailable" }));
     warn.mockRestore();
   });
 
-  it.each(["site-api.pharos.watch", "pharos-api.example.workers.dev"])(
-    "limits uncached scenarios on the credentialed Pages/preview lane %s", async (hostname) => {
-      const env = makeEnv();
-      const limit = vi.fn().mockResolvedValue({ success: false });
-      env.SAFETY_GRADES_RATE_LIMIT = { limit };
-      const request = new Request(`https://${hostname}/api/dependency-scenarios/v1`, {
-        headers: { "X-Pharos-Site-Proxy-Secret": "site-secret", "CF-Connecting-IP": "192.0.2.2" },
-      });
-      const denied = await gate(request, env);
-      expect(denied.response?.status).toBe(429);
-      expect(denied.response?.headers.get("Retry-After")).toBe("60");
-      expect(limit).toHaveBeenCalledWith({ key: "192.0.2.2" });
-      expect(apiKeyMocks.authenticateApiKey).not.toHaveBeenCalled();
-      limit.mockResolvedValueOnce({ success: true });
-      expect((await gate(request, env)).response).toBeNull();
-      limit.mockRejectedValueOnce(new Error("unavailable"));
-      expect((await gate(request, env)).response?.status).toBe(503);
-      env.SAFETY_GRADES_RATE_LIMIT = undefined as never;
-      expect((await gate(request, env)).response?.status).toBe(503);
-    },
-  );
-
-  it("limits site-data public status history on the Pages-forwarded client IP", async () => {
-    const env = makeEnv();
-    const limit = vi.fn().mockResolvedValue({ success: false });
+  it.each(["site-api.pharos.watch", "pharos-api.example.workers.dev"])("limits uncached scenarios on %s", async (hostname) => {
+    const env = makeEnv(), limit = vi.fn().mockResolvedValue({ success: false });
     env.SAFETY_GRADES_RATE_LIMIT = { limit };
-    const request = new Request("https://site-api.pharos.watch/api/public-status-history?window=7d", {
-      headers: {
-        "X-Pharos-Site-Proxy-Secret": "site-secret",
-        "X-Pharos-Client-IP": "203.0.113.9",
-        "CF-Connecting-IP": "192.0.2.9",
-      },
-    });
+    const req = new Request(`https://${hostname}/api/dependency-scenarios/v1`, { headers: { "X-Pharos-Site-Proxy-Secret": "site-secret", "CF-Connecting-IP": "192.0.2.2" } });
+    const denied = await gate(req, env);
+    expect([denied.response?.status, denied.response?.headers.get("Retry-After")]).toEqual([429, "60"]);
+    expect(limit).toHaveBeenCalledWith({ key: "192.0.2.2" });
+    expect(apiKeyMocks.authenticateApiKey).not.toHaveBeenCalled();
+    limit.mockResolvedValueOnce({ success: true });
+    expect((await gate(req, env)).response).toBeNull();
+    limit.mockRejectedValueOnce(new Error("unavailable"));
+    expect((await gate(req, env)).response?.status).toBe(503);
+    env.SAFETY_GRADES_RATE_LIMIT = undefined as never;
+    expect((await gate(req, env)).response?.status).toBe(503);
+  });
 
-    const denied = await gate(request, env);
-
-    expect(denied.response?.status).toBe(429);
-    expect(denied.response?.headers.get("Retry-After")).toBe("60");
+  it("limits site-data public status history, preserves ops-api Access routing, and serves maintenance mode", async () => {
+    const env = makeEnv(), limit = vi.fn().mockResolvedValue({ success: false });
+    env.SAFETY_GRADES_RATE_LIMIT = { limit };
+    const sReq = new Request("https://site-api.pharos.watch/api/public-status-history?window=7d", { headers: { "X-Pharos-Site-Proxy-Secret": "site-secret", "X-Pharos-Client-IP": "203.0.113.9", "CF-Connecting-IP": "192.0.2.9" } });
+    const denied = await gate(sReq, env);
+    expect([denied.response?.status, denied.response?.headers.get("Retry-After")]).toEqual([429, "60"]);
     expect(limit).toHaveBeenCalledWith({ key: "203.0.113.9" });
     expect(apiKeyMocks.authenticateApiKey).not.toHaveBeenCalled();
-  });
 
-  it("preserves Access-authenticated ops-api admin routing", async () => {
     verifyAccessJwt.mockResolvedValueOnce(true);
-    const request = new Request("https://ops-api.pharos.watch/api/status", {
-      headers: { "Cf-Access-Jwt-Assertion": "valid-access-jwt" },
-    });
+    const adm = await gate(new Request("https://ops-api.pharos.watch/api/status", { headers: { "Cf-Access-Jwt-Assertion": "valid-access-jwt" } }));
+    expect([adm.response, adm.isAdmin, adm.requestLane]).toEqual([null, true, null]);
+    expect(verifyAccessJwt).toHaveBeenCalledWith({ token: "valid-access-jwt", aud: "ops-aud", teamDomain: "pharos-watch", expectedType: "app" });
 
-    const result = await gate(request);
-
-    expect(result.response).toBeNull();
-    expect(result.isAdmin).toBe(true);
-    expect(result.requestLane).toBeNull();
-    expect(verifyAccessJwt).toHaveBeenCalledWith({
-      token: "valid-access-jwt",
-      aud: "ops-aud",
-      teamDomain: "pharos-watch",
-      expectedType: "app",
-    });
-  });
-
-  it("serves maintenance mode for non-preflight requests only", async () => {
-    const env = createWorkerEnv({ MAINTENANCE_MODE: "true" });
-
-    const blocked = handleMaintenanceMode(
-      new Request("https://api.pharos.watch/api/stablecoins"),
-      env,
-    );
-    const preflight = handleMaintenanceMode(
-      new Request("https://api.pharos.watch/api/stablecoins", { method: "OPTIONS" }),
-      env,
-    );
-
-    expect(blocked?.status).toBe(503);
-    expect(blocked?.headers.get("Retry-After")).toBe("300");
+    const mEnv = createWorkerEnv({ MAINTENANCE_MODE: "true" });
+    const blocked = handleMaintenanceMode(new Request("https://api.pharos.watch/api/stablecoins"), mEnv);
+    expect([blocked?.status, blocked?.headers.get("Retry-After"), handleMaintenanceMode(new Request("https://api.pharos.watch/api/stablecoins", { method: "OPTIONS" }), mEnv)]).toEqual([503, "300", null]);
     await expect(blocked?.json()).resolves.toMatchObject({ error: "maintenance" });
-    expect(preflight).toBeNull();
-    for (const [value, on] of [["1", true], [" ON ", true], ["yes", true], ["false", false], ["", false]] as const) {
-      expect(handleMaintenanceMode(new Request("https://api.pharos.watch/api/stablecoins"), createWorkerEnv({ MAINTENANCE_MODE: value }))?.status ?? null).toBe(on ? 503 : null);
+    for (const [v, on] of [["1", true], [" ON ", true], ["yes", true], ["false", false], ["", false]] as const) {
+      expect(handleMaintenanceMode(new Request("https://api.pharos.watch/api/stablecoins"), createWorkerEnv({ MAINTENANCE_MODE: v }))?.status ?? null).toBe(on ? 503 : null);
     }
   });
 
   it.each([
-    ["denies site-api admin paths after a valid site-proxy credential",
-      "site-api.pharos.watch/api/api-keys?limit=1", "GET", true, 404],
-    ["keeps site-api path rejection ahead of method rejection",
-      "site-api.pharos.watch/api/feedback", "POST", true, 404],
-    ["returns 405 for non-GET requests to allowed site-api paths",
-      "site-api.pharos.watch/api/stablecoins", "POST", true, 405],
-    ["no longer admits the retired Telegram adoption mutation on the site-api lane",
-      "site-api.pharos.watch/api/telegram-adoption", "POST", true, 404],
-    ["rejects site-api requests without the site-proxy credential",
-      "site-api.pharos.watch/api/stablecoins", "GET", false, 401],
-    ["grants the site-api lane to allowed site-api GETs with the site-proxy secret",
-      "site-api.pharos.watch/api/stablecoins", "GET", true, null],
-    ["grants the site-api lane to allowed preview (*.workers.dev) GETs with the site-proxy secret",
-      "pharos-watch-preview.workers.dev/api/stablecoins", "GET", true, null],
-  ] as const)("%s", async (_title, hostAndPath, method, credential, status) => {
-    const result = await gate(new Request(`https://${hostAndPath}`, {
-      method,
-      headers: credential ? { "X-Pharos-Site-Proxy-Secret": "site-secret" } : undefined,
-    }));
-    if (status === null) expect(result.response).toBeNull();
-    else expect(result.response?.status).toBe(status);
-    if (status === 405) expect(result.response?.headers.get("Allow")).toBe("GET");
-    expect(result.requestLane).toBe("site-api");
-    expect(result.isSiteProxy).toBe(status === null);
+    ["denies site-api admin paths after a valid site-proxy credential", "site-api.pharos.watch/api/api-keys?limit=1", "GET", true, 404],
+    ["keeps site-api path rejection ahead of method rejection", "site-api.pharos.watch/api/feedback", "POST", true, 404],
+    ["returns 405 for non-GET requests to allowed site-api paths", "site-api.pharos.watch/api/stablecoins", "POST", true, 405],
+    ["no longer admits retired Telegram adoption mutation on site-api", "site-api.pharos.watch/api/telegram-adoption", "POST", true, 404],
+    ["rejects site-api requests without the site-proxy credential", "site-api.pharos.watch/api/stablecoins", "GET", false, 401],
+    ["grants site-api lane to allowed site-api GETs with secret", "site-api.pharos.watch/api/stablecoins", "GET", true, null],
+    ["grants site-api lane to allowed preview GETs with secret", "pharos-watch-preview.workers.dev/api/stablecoins", "GET", true, null],
+  ] as const)("%s", async (_t, hp, method, cred, status) => {
+    const r = await gate(new Request(`https://${hp}`, { method, headers: cred ? { "X-Pharos-Site-Proxy-Secret": "site-secret" } : undefined }));
+    expect([r.response?.status ?? null, r.requestLane, r.isSiteProxy]).toEqual([status, "site-api", status === null]);
+    if (status === 405) expect(r.response?.headers.get("Allow")).toBe("GET");
   });
 
-  it("authenticates protected public API requests and records usage", async () => {
+  it("authenticates protected public API requests, enforces monthly quota before minute limiter, and separates 503/401", async () => {
     apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: validKey });
     apiKeyMocks.checkApiKeyRateLimit.mockResolvedValueOnce(null);
     apiKeyMocks.recordApiKeyUsage.mockResolvedValueOnce(undefined);
-    const db = {} as D1Database;
-    const request = validApiKeyRequest();
-
-    const execCtx = { waitUntil: vi.fn(), passThroughOnException: () => {} } as unknown as ExecutionContext;
-    const result = await evaluateAccessGate(request, new URL(request.url), {
-      ...makeEnv(),
-      DB: db,
-      API_KEY_HASH_PEPPER: "pepper",
-    } as never, execCtx);
-
-    expect(result.response).toBeNull();
-    expect(result.apiKey).toBe(validKey);
-    expect(result.requestLane).toBe("public-api");
-    // The ExecutionContext is forwarded so the limiter can schedule its own
-    // bucket prune instead of parking it in module state for a later flush.
+    const db = {} as D1Database, execCtx = { waitUntil: vi.fn(), passThroughOnException: () => {} } as unknown as ExecutionContext;
+    const req = validApiKeyRequest();
+    const res = await evaluateAccessGate(req, new URL(req.url), { ...makeEnv(), DB: db, API_KEY_HASH_PEPPER: "pepper" } as never, execCtx);
+    expect(res.response).toBeNull();
+    expect(res.apiKey).toBe(validKey);
+    expect(res.requestLane).toBe("public-api");
     expect(apiKeyMocks.checkApiKeyRateLimit).toHaveBeenCalledWith(db, 7, 60, undefined, execCtx);
     expect(apiKeyMocks.recordApiKeyRateLimitDependencySuccess).toHaveBeenCalled();
     expect(apiKeyMocks.recordApiKeyUsage).toHaveBeenCalledWith(db, validKey, "/api/stablecoins");
-  });
 
-  it("returns the monthly quota 429 with the authenticated key before the per-minute limiter", async () => {
+    apiKeyMocks.checkApiKeyRateLimit.mockClear(); apiKeyMocks.recordApiKeyUsage.mockClear();
     apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: validKey });
-    const db = {} as D1Database;
-    const quotaResponse = jsonResponse(
-      { error: "Monthly request quota exceeded", reason: "monthly_quota_exceeded" },
-      { status: 429, retryAfterSec: 900, noStore: true },
-    );
-    apiKeyMocks.checkApiKeyMonthlyRequestQuota.mockResolvedValueOnce(quotaResponse);
-    const request = keyedRequest("ph_live_0123456789abcdef_abcdefghijklmnopqrstuvwxyzABCDEF");
-
-    const result = await gate(request, { ...makeEnv(), DB: db, API_KEY_HASH_PEPPER: "pepper" } as never);
-
-    expect(result.response).toBe(quotaResponse);
-    expect(result.apiKey).toBe(validKey);
+    const qRes = jsonResponse({ error: "Monthly request quota exceeded", reason: "monthly_quota_exceeded" }, { status: 429, retryAfterSec: 900, noStore: true });
+    apiKeyMocks.checkApiKeyMonthlyRequestQuota.mockResolvedValueOnce(qRes);
+    const qResult = await gate(keyedRequest("ph_live_0123456789abcdef_abcdefghijklmnopqrstuvwxyzABCDEF"), { ...makeEnv(), DB: db, API_KEY_HASH_PEPPER: "pepper" } as never);
+    expect(qResult.response).toBe(qRes);
+    expect(qResult.apiKey).toBe(validKey);
     expect(apiKeyMocks.checkApiKeyMonthlyRequestQuota).toHaveBeenCalledWith(db, validKey, undefined, false);
     expect(apiKeyMocks.checkApiKeyRateLimit).not.toHaveBeenCalled();
     expect(apiKeyMocks.recordApiKeyUsage).not.toHaveBeenCalled();
+
+    apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "unavailable" });
+    const unavail = await gate(new Request("https://api.pharos.watch/api/stablecoins"), { ...makeEnv(), DB: db } as never);
+    apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "invalid" });
+    const inv = await gate(keyedRequest("bad"), { ...makeEnv(), DB: db } as never);
+    expect([unavail.response?.status, Boolean(unavail.response?.headers.get("Retry-After")), inv.response?.status]).toEqual([503, true, 401]);
   });
 
-  it.each([["storage fails", false], ["circuit is open", true]])("uses the isolate-local limiter when the public GET rate-limit %s", async (_title, circuitOpen) => {
+  it.each([["storage fails", false], ["circuit is open", true]])("uses isolate-local limiter when public GET rate-limit %s", async (_t, open) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: validKey });
-    if (circuitOpen) apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
+    if (open) apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
     else apiKeyMocks.checkApiKeyRateLimit.mockRejectedValueOnce(new Error("d1 unavailable"));
     apiKeyMocks.checkIsolateLocalApiKeyRateLimit.mockReturnValueOnce(null);
     apiKeyMocks.recordApiKeyUsage.mockResolvedValueOnce(undefined);
-
     expect((await evaluateWithApiKeyDb(validApiKeyRequest())).response).toBeNull();
-    expect(apiKeyMocks.checkApiKeyRateLimit).toHaveBeenCalledTimes(circuitOpen ? 0 : 1);
-    if (!circuitOpen) expect(apiKeyMocks.recordApiKeyRateLimitDependencyFailure).toHaveBeenCalled();
+    expect(apiKeyMocks.checkApiKeyRateLimit).toHaveBeenCalledTimes(open ? 0 : 1);
+    if (!open) expect(apiKeyMocks.recordApiKeyRateLimitDependencyFailure).toHaveBeenCalled();
     expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).toHaveBeenCalledWith(7, 60);
     expect(parseWarnEvents(warn)).toContainEqual(expect.objectContaining({
-      route: "public-api-auth",
-      requestLane: "public-api",
-      ...(circuitOpen ? {
-        event: "api_key_rate_limit_circuit_open_fallback",
-        message: "API key rate-limit dependency circuit open; using isolate-local fallback limiter",
-      } : {
-        event: "api_key_rate_limit_dependency_unavailable_fallback",
-        message: "API key rate-limit dependency unavailable; using isolate-local fallback limiter",
-        metadata: expect.objectContaining({ consecutiveFailures: 1, circuitOpened: false }),
-      }),
+      route: "public-api-auth", requestLane: "public-api",
+      ...(open ? { event: "api_key_rate_limit_circuit_open_fallback", message: "API key rate-limit dependency circuit open; using isolate-local fallback limiter" }
+        : { event: "api_key_rate_limit_dependency_unavailable_fallback", message: "API key rate-limit dependency unavailable; using isolate-local fallback limiter", metadata: expect.objectContaining({ consecutiveFailures: 1, circuitOpened: false }) }),
     }));
     warn.mockRestore();
   });
 
   it.each([
-    ["donor keys while the circuit is open", "GET", { id: 9, tier: "donor", rateLimitPerMinute: 10 }, true],
-    ["self-serve keys while the circuit is open", "GET", { id: 9, tier: "self-serve", rateLimitPerMinute: 30 }, true],
-    ["non-cacheable requests while the circuit is open", "POST", {}, true],
-    ["non-cacheable requests when rate-limit storage fails", "POST", {}, false],
-  ])("fails closed for %s instead of degrading per isolate", async (_title, method, key, circuitOpen) => {
+    ["donor keys while circuit open", "GET", { id: 9, tier: "donor", rateLimitPerMinute: 10 }, true],
+    ["self-serve keys while circuit open", "GET", { id: 9, tier: "self-serve", rateLimitPerMinute: 30 }, true],
+    ["non-cacheable requests while circuit open", "POST", {}, true],
+    ["non-cacheable requests when storage fails", "POST", {}, false],
+  ])("fails closed for %s instead of degrading per isolate", async (_t, method, key, open) => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: { ...validKey, ...key } });
-    if (circuitOpen) apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
+    if (open) apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
     else apiKeyMocks.checkApiKeyRateLimit.mockRejectedValueOnce(new Error("d1 unavailable"));
-
-    const result = await evaluateWithApiKeyDb(validApiKeyRequest(method));
-
-    expect(result.response?.status).toBe(503);
-    expect(result.response?.headers.get("Retry-After")).toBe("60");
-    expect(apiKeyMocks.checkApiKeyRateLimit).toHaveBeenCalledTimes(circuitOpen ? 0 : 1);
+    const r = await evaluateWithApiKeyDb(validApiKeyRequest(method));
+    expect([r.response?.status, r.response?.headers.get("Retry-After")]).toEqual([503, "60"]);
+    expect(apiKeyMocks.checkApiKeyRateLimit).toHaveBeenCalledTimes(open ? 0 : 1);
     expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).not.toHaveBeenCalled();
     expect(apiKeyMocks.recordApiKeyUsage).not.toHaveBeenCalled();
-    if (circuitOpen) expect(parseWarnEvents(warn)).toContainEqual(expect.objectContaining({
-      event: "api_key_rate_limit_circuit_open_fail_closed",
-      message: "API key rate-limit dependency circuit open; failing closed",
-      route: "public-api-auth",
-      requestLane: "public-api",
-    }));
+    if (open) expect(parseWarnEvents(warn)).toContainEqual(expect.objectContaining({ event: "api_key_rate_limit_circuit_open_fail_closed", message: "API key rate-limit dependency circuit open; failing closed", route: "public-api-auth", requestLane: "public-api" }));
     warn.mockRestore();
   });
 
-  it("returns public API dependency errors distinctly from invalid keys", async () => {
-    apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "unavailable" });
-    const unavailableRequest = new Request("https://api.pharos.watch/api/stablecoins");
-
-    const unavailable = await gate(unavailableRequest, { ...makeEnv(), DB: {} as D1Database } as never);
-
-    apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "invalid" });
-    const invalidRequest = new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { "X-API-Key": "bad" },
-    });
-
-    const invalid = await gate(invalidRequest, { ...makeEnv(), DB: {} as D1Database } as never);
-
-    expect(unavailable.response?.status).toBe(503);
-    expect(unavailable.response?.headers.get("Retry-After")).toBeTruthy();
-    expect(invalid.response?.status).toBe(401);
-  });
-
-  it("accepts fresh cached API-key auth only for eligible public GETs", async () => {
+  it("handles fast cached public read gate, isolate limiter, monthly memo, and open-circuit quota", async () => {
     apiKeyMocks.authenticateApiKeyFromFreshCache.mockResolvedValueOnce({ kind: "valid", key: validKey });
-    const request = validApiKeyRequest();
+    const req = validApiKeyRequest(), env = { ...makeEnv(), API_KEY_HASH_PEPPER: "pepper" } as never;
+    const acc = await evaluateCachedPublicApiReadFastGate(req, new URL(req.url), env);
+    const adm = new Request("https://ops-api.pharos.watch/api/stablecoins", { headers: { "X-API-Key": "pharos_test_valid" } });
+    expect(acc?.apiKey).toBe(validKey);
+    expect(acc?.requestLane).toBe("public-api");
+    expect(await evaluateCachedPublicApiReadFastGate(adm, new URL(adm.url), env)).toBeNull();
 
-    const accepted = await evaluateCachedPublicApiReadFastGate(request, new URL(request.url), { ...makeEnv(), API_KEY_HASH_PEPPER: "pepper" } as never);
-
-    const adminRequest = new Request("https://ops-api.pharos.watch/api/stablecoins", {
-      headers: { "X-API-Key": "pharos_test_valid" },
-    });
-    const bypassed = await evaluateCachedPublicApiReadFastGate(adminRequest, new URL(adminRequest.url), { ...makeEnv(), API_KEY_HASH_PEPPER: "pepper" } as never);
-
-    expect(accepted?.apiKey).toBe(validKey);
-    expect(accepted?.requestLane).toBe("public-api");
-    expect(bypassed).toBeNull();
-  });
-
-  it("applies the isolate-local limiter to cached public reads", () => {
-    const rateLimitResponse = new Response("limited", { status: 429 });
-    apiKeyMocks.checkIsolateLocalApiKeyRateLimit.mockReturnValueOnce(rateLimitResponse);
-
-    expect(checkCachedPublicApiReadFastRateLimit(validKey as never)).toBe(rateLimitResponse);
+    const rl = new Response("limited", { status: 429 });
+    apiKeyMocks.checkIsolateLocalApiKeyRateLimit.mockReturnValueOnce(rl);
+    expect(checkCachedPublicApiReadFastRateLimit(validKey as never)).toBe(rl);
     expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).toHaveBeenCalledWith(7, 60);
-  });
 
-  it("honours a fresh over-quota monthly memo before the isolate-local limiter on cached public reads", () => {
-    const quotaResponse = new Response("quota exceeded", { status: 429 });
-    apiKeyMocks.checkCachedApiKeyMonthlyRequestQuota.mockReturnValueOnce(quotaResponse);
-
-    expect(checkCachedPublicApiReadFastRateLimit(validKey as never)).toBe(quotaResponse);
+    apiKeyMocks.checkIsolateLocalApiKeyRateLimit.mockClear();
+    const q = new Response("quota exceeded", { status: 429 });
+    apiKeyMocks.checkCachedApiKeyMonthlyRequestQuota.mockReturnValueOnce(q);
+    expect(checkCachedPublicApiReadFastRateLimit(validKey as never)).toBe(q);
     expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).not.toHaveBeenCalled();
-  });
 
-  it("keeps the key's own quota for cached public reads while the API-key rate-limit circuit is open", () => {
     apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
     apiKeyMocks.checkIsolateLocalApiKeyRateLimit.mockReturnValueOnce(null);
-
     expect(checkCachedPublicApiReadFastRateLimit({ ...validKey, rateLimitPerMinute: 180 } as never)).toBeNull();
     expect(apiKeyMocks.resolveIsolateFallbackApiKeyRateLimit).toHaveBeenCalledWith(180);
     expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).toHaveBeenCalledWith(7, 180);
   });
 
-  it.each(["exceeded", "throws", "missing"])("limits anonymous OG image reads per client network and never fails closed on %s", async (mode) => {
-    const env = makeEnv();
-    const limit = vi.fn().mockResolvedValue({ success: true });
+  it.each(["exceeded", "throws", "missing"])("limits anonymous OG image reads fail-open on %s", async (mode) => {
+    const env = makeEnv(), limit = vi.fn().mockResolvedValue({ success: true });
     if (mode === "exceeded") limit.mockResolvedValueOnce({ success: false });
     if (mode === "throws") limit.mockRejectedValueOnce(new Error("unavailable"));
     if (mode !== "missing") env.OG_IMAGE_RATE_LIMIT = { limit };
-    const request = new Request("https://api.pharos.watch/api/og/stablecoin/usdc-usd-coin", {
-      headers: { "CF-Connecting-IP": "192.0.2.7" },
-    });
-
-    const result = await gate(request, env);
-
-    if (mode === "exceeded") {
-      expect(result.response?.status).toBe(429);
-      expect(result.response?.headers.get("Cache-Control")).toBe("no-store");
-    } else {
-      expect(result.response).toBeNull();
-    }
+    const r = await gate(new Request("https://api.pharos.watch/api/og/stablecoin/usdc-usd-coin", { headers: { "CF-Connecting-IP": "192.0.2.7" } }), env);
+    expect(mode === "exceeded" ? [r.response?.status, r.response?.headers.get("Cache-Control")] : r.response).toEqual(mode === "exceeded" ? [429, "no-store"] : null);
     if (mode !== "missing") expect(limit).toHaveBeenCalledWith({ key: "192.0.2.7" });
     expect(apiKeyMocks.authenticateApiKey).not.toHaveBeenCalled();
   });
 
-  it.each(["ops-api.pharos.watch", "x.workers.dev", "other.example"])("applies the OG and badge limiters on host %s", async (host) => {
-    const env = makeEnv();
-    env.OG_IMAGE_RATE_LIMIT = { limit: vi.fn().mockResolvedValue({ success: false }) };
-    for (const path of ["og/stablecoin/usdc-usd-coin", "badge/usdc-circle.svg"]) {
-      const request = new Request(`https://${host}/api/${path}`);
-      expect((await gate(request, env)).response?.headers.get("Retry-After")).toBe("60");
+  it("applies OG/badge limiters across hosts, skips site-api/POST, and keys forwarded IPs only behind valid secret", async () => {
+    for (const host of ["ops-api.pharos.watch", "x.workers.dev", "other.example"]) {
+      const env = makeEnv(); env.OG_IMAGE_RATE_LIMIT = { limit: vi.fn().mockResolvedValue({ success: false }) };
+      for (const path of ["og/stablecoin/usdc-usd-coin", "badge/usdc-circle.svg"]) expect((await gate(new Request(`https://${host}/api/${path}`), env)).response?.headers.get("Retry-After")).toBe("60");
     }
-  });
-
-  it("does not apply the OG image limiter to the site-api lane or other methods", async () => {
-    const env = makeEnv();
-    const limit = vi.fn().mockResolvedValue({ success: true });
-    env.OG_IMAGE_RATE_LIMIT = { limit };
-    for (const request of [
-      new Request("https://api.pharos.watch/api/og/stablecoin/usdc-usd-coin", {
-        method: "POST", headers: { "CF-Connecting-IP": "192.0.2.7" },
-      }),
-      new Request("https://site-api.pharos.watch/api/og/stablecoin/usdc-usd-coin", {
-        headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" },
-      }),
-    ]) {
-      await gate(request, env);
-    }
-    expect(limit).not.toHaveBeenCalled();
-  });
-
-  it("keys the OG limiter on a forwarded client network only behind a valid proxy secret", async () => {
     const env = { ...makeEnv(), SITE_API_SHARED_SECRET_PREVIOUS: "old-site-secret" };
     const limit = vi.fn().mockResolvedValue({ success: true });
     env.OG_IMAGE_RATE_LIMIT = { limit };
+    for (const req of [
+      new Request("https://api.pharos.watch/api/og/stablecoin/usdc-usd-coin", { method: "POST", headers: { "CF-Connecting-IP": "192.0.2.7" } }),
+      new Request("https://site-api.pharos.watch/api/og/stablecoin/usdc-usd-coin", { headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" } }),
+    ]) await gate(req, env);
+    expect(limit).not.toHaveBeenCalled();
+
     for (const secret of ["site-secret", "old-site-secret", "wrong", undefined]) {
-      const request = new Request("https://api.pharos.watch/api/og/scorecard/usdc-circle", { headers: {
-        "CF-Connecting-IP": "192.0.2.7", "X-Pharos-Client-IP": "2001:db8:1:2::abcd",
-        ...(secret ? { "X-Pharos-Site-Proxy-Secret": secret } : {}),
-      } });
-      expect((await gate(request, env)).response).toBeNull();
+      const req = new Request("https://api.pharos.watch/api/og/scorecard/usdc-circle", { headers: { "CF-Connecting-IP": "192.0.2.7", "X-Pharos-Client-IP": "2001:db8:1:2::abcd", ...(secret ? { "X-Pharos-Site-Proxy-Secret": secret } : {}) } });
+      expect((await gate(req, env)).response).toBeNull();
     }
-    expect(limit.mock.calls.map(([input]) => input.key)).toEqual(["2001:db8:1:2::/64", "2001:db8:1:2::/64", "192.0.2.7", "192.0.2.7"]);
+    expect(limit.mock.calls.map(([i]) => i.key)).toEqual(["2001:db8:1:2::/64", "2001:db8:1:2::/64", "192.0.2.7", "192.0.2.7"]);
   });
 
   describe("plan entitlement gating", () => {
-    const PAID_PLANS = ["commercial", "institutional"] as const;
+    const PAID = ["commercial", "institutional"] as const;
 
     it.each([
-      ["NULL-plan standard key at 120/min", { tier: "standard", plan: null, rateLimitPerMinute: 120, trafficClass: "external" }, 403],
-      ["NULL-plan standard key at 600/min", { tier: "standard", plan: null, rateLimitPerMinute: 600, trafficClass: "external" }, 403],
-      ["free_partner key", { tier: "standard", plan: "free_partner", rateLimitPerMinute: 60, trafficClass: "external" }, 403],
-      ["donor key", { tier: "donor", plan: null, rateLimitPerMinute: 10, trafficClass: "external" }, 403],
-      ["self-serve key", { tier: "self-serve", plan: null, rateLimitPerMinute: 30, trafficClass: "external" }, 403],
-      ["commercial key", { tier: "standard", plan: "commercial", rateLimitPerMinute: 120, trafficClass: "external" }, 200],
-      ["institutional key", { tier: "standard", plan: "institutional", rateLimitPerMinute: 600, trafficClass: "external" }, 200],
-      ["first-party site key with NULL plan", { tier: "standard", plan: null, rateLimitPerMinute: 60, trafficClass: "site" }, 200],
-    ] as const)("evaluates paid endpoint entitlement for %s", async (_label, keyPatch, expectedStatus) => {
-      endpointRequiredPlansMock.mockReturnValue(PAID_PLANS);
-      const key = { ...validKey, ...keyPatch };
+      ["NULL-plan 120/min", { tier: "standard", plan: null, rateLimitPerMinute: 120, trafficClass: "external" }, 403],
+      ["NULL-plan 600/min", { tier: "standard", plan: null, rateLimitPerMinute: 600, trafficClass: "external" }, 403],
+      ["free_partner", { tier: "standard", plan: "free_partner", rateLimitPerMinute: 60, trafficClass: "external" }, 403],
+      ["donor", { tier: "donor", plan: null, rateLimitPerMinute: 10, trafficClass: "external" }, 403],
+      ["self-serve", { tier: "self-serve", plan: null, rateLimitPerMinute: 30, trafficClass: "external" }, 403],
+      ["commercial", { tier: "standard", plan: "commercial", rateLimitPerMinute: 120, trafficClass: "external" }, 200],
+      ["institutional", { tier: "standard", plan: "institutional", rateLimitPerMinute: 600, trafficClass: "external" }, 200],
+      ["first-party site", { tier: "standard", plan: null, rateLimitPerMinute: 60, trafficClass: "site" }, 200],
+    ] as const)("evaluates paid endpoint entitlement for %s", async (_l, patch, expected) => {
+      endpointRequiredPlansMock.mockReturnValue(PAID);
+      const key = { ...validKey, ...patch };
       apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key });
       apiKeyMocks.checkApiKeyRateLimit.mockResolvedValueOnce(null);
       apiKeyMocks.recordApiKeyUsage.mockResolvedValueOnce(undefined);
-      const request = keyedRequest("pharos_test_valid");
-
-      const result = await evaluateWithApiKeyDb(request);
-
+      const r = await evaluateWithApiKeyDb(keyedRequest("pharos_test_valid"));
       expect(apiKeyMocks.checkApiKeyRateLimit).toHaveBeenCalledOnce();
-      expect(result.apiKey).toBe(key);
-      if (expectedStatus === 403) {
-        expect(result.response?.status).toBe(403);
-        expect(result.response?.headers.get("Cache-Control")).toBe("no-store");
-        await expect(result.response?.json()).resolves.toEqual({
-          error: "This endpoint requires a commercial or institutional API key",
-          reason: "plan_upgrade_required",
-          requiredPlans: ["commercial", "institutional"],
-          upgradeUrl: "https://pharos.watch/api/#partner-access",
-        });
+      expect(r.apiKey).toBe(key);
+      if (expected === 403) {
+        expect([r.response?.status, r.response?.headers.get("Cache-Control")]).toEqual([403, "no-store"]);
+        await expect(r.response?.json()).resolves.toEqual({ error: "This endpoint requires a commercial or institutional API key", reason: "plan_upgrade_required", requiredPlans: ["commercial", "institutional"], upgradeUrl: "https://pharos.watch/api/#partner-access" });
         expect(apiKeyMocks.recordApiKeyUsage).not.toHaveBeenCalled();
       } else {
-        expect(result.response).toBeNull();
+        expect(r.response).toBeNull();
         expect(apiKeyMocks.recordApiKeyUsage).toHaveBeenCalledOnce();
       }
     });
 
-    it("enforces the per-minute rate limiter before entitlement 403", async () => {
-      endpointRequiredPlansMock.mockReturnValue(PAID_PLANS);
-      const key = { ...validKey, plan: "free_partner" };
-      const rateLimit429 = new Response(JSON.stringify({ error: "Rate limit exceeded" }), { status: 429 });
-      apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key });
-      apiKeyMocks.checkApiKeyRateLimit.mockResolvedValueOnce(rateLimit429);
-      const request = keyedRequest("pharos_test_valid");
-
-      const result = await evaluateWithApiKeyDb(request);
-
-      expect(result.response).toBe(rateLimit429);
+    it("enforces minute limiter before 403, falls through fast gate when unentitled, and serves badge refusal SVG", async () => {
+      endpointRequiredPlansMock.mockReturnValue(PAID);
+      const rl429 = new Response(JSON.stringify({ error: "Rate limit exceeded" }), { status: 429 });
+      apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: { ...validKey, plan: "free_partner" } });
+      apiKeyMocks.checkApiKeyRateLimit.mockResolvedValueOnce(rl429);
+      expect((await evaluateWithApiKeyDb(keyedRequest("pharos_test_valid"))).response).toBe(rl429);
       expect(apiKeyMocks.recordApiKeyUsage).not.toHaveBeenCalled();
-    });
 
-    it("falls through to the slow path from the cache-hit fast gate when a key is not entitled", async () => {
-      endpointRequiredPlansMock.mockReturnValue(PAID_PLANS);
-      const request = keyedRequest("pharos_test_valid");
-      const env = { ...makeEnv(), API_KEY_HASH_PEPPER: "pepper" } as never;
-
+      const req = keyedRequest("pharos_test_valid"), env = { ...makeEnv(), API_KEY_HASH_PEPPER: "pepper" } as never;
       for (const plan of [null, "free_partner"] as const) {
-        apiKeyMocks.authenticateApiKeyFromFreshCache.mockResolvedValueOnce({
-          kind: "valid",
-          key: { ...validKey, plan, rateLimitPerMinute: 120 },
-        });
-        expect(await evaluateCachedPublicApiReadFastGate(request, new URL(request.url), env)).toBeNull();
+        apiKeyMocks.authenticateApiKeyFromFreshCache.mockResolvedValueOnce({ kind: "valid", key: { ...validKey, plan, rateLimitPerMinute: 120 } });
+        expect(await evaluateCachedPublicApiReadFastGate(req, new URL(req.url), env)).toBeNull();
       }
-
       const entitled = { ...validKey, plan: "commercial", rateLimitPerMinute: 120 };
       apiKeyMocks.authenticateApiKeyFromFreshCache.mockResolvedValueOnce({ kind: "valid", key: entitled });
-      const fastResult = await evaluateCachedPublicApiReadFastGate(request, new URL(request.url), env);
-      expect(fastResult?.apiKey).toBe(entitled);
-      expect(fastResult?.response).toBeNull();
-    });
+      const fast = await evaluateCachedPublicApiReadFastGate(req, new URL(req.url), env);
+      expect(fast?.apiKey).toBe(entitled);
+      expect(fast?.response).toBeNull();
 
-    it("limits anonymous /api/badge/ misses fail-open and returns an Unavailable SVG on refusal", async () => {
-      const env = makeEnv();
-      const limit = vi.fn().mockResolvedValue({ success: false });
-      env.OG_IMAGE_RATE_LIMIT = { limit };
-      const req = new Request("https://api.pharos.watch/api/badge/usdc-circle.svg?style=flat", {
-        headers: { "CF-Connecting-IP": "192.0.2.9" },
-      });
-      const refused = await gate(req, env);
-      expect(refused.response?.status).toBe(200);
-      expect(refused.response?.headers.get("Content-Type")).toBe("image/svg+xml; charset=utf-8");
-      expect(refused.response?.headers.get("Cache-Control")).toBe("no-store");
-      expect(refused.response?.headers.get("Retry-After")).toBe("60");
-      expect(refused.response?.headers.get("X-Badge-Reason")).toBe("rate-limited");
+      const bEnv = makeEnv(), limit = vi.fn().mockResolvedValue({ success: false });
+      bEnv.OG_IMAGE_RATE_LIMIT = { limit };
+      const bReq = new Request("https://api.pharos.watch/api/badge/usdc-circle.svg?style=flat", { headers: { "CF-Connecting-IP": "192.0.2.9" } });
+      const refused = await gate(bReq, bEnv);
+      expect([refused.response?.status, refused.response?.headers.get("Content-Type"), refused.response?.headers.get("Cache-Control"), refused.response?.headers.get("Retry-After"), refused.response?.headers.get("X-Badge-Reason")])
+        .toEqual([200, "image/svg+xml; charset=utf-8", "no-store", "60", "rate-limited"]);
       const svg = await refused.response?.text();
-      expect(svg).toContain("Unavailable");
-      expect(svg).toContain("USDC");
-
-      // An OG image outage in the same isolate must not swallow the badge route's own log line.
+      expect(svg).toContain("Unavailable"); expect(svg).toContain("USDC");
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       limit.mockRejectedValue(new Error("binding offline"));
-      await gate(new Request("https://api.pharos.watch/api/og/stablecoin/usdc-usd-coin"), env);
-      for (let read = 0; read < 2; read += 1) expect((await gate(req, env)).response).toBeNull();
-      expect(parseWarnEvents(warn).filter((event) => event.route === "public-api-badge")).toHaveLength(1);
+      await gate(new Request("https://api.pharos.watch/api/og/stablecoin/usdc-usd-coin"), bEnv);
+      for (let i = 0; i < 2; i++) expect((await gate(bReq, bEnv)).response).toBeNull();
+      expect(parseWarnEvents(warn).filter((e) => e.route === "public-api-badge")).toHaveLength(1);
+    });
+
+    it("rate-limits keyed POST /api/mcp before body peek and exempts only single-object handshakes", async () => {
+      const rpc = (method: string, params?: unknown) => JSON.stringify({ jsonrpc: "2.0", id: 1, method, ...(params ? { params } : {}) });
+      const evalMcp = async (body: string, h: Record<string, string> = {}, rl: Response | null = null, keyValid = true) => {
+        apiKeyMocks.authenticateApiKey.mockResolvedValueOnce(keyValid ? { kind: "valid", key: validKey } : { kind: "invalid" });
+        if (keyValid) apiKeyMocks.checkApiKeyRateLimit.mockResolvedValueOnce(rl);
+        apiKeyMocks.checkApiKeyMonthlyRequestQuota.mockClear(); apiKeyMocks.recordApiKeyUsage.mockClear();
+        return evaluateWithApiKeyDb(new Request("https://api.pharos.watch/api/mcp", { method: "POST", headers: { "Content-Type": "application/json", "X-API-Key": "pharos_test_valid", ...h }, body }));
+      };
+      for (const m of ["initialize", "ping", "tools/list", "resources/list", "resources/templates/list", "notifications/initialized", "notifications/cancelled"]) {
+        const r = await evalMcp(rpc(m));
+        expect([r.response, r.billable, apiKeyMocks.checkApiKeyMonthlyRequestQuota.mock.calls.length, apiKeyMocks.recordApiKeyUsage.mock.calls.length]).toEqual([null, false, 0, 0]);
+      }
+      const rl429 = new Response("{}", { status: 429 });
+      expect((await evalMcp(rpc("initialize"), {}, rl429)).response).toBe(rl429);
+      expect((await evalMcp(rpc("initialize"), {}, null, false)).response?.status).toBe(401);
+      for (const [body, h] of [
+        [`[${rpc("initialize")},${rpc("tools/call", { name: "get_safety_grades" })}]`, {}],
+        [rpc("initialize", { pad: "x".repeat(17 * 1024) }), {}], ["{bad", {}],
+        [rpc("initialize"), { "Mcp-Method": "tools/call" }],
+        [rpc("tools/call", { name: "get_safety_grades" }), {}],
+        [rpc("resources/read", { uri: "urn:pharos:dataset:safety-grades" }), {}],
+      ] as const) {
+        const r = await evalMcp(body, h);
+        expect([r.response, r.billable, apiKeyMocks.checkApiKeyMonthlyRequestQuota.mock.calls.length, apiKeyMocks.recordApiKeyUsage.mock.calls.length]).toEqual([null, true, 1, 1]);
+      }
     });
   });
 });

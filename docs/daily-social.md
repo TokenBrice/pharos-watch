@@ -32,7 +32,7 @@ The snapshot freezes local edition date, scheduled time, captured/current-source
 
 `publish` writes `daily-social:YYYY-MM-DD:SHA256.png`, verifies byte readback, then commits `daily-social:YYYY-MM-DD.json` containing the snapshot, checksum and deterministic tweet/alt text. The dated manifest is never replaced. Content-addressed images let a later retry recover from a pre-manifest failure without overwriting an earlier image. KV editions are retained; no automatic deletion is introduced.
 
-The Pages route `functions/social-posts/[[path]].ts` serves `GET`/`HEAD` at `/social-posts/YYYY-MM-DD.json` and `.png`. It loads the validated manifest before resolving a PNG key, verifies image signature and checksum, bounds reads to 32 KiB JSON and 5 MiB PNG, and returns immutable success responses. Missing, malformed and mismatched artifacts are never cached.
+`functions/social-posts/[[path]].ts` serves `GET`/`HEAD` at `/social-posts/YYYY-MM-DD.{json,png}`, checking `caches.default` first and caching verified responses via `waitUntil` with SHA-256 `ETag`/`304`. On miss it validates the manifest before resolving a PNG key, verifies signature/checksum, caps reads at 32 KiB JSON / 5 MiB PNG, and returns immutable success responses. Missing, malformed, or mismatched artifacts are never cached.
 
 ## Delivery
 

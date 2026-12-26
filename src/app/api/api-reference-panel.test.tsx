@@ -18,6 +18,7 @@ import {
 import { API_BREAKING_CHANGE_NOTICE_DAYS } from "@shared/lib/public-api-contract";
 import { ApiReferencePanel } from "./api-reference-panel";
 import { ApiBadgeSection } from "./api-landing-sections";
+import { ApiPreviewTabs } from "./api-preview-tabs";
 
 // Scrollspy behavior is independent of the server-rendered auth guidance.
 vi.mock("@/components/api-reference/api-reference-layout", () => ({
@@ -25,13 +26,17 @@ vi.mock("@/components/api-reference/api-reference-layout", () => ({
 }));
 
 it("gives both API badge examples USDC-specific alt text and renders dark/light flat and card previews", () => {
-  const { container } = render(<ApiBadgeSection badge={{ symbol: "USDC", name: "USD Coin", grade: "A+", score: 88, asOfDate: "7 Nov 2026", logoDataUri: "data:image/svg+xml;base64,PHN2Zy8+" }} asOfDate="2026-11-07" />);
+  const badge = { symbol: "USDC", name: "USD Coin", grade: "A+", score: 88, asOfDate: "7 Nov 2026", logoDataUri: "data:image/svg+xml;base64,PHN2Zy8+" };
+  const { container } = render(<ApiBadgeSection badge={badge} asOfDate="2026-11-07" />);
   const [markdown, html] = [...container.querySelectorAll("pre")].map((snippet) => snippet.textContent);
   expect(markdown).toContain("[![USDC Safety Score on Pharos](");
   expect(html).toContain('alt="USDC Safety Score on Pharos"');
   const imgs = [...container.querySelectorAll("img")];
   expect(imgs.map((i) => i.alt)).toEqual(["Flat dark", "Flat light", "Card dark", "Card light"].map((p) => `${p} Safety Score badge for USDC`));
   expect(decodeURIComponent(imgs[2].src)).toMatch(/7 Nov 2026.*data:image\/svg\+xml;base64,PHN2Zy8\+/);
+  const { container: tabs } = render(<ApiPreviewTabs examples={{ asOfDate: "2026-11-07", riskGateResponse: "{}", complianceResponse: "{}", badge }} />);
+  const controls = [...tabs.querySelectorAll('[role="tab"]')].map((el) => el.getAttribute("aria-controls")!);
+  expect(controls.map((id) => tabs.querySelector(`#${id}`)?.hasAttribute("hidden"))).toEqual([false, true, true]);
 });
 
 describe("API reference authentication guidance", () => {

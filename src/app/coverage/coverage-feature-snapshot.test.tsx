@@ -17,15 +17,19 @@ const mechanismRows = () => [
   { key: "score-nr", label: "NR", count: 1 },
 ];
 
+const featureOf = (key: string) => COVERAGE_FEATURES.find((f) => f.key === key)!;
+const baseRow = {
+  coin: makeStablecoinMeta(), marketCapUsd: 100, hasPegCoverage: true,
+  safetyScore: null, safetyRatingStatus: "not-rated" as const, dexCoverageClass: null,
+  hasYieldCoverage: false, flowCoverageStatus: null,
+};
+
 describe("CoverageFeatureSnapshotRow", () => {
   it("renders a pipeline gap as unavailable, never NR or an ordinary missing safety row", () => {
     const row = buildCoverageRow({
-      coin: makeStablecoinMeta(), marketCapUsd: 100, hasPegCoverage: true,
-      safetyScore: null, safetyRatingStatus: "pipeline-gap",
-      safetyReasonCodes: ["single-pillar-pipeline-gap"],
-      dexCoverageClass: null, hasYieldCoverage: false, flowCoverageStatus: null,
+      ...baseRow, safetyRatingStatus: "pipeline-gap", safetyReasonCodes: ["single-pillar-pipeline-gap"],
     });
-    const feature = COVERAGE_FEATURES.find((entry) => entry.key === "safety")!;
+    const feature = featureOf("safety");
     const { container } = render(<CoverageFeatureSnapshotRow summary={buildCoverageFeatureSummary(feature, [row])} />);
     expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Safety Score coverage: data n/a 1");
     expect(container.textContent).toContain("n/a 1");
@@ -35,15 +39,13 @@ describe("CoverageFeatureSnapshotRow", () => {
 
   it("excludes intentionally ungraded tokenized funds from the Safety denominator and stacked bar", () => {
     const rated = buildCoverageRow({
-      coin: makeStablecoinMeta({ id: "usdc-circle" }), marketCapUsd: 200, hasPegCoverage: true,
-      safetyScore: 85, safetyRatingStatus: "rated", dexCoverageClass: null, hasYieldCoverage: false, flowCoverageStatus: null,
+      ...baseRow, coin: makeStablecoinMeta({ id: "usdc-circle" }), marketCapUsd: 200, safetyScore: 85, safetyRatingStatus: "rated",
     });
     const fund = buildCoverageRow({
-      coin: { ...makeStablecoinMeta({ id: "buidl-blackrock" }), listingClass: "tokenized-fund" },
-      marketCapUsd: 800, hasPegCoverage: true, safetyScore: null, safetyRatingStatus: "not-rated",
-      safetyReasonCodes: ["tokenized-fund-not-graded"], dexCoverageClass: null, hasYieldCoverage: false, flowCoverageStatus: null,
+      ...baseRow, coin: { ...makeStablecoinMeta({ id: "buidl-blackrock" }), listingClass: "tokenized-fund" },
+      marketCapUsd: 800, safetyReasonCodes: ["tokenized-fund-not-graded"],
     });
-    const feature = COVERAGE_FEATURES.find((entry) => entry.key === "safety")!;
+    const feature = featureOf("safety");
     const summary = buildCoverageFeatureSummary(feature, [rated, fund]);
     const { container } = render(<CoverageFeatureSnapshotRow summary={summary} />);
     expect(summary).toMatchObject({ availableCount: 1, totalCount: 1, coveragePct: 100 });
@@ -54,7 +56,7 @@ describe("CoverageFeatureSnapshotRow", () => {
 
   it("uses only mint-authority route buckets for stacked-bar semantics", () => {
     const summary: CoverageFeatureSummary = {
-      feature: COVERAGE_FEATURES.find((feature) => feature.key === "mintAuthority")!,
+      feature: featureOf("mintAuthority"),
       availableCount: 1,
       totalCount: 2,
       coveragePct: 50,
@@ -84,7 +86,7 @@ describe("CoverageFeatureSnapshotRow", () => {
 
   it("stacks legacy DEX rows in their own bucket and counts only true gaps as not covered", () => {
     const summary: CoverageFeatureSummary = {
-      feature: COVERAGE_FEATURES.find((feature) => feature.key === "dex")!,
+      feature: featureOf("dex"),
       availableCount: 3,
       totalCount: 4,
       coveragePct: 75,
@@ -119,7 +121,7 @@ describe("CoverageFeatureSnapshotRow", () => {
 
   it("renders Data n/a instead of 0% when the whole feature is unavailable", () => {
     const summary: CoverageFeatureSummary = {
-      feature: COVERAGE_FEATURES.find((feature) => feature.key === "yield")!,
+      feature: featureOf("yield"),
       availableCount: 0,
       totalCount: 0,
       coveragePct: null,
@@ -142,73 +144,33 @@ describe("CoverageFeatureSnapshotRow", () => {
   });
 
   it("reconciles the price depth bar with the narrowed denominator", () => {
-    const base = {
-      coin: makeStablecoinMeta(), marketCapUsd: 100, hasPegCoverage: true,
-      safetyScore: null, safetyRatingStatus: "not-rated" as const, dexCoverageClass: null,
-      hasYieldCoverage: false, flowCoverageStatus: null,
-    };
-    const navFlags = { ...makeStablecoinMeta().flags, navToken: true };
-    const feature = COVERAGE_FEATURES.find((entry) => entry.key === "price")!;
+    const feature = featureOf("price");
     const summary = buildCoverageFeatureSummary(feature, [
-      buildCoverageRow({ ...base, consensusSources: ["a", "b", "c"] }),
-      buildCoverageRow({ ...base, coin: makeStablecoinMeta({ id: "unknown-depth" }) }),
-      buildCoverageRow({
-        ...base,
-        coin: makeStablecoinMeta({ id: "nav-only", flags: navFlags }),
-        hasPegCoverage: false,
-      }),
-      buildCoverageRow({ ...base, coin: makeStablecoinMeta({ id: "unpriced" }), currentPriceUnavailable: true }),
+      ...[0, 1, 2, 4, 5].map((n) => buildCoverageRow({ ...baseRow, pegQuote: { consensusSources: [..."abcde"].slice(0, n) } })),
+      buildCoverageRow(baseRow),
+      buildCoverageRow({ ...baseRow, coin: makeStablecoinMeta({ flags: { ...baseRow.coin.flags, navToken: true } }) }),
+      buildCoverageRow({ ...baseRow, pegQuote: { currentPriceUnavailable: true } }),
+      buildCoverageRow({ ...baseRow, dataAvailability: { price: false } }),
     ]);
-    const { container } = render(<CoverageFeatureSnapshotRow summary={summary} />);
-
-    const bar = screen.getByRole("img");
-    // The denominator admits the known-depth tracked row and the uncovered row;
-    // price-only and unknown-depth rows stay outside it.
-    expect(summary.totalCount).toBe(2);
-    expect(bar.getAttribute("aria-label")).toContain("not covered 1");
-    expect(bar.getAttribute("aria-label")).not.toContain("price-only");
-    expect(container.textContent).not.toContain("tracked 2");
-  });
-
-  it("qualifies the price cap share when the denominator excludes active rows", () => {
-    const base = {
-      coin: makeStablecoinMeta(), marketCapUsd: 100, hasPegCoverage: true,
-      safetyScore: null, safetyRatingStatus: "not-rated" as const, dexCoverageClass: null,
-      hasYieldCoverage: false, flowCoverageStatus: null,
-    };
-    const feature = COVERAGE_FEATURES.find((entry) => entry.key === "price")!;
-    const summary = buildCoverageFeatureSummary(feature, [
-      buildCoverageRow({ ...base, consensusSources: ["a", "b", "c"] }),
-      buildCoverageRow({
-        ...base,
-        coin: makeStablecoinMeta({
-          id: "nav-only",
-          flags: { ...makeStablecoinMeta().flags, navToken: true },
-        }),
-        marketCapUsd: 900,
-        hasPegCoverage: false,
-      }),
-    ]);
-    render(<CoverageFeatureSnapshotRow summary={summary} />);
-
+    const { container } = render(<CoverageFeatureSnapshotRow summary={summary} priceDepth={{
+      atLeastTwoCount: 3, atLeastTwoMcapPct: 50, agreementCount: 1, agreementObservedCount: 4,
+    }} />);
+    expect(summary.totalCount).toBe(6);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
+      "Price & Depeg coverage: 5+ sources: 1, 3–4 sources: 1, 2 sources: 1, 1 source: 1, 0 sources: 1, Missing: 1, data n/a: 1",
+    );
+    expect(container.querySelectorAll(".pharos-chart-legend-chip")).toHaveLength(7);
+    expect(container.textContent).toContain("≥2 observed sources 3/6 · 50.0% known cap");
+    expect(container.textContent).toContain("≥2 families agree 1/4 with agreement data");
     expect(screen.getByText("of known cap")).toBeTruthy();
   });
 
   it("renders an empty price denominator as n/a rather than a data outage", () => {
-    const feature = COVERAGE_FEATURES.find((entry) => entry.key === "price")!;
+    const feature = featureOf("price");
     const summary = buildCoverageFeatureSummary(feature, [
       buildCoverageRow({
-        coin: makeStablecoinMeta({
-          id: "nav-only",
-          flags: { ...makeStablecoinMeta().flags, navToken: true },
-        }),
-        marketCapUsd: 100,
-        hasPegCoverage: false,
-        safetyScore: null,
-        safetyRatingStatus: "not-rated",
-        dexCoverageClass: null,
-        hasYieldCoverage: false,
-        flowCoverageStatus: null,
+        ...baseRow, hasPegCoverage: false,
+        coin: makeStablecoinMeta({ id: "nav-only", flags: { ...baseRow.coin.flags, navToken: true } }),
       }),
     ]);
     expect(summary.coveragePct).toBeNull();
@@ -219,11 +181,8 @@ describe("CoverageFeatureSnapshotRow", () => {
   });
 
   it("labels observed-only snapshot ratios as known cap", () => {
-    const feature = COVERAGE_FEATURES.find((entry) => entry.key === "yield")!;
-    const base = buildCoverageRow({
-      coin: makeStablecoinMeta(), marketCapUsd: 100, hasPegCoverage: true,
-      safetyScore: null, safetyRatingStatus: "not-rated", dexCoverageClass: null, hasYieldCoverage: true, flowCoverageStatus: null,
-    });
+    const feature = featureOf("yield");
+    const base = buildCoverageRow({ ...baseRow, hasYieldCoverage: true });
     const summary = buildCoverageFeatureSummary(feature, [
       base, { ...base, id: "unknown", marketCapAvailable: false },
     ]);
@@ -232,12 +191,8 @@ describe("CoverageFeatureSnapshotRow", () => {
   });
 
   it("renders a report-cards outage as a data n/a reserve segment, not a coverage gap", () => {
-    const base = {
-      coin: makeStablecoinMeta(), marketCapUsd: 100, hasPegCoverage: true,
-      safetyScore: null, safetyRatingStatus: "not-rated" as const, dexCoverageClass: null,
-      hasYieldCoverage: false, flowCoverageStatus: null, dataAvailability: { reserves: false },
-    };
-    const feature = COVERAGE_FEATURES.find((entry) => entry.key === "reserves")!;
+    const base = { ...baseRow, dataAvailability: { reserves: false } };
+    const feature = featureOf("reserves");
     const summary = buildCoverageFeatureSummary(feature, [
       buildCoverageRow({ ...base }),
       buildCoverageRow({ ...base, coin: makeStablecoinMeta({ id: "second" }) }),
@@ -255,6 +210,7 @@ describe("CoverageFeatureSnapshotRow", () => {
       featureSummaries={[]}
       sourceDepthProgress={{
         totalCount: 0, atTargetCount: 0, exactTwoCount: 0, belowTargetCount: 0,
+        atLeastTwoCount: 0, atLeastTwoMcapPct: null, agreementCount: 0, agreementObservedCount: 0,
         marketCapComplete: false, atTargetPct: null, atTargetMcapPct: null, exactTwoMcapPct: null,
       }}
       widestFeature={null} narrowestFeature={null} mostConcentratedFeature={null}
@@ -266,7 +222,7 @@ describe("CoverageFeatureSnapshotRow", () => {
 
   it("renders narrow gap segments with a compact label and full title", () => {
     const summary: CoverageFeatureSummary = {
-      feature: COVERAGE_FEATURES.find((feature) => feature.key === "dex")!,
+      feature: featureOf("dex"),
       availableCount: 162,
       totalCount: 185,
       coveragePct: 88,
@@ -294,7 +250,7 @@ describe("CoverageFeatureSnapshotRow", () => {
   it("exposes an accessible legend disclosure when narrow slices hide inline labels and wires row filter actions", () => {
     const onFilterFeature = vi.fn();
     const summary: CoverageFeatureSummary = {
-      feature: COVERAGE_FEATURES.find((feature) => feature.key === "reserves")!,
+      feature: featureOf("reserves"),
       availableCount: 150,
       totalCount: 185,
       coveragePct: 81,
@@ -353,15 +309,15 @@ describe("CoverageBadge", () => {
         status={status({
           label: "3+ src",
           spokenLabel: "Price covered by at least three sources",
-          detail: "Three independent price sources are available.",
           sourceCount: 3,
-          sourceNames: ["coingecko"],
+          sourceNames: ["coingecko", "pyth", "jupiter"],
+          marketCheckNames: ["jupiter"],
           priceConfidence: "high",
         })}
       />,
     );
 
-    const badge = screen.getByTitle("High confidence — CoinGecko");
+    const badge = screen.getByTitle("High confidence — CoinGecko (candidate), Pyth Network (candidate), Jupiter (market check)");
     expect(badge.hasAttribute("aria-label")).toBe(false);
     expect(screen.getByText("Price covered by at least three sources (3 sources)")).toBeTruthy();
     expect(container.textContent).toContain("3+ src");

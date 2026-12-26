@@ -37,7 +37,10 @@ import {
   YIELD_RISK_CONFIG,
   findStaleVenueRiskScores,
 } from "../../shared/lib/yield-source-risk-registry.ts";
-import { REVIEWED_CHAIN_TVL_DISPOSITIONS } from "../../worker/src/cron/dex-liquidity/orchestrator-drift.ts";
+import {
+  REVIEWED_CHAIN_TVL_DISPOSITIONS,
+  REVIEWED_SOURCE_FAMILY_REBASELINES,
+} from "../../worker/src/cron/dex-liquidity/orchestrator-drift.ts";
 import { REVIEWED_CHAIN_SUPPLY_COLLAPSES } from "../../worker/src/cron/sync-stablecoins/chain-dropout-seed.ts";
 import {
   DEPEG_BLIND_EVENT_REVIEWS,
@@ -597,6 +600,11 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       registry: "DEX chain-TVL dispositions (REVIEWED_CHAIN_TVL_DISPOSITIONS)",
       ownerSkill: "review-registry-renewal",
       entries: REVIEWED_CHAIN_TVL_DISPOSITIONS.map((entry) => ({ id: entry.flag, expiresAt: entry.expiresAt })),
+    },
+    {
+      registry: "DEX source-family rebaselines (REVIEWED_SOURCE_FAMILY_REBASELINES)",
+      ownerSkill: "review-registry-renewal",
+      entries: REVIEWED_SOURCE_FAMILY_REBASELINES.map((entry) => ({ id: entry.review.flag, expiresAt: entry.review.expiresAt })),
     },
     {
       registry: "DEX coverage waivers (DEX_COVERAGE_WAIVERS)",

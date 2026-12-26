@@ -12,6 +12,7 @@ import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { pricesAgreeWithinBps } from "../../lib/price-divergence";
 import { resolveStablecoinPriceGapReviews } from "../../lib/stablecoin-publication-coverage";
 import { loadPriceCorroborationObservations, type PriceObservationEffectiveness } from "./price-corroboration-observations";
+import { checkSingleSourcePrices } from "./single-source-price-checks";
 import {
   COINGECKO_MICRO_VOLUME_OUTLIER_REASON,
   detectDefiLlamaContractFillDefaultPrices,
@@ -22,7 +23,7 @@ import {
 import { measureCoingeckoMicroVolumeDeviation } from "../../lib/coingecko-simple-price";
 import { HIVE_MARKET_POLICY } from "../../lib/hive-market-price";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
-import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_ACTIVE_META_BY_ID, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   type AuthoritativeLivePriceOverrideStats,
   fetchAuthoritativeLivePriceOverrides,
@@ -58,6 +59,7 @@ import {
   canRecoverUndatedListPrice,
   chainlinkNavAgeForAsset,
   clearPriceMetadata,
+  hasExpiredLowVolumePrice,
   isRetiredQuote,
   validateAssetPricingSourceFreshness,
   type CronResult,
@@ -79,6 +81,7 @@ const PRICE_CACHE_TTL = 6 * 60 * 60;
 
 export interface PostEnrichmentInput {
   assets: PeggedAsset[];
+  chainRpcs?: Map<string, ChainRpcConfig>;
   db: D1Database;
   syncStartSec: number;
   signal?: AbortSignal;
@@ -98,13 +101,13 @@ export interface PostEnrichmentInput {
 
 export interface PriceValidationResult {
   priceObservationEffectiveness?: PriceObservationEffectiveness;
+  singleSourceChecks?: Awaited<ReturnType<typeof checkSingleSourcePrices>>;
   rejectedCount: number;
   cachedFallbackCount: number;
   priceCacheEntries: PriceCacheWriteEntry[];
 }
 
 export interface SharedPriceCompletionInput extends PostEnrichmentInput {
-  chainRpcs?: Map<string, ChainRpcConfig>;
   previousMissingGenerationsById?: ReadonlyMap<string, number>;
 }
 
@@ -136,13 +139,19 @@ export async function runPostEnrichmentPricePipeline(
   abortStagePrefix: string,
 ): Promise<PriceValidationResult | CronResult> {
   const {
-    assets,
     db,
     signal,
     validationReferences,
     validationContexts,
     previousTrustedPrices,
   } = input;
+
+  // Staged observations can outlive a freeze or arrive for an absent archive.
+  const frozenIds = new Set(WORKER_FROZEN_IDS);
+  for (const asset of input.assets) {
+    if (asset.frozen) frozenIds.add(asset.id);
+  }
+  const assets = input.assets.filter((asset) => !frozenIds.has(asset.id));
 
   // --- Reject unreasonable prices BEFORE caching ---
   let rejectedCount = 0;
@@ -239,13 +248,25 @@ export async function runPostEnrichmentPricePipeline(
   }));
 
   const now = Math.floor(Date.now() / 1000);
+  for (const asset of assets) {
+    if (!hasMissingPrice(asset) && hasExpiredLowVolumePrice(asset, now)) {
+      clearPriceMetadata(asset);
+    }
+  }
   const stillMissing = assets.filter(hasMissingPrice);
   let cachedFallbackCount = 0;
   const priceCacheReadAbort = returnIfAborted(signal, `${abortStagePrefix}read-price-cache`);
   if (priceCacheReadAbort) return priceCacheReadAbort;
-  const { byId: staged, summary: priceObservationEffectiveness } = await loadPriceCorroborationObservations(db, now, signal);
+  const { byId: staged, summary: priceObservationEffectiveness, jupiterChecks } =
+    await loadPriceCorroborationObservations(db, now, signal);
+  const postReadNow = Math.floor(Date.now() / 1000);
   for (const [id, observations] of staged) {
-    const admitted = observations.filter((row) => !isRetiredQuote(id, row.source, row.chain));
+    if (frozenIds.has(id)) {
+      priceObservationEffectiveness.publication.policyRejected += observations.length;
+      staged.delete(id);
+      continue;
+    }
+    const admitted = observations.filter((row) => !isRetiredQuote(id, row.source, postReadNow, row.chain));
     priceObservationEffectiveness.publication.policyRejected += observations.length - admitted.length;
     staged.set(id, admitted);
   }
@@ -287,7 +308,13 @@ export async function runPostEnrichmentPricePipeline(
     };
     const replayableQuote = (assetId: string): PriceCacheEntry | undefined => {
       const cached = input.priceCache.get(assetId);
-      return isRetiredQuote(assetId, cached?.source) ? undefined : cached;
+      const replayNow = Math.floor(Date.now() / 1000);
+      if (!cached) return undefined;
+      if (isRetiredQuote(assetId, cached.source, replayNow)) return undefined;
+      if (hasExpiredLowVolumePrice({
+        id: assetId, priceSource: cached.source ?? undefined, agreeSources: cached.agreeSources, consensusSources: cached.consensusSources,
+      }, replayNow)) return undefined;
+      return cached;
     };
     const contractQuoteRows: { id: string; price: number; lineageGroup: string; tokenKey?: string }[] = [];
     for (const [id, observations] of staged) {
@@ -459,8 +486,18 @@ export async function runPostEnrichmentPricePipeline(
     }
   }
 
+  const singleSourceChecks = input.primaryPriceResults?.size ? await checkSingleSourcePrices({
+    db, chainRpcs: input.chainRpcs, assetsById, primary: input.primaryPriceResults, reviewedGaps, jupiterChecks, signal,
+    syncStartSec: input.syncStartSec, contexts: validationContexts, references: validationReferences,
+  }) : undefined;
+  const finalNow = Math.floor(Date.now() / 1000);
+  for (const asset of assets) {
+    if (!hasMissingPrice(asset) && hasExpiredLowVolumePrice(asset, finalNow)) {
+      clearPriceMetadata(asset);
+    }
+  }
   return {
-    priceObservationEffectiveness,
+    priceObservationEffectiveness, singleSourceChecks,
     rejectedCount,
     cachedFallbackCount,
     priceCacheEntries,

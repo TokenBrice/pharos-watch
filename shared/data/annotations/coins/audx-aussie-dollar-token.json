@@ -1,0 +1,3 @@
+[
+  {"date":"2026-11-18","kind":"governance","label":"Issuer upgrades AUDX across five EVM chains to add Chainlink CCIP minting","severity":"med","href":"https://etherscan.io/address/0xbb3cbf248152753444c135e9ee41a98031bb4f08","note":"2026-11-18: TAU Pty Ltd upgraded Ethereum, Polygon, XDC, Base, and Ink AUDX proxies to implementations with cross-chain CCIP-admin functions and granted MINTER_ROLE to issuer-owned Chainlink CCIP BurnMintTokenPool contracts on Ethereum, Base, and Ink."}
+]

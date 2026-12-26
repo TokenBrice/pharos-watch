@@ -80,6 +80,9 @@ describe("pricing application helpers", () => {
         supplySource: undefined,
       }),
     ];
+    const archives = [makeAsset({ id: "fpi-frax", price: 1.14 }), makeAsset({ id: "archive", frozen: true, price: 1 })];
+    expect(buildDlListPrices(archives).size).toBe(0);
+    const before = archives.map(asset => ({ ...asset, supplySource: "defillama" }));
     const candidate = makePriceResult({
       price: 1.003,
       source: "coingecko+pyth",
@@ -88,13 +91,14 @@ describe("pricing application helpers", () => {
       agreeSources: ["coingecko", "pyth"],
     });
     applyConsensusResults({
-      assets,
-      primaryPriceResults: new Map([["usdt-tether", candidate]]),
+      assets: [...assets, ...archives],
+      primaryPriceResults: new Map([["usdt-tether", candidate], ["fpi-frax", candidate]]),
       validationContexts: createValidationContextResolver(),
       syncStartSec: 1_800_000_000,
       reason: "primary",
     });
 
+    expect(archives).toEqual(before);
     expect(assets[0].price).toBe(1.003);
     expect(assets[0].priceSource).toBe("coingecko+pyth");
     expect(assets[0].priceSelectedSource).toBe("pyth");

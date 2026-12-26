@@ -10,6 +10,8 @@ export type DexLiquidityStageRecoveryReason =
   | "stage-unconsumed";
 
 export const DEX_SCORING_STAGE_PRODUCER_RUNNING_REASON = "scoring-stage-producer-running";
+export const DEX_CURVE_IDENTITY_HOLD_REASON = "curve-identity-unavailable";
+export const DEX_SCORING_STAGE_VERSION_MISMATCH_REASON = "scoring-stage-payload-version-mismatch";
 export const DEX_SCORING_STAGE_READY_WAIT_MS = 90_000;
 
 export function dexLiquidityStageReadyDeadlineMs(sourceSlotStartedAt: number): number {

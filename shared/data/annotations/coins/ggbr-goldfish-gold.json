@@ -1,0 +1,4 @@
+[
+  {"date":"2026-08-19","kind":"governance","label":"GGBR Trust restructuring replaces ION.au lease collateral intermediary","severity":"high","href":"https://www.globenewswire.com/news-release/2026/09/09/3358496/0/en/ggbr-inc-announces-new-trust-based-collateral-structure-for-goldfish-tokens.html","note":"2026-08-19: Trust restructuring took effect (announced 2026-09-09), replacing the prior I-ON Digital ION.au lease intermediary with the GGBR Trust and trustee Le Petit Bouffant, Ltd."},
+  {"date":"2026-10-03","kind":"governance","label":"GGBR admin and supply-manager roles move to 48-hour TimelockController","severity":"med","href":"https://eth.blockscout.com/address/0xe7a2eb2ad0a168ec287c5dec64b333adafa587c5","note":"2026-10-03: At Ethereum blocks 26112974 to 26113087, DEFAULT_ADMIN_ROLE and SUPPLY_MANAGER_ROLE moved from the 2-of-3 Safe to a 48-hour TimelockController."}
+]

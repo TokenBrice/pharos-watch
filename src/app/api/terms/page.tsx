@@ -56,8 +56,7 @@ export default function ApiTermsPage() {
           <p>
             These terms apply to Pharos API keys (supporter, free partner, commercial and institutional) used on{" "}
             <code className="text-xs bg-muted px-1 py-0.5 rounded-sm">{PUBLIC_API_HOST}</code>. The free Safety grades
-            lane (including keyless{" "}
-            <code className="text-xs bg-muted px-1 py-0.5 rounded-sm">get_safety_grades</code> on{" "}
+            lane (including the 3 keyless MCP tools and 4 exempt public URN datasets on{" "}
             <code className="text-xs bg-muted px-1 py-0.5 rounded-sm">/api/mcp</code>), embeddable SVG safety badges,
             and the{" "}
             <Link href="/api/reference/#public-datasets" className="pharos-prose-link">
@@ -102,20 +101,21 @@ export default function ApiTermsPage() {
             <li>
               Supporter key: {DONOR_API_KEY_RATE_LIMIT_PER_MINUTE} requests per minute,{" "}
               {formatRequestQuota(DONOR_API_KEY_MONTHLY_REQUEST_QUOTA)} requests per month (core read endpoints,
-              contract resolver, and the six core stateless MCP tools).
+              contract resolver, 22 MCP tools, and coin, digest, and snapshot URN resources).
             </li>
             <li>
               Free partner key for non-commercial open-source public goods and academic research (attribution required):{" "}
               {API_KEY_FREE_PARTNER_RATE_LIMIT_PER_MINUTE} requests per minute,{" "}
               {formatRequestQuota(API_KEY_FREE_PARTNER_MONTHLY_REQUEST_QUOTA)} requests per month (core read endpoints,
-              contract resolver, and the six core stateless MCP tools).
+              contract resolver, 22 MCP tools, and coin, digest, and snapshot URN resources).
             </li>
             <li>
               Commercial key: {API_KEY_COMMERCIAL_RATE_LIMIT_PER_MINUTE} requests per minute,{" "}
               {formatRequestQuota(API_KEY_COMMERCIAL_MONTHLY_REQUEST_QUOTA)} requests per month, with higher limits on
-              request. Includes Compliance API, Risk-Gate, and the paid MCP tools (
+              request. Includes Compliance API, Risk-Gate, all 24 MCP tools (adding{" "}
               <code className="text-xs bg-muted px-1 py-0.5 rounded-sm">get_risk_check</code> and{" "}
-              <code className="text-xs bg-muted px-1 py-0.5 rounded-sm">get_compliance</code>).
+              <code className="text-xs bg-muted px-1 py-0.5 rounded-sm">get_compliance</code>), and compliance URN
+              datasets.
             </li>
             <li>
               Institutional key: {API_KEY_INSTITUTIONAL_RATE_LIMIT_PER_MINUTE} requests per minute,{" "}

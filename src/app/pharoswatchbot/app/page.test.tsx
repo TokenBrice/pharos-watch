@@ -106,7 +106,7 @@ function renderMiniApp(opts: RenderOpts = {}): MockFn {
 }
 
 const renderReady = async (opts: RenderOpts = {}): Promise<MockFn> => {
-  const m = renderMiniApp(opts);
+  const m = await act(async () => renderMiniApp(opts));
   await wf(() => expect(screen.getByRole("heading", { level: 1 })).toBeTruthy());
   return m;
 };
@@ -181,9 +181,10 @@ const once = (fn: MockFn) => expect(fn).toHaveBeenCalledOnce();
 
 function hideFor(ms: number): void {
   const now = Date.now(), vis = vi.spyOn(document, "visibilityState", "get");
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
   vis.mockReturnValue("hidden");
   document.dispatchEvent(new Event("visibilitychange"));
-  vi.spyOn(Date, "now").mockReturnValue(now + ms);
+  clock.mockReturnValue(now + ms);
   vis.mockReturnValue("visible");
   document.dispatchEvent(new Event("visibilitychange"));
 }
@@ -602,7 +603,10 @@ describe("PharosWatchBotMiniAppPage", () => {
   it.each(["initial", "refresh", "edit", "apply", "context"])("ends invalid launch on %s without retry or controls", async (p) => {
     const bad = fail(401, { error: "Invalid Telegram Mini App session", code: "validation-error" }), open = vi.fn();
     const m = p === "initial" ? seq(bad) : seq(stateResponse(ranked()), bad);
-    renderMiniApp({ fetchImpl: m, context: p === "context" ? () => bad : undefined, startParam: p === "apply" ? undefined : C_USDC, launch: { openTelegramLink: open } });
+    await act(async () => renderMiniApp({
+      fetchImpl: m, context: p === "context" ? () => bad : undefined,
+      startParam: p === "apply" ? undefined : C_USDC, launch: { openTelegramLink: open },
+    }));
     if (p === "apply") { await findH(H_ON); tap(L_ADD); click(chk(C_USDT)); tap(L_ADD1); }
     else if (p === "edit" || p === "refresh") { await findH("USDC"); if (p === "edit") click(sw(L_USDC_S)); else hideFor(600_001); }
     await findT("Telegram couldn't confirm this window. Close and reopen it from PharosWatchBot.");
@@ -629,8 +633,10 @@ describe("PharosWatchBotMiniAppPage", () => {
     noT(/state-v1-/);
     disabled(sw(L_USDC_S), true);
     tap("Try again");
-    await wf(() => noH(L_REF));
-    disabled(sw(L_USDC_S), false);
+    await wf(() => {
+      noH(L_REF);
+      disabled(sw(L_USDC_S), false);
+    });
     expect(calls(m)).toBe(3);
   });
 
@@ -870,6 +876,14 @@ describe("PharosWatchBotMiniAppPage", () => {
     await findT("Live peg status unavailable.");
     tap(/^USDC/);
     await findT("Live data unavailable.");
+
+    cleanup();
+    let omittedN = 0;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => NOW * 1000 + omittedN * 5);
+    await renderReady({ ...contextSession(mutable, () => { omittedN += 1; return coinsCtx([]); }), startParam: C_USDC });
+    await findT("Live data unavailable.");
+    expect(omittedN).toBe(1);
+    nowSpy.mockRestore();
   });
 
   it("retries 429 context cooldown once without infinite looping and avoids totalizing truncated Home depegs (R7)", async () => {

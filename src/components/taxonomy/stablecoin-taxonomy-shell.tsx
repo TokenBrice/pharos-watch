@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import type { BreadcrumbItem } from "@/components/breadcrumb-json-ld";
 import { JsonLdScript } from "@/components/json-ld-script";
@@ -145,22 +146,22 @@ export function StablecoinTaxonomyShell({
             ))}
           </div>
           {overflowCoins.length > 0 && (
-            <details className="rounded-lg border border-border/60 bg-muted/20">
-              <summary className="pharos-focus-ring cursor-pointer px-4 py-3 text-sm font-medium">
-                Show the remaining {overflowCoins.length} {shortLabel} stablecoins
-              </summary>
-              <div className="flex flex-wrap gap-2 px-4 pb-4">
-                {overflowCoins.map((coin) => (
-                  <Link
-                    key={coin.id}
-                    href={buildStablecoinUrl(coin.id)}
-                    className="pharos-focus-ring inline-flex items-center rounded-full border border-border/60 bg-background px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
-                  >
-                    {coin.name} ({coin.symbol})
-                  </Link>
-                ))}
-              </div>
-            </details>
+            <DisclosurePanel
+              variant="band"
+              className="bg-muted/20"
+              summary={`Show the remaining ${overflowCoins.length} ${shortLabel} stablecoins`}
+              contentClassName="flex flex-wrap gap-2 border-t-0 px-4 pb-4 pt-0"
+            >
+              {overflowCoins.map((coin) => (
+                <Link
+                  key={coin.id}
+                  href={buildStablecoinUrl(coin.id)}
+                  className="pharos-focus-ring inline-flex items-center rounded-full border border-border/60 bg-background px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
+                >
+                  {coin.name} ({coin.symbol})
+                </Link>
+              ))}
+            </DisclosurePanel>
           )}
           <p className="text-xs leading-relaxed text-muted-foreground">{DIRECTORY_NOTE}</p>
         </section>

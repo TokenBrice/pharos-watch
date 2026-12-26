@@ -1,5 +1,6 @@
 "use client";
 
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import {
   API_KEY_COMMERCIAL_MONTHLY_REQUEST_QUOTA,
   API_KEY_COMMERCIAL_RATE_LIMIT_PER_MINUTE,
@@ -390,14 +391,17 @@ function ApiKeyAuditHistory({
               </div>
               <p className="mt-1 text-xs text-muted-foreground">Actor: {entry.actor}</p>
               {entry.detail != null ? (
-                <details className="mt-2 text-xs">
-                  <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-muted-foreground">
-                    Event detail
-                  </summary>
+                <DisclosurePanel
+                  variant="plain"
+                  className="mt-2 text-xs"
+                  summary="Event detail"
+                  summaryClassName="flex w-full min-h-11 items-center justify-between font-normal text-muted-foreground sm:min-h-11"
+                  contentClassName="mt-0"
+                >
                   <pre className="mt-2 max-h-40 min-w-0 overflow-auto whitespace-pre-wrap break-all bg-muted/50 p-2 font-mono text-2xs text-foreground">
                     {JSON.stringify(entry.detail, null, 2)}
                   </pre>
-                </details>
+                </DisclosurePanel>
               ) : null}
             </li>
           ))}

@@ -83,7 +83,7 @@ describe("production stablecoin freshness", () => {
       await waitFor(() => {
         expect(result.current.status).toBe("ready");
         expect(client.getQueryState(["supply-history", coin.id, 90])?.status).toBe("success");
-        expect(client.getQueryState(["peg-summary"])?.status).toBe("success");
+        expect(client.getQueryState(["peg-summary", coin.id])?.status).toBe("success");
       });
       if (result.current.status !== "ready") throw new Error("Expected a ready dossier");
       const entries = result.current.staleQueries.map((query) => deriveDataHealth({

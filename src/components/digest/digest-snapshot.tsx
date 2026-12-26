@@ -903,7 +903,7 @@ function DigestSnapshotContent({ date, hideAtAGlance }: { date: string; hideAtAG
                       <div key={`${y.symbol}-${index}`} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                         <CoinLabel id={coinId} symbol={y.symbol} className="font-mono font-medium" />
                         <span className="text-muted-foreground">
-                          {y.currentApy.toFixed(2)}% APY (7d: {y.apy7d.toFixed(2)}%, 30d: {y.apy30d.toFixed(2)}%)
+                          {y.currentApy.toFixed(2)}% APY ({y.apy7d != null ? `7d: ${y.apy7d.toFixed(2)}%, ` : ""}30d: {y.apy30d.toFixed(2)}%)
                         </span>
                         <span className="text-xs text-amber-600 dark:text-amber-400">
                           {y.warnings.map(formatYieldWarningSignal).join(" · ")}

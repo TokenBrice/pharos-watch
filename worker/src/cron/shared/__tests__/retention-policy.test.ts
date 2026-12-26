@@ -66,11 +66,14 @@ describe("retention policy registry", () => {
     }
   });
 
-  it("keeps permanent product histories but preserves existing yield and DEX age pruners", () => {
-    for (const table of ["supply_history", "tape_events", "depeg_events", "mint_burn_scan_coverage"]) {
+  it("keeps permanent product histories including daily archives while preserving raw yield age pruners", () => {
+    for (const table of [
+      "supply_history", "tape_events", "depeg_events", "mint_burn_scan_coverage",
+      "dex_liquidity_history", "stress_signal_history", "yield_history_daily",
+    ]) {
       expect(registered(table)).toMatchObject({ permanent: true, windowSec: null });
     }
-    for (const table of ["yield_source_decisions", "dex_liquidity_history", "yield_history"]) {
+    for (const table of ["yield_source_decisions", "yield_history"]) {
       expect(registered(table)).toMatchObject({ permanent: false, execution: "owner" });
     }
   });

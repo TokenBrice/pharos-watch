@@ -33,29 +33,16 @@ describe("GET /safety-scores/map.png", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("serves the published poster with a short edge TTL and a long grace window", async () => {
-    const kv = seededKv({ "safety-map:latest.png": PNG_MAGIC });
-
-    const response = await onRequest(mapContext(mapRequest(), { SELECTOR_SNAPSHOTS: kv }));
-
-    expectHeader(response, 200, "Content-Type", "image/png");
-    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(response.headers.get("Cache-Control")).toBe(
-      "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",
-    );
+    const response = await onRequest(mapContext(mapRequest(), { SELECTOR_SNAPSHOTS: seededKv({ "safety-map:latest.png": PNG_MAGIC }) }));
+    expect([response.status, response.headers.get("Content-Type"), response.headers.get("X-Content-Type-Options"), response.headers.get("X-Frame-Options"), response.headers.get("Strict-Transport-Security"), response.headers.get("Cache-Control")])
+      .toEqual([200, "image/png", "nosniff", "DENY", "max-age=63072000; includeSubDomains; preload", "public, max-age=60, s-maxage=300, stale-while-revalidate=86400"]);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG_MAGIC);
   });
 
   it("serves a dated archive immutably from the prefixed key", async () => {
-    const kv = seededKv({ "safety-map:2026-08-21.png": PNG_MAGIC });
-
-    const response = await onRequest(
-      mapContext(mapRequest("?date=2026-08-21"), { SELECTOR_SNAPSHOTS: kv }),
-    );
-
+    const response = await onRequest(mapContext(mapRequest("?date=2026-08-21"), { SELECTOR_SNAPSHOTS: seededKv({ "safety-map:2026-08-21.png": PNG_MAGIC }) }));
     expectHeader(response, 200, "Content-Type", "image/png");
-    expect(response.headers.get("Cache-Control")).toBe(
-      "public, max-age=31536000, s-maxage=31536000, immutable",
-    );
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=31536000, s-maxage=31536000, immutable");
   });
 
   it.each<{ label: string; seed: Record<string, Uint8Array>; query: string }>([
@@ -63,94 +50,45 @@ describe("GET /safety-scores/map.png", () => {
     { label: "a dated archive was never published", seed: { "safety-map:latest.png": PNG_MAGIC }, query: "?date=2020-01-01" },
     { label: "the object is zero-byte rather than an empty image", seed: { "safety-map:latest.png": new Uint8Array(0) }, query: "" },
   ])("404s with no-store when $label", async ({ seed, query }) => {
-    const response = await onRequest(
-      mapContext(mapRequest(query), { SELECTOR_SNAPSHOTS: seededKv(seed) }),
-    );
-
-    expectHeader(response, 404, "Cache-Control", "no-store");
+    expectHeader(await onRequest(mapContext(mapRequest(query), { SELECTOR_SNAPSHOTS: seededKv(seed) })), 404, "Cache-Control", "no-store");
   });
 
   it("404s with no-store when the namespace is not bound", async () => {
     const response = await onRequest(mapContext(mapRequest(), {}));
-
     expectHeader(response, 404, "Cache-Control", "no-store");
     expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
   });
 
-  it.each([
-    ["2026-8-21", "unpadded month"],
-    ["../latest", "traversal attempt"],
-    ["", "empty value"],
-  ])("rejects a malformed date (%s) without touching KV", async (date) => {
-    const kv = seededKv({ "safety-map:latest.png": PNG_MAGIC });
-    const getSpy = vi.spyOn(kv, "get");
-
-    const response = await onRequest(
-      mapContext(
-        mapRequest(`?date=${encodeURIComponent(date)}`),
-        { SELECTOR_SNAPSHOTS: kv },
-      ),
-    );
-
-    expectHeader(response, 400, "Cache-Control", "no-store");
+  it.each([["2026-8-21", "unpadded month"], ["../latest", "traversal attempt"], ["", "empty value"]])("rejects a malformed date (%s) without touching KV", async (date) => {
+    const kv = seededKv({ "safety-map:latest.png": PNG_MAGIC }), getSpy = vi.spyOn(kv, "get");
+    expectHeader(await onRequest(mapContext(mapRequest(`?date=${encodeURIComponent(date)}`), { SELECTOR_SNAPSHOTS: kv })), 400, "Cache-Control", "no-store");
     expect(getSpy).not.toHaveBeenCalled();
   });
 
   it("never enumerates the namespace", async () => {
-    const kv = seededKv({ "safety-map:latest.png": PNG_MAGIC });
-    const listSpy = vi.spyOn(kv, "list");
-
+    const kv = seededKv({ "safety-map:latest.png": PNG_MAGIC }), listSpy = vi.spyOn(kv, "list");
     await onRequest(mapContext(mapRequest(), { SELECTOR_SNAPSHOTS: kv }));
-
     expect(listSpy).not.toHaveBeenCalled();
   });
 
-  it.each(["POST"])(
-    "rejects %s with an Allow header",
-    async (method) => {
-      const kv = seededKv({ "safety-map:latest.png": PNG_MAGIC });
+  it.each(["POST"])("rejects %s with an Allow header", async (method) => {
+    const response = await onRequest(mapContext(mapRequest("", method), { SELECTOR_SNAPSHOTS: seededKv({ "safety-map:latest.png": PNG_MAGIC }) }));
+    expectHeader(response, 405, "Allow", "GET, HEAD");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
 
-      const response = await onRequest(
-        mapContext(mapRequest("", method), { SELECTOR_SNAPSHOTS: kv }),
-      );
-
-      expectHeader(response, 405, "Allow", "GET, HEAD");
-      expect(response.headers.get("Cache-Control")).toBe("no-store");
-    },
-  );
-
-  // Social platforms routinely probe an image URL with HEAD before fetching it,
-  // so HEAD answers exactly as GET does, minus the body.
   describe("HEAD", () => {
     it("mirrors the GET headers for the published poster without a body", async () => {
-      const kv = seededKv({ "safety-map:latest.png": PNG_MAGIC });
-
-      const response = await onRequest(
-        mapContext(mapRequest("", "HEAD"), { SELECTOR_SNAPSHOTS: kv }),
-      );
-
-      expectHeader(response, 200, "Content-Type", "image/png");
-      expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-      expect(response.headers.get("Cache-Control")).toBe(
-        "public, max-age=60, s-maxage=300, stale-while-revalidate=86400",
-      );
-      expect(response.headers.get("Content-Length")).toBe(String(PNG_MAGIC.byteLength));
-      expect(response.body).toBeNull();
-      expect((await response.arrayBuffer()).byteLength).toBe(0);
+      const response = await onRequest(mapContext(mapRequest("", "HEAD"), { SELECTOR_SNAPSHOTS: seededKv({ "safety-map:latest.png": PNG_MAGIC }) }));
+      expect([response.status, response.headers.get("Content-Type"), response.headers.get("X-Content-Type-Options"), response.headers.get("Cache-Control"), response.headers.get("Content-Length"), response.body, (await response.arrayBuffer()).byteLength])
+        .toEqual([200, "image/png", "nosniff", "public, max-age=60, s-maxage=300, stale-while-revalidate=86400", String(PNG_MAGIC.byteLength), null, 0]);
     });
-
   });
 
   it("reports a KV read failure as a transient 503 instead of throwing", async () => {
-    const kv = seededKv();
-    kv.__setReadHandler(() => {
-      throw new Error("kv unavailable");
-    });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    const response = await onRequest(mapContext(mapRequest(), { SELECTOR_SNAPSHOTS: kv }));
-
-    expectHeader(response, 503, "Cache-Control", "no-store");
+    const kv = seededKv(), warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    kv.__setReadHandler(() => { throw new Error("kv unavailable"); });
+    expectHeader(await onRequest(mapContext(mapRequest(), { SELECTOR_SNAPSHOTS: kv })), 503, "Cache-Control", "no-store");
     expect(warn).toHaveBeenCalled();
   });
 });
@@ -245,43 +183,19 @@ describe("GET /safety-scores/map.json", () => {
     expectHeader(response, 404, "Cache-Control", "no-store");
   });
   it("serves the published commit marker without cache retention", async () => {
-    const kv = makeKV();
-    const manifest = {
-      date: "2026-08-21",
-      asOfSec: 1_777_000_000,
-      renderedAtSec: 1_777_001_000,
-      edition: "daily",
-      bytes: { png: 1_234_567 },
-    };
+    const kv = makeKV(), manifest = { date: "2026-08-21", asOfSec: 1_777_000_000, renderedAtSec: 1_777_001_000, edition: "daily", bytes: { png: 1_234_567 } };
     await kv.put("safety-map:latest.json", JSON.stringify(manifest));
-
-    const response = await manifestOnRequest(mapContext(
-      new Request("https://pharos.watch/safety-scores/map.json"),
-      { SELECTOR_SNAPSHOTS: kv },
-    ));
-
-    expectHeader(response, 200, "Content-Type", "application/json; charset=utf-8");
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(await response.json()).toEqual(manifest);
+    const response = await manifestOnRequest(mapContext(new Request("https://pharos.watch/safety-scores/map.json"), { SELECTOR_SNAPSHOTS: kv }));
+    expect([response.status, response.headers.get("Content-Type"), response.headers.get("Cache-Control"), response.headers.get("X-Frame-Options"), await response.json()])
+      .toEqual([200, "application/json; charset=utf-8", "no-store", "DENY", manifest]);
   });
 
   it("fails closed on malformed or unavailable KV data", async () => {
-    const malformed = makeKV();
+    const malformed = makeKV(), unavailable = makeKV(), warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await malformed.put("safety-map:latest.json", "not-json");
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const malformedResponse = await manifestOnRequest(mapContext(
-      new Request("https://pharos.watch/safety-scores/map.json"),
-      { SELECTOR_SNAPSHOTS: malformed },
-    ));
-    expect(malformedResponse.status).toBe(503);
-
-    const unavailable = makeKV();
     unavailable.__setReadHandler(() => { throw new Error("offline"); });
-    const unavailableResponse = await manifestOnRequest(mapContext(
-      new Request("https://pharos.watch/safety-scores/map.json"),
-      { SELECTOR_SNAPSHOTS: unavailable },
-    ));
-    expect(unavailableResponse.status).toBe(503);
+    const req = () => new Request("https://pharos.watch/safety-scores/map.json");
+    expect([(await manifestOnRequest(mapContext(req(), { SELECTOR_SNAPSHOTS: malformed }))).status, (await manifestOnRequest(mapContext(req(), { SELECTOR_SNAPSHOTS: unavailable }))).status]).toEqual([503, 503]);
     warn.mockRestore();
   });
 });

@@ -1,5 +1,11 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { buildBlacklistContractBalanceKey, getBlacklistPriceAssetId } from "@shared/lib/blacklist";
+import {
+  buildBlacklistContractBalanceKey,
+  computeBlacklistAmountUsdAtEvent,
+  getBlacklistPriceAssetId,
+} from "@shared/lib/blacklist";
+import { loadEventTimePriceContextBatch } from "../../lib/event-time-price";
+import { resolveBlacklistEventTimePrice } from "../../lib/blacklist/d1-historical-usd";
 import { blacklistEventOrderSql } from "@shared/lib/blacklist-event-order";
 import { canonicalBlacklistAddress } from "@shared/lib/tron-address";
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
@@ -61,6 +67,7 @@ async function filterNewBlacklistRows(
   db: D1Database,
   rows: BlacklistRow[],
   signal?: AbortSignal,
+  windowWaitLimitMs?: number,
 ): Promise<BlacklistRow[]> {
   if (rows.length === 0) return rows;
 
@@ -75,7 +82,7 @@ async function filterNewBlacklistRows(
         .all<{ id: string }>(),
       3,
       signal,
-      { waitOutResourceWindow: true },
+      { waitOutResourceWindow: true, windowWaitLimitMs },
     );
     throwIfAborted(signal);
     for (const row of result.results ?? []) {
@@ -99,6 +106,7 @@ async function fetchLatestKnownRepairRows(
   db: D1Database,
   rows: BlacklistRow[],
   signal?: AbortSignal,
+  windowWaitLimitMs?: number,
 ): Promise<BlacklistRow[]> {
   if (rows.length === 0) return [];
 
@@ -140,7 +148,7 @@ async function fetchLatestKnownRepairRows(
       () => db.batch<BlacklistRow>(statements.slice(i, i + D1_BATCH_SIZE)),
       3,
       signal,
-      { waitOutResourceWindow: true },
+      { waitOutResourceWindow: true, windowWaitLimitMs },
     ));
     throwIfAborted(signal);
   }
@@ -156,7 +164,8 @@ export async function processFetchedBlacklistRows(
   enrichCounters: BlacklistPostFetchCounters;
   currentBalanceCacheCounters: SyncCurrentBalanceCacheResult;
 }> {
-  const newRows = await filterNewBlacklistRows(options.db, options.rows, options.signal);
+  const { windowWaitLimitMs } = options.runBudget;
+  const newRows = await filterNewBlacklistRows(options.db, options.rows, options.signal, windowWaitLimitMs);
   const newRowIds = new Set(newRows.map((row) => row.id));
   const isReread = (row: BlacklistRow) => isRereadBlacklistRow(row, options.previousCursor);
   // A stored row behind the cursor was already synced; only an unfinished run leaves one ahead of it.
@@ -171,7 +180,7 @@ export async function processFetchedBlacklistRows(
   if (newRows.length === 0) {
     const duplicateLedgerRows = filterCacheRepairLedgerRows(duplicateRows);
     if (duplicateLedgerRows.length > 0) {
-      const latestKnownRepairRows = await fetchLatestKnownRepairRows(options.db, duplicateLedgerRows, options.signal);
+      const latestKnownRepairRows = await fetchLatestKnownRepairRows(options.db, duplicateLedgerRows, options.signal, windowWaitLimitMs);
       const assetPriceUsd = getBlacklistPriceAssetId(options.config.stablecoin)
         ? await fetchBlacklistAssetPriceFromCache(options.db, options.config.stablecoin)
         : null;
@@ -212,9 +221,18 @@ export async function processFetchedBlacklistRows(
     };
   }
 
-  const assetPriceUsd = getBlacklistPriceAssetId(options.config.stablecoin)
+  const priceAssetId = getBlacklistPriceAssetId(options.config.stablecoin);
+  const assetPriceUsd = priceAssetId
     ? await fetchBlacklistAssetPriceFromCache(options.db, options.config.stablecoin)
     : null;
+  const eventTimePriceContext = priceAssetId
+    ? await loadEventTimePriceContextBatch(
+        options.db,
+        [priceAssetId],
+        undefined,
+        Math.min(...newRows.map((row) => row.timestamp)),
+      )
+    : undefined;
 
   const enrichCounters = await enrichRowBalances({
     rows: newRows,
@@ -225,9 +243,14 @@ export async function processFetchedBlacklistRows(
     etherscanLimiter: options.etherscanLimiter,
     runBudget: options.runBudget,
     signal: options.signal,
+    eventTimePriceContext,
   });
 
   for (const row of newRows) {
+    if (row.amount_native != null && row.amount_usd_at_event == null) {
+      const eventPrice = resolveBlacklistEventTimePrice(options.config.stablecoin, row.timestamp, eventTimePriceContext);
+      row.amount_usd_at_event = computeBlacklistAmountUsdAtEvent(options.config.stablecoin, row.amount_native, eventPrice);
+    }
     if (shouldSuppressAsMirrorZero(row.stablecoin, row.event_type, row.amount_native, row.amount_source)) {
       row.suppression_reason = "circle_mirror_zero_balance";
       row.amount_status = "permanently_unavailable";
@@ -245,11 +268,11 @@ export async function processFetchedBlacklistRows(
   // Any other late row may precede stored ones, so the debt lane settles its address from the full stored
   // history. No later scan retries it: the debt must exist before the row does.
   const lateRows = filterCacheRepairLedgerRows(newRows.filter(isLate));
-  if (lateRows.length > 0) await enqueueCurrentBalanceDebt(options.db, lateRows);
-  const insertedRows = await insertBlacklistRows(options.db, newRows, options.signal);
+  if (lateRows.length > 0) await enqueueCurrentBalanceDebt(options.db, lateRows, windowWaitLimitMs);
+  const insertedRows = await insertBlacklistRows(options.db, newRows, options.signal, windowWaitLimitMs);
   const ledgerRows = newRows.filter((row) => row.suppression_reason == null && !isLate(row));
   const duplicateLedgerRows = filterCacheRepairLedgerRows(duplicateRows);
-  const latestKnownRepairRows = await fetchLatestKnownRepairRows(options.db, duplicateLedgerRows, options.signal);
+  const latestKnownRepairRows = await fetchLatestKnownRepairRows(options.db, duplicateLedgerRows, options.signal, windowWaitLimitMs);
   const cacheSyncRows = [...ledgerRows, ...duplicateLedgerRows];
   const latestLedgerRows = [
     ...buildCurrentBalanceSnapshotRows(ledgerRows),

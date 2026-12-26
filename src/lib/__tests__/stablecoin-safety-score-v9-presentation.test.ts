@@ -19,6 +19,13 @@ const PARTIAL_COST_GAP = {
 };
 
 describe("stablecoin V9 safety presentation", () => {
+  const parsedPillars = (card: SafetyScoreV9CurrentCard) =>
+    buildStablecoinSafetyScoreV9Presentation(SafetyScoreV9CurrentCardSchema.parse(card)).pillars;
+  function limitedBacking() {
+    const card = makeV9Card();
+    card.pillars.backing.evidenceLevel = "limited";
+    return card;
+  }
   it("keeps excluded backing factors null and cause-labelled beside their surviving scored factors", () => {
     const card = makeV9Card({ localCauseGaps: ["transparency"], partialEvidence: {
       reasonCode: "partial-evidence-pipeline-gap", excludedPillars: [],
@@ -28,8 +35,7 @@ describe("stablecoin V9 safety presentation", () => {
       { componentKey: "assetQuality", score: 88, normalizedWeight: 0.8, effectiveScoringWeight: 1, cause: null, causeGapRefs: [], scoringDisposition: "included" },
       { componentKey: "transparency", score: null, normalizedWeight: 0.2, effectiveScoringWeight: 0, cause: "B", causeGapRefs: [0], scoringDisposition: "excluded-uncurated" },
     ];
-    const children = buildStablecoinSafetyScoreV9Presentation(SafetyScoreV9CurrentCardSchema.parse(card))
-      .pillars[0].breakdown!.groups[0].rows[0].children;
+    const children = parsedPillars(card)[0].breakdown!.groups[0].rows[0].children;
     expect(children).toEqual([
       expect.objectContaining({ key: "assetQuality", score: 88, weight: 1 }),
       expect.objectContaining({ key: "transparency", score: null, weight: 0, status: expect.stringContaining("awaiting curation") }),
@@ -47,28 +53,25 @@ describe("stablecoin V9 safety presentation", () => {
   });
 
   it("explains limited score inputs without changing the visible evidence label or API key", () => {
-    const card = makeV9Card();
-    card.pillars.backing.evidenceLevel = "limited";
-    const presentation = buildStablecoinSafetyScoreV9Presentation(card);
-    expect(presentation.pillars[0].evidenceSummary).toBe("Evidence: limited · current");
-    expect(presentation.pillars[0].evidenceDescription).toBe("Evidence: limited — the pillar score relies on undisclosed or unresolved inputs.");
+    const card = limitedBacking();
+    const [backing, exit] = buildStablecoinSafetyScoreV9Presentation(card).pillars;
+    expect(backing.evidenceSummary).toBe("Evidence: limited · current");
+    expect(backing.evidenceDescription).toBe("Evidence: limited — the pillar score relies on undisclosed or unresolved inputs.");
     expect(card.pillars.backing.evidenceLevel).toBe("limited");
-    expect(presentation.pillars[1].evidenceDescription).toBeNull();
+    expect(exit.evidenceDescription).toBeNull();
     card.pillars.backing.aggregationDisposition = "excluded-a-b";
     expect(buildStablecoinSafetyScoreV9Presentation(card).pillars[0].evidenceDescription).toBeNull();
   });
 
   it("annotates a limited pillar the server lists as documentation-only", () => {
-    const card = makeV9Card();
-    card.pillars.backing.evidenceLevel = "limited";
-    const presentation = buildStablecoinSafetyScoreV9Presentation(card, ["backing"]);
-    expect(presentation.pillars[0].evidenceSummary).toBe("Evidence: limited · current · documentation gaps only");
-    expect(presentation.pillars[2].evidenceSummary).not.toContain("documentation gaps only");
+    const card = limitedBacking();
+    const [backing, , control] = buildStablecoinSafetyScoreV9Presentation(card, ["backing"]).pillars;
+    expect(backing.evidenceSummary).toBe("Evidence: limited · current · documentation gaps only");
+    expect(control.evidenceSummary).not.toContain("documentation gaps only");
   });
 
   it("keeps unlisted or absent documentation-only blocks as plain limited copy", () => {
-    const card = makeV9Card();
-    card.pillars.backing.evidenceLevel = "limited";
+    const card = limitedBacking();
     expect(buildStablecoinSafetyScoreV9Presentation(card, ["control"]).pillars[0].evidenceSummary).toBe("Evidence: limited · current");
     expect(buildStablecoinSafetyScoreV9Presentation(card).pillars[0].evidenceSummary).toBe("Evidence: limited · current");
   });
@@ -95,6 +98,9 @@ describe("stablecoin V9 safety presentation", () => {
     diversification: null, alternatives: [], adjustments: [],
   });
 
+  const controlRow = (
+    key: string, label: string, kind: "mint" | "oracle" | "bridge", score: number, binding: boolean, posture = "unbounded-reconciled",
+  ) => ({ key, label, kind, score, binding, posture, effectiveScoringWeight: binding ? 1 : 0, ...included() });
   const breakdownsFixture = () => ({
     backing: {
       ...includedPillar(88, 0.4),
@@ -108,10 +114,7 @@ describe("stablecoin V9 safety presentation", () => {
     exit: exitBreakdown(84),
     control: {
       ...includedPillar(86, 0.25), method: "minimum-binding-component" as const,
-      components: [{
-        key: "mint", label: "Mint authority", kind: "mint" as const, score: 86, binding: true,
-        posture: "concentrated" as const, effectiveScoringWeight: 1, ...included(),
-      }],
+      components: [controlRow("mint", "Mint authority", "mint", 86, true, "concentrated")],
       adjustments: [],
     },
   });
@@ -220,19 +223,19 @@ describe("stablecoin V9 safety presentation", () => {
       control: {
         ...breakdownsFixture().control,
         components: [
-          { key: "abstract", label: "Abstract bridge", kind: "bridge" as const, score: 65, binding: false, posture: "distributed" as const, effectiveScoringWeight: 0, ...included() },
-          { key: "mint", label: "Mint authority", kind: "mint" as const, score: 86, binding: true, posture: "concentrated" as const, effectiveScoringWeight: 1, ...included() },
-          { key: "oracle", label: "Oracle design", kind: "oracle" as const, score: 95, binding: false, posture: "distributed" as const, effectiveScoringWeight: 0, ...included() },
+          controlRow("abstract", "Abstract bridge", "bridge", 65, false, "distributed"),
+          controlRow("mint", "Mint authority", "mint", 86, true, "concentrated"),
+          controlRow("oracle", "Oracle design", "oracle", 95, false, "distributed"),
         ],
       },
     };
-    const presentation = buildStablecoinSafetyScoreV9Presentation(SafetyScoreV9CurrentCardSchema.parse(card));
-    expect(presentation.pillars[0].breakdown).toMatchObject({ aggregationWeight: 0.4, sectionLabel: "Backing components" });
-    expect(presentation.pillars[0].breakdown?.groups).toMatchObject([
+    const [backing, exit, control] = parsedPillars(card);
+    expect(backing.breakdown).toMatchObject({ aggregationWeight: 0.4, sectionLabel: "Backing components" });
+    expect(backing.breakdown?.groups).toMatchObject([
       { key: "reserves", label: "Reserves", score: 88, weight: 1, rows: [{ label: "wstETH", score: 88, weight: 1, status: "Known" }], tail: null },
     ]);
-    expect(presentation.pillars[0].breakdown?.context).toEqual([]);
-    expect(presentation.pillars[1].breakdown).toMatchObject({
+    expect(backing.breakdown?.context).toEqual([]);
+    expect(exit.breakdown).toMatchObject({
       sectionLabel: "Primary route components — Direct redemption",
       exitHighlight: { venueLabel: "Direct redemption", primaryRouteScore: 84, redundancyCredit: 0 },
       alternatives: [{ label: "Curve liquidity", score: 77, included: true, redundancyCredit: null }],
@@ -241,22 +244,22 @@ describe("stablecoin V9 safety presentation", () => {
     Object.assign(alternative, { included: false, score: null, capacity: null, conversion: {
       evidenceKind: "reserve-based-amm-simulation", inputCapacityUsd: 80_000, requestedNotionalUsd: 100_000, maxCostBps: 200,
     } });
-    const conversion = buildStablecoinSafetyScoreV9Presentation(SafetyScoreV9CurrentCardSchema.parse(card)).pillars[1].breakdown!.alternatives[0]!;
+    const conversion = parsedPillars(card)[1].breakdown!.alternatives[0]!;
     expect(conversion.detail).toContain("$80,000 of $100,000 tested");
-    expect(presentation.pillars[1].breakdown?.groups).toHaveLength(1);
-    expect(presentation.pillars[1].breakdown?.groups[0].label).toBeNull();
-    expect(presentation.pillars[1].breakdown?.groups[0].rows).toEqual(expect.arrayContaining([
+    expect(exit.breakdown?.groups).toHaveLength(1);
+    expect(exit.breakdown?.groups[0].label).toBeNull();
+    expect(exit.breakdown?.groups[0].rows).toEqual(expect.arrayContaining([
       expect.objectContaining({ label: "Access", score: 90, weight: 0.2 }),
       expect.objectContaining({ label: "Capacity score — selected route", score: 78, weight: 0.25 }),
     ]));
-    expect(presentation.pillars[1].breakdown?.context).toEqual(expect.arrayContaining([
+    expect(exit.breakdown?.context).toEqual(expect.arrayContaining([
       { key: "stress-request", label: "Stress request", value: "$25m / 200 bps / 1d" },
       { key: "selected-route-capacity", label: "Selected route capacity", value: "Input $1,010 of $100,000 tested · $1,000 of $25,000,000 credited on selected SunSwap route" },
       { key: "selected-route-bound", label: "Horizon / execution cost", value: "10m / 74 bps execution cost / 200 bps ceiling" },
       { key: "selected-route-scope", label: "Chain / pool", value: "tron / pool-1" },
       { key: "selected-route-payout", label: "Payout", value: "frxUSD" },
     ]));
-    const controlRows = presentation.pillars[2].breakdown!.groups[0].rows;
+    const controlRows = control.breakdown!.groups[0].rows;
     expect(controlRows.map((r) => [r.key, r.role, r.weight])).toEqual([
       ["mint", "limiting", null], ["abstract", "diagnostic", null], ["oracle", "diagnostic", null],
     ]);
@@ -280,7 +283,7 @@ describe("stablecoin V9 safety presentation", () => {
         ),
       },
     };
-    const exit = buildStablecoinSafetyScoreV9Presentation(SafetyScoreV9CurrentCardSchema.parse(card)).pillars[1];
+    const exit = parsedPillars(card)[1];
     expect(exit.breakdown?.context).toEqual(expect.arrayContaining([
       { key: "confidence", label: "Confidence", value: "1x" },
       { key: "selected-route-capacity", label: "Selected route capacity", value: "$0 of $1,000,000 credited on selected eEARN route" },
@@ -292,9 +295,6 @@ describe("stablecoin V9 safety presentation", () => {
   });
 
   const BREAKDOWN_CHAINS = ["aptos", "arbitrum", "base", "bsc"] as const;
-  const controlRow = (
-    key: string, label: string, kind: "mint" | "oracle" | "bridge", score: number, binding: boolean, posture = "unbounded-reconciled",
-  ) => ({ key, label, kind, score, binding, posture, effectiveScoringWeight: binding ? 1 : 0, cause: null, causeGapRefs: [], scoringDisposition: "included" as const });
   const tiedMintRows = (count: number = BREAKDOWN_CHAINS.length) => BREAKDOWN_CHAINS.slice(0, count).map((c) =>
     controlRow(`mint:bridge:bridge-meta:sfrxusd-frax:${c}`, `${c} bridged-token mint`, "mint", 60, true));
   const bridgedDeployment = (chain: string, address: string, route: number, mint: number, binding = false, mintPosture = "unbounded-reconciled") => {
@@ -314,7 +314,7 @@ describe("stablecoin V9 safety presentation", () => {
         components: [...components].sort((l, r) => (l.key < r.key ? -1 : 1)),
       },
     };
-    return buildStablecoinSafetyScoreV9Presentation(SafetyScoreV9CurrentCardSchema.parse(card)).pillars[2].breakdown!;
+    return parsedPillars(card)[2].breakdown!;
   };
 
   it("folds a wide asset's deployment inputs behind the limiting row, one row per deployment", () => {
@@ -589,17 +589,6 @@ describe("reserve-access diagnostic presentation", () => {
   });
 });
 
-function cardWithDeploymentRisk(trace: Partial<{ totalAdjustmentPoints: number | null; adjustments: unknown[]; unresolvedExposures: unknown[] }>) {
-  const base = makeV9Card();
-  return {
-    ...base,
-    scoreTrace: {
-      ...base.scoreTrace,
-      deploymentRisk: { method: "holder-slice-exposure-weighted-v2" as const, totalAdjustmentPoints: 0, adjustments: [], unresolvedExposures: [], ...trace },
-    },
-  } as ReturnType<typeof makeV9Card>;
-}
-
 const adjustment = (overrides: Record<string, unknown> = {}) => ({
   signalKey: "signal:a", sourceSignalKeys: ["signal:a"], exposureKey: "deployment-slice:arbitrum:0xabc",
   riskEventKey: "deployment-event:common-mode", failureDomainKey: "bridge-route:protocol:layerzero-v2",
@@ -613,15 +602,23 @@ const unresolved = (overrides: Record<string, unknown>) => ({
   exposedScore: 64, exposureShare: null, reason: "2 reviewed paths share this bridge contract.", ...overrides,
 });
 
+function domains(adjustments: ReturnType<typeof adjustment>[], unresolvedExposures: ReturnType<typeof unresolved>[] = []) {
+  const card = makeV9Card();
+  card.scoreTrace.deploymentRisk = {
+    method: "holder-slice-exposure-weighted-v2", totalAdjustmentPoints: 0, adjustments, unresolvedExposures,
+  } as typeof card.scoreTrace.deploymentRisk;
+  return buildFailureDomainsView(card);
+}
+
 describe("buildFailureDomainsView", () => {
   it("publishes nominal exposure rather than the capped scoring contribution", () => {
-    const view = buildFailureDomainsView(cardWithDeploymentRisk({ adjustments: [adjustment({ nominalExposureShare: 0.9097, exposureShare: 0.5 })] }))!;
+    const view = domains([adjustment({ nominalExposureShare: 0.9097, exposureShare: 0.5 })])!;
     expect(view.rows[0]!.share).toEqual({ status: "quantified", exposureShare: 0.9097, modeledExposureShare: 0.5 });
     expect(view.rows[0]!.members[0]).toMatchObject({ exposureShare: 0.9097, modeledExposureShare: 0.5 });
   });
 
   it("keeps a zero-point domain — no penalty is not no exposure", () => {
-    const view = buildFailureDomainsView(cardWithDeploymentRisk({ adjustments: [adjustment()] }));
+    const view = domains([adjustment()]);
     expect(view?.rows).toHaveLength(1);
     expect(view?.rows[0]?.adjustmentPoints).toBe(0);
     expect(view?.rows[0]?.share).toMatchObject({ status: "quantified" });
@@ -630,23 +627,21 @@ describe("buildFailureDomainsView", () => {
   });
 
   it("carries unresolved exposures last and marks them unquantified", () => {
-    const view = buildFailureDomainsView(cardWithDeploymentRisk({ adjustments: [adjustment()], unresolvedExposures: [unresolved({})] }));
+    const view = domains([adjustment()], [unresolved({})]);
     const last = view?.rows.at(-1);
     expect(last?.share).toEqual({ status: "unquantified", unquantifiedMemberCount: 1 });
     expect(last?.members).toEqual([expect.objectContaining({ resolved: false, exposureShare: null, modeledExposureShare: null, adjustmentPoints: null })]);
     expect(last?.members[0]?.reason).toMatch(/bridge contract/);
   });
 
-  const plasmaSlice = adjustment({
-    exposureKey: "deployment-slice:plasma:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
-    failureDomainKey: "bridge-route:contract:ethereum:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34+bridge-route:contract:plasma:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34+bridge-route:protocol:layerzero-v2",
-    nominalExposureShare: 0.108, exposureShare: 0.108, reason: "Bridge control topology is external-lock-mint.",
+  const ethereum = "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34";
+  const bridgeSlice = (chain: string, token: string, contract: string, share: number) => adjustment({
+    exposureKey: `deployment-slice:${chain}:${token}`,
+    failureDomainKey: `bridge-route:contract:ethereum:${ethereum}+bridge-route:contract:${chain}:${contract}+bridge-route:protocol:layerzero-v2`,
+    nominalExposureShare: share, exposureShare: share, reason: "Bridge control topology is external-lock-mint.",
   });
-  const solanaSlice = adjustment({
-    exposureKey: "deployment-slice:solana:DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT",
-    failureDomainKey: "bridge-route:contract:ethereum:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34+bridge-route:contract:solana:4x3oQtX4MhjTKGBeXDZbtTSLZ9cUWo5waN2UChAuthtS+bridge-route:protocol:layerzero-v2",
-    nominalExposureShare: 0.103, exposureShare: 0.103, reason: "Bridge control topology is external-lock-mint.",
-  });
+  const plasmaSlice = bridgeSlice("plasma", ethereum, ethereum, 0.108);
+  const solanaSlice = bridgeSlice("solana", "DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT", "4x3oQtX4MhjTKGBeXDZbtTSLZ9cUWo5waN2UChAuthtS", 0.103);
   const protocolWide = unresolved({
     signalKey: "signal:lz", exposureKey: "common-mode-slice:usde-ethena:bridge-route:protocol:layerzero-v2",
     riskEventKey: "deployment-event:common-mode:bridge-route:protocol:layerzero-v2",
@@ -655,7 +650,7 @@ describe("buildFailureDomainsView", () => {
   });
 
   it("groups entries that resolve to one label without dropping any member's share or reason", () => {
-    const view = buildFailureDomainsView(cardWithDeploymentRisk({ adjustments: [plasmaSlice, solanaSlice], unresolvedExposures: [protocolWide] }));
+    const view = domains([plasmaSlice, solanaSlice], [protocolWide]);
     expect(view?.rows).toHaveLength(1);
     const row = view!.rows[0]!;
     expect(row.label).toBe("LayerZero V2");
@@ -675,7 +670,7 @@ describe("buildFailureDomainsView", () => {
   });
 
   it("adds distinct deployment slices but never double counts overlapping supply", () => {
-    const disjoint = buildFailureDomainsView(cardWithDeploymentRisk({ adjustments: [plasmaSlice, solanaSlice] }));
+    const disjoint = domains([plasmaSlice, solanaSlice]);
     expect(disjoint?.rows[0]?.share).toMatchObject({ status: "quantified" });
     expect(disjoint?.rows[0]?.share.status === "quantified" && disjoint.rows[0].share.exposureShare).toBeCloseTo(0.211, 6);
 
@@ -683,14 +678,14 @@ describe("buildFailureDomainsView", () => {
       adjustment({ exposureKey: "common-mode-slice:a:bridge-route:protocol:layerzero-v2", nominalExposureShare: 0.15, exposureShare: 0.12 }),
       adjustment({ ...plasmaSlice, nominalExposureShare: 0.15, exposureShare: 0.12 }),
     ];
-    const row = buildFailureDomainsView(cardWithDeploymentRisk({ adjustments: overlappingAdjs }))!.rows[0]!;
+    const row = domains(overlappingAdjs)!.rows[0]!;
     expect(row.members.map((m) => m.exposureShare)).toEqual([0.15, 0.15]);
     expect(row.share.status).toBe("quantified");
     if (row.share.status !== "quantified") return;
     expect(row.share.exposureShare).toBeCloseTo(0.15, 6);
     expect(row.share.modeledExposureShare).toBeCloseTo(0.12, 6);
 
-    const partial = buildFailureDomainsView(cardWithDeploymentRisk({ adjustments: overlappingAdjs, unresolvedExposures: [protocolWide] }));
+    const partial = domains(overlappingAdjs, [protocolWide]);
     expect(partial?.rows[0]?.share).toMatchObject({ status: "partial", unquantifiedMemberCount: 1 });
     expect(partial?.rows[0]?.share.status === "partial" && partial.rows[0].share.knownShareLowerBound).toBeCloseTo(0.15, 6);
   });

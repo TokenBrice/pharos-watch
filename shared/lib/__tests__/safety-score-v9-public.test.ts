@@ -163,6 +163,19 @@ const attachMintControl = (input: ProjIn, fact: ReturnType<typeof mkCtrl>) => {
   };
 };
 const setScored = (i: ProjIn, si: ReturnType<typeof mkScoreIn>) => Object.assign(i, { scoreInput: si, trace: scoreAsset(si, i.policy) });
+type PublicCard = ReturnType<typeof pc>;
+const drvCard = (
+  pillar: (typeof PILS)[number],
+  score?: number,
+  mutate?: (card: PublicCard) => void,
+  opts?: { id?: string; fxOpts?: Partial<FxOpts>; raw?: boolean },
+) => {
+  const rawCard = pc(rfx(opts?.id ?? `drv-${pillar}`, opts?.fxOpts));
+  const card = opts?.raw ? rawCard : resolveW(rawCard);
+  card.weakestPillar = { pillar, score: score ?? card.pillars[pillar].score! };
+  mutate?.(card);
+  return card;
+};
 
 describe("Safety Score v9 public projection", () => {
   it("keeps card shards byte-identical, immutable and independent across cache eviction", () => {
@@ -194,7 +207,7 @@ describe("Safety Score v9 public projection", () => {
   });
 
   it.each([false, true])("reconciles both Q* lanes with interned witnesses (overlap=%s)", (overlap) => {
-    expect(REP_VER).toBe(3);
+    expect(REP_VER).toBe(4);
     const i = fx("qstar", { score: 80, grade: "A-" });
     const prod = mkScoreIn({
       assetId: "qstar",
@@ -531,10 +544,6 @@ describe("Safety Score v9 public projection", () => {
     expect(resp.cards.map((c) => resolveGap(resp, c, [...iterFacts(c.scoreTrace.evidenceResponsibility)][0]![2]!))).toEqual(["parent-z:gap:mint", "parent-a:gap:mint"]);
   });
 
-  it("keeps the publication clock boundary after individual card admission", () => {
-    expect(() => publish([rfx("alpha")], { ...meta("clock-test"), publishedAtSec: 999 })).toThrow("Publication cannot predate evidence");
-  });
-
   it("keeps a pipeline gap distinct from NR while retaining the surviving diagnostic pillar", () => {
     const c = pc(fx("pipeline-gap", { score: null, grade: null, pillars: { backing: null, exit: null, control: 94 } }));
     expect(c).toMatchObject({ ratingStatus: "pipeline-gap", score: null, grade: null, qualityScore: null, pegAdjustedScore: null, pegMultiplier: null, weakestPillar: null, nrReasons: [], partialEvidence: { excludedPillars: ["backing", "exit"], causes: ["A"] }, pillars: { control: { score: 94 } }, scoreTrace: { aggregation: null } });
@@ -742,7 +751,7 @@ describe("Safety Score v9 public projection", () => {
     ]) { const bad = sc(c); mut(bad); expect(ok(bad)).toBe(false); }
   });
 
-  it("projects cap-bound, pillar-bound, and withheld top drivers from the card", () => {
+  it("projects cap-bound, pillar-bound, peg-bound, and withheld top drivers from the card", () => {
     const capB = pc(fx("cap-bound", { score: 49, grade: "D", caps: [cap("active-depeg:d", 49, "active-depeg", "A current severe depeg binds.", true)] }));
     expect(topDrv(capB)).toEqual({ kind: "cap-bound", label: "active-depeg:d", value: 49, reason: "A current severe depeg binds.", evidenceFreshness: "current" });
     const pilB = pc(rfx("pillar-bound"));
@@ -763,49 +772,34 @@ describe("Safety Score v9 public projection", () => {
     expect(topDrv(resolveW(w))).toEqual(topDrv(w)); expect(js(w)).toBe(bef);
   });
 
-  it.each(["bounded-admin", "immutable-no-mint", "unknown"])("explains a binding %s mint posture even with no reason codes", (posture) => {
-    const c = resolveW(pc(rfx("mint-headline")));
-    c.weakestPillar = { pillar: "control", score: c.pillars.control.score! };
-    c.breakdowns!.control.components[0]!.posture = posture;
-    expect(c.reasonCodes).toEqual([]);
-    const drv = topDrv(c);
-    expect(drv).toMatchObject({ kind: "pillar-bound", label: "control", value: 94 });
-    expect(drv?.reason).toBeTruthy(); expect(drv?.reason).not.toBe(posture);
-    if (posture === "unknown") expect(drv?.reason).toBe("The mint authority posture remains unresolved.");
-  });
-
-  it("does not use a nonbinding or differently scored mint posture as the headline", () => {
-    const c = resolveW(pc(rfx("nonbinding-mint")));
-    c.weakestPillar = { pillar: "control", score: c.pillars.control.score! };
-    const m = c.breakdowns!.control.components[0]!;
-    for (const ch of [{ binding: false }, { score: 93 }]) expect(topDrv({ ...c, breakdowns: { ...c.breakdowns!, control: { ...c.breakdowns!.control, components: [{ ...m, ...ch }] } } })?.reason).toBe("Economic Control is the weakest pillar at 94/100.");
-  });
-
-  it("names the binding oracle instead of an unrelated Control gap", () => {
-    const c = resolveW(pc(fx("binding-oracle", { score: 57, grade: "C" })));
-    c.weakestPillar = { pillar: "control", score: 45 };
-    c.pillars.control.reasons = [{ code: "unresolved-control-identity", path: "control:mint", message: "A controller identity remains unresolved." }];
-    c.breakdowns!.control.components = [{ ...c.breakdowns!.control.components[0]!, kind: "oracle", score: 45, label: "Privileged internal pricing", posture: "privileged-internal-pricing", binding: true }];
-    expect(topDrv(c)?.reason).toBe("Privileged internal pricing limits Economic Control to 45/100.");
-  });
-
-  it("reports parent dependency-limit and parent-exit-ceiling headlines", () => {
+  it("explains mint posture, binding oracle, parent limits, and rounded fallback headlines", () => {
+    for (const posture of ["bounded-admin", "immutable-no-mint", "unknown"]) {
+      const c = drvCard("control", undefined, (card) => { card.breakdowns!.control.components[0]!.posture = posture; });
+      expect(c.reasonCodes).toEqual([]);
+      const drv = topDrv(c);
+      expect(drv).toMatchObject({ kind: "pillar-bound", label: "control", value: 94 });
+      expect(drv?.reason).toBeTruthy(); expect(drv?.reason).not.toBe(posture);
+      if (posture === "unknown") expect(drv?.reason).toBe("The mint authority posture remains unresolved.");
+    }
+    for (const ch of [{ binding: false }, { score: 93 }]) {
+      const c = drvCard("control", undefined, (card) => { Object.assign(card.breakdowns!.control.components[0]!, ch); });
+      expect(topDrv(c)?.reason).toBe("Economic Control is the weakest pillar at 94/100.");
+    }
+    const oracleCard = drvCard("control", 45, (card) => {
+      card.pillars.control.reasons = [{ code: "unresolved-control-identity", path: "control:mint", message: "A controller identity remains unresolved." }];
+      card.breakdowns!.control.components = [{ ...card.breakdowns!.control.components[0]!, kind: "oracle", score: 45, label: "Privileged internal pricing", posture: "privileged-internal-pricing", binding: true }];
+    }, { fxOpts: { score: 57, grade: "C" } });
+    expect(topDrv(oracleCard)?.reason).toBe("Privileged internal pricing limits Economic Control to 45/100.");
     for (const [p, l] of [["control", "Economic Control"], ["backing", "Backing"], ["exit", "Exit"]] as const) {
-      const c = resolveW(pc(rfx(`dl-${p}`))); c.weakestPillar = { pillar: p, score: 65 };
-      c.breakdowns![p].adjustments = [{ kind: "dependency-limit", scoreBefore: 80, scoreAfter: 65, delta: -15 }];
+      const c = drvCard(p, 65, (card) => { card.breakdowns![p].adjustments = [{ kind: "dependency-limit", scoreBefore: 80, scoreAfter: 65, delta: -15 }]; });
       expect(topDrv(c)?.reason).toBe(`Parent asset limits ${l} to 65/100.`);
     }
-    const ec = resolveW(pc(rfx("ec"))); ec.weakestPillar = { pillar: "exit", score: 58 };
-    ec.breakdowns!.exit.primaryRoute!.capsApplied = ["parent-exit-ceiling"];
+    const ec = drvCard("exit", 58, (card) => { card.breakdowns!.exit.primaryRoute!.capsApplied = ["parent-exit-ceiling"]; });
     expect(topDrv(ec)?.reason).toBe("Parent asset exit limits Exit to 58/100.");
-  });
-
-  it("rounds a fallback headline without rounding the scoring operands", () => {
-    const c = pc(fx("fractional-headline", { score: 80, grade: "A-" }));
-    c.weakestPillar = { pillar: "control", score: 79.9999891613885 };
-    const bef = js(c);
-    expect(topDrv(c)?.reason).toBe("Economic Control is the weakest pillar at 80/100.");
-    expect(js(c)).toBe(bef);
+    const frac = drvCard("control", 79.9999891613885, undefined, { fxOpts: { score: 80, grade: "A-" }, raw: true });
+    const bef = js(frac);
+    expect(topDrv(frac)?.reason).toBe("Economic Control is the weakest pillar at 80/100.");
+    expect(js(frac)).toBe(bef);
   });
 
   it.each([25, 10])("preserves the F-range cap and headline at %s", (limit) => {
@@ -947,13 +941,19 @@ describe("Safety Score v9 public projection", () => {
     expect(publish([rfx("independent")]).cards.map((e) => e.id)).toEqual(["independent"]);
   });
 
-  it("rejects empty publications", () => { expect(() => publish([])).toThrow(/at least one result/); });
-
-  it("rejects each independently mismatched publication identity", () => {
+  it("rejects empty, duplicate, predating, and identity-mismatched publications", () => {
     const base = rfx("alpha");
+    for (const [results, extra, err] of [
+      [[], {}, /at least one result/],
+      [[base, base], {}, /Duplicate/],
+      [[base], { ...meta("clock-test"), publishedAtSec: 999 }, /Publication cannot predate evidence/],
+    ] as const) {
+      expect(() => publish([...results], extra)).toThrow(err);
+    }
     for (const [mut, err] of [
       [{ factSetDigest: "e".repeat(64) }, /mixes fact-set digest/], [{ baseInputGenerationId: `report-cards-input:v1:${"e".repeat(64)}` }, /mixes base input generation/],
-      [{ policyDigest: "e".repeat(64) }, /mixes policy digest/], [{ asOfSec: 999 }, /mixes evidence clock/], [{ sourceGenerations: { dex: "dex:g2", registry: "registry:g1" } }, /mixes source generations/],
+      [{ policyDigest: "e".repeat(64) }, /mixes policy digest/], [{ asOfSec: 999 }, /mixes evidence clock/],
+      [{ sourceGenerations: { dex: "dex:g2", registry: "registry:g1" } }, /mixes source generations/], [{ evaluationBuildDigest: "f".repeat(64) }, /mixes evaluation build/],
     ] as [Partial<Trace>, RegExp][]) {
       const o = fx("beta", { score: 90, grade: "A+" });
       expect(publish([base, o]).cards.map((c) => c.id)).toEqual(["alpha", "beta"]);
@@ -1000,12 +1000,6 @@ describe("Safety Score v9 public projection", () => {
     }
   });
 
-  it("rejects duplicate assets and mixed evaluator identities", () => {
-    const base = rfx("alpha"), mix = fx("beta", { score: 90, grade: "A+" });
-    expect(() => publish([base, base])).toThrow(/Duplicate/);
-    mix.trace.evaluationBuildDigest = "f".repeat(64); expect(() => publish([base, mix])).toThrow(/mixes evaluation build/);
-  });
-
   it("interns repeated fact-path prefixes and publication-scope foreign cause gaps", () => {
     const rows = [..."abcd"].map((leaf) => [0, `mechanism:collateral:${leaf}`]);
     expect([internPaths(rows.slice(0, 1) as never), internPaths(rows as never), rows[3][1]]).toEqual([undefined, ["mechanism:collateral:"], [0, "d"]]);
@@ -1019,23 +1013,17 @@ describe("Safety Score v9 public NR cap suppression", () => {
   const matCap = cap("active-depeg:d", 49, "active-depeg", "A current severe depeg binds.", true);
   const notRated = () => fxNr("not-rated", [matCap]);
 
-  it("keeps NR cap candidates as diagnostics but suppresses all binding assertions", () => {
-    const c = pc(notRated());
-    expect(c.score).toBeNull(); expect(c.bindingCap).toBeNull();
-    expect(c.caps).toEqual([expect.objectContaining({ kind: matCap.kind, limit: 49, source: matCap.source, binding: false })]);
-  });
+  it("suppresses binding assertions on NR caps, keeps rated binding caps, and rejects hand-built NR binding caps", () => {
+    const nr = pc(notRated());
+    expect(nr.score).toBeNull(); expect(nr.bindingCap).toBeNull();
+    expect(nr.caps).toEqual([expect.objectContaining({ kind: matCap.kind, limit: 49, source: matCap.source, binding: false })]);
+    expect(ok({ ...nr, bindingCap: { ...nr.caps[0]!, binding: true } })).toBe(false);
+    expect(ok({ ...nr, caps: nr.caps.map((e) => ({ ...e, binding: true })) })).toBe(false);
 
-  it("keeps the rated binding cap unchanged", () => {
-    const nb = cap("track-record:under-24-months", 84, "track-record", "Recent implementation.", false), c = pc(rfx("rated", { caps: [nb, matCap] }));
-    expect(c.score).not.toBeNull();
-    expect(c.caps).toEqual([expect.objectContaining({ kind: nb.kind, source: nb.source, limit: 84, binding: false }), expect.objectContaining({ kind: matCap.kind, source: matCap.source, limit: 49, binding: true })]);
-    expect(c.bindingCap).toMatchObject({ kind: matCap.kind, limit: 49, binding: true });
-  });
-
-  it("rejects hand-built NR cards with a binding cap or binding candidate", () => {
-    const c = pc(notRated());
-    expect(ok({ ...c, bindingCap: { ...c.caps[0]!, binding: true } })).toBe(false);
-    expect(ok({ ...c, caps: c.caps.map((e) => ({ ...e, binding: true })) })).toBe(false);
+    const nb = cap("track-record:under-24-months", 84, "track-record", "Recent implementation.", false), rated = pc(rfx("rated", { caps: [nb, matCap] }));
+    expect(rated.score).not.toBeNull();
+    expect(rated.caps).toEqual([expect.objectContaining({ kind: nb.kind, source: nb.source, limit: 84, binding: false }), expect.objectContaining({ kind: matCap.kind, source: matCap.source, limit: 49, binding: true })]);
+    expect(rated.bindingCap).toMatchObject({ kind: matCap.kind, limit: 49, binding: true });
   });
 
   it("publishes tokenized funds as not-rated with tokenized-fund-not-graded while keeping dependents intact", () => {

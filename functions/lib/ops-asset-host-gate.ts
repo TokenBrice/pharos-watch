@@ -24,9 +24,9 @@ export async function serveOpsAssetWithHostGate({
   const asset = await env.ASSETS.fetch(request);
   // Outer middleware owns GET/HEAD HTML. Other methods bypass it.
   if (request.method === "GET" || request.method === "HEAD") return withNoindex(asset);
-  return withNoindex(await injectHtmlCsp(asset, {
+  return withNoindex(injectHtmlCsp(asset, {
     method: request.method,
-    assets: env.ASSETS,
     cspOptions: { operatorHost: true },
+    noStore: true,
   }));
 }

@@ -20,6 +20,7 @@ import type {
 } from "@shared/types/dex-liquidity";
 import type {
   MintBurnFlowsResponse,
+  MintBurnPerCoinResponse,
 } from "@shared/types/mint-burn";
 import type {
   PegSummaryCoin,
@@ -36,6 +37,7 @@ import type {
   StablecoinAiSummary,
 } from "@shared/types/editorial";
 import type {
+  StressSignalDetailResponse,
   StressSignalEntry,
   StressSignalsAllResponse,
 } from "@shared/types/stress";
@@ -65,8 +67,8 @@ export interface DetailSupplyHistoryInput extends DetailQueryResource<SupplyHist
 /** Detail quote plus registry-only presentation context; never a fabricated list row. */
 export type DetailQuote = Pick<StablecoinLiveSummary,
   "price" | "priceSource" | "priceConfidence" | "priceUpdatedAt" | "priceObservedAt"
-  | "priceObservedAtMode" | "priceSyncedAt" | "nominalPriceReference" | "supplyRestored"
-> & Partial<Pick<StablecoinLiveSummary, "supplyObservedAt" | "supplyExcludedChains">> & { pegType: string; chains: string[] };
+  | "priceObservedAtMode" | "priceSyncedAt" | "priceChecks" | "nominalPriceReference" | "supplyRestored"
+> & Partial<Pick<StablecoinLiveSummary, "supplyObservedAt" | "supplyExcludedChains" | "historyUnavailableReason">> & { pegType: string; chains: string[] };
 
 export interface StablecoinDetailViewModelQueryInputs {
   supplyHistory: DetailSupplyHistoryInput;
@@ -82,7 +84,7 @@ export interface StablecoinDetailViewModelQueryInputs {
 export interface DetailFlowsInput {
   /** Frozen coins: retained cached membership admits historical flows without a current read. */
   historyEligible?: boolean;
-  data?: MintBurnFlowsResponse;
+  data?: MintBurnFlowsResponse | MintBurnPerCoinResponse;
   isLoading: boolean;
   error: unknown | null;
   dataUpdatedAt: number;
@@ -109,7 +111,7 @@ export interface DetailReservesInput {
 
 export interface StablecoinDetailViewModelSupplementalInputs {
   yieldRankings: DetailQueryResource<YieldRankingsResponse> & { isLoading: boolean };
-  stressSignals: DetailQueryResource<StressSignalsAllResponse> & { isLoading: boolean };
+  stressSignals: DetailQueryResource<StressSignalsAllResponse | StressSignalDetailResponse> & { isLoading: boolean };
   flows: DetailFlowsInput;
   blacklist: DetailBlacklistInput;
   reserves: DetailReservesInput;

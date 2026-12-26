@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useChains } from "@/hooks/use-chains";
 import { useSort } from "@/hooks/use-sort";
+import { useUrlState } from "@/hooks/use-url-state";
+import type { UrlStateSchema } from "@/lib/url-state";
 import { TableCell } from "@/components/table";
 import { DataTableEmptyRow, DataTableShell, type DataTableColumn, type DataTableSortControls } from "@/components/data-table-shell";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
@@ -300,6 +302,13 @@ function matchesChainTriage(chain: ChainSummary, triage: ChainTriageFilter): boo
   return chain.change7dPct != null && chain.change7dPct > 0.01;
 }
 
+const CHAIN_TRIAGE_VALUES: readonly ChainTriageFilter[] = ["all", "top", "concentrated", "growing"];
+
+const CHAINS_URL_SCHEMA: UrlStateSchema<{ q: string; triage: ChainTriageFilter }> = {
+  q: { kind: "string", defaultValue: "", trim: false },
+  triage: { kind: "enum", defaultValue: "all", allowedValues: CHAIN_TRIAGE_VALUES },
+};
+
 /**
  * The leaderboard: the harbor's equivalent data surface. Row hover/focus lights the matching berth; the harbor's
  * "Show in table" scrolls to the row (smoothly only when motion is allowed), focuses its link and highlights it.
@@ -313,8 +322,10 @@ function ChainsLeaderboardTable({
   sorted: readonly ChainSummary[];
   sort: DataTableSortControls<ChainSortKey>;
 }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [triageFilter, setTriageFilter] = useState<ChainTriageFilter>("all");
+  const { state: { q: searchQuery, triage: triageFilter }, patchState } = useUrlState(CHAINS_URL_SCHEMA);
+  const setSearchQuery = useCallback((q: string) => patchState({ q }), [patchState]);
+  const setTriageFilter = useCallback((triage: ChainTriageFilter) => patchState({ triage }), [patchState]);
+  const clearFilters = useCallback(() => patchState({ q: "", triage: "all" }), [patchState]);
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const hasFilters = normalizedQuery.length > 0 || triageFilter !== "all";
   const visibleRows = useMemo(
@@ -349,20 +360,14 @@ function ChainsLeaderboardTable({
           return true;
         };
         if (!scrollToRow()) {
-          setSearchQuery("");
-          setTriageFilter("all");
+          clearFilters();
           window.requestAnimationFrame(() => {
             scrollToRow();
           });
         }
       }),
-    [registerRevealRow, reducedMotion],
+    [clearFilters, registerRevealRow, reducedMotion],
   );
-
-  const clearFilters = () => {
-    setSearchQuery("");
-    setTriageFilter("all");
-  };
 
   return (
     <div

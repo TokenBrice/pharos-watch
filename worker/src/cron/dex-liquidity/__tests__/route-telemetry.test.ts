@@ -88,7 +88,7 @@ describe("route turnover attribution", () => {
 });
 
 describe("continuity decision reasons", () => {
-  it.each(["empty-candidate", "empty-previous", "invalid-previous", "prior-too-old", "prior-future", "capacity-below-floor", "not-collapsed", "ids-unchanged", "held"])("records %s without changing the hold policy", (reason) => {
+  it.each(["empty-candidate", "empty-previous", "invalid-previous", "prior-too-old", "prior-future", "capacity-below-floor", "not-collapsed", "ids-unchanged", "no-read-failure-evidence", "held"])("records %s without changing the hold policy", (reason) => {
     const f = makeDexRouteHoldFixture();
     let raw: string | null = JSON.stringify({ ...JSON.parse(f.previousRaw), exitRouteAdmissionPolicyVersion: 1 });
     if (reason === "empty-candidate") f.candidate.exitRouteObservations = [];
@@ -100,7 +100,8 @@ describe("continuity decision reasons", () => {
     if (reason === "not-collapsed") f.candidate.exitRouteObservations = [f.observation("new", 24_000_000, f.nowSec)];
     if (["prior-too-old", "prior-future", "capacity-below-floor"].includes(reason)) raw = JSON.stringify({ exitRouteAdmissionPolicyVersion: 1, exitRouteObservations: [f.previousObservation], exitRouteObservationCoverage: f.coverage });
     const reasons: string[] = [];
-    const held = selectStillFreshDexRouteSetHold(f.candidate, raw, f.nowSec, (decision) => reasons.push(decision));
+    const valuation = reason === "held" ? { stablecoinId: "usdt-tether", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api"] } : undefined;
+    const held = selectStillFreshDexRouteSetHold(f.candidate, raw, f.nowSec, (decision) => reasons.push(decision), valuation);
     expect(reasons).toEqual([reason]);
     expect(held !== null).toBe(reason === "held");
   });

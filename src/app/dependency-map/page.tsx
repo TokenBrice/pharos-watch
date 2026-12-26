@@ -3,6 +3,7 @@ import { ChartSkeleton } from "@/components/chart-skeleton";
 import { FaqSection } from "@/components/faq-section";
 import { createClientFeaturePage } from "@/lib/client-feature-page";
 import { buildDependencyGraphEdges, filterDependencyGraphEdgesToLive } from "@shared/lib/dependency-graph";
+import { CANONICAL_ENTITIES } from "@shared/lib/entities";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
@@ -104,6 +105,10 @@ const DEPENDENCY_MAP_STATIC_SECTION = (
   </section>
 );
 
+const CANONICAL_ENTITY_NAMES_BY_ID: Readonly<Record<string, string>> = Object.fromEntries(
+  CANONICAL_ENTITIES.map((entity) => [entity.id, entity.displayName]),
+);
+
 const route = createClientFeaturePage({
   path: "/dependency-map/",
   metadata: {
@@ -111,6 +116,9 @@ const route = createClientFeaturePage({
     description: content.description,
   },
   loadClient: () => import("./client").then((m) => ({ default: m.DependencyMapClient })),
+  clientProps: {
+    entityNamesById: CANONICAL_ENTITY_NAMES_BY_ID,
+  },
   loading: <ChartSkeleton className="h-[520px] rounded-xl" />,
   shell: {
     breadcrumbName: content.title,

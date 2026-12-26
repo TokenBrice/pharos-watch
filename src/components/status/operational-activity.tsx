@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ApiKeyAuditEntry } from "@pharos/contracts/api-keys";
 import { ArrowRight, RefreshCw } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Button } from "@/components/ui/button";
 import type { AdminActionAuditEntry } from "@/lib/actions-workbench-model";
 import {
@@ -125,17 +126,20 @@ function ActivityRow({ group, nowSeconds }: { group: OperationalActivityGroup; n
             ) : null}
           </dl>
           {entry.detail != null ? (
-            <details className="text-xs">
-              <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-muted-foreground">
-                {count > 1 ? "Safe structured detail (latest event)" : "Safe structured detail"}
-              </summary>
+            <DisclosurePanel
+              variant="plain"
+              className="text-xs"
+              summary={count > 1 ? "Safe structured detail (latest event)" : "Safe structured detail"}
+              summaryClassName="flex w-full min-h-11 items-center justify-between font-normal text-muted-foreground sm:min-h-11"
+              contentClassName="mt-0"
+            >
               <p className="mt-2 text-xs text-muted-foreground">
                 Sensitive fields, assignments, and token-shaped values are redacted.
               </p>
               <pre className="mt-2 max-h-56 min-w-0 overflow-auto whitespace-pre-wrap break-all bg-muted/50 p-2 font-mono text-xs text-foreground">
                 {JSON.stringify(entry.detail, null, 2)}
               </pre>
-            </details>
+            </DisclosurePanel>
           ) : null}
         </div>
         <div className="shrink-0 text-left text-xs text-muted-foreground lg:text-right">

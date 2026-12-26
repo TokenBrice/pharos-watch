@@ -46,6 +46,19 @@ export const RESERVE_FEED_REVIEWS: readonly ReserveFeedReview[] = [
     reviewedAt: Date.UTC(2026, 11, 24, 10, 45) / 1000,
     expiresAt: Date.UTC(2027, 0, 7, 10, 45) / 1000,
   },
+  {
+    stablecoinId: "iusd-initia", adapterKey: "initia-wrapper-vault", failureCategory: "unknown",
+    warningCodes: [],
+    errorPrefix: "primary:http-json: initia-wrapper-vault: latest block clock exceeds the latest-state budget at height 24692814",
+    owner: "ops",
+    reason: "DEC-20261226-7. On 2026-12-26 the Initia LCD and RPC still reported interwoven-1 at block 24,692,814 from 2026-12-16 12:56:45 UTC. Acknowledge only the stale head at this height. Reserve evidence stays quarantined and the separate price-gap review is unchanged.",
+    sources: [
+      { url: "https://rest.initia.xyz/cosmos/base/tendermint/v1beta1/blocks/latest", evidenceDate: "2026-12-26" },
+      { url: "https://rpc.initia.xyz/status", evidenceDate: "2026-12-26" },
+    ],
+    reviewedAt: Date.UTC(2026, 11, 26, 10, 9) / 1000,
+    expiresAt: Date.UTC(2027, 0, 7, 10, 45) / 1000,
+  },
 ];
 
 export function resolveReserveFeedReviews(

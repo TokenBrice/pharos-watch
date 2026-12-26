@@ -15,7 +15,8 @@
         "label": "ESMA interim MiCA register: EMT and ART issuer white-paper files (last update 18 November 2026); no Coinbase or Gennius issuer row (accessed 2026-11-20)",
         "url": "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/markets-crypto-assets-regulation-mica"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

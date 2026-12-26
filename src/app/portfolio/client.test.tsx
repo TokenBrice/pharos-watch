@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PORTFOLIO_PRESETS } from "./presets";
 import { PortfolioClient } from "./client";
 import PortfolioPage from "./page";
+import { BorrowCollateralDrawer } from "@/components/portfolio/workbench/borrow-collateral-drawer";
 import type { ReportCardsV9Response } from "@shared/types/report-cards-v9-current";
 import type { ReportCardsV9TableResponse } from "@shared/types/report-cards-v9-projections";
 import { projectV9Table } from "@shared/lib/report-cards-v9-projections";
@@ -30,6 +31,7 @@ const reportCardsState: {
   isLoading: boolean; dataUpdatedAt: number; error: Error | null; meta: Record<string, unknown>;
 } = { data: undefined, isLoading: false, dataUpdatedAt: 0, error: null, meta: {} };
 const reportQueryOptions = vi.hoisted(() => vi.fn());
+const wbOpts = vi.hoisted(() => ({ dex: vi.fn(), yield: vi.fn(), q: () => ({ data: undefined, isLoading: false, isError: false, error: null, dataUpdatedAt: 0, meta: null, nowSec: 0, refetch: vi.fn() }) }));
 const coinStates = vi.hoisted(() => ({ byId: new Map() as ReadonlyMap<string, readonly unknown[]> }));
 const copyTextMock = vi.hoisted(() => vi.fn());
 const bootstrapScript = readFileSync("public/portfolio-bootstrap.js", "utf8");
@@ -45,7 +47,12 @@ const res = (...cards: ReturnType<typeof makeV9Card>[]) => makeReportCardsV9Resp
 vi.mock("@/hooks/api-hooks", () => ({
   usePegSummary: () => ({ data: { coins: [{ id: USDC, currentDeviationBps: 1, activeDepeg: false }] } }),
   useReportCardsV9Table: (options: { enabled: boolean }) => { reportQueryOptions(options); return { ...reportCardsState, refetch: vi.fn() }; },
+  useDexLiquidityTable: (o?: { enabled?: boolean }) => { wbOpts.dex(o); return wbOpts.q(); },
+  useRedemptionBackstops: () => wbOpts.q(),
+  useYieldRankingsSummary: (o?: { enabled?: boolean }) => { wbOpts.yield(o); return wbOpts.q(); },
 }));
+vi.mock("@/hooks/use-dependency-graph", () => ({ useDependencyGraph: () => wbOpts.q() }));
+vi.mock("@/hooks/use-dependency-scenarios", () => ({ useDependencyScenarios: () => wbOpts.q() }));
 vi.mock("@/hooks/use-coin-states", () => ({ useCoinStates: () => ({ byId: coinStates.byId, liveReady: true }) }));
 vi.mock("@/lib/clipboard", () => ({ copyText: (...args: unknown[]) => copyTextMock(...args) }));
 vi.mock("@/lib/logos", () => ({ logosById: {} }));
@@ -100,6 +107,8 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     reportCardsState.data = undefined;
     reportCardsState.isLoading = false;
     reportQueryOptions.mockClear();
+    wbOpts.dex.mockClear();
+    wbOpts.yield.mockClear();
     copyTextMock.mockReset().mockResolvedValue({ ok: true });
     coinStates.byId = new Map();
     mutateWatchlist(() => []);
@@ -456,6 +465,37 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     renderPortfolio([h("buidl-blackrock", 100)], res(fundCard));
     expect(screen.getByText("Tokenized fund · not graded")).toBeTruthy();
     expect(screen.queryByLabelText("Safety grade NR")).toBeNull();
+  });
+
+  it("orders print masthead first and gates workbench queries", async () => {
+    const v = renderPortfolio([h(USDC, 0)], res(makeV9Card({ id: USDC, score: 85 })));
+    await waitFor(() => expect(wbOpts.dex).toHaveBeenLastCalledWith({ enabled: false }));
+    expect([wbOpts.yield.mock.lastCall?.[0], !!v.container.querySelector('[data-pharos-print-root="portfolio"]')]).toEqual([{ enabled: false }, true]);
+    v.unmount();
+    const p = renderPortfolio([h(USDC, 500)], res(makeV9Card({ id: USDC, score: 85 })));
+    await waitFor(() => expect(wbOpts.dex).toHaveBeenLastCalledWith({ enabled: true }));
+    expect(wbOpts.yield).toHaveBeenLastCalledWith({ enabled: true });
+    expect(p.getByRole("region", { name: "Risk-Committee Tear-Sheet summary" }).compareDocumentPosition(p.getByRole("region", { name: "Portfolio overview" })) & 4).toBe(4);
+  });
+
+  it("renders human protocol display names instead of raw slugs in BorrowCollateralDrawer rows", () => {
+    render(
+      <BorrowCollateralDrawer summary={{
+        disclaimer: "Informational only.", totalPortfolioUsd: 1000, exposedUsd: 1000, exposedSharePct: 100,
+        protocols: [{ protocolEntityId: "morpho", protocolName: "Morpho", heldUsd: 1000, coinIds: [USDC], recordCount: 1 }, { protocolEntityId: "aave", protocolName: "Aave", heldUsd: 1000, coinIds: [USDC], recordCount: 1 }],
+        rows: [{
+          coinId: USDC, amountUsd: 1000, weightPct: 100, protocolIds: ["aave", "morpho"], collateralClasses: ["native-eth"],
+          records: [
+            { protocolEntityId: "morpho", exposureKind: "lender-vault-collateral-book", chain: "ethereum", measurementBasis: "curated-disclosure", asOf: "2026-10-01", collateralClasses: ["native-eth"] },
+            { protocolEntityId: "aave", exposureKind: "pooled-lending-supply", chain: "ethereum", measurementBasis: "protocol-api-snapshot", asOf: "2026-10-01", collateralClasses: ["native-eth"] },
+          ],
+        }],
+      }} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Inspect 1 exposed holdings/i }));
+    const items = screen.getAllByRole("listitem");
+    expect([within(items[0]!).getByRole("link", { name: "Morpho" }).getAttribute("href"), within(items[1]!).getByRole("link", { name: "Aave" }).getAttribute("href")]).toEqual([expect.stringMatching(/^\/entities\/morpho\/?$/), expect.stringMatching(/^\/entities\/aave\/?$/)]);
+    expect([items[0]!.textContent, items[1]!.textContent]).toEqual([expect.not.stringMatching(/\bmorpho\b/), expect.not.stringMatching(/\baave\b/)]);
   });
 });
 

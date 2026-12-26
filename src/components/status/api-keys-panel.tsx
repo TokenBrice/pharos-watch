@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ApiKeyCreateResponse, ApiKeyEmailDeliveryCreateResponse, ApiKeyEmailDeliveryStatus, ApiKeyMutationResponse, ApiKeyRotateResponse, ApiKeySummary } from "@pharos/contracts/api-keys";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { RefreshCw } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -590,13 +591,15 @@ export function ApiKeysPanel() {
           </div>
         ) : null}
 
-        <details
+        <DisclosurePanel
+          variant="plain"
           open={deliveriesOpen}
           onToggle={(event) => setDeliveriesOpen(event.currentTarget.open)}
           className={cn("rounded-lg px-3", STATUS_PANEL_SHELL_CLASS)}
+          summary="Email deliveries"
+          summaryClassName="flex w-full items-center justify-between py-3 text-sm font-medium text-foreground"
+          contentClassName="mt-0 space-y-2 pb-3"
         >
-          <summary className="pharos-focus-ring cursor-pointer rounded-md py-3 text-sm font-medium">Email deliveries</summary>
-          <div className="space-y-2 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">All redeemable pickups plus the latest 100 deliveries</p>
               <Button
@@ -663,8 +666,7 @@ export function ApiKeysPanel() {
                 );
               })}
             </ul>
-          </div>
-        </details>
+        </DisclosurePanel>
 
         <Dialog
           open={pendingLifecycle != null}

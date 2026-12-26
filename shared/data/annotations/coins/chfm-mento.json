@@ -1,0 +1,3 @@
+[
+  {"date":"2026-11-17","kind":"governance","label":"CHFm ownership and proxy admin transfer from Mento Safe to Celo Governance","severity":"med","href":"https://celo.blockscout.com/tx/0x6d90f2f992c6cc2677a0a805dd0fad7e9bd2ec97c4fe4a500c15329e14dbd1f7","note":"2026-11-17: At Celo block 83011949, CHFm token ownership and EIP-1967 proxy admin authority transfer from the Mento Safe to Celo Governance under MGP-19."}
+]

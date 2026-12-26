@@ -3,6 +3,7 @@ import { valuePhysicalCommodityDelivery } from "@shared/lib/physical-commodity-d
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { getReferenceMarket, isFxMarketClosed } from "@shared/lib/reference-market-hours";
+import { heldCloseBenchmarkExtensionSec } from "@shared/lib/reference-admission";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { admitDirectMetalBenchmark, getPegReferenceEvidence, hasCurrentPegAdmission, isSameReferenceSession, EUR_VAULT_PAYOUT_REFERENCE_PREFIX } from "./reference-evidence";
 import { PHYSICAL_TO_USD_EXIT_POLICY } from "@shared/lib/exit-route-scoring";
@@ -402,8 +403,11 @@ export function buildOutputReview(
     if (!Number.isFinite(reviewedAtSec) || reviewAdmissionSec > fixedInput.clockSec ||
         fixedInput.clockSec - reviewedAtSec > V9_REVIEW_EVIDENCE_MAX_AGE_SEC || !config?.docs?.length) return null;
     if (!terms || output.sameNotionalEligible !== false ||
-        !reference || reference.observedAtSec > fixedInput.clockSec ||
-        fixedInput.clockSec - reference.observedAtSec > PHYSICAL_TO_USD_EXIT_POLICY.metalPriceMaxAgeSec) return null;
+        !reference || reference.observedAtSec > fixedInput.clockSec) return null;
+    // A close benchmark keeps its closing age through a metal-market closure; widen both gate and valuation budget.
+    const metalPriceMaxAgeSec = PHYSICAL_TO_USD_EXIT_POLICY.metalPriceMaxAgeSec +
+      (heldCloseBenchmarkExtensionSec("metal", reference.observedAtSec, fixedInput.clockSec) ?? 0);
+    if (fixedInput.clockSec - reference.observedAtSec > metalPriceMaxAgeSec) return null;
     const value = valuePhysicalCommodityDelivery(terms, reference.usdPerTroyOunce, observation.requestedNotionalUsd);
     if (!value) return null;
     return {
@@ -421,7 +425,7 @@ export function buildOutputReview(
         observedAtSec: reference.observedAtSec,
         sourceId: `commodity-usd-per-troy-ounce:${reference.source}`,
         sourceGenerationId: reference.generation ?? sourceGenerationId,
-        maxAgeSec: PHYSICAL_TO_USD_EXIT_POLICY.metalPriceMaxAgeSec,
+        maxAgeSec: metalPriceMaxAgeSec,
         url: config?.docs?.[0]?.url ?? null,
         contentSha256: null,
       },

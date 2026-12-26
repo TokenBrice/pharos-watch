@@ -40545,28 +40545,6 @@
     "slug": "gusd-2020-03-17-down"
   },
   {
-    "id": 42856,
-    "stablecoinId": "susd-synthetix",
-    "symbol": "SUSD",
-    "pegType": "peggedUSD",
-    "direction": "below",
-    "peakDeviationBps": -471,
-    "startedAt": 1584436154,
-    "endedAt": 1584482863,
-    "startPrice": 0.9770581545403475,
-    "peakPrice": 0.9528709604516011,
-    "recoveryPrice": 0.9938554132755187,
-    "pegReference": 1,
-    "source": "backfill",
-    "constituentEventCount": 1,
-    "confirmationSources": null,
-    "pendingReason": null,
-    "closeReason": null,
-    "priceCoverage": null,
-    "provenance": null,
-    "slug": "susd-2020-03-17-down-42856"
-  },
-  {
     "id": 27940,
     "stablecoinId": "tusd-trueusd",
     "symbol": "TUSD",

@@ -13,13 +13,14 @@ import {
 describe("enrichMissingPrices", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-  it("returns all-zero stats and completes progress without any provider pass when no price is missing", async () => {
+  it("returns all-zero stats and completes progress without any provider pass when only archives lack prices", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const assets = [
       makePeggedAsset({ id: "priced-a", symbol: "PRCA", price: 1.0002 }),
       makePeggedAsset({ id: "priced-b", symbol: "PRCB", price: 0.998 }),
     ];
     expect(assets.some((asset) => hasMissingPrice(asset))).toBe(false);
+    assets.push(makePeggedAsset({ id: "fpi-frax", price: null }));
     const progressEvents: unknown[] = [];
     const onProgress: EnrichmentProgressReporter = (event) => {
       progressEvents.push(event);
@@ -45,7 +46,7 @@ describe("enrichMissingPrices", () => {
     // The fast path exits before any provider, FX, or database work runs.
     expect(fetchSpy).not.toHaveBeenCalled();
     // Already-priced assets pass through untouched.
-    expect(assets.map((asset) => asset.price)).toEqual([1.0002, 0.998]);
+    expect(assets.map((asset) => asset.price)).toEqual([1.0002, 0.998, null]);
   });
 
   it("stamps explicit fallback confidence and the provider clock before returning a recovered price", async () => {

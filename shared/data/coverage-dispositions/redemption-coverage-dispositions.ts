@@ -212,20 +212,6 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     allowedRouteFamilyIfProven: "stablecoin-redeem",
   }),
   reviewed({
-    id: "money-defi-money",
-    disposition: "defer",
-    reasonCode: "borrower-repay-only",
-    blocker:
-      "defi.money documents CDP repayment and PegKeeper operations, not permissionless MONEY redemption for protocol collateral.",
-    rationale: "The Curve-style borrowing architecture gives borrowers a repay path while holders depend on markets.",
-    evidenceNeeded: "Official holder redemption contract evidence with output, capacity, fees, and current status.",
-    evidenceUrls: [
-      "https://docs.defi.money/welcome/money/money-a-stablecoin",
-      "https://docs.defi.money/welcome/how-does-it-work/borrow-rate",
-    ],
-    allowedRouteFamilyIfProven: "collateral-redeem",
-  }),
-  reviewed({
     id: "msusd-metronome",
     disposition: "hard-reject",
     reasonCode: "secondary-market-only",
@@ -310,4 +296,23 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     evidenceUrls: ["https://uusd.ai/", "https://github.com/uusdai/uusd"],
     allowedRouteFamilyIfProven: null,
   }),
+  ...(["wbrl-ripio", "wclp-ripio", "wcop-ripio", "wmxn-ripio", "wpen-ripio"] as const).map((id) =>
+    reviewedOn("2026-12-25", {
+      id,
+      disposition: "hard-reject",
+      reasonCode: "no-holder-route",
+      blocker:
+        "Official Ripio wFIAT Whitepaper v1.0 (October 2025, p. 3) expressly states that wFIAT tokens 'do not represent user deposits, they are not e-money in any jurisdiction, and a token holder cannot claim any funds or any obligations from the issuer (a token holder could only sell the token in the market - there is no \"redemption\" right)'. Local wallet terms (including Ripio Chile Wallet T&Cs) omit wFIAT redemption obligations.",
+      rationale:
+        "Per 2026-12-25 Operator ruling (Swarm #3 S3-D9), the offchain-issuer redemption route is retired consistently across all five Ripio wFIAT entries as no holder redemption right; generic marketing copy on ripio.com/en/wfiat does not supersede the explicit whitepaper disclaimer.",
+      evidenceNeeded:
+        "Binding legal terms superseding wFIAT Whitepaper v1.0 p. 3 and granting token holders an enforceable issuer redemption right with published capacity, fees, and settlement terms.",
+      evidenceUrls: [
+        "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "https://www.ripio.com/en/wfiat",
+        "https://terms.ripio.com/cl/wallet",
+      ],
+      allowedRouteFamilyIfProven: null,
+    }),
+  ),
 ];

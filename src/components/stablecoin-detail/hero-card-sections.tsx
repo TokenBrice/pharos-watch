@@ -169,55 +169,41 @@ export interface HeroSectionBaseProps {
 }
 
 // The identity, actions and mobile grade live in `HeroIdentityHeader` above
-// the card at every width; the card opens with the
-// metrics in their mobile (stacked cards + signal chips) or desktop (cell grid)
-// form.
-export function HeroCardMobileSection({
+// the card at every width; the card opens with one unified responsive grid
+// (stacked cards + signal chips below `lg`, flat border-divided cells at `lg+`)
+// so SSR HTML never duplicates hero metrics across breakpoints.
+export function HeroCardMetricsSection({
   coin,
   coinData,
   price,
   market,
   tertiaryMetrics,
-}: HeroSectionBaseProps & {
-  tertiaryMetrics: HeroTertiaryMetricConfig[];
-}) {
-  return (
-    <div className="px-3 py-3 sm:px-5 sm:py-4 lg:hidden">
-      <HeroMarketMetricGrid
-        variant="card"
-        coin={coin}
-        coinData={coinData}
-        price={price}
-        market={market}
-        tertiaryCount={tertiaryMetrics.length}
-      />
-
-      <HeroTertiaryMetrics metrics={tertiaryMetrics} />
-    </div>
-  );
-}
-
-export function HeroCardDesktopSection({
-  coin,
-  coinData,
-  price,
-  market,
   fourthMetric,
 }: HeroSectionBaseProps & {
-  /** The coin-specific fourth figure (see `resolveFourthMetric`); null leaves three cells. */
+  tertiaryMetrics: HeroTertiaryMetricConfig[];
+  /** The coin-specific fourth figure (see `resolveFourthMetric`); null leaves three desktop cells. */
   fourthMetric: HeroTertiaryMetricConfig | null;
 }) {
-
+  const fourthInTertiary = fourthMetric != null && tertiaryMetrics.some((metric) => metric.key === fourthMetric.key);
   return (
-    <div className="hidden lg:block">
+    <div
+      className={cn(
+        "px-3 py-3 sm:px-5 sm:py-4 lg:grid lg:p-0",
+        !fourthMetric ? "lg:grid-cols-3" : fourthMetric.railTwin ? "lg:grid-cols-4 xl:grid-cols-3" : "lg:grid-cols-4",
+      )}
+    >
       <HeroMarketMetricGrid
-        variant="cell"
+        variant="responsive"
         coin={coin}
         coinData={coinData}
         price={price}
         market={market}
-        tertiaryMetric={fourthMetric ?? undefined}
+        tertiaryMetric={fourthMetric && !fourthInTertiary ? fourthMetric : undefined}
+        tertiaryCount={tertiaryMetrics.length}
+        hasFourthDesktop={fourthMetric != null}
+        fourthIsRailTwin={fourthMetric?.railTwin === true}
       />
+      <HeroTertiaryMetrics metrics={tertiaryMetrics} fourthMetricKey={fourthMetric?.key ?? null} responsiveDesktop />
     </div>
   );
 }

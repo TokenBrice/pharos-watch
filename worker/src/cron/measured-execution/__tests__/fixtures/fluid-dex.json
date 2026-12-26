@@ -1,0 +1,111 @@
+{
+  "blockNumber": 26709357,
+  "blockTs": 1798225703,
+  "blockHash": "0x27827b536528d781a3776bb6542ab950ecc729013c0a918acbde9a23428a6108",
+  "dexId": 46,
+  "pool": "0xa2e3a4e2a08b5714fa974ce88466d736bd8b39d9",
+  "pool2": "0xb9b87a1b79891a8c9251f501b1b5d71bc7c8aa24",
+  "t0": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
+  "t1": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  "withdrawable": "9295890563127",
+  "borrowable": "0",
+  "outs": ["999799663", "99978341843", "999635754328", "0"],
+  "capTest": {
+    "withdrawable": "0",
+    "borrowable": "20578205694267",
+    "overCapOut": "24992902374755"
+  },
+  "abi": [
+    "function FACTORY() returns (address)",
+    "function LIQUIDITY() returns (address)",
+    "function getDexId(address) returns (uint256)",
+    "function getDexAddress(uint256) returns (address)",
+    "function getDexTokens(address) returns (address,address)",
+    "function estimateSwapIn(address,bool,uint256,uint256) returns (uint256)",
+    "function getPoolReservesAdjusted(address) returns ((address pool,address token0,address token1,uint256 fee,uint256 centerPrice,(uint256,uint256,uint256,uint256) collateralReserves,(uint256,uint256,uint256,uint256,uint256,uint256) debtReserves,((uint256,uint256,uint256) withdrawableToken0,(uint256,uint256,uint256) withdrawableToken1,(uint256,uint256,uint256) borrowableToken0,(uint256,uint256,uint256) borrowableToken1) limits))",
+    "error FluidDexError(uint256)",
+    "error Panic(uint256)"
+  ],
+  "target": {
+    "stablecoinId": "susdai-usdai",
+    "protocol": "fluid",
+    "chain": "ethereum",
+    "poolId": "ethereum:0xa2e3a4e2a08b5714fa974ce88466d736bd8b39d9",
+    "poolTokenAddresses": [
+      "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+    ],
+    "tokenIn": {
+      "address": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9",
+      "symbol": "sUSDai",
+      "decimals": 18,
+      "referencePriceUsd": 1.133867,
+      "trackedAssetId": "susdai-usdai"
+    },
+    "tokenOut": {
+      "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "symbol": "USDC",
+      "decimals": 6,
+      "referencePriceUsd": 1,
+      "trackedAssetId": "usdc-circle"
+    },
+    "retainedTvlUsd": 15240706,
+    "retainedPoolPriceUsd": 1.133867,
+    "capturedAt": 1798225703
+  },
+  "poolRow": {
+    "source": "fluid",
+    "chain": "ethereum",
+    "poolAddress": "0xa2e3a4e2a08b5714fa974ce88466d736bd8b39d9",
+    "poolType": "fluid-dex",
+    "tokens": [
+      { "address": "0x0b2b2b2076d95dda7817e785989fe353fe955ef9", "symbol": "sUSDai", "decimals": 18 },
+      { "address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "symbol": "USDC", "decimals": 6 }
+    ],
+    "price": 1.133867,
+    "tvlUsd": 15240706,
+    "volume24hUsd": null,
+    "feeRate": null,
+    "balances": null
+  },
+  "cohort": [
+    ["ethereum", 30],
+    ["arbitrum", 16],
+    ["base", 2],
+    ["polygon", 4]
+  ],
+  "quoterCases": [
+    ["uniswap-v3-quoter-v2", "ethereum", true],
+    ["uniswap-v3-quoter-v2", "Ethereum", true],
+    ["uniswap-v3-quoter-v2", "CeLo", true],
+    ["uniswap-v3-quoter-v2", "optimism", false],
+    ["pancakeswap-v3-quoter-v2", "bsc", true],
+    ["aerodrome-slipstream-quoter-v2", "base", true],
+    ["uniswap-v3-quoter-v2", "linea", false],
+    ["uniswap-v3-quoter-v2", "bsc", false],
+    ["uniswap-v3-quoter-v2", "base", false],
+    ["raydium", "solana", false],
+    ["", "", false]
+  ],
+  "r3Ids": ["alusd-alchemix", "lusd-liquity", "ousd-origin-protocol"],
+  "monadPins": [
+    {
+      "adapterProfileId": "uniswap-v3-quoter-v2",
+      "protocol": "uniswap-v3",
+      "chain": "monad",
+      "endpointAddress": "0x661e93cca42afacb172121ef892830ca3b70f08d",
+      "expectedCodeHash": "0xad90650112df6d1329f20af88a7ad67de8249cae2092e2660ced24e647a9a5be",
+      "factoryAddress": "0x204faca1764b154221e35c0d20abb3c525710498",
+      "expectedFactoryCodeHash": "0x343475d01b14fa838452aebbc1b600ef871a46233c97effb3260bb9a2597d519"
+    },
+    {
+      "adapterProfileId": "pancakeswap-v3-quoter-v2",
+      "protocol": "pancakeswap",
+      "chain": "monad",
+      "endpointAddress": "0xb048bbc1ee6b733fffcfb9e9cef7375518e25997",
+      "expectedCodeHash": "0x66711e04817b6da9499b9320b3c61c2d492ca4d78c58a798a7b453ba65feb5a6",
+      "factoryAddress": "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865",
+      "expectedFactoryCodeHash": "0xf6105f5817b3f67dd0f060fa27c1e23a14d9fca13c6ebd695545ca4d5c0fbe06"
+    }
+  ]
+}

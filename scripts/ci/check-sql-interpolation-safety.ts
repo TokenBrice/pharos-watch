@@ -31,7 +31,6 @@ const INSERT_PATTERN =
 // supplemented only by high-row non-append tables tracked in RETENTION_NON_APPEND_TABLES.
 const HEAVY_NON_APPEND_SUPPLEMENT = [
   "stress_signals",
-  "stress_signal_history",
   "telegram_deliveries",
 ] as const;
 

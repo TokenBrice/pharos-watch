@@ -1,0 +1,4 @@
+[
+  {"date":"2026-10-14","kind":"governance","label":"Binance Oracle BNB/USD feed halts, leaving original bnbUSD oracles expired","severity":"high","href":"https://sourcify.dev/server/v2/contract/56/0xfd1de9bfda269c68a9bc332ccfaa55c55d0c2746?fields=sources","note":"2026-10-14: The Binance Oracle BNB/USD feed stops updating, causing Sigma's original BNBPriceOracle contracts to revert as expired before pools shift to a Chainlink-only replacement oracle."},
+  {"date":"2026-12-05","kind":"governance","label":"WBNB long pool bad debt leaves bnbUSD about 81.3% backed on chain","severity":"high","href":"https://bscscan.com/address/0x31c464cfe506d44ceaa86c05cdbb94b5c94f70fb#readProxyContract","note":"2026-12-05: At BSC block 137611700, Sigma's WBNB long pool holds 56,961.24 bnbUSD of debt against 0.52 WBNB (~$221); total measured backing across stableReserve and PoolManager is ~$235,514 against 289,776.34 bnbUSD supply (81.3%)."}
+]

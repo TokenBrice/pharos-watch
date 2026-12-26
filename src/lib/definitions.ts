@@ -288,7 +288,7 @@ export const DEFINITIONS = {
   },
   priceTransparency: {
     label: "Price Transparency",
-    short: "The current USD price with its confidence, candidate source depth and, where available, a DEX check.",
+    short: "The current USD price, its confidence and the sources checked. Market checks do not set the price.",
     methodologyPath: PRICING_PATH,
   },
   pegStatus: {

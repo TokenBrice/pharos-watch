@@ -307,6 +307,58 @@
         "surface:6f1259a73be56442f0d7e43c"
       ],
       "rationale": "The native sUSDat queue returns USDat rather than USDC. Public terms and unstaking documentation establish request/process/claim mechanics without an executable payout amount, funded facility or completion SLA. The 10-share minimum and holdings are not capacity."
+    },
+    {
+      "_order": 2334,
+      "id": "sw3-w4-susdat-saturn-keycustody-7186e1bf-20261225",
+      "assetId": "susdat-saturn",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:susdat-saturn:7186e1bf1aa87aa6e0a3",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": "ethereum:0xd166337499e176bbc38a1fbd113ab144e5bd2df7",
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "Saturn's V2 deployment runbook explicitly records 'controls TBD' for 1-hour timelock 0x6f72de4f529a03bfa883825152656a8c62cbb626 and 'Fireblocks MPC wallet; approvers / approval quorum TBD' for operator EOA 0xc35580434261f667d6abbda9e3dc1dc31e5a1b92. Human independence and attested approval policy are undisclosed; keyCustody has no scoring path.",
+      "sourcesRefs": [
+        "source:798bf838f473e176a8aa19d0",
+        "source:5ae45397a2285913fb83e963"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:83d0491caf4fc681c0862483",
+        "surface:3ce2507dc7b9b884d0017cec"
+      ]
+    },
+    {
+      "_order": 2335,
+      "id": "sw3-w4-susdat-saturn-keycustody-939a5c4a-20261225",
+      "assetId": "susdat-saturn",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:susdat-saturn:939a5c4ada5a05754cf7",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": "ethereum:0xd166337499e176bbc38a1fbd113ab144e5bd2df7",
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 5 (DEPLOYMENT_CONTROLS S-Z, 2026-12-25)",
+      "rationale": "Saturn's V2 deployment runbook explicitly records 'controls TBD' for 1-hour timelock 0x6f72de4f529a03bfa883825152656a8c62cbb626 and 'Fireblocks MPC wallet; approvers / approval quorum TBD' for operator EOA 0xc35580434261f667d6abbda9e3dc1dc31e5a1b92. Human independence and attested approval policy are undisclosed; keyCustody has no scoring path.",
+      "sourcesRefs": [
+        "source:798bf838f473e176a8aa19d0",
+        "source:5ae45397a2285913fb83e963"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:83d0491caf4fc681c0862483",
+        "surface:3ce2507dc7b9b884d0017cec"
+      ]
     }
   ],
   "sourceObservations": [
@@ -464,6 +516,30 @@
         "location": "Unstaking sUSDat; Processing",
         "excerpt": "App timing estimates are not deadlines.",
         "assertion": "The Ethereum sUSDat queue returns USDat after operator processing, subject to available liquidity, limits, pauses and restrictions."
+      }
+    },
+    {
+      "_order": 3457,
+      "id": "source:798bf838f473e176a8aa19d0",
+      "value": {
+        "url": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/key-addresses.md",
+        "observedAt": "2026-12-25T19:35:00Z",
+        "datumAsOf": null,
+        "location": "Operations and Governance > Key Addresses",
+        "excerpt": "Note: Fireblocks-managed MPC wallets operating under a 2-of-3 signing policy.",
+        "assertion": "Saturn key-addresses page names a Fireblocks 2-of-3 operational wallet note but publishes no human signer roster, organizational independence, or independent custody attestation for the V2 timelock or operator EOA."
+      }
+    },
+    {
+      "_order": 3458,
+      "id": "source:5ae45397a2285913fb83e963",
+      "value": {
+        "url": "https://raw.githubusercontent.com/saturn-organization/saturn-yield-dollar/7688325b8e79bf7a9b38dff7fa2f7e406c1c7501/docs/v2-deployment/BuildV2UpgradeBatch.md",
+        "observedAt": "2026-12-25T19:35:00Z",
+        "datumAsOf": null,
+        "location": "BuildV2UpgradeBatch.md role & wallet table",
+        "excerpt": "VAULT_PARAMETER_MANAGER 0x6F72de4F529a03Bfa883825152656a8c62CBB626: 1-hour timelock (user-provided); controls TBD. VAULT_OPERATOR 0xC35580434261f667d6abBDa9E3dC1DC31e5A1b92: Fireblocks MPC wallet; approvers / approval quorum TBD.",
+        "assertion": "Saturn's own V2 upgrade runbook explicitly marks the approvers, approval quorum, and controlling wallet details for both 0x6f72de4f529a03bfa883825152656a8c62cbb626 and 0xc35580434261f667d6abbda9e3dc1dc31e5a1b92 as TBD."
       }
     }
   ],

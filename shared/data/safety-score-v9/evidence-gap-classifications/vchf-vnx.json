@@ -186,6 +186,33 @@
         "surface:95cba69efd9d4695081ed2a2"
       ],
       "rationale": "No binding executable redemption capacity bound is published for VNX Swiss Franc (VCHF) on its offchain-issuer redemption route. Although VNX Global Ltd.'s non-binding institutional GitBook pages state a \">=10% of total reserves\" (\"at least 10%\") T+0 fiat cash floor and a \">10% of supply\" daily redemption-pressure review trigger (alongside a CHF 100,000 institutional minimum), the governing VNX Global Terms (VNX-Global-Terms.pdf, Clause 3.2) place reserve composition \"within the sole control and at the sole and absolute discretion of the Company\", reserve \"the right to delay the redemption or withdrawal of VNX Stablecoins if such delay is necessitated by the illiquidity or unavailability or loss of any VNX Stablecoin Reserves\", and reserve \"the right to redeem VNX Stablecoins by in-kind redemptions of securities and other assets held in VNX Stablecoin Reserves\". In addition, VNX's own GitBook pages contradict each other—and liquidity-buffers contradicts itself on the same page—stating \"15%\" (\"a further 15% redeemable within 48 hours\" on reserve-transparency; \"The additional 15% layer\" and \"~25% of reserves\" in liquidity-buffers prose) versus \"90%\" (\"90% of total reserves\" / \">=90%\" in 48-hour deposits in liquidity-buffers overview/table, reserve-management table, investment-policy, and stablecoin-specific-risks). Consequently, the published \">=10%\" T+0 cash floor is not a binding capacity bound, and no binding same-notional executable capacity bound is published."
+    },
+    {
+      "_order": 2409,
+      "id": "sw3-20261225-vchf-vnx-offchain-issuer-settlement",
+      "assetId": "vchf-vnx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:vchf-vnx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 2/5 (2026-12-25)",
+      "rationale": "Re-fetched VNX Global Terms PDF and VNX Global institutional GitBook docs on 2026-12-25. Non-binding institutional docs describe an approximate one-business-day average processing time, whereas governing VNX Global Terms Section 3.2 expressly reserve the right to delay redemption on reserve illiquidity/unavailability or settle in-kind with no unconditional completion SLA. Matches existing C classifications on vchf-vnx offchain-issuer cost (2026-12-06) and capacity (2026-11-24). Exit pillar unknown quality is identical for C and U (50 == 50), so score/grade are unchanged.",
+      "sourcesRefs": [
+        "source:f9a6f73168ae0f3092ead63a",
+        "source:4c24c08a679a6211730e8945"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede0f06f736509fa272169b8",
+        "surface:c3fc15ae8dcba3a48f2bf1fa",
+        "surface:6775ea3bd3f1e01736edc8c8"
+      ]
     }
   ],
   "sourceObservations": [
@@ -332,6 +359,30 @@
         "excerpt": "VNX stablecoins (VCHF, VGBP) are minted upon confirmation of fiat funding of the segregated fiduciary account, and redeemed at par at any time per customer instruction.",
         "assertion": "The product pages promise at-par redemption for verified customers with a CHF/GBP 100,000 minimum but publish no fee amount or all-in cost ceiling."
       }
+    },
+    {
+      "_order": 3476,
+      "id": "source:f9a6f73168ae0f3092ead63a",
+      "value": {
+        "url": "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf",
+        "observedAt": "2026-12-25T19:24:00Z",
+        "datumAsOf": "2026-06-25",
+        "location": "Section 3.2 (Issuance and Redemption of VNX Stablecoins) and Section 10 (Withdrawals and Deposits)",
+        "excerpt": "The Company reserves the right to delay the redemption or withdrawal of VNX Stablecoins if such delay is necessitated by the illiquidity or unavailability or loss of any VNX Stablecoin Reserves... and reserves the right to redeem VNX Stablecoins by in-kind redemptions.",
+        "assertion": "Binding VNX Global Terms publish no unconditional redemption settlement deadline and expressly permit indefinite reserve-related delay and in-kind redemption."
+      }
+    },
+    {
+      "_order": 3477,
+      "id": "source:4c24c08a679a6211730e8945",
+      "value": {
+        "url": "https://vnx.gitbook.io/vnx-global/institutional/products/minting-and-redemption",
+        "observedAt": "2026-12-25T19:24:00Z",
+        "datumAsOf": null,
+        "location": "Step-by-step Redemption (R1-R3)",
+        "excerpt": "Redemption (R1-R3) — Customer instructs redemption; direct cancellation against the fiduciary reserve, or buyback into liquidity pool; fiat released to customer bank (≈1 business day).",
+        "assertion": "Institutional docs quote only an approximate average (~1 business day) rather than a binding maximum settlement SLA."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -354,6 +405,11 @@
       "_order": 3830,
       "id": "surface:95cba69efd9d4695081ed2a2",
       "value": "https://vnx.io/swiss-franc"
+    },
+    {
+      "_order": 4037,
+      "id": "surface:6775ea3bd3f1e01736edc8c8",
+      "value": "https://vnx.gitbook.io/vnx-global/institutional/reserve/reserve-management.md"
     }
   ]
 }

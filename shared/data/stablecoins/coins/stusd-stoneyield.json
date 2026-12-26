@@ -4,6 +4,17 @@
   "name": "StoneYield USD",
   "symbol": "stUSD",
   "oneLiner": "stUSD is StoneYield's BNB Chain yield wrapper over USDC routed through a Venus-linked strategy layer; tracked as a managed wrapper, not a plain fiat stablecoin.",
+  "status": "frozen",
+  "frozenAt": "2026-12-25",
+  "obituary": {
+    "causeOfDeath": "liquidity-drain",
+    "deathDate": "2026-12-02",
+    "epitaph": "Owner LP exit left $10.15 in USDC against 2.895 million stUSD",
+    "obituary": "Between December 1 and 2, 2026, the StoneYield owner exited liquidity pools and drained backing down to roughly 10.15 USDC in the strategy contract against 2.895 million stUSD outstanding, a 99.9996% loss with no holder unwrap path. CoinGecko froze on December 4 with zero active tickers, DexScreener returned zero pairs, and GeckoTerminal pools held only dust liquidity with zero volume. Pharos quarantined stUSD on December 18, 2026 and froze it on December 25, 2026.",
+    "peakMcap": 2922009,
+    "sourceUrl": "https://bscscan.com/token/0x806dd21af6de051fb811760a5768d04a99160eb9",
+    "sourceLabel": "BscScan: StoneYield stUSD token contract"
+  },
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
@@ -59,14 +70,18 @@
     }
   ],
   "launchDate": "2025-12-05",
-  "status": "quarantined",
-  "listingStatusReview": {
-    "changedAt": "2026-12-18",
-    "reviewBy": "2027-01-17",
-    "reason": "2026-12-18 quarantine: carry expired 07:46Z; CG frozen 2026-12-04 (0 tickers), DexScreener empty, 6 GeckoTerminal pools (~$1,190 TVL, max 4.61 USDC, $0 7d vol) after Dec 1-2 owner LP exit, ~10.15 USDC in strategy vs 2.895M stUSD, no holder unwrap (#2704).",
-    "source": {
-      "label": "CoinGecko page for StoneYield USD (last updated 2026-12-04; checked 2026-12-18)",
-      "url": "https://www.coingecko.com/en/coins/stoneyield-usd"
-    }
+  "mechanismArchetype": "protocol-position",
+  "archetypeOverride": true,
+  "mechanismArchetypeReview": {
+    "disposition": "resolved",
+    "reviewedAt": "2026-12-25",
+    "reviewer": "Pharos curation review",
+    "rationale": "stUSD was a managed yield-bearing strategy vault share over USDC routed through a Venus-linked strategy layer on BNB Chain, rather than a direct fiat reserve claim like its USDC parent.",
+    "sources": [
+      {
+        "label": "StoneYield: contract design",
+        "url": "https://docs.stoneyield.io/docs/protocol/contract-design"
+      }
+    ]
   }
 }

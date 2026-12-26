@@ -20,6 +20,7 @@ import type {
   BuildStablecoinDetailViewModelParams,
   StablecoinDetailViewModel,
 } from "@/lib/stablecoin-detail-view-model-types";
+import { canCarryPriceChecks } from "@shared/types/price";
 import { isThreatBand, resolveMechanismArchetype } from "@shared/lib/classification";
 import { resolveCoinStates } from "@shared/lib/coin-state";
 import { isExpiredCuratedReviewedComposition } from "@shared/lib/live-reserve-freshness";
@@ -59,10 +60,12 @@ export function buildStablecoinDetailViewModel({
     priceObservedAt: summaryData.priceObservedAt,
     priceObservedAtMode: summaryData.priceObservedAtMode,
     priceSyncedAt: summaryData.priceSyncedAt,
+    priceChecks: canCarryPriceChecks(summaryData) ? summaryData.priceChecks : undefined,
     nominalPriceReference: summaryData.nominalPriceReference,
     supplyObservedAt: summaryData.supplyObservedAt,
     supplyRestored: summaryData.supplyRestored,
     supplyExcludedChains: summaryData.supplyExcludedChains,
+    historyUnavailableReason: summaryData.historyUnavailableReason,
     pegType: `pegged${coin.flags.pegCurrency}`,
     chains: listTrackedChains(coin),
   };

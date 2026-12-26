@@ -76,6 +76,12 @@
           "coinId": "usdc-circle",
           "depType": "collateral"
         }
+      ],
+      "curveAmoStrategies": [
+        {
+          "strategyAddress": "0x26a02ec47acc2a3442b757f45e0a82b8e993ce11",
+          "assetAddress": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+        }
       ]
     }
   },

@@ -5,7 +5,7 @@ import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-sup
 
 import type { D1Database, D1PreparedStatement, D1Result } from "@shared/types/cloudflare-runtime";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
-import { YIELD_HISTORY_MAX_DAYS, YIELD_HISTORY_RAW_DAYS } from "@shared/lib/yield-history-policy";
+import { YIELD_HISTORY_RAW_DAYS } from "@shared/lib/yield-history-policy";
 import { computePYS } from "@shared/lib/yield-scoring";
 import {
   YIELD_BENCHMARK_KEY_CURRENCY,
@@ -49,12 +49,14 @@ import { evaluateYieldSourcesCooperative } from "../yield-sync/evaluation";
 import { loadTier1PrevRateRows } from "../yield-sync/resolve-observations";
 import { computeApyFromRate } from "../yield-helpers";
 
-const rankingsFixtures = createLatestSchemaFixtureTracker();
-afterEach(rankingsFixtures.closeAll);
+const { open: openDb, closeAll } = createLatestSchemaFixtureTracker();
+afterEach(closeAll);
 
 function hasSql(fragment: string) {
   return (entry: { sql: string }) => entry.sql.includes(fragment);
 }
+
+const isHandoffDelete = hasSql("pharos:yield-sync:ownership-handoff-delete");
 
 function allRows(sqlite: DatabaseSync, table: string) {
   return sqlite.prepare(`SELECT * FROM ${table}`).all();
@@ -93,12 +95,17 @@ function previewArtifacts(input: Omit<Parameters<typeof buildPreviewYieldRanking
 
 type AtomicPublication = Parameters<typeof publishYieldRowsAtomically>[1];
 type AtomicRowKeys = "yieldDataRows" | "historyRows" | "decisionRows" | "decisionAlternativeRows";
+
+function atomicGeneration(startSec: number, generationId: string) {
+  return { rankingsPayload: { publication: { generationId } }, startSec, generationId };
+}
+
 function publishAtomic(db: D1Database, input: Omit<AtomicPublication, AtomicRowKeys> & Partial<Pick<AtomicPublication, AtomicRowKeys>>) {
   return publishYieldRowsAtomically(db, { yieldDataRows: [], historyRows: [], decisionRows: [], decisionAlternativeRows: [], ...input });
 }
 
 function rankingsFixture() {
-  const { db, sqlite } = rankingsFixtures.open();
+  const { db, sqlite } = openDb();
   const legacy = sqlite.prepare("SELECT value FROM cache WHERE key = 'yield-rankings'");
   return {
     db, sqlite,
@@ -146,7 +153,7 @@ describe("yield current-row conflict updates", () => {
               publication_generation_id: generationId }] : []),
           ];
           expect((await publishAtomic(db, {
-            rankingsPayload: { publication: { generationId } }, startSec, generationId,
+            ...atomicGeneration(startSec, generationId),
             yieldDataRows: winners.map((row) => ({
               ...row, symbol: "USDC", current_apy: 3, apy_7d: 3, apy_30d: 3,
               yield_source: "Morpho", yield_type: "lending-vault", data_source: dataSource,
@@ -221,7 +228,7 @@ describe("yield current-row conflict updates", () => {
   });
 
   it("writes every non-key column, including nulls and generation clocks, without replacing keys", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const row = {
       stablecoin_id: "usdc-circle", source_key: "defillama:one", symbol: "USDC",
       current_apy: 5, apy_base: 4, apy_reward: 1, apy_7d: 4.9, apy_30d: 4.8,
@@ -236,7 +243,7 @@ describe("yield current-row conflict updates", () => {
     expect(sqlite.prepare("PRAGMA table_info(yield_data)").all().map((column) => column.name).sort())
       .toEqual(Object.keys(row).sort());
     await publishAtomic(db, {
-      rankingsPayload: { publication: { generationId: "first" } }, startSec: 100, generationId: "first",
+      ...atomicGeneration(100, "first"),
       yieldDataRows: [row, { ...row, source_key: "defillama:two" }],
     });
     const identity = yieldRow(sqlite, "defillama:one", "rowid");
@@ -251,14 +258,14 @@ describe("yield current-row conflict updates", () => {
       is_best: 0, updated_at: 200, publication_generation_id: "second", publication_state: "published",
     };
     expect(await publishAtomic(db, {
-      rankingsPayload: { publication: { generationId: "second" } }, startSec: 200, generationId: "second",
+      ...atomicGeneration(200, "second"),
       yieldDataRows: [replacement],
     })).toMatchObject({ written: true, skippedBecauseNewer: false });
     expect(yieldRow(sqlite, "defillama:one")).toEqual(replacement);
     expect(yieldRow(sqlite, "defillama:one", "rowid")).toEqual(identity);
     expect(yieldRow(sqlite, "defillama:two"))
       .toEqual({ ...row, source_key: "defillama:two" });
-    const sentinel = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = 'freshness:yield-data'").get()!;
+    const sentinel = cacheEntry(sqlite, "freshness:yield-data");
     expect(sentinel.updated_at).toBe(200);
     expect(JSON.parse(String(sentinel.value))).toMatchObject({ generationId: "second", updatedAt: 200 });
 
@@ -266,13 +273,13 @@ describe("yield current-row conflict updates", () => {
     sqlite.exec(`CREATE TRIGGER reject_current_update BEFORE UPDATE ON yield_data
       WHEN NEW.source_key = 'defillama:one' BEGIN SELECT RAISE(ABORT, 'current update rejected'); END`);
     await expect(publishAtomic(db, {
-      rankingsPayload: { publication: { generationId: "failed" } }, startSec: 300, generationId: "failed",
+      ...atomicGeneration(300, "failed"),
       yieldDataRows: [{ ...replacement, updated_at: 300, publication_generation_id: "failed" }],
     })).rejects.toThrow("current update rejected");
     expect(sqlite.prepare("SELECT * FROM yield_data ORDER BY source_key").all()).toEqual(before);
     expect(sqlite.prepare("SELECT updated_at FROM cache WHERE key = 'yield-rankings'").get())
       .toEqual({ updated_at: 200 });
-    expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = 'freshness:yield-data'").get())
+    expect(cacheEntry(sqlite, "freshness:yield-data"))
       .toEqual(sentinel);
   });
 });
@@ -395,7 +402,7 @@ describe("publishYieldCoordinatorResults", () => {
   });
 
   it.each([1, 1.001, 0.999])("persists an anchor without publishing zero, then publishes the measured return at rate %s", async (nextRate) => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db, readLegacy } = rankingsFixture();
     const id = "sdai-sky";
     const sourceKey = `onchain:${id}`;
     const seed = { id, symbol: "sDAI", yield: resolvedYield({
@@ -414,7 +421,7 @@ describe("publishYieldCoordinatorResults", () => {
     expect(sqlite.prepare("SELECT apy, apy_base, exchange_rate, is_best, pys_at_publish FROM yield_history WHERE stablecoin_id = ?")
       .get(id)).toEqual({ apy: 0, apy_base: null, exchange_rate: 1, is_best: 0, pys_at_publish: null });
     expect(sqlite.prepare("SELECT stablecoin_id FROM yield_data WHERE stablecoin_id = ?").all(id)).toEqual([]);
-    const firstPayload = JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key = 'yield-rankings'").get()!.value)) as {
+    const firstPayload = readLegacy() as {
       rankings: Array<{ id: string; currentApy: number }>;
     };
     expect(firstPayload.rankings.some((row) => row.id === id)).toBe(false);
@@ -438,7 +445,7 @@ describe("publishYieldCoordinatorResults", () => {
     const measured = evaluated.evaluatedSources[0];
     expect(measured).toMatchObject({ apy7d: apy, apy30d: apy });
     expect((await publish(nextSec, [other, measured], [])).ok).toBe(true);
-    const nextPayload = JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key = 'yield-rankings'").get()!.value)) as {
+    const nextPayload = readLegacy() as {
       rankings: Array<{ id: string; currentApy: number }>;
     };
     expect(nextPayload.rankings.find((row) => row.id === id)?.currentApy).toBeCloseTo(apy);
@@ -447,7 +454,7 @@ describe("publishYieldCoordinatorResults", () => {
   });
 
   it("deduplicates Zephyr cron generations and backfill without weakening generation CAS or trailing statistics", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const bucket = Math.floor(FIXED_NOW.getTime() / 1000 / 3600) * 3600;
     const sourceKey = "protocol-api:zys-zephyr-protocol";
     const source = makeEvaluatedSource({ id: "zys-zephyr-protocol", symbol: "ZYS", sourceKey,
@@ -511,7 +518,7 @@ describe("publishYieldCoordinatorResults", () => {
   });
 
   it("rolls back rankings, rows, and generation state when the atomic sentinel fails", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     sqlite.exec(`CREATE TRIGGER reject_sentinel BEFORE INSERT ON cache
       WHEN NEW.key = 'freshness:yield-data' BEGIN SELECT RAISE(ABORT, 'sentinel constraint'); END`);
     const result = await publishFixture({ db });
@@ -524,7 +531,7 @@ describe("publishYieldCoordinatorResults", () => {
   });
 
   it("commits imperfect publication and sentinel together even if aborted after the batch", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const controller = new AbortController();
     const batch = db.batch.bind(db);
     vi.spyOn(db, "batch").mockImplementation(async (statements) => {
@@ -546,7 +553,7 @@ describe("publishYieldCoordinatorResults", () => {
   });
 
   it("quarantines a NaN source before every publication artifact", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db, readLegacy } = rankingsFixture();
     const sources = [
       makeEvaluatedSource({ id: "usdc-circle" }),
       makeEvaluatedSource({ id: "bad-source", currentApy: Number.NaN }),
@@ -562,12 +569,11 @@ describe("publishYieldCoordinatorResults", () => {
     for (const table of ["yield_data", "yield_history", "yield_source_decisions"]) {
       expect(sqlite.prepare(`SELECT stablecoin_id FROM ${table}`).all()).toEqual([{ stablecoin_id: "usdc-circle" }]);
     }
-    const cached = sqlite.prepare("SELECT value FROM cache WHERE key = 'yield-rankings'").get() as { value: string };
-    expect(JSON.parse(cached.value).rankings.map((row: { id: string }) => row.id)).toEqual(["usdc-circle"]);
+    expect(readLegacy().rankings.map((row: { id: string }) => row.id)).toEqual(["usdc-circle"]);
   });
   it("stages then fails a generation when cache payload validation fails before row publication", async () => {
     const db = makePublicationDb();
-    const payload = buildPayloadWithObservedAt(Math.floor(FIXED_NOW.getTime() / 1000));
+    const payload = buildPayloadWithObservedAt(startSec);
     payload.rankings = [
       payload.rankings[0]!,
       {
@@ -588,7 +594,7 @@ describe("publishYieldCoordinatorResults", () => {
   });
 
   it.each([0, 1])("does not mutate a winner when an equal-second or older attempt loses (%s)", async (offset) => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const source = makeEvaluatedSource({ id: "usdc-circle" });
     const params = makePublishParams({
       db, evaluatedSources: [source],
@@ -614,7 +620,7 @@ describe("publishYieldCoordinatorResults", () => {
   });
 
   it("publishes rank-change attribution from the previous cached payload", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const benchmark = makeBenchmarkMeta();
     const riskFreeRates = makeBenchmarkRegistry(benchmark);
     // The cached publication ranked three coins; the run below re-ranks them so
@@ -774,10 +780,7 @@ describe("publishYieldCoordinatorResults", () => {
     });
 
     expect(result).toMatchObject({ ok: true });
-    const decisionInsert = db
-      .getHistory()
-      .find(hasSql("INSERT OR REPLACE INTO yield_source_decisions"));
-    const decisionRows = parseJsonBind<Array<{ alternatives_json: string }>>(decisionInsert);
+    const decisionRows = firstDecision(db.getHistory());
     const alternativesJson = decisionRows[0]?.alternatives_json ?? "";
     expect(new TextEncoder().encode(alternativesJson).length).toBeLessThanOrEqual(4096);
     const alternatives = JSON.parse(alternativesJson) as Array<{ reason?: string; anomalies?: string[] }>;
@@ -847,7 +850,7 @@ describe("publishYieldCoordinatorResults", () => {
     const rankings = history.find((entry) => entry.binds[0] === "yield-rankings" && entry.binds.length === 3);
     expect(JSON.parse(String(sentinel?.binds[1]))).toMatchObject({
       generationId: JSON.parse(String(rankings?.binds[1])).publication.generationId,
-      updatedAt: Math.floor(FIXED_NOW.getTime() / 1000),
+      updatedAt: startSec,
     });
   });
 
@@ -856,7 +859,7 @@ describe("publishYieldCoordinatorResults", () => {
     expect(await publishFixture({ db, safetySnapshotHeld: true }))
       .toMatchObject({ ok: true, degradationReasons: [] });
     expect(db.getHistory().some((entry) => entry.binds[0] === "freshness:yield-data")).toBe(true);
-    expect(db.getHistory().some(hasSql("pharos:yield-sync:ownership-handoff-delete"))).toBe(false);
+    expect(db.getHistory().some(isHandoffDelete)).toBe(false);
   });
 
   it("runs ownership handoff cleanup only after successful non-degraded publication cleanup", async () => {
@@ -865,29 +868,21 @@ describe("publishYieldCoordinatorResults", () => {
     expect(result).toMatchObject({ ok: true, degradationReasons: [] });
 
     const history = db.getHistory();
-    const cacheWriteIndex = history.findIndex(hasSql("INSERT INTO cache (key, value, updated_at)"),
-    );
+    const cacheWriteIndex = history.findIndex(hasSql("INSERT INTO cache (key, value, updated_at)"));
     const freshnessIndex = history.findIndex((entry) => entry.binds[0] === "freshness:yield-data");
-    const historyRetentionIndex = history.findIndex(hasSql("pharos:yield-sync:history-retention-delete"),
-    );
-    const handoffCleanupIndex = history.findIndex(hasSql("pharos:yield-sync:ownership-handoff-delete"),
-    );
+    const historyRetentionIndex = history.findIndex(hasSql("pharos:yield-sync:history-retention-delete"));
+    const handoffCleanupIndex = history.findIndex(isHandoffDelete);
     expect(cacheWriteIndex).toBeGreaterThanOrEqual(0);
     expect(freshnessIndex).toBeGreaterThan(cacheWriteIndex);
     expect(historyRetentionIndex).toBeGreaterThan(freshnessIndex);
     expect(history[historyRetentionIndex]?.binds[0]).toBe(
-      Math.floor(FIXED_NOW.getTime() / (1000 * DAY_SECONDS)) * DAY_SECONDS - YIELD_HISTORY_RAW_DAYS * DAY_SECONDS,
+      Math.floor(startSec / DAY_SECONDS) * DAY_SECONDS - YIELD_HISTORY_RAW_DAYS * DAY_SECONDS,
     );
-    const dailyRetentionIndex = history.findIndex(hasSql("pharos:yield-sync:daily-history-retention-delete"),
-    );
-    expect(history[dailyRetentionIndex]?.binds[0]).toBe(
-      Math.floor(FIXED_NOW.getTime() / 1000) - YIELD_HISTORY_MAX_DAYS * DAY_SECONDS,
-    );
+    expect(history.some(hasSql("pharos:yield-sync:daily-history-retention-delete"))).toBe(false);
     expect(handoffCleanupIndex).toBeGreaterThan(historyRetentionIndex);
     // The drain stops when a chunk reports no changes; an empty fixture must not
     // make it repeat the same coin for the whole 250,000-row budget.
-    const handoffDeletes = history.filter(hasSql("pharos:yield-sync:ownership-handoff-delete"),
-    );
+    const handoffDeletes = history.filter(isHandoffDelete);
     expect(new Set(handoffDeletes.map((entry) => entry.binds[0])).size).toBe(handoffDeletes.length);
 
     const degradedDb = makePublicationDb();
@@ -897,7 +892,7 @@ describe("publishYieldCoordinatorResults", () => {
     });
     expect(degradedResult).toMatchObject({ ok: true, degradationReasons: ["safety-snapshot-degraded"] });
     expect(
-      degradedDb.getHistory().some(hasSql("pharos:yield-sync:ownership-handoff-delete")),
+      degradedDb.getHistory().some(isHandoffDelete),
     ).toBe(false);
   });
 
@@ -950,8 +945,7 @@ describe("publishYieldCoordinatorResults", () => {
     expect(cacheBody.rankings[0]?.decisionLedger).toBeTruthy();
     expect((cacheBody.rankings[0]?.decisionLedger?.alternatives as unknown[])?.length).toBeLessThanOrEqual(2);
 
-    const decisionInsert = history.find(hasSql("INSERT OR REPLACE INTO yield_source_decisions"));
-    const decisionRows = parseJsonBind<Array<{ retention_reason: string }>>(decisionInsert);
+    const decisionRows = firstDecision(history);
     expect(decisionRows[0]?.retention_reason).toBe("trend");
 
     const alternativesInsert = history.find(hasSql("INSERT OR REPLACE INTO yield_source_decision_alternatives"),
@@ -989,7 +983,7 @@ describe("publishYieldCoordinatorResults", () => {
   }
 
   it("replays PYS from a real persisted history row", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const source = makeEvaluatedSource({ id: "usdc-circle", pharosYieldScore: 37 });
     const params = makePublishParams({ db, evaluatedSources: [source],
       bestSourceKeyByCoin: byKey([source]) });
@@ -1056,7 +1050,7 @@ describe("publishYieldCoordinatorResults", () => {
   });
 
   it("does not count anchor-only seeds as rows that lost their safety evidence", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const source = makeEvaluatedSource();
     const seeds = ACTIVE_YIELD_BEARING_STABLECOINS.slice(0, 10).map((coin, index) => ({
       id: coin.id,
@@ -1092,7 +1086,7 @@ describe("publishYieldCoordinatorResults", () => {
   });
 
   it("reports the publication as applied when a retried batch already committed", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const source = makeEvaluatedSource({ id: "sdai-sky", symbol: "sDAI", sourceKey: "defillama:sdai-sky" });
     const previewRankingsPayload = buildPayloadWithObservedAt(startSec, {
       id: "sdai-sky",
@@ -1140,12 +1134,14 @@ describe("publishYieldCoordinatorResults", () => {
     const result = await publishFixture({ db });
     expect(result).toMatchObject({ ok: true });
 
-    const decisionInsert = db
-      .getHistory()
-      .find(hasSql("INSERT OR REPLACE INTO yield_source_decisions"));
-    const decisionRows = parseJsonBind<Array<{ retention_reason: string }>>(decisionInsert);
+    const decisionRows = firstDecision(db.getHistory());
     expect(decisionRows[0]?.retention_reason).toBe("audit");
   });
+
+  function firstDecision(history: readonly { sql: string; binds: unknown[] }[]) {
+    const insert = history.find(hasSql("INSERT OR REPLACE INTO yield_source_decisions"));
+    return parseJsonBind<Array<{ alternatives_json: string; retention_reason: string; trend_fingerprint: string | null }>>(insert);
+  }
 
   it("classifies anomaly evidence as an episode candidate with a stable fingerprint", async () => {
     const db = makePublicationDb();
@@ -1161,10 +1157,7 @@ describe("publishYieldCoordinatorResults", () => {
     });
     expect(result).toMatchObject({ ok: true });
 
-    const decisionInsert = db
-      .getHistory()
-      .find(hasSql("INSERT OR REPLACE INTO yield_source_decisions"));
-    const decisionRows = parseJsonBind<Array<{ retention_reason: string; trend_fingerprint: string }>>(decisionInsert);
+    const decisionRows = firstDecision(db.getHistory());
     expect(decisionRows[0]?.retention_reason).toBe("episode");
     expect(JSON.parse(decisionRows[0]?.trend_fingerprint ?? "null")).toMatchObject({
       selectedSourceKey: best.sourceKey,
@@ -1179,25 +1172,31 @@ describe("publishYieldCoordinatorResults", () => {
 describe("pruneYieldTables", () => {
   const startSec = Math.floor(FIXED_NOW.getTime() / 1000);
 
+  function publishedHistoryInsert(sqlite: DatabaseSync) {
+    return sqlite.prepare(`INSERT INTO yield_history
+      (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, publication_state)
+      VALUES ('coin-a', ?, ?, 1, ?, 'test', 'published')`);
+  }
+
   it("retries transient retention overload without dropping cleanup", async () => {
-    const { db } = rankingsFixtures.open();
+    const { db } = openDb();
     const prepare = db.prepare.bind(db);
     let retentionAttempts = 0;
     vi.spyOn(db, "prepare").mockImplementation((sql) => {
-      if (sql.includes("pharos:yield-sync:daily-history-retention-delete") && ++retentionAttempts === 1) {
+      if (sql.includes("pharos:yield-sync:history-retention-delete") && ++retentionAttempts === 1) {
         throw new Error("D1_ERROR: D1 DB is overloaded. Requests queued for too long.");
       }
       return prepare(sql);
     });
-    await pruneYieldTables(db, Math.floor(FIXED_NOW.getTime() / 1000));
+    await pruneYieldTables(db, startSec);
     expect(retentionAttempts).toBe(2);
   });
 
   it("surfaces a missing mandatory daily-history table during materialization", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     sqlite.exec("DROP TABLE yield_history_daily");
     await expect(
-      materializeYieldHistoryDaily(db, Math.floor(FIXED_NOW.getTime() / 1000)),
+      materializeYieldHistoryDaily(db, startSec),
     ).rejects.toThrow("no such table: yield_history_daily");
   });
 
@@ -1214,27 +1213,23 @@ describe("pruneYieldTables", () => {
   it("surfaces a missing mandatory daily-history table during retention", async () => {
     const db = mockD1([
       {
-        match: "pharos:yield-sync:daily-history-retention-delete",
+        match: "pharos:yield-sync:history-retention-delete",
         rows: [],
         throwError: new Error("D1_ERROR: no such table: yield_history_daily"),
       },
     ]);
 
     await expect(
-      pruneYieldTables(db, Math.floor(FIXED_NOW.getTime() / 1000), { allowDestructiveCleanup: false }),
+      pruneYieldTables(db, startSec, { allowDestructiveCleanup: false }),
     ).rejects.toThrow("D1_ERROR: no such table: yield_history_daily");
   });
 
   it("materializes the last published source point for the daily history tier", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const snapshotDate = Math.floor((startSec - 31 * DAY_SECONDS) / DAY_SECONDS) * DAY_SECONDS;
-    const insert = sqlite.prepare(
-      `INSERT INTO yield_history (
-        stablecoin_id, source_key, recorded_at, is_best, apy, data_source, publication_state
-      ) VALUES ('coin-a', 'source-a', ?, 1, ?, 'test', 'published')`,
-    );
-    insert.run(snapshotDate + 60, 4.1);
-    insert.run(snapshotDate + 3_600, 4.4);
+    const insert = publishedHistoryInsert(sqlite);
+    insert.run("source-a", snapshotDate + 60, 4.1);
+    insert.run("source-a", snapshotDate + 3_600, 4.4);
 
     await expect(materializeYieldHistoryDaily(db, startSec)).resolves.toBe(1);
     expect(
@@ -1249,16 +1244,14 @@ describe("pruneYieldTables", () => {
   });
 
   it("compacts cold-start and below-watermark rows, including a newer close", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const oldDay = Math.floor(startSec / DAY_SECONDS) * DAY_SECONDS - 90 * DAY_SECONDS;
-    const insert = sqlite.prepare(`INSERT INTO yield_history
-      (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, publication_state)
-      VALUES ('coin-a', 'source-a', ?, 1, ?, 'test', 'published')`);
-    insert.run(oldDay + 10 * DAY_SECONDS + 60, 4);
+    const insert = publishedHistoryInsert(sqlite);
+    insert.run("source-a", oldDay + 10 * DAY_SECONDS + 60, 4);
     await materializeYieldHistoryDaily(db, startSec);
-    insert.run(oldDay + 60, 5);
+    insert.run("source-a", oldDay + 60, 5);
     await materializeYieldHistoryDaily(db, startSec);
-    insert.run(oldDay + 120, 6);
+    insert.run("source-a", oldDay + 120, 6);
     await pruneYieldTables(db, startSec, { allowDestructiveCleanup: false });
     expect(sqlite.prepare("SELECT recorded_at, apy FROM yield_history_daily ORDER BY recorded_at").all())
       .toEqual([{ recorded_at: oldDay + 120, apy: 6 }, { recorded_at: oldDay + 10 * DAY_SECONDS + 60, apy: 4 }]);
@@ -1266,11 +1259,9 @@ describe("pruneYieldTables", () => {
   });
 
   function dailyBackfillFixture(count: number) {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const oldDay = Math.floor(startSec / DAY_SECONDS) * DAY_SECONDS - 60 * DAY_SECONDS;
-    const insert = sqlite.prepare(`INSERT INTO yield_history
-      (stablecoin_id, source_key, recorded_at, is_best, apy, data_source, publication_state)
-      VALUES ('coin-a', ?, ?, 1, ?, 'test', 'published')`);
+    const insert = publishedHistoryInsert(sqlite);
     for (let index = 0; index < count; index++) insert.run(`source-${index}`, oldDay + 60, index / 100);
     return { sqlite, db };
   }
@@ -1317,7 +1308,7 @@ describe("pruneYieldTables", () => {
   });
 
   it("chunks stale cleanup below the bind ceiling and preserves frozen and current rows", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const bindCounts: number[] = [];
     const prepare = db.prepare.bind(db);
     const prepareSpy = vi.spyOn(db, "prepare").mockImplementation((sql) => {
@@ -1350,7 +1341,7 @@ describe("pruneYieldTables", () => {
   });
 
   it("fails closed for unclassified rows and prunes only persisted audit decisions", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const oldSec = startSec - 31 * 24 * 60 * 60;
     const recentSec = startSec - 5 * 24 * 60 * 60;
     const insertDecision = sqlite.prepare(
@@ -1420,7 +1411,7 @@ describe("pruneYieldTables", () => {
 
 describe("yield publication migration compatibility", () => {
   it("rolls back the cache rather than silently dropping a history constraint failure", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     await expect(publishAtomic(db, {
       rankingsPayload: { rankings: [], publication: { generationId: "attempt-invalid" } },
       generationId: "attempt-invalid", startSec: 100,
@@ -1432,7 +1423,7 @@ describe("yield publication migration compatibility", () => {
   });
 
   it("projects every schema column while ignoring only history conflicts and replacing decision evidence", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const history = {
       stablecoin_id: "coin-a", source_key: "source-a", recorded_at: 90, is_best: 1, apy: -2,
       apy_base: -3, apy_reward: 1, exchange_rate: 1.02, source_tvl_usd: 500_000,
@@ -1452,7 +1443,7 @@ describe("yield publication migration compatibility", () => {
       alt_apy30d_delta: -1.5, rejection_reason_code: "lower-confidence", recorded_at: 100,
     };
     await publishAtomic(db, {
-      rankingsPayload: { publication: { generationId: "g" } }, generationId: "g", startSec: 100,
+      ...atomicGeneration(100, "g"),
       historyRows: [history], decisionRows: [decision],
       decisionAlternativeRows: [alternative],
     });
@@ -1468,7 +1459,7 @@ describe("yield publication migration compatibility", () => {
       retention_reason: "audit", trend_fingerprint: null };
     const nextAlternative = { ...alternative, alt_apy30d_delta: null, recorded_at: 200 };
     await publishAtomic(db, {
-      rankingsPayload: { publication: { generationId: "g" } }, generationId: "g", startSec: 200,
+      ...atomicGeneration(200, "g"),
       historyRows: [{ ...history, apy: 99 }], decisionRows: [nextDecision],
       decisionAlternativeRows: [nextAlternative],
     });
@@ -1478,7 +1469,7 @@ describe("yield publication migration compatibility", () => {
   });
 
   it("retains only anomaly episode boundaries as permanent trend decisions", async () => {
-    const { sqlite, db } = rankingsFixtures.open();
+    const { sqlite, db } = openDb();
     const publish = (generationId: string, startSec: number, fingerprint: string) =>
       publishAtomic(db, {
         rankingsPayload: { rankings: [], publication: { generationId } },

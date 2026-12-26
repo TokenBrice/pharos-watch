@@ -194,6 +194,62 @@
         "surface:6f3eed9b3a6f12da940a8f91"
       ],
       "rationale": "The exact AllUnity EURAU issuer channel has a documented par redemption right and compliance process. The current white paper and EMT policy publish no numerical executable redemption limit, funded facility size or binding completion SLA. Potential recovery limits are unquantified; reserve backing and a processing aim are not capacity."
+    },
+    {
+      "_order": 2367,
+      "id": "sw3-3a1-20261225-eurau-allunity-exit-settlement",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:eurau-allunity:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Under AllUnity GmbH's EMT legal framework, Redemption Policy §4.3 states only an aspirational 5-business-day target conditional on full documentation and KYC/AML/micro-transaction verification ('AllUnity aims to complete the process within five (5) business days, provided that all required documentation has been fully received and verified') and subject to §5.4 MiCAR Recovery/Redemption Plan suspension. Mint Platform Terms Annex §2.2 for Verified Institutions publishes no numeric bank-credit deadline. EURAU White Paper (notified 20 Jun 2025) §I.07 defers procedures to the Redemption Policy.",
+      "sourcesRefs": [
+        "source:6cd62a07a19d1b682ddb1042",
+        "source:c62654988961aa0ee6467afa",
+        "source:3489ba74768e03ec5e15826e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:215ad9e9f3b378685faa4b46",
+        "surface:f4b92fa3378214ea65f00963",
+        "surface:5a9c1fbf8ba0294805b6db05",
+        "surface:57b3b381a3ce94ca12f5957f",
+        "surface:ac85c57455d1f7f5bc4dbd10"
+      ]
+    },
+    {
+      "_order": 2330,
+      "id": "sw3-w4-eurau-stellar-admin-authority",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:eurau-allunity:0f417bebf2834b774ffa",
+        "factorKey": "authority",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "authority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified against Stellar Horizon mainnet at ledger 66187086 (2026-12-25T19:27:54Z): Soroban contract admin/upgrader GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD still returns HTTP 404 (no ledger account entry), so on-chain signer thresholds do not exist to read, and AllUnity discloses no signer topology. Classifies authority gap U -> C without changing score.",
+      "sourcesRefs": [
+        "source:40d7df42dc2a3e7d5b9d48a7",
+        "source:57b39365d1f7e5d2477785e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e329dc780432ee1e09951bd4",
+        "surface:8a05e7826bb0fdd98c6b9f3a"
+      ]
     }
   ],
   "sourceObservations": [
@@ -280,6 +336,66 @@
         "excerpt": "limits on the amount of EURAU that can be redeemed on any working day",
         "assertion": "AllUnity’s EURAU white paper establishes the par redemption right and permits recovery-plan daily limits without publishing numerical values."
       }
+    },
+    {
+      "_order": 3322,
+      "id": "source:6cd62a07a19d1b682ddb1042",
+      "value": {
+        "url": "https://framerusercontent.com/assets/keEVPCLx5HJ504alVRJUCVRjBz0.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "AllUnity Redemption Policy, §4.3 & §5.4",
+        "excerpt": "4.3. AllUnity aims to complete the process within five (5) business days, provided that all required documentation has been fully received and verified.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for eurau-allunity."
+      }
+    },
+    {
+      "_order": 3323,
+      "id": "source:c62654988961aa0ee6467afa",
+      "value": {
+        "url": "https://framerusercontent.com/assets/LL1R6F0Eu0cvvBOEaZSA3z0BAI.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "AllUnity Mint Platform Terms of Service, Annex §2.2",
+        "excerpt": "After receipt of the EMT Redemption Request, the EMTs received on the dedicated exchange Blockchain Address are blocked for the period from receipt of the EMTs until the redemption amount is paid or the EMT Redemption Request is rejected, inter alia, for failure of compliance checks.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for eurau-allunity."
+      }
+    },
+    {
+      "_order": 3324,
+      "id": "source:3489ba74768e03ec5e15826e",
+      "value": {
+        "url": "https://framerusercontent.com/assets/OfesVRYgYGUO0B0k1xr7EqFHeOQ.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "AllUnity GmbH EURAU White Paper (notified 20 Jun 2025), §I.07",
+        "excerpt": "Pursuant to Article 49 MiCAR, the holders of EURAU (the \"EURAU Holders\") have a statutory right of redemption against AllUnity at any time and at par value. The conditions for redemption and the corresponding procedure for redemption of EURAU detailed in the Redemption Policy under https://allunity.com/redemption-policy",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for eurau-allunity."
+      }
+    },
+    {
+      "_order": 3430,
+      "id": "source:40d7df42dc2a3e7d5b9d48a7",
+      "value": {
+        "url": "https://horizon.stellar.org/accounts/GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD",
+        "observedAt": "2026-12-25T19:27:54Z",
+        "datumAsOf": "2026-12-25T19:27:54Z",
+        "location": "Stellar Horizon mainnet ledger 66187086 (hash 656123c978880da7c4f92c5957ae6e9b88d84b52b033c053da728fa775f6f474)",
+        "excerpt": "HTTP 404 Not Found — no Stellar ledger account entry exists for contract admin/upgrader/pauser GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD.",
+        "assertion": "Because the admin address has no on-ledger Stellar account entry, signer weights and multisig thresholds cannot be read on-chain."
+      }
+    },
+    {
+      "_order": 3431,
+      "id": "source:57b39365d1f7e5d2477785e1",
+      "value": {
+        "url": "https://allunity.com",
+        "observedAt": "2026-12-25T19:27:54Z",
+        "datumAsOf": null,
+        "location": "AllUnity EURAU public documentation",
+        "excerpt": "AllUnity publishes no Stellar Soroban admin signer topology or multisig configuration for GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD.",
+        "assertion": "Authority signer model for the unfunded Stellar admin address remains undisclosed."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -307,6 +423,16 @@
       "_order": 3435,
       "id": "surface:0ad1e5b7ccf9137eba0fe549",
       "value": "https://allunity.com/product-docs/issue-redeem-bridge"
+    },
+    {
+      "_order": 3938,
+      "id": "surface:e329dc780432ee1e09951bd4",
+      "value": "https://horizon.stellar.org/accounts/GATH537V2O3FJWEUSEQMGTL7X5SPF7LFP54CL6UWJJYDR6BBFR2DXYXD"
+    },
+    {
+      "_order": 3939,
+      "id": "surface:8a05e7826bb0fdd98c6b9f3a",
+      "value": "https://allunity.com"
     }
   ]
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useId, useState } from "react";
-import { ArrowDown, ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { ArrowDown, ArrowUpRight, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { useJustEntered } from "@/hooks/use-just-entered";
@@ -33,11 +35,17 @@ import {
   MINT_AUTHORITY_SCORE_FILTER_VALUES,
   MINT_AUTHORITY_STATUS_CONFIG,
   PEG_METADATA,
+  REDEMPTION_ROUTE_FAMILY_DISPLAY,
   SAFETY_EVIDENCE_LABELS,
   THREAT_BAND_LABELS,
   type MintAuthorityScoreFilterValue,
   type MintAuthorityStatusKind,
 } from "@shared/lib/classification";
+import { GENIUS_STATUS_SHORT_LABELS } from "@shared/lib/genius";
+import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
+import { GENIUS_AUTHORIZATION_STATUS_VALUES, MICA_STATUS_VALUES } from "@shared/types/compliance-vocabulary";
+import { RedemptionRouteFamilySchema } from "@shared/types/redemption";
+import type { ScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
 import { DEADLINE_HORIZON_DAYS } from "@shared/lib/coin-state";
 import { CUSTODY_MODEL_VALUES, type CustodyModel } from "@shared/types/custody";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
@@ -97,6 +105,23 @@ const SAFETY_EVIDENCE_OPTIONS: readonly FilterPillOption<SafetyEvidenceValue>[] 
   SAFETY_EVIDENCE_VALUES.map((value) => ({ value, label: SAFETY_EVIDENCE_LABELS[value] }));
 const CUSTODY_MODEL_OPTIONS: readonly FilterPillOption<CustodyModel>[] =
   CUSTODY_MODEL_VALUES.map((value) => ({ value, label: CUSTODY_MODEL_LABELS[value] }));
+const MICA_SUMMARY_OPTIONS: readonly FilterPillOption<string>[] =
+  MICA_STATUS_VALUES.map((value) => ({ value, label: MICA_STATUS_BADGE_STYLES[value].label }));
+const GENIUS_SUMMARY_OPTIONS: readonly FilterPillOption<string>[] =
+  GENIUS_AUTHORIZATION_STATUS_VALUES.map((value) => ({ value, label: GENIUS_STATUS_SHORT_LABELS[value] }));
+const REDEMPTION_SUMMARY_OPTIONS: readonly FilterPillOption<string>[] =
+  RedemptionRouteFamilySchema.options.map((value) => ({
+    value,
+    label: REDEMPTION_ROUTE_FAMILY_DISPLAY[value].label,
+  }));
+
+const ScreenerCrossDomainFacets = dynamic(
+  () =>
+    import("@/components/screener/screener-cross-domain-facets").then(
+      (mod) => mod.ScreenerCrossDomainFacets,
+    ),
+  { ssr: false },
+);
 
 const FILTER_SUMMARY: Record<keyof ScreenerFilters, { label: string; options?: readonly FilterPillOption<string>[] }> = {
   coins: { label: "Coin" },
@@ -123,14 +148,53 @@ const FILTER_SUMMARY: Record<keyof ScreenerFilters, { label: string; options?: r
   mintAuthority: { label: "Mint route", options: MINT_AUTHORITY_OPTIONS },
   mintAuthorityScoreMin: { label: "Mint Control ≥" },
   mintAuthorityScores: { label: "Mint posture", options: MINT_AUTHORITY_SCORE_OPTIONS },
+  entities: { label: "Entity" },
+  custodians: { label: "Custodian" },
+  infra: { label: "Infra rail" },
+  hasBorrowExposure: { label: "Has borrow-market collateral" },
+  mica: { label: "MiCA", options: MICA_SUMMARY_OPTIONS },
+  genius: { label: "GENIUS", options: GENIUS_SUMMARY_OPTIONS },
+  yieldMin: { label: "30d APY ≥" },
+  pysMin: { label: "PYS ≥" },
+  redemptionFamily: { label: "Redemption", options: REDEMPTION_SUMMARY_OPTIONS },
+  chains: { label: "Chain" },
 };
 
-function filterLabel(key: keyof ScreenerFilters, value: string | number | boolean) {
+function resolveEntityChipDisplayName(
+  key: keyof ScreenerFilters,
+  value: string,
+  crossDomainIndex?: ScreenerCrossDomainIndex,
+): string | null {
+  if (!crossDomainIndex) return null;
+  if (key !== "entities" && key !== "custodians" && key !== "infra") return null;
+  const fromMap = crossDomainIndex.entityLabelById.get(value);
+  if (fromMap) return fromMap;
+  const facetOptions =
+    key === "entities"
+      ? crossDomainIndex.entityOptions
+      : key === "custodians"
+        ? crossDomainIndex.custodianOptions
+        : crossDomainIndex.infraOptions;
+  return facetOptions.find((option) => option.value === value)?.label ?? null;
+}
+
+function filterLabel(
+  key: keyof ScreenerFilters,
+  value: string | number | boolean,
+  crossDomainIndex?: ScreenerCrossDomainIndex,
+) {
   const { label, options } = FILTER_SUMMARY[key];
   if (typeof value === "boolean") return label;
-  if (typeof value === "string") return `${label} · ${options?.find((option) => option.value === value)?.label ?? value}`;
+  if (typeof value === "string") {
+    const resolved =
+      options?.find((option) => option.value === value)?.label ??
+      resolveEntityChipDisplayName(key, value, crossDomainIndex) ??
+      value;
+    return `${label} · ${resolved}`;
+  }
   const prefix = key === "supplyMin" || key === "supplyMax" ? "$" : "";
-  return `${label} ${prefix}${value.toLocaleString("en-US", { maximumSignificantDigits: 21 })}`;
+  const suffix = key === "yieldMin" ? "%" : "";
+  return `${label} ${prefix}${value.toLocaleString("en-US", { maximumSignificantDigits: 21 })}${suffix}`;
 }
 
 const GRADE_TIER_PRESETS: ReadonlyArray<{ key: string; label: string; grades: readonly ReportCardGrade[] }> = [
@@ -214,6 +278,7 @@ function resolveGradeSelectValue(grades: readonly ReportCardGrade[]): string {
 
 interface ScreenerToolbarProps {
   filters: ScreenerFilters;
+  crossDomainIndex?: ScreenerCrossDomainIndex;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
   matchingRows: number;
@@ -230,6 +295,7 @@ const COMPACT_SELECT_CLASS =
 
 export function ScreenerToolbar({
   filters,
+  crossDomainIndex,
   searchQuery = "",
   onSearchChange,
   matchingRows,
@@ -287,9 +353,14 @@ export function ScreenerToolbar({
   for (const { key, value } of getScreenerFilterEntries(filters)) {
     // Exact inspection bypasses the broader projection until the last coin is removed.
     const group = pickerShortlist && key !== "coins" ? saved : applied;
+    const entityDisplayName =
+      typeof value === "string" ? resolveEntityChipDisplayName(key, value, crossDomainIndex) : null;
     group.push({
       id: typeof value === "string" ? `${key}:${value}` : key,
-      label: filterLabel(key, value),
+      label: filterLabel(key, value, crossDomainIndex),
+      profileHref:
+        typeof value === "string" && entityDisplayName ? `/entities/${value}/` : undefined,
+      profileLabel: entityDisplayName ?? undefined,
       remove: () => {
         const selected = filters[key];
         const next = Array.isArray(selected) ? selected.filter((item) => item !== value) : SCREENER_FILTER_DEFAULTS[key];
@@ -716,6 +787,10 @@ export function ScreenerToolbar({
           justEntered={justEnteredPegs}
           onChange={(next) => update("pegs", next)}
         />
+
+        {showAllFilters && crossDomainIndex ? (
+          <ScreenerCrossDomainFacets filters={filters} index={crossDomainIndex} onChange={onChange} />
+        ) : null}
       </div>
     </div>
   );
@@ -724,6 +799,8 @@ export function ScreenerToolbar({
 interface FilterChip {
   id: string;
   label: string;
+  profileHref?: string;
+  profileLabel?: string;
   remove: () => void;
 }
 
@@ -733,20 +810,48 @@ function FilterSummary({ label, chips }: { label: string; chips: readonly Filter
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
       <span className="pharos-label mr-1">{label}</span>
-      {chips.map((chip) => (
-        <button
-          key={chip.id}
-          type="button"
-          aria-label={`Remove ${chip.label}`}
-          onClick={chip.remove}
-          className={`pharos-focus-ring inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-left text-xs text-foreground hover:bg-muted sm:min-h-8${
-            entered.has(chip.id) ? " pharos-chip-animate-in" : ""
-          }`}
-        >
-          <span className="[overflow-wrap:anywhere]">{chip.label}</span>
-          <X className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </button>
-      ))}
+      {chips.map((chip) =>
+        chip.profileHref && chip.profileLabel ? (
+          <span
+            key={chip.id}
+            className={`inline-flex min-h-11 max-w-full items-center gap-0.5 rounded-full border border-border bg-muted/40 pl-2.5 pr-1 text-left text-xs text-foreground sm:min-h-8${
+              entered.has(chip.id) ? " pharos-chip-animate-in" : ""
+            }`}
+          >
+            <span className="py-1 [overflow-wrap:anywhere]">{chip.label}</span>
+            <Link
+              href={chip.profileHref}
+              prefetch={false}
+              aria-label={`View ${chip.profileLabel} entity profile`}
+              title={`View ${chip.profileLabel} entity profile`}
+              className="pharos-focus-ring inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full text-brand-accent-text hover:bg-muted hover:text-foreground sm:min-h-6 sm:min-w-6"
+            >
+              <ArrowUpRight className="size-3" aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              aria-label={`Remove ${chip.label}`}
+              onClick={chip.remove}
+              className="pharos-focus-ring inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:min-h-6 sm:min-w-6"
+            >
+              <X className="size-3" aria-hidden="true" />
+            </button>
+          </span>
+        ) : (
+          <button
+            key={chip.id}
+            type="button"
+            aria-label={`Remove ${chip.label}`}
+            onClick={chip.remove}
+            className={`pharos-focus-ring inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-left text-xs text-foreground hover:bg-muted sm:min-h-8${
+              entered.has(chip.id) ? " pharos-chip-animate-in" : ""
+            }`}
+          >
+            <span className="[overflow-wrap:anywhere]">{chip.label}</span>
+            <X className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        ),
+      )}
     </div>
   );
 }

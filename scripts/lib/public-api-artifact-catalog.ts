@@ -12,6 +12,14 @@ export { OPENAPI_JSON_VALUE_ENDPOINT_KEYS } from "./public-api-artifact-catalog-
 
 export type QueryParamType = "string" | "integer" | "number" | "boolean";
 
+export type PublicApiHeaderProfile =
+  | "freshness"
+  | "cache-only"
+  | "immutable-snapshot"
+  | "dependency-scenarios"
+  | "safety-score-v9"
+  | "risk-check";
+
 export interface PublicApiArtifactParameter {
   name: string;
   in: "path" | "query";
@@ -33,6 +41,8 @@ export interface PublicApiArtifactEndpoint {
   security?: "apiKey" | "none";
   /** Keyless route that the Worker throttles per client; documents its 429 response. */
   anonymousThrottle?: true;
+  /** Response header profile emitted by the Worker handler; defaults to `"freshness"`. */
+  headerProfile?: PublicApiHeaderProfile;
   responseSchema?: PublicApiResponseSchemaName;
   /**
    * Extra 200-response contracts for endpoints whose query parameters select a
@@ -278,6 +288,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     summary: "Health check",
     description: "No-key availability canary for the public API host; it is not the operator status dashboard. Since 2026-09-27 dedicated asset-scoped circuit outages no longer count as source-wide degradation; the shared `protocol-redeem` circuit remains source-wide. Yield cache verdicts carry nullable `generationId` / `publishedAt` from the served-generation sentinel; `cache-quality-degraded: yield-data:safety-snapshot-coverage` fires only below 0.75 coverage, held safety is `yield-safety-publish-time-fallback:safety-snapshot-held` inside both 24h clocks and `yield-safety-unrated-serving:safety-snapshot-held` beyond them, and unreadable or mismatched publication health fails closed as `yield-safety-availability-unknown`. Adds `headline`/`components`. A component fed by evidence whose read failed carries an optional `held` object and, with a previous publication, keeps its last confirmed state; `status` still floors on the failed read.",
     tags: ["Health"],
+    headerProfile: "cache-only",
     responseSchema: "HealthResponse",
     postman: {
       noAuth: true,
@@ -330,9 +341,10 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
   "peg-summary": {
     referenceOrder: 13,
     summary: "Peg summary",
-    description: "Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggregate peg-monitoring summary. Since v6.31, `unknownCoverageSeconds` excludes merged blind spans from occupancy/penalties; wholly blind `pegPct`/`recent90d.pegPct` stay null. Recent `observedDays` excludes blind spans (`coverageLimited`). `currentDeviationBps`/`pegReference` ignore the $1M floor. `coinsAtPeg` uses raw canonical thresholds; row deviations stay rounded. Optional nullable `observationStartedAt`: earliest observed history, without PegScore age/audit/four-year clamps. Optional nullable `price`: the live quote behind `currentDeviationBps` and its provenance, null when that observation is unavailable. Each coin row carries `listingClass` under Listing Policy 2.0.",
+    description: "Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggregate peg-monitoring summary. Optional `?stablecoin=<id>` projects the matching coin row (plus same-currency FX peer rows needed for non-USD NAV quote matching, with `summary: null`; unknown IDs return 404) while preserving producer freshness headers. Since v6.31, `unknownCoverageSeconds` excludes merged blind spans from occupancy/penalties; wholly blind `pegPct`/`recent90d.pegPct` stay null. Recent `observedDays` excludes blind spans (`coverageLimited`). `currentDeviationBps`/`pegReference` ignore the $1M floor. `coinsAtPeg` uses raw canonical thresholds; row deviations stay rounded. Optional nullable `observationStartedAt`: earliest observed history, without PegScore age/audit/four-year clamps. Optional nullable `price`: the live quote behind `currentDeviationBps` and its provenance, null when that observation is unavailable. Each coin row carries `listingClass` under Listing Policy 2.0.",
     tags: ["Peg Monitoring"],
     responseSchema: "PegSummaryResponse",
+    parameters: [STABLECOIN_QUERY_PARAM],
   },
   "depeg-events": {
     referenceOrder: 10,
@@ -491,6 +503,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     summary: "Safety Score V9 report cards",
     description: "Canonical API schema-9 Safety Score report cards from the accepted internal schema-8 publication. Public cards carry resolved witness text without card-local witness tables. Rated partial cards retain excluded-pillar diagnostics; pipeline-gap is a null score and null grade, distinct from NR. See [Safety Score availability](https://pharos.watch/api/reference/#safety-score-availability).",
     tags: ["Risk"],
+    headerProfile: "safety-score-v9",
     responseSchema: "ReportCardsV9Response",
     parameters: [{
       name: "freshness", in: "query", schema: { type: "string", enum: ["operands"] },
@@ -505,6 +518,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     summary: "Safety Score V9 report card detail",
     description: "Projection-1 detail for one canonical stablecoin from the accepted V9 publication: the selected full resolved card, compact neighborhood cards for its incident and dependent-input dependency closure and common-mode groups, the matching dependency edges, and the original foreign-gap context. Envelope identity, completeness and publicationHealth match `/api/report-cards/v9`. Exactly one `stablecoin` is required (400 otherwise); unknown IDs return 404, and a tracked coin absent from the accepted publication returns 503 `v9-coin-not-in-accepted-publication`. See [Safety Score availability](https://pharos.watch/api/reference/#safety-score-availability).",
     tags: ["Risk"],
+    headerProfile: "safety-score-v9",
     responseSchema: "ReportCardsV9DetailResponse",
     parameters: [{ ...REQUIRED_STABLECOIN_QUERY_PARAM, example: "usdt-tether" }, {
       name: "freshness", in: "query", schema: { type: "string", enum: ["operands"] },
@@ -522,8 +536,9 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     referenceOrder: 30,
     summary: "Safety Score grades (no key)",
     description:
-      "Free schema-1, no-key projection of the accepted V9 publication: nullable score/grade, ratingStatus, optional notRatedReason (present only on not-rated rows, such as `tokenized-fund-not-graded`), and compact partialEvidence per tracked stablecoin, plus methodology version and publication status. Each grade row also carries `listingClass` under Listing Policy 2.0, distinguishing `core-stablecoin`, `stablecoin-variant`, `tokenized-fund`, and `review-hold` even during `pipeline-gap`. Pipeline-gap never means NR. Use the published `grade` even when `score` falls in another band. For example, a B asset scoring 59 retains B on the first C reading and changes to C on a second consecutive C reading. Only the full report card exposes `gradeHold`. See [Safety Score availability](https://pharos.watch/api/reference/#safety-score-availability).",
+      "Free schema-1, no-key projection of the accepted V9 publication: nullable score/grade, ratingStatus, optional notRatedReason (present only on not-rated rows, such as `tokenized-fund-not-graded`), and compact partialEvidence per tracked stablecoin, plus methodology version and publication status. Each grade row also carries `listingClass` under Listing Policy 2.0, distinguishing `core-stablecoin`, `stablecoin-variant`, `tokenized-fund`, and `review-hold` even during `pipeline-gap`. Pipeline-gap never means NR. Use the published `grade` even when `score` falls in another band. For example, a B asset scoring 59 retains B on the first C reading (with `gradeHold` naming the raw C band) and changes to C on a second consecutive C reading, releasing the hold. See [Safety Score availability](https://pharos.watch/api/reference/#safety-score-availability).",
     tags: ["Risk"],
+    headerProfile: "safety-score-v9",
     responseSchema: "SafetyGradesResponse",
     postman: {
       noAuth: true,
@@ -535,6 +550,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     description:
       "Free schema-2 projection of the accepted V9 publication: publication-bound node supply, nullable grades, ratingStatus, compact partialEvidence, role summaries and coverage counts, with the published dependency edges unchanged. Each node carries `listingClass` under Listing Policy 2.0. Held snapshots return no-store and X-Safety-Score-Status: held. See [Safety Score availability](https://pharos.watch/api/reference/#safety-score-availability).",
     tags: ["Risk"],
+    headerProfile: "safety-score-v9",
     responseSchema: "DependencyGraphResponse",
     postman: { noAuth: true },
   },
@@ -544,6 +560,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     description:
       "Offline schema-2 production-evaluator scenarios from a V9 publication, refreshed daily. Published and modeled rows preserve ratingStatus, compact partialEvidence, nullable grades and null deltas for unavailable scores. Returns a nullable artifact and generation-bound freshness: current, earlier-generation within two days, stale beyond budget, or unavailable. Hypothetical results never alter canonical scores. See [Safety Score availability](https://pharos.watch/api/reference/#safety-score-availability).",
     tags: ["Risk"],
+    headerProfile: "dependency-scenarios",
     responseSchema: "DependencyScenariosResponse",
     postman: { noAuth: true },
   },
@@ -883,7 +900,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     referenceOrder: 35,
     summary: "Safety score history (identity-aware)",
     description:
-      "Boundary-aware safety-score history with full score-model identity and transition kinds, plus optional `legacyHistory`: pre-V2 rows that no V2 row supersedes, in the legacy point shape. The legacy endpoint remains the V8 compatibility projection.",
+      "Boundary-aware safety-score history with model identity, transition kinds, read-time `boundaryCause` on methodology boundaries, and optional unmatched pre-V2 `legacyHistory`.",
     tags: ["Risk", "History"],
     responseSchema: "SafetyScoreHistoryV2Response",
     parameters: [REQUIRED_STABLECOIN_QUERY_PARAM, SAFETY_SCORE_HISTORY_DAYS_PARAM],
@@ -921,6 +938,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
   },
   "digest-snapshot": {
     referenceOrder: 21,
+    headerProfile: "cache-only",
     summary: "Digest snapshot",
     description: "Build-time digest context snapshot for a specific digest date, carrying optional `inputData.aggregateUniverse` and `prevInputData.aggregateUniverse` (`core-stablecoins-v1` or `core-stablecoins-v2`; equal universes are required for `comparison.supplyComparable`). An elapsed UTC day is archive data; an in-progress day omits `blacklistSummary` and uses the standard 5-minute profile because its cohort is not complete.",
     tags: ["Digest"],
@@ -941,6 +959,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
   },
   "snapshots-index": {
     referenceOrder: 22,
+    headerProfile: "cache-only",
     responseSchema: "SnapshotsIndexResponse",
     summary: "Public snapshot index",
     description:
@@ -964,6 +983,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
   },
   "snapshot-day": {
     referenceOrder: 23,
+    headerProfile: "immutable-snapshot",
     summary: "Public snapshot for a single day",
     description:
       "Full per-day public dataset snapshot (camelCase). Immutable artifact keyed by YYYY-MM-DD; served unchanged with identity, ETag, and public, immutable, max-age=1y cache headers. Archive validation also applies to coin projections; live producers remain strict. Pre-9.15 cards may retain nullable `stressStateDigest`. Report7 uses recorded pre-10.11 routes and methodology-specific witness/obligation counts; see [historical contracts](https://pharos.watch/docs/report-cards/#report-schema-v8).",
@@ -979,6 +999,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
   },
   "snapshot-coin": {
     referenceOrder: 24,
+    headerProfile: "immutable-snapshot",
     responseSchema: "SnapshotCoinResponse",
     summary: "Public snapshot projection for a single coin",
     description:
@@ -1005,6 +1026,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     summary: "Public status history",
     description: "Bounded, public-safe status timeline for the Pharos system.",
     tags: ["Status"],
+    headerProfile: "cache-only",
     responseSchema: "PublicStatusHistoryResponse",
     parameters: [
       LIMIT_PARAM,
@@ -1034,6 +1056,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     summary: "Unified risk check",
     description: `Single-call risk-gate snapshot for up to ${RISK_CHECK_MAX_ASSETS} stablecoins by canonical ID or chain:address contract. Combines Safety Score, DEWS, peg/depeg state, DDR outlook, DEX liquidity, redemption backstop, freeze controls, and MiCA/GENIUS compliance with per-producer freshness metadata. Requires a commercial or institutional API key.`,
     tags: ["Risk"],
+    headerProfile: "risk-check",
     responseSchema: "RiskCheckResponse",
     parameters: [
       {
@@ -1060,6 +1083,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     summary: "Resolve contract address or ID",
     description: `Resolve on-chain contract addresses, chain:address batches (up to ${RESOLVE_MAX_CONTRACTS}), canonical IDs, or CoinGecko IDs to Pharos stablecoin identities and deployments. Available to all authenticated API keys.`,
     tags: ["Stablecoins"],
+    headerProfile: "cache-only",
     responseSchema: "ResolveResponse",
     parameters: [
       {

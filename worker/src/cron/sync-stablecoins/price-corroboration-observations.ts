@@ -1,8 +1,10 @@
 import { readRecord } from "@shared/lib/type-guards";
 import { z } from "zod";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
+import { getCronSlotStartedAtForSchedule } from "@shared/lib/cron-jobs";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
+import { getOnchainSupplyHoldReason, shareRateQuoteChain } from "@shared/lib/onchain-supply-probe";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { PriceObservedAtModeSchema } from "@shared/types/price";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
@@ -14,7 +16,7 @@ export const DEX_REFRESH_CACHE_KEY = "price:dex-refresh:v1";
 // Bound the handoff across hourly replacement; source TTLs remain independent.
 const STAGING_MAX_AGE_SEC = (60 + 15) * 60;
 /** Lead time from the :09/:24/:39/:54 staging slot to the next :15/:30/:45/:00 publication. */
-const STAGING_TO_NEXT_PUBLICATION_SEC =
+export const STAGING_TO_NEXT_PUBLICATION_SEC =
   CRON_SCHEDULE_CADENCES.quarterHourly.intervalSec -
   (CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.offsetSec % CRON_SCHEDULE_CADENCES.quarterHourly.intervalSec);
 const ObservationsSchema = z.array(z.object({
@@ -31,6 +33,78 @@ const ObservationsSchema = z.array(z.object({
   observedAtMode: PriceObservedAtModeSchema.nullable(),
 }));
 export type PriceCorroborationObservation = z.infer<typeof ObservationsSchema>[number];
+
+// Comparison evidence has no fallback source or local-fetch representation.
+export const JUPITER_MIN_LIQUIDITY_USD = 50_000;
+export const JUPITER_MAX_IDS_PER_REQUEST = 50;
+const JupiterCheckSchema = z.strictObject({
+  id: z.string().min(1),
+  mint: z.string().min(1),
+  price: z.number().positive(),
+  observedAt: z.number().int().positive(),
+  blockId: z.number().int().positive(),
+  liquidityUsd: z.number().min(JUPITER_MIN_LIQUIDITY_USD),
+});
+export type JupiterPriceCheck = z.infer<typeof JupiterCheckSchema>;
+
+// Count secondary deployments too: an asset with multiple mints can make
+// another asset's otherwise unique first deployment ambiguous.
+const ambiguousMints = new Set<string>();
+{
+  const seen = new Set<string>();
+  for (const meta of WORKER_ACTIVE_META_BY_ID.values()) {
+    for (const row of [...meta.contracts ?? [], ...meta.tradedContracts ?? []]) {
+      if (row.chain !== "solana") continue;
+      if (seen.has(row.address)) ambiguousMints.add(row.address);
+      seen.add(row.address);
+    }
+  }
+}
+
+export function jupiterCheckDeployment(id: string) {
+  const meta = WORKER_ACTIVE_META_BY_ID.get(id);
+  if (!meta || meta.flags.navToken || getOnchainSupplyHoldReason(id)) return null;
+  const deployments = [...meta.contracts ?? [], ...meta.tradedContracts ?? []].filter(row => row.chain === "solana");
+  if (deployments.length !== 1) return null;
+  const { address: mint, decimals } = deployments[0];
+  if (!mint || ambiguousMints.has(mint)) return null;
+  return decimals != null && Number.isSafeInteger(decimals) && decimals >= 0 ? { mint, decimals } : null;
+}
+
+function readJupiterChecks(raw: unknown, slot: number, nowSec: number, summary: PriceObservationEffectiveness) {
+  const publication = getCronSlotStartedAtForSchedule("quarterHourly", nowSec * 1_000);
+  if (slot !== publication - STAGING_TO_NEXT_PUBLICATION_SEC ||
+      slot !== getCronSlotStartedAtForSchedule("statusSelfCheckOffset", nowSec * 1_000)) {
+    summary.jupiterChecksStatus = "outside-handoff";
+    return;
+  }
+  if (!Array.isArray(raw) || raw.length > JUPITER_MAX_IDS_PER_REQUEST) {
+    summary.jupiterChecksStatus = "invalid";
+    return;
+  }
+  if (!raw.length) {
+    summary.jupiterChecksStatus = "empty";
+    return;
+  }
+  const maxAge = getPricingSourceRegistryEntry("jupiter")?.maxTrustedAgeSec;
+  const checks = new Map<string, JupiterPriceCheck>();
+  const seen = new Set<string>();
+  for (const value of raw) {
+    const parsed = JupiterCheckSchema.safeParse(value);
+    if (!parsed.success) continue;
+    const row = parsed.data;
+    if (seen.has(row.id)) {
+      checks.delete(row.id);
+      continue;
+    }
+    seen.add(row.id);
+    if (jupiterCheckDeployment(row.id)?.mint !== row.mint || !maxAge ||
+        row.observedAt > publication || nowSec - row.observedAt >= maxAge) continue;
+    checks.set(row.id, row);
+  }
+  summary.jupiterChecksStatus = checks.size === raw.length ? "ok" : "invalid";
+  return checks;
+}
 
 // For exact-address display fallback the registry TTL bounds collection age.
 function stagingClock(row: PriceCorroborationObservation): number | null {
@@ -104,6 +178,7 @@ export interface PriceObservationEffectiveness {
   stagingSlotStartedAt: number | null;
   hourlyStagingStatus?: PriceObservationEffectiveness["stagingStatus"];
   dexStagingStatus?: PriceObservationEffectiveness["stagingStatus"];
+  jupiterChecksStatus?: "ok" | "empty" | "invalid" | "outside-handoff";
   stagingAgeSec: number | null;
   loadedObservationCount: number | null;
   eligibleObservationCount: number;
@@ -125,12 +200,18 @@ export async function writePriceCorroborationObservations(
     JSON.stringify(observations.map(toV1PriceObservation)), slotStartedAt, signal);
 }
 
+interface LoadedPriceObservations {
+  byId: Map<string, PriceCorroborationObservation[]>;
+  summary: PriceObservationEffectiveness;
+  jupiterChecks?: ReadonlyMap<string, JupiterPriceCheck>;
+}
+
 async function loadObservationCache(
   db: D1Database,
   nowSec: number,
   signal?: AbortSignal,
   key = PRICE_CORROBORATION_OBSERVATIONS_KEY,
-): Promise<{ byId: Map<string, PriceCorroborationObservation[]>; summary: PriceObservationEffectiveness }> {
+): Promise<LoadedPriceObservations> {
   const byId = new Map<string, PriceCorroborationObservation[]>();
   const summary: PriceObservationEffectiveness = {
     stagingStatus: "missing", stagingSlotStartedAt: null, stagingAgeSec: null,
@@ -139,7 +220,7 @@ async function loadObservationCache(
     publication: { alreadyPriced: 0, assetAbsent: 0, policyRejected: 0, selected: 0, notNeededAfterSelection: 0 },
     minimumFreshnessHeadroomSec: null,
   };
-  const result = { byId, summary };
+  const result: LoadedPriceObservations = { byId, summary };
   try {
     const cached = await getCache(db, key, signal);
     if (!cached) return result;
@@ -185,6 +266,8 @@ async function loadObservationCache(
       rows.push(observation.recentActivity ? { ...observation, observedAt: null, observedAtMode: "unknown" } : observation);
       byId.set(observation.id, rows);
     }
+    const checks = key === DEX_REFRESH_CACHE_KEY ? readRecord(payload)?.jupiterChecks : undefined;
+    if (checks !== undefined) result.jupiterChecks = readJupiterChecks(checks, cached.updatedAt, nowSec, summary);
   } catch (error) {
     rethrowIfAborted(error, signal);
     if (summary.stagingStatus !== "invalid") summary.stagingStatus = "read-error";
@@ -197,7 +280,7 @@ export async function loadPriceCorroborationObservations(
   db: D1Database,
   nowSec: number,
   signal?: AbortSignal,
-): Promise<{ byId: Map<string, PriceCorroborationObservation[]>; summary: PriceObservationEffectiveness }> {
+): Promise<LoadedPriceObservations> {
   const hourly = await loadObservationCache(db, nowSec, signal);
   const dex = await loadObservationCache(db, nowSec, signal, DEX_REFRESH_CACHE_KEY);
   for (const [id, observations] of dex.byId) {
@@ -217,6 +300,8 @@ export async function loadPriceCorroborationObservations(
   const summary = hourly.summary;
   summary.hourlyStagingStatus = summary.stagingStatus;
   summary.dexStagingStatus = dex.summary.stagingStatus;
+  if (dex.summary.jupiterChecksStatus) summary.jupiterChecksStatus = dex.summary.jupiterChecksStatus;
+  if (dex.jupiterChecks) hourly.jupiterChecks = dex.jupiterChecks;
   if (dex.summary.stagingStatus === "ok") {
     summary.stagingStatus = "ok";
     summary.stagingSlotStartedAt = Math.max(summary.hourlyStagingStatus === "ok" ? summary.stagingSlotStartedAt ?? 0 : 0, dex.summary.stagingSlotStartedAt ?? 0);

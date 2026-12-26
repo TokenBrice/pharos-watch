@@ -33,7 +33,7 @@ const BLACKLIST_ERROR_CLASS_MAX_CHARS = 64;
 const CONSUMER_METADATA_KEYS: Readonly<Record<string, boolean>> = Object.fromEntries([
   "reason", "reasons", "degradedReason", "degradedReasons", "quality", "outputPublishedAt", "failedBenchmarkResponseAttempts",
   "mode", "stale", "sources", "sourceStatuses", "resourcePressure", "retentionTruncated", "d1Cost", "truncated",
-  "sourceCoverage", "fallbackMode", "publication", "active", "chains", "chainHeads", "criticalCoverage", "extendedCoverage",
+  "sourceCoverage", "fallbackMode", "publication", "active", "chains", "chainHeads", "criticalCoverage", "extendedCoverage", "capacityTelemetry",
   "laggingConfigs", "breakerKeys", "coinsWithWarnings", "coinsWithErrors", "failedCoins", "failedSources",
   "tierBreakdown", "apiErrorClasses", "artifactCleanup", "invalidSupplyIds", "missingActiveIds", "missingFromCache",
   "pendingBacklog", "safetySource", "zeroSend", "runtimeBreaching", "slotAbandonmentBreaching",
@@ -42,7 +42,7 @@ const CONSUMER_METADATA_KEYS: Readonly<Record<string, boolean>> = Object.fromEnt
   "priceSourceHealth", "onchainPartition", "probePlanes", "internalExternalDiscrepancy", "freshnessDiagnostics",
   "activePriceCoverage", "activePublicationCoverage", "missingActiveState", "coverageOutcomeCounts", "persistence",
   "publicationStats", "apiErrorConfigs", "priceRefresh", "subgraphFailures", "directApiSourceSummary",
-  "poolRejections", "poolRejectionMateriality", "rejectedOutcomes",
+  "poolIdentity", "curveIdentityAttachment", "poolRejections", "poolRejectionMateriality", "rejectedOutcomes",
   "adapterTelemetryProgress", "adapterFailureBudget", "cohortGrading",
   "publicationAbortCause", "publicationPhaseElapsedMs", "publicationSubphaseElapsedMs", "publicationWork", "publicMaterialization", "publicationPhaseTimingBasis",
   "executorMode", "executorColo", "executorColoSource", "cfPlacement", "executorWorkerVersion", "executionGeneration",

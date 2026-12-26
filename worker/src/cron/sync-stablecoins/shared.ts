@@ -1,7 +1,7 @@
 import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result";
 import { logWorkerEvent, logWorkerEventArgs } from "../../lib/structured-log";
 import { ChainPartitionProvenanceSchema, decodePublishedPegType, StablecoinListResponseSchema, SupplyChainGuardProvenanceSchema, SupplyObservedAtKindSchema } from "@shared/types/supply";
-import { PriceDerivationSchema, PricePublicationReasonSchema } from "@shared/types/price";
+import { PriceChecksSchema, PriceDerivationSchema, PricePublicationReasonSchema } from "@shared/types/price";
 import type { PriceSourceHealth } from "@shared/types/status";
 import { WORKER_ACTIVE_META_BY_ID, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
@@ -32,7 +32,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import type { CronResult } from "../../lib/cron-logger";
 import { isCommodityPeg } from "@shared/lib/filter-tags";
 import type { BackingType, PegCurrency } from "@shared/types/core";
-import { readNativeChainPartition, type PeggedAsset } from "../../lib/pegged-asset";
+import { pendingPriceChecks, readNativeChainPartition, type PeggedAsset } from "../../lib/pegged-asset";
 import { reviewedGapFillDecision } from "./supply-gap-reviewed-pairs";
 import { projectFxReferenceEvidence, type PriceValidationReferences } from "../../lib/price-validation";
 import type { FxReferenceEvidenceMap } from "@shared/types/fx-reference";
@@ -240,8 +240,10 @@ export function normalizeStablecoinsPayload(payload: StablecoinsPayload, runStar
         priceDerivation: _ignoredPriceDerivation,
         pricePublicationReason: _ignoredPricePublicationReason,
         priceListFillDefault: _ignoredPriceListFillDefault,
+        priceChecks: _ignoredPriceChecks,
+        [pendingPriceChecks]: pending,
         ...rest
-      } = asset as PeggedAsset & { gecko_id?: unknown };
+      } = asset as PeggedAsset & { gecko_id?: unknown; priceChecks?: unknown };
       const hasUsablePrice = typeof asset.price === "number" && Number.isFinite(asset.price) && asset.price > 0;
       const confidence = asset.priceConfidence;
       const observationClock = assetPriceObservationClock(asset);
@@ -255,6 +257,14 @@ export function normalizeStablecoinsPayload(payload: StablecoinsPayload, runStar
           : null;
       const priceSyncedAt =
         typeof asset.priceSyncedAt === "number" && Number.isFinite(asset.priceSyncedAt) ? asset.priceSyncedAt : null;
+      // Keep diagnostic comparisons outside both source arrays. Restored
+      // sources can survive into price_cache after the receipt itself expires.
+      const checks = pending && pending.syncedAt === runStartedAt && pending.syncedAt === priceSyncedAt &&
+        pending.price === asset.price && pending.source === asset.priceSource && pending.observedAt === priceObservedAt &&
+        confidence === "single-source" && priceObservedAtMode === "upstream" &&
+        asset.consensusSources?.length === 1 && asset.consensusSources[0] === pending.source &&
+        asset.agreeSources?.length === 1 && asset.agreeSources[0] === pending.source
+        ? PriceChecksSchema.safeParse(pending.checks).data : undefined;
       const priceSelectedSource = !hasUsablePrice
         ? null
         : typeof asset.priceSelectedSource === "string" && asset.priceSelectedSource.length > 0
@@ -293,6 +303,7 @@ export function normalizeStablecoinsPayload(payload: StablecoinsPayload, runStar
         priceSyncedAt: hasUsablePrice ? priceSyncedAt : null,
         priceSelectedSource,
         consensusSources: hasUsablePrice ? (asset.consensusSources ?? []) : [],
+        ...(checks?.length ? { priceChecks: checks } : {}),
         agreeSources: hasUsablePrice ? (asset.agreeSources ?? []) : [],
         priceSourceConfidenceProfile: hasUsablePrice ? (asset.priceSourceConfidenceProfile ?? null) : null,
         ...(hasUsablePrice && priceDerivation.success ? { priceDerivation: priceDerivation.data } : {}),
@@ -405,6 +416,7 @@ export function stampPriceMetadata(
   sourceConfidenceProfile?: PeggedAsset["priceSourceConfidenceProfile"],
 ): void {
   asset.priceSource = source;
+  delete asset[pendingPriceChecks];
   delete asset.priceDerivation;
   delete asset.pricePublicationReason;
   delete asset.priceQuoteBasis;
@@ -433,9 +445,28 @@ const CONTRACT_QUOTE_SOURCES = ["defillama-contract", "dexscreener-exact", "coin
 /** Assets whose inherited price was withdrawn before a market quoted them (DEC-20261224-8). */
 const WITHDRAWN_INHERITED_PRICE_IDS = new Set(["weusd-picwe"]);
 
+/** DEC-20261226-9 permits STT recovery through January 1 UTC, including replay. */
+export function isLowVolumeReviewExpired(assetId: string, nowSec: number): boolean {
+  return assetId === "stt-silvertimes" && nowSec >= Date.UTC(2027, 0, 2) / 1000;
+}
+
+/** True when an asset carries a dated low-volume CoinGecko quote past expiry (including cached/unknown-origin carry). */
+export function hasExpiredLowVolumePrice(
+  asset: Pick<PeggedAsset, "id" | "priceSource" | "agreeSources" | "consensusSources">,
+  nowSec: number,
+): boolean {
+  if (!isLowVolumeReviewExpired(asset.id, nowSec)) return false;
+  if (asset.priceSource !== "cached") {
+    return splitCompositePriceSource(asset.priceSource ?? "").includes("coingecko-low-volume");
+  }
+  const sources = [...asset.agreeSources ?? [], ...asset.consensusSources ?? []].filter((s) => s !== "cached");
+  return sources.length === 0 || sources.some((s) => splitCompositePriceSource(s).includes("coingecko-low-volume"));
+}
+
 /** A staged, cached or restored quote that this release would no longer collect for the asset. */
-export function isRetiredQuote(assetId: string, source: string | null | undefined, chain?: string): boolean {
+export function isRetiredQuote(assetId: string, source: string | null | undefined, nowSec: number, chain?: string): boolean {
   const parts = splitCompositePriceSource(source ?? "");
+  if (parts.includes("coingecko-low-volume") && isLowVolumeReviewExpired(assetId, nowSec)) return true;
   const quoteChain = shareRateQuoteChain(assetId);
   // Cached rows never say which chain's vault they price, so they cannot stand in for the quoted one.
   if (quoteChain && chain !== quoteChain && CONTRACT_QUOTE_SOURCES.some((key) => parts.includes(key))) return true;
@@ -446,15 +477,16 @@ export function isRetiredQuote(assetId: string, source: string | null | undefine
 }
 
 /** A replayed price is published as "cached". Only another source kept beside it still names its quote. */
-function hasRetiredPrice(asset: PeggedAsset): boolean {
-  if (asset.priceSource !== "cached") return isRetiredQuote(asset.id, asset.priceSource);
+function hasRetiredPrice(asset: PeggedAsset, nowSec: number): boolean {
+  if (asset.priceSource !== "cached") return isRetiredQuote(asset.id, asset.priceSource, nowSec);
   const sources = [...asset.agreeSources ?? [], ...asset.consensusSources ?? []].filter((source) => source !== "cached");
-  return sources.length > 0 ? sources.some((source) => isRetiredQuote(asset.id, source))
-    : isDefiLlamaContractQuoteExcluded(asset.id) || WITHDRAWN_INHERITED_PRICE_IDS.has(asset.id) || shareRateQuoteChain(asset.id) !== undefined;
+  return sources.length > 0 ? sources.some((source) => isRetiredQuote(asset.id, source, nowSec))
+    : isLowVolumeReviewExpired(asset.id, nowSec) || isDefiLlamaContractQuoteExcluded(asset.id) || WITHDRAWN_INHERITED_PRICE_IDS.has(asset.id) || shareRateQuoteChain(asset.id) !== undefined;
 }
 
 export function clearPriceMetadata(asset: PeggedAsset): void {
   asset.price = null;
+  delete asset[pendingPriceChecks];
   delete asset.priceDerivation;
   delete asset.pricePublicationReason;
   delete asset.priceQuoteBasis;
@@ -546,7 +578,7 @@ function markRestoredSupply(asset: PeggedAsset, nowSec: number): PeggedAsset | n
     else delete restored.chainPartition;
   }
   const priceObservedAt = assetPriceObservationClock(restored);
-  if (hasRetiredPrice(restored) || !validateAssetPricingSourceFreshness(restored.id, {
+  if (hasRetiredPrice(restored, nowSec) || !validateAssetPricingSourceFreshness(restored.id, {
     source: restored.priceSource ?? "",
     observedAt: priceObservedAt,
     observedAtMode: restored.priceObservedAtMode,
@@ -1066,7 +1098,7 @@ export function restoreMissingTrackedAssets(
         id, name: meta.name, symbol: meta.symbol, geckoId: meta.geckoId,
         pegType: pegTypeFromCurrency(meta.flags.pegCurrency), pegMechanism, price: null,
       });
-      if (hasRetiredPrice(current)) clearPriceMetadata(current);
+      if (hasRetiredPrice(current, nowSec)) clearPriceMetadata(current);
       current.pegMechanism = pegMechanism;
       const retained = restorePreferredNativeSupply(current, previous, nowSec);
       restoredAssets.push(retained);

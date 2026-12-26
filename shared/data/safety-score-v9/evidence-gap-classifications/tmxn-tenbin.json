@@ -1,0 +1,122 @@
+{
+  "entries": [
+    {
+      "_order": 2398,
+      "id": "sw3-3a1-20261225-tmxn-tenbin-exit-settlement",
+      "assetId": "tmxn-tenbin",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:tmxn-tenbin:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Discretionary backend HSM approval with no binding maximum settlement SLA; Terms §3.2 & §15 permit unilateral suspension/delay/limitation without notice and disclaim continuous redemption availability (C).",
+      "sourcesRefs": [
+        "source:467b9fdf63fc42f08d7013ee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d06754e416f10bfa6f468eaa",
+        "surface:6cf8aabf6f62383517c4305d",
+        "surface:3bfbdbc3b50318c77a4bb1e6"
+      ]
+    },
+    {
+      "_order": 2399,
+      "id": "sw3-3a1-20261225-tmxn-tenbin-exit-cost",
+      "assetId": "tmxn-tenbin",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:tmxn-tenbin:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Identical Tenbin pricing framework as tBRL: 0 bps default protocol fee, but unbounded pass-through gas, FCM/NFA commissions, hedge-unwind execution costs, cosigned volatility spread, and Conditional Market Adjustment Fee; sole-discretion fee changes (Terms §3.2). No numeric upper bound is disclosed (C).",
+      "sourcesRefs": [
+        "source:6777bcc20bef44a3cb80964b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:162b1290a271051b977da9a7",
+        "surface:6cf8aabf6f62383517c4305d",
+        "surface:0eca343fe520fd613bf7df0c",
+        "surface:3bfbdbc3b50318c77a4bb1e6"
+      ]
+    },
+    {
+      "_order": 2400,
+      "id": "sw3-3a1-20261225-tmxn-tenbin-exit-capacity",
+      "assetId": "tmxn-tenbin",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:tmxn-tenbin:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Standing free-liquidity floor and per-asset off-chain Ripple Prime/FCM margin availability are undisclosed (aggregate-only Base Chainlink PoR). Live on-chain idle USDC across manager ($0.684) + custodian ($0.114) is only $0.80 (0.00048% of supply), while Morpho V2 Vault ($152,110.58 across 4 adapters, down from $451.2k on Nov 27) reports idle USDC = $0 and maxWithdraw(manager) = 0, requiring curator deallocation (C). DEX TVL is $1,312.",
+      "sourcesRefs": [
+        "source:a1f8fb2ceb8488e680aa6e83"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d9aa18fa6f38eb3e4993ba58",
+        "surface:d06754e416f10bfa6f468eaa",
+        "surface:3bfbdbc3b50318c77a4bb1e6"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3380,
+      "id": "source:467b9fdf63fc42f08d7013ee",
+      "value": {
+        "url": "https://tenbinlabs.xyz/terms-of-use",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "TENBIN MAKES NO REPRESENTATION, WARRANTY, OR GUARANTEE REGARDING... THE ABILITY TO CONTINUOUSLY MINT OR REDEEM TOKENS AT ANY TIME.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for tmxn-tenbin."
+      }
+    },
+    {
+      "_order": 3381,
+      "id": "source:6777bcc20bef44a3cb80964b",
+      "value": {
+        "url": "https://docs.tenbinlabs.xyz/solution-overview/minting-and-redemption/protocol-pricing.md",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Tenbin only passes back the true execution costs associated with each order and, under unusual market conditions, a Conditional Market Adjustment Fee.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for tmxn-tenbin."
+      }
+    },
+    {
+      "_order": 3382,
+      "id": "source:a1f8fb2ceb8488e680aa6e83",
+      "value": {
+        "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/collateral-management.md",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Tenbin maintains a portion of collateral as free on-chain liquidity to support redemptions.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding capacity bound for tmxn-tenbin."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

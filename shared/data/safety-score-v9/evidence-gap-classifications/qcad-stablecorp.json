@@ -230,7 +230,7 @@
       }
     },
     {
-      "_order": 3295,
+      "_order": 3454,
       "id": "source:4b5c645ed6b5b9b64d08a73f",
       "value": {
         "url": "https://stablecorp.ca/transparency",
@@ -296,7 +296,7 @@
       "value": "https://stablecorp.ca/sitemap.xml"
     },
     {
-      "_order": 3902,
+      "_order": 4022,
       "id": "surface:b0054f2ef3299c5e124069d3",
       "value": "https://www.sedarplus.ca/csa-party/records/document.html?id=ea0614d024d323330738d8e82b8bdf83f6db072f5c788f4efcb1a16f16d80c81"
     }

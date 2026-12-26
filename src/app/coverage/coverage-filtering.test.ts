@@ -3,11 +3,13 @@ import { COVERAGE_FEATURES, type CoverageFeatureKey, type CoverageRow, type Cove
 import { FILTER_OPTIONS, type CoverageFilterKey } from "@/lib/coverage-page-config";
 import { filterCoverageRows, matchesCoverageFilter, sortCoverageRows } from "@/lib/coverage-filtering";
 import {
+  COVERAGE_MATRIX_URL_SCHEMA,
   getCoverageMatrixFilterGroups,
   matchesCoverageMatrixFilter,
   sortCoverageMatrixRows,
   type CoverageMatrixFilterKey,
 } from "@/components/coverage/coverage-matrix-controls";
+import { decodeState } from "@/lib/url-state";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { REMOVED_STABLECOINS } from "@/lib/removed-stablecoins";
@@ -181,26 +183,21 @@ describe("coverage filtering", () => {
     expect(candidates.filter((row) => matchesCoverageFilter(row, "full-headline")).map((row) => row.id)).toEqual(["full"]);
   });
 
-  it("excludes price-only rows from weak-price and requires a known source count", () => {
-    const priceOnly = makeRow({
-      id: "p-only",
-      name: "Price Only",
-      symbol: "PON",
-      statuses: { price: { ...status("price-only", false), sourceCount: 1 } },
+  it("filters observed price depths only", () => {
+    const depth = (sourceCount?: number, kind = "tracked") => makeRow({
+      id: kind, name: kind, symbol: kind, statuses: { price: { ...status(kind, true), sourceCount } },
     });
-    const uncounted = makeRow({ id: "no-count", name: "No Count", symbol: "NOC" });
-    const unavailable = makeRow({
-      id: "dark",
-      name: "Data Dark",
-      symbol: "DARK",
-      statuses: { price: status("data-unavailable", false) },
-    });
-
-    expect(matchesCoverageFilter(priceOnly, "weak-price")).toBe(false);
-    expect(matchesCoverageFilter(priceOnly, "price-2-sources")).toBe(false);
-    expect(matchesCoverageFilter(uncounted, "weak-price")).toBe(false);
-    expect(matchesCoverageFilter(unavailable, "weak-price")).toBe(false);
-    expect(matchesCoverageFilter(uncounted, "price-2-sources")).toBe(false);
+    const depths = [
+      depth(1, "price-only"), depth(1, "data-unavailable"), depth(1, "missing"),
+      depth(), depth(0), depth(1), depth(2), depth(3),
+    ];
+    const counts = (key: CoverageMatrixFilterKey) => {
+      const { filter } = decodeState(`filter=${key}`, COVERAGE_MATRIX_URL_SCHEMA);
+      return depths.filter((r) => matchesCoverageMatrixFilter(r, filter)).map((r) => r.statuses.price.sourceCount);
+    };
+    expect(counts("weak-price")).toEqual([0, 1, 2]);
+    expect(counts("price-1-source")).toEqual([1]);
+    expect(counts("price-2-sources")).toEqual([2]);
   });
 
   it.each<[CoverageFilterKey, CoverageFeatureKey]>([

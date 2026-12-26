@@ -6,7 +6,6 @@ import {
   WORKER_TRACKED_META_BY_ID,
 } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
-import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import {
@@ -31,6 +30,7 @@ import { createDexRouteObservationPacking, publishedDexRouteCounts } from "./dex
 import type { CurveIdentityAttachment, LiquidityMetrics, FullScoreResult, GlobalAgg } from "./types";
 import { summarizeRetainedPoolVolume, type CurveNavQuoteRejectionRecord } from "./scoring-helpers";
 import { normalizeProtocol } from "./pool-helpers";
+import { resolveChainId } from "@shared/types/chain-identity";
 import { getReferenceMarket, getReferenceMarketClosureStart } from "@shared/lib/reference-market-hours";
 import { getDexMeasuredExecutionFreshnessMaxSec } from "@shared/types/measured-execution";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
@@ -56,7 +56,6 @@ const DEX_AGGREGATE_PRESERVE_IDS = new Set(["__global__"]);
 const DEX_LIQUIDITY_GENERATION_RETENTION_SEC = 3 * 60 * 60;
 /** Bound each prune pass so a retention shortening drains gradually instead of one oversized D1 delete in the cron tail. */
 const DEX_LIQUIDITY_PRUNE_MAX_GENERATIONS_PER_RUN = 16;
-const DEX_LIQUIDITY_HISTORY_RETENTION_SEC = 365 * DAY_SECONDS;
 const DEX_ROUTE_SET_HOLD_MAX_AGE_SEC = 60 * 60;
 const DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD = 100_000;
 const DEX_ROUTE_SET_HOLD_MAX_CAPACITY_RATIO = 0.5;
@@ -256,6 +255,8 @@ interface DexRouteClosureValuation {
   rejectedAssetIds: ReadonlySet<string>;
   poolReasons?: ReadonlyMap<string, string>;
   omittedRouteIds?: ReadonlySet<string>;
+  /** DEC-20261225-5 D18 (I2): run-level upstream read failures/degradations permitting the 1h route-set hold. */
+  upstreamReadFailures?: readonly string[];
 }
 
 function affectedClosureStarts(route: ExitRouteObservation, valuation: DexRouteClosureValuation, nowSec: number, poolReason?: string): number[] {
@@ -263,6 +264,45 @@ function affectedClosureStarts(route: ExitRouteObservation, valuation: DexRouteC
     .filter((id) => poolReason === DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE || valuation.rejectedAssetIds.has(id))
     .map((id) => getReferenceMarketClosureStart(getReferenceMarket(WORKER_TRACKED_META_BY_ID.get(id)?.flags.pegCurrency), nowSec))
     .filter((clock): clock is number => clock !== null);
+}
+
+const UPSTREAM_FAILURE_ROUTE_SCOPE: Readonly<Record<string, { protocols: readonly string[]; fixedChain?: string }>> = {
+  "curve-api": { protocols: ["curve"] },
+  "curve-liquidity-api": { protocols: ["curve"] },
+  "defillama-curve-identities": { protocols: ["curve"] },
+  "fluid-dex-api": { protocols: ["fluid"] },
+  "pancakeswap-api": { protocols: ["pancakeswap"] },
+  "meteora-api": { protocols: ["meteora"], fixedChain: "solana" },
+  "raydium-api": { protocols: ["raydium"], fixedChain: "solana" },
+  "orca-api": { protocols: ["orca"], fixedChain: "solana" },
+  "aerodrome-slipstream-api": { protocols: ["aerodrome"], fixedChain: "base" },
+  "aero-slipstream-api": { protocols: ["aero", "aerodrome", "velodrome"] },
+  "aero-basic-api": { protocols: ["aero", "aerodrome", "velodrome"] },
+  "uniswap-v3-bsc-shadow": { protocols: ["uniswap-v3"], fixedChain: "bsc" },
+  "univ3-subgraph": { protocols: ["uniswap-v3"] },
+  "uniswap-v4-subgraph": { protocols: ["uniswap-v4"] },
+};
+
+function normalizeRouteChain(chain: string): string {
+  return (resolveChainId(chain) ?? chain).toLowerCase();
+}
+
+function upstreamReadFailureMatchesRoute(failure: string, route: ExitRouteObservation): boolean {
+  if (route.scope.kind !== "chain-contract") return false;
+  const routeProtocol = normalizeProtocol(route.scope.protocol);
+  if (failure.startsWith("defillama-pool-identities:")) {
+    const project = failure.slice("defillama-pool-identities:".length);
+    return project.length > 0 && normalizeProtocol(project) === routeProtocol;
+  }
+  const sep = failure.indexOf(":");
+  const sourceKey = (sep === -1 ? failure : failure.slice(0, sep)).toLowerCase();
+  const failureChain = sep === -1 ? null : failure.slice(sep + 1).toLowerCase();
+  const scope = UPSTREAM_FAILURE_ROUTE_SCOPE[sourceKey];
+  if (!scope || !scope.protocols.includes(routeProtocol)) return false;
+  const routeChain = normalizeRouteChain(route.scope.chain);
+  if (scope.fixedChain !== undefined && scope.fixedChain !== routeChain) return false;
+  if (failureChain !== null && normalizeRouteChain(failureChain) !== routeChain) return false;
+  return true;
 }
 
 function stressCapacityUsd(observation: ExitRouteObservation): number {
@@ -561,16 +601,13 @@ export function selectStillFreshDexRouteSetHold(
   }
 
   const carriedBestCapacityUsd = Math.max(0, ...carriedNonFiat.map(stressCapacityUsd));
-  const carriedBestObservation = carriedNonFiat.find(
-    (observation) =>
-      stressCapacityUsd(observation) === carriedBestCapacityUsd,
-  );
-  if (
-    carriedBestObservation === undefined ||
-    carriedBestObservation.observedAt > nowSec ||
-    nowSec - carriedBestObservation.observedAt > DEX_ROUTE_SET_HOLD_MAX_AGE_SEC
-  ) {
-    onDecision?.(carriedBestObservation?.observedAt != null && carriedBestObservation.observedAt > nowSec ? "prior-future" : "prior-too-old");
+  // DEC-20261225-5 D18 (I5): enforce the 1-hour hold clock across every carried route, not only the best-capacity route.
+  if (carriedNonFiat.some((observation) => observation.observedAt > nowSec)) {
+    onDecision?.("prior-future");
+    return null;
+  }
+  if (carriedNonFiat.some((observation) => nowSec - observation.observedAt > DEX_ROUTE_SET_HOLD_MAX_AGE_SEC)) {
+    onDecision?.("prior-too-old");
     return null;
   }
   if (
@@ -578,6 +615,24 @@ export function selectStillFreshDexRouteSetHold(
     candidateBestCapacityUsd > carriedBestCapacityUsd * DEX_ROUTE_SET_HOLD_MAX_CAPACITY_RATIO
   ) {
     onDecision?.(carriedBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ? "capacity-below-floor" : "not-collapsed");
+    return null;
+  }
+  // DEC-20261225-5 D18 (I2): require explicit upstream read-failure evidence matching a missing/dropped
+  // route's provider and chain (or pool reason) that explains the >=50% capacity collapse.
+  const hasUpstreamReadFailure = carriedNonFiat.some((route) => {
+    if (candidateIds.has(route.routeId) || route.scope.kind !== "chain-contract") return false;
+    const priorCap = stressCapacityUsd(route);
+    if (priorCap < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD || candidateBestCapacityUsd > priorCap * DEX_ROUTE_SET_HOLD_MAX_CAPACITY_RATIO) {
+      return false;
+    }
+    const reason = valuation?.poolReasons?.get(
+      canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId),
+    );
+    if (isOperationalDexMeasuredFailure(reason)) return true;
+    return (valuation?.upstreamReadFailures ?? []).some((failure) => upstreamReadFailureMatchesRoute(failure, route));
+  });
+  if (!hasUpstreamReadFailure) {
+    onDecision?.("no-read-failure-evidence");
     return null;
   }
   const heldSetModified = heldObservations.length !== previous.observations.length ||
@@ -1022,26 +1077,6 @@ export async function pruneOldDexLiquidityGenerations(
   return dexLiquidityGenerationStore.prune(db, { nowSec, signal });
 }
 
-async function pruneOldDexLiquidityHistory(db: D1Database, nowSec: number, signal?: AbortSignal): Promise<number> {
-  throwIfAborted(signal);
-  const cutoff = nowSec - DEX_LIQUIDITY_HISTORY_RETENTION_SEC;
-  const result = await runWithOverloadRetry(
-    () =>
-      db
-        .prepare(
-          `/* pharos:dex-liquidity:history-retention-delete */
-           DELETE FROM dex_liquidity_history
-           WHERE snapshot_date < ?`,
-        )
-        .bind(cutoff)
-        .run(),
-    3,
-    signal,
-  );
-  throwIfAborted(signal);
-  return Number(result?.meta?.changes ?? 0);
-}
-
 /**
  * Stage liquidity scores (data rows, zero-score placeholders and the global
  * row) as a candidate generation. Nothing live changes here:
@@ -1060,6 +1095,7 @@ export async function persistScores(
   retainedPoolsByStablecoin?: ReadonlyMap<string, LiquidityMetrics["topPools"]>,
   curveIdentityStatus?: CurveIdentityAttachment["status"],
   curveNavRejectionsByStablecoin?: ReadonlyMap<string, ReadonlyArray<CurveNavQuoteRejectionRecord>>,
+  upstreamReadFailures?: readonly string[],
 ): Promise<PersistScoresResult> {
   let placeholderCount = 0;
   let orphanRowsDeleted = 0;
@@ -1242,9 +1278,10 @@ export async function persistScores(
             incrementReason(exitRouteContinuity.refusedReasons, reason);
           }
         },
-        removal ? {
-          stablecoinId: id, rejectedAssetIds: removal.closureValuationRejectedAssetIds ?? new Set(),
-          poolReasons: removal.poolReasons, omittedRouteIds: removal.omittedRouteIds,
+        removal || (upstreamReadFailures?.length ?? 0) > 0 ? {
+          stablecoinId: id, rejectedAssetIds: removal?.closureValuationRejectedAssetIds ?? new Set(),
+          poolReasons: removal?.poolReasons, omittedRouteIds: removal?.omittedRouteIds,
+          ...(upstreamReadFailures?.length ? { upstreamReadFailures } : {}),
         } : undefined,
       );
       const persistedScoreResult: FullScoreResult =
@@ -1402,8 +1439,8 @@ export async function persistScores(
     ]);
     await flushPendingRunRows();
 
-    // Preserve historical rows for the complete tracked catalog while pruning orphans.
-    const DEX_LIQUIDITY_TABLES = ["dex_liquidity", "dex_liquidity_history", "dex_discovery_meta"] as const;
+    // Preserve permanent daily history; prune orphans only from current and discovery state tables.
+    const DEX_LIQUIDITY_TABLES = ["dex_liquidity", "dex_discovery_meta"] as const;
     try {
       for (const table of DEX_LIQUIDITY_TABLES) {
         throwIfAborted(signal);
@@ -1483,25 +1520,9 @@ export async function writeHistoricalSnapshots(
       .filter(([, scoreResult]) => buildDexExitRouteHistoryJson(scoreResult) != null)
       .map(([id]) => id),
   );
-  let historyRowsPruned = 0;
-  let retentionPruneFailed = false;
-  const pruneHistory = async (): Promise<void> => {
-    try {
-      historyRowsPruned = await pruneOldDexLiquidityHistory(db, nowSec, signal);
-    } catch (err) {
-      rethrowIfAborted(err, signal);
-      retentionPruneFailed = true;
-      logWorkerEvent({
-        scope: "lib",
-        level: "warn",
-        event: "dex_liquidity_history_retention_prune_failed",
-        job: "sync-dex-liquidity",
-        source: "dex-liquidity-history",
-        message: "Daily DEX liquidity snapshot retention prune failed",
-        error: err,
-      });
-    }
-  };
+  // Daily DEX liquidity history is a permanent archive (no automatic age delete).
+  const historyRowsPruned = 0;
+  const retentionPruneFailed = false;
 
   try {
     throwIfAborted(signal);
@@ -1535,7 +1556,6 @@ export async function writeHistoricalSnapshots(
     const targetObservedIds = new Set([...existingObservedRows.keys(), ...incomingObservedIds]);
 
     if (canReuseHistoricalSnapshot(existingRows, expectedActiveIds, targetObservedIds, incomingRouteHistoryIds)) {
-      await pruneHistory();
       return {
         snapshotRowsWritten: 0,
         skipped: true,
@@ -1601,7 +1621,6 @@ export async function writeHistoricalSnapshots(
       ...prepareMultiRowInsertStatements(db, DEX_LIQUIDITY_HISTORY_INSERT_SQL, snapshotRows),
     ];
     await executeAtomicBatch(db, replacementStatements, { signal });
-    await pruneHistory();
     logWorkerEventArgs("handler", "info",
       `[dex-liquidity] Reconciled daily snapshot (${existingCount}/${existingObserved} -> ${snapshotRows.length}/${targetObservedIds.size}, incoming=${incomingObserved}) for ${new Date(todayMidnight * 1000).toISOString().slice(0, 10)}`,
     );

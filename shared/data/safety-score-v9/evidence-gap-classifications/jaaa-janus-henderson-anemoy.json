@@ -114,6 +114,32 @@
         "surface:81a0f5063b70e1c36b44dd9f"
       ],
       "rationale": "Re-evaluated after Soroban RPC getLedgerEntries at ledger 65864572 (lastModifiedLedgerSeq 64147142) resolved the Stellar contract administrator to single-signer Ed25519 account GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U (recorded as structured control jaaa-stellar-soroban-admin). The deployed 89,735-byte Soroban WASM (hash 6c19d2b024c9a5f9bdfd00126160c280056e345e8856477a997eb6b6bcd46959, lastModifiedLedgerSeq 63919101) exports mint, burn, force_burn, pause, unpause, upgrade, allow_user, disallow_user, get_admin, grant_role, revoke_role, get_role_member, and get_existing_roles with no exported supply-cap method, and neither Centrifuge nor Anemoy publishes verified Soroban source code or supply-cap/cap-authority documentation. Because the deployed interface alone does not establish a cap and verified source is unpublished, capAuthority remains researched nondisclosure."
+    },
+    {
+      "_order": 2331,
+      "id": "sw3-w4-jaaa-stellar-cap-authority",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:jaaa-janus-henderson-anemoy:71d9f4f73af099c6335d",
+        "factorKey": "capAuthority",
+        "routeKey": null,
+        "exposureId": "stellar:CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO",
+        "requiredDatum": "capAuthority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified Stellar admin GABYBMYEJI... at ledger 66187086 (2026-12-25T19:27:54Z) as single-key Ed25519 EOA. Verified source code for Soroban WASM 6c19d2b024c9a5f9bdfd00126160c280056e345e8856477a997eb6b6bcd46959 (CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO) is unpublished, so supply-cap authority semantics cannot be verified from primary source; immaterial-deployment documentation factor classified U -> C without score move.",
+      "sourcesRefs": [
+        "source:78db35bdb09c6d885706ac3d",
+        "source:2206f8a379923d4ec9de1cf7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:40811e8b8159f73a13534019",
+        "surface:1de0ba6a0b345a868983e4cd"
+      ]
     }
   ],
   "sourceObservations": [
@@ -188,6 +214,18 @@
         "excerpt": "Lists Stellar contract ID CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO without verified Soroban source code or supply-cap specification.",
         "assertion": "Centrifuge and Anemoy publish the Stellar contract address but do not publish verified Soroban contract source, supply-cap rules, or cap-raising authority documentation."
       }
+    },
+    {
+      "_order": 3443,
+      "id": "source:2206f8a379923d4ec9de1cf7",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-12-25T19:27:54Z",
+        "datumAsOf": null,
+        "location": "Centrifuge deployment registry for Stellar contract CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO",
+        "excerpt": "Verified Rust source for Soroban WASM 6c19d2b024c9a5f9bdfd00126160c280056e345e8856477a997eb6b6bcd46959 is unpublished; exported methods include mint, burn, force_burn, pause, unpause, upgrade with no exported supply-cap method.",
+        "assertion": "Unpublished Soroban contract source prevents verifying whether an internal supply cap exists without decompiling proprietary bytecode."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -215,11 +253,6 @@
       "_order": 3895,
       "id": "surface:d8706dde698282b7db621662",
       "value": "https://mainnet.sorobanrpc.com"
-    },
-    {
-      "_order": 3896,
-      "id": "surface:1de0ba6a0b345a868983e4cd",
-      "value": "https://horizon.stellar.org/accounts/GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U"
     }
   ]
 }

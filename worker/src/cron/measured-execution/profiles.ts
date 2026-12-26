@@ -8,6 +8,7 @@ import {
   type DexMeasuredExecutionRegistryBindingProof,
   type DexMeasuredExecutionStableSwapNgFactoryBindingProof,
   type DexMeasuredExecutionCurveCompositeProof,
+  type DexMeasuredExecutionFluidDexPoolProof,
   type DexMeasuredExecutionTarget,
   type DexMeasuredExecutionUniswapV4PoolProof,
   type DexRequestBudget,
@@ -22,6 +23,8 @@ export interface DexMeasuredRawQuotePoint extends DexMeasuredExecutionQuotePoint
 export type DexMeasuredExecutionBudgetStopReason = "request-budget-exhausted" | "runtime-deadline-exceeded";
 
 export interface DexMeasuredExecutionRpcBudget extends DexRequestBudget {
+  /** Used only by a single-chain caller. Scheduled depth jobs retain the default transport. */
+  readonly requestOptions?: { timeoutMs: number; rpcAffinity: { url?: string } };
   canRequestChain(chain: string): boolean;
   recordChainResult(chain: string, success: boolean): void;
   isChainCircuitOpen(chain: string): boolean;
@@ -110,6 +113,7 @@ export function buildDexMeasuredExecutionProfile(input: {
   stableSwapNgFactoryBindingProof?: DexMeasuredExecutionStableSwapNgFactoryBindingProof;
   curveCompositeProof?: DexMeasuredExecutionCurveCompositeProof;
   uniswapV4PoolProof?: DexMeasuredExecutionUniswapV4PoolProof;
+  fluidDexPoolProof?: DexMeasuredExecutionFluidDexPoolProof;
   points: readonly DexMeasuredRawQuotePoint[];
 }): DexMeasuredExecutionProfile {
   const sortedPoints = [...input.points].sort((left, right) => left.inputUsd - right.inputUsd);
@@ -127,6 +131,7 @@ export function buildDexMeasuredExecutionProfile(input: {
     costBps: point.costBps,
     passesCostBound: point.passesCostBound,
     ...(point.reverted ? { reverted: true as const } : {}),
+    ...(point.directZeroProof ? { directZeroProof: point.directZeroProof } : {}),
   }));
 
   return {
@@ -161,6 +166,7 @@ export function buildDexMeasuredExecutionProfile(input: {
       : {}),
     ...(input.curveCompositeProof ? { curveCompositeProof: input.curveCompositeProof } : {}),
     ...(input.uniswapV4PoolProof ? { uniswapV4PoolProof: input.uniswapV4PoolProof } : {}),
+    ...(input.fluidDexPoolProof ? { fluidDexPoolProof: input.fluidDexPoolProof } : {}),
     maxCostBps: DEX_MEASURED_MAX_COST_BPS,
     marginalOutputRatio: marginal.outputUsd / marginal.inputUsd,
     capacityCurve: buildDexMeasuredCapacityCurve(quoteProof, input.target.retainedTvlUsd),

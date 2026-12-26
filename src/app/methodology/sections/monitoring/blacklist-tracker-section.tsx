@@ -13,6 +13,22 @@ import {
 } from "../../methodology-shared";
 import { BLACKLIST_SECTION_CONTENT } from "@/lib/methodology-content";
 import { METHODOLOGY_SECTION_ACCENT_CLASSES } from "@shared/lib/classification";
+import {
+  BLACKLIST_CONTRACT_SPECS,
+  BLACKLIST_TRACKED_STABLECOIN_ID_LIST,
+  getBlacklistStablecoinById,
+} from "@shared/lib/blacklist-contract-specs";
+import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
+
+const TRACKED_ASSET_SYMBOLS = BLACKLIST_TRACKED_STABLECOIN_ID_LIST.map(
+  (id) => CLIENT_TRACKED_META_BY_ID.get(id)?.symbol ?? getBlacklistStablecoinById(id) ?? id,
+);
+
+function formatSymbolList(symbols: readonly string[]): string {
+  if (symbols.length <= 1) return symbols[0] ?? "";
+  if (symbols.length === 2) return `${symbols[0]} and ${symbols[1]}`;
+  return `${symbols.slice(0, -1).join(", ")}, and ${symbols[symbols.length - 1]}`;
+}
 
 export function BlacklistTrackerMethodologySection() {
   return (
@@ -28,12 +44,11 @@ export function BlacklistTrackerMethodologySection() {
       changelogClassName={METHODOLOGY_SECTION_ACCENT_CLASSES.blacklist.changelogHover}
     >
       <p>
-        The Blacklist Tracker monitors issuer intervention events across 39 assets (USDC, USDT,
-        PAXG, XAUT, PYUSD, USD1, USDG, RLUSD, U, USDtb, A7A5, FDUSD, BRZ, AUSD, EURI, USDQ, USDO, USDX, AID, tGBP,
-        EURC, BUIDL, USDP, TUSD, NUSD, EURCV, USAT, XUSD, XAUm, JPYC, FRXUSD, FIDD, USDf, USDGO, USD0, sUSDe,
-        GDLR, SDLR, and STT), including
-        blacklist, unblacklist, block/unblock, account pause/unpause, and destroy/wipe actions across supported EVM
-        and Tron networks, while retired identities retain their recorded ledger history without live scans.
+        The Blacklist Tracker monitors issuer intervention events across {TRACKED_ASSET_SYMBOLS.length} assets (
+        {formatSymbolList(TRACKED_ASSET_SYMBOLS)}) spanning {BLACKLIST_CONTRACT_SPECS.length} contract configs,
+        including blacklist, unblacklist, block/unblock, account pause/unpause, and destroy/wipe actions across
+        supported EVM and Tron networks, while retired identities retain their recorded ledger history without live
+        scans.
         For GDLR, SDLR and STT on Ethereum, FreezeWatch counts only blocklist additions and releases
         with an indexed account. It excludes STT forced transfers from all event counts.
       </p>
@@ -51,7 +66,7 @@ export function BlacklistTrackerMethodologySection() {
             label: "Update frequency",
             value: (
               <>
-                Every 6 hours (<code>3 */6 * * *</code>) + backlog reconciliation
+                Every 2 hours, 3 shards (<code>3 */2 * * *</code>; 6h full cycle) + backlog reconciliation
               </>
             ),
           },

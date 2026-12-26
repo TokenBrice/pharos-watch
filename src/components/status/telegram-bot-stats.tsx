@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowRight, CircleCheck, CircleHelp, CircleX, ExternalLink } from "lucide-react";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { TELEGRAM_ALERT_FAMILIES } from "@shared/lib/telegram-alert-families";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { TableBody, TableCaption, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,12 +86,15 @@ function MetricRow({ label, value, valueClassName }: { label: string; value: str
 function ZeroCollapsible({ allZero, summary, children }: { allZero: boolean; summary: string; children: ReactNode }) {
   if (!allZero) return <>{children}</>;
   return (
-    <details className="mt-2 text-sm">
-      <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-muted-foreground">
-        {summary}
-      </summary>
+    <DisclosurePanel
+      variant="plain"
+      className="mt-2 text-sm"
+      summary={summary}
+      summaryClassName="flex w-full min-h-11 items-center justify-between text-sm font-normal text-muted-foreground sm:min-h-11"
+      wrapContent={false}
+    >
       {children}
-    </details>
+    </DisclosurePanel>
   );
 }
 
@@ -541,38 +545,39 @@ function AudienceCoverage({ model }: { model: CommsWorkbenchModel }) {
         </section>
       </div>
 
-      <details className="mt-4 min-w-0 border-t border-border/60 pt-3">
-        <summary className="min-h-11 cursor-pointer rounded-sm py-3 text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:min-h-0 sm:py-0">
-          Lifecycle and secondary telemetry
-        </summary>
-        <div className="mt-3 grid min-w-0 gap-x-6 lg:grid-cols-2">
-          <dl className="min-w-0 divide-y divide-border/40">
-            <MetricRow
-              label="Last subscriber activity"
-              value={formatStatusTimestamp(audience.lastSubscriberActivityAt, { fallback: "Unknown" })}
-            />
-            <MetricRow label="Preset query failures" value={formatCount(audience.presetQueryFailures)} />
-            <MetricRow label="Inactive cleaned, 7d" value={formatCount(audience.inactiveSubscribersCleanedThisWeek)} />
-          </dl>
-          <dl className="min-w-0 divide-y divide-border/40">
-            <MetricRow label="Lifecycle date" value={audience.lifecycle.date ?? "Unknown"} />
-            <MetricRow
-              label="Snapshot captured"
-              value={formatStatusTimestamp(audience.lifecycle.snapshotAt, { fallback: "Unknown" })}
-            />
-            <MetricRow label="Snapshot age" value={formatDuration(audience.lifecycle.ageSec)} />
-            <MetricRow label="Snapshot stale" value={formatBoolean(audience.lifecycle.stale)} />
-            <MetricRow label="Active watchers" value={formatCount(audience.lifecycle.activeWatchers)} />
-            <MetricRow label="New watchers" value={formatCount(audience.lifecycle.newWatchers)} />
-            <MetricRow label="Churned watchers" value={formatCount(audience.lifecycle.churnedWatchers)} />
-            <MetricRow label="Reactivated watchers" value={formatCount(audience.lifecycle.reactivatedWatchers)} />
-            <MetricRow
-              label="Preset-implied follows"
-              value={formatCount(audience.lifecycle.presetImpliedCoinFollows)}
-            />
-          </dl>
-        </div>
-      </details>
+      <DisclosurePanel
+        variant="plain"
+        className="mt-4 min-w-0 border-t border-border/60 pt-3"
+        summary="Lifecycle and secondary telemetry"
+        summaryClassName="flex w-full min-h-11 items-center justify-between rounded-sm py-3 text-sm font-medium text-foreground sm:min-h-0 sm:py-0"
+        contentClassName="mt-3 grid min-w-0 gap-x-6 lg:grid-cols-2"
+      >
+        <dl className="min-w-0 divide-y divide-border/40">
+          <MetricRow
+            label="Last subscriber activity"
+            value={formatStatusTimestamp(audience.lastSubscriberActivityAt, { fallback: "Unknown" })}
+          />
+          <MetricRow label="Preset query failures" value={formatCount(audience.presetQueryFailures)} />
+          <MetricRow label="Inactive cleaned, 7d" value={formatCount(audience.inactiveSubscribersCleanedThisWeek)} />
+        </dl>
+        <dl className="min-w-0 divide-y divide-border/40">
+          <MetricRow label="Lifecycle date" value={audience.lifecycle.date ?? "Unknown"} />
+          <MetricRow
+            label="Snapshot captured"
+            value={formatStatusTimestamp(audience.lifecycle.snapshotAt, { fallback: "Unknown" })}
+          />
+          <MetricRow label="Snapshot age" value={formatDuration(audience.lifecycle.ageSec)} />
+          <MetricRow label="Snapshot stale" value={formatBoolean(audience.lifecycle.stale)} />
+          <MetricRow label="Active watchers" value={formatCount(audience.lifecycle.activeWatchers)} />
+          <MetricRow label="New watchers" value={formatCount(audience.lifecycle.newWatchers)} />
+          <MetricRow label="Churned watchers" value={formatCount(audience.lifecycle.churnedWatchers)} />
+          <MetricRow label="Reactivated watchers" value={formatCount(audience.lifecycle.reactivatedWatchers)} />
+          <MetricRow
+            label="Preset-implied follows"
+            value={formatCount(audience.lifecycle.presetImpliedCoinFollows)}
+          />
+        </dl>
+      </DisclosurePanel>
     </section>
   );
 }

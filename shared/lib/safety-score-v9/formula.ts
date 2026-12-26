@@ -150,6 +150,8 @@ export interface V9ScoreCoverage {
   pricedUnknownCeilings?: Partial<Record<V9QualityPillar, number>>;
   /** v10.50: bounded ceiling for an unavailable/excluded Exit priced via pricedUnknownPillars. */
   exitPricedUnknownCeiling?: number;
+  /** DEC-20261225-5 D18: prior complete measured Exit ceiling expired; transition to unavailable instead of 50. */
+  exitCeilingExpired?: boolean;
   /** v10.57: additive downward-only deployment ceilings for lapsed/retired bridge reviews (never adverseAttribution). */
   lapsedBridgeDeploymentCeilings?: readonly V9ScopedRiskSignal[];
   /** The part of the supply that no captured chain row accounts for. */
@@ -725,6 +727,15 @@ export function scoreV9Input(
       const weight = formula.pillarWeights[pillar];
       pillarContributions.push({ pillar, score, weight, weightedContribution: roundTo(score * weight, 4) });
     }
+  }
+  if (!pipelineGap && coverage?.exitCeilingExpired && excludedPillars.includes("exit")) {
+    const exitUnavailable = coverage.unavailablePillars?.find((item) => item.pillar === "exit");
+    nrReasons.push({
+      code: "missing-runtime-route-evidence",
+      cause: exitUnavailable?.causes.includes("C") ? "C" : "U",
+      message: "Prior measured Exit ceiling expired without a fresh measurement; score is unavailable rather than defaulting to unknown quality.",
+      causeGapIds: exitUnavailable?.causeGapIds ?? [],
+    });
   }
   if (pillarPipelineGap) {
     nrReasons.push({

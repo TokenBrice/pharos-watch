@@ -1,3 +1,4 @@
+import { readPriceSources, type PriceSourceQuote } from "@/lib/price-source-depth";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type {
   CoverageBreakdownItem,
@@ -46,16 +47,14 @@ const PRICE_STATUS_PRESETS = {
 function resolvePrice(
   coin: Pick<StablecoinMeta, "flags">,
   hasPegCoverage: boolean,
-  consensusSources?: string[],
-  priceConfidence?: string,
-  currentPriceUnavailable = false,
+  quote: PriceSourceQuote = {},
   dataAvailable = true,
 ): CoverageStatus {
   if (!dataAvailable) {
     return createDataUnavailableStatus("Price and depeg");
   }
 
-  if (currentPriceUnavailable) {
+  if (quote.currentPriceUnavailable) {
     const status = createPresetStatus(PRICE_STATUS_PRESETS.missing);
     status.detail = "No observed market price is available for this asset.";
     return status;
@@ -67,13 +66,16 @@ function resolvePrice(
 
   if (hasPegCoverage) {
     const status = createPresetStatus(PRICE_STATUS_PRESETS.tracked);
-    if (consensusSources !== undefined) {
-      status.sourceCount = consensusSources.length;
-      status.sourceNames = consensusSources;
+    const { names, checks } = readPriceSources(quote);
+    if (names) {
+      status.sourceCount = names.length;
+      status.sourceNames = names;
     }
-    if (priceConfidence !== undefined) {
-      status.priceConfidence = priceConfidence;
+    if (checks.length) {
+      status.marketCheckAgreement = new Map(checks.map(({ source, agrees }) => [source, agrees]));
+      status.marketCheckNames = [...status.marketCheckAgreement.keys()].filter((key) => !quote.consensusSources?.includes(key));
     }
+    if (quote.priceConfidence) status.priceConfidence = quote.priceConfidence;
     return status;
   }
 
@@ -83,7 +85,7 @@ function resolvePrice(
 /**
  * One observed-depth population for the Price row and the Source-target tile:
  * a row counts when its price depth is observed (Tracked with a reported
- * `sourceCount`) or Missing (uncovered, counted as zero sources). NAV
+ * `sourceCount`) or Missing (uncovered, separate from explicit zero). NAV
  * price-only and Data n/a rows stay outside both denominators.
  */
 export function countsTowardPriceDepth(row: CoverageRow): boolean {
@@ -109,32 +111,29 @@ function formatPrice(
     items.push(breakdownItem(DATA_UNAVAILABLE_KIND, "data n/a", unavailable));
   }
 
-  // Source-depth distribution. Only publish it when every tracked row reported a
-  // source count: otherwise the remainder is unknown depth, not the `tracked`
-  // bucket's rows folded into an observed-depth claim.
-  let deep = 0; // 5+ sources
-  let mid = 0; // 3-4 sources
-  let shallow = 0; // 0-2 sources
-  for (const row of rows) {
-    const count = row.statuses.price.sourceCount;
-    if (count == null) continue;
-    if (count >= 5) deep++;
-    else if (count >= 3) mid++;
-    else shallow++;
+  // Only a fully observed set of Tracked rows can be partitioned by depth.
+  // The denominator breakdown already excludes omitted candidate arrays.
+  const counts = rows.flatMap(({ statuses: { price } }) =>
+    price.kind === "tracked" && price.sourceCount != null ? [price.sourceCount] : [],
+  );
+  if (counts.length === get("tracked")) {
+    const depth = (min: number, max = min) => counts.filter((n) => n >= min && n <= max).length;
+    items.push(
+      breakdownItem("sources-5-plus", "5+ sources", depth(5, Infinity)),
+      breakdownItem("sources-3-4", "3–4 sources", depth(3, 4)),
+      breakdownItem("sources-2", "2 sources", depth(2)),
+      breakdownItem("sources-1", "1 source", depth(1)),
+      breakdownItem("sources-0", "0 sources", depth(0)),
+    );
   }
-  const tracked = get("tracked");
-  if (tracked > 0 && deep + mid + shallow === tracked) {
-    items.push(breakdownItem("sources-5-plus", "5+ sources:", deep));
-    items.push(breakdownItem("sources-3-4", "3-4:", mid));
-    items.push(breakdownItem("sources-1-2", "0-2:", shallow));
-  }
-  return items;
+  items.push(breakdownItem("missing", "Missing", get("missing")));
+  return items.filter((item) => item.count > 0);
 }
 
 const PRICE_LEGEND: readonly CoverageLegendItem[] = [
   {
     term: "Tracked",
-    description: "Price and depeg monitoring are available. Source count appears when the price pipeline reports it.",
+    description: "Price and depeg monitoring are available. Each source counts once across price candidates and market checks.",
     kinds: ["tracked"],
   },
   {

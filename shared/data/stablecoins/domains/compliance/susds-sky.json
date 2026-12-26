@@ -11,7 +11,8 @@
         "label": "Sky sUSDS product explanation",
         "url": "https://sky.money/blog/what-is-susds"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

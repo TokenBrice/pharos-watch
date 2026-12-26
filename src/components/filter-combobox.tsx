@@ -42,13 +42,12 @@ export function FilterCombobox({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={label}
           className={cn(
             "pharos-focus-ring inline-flex items-center gap-1.5",
             triggerClassName ?? "pharos-control-pill text-xs",
           )}
         >
-          <span className="text-muted-foreground">{label}</span>
+          <span className="text-muted-foreground">{label}</span>{" "}
           <span className="text-foreground">{display}</span>
           <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
         </button>

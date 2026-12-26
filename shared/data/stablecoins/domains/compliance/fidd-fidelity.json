@@ -20,7 +20,8 @@
         "label": "Fidelity FIDD terms: dollar payment token and sole issuer",
         "url": "https://www.fidelitydigitalassets.com/fidd-terms"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

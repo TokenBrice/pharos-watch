@@ -1,0 +1,4 @@
+[
+  {"date":"2026-03-12","kind":"governance","label":"iTRY deploys on Ethereum; deployer EOA retains uncapped MINTER_CONTRACT role","severity":"med","href":"https://etherscan.io/address/0xa4edd65c28d3162e6c675437cfbce6e215b428ce","note":"2026-03-12: iTRY initialized at Ethereum block 24637760 and transferred DEFAULT_ADMIN_ROLE to a 3-of-6 Safe at block 24637964, leaving the single-key deployer EOA with unrevoked MINTER_CONTRACT mint authority."},
+  {"date":"2026-11-16","kind":"governance","label":"On-chain DLF reserve tokens burned; iTRY backing moves to off-chain reporting","severity":"high","href":"https://accountable.brix.money/","note":"2026-11-16: On-chain DLF reserve tokens backing iTRY were burned, shifting reserve reporting off chain to an unnamed regulated investment bank on Accountable while issuer docs still cited Zodia Custody."}
+]

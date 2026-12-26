@@ -9,6 +9,10 @@ import { reportCronProgress, withBudgetMetadata } from "../lib/cron-progress";
 import { D1_RESOURCE_WINDOW_MS, runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { backfillAmounts, type BlacklistAmountBackfillResult } from "../lib/blacklist/amount-recovery";
 import {
+  backfillBlacklistHistoricalUsdFromD1,
+  type BlacklistD1HistoricalUsdBackfillResult,
+} from "../lib/blacklist/d1-historical-usd";
+import {
   backfillTronBlacklistAmounts,
   type TronAmountBackfillResult,
 } from "../lib/blacklist/tron-amount-recovery";
@@ -17,6 +21,7 @@ import {
   blacklistRuntimeBudgetReached,
   blacklistSubrequestBudgetReached,
   createBlacklistRunBudget,
+  createCappedBlacklistSubrequestBudget,
   type BlacklistRunBudget,
 } from "../lib/blacklist/run-budget";
 import { publishBlacklistEventCoverage } from "./blacklist/coverage";
@@ -34,6 +39,20 @@ import { reconcileCurrentBalanceDebt } from "../lib/blacklist/current-balance-de
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { BLACKLIST_CONFIG_STALE_AGE_SEC } from "./operator-watch-blacklist";
 
+// Self-imposed, well inside the Workers paid 10,000-subrequest invocation limit;
+// the scan and maintenance deadlines remain the binding bound on serial providers.
+const SYNC_BLACKLIST_SUBREQUEST_LIMIT = 3_000;
+// Reserve 1,000 of 3,000 subrequests for post-scan maintenance so onboarding log
+// scans never starve amount repair: EVM backfillAmounts runs under a 2,600-capped
+// shared-counter view, leaving 600 guaranteed subrequests for EVM amount repair
+// plus 400 strictly preserved for Tron order, Tron replay, current-balance debt,
+// and coverage publication.
+const SYNC_BLACKLIST_MAINTENANCE_SUBREQUEST_RESERVE = 1_000;
+const SYNC_BLACKLIST_SCAN_SUBREQUEST_LIMIT =
+  SYNC_BLACKLIST_SUBREQUEST_LIMIT - SYNC_BLACKLIST_MAINTENANCE_SUBREQUEST_RESERVE;
+const SYNC_BLACKLIST_POST_EVM_SUBREQUEST_RESERVE = 400;
+const SYNC_BLACKLIST_EVM_REPAIR_SUBREQUEST_LIMIT =
+  SYNC_BLACKLIST_SUBREQUEST_LIMIT - SYNC_BLACKLIST_POST_EVM_SUBREQUEST_RESERVE;
 const SYNC_BLACKLIST_RUNTIME_BUDGET_MS = 10 * 60_000;
 const SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS = 10 * 60_000 + 45_000;
 const SYNC_BLACKLIST_MIN_CONFIG_WINDOW_MS = 60_000;
@@ -42,6 +61,13 @@ const BLACKLIST_PRODUCER_SNAPSHOT_MIN_WINDOW_MS = 10_000;
 // Preserve the existing maintenance-tail allowance for Tron/debt, plus snapshot publication.
 const BLACKLIST_POST_EVM_REPAIR_RESERVE_MS = SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS
   - SYNC_BLACKLIST_RUNTIME_BUDGET_MS + BLACKLIST_PRODUCER_SNAPSHOT_MIN_WINDOW_MS;
+// EVM amount repair keeps 90 s before its 590 s cutoff, so neither scan writes nor queue admission may wait out
+// a D1 resource window past 500 s.
+const SYNC_BLACKLIST_EVM_REPAIR_START_MS = SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS
+  - BLACKLIST_POST_EVM_REPAIR_RESERVE_MS - 90_000;
+// Scans, balance captures included, stop 30 s before that, which leaves the last config's writes and both queue
+// statements room for D1 waits.
+const SYNC_BLACKLIST_SCAN_RUNTIME_BUDGET_MS = SYNC_BLACKLIST_EVM_REPAIR_START_MS - 30_000;
 // createRateLimiter is intentionally serial. Keep the declared live
 // concurrency aligned with that implementation and the shared six-connection
 // trigger budget; throughput is controlled independently by requests/second.
@@ -92,14 +118,31 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   const tronLimiter = createRateLimiter(BLACKLIST_PROVIDER_REQUESTS_PER_SECOND);
   const runStartedAtMs = Date.now();
   const runBudget = createBlacklistRunBudget({
-    subrequestLimit: 900,
+    subrequestLimit: SYNC_BLACKLIST_SUBREQUEST_LIMIT,
     runtimeBudgetMs: SYNC_BLACKLIST_RUNTIME_BUDGET_MS,
     minimumConfigWindowMs: SYNC_BLACKLIST_MIN_CONFIG_WINDOW_MS,
   });
+  const preRepairWaitLimitMs = runStartedAtMs + SYNC_BLACKLIST_EVM_REPAIR_START_MS;
+  const scanRunBudget: BlacklistRunBudget = {
+    ...runBudget,
+    deadlineMs: runStartedAtMs + SYNC_BLACKLIST_SCAN_RUNTIME_BUDGET_MS,
+    windowWaitLimitMs: preRepairWaitLimitMs,
+    subrequestBudget: createCappedBlacklistSubrequestBudget(
+      runBudget.subrequestBudget,
+      SYNC_BLACKLIST_SCAN_SUBREQUEST_LIMIT,
+    ),
+  };
   const maintenanceRunBudget: BlacklistRunBudget = {
     ...runBudget,
     deadlineMs: runStartedAtMs + SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS,
     minimumConfigWindowMs: 0,
+  };
+  const evmRepairRunBudget: BlacklistRunBudget = {
+    ...maintenanceRunBudget,
+    subrequestBudget: createCappedBlacklistSubrequestBudget(
+      maintenanceRunBudget.subrequestBudget,
+      SYNC_BLACKLIST_EVM_REPAIR_SUBREQUEST_LIMIT,
+    ),
   };
   const budget = runBudget.subrequestBudget;
   const summaryFence = await captureBlacklistSummaryFence(db);
@@ -111,13 +154,15 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     drpcApiKey,
     etherscanLimiter,
     tronLimiter,
-    runBudget,
+    runBudget: scanRunBudget,
     signal,
     onProgress,
     chainRpcs,
     dwellirNative: opts.dwellirNative,
     shardCount: opts.shardCount ?? DEFAULT_BLACKLIST_SHARD_COUNT,
   });
+  // Capture scan-ceiling saturation before maintenance consumes reserved subrequests.
+  const scanSubrequestBudgetReached = blacklistSubrequestBudgetReached(scanRunBudget);
   const {
     totalFetchedEvents,
     contractsSkipped,
@@ -150,17 +195,21 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
   let amountBackfill: BlacklistAmountBackfillResult | null = null;
   let tronAmountBackfill: TronAmountBackfillResult | null = null;
   let tronOrderBackfill: TronOrderBackfillResult | null = null;
+  let historicalUsdBackfill: BlacklistD1HistoricalUsdBackfillResult | null = null;
   let amountRepair: RepairStageOutcome = REPAIR_OK;
   let tronOrderRepair: RepairStageOutcome = REPAIR_OK;
   let tronAmountRepair: RepairStageOutcome = REPAIR_OK;
   let debtRepair: RepairStageOutcome = REPAIR_OK;
+  let historicalUsdRepair: RepairStageOutcome = REPAIR_OK;
   // Amount-gap rows this run inserted must reach the durable repair queue even
   // when the maintenance tail loses its window to scan overruns, circuits or
   // budgets: queue admission is bookkeeping, not a provider repair attempt.
   // Without it, a skipped tail leaves zero-attempt events absent from the
   // queue the repair lane and the operator runbook read.
+  let queueRefreshed = false;
   try {
-    await refreshBlacklistAmountRepairQueue(db, Math.floor(Date.now() / 1000), signal);
+    await refreshBlacklistAmountRepairQueue(db, Math.floor(Date.now() / 1000), signal, preRepairWaitLimitMs);
+    queueRefreshed = true;
   } catch (err) {
     logWorkerEventArgs("handler", "warn", "[sync-blacklist] Amount repair queue refresh failed:", err);
   }
@@ -180,11 +229,14 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         db,
         etherscanApiKey,
         etherscanLimiter,
-        maintenanceRunBudget,
+        evmRepairRunBudget,
         signal,
         {
           ...(scanBudgetExhausted ? { maxRows: BLACKLIST_AMOUNT_REPAIR_EXHAUSTED_SCAN_LIMIT } : {}),
           attemptDeadlineMs: maintenanceRunBudget.deadlineMs - BLACKLIST_POST_EVM_REPAIR_RESERVE_MS,
+          attemptSubrequestLimit: SYNC_BLACKLIST_EVM_REPAIR_SUBREQUEST_LIMIT,
+          queueRefreshed,
+          queueWaitLimitMs: preRepairWaitLimitMs,
           drpcApiKey,
           chainRpcs,
         },
@@ -275,12 +327,26 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         : "subrequest-budget-exhausted",
     );
   }
-  const subrequestBudgetReached = blacklistSubrequestBudgetReached(runBudget);
+  // The pass pages through every candidate, so it must stop while publication still has its window.
+  const historicalUsdBudget = { deadlineMs: maintenanceRunBudget.deadlineMs - 2 * BLACKLIST_PRODUCER_SNAPSHOT_MIN_WINDOW_MS };
+  if (!blacklistRuntimeBudgetReached(historicalUsdBudget)) {
+    try {
+      historicalUsdBackfill = await backfillBlacklistHistoricalUsdFromD1(db, historicalUsdBudget, signal, summaryFence);
+      historicalUsdRepair = measuredRepair(historicalUsdBackfill.runtimeBudgetReached);
+    } catch (err) {
+      historicalUsdRepair = { outcome: "failed", reason: REPAIR_EXCEPTION_REASON };
+      logWorkerEventArgs("handler", "warn", "[sync-blacklist] D1 historical USD backfill failed:", err);
+    }
+  } else {
+    historicalUsdRepair = skippedRepair("maintenance-budget-exhausted");
+  }
+  const prePublicationSubrequestBudgetReached =
+    scanSubrequestBudgetReached || blacklistSubrequestBudgetReached(maintenanceRunBudget);
   runtimeBudgetHit ||= counters.currentBalanceCacheCounters.budgetExhausted;
   const coverageFailures = Object.values(scan.coverageVerdicts).filter((verdict) => verdict === "failed").length;
   const assessedAt = Math.floor(Date.now() / 1000);
   const isolatedPartial = coverageFailures === 1 && apiErrors === 1 && contractsSkipped === 0
-    && !subrequestBudgetReached && !runtimeBudgetHit && !blacklistRuntimeBudgetReached(runBudget)
+    && !prePublicationSubrequestBudgetReached && !runtimeBudgetHit && !blacklistRuntimeBudgetReached(runBudget)
     && providerCircuitSkips === 0 && stateConflicts === 0
     ? configStates.find((state) => {
       const failure = apiErrorConfigs.find((entry) => entry.configKey === state.configKey);
@@ -299,9 +365,9 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     contractsSkipped,
     totalConfigs: scan.shardConfigStates.length,
     incompleteRuntimeConfigs,
-    subrequestBudgetHit: subrequestBudgetReached,
+    subrequestBudgetHit: prePublicationSubrequestBudgetReached,
   });
-  const { oldestSuccessAt, neverSucceeded } = getOldestBlacklistSuccessAt(configStates);
+  const { oldestSuccessAt, neverSucceeded, onboardingConfigCount } = getOldestBlacklistSuccessAt(configStates);
   const coverageLaggingWithinTolerance = Object.values(scan.coverageVerdicts)
     .filter((verdict) => verdict === "lagging-within-tolerance").length;
   const scanStatus: SyncBlacklistResult["status"] =
@@ -313,12 +379,12 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     Date.now() + BLACKLIST_PRODUCER_SNAPSHOT_MIN_WINDOW_MS >= maintenanceRunBudget.deadlineMs;
 
   // Refresh observed totals during catch-up without advancing the full-coverage freshness clock.
-  // Bounded amount-repair tails must not withhold publication while these window checks pass.
+  // Neither a scan that ran to its deadline nor a bounded repair tail withholds publication while these checks pass.
+  // Subrequests gate on the total budget: a saturated scan cap or a per-config catch-up cap also sets
+  // the scan's budget flags but leaves the maintenance reserve intact. Status still degrades on both.
   if (
-    scan.runtimeBudgetHit ||
-    counters.currentBalanceCacheCounters.budgetExhausted ||
     blacklistRuntimeBudgetReached(maintenanceRunBudget) ||
-    subrequestBudgetReached ||
+    blacklistSubrequestBudgetReached(maintenanceRunBudget) ||
     producerSnapshotWindowUnavailable
   ) {
     producerSnapshotSkipped = true;
@@ -358,7 +424,9 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
             producerGapMetricSnapshots = gapSnapshot.written;
           }
           operation = "materializeBlacklistSummarySnapshot";
-          const summarySnapshot = await materializeBlacklistSummarySnapshot(db, snapshotNow, oldestSuccessAt, behindConfigs, summaryFence);
+          const summarySnapshot = await materializeBlacklistSummarySnapshot(
+            db, snapshotNow, oldestSuccessAt, behindConfigs, summaryFence, onboardingConfigCount,
+          );
           producerSummarySnapshot = summarySnapshot.written;
           producerSnapshotReason = summarySnapshot.reason ?? null;
         } catch (error) {
@@ -402,6 +470,11 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     logWorkerEventArgs("handler", "warn", "[sync-blacklist] Failed to publish blacklist event coverage", error);
   }
 
+  // Recompute after coverage publication so a 2,999 -> 3,000 transition during
+  // finalized-header reads is reflected accurately in final run metadata.
+  const subrequestBudgetReached =
+    scanSubrequestBudgetReached || blacklistSubrequestBudgetReached(maintenanceRunBudget);
+
   // Final status: publication and repair throws raise ok to degraded, never lower error.
   const failureReasons = [
     ...(coveragePublicationFailed ? ["blacklist-coverage-publication-failed"] : []),
@@ -411,12 +484,13 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     ...(tronOrderRepair.outcome === "failed" ? ["blacklist-tron-order-repair-failed"] : []),
     ...(tronAmountRepair.outcome === "failed" ? ["blacklist-tron-amount-repair-failed"] : []),
     ...(debtRepair.outcome === "failed" ? ["blacklist-current-balance-debt-repair-failed"] : []),
+    ...(historicalUsdRepair.outcome === "failed" ? ["blacklist-historical-usd-repair-failed"] : []),
   ];
   const status: SyncBlacklistResult["status"] =
     scanStatus === "ok" && failureReasons.length > 0 ? "degraded" : scanStatus;
   const scanReason = scanStatus === "ok" ? null
     : stateConflicts > 0 ? "blacklist-state-conflict"
-    : runtimeBudgetHit || subrequestBudgetReached ? "blacklist-budget-exhausted"
+    : runtimeBudgetHit || prePublicationSubrequestBudgetReached ? "blacklist-budget-exhausted"
     : providerCircuitSkips > 0 ? "blacklist-provider-circuit-open"
     : "blacklist-source-coverage-incomplete";
   const reasons = [...new Set([...(scanReason ? [scanReason] : []), ...failureReasons])];
@@ -472,6 +546,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         shardSelectedConfigs: scan.shardConfigStates.length,
         shardBaseQuotaCount: scan.shardSelection.baseQuotaCount,
         shardOverdueCatchUpCount: scan.shardSelection.overdueCatchUpCount,
+        shardOnboardingSelectedCount: scan.shardSelection.onboardingSelectedCount,
         totalRosterConfigs: scan.shardSelection.totalRosterCount,
         ...(status !== "ok" ? {
           reason: reasons[0] ?? "blacklist-source-coverage-incomplete",
@@ -529,15 +604,24 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
         tronOrderBlocksDeferred: tronOrderBackfill?.blocksDeferred ?? null,
         currentBalanceDebtOutcome: debtRepair.outcome,
         currentBalanceDebtReason: debtRepair.reason,
+        historicalUsdRepairOutcome: historicalUsdRepair.outcome,
+        historicalUsdRepairReason: historicalUsdRepair.reason,
+        historicalUsdUpdated: historicalUsdBackfill?.updated ?? null,
+        historicalUsdUnpriced: historicalUsdBackfill?.unpriced ?? null,
         maintenanceRuntimeBudgetMs: SYNC_BLACKLIST_MAINTENANCE_BUDGET_MS,
+        scanSubrequestBudgetLimit: SYNC_BLACKLIST_SCAN_SUBREQUEST_LIMIT,
+        maintenanceSubrequestReserve: SYNC_BLACKLIST_MAINTENANCE_SUBREQUEST_RESERVE,
         runtimeBudgetReached: runtimeBudgetHit,
+        scanSubrequestBudgetReached,
         subrequestBudgetReached,
         runtimeBudgetMs: SYNC_BLACKLIST_RUNTIME_BUDGET_MS,
+        scanRuntimeBudgetMs: SYNC_BLACKLIST_SCAN_RUNTIME_BUDGET_MS,
         incompleteRuntimeConfigs,
         oldestConfigSuccessAt: oldestSuccessAt,
         oldestConfigSuccessAgeSec:
           oldestSuccessAt == null ? null : Math.max(0, Math.floor(Date.now() / 1000) - oldestSuccessAt),
         configsNeverSucceeded: neverSucceeded,
+        onboardingConfigCount,
         enrichAttempted: counters.enrichCounters.attempted,
         enrichSucceeded: counters.enrichCounters.succeeded,
         enrichFailed: counters.enrichCounters.failed,

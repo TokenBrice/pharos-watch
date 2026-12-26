@@ -264,13 +264,13 @@ jobs:
             echo "- Deployment: ${DEPLOYMENT_URL}"
             echo "- Release marker: verified for \`${GITHUB_SHA}\`"
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Verify deployed HTML nonces
+      - name: Verify deployed HTML static CSP
         env:
           DEPLOYMENT_URL: ${{ steps.pages-deployment.outputs.deployment_url }}
         run: |
           node --input-type=module <<'NODE'
-          import { verifyPagesDeploymentNonces } from "./scripts/maintenance/smoke-ops.mjs";
-          await verifyPagesDeploymentNonces(process.env.DEPLOYMENT_URL);
+          import { verifyPagesDeploymentCsp } from "./scripts/maintenance/smoke-ops.mjs";
+          await verifyPagesDeploymentCsp(process.env.DEPLOYMENT_URL);
           NODE
       - name: Ping IndexNow with changed sitemap URLs
         if: ${{ vars.INDEXNOW_ENABLED == 'true' }}

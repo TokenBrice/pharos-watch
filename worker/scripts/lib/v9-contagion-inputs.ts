@@ -16,6 +16,7 @@
 export const V9_CONTAGION_BUNDLED_PREFIXES: readonly string[] = [
   "shared/lib/safety-score-",
   "shared/lib/fluid-swap-status.ts",
+  "shared/lib/fluid-zero-quote-proof.ts",
   "shared/types/dex-liquidity.ts",
   "shared/types/dex-execution",
   "shared/lib/abort.ts",
@@ -37,6 +38,7 @@ export const V9_CONTAGION_BUNDLED_PREFIXES: readonly string[] = [
   "shared/lib/deployment-amounts.ts",
   "shared/lib/dex-deployment-coverage.ts",
   "shared/lib/dex-soroban-identity.ts",
+  "shared/lib/entities/",
   "shared/lib/error-utils.ts",
   "shared/lib/evm-address.ts",
   "shared/lib/evm-rpc-capabilities.ts",
@@ -76,6 +78,7 @@ export const V9_CONTAGION_BUNDLED_PREFIXES: readonly string[] = [
   "shared/data/stablecoins/",
   "shared/data/safety-score-v9/",
   "shared/data/business-calendars/",
+  "shared/data/entities/",
   "shared/test-utils/",
   "shared/types/safety-score-",
   "shared/types/report-card",

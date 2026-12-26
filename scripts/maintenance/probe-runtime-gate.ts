@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { getPegTaxonomyByType, getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
+import { detectTrackedFxListFills } from "@shared/lib/pricing-list-fills";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { relativeBps } from "@shared/lib/depeg-signals";
 import {
@@ -34,15 +35,17 @@ const identitySchema = z.object({
   platforms: z.record(z.string(), z.string().nullable()).optional(),
   tickers: z.array(z.object({ is_stale: z.boolean(), market: z.object({ identifier: z.string() }) })).optional(),
 });
-const listSchema = z.object({ peggedAssets: z.array(z.object({ id: z.unknown(), price: z.unknown() }).passthrough()) });
-const listRowSchema = z.object({
+const listSchema = z.object({ peggedAssets: z.array(z.unknown()) });
+const peerRowSchema = z.object({
   id: z.union([z.string(), z.number()]).transform(String),
   price: z.unknown(),
   symbol: z.string(),
   name: z.string(),
+  circulating: z.unknown(),
+});
+const listRowSchema = peerRowSchema.extend({
   pegType: z.string(),
   gecko_id: z.string().nullish(),
-  circulating: z.unknown(),
 });
 const detailSchema = z.object({
   symbol: z.string(),
@@ -52,7 +55,7 @@ const detailSchema = z.object({
   chainBalances: z.record(z.string(), z.unknown()).optional(),
   gecko_id: z.string().nullish(),
 });
-type Candidate = { symbol: string; geckoId?: string; llamaId?: string; chain?: string; address?: string; peg: string };
+type Candidate = { symbol: string; geckoId?: string; llamaId?: string; chain?: string; address?: string; peg: string; navToken?: boolean };
 type Evidence = { identity?: unknown; quotes?: unknown; list?: unknown; detail?: unknown; platform?: string };
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -109,8 +112,11 @@ export function evaluateRuntimeGate(candidate: Candidate, evidence: Evidence, no
     });
   }
   if (llamaId) {
-    const list = listSchema.safeParse(evidence.list).data?.peggedAssets;
-    const row = listRowSchema.safeParse(list?.find((asset) => String(asset.id) === llamaId)).data;
+    const rawList = listSchema.safeParse(evidence.list).data?.peggedAssets;
+    const list = rawList?.filter((entry): entry is Record<string, unknown> =>
+      entry != null && typeof entry === "object" && !Array.isArray(entry));
+    const rawRow = list?.find((asset) => String(asset.id) === llamaId);
+    const row = listRowSchema.safeParse(rawRow).data;
     const detail = detailSchema.safeParse(evidence.detail).data;
     const chains = detail?.chains ?? Object.keys(detail?.chainBalances ?? {});
     const linked = Boolean(geckoId && cgMatch && row?.gecko_id === geckoId);
@@ -130,9 +136,21 @@ export function evaluateRuntimeGate(candidate: Candidate, evidence: Evidence, no
       deployment &&
       getPegTaxonomyByType(row.pegType)?.currency === peg;
     const price = z.number().positive().safeParse(row?.price).data;
+    const isAdmittedPeer = (candidateRow: { id?: unknown; price?: unknown }): boolean => {
+      const parsed = peerRowSchema.safeParse(candidateRow).data;
+      if (!parsed || !parsed.name.trim() || !parsed.symbol.trim()) return false;
+      const peerCirculating = z.record(z.string(), z.number().nonnegative()).safeParse(parsed.circulating).data;
+      const peerSupply = peerCirculating ? getCirculatingRawOrNull({ circulating: peerCirculating }) : null;
+      return peerSupply !== null && peerSupply >= 0;
+    };
     const fill =
       price &&
       (detectDefiLlamaListFillDefaultPrices(list ?? []).has(price) ||
+        (rawRow &&
+          detectTrackedFxListFills(list ?? [], {
+            isAdmittedPeer,
+            ...(match ? { prospectiveCandidate: { llamaId, pegCurrency: peg, navToken: candidate.navToken } } : {}),
+          }).has(rawRow)) ||
         isUncorroboratedDefiLlamaReferenceQuote({
           price,
           referencePrice: peg === "USD" ? 1 : null,
@@ -171,13 +189,14 @@ export async function runGate(argv: string[]) {
       address: { type: "string" },
       "timeout-ms": { type: "string" },
       peg: { type: "string" },
+      "nav-token": { type: "boolean" },
       "dry-run": { type: "boolean" },
       json: { type: "boolean" },
     },
   });
   if (values.help)
     return console.log(
-      "gate:runtime --symbol <sym> [--gecko-id <id>] [--llama-id <id>] [--address <chain:addr>] [--peg USD] [--timeout-ms <n>] [--dry-run] [--json]\nChecks standard provider paths. Review issuer, market and custom supply evidence separately.",
+      "gate:runtime --symbol <sym> [--gecko-id <id>] [--llama-id <id>] [--address <chain:addr>] [--peg USD] [--nav-token] [--timeout-ms <n>] [--dry-run] [--json]\nChecks standard provider paths. Review issuer, market and custom supply evidence separately.",
     );
   const symbol = requireCliString(values.symbol, "--symbol");
   let geckoId = typeof values["gecko-id"] === "string" ? values["gecko-id"] : undefined;
@@ -219,7 +238,7 @@ export async function runGate(argv: string[]) {
         }
       : {}),
   };
-  const candidate = { geckoId, llamaId, chain, address, symbol, peg };
+  const candidate = { geckoId, llamaId, chain, address, symbol, peg, ...(values["nav-token"] ? { navToken: true } : {}) };
   if (values["dry-run"]) {
     const plan = discover
       ? [...Object.values(urls), cg + "/coins/{platform}/contract/" + address, quoteUrl("{resolved-id}")]

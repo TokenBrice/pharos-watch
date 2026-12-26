@@ -178,7 +178,7 @@ describe("buildCemeteryPlotMap: year cypress", () => {
       count: 1,
       label: "2021 · 1 death",
     });
-    for (const cypress of desktop.cypress.filter((c) => c.year === 2019 || c.year === 2020)) {
+    for (const cypress of desktop.cypress.filter((c) => c.year === 2019)) {
       expect(cypress.count).toBeNull();
       expect(cypress.label).toBe(`${cypress.year} · none recorded`);
     }
@@ -202,12 +202,12 @@ describe("buildCemeteryPlotMap: year blocks", () => {
     expect(oldest).toMatchObject({
       key: "2018-2021",
       years: [2018, 2019, 2020, 2021],
-      emptyYears: [2019, 2020],
+      emptyYears: [2019],
       empty: false,
       text: "2018–21 · 6",
-      sub: "2019–20 none recorded",
+      sub: "2019 none recorded",
     });
-    expect(portrait.blocks.find((b) => b.key === "2019-2020")).toMatchObject({ empty: true, sub: "none recorded" });
+    expect(portrait.blocks.find((b) => b.key === "2019")).toMatchObject({ empty: true, sub: "none recorded" });
   });
 });
 
@@ -304,28 +304,27 @@ describe("validatePlotMapCapacity", () => {
     expect(wideReport.facePx).toBeLessThan(PLOT_LAYOUT.portraitFaceFloorPx);
     expect(wideReport.issues.map((i) => i.kind)).toContain("face-floor");
 
-    // Item 1: floor-clamped continuous height-fit holds plain stones ≥ 15 px across desktop viewports without a 560 px cliff.
-    const ar = desktop.viewBox[2] / desktop.viewBox[3];
-    const fittedWidth = (w: number, h: number, floorWidth = desktop.floorWidth) => {
-      const column = w - 2 * (w >= 1280 ? 36 : w >= 1024 ? 20 : 16);
-      const floorColumn = w >= 1280 && w < 1440 ? w : column;
-      return Math.max(Math.min(floorColumn, floorWidth), Math.min(column, Math.max(0, h - PLOT_LAYOUT.fitChromePx) * ar));
+    // Scaling proof (#2311): +1, +15, +48 (2027) and +96 (2027–2028) at 2026's cause mix, plus $15B+ 2027 colossi.
+    const rec26 = CEMETERY_ENTRIES.filter((entry) => entry.deathDate.startsWith("2026"));
+    const synth = (count: number, year: number, tag: string) =>
+      Array.from({ length: count }, (_, k) => {
+        const src = rec26[k % rec26.length];
+        return row(src.causeOfDeath, `${year}-${String(1 + (k % 12)).padStart(2, "0")}-${String(1 + (k % 28)).padStart(2, "0")}`, { id: `${tag}-${k}`, peakMcap: src.peakMcap });
+      });
+    const expectFits = (entries: readonly CemeteryPlotMapInput[]) => {
+      const r = validatePlotMapCapacity(desktopPlot([...CEMETERY_ENTRIES, ...entries]));
+      expect(r).toMatchObject({ ok: true, issues: [] });
+      expect(r.facePx).toBeGreaterThanOrEqual(PLOT_LAYOUT.faceFloorPx);
+      return r;
     };
-    expect(fittedWidth(1440, 559)).toBeCloseTo(fittedWidth(1440, 560), 6);
-    for (const [w, h] of [[1280, 600], [1280, 720]] as const) {
-      expect(fittedWidth(w, h)).toBe(w);
+    for (const extra of [synth(1, 2027, "p27a"), synth(15, 2027, "p27b"), synth(48, 2027, "p27c"), [...synth(48, 2027, "p27d"), ...synth(48, 2028, "p28d")]]) {
+      expect(expectFits(extra).fittedFacePx).toBeGreaterThanOrEqual(PLOT_LAYOUT.faceFloorPx);
     }
-    for (const [w, h] of [[1366, 650], [1366, 768], [1440, 560], [1440, 800], [1440, 900], [1536, 864], [1920, 950], [1920, 1080]] as const) {
-      expect(fittedWidth(w, h)).toBeGreaterThanOrEqual(desktop.floorWidth);
+    for (const cause of ["algorithmic-failure", "regulatory"] as const) {
+      expectFits([row(cause, "2027-05-15", { id: `col27-${cause}`, peakMcap: 15e9 })]);
     }
-    // The 1366 px page margins hold the face floor for the first death of 2027 and for 25 at 2026's cause mix (#2311).
-    const recorded2026 = CEMETERY_ENTRIES.filter((entry) => entry.deathDate.startsWith("2026"));
-    for (const deaths of [1, 25]) {
-      const { floorWidth } = desktopPlot([...CEMETERY_ENTRIES, ...recorded2026.slice(0, deaths)
-        .map((entry, k) => row(entry.causeOfDeath, entry.deathDate.replace("2026", "2027"), { id: `p27m-${k}`, peakMcap: entry.peakMcap }))]);
-      expect(floorWidth).toBeGreaterThan(1366 - 72);
-      expect(fittedWidth(1366, 768, floorWidth)).toBe(floorWidth);
-    }
+    const runaway = { ...desktop, floorWidth: 3200, viewBox: [desktop.viewBox[0], desktop.viewBox[1], 2470, desktop.viewBox[3]] as [number, number, number, number] };
+    expect(validatePlotMapCapacity(runaway).issues.map((i) => i.kind)).toContain("pan-ratio");
 
     // Item 1 (FX2): sparse desktop per-block beds trim along j to occupied slots + 1 inside their lane (e.g. 2023–2026
     // Algorithmic single-grave blocks narrow from 4 slots to 2 slots without overhanging any grave), lined up.

@@ -279,65 +279,72 @@ function YieldSourceSheetBody({ ranking, logo, riskFreeRate, medianApy, benchmar
                     });
 
                     return (
-                      <button
+                      <div
                         key={source.sourceKey}
-                        type="button"
-                        onClick={() => handleSourceClick(source.sourceKey)}
                         className={cn(
-                          "pharos-focus-ring flex w-full items-center justify-between gap-3 rounded-lg border border-border/60 bg-background/55 px-3 py-2 text-left transition-colors hover:bg-muted/30",
+                          "flex w-full items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/55 px-3 py-2 text-left transition-colors hover:bg-muted/30",
                           isSelected && "ring-1 ring-primary/40",
                         )}
                       >
-                        <div className="min-w-0">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="truncate text-sm text-foreground">{source.displayLabel}</span>
-                            <Badge
-                              variant="outline"
-                              className={cn("shrink-0 text-3xs", YIELD_TYPE_STYLES[source.yieldType]?.badge ?? "")}
+                        <button
+                          type="button"
+                          onClick={() => handleSourceClick(source.sourceKey)}
+                          className="pharos-focus-ring flex min-w-0 flex-1 items-center justify-between gap-3 rounded-sm text-left"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="truncate text-sm text-foreground">{source.displayLabel}</span>
+                              <Badge
+                                variant="outline"
+                                className={cn("shrink-0 text-3xs", YIELD_TYPE_STYLES[source.yieldType]?.badge ?? "")}
+                              >
+                                {YIELD_TYPE_LABELS[source.yieldType] ?? source.yieldType}
+                              </Badge>
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-3xs text-muted-foreground">
+                              {confidence ? <span>{confidence}</span> : null}
+                              <span title={depthDisplay.description}>
+                                {depthDisplay.phrase}
+                              </span>
+                              <span className="font-mono tabular-nums">
+                                Risk {formatYieldSourceRiskCompact(source.sourceRisk)}
+                              </span>
+                              {source.rejectionHint ? (
+                                <span title={source.rejectionHint.description}>Reason {source.rejectionHint.label}</span>
+                              ) : null}
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2 text-xs">
+                            <span className="font-mono tabular-nums text-foreground">{formatPercent(source.apy30d)}</span>
+                            <span
+                              className={cn(
+                                "font-mono tabular-nums text-3xs",
+                                delta >= 0 ? "text-state-positive-solid" : "text-muted-foreground",
+                              )}
                             >
-                              {YIELD_TYPE_LABELS[source.yieldType] ?? source.yieldType}
-                            </Badge>
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-3xs text-muted-foreground">
-                            {confidence ? <span>{confidence}</span> : null}
-                            <span title={depthDisplay.description}>
-                              {depthDisplay.phrase}
+                              {formatYieldApyDelta(delta)}
                             </span>
-                            <span className="font-mono tabular-nums">
-                              Risk {formatYieldSourceRiskCompact(source.sourceRisk)}
-                            </span>
-                            {source.rejectionHint ? (
-                              <span title={source.rejectionHint.description}>Reason {source.rejectionHint.label}</span>
-                            ) : null}
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2 text-xs">
-                          <span className="font-mono tabular-nums text-foreground">{formatPercent(source.apy30d)}</span>
-                          <span
-                            className={cn(
-                              "font-mono tabular-nums text-3xs",
-                              delta >= 0 ? "text-state-positive-solid" : "text-muted-foreground",
+                            {source.sourceTvlUsd !== null && (
+                              <span className="text-muted-foreground">{formatCurrency(source.sourceTvlUsd)}</span>
                             )}
-                          >
-                            {formatYieldApyDelta(delta)}
-                          </span>
-                          {source.sourceTvlUsd !== null && (
-                            <span className="text-muted-foreground">{formatCurrency(source.sourceTvlUsd)}</span>
-                          )}
-                          {source.rejectionHint && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="rounded-full border border-border bg-muted/60 px-1.5 py-0.5 text-3xs text-muted-foreground">
-                                  {source.rejectionHint.label}
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent className="text-2xs">
-                                Likely reason {source.rejectionHint.code}: {source.rejectionHint.description}
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-                        </div>
-                      </button>
+                          </div>
+                        </button>
+                        {source.rejectionHint && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                className="pharos-focus-ring shrink-0 cursor-help rounded-full border border-border bg-muted/60 px-1.5 py-0.5 text-3xs text-muted-foreground"
+                              >
+                                {source.rejectionHint.label}
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent className="text-2xs">
+                              Likely reason {source.rejectionHint.code}: {source.rejectionHint.description}
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
                     );
                   })}
               </div>

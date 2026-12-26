@@ -135,5 +135,18 @@ describe("Shared failure domains", () => {
       expect(container.textContent).not.toMatch(/likely impact|at risk|expected loss|coins fail|\bsafe\b|\bshock\b|\bscenario\b/i);
       expect(screen.getByText("Shared control or custody identity across tracked coins; not an additive loss estimate")).toBeTruthy();
     });
+    it("links validated entity:<id> failure domains to /entities/<id>/ and keeps non-entity keys plain text", () => {
+      const domainGroups: SharedFailureDomainGroups = [
+        { id: "reserve-custodian:entity:bny-mellon-na", kind: "reserve-custodian", key: "entity:bny-mellon-na", memberAssetIds: ["a", "b"] },
+        { id: "reserve-custodian:entity:unregistered", kind: "reserve-custodian", key: "entity:unregistered", memberAssetIds: ["a", "b"] },
+        { id: "mint-control:mint-admin:operator", kind: "mint-control", key: "mint-admin:operator", memberAssetIds: ["a", "b"] },
+      ];
+      render(<SharedFailureDomainsBoard groups={domainGroups} cards={cards} supplyOf={supplyOf} entityNamesById={{ "bny-mellon-na": "BNY Mellon" }} />);
+      expect([
+        screen.getByRole("link", { name: "BNY Mellon" }).getAttribute("href"),
+        screen.getByText("entity:bny-mellon-na"), screen.getByText("entity:unregistered"), screen.getByText("mint-admin:operator"),
+        screen.queryByRole("link", { name: /unregistered/ }), screen.queryByRole("link", { name: /mint-admin:operator/ }),
+      ]).toEqual([expect.stringMatching(/^\/entities\/bny-mellon-na\/?$/), expect.anything(), expect.anything(), expect.anything(), null, null]);
+    });
   });
 });

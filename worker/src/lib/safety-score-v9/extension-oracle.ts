@@ -1,12 +1,13 @@
 /** Compiles reviewed oracle inventory without assigning borrower risk to allocations. */
 import { unknownQuality, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
-import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
+import { domainDigest, normalizeFailureDomains } from "@shared/lib/safety-score-v9/primitives";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { lenderBookAdmissionReason, lenderOracleBranchKey } from "@shared/lib/safety-score-v9/lender-book-registry";
+import { resolveChainId } from "@shared/types/chain-identity";
 import type { LenderBookObservation } from "@shared/types/safety-score-v9-lender-book";
 import type { OracleRiskBranch, OracleRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
-import { V9LapsedOracleTierSchema } from "@shared/types/safety-score-v9-facts";
+import { V9LapsedOracleTierSchema, type V9FailureDomainRef } from "@shared/types/safety-score-v9-facts";
 import { ReviewDateSchema } from "@shared/types/stablecoin-meta-primitives";
 import type { OracleRiskTier } from "@shared/types/oracle-risk";
 import {
@@ -233,6 +234,39 @@ function oracleTopology(
     ? materiality.tier : undefined;
   return { applicableBranches, missingPathBranch, branchesRequired, topState, materiality, morphoMateriality,
     savingsRate, knownPathTier };
+}
+
+/**
+ * Derive canonical `oracle-feed` failure domains from currently applicable
+ * oracle branches (after staleness and applicability exclusions).
+ *
+ * - Feeds with an address emit `feed:<chain>:<address>` (canonical lowercase EVM
+ *   address when applicable; trimmed native address otherwise).
+ * - Feeds without an address emit explicit feed-level `failureDomainKeys`
+ *   (skipping bare chain tags so chain domains are never mislabeled as feeds).
+ */
+function deriveOracleFeedFailureDomains(
+  applicableBranches: readonly OracleRiskBranch[],
+): V9FailureDomainRef[] {
+  const domains: V9FailureDomainRef[] = [];
+  for (const branch of applicableBranches) {
+    for (const feed of branch.feeds ?? []) {
+      if (feed.address) {
+        const chain = resolveChainId(feed.chain) ?? feed.chain.trim().toLowerCase();
+        const address = canonicalEvmAddress(feed.address) ?? feed.address.trim();
+        if (chain.length > 0 && address.length > 0) {
+          domains.push({ kind: "oracle-feed", key: `feed:${chain}:${address}` });
+        }
+        continue;
+      }
+      for (const rawKey of feed.failureDomainKeys ?? []) {
+        const trimmed = rawKey.trim().toLowerCase();
+        if (!trimmed || resolveChainId(trimmed) !== null) continue;
+        domains.push({ kind: "oracle-feed", key: trimmed });
+      }
+    }
+  }
+  return normalizeFailureDomains(domains);
 }
 
 export function adaptOracleReview(
@@ -478,6 +512,8 @@ export function adaptOracleReview(
               `oracle:${meta.id}:${branchKind}`,
               state === "known" || state === "bounded-unknown" || state === "stale" ? kindEvidenceKeys : [],
             ),
+            // Price feeds have no deployment-control record in `controls`;
+            // feed-level failure domains are projected on `oracle.failureDomains`.
             controlKey: null,
             mechanismKey: complete
               ? `oracle-mechanism:${meta.id}:${branchKind}:${domainDigest("safety-score-v9.oracle-branch.v1", {
@@ -489,6 +525,10 @@ export function adaptOracleReview(
           };
         })
       : [];
+  // Derive feed-level oracle failure domains strictly from current applicable
+  // branches (after all profile/path staleness and not-applicable returns).
+  const oracleFailureDomains =
+    topState === "missing" || savingsRate ? [] : deriveOracleFeedFailureDomains(applicableBranches);
   return {
     status: unresolvedPaths
       ? {
@@ -517,5 +557,6 @@ export function adaptOracleReview(
       : {}),
     branches,
     ...(paths ? { paths } : {}),
+    ...(oracleFailureDomains.length > 0 ? { failureDomains: oracleFailureDomains } : {}),
   };
 }

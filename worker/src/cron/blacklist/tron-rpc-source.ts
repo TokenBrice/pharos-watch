@@ -4,7 +4,7 @@ import { getBlacklistEventByTopic, type ContractEventConfig } from "../../lib/bl
 import { buildBlacklistRow, type BlacklistRow, type TronScanTelemetry } from "../../lib/blacklist/shared";
 import { decodeBlacklistEvmPayload, type BlacklistEvmPayload } from "../../lib/blacklist/evm-payload";
 import { BlacklistDecodeError } from "../../lib/blacklist/decode-quarantine";
-import type { BlacklistRunBudget } from "../../lib/blacklist/run-budget";
+import { blacklistBudgetStop, blacklistCatchUpReserveReached, type BlacklistRunBudget } from "../../lib/blacklist/run-budget";
 import { TronJsonRpcReader, TronRpcError, type TronRpcLog } from "../../lib/tron-jsonrpc";
 import { throwIfAborted } from "../../lib/abort";
 import { TRON_RPC_MAX_BLOCK_SPAN } from "@shared/lib/tron-jsonrpc";
@@ -12,6 +12,8 @@ import { fetchTronEventsIncremental, TRON_INDEXING_SAFETY_MS,
   type FetchTronEventsIncrementalResult } from "./tron-source";
 
 const MAX_TRON_RPC_WINDOWS_PER_SCAN = 3;
+/** Opt-in RPC bootstraps cover tens of millions of blocks; past the ordinary cap they leave the catch-up reserve. */
+const MAX_TRON_RPC_BOOTSTRAP_WINDOWS_PER_SCAN = 200;
 
 export function parseTronRpcEvent(
   config: ContractEventConfig, log: TronRpcLog, timestamp: number, transactionLogIndex: number,
@@ -99,11 +101,24 @@ export async function fetchTronEventsWithRpc(options: {
   let safeHead = Math.max(0, Date.now() - TRON_INDEXING_SAFETY_MS);
   let reason: string | null = null;
   let scannedToTimestamp: number | null = null;
+  // Boundary of the last fully hydrated window: a later stop or failure cannot unprove it.
+  let checkpoint: number | null = null;
   let maxSplitDepth = 0;
   const rows: BlacklistRow[] = [];
   let complete = false;
   let solidHeadValidated = false;
   const rpcBootstrap = config.tronRpcBootstrap === true;
+  // The boundary header becomes the cursor, so it must move past the last proven one and stay inside the safe head.
+  // A stop on the cursor's own block proves nothing new: it keeps its reason and yields no boundary. A bootstrap has
+  // no cursor, so a zero header there is corrupt.
+  const provenBoundary = async (block: number, from: number): Promise<number | null> => {
+    const timestamp = (await reader.getBlock(block)).timestamp * 1000;
+    if (lastTimestampMs > 0 && block === from && timestamp === lastTimestampMs) return null;
+    if (timestamp <= (checkpoint ?? lastTimestampMs) || timestamp > safeHead) {
+      throw new TronRpcError("tron-rpc-boundary-outside-window");
+    }
+    return timestamp;
+  };
   try {
     // The event API retains the existing unbounded-history bootstrap semantics
     // unless the contract explicitly opts into RPC bootstrap from startBlock.
@@ -124,15 +139,19 @@ export async function fetchTronEventsWithRpc(options: {
       lastTimestampMs === 0 ? windowTo >= from : windowTo > from,
     )?.[1];
     const rangeCap = bootstrapWindowEnd != null ? Math.min(targetTo, bootstrapWindowEnd) : targetTo;
-    // Hydrate this bounded interval before another config consumes the shared request budget.
-    const to = Math.min(rangeCap, from + MAX_TRON_RPC_WINDOWS_PER_SCAN * TRON_RPC_MAX_BLOCK_SPAN - 1);
-    if (from > to) {
+    const maxWindows = rpcBootstrap ? MAX_TRON_RPC_BOOTSTRAP_WINDOWS_PER_SCAN : MAX_TRON_RPC_WINDOWS_PER_SCAN;
+    if (from > rangeCap) {
       complete = true;
       scannedToTimestamp = safeHead;
-    } else {
-      const result = await reader.getLogs(config.contractAddress, config.events.map((event) => event.topicHash), from, to);
+    }
+    // Hydrate each bounded window before the next one consumes the shared request budget.
+    for (let window = 0, start = from; start <= rangeCap; window++) {
+      if (window >= maxWindows
+        || (window >= MAX_TRON_RPC_WINDOWS_PER_SCAN && blacklistCatchUpReserveReached(runBudget))) break;
+      const to = Math.min(rangeCap, start + TRON_RPC_MAX_BLOCK_SPAN - 1);
+      const result = await reader.getLogs(config.contractAddress, config.events.map((event) => event.topicHash), start, to);
       reason = result.reason;
-      maxSplitDepth = result.maxSplitDepth;
+      maxSplitDepth = Math.max(maxSplitDepth, result.maxSplitDepth);
       let verifiedTo = result.scannedToBlock;
       const byBlock = new Map<number, TronRpcLog[]>();
       for (const log of result.logs) {
@@ -161,16 +180,23 @@ export async function fetchTronEventsWithRpc(options: {
         }
       }
       complete = result.complete && verifiedTo === targetTo;
-      if (result.complete && verifiedTo === to && to < targetTo) reason = "tron-rpc-range-budget";
       if (complete) scannedToTimestamp = safeHead;
-      else if (verifiedTo >= from) scannedToTimestamp = (await reader.getBlock(verifiedTo)).timestamp * 1000;
+      else if (verifiedTo >= start) scannedToTimestamp = await provenBoundary(verifiedTo, from);
+      if (complete || !result.complete || verifiedTo < to) break;
+      // Only the remaining range is unread; the next window clears this if it runs.
+      reason = "tron-rpc-range-budget";
+      checkpoint = scannedToTimestamp;
+      start = to + 1;
     }
+    // The reserve and window caps are planned stops; an exhausted run must not read as one.
+    if (reason === "tron-rpc-range-budget" && blacklistBudgetStop(runBudget)) reason = "tron-rpc-budget-exhausted";
     if (complete) await reader.getSolidHead();
   } catch (error) {
     throwIfAborted(signal);
     complete = false;
-    scannedToTimestamp = null;
     reason = error instanceof TronRpcError ? error.reason : "tron-rpc-read-failed";
+    scannedToTimestamp = reason === "tron-rpc-stale-solid-head" || reason === "tron-rpc-future-solid-head"
+      ? null : checkpoint;
     if (!solidHeadValidated) {
       reason = ["tron-rpc-stale-solid-head", "tron-rpc-future-solid-head"]
         .find((headReason) => reader.failures.slice(failureOffset).some((failure) => failure.endsWith(`:${headReason}`))) ?? reason;
@@ -205,9 +231,10 @@ export async function fetchTronEventsWithRpc(options: {
           amountRepairSkippedRows: 0, amountRepairSkipReason: null } };
     }
   }
+  const localStop = !complete && (reason === "tron-rpc-budget-exhausted" || reason === "tron-rpc-range-budget");
   return {
     rows, maxBlock: scannedToTimestamp ?? lastTimestampMs, scannedToTimestamp, safeHead,
-    incomplete: !complete, apiError: !complete && reason !== "tron-rpc-budget-exhausted" && reason !== "tron-rpc-range-budget",
+    incomplete: !complete, apiError: !complete && !localStop, ...(localStop ? { coverageOutcome: "incomplete" as const } : {}),
     topicCount: config.events.length, coveredTopicCount: scannedToTimestamp != null ? config.events.length : 0,
     providerCalls: rpcCalls + telemetry.eventApiCalls, usedRpcLogs: true, maxSplitDepth,
     failureSamples: reason ? [reason] : [], tronRpc: telemetry,

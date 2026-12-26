@@ -64,124 +64,51 @@ describe("yield-source-risk-registry (shared/lib structural integrity)", () => {
       expect(config, `${childId} -> ${venue}`).not.toBeNull();
       expect(venueRiskTierOf(config!), childId).not.toBe("unknown");
     }
-    // October wave anchors: the curator/brand is not the lending venue.
     expect(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["senpyusdmain-sentora"]).toBe("morpho-blue");
     expect(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["syrupusdg-maple"]).toBe("maple");
-    expect(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["susdat-saturn"]).toBeUndefined();
+    expect(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["susdat-saturn"]).toBe("saturn-protocol");
   });
 
-  it("resolves the A8 venue slugs and every variant child id", () => {
-    // DeFiLlama project slugs that name an already-reviewed venue: the 11
-    // `pendle-v2` rows and the legacy sDAI pool otherwise publish unknown tiers.
-    expect(resolveReviewedYieldRiskConfig("pendle-v2")).toBe(YIELD_RISK_CONFIG.pendle);
-    expect(resolveReviewedYieldRiskConfig("sdai")).toBe(YIELD_RISK_CONFIG["spark-savings"]);
-    expect(resolveReviewedYieldRiskConfig("centrifuge-protocol")).toBe(YIELD_RISK_CONFIG.centrifuge);
-    expect(venueRiskTierOf(resolveReviewedYieldRiskConfig("centrifuge-protocol")!)).toBe("medium");
-
-    // Child wrappers whose `onchain:<childId>` / `linked-variant:<childId>` rows
-    // carry no venue in the key: the child-id map is their only venue source.
-    for (const childId of [
-      "stusds-sky",
-      "susds-sky",
-      "stcusd-cap",
-      "scrvusd-curve",
-      "savusd-avant",
-      "sfrxusd-frax",
-      "susn-noon",
-      "susde-ethena",
-      "wsrusd-reservoir",
-    ]) {
-      expect(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS[childId], childId).toBeTruthy();
-    }
-    expect(resolveReviewedYieldRiskConfig(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["susds-sky"]))
-      .toBe(YIELD_RISK_CONFIG["spark-savings"]);
-    expect(resolveReviewedYieldRiskConfig(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS["stcusd-cap"]))
-      .toBe(YIELD_RISK_CONFIG.cap);
-  });
-
-  it("resolves the 2026-12-06 coverage-audit venues to their calibrated tiers", () => {
-    // Wave 3B Packet Y4a: the ten largest `venue-risk-config-missing` projects.
-    // HyperCore lending (no public audit, Foundation validator plurality), the
-    // uncollateralized Accountable borrower vaults, Apyx's unverified STRC-backed
-    // apxUSD, infiniFi's fractional-reserve farms, Lagoon's curator-controlled
-    // async vaults and Aegis's admin-Safe custody stack land in `high`; the Aave
-    // fork, tokenized MMF, Fluid Lite and Frax land in `medium`.
-    const expectedTiers = {
-      tydro: "medium",
-      "hyperliquid-earn": "high",
-      accountable: "high",
-      "apyx-protocol": "high",
-      spiko: "medium",
-      infinifi: "high",
-      "fluid-lite": "medium",
-      lagoon: "high",
-      frax: "medium",
-      "aegis-yusd": "high",
-    } as const;
-    for (const protocol of Object.keys(expectedTiers) as (keyof typeof expectedTiers)[]) {
-      const config = resolveReviewedYieldRiskConfig(protocol);
-      expect(config, protocol).toBe(YIELD_RISK_CONFIG[protocol]);
-      expect(venueRiskTierOf(config!), protocol).toBe(expectedTiers[protocol]);
-    }
-    // `frax` is now reviewed, so sfrxUSD derives a real venue tier instead of
-    // publishing PYS-neutral unknown; Wave 3B Tier-1 children also map to their
-    // reviewed venues.
-    for (const [childId, expectedVenue, expectedTier] of [
-      ["sfrxusd-frax", "frax", "medium"],
-      ["sfrax-frax", "frax", "medium"],
-      ["aa-falconx-mev-capital", "pareto-credit", "high"],
-      ["syusd-aegis", "aegis-yusd", "high"],
-      ["autousd-auto-finance", "autofinance", "medium"],
-      ["cusdo-openeden", "openeden-usdo", "medium"],
-      ["fxsave-f-x-protocol", "fx-protocol", "medium"],
-      ["siusd-infinifi", "infinifi", "high"],
-      ["fliteusd-fluid", "fluid-lite", "medium"],
+  it("resolves aliases, variant children and calibrated tiers across review waves", () => {
+    for (const [alias, canonical] of [
+      ["pendle-v2", "pendle"], ["sdai", "spark-savings"], ["centrifuge-protocol", "centrifuge"],
+      ["hashnote", "circle-usyc"], ["usdd", "usdd-tron-dao-reserve"], ["unitas-usdu", "unitas"], ["ember", "ember-protocol"],
     ] as const) {
-      const venue = YIELD_VARIANT_CHILD_VENUE_PROTOCOLS[childId];
-      expect(venue, childId).toBe(expectedVenue);
-      const config = resolveReviewedYieldRiskConfig(venue);
-      expect(config, childId).toBe(YIELD_RISK_CONFIG[expectedVenue]);
-      expect(venueRiskTierOf(config!), childId).toBe(expectedTier);
+      expect(resolveReviewedYieldRiskConfig(alias), alias).toBe(YIELD_RISK_CONFIG[canonical]);
     }
-  });
 
-  it("resolves the 2026-12-07 coverage-audit venues to their calibrated tiers", () => {
-    // Wave 3B Packet Y4b: the remaining coverage-audit venues plus mellow-core.
-    // Mystic's single-key Morpho vault control and GAIB's issuer-NAV financing
-    // vault land in `high`; the tokenized funds, the f(x) stability pool, the
-    // Sui/Solana lending venues, the Autopool and the Mellow MetaVault land in
-    // `medium`.
     const expectedTiers = {
-      "circle-usyc": "medium",
-      "fx-protocol": "medium",
-      "vaneck-treasury-fund": "medium",
-      current: "medium",
-      "openeden-tbill": "medium",
-      "mystic-finance-lending": "high",
-      gaib: "high",
-      autofinance: "medium",
-      save: "medium",
-      "mellow-core": "medium",
+      tydro: "medium", "hyperliquid-earn": "high", accountable: "high", "apyx-protocol": "high",
+      spiko: "medium", infinifi: "high", "fluid-lite": "medium", lagoon: "high", frax: "medium",
+      "aegis-yusd": "high", "circle-usyc": "medium", "fx-protocol": "medium", "vaneck-treasury-fund": "medium",
+      current: "medium", "openeden-tbill": "medium", "mystic-finance-lending": "high", gaib: "high",
+      autofinance: "medium", save: "medium", "mellow-core": "medium", concentrator: "medium",
+      "flying-tulip-ftusd": "high", "midas-rwa": "medium", onre: "high", dolomite: "high",
+      "reservoir-protocol": "high", brix: "high", makina: "high", "aster-usdf": "high",
+      "re-protocol": "high", "monetrix-usdm": "high", "royco-dawn": "high", hive: "high",
+      jpmorgan: "medium", "strata-markets": "medium", "monolith-market": "medium", neverland: "medium",
+      "tori-finance": "medium", "enosys-loans": "high", layerbank: "high", "metal-x": "high",
+      somnialend: "high", bifi: "high", "smardex-usdn": "high", "venus-flux": "high",
+      "lorenzo-protocol": "high", "usdd-tron-dao-reserve": "high", "axis-protocol": "high",
+      "saturn-protocol": "high", unitas: "high", "zephyr-protocol": "high", "ember-protocol": "high", yieldfi: "high",
     } as const;
-    for (const protocol of Object.keys(expectedTiers) as (keyof typeof expectedTiers)[]) {
+    for (const [protocol, tier] of Object.entries(expectedTiers) as [keyof typeof expectedTiers, string][]) {
       const config = resolveReviewedYieldRiskConfig(protocol);
       expect(config, protocol).toBe(YIELD_RISK_CONFIG[protocol]);
-      expect(venueRiskTierOf(config!), protocol).toBe(expectedTiers[protocol]);
+      expect(venueRiskTierOf(config!), protocol).toBe(tier);
     }
-  });
 
-  it("resolves the Wave 4-YR Batch 1 newly surfaced venues and Dolomite tier update", () => {
-    const expectedTiers = {
-      concentrator: "medium",
-      "flying-tulip-ftusd": "high",
-      "midas-rwa": "medium",
-      onre: "high",
-      dolomite: "high",
-    } as const;
-    for (const protocol of Object.keys(expectedTiers) as (keyof typeof expectedTiers)[]) {
-      const config = resolveReviewedYieldRiskConfig(protocol);
-      expect(config, protocol).toBe(YIELD_RISK_CONFIG[protocol]);
-      expect(venueRiskTierOf(config!), protocol).toBe(expectedTiers[protocol]);
+    for (const [childId, expectedVenue] of [
+      ["susds-sky", "spark-savings"], ["stcusd-cap", "cap"], ["sfrxusd-frax", "frax"], ["sfrax-frax", "frax"],
+      ["aa-falconx-mev-capital", "pareto-credit"], ["syusd-aegis", "aegis-yusd"], ["autousd-auto-finance", "autofinance"],
+      ["cusdo-openeden", "openeden-usdo"], ["fxsave-f-x-protocol", "fx-protocol"], ["siusd-infinifi", "infinifi"],
+      ["fliteusd-fluid", "fluid-lite"], ["susd1plus-lorenzo", "lorenzo-protocol"], ["susdd-tron-dao-reserve", "usdd-tron-dao-reserve"],
+      ["susdx-axis", "axis-protocol"], ["susdat-saturn", "saturn-protocol"], ["xgld-unitas", "unitas"],
+      ["zys-zephyr-protocol", "zephyr-protocol"], ["eearn-ember", "ember-protocol"], ["yusd-yieldfi", "yieldfi"],
+      ["strusd-tori", "tori-finance"], ["srusde-strata", "strata-markets"], ["asusdf-astherus", "aster-usdf"],
+      ["dusd-dialectic", "makina"], ["witry-brix", "brix"],
+    ] as const) {
+      expect(YIELD_VARIANT_CHILD_VENUE_PROTOCOLS[childId], childId).toBe(expectedVenue);
     }
   });
 

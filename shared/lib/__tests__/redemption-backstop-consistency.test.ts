@@ -3,15 +3,8 @@ import models from "../../data/safety-score-v9/exit-execution-model-reviews-v1.j
 import { buildRedemptionBackstopRegistry, type RedemptionBackstopConfigManifestEntry } from "@shared/lib/redemption-backstop-configs/manifest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { resolveReviewedRedemptionSettlementDelay } from "@shared/lib/redemption-backstop-configs/settlement";
-import {
-  resolveRedemptionCostBpsAtNotional,
-  resolveRedemptionPercentageFeeBps,
-} from "@shared/lib/redemption-backstop-configs/shared";
-import {
-  REDEMPTION_BACKSTOP_CONFIGS,
-  getRedemptionBackstopConfig,
-  resolveReviewedRedemptionSettlement,
-} from "@shared/lib/redemption-backstops";
+import { resolveRedemptionCostBpsAtNotional, resolveRedemptionPercentageFeeBps } from "@shared/lib/redemption-backstop-configs/shared";
+import { REDEMPTION_BACKSTOP_CONFIGS, getRedemptionBackstopConfig, resolveReviewedRedemptionSettlement } from "@shared/lib/redemption-backstops";
 
 const entries = Object.entries(REDEMPTION_BACKSTOP_CONFIGS);
 const CLOCK_SEC = Date.UTC(2026, 9, 31) / 1_000;
@@ -50,14 +43,12 @@ describe("redemption backstop config consistency", () => {
     const reviewed = entries.filter(([, config]) => config.v9RouteReviewTerms?.settlementModel != null);
     expect(reviewed.length).toBeGreaterThan(0);
     for (const [id, config] of reviewed) {
-      expect(resolveReviewedRedemptionSettlement(config, clockSec), id).toBe(
-        config.v9RouteReviewTerms?.settlementModel,
-      );
+      expect(resolveReviewedRedemptionSettlement(config, clockSec), id).toBe(config.v9RouteReviewTerms?.settlementModel);
     }
   });
 
   it("does not apply a dated completion review override before its evidence date", () => {
-    const config = getRedemptionBackstopConfig("hlusd-hela")!;
+    const config = getRedemptionBackstopConfig("kgst-kyrgyz-som")!;
     const reviewed = config.v9RouteReviewTerms!;
     const reviewClockSec = Date.parse(`${reviewed.reviewedAt}T00:00:00Z`) / 1_000;
     for (const clockSec of [reviewClockSec - 1, reviewClockSec + 86_400]) {
@@ -70,6 +61,7 @@ describe("redemption backstop config consistency", () => {
         ...reviewed,
         settlementModel: "atomic" as const,
         settlementDelaySec: 0,
+        docs: [...(reviewed.docs ?? []), { label: "settlement", url: "https://example.com", supports: ["settlement" as const] }],
         missingScoringFields: reviewed.missingScoringFields!.filter((field) => field !== "settlement"),
       },
     };
@@ -120,12 +112,7 @@ describe("redemption backstop config consistency", () => {
   });
 
   it("delta-neutral protocols must not use supply-full capacity", () => {
-    const DELTA_NEUTRAL_KEYWORDS = [
-      "delta-neutral",
-      "delta neutral",
-      "funding rate arbitrage",
-      "COIN-M perpetual short",
-    ];
+    const DELTA_NEUTRAL_KEYWORDS = ["delta-neutral", "delta neutral", "funding rate arbitrage", "COIN-M perpetual short"];
 
     const violations = entries
       .filter(([id, c]) => {
@@ -154,10 +141,7 @@ describe("redemption backstop config consistency", () => {
     const replacement = { ...config, settlementModel: "days" as const };
     const manifest: RedemptionBackstopConfigManifestEntry[] = [{
       name: "fixture-issuer", filePath: "shared/fixture-issuer.ts", allowedRouteFamilies: [config.routeFamily],
-      entries: [
-        { id: "alpha", config, sourceFilePath: "shared/base-source.ts" },
-        { id: "alpha", config: replacement, sourceFilePath: "shared/reviewed-source.ts" },
-      ],
+      entries: [{ id: "alpha", config, sourceFilePath: "shared/base-source.ts" }, { id: "alpha", config: replacement, sourceFilePath: "shared/reviewed-source.ts" }],
     }];
     const authored = structuredClone(manifest);
     expect(() => buildRedemptionBackstopRegistry(manifest)).toThrow(/alpha/);
@@ -171,11 +155,7 @@ describe("redemption backstop config consistency", () => {
   // --- Cross-family invariants (TG-3) ---
 
   it("stablecoin-redeem and psm-swap should not use opaque execution", () => {
-    const violations = entries
-      .filter(
-        ([, c]) =>
-          (c.routeFamily === "stablecoin-redeem" || c.routeFamily === "psm-swap") && c.executionModel === "opaque",
-      )
+    const violations = entries.filter(([, c]) => (c.routeFamily === "stablecoin-redeem" || c.routeFamily === "psm-swap") && c.executionModel === "opaque")
       .map(([id, c]) => `${id}: ${c.routeFamily} + opaque`);
     expect(violations).toEqual([]);
   });
@@ -187,10 +167,7 @@ describe("redemption backstop config consistency", () => {
     const expandedDocGroups = [
       ["usyc-hashnote", "a7a5-old-vector"],
       ["zarp-zarp", "cetes-etherfuse"],
-      [
-        "audx-aussie-dollar-token", "brl1-brl1", "cngn-compliant-naira", "reur-royal-euro",
-        "wars-argentine-peso", "eusd-telcoin", "rusd-royal-dollar",
-      ],
+      ["audx-aussie-dollar-token", "brl1-brl1", "cngn-compliant-naira", "reur-royal-euro", "wars-argentine-peso", "eusd-telcoin", "rusd-royal-dollar"],
     ] as const;
 
     for (const group of expandedDocGroups) {
@@ -223,7 +200,10 @@ describe("redemption backstop config consistency", () => {
     ["usde-ethena", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
     ["ousd-origin-protocol", "stablecoin-redeem", "supply-full", "fee-bps"],
     ["frxusd-frax", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
-    ["nusd-nexus", "stablecoin-redeem", "unquantified", "dynamic-or-unclear"],
+    ["nusd-nexus", "stablecoin-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
+    ["usdxl-last", "psm-swap", "reserve-sync-metadata", "dynamic-or-unclear"],
+    ["usdn-smardex", "collateral-redeem", "reserve-sync-metadata", "dynamic-or-unclear"],
+    ["pusd-polymarket", "stablecoin-redeem", "unquantified", "fee-bps"],
     // RD-2b (2026-12-07): the erc4626-instant execution certificates are consumed
     // only by the V9 exit lane; no executable-observer registry entry exists for
     // that model, and policies.ts withholds each adapter's reserve telemetry, so
@@ -259,34 +239,26 @@ describe("redemption backstop config consistency", () => {
   it("binds swanUSD's PSM exit to the same-run freePsmAssets telemetry, never to supply", () => {
     const config = REDEMPTION_BACKSTOP_CONFIGS["swanusd-swan"]!;
     expect(config.outputAssets).toEqual(["usds-sky"]);
-    expect(config.capacityModel).toEqual({
-      kind: "reserve-sync-metadata",
-      basis: "live-direct-telemetry",
-      requiredOutputAssetKeys: ["usds-sky"],
-    });
-    // The only reviewed term gap was capacity; live telemetry closes it, so no
-    // bounded-terms-gap may be re-introduced here.
+    expect(config.capacityModel).toEqual({ kind: "reserve-sync-metadata", basis: "live-direct-telemetry", requiredOutputAssetKeys: ["usds-sky"] });
     expect(config.v9RouteReviewTerms).toBeUndefined();
-    // No supply-ratio or fixed-USD fallback can stand in for a same-run read.
     expect(config.capacityModel).not.toHaveProperty("fallbackRatio");
     expect(config.capacityModel).not.toHaveProperty("fallbackUsd");
     for (const doc of config.docs ?? []) expect(doc.supports?.length, doc.url).toBeGreaterThan(0);
-    // The separate collateral-redemption rail is documented in notes only; one
-    // route config per id means it must never become configured capacity.
     expect(config.notes?.some((note) => note.includes("redeem(borrower"))).toBe(true);
   });
 
   it("non-issuer documented supply-full routes do not force issuer-term capacity basis", () => {
     const violations = entries
-      .filter(
-        ([, c]) =>
-          c.capacityModel.kind === "supply-full" &&
-          c.capacityModel.basis === "issuer-term-redemption" &&
-          c.routeFamily !== "offchain-issuer" &&
-          c.routeFamily !== "stablecoin-redeem",
-      )
+      .filter(([, c]) => c.capacityModel.kind === "supply-full" && c.capacityModel.basis === "issuer-term-redemption" && c.routeFamily !== "offchain-issuer" && c.routeFamily !== "stablecoin-redeem")
       .map(([id, c]) => `${id}: ${c.routeFamily}`);
     expect(violations).toEqual([]);
+  });
+
+  it("pins pusd-polymarket unresolved USDC.e output and susdf-falcon cooldownQueue", () => {
+    const pusd = REDEMPTION_BACKSTOP_CONFIGS["pusd-polymarket"]!;
+    expect(pusd.outputAssets).toBeUndefined();
+    expect(pusd).toMatchObject({ routeStatus: "unknown", unresolvedOutputAssetKeys: ["asset:polygon:usdc-e", "usdc-circle"], capacityModel: { kind: "unquantified" } });
+    expect(REDEMPTION_BACKSTOP_CONFIGS["susdf-falcon"]?.cooldownQueue).toBe(true);
   });
 
 });

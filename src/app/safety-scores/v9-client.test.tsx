@@ -11,7 +11,7 @@ import type { SafetyScoresPreview } from "@/lib/safety-grade-snapshot";
 
 const mocks = vi.hoisted(() => ({ useReportCardsV9: vi.fn(), useStablecoins: vi.fn(), freshnessNotices: vi.fn((_props: unknown) => null) }));
 vi.mock("@/hooks/api-hooks", () => ({ useReportCardsV9Table: mocks.useReportCardsV9 }));
-vi.mock("@/hooks/use-stablecoins", () => ({ useStablecoins: mocks.useStablecoins }));
+vi.mock("@/hooks/use-stablecoins", () => ({ useStablecoinMcaps: mocks.useStablecoins }));
 vi.mock("next/link", async () => createNextLinkMock());
 vi.mock("@/components/safety-scores/report-card-mini-v9", () => ({
   ReportCardMiniV9: ({ card }: { card: { id: string } }) => <div data-testid="v9-card">{card.id}</div>,
@@ -107,10 +107,7 @@ describe("ReportCardsV9Client", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/safety-scores/");
     mockCards([makeV9Card({ id: "asset-a", grade: "A", score: 90 }), makeV9Card({ id: "asset-b", grade: "B", score: 75 })]);
-    mocks.useStablecoins.mockReturnValue(query({ peggedAssets: [
-      { id: "asset-a", pegType: "peggedUSD", circulating: { peggedUSD: 2_500_000_000 } },
-      { id: "asset-b", pegType: "peggedEUR", circulating: { peggedEUR: 500_000_000 } },
-    ] }));
+    mocks.useStablecoins.mockReturnValue(query({ mcaps: { "asset-a": 2_500_000_000, "asset-b": 500_000_000 }, updatedAt: 1 }));
   });
 
   afterEach(cleanupFrontendTest);
@@ -163,6 +160,7 @@ describe("ReportCardsV9Client", () => {
     const table = screen.getByTestId("safety-scores-matrix-table");
     fireEvent.click(within(table).getByLabelText(/Select USD Coin \(USDC\) to compare/));
     fireEvent.click(within(table).getByLabelText(/Select Tether \(USDT\) to compare/));
+    expect(window.location.search).toContain("compare=usdc-circle");
     expect(within(screen.getByTestId("safety-compare-bar")).getByRole("link", { name: /Compare 2 coins/ }).getAttribute("href"))
       .toBe("/compare/?coins=usdc-circle,usdt-tether");
 
@@ -171,12 +169,13 @@ describe("ReportCardsV9Client", () => {
     expect(getMatrixRows()[0].textContent).toContain("EURS");
   });
 
-  it("hydrates active grade, peg, sort, search, and view state from URL query params", async () => {
-    window.history.replaceState(null, "", "/safety-scores/?grade=B&peg=usd&sort=backing&dir=asc&view=grid&q=usdt");
+  it("hydrates active grade, peg, sort, search, density, compare, and view state from URL query params", async () => {
+    window.history.replaceState(null, "", "/safety-scores/?grade=B&peg=usd&sort=backing&dir=asc&view=grid&q=usdt&density=spacious&compare=usdc-circle,usdt-tether");
     await renderWithCards([usdcCard(), usdtCard()]);
     expect(await screen.findAllByTestId("v9-card")).toHaveLength(1);
     expect(screen.getByTestId("v9-card").textContent).toBe("usdt-tether");
     expect((screen.getByLabelText(/Search safety scores/) as HTMLInputElement).value).toBe("usdt");
+    expect(within(screen.getByTestId("safety-compare-bar")).getByRole("link", { name: /Compare 2 coins/ })).toBeTruthy();
   });
 
   it("filters the matrix when clicking a grade segment in SafetyGradeDistributionBar", async () => {
@@ -329,10 +328,7 @@ describe("ReportCardsV9Client", () => {
   });
 
   it("labels partial supply headlines and renders observed zero dollars without zero-denominator %", async () => {
-    mocks.useStablecoins.mockReturnValue(query({ peggedAssets: [
-      { id: "asset-a", pegType: "peggedUSD", circulating: { peggedUSD: 100 } },
-      { id: "asset-b", pegType: "peggedEUR", circulating: {} },
-    ] }));
+    mocks.useStablecoins.mockReturnValue(query({ mcaps: { "asset-a": 100, "asset-b": null }, updatedAt: 1 }));
     const { unmount } = await renderClient();
     expect(getMatrixRows()).toHaveLength(2);
     expect(screen.getByText("Known supply in A/B")).toBeTruthy();
@@ -343,7 +339,7 @@ describe("ReportCardsV9Client", () => {
     expect(screen.getByText(/Supply unavailable for 1 rated asset: excluded, not counted as zero/)).toBeTruthy();
     unmount();
 
-    mocks.useStablecoins.mockReturnValue(query({ peggedAssets: [{ id: "asset-a", circulating: { peggedUSD: 0 } }, { id: "asset-b", circulating: { peggedUSD: 0 } }] }));
+    mocks.useStablecoins.mockReturnValue(query({ mcaps: { "asset-a": 0, "asset-b": 0 }, updatedAt: 1 }));
     await renderClient();
     expect(screen.getByText("$0.00")).toBeTruthy();
     expect(screen.queryByText("0%")).toBeNull();
@@ -481,6 +477,8 @@ describe("ReportCardsV9Client", () => {
     for (const [role, name] of [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const) {
       expect(screen.getAllByRole(role, { name }).length).toBeGreaterThan(0);
     }
+    fireEvent.click(screen.getAllByRole("radio", { name: "Spacious rows" })[0]);
+    expect(window.location.search).toContain("density=spacious");
     unmount();
 
     installMatchMediaMock(true);
@@ -494,5 +492,11 @@ describe("ReportCardsV9Client", () => {
     await renderPreview();
     expect(mocks.freshnessNotices).toHaveBeenCalledWith(expect.objectContaining({ hasData: false }));
     vi.useRealTimers();
+  });
+
+  it("filters untracked compare URL IDs before applying the compare slot cap", async () => {
+    window.history.replaceState(null, "", "/safety-scores/?compare=fake1,fake2,fake3,fake4,fake5,usdc-circle,usdt-tether");
+    await renderWithCards([usdcCard(), usdtCard()]);
+    expect(screen.getByRole("link", { name: /Compare 2 coins/i }).getAttribute("href")).toContain("usdc-circle");
   });
 });

@@ -203,8 +203,10 @@ export const PLOT_LAYOUT = {
   zoomFloorFacePx: 28,
   /** Plain-stone face width (world units): the column / urn pedestal, the narrowest 1×1 face. */
   plainFace: 0.58,
-  /** R1 floor: plain stone ≥ 15 px at the desktop reference viewport. */
+  /** R1 floor: plain stone ≥ 15 px at the desktop reference viewport. Never lower this floor. */
   faceFloorPx: 15,
+  /** Guardrail on horizontal pan width (`floorWidth / reference.frameWidth`) so runaway desktop aspect ratios still fail. */
+  maxPanRatio: 2.2,
   /** Portrait floor: plain stone ≥ 15 px at the full-bleed 390 px phone reference (matches desktop floor; never undercut). */
   portraitFaceFloorPx: 15,
   /** Large lots may start in rows 0…3 of their block. */
@@ -232,9 +234,9 @@ function desktopFloorFrameWidth(viewBoxWidth: number): number {
 }
 
 /**
- * Rendered desktop frame width (CSS px) under the continuous floor-clamped height-fit rule
+ * Visible desktop frame width (CSS px) under the continuous floor-clamped height-fit rule
  * `min(columnWidth, max(floorWidth, (viewportHeight - fitChromePx) * (vbW / vbH)))`. Between 1280 and 1439 px the
- * floor may also use both page margins.
+ * floor may also use both page margins. Section zoom fits inside this visible width.
  */
 function desktopFittedFrameWidth(
   map: Pick<DesktopPlotMap, "viewBox" | "floorWidth">,
@@ -247,6 +249,19 @@ function desktopFittedFrameWidth(
   const heightFit = Math.max(0, viewportHeight - PLOT_LAYOUT.fitChromePx) * aspect;
   const floorColumn = viewportWidth >= 1280 && viewportWidth < 1440 ? viewportWidth : columnWidth;
   return Math.max(Math.min(floorColumn, map.floorWidth), Math.min(columnWidth, heightFit));
+}
+
+/**
+ * Inner desktop canvas width (CSS px) under the fixed-face pannable headland: whenever `floorWidth` exceeds the
+ * visible frame width, `[data-plot-frame]` becomes a horizontal pan viewport whose inner canvas stays at
+ * `max(visibleWidth, floorWidth)` so plain stones never drop below `PLOT_LAYOUT.faceFloorPx` (15 px).
+ */
+function desktopCanvasFrameWidth(
+  map: Pick<DesktopPlotMap, "viewBox" | "floorWidth">,
+  viewportWidth: number,
+  viewportHeight: number,
+): number {
+  return Math.max(desktopFittedFrameWidth(map, viewportWidth, viewportHeight), map.floorWidth);
 }
 
 const YEAR_MS = 365.25 * 864e5;
@@ -1637,16 +1652,18 @@ export function fitSectionCamera(
   // Whole section already reaches the target (or the 28 px floor when keeping the defining grave would otherwise clip).
   if (best.z < needTarget && !(definingId !== null && best.z >= needFloor)) {
     const buildRuns = (cropColossi: boolean) => {
-      const runs: { f: CameraFit; a: number; b: number; hasColossi: boolean; hasDefining: boolean }[] = [];
+      const runs: { f: CameraFit; a: number; b: number; colossusCount: number; hasColossi: boolean; hasDefining: boolean }[] = [];
       for (let a = 0; a < years.length; a++) {
         for (let b = a; b < years.length; b++) {
           const ms = list.filter((g) => g.year >= years[a] && g.year <= years[b]);
           const ids = new Set(ms.map((m) => m.id));
+          const colossusCount = colossusIds.filter((id) => ids.has(id)).length;
           runs.push({
             f: fit(ms, cropColossi),
             a: years[a],
             b: years[b],
-            hasColossi: colossusIds.every((id) => ids.has(id)),
+            colossusCount,
+            hasColossi: colossusCount === colossusIds.length,
             hasDefining: definingId !== null && ids.has(definingId),
           });
         }
@@ -1663,22 +1680,58 @@ export function fitSectionCamera(
       }
       return chosen;
     };
+    const pickColossusRun = (pool: typeof allRuns) => {
+      let chosen: (typeof allRuns)[number] | null = null;
+      for (const r of pool) {
+        if (
+          !chosen ||
+          r.colossusCount > chosen.colossusCount ||
+          (r.colossusCount === chosen.colossusCount &&
+            (Number(r.hasDefining) > Number(chosen.hasDefining) ||
+              (r.hasDefining === chosen.hasDefining &&
+                (r.f.ms.length > chosen.f.ms.length || (r.f.ms.length === chosen.f.ms.length && r.f.z > chosen.f.z)))))
+        ) {
+          chosen = r;
+        }
+      }
+      return chosen;
+    };
     let cand: (typeof allRuns)[number] | null = null;
     if (colossusIds.length > 0) {
-      // Sections with a lot-3 colossus must keep it in frame AND meet the 28 px floor: try whole colossus first,
-      // then frame colossi by podium + medallion (allowing upper shaft to crop at the frame top) so zoom reaches ≥ 28 px.
-      const withColossi = allRuns.filter((r) => r.hasColossi);
+      // Sections with lot-3 colossi try to keep every colossus in frame at >= 28 px (whole shaft first, then podium +
+      // medallion via `zoomFocusBox`). When multiple colossi in one cause sit too far apart to co-fit at >= 28 px in
+      // the visible frame, gracefully frame the best partial run keeping the defining colossus at >= 28 px.
+      const withAll = allRuns.filter((r) => r.hasColossi);
       cand =
-        pickMostGraves(withColossi.filter((r) => r.f.z >= needTarget)) ??
-        pickMostGraves(withColossi.filter((r) => r.f.z >= needFloor));
+        pickMostGraves(withAll.filter((r) => r.f.z >= needTarget)) ??
+        pickMostGraves(withAll.filter((r) => r.f.z >= needFloor));
+      const croppedRuns = cand ? [] : buildRuns(true);
       if (!cand) {
-        const croppedWithColossi = buildRuns(true).filter((r) => r.hasColossi);
+        const croppedAll = croppedRuns.filter((r) => r.hasColossi);
         cand =
-          pickMostGraves(croppedWithColossi.filter((r) => r.f.z >= needTarget)) ??
-          pickMostGraves(croppedWithColossi.filter((r) => r.f.z >= needFloor));
-        if (!cand && croppedWithColossi.length > 0) {
-          const maxZ = Math.max(...croppedWithColossi.map((r) => r.f.z));
-          cand = pickMostGraves(croppedWithColossi.filter((r) => r.f.z >= maxZ * 0.95));
+          pickMostGraves(croppedAll.filter((r) => r.f.z >= needTarget)) ??
+          pickMostGraves(croppedAll.filter((r) => r.f.z >= needFloor));
+      }
+      if (!cand && colossusIds.length > 1) {
+        const withDef = allRuns.filter((r) => r.hasDefining);
+        const croppedDef = croppedRuns.filter((r) => r.hasDefining);
+        const withAny = allRuns.filter((r) => r.colossusCount > 0);
+        const croppedAny = croppedRuns.filter((r) => r.colossusCount > 0);
+        cand =
+          pickColossusRun(withDef.filter((r) => r.f.z >= needTarget)) ??
+          pickColossusRun(withDef.filter((r) => r.f.z >= needFloor)) ??
+          pickColossusRun(croppedDef.filter((r) => r.f.z >= needTarget)) ??
+          pickColossusRun(croppedDef.filter((r) => r.f.z >= needFloor)) ??
+          pickColossusRun(withAny.filter((r) => r.f.z >= needTarget)) ??
+          pickColossusRun(withAny.filter((r) => r.f.z >= needFloor)) ??
+          pickColossusRun(croppedAny.filter((r) => r.f.z >= needTarget)) ??
+          pickColossusRun(croppedAny.filter((r) => r.f.z >= needFloor));
+      }
+      if (!cand) {
+        const fallbackPool = croppedRuns.filter((r) => r.hasColossi);
+        if (fallbackPool.length > 0) {
+          const maxZ = Math.max(...fallbackPool.map((r) => r.f.z));
+          cand = pickMostGraves(fallbackPool.filter((r) => r.f.z >= maxZ * 0.95));
         }
       }
     } else {
@@ -1725,6 +1778,7 @@ export type PlotCapacityIssueKind =
   | "lot-search"
   | "empty-run"
   | "face-floor"
+  | "pan-ratio"
   | "zoom-floor"
   | "perimeter-crossing"
   | "rock-clip"
@@ -1738,15 +1792,18 @@ export type PlotCapacityIssueKind =
 export type PlotCapacityIssue = CapacityIssue<PlotCapacityIssueKind>;
 
 /**
- * The kit's capacity report extended with live height-fit diagnostics:
- * - `facePx`: plain-stone face at the preset's reference column width (`1368 px` desktop content box, `390 px` portrait).
- * - `fittedFacePx`: plain-stone face at the live rendered frame (`desktopFittedFrameWidth(map, 1440, 800)` on desktop,
- *   where height-fit clamps at `floorWidth` until `floorWidth > 1368`; identical to `facePx` on portrait).
- * - `columnHeadroomPx`: remaining column width (`1368 − floorWidth`) before desktop trips the 15 px floor; `null` on portrait.
+ * The kit's capacity report extended with fixed-face pannable-headland diagnostics:
+ * - `facePx`: plain-stone face at the pan-guaranteed desktop width `max(1368, floorWidth)` (or `390 px` on portrait).
+ * - `fittedFacePx`: plain-stone face at the live rendered canvas (`desktopCanvasFrameWidth(map, 1440, 800)` on desktop;
+ *   identical to `facePx` on portrait).
+ * - `columnHeadroomPx`: `1368 − floorWidth` (positive when the headland fits unpanned; negative = px of horizontal pan
+ *   active at 1440 px); `null` on portrait.
+ * - `panRatio`: `floorWidth / 1368` on desktop (capped at `PLOT_LAYOUT.maxPanRatio`); `null` on portrait.
  */
 export interface PlotCapacityReport extends CapacityReport<PlotCapacityIssueKind> {
   fittedFacePx: number;
   columnHeadroomPx: number | null;
+  panRatio: number | null;
 }
 
 type PlotCapacityCheck = (map: CemeteryPlotMap, eps: number) => PlotCapacityIssue[];
@@ -1816,14 +1873,22 @@ function checkLegibilityFloors(map: CemeteryPlotMap): PlotCapacityIssue[] {
     return issues;
   }
   const ref = PLOT_LAYOUT.reference;
-  const facePx = faceFloorPx(PLOT_LAYOUT.plainFace, ref.frameWidth, map.viewBox[2], PLOT_UNIT);
-  if (facePx < PLOT_LAYOUT.faceFloorPx) {
-    const fittedWidth = desktopFittedFrameWidth(map, ref.viewportWidth, ref.viewportHeight);
-    const fittedFacePx = faceFloorPx(PLOT_LAYOUT.plainFace, fittedWidth, map.viewBox[2], PLOT_UNIT);
+  const panGuaranteedWidth = Math.max(ref.frameWidth, map.floorWidth);
+  const facePx = faceFloorPx(PLOT_LAYOUT.plainFace, panGuaranteedWidth, map.viewBox[2], PLOT_UNIT);
+  const fittedWidth = desktopCanvasFrameWidth(map, ref.viewportWidth, ref.viewportHeight);
+  const fittedFacePx = faceFloorPx(PLOT_LAYOUT.plainFace, fittedWidth, map.viewBox[2], PLOT_UNIT);
+  if (facePx < PLOT_LAYOUT.faceFloorPx || fittedFacePx < PLOT_LAYOUT.faceFloorPx) {
     const headroomPx = ref.frameWidth - map.floorWidth;
     issues.push({
       kind: "face-floor",
-      message: `plain stone ${fittedFacePx} px at ${ref.viewportWidth}×${ref.viewportHeight} (${Math.round(fittedWidth)} px fitted frame; column max ${facePx} px at ${ref.frameWidth} px, headroom ${headroomPx} px, floor ${PLOT_LAYOUT.faceFloorPx} px)`,
+      message: `plain stone ${Math.min(facePx, fittedFacePx)} px at ${ref.viewportWidth}×${ref.viewportHeight} (${Math.round(fittedWidth)} px canvas; pan-guaranteed ${facePx} px at ${Math.round(panGuaranteedWidth)} px, headroom ${headroomPx} px, floor ${PLOT_LAYOUT.faceFloorPx} px)`,
+    });
+  }
+  const panRatio = map.floorWidth / ref.frameWidth;
+  if (panRatio > PLOT_LAYOUT.maxPanRatio) {
+    issues.push({
+      kind: "pan-ratio",
+      message: `desktop pan width ${map.floorWidth} px is ${panRatio.toFixed(2)}× the ${ref.frameWidth} px column (> ${PLOT_LAYOUT.maxPanRatio}×)`,
     });
   }
   for (const c of map.sectionCameras) {
@@ -1999,44 +2064,39 @@ function checkGroundMarksOnLot(map: CemeteryPlotMap, eps: number): PlotCapacityI
 }
 
 /**
- * Ensures section zoom never drops a section's lot-3 colossus AND never drops below `PLOT_LAYOUT.zoomFloorFacePx`
- * (28 px) across standard desktop viewports, evaluated at the real floor-clamped rendered frame width.
+ * Ensures section zoom never drops a section's defining lot-3 colossus (or any colossus when all colossi co-fit) AND
+ * never drops below `PLOT_LAYOUT.zoomFloorFacePx` (28 px) across standard desktop viewports, evaluated at the real
+ * visible frame width.
  */
 function checkZoomKeepsColossus(map: CemeteryPlotMap): PlotCapacityIssue[] {
   if (map.preset !== "desktop") return [];
   const issues: PlotCapacityIssue[] = [];
+  const checkCamera = (cause: CauseOfDeath, colossi: PlotGrave[], defining: PlotGrave, cam: PlotSectionCamera, label: string) => {
+    const required = colossi.length === 1 || !cam.partial
+      ? colossi
+      : [defining, ...colossi.filter((col) => col.id !== defining.id && col.year >= cam.span[0] && col.year <= cam.span[1])];
+    for (const col of required) {
+      if (!cam.ids.includes(col.id)) {
+        issues.push({ kind: "zoom-drops-colossus", message: `${CAUSE_META[cause].label} ${label} drops ${col.id}` });
+      }
+    }
+    if (cam.facePx < PLOT_LAYOUT.zoomFloorFacePx) {
+      issues.push({
+        kind: "zoom-drops-colossus",
+        message: `${CAUSE_META[cause].label} ${label} reaches ${cam.facePx} px (< ${PLOT_LAYOUT.zoomFloorFacePx})`,
+      });
+    }
+  };
   for (const cause of CAUSE_ORDER) {
     const colossi = map.graves.filter((g) => g.cause === cause && g.lot === 3);
     if (!colossi.length) continue;
+    const defining = [...colossi].sort((a, b) => (b.peak ?? 0) - (a.peak ?? 0) || a.laneIndex - b.laneIndex)[0];
     const stored = map.sectionCameras.find((c) => c.cause === cause);
-    if (stored) {
-      for (const col of colossi) {
-        if (!stored.ids.includes(col.id)) {
-          issues.push({ kind: "zoom-drops-colossus", message: `${CAUSE_META[cause].label} section camera drops ${col.id}` });
-        }
-      }
-      if (stored.facePx < PLOT_LAYOUT.zoomFloorFacePx) {
-        issues.push({
-          kind: "zoom-drops-colossus",
-          message: `${CAUSE_META[cause].label} section camera drops to ${stored.facePx} px (< ${PLOT_LAYOUT.zoomFloorFacePx})`,
-        });
-      }
-    }
+    if (stored) checkCamera(cause, colossi, defining, stored, "section camera");
     for (const [w, h] of PLOT_LAYOUT.zoomCheckViewports) {
       const frameWidth = desktopFittedFrameWidth(map, w, h);
       const cam = fitSectionCamera(map, cause, { frameWidth, viewportHeight: h });
-      if (!cam) continue;
-      for (const col of colossi) {
-        if (!cam.ids.includes(col.id)) {
-          issues.push({ kind: "zoom-drops-colossus", message: `${CAUSE_META[cause].label} zoom at ${w}×${h} drops ${col.id}` });
-        }
-      }
-      if (cam.facePx < PLOT_LAYOUT.zoomFloorFacePx) {
-        issues.push({
-          kind: "zoom-drops-colossus",
-          message: `${CAUSE_META[cause].label} zoom at ${w}×${h} (${Math.round(frameWidth)} px frame) reaches ${cam.facePx} px (< ${PLOT_LAYOUT.zoomFloorFacePx})`,
-        });
-      }
+      if (cam) checkCamera(cause, colossi, defining, cam, `zoom at ${w}×${h} (${Math.round(frameWidth)} px frame)`);
     }
   }
   return issues;
@@ -2134,11 +2194,12 @@ export function validatePlotMapCapacity(map: CemeteryPlotMap): PlotCapacityRepor
   for (const check of PLOT_CAPACITY_CHECKS) issues.push(...check(map, eps));
   if (map.preset === "portrait") {
     const facePx = faceFloorPx(PLOT_LAYOUT.plainFace, PLOT_LAYOUT.portraitReference.frameWidth, map.viewBox[2], PLOT_UNIT);
-    return { ok: issues.length === 0, issues, facePx, fittedFacePx: facePx, columnHeadroomPx: null };
+    return { ok: issues.length === 0, issues, facePx, fittedFacePx: facePx, columnHeadroomPx: null, panRatio: null };
   }
   const ref = PLOT_LAYOUT.reference;
-  const facePx = faceFloorPx(PLOT_LAYOUT.plainFace, ref.frameWidth, map.viewBox[2], PLOT_UNIT);
-  const fittedWidth = desktopFittedFrameWidth(map, ref.viewportWidth, ref.viewportHeight);
+  const panGuaranteedWidth = Math.max(ref.frameWidth, map.floorWidth);
+  const facePx = faceFloorPx(PLOT_LAYOUT.plainFace, panGuaranteedWidth, map.viewBox[2], PLOT_UNIT);
+  const fittedWidth = desktopCanvasFrameWidth(map, ref.viewportWidth, ref.viewportHeight);
   const fittedFacePx = faceFloorPx(PLOT_LAYOUT.plainFace, fittedWidth, map.viewBox[2], PLOT_UNIT);
   return {
     ok: issues.length === 0,
@@ -2146,6 +2207,7 @@ export function validatePlotMapCapacity(map: CemeteryPlotMap): PlotCapacityRepor
     facePx,
     fittedFacePx,
     columnHeadroomPx: ref.frameWidth - map.floorWidth,
+    panRatio: Math.round((map.floorWidth / ref.frameWidth) * 100) / 100,
   };
 }
 

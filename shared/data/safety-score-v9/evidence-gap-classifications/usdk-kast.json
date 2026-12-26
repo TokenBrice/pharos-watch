@@ -242,6 +242,36 @@
         "surface:8d43adad69f437b04486d65f"
       ],
       "rationale": "No USDK-specific redemption terms, numeric executable capacity bound, or committed liquidity floor were found across KAST's published legal surfaces or KAST/M0 product documentation. https://docs.kast.finance/ redirects to KAST's legal index (https://www.kast.xyz/en/legal); the KAST Terms and Conditions of Service (effective 2026-07-07) never name USDK and define \"Acceptable Tokens\" as USDT and USDC only, and neither the KAST Asset Account Terms (last updated 2026-10-29), KAST USD Reserve Account Terms, nor KAST Risk Disclosure mentions USDK. The platform-wide clauses that do bear on virtual-asset movement and conversion through KAST — KAST ToS Balance Limits and Adjustments (discretionary minimum and maximum transfer/processing limits modifiable without prior notice), KAST ToS Crypto Swap Services (unilateral right to restrict or suspend Swap functionality at sole discretion), and KAST Asset Account Terms Sections 1.5 and 4.10 (governing Solana-based assets in the Asset Account, with discretionary supported-asset selection and in-app Convert min/max and frequency limits) — publish no numeric redemption capacity bound. KAST's launch release (2025-04-09), M0's KAST case study, and M0's Solana protocol docs confirm USDK is a Solana M0 extension whose m_ext/ext_swap unwrap path is permissioned (requiring whitelisted unwrappers) rather than a permissionless public on-chain exit, with no published numeric USDK redemption capacity floor."
+    },
+    {
+      "_order": 2403,
+      "id": "sw3-3a1-20261225-usdk-kast-exit-settlement",
+      "assetId": "usdk-kast",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:usdk-kast:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "No redemption settlement timeframe or completion SLA is disclosed for USDK across KAST's entire public legal index (40+ documents reviewed) or M0's USDK documentation. KAST Terms and Conditions of Service (eff. 2026-07-07), KAST Asset Account Terms (updated 2026-10-29), and KAST USD Reserve Account Terms do not mention USDK at all; platform withdrawal/redemption rights are expressly 'subject to our standard withdrawal procedures, compliance and fraud checks, minimum limits, and applicable fees' and delegated to third-party providers (Tazapay, BitGo, others) whose terms govern settlement without a published deadline. On Solana, M0 unwrap to M is permissioned to whitelisted unwrappers with no published holder SLA.",
+      "sourcesRefs": [
+        "source:f536a9e39234a9821931c448",
+        "source:1c9c7d495fd057a0f3ddea6e",
+        "source:ba487a33fba705401857c1ad"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:01846247c7c41bdb81bcd45f",
+        "surface:a757a8e9d63fc67add5a1e9c",
+        "surface:9bf2b795c1372dff6c2ffc0c",
+        "surface:8d43adad69f437b04486d65f",
+        "surface:250c3c9cf0f1ed6739b528e1"
+      ]
     }
   ],
   "sourceObservations": [
@@ -471,6 +501,42 @@
         "location": "M0 On Solana — Program Specifications: M Extension Framework (m_ext) and Swap Facility (ext_swap)",
         "excerpt": "unwrap(amount): Convert extension to $M (requires whitelisted_unwrapper) ... Only whitelisted unwrappers can call unwrap directly",
         "assertion": "M0's Solana protocol documentation confirms that extension unwrap back to $M via the M0 Solana framework is permissioned to whitelisted unwrappers rather than a permissionless public on-chain exit, and publishes no numeric USDK redemption capacity floor."
+      }
+    },
+    {
+      "_order": 3462,
+      "id": "source:f536a9e39234a9821931c448",
+      "value": {
+        "url": "https://www.kast.xyz/en/legal/terms-and-conditions-of-service",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": "2026-07-07",
+        "location": "Services / Redemption & Third-Party Service Providers (0 mentions of USDK)",
+        "excerpt": "you retain an affirmative right to redeem or withdraw the unspent balance of the resulting payment obligation at any time, subject to our standard withdrawal procedures, compliance and fraud checks, minimum limits, and applicable fees... Services (including but not limited to payment processing, digital asset custody, and settlement) are delivered by third-party service providers such as Tazapay, BitGo, or others.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdk-kast."
+      }
+    },
+    {
+      "_order": 3463,
+      "id": "source:1c9c7d495fd057a0f3ddea6e",
+      "value": {
+        "url": "https://www.kast.xyz/en/legal/kast-asset-account-terms",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Section 1.3 & Section 4 (Solana asset support; 0 mentions of USDK)",
+        "excerpt": "KAST may refuse to support or display an asset even if that asset has been transferred to your Wallet.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdk-kast."
+      }
+    },
+    {
+      "_order": 3464,
+      "id": "source:ba487a33fba705401857c1ad",
+      "value": {
+        "url": "https://www.m0.org/blog/how-kast-builds-stablecoin-products-with-m0",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": "2026-06-02",
+        "location": "M0 Case Study on KAST USDK",
+        "excerpt": "Describes KAST's USDK payment token built on M0 without publishing any redemption settlement deadline or SLA.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for usdk-kast."
       }
     }
   ],

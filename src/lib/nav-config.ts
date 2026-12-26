@@ -9,6 +9,8 @@ import {
   Info,
   Layers,
   BookOpen,
+  Compass,
+  Vault,
   FileText,
   KeyRound,
   Lightbulb,
@@ -301,6 +303,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: "Risk",
     items: [
       { href: "/compliance/", label: "Compliance", icon: Landmark, description: "MiCA and GENIUS status, coin by coin", keywords: "compliance mica genius regulation regulated license authorized" },
+      { href: "/entities/", label: "Issuers & Custodians", icon: Vault, description: "Banks, attestors, and rails behind coins", keywords: "entities entity issuers issuer custodians custodian custody banks bank counterparties counterparty attestor auditor oracle bridge lender infrastructure ring-fencing" },
       { href: "/dependency-map/", label: "Dependency Map", icon: Network, description: "Collateral and wrapper dependency graph", keywords: "dependency map contagion collateral wrapper graph exposure" },
       { href: "/cemetery/", label: "Cemetery", icon: Skull, description: "Failed stablecoins and their lessons", keywords: "cemetery dead failed collapsed defunct graveyard" },
       { href: "/timeline/", label: "Timeline", icon: ScrollText, description: "Every depeg, freeze, and grade change", keywords: "timeline tape events history feed" },
@@ -326,6 +329,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     key: "learn",
     label: "Learn",
     items: [
+      { href: "/learn/", label: "Learn Hub", icon: Compass, description: "Explainers, case studies, scenarios, and blog", keywords: "learn hub index overview knowledge base blog dispatches" },
       { href: "/learn/mechanisms/", label: "Mechanisms", icon: Lightbulb, description: "How each design holds its peg", keywords: "mechanism archetype design how it works collateral algorithmic" },
       { href: "/learn/case-studies/", label: "Case Studies", icon: BookMarked, description: "Retrospectives of major depegs", keywords: "case study retrospective post-mortem history terra ust svb" },
       { href: "/learn/scenarios/", label: "Failure Scenarios", icon: Unlink, description: "Hypothetical failure paths per coin", keywords: "failure scenarios how it breaks stress path attack vector falsifiers" },
@@ -400,6 +404,6 @@ export const NAV_ITEMS: NavItem[] = (() => {
 function isRouteActive(pathname: string, href: string): boolean {
   const normalizedPathname = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
   const normalizedHref = href === "/" ? "/" : href.replace(/\/+$/, "");
-  if (normalizedHref === "/") return normalizedPathname === "/";
+  if (normalizedHref === "/" || normalizedHref === "/learn") return normalizedPathname === normalizedHref;
   return normalizedPathname === normalizedHref || normalizedPathname.startsWith(`${normalizedHref}/`);
 }

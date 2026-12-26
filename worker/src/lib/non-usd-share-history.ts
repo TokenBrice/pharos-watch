@@ -9,6 +9,7 @@ import {
 import {
   CORE_AGGREGATE_V1_MEMBER_IDS,
   CORE_AGGREGATE_V1_MEMBER_LIST,
+  CORE_AGGREGATE_V1_NON_ACTIVE_EXIT_DATES,
   CORE_AGGREGATE_V1_NON_ACTIVE_MEMBER_IDS,
   CORE_AGGREGATE_V1_NON_ACTIVE_MEMBER_LIST,
   getCoreAggregatePostCutoverEntrySec,
@@ -69,6 +70,10 @@ export function buildNonUsdShareCoreMembers(options: {
       ? Date.parse(coin.frozenAt) / 1000
       : null;
     const frozenFrom = rawFrozen != null && Number.isFinite(rawFrozen) ? rawFrozen : null;
+    const rawV1Exit = v1NonActiveIds.has(coin.id) && CORE_AGGREGATE_V1_NON_ACTIVE_EXIT_DATES[coin.id] != null
+      ? Date.parse(CORE_AGGREGATE_V1_NON_ACTIVE_EXIT_DATES[coin.id]!) / 1000
+      : null;
+    const v1ExitSec = rawV1Exit != null && Number.isFinite(rawV1Exit) ? rawV1Exit : null;
 
     const inV1Active = v1ActiveIds.has(coin.id);
     const inV1Frozen = !inV1Active && v1NonActiveIds.has(coin.id) && frozenFrom != null;
@@ -82,10 +87,13 @@ export function buildNonUsdShareCoreMembers(options: {
           ? (frozenFrom != null && frozenFrom > cutoverSec ? Math.min(frozenFrom, postCutoverExitSec) : postCutoverExitSec)
           : cutoverSec)
       : inV1Frozen
-        ? Math.min(frozenFrom!, cutoverSec)
+        ? Math.min(v1ExitSec ?? frozenFrom!, cutoverSec)
         : null;
 
-    const isEligibleCurrent = isActiveStablecoinMeta(coin) || (frozenFrom != null && frozenFrom > cutoverSec);
+    const effectiveFrozenFrom = v1ExitSec != null && getCoreAggregatePostCutoverEntrySec(coin.id) == null
+      ? Math.min(frozenFrom ?? Infinity, v1ExitSec)
+      : frozenFrom;
+    const isEligibleCurrent = isActiveStablecoinMeta(coin) || (effectiveFrozenFrom != null && effectiveFrozenFrom > cutoverSec);
     // Members admitted after the v1 snapshot and reclassified out later keep their published days.
     const leftV2 = !currentCoreIds.has(coin.id) && postCutoverExitSec != null;
     const inV2 = leftV2 || (currentCoreIds.has(coin.id) && isEligibleCurrent);

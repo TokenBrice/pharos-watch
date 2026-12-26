@@ -449,7 +449,7 @@ describe("static FreezeWatch routes", () => {
       const events = params.coin === "usdc" ? "freeze or release" : "freeze, release or wipe";
       expect(page.querySelector("form h2")?.textContent).toContain(`${events} events`);
       expect(page.textContent).toContain(`no recorded ${events} events`);
-      expect(page.querySelectorAll("tbody tr")).toHaveLength(params.coin === "paxg" ? 1 : 6);
+      expect(page.querySelectorAll("tbody tr")).toHaveLength(params.coin === "paxg" ? 1 : params.coin === "usdt" ? 11 : 12);
     }
   });
 
@@ -460,7 +460,7 @@ describe("static FreezeWatch routes", () => {
     page.innerHTML = renderToStaticMarkup(<FreezeFreeStablecoinsPage />);
     const ids = Array.from(page.querySelectorAll("tbody th a")).map((link) => link.getAttribute("href")?.split("/")[2]);
     expect(ids.sort()).toEqual([
-      "bold-liquity", "buck-bucket-protocol", "fusd-freedom-dollar", "hchf-hedera-swiss-franc",
+      "bold-liquity", "buck-bucket-protocol", "fusd-freedom-dollar",
       "invusd-inverse-finance", "iusd-indigo-protocol", "lusd-liquity", "nusd-nexus", "nxusd-nereus",
       "usdaf-asymmetry", "usdn-smardex", "usdu-unitas",
     ]);

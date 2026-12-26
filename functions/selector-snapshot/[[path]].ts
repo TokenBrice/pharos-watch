@@ -16,6 +16,7 @@ import { readBoundedRequestBody } from "../lib/bounded-request-body";
 import { clientAddressLimiterSubject, hashClientIp } from "@shared/lib/client-ip-hash";
 import { NOINDEX_HEADER_VALUE } from "../lib/noindex";
 import { jsonError } from "../lib/proxy-utils";
+import { applySecurityHeaders } from "../lib/security-headers";
 import { recomputeVerifiedSelectorSnapshot, type SelectorCanonicalSnapshotEnv } from "../lib/selector-canonical-snapshot";
 import { rejectIfNotSiteDataUiOrigin } from "../lib/site-data-origin";
 import { rejectWithoutSiteSession, type SiteSessionAdmissionEnv } from "../lib/site-session-admission";
@@ -45,7 +46,7 @@ const SNAPSHOT_BODY_DECODER = new TextDecoder("utf-8", { fatal: true });
 function jsonOk(body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
-    headers: STANDARD_RESPONSE_HEADERS,
+    headers: applySecurityHeaders(new Headers(STANDARD_RESPONSE_HEADERS)),
   });
 }
 
@@ -401,10 +402,10 @@ async function handleGet(context: SelectorSnapshotContext, sid: string): Promise
 
   return new Response(responseBody, {
     status: 200,
-    headers: {
+    headers: applySecurityHeaders(new Headers({
       ...STANDARD_RESPONSE_HEADERS,
       "Cache-Control": "private, no-store",
-    },
+    })),
   });
 }
 

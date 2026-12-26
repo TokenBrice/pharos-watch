@@ -10,21 +10,10 @@ import {
   buildPhysicalToUsdExitObservation,
   deriveSupplyModelExitRouteObservation,
   usesPrimaryRedemptionReviewTerms,
-  UNPROVEN_ATOMIC_SUPPLY_ROUTES,
 } from "../redemption-exit-route-observations";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
 import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
 import { liveSnapshot } from "./redemption-backstop-sources.test-support";
-
-it("limits unproven atomic exceptions to full-supply atomic routes", () => {
-  for (const id of UNPROVEN_ATOMIC_SUPPLY_ROUTES) {
-    const route = getRedemptionBackstopConfig(id);
-    // WEUSD's verified capacity is now a fixed cap; retained supply-full rows still need the exception.
-    const kind = id === "weusd-picwe" ? "fixed-usd" : "supply-full";
-    expect(route, id).toMatchObject({ settlementModel: "atomic", capacityModel: { kind } });
-    expect(route?.v9RouteReviewTerms?.settlementModel ?? route?.settlementModel, id).toBe("atomic");
-  }
-});
 
 function trackedOutput(trackedAssetIds: string[]) {
   return { kind: "tracked-stablecoin" as const, trackedAssetIds };
@@ -214,10 +203,9 @@ describe("issuer payout identity", () => {
     expect(observation).not.toHaveProperty("allInCostBps");
   });
 
-  it("honors HLUSD's reviewed stablecoin basket", () => {
+  it("honors a reviewed stablecoin basket payout", () => {
     expect(build({
-      stablecoinId: "hlusd-hela",
-      config: getRedemptionBackstopConfig("hlusd-hela")!,
+      config: { ...config, outputAssetType: "stable-basket", outputAssets: ["usdc-circle", "usdt-tether"] },
     })?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
   });
 
@@ -698,12 +686,9 @@ describe("derived supply-model route observations", () => {
     });
   });
 
-  it.each(["hchf-hedera-swiss-franc"])(
-    "does not project eventual %s supply into an atomic fill", async (id) => {
-      const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), id, getRedemptionBackstopConfig(id)!,
-        100_000_000, null, Date.UTC(2026, 11, 18) / 1000, { reserveSnapshotMetadata: null, exitExecutionReviews: [] });
-      expect(entry.capacityProfile?.eventualUsd).toBe(100_000_000);
-      expect(entry.capacityProfile?.exitRouteObservations ?? []).toEqual([]);
+  it.each(["hchf-hedera-swiss-franc", "weusd-picwe"])(
+    "does not project eventual %s supply into an atomic fill", (stablecoinId) => {
+      expect(deriveSupplyModelExitRouteObservation({ ...supplyFullEntry, stablecoinId, settlementModel: "atomic" }, now)).toBeNull();
     },
   );
 

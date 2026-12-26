@@ -178,7 +178,7 @@ export function RegimeBar() {
   if (!model) {
     return (
       <div
-        className="fixed left-0 right-0 top-0 z-regime h-[3px] max-w-[100vw] bg-border/60"
+        className="pharos-no-print fixed left-0 right-0 top-0 z-regime h-[3px] max-w-[100vw] bg-border/60"
         aria-hidden="true"
       />
     );
@@ -200,7 +200,7 @@ export function RegimeBar() {
     <>
       <div
         className={cn(
-          "fixed left-0 right-0 top-0 z-regime h-[3px] max-w-[100vw]",
+          "pharos-no-print fixed left-0 right-0 top-0 z-regime h-[3px] max-w-[100vw]",
           "transition-[background-color] duration-[600ms] ease-out",
           isElevated && "animate-[pharos-regime-pulse_1.5s_ease-in-out_infinite]",
         )}
@@ -210,7 +210,7 @@ export function RegimeBar() {
       />
       <div
         className={cn(
-          "fixed left-0 right-0 top-[var(--sticky-header-bottom,3.75rem)] z-regime max-w-[100vw] overflow-hidden",
+          "pharos-no-print fixed left-0 right-0 top-[var(--sticky-header-bottom,3.75rem)] z-regime max-w-[100vw] overflow-hidden",
           "transition-[background-color] duration-[600ms] ease-out",
           !expanded && "pointer-events-none",
           expanded && "border-b border-black/15 shadow-sm",

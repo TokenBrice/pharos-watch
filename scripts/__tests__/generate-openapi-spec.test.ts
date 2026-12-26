@@ -1,17 +1,18 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import Ajv from "ajv";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { getEndpointDefinitionByKey } from "@shared/lib/api-endpoints/definitions";
-import { StablecoinDataSchema, StablecoinDataOutputSchema, NonUsdShareResponseSchema } from "@shared/types/supply";
+import { NonUsdShareResponseSchema, StablecoinDataOutputSchema, StablecoinDataSchema } from "@shared/types/supply";
 import { LISTING_CLASS_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { ReserveBoundedFactKindSchema, ReserveBoundedFactSchema } from "@shared/types/reserve-bounded-facts";
 import { YIELD_ADAPTER_LIFECYCLE_VALUES, YieldHistoryResponseSchema } from "@shared/types/yield";
 import { OPENAPI_JSON_VALUE_ENDPOINT_KEYS, PUBLIC_API_ARTIFACT_ENDPOINTS, type PublicApiArtifactEndpoint } from "../lib/public-api-artifact-catalog";
 import { PUBLIC_API_RESPONSE_SCHEMAS, SnapshotCoinResponseSchema, SnapshotsIndexResponseSchema, StablecoinSummaryResponseSchema } from "../lib/public-api-response-schemas";
-import { buildOpenApiDocument, buildOpenApiResponseSchemas } from "../maintenance/generate-openapi-spec";
+import { buildOpenApiDocument, buildOpenApiResponseSchemas, buildOpenApiResponseSchemasWithAudit } from "../maintenance/generate-openapi-spec";
+import { applyOpenApiFieldDictionary, collectDefPropertySignature, MAX_UNDESCRIBED_OPENAPI_PROPERTIES, POSITIONAL_SHARED_DEF_SIGNATURES, SCHEMA_PATH_DESCRIPTIONS, SHARED_DEF_FIELD_DESCRIPTIONS } from "../lib/openapi-field-dictionary";
 import { PSI_CONDITION_BAND_VALUES } from "@shared/types/stability-constants";
 import { TelegramPulseOutputSchema, TelegramPulseSchema } from "@shared/types/status/telegram";
 
@@ -20,353 +21,301 @@ const ENDPOINTS: readonly PublicApiArtifactEndpoint[] = PUBLIC_API_ARTIFACT_ENDP
 const doc = buildOpenApiDocument();
 const docSchemas = doc.components.schemas as Record<string, unknown>;
 const readJson = <T = unknown>(...parts: string[]): T => JSON.parse(readFileSync(join(process.cwd(), ...parts), "utf8")) as T;
-
-function resolveSchemaRef(schema: unknown, components: Record<string, unknown>): JsonSchemaObject {
-  const c = schema as JsonSchemaObject;
-  if (typeof c.$ref !== "string") return c;
-  return c.$ref.replace("#/components/schemas/", "").split("/").reduce<unknown>((acc, seg) => (acc as Record<string, unknown>)[seg], components) as JsonSchemaObject;
-}
-
-function resolveSchemaTree(schema: unknown, components: Record<string, unknown>, seen = new Set<string>()): unknown {
-  if (Array.isArray(schema)) return schema.map((child) => resolveSchemaTree(child, components, seen));
-  if (typeof schema !== "object" || schema === null) return schema;
-  const c = schema as JsonSchemaObject;
-  if (typeof c.$ref === "string" && !seen.has(c.$ref)) {
-    const next = new Set(seen).add(c.$ref);
-    const resolved = resolveSchemaTree(resolveSchemaRef(c, components), components, next) as JsonSchemaObject;
-    const siblings = Object.fromEntries(Object.entries(c).filter(([k]) => k !== "$ref").map(([k, v]) => [k, resolveSchemaTree(v, components, next)]));
-    return { ...resolved, ...siblings };
+const resolveRef = (s: unknown, c: Record<string, unknown>): JsonSchemaObject => {
+  const o = s as JsonSchemaObject;
+  return typeof o.$ref !== "string" ? o : o.$ref.replace("#/components/schemas/", "").split("/").reduce<unknown>((a, k) => (a as Record<string, unknown>)[k], c) as JsonSchemaObject;
+};
+const resolveTree = (s: unknown, c: Record<string, unknown>, seen = new Set<string>()): unknown => {
+  if (Array.isArray(s)) return s.map((x) => resolveTree(x, c, seen));
+  if (typeof s !== "object" || s === null) return s;
+  const o = s as JsonSchemaObject;
+  if (typeof o.$ref === "string" && !seen.has(o.$ref)) {
+    const next = new Set(seen).add(o.$ref);
+    const res = resolveTree(resolveRef(o, c), c, next) as JsonSchemaObject;
+    return { ...res, ...Object.fromEntries(Object.entries(o).filter(([k]) => k !== "$ref").map(([k, v]) => [k, resolveTree(v, c, next)])) };
   }
-  return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, resolveSchemaTree(v, components, seen)]));
-}
-
-function collectPropSchemas(schema: unknown, prop: string): JsonSchemaObject[] {
-  if (Array.isArray(schema)) return schema.flatMap((c) => collectPropSchemas(c, prop));
-  if (typeof schema !== "object" || schema === null) return [];
-  const c = schema as JsonSchemaObject, props = c.properties as Record<string, unknown> | undefined;
-  return [...(props?.[prop] ? [props[prop] as JsonSchemaObject] : []), ...Object.values(c).flatMap((v) => collectPropSchemas(v, prop))];
-}
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, resolveTree(v, c, seen)]));
+};
+const collectProp = (s: unknown, p: string): JsonSchemaObject[] => {
+  if (Array.isArray(s)) return s.flatMap((x) => collectProp(x, p));
+  if (typeof s !== "object" || s === null) return [];
+  const o = s as JsonSchemaObject, props = o.properties as Record<string, unknown> | undefined;
+  return [...(props?.[p] ? [props[p] as JsonSchemaObject] : []), ...Object.values(o).flatMap((v) => collectProp(v, p))];
+};
 
 describe("OpenAPI runtime response contracts", () => {
-  it("derives documented response components from their canonical Zod schemas", () => {
-    const historySchema = docSchemas.YieldHistoryResponse as { properties: { history: { items: Record<string, unknown> } } };
-    const manifestSchema = docSchemas.YieldAdapterManifestResponse as { properties: { entries: { items: { properties: { lifecycle: { enum: readonly string[] } } } } } };
-    const openApiFields = Object.keys(resolveSchemaRef(historySchema.properties.history.items, docSchemas).properties as Record<string, unknown>);
-    expect(openApiFields).toEqual(Object.keys(YieldHistoryResponseSchema.shape.history.element.shape));
-    expect(openApiFields).toEqual(expect.arrayContaining(["pysAtPublish", "safetyAtPublish", "varianceAtPublish", "pysInputsAtPublish", "pysReproducibility"]));
-    expect(manifestSchema.properties.entries.items.properties.lifecycle.enum).toEqual(YIELD_ADAPTER_LIFECYCLE_VALUES);
-  });
+  it("derives response components, security, error bodies, retry headers, and query/cursor contracts", () => {
+    const hist = docSchemas.YieldHistoryResponse as { properties: { history: { items: Record<string, unknown> } } };
+    const man = docSchemas.YieldAdapterManifestResponse as { properties: { entries: { items: { properties: { lifecycle: { enum: readonly string[] } } } } } };
+    const fields = Object.keys(resolveRef(hist.properties.history.items, docSchemas).properties as Record<string, unknown>);
+    expect(fields).toEqual(Object.keys(YieldHistoryResponseSchema.shape.history.element.shape));
+    expect(fields).toEqual(expect.arrayContaining(["pysAtPublish", "safetyAtPublish", "varianceAtPublish", "pysInputsAtPublish", "pysReproducibility"]));
+    expect(man.properties.entries.items.properties.lifecycle.enum).toEqual(YIELD_ADAPTER_LIFECYCLE_VALUES);
 
-  it("emits protected and public operation security, errors, and required path parameters", () => {
     const op = doc.paths["/api/stablecoin/{stablecoinId}"].get;
     expect(op.security ?? doc.security).toEqual([{ ApiKeyAuth: [] }]);
-    expect(op.responses).toHaveProperty("401");
-    expect(op.responses).toHaveProperty("429");
+    expect(op.responses).toHaveProperty("401"); expect(op.responses).toHaveProperty("429");
     expect(op.parameters).toContainEqual(expect.objectContaining({ name: "stablecoinId", in: "path", required: true }));
     expect(op.responses["200"].content["application/json"].schema).toEqual({ $ref: "#/components/schemas/StablecoinDetailResponse" });
     const pub = doc.paths["/api/health"].get;
-    expect(pub.security).toEqual([]);
-    expect(pub.responses).not.toHaveProperty("401");
-    expect(pub.responses).not.toHaveProperty("429");
-  });
+    expect(pub.security).toEqual([]); expect(pub.responses).not.toHaveProperty("401"); expect(pub.responses).not.toHaveProperty("429");
 
-  it("describes JSON error bodies, anonymous throttles and retry headers", () => {
-    for (const path of ["/api/safety-grades", "/api/dependency-graph/v1", "/api/dependency-scenarios/v1"]) {
-      const r = doc.paths[path].get.responses;
-      expect(r, path).toHaveProperty("429");
-      expect(r, path).not.toHaveProperty("401");
+    for (const p of ["/api/safety-grades", "/api/dependency-graph/v1", "/api/dependency-scenarios/v1"]) {
+      expect(doc.paths[p].get.responses, p).toHaveProperty("429");
+      expect(doc.paths[p].get.responses, p).not.toHaveProperty("401");
     }
-    expect(doc.paths["/api/health"].get.responses).not.toHaveProperty("429");
-    const prot = doc.paths["/api/stablecoin/{stablecoinId}"].get.responses;
-    expect(prot).toHaveProperty("401");
-    expect(prot).toHaveProperty("429");
-    const retryAfter = (status: "429" | "503") => (prot[status] as { headers: Record<string, { required: boolean; schema: Record<string, unknown> }> }).headers["Retry-After"];
-    expect(retryAfter("429")).toMatchObject({ required: true, schema: { type: "integer", minimum: 1 } });
-    expect(retryAfter("503")).toMatchObject({ required: false, schema: { type: "integer", minimum: 1 } });
+    const retry = (s: "429" | "503") => (op.responses[s] as { headers: Record<string, { required: boolean; schema: Record<string, unknown> }> }).headers["Retry-After"];
+    expect(retry("429")).toMatchObject({ required: true, schema: { type: "integer", minimum: 1 } });
+    expect(retry("503")).toMatchObject({ required: false, schema: { type: "integer", minimum: 1 } });
 
-    const apiError = resolveSchemaRef({ $ref: "#/components/schemas/ApiError" }, docSchemas) as { required: string[]; additionalProperties?: unknown; properties: Record<string, { type: string }> };
-    expect([apiError.required, apiError.properties.error.type, apiError.properties.reason.type]).toEqual([["error"], "string", "string"]);
-    expect(apiError.additionalProperties).not.toBe(false);
-    for (const { path } of ENDPOINTS) {
-      const item = doc.paths[path];
-      for (const [status, res] of Object.entries(item.get.responses)) {
-        if (Number(status) >= 400) expect((res as { content: unknown }).content, `${path} ${status}`).toMatchObject({ "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } });
-      }
-    }
-    const body = z.fromJSONSchema(apiError as never);
-    expect([
-      body.safeParse({ error: "x" }).success, body.safeParse({ error: "maintenance", message: "m", reason: "r", extra: 1 }).success,
-      body.safeParse({ reason: "r" }).success, body.safeParse({ error: 1 }).success,
-    ]).toEqual([true, true, false, false]);
-  });
+    const apiErr = resolveRef({ $ref: "#/components/schemas/ApiError" }, docSchemas) as { required: string[]; additionalProperties?: unknown; properties: Record<string, { type: string }> };
+    expect([apiErr.required, apiErr.properties.error.type, apiErr.properties.reason.type, apiErr.additionalProperties !== false]).toEqual([["error"], "string", "string", true]);
+    for (const { path } of ENDPOINTS) for (const [s, r] of Object.entries(doc.paths[path].get.responses))
+      if (Number(s) >= 400) expect((r as { content: unknown }).content, `${path} ${s}`).toMatchObject({ "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } });
+    const errBody = z.fromJSONSchema(apiErr as never);
+    expect([errBody.safeParse({ error: "x" }).success, errBody.safeParse({ error: "m", message: "m", reason: "r", extra: 1 }).success, errBody.safeParse({ reason: "r" }).success, errBody.safeParse({ error: 1 }).success]).toEqual([true, true, false, false]);
 
-  it("documents blacklist cursor continuation without changing offset or totals", () => {
-    const op = doc.paths["/api/blacklist"].get;
-    const byName = new Map(op.parameters.map((p) => [p.name, p]));
-    expect(byName.get("cursor")).toMatchObject({ in: "query", required: false, schema: { type: "string" } });
-    expect([byName.has("offset"), byName.has("includeTotal")]).toEqual([true, true]);
-    expect(op.description).toContain("pass nextCursor URL-encoded as cursor with the same filters, sortBy, sortDirection and limit, and omit offset");
-    expect(op.description).toContain("The maximum offset is 25,000, and totalExact: false means total is a lower bound.");
-    expect((resolveSchemaTree({ $ref: "#/components/schemas/BlacklistResponse" }, docSchemas) as { properties: Record<string, unknown> }).properties).toHaveProperty("nextCursor");
-  });
+    const bl = doc.paths["/api/blacklist"].get, blP = new Map(bl.parameters.map((p) => [p.name, p]));
+    expect(blP.get("cursor")).toMatchObject({ in: "query", required: false, schema: { type: "string" } });
+    expect([blP.has("offset"), blP.has("includeTotal")]).toEqual([true, true]);
+    expect(bl.description).toContain("pass nextCursor URL-encoded as cursor with the same filters, sortBy, sortDirection and limit, and omit offset");
+    expect(bl.description).toContain("The maximum offset is 25,000, and totalExact: false means total is a lower bound.");
+    expect((resolveTree({ $ref: "#/components/schemas/BlacklistResponse" }, docSchemas) as { properties: Record<string, unknown> }).properties).toHaveProperty("nextCursor");
 
-  it("documents terminal mint/burn pages and accepts legacy responses without cursor metadata", () => {
-    const media = doc.paths["/api/mint-burn-events"].get.responses["200"].content["application/json"];
-    const validate = new Ajv().compile({ ...media.schema, components: doc.components });
-    const legacy = { events: [], total: 0 };
-    expect(validate(legacy)).toBe(true);
+    const mbMedia = doc.paths["/api/mint-burn-events"].get.responses["200"].content["application/json"];
+    const valMb = new Ajv().compile({ ...mbMedia.schema, components: doc.components }), legacy = { events: [], total: 0 };
+    expect([valMb(legacy), valMb({ ...legacy, totalExact: "false" }), valMb({ ...legacy, nextCursor: 0 })]).toEqual([true, false, false]);
     expect(PUBLIC_API_RESPONSE_SCHEMAS.MintBurnEventsResponse.parse(legacy)).toEqual(legacy);
-    expect(media.examples?.sample.value).toMatchObject({ totalExact: true, nextCursor: null });
-    expect(validate({ ...legacy, totalExact: "false" })).toBe(false);
-    expect(validate({ ...legacy, nextCursor: 0 })).toBe(false);
-  });
+    expect(mbMedia.examples?.sample.value).toMatchObject({ totalExact: true, nextCursor: null });
 
-  it("states the strict non-USD days bounds and omission default", () => {
     const days = doc.paths["/api/non-usd-share"].get.parameters.find((p) => p.name === "days");
     expect(days).toMatchObject({ required: false, schema: { type: "integer", minimum: 30, maximum: 5000 } });
     expect(days?.description).toBe("Historical lookback window in days. Omit days to use 5000; supplied values must be integers from 30 to 5000.");
     expect(days?.description).not.toContain("`0`");
   });
 
-  it("resolves every emitted reference, including colliding shared shapes", () => {
+  it("resolves every emitted ref, binds named schemas, and rejects empty/erased response shapes", () => {
     const left = z.object({ value: z.string() }), right = z.object({ value: z.number() });
     const schemas = buildOpenApiResponseSchemas({ CollisionResponse: z.object({ left, leftAgain: left, right, rightAgain: right }) });
-    const walk = (val: unknown, root: unknown): void => {
-      if (!val || typeof val !== "object") return;
-      for (const [k, child] of Object.entries(val)) {
+    const walk = (v: unknown, root: unknown): void => {
+      if (!v || typeof v !== "object") return;
+      for (const [k, c] of Object.entries(v)) {
         if (k === "$ref") {
-          expect(child).toMatch(/^#\//);
-          const resolved = (child as string).slice(2).split("/").reduce<unknown>((acc, seg) => (acc as Record<string, unknown>)?.[seg.replace(/~1/g, "/").replace(/~0/g, "~")], root);
-          expect(resolved, String(child)).toBeDefined();
-        } else walk(child, root);
+          expect(c).toMatch(/^#\//);
+          expect((c as string).slice(2).split("/").reduce<unknown>((a, s) => (a as Record<string, unknown>)?.[s.replace(/~1/g, "/").replace(/~0/g, "~")], root), String(c)).toBeDefined();
+        } else walk(c, root);
       }
     };
-    walk(doc, doc);
-    walk(schemas, { components: { schemas } });
-    const collision = resolveSchemaTree(schemas.CollisionResponse, schemas) as { properties: Record<string, { properties: { value: { type: string } } }> };
-    expect([collision.properties.left.properties.value.type, collision.properties.right.properties.value.type]).toEqual(["string", "number"]);
-  });
+    walk(doc, doc); walk(schemas, { components: { schemas } });
+    const col = resolveTree(schemas.CollisionResponse, schemas) as { properties: { left: { properties: { value: { type: string } } }; right: { properties: { value: { type: string } } } } };
+    expect([col.properties.left.properties.value.type, col.properties.right.properties.value.type]).toEqual(["string", "number"]);
 
-  it("keeps every named endpoint response tied to the typed runtime registry", () => {
-    const registered = new Set(Object.keys(PUBLIC_API_RESPONSE_SCHEMAS));
+    const reg = new Set(Object.keys(PUBLIC_API_RESPONSE_SCHEMAS));
     const named = ENDPOINTS.map((e) => e.responseSchema).filter((n): n is NonNullable<typeof n> => n !== undefined);
-    expect(named.length).toBeGreaterThan(0);
-    expect(named.every((n) => registered.has(n))).toBe(true);
+    expect([named.length > 0, named.every((n) => reg.has(n))]).toEqual([true, true]);
     expect(ENDPOINTS.filter((e) => e.responseSchema === undefined).map((e) => e.key).sort()).toEqual([...OPENAPI_JSON_VALUE_ENDPOINT_KEYS].sort());
-  });
-
-  it("rejects empty converted response schemas with their schema name", () => {
     expect(() => buildOpenApiResponseSchemas({ BrokenResponse: z.any() })).toThrow('Public API response schema "BrokenResponse" converted to an empty JSON Schema');
+    for (const rows of [z.array(z.any()), z.array(z.object({ value: z.string() }).transform((v) => v))])
+      expect(() => buildOpenApiResponseSchemas({ BrokenItemsResponse: z.object({ rows }) })).toThrow(/BrokenItemsResponse.*empty array items/);
   });
 
-  it.each([z.array(z.any()), z.array(z.object({ value: z.string() }).transform((v) => v))])(
-    "rejects nested erased array items instead of publishing an opaque item",
-    (rows) => { expect(() => buildOpenApiResponseSchemas({ BrokenItemsResponse: z.object({ rows }) })).toThrow(/BrokenItemsResponse.*empty array items/); },
-  );
-
-  it("preserves normalized stablecoin item fields, provenance and nullability in generated JSON Schema", () => {
-    const response = resolveSchemaTree(docSchemas.StablecoinListResponse, docSchemas) as { properties: { peggedAssets: { items: JsonSchemaObject } } };
+  it("preserves stablecoin fields, bounded facts, transforms, contract version, 403s, and valid examples", () => {
+    const response = resolveTree(docSchemas.StablecoinListResponse, docSchemas) as { properties: { peggedAssets: { items: JsonSchemaObject } } };
     const items = response.properties.peggedAssets.items, props = items.properties as Record<string, unknown>;
     expect(Object.keys(props)).toEqual(Object.keys(StablecoinDataOutputSchema.shape));
     expect(props).not.toHaveProperty("gecko_id");
     expect(items.required).toEqual(expect.arrayContaining(["geckoId", "listingClass", "priceConfidence", "priceObservedAt", "circulatingPrevDay", "consensusSources"]));
     expect((docSchemas.ListingClass as { enum: unknown }).enum).toEqual(LISTING_CLASS_VALUES);
-    for (const k of ["StablecoinList", "StablecoinSummary", "PegSummary", "YieldRankings", "YieldRankingsSummary", "DependencyGraph", "SafetyGrades"]) {
-      expect(collectPropSchemas(resolveSchemaTree(docSchemas[`${k}Response`], docSchemas), "listingClass")[0]?.anyOf, k).toContainEqual({ type: "null" });
-    }
-    const output = StablecoinDataSchema.parse({
+    for (const k of ["StablecoinList", "StablecoinSummary", "PegSummary", "YieldRankings", "YieldRankingsSummary", "DependencyGraph", "SafetyGrades"])
+      expect(collectProp(resolveTree(docSchemas[`${k}Response`], docSchemas), "listingClass")[0]?.anyOf, k).toContainEqual({ type: "null" });
+    const out = StablecoinDataSchema.parse({
       id: "usdc-circle", name: "USD Coin", symbol: "USDC", gecko_id: "usd-coin", pegType: "peggedUSD", pegMechanism: "fiat-backed",
       price: null, priceSource: null, priceUpdatedAt: 1700000000, circulating: { peggedUSD: 0 }, chains: ["Ethereum"],
       chainCirculating: { Ethereum: { current: null, circulatingPrevDay: 0 } }, supplySource: "defillama", supplyObservedAt: 1700000000, supplyRestored: true,
       supplyGapFill: { method: "coingecko-single-missing-chain", admission: "entered", missingChainId: "1", canonicalSource: "defillama", canonicalCurrentUsd: 100, supplementalSource: "coingecko", supplementalCurrentUsd: 110, ratio: 1.1, maxRatio: 1.2, observedAt: 1700000000 },
     });
-    expect([output.geckoId, output.priceObservedAt]).toEqual(["usd-coin", 1700000000]);
-    const validator = z.fromJSONSchema(response as Parameters<typeof z.fromJSONSchema>[0]);
-    expect([
-      validator.safeParse({ peggedAssets: [output] }).success, validator.safeParse({ peggedAssets: [42] }).success,
-      validator.safeParse({ peggedAssets: [{ ...output, price: "unavailable" }] }).success,
-      validator.safeParse({ peggedAssets: [{ ...output, chainCirculating: { Ethereum: { current: -1 } } }] }).success,
-    ]).toEqual([true, false, false, false]);
-  });
+    expect([out.geckoId, out.priceObservedAt]).toEqual(["usd-coin", 1700000000]);
+    const vList = z.fromJSONSchema(response as Parameters<typeof z.fromJSONSchema>[0]);
+    expect([vList.safeParse({ peggedAssets: [out] }).success, vList.safeParse({ peggedAssets: [42] }).success, vList.safeParse({ peggedAssets: [{ ...out, price: "x" }] }).success, vList.safeParse({ peggedAssets: [{ ...out, chainCirculating: { Ethereum: { current: -1 } } }] }).success]).toEqual([true, false, false, false]);
 
-  it("preserves bounded-fact discriminants and evidence fields in generated JSON Schema", () => {
-    const reserves = resolveSchemaTree(docSchemas.StablecoinReservesResponse, docSchemas);
-    expect(collectPropSchemas(reserves, "selfReferential")).toEqual([]);
-    const boundedFacts = collectPropSchemas(reserves, "boundedFacts");
-    expect(boundedFacts.length).toBeGreaterThan(0);
-    const output = ReserveBoundedFactSchema.parse({
+    const resSchema = resolveTree(docSchemas.StablecoinReservesResponse, docSchemas);
+    expect(collectProp(resSchema, "selfReferential")).toEqual([]);
+    const bFacts = collectProp(resSchema, "boundedFacts");
+    expect(bFacts.length).toBeGreaterThan(0);
+    const bf = ReserveBoundedFactSchema.parse({
       factKey: "cash-liquidity", kind: "currently-liquid-fraction", scope: { kind: "reserve-envelope" }, asOfSec: 1700000000,
-      publisher: "issuer", sourceUrls: ["https://example.com/reserves"], assertion: "Available native cash", contentDigest: "a".repeat(64),
-      provenance: { kind: "producer-observation", observer: "issuer-api", sourceId: "reserves", sourceGenerationId: "generation-1", observedAtSec: 1700000000, maxAgeSec: 3600, confidence: "high" },
+      publisher: "issuer", sourceUrls: ["https://example.com/reserves"], assertion: "Cash", contentDigest: "a".repeat(64),
+      provenance: { kind: "producer-observation", observer: "issuer-api", sourceId: "reserves", sourceGenerationId: "g1", observedAtSec: 1700000000, maxAgeSec: 3600, confidence: "high" },
       assetId: "cash", unit: "USD", chain: "offchain", currentlyWithdrawable: 50, totalHeld: 100, snapshotAtSec: 1700000000, availabilityMeaning: "currently-withdrawable-native-asset",
     });
-    const { provenance: _p, ...withoutEvidence } = output;
-    void _p;
-    for (const array of boundedFacts) {
-      const items = array.items as { oneOf?: JsonSchemaObject[]; anyOf?: JsonSchemaObject[] };
-      expect((items.oneOf ?? items.anyOf ?? []).map((v) => (v.properties as Record<string, { const: string }>).kind.const).sort()).toEqual([...ReserveBoundedFactKindSchema.options].sort());
-      const v = z.fromJSONSchema(array as Parameters<typeof z.fromJSONSchema>[0]);
-      expect([v.safeParse([output]).success, v.safeParse([42]).success, v.safeParse([{ ...output, kind: "unknown" }]).success, v.safeParse([withoutEvidence]).success]).toEqual([true, false, false, false]);
+    const { provenance: _p, ...noEv } = bf; void _p;
+    for (const arr of bFacts) {
+      const itms = arr.items as { oneOf?: JsonSchemaObject[]; anyOf?: JsonSchemaObject[] };
+      expect((itms.oneOf ?? itms.anyOf ?? []).map((x) => (x.properties as Record<string, { const: string }>).kind.const).sort()).toEqual([...ReserveBoundedFactKindSchema.options].sort());
+      const v = z.fromJSONSchema(arr as Parameters<typeof z.fromJSONSchema>[0]);
+      expect([v.safeParse([bf]).success, v.safeParse([42]).success, v.safeParse([{ ...bf, kind: "unknown" }]).success, v.safeParse([noEv]).success]).toEqual([true, false, false, false]);
     }
-  });
 
-  it("publishes properties for transform-bearing response output shapes", () => {
-    const schemas = docSchemas as Record<string, { properties?: Record<string, unknown> }>;
-    for (const name of ["UsdsStatusResponse", "DailyDigestResponse", "TelegramPulseResponse"]) {
-      expect(schemas[name].properties).toBeDefined();
-      expect(Object.keys(schemas[name].properties ?? {})).not.toHaveLength(0);
-    }
-  });
+    const sMap = docSchemas as Record<string, { properties?: Record<string, unknown> }>;
+    for (const n of ["UsdsStatusResponse", "DailyDigestResponse", "TelegramPulseResponse"]) expect(Object.keys(sMap[n].properties ?? {}).length).toBeGreaterThan(0);
 
-  it("publishes contract version, 403 plan-gated responses, and schema-valid examples on every response", () => {
-    expect(doc.info.version).toBe(PUBLIC_API_CONTRACT_VERSION);
-    expect(doc.info.version).not.toBe("1.0.0");
+    expect([doc.info.version, doc.info.version !== "1.0.0"]).toEqual([PUBLIC_API_CONTRACT_VERSION, true]);
     let validated = 0;
     for (const ep of ENDPOINTS) {
       const op = doc.paths[ep.path].get, plans = getEndpointDefinitionByKey(ep.key)?.requiredKeyPlans;
-      if (plans?.length) expect(op.responses, ep.path).toHaveProperty("403");
-      else expect(op.responses, ep.path).not.toHaveProperty("403");
+      if (plans?.length) expect(op.responses, ep.path).toHaveProperty("403"); else expect(op.responses, ep.path).not.toHaveProperty("403");
       if (!ep.responseSchema) continue;
       const media = op.responses["200"].content["application/json"] as { schema: Record<string, unknown>; examples?: Record<string, { summary: string; value: unknown }> };
-      expect(media.examples, ep.path).toBeDefined();
       const entries = Object.entries(media.examples ?? {});
       expect(entries.length, ep.path).toBeGreaterThan(0);
-      const validator = z.fromJSONSchema(resolveSchemaTree(media.schema, docSchemas) as Parameters<typeof z.fromJSONSchema>[0]);
-      for (const [name, ex] of entries) {
-        const parsed = validator.safeParse(ex.value);
-        expect(parsed.success, `${ep.path} example "${name}": ${parsed.success ? "" : parsed.error.message}`).toBe(true);
-        validated += 1;
-      }
+      const val = z.fromJSONSchema(resolveTree(media.schema, docSchemas) as Parameters<typeof z.fromJSONSchema>[0]);
+      for (const [name, ex] of entries) { const r = val.safeParse(ex.value); expect(r.success, `${ep.path} "${name}": ${r.success ? "" : r.error.message}`).toBe(true); validated += 1; }
     }
     expect(validated).toBeGreaterThanOrEqual(Object.keys(PUBLIC_API_RESPONSE_SCHEMAS).length);
   });
 });
 
 const StablecoinDetailResponseSchema = PUBLIC_API_RESPONSE_SCHEMAS.StablecoinDetailResponse;
-const resolveSharedRef = (schema: JsonSchemaObject): JsonSchemaObject =>
-  typeof schema.$ref !== "string" ? schema : schema.$ref.replace("#/", "").split("/").reduce<unknown>((acc, seg) => (acc as Record<string, unknown>)[seg], doc) as JsonSchemaObject;
+const resolveSharedRef = (s: JsonSchemaObject): JsonSchemaObject =>
+  typeof s.$ref !== "string" ? s : s.$ref.replace("#/", "").split("/").reduce<unknown>((a, k) => (a as Record<string, unknown>)[k], doc) as JsonSchemaObject;
 
-describe("public API response schemas", () => {
-  it("preserves pipeline-gap nulls separately from NR and partial rated grades in the free contract", () => {
-    const schema = PUBLIC_API_RESPONSE_SCHEMAS.SafetyGradesResponse;
+describe("public API response schemas & artifact catalog", () => {
+  it("validates SafetyGrades, StablecoinDetail, summary, NonUsdShare, snapshots, PSI, and Telegram pulse schemas", () => {
+    const sg = PUBLIC_API_RESPONSE_SCHEMAS.SafetyGradesResponse;
     const env = { schemaVersion: 1, model: "v9", methodologyVersion: "10.01", asOfSec: 1790972280, updatedAt: 1790972280, publicationStatus: "current" };
     const gap = { id: "technical", ratingStatus: "pipeline-gap", score: null, grade: null, partialEvidence: { reasonCode: "partial-evidence-pipeline-gap", excludedPillars: ["backing", "control"], causes: ["A"] } };
     const partial = { id: "partial", ratingStatus: "rated", score: 77, grade: "B+", partialEvidence: { reasonCode: "partial-evidence-pipeline-gap", excludedPillars: ["backing"], causes: ["B"] } };
-    expect(schema.parse({ ...env, grades: [gap, partial] }).grades).toEqual([gap, partial]);
-    for (const sub of [{ ...gap, grade: "NR" }, { ...gap, score: 0 }, { ...partial, grade: null }]) expect(schema.safeParse({ ...env, grades: [sub] }).success).toBe(false);
-  });
+    expect(sg.parse({ ...env, grades: [gap, partial] }).grades).toEqual([gap, partial]);
+    for (const sub of [{ ...gap, grade: "NR" }, { ...gap, score: 0 }, { ...partial, grade: null }]) expect(sg.safeParse({ ...env, grades: [sub] }).success).toBe(false);
 
-  it("accepts the public null-price response and preserves its provenance", () => {
-    const payload = { price: null, priceSource: null, priceConfidence: null, priceUpdatedAt: 1_700_000_000, priceObservedAt: null, tokens: [{ date: 1_700_000_000, totalCirculatingUSD: { peggedUSD: 100 } }], providerExtra: "retained" };
-    expect(StablecoinDetailResponseSchema.parse(payload)).toEqual(payload);
-    expect(StablecoinDetailResponseSchema.safeParse({ ...payload, priceConfidence: "bogus" }).success).toBe(false);
-  });
+    const nullP = { price: null, priceSource: null, priceConfidence: null, priceUpdatedAt: 1_700_000_000, priceObservedAt: null, tokens: [{ date: 1_700_000_000, totalCirculatingUSD: { peggedUSD: 100 } }], providerExtra: "retained" };
+    expect([StablecoinDetailResponseSchema.parse(nullP), StablecoinDetailResponseSchema.safeParse({ ...nullP, priceConfidence: "bogus" }).success]).toEqual([nullP, false]);
 
-  it.each([
-    ["isolates invalid price in StablecoinDetailResponseSchema", StablecoinDetailResponseSchema, () => {
-      const p = { price: 1.0001, tokens: [{ date: 1779105600, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 100 } }] };
-      return [p, { ...p, price: "invalid" }];
-    }, ["price"]],
-    ["isolates invalid priceUsd in StablecoinSummaryResponseSchema", StablecoinSummaryResponseSchema, () => {
-      const p = {
-        id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD", pegMechanism: "fiat-backed", listingClass: "core-stablecoin",
-        priceUsd: 1.0001, priceSource: "coingecko+defillama-list", priceConfidence: "high", priceObservedAt: 1_700_000_000, priceSyncedAt: 1_700_000_060, priceUpdatedAt: 1_700_000_060,
-        supplySource: "defillama", supplyObservedAt: 1_700_000_000, supplyRestored: true, supplyByPegUsd: { peggedUSD: 100 },
-        supplyUsd: { current: 100, currentUnavailableReason: null, prevDay: 90, prevWeek: 80, prevMonth: 70, change1d: 10, change7d: 20, change30d: 30 }, chainCount: 2, updatedAt: 1_779_105_600,
-      };
-      return [p, { ...p, priceUsd: "invalid" }];
-    }, ["priceUsd"]],
-    ["isolates invalid date in NonUsdShareResponseSchema", NonUsdShareResponseSchema, () => {
-      const p = [{ date: 1_779_105_600, commodityShare: 0, fiatNonUsdShare: 0.0456, commodity: 0, fiatNonUsd: 456, total: 10_000 }];
-      return [p, [{ ...p[0], date: "invalid" }]];
-    }, [0, "date"]],
-    ["isolates invalid byteSize in SnapshotsIndexResponseSchema", SnapshotsIndexResponseSchema, () => {
-      const p = { snapshots: [{ snapshotDate: "2026-05-16", methodologyVersions: { pegScore: "7.25", psi: "3.3" }, safetyScoreIdentity: null, contentHash: "abc123", byteSize: 12345, createdAt: 1_779_105_600 }], pagination: { limit: 500, hasMore: false, nextCursor: null } };
-      return [p, { ...p, snapshots: [{ ...p.snapshots[0], byteSize: "invalid" }] }];
-    }, ["snapshots", 0, "byteSize"]],
-    ["isolates invalid stablecoinId in SnapshotCoinResponseSchema", SnapshotCoinResponseSchema, () => {
-      const p = {
-        snapshotDate: "2026-05-16", stablecoinId: "usdc-circle", generatedAt: 1_779_105_600, methodologyVersions: { pegScore: "7.25" }, safetyScoreIdentity: null,
-        stablecoin: { id: "usdc-circle", symbol: "USDC" }, scores: { reportCard: { score: 92.4, grade: "A-" }, psi: { score: 87.4, band: "STEADY" }, dews: { stablecoinId: "usdc-circle", score: 18 }, liquidity: { stablecoinId: "usdc-circle", liquidityScore: 9.2 } },
-      };
-      return [p, { ...p, stablecoinId: 123 }];
-    }, ["stablecoinId"]],
-  ] as const)("%s", (_name, schema, samples, path) => {
-    const [payload, invalidPayload] = samples();
-    expect(schema.safeParse(payload).success).toBe(true);
-    const invalid = schema.safeParse(invalidPayload);
-    expect(invalid.success).toBe(false);
-    if (!invalid.success) expect(invalid.error.issues.map(({ code, path }) => ({ code, path }))).toEqual([{ code: "invalid_type", path }]);
-  });
+    const sumBase = { id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD", pegMechanism: "fiat-backed", listingClass: "core-stablecoin", priceUsd: 1.0001, priceSource: "coingecko+defillama-list", priceConfidence: "high", priceObservedAt: 1_700_000_000, priceSyncedAt: 1_700_000_060, priceUpdatedAt: 1_700_000_060, supplySource: "defillama", supplyObservedAt: 1_700_000_000, supplyRestored: true, supplyByPegUsd: { peggedUSD: 100 }, supplyUsd: { current: 100, currentUnavailableReason: null, prevDay: 90, prevWeek: 80, prevMonth: 70, change1d: 10, change7d: 20, change30d: 30 }, chainCount: 2, updatedAt: 1_779_105_600 };
+    const detP = { price: 1.0001, tokens: [{ date: 1779105600, totalCirculatingUSD: { peggedUSD: 100 }, totalCirculating: { peggedUSD: 100 } }] };
+    const nuP = [{ date: 1_779_105_600, commodityShare: 0, fiatNonUsdShare: 0.0456, commodity: 0, fiatNonUsd: 456, total: 10_000 }];
+    const idxP = { snapshots: [{ snapshotDate: "2026-05-16", methodologyVersions: { pegScore: "7.25", psi: "3.3" }, safetyScoreIdentity: null, contentHash: "abc123", byteSize: 12345, createdAt: 1_779_105_600 }], pagination: { limit: 500, hasMore: false, nextCursor: null } };
+    const scP = { snapshotDate: "2026-05-16", stablecoinId: "usdc-circle", generatedAt: 1_779_105_600, methodologyVersions: { pegScore: "7.25" }, safetyScoreIdentity: null, stablecoin: { id: "usdc-circle", symbol: "USDC" }, scores: { reportCard: { score: 92.4, grade: "A-" }, psi: { score: 87.4, band: "STEADY" }, dews: { stablecoinId: "usdc-circle", score: 18 }, liquidity: { stablecoinId: "usdc-circle", liquidityScore: 9.2 } } };
+    for (const [schema, good, bad, path] of [
+      [StablecoinDetailResponseSchema, detP, { ...detP, price: "x" }, ["price"]],
+      [StablecoinSummaryResponseSchema, sumBase, { ...sumBase, priceUsd: "x" }, ["priceUsd"]],
+      [NonUsdShareResponseSchema, nuP, [{ ...nuP[0], date: "x" }], [0, "date"]],
+      [SnapshotsIndexResponseSchema, idxP, { ...idxP, snapshots: [{ ...idxP.snapshots[0], byteSize: "x" }] }, ["snapshots", 0, "byteSize"]],
+      [SnapshotCoinResponseSchema, scP, { ...scP, stablecoinId: 123 }, ["stablecoinId"]],
+    ] as const) {
+      expect(schema.safeParse(good).success).toBe(true);
+      const inv = schema.safeParse(bad);
+      expect(inv.success).toBe(false);
+      if (!inv.success) expect(inv.error.issues.map(({ code, path: p }) => ({ code, path: p }))).toEqual([{ code: "invalid_type", path }]);
+    }
 
-  it("accepts unavailable current summary supply only with its reason field present", () => {
-    const base = { id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD", pegMechanism: "fiat-backed", listingClass: null, priceUsd: 1, priceSource: null, priceConfidence: null, priceObservedAt: null, priceSyncedAt: null, priceUpdatedAt: null, supplySource: null, supplyObservedAt: null, supplyRestored: false, supplyByPegUsd: {}, chainCount: 0, updatedAt: 1_779_105_600 };
-    const unavailable = { current: null, currentUnavailableReason: "supply-buckets-missing", prevDay: 90, prevWeek: null, prevMonth: null, change1d: null, change7d: null, change30d: null };
-    const { currentUnavailableReason: _o, ...withoutReason } = unavailable;
-    void _o;
-    expect([
-      StablecoinSummaryResponseSchema.safeParse({ ...base, supplyUsd: unavailable }).success,
-      StablecoinSummaryResponseSchema.safeParse({ ...base, listingClass: "bogus", supplyUsd: unavailable }).success,
-      StablecoinSummaryResponseSchema.safeParse({ ...base, supplyUsd: withoutReason }).success,
-    ]).toEqual([true, false, false]);
-  });
+    const uBase = { ...sumBase, listingClass: null, priceUsd: 1, priceSource: null, priceConfidence: null, priceObservedAt: null, priceSyncedAt: null, priceUpdatedAt: null, supplySource: null, supplyObservedAt: null, supplyRestored: false, supplyByPegUsd: {}, chainCount: 0 };
+    const unavail = { current: null, currentUnavailableReason: "supply-buckets-missing", prevDay: 90, prevWeek: null, prevMonth: null, change1d: null, change7d: null, change30d: null };
+    const { currentUnavailableReason: _o, ...noReason } = unavail; void _o;
+    expect([StablecoinSummaryResponseSchema.safeParse({ ...uBase, supplyUsd: unavail }).success, StablecoinSummaryResponseSchema.safeParse({ ...uBase, listingClass: "bogus", supplyUsd: unavail }).success, StablecoinSummaryResponseSchema.safeParse({ ...uBase, supplyUsd: noReason }).success]).toEqual([true, false, false]);
 
-  it("publishes the closed PSI band vocabulary and the route's malformed-row count", () => {
     const psi = docSchemas.StabilityIndexResponse as { required: readonly string[]; properties: { current: { anyOf: Array<{ properties: Record<string, Record<string, unknown>> }> }; malformedRows: Record<string, unknown> } };
     const cur = psi.properties.current.anyOf[0].properties;
-    expect([resolveSharedRef(cur.band as JsonSchemaObject).enum, resolveSharedRef(cur.avg24hBand as JsonSchemaObject).enum]).toEqual([[...PSI_CONDITION_BAND_VALUES], [...PSI_CONDITION_BAND_VALUES]]);
-    expect(psi.properties.malformedRows).toMatchObject({ type: "number" });
-    expect(psi.required).not.toContain("malformedRows");
-  });
+    expect([resolveSharedRef(cur.band as JsonSchemaObject).enum, resolveSharedRef(cur.avg24hBand as JsonSchemaObject).enum, psi.properties.malformedRows, psi.required.includes("malformedRows")]).toEqual([[...PSI_CONDITION_BAND_VALUES], [...PSI_CONDITION_BAND_VALUES], expect.objectContaining({ type: "number" }), false]);
 
-  it("publishes the Telegram pulse fields the runtime transform produces", () => {
     const pulse = docSchemas.TelegramPulseResponse as { required: readonly string[]; properties: Record<string, unknown> };
     const served = TelegramPulseSchema.parse({ activeWatchers: 42, coinSubscriptions: 7, topCoins: ["USDT"], watcherHistory: [{ date: "2026-09-21", timestamp: 1_790_000_000, activeWatchers: 42 }], pendingDeliveries: null, updatedAt: 1_790_000_000, updatedEverySeconds: 900 });
     expect(TelegramPulseOutputSchema.parse(served)).toEqual(served);
     for (const f of ["currentSnapshotAt", "lifecycleHistoryUpdatedAt", "quality", "privacy"]) { expect(pulse.properties[f], f).toBeDefined(); expect(pulse.required, f).toContain(f); }
     expect(pulse.properties).toHaveProperty("watcherHistory");
-    expect(pulse.properties).toHaveProperty("privacy");
+  });
+
+  it("verifies catalog exclusions, MCP/badge methods, and Postman variables", () => {
+    expect(ENDPOINTS.find(({ path }) => path === "/api/report-cards/v9")?.description).toContain("API schema-9 Safety Score report cards from the accepted internal schema-8 publication.");
+    const openApi = readJson<{ paths?: Record<string, Record<string, unknown>> }>("public/openapi.json");
+    const col = readJson<{ variable: { key: string; value: string }[]; item?: Array<{ item?: Array<{ request?: { method?: string } }> }> }>("public/postman/pharos-api.postman_collection.json");
+    const env = readJson<{ values: { key: string; value: string; enabled: boolean }[] }>("public/postman/pharos-api.postman_environment.json");
+    const catalogPaths = ENDPOINTS.map((e) => e.path), postmanText = JSON.stringify(col);
+    for (const p of ["/api/donor-key-claims", "/api/key-pickup/redeem", "/api/feedback", "/api/api-keys", "/api/stablecoin-detail-snapshot-inputs"]) {
+      expect(catalogPaths, p).not.toContain(p); expect(Object.keys(openApi.paths ?? {}), p).not.toContain(p); expect(postmanText, p).not.toContain(p);
+    }
+    expect([Object.keys(openApi.paths!["/api/mcp"]), Object.keys(openApi.paths!["/api/badge/{id}.svg"])]).toEqual([["post"], ["get", "head"]]);
+    expect(doc.paths["/api/depeg-events"].get.responses).toHaveProperty("409");
+    expect(doc.paths["/api/stablecoin/{stablecoinId}"].get.responses).toMatchObject({ 200: { headers: { ETag: expect.anything() } }, 304: {}, 404: {} });
+    expect(new Set(col.item?.flatMap((f) => f.item?.map((i) => i.request?.method) ?? []) ?? [])).toEqual(new Set(["GET"]));
+    const fromCol = col.variable.find((e) => e.key === "snapshotDate"), fromEnv = env.values.find((e) => e.key === "snapshotDate");
+    expect([fromCol?.value, fromEnv?.value, env.values.every((e) => e.enabled)]).toEqual([expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), fromCol?.value, true]);
+    const declared = new Set([...col.variable.map((e) => e.key), ...env.values.map((e) => e.key)]);
+    const referenced = new Set([...JSON.stringify({ ...col, variable: undefined }).matchAll(/\{\{([A-Za-z0-9_]+)\}\}/g)].map((m) => m[1]));
+    expect([declared.has("apiKey"), referenced.has("snapshotDate")]).toEqual([true, true]);
+    for (const n of referenced) expect(declared.has(n), n).toBe(true);
+    for (const f of ["/api/snapshots/{{snapshotDate}}.json", "/api/snapshot/{{snapshotDate}}/stablecoin/{{stablecoinId}}", "/api/snapshots/index (API key required)"]) expect(postmanText).toContain(f);
   });
 });
 
-describe("public API artifact catalog", () => {
-  it("advertises the current report cards schema versions", () => {
-    expect(PUBLIC_API_ARTIFACT_ENDPOINTS.find(({ path }) => path === "/api/report-cards/v9")?.description).toContain("API schema-9 Safety Score report cards from the accepted internal schema-8 publication.");
+function walkSrc(dir: string, acc: string[] = []): string[] {
+  for (const e of readdirSync(dir)) {
+    if (e === "node_modules" || e === ".generated" || e === "__tests__") continue;
+    const f = join(dir, e);
+    if (statSync(f).isDirectory()) walkSrc(f, acc); else if (/\.(?:[cm]?[jt]sx?)$/.test(e)) acc.push(f);
+  }
+  return acc;
+}
+
+describe("OpenAPI field dictionary ratchet and header drift parity", () => {
+  it("enforces coverage ratchet, orphan-key guard, description/null hygiene, precedence, and runtime isolation", () => {
+    const { schemas, audit } = buildOpenApiResponseSchemasWithAudit();
+    expect([audit.totalProperties > 5000, audit.undescribedProperties <= MAX_UNDESCRIBED_OPENAPI_PROPERTIES]).toEqual([true, true]);
+    expect([audit.orphanPathKeys, audit.orphanSchemaFieldKeys, audit.orphanSharedDefFieldKeys, audit.orphanCommonFieldKeys, audit.hygieneViolations]).toEqual([[], [], [], [], []]);
+    const isNull = (n: JsonSchemaObject): boolean => Boolean(n.nullable || n.type === "null" || (Array.isArray(n.type) && n.type.includes("null")) || (Array.isArray(n.anyOf) && (n.anyOf as JsonSchemaObject[]).some(isNull)) || (Array.isArray(n.oneOf) && (n.oneOf as JsonSchemaObject[]).some(isNull)));
+    const badNulls: string[] = [];
+    const scanNull = (n: unknown, p: string) => {
+      if (!n || typeof n !== "object") return;
+      const o = n as JsonSchemaObject;
+      if (typeof o.description === "string" && /\bor\s+null\b/i.test(o.description) && !isNull(o) && !o.$ref && (o.type || o.anyOf || o.oneOf || o.enum)) badNulls.push(p);
+      if (o.properties) for (const [k, v] of Object.entries(o.properties)) scanNull(v, `${p}.${k}`);
+      if (o.items) scanNull(o.items, `${p}[]`);
+      if (o.additionalProperties && typeof o.additionalProperties === "object") scanNull(o.additionalProperties, `${p}.*`);
+      for (const kw of ["anyOf", "oneOf", "allOf"] as const) if (Array.isArray(o[kw])) (o[kw] as unknown[]).forEach((c, i) => scanNull(c, `${p}.${kw}[${i}]`));
+    };
+    for (const [k, s] of Object.entries(schemas)) scanNull(s, k);
+    expect(badNulls).toEqual([]);
+    const mb = (schemas.HealthResponse as { properties: { mintBurn: { properties: Record<string, { description?: string }> } } }).properties.mintBurn.properties;
+    expect(mb.latestEventTs.description).toContain("Deprecated (30-day notice started 2026-12-22");
+    const props = (applyOpenApiFieldDictionary({ ApiError: { type: "object", properties: { error: { type: "string" }, reason: { type: "string", description: "Explicit wins." }, stablecoinId: { type: "string" } } } }).ApiError as { properties: Record<string, { description?: string }> }).properties;
+    expect([props.reason.description, props.error.description?.includes("error summary"), props.stablecoinId.description?.includes("Canonical Pharos stablecoin ID")]).toEqual(["Explicit wins.", true, true]);
+    expect([...walkSrc(join(process.cwd(), "worker/src")), ...walkSrc(join(process.cwd(), "src"))].filter((f) => readFileSync(f, "utf8").includes("openapi-field-dictionary"))).toEqual([]);
   });
 
-  it("excludes key-issuance, write-only and admin routes from public artifacts", () => {
-    const catalogPaths = PUBLIC_API_ARTIFACT_ENDPOINTS.map((e) => e.path);
-    const openApi = readJson<{ paths?: Record<string, unknown> }>("public/openapi.json");
-    const postmanText = JSON.stringify(readJson("public/postman/pharos-api.postman_collection.json"));
-    for (const path of ["/api/donor-key-claims", "/api/key-pickup/redeem", "/api/feedback", "/api/api-keys", "/api/stablecoin-detail-snapshot-inputs"]) {
-      expect(catalogPaths, path).not.toContain(path);
-      expect(Object.keys(openApi.paths ?? {}), path).not.toContain(path);
-      expect(postmanText, path).not.toContain(path);
+  it("pins every positional suffix-numbered SharedComponents.$def to its property-name signature", () => {
+    const sharedDefs = (docSchemas.SharedComponents as { $defs: Record<string, unknown> }).$defs;
+    const dictDefs = new Set(Object.keys(SHARED_DEF_FIELD_DESCRIPTIONS));
+    for (const k of Object.keys(SCHEMA_PATH_DESCRIPTIONS)) { const m = k.match(/^SharedComponents\.\$defs\.([^.]+)\./); if (m) dictDefs.add(m[1]); }
+    const positional = [...dictDefs].filter((d) => /_\d+$/.test(d)).sort();
+    expect(Object.keys(POSITIONAL_SHARED_DEF_SIGNATURES).sort()).toEqual(positional);
+    const liveSigs = new Map(Object.entries(sharedDefs).map(([n, def]) => [n, collectDefPropertySignature(def).join(",")]));
+    for (const d of positional) {
+      const exp = POSITIONAL_SHARED_DEF_SIGNATURES[d].join(","), act = liveSigs.get(d);
+      const cand = [...liveSigs.entries()].filter(([, s]) => s === exp).map(([n]) => n);
+      expect(act, `${d} shifted; expected [${exp}], got [${act}]; remap: ${cand.join(", ") || "none"}`).toBe(exp);
     }
   });
 
-  it("documents MCP and badge methods while keeping Postman GET-only", () => {
-    const openApi = readJson<{ paths?: Record<string, Record<string, unknown>> }>("public/openapi.json");
-    const postman = readJson<{ item?: Array<{ item?: Array<{ request?: { method?: string } }> }> }>("public/postman/pharos-api.postman_collection.json");
-    expect(Object.keys(openApi.paths!["/api/mcp"])).toEqual(["post"]);
-    expect(Object.keys(openApi.paths!["/api/badge/{id}.svg"])).toEqual(["get", "head"]);
-    expect(doc.paths["/api/depeg-events"].get.responses).toHaveProperty("409");
-    expect(doc.paths["/api/stablecoin/{stablecoinId}"].get.responses).toMatchObject({ 200: { headers: { ETag: expect.anything() } }, 304: {}, 404: {} });
-    expect(new Set(postman.item?.flatMap((f) => f.item?.map((i) => i.request?.method) ?? []) ?? [])).toEqual(new Set(["GET"]));
-  });
-
-  it("resolves every Postman variable from the collection plus environment, including snapshotDate", () => {
-    const col = readJson<{ variable: { key: string; value: string }[] }>("public/postman/pharos-api.postman_collection.json");
-    const env = readJson<{ values: { key: string; value: string; enabled: boolean }[] }>("public/postman/pharos-api.postman_environment.json");
-    const fromCol = col.variable.find((e) => e.key === "snapshotDate"), fromEnv = env.values.find((e) => e.key === "snapshotDate");
-    expect(fromCol?.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect([fromEnv?.value, env.values.every((e) => e.enabled)]).toEqual([fromCol?.value, true]);
-    const declared = new Set([...col.variable.map((e) => e.key), ...env.values.map((e) => e.key)]);
-    expect(declared.has("apiKey")).toBe(true);
-    const referenced = new Set([...JSON.stringify(col.variable.length ? { ...col, variable: undefined } : col).matchAll(/\{\{([A-Za-z0-9_]+)\}\}/g)].map((m) => m[1]));
-    expect(referenced.has("snapshotDate")).toBe(true);
-    for (const name of referenced) expect(declared.has(name), name).toBe(true);
-    const text = JSON.stringify(col);
-    for (const frag of ["/api/snapshots/{{snapshotDate}}.json", "/api/snapshot/{{snapshotDate}}/stablecoin/{{stablecoinId}}", "/api/snapshots/index (API key required)"]) expect(text).toContain(frag);
+  it("eliminates all declared-vs-sent OpenAPI header drift across all 49 operations", () => {
+    type Op = { security?: unknown[]; responses: Record<string, { headers?: Record<string, unknown> }> };
+    expect(doc.components.headers["X-RateLimit-Limit"]).toMatchObject({ schema: { type: "integer", minimum: 1 } });
+    const hKeys = (op: Op, s: string) => Object.keys(op.responses[s]?.headers ?? {});
+    const allOps = Object.entries(doc.paths).flatMap(([path, item]) => Object.entries(item as Record<string, Op>).map(([method, op]) => ({ path, method, op })));
+    const keyless = allOps.filter(({ op }) => Array.isArray(op.security) && op.security.length === 0);
+    const keyed = allOps.filter(({ op }) => !(Array.isArray(op.security) && op.security.length === 0));
+    expect([allOps.length, keyless.length, keyed.length]).toEqual([49, 6, 43]);
+    for (const { path, method, op } of keyed) for (const s of ["200", "304", "403", "429"]) if (op.responses[s]) expect(hKeys(op, s), `${method} ${path} ${s}`).toContain("X-RateLimit-Limit");
+    for (const { path, method, op } of keyless) for (const s of Object.keys(op.responses)) expect(hKeys(op, s), `${method} ${path} ${s}`).not.toContain("X-RateLimit-Limit");
+    const over = ["X-Data-Updated-At", "X-Data-Age", "X-Data-Freshness", "X-Data-Freshness-Budget", "X-Data-Freshness-Reason", "Warning"];
+    for (const p of ["/api/health", "/api/resolve", "/api/public-status-history", "/api/digest-snapshot", "/api/snapshots/index", "/api/snapshots/{date}.json", "/api/snapshot/{date}/stablecoin/{stablecoinId}", "/api/dependency-scenarios/v1"])
+      for (const h of over) expect(hKeys(doc.paths[p].get as Op, "200"), `${p} ${h}`).not.toContain(h);
+    for (const p of ["/api/safety-grades", "/api/report-cards/v9", "/api/report-cards/v9-detail", "/api/dependency-graph/v1"])
+      expect(hKeys(doc.paths[p].get as Op, "200"), p).toEqual(expect.arrayContaining(["X-Safety-Score-Status", "X-Safety-Score-Generation", "X-Safety-Score-Freshness-Budget"]));
+    const rc200 = hKeys(doc.paths["/api/risk-check"].get as Op, "200");
+    expect(rc200).toEqual(expect.arrayContaining(["X-Safety-Score-Status", "X-Safety-Score-Generation"]));
+    expect(rc200).not.toContain("X-Safety-Score-Freshness-Budget");
+    for (const m of ["get", "head"] as const) expect(hKeys(doc.paths["/api/badge/{id}.svg"][m] as Op, "200")).toEqual(expect.arrayContaining(["Cache-Control", "ETag", "X-Data-Updated-At", "X-Data-Freshness-Budget", "X-Safety-Score-Status", "X-Safety-Score-Generation", "X-Badge-Reason", "Retry-After"]));
+    expect(hKeys(doc.paths["/api/dependency-scenarios/v1"].get as Op, "200")).toEqual(expect.arrayContaining(["X-Dependency-Scenario-Storage-Format", "X-Worker-Version"]));
+    for (const p of ["/api/snapshots/{date}.json", "/api/snapshot/{date}/stablecoin/{stablecoinId}"]) expect(hKeys(doc.paths[p].get as Op, "503"), p).toContain("X-Snapshot-Archive-Reason");
   });
 });

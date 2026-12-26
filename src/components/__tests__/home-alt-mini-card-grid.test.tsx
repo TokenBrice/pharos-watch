@@ -2,12 +2,11 @@
 
 import { installMatchMediaMock, renderWithQueryClient } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeAltMiniCardGrid } from "@/components/homepage/home-alt-mini-card-grid";
 import { DailyDigestCard } from "@/components/home-alt-mini-cards/daily-digest-card";
-import { makeStablecoin as makeStablecoinFixture } from "@shared/test-utils/stablecoin";
-import { FX_REOPEN_QUOTE_AT, makeFxCurrentPeg } from "@shared/test-utils/boundary-contract-vectors.test-support";
+import type { HomepageSnapshot } from "@shared/types/homepage";
 
 vi.mock("@/components/home-alt-mini-cards/active-depegs-card", () => ({ ActiveDepegsCard: () => <div data-testid="active-depegs-card" /> }));
 vi.mock("@/components/home-alt-mini-cards/mint-burn-card", () => ({ MintBurnCard: () => <div data-testid="mint-burn-card" /> }));
@@ -20,19 +19,17 @@ vi.mock("@/components/home-alt-mini-cards/supply-moves-card", async (importOrigi
 }));
 vi.mock("@/lib/fonts/digest", () => ({ digestDisplay: { className: "digest-font" } }));
 
-const hookState = vi.hoisted(() => ({
-  peg: { data: undefined as unknown, isLoading: false, error: null as Error | null },
-  stablecoins: { data: undefined as unknown, isLoading: false, error: null as Error | null, dataUpdatedAt: 0, meta: undefined as { updatedAt?: number } | undefined },
-  blacklistSummary: { data: undefined as unknown, isLoading: false, error: null as Error | null },
+const snapshotState = vi.hoisted(() => ({
+  data: undefined as Partial<HomepageSnapshot> | undefined,
+  isLoading: false,
+  error: null as Error | null,
+  dataUpdatedAt: 0,
+  refetch: vi.fn(async () => ({})),
 }));
 vi.mock("@/hooks/api-hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/api-hooks")>()),
-  usePegSummary: () => hookState.peg,
-  useStabilityIndex: () => ({ data: undefined, isLoading: false, error: null, dataUpdatedAt: 0 }),
+  useHomepageSnapshot: () => snapshotState,
 }));
-vi.mock("@/hooks/use-mint-burn-flows", () => ({ useMintBurnFlows: () => ({ data: undefined, isLoading: false, error: null }) }));
-vi.mock("@/hooks/use-blacklist-events", () => ({ useBlacklistSummary: () => hookState.blacklistSummary }));
-vi.mock("@/hooks/use-stablecoins", () => ({ useStablecoins: () => hookState.stablecoins }));
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 const clients: QueryClient[] = [];
@@ -48,22 +45,17 @@ function renderWithClient(ui: React.ReactElement) {
   return view;
 }
 
-function makeMovedCoin(id: string, symbol: string, currentSupply: number, previousWeekSupply: number) {
-  const nowSec = Math.floor(Date.parse("2026-10-10T12:00:00Z") / 1000);
-  return {
-    ...makeStablecoinFixture({ id, name: symbol, symbol, pegType: "USD", priceConfidence: "high", circulating: { peggedUSD: currentSupply }, circulatingPrevWeek: { peggedUSD: previousWeekSupply }, circulatingNative: currentSupply, supplyObservedAt: nowSec }),
-    supplyChangeBaselines: { week: { observedAt: nowSec - 7 * 86_400, circulatingUsd: previousWeekSupply, circulatingNative: previousWeekSupply } },
-  };
-}
-
-beforeEach(() => {
-  installMatchMediaMock(false);
+const freshMeta = { updatedAt: 1_700_000_000, assessedAt: 1_700_000_000, ageSeconds: 0, freshBudgetSec: 1800, degradedBudgetSec: 7200, status: "fresh" as const, source: "test", reason: null, warning: null };
+const unkMeta = { ...freshMeta, updatedAt: null, ageSeconds: null, status: "unknown" as const, reason: "unavailable" };
+const makePulseSnapshot = (pulse: Partial<NonNullable<HomepageSnapshot["pulse"]>>): Partial<HomepageSnapshot> => ({
+  psi: { data: { score: 92, band: "BEDROCK", computedAt: 1_700_000_000 }, meta: freshMeta },
+  incidents: { data: pulse.activeDepegs ? { activeDepegCount: pulse.activeDepegs.activeCount } : null, meta: freshMeta },
+  pulse: { activeDepegs: null, pegHealth: null, mintBurn: { data: null, meta: unkMeta }, supplyMoves: null, freezable: { freezableShare: null, coverage: "unavailable", freezeCount24h: null, blacklistMeta: unkMeta }, ...pulse },
 });
 
+beforeEach(() => { installMatchMediaMock(false); });
 afterEach(() => {
-  hookState.peg = { data: undefined, isLoading: false, error: null };
-  hookState.stablecoins = { data: undefined, isLoading: false, error: null, dataUpdatedAt: 0, meta: undefined };
-  hookState.blacklistSummary = { data: undefined, isLoading: false, error: null };
+  Object.assign(snapshotState, { data: undefined, isLoading: false, error: null, dataUpdatedAt: 0 });
   cleanup();
   for (const client of clients.splice(0)) client.clear();
   vi.restoreAllMocks();
@@ -92,80 +84,72 @@ describe("HomeAltMiniCardGrid locked layout (Q6/Q7)", () => {
     expect(tiles).toHaveLength(6);
     expect(screen.queryByTestId("desktop-pulse-bento")).toBeNull();
     for (const text of ["Active depegs", "Peg health", "Stability Index", "Mint / Burn", "Biggest move (7d)", "Freezable supply", "Updating"]) expect(mobile.textContent).toContain(text);
-    expect(tiles[4]!.textContent).toContain("—");
-    expect(tiles[5]!.textContent).toContain("—");
+    expect([tiles[4]!.textContent, tiles[5]!.textContent].every((t) => t?.includes("—"))).toBe(true);
     expect(tiles[5]!.textContent).not.toMatch(/0 freezes/);
   });
 
   it("renders populated Biggest move (7d) and Freezable supply mobile tiles with authoritative counts and singular/plural wording", () => {
-    const nowSec = Math.floor(Date.parse("2026-10-10T12:00:00Z") / 1000);
-    hookState.stablecoins = {
-      data: { peggedAssets: [makeMovedCoin("usdt-tether", "USDT", 55e6, 50e6), makeMovedCoin("usdc-circle", "USDC", 45e6, 40e6), makeMovedCoin("dai-makerdao", "DAI", 33e6, 30e6), makeMovedCoin("usds-sky", "USDS", 22e6, 20e6), makeMovedCoin("pyusd-paypal", "PYUSD", 21e6, 20e6), makeMovedCoin("fdusd-first-digital", "FDUSD", 10e6, 25e6)] },
-      isLoading: false, error: null, dataUpdatedAt: nowSec * 1000, meta: { updatedAt: nowSec },
-    };
-    hookState.blacklistSummary = { data: { stats: { recentFreezeCount24h: 1 } }, isLoading: false, error: null };
+    const link = (name: RegExp) => within(screen.getByTestId("mobile-pulse-kpi-grid")).getByRole("link", { name });
+    snapshotState.data = makePulseSnapshot({
+      supplyMoves: { evaluated: true, upCount: 5, downCount: 1, peak: { symbol: "FDUSD", pctChange: -60 } },
+      freezable: { freezableShare: 82.4, coverage: "complete", freezeCount24h: 1, blacklistMeta: freshMeta },
+    });
     const first = renderWithClient(<HomeAltMiniCardGrid />);
-    const mobile = screen.getByTestId("mobile-pulse-kpi-grid");
-    const supplyTile = within(mobile).getByRole("link", { name: /Biggest move \(7d\)/ });
-    expect(supplyTile.getAttribute("href")).toBe("/flows/");
-    expect(supplyTile.textContent).toContain("-60.0%");
-    expect(supplyTile.textContent).toContain("FDUSD · 5↑ 1↓");
-    const freezeTile = within(mobile).getByRole("link", { name: /Freezable supply/ });
-    expect(freezeTile.getAttribute("href")).toBe("/freezewatch/");
-    expect(freezeTile.textContent).toContain("%");
-    expect(freezeTile.textContent).toContain("1 freeze 24h");
+    expect([link(/Biggest move/).getAttribute("href"), link(/Biggest move/).textContent]).toEqual(["/flows/", expect.stringMatching(/-60\.0%.*FDUSD · 5↑ 1↓/)]);
+    expect([link(/Freezable/).getAttribute("href"), link(/Freezable/).textContent]).toEqual(["/freezewatch/", expect.stringMatching(/82%.*1 freeze 24h/)]);
     first.unmount();
-
-    hookState.blacklistSummary = { data: { stats: { recentFreezeCount24h: 24 } }, isLoading: false, error: null };
+    snapshotState.data = makePulseSnapshot({ freezable: { freezableShare: 82.4, coverage: "complete", freezeCount24h: 24, blacklistMeta: freshMeta } });
     const second = renderWithClient(<HomeAltMiniCardGrid />);
-    expect(within(screen.getByTestId("mobile-pulse-kpi-grid")).getByRole("link", { name: /Freezable supply/ }).textContent).toContain("24 freezes 24h");
+    expect(link(/Freezable/).textContent).toContain("24 freezes 24h");
     second.unmount();
-
-    hookState.blacklistSummary = { data: undefined, isLoading: false, error: new Error("503") };
+    snapshotState.data = makePulseSnapshot({ freezable: { freezableShare: 82.4, coverage: "partial", freezeCount24h: null, blacklistMeta: unkMeta } });
     renderWithClient(<HomeAltMiniCardGrid />);
-    const fallbackFreezeTile = within(screen.getByTestId("mobile-pulse-kpi-grid")).getByRole("link", { name: /Freezable supply/ });
-    expect(fallbackFreezeTile.textContent).not.toMatch(/0 freezes/);
-    expect(fallbackFreezeTile.textContent).toMatch(/Observed supply|Tracked supply/);
+    expect(link(/Freezable/).textContent).not.toMatch(/0 freezes/);
+    expect(link(/Freezable/).textContent).toMatch(/Observed supply|Tracked supply/);
   });
 
   it("distinguishes evaluated zero supply moves from withheld baselines on mobile", () => {
-    const nowSec = Math.floor(Date.parse("2026-10-10T12:00:00Z") / 1000);
-    hookState.stablecoins = { data: { peggedAssets: [makeMovedCoin("usdc-circle", "USDC", 20e6, 20e6)] }, isLoading: false, error: null, dataUpdatedAt: nowSec * 1000, meta: { updatedAt: nowSec } };
+    const moveTile = () => within(screen.getByTestId("mobile-pulse-kpi-grid")).getByRole("link", { name: /Biggest move/ }).textContent;
+    snapshotState.data = makePulseSnapshot({ supplyMoves: { evaluated: true, upCount: 0, downCount: 0, peak: null } });
     const flat = renderWithClient(<HomeAltMiniCardGrid />);
-    const flatTile = within(screen.getByTestId("mobile-pulse-kpi-grid")).getByRole("link", { name: /Biggest move \(7d\)/ });
-    expect(flatTile.textContent).toContain("0%");
-    expect(flatTile.textContent).toContain("No 7d moves");
+    expect(moveTile()).toMatch(/0%.*No 7d moves/);
     flat.unmount();
-
-    const withheld = makeMovedCoin("usdc-circle", "USDC", 20e6, 15e6);
-    Object.assign(withheld, { supplyChangeBaselines: {} });
-    hookState.stablecoins = { data: { peggedAssets: [withheld] }, isLoading: false, error: null, dataUpdatedAt: nowSec * 1000, meta: { updatedAt: nowSec } };
+    snapshotState.data = makePulseSnapshot({ supplyMoves: { evaluated: false, upCount: 0, downCount: 0, peak: null } });
     renderWithClient(<HomeAltMiniCardGrid />);
-    const unavailableTile = within(screen.getByTestId("mobile-pulse-kpi-grid")).getByRole("link", { name: /Biggest move \(7d\)/ });
-    expect(unavailableTile.textContent).toContain("—");
-    expect(unavailableTile.textContent).toContain("Updating");
+    expect(moveTile()).toMatch(/—.*Updating/);
   });
 
-  it("ranks -50.4 bps ahead of near-par Tier 0 and splits >30d on mobile", () => {
-    const D = 86_400, now = 1_700_000_000 + 90 * D;
-    const c = (id: string, symbol: string, bps: number) => ({ id, symbol, pegCurrency: "USD", activeDepeg: true, currentDeviationBps: bps });
-    const s = (eventId: number, d: number) => ({ eventId, startedAt: now - d * D, escalatedAt: null, coverage: null });
-    const tile = () => within(screen.getByTestId("mobile-pulse-kpi-grid")).getByRole("link", { name: /Active depegs/ }).textContent;
-    const set = (coins: unknown[], openIncidents: Record<string, unknown>) => {
-      hookState.peg = { data: { coins, summary: { activeDepegCount: coins.length, coinsAtPeg: 0, totalTracked: coins.length, medianDeviationBps: 50 }, openIncidents, openIncidentsAsOfSec: now }, isLoading: false, error: null };
-    };
-    hookState.stablecoins = { data: { peggedAssets: [makeMovedCoin("usdc-circle", "USDC", 500e6, 500e6), makeMovedCoin("usdt-tether", "USDT", 10e6, 10e6), makeMovedCoin("dai-makerdao", "DAI", 900e6, 900e6)] }, isLoading: false, error: null, dataUpdatedAt: now * 1000, meta: { updatedAt: now } };
-    set([c("usdc-circle", "USDC", -10), c("usdt-tether", "USDT", -50.4), c("dai-makerdao", "DAI", -2500)], { "usdc-circle": s(1, 2), "usdt-tether": s(2, 3), "dai-makerdao": s(3, 60) });
+  it("renders split >30d, reference notes, partial flow subtotals, and withholds expired FX/horizon pulse fields on mobile", () => {
+    const tile = (name: RegExp) => within(screen.getByTestId("mobile-pulse-kpi-grid")).getByRole("link", { name }).textContent;
+    snapshotState.data = makePulseSnapshot({
+      activeDepegs: { activeCount: 3, hasLongRunning: true, recentCount: 2, hasOpenIncidents: true, lead: { symbol: "USDT", pegCurrency: "USD", bps: -50.4, referenceNote: null, evidence: "unconfirmed", isLongRunning: false } },
+      mintBurn: { data: { band: "MINTING", netFlow24hUsd: null, netFlow24hSubtotal: { valueUsd: 5_000_000, included: 3, total: 4 }, has24hActivity: true }, meta: freshMeta },
+    });
     const v = renderWithClient(<HomeAltMiniCardGrid />);
-    expect(tile()).toMatch(/3· 2 recent.*USDT ↓50 bps.*Recovery unconfirmed/);
-    set([c("dai-makerdao", "DAI", -2500)], { "dai-makerdao": s(3, 60) });
+    expect(tile(/Active depegs/)).toMatch(/3· 2 recent.*USDT ↓50 bps.*Recovery unconfirmed/);
+    expect(tile(/Mint \/ Burn/)).toContain("+$5.0M (3/4)");
+    snapshotState.data = makePulseSnapshot({
+      activeDepegs: { activeCount: 1, hasLongRunning: true, recentCount: 0, hasOpenIncidents: true, lead: { symbol: "DAI", pegCurrency: "USD", bps: -2500, referenceNote: null, evidence: "unconfirmed", isLongRunning: true } },
+      mintBurn: { data: { band: "NEUTRAL", netFlow24hUsd: null, netFlow24hSubtotal: null, has24hActivity: null }, meta: freshMeta },
+    });
     v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>);
-    expect(tile()).toMatch(/1· all >30d.*>30d · DAI ↓2500 bps.*Recovery unconfirmed/);
-    const tFx = FX_REOPEN_QUOTE_AT + 7_141;
-    hookState.peg = { data: { coins: [{ id: "eurc-circle", symbol: "EURC", pegCurrency: "EUR", activeDepeg: true, priceObservedAt: FX_REOPEN_QUOTE_AT, ...makeFxCurrentPeg("admitted", 25, FX_REOPEN_QUOTE_AT) }], summary: { activeDepegCount: 1, coinsAtPeg: 0, totalTracked: 1, medianDeviationBps: 25 }, openIncidents: { "eurc-circle": { eventId: 9, startedAt: tFx - 2 * D, escalatedAt: null, coverage: null } }, openIncidentsAsOfSec: tFx }, isLoading: false, error: null };
+    expect(tile(/Active depegs/)).toMatch(/1· all >30d.*>30d · DAI ↓2500 bps.*Recovery unconfirmed/);
+    expect(tile(/Mint \/ Burn/)).toContain("Activity unavailable");
+    snapshotState.data = makePulseSnapshot({ activeDepegs: { activeCount: 1, hasLongRunning: false, recentCount: 1, hasOpenIncidents: true, lead: { symbol: "EURC", pegCurrency: "EUR", bps: null, referenceNote: "Reference not yet updated", evidence: "unconfirmed", isLongRunning: false } } });
     v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>);
-    expect(tile()).toContain("Reference not yet updated");
-    expect(tile()).not.toContain("Near par");
+    expect(tile(/Active depegs/)).toContain("Reference not yet updated");
+    expect(tile(/Active depegs/)).not.toContain("Near par");
+    vi.useFakeTimers(); vi.setSystemTime(2_000_000); snapshotState.refetch.mockClear();
+    snapshotState.data = makePulseSnapshot({ observedAtSec: 1999, nextExpiryAtMs: 2_000_000, activeDepegs: { activeCount: 1, hasLongRunning: false, recentCount: 1, hasOpenIncidents: true, lead: { symbol: "EURC", pegCurrency: "EUR", bps: -120, referenceNote: null, evidence: "outside", isLongRunning: false, referenceExpiryAtMs: 2_000_000 } } });
+    v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>);
+    act(() => { vi.advanceTimersByTime(0); });
+    expect([tile(/Active depegs/)?.includes("Reference not yet updated"), tile(/Active depegs/)?.includes("120 bps"), snapshotState.refetch.mock.calls.length]).toEqual([true, false, 1]);
+    const pegHealth = { coinsAtPeg: 77, totalTracked: 88, medianDeviationBps: 9, buckets: { healthy: 1, mild: 0, moderate: 0, severe: 0 }, referenceExpiryAtMs: 2_005_000 };
+    const show = (observedAtSec: number, expiry: number | null) => { snapshotState.data = makePulseSnapshot({ observedAtSec, nextExpiryAtMs: 2_000_000, pegHealth: { ...pegHealth, referenceExpiryAtMs: expiry } }); v.rerender(<QueryClientProvider client={v.client}><HomeAltMiniCardGrid /></QueryClientProvider>); return tile(/Peg health/); };
+    expect(show(1999, 2_005_000)).toMatch(/77\/88.*9 bps/);
+    act(() => { vi.advanceTimersByTime(5_000); });
+    expect([tile(/Peg health/), show(1999, 3_000_000), show(1999, null), show(2005, 3_000_000)]).toEqual(["Peg health—Updating", "Peg health—Updating", "Peg health—Updating", expect.stringContaining("77/88")]);
+    vi.useRealTimers();
   });
 });
 

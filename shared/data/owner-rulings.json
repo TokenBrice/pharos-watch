@@ -259,6 +259,253 @@
         "data/failure-scenarios.json"
       ],
       "origin": "#2815"
+    },
+    {
+      "id": "DEC-20261225-4",
+      "date": "2026-12-25",
+      "domain": "scores",
+      "question": "How long may the Safety Score of XAUT use the token figures that Tether publishes?",
+      "decision": "Seven days instead of 48 hours. XAUT goes from 73 B back to about 80 A-.",
+      "bindsTo": [
+        "worker/src/lib/safety-score-v9/xaut-supply-attribution-contract.ts"
+      ],
+      "origin": "#2813"
+    },
+    {
+      "id": "DEC-20261225-5",
+      "date": "2026-12-25",
+      "domain": "platform-review",
+      "question": "Does the owner approve the recommended defaults across the 24 items (D1 to D24) in the December 25, 2026 Operator Decision Pack?",
+      "decision": "Approve the recommended defaults (Option A) for all 24 decisions D1 to D24. Consolidated Operator PR 3 delivers: FDIC final rule 91 FR 82356 and reporting notice 91 FR 82453 in GENIUS regime state (D1); Anzens USDA updated to official-application-pending before the December 28 seal (D3); drifted cUSD failure scenario withdrawn to draft (D4); 99.6%-drained NUSD Curve pool removed (D13); self-referential collateral deduction on OUSD's Curve AMO OUSD slice (D7); 46 verified Path-A depeg replay suppressions (D9); 49 day-exact cemetery upgrades, MUST peakMcap fix, VAI recovery note, and 15 frozen coin wind-down metadata upgrades (D12); Chainlink EUR/GBP/XAU/XAG migrated to Polygon with Multicall3 batching (D15); Safety Score monotonicity ceilings (3a/3b/3c) and DEX route-set hold I2/I5 guards (D18); explicit unavailable state on failed coin-detail D1 history reads (D19); Yield v8.76 combining native-vault priority and Pendle/Beefy delivery-time scoring (D6), cgUSD quarantine, hbUSDT accrual-ended, USD_EFFR curve/spread alignment (D20), linked-variant child safety caps with Option 2 arbitration, 7 bypass closures, yBOLD Option A2b and deposit-only opportunity risk (D21), venue-risk registry batch and holds (D22), and yield semantics, disclosures and slow-NAV freshness prep (D23). Remaining scheduled December 2026 and January 2027 items follow their sequenced release windows under this ruling.",
+      "bindsTo": [
+        "data/failure-scenarios.json",
+        "docs/process/report-cards-appendix.md",
+        "docs/process/worker-infrastructure-appendix.md",
+        "docs/yield-intelligence.md",
+        "shared/data/dead-stablecoins.json",
+        "shared/data/depegs/backfill-replay-suppressions.ts",
+        "shared/data/methodology-changelogs/yield-methodology/v8.json",
+        "shared/data/stablecoins/coins/ousd-origin-protocol.json",
+        "shared/data/stablecoins/domains/compliance/usda-anzens.json",
+        "shared/lib/compliance-regime-state.ts",
+        "shared/lib/curve-pool-configs.ts",
+        "shared/lib/safety-score-v9/evaluate-asset.ts",
+        "shared/lib/yield-opportunity-risk.ts",
+        "shared/lib/yield-source-cadence.ts",
+        "shared/lib/yield-source-risk-registry.ts",
+        "worker/src/api/stablecoin-detail/shared.ts",
+        "worker/src/cron/dex-liquidity/persistence.ts",
+        "worker/src/cron/reserve-adapters/origin-vault-balances.ts",
+        "worker/src/lib/chainlink-feeds.ts",
+        "worker/src/lib/yield-config/yield-benchmark-dependencies.ts",
+        "worker/src/lib/yield-config/yield-config-rate-sources.ts"
+      ],
+      "origin": "December 25, 2026 Operator Decision Pack (D1-D24)"
+    },
+    {
+      "id": "DEC-20261225-6",
+      "date": "2026-12-25",
+      "domain": "platform-review",
+      "question": "How are the 10 decisions (D1 to D10) in the Swarm #2 Operator Decision Pack settled?",
+      "decision": "Approve D1 through D10 with an Operator override to Option B on D5. D1 to D3: approve the lifecycle, MiCA, and pre-launch update batch. D4: approve PR #2842 UI launch. D5 (Operator override to Option B): enable single-custodian concentration scoring (scoreReserveCustodianConcentration: true) in Safety Score v10.75, yielding 0 grade flips across the 365-coin replay (DGLD 58 to 56 C, FDUSD 64 to 63 C+, FIDD Backing 89.84 to 85.14 with overall 84 A unchanged) plus 15 shared reserve-custodian and 66 shared oracle-feed Dependency Map groups. D6: approve 13 reviewed failure scenario dossiers (eurc-circle, rlusd-ripple, usdg-paxos, usd0-usual, bold-liquity, dai-makerdao, susds-sky, frxusd-frax, susde-ethena, usdtb-ethena, paxg-paxos, xaut-tether, usdf-falcon) and hold tusd-trueusd in draft. D7: approve FreezeWatch v4.73 multichain expansion, event-time USD valuation, 3-shard schedule, and automatic 200-row/run historical USD valuation backfill. D8: approve Mint/Burn Flow v6.57 adding 12 verified Ethereum bridge-detection rails. D9: approve the public /api/ documentation page copy refresh advertising the live 24 MCP tools, exempt URN dataset resources, and 100% documented OpenAPI 3.1 specification. D10: approve the Q1 2027 non-EVM Phase 1-2 roadmap with conditional Sui integration after #2752.",
+      "alternativesConsidered": [
+        "Keep scoreReserveCustodianConcentration disabled (Option A diagnostic-only B-2 default) on D5"
+      ],
+      "bindsTo": [
+        "data/failure-scenarios.json",
+        "docs/api-page.md",
+        "docs/report-cards.md",
+        "shared/data/methodology-changelogs/blacklist-tracker/v4.json",
+        "shared/data/methodology-changelogs/mint-burn-flow/v6.json",
+        "shared/data/methodology-changelogs/safety-score/v10.json",
+        "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
+        "src/app/api/api-landing-sections.tsx",
+        "src/app/api/api-offer-cards.tsx",
+        "src/app/api/api-preview-tabs.tsx",
+        "src/app/api/api-reference-panel.tsx",
+        "src/app/api/terms/page.tsx",
+        "worker/src/api/mcp-projections.ts"
+      ],
+      "origin": "Swarm #2 Operator Decision Pack (D1-D10)"
+    },
+    {
+      "id": "DEC-20261225-7",
+      "date": "2026-12-25",
+      "domain": "platform-review",
+      "question": "How are the Operator Decision Packs across Swarms #3, #4, and #5 settled?",
+      "decision": "Approve all recommended Option A and A1 defaults across Swarms #3, #4, and #5. Swarm #3: S3-D1 approves 19 mint-assurance withdrawals and the explicit-unknown reconciliation preservation rule; S3-D2 approves 32 CDP ratio refreshes, 2 benign monotonicity waivers (bnbUSD and USDQ), and dEURO 1.175 with the 1.085 sale-value note; S3-D3 approves live Exit-50 observers for USDXL, nUSD, and USDN; S3-D4 approves D11 blind-open PegScore and 24h sustained onset (v6.63); S3-D5 conditionally approves Pricing v7.73 carved out to #2856 for the Monday December 28 weekday gate; S3-D6 approves look-through par valuation and XUSD hold; S3-D7 approves NECT, NXUSD, CHFm, and USDX CDP overlay rulings; S3-D8 approves the 12 borderline Mint Authority coin rulings; S3-D9 approves dUSD Dialectic undisclosed-factor rows and 5 Ripio wFIAT offchain-issuer route retirements. Swarm #3 approved grade flips: GLDT 62 C+ to 58 C, AUDM 75 B+ to 72 B, GBPe 55 C to 52 C-, USX 66 B- to 64 C+, wPEN 43 D to 36 F (same-grade score moves: dUSD 44 D to 43 D, XAUm 54 C- to 51 C-, CADC 53 to 50, EURe 53 to 50, USDM 48 to 45, A7A5 46 to 44). Swarm #4: S4-D1 approves Liquidity v7.72; S4-D2 approves boundary-accurate Safety Grade history wording with Tape unchanged; S4-D3 approves 169 DEX TVL spike dispositions and 90d markers; S4-D4 approves Option A Tier A+B 3,907 pre-2026-07-10 daily yield backfill; S4-D5 approves Mint/Burn Wave 2 Tier 1 v6.58 (10 legs, USYC BSC excluded) and authorizes the #2855 Ethereum counterpart PR. Swarm #5: S5-D1 approves Cemetery 2027 pannable map (#2311); S5-D2 clears regional edge HTML caching and static CSP after Cloudflare JSD enable_js: false; S5-D3 approves /learn/ hub restoration; S5-D4 approves 9 research pieces; S5-D5 approves 384 AI summaries; S5-D6 approves 114 annotations; S5-D7 approves DisclosurePanel and deduplicated profile layout.",
+      "bindsTo": [
+        "data/ai-summaries.json",
+        "docs/cemetery-and-compare.md",
+        "docs/depeg-detection.md",
+        "docs/deployment-process.md",
+        "docs/dex-liquidity.md",
+        "docs/learn-page.md",
+        "docs/mint-burn-flows.md",
+        "docs/process/blacklist-sync-architecture.md",
+        "docs/process/report-cards-appendix.md",
+        "docs/report-cards.md",
+        "docs/stablecoin-detail-page.md",
+        "docs/yield-intelligence.md",
+        "scripts/lib/safety-score-v9-mint-assurance-guard.ts",
+        "shared/data/coverage-dispositions/redemption-coverage-dispositions.ts",
+        "shared/data/dead-stablecoins.json",
+        "shared/data/methodology-changelogs/depeg-dews/v6.json",
+        "shared/data/methodology-changelogs/liquidity-score/v7.json",
+        "shared/data/methodology-changelogs/mint-burn-flow/v6.json",
+        "shared/data/safety-score-v9/evidence-gap-classifications/dusd-dialectic.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/bnbusd-sigma-money.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/chfm-mento.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/deuro-deuro.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/nect-beraborrow.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/nxusd-nereus.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/usdq-quill.json",
+        "shared/data/safety-score-v9/mechanism-review-overlays/usdx-kava.json",
+        "shared/lib/redemption-backstop-configs/offchain-issuer/base-batches.ts",
+        "worker/src/cron/sync-blacklist.ts"
+      ],
+      "origin": "Swarms #3, #4, and #5 Operator Decision Packs (2026-12-25)"
+    },
+    {
+      "id": "DEC-20261226-1",
+      "date": "2026-12-26",
+      "domain": "mint-burn-flows",
+      "question": "Does the owner approve Issue #2855 / PR #2857 (Mint/Burn Flow v6.59 Ethereum counterpart bridge matchers) and an authorized Dwellir 90-day scan-proof backfill for the five updated Ethereum configurations?",
+      "decision": "Approve Issue #2855 / PR #2857 shipping Mint/Burn Flow v6.59: receipt-bound Ethereum counterpart bridge matchers for USDC (Circle Gateway alongside CCTP v1/v2), USDG (Paxos PATH and LayerZero OFT), PYUSD (Paxos PATH and LayerZero OFT), and BUIDL plus BUIDL-I (Securitize Wormhole). Authorize a Dwellir 90-day scan-proof backfill for those five updated Ethereum configurations to restore 30-day and 90-day net-flow continuity without waiting roughly 3 weeks and 12 weeks for new-fingerprint coverage to accrue.",
+      "bindsTo": [
+        "docs/mint-burn-flows.md",
+        "shared/data/methodology-changelogs/mint-burn-flow/v6.json",
+        "shared/lib/methodology-versions/constants.ts",
+        "src/app/methodology/sections/core/mint-burn-flow-section.tsx",
+        "worker/src/lib/mint-burn-bridge-classifier-protocols.ts",
+        "worker/src/lib/mint-burn-contracts-data.ts"
+      ],
+      "origin": "#2855, PR #2857"
+    },
+    {
+      "id": "DEC-20261226-2",
+      "date": "2026-12-26",
+      "domain": "entities-ui",
+      "question": "How should the /entities/ directory, entity detail hubs, regulatory perimeter taxonomy, and global navigation discoverability be redesigned and released?",
+      "decision": "Approve the Issuers & Custodians redesign (keeping /entities/ URL stable) with Vault icon in Risk nav, footer placement beside Compliance, bidirectional See-Also links (/compliance/, /dependency-map/, /portfolio/), and command palette entity search without altering top quick rail, mobile bottom nav, or homepage default shortcuts. Default directory to Counterparties (Protocols and All in segmented switch), hide 20 zero-exposure registry-only entities behind opt-in includeEmpty toggle, sort by live ADR-28 Exposed coin supply descending (nulls last), and add the stacked Bulkhead Plan hero scoped to verified shared direct custody (51 of 62). Neutralize all regulatory perimeter badge tones, split the 118-entity other-regulated catch-all into sharper perimeters, surface non-custody indirect/look-through references on entity hubs with primary-function section ordering and date-only provenance (deferring new reserve-obligor bindings), and ship to production.",
+      "bindsTo": [
+        "docs/entity-registry.md",
+        "shared/data/entities/entities.json",
+        "shared/types/entities.ts",
+        "src/app/entities/client.tsx",
+        "src/app/entities/page.tsx",
+        "src/app/entities/[slug]/page.tsx",
+        "src/components/entities/entity-bulkhead-hero.tsx",
+        "src/components/footer.tsx",
+        "src/lib/nav-config.ts",
+        "src/lib/see-also-graph.ts"
+      ],
+      "origin": "Entities 9-Seat Cross-Model Review Council and Operator Session Approval (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-4",
+      "date": "2026-12-26",
+      "domain": "dex-liquidity",
+      "question": "Should Pharos accept the reviewed DexScreener source-family retention step (180 to 111 pools; $133.41M to $33.18M TVL after fake $92.86M Meteora SLUSD/USDT removal and CoinGecko pool takeover) while leaving chain drops open under #2829?",
+      "decision": "Approve a dated source-family rebaseline disposition in orchestrator-drift.ts matching the exact Dec 26 DexScreener loss packet (baseline 180 pools / $133.41M TVL, accepted level 111 pools / $33.18M TVL, unexplained loss $98.37M) expiring 2026-12-28T10:12:00Z. Further >10% drops from the approved level and chain TVL drops under #2829 remain open.",
+      "bindsTo": [
+        "docs/dex-liquidity.md",
+        "docs/runbooks/review-renewal.md",
+        "worker/src/cron/dex-liquidity/orchestrator-drift.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D4 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-5",
+      "date": "2026-12-26",
+      "domain": "supply-integrity",
+      "question": "Should Pharos re-baseline the verified on-chain supply moves for sbc-brale, mantrausd-mantra, sdlr-doma, and usdq-quantoz (withholding usdcx-movement due to pinned xReserve reconciliation discrepancy)?",
+      "decision": "Approve 14-day reviewed supply value re-baselines (expiring 2027-01-09T10:12:00Z) in supply-integrity.ts for sbc-brale ($1,498,127.12), mantrausd-mantra ($43,612.03), sdlr-doma ($3,374,392.02), and usdq-quantoz ($455,017.05) backed by pinned on-chain supply reads. Withhold usdcx-movement because pinned Ethereum xReserve vs Movement balances diverge by ~106 USDCx.",
+      "bindsTo": [
+        "worker/src/lib/supply-integrity.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D5 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-6",
+      "date": "2026-12-26",
+      "domain": "supply-integrity",
+      "question": "Should Pharos add 48-hour dated supply-carry reviews for susd1plus-lorenzo and stt-silvertimes pinned to their frozen CoinGecko cap observation clocks?",
+      "decision": "Approve 48-hour operational supply-carry acknowledgements (expiring 2026-12-28T10:12:00Z) in supply-integrity.ts for susd1plus-lorenzo (pinned to 2026-12-23T06:47:13Z) and stt-silvertimes (pinned to 2026-12-25T18:35:43Z). Publication values, original clocks, and the 7-day carry ceiling remain unchanged.",
+      "bindsTo": [
+        "docs/runbooks/review-renewal.md",
+        "worker/src/lib/supply-integrity.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D6 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-7",
+      "date": "2026-12-26",
+      "domain": "live-reserves",
+      "question": "Should Pharos add a dated reserve-feed outage review acknowledging iusd-initia's halted Initia L1 head at block 24,692,814 while keeping reserve evidence quarantined?",
+      "decision": "Approve a dated reserve-feed review for iusd-initia (initia-wrapper-vault) expiring 2027-01-07T10:45:00Z, matching only the exact height-pinned stale-head error at Initia block 24,692,814 (2026-12-16 12:56:45 UTC). Reserve evidence remains quarantined, Safety Score F/39 and the separate price-gap review are unchanged, and any height, category, or warning change invalidates the match.",
+      "bindsTo": [
+        "worker/src/cron/reserve-adapters/initia-wrapper-vault.ts",
+        "worker/src/lib/reserve-feed-reviews.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D7 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-8",
+      "date": "2026-12-26",
+      "domain": "reserves",
+      "question": "Should Pharos apply the December 26 pinned reserve sidecar refreshes for uusd-youves, invusd-inverse-finance, and alusdb-alchemix after Safety Score V9 replay confirmed zero grade or score changes?",
+      "decision": "Approve applying the December 26 pinned curated reserve sidecar refreshes for uusd-youves (Tezos 16405991; F/38 unchanged), invusd-inverse-finance (Ethereum 26713275, retaining positive sUSDS dependency; C-/54 unchanged), and alusdb-alchemix (Base 75413466, adding Birch Hill Groma Ecosystem USDC at 9.80% with unknown liquidity horizon; C/55 unchanged, backing 56.26 to 56.32). No methodology, custody, risk-label, assurance, or live adapter configuration changes.",
+      "bindsTo": [
+        "shared/data/stablecoins/domains/reserves/alusdb-alchemix.json",
+        "shared/data/stablecoins/domains/reserves/invusd-inverse-finance.json",
+        "shared/data/stablecoins/domains/reserves/uusd-youves.json"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D8 Replay Approval (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-9",
+      "date": "2026-12-26",
+      "domain": "pricing-pipeline",
+      "question": "Should Pharos admit stt-silvertimes to the reviewed CoinGecko low-volume fallback list through 2027-01-01 UTC while preserving freshness, deviation, and replay guards?",
+      "decision": "Approve admitting stt-silvertimes to LOW_VOLUME_CG_FALLBACK_IDS through 2027-01-01 UTC (expiring 2027-01-02T00:00:00Z, including cached/staged quote replay retirement) with fallback confidence and original observation clock.",
+      "bindsTo": [
+        "worker/src/cron/sync-stablecoins/enrich-prices-coingecko-low-volume-pass.ts",
+        "worker/src/cron/sync-stablecoins/shared.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D1 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-10",
+      "date": "2026-12-26",
+      "domain": "pricing-pipeline",
+      "question": "Should Pharos keep bnbusd-sigma-money active and unpriced under a 14-day dated missing-price review?",
+      "decision": "Approve a 14-day missing-price review for bnbusd-sigma-money expiring 2027-01-09T10:21:00Z while keeping the asset active, unpriced, and subject to depeg monitoring.",
+      "bindsTo": [
+        "worker/src/lib/stablecoin-publication-reviews.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D2 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-11",
+      "date": "2026-12-26",
+      "domain": "pricing-pipeline",
+      "question": "Should Pharos advance Pricing Pipeline to v7.74 requiring independent confirmation when two tracked non-USD fiat coins share an exact DefiLlama list FX fixing, and add 14-day missing-price reviews for mxnt-tether and tmxn-tenbin?",
+      "decision": "Approve Pricing Pipeline v7.74 lowering the non-USD fiat repeated-list-price guard from 5 to 2 tracked non-NAV coins (withholding unsupported MXNT and tMXN Chainlink MXN/USD FX fills while retaining USD supplies) alongside 14-day missing-price reviews for mxnt-tether and tmxn-tenbin expiring 2027-01-09T10:21:00Z.",
+      "bindsTo": [
+        ".ci/adr3-methodology-ledger.json",
+        "docs/pricing-pipeline.md",
+        "docs/process/pricing-pipeline-appendix.md",
+        "scripts/maintenance/probe-runtime-gate.ts",
+        "shared/data/methodology-changelogs/pricing-pipeline/v7.json",
+        "shared/lib/methodology-versions/constants.ts",
+        "shared/lib/pricing-list-fills.ts",
+        "shared/lib/pricing-pipeline-constants.ts",
+        "src/app/methodology/sections/core-sections-pricing.tsx",
+        "worker/src/cron/sync-stablecoins/intake.ts",
+        "worker/src/lib/stablecoin-publication-reviews.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D3 (2026-12-26)"
     }
   ]
 }

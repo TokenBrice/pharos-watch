@@ -51,6 +51,8 @@ interface McapChartProps {
    * header reads these so it agrees with the hero; the line stays on daily snapshots.
    */
   current?: { mcap: number | null; prevDay: number | null };
+  /** True when the history query or upstream history read failed (ADR-28: unavailable is never empty). */
+  historyUnavailable?: boolean;
 }
 
 export function McapChart({
@@ -148,6 +150,7 @@ function McapChartBody({
   cardClassName,
   embedded = false,
   current,
+  historyUnavailable = false,
 }: McapChartProps) {
   const mcapGradientId = useSvgId("mcap");
   // Log toggle persisted across visits; gated to `range === "all"` + no active brush.
@@ -285,7 +288,7 @@ function McapChartBody({
       cardClassName={cardClassName}
       columns={MCAP_TABLE_COLUMNS}
       embedded={embedded}
-      emptyMessage="No market cap data available"
+      emptyMessage={historyUnavailable ? "History unavailable" : "No market cap data available"}
       frame={frame}
       header={header}
       label="Market cap"

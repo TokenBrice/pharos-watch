@@ -19,7 +19,8 @@
         "label": "CoinGecko realfi-usdrf tickers on 2026-11-15: SundaeSwap markets only, no EU trading platform",
         "url": "https://api.coingecko.com/api/v3/coins/realfi-usdrf/tickers"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

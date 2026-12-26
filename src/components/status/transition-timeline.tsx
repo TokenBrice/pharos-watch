@@ -5,6 +5,7 @@ import { formatElapsedSeconds } from "@shared/lib/format";
 import type { StatusCause, StatusTransition } from "@shared/types/status/core";
 import Link from "next/link";
 import { ChevronDown, ChevronUp, RefreshCw, RotateCcw } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { TableBody, TableCaption, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { Button } from "@/components/ui/button";
 import type { StatusHistoryWindow } from "@/hooks/admin-api-hooks";
@@ -253,14 +254,17 @@ function CauseDetails({ transition }: { transition: StatusTransition }) {
               {cause.threshold != null ? ` (threshold ${cause.threshold})` : ""}
             </p>
           ) : null}
-          <details className="mt-2 text-xs">
-            <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-muted-foreground">
-              Raw cause data
-            </summary>
+          <DisclosurePanel
+            variant="plain"
+            className="mt-2 text-xs"
+            summary="Raw cause data"
+            summaryClassName="flex w-full min-h-11 items-center justify-between font-normal text-muted-foreground sm:min-h-11"
+            contentClassName="mt-0"
+          >
             <pre className="mt-2 max-h-48 min-w-0 overflow-auto whitespace-pre-wrap break-all bg-muted/50 p-2 font-mono text-xs text-foreground">
               {JSON.stringify(cause, null, 2)}
             </pre>
-          </details>
+          </DisclosurePanel>
         </li>
       ))}
     </ol>

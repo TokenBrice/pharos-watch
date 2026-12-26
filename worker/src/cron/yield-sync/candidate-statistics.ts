@@ -1,4 +1,4 @@
-import { getYieldHistorySampleAt, isMorphoNetYieldSourceKey, usesYieldObservationHistoryClock } from "@shared/lib/yield-source-history";
+import { getYieldHistorySampleAt, isMorphoNetYieldSourceKey, unwrapLinkedVariantSourceKey, usesYieldObservationHistoryClock } from "@shared/lib/yield-source-history";
 import { yieldStabilityToApyVarianceScore } from "@shared/lib/yield-scoring";
 import { SLOW_NAV_SOURCE_KEYS, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";
 import type { ResolvedYield } from "./types";
@@ -54,7 +54,7 @@ export function computeYieldCandidateStatistics(
 ) {
   const sourceKey = y.sourceKey;
   const isMorphoNet = isMorphoNetYieldSourceKey(sourceKey);
-  const usesReportClock = isMorphoNet || SLOW_NAV_SOURCE_KEYS.has(sourceKey);
+  const usesReportClock = isMorphoNet || SLOW_NAV_SOURCE_KEYS.has(unwrapLinkedVariantSourceKey(sourceKey) ?? "");
   const requiresProviderClock = requiresYieldProviderObservationClock(y);
   const earliestReportAt = startSec - THIRTY_DAYS_SECONDS;
   const latestReportAt = isMorphoNet ? startSec : startSec + USYC_NAV_FUTURE_SKEW_SEC;
@@ -101,11 +101,18 @@ export function computeYieldCandidateStatistics(
   samples.push(y.currentApy);
   const currentEvidenceAt = requiresProviderClock ? providerObservationAt : currentSampleAt;
   if (currentEvidenceAt != null) observationDays.add(Math.floor(currentEvidenceAt / DAY_SECONDS));
-  if (!usesReportClock || (currentSampleAt != null && currentSampleAt >= sevenDaysAgoSec) || apy7dSamples.length === 0) {
+  const isLongHorizonFallback = y.returnWindowDays != null && y.returnWindowDays > 7;
+  if (!isLongHorizonFallback && (!usesReportClock || (currentSampleAt != null && currentSampleAt >= sevenDaysAgoSec) || apy7dSamples.length === 0)) {
     apy7dSamples.push(y.currentApy);
   }
 
-  const apy7d = isTrailingSevenDayReturn(y) ? y.currentApy : apy7dSamples.reduce((sum, value) => sum + value, 0) / apy7dSamples.length;
+  // A 30-day fallback on-chain return must not be published as apy7d; withhold
+  // 7-day performance when the current observation spans >7 days.
+  const apy7d = isLongHorizonFallback
+    ? null
+    : isTrailingSevenDayReturn(y)
+      ? y.currentApy
+      : apy7dSamples.reduce((sum, value) => sum + value, 0) / apy7dSamples.length;
   // Warnings, the zero-yield rejection and the standard deviation keep the
   // sample mean, so a share-price figure never changes what they compare.
   const apy30dSampleMean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
@@ -114,7 +121,16 @@ export function computeYieldCandidateStatistics(
   // B5: score the same variance the read path re-derives from the 2-dp rounded
   // `yieldStability` (computeYieldStability rounds), so the served PYS cannot
   // diverge from the published one and emit a phantom ±1 `pysDelta`.
-  const yieldStability = computeYieldStability(samples);
+  // Option A2b (DEC-20261225-5 D21): when a provider supplies an overriding 30d
+  // APY, cap stability by the two-point dispersion between currentApy and
+  // providerApy30d so a short flat sample window cannot mask a large rate drop.
+  const sampleStability = computeYieldStability(samples);
+  const providerStability = y.providerApy30d != null
+    ? computeYieldStability([y.currentApy, y.providerApy30d])
+    : null;
+  const yieldStability = sampleStability != null && providerStability != null
+    ? Math.min(sampleStability, providerStability)
+    : sampleStability;
   const apyVarianceScore = yieldStabilityToApyVarianceScore(yieldStability);
   const stdDev30d =
     samples.length >= 2

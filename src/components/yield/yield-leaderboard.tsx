@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { YieldCompareDrawer } from "@/components/yield/yield-compare-drawer";
@@ -87,6 +87,7 @@ function LeaderboardHeading({
   methodologyLabel: string;
 }) {
   const { copied, copy } = useCopyToClipboard();
+  const filterSummaryHintId = useId();
   const sourceAssessedAt = sourceClock?.assessedAt;
   const sourceAssessedISO =
     typeof sourceAssessedAt === "number" && Number.isFinite(sourceAssessedAt) && sourceAssessedAt > 0
@@ -122,7 +123,7 @@ function LeaderboardHeading({
             <button
               type="button"
               className="pharos-focus-ring inline-flex min-h-11 min-w-0 items-center rounded-md py-2 text-left text-xs text-muted-foreground transition-colors hover:text-foreground sm:min-h-8 sm:py-1"
-              aria-label="Filter summary; click for details"
+              aria-describedby={filterSummaryHintId}
             >
               <span className="truncate">{sentence}</span>
             </button>
@@ -155,6 +156,9 @@ function LeaderboardHeading({
             </button>
           </PopoverContent>
         </Popover>
+        <span id={filterSummaryHintId} className="sr-only">
+          Filter summary; open for active filter details
+        </span>
         <TableExportMenu
           data={exportData}
           columns={YIELD_EXPORT_COLUMNS}
@@ -581,7 +585,9 @@ export function YieldMobileCard({
             ) : pysNullReasonText ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="cursor-help">PYS —</span>
+                  <button type="button" className="pharos-focus-ring cursor-help rounded-xs">
+                    PYS —
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-[220px] text-2xs">{pysNullReasonText}</TooltipContent>
               </Tooltip>
@@ -720,7 +726,11 @@ export function YieldMobileCard({
               warning_count: warningCount,
             });
           }}
-          aria-label={`${workbenchLink.label} for ${row.symbol}`}
+          aria-label={
+            workbenchLink.isWorkbench
+              ? `Deep dive — ${workbenchLink.label} for ${row.symbol}`
+              : `${workbenchLink.label} for ${row.symbol}`
+          }
           className="pharos-focus-ring inline-flex min-h-11 items-center gap-1 rounded-full border border-border/60 bg-background/60 px-4 py-2 text-xs font-medium text-foreground hover:bg-accent"
         >
           <span>{workbenchLink.isWorkbench ? "Deep dive" : workbenchLink.label}</span>

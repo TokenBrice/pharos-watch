@@ -12,6 +12,7 @@
 @import "../styles/charts.css";
 @import "../styles/tables.css";
 @import "../styles/animations.css";
+@import "../styles/print.css";
 
 /* Tailwind v4 scans plain text, so keep non-browser prose/data/test fixtures out
    of the generated utility set. Runtime class maps in shared/lib stay included. */
@@ -533,6 +534,34 @@
       border-color var(--motion-duration-fast) var(--motion-ease-standard),
       color var(--motion-duration-fast) var(--motion-ease-standard),
       transform var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  /* `DisclosurePanel` parts. Pages repeat them per row, so the styling lives here
+     and each row's HTML and RSC flight carries one class name. */
+  .pharos-disclosure-summary {
+    @apply cursor-pointer list-none;
+  }
+  .pharos-disclosure-summary::-webkit-details-marker {
+    display: none;
+  }
+  .pharos-disclosure-row {
+    @apply flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted/40 sm:min-h-10;
+  }
+  .pharos-disclosure-chevron {
+    @apply inline-block h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  /* Child combinator: a nested disclosure must not rotate with an open ancestor. */
+  details[open] > summary .pharos-disclosure-chevron {
+    @apply rotate-180;
+  }
+  @media (forced-colors: active) {
+    .pharos-disclosure-chevron {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
   }
 
   /* Keep repeated scenario citations compact in the static detail export. */

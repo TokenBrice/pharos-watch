@@ -24,7 +24,12 @@ import { fetchSlipstreamPools } from "../fetch-slipstream";
 import { AERO_CHAINS, fetchAeroBasicPools, fetchAeroSlipstreamPools } from "../fetch-aero";
 import { fetchUniswapV3BscShadowPools } from "../fetch-uniswap-v3-bsc";
 import { mergeGtPools } from "../fetch-crawlers";
-import { capDirectApiPoolValues } from "../independent-pool-value";
+import {
+  capDirectApiPoolValues,
+  createIndependentTokenPriceMemo,
+  flushIndependentTokenPriceMemo,
+  type IndependentTokenPriceMemo,
+} from "../independent-pool-value";
 import { normalizeProtocol, parsePoolSymbols } from "../pool-helpers";
 import { buildDirectApiPoolIdentity } from "../direct-source-helpers";
 import {
@@ -76,7 +81,7 @@ export interface DexPoolSourceAdapter {
 }
 export interface DirectApiFetcher extends DexPoolSourceAdapter {
   /** Bounds the fetched pools at DefiLlama prices, outside the provider's circuit: a failure there fails the source, not the provider. */
-  boundValues?: (pools: DexApiPool[], signal?: AbortSignal) => Promise<void>;
+  boundValues?: (pools: DexApiPool[], signal?: AbortSignal, memo?: IndependentTokenPriceMemo) => Promise<void>;
 }
 
 
@@ -221,10 +226,15 @@ function compactDirectApiProviderEntry(
     if (
       (rawPool.source === "pancakeswap" ||
         rawPool.source === "uniswap-v3-shadow" ||
-        rawPool.source === "aerodrome-slipstream") &&
+        rawPool.source === "aerodrome-slipstream" ||
+        rawPool.source === "fluid") &&
       hasTrackedDirectApiToken(rawPool, lookups)
     ) {
-      measuredExecutionPools.push(rawPool);
+      measuredExecutionPools.push(
+        rawPool.source === "fluid"
+          ? { ...rawPool, tokens: rawPool.tokens.map((token) => ({ ...token })) }
+          : rawPool,
+      );
     }
     // Exact-execution shadow censuses do not alter liquidity scores or price
     // consensus before their separate activation reviews.
@@ -297,13 +307,11 @@ export function buildDexDirectApiFetchers(params: {
       // No `bsc`: the BSC subgraph is not fetched (see fetch-pancakeswap.ts), and
       // claiming it here would let the census veto every staged BSC Pancake pool.
       supportedChains: ["ethereum", "base"],
-      // Each run captures the highest-TVL head page plus two rotating tail
-      // pages; the pages between the head and the persisted cursor are read on
-      // other runs. A pool missing from any single response is therefore not
-      // evidence that it does not exist, so this fetcher may not veto staged
-      // rows — enforcing its per-run key set on a cycle-completion run rejected
-      // every staged Pancake pool outside that run's three pages.
-      censusScope: "bounded-sample",
+      // A chain that finishes its `TVL > $10,000` query on page 1 without
+      // truncation or errors is an exhaustive census for that chain; any chain
+      // spanning multiple pages or failing is listed in `incompleteChains`, and
+      // runs with no single-page exhaustive chain downgrade to `bounded-sample`.
+      censusScope: "exhaustive",
       fn: (signal) => fetchPancakeSwapPools(params.graphApiKey, signal, params.db),
     },
     {
@@ -414,8 +422,8 @@ export function buildDexDirectApiFetchers(params: {
     ...adapter,
     // Shadow pools never publish a TVL.
     ...(adapter.normalizedProtocol === "uniswap-v3-shadow" ? {} : {
-      boundValues: (pools: DexApiPool[], signal?: AbortSignal) =>
-        capDirectApiPoolValues(params.db, pools, params, params.stablecoinPriceById, signal),
+      boundValues: (pools: DexApiPool[], signal?: AbortSignal, memo?: IndependentTokenPriceMemo) =>
+        capDirectApiPoolValues(params.db, pools, params, params.stablecoinPriceById, signal, memo),
     }),
   }));
 }
@@ -426,6 +434,7 @@ export async function runDirectApiFetchPhase(
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds" | "contractMetaByChainAddress">,
   signal?: AbortSignal,
 ): Promise<DirectApiFetchPhaseResult> {
+  const independentPriceMemo = createIndependentTokenPriceMemo();
   const entries = await mapWithConcurrency(
     fetchers,
     DIRECT_API_FETCH_PHASE_CONCURRENCY,
@@ -462,7 +471,7 @@ export async function runDirectApiFetchPhase(
         const event = directApiCircuitEventFromOutcome(circuitKey, execution.circuitOutcome);
         if (event) circuitEvents.push(event);
         const valueTimeout = AbortSignal.timeout(DIRECT_API_PROVIDER_TIMEOUT_MS);
-        await boundValues?.(result.pools, signal ? AbortSignal.any([signal, valueTimeout]) : valueTimeout);
+        await boundValues?.(result.pools, signal ? AbortSignal.any([signal, valueTimeout]) : valueTimeout, independentPriceMemo);
         sourceWarnings.push(...(result.warnings ?? []).map((warning) => `${circuitKey}: ${warning}`));
         if (result.degraded) {
           sourceWarnings.push(...result.errors.map((error) => `${circuitKey}: ${error}`));
@@ -513,6 +522,13 @@ export async function runDirectApiFetchPhase(
       }
     },
   );
+
+  try {
+    await flushIndependentTokenPriceMemo(db, independentPriceMemo, signal);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    logWorkerEventArgs("handler", "warn", "[dex-liquidity] Failed to flush independent token prices cache (non-fatal):", error);
+  }
 
   const pools: DexApiPool[] = [];
   const measuredExecutionPools: DexApiPool[] = [];

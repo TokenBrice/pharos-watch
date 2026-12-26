@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { GitCompareArrows, LayoutGrid, Network, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
@@ -18,7 +19,7 @@ import {
 } from "@/components/safety-scores/safety-scores-matrix-table";
 import { useReportCardsV9Table } from "@/hooks/api-hooks";
 import { useIsMobile } from "@/hooks/use-is-mobile";
-import { useStablecoins } from "@/hooks/use-stablecoins";
+import { useStablecoinMcaps } from "@/hooks/use-stablecoins";
 import { useTablePagination } from "@/hooks/use-table-pagination";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import type { TableDensity } from "@/hooks/use-table-density";
@@ -32,6 +33,7 @@ import { cn } from "@/lib/utils";
 import type { SafetyScoresPreview } from "@/lib/safety-grade-snapshot";
 import type { V9TableConsumerCard as V9ConsumerCard } from "@/lib/safety-score-v9-consumers";
 import { ECONOMIC_CONTROL_SHORT_LABEL } from "@shared/lib/classification";
+import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import type { ReportCardGradeRange } from "@shared/types/report-card-grade";
 import { SafetyScoresContentLoadingState } from "./loading-state";
 import {
@@ -42,7 +44,6 @@ import {
 import { SafetyPillarExplainer, SafetyPillarScoringNote } from "./pillar-explainer";
 import {
   GRADE_RANGES,
-  buildSafetyMcapMap,
   buildSafetyPegTypeMap,
   buildV9GradeCounts,
   buildV9HeadlineStats,
@@ -103,6 +104,24 @@ function parseSortDirParam(raw: string): V9SortDirection {
 
 function parseViewParam(raw: string): SafetyScoresViewMode {
   return raw === "grid" ? "grid" : "table";
+}
+
+function parseDensityParam(raw: string): TableDensity {
+  return raw === "spacious" ? "spacious" : "compact";
+}
+
+function parseCompareIdsParam(raw: string): string[] {
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const part of raw.split(",")) {
+    const id = part.trim();
+    if (!id || seen.has(id) || !CLIENT_TRACKED_META_BY_ID.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+    if (ids.length >= MAX_COMPARE_COINS) break;
+  }
+  return ids;
 }
 
 function ViewModeToggle({
@@ -294,29 +313,30 @@ function V9Controls({
         </div>
       </div>
 
-      <details className="pharos-card-shell px-4 py-3 md:hidden">
-        <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-lg text-sm font-medium text-foreground">
-          Filter and sort ratings
-        </summary>
-        <div className="space-y-4 pt-3">
-          <div className="space-y-2">
-            <span className="pharos-label">Filter by grade</span>
-            <div className="flex flex-wrap gap-1.5">{gradeButtons}</div>
-          </div>
-          <div className="space-y-2">
-            <span className="pharos-label">Peg</span>
-            <div className="flex flex-wrap gap-1.5">
-              <PegFilterButtons pegFilter={pegFilter} onChange={onPegFilterChange} />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <span className="pharos-label">Sort by</span>
-            <div className="flex flex-wrap gap-1.5">
-              <SortButtons sortKey={sortKey} onChange={onSortChange} />
-            </div>
+      <DisclosurePanel
+        variant="plain"
+        className="pharos-card-shell px-4 py-3 md:hidden"
+        summary="Filter and sort ratings"
+        summaryClassName="flex w-full min-h-11 items-center justify-between rounded-lg text-sm font-medium text-foreground sm:min-h-11"
+        contentClassName="mt-0 space-y-4 pt-3"
+      >
+        <div className="space-y-2">
+          <span className="pharos-label">Filter by grade</span>
+          <div className="flex flex-wrap gap-1.5">{gradeButtons}</div>
+        </div>
+        <div className="space-y-2">
+          <span className="pharos-label">Peg</span>
+          <div className="flex flex-wrap gap-1.5">
+            <PegFilterButtons pegFilter={pegFilter} onChange={onPegFilterChange} />
           </div>
         </div>
-      </details>
+        <div className="space-y-2">
+          <span className="pharos-label">Sort by</span>
+          <div className="flex flex-wrap gap-1.5">
+            <SortButtons sortKey={sortKey} onChange={onSortChange} />
+          </div>
+        </div>
+      </DisclosurePanel>
     </div>
   );
 }
@@ -360,7 +380,7 @@ export function ReportCardsV9Client({
   onHandoff?: () => void;
 }) {
   const reportCardsQuery = useReportCardsV9Table();
-  const stablecoinsQuery = useStablecoins();
+  const stablecoinsQuery = useStablecoinMcaps();
   const logos = logosById;
   const { getParam, setParam, setParams } = useUrlFilters();
 
@@ -370,10 +390,11 @@ export function ReportCardsV9Client({
   const sortKey = parseSortParam(getParam("sort", "overall"));
   const sortDirection = parseSortDirParam(getParam("dir", "desc"));
   const viewMode = parseViewParam(getParam("view", "table"));
+  const density = parseDensityParam(getParam("density", "compact"));
+  const compareParam = getParam("compare", "");
+  const selectedCompareIds = useMemo(() => parseCompareIdsParam(compareParam), [compareParam]);
 
-  const [density, setDensity] = useState<TableDensity>("compact");
   const isDesktopTable = !useIsMobile(1024, false);
-  const [selectedCompareIds, setSelectedCompareIds] = useState<string[]>([]);
 
   // Hydration-stable first render uses the build clock; after hydration,
   // re-evaluate retention with the viewer's clock and at its deadline.
@@ -399,8 +420,8 @@ export function ReportCardsV9Client({
     [reportCardsQuery.data?.cards],
   );
   const mcapMap = useMemo(
-    () => buildSafetyMcapMap(stablecoinsQuery.data?.peggedAssets),
-    [stablecoinsQuery.data?.peggedAssets],
+    () => new Map<string, number | null>(Object.entries(stablecoinsQuery.data?.mcaps ?? {})),
+    [stablecoinsQuery.data?.mcaps],
   );
   const pegTypeMap = useMemo(
     () => buildSafetyPegTypeMap(cards),
@@ -517,26 +538,34 @@ export function ReportCardsV9Client({
     [setParam],
   );
 
+  const handleDensityChange = useCallback(
+    (next: TableDensity) => {
+      setParam("density", next === "compact" ? "" : next);
+    },
+    [setParam],
+  );
+
   const handleClearFilters = useCallback(() => {
     setParams({ q: "", grade: "all", peg: "all" });
     onPageChange(0);
   }, [onPageChange, setParams]);
 
   const handleToggleCompare = useCallback((coinId: string) => {
-    setSelectedCompareIds((prev) => {
-      if (prev.includes(coinId)) return prev.filter((id) => id !== coinId);
-      if (prev.length >= MAX_COMPARE_COINS) return prev;
-      return [...prev, coinId];
-    });
-  }, []);
+    const next = selectedCompareIds.includes(coinId)
+      ? selectedCompareIds.filter((id) => id !== coinId)
+      : selectedCompareIds.length >= MAX_COMPARE_COINS
+        ? selectedCompareIds
+        : [...selectedCompareIds, coinId];
+    setParam("compare", next.join(","));
+  }, [selectedCompareIds, setParam]);
 
   const handleRemoveCompare = useCallback((coinId: string) => {
-    setSelectedCompareIds((prev) => prev.filter((id) => id !== coinId));
-  }, []);
+    setParam("compare", selectedCompareIds.filter((id) => id !== coinId).join(","));
+  }, [selectedCompareIds, setParam]);
 
   const handleClearCompare = useCallback(() => {
-    setSelectedCompareIds([]);
-  }, []);
+    setParam("compare", "");
+  }, [setParam]);
 
   const getAriaSortValue = useCallback(
     (columnKey: V9SortKey): "ascending" | "descending" | "none" => {
@@ -592,9 +621,10 @@ export function ReportCardsV9Client({
     if (!matchesFirstFlush) onHandoff?.();
   }, [matchesFirstFlush, onHandoff]);
 
+  const hasMcapData = Object.keys(stablecoinsQuery.data?.mcaps ?? {}).length > 0;
   const renderFreshnessNotices = (
     hasReportCards: boolean,
-    hasData = hasReportCards || !!stablecoinsQuery.data?.peggedAssets?.length,
+    hasData = hasReportCards || hasMcapData,
   ) => (
     <QueryFreshnessNotices
       error={reportCardsQuery.error ?? stablecoinsQuery.error}
@@ -612,7 +642,7 @@ export function ReportCardsV9Client({
           preset: "stablecoins",
           dataUpdatedAt: stablecoinsQuery.dataUpdatedAt,
           error: stablecoinsQuery.error,
-          hasData: !!stablecoinsQuery.data?.peggedAssets?.length,
+          hasData: hasMcapData,
           meta: stablecoinsQuery.meta,
         },
       ]}
@@ -671,7 +701,7 @@ export function ReportCardsV9Client({
       description={null}
       meta={`${filteredCards.length.toLocaleString("en-US")} of ${totalCards.toLocaleString("en-US")} coins`}
       density={showDensityToggle ? density : undefined}
-      onDensityChange={showDensityToggle ? setDensity : undefined}
+      onDensityChange={showDensityToggle ? handleDensityChange : undefined}
       exportMenu={exportMenu}
       additionalActions={
         <ViewModeToggle viewMode={viewMode} onChange={handleViewModeChange} />

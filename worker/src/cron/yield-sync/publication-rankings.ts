@@ -20,6 +20,7 @@ import {
 } from "../../lib/structured-log";
 import { type EvaluatedYieldSource } from "./evaluation";
 import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
+import { unwrapLinkedVariantSourceKey } from "@shared/lib/yield-source-history";
 import { compareCandidates } from "./candidate-selection";
 import { buildYieldSourceRisk } from "./source-risk";
 import { getComparisonAnchorStaleThresholdMs, getRankingStaleThresholdMs } from "../../lib/yield-ranking-helpers";
@@ -95,12 +96,16 @@ export function hasFiniteCandidateValues(
   const rowId = `${candidate.id}:${candidate.sourceKey}`;
   for (const [field, value] of [
     ["currentApy", candidate.currentApy],
-    ["apy7d", candidate.apy7d],
     ["apy30d", candidate.apy30d],
   ] as const) {
     if (Number.isFinite(value)) continue;
     logNonFiniteBaseValue(field, rowId, "candidate rejected");
     onInvalid?.(field);
+    return false;
+  }
+  if (candidate.apy7d != null && !Number.isFinite(candidate.apy7d)) {
+    logNonFiniteBaseValue("apy7d", rowId, "candidate rejected");
+    onInvalid?.("apy7d");
     return false;
   }
   if (
@@ -520,7 +525,7 @@ export function buildYieldRankingsPayloadFromEvaluatedSources(
     const staleComparisonAnchor =
       comparisonAnchorAgeSeconds != null &&
       comparisonAnchorAgeSeconds * 1000 > getComparisonAnchorStaleThresholdMs(source.dataSource, source.sourceKey);
-    const overdueObservation = source.sourceKey === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey
+    const overdueObservation = unwrapLinkedVariantSourceKey(source.sourceKey) === OPTIONAL_YIELD_SOURCES.hashnote.sourceKey
       ? getUsycNavFreshness(sourceObservedAt, input.startSec) === "stale"
       : source.sourceMaxAgeSeconds == null && sourceObservedAt != null && sourceObservedAt > 0
         && (input.startSec - sourceObservedAt) * 1000 > staleThresholdMs;

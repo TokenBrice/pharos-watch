@@ -10,6 +10,7 @@ import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { BLOG_POSTS } from "@/data/blog";
 import { CASE_STUDY_CLIENT_LIST } from "@/lib/case-study-client-index";
 import { getIndexableChainIds } from "@/lib/chain-indexing";
+import { getIndexableEntityIds } from "@/lib/entities/entity-indexing";
 import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "@/lib/compare-links";
 import { INDEXABLE_DEPEG_EVENT_ENTRIES } from "@/lib/depeg-event-page-data";
 import { INDEXABLE_DIGEST_ENTRIES } from "@/lib/digest-registry";
@@ -47,6 +48,7 @@ export const PUBLIC_PRIMARY_ROUTES = [
   ["/compliance/", "weekly", 0.6],
   ["/compliance/mica/", "weekly", 0.6],
   ["/compliance/genius-act/", "weekly", 0.6],
+  ["/entities/", "weekly", 0.7],
   ["/pharoswatchbot/", "weekly", 0.7],
   ["/methodology/", "monthly", 0.6],
 ] as const;
@@ -66,11 +68,13 @@ export const PUBLIC_REFERENCE_ROUTES = [
   ["/stablecoins/freeze-free/", "weekly", 0.65],
   ["/privacy/", "yearly", 0.3],
   ["/docs/", "monthly", 0.6],
+  ["/learn/", "weekly", 0.7],
   ["/learn/scenarios/", "monthly", 0.6],
 ] as const;
 
 export const PUBLIC_ROUTE_FAMILY_PATHS = {
   chains: getIndexableChainIds().map((chainId) => `/chains/${chainId}/`),
+  entities: getIndexableEntityIds().map((entityId) => `/entities/${entityId}/`),
   pegHubs: PEG_HUB_PEGS.map((peg) => `/stablecoins/${PEG_HUB_SLUGS[peg]}/`),
   taxonomies: ALL_STABLECOIN_TAXONOMY_PAGES.map((page) => page.href),
   mechanisms: MECHANISM_ARCHETYPE_VALUES.map(getMechanismExplainerPath),
@@ -92,6 +96,7 @@ export const PUBLIC_ROUTE_PATHS: readonly string[] = [...new Set([
   ...CLIENT_TRACKED_STABLECOINS.map((coin) => buildStablecoinUrl(coin.id)),
   ...PUBLIC_ROUTE_FAMILY_PATHS.chains,
   "/chains/",
+  ...PUBLIC_ROUTE_FAMILY_PATHS.entities,
   ...PUBLIC_ROUTE_FAMILY_PATHS.pegHubs,
   ...PUBLIC_ROUTE_FAMILY_PATHS.taxonomies,
   "/learn/mechanisms/",

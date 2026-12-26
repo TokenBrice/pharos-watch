@@ -9,6 +9,7 @@
 import type { ReactElement } from "react";
 import { CAUSE_META, CAUSE_ORDER, type CauseOfDeath } from "@shared/lib/cause-of-death";
 import { fnv1a32 } from "@shared/lib/fnv1a";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import {
   PLOT_ARCHETYPE_BY_CAUSE,
   PLOT_PROJECTIONS,
@@ -131,8 +132,14 @@ export function PlotMapLegend({ firstYear, lastYear }: { firstYear: number; last
           mausoleum the largest. Peak market cap is not what holders lost.
         </p>
       </div>
-      <details className={styles.legendMore} open data-plot-legend-more>
-        <summary>Year blocks, weathering and other marks</summary>
+      <DisclosurePanel
+        variant="plain"
+        className={styles.legendMore}
+        summary="Year blocks, weathering and other marks"
+        contentClassName="mt-0"
+        open
+        data-plot-legend-more
+      >
         <h2>Position and marks</h2>
         <ul>
           <li>
@@ -216,7 +223,7 @@ export function PlotMapLegend({ firstYear, lastYear }: { firstYear: number; last
             opens, Esc closes.
           </span>
         </p>
-      </details>
+      </DisclosurePanel>
     </section>
   );
 }

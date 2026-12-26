@@ -41,13 +41,18 @@ describe("registry universes", () => {
         expect(coin.listingStatusReview?.reviewBy).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       }
     }
-    // The 2026-09-24 coverage review's runtime holds must stay out of the active
-    // publication contract while remaining readable detail records.
+    // The 2026-09-24 coverage review's runtime holds stay out of active publication
+    // while remaining readable detail records across quarantine, delisting, and freeze.
+    expect(DELISTED_STABLECOINS.some((coin) => coin.id === "hlusd-hela")).toBe(true);
+    expect(isQuarantinedId("vusd-virtue")).toBe(true);
     for (const id of ["hlusd-hela", "vusd-virtue", "luausd-lumi-finance"]) {
-      expect(isQuarantinedId(id)).toBe(true);
       expect(ACTIVE_IDS.has(id)).toBe(false);
       expect(READABLE_IDS.has(id)).toBe(true);
     }
+    expect(FROZEN_IDS.has("vusd-virtue")).toBe(false);
+    expect(FROZEN_SNAPSHOTS_BY_ID.has("vusd-virtue")).toBe(false);
+    expect(FROZEN_IDS.has("luausd-lumi-finance")).toBe(true);
+    expect(FROZEN_SNAPSHOTS_BY_ID.has("luausd-lumi-finance")).toBe(true);
   });
 
   it("preserves VCRED as a readable scope delisting, not a frozen or live instrument", () => {

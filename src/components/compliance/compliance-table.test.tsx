@@ -2,7 +2,7 @@
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ComplianceRow, GeniusComplianceRow, MicaComplianceRow } from "@/lib/compliance-model";
+import type { ComplianceRow, MicaComplianceRow } from "@/lib/compliance-model";
 
 const fixtures = vi.hoisted(() => ({ loadDetail: vi.fn() }));
 vi.mock("@shared/lib/stablecoins/client-registry", () => ({
@@ -14,41 +14,12 @@ vi.mock("@shared/lib/stablecoins/client-detail", () => ({
 
 import { ComplianceTable } from "./compliance-table";
 import { MicaPathwayCell } from "./mica-compliance-cells";
-
-const reference = { label: "Regulator register", url: "https://example.com/register" };
-const detail = {
-  genius: {
-    references: [reference],
-    applicabilityBasis: {
-      summary: "Reviewed payment-stablecoin applicability.",
-      references: [reference, { label: "Applicability source", url: "https://example.com/basis" }],
-    },
-    foreignExceptionEvidence: {
-      summary: "Reviewed foreign exception posture.",
-      references: [{ label: "Foreign exception source", url: "https://example.com/foreign" }],
-    },
-    negativeEvidenceReview: {
-      summary: "No token-specific authorization found.",
-      sourcesChecked: ["OCC public releases", "Federal Register"],
-      references: [reference],
-    },
-    notes: "Issuer-specific review note.",
-    reviewer: "pharos",
-    reviewedAt: "2026-10-08",
-  },
-};
-
-function geniusRow(id: string): GeniusComplianceRow {
-  return {
-    regime: "genius", id, name: "Fixture Dollar", symbol: "FIX", peg: "USD",
-    status: "unknown", applicability: "unclear", issuerPathway: "unknown",
-    issuerEntity: "Fixture Issuer", primaryFederalRegulator: "OCC",
-    hasAnyDisclosure: true, reserveDisclosurePresent: true,
-    redemptionPolicyPresent: false, monthlyAttestationPresent: false,
-    reserveReportNote: "Latest report period end 2026-09-30",
-    reviewedAt: "2026-09-30",
-  };
-}
+import {
+  COMPLIANCE_REFERENCE_FIXTURE as reference,
+  GENIUS_DETAIL_FIXTURE as detail,
+  makeGeniusComplianceRow as geniusRow,
+  makeMicaComplianceRow as micaRow,
+} from "@/test/fixtures/compliance";
 
 function renderTable(id: string, options: { forceCollapsedBandsOpen?: boolean } = {}) {
   return render(
@@ -58,14 +29,6 @@ function renderTable(id: string, options: { forceCollapsedBandsOpen?: boolean } 
       forceCollapsedBandsOpen={options.forceCollapsedBandsOpen ?? true}
     />,
   );
-}
-
-function micaRow(overrides: Partial<MicaComplianceRow> = {}): MicaComplianceRow {
-  return {
-    regime: "mica", id: "fixture-emt", name: "Fixture EMT", symbol: "FEMT", peg: "EUR",
-    status: "authorized", tokenType: "EMT", authorizationType: "emi", competentAuthority: "ACPR",
-    significant: false, references: [reference], ...overrides,
-  };
 }
 
 function renderMicaTable(row: ComplianceRow, forceCollapsedBandsOpen = false) {
@@ -144,6 +107,23 @@ describe("ComplianceTable mounted folds", () => {
 
     expect(screen.queryByRole("button", { name: /details for FEMT/ })).toBeNull();
     expect(document.getElementById("test-mica-mica-fixture-emt-details")).toBeNull();
+  });
+
+  it("links resolved MiCA and GENIUS issuer entities to /entities/<id>/ and leaves unresolved issuers plain", () => {
+    const m1 = renderMicaTable(micaRow({ authorizedEntity: "Circle SAS", authorizedEntityId: "circle-sas", references: [] }));
+    expect(screen.getByRole("link", { name: "Circle SAS" }).getAttribute("href")).toMatch(/^\/entities\/circle-sas\/?$/);
+    m1.unmount();
+    const m2 = renderMicaTable(micaRow({ authorizedEntity: "Unmapped EU Issuer", references: [] }));
+    expect([screen.getByText("Unmapped EU Issuer"), screen.queryByRole("link", { name: "Unmapped EU Issuer" })]).toEqual([expect.anything(), null]);
+    m2.unmount();
+    render(
+      <ComplianceTable
+        rows={[geniusRow("r-g", { issuerEntity: "Paxos Trust Company, LLC", issuerEntityId: "paxos-trust-ny" }), geniusRow("u-g")]}
+        regime="genius" logos={undefined} tableId="t-g" testId="c-g" ariaLabel="GENIUS issuer links" forceCollapsedBandsOpen
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Paxos Trust Company, LLC" }).getAttribute("href")).toMatch(/^\/entities\/paxos-trust-ny\/?$/);
+    expect([screen.getByText("Fixture Issuer"), screen.queryByRole("link", { name: "Fixture Issuer" })]).toEqual([expect.anything(), null]);
   });
 });
 

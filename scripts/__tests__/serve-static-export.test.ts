@@ -1,29 +1,21 @@
 import { createServer, get, type Server } from "node:http";
-import type { IncomingHttpHeaders } from "node:http";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { parseReleaseSaltManifest } from "@shared/lib/site-csp";
 
-import { inlineScriptOffsets, markExportScripts } from "../maintenance/mark-export-scripts";
+import { externalizeHtmlInlineScripts, markExportScripts } from "../maintenance/mark-export-scripts";
 import { createStaticExportServer } from "../maintenance/serve-static-export";
 
 const roots: string[] = [];
 const servers: Server[] = [];
 
 afterEach(async () => {
-  await Promise.all(
-    servers.splice(0).map(
-      (server) =>
-        new Promise<void>((resolve, reject) => {
-          server.close((error) => {
-            if (error) reject(error);
-            else resolve();
-          });
-        }),
-    ),
-  );
-  await Promise.all(roots.splice(0).map((root) => rm(root, { force: true, recursive: true })));
+  await Promise.all(servers.splice(0).map((s) => new Promise<void>((res, rej) => s.close((e) => (e ? rej(e) : res())))));
+  await Promise.all(roots.splice(0).map((r) => rm(r, { force: true, recursive: true })));
+  vi.unstubAllEnvs();
 });
 
 async function makeRoot() {
@@ -33,20 +25,17 @@ async function makeRoot() {
 }
 
 async function listen(server: Server) {
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      server.off("error", reject);
-      resolve();
-    });
-  });
+  await new Promise<void>((res, rej) => server.once("error", rej).listen(0, "127.0.0.1", () => { server.off("error", rej); res(); }));
   servers.push(server);
   const address = server.address();
-  if (!address || typeof address === "string") {
-    throw new Error("Server did not bind to a TCP port");
-  }
+  if (!address || typeof address === "string") throw new Error("Server did not bind");
   return `http://127.0.0.1:${address.port}`;
 }
+
+const listenJson = (payload: (req: IncomingMessage) => unknown) => listen(createServer((req, res) => {
+  res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(payload(req)));
+}));
 
 async function startExport(rootDir: string, overrides: Parameters<typeof createStaticExportServer>[0] = {}) {
   return listen(createStaticExportServer({ port: 0, rootDir, apiBaseUrl: "http://127.0.0.1:1", ...overrides }).server);
@@ -64,16 +53,10 @@ function rawGet(baseUrl: string, requestPath: string, encoding = "identity") {
 }
 
 function directive(csp: string, name: string): string {
-  return (
-    csp
-      .split(";")
-      .map((part) => part.trim())
-      .find((part) => part.startsWith(`${name} `)) ?? ""
-  );
+  return csp.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name} `)) ?? "";
 }
 
 describe("serve-static-export", () => {
-
   it.each([
     ["/digest/2026-10-31/", "/digest/#date=2026-10-31"],
     ["/digest/2026-11-01/?ref=x", "/digest/?ref=x#date=2026-11-01"],
@@ -83,59 +66,63 @@ describe("serve-static-export", () => {
     await mkdir(path.join(root, "digest"));
     await writeFile(path.join(root, "digest/retired-dates.json"), '["2026-10-31","2026-11-01"]');
     const base = await startExport(root);
-    const response = await fetch(`${base}${route}`, { redirect: "manual" });
-    expect(response.status).toBe(302);
-    expect(response.headers.get("Location")).toBe(location);
+    const res = await fetch(`${base}${route}`, { redirect: "manual" });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe(location);
   });
 
-  it("excludes inert scripts and rejects ambiguous markup", () => {
-    const script = "<script></script>";
-    expect(inlineScriptOffsets("\u0001\uffff" + script)).toEqual([9]);
-    for (const tag of ["template", "textarea", "noscript"]) {
-      expect(inlineScriptOffsets(`<${tag}>${script}</${tag}>`)).toEqual([]);
-    }
-    expect(inlineScriptOffsets(`<!--${script}--><script SRC = 'x'></script>`)).toEqual([]);
-    for (const html of ["<script>", "<script NONCE></script>", "<script src=a src=b></script>"]) {
-      expect(() => inlineScriptOffsets(html)).toThrow();
-    }
+  it("externalizes inline scripts, preserves JSON blocks, deduplicates shared scripts, and rejects bad markup", () => {
+    const assets = new Map<string, string>();
+    const theme = '((e)=>{e.classList.add("dark")})(document.documentElement)';
+    const ld = '<script type="application/ld+json">{"@type":"WebSite"}</script>';
+    const boot = '<script type="application/json" id="pharos-home-data-bootstrap">{"route":"/"}</script>';
+    const first = externalizeHtmlInlineScripts(`<!doctype html><html><head><meta charset="utf-8"><script>${theme}</script></head><body>${ld}${boot}<div hidden id="S:0">x</div><script>$RC=function(){}</script><script>self.__next_f.push([1,"a"])</script><script>self.__next_f.push([1,"b"])</script></body></html>`, assets);
+    expect(first.externalizedCount).toBe(4);
+    expect(first.html).toContain(ld + boot);
+    expect(first.html).toMatch(/<meta charset="utf-8"><link rel="preload" as="script" href="(\/_next\/static\/inline\/[a-f0-9]{20}\.js)"\/><script src="\1"><\/script><\/head>/);
+    expect(first.html).toMatch(/<div hidden id="S:0">x<\/div><script src="\/_next\/static\/inline\/[a-f0-9]{20}\.js"><\/script><\/body>/);
+    expect(assets.size).toBe(2);
+    expect(externalizeHtmlInlineScripts(`<!doctype html><html><head><script>${theme}</script></head><body><script>self.__next_f.push([1,"c"])</script></body></html>`, assets).externalizedCount).toBe(2);
+    expect(assets.size).toBe(3);
+    for (const tag of ["template", "textarea", "noscript"]) expect(externalizeHtmlInlineScripts(`<${tag}><script>1</script></${tag}>`, new Map()).externalizedCount).toBe(0);
+    for (const html of ["<script>", "<script NONCE></script>", "<script src=a src=b></script>", '<script type="module">1</script>']) expect(() => externalizeHtmlInlineScripts(html, new Map())).toThrow();
   });
 
-  it("serves Mini App HTML with Telegram-specific CSP", async () => {
+  it("serves Mini App HTML with static Telegram CSP and writes v2 releaseSalt manifest", async () => {
     const root = await makeRoot();
-    await mkdir(path.join(root, "pharoswatchbot", "app"), { recursive: true });
-    await writeFile(path.join(root, "pharoswatchbot", "app", "index.html"), "<html>🌊é<script>1</script></html>");
-    await markExportScripts(root);
-
+    const app = path.join(root, "pharoswatchbot", "app");
+    await mkdir(app, { recursive: true });
+    await writeFile(path.join(app, "index.html"), "<html><body>🌊é<script>self.__next_f.push([0])</script></body></html>");
+    const { releaseSalt } = await markExportScripts(root);
+    expect(parseReleaseSaltManifest(await readFile(path.join(root, "__pharos_csp.json"), "utf8")).releaseSalt).toBe(releaseSalt);
+    await writeFile(path.join(app, "index.md"), "# Updated MD");
+    const afterMd = (await markExportScripts(root)).releaseSalt;
+    await writeFile(path.join(root, "_headers"), "/*\n  X-Test: 1\n");
+    const afterHeaders = (await markExportScripts(root)).releaseSalt;
+    vi.stubEnv("GITHUB_SHA", "f".repeat(40));
+    expect(new Set([releaseSalt, afterMd, afterHeaders, (await markExportScripts(root)).releaseSalt]).size).toBe(4);
     const baseUrl = await startExport(root);
-
-    const response = await fetch(`${baseUrl}/pharoswatchbot/app/`);
-    const csp = response.headers.get("Content-Security-Policy") ?? "";
-
-    expect(response.status).toBe(200);
-    expect(csp).toContain("https://telegram.org");
+    const res = await fetch(`${baseUrl}/pharoswatchbot/app/`);
+    const csp = res.headers.get("Content-Security-Policy") ?? "";
+    const body = await res.text();
+    expect([res.status, res.headers.get("X-Robots-Tag")]).toEqual([200, "noindex, nofollow"]);
+    expect(csp).toContain("https://telegram.org/js/telegram-web-app.js");
     expect(csp).toContain("frame-ancestors https://telegram.org https://*.telegram.org");
-    expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
-    async function readNonce(res: Response) {
-      const nonce = (await res.text()).match(/🌊é<script nonce="([^"]+)">1<\/script>/)?.[1];
-      expect(nonce).toBeTruthy();
-      expect(directive(res.headers.get("Content-Security-Policy") ?? "", "script-src").split(" ")).toContain(`'nonce-${nonce}'`);
-      return nonce;
-    }
-    expect(await readNonce(response)).not.toBe(await readNonce(await fetch(response.url)));
+    expect(csp).not.toContain("nonce-");
+    const scriptPath = body.match(/🌊é<script src="(\/_next\/static\/inline\/[a-f0-9]{20}\.js)"><\/script><\/body>/)?.[1];
+    expect(scriptPath).toBeTruthy();
+    expect(await (await fetch(`${baseUrl}${scriptPath}`)).text()).toBe("self.__next_f.push([0])");
   });
 
   it("allows analytics image beacons in local static-export CSP", async () => {
     const root = await makeRoot();
     await writeFile(path.join(root, "index.html"), "<html><script>1</script></html>");
-
     const baseUrl = await startExport(root);
-
-    const response = await fetch(`${baseUrl}/`);
-    const csp = response.headers.get("Content-Security-Policy") ?? "";
+    const res = await fetch(`${baseUrl}/`);
+    const csp = res.headers.get("Content-Security-Policy") ?? "";
     const imgSrc = directive(csp, "img-src");
-
-    expect(response.status).toBe(200);
-    expect(await response.text()).not.toContain("nonce=");
+    expect(res.status).toBe(200);
+    expect(await res.text()).not.toContain("nonce=");
     expect(imgSrc).toContain("https://www.googletagmanager.com");
     expect(imgSrc).toContain("https://*.googletagmanager.com");
   });
@@ -144,102 +131,38 @@ describe("serve-static-export", () => {
     { requestPath: "/api/peg-summary?range=7d", adminHeader: null },
     { requestPath: "/api/api-keys/audit-log?limit=1", adminHeader: "1" },
   ])("proxies nested $requestPath with its admin header", async ({ requestPath, adminHeader }) => {
-    const upstreamBaseUrl = await listen(createServer((req, res) => {
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ url: req.url, adminHeader: req.headers["x-pharos-admin"] ?? null }));
-    }));
-    const baseUrl = await startExport(await makeRoot(), { apiBaseUrl: upstreamBaseUrl });
-    const response = await fetch(`${baseUrl}${requestPath}`, {
+    const upstream = await listenJson((req) => ({ url: req.url, adminHeader: req.headers["x-pharos-admin"] ?? null }));
+    const baseUrl = await startExport(await makeRoot(), { apiBaseUrl: upstream });
+    const res = await fetch(`${baseUrl}${requestPath}`, {
       headers: adminHeader ? { "X-Pharos-Admin": adminHeader } : {},
     });
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ url: requestPath, adminHeader });
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ url: requestPath, adminHeader });
   });
 
   it("proxies allowlisted /_site-data paths to their API upstream paths", async () => {
-    const upstream = createServer((req, res) => {
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(
-        JSON.stringify({
-          url: req.url,
-          siteSecret: req.headers["x-pharos-site-proxy-secret"] ?? null,
-        }),
-      );
-    });
-    const upstreamBaseUrl = await listen(upstream);
-
-    const baseUrl = await startExport(await makeRoot(), { siteApiBaseUrl: upstreamBaseUrl });
-    const previousSecret = process.env.STATIC_EXPORT_SITE_API_SHARED_SECRET;
-    process.env.STATIC_EXPORT_SITE_API_SHARED_SECRET = "site-secret";
-
-    try {
-      const response = await fetch(`${baseUrl}/_site-data/stablecoins?limit=1`);
-
-      expect(response.status).toBe(200);
-      await expect(response.json()).resolves.toEqual({
-        url: "/api/stablecoins?limit=1",
-        siteSecret: "site-secret",
-      });
-    } finally {
-      if (previousSecret == null) {
-        delete process.env.STATIC_EXPORT_SITE_API_SHARED_SECRET;
-      } else {
-        process.env.STATIC_EXPORT_SITE_API_SHARED_SECRET = previousSecret;
-      }
-    }
+    const upstream = await listenJson((req) => ({ url: req.url, siteSecret: req.headers["x-pharos-site-proxy-secret"] ?? null }));
+    const baseUrl = await startExport(await makeRoot(), { siteApiBaseUrl: upstream });
+    vi.stubEnv("STATIC_EXPORT_SITE_API_SHARED_SECRET", "site-secret");
+    const res = await fetch(`${baseUrl}/_site-data/stablecoins?limit=1`);
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ url: "/api/stablecoins?limit=1", siteSecret: "site-secret" });
   });
 
   it("proxies POST bodies and headers for public write endpoints", async () => {
-    const upstream = createServer((req, res) => {
+    const upstream = await listen(createServer((req, res) => {
       let body = "";
-      req.setEncoding("utf8");
-      req.on("data", (chunk) => {
-        body += chunk;
+      req.setEncoding("utf8").on("data", (c) => { body += c; }).on("end", () => {
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8", "X-Upstream-Method": req.method ?? "" });
+        res.end(JSON.stringify({ method: req.method, url: req.url, contentType: req.headers["content-type"], body }));
       });
-      req.on("end", () => {
-        res.writeHead(400, {
-          "Content-Type": "application/json; charset=utf-8",
-          "X-Upstream-Method": req.method ?? "",
-        });
-        res.end(
-          JSON.stringify({
-            method: req.method,
-            url: req.url,
-            contentType: req.headers["content-type"],
-            body,
-          }),
-        );
-      });
-    });
-    const upstreamBaseUrl = await listen(upstream);
-
-    const baseUrl = await startExport(await makeRoot(), { apiBaseUrl: upstreamBaseUrl });
-
-    const claimResponse = await fetch(`${baseUrl}/api/donor-key-claims`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{not-json",
-    });
-    const feedbackResponse = await fetch(`${baseUrl}/api/feedback`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{not-json",
-    });
-
-    expect(claimResponse.status).toBe(400);
-    await expect(claimResponse.json()).resolves.toEqual({
-      method: "POST",
-      url: "/api/donor-key-claims",
-      contentType: "application/json",
-      body: "{not-json",
-    });
-    expect(feedbackResponse.status).toBe(400);
-    await expect(feedbackResponse.json()).resolves.toEqual({
-      method: "POST",
-      url: "/api/feedback",
-      contentType: "application/json",
-      body: "{not-json",
-    });
+    }));
+    const baseUrl = await startExport(await makeRoot(), { apiBaseUrl: upstream });
+    for (const url of ["/api/donor-key-claims", "/api/feedback"]) {
+      const r = await fetch(`${baseUrl}${url}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{not-json" });
+      expect(r.status).toBe(400);
+      await expect(r.json()).resolves.toEqual({ method: "POST", url, contentType: "application/json", body: "{not-json" });
+    }
   });
 
   it("refuses encoded traversal and unallowlisted site data without contacting upstream", async () => {
@@ -264,9 +187,9 @@ describe("serve-static-export", () => {
   it("refuses POST to static and site-data routes", async () => {
     const baseUrl = await startExport(await makeRoot());
     for (const requestPath of ["/", "/_site-data/stablecoins"]) {
-      const response = await fetch(`${baseUrl}${requestPath}`, { method: "POST" });
-      expect(response.status).toBe(405);
-      expect(response.headers.get("allow")).toBe("GET, HEAD");
+      const res = await fetch(`${baseUrl}${requestPath}`, { method: "POST" });
+      expect(res.status).toBe(405);
+      expect(res.headers.get("allow")).toBe("GET, HEAD");
     }
   });
 
@@ -275,5 +198,4 @@ describe("serve-static-export", () => {
     const baseUrl = await startExport(await makeRoot(), { apiBaseUrl: upstream });
     expect((await fetch(`${baseUrl}/api/peg-summary`)).status).toBe(502);
   });
-
 });

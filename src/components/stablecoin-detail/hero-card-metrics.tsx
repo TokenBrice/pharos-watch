@@ -71,7 +71,7 @@ export interface HeroSignalRailItem {
 }
 export type HeroSupplyFields = Pick<HeroCardViewModel["market"], "supply" | "supplyTrend">;
 
-type HeroMetricVariant = "cell" | "card";
+type HeroMetricVariant = "cell" | "card" | "responsive";
 
 function formatTrendPercent(current: number | null, previous: number | null): string {
   return current == null || previous == null ? "—" : formatPercentChange(current, previous);
@@ -196,6 +196,25 @@ export function HeroPriceMetric({
     );
   }
 
+  if (variant === "responsive") {
+    return (
+      <div className="min-w-0 rounded-lg border border-border/60 bg-background/45 px-3 py-2.5 lg:min-h-[8.25rem] lg:rounded-none lg:border-0 lg:border-r lg:border-border/40 lg:bg-transparent lg:px-6 lg:py-5">
+        <p className={cn(HERO_METRIC_LABEL_CLASS, "lg:flex lg:h-5 lg:items-center")}>
+          {priceLabel}
+        </p>
+        <p className={cn("break-words font-extrabold pharos-numeric tracking-tight text-xl lg:mt-3 lg:text-[2rem] lg:font-semibold lg:leading-none", confidenceClass(observed ? coinData.priceConfidence : null))}>
+          {price}
+        </p>
+        <p className={cn("mt-1 text-xs lg:mt-2 lg:font-semibold lg:leading-tight", referenceClass)}>
+          <FigureLeadText text={referenceLine} />
+        </p>
+        {limitedDepegCoverageNote ? (
+          <p className="mt-1 text-2xs text-state-warn lg:mt-2 lg:max-w-[24ch] lg:leading-snug">{limitedDepegCoverageNote}</p>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className="min-w-0 pharos-inset px-3 py-2.5">
       <p className={HERO_METRIC_LABEL_CLASS}>
@@ -259,6 +278,27 @@ function HeroMarketCapMetric({
     );
   }
 
+  if (variant === "responsive") {
+    return (
+      <div className="min-w-0 rounded-lg border border-border/60 bg-background/45 px-3 py-2.5 lg:min-h-[8.25rem] lg:rounded-none lg:border-0 lg:border-r lg:border-border/40 lg:bg-transparent lg:px-6 lg:py-5">
+        <p className={cn(HERO_METRIC_LABEL_CLASS, "lg:flex lg:h-5 lg:items-center")}>{label}</p>
+        <p className="font-bold pharos-numeric tracking-tight text-lg lg:mt-3 lg:text-[2rem] lg:font-semibold lg:leading-none">
+          {mcap != null ? formatCurrency(mcap) : "—"}
+        </p>
+        {lastObserved ? (
+          <p className="mt-1 text-xs text-muted-foreground lg:mt-2 lg:font-semibold lg:leading-tight">
+            <FigureLeadText text={lastObserved} />
+          </p>
+        ) : (
+          <p className={cn("mt-1 text-xs pharos-numeric lg:mt-2 lg:font-semibold lg:leading-tight", prevDayTrendClass)}>
+            {formatTrendPercent(mcap, safePrevDay)} <span className="text-muted-foreground">24H</span>
+          </p>
+        )}
+        <SupplyRestoredNotice coinData={coinData} className="mt-0.5 text-2xs text-state-warn lg:mt-2" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-w-0 pharos-inset px-3 py-2.5">
       <p className={HERO_METRIC_LABEL_CLASS}>{label}</p>
@@ -282,6 +322,8 @@ export function HeroSupplyMetric({
   coinSymbol,
   wide = false,
   lastObserved = null,
+  lastAtLg = false,
+  lastAtXl = false,
 }: HeroSupplyFields & {
   coinSymbol: string;
   variant?: HeroMetricVariant;
@@ -289,6 +331,10 @@ export function HeroSupplyMetric({
   wide?: boolean;
   /** A frozen archive's last-observation line, shown instead of the 7D/30D deltas. */
   lastObserved?: string | null;
+  /** Responsive variant: hide the right border at lg+ when Supply closes the row. */
+  lastAtLg?: boolean;
+  /** Responsive variant: hide the right border at xl+ when the 4th cell is a rail twin. */
+  lastAtXl?: boolean;
 }) {
   if (variant === "cell") {
     return (
@@ -315,6 +361,43 @@ export function HeroSupplyMetric({
           <span className="text-sm text-muted-foreground">{coinSymbol}</span>
         </p>
       </CompactMetricCell>
+    );
+  }
+
+  if (variant === "responsive") {
+    return (
+      <div
+        className={cn(
+          "col-span-2 flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 rounded-lg border border-border/60 bg-background/45 px-3 py-2.5 sm:block",
+          !wide && "sm:col-span-1",
+          "lg:col-span-1 lg:block lg:min-h-[8.25rem] lg:rounded-none lg:border-0 lg:border-r lg:border-border/40 lg:bg-transparent lg:px-6 lg:py-5",
+          lastAtLg && "lg:border-r-0",
+          lastAtXl && "xl:border-r-0",
+        )}
+      >
+        <p className={cn(HERO_METRIC_LABEL_CLASS, "lg:flex lg:h-5 lg:items-center")}>Supply</p>
+        <p className="break-words text-lg font-bold pharos-numeric tracking-tight lg:mt-3 lg:text-[2rem] lg:font-semibold lg:leading-none">
+          {supply != null ? formatSupply(supply) : "—"}{" "}
+          <span className="text-xs font-semibold text-muted-foreground lg:text-sm">{coinSymbol}</span>
+        </p>
+        {lastObserved ? (
+          <p className="mt-1 text-xs text-muted-foreground lg:mt-2 lg:font-semibold lg:leading-tight">
+            <FigureLeadText text={lastObserved} />
+          </p>
+        ) : (
+          <p className="mt-1 text-xs pharos-numeric lg:mt-2 lg:font-semibold lg:leading-tight">
+            <span className={prevWeekTrendClass}>{formatTrendPercent(current, safePrevWeek)}</span>
+            <span className="text-muted-foreground"> 7D</span>
+            {hasPrevMonth ? (
+              <>
+                <span className="text-muted-foreground"> · </span>
+                <span className={prevMonthTrendClass}>{formatTrendPercent(current, safePrevMonth)}</span>
+                <span className="text-muted-foreground"> 30D</span>
+              </>
+            ) : null}
+          </p>
+        )}
+      </div>
     );
   }
 
@@ -364,8 +447,12 @@ interface HeroMarketMetricGridProps extends HeroPriceMetricProps {
   variant: HeroMetricVariant;
   market: HeroCardViewModel["market"];
   tertiaryMetric?: HeroTertiaryMetricConfig;
-  /** Card variant: how many signal tiles sit under this row, so both rows share column edges. */
+  /** Card/responsive variant: how many signal tiles sit under this row, so both rows share column edges. */
   tertiaryCount?: number;
+  /** Responsive variant: whether a fourth desktop cell sits beside Supply at lg. */
+  hasFourthDesktop?: boolean;
+  /** Responsive variant: whether the fourth desktop cell steps aside at xl (rail twin). */
+  fourthIsRailTwin?: boolean;
   coinData: HeroPriceMetricProps["coinData"] & Pick<DetailQuote, "supplyRestored" | "supplyObservedAt" | "supplyExcludedChains">;
 }
 
@@ -377,9 +464,43 @@ export function HeroMarketMetricGrid({
   market,
   tertiaryMetric,
   tertiaryCount = 0,
+  hasFourthDesktop = false,
+  fourthIsRailTwin = false,
 }: HeroMarketMetricGridProps) {
   const supplyFields: HeroSupplyFields = { supply: market.supply, supplyTrend: market.supplyTrend };
   const lastObserved = formatLastObserved(coin);
+
+  if (variant === "responsive") {
+    const quarters = tertiaryCount === 2 || tertiaryCount === 4;
+    return (
+      <div className={cn("grid grid-cols-2 gap-2.5 sm:gap-3 lg:contents", quarters ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
+        <HeroPriceMetric variant="responsive" coin={coin} coinData={coinData} price={price} />
+        <HeroMarketCapMetric
+          variant="responsive"
+          coin={coin}
+          coinData={coinData}
+          mcap={market.mcap}
+          safePrevDay={market.safePrevDay}
+          prevDayTrendClass={market.prevDayTrendClass}
+          lastObserved={lastObserved}
+        />
+        <HeroSupplyMetric
+          variant="responsive"
+          coinSymbol={coin.symbol}
+          wide={quarters}
+          lastObserved={lastObserved}
+          lastAtLg={!hasFourthDesktop}
+          lastAtXl={!hasFourthDesktop || fourthIsRailTwin}
+          {...supplyFields}
+        />
+        {tertiaryMetric ? (
+          <div className="hidden lg:contents">
+            <HeroCompactTertiaryCell metric={tertiaryMetric} />
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   if (variant === "card") {
     // Phone: Price · Market cap, then Supply across. From sm one row on the
@@ -430,27 +551,81 @@ export function HeroMarketMetricGrid({
 /**
  * A signal tile. Label, figure and sub-line sit in the same place on every
  * tile (the label line has a fixed height, so a help glyph never pushes its
- * figure down); only a risk reading tints its figure.
+ * figure down); only a risk reading tints its figure. When `isDesktopFourth`
+ * is set, the same single DOM node morphs into the desktop 4th cell at `lg+`
+ * instead of duplicating the metric in SSR HTML.
  */
 function MetricChip({
   label,
+  mobileLabel,
   value,
   subValue,
   colorClass = "text-foreground",
+  isDesktopFourth = false,
+  railTwin = false,
+  responsiveDesktop = false,
 }: {
   label: React.ReactNode;
+  mobileLabel?: React.ReactNode;
   value: React.ReactNode;
   subValue?: string;
   colorClass?: string;
+  isDesktopFourth?: boolean;
+  railTwin?: boolean;
+  responsiveDesktop?: boolean;
 }) {
+  if (isDesktopFourth) {
+    return (
+      <div
+        className={cn(
+          "flex min-h-[5.25rem] min-w-0 flex-col rounded-lg border border-border/60 bg-background/45 px-2 py-2 sm:px-3",
+          "lg:block lg:min-h-[8.25rem] lg:rounded-none lg:border-0 lg:bg-transparent lg:px-6 lg:py-5",
+          railTwin && "xl:hidden",
+        )}
+      >
+        <p className="pharos-label flex h-6 min-w-0 items-center whitespace-nowrap lg:h-5 lg:text-sm lg:font-medium">
+          {mobileLabel != null ? (
+            <>
+              <span className="min-w-0 lg:hidden">{mobileLabel}</span>
+              <span className="hidden lg:inline">{label}</span>
+            </>
+          ) : (
+            label
+          )}
+        </p>
+        <p
+          className={cn(
+            "text-lg font-bold leading-tight pharos-numeric lg:mt-3 lg:text-[2rem] lg:font-semibold lg:leading-none lg:tracking-tight",
+            colorClass,
+          )}
+        >
+          {value}
+        </p>
+        {subValue ? (
+          <p
+            className="mt-0.5 truncate text-2xs leading-snug text-muted-foreground lg:mt-2 lg:overflow-visible lg:text-clip lg:whitespace-normal lg:text-xs lg:font-semibold lg:leading-tight"
+            title={subValue}
+          >
+            <FigureLeadText text={subValue} />
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     // Passive stat tile — deliberately NOT .pharos-control-pill, which is
     // reserved for interactive controls.
-    <div className="flex min-h-16 min-w-0 flex-col rounded-lg border border-border/60 bg-background/45 px-2 py-2 sm:px-3">
-      <span className="pharos-label flex h-6 min-w-0 items-center whitespace-nowrap">{label}</span>
+    <div
+      className={cn(
+        "flex min-h-[5.25rem] min-w-0 flex-col rounded-lg border border-border/60 bg-background/45 px-2 py-2 sm:px-3",
+        responsiveDesktop && "lg:hidden",
+      )}
+    >
+      <span className="pharos-label flex h-6 min-w-0 items-center whitespace-nowrap">{mobileLabel ?? label}</span>
       <span className={`text-lg font-bold leading-tight pharos-numeric ${colorClass}`}>{value}</span>
       {subValue ? (
-        <span className="mt-0.5 break-words text-2xs leading-snug text-muted-foreground" title={subValue}>
+        <span className="mt-0.5 truncate text-2xs leading-snug text-muted-foreground" title={subValue}>
           {subValue}
         </span>
       ) : null}
@@ -469,22 +644,39 @@ const TERTIARY_GRID_COLUMNS: Record<number, string> = {
 
 export function HeroTertiaryMetrics({
   metrics,
+  fourthMetricKey = null,
+  responsiveDesktop = false,
 }: {
   metrics: HeroTertiaryMetricConfig[];
+  fourthMetricKey?: string | null;
+  responsiveDesktop?: boolean;
 }) {
   return (
     <>
       {metrics.length > 0 ? (
-        <div className={cn("mt-2.5 grid gap-2.5 sm:mt-3 sm:gap-3", TERTIARY_GRID_COLUMNS[metrics.length])}>
-          {metrics.map((metric) => (
-            <MetricChip
-              key={metric.key}
-              label={metric.mobileLabel ?? metric.label}
-              value={metric.value}
-              subValue={metric.subValue}
-              colorClass={metric.colorClass}
-            />
-          ))}
+        <div
+          className={cn(
+            "mt-2.5 grid gap-2.5 sm:mt-3 sm:gap-3",
+            TERTIARY_GRID_COLUMNS[metrics.length],
+            responsiveDesktop && "lg:contents",
+          )}
+        >
+          {metrics.map((metric) => {
+            const isDesktopFourth = responsiveDesktop && fourthMetricKey === metric.key;
+            return (
+              <MetricChip
+                key={metric.key}
+                label={metric.label}
+                mobileLabel={metric.mobileLabel}
+                value={metric.value}
+                subValue={metric.subValue}
+                colorClass={metric.colorClass}
+                isDesktopFourth={isDesktopFourth}
+                railTwin={metric.railTwin}
+                responsiveDesktop={responsiveDesktop}
+              />
+            );
+          })}
         </div>
       ) : null}
     </>

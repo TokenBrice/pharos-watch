@@ -116,9 +116,23 @@
     ]
   },
   "yieldConfig": {
-    "yieldSource": "USD.AI savings (sUSDai)",
+    "yieldSource": "USD.AI savings (sUSDai redemption share price)",
     "yieldType": "nav-appreciation"
   },
+  "notices": [
+    {
+      "type": "info",
+      "title": "Redemption NAV tracked separately from deposit share price",
+      "message": "sUSDai mints deposits at an optimistic share price (convertToAssets) while processing 30-day epoch redemptions at a lower conservative redemptionSharePrice(). Pharos tracks executable redemptionSharePrice() on-chain on its own series without splicing historical deposit-price quotes.",
+      "asOf": "2026-12-25",
+      "sources": [
+        {
+          "label": "USD.AI Arbitrum sUSDai vault",
+          "url": "https://arbiscan.io/address/0x0b2b2b2076d95dda7817e785989fe353fe955ef9"
+        }
+      ]
+    }
+  ],
   "liveReservesConfig": {
     "adapter": "usdai-proof-of-reserves",
     "version": 2,

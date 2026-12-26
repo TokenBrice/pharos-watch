@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Card, CardContent } from "@/components/ui/card";
 import { TableBody, TableCaption, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { FAILURE_DOMAIN_KIND_LABELS } from "@shared/lib/classification";
@@ -15,6 +16,7 @@ export interface SharedFailureDomainsBoardProps {
   groups: SharedFailureDomainGroups | null;
   cards: readonly SharedFailureDomainCard[];
   supplyOf: SupplyOf;
+  entityNamesById?: Readonly<Record<string, string>>;
 }
 
 const EFFECTS_PREVIEW = 3;
@@ -31,7 +33,23 @@ function renderEffect(effect: SharedFailureDomainRow["effects"][number]) {
 function DomainRows({ rows }: { rows: readonly SharedFailureDomainRow[] }) {
   return <TableBody>{rows.map(row => (
     <TableRow key={row.id}>
-      <TableCell className="align-top"><p className="font-semibold">{FAILURE_DOMAIN_KIND_LABELS[row.kind]}</p><p className="max-w-64 break-words text-xs text-muted-foreground">{row.key}</p></TableCell>
+      <TableCell className="align-top">
+        <p className="font-semibold">{FAILURE_DOMAIN_KIND_LABELS[row.kind]}</p>
+        {row.entityId && row.entityDisplayName ? (
+          <div className="max-w-64 break-words">
+            <Link
+              href={`/entities/${row.entityId}/`}
+              prefetch={false}
+              className="pharos-focus-ring inline-flex min-h-11 items-center rounded-sm text-xs font-medium text-brand-accent-text underline-offset-4 hover:text-foreground hover:underline sm:min-h-6"
+            >
+              {row.entityDisplayName}
+            </Link>
+            <p className="text-2xs text-muted-foreground">{row.key}</p>
+          </div>
+        ) : (
+          <p className="max-w-64 break-words text-xs text-muted-foreground">{row.key}</p>
+        )}
+      </TableCell>
       <TableCell className="align-top">
         <p className="pharos-numeric font-semibold">{row.knownUsd === null ? "Unavailable" : formatCurrency(row.knownUsd, 2)}</p>
         <p className="text-xs text-muted-foreground">{row.publicationMemberCount > 0 && `${row.publicationMemberCount} publication-bound supplies`}{row.publicationMemberCount > 0 && row.marketCapMemberCount > 0 && "; "}{row.marketCapMemberCount > 0 && `${row.marketCapMemberCount} market caps`}</p>
@@ -43,7 +61,17 @@ function DomainRows({ rows }: { rows: readonly SharedFailureDomainRow[] }) {
       <TableCell className="max-w-96 align-top">
         {row.effects.length === 0 ? <p className="text-xs text-muted-foreground">No published effect references. This does not establish an absence of risk.</p> : <>
           <ul className="space-y-2 text-xs">{row.effects.slice(0, EFFECTS_PREVIEW).map(renderEffect)}</ul>
-          {row.effects.length > EFFECTS_PREVIEW && <details className="mt-2 text-xs"><summary className="pharos-focus-ring cursor-pointer rounded-sm py-1 text-muted-foreground hover:text-foreground">Show {row.effects.length - EFFECTS_PREVIEW} more priced effects</summary><ul className="mt-2 space-y-2">{row.effects.slice(EFFECTS_PREVIEW).map(renderEffect)}</ul></details>}
+          {row.effects.length > EFFECTS_PREVIEW && (
+            <DisclosurePanel
+              variant="plain"
+              className="mt-2 text-xs"
+              summary={`Show ${row.effects.length - EFFECTS_PREVIEW} more priced effects`}
+              summaryClassName="rounded-sm py-1 text-xs font-normal text-muted-foreground"
+              wrapContent={false}
+            >
+              <ul className="mt-2 space-y-2">{row.effects.slice(EFFECTS_PREVIEW).map(renderEffect)}</ul>
+            </DisclosurePanel>
+          )}
         </>}
         {row.pricedEffectsIncomplete && <p className="mt-2 text-xs text-state-warn">Priced effects incomplete: an evaluated structural signal has no matching published cap or deployment adjustment reference. Published scores are unchanged.</p>}
       </TableCell>
@@ -59,8 +87,11 @@ function DomainTable({ rows, total, tableId }: { rows: readonly SharedFailureDom
   </TableFrame>;
 }
 
-export function SharedFailureDomainsBoard({ groups, cards, supplyOf }: SharedFailureDomainsBoardProps) {
-  const model = useMemo(() => buildSharedFailureDomainsModel({ groups, cards, supplyOf }), [groups, cards, supplyOf]);
+export function SharedFailureDomainsBoard({ groups, cards, supplyOf, entityNamesById }: SharedFailureDomainsBoardProps) {
+  const model = useMemo(
+    () => buildSharedFailureDomainsModel({ groups, cards, supplyOf, entityNamesById }),
+    [groups, cards, supplyOf, entityNamesById],
+  );
   const visible = model.rows.slice(0, 10);
   const remaining = model.rows.slice(10);
   return <Card className="overflow-hidden rounded-xl border-border/70 shadow-none">
@@ -72,7 +103,16 @@ export function SharedFailureDomainsBoard({ groups, cards, supplyOf }: SharedFai
       </div>
       {model.status === "not-published" ? <p className="text-sm text-muted-foreground">Shared failure domains were not published for this generation.</p> : model.rows.length === 0 ? <p className="text-sm text-muted-foreground">The published census contains no groups with at least two member coins.</p> : <>
         <DomainTable rows={visible} total={model.rows.length} tableId="shared-failure-domains" />
-        {remaining.length > 0 && <details><summary className="pharos-focus-ring cursor-pointer rounded-sm py-3 text-sm">Show the remaining {remaining.length} of {model.rows.length} groups</summary><DomainTable rows={remaining} total={model.rows.length} tableId="shared-failure-domains-remaining" /></details>}
+        {remaining.length > 0 && (
+          <DisclosurePanel
+            variant="plain"
+            summary={`Show the remaining ${remaining.length} of ${model.rows.length} groups`}
+            summaryClassName="rounded-sm py-3 text-sm font-normal text-foreground"
+            contentClassName="mt-0"
+          >
+            <DomainTable rows={remaining} total={model.rows.length} tableId="shared-failure-domains-remaining" />
+          </DisclosurePanel>
+        )}
       </>}
     </CardContent>
   </Card>;

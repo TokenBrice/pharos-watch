@@ -167,8 +167,13 @@ type V9PlanningRoute = Pick<V9AssetFactsV3["exitRoutes"][number],
 
 export type V9PlanningFacts = Pick<V9AssetFactsV3, "assetId" | "assetIssuerKey" | "dependencies" | "supply"> & {
   reserveExposures: readonly Pick<V9AssetFactsV3["reserveExposures"][number], "exposureKey" | "failureDomains" | "status" | "trackedAssetId">[];
+  custodyFailureDomains?: NonNullable<V9AssetFactsV3["custodyFailureDomains"]>;
   exitRoutes: readonly V9PlanningRoute[];
   controls: readonly V9PlanningControl[];
+  oracle: {
+    status: V9FactStatusV2;
+    failureDomains: readonly V9FailureDomainRef[];
+  };
   peg: Pick<V9AssetFactsV3["peg"], "failureDomains" | "status">;
   bridge: Pick<V9PlanningBridge, "status"> & {
     routes: readonly Pick<V9PlanningBridge["routes"][number], "controlKey" | "tier" | "lapsedReview">[];
@@ -207,6 +212,7 @@ export function projectPlanningFacts(asset: V9AssetFactsV3, envelope: V9Validate
     dependencies: asset.dependencies,
     reserveExposures: asset.reserveExposures.map(({ exposureKey, failureDomains, status, trackedAssetId }) =>
       ({ exposureKey, failureDomains, status, trackedAssetId })),
+    ...(asset.custodyFailureDomains ? { custodyFailureDomains: asset.custodyFailureDomains } : {}),
     exitRoutes: asset.exitRoutes.map(({ routeKey, status, failureDomains, lane, scoreEligible, coverageClass }) =>
       ({ routeKey, status, failureDomains, lane, scoreEligible, coverageClass })),
     controls: asset.controls.map((control) => ({
@@ -218,6 +224,10 @@ export function projectPlanningFacts(asset: V9AssetFactsV3, envelope: V9Validate
       ...(control.executionScope || control.executionScopeContributors ? { executionScope: true as const } : {}),
       authorityKnown: control.authority !== null, incidentOnlyGap: isIncidentOnlyReviewedBridgeControl(asset, control), capSemanticsKind: control.capSemantics.kind,
     })),
+    oracle: {
+      status: asset.economicControlReview.oracle.status,
+      failureDomains: asset.economicControlReview.oracle.failureDomains ?? [],
+    },
     peg: { failureDomains: asset.peg.failureDomains, status: asset.peg.status },
     supply: { ...asset.supply, failureDomains: withBridgeNetworkKeys(asset.supply.failureDomains) },
     bridge: {
@@ -541,6 +551,7 @@ function commonModeMemberStatus(
   const asset = assetsById.get(member.assetId);
   if (!asset) return null;
   if (member.owner === "backing") {
+    if (member.pathKey === "custody-profile") return asset.custodyFailureDomains?.status ?? null;
     const exposure = asset.reserveExposures.find((candidate) => candidate.exposureKey === member.pathKey);
     return exposure?.status ?? null;
   }
@@ -549,6 +560,7 @@ function commonModeMemberStatus(
     return route?.status ?? null;
   }
   if (member.owner === "control") {
+    if (member.pathKey === "economic-control:oracle") return asset.oracle.status;
     const control = asset.controls.find((candidate) => candidate.controlKey === member.pathKey);
     return control?.status ?? null;
   }
@@ -953,9 +965,14 @@ export function commonModeSignalSeverity(
   materiality: V9ValidatedPolicyEnvelope["policy"]["semantic"]["materiality"],
   chainReviews: ReadonlyMap<string, ResolvedChainMaturityReview>,
 ): V9Severity {
-  if (failureDomain.kind === "reserve-issuer") {
+  if (
+    failureDomain.kind === "reserve-issuer" ||
+    failureDomain.kind === "reserve-custodian" ||
+    failureDomain.kind === "oracle-feed"
+  ) {
     // Single-obligor exposure is already priced by backing concentration;
-    // keep the signal diagnostic (non-capping) to avoid double-counting.
+    // reserve-custodian and oracle-feed common modes stay diagnostic-only
+    // to avoid double-counting or mass-capping shared institutional rails.
     return "low";
   }
   const shareInfo = commonModeShareForDomain(failureDomain, context, materiality, chainReviews);
@@ -1011,6 +1028,12 @@ function commonModeReasonQualifier(
   }
   if (kind === "reserve-issuer") {
     return "single-obligor exposure priced in backing, diagnostic only";
+  }
+  if (kind === "reserve-custodian") {
+    return "shared reserve custodian, diagnostic only";
+  }
+  if (kind === "oracle-feed") {
+    return "shared oracle feed, diagnostic only";
   }
   if (kind === "mint-control" || kind === "upgrade-control") {
     if (severity === "low") return `proven deployment exposure below ${lowPct}, diagnostic only`;

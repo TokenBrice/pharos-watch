@@ -74,22 +74,23 @@ export async function handleHttpRequestImpl(
   warnWorkerEnvIssuesOnce(env);
   const origin = resolveCorsOrigin(request, env.CORS_ORIGIN);
   const url = new URL(request.url);
+  const wrapCors = (response: Response) => addCorsHeaders(response, origin, url.pathname, url.hostname);
   if (url.pathname === EDGE_CACHE_NAMESPACE || url.pathname.startsWith(`${EDGE_CACHE_NAMESPACE}/`)) {
-    return addCorsHeaders(notFoundResponse(), origin);
+    return wrapCors(notFoundResponse());
   }
 
   const preflightResponse = handleCorsPreflight(request, origin);
   if (preflightResponse) return preflightResponse;
 
   const maintenanceResponse = handleMaintenanceMode(request, env);
-  if (maintenanceResponse) return addCorsHeaders(maintenanceResponse, origin);
+  if (maintenanceResponse) return wrapCors(maintenanceResponse);
 
   const telegramIngressGate = await evaluateTelegramIngressAbuseGate(request, url, env);
   if (telegramIngressGate.response) {
-    return addCorsHeaders(telegramIngressGate.response, origin);
+    return wrapCors(telegramIngressGate.response);
   }
   const opsAccess = await applyOpsApiAccessActor(telegramIngressGate.request, env);
-  if (opsAccess instanceof Response) return addCorsHeaders(opsAccess, origin);
+  if (opsAccess instanceof Response) return wrapCors(opsAccess);
   const routedRequest = opsAccess;
   const edgeCache = createEdgeCacheContext(routedRequest, url);
   let cached: Response | null = null;
@@ -119,7 +120,7 @@ export async function handleHttpRequestImpl(
       void response.body.cancel().catch(() => undefined);
       response = cloneResponse(response, { method: "HEAD" });
     }
-    return isBadgePath ? addCorsHeaders(response, origin, url.pathname) : addCorsHeaders(response, origin);
+    return wrapCors(response);
   };
 
   if ((routedRequest.method === "GET" || routedRequest.method === "HEAD")
@@ -162,12 +163,11 @@ export async function handleHttpRequestImpl(
         requestLane: fastGate.requestLane,
         apiKeyThrottled: fastRateLimitResponse != null,
       })();
-      return addCorsHeaders(
+      return wrapCors(
         withApiKeyRateLimitHeader(
           fastRateLimitResponse ?? conditionalGetResponse(routedRequest, cached, safetyScoreResponsePolicy(cached)),
           fastGate.apiKey,
         ),
-        origin,
       );
     }
   }
@@ -177,6 +177,7 @@ export async function handleHttpRequestImpl(
     isSiteProxy,
     apiKey,
     requestLane,
+    billable,
     response: gateResponse,
   } = await evaluateAccessGate(routedRequest, url, env, ctx);
   const recordRequestSource = (responseThrottled = false) => buildRecorder({
@@ -185,10 +186,15 @@ export async function handleHttpRequestImpl(
     apiKeyId: apiKey?.id ?? null,
     apiKeyTrafficClass: apiKey?.trafficClass ?? null,
     requestLane,
-    // Per-key limiter 429s (per-minute or monthly) and plan entitlement 403s
-    // (including in-band MCP paid-tool denials) keep route-level attribution
-    // but must not add to the key's own monthly usage counter.
-    apiKeyThrottled: apiKey != null && (gateResponse?.status === 429 || gateResponse?.status === 403 || responseThrottled),
+    // Per-key limiter 429s (per-minute or monthly), plan entitlement 403s
+    // (including in-band MCP paid-tool/resource denials), and non-billable MCP
+    // handshake calls keep route-level attribution without consuming monthly quota.
+    apiKeyThrottled: apiKey != null && (
+      billable === false
+      || gateResponse?.status === 429
+      || gateResponse?.status === 403
+      || responseThrottled
+    ),
   })();
   if (gateResponse) {
     recordRequestSource();

@@ -480,17 +480,11 @@ export function buildRedemptionExitRouteObservation(
   };
 }
 
-// These routes inherit atomic settlement from family defaults. Unverified
-// conversion rails and unmeasured eligible Trove debt cannot establish a
-// same-request fill. Keep the eventual profile without
-// inventing a slower SLA. Independent live observations bypass this fallback.
-export const UNPROVEN_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set([
-  "weusd-picwe", "hchf-hedera-swiss-franc",
+// These routes no longer claim atomic settlement (or were frozen/retired),
+// but a retained row published earlier still does and must not regain a same-request fill.
+const CORRECTED_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set([
+  "xdai-gnosis", "fusd-freedom-dollar", "weusd-picwe", "hchf-hedera-swiss-franc",
 ]);
-
-// These routes no longer claim atomic settlement, but a retained row published
-// before 2026-12-22 still does and must not regain a same-request fill.
-const CORRECTED_ATOMIC_SUPPLY_ROUTES: ReadonlySet<string> = new Set(["xdai-gnosis", "fusd-freedom-dollar"]);
 
 /**
  * Derives an explicitly-bounded exit-route observation from a published
@@ -528,8 +522,7 @@ export function deriveSupplyModelExitRouteObservation(
     profile?.scoringUsd != null && Number.isFinite(profile.scoringUsd) && profile.scoringUsd > 0;
   if (
     entry.provider !== REDEMPTION_BACKSTOP_PROVIDER_IDS.SUPPLY_FULL_MODEL ||
-    (entry.settlementModel === "atomic" &&
-      (UNPROVEN_ATOMIC_SUPPLY_ROUTES.has(entry.stablecoinId) || CORRECTED_ATOMIC_SUPPLY_ROUTES.has(entry.stablecoinId))) ||
+    (entry.settlementModel === "atomic" && CORRECTED_ATOMIC_SUPPLY_ROUTES.has(entry.stablecoinId)) ||
     !profile ||
     hasQuantifiedImmediateCapacity ||
     (profile.exitRouteObservations?.length ?? 0) > 0 ||

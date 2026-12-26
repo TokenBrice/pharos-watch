@@ -232,6 +232,35 @@
         "surface:b9d5e35a0213fb80bf6b6880"
       ],
       "rationale": "BRL1’s current issuer pages establish institutional token burning and BRL payout to the partner bank account. They disclose no quantitative executable amount, limit, funded facility size or committed completion bound for that primary rail. 1:1 reserve backing and market-liquidity marketing are not capacity."
+    },
+    {
+      "_order": 2292,
+      "id": "sw3-3a1-20261225-brl1-brl1-exit-settlement",
+      "assetId": "brl1-brl1",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:brl1-brl1:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "BRL1 Whitepaper v1.0 (Section 7.2 Burning BRL1) and the official How It Works page (brl1.io/en/como_funciona) state that after a burn request is received and validated, BRL1 tokens are removed from circulation and equivalent BRL is released to the partner's bank account, referencing unspecified 'operational time windows' (Section 7.1) and PIX interoperability without publishing any numeric completion deadline, cut-off, or binding bank-credit SLA.",
+      "sourcesRefs": [
+        "source:70c2230b312af2b268dd1039",
+        "source:2c4c71dfc73fb01f204fb472"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f4c3550bc20b91d4a04c502d",
+        "surface:33bebccf314c62faffcd33ca",
+        "surface:b9d5e35a0213fb80bf6b6880",
+        "surface:3f4f3d5c3fcc4a5707b646de",
+        "surface:588a4c9addff40f888a14855"
+      ]
     }
   ],
   "sourceObservations": [
@@ -306,6 +335,30 @@
         "excerpt": "(only qualified institutional clients)",
         "assertion": "The issuer explicitly restricts its emission/burning rail to qualified institutional clients; it publishes no numeric redemption limit, facility amount or completion SLA."
       }
+    },
+    {
+      "_order": 3308,
+      "id": "source:70c2230b312af2b268dd1039",
+      "value": {
+        "url": "https://drive.google.com/uc?export=download&id=1aOuxzC0DAiRKuUDklpifvdxMsSqR06Vr",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "BRL1 Whitepaper v1.0 (Feb 24, 2025), Sections 7.1-7.2",
+        "excerpt": "7.2 Burning BRL1: Users can request to redeem BRL1 in exchange for fiat, with tokens being burned before the release of funds. Once a burn request is received and validated, the corresponding BRL1 tokens are removed from circulation, and equivalent fiat reserves are released to the requester.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for brl1-brl1."
+      }
+    },
+    {
+      "_order": 3309,
+      "id": "source:2c4c71dfc73fb01f204fb472",
+      "value": {
+        "url": "https://brl1.io/en/como_funciona",
+        "observedAt": "2026-12-25T19:18:00Z",
+        "datumAsOf": null,
+        "location": "Burning of BRL1 (Off Ramp)",
+        "excerpt": "A transfer of BRL1 tokens to the BRL1 burn wallet results in the burning of the tokens and the deposit of BRL into the partner's bank account. ... Interoperability with PIX and planning for DREX (the Central Bank of Brazil's CBDC initiative) that is coming, for better efficiency in on/off-ramp.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for brl1-brl1."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -343,6 +396,16 @@
       "_order": 1562,
       "id": "surface:ad0a0a1ecad3636bde08bfb9",
       "value": "https://brl1.io/en/projects/stablecoin-lastreada-em-t%C3%ADtulos-do-governo-do-brasil-e-criada-pelo-mercado-bitcoin-bitso-foxbit-e-cainvest-estr%C3%A9ia-no-mercado"
+    },
+    {
+      "_order": 3917,
+      "id": "surface:33bebccf314c62faffcd33ca",
+      "value": "https://brl1.io/como_funciona"
+    },
+    {
+      "_order": 3918,
+      "id": "surface:3f4f3d5c3fcc4a5707b646de",
+      "value": "https://brl1.io/"
     }
   ]
 }

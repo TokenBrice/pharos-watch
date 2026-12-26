@@ -1371,15 +1371,36 @@ export async function verifyPersistedMintBurnConservation(db: D1Database, rows: 
 
 /**
  * The guarded upsert may intentionally retain a stored mismatch the new record
- * does not cover. Callers must not treat a skipped write as a published verdict.
+ * does not cover or a newer block-frontier record. Callers must not treat a
+ * skipped write as a published verdict.
  */
 export async function persistMintBurnConservation(
   db: D1Database,
   record: MintBurnConservationRecord,
   signal?: AbortSignal,
+  options?: { onlyClearCoveredMismatch?: boolean },
 ): Promise<{ written: boolean }> {
   throwIfAborted(signal);
-  // Atomic monotonic write: an unavailable retry cannot erase an unresolved verified mismatch.
+  const serialized = JSON.stringify(record);
+  if (options?.onlyClearCoveredMismatch && record.status !== "mismatch") {
+    if (record.status !== "ok" || record.fromBlock == null || record.toBlock == null || !record.configFingerprint) {
+      return { written: false };
+    }
+    const result = await runWithOverloadRetry(() => db.prepare(`UPDATE cache SET value = ?, updated_at = ?
+      WHERE key = ? AND updated_at <= ?
+        AND json_extract(CASE WHEN json_valid(value) THEN value ELSE '{}' END, '$.status') = 'mismatch'
+        AND json_extract(CASE WHEN json_valid(value) THEN value ELSE '{}' END, '$.configFingerprint') = ?
+        AND typeof(json_extract(CASE WHEN json_valid(value) THEN value ELSE '{}' END, '$.fromBlock')) IN ('integer', 'real')
+        AND typeof(json_extract(CASE WHEN json_valid(value) THEN value ELSE '{}' END, '$.toBlock')) IN ('integer', 'real')
+        AND ? <= json_extract(CASE WHEN json_valid(value) THEN value ELSE '{}' END, '$.fromBlock')
+        AND ? >= json_extract(CASE WHEN json_valid(value) THEN value ELSE '{}' END, '$.toBlock')`)
+      .bind(serialized, record.checkedAt, record.key, record.checkedAt, record.configFingerprint, record.fromBlock, record.toBlock).run(), 3, signal);
+    throwIfAborted(signal);
+    return { written: result.meta.changes > 0 };
+  }
+  // Atomic monotonic write: preserve unresolved verified mismatches and never let an older
+  // non-mismatch result displace a proven pass. Unavailable attempts prove no frontier:
+  // a successful retry can certify a smaller prefix in the same run.
   const result = await runWithOverloadRetry(() => db.prepare(`INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
     WHERE cache.updated_at <= excluded.updated_at AND NOT COALESCE((
@@ -1389,8 +1410,16 @@ export async function persistMintBurnConservation(
         OR (json_extract(excluded.value, '$.status') IN ('ok', 'mismatch') AND NOT (
           json_extract(excluded.value, '$.fromBlock') <= json_extract(CASE WHEN json_valid(cache.value) THEN cache.value ELSE '{}' END, '$.fromBlock')
           AND json_extract(excluded.value, '$.toBlock') >= json_extract(CASE WHEN json_valid(cache.value) THEN cache.value ELSE '{}' END, '$.toBlock'))))
+    ), 0) AND NOT COALESCE((
+      json_extract(CASE WHEN json_valid(cache.value) THEN cache.value ELSE '{}' END, '$.status') = 'ok'
+      AND json_extract(CASE WHEN json_valid(cache.value) THEN cache.value ELSE '{}' END, '$.configFingerprint') = json_extract(excluded.value, '$.configFingerprint')
+      AND json_extract(excluded.value, '$.status') != 'mismatch'
+      AND json_type(CASE WHEN json_valid(cache.value) THEN cache.value ELSE '{}' END, '$.toBlock') = 'integer'
+      AND json_extract(CASE WHEN json_valid(cache.value) THEN cache.value ELSE '{}' END, '$.toBlock') BETWEEN 0 AND ?
+      AND typeof(json_extract(excluded.value, '$.toBlock')) IN ('integer', 'real')
+      AND json_extract(excluded.value, '$.toBlock') < json_extract(CASE WHEN json_valid(cache.value) THEN cache.value ELSE '{}' END, '$.toBlock')
     ), 0)`)
-    .bind(record.key, JSON.stringify(record), record.checkedAt).run(), 3, signal);
+    .bind(record.key, serialized, record.checkedAt, Number.MAX_SAFE_INTEGER).run(), 3, signal);
   throwIfAborted(signal);
   return { written: result.meta.changes > 0 };
 }

@@ -152,19 +152,16 @@ describe("blacklist fair state", () => {
     expect(calls).toBe(2);
   });
 
-  it("uses the oldest required successful scan as producer freshness", () => {
-    expect(
-      getOldestBlacklistSuccessAt([
-        makeState(EVM_CONFIG, { lastSucceededAt: 200 }),
-        makeState(TRON_CONFIG, { lastSucceededAt: 100 }),
-      ]),
-    ).toEqual({ oldestSuccessAt: 100, neverSucceeded: 0 });
-    expect(
-      getOldestBlacklistSuccessAt([makeState(EVM_CONFIG, { lastSucceededAt: 200 }), makeState(TRON_CONFIG)]),
-    ).toEqual({ oldestSuccessAt: null, neverSucceeded: 1 });
+  it("uses established oldest success and discloses onboarding configs", () => {
+    expect(getOldestBlacklistSuccessAt([makeState(EVM_CONFIG, { lastSucceededAt: 200 }), makeState(TRON_CONFIG, { lastSucceededAt: 100 })]))
+      .toEqual({ oldestSuccessAt: 100, neverSucceeded: 0, onboardingConfigCount: 0 });
+    expect(getOldestBlacklistSuccessAt([makeState(EVM_CONFIG, { lastSucceededAt: 200 }), makeState(TRON_CONFIG)]))
+      .toEqual({ oldestSuccessAt: 200, neverSucceeded: 1, onboardingConfigCount: 1 });
+    expect(getOldestBlacklistSuccessAt([makeState(EVM_CONFIG), makeState(TRON_CONFIG)]))
+      .toEqual({ oldestSuccessAt: null, neverSucceeded: 2, onboardingConfigCount: 2 });
   });
 
-  it("shards oldest-first per provider class plus overdue without reshuffling", () => {
+  it("shards oldest-first per provider class, prioritizes established before onboarding, and caps onboarding", () => {
     const eth = CONTRACT_CONFIGS.find((c) => c.chain.chainId === "ethereum")!, base = CONTRACT_CONFIGS.find((c) => c.chain.chainId === "base")!;
     const now = 1_800_000_000, ok = now - 3600, old = now - CRON_INTERVALS["sync-blacklist"] - 60;
     const mk = (c: typeof eth, k: string, a: number | null, s: number | null, f = 0) => makeState(c, { configKey: k, lastAttemptedAt: a, lastSucceededAt: s, consecutiveFailures: f });
@@ -172,8 +169,11 @@ describe("blacklist fair state", () => {
     expect([eth, base, TRON_CONFIG].map((c) => Object.entries(selectBlacklistShardStates([makeState(c)], { shardCount: 1, nowSec: now }).byProviderClass).find(([, v]) => v.total === 1)![0])).toEqual(["etherscan", "rpc-log", "tron"]);
     expect(selectBlacklistShardStates(st, { shardCount: 1, nowSec: now }).selectedStates.map((s) => s.configKey)).toEqual(orderBlacklistConfigStatesFairly(st).map((s) => s.configKey));
     const sh = selectBlacklistShardStates(st, { shardCount: 3, nowSec: now });
-    expect([sh.baseQuotaCount, sh.overdueCatchUpCount, [...sh.selectedKeys].sort()]).toEqual([4, 2, ["b1", "e1", "e2", "e3", "e4", "t1"]]);
-    expect(["bn", "b1", "t1"].every((k) => selectBlacklistShardStates([...st, mk(base, "bn", null, null)], { shardCount: 3, nowSec: now }).selectedKeys.has(k))).toBe(true);
+    expect([sh.baseQuotaCount, sh.overdueCatchUpCount, sh.onboardingSelectedCount, [...sh.selectedKeys].sort()]).toEqual([4, 2, 0, ["b1", "e1", "e2", "e3", "e4", "t1"]]);
+    const ob = [mk(base, "bn1", null, null), mk(base, "bn2", null, null), mk(eth, "en1", ok - 5, null)];
+    const withOb = selectBlacklistShardStates([...st, ...ob], { shardCount: 3, nowSec: now, maxOnboardingPerRun: 2 });
+    expect([withOb.onboardingSelectedCount, withOb.selectedStates.slice(-2).map((s) => s.configKey), withOb.selectedKeys.has("en1")]).toEqual([2, ["bn1", "bn2"], false]);
+    expect(["bn1", "b1", "t1"].every((k) => withOb.selectedKeys.has(k))).toBe(true);
   });
 });
 

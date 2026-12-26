@@ -1,8 +1,14 @@
 import { logWorkerEventArgs } from "../structured-log";
 import { recordOutcomeSafe } from "../circuit-breaker";
 import { CIRCUIT_SOURCE } from "../constants";
-import { computeBlacklistAmountUsdAtEvent } from "@shared/lib/blacklist";
+import {
+  computeBlacklistAmountUsdAtEvent,
+  getBlacklistPriceAssetId,
+  isBlacklistStablecoin,
+} from "@shared/lib/blacklist";
 import type { BlacklistStablecoin } from "@shared/types/blacklist";
+import { loadEventTimePriceContextBatch } from "../event-time-price";
+import { resolveBlacklistEventTimePrice } from "./d1-historical-usd";
 import { throwIfAborted } from "../abort";
 import {
   getBlacklistConfigByContract,
@@ -448,6 +454,24 @@ export async function backfillTronBlacklistAmounts(
   const candidates = rows.results ?? [];
   if (candidates.length === 0) return result;
 
+  const nonUsdAssetIds = new Set<string>();
+  let earliestTimestamp = Number.POSITIVE_INFINITY;
+  for (const row of candidates) {
+    if (!isBlacklistStablecoin(row.stablecoin)) continue;
+    const assetId = getBlacklistPriceAssetId(row.stablecoin);
+    if (!assetId) continue;
+    nonUsdAssetIds.add(assetId);
+    if (row.timestamp < earliestTimestamp) earliestTimestamp = row.timestamp;
+  }
+  const eventTimePriceContext = nonUsdAssetIds.size > 0
+    ? await loadEventTimePriceContextBatch(
+        db,
+        [...nonUsdAssetIds],
+        undefined,
+        Number.isFinite(earliestTimestamp) ? earliestTimestamp : undefined,
+      )
+    : undefined;
+
   const statements: D1PreparedStatement[] = [];
   const outcomes: Array<"resolved" | "retried" | "parked" | "unrecoverable"> = [];
   const provider: TronReplayProviderContext = {
@@ -545,6 +569,7 @@ export async function backfillTronBlacklistAmounts(
       continue;
     }
 
+    const eventPrice = resolveBlacklistEventTimePrice(config.stablecoin, row.timestamp, eventTimePriceContext);
     const persistence = buildRecoveredBlacklistAmountPersistence(
       db,
       {
@@ -552,7 +577,7 @@ export async function backfillTronBlacklistAmounts(
         eventType: row.event_type,
         config,
         amount: recovery.amount,
-        amountUsd: computeBlacklistAmountUsdAtEvent(config.stablecoin, recovery.amount),
+        amountUsd: computeBlacklistAmountUsdAtEvent(config.stablecoin, recovery.amount, eventPrice),
         amountSource: "derived",
         amountStatus: "resolved",
         attemptedAt: attemptAt,

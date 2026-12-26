@@ -303,7 +303,7 @@ describe("Night Watch blacklist reconciliation", () => {
       destroyedAmountActualRaw: "8874287612325",
       unresolvedManifestGapCount: 0,
       tron: { atSafeHead: true },
-      arbitrum: { configCount: 7, atSafeHeadCount: 7 },
+      arbitrum: { configCount: 11, atSafeHeadCount: 11 },
     });
     expect(deps.verifyBookmark).toHaveBeenCalledTimes(2);
     expect(executeStatements).toHaveBeenCalledTimes(2);

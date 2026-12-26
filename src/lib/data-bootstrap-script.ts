@@ -3,26 +3,30 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import { PUBLIC_API_ACCEPT } from "@/lib/api-request-policy";
 import { getSiteDataBootstrapPolicy } from "@/lib/api-url";
-import { startDataBootstrap, type DataBootstrapConfig } from "@/lib/data-bootstrap";
+import type { DataBootstrapConfig } from "@/lib/data-bootstrap";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "@/lib/request-lifecycle";
 
-/** Build-only manifest; no validators or descriptor modules go into the inline script. */
-export function getHomepageDataBootstrapScript(): string {
-  return getDataBootstrapScript("/", [
+const DATA_BOOTSTRAP_CONFIG_VERSION = 1 as const;
+export const DATA_BOOTSTRAP_SCRIPT_SRC = "/data-bootstrap.js?v=1";
+
+/** Build-only JSON manifest; consumed by the static external `/data-bootstrap.js` loader. */
+export function getHomepageDataBootstrapJson(): string {
+  return serializeDataBootstrapConfig("/", [
     FRONTEND_API_QUERY_DESCRIPTORS.homepageSnapshot,
     FRONTEND_API_QUERY_DESCRIPTORS.stabilityIndex,
   ]);
 }
 
 /** Called only for the live-enabled, registry-resolved detail route. */
-export function getStablecoinDetailDataBootstrapScript(id: string): string {
-  return getDataBootstrapScript(buildStablecoinUrl(id), [
+export function getStablecoinDetailDataBootstrapJson(id: string): string {
+  return serializeDataBootstrapConfig(buildStablecoinUrl(id), [
     FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary(id),
   ]);
 }
 
-function getDataBootstrapScript(route: string, descriptors: { path: string; queryKey: readonly unknown[] }[]): string {
+function serializeDataBootstrapConfig(route: string, descriptors: { path: string; queryKey: readonly unknown[] }[]): string {
   const config: DataBootstrapConfig = {
+    version: DATA_BOOTSTRAP_CONFIG_VERSION,
     route,
     requests: descriptors.flatMap((descriptor) => {
       const url = resolveSiteDataProxyPath(descriptor.path, "GET");
@@ -33,6 +37,5 @@ function getDataBootstrapScript(route: string, descriptors: { path: string; quer
     handoffMs: DEFAULT_REQUEST_TIMEOUT_MS * 2,
     policy: getSiteDataBootstrapPolicy(),
   };
-  const serialized = JSON.stringify(config).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
-  return `(${startDataBootstrap.toString()})(${serialized});`;
+  return JSON.stringify(config).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }

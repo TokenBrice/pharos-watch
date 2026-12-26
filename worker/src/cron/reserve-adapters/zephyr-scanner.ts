@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapters";
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import type { AdapterFn, AdapterResult } from "./types";
@@ -12,7 +14,9 @@ import {
   summarizeSourceTimestampsRequiringCoverage,
 } from "./helpers";
 import { parseJson } from "../../lib/json-parse";
-import { fetchTextResponseWithRetry } from "./request";
+import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
+import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
+import { fetchTextWithRetry, getCachedRequest } from "./request";
 
 const ZEPHYR_ATOM_DECIMALS = 12;
 const ZEPHYR_PRICE_DECIMALS = 12;
@@ -288,6 +292,7 @@ function adaptSnapshot({ snapshot, coverage }: ReturnType<typeof decodeZephyrSna
     ...(buildWarnings(requiredRatio).length > 0 ? { warnings: buildWarnings(requiredRatio) } : {}),
     metadata: {
       ...freshness,
+      ...(clocks.latestSourceTimestamp != null ? { newestSourceTimestamp: clocks.latestSourceTimestamp } : {}),
       totalReserveUsd: requiredTotalReserveUsd,
       supplyUsd: requiredSupplyUsd,
       collateralizationRatio: requiredRatio,
@@ -364,6 +369,7 @@ function adaptYieldSnapshot({ snapshot, coverage }: ReturnType<typeof decodeZeph
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
       ...freshness,
+      ...(clocks.latestSourceTimestamp != null ? { newestSourceTimestamp: clocks.latestSourceTimestamp } : {}),
       reserveAmountZsd: requiredReserveAmount,
       liabilityAmountZsd,
       zysCirculating: requiredShareSupply,
@@ -408,13 +414,33 @@ export function adaptZephyrScanner(
 }
 
 export const fetchZephyrScannerReserves: AdapterFn = async (coin, config, signal, ctx) => {
-  // Cache headers with the body so ZSD and ZYS share the same stale verdict.
+  throwIfAborted(signal);
   const { url } = requireJsonInputFromConfig(config, "zephyr-scanner");
-  const { body, headers } = await fetchTextResponseWithRetry(url, signal, 12_000, ctx, {
-    headers: { Accept: "application/json" },
-  });
-  const stale = headers.get("x-stale")?.trim().toLowerCase();
-  if (stale === "1" || stale === "true") throw new Error("zephyr-scanner upstream reported x-stale");
+  // Response validation bypasses the transport cache. Share only the final
+  // response and its verdict, never the intermediate stale body, across ZSD/ZYS.
+  const { body, stale, retried } = await getCachedRequest(`zephyr-scanner:${url}`, async () => {
+    let stale = false;
+    const read = (retry: boolean) => fetchTextWithRetry(url, signal, 12_000, ctx, {
+      headers: { Accept: "application/json", ...(retry ? { "Cache-Control": "no-cache" } : {}) },
+      ...(retry ? { maxRetries: 0 } : {}),
+      validateResponse: (response) => {
+        const flag = response.headers.get("x-stale")?.trim().toLowerCase();
+        stale = flag === "1" || flag === "true";
+      },
+    });
+    let body = await read(false);
+    const retried = stale;
+    if (retried) {
+      await sleepWithSignal(2_000, signal);
+      body = await read(true);
+    }
+    return {
+      value: { body: stale ? "" : body, stale, retried },
+      cacheBytes: stale ? 64 : 2 * body.length + 64, basis: "declared-estimate",
+    };
+  }, ctx, false, signal);
+  throwIfAborted(signal);
+  if (stale) throw new Error("zephyr-scanner upstream reported x-stale");
   const payload = parseJson(body);
   if (!payload.ok) throw new Error("zephyr-scanner JSON parse failed");
   const parsed = ZephyrSnapshotPayloadSchema.safeParse(payload.value);
@@ -422,5 +448,18 @@ export const fetchZephyrScannerReserves: AdapterFn = async (coin, config, signal
     const issue = parsed.error.issues[0];
     throw new Error(`zephyr-scanner payload failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
   }
-  return adaptZephyrScanner(parsed.data, coin.id);
+  const result = adaptZephyrScanner(parsed.data, coin.id);
+  if (retried) {
+    const timestamp = result.metadata?.sourceTimestamp;
+    const newest = result.metadata?.newestSourceTimestamp;
+    const now = ctx?.nowSec ?? Math.floor(Date.now() / 1_000);
+    const { sourceAgeBudgetSec } = resolveLiveReserveSourceAgeBudget(
+      config.scoring?.maxSourceAgeSec, getLiveReserveAdapterValidationPolicy(config.adapter)?.maxSourceAgeSec, LIVE_RESERVE_FRESHNESS_SEC,
+    );
+    if (timestamp == null || now - timestamp > sourceAgeBudgetSec
+      || typeof newest !== "number" || newest > now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
+      throw new Error("zephyr-scanner retry failed source clock validation");
+    }
+  }
+  return result;
 };

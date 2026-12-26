@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, SearchX, X } from "lucide-react";
+import { formatCoverageRatio } from "@shared/lib/format";
 import { getPricingSourceLabel } from "@shared/lib/pricing-sources";
 import { CoverageLensSummary } from "@/components/coverage/coverage-lens-summary";
 import { FilterSearchInput } from "@/components/filter-search-input";
@@ -23,6 +24,7 @@ import {
   type CoverageMatrixFilterKey,
   type CoverageMatrixSortKey,
 } from "@/components/coverage/coverage-matrix-controls";
+import { SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
 import { cn } from "@/lib/utils";
 import { CoverageBadge } from "@/components/coverage/coverage-badge";
 import { CoverageCoinIdentity } from "@/components/coverage/coverage-coin-identity";
@@ -132,7 +134,7 @@ export function CoverageFeatureSnapshotCard({
           <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
             <FeatureSnapshotInsight
               label="Source target"
-              title="3+ sources"
+              title={`${SOURCE_DEPTH_TARGET}+ observed sources`}
               detail={
                 <>
                   <span className="text-foreground">
@@ -141,7 +143,7 @@ export function CoverageFeatureSnapshotCard({
                   <span aria-hidden="true" className="mx-1.5 text-muted-foreground/60">·</span>
                   {sourceDepthProgress.atTargetMcapPct == null
                     ? "n/a"
-                    : `${sourceDepthProgress.atTargetMcapPct.toFixed(0)}% ${sourceDepthProgress.marketCapComplete ? "cap" : "known cap"}`}
+                    : `${formatCoverageRatio(sourceDepthProgress.atTargetMcapPct / 100, 0)} ${sourceDepthProgress.marketCapComplete ? "cap" : "known cap"}`}
                 </>
               }
             />
@@ -204,6 +206,7 @@ export function CoverageFeatureSnapshotCard({
             <CoverageFeatureSnapshotRow
               key={summary.feature.key}
               summary={summary}
+              priceDepth={summary.feature.key === "price" ? sourceDepthProgress : undefined}
               lenses={lenses?.filter((lens) => lens.feature.key === summary.feature.key)}
               onFilterFeature={onFilterFeature}
             />
@@ -260,8 +263,7 @@ export function CoveragePricingSourcesCard({
           Where Pharos gets its prices
         </CardTitle>
         <CardDescription className="max-w-3xl leading-relaxed">
-          Each stablecoin price is derived from multi-source consensus. These are the providers feeding the pipeline and
-          how many coins each one covers.
+          Each provider counts once per coin, whether it supplied a price candidate or a market check. Checks never set the price.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-0">
@@ -702,8 +704,8 @@ export function CoverageMatrixCard(model: CoverageMatrixCardProps) {
           </div>
 
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-            <span className="pharos-label w-16 shrink-0">Missing</span>
-            <div role="group" aria-label="Filter by missing features" className="flex flex-wrap items-center gap-1.5">
+            <span className="pharos-label w-16 shrink-0">Gaps</span>
+            <div role="group" aria-label="Filter by coverage gaps" className="flex flex-wrap items-center gap-1.5">
               {gapGroup.map((option) => (
                 <button
                   key={option.key}

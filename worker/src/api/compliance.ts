@@ -1,5 +1,10 @@
+import type { ApiDependencyMeta, ApiMetaEnvelope } from "@pharos/contracts/api-meta";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
-import { GENIUS_REGIME_STATE, isGeniusRegimeEffective } from "@shared/lib/compliance-regime-state";
+import {
+  GENIUS_REGIME_STATE,
+  MICA_CLIFF_EVENT_DATE,
+  isGeniusRegimeEffective,
+} from "@shared/lib/compliance-regime-state";
 import {
   WORKER_ACTIVE_STABLECOINS,
   WORKER_PRE_LAUNCH_STABLECOINS,
@@ -64,17 +69,173 @@ export async function loadComplianceIndex(): Promise<{
   return complianceIndexPromise;
 }
 
-type ReviewClocks = { mica?: { reviewedAt?: string } | null; genius?: { reviewedAt: string } | null };
+export type ComplianceRegimeScope = "mica" | "genius" | "all";
+export type ComplianceSingleRegime = "mica" | "genius";
+export type ComplianceReviewClocks = { mica?: { reviewedAt?: string } | null; genius?: { reviewedAt?: string } | null };
 
-export function resolveComplianceUpdatedAtSec(rows: readonly (ReviewClocks | undefined)[], nowSec: number): number | null {
-  let latest: number | null = null;
+export interface ComplianceRegimeClockAssessment {
+  regime: ComplianceSingleRegime;
+  totalRows: number;
+  datedRows: number;
+  undatedRows: number;
+  futureDatedRows: number;
+  oldestReviewedAt: string | null;
+  latestReviewedAt: string | null;
+  updatedAt: number | null;
+  ageSeconds: number | null;
+  status: "fresh" | "degraded" | "stale" | "unknown";
+  reason: string | null;
+  dependency: ApiDependencyMeta;
+}
+
+const KNOWN_STATUS_RANK: Readonly<Record<"fresh" | "degraded" | "stale", number>> = {
+  fresh: 0,
+  degraded: 1,
+  stale: 2,
+};
+
+function makeComplianceAssessment(nowSec: number) {
+  return {
+    assessedAt: nowSec,
+    freshBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC,
+    degradedBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC * 2,
+  };
+}
+
+/**
+ * Evaluates one regime's review clock independently — MiCA never borrows GENIUS dates.
+ * Any undated or future-dated row prevents a `"fresh"` verdict; when all rows are validly
+ * dated and non-future, the clock binds to the oldest (`min`) review date.
+ */
+export function evaluateRegimeReviewClock(
+  rows: readonly (ComplianceReviewClocks | undefined)[],
+  regime: ComplianceSingleRegime,
+  nowSec: number,
+): ComplianceRegimeClockAssessment {
+  let totalRows = 0;
+  let datedRows = 0;
+  let undatedRows = 0;
+  let futureDatedRows = 0;
+  let oldestSec: number | null = null;
+  let latestSec: number | null = null;
+  let oldestReviewedAt: string | null = null;
+  let latestReviewedAt: string | null = null;
+
   for (const row of rows) {
-    for (const date of [row?.mica?.reviewedAt, row?.genius?.reviewedAt]) {
-      const ts = parseIsoDateSec(date);
-      if (ts != null && ts <= nowSec && (latest == null || ts > latest)) latest = ts;
+    const profile = regime === "mica" ? row?.mica : row?.genius;
+    if (profile == null) continue;
+    totalRows += 1;
+    const rawDate = profile.reviewedAt;
+    const ts = parseIsoDateSec(rawDate);
+    if (ts == null) {
+      undatedRows += 1;
+      continue;
+    }
+    if (ts > nowSec) {
+      futureDatedRows += 1;
+      undatedRows += 1;
+      continue;
+    }
+    datedRows += 1;
+    if (oldestSec == null || ts < oldestSec) {
+      oldestSec = ts;
+      oldestReviewedAt = rawDate ?? null;
+    }
+    if (latestSec == null || ts > latestSec) {
+      latestSec = ts;
+      latestReviewedAt = rawDate ?? null;
     }
   }
-  return latest;
+
+  if (totalRows === 0 || datedRows === 0 || oldestSec == null) {
+    const reason = "missing-review-date";
+    return {
+      regime,
+      totalRows,
+      datedRows,
+      undatedRows,
+      futureDatedRows,
+      oldestReviewedAt: null,
+      latestReviewedAt: null,
+      updatedAt: null,
+      ageSeconds: null,
+      status: "unknown",
+      reason,
+      dependency: {
+        updatedAt: null,
+        ageSeconds: null,
+        freshBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC,
+        generationId: null,
+        status: "unavailable",
+        reason,
+      },
+    };
+  }
+
+  const assessment = makeComplianceAssessment(nowSec);
+  const ageFreshness = buildFreshnessMeta(oldestSec, COMPLIANCE_REVIEW_BUDGET_SEC, "compliance", assessment);
+  if (undatedRows > 0) {
+    const status = ageFreshness.status === "stale" ? "stale" : "degraded";
+    const reason = "partial-review-dates";
+    return {
+      regime,
+      totalRows,
+      datedRows,
+      undatedRows,
+      futureDatedRows,
+      oldestReviewedAt,
+      latestReviewedAt,
+      updatedAt: oldestSec,
+      ageSeconds: ageFreshness.ageSeconds,
+      status,
+      reason,
+      dependency: {
+        updatedAt: oldestSec,
+        ageSeconds: ageFreshness.ageSeconds,
+        freshBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC,
+        generationId: null,
+        status,
+        reason,
+      },
+    };
+  }
+
+  const reason = ageFreshness.status === "fresh" ? null : `${regime}-${ageFreshness.status}`;
+  return {
+    regime,
+    totalRows,
+    datedRows,
+    undatedRows,
+    futureDatedRows,
+    oldestReviewedAt,
+    latestReviewedAt,
+    updatedAt: oldestSec,
+    ageSeconds: ageFreshness.ageSeconds,
+    status: ageFreshness.status,
+    reason,
+    dependency: {
+      updatedAt: oldestSec,
+      ageSeconds: ageFreshness.ageSeconds,
+      freshBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC,
+      generationId: null,
+      status: ageFreshness.status,
+      reason,
+    },
+  };
+}
+
+export function resolveMicaUpdatedAtSec(
+  rows: readonly (ComplianceReviewClocks | undefined)[],
+  nowSec: number,
+): number | null {
+  return evaluateRegimeReviewClock(rows, "mica", nowSec).updatedAt;
+}
+
+export function resolveGeniusUpdatedAtSec(
+  rows: readonly (ComplianceReviewClocks | undefined)[],
+  nowSec: number,
+): number | null {
+  return evaluateRegimeReviewClock(rows, "genius", nowSec).updatedAt;
 }
 
 /** GENIUS effectiveness is the curated release phase (one authority with the compliance page), never wall-clock. */
@@ -82,8 +243,15 @@ export function resolveGeniusRegimeEffective(): boolean {
   return isGeniusRegimeEffective(GENIUS_REGIME_STATE);
 }
 
-function buildRegimesEnvelope() {
+function buildRegimesEnvelope(micaClock: ComplianceRegimeClockAssessment) {
   return {
+    mica: {
+      cliffRemediationDate: MICA_CLIFF_EVENT_DATE,
+      latestReviewedAt: micaClock.latestReviewedAt,
+      oldestReviewedAt: micaClock.oldestReviewedAt,
+      datedRows: micaClock.datedRows,
+      undatedRows: micaClock.undatedRows,
+    },
     genius: {
       publicLawDate: GENIUS_REGIME_STATE.publicLawDate,
       finalRulesIssuedAt: GENIUS_REGIME_STATE.finalRulesIssuedAt ?? null,
@@ -166,34 +334,118 @@ function buildComplianceRow(
   };
 }
 
-function buildComplianceFreshness(rows: readonly ReviewClocks[], nowSec: number) {
-  const updatedAt = resolveComplianceUpdatedAtSec(rows, nowSec);
-  const assessment = {
-    assessedAt: nowSec,
-    freshBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC,
-    degradedBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC * 2,
+export function buildComplianceFreshness(
+  rows: readonly (ComplianceReviewClocks | undefined)[],
+  nowSec: number,
+  scope: ComplianceRegimeScope = "all",
+): {
+  meta: ApiMetaEnvelope;
+  headers: Record<string, string>;
+  micaClock: ComplianceRegimeClockAssessment;
+  geniusClock: ComplianceRegimeClockAssessment;
+  reason: string | null;
+} {
+  const micaClock = evaluateRegimeReviewClock(rows, "mica", nowSec);
+  const geniusClock = evaluateRegimeReviewClock(rows, "genius", nowSec);
+  const dependencies: Record<string, ApiDependencyMeta> = {
+    mica: micaClock.dependency,
+    genius: geniusClock.dependency,
   };
-  if (updatedAt == null) {
+  const assessment = makeComplianceAssessment(nowSec);
+  const activeClocks = scope === "mica"
+    ? [micaClock]
+    : scope === "genius"
+      ? [geniusClock]
+      : [micaClock, geniusClock].filter((clock) => clock.totalRows > 0);
+
+  if (activeClocks.length === 0 || activeClocks.some((clock) => clock.status === "unknown")) {
     const reason = "missing-review-date";
     return {
-      meta: { updatedAt: null, ageSeconds: null, status: "unknown" as const, reason, ...assessment },
+      meta: {
+        updatedAt: null,
+        ageSeconds: null,
+        status: "unknown" as const,
+        reason,
+        ...assessment,
+        dependencies,
+      },
       headers: {
-        "Cache-Control": "no-store",
+        "Cache-Control": CACHE_PROFILES.noStore,
         "X-Data-Updated-At": "unknown",
+        "X-Data-Age": "unavailable",
         "X-Data-Freshness": "unknown",
         "X-Data-Freshness-Reason": reason,
         "X-Data-Freshness-Budget": String(COMPLIANCE_REVIEW_BUDGET_SEC),
       },
+      micaClock,
+      geniusClock,
+      reason,
     };
   }
-  const meta = buildFreshnessMeta(updatedAt, COMPLIANCE_REVIEW_BUDGET_SEC, "compliance", assessment);
+
+  const bindingUpdatedAt = Math.min(...activeClocks.map((clock) => clock.updatedAt as number));
+  const baseMeta = buildFreshnessMeta(bindingUpdatedAt, COMPLIANCE_REVIEW_BUDGET_SEC, "compliance", assessment);
+  const partialRegimes = activeClocks
+    .filter((clock) => clock.reason === "partial-review-dates")
+    .map((clock) => clock.regime);
+  const hasPartialDates = partialRegimes.length > 0;
+
+  let worstStatus: "fresh" | "degraded" | "stale" = baseMeta.status;
+  for (const clock of activeClocks) {
+    if (clock.status !== "unknown" && KNOWN_STATUS_RANK[clock.status] > KNOWN_STATUS_RANK[worstStatus]) {
+      worstStatus = clock.status;
+    }
+  }
+
+  const headerReason = hasPartialDates ? "partial-review-dates" : null;
+  const warning = hasPartialDates
+    ? `Partial review dates in ${partialRegimes.join(", ")}: undated or future-dated rows present`
+    : null;
+  const meta: ApiMetaEnvelope = {
+    ...baseMeta,
+    status: worstStatus,
+    ...(warning ? { warning } : {}),
+    dependencies,
+  };
   const headers = addFreshnessHeaders(
-    CACHE_PROFILES.slow,
-    updatedAt,
+    {
+      "Cache-Control": worstStatus === "fresh" ? CACHE_PROFILES.slow : CACHE_PROFILES.noStore,
+      ...(worstStatus !== "fresh" ? { "X-Data-Freshness": worstStatus } : {}),
+      ...(headerReason ? { "X-Data-Freshness-Reason": headerReason } : {}),
+      ...(warning ? { Warning: `199 - "${warning}"` } : {}),
+    },
+    bindingUpdatedAt,
     COMPLIANCE_REVIEW_BUDGET_SEC,
     assessment,
   );
-  return { meta, headers };
+  const reason = headerReason ?? (worstStatus === "fresh" ? null : `compliance-${worstStatus}`);
+  return { meta, headers, micaClock, geniusClock, reason };
+}
+
+/** Single-dependency view of split MiCA + GENIUS compliance clocks for `/api/risk-check`. */
+export function evaluateComplianceDependency(
+  rows: readonly (ComplianceReviewClocks | undefined)[],
+  nowSec: number,
+): ApiDependencyMeta {
+  const { meta, reason } = buildComplianceFreshness(rows, nowSec, "all");
+  if (meta.status === "unknown") {
+    return {
+      updatedAt: null,
+      ageSeconds: null,
+      freshBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC,
+      generationId: null,
+      status: "unavailable",
+      reason: reason ?? "missing-review-date",
+    };
+  }
+  return {
+    updatedAt: meta.updatedAt ?? null,
+    ageSeconds: meta.ageSeconds ?? null,
+    freshBudgetSec: COMPLIANCE_REVIEW_BUDGET_SEC,
+    generationId: null,
+    status: meta.status,
+    reason,
+  };
 }
 
 export async function handleCompliance(url: URL): Promise<Response> {
@@ -254,10 +506,11 @@ export async function handleCompliance(url: URL): Promise<Response> {
     coins.push(row);
   }
 
-  const { meta, headers } = buildComplianceFreshness(coins, nowSec);
+  const scope: ComplianceRegimeScope = regime === "mica" || regime === "genius" ? regime : "all";
+  const { meta, headers, micaClock } = buildComplianceFreshness(coins, nowSec, scope);
   const body: ComplianceListResponse = {
     schemaVersion: 1,
-    regimes: buildRegimesEnvelope(),
+    regimes: buildRegimesEnvelope(micaClock),
     summary: {
       totalCoins: coins.length,
       assessedCoins,
@@ -280,10 +533,10 @@ export async function handleComplianceCoin(canonicalId: string): Promise<Respons
   const nowSec = Math.floor(Date.now() / 1000);
 
   const coin = buildComplianceRow(coinMeta, byId.get(canonicalId));
-  const { meta, headers } = buildComplianceFreshness([coin], nowSec);
+  const { meta, headers, micaClock } = buildComplianceFreshness([coin], nowSec, "all");
   const body: ComplianceCoinResponse = {
     schemaVersion: 1,
-    regimes: buildRegimesEnvelope(),
+    regimes: buildRegimesEnvelope(micaClock),
     coin,
     _meta: meta,
   };

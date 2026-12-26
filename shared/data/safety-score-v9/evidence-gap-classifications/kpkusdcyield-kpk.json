@@ -283,6 +283,162 @@
         "surface:33cdfc2fde81645c49de0e9e"
       ],
       "rationale": "KPK has responded: questionnaire Q1.1–Q1.3 (2026-10-14/15, issuer statements) says four different KPK team members hold the four curator EOA keys, all human curator/Council keys use hardware wallets, no MPC is used, and Council affiliation is mostly KPK with some outside signers. §A offers exact-address EIP-191 and threshold Safe EIP-1271 statements, but none has been provided. C/researched-nondisclosure now describes the still-unprovided address-bound custody/signing/recovery attestation and unresolved actual human/operator independence, not an absence of an issuer response. Public hardware transaction-hash checks and on-chain quorums do not satisfy the exact-controller storage review. Keep the matching custody-scoped question open; no custody credit or independent-organizations conclusion is admitted."
+    },
+    {
+      "_order": 2324,
+      "id": "sw3-w4-kpkusdcyield-kc-5b0495b0ed3a2ce24944",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:5b0495b0ed3a2ce24944",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified at Ethereum block 26709455 (2026-12-25T19:27:59Z): owner Safe 0x8b884f80... (5-of-8, shared with kpkusdcprime-kpk) and curator Safe 0x7e43df1c... (2-of-5) have unchanged thresholds/owners, and KPK publishes no address-bound signer-independence or key-custody attestation. Mirrors existing C classifications on sibling controls; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:be6221257b2798b66cd316fc",
+        "source:054c0155022994c319a5b763"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "_order": 2325,
+      "id": "sw3-w4-kpkusdcyield-kc-6b138d6b75baff9c8d46",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:6b138d6b75baff9c8d46",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Re-verified at Ethereum block 26709455 (2026-12-25T19:27:59Z): owner Safe 0x8b884f80... (5-of-8, shared with kpkusdcprime-kpk) and curator Safe 0x7e43df1c... (2-of-5) have unchanged thresholds/owners, and KPK publishes no address-bound signer-independence or key-custody attestation. Mirrors existing C classifications on sibling controls; no-scoring-path documentation factor only.",
+      "sourcesRefs": [
+        "source:be6221257b2798b66cd316fc",
+        "source:054c0155022994c319a5b763"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "_order": 2326,
+      "id": "sw3-w4-kpkusdcyield-scq-ab9436f772f48d044a85",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:ab9436f772f48d044a85",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:kpkusdcyield-kpk:ab9436f772f48d044a85"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
+      "sourcesRefs": [
+        "source:fc850b3369fc04e6df883ff9",
+        "source:848e05e774c3996550a7dce7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "_order": 2376,
+      "id": "sw3-w4-kpkusdcyield-scq-ca444c004750a00c8ada",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:ca444c004750a00c8ada",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:kpkusdcyield-kpk:ca444c004750a00c8ada"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
+      "sourcesRefs": [
+        "source:fc850b3369fc04e6df883ff9",
+        "source:848e05e774c3996550a7dce7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "_order": 2377,
+      "id": "sw3-w4-kpkusdcyield-scq-dc791be201302045b75b",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:kpkusdcyield-kpk:dc791be201302045b75b",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:kpkusdcyield-kpk:dc791be201302045b75b"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
+      "sourcesRefs": [
+        "source:fc850b3369fc04e6df883ff9",
+        "source:848e05e774c3996550a7dce7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
+    },
+    {
+      "_order": 2378,
+      "id": "sw3-w4-kpkusdcyield-scq-deployment-controls",
+      "assetId": "kpkusdcyield-kpk",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Swarm 3 Wave 4 Track 3C-1b Shard 4 (2026-12-25)",
+      "rationale": "Pinned Ethereum block 26709455 (2026-12-25T19:27:59Z) confirms Zodiac agents 0x7a35f5dc..., 0x76960500..., and 0x393d8d9c... remain codeless EOAs and vault Safes (5-of-8 owner, 2-of-5 curator) are unchanged. Mirrors the existing C classifications on sibling vault kpkusdcprime-kpk (rs2-049): KPK publishes no per-vault Zodiac Roles allow-list parameters, reconfiguration terms, or address-bound custody attestations. Classifies U -> C without moving score or closing the underlying scoped question.",
+      "sourcesRefs": [
+        "source:fc850b3369fc04e6df883ff9",
+        "source:848e05e774c3996550a7dce7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:514db1be1253aa531f12ed31",
+        "surface:fb0b5b756cea055517704720"
+      ]
     }
   ],
   "sourceObservations": [
@@ -345,6 +501,54 @@
         "excerpt": "0x8b884f80b3b839f52b6ce168f133e7a5d1f0a537",
         "assertion": "Nearby documentation names the Security Council Safe, not its exact private-key custodial arrangement."
       }
+    },
+    {
+      "_order": 3347,
+      "id": "source:be6221257b2798b66cd316fc",
+      "value": {
+        "url": "https://etherscan.io/block/26709455",
+        "observedAt": "2026-12-25T19:27:59Z",
+        "datumAsOf": "2026-12-25T19:27:59Z",
+        "location": "Ethereum block 26709455 (hash 0xe9b21cdafa90aa967c7b2a4b6fbd2d3be766918819d1ba96a88ac68b867e0798)",
+        "excerpt": "Vault 0xd5cce260e7a755ddf0fb9cdf06443d593aaeaa13 owner=0x8b884f80b3b839f52b6ce168f133e7a5d1f0a537 (5-of-8 Safe), curator=0x7e43df1c1c5a2245858b60d4655fda83704e4171 (2-of-5 Safe).",
+        "assertion": "On-chain Safe threshold and owner addresses are confirmed, while off-chain human signer independence and custody policy remain undisclosed."
+      }
+    },
+    {
+      "_order": 3348,
+      "id": "source:054c0155022994c319a5b763",
+      "value": {
+        "url": "https://kpk.io",
+        "observedAt": "2026-12-25T19:27:59Z",
+        "datumAsOf": null,
+        "location": "KPK public vault and security documentation",
+        "excerpt": "KPK does not publish address-bound signer-independence or hardware/MPC custody attestations for the 5-of-8 owner Safe or 2-of-5 curator Safe.",
+        "assertion": "Safe human independence and custody policy for these parameter authorities remain undisclosed."
+      }
+    },
+    {
+      "_order": 3349,
+      "id": "source:fc850b3369fc04e6df883ff9",
+      "value": {
+        "url": "https://etherscan.io/block/26709455",
+        "observedAt": "2026-12-25T19:27:59Z",
+        "datumAsOf": "2026-12-25T19:27:59Z",
+        "location": "Ethereum block 26709455 (hash 0xe9b21cdafa90aa967c7b2a4b6fbd2d3be766918819d1ba96a88ac68b867e0798)",
+        "excerpt": "Zodiac agents 0x7a35f5dc... (REBALANCER), 0x76960500... (SHUTDOWN), and 0x393d8d9c... (MONITORING) remain codeless EOAs (codeLen=0); owner Safe 0x8b884f80... (5-of-8) and curator Safe 0x7e43df1c... (2-of-5) unchanged.",
+        "assertion": "On-chain reads confirm EOA agent posture and Safe thresholds only; per-vault Zodiac Roles allow-list parameters and address-bound custody attestations remain unpublished."
+      }
+    },
+    {
+      "_order": 3350,
+      "id": "source:848e05e774c3996550a7dce7",
+      "value": {
+        "url": "https://kpk.io",
+        "observedAt": "2026-12-25T19:27:59Z",
+        "datumAsOf": null,
+        "location": "KPK public vault documentation",
+        "excerpt": "KPK publishes high-level agent role intent but publishes no per-vault Zodiac Roles Modifier allow-list specification, Safe guard/fallback reconfiguration terms, or address-bound custody attestations.",
+        "assertion": "Documentary omission mirrors kpkusdcprime-kpk; scoped control question remains bounded without score change."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -357,6 +561,16 @@
       "_order": 2554,
       "id": "surface:99eda84992ed1b128d51a1ed",
       "value": "https://docs.kpk.io/vaults/infrastructure/risk-framework.md"
+    },
+    {
+      "_order": 3936,
+      "id": "surface:514db1be1253aa531f12ed31",
+      "value": "https://kpk.io"
+    },
+    {
+      "_order": 3937,
+      "id": "surface:fb0b5b756cea055517704720",
+      "value": "https://etherscan.io/block/26709455"
     }
   ]
 }

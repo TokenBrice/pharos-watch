@@ -141,7 +141,7 @@ describe("reviewed exact-channel suspension", () => {
     { assetId: "vnxau-vnx", adverseMint: false, dexCapacityUsd: 1_000 },
     { assetId: "vnxau-vnx", adverseMint: true, dexCapacityUsd: undefined },
   ])("keeps $assetId whole-Exit uncertainty separate from the closed channel (adverse mint $adverseMint, DEX capacity $dexCapacityUsd)", ({ assetId, adverseMint, dexCapacityUsd }) => {
-    const clockSec = Date.UTC(2026, 9, 11, 12) / 1_000;
+    const clockSec = Date.UTC(2026, 11, 25, 12) / 1_000;
     const makeSet = (includeDexObservations: boolean, executableUsd?: number) => {
       let fixed = makeV9FixedInput({ assetId, clockSec, omitLiveReserve: true, includeDexObservations,
         ...(!includeDexObservations ? {

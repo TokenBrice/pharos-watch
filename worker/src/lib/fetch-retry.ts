@@ -367,7 +367,7 @@ async function fetchWithRetryInternal<TResult>(
       if (responseReceived && options?.retryMode === "network-only") return null;
     }
     if (i < maxRetries) {
-      const delayMs = jitterDelayMs(1000 * 2 ** i);
+      const delayMs = Math.min(jitterDelayMs(1000 * 2 ** i), maxRetryDelayMs ?? Infinity);
       await sleepWithSignal(capDelayToDeadline(delayMs, options?.deadlineMs), signal);
     }
   }

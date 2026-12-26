@@ -3,6 +3,7 @@
 import type { DependencyScenarioArtifact, DependencyScenariosResponse } from "@shared/types/dependency-scenarios";
 import { DEPENDENCY_SCENARIO_KIND_LABELS, DEPENDENCY_SCENARIO_DIMENSION_LABELS } from "@shared/lib/classification";
 import { DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC } from "@shared/types/dependency-scenarios";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
@@ -11,36 +12,14 @@ import { cn } from "@/lib/utils";
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
 
-type Scenario = DependencyScenarioArtifact["scenarios"][number];
-export interface DependencyScenarioSelection {
-  scenario: Scenario | null;
-  current: boolean;
-  showNumbers: boolean;
-  state: string;
-  generation: string | null;
-  ageSec: number | null;
-}
+import {
+  selectDependencyScenario,
+  type DependencyScenarioSelection,
+} from "@/lib/dependency-scenarios";
 
-export function selectDependencyScenario(response: DependencyScenariosResponse | undefined, roots: readonly string[], selectedId: string, publicationId: string, failed: boolean, nowSec = Date.now() / 1000): DependencyScenarioSelection {
-  const artifact = response?.artifact;
-  const candidates = artifact?.scenarios.filter(row => roots.includes(row.rootId)) ?? [];
-  const scenario = candidates.find(row => row.id === selectedId) ?? candidates[0] ?? null;
-  const ageSec = artifact ? Math.max(response?.freshness.ageSec ?? 0, 0, nowSec - artifact.computedAtSec) : null;
-  const generation = artifact?.sourcePublicationGenerationId ?? null;
-  if (failed || !artifact || !response || response.freshness.status === "unavailable" || !response.freshness.acceptedPublicationGenerationId || artifact.computedAtSec > nowSec) {
-    return { scenario, current: false, showNumbers: false, state: `Modeled results unavailable. ${failed ? "Read failed." : response?.freshness.reason ?? "Artifact not available."}`, generation, ageSec };
-  }
-  if (response.freshness.status === "stale" || ageSec! > DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC) {
-    return { scenario, current: false, showNumbers: false, state: `Modeled results stale. ${response.freshness.reason ?? "Artifact exceeds its freshness budget."} Numbers are withheld.`, generation, ageSec };
-  }
-  const earlier = response.freshness.status === "earlier-generation";
-  const displayedGenerationDiffers = generation !== publicationId;
-  const minutes = Math.floor(ageSec! / 60);
-  const state = earlier
-    ? `Modeled on publication ${generation}, ${minutes} ${minutes === 1 ? "minute" : "minutes"} ago; the current publication is newer`
-    : displayedGenerationDiffers ? `The displayed map publication differs from the modeled publication ${generation}` : "";
-  return { scenario, current: !earlier && !displayedGenerationDiffers, showNumbers: true, state, generation, ageSec };
-}
+export { selectDependencyScenario, type DependencyScenarioSelection };
+
+type Scenario = DependencyScenarioArtifact["scenarios"][number];
 
 function scenarioLabel(scenario: Scenario): string {
   const spec = scenario.shock;
@@ -216,15 +195,16 @@ export function DependencyScenarioView({ response, roots, selection, selectedId,
         </>
       ) : selection.showNumbers && <p className="text-sm text-muted-foreground">No modeled artifact rows for the selected upstream coins.</p>}
 
-      <details className="border-t border-border/50 pt-1.5 text-xs text-muted-foreground">
-        <summary className="pharos-focus-ring cursor-pointer rounded-sm py-1 font-medium text-muted-foreground hover:text-foreground">
-          Scenario provenance &amp; freshness
-        </summary>
-        <div className="mt-1 space-y-0.5">
-          {selection.generation && <p className="break-all">Modeled with the production Safety Score evaluator on publication {selection.generation}; not a forecast</p>}
-          <p>Artifact age {selection.ageSec === null ? "unavailable" : `${Math.floor(selection.ageSec / 60)} minutes`} · freshness budget {DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC / 3600} hours</p>
-        </div>
-      </details>
+      <DisclosurePanel
+        variant="plain"
+        className="border-t border-border/50 pt-1.5 text-xs text-muted-foreground"
+        summary="Scenario provenance & freshness"
+        summaryClassName="rounded-sm py-1 text-xs font-medium text-muted-foreground"
+        contentClassName="mt-1 space-y-0.5"
+      >
+        {selection.generation && <p className="break-all">Modeled with the production Safety Score evaluator on publication {selection.generation}; not a forecast</p>}
+        <p>Artifact age {selection.ageSec === null ? "unavailable" : `${Math.floor(selection.ageSec / 60)} minutes`} · freshness budget {DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC / 3600} hours</p>
+      </DisclosurePanel>
     </section>
   );
 }

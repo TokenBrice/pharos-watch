@@ -325,7 +325,8 @@ describe("check-mode artifact selection", () => {
   it("excludes bootstrap projections only from automatic drift plans, not explicit checks", () => {
     const projections = [
       catalog, "postman", "openapi", "world-map", "report-card-registry-fingerprint",
-      "legacy-stablecoin-redirects", "stablecoin-client-registry", "stablecoin-worker-full-catalog",
+      "legacy-stablecoin-redirects", "stablecoin-client-registry", "entity-client-registry",
+      "loan-collateral-exposure-index", "stablecoin-worker-full-catalog",
       projection, "depeg-event-search-data",
       "case-study-client-index", "llms-txt", "changelog-registry", "social-preview-images",
     ];

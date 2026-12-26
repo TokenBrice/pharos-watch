@@ -1,7 +1,8 @@
 import { REGISTRY_BY_LLAMA_ID } from "@shared/lib/stablecoin-id-registry";
-import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_ACTIVE_META_BY_ID, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { FROZEN_SNAPSHOTS } from "@shared/lib/stablecoins/frozen-snapshots";
 import type { FrozenSnapshot } from "@shared/lib/stablecoins/frozen-snapshots";
+import { detectTrackedFxListFills } from "@shared/lib/pricing-list-fills";
 import { detectDefiLlamaListFillDefaultPrices, isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
@@ -195,15 +196,7 @@ async function fetchDefillamaStablecoinsPayload(
   };
 }
 
-/**
- * Append captured frozen-coin rows for any canonical id absent from the
- * upstream payload. This is intentionally run before structural validation,
- * chain-circulating normalization, canonical-id mapping, and dedupe so frozen
- * snapshots pass through the same intake safeguards as live DefiLlama rows.
- * Upstream rows always win — if DefiLlama still serves the asset, that's the
- * authoritative copy. Returns the input array unchanged when there is nothing
- * to inject (so existing identity tests pass).
- */
+/** Replace live aliases before admission. Downstream normalization mutates nested chain rows. */
 export function mergeFrozenSnapshots(
   upstream: PeggedAsset[],
   snapshots: FrozenSnapshot[],
@@ -212,19 +205,13 @@ export function mergeFrozenSnapshots(
   if (snapshots.length === 0) {
     return upstream;
   }
-  const upstreamIds = new Set(
-    upstream.flatMap((a) => {
-      const id = String((a as { id?: unknown }).id ?? "");
-      const mapped = REGISTRY_BY_LLAMA_ID.get(id)?.id;
-      return mapped && mapped !== id ? [id, mapped] : [id];
-    }),
-  );
+  const snapshotIds = new Set<string>();
   const additions: PeggedAsset[] = [];
   for (const snapshot of snapshots) {
-    if (upstreamIds.has(snapshot.id)) {
-      continue;
-    }
-    const row = { ...(snapshot.peggedAssetRow as unknown as PeggedAsset) };
+    if (snapshotIds.has(snapshot.id)) continue;
+    snapshotIds.add(snapshot.id);
+    const row = structuredClone(snapshot.peggedAssetRow) as unknown as PeggedAsset;
+    row.frozen = true;
     if (row.price != null) {
       if (row.priceObservedAt == null && row.priceUpdatedAt == null) {
         const capturedAtSec = Math.floor(Date.parse(snapshot.capturedAt) / 1_000);
@@ -241,12 +228,13 @@ export function mergeFrozenSnapshots(
       }).accepted) clearPriceMetadata(row);
     }
     additions.push(row);
-    upstreamIds.add(snapshot.id);
   }
-  if (additions.length === 0) {
-    return upstream;
-  }
-  return [...upstream, ...additions];
+  const live = upstream.filter((asset) => {
+    const id = String(asset.id);
+    const mapped = REGISTRY_BY_LLAMA_ID.get(id);
+    return !snapshotIds.has(id) && !(mapped && snapshotIds.has(mapped.id));
+  });
+  return [...live, ...additions];
 }
 
 export async function loadStablecoinsIntake(
@@ -399,6 +387,8 @@ export async function loadStablecoinsIntake(
   const rowAdmission = admitPeggedAssetRows(rawPeggedAssets);
   // Only our own on-chain reads can attach a partition or a missing chain to a provider row.
   for (const row of rowAdmission.rows) {
+    // Only the catalog can mark an asset frozen and exclude it from live validation.
+    delete row.frozen;
     delete row.chainPartition;
     delete row.nativeChainPartition;
     delete row.supplyMissingLegs;
@@ -416,17 +406,7 @@ export async function loadStablecoinsIntake(
   // references the raw array (or the payload wrapper) past this point, so both
   // become collectible as soon as validation/dedupe produce replacement arrays.
   let assets = mergeFrozenSnapshots(rowAdmission.rows, FROZEN_SNAPSHOTS, input.syncStartSec);
-  if (fillDefaultPrices.size > 0) {
-    for (const asset of assets) {
-      const price = asset.price;
-      if (typeof price !== "number" || !fillDefaultPrices.has(price)) continue;
-      asset.priceListFillDefault = {
-        value: price,
-        upstreamSource: asset.priceSource ? asset.priceSource : null,
-      };
-    }
-  }
-  const injectedFrozenSnapshots = assets.length - rowAdmission.rows.length;
+  const injectedFrozenSnapshots = assets.filter((asset) => asset.frozen).length;
   if (injectedFrozenSnapshots > 0) {
     logWorkerEvent({
       scope: "lib",
@@ -442,19 +422,20 @@ export async function loadStablecoinsIntake(
   const { validAssets } = structural;
   const quarantinedRows: IntakeQuarantinedRow[] = [...rowAdmission.quarantined, ...structural.quarantined];
   const droppedMalformedAssets = quarantinedRows.length;
-  if (validAssets.length < MIN_VALID_ASSET_COUNT) {
+  const validLiveCount = validAssets.filter((asset) => !asset.frozen).length;
+  if (validLiveCount < MIN_VALID_ASSET_COUNT) {
     logWorkerEvent({
       scope: "lib",
       job: "sync-stablecoins",
       event: "insufficient-valid-assets",
-      message: "Too few valid assets; skipping cache write",
-      metadata: { validAssetCount: validAssets.length, minimumAssetCount: MIN_VALID_ASSET_COUNT },
+      message: "Too few valid live assets; skipping cache write",
+      metadata: { validAssetCount: validLiveCount, minimumAssetCount: MIN_VALID_ASSET_COUNT },
     });
     await recordOutcome(input.db, CIRCUIT_SOURCE.DL_STABLECOINS, false);
     return {
       kind: "fallback",
       result: await input.fallbackToCoingecko(cgData),
-      errorMessage: `DefiLlama payload had too many malformed assets (valid=${validAssets.length}) and fallback failed`,
+      errorMessage: `DefiLlama payload had too few live assets (valid=${validLiveCount}) and fallback failed`,
     };
   }
   if (quarantinedRows.length > 0 || structural.invalidHistoryIds.length > 0) {
@@ -473,6 +454,20 @@ export async function loadStablecoinsIntake(
   }
   assets = validAssets;
 
+  // Count only structurally admitted FX peers before replacing provider IDs.
+  const fxFills = detectTrackedFxListFills(assets);
+  if (fillDefaultPrices.size > 0 || fxFills.size > 0) {
+    for (const asset of assets) {
+      if (asset.frozen) continue;
+      const price = asset.price;
+      if (typeof price !== "number" || (!fillDefaultPrices.has(price) && !fxFills.has(asset))) continue;
+      asset.priceListFillDefault = {
+        value: price,
+        upstreamSource: asset.priceSource ? asset.priceSource : null,
+      };
+    }
+  }
+
   hydrateGeckoIdAliases(assets);
   normalizeChainCirculating(assets);
 
@@ -482,6 +477,7 @@ export async function loadStablecoinsIntake(
       asset.id = mapped.id;
       asset.pegMechanism = pegMechanismFromBacking(mapped.flags.backing, mapped.flags.pegCurrency);
     }
+    if (WORKER_FROZEN_IDS.has(asset.id)) asset.frozen = true;
   }
 
   const canonicalDeduplication = dedupeCanonicalAssets(assets);
@@ -499,19 +495,20 @@ export async function loadStablecoinsIntake(
     });
     assets = canonicalDeduplication.dedupedAssets;
   }
-  if (assets.length < MIN_VALID_ASSET_COUNT) {
+  const liveAssetCount = assets.filter((asset) => !asset.frozen).length;
+  if (liveAssetCount < MIN_VALID_ASSET_COUNT) {
     logWorkerEvent({
       scope: "lib",
       job: "sync-stablecoins",
       event: "insufficient-canonical-assets",
-      message: "Canonical dedupe reduced asset count below the minimum; skipping cache write",
-      metadata: { assetCount: assets.length, minimumAssetCount: MIN_VALID_ASSET_COUNT },
+      message: "Too few live assets after canonical dedupe; skipping cache write",
+      metadata: { assetCount: liveAssetCount, minimumAssetCount: MIN_VALID_ASSET_COUNT },
     });
     await recordOutcome(input.db, CIRCUIT_SOURCE.DL_STABLECOINS, false);
     return {
       kind: "fallback",
       result: await input.fallbackToCoingecko(cgData),
-      errorMessage: `DefiLlama payload collapsed to ${assets.length} unique canonical IDs and fallback failed`,
+      errorMessage: `DefiLlama payload had ${liveAssetCount} unique canonical IDs for live assets and fallback failed`,
     };
   }
 

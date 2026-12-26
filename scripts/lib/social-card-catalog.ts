@@ -26,6 +26,8 @@ import {
   resolveMechanismArchetype,
 } from "../../shared/lib/classification";
 import { getActiveChainIds } from "../../shared/lib/chains";
+import { CANONICAL_ENTITIES } from "../../shared/lib/entities";
+import { ENTITY_KIND_LABELS, REGULATORY_PERIMETER_LABELS } from "../../src/lib/entities/labels";
 import { isDisputedAuditVerdict } from "../../shared/lib/depeg-audit";
 import { FREEZEWATCH_SUBHUBS } from "../../src/lib/freezewatch-subhubs";
 import { failureScenarioDossierPath, failureScenarioDossierTitle, partitionFailureScenarioDossiers } from "../../shared/lib/failure-scenarios";
@@ -504,6 +506,11 @@ const RECORDS: Readonly<Record<string, RecordEntry>> = {
     dek: "US issuer pathways, regulators and disclosures before the Act takes effect.",
     description: "Reviewed GENIUS Act posture for tracked stablecoins: issuer pathway, regulator and disclosures. Implementation signals, not legal approvals.",
   },
+  "/entities/": {
+    label: "Issuers & Custodians", accent: "ink", title: "Stablecoin issuers, custodians, and infrastructure",
+    dek: "Ring-fenced custodians, issuers, attestors, oracle networks and lending protocols.",
+    description: "Directory of ring-fenced legal entities, regulated custodians, issuers, attestors, and on-chain infrastructure exposed across tracked stablecoins.",
+  },
   "/funding/": {
     label: "Funding", accent: "ink", title: "How Pharos is funded",
     dek: "The public record of the donations and sponsorships behind Pharos.",
@@ -538,6 +545,11 @@ const RECORDS: Readonly<Record<string, RecordEntry>> = {
     label: "Depeg archive", accent: "severity", title: "The depeg archive",
     dek: "Confirmed depeg incidents with dates, depth, duration and source evidence.",
     description: "Every confirmed depeg incident Pharos has recorded, with dates, depth, duration and source evidence.",
+  },
+  "/learn/": {
+    label: "Pharos Learn", accent: "ink", title: "Stablecoin mechanisms, history and risk",
+    dek: "Mechanism explainers, depeg case studies, failure scenarios and blog dispatches.",
+    description: "Explore stablecoin mechanisms, depeg case studies, hypothetical failure scenarios, and blog dispatches on the Pharos API and Safety Scores.",
   },
   "/learn/mechanisms/": {
     label: "Mechanisms", accent: "ink", title: "How stablecoins work",
@@ -1053,6 +1065,53 @@ export function socialCardViolations(card: SocialCardSpec): string[] {
   return issues;
 }
 
+function entityCard(entity: (typeof CANONICAL_ENTITIES)[number]): SocialCardSpec {
+  const sanitize = (text: string) =>
+    normalizeWhitespace(
+      drawableName(text)
+        .replace(/[\u2012-\u2015]/gu, "-")
+        .replace(/[^\u0020-\u007E\u00A0-\u00FF]/gu, ""),
+    );
+  const name = sanitize(entity.displayName) || entity.id;
+  const legal = sanitize(entity.legalName) || name;
+  const perimeter = sanitize(REGULATORY_PERIMETER_LABELS[entity.regulatoryPerimeter]);
+  const kind = sanitize(ENTITY_KIND_LABELS[entity.kind]);
+  const jurisdiction = entity.jurisdiction === "multi-chain" ? "Multi-chain" : entity.jurisdiction;
+  const title = mustFit(
+    `entity title for ${entity.id}`,
+    B.record.title,
+    `${name}: stablecoin counterparty exposure`,
+    name,
+    entity.id,
+  );
+  const dek = fit(
+    B.record.dek,
+    `${legal} (${perimeter}). Ring-fenced custody, issuer and infrastructure exposure across tracked stablecoins.`,
+    `${perimeter}. Ring-fenced custody, issuer and infrastructure exposure across tracked stablecoins.`,
+    "Ring-fenced custody, issuer and infrastructure exposure across tracked stablecoins.",
+  );
+  return record(
+    `/entities/${entity.id}/`,
+    {
+      label: entity.kind === "protocol-network" ? "Infrastructure hub" : "Counterparty hub",
+      accent: "ink",
+      title,
+      dek,
+      facts: [
+        fit(B.record.fact, `${kind} · ${jurisdiction}`),
+        fit(B.record.fact, perimeter),
+      ].filter((fact): fact is string => !!fact),
+    },
+    {
+      title: clip(B.copy.title, `${name}: Stablecoin Exposure Hub`, name),
+      description: clip(
+        B.copy.description,
+        `${legal} (${perimeter}): ring-fenced stablecoin custody, issuer and infrastructure exposure on Pharos.`,
+      ),
+    },
+  );
+}
+
 /** Every registry-owned public destination, including the public noindex analytical tools. */
 export function buildSocialCardCatalog(staticPublicPaths: readonly string[]): SocialCardCatalog {
   const paths = new Set([...PUBLIC_ROUTE_PATHS, ...staticPublicPaths]);
@@ -1071,6 +1130,7 @@ export function buildSocialCardCatalog(staticPublicPaths: readonly string[]): So
   add({ ...hub("/yield/", { ...yieldHub, subject: yieldHub.subject() }), path: "/yield/coin/" });
   for (const coin of TRACKED_STABLECOINS) add(coinCard(coin), true);
   for (const chainId of getActiveChainIds()) add(chainCard(chainId), true);
+  for (const entity of CANONICAL_ENTITIES) add(entityCard(entity), true);
   for (const [leftId, rightId] of STATIC_COMPARE_PAIRS) add(compareCard(leftId, rightId));
   for (const peg of PEG_HUB_PEGS) add(pegHubCard(peg));
   for (const page of ALL_STABLECOIN_TAXONOMY_PAGES) add(taxonomyCard(page));

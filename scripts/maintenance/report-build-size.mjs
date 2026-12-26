@@ -58,7 +58,15 @@ const DEFAULT_BUDGETS = {
   // /freezewatch/[coin]/, /stablecoins/freeze-free/) and CiteThisPage: the
   // export measured 15,817,700 B across 874 chunks (+17.3 KiB) with zero
   // per-route eager JS regressions. Rounded up with ~1.1% headroom.
-  totalJsBytes: 16_000_000,
+  // Re-baselined 2026-12-25 from 16,000,000 B (+1.56%): Swarm #2 (#2842) added
+  // /entities/ (217 hubs) and /portfolio/ v2; Swarm #5 (#2850) adds the /learn/
+  // hub, 4 Jan-2027 guides, 2 case studies, DisclosurePanel, and the Cemetery
+  // 2027 pannable headland (CI run 51856625933 measured 16,003,584 B / +3.50 KiB
+  // across 905 chunks); Swarm #4 (#2854) adds 90d TvlTrendChart markers and
+  // Safety Grade boundary attribution (~4.3 KiB). Zero changes to largestJsBytes
+  // (1_560_000), totalCssBytes, or any per-route eager JS gzip ceiling; initial
+  // HTML dropped -21% to -54% across routes. Rounded up with ~1.5% headroom.
+  totalJsBytes: 16_250_000,
   // Keep generated client-registry growth reviewable.
   largestJsBytes: 1_560_000,
   totalCssBytes: 650_000,
@@ -90,7 +98,13 @@ const DEFAULT_BUDGETS = {
   // Page TXT re-measured 2026-12-03 after the CP-5 SEO export: BUCK
   // __PAGE__.txt 241,058 B left 0.4% under 242,000 B, so it moves to 248,000 B
   // (~2.8% headroom) so routine FAQ and data refreshes do not false-fail CI.
-  heavyDetailHtmlBytes: 924_000,
+  // Re-baselined 2026-12-25 from 924,000 B after DEC-20261225-6 D6 published
+  // dai-makerdao's failure scenario (moving DAI from 725 KiB to 916 KiB /
+  // ~938 KB HTML and into HEAVY_DETAIL_ROUTES alongside crvUSD/MAI/BUCK/GHO/
+  // PYUSD). Rounded to 960,000 B (~2.3% headroom; DAI's page TXT ceiling moves
+  // from 145,000 B to 248,000 B and the other five heavy routes gain 36,000 B
+  // HTML slack under the shared tier; ratchet down when payload work lands).
+  heavyDetailHtmlBytes: 960_000,
   heavyDetailPageTxtBytes: 248_000,
   // Counting SSR preloads adds 15,205 B to the 2026-12-03 detail measurement
   // (916,764 B total). Preserve the previous narrow headroom, rounded to 1 KB.
@@ -118,7 +132,11 @@ const DEFAULT_BUDGETS = {
   safetyScoresEagerJsGzipBytes: 781_000,
   stablecoinsEagerJsGzipBytes: 368_000,
   statusEagerJsGzipBytes: 661_000,
-  screenerEagerJsGzipBytes: 683_000,
+  // Re-baselined 2026-12-25 from 683,000 B: main (08fd2032b, #2842) already
+  // measured 682,991 B (-9 B headroom) after adding cross-domain entity,
+  // blacklist, and MiCA filters, so #2843's +19 B shared FreezeWatch/methodology
+  // metadata crossed 683,000 B (683,010 B). Move to 700,000 B (~2.5% headroom).
+  screenerEagerJsGzipBytes: 700_000,
   portfolioEagerJsGzipBytes: 660_000,
   // Cemetery server-renders the plot-map hero and Autopsy Register, with shared
   // register rows in its RSC flight, plus inlined critical CSS in the HTML.
@@ -180,7 +198,6 @@ const BUDGET_ENV = {
 const REPRESENTATIVE_DETAIL_ROUTES = [
   "stablecoin/usdc-circle",
   "stablecoin/usdt-tether",
-  "stablecoin/dai-makerdao",
   "stablecoin/usde-ethena",
   "stablecoin/eurc-circle",
 ];
@@ -188,6 +205,7 @@ const REPRESENTATIVE_DETAIL_ROUTES = [
 // profiles; PR builds inline critical CSS only on gated routes, so an ungated
 // heavy page would be measured un-inlined (or not at all).
 const HEAVY_DETAIL_ROUTES = [
+  "stablecoin/dai-makerdao",
   "stablecoin/crvusd-curve",
   "stablecoin/mai-qidao",
   "stablecoin/buck-bucket-protocol",
@@ -413,6 +431,7 @@ export function runReportBuildSize({
   const outDir = path.join(root, "out");
   const nextStaticDir = path.join(outDir, "_next/static");
   const chunksDir = path.join(nextStaticDir, "chunks");
+  const inlineJsDir = path.join(nextStaticDir, "inline");
   const cssDir = path.join(nextStaticDir, "css");
   const mediaDir = path.join(nextStaticDir, "media");
 
@@ -423,6 +442,7 @@ export function runReportBuildSize({
 
   const allOutFiles = collectFiles(root, outDir);
   const jsFiles = collectFiles(root, chunksDir, (file) => file.endsWith(".js"));
+  const inlineJsFiles = collectFiles(root, inlineJsDir, (file) => file.endsWith(".js"));
   const cssFiles = collectFiles(root, cssDir, (file) => file.endsWith(".css"));
   const cssFilesWithGzip = withGzipSize(cssFiles);
   const mediaFiles = collectFiles(root, mediaDir);
@@ -447,6 +467,9 @@ export function runReportBuildSize({
   console.log(`out total files: ${allOutFiles.length}`);
   console.log(`out total raw size: ${formatBytes(sum(allOutFiles))}`);
   console.log(`JS chunks: ${formatBytes(sum(jsFiles))} across ${jsFiles.length} files`);
+  if (inlineJsFiles.length > 0) {
+    console.log(`Externalized inline JS: ${formatBytes(sum(inlineJsFiles))} across ${inlineJsFiles.length} files`);
+  }
   console.log(`CSS chunks: ${formatBytes(sum(cssFiles))} across ${cssFiles.length} files`);
   console.log(`static media: ${formatBytes(sum(mediaFiles))} across ${mediaFiles.length} files`);
   console.log(`HTML: ${formatBytes(sum(htmlFiles))} across ${htmlFiles.length} files`);
@@ -494,6 +517,75 @@ export function runReportBuildSize({
     }
   }
 
+  // Eager first-load JS includes script preloads emitted by Next's dynamic
+  // imports during SSR and first-party static loaders (e.g. /data-bootstrap.js).
+  // Externalized /_next/static/inline/*.js assets are verified on disk, reported
+  // explicitly in gzip bytes, and folded into their owning route's document-byte
+  // ceilings so externalizing RSC flight payloads never hides document growth.
+  const gzipSizeCache = new Map();
+  const rawSizeCache = new Map();
+  function gzipSizeOf(filePath) {
+    if (!gzipSizeCache.has(filePath)) {
+      gzipSizeCache.set(filePath, gzipSync(readFileSync(filePath)).byteLength);
+    }
+    return gzipSizeCache.get(filePath);
+  }
+  function rawSizeOf(filePath) {
+    if (!rawSizeCache.has(filePath)) {
+      rawSizeCache.set(filePath, statSync(filePath).size);
+    }
+    return rawSizeCache.get(filePath);
+  }
+
+  const missingEagerChunks = new Set();
+  const htmlScriptAccountingCache = new Map();
+  function inspectRouteScripts(route, htmlPath, { verifyMissing = true } = {}) {
+    const cacheKey = `${verifyMissing ? "v" : "n"}:${htmlPath}`;
+    if (htmlScriptAccountingCache.has(cacheKey)) return htmlScriptAccountingCache.get(cacheKey);
+    const html = readFileSync(htmlPath, "utf8");
+    const scriptSrcs = new Set();
+    for (const [tag, name] of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
+      const attrs = parseAttributes(tag);
+      const rel = attrs.get("rel")?.toLowerCase();
+      const src = name.toLowerCase() === "script" ? attrs.get("src")
+        : rel === "modulepreload" || (rel === "preload" && attrs.get("as")?.toLowerCase() === "script")
+          ? attrs.get("href") : undefined;
+      const pathname = src?.split(/[?#]/, 1)[0];
+      if (pathname?.startsWith("/") && !pathname.startsWith("//") && pathname.endsWith(".js")) {
+        scriptSrcs.add(pathname);
+      }
+    }
+    let eagerGzipBytes = 0;
+    let scriptCount = 0;
+    let inlineRawBytes = 0;
+    let inlineGzipBytes = 0;
+    let inlineCount = 0;
+    for (const src of scriptSrcs) {
+      const chunkPath = path.join(outDir, decodeURIComponent(src).replace(/^\//, ""));
+      if (!existsSync(chunkPath)) {
+        if (verifyMissing || src.startsWith("/_next/static/inline/")) {
+          missingEagerChunks.add(`${route ? `/${route}/` : "/"} references missing eager JS chunk: ${src}`);
+        }
+        continue;
+      }
+      if (src.startsWith("/_next/static/inline/")) {
+        inlineRawBytes += rawSizeOf(chunkPath);
+        inlineGzipBytes += gzipSizeOf(chunkPath);
+        inlineCount += 1;
+      } else {
+        eagerGzipBytes += gzipSizeOf(chunkPath);
+        scriptCount += 1;
+      }
+    }
+    const result = { eagerGzipBytes, scriptCount, inlineRawBytes, inlineGzipBytes, inlineCount };
+    htmlScriptAccountingCache.set(cacheKey, result);
+    return result;
+  }
+
+  function combinedHtmlRawSize(route, htmlPath, options) {
+    return rawSizeOf(htmlPath) + inspectRouteScripts(route, htmlPath, options).inlineRawBytes;
+  }
+
   const heavyDetailRoutes = new Set(HEAVY_DETAIL_ROUTES);
   const missingDetailPageTxt = [];
   const representativeDetails = GATED_DETAIL_ROUTES.flatMap((route) => {
@@ -507,7 +599,7 @@ export function runReportBuildSize({
     if (pageTxtFiles.length === 0) missingDetailPageTxt.push(route);
     return [
       ...(existsSync(htmlPath)
-        ? [{ kind: "html", route, rel: path.relative(root, htmlPath), size: statSync(htmlPath).size }]
+        ? [{ kind: "html", route, rel: path.relative(root, htmlPath), size: combinedHtmlRawSize(route, htmlPath) }]
         : []),
       ...pageTxtFiles.map((file) => ({ kind: "pageTxt", route, rel: file.rel, size: file.size })),
     ];
@@ -515,44 +607,15 @@ export function runReportBuildSize({
 
   printTop("Representative stablecoin detail payloads", representativeDetails, 20);
 
-  // Eager first-load JS includes script preloads emitted by Next's dynamic
-  // imports during SSR. Count each chunk once per route.
-  const gzipSizeCache = new Map();
-  function gzipSizeOf(filePath) {
-    if (!gzipSizeCache.has(filePath)) {
-      gzipSizeCache.set(filePath, gzipSync(readFileSync(filePath)).byteLength);
-    }
-    return gzipSizeCache.get(filePath);
-  }
-
-  const missingEagerChunks = [];
   function eagerJsForRoutes(routes) {
     return routes.flatMap((route) => {
       const htmlPath = path.join(outDir, route, "index.html");
       if (!existsSync(htmlPath)) return [];
-      const html = readFileSync(htmlPath, "utf8");
-      const scriptSrcs = new Set();
-      for (const [tag, name] of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
-        const attrs = parseAttributes(tag);
-        const rel = attrs.get("rel")?.toLowerCase();
-        const src = name.toLowerCase() === "script" ? attrs.get("src")
-          : rel === "modulepreload" || (rel === "preload" && attrs.get("as")?.toLowerCase() === "script")
-            ? attrs.get("href") : undefined;
-        const pathname = src?.split(/[?#]/, 1)[0];
-        if (pathname?.startsWith("/_next/") && pathname.endsWith(".js")) scriptSrcs.add(pathname);
-      }
-      let eagerGzipBytes = 0;
-      let scriptCount = 0;
-      for (const src of scriptSrcs) {
-        const chunkPath = path.join(outDir, decodeURIComponent(src).replace(/^\//, ""));
-        if (!existsSync(chunkPath)) {
-          missingEagerChunks.push(`${route ? `/${route}/` : "/"} references missing eager JS chunk: ${src}`);
-          continue;
-        }
-        eagerGzipBytes += gzipSizeOf(chunkPath);
-        scriptCount += 1;
-      }
-      return [{ route, scriptCount, size: eagerGzipBytes, rel: `${route || "/"} (${scriptCount} scripts, gzip)` }];
+      const { eagerGzipBytes, scriptCount, inlineGzipBytes, inlineCount } = inspectRouteScripts(route, htmlPath);
+      const rel = inlineCount > 0
+        ? `${route || "/"} (${scriptCount} scripts + ${inlineCount} inline, ${formatBytes(eagerGzipBytes)} + ${formatBytes(inlineGzipBytes)} inline gzip)`
+        : `${route || "/"} (${scriptCount} scripts, gzip)`;
+      return [{ route, scriptCount, inlineCount, inlineGzipBytes, size: eagerGzipBytes, rel }];
     });
   }
   const representativeDetailEagerJs = eagerJsForRoutes(GATED_DETAIL_ROUTES);
@@ -561,7 +624,7 @@ export function runReportBuildSize({
   const homeHtmlPath = path.join(outDir, "index.html");
   const homePayloads = [
     ...(existsSync(homeHtmlPath)
-      ? [{ label: "html", size: statSync(homeHtmlPath).size, budgetKey: "homeHtmlBytes", rel: "out/index.html" }]
+      ? [{ label: "html", size: combinedHtmlRawSize("", homeHtmlPath), budgetKey: "homeHtmlBytes", rel: "out/index.html" }]
       : []),
     ...homeEagerJs.map((row) => ({ ...row, label: "eager JS gzip", budgetKey: "homeEagerJsGzipBytes" })),
   ];
@@ -583,11 +646,12 @@ export function runReportBuildSize({
 
   const cemeteryHtmlPath = path.join(outDir, CEMETERY_ROUTE, "index.html");
   const cemeteryFlightPath = path.join(outDir, CEMETERY_ROUTE, "index.txt");
+  const cemeteryInline = existsSync(cemeteryHtmlPath) ? inspectRouteScripts(CEMETERY_ROUTE, cemeteryHtmlPath) : null;
   const cemeteryPayloads = [
     ...(existsSync(cemeteryHtmlPath)
       ? [
-          { label: "html", budgetKey: "cemeteryHtmlBytes", path: cemeteryHtmlPath, size: statSync(cemeteryHtmlPath).size },
-          { label: "html gzip", budgetKey: "cemeteryHtmlGzipBytes", path: cemeteryHtmlPath, size: gzipSizeOf(cemeteryHtmlPath) },
+          { label: "html", budgetKey: "cemeteryHtmlBytes", path: cemeteryHtmlPath, size: rawSizeOf(cemeteryHtmlPath) + (cemeteryInline?.inlineRawBytes ?? 0) },
+          { label: "html gzip", budgetKey: "cemeteryHtmlGzipBytes", path: cemeteryHtmlPath, size: gzipSizeOf(cemeteryHtmlPath) + (cemeteryInline?.inlineGzipBytes ?? 0) },
         ]
       : []),
     ...(existsSync(cemeteryFlightPath)
@@ -600,10 +664,18 @@ export function runReportBuildSize({
   const heavyRoutePayloads = Object.entries(HEAVY_ROUTE_HTML_BUDGETS).flatMap(([route, budgetKey]) => {
     const htmlPath = path.join(outDir, route, "index.html");
     return existsSync(htmlPath)
-      ? [{ route, budgetKey, rel: path.relative(root, htmlPath), size: statSync(htmlPath).size }]
+      ? [{ route, budgetKey, rel: path.relative(root, htmlPath), size: combinedHtmlRawSize(route, htmlPath) }]
       : [];
   });
   printTop("Heavy route HTML", heavyRoutePayloads, 10);
+
+  const largestHtmlCombined = htmlFiles
+    .map((file) => {
+      const relFromOut = path.relative(outDir, file.path).replaceAll(path.sep, "/");
+      const route = relFromOut.replace(/(?:^|\/)index\.html$/, "");
+      return { rel: file.rel, size: combinedHtmlRawSize(route, file.path, { verifyMissing: false }) };
+    })
+    .sort((a, b) => b.size - a.size || a.rel.localeCompare(b.rel))[0];
 
   if (check) {
     const failures = [];
@@ -665,9 +737,9 @@ export function runReportBuildSize({
       referenceDelta("total static media", sum(mediaFiles), budgets.totalStaticMediaBytes),
       referenceDelta(
         "largest HTML file",
-        htmlFiles[0]?.size ?? 0,
+        largestHtmlCombined?.size ?? 0,
         budgets.largestHtmlBytes,
-        { responsible: htmlFiles[0]?.rel ?? "largest HTML file" },
+        { responsible: largestHtmlCombined?.rel ?? "largest HTML file" },
       ),
       referenceDelta(
         "largest TXT/RSC helper",

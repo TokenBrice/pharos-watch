@@ -227,6 +227,7 @@
           "vaultAddress": "0x1250304f66404cd153fa39388ddcdaec7e0f1707",
           "expectedTokenP": "0xbe65f0f410a72bec163dc65d46c83699e957d588",
           "rpcUrl": "https://rpc.hyperliquid.xyz/evm",
+          "fallbackRpcUrl": "https://hyperliquid.drpc.org",
           "assets": [
             {
               "address": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",

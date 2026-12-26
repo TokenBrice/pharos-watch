@@ -1,5 +1,34 @@
 [
   {
+    "version": "10.75",
+    "title": "Single-custodian reserve concentration scoring and shared custodian/oracle Dependency Map groups",
+    "date": "2026-12-25",
+    "effectiveAt": 1798221600,
+    "summary": "Enables single-custodian concentration scoring across reviewed reserve-custodian domains (scoreReserveCustodianConcentration: true under DEC-20261225-6 D5) and surfaces shared reserve-custodian and oracle-feed common-mode groups in the Dependency Map. On the 365-coin replay, 0 coins change grade, 2 change overall score within their grade (DGLD 58 to 56 C, FDUSD 64 to 63 C+), and FIDD Backing moves from 89.84 to 85.14 while its 84 A grade stays unchanged.",
+    "impact": [
+      "Reserve concentration now evaluates reviewed reserve-custodian domains alongside non-exempt reserve-issuer domains using the existing concentration bands, without double-charging custodian domains in structural common-mode penalties (DEC-20261225-6 D5 Option B override).",
+      "On the December 25 365-coin replay, 0 coins flip grade: DGLD moves from 58 to 56 (C), FDUSD moves from 64 to 63 (C+), and FIDD Backing drops from 89.84 to 85.14 with its overall score 84 (A) unchanged.",
+      "Dependency Map common-mode diagnostics gain 15 shared reserve-custodian groups and 66 shared oracle-feed groups while keeping cross-asset reserve-custodian and oracle-feed common-mode groups diagnostic-only."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "10.74",
+    "title": "Tether's gold figures for XAUT count for seven days",
+    "date": "2026-12-25",
+    "effectiveAt": 1798218000,
+    "summary": "The score of XAUT (Tether Gold) uses the token figures that Tether publishes. It accepted them for 48 hours. It now accepts them for seven days, as Pharos already does for XAUT's supply. On December 25 figures, 1 coin changes grade: XAUT goes from 73 B to 81 A-.",
+    "impact": [
+      "Tether's latest figures are from December 22, 2026. They were too old for the score from December 25. Without them Pharos cannot tell how much XAUT depends on its bridge to other chains, and the score counted that risk as unknown. With them, about 4.2% of the XAUT in circulation is locked in that bridge.",
+      "The other checks stay. Tether's figures must match our own reading of Ethereum exactly and must show no quarantined XAUT. The age limit of our own reading does not change.",
+      "The longer limit has a cost. If Tether quarantines XAUT or counts a wallet differently after the date of its figures, the score can miss that for up to seven days instead of two.",
+      "Figures older than seven days are not used, and the bridge risk then counts as unknown again."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.73",
     "title": "Open depegs and weak exits keep counting while a price is missing",
     "date": "2026-12-25",

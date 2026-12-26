@@ -1,0 +1,4 @@
+[
+  {"date":"2026-08-01","kind":"governance","label":"Solayer closes sUSD deposits under sunset schedule ending Dec 31","severity":"high","href":"https://x.com/solayer_labs/status/2080010441087222114","note":"2026-08-01: Solayer closes sUSD deposits under its sunset schedule, setting September 30 as the last day of yield accrual and December 31, 2026 as the last day for self-serve withdrawals."},
+  {"date":"2026-10-23","kind":"governance","label":"Solayer sets sUSD yield rate to zero, fixing sunset payout at 1.147624 USDC","severity":"high","href":"https://solscan.io/account/EtKFLi9f8HnUpDbc9y8KeaA1dbYeYgUq34ruAJ9P2cZh","note":"2026-10-23: Solayer sets the on-chain sUSD interest rate to zero; the sunset record fixes pro-rata withdrawals at 1.147624 USDC per raw token (about 0.97 USDC per wallet-displayed sUSD)."}
+]

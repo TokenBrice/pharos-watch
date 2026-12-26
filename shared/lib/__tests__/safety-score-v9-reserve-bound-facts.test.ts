@@ -131,10 +131,20 @@ describe("bounded reserve facts", () => {
     expect(ReserveBoundedFactSchema.safeParse({ ...openEnded, scope: { kind: "reserve-envelope" } }).success).toBe(false);
     expect(ReserveBoundedFactSchema.safeParse({ ...openEnded, maximumTerm: { value: 0, unit: "days" } }).success).toBe(false);
   });
-  it("leaves finite contractual maximum scoring unchanged", () => {
+  it("leaves finite contractual maximum scoring unchanged and caps only expired adverse bounds", () => {
     const finite = ReserveBoundedFactSchema.parse({ ...base, kind: "contractual-maturity-maximum", claimId: "bill",
       legallyBinding: true, allInScope: true, maximumTerm: { value: 30, unit: "days" } });
-    const result = resolveV9ReserveFactorBounds({ ...reserve, maturityDaysMax: null }, [compiled(finite)], policy, clock, { liquidity: 55, maturity: 48 });
-    expect(result).toMatchObject({ maturity: 94, maturityCoveredShare: 1, maturityCoveredQuality: 94 });
+    expect(resolveV9ReserveFactorBounds({ ...reserve, maturityDaysMax: null }, [compiled(finite)], policy, clock, { liquidity: 55, maturity: 48 })).toMatchObject({ maturity: 94, maturityCoveredShare: 1, maturityCoveredQuality: 94 });
+    const row = { ...reserve, assetClass: "fund-share" as const, maturityDaysMax: null };
+    const open = ReserveBoundedFactSchema.parse({ ...base, factKey: "open", kind: "maturity-applicability", conclusion: "open-ended", claimId: "f", governingInstrument: "doc", allInScope: true });
+    const na = ReserveBoundedFactSchema.parse({ ...base, factKey: "na", kind: "maturity-applicability", conclusion: "not-applicable", claimId: "f", governingInstrument: "doc", allInScope: true });
+    const stale = (f: ReserveBoundedFact): V9ReserveBoundedFact => ({ ...compiled(f), status: { ...knownStatus("e"), observationState: "stale" }, rejectionReason: "review-stale" });
+    const baseEval = evaluateV9ReserveExposures({ ...asset([row]), asOfSec: clock }, V9_CANDIDATE_POLICY_V1);
+    const liveAdv = evaluateV9ReserveExposures({ ...asset([row]), asOfSec: clock, reserveBoundFacts: [compiled(open)] }, V9_CANDIDATE_POLICY_V1);
+    const expAdv = evaluateV9ReserveExposures({ ...asset([row]), asOfSec: clock, reserveBoundFacts: [stale(open), stale(liquid(100))] }, V9_CANDIDATE_POLICY_V1);
+    const expFav = evaluateV9ReserveExposures({ ...asset([row]), asOfSec: clock, reserveBoundFacts: [stale(liquid(100))] }, V9_CANDIDATE_POLICY_V1);
+    const replaced = evaluateV9ReserveExposures({ ...asset([row]), asOfSec: clock, reserveBoundFacts: [stale(open), compiled(na)] }, V9_CANDIDATE_POLICY_V1);
+    expect([expAdv.score, expFav.score]).toEqual([liveAdv.score, baseEval.score]);
+    expect(replaced.score!).toBeGreaterThan(baseEval.score!);
   });
 });

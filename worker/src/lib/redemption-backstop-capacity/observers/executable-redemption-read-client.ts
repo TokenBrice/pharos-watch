@@ -45,6 +45,8 @@ export interface ExecutableRedemptionReadClient {
     indexBlockHash: string,
     options: EvmRpcOptions,
   ): Promise<string | null>;
+  /** Optional redacted reason for the most recent transport failure on this client. */
+  lastFailureReason?(): string | null;
 }
 
 type ObserverWireFields = Required<Pick<LiveReserveRedemptionTelemetryKnownFields,

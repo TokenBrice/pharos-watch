@@ -5,6 +5,7 @@ import { Bar, ComposedChart, Tooltip } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChartContainerReady } from "@/hooks/use-chart-container-ready";
 import { CategoricalXAxis, TimeGrid, MonoYAxis, useNiceValueAxis } from "@/components/chart-primitives/axes";
+import { ScreenReaderDataTable } from "@/components/chart-primitives/data-table";
 
 export interface QuarterlyStackedBarSeries {
   dataKey: string;
@@ -47,6 +48,28 @@ export function QuarterlyStackedBarChart<T extends object>({
 
   return (
     <div ref={ref} className={height} role="figure" aria-label={ariaLabel}>
+      {data.length > 0 ? (
+        <ScreenReaderDataTable
+          data={data}
+          columns={[
+            { id: "quarter", label: "Quarter", format: (row) => String((row as Record<string, unknown>).quarter ?? "") },
+            ...series.map(({ dataKey }) => ({
+              id: dataKey,
+              label: dataKey,
+              format: (row: T) => {
+                const value = (row as Record<string, unknown>)[dataKey];
+                if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+                return yAxis.tickFormatter ? String(yAxis.tickFormatter(value, 0)) : String(value);
+              },
+            })),
+          ]}
+          caption={(rows, truncated, total) =>
+            truncated
+              ? `${ariaLabel}: most recent ${rows.length} of ${total} quarters`
+              : `${ariaLabel}: ${total} quarters`
+          }
+        />
+      ) : null}
       {ready ? (
         <ComposedChart
           width={width}
@@ -72,6 +95,7 @@ export function QuarterlyStackedBarChart<T extends object>({
               maxBarSize={48}
               fill={color}
               fillOpacity={fillOpacity}
+              isAnimationActive={false}
               {...(radius === undefined ? {} : { radius })}
             />
           ))}

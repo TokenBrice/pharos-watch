@@ -1,6 +1,8 @@
 import { CORE_STABLECOIN_AGGREGATE_UNIVERSES } from "./aggregate-universe";
 import { z } from "zod";
 import {
+  canCarryPriceChecks,
+  OptionalPriceChecksSchema,
   PriceConfidenceSchema,
   PriceObservedAtModeSchema,
   NominalPriceReferenceSchema,
@@ -14,6 +16,23 @@ import { ContractDeploymentSchema } from "./stablecoin-meta-primitives";
 import { ListingClassSchema } from "./stablecoin-taxonomy";
 import { NonNegativeFiniteSchema, Sha256Schema, StrictIsoDateSchema, UnixSecondsSchema } from "./safety-schema-primitives";
 import { PriceDerivationSchema } from "./price";
+import {
+  SupplyChainGuardProvenanceSchema,
+  SupplyMissingLegsProvenanceSchema,
+  SupplyObservationProvenanceSchema,
+  type SupplyChainGuardProvenance,
+  type SupplyMissingLegsProvenance,
+  type SupplyObservationProvenance,
+} from "./supply-provenance-schemas";
+
+export {
+  SupplyChainGuardProvenanceSchema,
+  SupplyMissingLegsProvenanceSchema,
+  SupplyObservationProvenanceSchema,
+  type SupplyChainGuardProvenance,
+  type SupplyMissingLegsProvenance,
+  type SupplyObservationProvenance,
+};
 
 /** Canonical producer refusal, not a measured zero or a provider-history fallback. */
 export const SupplyUnavailableReasonSchema = z.enum(["supply-chain-dropout", "economic-float-unreconciled"]);
@@ -47,6 +66,7 @@ export const StablecoinDetailResponseSchema = z.object({
   priceSource: z.string().nullable().optional(),
   priceConfidence: PriceConfidenceSchema.nullable().optional(),
   pricePublicationReason: PricePublicationReasonSchema.optional(),
+  priceChecks: OptionalPriceChecksSchema,
   priceUpdatedAt: z.number().nullable().optional(),
   priceObservedAt: z.number().nullable().optional(),
   /** Canonical parent derivation of the overlaid publication quote only. */
@@ -76,6 +96,7 @@ export const StablecoinDetailResponseSchema = z.object({
    * dated history for current unavailable supply.
    */
   currentSupplyUnavailableReason: SupplyUnavailableReasonSchema.optional(),
+  historyUnavailableReason: z.string().min(1).optional().describe("Machine-readable reason code when historical supply series could not be loaded (for example, a failed D1 history read). Absent when history loaded normally."),
   tokensSource: DetailTokensSourceSchema.optional().describe("Series served in tokens[]. A provider series can measure a different quantity from currentCirculatingUSD, most often coingecko-market-cap. GET /api/supply-history serves the supply Pharos accepted each day, with its source per row. Absent when tokens[] is empty or on a response cached before this field existed."),
   tokens: z.array(StablecoinDetailTokenSchema).optional(),
 }).passthrough();
@@ -132,24 +153,6 @@ export const SupplyGapFillProvenanceSchema = z.object({
 });
 export type SupplyGapFillProvenance = z.infer<typeof SupplyGapFillProvenanceSchema>;
 
-/**
- * ADR-8(e): `circulating` is the provider's total plus these reviewed chains, read by Pharos because the provider has
- * no row for them. A leg withheld or carried by the dropout guard is in `supplyChainGuard` instead.
- */
-export const SupplyMissingLegsProvenanceSchema = z.object({
-  providerSource: z.literal("defillama"),
-  providerCurrentUsd: z.number().finite().positive(),
-  legs: z.array(z.object({
-    chainId: z.string(),
-    currentUsd: z.number().finite().positive(),
-    /** `onchain-circulating-supply` leaves out wallets the review names. */
-    source: z.enum(["onchain-total-supply", "onchain-circulating-supply"]),
-    /** Time of the block the supply was read at. */
-    observedAt: UnixSecondsSchema.positive(),
-  })).min(1),
-});
-export type SupplyMissingLegsProvenance = z.infer<typeof SupplyMissingLegsProvenanceSchema>;
-
 /** On-chain shares apportioned onto a source-owned aggregate; carried shares keep their original read clock. */
 export const ChainPartitionProvenanceSchema = z.object({
   basis: z.literal("onchain-share"),
@@ -173,69 +176,6 @@ export const NativeChainPartitionProvenanceSchema = z.strictObject({
 export type ChainPartitionProvenance =
   | z.infer<typeof ChainPartitionProvenanceSchema>
   | z.infer<typeof NativeChainPartitionProvenanceSchema>;
-
-/** Current-chain dropout evidence; historical aggregate buckets are never rewritten by this lane. */
-export const SupplyChainGuardProvenanceSchema = z.object({
-  reason: z.literal("supply-chain-dropout"),
-  status: z.enum(["repaired", "quarantined", "unavailable", "chains-unavailable"]),
-  quarantinedSince: z.number().int().nonnegative().optional(),
-  /**
-   * A bounded minority-share quarantine, reviewed exclusion, or fill-default native remainder publishes
-   * `status: "chains-unavailable"`: the aggregate excludes unavailable chains; fill-default uses native reads only.
-   */
-  partialCoverage: z.literal(true).optional(),
-  /**
-   * Same-run supply gain on this asset's healthy chains large enough to explain the drop (e.g. a bridge
-   * representation reattributed to its source). Attribution is ambiguous, so repairs are withheld and a
-   * material drop holds the vetted whole-asset total.
-   */
-  concurrentGainUsd: z.number().finite().nonnegative().optional(),
-  /**
-   * Pricing v6.90: windows whose live provider baseline excludes this guard's unavailable chains from both
-   * ends (a gap below the 2% materiality bound that the provider reads as zero or omits). Only the row's own
-   * comparison stands; stored history across the gap keeps partial comparison coverage.
-   */
-  matchedComparisonWindows: z.array(z.enum(["day", "week", "month"])).min(1).optional(),
-  chains: z.array(z.object({
-    chainId: z.string().optional(),
-    chainLabel: z.string(),
-    listCurrentUsd: z.number().finite().nonnegative().nullable(),
-    baselineUsd: z.number().finite().nonnegative(),
-    baselineObservedAt: z.number().int().nonnegative(),
-    baselineSource: z.enum(["state", "seed", "list-prev-day"]),
-    resolution: z.enum(["onchain-total-supply", "defillama-chain-history", "carried-baseline", "unavailable"]),
-    reviewedExclusion: z.object({
-      reason: z.literal("reviewed-excluded"),
-      reviewedAt: z.number().int().nonnegative(),
-      expiresAt: z.number().int().nonnegative(),
-      quarantinedSince: z.number().int().nonnegative(),
-      evidenceUrl: z.string().url(),
-    }).optional(),
-    repairedCurrentUsd: z.number().finite().nonnegative().optional(),
-    observedAt: z.number().int().nonnegative().optional(),
-    /** Native probes carry a local-read clock; daily chart points carry their upstream observation time. */
-    observedAtKind: z.enum(["upstream", "local-read"]).optional(),
-  })).min(1),
-});
-export type SupplyChainGuardProvenance = z.infer<typeof SupplyChainGuardProvenanceSchema>;
-
-/**
- * Recorded provenance of one admitted supply observation (daily history row / dataset row). A present
- * object attests that the writer inspected the admitted current row; `null`/absent means coverage was not
- * recorded (unknown, never complete). Source and clock stay null when the observation carried none.
- */
-export const SupplyObservationProvenanceSchema = z.object({
-  supplySource: z.string().nullable(),
-  supplyObservedAt: z.number().int().nonnegative().nullable(),
-  supplyChainGuard: SupplyChainGuardProvenanceSchema.nullable(),
-  supplyMissingLegs: SupplyMissingLegsProvenanceSchema.optional(),
-  nativeQuantityUnavailable: z.literal(true).optional(),
-  marketQuote: z.object({
-    price: z.number().finite().positive(),
-    observedAt: UnixSecondsSchema.positive().nullable(),
-  }).optional(),
-});
-export type SupplyObservationProvenance = z.infer<typeof SupplyObservationProvenanceSchema>;
 
 /**
  * Why a `supplyRestored` row was carried. Only the DefiLlama-outage fallback sets
@@ -287,6 +227,7 @@ const StablecoinDataRawSchema = z.object({
   priceSource: z.string().nullable(),
   priceConfidence: PriceConfidenceSchema.nullable().optional(),
   pricePublicationReason: PricePublicationReasonSchema.optional(),
+  priceChecks: OptionalPriceChecksSchema,
   priceUpdatedAt: z.number().nullable().optional(),
   priceObservedAt: z.number().nullable().optional(),
   priceObservedAtMode: PriceObservedAtModeSchema.nullable().optional(),
@@ -364,6 +305,7 @@ export const StablecoinDataSchema = StablecoinDataRawSchema.refine(matchesNative
   pegMechanism: asset.pegMechanism,
   listingClass: asset.listingClass ?? null,
   price: asset.price,
+  ...(asset.priceChecks && canCarryPriceChecks(asset) ? { priceChecks: asset.priceChecks } : {}),
   priceSource: asset.priceSource,
   priceConfidence: asset.priceConfidence ?? null,
   ...(asset.pricePublicationReason != null ? { pricePublicationReason: asset.pricePublicationReason } : {}),
@@ -420,6 +362,13 @@ export const StablecoinListResponseSchema = z.object({
   fxAdmissionCoverageGeneration: z.string().uuid().optional(),
 });
 export type StablecoinListResponse = z.infer<typeof StablecoinListResponseSchema>;
+
+/** Compact site-only circulating market-cap map (`id -> circulatingUsd | null`). */
+export const StablecoinMcapsResponseSchema = z.object({
+  mcaps: z.record(z.string(), z.number().finite().nonnegative().nullable()),
+  updatedAt: z.number().int().nonnegative(),
+});
+export type StablecoinMcapsResponse = z.infer<typeof StablecoinMcapsResponseSchema>;
 
 const SupplyHistoryPointSchema = z.object({
   date: z.number(),

@@ -245,6 +245,11 @@ beforeEach(() => {
     complete: true, scannedToBlock: to, calls: 1, maxDepth: 0,
   }));
   vi.mocked(resolveBlockTimestamps).mockImplementation(async (_url, blocks) => new Map(blocks.map((b) => [b, Math.floor(Date.now() / 3_600_000) * 3600 - 3600])));
+  vi.mocked(getAlchemyTransactionContextBatchMany).mockImplementation(async (_url, hashes) => new Map(hashes.map((hash) => {
+    const logs = visibleLogs.filter((entry) => entry.transactionHash.toLowerCase() === hash.toLowerCase());
+    const blockHash = logs[0]?.blockHash ?? `0x${"a".repeat(64)}`;
+    return [hash, { tx: { hash, to: null, input: "0x", blockHash }, receipt: { transactionHash: hash, to: null, status: "0x1", blockHash, logs } }];
+  })));
 });
 afterEach(() => fixtures.closeAll());
 

@@ -48,7 +48,7 @@ it("binds V2 history to the reviewed deposit, provider clock and publication saf
     ["/v0/vaults-v1?limit=1000", { data: [] }], ["/v0/vaults-v2?limit=1000", { data: [row] }],
     [`/v0/tokens/${chain_id}:${asset}/price`, { data: { chain_id, address: asset, timestamp, price: 0.05 } }],
     [`/v1/vaults-v2/${key}/state`, { data: { chain_id, address: vault_address, last_accrual_timestamp: timestamp, total_assets: "10000000000000" } }],
-    [`/v0/vaults-v2/${key}/apy/history?lookback=six_hours`, { params: row, data: [{ timestamp, apy: 0.02, apy_excluding_loss: 0.04 }] }],
+    [`/v0/vaults-v2/${key}/apy/history?lookback=seven_days`, { params: row, data: [{ timestamp, apy: 0.02, apy_excluding_loss: 0.04 }] }],
   ]);
   vi.spyOn(globalThis, "fetch").mockImplementation(async url => Response.json(replies.get(String(url).replace("https://api.morpho.org", ""))));
   const fetchVaults = () => fetchMorphoVaultSources(undefined, MORPHO_V2_VAULTS);
@@ -64,182 +64,73 @@ it("binds V2 history to the reviewed deposit, provider clock and publication saf
   expect(await fetchVaults()).toMatchObject({ candidates: [], degradedReason: "morpho-vault-identity-mismatch" });
 });
 
-describe("getRankingStaleThresholdMs", () => {
-  it("keeps price-derived rows on the daily snapshot threshold", () => {
-    expect(getRankingStaleThresholdMs("price-derived", "price-derived")).toBe(PRICE_DERIVED_STALE_THRESHOLD_MS);
-  });
-
-  it("uses the daily benchmark window for rate-derived rows", () => {
-    expect(getRankingStaleThresholdMs("rate-derived", "rate-derived")).toBe(RATE_DERIVED_STALE_THRESHOLD_MS);
-  });
-
-  it("uses the supplemental threshold for protocol-api rows", () => {
-    const k = (s: string) => getRankingStaleThresholdMs("protocol-api", `protocol-api:${s}:ethereum:0x1`);
+describe("getRankingStaleThresholdMs and getComparisonAnchorStaleThresholdMs", () => {
+  it("resolves stale and anchor thresholds across source classes", () => {
+    const day45 = 45 * 86_400_000;
+    const cases: Array<[string, string, number]> = [
+      ["price-derived", "price-derived", PRICE_DERIVED_STALE_THRESHOLD_MS],
+      ["rate-derived", "rate-derived", RATE_DERIVED_STALE_THRESHOLD_MS],
+      ["onchain", "onchain:sky-ssr", STALE_THRESHOLD_MS],
+      ["onchain", "onchain:eutbl-spiko", BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000],
+      ["onchain", "onchain:mglo-midas-fasanara", day45],
+      ["onchain", "aave-v3-onchain:ethereum:0xasset", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
+      ["onchain", "compound-v3:ethereum:0xasset", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:beefy:ethereum:0x1", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:morpho-vault:ethereum:0x1", MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:morpho-net:ethereum:0x1", STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:pendle:ethereum:0xpool", PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:hashnote-usyc", SLOW_NAV_SOURCE_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:re-protocol-reusd", SLOW_NAV_SOURCE_STALE_THRESHOLD_MS],
+      ["protocol-api", "protocol-api:jltxx", BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000],
+      ["defillama", "protocol-api:hashnote-usyc", STALE_THRESHOLD_MS],
+    ];
+    for (const [src, key, expected] of cases) expect(getRankingStaleThresholdMs(src, key), `${src}:${key}`).toBe(expected);
     expect(MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS).toBe(CRON_INTERVALS["sync-yield-supplemental"] * 2000);
-    expect([k("beefy"), k("morpho-vault"), k("morpho-net")]).toEqual([
-      SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS, MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS, STALE_THRESHOLD_MS,
-    ]);
     expect(getRankingAgingThresholdMs("protocol-api", "protocol-api:morpho-vault:ethereum:0x1")).toBe(21_600_000);
-  });
-
-  it("uses the daily pendle budget for pendle rows", () => {
-    expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:pendle:ethereum:0xpool")).toBe(
-      PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS,
-    );
-  });
-
-  it("matches slow protocol-native NAV sources to their adapter freshness window", () => {
-    expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:hashnote-usyc")).toBe(
-      SLOW_NAV_SOURCE_STALE_THRESHOLD_MS,
-    );
-    expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:re-protocol-reusd")).toBe(
-      SLOW_NAV_SOURCE_STALE_THRESHOLD_MS,
-    );
-    expect(getRankingStaleThresholdMs("protocol-api", "protocol-api:jltxx")).toBe(
-      BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000,
-    );
-    // Friday holiday: Thursday's price is still the newest at the Tuesday 00:55 UTC run.
-    expect(classifyYieldSourceAgeTier({
-      dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
-      sourceAgeSeconds: (Date.parse("2026-12-29T00:55:00Z") - Date.parse("2026-12-24T00:00:00Z")) / 1000,
-    })).toBe("aging");
-    expect(classifyYieldSourceAgeTier({
-      dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
-      sourceAgeSeconds: BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC + 1,
-    })).toBe("stale");
-    expect(getRankingStaleThresholdMs("defillama", "protocol-api:hashnote-usyc")).toBe(STALE_THRESHOLD_MS);
-  });
-
-  it("uses the supplemental threshold for optional onchain source keys", () => {
-    expect(getRankingStaleThresholdMs("onchain", "aave-v3-onchain:ethereum:0xasset")).toBe(
-      SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS,
-    );
-    expect(getRankingStaleThresholdMs("onchain", "compound-v3:ethereum:0xasset")).toBe(
-      SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS,
-    );
-  });
-
-  it("keeps deterministic onchain rows on the hourly threshold", () => {
-    expect(getRankingStaleThresholdMs("onchain", "onchain:sky-ssr")).toBe(STALE_THRESHOLD_MS);
-  });
-});
-
-describe("getComparisonAnchorStaleThresholdMs", () => {
-  it("uses the full intentional anchor window for price-derived sources", () => {
-    expect(getComparisonAnchorStaleThresholdMs("price-derived", "price-derived")).toBe(45 * 24 * 3600 * 1000);
-  });
-
-  it("retains the two-week guard for ordinary exchange-rate anchors", () => {
-    expect(getComparisonAnchorStaleThresholdMs("onchain", "onchain:test")).toBe(14 * 24 * 3600 * 1000);
+    expect(classifyYieldSourceAgeTier({ dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
+      sourceAgeSeconds: (Date.parse("2026-12-29T00:55:00Z") - Date.parse("2026-12-24T00:00:00Z")) / 1000 })).toBe("aging");
+    expect(classifyYieldSourceAgeTier({ dataSource: "protocol-api", sourceKey: "protocol-api:jltxx",
+      sourceAgeSeconds: BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC + 1 })).toBe("stale");
+    for (const [src, key, expected] of [
+      ["price-derived", "price-derived", day45], ["onchain", "onchain:test", 14 * 86_400_000],
+      ["onchain", "onchain:mglo-midas-fasanara", day45], ["onchain", "onchain:susdat-saturn", day45],
+    ] as const) expect(getComparisonAnchorStaleThresholdMs(src, key), `${src}:${key}`).toBe(expected);
   });
 });
 
 describe("computeApyFromRate", () => {
-  it("returns 0 for identical rates", () => {
+  it("handles valid, invalid, overflowing and extreme rate annualization", () => {
     expect(computeApyFromRate(1.05, 1.05, 30)).toBe(0);
-  });
-
-  it("keeps invalid inputs and windows unavailable with a reason", () => {
-    expect(computeApyFromRate(0, 1, 1)).toEqual({ reason: "invalid-input" });
-    expect(computeApyFromRate(1, 0, 1)).toEqual({ reason: "invalid-input" });
-    expect(computeApyFromRate(Infinity, 1, 7)).toEqual({ reason: "invalid-input" });
-    for (const days of [0, -1, NaN, Infinity]) {
-      expect(computeApyFromRate(1, 1, days)).toEqual({ reason: "invalid-window" });
-    }
-  });
-
-  it("rejects overflow without turning it into a zero yield observation", () => {
-    expect(computeApyFromRate(1, 1e-20, 7)).toEqual({ reason: "non-finite-annualization" });
-    expect(computeApyFromPrice(1, 1e-20, 7)).toEqual({ reason: "non-finite-annualization" });
-  });
-
-  it("returns negative APY for decreasing rate", () => {
     expect(computeApyFromRate(0.99, 1.0, 7)).toBeLessThan(0);
-  });
-
-  it("computes expected APY for a 7-day vault rate change", () => {
-    // Rate went from 1.0 to 1.001 over 7 days
-    // (1.001)^(365.25/7) - 1 ≈ 0.05343 → 5.34%
     expect(computeApyFromRate(1.001, 1.0, 7)).toBeCloseTo(5.34, 0);
-  });
-
-  it("aliases computeApyFromPrice", () => {
     expect(computeApyFromRate(1.05, 1.0, 30)).toBe(computeApyFromPrice(1.05, 1.0, 30));
-  });
-
-  it.each([[1.02, 1, 3], [1.02117, 0.990602, 182 / 24]])("flags extreme deterministic annualization at rate %s", (rate, previous, days) => {
-    const apy = computeApyFromRate(rate, previous, days);
-    expect(apy).toBeGreaterThan(DETERMINISTIC_APY_SANITY_MAX);
-    if (typeof apy !== "number") throw new Error(apy.reason);
-    expect(isDeterministicApyWithinSanityBounds(apy)).toBe(false);
+    for (const [a, b, d, reason] of [
+      [0, 1, 1, "invalid-input"], [1, 0, 1, "invalid-input"], [Infinity, 1, 7, "invalid-input"],
+      [1, 1, 0, "invalid-window"], [1, 1, -1, "invalid-window"], [1, 1, NaN, "invalid-window"], [1, 1, Infinity, "invalid-window"],
+      [1, 1e-20, 7, "non-finite-annualization"],
+    ] as const) expect(computeApyFromRate(a, b, d)).toEqual({ reason });
+    expect(computeApyFromPrice(1, 1e-20, 7)).toEqual({ reason: "non-finite-annualization" });
+    for (const [rate, prev, days] of [[1.02, 1, 3], [1.02117, 0.990602, 182 / 24]] as const) {
+      const apy = computeApyFromRate(rate, prev, days);
+      expect(apy).toBeGreaterThan(DETERMINISTIC_APY_SANITY_MAX);
+      expect(isDeterministicApyWithinSanityBounds(apy as number)).toBe(false);
+    }
     expect(isDeterministicApyWithinSanityBounds(5)).toBe(true);
     expect(isDeterministicApyWithinSanityBounds(Number.POSITIVE_INFINITY)).toBe(false);
   });
 });
 
-const pysNullReasonOf = (input: Omit<Parameters<typeof scoreYieldPys>[0], "nullReason">) =>
-  scoreYieldPys({ ...input, nullReason: null }).pysNullReason;
-
-const expectNullReason = (apy30d: number, apyVarianceScore: number | null, scalingFactor: number) => expect(
-  pysNullReasonOf({ apy30d, safetyScore: 80, apyVarianceScore, scalingFactor }),
-);
-
 describe("scoreYieldPys null reason ladder", () => {
-  it("returns null when inputs yield a positive PYS", () => {
-    expectNullReason(5, 0.1, 8).toBeNull();
-  });
-
-  it("flags apy-non-positive for zero or negative apy30d", () => {
-    expectNullReason(0, 0.1, 8).toBe("apy-non-positive");
-    expectNullReason(-1, 0.1, 8).toBe("apy-non-positive");
-  });
-
-  it("flags missing-inputs when apy30d is not finite", () => {
-    expect(
-      pysNullReasonOf({ apy30d: Number.NaN, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: 8 }),
-    ).toBe("missing-inputs");
-  });
-
-  it("flags scaling-invalid for zero or non-finite scaling factor", () => {
-    expectNullReason(5, 0.1, 0).toBe("scaling-invalid");
-    expect(
-      pysNullReasonOf({ apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1, scalingFactor: Number.NaN }),
-    ).toBe("scaling-invalid");
-  });
-
-  it("flags effective-yield-non-positive when benchmark wipes apy", () => {
-    // benchmarkSpread = apy30d - benchmarkRate = 0.1 - 100 = -99.9
-    // benchmarkAdjustment = -99.9 * 0.25 = -24.975
-    // effectiveYield = max(0, apy30d + adjustment) = max(0, 0.1 - 24.975) = 0
-    expect(
-      pysNullReasonOf({
-        apy30d: 0.1,
-        benchmarkRate: 100,
-        safetyScore: 80,
-        apyVarianceScore: 0.1,
-        scalingFactor: 8,
-      }),
-    ).toBe("effective-yield-non-positive");
-  });
-
-  it("flags missing-inputs for source math outside the PYS envelope", () => {
-    expectNullReason(301, 0.1, 8).toBe("missing-inputs");
-    // A finite but overflowing hurdle re-base makes effective yield infinite.
-    expect(
-      pysNullReasonOf({
-        apy30d: 5,
-        benchmarkRate: -1e308,
-        benchmarkCurrency: "EUR",
-        usdBenchmarkRate: 1e308,
-        safetyScore: 80,
-        apyVarianceScore: 0.1,
-        scalingFactor: 8,
-      }),
-    ).toBe("missing-inputs");
-  });
-
-  it("flags missing-inputs when variance is unavailable", () => {
-    expectNullReason(5, null, 8).toBe("missing-inputs");
+  it("classifies null reasons across inputs, scaling, benchmarks and envelope", () => {
+    const base = { apy30d: 5, safetyScore: 80, apyVarianceScore: 0.1 as number | null, scalingFactor: 8, nullReason: null };
+    const cases: Array<[Partial<typeof base> & { benchmarkRate?: number; benchmarkCurrency?: string; usdBenchmarkRate?: number }, string | null]> = [
+      [{}, null], [{ apy30d: 0 }, "apy-non-positive"], [{ apy30d: -1 }, "apy-non-positive"],
+      [{ apy30d: Number.NaN }, "missing-inputs"], [{ scalingFactor: 0 }, "scaling-invalid"],
+      [{ scalingFactor: Number.NaN }, "scaling-invalid"], [{ apy30d: 0.1, benchmarkRate: 100 }, "effective-yield-non-positive"],
+      [{ apy30d: 301 }, "missing-inputs"], [{ benchmarkRate: -1e308, benchmarkCurrency: "EUR", usdBenchmarkRate: 1e308 }, "missing-inputs"],
+      [{ apyVarianceScore: null }, "missing-inputs"],
+    ];
+    for (const [over, expected] of cases) expect(scoreYieldPys({ ...base, ...over }).pysNullReason).toBe(expected);
   });
 });
 
@@ -606,187 +497,91 @@ describe("findBestLendingPool", () => {
   });
 
   it("rejects a multi-asset vault that merely contains the coin's address (B19)", () => {
-    // Board rows #2/#3 before this guard: a Yearn vault holding [frxUSD, DUSD] was
-    // the DUSD lending source, and an [sDOLA, untracked] vault the sDOLA one.
-    const poolsWithUnderlying = [
-      ...pools,
-      makeDlYieldPool({
-        pool: "a5f9e3ff",
-        symbol: "yvDUSD",
-        project: "aave-v3",
-        tvlUsd: 50_000_000,
-        apy: 27.7,
-        apyBase: 27.7,
-        underlyingTokens: ["0x111111a1a0667d36bd57c0a9f569b98057111111", "0x333333c3c0667d36bd57c0a9f569b98057333333"],
-      }),
-    ];
-
-    const result = findBestLendingPool("DUSD", poolsWithUnderlying, allowlist, {
-      contractAddresses: ethereum("0x111111a1a0667d36bd57c0a9f569b98057111111"),
-    });
-    expect(result).toBeNull();
+    const poolsWithUnderlying = [...pools, makeDlYieldPool({ pool: "a5f9e3ff", symbol: "yvDUSD", project: "aave-v3", tvlUsd: 50_000_000, apy: 27.7, apyBase: 27.7, underlyingTokens: ["0x111111a1a0667d36bd57c0a9f569b98057111111", "0x333333c3c0667d36bd57c0a9f569b98057333333"] })];
+    expect(findBestLendingPool("DUSD", poolsWithUnderlying, allowlist, { contractAddresses: ethereum("0x111111a1a0667d36bd57c0a9f569b98057111111") })).toBeNull();
   });
 
   it("prefers address match over exact symbol when both are available", () => {
-    const poolsWithUnderlying = [
-      ...pools,
-      makeDlYieldPool({ pool: "p5", symbol: "USDH", project: "aave-v3", tvlUsd: 50_000_000, apy: 3.4, apyBase: 3.4, underlyingTokens: ["0xdef"] }),
-      makeDlYieldPool({ pool: "p6", symbol: "FEUSDH", project: "aave-v3", tvlUsd: 25_000_000, apy: 4.8, apyBase: 4.8, underlyingTokens: ["0xabc"] }),
-    ];
-
-    const result = findBestLendingPool("USDH", poolsWithUnderlying, allowlist, {
-      contractAddresses: ethereum("0xabc"),
-    });
-    expect(result).not.toBeNull();
-    expect(result!.pool).toBe("p6");
+    const poolsWithUnderlying = [...pools, makeDlYieldPool({ pool: "p5", symbol: "USDH", project: "aave-v3", tvlUsd: 50_000_000, apy: 3.4, apyBase: 3.4, underlyingTokens: ["0xdef"] }), makeDlYieldPool({ pool: "p6", symbol: "FEUSDH", project: "aave-v3", tvlUsd: 25_000_000, apy: 4.8, apyBase: 4.8, underlyingTokens: ["0xabc"] })];
+    expect(findBestLendingPool("USDH", poolsWithUnderlying, allowlist, { contractAddresses: ethereum("0xabc") })?.pool).toBe("p6");
   });
 
   it("applies optional min APY and TVL quality gates", () => {
-    const result = findBestLendingPool("USDT", pools, allowlist, { minApy: 3.1, minTvlUsd: 15_000_000 });
-    expect(result).toBeNull();
+    expect(findBestLendingPool("USDT", pools, allowlist, { minApy: 3.1, minTvlUsd: 15_000_000 })).toBeNull();
   });
 
   it("does not fall back to a ticker after supplied addresses contradict the asset", () => {
-    const candidates = [makeDlYieldPool({ symbol: "USDH", project: "aave-v3", underlyingTokens: ["0xdef"] })];
-    expect(findBestLendingPool("USDH", candidates, allowlist, { contractAddresses: ethereum("0xabc") })).toBeNull();
-    expect(findBestLendingPool("USDH", [{ ...candidates[0], underlyingTokens: null }], allowlist, { contractAddresses: ethereum("0xabc") })).not.toBeNull();
-    expect(findBestLendingPool("USDH", [{ ...candidates[0], underlyingTokens: ["0xabc", "0xdef"] }], allowlist, { contractAddresses: ethereum("0xabc") })).toBeNull();
+    const c = [makeDlYieldPool({ symbol: "USDH", project: "aave-v3", underlyingTokens: ["0xdef"] })], opts = { contractAddresses: ethereum("0xabc") };
+    expect(findBestLendingPool("USDH", c, allowlist, opts)).toBeNull();
+    expect(findBestLendingPool("USDH", [{ ...c[0], underlyingTokens: null }], allowlist, opts)).not.toBeNull();
+    expect(findBestLendingPool("USDH", [{ ...c[0], underlyingTokens: ["0xabc", "0xdef"] }], allowlist, opts)).toBeNull();
   });
 
   it("matches Hyperliquid L1 pools carrying 20-byte EVM addresses against hyperevm contracts", () => {
     const addr = "0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70";
     const pool = makeDlYieldPool({ pool: "2bae7cf8", symbol: "FEUSD", project: "aave-v3", chain: "Hyperliquid L1", underlyingTokens: [addr] });
-    const resolved: ResolvedYieldEntry[] = [{ id: "test", symbol: pool.symbol, yield: {
-      ...pool, currentApy: 5, dataSource: "defillama", sourcePool: pool.pool, sourceKey: pool.pool,
-      exchangeRate: null, sourceTvlUsd: pool.tvlUsd,
-    } }];
-    appendPoolFamilyYieldSources({ resolved, dlPools: [pool], supplementalCandidates: [],
-      stablecoinSupplyMapState: "ok", stablecoinSupplyById: new Map(), safetySnapshotAvailable: true, safetyScores: new Map() });
+    const resolved: ResolvedYieldEntry[] = [{ id: "test", symbol: pool.symbol, yield: { ...pool, currentApy: 5, dataSource: "defillama", sourcePool: pool.pool, sourceKey: pool.pool, exchangeRate: null, sourceTvlUsd: pool.tvlUsd } }];
+    appendPoolFamilyYieldSources({ resolved, dlPools: [pool], supplementalCandidates: [], stablecoinSupplyMapState: "ok", stablecoinSupplyById: new Map(), safetySnapshotAvailable: true, safetyScores: new Map() });
     expect(resolved[0].yield?.chain).toBe("hyperevm");
     for (const chain of ["hyperevm", "hyperliquid"]) {
       const options = { chainFilter: new Set([chain]), contractAddresses: new Map([[chain, new Set([addr])]]) };
       expect(findBestLendingPool("FEUSD", [pool], allowlist, options)?.pool).toBe(pool.pool);
       expect(matchAllDlPools("test", "FEUSD", [pool], {}, options)).toHaveLength(1);
     }
-    expect(findBestLendingPool("FEUSD", [pool], allowlist, {
-      contractAddresses: new Map([["hyperevm", new Set(["other"])], ["hyperliquid", new Set([addr])]]),
-    })).toBeNull();
-    expect(findBestLendingPool("FEUSD", [pool], allowlist, {
-      contractAddresses: ethereum(addr),
-    })).toBeNull();
+    expect(findBestLendingPool("FEUSD", [pool], allowlist, { contractAddresses: new Map([["hyperevm", new Set(["other"])], ["hyperliquid", new Set([addr])]]) })).toBeNull();
+    expect(findBestLendingPool("FEUSD", [pool], allowlist, { contractAddresses: ethereum(addr) })).toBeNull();
   });
 
   it("requires HyperEVM evidence for the Monetrix savings pin", () => {
-    const id = "usdm-monetrix";
-    const pool = makeDlYieldPool({
-      pool: "7bc0e89a-cec0-50e9-b371-e6cb66a80098", project: "monetrix-usdm", symbol: "SUSDM",
-      underlyingTokens: ["0xE2d2959f89B6389DeB624bF076Fe7D9E5401f377"],
-    });
+    const id = "usdm-monetrix", pool = makeDlYieldPool({ pool: "7bc0e89a-cec0-50e9-b371-e6cb66a80098", project: "monetrix-usdm", symbol: "SUSDM", underlyingTokens: ["0xE2d2959f89B6389DeB624bF076Fe7D9E5401f377"] });
     const resolve = (chain: string) => {
       const resolved: ResolvedYieldEntry[] = [];
-      appendPoolFamilyYieldSources({
-        resolved, dlPools: [{ ...pool, chain }], supplementalCandidates: [],
-        stablecoinSupplyMapState: "ok", stablecoinSupplyById: new Map([[id, 2e6]]),
-        safetySnapshotAvailable: true, safetyScores: new Map(),
-      });
+      appendPoolFamilyYieldSources({ resolved, dlPools: [{ ...pool, chain }], supplementalCandidates: [], stablecoinSupplyMapState: "ok", stablecoinSupplyById: new Map([[id, 2e6]]), safetySnapshotAvailable: true, safetyScores: new Map() });
       return resolved.find(entry => entry.id === id)?.yield;
     };
     expect(resolve("Hyperliquid L1")).toMatchObject({ sourceKey: pool.pool, chain: "hyperevm" });
     expect(resolve("Ethereum")).toBeUndefined();
   });
 
-  it("returns null when symbol-only matching is explicitly disallowed", () => {
-    const result = findBestLendingPool("USDT", pools, allowlist, { allowSymbolMatch: () => false });
-    expect(result).toBeNull();
-  });
-
-  it("does not reuse pools reserved for explicit overrides", () => {
-    const result = findBestLendingPool("USDT", pools, allowlist, {
-      reservedPoolIds: new Set(["p2"]),
-    });
-    expect(result).not.toBeNull();
-    expect(result!.pool).toBe("p1");
-  });
-
-  it("filters caller-provided blocked pools before selecting the highest TVL match", () => {
-    const result = findBestLendingPool("USDT", pools, allowlist, {
-      isBlockedPool: (pool) => pool.pool === "p2",
-    });
-    expect(result).not.toBeNull();
-    expect(result!.pool).toBe("p1");
-  });
-
-  it("skips blocked USR/Resolv lending venues", () => {
-    const result = findBestLendingPool(
-      "USDC",
-      [
-        makeDlYieldPool({ pool: "blocked", symbol: "USDC", project: "aave-v3", poolMeta: "Resolv USDC", tvlUsd: 50_000_000, apy: 8, apyBase: 8 }),
-        makeDlYieldPool({ pool: "safe", symbol: "USDC", project: "aave-v3", poolMeta: "Core USDC", tvlUsd: 5_000_000, apy: 4, apyBase: 4 }),
-      ],
-      allowlist,
-    );
-
-    expect(result).not.toBeNull();
-    expect(result!.pool).toBe("safe");
+  it("respects symbol-match, reserved, blocked and Resolv/USR filters", () => {
+    expect(findBestLendingPool("USDT", pools, allowlist, { allowSymbolMatch: () => false })).toBeNull();
+    expect(findBestLendingPool("USDT", pools, allowlist, { reservedPoolIds: new Set(["p2"]) })?.pool).toBe("p1");
+    expect(findBestLendingPool("USDT", pools, allowlist, { isBlockedPool: (p) => p.pool === "p2" })?.pool).toBe("p1");
+    expect(findBestLendingPool("USDC", [makeDlYieldPool({ pool: "blocked", symbol: "USDC", project: "aave-v3", poolMeta: "Resolv USDC", tvlUsd: 50_000_000, apy: 8, apyBase: 8 }), makeDlYieldPool({ pool: "safe", symbol: "USDC", project: "aave-v3", poolMeta: "Core USDC", tvlUsd: 5_000_000, apy: 4, apyBase: 4 })], allowlist)?.pool).toBe("safe");
   });
 });
 
 describe("isBlockedYieldOpportunitySource", () => {
   it.each([
-    ["radiant-v2", "any", true], ["sovryn-dex", "any", true],
-    ["loopscale", "any", true], ["loopscale-lending", "any", true],
-    ["truefi", "ca6ed758-967b-46ec-9e88-8fe50d7cc188", true], ["truefi", "replacement", false],
-    ["brila", "replacement", false],
-    ["brila", "ca6ed758-967b-46ec-9e88-8fe50d7cc188", true],
-    ["blend-pools-v2", "ecf788e3-d2ef-4fdd-9ece-8a2d96226ddf", true],
-    ["blend-pools-v2", "v2.1", false],
+    ["radiant-v2", "any", true], ["sovryn-dex", "any", true], ["loopscale", "any", true], ["loopscale-lending", "any", true],
+    ["truefi", "ca6ed758-967b-46ec-9e88-8fe50d7cc188", true], ["truefi", "replacement", false], ["brila", "replacement", false],
+    ["brila", "ca6ed758-967b-46ec-9e88-8fe50d7cc188", true], ["blend-pools-v2", "ecf788e3-d2ef-4fdd-9ece-8a2d96226ddf", true], ["blend-pools-v2", "v2.1", false],
   ] as const)("scopes the reviewed %s hold to pool %s", (project, pool, blocked) => {
     expect(isBlockedYieldOpportunitySource({ project, pool })).toBe(blocked);
   });
 
-  it("matches Resolv and USR aliases", () => {
-    expect(isBlockedYieldOpportunitySource({ yieldSource: "Morpho: Resolv USDC" })).toBe(true);
-    expect(isBlockedYieldOpportunitySource({ yieldSource: "Vault using stUSR" })).toBe(true);
-    expect(isBlockedYieldOpportunitySource({ poolMeta: "wstUSR market" })).toBe(true);
-  });
-
-  it("does not block unrelated venues", () => {
-    expect(isBlockedYieldOpportunitySource({ yieldSource: "Aave v3 (ethereum)" })).toBe(false);
-    expect(isBlockedYieldOpportunitySource({ poolMeta: "Core USDC" })).toBe(false);
+  it("matches Resolv/USR aliases and ignores unrelated venues", () => {
+    for (const row of [{ yieldSource: "Morpho: Resolv USDC" }, { yieldSource: "Vault using stUSR" }, { poolMeta: "wstUSR market" }]) expect(isBlockedYieldOpportunitySource(row)).toBe(true);
+    for (const row of [{ yieldSource: "Aave v3 (ethereum)" }, { poolMeta: "Core USDC" }]) expect(isBlockedYieldOpportunitySource(row)).toBe(false);
   });
 });
 
 describe("findBestLendingPool with chain scope", () => {
-  it.each([
-    ["Solana", "kamino-lend", new Set(["Ethereum"]), undefined],
-    ["Ethereum", "aave-v3", new Set(["Ethereum"]), "Ethereum"],
-    ["Solana", "kamino-lend", undefined, "Solana"],
-  ] as const)("matches %s within the configured chain filter %j %j", (chain, project, chainFilter, expected) => {
-    const pool = makeDlYieldPool({ chain, project, symbol: "USDC" });
-    const result = findBestLendingPool("USDC", [pool], LENDING_PROTOCOL_ALLOWLIST, { chainFilter });
-    expect(result?.chain).toBe(expected);
-  });
+  it.each([["Solana", "kamino-lend", new Set(["Ethereum"]), undefined], ["Ethereum", "aave-v3", new Set(["Ethereum"]), "Ethereum"], ["Solana", "kamino-lend", undefined, "Solana"]] as const)(
+    "matches %s within chain filter %j %j", (chain, project, chainFilter, expected) => {
+      expect(findBestLendingPool("USDC", [makeDlYieldPool({ chain, project, symbol: "USDC" })], LENDING_PROTOCOL_ALLOWLIST, { chainFilter })?.chain).toBe(expected);
+    });
 });
 
 describe("parseWarningSignals", () => {
-  it.each([null, undefined, "", " \t\n", "[]"])("treats absent or empty warnings as clean: %s", (raw) => {
-    expect(parseWarningSignals(raw)).toEqual([]);
-  });
-
-  it("parses valid JSON array of strings", () => {
+  it("handles absent, valid, mixed and malformed warning_signals", () => {
+    for (const raw of [null, undefined, "", " \t\n", "[]"]) expect(parseWarningSignals(raw)).toEqual([]);
     expect(parseWarningSignals('["yield-spike","tvl-outflow"]')).toEqual(["yield-spike", "tvl-outflow"]);
-  });
-
-  it("does not call mixed-type warning evidence clean", () => {
     expect(parseWarningSignals('[1, "yield-spike", null, true]')).toBeNull();
-  });
-
-  it.each([
-    ["malformed JSON", "{not valid json", "[yield-sync] failed to parse warning_signals"],
-    ["non-array JSON", '{"key": "value"}', "[yield-sync] warning_signals is not an array"],
-  ])("returns unavailable and logs warning for %s", (_name, raw, message) => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(parseWarningSignals(raw)).toBeNull();
-    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(message));
+    for (const [raw, msg] of [["{not valid json", "[yield-sync] failed to parse warning_signals"], ['{"key": "value"}', "[yield-sync] warning_signals is not an array"]]) {
+      expect(parseWarningSignals(raw)).toBeNull();
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(msg));
+    }
   });
 });

@@ -1,6 +1,6 @@
 import type { AdapterResult } from "./types";
 import type { BranchBalanceEntry } from "./branch-balances";
-import { decimalNumberFromBigInt } from "./helpers";
+import { decimalNumberFromBigInt, reserveInfoWarning } from "./helpers";
 import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 export function applyBabelFishAccounting({ coinId, debtSelector, debtRaw, debtDecimals, balances, censusComplete, result, totalDebtUsd }: {
@@ -18,6 +18,19 @@ export function applyBabelFishAccounting({ coinId, debtSelector, debtRaw, debtDe
     details.valuationBasis = "mixed-nominal-market";
     details.liabilityBasis = "totalSupply-at-par";
     details.liabilityRaw = debtRaw.toString();
+    // Withhold collateralizationRatio while the DLLR basket leg is fixed at $1
+    // nominal and DLLR redemption remains halted (no live market quote path).
+    const dllrSlice = result.slices.find((slice) => slice.coinId === "dllr-sovryn");
+    const dllrShare = dllrSlice != null && dllrSlice.pct > 0 ? `${dllrSlice.pct.toFixed(1)}% ` : "";
+    result.metadata!.ratioUnavailableReason = "not-comparable";
+    result.metadata!.ratioWithheldReason = "halted-nominal-basket-leg";
+    result.warnings = [
+      ...(result.warnings ?? []),
+      reserveInfoWarning(
+        "babelfish-nominal-ratio-withheld",
+        `xusd-babelfish: collateralizationRatio withheld because ${dllrShare}DLLR basket leg is valued at a fixed $1 nominal price while DLLR redemption is halted`,
+      ),
+    ];
     // This reviewed USD basket has ten native, 18-decimal balances. Do not
     // generalize at-par reconciliation to arbitrary collateral or receipts.
     if (censusComplete && result.metadata?.valuationComplete === true

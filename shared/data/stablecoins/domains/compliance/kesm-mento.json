@@ -35,7 +35,8 @@
         "label": "MGP-18: KESm kept as a V2 FX stable with a live USDm/KESm Broker pool (2026-08-17)",
         "url": "https://forum.mento.org/t/mgp-18-mento-v2-deprecation/137"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "unclear",

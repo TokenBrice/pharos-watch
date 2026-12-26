@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { ScorePill } from "@/components/stablecoin-detail/score-pill";
 import { ControlRoleTag } from "@/components/stablecoin-detail/control-role-tag";
 import { SafetyScoreReasonList } from "@/components/stablecoin-detail/safety-score-reason-list";
@@ -255,13 +256,15 @@ function PillarBreakdownDetails({
 
       {contextRowCount > 0 ? (
         collapseContext ? (
-          <details className="group/measure mt-2 border-y border-border/30 py-1.5">
-            <summary className="pharos-focus-ring flex min-h-7 cursor-pointer list-none items-center justify-between rounded-sm text-2xs font-medium text-muted-foreground marker:content-none">
-              <span>Measurement detail ({contextRowCount})</span>
-              <ChevronDown className="h-3.5 w-3.5 transition-transform motion-reduce:transition-none group-open/measure:rotate-180" aria-hidden="true" />
-            </summary>
-            <div className="pt-2">{contextList}</div>
-          </details>
+          <DisclosurePanel
+            variant="plain"
+            className="mt-2 border-y border-border/30 py-1.5"
+            summary={`Measurement detail (${contextRowCount})`}
+            summaryClassName="flex w-full min-h-7 items-center justify-between rounded-sm text-2xs font-medium text-muted-foreground sm:min-h-7"
+            contentClassName="mt-0 pt-2"
+          >
+            {contextList}
+          </DisclosurePanel>
         ) : (
           <div className="mt-2 border-y border-border/30 py-2">{contextList}</div>
         )
@@ -290,14 +293,13 @@ function PillarBreakdownDetails({
       </div>
 
       {breakdown.alternatives.length > 0 ? (
-        <details className="group/routes mt-3 border-t border-border/30 pt-2">
-          <summary className="pharos-focus-ring flex min-h-7 cursor-pointer list-none items-center justify-between rounded-sm text-2xs font-medium text-muted-foreground marker:content-none">
-            <span>Other evaluated routes ({breakdown.alternatives.length})</span>
-            <ChevronDown
-              className="h-3.5 w-3.5 transition-transform motion-reduce:transition-none group-open/routes:rotate-180"
-              aria-hidden="true"
-            />
-          </summary>
+        <DisclosurePanel
+          variant="plain"
+          className="mt-3 border-t border-border/30 pt-2"
+          summary={`Other evaluated routes (${breakdown.alternatives.length})`}
+          summaryClassName="flex w-full min-h-7 items-center justify-between rounded-sm text-2xs font-medium text-muted-foreground sm:min-h-7"
+          wrapContent={false}
+        >
           <ul className="divide-y divide-border/30">
             {breakdown.alternatives.map((route) => (
               <li key={route.key} className="flex min-w-0 items-start justify-between gap-3 py-1.5">
@@ -318,7 +320,7 @@ function PillarBreakdownDetails({
               </li>
             ))}
           </ul>
-        </details>
+        </DisclosurePanel>
       ) : null}
     </div>
   );

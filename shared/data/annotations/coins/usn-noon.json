@@ -1,0 +1,5 @@
+[
+  {"date":"2026-10-01","kind":"governance","label":"Noon closes Sophon and TAC USN bridge routes","severity":"med","href":"https://docs.noon.capital/6.-resources/contracts-and-oracles.md","note":"2026-10-01: Noon closes its Sophon and TAC bridge routes, preventing USN on TAC from bridging out while Ethereum, ZKsync Era, and Starknet routes stay open."},
+  {"date":"2026-10-22","kind":"governance","label":"USN ownership transfers to SelectiveTimelock with 24h admin delay","severity":"low","href":"https://etherscan.io/tx/0xd307a0193584e7ae2064db9784cccedabe7dd8b7ad164ebd656ea366b5a1599e","note":"2026-10-22: USN token ownership transfers to Noon's SelectiveTimelock, adding an 86,400-second delay on admin and bridge-configuration calls while pause and blacklist remain immediate."},
+  {"date":"2026-11-30","kind":"governance","label":"Sophon mainnet shuts down after Nov 25 cutoff, leaving stuck USN exits","severity":"high","href":"https://x.com/Sophon/status/2112253258030882831","note":"2026-11-30: Sophon mainnet shuts down following a November 25 recommended withdrawal cutoff; Noon's recovery forum logs stuck USN bridge exit claims awaiting recovery proposals."}
+]

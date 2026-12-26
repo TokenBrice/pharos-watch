@@ -99,7 +99,7 @@ describe("getRedemptionBackstopConfig", () => {
       expect(config).toMatchObject({ routeFamily: "queue-redeem", accessModel: "whitelisted-onchain" });
       expect(costs(config)).toEqual([0, 0, 0]);
     } else {
-      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
+      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", ...(id === "mxnt-tether" ? [] : ["cost"])]);
       expect(config.outputAssets).toBeUndefined();
     }
     expect(config.v9RouteReviewTerms?.scoringDisposition).toBe("bounded-terms-gap");
@@ -488,26 +488,17 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
 });
 
 describe("tokenized issuer route evidence boundaries", () => {
-  it.each(["kgst-kyrgyz-som", "wbrl-ripio", "wclp-ripio", "wcop-ripio", "wmxn-ripio", "wpen-ripio", "hlusd-hela"])(
-    "does not infer %s capacity from backing or outstanding supply",
-    (id) => {
-      const config = getRedemptionBackstopConfig(id)!;
-      expect(config.capacityModel).toEqual({ kind: "unquantified" });
-      expect(config.holderEligibility).toBe("unknown");
-      expect(config.settlementModel).toBe("days");
-      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
-      noTerms(config);
-      if (id !== "hlusd-hela") expect(config.routeStatus).toBe("unknown");
-    },
-  );
-
-  it("retains HLUSD's manual alternatives and OTC fee without inventing a sell minimum", () => {
-    const config = getRedemptionBackstopConfig("hlusd-hela")!;
-    expect(config).toMatchObject({ accessModel: "manual", executionModel: "opaque", outputAssets: ["usdc-circle", "usdt-tether"] });
-    expect(config.costModel.kind).toBe("fee-bps");
-    if (config.costModel.kind !== "fee-bps") throw new Error("Expected HLUSD's fixed OTC fee");
-    expect(config.costModel.feeBps).toBe(100);
-    expect(config.v9RouteReviewTerms?.minRedeemUsd).toBeUndefined();
+  it("does not infer kgst-kyrgyz-som capacity from backing or outstanding supply", () => {
+    const config = getRedemptionBackstopConfig("kgst-kyrgyz-som")!;
+    expect(config.capacityModel).toEqual({ kind: "unquantified" });
+    expect(config.holderEligibility).toBe("unknown");
+    expect(config.settlementModel).toBe("days");
+    expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
+    noTerms(config);
+    expect(config.routeStatus).toBe("unknown");
+    for (const id of ["wbrl-ripio", "wclp-ripio", "wcop-ripio", "wmxn-ripio", "wpen-ripio"]) {
+      expect(getRedemptionBackstopConfig(id), id).toBeNull();
+    }
   });
 
   it("keeps USYC eventual-only without a holder-scoped executable measurement", () => {

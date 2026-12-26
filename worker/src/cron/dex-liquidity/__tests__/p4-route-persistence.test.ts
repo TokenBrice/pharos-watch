@@ -3,29 +3,12 @@ import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { isDexExitRouteCoverageComplete } from "@shared/lib/p4-exit-route-capability-policy";
 import { getDexMeasuredExecutionFreshnessMaxSec } from "@shared/types/measured-execution";
 import { DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE } from "../../measured-execution/valuation-admission";
-import {
-  ExitRouteObservationCoverageSchema,
-  ExitRouteObservationSchema,
-  MAX_DEX_EXIT_ROUTE_OBSERVATIONS,
-  type ExitRouteObservation,
-  type ExitRouteObservationCoverage,
-} from "@shared/types/exit-route";
+import { ExitRouteObservationCoverageSchema, ExitRouteObservationSchema, MAX_DEX_EXIT_ROUTE_OBSERVATIONS, type ExitRouteObservation, type ExitRouteObservationCoverage } from "@shared/types/exit-route";
 import { classifyDexPlaceholderCoverage } from "../deployment-census-coverage";
-import {
-  buildDexScoreDetailsJson,
-  selectStillFreshDexRouteSetHold,
-} from "../persistence";
-import {
-  makeDexRouteHoldFixture as makeLegacyRouteHoldFixture,
-  makeP4ScoreResult,
-} from "../../__tests__/dex-liquidity-persistence.test-support";
+import { buildDexScoreDetailsJson, selectStillFreshDexRouteSetHold } from "../persistence";
+import { makeDexRouteHoldFixture as makeLegacyRouteHoldFixture, makeP4ScoreResult } from "../../__tests__/dex-liquidity-persistence.test-support";
 import type { DexMeasuredExecutionPublicProfile, DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
-import {
-  selectDexRouteObservationPools,
-  computeStablecoinScores,
-  publishStablecoinScoreTargets,
-  selectDexRouteObservations,
-} from "../scoring";
+import { selectDexRouteObservationPools, computeStablecoinScores, publishStablecoinScoreTargets, selectDexRouteObservations } from "../scoring";
 import type { PoolEntry } from "../types";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { CURVE_R3_METAPOOL_POLICIES, CURVE_USD1_METAPOOL_POLICY } from "@shared/lib/curve-composite-policies";
@@ -60,75 +43,33 @@ function makeGoldRouteCarryFixture(capacityUsd = 62_875) {
 
 describe("P4 route observation persistence envelope", () => {
   it("preserves the legacy score-component object when route fields are absent", () => {
-    expect(JSON.parse(buildDexScoreDetailsJson(makeP4ScoreResult()))).toEqual({
-      tvlDepth: 10,
-      volumeActivity: 20,
-      poolQuality: 30,
-      durability: 40,
-      pairDiversity: 50,
-    });
+    expect(JSON.parse(buildDexScoreDetailsJson(makeP4ScoreResult()))).toEqual({ tvlDepth: 10, volumeActivity: 20, poolQuality: 30, durability: 40, pairDiversity: 50 });
   });
 
   it("records the producer NR reason beside the score components", () => {
-    const result = Object.assign(makeP4ScoreResult(), {
-      score: null,
-      liquidityScoreUnavailableReason: "activity-stale" as const,
-    });
-    expect(JSON.parse(buildDexScoreDetailsJson(result))).toMatchObject({
-      tvlDepth: 10,
-      liquidityScoreUnavailableReason: "activity-stale",
-    });
+    const result = Object.assign(makeP4ScoreResult(), { score: null, liquidityScoreUnavailableReason: "activity-stale" as const });
+    expect(JSON.parse(buildDexScoreDetailsJson(result))).toMatchObject({ tvlDepth: 10, liquidityScoreUnavailableReason: "activity-stale" });
   });
 
   it("adds observations without replacing legacy score component keys", () => {
     const result = Object.assign(makeP4ScoreResult(), {
-      exitRouteObservations: [
-        {
-          routeId: "dex:usdc:cg-tickers:coinbase",
-          routeFamily: "dex-orderbook" as const,
-          scope: { kind: "venue" as const, venue: "coinbase", protocol: "coinbase" },
-          requestedNotionalUsd: 1_000_000,
-          settlementHorizonSec: 300,
-          maxCostBps: 200,
-          executableUsd: 500_000,
-          completionRatio: 0.5,
-          output: { kind: "fiat" as const, currency: "USD" },
-          evidenceKind: "direct-orderbook-depth" as const,
-          confidence: "medium" as const,
-          scoreEligible: false,
-          observedAt: 1_720_000_000,
-          freshnessSeconds: 0,
-          commonModeKeys: ["protocol:coinbase", "fiat:usd"],
-          capacityCurve: [
-            {
-              requestedNotionalUsd: 1_000_000,
-              maxCostBps: 200,
-              executableUsd: 500_000,
-              completionRatio: 0.5,
-            },
-          ],
-        },
-      ],
+      exitRouteObservations: [{
+        routeId: "dex:usdc:cg-tickers:coinbase", routeFamily: "dex-orderbook" as const,
+        scope: { kind: "venue" as const, venue: "coinbase", protocol: "coinbase" },
+        requestedNotionalUsd: 1_000_000, settlementHorizonSec: 300, maxCostBps: 200, executableUsd: 500_000, completionRatio: 0.5,
+        output: { kind: "fiat" as const, currency: "USD" }, evidenceKind: "direct-orderbook-depth" as const,
+        confidence: "medium" as const, scoreEligible: false, observedAt: 1_720_000_000, freshnessSeconds: 0,
+        commonModeKeys: ["protocol:coinbase", "fiat:usd"],
+        capacityCurve: [{ requestedNotionalUsd: 1_000_000, maxCostBps: 200, executableUsd: 500_000, completionRatio: 0.5 }],
+      }],
       exitRouteObservationCoverage: {
-        status: "populated" as const,
-        capabilityMatrixVersion: "p4a.1",
-        retainedPoolCount: 1,
-        observationCount: 1,
-        scoreEligibleObservationCount: 0,
-        unsupportedPoolCount: 0,
-        evidenceCounts: { "direct-orderbook-depth": 1 },
-        unsupportedReasons: {},
+        status: "populated" as const, capabilityMatrixVersion: "p4a.1", retainedPoolCount: 1, observationCount: 1,
+        scoreEligibleObservationCount: 0, unsupportedPoolCount: 0, evidenceCounts: { "direct-orderbook-depth": 1 }, unsupportedReasons: {},
       },
     });
-
     expect(JSON.parse(buildDexScoreDetailsJson(result))).toMatchObject({
-      tvlDepth: 10,
-      pairDiversity: 50,
-      exitRouteObservations: [{ routeId: "dex:usdc:cg-tickers:coinbase" }],
-      exitRouteObservationCoverage: {
-        status: "populated",
-        observationCount: 1,
-      },
+      tvlDepth: 10, pairDiversity: 50, exitRouteObservations: [{ routeId: "dex:usdc:cg-tickers:coinbase" }],
+      exitRouteObservationCoverage: { status: "populated", observationCount: 1 },
     });
   });
 
@@ -147,19 +88,46 @@ describe("P4 route observation persistence envelope", () => {
     const persisted = buildDexScoreDetailsJson(Object.assign(makeP4ScoreResult(), {
       exitRouteObservations: [previous], exitRouteObservationCoverage: coverage,
     }));
-    const held = selectStillFreshDexRouteSetHold(candidate, persisted, nowSec);
+    const failEv = { stablecoinId: "usdt-tether", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api"] };
+    const held = selectStillFreshDexRouteSetHold(candidate, persisted, nowSec, undefined, failEv);
     expect(held?.observations[0]).toMatchObject(previous);
     expect(ExitRouteObservationSchema.parse(JSON.parse(persisted).exitRouteObservations[0]).ammExecutionEvidence)
       .toEqual(previous.ammExecutionEvidence);
+    expect(selectStillFreshDexRouteSetHold(candidate, persisted, originalClock + 3601, undefined, failEv)).toBeNull();
+    expect(selectStillFreshDexRouteSetHold(candidate, persisted, nowSec)).toBeNull();
   });
 
 
-  it("never holds a route set that lost a Fluid route", () => {
-    const { candidate, nowSec, previousObservation, coverage } = makeDexRouteHoldFixture();
+  it("preserves a still-fresh route set only with matching provider/chain read-failure evidence and enforces clocks across all held routes", () => {
+    const { candidate, previousRaw, nowSec, previousObservation, observation, coverage } = makeDexRouteHoldFixture();
+    const failEv = { stablecoinId: "usdt-tether", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api:ethereum"] };
+    expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec)).toBeNull();
+    for (const unrelated of [["curve-api:polygon"], ["univ3-subgraph:ethereum"], ["defillama-protocols"]]) {
+      expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec, undefined, { ...failEv, upstreamReadFailures: unrelated })).toBeNull();
+    }
+    expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec, undefined, failEv)).toMatchObject({
+      observations: [{ routeId: "dex:usdt:curve:deep" }], previousBestCapacityUsd: 24_600_000, candidateBestCapacityUsd: 1_000,
+    });
+    expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec, undefined, { ...failEv, upstreamReadFailures: ["curve-liquidity-api:ethereum"] })).not.toBeNull();
+    expect(selectStillFreshDexRouteSetHold(candidate, encodeCurrentRouteSet({
+      exitRouteObservations: [previousObservation, observation("secondary-stale", 50_000, nowSec - 3_601)],
+      exitRouteObservationCoverage: coverage,
+    }), nowSec, undefined, failEv)).toBeNull();
     expect(selectStillFreshDexRouteSetHold(candidate, encodeCurrentRouteSet({
       exitRouteObservations: [{ ...previousObservation, scope: { kind: "chain-contract", chain: "ethereum",
         protocol: "fluid", contractOrPoolId: "ethereum:fluid" } }], exitRouteObservationCoverage: coverage,
-    }), nowSec)).toBeNull();
+    }), nowSec, undefined, failEv)).toBeNull();
+    expect(selectStillFreshDexRouteSetHold({ ...candidate, effectiveDepth: { coverage: "partial",
+      amountUsd: 1_000, pausedPoolCount: 0, unknownPoolCount: 1 } }, previousRaw, nowSec, undefined, failEv)).toBeNull();
+    expect(selectStillFreshDexRouteSetHold(candidate, encodeCurrentRouteSet({
+      exitRouteObservations: [{ ...previousObservation, observedAt: nowSec - 3_601 }], exitRouteObservationCoverage: coverage,
+    }), nowSec, undefined, failEv)).toBeNull();
+  });
+
+  it("does not retain falling capacity when route identities are unchanged", () => {
+    const { candidate, previousObservation, previousRaw, nowSec } = makeDexRouteHoldFixture();
+    candidate.exitRouteObservations[0].routeId = previousObservation.routeId;
+    expect(selectStillFreshDexRouteSetHold(candidate, previousRaw, nowSec)).toBeNull();
   });
 
   it.each([
@@ -183,6 +151,7 @@ describe("P4 route observation persistence envelope", () => {
       const held = selectStillFreshDexRouteSetHold(candidate, raw, nowSec, (reason) => decisions.push(reason), {
         stablecoinId: "usdc-circle",
         rejectedAssetIds: new Set(["tgbp-token"]),
+        upstreamReadFailures: ["univ3-subgraph:ethereum"],
       });
       expect(held !== null).toBe(decision === "held");
       expect(decisions).toEqual([decision]);
@@ -267,15 +236,16 @@ describe("P4 route observation persistence envelope", () => {
         evidenceCounts: { "reserve-based-amm-simulation": 1, "measured-executable-depth": 1 },
       },
     });
+    const failEv = { stablecoinId: "crvusd-curve", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api"] };
     candidate.exitRouteObservations = [currentFiat];
-    const heldWithCurrentFiat = selectStillFreshDexRouteSetHold(candidate, raw, now);
+    const heldWithCurrentFiat = selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, failEv);
     expect(heldWithCurrentFiat?.observations).toEqual([priorOther, currentFiat]);
     expect(heldWithCurrentFiat?.coverage).toMatchObject({ observationCount: 2, scoreEligibleObservationCount: 2, scoreEligiblePoolCount: 2 });
     expect(ExitRouteObservationCoverageSchema.safeParse(heldWithCurrentFiat?.coverage).success).toBe(true);
 
     // If the Curve fiat route dropped, hold only the non-fiat route and update coverage counts.
     candidate.exitRouteObservations = [observation("crvusd-tiny", 1_000, now)];
-    const heldWithoutFiat = selectStillFreshDexRouteSetHold(candidate, raw, now);
+    const heldWithoutFiat = selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, failEv);
     expect(heldWithoutFiat?.observations).toEqual([priorOther]);
     expect(heldWithoutFiat?.coverage).toMatchObject({
       observationCount: 1, scoreEligibleObservationCount: 1, scoreEligiblePoolCount: 1,
@@ -404,77 +374,49 @@ describe("P4 route observation persistence envelope", () => {
     }
   });
 
+  it("admits the exact freshness boundary but rejects expired or future observations", () => {
+    const { candidate, previousObservation, coverage, nowSec } = makeDexRouteHoldFixture();
+    const failEv = { stablecoinId: "usdt-tether", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api"] };
+    for (const [age, held] of [[3_600, true], [3_601, false], [-1, false]] as const) {
+      const raw = encodeCurrentRouteSet({ exitRouteObservations: [{ ...previousObservation, observedAt: nowSec - age }], exitRouteObservationCoverage: coverage });
+      expect(selectStillFreshDexRouteSetHold(candidate, raw, nowSec, undefined, failEv) !== null).toBe(held);
+    }
+  });
   it("requires minimum prior capacity and includes exactly half candidate capacity", () => {
     const { observation, candidate, coverage, nowSec } = makeDexRouteHoldFixture();
-    for (const [prior, next, held] of [
-      [99_999, 1_000, false], [100_000, 50_000, true], [100_000, 50_001, false],
-    ] as const) {
-      const raw = encodeCurrentRouteSet({
-        exitRouteObservations: [observation("old", prior, nowSec)],
-        exitRouteObservationCoverage: coverage,
-      });
+    const failEv = { stablecoinId: "usdt-tether", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api"] };
+    for (const [prior, next, held] of [[99_999, 1_000, false], [100_000, 50_000, true], [100_000, 50_001, false]] as const) {
+      const raw = encodeCurrentRouteSet({ exitRouteObservations: [observation("old", prior, nowSec)], exitRouteObservationCoverage: coverage });
       candidate.exitRouteObservations = [observation("new", next, nowSec)];
-      expect(selectStillFreshDexRouteSetHold(candidate, raw, nowSec) !== null).toBe(held);
+      expect(selectStillFreshDexRouteSetHold(candidate, raw, nowSec, undefined, failEv) !== null).toBe(held);
     }
   });
 
   it("uses only the 25M/200bps curve point rather than headline capacity", () => {
     const { candidate, previousObservation, coverage, nowSec } = makeDexRouteHoldFixture();
+    const failEv = { stablecoinId: "usdt-tether", rejectedAssetIds: new Set<string>(), upstreamReadFailures: ["curve-api"] };
     previousObservation.executableUsd = 1;
     candidate.exitRouteObservations[0].executableUsd = 25_000_000;
-    const raw = () => encodeCurrentRouteSet({
-      exitRouteObservations: [previousObservation],
-      exitRouteObservationCoverage: coverage,
-    });
-    expect(selectStillFreshDexRouteSetHold(candidate, raw(), nowSec)).toMatchObject({
-      previousBestCapacityUsd: 24_600_000, candidateBestCapacityUsd: 1_000,
-    });
+    const raw = () => encodeCurrentRouteSet({ exitRouteObservations: [previousObservation], exitRouteObservationCoverage: coverage });
+    expect(selectStillFreshDexRouteSetHold(candidate, raw(), nowSec, undefined, failEv)).toMatchObject({ previousBestCapacityUsd: 24_600_000, candidateBestCapacityUsd: 1_000 });
     previousObservation.capacityCurve[0].maxCostBps = 100;
-    expect(selectStillFreshDexRouteSetHold(candidate, raw(), nowSec)).toBeNull();
+    expect(selectStillFreshDexRouteSetHold(candidate, raw(), nowSec, undefined, failEv)).toBeNull();
     previousObservation.capacityCurve[0].maxCostBps = 200;
     previousObservation.capacityCurve[0].requestedNotionalUsd = 1_000_000;
-    expect(selectStillFreshDexRouteSetHold(candidate, raw(), nowSec)).toBeNull();
+    expect(selectStillFreshDexRouteSetHold(candidate, raw(), nowSec, undefined, failEv)).toBeNull();
   });
 });
 
 function pool(index: number): PoolEntry {
-  return {
-    poolId: `ethereum:0x${index.toString(16).padStart(40, "0")}`,
-    project: "uniswap-v4",
-    chain: "Ethereum",
-    tvlUsd: 1_000_000 + index,
-    symbol: `TOKEN-${index}`,
-    volumeUsd1d: 1_000_000 + index,
-    poolType: "generic",
-    source: "dl",
-  };
+  return { poolId: `ethereum:0x${index.toString(16).padStart(40, "0")}`, project: "uniswap-v4", chain: "Ethereum", tvlUsd: 1_000_000 + index, symbol: `TOKEN-${index}`, volumeUsd1d: 1_000_000 + index, poolType: "generic", source: "dl" };
 }
 
 function exactExecutionModel(): NonNullable<NonNullable<PoolEntry["extra"]>["ammExecutionModel"]> {
   return {
-    source: "uniswap-v2",
-    invariant: "constant-product",
-    trackedTokenIndex: 0,
-    feeRate: 0.003,
+    source: "uniswap-v2", invariant: "constant-product", trackedTokenIndex: 0, feeRate: 0.003,
     tokens: [
-      {
-        address: "0x0000000000000000000000000000000000000011",
-        symbol: "USDC",
-        decimals: 6,
-        balance: 500_000,
-        referencePriceUsd: 1,
-        referencePriceSource: "tracked-market",
-        trackedAssetId: "usdc-circle",
-      },
-      {
-        address: "0x0000000000000000000000000000000000000012",
-        symbol: "USDT",
-        decimals: 6,
-        balance: 500_000,
-        referencePriceUsd: 1,
-        referencePriceSource: "tracked-market",
-        trackedAssetId: "usdt-tether",
-      },
+      { address: "0x0000000000000000000000000000000000000011", symbol: "USDC", decimals: 6, balance: 500_000, referencePriceUsd: 1, referencePriceSource: "tracked-market", trackedAssetId: "usdc-circle" },
+      { address: "0x0000000000000000000000000000000000000012", symbol: "USDT", decimals: 6, balance: 500_000, referencePriceUsd: 1, referencePriceSource: "tracked-market", trackedAssetId: "usdt-tether" },
     ],
   };
 }
@@ -483,133 +425,58 @@ describe("DEX route observation selection", () => {
   it("keeps measured route evidence in the private candidate set without changing the current pool list", () => {
     const current = Array.from({ length: MAX_DEX_EXIT_ROUTE_OBSERVATIONS }, (_, index) => pool(index));
     const retained = pool(99);
-    retained.extra = {
-      measuredExecution: {
-        targetId: "retained-target",
-      } as DexMeasuredExecutionPublicProfile,
-      measuredExecutionPhysicalPoolId: retained.poolId,
-    };
-
+    retained.extra = { measuredExecution: { targetId: "retained-target" } as DexMeasuredExecutionPublicProfile, measuredExecutionPhysicalPoolId: retained.poolId };
     const selected = selectDexRouteObservationPools(current, [retained]);
-
-    expect(selected).toHaveLength(MAX_DEX_EXIT_ROUTE_OBSERVATIONS + 1);
-    expect(selected[0]?.poolId).toBe(retained.poolId);
-    expect(current).toHaveLength(MAX_DEX_EXIT_ROUTE_OBSERVATIONS);
-    expect(current).not.toContain(retained);
+    expect([selected.length, selected[0]?.poolId, current.length, current.includes(retained)]).toEqual([MAX_DEX_EXIT_ROUTE_OBSERVATIONS + 1, retained.poolId, MAX_DEX_EXIT_ROUTE_OBSERVATIONS, false]);
   });
 
   it("carries generic and exact pools into stress-capacity evaluation before the public bound", () => {
-    const generic = Array.from({ length: MAX_DEX_EXIT_ROUTE_OBSERVATIONS + 5 }, (_, index) => {
-      const candidate = pool(index);
-      candidate.tvlUsd = 100_000_000 - index;
-      return candidate;
-    });
-    const exact = pool(99);
-    exact.tvlUsd = 10_000;
-    exact.extra = {
-      ammExecutionModel: exactExecutionModel(),
-    };
-
+    const generic = Array.from({ length: MAX_DEX_EXIT_ROUTE_OBSERVATIONS + 5 }, (_, index) => Object.assign(pool(index), { tvlUsd: 100_000_000 - index }));
+    const exact = Object.assign(pool(99), { tvlUsd: 10_000, extra: { ammExecutionModel: exactExecutionModel() } });
     const selected = selectDexRouteObservationPools([...generic, exact], []);
-
-    expect(selected).toHaveLength(generic.length + 1);
-    expect(selected[0]).toBe(exact);
-    expect(selected).toContain(generic[MAX_DEX_EXIT_ROUTE_OBSERVATIONS + 4]);
+    expect([selected.length, selected[0], selected.includes(generic[MAX_DEX_EXIT_ROUTE_OBSERVATIONS + 4])]).toEqual([generic.length + 1, exact, true]);
   });
 
   it("ranks current exact evidence ahead of interrupted evidence without pre-capping candidates", () => {
-    const interrupted = Array.from({ length: MAX_DEX_EXIT_ROUTE_OBSERVATIONS }, (_, index) => {
-      const candidate = pool(index);
-      candidate.extra = {
-        measuredExecution: {
-          targetId: `interrupted-target-${index}`,
-          observationHistory: {
-            completeProducerCycleCount: 3,
-            successfulObservationCount: 2,
-            consecutiveSuccessCount: 0,
-            observationWindowStartedAt: 1_000,
-            observationWindowEndedAt: 4_600,
-            latestOperationalFailureAt: 4_600,
-            conservativeStatistic: "pointwise-minimum",
-            conservativeCapacityCurve: [100_000, 1_000_000, 10_000_000, 25_000_000].map(
-              (requestedNotionalUsd) => ({
-                requestedNotionalUsd,
-                maxCostBps: 200,
-                executableUsd: requestedNotionalUsd,
-                completionRatio: 1,
-              }),
-            ),
-          },
-        } as DexMeasuredExecutionPublicProfile,
-      };
-      return candidate;
-    });
-    const exact = pool(99);
-    exact.tvlUsd = 10_000;
-    exact.extra = {
-      ammExecutionModel: exactExecutionModel(),
-    };
-
+    const interrupted = Array.from({ length: MAX_DEX_EXIT_ROUTE_OBSERVATIONS }, (_, index) => Object.assign(pool(index), {
+      extra: { measuredExecution: { targetId: `interrupted-target-${index}`, observationHistory: {
+        completeProducerCycleCount: 3, successfulObservationCount: 2, consecutiveSuccessCount: 0,
+        observationWindowStartedAt: 1_000, observationWindowEndedAt: 4_600, latestOperationalFailureAt: 4_600,
+        conservativeStatistic: "pointwise-minimum",
+        conservativeCapacityCurve: [100_000, 1_000_000, 10_000_000, 25_000_000].map((requestedNotionalUsd) => ({
+          requestedNotionalUsd, maxCostBps: 200, executableUsd: requestedNotionalUsd, completionRatio: 1,
+        })),
+      } } as DexMeasuredExecutionPublicProfile },
+    }));
+    const exact = Object.assign(pool(99), { tvlUsd: 10_000, extra: { ammExecutionModel: exactExecutionModel() } });
     const selected = selectDexRouteObservationPools([...interrupted, exact], []);
-
-    expect(selected).toHaveLength(MAX_DEX_EXIT_ROUTE_OBSERVATIONS + 1);
-    expect(selected[0]).toBe(exact);
+    expect([selected.length, selected[0]]).toEqual([MAX_DEX_EXIT_ROUTE_OBSERVATIONS + 1, exact]);
     expect(selected).toEqual(expect.arrayContaining(interrupted));
   });
 
   it("deduplicates by physical pool and keeps measured evidence ahead of current exact evidence", () => {
-    const current = pool(1);
-    current.extra = {
-      ammExecutionModel: exactExecutionModel(),
-    };
-    const retained = {
-      ...pool(2),
-      extra: {
-        measuredExecution: {
-          targetId: "retained-target",
-        } as DexMeasuredExecutionPublicProfile,
-        measuredExecutionPhysicalPoolId: current.poolId,
-      },
-    } satisfies PoolEntry;
-
-    const selected = selectDexRouteObservationPools([current], [retained]);
-
-    expect(selected).toHaveLength(1);
-    expect(selected[0]).toBe(retained);
+    const current = Object.assign(pool(1), { extra: { ammExecutionModel: exactExecutionModel() } });
+    const retained = { ...pool(2), extra: { measuredExecution: { targetId: "retained-target" } as DexMeasuredExecutionPublicProfile, measuredExecutionPhysicalPoolId: current.poolId } } satisfies PoolEntry;
+    expect(selectDexRouteObservationPools([current], [retained])).toEqual([retained]);
   });
 
   it("ranks an atomic multi-direction measured packet as one physical pool before observation packing", () => {
     const current = Array.from({ length: MAX_DEX_EXIT_ROUTE_OBSERVATIONS }, (_, index) => pool(index));
-    const measured = pool(99);
-    measured.extra = {
-      measuredExecutions: [
-        { targetId: "curve-3pool-usdt-dai" },
-        { targetId: "curve-3pool-usdt-usdc" },
-      ] as DexMeasuredExecutionPublicProfile[],
-      measuredExecutionPhysicalPoolId: measured.poolId,
-    };
-
+    const measured = Object.assign(pool(99), { extra: {
+      measuredExecutions: [{ targetId: "curve-3pool-usdt-dai" }, { targetId: "curve-3pool-usdt-usdc" }] as DexMeasuredExecutionPublicProfile[],
+      measuredExecutionPhysicalPoolId: pool(99).poolId,
+    } });
     const selected = selectDexRouteObservationPools(current, [measured]);
-
-    expect(selected).toHaveLength(MAX_DEX_EXIT_ROUTE_OBSERVATIONS + 1);
-    expect(selected[0]).toBe(measured);
-    expect(selected.filter((candidate) => candidate.poolId === measured.poolId)).toHaveLength(1);
+    expect([selected.length, selected[0], selected.filter((c) => c.poolId === measured.poolId).length]).toEqual([MAX_DEX_EXIT_ROUTE_OBSERVATIONS + 1, measured, 1]);
   });
 
   it("preserves case-sensitive non-EVM physical pool identities", () => {
-    const upper = pool(1);
-    upper.chain = "Solana";
-    upper.poolId = "solana:AbCdEf123";
-    const lower = pool(2);
-    lower.chain = "Solana";
-    lower.poolId = "solana:abcdef123";
-
+    const upper = Object.assign(pool(1), { chain: "Solana", poolId: "solana:AbCdEf123" });
+    const lower = Object.assign(pool(2), { chain: "Solana", poolId: "solana:abcdef123" });
     const selected = selectDexRouteObservationPools([upper, lower], []);
-
     expect(selected).toHaveLength(2);
     expect(selected).toEqual(expect.arrayContaining([upper, lower]));
   });
-
 });
 
 describe("dex-liquidity route evidence selection", () => {
@@ -620,88 +487,29 @@ describe("dex-liquidity route evidence selection", () => {
     fixtures.closeAll();
   });
 
-  interface RouteScoreView {
-    exitRouteObservations?: ExitRouteObservation[];
-    exitRouteObservationCoverage?: ExitRouteObservationCoverage;
-  }
-
-  function routePoolId(route: ExitRouteObservation) {
-    return route.scope.kind === "chain-contract" ? route.scope.contractOrPoolId : undefined;
-  }
-
-  function ammToken(
-    address: string,
-    symbol: string,
-    decimals: number,
-    balance: number,
-    trackedAssetId?: string,
-    weight?: number,
-  ) {
+  interface RouteScoreView { exitRouteObservations?: ExitRouteObservation[]; exitRouteObservationCoverage?: ExitRouteObservationCoverage; }
+  const routePoolId = (route: ExitRouteObservation) => route.scope.kind === "chain-contract" ? route.scope.contractOrPoolId : undefined;
+  const ammToken = (address: string, symbol: string, decimals: number, balance: number, trackedAssetId?: string, weight?: number) => ({
+    address, symbol, decimals, balance, referencePriceUsd: 1, referencePriceSource: "tracked-market" as const,
+    ...(trackedAssetId ? { trackedAssetId } : {}), ...(weight !== undefined ? { weight } : {}),
+  });
+  const curveExecutionModel = (tracked = { symbol: "USDC", decimals: 6, id: "usdc-circle" }, output = { symbol: "USDT", decimals: 6, id: "usdt-tether" }) => ({
+    source: "curve" as const, invariant: "stableswap" as const, trackedTokenIndex: 0, feeRate: 0.0004, amplification: 200,
+    tokens: [ammToken("0x0000000000000000000000000000000000000011", tracked.symbol, tracked.decimals, 50_000, tracked.id), ammToken("0x0000000000000000000000000000000000000012", output.symbol, output.decimals, 50_000, output.id)],
+  });
+  const scoreOne = (id: string, symbol: string, pools: PoolEntry[], opts: { db?: D1Database; caps?: Map<string, number>; nowSec?: number; targets?: Map<string, DexMeasuredExecutionTarget> } = {}) =>
+    computeStablecoinScores(opts.db ?? fixtures.open().db, new Map([graphFor(id, symbol, pools)]), opts.caps ?? new Map(), undefined, opts.nowSec, opts.targets ? new Map() : undefined, undefined, opts.targets);
+  const makeMeasuredTarget = (overrides: Partial<DexMeasuredExecutionTarget> = {}): DexMeasuredExecutionTarget => {
+    const addrIn = "0x2222222222222222222222222222222222222222", addrOut = "0x3333333333333333333333333333333333333333";
     return {
-      address, symbol, decimals, balance, referencePriceUsd: 1,
-      referencePriceSource: "tracked-market" as const,
-      ...(trackedAssetId ? { trackedAssetId } : {}),
-      ...(weight !== undefined ? { weight } : {}),
-    };
-  }
-
-  function curveExecutionModel(
-    tracked = { symbol: "USDC", decimals: 6, id: "usdc-circle" },
-    output = { symbol: "USDT", decimals: 6, id: "usdt-tether" },
-  ) {
-    return {
-      source: "curve" as const, invariant: "stableswap" as const, trackedTokenIndex: 0, feeRate: 0.0004, amplification: 200,
-      tokens: [
-        ammToken("0x0000000000000000000000000000000000000011", tracked.symbol, tracked.decimals, 50_000, tracked.id),
-        ammToken("0x0000000000000000000000000000000000000012", output.symbol, output.decimals, 50_000, output.id),
-      ],
-    };
-  }
-
-  function scoreOne(
-    id: string,
-    symbol: string,
-    pools: PoolEntry[],
-    opts: {
-      db?: D1Database;
-      caps?: Map<string, number>;
-      nowSec?: number;
-      targets?: Map<string, DexMeasuredExecutionTarget>;
-    } = {},
-  ) {
-    return computeStablecoinScores(
-      opts.db ?? fixtures.open().db,
-      new Map([graphFor(id, symbol, pools)]),
-      opts.caps ?? new Map(),
-      undefined,
-      opts.nowSec,
-      opts.targets ? new Map() : undefined,
-      undefined,
-      opts.targets,
-    );
-  }
-
-  function makeMeasuredTarget(overrides: Partial<DexMeasuredExecutionTarget> = {}): DexMeasuredExecutionTarget {
-    const addrIn = "0x2222222222222222222222222222222222222222";
-    const addrOut = "0x3333333333333333333333333333333333333333";
-    return {
-      schemaVersion: "dex-measured-target-v1",
-      targetId: "normalized-aerodrome-slipstream-target",
-      stablecoinId: "usdc-circle",
-      adapterProfileId: "aerodrome-slipstream-quoter-v2",
-      protocol: "aerodrome-slipstream",
-      chain: "base",
-      poolId: "base:0x1111111111111111111111111111111111111111",
-      poolTokenAddresses: [addrIn, addrOut],
+      schemaVersion: "dex-measured-target-v1", targetId: "normalized-aerodrome-slipstream-target", stablecoinId: "usdc-circle",
+      adapterProfileId: "aerodrome-slipstream-quoter-v2", protocol: "aerodrome-slipstream", chain: "base",
+      poolId: "base:0x1111111111111111111111111111111111111111", poolTokenAddresses: [addrIn, addrOut],
       tokenIn: { address: addrIn, symbol: "USDC", decimals: 6, referencePriceUsd: 1, trackedAssetId: "usdc-circle" },
       tokenOut: { address: addrOut, symbol: "USDbC", decimals: 6, referencePriceUsd: 1 },
-      tickSpacing: 1,
-      retainedTvlUsd: 250_000,
-      retainedPoolPriceUsd: 1,
-      capturedAt: 1_700_000_000,
-      ...overrides,
+      tickSpacing: 1, retainedTvlUsd: 250_000, retainedPoolPriceUsd: 1, capturedAt: 1_700_000_000, ...overrides,
     };
-  }
+  };
 
   it("does not let shallow measured routes evict the highest-capacity exact fallback", () => {
     const route = (args: {

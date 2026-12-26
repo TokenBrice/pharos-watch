@@ -132,7 +132,7 @@ const readState = async (...args: Parameters<typeof readJsonResponse>) => Telegr
 describe("handleTelegramMiniAppSession", () => {
   it("returns a compact versioned snapshot and rejects an unversioned session", async () => {
     const initData = await privateInitData();
-    const compactResponse = await postVersionedSession(makeMiniAppDb(stateReadTables()), { initData });
+    const compactResponse = await postVersionedSession(stateDb(), { initData });
     const compactText = await compactResponse.text();
     const compact = TelegramMiniAppSnapshotSchema.parse(JSON.parse(compactText));
     expect(compactResponse.status).toBe(200);
@@ -221,7 +221,7 @@ describe("handleTelegramMiniAppSession", () => {
   });
 
   it("keeps stale-but-valid sessions read-only", async () => {
-    const body = await readState(await postSession(makeMiniAppDb(stateReadTables()), { initData: await privateInitData(3_600) }), 200);
+    const body = await readState(await postSession(stateDb(), { initData: await privateInitData(3_600) }), 200);
     expect(body).toMatchObject({ viewer: { canMutate: false, mutationBlockReason: "stale-auth" } });
   });
 
@@ -247,7 +247,7 @@ describe("handleTelegramMiniAppSession", () => {
   it("validates session initData with the previous bot token during rotation overlap", async () => {
     const previousToken = "previous-bot-token";
     const initData = await chatInitData("private", 60, previousToken);
-    expect(await readState(await postSession(makeMiniAppDb(stateReadTables()), { initData }, previousToken), 200)).toMatchObject({
+    expect(await readState(await postSession(stateDb(), { initData }, previousToken), 200)).toMatchObject({
       viewer: { chatId: "42", canMutate: true },
     });
   });
@@ -310,7 +310,7 @@ describe("handleTelegramMiniAppSession", () => {
   });
 
   it("rejects an unsigned start_param body override", async () => {
-    const response = await postSession(makeMiniAppDb(stateReadTables()), { initData: await privateInitData(), startParam: "evil" });
+    const response = await postSession(stateDb(), { initData: await privateInitData(), startParam: "evil" });
     expect(response.status).toBe(400);
   });
 
@@ -360,7 +360,7 @@ describe("handleTelegramMiniAppSession", () => {
   });
 
   it("does not interpret retired recap launch tokens as an action", async () => {
-    const db = makeMiniAppDb(stateReadTables());
+    const db = stateDb();
     expect((await postSession(db, { initData: await privateInitData(60, "recap_watchlist") })).status).toBe(200);
     const row = usageRows(db, "mini_app_session_valid")[0];
     expect(row?.binds).not.toContain("recap_view_watchlist");
@@ -375,7 +375,7 @@ describe("handleTelegramMiniAppSession", () => {
     expect((await postSession(makeMiniAppDb(), { initData: "auth_date=1&hash=" + "0".repeat(64) }, undefined, execCtx)).status).toBe(401);
     expect(execCtx.waitUntil).not.toHaveBeenCalled();
 
-    const db = makeMiniAppDb(stateReadTables());
+    const db = stateDb();
     expect((await postSession(db, { initData }, undefined, execCtx)).status).toBe(200);
     expect(execCtx.waitUntil).toHaveBeenCalledTimes(1);
     await Promise.all(waitUntilPromises);
@@ -606,6 +606,20 @@ async function postMutate(
   return handleTelegramMiniAppMutation(db, req, token, opts.previousBotToken, opts.execCtx);
 }
 
+function stateDb() {
+  return makeMiniAppDb(stateReadTables());
+}
+
+async function expectMutationOk(...args: Parameters<typeof postMutate>) {
+  expect((await postMutate(...args)).status).toBe(200);
+}
+
+const patchUsdc = (patch: object) => ({ kind: "set-coin", stablecoinId: "usdc-circle", patch });
+const snooze = (stablecoinId: string, durationToken: "1h" | "clear") => ({ kind: "set-coin-snooze", stablecoinId, durationToken });
+const subscriptions = (sqlite: DatabaseSync) => sqlite.prepare("SELECT * FROM telegram_subscriptions WHERE chat_id = '42'").all();
+const preset = (sqlite: DatabaseSync) =>
+  sqlite.prepare("SELECT alert_dews, alert_depeg, alert_safety, depeg_worsening_bps_step FROM telegram_preset_subscriptions WHERE chat_id = '42' AND preset_id = 'usd-top10'").get();
+
 function seedPreset(sqlite: DatabaseSync, dews: number, depeg: number, safety: number, step: number | null, ts = NOW_SEC) {
   sqlite.prepare(`
     INSERT INTO telegram_preset_subscriptions
@@ -627,7 +641,7 @@ describe("handleTelegramMiniAppMutation", () => {
   it.each([
     { kind: "set-global", alertType: "depeg", enabled: true },
     { kind: "set-global-depeg-step", depegStepBps: 250 },
-    { kind: "set-coin", stablecoinId: "usdc-circle", patch: { dewsMinBand: null } },
+    patchUsdc({ dewsMinBand: null }),
     followTop10(true),
   ])("records one attributed first follow for $kind", async (operation) => {
     const { db, sqlite } = persistedDb();
@@ -638,7 +652,7 @@ describe("handleTelegramMiniAppMutation", () => {
       global_alert_launch = 0, global_alert_reserve = 0, global_alert_freeze = 0`).run();
     const initData = await privateInitData(60, "pw1_landing_miniapp_home");
     for (let i = 0; i < 2; i += 1) {
-      expect((await postMutate(db, operation, { initData })).status).toBe(200);
+      await expectMutationOk(db, operation, { initData });
     }
     expect(sqlite.prepare("SELECT first_follow_at FROM telegram_subscribers WHERE chat_id = '42'").get())
       .toEqual({ first_follow_at: NOW_SEC });
@@ -646,7 +660,7 @@ describe("handleTelegramMiniAppMutation", () => {
 
   it("does not claim a first follow for an off-only coin patch", async () => {
     const { db, sqlite } = persistedDb();
-    const res = await postMutate(db, { kind: "set-coin", stablecoinId: "usdc-circle", patch: { alertTypes: { dews: false } } });
+    const res = await postMutate(db, patchUsdc({ alertTypes: { dews: false } }));
     expect(res.status).toBe(200);
     expect(sqlite.prepare("SELECT first_follow_at FROM telegram_subscribers WHERE chat_id = '42'").get()).toEqual({ first_follow_at: null });
   });
@@ -686,7 +700,7 @@ describe("handleTelegramMiniAppMutation", () => {
       contractVersion,
       state: { presets: [{ id: "usd-top10", alertTypes: { dews: true, depeg: false, safety: true }, depegStepBps: null }] },
     });
-    expect(sqlite.prepare("SELECT alert_dews, alert_depeg, alert_safety, depeg_worsening_bps_step FROM telegram_preset_subscriptions WHERE chat_id = '42' AND preset_id = 'usd-top10'").get())
+    expect(preset(sqlite))
       .toEqual({ alert_dews: 1, alert_depeg: 0, alert_safety: 1, depeg_worsening_bps_step: null });
     expect(sqlite.prepare("SELECT * FROM telegram_subscriptions").all()).toEqual(directBefore);
     expect(sqlite.prepare("SELECT last_active_at, preference_generation FROM telegram_subscribers WHERE chat_id = '42'").get())
@@ -702,14 +716,14 @@ describe("handleTelegramMiniAppMutation", () => {
     vi.spyOn(db, "batch").mockImplementation(async (statements) => {
       if (!interleaved) {
         interleaved = true;
-        expect((await postMutate(db, { kind: "follow-preset", presetId: "usd-top10", alertTypes: { safety: false } }, { initData, versioned: true })).status).toBe(200);
+        await expectMutationOk(db, { kind: "follow-preset", presetId: "usd-top10", alertTypes: { safety: false } }, { initData, versioned: true });
       }
       return batch(statements);
     });
     const res = await postMutate(db, followTop10(false), { initData, versioned: true });
     expect(interleaved).toBe(true);
     expect(res.status).toBe(depeg ? 200 : 400);
-    expect(sqlite.prepare("SELECT alert_dews, alert_depeg, alert_safety, depeg_worsening_bps_step FROM telegram_preset_subscriptions WHERE chat_id = '42' AND preset_id = 'usd-top10'").get()).toEqual({
+    expect(preset(sqlite)).toEqual({
       alert_dews: depeg ? 0 : 1, alert_depeg: depeg, alert_safety: 0, depeg_worsening_bps_step: depeg ? 250 : null,
     });
   });
@@ -747,17 +761,17 @@ describe("handleTelegramMiniAppMutation", () => {
       row.enabled, row.enabled, row.enabled, row.override, row.override, row.override,
       row.override, row.override, row.override, row.band, row.mode, row.step, row.snooze,
     );
-    const before = sqlite.prepare("SELECT * FROM telegram_subscriptions WHERE chat_id = '42'").all();
+    const before = subscriptions(sqlite);
     const initData = await privateInitData();
     const removed = await postMutate(db, { kind: "remove-coin", stablecoinId: "usdc-circle" }, { initData, versioned: true });
     expect(removed.status).toBe(200);
     const snapshot = TelegramMiniAppSnapshotSchema.parse(await removed.json());
     expect(snapshot.state.subscriptions).toEqual([]);
-    expect(sqlite.prepare("SELECT * FROM telegram_subscriptions WHERE chat_id = '42'").all()).toEqual([]);
+    expect(subscriptions(sqlite)).toEqual([]);
     expect(snapshot.undo?.restoreDirectRows[0]?.snoozeUntilTs).toBe(row.snooze);
     const restored = await postMutate(db, { kind: "undo-bulk-watchlist", ...snapshot.undo }, { initData, versioned: true });
     expect(restored.status).toBe(200);
-    expect(sqlite.prepare("SELECT * FROM telegram_subscriptions WHERE chat_id = '42'").all()).toEqual(before);
+    expect(subscriptions(sqlite)).toEqual(before);
     expect(TelegramMiniAppSnapshotSchema.parse(await restored.json()).state.subscriptions[0]?.snoozeUntilTs).toBe(row.snooze);
   });
 
@@ -770,21 +784,21 @@ describe("handleTelegramMiniAppMutation", () => {
     const { undo } = TelegramMiniAppSnapshotSchema.parse(await removed.json());
     if (!undo) throw new Error("Missing server-derived undo");
     if (scenario === "concurrent-edit") {
-      expect((await postMutate(db, { kind: "set-coin", stablecoinId: "usdc-circle", patch: { alertTypes: { safety: true }, safetyMode: "upgrade-only" } }, { initData, versioned: true })).status).toBe(200);
+      await expectMutationOk(db, patchUsdc({ alertTypes: { safety: true }, safetyMode: "upgrade-only" }), { initData, versioned: true });
     } else {
       undo.expectedFingerprint = "preview-v1-1-deadbeef";
     }
-    const beforeRows = sqlite.prepare("SELECT * FROM telegram_subscriptions WHERE chat_id = '42'").all();
+    const beforeRows = subscriptions(sqlite);
     const beforePrefs = sqlite.prepare("SELECT * FROM telegram_subscribers WHERE chat_id = '42'").get();
     const rejected = await postMutate(db, { kind: "undo-bulk-watchlist", ...undo }, { initData, versioned: true });
     expect(rejected.status).toBe(409);
     expect(await rejected.json()).toMatchObject({ code: "stale-bulk-preview" });
-    expect(sqlite.prepare("SELECT * FROM telegram_subscriptions WHERE chat_id = '42'").all()).toEqual(beforeRows);
+    expect(subscriptions(sqlite)).toEqual(beforeRows);
     expect(sqlite.prepare("SELECT * FROM telegram_subscribers WHERE chat_id = '42'").get()).toEqual(beforePrefs);
   });
 
   it("returns only mutable state and revision for a routine versioned mutation", async () => {
-    const res = await postMutate(makeMiniAppDb(stateReadTables()), { kind: "set-global", alertType: "safety", enabled: true }, { versioned: true });
+    const res = await postMutate(stateDb(), { kind: "set-global", alertType: "safety", enabled: true }, { versioned: true });
     const text = await res.text();
     const body = TelegramMiniAppSnapshotSchema.parse(JSON.parse(text));
     expect(res.status).toBe(200);
@@ -818,7 +832,7 @@ describe("handleTelegramMiniAppMutation", () => {
   });
 
   it("applies global depeg-step mutations", async () => {
-    const db = makeMiniAppDb(stateReadTables());
+    const db = stateDb();
     const res = await postMutate(db, { kind: "set-global-depeg-step", depegStepBps: 500 });
     expect(res.status).toBe(200);
     expect(db.getHistory().some((e) => e.sql.includes("global_alert_depeg = MAX(telegram_subscribers.global_alert_depeg, excluded.global_alert_depeg)"))).toBe(true);
@@ -835,7 +849,7 @@ describe("handleTelegramMiniAppMutation", () => {
       { kind: "set-quiet-hours", enabled: true, startHourUtc: 22, endHourUtc: 7 },
     ];
     for (const [i, op] of ops.entries()) {
-      expect((await postMutate(db, op, { initData })).status).toBe(200);
+      await expectMutationOk(db, op, { initData });
       expect(sqlite.prepare("SELECT quiet_hours_enabled, quiet_hours_start_utc, quiet_hours_end_utc FROM telegram_subscribers WHERE chat_id = '42'").get()).toEqual({
         quiet_hours_enabled: op.enabled ? 1 : 0, quiet_hours_start_utc: i === 3 ? 22 : 1, quiet_hours_end_utc: i === 3 ? 7 : 9,
       });
@@ -860,22 +874,21 @@ describe("handleTelegramMiniAppMutation", () => {
   it("clears subscriber snooze through the Mini App mutation path", async () => {
     const { db, sqlite } = persistedDb();
     sqlite.exec("UPDATE telegram_subscribers SET alert_snooze_until_ts = 2000000000");
-    expect((await postMutate(db, { kind: "clear-snooze" })).status).toBe(200);
+    await expectMutationOk(db, { kind: "clear-snooze" });
     expect(sqlite.prepare("SELECT alert_snooze_until_ts FROM telegram_subscribers WHERE chat_id = '42'").get()).toEqual({ alert_snooze_until_ts: null });
   });
 
   it("does not re-enable an explicitly disabled coin alert family", async () => {
-    const db = makeMiniAppDb(stateReadTables());
+    const db = stateDb();
     const batchSizes: number[] = [];
     const originalBatch = db.batch.bind(db);
     (db as { batch: D1Database["batch"] }).batch = async (stmts: D1PreparedStatement[]) => {
       batchSizes.push(stmts.length);
       return originalBatch(stmts);
     };
-    const res = await postMutate(db, {
-      kind: "set-coin", stablecoinId: "usdc-circle",
-      patch: { alertTypes: { dews: false, depeg: true }, dewsMinBand: "WARNING", safetyMode: "downgrade-only", launch: true },
-    });
+    const res = await postMutate(db, patchUsdc({
+      alertTypes: { dews: false, depeg: true }, dewsMinBand: "WARNING", safetyMode: "downgrade-only", launch: true,
+    }));
     expect(res.status).toBe(200);
     expect(historyMatches(db, "alert_dews = excluded.alert_dews", { 0: "42", 1: "usdc-circle", 2: 0, 3: null })).toBe(true);
     expect(historyMatches(db, "alert_dews = excluded.alert_dews", { 0: "42", 1: "usdc-circle", 2: 1, 3: "WARNING" })).toBe(false);
@@ -885,21 +898,21 @@ describe("handleTelegramMiniAppMutation", () => {
   });
 
   it("enables per-coin depeg alerts when setting a worsening step", async () => {
-    const db = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(db, { kind: "set-coin", stablecoinId: "usdc-circle", patch: { depegStepBps: 250 } })).status).toBe(200);
+    const db = stateDb();
+    await expectMutationOk(db, patchUsdc({ depegStepBps: 250 }));
     expect(historyMatches(db, "alert_depeg = 1", { 0: "42", 1: "usdc-circle", 2: 250 })).toBe(true);
     expect(historyMatches(db, "depeg_worsening_bps_step = excluded.depeg_worsening_bps_step", { 0: "42", 1: "usdc-circle", 2: 250 })).toBe(true);
   });
 
   it("applies reserve alert mutations through direct and alert-type patches", async () => {
     const initData = await privateInitData();
-    const enableDb = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(enableDb, { kind: "set-coin", stablecoinId: "usdc-circle", patch: { reserve: true } }, { initData })).status).toBe(200);
+    const enableDb = stateDb();
+    await expectMutationOk(enableDb, patchUsdc({ reserve: true }), { initData });
     expect(historyMatches(enableDb, "alert_reserve = excluded.alert_reserve", { 0: "42", 1: "usdc-circle", 2: 1 })).toBe(true);
     expect(historyMatches(enableDb, "alert_reserve = MAX(telegram_subscribers.alert_reserve, excluded.alert_reserve)", { 0: "42", 1: "alice", 17: NOW_SEC })).toBe(true);
 
-    const disableDb = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(disableDb, { kind: "set-coin", stablecoinId: "usdc-circle", patch: { alertTypes: { reserve: false }, reserve: true } }, { initData })).status).toBe(200);
+    const disableDb = stateDb();
+    await expectMutationOk(disableDb, patchUsdc({ alertTypes: { reserve: false }, reserve: true }), { initData });
     expect(historyMatches(disableDb, "alert_reserve = excluded.alert_reserve", { 0: "42", 1: "usdc-circle", 2: 0 })).toBe(true);
     expect(historyMatches(disableDb, "alert_reserve = excluded.alert_reserve", { 0: "42", 1: "usdc-circle", 2: 1 })).toBe(false);
   });
@@ -907,7 +920,7 @@ describe("handleTelegramMiniAppMutation", () => {
   it("returns a marker-backed local opt-out after disabling the last alert", async () => {
     const { db, sqlite } = persistedDb();
     sqlite.prepare("INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_dews, alert_depeg, alert_safety, alert_depeg_override) VALUES ('42', 'usdc-circle', 0, 1, 0, 0)").run();
-    const res = await postMutate(db, { kind: "set-coin", stablecoinId: "usdc-circle", patch: { alertTypes: { depeg: false } } });
+    const res = await postMutate(db, patchUsdc({ alertTypes: { depeg: false } }));
     const body = await readState(res, 200);
     expect(sqlite.prepare("SELECT alert_depeg, alert_depeg_override FROM telegram_subscriptions WHERE chat_id = '42' AND stablecoin_id = 'usdc-circle'").get()).toEqual({ alert_depeg: 0, alert_depeg_override: 1 });
     expect(body.subscriptions).toEqual([expect.objectContaining({ stablecoinId: "usdc-circle", alertOverrides: expect.objectContaining({ depeg: true }) })]);
@@ -918,7 +931,7 @@ describe("handleTelegramMiniAppMutation", () => {
     ["accepts non-USD preset ids through Mini App follow mutations", "non-usd-top10", 0, "SELECT * FROM telegram_subscriptions WHERE chat_id = '42'", "follow-preset", { dews: true }],
   ] as const)("%s", async (_title, presetId, alert_depeg, query, kind, alertTypes) => {
     const { db, sqlite } = persistedDb();
-    expect((await postMutate(db, { kind, presetId, alertTypes })).status).toBe(200);
+    await expectMutationOk(db, { kind, presetId, alertTypes });
     expect(sqlite.prepare(query).all()).toEqual([]);
     expect(sqlite.prepare("SELECT preset_id, alert_dews, alert_depeg, alert_safety FROM telegram_preset_subscriptions WHERE chat_id = '42'").all())
       .toEqual([{ preset_id: presetId, alert_dews: 1, alert_depeg, alert_safety: 0 }]);
@@ -935,12 +948,12 @@ describe("handleTelegramMiniAppMutation", () => {
   it("follows and unfollows presets through exact preset tables", async () => {
     const initData = await privateInitData();
     const { db, sqlite } = persistedDb();
-    expect((await postMutate(db, { kind: "follow-preset", presetId: "usd-top10", alertTypes: { dews: true, depeg: true }, depegStepBps: 250 }, { initData })).status).toBe(200);
+    await expectMutationOk(db, { kind: "follow-preset", presetId: "usd-top10", alertTypes: { dews: true, depeg: true }, depegStepBps: 250 }, { initData });
     expect(sqlite.prepare("SELECT stablecoin_id FROM telegram_subscriptions WHERE chat_id = '42'").all()).toEqual([]);
     expect(sqlite.prepare("SELECT preset_id, alert_dews, alert_depeg, alert_safety, depeg_worsening_bps_step FROM telegram_preset_subscriptions WHERE chat_id = '42'").all())
       .toEqual([{ preset_id: "usd-top10", alert_dews: 1, alert_depeg: 1, alert_safety: 0, depeg_worsening_bps_step: 250 }]);
 
-    expect((await postMutate(db, { kind: "unfollow-preset", presetId: "usd-top10" }, { initData })).status).toBe(200);
+    await expectMutationOk(db, { kind: "unfollow-preset", presetId: "usd-top10" }, { initData });
     expect(sqlite.prepare("SELECT preset_id FROM telegram_preset_subscriptions WHERE chat_id = '42'").all()).toEqual([]);
   });
 
@@ -969,16 +982,16 @@ describe("handleTelegramMiniAppMutation", () => {
 
   it("allows direct-link sender mutations", async () => {
     const initData = await signedInitData({ auth_date: String(NOW_SEC - 60), chat_type: "sender", user: JSON.stringify({ id: 42, username: "alice" }) });
-    const db = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(db, { kind: "clear-snooze" }, { initData })).status).toBe(200);
+    const db = stateDb();
+    await expectMutationOk(db, { kind: "clear-snooze" }, { initData });
     expect(historyMatches(db, "ON CONFLICT(key) DO NOTHING")).toBe(false);
   });
 
   it("allows multiple mutations from the same fresh Mini App launch", async () => {
     const initData = await privateInitData();
-    const db = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(db, { kind: "clear-snooze" }, { initData })).status).toBe(200);
-    expect((await postMutate(db, { kind: "set-global", alertType: "safety", enabled: true }, { initData })).status).toBe(200);
+    const db = stateDb();
+    await expectMutationOk(db, { kind: "clear-snooze" }, { initData });
+    await expectMutationOk(db, { kind: "set-global", alertType: "safety", enabled: true }, { initData });
     const history = db.getHistory();
     expect(history.some((e) => e.sql.includes("global_alert_safety = excluded.global_alert_safety"))).toBe(true);
     expect(history.some((e) => e.sql.includes("ON CONFLICT(key) DO NOTHING"))).toBe(false);
@@ -992,7 +1005,7 @@ describe("handleTelegramMiniAppMutation", () => {
   it("shares the mutation burst budget across operation kinds", async () => {
     const initData = await privateInitData();
     const { db, sqlite } = persistedDb();
-    for (let i = 0; i < 12; i += 1) expect((await postMutate(db, { kind: "clear-snooze" }, { initData })).status).toBe(200);
+    for (let i = 0; i < 12; i += 1) await expectMutationOk(db, { kind: "clear-snooze" }, { initData });
     vi.setSystemTime((NOW_SEC + 17) * 1000);
     const res = await postMutate(db, { kind: "remove-coin", stablecoinId: "usdc-circle" }, { initData });
     expect(res.headers.get("Retry-After")).toBe("13");
@@ -1031,7 +1044,7 @@ describe("handleTelegramMiniAppMutation", () => {
 
   it("rejects empty set-coin patches", async () => {
     const db = makeMiniAppDb();
-    expect((await postMutate(db, { kind: "set-coin", stablecoinId: "usdc-circle", patch: {} })).status).toBe(400);
+    expect((await postMutate(db, patchUsdc({}))).status).toBe(400);
     expect(db.getHistory()).toHaveLength(0);
   });
 
@@ -1057,7 +1070,7 @@ describe("handleTelegramMiniAppMutation", () => {
   it("validates initData with the previous bot token when current rejects", async () => {
     const PREVIOUS_TOKEN = "previous-bot-token";
     const initData = await signedInitData({ auth_date: String(NOW_SEC - 60), chat_type: "private", user: JSON.stringify({ id: 42, username: "alice" }) }, PREVIOUS_TOKEN);
-    expect((await postMutate(makeMiniAppDb(stateReadTables()), { kind: "clear-snooze" }, { initData, previousBotToken: PREVIOUS_TOKEN })).status).toBe(200);
+    await expectMutationOk(stateDb(), { kind: "clear-snooze" }, { initData, previousBotToken: PREVIOUS_TOKEN });
   });
 
   it.each([
@@ -1066,20 +1079,20 @@ describe("handleTelegramMiniAppMutation", () => {
     ["persists a valid IANA timezone via set-timezone", "timezone = excluded.timezone", "Europe/Paris", { kind: "set-timezone", timezone: "Europe/Paris" }],
     ["clears the timezone to UTC default when null is passed", "timezone = excluded.timezone", null, { kind: "set-timezone", timezone: null }],
   ] as const)("%s", async (_title, column, value, mutation) => {
-    const db = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(db, mutation)).status).toBe(200);
+    const db = stateDb();
+    await expectMutationOk(db, mutation);
     expect(historyMatches(db, column, { 0: "42", 1: "alice", 2: value })).toBe(true);
   });
 
   it("snoozes a single coin via set-coin-snooze and clears via the clear token", async () => {
     const initData = await privateInitData();
-    const setDb = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(setDb, { kind: "set-coin-snooze", stablecoinId: "usdc-circle", durationToken: "1h" }, { initData })).status).toBe(200);
+    const setDb = stateDb();
+    await expectMutationOk(setDb, snooze("usdc-circle", "1h"), { initData });
     expect(historyMatches(setDb, "INSERT INTO telegram_subscribers", { 0: "42", 1: null, 17: NOW_SEC })).toBe(true);
     expect(historyMatches(setDb, "INSERT INTO telegram_subscriptions", { 0: "42", 1: "usdc-circle", 2: NOW_SEC + 3600 })).toBe(true);
 
-    const clearDb = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(clearDb, { kind: "set-coin-snooze", stablecoinId: "usdc-circle", durationToken: "clear" }, { initData })).status).toBe(200);
+    const clearDb = stateDb();
+    await expectMutationOk(clearDb, snooze("usdc-circle", "clear"), { initData });
     expect(historyMatches(clearDb, "UPDATE telegram_subscriptions", { 0: "42", 1: "usdc-circle" })).toBe(true);
     expect(historyMatches(clearDb, "DELETE FROM telegram_subscriptions", { 0: "42", 1: "usdc-circle" })).toBe(true);
     expect(historyMatches(clearDb, "INSERT INTO telegram_subscriptions", { 0: "42", 1: "usdc-circle" })).toBe(false);
@@ -1095,21 +1108,21 @@ describe("handleTelegramMiniAppMutation", () => {
     expect(historyMatches(setDb, "INSERT INTO telegram_subscriptions", { 1: frozen.id })).toBe(false);
 
     const snoozeDb = makeMiniAppDb();
-    expect(await readJsonResponse(await postMutate(snoozeDb, { kind: "set-coin-snooze", stablecoinId: frozen.id, durationToken: "1h" }, { initData }), 400)).toMatchObject({ code: "unknown-coin" });
+    expect(await readJsonResponse(await postMutate(snoozeDb, snooze(frozen.id, "1h"), { initData }), 400)).toMatchObject({ code: "unknown-coin" });
     expect(historyMatches(snoozeDb, "INSERT INTO telegram_subscriptions", { 1: frozen.id })).toBe(false);
 
-    const clearDb = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(clearDb, { kind: "set-coin-snooze", stablecoinId: frozen.id, durationToken: "clear" }, { initData })).status).toBe(200);
+    const clearDb = stateDb();
+    await expectMutationOk(clearDb, snooze(frozen.id, "clear"), { initData });
     expect(historyMatches(clearDb, "UPDATE telegram_subscriptions", { 0: "42", 1: frozen.id })).toBe(true);
 
     const { db: removeDb, sqlite } = persistedDb();
     sqlite.prepare("INSERT INTO telegram_subscriptions (chat_id, stablecoin_id, alert_dews, alert_dews_override) VALUES ('42', ?, 1, 1)").run(frozen.id);
-    expect((await postMutate(removeDb, { kind: "remove-coin", stablecoinId: frozen.id }, { initData })).status).toBe(200);
+    await expectMutationOk(removeDb, { kind: "remove-coin", stablecoinId: frozen.id }, { initData });
     expect(sqlite.prepare("SELECT * FROM telegram_subscriptions WHERE chat_id = '42' AND stablecoin_id = ?").get(frozen.id)).toBeUndefined();
   });
 
   it("rejects set-coin-snooze with a stable unknown-coin code on unknown coin", async () => {
-    expect(await readJsonResponse(await postMutate(makeMiniAppDb(), { kind: "set-coin-snooze", stablecoinId: "not-a-coin", durationToken: "1h" }), 400))
+    expect(await readJsonResponse(await postMutate(makeMiniAppDb(), snooze("not-a-coin", "1h")), 400))
       .toMatchObject({ error: "Unknown stablecoin", code: "unknown-coin" });
   });
 
@@ -1119,8 +1132,8 @@ describe("handleTelegramMiniAppMutation", () => {
   });
 
   it("unsubscribe-all clears subscriptions, presets, and global flags in one batch", async () => {
-    const db = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(db, { kind: "unsubscribe-all" })).status).toBe(200);
+    const db = stateDb();
+    await expectMutationOk(db, { kind: "unsubscribe-all" });
     expect(historyMatches(db, "DELETE FROM telegram_subscriptions", { 0: "42" })).toBe(true);
     expect(historyMatches(db, "DELETE FROM telegram_preset_subscriptions", { 0: "42" })).toBe(true);
     expect(historyMatches(db, "global_depeg_worsening_bps_step = NULL", { 0: NOW_SEC, 1: "42" })).toBe(true);
@@ -1134,8 +1147,8 @@ describe("handleTelegramMiniAppMutation", () => {
     const initData = await privateInitData();
     vi.setSystemTime((NOW_SEC + 17) * 1000);
     for (let i = 0; i < 6; i += 1) {
-      expect((await postMutate(db, followTop10(true), { initData })).status).toBe(200);
-      expect((await postMutate(db, { kind: "forget-me" }, { initData })).status).toBe(200);
+      await expectMutationOk(db, followTop10(true), { initData });
+      await expectMutationOk(db, { kind: "forget-me" }, { initData });
       for (const table of ["telegram_subscribers", "telegram_subscriptions", "telegram_preset_subscriptions"]) {
         expect(sqlite.prepare(`SELECT count(*) AS count FROM ${table} WHERE chat_id = '42'`).get()).toEqual({ count: 0 });
       }
@@ -1150,13 +1163,13 @@ describe("handleTelegramMiniAppMutation", () => {
       key: expect.stringMatching(/^telegram:mini-app-mutation-burst:anon:[a-f0-9]{64}$/), value: "12", updated_at: NOW_SEC + 17,
     }]);
     vi.setSystemTime((NOW_SEC + 47) * 1000);
-    expect((await postMutate(db, followTop10(true), { initData })).status).toBe(200);
+    await expectMutationOk(db, followTop10(true), { initData });
     expect(sqlite.prepare("SELECT chat_id, preset_id FROM telegram_preset_subscriptions").all()).toEqual([{ chat_id: "42", preset_id: "usd-top10" }]);
   });
 
   it("forget-me deletes subscriber-owned rows but retains processed_updates", async () => {
-    const db = makeMiniAppDb(stateReadTables());
-    expect((await postMutate(db, { kind: "forget-me" })).status).toBe(200);
+    const db = stateDb();
+    await expectMutationOk(db, { kind: "forget-me" });
     expect(historyMatches(db, "DELETE FROM telegram_subscriptions WHERE chat_id = ?", { 0: "42" })).toBe(true);
     expect(historyMatches(db, "DELETE FROM telegram_preset_subscriptions WHERE chat_id = ?", { 0: "42" })).toBe(true);
     expect(historyMatches(db, "DELETE FROM telegram_chat_delivery_diagnostics WHERE chat_id = ?", { 0: "42" })).toBe(true);
@@ -1168,7 +1181,7 @@ describe("handleTelegramMiniAppMutation", () => {
   it("applies the same mutation burst budget to destructive operation kinds", async () => {
     const initData = await privateInitData();
     const { db, sqlite } = persistedDb();
-    for (let i = 0; i < 12; i += 1) expect((await postMutate(db, { kind: "clear-snooze" }, { initData })).status).toBe(200);
+    for (let i = 0; i < 12; i += 1) await expectMutationOk(db, { kind: "clear-snooze" }, { initData });
     vi.setSystemTime((NOW_SEC + 29) * 1000);
     expect(await readJsonResponse(await postMutate(db, { kind: "forget-me" }, { initData }), 429)).toMatchObject({ code: "rate-limited", retryAfterSec: 1 });
     expect(sqlite.prepare("SELECT chat_id FROM telegram_subscribers").all()).toEqual([{ chat_id: "42" }]);
@@ -1212,11 +1225,7 @@ describe("handleTelegramMiniAppMutation", () => {
 
     const initData = await privateInitData();
     const { db } = persistedDb();
-    const sessionRes = await handleTelegramMiniAppSession(
-      db,
-      makeVersionedMiniAppRequest("/api/telegram-mini-app/session", { initData }),
-      BOT_TOKEN,
-    );
+    const sessionRes = await postSession(db, { initData });
     const session = TelegramMiniAppSnapshotSchema.parse(await readJsonResponse(sessionRes, 200));
     expect(session.state.directStateProof).toBeTruthy();
 
@@ -1245,11 +1254,7 @@ describe("handleTelegramMiniAppMutation", () => {
         }
       },
     });
-    const driftSessionRes = await handleTelegramMiniAppSession(
-      driftDb,
-      makeVersionedMiniAppRequest("/api/telegram-mini-app/session", { initData }),
-      BOT_TOKEN,
-    );
+    const driftSessionRes = await postSession(driftDb, { initData });
     const driftProof = (await readState(driftSessionRes, 200)).directStateProof!;
     const driftedRes = await postMutate(driftDb, {
       kind: "apply-bulk-watchlist",

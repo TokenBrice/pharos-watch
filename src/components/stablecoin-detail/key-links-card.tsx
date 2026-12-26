@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ExternalLink, Globe } from "lucide-react";
 import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
 import { RailCard } from "@/components/stablecoin-detail/rail-card";
@@ -58,7 +59,13 @@ const PILL_IN_ROW_CLASS = "mt-1.5 mr-1.5 align-top";
  * copy spans the column, so it lays the links and the attestation out as one
  * wrapping row instead of the rail's stack.
  */
-export function KeyLinksCard({ meta, anchors = false }: { meta: StablecoinMeta; anchors?: boolean }) {
+export function KeyLinksCard({
+  meta,
+  anchors = false,
+}: {
+  meta: Pick<StablecoinMeta, "links" | "proofOfReserves"> & { attestorEntityId?: string | null };
+  anchors?: boolean;
+}) {
   const links = meta.links ?? [];
   const proofOfReserves = meta.proofOfReserves ?? null;
   if (links.length === 0 && !proofOfReserves) return null;
@@ -90,6 +97,7 @@ export function KeyLinksCard({ meta, anchors = false }: { meta: StablecoinMeta; 
           // An unverified record names no provider and links no reserve source (ADR-29).
           const unverified = lacksVerifiedReserveReport(proofOfReserves);
           const providerSummary = parseProviderSummary(unverified ? "" : proofOfReserves.provider);
+          const attestorEntityId = !unverified && meta.attestorEntityId ? meta.attestorEntityId : null;
           return (
             <div
               className={anchors ? cn("flex flex-wrap items-center gap-x-3 gap-y-1.5", SECTION_SCROLL_MT) : "space-y-1.5"}
@@ -98,7 +106,22 @@ export function KeyLinksCard({ meta, anchors = false }: { meta: StablecoinMeta; 
               <p className="pharos-label">Proof of Reserves</p>
               <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground" title={providerSummary.note ?? undefined}>
                 {getProofOfReservesLabel(proofOfReserves)}
-                {providerSummary.lead ? ` by ${providerSummary.lead}` : ""}
+                {providerSummary.lead ? (
+                  <>
+                    {" by "}
+                    {attestorEntityId ? (
+                      <Link
+                        href={`/entities/${attestorEntityId}/`}
+                        prefetch={false}
+                        className="pharos-focus-ring rounded-sm underline decoration-border/80 underline-offset-4 hover:text-brand-accent-text hover:decoration-current"
+                      >
+                        {providerSummary.lead}
+                      </Link>
+                    ) : (
+                      providerSummary.lead
+                    )}
+                  </>
+                ) : null}
               </p>
               {providerSummary.note ? (
                 <ModuleDisclosure label="Attestation notes" summaryClassName="min-h-8 text-xs lg:min-h-7">

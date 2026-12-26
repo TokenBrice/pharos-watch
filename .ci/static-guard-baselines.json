@@ -44,17 +44,6 @@
           ]
         }
       },
-      "worker/src/api/stablecoin-detail/shared.ts": {
-        "catchFailOpenReturn": {
-          "count": 2,
-          "kind": "catchFailOpenReturn",
-          "reason": "Legacy catch fallback pending explicit failure propagation.",
-          "fingerprints": [
-            "2f9137fd743d7fd68387398b",
-            "2f65e18da5b68170c7b933f9"
-          ]
-        }
-      },
       "worker/src/cron/sync-live-reserves-finalize.ts": {
         "catchFailOpenReturn": {
           "count": 1,
@@ -932,17 +921,6 @@
           ]
         }
       },
-      "shared/lib/ai-summary-claims.ts": {
-        "eslint-disable": {
-          "count": 2,
-          "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
-          "fingerprints": [
-            "0cc2a0741eaad205d20edb25",
-            "41fff0c2ba6b423aac848a71"
-          ]
-        }
-      },
       "shared/lib/api-endpoints/paths.ts": {
         "eslint-disable": {
           "count": 1,
@@ -1779,14 +1757,13 @@
       },
       "worker/src/lib/report-cards-v9-materialization.ts": {
         "safety": {
-          "count": 5,
+          "count": 4,
           "kind": "safety",
           "reason": "Legacy SQL reviews retained only for the listed statements.",
           "fingerprints": [
             "7cac2ff45b8d6087963bac25",
             "c35d3ca278997e4efa77ee62",
             "b1013a4af828ae2d544673a0",
-            "d68e03855e4a23c10958b634",
             "ae2fc47e4029d6e74202dc66"
           ]
         }

@@ -98,7 +98,7 @@ export function morphoVaultResponses(
       data: { chain_id: 1, address: address.toUpperCase().replace("0X", "0x"), fee_wad: "50000000000000000", asset: { address: usdc, decimals: 6 } },
     }],
     [`${vault}/state`, overrides.state ?? { data: { chain_id: 1, address, total_assets: "16733458593643" } }],
-    [`${vault}/apy/history?lookback=six_hours`, overrides.history ?? {
+    [`${vault}/apy/history?lookback=seven_days`, overrides.history ?? {
       params: { chain_id: "1", vault_address: address },
       data: [{ timestamp: timestamp - 3600, apy: 0.025 }, { timestamp, apy: 0.03 }],
     }],

@@ -43,14 +43,16 @@ import type { GeniusComplianceSummary } from "@shared/types/stablecoin-client-me
 interface ComplianceProjectionEntry {
   id: string;
   mica?: MicaProfile;
+  micaAuthorizedEntityId?: string;
   genius?: GeniusComplianceSummary;
+  geniusIssuerEntityId?: string;
   proofOfReserves?: Pick<NonNullable<StablecoinMeta["proofOfReserves"]>, "latestReport">;
 }
 
 const MICA_COMPLIANCE_PROFILE_BY_ID = new Map(
   (complianceAsset as ComplianceProjectionEntry[])
     .filter((entry) => entry.mica != null)
-    .map((entry) => [entry.id, entry.mica!] as const),
+    .map((entry) => [entry.id, entry] as const),
 );
 
 const GENIUS_COMPLIANCE_PROFILE_BY_ID = new Map(
@@ -77,6 +79,7 @@ export interface MicaComplianceRow extends BaseComplianceRow {
   authorizationType?: MicaProfile["authorizationType"];
   competentAuthority?: string;
   authorizedEntity?: string;
+  authorizedEntityId?: string;
   significant: boolean;
   references: StablecoinLink[];
 }
@@ -87,6 +90,7 @@ export interface GeniusComplianceRow extends BaseComplianceRow {
   applicability: GeniusApplicability;
   issuerPathway: GeniusIssuerPathway;
   issuerEntity?: string;
+  issuerEntityId?: string;
   issuerDomicile?: string;
   licensingRegulator?: string;
   primaryFederalRegulator?: GeniusPrimaryFederalRegulator;
@@ -237,7 +241,11 @@ export function normalizeMicaTokenTypeFilter(value: string): MicaTokenType | "al
     : "all";
 }
 
-function buildMicaRow(meta: (typeof CLIENT_TRACKED_STABLECOINS)[number], mica: MicaProfile): MicaComplianceRow {
+function buildMicaRow(
+  meta: (typeof CLIENT_TRACKED_STABLECOINS)[number],
+  mica: MicaProfile,
+  authorizedEntityId?: string,
+): MicaComplianceRow {
   return {
     regime: "mica",
     id: meta.id,
@@ -249,6 +257,7 @@ function buildMicaRow(meta: (typeof CLIENT_TRACKED_STABLECOINS)[number], mica: M
     authorizationType: mica.authorizationType,
     competentAuthority: mica.competentAuthority,
     authorizedEntity: mica.authorizedEntity,
+    authorizedEntityId,
     significant: mica.significant ?? false,
     references: mica.references ?? [],
   };
@@ -258,6 +267,7 @@ function buildGeniusRow(
   meta: (typeof CLIENT_TRACKED_STABLECOINS)[number],
   genius: GeniusComplianceSummary,
   report: NonNullable<StablecoinMeta["proofOfReserves"]>["latestReport"],
+  issuerEntityId?: string,
 ): GeniusComplianceRow {
   const reserveReportNote = formatReserveReportNote(report);
   return {
@@ -270,6 +280,7 @@ function buildGeniusRow(
     applicability: genius.applicability,
     issuerPathway: genius.issuerPathway,
     issuerEntity: genius.issuerEntity,
+    issuerEntityId,
     issuerDomicile: genius.issuerDomicile,
     licensingRegulator: genius.licensingRegulator,
     primaryFederalRegulator: genius.primaryFederalRegulator,
@@ -311,17 +322,23 @@ function buildAllComplianceRows(): AllComplianceRows {
   const geniusEffective = isGeniusRegimeEffective(GENIUS_REGIME_STATE);
 
   for (const meta of CLIENT_TRACKED_STABLECOINS) {
-    const mica = MICA_COMPLIANCE_PROFILE_BY_ID.get(meta.id);
-    if (mica) {
+    const micaEntry = MICA_COMPLIANCE_PROFILE_BY_ID.get(meta.id);
+    if (micaEntry?.mica) {
+      const micaRow = buildMicaRow(meta, micaEntry.mica, micaEntry.micaAuthorizedEntityId);
       // Quarantined assets stay out of every compliance surface (R8).
-      if (isActiveStablecoinMeta(meta)) rows.push(buildMicaRow(meta, mica));
-      else if (isPreLaunchStablecoinMeta(meta)) micaPreLaunchRows.push(buildMicaRow(meta, mica));
-      else if (isFrozenStablecoinMeta(meta) || isDelistedStablecoinMeta(meta)) micaInactiveRows.push(buildMicaRow(meta, mica));
+      if (isActiveStablecoinMeta(meta)) rows.push(micaRow);
+      else if (isPreLaunchStablecoinMeta(meta)) micaPreLaunchRows.push(micaRow);
+      else if (isFrozenStablecoinMeta(meta) || isDelistedStablecoinMeta(meta)) micaInactiveRows.push(micaRow);
     }
 
     const entry = GENIUS_COMPLIANCE_PROFILE_BY_ID.get(meta.id);
     if (!entry?.genius || (meta.status !== "pre-launch" && !isActiveStablecoinMeta(meta))) continue;
-    const geniusRow = buildGeniusRow(meta, entry.genius, entry.proofOfReserves?.latestReport);
+    const geniusRow = buildGeniusRow(
+      meta,
+      entry.genius,
+      entry.proofOfReserves?.latestReport,
+      entry.geniusIssuerEntityId,
+    );
     if (geniusEffective && isActiveStablecoinMeta(meta)) {
       rows.push(geniusRow);
     } else {

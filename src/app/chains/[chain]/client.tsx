@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { CalendarClock, Info } from "lucide-react";
 import { CHAIN_META } from "@shared/types/chain-identity";
@@ -14,6 +14,7 @@ import { QueryErrorNotice } from "@/components/query-error-notice";
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import { useChainProfileData } from "@/hooks/use-chain-profile-data";
 import { useCoinStates } from "@/hooks/use-coin-states";
+import { useUrlFilters } from "@/hooks/use-url-filters";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
@@ -146,9 +147,17 @@ function TrackedCoinStates({ chainId, coins, coinStates }: {
   );
 }
 
+const CHAIN_BACKING_FILTERS = new Set(["rwa-backed", "crypto-backed", "other"]);
+
 export function ChainProfileClient({ chainId }: { chainId: string }) {
   const meta = CHAIN_META[chainId];
-  const [backingFilter, setBackingFilter] = useState<string | null>(null);
+  const { searchParams, setParam } = useUrlFilters();
+  const rawBacking = searchParams.get("backing");
+  const backingFilter = rawBacking && CHAIN_BACKING_FILTERS.has(rawBacking) ? rawBacking : null;
+  const setBackingFilter = useCallback(
+    (next: string | null) => setParam("backing", next && CHAIN_BACKING_FILTERS.has(next) ? next : ""),
+    [setParam],
+  );
   const {
     chain,
     coins,

@@ -161,6 +161,7 @@ export function projectStablecoinLiveSummary(
 
   return normalizeStablecoinLiveSummary(StablecoinLiveSummarySchema.parse({
     price: detail.price ?? null,
+    ...(detail.priceChecks ? { priceChecks: detail.priceChecks } : {}),
     priceSource: detail.priceSource ?? null,
     priceConfidence: detail.priceConfidence ?? null,
     ...(detail.pricePublicationReason ? { pricePublicationReason: detail.pricePublicationReason } : {}),
@@ -176,6 +177,7 @@ export function projectStablecoinLiveSummary(
     supplyObservedAt,
     ...(supplyUnavailable || (hasCurrentSupply && detail.currentSupplyRestored === true) ? { supplyRestored: true } : {}),
     ...(hasCurrentSupply && detail.currentSupplyExcludedChains?.length ? { supplyExcludedChains: detail.currentSupplyExcludedChains } : {}),
+    ...(detail.historyUnavailableReason ? { historyUnavailableReason: detail.historyUnavailableReason } : {}),
     circulating,
     ...(detail.supplyChangeBaselines !== undefined ? { supplyChangeBaselines: detail.supplyChangeBaselines } : {}),
     circulatingPrevDay: supplyUnavailable ? {} : hasCurrentSupply ? admittedDetailBuckets(detail.currentCirculatingPrevDayUSD)

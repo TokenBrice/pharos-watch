@@ -13,3 +13,6 @@
  * and GT-probe re-run.
  */
 export const DIVERGENCE_THRESHOLD_BPS = 50;
+
+/** Distinct tracked coins needed to identify a repeated non-USD fiat fixing in one list. */
+export const DEFILLAMA_LIST_FX_FILL_MIN_ASSETS = 2;

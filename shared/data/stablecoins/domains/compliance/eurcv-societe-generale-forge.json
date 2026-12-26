@@ -23,7 +23,8 @@
         "label": "SG-FORGE EURCV MiCA white paper (September 2026)",
         "url": "https://www.sgforge.com/wp-content/uploads/2026/12/EURCV-whitepaper-30092026.pdf"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "apparent-payment-stablecoin",

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, Link2, RotateCcw, X } from "lucide-react";
 import { CoinSelector } from "@/components/coin-selector";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import type { CoinOption } from "@/lib/compare-types";
 import type { ExposureShareStatus } from "./dependency-exposure-workspace";
@@ -174,15 +175,18 @@ export function DependencyExposureControls({
         ) : null}
       </div>
 
-      <details className="border-t border-border/50 pt-2 text-xs">
-        <summary className="pharos-focus-ring min-h-11 cursor-pointer py-2 font-medium text-muted-foreground hover:text-foreground sm:min-h-8">
-          {content.history}
-        </summary>
-        <p className="mt-1 text-muted-foreground">{content.historyDescription}</p>
+      <DisclosurePanel
+        variant="plain"
+        className="border-t border-border/50 pt-2 text-xs"
+        summary={content.history}
+        summaryClassName="py-2 text-xs font-medium text-muted-foreground"
+        contentClassName="mt-1"
+      >
+        <p className="text-muted-foreground">{content.historyDescription}</p>
         <Link href={content.historyLink.href} className="pharos-focus-ring mt-1 inline-flex min-h-11 items-center text-brand-accent-text underline-offset-2 hover:underline sm:min-h-8">
           {content.historyLink.label}
         </Link>
-      </details>
+      </DisclosurePanel>
     </aside>
   );
 }

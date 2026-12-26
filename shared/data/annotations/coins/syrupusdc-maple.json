@@ -1,0 +1,5 @@
+[
+  {"date":"2026-10-31","kind":"governance","label":"syrupUSDC FIFO withdrawal queue reaches ~45-hour median wait","severity":"med","href":"https://maple.finance/insights/q4-26-update-from-maple","note":"2026-10-31: syrupUSDC FIFO withdrawal requests made on October 31 experience a median wait of about 45 hours during multi-day exit queues in October and November 2026."},
+  {"date":"2026-11-19","kind":"governance","label":"Bitquery documents up to 70% Maple self-borrowing and 47% Sky share","severity":"high","href":"https://bitquery.io/investigations/maple-finance-syrupusdc-loans","note":"2026-11-19: Bitquery publishes an on-chain investigation documenting up to 70% historical self-borrowing by Maple wallets and 47% depositor concentration in Sky alongside executive exits."},
+  {"date":"2026-11-30","kind":"governance","label":"Maple repoints Ethereum syrupUSDC bridge escrow to Chainlink CCIP 2.0","severity":"low","href":"https://maple.finance/insights/syrupusd-assets-are-upgrading-to-chainlink-ccip-2-0","note":"2026-11-30: Maple repoints TokenAdminRegistry for Ethereum syrupUSDC to LockReleaseTokenPool 2.0.0 backed by ERC20LockBox 2.0.0."}
+]

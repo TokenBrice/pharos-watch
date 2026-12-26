@@ -240,6 +240,8 @@ runs:
           public/openapi.json
           public/postman
           public/maps/world-countries.svg
+          shared/data/entities/entities.client.generated.json
+          shared/data/loan-collateral-exposure/index.generated.json
           shared/data/stablecoins/coins.generated.json
           shared/data/stablecoins/coins.client.detail
           shared/data/stablecoins/coins.client.list.generated.json

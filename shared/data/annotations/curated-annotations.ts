@@ -189,6 +189,86 @@ import source172 from "./coins/msusd-main-street.json";
 import source173 from "./coins/pmusd-precious-metals.json";
 import source174 from "./coins/usdxl-last.json";
 import source175 from "./coins/hyusd-hylo.json";
+import source176 from "./coins/armusdcs-wintermute.json";
+import source177 from "./coins/audf-forte.json";
+import source178 from "./coins/audm-macropod.json";
+import source179 from "./coins/audm-mento.json";
+import source180 from "./coins/audx-aussie-dollar-token.json";
+import source181 from "./coins/bnbusd-sigma-money.json";
+import source182 from "./coins/brlm-mento.json";
+import source183 from "./coins/brlv-crown.json";
+import source184 from "./coins/cadm-mento.json";
+import source185 from "./coins/ceur-celo.json";
+import source186 from "./coins/cgo-comtech.json";
+import source187 from "./coins/cgusd-cygnus-finance.json";
+import source188 from "./coins/chfm-mento.json";
+import source189 from "./coins/copm-mento.json";
+import source190 from "./coins/copm-minteo.json";
+import source191 from "./coins/dusd-alto.json";
+import source192 from "./coins/earnusd-lido.json";
+import source193 from "./coins/eurot-token-teknoloji.json";
+import source194 from "./coins/eurw-newrails.json";
+import source195 from "./coins/frnt-wyoming.json";
+import source196 from "./coins/gbpa-agant.json";
+import source197 from "./coins/gbpm-mento.json";
+import source198 from "./coins/gdlr-doma.json";
+import source199 from "./coins/ggbr-goldfish-gold.json";
+import source200 from "./coins/ghsm-mento.json";
+import source201 from "./coins/gldt-gold-dao.json";
+import source202 from "./coins/gldy-streamex.json";
+import source203 from "./coins/hbusdt-hyperbeat.json";
+import source204 from "./coins/hollar-hydrated.json";
+import source205 from "./coins/idrx-idrx.json";
+import source206 from "./coins/itry-brix.json";
+import source207 from "./coins/iusd-initia.json";
+import source208 from "./coins/jltxx-jpmorgan.json";
+import source209 from "./coins/jpym-mento.json";
+import source210 from "./coins/jpyt-dephaser.json";
+import source211 from "./coins/kesm-mento.json";
+import source212 from "./coins/kpkusdcprime-kpk.json";
+import source213 from "./coins/kpkusdcyield-kpk.json";
+import source214 from "./coins/krusdc-keyrock.json";
+import source215 from "./coins/krwq-iq.json";
+import source216 from "./coins/lvusd-leverup.json";
+import source217 from "./coins/mantrausd-mantra.json";
+import source218 from "./coins/mxnt-tether.json";
+import source219 from "./coins/pendleusdc-pendle.json";
+import source220 from "./coins/qcad-stablecorp.json";
+import source221 from "./coins/sbold-k3-capital.json";
+import source222 from "./coins/sdlr-doma.json";
+import source223 from "./coins/sfrax-frax.json";
+import source224 from "./coins/sfrxusd-frax.json";
+import source225 from "./coins/stbt-matrixdock.json";
+import source226 from "./coins/stusds-sky.json";
+import source227 from "./coins/susd-solayer.json";
+import source228 from "./coins/susd1plus-lorenzo.json";
+import source229 from "./coins/susdat-saturn.json";
+import source230 from "./coins/susdc-spark-v1.json";
+import source231 from "./coins/susn-noon.json";
+import source232 from "./coins/syrupusdc-maple.json";
+import source233 from "./coins/syrupusdg-maple.json";
+import source234 from "./coins/syrupusdt-maple.json";
+import source235 from "./coins/usbd-bima.json";
+import source236 from "./coins/usdh-hubble.json";
+import source237 from "./coins/usdhl-felix.json";
+import source238 from "./coins/usdplus-streamflow.json";
+import source239 from "./coins/usdq-quill.json";
+import source240 from "./coins/usn-noon.json";
+import source241 from "./coins/ustbl-spiko.json";
+import source242 from "./coins/uusd-youves.json";
+import source243 from "./coins/vchf-vnx.json";
+import source244 from "./coins/vnxau-vnx.json";
+import source245 from "./coins/wclp-ripio.json";
+import source246 from "./coins/wtgxx-wisdomtree.json";
+import source247 from "./coins/xauh-herculis.json";
+import source248 from "./coins/xgz-goldzip.json";
+import source249 from "./coins/xo-exodus.json";
+import source250 from "./coins/xofm-mento.json";
+import source251 from "./coins/xusd-straitsx.json";
+import source252 from "./coins/yusd-yieldfi.json";
+import source253 from "./coins/zarm-mento.json";
+import source254 from "./coins/zsd-zephyr-protocol.json";
+import source255 from "./coins/zys-zephyr-protocol.json";
 
 type CuratedAnnotationSource = Readonly<Record<string, unknown>>;
 type CuratedAnnotationSourceAsset = readonly CuratedAnnotationSource[];
@@ -369,6 +449,86 @@ const CURATED_SOURCES: Readonly<Record<string, CuratedAnnotationSourceAsset>> = 
   "pmusd-precious-metals": source173,
   "usdxl-last": source174,
   "hyusd-hylo": source175,
+  "armusdcs-wintermute": source176,
+  "audf-forte": source177,
+  "audm-macropod": source178,
+  "audm-mento": source179,
+  "audx-aussie-dollar-token": source180,
+  "bnbusd-sigma-money": source181,
+  "brlm-mento": source182,
+  "brlv-crown": source183,
+  "cadm-mento": source184,
+  "ceur-celo": source185,
+  "cgo-comtech": source186,
+  "cgusd-cygnus-finance": source187,
+  "chfm-mento": source188,
+  "copm-mento": source189,
+  "copm-minteo": source190,
+  "dusd-alto": source191,
+  "earnusd-lido": source192,
+  "eurot-token-teknoloji": source193,
+  "eurw-newrails": source194,
+  "frnt-wyoming": source195,
+  "gbpa-agant": source196,
+  "gbpm-mento": source197,
+  "gdlr-doma": source198,
+  "ggbr-goldfish-gold": source199,
+  "ghsm-mento": source200,
+  "gldt-gold-dao": source201,
+  "gldy-streamex": source202,
+  "hbusdt-hyperbeat": source203,
+  "hollar-hydrated": source204,
+  "idrx-idrx": source205,
+  "itry-brix": source206,
+  "iusd-initia": source207,
+  "jltxx-jpmorgan": source208,
+  "jpym-mento": source209,
+  "jpyt-dephaser": source210,
+  "kesm-mento": source211,
+  "kpkusdcprime-kpk": source212,
+  "kpkusdcyield-kpk": source213,
+  "krusdc-keyrock": source214,
+  "krwq-iq": source215,
+  "lvusd-leverup": source216,
+  "mantrausd-mantra": source217,
+  "mxnt-tether": source218,
+  "pendleusdc-pendle": source219,
+  "qcad-stablecorp": source220,
+  "sbold-k3-capital": source221,
+  "sdlr-doma": source222,
+  "sfrax-frax": source223,
+  "sfrxusd-frax": source224,
+  "stbt-matrixdock": source225,
+  "stusds-sky": source226,
+  "susd-solayer": source227,
+  "susd1plus-lorenzo": source228,
+  "susdat-saturn": source229,
+  "susdc-spark-v1": source230,
+  "susn-noon": source231,
+  "syrupusdc-maple": source232,
+  "syrupusdg-maple": source233,
+  "syrupusdt-maple": source234,
+  "usbd-bima": source235,
+  "usdh-hubble": source236,
+  "usdhl-felix": source237,
+  "usdplus-streamflow": source238,
+  "usdq-quill": source239,
+  "usn-noon": source240,
+  "ustbl-spiko": source241,
+  "uusd-youves": source242,
+  "vchf-vnx": source243,
+  "vnxau-vnx": source244,
+  "wclp-ripio": source245,
+  "wtgxx-wisdomtree": source246,
+  "xauh-herculis": source247,
+  "xgz-goldzip": source248,
+  "xo-exodus": source249,
+  "xofm-mento": source250,
+  "xusd-straitsx": source251,
+  "yusd-yieldfi": source252,
+  "zarm-mento": source253,
+  "zsd-zephyr-protocol": source254,
+  "zys-zephyr-protocol": source255,
 };
 
 const KNOWN_STABLECOIN_IDS = new Set(canonicalOrderAsset as readonly string[]);

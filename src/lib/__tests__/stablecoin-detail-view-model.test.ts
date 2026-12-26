@@ -5,7 +5,7 @@ import { projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summar
 import { projectFrozenSnapshotLiveSummary } from "@/lib/frozen-snapshot-live-summary";
 import type { ReserveResult } from "@shared/lib/reserve-templates";
 import type { MintBurnFlowsResponse } from "@shared/types/mint-burn";
-import type { PegSummaryCoin, PegSummaryResponse } from "@shared/types/peg";
+import type { PegSummaryCoin } from "@shared/types/peg";
 import { StablecoinLiveSummarySchema, type StablecoinLiveSummary } from "@shared/types/stablecoin-live-summary";
 import { makePegSummaryCoin as makePegBase } from "@/test-utils/peg-summary-fixtures";
 import { makeYieldRanking } from "@shared/test-utils/yield-ranking-fixtures";
@@ -271,14 +271,15 @@ describe("stablecoin detail view-model builder", () => {
   ] as const)("pins the %s Worker peg projection", (_l, id, pegType, pegRef, currentDeviationBps, pegReferenceUnavailable) => {
     const coin = coinOf(id);
     const row = pegCoin({ id, name: coin.name, symbol: coin.symbol, pegType, pegCurrency: coin.flags.pegCurrency, currentDeviationBps, pegReference: pegRef == null ? null : { valueUsd: pegRef, source: "median", contributorCount: 2, asOf: T0 }, ...(pegReferenceUnavailable ? { pegReferenceUnavailable: true } : {}) });
-    expect(pegSnap(id, coin, { coins: [row], summary: null, methodology: {} } as PegSummaryResponse)).toMatchObject({ pegRef, deviationBps: currentDeviationBps, pegReferenceUnavailable });
+    match(pegSnap(id, coin, pegQ([row]).data), { pegRef, deviationBps: currentDeviationBps, pegReferenceUnavailable });
   });
 
-  it("falls back to archived provenance when peg read has no row and keeps unread provenance null", () => {
-    const summary = projectFrozenSnapshotLiveSummary(FROZEN_SNAPSHOTS_BY_ID.get("msusd-main-street")!)!;
-    const s = pegSnap("msusd-main-street", coinOf("msusd-main-street"), undefined, summary);
+  it("distinguishes archived and unread provenance", () => {
+    const id = "msusd-main-street";
+    const summary = projectFrozenSnapshotLiveSummary(FROZEN_SNAPSHOTS_BY_ID.get(id)!)!;
+    const s = pegSnap(id, coinOf(id), undefined, summary);
     expect([s.pegScoreResult, s.consensusSources, s.agreeSources]).toEqual([null, [CG, "coingecko-onchain-address", "alchemy-address", "moralis-address"], [CG, "alchemy-address"]]);
-    const u = pegSnap(USDC, coinOf(USDC), undefined, undefined);
+    const u = pegSnap(USDC, coinOf(USDC));
     expect([u.consensusSources, u.agreeSources]).toEqual([null, null]);
   });
 
@@ -287,7 +288,7 @@ describe("stablecoin detail view-model builder", () => {
     (_l, priceObservedAt, pegRef, price) => {
       const coin = coinOf("eutbl-spiko");
       const peer = { ...pegCoin({ id: "eurc-circle", pegCurrency: "EUR", pegType: "peggedEUR", price: 1.1, priceObservedAt: FX_REOPEN_QUOTE_AT }), ...makeFxCurrentPeg("admitted", 0) };
-      const view = ready({ id: coin.id, coin, asset: { price: 1.122, priceObservedAt, priceUpdatedAt: FX_REOPEN_QUOTE_AT }, queries: { pegSummary: { data: { coins: [peer], summary: null } as PegSummaryResponse } } });
+      const view = ready({ id: coin.id, coin, asset: { price: 1.122, priceObservedAt, priceUpdatedAt: FX_REOPEN_QUOTE_AT }, queries: { pegSummary: pegQ([peer]) } });
       expect([view.pegRef, formatObservedPrice(view.coinData.price, coin.flags.pegCurrency, view.pegRef)]).toEqual([pegRef, price]);
     },
   );
@@ -297,23 +298,31 @@ describe("stablecoin detail view-model builder", () => {
     const market = (ov: Record<string, unknown> = {}) => { const s = projectFrozenSnapshotLiveSummary({ ...archive, peggedAssetRow: { ...archive.peggedAssetRow, ...ov } })!; return mktSnap(coin, s, s.nativeSupply, [], Date.parse(archive.capturedAt)); };
     const legacy = market();
     expect(legacy.supply).toBeCloseTo(702_066_781.49, 2);
-    expect(legacy.nativeSupply).toMatchObject({ prevWeek: null, prevMonth: null });
+    match(legacy.nativeSupply, { prevWeek: null, prevMonth: null });
     expect(market({ circulatingNative: 1_000 }).supply).toBe(1_000);
     for (const ov of [{ circulatingNative: null }, { circulating: {} }, { priceObservedAtMode: "nominal_reference" }]) expect(market(ov).supply).toBeNull();
   });
 
-  it("uses one row for deviation/agreement, expires DEX evidence and retains legacy fallback", () => {
+  it("isolates price checks and expires only the DEX aggregate", () => {
     const now = Date.now(), coin = coinOf(USDC), dex = { dexPrice: 0.8, dexDeviationBps: -2000, agrees: true, sourcePools: 1, sourceTvl: 1 };
-    const legacy = pegCoin({ currentDeviationBps: 0, consensusSources: [], agreeSources: [], dexPriceCheck: { ...dex, agrees: false } });
-    const summary = { price: 0.8, priceSource: CG, priceConfidence: "fallback", consensusSources: [CG], agreeSources: [CG], currentPeg: { currentDeviationBps: -2000, pegReference: null, pegReferenceUnavailable: false, currentPriceUnavailable: false, primaryTrust: "unusable", dexPriceCheck: dex, dexPriceCheckExpiresAt: now / 1000 + 1 } } as StablecoinLiveSummary;
-    const read = (ms = now) => pegSnap(coin.id, coin, { coins: [{ ...legacy, id: coin.id }] } as PegSummaryResponse, summary, ms);
-    expect(read()).toMatchObject({ deviationBps: -2000, consensusSources: [CG], agreeSources: [CG], dexPriceCheck: dex, priceUnusable: true });
-    expect(read(now + 1000)).toMatchObject({ deviationBps: -2000, dexPriceCheck: null });
+    const legacy = pegCoin({ id: USDC, consensusSources: [], agreeSources: [], dexPriceCheck: { ...dex, agrees: false } });
+    const sources = { consensusSources: [CG], agreeSources: [CG] };
+    const summary = { price: 0.8, priceSource: CG, priceConfidence: "fallback", ...sources, currentPeg: { currentDeviationBps: -2000, pegReference: null, pegReferenceUnavailable: false, currentPriceUnavailable: false, primaryTrust: "unusable", dexPriceCheck: dex, dexPriceCheckExpiresAt: now / 1000 + 1 } } as StablecoinLiveSummary;
+    const read = (ms = now) => pegSnap(coin.id, coin, pegQ([legacy]).data, summary, ms);
+    match(read(), { deviationBps: -2000, ...sources, dexPriceCheck: dex, priceUnusable: true });
+    match(read(now + 1000), { deviationBps: -2000, dexPriceCheck: null });
     expect(read(now + 540000).dexPriceCheck).toBeNull();
     delete summary.currentPeg!.dexPriceCheckExpiresAt;
     expect(read().dexPriceCheck).toBeNull();
     delete summary.currentPeg;
-    expect(read()).toMatchObject({ deviationBps: 0, consensusSources: [], agreeSources: [], priceUnusable: false });
+    match(read(), { deviationBps: 0, consensusSources: [], agreeSources: [], priceUnusable: false });
+    delete legacy.consensusSources;
+    expect(read().consensusSources).toBeNull();
+    summary.priceChecks = [{ kind: "jupiter", source: "jupiter", mint: "1".repeat(32), blockId: 1, liquidityUsd: 1e6,
+      priceUsd: 0.8, agrees: true, observedAt: T0, checkedAt: T0, freshnessBudgetSec: 60 }];
+    const vm = ready({ id: USDC, asset: { ...summary, priceConfidence: "single-source", priceObservedAtMode: "upstream", priceObservedAt: T0 },
+      queries: { pegSummary: pegQ([legacy]) } });
+    match(vm, { coinData: { priceChecks: summary.priceChecks }, ...sources, dexPriceCheck: null });
   });
 
   it("uses report-card snapshot freshness instead of browser fetch timestamp", () => {
@@ -322,7 +331,7 @@ describe("stablecoin detail view-model builder", () => {
   });
 
   it("projects raw market/peg inputs into the ready hero and leaves Supply trends unavailable without native history", () => {
-    const vm = ready({ asset: { price: 0.98, ...caps(USD, 200, 250, 100, 0) }, nativeSupply: ns(150, 160, 0), queries: { pegSummary: { data: { coins: [pegCoin({ pegScore: 45, eventCount: 2 })] } as PegSummaryResponse }, reportCards: { data: { cards: [v9({ id: USDT, grade: "B+", score: 79 })] } as never } } });
+    const vm = ready({ asset: { price: 0.98, ...caps(USD, 200, 250, 100, 0) }, nativeSupply: ns(150, 160, 0), queries: { pegSummary: pegQ([pegCoin({ pegScore: 45, eventCount: 2 })]), reportCards: cardsQ([v9({ id: USDT, grade: "B+", score: 79 })]) } });
     expect([vm.mcap, vm.hero.market.supply, vm.hero.market.prevDayTrendClass, vm.hero.passportItems.find((i) => i.key === "record")?.value]).toEqual([200, 200 / 0.98, DIRECTION_TONE_CLASSES.down, "2 incidents in score window"]);
     expect(vm.hero.market.supplyTrend).toMatchObject({ current: 150, safePrevWeek: 160, safePrevMonth: null, hasPrevMonth: false, prevWeekTrendClass: DIRECTION_TONE_CLASSES.down });
     const pegM = vm.hero.tertiaryMetrics.find((m) => m.key === "peg-score")?.display;

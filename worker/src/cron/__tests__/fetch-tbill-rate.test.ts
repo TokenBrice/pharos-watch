@@ -171,15 +171,11 @@ function useRatesDb() {
 }
 
 function resetFetch() {
-  resetBenchmarkFetchMocks();
-  vi.mocked(logCronEvent).mockClear();
-}
-
-function resetBenchmarkFetchMocks() {
   fetchMock.mockReset();
   cacheMock.mockReset().mockResolvedValue(null);
   circuitMock.mockReset().mockResolvedValue(true);
   vi.mocked(recordOutcome).mockReset().mockResolvedValue(mockCircuitOutcomeRecord());
+  vi.mocked(logCronEvent).mockClear();
 }
 
 function seedRegistry(entries: Record<string, unknown>, updatedAt: number) {
@@ -534,81 +530,49 @@ describe("fetchTbillRate", () => {
     ]);
   });
 
-  it("surfaces a retained GBP SONIA fallback as structured metadata", async () => {
+  async function runRetainedGbp(streak?: ReturnType<typeof retainedGbp>) {
     mockSoniaOutage();
-    seedCache({
-      risk_free_rates: gbpCache(),
-    });
+    seedCache({ risk_free_rates: gbpCache(), ...(streak ? { [GBP_STREAK_KEY]: streak } : {}) });
+    return expectRun("degraded");
+  }
 
-    const metadata = await expectRun("degraded");
-    expect(metadata.fallbackMode).toBe("gbp:gbp-sonia-compounded-index-failed-retained");
-    expect(metadata.gbpSource).toBe(FRED_SONIA);
-    expect(metadata.gbpRate).toBe(4.05);
-    expect(metadata.gbpRetainedFallbackActive).toBe(true);
-    expect(metadata.gbpRetainedFallbackStreak).toBe(1);
-    expect(metadata.gbpRetainedFallbackEventThreshold).toBe(2);
-    expect(metadata.gbpResponseResolvedProvider).toBeNull();
+  it("surfaces a retained GBP SONIA fallback as structured metadata", async () => {
+    const metadata = await runRetainedGbp();
+    expect(metadata).toMatchObject({
+      fallbackMode: "gbp:gbp-sonia-compounded-index-failed-retained",
+      gbpSource: FRED_SONIA, gbpRate: 4.05, gbpRetainedFallbackActive: true,
+      gbpRetainedFallbackStreak: 1, gbpRetainedFallbackEventThreshold: 2,
+      gbpResponseResolvedProvider: null, fallbackBenchmarkCount: 1, retainedFallbackBenchmarkCount: 1,
+    });
     expect(metadata.gbpResponseAttempts).toEqual([
       ...soniaFailures(false),
       expect.objectContaining({ provider: "boe-sonia-compounded-index", failure: "transport-failed" }),
     ]);
-    expect(metadata.fallbackBenchmarkCount).toBe(1);
-    expect(metadata.retainedFallbackBenchmarkCount).toBe(1);
     expect(metadata.retainedFallbackBenchmarks).toEqual([
-      expect.objectContaining({
-        key: "GBP",
-        source: FRED_SONIA,
-        fallbackMode: GBP_RETAINED,
-        retained: true,
-      }),
+      expect.objectContaining({ key: "GBP", source: FRED_SONIA, fallbackMode: GBP_RETAINED, retained: true }),
     ]);
-    expectGbpStreak({ consecutiveRetainedRuns: 1, lastFallbackMode: GBP_RETAINED, lastMarketSource: FRED_SONIA,
-      lastMarketRecordDate: "2026-03-25" });
+    expectGbpStreak({ consecutiveRetainedRuns: 1, lastFallbackMode: GBP_RETAINED, lastMarketSource: FRED_SONIA, lastMarketRecordDate: "2026-03-25" });
     expect(logCronEvent).not.toHaveBeenCalled();
   });
 
   it("logs a structured warning when the retained GBP SONIA fallback repeats", async () => {
-    const legacyLastAlertedAt = Math.floor(Date.now() / 1000) - 3600;
-    mockSoniaOutage();
-    seedCache({
-      risk_free_rates: gbpCache(),
-      [GBP_STREAK_KEY]: retainedGbp(1, 1774479600, legacyLastAlertedAt),
-    });
-
-    const result = await fetchTbillRate(db, undefined, {
-      ...BANXICO_TEST_ENV,
-    });
-    const metadata = runMetadata(result);
-
-    expect(result.status).toBe("degraded");
-    expect(metadata).toMatchObject({
-      gbpRetainedFallbackActive: true,
-      gbpRetainedFallbackStreak: 2,
-      gbpRetainedFallbackEventThreshold: 2,
-    });
-    expectGbpStreak({ consecutiveRetainedRuns: 2, firstRetainedAt: 1774479600, lastFallbackMode: GBP_RETAINED,
-      lastMarketSource: FRED_SONIA });
+    const metadata = await runRetainedGbp(retainedGbp(1, 1774479600, Math.floor(Date.now() / 1000) - 3600));
+    expect(metadata).toMatchObject({ gbpRetainedFallbackActive: true, gbpRetainedFallbackStreak: 2, gbpRetainedFallbackEventThreshold: 2 });
+    expectGbpStreak({ consecutiveRetainedRuns: 2, firstRetainedAt: 1774479600, lastFallbackMode: GBP_RETAINED, lastMarketSource: FRED_SONIA });
     expectGbpEvent("repeated", "warning", { consecutiveRetainedRuns: 2, threshold: 2,
       fallbackMode: GBP_RETAINED, lastMarketSource: FRED_SONIA, lastMarketRecordDate: "2026-03-25" });
   });
 
   it("resets the retained GBP SONIA fallback monitor after source recovery", async () => {
     mockFeeds();
-    seedCache({
-      [GBP_STREAK_KEY]: retainedGbp(2, 1774566000, 1774566000),
-    });
-
+    seedCache({ [GBP_STREAK_KEY]: retainedGbp(2, 1774566000, 1774566000) });
     const metadata = await expectRun("ok");
     expect(metadata).toMatchObject({
-      gbpRetainedFallbackActive: false,
-      gbpRetainedFallbackStreak: 0,
-      gbpRetainedFallbackRecoveredAt: expect.any(Number),
-      gbpFreshPublicationStreak: 1,
-      gbpFreshPublicationVerifiedTwice: false,
+      gbpRetainedFallbackActive: false, gbpRetainedFallbackStreak: 0,
+      gbpRetainedFallbackRecoveredAt: expect.any(Number), gbpFreshPublicationStreak: 1, gbpFreshPublicationVerifiedTwice: false,
     });
     expectGbpStreak({ consecutiveRetainedRuns: 0, recoveredSource: FRED_SONIA });
-    expectGbpEvent("recovered", "info", { previousConsecutiveRetainedRuns: 2, recoveredSource: FRED_SONIA,
-      lastFallbackMode: GBP_RETAINED });
+    expectGbpEvent("recovered", "info", { previousConsecutiveRetainedRuns: 2, recoveredSource: FRED_SONIA, lastFallbackMode: GBP_RETAINED });
   });
 
   it("verifies GBP delivery after two consecutive fresh publications", async () => {
@@ -779,48 +743,39 @@ describe("fetchTbillRate", () => {
 
   it.each([
     ["unreachable", null], ["invalid", "DATE,DGS3MO\n2026-03-02,.\n"],
-    ["drift", `DATE,DGS3MO\n${FRED_DATE},0.43\n`],
+    ["drift", `DATE,DGS3MO\n${FRED_DATE},0.43\n`], ["stale", "DATE,DGS3MO\n2026-03-02,3.72\n"],
+    ["future", "DATE,DGS3MO\n2099-01-01,3.72\n"],
   ] as const)("falls back to independent Treasury XML after %s FRED evidence", async (kind, csv) => {
     mockFeeds({
-      "id=DGS3MO": csv == null ? null : new Response(csv),
-      [TREASURY_HOST]: new Response(TREASURY_XML_SNIPPET),
+      "id=DGS3MO": csv == null ? null : new Response(csv, { status: 200 }),
+      [TREASURY_HOST]: new Response(TREASURY_XML_SNIPPET, { status: 200 }),
     });
     if (kind === "drift") seedUsd();
     const metadata = await expectRun("ok");
     expect(metadata).toMatchObject({ usdSource: "treasury-yield-xml", usdRate: 3.72, fallbackMode: null });
     expectOutcome("USD", true);
-    expectUsd({
-      rate: 3.72, source: "treasury-yield-xml", fallbackMode: null, isFallback: false, recordDate: "2026-06-24" });
+    const expected = { rate: 3.72, source: "treasury-yield-xml", fallbackMode: null, isFallback: false, recordDate: "2026-06-24" };
+    expectUsd(expected);
+    expectRate("USD", expected);
     if (kind === "drift") {
       expect(String(metadata.fallbackMode)).not.toContain("usd-rate-out-of-band");
       expect(logCronEvent).toHaveBeenCalledWith(db, expect.objectContaining({ eventType: "benchmark-rate-out-of-band" }));
     }
   });
 
-  it("falls back to FRED DFF when the NY Fed EFFR feed fails", async () => {
-    mockFeeds({
-      [NY_FED_HOST]: null,
-    });
-
-    const metadata = await expectRun("ok");
-    expect(metadata.fallbackMode).toBeNull();
-    expect(metadata.usdEffrSource).toBe("fred-dff");
-    expect(metadata.usdEffrRate).toBe(4.33);
-    expectRate("USD_EFFR", { key: "USD_EFFR", rate: 4.33, source: "fred-dff", isFallback: false,
-      fallbackMode: null });
-  });
-
-  it.each(["2026-03-01", "2099-01-01"])("falls through an out-of-budget NY Fed observation (%s) to current DFF", async (recordDate) => {
+  it.each([
+    ["unavailable", null], ["stale", "2026-03-01"], ["future", "2099-01-01"],
+  ] as const)("falls back to FRED DFF after %s NY Fed EFFR evidence", async (_kind, recordDate) => {
     const calls = trackRequests({
-      [NY_FED_HOST]: Response.json({
+      [NY_FED_HOST]: recordDate == null ? null : Response.json({
         refRates: [{ type: "EFFR", effectiveDate: recordDate, percentRate: 9.99 }],
       }),
     });
-    const result = await runDaily();
-    expect(runMetadata(result)).toMatchObject({ usdEffrSource: "fred-dff", usdEffrRate: 4.33 });
+    const metadata = await expectRun("ok");
+    expect(metadata).toMatchObject({ fallbackMode: null, usdEffrSource: "fred-dff", usdEffrRate: 4.33 });
     expectRequested(calls, "id=DFF", true);
-    expectRate("USD_EFFR", { rate: 4.33, source: "fred-dff", isFallback: false, fallbackMode: null,
-      recordDate: FRED_DATE });
+    expectRate("USD_EFFR", { key: "USD_EFFR", rate: 4.33, source: "fred-dff", isFallback: false,
+      fallbackMode: null, recordDate: FRED_DATE });
   });
 
   function expectBrlRetention(
@@ -843,68 +798,30 @@ describe("fetchTbillRate", () => {
   }
 
   it.each([
-    {
-      scenario: "ECB transport failure",
-      key: "EUR", rate: 1.94, source: "ecb-estr-3m", recordDate: "2026-03-24",
-      label: "EUR 3M compounded €STR", fetchedAt: 1774393200, registryAt: 1774393200,
-      failedFeeds: [ECB_HOST], failure: "ecb-failed-retained", metric: "eur",
-      otherBenchmarks: { CHF: null },
-    },
-    {
-      scenario: "SIX transport failure",
-      key: "CHF", rate: -0.0539, source: "six-sar3mc", recordDate: "2026-03-25",
-      label: "CHF 3M compounded SARON",
-      failedFeeds: ["report-download"], failure: "six-saron-failed-retained", metric: "chf",
-      otherBenchmarks: { EUR: null },
-    },
-    {
-      scenario: "both EFFR feeds fail",
-      key: "USD_EFFR", rate: 4.31, source: "fred-dff", recordDate: "2026-03-01", fetchedAt: 1773014400,
-      failedFeeds: [NY_FED_HOST, "id=DFF"], failure: "usd-effr-sources-failed-retained", metric: "usdEffr",
-      otherBenchmarks: { ...EMPTY_NON_USD_BENCHMARKS, MXN: null },
-    },
-    {
-      scenario: "Banxico transport failure",
-      key: "MXN", rate: 10.45, source: "banxico-cetes-28d", recordDate: "2026-03-26",
-      failedFeeds: ["banxico.org.mx"], failure: "banxico-cetes-failed-retained", metric: "mxn",
-      otherBenchmarks: EMPTY_NON_USD_BENCHMARKS,
-    },
-    ...([
-      ["application/json", JSON.stringify(bcbFixtures.errorEnvelope)],
-      ["text/html", bcbFixtures.html],
-    ] as const).map(([contentType, body]) => ({
-      scenario: `HTTP 200 ${contentType}`,
-      key: "BRL" as const, rate: 13.649989315282562, source: "bcb-selic", recordDate: "2026-06-23",
-      fetchedAt: 1782216000, registryAt: 1782216000, contentType, body,
-    })),
-  ] as const)("retains $key for $scenario", async (row) => {
-    if (row.key === "BRL") {
-      const { contentType, body, rate, recordDate, fetchedAt, source, registryAt } = row;
-      mockFeeds({
-        [BCB_HOST]: new Response(body, { status: 200, headers: { "Content-Type": contentType } }),
-      });
+    ["ECB transport failure", "EUR", 1.94, "ecb-estr-3m", "2026-03-24", "ecb-failed-retained", "eur", [ECB_HOST], { label: "EUR 3M compounded €STR", fetchedAt: 1774393200, registryAt: 1774393200, others: { CHF: null } }],
+    ["SIX transport failure", "CHF", -0.0539, "six-sar3mc", "2026-03-25", "six-saron-failed-retained", "chf", ["report-download"], { label: "CHF 3M compounded SARON", others: { EUR: null } }],
+    ["both EFFR feeds fail", "USD_EFFR", 4.31, "fred-dff", "2026-03-01", "usd-effr-sources-failed-retained", "usdEffr", [NY_FED_HOST, "id=DFF"], { fetchedAt: 1773014400, others: { ...EMPTY_NON_USD_BENCHMARKS, MXN: null } }],
+    ["Banxico transport failure", "MXN", 10.45, "banxico-cetes-28d", "2026-03-26", "banxico-cetes-failed-retained", "mxn", ["banxico.org.mx"], { others: EMPTY_NON_USD_BENCHMARKS }],
+    ["HTTP 200 application/json", "BRL", 13.649989315282562, "bcb-selic", "2026-06-23", "bcb-selic-failed-retained", "brl", [BCB_HOST], { fetchedAt: 1782216000, registryAt: 1782216000, contentType: "application/json", body: JSON.stringify(bcbFixtures.errorEnvelope) }],
+    ["HTTP 200 text/html", "BRL", 13.649989315282562, "bcb-selic", "2026-06-23", "bcb-selic-failed-retained", "brl", [BCB_HOST], { fetchedAt: 1782216000, registryAt: 1782216000, contentType: "text/html", body: bcbFixtures.html }],
+  ] as const)("retains %s for %s", async (_scenario, key, rate, source, recordDate, failure, metric, failedFeeds, opts) => {
+    const fetchedAt = "fetchedAt" in opts ? opts.fetchedAt : undefined;
+    const registryAt = "registryAt" in opts ? opts.registryAt : 1774479600;
+    if ("body" in opts) {
+      mockFeeds({ [BCB_HOST]: new Response(opts.body, { status: 200, headers: { "Content-Type": opts.contentType } }) });
       seedRegistry({
         USD: cacheEntry({ key: "USD", rate: 3.72, recordDate, fetchedAt, source: FRED_USD }),
         BRL: cacheEntry({ key: "BRL", rate, recordDate, fetchedAt, source }),
       }, registryAt);
-      const metadata = await expectRun("degraded");
-      expectBrlRetention(metadata, contentType, body, rate, recordDate, fetchedAt);
+      expectBrlRetention(await expectRun("degraded"), opts.contentType, opts.body, rate, recordDate, fetchedAt!);
       return;
     }
-    const { key, rate, source, recordDate, failedFeeds, failure, metric, otherBenchmarks } = row;
     const usd = key === "EUR" || key === "CHF" ? { ...priorUsd, label: "USD 3M T-Bill" } : priorUsd;
     seedRegistry({
-      USD: cacheEntry(usd),
-      ...otherBenchmarks,
-      [key]: cacheEntry({
-        key, rate, source, recordDate,
-        label: "label" in row ? row.label : undefined,
-        fetchedAt: "fetchedAt" in row ? row.fetchedAt : undefined,
-      }),
-    }, ("registryAt" in row ? row.registryAt : undefined) ?? 1774479600);
-    const mockFetch = key === "MXN" ? mockCurrencies : mockFeeds;
-    mockFetch(Object.fromEntries(failedFeeds.map((feed) => [feed, null])));
-
+      USD: cacheEntry(usd), ...opts.others,
+      [key]: cacheEntry({ key, rate, source, recordDate, fetchedAt, label: "label" in opts ? opts.label : undefined }),
+    }, registryAt);
+    (key === "MXN" ? mockCurrencies : mockFeeds)(Object.fromEntries(failedFeeds.map((feed) => [feed, null])));
     const metadata = await expectRun("degraded");
     expect(metadata[`${metric}Source`]).toBe(source);
     expect(metadata[`${metric}Rate`]).toBe(rate);
@@ -917,9 +834,7 @@ describe("fetchTbillRate", () => {
         attempts: [expect.objectContaining({ provider: source, failure: "transport-failed", status: null })],
       }]);
     }
-    if (key === "USD_EFFR") {
-      expectRate("USD_EFFR", { key, rate, source, isFallback: true, fallbackMode: failure });
-    }
+    if (key === "USD_EFFR") expectRate("USD_EFFR", { key, rate, source, isFallback: true, fallbackMode: failure });
   });
 
   it.each(["transport", "stale", "future", "html", "error", "zero", "bad-date"])(
@@ -1132,245 +1047,83 @@ describe("fetchTbillRate", () => {
     });
   });
 
-  it("keeps a level shift pending on same-date retry and confirms it on a later effective fixing", async () => {
-    mockUsdRate("2.4");
-    seedUsd();
+  async function runUsdBandStep(status: "ok" | "degraded", rate?: string, recordDate?: string, advanceHours = 0) {
+    if (advanceHours) vi.setSystemTime(FROZEN_NOW.getTime() + advanceHours * 3600_000);
+    if (rate !== undefined) mockUsdRate(rate, recordDate);
+    return expectRun(status);
+  }
 
-    const first = await runDaily();
-    expect(first.status).toBe("degraded");
+  it("keeps a level shift pending on same-date retry and confirms it on a later effective fixing", async () => {
+    seedUsd();
+    await runUsdBandStep("degraded", "2.4");
     expectUsd({ rate: 3.72, fallbackMode: "usd-rate-out-of-band-retained", isFallback: true,
       lastRejectedMarketRate: 2.4, lastRejectedMarketRecordDate: FRED_DATE });
 
     reuseCache();
-    vi.setSystemTime(FROZEN_NOW.getTime() + 3600_000);
-    const repeated = await runDaily();
-    expect(repeated.status).toBe("degraded");
-    expect(runMetadata(repeated).benchmarkRateConfirmations).toBeUndefined();
-    expectUsd({ rate: 3.72, lastRejectedMarketRate: 2.4, lastRejectedMarketRecordDate: FRED_DATE,
-      lastRejectedMarketFetchedAt: FROZEN_SEC });
+    const repeated = await runUsdBandStep("degraded", undefined, undefined, 1);
+    expect(repeated.benchmarkRateConfirmations).toBeUndefined();
+    expectUsd({ rate: 3.72, lastRejectedMarketRate: 2.4, lastRejectedMarketRecordDate: FRED_DATE, lastRejectedMarketFetchedAt: FROZEN_SEC });
 
     reuseCache();
     const laterFixingDate = "2026-06-25";
-    mockUsdRate("2.4", laterFixingDate);
-    vi.setSystemTime(FROZEN_NOW.getTime() + 7200_000);
-    const confirmed = await runDaily();
-    const metadata = runMetadata(confirmed);
-    expect(confirmed.status).toBe("ok");
-    expect(metadata.benchmarkRateConfirmations).toEqual([
-      expect.objectContaining({
-        key: "USD",
-        rate: 2.4,
-        recordDate: laterFixingDate,
-        previousMarketRate: 3.72,
-        previousRejectedMarketRate: 2.4,
-        previousRejectedMarketRecordDate: FRED_DATE,
-      }),
-    ]);
-    expect(metadata.quality).toEqual({
-      reason: "benchmark-rate-level-shift-confirmed",
-      confirmedKeys: ["USD"],
-    });
+    const confirmed = await runUsdBandStep("ok", "2.4", laterFixingDate, 2);
+    expect(confirmed.benchmarkRateConfirmations).toEqual([expect.objectContaining({
+      key: "USD", rate: 2.4, recordDate: laterFixingDate,
+      previousMarketRate: 3.72, previousRejectedMarketRate: 2.4, previousRejectedMarketRecordDate: FRED_DATE,
+    })]);
+    expect(confirmed.quality).toEqual({ reason: "benchmark-rate-level-shift-confirmed", confirmedKeys: ["USD"] });
     expectUsd({ rate: 2.4, source: FRED_USD, isFallback: false, lastRejectedMarketRate: null });
   });
 
   it("rejects a one-off level spike and recovers on the next inside-band observation", async () => {
-    mockUsdRate("2.4");
     seedUsd();
-
-    const spike = await runDaily();
-    expect(spike.status).toBe("degraded");
+    await runUsdBandStep("degraded", "2.4");
     expect(usdCache().lastRejectedMarketRate).toBe(2.4);
 
     reuseCache();
     mockFeeds({});
-    const recovered = await runDaily();
-    const metadata = runMetadata(recovered);
-    expect(recovered.status).toBe("ok");
-    expect(metadata.benchmarkRateConfirmations).toBeUndefined();
+    const recovered = await expectRun("ok");
+    expect(recovered.benchmarkRateConfirmations).toBeUndefined();
     expectUsd({ rate: 3.72, isFallback: false, lastRejectedMarketRate: null });
   });
 
   it("keeps a persistent 100x unit drift rejected instead of confirming it", async () => {
-    mockUsdRate("0.43");
     seedUsd();
-
-    const first = await runDaily();
-    expect(first.status).toBe("degraded");
-    expect(String(runMetadata(first).fallbackMode)).toContain("usd:usd-rate-out-of-band-retained");
-    expectUsd({ rate: 3.72, source: FRED_USD, fallbackMode: "usd-rate-out-of-band-retained",
-      isFallback: true, lastRejectedMarketRate: 0.43 });
+    const first = await runUsdBandStep("degraded", "0.43");
+    expect(String(first.fallbackMode)).toContain("usd:usd-rate-out-of-band-retained");
+    expectUsd({ rate: 3.72, source: FRED_USD, fallbackMode: "usd-rate-out-of-band-retained", isFallback: true, lastRejectedMarketRate: 0.43 });
     expect(logCronEvent).toHaveBeenCalledWith(db, expect.objectContaining({
       eventType: "benchmark-rate-out-of-band",
       metadata: expect.objectContaining({ key: "USD", rate: 0.43, previousMarketRate: 3.72 }),
     }));
 
     reuseCache();
-    const second = await runDaily();
-    const metadata = runMetadata(second);
-    expect(second.status).toBe("degraded");
-    expect(metadata.benchmarkRateConfirmations).toBeUndefined();
-    expect(String(metadata.fallbackMode)).toContain("usd:usd-rate-out-of-band-retained");
+    const second = await expectRun("degraded");
+    expect(second.benchmarkRateConfirmations).toBeUndefined();
+    expect(String(second.fallbackMode)).toContain("usd:usd-rate-out-of-band-retained");
     expectUsd({ rate: 3.72, isFallback: true, lastRejectedMarketRate: 0.43 });
-  });
-
-
-});
-
-
-describe("fetchTbillRate — new currency fetchers", () => {
-  useRatesDb();
-
-  beforeEach(() => {
-    resetBenchmarkFetchMocks();
   });
 
   it("skips Banxico when BANXICO_TOKEN is missing", async () => {
     const calls = trackRequests({}, mockCurrencies);
-
     const result = await fetchTbillRate(db, undefined, { BANXICO_TOKEN: undefined });
     const metadata = runMetadata(result);
-
     expectRequested(calls, "banxico.org.mx", false);
     expectRequested(calls, "app.etherfuse.com/bonds/cetes", false);
-    expect(metadata.mxnSource).toBeNull();
-    expect(metadata.mxnRate).toBeNull();
-    expect(metadata.mxnRecordDate).toBeNull();
+    expect(metadata).toMatchObject({ mxnSource: null, mxnRate: null, mxnRecordDate: null });
     expect(result.status).toBe("degraded");
     expect(String(metadata.fallbackMode)).toContain("mxn:banxico-token-missing");
   });
 
-});
-
-describe("getBenchmarkKeyForPegCurrency", () => {
-  it("routes each supported peg currency to its native benchmark key", () => {
-    for (const key of YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "USD_EFFR" && key !== "SGD")) {
-      expect(getBenchmarkKeyForPegCurrency(key)).toBe(key);
-    }
-  });
-
-  it("returns null for currencies without a fetcher so callers fall back to USD", () => {
-    expect(getBenchmarkKeyForPegCurrency("SGD")).toBeNull();
-    expect(getBenchmarkKeyForPegCurrency("AED")).toBeNull();
-    expect(getBenchmarkKeyForPegCurrency(null)).toBeNull();
-    expect(getBenchmarkKeyForPegCurrency(undefined)).toBeNull();
-  });
-});
-
-describe("resolveBenchmarkForStablecoin", () => {
-  function buildMeta(
-    key: YieldBenchmarkKey,
-  ) {
-    return {
-      ...withYieldBenchmarkStaticMeta(key, {
-        rate: 1,
-        recordDate: "2026-03-26",
-        fetchedAt: 1774479600,
-        ageSeconds: 0,
-        source: `${key.toLowerCase()}-test`,
-        isFallback: false,
-        fallbackMode: null,
-      }),
-      lastMarketRate: 1,
-      lastMarketRecordDate: "2026-03-26",
-      lastMarketFetchedAt: 1774479600,
-      lastMarketSource: `${key.toLowerCase()}-test`,
-    };
-  }
-
-  function buildRegistry(available?: "MXN" | "TRY" | "USD_EFFR") {
-    return {
-      USD: buildHardcodedUsdBenchmark("test"),
-      USD_EFFR: available === "USD_EFFR" ? buildMeta("USD_EFFR") : null,
-      EUR: null, CHF: null, GBP: null, JPY: null,
-      MXN: available === "MXN" ? buildMeta("MXN") : null,
-      BRL: null, AUD: null, CAD: null, RUB: null,
-      TRY: available === "TRY" ? buildMeta("TRY") : null,
-      SGD: null,
-    };
-  }
-
-  it.each([
-    ["falls back to USD for non-USD pegs whose native benchmark is unavailable",
-      { stablecoinId: "cetes-etherfuse" }, undefined, "USD", "fallback-usd"],
-    // CETES is itself a tokenized 28-day CETES bond, so this native benchmark gives a near-zero spread.
-    ["routes the MXN-pegged CETES asset to MXN when the native benchmark is available",
-      { stablecoinId: "cetes-etherfuse" }, "MXN", "MXN", "native"],
-    ["uses USD EFFR when a rate-derived config requests it explicitly",
-      { stablecoinId: "effr-linked-product", benchmarkCurrency: "USD_EFFR" }, "USD_EFFR", "USD_EFFR", "manual-override"],
-    ["routes the TRY-pegged wiTRY asset to TRY when the native benchmark is available",
-      { stablecoinId: "witry-brix" }, "TRY", "TRY", "native"],
-    ["falls back to USD when an explicitly requested EFFR benchmark is unavailable",
-      { stablecoinId: "effr-linked-product", benchmarkCurrency: "USD_EFFR" }, undefined, "USD", "fallback-usd"],
-  ] as const)("%s", (_, asset, available, key, mode) => {
-    const result = resolveBenchmarkForStablecoin({ ...asset, benchmarks: buildRegistry(available) });
-    expect(result.key).toBe(key);
-    expect(result.selectionMode).toBe(mode);
-    if (available === "USD_EFFR") expect(result.meta.source).toBe("usd_effr-test");
-  });
-});
-
-describe("classifyYieldBenchmarkFreshness", () => {
-  // recordDate age is measured against the clock unless nowSec is passed.
-  freezeClock();
-
-  const FRESH_FETCH = { ageSeconds: 3600, isFallback: false, fallbackMode: null };
-
-  it("stays healthy while the observation is inside its key bound", () => {
-    expect(classifyYieldBenchmarkFreshness(FRESH_FETCH, {
-      recordDate: "2026-06-23",
-      maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD,
-    })).toBe("healthy");
-  });
-
-  it("applies the bound per key: a week-old CAD print is current where USD would be stale", () => {
-    const recordDate = "2026-06-18";
-    expect(classifyYieldBenchmarkFreshness(FRESH_FETCH, {
-      recordDate,
-      maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.CAD,
-    })).toBe("healthy");
-    expect(classifyYieldBenchmarkFreshness(FRESH_FETCH, {
-      recordDate,
-      maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD,
-    })).toBe("stale");
-  });
-
-});
-
-describe("fetchTbillRate — benchmark observation guard and registry integrity", () => {
-  useRatesDb();
-
   const RETRY_BOUND_SEC = 24 * 3600;
   const runHourlyRetry = () => fetchTbillRate(db, undefined, BANXICO_TEST_ENV, { minRegistryAgeSec: RETRY_BOUND_SEC });
-
-  function mockDatedFred(date: string) {
-    mockFeeds({
-      "id=DGS3MO": new Response("DATE,DGS3MO\n" + date + ",3.72\n", { status: 200 }),
-      [TREASURY_HOST]: new Response(TREASURY_XML_SNIPPET, { status: 200 }),
-    });
-  }
-
+  const cacheKeysWritten = (): string[] => sqlite.prepare("SELECT key FROM cache ORDER BY key").all().map((row) => String(row.key));
   async function expectUnreadableRegistry() {
     const { metadata } = await runWithMeta();
-    expect(metadata.registryCacheState).toBe("invalid");
-    expect(metadata.registryCacheWrite).toBe("skipped-unreadable-cache");
+    expect(metadata).toMatchObject({ registryCacheState: "invalid", registryCacheWrite: "skipped-unreadable-cache" });
     expect(cacheKeysWritten()).not.toContain("risk_free_rates");
     expect(cacheKeysWritten()).not.toContain("risk_free_rate");
   }
-
-  function cacheKeysWritten(): string[] {
-    return sqlite.prepare("SELECT key FROM cache ORDER BY key").all().map((row) => String(row.key));
-  }
-
-  beforeEach(resetFetch);
-
-  it("falls back to Treasury.gov when the FRED DGS3MO CSV is months old", async () => {
-    mockDatedFred("2026-03-02");
-
-    const result = await runDaily();
-
-    expect(runMetadata(result).usdSource).toBe("treasury-yield-xml");
-    expectRate("USD", { rate: 3.72, source: "treasury-yield-xml", isFallback: false, recordDate: "2026-06-24" });
-  });
 
   it.each(["oversized", "stalled", "legacy-bcb", "legacy-bcb-exhausted"])("preserves terminal 403 transport: %s", async (kind) => {
     vi.useFakeTimers();
@@ -1416,15 +1169,6 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
     expect(savedRates().USD?.isFallback).toBe(true);
     expect(savedRates().EUR).toBeNull();
     for (const key of ["USD", "EUR"]) expect(recordOutcome).toHaveBeenCalledWith(db, `TREASURY_RATES:${key}`, false);
-  });
-
-  it("rejects a future-dated DGS3MO row instead of publishing it as market data", async () => {
-    mockDatedFred("2099-01-01");
-
-    const result = await runDaily();
-
-    expect(runMetadata(result).usdSource).toBe("treasury-yield-xml");
-    expect(savedRates().USD?.recordDate).toBe("2026-06-24");
   });
 
   it("retains the previous USD_EFFR instead of publishing a months-old DFF row", async () => {
@@ -1681,145 +1425,129 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
   });
 });
 
-describe("parseEcbCompoundedEstrCsv", () => {
-  it("extracts the latest ECB 3M compounded €STR observation", () => {
-    expect(parseEcbCompoundedEstrCsv(ECB_ESTR_3M_CSV_SNIPPET)).toEqual({
-      rate: 1.9358,
-      recordDate: "2026-03-26",
+describe("benchmark resolution and freshness", () => {
+  it("routes each supported peg currency to its native benchmark key and returns null otherwise", () => {
+    for (const key of YIELD_BENCHMARK_KEY_VALUES.filter(key => key !== "USD_EFFR" && key !== "SGD")) {
+      expect(getBenchmarkKeyForPegCurrency(key)).toBe(key);
+    }
+    for (const unsupported of ["SGD", "AED", null, undefined] as const) {
+      expect(getBenchmarkKeyForPegCurrency(unsupported)).toBeNull();
+    }
+  });
+
+  const buildMeta = (key: YieldBenchmarkKey): ParsedYieldBenchmarkMeta => {
+    const source = `${key.toLowerCase()}-test`;
+    return {
+      ...withYieldBenchmarkStaticMeta(key, {
+        rate: 1, recordDate: "2026-03-26", fetchedAt: 1774479600, ageSeconds: 0,
+        source, isFallback: false, fallbackMode: null,
+      }),
+      lastMarketRate: 1, lastMarketRecordDate: "2026-03-26", lastMarketFetchedAt: 1774479600, lastMarketSource: source,
+    };
+  };
+  const buildRegistry = (available?: "MXN" | "TRY" | "USD_EFFR") => ({
+    ...EMPTY_NON_USD_BENCHMARKS, USD: buildHardcodedUsdBenchmark("test"), USD_EFFR: null, MXN: null,
+    ...(available ? { [available]: buildMeta(available) } : {}),
+  });
+
+  it.each([
+    ["falls back to USD for non-USD pegs whose native benchmark is unavailable", { stablecoinId: "cetes-etherfuse" }, undefined, "USD", "fallback-usd"],
+    ["routes the MXN-pegged CETES asset to MXN when the native benchmark is available", { stablecoinId: "cetes-etherfuse" }, "MXN", "MXN", "native"],
+    ["uses USD EFFR when a rate-derived config requests it explicitly", { stablecoinId: "effr-linked-product", benchmarkCurrency: "USD_EFFR" }, "USD_EFFR", "USD_EFFR", "manual-override"],
+    ["routes the TRY-pegged wiTRY asset to TRY when the native benchmark is available", { stablecoinId: "witry-brix" }, "TRY", "TRY", "native"],
+    ["falls back to USD when an explicitly requested EFFR benchmark is unavailable", { stablecoinId: "effr-linked-product", benchmarkCurrency: "USD_EFFR" }, undefined, "USD", "fallback-usd"],
+  ] as const)("%s", (_, asset, available, key, mode) => {
+    const result = resolveBenchmarkForStablecoin({ ...asset, benchmarks: buildRegistry(available) });
+    expect(result.key).toBe(key);
+    expect(result.selectionMode).toBe(mode);
+    if (available === "USD_EFFR") expect(result.meta.source).toBe("usd_effr-test");
+  });
+
+  describe("classifyYieldBenchmarkFreshness", () => {
+    freezeClock();
+    const freshFetch = { ageSeconds: 3600, isFallback: false, fallbackMode: null };
+
+    it.each([
+      ["USD", "2026-06-23", "healthy"],
+      ["CAD", "2026-06-18", "healthy"],
+      ["USD", "2026-06-18", "stale"],
+    ] as const)("classifies %s record %s as %s", (key, recordDate, expected) => {
+      expect(classifyYieldBenchmarkFreshness(freshFetch, {
+        recordDate, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC[key],
+      })).toBe(expected);
     });
   });
 });
 
-describe("parseNyFedEffrJson", () => {
+describe("tbill-sources parsers", () => {
+  const nyFed = (percentRate: number | string) => JSON.stringify({ refRates: [
+    { effectiveDate: "2026-03-01", type: "EFFR", percentRate: 4.31 },
+    { effectiveDate: "2026-03-02", type: "EFFR", percentRate },
+  ] });
+  const rbaHeader = "Title,Cash Rate Target,Change in the Cash Rate Target,Interbank Overnight Cash Rate\n";
+  const banxico = (dato: string) => JSON.stringify({ bmx: { series: [{ datos: [{ fecha: "25/03/2026", dato: "10.43" }, { fecha: "26/03/2026", dato }] }] } });
+  const boc = (v: string | null) => JSON.stringify({ observations: [{ d: "2026-03-25", V39078: { v: "4.75" } }, { d: "2026-03-26", V39078: { v } }] });
+  const tlref = (...rows: Array<[string, string]>) => JSON.stringify({ items: rows.map(([Tarih, TP_BISTTLREF_ORAN]) => ({ Tarih, TP_BISTTLREF_ORAN })) });
+
   it.each([
-    ["extracts the latest NY Fed EFFR observation", 4.33, 4.33, "2026-03-02"],
-    ["skips invalid trailing NY Fed rows", ".", 4.31, "2026-03-01"],
-  ] as const)("%s", (_, percentRate, rate, recordDate) => {
-    const payload = JSON.stringify({ refRates: [
-      { effectiveDate: "2026-03-01", type: "EFFR", percentRate: 4.31 },
-      { effectiveDate: "2026-03-02", type: "EFFR", percentRate },
-    ] });
-    expect(parseNyFedEffrJson(payload)).toEqual({ rate, recordDate, source: "nyfed-effr" });
+    ["ECB 3M compounded €STR latest row", () => parseEcbCompoundedEstrCsv(ECB_ESTR_3M_CSV_SNIPPET), { rate: 1.9358, recordDate: "2026-03-26" }],
+    ["NY Fed EFFR latest", () => parseNyFedEffrJson(nyFed(4.33)), { rate: 4.33, recordDate: "2026-03-02", source: "nyfed-effr" }],
+    ["NY Fed EFFR skips invalid trailing", () => parseNyFedEffrJson(nyFed(".")), { rate: 4.31, recordDate: "2026-03-01", source: "nyfed-effr" }],
+    ["NY Fed EFFR malformed JSON", () => parseNyFedEffrJson("not json"), null],
+    ["BoJ call-rate latest", () => parseBojCallRateJson(JSON.stringify({ RESULTSET: [{ SERIES_CODE: "STRDCLUCON", VALUES: { SURVEY_DATES: [20260601, 20260602, 20260603], VALUES: [0.726, 0.727, 0.728] } }] })), { rate: 0.728, recordDate: "2026-06-03" }],
+    ["BoJ malformed JSON", () => parseBojCallRateJson("not json"), null],
+    ["RBA target latest", () => parseRbaF1MoneyMarketCsv(rbaHeader + "03-Jun-2026,4.35,,4.35\n04-Jun-2026,4.35,,4.36\n05-Jun-2026,,,,"), { rate: 4.35, recordDate: "2026-06-04", source: "rba-cash-rate-target" }],
+    ["RBA blank target falls back to interbank", () => parseRbaF1MoneyMarketCsv(rbaHeader + "04-Jun-2026,,,4.36"), { rate: 4.36, recordDate: "2026-06-04", source: "rba-interbank-overnight" }],
+    ["RBA NaN target falls back to interbank", () => parseRbaF1MoneyMarketCsv("04-Jun-2026,NaN,,4.36"), { rate: 4.36, recordDate: "2026-06-04", source: "rba-interbank-overnight" }],
+    ["RBA all blank", () => parseRbaF1MoneyMarketCsv("04-Jun-2026,,,,"), null],
+    ["RBA both NaN", () => parseRbaF1MoneyMarketCsv("04-Jun-2026,NaN,,NaN"), null],
+    ["Treasury XML latest BC_3MONTH", () => parseTreasuryYieldXml(TREASURY_XML_SNIPPET), { recordDate: "2026-06-24", rate: 3.72 }],
+    ["Treasury XML empty", () => parseTreasuryYieldXml(""), null],
+    ["Treasury XML non-XML", () => parseTreasuryYieldXml("not xml at all"), null],
+    ["Treasury XML missing BC_3MONTH", () => parseTreasuryYieldXml("<G_NEW_DATE><NEW_DATE>03-13-2026</NEW_DATE></G_NEW_DATE>"), null],
+    ["Treasury XML skips NaN", () => parseTreasuryYieldXml("<G_NEW_DATE><BC_3MONTH>NaN</BC_3MONTH><NEW_DATE>03-12-2026</NEW_DATE></G_NEW_DATE>\n<G_NEW_DATE><BC_3MONTH>3.65</BC_3MONTH><NEW_DATE>03-13-2026</NEW_DATE></G_NEW_DATE>"), { recordDate: "2026-03-13", rate: 3.65 }],
+    ["SIX SAR3MC latest row", () => parseSixSar3mcCsv(SIX_SAR3MC_CSV_SNIPPET), { rate: -0.0539, recordDate: "2026-03-25" }],
+    ["Banxico CETES latest", () => parseBanxicoSeries(banxico("10.45")), { rate: 10.45, recordDate: "2026-03-26" }],
+    ["Banxico skips invalid trailing", () => parseBanxicoSeries(banxico("N/E")), { rate: 10.43, recordDate: "2026-03-25" }],
+    ["Banxico malformed JSON", () => parseBanxicoSeries("not json"), null],
+    ["BoC Valet V39078 latest", () => parseBocValetSeries(boc("4.74"), "V39078"), { rate: 4.74, recordDate: "2026-03-26" }],
+    ["BoC Valet skips null trailing", () => parseBocValetSeries(boc(null), "V39078"), { rate: 4.75, recordDate: "2026-03-25" }],
+    ["BoC Valet missing series", () => parseBocValetSeries(JSON.stringify({ observations: [{ d: "2026-03-26" }] }), "V39078"), null],
+    ["CBR SOAP XML latest", () => parseCbrKeyRateXml(`<?xml version="1.0" encoding="utf-8"?>\n<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>\n<KeyRateXMLResponse xmlns="http://web.cbr.ru/"><KeyRateXMLResult><KeyRate xmlns="">\n<KR><DT>2026-06-10T00:00:00+03:00</DT><Rate>14.50</Rate></KR>\n<KR><DT>2026-06-11T00:00:00+03:00</DT><Rate>14.50</Rate></KR>\n</KeyRate></KeyRateXMLResult></KeyRateXMLResponse>\n</soap:Body></soap:Envelope>`), { rate: 14.5, recordDate: "2026-06-11" }],
+    ["CBR XML enforces RUB sanity band", () => parseCbrKeyRateXml("<KeyRate><KR><DT>2026-06-11T00:00:00+03:00</DT><Rate>125.00</Rate></KR></KeyRate>"), null],
+    ["CBRT EVDS TLREF above 20% cap", () => parseCbrtEvdsSeries(CBRT_TLREF_JSON_SNIPPET), { rate: 40, recordDate: "2026-06-24" }],
+    ["CBRT EVDS skips ND trailing", () => parseCbrtEvdsSeries(tlref(["06-05-2026", "39.99"], ["06-08-2026", "ND"])), { rate: 39.99, recordDate: "2026-06-05" }],
+    ["CBRT EVDS enforces TRY sanity band", () => parseCbrtEvdsSeries(tlref(["06-08-2026", "125.00"])), null],
+    ["CBRT EVDS selects newest regardless of order", () => parseCbrtEvdsSeries(tlref(["06-08-2026", "40.00"], ["06-05-2026", "39.99"])), { rate: 40, recordDate: "2026-06-08" }],
+  ] as const)("parses %s", (_, parse, expected) => {
+    expect(parse()).toEqual(expected);
   });
 
-  it("returns null for malformed JSON", () => {
-    expect(parseNyFedEffrJson("not json")).toBeNull();
-  });
-});
-
-describe("parseFredLatest", () => {
-  freezeClock();
-  const fred = (csv: string) => parseFredLatest(csv, 5);
-
-  it("extracts the latest valid DGS3MO observation inside the observation window", () => {
-    expect(fred("DATE,DGS3MO\n2026-06-23,3.72\n2026-06-24,3.71\n"))
-      .toEqual({ recordDate: "2026-06-24", rate: 3.71 });
+  describe("parseFredLatest", () => {
+    freezeClock();
+    it.each([
+      ["latest valid DGS3MO inside window", "DATE,DGS3MO\n2026-06-23,3.72\n2026-06-24,3.71\n", { recordDate: "2026-06-24", rate: 3.71 }],
+      ["skips missing row and rejects stale usable observation", "DATE,DFF\n2026-03-02,4.33\n2026-06-25,.\n", null],
+      ["skips missing row and accepts fresh usable observation", "DATE,DFF\n2026-06-24,4.33\n2026-06-25,.\n", { recordDate: "2026-06-24", rate: 4.33 }],
+    ] as const)("%s", (_, csv, expected) => {
+      expect(parseFredLatest(csv, 5)).toEqual(expected);
+    });
   });
 
-  it("skips missing-value rows but still guards the latest usable observation", () => {
-    expect(fred("DATE,DFF\n2026-03-02,4.33\n2026-06-25,.\n")).toBeNull();
-    expect(fred("DATE,DFF\n2026-06-24,4.33\n2026-06-25,.\n"))
-      .toEqual({ recordDate: "2026-06-24", rate: 4.33 });
-  });
-});
-
-describe("parseBoeSoniaCompoundedIndexCsv", () => {
   it.each([
     ["annualizes the trailing 90-day rate from the SONIA Compounded Index", BOE_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET, "2026-06-24", 4.05556, 5],
     ["accepts two-digit years from legacy IADB exports", "DATE,IUDZOS2\n01 Jan 26,100\n01 Apr 26,101\n", "2026-04-01", 4.05556, 5],
     ["selects the latest start on or before the cutoff from unsorted candidates", "DATE,IUDZOS2\n01 Apr 2026,101\n30 Dec 2025,99\n02 Jan 2026,100.5\n01 Jan 2026,100\n", "2026-04-01", 4.0555555556, 8],
     ["annualizes a missing-date gap using 92 elapsed days", "DATE,IUDZOS2\n30 Dec 2025,100\n01 Apr 2026,101\n", "2026-04-01", 3.9673913043, 8],
-  ] as const)("%s", (_, csv, date, rate, precision) => {
+    ["returns null without an observation at least 90 days old", "DATE,IUDZOS2\n02 Jan 2026,100\n01 Apr 2026,101\n", null, null, null],
+    ["ignores invalid and nonpositive trailing index rows", "DATE,IUDZOS2\n01 Jan 2026,100\n01 Apr 2026,101\n02 Apr 2026,ND\n03 Apr 2026,0\n04 Apr 2026,-1\n", "2026-04-01", 4.0555555556, 8],
+  ] as const)("parseBoeSoniaCompoundedIndexCsv: %s", (_, csv, date, rate, precision) => {
     const result = parseBoeSoniaCompoundedIndexCsv(csv);
-    expect(result?.recordDate).toBe(date);
-    expect(result?.rate).toBeCloseTo(rate, precision);
-  });
-
-  it("returns null without an observation at least 90 days old", () => {
-    expect(parseBoeSoniaCompoundedIndexCsv("DATE,IUDZOS2\n02 Jan 2026,100\n01 Apr 2026,101\n")).toBeNull();
-  });
-
-  it("ignores invalid and nonpositive trailing index rows", () => {
-    const result = parseBoeSoniaCompoundedIndexCsv(
-      "DATE,IUDZOS2\n01 Jan 2026,100\n01 Apr 2026,101\n02 Apr 2026,ND\n03 Apr 2026,0\n04 Apr 2026,-1\n",
-    );
-    expect(result?.recordDate).toBe("2026-04-01");
-    expect(result?.rate).toBeCloseTo(4.0555555556, 8);
-  });
-});
-
-describe("parseBojCallRateJson", () => {
-  it("extracts the latest Bank of Japan call-rate observation", () => {
-    const payload = JSON.stringify({
-      RESULTSET: [{
-        SERIES_CODE: "STRDCLUCON",
-        VALUES: {
-          SURVEY_DATES: [20260601, 20260602, 20260603],
-          VALUES: [0.726, 0.727, 0.728],
-        },
-      }],
-    });
-    expect(parseBojCallRateJson(payload)).toEqual({
-      rate: 0.728,
-      recordDate: "2026-06-03",
-    });
-  });
-
-  it("returns null for malformed JSON", () => {
-    expect(parseBojCallRateJson("not json")).toBeNull();
-  });
-});
-
-describe("parseRbaF1MoneyMarketCsv", () => {
-  it.each([
-    ["extracts the latest RBA cash-rate target observation", "03-Jun-2026,4.35,,4.35\n04-Jun-2026,4.35,,4.36\n05-Jun-2026,,,,", 4.35, "rba-cash-rate-target"],
-    ["falls back to the interbank overnight column when the target column is blank", "04-Jun-2026,,,4.36", 4.36, "rba-interbank-overnight"],
-  ] as const)("%s", (_, rows, rate, source) => {
-    const payload = "Title,Cash Rate Target,Change in the Cash Rate Target,Interbank Overnight Cash Rate\n" + rows;
-    expect(parseRbaF1MoneyMarketCsv(payload)).toEqual({ rate, recordDate: "2026-06-04", source });
-  });
-
-  it("uses the interbank series when the target is invalid and rejects two invalid series", () => {
-    expect(parseRbaF1MoneyMarketCsv("04-Jun-2026,NaN,,4.36")).toEqual({
-      rate: 4.36,
-      recordDate: "2026-06-04",
-      source: "rba-interbank-overnight",
-    });
-    expect(parseRbaF1MoneyMarketCsv("04-Jun-2026,,,,")).toBeNull();
-    expect(parseRbaF1MoneyMarketCsv("04-Jun-2026,NaN,,NaN")).toBeNull();
-  });
-});
-
-describe("parseTreasuryYieldXml", () => {
-  it("extracts the latest BC_3MONTH rate and date", () => {
-    const result = parseTreasuryYieldXml(TREASURY_XML_SNIPPET);
-    expect(result).toEqual({ recordDate: "2026-06-24", rate: 3.72 });
-  });
-
-  it("returns null for empty or non-XML input", () => {
-    expect(parseTreasuryYieldXml("")).toBeNull();
-    expect(parseTreasuryYieldXml("not xml at all")).toBeNull();
-  });
-
-  it("returns null when BC_3MONTH is missing", () => {
-    const xml = `<G_NEW_DATE><NEW_DATE>03-13-2026</NEW_DATE></G_NEW_DATE>`;
-    expect(parseTreasuryYieldXml(xml)).toBeNull();
-  });
-
-  it("skips entries with invalid rates", () => {
-    const xml = `<G_NEW_DATE><BC_3MONTH>NaN</BC_3MONTH><NEW_DATE>03-12-2026</NEW_DATE></G_NEW_DATE>
-<G_NEW_DATE><BC_3MONTH>3.65</BC_3MONTH><NEW_DATE>03-13-2026</NEW_DATE></G_NEW_DATE>`;
-    const result = parseTreasuryYieldXml(xml);
-    expect(result).toEqual({ recordDate: "2026-03-13", rate: 3.65 });
-  });
-});
-
-describe("parseSixSar3mcCsv", () => {
-  it("extracts the latest delayed public SAR3MC print", () => {
-    expect(parseSixSar3mcCsv(SIX_SAR3MC_CSV_SNIPPET)).toEqual({
-      rate: -0.0539,
-      recordDate: "2026-03-25",
-    });
+    if (date === null) expect(result).toBeNull();
+    else {
+      expect(result?.recordDate).toBe(date);
+      expect(result?.rate).toBeCloseTo(rate!, precision!);
+    }
   });
 
   it("fetches delayed SAR3MC directly without guest OAuth or Authorization header", async () => {
@@ -1835,110 +1563,36 @@ describe("parseSixSar3mcCsv", () => {
     expect(new Headers(init?.headers).get("Authorization")).toBeNull();
     expect(diag).toEqual([expect.objectContaining({ status: 200, parsed: true, recordDate: "2026-03-25", failure: null })]);
   });
-});
 
-describe("parseBanxicoSeries", () => {
-  it.each([
-    ["extracts the most recent CETES observation", "10.45", 10.45, "2026-03-26"],
-    ["skips invalid trailing rows and returns the latest valid observation", "N/E", 10.43, "2026-03-25"],
-  ] as const)("%s", (_, dato, rate, recordDate) => {
-    const datos = [{ fecha: "25/03/2026", dato: "10.43" }, { fecha: "26/03/2026", dato }];
-    expect(parseBanxicoSeries(JSON.stringify({ bmx: { series: [{ datos }] } }))).toEqual({ rate, recordDate });
-  });
-
-  it("returns null on malformed JSON", () => {
-    expect(parseBanxicoSeries("not json")).toBeNull();
-  });
-});
-
-
-describe("BCB SELIC parsers", () => {
-  const sgs = (...rows: Array<[unknown, string]>) => JSON.stringify(rows.map(([data, valor]) => ({ data, valor })));
-  it.each([
-    [sgs(["18/06/2026", "0.050747"]), "2026-06-18"],
-    [sgs(["17/06/2026", "0.050747"], ["18/06/2026", "12.75"]), "2026-06-17"],
-    [sgs(["17/06/2026", "0.050747"], ["18/06/2026", "-200.05"]), "2026-06-17"],
-  ])("annualizes the latest valid daily SGS11 row, skipping implausible or negative rows (%#)", (payload, recordDate) => {
-    expect(parseBcbSelicSeries(payload)).toEqual({ rate: 13.638253562615565, recordDate });
-  });
-
-  it("keeps SGS1178 annual percent units and does not compound a second time", () => {
-    expect(parseBcbSelicAnnualizedSeries(JSON.stringify(bcbFixtures.annualized))).toEqual({
-      recordDate: "2026-06-24", rate: 13.65,
+  describe("BCB SELIC parsers", () => {
+    const sgs = (...rows: Array<[unknown, string]>) => JSON.stringify(rows.map(([data, valor]) => ({ data, valor })));
+    it.each([
+      [sgs(["18/06/2026", "0.050747"]), "2026-06-18"],
+      [sgs(["17/06/2026", "0.050747"], ["18/06/2026", "12.75"]), "2026-06-17"],
+      [sgs(["17/06/2026", "0.050747"], ["18/06/2026", "-200.05"]), "2026-06-17"],
+    ])("annualizes the latest valid daily SGS11 row, skipping implausible or negative rows (%#)", (payload, recordDate) => {
+      expect(parseBcbSelicSeries(payload)).toEqual({ rate: 13.638253562615565, recordDate });
     });
-    expect(parseBcbSelicSeries(JSON.stringify(bcbFixtures.daily))?.rate).toBeCloseTo(13.638253562615565, 12);
-    expect(parseBcbSelicAnnualizedSeries('[{"data":"24/06/2026","valor":"13,65"}]')?.rate).toBe(13.65);
-  });
 
-  it.each(["0", "-1", "20.01", "13.65garbage", "13.65%", "1e1", "1,234.56", "", ".13", "13.", ",13", "13,", "13..65", "13,,65"])(
-    "rejects placeholders, out-of-bounds rates and ambiguous units: %s", value => {
-      expect(parseBcbSelicAnnualizedSeries(sgs(["24/06/2026", value]))).toBeNull();
-    },
-  );
-
-  it.each([
-    sgs(["18/06/2026", "0.00"]), sgs(["18/06/2026", "-200.05"]), sgs(["24/06/2026", `${"1".repeat(16 * 1024)}x`]),
-    JSON.stringify(bcbFixtures.errorEnvelope), bcbFixtures.html, "not json", "[]",
-    "<html><title>Bad request!</title><body>Your request was rejected.</body></html>",
-    ...["31/02/2026", "29/02/2026", "32/06/2026", "24/13/2026", "2026-06-24", "", null].map(data => sgs([data, "0.050747"])),
-  ])("fails closed with either source-unit parser for placeholders, error bodies and bad dates (%#)", body => {
-    expect([parseBcbSelicSeries(body), parseBcbSelicAnnualizedSeries(body)]).toEqual([null, null]);
-  });
-});
-
-describe("parseBocValetSeries", () => {
-  it.each([
-    ["extracts the most recent V39078 observation", "4.74", 4.74, "2026-03-26"],
-    ["skips invalid trailing rows and returns the latest valid observation", null, 4.75, "2026-03-25"],
-  ] as const)("%s", (_, v, rate, recordDate) => {
-    const observations = [{ d: "2026-03-25", V39078: { v: "4.75" } }, { d: "2026-03-26", V39078: { v } }];
-    expect(parseBocValetSeries(JSON.stringify({ observations }), "V39078")).toEqual({ rate, recordDate });
-  });
-
-  it("returns null when the series code is missing", () => {
-    const payload = JSON.stringify({ observations: [{ d: "2026-03-26" }] });
-    expect(parseBocValetSeries(payload, "V39078")).toBeNull();
-  });
-});
-
-describe("parseCbrKeyRateXml", () => {
-  it("extracts the newest CBR key-rate observation from the SOAP response", () => {
-    const payload = `<?xml version="1.0" encoding="utf-8"?>
-<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>
-<KeyRateXMLResponse xmlns="http://web.cbr.ru/"><KeyRateXMLResult><KeyRate xmlns="">
-<KR><DT>2026-06-10T00:00:00+03:00</DT><Rate>14.50</Rate></KR>
-<KR><DT>2026-06-11T00:00:00+03:00</DT><Rate>14.50</Rate></KR>
-</KeyRate></KeyRateXMLResult></KeyRateXMLResponse>
-</soap:Body></soap:Envelope>`;
-
-    expect(parseCbrKeyRateXml(payload)).toEqual({
-      rate: 14.5,
-      recordDate: "2026-06-11",
+    it("keeps SGS1178 annual percent units and does not compound a second time", () => {
+      expect(parseBcbSelicAnnualizedSeries(JSON.stringify(bcbFixtures.annualized))).toEqual({ recordDate: "2026-06-24", rate: 13.65 });
+      expect(parseBcbSelicSeries(JSON.stringify(bcbFixtures.daily))?.rate).toBeCloseTo(13.638253562615565, 12);
+      expect(parseBcbSelicAnnualizedSeries('[{"data":"24/06/2026","valor":"13,65"}]')?.rate).toBe(13.65);
     });
-  });
 
-  it("skips invalid rows and enforces the RUB-specific sanity band", () => {
-    const payload = `<KeyRate><KR><DT>2026-06-11T00:00:00+03:00</DT><Rate>125.00</Rate></KR></KeyRate>`;
-    expect(parseCbrKeyRateXml(payload)).toBeNull();
-  });
-});
+    it.each(["0", "-1", "20.01", "13.65garbage", "13.65%", "1e1", "1,234.56", "", ".13", "13.", ",13", "13,", "13..65", "13,,65"])(
+      "rejects placeholders, out-of-bounds rates and ambiguous units: %s", value => {
+        expect(parseBcbSelicAnnualizedSeries(sgs(["24/06/2026", value]))).toBeNull();
+      },
+    );
 
-describe("parseCbrtEvdsSeries", () => {
-  it("extracts the latest BIST TLREF observation above the standard 20% cap", () => {
-    expect(parseCbrtEvdsSeries(CBRT_TLREF_JSON_SNIPPET)).toEqual({
-      rate: 40,
-      recordDate: "2026-06-24",
+    it.each([
+      sgs(["18/06/2026", "0.00"]), sgs(["18/06/2026", "-200.05"]), sgs(["24/06/2026", `${"1".repeat(16 * 1024)}x`]),
+      JSON.stringify(bcbFixtures.errorEnvelope), bcbFixtures.html, "not json", "[]",
+      "<html><title>Bad request!</title><body>Your request was rejected.</body></html>",
+      ...["31/02/2026", "29/02/2026", "32/06/2026", "24/13/2026", "2026-06-24", "", null].map(data => sgs([data, "0.050747"])),
+    ])("fails closed with either source-unit parser for placeholders, error bodies and bad dates (%#)", body => {
+      expect([parseBcbSelicSeries(body), parseBcbSelicAnnualizedSeries(body)]).toEqual([null, null]);
     });
-  });
-
-  it.each([
-    ["skips invalid trailing rows and returns the latest valid TLREF observation", [["06-05-2026", "39.99"], ["06-08-2026", "ND"]], { rate: 39.99, recordDate: "2026-06-05" }],
-    ["returns null when the TRY observation exceeds the TRY-specific sanity band", [["06-08-2026", "125.00"]], null],
-    ["selects the newest valid TLREF observation regardless of response order", [["06-08-2026", "40.00"], ["06-05-2026", "39.99"]], { rate: 40, recordDate: "2026-06-08" }],
-  ] as const)("%s", (_, rows, expected) => {
-    const items = rows.map(([Tarih, TP_BISTTLREF_ORAN]) => ({ Tarih, TP_BISTTLREF_ORAN }));
-    const result = parseCbrtEvdsSeries(JSON.stringify({ items }));
-    if (expected === null) expect(result).toBeNull();
-    else expect(result).toEqual(expected);
   });
 });

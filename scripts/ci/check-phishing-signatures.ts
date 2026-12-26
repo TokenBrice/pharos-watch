@@ -64,7 +64,16 @@ const INLINE_SIGNATURES: Signature[] = [
   },
 ];
 
-/** Extract the textual content of every inline <script>...</script> block. */
+const INLINE_AND_CHUNK_SIGNATURES: Signature[] = [
+  ...INLINE_SIGNATURES,
+  ...CHUNK_SIGNATURES.filter((sig) => sig !== TOKEN_GLOBAL),
+];
+
+const INLINE_SUITE_JS_ASSETS = new Set(["data-bootstrap.js"]);
+
+function isInlineSuiteJsAsset(relativePath: string): boolean {
+  return relativePath.startsWith("_next/static/inline/") || INLINE_SUITE_JS_ASSETS.has(relativePath);
+}
 function hasSrcAttribute(openTag: string): boolean {
   let index = "<script".length;
   while (index < openTag.length) {
@@ -147,11 +156,16 @@ interface PhishingFinding {
 
 function scanFile(file: string): PhishingFinding[] {
   const content = fs.readFileSync(file, "utf8");
+  const rel = relPath(file);
   const chunk = file.endsWith(".js");
   const scripts = chunk ? [content] : extractInlineScripts(content);
-  const signatures = chunk ? CHUNK_SIGNATURES : INLINE_SIGNATURES;
+  const signatures = !chunk
+    ? INLINE_SIGNATURES
+    : isInlineSuiteJsAsset(rel)
+      ? INLINE_AND_CHUNK_SIGNATURES
+      : CHUNK_SIGNATURES;
   const findings: PhishingFinding[] = [];
-  const allowed = ALLOWLIST.get(relPath(file)) ?? new Set();
+  const allowed = ALLOWLIST.get(rel) ?? new Set();
   for (const [scriptIndex, script] of scripts.entries()) {
     for (const sig of signatures) {
       if (!sig.test(script)) continue;

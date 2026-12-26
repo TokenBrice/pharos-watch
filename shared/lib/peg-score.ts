@@ -1,5 +1,5 @@
 import type { DepegEvent } from "../types/peg";
-import { activePegPeakBps, depegObservedIntervals, isScoredPegEvent, lastTrustedPegPeakBps, legacyPegEventStart, legacyPegOnsetPeakBps, mergeDepegSeconds, mergeUnknownDepegSeconds, scheduledPegClosures, worstDeviation } from "./peg-utils";
+import { activePegPeakBps, depegObservedIntervals, isScoredPegEvent, lastTrustedPegPeakBps, legacyPegEventStart, legacyPegOnsetPeakBps, mergeDepegSeconds, mergeUnknownDepegSeconds, scheduledPegClosures, worstDeviation, type LiveBlindOpenContext } from "./peg-utils";
 import { getReferenceMarket, isReferenceDeviationHeld, isReferenceMarketClosed } from "./reference-market-hours";
 import { getPegTaxonomyByType } from "./peg-taxonomy";
 import { DAY_SECONDS } from "./time-constants";
@@ -109,8 +109,9 @@ export const NULL_PEG_SCORE_RESULT: PegScoreResult = {
 };
 
 
-export function isLowConfidencePegPeak({ provenance, peakConfidenceTier = provenance?.confidenceTier }: DepegEvent): boolean {
-  return peakConfidenceTier === "low";
+export function isLowConfidencePegPeak({ provenance, peakConfidenceTier = provenance?.confidenceTier, confirmationSources }: DepegEvent): boolean {
+  if (peakConfidenceTier != null) return peakConfidenceTier === "low";
+  return confirmationSources?.split("+").includes("sustained-single-source") ?? false;
 }
 
 function eventSeverityWeight(event: DepegEvent): number {
@@ -126,17 +127,20 @@ export function computeRecentPegStats(
   trackingStartSec: number | null,
   nowSec: number,
   pegCurrency?: string,
+  liveDeviationBps?: number | null,
 ): RecentPegStats | null {
   if (trackingStartSec == null || trackingStartSec >= nowSec) return null;
 
   const nominalStartSec = nowSec - RECENT_PEG_WINDOW_DAYS * DAY_SECONDS;
   const observedStartSec = Math.max(trackingStartSec, nominalStartSec);
   const observedSpanSec = Math.max(nowSec - observedStartSec, 1);
-  const { coverageEvents, eligibleEvents, closures } = getPegIncidentCoverage(events, observedStartSec, nowSec, pegCurrency, "recent");
+  const liveContext: LiveBlindOpenContext | undefined =
+    liveDeviationBps != null ? { liveDeviationBps, nowSec, pegCurrency } : undefined;
+  const { coverageEvents, eligibleEvents, closures } = getPegIncidentCoverage(events, observedStartSec, nowSec, pegCurrency, "recent", liveContext);
   const coveredEvents = coverageEvents.filter(isScoredPegEvent);
   const recentEvents = eligibleEvents.filter(isScoredPegEvent);
-  const depegSec = mergeDepegSeconds(recentEvents, observedStartSec, nowSec, closures);
-  const unknownSec = mergeUnknownDepegSeconds(coveredEvents, observedStartSec, nowSec, closures);
+  const depegSec = mergeDepegSeconds(recentEvents, observedStartSec, nowSec, closures, liveContext);
+  const unknownSec = mergeUnknownDepegSeconds(coveredEvents, observedStartSec, nowSec, closures, liveContext);
   const knownSpanSec = Math.max(0, observedSpanSec - unknownSec);
 
   return {
@@ -151,7 +155,7 @@ export function computeRecentPegStats(
 }
 
 function countsPegIncident(
-  event: DepegEvent, from: number, now: number, currency: string | undefined, closures: Array<[number, number]>, scope: "history" | "recent",
+  event: DepegEvent, from: number, now: number, currency: string | undefined, closures: Array<[number, number]>, scope: "history" | "recent", liveContext?: LiveBlindOpenContext,
 ): boolean {
   const market = getReferenceMarket(currency);
   const startBound = scope === "history" && event.endedAt === null ? event.startedAt : from;
@@ -162,7 +166,7 @@ function countsPegIncident(
     if (scope === "history" && market === null) return true;
     if (event.startedAt >= startBound && !isReferenceDeviationHeld(currency, event.startedAt, onsetPeak)) return true;
   }
-  return depegObservedIntervals(event, closures).some(([start, end]) => {
+  return depegObservedIntervals(event, closures, liveContext).some(([start, end]) => {
     if (start === end) {
       return start >= startBound && start <= now && !isReferenceMarketClosed(market, start);
     }
@@ -174,7 +178,7 @@ function countsPegIncident(
 
 /** Shared census for scoring, exact provenance and active Safety cap witnesses. */
 export function getPegIncidentCoverage<T extends DepegEvent>(
-  events: T[], from: number, now: number, pegCurrency?: string, scope: "history" | "recent" = "history",
+  events: T[], from: number, now: number, pegCurrency?: string, scope: "history" | "recent" = "history", liveContext?: LiveBlindOpenContext,
 ) {
   const currency = pegCurrency ?? getPegTaxonomyByType(events[0]?.pegType)?.currency;
   const market = getReferenceMarket(currency);
@@ -183,7 +187,7 @@ export function getPegIncidentCoverage<T extends DepegEvent>(
   const closureStart = scope === "recent" ? from : coverageEvents.reduce((start, event) =>
     event.endedAt === null ? Math.min(start, event.startedAt) : start, from);
   const closures = scheduledPegClosures(market, closureStart, now);
-  const eligibleEvents = coverageEvents.filter((event) => countsPegIncident(event, from, now, currency, closures, scope));
+  const eligibleEvents = coverageEvents.filter((event) => countsPegIncident(event, from, now, currency, closures, scope, liveContext));
   return { market, closures, coverageEvents, eligibleEvents };
 }
 
@@ -218,6 +222,7 @@ function computePegScoreCore(
   premiumWeight: number,
   pegCurrency?: string,
   keepOpenPenalty = false,
+  liveDeviationBps?: number | null,
 ): PegScoreCoreResult {
   // Determine tracking window start
   // Only compute earliestEvent when trackingStartSec is absent (all production callers supply it).
@@ -235,23 +240,25 @@ function computePegScoreCore(
   // census still reports what was observed up to the clock.
   const spanSec = Math.max(now - startSec, 0);
   const spanDays = spanSec / DAY_SECONDS;
-  const { coverageEvents, eligibleEvents, market, closures } = getPegIncidentCoverage(events, startSec, now, pegCurrency);
+  const liveContext: LiveBlindOpenContext | undefined =
+    liveDeviationBps != null ? { liveDeviationBps, nowSec: now, pegCurrency } : undefined;
+  const { coverageEvents, eligibleEvents, market, closures } = getPegIncidentCoverage(events, startSec, now, pegCurrency, "history", liveContext);
   const auditEvents = coverageEvents.filter(isScoredPegEvent);
   const scoringEvents = eligibleEvents.filter(isScoredPegEvent);
   const excludedEventCount = eligibleEvents.length - scoringEvents.length;
   const lowConfidenceEventCount = scoringEvents.filter(isLowConfidencePegPeak).length;
   const qualityAdjusted = excludedEventCount > 0 || lowConfidenceEventCount > 0;
 
-  const unknownCoverageSeconds = mergeUnknownDepegSeconds(auditEvents, startSec, now, closures);
+  const unknownCoverageSeconds = mergeUnknownDepegSeconds(auditEvents, startSec, now, closures, liveContext);
   const knownSpanSec = Math.max(0, spanSec - unknownCoverageSeconds);
   const insufficientData = knownSpanSec < 7 * DAY_SECONDS;
   // --- Time score (pegPct) ---
   // Discounts are below-peg peaks; premiums are above-peg peaks, by sign.
   // Below-peg time is merged first so overlaps are attributed to discounts.
   const belowPegEvents = scoringEvents.filter((e) => e.peakDeviationBps <= 0);
-  const totalDepegSec = mergeDepegSeconds(scoringEvents, startSec, now, closures);
+  const totalDepegSec = mergeDepegSeconds(scoringEvents, startSec, now, closures, liveContext);
   // Anything not provably a premium (including a non-finite peak) keeps full weight.
-  const belowPegSec = mergeDepegSeconds(scoringEvents.filter((e) => !isPremiumDepegEvent(e)), startSec, now, closures);
+  const belowPegSec = mergeDepegSeconds(scoringEvents.filter((e) => !isPremiumDepegEvent(e)), startSec, now, closures, liveContext);
   const abovePegSec = totalDepegSec - belowPegSec;
   // A premium second counts `premiumWeight` seconds in the Safety peg input.
   // Weight 1 keeps the merged total itself rather than a `below + (total - below)`
@@ -274,14 +281,14 @@ function computePegScoreCore(
   for (const e of scoringEvents) {
     const rawBps = Math.abs(e.peakDeviationBps);
     const peakBps = Number.isFinite(rawBps) ? rawBps : 0;
-    const intervals = depegObservedIntervals(e, closures).filter(([start, end]) => start <= now && end >= startSec);
+    const intervals = depegObservedIntervals(e, closures, liveContext).filter(([start, end]) => start <= now && end >= startSec);
     const onset = market !== null || e.admittedCoverage !== undefined ? intervals[0]?.[0] ?? legacyPegEventStart(e) : e.startedAt;
     const observedStartSec = Math.max(onset ?? e.startedAt, startSec);
     for (const [, end] of intervals) lastAffectedAtSec = Math.max(lastAffectedAtSec ?? 0, Math.min(end, now));
     if (intervals.length === 0 && e.endedAt !== null) {
       lastUncertainAffectedAtSec = Math.max(lastUncertainAffectedAtSec ?? 0, e.endedAt);
     }
-    const durationDays = Math.min(mergeDepegSeconds([e], startSec, now, closures) / DAY_SECONDS, 90);
+    const durationDays = Math.min(mergeDepegSeconds([e], startSec, now, closures, liveContext) / DAY_SECONDS, 90);
     const yearsAgo = (now - observedStartSec) / (365.25 * DAY_SECONDS);
     const recencyWeight = 1 / (1 + yearsAgo);
 
@@ -324,7 +331,7 @@ function computePegScoreCore(
   let activeDepegPenalty = 0;
   let penaltyKeptSinceSec: number | null = null;
   for (const e of scoringEvents) {
-    const trustedPeak = activePegPeakBps(e, now, market);
+    const trustedPeak = activePegPeakBps(e, now, market, liveContext);
     const peak = trustedPeak ?? (keepOpenPenalty ? lastTrustedPegPeakBps(e, now, market) : null);
     if (peak !== null) {
       // Scale: floor 5 below 250 bps, 2500+ bps = 50 penalty (hard cap).
@@ -389,11 +396,12 @@ export function computePremiumWeightedPegScore(
   nowSec: number,
   premiumWeight: number,
   pegCurrency?: string,
+  liveDeviationBps?: number | null,
 ): number | null {
   if (!Number.isFinite(premiumWeight) || premiumWeight < 0 || premiumWeight > 1) {
     throw new RangeError(`premiumWeight must be finite and within [0, 1]; received ${premiumWeight}`);
   }
-  return computePegScoreCore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency).premiumWeightedPegScore;
+  return computePegScoreCore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency, false, liveDeviationBps).premiumWeightedPegScore;
 }
 
 /** When a coin without a price was last priced. The dates of an event were priced too, also where the cached price carries an earlier source clock. */
@@ -414,17 +422,26 @@ export function computeKeptPenaltyPegScore(
   nowSec: number,
   premiumWeight: number,
   pegCurrency?: string,
-  lastPriced?: { sec: number; events: DepegEvent[]; trackingStartSec: number | null },
+  lastPriced?: { sec: number; events: DepegEvent[]; trackingStartSec: number | null; liveDeviationBps?: number | null },
+  liveDeviationBps?: number | null,
 ): { pegScore: number; sinceSec: number } | null {
   const unpriced = lastPriced?.events.some(isScoredPegEvent) ? lastPriced : null;
   if (!unpriced && !events.some((event) => event.endedAt === null)) return null;
-  const kept = computePegScoreCore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency, true);
+  const kept = computePegScoreCore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency, true, liveDeviationBps);
   if (unpriced && kept.premiumWeightedPegScore !== null) {
-    const pegScore = computePegScoreCore(unpriced.events, unpriced.trackingStartSec, unpriced.sec, premiumWeight, pegCurrency, true).premiumWeightedPegScore;
+    const pegScore = computePegScoreCore(
+      unpriced.events,
+      unpriced.trackingStartSec,
+      unpriced.sec,
+      premiumWeight,
+      pegCurrency,
+      true,
+      unpriced.liveDeviationBps,
+    ).premiumWeightedPegScore;
     if (pegScore !== null && pegScore <= kept.premiumWeightedPegScore) return { pegScore, sinceSec: kept.penaltyKeptSinceSec ?? unpriced.sec };
   }
   if (kept.penaltyKeptSinceSec === null || kept.premiumWeightedPegScore === null ||
-      kept.premiumWeightedPegScore === computePremiumWeightedPegScore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency)) return null;
+      kept.premiumWeightedPegScore === computePremiumWeightedPegScore(events, trackingStartSec, nowSec, premiumWeight, pegCurrency, liveDeviationBps)) return null;
   return { pegScore: kept.premiumWeightedPegScore, sinceSec: kept.penaltyKeptSinceSec };
 }
 
@@ -441,6 +458,7 @@ export function computePegScore(
   trackingStartSec: number | null,
   nowSec?: number,
   pegCurrency?: string,
+  liveDeviationBps?: number | null,
 ): PegScoreResult {
-  return computePegScoreCore(events, trackingStartSec, nowSec ?? Math.floor(Date.now() / 1000), 1, pegCurrency).result;
+  return computePegScoreCore(events, trackingStartSec, nowSec ?? Math.floor(Date.now() / 1000), 1, pegCurrency, false, liveDeviationBps).result;
 }

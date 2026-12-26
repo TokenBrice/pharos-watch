@@ -11,7 +11,8 @@
         "label": "YO documentation: exact yoUSD contract and underlying assets",
         "url": "https://docs.yo.xyz/protocol/contract-addresses.md"
       }
-    ]
+    ],
+    "reviewedAt": "2026-12-25"
   },
   "genius": {
     "applicability": "non-payment-token",

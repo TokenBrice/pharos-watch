@@ -55,11 +55,12 @@
           "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com"
         }
       ],
-      "notes": "Mechanism reviewed 2026-08-08; ratio measured 2026-12-22. The Parallelizer is a conversion basket, not a debt CDP: users mint/burn at oracle value against whitelisted assets and may redeem at any time for a proportional basket share; there are no borrower debt positions or liquidations. The live transparency page, presented as independently proven by DeBank and Octav, was updated 2026-08-08T17:44:31Z. The ratio is now measured on chain: USD 380,770 of protocol reserves against 373,177 USDp of supply, collateralizationRatio 1.0203. Measured on 2026-12-22 as on-chain balances of the four Parallelizers over summed USDp totalSupply on 23 deployments. This supersedes the 2026-07-27 and 2026-08-08 dashboard measurements while preserving the earlier fixed-block contract and cross-chain supply anchors. Whitelists, exposure targets, adaptive fees, and proportional redemption remain documented and verified enough for adequate collateralization parameters and structural redemption. The insurance fund remains discretionary, DAO/multisig administered, and small in liquid stable assets relative to backing, so backstop is limited. Below-100% redemption penalties and pause/guardian controls support limited shutdown and bad-debt handling. Separate chain contracts are documented, but no verifiable shared-token cross-chain deficit settlement or loss-isolation guarantee is published, so branch isolation remains unavailable. Component-scoped K15 review supersedes only branchIsolation: disabled isolation is a verified adverse finding; all August measurements retain their original provenance.",
+      "notes": "Mechanism reviewed 2026-08-08; ratio measured 2026-12-22. The Parallelizer is a conversion basket, not a debt CDP: users mint/burn at oracle value against whitelisted assets and may redeem at any time for a proportional basket share; there are no borrower debt positions or liquidations. The live transparency page, presented as independently proven by DeBank and Octav, was updated 2026-08-08T17:44:31Z. The ratio is now measured on chain: USD 380,770 of protocol reserves against 373,177 USDp of supply, collateralizationRatio 1.0203. Measured on 2026-12-22 as on-chain balances of the four Parallelizers over summed USDp totalSupply on 23 deployments. This supersedes the 2026-07-27 and 2026-08-08 dashboard measurements while preserving the earlier fixed-block contract and cross-chain supply anchors. Whitelists, exposure targets, adaptive fees, and proportional redemption remain documented and verified enough for adequate collateralization parameters and structural redemption. The insurance fund remains discretionary, DAO/multisig administered, and small in liquid stable assets relative to backing, so backstop is limited. Below-100% redemption penalties and pause/guardian controls support limited shutdown and bad-debt handling. Separate chain contracts are documented, but no verifiable shared-token cross-chain deficit settlement or loss-isolation guarantee is published, so branch isolation remains unavailable. Component-scoped K15 review supersedes only branchIsolation: disabled isolation is a verified adverse finding; all August measurements retain their original provenance. 2026-12-25 re-read across Ethereum block 26709380, HyperEVM block 54868178, Base block 75178039, and Avalanche block 104084349 (2026-12-25T19:13:03Z): four Parallelizer vault balances totaling $380,679.62 over 372,778.50 USDp supply across 23 deployments give collateralizationRatio 1.021195.",
       "metrics": {
-        "collateralizationRatio": 1.0203,
+        "collateralizationRatio": 1.021195,
         "liquidationCapacityRatio": null
       },
+      "metricsMeasuredAt": "2026-12-25",
       "metricApplicability": {
         "collateralizationRatio": {
           "state": "measured"
@@ -71,8 +72,8 @@
         }
       },
       "analogousMetrics": {
-        "backingReservesUsd": 380770,
-        "totalUsdpSupply": 373177
+        "backingReservesUsd": 380679.62,
+        "totalUsdpSupply": 372778.5
       },
       "components": {
         "collateralizationParameters": {
