@@ -58,12 +58,12 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
   },
   "usdxl-last": {
     ...psmSwapBase,
-    reviewedAt: "2026-12-18",
-    capacityModel: { kind: "unquantified" },
+    reviewedAt: "2026-12-25",
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdt-tether"] },
     holderEligibility: "any-holder",
     outputAssets: ["usdt-tether"],
     costModel: documentedVariableFee(
-      "GSM buyAsset charges getBuyFee through the mutable fee strategy; no binding all-in numeric maximum is established. Gas is separate.",
+      "GSM buyAsset charges getBuyFee through the mutable fee strategy (100 bps quoted live via getGhoAmountForBuyAsset at HyperEVM block 54869188); CONFIGURATOR_ROLE EOA 0x096f03ae4c33e9c9c0ec0dcba29645382c38896b can replace the fee strategy and exposure cap with no timelock, so no static fee ceiling is established. Gas is separate.",
       "formula",
     ),
     docs: [
@@ -75,12 +75,11 @@ const RAW_PSM_AND_BASKET_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConf
       sourceRef("HypurrFi agent reference retains contradictory not-enabled text", "https://docs.hypurrfi.com/agents/usdxl", ["route"]),
     ],
     notes: [
-      "At HyperEVM block 54244629 (2026-12-18T16:49:09Z, 0x68a1c5675e695fb7327bc8ec255e5016260d8932dd2a39f062a8d1e740a4c1b2), the proxy implementation, USDXL and USDt0 matched. canSwap was true, frozen and seized were false. getAvailableUnderlying returned 56,927.571252 USDt0 and getGhoAmountForBuyAsset quoted 1,010 USDXL for 1,000 USDt0. This snapshot proves neither a standing limit nor execution after fees and gas.",
+      "Live reserve telemetry (usdxl-facilitators) reads GSM getAvailableLiquidity(), getGhoAmountForBuyAsset(1,000 USDt0), canSwap(), getIsFrozen(), and getIsSeized() in one HyperEVM Multicall3 batch and binds output identity to usdt-tether. At HyperEVM block 54869188 (2026-12-25T19:29:36Z), getAvailableLiquidity() returned 56,927.571252 USDt0 (56.48% of 100,792.96 USDXL supply), getGhoAmountForBuyAsset quoted 100 bps across 1k–56.9k USDt0, canSwap was true, and frozen/seized were false. Missing or stale live telemetry leaves capacity unrated with no static fallback.",
+      "Governance caveats (no timelock): (1) single EOA 0x096f03ae4c33e9c9c0ec0dcba29645382c38896b holds CONFIGURATOR_ROLE and can change the fee strategy (with no on-chain ceiling) and exposure cap at any time with no timelock; (2) 2-of-3 Safe 0xc2b3075fb1ac9f5ecc1e2c07da8bccc43e7083fb holds the GSM default admin role and can move or rescue any token held by the stability module, including the hyUSDT0 receipts backing redemptions, with no timelock (verified at HyperEVM block 54653564).",
       "Sol curation campaign 2026-10-11 (G58EUROT), reviewed 2026-10-11T08:41:59Z. HyperEVM USDXL 0xca79db4b49f608ef54a5cb813fbed3a6387bc645 is redeemed through GSM proxy 0xcb17105f6a7a75d1f1c91317a4621d9aaafe96fd into USDt0 0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb (tracked as usdt-tether). No HyperCore-to-HyperEVM conversion or whole-deployment availability is certified.",
       "Exact implementation 0xdc6ed7834f8693fc2691e1b70ea0ccec557c8f26 exposes inherited permissionless buyAsset(minAmount, receiver): approve USDXL, transferFrom the holder, burn gross USDXL and transfer underlying in the same transaction. notFrozen/notSeized and available liquidity/current exposure constrain execution; a revert is not evidence of whole-asset exhaustion. The separate buyHyAsset output is a lending receipt and is not included in this route.",
-      "Observed 2026-10-11T08:41:02.546Z at block 48242188, hash 0xc62a075168a1e32283bf5179255452cc1d2936d058c3f6cb896859e00c77c96f, timestamp 2026-10-11T08:40:05Z: EIP-1967 implementation, USDXL_TOKEN and UNDERLYING_ASSET match the exact identities; getIsFrozen and getIsSeized return false. These snapshots are not a permanent open-state guarantee or exact-request execution certificate.",
       "The live app advertises Burn USDXL to redeem USDT0, subject to available liquidity. The agent-reference bundle still says direct redemptions are not currently enabled; verified exact implementation, pinned identities and displayed Buy Asset transactions corroborate the current route without inventing its launch date. No supply-full bound, static sampled capacity, zero fee, fee maximum or end-to-end cross-chain settlement bound is authored.",
-      "Admin powers read 2026-12-23 at HyperEVM block 54653564: the 2-of-3 Safe 0xc2b3075fb1ac9f5ecc1e2c07da8bccc43e7083fb holds the GSM default admin role, which can transfer any token the module holds, including the hyUSDT0 receipts that back redemptions, with no timelock. EOA 0x096f03ae4c33e9c9c0ec0dcba29645382c38896b holds CONFIGURATOR_ROLE and can replace the fee strategy and set the exposure cap.",
     ],
   },
   "cusd-cap": {

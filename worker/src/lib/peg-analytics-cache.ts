@@ -8,8 +8,11 @@ import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 import type { PegAnalyticsSnapshot } from "./peg-analytics";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import type { LastAdmittedDeviation } from "@shared/lib/peg-utils";
+import { parseJson } from "./json-parse";
 import {
   decodePegAnalyticsCacheRow,
+  LastAdmittedDeviationsSchema,
   PEG_ANALYTICS_CACHE_KEY,
   PEG_ANALYTICS_CACHE_MAX_AGE_MS,
   type PegAnalyticsCacheLoadResult,
@@ -91,7 +94,7 @@ async function writePegAnalyticsCache(
  */
 export async function publishPegAnalyticsCache(
   db: D1Database,
-  pegAnalytics: Pick<PegAnalyticsSnapshot, "nowSec" | "allEvents" | "pegDataById" | "openIncidents" | "openIncidentCandidates">,
+  pegAnalytics: Pick<PegAnalyticsSnapshot, "nowSec" | "allEvents" | "pegDataById" | "openIncidents" | "openIncidentCandidates" | "lastAdmittedDeviations">,
 ): Promise<boolean> {
   const { today, yesterday } = countPegEventDays(pegAnalytics.allEvents ?? [], pegAnalytics.nowSec);
   try {
@@ -104,6 +107,7 @@ export async function publishPegAnalyticsCache(
       ...(pegAnalytics.openIncidentCandidates !== undefined && Object.keys(pegAnalytics.openIncidentCandidates).length > 0
         ? { openIncidentCandidates: pegAnalytics.openIncidentCandidates }
         : {}),
+      ...(pegAnalytics.lastAdmittedDeviations !== undefined && { lastAdmittedDeviations: pegAnalytics.lastAdmittedDeviations }),
     });
     return result.written;
   } catch (error) {
@@ -113,6 +117,22 @@ export async function publishPegAnalyticsCache(
     );
     return false;
   }
+}
+
+/**
+ * Last admitted deviations of the previous publish, at any age: an outage outlives the cache budget. A failed read
+ * throws, because scoring without them would raise a score. An absent or malformed sidecar holds nothing.
+ */
+export async function loadLastAdmittedDeviations(db: D1Database): Promise<Record<string, LastAdmittedDeviation>> {
+  const row = await runWithOverloadRetry(() => db
+    .prepare(`SELECT /* pharos:peg-analytics:last-admitted-deviations */
+        CASE WHEN json_valid(value) THEN json_extract(value, '$.lastAdmittedDeviations') END AS held FROM cache WHERE key = ?`)
+    .bind(PEG_ANALYTICS_CACHE_KEY)
+    .first<{ held: string | null }>());
+  if (typeof row?.held !== "string") return {};
+  const decoded = parseJson(row.held, "peg-analytics:lastAdmittedDeviations");
+  const parsed = LastAdmittedDeviationsSchema.safeParse(decoded.ok ? decoded.value : null);
+  return parsed.success ? parsed.data : {};
 }
 
 export async function loadPegAnalyticsCache(

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import { MATERIAL_UNKNOWN_EXPOSURE_PCT } from "@shared/types/live-reserve-adapter-policy";
 import type { AdapterFn, AdapterContext } from "./types";
 import {
   buildUnknownExposureWarning,
@@ -9,6 +10,7 @@ import {
   fetchOnchainMulticall3,
   makeOnchainCallers,
   reconcileRowsWithSourceTotal,
+  reserveDegradedWarning,
   reserveInfoWarning,
   SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT,
   unverifiedFreshnessMetadata,
@@ -66,10 +68,31 @@ const RESERVOIR_STABLE_BUCKET_KEYS: readonly ReservoirBucketKey[] = [
   "usdc",
 ];
 
+const RESERVOIR_RUSD_ADDRESS = "0x09d4214c03d01f49544c0448dbe3a27f768f2b34";
+const RESERVOIR_SRUSD_ADDRESS = "0x738d1115b90efa71ae468f1287fc864775e23a31";
+const RESERVOIR_WSRUSD_ADDRESS = "0xd3fd63209fa2d55b07a0f6db36c2f43900be3094";
+const RESERVOIR_SELF_TOKEN_ADDRESSES: ReadonlySet<string> = new Set([
+  RESERVOIR_RUSD_ADDRESS,
+  RESERVOIR_SRUSD_ADDRESS,
+  RESERVOIR_WSRUSD_ADDRESS,
+]);
+
 // Word-boundary regex rules are single-token exclusive; for multi-token
 // labels (e.g. "PYUSD/USDC") the first matching rule wins, so wrappers
-// (USD1/PYUSD/RLUSD/GHO) are listed before USDT/USDC.
+// (USD1/PYUSD/RLUSD/GHO) are listed before USDT/USDC. Self-referential rUSD
+// contracts/labels match before generic buckets so own-liability claims never
+// enter external collateralization.
 const RESERVOIR_BUCKETS: readonly ValueBucketRule<ReservoirBalanceItem, ReservoirBucketKey>[] = [
+  {
+    key: "rusd",
+    name: "Self-referential rUSD positions",
+    risk: "very-high",
+    sourceKey: "reservoir:rusd",
+    selfReferential: true,
+    match: (item) =>
+      (typeof item.address === "string" && RESERVOIR_SELF_TOKEN_ADDRESSES.has(item.address.toLowerCase()))
+      || /\b(?:rusd|srusd|wsrusd)\b/i.test(item.label),
+  },
   {
     key: "usdg",
     name: "USDG deposited in Morpho Gauntlet USDG Premium vault",
@@ -173,13 +196,6 @@ const RESERVOIR_BUCKETS: readonly ValueBucketRule<ReservoirBalanceItem, Reservoi
     match: (item) => /\bUSDC\b/.test(item.label) || /\bSteakhouse Prime Instant\b/i.test(item.label),
   },
   {
-    key: "rusd",
-    name: "rUSD strategy vaults",
-    risk: "medium",
-    sourceKey: "reservoir:rusd",
-    match: (item) => /\bRUSD\b/.test(item.label),
-  },
-  {
     key: "prime-unverified",
     name: "Unverified PRIME credit allocations",
     risk: "high",
@@ -229,10 +245,6 @@ const RESERVOIR_PSM_DOC_URL = "https://docs.reservoir.xyz/protocol-architecture/
 // https://docs.reservoir.xyz/products/savings-srusd-and-wsrusd
 const RESERVOIR_SAVING_MODULE_ADDRESS = "0x5475611dffb8ef4d697ae39df9395513b6e947d7";
 const RESERVOIR_REDEEM_FEE_DENOMINATOR = 1_000_000n;
-
-const RESERVOIR_RUSD_ADDRESS = "0x09d4214c03d01f49544c0448dbe3a27f768f2b34";
-const RESERVOIR_SRUSD_ADDRESS = "0x738d1115b90efa71ae468f1287fc864775e23a31";
-const RESERVOIR_WSRUSD_ADDRESS = "0xd3fd63209fa2d55b07a0f6db36c2f43900be3094";
 const SHARED_PSM_RESOURCE_KEY = `ethereum:reservoir-psm:${RESERVOIR_USDC_PSM_ADDRESS}`;
 const RESERVOIR_PROBE_ABI = parseAbi([
   "function underlying() view returns (address)",
@@ -421,6 +433,7 @@ export interface AdaptReservoirResult {
   sourceTotalGapPct: number;
   stableBucketLiquidityUsd: number;
   immediateRedeemableUsd: number;
+  selfReferentialUsd: number;
   supplyUsd: number | null;
   /** Fatal when the asset rows materially exceed totalAssets; the attempt must not publish. */
   rowsExceedTotalWarning?: LiveReserveWarning;
@@ -437,6 +450,7 @@ export function adaptReservoirReserves(payload: ReservoirReservesResponse): Adap
       sourceTotalGapPct: 0,
       stableBucketLiquidityUsd: 0,
       immediateRedeemableUsd: 0,
+      selfReferentialUsd: 0,
       supplyUsd: null,
     };
   }
@@ -487,6 +501,7 @@ export function adaptReservoirReserves(payload: ReservoirReservesResponse): Adap
     0,
   );
   const usdcBucketUsd = classified.bucketTotals.get("usdc") ?? 0;
+  const selfReferentialUsd = classified.bucketTotals.get("rusd") ?? 0;
   const stableBucketLiquidityUsd = supplyUsd != null ? Math.min(stableBucketUsd, supplyUsd) : stableBucketUsd;
   // Fail closed to the asset actually returned by the modeled terminal route.
   // Other stable buckets may support Reservoir generally, but converting them
@@ -500,6 +515,7 @@ export function adaptReservoirReserves(payload: ReservoirReservesResponse): Adap
     sourceTotalGapPct,
     stableBucketLiquidityUsd,
     immediateRedeemableUsd,
+    selfReferentialUsd,
     supplyUsd,
     ...(rowsExceedTotalWarning ? { rowsExceedTotalWarning } : {}),
   };
@@ -596,15 +612,29 @@ export const fetchReservoirReserves: AdapterFn = async (coin, config, parentSign
       unknownExposurePct: adapted.sourceTotalGapPct,  }),
     );
   }
+  if (adapted.selfReferentialUsd > 0) {
+    const sharePct = Number.isFinite(totalAssetsUsd) && totalAssetsUsd > 0
+      ? (adapted.selfReferentialUsd / totalAssetsUsd) * 100
+      : 0;
+    warnings.push(reserveDegradedWarning(
+      "self-referential-reserve",
+      `Reservoir reserve book reports self-referential rUSD holdings ($${adapted.selfReferentialUsd.toFixed(2)}, ${sharePct.toFixed(2)}% of totalAssets) excluded from external collateralization`,
+    ));
+  }
+  const externalAssetsUsd = Number.isFinite(totalAssetsUsd) && totalAssetsUsd > 0
+    ? Math.max(0, totalAssetsUsd - adapted.selfReferentialUsd)
+    : Number.NaN;
+  const selfReferentialMaterial = Number.isFinite(totalAssetsUsd) && totalAssetsUsd > 0
+    && (adapted.selfReferentialUsd / totalAssetsUsd) * 100 > MATERIAL_UNKNOWN_EXPOSURE_PCT;
   if (
-    Number.isFinite(totalAssetsUsd) &&
+    Number.isFinite(externalAssetsUsd) &&
     Number.isFinite(totalLiabilitiesUsd) &&
     totalAssetsUsd > 0 &&
-    totalLiabilitiesUsd > totalAssetsUsd
+    totalLiabilitiesUsd > externalAssetsUsd
   ) {
     warnings.push({
       code: "reservoir-insolvent",
-      message: `Reservoir total liabilities (${totalLiabilitiesUsd}) exceed total assets (${totalAssetsUsd})`,
+      message: `Reservoir total liabilities (${totalLiabilitiesUsd}) exceed external assets (${externalAssetsUsd})`,
       severity: "warning",
       effect: "degraded",
     });
@@ -642,14 +672,17 @@ export const fetchReservoirReserves: AdapterFn = async (coin, config, parentSign
       ),
       unknownExposurePct: adapted.unknownExposurePct,
       ...(Number.isFinite(totalAssetsUsd) && totalAssetsUsd > 0 ? { totalAssetsUsd } : {}),
+      ...(adapted.selfReferentialUsd > 0 ? { selfReferentialAssetsUsd: adapted.selfReferentialUsd } : {}),
       ...(Number.isFinite(totalLiabilitiesUsd) && totalLiabilitiesUsd > 0 ? { totalLiabilitiesUsd } : {}),
       ...(Number.isFinite(shareholderEquityUsd) ? { shareholderEquityUsd } : {}),
-      ...(Number.isFinite(totalAssetsUsd) &&
-      totalAssetsUsd > 0 &&
-      Number.isFinite(totalLiabilitiesUsd) &&
-      totalLiabilitiesUsd > 0
-        ? { collateralizationRatio: totalAssetsUsd / totalLiabilitiesUsd }
-        : {}),
+      ...(selfReferentialMaterial
+        ? { ratioWithheldReason: "self-referential-claims" as const }
+        : Number.isFinite(externalAssetsUsd) &&
+          totalAssetsUsd > 0 &&
+          Number.isFinite(totalLiabilitiesUsd) &&
+          totalLiabilitiesUsd > 0
+          ? { collateralizationRatio: externalAssetsUsd / totalLiabilitiesUsd }
+          : {}),
       ...(adapted.supplyUsd != null
         ? {
             supplyUsd: adapted.supplyUsd,

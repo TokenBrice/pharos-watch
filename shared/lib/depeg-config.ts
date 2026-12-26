@@ -29,6 +29,30 @@ export const DEPEG_PRIMARY_PRICE_MAX_AGE_SEC = 1800;
 export const DEPEG_EXTREME_MOVE_BPS = 5000;
 
 /**
+ * Duration a fresh upstream-dated confirm-required single-source primary must
+ * stay inside the recovery band before retiring an uncorroborated open event.
+ */
+export const DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC = 24 * 3_600;
+
+/**
+ * Mirror 24-hour sustained single-source onset rule for $1M-$500M coins whose
+ * primary price stays continuously off peg at >=2% USD / >=3% non-USD with no
+ * qualifying $50K+ on-chain DEX pool trading at par.
+ */
+export const DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC = 24 * 3_600;
+export const DEPEG_SUSTAINED_SINGLE_SOURCE_THRESHOLD_BPS = 200;
+export const DEPEG_SUSTAINED_SINGLE_SOURCE_THRESHOLD_BPS_NON_USD = 300;
+export const DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD = 500_000_000;
+export const DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD = 50_000;
+
+/** Returns the 24h sustained single-source onset threshold (bps): 200 USD / 300 non-USD. */
+export function getDepegSustainedSingleSourceThresholdBps(pegType: string | undefined): number {
+  return pegType === "peggedUSD"
+    ? DEPEG_SUSTAINED_SINGLE_SOURCE_THRESHOLD_BPS
+    : DEPEG_SUSTAINED_SINGLE_SOURCE_THRESHOLD_BPS_NON_USD;
+}
+
+/**
  * Named severity vocabulary for absolute depeg deviation (bps).
  *
  * `offPeg` is the USD trigger threshold; `severe` is the 25% band that gates the

@@ -72,7 +72,18 @@
       ],
       "debtSelector": "0x18160ddd",
       "debtContract": "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2",
-      "debtDecimals": 18
+      "debtDecimals": 18,
+      "redemptionCapacity": {
+        "kind": "usdn-imbalance-headroom",
+        "protocolAddress": "0x656cb8c6d154aad29d8771384089be5b5141f01a",
+        "expectedAssetAddress": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+        "assetDecimals": 18,
+        "outputAssetId": "asset:wsteth",
+        "sourceUrls": [
+          "https://docs.smardex.io/ultimate-synthetic-delta-neutral/the-usdn-protocol",
+          "https://raw.githubusercontent.com/SmarDex-Ecosystem/usdn-contracts/main/src/UsdnProtocol/libraries/UsdnProtocolActionsUtilsLibrary.sol"
+        ]
+      }
     }
   },
   "yieldConfig": {

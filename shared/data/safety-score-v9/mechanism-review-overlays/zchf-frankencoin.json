@@ -51,11 +51,12 @@
           "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/main/audits/V2/ChainSecurity_Frankencoin_Frankencoin_v2024.pdf"
         }
       ],
-      "notes": "Mechanism reviewed 2026-08-08; figures remeasured at Ethereum block 26,688,783 (2026-12-22). The API reported global ZCHF supply 31,902,643. Across 70 open positions, price-mapped collateral was CHF 41,865,390 against position debt 30,041,882, giving collateralizationRatio=1.3123 versus global supply and analogous positionDebtCollateralizationRatio=1.3936. Protocol TVL CHF 43,149,077 gives 1.3525 versus supply. eth_call returned Ethereum supply 27,880,552, equity 3,928,488, and minterReserve 7,662,207; equity plus minter reserve equals 36.33% of global supply. Documented position limits and challenge parameters, permissionless auctions, the three-layer reserve/backstop, and per-position isolation remain adequate. There is no global shutdown or unconditional recapitalization for residual bad debt, and holders have only market/soft-peg exits rather than an unconditional at-par reserve redemption, so shutdownAndBadDebt and structuralRedemption remain limited.",
+      "notes": "Mechanism reviewed 2026-08-08; figures remeasured at Ethereum block 26,688,783 (2026-12-22). The API reported global ZCHF supply 31,902,643. Across 70 open positions, price-mapped collateral was CHF 41,865,390 against position debt 30,041,882, giving collateralizationRatio=1.3123 versus global supply and analogous positionDebtCollateralizationRatio=1.3936. Protocol TVL CHF 43,149,077 gives 1.3525 versus supply. eth_call returned Ethereum supply 27,880,552, equity 3,928,488, and minterReserve 7,662,207; equity plus minter reserve equals 36.33% of global supply. Documented position limits and challenge parameters, permissionless auctions, the three-layer reserve/backstop, and per-position isolation remain adequate. There is no global shutdown or unconditional recapitalization for residual bad debt, and holders have only market/soft-peg exits rather than an unconditional at-par reserve redemption, so shutdownAndBadDebt and structuralRedemption remain limited. 2026-12-25 re-read at Ethereum block 26709375 (2026-12-25T19:11:59Z) and Frankencoin APIs: 71 open positions hold CHF 43,725,010.95 ($50,598,510.46) against global ZCHF supply 31,909,651.82 (position minted 30,040,610.21) for collateralizationRatio 1.370275, positionDebtCollateralizationRatio 1.45553, and protocolTvlCollateralizationRatio 1.410541 (equity 3,738,738.07 + minterReserve 7,661,952.34 = 35.73% of global supply).",
       "metrics": {
-        "collateralizationRatio": 1.3123,
+        "collateralizationRatio": 1.370275,
         "liquidationCapacityRatio": null
       },
+      "metricsMeasuredAt": "2026-12-25",
       "metricApplicability": {
         "liquidationCapacityRatio": {
           "state": "not-applicable",
@@ -64,11 +65,11 @@
         }
       },
       "analogousMetrics": {
-        "reservePoolCoverageRatio": 0.3633,
-        "equityCoverageRatio": 0.1231,
-        "minterReserveCoverageRatio": 0.2402,
-        "positionDebtCollateralizationRatio": 1.3936,
-        "protocolTvlCollateralizationRatio": 1.3525
+        "reservePoolCoverageRatio": 0.35728,
+        "equityCoverageRatio": 0.117166,
+        "minterReserveCoverageRatio": 0.240114,
+        "positionDebtCollateralizationRatio": 1.45553,
+        "protocolTvlCollateralizationRatio": 1.410541
       },
       "components": {
         "collateralizationParameters": {

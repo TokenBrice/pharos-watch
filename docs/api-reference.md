@@ -789,7 +789,7 @@ Historical and active depeg incidents with constituent threshold-crossing counts
 
 ```json
 {
-  "currentVersion": "6.62"
+  "currentVersion": "6.63"
 }
 ```
 
@@ -827,7 +827,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 ```json
 {
-  "currentVersion": "6.62"
+  "currentVersion": "6.63"
 }
 ```
 
@@ -1250,8 +1250,8 @@ Freshness threshold: 3600 s.
 
 ```json
 {
-  "currentVersion": "6.62",
-  "methodologyVersion": "6.62"
+  "currentVersion": "6.63",
+  "methodologyVersion": "6.63"
 }
 ```
 

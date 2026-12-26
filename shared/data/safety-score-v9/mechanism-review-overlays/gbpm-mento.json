@@ -27,12 +27,12 @@
           "url": "https://celoscan.io/block/86211112"
         }
       ],
-      "notes": "Component grades reviewed at finalized Celo block 72202985; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/gbpm-mento/2026-07-15-block-72202985.json. The registry enumerated its single configured branch, the ActivePool debt matched the controller, and debt matched supply exactly. At that block protocol-priced USDm collateral over debt gave 2.142757 and Stability Pool deposits over supply gave 0.094585. The branch was live and redeemable at the pinned block. At that block the live manager and a Stability Pool holding 9.5% of supply supported adequate offset capacity and normal structural redemption. Pinned shutdown and urgent-redemption code plus residual redistribution provide a defined bad-debt path, but not unconditional recapitalization, so shutdown and bad-debt handling remains limited. Remeasured 2026-12-24 at Celo block 86211112 (2026-12-24T11:31:10Z) with two RPC operators: debt was 70,493.12 GBPm across two positions, supply was 70,492.86 GBPm and the protocol price was 0.782723722 GBP per USDm. A third position holds 162,830.29 USDm and has no debt, so its collateral protects no GBPm. Without it the collateralizationRatio is 2.4478; with it the branch shows 4.2558. The Stability Pool held 565.07 GBPm, a liquidationCapacityRatio of 0.008016, down from 5,000 GBPm on December 22. The backstop grade was set when the Stability Pool held 9.5% of supply. At Celo block 86216723 it held 567.03 of 70,493.23 GBPm (0.80%), so the backstop is graded weak since 2026-12-24. JPYm, whose pool held 13.9% of supply at the same block, is graded weak too. The other component grades keep their July 15 review.",
+      "notes": "Component grades reviewed at finalized Celo block 72202985; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/gbpm-mento/2026-07-15-block-72202985.json. The registry enumerated its single configured branch, the ActivePool debt matched the controller, and debt matched supply exactly. At that block protocol-priced USDm collateral over debt gave 2.142757 and Stability Pool deposits over supply gave 0.094585. The branch was live and redeemable at the pinned block. At that block the live manager and a Stability Pool holding 9.5% of supply supported adequate offset capacity and normal structural redemption. Pinned shutdown and urgent-redemption code plus residual redistribution provide a defined bad-debt path, but not unconditional recapitalization, so shutdown and bad-debt handling remains limited. Remeasured 2026-12-24 at Celo block 86211112 (2026-12-24T11:31:10Z) with two RPC operators: debt was 70,493.12 GBPm across two positions, supply was 70,492.86 GBPm and the protocol price was 0.782723722 GBP per USDm. A third position holds 162,830.29 USDm and has no debt, so its collateral protects no GBPm. Without it the collateralizationRatio is 2.4478; with it the branch shows 4.2558. The Stability Pool held 565.07 GBPm, a liquidationCapacityRatio of 0.008016, down from 5,000 GBPm on December 22. The backstop grade was set when the Stability Pool held 9.5% of supply. At Celo block 86216723 it held 567.03 of 70,493.23 GBPm (0.80%), so the backstop is graded weak since 2026-12-24. JPYm, whose pool held 13.9% of supply at the same block, is graded weak too. The other component grades keep their July 15 review. 2026-12-25 re-read at finalized Celo block 86324203 (2026-12-25T18:56:01Z): two debt-bearing troves hold 220,453.28 USDm at SortedOracles medianRate 0.781861 GBP/USDm against 70,500.88 GBPm debt (supply 70,500.04) for collateralizationRatio 2.444846 (4.250649 including the 162,830.29 USDm zero-debt Ops Safe trove), and Stability Pool deposits of 586.72 GBPm give liquidationCapacityRatio 0.008322.",
       "metrics": {
-        "collateralizationRatio": 2.4478,
-        "liquidationCapacityRatio": 0.008016
+        "collateralizationRatio": 2.444846,
+        "liquidationCapacityRatio": 0.008322
       },
-      "metricsMeasuredAt": "2026-12-24",
+      "metricsMeasuredAt": "2026-12-25",
       "metricApplicability": {
         "collateralizationRatio": {
           "state": "measured"
@@ -42,7 +42,7 @@
         }
       },
       "analogousMetrics": {
-        "branchRatioIncludingZeroDebtTrove": 4.2558
+        "branchRatioIncludingZeroDebtTrove": 4.250649
       },
       "components": {
         "collateralizationParameters": {

@@ -55,7 +55,8 @@
           "feedId": "4279e31cc369bbcc2faf022b382b080e32a8e689ff20fbc530d2a603eb6cd98b",
           "pool": "hype-pool",
           "name": "HYPE pool collateral",
-          "priceAddress": "hyperliquid"
+          "priceChain": "solana",
+          "priceAddress": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g"
         },
         {
           "pair": "Atssq1iqXhUrPX1qV9e2UyQCWdeAd6DXQrccK9eu3Bc",
@@ -65,7 +66,8 @@
           "feedId": "be9b59d178f0d6a97ab4c343bff2aa69caa1eaae3e9048a65788c529b125bb24",
           "pool": "zec-pool",
           "name": "ZEC pool collateral",
-          "priceAddress": "zcash"
+          "priceChain": "solana",
+          "priceAddress": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS"
         },
         {
           "pair": "J1KqodmuXBdRZZbiHV9LDh3uYDz1QZ3hzsWYXLraHJWZ",

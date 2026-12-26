@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { decodeAbiParameters, encodeFunctionData, parseAbi, parseAbiParameters } from "viem/utils";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
@@ -622,8 +623,24 @@ export function adaptMentoCdpComposition(
   }
 
   const totalCollateralUsd = entries.reduce((sum, entry) => sum + entry.collateralUsd, 0);
+  const debtBearingCollateralUsd = entries.reduce((sum, entry) => sum + (entry.debtUsd > 0 ? entry.collateralUsd : 0), 0);
+  const zeroDebtCollateralUsd = totalCollateralUsd - debtBearingCollateralUsd;
+  const zeroDebtTroveCount = entries.filter((entry) => entry.debtUsd === 0).length;
   const totalDebtUsd = entries.reduce((sum, entry) => sum + entry.debtUsd, 0);
-  const collateralizationRatio = totalDebtUsd > 0 ? totalCollateralUsd / totalDebtUsd : undefined;
+  const collateralizationRatio = totalDebtUsd > 0 ? debtBearingCollateralUsd / totalDebtUsd : undefined;
+  if (zeroDebtTroveCount > 0) {
+    warnings.push(reserveInfoWarning(
+      "mento-cdp-zero-debt-troves-excluded",
+      `Mento ${cdpStablecoin} CDP excluded ${zeroDebtTroveCount} zero-debt trove(s) ($${zeroDebtCollateralUsd.toFixed(2)}) from collateralization ratio`,
+    ));
+  }
+
+  const freshness = sourceTimestamp != null
+    ? sameRunRenderClockFreshnessMetadata(sourceTimestamp)
+    : unverifiedFreshnessMetadata(
+        "mento-analytics-api",
+        "Mento analytics API exposes CDP collateral and debt but not a trustworthy payload update timestamp",
+      );
 
   return {
     slices: slicesFromValues(
@@ -641,24 +658,43 @@ export function adaptMentoCdpComposition(
     metadata: {
       cdpStablecoin,
       cdpActiveTroves: entries.length,
-      totalCollateralUsd,
+      totalCollateralUsd: zeroDebtTroveCount > 0 ? debtBearingCollateralUsd : totalCollateralUsd,
       totalDebtUsd,
       ...(collateralizationRatio != null ? { collateralizationRatio } : {}),
-      ...(sourceTimestamp != null
-        ? sameRunRenderClockFreshnessMetadata(sourceTimestamp)
-        : unverifiedFreshnessMetadata(
-            "mento-analytics-api",
-            "Mento analytics API exposes CDP collateral and debt but not a trustworthy payload update timestamp",
-          )),
+      ...freshness,
+      ...(zeroDebtTroveCount > 0
+        ? {
+            details: {
+              ...(freshness.details ?? {}),
+              poolTotalCollateralUsd: totalCollateralUsd,
+              debtBearingCollateralUsd,
+              zeroDebtCollateralUsd,
+              zeroDebtTroveCount,
+            },
+          }
+        : {}),
     },
   };
 }
 
+const MENTO_CDP_MAX_TROVES = 256;
+const MENTO_CDP_COLLATERAL_RECONCILIATION_TOLERANCE = 0.001;
+const MENTO_TROVE_MANAGER_ABI = parseAbi([
+  "function activePool() view returns (address)",
+  "function getTroveIdsCount() view returns (uint256)",
+  "function getTroveFromTroveIdsArray(uint256) view returns (uint256)",
+  "function getLatestTroveData(uint256) view returns (uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256)",
+]);
+const MENTO_LATEST_TROVE_DATA_PARAMS = parseAbiParameters(
+  "uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256",
+);
+
 // GBPm treasury troves are only a subset of its borrower positions. Observe
-// the complete ActivePool + DefaultPool accounting at one block instead.
+// the complete ActivePool + DefaultPool accounting and enumerate TroveManager
+// positions at one block so zero-debt zombie troves never inflate the ratio.
 async function fetchMentoCdpSystem(
   payload: MentoReserveApiResponse,
-  system: { activePoolAddress: string; defaultPoolAddress: string; collateralTokenAddress: string },
+  system: { activePoolAddress: string; defaultPoolAddress: string; collateralTokenAddress: string; troveManagerAddress: string },
   sourceTimestamp: number | null,
   signal: AbortSignal,
   ctx?: AdapterContext,
@@ -673,7 +709,8 @@ async function fetchMentoCdpSystem(
   // These amounts are used only to recover the source's GBP/USD conversion,
   // never as the whole-system collateral or liability denominator.
   const troves = getCdpTroves(payload).filter((trove) => isActiveCdpTrove(trove, "GBPm"));
-  const fxRates = troves.map((trove) => {
+  const fxRates: number[] = [];
+  for (const trove of troves) {
     const debtNative = typeof trove.debt_amount === "string" && trove.debt_amount.trim() !== ""
       ? Number(trove.debt_amount) : trove.debt_amount;
     const collateralNative = typeof trove.collateral_amount === "string" && trove.collateral_amount.trim() !== ""
@@ -682,12 +719,16 @@ async function fetchMentoCdpSystem(
       || typeof collateralNative !== "number" || collateralNative <= 0
       || parseFiniteUsd(trove.collateral_usd) == null
       || mentoCdpDivergence(collateralNative, trove.collateral_usd as number) > 0.000001
-      || parseFiniteUsd(debtNative) == null || typeof debtNative !== "number" || debtNative <= 0
-      || parseFiniteUsd(trove.debt_usd) == null || (trove.debt_usd as number) <= 0) {
+      || parseFiniteUsd(debtNative) == null || typeof debtNative !== "number"
+      || parseFiniteUsd(trove.debt_usd) == null) {
       throw new Error("mento: invalid CDP USDm valuation or GBP/USD conversion");
     }
-    return (trove.debt_usd as number) / debtNative;
-  });
+    if (debtNative === 0 && trove.debt_usd === 0) continue;
+    if (debtNative <= 0 || (trove.debt_usd as number) <= 0) {
+      throw new Error("mento: invalid CDP USDm valuation or GBP/USD conversion");
+    }
+    fxRates.push((trove.debt_usd as number) / debtNative);
+  }
   const debtFxUsd = fxRates[0];
   if (!debtFxUsd || !Number.isFinite(debtFxUsd)
     || fxRates.some((rate) => !Number.isFinite(rate) || mentoCdpDivergence(rate, debtFxUsd) > 0.000001)) {
@@ -695,11 +736,23 @@ async function fetchMentoCdpSystem(
   }
   const plan = await pinnedBlockPlan({ chain: "celo", signal, ctx, requireHash: true });
   const pools = [system.activePoolAddress, system.defaultPoolAddress];
-  const calls = pools.flatMap((contract, index) => [
-    { label: `${index}:collateral`, contract, data: "0x0367b302" }, // getCollBalance()
-    { label: `${index}:debt`, contract, data: "0x45507998" }, // getBoldDebt()
-    { label: `${index}:token`, contract, data: "0x31b8c946" }, // collToken()
-  ]);
+  const calls = [
+    ...pools.flatMap((contract, index) => [
+      { label: `${index}:collateral`, contract, data: "0x0367b302" }, // getCollBalance()
+      { label: `${index}:debt`, contract, data: "0x45507998" }, // getBoldDebt()
+      { label: `${index}:token`, contract, data: "0x31b8c946" }, // collToken()
+    ]),
+    {
+      label: "tm:activePool",
+      contract: system.troveManagerAddress,
+      data: encodeFunctionData({ abi: MENTO_TROVE_MANAGER_ABI, functionName: "activePool" }),
+    },
+    {
+      label: "tm:troveCount",
+      contract: system.troveManagerAddress,
+      data: encodeFunctionData({ abi: MENTO_TROVE_MANAGER_ABI, functionName: "getTroveIdsCount" }),
+    },
+  ];
   const rows = await fetchOnchainMulticall3({
     chain: "celo", signal, ctx: plan.ctx, calls, stateBlockHash: plan.observedBlock.blockHash,
   });
@@ -716,20 +769,114 @@ async function fetchMentoCdpSystem(
     collateralRaw += collateral;
     debtRaw += debt;
   }
-  const totalCollateralUsd = decimalNumberFromBigInt(collateralRaw, 18);
+  const tmActivePool = decodeStrictAddressWord(byLabel.get("tm:activePool"));
+  const troveCountRaw = decodeUint256Word(byLabel.get("tm:troveCount"));
+  if (
+    tmActivePool !== system.activePoolAddress.toLowerCase()
+    || troveCountRaw == null
+    || troveCountRaw <= 0n
+    || troveCountRaw > BigInt(MENTO_CDP_MAX_TROVES)
+  ) {
+    throw new Error("mento: incomplete CDP TroveManager accounting or identity mismatch");
+  }
+  const troveCount = Number(troveCountRaw);
+  const idRows = await fetchOnchainMulticall3({
+    chain: "celo",
+    signal,
+    ctx: plan.ctx,
+    stateBlockHash: plan.observedBlock.blockHash,
+    calls: Array.from({ length: troveCount }, (_, index) => ({
+      label: `id:${index}`,
+      contract: system.troveManagerAddress,
+      data: encodeFunctionData({
+        abi: MENTO_TROVE_MANAGER_ABI,
+        functionName: "getTroveFromTroveIdsArray",
+        args: [BigInt(index)],
+      }),
+    })),
+  });
+  const idByLabel = new Map(idRows?.filter((row) => row.success).map((row) => [row.label, row.returnData]));
+  const troveIds: bigint[] = [];
+  const seenTroveIds = new Set<string>();
+  for (let index = 0; index < troveCount; index += 1) {
+    const troveId = decodeUint256Word(idByLabel.get(`id:${index}`));
+    if (troveId == null || seenTroveIds.has(troveId.toString())) {
+      throw new Error("mento: incomplete or duplicate CDP trove enumeration");
+    }
+    seenTroveIds.add(troveId.toString());
+    troveIds.push(troveId);
+  }
+  const dataRows = await fetchOnchainMulticall3({
+    chain: "celo",
+    signal,
+    ctx: plan.ctx,
+    stateBlockHash: plan.observedBlock.blockHash,
+    calls: troveIds.map((troveId, index) => ({
+      label: `data:${index}`,
+      contract: system.troveManagerAddress,
+      data: encodeFunctionData({
+        abi: MENTO_TROVE_MANAGER_ABI,
+        functionName: "getLatestTroveData",
+        args: [troveId],
+      }),
+    })),
+  });
+  const dataByLabel = new Map(dataRows?.filter((row) => row.success).map((row) => [row.label, row.returnData]));
+  let debtBearingCollateralRaw = 0n;
+  let zeroDebtCollateralRaw = 0n;
+  let debtBearingTroveCount = 0;
+  let zeroDebtTroveCount = 0;
+  for (let index = 0; index < troveIds.length; index += 1) {
+    const encoded = dataByLabel.get(`data:${index}`);
+    if (!encoded) {
+      throw new Error("mento: incomplete CDP trove data read");
+    }
+    let entireDebt: bigint;
+    let entireCollateral: bigint;
+    try {
+      [entireDebt, entireCollateral] = decodeAbiParameters(MENTO_LATEST_TROVE_DATA_PARAMS, encoded as `0x${string}`);
+    } catch {
+      throw new Error("mento: malformed CDP trove data response");
+    }
+    if (entireDebt > 0n) {
+      debtBearingCollateralRaw += entireCollateral;
+      debtBearingTroveCount += 1;
+    } else {
+      zeroDebtCollateralRaw += entireCollateral;
+      zeroDebtTroveCount += 1;
+    }
+  }
+  const poolTotalCollateralUsd = decimalNumberFromBigInt(collateralRaw, 18);
+  const enumeratedCollateralUsd = decimalNumberFromBigInt(debtBearingCollateralRaw + zeroDebtCollateralRaw, 18);
+  const debtBearingCollateralUsd = decimalNumberFromBigInt(debtBearingCollateralRaw, 18);
+  const zeroDebtCollateralUsd = decimalNumberFromBigInt(zeroDebtCollateralRaw, 18);
+  if (
+    !Number.isFinite(poolTotalCollateralUsd) || poolTotalCollateralUsd <= 0
+    || !Number.isFinite(enumeratedCollateralUsd)
+    || mentoCdpDivergence(enumeratedCollateralUsd, poolTotalCollateralUsd) > MENTO_CDP_COLLATERAL_RECONCILIATION_TOLERANCE
+  ) {
+    throw new Error("mento: enumerated CDP trove collateral does not reconcile with pool totals");
+  }
   const totalDebtNative = decimalNumberFromBigInt(debtRaw, 18);
   const totalDebtUsd = totalDebtNative * debtFxUsd;
-  if (!Number.isFinite(totalCollateralUsd) || totalCollateralUsd <= 0
+  if (!Number.isFinite(debtBearingCollateralUsd) || debtBearingCollateralUsd <= 0
     || !Number.isFinite(totalDebtUsd) || totalDebtUsd <= 0) {
     throw new Error("mento: invalid whole-system CDP collateral or debt");
   }
+  const warnings: LiveReserveWarning[] = zeroDebtTroveCount > 0
+    ? [reserveInfoWarning(
+        "mento-cdp-zero-debt-troves-excluded",
+        `Mento GBPm CDP excluded ${zeroDebtTroveCount} zero-debt trove(s) ($${zeroDebtCollateralUsd.toFixed(2)} USDm) from collateralization ratio`,
+      )]
+    : [];
   return {
     slices: [{ name: CDP_COLLATERAL_CONFIG.USDm.name, pct: 100, risk: "low", coinId: "cusd-celo", depType: "collateral" }],
+    ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
       cdpStablecoin: "GBPm",
-      totalCollateralUsd,
+      totalCollateralUsd: debtBearingCollateralUsd,
       totalDebtUsd,
-      collateralizationRatio: totalCollateralUsd / totalDebtUsd,
+      collateralizationRatio: debtBearingCollateralUsd / totalDebtUsd,
       ...verifiedFreshnessMetadata(Math.min(sourceTimestamp, plan.observedBlock.timestamp)),
       details: {
         freshnessSource: "pinned-celo-block-and-dashboard-render-clock",
@@ -738,6 +885,12 @@ async function fetchMentoCdpSystem(
         collateralTokenAddress: system.collateralTokenAddress,
         activePoolAddress: system.activePoolAddress,
         defaultPoolAddress: system.defaultPoolAddress,
+        troveManagerAddress: system.troveManagerAddress,
+        poolTotalCollateralUsd,
+        debtBearingCollateralUsd,
+        zeroDebtCollateralUsd,
+        debtBearingTroveCount,
+        zeroDebtTroveCount,
         totalDebtNative,
         debtFxUsd,
         debtFxSource: "analytics-api-trove-debt-usd-per-native-gbpm",
@@ -882,8 +1035,14 @@ export const fetchMentoReserves: AdapterFn = async (coin, config, signal, ctx) =
     const dashboardTotals = dashboard?.cdpBackings?.get(params.cdpStablecoin);
     const apiCollateralUsd = result.metadata?.totalCollateralUsd;
     const apiDebtUsd = result.metadata?.totalDebtUsd;
+    const poolTotalCollateralUsd = typeof result.metadata?.details?.poolTotalCollateralUsd === "number"
+      ? result.metadata.details.poolTotalCollateralUsd
+      : undefined;
     if (dashboardTotals && typeof apiCollateralUsd === "number" && typeof apiDebtUsd === "number") {
-      const divergence = mentoCdpCoherenceDivergence(dashboardTotals, apiCollateralUsd, apiDebtUsd);
+      const debtBearingDivergence = mentoCdpCoherenceDivergence(dashboardTotals, apiCollateralUsd, apiDebtUsd);
+      const divergence = debtBearingDivergence != null && poolTotalCollateralUsd != null
+        ? mentoCdpCoherenceDivergence(dashboardTotals, poolTotalCollateralUsd, apiDebtUsd)
+        : debtBearingDivergence;
       if (divergence) {
         dashboardWarnings.push(reserveDegradedWarning(
           "mento-cdp-coherence-diverged",

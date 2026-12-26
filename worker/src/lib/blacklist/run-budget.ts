@@ -18,6 +18,26 @@ export function createBlacklistRunBudget(options: {
   };
 }
 
+/**
+ * Create a phase-scoped subrequest view sharing `parent.count` while enforcing
+ * a lower ceiling `limit` so earlier phases cannot starve reserved tail work.
+ */
+export function createCappedBlacklistSubrequestBudget(
+  parent: SubrequestBudget,
+  limit: number,
+): SubrequestBudget {
+  const effectiveLimit = Math.max(0, Math.min(parent.limit, Math.floor(limit)));
+  return {
+    get count() {
+      return parent.count;
+    },
+    set count(value: number) {
+      parent.count = value;
+    },
+    limit: effectiveLimit,
+  };
+}
+
 export function blacklistRuntimeBudgetReached(runBudget: Pick<BlacklistRunBudget, "deadlineMs">): boolean {
   return Date.now() >= runBudget.deadlineMs;
 }

@@ -148,45 +148,13 @@ export const BASE_OFFCHAIN_ISSUER_ENTRIES: RedemptionBackstopRegistryEntry[] = [
     },
     { sourceFilePath: SOURCE_FILE_PATH },
   ),
-  ...defineBatch(
-    ["wbrl-ripio", "wclp-ripio", "wcop-ripio", "wpen-ripio", "wmxn-ripio"],
-    {
-      ...issuerBase,
-      capacityModel: { kind: "unquantified" },
-      holderEligibility: "unknown",
-      routeStatus: "unknown",
-      settlementModel: "days",
-      reviewedAt: "2026-10-07",
-      v9RouteReviewTerms: {
-        scoringDisposition: "bounded-terms-gap",
-        missingScoringFields: ["capacity", "settlement", "cost"],
-        rationale:
-          "The five Ripio product pages and local wallet terms establish platform conversion leads, not token-specific holder redemption obligations, funded capacity, bank-credit deadlines or all-in cost. Generic wFIAT burn-to-bank marketing and reserve attestations do not establish these route bounds; ordinary-holder eligibility remains unknown.",
-        reviewedAt: "2026-10-07",
-        docs: [
-          sourceRef("Ripio wFIAT (undated; reviewed 2026-10-07)", "https://www.ripio.com/en/wfiat", ["route", "access"]),
-          ...[
-            ["wBRL", "wbrl", "br"],
-            ["wCLP", "wclp", "cl"],
-            ["wCOP", "wcop", "co"],
-            ["wMXN", "wmxn", "mx"],
-          ].flatMap(([ticker, slug, country]) => [
-            sourceRef(`Ripio ${ticker} product (reviewed 2026-10-07)`, `https://www.ripio.com/en/cryptocurrencies/${slug}`, ["route", "access"]),
-            sourceRef(`Ripio ${country} wallet terms (reviewed 2026-10-07)`, `https://terms.ripio.com/${country}/wallet`, ["route", "access", "fees", "settlement"]),
-          ]),
-          sourceRef("Ripio wPEN product (reviewed 2026-10-07)", "https://www.ripio.com/en/cryptocurrencies/wpen", ["route", "access"]),
-          sourceRef("Ripio terms index (no Peru terms found; reviewed 2026-10-07)", "https://terms.ripio.com/", ["route", "access"]),
-        ],
-      },
-      docs: [
-        sourceRef("Ripio local stablecoins (reviewed 2026-10-07)", "https://www.ripio.com/en/cryptos/local-stablecoins", ["route", "access"]),
-      ],
-      notes: [
-        "Current materials describe 1:1 local-currency backing and selected attestations, but establish neither token-specific full-supply redemption rights nor executable capacity for these five Ripio wFIAT entries. Days is diagnostic only, not a same-day or maximum settlement promise.",
-      ],
-    },
-    { sourceFilePath: SOURCE_FILE_PATH },
-  ),
+  // Ripio wFIAT family (wbrl-ripio, wclp-ripio, wcop-ripio, wmxn-ripio, wpen-ripio)
+  // retired as no holder redemption right per 2026-12-25 Operator ruling (S3-D9).
+  // Official Ripio wFIAT Whitepaper v1.0 (October 2025, p. 3) expressly states
+  // "a token holder cannot claim any funds or any obligations from the issuer
+  // (a token holder could only sell the token in the market - there is no
+  // 'redemption' right)", and Chile Wallet T&Cs omit wCLP/wFIAT.
+  // https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf
   // JPYC Prepaid v1 is deliberately excluded. The issuer's current notice
   // (re-read 2026-10-01) ends v1-to-v2 exchange and says cash refunds are not
   // planned; the separately tracked funds-transfer JPYC route is not this token.

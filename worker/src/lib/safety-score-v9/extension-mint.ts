@@ -1350,20 +1350,18 @@ export function adaptMintReview(
         : "not-applicable";
   // A reviewed reconciliation cadence supersedes the inferred one; an ABSENT
   // field keeps the inference (fail-closed inertness). MINT-LADDER 9.32
-  // (2026-08-21): reviewed "none" is intentionally passed through here, and a
-  // reviewer's EXPLICIT "unknown" on a reviewed non-issuer-backend mint control
-  // now also passes through instead of being swallowed by the not-applicable
-  // inference — the reviewer looked and could not establish a cadence. Preserve
-  // that scoped unanswered factor independently of the base rung determined by
-  // known economic authority and qualifying process evidence.
-  // Issuer-backend, inherited-share-fallback, and absent-mint-control paths
-  // keep the inference: PoR evidence may establish "periodic" for a backend
-  // minter, a share wrapper's cadence is structurally not-applicable by the
+  // (2026-08-21) passed through reviewed "none" and explicit "unknown" on
+  // non-issuer-backend controls; Track 3B-3b (2026-12-25) extends explicit
+  // "unknown" preservation to issuer-backend direct mint controls so a
+  // reviewer's explicit finding that reconciliation is unestablished is never
+  // silently upgraded to inferred "periodic" from proofOfReserves metadata.
+  // Inherited-share-fallback and absent-mint-control paths still keep the
+  // inference: a share wrapper's cadence is structurally not-applicable by the
   // wrapper convention, and a missing control is not a cadence finding.
   const reconciliation =
     profile.reconciliation && profile.reconciliation !== "unknown"
       ? profile.reconciliation
-      : profile.reconciliation === "unknown" && directMintControl !== null && !issuerBackendMint
+      : profile.reconciliation === "unknown" && directMintControl !== null
         ? "unknown"
         : inferredReconciliation;
   const immutableWithoutMint = mintControl === null && upgrade.state === "immutable";

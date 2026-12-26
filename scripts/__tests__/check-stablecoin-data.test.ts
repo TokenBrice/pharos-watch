@@ -581,19 +581,21 @@ describe("entity registry & non-scoring loan-collateral exposure", () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
 
     const rec = (id: string, m: Record<string, unknown>, por?: Record<string, unknown>, status?: string) => ({ id, status, mintAuthority: m, proofOfReserves: por });
-    const A = "attestation-only", P = "periodic-reconciliation", PER = "periodic";
+    const A = "attestation-only", P = "periodic-reconciliation", PER = "periodic", IB = [{ authorityType: "issuer-backend", directMintAbility: "direct" }];
     const findings = findMintAssuranceContradictions([
       rec("att", { reconciliation: PER, supervision: A }, { type: "self-reported", latestReport: { assuranceMethod: "unknown", liabilityReconciliation: "unknown" } }),
       rec("rec", { reconciliation: PER }, { type: "self-reported", latestReport: { assuranceMethod: "self-verification", liabilityReconciliation: "full" } }),
       rec("und", { reconciliation: PER, supervision: A }, { type: "attestation" }),
       rec("frz", { reconciliation: PER }, undefined, "frozen"),
+      rec("inf", { controls: IB }, { type: "attestation", cadence: "monthly" }), rec("unk", { reconciliation: "unknown", controls: IB }, { type: "attestation", cadence: "monthly" }),
     ], new Map([["att", ov("att", null, { archetype: FC, components: { assuranceAndReconciliation: { quality: "weak" } } })]]));
     const und = [`${A}:undated-attestation-por`, `${P}:undated-attestation-por`] as const;
     expect(findings.map((f) => [f.assetId, f.codes])).toEqual([
       ["att", [`${A}:self-reported-por`, `${A}:weak-report-method`, `${A}:overlay-assurance-weak`, `${P}:report-unknown-liability-reconciliation`, `${P}:overlay-assurance-weak`]],
+      ["inf", ["inferred-periodic-reconciliation:undated-attestation-por"]],
       ["und", [...und]],
     ]);
-    expect(evaluateMintAssuranceBaseline(findings, { fixed: [`${A}:missing-por`] }, { und: { codes: und, reason: "ok" } })).toEqual([
+    expect(evaluateMintAssuranceBaseline(findings, { fixed: [`${A}:missing-por`], inf: findings[1]!.codes }, { und: { codes: und, reason: "ok" } })).toEqual([
       expect.stringContaining("liability-matching backing evidence"), expect.stringContaining("fixed: mint-vs-assurance contradiction resolved"),
     ]);
     expect(mintAssuranceViolationMessages()).toEqual([]);
