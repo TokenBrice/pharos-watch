@@ -235,7 +235,7 @@ function hasEditorialOrCaseStudy(
  *   input and the event is still open; a closed low-confidence event is indexed;
  * - it is a secondary serial event inside a same-coin 7-day episode window.
  *   Each episode leads with its deepest search-eligible verified peak
- *   (preferring editorial- or case-study-backed events, then undisputed
+ *   (preferring undisputed editorial- or case-study-backed events, then undisputed
  *   trusted verified events, then undisputed closed low-confidence events,
  *   falling back to disputed events only when no undisputed eligible event
  *   exists).
@@ -262,12 +262,13 @@ export function buildNoindexDepegEventSlugs(
     const episodes: DepegEventNoindexCandidate[][] = [];
     let episodeHorizonSec = Number.NEGATIVE_INFINITY;
     for (const event of chronological) {
+      const end = event.endedAt ?? Number.POSITIVE_INFINITY;
       if (episodes.length === 0 || event.startedAt > episodeHorizonSec + DEPEG_EPISODE_WINDOW_SECONDS) {
         episodes.push([event]);
-        episodeHorizonSec = event.endedAt ?? event.startedAt;
+        episodeHorizonSec = end;
       } else {
         episodes[episodes.length - 1]!.push(event);
-        episodeHorizonSec = Math.max(episodeHorizonSec, event.endedAt ?? event.startedAt);
+        episodeHorizonSec = Math.max(episodeHorizonSec, end);
       }
     }
 
@@ -285,9 +286,10 @@ export function buildNoindexDepegEventSlugs(
         || getPeakDeviationMagnitudeBps(b) - getPeakDeviationMagnitudeBps(a)
         || a.startedAt - b.startedAt
         || a.slug.localeCompare(b.slug));
-      const lead = ranked.find((event) => isBacked(event))
+      const lead = ranked.find((event) => isBacked(event) && !isDisputed(event))
         ?? ranked.find((event) => !isDisputed(event) && !isLowConfidenceDepegEvent(event))
         ?? ranked.find((event) => !isDisputed(event) && event.endedAt != null)
+        ?? ranked.find(isBacked)
         ?? ranked.find((event) => !isLowConfidenceDepegEvent(event))
         ?? ranked.find((event) => event.endedAt != null)
         ?? ranked[0];

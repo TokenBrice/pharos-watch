@@ -3,6 +3,7 @@ import { buildExploreDepegEventLinks, COLLIDING_DEPEG_EVENT_SLUGS, DEPEG_EVENT_E
 import { readDepegEventSnapshot } from "@/lib/depeg-event-snapshot";
 import { buildDepegEventMetaTitle } from "@/lib/depeg-event-meta-title";
 import {
+  type DepegEventDisplayInput,
   buildDepegEventDescription,
   buildDepegEventSynopsis,
   buildDepegEventTitle,
@@ -11,7 +12,6 @@ import {
   getDepegEventOnset,
 } from "@/lib/depeg-event-display";
 import { formatDeviationBps, formatLongDate } from "@shared/lib/format";
-import type { DepegEventDisplayInput } from "@/lib/depeg-event-display";
 import { DepegEventSchema, DepegEventStoredSnapshotSchema } from "@shared/types/peg";
 import { classifyDepegClosure, type DepegClosureInput } from "@shared/lib/depeg-closure";
 import {
@@ -24,34 +24,32 @@ import {
   selectStaticDepegEventPages,
 } from "@/lib/depeg-event-config";
 
-const GYD_MARCH_19 = DEPEG_EVENT_ENTRIES.filter((event) => event.slug.startsWith("gyd-2026-03-19-down-"));
+const gyd = DEPEG_EVENT_ENTRIES.filter((event) => event.slug.startsWith("gyd-2026-03-19-down-"));
 
 describe("depeg event collision display", () => {
-  it("assigns unique search titles, descriptions, and visible synopses to the GYD collision group", () => {
-    // The roster is live registry data; a collision group needs at least two members.
-    expect(GYD_MARCH_19.length).toBeGreaterThan(1);
-    expect(GYD_MARCH_19.every((event) => COLLIDING_DEPEG_EVENT_SLUGS.has(event.slug))).toBe(true);
+  it("distinguishes colliding GYD titles, descriptions and synopses", () => {
+    expect(gyd.length).toBeGreaterThan(1);
+    expect(gyd.every((event) => COLLIDING_DEPEG_EVENT_SLUGS.has(event.slug))).toBe(true);
 
-    const titles = GYD_MARCH_19.map((event) => buildDepegEventTitle(event, true));
-    const descriptions = GYD_MARCH_19.map((event) => buildDepegEventDescription(event, true));
-    const synopses = GYD_MARCH_19.map((event) => buildDepegEventSynopsis(event));
+    const titles = gyd.map((event) => buildDepegEventTitle(event, true));
+    const descriptions = gyd.map((event) => buildDepegEventDescription(event, true));
+    const synopses = gyd.map((event) => buildDepegEventSynopsis(event));
 
-    expect(new Set(titles).size).toBe(GYD_MARCH_19.length);
-    expect(new Set(descriptions).size).toBe(GYD_MARCH_19.length);
-    expect(new Set(synopses).size).toBe(GYD_MARCH_19.length);
+    expect(new Set(titles).size).toBe(gyd.length);
+    expect(new Set(descriptions).size).toBe(gyd.length);
+    expect(new Set(synopses).size).toBe(gyd.length);
     expect(titles.every((title) => `${title} | Pharos`.length <= 70)).toBe(true);
     expect(descriptions.every((description) => description.length >= 110 && description.length <= 180)).toBe(true);
   });
 
-  it("exposes precise UTC identity in the formerly consolidated URLs and adjacent navigation", () => {
-    // Long-style durations as the synopsis renders them, derived from each event's own clocks.
+  it("preserves UTC identity in copy and navigation", () => {
     const longDuration = (seconds: number) => {
       const minutes = Math.round(seconds / 60);
       if (minutes < 60) return `${minutes} min`;
       const hours = minutes / 60;
       return hours < 24 ? `${hours.toFixed(1)} hr` : `${(hours / 24).toFixed(1)} days`;
     };
-    for (const event of GYD_MARCH_19) {
+    for (const event of gyd) {
       const startIso = new Date(event.startedAt * 1000).toISOString();
       const startTime = `${startIso.slice(11, 16)} UTC`;
       expect(buildDepegEventTitle(event, true), event.slug).toContain(`at ${startTime}`);
@@ -79,7 +77,7 @@ describe("depeg event search title and description", () => {
     endedAt: Date.parse("2023-03-13T03:00:00Z") / 1000, peakPrice: 0.879, recoveryPrice: 1, pegReference: 1, closeReason: "recovered-primary",
   };
 
-  it("decodes the archived basis for a weekend EURC move and keeps its quotes in USD", () => {
+  it("quotes a weekend EURC peer move in USD", () => {
     const [peer] = DepegEventStoredSnapshotSchema.parse([{
       id: 1, ...usdc, source: "live", stablecoinId: "eurc-circle", symbol: "EURC", pegType: "peggedEUR",
       startedAt: Date.parse("2026-11-14T12:00:00Z") / 1000, endedAt: null, recoveryPrice: null, closeReason: null,
@@ -93,7 +91,7 @@ describe("depeg event search title and description", () => {
     expect(buildDepegEventSynopsis(peer)).toContain("moved below the peer median at 12:00 UTC");
   });
 
-  it("dates the native opening separately from the later peer-relative peak", () => {
+  it("dates native onset before a peer peak", () => {
     const event = { ...usdc, symbol: "EURC", pegType: "peggedEUR", endedAt: null, pegReference: 1,
       onsetQuoteDomain: "native-peg", peakBasis: "peer-relative", peakDeviationBps: -963 } as const;
     expect(buildDepegEventSynopsis(event)).toMatch(/moved below peg at 03:00 UTC.*peak deviation of 9\.63% below the peer median/);
@@ -104,7 +102,7 @@ describe("depeg event search title and description", () => {
     [null, /Detector close recorded.*12:30 UTC.*Recovery is unverified/],
     [900, /Recovered.*12:15 UTC.*€1.00/],
     [undefined, /Recovered.*12:30 UTC.*€1.00/],
-  ] as const)("decodes explicitly known, unknown and absent analytic recovery (%s)", (recoveryOffset, expected) => {
+  ] as const)("decodes analytic recovery %s", (recoveryOffset, expected) => {
     const startedAt = Date.parse("2026-11-16T12:00:00Z") / 1000;
     const [event] = DepegEventStoredSnapshotSchema.parse([{
       id: 1, ...usdc, source: "live", stablecoinId: "eurs-stasis", symbol: "EURS", pegType: "peggedEUR",
@@ -116,13 +114,21 @@ describe("depeg event search title and description", () => {
     expect(buildDepegEventSynopsis(event)).toMatch(expected);
   });
 
-  it("leads with the symbol, date and deviation, without a clause dash", () => {
+  it("leads with symbol, date and deviation", () => {
     expect(buildDepegEventTitle(usdc, false)).toBe("USDC Depeg, March 11, 2023: 12.1% Below Peg");
     expect(buildDepegEventTitle({ ...usdc, direction: "above", peakDeviationBps: 2100 }, false)).toBe(
       "USDC Depeg, March 11, 2023: 21.0% Above Peg",
     );
     expect(buildDepegEventTitle(usdc, false)).not.toMatch(/[‒-―]/);
     expect(buildDepegEventMetaTitle(usdc, false)).toBe("USDC Depeg, March 11, 2023: 12.1% Below Peg");
+  });
+
+  it.each(["rusd-2026-06-22", "rusd-2026-06-26"])("keeps both qualifiers for %s", (slug) => {
+    const event = DEPEG_EVENT_ENTRIES.find(e => e.slug === slug)!;
+    const title = buildDepegEventMetaTitle(event, false);
+    expect(title).toContain("RUSD (Royal Dollar)");
+    expect(title).toContain("(Disputed)");
+    expect(`${title} | Pharos`.length).toBeLessThanOrEqual(70);
   });
 
   it("disambiguates shared tickers in meta titles within 70 chars", () => {
@@ -212,19 +218,19 @@ describe("depeg event search title and description", () => {
     expect(synopsis).not.toContain("moved below peg at");
   });
 
-  it("restores the native BRLA replay recovery while respecting an explicit close reason", () => {
+  it("respects BRLA native and explicit closes", () => {
     const event = readDepegEventSnapshot({ missing: "throw" }).find((row) => row.id === 90497)!;
     expect(formatEventPrice(event.recoveryPrice, event, "recovery")).toBe("R$0.9864");
     expect(formatEventPrice(event.recoveryPrice, { ...event, closeReason: "recovered-primary" }, "recovery")).toBe("$0.9864 USD");
   });
 
-  it("does not use EURR's later severe peak as evidence of a closed-session onset", () => {
+  it("keeps EURR closed-session onset unverified", () => {
     const event = readDepegEventSnapshot({ missing: "throw" }).find((row) => row.id === 90024)!;
     expect(getDepegEventOnset(event)).toEqual({ firstAdmissible: null, qualified: true });
     expect(buildDepegEventSynopsis(event)).toContain("no admissible onset is documented");
   });
 
-  it("qualifies a disputed audit verdict without dropping the measured deviation", async () => {
+  it("keeps the disputed deviation", () => {
     const raw = DEPEG_EVENT_ENTRIES.find((entry) => entry.provenance?.auditVerdict === "disputed")!;
     expect(raw).toBeDefined();
     const event = { ...raw, admittedCoverage: undefined };
@@ -280,7 +286,7 @@ describe("depeg closure presentation", () => {
     }
   });
 
-  it("keeps an open observation ongoing even if recovery fields are present", () => {
+  it("ignores recovery on open rows", () => {
     const event: DepegEventDisplayInput = { ...base, endedAt: null, closeReason: "recovered-primary" };
     for (const text of [buildDepegEventDescription(event, false), buildDepegEventDescription(event, true), buildDepegEventSynopsis(event)]) {
       expect(text).toMatch(/ongoing/i);
@@ -288,14 +294,13 @@ describe("depeg closure presentation", () => {
     }
   });
 
-  it.each(["unrecognized", "unknown-reason"])("rejects %s at the wire boundary and classifies raw closure evidence conservatively", (closeReason) => {
-    // Raw classifier inputs may contain future reasons; validated display inputs cannot.
+  it.each(["unrecognized", "unknown-reason"])("rejects %s on wire and treats it as unknown", (closeReason) => {
     const raw: DepegClosureInput = { endedAt: base.endedAt, closeReason, recoveryPrice: 1 };
     expect(classifyDepegClosure(raw)).toBe("unknown_closed");
     expect(DepegEventSchema.shape.closeReason.safeParse(closeReason).success).toBe(false);
   });
 
-  it("classifies an omitted legacy reason as recovery only with recovery-price evidence", () => {
+  it("requires a price for legacy recovery", () => {
     expect(classifyDepegClosure({ endedAt: base.endedAt, recoveryPrice: 1 })).toBe("legacy_recovered");
     expect(classifyDepegClosure({ endedAt: base.endedAt, recoveryPrice: null })).toBe("unknown_closed");
   });
@@ -346,7 +351,7 @@ describe("depeg event indexing policy", () => {
     expect(hasDedicatedDepegEventPage({ peakDeviationBps: -499 })).toBe(false);
   });
 
-  it("keeps reviewed pre-epoch BRZ incidents citable without indexing their unverified peaks", () => {
+  it("retains pre-epoch BRZ pages as noindex", () => {
     const rows = [89169, 89170, 89172, 89173, 89174].map(id => ({
       id, slug: `brz-${id}`, stablecoinId: "brz-transfero", startedAt: EPOCH - 86_400,
       endedAt: EPOCH - 82_800, peakDeviationBps: 500,
@@ -377,43 +382,54 @@ describe("depeg event noindex tier", () => {
     slug, stablecoinId: "coin-a", startedAt: DAY, endedAt: DAY + 3_600, peakDeviationBps: -600, pendingReason: null, ...o,
   });
 
-  it("collapses 7-day serials to one lead, handles low-confidence & eligibility, and skips disputed/<200 bps leads", () => {
-    expect([
-      isLowConfidenceDepegEvent({ pendingReason: "confirmation-window+low-confidence" }),
-      isLowConfidenceDepegEvent({ pendingReason: "low-confidence" }),
-      isLowConfidenceDepegEvent({ pendingReason: "extreme-move+native-origin" }),
-      isLowConfidenceDepegEvent({ pendingReason: null }),
-    ]).toEqual([true, true, false, false]);
-    expect([...buildNoindexDepegEventSlugs([
+  const hidden = (...events: ReturnType<typeof ev>[]) => [...buildNoindexDepegEventSlugs(events)].sort();
+
+  it("keeps a trusted lead beside a disputed case study", () => {
+    const study = ev("study", { provenance: { auditVerdict: "disputed" } });
+    expect(buildNoindexDepegEventSlugs([study, ev("trusted")], new Set(["study"])).size).toBe(0);
+  });
+
+  it("extends an open episode past day seven", () => {
+    const later = ev("later", { startedAt: DAY + 8 * 86400, endedAt: DAY + 9 * 86400 });
+    const open = ev("first", { endedAt: null, peakDeviationBps: -900 });
+    expect(hidden(open, later)).toEqual(["later"]);
+    expect(hidden(ev("early", { startedAt: DAY - 60 }), open, later)).toEqual(["early", "later"]);
+    expect(hidden(ev("first"), later)).toEqual([]);
+  });
+
+  it("selects eligible leads by trust and severity", () => {
+    const reasons = ["confirmation-window+low-confidence", "low-confidence", "extreme-move+native-origin", null];
+    expect(reasons.map(pendingReason => isLowConfidenceDepegEvent({ pendingReason }))).toEqual([true, true, false, false]);
+    expect(hidden(
       ev("a-1", { startedAt: DAY + 60, peakDeviationBps: -700 }), ev("a-2", { startedAt: DAY + 3_600, peakDeviationBps: 1_200 }),
       ev("a-3", { startedAt: DAY + 7_200, peakDeviationBps: -800 }), ev("a-next-day", { startedAt: DAY + 86_400, endedAt: DAY + 90_000, peakDeviationBps: -550 }),
       ev("a-after-gap", { startedAt: DAY + 9 * 86_400, endedAt: DAY + 9 * 86_400 + 3_600, peakDeviationBps: -550 }), ev("b-1", { stablecoinId: "coin-b", startedAt: DAY + 60, peakDeviationBps: -550 }),
-    ])].sort()).toEqual(["a-1", "a-3", "a-next-day"]);
-    expect([...buildNoindexDepegEventSlugs([
+    )).toEqual(["a-1", "a-3", "a-next-day"]);
+    expect(hidden(
       ev("usdc-2023-03-11", { stablecoinId: "usdc-circle", peakDeviationBps: -1_200 }),
       ev("usdc-2023-03-12", { stablecoinId: "usdc-circle", startedAt: DAY + 86_400, peakDeviationBps: -1_800 }),
-    ])]).toEqual(["usdc-2023-03-12"]);
-    expect([...buildNoindexDepegEventSlugs([
+    )).toEqual(["usdc-2023-03-12"]);
+    expect(hidden(
       ev("solo-open", { stablecoinId: "coin-c", endedAt: null, pendingReason: "low-confidence" }), ev("solo-closed", { stablecoinId: "coin-d", pendingReason: "low-confidence" }),
       ev("big-low", { peakDeviationBps: -2_000, endedAt: null, pendingReason: "confirmation-window+low-confidence" }), ev("small-trusted", { startedAt: DAY + 60 }),
-    ])].sort()).toEqual(["big-low", "solo-open"]);
-    expect([...buildNoindexDepegEventSlugs([
+    )).toEqual(["big-low", "solo-open"]);
+    expect(hidden(
       ev("low-small", { startedAt: DAY + 60, pendingReason: "low-confidence" }), ev("low-mid", { startedAt: DAY + 7_200, peakDeviationBps: -900, pendingReason: "low-confidence" }),
       ev("low-big-open", { peakDeviationBps: -2_000, endedAt: null, pendingReason: "low-confidence" }),
-    ])].sort()).toEqual(["low-big-open", "low-small"]);
+    )).toEqual(["low-big-open", "low-small"]);
     expect([
       isSearchEligibleDepegEvent({ slug: "mim-replay", peakDeviationBps: -9_201 }),
       isSearchEligibleDepegEvent({ slug: "small", peakDeviationBps: -199 }),
       isSearchEligibleDepegEvent({ slug: "small", peakDeviationBps: 199 }, new Set(["small"])),
     ]).toEqual([true, false, true]);
-    expect([...buildNoindexDepegEventSlugs([ev("tiny", { peakDeviationBps: 150 }), ev("usdp-2026-05-06", { stablecoinId: "coin-b", peakDeviationBps: 150 })])]).toEqual(["tiny"]);
-    expect([...buildNoindexDepegEventSlugs([ev("kag-2026-06-14", { pendingReason: "low-confidence" }), ev("usdp-2026-05-06", { peakDeviationBps: -550 }), ev("bigger-sibling", { peakDeviationBps: -900 })])]).toEqual([]);
+    expect(hidden(ev("tiny", { peakDeviationBps: 150 }), ev("usdp-2026-05-06", { stablecoinId: "coin-b", peakDeviationBps: 150 }))).toEqual(["tiny"]);
+    expect(hidden(ev("kag-2026-06-14", { pendingReason: "low-confidence" }), ev("usdp-2026-05-06", { peakDeviationBps: -550 }), ev("bigger-sibling", { peakDeviationBps: -900 }))).toEqual([]);
     const d = { provenance: { auditVerdict: "disputed" } };
-    expect([...buildNoindexDepegEventSlugs([
+    expect(hidden(
       ev("d-hi", { peakDeviationBps: -800, ...d }), ev("u-lo", { startedAt: DAY + 60 }),
       ev("d1", { stablecoinId: "c-b", peakDeviationBps: -700, ...d }), ev("d2", { stablecoinId: "c-b", startedAt: DAY + 60, peakDeviationBps: -500, ...d }),
       ev("tiny", { stablecoinId: "c-c", peakDeviationBps: -150 }), ev("lc", { stablecoinId: "c-c", startedAt: DAY + 60, pendingReason: "low-confidence" }),
-    ])].sort()).toEqual(["d-hi", "d2", "tiny"]);
+    )).toEqual(["d-hi", "d2", "tiny"]);
     expect([NOINDEX_DEPEG_EVENT_SLUGS.has("nect-2026-02-22-down-49475"), NOINDEX_DEPEG_EVENT_SLUGS.has("nect-2026-02-22-down-24455")]).toEqual([true, false]);
   });
 });

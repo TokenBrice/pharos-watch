@@ -6,6 +6,10 @@ import { getActiveChainIds } from "@shared/lib/chains";
 import { THREAT_BAND_LABELS } from "@shared/lib/classification";
 import { selectorDewsBand } from "@shared/lib/selector/selector-labels";
 import { formatIsoDate } from "@shared/lib/format";
+import {
+  PUBLIC_DATASET_CRON_TIMEOUT_MS,
+  PUBLIC_DATASET_STABLECOINS_CACHE_RETRY_BUDGET_MS,
+} from "@shared/lib/public-dataset-snapshot-budget";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -14,8 +18,8 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { z } from "zod";
 
-// Historical snapshot display only. The mirror dates the snapshot capture (_meta.asOfISO),
-// and rows with a per-row supplyObservedAt clock on another UTC day or after capture are withheld.
+// The mirror stamps _meta.asOfISO before retrying the stablecoins cache.
+// Same-day observations can therefore postdate the start of the run.
 const snapshotMeta = z.object({ asOfISO: z.iso.datetime(), rowCount: z.number().int().positive() });
 const supplySchema = z.object({
   _meta: snapshotMeta.extend({ endpoint: z.literal("top-stablecoins") }),
@@ -37,6 +41,7 @@ export function readHubSupply(dataset: unknown = PUBLIC_DATASET_CURRENT_EXPORTS[
   if (_meta.rowCount !== rows.length || new Set(rows.map((row) => row.id)).size !== rows.length
     || !Number.isFinite(capturedAt) || capturedAt > Date.now()) return null;
   const snapshotDate = _meta.asOfISO.slice(0, 10);
+  const latestObservation = Math.min(Date.now(), capturedAt + PUBLIC_DATASET_STABLECOINS_CACHE_RETRY_BUDGET_MS);
 
   const ranked = rows.flatMap((row) => {
     const coin = ACTIVE_META_BY_ID.get(row.id);
@@ -46,7 +51,8 @@ export function readHubSupply(dataset: unknown = PUBLIC_DATASET_CURRENT_EXPORTS[
     const { provenance } = parseSupplyObservationProvenance(row.supplyProvenance);
     if (provenance?.supplyObservedAt != null) {
       const observedSec = provenance.supplyObservedAt;
-      if (!Number.isSafeInteger(observedSec) || observedSec <= 0 || observedSec * 1000 > capturedAt || formatIsoDate(observedSec) !== snapshotDate) {
+      if (!Number.isSafeInteger(observedSec) || observedSec <= 0
+        || observedSec * 1000 > latestObservation || formatIsoDate(observedSec) !== snapshotDate) {
         return [];
       }
     }
@@ -112,7 +118,8 @@ function readHubScores(dataset: unknown = PUBLIC_DATASET_CURRENT_EXPORTS["scores
 }
 
 function observationDate(at: unknown, capturedAt?: number) {
-  return capturedAt && typeof at === "number" && Number.isSafeInteger(at) && at > 0 && at * 1000 <= capturedAt
+  return capturedAt && typeof at === "number" && Number.isSafeInteger(at) && at > 0
+    && at * 1000 <= Math.min(Date.now(), capturedAt + PUBLIC_DATASET_CRON_TIMEOUT_MS)
     ? formatIsoDate(at) : null;
 }
 

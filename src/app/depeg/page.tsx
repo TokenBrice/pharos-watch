@@ -103,6 +103,7 @@ function buildPegHealthPreview() {
   );
 }
 
+const DEPEG_STAGE_CLASS = "min-h-[68rem] space-y-6";
 const preview = buildPegHealthPreview();
 const route = createClientFeaturePage({
   path: "/depeg/",
@@ -111,8 +112,8 @@ const route = createClientFeaturePage({
     description: depegDescription,
   },
   loadClient: () => import("./client").then((m) => ({ default: m.DepegClient })),
-  clientProps: { preview },
-  loading: preview ?? <DepegContentLoadingState />,
+  clientProps: { preview, stageClassName: DEPEG_STAGE_CLASS },
+  loading: <div className={DEPEG_STAGE_CLASS}>{preview ?? <DepegContentLoadingState />}</div>,
   shell: {
     breadcrumbName: "Depeg Tracker",
     title: "Depeg Tracker",

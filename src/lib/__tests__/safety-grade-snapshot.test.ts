@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getPegHealthPreview } from "@/lib/hub-static-snapshots";
+import * as chains from "@shared/lib/chains";
+import { PUBLIC_DATASET_STABLECOINS_CACHE_RETRY_BUDGET_MS as RETRY_MS } from "@shared/lib/public-dataset-snapshot-budget";
+import { getChainPreview, getPegHealthPreview, readHubSupply } from "@/lib/hub-static-snapshots";
 import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import {
   buildSafetyScoresPreview,
@@ -12,13 +14,36 @@ import {
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { scoreToGrade } from "@shared/types/safety-score-v9-grade";
 
-const buildPreview = (rows: PreviewTestRow[], overrides?: Parameters<typeof makePreviewDataset>[1], now = PREVIEW_ASSESSED_AT_SEC) =>
-  buildSafetyScoresPreview(makePreviewDataset(rows, overrides), PREVIEW_REGISTRY, now);
+const buildPreview = (rows: TestRow[], overrides?: Overrides, now = ASSESSED) =>
+  buildSafetyScoresPreview(makeDataset(rows, overrides), REGISTRY, now);
+
+afterEach(() => vi.restoreAllMocks());
+
+it("admits same-day supply through cache retries, bounded by now", () => {
+  const asOfISO = "2026-10-22T08:00:00Z";
+  const start = Date.parse(asOfISO) / 1000;
+  const end = start + RETRY_MS / 1000;
+  const read = (supplyObservedAt: number) => readHubSupply({
+    _meta: { asOfISO, endpoint: "top-stablecoins", rowCount: 1 },
+    rows: [{ id: "usdt-tether", circulatingUsd: 1, supplyUnavailableReason: null, chains: "", chainCount: 0,
+      supplyProvenance: { supplySource: null, supplyObservedAt, supplyChainGuard: null } }],
+  });
+  expect(read(end)?.ranked[0].supplyUsd).toBe(1);
+  for (const at of [start - 86400, end + 1, 0, -1]) expect(read(at)).toBeNull();
+  vi.spyOn(Date, "now").mockReturnValue(start * 1000);
+  expect(read(start + 1)).toBeNull();
+});
+
+it("excludes inactive networks from the chain preview", () => {
+  vi.spyOn(chains, "getActiveChainIds").mockReturnValue(["ethereum"]);
+  expect(getChainPreview()).toMatchObject({ count: 1, rows: [{ id: "ethereum" }] });
+});
 
 it("only shows Calm for a matching, measured DEWS score", () => {
   const scores = PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"];
   for (const dewsScore of [undefined, null, NaN, -1, 98, 101, 0]) {
-    const rows = scores.rows.map((row) => ({ ...row, dewsScore, dewsBand: "CALM" }));
+    const dewsComputedAt = Date.parse(scores._meta.asOfISO) / 1000 + 540;
+    const rows = scores.rows.map((row) => ({ ...row, dewsScore, dewsBand: "CALM", dewsComputedAt }));
     const { dews } = getPegHealthPreview({ ...scores, rows })!.rows[0];
     if (dewsScore === 0) expect(dews?.label).toBe("Calm");
     else expect(dews).toBeNull();
@@ -42,7 +67,6 @@ describe("toSnapshotSafetyAssessment", () => {
 
 describe("getSnapshotSafetyAssessment", () => {
   it("indexes the committed scores-latest mirror by stablecoin id", () => {
-    // USDT is always rated in any real snapshot; an unknown id returns null.
     const usdt = getSnapshotSafetyAssessment("usdt-tether");
     expect(usdt).not.toBeNull();
     expect(["safe", "neutral", "risky"]).toContain(usdt!.bucket);
@@ -64,7 +88,6 @@ describe("toScoresLatestSnapshotRow", () => {
     expect(toScoresLatestSnapshotRow({
       safetyGrade: "B+", safetyScore: 81, safetyDisplay: { provisional: true, gradeHold: { rawGrade: "A-", heldFromGenerationId: "g" } },
     }, AS_OF)).toMatchObject({ grade: "B+", provisional: true, gradeHoldRawGrade: "A-" });
-    // An unrated coin can still carry its DEWS and liquidity reads.
     expect(toScoresLatestSnapshotRow({ safetyGrade: "NR", liquidityScore: 0 }, AS_OF)).toMatchObject({
       grade: null, score: null, liquidityScore: 0,
     });
@@ -139,16 +162,16 @@ const PREVIEW_IDENTITY = {
   policyId: "safety-score-v9",
   policyDigest: "c".repeat(64),
 };
-const PREVIEW_SNAPSHOT_DATE = "2026-10-27";
-const PREVIEW_PUBLISHED_AT_SEC = Date.parse("2026-10-27T08:00:00Z") / 1000;
-const PREVIEW_ASSESSED_AT_SEC = Date.parse("2026-10-28T12:00:00Z") / 1000;
-const PREVIEW_REGISTRY = [
+const SNAPSHOT_DATE = "2026-10-27";
+const PUBLISHED = Date.parse("2026-10-27T08:00:00Z") / 1000;
+const ASSESSED = Date.parse("2026-10-28T12:00:00Z") / 1000;
+const REGISTRY = [
   { id: "asset-a", name: "Asset A", symbol: "AAA" },
   { id: "asset-b", name: "Asset B", symbol: "BBB" },
   { id: "asset-c", name: "Asset C", symbol: "CCC" },
 ];
 
-interface PreviewTestRow {
+interface TestRow {
   stablecoinId: string;
   safetyScore?: number | null;
   safetyGrade?: string | null;
@@ -156,13 +179,14 @@ interface PreviewTestRow {
   safetyDisplay?: Record<string, unknown> | null;
 }
 
-function completenessFor(rows: readonly PreviewTestRow[]) {
+function completenessFor(rows: readonly TestRow[]) {
   const cardRows = rows.filter((row) => row.ratingStatus != null);
-  const notRatedIds = cardRows.filter((row) => row.ratingStatus === "not-rated").map((row) => row.stablecoinId).sort();
-  const pipelineGapIds = cardRows.filter((row) => row.ratingStatus === "pipeline-gap").map((row) => row.stablecoinId).sort();
+  const ids = (status: TestRow["ratingStatus"]) => cardRows.filter(r => r.ratingStatus === status).map(r => r.stablecoinId).sort();
+  const notRatedIds = ids("not-rated");
+  const pipelineGapIds = ids("pipeline-gap");
   return {
     expectedCount: cardRows.length,
-    ratedCount: cardRows.filter((row) => row.ratingStatus === "rated").length,
+    ratedCount: ids("rated").length,
     notRatedCount: notRatedIds.length,
     notRatedIds,
     pipelineGapCount: pipelineGapIds.length,
@@ -170,35 +194,32 @@ function completenessFor(rows: readonly PreviewTestRow[]) {
   };
 }
 
-type PreviewProjectionOverrides = {
+type Overrides = {
   snapshotDate?: string;
   publishedAtSec?: number;
-  identity?: Record<string, unknown>;
   completeness?: Record<string, unknown>;
   safety?: null;
-  safetyUnavailableReason?: "legacy-source-metadata-unavailable" | null;
+  methodologyLabel?: string;
+  displayProjection?: unknown;
 };
 
-function makePreviewProjection(
-  rows: readonly PreviewTestRow[],
-  overrides: PreviewProjectionOverrides = {},
-) {
-  const publishedAtSec = overrides.publishedAtSec ?? PREVIEW_PUBLISHED_AT_SEC;
-  const identity = overrides.identity ?? PREVIEW_IDENTITY;
+function makeProjection(rows: readonly TestRow[], overrides: Overrides = {}) {
+  const publishedAtSec = overrides.publishedAtSec ?? PUBLISHED;
+  const snapshotDate = overrides.snapshotDate ?? SNAPSHOT_DATE;
   return {
     version: 1 as const,
-    snapshotDate: overrides.snapshotDate ?? PREVIEW_SNAPSHOT_DATE,
+    snapshotDate,
     capturedAtSec: publishedAtSec + 300,
-    sourceSnapshotPath: `/api/snapshots/${overrides.snapshotDate ?? PREVIEW_SNAPSHOT_DATE}.json`,
+    sourceSnapshotPath: `/api/snapshots/${snapshotDate}.json`,
     safety: overrides.safety === null ? null : {
-      identity,
+      identity: PREVIEW_IDENTITY,
       asOfSec: publishedAtSec - 60,
       publishedAtSec,
       sourceGenerations: { reportCards: "source-1" },
       publicationHealth: {
         schemaVersion: 2,
         status: "current",
-        acceptedPublicationGenerationId: (identity as { publicationGenerationId?: string }).publicationGenerationId,
+        acceptedPublicationGenerationId: PREVIEW_IDENTITY.publicationGenerationId,
         acceptedAtSec: publishedAtSec,
         attemptedAtSec: publishedAtSec,
         heldSinceSec: null,
@@ -206,29 +227,23 @@ function makePreviewProjection(
       },
       completeness: overrides.completeness ?? completenessFor(rows),
     },
-    safetyUnavailableReason: overrides.safetyUnavailableReason ?? null,
+    safetyUnavailableReason: null,
   };
 }
 
-function makePreviewDataset(
-  rows: readonly PreviewTestRow[],
-  overrides: PreviewProjectionOverrides & {
-    methodologyLabel?: string;
-    displayProjection?: unknown;
-  } = {},
-) {
-  const publishedAtSec = overrides.publishedAtSec ?? PREVIEW_PUBLISHED_AT_SEC;
+function makeDataset(rows: readonly TestRow[], overrides: Overrides = {}) {
+  const publishedAtSec = overrides.publishedAtSec ?? PUBLISHED;
   return {
     _meta: {
       methodologyLabel: overrides.methodologyLabel ?? "safety-score v10.34 | dews v6.38 | liquidity v6.98",
       asOfISO: new Date(publishedAtSec * 1000).toISOString(),
-      displayProjection: overrides.displayProjection ?? makePreviewProjection(rows, overrides),
+      displayProjection: overrides.displayProjection ?? makeProjection(rows, overrides),
     },
     rows,
   };
 }
 
-function ratedRow(id: string, score: number, grade: string, extra: Partial<PreviewTestRow> = {}): PreviewTestRow {
+function ratedRow(id: string, score: number, grade: string, extra: Partial<TestRow> = {}): TestRow {
   return {
     stablecoinId: id,
     safetyScore: score,
@@ -240,11 +255,11 @@ function ratedRow(id: string, score: number, grade: string, extra: Partial<Previ
 }
 
 describe("buildSafetyScoresPreview", () => {
-  it("selects the top 50 by score with a code-unit id tie-break and reports full counts", () => {
+  it("ranks 50 and reports full counts", () => {
     const rows = Array.from({ length: 52 }, (_, index) =>
       ratedRow(`asset-${String(index).padStart(2, "0")}`, 90 - index, scoreToGrade(90 - index)));
     const registry = rows.map(({ stablecoinId: id }) => ({ id, name: id, symbol: id }));
-    const preview = buildSafetyScoresPreview(makePreviewDataset(rows), registry, PREVIEW_ASSESSED_AT_SEC)!;
+    const preview = buildSafetyScoresPreview(makeDataset(rows), registry, ASSESSED)!;
 
     expect(preview.kind).toBe("safety-grade-preview");
     expect(preview.shownCount).toBe(50);
@@ -257,7 +272,7 @@ describe("buildSafetyScoresPreview", () => {
       notRatedCount: 0,
       pipelineGapCount: 0,
     });
-    expect(preview.publishedAtSec).toBe(PREVIEW_PUBLISHED_AT_SEC);
+    expect(preview.publishedAtSec).toBe(PUBLISHED);
     expect(preview.expiresAtSec).toBe(Date.parse("2026-10-30T00:00:00Z") / 1000);
   });
 
@@ -271,7 +286,7 @@ describe("buildSafetyScoresPreview", () => {
     expect(preview.rows.map((row) => row.id)).toEqual(["asset-a", "asset-b", "asset-c"]);
   });
 
-  it("keeps zero-valued rated rows and excludes NR and pipeline gaps from the ranking", () => {
+  it("ranks zero but skips NR and gaps", () => {
     const rows = [
       ratedRow("asset-a", 0, "F"),
       { stablecoinId: "asset-b", safetyScore: null, safetyGrade: "NR", ratingStatus: "not-rated" as const },
@@ -283,7 +298,7 @@ describe("buildSafetyScoresPreview", () => {
     expect(preview.publicationCompleteness).toMatchObject({ ratedCount: 1, notRatedCount: 1, pipelineGapCount: 1 });
   });
 
-  it("omits unknown or inactive ids and invalid rating invariants without changing publication counts", () => {
+  it("filters inactive ids and invalid grades after counting", () => {
     const rows = [
       ratedRow("asset-a", 85, "A"),
       ratedRow("delisted-coin", 84, "A"),
@@ -296,8 +311,8 @@ describe("buildSafetyScoresPreview", () => {
     expect(preview.publicationCompleteness.ratedCount).toBe(4);
   });
 
-  it("preserves recorded grade-hold facts and rejects an inconsistent held letter", () => {
-    const rows = ["A", "B+"].map((rawGrade, i) => ratedRow(PREVIEW_REGISTRY[i].id, 84, "A-", {
+  it("rejects inconsistent grade holds", () => {
+    const rows = ["A", "B+"].map((rawGrade, i) => ratedRow(REGISTRY[i].id, 84, "A-", {
       safetyDisplay: {
         nrReasons: [], reasonCodes: [], partialEvidence: null,
         gradeHold: { rawGrade, heldFromGenerationId: "v9-publication-prior" },
@@ -309,10 +324,10 @@ describe("buildSafetyScoresPreview", () => {
     expect(preview.eligibleRatedCount).toBe(1);
   });
 
-  it("returns null for a legacy projection, missing metadata or a mismatched methodology label", () => {
+  it("rejects legacy, missing or mismatched metadata", () => {
     const rows = [ratedRow("asset-a", 85, "A")];
     expect(buildPreview(rows, { safety: null })).toBeNull();
-    expect(buildSafetyScoresPreview({ _meta: {}, rows }, PREVIEW_REGISTRY, PREVIEW_ASSESSED_AT_SEC)).toBeNull();
+    expect(buildSafetyScoresPreview({ _meta: {}, rows }, REGISTRY, ASSESSED)).toBeNull();
     expect(buildPreview(rows, { methodologyLabel: "safety-score v9.0 | dews v6.38" })).toBeNull();
   });
 
@@ -322,7 +337,7 @@ describe("buildSafetyScoresPreview", () => {
     expect(buildPreview(rows, {}, expiry - 60)).not.toBeNull();
     expect(buildPreview(rows, {}, expiry)).toBeNull();
     expect(buildPreview(rows, { snapshotDate: "2026-10-29" })).toBeNull();
-    expect(buildPreview(rows, { publishedAtSec: PREVIEW_ASSESSED_AT_SEC + 1 })).toBeNull();
+    expect(buildPreview(rows, { publishedAtSec: ASSESSED + 1 })).toBeNull();
     vi.stubEnv("PHAROS_PAGES_REPLAY", "1");
     try {
       const replay = Date.parse("2026-11-05T00:00:00Z") / 1000;
@@ -350,21 +365,19 @@ describe("buildSafetyScoresPreview", () => {
     expect(buildPreview(rows)).toBeNull();
   });
 
-  it("indexes the committed scores-latest mirror without requiring a display projection", () => {
-    // The committed dataset may predate B0; the wrapper must stay fail-closed
-    // rather than throw when the projection is absent.
+  it("rejects a missing display projection", () => {
     const usdt = buildSafetyScoresPreview(
       { rows: [{ stablecoinId: "usdt-tether", safetyScore: 80, safetyGrade: "A-", ratingStatus: "rated" }] },
       ACTIVE_STABLECOINS,
-      PREVIEW_ASSESSED_AT_SEC,
+      ASSESSED,
     );
     expect(usdt).toBeNull();
   });
 
-  it("admits v1/v2 projections (including optional v2 pegScoreUnavailableReason) and refuses unknown versions", () => {
+  it("admits v1 and v2, rejects unknown versions", () => {
     const rows = [ratedRow("asset-a", 85, scoreToGrade(85))];
     const admitted = { eligibleRatedCount: 1, rows: [{ id: "asset-a" }] };
-    const base = makePreviewProjection(rows);
+    const base = makeProjection(rows);
     const v2 = {
       ...base,
       version: 2,

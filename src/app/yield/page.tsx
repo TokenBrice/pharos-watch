@@ -100,6 +100,8 @@ function buildYieldPreview() {
   );
 }
 
+// Match YieldClient's stage while the dynamic import loads.
+const YIELD_STAGE_CLASS = "min-h-[max(560px,calc(100svh-8rem))] space-y-6";
 const preview = buildYieldPreview();
 const route = createClientFeaturePage({
   path: "/yield/",
@@ -109,7 +111,7 @@ const route = createClientFeaturePage({
   },
   loadClient: () => import("@/components/yield/yield-client").then((m) => ({ default: m.YieldClient })),
   clientProps: { preview },
-  loading: preview ?? <YieldContentLoadingState />,
+  loading: <div className={YIELD_STAGE_CLASS}>{preview ?? <YieldContentLoadingState />}</div>,
   shell: {
     breadcrumbName: "Yield Intelligence",
     title: "Yield Intelligence",

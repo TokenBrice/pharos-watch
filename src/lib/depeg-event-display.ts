@@ -1,6 +1,6 @@
 import { hasUnverifiedDepegPeak } from "./depeg-event-config";
 import type { DepegEvent } from "@shared/types/peg";
-import { formatDeviationBps, formatIsoDate, formatPrice, formatUsdPriceAdaptive } from "@shared/lib/format";
+import { formatDeviationBps, formatIsoDate, formatPrice, formatShortDate, formatUsdPriceAdaptive } from "@shared/lib/format";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
 import {
   getReferenceMarket,
@@ -195,15 +195,19 @@ export function formatDepegEventTitleForSubject(
   subject: string,
   includeTime: boolean,
 ): string {
-  const date = formatEventTimestamp(event.startedAt, includeTime);
-  const base = getDepegEventOnset(event).qualified ? `${subject} Depeg Recorded ${date}` : `${subject} Depeg, ${date}`;
+  const prefix = getDepegEventOnset(event).qualified ? `${subject} Depeg Recorded` : `${subject} Depeg,`;
+  const base = `${prefix} ${formatEventTimestamp(event.startedAt, includeTime)}`;
   const direction = `${event.direction === "below" ? "Below" : "Above"} ${event.peakBasis ? "Peer Median" : "Peg"}`;
   const qualifier = disputedQualifier(event);
   const deviation = formatEventDeviation(event);
   const full = deviation ? `${base}: ${deviation} ${direction}${qualifier}` : `${base}: ${direction}${qualifier}`;
-  if (`${full} | Pharos`.length <= 70) return full;
-  return [`${base}: ${direction}${qualifier}`, `${base}: ${direction}`, base]
-    .find((title) => `${title} | Pharos`.length <= 70) ?? base;
+  const fits = (title: string) => `${title} | Pharos`.length <= 70;
+  const title = [full, `${base}: ${direction}${qualifier}`, `${base}${qualifier}`].find(fits);
+  if (title) return title;
+  const shortDate = formatShortDate(new Date(event.startedAt * 1000), { utc: true });
+  const shortBase = `${prefix} ${shortDate}${includeTime ? ` at ${formatEventUtcTime(event.startedAt)}` : ""}`;
+  return [`${shortBase}: ${direction}${qualifier}`, `${shortBase}${qualifier}`, `${base}: ${direction}`, base]
+    .find(fits) ?? shortBase;
 }
 
 export function getDepegEventClosurePresentation(event: EventClosureInput) {
