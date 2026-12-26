@@ -4,6 +4,7 @@ import { LOW_VOLUME_CG_FALLBACK_IDS, runCoingeckoLowVolumePass } from "../enrich
 import { fetchCoingeckoSimplePrices } from "../../../lib/coingecko-simple-price";
 import { shouldAttemptFetch, recordOutcomeSafe } from "../../../lib/circuit-breaker";
 import { mockD1 } from "@shared/test-utils/mock-d1";
+import { isRetiredQuote, restoreMissingTrackedAssets } from "../shared";
 import { makePeggedAsset } from "./_fixtures";
 
 vi.mock("../../../lib/coingecko-simple-price", async (importOriginal) => ({
@@ -130,6 +131,46 @@ describe("runCoingeckoLowVolumePass", () => {
     const expired = makePeggedAsset({ id, price: null, pegType });
     expect(await runCoingeckoLowVolumePass([expired], null, fxRates)).toEqual({ resolved: 0, failures: [] });
     expect(expired.price).toBeNull();
+  });
+
+  it("limits STT recovery and replay to the approved dates while preserving silver supply and price checks", async () => {
+    vi.useFakeTimers();
+    const cutoff = Date.UTC(2027, 0, 2) / 1000;
+    const stt = () => makePeggedAsset({ id: "stt-silvertimes", symbol: "STT", pegType: "peggedSILVER", commodityOunces: 1,
+      price: null, circulating: { peggedSILVER: 1_409_146 }, supplyRestored: true, supplyObservedAt: 1_798_223_743 });
+    const fx = { peggedSILVER: 42.622002 };
+    const asset = stt();
+    vi.setSystemTime(1_798_279_800_000);
+    const quote = { price: 43, volume24hUsd: 10.32, observedAt: 1_798_223_743, observedAtMode: "upstream" as const };
+    vi.mocked(fetchCoingeckoSimplePrices).mockResolvedValue({ kind: "ok", value: new Map([["silvertimes-token", quote]]) });
+    await runCoingeckoLowVolumePass([asset], null, fx);
+    expect(asset).toMatchObject({ price: 43, priceObservedAt: quote.observedAt, priceConfidence: "fallback",
+      priceSource: "coingecko-low-volume", circulating: stt().circulating, supplyObservedAt: quote.observedAt, supplyRestored: true });
+    quote.price = 46;
+    expect((await runCoingeckoLowVolumePass([stt()], null, fx)).resolved).toBe(0);
+    vi.setSystemTime((cutoff - 1) * 1000);
+    vi.mocked(fetchCoingeckoSimplePrices).mockImplementationOnce(async () => {
+      vi.setSystemTime((cutoff + 1) * 1000);
+      return { kind: "ok", value: new Map([["silvertimes-token", { price: 43, volume24hUsd: 10.32, observedAt: cutoff - 60, observedAtMode: "upstream" as const }]]) };
+    });
+    const crossing = stt();
+    expect((await runCoingeckoLowVolumePass([crossing], null, fx)).resolved).toBe(0);
+    expect(crossing.price).toBeNull();
+    vi.setSystemTime((cutoff - 1) * 1000);
+    mockCoingeckoPrices({ "silvertimes-token": 43 }, cutoff - 60);
+    expect((await runCoingeckoLowVolumePass([stt()], null, fx)).resolved).toBe(1);
+    vi.setSystemTime(cutoff * 1000);
+    vi.mocked(fetchCoingeckoSimplePrices).mockClear();
+    expect((await runCoingeckoLowVolumePass([stt()], null, fx)).resolved).toBe(0);
+    expect(fetchCoingeckoSimplePrices).not.toHaveBeenCalled();
+    expect(isRetiredQuote(asset.id, asset.priceSource, cutoff - 1)).toBe(false);
+    expect(isRetiredQuote(asset.id, asset.priceSource, cutoff)).toBe(true);
+    expect(isRetiredQuote(asset.id, "coingecko", cutoff)).toBe(false);
+    const cachedStt = { ...stt(), supplyObservedAt: cutoff - 3600, price: 43, priceSource: "cached", priceConfidence: "fallback" as const,
+      priceObservedAt: cutoff - 60, priceObservedAtMode: "upstream" as const };
+    const restoredBefore = restoreMissingTrackedAssets([], new Map([[asset.id, cachedStt]]), cutoff - 1).assets.find((row) => row.id === asset.id);
+    const restoredAt = restoreMissingTrackedAssets([], new Map([[asset.id, cachedStt]]), cutoff).assets.find((row) => row.id === asset.id);
+    expect([restoredBefore?.price, restoredAt?.price]).toEqual([43, null]);
   });
 
   it("enriches only allowlisted missing assets, preserving priced and unrelated peers", async () => {

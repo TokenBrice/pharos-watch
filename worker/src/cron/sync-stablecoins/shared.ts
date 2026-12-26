@@ -445,9 +445,15 @@ const CONTRACT_QUOTE_SOURCES = ["defillama-contract", "dexscreener-exact", "coin
 /** Assets whose inherited price was withdrawn before a market quoted them (DEC-20261224-8). */
 const WITHDRAWN_INHERITED_PRICE_IDS = new Set(["weusd-picwe"]);
 
+/** DEC-20261226-9 permits STT recovery through January 1 UTC, including replay. */
+export function isLowVolumeReviewExpired(assetId: string, nowSec: number): boolean {
+  return assetId === "stt-silvertimes" && nowSec >= Date.UTC(2027, 0, 2) / 1000;
+}
+
 /** A staged, cached or restored quote that this release would no longer collect for the asset. */
-export function isRetiredQuote(assetId: string, source: string | null | undefined, chain?: string): boolean {
+export function isRetiredQuote(assetId: string, source: string | null | undefined, nowSec: number, chain?: string): boolean {
   const parts = splitCompositePriceSource(source ?? "");
+  if (parts.includes("coingecko-low-volume") && isLowVolumeReviewExpired(assetId, nowSec)) return true;
   const quoteChain = shareRateQuoteChain(assetId);
   // Cached rows never say which chain's vault they price, so they cannot stand in for the quoted one.
   if (quoteChain && chain !== quoteChain && CONTRACT_QUOTE_SOURCES.some((key) => parts.includes(key))) return true;
@@ -458,11 +464,11 @@ export function isRetiredQuote(assetId: string, source: string | null | undefine
 }
 
 /** A replayed price is published as "cached". Only another source kept beside it still names its quote. */
-function hasRetiredPrice(asset: PeggedAsset): boolean {
-  if (asset.priceSource !== "cached") return isRetiredQuote(asset.id, asset.priceSource);
+function hasRetiredPrice(asset: PeggedAsset, nowSec: number): boolean {
+  if (asset.priceSource !== "cached") return isRetiredQuote(asset.id, asset.priceSource, nowSec);
   const sources = [...asset.agreeSources ?? [], ...asset.consensusSources ?? []].filter((source) => source !== "cached");
-  return sources.length > 0 ? sources.some((source) => isRetiredQuote(asset.id, source))
-    : isDefiLlamaContractQuoteExcluded(asset.id) || WITHDRAWN_INHERITED_PRICE_IDS.has(asset.id) || shareRateQuoteChain(asset.id) !== undefined;
+  return sources.length > 0 ? sources.some((source) => isRetiredQuote(asset.id, source, nowSec))
+    : isLowVolumeReviewExpired(asset.id, nowSec) || isDefiLlamaContractQuoteExcluded(asset.id) || WITHDRAWN_INHERITED_PRICE_IDS.has(asset.id) || shareRateQuoteChain(asset.id) !== undefined;
 }
 
 export function clearPriceMetadata(asset: PeggedAsset): void {
@@ -559,7 +565,7 @@ function markRestoredSupply(asset: PeggedAsset, nowSec: number): PeggedAsset | n
     else delete restored.chainPartition;
   }
   const priceObservedAt = assetPriceObservationClock(restored);
-  if (hasRetiredPrice(restored) || !validateAssetPricingSourceFreshness(restored.id, {
+  if (hasRetiredPrice(restored, nowSec) || !validateAssetPricingSourceFreshness(restored.id, {
     source: restored.priceSource ?? "",
     observedAt: priceObservedAt,
     observedAtMode: restored.priceObservedAtMode,
@@ -1079,7 +1085,7 @@ export function restoreMissingTrackedAssets(
         id, name: meta.name, symbol: meta.symbol, geckoId: meta.geckoId,
         pegType: pegTypeFromCurrency(meta.flags.pegCurrency), pegMechanism, price: null,
       });
-      if (hasRetiredPrice(current)) clearPriceMetadata(current);
+      if (hasRetiredPrice(current, nowSec)) clearPriceMetadata(current);
       current.pegMechanism = pegMechanism;
       const retained = restorePreferredNativeSupply(current, previous, nowSec);
       restoredAssets.push(retained);

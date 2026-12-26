@@ -472,7 +472,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(next.missingActiveAssets[0]).toMatchObject({ consecutiveMissingGenerations: null, alertEligible: true });
   });
 
-  it.each(["dllr-sovryn", "gbpe-monerium", "fusd-finchain", "xusd-babelfish"])("keeps %s missing while acknowledged, re-alerts at expiry, and clears on a real price", (id) => {
+  it.each(["dllr-sovryn", "gbpe-monerium", "fusd-finchain", "xusd-babelfish", "bnbusd-sigma-money", "mxnt-tether", "tmxn-tenbin"])("keeps %s missing while acknowledged, re-alerts at expiry, and clears on a real price", (id) => {
     const review = reviewFor(id);
     const ids = [review.stablecoinId, "usdt-tether"];
     const first = priceCoverage(

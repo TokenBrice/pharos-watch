@@ -650,6 +650,30 @@ describe("stablecoin intake admission", () => {
       .toEqual([[circulating, reason, 0.996]]);
   });
 
+  it("marks both tracked MXN rows as fills without assigning their fixing to another currency or changing USD supply", async () => {
+    const { db } = fixtures.open();
+    const price = 0.05038164;
+    const rows = [["281", "MXNT", 985586], ["487", "tMXN", 170499]] as const;
+    upstream({ peggedAssets: [...intakeRows(), ...rows.map(([id, symbol, usd]) => makePeggedAsset({
+      id, symbol, price, pegType: "peggedMXN", priceSource: "defillama", circulating: { peggedMXN: usd },
+    })), makePeggedAsset({ id: "50", symbol: "EURC", pegType: "peggedEUR", price, circulating: { peggedEUR: 100 } })] });
+    const { assets } = await mainIntake(db);
+    for (const [, symbol, usd] of rows) {
+      expect(assets.find((row) => row.symbol === symbol)).toMatchObject({
+        circulating: { peggedMXN: usd }, circulatingNative: null, valuationPriceUsd: null,
+        priceListFillDefault: { value: price, upstreamSource: "defillama" },
+      });
+    }
+    expect(assets.find((row) => row.symbol === "EURC")).not.toHaveProperty("priceListFillDefault");
+    const { detectTrackedFxListFills } = await import("@shared/lib/pricing-list-fills");
+    // USD, commodity (GOLD), and NAV fiat_fx rows must never trigger the two-coin fiat FX list-fill guard.
+    expect(detectTrackedFxListFills([{ id: "1", price: 0.998 }, { id: "2", price: 0.998 }]).size).toBe(0);
+    expect(detectTrackedFxListFills([{ id: "50", price: 1.09 }, { id: "9999", price: 1.09 }],
+      { prospectiveCandidate: { llamaId: "9999", pegCurrency: "EUR", navToken: true } }).size).toBe(0);
+    expect(detectTrackedFxListFills([{ id: "9998", price: 3200 }, { id: "9997", price: 3200 }],
+      { prospectiveCandidate: { llamaId: "9998", pegCurrency: "GOLD" } }).size).toBe(0);
+  });
+
   it("defers exact-par USD list native derivation until high multi-source consensus", async () => {
     const syncStartSec = 1_795_347_918;
     const { db } = fixtures.open();

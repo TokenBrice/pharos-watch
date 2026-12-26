@@ -2,6 +2,7 @@ import { REGISTRY_BY_LLAMA_ID } from "@shared/lib/stablecoin-id-registry";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { FROZEN_SNAPSHOTS } from "@shared/lib/stablecoins/frozen-snapshots";
 import type { FrozenSnapshot } from "@shared/lib/stablecoins/frozen-snapshots";
+import { detectTrackedFxListFills } from "@shared/lib/pricing-list-fills";
 import { detectDefiLlamaListFillDefaultPrices, isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
@@ -416,16 +417,6 @@ export async function loadStablecoinsIntake(
   // references the raw array (or the payload wrapper) past this point, so both
   // become collectible as soon as validation/dedupe produce replacement arrays.
   let assets = mergeFrozenSnapshots(rowAdmission.rows, FROZEN_SNAPSHOTS, input.syncStartSec);
-  if (fillDefaultPrices.size > 0) {
-    for (const asset of assets) {
-      const price = asset.price;
-      if (typeof price !== "number" || !fillDefaultPrices.has(price)) continue;
-      asset.priceListFillDefault = {
-        value: price,
-        upstreamSource: asset.priceSource ? asset.priceSource : null,
-      };
-    }
-  }
   const injectedFrozenSnapshots = assets.length - rowAdmission.rows.length;
   if (injectedFrozenSnapshots > 0) {
     logWorkerEvent({
@@ -472,6 +463,19 @@ export async function loadStablecoinsIntake(
     });
   }
   assets = validAssets;
+
+  // Count only structurally admitted FX peers before replacing provider IDs.
+  const fxFills = detectTrackedFxListFills(assets);
+  if (fillDefaultPrices.size > 0 || fxFills.size > 0) {
+    for (const asset of assets) {
+      const price = asset.price;
+      if (typeof price !== "number" || (!fillDefaultPrices.has(price) && !fxFills.has(asset))) continue;
+      asset.priceListFillDefault = {
+        value: price,
+        upstreamSource: asset.priceSource ? asset.priceSource : null,
+      };
+    }
+  }
 
   hydrateGeckoIdAliases(assets);
   normalizeChainCirculating(assets);

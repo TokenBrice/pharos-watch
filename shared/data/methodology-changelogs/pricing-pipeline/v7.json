@@ -1,5 +1,18 @@
 [
   {
+    "version": "7.74",
+    "title": "A shared exchange rate needs a separate market quote",
+    "date": "2026-12-26",
+    "effectiveAt": 1798285500,
+    "summary": "When DefiLlama lists two tracked coins pegged to the same non-USD fiat currency at exactly the same price, Pharos requires independent confirmation before publishing that price.",
+    "impact": [
+      "MXNT and tMXN shared the same peso exchange rate on both DefiLlama feeds. Without an independent market quote, Pharos withholds both prices and the token counts derived from them. The reported US dollar supplies remain visible.",
+      "The general rule still applies to prices repeated across five or more assets. The two-coin rule excludes shares priced at net asset value."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.73",
     "title": "Single-source prices get a separate market check",
     "date": "2026-12-26",
