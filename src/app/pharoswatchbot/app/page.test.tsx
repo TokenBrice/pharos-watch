@@ -876,6 +876,14 @@ describe("PharosWatchBotMiniAppPage", () => {
     await findT("Live peg status unavailable.");
     tap(/^USDC/);
     await findT("Live data unavailable.");
+
+    cleanup();
+    let omittedN = 0;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => NOW * 1000 + omittedN * 5);
+    await renderReady({ ...contextSession(mutable, () => { omittedN += 1; return coinsCtx([]); }), startParam: C_USDC });
+    await findT("Live data unavailable.");
+    expect(omittedN).toBe(1);
+    nowSpy.mockRestore();
   });
 
   it("retries 429 context cooldown once without infinite looping and avoids totalizing truncated Home depegs (R7)", async () => {
