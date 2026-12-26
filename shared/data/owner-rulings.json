@@ -437,6 +437,18 @@
         "worker/src/lib/supply-integrity.ts"
       ],
       "origin": "Production Health Pass Operator Decision Pack D6 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-7",
+      "date": "2026-12-26",
+      "domain": "live-reserves",
+      "question": "Should Pharos add a dated reserve-feed outage review acknowledging iusd-initia's halted Initia L1 head at block 24,692,814 while keeping reserve evidence quarantined?",
+      "decision": "Approve a dated reserve-feed review for iusd-initia (initia-wrapper-vault) expiring 2027-01-07T10:45:00Z, matching only the exact height-pinned stale-head error at Initia block 24,692,814 (2026-12-16 12:56:45 UTC). Reserve evidence remains quarantined, Safety Score F/39 and the separate price-gap review are unchanged, and any height, category, or warning change invalidates the match.",
+      "bindsTo": [
+        "worker/src/cron/reserve-adapters/initia-wrapper-vault.ts",
+        "worker/src/lib/reserve-feed-reviews.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D7 (2026-12-26)"
     }
   ]
 }

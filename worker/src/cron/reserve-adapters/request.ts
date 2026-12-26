@@ -58,7 +58,7 @@ interface RequestCacheEntry {
 
 interface RequestCacheState {
   entries: Map<string, RequestCacheEntry>;
-  pending: Map<string, Promise<unknown>>;
+  pending: Map<string, { promise: Promise<unknown>; signal?: AbortSignal }>;
   totalBytes: number;
   intakeBytes: number | null;
   rejectedBodies: number;
@@ -224,6 +224,7 @@ export function getCachedRequest<T>(
   factory: () => Promise<CachedRequestValue<T>>,
   ctx?: AdapterContext,
   bypassCache = false,
+  pendingSignal?: AbortSignal,
 ): Promise<T> {
   const cache = getRequestCache(ctx);
   // Caller-specific observers and validators must see the actual response,
@@ -234,7 +235,14 @@ export function getCachedRequest<T>(
   }
   const state = getRequestCacheState(cache);
   reconcileRequestCache(cache, state);
-  const cached = state.pending.get(key) ?? cache.get(key);
+  // A pending retry belongs to its caller's cancellation scope. Completed
+  // responses are safe to share across sequential attempts with other signals.
+  const pending = state.pending.get(key);
+  if (pending && pending.signal !== pendingSignal) {
+    state.cacheBypassed = true;
+    return factory().then(({ value }) => value);
+  }
+  const cached = pending?.promise ?? cache.get(key);
   if (cached) {
     const entry = state.entries.get(key);
     if (entry) {
@@ -259,9 +267,9 @@ export function getCachedRequest<T>(
     cache.set(key, promise);
     return value;
   }).finally(() => {
-    if (state.pending.get(key) === promise) state.pending.delete(key);
+    if (state.pending.get(key)?.promise === promise) state.pending.delete(key);
   });
-  state.pending.set(key, promise);
+  state.pending.set(key, { promise, signal: pendingSignal });
   ctx?.onRequestCache?.({ key, hit: false, promise });
   return promise;
 }

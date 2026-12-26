@@ -128,8 +128,13 @@ async function runReserveRecovery(
     const configReasons = [
       ...(configRecovery.failed.length > 0 ? ["reserve-config-recovery-failed"] : []),
       ...("missingFetcherCount" in configRecovery && configRecovery.missingFetcherCount > 0 ? ["reserve-config-recovery-missing-fetcher"] : []),
-      ...("deferredCount" in configRecovery && configRecovery.deferredCount > 0 ? ["reserve-config-recovery-deferred"] : []),
     ];
+    // The cap can leave work queued even when every attempted coin healed.
+    if ("deferredCount" in configRecovery && configRecovery.deferredCount > 0
+      && (configReasons.length > 0 || configRecovery.attempted.length === 0
+        || configRecovery.healed.length !== configRecovery.attempted.length)) {
+      configReasons.push("reserve-config-recovery-deferred");
+    }
     const beforeReplayPriority = "producerPriority" in configRecovery && configRecovery.producerPriority
       ? configRecovery.producerPriority : await getReserveProducerPriority(runtime.db);
     if (beforeReplayPriority) return createReserveRecoveryResult({

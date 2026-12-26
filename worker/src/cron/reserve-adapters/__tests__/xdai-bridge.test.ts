@@ -14,7 +14,9 @@ import {
   expectWarnings,
 } from "./reserve-adapter.test-support";
 import { admitV10ReserveObservation } from "@shared/lib/safety-score-v9/reserve-scope";
+import { HYPEREVM_HISTORY_RPC_URL as HYPER_FALLBACK } from "@shared/lib/evm-rpc-capabilities";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import * as abort from "../../../lib/abort";
 import * as evmRpc from "../../../lib/evm-rpc";
 import { expectRecentPinRouting } from "../../../test-helpers/recent-pin-routing";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -747,22 +749,14 @@ const PARALLELIZER_FRXUSD = "0x5000000000000000000000000000000000000005";
 const SUSDE = "0x6000000000000000000000000000000000000006";
 const UNKNOWN = "0x7000000000000000000000000000000000000007";
 const ETH_RPC = "https://ethereum.example/rpc";
-const HYPER_RPC = "https://hyperevm.example/rpc";
+const HYPER_RPC = "https://rpc.hyperliquid.xyz/evm";
 const BLOCK_NUMBER = 23_000_000;
 const BLOCK_TIMESTAMP = 1_757_000_000;
 
-const parallelizerConfig: LiveReservesConfig = {
-  adapter: "parallelizer-balances", version: 2, semantics: "collateral-mix",
-  inputs: { primary: { kind: "onchain-evm", chain: "ethereum", rpcMode: "public-rpc" } },
-  params: {
-    deployments: [
-      { chain: "ethereum", vaultAddress: ETH_VAULT, expectedTokenP: ETH_USDP, rpcUrl: ETH_RPC, assets: [{ address: PARALLELIZER_FRXUSD, decimals: 18, name: "frxUSD (Ethereum branch)", risk: "low", coinId: "frxusd-frax", depType: "collateral" }] },
-      { chain: "hyperevm", vaultAddress: HYPER_VAULT, expectedTokenP: HYPER_USDP, rpcUrl: HYPER_RPC, assets: [{ address: SUSDE, decimals: 18, name: "sUSDe (Ethereum + HyperEVM branches)", risk: "medium", coinId: "susde-ethena", depType: "collateral" }] },
-    ],
-    sourceUrls: ["https://docs.parallel.example/"], holderEligibility: "any-holder", settlementDelaySec: 0,
-  },
-};
-const TEST_DEPLOYMENTS = parallelizerConfig.params?.deployments;
+const TEST_DEPLOYMENTS = [
+  { chain: "ethereum", vaultAddress: ETH_VAULT, expectedTokenP: ETH_USDP, rpcUrl: ETH_RPC, assets: [{ address: PARALLELIZER_FRXUSD, decimals: 18, name: "frxUSD (Ethereum branch)", risk: "low", coinId: "frxusd-frax", depType: "collateral" }] },
+  { chain: "hyperevm", vaultAddress: HYPER_VAULT, expectedTokenP: HYPER_USDP, rpcUrl: HYPER_RPC, fallbackRpcUrl: HYPER_FALLBACK, assets: [{ address: SUSDE, decimals: 18, name: "sUSDe (Ethereum + HyperEVM branches)", risk: "medium", coinId: "susde-ethena", depType: "collateral" }] },
+];
 const oracleResult = (p: bigint) => encodeAbiParameters(Array.from({ length: 5 }, () => ({ type: "uint256" as const })), [p * 2n, p, 1n, 1n, p]);
 const quoteResult = (t: `0x${string}`[], a: bigint[]) => encodeAbiParameters([{ type: "address[]" }, { type: "uint256[]" }], [t, a]);
 
@@ -779,7 +773,7 @@ function parallelizerNetwork(options: ParallelizerNetworkOptions = {}): AdapterN
     [PARALLELIZER_FRXUSD.toLowerCase()]: 18n, [SUSDE.toLowerCase()]: 18n, [UNKNOWN.toLowerCase()]: 6n, ...options.decimalsByAddress,
   };
   return {
-    chains: { ethereum: ETH_RPC, hyperevm: HYPER_RPC },
+    chains: { ethereum: ETH_RPC, hyperevm: [HYPER_RPC, HYPER_FALLBACK] },
     block: { number: BLOCK_NUMBER, timestamp: BLOCK_TIMESTAMP },
     rpc: {
       "0x1978a5ed": ({ chain }) => options.tokenP ?? BigInt(chain === "ethereum" ? ETH_USDP : HYPER_USDP),
@@ -803,6 +797,28 @@ function runParallel(network: AdapterNetworkSpec, validate = true) {
 }
 
 describe("fetchParallelizerBalancesReserves", () => {
+  it.each([1, 2])("keeps the original pin across %i HyperEVM identity failures", async (failures) => {
+    const network = installAdapterNetwork(parallelizerNetwork());
+    network.chainRpcs.delete("hyperevm"); // Only the deployment supplies the endpoints.
+    const respond = network.fetchSpy.getMockImplementation()!;
+    const attempts: [string, string][] = [];
+    const sleep = vi.spyOn(abort, "sleepWithSignal").mockResolvedValue();
+    network.fetchSpy.mockImplementation(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const { method, params } = JSON.parse(await request.clone().text()) as evmRpc.EvmRpcBatchCall;
+      if (request.url !== ETH_RPC && method === "eth_call" && JSON.stringify(params[0]).includes("1978a5ed")) {
+        attempts.push([request.url.replace(/\/$/, ""), String(params[1])]);
+        if (attempts.length <= failures) return new Response("https://private.example/token?key=secret", { status: 503 });
+      }
+      return respond(input, init);
+    });
+    const run = runAdapter("parallelizer-balances", "usdp-parallel", { network, params: { deployments: TEST_DEPLOYMENTS }, nowSec: BLOCK_TIMESTAMP });
+    if (failures === 2) await expect(run).rejects.toThrow(/^parallelizer-balances: hyperevm identity multicall failed \(HTTP 503\)$/);
+    else expect((await run).result.metadata?.totalReserveUsd).toBe(450);
+    expect(sleep.mock.calls).toEqual([[1_000, expect.any(AbortSignal)]]);
+    expect(attempts).toEqual(Array(2).fill([HYPER_FALLBACK, evmRpc.toBlockTag(BLOCK_NUMBER)]));
+  });
+
   it("enumerates balances, aggregates reviewed names, and quantifies unlinked residuals", async () => {
     const { result, network } = await runParallel(parallelizerNetwork());
     expect(result.slices).toEqual([
@@ -830,6 +846,8 @@ describe("fetchParallelizerBalancesReserves", () => {
   });
 
   it("pins each chain's identity, pause and asset waves to its own advancing head", async () => {
+    expect(resolveAdapterCoin("parallelizer-balances", "usdp-parallel").config.params?.deployments)
+      .toContainEqual(expect.objectContaining({ chain: "hyperevm", rpcUrl: HYPER_RPC, fallbackRpcUrl: HYPER_FALLBACK }));
     const heads: Record<string, number> = { ethereum: 100, hyperevm: 200 };
     const spec = parallelizerNetwork();
     spec.rpc!["eth_getBlockByNumber:latest"] = ({ chain }) => ({ number: heads[chain!]++, timestamp: BLOCK_TIMESTAMP });

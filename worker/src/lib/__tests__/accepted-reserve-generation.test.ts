@@ -487,17 +487,19 @@ const skipped = { lastStatus: "skipped", lastError: null, metadata: { failureCat
 const structural: Review = { ...review, durability: "structural", expiresAt: review.reviewedAt + 60 * 86400 };
 
 describe("reserve feed review policy", () => {
-  it("pins the #2353 cohort and keeps each reviewed failure bound to its own endpoint", async () => {
-    const [xsgd, xusd, xgld] = RESERVE_FEED_REVIEWS;
-    const cohort = ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "apxusd-apyx"];
-    const { activeById, expiredIds, invalidIds } = resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS);
+  it("binds #2353 and DEC-20261226-7 to their reviewed failures", async () => {
+    const [xsgd, xusd, xgld, , iusd] = RESERVE_FEED_REVIEWS;
+    const cohort = ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "apxusd-apyx", "iusd-initia"];
+    const { activeById, expiredIds, invalidIds } = resolveReviews(iusd.reviewedAt, RESERVE_FEED_REVIEWS);
     expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], cohort]);
     expect(RESERVE_FEED_REVIEWS.map((r) => [r.adapterKey, r.errorClass ?? null, r.failureCategory, r.warningCodes])).toEqual([
       ["straitsx-independent-assurance", "http-403", "upstream-http", []],
       ["straitsx-independent-assurance", "http-403", "upstream-http", []],
       ["accountable", null, "schema-shape", []],
       ["accountable", "http-530", "upstream-http", []],
+      ["initia-wrapper-vault", null, "unknown", []],
     ]);
+    await check(state(iusd, { lastError: iusd.errorPrefix!.replace("24692814", "24692815") }), iusd, null);
     expect(resolveReviews(xsgd.reviewedAt + 14 * 86400, RESERVE_FEED_REVIEWS).expiredIds).toEqual(cohort);
     expect(resolveReviews(xsgd.reviewedAt - 1, RESERVE_FEED_REVIEWS).invalidIds).toEqual(cohort);
     await check(state(xsgd, { lastError: reviewedHttp["xusd-straitsx"] }), xsgd, null);
