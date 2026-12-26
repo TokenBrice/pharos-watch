@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { renderWithQueryClient } from "@/test-utils/frontend";
+import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import type { ReactNode } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -29,34 +31,55 @@ vi.mock("@/components/api-reference/api-reference-layout", () => ({
 it("renders badge snippets, compact labels, and current/held/stale/error-retry previews", async () => {
   const now = Math.floor(Date.now() / 1000);
   const badge = { symbol: "USDC", name: "USD Coin", grade: "A+", score: 88, asOfDate: "7 Nov 2026", logoDataUri: "data:image/svg+xml;base64,PHN2Zy8+" };
-  const res = (ov: Record<string, unknown> = {}) => Response.json({ schemaVersion: 1, model: "v9", methodologyVersion: "v10.0", asOfSec: now, updatedAt: now - 60, publicationStatus: "current", grades: [{ id: "usdt-tether", score: 87, grade: "A+", ratingStatus: "rated" }], ...ov });
-  const pick = (c: HTMLElement) => act(async () => { fireEvent.change(within(c).getByRole("combobox"), { target: { value: "usdt-tether" } }); });
-  const svg = (c: HTMLElement, i = 0) => decodeURIComponent(c.querySelectorAll("img")[i].src);
-  const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(res()).mockResolvedValueOnce(res({ publicationStatus: "held" }))
-    .mockResolvedValueOnce(res({ updatedAt: now - API_FRESHNESS_MAX_AGE_SEC.reportCards - 60 })).mockResolvedValueOnce(res({ updatedAt: now + 300 }))
-    .mockRejectedValueOnce(new Error("net")).mockResolvedValueOnce(res());
+  const { safetyGrades: { queryKey }, reportCardsV9 } = FRONTEND_API_QUERY_DESCRIPTORS;
+  const id = "usdt-tether", updatedAt = now - 60;
+  const feed = { schemaVersion: 1, model: "v9", methodologyVersion: "v10.0", publicationStatus: "current",
+    grades: [{ id, score: 87, grade: "A+", ratingStatus: "rated", partialEvidence: null }] };
+  const res = (time: number) => Response.json({ ...feed, updatedAt: time, asOfSec: time });
+  const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(res(now - API_FRESHNESS_MAX_AGE_SEC.reportCards - 60))
+    .mockResolvedValueOnce(res(updatedAt)).mockResolvedValueOnce(res(now)).mockResolvedValueOnce(res(now + 300))
+    .mockRejectedValueOnce(new Error("net")).mockResolvedValueOnce(res(now));
   try {
-    const v = render(<ApiBadgeSection badge={badge} asOfDate="2026-11-07" />);
-    const pres = () => [...v.container.querySelectorAll("pre")].map((s) => s.textContent);
+    const { client, container: c } = renderWithQueryClient(<ApiBadgeSection badge={badge} asOfDate="2026-11-07" />);
+    const pres = () => [...c.querySelectorAll("pre")].map(s => s.textContent);
+    const svg = (i = 0) => decodeURIComponent(c.querySelectorAll("img")[i].src);
+    const check = async (pattern: RegExp, grade = "Unavailable") => {
+      await screen.findByText(pattern);
+      expect(svg()).toContain(grade);
+    };
+    const current = () => check(/Shown with the live/, "A+");
+    const retry = () => fireEvent.click(screen.getByText("Retry preview"));
     expect(pres()[0]).toContain("[![USDC Safety Score on Pharos](");
     expect(pres()[1]).toContain('alt="USDC Safety Score on Pharos"');
-    expect([...v.container.querySelectorAll("option")].map((o) => o.textContent)).toContain("USD1 — World Liberty Financial USD");
-    expect([...v.container.querySelectorAll("img")].map((i) => i.alt)).toEqual(["Flat dark", "Flat light", "Card dark", "Card light"].map((p) => `${p} Safety Score badge for USDC`));
-    expect(svg(v.container, 2)).toMatch(/7 Nov 2026.*data:image\/svg\+xml;base64,PHN2Zy8\+/);
-    await pick(v.container);
+    expect(screen.getByText("USD1 — World Liberty Financial USD").tagName).toBe("OPTION");
+    expect([...c.querySelectorAll("img")].map(i => i.alt)).toEqual(["Flat dark", "Flat light", "Card dark", "Card light"].map(p => `${p} Safety Score badge for USDC`));
+    expect(svg(2)).toMatch(/7 Nov 2026.*data:image\/svg\+xml;base64,PHN2Zy8\+/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: id } });
     expect(pres()[0]).toMatch(/badge\/usdt-tether\.svg.*stablecoin\/usdt-tether\//);
     expect(pres()[1]).toContain('alt="USDT Safety Score on Pharos"');
-    expect(svg(v.container)).toContain("A+");
-    v.unmount();
-
-    for (const pat of [/held.*Unavailable/i, /stale.*Unavailable/i, /stale.*Unavailable/i, /Could not load.*Unavailable/i]) {
-      const s = render(<ApiBadgeSection badge={badge} asOfDate="2026-11-07" />);
-      await pick(s.container);
-      expect(svg(s.container)).toContain("Unavailable");
-      expect(s.container.textContent).toMatch(pat);
-      if (pat.source.startsWith("Could")) { await act(async () => { fireEvent.click(within(s.container).getByRole("button", { name: "Retry preview" })); }); expect(svg(s.container)).toContain("A+"); }
-      s.unmount();
+    await check(/publication is stale.*Unavailable/);
+    retry();
+    await current();
+    act(() => { client.setQueryData(reportCardsV9.queryKey, { data: { updatedAt, cards: [], publicationHealth: { status: "held" } } }); });
+    await check(/currently held.*Unavailable/);
+    await act(() => client.refetchQueries({ queryKey }));
+    await current();
+    for (const patch of [
+      { updatedAt, asOfSec: updatedAt }, { publicationStatus: "held" },
+      { asOfSec: 0 }, { asOfSec: now - 0.5 }, { asOfSec: now + 1 }, { updatedAt: now + 0.5 },
+    ]) {
+      act(() => { client.setQueryData(queryKey, { ...feed, updatedAt: now, asOfSec: now, ...patch }); });
+      expect(svg()).toContain("Unavailable");
+      act(() => { client.setQueryData(queryKey, { ...feed, updatedAt: now, asOfSec: now }); });
+      await current();
     }
+    await act(() => client.refetchQueries({ queryKey }));
+    await check(/publication is stale.*Unavailable/);
+    retry();
+    await check(/Could not load.*Unavailable/);
+    retry();
+    await current();
     expect(fetchSpy).toHaveBeenCalledTimes(6);
   } finally { fetchSpy.mockRestore(); }
   const { container: tabs } = render(<ApiPreviewTabs examples={{ asOfDate: "2026-11-07", riskGateResponse: "{}", complianceResponse: "{}", badge }} />);

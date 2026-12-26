@@ -111,6 +111,7 @@ export function EmbedBadgeButton({
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [feedback, setFeedback] = useState<{ format: "markdown" | "html"; ok: boolean } | null>(null);
   const copyAttempt = useRef(0);
+  const pendingCopies = useRef(0);
   const resetTimer = useRef<ReturnType<typeof setTimeout>>(null);
 
   useEffect(
@@ -137,7 +138,8 @@ export function EmbedBadgeButton({
   async function handleCopy(format: keyof typeof snippets) {
     resetFeedback();
     const attempt = copyAttempt.current;
-    const result = await copyText(snippets[format]);
+    pendingCopies.current++;
+    const result = await copyText(snippets[format]).finally(() => { pendingCopies.current--; });
     if (attempt !== copyAttempt.current) return;
     trackEvent("social_share", {
       action: "copy_badge",
@@ -163,7 +165,15 @@ export function EmbedBadgeButton({
           <span>Embed badge</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent aria-labelledby={titleId} align="end" className="w-80 space-y-3 p-3.5">
+      <PopoverContent
+        aria-labelledby={titleId}
+        align="end"
+        className="w-80 space-y-3 p-3.5"
+        onFocusOutside={(event) => {
+          // The clipboard fallback focuses a temporary textarea on document.body.
+          if (pendingCopies.current && event.target instanceof HTMLTextAreaElement) event.preventDefault();
+        }}
+      >
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-0.5">
             <p id={titleId} className="text-sm font-semibold text-foreground">Live {coinSymbol} Safety Score badge</p>

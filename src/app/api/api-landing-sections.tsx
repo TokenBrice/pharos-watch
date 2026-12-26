@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowUpRight, BookOpenCheck, Code2, Fingerprint } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
-import { useSafetyScoreClock } from "@/hooks/use-safety-score-freshness";
+import { useSafetyGrades } from "@/hooks/api-hooks";
+import { useCachedSafetyPublication, useSafetyScoreFreshness } from "@/hooks/use-safety-score-freshness";
 import { cn } from "@/lib/utils";
 import { API_PATHS } from "@shared/lib/api-endpoints";
-import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { API_BREAKING_CHANGE_NOTICE_DAYS, API_PAGE_ANCHORS, PUBLIC_API_HOST } from "@shared/lib/public-api-contract";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import {
@@ -15,10 +15,6 @@ import {
   renderSafetyBadgeSvg,
   type SafetyBadgeState,
 } from "@shared/lib/safety-badge-svg";
-import {
-  assessSafetyScoreAcceptedEvidence,
-  type SafetyScoreAcceptedEvidenceAssessment,
-} from "@shared/lib/safety-score-publication";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { ApiCoverageFacts, ApiPreviewExamples } from "./api-landing-data";
 
@@ -235,46 +231,25 @@ function formatBadgeOptionLabel(coin: BadgePickerCoin): string {
   return colliding ? `${base} (${coin.id})` : base;
 }
 
-interface LiveBadgeGradeRow {
-  grade: string | null;
-  score: number | null;
-  ratingStatus: string;
-}
-
-interface LiveBadgeGradesState {
-  status: "idle" | "ready" | "error";
-  asOfDate?: string;
-  updatedAt: number | null;
-  publicationStatus?: "current" | "held";
-  byId: ReadonlyMap<string, LiveBadgeGradeRow>;
-}
-
-const INITIAL_LIVE_BADGE_GRADES: LiveBadgeGradesState = { status: "idle", updatedAt: null, byId: new Map() };
-
-function parseLiveBadgeGrades(payload: unknown): Omit<LiveBadgeGradesState, "status"> | null {
-  if (typeof payload !== "object" || payload === null) return null;
-  const record = payload as Record<string, unknown>;
-  const publicationStatus = record.publicationStatus === "current" || record.publicationStatus === "held"
-    ? record.publicationStatus
-    : undefined;
-  if (!publicationStatus) return null;
-  const asOfDate = typeof record.asOfSec === "number" ? formatSafetyBadgeAsOfDate(record.asOfSec) : undefined;
-  const updatedAt = typeof record.updatedAt === "number" && Number.isFinite(record.updatedAt)
-    ? record.updatedAt
-    : null;
-  if (!Array.isArray(record.grades)) return null;
-  const byId = new Map<string, LiveBadgeGradeRow>();
-  for (const item of record.grades) {
-    if (typeof item !== "object" || item === null) continue;
-    const row = item as Record<string, unknown>;
-    if (typeof row.id !== "string" || typeof row.ratingStatus !== "string") continue;
-    byId.set(row.id, {
-      grade: typeof row.grade === "string" ? row.grade : null,
-      score: typeof row.score === "number" && Number.isFinite(row.score) ? row.score : null,
-      ratingStatus: row.ratingStatus,
-    });
-  }
-  return { asOfDate, updatedAt, publicationStatus, byId };
+function useLiveBadgeGrades(enabled: boolean) {
+  const { data, isLoading, isError, refetch } = useSafetyGrades({ enabled, retry: false });
+  const feed = enabled && data && Number.isSafeInteger(data.updatedAt) && data.updatedAt > 0 ? data : undefined;
+  const freshness = useSafetyScoreFreshness(feed);
+  // An invalid or future clock must not block a corrected feed in the publication cache.
+  const cached = useCachedSafetyPublication(Boolean(feed) && freshness?.reason !== "accepted-evidence-future");
+  const current = feed && cached?.feed === feed && feed.publicationStatus === "current"
+    && !cached.held && !isError && freshness?.withinBudget
+    && Number.isSafeInteger(feed.asOfSec) && feed.asOfSec > 0 && feed.asOfSec <= feed.updatedAt
+    ? feed : undefined;
+  const byId = useMemo(() => new Map(current?.grades.map((row) => [row.id, row])), [current]);
+  return {
+    isLoading,
+    isError,
+    held: cached?.held || freshness?.held,
+    asOfDate: current && formatSafetyBadgeAsOfDate(current.asOfSec),
+    byId,
+    refetch,
+  };
 }
 
 function badgeDataUri(state: SafetyBadgeState, style: "flat" | "card", theme: "dark" | "light"): string {
@@ -289,7 +264,7 @@ function Snippet({ label, code }: { label: string; code: string }) {
         <CopyButton
           text={code}
           ariaLabel={`Copy ${label} snippet`}
-          className="size-11 shrink-0 text-[var(--code-surface-fg)]/80 hover:text-[var(--code-surface-fg)] sm:size-8"
+          className="size-11 shrink-0 scheme-dark text-[var(--code-surface-fg)]/80 hover:bg-[var(--code-surface-fg)]/10 hover:text-[var(--code-surface-fg)] sm:size-8"
         />
       </div>
       <pre className="whitespace-pre-wrap px-3 py-3 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">
@@ -315,8 +290,7 @@ function buildApiBadgeSnippets(coin: BadgePickerCoin): { markdown: string; html:
 function resolvePreviewBadgeState(
   coin: BadgePickerCoin,
   defaultBadge: ApiPreviewExamples["badge"],
-  liveGrades: LiveBadgeGradesState,
-  freshness: SafetyScoreAcceptedEvidenceAssessment | null,
+  liveGrades: ReturnType<typeof useLiveBadgeGrades>,
 ): { state: SafetyBadgeState | null; caption: string; canRetry: boolean } | null {
   if (coin.id === DEFAULT_BADGE_COIN_ID) {
     if (!defaultBadge) return null;
@@ -327,7 +301,7 @@ function resolvePreviewBadgeState(
     };
   }
 
-  if (liveGrades.status === "idle") {
+  if (liveGrades.isLoading) {
     return {
       state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
       caption: "Loading live preview grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.",
@@ -335,7 +309,7 @@ function resolvePreviewBadgeState(
     };
   }
 
-  if (liveGrades.status === "error") {
+  if (liveGrades.isError) {
     return {
       state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
       caption: "Could not load the live grade preview; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.",
@@ -343,7 +317,7 @@ function resolvePreviewBadgeState(
     };
   }
 
-  if (freshness?.held) {
+  if (liveGrades.held) {
     return {
       state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
       caption: "Safety Score publication is currently held; the live SVG badge serves Unavailable until a fresh publication resumes.",
@@ -351,11 +325,11 @@ function resolvePreviewBadgeState(
     };
   }
 
-  if (!freshness?.withinBudget) {
+  if (!liveGrades.asOfDate) {
     return {
       state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
       caption: "Safety Score publication is stale or outside its freshness budget; the live SVG badge serves Unavailable until a fresh publication lands.",
-      canRetry: false,
+      canRetry: true,
     };
   }
 
@@ -368,11 +342,9 @@ function resolvePreviewBadgeState(
         name: coin.name,
         grade: row.grade,
         score: row.score,
-        ...(liveGrades.asOfDate ? { asOfDate: liveGrades.asOfDate } : {}),
+        asOfDate: liveGrades.asOfDate,
       },
-      caption: liveGrades.asOfDate
-        ? `Shown with the live ${liveGrades.asOfDate} grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.`
-        : "Shown with the current live grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.",
+      caption: `Shown with the live ${liveGrades.asOfDate} grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.`,
       canRetry: false,
     };
   }
@@ -383,7 +355,7 @@ function resolvePreviewBadgeState(
         kind: "not-rated",
         symbol: coin.symbol,
         name: coin.name,
-        ...(liveGrades.asOfDate ? { asOfDate: liveGrades.asOfDate } : {}),
+        asOfDate: liveGrades.asOfDate,
       },
       caption: "Currently not rated; the live SVG badge updates automatically once graded.",
       canRetry: false,
@@ -400,38 +372,11 @@ function resolvePreviewBadgeState(
 /** Free embeddable grade badges: their own section, so they never read as part of a paid plan. */
 export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples["badge"]; asOfDate: string }) {
   const [selectedCoinId, setSelectedCoinId] = useState<string>(DEFAULT_BADGE_COIN_ID);
-  const [liveGrades, setLiveGrades] = useState<LiveBadgeGradesState>(INITIAL_LIVE_BADGE_GRADES);
+  const liveGrades = useLiveBadgeGrades(selectedCoinId !== DEFAULT_BADGE_COIN_ID);
 
   const selectedCoin = BADGE_PICKER_COINS.find((coin) => coin.id === selectedCoinId) ?? BADGE_PICKER_COINS[0]!;
   const snippets = buildApiBadgeSnippets(selectedCoin);
-  const nowSec = useSafetyScoreClock(liveGrades.status === "ready" ? liveGrades.updatedAt ?? undefined : undefined);
-
-  useEffect(() => {
-    if (selectedCoinId === DEFAULT_BADGE_COIN_ID || liveGrades.status !== "idle") return;
-    const controller = new AbortController();
-    void fetch(`${PUBLIC_API_HOST}${API_PATHS.safetyGrades()}`, { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
-      .then((payload) => {
-        const parsed = parseLiveBadgeGrades(payload);
-        if (!parsed) throw new Error("Invalid safety-grades payload");
-        setLiveGrades({ status: "ready", ...parsed });
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) return;
-        setLiveGrades({ status: "error", updatedAt: null, byId: new Map() });
-      });
-    return () => controller.abort();
-  }, [selectedCoinId, liveGrades.status]);
-
-  const freshness = liveGrades.status === "ready"
-    ? assessSafetyScoreAcceptedEvidence({
-        acceptedAtSec: liveGrades.updatedAt,
-        health: liveGrades.publicationStatus ? { status: liveGrades.publicationStatus } : null,
-        nowSec,
-        maxAgeSec: API_FRESHNESS_MAX_AGE_SEC.reportCards,
-      })
-    : null;
-  const preview = resolvePreviewBadgeState(selectedCoin, badge, liveGrades, freshness);
+  const preview = resolvePreviewBadgeState(selectedCoin, badge, liveGrades);
   const previewCaption = selectedCoin.id === DEFAULT_BADGE_COIN_ID
     ? `Shown with the ${asOfDate} grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.`
     : preview?.caption ?? "";
@@ -511,7 +456,7 @@ export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples
               {preview.canRetry ? (
                 <button
                   type="button"
-                  onClick={() => setLiveGrades(INITIAL_LIVE_BADGE_GRADES)}
+                  onClick={() => void liveGrades.refetch()}
                   className="pharos-control-pill pharos-focus-ring min-h-11 cursor-pointer text-xs sm:min-h-8"
                 >
                   Retry preview

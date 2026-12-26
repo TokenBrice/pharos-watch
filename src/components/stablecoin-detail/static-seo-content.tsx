@@ -388,12 +388,15 @@ function buildCoinSpecificVerdictSentence(coin: StablecoinMeta): string {
   const issuancePaths = coin.id === "dusd-alto" && review?.scope === "selected-slices";
   const holdingsOnly = review?.scope === "selected-slices" && !review.scopedWeights && !issuancePaths;
   const isScopedWeights = review?.scope === "selected-slices" && Boolean(review.scopedWeights) && !issuancePaths;
-  const isUnknownAllocation =
-    review?.knownUnknownExposurePct === 100
-    || (holdingsOnly && Boolean(review?.nonLinkDispositions?.some((row) => row.disposition === "insufficient-evidence")));
   const slices = (coin.reserves?.length ? getReserves(coin)!.reserves : []).filter((slice) => slice.pct > 0);
   if (!holdingsOnly) slices.sort((left, right) => right.pct - left.pct);
 
+  // A single aggregate bucket gives no weights within it. Multiple reviewed
+  // weights can be known even when every upstream exposure is unresolved.
+  const hasWeights = !holdingsOnly && slices.length > 1;
+  const unresolved = review?.knownUnknownExposurePct;
+  const isUnknownAllocation = !hasWeights && (unresolved === 100
+    || (holdingsOnly && review.nonLinkDispositions?.some((row) => row.disposition === "insufficient-evidence") === true));
   const dated = review?.compositionAsOf
     ? ` as of ${formatIsoDayLabel(review.compositionAsOf)}`
     : review?.reviewedAt
@@ -428,7 +431,10 @@ function buildCoinSpecificVerdictSentence(coin: StablecoinMeta): string {
       ? `records ${formatPercent(top.pct)} ${top.name} of gross Base MYT vault assets${dated} (${reserveEvidence})`
       : `is led by ${formatPercent(top.pct)} ${top.name}${dated} (${reserveEvidence})`;
   } else {
-    backingClause = `uses ${backingLabel} backing (${reserveEvidence})`;
+    backingClause = `is classified as ${backingLabel} (${reserveEvidence})`;
+  }
+  if (hasWeights && unresolved != null && unresolved > 0) {
+    backingClause += `, with underlying exposure ${unresolved === 100 ? "fully" : "partially"} unresolved`;
   }
 
   const redemptionConfig = getCurrentRedemptionConfig(coin.id);

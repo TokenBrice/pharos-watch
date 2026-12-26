@@ -17,9 +17,10 @@ vi.mock("@/lib/datasets/public-dataset-current", () => ({ PUBLIC_DATASET_CURRENT
 const mockRedemptionConfigs = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("@shared/lib/redemption-backstop-configs", () => ({ REDEMPTION_BACKSTOP_CONFIGS: mockRedemptionConfigs }));
 
-const { StablecoinDetailSeoContent, StablecoinFirstFoldAnswer, buildFirstFoldSafetySummary, buildStablecoinFaqItems, renderStablecoinFaqAnswer } = await import("../static-seo-content");
+const { StablecoinDetailSeoContent: Profile, StablecoinFirstFoldAnswer, buildFirstFoldSafetySummary, buildStablecoinFaqItems: buildFaq, renderStablecoinFaqAnswer } = await import("../static-seo-content");
 const { FaqSection } = await import("@/components/faq-section");
 
+const get = (id: string) => TRACKED_META_BY_ID.get(id)!;
 const coin: StablecoinMeta = {
   id: "test-dollar", name: "Test Dollar", symbol: "TSTD",
   flags: { governance: "centralized-dependent", backing: "rwa-backed", pegCurrency: "USD", yieldBearing: false, rwa: true, navToken: false },
@@ -42,7 +43,7 @@ const summary: StablecoinAiSummary = {
   reviewedBy: "@TokenBrice", reviewedAt: "2026-05-02", factsAsOf: "2026-05-02",
 };
 
-function renderFaqJsonLd(items: ReturnType<typeof buildStablecoinFaqItems>, title?: string) {
+function renderFaqJsonLd(items: ReturnType<typeof buildFaq>, title?: string) {
   const view = render(<FaqSection items={items} title={title} includeJsonLd collapsed />);
   const script = view.container.querySelector('script[type="application/ld+json"]');
   return { ...view, jsonLd: script ? JSON.parse(script.textContent!) : null, script };
@@ -53,7 +54,7 @@ describe("StablecoinDetailSeoContent", () => {
     ["stusd-stoneyield", /USDC strategy positions/, "identified holdings"],
     ["msusd-metronome", /Metronome Synth eligible CDP collateral basket/, "msUSD's reserve review findings"],
   ])("describes %s without an allocation in the FAQ and JSON-LD", (id, pattern, subject) => {
-    const { jsonLd } = renderFaqJsonLd(buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!));
+    const { jsonLd } = renderFaqJsonLd(buildFaq(get(id)));
     const answer = screen.getByText(pattern).textContent;
     expect(answer).toContain(subject);
     expect(answer).not.toContain("%");
@@ -62,14 +63,14 @@ describe("StablecoinDetailSeoContent", () => {
   });
 
   it("dates the USDU composition and qualifies unresolved allocations in FAQ JSON-LD", () => {
-    const { jsonLd, unmount } = renderFaqJsonLd(buildStablecoinFaqItems(TRACKED_META_BY_ID.get("usdu-usdu-finance")!));
+    const { jsonLd, unmount } = renderFaqJsonLd(buildFaq(get("usdu-usdu-finance")));
     const answer = screen.getByText(/85\.1% Self-referential claim \(Curve LP in USDU\/EURU and USDU\/CHFU pools/).textContent;
     expect(answer).toContain("Pharos records USDU's reserves as of Dec 23, 2026");
     expect(answer).toMatch(/14\.9% Self-referential claim \(Morpho USDU Core vault shares\)/);
     expect(jsonLd.mainEntity[2].acceptedAnswer.text).toBe(answer);
     unmount();
 
-    const { jsonLd: unresolved } = renderFaqJsonLd(buildStablecoinFaqItems(TRACKED_META_BY_ID.get("pht-pht")!));
+    const { jsonLd: unresolved } = renderFaqJsonLd(buildFaq(get("pht-pht")));
     expect(unresolved.mainEntity[2].acceptedAnswer.text).toContain("Reserve evidence: a reserve review with unresolved allocation.");
   });
 
@@ -83,38 +84,38 @@ describe("StablecoinDetailSeoContent", () => {
     ["dusd-alto", /DUSD's reviewed outside collateral.*99\.9% frxUSD.*under 0\.1% ETH.*under 0\.1% Syrup USDC.*under 0\.1% sUSDe/],
     ["usd0-usual", /82\.9% Self-referential claim \(U0R bUSD0 Zero Rate Vault\)/],
   ])("describes the reviewed backing evidence for %s", (id, expected) => {
-    render(<FaqSection items={buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!)} collapsed />);
+    render(<FaqSection items={buildFaq(get(id))} collapsed />);
     expect(screen.getByText(expected)).toBeTruthy();
   });
 
   it("keeps historical editorial answers and references in the profile and FAQ JSON-LD", () => {
     const usdc = { ...coin, id: "usdc-circle", name: "USD Coin", symbol: "USDC" };
     const context = STABLECOIN_HISTORICAL_CONTEXT[usdc.id]!;
-    const items = buildStablecoinFaqItems(usdc);
+    const items = buildFaq(usdc);
     expect(items.at(-1)).toEqual({ question: "Has USDC depegged?", answer: context.faq.answer });
-    const html = renderToString(<StablecoinDetailSeoContent coin={usdc} />);
+    const html = renderToString(<Profile coin={usdc} />);
     expect(html).toContain(context.faq.answer);
     expect(html).toContain('href="/depeg/usdc-2023-03-11/"');
     expect(html).toContain('href="/learn/case-studies/usdc-svb-2023/"');
     const faqHtml = renderToString(<FaqSection items={items} includeJsonLd collapsed />);
     const jsonLd = JSON.parse(faqHtml.match(/<script[^>]*>(.*?)<\/script>/)![1]);
     expect(jsonLd.mainEntity.at(-1)).toEqual({ "@type": "Question", name: context.faq.question, acceptedAnswer: { "@type": "Answer", text: context.faq.answer } });
-    expect(renderToString(<StablecoinDetailSeoContent coin={usdc} afterDossier />)).not.toContain(context.profileHeading);
-    expect(buildStablecoinFaqItems(coin).some((i) => i.question === context.faq.question)).toBe(false);
-    expect(renderToString(<StablecoinDetailSeoContent coin={coin} />)).not.toContain(context.profileHeading);
+    expect(renderToString(<Profile coin={usdc} afterDossier />)).not.toContain(context.profileHeading);
+    expect(buildFaq(coin).some((i) => i.question === context.faq.question)).toBe(false);
+    expect(renderToString(<Profile coin={coin} />)).not.toContain(context.profileHeading);
   });
 
   it("scopes Possible freeze controls, withholds assertive live-claim prose, and labels NAV denomination", () => {
     const status = vi.spyOn(blacklistStatus, "getResolvedBlacklistStatus").mockReturnValue("possible");
     const reviewed = { ...coin, blacklistabilityReview: { reviewedStatus: "possible" as const, evidence: "Reviewed controls", reviewer: "test", reviewedAt: "2026-10-19" } };
     try {
-      const items = buildStablecoinFaqItems(reviewed);
+      const items = buildFaq(reviewed);
       expect(items[1].answer).toContain("on its material deployments");
       expect(items[3].answer).toContain("on material deployments");
       expect(projectBlacklistabilityClientSummary(reviewed)?.statusNote).toContain("on its material deployments");
     } finally { status.mockRestore(); }
 
-    const { container, unmount } = render(<StablecoinDetailSeoContent coin={coin} summary={{
+    const { container, unmount } = render(<Profile coin={coin} summary={{
       ...summary, text: "The {{grade}} overall grade is set by the exit pillar.",
       claimTokens: [{ token: "grade", placeholder: "{{grade}}", source: "report-card.grade", factsAsOf: "2026-05-02" }],
     }} />);
@@ -124,13 +125,13 @@ describe("StablecoinDetailSeoContent", () => {
     expect(container.textContent).toContain(coin.collateral);
     unmount();
 
-    const nav = render(<StablecoinDetailSeoContent coin={{ ...coin, id: "test-nav-dollar", name: "Test NAV Dollar", symbol: "nTSTD", flags: { ...coin.flags, yieldBearing: true, navToken: true } }} />);
+    const nav = render(<Profile coin={{ ...coin, id: "test-nav-dollar", name: "Test NAV Dollar", symbol: "nTSTD", flags: { ...coin.flags, yieldBearing: true, navToken: true } }} />);
     expect(screen.getByText("Denomination").nextElementSibling?.textContent).toBe("US Dollar-denominated NAV");
     expect(nav.container.textContent).toContain("yield-bearing token with US Dollar-denominated NAV");
   });
 
   it("renders one hidden h1 plus a visible static profile with taxonomy links, facts, and frozen archive variant", () => {
-    const { container, unmount } = render(<StablecoinDetailSeoContent coin={coin} summary={summary} />);
+    const { container, unmount } = render(<Profile coin={coin} summary={summary} />);
     const headings = container.querySelectorAll("h1");
     expect(headings).toHaveLength(1);
     expect(headings[0]?.textContent).toContain("Test Dollar (TSTD) stablecoin analytics");
@@ -172,7 +173,7 @@ describe("StablecoinDetailSeoContent", () => {
     expect(screen.getByRole("heading", { name: "Is TSTD safe?" })).toBeTruthy();
     unmount();
 
-    const frozen = render(<StablecoinDetailSeoContent coin={{ ...coin, status: "frozen", frozenAt: "2026-05-01" }} summary={summary} />);
+    const frozen = render(<Profile coin={{ ...coin, status: "frozen", frozenAt: "2026-05-01" }} summary={summary} />);
     expect(frozen.container.querySelector("h1")?.textContent).toContain("Test Dollar (TSTD) frozen stablecoin archive");
     expect(screen.getByText(/Test Dollar is a frozen Pharos archive, not a current safety endorsement/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Telegram alerts" })).toBeNull();
@@ -187,7 +188,7 @@ describe("StablecoinDetailSeoContent", () => {
     ["usdp-paxos", /“OCC”.*United States/],
     ["susde-ethena", /Non-payment token.*MiCA review.*Out of Scope/],
   ])("renders reviewed standing for %s", (id, expected) => {
-    const { answer } = buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!).find((item) => item.question.endsWith("regulated?"))!;
+    const { answer } = buildFaq(get(id)).find((item) => item.question.endsWith("regulated?"))!;
     expect(answer).toMatch(expected);
     expect(answer).toContain("Pharos's Dec 18, 2026 GENIUS Act review");
     render(<p>{renderStablecoinFaqAnswer(answer)}</p>);
@@ -195,13 +196,13 @@ describe("StablecoinDetailSeoContent", () => {
   });
 
   it("dates Paxos oversight and explains the peg", () => {
-    const items = buildStablecoinFaqItems(TRACKED_META_BY_ID.get("usdp-paxos")!);
+    const items = buildFaq(get("usdp-paxos"));
     expect(items.find(({ question }) => question.includes("dollar peg"))?.answer)
       .toMatch(/one USDP for one U.S. dollar.*NYDFS.*OCC.*trust-by-name\.pdf.*25379/);
   });
 
   it("builds the FAQ and FAQPage JSON-LD", () => {
-    const items = buildStablecoinFaqItems(coin);
+    const items = buildFaq(coin);
     expect(items[0].question).toBe("What is Test Dollar (TSTD)?");
     expect(items[4].answer).toContain("no GENIUS Act or MiCA review");
     expect(items[0].answer).toContain("Primary market mint and redeem arbitrage");
@@ -229,7 +230,7 @@ describe("StablecoinDetailSeoContent", () => {
   ])("tiers and dates the $grade FAQ and JSON-LD independently of a changing live grade", ({ grade, score, bucket, lead, band }) => {
     mockGetSnapshotSafetyAssessment.mockReturnValue({ grade, score, bucket });
     try {
-      const items = buildStablecoinFaqItems(coin);
+      const items = buildFaq(coin);
       const answer = items[1].answer;
       expect(answer).toContain(lead);
       if (band) expect(answer).toContain(band);
@@ -252,7 +253,7 @@ describe("StablecoinDetailSeoContent", () => {
       expect(firstFold).toContain("Example Auditor");
       expect(firstFold).not.toMatch(/nosnippet/);
       expect(renderToString(<StablecoinFirstFoldAnswer coin={{ ...coin, status: "frozen" }} />)).toBe("");
-      const frozenAnswer = buildStablecoinFaqItems({ ...coin, status: "frozen", frozenAt: "2026-05-01" })[1].answer;
+      const frozenAnswer = buildFaq({ ...coin, status: "frozen", frozenAt: "2026-05-01" })[1].answer;
       expect(frozenAnswer).toContain("frozen Pharos archive");
       expect(frozenAnswer).not.toContain("Safety Score grade");
     } finally { mockGetSnapshotSafetyAssessment.mockReturnValue(null); }
@@ -271,7 +272,7 @@ describe("StablecoinDetailSeoContent", () => {
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(new Date(now));
       mockRedemptionConfigs[target.id] = route;
-      const items = buildStablecoinFaqItems(target);
+      const items = buildFaq(target);
       return { items, answer: items.find((i) => i.question.startsWith("How do you redeem"))?.answer };
     }
 
@@ -281,19 +282,19 @@ describe("StablecoinDetailSeoContent", () => {
       const issuerRoute = { ...reviewedRoute, routeFamily: "offchain-issuer", settlementModel: "same-day", outputAssetType: "stable-single", physicalCommodityDelivery: undefined,
         costModel: { kind: "fee-bps", feeBps: 0, feeDescription: "Issuer fee only; client costs remain separate." }, notes: ["Completed-payout timing is not bounded."], reviewedAt: "2026-10-20" };
       expect(getRedeemAnswer(issuerRoute).answer).toContain("Settlement is same-day. The reviewed terms charge no percentage redemption fee.");
-      const qualified = (id: string) => getRedeemAnswer(issuerRoute, undefined, TRACKED_META_BY_ID.get(id)!).answer!;
+      const qualified = (id: string) => getRedeemAnswer(issuerRoute, undefined, get(id)).answer!;
       expect(qualified("thbill-theo")).toContain("Theo's documentation states T+1 and its product page T+0; Pharos adopts neither as a bound.");
       expect(qualified("chfau-allunity")).toContain("within five business days after documentation is fully received and verified");
       expect(qualified("usdpt-western-union")).toContain("publish no redemption completion timeframe");
       for (const id of ["thbill-theo", "chfau-allunity", "usdpt-western-union", "rlusd-ripple"]) expect(qualified(id)).not.toMatch(/same-day|multiple days/);
 
-      const usdz = getRedeemAnswer({ ...issuerRoute, holderEligibility: "any-holder" }, undefined, TRACKED_META_BY_ID.get("usdz-anzen")!);
+      const usdz = getRedeemAnswer({ ...issuerRoute, holderEligibility: "any-holder" }, undefined, get("usdz-anzen"));
       expect(usdz.answer).toBeUndefined();
       const usdzSafety = usdz.items.find((i) => i.question === "Is USDz safe?")!.answer;
       expect(usdzSafety).toContain("is a frozen Pharos archive");
       expect(usdzSafety).not.toContain("any holder can use");
 
-      const { items, answer } = getRedeemAnswer(issuerRoute, undefined, TRACKED_META_BY_ID.get("usdgo-osl")!);
+      const { items, answer } = getRedeemAnswer(issuerRoute, undefined, get("usdgo-osl"));
       expect(answer).toMatch(/^Under the route Pharos reviewed, onboarded Anchorage Digital Bank clients can redeem USDGO for US dollars at par/);
       expect(answer).toContain("Completed-payout timing is not bounded by the reviewed sources");
       expect(answer).not.toMatch(/discretion|Oct 20|same-day|no percentage redemption fee|ESMA|GENIUS/);
@@ -341,25 +342,25 @@ describe("StablecoinDetailSeoContent", () => {
       reserveReview: { reviewedAt: "2026-09-30", reviewer: "test", confidence: "verified", sources: [{ label: "R", url: "https://example.com" }], rationale: "r", compositionBasis: "b", compositionAsOf: "2026-08-31", scope: "issuer-wide", knownUnknownExposure: "none", knownUnknownExposurePct: 0 },
       proofOfReserves: { ...coin.proofOfReserves!, latestReport: { periodEnd: "2026-08-31" } },
     } as unknown as StablecoinMeta;
-    expect(buildStablecoinFaqItems(backed)[2].answer).toBe(
+    expect(buildFaq(backed)[2].answer).toBe(
       "Pharos records TSTD's reserves as of Aug 31, 2026 as 60% Overnight reverse repo, 30% Treasury bills, 7% Bank deposits, and 1 smaller holding. " +
       "Reserve evidence: Independent Report by Example Auditor, latest period ending Aug 31, 2026. Pharos classifies the backing as Real-World Asset Backed.",
     );
 
     const noProof = { ...coin, proofOfReserves: undefined };
-    const { container, rerender } = render(<StablecoinDetailSeoContent coin={noProof} />);
+    const { container, rerender } = render(<Profile coin={noProof} />);
     expect(container.textContent).toContain("No proof-of-reserves report listed.");
-    expect(buildStablecoinFaqItems(noProof)[2].answer).toContain("Reserve evidence: no proof-of-reserves report listed.");
-    expect(buildStablecoinFaqItems(noProof)[2].answer).not.toMatch(/Audit|Examination/);
+    expect(buildFaq(noProof)[2].answer).toContain("Reserve evidence: no proof-of-reserves report listed.");
+    expect(buildFaq(noProof)[2].answer).not.toMatch(/Audit|Examination/);
 
     const live = { ...coin, proofOfReserves: undefined, liveReservesConfig: {} } as unknown as StablecoinMeta;
-    rerender(<StablecoinDetailSeoContent coin={live} includeHeading={false} afterDossier />);
+    rerender(<Profile coin={live} includeHeading={false} afterDossier />);
     expect(container.textContent).not.toContain("No proof-of-reserves report listed");
     expect(container.textContent).toContain("Pharos tracks a live reserve feed in Reserves.");
     expect(screen.getByRole("link", { name: "Reserves" }).getAttribute("href")).toBe("#reserves");
-    expect(buildStablecoinFaqItems(live)[2].answer).toContain("Reserve evidence: a live reserve feed.");
+    expect(buildFaq(live)[2].answer).toContain("Reserve evidence: a live reserve feed.");
 
-    rerender(<StablecoinDetailSeoContent coin={coin} includeHeading={false} afterDossier />);
+    rerender(<Profile coin={coin} includeHeading={false} afterDossier />);
     const fold = container.querySelector("details");
     expect(fold?.open).toBe(false);
     expect(fold?.querySelector("summary #stablecoin-static-profile-title")?.textContent).toBe("About TSTD");
@@ -367,14 +368,14 @@ describe("StablecoinDetailSeoContent", () => {
     expect(fold?.textContent).toContain("in the dossier above");
     expect(screen.queryByText(/Next actions|Answer first/)).toBeNull();
 
-    rerender(<StablecoinDetailSeoContent coin={{ ...coin, collateral: undefined, pegMechanism: undefined, jurisdiction: undefined, contracts: [] }} />);
+    rerender(<Profile coin={{ ...coin, collateral: undefined, pegMechanism: undefined, jurisdiction: undefined, contracts: [] }} />);
     for (const label of ["Collateral", "Peg mechanism", "Jurisdiction", "Contracts", "ISIN"]) expect(screen.queryByText(label)).toBeNull();
     expect(container.textContent).not.toMatch(/not (specified|disclosed)|No contract deployments/);
 
-    rerender(<StablecoinDetailSeoContent coin={{ ...coin, identifiers: { isin: ["FR0014015LD3"] } }} />);
+    rerender(<Profile coin={{ ...coin, identifiers: { isin: ["FR0014015LD3"] } }} />);
     expect(screen.getByText("ISIN").nextElementSibling?.textContent).toBe("FR0014015LD3");
     expect(screen.getByText("Primary contract").nextElementSibling?.textContent).toBe(`Ethereum: ${coin.contracts![0].address}`);
-    rerender(<StablecoinDetailSeoContent coin={{ ...coin, launchDate: "2026-09-01", milestones: [{ date: "2026-08-20", type: "milestone", title: "Went live", description: "Not reviewed." }] }} afterDossier />);
+    rerender(<Profile coin={{ ...coin, launchDate: "2026-09-01", milestones: [{ date: "2026-08-20", type: "milestone", title: "Went live", description: "Not reviewed." }] }} afterDossier />);
     expect([screen.queryByText("Primary contract"), screen.getByText("Launched").nextElementSibling?.textContent]).toEqual([null, "Sep 1, 2026"]);
     expect(container.querySelector("ol")?.textContent).toBe("Aug 20, 2026 · Went liveNot reviewed.");
   });
@@ -384,10 +385,10 @@ describe("StablecoinDetailSeoContent", () => {
     (method, label) => {
       const latestReport = method ? { periodEnd: "2026-08-31", publishedAt: "2026-09-05", assuranceMethod: method, scope: "assets-and-liabilities" as const, liabilityReconciliation: "full" as const, reviewer: "test", confidence: "verified" as const, sources: [{ label: "Report", url: "https://example.com/report" }] } : undefined;
       const stated: StablecoinMeta = { ...coin, proofOfReserves: { ...coin.proofOfReserves!, ...(latestReport ? { latestReport } : {}) } };
-      const { container } = render(<StablecoinDetailSeoContent coin={stated} />);
+      const { container } = render(<Profile coin={stated} />);
       expect(container.textContent).toContain(`${label} by Example Auditor`);
       expect(screen.getByRole("link", { name: "Reserve source" }).getAttribute("href")).toBe("https://example.com/reserves");
-      const items = buildStablecoinFaqItems(stated);
+      const items = buildFaq(stated);
       expect(items[2].answer).toContain(`Reserve evidence: ${label} by Example Auditor`);
       if (label === "Independent Report") expect(items[2].answer).not.toContain("Independent Audit");
       const faq = renderFaqJsonLd(items);
@@ -414,20 +415,21 @@ describe("same-ticker disambiguation and variant relationships", () => {
     expect(renderToString(<StablecoinFirstFoldAnswer coin={first!} />)).toContain("Not to be confused with:");
     unmount();
     // Any status: peers named distinctly, inactive ones flagged; unverified reserves never named; unrated never graded.
-    const get = (id: string) => TRACKED_META_BY_ID.get(id)!;
     const bar = (id: string) => renderToString(<StablecoinFirstFoldAnswer coin={get(id)} />).replace(/<[^>]+>/g, "");
     expect(bar("gusd-gemini") + bar("susd-solayer") + bar("usdx-axis")).toMatch(/Gate USD \(GUSD\) \(delisted\).*sUSD \(Synthetix\) \(frozen\).*USDX \(Kava\)/);
-    expect(renderToString(<StablecoinDetailSeoContent coin={get("gusd-gate")} />)).toMatch(/confused with:.*gusd-gemini/);
-    for (const id of ["euri-banking-circle", "a7a5-old-vector"]) expect(buildFirstFoldSafetySummary(get(id))).toMatch(/^As of 2026-10-19, Pharos had not published a Safety Score grade for .*\(no independently verified public reserve report\)/);
+    expect(renderToString(<Profile coin={get("gusd-gate")} />)).toMatch(/confused with:.*gusd-gemini/);
+    const verdict = (id: string) => buildFirstFoldSafetySummary(get(id));
+    for (const id of ["euri-banking-circle", "a7a5-old-vector"]) expect(verdict(id)).toMatch(/^As of 2026-10-19, Pharos had not published a Safety Score grade for .*\(no independently verified public reserve report\)/);
     for (const id of ["ctusd-citrea", "uusd-anything-labs", "usda-alpha-partner", "cgusd-cygnus-finance", "usdrf-realfi"]) {
-      const v = buildFirstFoldSafetySummary(get(id));
+      const v = verdict(id);
       expect(v).toMatch(/undisclosed or unverified reserve allocation \(no proof-of-reserves report listed\)/);
       expect(v).not.toMatch(/is backed by|a live reserve feed/);
     }
-    const s = buildFirstFoldSafetySummary;
-    expect(s(get("nusd-nexus"))).toMatch(/56\.7% USDT.*nominal pool balances as of Aug 20, 2026 \(a scoped reserve report\)/);
-    expect(s(get("satusd-river"))).toMatch(/62\.5% Prime Vault.*gross product deposits as of Sep 29, 2026 \(a scoped reserve report\)/);
-    expect(buildStablecoinFaqItems(get("usdf-falcon"))[1].question).toBe("Is Falcon USDf safe?");
+    expect(verdict("fusd-finchain")).toMatch(/50\.3% Finloop.*Dec 25, 2026.*exposure fully unresolved/);
+    expect(verdict("zaru-blocktower")).toMatch(/53\.8% ZAR money-market fund.*Nov 30, 2026.*exposure fully unresolved/);
+    expect(verdict("nusd-nexus")).toMatch(/56\.7% USDT.*nominal pool balances as of Aug 20, 2026 \(a scoped reserve report\)/);
+    expect(verdict("satusd-river")).toMatch(/62\.5% Prime Vault.*gross product deposits as of Sep 29, 2026 \(a scoped reserve report\)/);
+    expect(buildFaq(get("usdf-falcon"))[1].question).toBe("Is Falcon USDf safe?");
     expect(renderToString(<StablecoinFirstFoldAnswer coin={get("usdf-falcon")} />)).toContain("Is <!-- -->Falcon USDf<!-- --> safe?");
 
     expect(render(<SameTickerStablecoins coin={{ ...coin, symbol: "ZZUNIQUEZZ" }} />).container.innerHTML).toBe("");
@@ -436,18 +438,18 @@ describe("same-ticker disambiguation and variant relationships", () => {
   it("names parent and sibling entities and renders active-peer off-ramp links on quarantined profiles", async () => {
     const { getDisplayedVariantSiblings } = await import("../same-ticker-stablecoins");
     const { formatCoinDisplayLabel } = await import("@shared/lib/metadata-copy");
-    const usnSavings = TRACKED_META_BY_ID.get("susn-noon")!;
-    const usnParent = TRACKED_META_BY_ID.get(usnSavings.variantOf!)!;
-    const usn = render(<StablecoinDetailSeoContent coin={usnSavings} />);
+    const usnSavings = get("susn-noon");
+    const usnParent = get(usnSavings.variantOf!);
+    const usn = render(<Profile coin={usnSavings} />);
     expect(screen.getByRole("link", { name: `View ${formatCoinDisplayLabel(usnParent)} parent asset` }).textContent).toBe(formatCoinDisplayLabel(usnParent));
     expect(usn.container.querySelectorAll(`a[href="/stablecoin/${usnParent.id}/"]`)).toHaveLength(1);
     usn.unmount();
 
-    const usdsVariant = TRACKED_META_BY_ID.get("stusds-sky")!;
-    const usdsParent = TRACKED_META_BY_ID.get(usdsVariant.variantOf!)!;
+    const usdsVariant = get("stusds-sky");
+    const usdsParent = get(usdsVariant.variantOf!);
     const siblings = getDisplayedVariantSiblings(usdsVariant);
     expect(siblings.length).toBeGreaterThan(0);
-    const usds = render(<StablecoinDetailSeoContent coin={usdsVariant} />);
+    const usds = render(<Profile coin={usdsVariant} />);
     expect(screen.getByRole("link", { name: `View ${formatCoinDisplayLabel(usdsParent)} parent asset` }).textContent).toBe(formatCoinDisplayLabel(usdsParent));
     for (const sibling of siblings) {
       const link = screen.getByRole("link", { name: `View related ${sibling.name} (${sibling.symbol}) variant` });
@@ -458,7 +460,7 @@ describe("same-ticker disambiguation and variant relationships", () => {
     usds.unmount();
 
     const quarantined: StablecoinMeta = { ...coin, status: "quarantined", listingStatusReview: { changedAt: "2026-11-15", reason: "Price and supply feeds temporarily suspended pending review." } };
-    const { container } = render(<StablecoinDetailSeoContent coin={quarantined} activePeers={[{ id: "usdc-circle", symbol: "USDC", name: "USD Coin" }, { id: "usdt-tether", symbol: "USDT", name: "Tether" }]} />);
+    const { container } = render(<Profile coin={quarantined} activePeers={[{ id: "usdc-circle", symbol: "USDC", name: "USD Coin" }, { id: "usdt-tether", symbol: "USDT", name: "Tether" }]} />);
     expect(container.textContent).toContain("Active peers");
     expect(screen.getByRole("link", { name: /USDC/i }).getAttribute("href")).toBe("/stablecoin/usdc-circle/");
     expect(screen.getByRole("link", { name: /USDT/i }).getAttribute("href")).toBe("/stablecoin/usdt-tether/");
@@ -466,8 +468,8 @@ describe("same-ticker disambiguation and variant relationships", () => {
     expect(container.querySelector("h1:not(.sr-only)")?.textContent).toBe("Test Dollar (TSTD)");
     cleanup();
 
-    const jpysc = TRACKED_META_BY_ID.get("jpysc-sbi-startale")!;
-    const delisted = render(<StablecoinDetailSeoContent coin={jpysc} activePeers={[{ id: "jpyc-jpyc", symbol: "JPYC", name: "JPY Coin" }]} />);
+    const jpysc = get("jpysc-sbi-startale");
+    const delisted = render(<Profile coin={jpysc} activePeers={[{ id: "jpyc-jpyc", symbol: "JPYC", name: "JPY Coin" }]} />);
     const headings = delisted.container.querySelectorAll("h1");
     expect([headings.length, headings[0]?.className.includes("sr-only"), headings[0]?.textContent]).toEqual([1, false, "JPYSC"]);
     expect(delisted.container.textContent).not.toMatch(/#\d+|listing policy 2\.0|JPYSC \(JPYSC\)/i);
@@ -476,7 +478,7 @@ describe("same-ticker disambiguation and variant relationships", () => {
     expect(screen.getByText(/^Effective 2026-11-24/).matches("div[data-nosnippet]")).toBe(true);
     expect(screen.getByRole("link", { name: /JPYC/ }).getAttribute("href")).toBe("/stablecoin/jpyc-jpyc/");
     expect(screen.getByRole("link", { name: /Browse active peers/i }).getAttribute("href")).toBe("/stablecoins/jpy/");
-    expect(buildStablecoinFaqItems(jpysc)[1].answer).not.toMatch(/#\d+|listing policy 2\.0/i);
+    expect(buildFaq(jpysc)[1].answer).not.toMatch(/#\d+|listing policy 2\.0/i);
   });
 
   it("describes tokenized funds without Safety Score promises and routes eligible Telegram alerts only", () => {
@@ -485,11 +487,11 @@ describe("same-ticker disambiguation and variant relationships", () => {
       text: "The {{grade}} overall grade reflects T-bill collateral.",
       claimTokens: [{ token: "grade", placeholder: "{{grade}}", source: "report-card.grade", factsAsOf: "2026-05-02" }],
     };
-    const buidl = TRACKED_META_BY_ID.get("buidl-blackrock")!;
-    const items = buildStablecoinFaqItems(buidl);
+    const buidl = get("buidl-blackrock");
+    const items = buildFaq(buidl);
     expect(items[1].answer).toContain("tokenized fund");
     expect(items[1].answer).toContain("does not assign fund shares a stablecoin Safety Score letter grade");
-    const buidlView = render(<StablecoinDetailSeoContent coin={buidl} summary={claimed} />);
+    const buidlView = render(<Profile coin={buidl} summary={claimed} />);
     expect(buidlView.container.querySelector("h1")?.textContent).toContain("tokenized fund profile");
     expect(buidlView.container.querySelector("h1")?.textContent).not.toContain("stablecoin analytics");
     expect(buidlView.container.textContent).toContain("Tokenized fund — not a stablecoin; not Safety-graded");
@@ -498,27 +500,27 @@ describe("same-ticker disambiguation and variant relationships", () => {
     expect(buidlView.container.textContent).not.toContain("/subscribe dews,depeg,safety buidl-blackrock");
     buidlView.unmount();
 
-    const eutbl = TRACKED_META_BY_ID.get("eutbl-spiko")!;
-    const eutblView = render(<StablecoinDetailSeoContent coin={eutbl} summary={claimed} />);
+    const eutbl = get("eutbl-spiko");
+    const eutblView = render(<Profile coin={eutbl} summary={claimed} />);
     expect(eutblView.container.textContent).not.toContain("The current Safety Score and live assessment are available on the interactive page.");
     expect(eutblView.container.textContent).not.toContain("/subscribe dews");
     expect(eutblView.container.textContent).not.toContain("Alert command:");
     expect(screen.queryByRole("link", { name: "Telegram alerts" })).toBeNull();
     eutblView.unmount();
 
-    const reusd = TRACKED_META_BY_ID.get("reusd-re-protocol")!;
-    const reusdView = render(<StablecoinDetailSeoContent coin={reusd} summary={claimed} />);
+    const reusd = get("reusd-re-protocol");
+    const reusdView = render(<Profile coin={reusd} summary={claimed} />);
     expect(reusdView.container.textContent).toContain("/subscribe reserve reusd-re-protocol");
     expect(reusdView.container.textContent).not.toContain("/subscribe dews");
     reusdView.unmount();
 
-    const susde = TRACKED_META_BY_ID.get("susde-ethena")!;
-    const susdeView = render(<StablecoinDetailSeoContent coin={susde} />);
+    const susde = get("susde-ethena");
+    const susdeView = render(<Profile coin={susde} />);
     expect(susdeView.container.textContent).toMatch(/\/subscribe safety(,reserve)? susde-ethena/);
     expect(susdeView.container.textContent).not.toContain("/subscribe dews");
     susdeView.unmount();
 
-    const frozen = render(<StablecoinDetailSeoContent coin={TRACKED_META_BY_ID.get("msy-main-street")!} summary={claimed} />);
+    const frozen = render(<Profile coin={get("msy-main-street")} summary={claimed} />);
     expect(frozen.container.querySelector("h1")?.textContent).toContain("frozen stablecoin archive");
     expect(frozen.container.textContent).not.toContain("The current Safety Score and live assessment are available on the interactive page.");
   });

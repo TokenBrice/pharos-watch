@@ -22,8 +22,8 @@ export function CopyButton({ text, ariaLabel = "Copy to clipboard", className }:
       aria-label={copied ? "Copied" : ariaLabel}
       className={cn(
         "pharos-focus-ring inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-        copied && "text-state-positive hover:text-state-positive",
         className,
+        copied && "text-state-positive hover:text-state-positive",
       )}
     >
       <Icon className="size-3.5" />
