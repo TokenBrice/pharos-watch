@@ -3,7 +3,8 @@ import { classifyPrimaryDepegTrust } from "@shared/lib/depeg-primary-trust";
 import { createAuthoritativeLivePriceOverrideStats } from "../../../lib/authoritative-price-sources";
 import { createValidationContextResolver } from "../pricing";
 import { runPostEnrichmentPricePipeline, type PostEnrichmentInput } from "../post-enrichment";
-import { checkSingleSourcePrices } from "../single-source-price-checks";
+import * as singleSourceChecksMod from "../single-source-price-checks";
+const { checkSingleSourcePrices } = singleSourceChecksMod;
 import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
 import { publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
@@ -804,8 +805,8 @@ describe("exact-address coverage refresh", () => {
       validationContexts: createValidationContextResolver(), authoritativeOverrides: new Map(),
       authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map() }, "");
     expect([svzchf.price, susdc.price, sttCached.price]).toEqual([1.19, 1.04, null]);
-    await seedCache(PRICE_CORROBORATION_OBSERVATIONS_KEY, { observations: [{ id: "stt-silvertimes", source: "coingecko-low-volume",
-      price: 43, observedAt: cutoff - 60, observedAtMode: "upstream" }] }, cutoff - 10);
+    await seedCache(PRICE_CORROBORATION_OBSERVATIONS_KEY, [{ id: "stt-silvertimes", source: "coingecko-low-volume",
+      price: 43, observedAt: cutoff - 60, observedAtMode: "upstream", collectedAt: cutoff - 10 }], cutoff - 10);
     const origPrepare = db.prepare.bind(db);
     vi.spyOn(db, "prepare").mockImplementation(((sql: string) => {
       if (sql.includes("cache")) vi.setSystemTime((cutoff + 1) * 1_000);
@@ -813,10 +814,23 @@ describe("exact-address coverage refresh", () => {
     }) as typeof db.prepare);
     vi.setSystemTime((cutoff - 1) * 1_000);
     const sttMissing = makePeggedAsset({ id: "stt-silvertimes", symbol: "STT", pegType: "peggedSILVER", commodityOunces: 1, price: null });
-    await publishPrice(sttMissing, cutoff - 1, {
+    const res = await publishPrice(sttMissing, cutoff - 1, {
       validationReferences: { rates: { peggedSILVER: 42.6 }, type: "fresh", updatedAt: cutoff - 60, updatedAtByPeg: { peggedSILVER: cutoff - 60 }, typeByPeg: { peggedSILVER: "fresh" } },
       priceCache: new Map([["stt-silvertimes", { price: 43, updatedAt: cutoff - 60, source: "coingecko-low-volume", observedAt: cutoff - 60, observedAtMode: "upstream", agreeSources: ["coingecko-low-volume"] }]]),
     });
     expect(sttMissing.price).toBeNull();
+    expect(res).toMatchObject({ priceObservationEffectiveness: { hourlyStagingStatus: "ok", publication: { policyRejected: 1 } } });
+    // Also clears when the cutoff is crossed during awaited checkSingleSourcePrices.
+    vi.restoreAllMocks();
+    vi.useFakeTimers();
+    vi.setSystemTime((cutoff - 1) * 1_000);
+    const sttCrossing = makePeggedAsset({ id: "stt-silvertimes", symbol: "STT", pegType: "peggedSILVER", commodityOunces: 1,
+      price: 43, priceSource: "coingecko-low-volume", priceConfidence: "fallback", priceObservedAt: cutoff - 60 });
+    vi.spyOn(singleSourceChecksMod, "checkSingleSourcePrices").mockImplementationOnce(async () => {
+      vi.setSystemTime((cutoff + 1) * 1_000);
+      return { attempted: 0, checked: 0, agreeing: 0, disagreeing: 0, unavailable: 0, unsupported: 0, skipped: 0, byStatus: {}, byReason: {}, execution: { status: "ok", deadlineMs: 0, elapsedMs: 0 } } as never;
+    });
+    await publishPrice(sttCrossing, cutoff - 1, { primaryPriceResults: new Map([["usdt-tether", mark({ price: 1, source: "coingecko" })]]) });
+    expect(sttCrossing.price).toBeNull();
   });
 });

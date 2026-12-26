@@ -475,17 +475,16 @@ export async function runPostEnrichmentPricePipeline(
     }
   }
 
+  const singleSourceChecks = input.primaryPriceResults?.size ? await checkSingleSourcePrices({
+    db, chainRpcs: input.chainRpcs, assetsById, primary: input.primaryPriceResults, reviewedGaps, jupiterChecks, signal,
+    syncStartSec: input.syncStartSec, contexts: validationContexts, references: validationReferences,
+  }) : undefined;
   const finalNow = Math.floor(Date.now() / 1000);
   for (const asset of assets) {
     if (!hasMissingPrice(asset) && hasExpiredLowVolumePrice(asset, finalNow)) {
       clearPriceMetadata(asset);
     }
   }
-
-  const singleSourceChecks = input.primaryPriceResults?.size ? await checkSingleSourcePrices({
-    db, chainRpcs: input.chainRpcs, assetsById, primary: input.primaryPriceResults, reviewedGaps, jupiterChecks, signal,
-    syncStartSec: input.syncStartSec, contexts: validationContexts, references: validationReferences,
-  }) : undefined;
   return {
     priceObservationEffectiveness, singleSourceChecks,
     rejectedCount,
