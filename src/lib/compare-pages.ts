@@ -24,7 +24,6 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
 import { describeTrackedChains } from "@shared/lib/stablecoins/deployment-counts";
-import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "@/lib/presentation-pilots.mjs";
 import { STATIC_COMPARE_PAIRS, buildComparePrefillUrl, buildStaticComparisonSlug } from "@/lib/compare-links";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
 import { composeDescription, normalizeWhitespace } from "@/lib/page-metadata";
@@ -54,6 +53,9 @@ interface StaticComparisonPage {
 interface ComparisonEditorial {
   updatedAt: string;
   sourcesCheckedAt: string;
+  summary?: string;
+  safetyAnswer?: string;
+  marketAnswer?: string;
   intro: string;
   answer: string;
   sections: {
@@ -186,25 +188,74 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
     ],
   },
   "usdc-circle-vs-usdg-paxos": {
-    updatedAt: "2026-09-06",
-    sourcesCheckedAt: "2026-09-06",
-    intro: "USDC and Global Dollar (USDG) both target one US dollar. Circle and Paxos operate separate issuance and redemption arrangements, so the practical comparison starts with reserve disclosures and the cash-out route available to you.",
-    answer: "USDC is Circle's dollar token; USDG is Paxos's Global Dollar. Both use dollar-denominated reserves, but holding either token does not by itself establish access to its issuer's direct redemption service. Compare the applicable account terms and the liquidity on the chain and venue you use.",
+    updatedAt: "2026-12-26",
+    sourcesCheckedAt: "2026-12-26",
+    intro: "Circle issues USDC. Paxos issues Global Dollar (USDG) through entities in Singapore and Finland. Both target one US dollar and both have EU issuers under MiCA.",
+    summary: "For a cross-chain payment, check whether both networks support native USDC transfers through Circle’s CCTP. For a USDG balance on an exchange, check who receives the network rewards and how much you can sell near par.",
+    safetyAnswer: "Check which issuer would handle your redemption, the date and scope of its reserve report, and the depth of the market where you would sell. The Paxos Trust charter and Circle’s EU authorization apply to specific entities. Neither guarantees a market price of one dollar.",
+    marketAnswer: "Open the live USDC vs USDG comparison for liquidity, peg history and Safety Scores. Before moving funds, confirm that your destination accepts the exact token and chain you plan to use. Check USDG liquidity separately on that chain.",
+    answer: "Circle’s Cross-Chain Transfer Protocol (CCTP) moves native USDC between supported chains by burning on one and minting on the other. The Global Dollar Network shares USDG reserve income with participating platforms. Holding USDG alone gives you no automatic share of those rewards.",
     sections: [
       {
-        question: "How do USDC and USDG reserves compare?",
-        answer: "Circle says most USDC reserves are invested in the Circle Reserve Fund, a government money market fund. Paxos describes USDG reserves as US dollar deposits, US Treasuries and cash equivalents. These asset categories alone do not establish a safety ranking: report dates, custodians and access to the reserves during stress also matter.",
+        question: "Does the Paxos national trust charter cover USDG?",
+        answer: "The OCC’s national trust charter decision for Paxos Trust requires a separate written non-objection before the US bank can offer USDG through the multi-jurisdictional platform. The named issuers are Paxos Digital Singapore and Paxos Issuance Europe Oy. In the EU, both USDG and USDC are MiCA e-money tokens (EMTs). Circle Internet Financial Europe SAS issues USDC there.",
         sources: [
-          { label: "Circle: USDC reserves", href: "https://www.circle.com/usdc" },
-          { label: "Paxos: mint and redeem", href: "https://www.paxos.com/mint-and-redeem" },
+          { label: "OCC: Paxos Trust decision, condition 4", href: "https://occ.gov/news-issuances/news-releases/2025/nr-occ-2025-125e.pdf" },
+          { label: "Paxos: USDG EU white paper", href: "https://www.paxos.com/terms-and-conditions/usdg-eu-whitepaper" },
+          { label: "Circle: USDC MiCA white paper", href: "https://www.circle.com/fr/legal/mica-usdc-whitepaper" },
         ],
       },
       {
-        question: "Can every holder redeem USDC or USDG directly for dollars?",
-        answer: "Direct redemption and selling on an exchange are different exit routes. Circle's terms distinguish customer categories and make redemption subject to applicable eligibility and compliance requirements. Paxos also sets issuer-specific terms for its dollar stablecoins. Check the terms that apply to your jurisdiction and account; an exchange balance is not proof of a direct issuer account or an immediate bank payout.",
+        question: "How do partner rewards and cross-chain transfers affect liquidity?",
+        answer: "The Global Dollar Network pays partners for activity such as holding and minting USDG. Each platform sets its own customer rewards. CCTP lets a USDC holder move funds to another supported chain without trading through a bridge pool. For either token, check the destination venue’s order book or pool depth for your trade size.",
+        sources: [
+          { label: "Global Dollar Network: partner economics", href: "https://globaldollar.com/" },
+          { label: "Circle: CCTP transfers", href: "https://developers.circle.com/cctp" },
+        ],
+      },
+      {
+        question: "What backs each token, and who can redeem it?",
+        answer: "Circle reports bank deposits, short-term Treasuries and overnight reverse repos, including assets in the Circle Reserve Fund. Paxos reports government money market funds, Treasury bills and deposits for USDG. Direct redemption depends on the issuer terms that apply to your account and jurisdiction. Selling on an exchange depends on its buyers.",
+        sources: [
+          { label: "Circle: reserves", href: "https://www.circle.com/transparency" },
+          { label: "Paxos: USDG reports", href: "https://www.paxos.com/transparency/usdg" },
+          { label: "Circle: USDC terms", href: "https://www.circle.com/legal/usdc-terms" },
+          { label: "Paxos: stablecoin terms", href: "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions" },
+        ],
+      },
+    ],
+  },
+  "usdc-circle-vs-ousd-open-standard": {
+    updatedAt: "2026-12-26",
+    sourcesCheckedAt: "2026-12-26",
+    intro: "USDC is Circle’s dollar stablecoin. Open USD (OUSD) is the payment token Bridge Building Inc. issues for Open Standard. Origin Dollar (OUSD) is a separate, yield-bearing token from Origin Protocol.",
+    summary: "Open USD launched on Base, Ethereum, Solana and Tempo. Check the contract against Open Standard’s list before sending OUSD. A matching ticker alone cannot distinguish Open USD from Origin Dollar.",
+    answer: "USDC and Open USD both target one US dollar. Circle offers USDC redemption through Circle Mint for eligible customers. Open Standard advertises fee-free 1:1 minting and redemption for businesses through Bridge, which requires onboarding and compliance checks. An exchange may quote a different price.",
+    sections: [
+      {
+        question: "Which OUSD does this comparison cover?",
+        answer: "Open Standard publishes the contract addresses for Open USD on each launch network. Bridge issues the tokens, and participating businesses can earn rewards for the supply and activity they bring. Origin Protocol’s Origin Dollar uses the same OUSD symbol and a separate yield strategy.",
+        sources: [
+          { label: "Open Standard: launch contracts and partner rewards", href: "https://joinopenstandard.com/blog/ousd-is-live" },
+          { label: "Origin Protocol: Origin Dollar", href: "https://www.originprotocol.com/ousd" },
+        ],
+      },
+      {
+        question: "What do the reserve reports cover?",
+        answer: "Circle publishes monthly USDC examinations covering bank deposits and assets such as Treasuries and overnight reverse repos. Bridge’s Open USD dashboard reports cash and Treasury holdings. EY examined the August 31, 2026 balances, before the September 30 launch. Its findings apply only to that earlier supply.",
+        sources: [
+          { label: "Circle: USDC reserve reports", href: "https://www.circle.com/transparency" },
+          { label: "Bridge: Open USD reserves", href: "https://reserves.bridge.xyz/ousd" },
+          { label: "EY: August 31 Open USD examination", href: "https://reserves.bridge.xyz/attestations/ousd/2026/ousd_attestation_2026_08.pdf" },
+        ],
+      },
+      {
+        question: "Can I redeem either token from my wallet?",
+        answer: "Wallet ownership alone does not establish direct access. Circle sets eligibility and fee terms for Circle Mint and publishes a separate MiCA redemption policy for the EEA. Bridge requires an eligible user account and allows two business days to process a compliant order after acceptance, subject to delays beyond its control. Network and banking charges can still apply.",
         sources: [
           { label: "Circle: USDC terms", href: "https://www.circle.com/legal/usdc-terms" },
-          { label: "Paxos: dollar stablecoin terms", href: "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions" },
+          { label: "Bridge Building Inc.: redemption rights", href: "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc" },
+          { label: "Open Standard: mint and burn terms", href: "https://joinopenstandard.com/blog/ousd-is-live" },
         ],
       },
     ],
@@ -1122,6 +1173,8 @@ function describeBlacklistability(coin: StablecoinMeta): string {
   return getFreezeStatusLabel(getResolvedBlacklistStatus(coin.id), "staticCompareLabel");
 }
 
+const NOT_RECORDED = "Not recorded";
+
 function describeReserveSignal(coin: StablecoinMeta): string {
   const proof = coin.proofOfReserves;
   if (proof?.type === "real-time" && !lacksVerifiedReserveReport(proof)) return "Real-time reserve reporting";
@@ -1129,8 +1182,8 @@ function describeReserveSignal(coin: StablecoinMeta): string {
   // blanket "{provider} attestations" label is replaced by the shared resolver.
   const proofLabel = getProofOfReservesLabel(proof);
   if (proofLabel) return proofLabel;
-  if (coin.collateral) return coin.collateral.split(/[.;]/)[0]?.trim() ?? "Collateral profile disclosed";
-  return "Collateral profile disclosed";
+  if (coin.collateral) return coin.collateral.split(/[.;]/)[0]?.trim() || NOT_RECORDED;
+  return coin.reserves?.length ? "Collateral profile disclosed" : NOT_RECORDED;
 }
 
 // Dated grades come from the same scores-latest release mirror the profile
@@ -1198,7 +1251,7 @@ export function buildComparisonIntro(left: StablecoinMeta, right: StablecoinMeta
     const profileDetails = [left, right].map((coin) =>
       coin.oneLiner
         ? normalizeWhitespace(stripTermMarkup(coin.oneLiner))
-        : `${coin.symbol} has ${coin.contracts?.length ?? 0} tracked deployments in Pharos.`,
+        : coin.contracts?.length ? `${coin.symbol} has ${coin.contracts.length} tracked deployments in Pharos.` : "",
     );
     return [pegSentence, `Both ${left.symbol} and ${right.symbol} are ${structure(left)}.`, ...profileDetails].join(" ");
   }
@@ -1215,10 +1268,11 @@ export function buildComparisonIntro(left: StablecoinMeta, right: StablecoinMeta
 }
 
 function buildComparisonSummary(left: StablecoinMeta, right: StablecoinMeta): string {
-  const leftChains = left.contracts?.length ?? 0;
-  const rightChains = right.contracts?.length ?? 0;
-  const chainSentence =
-    leftChains === rightChains
+  const leftChains = left.contracts?.length;
+  const rightChains = right.contracts?.length;
+  const chainSentence = !leftChains || !rightChains
+    ? "Deployment coverage is incomplete."
+    : leftChains === rightChains
       ? `Both have ${leftChains} tracked deployments in Pharos.`
       : `${left.symbol} has ${leftChains} tracked deployments, while ${right.symbol} has ${rightChains}.`;
   const reserveSentence =
@@ -1264,7 +1318,7 @@ function buildStaticComparisonPages(): StaticComparisonPage[] {
       shortTitle,
       description: buildComparisonDescription(left, right),
       intro: editorial?.intro ?? buildComparisonIntro(left, right),
-      summary: buildComparisonSummary(left, right),
+      summary: editorial?.summary ?? buildComparisonSummary(left, right),
       left,
       right,
       ...(editorial ? { editorial } : {}),
@@ -1292,12 +1346,6 @@ function buildStaticComparisonPagesOrThrow(): StaticComparisonPage[] {
 export const STATIC_COMPARISON_PAGES: StaticComparisonPage[] = buildStaticComparisonPagesOrThrow();
 
 export const STATIC_COMPARISON_PAGE_BY_SLUG = new Map(STATIC_COMPARISON_PAGES.map((page) => [page.slug, page]));
-
-for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-  if (!STATIC_COMPARISON_PAGE_BY_SLUG.has(slug)) {
-    throw new Error(`[compare-pages] Evidence-row pilot slug is not a registered static comparison page: ${slug}`);
-  }
-}
 
 export function getStaticComparisonPagesForCoin(coinId: string): StaticComparisonPage[] {
   return STATIC_COMPARISON_PAGES
@@ -1407,7 +1455,6 @@ export function hasComparisonEvidenceRows(rows: readonly ComparisonRow[]): boole
   return rows.some((row) => COMPARISON_EVIDENCE_ROW_LABEL_SET.has(row.label));
 }
 
-const NOT_RECORDED = "Not recorded";
 const SUSPENDED_ROUTE_ELIGIBILITY = "Route suspended";
 
 interface ComparisonFact {
@@ -1436,7 +1483,8 @@ function isCitationPageUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
     if (/\.json$/i.test(parsed.pathname)) return false;
-    if (parsed.hostname.toLowerCase().startsWith("api.")) return false;
+    // Bridge serves raw JSON on this host. Its reserves dashboard is a separate source.
+    if (parsed.hostname.startsWith("api.") || parsed.hostname === "transparency.bridge.xyz") return false;
     return !parsed.pathname.toLowerCase().split("/").includes("api");
   } catch {
     return false;
@@ -1495,7 +1543,7 @@ function formatUsdAmount(value: number): string {
 }
 
 function formatTokenAmount(value: number): string {
-  return value.toLocaleString("en-US", { maximumSignificantDigits: 4 });
+  return value.toLocaleString("en-US", { maximumSignificantDigits: 17 });
 }
 
 function withReviewedDate(value: string, reviewedAt: string): string {
@@ -1537,12 +1585,10 @@ function resolveRedemptionEligibility(config: RedemptionBackstopConfig, today: s
   if (config.routeStatus === "suspended") {
     const suspension = config.routeSuspension;
     if (!suspension) return null;
-    return {
-      value: withReviewedDate(SUSPENDED_ROUTE_ELIGIBILITY, suspension.reviewedAt),
-      sources: suspension.sources
-        .filter((source) => isCitationPageUrl(source.url))
-        .map((source) => ({ label: sourceLabelFromUrl(source.url), href: source.url })),
-    };
+    const sources = suspension.sources
+      .filter((source) => isCitationPageUrl(source.url))
+      .map((source) => ({ label: sourceLabelFromUrl(source.url), href: source.url }));
+    return sources.length ? { value: withReviewedDate(SUSPENDED_ROUTE_ELIGIBILITY, suspension.reviewedAt), sources } : null;
   }
   const accessSources = docsSupporting(config.docs, "access");
   if (accessSources.length === 0) return null;
@@ -1570,7 +1616,7 @@ function resolveRedemptionEligibility(config: RedemptionBackstopConfig, today: s
 
 interface ComparisonMinimum {
   amount: string;
-  unit: "usd" | "physical";
+  unit: "usd" | "physical" | "bar-deposit";
   reviewedAt: string;
   sources: ComparisonRowSource[];
 }
@@ -1578,7 +1624,7 @@ interface ComparisonMinimum {
 function formatComparisonMinimum(minimum: ComparisonMinimum | null): string | null {
   if (!minimum) return null;
   const { amount, unit, reviewedAt } = minimum;
-  return withReviewedDate(unit === "usd" ? amount : `${amount} deposit for a full bar; excess tokens returned`, reviewedAt);
+  return withReviewedDate(unit === "bar-deposit" ? `${amount} deposit for a full bar; excess tokens returned` : amount, reviewedAt);
 }
 
 function resolveRedemptionMinimum(
@@ -1601,7 +1647,7 @@ function resolveRedemptionMinimum(
   if (!physical) return null;
   return {
     amount: `${formatTokenAmount(physical.tokens)} ${coin.symbol}`,
-    unit: "physical",
+    unit: config.physicalToUsd?.barClass === "good-delivery" ? "bar-deposit" : "physical",
     reviewedAt: physical.reviewedAt,
     sources,
   };
@@ -1658,8 +1704,8 @@ function buildComparisonSideEvidence(coin: StablecoinMeta, nowSec: number, today
   return {
     report: getComparisonReportEvidence(coin),
     eligibility: config ? resolveRedemptionEligibility(config, today) : null,
-    minimum: config ? resolveRedemptionMinimum(config, coin, today) : null,
-    feeBasis: config ? resolveRedemptionFeeBasis(config, coin.id, today) : null,
+    minimum: config && config.routeStatus !== "suspended" ? resolveRedemptionMinimum(config, coin, today) : null,
+    feeBasis: config && config.routeStatus !== "suspended" ? resolveRedemptionFeeBasis(config, coin.id, today) : null,
   };
 }
 
@@ -1678,7 +1724,7 @@ function describeStaticSafetyLens(coin: StablecoinMeta, nowSec: number): string 
   const standing = buildRegulatoryStandingView(coin);
   const minimumSentence = minimum && (minimum.unit === "usd"
     ? `${symbol} has a ${minimum.amount} direct redemption minimum (last reviewed ${minimum.reviewedAt}).`
-    : `A full-bar redemption requires a ${minimum.amount} deposit (last reviewed ${minimum.reviewedAt}).`);
+    : `The physical redemption minimum is ${minimum.amount} (last reviewed ${minimum.reviewedAt}).`);
 
   return [
     proof ? `Pharos classifies ${symbol}'s reserve reporting as “${proof.label}”.` : null,
@@ -1715,7 +1761,7 @@ function appendComparisonEvidenceRow(
 }
 
 /**
- * Bounded source-linked evidence rows for the W2/C8 pilot pairs. Cells stay
+ * Source-linked evidence for every registered comparison. Cells stay
  * `null` until the final row assembler turns them into "Not recorded", so a
  * one-sided omission is never mistaken for an observed value.
  */
@@ -1723,7 +1769,6 @@ export function buildComparisonEvidenceRows(
   page: StaticComparisonPage,
   nowSec = Math.floor(Date.now() / 1_000),
 ): ComparisonEvidenceRow[] {
-  if (!COMPARISON_EVIDENCE_PILOT_SLUGS.has(page.slug)) return [];
   const today = todayFromSeconds(nowSec);
   const left = buildComparisonSideEvidence(page.left, nowSec, today);
   const right = buildComparisonSideEvidence(page.right, nowSec, today);
@@ -1896,7 +1941,7 @@ export function buildStaticComparisonJsonLd(
 export function buildComparisonFaqItems(page: StaticComparisonPage): ComparisonFaqItem[] {
   const { left, right } = page;
   const grades = getComparisonGrades(left, right);
-  const safetyAnswer = `Safety is not decided by ticker alone. Use this static page for the structural comparison, then open the live ${page.shortTitle} compare tool and Safety Scores page for current V10 Backing, Exit, and Economic Control pillars plus peg behavior, dependency exposure, evidence quality, and whole-score limits.`;
+  const safetyAnswer = page.editorial?.safetyAnswer ?? `Safety is not decided by ticker alone. Use this static page for the structural comparison, then open the live ${page.shortTitle} compare tool and Safety Scores page for current V10 Backing, Exit, and Economic Control pillars plus peg behavior, dependency exposure, evidence quality, and whole-score limits.`;
 
   return [
     {
@@ -1910,7 +1955,7 @@ export function buildComparisonFaqItems(page: StaticComparisonPage): ComparisonF
     },
     {
       question: `Where can I compare current ${left.symbol} and ${right.symbol} data?`,
-      answer: `Open the live ${page.shortTitle} comparison from this page to see current peg behavior, liquidity, flows, and Safety Scores. Use this brief to understand the structural differences, then check each coin's latest evidence before making a decision.`,
+      answer: page.editorial?.marketAnswer ?? `Open the live ${page.shortTitle} comparison from this page to see current peg behavior, liquidity, flows, and Safety Scores. Use this brief to understand the structural differences, then check each coin's latest evidence before making a decision.`,
     },
   ];
 }

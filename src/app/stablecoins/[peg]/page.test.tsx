@@ -62,10 +62,11 @@ describe("PegPage", () => {
   it("uses compact titles with currency codes and singles out one-coin hubs", () => {
     const eur = PEG_TAXONOMY_PAGE_BY_SLUG.get("eur")!;
     expect(eur.title).toBe(`Euro (EUR) Stablecoins: ${eur.coins.length} Tracked`);
-    const gold = PEG_TAXONOMY_PAGE_BY_SLUG.get("gold")!;
-    expect(gold.title).toMatch(/^Gold Stablecoins/);
+    for (const metal of ["Gold", "Silver"]) {
+      expect(PEG_TAXONOMY_PAGE_BY_SLUG.get(metal.toLowerCase())?.title).toBe(`${metal} Stablecoins and Tokenized ${metal}`);
+    }
     for (const page of PEG_HUB_PAGES) {
-      if (page.coins.length === 1) expect(page.title.startsWith(`${page.coins[0].symbol}: `)).toBe(true);
+      if (!page.preLaunchOnly && page.coins.length === 1) expect(page.title.startsWith(`${page.coins[0].symbol}: `)).toBe(true);
       expect(page.title.length, page.slug).toBeLessThanOrEqual(51);
       expect(page.description.length, page.slug).toBeGreaterThanOrEqual(110);
       expect(page.description.length, page.slug).toBeLessThanOrEqual(180);
@@ -166,11 +167,19 @@ describe("PegPage", () => {
     expect(PEG_TAXONOMY_PAGE_BY_SLUG.get("myr")?.intro).toContain("October 2026 reserve examination");
   });
 
-  it("serves each all-pre-launch peg as a hub with launch copy and no live table", async () => {
+  it("links the three BRL exits to their sources and the live comparison", async () => {
+    const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: "brl" }) }));
+    const block = new DOMParser().parseFromString(html, "text/html").getElementById("brl-comparison")?.closest("section");
+    expect(block?.textContent).toContain("wBRL vs BRZ vs BRL1");
+    expect(block?.querySelectorAll('a[href^="https://"]')).toHaveLength(3);
+    expect(block?.querySelector('a[href$="#coins=wbrl-ripio,brz-transfero,brl1-brl1"]')).not.toBeNull();
+  });
+
+  it("counts only future launches and links launched projects separately", async () => {
     for (const page of PRE_LAUNCH_PEG_TAXONOMY_PAGES) {
       expect(page.preLaunchOnly).toBe(true);
-      expect(page.coins.length, page.slug).toBeGreaterThanOrEqual(2);
-      expect(page.title, page.slug).toContain(`${page.shortLabel} (${page.value}) Stablecoins:`);
+      expect(page.coins).toEqual(page.upcomingCoins.filter((coin) => coin.launchPhase !== "launched"));
+      expect(page.title).toContain(`${page.coins.length} Upcoming`);
       expect(page.title, page.slug).not.toContain("Ranked by Risk");
       expect(PEG_TAXONOMY_PAGES.some((active) => active.slug === page.slug)).toBe(false);
 
@@ -181,8 +190,11 @@ describe("PegPage", () => {
       // Upcoming cards link every member; the directory and live-risk usage guide would only repeat or mislead.
       expect(html).not.toContain("Stablecoin directory");
       expect(html).not.toContain("How to use this directory");
-      // next/link drops the trailing slash outside the app's trailingSlash config.
-      for (const coin of page.coins) expect(html).toContain(`href="/stablecoin/${coin.id}`);
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      for (const coin of page.upcomingCoins) {
+        const list = coin.launchPhase === "launched" ? doc.getElementById("peg-launched") : doc.getElementById("peg-upcoming")?.parentElement;
+        expect(list?.nextElementSibling?.querySelector(`a[href^="/stablecoin/${coin.id}"]`), coin.id).toBeTruthy();
+      }
     }
   });
 
