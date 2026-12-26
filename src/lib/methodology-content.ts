@@ -61,7 +61,7 @@ export const LIFECYCLE_PHASES_SECTION_CONTENT = defineMethodologySectionContent(
 });
 
 export const PRICE_MARKET_CHECKS_EXPLANATION =
-  "If one source sets the price, Pharos can compare it with a fresh quote from another market. For example, a CoinGecko price and a Uniswap quote count as two sources checked. Only CoinGecko sets that price. The comparison shows whether the prices are within 0.5% of their midpoint and leaves confidence and depeg decisions unchanged.";
+  "When one source sets the price, Pharos can check a fresh quote directly from a pool or Jupiter. A CoinGecko price and a Uniswap quote count as two sources checked, even if CoinGecko already includes that pool. Only CoinGecko sets the price in this example. The comparison shows whether the prices are within 0.5% of their midpoint and leaves confidence and depeg decisions unchanged.";
 
 export const PRICING_PIPELINE_SECTION_CONTENT = defineMethodologySectionContent({
   id: "pricing-pipeline-methodology",

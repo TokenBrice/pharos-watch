@@ -518,7 +518,7 @@ Mint/Burn v6.42 adds reviewed conditional range supply proof and retained range 
 
 The stablecoin list, peg summary, detail and live summary may carry `priceChecks` for the same observed quote. For display, count distinct `consensusSources` and check sources together. Omitted candidates leave depth unknown. Checks never change price, confidence or `agreeSources`.
 
-`agrees` means within 50 bps of the midpoint. The oldest input must fit `freshnessBudgetSec` at `checkedAt`. The receipt records a historical comparison. `dex-execution` identifies the pool inventory, block and USD conversion for a fee-inclusive sell. `jupiter` identifies the Solana mint, block and liquidity.
+`agrees` means within 50 bps of the midpoint. The oldest input must fit `freshnessBudgetSec` at `checkedAt`. A fee-inclusive `dex-execution` gives the pool, block, USD conversion and fixed fee in millionths (`feeTierPips`) when known. `jupiter` gives the Solana mint, block and liquidity.
 
 ## Supply Provenance
 

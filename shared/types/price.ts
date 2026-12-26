@@ -17,6 +17,7 @@ export const PriceCheckSchema = z.discriminatedUnion("kind", [
     source: z.enum(["uniswap-v3-dex", "uniswap-v4-dex", "pancakeswap-dex", "aerodrome-dex"]),
     ...checkFields,
     poolKey: z.string().regex(/^[a-z0-9][a-z0-9-]*:0x(?:[a-f0-9]{40}|[a-f0-9]{64})$/),
+    feeTierPips: z.number().int().min(0).max(999_999).optional(),
     blockNumber: z.number().int().positive(),
     blockHash: z.string().regex(/^0x[a-f0-9]{64}$/),
     blockTimestamp: checkClock,
@@ -44,6 +45,8 @@ export const PriceChecksSchema = z.array(PriceCheckSchema).min(1).max(5).refine(
   (checks) => new Set(checks.map((check) => check.source)).size === checks.length,
   "Duplicate price check source",
 );
+/** A newer or malformed optional receipt cannot suppress the market data it accompanies. */
+export const OptionalPriceChecksSchema = PriceChecksSchema.optional().catch(undefined);
 
 /** Keep receipts attached only to the selected market quote on their own row. */
 export function canCarryPriceChecks(row: {

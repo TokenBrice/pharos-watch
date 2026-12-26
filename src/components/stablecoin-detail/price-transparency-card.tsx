@@ -225,7 +225,8 @@ function checkBasis(check: PriceCheck): string {
   if (check.kind === "jupiter") return "Solana price feed";
   const [chain] = check.poolKey.split(":");
   const quote = check.quoteAssetId === "usdc-circle" ? "USDC" : "USDT";
-  return `${CHAIN_META[chain]?.name ?? chain} · ${quote}/USD via ${getPricingSourceLabel(check.quoteSource)}`;
+  const fee = check.feeTierPips == null ? "" : ` · ${check.feeTierPips / 10_000}% fee tier`;
+  return `${CHAIN_META[chain]?.name ?? chain} · ${quote}/USD via ${getPricingSourceLabel(check.quoteSource)}${fee}`;
 }
 
 function PriceChecks({ checks, unit, compact }: { checks: PriceCheck[]; unit: PriceUnit; compact: boolean }) {

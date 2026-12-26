@@ -147,14 +147,14 @@ describe("PriceTransparencyCard", () => {
         jupiter,
         { ...clock, kind: "dex-execution", source: "uniswap-v3-dex", priceUsd: 1.1662, agrees: false,
           poolKey: "ethereum:0x" + "1".repeat(40), blockNumber: 1, blockHash: "0x" + "a".repeat(64), blockTimestamp: at + 1,
-          generationId: "g", quoteAssetId: "usdc-circle", quoteSource: "bitstamp", quoteObservedAt: at },
+          generationId: "g", quoteAssetId: "usdc-circle", quoteSource: "bitstamp", quoteObservedAt: at, feeTierPips: 3000 },
       ] }),
       dexPriceCheck: { agrees: true, dexPrice: 1.1866, dexDeviationBps: -20, sourcePools: 5, sourceTvl: 3_390_000, observedAtSec: at },
       pegCurrency: "CHF", pegRef: 1.19, compact,
     });
     for (const text of [
       "CHF 0.9992", "USD 1.1890", "CHF 0.9971", "Jupiter", "Solana price feed", "CHF 1.0000", "Within 0.5%", "Uniswap V3",
-      "Ethereum · USDC/USD via Bitstamp", "CHF 0.9800", "Outside 0.5%", "Set by CoinGecko", "3 sources checked",
+      "Ethereum · USDC/USD via Bitstamp · 0.3% fee tier", "CHF 0.9800", "Outside 0.5%", "Set by CoinGecko", "3 sources checked",
     ]) expectText(text);
     expect(screen.getAllByText("2026-11-13 19:00:00 UTC")).toHaveLength(2);
   });

@@ -96,7 +96,7 @@ export const COMMON_FIELD_DESCRIPTIONS: Readonly<Record<string, string>> = {
   priceSyncedAt: "Timestamp in Unix seconds (UTC) when the pricing cron last synced this asset's price.",
   nominalPriceReference: "Nominal par reference (`protocol-par`) carried separately from observed market quotes under pricing v6.38.",
   priceDerivation: "Parent-quote derivation attribution (vault NAV or inherited parent quote); descriptive only, never replacing `priceConfidence`.",
-  priceChecks: "Independent comparisons for this published market price, at most one per source. Omitted when none were usable. These checks do not vote or change price confidence.",
+  priceChecks: "Separately collected comparisons for this published price, at most one per source. Markets may overlap. The checks do not vote or change confidence.",
   consensusSources: "Ordered list of providers that supplied candidates during price selection. Separate market checks do not add candidates.",
   agreeSources: "Sources agreeing in price selection. Diagnostic checks alone never add a source here.",
   priceSourceConfidenceProfile: "Breakdown of active DEX pricing lanes supporting the published price confidence.",

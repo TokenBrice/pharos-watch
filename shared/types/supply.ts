@@ -2,7 +2,7 @@ import { CORE_STABLECOIN_AGGREGATE_UNIVERSES } from "./aggregate-universe";
 import { z } from "zod";
 import {
   canCarryPriceChecks,
-  PriceChecksSchema,
+  OptionalPriceChecksSchema,
   PriceConfidenceSchema,
   PriceObservedAtModeSchema,
   NominalPriceReferenceSchema,
@@ -66,7 +66,7 @@ export const StablecoinDetailResponseSchema = z.object({
   priceSource: z.string().nullable().optional(),
   priceConfidence: PriceConfidenceSchema.nullable().optional(),
   pricePublicationReason: PricePublicationReasonSchema.optional(),
-  priceChecks: PriceChecksSchema.optional(),
+  priceChecks: OptionalPriceChecksSchema,
   priceUpdatedAt: z.number().nullable().optional(),
   priceObservedAt: z.number().nullable().optional(),
   /** Canonical parent derivation of the overlaid publication quote only. */
@@ -227,7 +227,7 @@ const StablecoinDataRawSchema = z.object({
   priceSource: z.string().nullable(),
   priceConfidence: PriceConfidenceSchema.nullable().optional(),
   pricePublicationReason: PricePublicationReasonSchema.optional(),
-  priceChecks: PriceChecksSchema.optional(),
+  priceChecks: OptionalPriceChecksSchema,
   priceUpdatedAt: z.number().nullable().optional(),
   priceObservedAt: z.number().nullable().optional(),
   priceObservedAtMode: PriceObservedAtModeSchema.nullable().optional(),

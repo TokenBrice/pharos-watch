@@ -193,9 +193,9 @@ describe("missing detail price enrichment", () => {
     expect(await result.json()).toEqual({ tokens, ...quote, ...overrides });
   });
 
-  it("rejects stale or duplicate checks", () => {
-    for (const invalid of [[], null, [...priceChecks, ...priceChecks], [{ ...priceChecks[0], freshnessBudgetSec: 29 }]])
-      expect(StablecoinDetailResponseSchema.safeParse({ priceChecks: invalid }).success).toBe(false);
+  it("drops unknown, stale or duplicate checks without losing the quote", () => {
+    for (const invalid of [[], null, [...priceChecks, ...priceChecks], [{ ...priceChecks[0], freshnessBudgetSec: 29 }], [{ kind: "new" }]])
+      expect(StablecoinDetailResponseSchema.parse({ price: 1, priceChecks: invalid })).toMatchObject({ price: 1, priceChecks: undefined });
   });
 
   it("carries the canonical parent derivation only with the overlaid canonical quote (K-207)", async () => {

@@ -11,6 +11,7 @@ const comparison = {
 const dexCheck = {
   ...comparison,
   poolKey: "Canonical chain and pool address or bytes32 pool ID separated by a colon.",
+  feeTierPips: "Verified fixed pool fee tier in millionths (3,000 means 0.30%). Omitted for variable fees.",
   blockHash: "Lowercase hash of the pinned EVM block.",
   blockTimestamp: "Pinned block timestamp in Unix seconds (UTC).",
   quoteAssetId: "Canonical stablecoin ID of the quote asset.",
