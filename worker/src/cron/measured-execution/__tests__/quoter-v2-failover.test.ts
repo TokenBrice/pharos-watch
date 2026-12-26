@@ -5,7 +5,7 @@ const { recordDwellirCredits } = vi.hoisted(() => ({ recordDwellirCredits: vi.fn
 vi.mock("../../../lib/rpc-provider-budget", () => ({ recordDwellirCredits }));
 
 import { buildChainRpcs } from "../../../lib/chain-registry";
-import { fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock } from "../../../lib/evm-rpc";
+import { evmRpcUrlsForCalls, fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock } from "../../../lib/evm-rpc";
 import * as registry from "../registry";
 import { probePriceRoutes } from "../price-probes";
 import { quoteQuoterV2Requests } from "../quoter-v2";
@@ -126,7 +126,7 @@ describe("Quoter V2 execution-budget failover", () => {
     const start = Date.now();
     const { chainRpcs, primary, fallback } = setup("ethereum");
     const bsc = chainRpcs.get("bsc")!;
-    bsc.endpoints = bsc.endpoints.slice(0, 1);
+    bsc.endpoints = bsc.endpoints.filter(endpoint => endpoint.operator === "dwellir");
     const targets = [makeV3Target()];
     if (fault === "hung BSC" || fault === "second group") targets.push(makeV3Target({
       chain: fault === "hung BSC" ? "bsc" : "ethereum",
@@ -172,6 +172,7 @@ describe("Quoter V2 execution-budget failover", () => {
     if (fault === "hung BSC") {
       expect(Date.now() - start).toBeLessThanOrEqual(2_500);
       expect(result.rejections).toEqual({ "block-header-unavailable": 1 });
+      expect(evmRpcUrlsForCalls("bsc", [], { chainRpcs })).toEqual([bsc.endpoints[0]!.url]);
     } else if (fault === "future head") {
       expect(headers).toEqual(["latest", "0x42", "0x42"]);
     } else if (fault === "second group") {

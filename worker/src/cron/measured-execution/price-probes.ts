@@ -7,7 +7,7 @@ import {
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { mapWithConcurrency } from "../../lib/concurrency";
-import { fetchEvmBlockHeader, fetchEvmBlockHeaderAtTag } from "../../lib/evm-rpc";
+import { fetchEvmBlockHeader, fetchEvmBlockHeaderAtTag, forkChainRpcs } from "../../lib/evm-rpc";
 import { isDexMeasuredExecutionTargetScoreEligible, resolveTargetDeployment, type TargetDeployment } from "./admission";
 import type { EvmSingleCallQuoteBatchInput } from "./evm-quote-plan";
 import { createDexMeasuredExecutionRpcBudget, type DexMeasuredExecutionRpcBudget, type DexMeasuredRawQuotePoint } from "./profiles";
@@ -153,8 +153,10 @@ export async function probePriceRoutes(input: {
   deadlineMs: number;
   maxRequests: number;
 }): Promise<{ quotes: PriceQuote[]; requestsUsed: number; rejections: Record<string, number> }> {
-  const { chainRpcs, signal, deadlineMs, maxRequests } = input;
+  const { signal, deadlineMs, maxRequests } = input;
   signal.throwIfAborted();
+  // Inherit existing demotions, but keep the probe's shorter timeouts local.
+  const chainRpcs = forkChainRpcs(input.chainRpcs);
   const rejections: Record<string, number> = {};
   const reject = (reason: string, count = 1) => { rejections[reason] = (rejections[reason] ?? 0) + count; };
   const chains = new Map<string, Map<string, Group>>();

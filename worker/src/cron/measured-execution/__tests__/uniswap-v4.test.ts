@@ -16,7 +16,7 @@ const rpcMocks = vi.hoisted(() => ({
   fetchEvmMulticall3Aggregate3AtBlock: vi.fn(),
 }));
 
-vi.mock("../../../lib/evm-rpc", () => rpcMocks);
+vi.mock("../../../lib/evm-rpc", async original => ({ ...await original<object>(), ...rpcMocks }));
 
 import { buildDexMeasuredExecutionTargetId, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import {
