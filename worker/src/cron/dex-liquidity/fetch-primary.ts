@@ -334,15 +334,32 @@ function selectBoundedIdentityTargets<T>(
   let deferredUncached: T[] = [];
   if (uncachedSorted.length <= stableUncachedBudget) {
     head = [...uncachedSorted];
+  } else if (stableUncachedBudget === 0) {
+    head = [];
+    const overflow = uncachedSorted;
+    const hour = Math.floor(nowMs / 3_600_000);
+    const slotCount = Math.max(Math.ceil(cachedSorted.length / maxScheduledRefresh), POOL_IDENTITY_REFRESH_PERIOD_HOURS);
+    const cycle = Math.floor(hour / slotCount);
+    const slot = ((hour % slotCount) + slotCount) % slotCount;
+    const sparePerCycle = slotCount * maxScheduledRefresh - cachedSorted.length;
+    const spareBeforeHour = cycle * sparePerCycle + Math.max(0, slot * maxScheduledRefresh - cachedSorted.length);
+    const cyclePeriod = sparePerCycle > 0 ? overflow.length / gcd(overflow.length, sparePerCycle) : 1;
+    const spareStart = (((spareBeforeHour + Math.floor(cycle / cyclePeriod)) % overflow.length) + overflow.length) % overflow.length;
+    const spareCount = Math.min(unusedRefreshBudget, overflow.length);
+    const selectedSpareIndexes = new Set<number>();
+    for (let i = 0; i < spareCount; i++) {
+      const idx = (spareStart + i) % overflow.length;
+      selectedSpareIndexes.add(idx);
+      tail.push(overflow[idx]!);
+    }
+    deferredUncached = overflow.filter((_, idx) => !selectedSpareIndexes.has(idx));
   } else {
-    // Reserve a rotating tail slice so persistently unresolvable high-priority UUIDs
-    // can never starve the deferred tail.
-    const tailCount = stableUncachedBudget >= 4
-      ? Math.min(
-          uncachedSorted.length - 1,
-          Math.max(1, Math.min(POOL_IDENTITY_TAIL_RESERVE_MAX, Math.floor(stableUncachedBudget / 8))),
-        )
-      : 0;
+    // Reserve at least one rotating tail position whenever oversubscribed so persistently
+    // unresolvable high-priority UUIDs can never starve the deferred tail even at tiny remaining budgets.
+    const tailCount = Math.min(
+      uncachedSorted.length - 1,
+      Math.max(1, Math.min(POOL_IDENTITY_TAIL_RESERVE_MAX, Math.floor(stableUncachedBudget / 8))),
+    );
     const headCount = stableUncachedBudget - tailCount;
     head = uncachedSorted.slice(0, headCount);
     const overflow = uncachedSorted.slice(headCount);

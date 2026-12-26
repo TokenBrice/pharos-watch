@@ -160,25 +160,15 @@ describe("fetchDataSources", () => {
   });
 
   it("compacts raw yields before Curve while preserving raw cache, fallback, and count semantics", async () => {
-    const trackedAddress = hex("1");
-    const makePool = (overrides: Partial<LlamaPool>): LlamaPool => ({
-      pool: "untracked", chain: "ethereum", project: "untracked-project", symbol: "UNKNOWN-QUOTE", tvlUsd: 100_000,
-      volumeUsd1d: 10_000, volumeUsd7d: 70_000, stablecoin: false, underlyingTokens: [hex("2")],
-      apyBase: null, apyReward: null, apy: 0, sigma: 0, exposure: "single", count: 20, ...overrides,
-    });
-    const trackedPool = makePool({ pool: "tracked", project: "tracked-project", exposure: "multi", underlyingTokens: [trackedAddress, hex("3")] });
-    const yieldCacheOnlyPool = makePool({ pool: "yield-cache-only", stablecoin: true });
-    const fallbackOnlyPool = makePool({ pool: "fallback-only", project: "fallback-only-project", exposure: "multi" });
-    const symbolLessPool = { ...makePool({ pool: "symbol-less", stablecoin: true }), symbol: undefined } as unknown as LlamaPool;
-    const rawPools = [trackedPool, yieldCacheOnlyPool, fallbackOnlyPool, symbolLessPool, ...Array.from({ length: 997 }, (_, index) => makePool({ pool: `untracked-${index}` }))];
-    const chainAddressToId = new Map([[`ethereum:${trackedAddress}`, "tracked-coin"]]), lookupGetSpy = vi.spyOn(chainAddressToId, "get");
-    mockPrimaryFeeds({ yieldsBody: { data: rawPools }, curve: () => (expect(lookupGetSpy).toHaveBeenCalled(), EMPTY_CURVE) });
-    const result = await fetchPrimary({ chainAddressToId, symbolToChainScopedIds: new Map() });
-    expect(result).toMatchObject({ rawPoolCount: 1_001, pools: [trackedPool] });
-    expect(result!.dexProjects).toContain("fallback-only-project");
-    expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith([
-      expect.objectContaining({ pool: "yield-cache-only" }), expect.objectContaining({ pool: "symbol-less", symbol: undefined }),
-    ]);
+    const t = hex("1");
+    const mk = (o: Partial<LlamaPool>): LlamaPool => ({ ...FAKE_DL_POOLS[0], pool: "untracked", chain: "ethereum", project: "untracked-project", symbol: "UNKNOWN-QUOTE", volumeUsd1d: 10_000, volumeUsd7d: 70_000, stablecoin: false, underlyingTokens: [hex("2")], apyBase: null, apyReward: null, apy: 0, sigma: 0, exposure: "single", count: 20, ...o });
+    const tracked = mk({ pool: "tracked", project: "tracked-project", exposure: "multi", underlyingTokens: [t, hex("3")] });
+    const raw = [tracked, mk({ pool: "yield-cache-only", stablecoin: true }), mk({ pool: "fallback-only", project: "fallback-only-project", exposure: "multi" }), { ...mk({ pool: "symbol-less", stablecoin: true }), symbol: undefined } as unknown as LlamaPool, ...Array.from({ length: 997 }, (_, i) => mk({ pool: `untracked-${i}` }))];
+    const m = new Map([[`ethereum:${t}`, "tracked-coin"]]), spy = vi.spyOn(m, "get");
+    mockPrimaryFeeds({ yieldsBody: { data: raw }, curve: () => (expect(spy).toHaveBeenCalled(), EMPTY_CURVE) });
+    const res = await fetchPrimary({ chainAddressToId: m, symbolToChainScopedIds: new Map() });
+    expect([res?.rawPoolCount, res?.pools, res?.dexProjects.has("fallback-only-project")]).toEqual([1_001, [tracked], true]);
+    expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith([expect.objectContaining({ pool: "yield-cache-only" }), expect.objectContaining({ pool: "symbol-less", symbol: undefined })]);
   });
 
   it.each([["available", []], ["unavailable", null], ["malformed", { protocols: [] }]] as const)("normalizes the reviewed EURW alias without changing yields when protocols is %s", async (_name, protocols) => {
@@ -338,30 +328,33 @@ describe("fetchDataSources", () => {
   });
 
   it("rotates refresh and tail order across deadline-clipped runs until all are visited", async () => {
-    const { ray } = DEFILLAMA_DEX_CAPTURES, rTok = `${ray.underlyingTokens[1]}|${ray.underlyingTokens[0]}`;
-    const lk = { symbolToChainScopedIds: new Map(), chainAddressToId: new Map([[`solana:${ray.underlyingTokens[1]}`, "usdc-circle"]]) };
+    const { ray } = DEFILLAMA_DEX_CAPTURES, rTok = `${ray.underlyingTokens[1]}|${ray.underlyingTokens[0]}`, ct = [hex("1"), hex("2")];
+    const lk = { symbolToChainScopedIds: new Map(), chainAddressToId: new Map([[`solana:${ray.underlyingTokens[1]}`, "usdc-circle"], [`ethereum:${ct[0]}`, "usdc-circle"]]) };
     const mk = (pool: string, tvlUsd: number) => ({ ...FAKE_DL_POOLS[0], ...ray, pool, exposure: "multi", tvlUsd });
-    const run = async (cN: number, uN: number, hrs: number, clip: number) => {
+    const mkC = (pool: string) => ({ ...FAKE_DL_POOLS[0], pool, chain: "Ethereum", project: "curve-dex", symbol: "A-B", exposure: "multi", underlyingTokens: ct, tvlUsd: 1e5 });
+    const run = async (cN: number, uN: number, hrs: number, clip: number, curveN = 0) => {
       const cIds = Array.from({ length: cN }, (_, i) => `k${String(i).padStart(2, "0")}`), uIds = Array.from({ length: uN }, (_, i) => `u${String(i).padStart(3, "0")}`);
-      const rows = [...uIds.map((u, i) => mk(u, 5e5 - i)), ...cIds.map((k) => mk(k, 1e4)), ...FAKE_DL_POOLS];
+      const rows = [...Array.from({ length: curveN }, (_, i) => mkC(`c${i}`)), ...uIds.map((u, i) => mk(u, 5e5 - i)), ...cIds.map((k) => mk(k, 1e4)), ...FAKE_DL_POOLS];
       const cv = JSON.stringify(Object.fromEntries(cIds.map((k, i) => [k, { id: `1${String(i).padStart(2, "0")}${poolOld.ray.slice(3)}`, project: "raydium-amm", chain: "solana", tokens: rTok, updatedAt: 0 }])));
       vi.mocked(getCache).mockImplementation(async (_d, k) => k === "dex-defillama-pool-identities" ? { value: cv, updatedAt: 1 } : null);
       let nowMs = 0, n = 0; const seen = new Set<string>();
       vi.spyOn(Date, "now").mockImplementation(() => nowMs);
       vi.mocked(fetchJsonWithRetry).mockImplementation(async (input) => {
         const u = new URL(input);
-        if (u.pathname.endsWith("/poolsEnriched")) { seen.add(u.searchParams.get("pool")!); if (++n >= clip && clip > 0) nowMs += 31_000; return null; }
+        if (u.pathname.endsWith("/poolsEnriched")) { const id = u.searchParams.get("pool")!; if (!id.startsWith("c")) { seen.add(id); if (++n >= clip && clip > 0) nowMs += 31_000; } return null; }
         return { response: new Response(""), body: u.hostname === "yields.llama.fi" ? { data: rows.map((r) => ({ ...r })) } : u.href.includes("/protocols") ? [{ slug: "raydium-amm", category: "Dexs" }] : EMPTY_CURVE };
       });
       const perHr: number[] = [];
       for (let hr = 0; hr < hrs; hr++) { nowMs = hr * 3_600_000; n = 0; await fetchPrimary(lk); perHr.push(n); }
       return { cIds, uIds, seen, perHr };
     };
-    const r1 = await run(48, 222, 48, 2);
-    expect([[...r1.cIds, ...r1.uIds.slice(174)].every((id) => r1.seen.has(id)), r1.seen.size]).toEqual([true, 96]);
-    const r2 = await run(1, 224, 49, 2);
-    expect([[...r2.cIds, ...r2.uIds.slice(175)].every((id) => r2.seen.has(id)), r2.seen.has("u176"), r2.seen.has("u188")]).toEqual([true, true, true]);
-    expect((await run(1, 224, 2, 0)).perHr).toEqual([200, 200]);
+    const r1 = await run(48, 222, 48, 2), r2 = await run(1, 224, 49, 2), r3 = await run(1, 5, 3, 0, 296), r4 = await run(1, 5, 3, 2, 296);
+    expect([
+      [...r1.cIds, ...r1.uIds.slice(174)].every((id) => r1.seen.has(id)), r1.seen.size,
+      [...r2.cIds, ...r2.uIds.slice(175)].every((id) => r2.seen.has(id)), (await run(1, 224, 2, 0)).perHr,
+      [...r3.cIds, ...r3.uIds].every((id) => r3.seen.has(id)), r3.perHr,
+      [...r4.cIds, ...r4.uIds.slice(2)].every((id) => r4.seen.has(id)),
+    ]).toEqual([true, 96, true, [200, 200], true, [4, 4, 4], true]);
   });
 
   it.each([null, { data: null }, { data: {} }])("keeps malformed transport envelopes source-wide (%j)", async (body) => {
