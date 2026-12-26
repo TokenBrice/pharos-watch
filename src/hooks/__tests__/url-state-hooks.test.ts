@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { createElement, useLayoutEffect } from "react";
+import { createElement, useLayoutEffect, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCompareSelection } from "@/hooks/use-compare-selection";
 import { useHomeAltFilters } from "@/hooks/use-home-alt-filters";
@@ -46,8 +46,31 @@ describe("useUrlFilters", () => {
         result.current.pushSearchParams((p) => p.set("route", "protocol:curve"));
       });
       expect(Object.fromEntries(new URLSearchParams(window.location.search))).toEqual({ existing: "1", peg: "EUR", tier: "deep", sort: "tvl", route: "protocol:curve" });
-      expect([window.location.hash, events.length >= 4]).toEqual(["#data", true]);
+      expect([window.location.hash, events.length]).toEqual(["#data", 4]);
+      // The patched history method must not announce the same write again.
+      await act(async () => { await Promise.resolve(); });
+      expect(events).toHaveLength(4);
     } finally { window.removeEventListener("pharos:url-filter-history-change", onEvt); }
+  });
+});
+
+describe("useUrlFilters interruptible reads", () => {
+  it("keeps urgent state ahead of the URL-driven render and still catches mount writes", async () => {
+    const seen: string[] = [];
+    let type = (_value: string) => {};
+    function Draft() {
+      const { getParam, setParam } = useUrlFilters({ interruptible: true });
+      const [draft, setDraft] = useState("");
+      useLayoutEffect(() => { window.history.replaceState(null, "", "/yield/?q=mount"); }, []);
+      useLayoutEffect(() => { type = (value) => { setDraft(value); setParam("q", value); }; });
+      seen.push(`${draft}|${getParam("q")}`);
+      return createElement("div", { "data-testid": "q" }, getParam("q"));
+    }
+    render(createElement(Draft));
+    await waitFor(() => expect(screen.getByTestId("q").textContent).toBe("mount"));
+    seen.length = 0;
+    await act(async () => { type("dai"); });
+    expect([seen[0], seen.at(-1)]).toEqual(["dai|mount", "dai|dai"]);
   });
 });
 

@@ -42,6 +42,14 @@ describe("stablecoin detail hero view-model builder", () => {
     expect(saved.savedGrade).toBe(SAVED);
     expect(saved.signalRailItems[0]).toMatchObject({ key: "safety", primary: "A-", secondary: "81/100", note: "as of 2026-10-22" });
 
+    // A failed read keeps the dated values and never a placeholder; without a saved one it stays unavailable.
+    const failedReads = { reportCard: true, stress: true, liquidity: true };
+    const failed = buildDetailHero({ coin, failedReads, savedAssessment: SAVED });
+    expect([failed.savedGrade, failed.savedDewsBand, failed.signalRailItems[0].note]).toEqual([SAVED, "WATCH", "as of 2026-10-22"]);
+    expect([tile(failed, "dews").sub, tile(failed, "liquidity").sub]).toEqual(["17/100 · as of 2026-10-22", "as of 2026-10-22"]);
+    const lost = buildDetailHero({ coin, failedReads, savedAssessment: null });
+    expect([tile(lost, "dews").value, tile(lost, "liquidity").value, lost.savedGrade]).toEqual(["—", "—", null]);
+
     const settled = buildDetailHero({ coin, savedAssessment: SAVED });
     expect([tile(settled, "dews").value, tile(settled, "liquidity").value, settled.savedGrade]).toEqual(["—", "—", null]);
     expect(settled.signalRailItems[0].primary).toBe("—");

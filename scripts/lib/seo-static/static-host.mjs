@@ -15,7 +15,10 @@ const REQUIRED_STATIC_HEADER_RULES = [
   { route: "/sheets/*.csv", header: "X-Robots-Tag", directives: ["noindex", "follow"], label: "Sheets CSV exports" },
   { route: "/postman/*.json", header: "X-Robots-Tag", directives: ["noindex", "follow"], label: "Postman artifacts" },
 ];
-const REQUIRED_STATIC_HEADER_RESETS = [{ route: "/llms.txt", header: "X-Robots-Tag", label: "LLM-facing index" }];
+const REQUIRED_STATIC_HEADER_RESETS = [
+  { route: "/llms.txt", header: "X-Robots-Tag", label: "LLM-facing index" },
+  { route: "/robots.txt", header: "X-Robots-Tag", label: "crawler policy" },
+];
 const REQUIRED_DOCUMENT_CACHE_DIRECTIVES = ["max-age=0", "must-revalidate"];
 const FORBIDDEN_DOCUMENT_CACHE_DIRECTIVES = ["s-maxage", "stale-while-revalidate"];
 

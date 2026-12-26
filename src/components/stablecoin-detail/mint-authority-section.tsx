@@ -17,7 +17,6 @@ import { ScoreBandSpectrum, type SpectrumBand } from "@/components/stablecoin-de
 import { ScorePill } from "@/components/stablecoin-detail/score-pill";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { hasMintAuthorityModuleData } from "@/lib/stablecoin-detail-mint-authority-view-model";
-export { hasMintAuthorityModuleData };
 import type { ControlPostureView } from "@/lib/control-posture";
 import type {
   MintAuthorityDetailControlViewModel,

@@ -33,9 +33,9 @@ const PENDING_CATEGORY_LABELS: Record<HeroPassportItemViewModel["key"], HeroPass
  * Six cells always fit one row at lg and up.
  */
 const DESKTOP_CELL_BASIS: Record<number, string> = {
-  7: "basis-1/4 @[59.5rem]:basis-0",
-  8: "basis-1/4 @[68rem]:basis-0",
-  9: "basis-1/5 @[76.5rem]:basis-0",
+  7: "lg:basis-1/4 lg:@[59.5rem]:basis-0",
+  8: "lg:basis-1/4 lg:@[68rem]:basis-0",
+  9: "lg:basis-1/5 lg:@[76.5rem]:basis-0",
 };
 
 function PassportItemValue({ item, valueClassName }: { item: HeroPassportItemViewModel; valueClassName: string }) {
@@ -82,17 +82,14 @@ function PassportLink({
   item,
   className,
   valueClassName,
-  wrapValue = false,
   onJump,
 }: {
   item: HeroPassportItemViewModel;
   className: string;
   valueClassName: string;
-  wrapValue?: boolean;
   onJump: (sectionId: string) => void;
 }) {
   const isHashJump = item.href.startsWith("#");
-  const value = <PassportItemValue item={item} valueClassName={valueClassName} />;
   return withPassportTooltip(
     item,
     <IntentLink
@@ -110,7 +107,7 @@ function PassportLink({
       className={className}
     >
       <span className="pharos-label leading-tight">{item.category}</span>
-      {wrapValue ? <span className="mt-0.5 flex">{value}</span> : value}
+      <span className="flex lg:mt-0.5"><PassportItemValue item={item} valueClassName={valueClassName} /></span>
     </IntentLink>,
   );
 }
@@ -149,8 +146,9 @@ export function HeroPassportStrip({
     stopScrollSyncRef.current = alignAnchorAfterHydration(sectionId, false, { focus: true });
   }
 
+  // The compact desktop grid omits the mechanism; only the scrolling row lists it.
   const desktopSlots = slots.filter(({ key }) => key !== "mechanism");
-  const desktopCellBasis = DESKTOP_CELL_BASIS[desktopSlots.length] ?? "basis-0";
+  const desktopCellBasis = DESKTOP_CELL_BASIS[desktopSlots.length] ?? "lg:basis-0";
 
   return (
     <TooltipProvider>
@@ -169,58 +167,51 @@ export function HeroPassportStrip({
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-card to-transparent lg:hidden"
         />
+        {/* One entry per fact at every width: a scrolling row below lg, then a
+            grid that wraps instead of scrolling. Grid cells draw right/bottom
+            hairlines and the wrapper clips the outer ones, so a short last row
+            never shows a stray rule. */}
         <div
-          className={`scrollbar-none flex min-h-11 snap-x items-start gap-x-6 gap-y-1.5 overflow-x-auto ${
-            compactDesktop ? "lg:hidden" : "lg:flex-wrap lg:gap-x-4 lg:overflow-visible"
+          className={`scrollbar-none @container snap-x overflow-x-auto ${
+            compactDesktop ? "lg:overflow-hidden" : "lg:overflow-visible"
           }`}
         >
-          {slots.map(({ item }) =>
-            item ? (
-              <PassportLink
-                key={item.key}
-                item={item}
-                onJump={jumpToSection}
-                className={`pharos-focus-ring group flex shrink-0 snap-start flex-col justify-center rounded-sm ${compactDesktop ? "min-h-11" : "min-h-11 lg:min-h-0"}`}
-                valueClassName="whitespace-nowrap text-xs font-semibold leading-snug"
-              />
-            ) : null,
-          )}
-        </div>
-        {compactDesktop ? (
-          // Wraps instead of scrolling: every fact stays visible at every
-          // desktop width. Cells draw right/bottom hairlines and the wrapper
-          // clips the outer ones, so a short last row never shows a stray rule.
-          <div className="@container hidden overflow-hidden lg:block">
-          <div className="-mb-px -mr-px flex flex-wrap">
-            {desktopSlots.map(({ key, item }) => {
+          <div
+            className={`flex min-h-11 items-start gap-x-6 gap-y-1.5 lg:flex-wrap ${
+              compactDesktop ? "lg:-mb-px lg:-mr-px lg:min-h-0 lg:items-stretch lg:gap-0" : "lg:gap-x-4"
+            }`}
+          >
+            {slots.map(({ key, item }) => {
               if (!item) {
-                const pendingLabel = PENDING_CATEGORY_LABELS[key];
-                return (
+                return compactDesktop ? (
                   <span
                     key={key}
                     aria-hidden="true"
                     data-passport-reserve={key}
-                    className={`flex min-h-[4.5rem] grow flex-col justify-center border-b border-r border-border/40 px-4 py-3 ${desktopCellBasis}`}
+                    className={`hidden min-h-[4.5rem] grow flex-col justify-center border-b border-r border-border/40 px-4 py-3 lg:flex ${desktopCellBasis}`}
                   >
-                    <span className="pharos-label leading-tight">{pendingLabel}</span>
+                    <span className="pharos-label leading-tight">{PENDING_CATEGORY_LABELS[key]}</span>
                     <span className="mt-1.5 block h-3.5 w-20 animate-pulse rounded-sm bg-muted motion-reduce:animate-none" />
                   </span>
-                );
+                ) : null;
               }
+              const desktopClass = !compactDesktop
+                ? "lg:min-h-0"
+                : key === "mechanism"
+                  ? "lg:hidden"
+                  : `lg:min-h-[4.5rem] lg:shrink lg:grow lg:rounded-none lg:border-b lg:border-r lg:border-border/40 lg:px-4 lg:py-3 lg:hover:bg-muted/30 ${desktopCellBasis}`;
               return (
                 <PassportLink
-                  key={item.key}
+                  key={key}
                   item={item}
                   onJump={jumpToSection}
-                  className={`pharos-focus-ring group flex min-h-[4.5rem] grow flex-col justify-center border-b border-r border-border/40 px-4 py-3 transition-colors hover:bg-muted/30 ${desktopCellBasis}`}
-                  valueClassName="break-words text-xs font-semibold leading-snug"
-                  wrapValue
+                  className={`pharos-focus-ring group flex min-h-11 shrink-0 snap-start flex-col justify-center rounded-sm ${desktopClass}`}
+                  valueClassName={`whitespace-nowrap text-xs font-semibold leading-snug ${compactDesktop ? "lg:whitespace-normal lg:break-words" : ""}`}
                 />
               );
             })}
           </div>
-          </div>
-        ) : null}
+        </div>
       </div>
     </TooltipProvider>
   );

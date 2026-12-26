@@ -205,14 +205,22 @@ describe("ShareButton", () => {
     expect(getSiteSessionGate).not.toHaveBeenCalled();
   });
 
+  const makeSessionGate = (overrides: Partial<NonNullable<ReturnType<typeof getSiteSessionGate>>> = {}): NonNullable<ReturnType<typeof getSiteSessionGate>> => ({
+    claimSiteSessionRead: vi.fn(async () => ({ mode: "proceed" as const })),
+    finishSiteSessionProbe: vi.fn(),
+    hasSiteSessionProbePassed: vi.fn(() => false),
+    hasValidSiteSession: vi.fn(() => false),
+    invalidateSiteSession: vi.fn(),
+    isSiteSessionEnforced: vi.fn(() => false),
+    isSiteSessionProbeInFlight: vi.fn(() => false),
+    waitForSiteSession: vi.fn(async () => {}),
+    ...overrides,
+  });
+
   it("waits for the shared browser session before creating a dated edition", async () => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
     const ready = Promise.withResolvers<void>();
-    const session = {
-      hasValidSiteSession: vi.fn(() => false),
-      invalidateSiteSession: vi.fn(),
-      waitForSiteSession: vi.fn(() => ready.promise),
-    };
+    const session = makeSessionGate({ waitForSiteSession: vi.fn(() => ready.promise) });
     vi.mocked(getSiteSessionGate).mockReturnValue(session);
     const writeText = mockCopy();
     const { url } = retainedLinks();
@@ -231,9 +239,7 @@ describe("ShareButton", () => {
   it.each(["cancel", "unmount", "supersede"])("suppresses creation after %s while awaiting the shared session", async (action) => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
     const ready = Promise.withResolvers<void>();
-    vi.mocked(getSiteSessionGate).mockReturnValue({
-      hasValidSiteSession: () => false, invalidateSiteSession: vi.fn(), waitForSiteSession: () => ready.promise,
-    });
+    vi.mocked(getSiteSessionGate).mockReturnValue(makeSessionGate({ waitForSiteSession: () => ready.promise }));
     const writeText = mockCopy();
     const fetchMock = mockFetch([], { requireMatch: true });
     const view = renderCoin();
@@ -254,9 +260,7 @@ describe("ShareButton", () => {
 
   it.each(["success", "required", "unauthorized"])("renews only session-hinted rejections, outcome=%s", async (outcome) => {
     vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
-    const session = {
-      hasValidSiteSession: vi.fn(() => true), invalidateSiteSession: vi.fn(), waitForSiteSession: vi.fn(async () => {}),
-    };
+    const session = makeSessionGate({ hasValidSiteSession: vi.fn(() => true) });
     vi.mocked(getSiteSessionGate).mockReturnValue(session);
     const writeText = mockCopy();
     const fetchMock = mockFetch([{

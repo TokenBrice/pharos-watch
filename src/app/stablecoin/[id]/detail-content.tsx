@@ -28,7 +28,6 @@ import { BackingMetricsCard } from "./detail-lazy-sections";
 import type { BackingMetricsInput } from "@/components/stablecoin-detail/backing-metrics-card";
 import { ControlRoleTag } from "@/components/stablecoin-detail/control-role-tag";
 import { EvidenceStateStrip } from "@/components/stablecoin-detail/evidence-module";
-import type { FailureScenarioSelection } from "@/components/stablecoin-detail/failure-scenario/scenario-model";
 import { RailCard } from "@/components/stablecoin-detail/rail-card";
 import { RegulatoryStandingCard } from "@/components/stablecoin-detail/regulatory-standing-card";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
@@ -56,6 +55,7 @@ import type { ReadyDetailViewModel } from "@/lib/stablecoin-detail-view-model-ty
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { formatLiveCardAsOf } from "@/lib/stablecoin-detail-hero-metrics";
 import { alignAnchorAfterHydration, readLocationHashId, revealDeferredSectionsThroughAnchor } from "@/lib/anchor-reveal";
+import { SiteSessionRequiredError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { buildStaticAiSummaryClaimValues } from "@shared/lib/ai-summary-claims";
 import { formatElapsedSeconds } from "@shared/lib/format";
@@ -72,7 +72,7 @@ import {
 import { DetailHistoryExploreSections } from "./detail-history-explore-sections";
 import { activityZoneLabel, DetailLiquidityActivitySections } from "./detail-liquidity-activity-sections";
 import { ActiveDepegOutlook, FeedbackModal } from "./detail-lazy-sections";
-import { DetailRiskContextSections } from "./detail-risk-context-sections";
+import { DetailRiskContextSections, type DetailFailureScenario } from "./detail-risk-context-sections";
 
 // Labels use searchers' words (Google lists these tabs as in-page links); the
 // zone ids stay fixed so existing deep links keep working. The Activity pill
@@ -114,7 +114,7 @@ interface DetailContentProps {
   backingParent: NonNullable<BackingMetricsInput["parent"]> | null;
   transferReview: TransferReviewView | null;
   /** The coin's publishable failure scenario; null drops the pill and the section. */
-  failureScenario: FailureScenarioSelection | null;
+  failureScenario: DetailFailureScenario | null;
   onActiveBannerChange: (id: string) => void;
   onFeedbackOpenChange: (open: boolean) => void;
   overviewGateRef: Ref<HTMLElement>;
@@ -254,7 +254,7 @@ function DetailSecondaryOpsChip({
       : null;
 
   return (
-    <span data-secondary-ops-chip="" data-health-state={merged.state} className="inline-flex">
+    <span data-nosnippet="" data-secondary-ops-chip="" data-health-state={merged.state} className="inline-flex">
       <OpsStatusChip label={chipLabel} reasonCodes={reasonCodes}>
         <p className="font-medium text-foreground">{title}</p>
         <p className="text-muted-foreground">{messages.join(" ")}</p>
@@ -292,10 +292,14 @@ function DetailIdentity({
   viewModel: ReadyDetailViewModel;
 }) {
   const snapshot = detailSnapshotProvenance(viewModel.staleQueries);
-  const secondaryQueries = useMemo(
-    () => viewModel.staleQueries.filter((query) => query.secondary),
-    [viewModel.staleQueries],
-  );
+  // A read blocked only by a missing browser session leaves the dated snapshot
+  // standing: the header chip discloses it, so no banner pushes the h1 down.
+  const snapshotDated = snapshot.updatedAtMs > 0;
+  const [leadQueries, secondaryQueries] = useMemo(() => {
+    const inChip = (query: ReadyDetailViewModel["staleQueries"][number]) =>
+      query.secondary === true || (snapshotDated && query.error instanceof SiteSessionRequiredError);
+    return [viewModel.staleQueries.filter((query) => !inChip(query)), viewModel.staleQueries.filter(inChip)];
+  }, [snapshotDated, viewModel.staleQueries]);
   return (
     <>
       {/* The identity header's visible title is the page's only h1. */}
@@ -305,7 +309,7 @@ function DetailIdentity({
       <QueryFreshnessNotices
         error={null}
         onRetry={viewModel.handleRetryAll}
-        queries={viewModel.staleQueries.filter((query) => !query.secondary)}
+        queries={leadQueries}
       />
       <SafetyPublicationNotice evidence={safetyEvidence} />
       <HeroIdentityHeader
@@ -540,9 +544,11 @@ function DetailSummaryRail({
   // The live card's own clock, so the rail Safety card keeps its dated line
   // (and its height) once the live card replaces the dated release grade.
   const liveSafetyAsOf = formatLiveCardAsOf(viewModel.reportCardsResponse?.updatedAt);
-  // Hold the Backing KPI footprint only while live reserve evidence is still
-  // pending; a settled read without a KPI hides the card, never "unavailable".
+  // Hold the Backing KPI footprint while live reserve evidence is pending, and
+  // keep a footprint once shown: collapsing it would shift the rail below. A
+  // read already settled without a KPI at mount never shows the card.
   const reservesPending = viewModel.featureStates.reserves.status === "loading" || viewModel.featureStates.reserves.status === "deferred";
+  const [reservesStartedPending] = useState(reservesPending);
   // A compact companion that reads in normal flow from the top: Safety Score
   // first, then high-intent holder reference cards (Contracts, Key links), then
   // structural risk companions (Backing KPI, Access posture, Regulatory, Price
@@ -578,11 +584,17 @@ function DetailSummaryRail({
           <KeyLinksCard meta={viewModel.coin} />
           {/* The loading placeholders reserve their card's footprint; a loaded
               card takes its own height, so the rail never shows a blank gap. */}
-          {sharedModules.backingMetrics || (viewModel.coin.liveReservesConfig && reservesPending) ? (
+          {sharedModules.backingMetrics || (viewModel.coin.liveReservesConfig && (reservesPending || reservesStartedPending)) ? (
             <div className={sharedModules.backingMetrics ? undefined : "min-h-64"} data-rail-slot="collateralization">
               {sharedModules.backingMetrics ? <BackingMetricsCard view={sharedModules.backingMetrics} anchorTwin /> : (
                 <RailCard title="Collateralization" ariaLabel="Collateralization">
-                  <p className="px-4 pb-4 text-xs text-muted-foreground">Waiting for reserve evidence.</p>
+                  <p className="px-4 pb-4 text-xs text-muted-foreground">
+                    {reservesPending
+                      ? "Waiting for reserve evidence."
+                      : viewModel.featureStates.reserves.status === "unavailable"
+                        ? "Reserve collateralization could not be loaded."
+                        : "No collateralization ratio is available from the current reserve read."}
+                  </p>
                 </RailCard>
               )}
             </div>
@@ -734,8 +746,8 @@ export function DetailContent({
   }).map((section) => (section.id === "activity" ? { ...section, label: activityZoneLabel(viewModel) } : section));
   // Registered AI-summary claim tokens resolve against the same live values the
   // hero and report card render; pillar grades use the breakdown's scoreToGrade.
-  // While the live card is pending (the prerender included), the grade reads the
-  // same dated release value the hero shows. Tokenized funds are not graded on
+  // While the live card is pending (the prerender included) or its read failed,
+  // the grade and DEWS band read the same dated release values the hero shows. Tokenized funds are not graded on
   // the Safety Score scale, so report-card claims stay null and any stale
   // grade-claiming summary withholds cleanly.
   const isTokenizedFund = isClientTokenizedFundId(viewModel.coin.id);
@@ -757,7 +769,7 @@ export function DetailContent({
     "stablecoin.circulating-usd": viewModel.mcap,
     "stablecoin.chain-count": staticClaimValues["stablecoin.chain-count"] ?? null,
     "compliance.mica-status": staticClaimValues["compliance.mica-status"] ?? null,
-    "stress-signals.dews-band": viewModel.isNavToken ? null : viewModel.stressSignal?.band ?? null,
+    "stress-signals.dews-band": viewModel.isNavToken ? null : viewModel.stressSignal?.band ?? heroModel.savedDewsBand ?? null,
     "reserves.top-share-pct":
       viewModel.reserves && !viewModel.reserves.estimated && viewModel.reserves.reserves.length > 0
         ? Math.max(...viewModel.reserves.reserves.map((slice) => slice.pct))

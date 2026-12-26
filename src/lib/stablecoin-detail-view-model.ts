@@ -32,6 +32,11 @@ export { buildStablecoinDetailHeroViewModel };
 export type { HeroCardViewModel, HeroTertiaryMetricViewModel } from "@/lib/stablecoin-detail-hero-view-model";
 export type { BuildStablecoinDetailViewModelParams, StablecoinDetailSummary, StablecoinDetailViewModel } from "@/lib/stablecoin-detail-view-model-types";
 
+/** A read that failed with no data retained; a refetch in flight is pending again. */
+function isReadFailed(resource: { data?: unknown; error: unknown | null }): boolean {
+  return resource.data === undefined && resource.error != null;
+}
+
 /** A first fetch in flight with no data yet (the prerender included), not a settled empty read. */
 function isFirstReadPending(resource: { data?: unknown; isLoading?: boolean; error: unknown | null }): boolean {
   return resource.data === undefined && resource.error == null && resource.isLoading === true;
@@ -171,6 +176,11 @@ export function buildStablecoinDetailViewModel({
       yield: isFirstReadPending(supplemental.yieldRankings),
       // A deferred read (Risk section not reached yet) will still arrive: keep its slot.
       redemption: redemptionBackstops.enabled === false || isFirstReadPending(redemptionBackstops),
+    },
+    failedReads: {
+      reportCard: isReadFailed(reportCards),
+      stress: isReadFailed(supplemental.stressSignals),
+      liquidity: isReadFailed(dexLiquidity),
     },
   });
 

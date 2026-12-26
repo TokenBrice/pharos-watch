@@ -42,6 +42,9 @@ const SPIKE_MIN_HISTORY_DAYS = 7;
 const SPIKE_IMPRESSION_RATIO = 2;
 const DEEP_SERP_POSITION = 18;
 const SPIKE_MAX_CTR = 0.01;
+const SHALLOW_SPIKE_RATIO = 2.5;
+const SHALLOW_SPIKE_MAX_CTR = 0.003;
+const SHALLOW_SPIKE_POSITION = 10;
 // Unmerged fetcher diagnostic: its URL variants would duplicate pages.csv totals.
 const RAW_PAGES_FILE = "pages-raw.csv";
 const BOT_OPERATOR_RULES = new Set(["search-operator", "quoted-string", "url-or-path", "address-or-long-token"]);
@@ -404,9 +407,16 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
   const sitelinkDiscount = (row) => ({ clicks: row.clicks, impressions: row.impressions, positionWeighted: row.position * row.impressions });
   const sitelinksByPage = new Map();
   const sitelinksByQuery = new Map();
-  const queriesWithPageBreakdown = new Set();
+  const queryPages = new Map();
   for (const row of pathRows.filter((row) => row.page && row.query)) {
-    queriesWithPageBreakdown.add(row.query);
+    const byPath = queryPages.get(row.query) ?? new Map();
+    queryPages.set(row.query, byPath);
+    if (row.impressions > 0) {
+      const entry = byPath.get(row.page.path) ?? { path: row.page.path, clicks: 0, impressions: 0 };
+      entry.clicks += row.clicks;
+      entry.impressions += row.impressions;
+      byPath.set(entry.path, entry);
+    }
     if (!isBrandSitelink(row)) continue;
     const discount = sitelinkDiscount(row);
     for (const [map, key] of [[sitelinksByPage, row.page.path], [sitelinksByQuery, row.query]]) {
@@ -470,7 +480,7 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
       const queryAggregate = queries.get(row.query);
       queryAggregate.sources.add(row.sourceLabel);
       const discount = row.page ? rowDiscount : sitelinksByQuery.get(row.query) ?? null;
-      const canScore = !brandPattern.test(row.query) || queriesWithPageBreakdown.has(row.query);
+      const canScore = !brandPattern.test(row.query) || queryPages.has(row.query);
       addMetrics(queryAggregate, row, targetCtr, discount, canScore);
     }
   }
@@ -566,6 +576,15 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
     })
     .slice(0, Math.min(topCount, 10));
 
+  // Use only observed page/query pairs. A query-only total can overlap all of them.
+  const splitQueries = queryPages.size ? queryRows
+    .filter(({ query, brand, syntheticRule }) => !brand && !syntheticRule && queryPages.get(query)?.size > 1)
+    .map(({ query }) => {
+      const paths = [...queryPages.get(query).values()].sort((a, b) => b.impressions - a.impressions || compareText(a.path, b.path));
+      return { query, paths, pageImpressions: paths.reduce((sum, row) => sum + row.impressions, 0) };
+    })
+    .sort((a, b) => b.pageImpressions - a.pageImpressions || compareText(a.query, b.query)) : null;
+
   const queryOpportunities = queryRows
     .filter((query) => !query.brand && !query.syntheticRule && query.expectationImpressions >= minImpressions && query.clickGap > 0)
     .sort((left, right) => {
@@ -590,6 +609,7 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
     priorityPages,
     lowSamplePages,
     queryOpportunities,
+    splitQueries,
   };
 }
 
@@ -623,6 +643,11 @@ function median(values) {
  * `siteByDate` (series/date.csv) adds the sitewide position with and without the segment.
  */
 export function flagNonUsMobileSpikes(days, siteByDate = new Map()) {
+  return flagMobileSpikes(days, siteByDate, (day, baseline, ctr) =>
+    day.impressions > SPIKE_IMPRESSION_RATIO * baseline && day.position > DEEP_SERP_POSITION && ctr < SPIKE_MAX_CTR);
+}
+
+function flagMobileSpikes(days, siteByDate, include) {
   const spikes = [];
   let evaluableDays = 0;
   for (const day of days) {
@@ -635,7 +660,7 @@ export function flagNonUsMobileSpikes(days, siteByDate = new Map()) {
     evaluableDays += 1;
     const baselineImpressions = median(history);
     const ctr = day.clicks / day.impressions;
-    if (day.impressions <= SPIKE_IMPRESSION_RATIO * baselineImpressions || day.position <= DEEP_SERP_POSITION || ctr >= SPIKE_MAX_CTR) continue;
+    if (!include(day, baselineImpressions, ctr)) continue;
     const site = siteByDate.get(day.date);
     const remainder = site && site.position !== null ? site.impressions - day.impressions : 0;
     spikes.push({
@@ -650,22 +675,34 @@ export function flagNonUsMobileSpikes(days, siteByDate = new Map()) {
   return { spikes: spikes.sort((left, right) => compareText(left.date, right.date)), evaluableDays };
 }
 
-/** Non-US mobile deep-SERP evidence from the fetcher series; each part is unavailable (null) when its file is absent. */
-function analyzeNonUsMobile(entries, topCount, notes) {
+/** Analyze each geography independently. Missing series are unavailable, never inferred from site totals. */
+function analyzeMobile(entries, topCount, notes) {
   const single = (fileName) => {
     const matches = entries.filter((entry) => entry.fileName.toLowerCase() === fileName);
     if (matches.length > 1) notes.push(`Ignored ${matches.length} ${fileName} files: analyze one capture at a time.`);
     return matches.length === 1 ? matches[0] : null;
   };
-  const seriesEntry = single("date-mobile-non-us.csv");
+  const daysFor = (file) => {
+    const entry = single(file);
+    return entry ? readSeriesRows(entry, [DATE_HEADERS]) : null;
+  };
   const siteEntry = single("date.csv");
   const countryEntry = single("country-device.csv");
-  const seriesRows = seriesEntry ? readSeriesRows(seriesEntry, [DATE_HEADERS]) : null;
+  const seriesRows = daysFor("date-mobile-non-us.csv");
   const siteRows = siteEntry ? readSeriesRows(siteEntry, [DATE_HEADERS]) ?? [] : [];
   const countryRows = countryEntry ? readSeriesRows(countryEntry, [COUNTRY_HEADERS, DEVICE_HEADERS]) : null;
   const toDay = (row) => ({ date: row.keys[0], clicks: row.clicks, impressions: row.impressions, position: row.position });
+  const siteByDate = new Map(siteRows.map((row) => [row.keys[0], toDay(row)]));
+  const shallowMobile = [["US", "date-mobile-us.csv"], ["non-US", "date-mobile-non-us.csv"], ["all", "date-mobile.csv"]]
+    .map(([segment, file]) => {
+      const rows = file === "date-mobile-non-us.csv" ? seriesRows : daysFor(file);
+      if (!rows) return { segment, file, spikes: null, evaluableDays: null };
+      return { segment, file, ...flagMobileSpikes(rows.map(toDay), siteByDate, (day, baseline, ctr) =>
+        baseline > 0 && day.impressions >= SHALLOW_SPIKE_RATIO * baseline && day.position > 0
+        && day.position <= SHALLOW_SPIKE_POSITION && ctr < SHALLOW_SPIKE_MAX_CTR) };
+    });
   const { spikes, evaluableDays } = seriesRows
-    ? flagNonUsMobileSpikes(seriesRows.map(toDay), new Map(siteRows.map((row) => [row.keys[0], toDay(row)])))
+    ? flagNonUsMobileSpikes(seriesRows.map(toDay), siteByDate)
     : { spikes: null, evaluableDays: null };
   if (spikes?.length) notes.push(`Flagged ${spikes.length} non-US mobile deep-SERP spike day(s): ${spikes.map((spike) => spike.date).join(", ")}.`);
   const deepSerpCountries = countryRows === null ? null : countryRows
@@ -674,7 +711,7 @@ function analyzeNonUsMobile(entries, topCount, notes) {
     .map(({ keys: [country], clicks, impressions, position }) => ({ country, clicks, impressions, position }))
     .sort((left, right) => right.impressions - left.impressions || compareText(left.country, right.country))
     .slice(0, topCount);
-  return { spikes, evaluableDays, deepSerpCountries };
+  return { nonUsMobile: { spikes, evaluableDays, deepSerpCountries }, shallowMobile };
 }
 
 export async function analyzeGscPerformanceInputs(inputPaths, options = {}) {
@@ -715,7 +752,7 @@ export async function analyzeGscPerformanceInputs(inputPaths, options = {}) {
   notes.push(...aggregates.fragmentNotes);
   const captureKey = rows[0]?.captureKey;
   const seriesEntries = collected.entries.filter((entry) => captureKeyFor(entry, true) === captureKey);
-  const nonUsMobile = analyzeNonUsMobile(seriesEntries, topCount, notes);
+  const mobile = analyzeMobile(seriesEntries, topCount, notes);
   notes.sort(compareText);
 
   return {
@@ -737,7 +774,7 @@ export async function analyzeGscPerformanceInputs(inputPaths, options = {}) {
     },
     rows,
     ...aggregates,
-    nonUsMobile,
+    ...mobile,
   };
 }
 
@@ -858,6 +895,18 @@ export function renderGscPerformanceReport(report) {
     `${query.query} | class=${query.syntheticClass} | rule=${query.syntheticRule} | impressions=${formatInteger(query.impressions)} | clicks=${formatInteger(query.clicks)}`,
   );
 
+  appendGscReportSection(lines,
+    `Non-brand split queries (possible cannibalization, observed page impressions, showing up to ${report.options.topCount} of ${report.splitQueries?.length ?? "unknown"}):`,
+    report.splitQueries?.slice(0, report.options.topCount) ?? [],
+    ({ query, paths, pageImpressions }) => `${query} | ${paths.length} pages | ${formatInteger(pageImpressions)} page impressions | ${paths.slice(0, 3).map((row) => `${row.path} (${formatInteger(row.impressions)} impressions, ${row.clicks} clicks)`).join(", ")}`,
+    report.splitQueries ? "- none" : "- unavailable: no page+query rows");
+  for (const { segment, file, spikes, evaluableDays } of report.shallowMobile) {
+    appendGscReportSection(lines,
+      `Shallow-SERP mobile bursts, ${segment} (>= ${SHALLOW_SPIKE_RATIO}x trailing ${SPIKE_TRAILING_DAYS}-day median, position <= ${SHALLOW_SPIKE_POSITION}, CTR < ${formatCtr(SHALLOW_SPIKE_MAX_CTR)}):`,
+      spikes ?? [], (day) => `${day.date} | impressions=${formatInteger(day.impressions)} vs median ${formatInteger(day.baselineImpressions)} (${formatRatio(day.ratio)}) | clicks=${day.clicks} | ctr=${formatCtr(day.ctr)} | avgPosition=${formatPosition(day.position)}`,
+      spikes === null ? `- unavailable: no usable series/${file} in this capture`
+        : evaluableDays === 0 ? "- insufficient-history (0 evaluable days)" : "- none");
+  }
   const { spikes, evaluableDays, deepSerpCountries } = report.nonUsMobile;
   appendGscReportSection(lines,
     `Non-US mobile deep-SERP spikes (impressions > ${SPIKE_IMPRESSION_RATIO}x trailing ${SPIKE_TRAILING_DAYS}-day median, position > ${DEEP_SERP_POSITION}, CTR < ${formatCtr(SPIKE_MAX_CTR)}):`,

@@ -226,7 +226,11 @@ export function YieldLeaderboardControls({
         {hasExplicitFilterParams ? (
           <button
             type="button"
-            onClick={onClearFilters}
+            onClick={() => {
+              // A typed query may still be rendering, so its clear would not change `filters.q`.
+              setSearchDraft("");
+              onClearFilters();
+            }}
             className="pharos-control-pill pharos-focus-ring ml-auto text-muted-foreground"
           >
             Reset

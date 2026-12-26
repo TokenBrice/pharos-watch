@@ -12,6 +12,8 @@ import { seedStablecoinDetailQueryCache } from "@/lib/detail-snapshot";
 import { PUBLIC_API_ACCEPT } from "@/lib/api-request-policy";
 import { getSiteDataBootstrapPolicy } from "@/lib/api-url";
 import { createApiPollingQueryOptions, createApiPollingQueryOptionsWithMeta } from "@/hooks/use-api-query";
+import { SITE_SESSION_BROWSER_TTL_SEC, SITE_SESSION_CLOCK_LEEWAY_SEC } from "@shared/lib/site-session-constants";
+import { SITE_SESSION_EXPIRY_KEY } from "@/lib/site-session-script";
 import { claimDataBootstrap, discardDataBootstrap, hasDataBootstrap, type DataBootstrapConfig } from "../data-bootstrap";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "../request-lifecycle";
 import { asMetaQueryOptions, createRegisteredApiPollingQueryOptions } from "@/hooks/api-hooks";
@@ -35,6 +37,10 @@ function config(overrides: Partial<DataBootstrapConfig> = {}): DataBootstrapConf
     timeoutMs: DEFAULT_REQUEST_TIMEOUT_MS,
     handoffMs: 2 * DEFAULT_REQUEST_TIMEOUT_MS,
     policy: { disabled: false, anyHostname: false, hostnames: ["pharos.watch"], hostnameSuffix: ".example.pages.dev" },
+    session: {
+      storageKey: SITE_SESSION_EXPIRY_KEY,
+      maxLifetimeSec: SITE_SESSION_BROWSER_TTL_SEC + SITE_SESSION_CLOCK_LEEWAY_SEC,
+    },
     ...overrides,
   };
 }
@@ -64,10 +70,11 @@ afterEach(() => {
 });
 
 const bootstrapLoaderSource = readFileSync("public/data-bootstrap.js", "utf8");
-function runBootstrapLoader(targetId: string, json: string, fetchImpl: typeof fetch = fetch) {
+function runBootstrapLoader(targetId: string, json: string, fetchImpl: typeof fetch = fetch, sessionRequired = false) {
   const document = {
     currentScript: { getAttribute: (name: string) => (name === "data-bootstrap-target" ? targetId : null) },
     getElementById: (id: string) => (id === targetId ? { textContent: json } : null),
+    querySelector: () => (sessionRequired ? {} : null),
   };
   return runInNewContext(bootstrapLoaderSource, {
     window: browser, document, fetch: fetchImpl, setTimeout, clearTimeout, AbortController, DOMException, Date,
@@ -77,6 +84,18 @@ const startDataBootstrap = (cfg: DataBootstrapConfig) => runBootstrapLoader("pha
 const runBootstrap = () => runBootstrapLoader("pharos-detail-data-bootstrap", getStablecoinDetailDataBootstrapJson("usdt-tether"));
 
 describe("document data bootstrap", () => {
+  it.each([[null, 0], [-60, 0], [605_000, 0], [3600, 1]])("starts gated reads only with an unexpired session hint (%s)", (left, reads) => {
+    const stored = left === null ? null : String(Math.floor(Date.now() / 1000) + left);
+    Object.assign(browser, { localStorage: { getItem: () => stored } });
+    const fetchSpy = vi.fn(() => new Promise<Response>(() => {}));
+    runBootstrapLoader("t", JSON.stringify(config()), fetchSpy, true);
+    expect([fetchSpy.mock.calls.length, window.__pharosDataBootstrap !== undefined]).toEqual([reads, reads === 1]);
+    expect(JSON.parse(getHomepageDataBootstrapJson()).session).toEqual({
+      storageKey: SITE_SESSION_EXPIRY_KEY,
+      maxLifetimeSec: SITE_SESSION_BROWSER_TTL_SEC + SITE_SESSION_CLOCK_LEEWAY_SEC,
+    });
+  });
+
   it.each([false, true])("adopts pending/settled transport once and dedupes canonical observers (settled=%s)", async (settled) => {
     let release!: (value: Response) => void;
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementationOnce(() => new Promise((resolve) => { release = resolve; }));

@@ -63,14 +63,14 @@ export function criticalCssWorkerCount(pageCount: number): number {
 const asyncCssLoaderPath = "/critical-css-loader.js?v=2";
 const asyncStylesheetPattern =
   /<link\b(?=[^>]*\brel=["']stylesheet["'])(?=[^>]*\/_next\/static\/(?:chunks|css)\/[^"']+\.css)(?=[^>]*\bmedia=["']print["'])(?=[^>]*\bonload=["']this\.media\s*=\s*["']all["']["'])[^>]*>/gi;
-// Share metadata Next emits after its stylesheets and scripts. React escapes `>`
+// Crawl and share metadata Next emits after its stylesheets and scripts. React escapes `>`
 // in attribute values, so a tag ends at its first `>`.
 const shareMetadataPattern =
-  /<title\b[^>]*>[\s\S]*?<\/title>|<meta\b(?=[^>]*\b(?:name|property)=["'](?:description|og:[^"']*|twitter:[^"']*|article:[^"']*)["'])[^>]*>|<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/gi;
+  /<title\b[^>]*>[\s\S]*?<\/title>|<meta\b(?=[^>]*\b(?:name|property)=["'](?:description|robots|googlebot|og:[^"']*|twitter:[^"']*|article:[^"']*)["'])[^>]*>|<link\b(?:(?=[^>]*\brel=["']canonical["'])|(?=[^>]*\brel=["']alternate["'])(?=[^>]*\btype=["'](?:application\/rss\+xml|text\/markdown)["']))[^>]*>/gi;
 
 /**
  * Link-preview crawlers read only the start of a page (Slack fetches about the
- * first 32 KB), so the title, description, canonical and og/twitter/article tags
+ * first 32 KB), so crawl directives, feed links and social metadata
  * move, in document order, to just before the inlined critical style. The style
  * stays ahead of the stylesheets it stands in for.
  */
@@ -308,10 +308,9 @@ export function compileCriticalCssPlans(outDir: string): { plans: CompactPlan[];
     // Fonts are never inlined or preloaded (`fonts: false, inlineFonts: false`).
     // Dropping @font-face rules also prevents beasties/runtime from enabling
     // full-text unicode-range codepoint scanning and busting its page cache.
-    // Pointer-hover rules (`@media (hover:hover)`) cannot affect initial paint
-    // and activate as soon as the async stylesheet loads.
+    // Print and pointer-hover rules can wait for the full stylesheet.
     sheet.rules = sheet.rules.filter(
-      (rule) => !rule.fontFace && !rule.wrap?.some((wrap) => /\(\s*hover\s*:\s*hover\s*\)/i.test(wrap)),
+      (rule) => !rule.fontFace && !rule.wrap?.some((wrap) => /^@media\s+print\s*\{/i.test(wrap) || /\(\s*hover\s*:\s*hover\s*\)/i.test(wrap)),
     );
     for (const rule of sheet.rules) {
       if (!rule.selectors || !rule.match) continue;

@@ -350,9 +350,7 @@ new rows. Adding or reordering same-day events, including cross-coin duplicate s
 cannot rename existing URLs. An identity-rewriting repair must explicitly review the
 old-to-surviving event/slug mapping and redirects; the sync never infers it from symbols.
 
-Events sharing a coin, UTC date and direction include their exact UTC start time in
-metadata, H1, metrics and adjacent navigation. Each has a factual synopsis and its
-canonical URL as `NewsArticle.@id`. Event pages share as Open Graph `article`s (`article:published_time` = detector start); the `NewsArticle` is `about` the coin's profile `#stablecoin` entity, and the last breadcrumb is the short `{SYM} Depeg, {date}` (with the UTC time on colliding events) rather than the full H1. Sub-threshold feed rows link to the stablecoin
+Events sharing a coin, UTC date and direction include UTC start time in metadata, H1, metrics and navigation. Each emits a factual synopsis and `#article` `NewsArticle.@id`, shares as OG `article` omitting inferred `article:published_time`/`datePublished` (ADR-33), and dates `dateModified` from the event/collision-revision clock matching sitemap and Markdown. `NewsArticle.about` links `#stablecoin`; the last breadcrumb is `{SYM} Depeg, {date}` (+ UTC time on collisions). Sub-threshold rows link to the stablecoin
 history anchor; the API, tracker, detail history and feeds retain the full event table.
 
 ---

@@ -12,6 +12,7 @@ import {
 } from "@/components/stablecoin-directory/data-table-helpers";
 import { BalanceBar } from "@/components/liquidity/balance-bar";
 import { Badge } from "@/components/ui/badge";
+import { useDexLiquidity } from "@/hooks/api-hooks";
 import { usePrefetchStablecoin } from "@/hooks/use-prefetch-stablecoin";
 import { useSortedPaginatedTable } from "@/hooks/use-sorted-paginated-table";
 import { formatCurrency, formatPercent } from "@shared/lib/format";
@@ -138,6 +139,8 @@ export function LiquidityTable({
   });
   const { sortedRows: sorted, paginatedRows: paginated, pageStartIndex } = tableState;
   const prefetch = usePrefetchStablecoin();
+  // Observes the page's shared read without starting one: no dataset means nothing was filtered out.
+  const datasetMissing = useDexLiquidity({ enabled: false }).data === undefined;
 
   return (
     <div className="space-y-2">
@@ -278,11 +281,13 @@ export function LiquidityTable({
           <DataTableFilterEmptyRow
             colSpan={LIQUIDITY_COLUMNS.length}
             message={
-              searchQuery
+              datasetMissing
+                ? "DEX liquidity data is unavailable right now, so no coins can be listed."
+                : searchQuery
                 ? `Nothing matched "${searchQuery}". Try a symbol like USDT.`
                 : "No coins match. Loosen the filter."
             }
-            onClearFilters={onClearFilters}
+            onClearFilters={datasetMissing ? undefined : onClearFilters}
           />
         )}
       </DataTableShell>

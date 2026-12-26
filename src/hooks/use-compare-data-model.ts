@@ -133,7 +133,8 @@ export function useCompareDataModel({
       ),
     [clientDetailsById],
   );
-  const listQuery = useStablecoins();
+  const listEnabled = selectedIds.length > 0;
+  const listQuery = useStablecoins({ enabled: listEnabled });
   // The seven result-only reads feed the matrix, which renders from two coins.
   const metricsEnabled = selectedIds.length >= 2;
   const pegQuery = usePegSummary({ enabled: metricsEnabled });
@@ -161,7 +162,7 @@ export function useCompareDataModel({
   const dexData = dex.data;
   const reportCardsData = reportCards.data;
 
-  const globalError = list.error ?? (metricsEnabled
+  const globalError = (listEnabled ? list.error : null) ?? (metricsEnabled
     ? peg.error ?? dex.error ?? reportCards.error
       ?? redemption.error ?? yieldRankings.error ?? stress.error ?? flow.error
     : null);
@@ -183,7 +184,7 @@ export function useCompareDataModel({
   }, [dex, dexData, list, listData, peg, pegSummary, reportCards, reportCardsData]);
 
   const freshnessQueries = useMemo<StaleQuery[]>(() => [
-    toFreshnessQuery("stablecoins", list, hasPrimaryData),
+    ...(listEnabled ? [toFreshnessQuery("stablecoins", list, hasPrimaryData)] : []),
     ...(metricsEnabled ? [
       toFreshnessQuery("pegSummary", peg, !!pegSummary?.coins?.length),
       toFreshnessQuery("dexLiquidity", dex, !!dexData),
@@ -193,7 +194,7 @@ export function useCompareDataModel({
       toFreshnessQuery("stressSignals", stress, !!stress.data?.signals),
       toFreshnessQuery("mintBurnFlows", flow, flowData !== undefined),
     ] : []),
-  ], [dex, dexData, flow, flowData, hasPrimaryData, list, metricsEnabled, peg, pegSummary, redemption, reportCards, reportCardsData, stress, yieldRankings]);
+  ], [dex, dexData, flow, flowData, hasPrimaryData, list, listEnabled, metricsEnabled, peg, pegSummary, redemption, reportCards, reportCardsData, stress, yieldRankings]);
 
   const cardMap = useMemo(() => {
     if (!reportCardsData?.cards) return new Map<string, V9ConsumerCard>();
@@ -246,13 +247,13 @@ export function useCompareDataModel({
   const flowCoinQueries = useMemo(() => Array.from(flowHistoryById.values()), [flowHistoryById]);
 
   const detailErrors = useMemo(() => {
-    const errors: Record<string, boolean> = {};
+    const errors = new Map<string, boolean>();
     selectedIds.forEach((id, index) => {
-      if (detailQueries[index]?.isError) {
-        errors[id] = true;
+      if (detailQueries[index]?.isError && id !== "__proto__" && id !== "constructor" && id !== "prototype") {
+        errors.set(id, true);
       }
     });
-    return errors;
+    return Object.fromEntries(errors);
   }, [detailQueries, selectedIds]);
 
   // pegCoinMap and flowCoinMap depend on different queries (pegSummary vs flowData)
@@ -345,7 +346,7 @@ export function useCompareDataModel({
 
   const handleRetry = useCallback(() => {
     return refetchQueryGroup([
-      listQuery.refetch,
+      ...(listEnabled ? [listQuery.refetch] : []),
       ...(metricsEnabled ? [
         pegQuery.refetch,
         dexQuery.refetch,
@@ -365,6 +366,7 @@ export function useCompareDataModel({
     flowCoinQueries,
     flowQuery.refetch,
     dexQuery.refetch,
+    listEnabled,
     listQuery.refetch,
     metricsEnabled,
     pegQuery.refetch,

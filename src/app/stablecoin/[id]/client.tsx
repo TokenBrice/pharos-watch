@@ -25,7 +25,6 @@ import type { MechanismBackingView } from "@/lib/mechanism-backing";
 import type { MechanismCollateralizationView } from "@/lib/mechanism-collateralization";
 import type { MechanismReviewView } from "@/lib/mechanism-review";
 import type { TransferReviewView } from "@/lib/transfer-review";
-import type { FailureScenarioSelection } from "@/components/stablecoin-detail/failure-scenario/scenario-model";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
 import type { StablecoinDetailCoinMeta } from "@/lib/stablecoin-detail-client-coin";
 import type { StablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
@@ -43,7 +42,7 @@ import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-regist
 import type { MechanismArchetype } from "@shared/types/stablecoin-taxonomy";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { DetailContent } from "./detail-content";
-import { FailureScenarioDossierLink } from "./detail-risk-context-sections";
+import { FailureScenarioDossierLink, type DetailFailureScenario } from "./detail-risk-context-sections";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { HistoryTabs } from "./detail-lazy-sections";
 
@@ -159,7 +158,7 @@ interface StablecoinDetailClientProps {
   backingParent?: NonNullable<BackingMetricsInput["parent"]> | null;
   transferReview?: TransferReviewView | null;
   /** The coin's publishable failure scenario (a marked draft in development), or null. */
-  failureScenario?: FailureScenarioSelection | null;
+  failureScenario?: DetailFailureScenario | null;
   exploreNextContent?: ReactNode;
   /** C1: server-rendered retained-ledger preview for the History panel (pilot profiles only). */
   depegHistoryPreview?: ReactNode;
@@ -313,6 +312,9 @@ function StablecoinDetailClientContent({
         <Button variant="ghost" asChild>
           <Link href="/"><ArrowLeft className="mr-2 h-4 w-4" />Back to Dashboard</Link>
         </Button>
+        <h1 className="pharos-page-title">
+          {heading ?? (coin.name === coin.symbol ? coin.name : `${coin.name} (${coin.symbol})`)}
+        </h1>
         <QueryErrorNotice error={viewModel.listError} hasData={false} onRetry={viewModel.handleRetryAll} />
         {/* Registry-backed SSR answer and shared-ticker bar; a failed API read never erases them. */}
         {sameTickerNotice}

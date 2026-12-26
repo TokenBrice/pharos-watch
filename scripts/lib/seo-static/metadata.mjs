@@ -7,6 +7,7 @@ import { routeFromFile } from "./page-records.mjs";
 import { FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN } from "./profiles.mjs";
 import { getRobotsConflicts, getRobotsDirectives, isIndexable } from "./robots.mjs";
 import { PHAROS_HOSTNAME, canonicalUrlForRoute } from "./routes.mjs";
+import { warnMobileReachability } from "./sitemap.mjs";
 import { API_HOSTNAME, dossierOgFallbackPath, socialPreviewAssetIdentity } from "./runtime.mjs";
 
 // Link previews: Slack reads about the first 32 KB of a page and misses later
@@ -54,8 +55,9 @@ function checkTitleAndDescriptionHygiene(record, errors, warnings, longTitles) {
   if (TITLE_DASH_PATTERN.test(title)) {
     report("titleDash", `<title> contains a figure, en or em dash (U+2012-U+2015): ${title}`);
   }
-  if (description.endsWith("…")) {
-    report("descriptionEllipsis", `meta description ends in "…"; compose whole sentences instead: ${description}`);
+  const ellipsis = description.trimEnd().match(/(?:…|\.{3})$|(?<=\p{L})(?:…|\.{3})(?=\p{L})/u);
+  if (ellipsis) {
+    report("descriptionEllipsis", `meta description ${description.trimEnd().endsWith(ellipsis[0]) ? "ends in" : "truncated at"} "${ellipsis[0]}": ${description}`);
   }
   if (title.length > TITLE_WARN_LENGTH) longTitles.push(record.route);
 }
@@ -117,6 +119,7 @@ export function validateDocRelatedRouteHeadings(pageRecords, errors) {
 }
 
 export function validateMetadata(pageRecords, { enforceSnippetQuality, enforceGooglePreviewDirectives }, errors, warnings) {
+  warnMobileReachability(pageRecords, warnings);
   const longTitleRoutes = [];
   const largeHtmlRecords = [];
   for (const record of pageRecords) {

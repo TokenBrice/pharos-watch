@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { queryCrux, readGa4Report, routeFamily, summarizeRatings, summarizeVitals } from "../analyze-web-vitals.mjs";
+import { hasBudgetFailure, queryCrux, readGa4Report, routeFamily, summarizeRatings, summarizeVitals } from "../analyze-web-vitals.mjs";
 
 function row(value: string, id: string, { event = "web_vital", path = "/", name = "LCP", surface = "(not set)" } = {}) {
   return { dimensionValues: [event, path, name, value, id, "navigate", surface].map((value) => ({ value })) };
@@ -46,15 +46,16 @@ describe("GA4 web vitals analysis", () => {
   it("reads metadata before running the rating-only fallback and paginates all event counts", async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(metadata(...ratings))
-      .mockResolvedValueOnce(Response.json({ rowCount: 2, rows: [rating("good", 3)] }))
-      .mockResolvedValueOnce(Response.json({ rowCount: 2, rows: [rating("poor", 1)] }));
+      .mockResolvedValueOnce(Response.json({ rowCount: 2, rows: [rating("good", 3, "/stablecoin/a/")] }))
+      .mockResolvedValueOnce(Response.json({ rowCount: 2, rows: [rating("poor", 2, "/stablecoin/b/")] }));
     const result = await readGa4Report("123", "token", 7, "auto", fetcher);
     const url = "https://analyticsdata.googleapis.com/v1beta/properties/123";
     expect(fetcher.mock.calls.map(([endpoint]) => endpoint)).toEqual([url + "/metadata", url + ":runReport", url + ":runReport"]);
     expect(JSON.parse(fetcher.mock.calls[1][1].body).dimensions.map(({ name }: { name: string }) => name)).toEqual(ratings);
     expect(JSON.parse(fetcher.mock.calls[2][1].body).offset).toBe(1);
-    expect(result.ratings).toMatchObject({ status: "ok", rowsRead: 2, groups: [{ ratedGoodShare: 0.75 }] });
-    expect(result.exact).toMatchObject({ status: "unknown", missingDimensions: expect.arrayContaining(["customEvent:id"]) });
+    expect(result.ratings).toMatchObject({ status: "ok", rowsRead: 2, families: [{ path: "stablecoin-detail", ratedGoodShare: 0.6 }] });
+    expect(hasBudgetFailure({ ...result, crux: null })).toBe(true);
+    expect(result.exact).toMatchObject({ status: "unknown", detail: expect.stringContaining("Do not register raw unique id"), missingDimensions: expect.arrayContaining(["customEvent:id"]) });
   });
 
   it("preserves clean ratings when exact p75 is cardinality-limited, sampled or thresholded", async () => {

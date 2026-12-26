@@ -431,6 +431,7 @@ export function buildDetailStaleQueries(
       meta: queries.supplyHistory.meta,
       isLoading: queries.supplyHistory.isLoading,
       awaitingLiveRead: queries.supplyHistory.awaitingLiveRead,
+      enabled: queries.supplyHistory.enabled,
     },
   ];
   if (queries.annualPriceHistory?.enabled) {

@@ -417,7 +417,7 @@ export function createStaticExportServer({
       JSON.parse(await readFile(path.join(normalizedRoot, RETIRED_DIGEST_DATES_PATH), "utf8")),
     );
     if (retiredDigestLocation) {
-      res.writeHead(302, { Location: retiredDigestLocation });
+      res.writeHead(301, { Location: retiredDigestLocation });
       res.end();
       return;
     }

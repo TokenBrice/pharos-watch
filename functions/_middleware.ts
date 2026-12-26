@@ -3,7 +3,7 @@ import {
   type ContentSecurityPolicyOptions,
   isTelegramMiniAppPath,
 } from "@shared/lib/site-csp";
-import { PAGES_APP_HOSTNAME, SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import { PAGES_APP_HOSTNAME, SITE_HOSTNAME, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import {
   getCanonicalPathForMarkdownAsset,
   getGeneratedMarkdownAssetPath,
@@ -36,6 +36,12 @@ type HostBucket = "public" | "ops" | "miniapp";
 type DocumentFormat = "html" | "md";
 
 const PASSTHROUGH_PREFIXES = ["/_site-data/", "/_next/"] as const;
+const WITHDRAWN_BLOG_PATHS = new Set([
+  "/blog/eu-mica-stablecoin-compliance-jan-2027",
+  "/blog/us-genius-act-stablecoin-framework-jan-2027",
+  "/blog/yield-bearing-stablecoins-and-nav-token-mechanics",
+  "/blog/stablecoin-bridge-and-mint-authority-risk",
+]);
 // What the ops host still serves (each path and its descendants): operator
 // workspaces, the admin proxy, the status page and the release marker the
 // admin history reads. Passthrough prefixes and public/_routes.json exclusions
@@ -50,7 +56,7 @@ const NON_CACHEABLE_PATH_PREFIXES = [
 ] as const;
 
 const EDGE_CACHE_ORIGIN = "https://edge-cache.internal";
-const POP_CACHE_STORAGE_CONTROL = "public, max-age=3600";
+const POP_CACHE_STORAGE_CONTROL = "public, max-age=2592000";
 const PUBLIC_BROWSER_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 
 function hasForbiddenDecodedChar(segment: string): boolean {
@@ -225,6 +231,12 @@ function setOuterCdnNoStore(headers: Headers): void {
   headers.set("CDN-Cache-Control", "no-store");
 }
 
+// Pages previews add a bare noindex. Keep explicit route policies such as
+// "noindex, follow" and the robots front matter of Markdown twins intact.
+function stripPreviewNoindex(headers: Headers): void {
+  if (headers.get("X-Robots-Tag")?.toLowerCase() === "noindex") headers.delete("X-Robots-Tag");
+}
+
 function hasPrivateOrNoStore(headers: Headers): boolean {
   if (headers.has("Set-Cookie")) return true;
   const cc = (headers.get("Cache-Control") ?? "").toLowerCase();
@@ -310,6 +322,7 @@ async function serveFromEdgeCache(
       return null;
     }
     const headers = new Headers(cached.headers);
+    if (format === "html") stripPreviewNoindex(headers);
     applyDocumentSecurityHeaders(headers, { cspOptions, pathname, format });
     applyClientDocumentCacheHeaders(headers, { negotiable, cacheable: true });
     const cachedEtag = headers.get("ETag");
@@ -396,6 +409,7 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
 
   // The deployment release salt manifest is fetched internally through ASSETS only.
   if (pathname === `/${CSP_INVENTORY_FILE}`) return noStoreNotFoundResponse(ctx.request.method);
+  if (WITHDRAWN_BLOG_PATHS.has(pathname.replace(/\/$/, ""))) return noStoreNotFoundResponse(ctx.request.method);
 
   if (matchesPassthrough(pathname) || !isNegotiableMethod(ctx.request.method)) {
     return ctx.next();
@@ -455,7 +469,7 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
   const wantMarkdown = negotiable && prefersMarkdown(ctx.request.headers.get("Accept"));
   const hostBucket = resolveHostBucket(operatorHost, pathname);
   const format: DocumentFormat = wantMarkdown ? "md" : "html";
-  const cacheableRoute = !operatorHost && !isNonCacheablePath(pathname);
+  const cacheableRoute = url.hostname === SITE_HOSTNAME && !operatorHost && !isNonCacheablePath(pathname);
   const edgeCache = cacheableRoute ? getEdgeCache() : undefined;
   const releaseSalt = cacheableRoute ? await loadReleaseSalt(ctx.env.ASSETS) : undefined;
   const cacheKey = cacheableRoute && releaseSalt
@@ -506,6 +520,9 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
 
   const fallback = await ctx.next();
   if (!isHtmlResponse(fallback) || fallback.status === 304) {
+    if (cacheableRoute && fallback.status === 304 && (!fallback.headers.has("Content-Type") || isHtmlResponse(fallback))) {
+      return cloneResponse(fallback, { mutateHeaders: stripPreviewNoindex });
+    }
     if (!isPrivateRoute(hostBucket, pathname)) return fallback;
     return cloneResponse(fallback, {
       mutateHeaders: (headers) => {
@@ -520,6 +537,7 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     cspOptions,
     pathname,
     noStore: !cacheableRoute || fallback.status !== 200,
+    mutateHeaders: cacheableRoute && fallback.status === 200 ? stripPreviewNoindex : undefined,
   });
 
   // If the client requested Markdown on a negotiable route whose .md twin was missing,

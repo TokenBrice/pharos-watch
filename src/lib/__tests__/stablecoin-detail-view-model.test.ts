@@ -385,6 +385,11 @@ describe("stablecoin detail view-model builder", () => {
     const optErr = new Error("optional feeds unavailable");
     const failed = ready({ queries: { dexLiquidity: failedQ(optErr) }, supplemental: { yieldRankings: failedQ(optErr), stressSignals: failedQ(optErr), flows: { ...failedQ(optErr), enabled: true }, blacklist: { summary: undefined, error: optErr, dataUpdatedAt: 0, enabled: true } } });
     expect([failed.hasFlows, failed.hasBlacklist]).toEqual([true, true]);
+    // Failed reads fall back to the build's dated assessment.
+    const savedAssessment = { grade: "B" as const, score: 76, dewsScore: 9, dewsBand: "CALM" as const, liquidityScore: 60, asOfMs: Date.UTC(2026, 9, 22) };
+    const params = readyParams({ id: USDT, coin: coinOf(USDT), queries: { dexLiquidity: failedQ(optErr), reportCards: failedQ(optErr) }, supplemental: { stressSignals: failedQ(optErr) } });
+    const kept = buildVM({ ...params, core: { ...params.core, savedAssessment } });
+    expect(kept).toMatchObject({ hero: { savedGrade: savedAssessment, savedDewsBand: "CALM" } });
     expect(failed.staleQueries.map((q) => q.preset)).toEqual(expect.arrayContaining(["dexLiquidity", "yieldRankings", "stressSignals", "mintBurnFlows", "blacklist"]));
 
     const blSummary = { stats: { perCoinTotalEvents: { USDF: 3, USDA: 2, AEUR: 1 } } } as never;

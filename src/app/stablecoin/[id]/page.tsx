@@ -62,6 +62,8 @@ import {
 import type { StablecoinAiSummariesById } from "@shared/types/editorial";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 import { selectFailureScenario } from "@shared/lib/failure-scenarios";
+import { buildScenarioRoute, formatIsoDay } from "@/components/stablecoin-detail/failure-scenario/scenario-model";
+import type { DetailFailureScenario } from "./detail-risk-context-sections";
 import { formatPharosUrn } from "@shared/lib/citation/urn";
 import { formatCoinDisplayLabel } from "@shared/lib/metadata-copy";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
@@ -69,6 +71,21 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 
 const typedSummaries = aiSummaries as StablecoinAiSummariesById;
 const typedFailureScenarios = failureScenarios as FailureScenariosById;
+/** Only the teaser's fields cross into the client tree for a published record, never its stages or sources. */
+function toDetailFailureScenario(selection: ReturnType<typeof selectFailureScenario>): DetailFailureScenario | null {
+  if (!selection) return null;
+  const { scenario } = selection;
+  if (scenario.review.status !== "approved") return { scenario, isDraft: true };
+  return {
+    isDraft: false,
+    title: scenario.title,
+    thesis: scenario.thesis,
+    // The dossier's own count: steps on the longest way through.
+    stepCount: buildScenarioRoute(scenario).length,
+    reviewedOn: formatIsoDay(scenario.review.reviewedAt),
+  };
+}
+
 /** Only a permanent event page may take a preview row's link. */
 const PERMANENT_DEPEG_EVENT_SLUGS: ReadonlySet<string> = new Set(DEPEG_EVENT_ENTRIES.map((event) => event.slug));
 
@@ -287,10 +304,10 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
   // Only an approved, hash-bound, unexpired, unfalsified record publishes; a
   // local dev server also previews drafts, marked as such. The static export
   // is a production build, so it never ships a draft.
-  const failureScenario = selectFailureScenario(typedFailureScenarios, id, {
+  const failureScenario = toDetailFailureScenario(selectFailureScenario(typedFailureScenarios, id, {
     allowDrafts: process.env.NODE_ENV === "development",
     now: new Date(),
-  });
+  }));
   const structuredDataDateModified = summary?.updatedAt ?? coin.frozenAt;
   // C1: the retained ledger is read once per build; only the bounded rendered
   // projection crosses into the client tree, never the ledger itself.

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import sitemapDates from "@/generated/sitemap-dates.json";
+import { getMechanismExplainerPath } from "@shared/lib/classification";
 import {
   buildDepegHistoryDescription,
   buildTopStablecoinsDescription,
@@ -165,11 +167,9 @@ describe("public dataset citations", () => {
     // no first-publication receipt exists, so datePublished stays omitted.
     expect(jsonLd.dateModified).toBe(PUBLIC_DATASET_CURRENT_DATE);
     expect(jsonLd).not.toHaveProperty("datePublished");
-    expect(jsonLd.additionalProperty).toContainEqual({
-      "@type": "PropertyValue",
-      name: "methodologyLabel",
-      value: meta.methodologyLabel,
-    });
+    expect(jsonLd).not.toHaveProperty("additionalProperty");
+    const expectedCoverageEnd = meta.asOfISO?.slice(0, 10);
+    if (expectedCoverageEnd) expect(String(jsonLd.temporalCoverage).endsWith(expectedCoverageEnd)).toBe(true);
     expect(buildPublicDatasetCitation(descriptor)).toContain(`as of ${meta.asOfISO}`);
   });
 });
@@ -198,9 +198,12 @@ describe("buildArchetypeArticleJsonLd", () => {
       about: { "@type": "DefinedTerm", termCode: "cdp" },
     });
     const t = JSON.stringify(buildDefinedTermSetJsonLd());
+    const dates = sitemapDates as Record<string, string>;
     for (const a of MECHANISM_ARCHETYPE_VALUES) {
-      const n = buildArchetypeArticleJsonLd(a) as { image: string; about: { "@id": string } };
+      const n = buildArchetypeArticleJsonLd(a) as { image: string; about: { "@id": string }; datePublished: string; dateModified: string };
       expect([t.includes(n.about["@id"]), n.image]).toEqual([true, expect.stringMatching(/og\/v2/)]);
+      const expectedModified = dates[getMechanismExplainerPath(a)] ?? n.datePublished;
+      expect(n.dateModified).toBe(Date.parse(expectedModified) >= Date.parse(n.datePublished) ? expectedModified : n.datePublished);
     }
     expect(JSON.stringify(article)).not.toContain('"@type":"Organization"');
   });

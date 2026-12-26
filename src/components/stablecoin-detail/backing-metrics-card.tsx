@@ -31,7 +31,7 @@ import { timeAgo } from "@shared/lib/format";
 import type { LiabilityRatioUnavailableReason, LiveReserveSnapshotMetadata } from "@shared/types/live-reserves";
 
 /** The in-flow copy owns this id; the `xl+` rail copy stands in for it. */
-export const BACKING_METRICS_ANCHOR_ID = "collateralization";
+const BACKING_METRICS_ANCHOR_ID = "collateralization";
 /** Zero-height alias for the retired Backing mechanics module's anchor. */
 const BACKING_METRICS_ALIAS_ANCHOR_ID = "backing-mechanics";
 

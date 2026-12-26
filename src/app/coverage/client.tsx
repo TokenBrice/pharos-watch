@@ -67,13 +67,18 @@ export default function CoveragePageClient(data: CoveragePageData) {
   }, [model, patchMatrixUrlState]);
 
   return (
-    <div className="space-y-6">
-      <StaleDataBanner queries={model.staleQueries} />
+    // The reserve keeps the static sections below the first viewport in every
+    // state. The health banner settles late, so it follows the lead card.
+    <div className="flex min-h-[max(560px,calc(100svh-8rem))] flex-col gap-6">
       {model.isInitialDataLoading || model.isStablecoinDataUnavailable ? (
-        <CoverageMatrixDataStateCard state={model.isStablecoinDataUnavailable ? "error" : "loading"} />
+        <>
+          <CoverageMatrixDataStateCard state={model.isStablecoinDataUnavailable ? "error" : "loading"} />
+          <StaleDataBanner queries={model.staleQueries} />
+        </>
       ) : (
         <>
           <CoverageFeatureSnapshotCard {...model} lenses={lenses} onFilterFeature={handleSnapshotFilter} />
+          <StaleDataBanner queries={model.staleQueries} />
           <CoverageSafetyScoreDataCard safetyScoreDataCoverage={model.safetyScoreDataCoverage} />
           <CoveragePricingSourcesCard
             pricingSources={model.pricingSources}

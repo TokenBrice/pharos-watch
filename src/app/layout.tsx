@@ -56,12 +56,11 @@ export const metadata: Metadata = {
     description: homePreview.description,
     images: [{ url: homePreview.url, width: homePreview.width, height: homePreview.height, alt: homePreview.alt }],
   },
-  // `?v=2` busts the 7-day immutable cache on the 2026-07-31 brand-mark swap. These three
-  // filenames are browser conventions and cannot be renamed, so the query string is the only
-  // cache-busting lever available; the renamable brand assets were renamed instead.
+  // `?v=2` busts the 7-day immutable cache on the 2026-07-31 brand-mark swap.
+  // Next.js emits `/favicon.ico` automatically from `src/app/favicon.ico`, so
+  // only the SVG and Apple touch icons are declared here.
   icons: {
     icon: [
-      { url: "/favicon.ico?v=2", sizes: "16x16 32x32 48x48" },
       { url: "/favicon.svg?v=2", type: "image/svg+xml" },
     ],
     apple: "/apple-touch-icon.png?v=2",
@@ -158,9 +157,10 @@ export default function RootLayout({
                 "@id": `${SITE_URL}#website`,
                 name: SITE_NAME,
                 alternateName: SITE_ALTERNATE_NAMES,
-                url: SITE_URL,
+                url: `${SITE_URL}/`,
                 description: siteDescription,
                 inLanguage: "en",
+                publisher: { "@id": `${SITE_URL}#organization` },
                 relatedLink: [
                   TELEGRAM_BOT_URL,
                   "https://t.me/pharoswatchers",
@@ -175,23 +175,6 @@ export default function RootLayout({
               {
                 "@context": "https://schema.org",
                 ...PHAROS_PERSON_TOKENBRICE_NODE,
-              },
-              {
-                "@context": "https://schema.org",
-                "@type": "WebApplication",
-                "@id": `${SITE_URL}#webapp`,
-                name: SITE_NAME,
-                alternateName: SITE_ALTERNATE_NAMES,
-                url: SITE_URL,
-                applicationCategory: "FinanceApplication",
-                operatingSystem: "Web",
-                description: siteDescription,
-                offers: {
-                  "@type": "Offer",
-                  price: "0",
-                  priceCurrency: "USD",
-                },
-                creator: { "@id": `${SITE_URL}#person-tokenbrice` },
               },
             ])}
         />

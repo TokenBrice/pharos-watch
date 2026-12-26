@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { memo, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { YieldCompareDrawer } from "@/components/yield/yield-compare-drawer";
@@ -8,6 +8,7 @@ import { YieldCompareTray } from "@/components/yield/yield-compare-tray";
 import { YieldSourceSheet } from "@/components/yield/yield-source-sheet";
 import { MobileMetricPill, MobileSortPanel, MobileSortPills } from "@/components/mobile-sort-pills";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { useMediaQuery } from "@/hooks/use-is-mobile";
 import { useYieldCompareSelection } from "@/hooks/use-yield-compare-selection";
 import { YieldInstrumentBoard } from "@/components/yield/yield-instrument-board";
 import { TableExportMenu } from "@/components/table-export-menu";
@@ -244,7 +245,12 @@ export function YieldLeaderboard({
   highlightedRowId = null,
   onHoverRow,
 }: YieldLeaderboardProps) {
+  // Only the visible layout mounts. `null` (server HTML and hydration) keeps
+  // both, so CSS picks one until the viewport is known.
+  const isDesktop = useMediaQuery("(min-width: 48rem)", null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  // Mirrors `expandedId` so the memoized cards keep one toggle callback.
+  const expandedIdRef = useRef<string | null>(null);
   const [sheetRankingId, setSheetRankingId] = useState<string | null>(null);
   const [compareDrawerOpen, setCompareDrawerOpen] = useState(false);
   const compare = useYieldCompareSelection();
@@ -282,7 +288,8 @@ export function YieldLeaderboard({
   );
   const handleToggleExpanded = useCallback(
     (stablecoinId: string) => {
-      if (expandedId !== stablecoinId) {
+      const opening = expandedIdRef.current !== stablecoinId;
+      if (opening) {
         const row = rowsById.get(stablecoinId);
         trackEvent("yield_row_action", {
           action: "history_opened",
@@ -290,9 +297,10 @@ export function YieldLeaderboard({
           warning_count: selectRowInvestmentWarningSignals(row?.warningSignals, Boolean(row?.isTokenizedFund)).length,
         });
       }
-      setExpandedId((current) => (current === stablecoinId ? null : stablecoinId));
+      expandedIdRef.current = opening ? stablecoinId : null;
+      setExpandedId(expandedIdRef.current);
     },
-    [expandedId, rowsById],
+    [rowsById],
   );
   const handleOpenSourceSheet = useCallback(
     (stablecoinId: string) => {
@@ -340,105 +348,109 @@ export function YieldLeaderboard({
           methodologyLabel={methodologyLabel}
         />
       ) : null}
-      <div className="space-y-3 md:hidden">
-        <MobileSortPanel kicker="Sort leaderboard">
-          <MobileSortPills
-            options={MOBILE_SORT_OPTIONS}
+      {isDesktop !== true ? (
+        <div className="space-y-3 md:hidden">
+          <MobileSortPanel kicker="Sort leaderboard">
+            <MobileSortPills
+              options={MOBILE_SORT_OPTIONS}
+              sortKey={sortKey}
+              sortDirection={sortDirection}
+              onSort={handleToggleSort}
+              ariaLabel="Sort yield leaderboard"
+            />
+          </MobileSortPanel>
+
+          {sorted.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border/70 bg-background/35 px-4 py-8 text-center text-sm text-muted-foreground">
+              {emptyMessage ?? "No yield data available."}
+            </div>
+          ) : (
+            <>
+              <div className="space-y-3">
+                {paginated.map((row) => {
+                  const isCompared = compare.has(row.id);
+                  const compareDisabled = !isCompared && !compare.canAdd;
+                  return (
+                    <YieldMobileCard
+                      key={row.id}
+                      row={row}
+                      logo={getLogoSrc(logos, row.id)}
+                      riskFreeRate={riskFreeRate}
+                      medianApy={medianApy}
+                      scalingFactor={scalingFactor}
+                      benchmarks={benchmarks}
+                      methodologyVersion={methodologyVersion}
+                      sourceClock={sourceClock}
+                      expanded={visibleExpandedId === row.id}
+                      highlighted={highlightedRowId === row.id}
+                      isCompared={isCompared}
+                      compareDisabled={compareDisabled}
+                      onToggleExpanded={handleToggleExpanded}
+                      onOpenSourceSheet={handleOpenSourceSheet}
+                      onToggleCompare={compare.toggle}
+                    />
+                  );
+                })}
+              </div>
+              <TablePagination
+                page={effectivePage}
+                totalPages={totalPages}
+                rangeStart={rangeStart}
+                rangeEnd={rangeEnd}
+                total={totalRows}
+                onPrevious={onPreviousPage}
+                onNext={onNextPage}
+                noun="coins"
+                className="pharos-table-shell"
+                bordered={false}
+              />
+            </>
+          )}
+        </div>
+      ) : null}
+
+      {isDesktop !== false ? (
+        <div className="hidden md:block">
+          <YieldInstrumentBoard
+            rows={paginated}
+            logos={logos}
+            riskFreeRate={riskFreeRate}
+            medianApy={medianApy}
+            scalingFactor={scalingFactor}
+            benchmarks={benchmarks}
+            methodologyVersion={methodologyVersion}
+            sourceClock={sourceClock}
+            pageStartIndex={pageStartIndex}
             sortKey={sortKey}
             sortDirection={sortDirection}
-            onSort={handleToggleSort}
-            ariaLabel="Sort yield leaderboard"
+            onToggleSort={handleToggleSort}
+            pagination={
+              sorted.length > 0
+                ? {
+                    page: effectivePage,
+                    totalPages,
+                    rangeStart,
+                    rangeEnd,
+                    total: totalRows,
+                    onPrevious: onPreviousPage,
+                    onNext: onNextPage,
+                    noun: "coins",
+                  }
+                : undefined
+            }
+            expandedId={visibleExpandedId}
+            highlightedRowId={highlightedRowId}
+            compareHas={compare.has}
+            compareCanAdd={compare.canAdd}
+            onPrefetch={prefetch}
+            onHoverRow={onHoverRow}
+            onToggleExpanded={handleToggleExpanded}
+            onOpenSourceSheet={handleOpenSourceSheet}
+            onToggleCompare={compare.toggle}
+            emptyMessage={emptyMessage}
           />
-        </MobileSortPanel>
-
-        {sorted.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border/70 bg-background/35 px-4 py-8 text-center text-sm text-muted-foreground">
-            {emptyMessage ?? "No yield data available."}
-          </div>
-        ) : (
-          <>
-            <div className="space-y-3">
-              {paginated.map((row) => {
-                const isCompared = compare.has(row.id);
-                const compareDisabled = !isCompared && !compare.canAdd;
-                return (
-                  <YieldMobileCard
-                    key={row.id}
-                    row={row}
-                    logo={getLogoSrc(logos, row.id)}
-                    riskFreeRate={riskFreeRate}
-                    medianApy={medianApy}
-                    scalingFactor={scalingFactor}
-                    benchmarks={benchmarks}
-                    methodologyVersion={methodologyVersion}
-                    sourceClock={sourceClock}
-                    expanded={visibleExpandedId === row.id}
-                    highlighted={highlightedRowId === row.id}
-                    isCompared={isCompared}
-                    compareDisabled={compareDisabled}
-                    onToggleExpanded={handleToggleExpanded}
-                    onOpenSourceSheet={handleOpenSourceSheet}
-                    onToggleCompare={compare.toggle}
-                  />
-                );
-              })}
-            </div>
-            <TablePagination
-              page={effectivePage}
-              totalPages={totalPages}
-              rangeStart={rangeStart}
-              rangeEnd={rangeEnd}
-              total={totalRows}
-              onPrevious={onPreviousPage}
-              onNext={onNextPage}
-              noun="coins"
-              className="pharos-table-shell"
-              bordered={false}
-            />
-          </>
-        )}
-      </div>
-
-      <div className="hidden md:block">
-        <YieldInstrumentBoard
-          rows={paginated}
-          logos={logos}
-          riskFreeRate={riskFreeRate}
-          medianApy={medianApy}
-          scalingFactor={scalingFactor}
-          benchmarks={benchmarks}
-          methodologyVersion={methodologyVersion}
-          sourceClock={sourceClock}
-          pageStartIndex={pageStartIndex}
-          sortKey={sortKey}
-          sortDirection={sortDirection}
-          onToggleSort={handleToggleSort}
-          pagination={
-            sorted.length > 0
-              ? {
-                  page: effectivePage,
-                  totalPages,
-                  rangeStart,
-                  rangeEnd,
-                  total: totalRows,
-                  onPrevious: onPreviousPage,
-                  onNext: onNextPage,
-                  noun: "coins",
-                }
-              : undefined
-          }
-          expandedId={visibleExpandedId}
-          highlightedRowId={highlightedRowId}
-          compareHas={compare.has}
-          compareCanAdd={compare.canAdd}
-          onPrefetch={prefetch}
-          onHoverRow={onHoverRow}
-          onToggleExpanded={handleToggleExpanded}
-          onOpenSourceSheet={handleOpenSourceSheet}
-          onToggleCompare={compare.toggle}
-          emptyMessage={emptyMessage}
-        />
-      </div>
+        </div>
+      ) : null}
       <YieldSourceSheet
         ranking={sheetRanking}
         loading={detailedRankings.isLoading}
@@ -469,23 +481,7 @@ export function YieldLeaderboard({
   );
 }
 
-export function YieldMobileCard({
-  row,
-  logo,
-  riskFreeRate,
-  medianApy,
-  scalingFactor,
-  benchmarks = null,
-  methodologyVersion = null,
-  sourceClock = null,
-  expanded,
-  highlighted = false,
-  isCompared,
-  compareDisabled,
-  onToggleExpanded,
-  onOpenSourceSheet,
-  onToggleCompare,
-}: {
+interface YieldMobileCardProps {
   row: YieldViewModelRow;
   logo?: string;
   riskFreeRate: number;
@@ -509,7 +505,46 @@ export function YieldMobileCard({
   onToggleExpanded: (stablecoinId: string) => void;
   onOpenSourceSheet: (stablecoinId: string) => void;
   onToggleCompare: (stablecoinId: string) => void;
-}) {
+}
+
+/** Every refilter restamps these on fresh row objects, and the card prints neither. */
+const RANK_STAMP_KEYS: ReadonlySet<string> = new Set(["viewRank", "rankLabel"]);
+
+function hasSameFields(a: object, b: object, ignored?: ReadonlySet<string>): boolean {
+  const previous = a as Record<string, unknown>;
+  const next = b as Record<string, unknown>;
+  const keys = new Set([...Object.keys(previous), ...Object.keys(next)]);
+  for (const key of keys) {
+    if (!ignored?.has(key) && !Object.is(previous[key], next[key])) return false;
+  }
+  return true;
+}
+
+function hasSameCardRow(a: YieldViewModelRow, b: YieldViewModelRow): boolean {
+  if (a === b) return true;
+  const { cohortPercentile: previousCohort, ...previous } = a;
+  const { cohortPercentile: nextCohort, ...next } = b;
+  return hasSameFields(previous, next, RANK_STAMP_KEYS) && hasSameFields(previousCohort ?? {}, nextCohort ?? {});
+}
+
+/** Skips cards whose coin did not change, so typing a filter renders only the rows that enter. */
+export const YieldMobileCard = memo(function YieldMobileCard({
+  row,
+  logo,
+  riskFreeRate,
+  medianApy,
+  scalingFactor,
+  benchmarks = null,
+  methodologyVersion = null,
+  sourceClock = null,
+  expanded,
+  highlighted = false,
+  isCompared,
+  compareDisabled,
+  onToggleExpanded,
+  onOpenSourceSheet,
+  onToggleCompare,
+}: YieldMobileCardProps) {
   const {
     pysColor,
     grade,
@@ -768,4 +803,5 @@ export function YieldMobileCard({
       ) : null}
     </article>
   );
-}
+}, ({ row: previousRow, ...previous }, { row: nextRow, ...next }) =>
+  hasSameCardRow(previousRow, nextRow) && hasSameFields(previous, next));

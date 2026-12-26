@@ -39,7 +39,11 @@ import {
   V9OpenEvidenceTotalsSchema,
 } from "@shared/types/safety-score-v9-open-evidence";
 import { z } from "zod";
-import { buildPublicDatasetArtifacts, type DatasetColumn } from "./public-dataset-artifacts";
+import {
+  buildPublicDatasetArtifacts,
+  buildPublicDatasetSourceUrl,
+  type DatasetColumn,
+} from "./public-dataset-artifacts";
 import type { DepegLedgerCapture } from "./depeg-ledger-capture";
 import { hasUnverifiedDepegPeak } from "../../src/lib/depeg-event-config";
 import { hasUnverifiedAnalyticRecovery } from "../../src/lib/depeg-event-display";
@@ -865,6 +869,8 @@ export interface TopicSpec<T> {
   columns: DatasetColumn<T>[];
   /** Methodology label for the preamble. */
   methodologyLabel: string;
+  /** Permanent snapshot edition date (`YYYY-MM-DD`) pinned into artifact provenance URLs. */
+  editionDate?: string;
   metadataStatus?: "approximated";
   metadataNote?: string;
   depegCapture?: DepegLedgerCapture;
@@ -872,7 +878,7 @@ export interface TopicSpec<T> {
   displayProjection?: Readonly<Record<string, unknown>>;
 }
 
-export function buildTopicArtifacts<T>(spec: TopicSpec<T>, asOfISO: string) {
+export function buildTopicArtifacts<T>(spec: TopicSpec<T>, asOfISO: string, editionDate?: string) {
   if (spec.topic === "depeg-history" && spec.rows.length > 0 && !spec.depegCapture) {
     throw new Error("Depeg-history exports require captured event-ledger provenance");
   }
@@ -880,6 +886,11 @@ export function buildTopicArtifacts<T>(spec: TopicSpec<T>, asOfISO: string) {
   // Older shards could substitute a retained static page for a corrected ledger row.
   const proof = capture?.shardSource === "fetched-ledger" && capture.apiTotal === capture.eventCount ? capture.ledgerProof : undefined;
   const snapshotDate = spec.depegWindowDate;
+  const resolvedEditionDate =
+    editionDate
+    ?? spec.editionDate
+    ?? spec.depegWindowDate
+    ?? (/^\d{4}-\d{2}-\d{2}/.test(asOfISO) ? asOfISO.slice(0, 10) : undefined);
   const verifiedWindow = proof && snapshotDate &&
     proof.coveredFromSec <= cutoffSecForSnapshotDate(snapshotDate) &&
     proof.coveredThroughSec >= snapshotEndSecForDate(snapshotDate);
@@ -889,7 +900,7 @@ export function buildTopicArtifacts<T>(spec: TopicSpec<T>, asOfISO: string) {
     metadata: {
       endpoint: spec.topic,
       asOfISO: spec.depegCapture?.observedAtISO ?? asOfISO,
-      sourceUrl: (variant) => `${SITE_ORIGIN}/datasets/${spec.topic}/latest.${variant}`,
+      sourceUrl: (variant) => buildPublicDatasetSourceUrl(SITE_ORIGIN, spec.topic, variant, resolvedEditionDate),
       methodologyLabel: spec.methodologyLabel,
       metadataStatus: spec.metadataStatus,
       metadataNote: spec.metadataNote,
@@ -990,6 +1001,7 @@ export function buildTopicSpecs(
   return [
     {
       topic: "top-stablecoins",
+      editionDate: envelopeSnapshotDate,
       rows: projectTopStablecoins(envelope),
       columns: TOP_STABLECOINS_COLUMNS,
       methodologyLabel:
@@ -997,6 +1009,7 @@ export function buildTopicSpecs(
     } as TopicSpec<TopStablecoinRow> as TopicSpec<unknown>,
     {
       topic: "depeg-history",
+      editionDate: envelopeSnapshotDate,
       rows: projectDepegHistory(depegEvents, envelopeSnapshotDate),
       columns: DEPEG_HISTORY_COLUMNS,
       methodologyLabel: `depeg-dews ${options.depegCapture?.methodologyVersionLabel ?? DEPEG_DEWS_METHODOLOGY_VERSION_LABEL}`,
@@ -1005,6 +1018,7 @@ export function buildTopicSpecs(
     } as TopicSpec<DepegHistoryRow> as TopicSpec<unknown>,
     {
       topic: "scores-latest",
+      editionDate: envelopeSnapshotDate,
       rows: scoresProjection.rows,
       columns: SCORES_LATEST_COLUMNS,
       displayProjection: scoresProjection.displayProjection ?? undefined,
@@ -1015,6 +1029,7 @@ export function buildTopicSpecs(
     } as TopicSpec<ScoreLatestRow> as TopicSpec<unknown>,
     {
       topic: "peg-mechanism-distribution",
+      editionDate: envelopeSnapshotDate,
       rows: pegMechanismProjection.rows,
       columns: PEG_MECHANISM_COLUMNS,
       methodologyLabel:

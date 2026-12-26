@@ -2,7 +2,14 @@
 export const SITE_SESSION_CHECK_ENABLED = process.env.NEXT_PUBLIC_PHAROS_SITE_SESSION_CHECK === "true";
 
 type SiteSessionGate = Pick<typeof import("./site-session-client"),
-  "hasValidSiteSession" | "invalidateSiteSession" | "waitForSiteSession">;
+  | "claimSiteSessionRead"
+  | "finishSiteSessionProbe"
+  | "hasSiteSessionProbePassed"
+  | "hasValidSiteSession"
+  | "invalidateSiteSession"
+  | "isSiteSessionEnforced"
+  | "isSiteSessionProbeInFlight"
+  | "waitForSiteSession">;
 let gate: SiteSessionGate | null = null;
 
 export function setSiteSessionGate(session: SiteSessionGate): void {

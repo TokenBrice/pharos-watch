@@ -183,27 +183,11 @@ export const COVERAGE_MATRIX_URL_SCHEMA: UrlStateSchema<CoverageMatrixUrlState> 
   },
 };
 
-const EXTRA_FILTER_MATCHERS: Record<ExtendedCoverageFilterKey, (row: CoverageRow) => boolean> = {
-  mica: (row) => row.statuses.mica.available,
-  genius: (row) => row.statuses.genius.available,
-  "mint-authority": (row) => row.statuses.mintAuthority.available,
-  "missing-mica": (row) =>
-    row.statuses.mica.kind !== "data-unavailable" && !row.statuses.mica.available,
-  "missing-genius": (row) =>
-    row.statuses.genius.kind !== "data-unavailable" && !row.statuses.genius.available,
-  "missing-mint-authority": (row) =>
-    row.statuses.mintAuthority.kind !== "data-unavailable" && !row.statuses.mintAuthority.available,
-};
-
 const EXTRA_SORT_FEATURE_KEYS: Record<ExtendedCoverageSortKey, CoverageFeatureKey> = {
   "weakest-mica": "mica",
   "weakest-genius": "genius",
   "weakest-mint-authority": "mintAuthority",
 };
-
-function isExtendedFilterKey(filter: CoverageMatrixFilterKey): filter is ExtendedCoverageFilterKey {
-  return Object.prototype.hasOwnProperty.call(EXTRA_FILTER_MATCHERS, filter);
-}
 
 function isExtendedSortKey(sort: CoverageMatrixSortKey): sort is ExtendedCoverageSortKey {
   return Object.prototype.hasOwnProperty.call(EXTRA_SORT_FEATURE_KEYS, sort);
@@ -213,10 +197,22 @@ export function matchesCoverageMatrixFilter(
   row: CoverageRow,
   filter: CoverageMatrixFilterKey,
 ): boolean {
-  if (isExtendedFilterKey(filter)) {
-    return EXTRA_FILTER_MATCHERS[filter](row);
+  switch (filter) {
+    case "mica":
+      return row.statuses.mica.available;
+    case "genius":
+      return row.statuses.genius.available;
+    case "mint-authority":
+      return row.statuses.mintAuthority.available;
+    case "missing-mica":
+      return row.statuses.mica.kind !== "data-unavailable" && !row.statuses.mica.available;
+    case "missing-genius":
+      return row.statuses.genius.kind !== "data-unavailable" && !row.statuses.genius.available;
+    case "missing-mint-authority":
+      return row.statuses.mintAuthority.kind !== "data-unavailable" && !row.statuses.mintAuthority.available;
+    default:
+      return matchesCoverageFilter(row, filter);
   }
-  return matchesCoverageFilter(row, filter);
 }
 
 export function sortCoverageMatrixRows(

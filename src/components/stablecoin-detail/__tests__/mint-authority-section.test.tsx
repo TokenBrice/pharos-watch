@@ -3,7 +3,7 @@
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { hasMintAuthorityModuleData, MintAuthoritySection } from "../mint-authority-section";
+import { MintAuthoritySection } from "../mint-authority-section";
 import type {
   MintAuthorityDetailViewModel,
   MintAuthorityProcessDiagnosticViewModel,
@@ -14,7 +14,7 @@ import { makePublishedIssuanceSummary, makePublishedProcessDiagnostic } from "@s
 import type { V1005ProcessDiagnostic } from "@shared/types/safety-score-v9-facts";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { buildStablecoinDetailClientCoin } from "@/lib/stablecoin-detail-client-coin";
-import { buildMintAuthorityDetailViewModel } from "@/lib/stablecoin-detail-mint-authority-view-model";
+import { buildMintAuthorityDetailViewModel, hasMintAuthorityModuleData } from "@/lib/stablecoin-detail-mint-authority-view-model";
 
 function renderDom(element: ReactElement): HTMLElement {
   const container = document.createElement("div");

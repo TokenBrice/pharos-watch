@@ -79,21 +79,32 @@ describe("active profile titles", () => {
     expect(isStablecoinTitleTreatment(CONTROL_ID)).toBe(false);
   });
 
-  it("keeps former treatment ids on the control title chain", () => {
-    expect(titleOf(testCoin({ id: TREATMENT_ID, brand: "Acme" }))).toBe("TSTX (Test Dollar) Stablecoin Risk Profile");
+  it("keeps former treatment ids on the control title chain and honors curated brand", () => {
+    expect(titleOf(testCoin({ id: TREATMENT_ID, brand: "Acme" }))).toBe("TSTX (Acme) Stablecoin Safety Score & Risk Profile");
     expect(titleOf(testCoin({ id: TREATMENT_ID, name: "Test Dollar Issued By A Long Name Trust" })))
       .toBe("TSTX Risk Profile: Peg, Liquidity & Safety");
+    expect([
+      titleOf(trackedCoin("usdc-circle")),
+      titleOf(trackedCoin("usdg-paxos")),
+      titleOf(trackedCoin("eurcv-societe-generale-forge")),
+      titleOf(trackedCoin("gdlr-doma")),
+    ]).toEqual([
+      "USDC (Circle) Stablecoin Risk Profile",
+      "USDG (Paxos) Stablecoin Safety Score & Risk Profile",
+      "EURCV (SG-FORGE) Stablecoin Risk Profile",
+      "GDLR (Doma) Stablecoin Safety Score & Risk Profile",
+    ]);
   });
 
   it("keeps former treatment NAV tokens on the control title chain", () => {
     const nav = testCoin({ id: TREATMENT_ID, brand: "Acme", flags: { ...testCoin().flags, navToken: true } });
-    expect(titleOf(nav)).toBe("TSTX (Test Dollar) Stablecoin Risk Profile");
+    expect(titleOf(nav)).toBe("TSTX (Acme) Stablecoin Safety Score & Risk Profile");
   });
 
   it("keeps the qualifier on shared tickers, mid-name repeats and strategy vaults", () => {
     expect(titleOf(testCoin({ id: TREATMENT_ID, symbol: "USDU", brand: "Acme" }))).toContain("USDU (Test Dollar)");
     const t = (id: string) => titleOf(trackedCoin(id)).split(":")[0];
-    expect(["usdu-usdu-finance", "frax-frax", "gtusdcp-gauntlet", "pusd-polaris"].map(t)).toEqual(["USDU (USDU Finance) Stablecoin Risk Profile", "FRAX (Legacy Frax Dollar) Stablecoin Risk Profile", "gtUSDCp (Gauntlet USDC Prime) Risk Profile", "USDp (Polaris)"]);
+    expect(["usdu-usdu-finance", "frax-frax", "gtusdcp-gauntlet", "pusd-polaris"].map(t)).toEqual(["USDU (USDU Finance) Stablecoin Risk Profile", "FRAX (Legacy Frax Dollar) Stablecoin Risk Profile", "gtUSDCp (Gauntlet USDC Prime) Risk Profile", "USDp Stablecoin (Polaris)"]);
   });
 
   it.each([
@@ -107,8 +118,10 @@ describe("active profile titles", () => {
   it.each([["Ethena USDe", "USDe", "Ethena"], ["COPM by Minteo", "COPM", "Minteo"], ["XO Cash", "XO", null], ["defi.money", "MONEY", "defi.money"], ["Legacy Frax Dollar", "FRAX", "Legacy Frax Dollar"]])(
     "strips ticker repeats from %s", (name, symbol, expected) => expect(stripSymbolFromQualifier(name, symbol)).toBe(expected));
 
-  it("titles savings wrappers for the parent's yield", () =>
-    expect(titleOf(trackedCoin("susn-noon"))).toBe("sUSN (Noon): Staked USN Yield & Risk"));
+  it("titles savings wrappers for the parent's yield, falling back to parent brand on shared tickers", () => {
+    expect(titleOf(trackedCoin("susn-noon"))).toBe("sUSN (Noon): Staked USN Yield & Risk");
+    expect(titleOf(trackedCoin("sdai-sky"))).toBe("sDAI (MakerDAO): DAI Savings Yield & Risk");
+  });
 });
 
 describe("active profile descriptions", () => {
@@ -134,11 +147,17 @@ describe("pre-launch metadata", () => {
     { date: "2026-11", type: "milestone", title: "Fuzzy month" },
   ] satisfies StablecoinMeta["milestones"];
 
-  it("uses the phase-aware title ladder", () => {
+  it("uses the phase-aware title ladder and keeps issuer brand before dropping it", () => {
     expect(titleOf(testCoin({ status: "pre-launch", launchPhase: "beta", brand: "Acme" })))
       .toBe("TSTX Stablecoin (Acme): Beta Access & Status");
     expect(titleOf(testCoin({ status: "pre-launch", launchPhase: "announced", name: "TSTX" })))
       .toBe("TSTX Stablecoin: Launch Date & Status");
+    expect(titleOf(trackedCoin("rusd-revolut"))).toBe("USDR (Revolut USD Stablecoin): Launch Date & Status");
+    expect(titleOf(trackedCoin("rgbp-revolut"))).toBe("GBPR (Revolut GBP Stablecoin): Launch Date & Status");
+    expect(titleOf(trackedCoin("plnq-quantoz"))).toBe("PLNQ Stablecoin (Quantoz): Launch Date & Status");
+    expect(titleOf(trackedCoin("hkd-hsbc"))).toBe("RCHKD (HSBC RedCoin): Launch Date & Status");
+    expect(titleOf(trackedCoin("eur-qivalis"))).toBe("EURqi (Qivalis Euro): Beta Access & Status");
+    expect(titleOf(trackedCoin("fiusd-sygnum"))).toBe("FIUSD (Sygnum FIUSD Liquidity Fund Token) Profile");
   });
 
   it("appends the newest dated milestone and the target without inferring dates", () => {
@@ -292,10 +311,17 @@ describe("post-launch retention metadata", () => {
 });
 
 describe("buildPageMetadata", () => {
-  it.each(["website", "article"] as const)("emits the shared site identity for %s pages", (ogType) => {
+  it.each(["website", "article"] as const)("emits the shared site identity and generic robots previews for %s pages", (ogType) => {
     const metadata = buildPageMetadata({ title: "T", description: "D", canonical: "/about/", ogType });
     expect(metadata.openGraph).toMatchObject({ siteName: "Pharos Watch", locale: "en_US", type: ogType });
     expect(metadata.twitter).toMatchObject({ site: "@PharosWatch", creator: "@TokenBrice" });
+    expect(metadata.robots).toMatchObject({
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+      "max-video-preview": -1,
+    });
   });
 
   it("advertises Markdown alternates for exact/subhub twins while excluding live dashboards and noindex app routes", () => {

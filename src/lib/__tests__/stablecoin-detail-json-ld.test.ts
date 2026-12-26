@@ -55,14 +55,15 @@ describe("buildStablecoinDatasetJsonLd", () => {
   });
 
   it.each([undefined, "quarantined", "delisted"] as const)(
-    "declares the logo as image and primaryImageOfPage (status %s)",
+    "declares a raster logo as image and mainEntityOfPage.primaryImageOfPage without Dataset.isPartOf (status %s)",
     (status) => {
       const coin = makeStablecoinMeta({ status });
-      const jsonLd = buildStablecoinDatasetJsonLd(coin, { logoPath: "/logos/coin.svg" });
-      const logoUrl = "https://pharos.watch/logos/coin.svg";
+      const jsonLd = buildStablecoinDatasetJsonLd(coin, { logoPath: "/logos/coin.png" });
+      const logoUrl = "https://pharos.watch/logos/coin.png";
 
       expect(jsonLd.image).toBe(logoUrl);
-      expect(jsonLd.isPartOf).toMatchObject({
+      expect(jsonLd).not.toHaveProperty("isPartOf");
+      expect(jsonLd.mainEntityOfPage).toMatchObject({
         "@type": "WebPage",
         url: jsonLd.url,
         mainEntity: { "@id": `${jsonLd.url}#stablecoin` },
@@ -71,9 +72,33 @@ describe("buildStablecoinDatasetJsonLd", () => {
     },
   );
 
+  it("replaces .svg logos with raster PNG fallbacks in Dataset and pre-launch JSON-LD", () => {
+    const usdt = buildStablecoinDatasetJsonLd(
+      makeStablecoinMeta({ id: "usdt-tether", name: "Tether", symbol: "USDT" }),
+      { logoPath: "/logos/1-usdt.svg" },
+    );
+    expect(usdt.image).toMatch(/^https:\/\/pharos\.watch\/og\/v2\/image-[a-f0-9]+\.png$/);
+    expect(usdt.mainEntityOfPage).toMatchObject({
+      primaryImageOfPage: { contentUrl: usdt.image },
+    });
+
+    const synthetic = buildStablecoinDatasetJsonLd(makeStablecoinMeta(), { logoPath: "/logos/coin.svg" });
+    expect(synthetic.image).toBe("https://pharos.watch/pharos-mark.png");
+
+    const [preLaunchPage, preLaunchThing] = buildPreLaunchStablecoinJsonLd(
+      makeStablecoinMeta({ status: "pre-launch" }),
+      { logoPath: "/logos/coin.svg" },
+    );
+    expect(preLaunchThing).toMatchObject({ image: "https://pharos.watch/pharos-mark.png" });
+    expect(preLaunchPage).toMatchObject({
+      primaryImageOfPage: { contentUrl: "https://pharos.watch/pharos-mark.png" },
+    });
+  });
+
   it("keeps the WebPage imageless when the coin has no logo", () => {
     const jsonLd = buildStablecoinDatasetJsonLd(makeStablecoinMeta());
-    expect(jsonLd.isPartOf).not.toHaveProperty("primaryImageOfPage");
+    expect(jsonLd).not.toHaveProperty("isPartOf");
+    expect(jsonLd.mainEntityOfPage).not.toHaveProperty("primaryImageOfPage");
     expect(jsonLd).not.toHaveProperty("image");
   });
 
@@ -108,7 +133,7 @@ describe("buildStablecoinDatasetJsonLd", () => {
     expect(jsonLd.citation).toEqual(["https://tether.to/en/transparency"]);
     expect(jsonLd.license).toBe("https://creativecommons.org/licenses/by/4.0/");
     // The full Organization ships once from the root layout; Datasets carry its summary.
-    expect(jsonLd.creator).toEqual({ "@type": "Organization", "@id": "https://pharos.watch#organization", name: expect.any(String), url: "https://pharos.watch" });
+    expect(jsonLd.creator).toEqual({ "@type": "Organization", "@id": "https://pharos.watch#organization", name: expect.any(String), url: "https://pharos.watch/" });
     expect(jsonLd.publisher).toEqual(jsonLd.creator);
     expect(jsonLd.distribution).toMatchObject([{ contentUrl: `${jsonLd.url}index.md` }]);
     expect(about["@id"]).toBe(`${jsonLd.url}#stablecoin`);

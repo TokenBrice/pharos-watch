@@ -13,6 +13,7 @@ const { useDepegResolverReviewMock, resolverEnabledMock, reviewerEnabledMock } =
   reviewerEnabledMock: vi.fn(() => true),
 }));
 
+vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 vi.mock("@/hooks/api-hooks", () => ({ useDepegResolverReview: useDepegResolverReviewMock }));
 vi.mock("@/lib/feature-flags", () => ({
   isDepegResolverEnabled: resolverEnabledMock,
@@ -170,7 +171,7 @@ describe("DdrTrackRecordSection", () => {
     expect(incidents.textContent).toContain("missed recovered");
 
     expectText(DDRR_PUBLIC_WARNING);
-    expect(screen.getByRole("link", { name: "Full DDRR review" }).getAttribute("href")).toBe("/depeg");
+    expect(screen.getByRole("link", { name: "Full DDRR review" }).getAttribute("href")).toBe("/depeg/");
     expectText("Reviewed 2023-11-16");
   });
 

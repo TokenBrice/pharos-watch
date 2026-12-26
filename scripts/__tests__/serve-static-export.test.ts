@@ -58,16 +58,16 @@ function directive(csp: string, name: string): string {
 
 describe("serve-static-export", () => {
   it.each([
-    ["/digest/2026-10-31/", "/digest/#date=2026-10-31"],
-    ["/digest/2026-11-01/?ref=x", "/digest/?ref=x#date=2026-11-01"],
-    ["/stablecoin/usdc-circle/yield/?sources=a", "/yield/coin/?sources=a&id=usdc-circle"],
-  ])("redirects %s on the assigned local port", async (route, location) => {
+    ["/digest/2026-10-31/", "/digest/#date=2026-10-31", 301],
+    ["/digest/2026-11-01/?ref=x", "/digest/?ref=x#date=2026-11-01", 301],
+    ["/stablecoin/usdc-circle/yield/?sources=a", "/yield/coin/?sources=a&id=usdc-circle", 302],
+  ])("redirects %s on the assigned local port", async (route, location, expectedStatus) => {
     const root = await makeRoot();
     await mkdir(path.join(root, "digest"));
     await writeFile(path.join(root, "digest/retired-dates.json"), '["2026-10-31","2026-11-01"]');
     const base = await startExport(root);
     const res = await fetch(`${base}${route}`, { redirect: "manual" });
-    expect(res.status).toBe(302);
+    expect(res.status).toBe(expectedStatus);
     expect(res.headers.get("Location")).toBe(location);
   });
 

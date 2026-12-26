@@ -31,17 +31,24 @@ afterEach(() => { vi.clearAllMocks(); });
 describe("useRegisteredAdminQuery", () => {
   it("retains the ops cache scope, descriptor gate, cadence and zero retry default", () => {
     renderHook(() => useRegisteredAdminQuery(descriptor));
-    expect(queryOptions()).toMatchObject({
-      queryKey: ["admin-polling-test", "ops-proxy"], enabled: false, retry: 0,
+    const opts = queryOptions();
+    expect(opts).toMatchObject({
+      queryKey: ["admin-polling-test", "ops-proxy"], enabled: false,
       staleTime: 60_000, refetchInterval: 120_000,
     });
+    expect((opts.retry as (count: number, err: Error) => boolean)(0, new Error("x"))).toBe(false);
   });
 
   it.each([
     { enabled: true, retry: false }, { enabled: false, retry: 3 },
   ])("honors explicit enabled=$enabled and retry=$retry overrides", (overrides) => {
     renderHook(() => useRegisteredAdminQuery({ ...descriptor, enabled: !overrides.enabled }, overrides));
-    expect(queryOptions()).toMatchObject(overrides);
+    const opts = queryOptions();
+    const fn = opts.retry as (count: number, err: Error) => boolean;
+    expect(opts.enabled).toBe(overrides.enabled);
+    expect([fn(0, new Error("x")), fn(2, new Error("x")), fn(3, new Error("x"))]).toEqual(
+      overrides.retry === false ? [false, false, false] : [true, true, false],
+    );
   });
 
   it("resolves the proxied path and forwards schema and cancellation on each fetch, not render", async () => {

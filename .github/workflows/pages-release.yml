@@ -199,6 +199,7 @@ jobs:
           npm run publish:social-previews -- --out-dir out --execute
           npm run publish:dataset-editions -- --out-dir out --execute
       - name: Deploy Pages
+        id: deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -273,6 +274,21 @@ jobs:
           await verifyPagesDeploymentCsp(process.env.DEPLOYMENT_URL);
           NODE
       - name: Ping IndexNow with changed sitemap URLs
-        if: ${{ vars.INDEXNOW_ENABLED == 'true' }}
+        id: indexnow
+        if: ${{ !cancelled() && steps.deploy.outcome == 'success' && vars.INDEXNOW_ENABLED == 'true' }}
         continue-on-error: true
-        run: node scripts/ci/indexnow-ping.mjs --previous "${RUNNER_TEMP}/previous-sitemap.xml"
+        run: |
+          if ! node scripts/ci/indexnow-ping.mjs --previous "${RUNNER_TEMP}/previous-sitemap.xml" \
+            --pending-file "${RUNNER_TEMP}/indexnow-pending.json"; then
+            echo "::warning::IndexNow submission failed. Check the batch log and pending URLs artifact for retry."
+            exit 1
+          fi
+      - name: Retain unacknowledged IndexNow URLs
+        if: ${{ !cancelled() && steps.indexnow.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: indexnow-pending-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/indexnow-pending.json
+          if-no-files-found: warn
+          retention-days: 14

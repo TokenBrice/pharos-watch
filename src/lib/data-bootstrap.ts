@@ -35,6 +35,7 @@ export interface DataBootstrapConfig {
   timeoutMs: number;
   handoffMs: number;
   policy: { disabled: boolean; anyHostname: boolean; hostnames: string[]; hostnameSuffix: string };
+  session?: { storageKey: string; maxLifetimeSec: number };
 }
 
 /** A recent build seed must not strand an already-started document transport. */

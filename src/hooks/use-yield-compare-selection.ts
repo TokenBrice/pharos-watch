@@ -33,7 +33,8 @@ export interface UseYieldCompareSelectionResult {
  */
 export function useYieldCompareSelection(): UseYieldCompareSelectionResult {
   const { state, replaceState } = useUrlState(YIELD_COMPARE_URL_STATE_SCHEMA);
-  const ids = state.compare;
+  const idsKey = state.compare.join(",");
+  const ids = useMemo(() => (idsKey ? idsKey.split(",") : []), [idsKey]);
   const idSet = useMemo(() => new Set(ids), [ids]);
 
   const has = useCallback((id: string) => idSet.has(id), [idSet]);

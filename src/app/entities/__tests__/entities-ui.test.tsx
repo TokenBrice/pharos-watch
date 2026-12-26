@@ -2,7 +2,8 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildEntityHubData, getEntityDirectoryPayload } from "@/lib/entities/hub-model";
+import { buildEntityHubData, buildEntityHubJsonLd, getEntityDirectoryPayload } from "@/lib/entities/hub-model";
+import { generateMetadata as generateEntityMetadata } from "../[slug]/page";
 import { EntitiesDirectoryClient } from "../client";
 import { EntityHeaderCard } from "@/components/entities/entity-header-card";
 import { EntityExposuresTable } from "@/components/entities/entity-exposures-table";
@@ -126,6 +127,29 @@ describe("Entity detail hub", () => {
 
     render(<EntityHeaderCard data={bc} />);
     expect(screen.getByText(`1/${bc.activeDirectCoinIds.length} known`)).toBeTruthy();
+
+    const protocolEntry = REAL_PAYLOAD.entries.find((entry) => entry.kind === "protocol-network")!;
+    const protocolJsonLd = buildEntityHubJsonLd(buildEntityHubData(protocolEntry.id)!);
+    expect(protocolJsonLd).toMatchObject({
+      "@type": "WebPage",
+      "@id": `https://pharos.watch/entities/${protocolEntry.id}/#webpage`,
+      isPartOf: { "@id": "https://pharos.watch#website" },
+      dateModified: expect.stringMatching(/^\d{4}-\d{2}-\d{2}/),
+      about: { "@type": "SoftwareApplication", name: protocolEntry.legalName },
+    });
+    expect(buildEntityHubJsonLd(bc)).toMatchObject({
+      "@type": "WebPage",
+      about: { "@type": "Organization", name: bc.entity.legalName },
+    });
+  });
+
+  it("keeps every entity description within 160 chars without mid-word ellipsis truncation", async () => {
+    for (const entry of REAL_PAYLOAD.entries) {
+      const meta = await generateEntityMetadata({ params: Promise.resolve({ slug: entry.id }) });
+      const description = String(meta.description ?? "");
+      expect(description.length, entry.id).toBeLessThanOrEqual(160);
+      expect(description.includes("..."), entry.id).toBe(false);
+    }
   });
 
   it("renders exposures role filter, Protocol rail label, indirect firewall, oracle disclosure, and borrow market filters", () => {

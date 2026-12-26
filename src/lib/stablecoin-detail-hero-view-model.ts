@@ -100,8 +100,10 @@ export interface HeroCardViewModel {
   coinData: DetailQuote;
   logoSrc?: string;
   reportCard: V9ConsumerCard | null;
-  /** The release's dated grade while the live report card is pending; null otherwise. */
+  /** The release's dated grade while the live report card is pending or its read failed; null otherwise. */
   savedGrade: SavedSafetyAssessment | null;
+  /** The release's dated DEWS band under the same rule. */
+  savedDewsBand?: SavedSafetyAssessment["dewsBand"];
   verdict: StablecoinVerdict;
   /** The coin's highest exceptional state (`resolveCoinStates`): the hero chip names it instead of the verdict. */
   state: CoinState | null;
@@ -176,10 +178,12 @@ export interface BuildHeroCardViewModelParams {
   resolvedMechanismArchetype: MechanismArchetype | null;
   mintAuthority: MintAuthorityDetailViewModel;
   redemptionBackstop: RedemptionBackstopEntry | null;
-  /** The build snapshot's dated scores-latest values, shown while their live read is pending. */
+  /** The build snapshot's dated scores-latest values, shown while their live read is pending or failed. */
   savedAssessment?: SavedSafetyAssessment | null;
   /** Live reads still in their first fetch (the prerender included): placeholders, never "unavailable". */
   pendingReads?: HeroPendingReads;
+  /** Live reads that failed with nothing retained: a dated saved value still stands, a placeholder never does. */
+  failedReads?: Pick<HeroPendingReads, "reportCard" | "stress" | "liquidity">;
   /** Exceptional states, highest precedence first; the Peg and DEWS tiles read them. */
   coinStates?: readonly CoinState[];
   /** No usable current price (peg row unavailable or unusable, or the `missing` source). */
@@ -271,7 +275,7 @@ function buildSignalRailItems(
     dewsHref,
     liquidityFallback,
   }: {
-    /** The release's dated grade while the live report card is pending. */
+    /** The release's dated grade while the live report card is pending or failed. */
     savedGrade: SavedSafetyAssessment | null;
     /** Why the peg score cannot read calm (see `muteHeroDisplay`); null when it can. */
     pegCaveat: string | null;
@@ -368,6 +372,7 @@ export function buildStablecoinDetailHeroViewModel({
   redemptionBackstop,
   savedAssessment = null,
   pendingReads = {},
+  failedReads = {},
   coinStates = [],
   priceUnusable = false,
   priceInheritedFrom = null,
@@ -394,13 +399,13 @@ export function buildStablecoinDetailHeroViewModel({
     priceCaveat,
     effectivePegScore != null && getPegScoreTier(effectivePegScore) !== "good",
   );
-  // Without live data, a pending read shows the dated release value or a placeholder.
-  const liquidityFallback = liquidityData === undefined && pendingReads.liquidity === true
-    ? buildSavedLiquidityDisplay(savedAssessment) ?? HERO_PENDING_DISPLAY
+  // Without live data, a pending or failed read keeps the dated release value; only a pending one gets a placeholder.
+  const liquidityFallback = liquidityData === undefined && (pendingReads.liquidity === true || failedReads.liquidity === true)
+    ? buildSavedLiquidityDisplay(savedAssessment) ?? (pendingReads.liquidity ? HERO_PENDING_DISPLAY : null)
     : null;
   const liquidityDisplay = liquidityFallback ?? buildLiquidityDisplay(liquidityData);
-  const savedDews = stressSignal === null && awaitsSignals && pendingReads.stress === true
-    ? buildSavedDewsDisplay(savedAssessment) ?? HERO_PENDING_DEWS_DISPLAY
+  const savedDews = stressSignal === null && awaitsSignals && (pendingReads.stress === true || failedReads.stress === true)
+    ? buildSavedDewsDisplay(savedAssessment) ?? (pendingReads.stress ? HERO_PENDING_DEWS_DISPLAY : null)
     : null;
   const dewsBase = savedDews ?? buildDewsDisplay(stressSignal);
   // DEWS is a precursor score: a confirmed live depeg supersedes it at any band. Below
@@ -419,9 +424,8 @@ export function buildStablecoinDetailHeroViewModel({
     : buildExcessYieldDisplay(yieldRanking);
   const performanceVsUsdDisplay = buildPerformanceVsUsdDisplay(performanceVsUsd1y);
   const isTokenizedFund = isActiveStablecoinMeta(coin) && isClientTokenizedFundId(coin.id);
-  const savedGrade = !isTokenizedFund && pendingReads.reportCard === true && !reportCard && savedAssessment?.grade
-    ? savedAssessment
-    : null;
+  const savedGrade = !isTokenizedFund && (pendingReads.reportCard === true || failedReads.reportCard === true)
+    && !reportCard && savedAssessment?.grade ? savedAssessment : null;
   const tertiaryMetrics = buildTertiaryMetrics(
     dewsDisplay,
     pegScoreDisplay,
@@ -450,6 +454,7 @@ export function buildStablecoinDetailHeroViewModel({
     logoSrc,
     reportCard,
     savedGrade,
+    savedDewsBand: savedDews?.band ?? null,
     verdict,
     state: coinStates[0] ?? null,
     variantParent,

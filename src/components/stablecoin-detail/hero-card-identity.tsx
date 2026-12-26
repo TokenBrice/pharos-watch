@@ -124,7 +124,7 @@ export function SafetyGradeHero({
     );
   }
 
-  const saved = !reportCard && read === "pending" && savedGrade?.grade ? savedGrade : null;
+  const saved = !reportCard && read !== "settled" && savedGrade?.grade ? savedGrade : null;
   const assessment = reportCard ?? saved;
   if (!assessment && read === "pending") {
     return (

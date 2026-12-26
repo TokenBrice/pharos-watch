@@ -11,6 +11,7 @@ import { SourceNavigationProvider } from "@/components/back-to-source";
 import { isEditorialPath } from "@/lib/editorial-routes";
 import { getRouteCapabilities } from "@/lib/route-capabilities";
 import { discardDataBootstrap } from "@/lib/data-bootstrap";
+import { SiteSessionRequiredError } from "@/lib/api";
 
 /**
  * Custom event broadcast when the user presses a numeric key (1-9) to sort
@@ -26,7 +27,7 @@ const PHAROS_QUERY_DEFAULT_OPTIONS = {
   queries: {
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 2,
+    retry: (failureCount: number, error: Error) => failureCount < 2 && !(error instanceof SiteSessionRequiredError),
     retryDelay: (attempt: number) => Math.min(1000 * 2 ** attempt, 30000),
   },
 };
@@ -41,7 +42,11 @@ const SiteSession = process.env.NEXT_PUBLIC_PHAROS_SITE_SESSION_CHECK === "true"
     return function SessionLoader() {
       useEffect(() => { void scriptModule.then((mod) => mod.preloadSiteSessionScript()); }, []);
       return <>
-        {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() && <link rel="preconnect" href="https://challenges.cloudflare.com" />}
+        {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() && <>
+          <link rel="preconnect" href="https://challenges.cloudflare.com" />
+          {/* Tells /data-bootstrap.js, which has no build environment, to require a session first. */}
+          <meta name="pharos-site-session" content="required" />
+        </>}
         <Suspense fallback={null}><SessionCheck /></Suspense>
       </>;
     };

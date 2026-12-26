@@ -7,8 +7,12 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { getListingClass, isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
-import { buildPharosOrganizationSummaryNode } from "@/lib/json-ld";
-import { buildStablecoinDetailDescription, getLatestDatedMilestoneDate } from "@/lib/page-metadata";
+import { buildPharosOrganizationSummaryNode, resolveJsonLdRasterImageUrl } from "@/lib/json-ld";
+import {
+  buildStablecoinDetailDescription,
+  getLatestDatedMilestoneDate,
+  getPageSocialPreview,
+} from "@/lib/page-metadata";
 import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
 
@@ -158,13 +162,15 @@ function buildIssuerOrganizationNodes(coin: StablecoinMeta): Array<Record<string
   }));
 }
 
-function absoluteSiteUrl(pathOrUrl: string | undefined): string | undefined {
-  if (!pathOrUrl) return undefined;
+function resolveStablecoinJsonLdImage(coinId: string, logoPath: string | undefined): string | undefined {
+  if (!logoPath) return undefined;
+  let previewUrl: string | undefined;
   try {
-    return new URL(pathOrUrl, SITE_URL).toString();
+    previewUrl = getPageSocialPreview(buildStablecoinUrl(coinId)).url;
   } catch {
-    return undefined;
+    previewUrl = undefined;
   }
+  return resolveJsonLdRasterImageUrl(logoPath, previewUrl);
 }
 
 /**
@@ -211,7 +217,7 @@ export function buildStablecoinDatasetJsonLd(
   options: { dateModified?: string; logoPath?: string } = {},
 ) {
   const detailUrl = `${SITE_URL}${buildStablecoinUrl(coin.id)}`;
-  const image = absoluteSiteUrl(options.logoPath);
+  const image = resolveStablecoinJsonLdImage(coin.id, options.logoPath);
   const pegLabel = PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency;
   const profilePegLabel = getProfilePegLabel(
     coin.flags,
@@ -298,8 +304,9 @@ export function buildStablecoinDatasetJsonLd(
     description: statusCopy.description,
     url: detailUrl,
     inLanguage: "en",
-    // The profile page's main entity is the stablecoin; this Dataset is part of it.
-    isPartOf: buildProfileWebPageNode(detailUrl, image),
+    // The profile WebPage carries the coin as its mainEntity and the raster logo as primaryImageOfPage.
+    // Dataset.isPartOf only accepts Dataset or DataCatalog in Google Dataset Search, never WebPage.
+    mainEntityOfPage: buildProfileWebPageNode(detailUrl, image),
     // Google defines Dataset.sameAs as a reference page that unambiguously
     // identifies the dataset. For a per-coin dataset that is its canonical
     // Pharos page — not the third-party pages that describe the coin itself.
@@ -343,7 +350,7 @@ export function buildStablecoinDatasetJsonLd(
 
 export function buildPreLaunchStablecoinJsonLd(coin: StablecoinMeta, options: { logoPath?: string } = {}) {
   const detailUrl = `${SITE_URL}${buildStablecoinUrl(coin.id)}`;
-  const image = absoluteSiteUrl(options.logoPath);
+  const image = resolveStablecoinJsonLdImage(coin.id, options.logoPath);
   const pegLabel = PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency;
   const governanceLabel = GOVERNANCE_LABELS[coin.flags.governance] ?? coin.flags.governance;
   const backingLabel = BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing;

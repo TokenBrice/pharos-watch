@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makePendingIncident } from "@/components/__tests__/depeg.test-support";
@@ -53,7 +53,7 @@ vi.mock("@/components/depeg/depeg-outlook-hero", () => ({
 vi.mock("@/components/dews/dews-alert-feed", () => ({ DEWSAlertFeed: () => <div data-testid="dews-alert-feed" /> }));
 vi.mock("@/components/depeg/depeg-control-board", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/depeg/depeg-control-board")>()),
-  DepegControlBoard: ({ rows, statusFilter }: { rows: import("@/lib/depeg-sort").DepegTrackerRow[]; statusFilter?: string }) => (
+  DepegControlBoard: ({ rows, statusFilter, searchQuery, onSearchChange, onClearFilters }: Parameters<typeof import("@/components/depeg/depeg-control-board").DepegControlBoard>[0]) => (
     <div
       data-testid="depeg-control-board"
       data-row-ids={rows.map((r) => r.coin.id).join(",")}
@@ -63,7 +63,7 @@ vi.mock("@/components/depeg/depeg-control-board", async (importOriginal) => ({
       data-pending-rows={String(rows.filter((r) => r.pendingIncident).length)}
       data-caps={rows.map((r) => `${r.coin.id}:${r.marketCapUsd}`).join(",")}
       data-status-filter={statusFilter ?? "all"}
-    ><span>Leaderboard controls</span></div>
+    ><span>Leaderboard controls</span><input aria-label="Board search" value={searchQuery} onChange={(e) => onSearchChange(e.target.value)} /><button onClick={onClearFilters}>Clear board</button></div>
   ),
 }));
 vi.mock("@/components/depeg/depeg-feed", () => ({
@@ -336,6 +336,17 @@ describe("DepegClient", () => {
     expect(hero.dataset.alerts).toBe("1");
     expect((await screen.findByTestId("feed-Recent resolved detections")).textContent).toBe("1");
     expect(qId("feed-Active Incidents")).toBeNull();
+  });
+
+  it("echoes a typed query before the URL-driven render lands, without re-rendering the hero lane", () => {
+    mountDepegRoute();
+    const input = screen.getByLabelText("Board search") as HTMLInputElement;
+    const routeRenders = mocks.useUrlFilters.mock.calls.length;
+    fireEvent.change(input, { target: { value: "us" } });
+    expect(input.value).toBe("us");
+    expect(mocks.useUrlFilters.mock.calls.length).toBe(routeRenders);
+    fireEvent.click(screen.getByRole("button", { name: "Clear board" }));
+    expect(input.value).toBe("");
   });
 
   it("attaches pending incidents to their own board row", () => {

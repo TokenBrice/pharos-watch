@@ -4,35 +4,6 @@ import type { CoverageFilterKey, CoverageSortKey } from "@/lib/coverage-page-con
 
 const FULL_COVERAGE_COUNT = COVERAGE_FEATURES.length;
 
-const FILTER_MATCHERS: Record<CoverageFilterKey, (row: CoverageRow) => boolean> = {
-  all: () => true,
-  redemption: (row) =>
-    row.statuses.redemption.kind !== "none" && row.statuses.redemption.kind !== "data-unavailable",
-  "live-reserves": (row) => row.statuses.reserves.kind === "live",
-  yield: (row) => row.statuses.yield.available,
-  flows: (row) => row.statuses.flows.available,
-  blacklist: (row) => row.statuses.blacklist.kind === "live",
-  "weak-price": (row) =>
-    row.statuses.price.kind === "tracked" &&
-    row.statuses.price.sourceCount != null &&
-    row.statuses.price.sourceCount < SOURCE_DEPTH_TARGET,
-  "price-1-source": (row) =>
-    row.statuses.price.kind === "tracked" && row.statuses.price.sourceCount === 1,
-  "price-2-sources": (row) =>
-    row.statuses.price.kind === "tracked" && row.statuses.price.sourceCount === 2,
-  "missing-safety": (row) =>
-    row.statuses.safety.kind !== "data-unavailable" &&
-    row.statuses.safety.kind !== "not-graded" &&
-    !row.statuses.safety.available,
-  "missing-dex": (row) => row.statuses.dex.kind !== "data-unavailable" && !row.statuses.dex.available,
-  "missing-live-reserves": (row) =>
-    !["data-unavailable", "checking", "live"].includes(row.statuses.reserves.kind),
-  "missing-flows": (row) => row.statuses.flows.kind !== "data-unavailable" && !row.statuses.flows.available,
-  "missing-dependency": (row) => !row.statuses.dependency.available,
-  "full-available": (row) => row.coverageCount === FULL_COVERAGE_COUNT,
-  "full-headline": (row) => row.headlineCoverageCount === FULL_COVERAGE_COUNT,
-};
-
 const FEATURE_SORT_KEYS: Partial<Record<CoverageSortKey, CoverageFeatureKey>> = {
   "weakest-price": "price",
   "weakest-safety": "safety",
@@ -49,7 +20,50 @@ function normalizeSearch(search: string) {
 }
 
 export function matchesCoverageFilter(row: CoverageRow, filter: CoverageFilterKey): boolean {
-  return FILTER_MATCHERS[filter](row);
+  switch (filter) {
+    case "all":
+      return true;
+    case "redemption":
+      return row.statuses.redemption.kind !== "none" && row.statuses.redemption.kind !== "data-unavailable";
+    case "live-reserves":
+      return row.statuses.reserves.kind === "live";
+    case "yield":
+      return row.statuses.yield.available;
+    case "flows":
+      return row.statuses.flows.available;
+    case "blacklist":
+      return row.statuses.blacklist.kind === "live";
+    case "weak-price":
+      return (
+        row.statuses.price.kind === "tracked" &&
+        row.statuses.price.sourceCount != null &&
+        row.statuses.price.sourceCount < SOURCE_DEPTH_TARGET
+      );
+    case "price-1-source":
+      return row.statuses.price.kind === "tracked" && row.statuses.price.sourceCount === 1;
+    case "price-2-sources":
+      return row.statuses.price.kind === "tracked" && row.statuses.price.sourceCount === 2;
+    case "missing-safety":
+      return (
+        row.statuses.safety.kind !== "data-unavailable" &&
+        row.statuses.safety.kind !== "not-graded" &&
+        !row.statuses.safety.available
+      );
+    case "missing-dex":
+      return row.statuses.dex.kind !== "data-unavailable" && !row.statuses.dex.available;
+    case "missing-live-reserves":
+      return !["data-unavailable", "checking", "live"].includes(row.statuses.reserves.kind);
+    case "missing-flows":
+      return row.statuses.flows.kind !== "data-unavailable" && !row.statuses.flows.available;
+    case "missing-dependency":
+      return !row.statuses.dependency.available;
+    case "full-available":
+      return row.coverageCount === FULL_COVERAGE_COUNT;
+    case "full-headline":
+      return row.headlineCoverageCount === FULL_COVERAGE_COUNT;
+    default:
+      return true;
+  }
 }
 
 type SortKeySpec = {

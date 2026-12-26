@@ -155,7 +155,7 @@ describe("useCompareDataModel", () => {
       ? [CLIENT_TRACKED_META_BY_ID.get(ids[0])]
       : [detail, CLIENT_TRACKED_META_BY_ID.get(ids[1])]);
   });
-  it("keeps the seven result reads off until two coins are selected", () => {
+  it("keeps the list read off until one coin and the seven result reads off until two are selected", () => {
     const { result, rerender } = renderComparison([]);
     const metricHooks = [
       usePegSummaryMock, useDexLiquidityMock, useReportCardsV9Mock,
@@ -168,7 +168,8 @@ describe("useCompareDataModel", () => {
       for (const hook of metricHooks) expect(hook).toHaveBeenLastCalledWith({ enabled });
       expect(useMintBurnFlowsMock).toHaveBeenLastCalledWith(24, { enabled });
       expect(useCoinStatesMock).toHaveBeenLastCalledWith({ enabled: selectedIds.length > 0 });
-      expect(result.current.freshnessQueries).toHaveLength(enabled ? 8 : 1);
+      expect(useStablecoinsMock).toHaveBeenLastCalledWith({ enabled: selectedIds.length > 0 });
+      expect(result.current.freshnessQueries).toHaveLength(enabled ? 8 : selectedIds.length);
     }
   });
 
@@ -396,5 +397,14 @@ describe("useCompareDataModel", () => {
     const { result } = renderComparison(["usdc-circle"]);
 
     expect(result.current.shareAsOfUpdatedAt).toBe(expected);
+  });
+
+  it("hides cached list errors once the last selection is cleared", () => {
+    const error = new Error("list failed");
+    useStablecoinsMock.mockReturnValue(makeQueryResult({ error, isError: true }));
+    const { result, rerender } = renderComparison(["usdc-circle"]);
+    expect(result.current.globalError).toBe(error);
+    rerender([]);
+    expect(result.current.globalError).toBeNull();
   });
 });

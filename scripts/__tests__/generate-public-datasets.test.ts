@@ -193,6 +193,9 @@ describe("generate-public-datasets", () => {
       ["known", 100, null], ["zero", 0, null], ["unknown", null, "absent"],
     ].map(([id, circulatingUsd, supplyUnavailableReason]) => expect.objectContaining({ id, circulatingUsd, supplyUnavailableReason })));
     const { artifacts, json } = render(spec);
+    expect(json._meta.sourceUrl).toBe(`https://pharos.watch/datasets/top-stablecoins/${DATE}.json`);
+    expect(readMeta(artifacts.ndjson)._meta.sourceUrl).toBe(`https://pharos.watch/datasets/top-stablecoins/${DATE}.ndjson`);
+    expect(artifacts.csv).toContain(`URL: https://pharos.watch/datasets/top-stablecoins/${DATE}.csv`);
     expect(json.data ?? json.rows).toEqual(spec.rows);
     const lines = parseLines(artifacts.ndjson);
     expect(lines).toContainEqual(expect.objectContaining({ id: "unknown", circulatingUsd: null, supplyUnavailableReason: "absent" }));

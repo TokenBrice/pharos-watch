@@ -187,8 +187,12 @@ function datasetDate(dataset: PublicDatasetExport): string | undefined {
 /**
  * ISO 8601 coverage read from the export itself: its `asOfISO` observation
  * date, or for a history window the earliest row start through that date.
+ * Preserves the actual observation clock (ADR-33) without clamping to the
+ * dated edition label.
  */
-function datasetTemporalCoverage(descriptor: PublicDatasetDescriptor): string | undefined {
+function resolveDatasetTemporalCoverage(
+  descriptor: PublicDatasetDescriptor,
+): string | undefined {
   const date = datasetDate(descriptor.export);
   if (!date || !descriptor.temporalStartField) return date;
   const field = descriptor.temporalStartField;
@@ -196,7 +200,9 @@ function datasetTemporalCoverage(descriptor: PublicDatasetDescriptor): string | 
     .map((row) => row[field])
     .filter((value): value is string => typeof value === "string" && value.length >= 10)
     .sort()[0];
-  return earliest ? `${earliest.slice(0, 10)}/${date}` : date;
+  if (!earliest) return date;
+  const start = earliest.slice(0, 10);
+  return start <= date ? `${start}/${date}` : date;
 }
 
 function buildDatasetDistributions(descriptor: PublicDatasetDescriptor) {
@@ -232,12 +238,7 @@ export function buildPublicDatasetMirrorJsonLd(topic: PublicDatasetTopic) {
 
   const organization = buildPharosOrganizationSummaryNode();
   const rowFields = Object.keys(descriptor.export.rows[0] ?? {});
-  const temporalCoverage = datasetTemporalCoverage(descriptor);
-  const additionalProperty = [
-    { "@type": "PropertyValue", name: "endpoint", value: descriptor.export._meta.endpoint },
-    { "@type": "PropertyValue", name: "rowCount", value: descriptor.export._meta.rowCount },
-    { "@type": "PropertyValue", name: "methodologyLabel", value: descriptor.export._meta.methodologyLabel },
-  ].filter((property) => property.value !== undefined);
+  const temporalCoverage = resolveDatasetTemporalCoverage(descriptor);
 
   return {
     "@context": "https://schema.org",
@@ -261,7 +262,6 @@ export function buildPublicDatasetMirrorJsonLd(topic: PublicDatasetTopic) {
       name,
     })),
     distribution: buildDatasetDistributions(descriptor),
-    additionalProperty,
   };
 }
 

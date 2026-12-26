@@ -3,6 +3,7 @@ import { METHODOLOGY_LANES, type PublicMethodologyLane } from "../../shared/lib/
 
 const SOURCE_ROOTS = {
   app: { path: "src/app", recursive: true },
+  aboutPageContent: { path: "src/components/about/about-page-content.tsx", recursive: false },
   caseStudies: { path: "src/lib/case-studies", recursive: true },
   mechanismExplainers: { path: "src/lib/mechanism-explainers", recursive: true },
   chainIndexing: { path: "src/lib/chain-indexing.ts", recursive: false },

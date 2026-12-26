@@ -138,6 +138,12 @@ describe("feed routes smoke", () => {
       expect(xml).toContain(`<title>${title}</title>`);
       if (guidPrefix) expect(xml).toContain(guidPrefix);
       if (expectItems) expect(xml).toContain("<item>");
+      if (route === loaded.blog) {
+        const items = parseItems(xml);
+        const buildMs = Date.parse(parseLastBuildDate(xml));
+        expect(Number.isFinite(buildMs)).toBe(true);
+        expect(buildMs).toBeGreaterThanOrEqual(Date.parse(items[0]!.pubDate));
+      }
     }
   });
 
