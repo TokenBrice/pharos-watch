@@ -176,7 +176,7 @@ function isReviewedValueRebaseline(
   return rebaselines.some((review) =>
     review.stablecoinId === stablecoinId
     && nowSec >= review.reviewedAt
-    && nowSec <= review.expiresAt
+    && nowSec < review.expiresAt
     && Math.abs(currentUsd - review.baselineUsd) <= review.baselineUsd * REVIEWED_REBASELINE_TOLERANCE);
 }
 

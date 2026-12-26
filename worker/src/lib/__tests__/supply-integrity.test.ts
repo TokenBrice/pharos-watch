@@ -193,14 +193,18 @@ describe("supply integrity", () => {
     vi.useRealTimers();
   });
 
-  it.each(REVIEWED_SUPPLY_CARRIES)("only acknowledges the reviewed $stablecoinId observation", async (review) => {
-    const { stablecoinId: id, reviewedAt, expiresAt, supplyObservedAt } = review;
-    const read = async (now: number, clock = supplyObservedAt) =>
+  it.each([
+    ["susd1plus-lorenzo", Date.UTC(2026, 11, 23, 6, 47, 13) / 1000],
+    ["stt-silvertimes", Date.UTC(2026, 11, 25, 18, 35, 43) / 1000],
+  ] as const)("only acknowledges the approved DEC-20261226-6 %s observation for 48h", async (id, expectedClock) => {
+    const start = Date.UTC(2026, 11, 26, 10, 12) / 1000;
+    const expiry = start + 48 * 3600;
+    const read = async (now: number, clock = expectedClock) =>
       (await loadReport({ assets: [{ id, current: 10, previous: 10, supplyRestored: true,
         currentSource: "coingecko-fallback", supplyObservedAt: clock }] }, now)).value.acknowledgedCarryReviews;
-    expect(await read(reviewedAt)).toEqual([review]);
-    expect(await read(expiresAt)).toEqual([]);
-    expect(await read(reviewedAt, reviewedAt - 1)).toEqual([]);
+    expect(await read(start)).toMatchObject([{ stablecoinId: id, supplyObservedAt: expectedClock, expiresAt: expiry }]);
+    expect(await read(expiry)).toEqual([]);
+    expect(await read(start, expectedClock + 1)).toEqual([]);
   });
 
   const carryReview = (stablecoinId: string, reason: "defillama-list-fill-default-carry" | "nav-parent-price-gap" | "coingecko-cap-carry") => ({

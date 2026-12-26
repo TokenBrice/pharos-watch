@@ -124,8 +124,19 @@ export const REVIEWED_SOURCE_FAMILY_DISPOSITIONS = [
   },
 ] as const satisfies NonNullable<DexLiquidityCronMetadata["sourceCoverage"]["qualityDriftAccepted"]>;
 
+export interface ReviewedSourceFamilyRebaseline {
+  acceptedValue: number;
+  baselineTvlUsd: number;
+  currentTvlUsd: number;
+  unexplainedLossUsd: number;
+  review: NonNullable<DexLiquidityCronMetadata["sourceCoverage"]["qualityDriftAccepted"]>[number] & {
+    expiresAt: string;
+    evidenceUrls: readonly string[];
+  };
+}
+
 // Match the original loss packet, not just another drop from the same pool count.
-export const REVIEWED_SOURCE_FAMILY_REBASELINES = [
+export const REVIEWED_SOURCE_FAMILY_REBASELINES: readonly ReviewedSourceFamilyRebaseline[] = [
   {
     acceptedValue: 111,
     baselineTvlUsd: 133410897.06883772,
@@ -552,9 +563,17 @@ export function computeDexLiquidityDriftSummary(params: {
           unexplainedLossUsd: available ? unexplainedLossUsd : null,
         };
       }
+      const activeRebaselineFloor = !previousCandidate
+        ? REVIEWED_SOURCE_FAMILY_REBASELINES.reduce((max, entry) =>
+            entry.review.flag === flag
+            && baseline >= entry.acceptedValue * (1 - COHORT_DROP_RATIO)
+            && nowSec >= Date.parse(entry.review.reviewedAt) / 1000
+            && nowSec < Date.parse(entry.review.expiresAt) / 1000
+              ? Math.max(max, entry.acceptedValue) : max, 0)
+        : 0;
       confirmCohortCondition(
         flag,
-        baseline,
+        Math.max(baseline, activeRebaselineFloor),
         currentPools,
         (baselineValue) => currentPools < baselineValue * (1 - COHORT_DROP_RATIO),
         evidence,
