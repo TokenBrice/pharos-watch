@@ -269,6 +269,24 @@ function compactPrimaryPoolsForTrackedStablecoins(
   };
 }
 
+function gcd(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const next = x % y;
+    x = y;
+    y = next;
+  }
+  return x || 1;
+}
+
+function rotateSlice<T>(items: readonly T[], offset: number): T[] {
+  if (items.length <= 1) return [...items];
+  const shift = ((offset % items.length) + items.length) % items.length;
+  if (shift === 0) return [...items];
+  return [...items.slice(shift), ...items.slice(0, shift)];
+}
+
 function selectHourlyRefreshSlice<T>(sortedItems: readonly T[], maxSlice: number, nowMs: number): T[] {
   if (sortedItems.length === 0 || maxSlice <= 0) return [];
   const hour = Math.floor(nowMs / 3_600_000);
@@ -276,8 +294,10 @@ function selectHourlyRefreshSlice<T>(sortedItems: readonly T[], maxSlice: number
     ? Math.min(maxSlice, Math.ceil(sortedItems.length / POOL_IDENTITY_REFRESH_PERIOD_HOURS))
     : 1;
   const slotCount = Math.max(Math.ceil(sortedItems.length / sliceSize), POOL_IDENTITY_REFRESH_PERIOD_HOURS);
-  const slot = hour % slotCount;
-  return sortedItems.slice(slot * sliceSize, (slot + 1) * sliceSize);
+  const slot = ((hour % slotCount) + slotCount) % slotCount;
+  const pass = Math.floor(hour / slotCount);
+  // Rotate starting offset within each repeating slot so deadline clipping cannot starve elements after index 0.
+  return rotateSlice(sortedItems.slice(slot * sliceSize, (slot + 1) * sliceSize), pass);
 }
 
 function selectBoundedIdentityTargets<T>(
@@ -320,13 +340,21 @@ function selectBoundedIdentityTargets<T>(
     head = uncachedSorted.slice(0, headCount);
     const overflow = uncachedSorted.slice(headCount);
     const hour = Math.floor(nowMs / 3_600_000);
-    const tailStart = overflow.length > 0 ? (hour * Math.max(1, tailCount)) % overflow.length : 0;
+    const windowSize = Math.min(tailCount, overflow.length);
+    const tailPeriod = windowSize > 0 ? overflow.length / gcd(windowSize, overflow.length) : 1;
+    const tailStart = windowSize > 0
+      ? (((hour * windowSize) % overflow.length) + overflow.length) % overflow.length
+      : 0;
+    const tailPass = Math.floor(hour / tailPeriod);
     const selectedTailIndexes = new Set<number>();
-    for (let i = 0; i < tailCount && i < overflow.length; i++) {
+    const rawTail: T[] = [];
+    for (let i = 0; i < windowSize; i++) {
       const idx = (tailStart + i) % overflow.length;
       selectedTailIndexes.add(idx);
-      tail.push(overflow[idx]!);
+      rawTail.push(overflow[idx]!);
     }
+    // Rotate starting offset within each repeating tail window so deadline clipping visits every overflow item.
+    tail.push(...rotateSlice(rawTail, tailPass));
     deferredUncached = overflow.filter((_, idx) => !selectedTailIndexes.has(idx));
   }
 
