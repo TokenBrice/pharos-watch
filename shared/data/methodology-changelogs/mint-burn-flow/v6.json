@@ -8,7 +8,7 @@
     "impact": [
       "Adds receipt-bound Circle Gateway (GatewayMinter mints and forward-summed GatewayWallet burns) alongside CCTP v1/v2 on Ethereum USDC, Paxos PATH and LayerZero OFT on Ethereum USDG and PYUSD, and Securitize Wormhole on Ethereum BUIDL and BUIDL-I.",
       "Only those five Ethereum configurations change their scan fingerprint; the other 136 configurations keep their existing scan proof and pending-admission clocks untouched.",
-      "The five updated Ethereum deployments briefly pause in reactivation-pending until their first closed hour under the new fingerprint completes, and bounded eight-day retained repair reclassifies recent closed hours; older pre-cutover hours remain scan-incomplete until they age out."
+      "The five updated Ethereum deployments briefly pause in reactivation-pending until their first closed hour under the new fingerprint completes, and bounded eight-day retained repair reclassifies recent closed hours. All history older than that eight-day repair loses scan proof under the new fingerprint, so 30-day and 90-day net flows for the affected Ethereum coins (USDC, USDG, PYUSD, BUIDL/BUIDL-I) stay unavailable until new-fingerprint coverage spans those windows (~3 weeks and ~12 weeks after a full 8-day repair)."
     ],
     "commits": [],
     "reconstructed": false

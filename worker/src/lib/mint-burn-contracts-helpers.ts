@@ -236,20 +236,16 @@ export function securitizeWormholeBridgeDetection(
   };
 }
 
-// Verified Circle Gateway CREATE2 deployments (Sourcify exact_match on Ethereum, Optimism, Avalanche, Polygon).
-const CIRCLE_GATEWAY_STANDARD_DEPLOYMENT = {
-  gatewayMinterAddress: "0x2222222d7164433c4c09b0b0d809a9b52c04c205",
-  gatewayWalletAddress: "0x77777777dcc4d5a8b6e418fd04d8997ef11000ee",
-} as const;
-
+// Verified Ethereum Circle Gateway deployment (Sourcify exact_match + real receipts);
+// add other chains only when wired with verified receipts.
 const CIRCLE_GATEWAY_DEPLOYMENTS_BY_CHAIN: Readonly<Record<string, {
   readonly gatewayMinterAddress: string;
   readonly gatewayWalletAddress: string;
 }>> = {
-  ethereum: CIRCLE_GATEWAY_STANDARD_DEPLOYMENT,
-  avalanche: CIRCLE_GATEWAY_STANDARD_DEPLOYMENT,
-  optimism: CIRCLE_GATEWAY_STANDARD_DEPLOYMENT,
-  polygon: CIRCLE_GATEWAY_STANDARD_DEPLOYMENT,
+  ethereum: {
+    gatewayMinterAddress: "0x2222222d7164433c4c09b0b0d809a9b52c04c205",
+    gatewayWalletAddress: "0x77777777dcc4d5a8b6e418fd04d8997ef11000ee",
+  },
 };
 
 export function circleGatewayBridgeDetection(
