@@ -231,6 +231,8 @@ export async function processFetchedBlacklistRows(
         [priceAssetId],
         undefined,
         Math.min(...newRows.map((row) => row.timestamp)),
+        undefined,
+        { signal: options.signal, deadlineMs: options.runBudget.deadlineMs },
       )
     : undefined;
 

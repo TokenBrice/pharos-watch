@@ -496,49 +496,46 @@ describe("blacklist historical event-time USD valuation", () => {
     expect(await readUsd()).toBeCloseTo(25_100, 6);
   });
 
-  it("retries loadEventTimePriceContextBatch across D1 10-second resource windows and honors abort", async () => {
+  it("retries loadEventTimePriceContextBatch across D1 windows only with a deadline and aborts during sleep", async () => {
     const { db } = sqliteFixtures.open();
-    const now = Math.floor(Date.now() / 1000);
-    const day = Math.floor(now / DAY) * DAY;
-    await db.prepare("INSERT INTO supply_history (stablecoin_id,snapshot_date,circulating_usd,price,price_observed_at) VALUES ('xaut-tether',?,1000000,2610,?)").bind(day, now - 600).run();
+    const now = Math.floor(Date.now() / 1000), day = Math.floor(now / DAY) * DAY;
+    await db.prepare("INSERT INTO supply_history (stablecoin_id,snapshot_date,circulating_usd,price,price_observed_at) VALUES ('xaut-tether',?,1e6,2610,?)").bind(day, now - 600).run();
     await db.prepare("INSERT INTO price_cache (asset_id,price,updated_at,observed_at,observed_at_mode,source) VALUES ('xaut-tether',2615,?,?,'upstream','coingecko')").bind(now, now - 60).run();
-
-    const overload = new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.");
-    let historyCalls = 0;
-    let cacheCalls = 0;
-    const flakyDb = {
-      ...db,
-      prepare(sql: string) {
-        const stmt = db.prepare(sql);
-        const origBind = stmt.bind.bind(stmt);
-        stmt.bind = (...args: unknown[]) => {
-          const bound = origBind(...args);
-          const origAll = bound.all.bind(bound);
-          bound.all = async () => {
-            if (sql.includes("FROM supply_history") && ++historyCalls === 1) throw overload;
-            if (sql.includes("FROM price_cache") && ++cacheCalls === 1) throw overload;
-            return origAll();
-          };
-          return bound;
+    const err = new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.");
+    let fh = 0, fc = 0, hc = 0, cc = 0;
+    const flakyDb = { ...db, prepare(sql: string) {
+      const s = db.prepare(sql), ob = s.bind.bind(s);
+      s.bind = (...a: unknown[]) => {
+        const b = ob(...a), oa = b.all.bind(b);
+        b.all = async () => {
+          if (sql.includes("FROM supply_history")) { hc++; if (fh-- > 0) throw err; }
+          if (sql.includes("FROM price_cache")) { cc++; if (fc-- > 0) throw err; }
+          return oa();
         };
-        return stmt;
-      },
-    } as unknown as D1Database;
-
+        return b;
+      };
+      return s;
+    } } as unknown as D1Database;
     vi.useFakeTimers();
     try {
-      const pending = loadEventTimePriceContextBatch(flakyDb, ["xaut-tether"], undefined, now, now, { deadlineMs: Date.now() + 60_000 });
-      await vi.advanceTimersByTimeAsync(25_000);
-      const ctx = await pending;
-      expect(historyCalls).toBe(2);
-      expect(cacheCalls).toBe(2);
-      expect(resolveEventTimePrice("xaut-tether", now, ctx)?.price).toBe(2615);
-
+      fh = 1; fc = 1;
+      const p1 = loadEventTimePriceContextBatch(flakyDb, ["xaut-tether"], undefined, now, now, { deadlineMs: Date.now() + 60_000 });
+      await vi.advanceTimersByTimeAsync(5_000); expect([hc, cc]).toEqual([1, 0]);
+      await vi.advanceTimersByTimeAsync(6_500); expect([hc, cc]).toEqual([2, 1]);
+      await vi.advanceTimersByTimeAsync(5_000); expect(cc).toBe(1);
+      await vi.advanceTimersByTimeAsync(6_500);
+      expect(resolveEventTimePrice("xaut-tether", now, await p1)?.price).toBe(2615);
+      expect([hc, cc]).toEqual([2, 2]);
+      hc = 0; cc = 0; fh = 1; fc = 1;
+      const p2 = loadEventTimePriceContextBatch(flakyDb, ["xaut-tether"], undefined, now, now);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(resolveEventTimePrice("xaut-tether", now, await p2)?.price).toBe(2615);
+      expect([hc, cc]).toEqual([2, 2]);
+      hc = 0; fh = 2;
       const ac = new AbortController();
-      ac.abort(new Error("caller-aborted"));
-      await expect(loadEventTimePriceContextBatch(flakyDb, ["xaut-tether"], undefined, now, now, { signal: ac.signal })).rejects.toThrow("caller-aborted");
-    } finally {
-      vi.useRealTimers();
-    }
+      const rej = expect(loadEventTimePriceContextBatch(flakyDb, ["xaut-tether"], undefined, now, now, { signal: ac.signal, deadlineMs: Date.now() + 60_000 })).rejects.toThrow("caller-aborted");
+      await vi.advanceTimersByTimeAsync(1_000); expect(hc).toBe(1);
+      ac.abort(new Error("caller-aborted")); await rej; expect(hc).toBe(1);
+    } finally { vi.useRealTimers(); }
   });
 });

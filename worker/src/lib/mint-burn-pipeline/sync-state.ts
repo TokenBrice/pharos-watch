@@ -1,5 +1,5 @@
 import { mintBurnConfigKey } from "../mint-burn-contract-identity";
-import { runWithOverloadRetry } from "../d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry } from "../d1-overload-retry";
 import { batchExecute, buildInClause } from "../db";
 import type { MintBurnContractConfig } from "../mint-burn-contracts";
 import type { MintBurnSyncStateMode } from "./types";
@@ -27,8 +27,8 @@ export async function ensureMintBurnSyncStateRows(
   );
   await batchExecute(db, initStateStmts, {
     signal: options?.signal,
-    waitOutResourceWindow: true,
-    ...(options?.deadlineMs != null ? { windowWaitLimitMs: options.deadlineMs } : {}),
+    ...boundedWindowWait(options?.deadlineMs),
+    ...(options?.deadlineMs != null ? { deadlineMs: options.deadlineMs } : {}),
   });
 }
 
@@ -67,10 +67,8 @@ export async function readMintBurnSyncStateBatch(
       options?.signal,
       {
         allowDocumentedResetErrors: true,
-        waitOutResourceWindow: true,
-        ...(options?.deadlineMs != null
-          ? { deadlineMs: options.deadlineMs, windowWaitLimitMs: options.deadlineMs }
-          : {}),
+        ...boundedWindowWait(options?.deadlineMs),
+        ...(options?.deadlineMs != null ? { deadlineMs: options.deadlineMs } : {}),
       },
     );
 

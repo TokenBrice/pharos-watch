@@ -1,7 +1,7 @@
 import { buildInClause } from "./db";
 import { chunkArray } from "./collections";
 import { D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "./d1-primitives";
-import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
+import { boundedWindowWait, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 import { buildPriceValidationContext, validatePriceCandidate } from "./price-validation";
 import { isObservedPrice, isReplaySafePriceSource } from "@shared/lib/pricing-source-policy";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
@@ -232,10 +232,8 @@ export interface EventTimePriceLoadOptions {
 function buildEventTimePriceRetryOptions(options?: EventTimePriceLoadOptions): OverloadRetryOptions {
   return {
     allowDocumentedResetErrors: true,
-    waitOutResourceWindow: true,
-    ...(options?.deadlineMs != null
-      ? { deadlineMs: options.deadlineMs, windowWaitLimitMs: options.deadlineMs }
-      : {}),
+    ...boundedWindowWait(options?.deadlineMs),
+    ...(options?.deadlineMs != null ? { deadlineMs: options.deadlineMs } : {}),
   };
 }
 

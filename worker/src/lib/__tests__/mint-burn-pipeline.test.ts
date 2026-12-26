@@ -61,6 +61,7 @@ import {
   updateEventClassifications,
 } from "../mint-burn-pipeline/persistence";
 import {
+  ensureMintBurnSyncStateRows,
   readMintBurnSyncStateBatch,
   upsertMintBurnSyncState,
 } from "../mint-burn-pipeline/sync-state";
@@ -761,6 +762,31 @@ describe("mint-burn shared pipeline modules", () => {
     expect(results.size).toBe(101);
     expect(results.get(key)).toBe(22_345_678);
     expect(results.get(mintBurnConfigKey(configs[100]))).toBe(configs[100].startBlock - 1);
+  });
+
+  it("gates sync-state window waits on deadlineMs and rejects expired init deadlines", async () => {
+    const { sqlite } = fixtures.open();
+    const cfg = makeMintBurnConfig({ asset: { stablecoinId: "usdt-tether", startBlock: 100 } });
+    const key = mintBurnConfigKey(cfg);
+    sqlite.prepare("INSERT INTO mint_burn_sync_state VALUES (?, ?)").run(key, 555);
+    const err = new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.");
+    let fail = 0, reads = 0;
+    const db = createSqliteD1(sqlite, { onAll() { reads++; if (fail-- > 0) throw err; } });
+    const batchSpy = vi.spyOn(db, "batch");
+    vi.useFakeTimers();
+    try {
+      fail = 1;
+      const p1 = readMintBurnSyncStateBatch(db, [cfg]);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect((await p1).get(key)).toBe(555); expect(reads).toBe(2);
+      reads = 0; fail = 1;
+      const p2 = readMintBurnSyncStateBatch(db, [cfg], { deadlineMs: Date.now() + 30_000 });
+      await vi.advanceTimersByTimeAsync(5_000); expect(reads).toBe(1);
+      await vi.advanceTimersByTimeAsync(6_500);
+      expect((await p2).get(key)).toBe(555); expect(reads).toBe(2);
+      await expect(ensureMintBurnSyncStateRows(db, [cfg], { deadlineMs: Date.now() })).rejects.toThrow("D1 deadline expired");
+      expect(batchSpy).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
   });
 });
 

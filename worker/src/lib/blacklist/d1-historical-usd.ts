@@ -135,7 +135,8 @@ async function valueHistoricalUsdPage(
   // Candidates arrive newest first. Bounding both ends keeps each page to its own days of price history,
   // so older pages do not reread every newer snapshot.
   const priceContext = await loadEventTimePriceContextBatch(
-    db, [...assetIds], undefined, rows[rows.length - 1]!.timestamp, rows[0]!.timestamp);
+    db, [...assetIds], undefined, rows[rows.length - 1]!.timestamp, rows[0]!.timestamp,
+    { signal, deadlineMs: runBudget.deadlineMs });
   throwIfAborted(signal);
 
   const statements: D1PreparedStatement[] = [];
