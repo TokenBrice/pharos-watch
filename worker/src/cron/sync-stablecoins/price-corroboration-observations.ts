@@ -17,7 +17,7 @@ export const DEX_REFRESH_CACHE_KEY = "price:dex-refresh:v1";
 // Bound the handoff across hourly replacement; source TTLs remain independent.
 const STAGING_MAX_AGE_SEC = (60 + 15) * 60;
 /** Lead time from the :09/:24/:39/:54 staging slot to the next :15/:30/:45/:00 publication. */
-const STAGING_TO_NEXT_PUBLICATION_SEC =
+export const STAGING_TO_NEXT_PUBLICATION_SEC =
   CRON_SCHEDULE_CADENCES.quarterHourly.intervalSec -
   (CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.offsetSec % CRON_SCHEDULE_CADENCES.quarterHourly.intervalSec);
 const ObservationsSchema = z.array(z.object({
@@ -37,7 +37,7 @@ export type PriceCorroborationObservation = z.infer<typeof ObservationsSchema>[n
 
 // Comparison evidence has no fallback source or local-fetch representation.
 export const JUPITER_MIN_LIQUIDITY_USD = 50_000;
-export const JUPITER_MAX_CHECKS = 25;
+export const JUPITER_MAX_IDS_PER_REQUEST = 50;
 const JupiterCheckSchema = z.strictObject({
   id: z.string().min(1),
   mint: z.string().min(1),
@@ -80,7 +80,7 @@ function readJupiterChecks(raw: unknown, slot: number, nowSec: number, summary: 
     summary.jupiterChecksStatus = "outside-handoff";
     return;
   }
-  if (!Array.isArray(raw) || raw.length > JUPITER_MAX_CHECKS) {
+  if (!Array.isArray(raw) || raw.length > JUPITER_MAX_IDS_PER_REQUEST) {
     summary.jupiterChecksStatus = "invalid";
     return;
   }

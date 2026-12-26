@@ -121,8 +121,8 @@ describe("short-lived fallback refresh", () => {
     expect(result.jupiterRefresh).toMatchObject({ failedPasses: [], timedOut: false, checks: { eligible: 15,
       ...(stall ? { admitted: 0, reasons: { deadline: expect.any(Number) } } :
         { admitted: 12, rejected: 2, unknown: 1, reasons: { "rpc-cap": 1 } }) } });
-    expect(result.jupiterChecks?.find(row => row.id === ids[0])).toEqual(stall ? undefined :
-      { id: ids[0], mint: mint(ids[0]), price: .998, blockId: 5001, observedAt: slot - 20, liquidityUsd: 50000 });
+    expect(result.jupiterChecks?.[0]).toEqual(stall ? undefined :
+      { id: ids[14], mint: mint(ids[14]), price: .998, blockId: 5015, observedAt: slot - 20, liquidityUsd: 50000 });
   });
 
   it("preserves transport failures and continues the independent serial pass", async () => {

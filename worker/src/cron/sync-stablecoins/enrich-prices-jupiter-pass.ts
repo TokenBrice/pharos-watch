@@ -28,7 +28,7 @@ import {
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { readRecord } from "@shared/lib/type-guards";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
-import { JUPITER_MAX_CHECKS, JUPITER_MIN_LIQUIDITY_USD, type JupiterPriceCheck } from "./price-corroboration-observations";
+import { JUPITER_MAX_IDS_PER_REQUEST, JUPITER_MIN_LIQUIDITY_USD, type JupiterPriceCheck } from "./price-corroboration-observations";
 import {
   collectMissingPriceCandidates,
   type EnrichPassResult,
@@ -38,7 +38,6 @@ import {
 } from "./enrich-prices-pass-common";
 
 const JUPITER_PRICE_API = "https://api.jup.ag/price/v3";
-const JUPITER_MAX_IDS_PER_REQUEST = 50;
 const JUPITER_REQUEST_TIMEOUT_MS = 5_000;
 // Leave margin for bookkeeping and returning partial results inside the 25 s refresh envelope.
 const JUPITER_READ_BUDGET_MS = 20_000;
@@ -76,6 +75,7 @@ interface JupiterCandidate {
 
 export interface JupiterCheckBatch {
   ordinal: number;
+  minObservedAt: number;
   targets: { asset: PeggedAsset; mint: string; decimals: number }[];
   rows: JupiterPriceCheck[];
   summary: {
@@ -98,7 +98,7 @@ function selectChecks(checks: JupiterCheckBatch | undefined, reserved: number) {
   const { targets, ordinal, summary } = checks;
   const batches = Math.max(1, Math.ceil(reserved / JUPITER_MAX_IDS_PER_REQUEST));
   const spare = batches * JUPITER_MAX_IDS_PER_REQUEST - reserved;
-  summary.selected = Math.min(targets.length, spare, JUPITER_MAX_CHECKS);
+  summary.selected = Math.min(targets.length, spare);
   const deferred = targets.length - summary.selected;
   if (deferred) countCheckReason(checks, "capacity", deferred);
   const start = ordinal * Math.min(summary.selected, MAX_CHECK_BLOCK_READS);
@@ -195,10 +195,14 @@ export async function runJupiterPass(
       }
 
       successfulCalls += 1;
+      // Recovery keeps its order. Spend scarce extra block-time reads on
+      // observations most likely to survive the next publication.
+      batch.sort((a, b) => a.mode !== "check" || b.mode !== "check" ? 0 :
+        (data[b.mint]?.blockId ?? 0) - (data[a.mint]?.blockId ?? 0));
       for (const entry of batch) {
         if (entry.mode === "check") {
-          if (Date.now() >= deadlineMs) break;
           onlyChecksRemain = true;
+          if (Date.now() >= deadlineMs) break;
         }
         const check = entry.mode === "check" ? checks : undefined;
         const decline = (reason: string, rejected = false) => {
@@ -268,6 +272,10 @@ export async function runJupiterPass(
 
         if (entry.mode === "check") {
           if (!check || liquidity == null || freshness.observedAt == null) continue;
+          if (freshness.observedAt < check.minObservedAt) {
+            decline("expired-at-handoff", true);
+            continue;
+          }
           check.rows.push({ id: entry.asset.id, mint: entry.mint, price: usdPrice,
             blockId, observedAt: freshness.observedAt, liquidityUsd: liquidity });
           check.summary.admitted++;

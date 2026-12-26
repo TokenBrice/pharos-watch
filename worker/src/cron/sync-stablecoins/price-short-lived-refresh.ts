@@ -6,12 +6,13 @@ import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { hasPublishableCurrentPrice } from "../../lib/price-publication-state";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
+import { getDexCoLegBudgetSec } from "../../lib/primary-price-collector";
 import { runDlContractPasses } from "./enrich-prices-defillama-pass";
 import { runJupiterPass, type JupiterCheckBatch } from "./enrich-prices-jupiter-pass";
 import { SOLANA_MINT_BY_ID, type EnrichPassResult } from "./enrich-prices-pass-common";
 import type { PeggedAsset } from "./enrich-prices-shared";
 import { applyTrackedAssetOverrides } from "./phase-helpers";
-import { jupiterCheckDeployment, type JupiterPriceCheck, type PriceCorroborationObservation } from "./price-corroboration-observations";
+import { jupiterCheckDeployment, STAGING_TO_NEXT_PUBLICATION_SEC, type JupiterPriceCheck, type PriceCorroborationObservation } from "./price-corroboration-observations";
 import { canRecoverUndatedListPrice, clearPriceMetadata } from "./shared";
 
 // Each existing fallback pass is serial and gets a bounded slot envelope.
@@ -45,7 +46,8 @@ function planJupiterChecks(assets: PeggedAsset[], slot: number, gaps?: ReadonlyS
   const eligible = targets.length;
   const ordinal = Math.floor(slot / CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.intervalSec);
   applyTrackedAssetOverrides(targets.map(target => target.asset));
-  return { ordinal, targets, rows: [], summary: { eligible, selected: 0, admitted: 0, rejected: 0, unknown: eligible, reasons: {} } };
+  const minObservedAt = slot + STAGING_TO_NEXT_PUBLICATION_SEC - getDexCoLegBudgetSec([{ source: "coingecko" }]);
+  return { ordinal, minObservedAt, targets, rows: [], summary: { eligible, selected: 0, admitted: 0, rejected: 0, unknown: eligible, reasons: {} } };
 }
 
 function isShortLivedLaneActiveForAsset(
