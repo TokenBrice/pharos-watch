@@ -3,6 +3,7 @@ import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { SOLANA_MINT_BY_ID as mints } from "../enrich-prices-pass-common";
 import * as dlPass from "../enrich-prices-defillama-pass";
 import * as jupPass from "../enrich-prices-jupiter-pass";
+import * as providers from "../../../lib/pricing-provider-lifecycle";
 import * as exclusions from "../../../lib/defillama-contract-quote-exclusions";
 import { runShortLivedPriceRefresh as refresh } from "../price-short-lived-refresh";
 import { resolveStablecoinPriceGapReviews } from "../../../lib/stablecoin-publication-coverage";
@@ -140,6 +141,26 @@ describe("short-lived fallback refresh", () => {
     expect(rows?.[0]).toEqual(admitted ?
       { id: ids[14], mint: mint(ids[14]), price: .998, blockId: 5015, observedAt: slot - 20, liquidityUsd: 50000 } : undefined);
     if (reserved === 35) expect(rows?.at(-1)).toMatchObject({ blockId: 5005, observedAt: slot - 360 });
+  });
+
+  it("isolates optional failure and keeps the recovery timeout visible", async () => {
+    vi.useFakeTimers({ now: now * 1000 });
+    const input = { assets: [asset({ ...single("usdc-circle"), priceObservedAtMode: "upstream" })],
+      syncStartSec: now, jupiterApiKey: "key" };
+    vi.spyOn(providers, "isProviderCircuitAllowed").mockResolvedValueOnce(false);
+    const fetch = mockFetch([{ match: "api.jup.ag", respond: () => new Response("{") }]);
+    for (const reason of ["circuit-open", "provider"]) {
+      expect((await refresh(input)).jupiterRefresh.checks?.reasons).toEqual({ [reason]: 1 });
+    }
+    expect(fetch).toHaveBeenCalledOnce();
+    const { jupiter } = mockPasses();
+    jupiter.mockRejectedValueOnce(new Error("offline"));
+    expect((await refresh(input)).jupiterRefresh.checks?.reasons).toEqual({ "read-error": 1 });
+    jupiter.mockImplementationOnce((_a, _fx, _db, signal) => new Promise((_resolve, reject) =>
+      signal!.addEventListener("abort", () => reject(signal!.reason))));
+    const pending = refresh({ assets: [absent(xo)] });
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect((await pending).jupiterRefresh).toMatchObject({ timedOut: true, failedPasses: ["jupiter-timeout"] });
   });
 
   it("continues after a contract failure", async () => {

@@ -369,10 +369,12 @@ describe("DEX refresh continuity", () => {
     expect(await publish()).toMatchObject({ singleSourceChecks: {
       jupiterObservations: 1, checkedAssets: 0, rejects: { "expired-at-check": 1 } } });
     expectUnchecked(coin);
-    for (const jupiterChecks of [null, [check, check], [{ ...check, mint: "wrong" }], [{ ...check, liquidityUsd: 1 }],
+    for (const jupiterChecks of [[], null, [check, check], [{ ...check, mint: "wrong" }], [{ ...check, liquidityUsd: 1 }],
       [{ ...check, observedAt: now + 361 }], [{ ...check, observedAt: now - 1800 }]]) {
-      await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, JSON.stringify({ ...state, jupiterChecks }), now);
+      await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, JSON.stringify({ jupiterChecks,
+        observations: [...observations, { ...observations[0], observedAt: at + 1 }] }), now);
       const loaded = await loadAt(360);
+      expect(loaded.summary.discarded.futureTime).toBe(1);
       expect(loaded.jupiterChecks?.size).toBeFalsy();
       expect(loaded.byId.size).toBe(2);
     }
