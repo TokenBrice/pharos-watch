@@ -446,6 +446,49 @@ describe("browser session gate", () => {
     await advance(3000);
     await expect(Promise.all([ok1, ok2])).resolves.toEqual([{ ok: true }, { ok: true }]);
     expect(calls(spy2)).toBe(2);
+
+    // 3. 503 edge error during probe must NOT latch probePassed; next read probes and latches on hinted 401.
+    spy.mockClear();
+    const s3 = await setup();
+    s3.reg((sig) => new Promise((_res, rej) => { sig.addEventListener("abort", () => rej(sig.reason), { once: true }); }));
+    const spy3 = spyFetch()
+      .mockResolvedValueOnce(new Response("down", { status: 503 }))
+      .mockResolvedValueOnce(required());
+    const fail503 = expect(s3.fetchCoins()).rejects.toMatchObject({ status: 503 });
+    await advance(3000);
+    await fail503;
+    const fail401 = expect(s3.fetchCoins()).rejects.toBeInstanceOf(s3.api.SiteSessionRequiredError);
+    await advance(3000);
+    await fail401;
+    await expect(s3.fetchCoins()).rejects.toBeInstanceOf(s3.api.SiteSessionRequiredError);
+    expect(calls(spy3)).toBe(2);
+
+    // 4. Fresh Turnstile session landing while probe is in flight supersedes late probe 401 and wakes waiters.
+    spy.mockClear();
+    const s4 = await setup();
+    const probeGate = Promise.withResolvers<Response>();
+    const tokenGate = Promise.withResolvers<string>();
+    s4.reg(() => tokenGate.promise);
+    const spy4 = spyFetch().mockImplementation(async (u) => {
+      if (u === SESS_URL) return sessionRes();
+      if (calls(spy4) === 1) return probeGate.promise;
+      return okJson();
+    });
+    const leader = s4.fetchCoins();
+    await advance(3000);
+    // Staggered reader joins in-flight probe without a second 3s wait; cancelling another queued reader honors abort.
+    const waiter = s4.fetchCoins();
+    const cancelCtl = new AbortController();
+    const cancelled = expect(s4.fetchCoins({ signal: cancelCtl.signal })).rejects.toMatchObject({ name: "AbortError" });
+    cancelCtl.abort();
+    await cancelled;
+    // Session completes BEFORE the old probe's 401 arrives.
+    tokenGate.resolve("fresh-token");
+    await Promise.resolve();
+    await Promise.resolve();
+    probeGate.resolve(required());
+    await expect(Promise.all([leader, waiter])).resolves.toEqual([{ ok: true }, { ok: true }]);
+    expect(s4.valid()).toBe(true);
   });
 
   it("recovers a read refused by an enforced probe once a late session arrives", async () => {

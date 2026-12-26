@@ -8,6 +8,7 @@ type SiteSessionGate = Pick<typeof import("./site-session-client"),
   | "hasValidSiteSession"
   | "invalidateSiteSession"
   | "isSiteSessionEnforced"
+  | "isSiteSessionProbeInFlight"
   | "waitForSiteSession">;
 let gate: SiteSessionGate | null = null;
 

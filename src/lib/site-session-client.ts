@@ -15,6 +15,8 @@ let challenge: Challenge | null = null;
 let rejected = false;
 let enforced = false;
 let probePassed = false;
+let sessionEpoch = 0;
+let activeProbeEpoch = -1;
 let probeWaiter: Promise<boolean> | null = null;
 let releaseProbe: ((wasEnforced: boolean) => void) | null = null;
 let recoverQueries: (() => void) | null = null;
@@ -40,6 +42,10 @@ export function isSiteSessionEnforced(): boolean {
 
 export function hasSiteSessionProbePassed(): boolean {
   return probePassed;
+}
+
+export function isSiteSessionProbeInFlight(): boolean {
+  return probeWaiter !== null;
 }
 
 export function registerSiteSessionRecovery(recover: () => void): () => void {
@@ -111,9 +117,17 @@ export function ensureSession(renew = false): Promise<void> {
         await response.arrayBuffer();
         controller.signal.throwIfAborted();
         if (response.status !== 204 || !Number.isSafeInteger(expires) || expires <= 0) throw new Error("Browser session refused");
+        sessionEpoch++;
         expiry = Math.floor(Date.now() / 1000) + SITE_SESSION_BROWSER_TTL_SEC;
         enforced = false;
         try { window.localStorage.setItem(SITE_SESSION_EXPIRY_KEY, String(expiry)); } catch { /* Storage is optional. */ }
+        if (releaseProbe) {
+          const done = releaseProbe;
+          probeWaiter = null;
+          releaseProbe = null;
+          activeProbeEpoch = -1;
+          done(false);
+        }
         performance.mark?.("pharos-session-ready");
         publish("ready");
         if (rejected) { rejected = false; recoverQueries?.(); }
@@ -145,16 +159,21 @@ export async function waitForSiteSession(signal?: AbortSignal | null): Promise<v
   signal?.throwIfAborted();
 }
 
+export type SiteSessionReadClaim =
+  | { mode: "proceed" }
+  | { mode: "enforced" }
+  | { mode: "probe"; epoch: number };
+
 /**
  * Coalesces at most one live probe when no local expiry exists, so cookie-only
  * sessions and runtime `observe` rollbacks keep working while enforced missing
  * sessions latch refusal after a single hinted 401.
  */
-export async function claimSiteSessionRead(signal?: AbortSignal | null): Promise<"proceed" | "probe" | "enforced"> {
+export async function claimSiteSessionRead(signal?: AbortSignal | null): Promise<SiteSessionReadClaim> {
   while (true) {
     signal?.throwIfAborted();
-    if (hasValidSiteSession() || probePassed) return "proceed";
-    if (enforced) return "enforced";
+    if (hasValidSiteSession() || probePassed) return { mode: "proceed" };
+    if (enforced) return { mode: "enforced" };
     if (probeWaiter) {
       const waiter = probeWaiter;
       await new Promise<void>((resolve, reject) => {
@@ -165,23 +184,31 @@ export async function claimSiteSessionRead(signal?: AbortSignal | null): Promise
       });
       continue;
     }
+    const epoch = sessionEpoch;
+    activeProbeEpoch = epoch;
     probeWaiter = new Promise<boolean>((resolve) => { releaseProbe = resolve; });
-    return "probe";
+    return { mode: "probe", epoch };
   }
 }
 
-export function finishSiteSessionProbe(outcome: "ok" | "enforced" | "aborted"): void {
-  if (outcome === "ok") {
-    probePassed = true;
-    enforced = false;
-  } else if (outcome === "enforced") {
-    enforced = true;
-    invalidateSiteSession();
+export function finishSiteSessionProbe(outcome: "ok" | "enforced" | "aborted", epoch = activeProbeEpoch): void {
+  const current = epoch === sessionEpoch && !hasValidSiteSession();
+  if (current) {
+    if (outcome === "ok") {
+      probePassed = true;
+      enforced = false;
+    } else if (outcome === "enforced") {
+      enforced = true;
+      invalidateSiteSession();
+    }
   }
-  const done = releaseProbe;
-  probeWaiter = null;
-  releaseProbe = null;
-  done?.(outcome === "enforced");
+  if (epoch === activeProbeEpoch) {
+    const done = releaseProbe;
+    probeWaiter = null;
+    releaseProbe = null;
+    activeProbeEpoch = -1;
+    done?.(current && outcome === "enforced");
+  }
 }
 
 export function renewSiteSessionIfNeeded(): void {
@@ -198,5 +225,6 @@ setSiteSessionGate({
   hasValidSiteSession,
   invalidateSiteSession,
   isSiteSessionEnforced,
+  isSiteSessionProbeInFlight,
   waitForSiteSession,
 });

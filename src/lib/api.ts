@@ -117,14 +117,15 @@ export async function apiRequest<T>(
       hasValidSiteSession,
       invalidateSiteSession,
       isSiteSessionEnforced,
+      isSiteSessionProbeInFlight,
       waitForSiteSession,
     } = getSiteSessionGate() ?? await import("@/lib/site-session-client");
     const signal = options?.signal ?? requestInit?.signal;
-    if (!hasValidSiteSession() && !hasSiteSessionProbePassed() && !isSiteSessionEnforced()) {
+    if (!hasValidSiteSession() && !hasSiteSessionProbePassed() && !isSiteSessionEnforced() && !isSiteSessionProbeInFlight()) {
       await waitForSiteSession(signal);
     }
-    const mode = await claimSiteSessionRead(signal);
-    if (mode === "enforced") throw new SiteSessionRequiredError(path, 401, null);
+    const claim = await claimSiteSessionRead(signal);
+    if (claim.mode === "enforced") throw new SiteSessionRequiredError(path, 401, null);
     const requestOptions = {
       init: requestInit, signal: options?.signal, timeoutMs: options?.timeoutMs,
       signalPolicy: "explicit-over-init" as const, errorMode: "passthrough" as const,
@@ -133,9 +134,9 @@ export async function apiRequest<T>(
     };
     let probeSettled = false;
     const settleProbe = (outcome: "ok" | "enforced" | "aborted") => {
-      if (mode !== "probe" || probeSettled) return;
+      if (claim.mode !== "probe" || probeSettled) return;
       probeSettled = true;
-      finishSiteSessionProbe(outcome);
+      finishSiteSessionProbe(outcome, claim.epoch);
     };
     let first: { data: { retry: true } | { retry: false; data: T } };
     try {
@@ -144,7 +145,7 @@ export async function apiRequest<T>(
           await response.body?.cancel();
           return { retry: true as const };
         }
-        settleProbe("ok");
+        settleProbe(response.ok ? "ok" : "aborted");
         return { retry: false as const, data: await handleResponse(response) };
       });
     } catch (error) {
@@ -152,13 +153,19 @@ export async function apiRequest<T>(
       throw error;
     }
     if (!first.data.retry) return first.data.data;
-    if (mode === "probe") {
-      settleProbe("enforced");
-      throw new SiteSessionRequiredError(path, 401, null);
+    if (claim.mode === "probe") {
+      if (!hasValidSiteSession()) {
+        settleProbe("enforced");
+        throw new SiteSessionRequiredError(path, 401, null);
+      }
+      // A fresh session landed while the cold probe was in flight: wake waiters without
+      // invalidating the new session and retry this request once.
+      settleProbe("aborted");
+    } else {
+      invalidateSiteSession();
+      await waitForSiteSession(signal);
+      if (!hasValidSiteSession()) throw new SiteSessionRequiredError(path, 401, null);
     }
-    invalidateSiteSession();
-    await waitForSiteSession(signal);
-    if (!hasValidSiteSession()) throw new SiteSessionRequiredError(path, 401, null);
     return (await requestResponse(url, requestOptions, async (response) => {
       if (sessionRequired(response.status, response.headers)) {
         invalidateSiteSession();

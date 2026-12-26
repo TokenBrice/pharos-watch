@@ -162,15 +162,31 @@ describe("stablecoin detail sitemap dates", () => {
       "diff --git a/shared/data/stablecoins/domains/compliance/usdc-circle.json b/shared/data/stablecoins/domains/compliance/usdc-circle.json",
       "--- a/shared/data/stablecoins/domains/compliance/usdc-circle.json",
       "+++ b/shared/data/stablecoins/domains/compliance/usdc-circle.json",
+      "@@ -10,1 +10,2 @@",
       "-    ]",
       "+    ],",
       '+    "reviewedAt": "2026-12-25"',
       "diff --git a/shared/data/stablecoins/coins/usdp-parallel.json b/shared/data/stablecoins/coins/usdp-parallel.json",
       "--- a/shared/data/stablecoins/coins/usdp-parallel.json",
       "+++ b/shared/data/stablecoins/coins/usdp-parallel.json",
+      "@@ -20,0 +21,1 @@",
       '+    "fallbackRpcUrl": "https://rpc.example.invalid"',
+      "diff --git a/shared/data/stablecoins/coins/swap-same-hunk.json b/shared/data/stablecoins/coins/swap-same-hunk.json",
+      "@@ -10,2 +10,2 @@",
+      '-    "address": "0xAAA",',
+      '-    "address": "0xBBB"',
+      '+    "address": "0xBBB",',
+      '+    "address": "0xAAA"',
+      "diff --git a/shared/data/stablecoins/coins/swap-two-hunks.json b/shared/data/stablecoins/coins/swap-two-hunks.json",
+      "@@ -10,1 +10,1 @@",
+      '-    "address": "0xAAA"',
+      '+    "address": "0xBBB"',
+      "@@ -30,1 +30,1 @@",
+      '-    "address": "0xBBB"',
+      '+    "address": "0xAAA"',
       `${STABLECOIN_DIFF_COMMIT_MARKER}2026-12-10T10:00:00+00:00`,
       "diff --git a/shared/data/stablecoins/domains/compliance/usdc-circle.json b/shared/data/stablecoins/domains/compliance/usdc-circle.json",
+      "@@ -5,1 +5,1 @@",
       '-    "status": "unknown",',
       '+    "status": "authorized",',
     ].join("\n");
@@ -178,6 +194,8 @@ describe("stablecoin detail sitemap dates", () => {
     expect(parsed.contentDates.get("shared/data/stablecoins/domains/compliance/usdc-circle.json")).toBe("2026-12-10T10:00:00+00:00");
     expect(parsed.contentDates.has("shared/data/stablecoins/coins/usdp-parallel.json")).toBe(false);
     expect(parsed.skippedOnlyPaths.has("shared/data/stablecoins/coins/usdp-parallel.json")).toBe(true);
+    expect(parsed.contentDates.get("shared/data/stablecoins/coins/swap-same-hunk.json")).toBe("2026-12-25T16:28:54+01:00");
+    expect(parsed.contentDates.get("shared/data/stablecoins/coins/swap-two-hunks.json")).toBe("2026-12-25T16:28:54+01:00");
   });
 });
 
