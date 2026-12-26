@@ -18,7 +18,7 @@ import { SectionHeading, SectionKicker } from "./_shared/section-primitives";
 const HUB_PATH = "/learn/";
 
 const HUB_DESCRIPTION =
-  "Pharos Learn index: stablecoin mechanism explainers, depeg case studies, hypothetical failure scenarios, and regulatory research guides.";
+  "Explore stablecoin mechanisms, depeg case studies, hypothetical failure scenarios, and blog dispatches on the Pharos API and Safety Scores.";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Stablecoin Research, Mechanisms & Case Studies",
@@ -48,8 +48,9 @@ export default function LearnHubPage() {
   const mechanismCount = MECHANISM_ARCHETYPE_VALUES.length;
   const caseStudyCount = CASE_STUDY_LIST.length;
   const scenarioCount = PUBLISHED_FAILURE_SCENARIOS.length;
-  const guideCount = BLOG_POSTS.length;
-  const totalPublishedEntries = mechanismCount + caseStudyCount + scenarioCount + guideCount;
+  const dispatchCount = BLOG_POSTS.length;
+  const dispatchLabel = dispatchCount === 1 ? "dispatch" : "dispatches";
+  const totalPublishedEntries = mechanismCount + caseStudyCount + scenarioCount + dispatchCount;
 
   const tracks: readonly LearnTrack[] = [
     {
@@ -92,21 +93,21 @@ export default function LearnHubPage() {
       icon: Unlink,
     },
     {
-      key: "guides",
+      key: "blog",
       href: "/blog/",
-      kicker: "Track 04 · Research & policy",
-      title: "Research & Regulatory Guides",
+      kicker: "Track 04 · Product & methodology",
+      title: "Pharos Blog",
       description:
-        "Long-form research guides on EU MiCA and U.S. GENIUS Act compliance, yield-bearing NAV token mechanics, bridge and mint-authority risk, and Pharos methodology updates.",
-      count: guideCount,
-      countLabel: guideCount === 1 ? "article" : "articles",
-      detail: "Grounded in checked-in compliance, reserve, yield, and mint-authority records.",
-      cta: "Open research & blog",
+        "How teams use the Pharos API, what changed in the Safety Score methodology, and how Pharos funds its infrastructure.",
+      count: dispatchCount,
+      countLabel: dispatchLabel,
+      detail: "Examples include depeg alerts, vault exposure limits, and issuer scores.",
+      cta: "Browse the blog",
       icon: BookOpen,
     },
   ];
 
-  const recentGuides = BLOG_POSTS.slice(0, 4);
+  const recentDispatches = BLOG_POSTS.slice(0, 4);
 
   const collectionJsonLd = safeJsonLd(
     buildCollectionItemListJsonLd({
@@ -136,7 +137,7 @@ export default function LearnHubPage() {
       ]}
       eyebrow="Knowledge base"
       title="Pharos Learn"
-      subtitle="Reference guides for stablecoin architecture, historical depeg records, hypothetical failure paths, and regulatory frameworks, built directly on Pharos registry data."
+      subtitle="Learn how stablecoins hold their pegs, study past depegs, explore hypothetical failures, and follow updates from the Pharos team."
       titleClassName="max-w-[24ch]"
     >
       <JsonLdScript json={collectionJsonLd} />
@@ -152,7 +153,7 @@ export default function LearnHubPage() {
             <span aria-hidden="true" className="px-1.5 text-muted-foreground/50">·</span>
             <span className="pharos-numeric font-medium text-foreground">{scenarioCount}</span> scenarios
             <span aria-hidden="true" className="px-1.5 text-muted-foreground/50">·</span>
-            <span className="pharos-numeric font-medium text-foreground">{guideCount}</span> guides
+            <span className="pharos-numeric font-medium text-foreground">{dispatchCount}</span> {dispatchLabel}
           </p>
         }
         ariaLabel="Pharos Learn coverage"
@@ -165,7 +166,7 @@ export default function LearnHubPage() {
             Four ways to study stablecoin risk
           </SectionHeading>
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            Start with mechanism explainers for design fundamentals, move to case studies for settled historical outcomes, inspect failure scenarios for forward-looking stress paths, or read the research archive for regulatory and structural deep dives.
+            Start with a mechanism explainer, compare a past depeg with a hypothetical scenario, or see how teams use Pharos data to manage risk.
           </p>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
@@ -209,25 +210,25 @@ export default function LearnHubPage() {
         </div>
       </section>
 
-      {recentGuides.length > 0 ? (
-        <section aria-labelledby="learn-recent-guides-heading" className="space-y-5 border-t border-border/60 pt-8">
+      {recentDispatches.length > 0 ? (
+        <section aria-labelledby="learn-recent-dispatches-heading" className="space-y-5 border-t border-border/60 pt-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-2">
-              <SectionKicker>Latest from research &amp; blog</SectionKicker>
-              <SectionHeading id="learn-recent-guides-heading">
-                Recent guides and briefings
+              <SectionKicker>From the Pharos team</SectionKicker>
+              <SectionHeading id="learn-recent-dispatches-heading">
+                Recent blog dispatches
               </SectionHeading>
             </div>
             <Link
               href="/blog/"
               className="pharos-focus-ring inline-flex items-center gap-1 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              All {guideCount} posts
+              All {dispatchCount} {dispatchLabel}
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
           <ol className="grid gap-4 md:grid-cols-2">
-            {recentGuides.map((post) => (
+            {recentDispatches.map((post) => (
               <li key={post.slug}>
                 <Link
                   href={`/blog/${post.slug}/`}
@@ -245,7 +246,7 @@ export default function LearnHubPage() {
                     {post.description}
                   </p>
                   <span className="mt-auto inline-flex items-center gap-1 pt-4 text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground">
-                    Read guide
+                    Read dispatch
                     <ArrowUpRight
                       className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                       aria-hidden="true"

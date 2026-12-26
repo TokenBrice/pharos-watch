@@ -203,7 +203,7 @@ const learnLinks = [
   [
     "Pharos Learn Hub",
     absolute("/learn/"),
-    "Index of Pharos mechanism explainers, historical depeg case studies, hypothetical failure scenarios, and regulatory research guides.",
+    "Explore stablecoin mechanisms, depeg case studies, hypothetical failure scenarios, and blog dispatches on the Pharos API and Safety Scores.",
   ],
   [
     "Stablecoin Definitions",

@@ -548,8 +548,8 @@ const RECORDS: Readonly<Record<string, RecordEntry>> = {
   },
   "/learn/": {
     label: "Pharos Learn", accent: "ink", title: "Stablecoin mechanisms, history and risk",
-    dek: "Mechanism explainers, historical depeg case studies, failure scenarios and research guides.",
-    description: "Pharos Learn index: stablecoin mechanism explainers, depeg case studies, hypothetical failure scenarios and regulatory research guides.",
+    dek: "Mechanism explainers, depeg case studies, failure scenarios and blog dispatches.",
+    description: "Explore stablecoin mechanisms, depeg case studies, hypothetical failure scenarios, and blog dispatches on the Pharos API and Safety Scores.",
   },
   "/learn/mechanisms/": {
     label: "Mechanisms", accent: "ink", title: "How stablecoins work",
