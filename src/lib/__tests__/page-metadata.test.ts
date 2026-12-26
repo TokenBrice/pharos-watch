@@ -104,7 +104,7 @@ describe("active profile titles", () => {
   it("keeps the qualifier on shared tickers, mid-name repeats and strategy vaults", () => {
     expect(titleOf(testCoin({ id: TREATMENT_ID, symbol: "USDU", brand: "Acme" }))).toContain("USDU (Test Dollar)");
     const t = (id: string) => titleOf(trackedCoin(id)).split(":")[0];
-    expect(["usdu-usdu-finance", "frax-frax", "gtusdcp-gauntlet", "pusd-polaris"].map(t)).toEqual(["USDU (USDU Finance) Stablecoin Risk Profile", "FRAX (Legacy Frax Dollar) Stablecoin Risk Profile", "gtUSDCp (Gauntlet USDC Prime) Risk Profile", "USDp Stablecoin (Polaris)"]);
+    expect(["usdu-usdu-finance", "frax-frax", "gtusdcp-gauntlet", "pusd-polaris"].map(t)).toEqual(["USDU (USDU Finance) Stablecoin Risk Profile", "FRAX (Legacy Frax Dollar) Stablecoin Risk Profile", "gtUSDCp (Gauntlet USDC Prime)", "USDp Stablecoin (Polaris)"]);
   });
 
   it.each([
@@ -160,7 +160,7 @@ describe("pre-launch metadata", () => {
     expect(titleOf(trackedCoin("fiusd-sygnum"))).toBe("FIUSD (Sygnum FIUSD Liquidity Fund Token) Profile");
   });
 
-  it("appends the newest dated milestone and the target without inferring dates", () => {
+  it("leads with the target and newest dated milestone without inferring dates", () => {
     const coin = testCoin({
       status: "pre-launch",
       oneLiner: "TSTX is Acme's planned dollar stablecoin.",
@@ -168,9 +168,7 @@ describe("pre-launch metadata", () => {
       expectedLaunchDate: "2026-Q4",
     });
     expect(getLatestDatedMilestoneDate(coin)).toBe("2026-10-05");
-    expect(descriptionOf(coin)).toBe(
-      "TSTX is Acme's planned dollar stablecoin. Latest milestone: Oct 5, 2026. Target: Q4 2026.",
-    );
+    expect(descriptionOf(coin)).toMatch(/^Target launch Q4 2026\. Latest milestone on Oct 5, 2026\. TSTX/);
     expect(descriptionOf(testCoin({ status: "pre-launch", oneLiner: "TSTX is planned." }))).toBe("TSTX is planned.");
   });
 
@@ -184,32 +182,18 @@ describe("pre-launch metadata", () => {
       milestones,
     });
     expect(titleOf(launched)).toBe("TSTX Stablecoin (Test Dollar): Status & Tracking");
-    expect(descriptionOf(launched)).toBe(
-      "TSTX is Acme's dollar stablecoin. Launched Oct 5, 2026; not yet tracked. Latest milestone: Oct 5, 2026.",
-    );
+    expect(descriptionOf(launched)).toMatch(/^Launched Oct 5, 2026\. Tracking pending\. TSTX/);
+    expect(descriptionOf(launched)).not.toContain("Q3");
     expect(descriptionOf(testCoin({ status: "pre-launch", launchPhase: "launched", launchDate: "2026-10-05" })))
       .not.toContain("pre-launch");
   });
 
-  it("keeps the curated one-liner ahead of the launched caveat, which outranks any milestone, on every launched row", () => {
-    const launchedRows = TRACKED_STABLECOINS.filter(
-      (coin) => coin.status === "pre-launch" && coin.launchPhase === "launched",
-    );
-    expect(launchedRows.length).toBeGreaterThan(0);
-    for (const coin of launchedRows) {
-      const description = descriptionOf(coin);
-      // The curated one-liner is never shortened or displaced by the caveat.
-      expect(description.startsWith(coin.oneLiner!), coin.id).toBe(true);
-      expect(description.length, coin.id).toBeLessThanOrEqual(180);
-      const caveatIndex = description.indexOf("not yet tracked");
-      const milestoneIndex = description.indexOf("Latest milestone:");
-      if (caveatIndex >= 0 && milestoneIndex >= 0) {
-        expect(caveatIndex, coin.id).toBeLessThan(milestoneIndex);
-      }
-      if (caveatIndex < 0) {
-        // Dropped only because the whole one-liner plus the caveat cannot fit.
-        const caveat = coin.launchDate ? `Launched ${formatFuzzyDate(coin.launchDate)}; not yet tracked.` : "Launched; not yet tracked.";
-        expect(coin.oneLiner!.length + 1 + caveat.length, coin.id).toBeGreaterThan(180);
+  it("keeps launch dates and milestones inside the opening 140 characters", () => {
+    for (const coin of TRACKED_STABLECOINS.filter((c) => c.status === "pre-launch")) {
+      const opening = descriptionOf(coin).slice(0, 140);
+      if (coin.launchPhase === "launched") expect(opening, coin.id).toMatch(/^Launched .*Tracking pending/);
+      for (const date of [coin.launchDate ?? coin.expectedLaunchDate, getLatestDatedMilestoneDate(coin)]) {
+        if (date) expect(opening, coin.id).toContain(formatFuzzyDate(date));
       }
     }
   });
@@ -219,9 +203,7 @@ describe("inactive profile metadata", () => {
   it("titles by identity and peg and leads with the clause-trimmed one-liner", () => {
     const jpysc = trackedCoin("jpysc-sbi-startale");
     expect(titleOf(jpysc)).toBe("JPYSC (SBI): Japanese Yen Token Profile & Status");
-    expect(descriptionOf(jpysc)).toBe(
-      "JPYSC is Shinsei Trust & Banking's Ethereum-issued, closed-loop yen stablecoin for verified SBI VC Trade users. Reference record; not Safety-graded.",
-    );
+    expect(descriptionOf(jpysc)).toMatch(/closed-loop.*public Ethereum deposits and withdrawals are scheduled for January 6, 2027\./i);
 
     const quarantined = testCoin({
       status: "quarantined",
@@ -229,23 +211,23 @@ describe("inactive profile metadata", () => {
       listingStatusReview: { changedAt: "2026-09-30", reason: "permitted runtime sources do not provide a positive circulating supply" },
     });
     expect(titleOf(quarantined)).toBe("TSTX (Test Dollar): USD Token Profile & Status");
-    const reference = "TSTX is Acme's tokenized dollar money-market share token. Reference record with issuer, contract, and listing-status context; not Safety-graded.";
-    expect(descriptionOf(quarantined)).toBe(reference);
+    const lead = "TSTX is Acme's tokenized dollar money-market share token. Pharos ";
+    expect(descriptionOf(quarantined)).toContain(lead + "quarantined");
     // A contrast or series continuation is never cut; an earlier clause is tried before the identity sentence.
-    const contrast = testCoin({ status: "delisted", oneLiner: "TSTX is Acme's tokenized dollar money-market share token, redeemable daily at NAV through Acme, not a fixed-par stablecoin, KYC only." });
-    expect(descriptionOf(contrast)).toBe(reference);
-    expect(descriptionOf(trackedCoin("bfusd-binance"))).toBe("BFUSD is a Binance account product redeemable inside Binance against USD stablecoins. Reference record; not Safety-graded.");
-    expect(descriptionOf(trackedCoin("hlscope-hamilton-lane"))).toMatch(/^HLSCOPE is Hamilton Lane's SCOPE .* for qualified purchasers\. Reference/);
-    expect(titleOf(trackedCoin("gldon-ondo"))).toBe("GLDon: Token Profile & Status");
+    const contrast = testCoin({ status: "delisted", oneLiner: "TSTX is Acme's tokenized dollar money-market share token, redeemable daily at NAV through Acme, not a fixed-par stablecoin backed by cash, KYC only." });
+    expect(descriptionOf(contrast)).toContain(lead + "delisted");
+    expect(descriptionOf(trackedCoin("bfusd-binance"))).toContain("BFUSD is a Binance account product redeemable inside Binance against USD stablecoins. Pharos delisted");
+    expect(descriptionOf(trackedCoin("hlscope-hamilton-lane"))).toMatch(/^HLSCOPE is Hamilton Lane's SCOPE .* for qualified purchasers\. Pharos/);
+    expect(titleOf(trackedCoin("gldon-ondo"))).toBe("GLDon: Token Profile & Status | ISIN VGG7001ABQ63");
 
     const delisted = testCoin({ status: "delisted", name: "TSTX", listingStatusReview: { changedAt: "2026-09-30", reason: "Out of scope." } });
     expect(titleOf(delisted)).toBe("TSTX: US Dollar Token Profile & Status");
     for (const coin of TRACKED_STABLECOINS.filter((candidate) => candidate.status === "delisted" || candidate.status === "quarantined")) {
       expect(titleOf(coin), coin.id).not.toMatch(/Listing Status|\b(\S+) \(\1\)/);
       const desc = descriptionOf(coin);
-      expect(desc.length, coin.id).toBeGreaterThanOrEqual(110);
-      expect(desc.length, coin.id).toBeLessThanOrEqual(155);
-      expect(desc, coin.id).toMatch(/Reference record[^.]*; not Safety-graded\.$/);
+      expect(desc.length, coin.id).toBeLessThanOrEqual(158);
+      expect(desc, coin.id).toContain(`Pharos ${coin.status}`);
+      expect(desc, coin.id).not.toContain("not Safety-graded");
     }
   });
 });
@@ -273,15 +255,32 @@ describe("frozen profile metadata", () => {
 
 describe("tracked profile metadata invariants", () => {
   it("keeps every profile within the snippet budgets, in whole sentences, with no grade in the title", () => {
+    const intent: Partial<Record<NonNullable<StablecoinMeta["variantKind"]>, RegExp>> = {
+      "strategy-vault": /Vault/, "risk-absorption": /Loss/, "bond-maturity": /Bond Maturity/, "savings-passthrough": /Yield/,
+    };
+    const titles = new Set<string>();
+    const symbols = TRACKED_STABLECOINS.map((coin) => coin.symbol.toLowerCase());
     for (const coin of TRACKED_STABLECOINS) {
       const title = titleOf(coin);
+      expect(titles.has(title.toLowerCase()), coin.id).toBe(false);
+      titles.add(title.toLowerCase());
+      const symbol = coin.symbol.toLowerCase();
+      if (symbols.indexOf(symbol) !== symbols.lastIndexOf(symbol)) expect(title, coin.id).toContain("(");
       const description = descriptionOf(coin);
       expect(description.endsWith("…"), coin.id).toBe(false);
       expect(description.length, coin.id).toBeLessThanOrEqual(180);
       expect(description, coin.id).not.toMatch(/Live peg score| on \d+ chains/);
       expect(title, coin.id).not.toMatch(/Safety Score [A-F]/);
       expect(description, coin.id).not.toMatch(/Safety Score [A-F][+-]?(?:\s|[.(])/);
-      if (coin.status !== "frozen") expect(title.length, coin.id).toBeLessThanOrEqual(51);
+      expect(description.length, coin.id).toBeGreaterThanOrEqual(110);
+      expect(title.length, coin.id).toBeLessThanOrEqual(coin.status === "frozen" ? 61 : 51);
+      const isin = coin.identifiers?.isin?.[0];
+      if (isin) {
+        expect(title, coin.id).toContain(isin);
+        expect(description, coin.id).toContain(`ISIN ${isin}.`);
+      }
+      const topic = coin.variantKind && intent[coin.variantKind];
+      if (topic && ACTIVE_IDS.has(coin.id)) expect(title, coin.id).toMatch(topic);
     }
   });
 

@@ -228,8 +228,8 @@ const PROFILE_TITLE_MAX_CORE_LENGTH = 51;
 const FROZEN_TITLE_MAX_CORE_LENGTH = 61;
 /** Matches the `check-seo-static` description ceiling. */
 const PROFILE_DESCRIPTION_MAX_LENGTH = 180;
-/** Active graded profiles: the evergreen hook plus a body that fits a full desktop snippet (SEO plan A3). */
-const ACTIVE_DESCRIPTION_MAX_LENGTH = 158;
+/** Active graded and inactive listing profiles fit a desktop snippet. */
+const SNIPPET_MAX_LENGTH = 158;
 /** Grade-free risk cue; a dated grade would outlive its scoring generation in the snippet cache. */
 export const ACTIVE_DESCRIPTION_HOOK = "Safety Score, reserves & freeze risk.";
 /** Tighter hook for a curated body that the full hook would cut below a substantive clause (SEO M1). */
@@ -237,7 +237,7 @@ const ACTIVE_DESCRIPTION_SHORT_HOOK = "Safety Score & reserves.";
 /** A cut body shorter than this has lost the backing or risk fact; the short hook keeps more of it. */
 const ACTIVE_BODY_SUBSTANTIVE_LENGTH = 60;
 const ACTIVE_BODY_CLAUSE_MIN_LENGTH = 30;
-const ACTIVE_DESCRIPTION_MIN_LENGTH = 110;
+const PROFILE_DESCRIPTION_MIN_LENGTH = 110;
 /** Evergreen filler for a short curated body, so the snippet clears the `check-seo-static` floor. */
 const ACTIVE_DESCRIPTION_TAIL = "Price, supply and liquidity data on Pharos.";
 /** A sentence end that is not an initial or a common abbreviation ("U.S.", "Inc."). */
@@ -253,7 +253,10 @@ function buildStablecoinTitle(
 
 /** Title qualifier: the curated issuer `brand`, else the name unless it only repeats the symbol. */
 function getTitleBrand(coin: StablecoinMeta): string | null {
-  return coin.brand ?? (hasRedundantName(coin) ? null : coin.name);
+  if (coin.brand || !hasRedundantName(coin)) return coin.brand ?? coin.name;
+  // Some shared tickers have no distinct name or brand. The recorded site still identifies them.
+  const site = hasCollidingSymbol(coin) && coin.links?.find((link) => link.label === "Website");
+  return site ? new URL(site.url).hostname.replace(/^www\./, "") : null;
 }
 
 /**
@@ -380,33 +383,69 @@ function buildActiveTreatmentTitle(coin: StablecoinMeta): string {
   ]);
 }
 
-/**
- * Savings wrappers (SEO plan W3.4) name the parent's yield instead of the
- * parent's "Safety Score & Risk" query, so `sUSN (Noon): Staked USN Yield & Risk`
- * no longer competes with the USN profile. Both cohort arms share it.
- */
+/** Both title cohorts distinguish the wrapper's mechanics from its parent's risk profile. */
 function buildSavingsVariantTitle(coin: StablecoinMeta): string | null {
-  const parent = coin.variantKind === "savings-passthrough" && coin.variantOf ? TRACKED_META_BY_ID.get(coin.variantOf) : null;
+  const parent = coin.variantOf ? TRACKED_META_BY_ID.get(coin.variantOf) : null;
   if (!parent) return null;
-  const yieldPhrase = /\bstaked\b/i.test(coin.name) ? `Staked ${parent.symbol} Yield` : `${parent.symbol} Savings Yield`;
+  const kind = coin.variantKind;
+  if (!kind || kind === "pure-wrapper" || kind === "senior-tranche") return null;
+
   const nameQualifier = stripSymbolFromQualifier(coin.name, coin.symbol);
   const issuer = nameQualifier && stripSymbolFromQualifier(nameQualifier, parent.symbol);
-  const qualifier = coin.brand
-    ?? (normalizeWhitespace(issuer?.replace(/\b(?:staked|savings|wrapped)\b/gi, "") ?? "") || null)
-    ?? parent.brand
-    ?? null;
-  // A shared ticker keeps the cohort title's name disambiguator.
-  if (!qualifier && hasCollidingSymbol(coin)) return null;
-  return buildStablecoinTitle([
-    qualifier ? `${coin.symbol} (${qualifier}): ${yieldPhrase} & Risk` : null,
-    `${coin.symbol}: ${yieldPhrase} & Risk`,
-  ]);
+  const shared = hasCollidingSymbol(coin);
+  const shortName = normalizeWhitespace(issuer?.replace(/\b(?:staked|savings|wrapped|vault|bond)\b/gi, "") ?? "");
+  const qualifier = shared && kind !== "savings-passthrough"
+    ? getCollidingTitleQualifiers(coin)[0]
+    : coin.brand ?? (shortName || parent.brand);
+  if (shared && !qualifier) return null;
+  const qualified = qualifier ? `${coin.symbol} (${qualifier})` : coin.symbol;
+  const intent = {
+    "savings-passthrough": /\bstaked\b/i.test(coin.name) ? `Staked ${parent.symbol} Yield` : `${parent.symbol} Savings Yield`,
+    "strategy-vault": "Vault Yield",
+    "risk-absorption": /\b(?:staked|stk)/i.test(coin.name) ? "Staking & Loss Risk" : "Loss Absorption",
+    "bond-maturity": "Bond Maturity",
+  }[kind];
+  const topic = kind === "savings-passthrough" || qualifier?.includes(parent.symbol)
+    ? intent
+    : `${parent.symbol} ${intent}`;
+  const risk = topic.endsWith("Risk") ? "" : " & Risk";
+  return [
+    `${qualified}: ${topic}${risk}`,
+    `${qualified}: ${intent}${risk}`,
+    `${qualified}: ${intent}`,
+    !shared && `${coin.symbol}: ${topic}${risk}`,
+    kind === "strategy-vault" && `${qualified} Vault`,
+  ].find((title) => title && title.length <= PROFILE_TITLE_MAX_CORE_LENGTH) || null;
 }
 
 function buildStablecoinStatusTitle(coin: StablecoinMeta): string {
+  const title = buildProfileTitle(coin);
+  const isin = coin.identifiers?.isin?.[0];
+  if (!isin) return title;
+
+  const maxLength = coin.status === "frozen" ? FROZEN_TITLE_MAX_CORE_LENGTH : PROFILE_TITLE_MAX_CORE_LENGTH;
+  const shared = hasCollidingSymbol(coin);
+  const qualifier = shared ? getCollidingTitleQualifiers(coin)[0] ?? getTitleBrand(coin) : getActiveTitleQualifier(coin);
+  if (shared && !qualifier) return title;
+  const identity = qualifier ? `${coin.symbol} (${qualifier})` : coin.symbol;
+  const topic = coin.status === "frozen" ? "Failed Stablecoin Archive"
+    : isTokenizedFundId(coin.id) ? "Tokenized Fund" : "Token Profile";
+  return buildStablecoinTitle([
+    `${title} | ISIN ${isin}`,
+    `${identity}: ${topic} | ISIN ${isin}`,
+    !shared && coin.status === "frozen" && `${coin.symbol}: ${topic} | ISIN ${isin}`,
+    qualifier && `${identity} Profile | ISIN ${isin}`,
+    qualifier && `${identity}: ISIN ${isin}`,
+    !shared && `${coin.symbol}: ${topic} | ISIN ${isin}`,
+    title,
+  ], maxLength);
+}
+
+function buildProfileTitle(coin: StablecoinMeta): string {
   if (coin.status === "frozen") {
+    const qualifier = hasRedundantName(coin) ? getTitleBrand(coin) : coin.name;
     return buildStablecoinTitle([
-      ...(hasRedundantName(coin) ? [] : [`${coin.symbol} (${coin.name}) Failed Stablecoin Archive`]),
+      qualifier && `${coin.symbol} (${qualifier}) Failed Stablecoin Archive`,
       `${coin.symbol} Failed Stablecoin Archive & Timeline`,
       `${coin.symbol} Failed Stablecoin Archive`,
     ], FROZEN_TITLE_MAX_CORE_LENGTH);
@@ -489,16 +528,6 @@ function buildStructureSentence(coin: StablecoinMeta): string {
   return `${subject} is ${determiner} ${lifecycle}${structure}.`;
 }
 
-/** Inactive-record description budget; the lead fills what the reference-record suffix leaves. */
-const INACTIVE_DESCRIPTION_MAX_LENGTH = 155;
-const INACTIVE_DESCRIPTION_MIN_LENGTH = 110;
-const INACTIVE_DESCRIPTION_SUFFIX = "Reference record; not Safety-graded.";
-const INACTIVE_DESCRIPTION_SUFFIX_EXTENDED =
-  "Reference record with issuer, contract, and listing-status context; not Safety-graded.";
-const INACTIVE_DESCRIPTION_SUFFIX_MEDIUM =
-  "Reference record with issuer and listing status; not Safety-graded.";
-const INACTIVE_LEAD_MAX_LENGTH = INACTIVE_DESCRIPTION_MAX_LENGTH - INACTIVE_DESCRIPTION_SUFFIX.length - 1;
-const INACTIVE_LEAD_MIN_LENGTH = 50;
 /** A dropped clause opening like this continues a series or qualifies the kept head. */
 const CONTINUATION_CLAUSE_OPENER = /^(?:and|or|nor|but|yet|not|rather than|instead|except|unless|though|although|only|plus)\b/i;
 /** A dropped clause opening like this modifies the whole head, so a series inside it stays intact when dropped. */
@@ -568,17 +597,13 @@ function clauseCutsOf(
   return heads;
 }
 
-function trimOneLinerToClause(text: string): string | null {
-  return clauseCutsOf(text, INACTIVE_LEAD_MAX_LENGTH, INACTIVE_LEAD_MIN_LENGTH)[0] ?? null;
-}
-
 /**
  * The active snippet lead: the longest curated body that fits beside the full
  * hook, unless the full hook would cut it to a stub; then the longest body
  * that fits the tighter hook, so a backing or wind-down fact is not chopped
  * just to name freeze risk.
  */
-function buildActiveLead(coin: StablecoinMeta, body: string, maxLength = ACTIVE_DESCRIPTION_MAX_LENGTH): string {
+function buildActiveLead(coin: StablecoinMeta, body: string, maxLength: number): string {
   const firstSentence = body.match(FIRST_SENTENCE)?.[1];
   const room = (hook: string) => maxLength - hook.length - 1;
   const bodies = [...new Set([
@@ -595,8 +620,8 @@ function buildActiveLead(coin: StablecoinMeta, body: string, maxLength = ACTIVE_
   return `${buildStructureSentence(coin)} ${ACTIVE_DESCRIPTION_HOOK}`;
 }
 
-/** Short identity for inactive records; it avoids calling an out-of-scope instrument a stablecoin. */
-function buildInactiveIdentitySentence(coin: StablecoinMeta): string {
+/** Short identity that avoids calling an out-of-scope instrument a stablecoin. */
+function buildTokenIdentitySentence(coin: StablecoinMeta): string {
   const backingPhrase = coin.flags.backing === "algorithmic"
     ? "with an algorithmic design"
     : BACKING_PROSE_LABELS[coin.flags.backing];
@@ -633,71 +658,92 @@ export function buildStablecoinDetailDescription(
   coin: StablecoinMeta,
   referenceDateIso: string = PUBLIC_DATASET_CURRENT_DATE,
 ): string {
+  const isin = coin.identifiers?.isin?.[0];
+  const suffix = isin ? ` ISIN ${isin}.` : "";
   if (coin.status === "frozen") {
     // The obituary's death date can predate Pharos's tracking window.
     const identity = hasRedundantName(coin) ? coin.name : `${coin.name} (${coin.symbol})`;
     const died = coin.obituary ? ` that died in ${formatDeathDate(coin.obituary.deathDate)}` : "";
     return composeDescription([
-      `Historical data and obituary for ${identity}, a now-defunct stablecoin${died}.`,
+      `Historical data and obituary for ${identity}, a now-defunct stablecoin${died}.${suffix}`,
       coin.obituary?.epitaph,
     ], PROFILE_DESCRIPTION_MAX_LENGTH);
   }
+  return buildProfileDescription(coin, referenceDateIso, suffix.length) + suffix;
+}
 
-  const body = getMetadataOneLiner(coin) ?? buildStructureSentence(coin);
+// Reserve the identifier's space before choosing a clause, so it cannot be skipped as an optional part.
+function buildProfileDescription(coin: StablecoinMeta, referenceDateIso: string, reserved: number): string {
+  const maxLength = PROFILE_DESCRIPTION_MAX_LENGTH - reserved;
+  const minLength = PROFILE_DESCRIPTION_MIN_LENGTH - reserved;
+  const snippetLimit = SNIPPET_MAX_LENGTH - reserved;
+  const oneLiner = getMetadataOneLiner(coin);
+  const body = oneLiner ?? buildStructureSentence(coin);
 
   if (coin.status === "pre-launch") {
-    const latestMilestone = getLatestDatedMilestoneDate(coin);
-    const launchedAwaitingData = isLaunchedAwaitingData(coin);
-    return composeDescription([
-      body,
-      launchedAwaitingData
-        ? (coin.launchDate ? `Launched ${formatFuzzyDate(coin.launchDate)}; not yet tracked.` : "Launched; not yet tracked.")
-        : null,
-      latestMilestone ? `Latest milestone: ${formatDayLabel(latestMilestone)}.` : null,
-      !launchedAwaitingData && coin.expectedLaunchDate ? `Target: ${formatFuzzyDate(coin.expectedLaunchDate)}.` : null,
-    ], PROFILE_DESCRIPTION_MAX_LENGTH);
+    const milestone = getLatestDatedMilestoneDate(coin);
+    const launched = isLaunchedAwaitingData(coin);
+    const date = launched ? coin.launchDate : coin.launchDate ?? coin.expectedLaunchDate;
+    const status = launched
+      ? `Launched${date ? ` ${formatFuzzyDate(date)}` : ""}. Tracking pending.`
+      : date ? `Target launch ${formatFuzzyDate(date)}.` : null;
+    const dates = composeDescription([
+      status,
+      milestone && milestone !== date ? `Latest milestone on ${formatDayLabel(milestone)}.` : null,
+    ]);
+    const room = maxLength - (dates ? dates.length + 1 : 0);
+    const lead = clauseCutsOf(body, room, 50, opensActiveModifier, ACTIVE_BODY_SUBSTANTIVE_LENGTH)[0]
+      ?? buildStructureSentence(coin);
+    const description = composeDescription([dates, [lead, buildTokenIdentitySentence(coin)]], maxLength);
+    return description.length >= minLength || !dates
+      ? description
+      : composeDescription([description, "See the launch timeline and issuer details on Pharos."], maxLength);
   }
 
   if (coin.status === "quarantined" || coin.status === "delisted") {
-    const oneLiner = getMetadataOneLiner(coin);
-    const lead = [oneLiner ? trimOneLinerToClause(oneLiner) : null, buildInactiveIdentitySentence(coin)];
-    const compact = composeDescription([lead, INACTIVE_DESCRIPTION_SUFFIX], INACTIVE_DESCRIPTION_MAX_LENGTH);
-    if (compact.length >= INACTIVE_DESCRIPTION_MIN_LENGTH) return compact;
+    const status = `Pharos ${coin.status} this asset.`;
+    const room = snippetLimit - status.length - 1;
+    const lead = oneLiner && clauseCutsOf(oneLiner, room, 40)[0];
     return composeDescription([
-      lead,
-      [INACTIVE_DESCRIPTION_SUFFIX_EXTENDED, INACTIVE_DESCRIPTION_SUFFIX_MEDIUM, INACTIVE_DESCRIPTION_SUFFIX],
-    ], INACTIVE_DESCRIPTION_MAX_LENGTH);
+      lead || buildTokenIdentitySentence(coin),
+      status,
+      [
+        coin.contracts?.length && coin.reserves?.length ? "See issuer, contract and reserve details." : null,
+        coin.contracts?.length ? "See the issuer and primary contract." : null,
+        "See the listing history.",
+      ],
+    ], snippetLimit);
   }
 
   const differentiator = getMetadataDifferentiator(coin, body);
   const launched = buildPostLaunchSentence(coin, referenceDateIso);
   if (isTokenizedFundId(coin.id)) {
-    return composeDescription([body, launched, differentiator], PROFILE_DESCRIPTION_MAX_LENGTH);
+    return composeDescription([body, launched, differentiator], maxLength);
   }
 
   // A freshly promoted coin keeps its launch month: the hooked lead is cut to
   // leave room for it, and the standard description stands whenever no lead
   // fits beside it within the 110-158c budget.
   if (launched) {
-    const room = ACTIVE_DESCRIPTION_MAX_LENGTH - launched.length - 1;
+    const room = snippetLimit - launched.length - 1;
     for (const lead of [
       buildActiveLead(coin, body, room),
       `${buildStructureSentence(coin)} ${ACTIVE_DESCRIPTION_SHORT_HOOK}`,
     ]) {
       if (lead.length > room) continue;
-      const withLaunch = composeDescription([lead, launched, differentiator], ACTIVE_DESCRIPTION_MAX_LENGTH);
-      if (withLaunch.length >= ACTIVE_DESCRIPTION_MIN_LENGTH) return withLaunch;
+      const withLaunch = composeDescription([lead, launched, differentiator], snippetLimit);
+      if (withLaunch.length >= minLength) return withLaunch;
     }
   }
 
   // Canonical snippets can outlive both the deploy and a scoring generation,
   // so the risk cue names what the page grades, never the grade itself.
   // Numeric assessments belong to explicitly dated share artifacts.
-  const parts: DescriptionPart[] = [[buildActiveLead(coin, body), body], differentiator];
-  const description = composeDescription(parts, ACTIVE_DESCRIPTION_MAX_LENGTH);
-  return description.length >= ACTIVE_DESCRIPTION_MIN_LENGTH
+  const parts: DescriptionPart[] = [[buildActiveLead(coin, body, snippetLimit), body], differentiator];
+  const description = composeDescription(parts, snippetLimit);
+  return description.length >= minLength
     ? description
-    : composeDescription([...parts, ACTIVE_DESCRIPTION_TAIL], ACTIVE_DESCRIPTION_MAX_LENGTH);
+    : composeDescription([...parts, ACTIVE_DESCRIPTION_TAIL], snippetLimit);
 }
 
 export function buildStablecoinDetailMetadata(coin: StablecoinMeta): Metadata {

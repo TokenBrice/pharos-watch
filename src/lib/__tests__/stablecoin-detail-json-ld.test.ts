@@ -45,6 +45,7 @@ describe("buildStablecoinDatasetJsonLd", () => {
     const about = jsonLd.about as Record<string, unknown>;
     const isinIdentifier = { "@type": "PropertyValue", propertyID: "ISIN", value: "FR0014015LD3" };
 
+    expect(jsonLd.keywords).toContain(isinIdentifier.value);
     expect(jsonLd.about.identifier).toContainEqual(isinIdentifier);
     expect(jsonLd.identifier).not.toContainEqual(isinIdentifier);
     expect(JSON.stringify(about).match(/contract:/g)).toHaveLength(8);

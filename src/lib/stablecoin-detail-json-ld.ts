@@ -322,6 +322,7 @@ export function buildStablecoinDatasetJsonLd(
     keywords: [
       coin.symbol,
       coin.name,
+      ...(coin.identifiers?.isin ?? []),
       tokenizedFund ? "tokenized fund" : "stablecoin",
       ...(coin.variantKind ? [coin.variantKind, "stablecoin variant"] : []),
       governanceLabel,
