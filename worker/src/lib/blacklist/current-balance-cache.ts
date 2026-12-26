@@ -28,19 +28,23 @@ import { runWithOverloadRetry } from "../d1-overload-retry";
 
 export const CURRENT_BALANCE_DEBT_PREFIX = "blacklist:current-balance-debt:";
 
-export async function enqueueCurrentBalanceDebt(db: D1Database, rows: readonly BlacklistRow[]): Promise<void> {
+export async function enqueueCurrentBalanceDebt(
+  db: D1Database,
+  rows: readonly BlacklistRow[],
+  windowWaitLimitMs?: number,
+): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   await batchExecute(db, rows.filter((row) => row.suppression_reason == null).map((row) => db.prepare(
     "INSERT OR IGNORE INTO cache (key, value, updated_at) VALUES (?, ?, ?)",
-  ).bind(`${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`, row.id, now)), { waitOutResourceWindow: true });
+  ).bind(`${CURRENT_BALANCE_DEBT_PREFIX}${row.id}`, row.id, now)), { waitOutResourceWindow: true, windowWaitLimitMs });
 }
 
-async function clearCurrentBalanceDebt(db: D1Database, eventId: string): Promise<void> {
+async function clearCurrentBalanceDebt(db: D1Database, eventId: string, windowWaitLimitMs?: number): Promise<void> {
   await runWithOverloadRetry(
     () => db.prepare("DELETE FROM cache WHERE key = ?").bind(`${CURRENT_BALANCE_DEBT_PREFIX}${eventId}`).run(),
     3,
     undefined,
-    { waitOutResourceWindow: true },
+    { waitOutResourceWindow: true, windowWaitLimitMs },
   );
 }
 
@@ -91,6 +95,7 @@ async function fetchCurrentBalanceForAddress(
       context.tronLimiter,
       context.runBudget.subrequestBudget,
       context.signal,
+      context.runBudget.deadlineMs,
     );
   }
 
@@ -104,6 +109,7 @@ async function fetchCurrentBalanceForAddress(
     context.runBudget.subrequestBudget,
     context.signal,
     context.chainRpcs,
+    { maxRetries: 1, deadlineMs: context.runBudget.deadlineMs },
   );
 }
 
@@ -167,7 +173,8 @@ export async function syncCurrentBalanceCacheForRows(
     return { updated: 0, failed: 0, skippedDueBudget: 0, budgetExhausted: false, deferredToDebt: 0 };
   }
 
-  await enqueueCurrentBalanceDebt(db, rows);
+  const { windowWaitLimitMs } = context.runBudget;
+  await enqueueCurrentBalanceDebt(db, rows, windowWaitLimitMs);
   const latestRows = context.latestRows ?? buildCurrentBalanceSnapshotRows(rows);
   const counters: SyncCurrentBalanceCacheResult = {
     updated: 0,
@@ -196,7 +203,7 @@ export async function syncCurrentBalanceCacheForRows(
     if (row.event_type === "unblacklist") {
       // Preserve the freeze-ledger snapshot after releases so historical seized/frozen
       // totals do not disappear when the live blacklist status changes later.
-      await clearCurrentBalanceDebt(db, row.id);
+      await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
       continue;
     }
 
@@ -220,7 +227,7 @@ export async function syncCurrentBalanceCacheForRows(
         consecutiveFailures: 0,
       });
       counters.updated++;
-      await clearCurrentBalanceDebt(db, row.id);
+      await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
       continue;
     }
 
@@ -234,6 +241,12 @@ export async function syncCurrentBalanceCacheForRows(
     liveCaptures++;
 
     let amount = await fetchCurrentBalanceForAddress(config, row.address, context);
+    if (amount == null && blacklistRuntimeBudgetReached(context.runBudget)) {
+      // The run's own deadline cut this capture short: no provider verdict, and the row stays durable debt.
+      counters.budgetExhausted = true;
+      counters.skippedDueBudget = latestRows.length - index;
+      break;
+    }
     let source = "current_balance";
 
     // Only reviewed contracts can mask a frozen balance. GDLR reports its actual balance.
@@ -243,7 +256,7 @@ export async function syncCurrentBalanceCacheForRows(
     }
 
     const status = await persistCurrentBalanceResult(db, config, row.address, amount, now, assetPriceUsd, source);
-    if (status === "updated") await clearCurrentBalanceDebt(db, row.id);
+    if (status === "updated") await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
     counters[status]++;
   }
   if (!counters.budgetExhausted && counters.failed === 0 && latestRows.length > 0
@@ -251,7 +264,7 @@ export async function syncCurrentBalanceCacheForRows(
     for (const row of unambiguousRows(rows)) {
       // Never clear durable debt for work this call deferred.
       if (deferredRowIds.has(row.id)) continue;
-      await clearCurrentBalanceDebt(db, row.id);
+      await clearCurrentBalanceDebt(db, row.id, windowWaitLimitMs);
     }
   }
 

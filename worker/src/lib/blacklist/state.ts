@@ -188,6 +188,7 @@ export async function finalizeBlacklistConfigAttempt(
     completedAt: number;
   },
   signal?: AbortSignal,
+  windowWaitLimitMs?: number,
 ): Promise<boolean> {
   if (args.nextCursor != null && (!Number.isSafeInteger(args.nextCursor) || args.nextCursor < 0)) {
     throw new RangeError(`Invalid blacklist cursor for ${attempt.configKey}`);
@@ -254,7 +255,7 @@ export async function finalizeBlacklistConfigAttempt(
         .run(),
     3,
     signal,
-    BLACKLIST_D1_RETRY_OPTIONS,
+    { ...BLACKLIST_D1_RETRY_OPTIONS, windowWaitLimitMs },
   );
 
   return changedRows(result) === 1;
@@ -265,6 +266,7 @@ export async function recordBlacklistConfigSkips(
   states: readonly BlacklistConfigState[],
   skippedAt: number,
   signal?: AbortSignal,
+  windowWaitLimitMs?: number,
 ): Promise<void> {
   const statements: D1PreparedStatement[] = [];
   for (const state of states) {
@@ -298,7 +300,7 @@ export async function recordBlacklistConfigSkips(
         ),
     );
   }
-  await batchExecute(db, statements, { signal, waitOutResourceWindow: true });
+  await batchExecute(db, statements, { signal, waitOutResourceWindow: true, windowWaitLimitMs });
 }
 
 export function getOldestBlacklistSuccessAt(states: readonly BlacklistConfigState[]): {

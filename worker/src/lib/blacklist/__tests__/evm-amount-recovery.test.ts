@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CONTRACT_CONFIGS } from "../../blacklist-contracts";
 import type { EtherscanLogEntry } from "../../evm-logs";
-import type { ChainRpcConfig, RpcEndpoint } from "../../chain-registry";
+import { buildChainRpcs, type ChainRpcConfig, type RpcEndpoint } from "../../chain-registry";
 import { fetchJsonWithRetry } from "../../fetch-retry";
 import { enrichRowBalances, recoverBlacklistAmountForRow } from "../amount-recovery";
 import { reconcileEvmEventBalance, type EvmBracketRow } from "../evm-amount-recovery";
@@ -34,6 +34,11 @@ const row: EvmBracketRow = {
   id: `ethereum-${txHash}-0x5`, address, block_number: 100, tx_hash: txHash,
 };
 
+const served = (body: unknown) => ({ response: new Response(null), body });
+const unavailable = () => ({ response: new Response(null, { status: 503 }), body: null });
+const recoverFreeze = (options: Parameters<typeof recoverBlacklistAmountForRow>[2]) =>
+  recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, options);
+
 function pendingRow(overrides: Partial<BlacklistRow> = {}): BlacklistRow {
   return { ...buildBlacklistRow({
     id: row.id, stablecoin: config.stablecoin, chain: config.chain, eventType: "blacklist",
@@ -62,7 +67,7 @@ function mockBracket(before: bigint, after: bigint, logs: EtherscanLogEntry[] = 
       ? rawWord(params.get("tag") === "0x63" ? before : after)
       : logs.filter((log) => params.has("topic1")
         ? log.topics[1] === params.get("topic1") : log.topics[2] === params.get("topic2"));
-    return { response: new Response(null, { status: 200 }), body: { status: "1", message: "OK", result } };
+    return served({ status: "1", message: "OK", result });
   });
 }
 
@@ -92,15 +97,15 @@ it.each([
   const destroy = { id: `ethereum-${hash}-${logs[0].logIndex}`, tx_hash: hash, block_number: block, address: account, event_type: "destroy" };
   for (const receiptLogs of [logs, [...logs, { ...logs[0], logIndex: "0x999" }],
     [...logs.slice(0, 2), { ...logs[2], data: rawWord(raw + 1n) }]]) {
-    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({ response: new Response(null), body: { result: { logs: receiptLogs } } });
+    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce(served({ result: { logs: receiptLogs } }));
     const result = await recoverBlacklistAmountForRow(destroy, paxos, recoveryOptions());
     expect(result.amount).toBe(receiptLogs === logs ? Number(amount) : null);
     expect(result.amountSource).toBe(receiptLogs === logs ? "event" : "unavailable");
   }
   if (symbol === "USDP") {
-    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({ response: new Response(null), body: { result: { logs } } });
+    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce(served({ result: { logs } }));
     expect((await recoverBlacklistAmountForRow(destroy, { ...paxos, decimals: 6 }, recoveryOptions())).amount).toBeCloseTo(Number(raw) / 1e6, 6);
-    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({ response: new Response(null), body: { result: { logs } } });
+    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce(served({ result: { logs } }));
     expect((await recoverBlacklistAmountForRow(destroy, { ...paxos, contractAddress: other }, recoveryOptions())).amount).toBeNull();
   }
 });
@@ -127,7 +132,15 @@ describe("reconcileEvmEventBalance", () => {
 });
 
 describe("EVM bracket recovery", () => {
-  function mockRpcBracket(batchResults: unknown[], corrupt?: (rows: Array<{ id: number; result?: unknown; error?: unknown }>) => void) {
+  const endpoint = (url: string, overrides: Partial<RpcEndpoint> = {}): RpcEndpoint => ({
+    url, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full", ...overrides,
+  });
+  const rpcsFor = (...endpoints: RpcEndpoint[]) => new Map<string, ChainRpcConfig>([["ethereum", {
+    chainId: "ethereum", chainName: "Ethereum", type: "evm", explorerUrl: "https://etherscan.io", endpoints,
+  }]]);
+  const sharedRpc = rpcsFor(endpoint("https://shared.test"));
+
+  function mockRpcBracket(batchResults: unknown[], corrupt?: (rows: Array<{ id: number; jsonrpc?: string; result?: unknown; error?: unknown }>) => void, code?: string, envelope = {}) {
     mockBracket(100_000000n, 67_000000n, [transfer(1, 10_000000n), transfer(2, 20_000000n, address, other),
       transfer(7, 30_000000n, address, other), transfer(8, 7_000000n)]);
     const mock = vi.mocked(fetchJsonWithRetry);
@@ -136,10 +149,14 @@ describe("EVM bracket recovery", () => {
       if (new URL(String(args[0])).hostname === "api.etherscan.io") return etherscan(...args);
       args[3]?.beforeRequest?.();
       const payload = JSON.parse(String(args[1]?.body));
-      if (!Array.isArray(payload)) return { response: new Response(null, { status: 503 }), body: null };
-      const body = batchResults.map((result, index) => ({ id: index + 1, result }));
+      if (payload.method === "eth_getCode" && code != null) {
+        expect(payload.params).toEqual([config.contractAddress, "0x63"]);
+        return served({ jsonrpc: "2.0", id: payload.id, result: code, ...envelope });
+      }
+      if (!Array.isArray(payload)) return unavailable();
+      const body = batchResults.map((result, index) => ({ jsonrpc: "2.0", id: index + 1, result }));
       corrupt?.(body);
-      return { response: new Response(null, { status: 200 }), body };
+      return served(body);
     });
   }
 
@@ -149,9 +166,9 @@ describe("EVM bracket recovery", () => {
 
   it("batches the same event-position proof into one metered request", async () => {
     mockRpcBracket(bracketResults());
-    const options = { ...recoveryOptions(), drpcApiKey: "test-drpc" };
-    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, options))
-      .toMatchObject({ amount: 90, amountStatus: "resolved", lastProvider: "drpc" });
+    const options = { ...recoveryOptions(), chainRpcs: sharedRpc };
+    expect(await recoverFreeze(options))
+      .toMatchObject({ amount: 90, amountStatus: "resolved", lastProvider: "chain_rpc" });
     expect(options.runBudget.subrequestBudget.count).toBe(1);
     expect(fetchJsonWithRetry).toHaveBeenCalledTimes(1);
     const [, init, retries, transport] = vi.mocked(fetchJsonWithRetry).mock.calls[0];
@@ -166,7 +183,33 @@ describe("EVM bracket recovery", () => {
     expect(transport?.deadlineMs).toBe(options.runBudget.deadlineMs);
   });
 
-  it.each(["error", "missing-id", "duplicate-id", "empty-balance", "odd-before-balance", "odd-after-balance", "overflow", "non-array", "malformed", "missing-rpc-fields", "wrong-block", "removed", "unfiltered"])(
+  it.each([["absent", "0x", 10, 2, {}], ["present", "0x6080", null, 3, {}], ["unreadable", undefined, null, 3, {}],
+    ["claimed by a 1.0 envelope", "0x", null, 3, { jsonrpc: "1.0" }], ["beside a falsy error", "0x", null, 3, { error: 0 }]] as const)(
+    "reads an empty pre-deployment balance as zero only when code is %s", async (_state, code, amount, calls, envelope) => {
+      mockRpcBracket(["0x", rawWord(10_000000n), [], [rpcTransfer(transfer(1, 10_000000n))]], undefined, code, envelope);
+      const options = { ...recoveryOptions(), etherscanApiKey: null, chainRpcs: sharedRpc };
+      expect(await recoverFreeze(options)).toMatchObject(amount == null
+        ? { amount, amountStatus: "provider_failed", lastErrorClass: "provider_null" } : { amount, amountStatus: "resolved" });
+      expect(options.runBudget.subrequestBudget.count).toBe(calls);
+    },
+  );
+
+  it("reaches the registered Dwellir endpoint for the batch and its code proof when public RPC fails", async () => {
+    mockRpcBracket(["0x", rawWord(10_000000n), [], [rpcTransfer(transfer(1, 10_000000n))]], undefined, "0x");
+    const mock = vi.mocked(fetchJsonWithRetry), inner = mock.getMockImplementation()!, dwellir: unknown[] = [];
+    mock.mockImplementation(async (...args) => {
+      if (!String(args[0]).includes(".n.dwellir.com")) return unavailable();
+      const payload = JSON.parse(String(args[1]?.body));
+      dwellir.push(payload.length ?? payload.method);
+      return inner(...args);
+    });
+    const chainRpcs = buildChainRpcs(undefined, undefined, { dwellirApiKey: "k" });
+    expect(await recoverFreeze({ ...recoveryOptions(), etherscanApiKey: null, chainRpcs }))
+      .toMatchObject({ amount: 10, amountStatus: "resolved", lastProvider: "chain_rpc" });
+    expect(dwellir).toEqual([4, "eth_getCode"]);
+  });
+
+  it.each(["error", "falsy-error", "1.0-envelope", "missing-id", "duplicate-id", "empty-balance", "odd-before-balance", "odd-after-balance", "overflow", "non-array", "malformed", "missing-rpc-fields", "wrong-block", "removed", "unfiltered"])(
     "rejects the whole %s batch and uses fresh sequential Etherscan evidence", async (fault) => {
       const results = bracketResults();
       // Poison valid sibling balances too: a fallback must not retain any batch evidence.
@@ -175,7 +218,8 @@ describe("EVM bracket recovery", () => {
       if (fault === "odd-before-balance") results[0] = "0x1";
       if (fault === "odd-after-balance") results[1] = "0x1";
       if (fault === "overflow") results[1] = "0x1" + "0".repeat(64);
-      if (fault === "non-array") results[2] = {};
+      // Invalid logs settle the batch before an empty balance spends a code read.
+      if (fault === "non-array") [results[0], results[2]] = ["0x", {}];
       if (fault === "malformed") results[2] = [{ topics: null }];
       if (fault === "missing-rpc-fields") results[2] = [transfer(1, 1n, address, other)];
       if (fault === "wrong-block") results[2] = [{ ...rpcTransfer(transfer(1, 1n, address, other)), blockNumber: "0x65" }];
@@ -183,43 +227,41 @@ describe("EVM bracket recovery", () => {
       if (fault === "unfiltered") results[2] = [rpcTransfer(transfer(1, 1n))];
       mockRpcBracket(results, (rows) => {
         if (fault === "error") rows[2] = { id: 3, error: { code: -1 } };
+        if (fault === "falsy-error") rows[1].error = 0;
+        if (fault === "1.0-envelope") rows[1].jsonrpc = "1.0";
         if (fault === "missing-id") rows.pop();
         if (fault === "duplicate-id") rows[3].id = 3;
       });
-      const options = { ...recoveryOptions(), drpcApiKey: "test-drpc" };
-      expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, options))
+      const options = { ...recoveryOptions(), chainRpcs: sharedRpc };
+      expect(await recoverFreeze(options))
         .toMatchObject({ amount: 90, amountStatus: "resolved", lastProvider: "etherscan" });
       expect(options.runBudget.subrequestBudget.count).toBe(9); // rejected batch, four rejected RPC reads, four Etherscan reads
     },
   );
 
-  it.each([false, true])("uses shared balance/log endpoints after a rejected dRPC batch (%s)", async (rejectFirst) => {
+  it.each([false, true])("batches shared balance/log endpoints but never dRPC, past a rejected batch (%s)", async (rejectFirst) => {
     let batches = 0;
     mockRpcBracket(bracketResults(), (rows) => { if (rejectFirst && batches++ === 0) rows.pop(); });
-    const endpoint = (url: string, overrides: Partial<RpcEndpoint> = {}): RpcEndpoint => ({
-      url, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full", ...overrides,
-    });
-    const chainRpcs = new Map<string, ChainRpcConfig>([["ethereum", {
-      chainId: "ethereum", chainName: "Ethereum", type: "evm", explorerUrl: "https://etherscan.io",
-      endpoints: [endpoint("https://dwellir.test", { operator: "dwellir" }),
-        endpoint("https://disabled.test", { routingDisabled: true }),
-        endpoint("https://supplemental.test", { position: "supplemental" }),
-        endpoint("https://no-batch.test", { noBatch: true }), endpoint("https://shared.test")],
-    }]]);
-    const options = { ...recoveryOptions(), chainRpcs, drpcApiKey: rejectFirst ? "test-drpc" : null };
-    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, options))
+    const chainRpcs = rpcsFor(endpoint("https://dwellir.test", { operator: "dwellir" }),
+      endpoint("https://disabled.test", { routingDisabled: true }),
+      endpoint("https://supplemental.test", { position: "supplemental" }),
+      endpoint("https://lb.drpc.org/ogrpc?network=ethereum&dkey=registry", { operator: "drpc" }), endpoint("https://eth.drpc.org"),
+      endpoint("https://proxied.test", { operator: "drpc" }),
+      endpoint("https://no-batch.test", { noBatch: true }), endpoint("https://shared.test"), endpoint("https://next.test"));
+    const options = { ...recoveryOptions(), chainRpcs, drpcApiKey: "test-drpc" };
+    expect(await recoverFreeze(options))
       .toMatchObject({ amount: 90, lastProvider: "chain_rpc" });
     expect(vi.mocked(fetchJsonWithRetry).mock.calls.map(([url]) => String(url))).toEqual([
-      ...(rejectFirst ? ["https://lb.drpc.org/ogrpc?network=ethereum&dkey=test-drpc"] : []), "https://shared.test",
+      "https://shared.test", ...(rejectFirst ? ["https://next.test"] : []),
     ]);
     expect(options.runBudget.subrequestBudget.count).toBe(rejectFirst ? 2 : 1);
   });
 
   it("falls back to Dwellir archive+full-logs batch while rejecting recent/noBatch/disabled", async () => {
     mockRpcBracket(bracketResults());
-    const ep = (url: string, o: Partial<RpcEndpoint> = {}): RpcEndpoint => ({ url, operator: "dwellir", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", ...o });
-    const chainRpcs = new Map<string, ChainRpcConfig>([["ethereum", { chainId: "ethereum", chainName: "Ethereum", type: "evm", explorerUrl: "https://etherscan.io", endpoints: [ep("https://r.t", { stateHistory: "recent" }), ep("https://nb.t", { noBatch: true }), ep("https://d.t", { routingDisabled: true }), ep("https://ok.t")] }]]);
-    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, { ...recoveryOptions(), chainRpcs, drpcApiKey: null })).toMatchObject({ amount: 90, lastProvider: "chain_rpc" });
+    const ep = (url: string, o: Partial<RpcEndpoint> = {}) => endpoint(url, { operator: "dwellir", keyed: true, ...o });
+    const chainRpcs = rpcsFor(ep("https://r.t", { stateHistory: "recent" }), ep("https://nb.t", { noBatch: true }), ep("https://d.t", { routingDisabled: true }), ep("https://ok.t"));
+    expect(await recoverFreeze({ ...recoveryOptions(), chainRpcs, drpcApiKey: null })).toMatchObject({ amount: 90, lastProvider: "chain_rpc" });
     expect(vi.mocked(fetchJsonWithRetry).mock.calls.map(([u]) => String(u))).toEqual(["https://ok.t"]);
   });
 
@@ -234,14 +276,13 @@ describe("EVM bracket recovery", () => {
       args[3]?.beforeRequest?.();
       const body = JSON.parse(String(args[1]?.body));
       if (Array.isArray(body)) {
-        return { response: new Response(null, { status: 200 }), body: [rawWord(100_000000n), rawWord(100_000000n), out.map(rpcTransfer), inc.map(rpcTransfer)].map((result, i) => ({ id: i + 1, result })) };
+        return served([rawWord(100_000000n), rawWord(100_000000n), out.map(rpcTransfer), inc.map(rpcTransfer)].map((result, i) => ({ jsonrpc: "2.0", id: i + 1, result })));
       }
       const res = body.method === "eth_call" ? rawWord(100_000000n) : (body.params[0].topics[1] ? out : inc).map(rpcTransfer);
-      return { response: new Response(null, { status: 200 }), body: { jsonrpc: "2.0", id: 1, result: res } };
+      return served({ jsonrpc: "2.0", id: 1, result: res });
     });
-    const chainRpcs = new Map<string, ChainRpcConfig>([["ethereum", { chainId: "ethereum", chainName: "Ethereum", type: "evm", explorerUrl: "https://etherscan.io",
-      endpoints: [{ url: "https://cap.t", operator: "dwellir", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", maxLogResults: 2 }] }]]);
-    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, { ...recoveryOptions(), etherscanApiKey: hasEtherscan ? "k" : null, chainRpcs, drpcApiKey: null }))
+    const chainRpcs = rpcsFor(endpoint("https://cap.t", { operator: "dwellir", keyed: true, maxLogResults: 2 }));
+    expect(await recoverFreeze({ ...recoveryOptions(), etherscanApiKey: hasEtherscan ? "k" : null, chainRpcs, drpcApiKey: null }))
       .toMatchObject(hasEtherscan ? { amount: 160, amountStatus: "resolved", lastProvider: "etherscan" } : { amount: null, amountStatus: "provider_failed" });
   });
 
@@ -276,7 +317,7 @@ describe("EVM bracket recovery", () => {
   it("reconciles an explorer zero-index Transfer", async () => {
     mockBracket(100_000000n, 67_000000n, [{ ...transfer(0, 10_000000n), logIndex: "0x" }, transfer(2, 20_000000n, address, other),
       transfer(7, 30_000000n, address, other), transfer(8, 7_000000n)]);
-    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, recoveryOptions()))
+    expect(await recoverFreeze(recoveryOptions()))
       .toMatchObject({ amount: 90, amountUsd: 90, amountSource: "historical_balance", amountStatus: "resolved" });
   });
 
@@ -305,7 +346,7 @@ describe("EVM bracket recovery", () => {
     const success = mock.getMockImplementation()!;
     mock.mockImplementation(async (...args) => new URL(String(args[0])).searchParams.get("action") === "getLogs"
       ? { response: new Response(null, { status }), body } : success(...args));
-    expect(await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, recoveryOptions()))
+    expect(await recoverFreeze(recoveryOptions()))
       .toMatchObject(resolved
         ? { amountStatus: "resolved", amount: 0.00001, lastErrorClass: null }
         : { amountStatus: "provider_failed", amount: null, lastErrorClass: "provider_null" });
@@ -325,14 +366,14 @@ describe("EVM bracket recovery", () => {
 
     mockRpcBracket(bracketResults());
     const twelve = Array.from({ length: 12 }, (_, i) => pendingRow({ id: row.id + `-${i}`, timestamp: 1_700_000_000 + i, amount_attempt_count: 0, amount_last_attempted_at: null }));
-    const o100 = { ...recoveryOptions(100), drpcApiKey: "test-drpc" };
+    const o100 = { ...recoveryOptions(100), chainRpcs: sharedRpc };
     expect([await enrichRowBalances({ rows: twelve, config, ...o100 }), o100.runBudget.subrequestBudget.count, twelve.slice(2).every((c) => c.amount_status === "resolved" && c.amount_attempt_count === 1)]).toEqual([{ attempted: 10, succeeded: 10, failed: 0 }, 10, true]);
     expect(twelve.slice(0, 2).every((c) => c.amount_native === null && c.amount_status === "recoverable_pending" && c.amount_attempt_count === 0 && c.amount_last_attempted_at === null)).toBe(true);
 
     vi.mocked(fetchJsonWithRetry).mockClear();
     mockBracket(10n, 10n);
     const o3 = recoveryOptions(3);
-    expect([await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, o3), o3.runBudget.subrequestBudget.count, vi.mocked(fetchJsonWithRetry).mock.calls.length]).toEqual([expect.objectContaining({ amount: null, amountStatus: "provider_failed", lastErrorClass: "budget_exhausted" }), 3, 3]);
+    expect([await recoverFreeze(o3), o3.runBudget.subrequestBudget.count, vi.mocked(fetchJsonWithRetry).mock.calls.length]).toEqual([expect.objectContaining({ amount: null, amountStatus: "provider_failed", lastErrorClass: "budget_exhausted" }), 3, 3]);
 
     vi.mocked(fetchJsonWithRetry).mockClear();
     mockBracket(10n, 10n);
@@ -341,7 +382,7 @@ describe("EVM bracket recovery", () => {
     const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
     oD.etherscanLimiter = async <T>(fn: () => Promise<T>) => { if (++adm === 3) now = oD.runBudget.deadlineMs; return fn(); };
     try {
-      expect([await recoverBlacklistAmountForRow({ ...row, event_type: "blacklist" }, config, oD), vi.mocked(fetchJsonWithRetry).mock.calls.length, oD.runBudget.subrequestBudget.count]).toEqual([expect.objectContaining({ amount: null, amountStatus: "provider_failed", lastErrorClass: "runtime_budget" }), 2, 2]);
+      expect([await recoverFreeze(oD), vi.mocked(fetchJsonWithRetry).mock.calls.length, oD.runBudget.subrequestBudget.count]).toEqual([expect.objectContaining({ amount: null, amountStatus: "provider_failed", lastErrorClass: "runtime_budget" }), 2, 2]);
     } finally { clock.mockRestore(); }
   });
 });

@@ -8,6 +8,8 @@ export interface BatchExecuteOptions {
   chunkSize?: number;
   signal?: AbortSignal;
   waitOutResourceWindow?: boolean;
+  /** Latest instant a resource-window wait may end; unbounded when omitted. */
+  windowWaitLimitMs?: number;
 }
 
 /** Execute D1 prepared statements in chunks to stay within the batch limit */
@@ -29,7 +31,8 @@ export async function batchExecute(
       () => db.batch(stmts.slice(index, index + chunkSize)),
       3,
       signal,
-      options.waitOutResourceWindow ? { waitOutResourceWindow: true } : undefined,
+      options.waitOutResourceWindow
+        ? { waitOutResourceWindow: true, windowWaitLimitMs: options.windowWaitLimitMs } : undefined,
     );
     if (signal?.aborted) throw signal.reason ?? new Error("aborted");
     for (const row of results) {

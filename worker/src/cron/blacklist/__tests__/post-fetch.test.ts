@@ -44,6 +44,7 @@ function makeRunBudget(): BlacklistRunBudget {
     subrequestBudget: { count: 0, limit: 10 },
     deadlineMs: Date.now() + 10_000,
     minimumConfigWindowMs: 0,
+    windowWaitLimitMs: 7,
   };
 }
 
@@ -195,7 +196,7 @@ describe("processFetchedBlacklistRows", () => {
     const result = await processFetchedBlacklistRows(postFetchOptions(db, [stored, freeze], { previousCursor: 25_368_325 }));
 
     expect(result.insertedRows).toBe(1);
-    expect(insertBlacklistRows).toHaveBeenCalledWith(db, [freeze], undefined);
+    expect(insertBlacklistRows).toHaveBeenCalledWith(db, [freeze], undefined, 7);
     expect(vi.mocked(syncCurrentBalanceCacheForRows).mock.calls.flatMap(([, , rows]) => rows)).toEqual([]);
 
     // With a release ahead of the cursor, a late destroy keeps its snapshot, as when both are new.

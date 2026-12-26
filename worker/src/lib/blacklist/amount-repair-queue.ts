@@ -15,7 +15,10 @@ export async function refreshBlacklistAmountRepairQueue(
   db: D1Database,
   now: number,
   signal?: AbortSignal,
+  /** Latest instant a D1 resource-window wait may end; unbounded when omitted. */
+  windowWaitLimitMs?: number,
 ): Promise<void> {
+  const retryOptions = { waitOutResourceWindow: true, windowWaitLimitMs };
   await runWithOverloadRetry(() => db
     .prepare(
       `/* blacklist-amount-repair-queue-enqueue */
@@ -52,7 +55,7 @@ export async function refreshBlacklistAmountRepairQueue(
          )`,
     )
     .bind(now, now)
-    .run(), 3, signal, { waitOutResourceWindow: true });
+    .run(), 3, signal, retryOptions);
 
   await runWithOverloadRetry(() => db
     .prepare(
@@ -76,7 +79,7 @@ export async function refreshBlacklistAmountRepairQueue(
          )`,
     )
     .bind(now, now)
-    .run(), 3, signal, { waitOutResourceWindow: true });
+    .run(), 3, signal, retryOptions);
 }
 
 export function buildBlacklistAmountRepairQueueUpdate(

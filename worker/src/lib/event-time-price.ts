@@ -227,9 +227,12 @@ async function loadEventTimePriceHistoryRows(
   db: D1Database,
   idChunks: string[][],
   earliestEventTimestamp?: number,
+  latestEventTimestamp?: number,
 ): Promise<SupplyHistoryPriceRow[]> {
   const snapshotStart = earliestEventTimestamp == null ? []
     : [bucketUnixSecondsToUtcDay(earliestEventTimestamp) - SNAPSHOT_SCAN_MARGIN_SEC];
+  const snapshotEnd = latestEventTimestamp == null ? []
+    : [bucketUnixSecondsToUtcDay(latestEventTimestamp) + SNAPSHOT_SCAN_MARGIN_SEC];
   const rows: SupplyHistoryPriceRow[] = [];
   for (const idChunk of idChunks) {
     const historyInClause = buildInClause(idChunk);
@@ -237,11 +240,11 @@ async function loadEventTimePriceHistoryRows(
       .prepare(
         `SELECT stablecoin_id, snapshot_date, ${SUPPLY_HISTORY_MARKET_PRICE_SQL} AS price,
            ${SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL} AS price_observed_at
-         FROM supply_history WHERE stablecoin_id IN (${historyInClause.sql})${snapshotStart.length ? " AND snapshot_date >= ?" : ""}
+         FROM supply_history WHERE stablecoin_id IN (${historyInClause.sql})${snapshotStart.length ? " AND snapshot_date >= ?" : ""}${snapshotEnd.length ? " AND snapshot_date <= ?" : ""}
            AND ${SUPPLY_HISTORY_MARKET_PRICE_SQL} IS NOT NULL AND ${SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL} IS NOT NULL
          ORDER BY stablecoin_id, snapshot_date ASC`,
       )
-      .bind(...historyInClause.binds, ...snapshotStart)
+      .bind(...historyInClause.binds, ...snapshotStart, ...snapshotEnd)
       .all<SupplyHistoryPriceRow>();
     rows.push(...(priceHistoryRows.results ?? []));
   }
@@ -252,13 +255,15 @@ async function loadEventTimePriceHistoryRows(
  * Loads DEC-08 event-time price evidence from `supply_history` and `price_cache`.
  * Observations are assessed against the clock taken after they are read, so a
  * row published during the read is not rejected as future-dated; a clock after
- * that is rejected.
+ * that is rejected. The optional event bounds limit the snapshot days read to
+ * those `resolveEventTimePrice` can admit for events inside them.
  */
 export async function loadEventTimePriceContextBatch(
   db: D1Database,
   stablecoinIds: string[],
   sqlInChunkSize = D1_SAFE_IN_CLAUSE_BIND_LIMIT,
   earliestEventTimestamp?: number,
+  latestEventTimestamp?: number,
 ): Promise<EventTimePriceContext> {
   const uniqueIds = [...new Set(stablecoinIds)];
   const priceObservations = new Map<string, EventTimePriceObservation>();
@@ -268,7 +273,7 @@ export async function loadEventTimePriceContextBatch(
   }
 
   const idChunks = chunkArray(uniqueIds, sqlInChunkSize);
-  const historyRows = await loadEventTimePriceHistoryRows(db, idChunks, earliestEventTimestamp);
+  const historyRows = await loadEventTimePriceHistoryRows(db, idChunks, earliestEventTimestamp, latestEventTimestamp);
   const rows: PriceCacheObservationRow[] = [];
   for (const idChunk of idChunks) {
     const priceInClause = buildInClause(idChunk);

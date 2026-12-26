@@ -13,7 +13,6 @@ import { CONTRACT_CONFIGS, getBlacklistConfigsForSymbolAndChain } from "../black
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { captureBlacklistSummaryFence, invalidateBlacklistDerivedCaches } from "../blacklist-cache-invalidation";
 import {
-  BLACKLIST_DERIVED_GENERATION_ROTATION_SQL,
   BLACKLIST_SUMMARY_ROLLBACK_CACHE_KEY,
   BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY,
   getBlacklistDerivedCacheKeys,
@@ -445,11 +444,11 @@ describe("blacklist summary freeze aggregates", () => {
     expect(summary.stats.recoverableGapCount).toBe(0);
   });
 
-  it("atomically invalidates all derived rows and waits out D1 resource overload", async () => {
+  it("atomically invalidates derived rows except a newer v6 summary and waits out D1 resource overload", async () => {
     vi.useFakeTimers();
     const { sqlite } = sqliteFixtures.open();
     const keys = getBlacklistDerivedCacheKeys();
-    for (const key of keys) sqlite.prepare("INSERT INTO cache VALUES (?, '{}', 0)").run(key);
+    for (const key of keys) sqlite.prepare("INSERT INTO cache VALUES (?, '{}', ?)").run(key, Number(key === BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY));
     const started = Date.now();
     const db = createSqliteD1(sqlite, { onRun: (sql) => {
       if (sql.includes("DELETE FROM cache") && Date.now() - started < 10_000) {
@@ -458,8 +457,9 @@ describe("blacklist summary freeze aggregates", () => {
     } });
     const pending = invalidateBlacklistDerivedCaches(db);
     await vi.runAllTimersAsync();
-    expect(await pending).toEqual({ attempted: keys.length, deleted: keys.length, failed: 0 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache").get()).toEqual({ n: 1 });
+    expect(await pending).toEqual({ attempted: keys.length - 1, deleted: keys.length - 1, failed: 0 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache").get()).toEqual({ n: 2 });
+    expect(cacheRow(sqlite, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY)).toEqual({ value: "{}" });
     const generation = sqlite.prepare("SELECT value FROM cache WHERE key = 'blacklist:derived-generation'").get();
     expect(generation?.value).toEqual(expect.any(String));
   });
@@ -471,7 +471,7 @@ describe("blacklist summary freeze aggregates", () => {
     const db = createSqliteD1(sqlite, { onRun: (sql) => {
       if (sql.includes("blacklist-derived-generation-rotate")) throw new Error("rotation failed");
     } });
-    expect(await invalidateBlacklistDerivedCaches(db)).toEqual({ attempted: keys.length, deleted: 0, failed: keys.length });
+    expect(await invalidateBlacklistDerivedCaches(db)).toEqual({ attempted: keys.length - 1, deleted: 0, failed: keys.length - 1 });
     expect(sqlite.prepare("SELECT key FROM cache ORDER BY key").all().map((row) => row.key)).toEqual(keys.sort());
   });
 
@@ -479,8 +479,8 @@ describe("blacklist summary freeze aggregates", () => {
     vi.useFakeTimers();
     const { sqlite, db } = sqliteFixtures.open();
     const other = createSqliteD1(sqlite);
-    const fence = { generation: null as string | null, summaryValue: "prior-summary", rollbackValue: null, rollbackUpdatedAt: null };
-    sqlite.prepare("INSERT INTO cache VALUES (?, ?, 0)").run(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, fence.summaryValue);
+    const fence = { generation: null as string | null, summaryValue: "captured-summary", rollbackValue: null, rollbackUpdatedAt: null };
+    sqlite.prepare("INSERT INTO cache VALUES (?, ?, 0)").run(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, "retained-summary");
     const current = () => sqlite.prepare("SELECT value FROM cache WHERE key = 'blacklist:derived-generation'").get()?.value;
     const batch = db.batch.bind(db);
     let escaped: unknown;
@@ -501,7 +501,7 @@ describe("blacklist summary freeze aggregates", () => {
     expect((await pending).failed).toBe(0);
     expect(current()).not.toBe(escaped);
     expect(fence.generation).toBe(foreign ? null : current());
-    expect(fence.summaryValue).toBe(foreign ? "prior-summary" : null);
+    expect(fence.summaryValue).toBe(foreign ? "captured-summary" : "retained-summary");
     request!.gate.resume();
     expect((await request!.pending).status).toBe(503);
     await invalidateBlacklistDerivedCaches(db, fence);
@@ -558,7 +558,7 @@ describe("blacklist summary freeze aggregates", () => {
     const { sqlite, db, now, release } = setupFreezeRace();
     await materializeBlacklistSummarySnapshot(db, now, now);
     release();
-    sqlite.exec(BLACKLIST_DERIVED_GENERATION_ROTATION_SQL);
+    await invalidateBlacklistDerivedCaches(db);
     if (kind === "post-wipe") sqlite.prepare("UPDATE cache SET value = json_set(value, '$.postWipeValidThrough', ?) WHERE key = ?").run(now - 1, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
     const { ctx: execCtx, waits: pending } = makeExecutionContext();
     const ctx = kind === "no-execCtx" ? undefined : execCtx;
