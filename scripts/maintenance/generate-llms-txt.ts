@@ -108,6 +108,11 @@ function loadDigests(): DigestContentEntry[] {
 const coreDataLinks = [
   ["Dashboard homepage", absolute("/"), "Market overview with KPI bar, peg-score heatmap, and stablecoin list."],
   [
+    "Public Stablecoin Datasets (MIT)",
+    absolute("/datasets/"),
+    "Indexable MIT-licensed dataset hub: Top Stablecoins, Safety Scores, Depeg History, Mechanism Distribution, and Stablecoin Cemetery in JSON, CSV, NDJSON, and Google Sheets formulas with permanent dated archive URLs.",
+  ],
+  [
     "Safety Scores",
     absolute("/safety-scores/"),
     "Safety Score V10 three-pillar Backing / Exit / Economic Control model with evidence-backed grades from A+ to F.",
@@ -127,9 +132,9 @@ const coreDataLinks = [
   ["Liquidity", absolute("/liquidity/"), "DEX liquidity scores, pool counts, TVL depth."],
   ["Yield", absolute("/yield/"), "Yield-bearing stablecoin intelligence."],
   [
-    "Non-USD Pegs",
+    "Non-USD Stablecoins",
     absolute("/alt-pegs/"),
-    "Historical and current market structure for non-USD stablecoin cohorts.",
+    "Historical and current market structure for non-USD stablecoin cohorts across EUR, GBP, JPY, gold, and regional pegs.",
   ],
   [
     "Screener",
@@ -368,6 +373,8 @@ export function renderLlmsTxt(): string {
     "",
     `> Pharos tracks ${ACTIVE_STABLECOIN_LIST.length} active stablecoins and ${ACTIVE_TOKENIZED_FUND_LIST.length} tokenized funds across major chains with depeg alerts, liquidity scores, on-chain safety signals, dependency-risk scoring, and report-card-style risk summaries. Data refreshes multiple times per day from the Pharos Cloudflare Worker API.`,
     "",
+    `Pages under ${MARKDOWN_ROUTE_PREFIXES.map((prefix) => `\`${prefix}\``).join(", ")} support \`Accept: text/markdown\` content negotiation for agent consumption, falling back to HTML where a page has no Markdown twin; twins are also served directly at \`<page>index.md\`.`,
+    "",
     "## Core Data",
     "",
     ...renderLinkList(coreDataLinks),
@@ -411,8 +418,6 @@ export function renderLlmsTxt(): string {
     "## Docs",
     "",
     ...renderLinkList(docsLinks),
-    "",
-    `Pages under ${MARKDOWN_ROUTE_PREFIXES.map((prefix) => `\`${prefix}\``).join(", ")} support \`Accept: text/markdown\` content negotiation for agent consumption, falling back to HTML where a page has no Markdown twin; twins are also served directly at \`<page>index.md\`.`,
     "",
     "## Digest",
     "",

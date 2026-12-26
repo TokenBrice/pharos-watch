@@ -249,6 +249,10 @@ describe("fixed Markdown examples, llms.txt, and partitioned history", () => {
       "- [Depeg history dataset (JSON)](https://pharos.watch/datasets/depeg-history/latest.json): Retrospective depeg-event snapshot with source dates and historical coverage; current depegs are shown on the Depeg Tracker.",
     ]) expect(llms).toContain(s);
     const rendered = renderLlmsTxt();
+    expect(rendered.indexOf("https://pharos.watch/datasets/")).toBeGreaterThan(0);
+    expect(rendered.indexOf("https://pharos.watch/datasets/")).toBeLessThan(rendered.indexOf("## Methodology"));
+    expect(rendered.indexOf("Accept: text/markdown")).toBeGreaterThan(0);
+    expect(rendered.indexOf("Accept: text/markdown")).toBeLessThan(rendered.indexOf("## Core Data"));
     expect(rendered).toContain(`> Pharos tracks ${ACTIVE_STABLECOINS.filter((c) => !isTokenizedFundId(c.id)).length} active stablecoins and ${ACTIVE_STABLECOINS.filter((c) => isTokenizedFundId(c.id)).length} tokenized funds`);
     const scIdx = markdownSection(rendered, "## Stablecoins Index"), fIdx = markdownSection(rendered, "## Tokenized Funds Index");
     const buidlDesc = fIdx.split("\n").find((l) => l.includes("/stablecoin/buidl-blackrock/"))?.split("): ")[1] ?? "";

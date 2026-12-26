@@ -66,7 +66,7 @@ The generator owns schema, field descriptions and CSV order. Metadata includes p
 
 The `cemetery-dataset` artifact owns regeneration: run `npx --no-install tsx scripts/maintenance/generate-cemetery-dataset.ts` after source edits and commit outputs. Provenance pins curated JSON, frozen projection and consumed cause labels; label changes rotate checksum, unrelated active edits do not. Current Telegram snapshots use stable cemetery `id`; optional `llamaId` only aids legacy deduplication.
 
-`buildCemeteryDatasetJsonLd` uses the checked-in header for Dataset schema at `/cemetery/#dataset`, alongside CollectionPage/ItemList. Link public JSON/CSV distributions, producer `updatedAt`, field descriptions/checksum/count, the death-date `temporalCoverage` interval read from the export rows and the public data catalog (`includedInDataCatalog`), never private site-data URLs or fabricated dead-coin profiles.
+`buildCemeteryDatasetJsonLd` uses the checked-in header for Dataset schema at `/cemetery/#dataset`, alongside CollectionPage/ItemList, and the Stablecoin Cemetery JSON/CSV/RSS exports and citation are also showcased on the indexable `/datasets/` public dataset hub (`DEC-20261226-12`). Link public JSON/CSV distributions, producer `updatedAt`, field descriptions/checksum/count, the death-date `temporalCoverage` interval read from the export rows and the public data catalog (`includedInDataCatalog`), never private site-data URLs or fabricated dead-coin profiles.
 
 ### RSS feed
 
@@ -161,7 +161,7 @@ Peak market cap is never presented as a loss: the section copy states that it me
 
 `/compare/` is the indexable live tool plus complete server-rendered pair directory/FAQ. Registered `/compare/<left-id>-vs-<right-id>/` briefs generate static params/metadata from `STATIC_COMPARISON_PAGES` and reject unknown slugs. Pair actions do not promise saved watchlists. Profile actions and research links name the full recorded entity and ticker (`Open Tether (USDT) profile`, `Tether (USDT) profile`) so the destination reads as a profile, not a generic detail page.
 
-Editorial briefs link issuer sources and keep visible short answers equal to FAQ answers. Sources-checked dates record when the cited sources were verified. All registered `STATIC_COMPARE_PAIRS` carry reviewed editorial briefs; enriched briefs still sort first ahead of any unauthored fallback, and editorial coverage can grow independently of the [evidence-row pilot](https://github.com/TokenBrice/pharos-watch/issues/1730).
+Editorial briefs link issuer sources and keep visible short answers equal to FAQ answers. Sources-checked dates record when the cited sources were verified. All registered `STATIC_COMPARE_PAIRS` carry reviewed editorial briefs; enriched briefs still sort first ahead of any unauthored fallback, and editorial/evidence coverage expands under `DEC-20261226-12` alongside the [evidence-row pilot](https://github.com/TokenBrice/pharos-watch/issues/1730).
 
 Pair titles read `{A} vs {B}: Safety Scores, Reserves & Risk`, shortened to `{A} vs {B}: Safety Scores & Risk` past the title budget. When both coins have a rated grade in the `scores-latest` release mirror (`getSnapshotSafetyAssessment`, the source profile static HTML cites), the description, the Short answer, the safety FAQ answer and a first "Safety Score (as of DATE)" table row cite both dated grades; a missing grade falls back to the structural copy, never "N/A". Grades are dated facts, not a categorical safer verdict: the caveat stays.
 

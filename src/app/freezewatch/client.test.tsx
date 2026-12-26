@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import FreezeWatchClient from "./client";
 import FreezeWatchPage from "./page";
-import FreezeWatchCoinPage, { generateStaticParams } from "./[coin]/page";
+import FreezeWatchCoinPage, { generateMetadata as generateFreezeWatchCoinMetadata, generateStaticParams } from "./[coin]/page";
 import FreezeFreeStablecoinsPage from "../stablecoins/freeze-free/page";
 import { installMatchMediaMock } from "@/test-utils/frontend";
 import { apiFetchWithMeta, type ApiMeta } from "@/lib/api";
@@ -28,7 +28,7 @@ const mocks = vi.hoisted(() => ({
 
 let currentSearch = "";
 
-vi.mock("@/lib/page-metadata", () => ({ buildPageMetadata: vi.fn() }));
+vi.mock("@/lib/page-metadata", () => ({ buildPageMetadata: vi.fn((input: unknown) => input) }));
 
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
@@ -444,6 +444,8 @@ describe("static FreezeWatch routes", () => {
   it("renders the curated coin coverage pages", async () => {
     expect(generateStaticParams()).toEqual([{ coin: "usdt" }, { coin: "usdc" }, { coin: "paxg" }]);
     for (const params of generateStaticParams()) {
+      const meta = await generateFreezeWatchCoinMetadata({ params: Promise.resolve(params) });
+      expect(meta.title).toBe(`${params.coin.toUpperCase()} Freeze History & Address Checker`);
       const page = document.createElement("div");
       page.innerHTML = renderToStaticMarkup(await FreezeWatchCoinPage({ params: Promise.resolve(params) }));
       const words = page.querySelector("[aria-labelledby=freeze-control-heading]")?.textContent?.toLowerCase().match(/[a-z]+/g);

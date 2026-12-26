@@ -4,7 +4,7 @@ Public `/about/` is Pharos's product, trust and source-disclosure hub. `src/app/
 
 ## Route Shell Contract
 
-Keep canonical `/about/`, public indexability, AboutPage schema and FAQPage schema matching visible FAQ. Source summaries and full evidence caveats remain in static HTML even behind details. Preserve trust anchors `#principles`, `#editorial-ai-policy`, `#corrections-policy` and `#media`; attribution/redirect/inbound links rely on them. Recorded walkthroughs stay with media; legacy Bluechip URLs redirect to `/about/`.
+Keep canonical `/about/`, public indexability, AboutPage schema and FAQPage schema matching visible FAQ. Source summaries and full evidence caveats remain in static HTML even behind details. Preserve trust anchors `#principles`, `#editorial-ai-policy`, `#corrections-policy` and `#media`; attribution/redirect/inbound links rely on them. Recorded walkthroughs stay with media; legacy Bluechip URLs redirect to `/about/`. Brand copy and site identity explicitly disambiguate **Pharos Watch** (`pharos.watch`, independent open-source stablecoin risk analytics) from unrelated Pharos networks or projects (`DEC-20261226-12`).
 
 ## Section Contract
 

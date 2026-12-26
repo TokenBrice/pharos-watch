@@ -25,15 +25,41 @@ vi.mock("@/components/api-reference/api-reference-layout", () => ({
   ApiReferenceLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-it("gives both API badge examples USDC-specific alt text and renders dark/light flat and card previews", () => {
+it("gives both API badge examples coin-specific snippets, supports picking top coins, and renders dark/light flat and card previews", async () => {
   const badge = { symbol: "USDC", name: "USD Coin", grade: "A+", score: 88, asOfDate: "7 Nov 2026", logoDataUri: "data:image/svg+xml;base64,PHN2Zy8+" };
-  const { container } = render(<ApiBadgeSection badge={badge} asOfDate="2026-11-07" />);
-  const [markdown, html] = [...container.querySelectorAll("pre")].map((snippet) => snippet.textContent);
-  expect(markdown).toContain("[![USDC Safety Score on Pharos](");
-  expect(html).toContain('alt="USDC Safety Score on Pharos"');
-  const imgs = [...container.querySelectorAll("img")];
-  expect(imgs.map((i) => i.alt)).toEqual(["Flat dark", "Flat light", "Card dark", "Card light"].map((p) => `${p} Safety Score badge for USDC`));
-  expect(decodeURIComponent(imgs[2].src)).toMatch(/7 Nov 2026.*data:image\/svg\+xml;base64,PHN2Zy8\+/);
+  const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    Response.json({
+      schemaVersion: 1,
+      model: "v9",
+      methodologyVersion: "v10.0",
+      asOfSec: 1_794_000_000,
+      updatedAt: 1_794_000_000,
+      publicationStatus: "current",
+      grades: [{ id: "usdt-tether", score: 87, grade: "A+", ratingStatus: "rated" }],
+    }),
+  );
+  try {
+    const { container } = render(<ApiBadgeSection badge={badge} asOfDate="2026-11-07" />);
+    const [markdown, html] = [...container.querySelectorAll("pre")].map((snippet) => snippet.textContent);
+    expect(markdown).toContain("[![USDC Safety Score on Pharos](");
+    expect(html).toContain('alt="USDC Safety Score on Pharos"');
+    const imgs = [...container.querySelectorAll("img")];
+    expect(imgs.map((i) => i.alt)).toEqual(["Flat dark", "Flat light", "Card dark", "Card light"].map((p) => `${p} Safety Score badge for USDC`));
+    expect(decodeURIComponent(imgs[2].src)).toMatch(/7 Nov 2026.*data:image\/svg\+xml;base64,PHN2Zy8\+/);
+
+    await act(async () => {
+      fireEvent.change(within(container).getByRole("combobox", { name: "Select stablecoin for live badge" }), {
+        target: { value: "usdt-tether" },
+      });
+    });
+    const [usdtMd, usdtHtml] = [...container.querySelectorAll("pre")].map((snippet) => snippet.textContent);
+    expect(usdtMd).toContain("https://api.pharos.watch/api/badge/usdt-tether.svg");
+    expect(usdtMd).toContain("https://pharos.watch/stablecoin/usdt-tether/");
+    expect(usdtHtml).toContain('alt="USDT Safety Score on Pharos"');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  } finally {
+    fetchSpy.mockRestore();
+  }
   const { container: tabs } = render(<ApiPreviewTabs examples={{ asOfDate: "2026-11-07", riskGateResponse: "{}", complianceResponse: "{}", badge }} />);
   const controls = [...tabs.querySelectorAll('[role="tab"]')].map((el) => el.getAttribute("aria-controls")!);
   expect(controls.map((id) => tabs.querySelector(`#${id}`)?.hasAttribute("hidden"))).toEqual([false, true, true]);

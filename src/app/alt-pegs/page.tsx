@@ -27,7 +27,7 @@ const ALT_PEGS_FAQ = [
 const route = createClientFeaturePage({
   path: "/alt-pegs/",
   metadata: {
-    title: "Non-USD Pegs: Stablecoins Beyond the Dollar",
+    title: "Non-USD Stablecoins: EUR, GBP, JPY, Gold & Regional Pegs",
     description,
   },
   loadClient: () => import("./client").then((mod) => ({ default: mod.AltPegsClient })),
@@ -39,8 +39,8 @@ const route = createClientFeaturePage({
     </div>
   ),
   shell: {
-    breadcrumbName: "Non-USD Pegs",
-    title: "Non-USD Pegs",
+    breadcrumbName: "Non-USD Stablecoins",
+    title: "Non-USD Stablecoins",
     header: "instrument",
     headerActions: <ShareButton />,
     leadParagraphs: [

@@ -1,9 +1,19 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowUpRight, BookOpenCheck, Code2, Fingerprint } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
+import { cn } from "@/lib/utils";
 import { API_PATHS } from "@shared/lib/api-endpoints";
 import { API_BREAKING_CHANGE_NOTICE_DAYS, API_PAGE_ANCHORS, PUBLIC_API_HOST } from "@shared/lib/public-api-contract";
-import { renderSafetyBadgeSvg } from "@shared/lib/safety-badge-svg";
+import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import {
+  formatSafetyBadgeAsOfDate,
+  renderSafetyBadgeSvg,
+  type SafetyBadgeState,
+} from "@shared/lib/safety-badge-svg";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { ApiCoverageFacts, ApiPreviewExamples } from "./api-landing-data";
 
 const formatCount = (value: number): string => value.toLocaleString("en-US");
@@ -67,9 +77,9 @@ export function ApiFreeAccess() {
         <li className="min-w-0">
           <h3 className={ITEM_TITLE_CLASS_NAME}>Datasets you can cite</h3>
           <p className={ITEM_BODY_CLASS_NAME}>
-            Dated daily files for scores, supply and depeg history, with a ready-made citation.
+            Dated daily files for scores, supply, depeg history, and defunct coins, with ready-made citations.
           </p>
-          <Link href="/api/reference/#public-datasets" className="pharos-prose-link mt-2 inline-block text-sm text-foreground">
+          <Link href="/datasets/" className="pharos-prose-link mt-2 inline-block text-sm text-foreground">
             Browse the datasets
           </Link>
         </li>
@@ -162,8 +172,86 @@ export function ApiTrustPoints({ methodologyLabel }: { methodologyLabel: string 
   );
 }
 
-function badgeDataUri(badge: NonNullable<ApiPreviewExamples["badge"]>, style: "flat" | "card", theme: "dark" | "light"): string {
-  return `data:image/svg+xml;utf8,${encodeURIComponent(renderSafetyBadgeSvg({ kind: "rated", ...badge }, { style, theme }))}`;
+interface BadgePickerCoin {
+  readonly id: string;
+  readonly symbol: string;
+  readonly name: string;
+}
+
+const DEFAULT_BADGE_COIN_ID = "usdc-circle";
+
+const BADGE_PICKER_COINS: readonly BadgePickerCoin[] = [
+  { id: "usdc-circle", symbol: "USDC", name: "USD Coin" },
+  { id: "usdt-tether", symbol: "USDT", name: "Tether" },
+  { id: "usds-sky", symbol: "USDS", name: "Sky Dollar" },
+  { id: "usde-ethena", symbol: "USDe", name: "Ethena USDe" },
+  { id: "dai-makerdao", symbol: "DAI", name: "Dai" },
+  { id: "pyusd-paypal", symbol: "PYUSD", name: "PayPal USD" },
+  { id: "usdg-paxos", symbol: "USDG", name: "Global Dollar" },
+  { id: "rlusd-ripple", symbol: "RLUSD", name: "Ripple USD" },
+  { id: "usd1-world-liberty-financial", symbol: "USD1", name: "World Liberty Financial USD" },
+  { id: "xaut-tether", symbol: "XAUT", name: "Tether Gold" },
+  { id: "paxg-paxos", symbol: "PAXG", name: "PAX Gold" },
+  { id: "eurc-circle", symbol: "EURC", name: "EURC" },
+  { id: "fdusd-first-digital", symbol: "FDUSD", name: "First Digital USD" },
+  { id: "gho-aave", symbol: "GHO", name: "GHO" },
+  { id: "lusd-liquity", symbol: "LUSD", name: "Liquity USD" },
+  { id: "bold-liquity", symbol: "BOLD", name: "Liquity BOLD" },
+  { id: "crvusd-curve", symbol: "crvUSD", name: "Curve crvUSD" },
+  { id: "frxusd-frax", symbol: "frxUSD", name: "Frax USD" },
+  { id: "usdf-falcon", symbol: "USDf", name: "Falcon USD" },
+  { id: "usdp-paxos", symbol: "USDP", name: "Pax Dollar" },
+  { id: "usd0-usual", symbol: "USD0", name: "Usual USD" },
+  { id: "eure-monerium", symbol: "EURe", name: "Monerium EUR emoney" },
+] as const;
+
+const QUICK_PICK_IDS = [
+  "usdc-circle",
+  "usdt-tether",
+  "usds-sky",
+  "usde-ethena",
+  "dai-makerdao",
+  "eurc-circle",
+  "paxg-paxos",
+] as const;
+
+interface LiveBadgeGradeRow {
+  grade: string | null;
+  score: number | null;
+  ratingStatus: string;
+}
+
+interface LiveBadgeGradesState {
+  status: "idle" | "ready" | "error";
+  asOfDate?: string;
+  publicationStatus?: "current" | "held";
+  byId: Record<string, LiveBadgeGradeRow>;
+}
+
+function parseLiveBadgeGrades(payload: unknown): Omit<LiveBadgeGradesState, "status"> | null {
+  if (typeof payload !== "object" || payload === null) return null;
+  const record = payload as Record<string, unknown>;
+  const publicationStatus = record.publicationStatus === "current" || record.publicationStatus === "held"
+    ? record.publicationStatus
+    : undefined;
+  const asOfDate = typeof record.asOfSec === "number" ? formatSafetyBadgeAsOfDate(record.asOfSec) : undefined;
+  if (!Array.isArray(record.grades)) return null;
+  const byId: Record<string, LiveBadgeGradeRow> = {};
+  for (const item of record.grades) {
+    if (typeof item !== "object" || item === null) continue;
+    const row = item as Record<string, unknown>;
+    if (typeof row.id !== "string" || typeof row.ratingStatus !== "string") continue;
+    byId[row.id] = {
+      grade: typeof row.grade === "string" ? row.grade : null,
+      score: typeof row.score === "number" && Number.isFinite(row.score) ? row.score : null,
+      ratingStatus: row.ratingStatus,
+    };
+  }
+  return { asOfDate, publicationStatus, byId };
+}
+
+function badgeDataUri(state: SafetyBadgeState, style: "flat" | "card", theme: "dark" | "light"): string {
+  return `data:image/svg+xml;utf8,${encodeURIComponent(renderSafetyBadgeSvg(state, { style, theme }))}`;
 }
 
 function Snippet({ label, code }: { label: string; code: string }) {
@@ -180,13 +268,100 @@ function Snippet({ label, code }: { label: string; code: string }) {
   );
 }
 
-const BADGE_COIN_ID = "usdc-circle";
-const BADGE_URL = `${PUBLIC_API_HOST}${API_PATHS.safetyBadge(BADGE_COIN_ID)}`;
-const BADGE_MARKDOWN = `[![USDC Safety Score on Pharos](${BADGE_URL})](https://pharos.watch/stablecoin/${BADGE_COIN_ID}/)`;
-const BADGE_HTML = `<a href="https://pharos.watch/stablecoin/${BADGE_COIN_ID}/"><img src="${BADGE_URL}?style=card&amp;theme=dark" alt="USDC Safety Score on Pharos" /></a>`;
+function escapeHtmlAttr(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function buildApiBadgeSnippets(coin: BadgePickerCoin): { markdown: string; html: string } {
+  const badgeUrl = `${PUBLIC_API_HOST}${API_PATHS.safetyBadge(coin.id)}`;
+  const pageUrl = `${SITE_ORIGIN}${buildStablecoinUrl(coin.id)}`;
+  const alt = `${coin.symbol} Safety Score on Pharos`;
+  const markdown = `[![${alt.replace(/[\\\[\]]/g, "\\$&")}](${badgeUrl})](${pageUrl})`;
+  const html = `<a href="${pageUrl}"><img src="${badgeUrl}?style=card&amp;theme=dark" alt="${escapeHtmlAttr(alt)}" /></a>`;
+  return { markdown, html };
+}
+
+function resolvePreviewBadgeState(
+  coin: BadgePickerCoin,
+  defaultBadge: ApiPreviewExamples["badge"],
+  liveGrades: LiveBadgeGradesState,
+): { state: SafetyBadgeState | null; caption: string } | null {
+  if (coin.id === DEFAULT_BADGE_COIN_ID) {
+    if (!defaultBadge) return null;
+    return {
+      state: { kind: "rated", ...defaultBadge },
+      caption: "",
+    };
+  }
+
+  if (liveGrades.status === "ready" && liveGrades.publicationStatus === "current") {
+    const row = liveGrades.byId[coin.id];
+    if (row?.ratingStatus === "rated" && row.grade && row.score !== null) {
+      return {
+        state: {
+          kind: "rated",
+          symbol: coin.symbol,
+          name: coin.name,
+          grade: row.grade,
+          score: row.score,
+          ...(liveGrades.asOfDate ? { asOfDate: liveGrades.asOfDate } : {}),
+        },
+        caption: liveGrades.asOfDate
+          ? `Shown with the live ${liveGrades.asOfDate} grade; the live badge always serves the current one.`
+          : "Shown with the current live grade; the live badge always serves the current one.",
+      };
+    }
+    if (row?.ratingStatus === "not-rated") {
+      return {
+        state: {
+          kind: "not-rated",
+          symbol: coin.symbol,
+          name: coin.name,
+          ...(liveGrades.asOfDate ? { asOfDate: liveGrades.asOfDate } : {}),
+        },
+        caption: "Currently not rated; the live badge updates automatically once graded.",
+      };
+    }
+  }
+
+  return {
+    state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
+    caption: liveGrades.status === "idle"
+      ? "Loading live preview grade; the embedded badge always serves the current one."
+      : "Preview unavailable right now; the embedded badge always serves the current grade.",
+  };
+}
 
 /** Free embeddable grade badges: their own section, so they never read as part of a paid plan. */
 export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples["badge"]; asOfDate: string }) {
+  const [selectedCoinId, setSelectedCoinId] = useState<string>(DEFAULT_BADGE_COIN_ID);
+  const [liveGrades, setLiveGrades] = useState<LiveBadgeGradesState>({ status: "idle", byId: {} });
+
+  const selectedCoin = BADGE_PICKER_COINS.find((coin) => coin.id === selectedCoinId) ?? BADGE_PICKER_COINS[0]!;
+  const snippets = buildApiBadgeSnippets(selectedCoin);
+
+  useEffect(() => {
+    if (selectedCoinId === DEFAULT_BADGE_COIN_ID || liveGrades.status !== "idle") return;
+    const controller = new AbortController();
+    void fetch(`${PUBLIC_API_HOST}${API_PATHS.safetyGrades()}`, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
+      .then((payload) => {
+        const parsed = parseLiveBadgeGrades(payload);
+        if (!parsed) throw new Error("Invalid safety-grades payload");
+        setLiveGrades({ status: "ready", ...parsed });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) return;
+        setLiveGrades({ status: "error", byId: {} });
+      });
+    return () => controller.abort();
+  }, [selectedCoinId, liveGrades.status]);
+
+  const preview = resolvePreviewBadgeState(selectedCoin, badge, liveGrades);
+  const previewCaption = selectedCoin.id === DEFAULT_BADGE_COIN_ID
+    ? `Shown with the ${asOfDate} grade; the live badge always serves the current one.`
+    : preview?.caption ?? "";
+
   return (
     <section id={API_PAGE_ANCHORS.badges} aria-labelledby="api-badges-title" className="scroll-mt-20 space-y-5 border-t border-border/55 pt-8">
       <div className="space-y-1.5">
@@ -195,29 +370,71 @@ export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples
           Safety Score badges
         </h2>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          Show a stablecoin&apos;s current grade in a README, docs page or app. Replace the ID and ticker with those of a tracked stablecoin;
-          add <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">style=card</code> or{" "}
+          Show a stablecoin&apos;s current grade in a README, docs page or app. Pick a tracked stablecoin below or replace
+          the canonical ID in the URL; add{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">style=card</code> or{" "}
           <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">theme=light</code> to change
           the look. When a grade is held or stale, the badge shows Unavailable instead of an old grade.
         </p>
       </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <label htmlFor="api-badge-coin-select" className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+          <span className="pharos-label">Coin</span>
+          <select
+            id="api-badge-coin-select"
+            aria-label="Select stablecoin for live badge"
+            value={selectedCoin.id}
+            onChange={(event) => setSelectedCoinId(event.target.value)}
+            className="pharos-focus-ring min-h-11 rounded-md border border-border/70 bg-card px-2.5 py-1.5 text-sm font-medium text-foreground sm:min-h-9"
+          >
+            {BADGE_PICKER_COINS.map((coin) => (
+              <option key={coin.id} value={coin.id}>
+                {coin.symbol} — {coin.name} ({coin.id})
+              </option>
+            ))}
+          </select>
+        </label>
+        <div role="group" aria-label="Popular badge coins" className="flex flex-wrap items-center gap-1.5">
+          {QUICK_PICK_IDS.map((coinId) => {
+            const coin = BADGE_PICKER_COINS.find((entry) => entry.id === coinId);
+            if (!coin) return null;
+            const active = coin.id === selectedCoin.id;
+            return (
+              <button
+                key={coin.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedCoinId(coin.id)}
+                className={cn(
+                  "pharos-control-pill pharos-focus-ring cursor-pointer text-xs",
+                  active && "border-foreground/40 bg-foreground text-background hover:bg-foreground/90",
+                )}
+              >
+                {coin.symbol}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
-        {badge ? (
+        {preview?.state ? (
           <div className="pharos-inset flex flex-col items-start gap-4 p-5">
             <div className="flex flex-wrap items-center gap-3">
-              <img src={badgeDataUri(badge, "flat", "dark")} alt={`Flat dark Safety Score badge for ${badge.symbol}`} height={26} />
-              <img src={badgeDataUri(badge, "flat", "light")} alt={`Flat light Safety Score badge for ${badge.symbol}`} height={26} />
+              <img src={badgeDataUri(preview.state, "flat", "dark")} alt={`Flat dark Safety Score badge for ${selectedCoin.symbol}`} height={26} />
+              <img src={badgeDataUri(preview.state, "flat", "light")} alt={`Flat light Safety Score badge for ${selectedCoin.symbol}`} height={26} />
             </div>
             <div className="flex flex-wrap items-start gap-3">
-              <img src={badgeDataUri(badge, "card", "dark")} alt={`Card dark Safety Score badge for ${badge.symbol}`} height={84} />
-              <img src={badgeDataUri(badge, "card", "light")} alt={`Card light Safety Score badge for ${badge.symbol}`} height={84} />
+              <img src={badgeDataUri(preview.state, "card", "dark")} alt={`Card dark Safety Score badge for ${selectedCoin.symbol}`} height={84} />
+              <img src={badgeDataUri(preview.state, "card", "light")} alt={`Card light Safety Score badge for ${selectedCoin.symbol}`} height={84} />
             </div>
-            <p className="pharos-meta">Shown with the {asOfDate} grade; the live badge always serves the current one.</p>
+            <p className="pharos-meta">{previewCaption}</p>
           </div>
         ) : null}
         <div className="min-w-0 space-y-3">
-          <Snippet label="Markdown" code={BADGE_MARKDOWN} />
-          <Snippet label="HTML (card style)" code={BADGE_HTML} />
+          <Snippet label="Markdown" code={snippets.markdown} />
+          <Snippet label="HTML (card style)" code={snippets.html} />
         </div>
       </div>
     </section>

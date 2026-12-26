@@ -9,7 +9,7 @@ Exact-match identity registry (`shared/data/entities/`) and non-scoring borrow-m
 - `aliases.json`: exact surface-scoped bindings with `exposureLayer` (`direct`, `look-through-issuer`, `borrower-collateral`) and `confidence` (`verified`, `probable`).
 - `non-entity-dispositions.json`: `undisclosed`, `non-custodian-curator`, `onchain-self-custody`, `multi-party-unsplit`, `generic-category`.
 - `entities.client.generated.json`: compiled by `scripts/build-data/build-entity-registry.ts` with direct/indirect maps, `reviewedAt`, and shared oracle feeds (`feed:<chain>:<address>`, build-time `pairLabel`).
-- Surfaces: `/entities/` ("Issuers & Custodians", Bulkhead Plan hero, non-additive live supply) and `/entities/[slug]/` (split `groupMembers` vs `notToBeConfusedWith`, `CoinStateChip`, separate indirect section).
+- Surfaces: `/entities/` ("Issuers & Custodians", Bulkhead Plan hero, non-additive live supply) and `/entities/[slug]/` (split `groupMembers` vs `notToBeConfusedWith`, `CoinStateChip`, separate indirect section). Index hygiene (`DEC-20261226-12`): `/entities/[slug]/` enforces a `>= 3` exposed coin families indexing floor with an issuer exception (issuers remain indexable below three families; thinner non-issuer entity profiles render `noindex, follow` off the sitemap).
 
 ## Ring-Fencing & ADR-28
 

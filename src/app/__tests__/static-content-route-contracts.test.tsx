@@ -30,6 +30,7 @@ vi.mock("@/app/learn/case-studies/case-study-body", () => ({
   CaseStudyBody: () => <div>Case study body</div>,
 }));
 
+import DatasetsPage, { metadata as datasetsMetadata } from "@/app/datasets/page";
 import BlogPage, * as blogRoute from "@/app/blog/[slug]/page";
 import DigestPage, * as digestRoute from "@/app/digest/[date]/page";
 import DocPage, * as docsRoute from "@/app/docs/[slug]/page";
@@ -213,6 +214,33 @@ describe("static content route adapters", () => {
     for (const token of ["/learn/mechanisms/", "/learn/case-studies/", "/learn/scenarios/", "/blog/", "CollectionPage", "BreadcrumbList"]) {
       expect(html).toContain(token);
     }
+  });
+
+  it("renders the indexable /datasets/ hub with DataCatalog + Dataset + BreadcrumbList JSON-LD and all 5 MIT datasets", () => {
+    expect(datasetsMetadata.alternates?.canonical).toBe("/datasets/");
+    expect(datasetsMetadata.robots).toMatchObject({ index: true, follow: true });
+    const html = renderToStaticMarkup(<DatasetsPage />);
+    for (const token of [
+      "/datasets/top-stablecoins/latest.json",
+      "/datasets/scores-latest/latest.csv",
+      "/datasets/depeg-history/latest.ndjson",
+      "/datasets/peg-mechanism-distribution/latest.json",
+      "/datasets/stablecoin-cemetery.json",
+      "=IMPORTDATA(",
+      "urn:pharos:dataset:scores-latest",
+      "Cite this page",
+      "/api/",
+      "/api/reference/",
+      "/methodology/",
+      "/safety-scores/",
+    ]) expect(html).toContain(token);
+    const scripts = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1]!));
+    const nodes = scripts.flat();
+    expect(nodes.some((n) => n["@type"] === "BreadcrumbList")).toBe(true);
+    expect(nodes.some((n) => n["@type"] === "DataCatalog")).toBe(true);
+    const datasetNodes = nodes.filter((n) => n["@type"] === "Dataset");
+    expect(datasetNodes).toHaveLength(5);
+    expect(nodes.every((n) => n.isPartOf?.["@type"] !== "WebPage")).toBe(true);
   });
 
   it("returns route-specific missing metadata and rejects missing pages", async () => {

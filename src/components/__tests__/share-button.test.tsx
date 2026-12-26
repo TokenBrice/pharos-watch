@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { act } from "react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ShareButton } from "@/components/share-button";
+import { EmbedBadgeButton, ShareButton } from "@/components/share-button";
 import { CiteThisPage } from "@/components/cite-this-page";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { trackEvent } from "@/lib/analytics";
@@ -13,6 +13,12 @@ import { SITE_SESSION_HINT_HEADER } from "@shared/lib/site-session-constants";
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/site-session-gate", () => ({ SITE_SESSION_CHECK_ENABLED: true, getSiteSessionGate: vi.fn() }));
+
+vi.mock("@/components/ui/popover", () => ({
+  Popover: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  PopoverTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
+  PopoverContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
 
 vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -406,6 +412,18 @@ describe("ShareButton", () => {
     render(<ShareButton {...props} />);
     expect(screen.queryByRole("button", { name: "Copy live badge (Markdown)" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Copy live badge (HTML)" })).toBeNull();
+  });
+
+  it("embeds live badges directly with style/theme toggles and manual-copy fallback", async () => {
+    const writeText = mockCopy();
+    render(<EmbedBadgeButton stablecoinId="usdc-circle" coinSymbol="USDC" />);
+    fireEvent.click(button("card"));
+    fireEvent.click(button("light"));
+    await select("Copy USDC badge Markdown");
+    expect(writeText).toHaveBeenCalledWith("[![USDC Safety Score on Pharos](https://api.pharos.watch/api/badge/usdc-circle.svg?style=card&theme=light)](https://pharos.watch/stablecoin/usdc-circle/)");
+    writeText.mockRejectedValueOnce(new Error("blocked"));
+    await select("Copy USDC badge HTML");
+    expect(screen.getByRole("textbox", { name: "Live badge snippet" })).toHaveProperty("value", '<a href="https://pharos.watch/stablecoin/usdc-circle/"><img src="https://api.pharos.watch/api/badge/usdc-circle.svg?style=card&amp;theme=light" alt="USDC Safety Score on Pharos" /></a>');
   });
 
 });
