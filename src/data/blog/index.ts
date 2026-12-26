@@ -28,34 +28,6 @@ export interface BlogPost {
 
 export const BLOG_POSTS: readonly BlogPost[] = [
   {
-    slug: "eu-mica-stablecoin-compliance-jan-2027",
-    title: "EU MiCA Stablecoin Compliance: January 2027 Guide",
-    description:
-      "How EU MiCA EMT and ART rules apply ahead of the January 8, 2027 ESMA CASP remediation milestone, mapped across 250 assessed Pharos assets.",
-    datePublished: "2026-12-25",
-  },
-  {
-    slug: "us-genius-act-stablecoin-framework-jan-2027",
-    title: "US GENIUS Act Stablecoin Framework: January 2027",
-    description:
-      "Federal and state PPSI pathways, reserve disclosures, and rulemaking milestones ahead of the January 18, 2027 GENIUS Act effective date on Pharos.",
-    datePublished: "2026-12-25",
-  },
-  {
-    slug: "yield-bearing-stablecoins-and-nav-token-mechanics",
-    title: "Yield-Bearing Stablecoins and NAV Token Mechanics",
-    description:
-      "How rebasing, NAV-accruing, and ERC-4626 vault tokens deliver yield, how Pharos Yield Score decomposes risk, and why NAV tokens do not hold par.",
-    datePublished: "2026-12-25",
-  },
-  {
-    slug: "stablecoin-bridge-and-mint-authority-risk",
-    title: "Stablecoin Bridge and Mint-Authority Risk Guide",
-    description:
-      "How canonical, lock-and-mint, and burn-and-mint bridges interact with mint authority, proxy upgrades, and cross-chain depeg transmission on Pharos.",
-    datePublished: "2026-12-25",
-  },
-  {
     slug: "pharos-api-risk-gate-compliance-mcp",
     title: "The Pharos API: Risk Gate, Compliance, and MCP",
     description:

@@ -329,7 +329,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     key: "learn",
     label: "Learn",
     items: [
-      { href: "/learn/", label: "Learn Hub", icon: Compass, description: "Explainers, case studies, scenarios, and guides", keywords: "learn hub index overview knowledge base research guides" },
+      { href: "/learn/", label: "Learn Hub", icon: Compass, description: "Explainers, case studies, scenarios, and blog", keywords: "learn hub index overview knowledge base blog dispatches" },
       { href: "/learn/mechanisms/", label: "Mechanisms", icon: Lightbulb, description: "How each design holds its peg", keywords: "mechanism archetype design how it works collateral algorithmic" },
       { href: "/learn/case-studies/", label: "Case Studies", icon: BookMarked, description: "Retrospectives of major depegs", keywords: "case study retrospective post-mortem history terra ust svb" },
       { href: "/learn/scenarios/", label: "Failure Scenarios", icon: Unlink, description: "Hypothetical failure paths per coin", keywords: "failure scenarios how it breaks stress path attack vector falsifiers" },

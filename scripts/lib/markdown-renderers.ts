@@ -1251,18 +1251,18 @@ export function renderLearnHubMarkdown(now?: Date): string {
       title: "Stablecoin Research, Mechanisms & Case Studies",
       path: "/learn/",
       description:
-        "Pharos Learn index: stablecoin mechanism explainers, depeg case studies, hypothetical failure scenarios, and regulatory research guides.",
+        "Explore stablecoin mechanisms, depeg case studies, hypothetical failure scenarios, and blog dispatches on the Pharos API and Safety Scores.",
       urn: formatPharosUrn("page", "learn"),
     }),
     "# Pharos Learn",
-    "Reference guides for stablecoin architecture, historical depeg records, hypothetical failure paths, and regulatory frameworks, built directly on Pharos registry data.",
+    "Learn how stablecoins hold their pegs, study past depegs, explore hypothetical failures, and follow updates from the Pharos team.",
     [
       "## Knowledge tracks",
       [
         `- ${mdLink("Mechanism Explainers", "/learn/mechanisms/")} (${MECHANISM_ARCHETYPE_VALUES.length} explainers): How each tracked stablecoin design maintains its peg and where it can fail.`,
         `- ${mdLink("Depeg & Failure Case Studies", "/learn/case-studies/")} (${CASE_STUDY_LIST.length} case studies: ${CASE_STUDY_OUTCOME_COUNTS.survived} survived, ${CASE_STUDY_OUTCOME_COUNTS.wounded} wounded, ${CASE_STUDY_OUTCOME_COUNTS.died} died): Chronological retrospectives anchored to primary sources and Pharos archive data.`,
         `- ${mdLink("Failure Scenarios", "/learn/scenarios/")} (${scenarios.length} published dossiers): Curated hypothetical stress analyses with pinned evidence and falsifiers; not Safety Score inputs.`,
-        `- ${mdLink("Research & Regulatory Guides", "/blog/")} (${BLOG_POSTS.length} articles): Long-form research on EU MiCA, U.S. GENIUS Act compliance, yield mechanics, bridge risk, and methodology releases.`,
+        `- ${mdLink("Pharos Blog", "/blog/")} (${BLOG_POSTS.length} dispatches): How teams use the Pharos API, what changed in the Safety Score methodology, and how Pharos funds its infrastructure.`,
       ].join("\n"),
     ].join("\n\n"),
     [
