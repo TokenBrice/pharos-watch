@@ -14,12 +14,6 @@ import { SITE_SESSION_HINT_HEADER } from "@shared/lib/site-session-constants";
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/site-session-gate", () => ({ SITE_SESSION_CHECK_ENABLED: true, getSiteSessionGate: vi.fn() }));
 
-vi.mock("@/components/ui/popover", () => ({
-  Popover: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  PopoverTrigger: ({ children }: { children: ReactNode }) => <>{children}</>,
-  PopoverContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}));
-
 vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DropdownMenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -417,6 +411,9 @@ describe("ShareButton", () => {
   it("embeds live badges directly with style/theme toggles and manual-copy fallback", async () => {
     const writeText = mockCopy();
     render(<EmbedBadgeButton stablecoinId="usdc-circle" coinSymbol="USDC" />);
+    const toggle = button("Embed live USDC Safety Score badge");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("dialog", { name: "Live USDC Safety Score badge" })).toBeTruthy();
     fireEvent.click(button("card"));
     fireEvent.click(button("light"));
     await select("Copy USDC badge Markdown");
@@ -424,6 +421,12 @@ describe("ShareButton", () => {
     writeText.mockRejectedValueOnce(new Error("blocked"));
     await select("Copy USDC badge HTML");
     expect(screen.getByRole("textbox", { name: "Live badge snippet" })).toHaveProperty("value", '<a href="https://pharos.watch/stablecoin/usdc-circle/"><img src="https://api.pharos.watch/api/badge/usdc-circle.svg?style=card&amp;theme=light" alt="USDC Safety Score on Pharos" /></a>');
+    fireEvent.click(button("dark"));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await select("Copy USDC badge HTML");
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
 });

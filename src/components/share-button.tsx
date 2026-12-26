@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useId } from "react";
 import { ArrowUpRight, Check, Code2, Copy, Download, ImageIcon, Link, Loader2, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -106,42 +106,50 @@ export function EmbedBadgeButton({
   coinSymbol: string;
   triggerClassName?: string;
 }) {
+  const titleId = useId();
   const [style, setStyle] = useState<"flat" | "card">("flat");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [copiedFormat, setCopiedFormat] = useState<"Markdown" | "HTML" | null>(null);
-  const [manualSnippet, setManualSnippet] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ format: "markdown" | "html"; ok: boolean } | null>(null);
+  const copyAttempt = useRef(0);
   const resetTimer = useRef<ReturnType<typeof setTimeout>>(null);
 
   useEffect(
     () => () => {
+      copyAttempt.current++;
       if (resetTimer.current) clearTimeout(resetTimer.current);
     },
     [],
   );
 
-  const markdownSnippet = buildLiveBadge(stablecoinId, coinSymbol, "Markdown", { style, theme });
-  const htmlSnippet = buildLiveBadge(stablecoinId, coinSymbol, "HTML", { style, theme });
+  const snippets = {
+    markdown: buildLiveBadge(stablecoinId, coinSymbol, "Markdown", { style, theme }),
+    html: buildLiveBadge(stablecoinId, coinSymbol, "HTML", { style, theme }),
+  };
+  const copiedFormat = feedback?.ok ? (feedback.format === "markdown" ? "Markdown" : "HTML") : null;
+  const manualSnippet = feedback && !feedback.ok ? snippets[feedback.format] : null;
 
-  async function handleCopy(format: "Markdown" | "HTML", snippet: string) {
-    const result = await copyText(snippet);
+  function resetFeedback() {
+    copyAttempt.current++;
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+    setFeedback(null);
+  }
+
+  async function handleCopy(format: keyof typeof snippets) {
+    resetFeedback();
+    const attempt = copyAttempt.current;
+    const result = await copyText(snippets[format]);
+    if (attempt !== copyAttempt.current) return;
     trackEvent("social_share", {
       action: "copy_badge",
       outcome: result.ok ? "success" : "error",
       surface: "stablecoin",
     });
-    if (result.ok) {
-      setManualSnippet(null);
-      setCopiedFormat(format);
-      if (resetTimer.current) clearTimeout(resetTimer.current);
-      resetTimer.current = setTimeout(() => setCopiedFormat(null), 2000);
-    } else {
-      setCopiedFormat(null);
-      setManualSnippet(snippet);
-    }
+    setFeedback({ format, ok: result.ok });
+    if (result.ok) resetTimer.current = setTimeout(() => setFeedback(null), 2000);
   }
 
   return (
-    <Popover>
+    <Popover onOpenChange={(open) => { if (!open) resetFeedback(); }}>
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -155,10 +163,10 @@ export function EmbedBadgeButton({
           <span>Embed badge</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 space-y-3 p-3.5">
+      <PopoverContent aria-labelledby={titleId} align="end" className="w-80 space-y-3 p-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-0.5">
-            <p className="text-sm font-semibold text-foreground">Live {coinSymbol} Safety Score badge</p>
+            <p id={titleId} className="text-sm font-semibold text-foreground">Live {coinSymbol} Safety Score badge</p>
             <p className="text-xs leading-relaxed text-muted-foreground">
               Keyless SVG badge for READMEs and docs. Shows Unavailable if held or stale.
             </p>
@@ -179,7 +187,10 @@ export function EmbedBadgeButton({
                 key={option}
                 type="button"
                 aria-pressed={style === option}
-                onClick={() => setStyle(option)}
+                onClick={() => {
+                  if (style !== option) resetFeedback();
+                  setStyle(option);
+                }}
                 className={cn(
                   "pharos-focus-ring rounded-md border px-2 py-1 text-xs font-medium capitalize transition-colors",
                   style === option
@@ -197,7 +208,10 @@ export function EmbedBadgeButton({
                 key={option}
                 type="button"
                 aria-pressed={theme === option}
-                onClick={() => setTheme(option)}
+                onClick={() => {
+                  if (theme !== option) resetFeedback();
+                  setTheme(option);
+                }}
                 className={cn(
                   "pharos-focus-ring rounded-md border px-2 py-1 text-xs font-medium capitalize transition-colors",
                   theme === option
@@ -217,7 +231,7 @@ export function EmbedBadgeButton({
               <span className="pharos-label">Markdown</span>
               <button
                 type="button"
-                onClick={() => void handleCopy("Markdown", markdownSnippet)}
+                onClick={() => void handleCopy("markdown")}
                 aria-label={`Copy ${coinSymbol} badge Markdown`}
                 className="pharos-focus-ring inline-flex items-center gap-1 rounded-md border border-border/60 bg-card px-2 py-1 text-xs font-medium text-foreground transition-colors hover:border-border hover:bg-muted/60"
               >
@@ -230,7 +244,7 @@ export function EmbedBadgeButton({
               </button>
             </div>
             <pre className="overflow-x-auto rounded-md border border-border/60 bg-muted/40 p-2 font-mono text-2xs leading-relaxed text-foreground">
-              <code>{markdownSnippet}</code>
+              <code>{snippets.markdown}</code>
             </pre>
           </div>
 
@@ -239,7 +253,7 @@ export function EmbedBadgeButton({
               <span className="pharos-label">HTML</span>
               <button
                 type="button"
-                onClick={() => void handleCopy("HTML", htmlSnippet)}
+                onClick={() => void handleCopy("html")}
                 aria-label={`Copy ${coinSymbol} badge HTML`}
                 className="pharos-focus-ring inline-flex items-center gap-1 rounded-md border border-border/60 bg-card px-2 py-1 text-xs font-medium text-foreground transition-colors hover:border-border hover:bg-muted/60"
               >
@@ -252,7 +266,7 @@ export function EmbedBadgeButton({
               </button>
             </div>
             <pre className="overflow-x-auto rounded-md border border-border/60 bg-muted/40 p-2 font-mono text-2xs leading-relaxed text-foreground">
-              <code>{htmlSnippet}</code>
+              <code>{snippets.html}</code>
             </pre>
           </div>
         </div>

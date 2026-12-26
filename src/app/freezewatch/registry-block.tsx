@@ -54,7 +54,7 @@ export function FreezeWatchPreview() {
       {supply && rows?.length ? (
         <>
           <p>
-            Supply as of <time>{supply.date}</time> across {rows.length} of {direct.size} core stablecoins with direct freeze controls
+            Supply as of <time dateTime={supply.date}>{supply.date}</time> across {rows.length} of {direct.size} core stablecoins with direct freeze controls
             totaled <strong>{formatCompactUsd(rows.reduce((sum, row) => sum + row.supplyUsd, 0))}</strong>.
             This measures exposure to freeze powers. The ledger tracks amounts actually frozen.
           </p>
@@ -69,14 +69,19 @@ export function FreezeWatchPreview() {
           </ul>
         </>
       ) : null}
-      <ul className="space-y-1">
-        {highlights.map(({ label, href, ts }) => (
-          <li key={href}>
-            <time className="pharos-meta">{formatUtcDateOnly(new Date(ts))}</time>{" "}
-            <a href={href} className="pharos-prose-link">{label}</a>
-          </li>
-        ))}
-      </ul>
+      {highlights.length > 0 && (
+        <ul className="space-y-1">
+          {highlights.map(({ label, href, ts }) => {
+            const date = formatUtcDateOnly(new Date(ts));
+            return (
+              <li key={href}>
+                <time dateTime={date} className="pharos-meta">{date}</time>{" "}
+                <a href={href} target="_blank" rel="noopener noreferrer" className="pharos-prose-link">{label}</a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

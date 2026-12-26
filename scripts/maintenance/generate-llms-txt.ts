@@ -110,7 +110,7 @@ const coreDataLinks = [
   [
     "Public Stablecoin Datasets (MIT)",
     absolute("/datasets/"),
-    "Indexable MIT-licensed dataset hub: Top Stablecoins, Safety Scores, Depeg History, Mechanism Distribution, and Stablecoin Cemetery in JSON, CSV, NDJSON, and Google Sheets formulas with permanent dated archive URLs.",
+    "Four rolling daily datasets (Top Stablecoins, Safety Scores, Depeg History, and Mechanism Distribution) offer JSON, CSV, NDJSON, Google Sheets CSV, and permanent dated editions. Stablecoin Cemetery offers JSON, CSV, RSS, and Google Sheets CSV.",
   ],
   [
     "Safety Scores",

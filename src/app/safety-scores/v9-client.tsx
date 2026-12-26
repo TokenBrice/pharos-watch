@@ -23,7 +23,7 @@ import { useStablecoinMcaps } from "@/hooks/use-stablecoins";
 import { useTablePagination } from "@/hooks/use-table-pagination";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import type { TableDensity } from "@/hooks/use-table-density";
-import { ApiFetchError } from "@/lib/api";
+import { SiteSessionRequiredError } from "@/lib/api";
 import { MAX_COMPARE_COINS } from "@/lib/compare-config";
 import { buildLiveCompareUrl } from "@/lib/compare-links";
 import type { CsvColumn } from "@/lib/exports/csv";
@@ -618,7 +618,7 @@ export function ReportCardsV9Client({
     && liveData.updatedAt < initialPreview.publishedAtSec;
   const usePreview = previewActive && (liveData === undefined || previewOutranksLive);
   const refreshError = reportCardsQuery.error ?? stablecoinsQuery.error;
-  const sessionPending = usePreview && refreshError instanceof ApiFetchError && refreshError.status === 401;
+  const sessionPending = usePreview && refreshError instanceof SiteSessionRequiredError;
   const matchesFirstFlush = sessionPending || (reportCardsQuery.isLoading && usePreview === (initialPreview !== null));
   useLayoutEffect(() => {
     if (!matchesFirstFlush) onHandoff?.();

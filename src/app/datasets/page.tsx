@@ -107,7 +107,7 @@ function buildDatasetsHubJsonLd() {
   ];
 }
 
-function SheetsFormulaRow({ formula }: { formula: string }) {
+function SheetsFormulaRow({ formula, datasetName }: { formula: string; datasetName: string }) {
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -118,7 +118,11 @@ function SheetsFormulaRow({ formula }: { formula: string }) {
         <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs">
           {formula}
         </code>
-        <CopyButton text={formula} className="size-8 shrink-0" />
+        <CopyButton
+          text={formula}
+          ariaLabel={`Copy Google Sheets formula for ${datasetName}`}
+          className="size-11 shrink-0 text-[var(--code-surface-fg)]/80 hover:bg-[var(--code-surface-fg)]/10 hover:text-[var(--code-surface-fg)] sm:size-8"
+        />
       </div>
     </div>
   );
@@ -153,7 +157,7 @@ export default function DatasetsPage() {
           </li>
           <li>
             License:{" "}
-            <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link inline-flex min-h-11 items-center font-medium text-foreground sm:min-h-0">
+            <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link inline-flex min-h-11 min-w-6 items-center justify-center px-1 font-medium text-foreground sm:min-h-0 sm:min-w-0 sm:px-0">
               MIT
             </a>
           </li>
@@ -234,7 +238,7 @@ export default function DatasetsPage() {
                       <dd className="mt-0.5 text-muted-foreground">
                         {meta.methodologyLabel?.split(" | ").join(", ") ?? PUBLIC_DATASET_METHODOLOGY_UNAVAILABLE}
                         {" · "}
-                        <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link inline-flex min-h-11 items-center text-foreground sm:min-h-0">
+                        <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link inline-flex min-h-11 min-w-6 items-center justify-center px-1 text-foreground sm:min-h-0 sm:min-w-0 sm:px-0">
                           MIT
                         </a>
                       </dd>
@@ -283,7 +287,7 @@ export default function DatasetsPage() {
                     </ul>
                   </div>
 
-                  <SheetsFormulaRow formula={sheetsFormula} />
+                  <SheetsFormulaRow formula={sheetsFormula} datasetName={descriptor.name} />
 
                   <CemeteryDatasetCopyCitation
                     citation={buildPublicDatasetCitation(descriptor)}
@@ -377,7 +381,7 @@ export default function DatasetsPage() {
               </ul>
             </div>
 
-            <SheetsFormulaRow formula={cemeteryFormula} />
+            <SheetsFormulaRow formula={cemeteryFormula} datasetName="Stablecoin Cemetery" />
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CemeteryDatasetCopyCitation

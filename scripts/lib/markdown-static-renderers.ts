@@ -179,6 +179,7 @@ export function renderAboutMarkdown(): string {
       urn: formatPharosUrn("page", "about"),
     }),
     "# About Pharos",
+    "Pharos Watch (pharos.watch) is an independent stablecoin analytics and risk-rating platform — it is not affiliated with Pharos Network or any blockchain token.",
     "Most trackers show price. Pharos shows risk.",
     `Every stablecoin makes two promises at once: that it will redeem at par, and that it can be redeemed at all. Pharos watches both across ${HEADLINE_STABLECOIN_COUNT} active stablecoins (${CORE_AGGREGATE_STABLECOIN_COUNT} core, ${ACTIVE_VARIANT_STABLECOIN_COUNT} tracked variants), ${ACTIVE_TOKENIZED_FUND_COUNT} tokenized funds, ${upcomingCount} upcoming launches, ${DEAD_STABLECOIN_COUNT} archived dead coins, and ${BLACKLIST_TRACKED_STABLECOIN_ID_LIST.length} FreezeWatch-tracked assets.`,
     [
@@ -190,6 +191,9 @@ export function renderAboutMarkdown(): string {
     [
       "## Team",
       TEAM_MEMBERS.map((member) => `- **${member.name}** — ${member.role}`).join("\n"),
+      "TokenBrice also works on Polaris, and Polaris-related coverage, like everything else on Pharos, remains purely data-driven.",
+      "### AI & Open-Source Tooling",
+      `${mdLink("Claude", "https://www.anthropic.com/claude-code")} and ${mdLink("Codex", "https://openai.com/codex/")} write and maintain much of the open-source code for the data pipeline, scoring engine and website. Claude also drafts the daily digest and weekly recap from Pharos data. See the ${mdLink("editorial AI policy", "/about/#editorial-ai-policy")}.`,
     ].join("\n\n"),
     [
       "## Data pipeline",

@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   CircleDollarSign,
+  Database,
   LayoutDashboard,
   Waves,
   Skull,
@@ -338,6 +339,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       SCREENER_NAV_ITEM,
       COMPARE_NAV_ITEM,
       ALERT_BOT_NAV_ITEM,
+      { href: "/datasets/", label: "Datasets", icon: Database, description: "Download snapshots or import into Sheets", keywords: "datasets download export csv json ndjson google sheets snapshots mit" },
       { href: "/api/", label: "API", icon: KeyRound, description: "Free grades, endpoints, and access keys", keywords: "api key developer access endpoint docs reference integration" },
     ],
   },
