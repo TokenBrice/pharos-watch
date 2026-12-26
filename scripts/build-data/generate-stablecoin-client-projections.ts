@@ -28,6 +28,7 @@ const STATIC_OUTPUT = resolve(REPO_ROOT, "src/generated/stablecoin-static-data.t
 const PALETTE_OUTPUT = resolve(REPO_ROOT, "src/generated/command-palette-search-data.ts");
 const MINT_BURN_CONTRACTS_DATA_PATH = resolve(REPO_ROOT, "worker/src/lib/mint-burn-contracts-data.ts");
 const ENTITIES_DATA_PATH = resolve(REPO_ROOT, "shared/data/entities/entities.json");
+const ENTITY_CLIENT_REGISTRY_PATH = resolve(REPO_ROOT, "shared/data/entities/entities.client.generated.json");
 
 function readEntitiesForCommandPalette(): CommandPaletteEntitySource[] {
   const raw = JSON.parse(readFileSync(ENTITIES_DATA_PATH, "utf8")) as {
@@ -37,6 +38,16 @@ function readEntitiesForCommandPalette(): CommandPaletteEntitySource[] {
     throw new Error(`Expected entities array in ${ENTITIES_DATA_PATH}`);
   }
   return raw.entities;
+}
+
+function readEntityDirectCoinIdsByEntityId(): Record<string, readonly string[]> {
+  const raw = JSON.parse(readFileSync(ENTITY_CLIENT_REGISTRY_PATH, "utf8")) as {
+    coinIdsByEntityId?: Record<string, readonly string[]>;
+  };
+  if (!raw.coinIdsByEntityId || typeof raw.coinIdsByEntityId !== "object") {
+    throw new Error(`Expected coinIdsByEntityId map in ${ENTITY_CLIENT_REGISTRY_PATH}`);
+  }
+  return raw.coinIdsByEntityId;
 }
 
 function readMintBurnTrackedIds(trackedIds: ReadonlySet<string>): string[] {
@@ -110,6 +121,7 @@ export interface CommandPaletteEntitySource {
   legalName: string;
   roles: readonly string[];
   jurisdiction: string;
+  activeDirectCoinCount?: number;
 }
 
 export interface StablecoinClientProjectionSources {
@@ -121,6 +133,7 @@ export interface StablecoinClientProjectionSources {
   preLaunch: readonly StablecoinClientProjectionCoin[];
   dead: readonly unknown[];
   entities?: readonly CommandPaletteEntitySource[];
+  entityDirectCoinIdsByEntityId?: Readonly<Record<string, readonly string[]>>;
   mintBurnTrackedIds?: readonly string[];
   pegOrder?: readonly string[];
   pegCountOrder?: readonly string[];
@@ -135,6 +148,7 @@ export function buildStablecoinClientProjections({
   preLaunch,
   dead,
   entities = [],
+  entityDirectCoinIdsByEntityId = {},
   mintBurnTrackedIds = [],
   pegOrder = PEG_ORDER,
   pegCountOrder = PEG_COUNT_ORDER,
@@ -169,15 +183,23 @@ export function buildStablecoinClientProjections({
     }
     return row;
   });
+  const activeCoinIdSet = new Set(active.map((coin) => coin.id));
   const commandPaletteEntities = [...entities]
     .sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
-    .map((entity) => [
-      entity.id,
-      entity.displayName,
-      entity.legalName,
-      entity.roles[0] ?? "infrastructure",
-      entity.jurisdiction,
-    ] as const);
+    .map((entity) => {
+      const roles = entity.roles.length > 0 ? [...entity.roles] : ["infrastructure"];
+      const activeDirectCoinCount =
+        entity.activeDirectCoinCount
+        ?? (entityDirectCoinIdsByEntityId[entity.id]?.filter((coinId) => activeCoinIdSet.has(coinId)).length ?? 0);
+      return [
+        entity.id,
+        entity.displayName,
+        entity.legalName,
+        roles,
+        entity.jurisdiction,
+        activeDirectCoinCount,
+      ] as const;
+    });
 
   return {
     trackedStablecoinCount: tracked.length,
@@ -251,6 +273,7 @@ export function runCli({ check = process.argv.includes("--check") } = {}): void 
     preLaunch: PRE_LAUNCH_STABLECOINS,
     dead: DEAD_STABLECOINS,
     entities: readEntitiesForCommandPalette(),
+    entityDirectCoinIdsByEntityId: readEntityDirectCoinIdsByEntityId(),
     mintBurnTrackedIds: readMintBurnTrackedIds(new Set(TRACKED_STABLECOINS.map((coin) => coin.id))),
   });
 

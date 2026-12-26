@@ -449,7 +449,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               const hideInlineHeader = recentIsFirst && group.section === "Recent";
               const stablecoinTotal = group.items[0]?.stablecoinMatchCount;
               const entityTotal = group.items[0]?.entityMatchCount;
-              const total = stablecoinTotal ?? (entityTotal != null && entityTotal > group.items.length ? entityTotal : undefined);
+              const total = stablecoinTotal ?? entityTotal;
               const shown = stablecoinTotal != null
                 ? group.items.filter((item) => item.kind === "stablecoin").length
                 : total != null

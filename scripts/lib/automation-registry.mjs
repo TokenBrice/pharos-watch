@@ -648,15 +648,16 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/build-data/generate-stablecoin-client-projections.ts --check",
     command: "node --import tsx scripts/build-data/generate-stablecoin-client-projections.ts",
     bootstrap: true,
-    dependsOn: ["stablecoin-catalog"],
+    dependsOn: ["stablecoin-catalog", "entity-client-registry"],
     outputPaths: [
       "src/generated/command-palette-search-data.ts",
       "src/generated/stablecoin-static-data.ts",
     ],
-    phase: 1,
+    phase: 2,
     script: "scripts/build-data/generate-stablecoin-client-projections.ts",
     sourcePaths: [
       "shared/data/dead-stablecoins.json",
+      "shared/data/entities/entities.client.generated.json",
       "shared/data/entities/entities.json",
       "shared/data/stablecoins/canonical-order.json",
       "shared/data/stablecoins/coins.generated.json",
@@ -771,7 +772,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     command: "node --import tsx scripts/maintenance/generate-llms-txt.ts",
     dependsOn: ["methodology-versions", "report-card-registry-fingerprint", "stablecoin-client-projections", "stablecoin-client-registry"],
     outputPaths: ["public/llms.txt"],
-    phase: 2,
+    phase: 3,
     script: "scripts/maintenance/generate-llms-txt.ts",
     sourcePaths: [
       "data/digests.json",

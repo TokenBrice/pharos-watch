@@ -10,8 +10,9 @@ export type CommandPaletteEntitySearchItem = readonly [
   id: string,
   displayName: string,
   legalName: string,
-  primaryRole: string,
+  roles: readonly string[],
   jurisdiction: string,
+  activeDirectCoinCount: number,
 ];
 
 // Stable import path for the independently chunked, build-generated search projection.

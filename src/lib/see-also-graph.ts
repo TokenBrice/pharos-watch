@@ -173,7 +173,7 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
     {
       href: "/entities/",
       label: "Issuers & Custodians",
-      description: "Explore off-chain legal custodians, banks, and shared oracle rails.",
+      description: "Explore legal custodians, banks, and shared oracle rails.",
     },
     {
       href: "/learn/scenarios/",

@@ -16,7 +16,7 @@ import {
   COMMAND_PALETTE_STABLECOINS,
   type CommandPaletteEntitySearchItem,
 } from "@/lib/command-palette-search-data";
-import { ENTITY_ROLE_LABELS } from "@/lib/entities/labels";
+import { ENTITY_ROLE_LABELS, formatJurisdictionName } from "@/lib/entities/labels";
 import type { EntityRole } from "@shared/types/entities";
 import { CASE_STUDY_CLIENT_LIST } from "@/lib/case-study-client-index";
 import { BLOG_POSTS } from "@/data/blog";
@@ -260,32 +260,51 @@ const ENTITY_DISPLAY_NAME_WEIGHTS = { exact: 120, prefix: 90, wordPrefix: 50, co
 const ENTITY_LEGAL_NAME_WEIGHTS = { exact: 110, prefix: 80, wordPrefix: 45, contains: 18 } as const;
 const ENTITY_ID_WEIGHTS = { exact: 100, prefix: 70, wordPrefix: 35, contains: 15 } as const;
 const ENTITY_ROLE_WEIGHTS = { exact: 40, prefix: 30, wordPrefix: 25, contains: 10 } as const;
+const ENTITY_JURISDICTION_WEIGHTS = { exact: 30, prefix: 24, wordPrefix: 20, contains: 8 } as const;
+const TYPO_ENTITY_MATCH_SCORE = 15;
 
-function isEntityWordBoundaryMatch(targetLower: string, queryLower: string): boolean {
-  let idx = targetLower.indexOf(queryLower);
+function normalizeEntitySearchText(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/['’.]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function isEntityWordBoundaryMatch(targetNormalized: string, queryNormalized: string): boolean {
+  let idx = targetNormalized.indexOf(queryNormalized);
   while (idx !== -1) {
-    if (idx === 0 || /[\s\-_/(),.]/.test(targetLower[idx - 1]!)) return true;
-    idx = targetLower.indexOf(queryLower, idx + 1);
+    if (idx === 0 || targetNormalized[idx - 1] === " ") return true;
+    idx = targetNormalized.indexOf(queryNormalized, idx + 1);
   }
   return false;
 }
 
 function scoreEntityTextField(
-  queryLower: string,
-  target: string,
+  queryNormalized: string,
+  queryCompact: string,
+  targetRaw: string,
   weights: { exact: number; prefix: number; wordPrefix: number; contains: number },
 ): number {
-  const targetLower = target.toLowerCase();
-  if (!queryLower || !targetLower) return 0;
-  if (targetLower === queryLower) return weights.exact;
-  if (targetLower.startsWith(queryLower)) return weights.prefix;
-  if (isEntityWordBoundaryMatch(targetLower, queryLower)) return weights.wordPrefix;
-  if (targetLower.includes(queryLower)) return weights.contains;
+  const targetNormalized = normalizeEntitySearchText(targetRaw);
+  if (!queryNormalized || !targetNormalized) return 0;
+  if (targetNormalized === queryNormalized) return weights.exact;
+  if (targetNormalized.startsWith(queryNormalized)) return weights.prefix;
+  if (isEntityWordBoundaryMatch(targetNormalized, queryNormalized)) return weights.wordPrefix;
+  if (targetNormalized.includes(queryNormalized)) return weights.contains;
+  if (queryCompact.length >= 4) {
+    const targetCompact = targetNormalized.replace(/\s+/g, "");
+    if (targetCompact === queryCompact) return weights.exact;
+    if (targetCompact.startsWith(queryCompact)) return weights.prefix;
+    if (queryCompact.length >= 5 && targetCompact.includes(queryCompact)) return weights.contains;
+  }
   return 0;
 }
 
-function formatPaletteEntityRoleLabel(primaryRole: string): string {
-  return ENTITY_ROLE_LABELS[primaryRole as EntityRole] ?? primaryRole;
+function formatPaletteEntityRoleLabel(role: string): string {
+  return ENTITY_ROLE_LABELS[role as EntityRole] ?? role;
 }
 
 function formatPaletteEntityJurisdiction(jurisdiction: string): string {
@@ -294,18 +313,85 @@ function formatPaletteEntityJurisdiction(jurisdiction: string): string {
   return jurisdiction;
 }
 
-function scoreEntitySearchMatch(query: string, entity: CommandPaletteEntitySearchItem): number {
-  const q = query.toLowerCase();
-  if (!q) return 0;
-  const [id, displayName, legalName, primaryRole] = entity;
-  const roleLabel = formatPaletteEntityRoleLabel(primaryRole);
-  return Math.max(
-    scoreEntityTextField(q, displayName, ENTITY_DISPLAY_NAME_WEIGHTS),
-    scoreEntityTextField(q, legalName, ENTITY_LEGAL_NAME_WEIGHTS),
-    scoreEntityTextField(q, id, ENTITY_ID_WEIGHTS),
-    scoreEntityTextField(q, primaryRole, ENTITY_ROLE_WEIGHTS),
-    scoreEntityTextField(q, roleLabel, ENTITY_ROLE_WEIGHTS),
+function scoreEntitySingleTerm(
+  queryNormalized: string,
+  queryCompact: string,
+  entity: CommandPaletteEntitySearchItem,
+): number {
+  const [id, displayName, legalName, roles, jurisdiction] = entity;
+  let best = Math.max(
+    scoreEntityTextField(queryNormalized, queryCompact, displayName, ENTITY_DISPLAY_NAME_WEIGHTS),
+    scoreEntityTextField(queryNormalized, queryCompact, legalName, ENTITY_LEGAL_NAME_WEIGHTS),
+    scoreEntityTextField(queryNormalized, queryCompact, id, ENTITY_ID_WEIGHTS),
+    scoreEntityTextField(queryNormalized, queryCompact, jurisdiction, ENTITY_JURISDICTION_WEIGHTS),
+    scoreEntityTextField(queryNormalized, queryCompact, formatJurisdictionName(jurisdiction), ENTITY_JURISDICTION_WEIGHTS),
   );
+  for (const role of roles) {
+    best = Math.max(
+      best,
+      scoreEntityTextField(queryNormalized, queryCompact, role, ENTITY_ROLE_WEIGHTS),
+      scoreEntityTextField(queryNormalized, queryCompact, formatPaletteEntityRoleLabel(role), ENTITY_ROLE_WEIGHTS),
+    );
+  }
+  return best;
+}
+
+function scoreEntitySearchMatch(query: string, entity: CommandPaletteEntitySearchItem): number {
+  const normalizedQuery = normalizeEntitySearchText(query);
+  if (!normalizedQuery) return 0;
+  const compactQuery = normalizedQuery.replace(/\s+/g, "");
+  const fullScore = scoreEntitySingleTerm(normalizedQuery, compactQuery, entity);
+  const tokens = normalizedQuery.split(" ").filter(Boolean);
+  if (tokens.length <= 1) return fullScore;
+
+  let tokenScoreSum = 0;
+  for (const token of tokens) {
+    const tokenScore = scoreEntitySingleTerm(token, token, entity);
+    if (tokenScore <= 0) return fullScore;
+    tokenScoreSum += tokenScore;
+  }
+  return Math.max(fullScore, Math.round(tokenScoreSum / tokens.length));
+}
+
+function isEntityTokenTypoMatch(token: string, entity: CommandPaletteEntitySearchItem): boolean {
+  if (token.length < 4) return false;
+  const [id, displayName, legalName, roles, jurisdiction] = entity;
+  const candidates = [
+    displayName,
+    legalName,
+    id,
+    jurisdiction,
+    formatJurisdictionName(jurisdiction),
+    ...roles,
+    ...roles.map(formatPaletteEntityRoleLabel),
+  ];
+  for (const candidate of candidates) {
+    const normalized = normalizeEntitySearchText(candidate);
+    if (!normalized) continue;
+    if (normalized.length >= 4 && isBoundedTypoMatch(token, normalized)) return true;
+    for (const word of normalized.split(" ")) {
+      if (word.length >= 4 && isBoundedTypoMatch(token, word)) return true;
+    }
+  }
+  return false;
+}
+
+function scoreEntityTypoMatch(query: string, entity: CommandPaletteEntitySearchItem): number {
+  const normalizedQuery = normalizeEntitySearchText(query);
+  if (!normalizedQuery) return 0;
+  const tokens = normalizedQuery.split(" ").filter(Boolean);
+  if (tokens.length === 0) return 0;
+
+  let usedTypo = false;
+  for (const token of tokens) {
+    if (scoreEntitySingleTerm(token, token, entity) > 0) continue;
+    if (isEntityTokenTypoMatch(token, entity)) {
+      usedTypo = true;
+      continue;
+    }
+    return 0;
+  }
+  return usedTypo ? TYPO_ENTITY_MATCH_SCORE : 0;
 }
 
 function stablecoinLifecycleLabel(status: string | undefined, frozenAt?: string): string | null {
@@ -725,19 +811,33 @@ export function buildCommandPaletteResultDescriptors({
       });
     }
 
+    const entityQuery = contentTokens.join(" ") || q;
     const entityMatches: Array<{ entity: CommandPaletteEntitySearchItem; score: number }> = [];
     for (const entity of COMMAND_PALETTE_ENTITIES) {
-      const score = scoreEntitySearchMatch(searchQuery, entity);
+      const score = scoreEntitySearchMatch(entityQuery, entity);
       if (score > 0) {
         entityMatches.push({ entity, score });
       }
     }
-    entityMatches.sort((a, b) => b.score - a.score || (a.entity[0] < b.entity[0] ? -1 : a.entity[0] > b.entity[0] ? 1 : 0));
+    if (entityMatches.length === 0 && !hasExactSymbolCoin && matched.length + pageMatches.length < 3) {
+      for (const entity of COMMAND_PALETTE_ENTITIES) {
+        const score = scoreEntityTypoMatch(entityQuery, entity);
+        if (score > 0) {
+          entityMatches.push({ entity, score });
+        }
+      }
+    }
+    entityMatches.sort((a, b) =>
+      b.score - a.score
+      || b.entity[5] - a.entity[5]
+      || a.entity[1].localeCompare(b.entity[1]),
+    );
 
     for (const { entity } of entityMatches.slice(0, SECTION_RESULT_CAP)) {
-      const [id, displayName, , primaryRole, jurisdiction] = entity;
+      const [id, displayName, , roles, jurisdiction, activeDirectCoinCount] = entity;
+      const primaryRole = roles[0] ?? "infrastructure";
       const href = `/entities/${id}/`;
-      const sublabel = `${formatPaletteEntityRoleLabel(primaryRole)} · ${formatPaletteEntityJurisdiction(jurisdiction)}`;
+      const sublabel = `${formatPaletteEntityRoleLabel(primaryRole)} · ${formatPaletteEntityJurisdiction(jurisdiction)}${activeDirectCoinCount === 0 ? " · Registry only" : ""}`;
       items.push({
         id: `entity-${id}`,
         label: displayName,
