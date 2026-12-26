@@ -305,7 +305,7 @@ function makeDailyDigestTables(): MockTableConfig[] {
     // the bounded detail rows; an observed empty history needs both reads.
     first("SELECT COUNT(DISTINCT history_id) AS count", { count: 0 }),
     ...[
-      "SELECT stablecoin_id, score, band FROM stress_signal_history",
+      "SELECT stablecoin_id, computed_at, score, band FROM stress_signals",
       "SELECT history_id, recorded_at",
       "SELECT history_id, stablecoin_id, recorded_at, model, identity_schema_version",
       "INSERT INTO daily_digest",

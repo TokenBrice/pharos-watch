@@ -142,7 +142,7 @@ describe("canonical comparable digest evidence", () => {
     const rows = Array.from({ length: 6 }, (_, index) => ({ stablecoin_id: index === 5 ? "usdt-tether" : `coin-${index}`, score: 70 - index, band: "ALERT", computed_at: now, signals_json: "{}" }));
     const dewsCtx = makeCollectorCtx(mockD1([
       ...makePublishedDewsTables(rows),
-      { match: "FROM stress_signal_history WHERE snapshot_date = ?", rows: [] },
+      { match: "FROM stress_signals", rows: [] },
     ]));
     const base = dewsCtx.trackedStablecoinAssets[0];
     dewsCtx.trackedStablecoinAssets = rows.map((row, index) => ({ ...base, id: row.stablecoin_id, symbol: index === 5 ? "USDT" : `C${index}` }));

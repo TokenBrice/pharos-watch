@@ -917,7 +917,7 @@ The baseline migration owns the generic `cache` schema; [`worker/migrations/MANI
 
 DEWS latest rows conflict-update on `stablecoin_id`, assigning every non-key column including `computed_at` and `updated_at`. Its sparse history, immutable publication buffer, pointer fence and publication cadence are unchanged; an unchanged score is not permission to skip a new observation. Yield current rows likewise conflict-update on `(stablecoin_id, source_key)` inside the existing generation-fenced atomic publication; [yield persistence](./yield-intelligence-appendix.md#persistence-and-publication) owns its stricter cache CAS and sentinel.
 
-DEWS daily snapshots still skip when the admitted identity set is unchanged. When membership changes, the reseal deletes only departed owned IDs and conflict-updates retained rows only if `score`, `band` or the exact `signals_json` bytes differ. These rows carry a UTC-day key, not a per-run freshness clock; identical retained rows therefore need no write. Frozen/quarantined evidence, the exact-set readback, D1 bind limits and the atomic delete/upsert boundary remain unchanged.
+Since 0331 each accepted DEWS generation upserts the daily row of every coin it scored and claims one ledger row in the same atomic batch: about 256 row writes per run, 13 binds per row and seven rows per statement. It reads nothing first and deletes no daily row.
 
 The remaining runtime blacklist metrics/snapshot, identity cursor, quarantine/retry and DDR terminal-evidence cache writers use the same unconditional conflict-update semantics, retaining their original clocks, error handling and transaction boundaries. Operator-only pause scripts and test seed SQL are not recurring producer writers.
 
