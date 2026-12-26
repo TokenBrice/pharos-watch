@@ -58,6 +58,7 @@ export interface DexLiquidityScoringSourceState {
   subgraphFailures?: SubgraphFailureTelemetry;
   /** Exact Curve identity attachment summary (`poolsEnriched` + cache). */
   curveIdentityAttachment?: CurveIdentityAttachment;
+  poolIdentity?: DataSources["poolIdentity"];
   /** Per-coin Curve NAV integrity rejections quarantined while decoding staged price observations (R8). */
   curveNavStageRejections?: Array<{
     stablecoinId: string;

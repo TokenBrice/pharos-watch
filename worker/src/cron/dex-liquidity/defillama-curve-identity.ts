@@ -30,6 +30,7 @@ interface CurveIdentityAttachmentOptions {
     freshValidByUuid: Map<string, CurveCachedIdentity>;
     cleanNonMatchByUuid?: Map<string, CurveNegativeCachedIdentity>;
     evictedUuids: Set<string>;
+    collisions?: Set<string>;
   };
 }
 
@@ -142,6 +143,7 @@ export function attachDefiLlamaCurvePoolIdentities(
   for (const claimants of uuidsByPhysicalKey.values()) {
     if (claimants.size > 1) {
       for (const uuid of claimants) {
+        options?.out?.collisions?.add(uuid);
         collidingUuids.add(uuid);
         candidates.set(uuid, null);
         if (freshByUuid.has(uuid)) freshByUuid.set(uuid, null);

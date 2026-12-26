@@ -560,6 +560,23 @@ describe("worker data invariant canaries", () => {
     expect(Object.keys(alert.checks).sort()).toEqual(sorted);
   });
 
+  it("batches all canary upserts into one call and waits out a D1 10-second resource window", async () => {
+    useCanaryClock();
+    const { db, sqlite } = fixtures.open();
+    const realBatch = db.batch.bind(db);
+    const batchSpy = vi.spyOn(db, "batch")
+      .mockRejectedValueOnce(new Error("D1_ERROR: Too many D1 requests consumed within a 10 second window"))
+      .mockImplementation((stmts) => realBatch(stmts));
+    const pending = runAndPersistCanaryChecks(db, { observedAt: NOW, mode: "status" });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(batchSpy).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(10_500);
+    await pending;
+    expect(batchSpy).toHaveBeenCalledTimes(2);
+    expect(batchSpy.mock.calls[0]?.[0]).toHaveLength(EXPECTED_CANARY_CHECK_IDS.length);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM worker_canary_runs").get()).toEqual({ count: EXPECTED_CANARY_CHECK_IDS.length });
+  });
+
   it("maps fresh persisted checks to healthy and either warning class to degraded", async () => {
     const { db, sqlite } = fixtures.open();
     insertCanaryRows(sqlite)(EXPECTED_CANARY_CHECK_IDS);

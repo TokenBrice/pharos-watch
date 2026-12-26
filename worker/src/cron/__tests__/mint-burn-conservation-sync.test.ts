@@ -67,11 +67,11 @@ function mintLog() {
     transactionHash: `0x${"c".repeat(64)}`, transactionIndex: "0x0",
     blockHash: `0x${"d".repeat(64)}`, logIndex: "0x0", removed: false };
 }
-function run(db: D1Database = {} as D1Database, summary?: MintBurnConfigSummary) {
+function run(db: D1Database = {} as D1Database, summary?: MintBurnConfigSummary, extra?: Partial<Parameters<typeof syncMintBurnConfig>[0]>) {
   return syncMintBurnConfig({ db, summary, config, key: "key", tier: "extended", fromBlock: 101,
     scanTo: 102, chainHead: 200, rpcEndpoints: [mintBurnAlchemyEndpoint("https://rpc.example")], configBudgetLimit: 25, runTimestamp: 1200,
     priceContext: { priceObservations: new Map(), priceHistory: new Map() }, chainTimestampCache: new Map(),
-    txContextCache: new Map(), affectedHours: new Map() });
+    txContextCache: new Map(), affectedHours: new Map(), ...extra });
 }
 beforeEach(() => {
   vi.resetAllMocks();
@@ -200,6 +200,22 @@ describe("conservation producer publication and cursor fences", () => {
     await expect(run(undefined, summary)).rejects.toThrow("D1 DB is overloaded");
     expect(kind === "mismatch" ? summary.conservationFailure : summary.rpcEvidenceIncomplete).toBe(true);
     expect(isMintBurnCapacityOnlyRepairDebt({ ...summary, repairReason: "repair-runtime-exhausted" })).toBe(false);
+  });
+  it.each(["ok", "write", "read", "mismatch"] as const)("gates historicalRepair (%s)", async (m) => {
+    const err = new Error("io"), fp = { ...audit, configFingerprint: "fp1" };
+    vi.mocked(completeMintBurnConservationAudit).mockReturnValue(m === "mismatch" ? { ...fp, status: "mismatch" } : fp);
+    if (m === "write") vi.mocked(persistMintBurnRows).mockRejectedValue(err);
+    if (m === "read") vi.mocked(verifyPersistedMintBurnConservation).mockRejectedValue(err);
+    if (m === "ok") {
+      vi.mocked(persistMintBurnConservation).mockResolvedValue({ written: false });
+      vi.mocked(readMintBurnConservationRecords).mockResolvedValue(new Map([[audit.key, { status: "mismatch", configFingerprint: "old" }]]));
+    }
+    const p = run(undefined, undefined, { historicalRepair: true });
+    if (m === "write" || m === "read") await expect(p).rejects.toThrow(err);
+    else expect((await p).newLastBlock).toBe(m === "mismatch" ? null : 102);
+    expect(persistMintBurnConservation).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      status: m === "mismatch" ? "mismatch" : m === "ok" ? "ok" : "unavailable",
+    }), undefined, ...(m === "mismatch" ? [] : [{ onlyClearCoveredMismatch: true }]));
   });
 });
 

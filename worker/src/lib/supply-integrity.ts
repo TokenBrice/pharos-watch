@@ -49,7 +49,60 @@ export interface ReviewedSupplyValueRebaseline {
   reason: string;
 }
 
+const DECEMBER_26_REVIEW_AT = Date.UTC(2026, 11, 26, 10, 12) / 1000;
+const JANUARY_9_EXPIRY_AT = Date.UTC(2027, 0, 9, 10, 12) / 1000;
+const ethereumSupplyBlock = "https://etherscan.io/block/26713839";
+
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
+  {
+    reviewedAt: DECEMBER_26_REVIEW_AT,
+    expiresAt: JANUARY_9_EXPIRY_AT,
+    stablecoinId: "sbc-brale",
+    baselineUsd: 1_498_127.12,
+    evidenceUrls: [
+      "https://stablecoins.llama.fi/stablecoin/324",
+      "https://brale.xyz/stablecoins/SBC",
+      "https://explorer.solana.com/block/486158951",
+      ethereumSupplyBlock,
+    ],
+    reason: "DEC-20261226-5. The $19.21M baseline predates the Solana contraction from 15.96M SBC. Brale's mint held 535,505 SBC at slot 486158951 and Ethereum totalSupply was 523,133 at block 26713839. The Dec 26 DefiLlama detail totals 1.49M across chains, consistent with the $1.50M publication.",
+  },
+  {
+    reviewedAt: DECEMBER_26_REVIEW_AT,
+    expiresAt: JANUARY_9_EXPIRY_AT,
+    stablecoinId: "mantrausd-mantra",
+    baselineUsd: 43_612.03,
+    evidenceUrls: [
+      "https://blockscout.mantrascan.io/block/20791347",
+      "https://blockscout.mantrascan.io/token/0xd2b95283011e47257917770d28bb3ee44c849f6f",
+      "https://stablecoins.llama.fi/stablecoin/333",
+    ],
+    reason: "DEC-20261226-5. MANTRA block 20791347 totalSupply and DefiLlama detail agree on 43,615.75827 tokens, down from about 286,000 on Dec 22. CoinGecko's 350,031 circulating count exceeds issued stock.",
+  },
+  {
+    reviewedAt: DECEMBER_26_REVIEW_AT,
+    expiresAt: JANUARY_9_EXPIRY_AT,
+    stablecoinId: "sdlr-doma",
+    baselineUsd: 3_374_392.02,
+    evidenceUrls: [
+      ethereumSupplyBlock,
+      "https://etherscan.io/token/0x0b57b7333c43fe900d17a81bddc67c88c825afd6",
+      "https://www.coingecko.com/en/coins/sdollar",
+    ],
+    reason: "DEC-20261226-5. Ethereum block 26713839 totalSupply matches CoinGecko's 2,354,679.68 SDLR, up from about 499,000. The silver-linked units were worth $3.37M at the Dec 26 review.",
+  },
+  {
+    reviewedAt: DECEMBER_26_REVIEW_AT,
+    expiresAt: JANUARY_9_EXPIRY_AT,
+    stablecoinId: "usdq-quantoz",
+    baselineUsd: 455_017.05,
+    evidenceUrls: [
+      ethereumSupplyBlock,
+      "https://github.com/DefiLlama/peggedassets-server/pull/1072",
+      "https://stablecoins.llama.fi/stablecoin/275",
+    ],
+    reason: "DEC-20261226-5, #2813. At Ethereum block 26713839 the treasury and contract owner held 1,546,006.181269 and zero of 2M USDQ respectively. Excluding these balances leaves 453,993.818731 on Ethereum, 455,512.61 across the reported chains.",
+  },
   {
     stablecoinId: "sparkusdc-spark",
     baselineUsd: 3_139_165.88,
@@ -69,12 +122,32 @@ export interface ReviewedSupplyCarry {
   reviewedAt: number;
   expiresAt: number;
   owner?: "ops";
+  supplyObservedAt?: number;
   reason: "defillama-list-fill-default-carry" | "nav-parent-price-gap" | "coingecko-cap-carry";
   evidence: string;
 }
 
 /** Operational acknowledgement only; publication and its carry ceiling are unchanged. */
-export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [];
+export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [
+  {
+    stablecoinId: "susd1plus-lorenzo",
+    owner: "ops",
+    reason: "coingecko-cap-carry",
+    reviewedAt: DECEMBER_26_REVIEW_AT,
+    expiresAt: Date.UTC(2026, 11, 28, 10, 12) / 1000,
+    supplyObservedAt: Date.UTC(2026, 11, 23, 6, 47, 13) / 1000,
+    evidence: "DEC-20261226-6. CoinGecko staked-usd1 still reports the Dec 23 06:47:13 UTC cap of $78,048,119. Pharos carries that observation despite a separate live price. https://www.coingecko.com/en/coins/staked-usd1",
+  },
+  {
+    stablecoinId: "stt-silvertimes",
+    owner: "ops",
+    reason: "coingecko-cap-carry",
+    reviewedAt: DECEMBER_26_REVIEW_AT,
+    expiresAt: Date.UTC(2026, 11, 28, 10, 12) / 1000,
+    supplyObservedAt: Date.UTC(2026, 11, 25, 18, 35, 43) / 1000,
+    evidence: "DEC-20261226-6. CoinGecko silvertimes-token still reports the Dec 25 18:35:43 UTC cap of $1,409,146. Pharos carries that observation independently of D1 price coverage. https://www.coingecko.com/en/coins/silvertimes-token",
+  },
+];
 
 /**
  * A review covers only the carry mechanism it was written for: a chain-dropout
@@ -82,9 +155,11 @@ export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [];
  * A carry produced by any other path stays unacknowledged.
  */
 function carryMatchesReview(
-  asset: { supplyChainGuard?: { reason: string; status: string } | null; supplySource?: string | null },
+  asset: { supplyChainGuard?: { reason: string; status: string } | null; supplySource?: string | null;
+    supplyObservedAt?: number | null },
   review: ReviewedSupplyCarry,
 ): boolean {
+  if (review.supplyObservedAt != null && asset.supplyObservedAt !== review.supplyObservedAt) return false;
   const guard = asset.supplyChainGuard ?? null;
   return review.reason === "defillama-list-fill-default-carry"
     ? guard?.reason === "supply-chain-dropout" && guard.status === "quarantined"
@@ -101,7 +176,7 @@ function isReviewedValueRebaseline(
   return rebaselines.some((review) =>
     review.stablecoinId === stablecoinId
     && nowSec >= review.reviewedAt
-    && nowSec <= review.expiresAt
+    && nowSec < review.expiresAt
     && Math.abs(currentUsd - review.baselineUsd) <= review.baselineUsd * REVIEWED_REBASELINE_TOLERANCE);
 }
 

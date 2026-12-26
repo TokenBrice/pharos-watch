@@ -95,7 +95,7 @@ describe("hourly corroboration before the next publication", () => {
     ctx.env.SITE_SESSION_SIGNING_KEY = "session-key";
     await runStatusSelfCheckSlot(ctx);
     expect(mocks.runStatusSelfCheck).toHaveBeenCalledWith(ctx.db, expect.objectContaining({ siteSessionSigningKey: "session-key" }));
-    expect(order).toEqual(["status-self-check", "data-invariant-canary", "cron-sentinel", "dex-refresh", "price-corroboration"]);
+    expect(order).toEqual(["data-invariant-canary", "cron-sentinel", "status-self-check", "dex-refresh", "price-corroboration"]);
     expect(mocks.recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(ctx.db, expect.objectContaining({
       surface: "price-corroboration", outcome: failed ? "degraded" : "ok", dueCount: 2, processedCount: 1,
     }));
@@ -108,19 +108,31 @@ describe("hourly corroboration before the next publication", () => {
     }));
   });
 
-  it("does not hold the canary and the sentinel behind a slow self-check", async () => {
-    // A platform-cancelled invocation dies inside the self-check; observers
-    // queued behind it would never start. They must finish while it runs.
-    let observersDoneBeforeSelfCheck = false;
-    mocks.runStatusSelfCheck.mockImplementationOnce(async () => {
-      // A macrotask yield lets the observers' chains start without a real delay.
+  it("finishes the canary and sentinel before a self-check that never returns", async () => {
+    // A platform kill inside the self-check ends the invocation: observers
+    // queued behind it never start, and observers beside it collide in D1.
+    const events: string[] = [];
+    const observer = (name: string, failure?: Error) => async () => {
+      events.push(`${name}:start`);
       await new Promise((resolve) => setTimeout(resolve, 0));
-      observersDoneBeforeSelfCheck = mocks.runDataInvariantCanary.mock.calls.length === 1
-        && mocks.runCronSentinel.mock.calls.length === 1;
+      events.push(`${name}:end`);
+      if (failure) throw failure;
       return { status: "ok", itemCount: 1 };
+    };
+    mocks.runDataInvariantCanary.mockImplementationOnce(observer("canary", new Error("canary failed")));
+    mocks.runCronSentinel.mockImplementationOnce(observer("sentinel"));
+    let release = (_result: { status: string; itemCount: number }) => {};
+    mocks.runStatusSelfCheck.mockImplementationOnce(() => {
+      events.push("self-check:start");
+      return new Promise((resolve) => { release = resolve; });
     });
-    await runStatusSelfCheckSlot(runtime([]));
-    expect(observersDoneBeforeSelfCheck).toBe(true);
+    const slot = runStatusSelfCheckSlot(runtime([]));
+    await vi.waitFor(() => expect(mocks.runStatusSelfCheck).toHaveBeenCalledOnce());
+    expect(events).toEqual(["canary:start", "canary:end", "sentinel:start", "sentinel:end", "self-check:start"]);
+    release({ status: "ok", itemCount: 1 });
+    expect((await slot).jobs.map((job) => [job.job, job.outcome])).toEqual([
+      ["data-invariant-canary", "error"], ["cron-sentinel", "ok"], ["status-self-check", "ok"],
+    ]);
   });
 
   it("keeps a failed DEX refresh degraded when broad collection succeeds", async () => {

@@ -17,6 +17,7 @@ import {
   dexLiquidityStageSourceSlotForConsumerSlot,
   DexScoringStageProducerRunningError,
   DEX_SCORING_STAGE_PRODUCER_RUNNING_REASON,
+  DEX_SCORING_STAGE_VERSION_MISMATCH_REASON,
 } from "./source-slot";
 import {
   loadDexLiquidityScoringStageForConsumer,
@@ -105,7 +106,7 @@ export async function consumeDexLiquidityStage(
     const incompatible = error instanceof IncompatibleDexLiquidityScoringStagePayloadError;
     if (!incompatible && (!(error instanceof DexScoringStageProducerRunningError)
       || error.sourceSlotStartedAt !== expectedSourceSlotStartedAt)) throw error;
-    const reason = incompatible ? "scoring-stage-payload-version-mismatch" : DEX_SCORING_STAGE_PRODUCER_RUNNING_REASON;
+    const reason = incompatible ? DEX_SCORING_STAGE_VERSION_MISMATCH_REASON : DEX_SCORING_STAGE_PRODUCER_RUNNING_REASON;
     return withDexD1CostMetadata(createCronResult({
       status: "skipped_neutral",
       itemCount: 0,

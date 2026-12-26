@@ -18,6 +18,8 @@ import { bindScheduledSlotPlan, runScheduledSlotGroups } from "./slot-groups";
 
 export function buildStatusSelfCheckSlotGroups(runtime: ScheduledRuntimeContext) {
   return bindScheduledSlotPlan("statusSelfCheckOffset", {
+    // A failed observer must not withhold the sentinel or the self-check behind it.
+    stopOnFailure: false,
     implementations: {
       "status-self-check": (signal, reportProgress) =>
         runStatusSelfCheck(runtime.db, {

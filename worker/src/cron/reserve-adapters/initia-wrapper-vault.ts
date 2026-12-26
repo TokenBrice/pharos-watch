@@ -5,6 +5,7 @@ import type { ReserveSlice } from "@shared/types/reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import { logWorkerEvent } from "../../lib/structured-log";
 import { throwIfAborted } from "../../lib/abort";
 import {
   requireRecord,
@@ -365,17 +366,28 @@ function parseLatestBlockHeader(value: unknown, expectedChainId: string): BlockH
 }
 
 /** Freshness verdict: a halted chain is not a current latest-state observation. */
-function assertLatestStateClock(header: BlockHeaderObservation, nowSec: number): void {
-  if (header.timeSec > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
+function assertLatestStateClock(
+  before: BlockHeaderObservation,
+  after: BlockHeaderObservation,
+  nowSec: number,
+): void {
+  const newestTimeSec = Math.max(before.timeSec, after.timeSec);
+  if (newestTimeSec > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
     throw new Error(
-      `${ADAPTER}: latest block clock is ${header.timeSec - nowSec}s ahead of the run clock`,
+      `${ADAPTER}: latest block clock is ${newestTimeSec - nowSec}s ahead of the run clock`,
     );
   }
-  const ageSec = nowSec - header.timeSec;
+  const oldestTimeSec = Math.min(before.timeSec, after.timeSec);
+  const ageSec = nowSec - oldestTimeSec;
   if (ageSec > LIVE_RESERVE_FRESHNESS_SEC) {
-    throw new Error(
-      `${ADAPTER}: latest block clock is ${ageSec}s old, outside the ${LIVE_RESERVE_FRESHNESS_SEC}s latest-state budget`,
-    );
+    const message = before.height === after.height
+      ? `${ADAPTER}: latest block clock exceeds the latest-state budget at height ${after.height}`
+      : `${ADAPTER}: latest block clock exceeds the latest-state budget with conflicting heights ${before.height} and ${after.height}`;
+    logWorkerEvent({
+      scope: "lib", level: "warn", event: "initia_stale_block", message,
+      metadata: { beforeHeight: before.height, afterHeight: after.height, ageSec, budgetSec: LIVE_RESERVE_FRESHNESS_SEC },
+    });
+    throw new Error(message);
   }
 }
 
@@ -615,12 +627,12 @@ async function readEndpointObservation(
   }
 
   let batch = await readEndpointBatch(provider, params, chainId, signal, ctx, false);
-  assertLatestStateClock(batch.after, nowSec);
+  assertLatestStateClock(batch.before, batch.after, nowSec);
   if (batch.heightDriftBlocks <= MAX_BATCH_BLOCK_HEIGHT_DRIFT) {
     return { provider, ...batch, heightDriftRetried: false };
   }
   batch = await readEndpointBatch(provider, params, chainId, signal, ctx, true);
-  assertLatestStateClock(batch.after, nowSec);
+  assertLatestStateClock(batch.before, batch.after, nowSec);
   return { provider, ...batch, heightDriftRetried: true };
 }
 

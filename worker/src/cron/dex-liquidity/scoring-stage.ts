@@ -313,6 +313,7 @@ function* iterateScoringStageRecords(
     uniswapV4CandidateCarryForward: sourceState.uniswapV4CandidateCarryForward,
     subgraphFailures: sourceState.subgraphFailures,
     curveIdentityAttachment: sourceState.curveIdentityAttachment,
+    poolIdentity: sourceState.poolIdentity,
     criticalSourceFailures: sourceState.criticalSourceFailures,
     fallbackSignals: sourceState.fallbackSignals,
     directApiSourceSummary: sourceState.directApiSourceSummary,

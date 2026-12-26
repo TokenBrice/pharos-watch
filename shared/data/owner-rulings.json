@@ -401,6 +401,67 @@
         "src/lib/see-also-graph.ts"
       ],
       "origin": "Entities 9-Seat Cross-Model Review Council and Operator Session Approval (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-4",
+      "date": "2026-12-26",
+      "domain": "dex-liquidity",
+      "question": "Should Pharos accept the reviewed DexScreener source-family retention step (180 to 111 pools; $133.41M to $33.18M TVL after fake $92.86M Meteora SLUSD/USDT removal and CoinGecko pool takeover) while leaving chain drops open under #2829?",
+      "decision": "Approve a dated source-family rebaseline disposition in orchestrator-drift.ts matching the exact Dec 26 DexScreener loss packet (baseline 180 pools / $133.41M TVL, accepted level 111 pools / $33.18M TVL, unexplained loss $98.37M) expiring 2026-12-28T10:12:00Z. Further >10% drops from the approved level and chain TVL drops under #2829 remain open.",
+      "bindsTo": [
+        "docs/dex-liquidity.md",
+        "docs/runbooks/review-renewal.md",
+        "worker/src/cron/dex-liquidity/orchestrator-drift.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D4 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-5",
+      "date": "2026-12-26",
+      "domain": "supply-integrity",
+      "question": "Should Pharos re-baseline the verified on-chain supply moves for sbc-brale, mantrausd-mantra, sdlr-doma, and usdq-quantoz (withholding usdcx-movement due to pinned xReserve reconciliation discrepancy)?",
+      "decision": "Approve 14-day reviewed supply value re-baselines (expiring 2027-01-09T10:12:00Z) in supply-integrity.ts for sbc-brale ($1,498,127.12), mantrausd-mantra ($43,612.03), sdlr-doma ($3,374,392.02), and usdq-quantoz ($455,017.05) backed by pinned on-chain supply reads. Withhold usdcx-movement because pinned Ethereum xReserve vs Movement balances diverge by ~106 USDCx.",
+      "bindsTo": [
+        "worker/src/lib/supply-integrity.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D5 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-6",
+      "date": "2026-12-26",
+      "domain": "supply-integrity",
+      "question": "Should Pharos add 48-hour dated supply-carry reviews for susd1plus-lorenzo and stt-silvertimes pinned to their frozen CoinGecko cap observation clocks?",
+      "decision": "Approve 48-hour operational supply-carry acknowledgements (expiring 2026-12-28T10:12:00Z) in supply-integrity.ts for susd1plus-lorenzo (pinned to 2026-12-23T06:47:13Z) and stt-silvertimes (pinned to 2026-12-25T18:35:43Z). Publication values, original clocks, and the 7-day carry ceiling remain unchanged.",
+      "bindsTo": [
+        "docs/runbooks/review-renewal.md",
+        "worker/src/lib/supply-integrity.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D6 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-7",
+      "date": "2026-12-26",
+      "domain": "live-reserves",
+      "question": "Should Pharos add a dated reserve-feed outage review acknowledging iusd-initia's halted Initia L1 head at block 24,692,814 while keeping reserve evidence quarantined?",
+      "decision": "Approve a dated reserve-feed review for iusd-initia (initia-wrapper-vault) expiring 2027-01-07T10:45:00Z, matching only the exact height-pinned stale-head error at Initia block 24,692,814 (2026-12-16 12:56:45 UTC). Reserve evidence remains quarantined, Safety Score F/39 and the separate price-gap review are unchanged, and any height, category, or warning change invalidates the match.",
+      "bindsTo": [
+        "worker/src/cron/reserve-adapters/initia-wrapper-vault.ts",
+        "worker/src/lib/reserve-feed-reviews.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D7 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-8",
+      "date": "2026-12-26",
+      "domain": "reserves",
+      "question": "Should Pharos apply the December 26 pinned reserve sidecar refreshes for uusd-youves, invusd-inverse-finance, and alusdb-alchemix after Safety Score V9 replay confirmed zero grade or score changes?",
+      "decision": "Approve applying the December 26 pinned curated reserve sidecar refreshes for uusd-youves (Tezos 16405991; F/38 unchanged), invusd-inverse-finance (Ethereum 26713275, retaining positive sUSDS dependency; C-/54 unchanged), and alusdb-alchemix (Base 75413466, adding Birch Hill Groma Ecosystem USDC at 9.80% with unknown liquidity horizon; C/55 unchanged, backing 56.26 to 56.32). No methodology, custody, risk-label, assurance, or live adapter configuration changes.",
+      "bindsTo": [
+        "shared/data/stablecoins/domains/reserves/alusdb-alchemix.json",
+        "shared/data/stablecoins/domains/reserves/invusd-inverse-finance.json",
+        "shared/data/stablecoins/domains/reserves/uusd-youves.json"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D8 Replay Approval (2026-12-26)"
     }
   ]
 }

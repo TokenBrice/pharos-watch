@@ -525,9 +525,66 @@ describe("adaptZephyrScanner", () => {
   const yieldReserve = { zsd_yield_reserve: 200, zys_circ: 100 };
   const yieldPrice = 2_000_000_000_000;
 
-  it.each(["1", " TRUE "])("rejects x-stale %s before dating the snapshot", async (value) => {
-    const url = zsd.liveReservesConfig.inputs.primary.url;
-    await expect(runAdapter("zephyr-scanner", zsd.id, { network: { json: { [url]: { json: ZEPHYR_CAPTURE, headers: { "x-stale": value } } } } })).rejects.toThrow("x-stale");
+  const url = zsd.liveReservesConfig.inputs.primary.url;
+  const stale = { json: ZEPHYR_CAPTURE, headers: { "x-stale": "1" } };
+  const nowSec = snapshot.pricing_record.timestamp;
+  const fresh = { results: [{ ...snapshot, on_chain: { ...snapshot.on_chain, zys_circ: 100 } }] };
+  it("shares the fresh retry with ZYS after ZSD while adapting each coin independently", async () => {
+    const times: number[] = [];
+    const network = installAdapterNetwork({ json: { [url]: () => times.push(Date.now()) === 1 ? stale : fresh } });
+    const options = { network, nowSec, ctx: { requestCache: new Map() } };
+    await runAdapterWithFakeTimers(() => runAdapter("zephyr-scanner", zsd.id, options));
+    const { result } = await runAdapter("zephyr-scanner", zys.id, options);
+    expect(result.slices[0].coinId).toBe(zsd.id);
+    expect(times).toEqual([times[0], times[0] + 2_000]);
+  });
+
+  it.each([["1", "x-stale"], [" TRUE ", "x-stale"], ["0", "source clock"]])("rejects a stale retry (%s)", async (flag, error) => {
+    const read = vi.fn().mockReturnValueOnce(stale).mockReturnValue({ json: ZEPHYR_CAPTURE, headers: { "x-stale": flag } });
+    const requestCache = new Map();
+    await expect(runAdapterWithFakeTimers(() => runAdapter("zephyr-scanner", zsd.id, {
+      ctx: { requestCache }, network: { json: { [url]: read } }, nowSec: flag === "0" ? nowSec + 7 * 86_400 : nowSec,
+    }))).rejects.toThrow(error);
+    expect(read).toHaveBeenCalledTimes(2);
+    if (flag !== "0") expect(await requestCache.get(`zephyr-scanner:${url}`)).toMatchObject({ body: "", stale: true });
+  });
+
+  it.each([0, 1])("isolates cancellation of concurrent reader %i during retry", async (index) => {
+    const controllers = [new AbortController(), new AbortController()];
+    const read = vi.fn().mockReturnValueOnce(stale).mockReturnValueOnce(stale).mockReturnValue(fresh);
+    const options = { network: installAdapterNetwork({ json: { [url]: read } }), nowSec, ctx: { requestCache: new Map() } };
+    const outcomes = await runAdapterWithFakeTimers(() => {
+      setTimeout(() => controllers[index].abort(new Error("cancelled")), 100);
+      return Promise.allSettled([zsd.id, zys.id].map((id, i) =>
+        runAdapter("zephyr-scanner", id, { ...options, signal: controllers[i].signal })));
+    });
+    expect(outcomes[index]).toMatchObject({ status: "rejected", reason: new Error("cancelled") });
+    expect(outcomes[1 - index].status).toBe("fulfilled");
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([zsd.id, zys.id])("rejects a future capture or price on %s retry", async (id) => {
+    const future = nowSec + 86_400;
+    for (const [capture, timestamp] of [[nowSec, future], [future, nowSec]]) {
+      const row = { ...fresh.results[0], captured_at: new Date(capture * 1000).toISOString(), pricing_record: { ...snapshot.pricing_record, timestamp } };
+      const payload = { results: [row] };
+      expect(adaptZephyrScanner(payload, id).metadata).toMatchObject({ sourceTimestamp: nowSec, newestSourceTimestamp: future });
+      const read = vi.fn().mockReturnValueOnce(stale).mockReturnValue(payload);
+      await expect(runAdapterWithFakeTimers(() => runAdapter("zephyr-scanner", id, { network: { json: { [url]: read } }, nowSec })))
+        .rejects.toThrow("retry failed source clock validation");
+    }
+  });
+
+  it("aborts the stale wait without another fetch", async () => {
+    const controller = new AbortController();
+    const read = vi.fn(() => { setTimeout(() => controller.abort(new Error("cancelled")), 100); return stale; });
+    await runAdapterWithFakeTimers(async () => {
+      const start = Date.now();
+      await expect(runAdapter("zephyr-scanner", zsd.id, { network: { json: { [url]: read } }, signal: controller.signal }))
+        .rejects.toThrow("cancelled");
+      expect(Date.now() - start).toBe(100);
+    });
+    expect(read).toHaveBeenCalledOnce();
   });
 
   it("bounds reserve freshness by the used price, not a newer capture", () => {

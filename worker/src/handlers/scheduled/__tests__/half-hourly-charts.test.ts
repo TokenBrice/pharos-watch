@@ -130,13 +130,13 @@ function jobMetadata(results: Map<string, CronResult>, job: string): Record<stri
   return metadata === undefined ? {} : JSON.parse(metadata) as Record<string, unknown>;
 }
 
-function producerRunningResult(): CronResult {
+function neutralHoldResult(reason: "scoring-stage-producer-running" | "curve-identity-unavailable" | "scoring-stage-payload-version-mismatch"): CronResult {
   return {
     status: "skipped_neutral",
     itemCount: 0,
     metadata: JSON.stringify({
-      reason: "scoring-stage-producer-running",
-      persistence: { generationId: null, skipped: true, skippedReason: "scoring-stage-producer-running" },
+      reason,
+      persistence: { generationId: null, skipped: true, skippedReason: reason },
     }),
   };
 }
@@ -573,33 +573,56 @@ describe("half-hourly charts scheduling", () => {
     expect(mocks.syncStablecoinCharts).toHaveBeenCalled();
   });
 
-  it("preserves accepted-generation preparation after a live-source neutral wait", async () => {
-    mocks.consumeDexLiquidityScoringStage.mockResolvedValue(producerRunningResult());
-    const scheduledRuntime = runtime(dexPublicationDb(960 - 3_600));
-    const results = captureJobResults(scheduledRuntime);
-    const summary = await runHalfHourlyChartsSlot(scheduledRuntime);
-    expect(mocks.runCronSentinel).not.toHaveBeenCalled();
-    expect(mocks.prepareSafetyScoreV9Input).toHaveBeenCalledExactlyOnceWith(
-      scheduledRuntime.db, expect.any(AbortSignal), `dex-liquidity-${960 - 3_600}`,
-      scheduledRuntime.chainRpcs, scheduledRuntime.env.CF_VERSION_METADATA, scheduledRuntime.deadline,
-      scheduledRuntime.dwellirNative,
-      900,
-    );
-    expect(summary.jobs.map((job) => [job.job, job.outcome])).toEqual([
-      ["sync-dex-liquidity", "skipped"], ["cron-sentinel", "skipped"],
-      ["prepare-safety-score-v9-input", "ok"], ["sync-stablecoin-charts", "ok"],
-    ]);
-    expect(summary.jobs[0]).toMatchObject({ reason: "scoring-stage-producer-running", neutral: true });
-    expect(jobMetadata(results, "prepare-safety-score-v9-input")).toMatchObject({
-      dexPublicationRecovery: {
-        upstreamJob: "sync-dex-liquidity", upstreamStatus: "skipped_neutral",
-        reusedGenerationId: `dex-liquidity-${960 - 3_600}`, publicationAgeSec: 3_600, budgetSec: 4 * 3_600,
-      },
-    });
-  });
+  it.each([
+    ["scoring-stage-producer-running", 960, 900],
+    ["curve-identity-unavailable", 960, 900],
+    ["scoring-stage-payload-version-mismatch", 960, 900],
+    ["scoring-stage-payload-version-mismatch", 2_760, 2_700],
+  ] as const)(
+    "preserves accepted-generation preparation after a %s neutral hold at slot %i",
+    async (reason, slotStartedAt, expectedCoreSlot) => {
+      mocks.consumeDexLiquidityScoringStage.mockResolvedValue(neutralHoldResult(reason));
+      const baseDb = dexPublicationDb(slotStartedAt - 3_600);
+      const db = slotStartedAt === 2_760 ? makeNoopD1({
+        prepare: (sql: string) => {
+          if (sql.includes("FROM cache WHERE key = ?")) return { bind: () => ({ first: async () => null }) };
+          return baseDb.prepare(sql);
+        },
+      }) : baseDb;
+      const scheduledRuntime = runtime(db);
+      scheduledRuntime.slotStartedAt = slotStartedAt;
+      const results = captureJobResults(scheduledRuntime);
+      const summary = await runHalfHourlyChartsSlot(scheduledRuntime);
+      expect(mocks.runCronSentinel).not.toHaveBeenCalled();
+      expect(mocks.prepareSafetyScoreV9Input).toHaveBeenCalledExactlyOnceWith(
+        scheduledRuntime.db, expect.any(AbortSignal), `dex-liquidity-${slotStartedAt - 3_600}`,
+        scheduledRuntime.chainRpcs, scheduledRuntime.env.CF_VERSION_METADATA, scheduledRuntime.deadline,
+        scheduledRuntime.dwellirNative,
+        expectedCoreSlot,
+      );
+      expect(summary.jobs.map((job) => [job.job, job.outcome])).toEqual([
+        ["sync-dex-liquidity", "skipped"], ["cron-sentinel", "skipped"],
+        ["prepare-safety-score-v9-input", "ok"], ["sync-stablecoin-charts", "ok"],
+      ]);
+      expect(summary.jobs[0]).toMatchObject({ reason, neutral: true });
+      expect(jobMetadata(results, "prepare-safety-score-v9-input")).toMatchObject({
+        dexPublicationRecovery: {
+          upstreamJob: "sync-dex-liquidity", upstreamStatus: "skipped_neutral",
+          reusedGenerationId: `dex-liquidity-${slotStartedAt - 3_600}`, publicationAgeSec: 3_600, budgetSec: 4 * 3_600,
+        },
+      });
+    },
+  );
 
-  it.each(["stale", "unreadable"] as const)("keeps live-source neutral preparation fail-closed for %s output", async (outcome) => {
-    mocks.consumeDexLiquidityScoringStage.mockResolvedValue(producerRunningResult());
+  it.each([
+    ["scoring-stage-producer-running", "stale"],
+    ["scoring-stage-producer-running", "unreadable"],
+    ["curve-identity-unavailable", "stale"],
+    ["curve-identity-unavailable", "unreadable"],
+    ["scoring-stage-payload-version-mismatch", "stale"],
+    ["scoring-stage-payload-version-mismatch", "unreadable"],
+  ] as const)("keeps %s neutral preparation fail-closed for %s output", async (reason, outcome) => {
+    mocks.consumeDexLiquidityScoringStage.mockResolvedValue(neutralHoldResult(reason));
     const db = outcome === "stale" ? dexPublicationDb(960 - 4 * 3_600 - 1) : makeNoopD1({
       prepare: () => ({
         all: async () => { throw new TypeError("accepted generation unreadable"); },
@@ -612,6 +635,7 @@ describe("half-hourly charts scheduling", () => {
     expect(mocks.syncStablecoinCharts).toHaveBeenCalled();
     expect(jobMetadata(results, "prepare-safety-score-v9-input")).toMatchObject({
       reason: "upstream-dex-publication-unavailable", upstreamStatus: "skipped_neutral",
+      upstreamSkippedReason: reason,
       upstreamRecovery: { outcome: outcome === "stale" ? "outside-freshness-budget" : "generation-unavailable" },
     });
   });
@@ -621,6 +645,8 @@ describe("half-hourly charts scheduling", () => {
     { generationId: null, skipped: true, skippedReason: null },
     { generationId: "untrusted", skipped: true, skippedReason: "scoring-stage-producer-running" },
     { generationId: null, skipped: false, skippedReason: "scoring-stage-producer-running" },
+    { generationId: "untrusted", skipped: true, skippedReason: "curve-identity-unavailable" },
+    { generationId: null, skipped: false, skippedReason: "curve-identity-unavailable" },
   ])("does not recover an unrelated or malformed neutral publication (%j)", async (persistence) => {
     mocks.consumeDexLiquidityScoringStage.mockResolvedValue({
       status: "skipped_neutral", itemCount: 0, metadata: JSON.stringify({ persistence }),

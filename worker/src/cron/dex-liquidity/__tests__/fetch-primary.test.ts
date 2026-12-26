@@ -23,6 +23,9 @@ import { CURVE_DOLA_SUSDE_COMPOSITE_POOL_ADDRESS, CURVE_LUSD_3CRV_METAPOOL_ADDRE
 import { CURVE_R3_METAPOOL_POLICIES, shouldRetainCurveCompositePoolIdentity } from "@shared/lib/curve-composite-policies";
 import { buildCurveCompositeMeasuredExecutionTarget } from "../../measured-execution/curve-composite";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
+import { makeDexRouteHoldFixture } from "../../__tests__/dex-liquidity-persistence.test-support";
+import { selectStillFreshDexRouteSetHold } from "../persistence";
+import { getDexIdentityReadFailures } from "../orchestrator-metadata";
 import { makeApiPool } from "./fetch-primary.test-support";
 import { DEFILLAMA_DEX_CAPTURES, DEFILLAMA_DEX_POOL_OLD as poolOld } from "./fixtures/pool-value-captures";
 import { getCache, setCache } from "../../../lib/db-cache";
@@ -230,7 +233,7 @@ describe("fetchDataSources", () => {
 
   it("attaches Curve poolsEnriched identities with D1 caching and reports ok/partial/unavailable", async () => {
     const E = "Ethereum", t = "12345678".split("").map(hex), a = hex("a"), b = hex("b"), c = hex("c"), t2 = t.slice(0, 2), t3 = [t[0]!, t[2]!];
-    const CK = "dex-defillama-curve-identities", lk = { chainAddressToId: new Map([[`ethereum:${t[0]!}`, "usdc-circle"]]), symbolToChainScopedIds: new Map() };
+    const CK = "dex-defillama-curve-identities", lk = { chainAddressToId: new Map([[`ethereum:${t[0]!}`, "usdc-circle"], ["stellar:USDC", "usdc-circle"]]), symbolToChainScopedIds: new Map() };
     const mk = (pool: string, underlyingTokens = t2, chain = E, tvlUsd = 1e5): LlamaPool => ({ ...FAKE_DL_POOLS[0], pool, chain, project: "curve-dex", symbol: "A-B", exposure: "multi", underlyingTokens, tvlUsd, volumeUsd1d: null, volumeUsd7d: null, sigma: 0, count: 1 });
     const pr = (pool: string, pool_old: string, underlyingTokens = t2, chain = E, poolTokenAddress?: unknown) => ({ pool, chain, project: "curve-dex", pool_old, underlyingTokens, poolTokenAddress });
     const ps = [mk("u2"), mk("u8", t, "Gnosis"), mk("ub"), mk("ud"), mk("i1"), mk("i2", t3)], att = attachDefiLlamaCurvePoolIdentities;
@@ -238,9 +241,10 @@ describe("fetchDataSources", () => {
     expect([att([ps[2]!], null), att([ps[2]!], { data: Array(2001).fill({}) }), ...[123, false, {}, ["bad"], ""].map((v) => att([mk("ub")], { data: [pr("ub", `${a}-ethereum`, t2, E, v)] }))]).toEqual([0, 0, 0, 0, 0, 0, 0]);
     for (const [st, n] of [["ok", 2], ["partial", 1], ["unavailable", 0]] as const) {
       const r1 = mk("u1", t2, E, 123456), r2 = mk("u2", t3, E, 5e4);
-      mockPrimaryFeeds({ yieldsBody: { data: [r1, r2, ...FAKE_DL_POOLS] }, identities: { ...(n >= 1 ? { u1: { data: [{ ...r1, pool_old: `${a}-ethereum`, tvlUsd: 1 }] } } : {}), ...(n >= 2 ? { u2: { data: [{ ...r2, pool_old: `${b}-ethereum`, tvlUsd: 2 }] } } : {}) } });
+      mockPrimaryFeeds({ yieldsBody: { data: [r1, r2, mk("stellar", ["USDC", "USDT0"], "Stellar"), ...FAKE_DL_POOLS] }, identities: { ...(n >= 1 ? { u1: { data: [{ ...r1, pool_old: `${a}-ethereum`, tvlUsd: 1 }] } } : {}), ...(n >= 2 ? { u2: { data: [{ ...r2, pool_old: `${b}-ethereum`, tvlUsd: 2 }] } } : {}) } });
       const r = await fetchPrimary(lk);
-      expect([Object.values(r!.curveIdentityAttachment!), r!.pools.map((p) => [p.pool, p.tvlUsd])]).toEqual([[2, n, 2 - n, st], [[n ? a : "u1", 123456], [n > 1 ? b : "u2", 5e4]]]);
+      expect(r!.curveIdentityAttachment).toEqual({ failedFetchCount: 2 - n, curvePoolCount: 2, attachedPoolCount: n, unmatchedPoolCount: 2 - n, status: st, unsupportedChain: 1 });
+      expect(r!.pools.map((p) => [p.pool, p.tvlUsd])).toEqual([[n ? a : "u1", 123456], [n > 1 ? b : "u2", 5e4], ["stellar", 1e5]]);
       expect(vi.mocked(buildDlStablecoinPoolsCache)).not.toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ pool: a })]));
     }
     const cSaved = () => vi.mocked(setCache).mock.calls.filter(([, k]) => k === CK).map(([, , v]) => v);
@@ -262,7 +266,7 @@ describe("fetchDataSources", () => {
 
   it("enforces injectivity, cache binding, malformed/empty retention, rotation, caps, 429 and deadline", async () => {
     const { ray } = DEFILLAMA_DEX_CAPTURES, t = [hex("1"), hex("2")], a = hex("a");
-    const rTok = `${ray.underlyingTokens[1]}|${ray.underlyingTokens[0]}`, prots = ["raydium-amm", "pancakeswap-amm"].map((slug) => ({ slug, category: "Dexs" }));
+    const rTok = `${ray.underlyingTokens[1]}|${ray.underlyingTokens[0]}`, prots = ["raydium-amm", "pancakeswap-amm", "uniswap-v3"].map((slug) => ({ slug, category: "Dexs" }));
     const lk = { symbolToChainScopedIds: new Map(), chainAddressToId: new Map([[`ethereum:${t[0]}`, "usdc-circle"], [`solana:${ray.underlyingTokens[1]}`, "usdc-circle"], [`bsc:${t[0]}`, "usdc-circle"]]) };
     const mkN = (pool: string, o: Partial<LlamaPool> = {}) => ({ ...FAKE_DL_POOLS[0], ...ray, pool, exposure: "multi", ...o });
     const mkC = (pool: string, tvlUsd = 1e5) => ({ ...FAKE_DL_POOLS[0], pool, chain: "Ethereum", project: "curve-dex", symbol: "A-B", exposure: "multi", underlyingTokens: t, tvlUsd });
@@ -282,7 +286,8 @@ describe("fetchDataSources", () => {
     expect(hits()).toEqual(expect.arrayContaining(["ua", "ub", "ul", "us"]));
     setC({ [PK]: { ua: ent(poolOld.ray), ub: ent(poolOld.ray) } });
     feed([mkN("ua"), mkN("ub")]);
-    expect(await ids()).toEqual(["ua", "ub"]);
+    const collision = await fetchPrimary(lk);
+    expect([collision!.pools.map((p) => p.pool), collision!.poolIdentity!.collision]).toEqual([["ua", "ub"], 2]);
     setC({ [CK]: { c1: { poolAddress: a, chain: "ethereum", tokens: t.join(":") } }, [PK]: { n1: ent(poolOld.ray) } });
     const bad = mkN("nb");
     feed([mkC("c1"), mkN("n1"), bad], { c1: { data: [{ pool: "c1" }] }, n1: { data: [{ pool: "n1" }] }, nb: { data: [{ ...bad, pool_old: "opaque" }] } });
@@ -292,23 +297,37 @@ describe("fetchDataSources", () => {
     setC({ [PK]: neg });
     f.mockClear();
     feed([mkN("n1"), mkN("nb")], { n1: { data: [] } });
-    expect([await ids(), hits()]).toEqual([[poolOld.ray, "nb"], ["n1"]]);
+    const malformed = await fetchPrimary(lk);
+    expect([malformed!.pools.map((p) => p.pool), hits(), malformed!.poolIdentity!.malformed]).toEqual([[poolOld.ray, "nb"], ["n1"], 1]);
     const many = Array.from({ length: 220 }, (_, i) => mkN(`u${String(i).padStart(3, "0")}`, { tvlUsd: 5e5 - i }));
     const cIds = Array.from({ length: 100 }, (_, i) => `k${String(i).padStart(2, "0")}`), cMap = Object.fromEntries(cIds.map((k, i) => [k, ent(`1${String(i).padStart(2, "0")}${poolOld.ray.slice(3)}`, { updatedAt: 0 })]));
     const runCap = async (hr: number) => {
       vi.spyOn(Date, "now").mockReturnValue(hr * 3_600_000);
       setC({ [PK]: cMap }); f.mockClear();
-      feed([...many, ...cIds.map((k) => mkN(k, { tvlUsd: 1e4 }))]);
-      await fetchPrimary(lk);
+      const rows = [...many, ...cIds.map((k) => mkN(k, { tvlUsd: 1e4 }))];
+      feed(rows, Object.fromEntries(rows.map((row) => [row.pool, { data: [{ ...row, pool_old: "opaque" }] }])));
+      expect(await fetchPrimary(lk)).toMatchObject({ poolIdentityFailedProjects: [], poolIdentity: { deferred: 24, deferredProjects: 1, transport: 0, malformed: 0 } });
       return hits();
     };
     const h0 = await runCap(0), h1 = await runCap(1);
     expect([h0.length, h1.length, h0.slice(0, 12).filter((u) => u.startsWith("k")), h1.slice(0, 12).filter((u) => u.startsWith("k")), h0.slice(0, 12).some((u) => u >= "u172"), h0.slice(0, 52).join(",") === h1.slice(0, 52).join(",")]).toEqual([200, 200, ["k00", "k01", "k02", "k03"], ["k04", "k05", "k06", "k07"], true, false]);
     vi.spyOn(Date, "now").mockReturnValue(0); setC({}); f.mockClear();
     feed([...Array.from({ length: 295 }, (_, i) => mkC(`c${i}`)), ...Array.from({ length: 10 }, (_, i) => mkN(`x${i}`))]);
-    await fetchPrimary(lk);
-    expect(hits()).toHaveLength(300);
-    const mockRaw = (rows: unknown[], onEnriched: (opts?: { onResponse?: (r: Response) => void; timeoutMs?: number }) => unknown) => {
+    const limited = await fetchPrimary(lk);
+    expect([hits().length, limited!.poolIdentity]).toEqual([300, expect.objectContaining({ deferred: 5, deferredProjects: 1, transport: 300 })]);
+    const { candidate, nowSec, previousObservation: prev, coverage } = makeDexRouteHoldFixture();
+    for (const protocol of ["uniswap-v3", "curve"]) {
+      const curve = protocol === "curve", rows = Array.from({ length: curve ? 301 : 2 }, (_, i) => ({ ...mkC(`p${i}`), project: curve ? "curve-dex" : protocol }));
+      feed(rows, Object.fromEntries(rows.map((row, i) => [row.pool, { data: [{ ...row, pool_old: curve ? `0x${String(i + 1).padStart(40, "0")}-ethereum` : a }] }])));
+      const src = (await fetchPrimary(lk))!, upstreamReadFailures = getDexIdentityReadFailures(src);
+      expect(src.poolIdentity).toMatchObject({ collision: curve ? 0 : 2, deferred: curve ? 1 : 0, transport: 0, malformed: 0 });
+      if (curve) expect(src.curveIdentityAttachment).toMatchObject({ status: "partial", attachedPoolCount: 300, failedFetchCount: 0 });
+      const raw = JSON.stringify({ exitRouteAdmissionPolicyVersion: 1, exitRouteObservations: [{ ...prev, scope: { ...prev.scope, protocol } }], exitRouteObservationCoverage: coverage });
+      const hold = (failures: string[]) => selectStillFreshDexRouteSetHold(candidate, raw, nowSec, undefined, { stablecoinId: "usdt-tether", rejectedAssetIds: new Set(), upstreamReadFailures: failures });
+      expect(hold(upstreamReadFailures)).toBeNull();
+      expect(hold([curve ? "defillama-curve-identities" : "defillama-pool-identities:uniswap-v3"])).toMatchObject({ previousBestCapacityUsd: 24_600_000, candidateBestCapacityUsd: 1_000 });
+    }
+    const mockRaw = (rows: unknown[], onEnriched: (opts?: Parameters<typeof fetchJsonWithRetry>[3]) => unknown) => {
       f.mockClear();
       f.mockImplementation(async (input, _i, _r, opts) => {
         const u = new URL(input);
@@ -316,9 +335,19 @@ describe("fetchDataSources", () => {
         return { response: new Response(""), body: u.hostname === "yields.llama.fi" ? { data: [...rows, ...FAKE_DL_POOLS] } : u.href.includes("/protocols") ? prots : EMPTY_CURVE };
       });
     };
+    const errors = [new TypeError("reset"), new DOMException("deadline", "TimeoutError"), new SyntaxError(), { name: "ResponseBodyTooLargeError" }];
+    mockRaw(errors.map((_, i) => mkN(`e${i}`)), (o) => { o?.onResponse?.(new Response()); if (o?.throwOnFinalNetworkError) throw errors.shift(); return null; });
+    expect((await fetchPrimary(lk))!.poolIdentity).toMatchObject({ transport: 2, malformed: 2 });
+    const caller = new AbortController();
+    mockRaw([mkN("abort")], () => { caller.abort(new Error("caller stopped")); throw new TypeError("reset"); });
+    await expect(fetchDataSources(null, makeNoopD1(), lk, caller.signal)).rejects.toThrow("caller stopped");
+    setC({ [CK]: { warm: { poolAddress: a, chain: "ethereum", tokens: t.join(":") } } });
+    mockRaw([mkC("warm"), mkN("nc")], (o) => { o?.onResponse?.(new Response(null, { status: 402 })); return null; });
+    expect(await fetchPrimary(lk)).toMatchObject({ curveIdentityAttachment: { status: "ok" }, poolIdentityFailedProjects: [], poolIdentity: { refusal: 1, rateLimitedStatus: 402, deferred: 1 } });
     mockRaw([...Array.from({ length: 10 }, (_, i) => mkC(`r${i}`)), mkN("nc")], (o) => { const res = new Response("", { status: 429 }); o?.onResponse?.(res); return { response: res, body: null }; });
     const rl = await fetchPrimary(lk), rlHits = hits();
-    expect([rlHits.includes("nc"), rlHits.length <= 4, rl!.poolIdentityFailedProjects]).toEqual([false, true, ["raydium-amm"]]);
+    expect([rlHits.includes("nc"), rlHits.length <= 4, rl!.poolIdentityFailedProjects]).toEqual([false, true, []]);
+    expect(rl!.poolIdentity).toMatchObject({ rateLimitedStatus: 429, refusal: rlHits.length, deferred: 11 - rlHits.length, transport: 0 });
     ev("defillama-curve-identities", { fetchedCount: rlHits.length, skippedFetchCount: 10 - rlHits.length, rateLimitedStatus: 429 });
     let nowMs = 1_000_000; const timeouts: number[] = [];
     vi.spyOn(Date, "now").mockImplementation(() => nowMs);

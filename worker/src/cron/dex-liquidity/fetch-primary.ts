@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { CHAIN_META } from "@shared/types/chain-identity";
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { isRecord } from "@shared/lib/type-guards";
 import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
-import { FetchRequestNotStartedError } from "../../lib/abort";
+import { FetchRequestNotStartedError, throwIfAborted } from "../../lib/abort";
 import { fetchJsonWithRetry, type FetchWithRetryBodyResult } from "../../lib/fetch-retry";
+import { isResponseBodyTooLargeError } from "../../lib/response-body";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { getCache, setCache } from "../../lib/db-cache";
 import { USER_AGENT, CIRCUIT_SOURCE } from "../../lib/constants";
@@ -16,6 +18,7 @@ import type {
   LlamaPool,
   CurveApiPayload,
   CurveIdentityAttachment,
+  PoolIdentitySummary,
   CurvePool,
   CurvePoolEntry,
   DexPriceObs,
@@ -105,7 +108,57 @@ const MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN = 200;
 
 interface PoolIdentityFetchBudget {
   remaining: number;
-  rateLimitedStatus: number | null;
+  summary: PoolIdentitySummary;
+  deferredProjects: Set<string>;
+}
+
+function deferIdentity(budget: PoolIdentityFetchBudget, project: string, count = 1) {
+  if (!count) return;
+  budget.summary.deferred += count;
+  budget.deferredProjects.add(project);
+  budget.summary.deferredProjects = budget.deferredProjects.size;
+}
+
+/** Record only attempted reads as provider failures. The retry helper drains non-OK responses and can return null. */
+async function fetchIdentity(
+  uuid: string, budget: PoolIdentityFetchBudget, deadlineMs: number, timeoutMs: number,
+  maxResponseBytes: number, signal?: AbortSignal,
+) {
+  throwIfAborted(signal);
+  const remainingMs = deadlineMs - Date.now();
+  if (budget.summary.rateLimitedStatus != null || budget.remaining <= 0 || remainingMs <= 0) return "deferred";
+  budget.remaining--;
+  let status: number | undefined;
+  let res: FetchWithRetryBodyResult<unknown> | null;
+  try {
+    res = await fetchJsonWithRetry<unknown>(
+      defiLlamaPoolEnrichedUrl(uuid), { headers: { "User-Agent": USER_AGENT }, signal }, 0,
+      {
+        timeoutMs: Math.min(timeoutMs, remainingMs), deadlineMs, maxResponseBytes,
+        throwOnFinalNetworkError: true,
+        beforeRequest: () => budget.summary.rateLimitedStatus == null,
+        onResponse: (response) => {
+          status = response.status;
+          if (status === 402 || status === 429) budget.summary.rateLimitedStatus ??= status;
+        },
+      },
+    );
+  } catch (error) {
+    throwIfAborted(signal);
+    if (error instanceof FetchRequestNotStartedError && error.attemptsStarted === 0) {
+      budget.remaining++;
+      return "deferred";
+    }
+    return error instanceof SyntaxError || isResponseBodyTooLargeError(error) ? "malformed" : "transport";
+  }
+  status ??= res?.response.status;
+  if (status === 402 || status === 429) budget.summary.rateLimitedStatus ??= status;
+  if (!res?.response.ok) {
+    if (status != null && status >= 400 && status < 500) return "refusal";
+    return "transport";
+  }
+  const parsed = parseDefiLlamaEnrichedPoolPayload(res.body, uuid);
+  return parsed.ok ? parsed.row : "malformed";
 }
 
 function parseCurveIdentityCache(raw: unknown): Record<string, CurveCacheEntry> {
@@ -427,10 +480,19 @@ async function attachCurvePoolIdentities(
   budget: PoolIdentityFetchBudget,
   signal?: AbortSignal,
 ): Promise<CurveIdentityAttachment> {
-  const curvePools = pools.filter((pool) => pool.project === "curve-dex");
+  // Only a known non-EVM chain is out of scope. Unknown chains and malformed EVM tokens still count as misses.
+  let unsupportedChain = 0;
+  const curvePools = pools.filter((pool) => {
+    if (pool.project !== "curve-dex") return false;
+    const chain = CHAIN_META[canonicalExitRouteChain(pool.chain)];
+    if (!chain || chain.type === "evm") return true;
+    unsupportedChain++;
+    return false;
+  });
+  budget.summary.unsupportedChain = unsupportedChain;
   const curvePoolCount = curvePools.length;
   if (curvePoolCount === 0) {
-    return { curvePoolCount: 0, attachedPoolCount: 0, unmatchedPoolCount: 0, status: "ok" };
+    return { failedFetchCount: 0, unsupportedChain, curvePoolCount: 0, attachedPoolCount: 0, unmatchedPoolCount: 0, status: "ok" };
   }
 
   const nowMs = Date.now();
@@ -490,85 +552,43 @@ async function attachCurvePoolIdentities(
   const { selected: toFetchTargets, selectedRefreshCount, deferredUncached } = selectBoundedIdentityTargets(
     uncachedTargets,
     cleanCachedTargets,
-    budget.rateLimitedStatus === null ? budget.remaining : 0,
+    budget.summary.rateLimitedStatus == null ? budget.remaining : 0,
     nowMs,
   );
 
   const fetchedRows: unknown[] = [];
   let fetchedCount = 0;
   let skippedFetchCount = 0;
-  let failedFetchCount = deferredUncached.length;
-  if (toFetchTargets.length > 0 && budget.rateLimitedStatus === null) {
-    const deadlineMs = Date.now() + CURVE_IDENTITY_PHASE_BUDGET_MS;
-    await mapWithConcurrency(toFetchTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
-      if (budget.rateLimitedStatus !== null || budget.remaining <= 0) {
-        skippedFetchCount++;
-        failedFetchCount++;
-        return;
-      }
-      const remainingMs = deadlineMs - Date.now();
-      if (remainingMs <= 0) {
-        skippedFetchCount++;
-        failedFetchCount++;
-        return;
-      }
-      budget.remaining--;
-      let res: FetchWithRetryBodyResult<unknown> | null;
-      try {
-        res = await fetchJsonWithRetry<unknown>(
-          defiLlamaPoolEnrichedUrl(target.uuid),
-          { headers: { "User-Agent": USER_AGENT }, signal },
-          0,
-          {
-            timeoutMs: Math.min(DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS, remainingMs),
-            deadlineMs,
-            maxResponseBytes: DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES,
-            beforeRequest: () => budget.rateLimitedStatus === null,
-            onResponse: (response) => {
-              if (response.status === 402 || response.status === 429) {
-                budget.rateLimitedStatus = response.status;
-              }
-            },
-          },
-        );
-      } catch (error) {
-        if (error instanceof FetchRequestNotStartedError) {
-          if (error.attemptsStarted > 0) {
-            fetchedCount++;
-          } else {
-            budget.remaining++;
-            skippedFetchCount++;
-          }
-          failedFetchCount++;
-          return;
-        }
-        throw error;
-      }
-      fetchedCount++;
-      if (res?.response.status === 402 || res?.response.status === 429) {
-        budget.rateLimitedStatus = res.response.status;
-      }
-      if (!res?.response.ok) {
-        failedFetchCount++;
-        return;
-      }
-      const parsed = parseDefiLlamaEnrichedPoolPayload(res.body, target.uuid);
-      if (!parsed.ok) {
-        failedFetchCount++;
-        return;
-      }
-      fetchedRows.push(parsed.row);
-    });
-  }
+  let failedFetchCount = 0;
+  deferIdentity(budget, "curve-dex", deferredUncached.length);
+  const deadlineMs = Date.now() + CURVE_IDENTITY_PHASE_BUDGET_MS;
+  await mapWithConcurrency(toFetchTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
+    const outcome = await fetchIdentity(target.uuid, budget, deadlineMs,
+      DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS, DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES, signal);
+    if (outcome === "deferred") {
+      skippedFetchCount++;
+      deferIdentity(budget, "curve-dex");
+      return;
+    }
+    fetchedCount++;
+    if (typeof outcome === "string") {
+      budget.summary[outcome]++;
+      failedFetchCount++;
+    } else {
+      fetchedRows.push(outcome);
+    }
+  });
 
   const freshValidByUuid = new Map<string, CurveCachedIdentity>();
   const cleanNonMatchByUuid = new Map<string, CurveNegativeCachedIdentity>();
+  const collisions = new Set(collidingCachedUuids);
   const evictedUuids = new Set<string>(collidingCachedUuids);
-  const attachedPoolCount = attachDefiLlamaCurvePoolIdentities(pools, { data: fetchedRows }, {
+  const attachedPoolCount = attachDefiLlamaCurvePoolIdentities(curvePools, { data: fetchedRows }, {
     cachedByUuid: cleanPositiveCached,
     nowMs,
-    out: { freshValidByUuid, cleanNonMatchByUuid, evictedUuids },
+    out: { freshValidByUuid, cleanNonMatchByUuid, evictedUuids, collisions },
   });
+  budget.summary.collision += collisions.size;
   for (const uuid of freshValidByUuid.keys()) evictedUuids.delete(uuid);
   for (const uuid of cleanNonMatchByUuid.keys()) evictedUuids.delete(uuid);
 
@@ -632,16 +652,17 @@ async function attachCurvePoolIdentities(
     metadata: {
       attachedPoolCount,
       curvePoolCount,
+      unsupportedChain,
       unmatchedPoolCount,
       fetchedCount,
       skippedFetchCount,
       deferredCount: deferredUncached.length,
       cachedCount: Math.max(0, cleanCachedUuids.length - selectedRefreshCount),
       failedFetchCount,
-      ...(budget.rateLimitedStatus != null ? { rateLimitedStatus: budget.rateLimitedStatus } : {}),
+      ...(budget.summary.rateLimitedStatus != null ? { rateLimitedStatus: budget.summary.rateLimitedStatus } : {}),
     },
   });
-  return { curvePoolCount, attachedPoolCount, unmatchedPoolCount, status };
+  return { failedFetchCount, unsupportedChain, curvePoolCount, attachedPoolCount, unmatchedPoolCount, status };
 }
 
 /**
@@ -752,7 +773,7 @@ async function attachNonCurvePoolIdentities(
   );
 
   const cleanCachedTargets = cleanCachedUuids.map((uuid) => eligibleByUuid.get(uuid)!);
-  const phaseCap = budget.rateLimitedStatus === null
+  const phaseCap = budget.summary.rateLimitedStatus == null
     ? Math.min(MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN, budget.remaining)
     : 0;
   const { selected: boundedTargets, selectedRefreshCount, deferredUncached } = selectBoundedIdentityTargets(
@@ -766,74 +787,26 @@ async function attachNonCurvePoolIdentities(
   const rowsByProject = new Map<string, unknown[]>();
   let fetchedCount = 0;
   let skippedFetchCount = 0;
-  for (const deferred of deferredUncached) {
-    failedProjects.add(deferred.project);
-  }
-
-  if (boundedTargets.length > 0 && budget.rateLimitedStatus === null) {
-    const deadlineMs = Date.now() + POOL_IDENTITY_PHASE_BUDGET_MS;
-    await mapWithConcurrency(boundedTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
-      if (budget.rateLimitedStatus !== null || budget.remaining <= 0) {
-        skippedFetchCount++;
-        failedProjects.add(target.project);
-        return;
-      }
-      const remainingMs = deadlineMs - Date.now();
-      if (remainingMs <= 0) {
-        skippedFetchCount++;
-        failedProjects.add(target.project);
-        return;
-      }
-      budget.remaining--;
-      let res: FetchWithRetryBodyResult<unknown> | null;
-      try {
-        res = await fetchJsonWithRetry<unknown>(
-          defiLlamaPoolEnrichedUrl(target.uuid),
-          { headers: { "User-Agent": USER_AGENT }, signal },
-          0,
-          {
-            timeoutMs: Math.min(DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS, remainingMs),
-            deadlineMs,
-            maxResponseBytes: DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES,
-            beforeRequest: () => budget.rateLimitedStatus === null,
-            onResponse: (response) => {
-              if (response.status === 402 || response.status === 429) {
-                budget.rateLimitedStatus = response.status;
-              }
-            },
-          },
-        );
-      } catch (error) {
-        if (error instanceof FetchRequestNotStartedError) {
-          if (error.attemptsStarted > 0) {
-            fetchedCount++;
-          } else {
-            budget.remaining++;
-            skippedFetchCount++;
-          }
-          failedProjects.add(target.project);
-          return;
-        }
-        throw error;
-      }
-      fetchedCount++;
-      if (res?.response.status === 402 || res?.response.status === 429) {
-        budget.rateLimitedStatus = res.response.status;
-      }
-      if (!res?.response.ok) {
-        failedProjects.add(target.project);
-        return;
-      }
-      const parsed = parseDefiLlamaEnrichedPoolPayload(res.body, target.uuid);
-      if (!parsed.ok) {
-        failedProjects.add(target.project);
-        return;
-      }
-      const projectRows = rowsByProject.get(target.project) ?? [];
-      projectRows.push(parsed.row);
-      rowsByProject.set(target.project, projectRows);
-    });
-  }
+  for (const deferred of deferredUncached) deferIdentity(budget, deferred.project);
+  const deadlineMs = Date.now() + POOL_IDENTITY_PHASE_BUDGET_MS;
+  await mapWithConcurrency(boundedTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
+    const outcome = await fetchIdentity(target.uuid, budget, deadlineMs,
+      DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS, DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES, signal);
+    if (outcome === "deferred") {
+      skippedFetchCount++;
+      deferIdentity(budget, target.project);
+      return;
+    }
+    fetchedCount++;
+    if (typeof outcome === "string") {
+      budget.summary[outcome]++;
+      failedProjects.add(target.project);
+      return;
+    }
+    const projectRows = rowsByProject.get(target.project) ?? [];
+    projectRows.push(outcome);
+    rowsByProject.set(target.project, projectRows);
+  });
 
   // Apply eligibility/exclusions and cached fallback FIRST, then run ONE unified
   // per-project injectivity pass over ALL fresh + cached candidates before persisting.
@@ -843,6 +816,7 @@ async function attachNonCurvePoolIdentities(
 
   const freshValidByUuid = new Map<string, NonCurveCachedIdentity & { id: string }>();
   const cleanNonMatchByUuid = new Map<string, NonCurveCachedIdentity>();
+  const collisions = new Set(collidingCachedUuids);
   const evictedUuids = new Set<string>([...excludedCachedUuids, ...collidingCachedUuids]);
   let attachedPoolCount = 0;
   for (const project of eligibleProjects) {
@@ -854,10 +828,11 @@ async function attachNonCurvePoolIdentities(
         eligibleUuids,
         cachedByUuid: cleanPositiveCached,
         nowMs,
-        out: { freshValidByUuid, cleanNonMatchByUuid, evictedUuids },
+        out: { freshValidByUuid, cleanNonMatchByUuid, evictedUuids, collisions },
       },
     );
   }
+  budget.summary.collision += collisions.size;
   for (const uuid of freshValidByUuid.keys()) evictedUuids.delete(uuid);
   for (const uuid of cleanNonMatchByUuid.keys()) evictedUuids.delete(uuid);
 
@@ -927,7 +902,7 @@ async function attachNonCurvePoolIdentities(
         cachedCount: Math.max(0, cleanCachedUuids.length - selectedRefreshCount),
         attachedPoolCount,
         failedProjects: failedList,
-        ...(budget.rateLimitedStatus != null ? { rateLimitedStatus: budget.rateLimitedStatus } : {}),
+        ...(budget.summary.rateLimitedStatus != null ? { rateLimitedStatus: budget.summary.rateLimitedStatus } : {}),
       },
     });
   }
@@ -1222,7 +1197,8 @@ export async function fetchDataSources(
   // before Curve's 4-wide chain fan-out.
   const poolIdentityBudget: PoolIdentityFetchBudget = {
     remaining: MAX_POOL_IDENTITY_LOOKUPS_PER_RUN,
-    rateLimitedStatus: null,
+    deferredProjects: new Set(),
+    summary: { deferred: 0, deferredProjects: 0, transport: 0, refusal: 0, malformed: 0, collision: 0, unsupportedChain: 0 },
   };
   const curveIdentityAttachment = await attachCurvePoolIdentities(db, pools, poolIdentityBudget, signal);
   const poolIdentityFailedProjects = await attachNonCurvePoolIdentities(db, pools, uuids, dexProjects, poolIdentityBudget, signal);
@@ -1287,6 +1263,7 @@ export async function fetchDataSources(
     curveFailedChains,
     curveIdentityAttachment,
     poolIdentityFailedProjects,
+    poolIdentity: poolIdentityBudget.summary,
     graphApiKey,
     dlYieldsAvailable,
     dlProtocolsAvailable,

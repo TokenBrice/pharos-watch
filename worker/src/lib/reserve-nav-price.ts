@@ -1,3 +1,4 @@
+import { isPinnedNativeSharesWorkflow } from "@shared/lib/onchain-supply-probe";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "./live-reserve-policy";
 import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -161,7 +162,7 @@ export function reserveNavSupplyScopeReason(
 /** Supply admission can use reserve NAV before the new asset is in the cache. */
 export async function loadReserveNavSupplyPrice(meta: WorkerStablecoinMetaView, db?: D1Database, nowSec = Math.floor(Date.now() / 1000)): Promise<NavTelemetryQuote | null> {
   const adapter = meta.liveReservesConfig?.adapter;
-  if (!db || !meta.flags.navToken || !isReserveNavPriceSource(adapter)) return null;
+  if (!db || (!meta.flags.navToken && !isPinnedNativeSharesWorkflow(meta)) || !isReserveNavPriceSource(adapter)) return null;
   try {
     const row = await runWithOverloadRetry(() => db.prepare(
       `SELECT c.source, c.fetched_at, c.metadata, c.config_fingerprint, c.attempt_id,

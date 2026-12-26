@@ -193,6 +193,20 @@ describe("supply integrity", () => {
     vi.useRealTimers();
   });
 
+  it.each([
+    ["susd1plus-lorenzo", Date.UTC(2026, 11, 23, 6, 47, 13) / 1000],
+    ["stt-silvertimes", Date.UTC(2026, 11, 25, 18, 35, 43) / 1000],
+  ] as const)("only acknowledges the approved DEC-20261226-6 %s observation for 48h", async (id, expectedClock) => {
+    const start = Date.UTC(2026, 11, 26, 10, 12) / 1000;
+    const expiry = start + 48 * 3600;
+    const read = async (now: number, clock = expectedClock) =>
+      (await loadReport({ assets: [{ id, current: 10, previous: 10, supplyRestored: true,
+        currentSource: "coingecko-fallback", supplyObservedAt: clock }] }, now)).value.acknowledgedCarryReviews;
+    expect(await read(start)).toMatchObject([{ stablecoinId: id, supplyObservedAt: expectedClock, expiresAt: expiry }]);
+    expect(await read(expiry)).toEqual([]);
+    expect(await read(start, expectedClock + 1)).toEqual([]);
+  });
+
   const carryReview = (stablecoinId: string, reason: "defillama-list-fill-default-carry" | "nav-parent-price-gap" | "coingecko-cap-carry") => ({
     stablecoinId, reviewedAt: 1794127260, expiresAt: 1794732060, owner: "ops" as const, reason, evidence: `fixture evidence for ${stablecoinId}`,
   });
