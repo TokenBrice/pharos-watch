@@ -12,6 +12,7 @@ const BASELINE = "0000_baseline.sql";
 const ABSORBED = "0228_depeg_resolver_incident_closed_pre_lock.sql";
 const TAIL = "0330_public_snapshot_archive.sql";
 const MIGRATIONS = [BASELINE, TAIL];
+const NEXT = "0331_next.sql";
 
 // Wrangler 4.129.0 execute --json serializes an array of successful query receipts.
 function receipt(names: string[]): string {
@@ -23,8 +24,9 @@ const check = (tables: string, ledger: string | null, local = MIGRATIONS) =>
   checkRemoteD1BaselineLedger(tables, ledger, local, [ABSORBED]);
 
 describe("remote D1 baseline ledger preflight", () => {
-  it("reports a new active migration as pending once the baseline and absorbed files are recorded", () => {
-    expect(check(EXISTING_TABLES, receipt([BASELINE, ABSORBED, "0001_initial.sql"]))).toEqual([TAIL]);
+  it("reports a new active migration as pending once every adopted file is recorded", () => {
+    const ledger = receipt([...MIGRATIONS, ABSORBED, "0001_initial.sql"]);
+    expect(check(EXISTING_TABLES, ledger, [...MIGRATIONS, NEXT])).toEqual([NEXT]);
   });
 
   it("allows no unapplied migrations without treating an empty receipt as missing evidence", () => {
@@ -34,6 +36,7 @@ describe("remote D1 baseline ledger preflight", () => {
   it.each([
     [BASELINE, ["0000_old_baseline.sql", ABSORBED, TAIL]],
     [ABSORBED, [BASELINE, "0228_renamed.sql", TAIL]],
+    [TAIL, [BASELINE, ABSORBED]],
   ])("rejects a ledger without the exact filename %s", (missing, ledger) => {
     expect(() => check(EXISTING_TABLES, receipt(ledger))).toThrow(new RegExp(`lacks 1 required filenames.*${missing}`));
   });
@@ -89,9 +92,9 @@ describe("remote D1 baseline ledger preflight", () => {
     db.exec("CREATE TABLE _cf_KV(id INTEGER PRIMARY KEY AUTOINCREMENT); PRAGMA query_only=ON");
     const query = (sql: string) => JSON.stringify([{ success: true, results: db.prepare(sql).all() }]);
     db.exec(`PRAGMA query_only=OFF; CREATE TABLE cache(value); CREATE TABLE d1_migrations(id, name);
-      INSERT INTO d1_migrations VALUES(1, '${BASELINE}'), (2, '${ABSORBED}'); PRAGMA query_only=ON`);
+      INSERT INTO d1_migrations VALUES(1, '${BASELINE}'), (2, '${ABSORBED}'), (3, '${TAIL}'); PRAGMA query_only=ON`);
     const before = db.serialize();
-    expect(runRemoteD1BaselinePreflight(query, MIGRATIONS, [ABSORBED])).toEqual([TAIL]);
+    expect(runRemoteD1BaselinePreflight(query, [...MIGRATIONS, NEXT], [ABSORBED])).toEqual([NEXT]);
     expect(db.serialize()).toEqual(before);
   });
 
