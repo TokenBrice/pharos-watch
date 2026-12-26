@@ -8,11 +8,12 @@ import {
   extractVisibleText,
   getCanonical,
   getMetaContents,
+  isHiddenElement,
   normalizeTextForSearch,
   parseAttributes,
   wordCount,
 } from "../seo-html-parse.mjs";
-import { collectElementTags, getAnchorHrefs, stripNonElementMarkup } from "./markup.mjs";
+import { collectElementTags, stripNonElementMarkup, VOID_ELEMENT_NAMES } from "./markup.mjs";
 import { collectSnippetTextErrors, collectStaticPreviewErrors } from "./previews.mjs";
 import { STABLECOIN_PROFILE_ROUTE_PATTERN, collectStablecoinProfileRenderErrors } from "./profiles.mjs";
 import { isIndexable } from "./robots.mjs";
@@ -115,6 +116,31 @@ export function buildSeoPageRecord(filePath, outDir, structuredDataRouteMatrix =
   return withHeadingKey(readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix));
 }
 
+// Keep the full crawl graph authoritative. A second graph approximates the
+// links usable before interaction at mobile widths, including visible summaries.
+function collectLinks(tags) {
+  const hrefs = [], mobileHrefs = [];
+  const stack = [];
+  for (const { name, closing, selfClosing, attrs } of tags) {
+    if (closing) {
+      stack.pop();
+      continue;
+    }
+    const parent = stack.at(-1);
+    const summary = parent?.closed && !parent.summary && name === "summary";
+    if (summary) parent.summary = true;
+    const hidden = parent?.hidden || (parent?.closed && !summary) || attrs.has("inert") || isHiddenElement(attrs);
+    if (name === "a" && attrs.get("href")) {
+      hrefs.push(attrs.get("href"));
+      if (!hidden) mobileHrefs.push(attrs.get("href"));
+    }
+    if (!selfClosing && !VOID_ELEMENT_NAMES.has(name)) {
+      stack.push({ hidden, closed: name === "details" && !attrs.has("open"), summary: false });
+    }
+  }
+  return { hrefs, mobileHrefs };
+}
+
 export function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
   const html = fs.readFileSync(filePath, "utf8");
   const robotsTags = [
@@ -156,6 +182,7 @@ export function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
   const ogImageTag = [...html.matchAll(/<meta\b[^>]*>/gi)]
     .find((match) => parseAttributes(match[0]).get("property")?.toLowerCase() === "og:image");
   const elementMarkup = stripNonElementMarkup(html);
+  const tags = collectElementTags(elementMarkup);
   const h1Html = /<h1(?=[\s>])[\s\S]*?<\/h1\s*>/i.exec(elementMarkup)?.[0] ?? "";
 
   return {
@@ -184,9 +211,9 @@ export function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
     docRelatedRoute: extractAttr(html, /data-doc-related-route="([^"]+)"/i) || null,
     visibleMainH1Count: VISIBLE_MAIN_H1_ROUTE_PATTERN.test(route) ? countVisibleMainTags(html, "h1") : null,
     hasFatalCsrBailout: hasFatalCsrBailoutMarker(html),
-    hrefs: getAnchorHrefs(elementMarkup),
+    ...collectLinks(tags),
     // Public dataset mirrors resolve to these API reference anchors.
-    datasetAnchorIds: route === "/api/reference/" ? collectElementTags(elementMarkup)
+    datasetAnchorIds: route === "/api/reference/" ? tags
       .map((tag) => tag.attrs.get("id")).filter((id) => id?.startsWith("dataset-")) : [],
     structuredData,
     structuredDataNodes,
@@ -202,7 +229,7 @@ export function readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix) {
       : null,
     staticPreviewErrors: STATIC_PREVIEW_ROUTES.has(route) ? collectStaticPreviewErrors(route, html) : [],
     profileRenderErrors: STABLECOIN_PROFILE_ROUTE_PATTERN.test(route)
-      ? collectStablecoinProfileRenderErrors(route, html, filePath)
+      ? collectStablecoinProfileRenderErrors(route, html, filePath, tags)
       : [],
     snippetTextErrors: indexable ? collectSnippetTextErrors(route, html) : [],
   };

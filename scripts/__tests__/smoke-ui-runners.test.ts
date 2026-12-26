@@ -60,7 +60,7 @@ import {
   retrySmokeOperation,
   waitForStaticExportServer,
 } from "../lib/smoke-runtime.mjs";
-import { checkApiImageCrawl, checkSitemapCrawl, checkSitemapUrls } from "../ci/check-seo-live-smoke.mjs";
+import { checkHtmlCache, readSnippetState, checkApiImageCrawl, checkSitemapCrawl, checkSitemapUrls } from "../ci/check-seo-live-smoke.mjs";
 
 describe("offline operator previews", () => {
   it("plans loopback URLs without a build, secret or socket", () => {
@@ -1011,6 +1011,18 @@ const selfCanonicalHtml = `<html><head><link rel="canonical" href="${loc}"></hea
 
 describe("live sitemap document admission", () => {
   afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("checks conditional HTML and ignores only excluded failure copy", async () => {
+    vi.stubGlobal("fetch", async (_: string, { headers }: { headers: Record<string, string> }) =>
+      headers["If-None-Match"] === '"a"' ? new Response(null, { status: 304 }) : new Response("", {
+        headers: { "content-type": "text/html", "cache-control": "must-revalidate", etag: '"a"', age: "0" },
+      }));
+    const errors: string[] = [];
+    await checkHtmlCache(loc, "/", errors);
+    expect(errors).toEqual([]);
+    const main = makeFixture("<main><div data-nosnippet>Refresh failed</div>Failed to load this dataset</main>").win.document.querySelector("main");
+    expect(readSnippetState(main, true).leak).toBe("Failed to load this dataset");
+  });
 
   async function runSitemapCheck(response: Response) {
     const fetchMock = vi.fn(async () => response);

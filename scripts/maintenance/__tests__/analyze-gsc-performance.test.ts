@@ -218,12 +218,15 @@ describe("GSC performance expectations and sitelinks", () => {
     expect(report.querySplit.brand).toMatchObject({ impressions: 546, brandSitelinkImpressions: 246, expectationImpressions: 300, clickGap: -10 });
     expect(report.priorityPages).toEqual([]);
     const rendered = renderGscPerformanceReport(report);
+    const split = await analyze({ "pairs.csv": combinedCsv + "/,stablecoin research,2,30,5\n/,pharos,1,2,1\n/x/,pharos,0,1,1\n" });
+    expect(split.splitQueries).toMatchObject([{ query: "stablecoin research", pageImpressions: 130 }]);
     expect(rendered).toMatch(/\/stability-index\/ .*labels=low-sample,sitelink-brand/);
   });
 
   it("scores non-US mobile spikes and ignores raw page variants", async () => {
     const days = Array.from({ length: 10 }, (_, day) => `2026-11-${16 + day},3,300,0.01,7`);
     const report = await analyze({ "pages.csv": pageCsv,
+      "series/date-mobile-us.csv": ["Date,Clicks,Impressions,CTR,Position", ...days, "2026-11-26,2,750,0,10", "2026-11-27,3,1000,0,7"].join("\n"),
       "pages-raw.csv": `${pageCsv}https://pharos.watch/stablecoin/usdt-tether?x=1,1,9,4\n`,
       "series/date-mobile-non-us.csv": ["Date,Clicks,Impressions,CTR,Position", ...days, "2026-11-26,0,853,0,38.08", "2026-11-27,0,400,0,20"].join("\n"),
       "series/date.csv": "Date,Clicks,Impressions,CTR,Position\n2026-11-26,10,1810,0.005,22.52\n",
@@ -232,6 +235,7 @@ describe("GSC performance expectations and sitelinks", () => {
     expectMetrics(report, 100, 1000);
     const { spikes, deepSerpCountries, evaluableDays } = report.nonUsMobile;
     expect(evaluableDays).toBe(5);
+    expect(report.shallowMobile[0]).toMatchObject({ segment: "US", spikes: [{ date: "2026-11-26", ratio: 2.5 }] });
     expect(spikes!.map((spike) => spike.date)).toEqual(["2026-11-26"]);
     expect(spikes![0]).toMatchObject({ baselineImpressions: 300, sitePosition: 22.52 });
     expect(spikes![0].sitePositionExcludingSegment).toBeCloseTo((22.52 * 1810 - 38.08 * 853) / 957, 6);

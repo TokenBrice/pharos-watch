@@ -89,7 +89,10 @@ export function summarizeSitemapLastmodChurn(previousSitemapXml, currentSitemapX
   return [...families]
     .filter(([, counts]) => counts.changed > 0)
     .sort(([, a], [, b]) => b.changed - a.changed)
-    .map(([family, { changed, total }]) => `${family} ${changed}/${total}`);
+    .map(([family, { changed, total }]) => {
+      const excessive = changed >= 10 && changed >= total / 2;
+      return `${family} ${changed}/${total}${excessive ? " (excessive lastmod churn, check shared template dates)" : ""}`;
+    });
 }
 
 function sitemapRouteFromPharosUrl(loc) {
@@ -112,6 +115,36 @@ function sitemapRouteFromPharosUrl(loc) {
 
   const route = parsed.pathname.endsWith("/") ? parsed.pathname : `${parsed.pathname}/`;
   return { route };
+}
+
+function crawlDepth(graph) {
+  const depth = new Map();
+  const queue = ["/"];
+  depth.set("/", 0);
+
+  for (let i = 0; i < queue.length; i += 1) {
+    const current = queue[i];
+    const currentDepth = depth.get(current) ?? 0;
+    for (const next of graph.get(current) ?? []) {
+      if (!depth.has(next)) {
+        depth.set(next, currentDepth + 1);
+        queue.push(next);
+      }
+    }
+  }
+
+  return depth;
+}
+
+export function warnMobileReachability(pageRecords, warnings) {
+  const graph = new Map(pageRecords.map(({ route, mobileHrefs }) => [
+    route, new Set((mobileHrefs ?? []).map(normalizeHref).filter(Boolean)),
+  ]));
+  const depth = crawlDepth(graph);
+  const missing = pageRecords.filter((page) => page.indexable && !depth.has(page.route));
+  if (missing.length) {
+    warnings.push(`${missing.length} indexable pages unreachable via mobile-visible links from home (hidden, inert and closed details excluded), e.g. ${missing.slice(0, 10).map((page) => page.route).join(", ")}`);
+  }
 }
 
 export function validateCrawlGraph(pageRecords, redirectEntries, redirectRules, outDir, errors) {
@@ -154,21 +187,7 @@ export function validateCrawlGraph(pageRecords, redirectEntries, redirectRules, 
     }
   }
 
-  const depth = new Map();
-  const queue = ["/"];
-  depth.set("/", 0);
-
-  for (let i = 0; i < queue.length; i += 1) {
-    const current = queue[i];
-    const currentDepth = depth.get(current) ?? 0;
-    for (const next of graph.get(current) ?? []) {
-      if (!depth.has(next)) {
-        depth.set(next, currentDepth + 1);
-        queue.push(next);
-      }
-    }
-  }
-
+  const depth = crawlDepth(graph);
   for (const record of pageRecords) {
     if (record.retired || !isIndexable(record.robotsTags)) continue;
 

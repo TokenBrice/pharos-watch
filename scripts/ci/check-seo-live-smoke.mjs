@@ -2,18 +2,30 @@
 
 import { tsImport } from "tsx/esm/api";
 const { siteSessionCookie } = await tsImport("../lib/site-session.ts", import.meta.url);
-const { API_ORIGIN, SITE_ORIGIN } = await tsImport("../../shared/lib/runtime-origins.ts", import.meta.url);
+const { API_PATHS } = await tsImport("../../shared/lib/api-endpoints/paths.ts", import.meta.url);
+const { toSiteDataPath } = await tsImport("../../shared/lib/site-data-lane.ts", import.meta.url);
+const { SITE_SESSION_HINT_HEADER, SITE_SESSION_COOKIE_NAME } = await tsImport("../../shared/lib/site-session-constants.ts", import.meta.url);
+const { API_ORIGIN, SITE_ORIGIN, PAGES_APP_HOSTNAME } = await tsImport("../../shared/lib/runtime-origins.ts", import.meta.url);
 
 import { realpathSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { findDuplicateSitemapLocs, parseSitemapLocs } from "../lib/seo-sitemap.mjs";
 import { getCanonical, getMetaContents } from "../lib/seo-html-parse.mjs";
-import { parseCliOptions, parseNonNegativeInt, readEnvFirst } from "../lib/smoke-runtime.mjs";
+import { assertStaticCspHtml } from "../maintenance/smoke-ops.mjs";
+import { VITAL_BUDGETS } from "../maintenance/analyze-web-vitals.mjs";
+import { launchChromiumBrowser, loadChromium, parseCliOptions, parseNonNegativeInt, readEnvFirst } from "../lib/smoke-runtime.mjs";
 
 const SITEMAP_CONCURRENCY = 8;
+const DOSSIER = "/stablecoin/usdt-tether/";
+const WITHDRAWN_GUIDES = [
+  "eu-mica-stablecoin-compliance-jan-2027",
+  "us-genius-act-stablecoin-framework-jan-2027",
+  "yield-bearing-stablecoins-and-nav-token-mechanics",
+  "stablecoin-bridge-and-mint-authority-risk",
+];
 const JS_DISABLED_ROUTES = [
   { route: "/", minMainChars: 800, minLinks: 20 },
-  { route: "/stablecoin/usdt-tether/", minMainChars: 500, minLinks: 10 },
+  { route: DOSSIER, minMainChars: 500, minLinks: 10 },
   { route: "/chains/ethereum/", minMainChars: 350, minLinks: 10 },
 ];
 
@@ -256,7 +268,64 @@ function checkDirectMarkdownHeaders(response, route, errors) {
   if (!link.includes(canonical)) errors.push(`${route} ${response.status}: missing ${canonical} Link header`);
 }
 
+export async function checkHtmlCache(baseUrl, route, errors) {
+  const url = new URL(route, baseUrl);
+  const deployment = url.hostname.endsWith(`.${PAGES_APP_HOSTNAME}`);
+  const read = async (phase, headers) => {
+    const start = performance.now();
+    const response = await fetchManual(url.href, { headers, signal: AbortSignal.timeout(10_000) });
+    const ttfb = Math.round(performance.now() - start);
+    const age = response.headers.get("age");
+    const etag = response.headers.get("etag");
+    const cache = response.headers.get("cache-control") ?? "";
+    console.log(`${url.href} ${phase} HTTP ${response.status}, TTFB ${ttfb}ms, Age ${age ?? "missing"}, ETag ${etag ?? "missing"}, Cache-Control ${cache}`);
+    if (ttfb > VITAL_BUDGETS.TTFB) console.warn(`::warning::${url.href} ${phase} TTFB ${ttfb}ms exceeds ${VITAL_BUDGETS.TTFB}ms`);
+    if (phase === "conditional") {
+      if (response.status !== 304 || response.body !== null) errors.push(`${url.href}: expected bodyless 304, got ${response.status}`);
+    } else {
+      if (response.status !== 200 || !hasContentType(response, "text/html")) errors.push(`${url.href}: expected HTML 200, got ${response.status}`);
+      if (deployment ? !/\bno-store\b/i.test(cache) : !/\bmust-revalidate\b/i.test(cache) || hasImmutableCache(response.headers)) {
+        errors.push(`${url.href}: unexpected HTML cache policy (${cache})`);
+      }
+      if (!deployment && phase === "warm" && !/^\d+$/.test(age ?? "")) console.warn(`::warning::${url.href} warm repeat lacks a valid Age header`);
+    }
+    // Finish the first transfer before looking for the newly stored POP copy.
+    await response.arrayBuffer();
+    return etag;
+  };
+  await read("initial");
+  const etag = await read("warm");
+  if (!deployment) {
+    if (!etag) errors.push(`${url.href}: missing HTML ETag`);
+    else await read("conditional", { "If-None-Match": etag });
+  }
+}
+
 async function checkResponsePolicies(baseUrl, errors) {
+  const deployment = readEnvFirst("SEO_LIVE_SMOKE_DEPLOYMENT_URL");
+  const origins = [baseUrl];
+  if (deployment) {
+    const url = normalizeBaseUrl(deployment);
+    if (url.protocol !== "https:" || url.port || url.username || url.password || !url.hostname.endsWith(`.${PAGES_APP_HOSTNAME}`)) {
+      throw new Error("Expected an immutable Pages deployment URL");
+    }
+    origins.push(url);
+  } else {
+    console.warn("::notice::Deployment cache comparison unavailable. Set SEO_LIVE_SMOKE_DEPLOYMENT_URL to the immutable Pages URL.");
+  }
+  for (const origin of origins) {
+    for (const route of ["/", DOSSIER]) {
+      try { await checkHtmlCache(origin, route, errors); }
+      catch (error) { errors.push(`${origin.origin}${route}: cache probe failed (${error.message})`); }
+    }
+  }
+  for (const slug of WITHDRAWN_GUIDES) {
+    const route = `/blog/${slug}/`;
+    const response = await fetchManual(resolveRoute(baseUrl, route));
+    if (response.status !== 404) errors.push(`${route}: withdrawn guide returned ${response.status}, expected 404`);
+    await cancelResponseBody(response);
+  }
+
   for (const route of ["/chains/", "/chains/ethereum/"]) {
     const response = await fetchManual(resolveRoute(baseUrl, route));
     if (response.status !== 200) {
@@ -276,11 +345,14 @@ async function checkResponsePolicies(baseUrl, errors) {
       const response = await fetchManual(resolveRoute(baseUrl, route), { method });
       if (response.status !== 404 || !hasContentType(response, "text/html")
         || !/\bno-store\b/i.test(response.headers.get("cache-control") ?? "")
-        || !response.headers.get("content-security-policy")?.includes("'nonce-")
         || (method === "HEAD" && response.body !== null)) {
-        errors.push(`${method} ${route}: expected 404 HTML with nonce CSP and no-store, got ${response.status}`);
+        errors.push(`${method} ${route}: expected 404 HTML with no-store, got ${response.status}`);
       }
-      await cancelResponseBody(response);
+      try {
+        assertStaticCspHtml(response, await response.text(), `${method} ${route}`, { requireExternalized: method === "GET" });
+      } catch (error) {
+        errors.push(error.message);
+      }
     }
   }
 
@@ -300,22 +372,21 @@ async function checkResponsePolicies(baseUrl, errors) {
   }
   await cancelResponseBody(map);
 
-  const dossier = "/stablecoin/usdt-tether/";
   for (const [method, accept, type] of [
     ["GET", "text/html,text/markdown;q=0.2,*/*;q=1", "text/html"],
     ["GET", "text/markdown;q=0.8,text/html;q=0.2,*/*;q=1", "text/markdown"],
     ["HEAD", "text/*;q=0.2,text/markdown;q=0.8,*/*;q=1", "text/markdown"],
   ]) {
-    const response = await fetchManual(resolveRoute(baseUrl, dossier), { method, headers: { Accept: accept } });
+    const response = await fetchManual(resolveRoute(baseUrl, DOSSIER), { method, headers: { Accept: accept } });
     const vary = (response.headers.get("vary") ?? "").toLowerCase().split(",").map((value) => value.trim());
     if (response.status !== 200 || !hasContentType(response, type) || !vary.includes("accept")
       || (method === "HEAD" && response.body !== null)) {
-      errors.push(`${method} ${dossier} with Accept: ${accept}: expected 200 ${type} and Vary: Accept`);
+      errors.push(`${method} ${DOSSIER} with Accept: ${accept}: expected 200 ${type} and Vary: Accept`);
     }
     await cancelResponseBody(response);
   }
 
-  for (const route of [`${dossier}index.md`, "/methodology/index.md"]) {
+  for (const route of [`${DOSSIER}index.md`, "/methodology/index.md"]) {
     const url = resolveRoute(baseUrl, route);
     const headers = { Accept: "text/markdown,*/*;q=0.8" };
     const response = await fetchManual(url, { headers });
@@ -344,22 +415,79 @@ async function checkResponsePolicies(baseUrl, errors) {
   }
 }
 
-async function loadChromium() {
+async function createContext(browser, baseUrl, { javaScriptEnabled, noSession = false }) {
+  const context = await browser.newContext({
+    javaScriptEnabled, serviceWorkers: "block", viewport: { width: 390, height: 844 },
+  });
+  if (noSession) {
+    // A fresh context and a refused handshake keep even a successful browser
+    // challenge from replacing the cookie-free state during hydration.
+    // Analytics and challenge scripts can set cookies independently of the site session.
+    await context.route((url) => url.origin !== baseUrl.origin, (route) => route.abort());
+    await context.route("**/_site-data/session", (route) => route.fulfill({ status: 401, json: { error: "Site session required" } }));
+  } else {
+    const sessionCookie = await siteSessionCookie(baseUrl);
+    if (sessionCookie) await context.addCookies([{ ...sessionCookie, domain: baseUrl.hostname }]);
+  }
+  return context;
+}
+
+export function readSnippetState(main, home) {
+  const copy = main.cloneNode(true);
+  copy.querySelectorAll("script,style,template,[hidden],[inert]").forEach((node) => node.remove());
+  const grade = home
+    ? copy.querySelector('[data-testid="homepage-overview-static"] tr:has(a[href="/stablecoin/usdt-tether/"]) td:last-child')?.textContent.trim()
+    : copy.querySelector('[data-safety-grade-track] [aria-label^="Explain Safety Score "]')?.getAttribute("aria-label");
+  const summary = copy.querySelector('[data-slot="card"]:has(a[href="/about/#editorial-ai-policy"]) p.font-serif')?.textContent.trim();
+  copy.querySelectorAll("[data-nosnippet]").forEach((node) => node.remove());
+  const leak = copy.textContent.replace(/\s+/g, " ").match(/Refresh failed|Failed to load this dataset/i)?.[0];
+  return { grade, summary, leak };
+}
+
+async function checkSessionless(browser, baseUrl, route, baked, errors) {
+  const context = await createContext(browser, baseUrl, { javaScriptEnabled: true, noSession: true });
   try {
-    const { chromium } = await import("playwright");
-    return chromium;
+    const page = await context.newPage();
+    const response = await page.goto(resolveRoute(baseUrl, route), { waitUntil: "domcontentloaded", timeout: 20_000 });
+    if (response?.status() !== 200) throw new Error(`document returned ${response?.status() ?? "no response"}`);
+    // SessionLoader inserts this script from its mount effect. A sessionless
+    // client may suppress API requests entirely, so probe admission separately.
+    await page.locator("#pharos-turnstile").waitFor({ state: "attached", timeout: 15_000 });
+    if (route === "/") await page.locator("#home-alt-rankings").scrollIntoViewIfNeeded({ timeout: 5_000 });
+    const path = toSiteDataPath(route === "/" ? API_PATHS.reportCardsV9Table() : API_PATHS.reportCardsV9Detail("usdt-tether"));
+    const denied = await page.evaluate(async ({ path, hint }) => {
+      const result = await fetch(path, { credentials: "omit", redirect: "error", signal: AbortSignal.timeout(10_000) });
+      await result.body?.cancel();
+      return { status: result.status, required: result.headers.get(hint) === "required" };
+    }, { path, hint: SITE_SESSION_HINT_HEADER });
+    if (denied.status !== 401 || !denied.required) errors.push(`${route}: expected session-required 401, got ${denied.status}`);
+    console.log(`${route}: anonymous ${path} returned ${denied.status}, checking hydrated content`);
+    // Cover both three-second session waits plus retry backoff. Sampling
+    // immediately after mount can catch only the still-pending baked state.
+    await page.waitForTimeout(10_000);
+    if ((await context.cookies()).some((cookie) => cookie.name === SITE_SESSION_COOKIE_NAME)) {
+      errors.push(`${route}: unexpected site session during cookie-free probe`);
+    }
+    const live = await page.locator("main").evaluate(readSnippetState, route === "/");
+    if (live.leak) errors.push(`${route}: snippet-eligible <main> contains "${live.leak}" after 401`);
+    if (!baked.grade || !/^(?:Explain Safety Score )?[A-F][+-]?(?:\s|$)/.test(baked.grade) || live.grade !== baked.grade) {
+      errors.push(`${route}: baked USDT Safety Grade missing or changed after 401`);
+    }
+    if (route === DOSSIER && (!baked.summary || live.summary !== baked.summary)) {
+      errors.push(`${route}: baked editorial summary missing or changed after 401`);
+    }
   } catch (error) {
-    throw new Error(`Failed to load Playwright: ${error instanceof Error ? error.message : String(error)}`);
+    errors.push(`${route}: sessionless 401 hydration check incomplete (${error.message})`);
+  } finally {
+    await context.close();
   }
 }
 
-async function checkJsDisabled(baseUrl, errors) {
+async function checkBrowser(baseUrl, errors) {
   const chromium = await loadChromium();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchChromiumBrowser(chromium);
   try {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const sessionCookie = await siteSessionCookie(baseUrl);
-    if (sessionCookie) await context.addCookies([{ ...sessionCookie, domain: new URL(baseUrl).hostname }]);
+    const context = await createContext(browser, baseUrl, { javaScriptEnabled: false });
     for (const check of JS_DISABLED_ROUTES) {
       const page = await context.newPage();
       const response = await page.goto(resolveRoute(baseUrl, check.route), {
@@ -393,6 +521,10 @@ async function checkJsDisabled(baseUrl, errors) {
       if (linkCount < check.minLinks) {
         errors.push(`${check.route}: JS-disabled link count too low (${linkCount})`);
       }
+      if (check.route === "/" || check.route === DOSSIER) {
+        const baked = await page.locator("main").evaluate(readSnippetState, check.route === "/");
+        await checkSessionless(browser, baseUrl, check.route, baked, errors);
+      }
       await page.close();
     }
     await context.close();
@@ -413,7 +545,7 @@ async function main() {
   }
   await checkResponsePolicies(baseUrl, errors);
   if (!args.skipBrowser) {
-    await checkJsDisabled(baseUrl, errors);
+    await checkBrowser(baseUrl, errors);
   }
 
   if (errors.length > 0) {

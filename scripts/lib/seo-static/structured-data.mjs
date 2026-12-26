@@ -83,6 +83,19 @@ export const STRUCTURED_DATA_ROUTE_MATRIX = [
     ],
   },
   {
+    label: "entity directory",
+    route: "/entities/",
+    nodes: [
+      { type: "CollectionPage", requiredPaths: ["name", "url", "mainEntity"] },
+      { type: "ItemList", requiredPaths: ["numberOfItems", "itemListElement.0.url"] },
+    ],
+  },
+  {
+    label: "entity profile",
+    pattern: /^\/entities\/[^/]+\/$/,
+    nodes: [{ type: "WebPage", requiredPaths: ["name", "url", "about.@type", "about.name"] }],
+  },
+  {
     label: "chain directory",
     route: "/chains/",
     nodes: [
@@ -336,10 +349,37 @@ function validateStructuredDataRouteMatrix(pageRecords, errors, matrix) {
   }
 }
 
+function validateSchemaProperties(record, errors) {
+  const issues = new Set();
+  const asList = (value) => Array.isArray(value) ? value : [value];
+  for (const node of record.structuredDataNodes) {
+    if (nodeHasSchemaType(node, "Dataset") && asList(node.isPartOf).some((part) => nodeHasSchemaType(part, "WebPage"))) {
+      issues.add("Dataset.isPartOf must not reference a WebPage");
+    }
+    if (nodeHasSchemaType(node, "ProfilePage") && asList(node.mainEntity).some((entity) => nodeHasSchemaType(entity, "SoftwareApplication"))) {
+      issues.add("ProfilePage.mainEntity must not be a SoftwareApplication");
+    }
+    if (Object.hasOwn(node, "additionalType") && asList(node.additionalType).some((value) =>
+      typeof value !== "string" || !/^https?:\/\//i.test(value) || !URL.canParse(value))) {
+      issues.add("additionalType must contain absolute HTTP(S) URLs");
+    }
+    for (const key of ["image", "primaryImageOfPage"]) {
+      for (const image of asList(node[key])) {
+        const urls = typeof image === "string" ? [image] : [image?.url, image?.contentUrl, image?.["@id"]];
+        if (urls.flat().some((url) => typeof url === "string" && /\.svg(?:[?#]|$)/i.test(url.trim()))) {
+          issues.add(`${key} must not use an SVG URL`);
+        }
+      }
+    }
+  }
+  for (const issue of issues) errors.push(`${record.route}: JSON-LD ${issue}`);
+}
+
 export function validateStructuredData(pageRecords, outDir, structuredDataRouteMatrix, errors) {
   validateStructuredDataRouteMatrix(pageRecords, errors, structuredDataRouteMatrix);
   const apiReferenceAnchorIds = new Set(pageRecords.find((record) => record.route === "/api/reference/")?.datasetAnchorIds ?? []);
   for (const record of pageRecords) {
+    validateSchemaProperties(record, errors);
     if (/^\/learn\/mechanisms\/[^/]+\/$/.test(record.route)) {
       const termIds = new Set(
         record.structuredDataNodes

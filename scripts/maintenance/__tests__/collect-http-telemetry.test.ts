@@ -50,6 +50,14 @@ describe("HTTP telemetry summaries", () => {
 });
 
 describe("HTTP telemetry collection", () => {
+  it("isolates apex and crawler 4xx from API discovery", async () => {
+    const rows = [status(401, 3), status(200, 1)];
+    const fetchImpl = mockedFetch(envelope({ all: rows, c0: rows, c1: [], c2: [], c3: [], c4: [] }), envelope(paths()));
+    const report = await collectHttpTelemetry({ ...parseHttpTelemetryArgs(["--apex"]), token: "t", zoneId, fetchImpl });
+    expect(report).toMatchObject({ status: "partial", apex: { host: "pharos.watch", traffic: { estimated4xxRate: 0.75 } } });
+    expect(report.apex?.crawlers[0]).toMatchObject({ crawler: "Googlebot", estimated4xxResponses: 3 });
+  });
+
   it("queries all discovered paths per normalized route for a true pooled server p95", async () => {
     const fetchImpl = mockedFetch(envelope(paths(...bucket.paths)), envelope({ s0: [status(200, 9), status(503, 1)] }), envelope({ l0: latency(10, 517) }));
     const report = await collectHttpTelemetry({ token: "private-token", zoneId, window, now, fetchImpl });

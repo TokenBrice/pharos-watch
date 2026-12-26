@@ -3,7 +3,7 @@ import path from "node:path";
 import { STABLECOIN_DETAIL_HISTORY_PILOT_IDS } from "../../../src/lib/presentation-pilots.mjs";
 import { countVisibleMainTags, extractVisibleText, nodeHasSchemaType } from "../seo-html-parse.mjs";
 import { readCheckedInCoin } from "./inputs.mjs";
-import { extractMarkupText, stripEmbeddedScripts } from "./markup.mjs";
+import { collectElementTags, extractMarkupText, stripEmbeddedScripts, stripNonElementMarkup } from "./markup.mjs";
 import { PHAROS_ORIGIN } from "./routes.mjs";
 
 export const FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN = /^\/learn\/scenarios\/([^/]+)\/$/;
@@ -117,8 +117,34 @@ function validateStablecoinProfileHistoryPreview(route, html, errors) {
   }
 }
 
-export function collectStablecoinProfileRenderErrors(route, html, filePath) {
+// Only synchronous dossier landmarks belong in the initial flush. Chart
+// internals and later interactive chunks may still use streamed segments.
+const CORE_PROFILE_IDS = new Set([
+  "stablecoin-static-profile-title", "overview", "risk", "report-card", "info", "how-it-breaks",
+  "reserves", "mechanism", "collateralization", "mint-authority", "bridging", "freeze-seizure", "failure-scenario", "oracle",
+  "backing-evidence", "exit-evidence", "control-evidence", "contracts", "key-links",
+]);
+
+function checkStreamedProfile(route, tags, errors) {
+  let depth = 0;
+  for (const { name, attrs, closing, selfClosing } of tags) {
+    if (closing) {
+      if (depth && name === "div") depth--;
+      continue;
+    }
+    const id = attrs.get("id");
+    if (name === "div" && !selfClosing && (depth || (attrs.has("hidden") && id?.startsWith("S:")))) depth++;
+    if (depth && (name === "h1" || CORE_PROFILE_IDS.has(id) || attrs.has("data-safety-grade-track")
+      || attrs.get("href") === "/about/#editorial-ai-policy")) {
+      errors.push(`${route}: core profile module ${id || name} is inside a hidden streamed segment`);
+      return;
+    }
+  }
+}
+
+export function collectStablecoinProfileRenderErrors(route, html, filePath, tags) {
   const errors = [];
+  checkStreamedProfile(route, tags ?? collectElementTags(stripNonElementMarkup(html)), errors);
   const unresolved = html.match(UNRESOLVED_GRADE_CLAIM_PATTERN);
   if (unresolved) errors.push(`${route}: profile HTML renders an unresolved claim ("${unresolved[0]}")`);
   const markdownPath = path.join(path.dirname(filePath), "index.md");

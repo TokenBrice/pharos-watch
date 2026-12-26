@@ -58,6 +58,14 @@ jobs:
           SMOKE_API_BASE_URL: https://api.pharos.watch
           SMOKE_API_KEY: ${{ secrets.PHAROS_API_KEY }}
 
+      - name: Check SEO cache, crawl and sessionless hydration
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          SEO_LIVE_SMOKE_DEPLOYMENT_URL: ${{ vars.SEO_LIVE_SMOKE_DEPLOYMENT_URL }}
+        run: node scripts/ci/check-seo-live-smoke.mjs --sitemap-limit 4
+
   transport:
     name: API HTTPS redirects and live cache policy
     if: ${{ github.ref == 'refs/heads/main' }}

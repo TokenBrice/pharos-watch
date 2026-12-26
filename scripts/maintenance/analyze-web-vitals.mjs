@@ -10,6 +10,7 @@ const GA4_BASE = "https://analyticsdata.googleapis.com/v1beta/properties/";
 const RATING_DIMENSIONS = ["pagePath", "deviceCategory", "customEvent:name", "customEvent:rating"];
 const EXACT_DIMENSIONS = ["eventName", "pagePath", "customEvent:name", "customEvent:value", "customEvent:id", "customEvent:navigation_type"];
 const GOOD_SHARE = 0.75;
+const DIMENSION_GUIDANCE = "Do not register raw unique id as a GA4 dimension. Use rating mode or an event-level export for exact p75.";
 const CRUX_METRICS = {
   LCP: "largest_contentful_paint", INP: "interaction_to_next_paint", CLS: "cumulative_layout_shift",
 };
@@ -31,12 +32,12 @@ export function summarizeVitals(rows) {
     }
     if ((event === "web_vital" && name === "(not set)")
       || (event === "fresh_data_ready" && surface === "(not set)")) {
-      throw new Error("Missing GA4 event dimensions: register name and surface before collecting the baseline");
+      throw new Error("Missing GA4 event dimensions: verify name and surface. " + DIMENSION_GUIDANCE);
     }
     const metric = event === "fresh_data_ready" ? `${event}:${surface}` : name;
     if (!Object.hasOwn(VITAL_BUDGETS, metric)) continue;
     if (!path?.startsWith("/") || !id || id === "(not set)" || !raw?.trim() || raw === "(not set)" || !navigation || navigation === "(not set)") {
-      throw new Error("Missing GA4 event dimensions: verify pagePath and register name, value, id, navigation_type and (for readiness) surface before collecting the baseline");
+      throw new Error("Missing GA4 event dimensions: verify pagePath, name, value, navigation_type and readiness surface. " + DIMENSION_GUIDANCE);
     }
     const value = Number(raw);
     if (!Number.isFinite(value) || value < 0) throw new Error(`Invalid numeric value for ${metric}`);
@@ -58,7 +59,7 @@ export function summarizeVitals(rows) {
   }).sort((a, b) => `${a.family}/${a.metric}/${a.navigation}`.localeCompare(`${b.family}/${b.metric}/${b.navigation}`));
 }
 
-export function summarizeRatings(rows) {
+export function summarizeRatings(rows, byFamily = false) {
   const groups = new Map();
   for (const row of rows) {
     const [path, device, metric, rating] = row.dimensionValues.map((cell) => cell.value);
@@ -66,8 +67,9 @@ export function summarizeRatings(rows) {
     const rawCount = row.metricValues?.[0]?.value;
     const count = /^\d+$/.test(rawCount) ? Number(rawCount) : NaN;
     if (!Number.isSafeInteger(count)) throw new Error("Invalid GA4 eventCount");
-    const key = JSON.stringify([path, device, metric]);
-    const group = groups.get(key) ?? { path, device, metric, good: 0, needsImprovement: 0, poor: 0, unknown: 0 };
+    const route = byFamily ? routeFamily(path) : path;
+    const key = JSON.stringify([route, device, metric]);
+    const group = groups.get(key) ?? { path: route, device, metric, good: 0, needsImprovement: 0, poor: 0, unknown: 0 };
     const bin = rating === "good" ? "good" : rating === "needs-improvement" ? "needsImprovement" : rating === "poor" ? "poor" : "unknown";
     group[bin] += count;
     groups.set(key, group);
@@ -115,7 +117,7 @@ export async function readGa4Report(property, accessToken, days, mode = "auto", 
 
   async function run(dimensions, events, summarize) {
     const missingDimensions = dimensions.filter((name) => !available.has(name));
-    if (missingDimensions.length > 0) return { status: "unknown", reason: "unregistered-dimensions", missingDimensions };
+    if (missingDimensions.length > 0) return { status: "unknown", reason: "unregistered-dimensions", missingDimensions, detail: DIMENSION_GUIDANCE };
     let rows, quality;
     try {
       ({ rows, quality } = await readGa4Rows(url, headers, days, dimensions, events, fetcher));
@@ -132,7 +134,7 @@ export async function readGa4Report(property, accessToken, days, mode = "auto", 
       return { status: "unknown", reason: "invalid-observations", detail: error.message, quality, rowsRead: rows.length };
     }
     return groups.length
-      ? { status: "ok", quality, rowsRead: rows.length, groups }
+      ? { status: "ok", quality, rowsRead: rows.length, groups, ...(summarize === summarizeRatings && { families: summarizeRatings(rows, true) }) }
       : { status: "unknown", reason: "no-data", quality, rowsRead: rows.length };
   }
 }
@@ -203,6 +205,12 @@ export async function queryCrux(key, fetcher = fetch) {
   }));
 }
 
+export function hasBudgetFailure({ ratings, exact, crux }) {
+  return Boolean(ratings?.families?.some((group) => group.verdict === "fail")
+    || exact?.groups?.some((group) => group.overBudget)
+    || crux?.some((row) => row.metrics?.some((metric) => metric.verdict === "fail")));
+}
+
 async function accessToken(env) {
   if (env.GA4_ACCESS_TOKEN) return env.GA4_ACCESS_TOKEN;
   if (!env.GOOGLE_APPLICATION_CREDENTIALS) throw new Error("Missing GA4 credentials: set GA4_ACCESS_TOKEN or GOOGLE_APPLICATION_CREDENTIALS (service-account JSON file with property Viewer access)");
@@ -211,10 +219,10 @@ async function accessToken(env) {
 
 runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {
-    days: { type: "string", default: "7" }, mode: { type: "string", default: "auto" }, out: { type: "string" },
+    days: { type: "string", default: "7" }, mode: { type: "string", default: "auto" }, out: { type: "string" }, "fail-on-budget": { type: "boolean" },
   } });
   if (values.help) {
-    console.log("Usage: npm run analyze:web-vitals -- [--days 7] [--mode auto|rating|exact] [--out report.json]\nRead-only GA4 Data API report. Requires GA4_PROPERTY_ID plus GA4_ACCESS_TOKEN or GOOGLE_APPLICATION_CREDENTIALS. Optional CRUX_API_KEY checks the homepage and Safety Scores on phones.");
+    console.log("Usage: npm run analyze:web-vitals -- [--days 7] [--mode auto|rating|exact] [--out report.json] [--fail-on-budget]\nRead-only GA4 Data API report. Requires GA4_PROPERTY_ID plus GA4_ACCESS_TOKEN or GOOGLE_APPLICATION_CREDENTIALS. Optional CRUX_API_KEY checks the homepage and Safety Scores on phones. --fail-on-budget exits 1 for failing route-family ratings, exact p75 or CrUX metrics.");
     return;
   }
   const mode = values.mode;
@@ -228,21 +236,24 @@ runDirectCli(import.meta.url, async () => {
   const report = { generatedAt: new Date().toISOString(), days, ending: "yesterday", ...ga4, crux };
   if (values.out) writeFileResolved(String(values.out), JSON.stringify(report, null, 2));
 
-  const lines = ["## GA4 observed Web Vitals (advisory)", `Previous ${days} complete days ending yesterday in the GA property timezone.`];
+  const lines = [values["fail-on-budget"] ? "## GA4 observed Web Vitals" : "## GA4 observed Web Vitals (advisory)", `Previous ${days} complete days ending yesterday in the GA property timezone.`];
   const cell = (value) => String(value).replace(/[|<>\r\n]/g, (char) => `&#${char.charCodeAt(0)};`);
   for (const [title, result] of [["Rating distribution", ga4.ratings], ["Unique-ID p75", ga4.exact]]) {
     if (!result) continue;
     lines.push("", `### ${title}`);
     if (result.quality) lines.push(`${result.rowsRead} report rows. Cardinality loss: ${result.quality.cardinalityLoss}. Thresholded: ${result.quality.thresholded}. Sampling: ${JSON.stringify(result.quality.sampling)}.`);
     if (result.status !== "ok") {
-      lines.push(`Unknown (${result.reason}). ${cell(result.missingDimensions?.join(", ") ?? result.detail ?? "")}`);
+      lines.push(`Unknown (${result.reason}). ${cell([result.missingDimensions?.join(", "), result.detail].filter(Boolean).join(". "))}`);
       continue;
     }
     if (result === ga4.ratings) {
-      lines.push("Event counts include repeated emissions. The verdict is unknown if missing ratings could change the 75% result.",
-        "| Page | Device | Metric | Good | Needs improvement | Poor | Unknown | Rated | Total | Rated good share | Verdict |",
-        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
-        ...result.groups.map((g) => `| ${cell(g.path)} | ${cell(g.device)} | ${g.metric} | ${g.good} | ${g.needsImprovement} | ${g.poor} | ${g.unknown} | ${g.rated} | ${g.total} | ${g.ratedGoodShare === null ? "unknown" : (g.ratedGoodShare * 100).toFixed(1) + "%"} | ${g.verdict} |`));
+      lines.push("Event counts include repeated emissions. The verdict is unknown if missing ratings could change the 75% result.");
+      for (const [label, groups] of [["Route family", result.families], ["Page", result.groups]]) {
+        lines.push("", `#### ${label} by device`,
+          `| ${label} | Device | Metric | Good | Needs improvement | Poor | Unknown | Rated | Total | Rated good share | Verdict |`,
+          "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+          ...groups.map((g) => `| ${cell(g.path)} | ${cell(g.device)} | ${g.metric} | ${g.good} | ${g.needsImprovement} | ${g.poor} | ${g.unknown} | ${g.rated} | ${g.total} | ${g.ratedGoodShare === null ? "unknown" : (g.ratedGoodShare * 100).toFixed(1) + "%"} | ${g.verdict} |`));
+      }
     } else {
       lines.push("Nearest-rank p75 uses the maximum value per metric ID. CLS is unitless. Other values are milliseconds.",
         "| Route family | Metric | Navigation | n | p75 | Budget | Verdict |", "| --- | --- | --- | ---: | ---: | ---: | --- |",
@@ -257,6 +268,7 @@ runDirectCli(import.meta.url, async () => {
   const summary = lines.join("\n") + "\n";
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+  if (values["fail-on-budget"] && hasBudgetFailure(report)) process.exitCode = 1;
   const modes = [ga4.ratings, ga4.exact];
   const failedRead = modes.find((result) => result?.reason === "ga4-read-failed");
   if (failedRead && !modes.some((result) => result?.status === "ok")) {

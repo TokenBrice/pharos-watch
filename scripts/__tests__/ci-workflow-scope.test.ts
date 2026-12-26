@@ -939,6 +939,11 @@ describe("CI workflow scope", () => {
     }
   });
 
+  it("reports missing weekly RUM only when due", () => {
+    const plan = (day: string) => redIssuePlan("nightly", "https://github.com/o/r/actions/runs/1", { "web-vitals": { result: "skipped" } }, "", new Date(day));
+    expect([plan("2026-12-21").state, plan("2026-12-22").state]).toEqual(["red", "green"]);
+  });
+
   it.each(["nightly", "weekly"] as const)("reconciles only current, complete %s results on bot-owned issues", (lane) => {
     const run = (result: string, tracker = "", newer = "0") => {
       const calls: string[] = [];
@@ -955,6 +960,7 @@ describe("CI workflow scope", () => {
       });
       return calls.filter((call) => /^(issue|label) /.test(call)).join("\n");
     };
+    expect(run("skipped")).toContain("Skipped expected jobs");
     expect(run("failure")).toMatch(/issue create[\s\S]*tests[\s\S]*Error: first/);
     expect(run("failure", "7\topen\t11")).toContain("issue comment 7");
     expect(run("success", "7\topen\t11")).toContain("issue close 7");

@@ -33,6 +33,9 @@ const BASELINE_HEADERS = `/*
 /llms.txt
   ! X-Robots-Tag
 
+/robots.txt
+  ! X-Robots-Tag
+
 /openapi.json
   X-Robots-Tag: noindex, follow
 
@@ -396,12 +399,13 @@ describe("check-seo-static", () => {
 
   it("fails indexable pages with titles or descriptions outside the search-snippet envelope", async () => {
     const root = await makeOutDir();
-    await writePage(root, "/", { h1: "Home", links: ["/stability-index/"], title: "Tiny | Pharos", description: "Too short." });
+    await writePage(root, "/", { h1: "Home", links: ["/stability-index/"], title: "Tiny | Pharos", description: "Too shor..." });
     await writePage(root, "/stability-index/", { h1: "Stability Index", title: "This Stability Index Title Is Deliberately Too Long For The Static Search Snippet Envelope | Pharos", description: "This description is deliberately much longer than the envelope used by Pharos because it keeps adding terms until the static SEO check catches it as snippet bloat, prevents vague search results, and asks the author to tighten the value proposition." });
     await writeSitemap(root, ["/", "/stability-index/"]);
     expect(collectSeoStaticCheckResult({ outDir: root, enforceStructuredDataMatrix: false }).errors).toEqual(expect.arrayContaining([
       expect.stringContaining("/: <title> is too short for search snippets"),
       expect.stringContaining("/: meta description is too short for search snippets"),
+      expect.stringContaining('meta description ends in "..."'),
       expect.stringContaining("/stability-index/: <title> is too long for search snippets"),
       expect.stringContaining("/stability-index/: meta description is too long for search snippets"),
     ]));
@@ -490,6 +494,17 @@ describe("check-seo-static", () => {
     expect(findPublishedArchiveContinuityErrors("<html>unavailable</html>", "")).toHaveLength(1);
     const old = `<loc>${pageUrl(d)}</loc>`;
     expect([findPublishedArchiveContinuityErrors(old, "", [], new Set([d])), findPublishedArchiveContinuityErrors(old, "")].map((e) => e.length)).toEqual([0, 1]);
+  });
+
+  it("distinguishes mobile links, streamed evidence and invalid nested schema", async () => {
+    const root = await makeOutDir(), route = "/stablecoin/a/";
+    await writeBaselinePages(root, [], { "/": { extraMain: `<details><a href="${route}">closed</a></details><div inert><a href="${route}">inert</a></div>` } });
+    await writePage(root, route, { extraMain: '<div hidden id="S:0"><div id="chart"></div></div><div hidden id="S:1"><section id="reserves"></section></div>',
+      extraHead: jsonLdScript([{ "@type": "Dataset", isPartOf: { "@type": "WebPage" }, image: [{ url: "a.svg?v=1" }] },
+        { "@type": "ProfilePage", mainEntity: { "@type": "SoftwareApplication", additionalType: "Thing" } }]) });
+    const result = collectSeoStaticCheckResult({ outDir: root, structuredDataRouteMatrix: [] });
+    expect(result.warnings.join()).toContain("mobile-visible");
+    for (const term of ["core profile module reserves", "Dataset.isPartOf", "ProfilePage.mainEntity", "additionalType", "SVG URL"]) expect(result.errors.join()).toContain(term);
   });
 
   it("checks dataset mirror anchors", async () => {

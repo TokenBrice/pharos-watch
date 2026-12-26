@@ -16,6 +16,7 @@ import {
   writeFileResolved,
 } from "../lib/cli-args.mjs";
 import { serviceAccountAccessToken } from "../lib/google-service-account.mjs";
+import { crawlerStatusSelection } from "./collect-http-telemetry";
 import { loadRepoEnvLocal } from "../lib/smoke-runtime.mjs";
 
 export const DEFAULT_QUERIES_PATH = "scripts/maintenance/geo-citation-benchmark-queries.json";
@@ -34,6 +35,9 @@ export const AI_CRAWLER_USER_AGENTS = [
   "ClaudeBot",
   "PerplexityBot",
   "Bingbot",
+  "ChatGPT-User",
+  "Perplexity-User",
+  "Claude-User",
 ] as const;
 export const UNOBSERVABLE_AI_ROBOTS_DIRECTIVES = [
   "Google-Extended",
@@ -162,6 +166,7 @@ export interface Ga4ReferralMeasurement {
 export interface CrawlerUaRow {
   crawler: string;
   estimatedRequests: number;
+  statusCounts: { "200": number; "401": number; other: number };
 }
 
 export interface UnobservableCrawlerDirectiveRow {
@@ -765,7 +770,11 @@ const CfEnvelopeSchema = z.object({
     }),
   }).nullish(),
 });
-const CfCountRowsSchema = z.array(z.object({ count: z.number().finite().nonnegative() }));
+const CfCountRow = z.object({ count: z.number().finite().nonnegative() });
+const CfCountRowsSchema = z.array(CfCountRow).max(1);
+const CfCrawlerRowsSchema = z.array(CfCountRow.extend({
+  dimensions: z.object({ edgeResponseStatus: z.number().int().min(0).max(999) }),
+})).max(999);
 
 export async function collectCloudflareAiCrawlers({
   env = process.env,
@@ -836,10 +845,10 @@ export async function collectCloudflareAiCrawlers({
 
     const baseFilter = `datetime_geq: $from, datetime_lt: $to, clientRequestHTTPHost: "pharos.watch", requestSource: "eyeball"`;
     const crawlerSelections = AI_CRAWLER_USER_AGENTS.map(
-      (ua, idx) => `c${idx}: httpRequestsAdaptiveGroups(limit: 1, filter: {${baseFilter}, userAgent_like: ${JSON.stringify(`%${ua}%`)}}) { count }`,
+      (ua, idx) => crawlerStatusSelection(ua, idx, baseFilter, ""),
     ).join("\n");
     const markdownSelection = [
-      `mdType: httpRequestsAdaptiveGroups(limit: 1, filter: {${baseFilter}, edgeResponseContentTypeName: "markdown"}) { count }`,
+      `mdType: httpRequestsAdaptiveGroups(limit: 1, filter: {${baseFilter}, edgeResponseContentTypeName: "md"}) { count }`,
       `mdPath: httpRequestsAdaptiveGroups(limit: 1, filter: {${baseFilter}, clientRequestPath_like: "%/index.md"}) { count }`,
     ].join("\n");
 
@@ -870,10 +879,13 @@ export async function collectCloudflareAiCrawlers({
     const sumCount = (raw: unknown): number =>
       CfCountRowsSchema.parse(raw).reduce((sum, row) => sum + row.count, 0);
 
-    const crawlers: CrawlerUaRow[] = AI_CRAWLER_USER_AGENTS.map((crawler, idx) => ({
-      crawler,
-      estimatedRequests: sumCount(zone[`c${idx}`]),
-    }));
+    const crawlers: CrawlerUaRow[] = AI_CRAWLER_USER_AGENTS.map((crawler, idx) => {
+      const statusCounts = { "200": 0, "401": 0, other: 0 };
+      for (const { count, dimensions: { edgeResponseStatus: status } } of CfCrawlerRowsSchema.parse(zone[`c${idx}`])) {
+        statusCounts[status === 200 || status === 401 ? status : "other"] += count;
+      }
+      return { crawler, estimatedRequests: statusCounts[200] + statusCounts[401] + statusCounts.other, statusCounts };
+    });
     const estimatedTextMarkdownResponses = sumCount(zone.mdType);
     const estimatedIndexMdRequests = sumCount(zone.mdPath);
 
@@ -954,9 +966,9 @@ export function renderGeoBenchmarkMarkdown(report: GeoBenchmarkReport): string {
         `- \`text/markdown\` edge responses: **${crawlers.markdownNegotiation.estimatedTextMarkdownResponses}**`,
         `- \`*/index.md\` direct twin requests: **${crawlers.markdownNegotiation.estimatedIndexMdRequests}**`,
         "",
-        "| AI Crawler UA | Estimated Requests |",
-        "| --- | ---: |",
-        ...crawlers.crawlers.map((row) => `| ${row.crawler} | ${row.estimatedRequests} |`),
+        "| AI Crawler UA | Estimated requests | HTTP 200 | HTTP 401 | Other |",
+        "| --- | ---: | ---: | ---: | ---: |",
+        ...crawlers.crawlers.map((row) => `| ${row.crawler} | ${row.estimatedRequests} | ${row.statusCounts[200]} | ${row.statusCounts[401]} | ${row.statusCounts.other} |`),
         "",
         `Unobservable robots.txt directives (not emitted as HTTP User-Agent headers): ${crawlers.unobservableDirectives.map((row) => `\`${row.directive}\``).join(", ")}.`,
       );

@@ -177,6 +177,13 @@ describe("authored editorial JSON", () => {
     expect(geo.evaluateOfflineReadiness()).toMatchObject({ status: "pass", totalQueries: 75, routesValid: 75 });
     for (const r of [await geo.collectGa4AiReferrals({ env: {} }), await geo.collectCloudflareAiCrawlers({ env: {} })]) expect(r.reason).toBe("missing-credentials");
     expect(geo.AI_CRAWLER_USER_AGENTS).not.toContain("Google-Extended");
+    const zoneTag = "a".repeat(32);
+    const counts = Object.fromEntries(geo.AI_CRAWLER_USER_AGENTS.map((_, i) => [`c${i}`, [200, 401, 404].map((edgeResponseStatus) => ({ count: 1, dimensions: { edgeResponseStatus } }))]));
+    const cf = await geo.collectCloudflareAiCrawlers({ env: { CLOUDFLARE_ZONE_ID: zoneTag, CLOUDFLARE_ZONE_ANALYTICS_READ: "t" }, fetchImpl: async (_, init) => {
+      expect(JSON.parse(String(init?.body)).query).toContain('edgeResponseContentTypeName: "md"');
+      return Response.json({ data: { viewer: { zones: [{ zoneTag, ...counts, mdType: [], mdPath: [] }] } } });
+    } });
+    expect(cf.crawlers.find((row) => row.crawler === "ChatGPT-User")?.statusCounts).toEqual({ 200: 1, 401: 1, other: 1 });
     expect(geo.UNOBSERVABLE_AI_ROBOTS_DIRECTIVES).toEqual(["Google-Extended", "Applebot-Extended"]);
     const ga4Env = { GA4_PROPERTY_ID: "123", GA4_ACCESS_TOKEN: "tok" };
     const badEnv = await geo.collectGa4AiReferrals({ env: ga4Env, fetchImpl: async () => Response.json({}) });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { actionableLines } from "../lib/gate-lanes.mts";
 
@@ -9,28 +9,33 @@ const usage = `Usage: upsert-red-issue --lane nightly|weekly --run-url URL --sum
   [--failure-log file] [--dry-run | --execute] [--json]
 Supply the GitHub Actions needs object. Defaults to dry-run (local files only). Use --execute to reconcile GitHub issues.`;
 
-export function redIssuePlan(lane: Lane, url: string, summary: unknown, log = "") {
+export function redIssuePlan(lane: Lane, url: string, summary: unknown, log = "", runDate = new Date(), event = "schedule") {
   const id = /^https:\/\/[^\s]+\/actions\/runs\/(\d+)$/.exec(url)?.[1];
   assertCliUsage(id && Number.isSafeInteger(Number(id)), "Invalid Actions run URL");
   if (!summary || typeof summary !== "object" || Array.isArray(summary) || !Object.keys(summary).length) {
     throw new Error("Missing validation outcomes");
   }
   const failures: string[] = [];
+  const skipped: string[] = [];
   let cancelled = false;
   for (const [job, value] of Object.entries(summary)) {
     if (!/^[\w-]+$/.test(job) || !value || !["success", "failure", "skipped", "cancelled"].includes(value.result)) {
       throw new Error(`Invalid outcome for ${job}`);
     }
     if (value.result === "failure") failures.push(job);
+    // The weekly RUM window runs on UTC Mondays and manual dispatches.
+    if (value.result === "skipped" && !(lane === "nightly" && job === "web-vitals"
+      && runDate.getUTCDay() !== 1 && event !== "workflow_dispatch")) skipped.push(job);
     if (value.result === "cancelled") cancelled = true;
   }
   const name = lane === "weekly" ? "Weekly" : "Nightly";
-  const state = cancelled ? "cancelled" : failures.length ? "red" : "green";
+  const state = cancelled ? "cancelled" : failures.length || skipped.length ? "red" : "green";
+  const missing = skipped.length ? [`Skipped expected jobs (no validation evidence): ${skipped.join(", ")}.`] : [];
   const marker = `<!-- pharos-red-lane:${lane} -->`;
   const body = [marker, `<!-- ${lane}-red-run: ${id} -->`, "",
-    `${name} validation on main is ${state}. [Latest run](${url}).`].join("\n");
+    `${name} validation on main is ${state}. [Latest run](${url}).`, ...missing].join("\n");
   const errors = actionableLines(log).slice(0, 5).map((line) => "    " + line.slice(0, 300));
-  const comment = [`[${name} validation](${url}) is ${state}.`, "", ...failures.map((job) => `- ${job}`),
+  const comment = [`[${name} validation](${url}) is ${state}.`, "", ...failures.map((job) => `- ${job}`), ...missing,
     "", ...(failures.length ? errors : [])].join("\n").trim();
   return { lane, id: Number(id), title: `${name} validation is red`, label: `ci:${lane}-red`, marker, state, body, comment };
 }
@@ -82,7 +87,9 @@ runDirectCli(import.meta.url, () => {
   assertCliUsage(lane === "nightly" || lane === "weekly", "--lane must be nightly or weekly");
   const url = requireCliString(values["run-url"], "--run-url");
   const summary = JSON.parse(readFileSync(requireCliString(values["summary-file"], "--summary-file"), "utf8"));
-  let plan = redIssuePlan(lane, url, summary, values["failure-log"] ? readFileSync(String(values["failure-log"]), "utf8") : "");
+  const runDate = new Date();
+  const buildPlan = (log: string) => redIssuePlan(lane, url, summary, log, runDate, process.env.GITHUB_EVENT_NAME);
+  let plan = buildPlan(values["failure-log"] ? readFileSync(String(values["failure-log"]), "utf8") : "");
   if (values.execute && !values["failure-log"] && plan.state === "red") {
     // The run is still open. Use finished step names, never republish raw
     // logs from credential-bearing jobs in a public issue.
@@ -90,10 +97,13 @@ runDirectCli(import.meta.url, () => {
       const steps = github("api", `repos/{owner}/{repo}/actions/runs/${plan.id}/jobs?per_page=100`, "--jq",
         String.raw`.jobs[] | select(.conclusion == "failure" and .name != "Weekly CI report") |
          .name as $job | .steps[] | select(.conclusion == "failure") | "Failed: \($job) / \(.name)"`);
-      plan = redIssuePlan(lane, url, summary, steps);
+      plan = buildPlan(steps);
     } catch {
       console.error("Step details unavailable. Reporting the blocking job outcomes.");
     }
+  }
+  if (values.execute && process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, plan.body + "\n");
   }
   const outcome = values.execute ? reconcileRedIssue(plan) : "dry-run";
   console.log(values.json ? JSON.stringify({ ...plan, outcome }) : `${plan.label} — ${outcome}\n${plan.comment}`);
