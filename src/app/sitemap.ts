@@ -7,7 +7,6 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/registry";
-import { METHODOLOGY_HISTORY_ARCHIVES } from "@shared/lib/methodology-versions/archives";
 import { INDEXABLE_CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
 import { DIGEST_ENTRIES, INDEXABLE_DIGEST_ENTRIES } from "@/lib/digest-registry";
 import sitemapDates from "@/generated/sitemap-dates.json";
@@ -185,14 +184,6 @@ function changelogMonthLastModified(archive: (typeof INDEXABLE_CHANGELOG_MONTH_A
   return new Date(Math.max(...archive.entries.map((entry) => Date.parse(`${entry.dateRange.to}T00:00:00Z`))));
 }
 
-/** A version shard is dated by its own newest entry; the lane date only covers an undated shard. */
-function methodologyArchiveLastModified(archive: (typeof METHODOLOGY_HISTORY_ARCHIVES)[number]): Date {
-  const entryDates = archive.entries
-    .map((entry) => Date.parse(`${entry.date}T00:00:00Z`))
-    .filter(Number.isFinite);
-  return entryDates.length > 0 ? new Date(Math.max(...entryDates)) : lastEdited(archive.changelog.publicPath);
-}
-
 function buildStaticSitemapEntries(
   specs: readonly StaticPageSpec[],
   defaultLastModified: (path: string) => Date,
@@ -224,7 +215,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages: MetadataRoute.Sitemap = [
     ...buildStaticSitemapEntries(staticPageSpecs, lastEdited),
     ...METHODOLOGY_CHANGELOG_SITEMAP_PATHS.map((path) => entry(path, lastEdited(path), "monthly", 0.4)),
-    ...METHODOLOGY_HISTORY_ARCHIVES.map((archive) => entry(archive.path, methodologyArchiveLastModified(archive), "monthly", 0.3)),
     ...INDEXABLE_CHANGELOG_MONTH_ARCHIVES.map((archive) => entry(archive.path, changelogMonthLastModified(archive), "monthly", 0.3)),
     ...buildStaticSitemapEntries(referencePageSpecs, lastEdited),
   ];

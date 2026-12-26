@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildEntityHubData, buildEntityHubJsonLd, getEntityDirectoryPayload } from "@/lib/entities/hub-model";
 import { generateMetadata as generateEntityMetadata } from "../[slug]/page";
+import EntitiesPage from "../page";
 import { EntitiesDirectoryClient } from "../client";
 import { EntityHeaderCard } from "@/components/entities/entity-header-card";
 import { EntityExposuresTable } from "@/components/entities/entity-exposures-table";
@@ -107,6 +108,14 @@ describe("Entities directory", () => {
     mocks.useStablecoins.mockReturnValue({ data: undefined, isLoading: false, isError: true });
     rerender(<EntitiesDirectoryClient payload={payload} />);
     expect(screen.getByRole("status").textContent).toContain("Live supply failed to load");
+  });
+
+  it("exposes indexable entity hubs visibly outside DisclosurePanel without flooding noindex links", () => {
+    render(<EntitiesPage />);
+    const hubSection = screen.getByRole("heading", { name: /Primary issuers, custodians & shared protocol hubs/i }).closest("section")!;
+    expect(hubSection.closest("details")).toBeNull();
+    expect(within(hubSection).getByRole("link", { name: "Circle US (LLC)" })).toBeTruthy();
+    expect(within(hubSection).queryByRole("link", { name: "KK Yap & Associates" })).toBeNull();
   });
 });
 

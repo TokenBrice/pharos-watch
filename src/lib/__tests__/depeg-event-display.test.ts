@@ -3,6 +3,7 @@ import { buildExploreDepegEventLinks, COLLIDING_DEPEG_EVENT_SLUGS, DEPEG_EVENT_E
 import { readDepegEventSnapshot } from "@/lib/depeg-event-snapshot";
 import {
   buildDepegEventDescription,
+  buildDepegEventMetaTitle,
   buildDepegEventSynopsis,
   buildDepegEventTitle,
   formatEventNavigationLabel,
@@ -121,6 +122,25 @@ describe("depeg event search title and description", () => {
       "USDC Depeg, March 11, 2023: 21.0% Above Peg",
     );
     expect(buildDepegEventTitle(usdc, false)).not.toMatch(/[‒-―]/);
+    expect(buildDepegEventMetaTitle(usdc, false)).toBe("USDC Depeg, March 11, 2023: 12.1% Below Peg");
+  });
+
+  it("disambiguates shared tickers in meta titles within the 70-char budget", () => {
+    const cases = [
+      ["usdx-hex-trust", "USDX", "USDX (Hex Trust)"],
+      ["usdx-kava", "USDX", "USDX (Kava)"],
+      ["usda-anzens", "USDA", "USDA (Anzens)"],
+      ["usda-alpha-partner", "USDA", "USDA (Alpha Partner)"],
+      ["msusd-metronome", "msUSD", "msUSD (Metronome Synth USD)"],
+      ["msusd-main-street", "msUSD", "msUSD (Main Street USD)"],
+      ["reusd-resupply", "reUSD", "reUSD (Resupply USD)"],
+      ["reusd-re-protocol", "reUSD", "reUSD (Re Protocol)"],
+    ] as const;
+    for (const [stablecoinId, symbol, expectedPrefix] of cases) {
+      const metaTitle = buildDepegEventMetaTitle({ ...usdc, stablecoinId, symbol }, false);
+      expect(metaTitle, stablecoinId).toContain(expectedPrefix);
+      expect(`${metaTitle} | Pharos`.length, stablecoinId).toBeLessThanOrEqual(70);
+    }
   });
 
   it.each([89169, 89170, 89172, 89173])("qualifies the reviewed BRZ peak on event %s", (id) => {
@@ -375,16 +395,23 @@ describe("depeg event noindex tier", () => {
     expect(isLowConfidenceDepegEvent({ pendingReason: null })).toBe(false);
   });
 
-  it("keeps the largest-peak event of a same-coin, same-day cluster and noindexes the rest", () => {
+  it("collapses same-coin serials within a 7-day episode to one lead and starts a new episode after 7 days", () => {
     const noindex = buildNoindexDepegEventSlugs([
       event("a-1", { startedAt: DAY + 60, peakDeviationBps: -700 }),
       event("a-2", { startedAt: DAY + 3_600, peakDeviationBps: 1_200 }),
       event("a-3", { startedAt: DAY + 7_200, peakDeviationBps: -800 }),
-      event("a-next-day", { startedAt: DAY + 86_400, peakDeviationBps: -550 }),
+      event("a-next-day", { startedAt: DAY + 86_400, endedAt: DAY + 90_000, peakDeviationBps: -550 }),
+      event("a-after-gap", { startedAt: DAY + 9 * 86_400, endedAt: DAY + 9 * 86_400 + 3_600, peakDeviationBps: -550 }),
       event("b-1", { stablecoinId: "coin-b", startedAt: DAY + 60, peakDeviationBps: -550 }),
     ]);
 
-    expect([...noindex].sort()).toEqual(["a-1", "a-3"]);
+    expect([...noindex].sort()).toEqual(["a-1", "a-3", "a-next-day"]);
+
+    const editorialLead = buildNoindexDepegEventSlugs([
+      event("usdc-2023-03-11", { stablecoinId: "usdc-circle", startedAt: DAY, peakDeviationBps: -1_200 }),
+      event("usdc-2023-03-12", { stablecoinId: "usdc-circle", startedAt: DAY + 86_400, peakDeviationBps: -1_800 }),
+    ]);
+    expect([...editorialLead]).toEqual(["usdc-2023-03-12"]);
   });
 
   it("noindexes low-confidence events only while they are still open", () => {

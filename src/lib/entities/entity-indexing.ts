@@ -1,5 +1,6 @@
 import {
   CLIENT_ENTITIES,
+  CLIENT_ENTITY_BY_ID,
   getClientCoinIdsForEntity,
   getDirectCustodianCoinIdsForEntity,
 } from "@shared/lib/entities/client-registry";
@@ -8,11 +9,42 @@ import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-regist
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 
 /**
- * Entities with at least 2 active exposed stablecoins are indexed (representing
- * genuine shared counterparty or protocol exposure); single-coin and registry-only
- * entities remain browsable with `noindex, follow`.
+ * Entities exposed to at least 3 distinct active stablecoin families (after
+ * collapsing `variantOf` wrapper tokens into their root parent family) are
+ * indexed as shared counterparty or infrastructure hubs. Recognized flagship
+ * primary issuers and regulated US/EU trust-charter issuers pass via the
+ * explicit primary-issuer allowlist below; all other hubs stay browsable with
+ * `noindex, follow`.
  */
-export const MIN_INDEXABLE_ENTITY_ACTIVE_COINS = 2;
+export const MIN_INDEXABLE_ENTITY_ACTIVE_COINS = 3;
+
+/**
+ * Explicit primary-issuer exception: recognized flagship stablecoin issuers and
+ * regulated trust-charter issuers that remain indexable even when directly
+ * bound to fewer than 3 distinct active coin families.
+ */
+export const PRIMARY_ISSUER_INDEXABLE_ENTITY_IDS: ReadonlySet<string> = new Set([
+  "bitgo-bank-and-trust-na",
+  "blackrock-buidl-fund-ltd",
+  "circle-internet-financial-europe-sas",
+  "circle-internet-financial-llc",
+  "circle-national-trust",
+  "ethena-bvi-ltd",
+  "fd121-limited",
+  "fidelity-digital-assets-na",
+  "gemini-trust-company-llc",
+  "monerium-hf",
+  "paxos-digital-singapore-pte",
+  "paxos-issuance-europe-oy",
+  "paxos-trust-company-llc",
+  "sky-protocol",
+  "societe-generale-forge",
+  "sofi-bank-n-a",
+  "standard-custody-trust-company-llc",
+  "tether-international-sa-de-cv",
+  "tg-commodities-sa-de-cv",
+  "usual-dao",
+]);
 
 function filterActiveCoinIds(coinIds: Iterable<string>): string[] {
   return [...new Set(coinIds)]
@@ -21,6 +53,22 @@ function filterActiveCoinIds(coinIds: Iterable<string>): string[] {
       return meta ? isActiveStablecoinMeta(meta) : false;
     })
     .sort();
+}
+
+/**
+ * Resolves wrapper/savings variants (`variantOf`) to their root parent coin ID
+ * so e.g. `crvUSD + scrvUSD` or `GHO + sGHO` count as one coin family.
+ */
+export function resolveCoinFamilyId(coinId: string): string {
+  let current = coinId;
+  const visited = new Set<string>();
+  while (!visited.has(current)) {
+    visited.add(current);
+    const parent = CLIENT_TRACKED_META_BY_ID.get(current)?.variantOf;
+    if (!parent) break;
+    current = parent;
+  }
+  return current;
 }
 
 /** Active coins with direct registry bindings (excludes non-scoring borrow-market records). */
@@ -51,8 +99,20 @@ export function getActiveExposedCoinIdsForEntity(entityId: string): string[] {
   ]);
 }
 
+/** Distinct active coin family IDs after collapsing `variantOf` wrappers. */
+export function getActiveExposedCoinFamilyIdsForEntity(entityId: string): string[] {
+  return [...new Set(getActiveExposedCoinIdsForEntity(entityId).map(resolveCoinFamilyId))].sort();
+}
+
+export function isPrimaryIssuerEntityException(entityId: string): boolean {
+  return PRIMARY_ISSUER_INDEXABLE_ENTITY_IDS.has(entityId) && CLIENT_ENTITY_BY_ID.has(entityId);
+}
+
 export function isEntityHubIndexable(entityId: string): boolean {
-  return getActiveExposedCoinIdsForEntity(entityId).length >= MIN_INDEXABLE_ENTITY_ACTIVE_COINS;
+  return (
+    getActiveExposedCoinFamilyIdsForEntity(entityId).length >= MIN_INDEXABLE_ENTITY_ACTIVE_COINS ||
+    isPrimaryIssuerEntityException(entityId)
+  );
 }
 
 export function getIndexableEntityIds(): string[] {
