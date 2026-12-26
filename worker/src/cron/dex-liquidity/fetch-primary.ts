@@ -287,12 +287,17 @@ function rotateSlice<T>(items: readonly T[], offset: number): T[] {
   return [...items.slice(shift), ...items.slice(0, shift)];
 }
 
-function selectHourlyRefreshSlice<T>(sortedItems: readonly T[], maxSlice: number, nowMs: number): T[] {
-  if (sortedItems.length === 0 || maxSlice <= 0) return [];
-  const hour = Math.floor(nowMs / 3_600_000);
-  const sliceSize = sortedItems.length >= POOL_IDENTITY_REFRESH_PERIOD_HOURS
-    ? Math.min(maxSlice, Math.ceil(sortedItems.length / POOL_IDENTITY_REFRESH_PERIOD_HOURS))
+function maxHourlyRefreshSliceSize(itemCount: number, maxSlice: number): number {
+  if (itemCount === 0 || maxSlice <= 0) return 0;
+  return itemCount >= POOL_IDENTITY_REFRESH_PERIOD_HOURS
+    ? Math.min(maxSlice, Math.ceil(itemCount / POOL_IDENTITY_REFRESH_PERIOD_HOURS))
     : 1;
+}
+
+function selectHourlyRefreshSlice<T>(sortedItems: readonly T[], maxSlice: number, nowMs: number): T[] {
+  const sliceSize = maxHourlyRefreshSliceSize(sortedItems.length, maxSlice);
+  if (sliceSize === 0) return [];
+  const hour = Math.floor(nowMs / 3_600_000);
   const slotCount = Math.max(Math.ceil(sortedItems.length / sliceSize), POOL_IDENTITY_REFRESH_PERIOD_HOURS);
   const slot = ((hour % slotCount) + slotCount) % slotCount;
   const pass = Math.floor(hour / slotCount);
@@ -316,27 +321,29 @@ function selectBoundedIdentityTargets<T>(
       ? POOL_IDENTITY_REFRESH_SLICE_MAX
       : POOL_IDENTITY_REFRESH_RESERVE_MIN,
   );
+  const maxScheduledRefresh = maxHourlyRefreshSliceSize(cachedSorted.length, effectiveRefreshCap);
   const selectedRefresh = selectHourlyRefreshSlice(cachedSorted, effectiveRefreshCap, nowMs);
-  const uncachedBudget = Math.max(0, budgetLimit - selectedRefresh.length);
+  // Keep head/overflow boundary invariant to sparse/empty refresh slots; fill any unused refresh
+  // capacity after the rotating tail so overflow rotation stays fair across all hours.
+  const stableUncachedBudget = Math.max(0, budgetLimit - maxScheduledRefresh);
+  const unusedRefreshBudget = Math.max(0, maxScheduledRefresh - selectedRefresh.length);
 
   let head: T[];
   const tail: T[] = [];
+  let bonusOverflow: T[] = [];
   let deferredUncached: T[] = [];
-  if (uncachedSorted.length <= uncachedBudget) {
+  if (uncachedSorted.length <= stableUncachedBudget) {
     head = [...uncachedSorted];
-  } else if (uncachedBudget === 0) {
-    head = [];
-    deferredUncached = [...uncachedSorted];
   } else {
     // Reserve a rotating tail slice so persistently unresolvable high-priority UUIDs
     // can never starve the deferred tail.
-    const tailCount = uncachedBudget >= 4
+    const tailCount = stableUncachedBudget >= 4
       ? Math.min(
           uncachedSorted.length - 1,
-          Math.max(1, Math.min(POOL_IDENTITY_TAIL_RESERVE_MAX, Math.floor(uncachedBudget / 8))),
+          Math.max(1, Math.min(POOL_IDENTITY_TAIL_RESERVE_MAX, Math.floor(stableUncachedBudget / 8))),
         )
       : 0;
-    const headCount = uncachedBudget - tailCount;
+    const headCount = stableUncachedBudget - tailCount;
     head = uncachedSorted.slice(0, headCount);
     const overflow = uncachedSorted.slice(headCount);
     const hour = Math.floor(nowMs / 3_600_000);
@@ -355,7 +362,9 @@ function selectBoundedIdentityTargets<T>(
     }
     // Rotate starting offset within each repeating tail window so deadline clipping visits every overflow item.
     tail.push(...rotateSlice(rawTail, tailPass));
-    deferredUncached = overflow.filter((_, idx) => !selectedTailIndexes.has(idx));
+    const remainingOverflow = overflow.filter((_, idx) => !selectedTailIndexes.has(idx));
+    bonusOverflow = remainingOverflow.slice(0, unusedRefreshBudget);
+    deferredUncached = remainingOverflow.slice(bonusOverflow.length);
   }
 
   // Interleave reserved refresh + tail items early before the main head backlog so
@@ -370,6 +379,7 @@ function selectBoundedIdentityTargets<T>(
   for (let i = frontCount; i < head.length; i++) {
     selected.push(head[i]!);
   }
+  selected.push(...bonusOverflow);
   return { selected, selectedRefreshCount: selectedRefresh.length, deferredUncached };
 }
 

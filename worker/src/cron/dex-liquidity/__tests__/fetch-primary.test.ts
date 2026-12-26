@@ -181,37 +181,20 @@ describe("fetchDataSources", () => {
     ]);
   });
 
-  it.each([
-    { name: "available", protocols: [] },
-    { name: "unavailable", protocols: null },
-    { name: "malformed", protocols: { protocols: [] } },
-  ])("normalizes the reviewed EURW alias without changing yields when protocols is $name", async ({ protocols }) => {
-    const uuid = "c57840e5-a0e1-5b7c-9627-3afbfbd33bcd";
-    const token0 = "0x1111b3ded9f1fe1801ad4ebef8e2788183a24111";
-    const token1 = "0x754704bc059f8c67012fed69bc8a327a5aafb603";
-    const row = { ...FAKE_DL_POOLS[0], pool: uuid, chain: "Monad", project: "uniswap-v3",
-      symbol: "EURW-USDC", exposure: "multi", underlyingTokens: [token0, token1], poolMeta: "0.01%" };
+  it.each([["available", []], ["unavailable", null], ["malformed", { protocols: [] }]] as const)("normalizes the reviewed EURW alias without changing yields when protocols is %s", async (_name, protocols) => {
+    const t0 = "0x1111b3ded9f1fe1801ad4ebef8e2788183a24111", t1 = "0x754704bc059f8c67012fed69bc8a327a5aafb603";
+    const eurwPool = "0xe153201e40f50ebc9da7be3aa9c419f185c97f44";
+    const row = { ...FAKE_DL_POOLS[0], pool: "c57840e5-a0e1-5b7c-9627-3afbfbd33bcd", chain: "Monad", project: "uniswap-v3",
+      symbol: "EURW-USDC", exposure: "multi", underlyingTokens: [t0, t1], poolMeta: "0.01%" };
     mockPrimaryFeeds({ yieldsBody: { data: [row, ...FAKE_DL_POOLS] }, protocols });
-    const result = await fetchPrimary({
-      chainAddressToId: new Map([[`monad:${token0}`, "eurw-newrails"], [`monad:${token1}`, "usdc-circle"]]),
-      symbolToChainScopedIds: new Map(),
-    });
-    expect(result?.pools).toEqual([expect.objectContaining({
-      pool: "0xe153201e40f50ebc9da7be3aa9c419f185c97f44", tvlUsd: 100_000, poolMeta: "0.01%",
-    })]);
+    const result = await fetchPrimary({ chainAddressToId: new Map([[`monad:${t0}`, "eurw-newrails"], [`monad:${t1}`, "usdc-circle"]]), symbolToChainScopedIds: new Map() });
+    expect(result?.pools).toEqual([expect.objectContaining({ pool: eurwPool, tvlUsd: 100_000, poolMeta: "0.01%" })]);
     expect(result?.dlYieldsAvailable).toBe(true);
     expect(recordOutcome).not.toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false);
-    // An unavailable or non-array protocols payload is still a recorded DL failure.
-    if (protocols === null || !Array.isArray(protocols)) {
-      expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "defillama-protocols", false);
-    }
-    expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith(expect.arrayContaining([
-      expect.objectContaining({ pool: "pool-0", tvlUsd: 100_000 }),
-    ]));
-    expect(vi.mocked(buildDlStablecoinPoolsCache)).not.toHaveBeenCalledWith(expect.arrayContaining([
-      expect.objectContaining({ pool: "0xe153201e40f50ebc9da7be3aa9c419f185c97f44" }),
-    ]));
-    expect(vi.mocked(fetchJsonWithRetry).mock.calls.some(([url]) => String(url).includes("poolsEnriched") || String(url).includes("poolsPro"))).toBe(false);
+    if (protocols === null || !Array.isArray(protocols)) expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "defillama-protocols", false);
+    expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ pool: "pool-0", tvlUsd: 100_000 })]));
+    expect(vi.mocked(buildDlStablecoinPoolsCache)).not.toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ pool: eurwPool })]));
+    expect(vi.mocked(fetchJsonWithRetry).mock.calls.some(([u]) => /pools(Enriched|Pro)/.test(String(u)))).toBe(false);
   });
 
   it("names every DEX project's pools via poolsEnriched, drops Fables stakes and remembers names across failures", async () => {
@@ -358,19 +341,27 @@ describe("fetchDataSources", () => {
     const { ray } = DEFILLAMA_DEX_CAPTURES, rTok = `${ray.underlyingTokens[1]}|${ray.underlyingTokens[0]}`;
     const lk = { symbolToChainScopedIds: new Map(), chainAddressToId: new Map([[`solana:${ray.underlyingTokens[1]}`, "usdc-circle"]]) };
     const mk = (pool: string, tvlUsd: number) => ({ ...FAKE_DL_POOLS[0], ...ray, pool, exposure: "multi", tvlUsd });
-    const cIds = Array.from({ length: 48 }, (_, i) => `k${String(i).padStart(2, "0")}`), uIds = Array.from({ length: 222 }, (_, i) => `u${String(i).padStart(3, "0")}`);
-    const rows = [...uIds.map((u, i) => mk(u, 5e5 - i)), ...cIds.map((k) => mk(k, 1e4)), ...FAKE_DL_POOLS];
-    const cv = JSON.stringify(Object.fromEntries(cIds.map((k, i) => [k, { id: `1${String(i).padStart(2, "0")}${poolOld.ray.slice(3)}`, project: "raydium-amm", chain: "solana", tokens: rTok, updatedAt: 0 }])));
-    vi.mocked(getCache).mockImplementation(async (_d, k) => k === "dex-defillama-pool-identities" ? { value: cv, updatedAt: 1 } : null);
-    let nowMs = 0, n = 0; const seen = new Set<string>();
-    vi.spyOn(Date, "now").mockImplementation(() => nowMs);
-    vi.mocked(fetchJsonWithRetry).mockImplementation(async (input) => {
-      const u = new URL(input);
-      if (u.pathname.endsWith("/poolsEnriched")) { seen.add(u.searchParams.get("pool")!); if (++n >= 2) nowMs += 31_000; return null; }
-      return { response: new Response(""), body: u.hostname === "yields.llama.fi" ? { data: rows.map((r) => ({ ...r })) } : u.href.includes("/protocols") ? [{ slug: "raydium-amm", category: "Dexs" }] : EMPTY_CURVE };
-    });
-    for (let hr = 0; hr < 48; hr++) { nowMs = hr * 3_600_000; n = 0; await fetchPrimary(lk); }
-    expect([[...cIds, ...uIds.slice(174)].every((id) => seen.has(id)), seen.size]).toEqual([true, 96]);
+    const run = async (cN: number, uN: number, hrs: number, clip: number) => {
+      const cIds = Array.from({ length: cN }, (_, i) => `k${String(i).padStart(2, "0")}`), uIds = Array.from({ length: uN }, (_, i) => `u${String(i).padStart(3, "0")}`);
+      const rows = [...uIds.map((u, i) => mk(u, 5e5 - i)), ...cIds.map((k) => mk(k, 1e4)), ...FAKE_DL_POOLS];
+      const cv = JSON.stringify(Object.fromEntries(cIds.map((k, i) => [k, { id: `1${String(i).padStart(2, "0")}${poolOld.ray.slice(3)}`, project: "raydium-amm", chain: "solana", tokens: rTok, updatedAt: 0 }])));
+      vi.mocked(getCache).mockImplementation(async (_d, k) => k === "dex-defillama-pool-identities" ? { value: cv, updatedAt: 1 } : null);
+      let nowMs = 0, n = 0; const seen = new Set<string>();
+      vi.spyOn(Date, "now").mockImplementation(() => nowMs);
+      vi.mocked(fetchJsonWithRetry).mockImplementation(async (input) => {
+        const u = new URL(input);
+        if (u.pathname.endsWith("/poolsEnriched")) { seen.add(u.searchParams.get("pool")!); if (++n >= clip && clip > 0) nowMs += 31_000; return null; }
+        return { response: new Response(""), body: u.hostname === "yields.llama.fi" ? { data: rows.map((r) => ({ ...r })) } : u.href.includes("/protocols") ? [{ slug: "raydium-amm", category: "Dexs" }] : EMPTY_CURVE };
+      });
+      const perHr: number[] = [];
+      for (let hr = 0; hr < hrs; hr++) { nowMs = hr * 3_600_000; n = 0; await fetchPrimary(lk); perHr.push(n); }
+      return { cIds, uIds, seen, perHr };
+    };
+    const r1 = await run(48, 222, 48, 2);
+    expect([[...r1.cIds, ...r1.uIds.slice(174)].every((id) => r1.seen.has(id)), r1.seen.size]).toEqual([true, 96]);
+    const r2 = await run(1, 224, 49, 2);
+    expect([[...r2.cIds, ...r2.uIds.slice(175)].every((id) => r2.seen.has(id)), r2.seen.has("u176"), r2.seen.has("u188")]).toEqual([true, true, true]);
+    expect((await run(1, 224, 2, 0)).perHr).toEqual([200, 200]);
   });
 
   it.each([null, { data: null }, { data: {} }])("keeps malformed transport envelopes source-wide (%j)", async (body) => {
