@@ -181,9 +181,10 @@ const once = (fn: MockFn) => expect(fn).toHaveBeenCalledOnce();
 
 function hideFor(ms: number): void {
   const now = Date.now(), vis = vi.spyOn(document, "visibilityState", "get");
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
   vis.mockReturnValue("hidden");
   document.dispatchEvent(new Event("visibilitychange"));
-  vi.spyOn(Date, "now").mockReturnValue(now + ms);
+  clock.mockReturnValue(now + ms);
   vis.mockReturnValue("visible");
   document.dispatchEvent(new Event("visibilitychange"));
 }
