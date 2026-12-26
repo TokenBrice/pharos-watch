@@ -41,8 +41,6 @@ import type { AdapterContext } from "../types";
 import { expectRecentPinRouting } from "../../../test-helpers/recent-pin-routing";
 import { observeSaturnV2Queue } from "../../../lib/redemption-backstop-capacity/observers/saturn-v2-queue-observer";
 import { observeApyusdUnlockReceipt } from "../../../lib/redemption-backstop-capacity/observers/apyusd-unlock-receipt-observer";
-const monetrix = readGzipJsonFixture<Fixture>(new URL("./fixtures/monetrix-observer-pinned.json.gz", import.meta.url));
-const saturn = readGzipJsonFixture<Fixture>(new URL("./fixtures/saturn-observer-pinned.json.gz", import.meta.url));
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
@@ -51,15 +49,21 @@ import { createStacksReadClient } from "../../../lib/redemption-backstop-capacit
 import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/sources";
 import { resolveExecutableObserverCapacity } from "../../../lib/redemption-backstop-capacity/executable-observer";
 
-const forest = readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-live-2026-12-16.json.gz", import.meta.url));
+function pin(path: string) {
+  return readGzipJsonFixture<Fixture>(new URL(path, import.meta.url));
+}
+
+const monetrix = pin("./fixtures/monetrix-observer-pinned.json.gz");
+const saturn = pin("./fixtures/saturn-observer-pinned.json.gz");
+const forest = pin("./fixtures/forest-road-observer-live-2026-12-16.json.gz");
 const forestOldPins = [
-  readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-live-2026-10-19.json.gz", import.meta.url)),
-  readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-pinned.json.gz", import.meta.url)),
+  pin("./fixtures/forest-road-observer-live-2026-10-19.json.gz"),
+  pin("./fixtures/forest-road-observer-pinned.json.gz"),
 ];
-const apyusd = readGzipJsonFixture<Fixture>(new URL("./fixtures/apyusd-observer-pinned.json.gz", import.meta.url));
-const mfOne = readGzipJsonFixture<Fixture>(new URL("./fixtures/midas-mfone-observer-pinned.json.gz", import.meta.url));
-const onyc = readGzipJsonFixture<Fixture>(new URL("./fixtures/onre-onyc-observer-pinned.json.gz", import.meta.url));
-const maiPsm = readGzipJsonFixture<Fixture>(new URL("./fixtures/mai-psm-observer-pinned.json.gz", import.meta.url));
+const apyusd = pin("./fixtures/apyusd-observer-pinned.json.gz");
+const mfOne = pin("./fixtures/midas-mfone-observer-pinned.json.gz");
+const onyc = pin("./fixtures/onre-onyc-observer-pinned.json.gz");
+const maiPsm = pin("./fixtures/mai-psm-observer-pinned.json.gz");
 
 function encodedResult<const A extends Abi, F extends NonNullable<EncodeFunctionResultParameters<A>["functionName"]>>(abi: A, functionName: F, result: EncodeFunctionResultParameters<A, F>["result"]) {
   return encodeFunctionResult<A, F>({ abi, functionName, result } as EncodeFunctionResultParameters<A, F>);
@@ -756,6 +760,10 @@ function observe(descriptor: ExecutableRedemptionObserverDescriptor, fixture: Fi
   return observeRoute(descriptor.coinId, descriptor.inputContract, new AbortController().signal, undefined,
     { client: fixtureClient(fixture, options), nowSec: now }, descriptor.observerId);
 }
+function withState(descriptor: ExecutableRedemptionObserverDescriptor, fixture: Fixture) {
+  return (state?: ClientOptions["state"]) => observe(descriptor, fixture, { state });
+}
+
 const CASES = [
   { descriptor: FOREST, fixture: forest }, { descriptor: MONETRIX_FUNDED_QUEUE_OBSERVER, fixture: monetrix },
   { descriptor: SATURN_V2_QUEUE_OBSERVER, fixture: saturn }, { descriptor: APYUSD_UNLOCK_RECEIPT_OBSERVER, fixture: apyusd },
@@ -868,9 +876,10 @@ describe("native quote guards remain independent of all-in USD admission", () =>
   }
 });
 describe("USDfr exact par controller", () => {
+  const run = withState(FOREST, forest);
   it("admits the post-upgrade controller while rejecting the old pin and withholding all-in capacity", async () => {
     for (const old of forestOldPins) await expect(observe(FOREST, old)).rejects.toThrow(/implementation identity drift/);
-    const observation = await observe(FOREST, forest);
+    const observation = await run();
     expect(observation).toMatchObject({
       blockNumber: 26644213, routeStatus: "open", capacityState: "measured",
       capacityRaw: 313420467390n, underlyingDecimals: 6, allInFeeBps: null,
@@ -889,7 +898,7 @@ describe("USDfr exact par controller", () => {
   });
 
   it("measures only guarded cash and only the KYC holder cohort", async () => {
-    const r = await observe(FOREST, forest);
+    const r = await run();
     expect(r).toMatchObject({ capacityRaw: 313420467390n, capacityState: "measured", feeBps: 0, holderEligibility: "whitelisted-primary", underlyingDecimals: 6 });
     expect(r?.diagnostics).toMatchObject({ anyHolderCertified: false, gasCostVerified: false, gasCostReason: "kyc-holder-redemption-gas-unobserved", reserveCompositionUsedAsCapacity: false });
     expect(r?.diagnostics.quotes).toContainEqual({ inputRaw: "100000000000000000000000", outputRaw: "100000000000", burnedRaw: "100000000000000000000000", supportedByInventory: true });
@@ -897,36 +906,36 @@ describe("USDfr exact par controller", () => {
   });
   for (const label of ["controller-paused", "reserve-paused", "token-paused", "usdc-paused", "reserve-blacklisted"]) {
     it(`records measured closure for ${label}`, async () => {
-      expect(await observe(FOREST, forest, { state: { [label]: words(1) } })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
+      expect(await run({ [label]: words(1) })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
     });
   }
   it("does not substitute physical donations for the recorded idle ledger", async () => {
-    expect((await observe(FOREST, forest, { state: { physical: words(800000000000n) } }))?.capacityRaw).toBe(313420467390n);
+    expect((await run({ physical: words(800000000000n) }))?.capacityRaw).toBe(313420467390n);
   });
   it("closes the custodied par path when the ledger is short", async () => {
-    expect(await observe(FOREST, forest, { state: { physical: words(1) } })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
-    expect(await observe(FOREST, forest, { state: { "custody-shortfall": words(1) } })).toMatchObject({ capacityState: "closed" });
+    expect(await run({ physical: words(1) })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
+    expect(await run({ "custody-shortfall": words(1) })).toMatchObject({ capacityState: "closed" });
   });
   it("distinguishes genuine zero idle from a failed read", async () => {
-    expect(await observe(FOREST, forest, { state: { idle: words(0), physical: words(0) } })).toMatchObject({ capacityState: "measured", capacityRaw: 0n, routeStatus: "open" });
+    expect(await run({ idle: words(0), physical: words(0) })).toMatchObject({ capacityState: "measured", capacityRaw: 0n, routeStatus: "open" });
   });
   it("caps the supported input by supply rather than overquoting or accepting dust", async () => {
-    const r = await observe(FOREST, forest, { state: { "effective-supply": words(2000000000000n), supply: words(2000000000000n) } });
+    const r = await run({ "effective-supply": words(2000000000000n), supply: words(2000000000000n) });
     expect(r?.capacityRaw).toBe(2n);
-    await expect(observe(FOREST, forest, { state: { "effective-supply": words(1) } })).rejects.toThrow();
+    await expect(run({ "effective-supply": words(1) })).rejects.toThrow();
   });
   for (const state of [{ "controller-role": words(0) }, { "minter-role": words(0) }, { "usdc-decimals": words(18) }, { "token-decimals": words(6) }, { usdc: words(1) }, { "token-compliance": words(1) }, { modules: words(1, 2, 3) }]) {
-    it("withholds capacity on authority, decimals or module drift", async () => { await expect(observe(FOREST, forest, { state })).rejects.toThrow(); });
+    it("withholds capacity on authority, decimals or module drift", async () => { await expect(run(state)).rejects.toThrow(); });
   }
   it("closes the unratified custody arm independently of inventory", async () => {
-    expect(await observe(FOREST, forest, { state: { arm: words(1, 2, 0, 1) } })).toMatchObject({ capacityState: "closed" });
+    expect(await run({ arm: words(1, 2, 0, 1) })).toMatchObject({ capacityState: "closed" });
   });
   it("supports ratified arm state without falsely retaining its freeze", async () => {
-    expect(await observe(FOREST, forest, { state: { arm: words(1, 2, 0, 1), incident: words(2, 0) } })).toMatchObject({ capacityState: "measured" });
+    expect(await run({ arm: words(1, 2, 0, 1), incident: words(2, 0) })).toMatchObject({ capacityState: "measured" });
   });
   it("rejects underbacking and unsupported junior-draw arithmetic", async () => {
-    await expect(observe(FOREST, forest, { state: { "backing-invariant": words(0) } })).rejects.toThrow();
-    await expect(observe(FOREST, forest, { state: { backing: words(1) } })).rejects.toThrow();
+    await expect(run({ "backing-invariant": words(0) })).rejects.toThrow();
+    await expect(run({ backing: words(1) })).rejects.toThrow();
   });
   for (const quote of [null, words(0, 0), words(1, 1)]) it("rejects missing, sub-par or mismatched same-notional quotes", async () => {
     await expect(observe(FOREST, forest, { quote })).rejects.toThrow();
@@ -936,31 +945,33 @@ describe("USDfr exact par controller", () => {
   });
 });
 describe("Monetrix pooled escrow", () => {
+  const run = withState(MONETRIX_FUNDED_QUEUE_OBSERVER, monetrix);
   it("reports the actual funded shortfall and current two-day new-request cooldown without zero capacity", async () => {
-    const r = await observe(MONETRIX_FUNDED_QUEUE_OBSERVER, monetrix);
+    const r = await run();
     expect(r).toMatchObject({ capacityState: "unquantified", capacityRaw: 0n, settlementBoundUnproven: true, routeStatus: "open", feeBps: null });
     expect(r?.diagnostics).toMatchObject({ escrowBalanceRaw: "45946339767", totalOwedRaw: "46899380174", shortfallRaw: "953040407", currentNewRequestCooldownSec: 172800,
       cooldownAppliesTo: "new-requests-only", existingRequestCooldownEnd: "stored-per-request", requestAction: "transfer-usdm-to-vault", claimAction: "burn-usdm-then-escrow-payout" });
   });
   it("does not treat an operator pause as a holder claim pause", async () => {
-    expect(await observe(MONETRIX_FUNDED_QUEUE_OBSERVER, monetrix, { state: { "operator-paused": words(1) } })).toMatchObject({ routeStatus: "open", capacityState: "unquantified" });
-    expect(await observe(MONETRIX_FUNDED_QUEUE_OBSERVER, monetrix, { state: { paused: words(1) } })).toMatchObject({ routeStatus: "paused", capacityState: "unquantified" });
+    expect(await run({ "operator-paused": words(1) })).toMatchObject({ routeStatus: "open", capacityState: "unquantified" });
+    expect(await run({ paused: words(1) })).toMatchObject({ routeStatus: "paused", capacityState: "unquantified" });
   });
   it("keeps fully funded escrow and paid-down obligations diagnostic-only", async () => {
-    const r = await observe(MONETRIX_FUNDED_QUEUE_OBSERVER, monetrix, { state: { owed: words(100), balance: words(200), "vault-shortfall": words(0), "escrow-shortfall": words(0), cooldown: words(86400) } });
+    const r = await run({ owed: words(100), balance: words(200), "vault-shortfall": words(0), "escrow-shortfall": words(0), cooldown: words(86400) });
     expect(r).toMatchObject({ capacityState: "unquantified", capacityRaw: 0n });
     expect(r?.diagnostics).toMatchObject({ totalOwedRaw: "100", currentNewRequestCooldownSec: 86400, shortfallRaw: "0" });
   });
   for (const label of ["usdc", "usdm", "escrow", "config", "escrow-vault", "escrow-usdc"]) it(`rejects ${label} pointer drift`, async () => {
-    await expect(observe(MONETRIX_FUNDED_QUEUE_OBSERVER, monetrix, { state: { [label]: words(1) } })).rejects.toThrow();
+    await expect(run({ [label]: words(1) })).rejects.toThrow();
   });
   it("rejects decimals, obligation inconsistency and invalid config cooldown", async () => {
-    for (const state of [{ "usdc-decimals": words(18) }, { "usdm-decimals": words(18) }, { "vault-shortfall": words(0) }, { cooldown: words(0) }]) await expect(observe(MONETRIX_FUNDED_QUEUE_OBSERVER, monetrix, { state })).rejects.toThrow();
+    for (const state of [{ "usdc-decimals": words(18) }, { "usdm-decimals": words(18) }, { "vault-shortfall": words(0) }, { cooldown: words(0) }]) await expect(run(state)).rejects.toThrow();
   });
 });
 describe("MAI Base PSM queue", () => {
+  const run = withState(MAI_PSM_OBSERVER, maiPsm);
   it("counts only USDC left after queued requests, claimable after three days", async () => {
-    const r = await observe(MAI_PSM_OBSERVER, maiPsm);
+    const r = await run();
     expect(r).toMatchObject({ capacityRaw: 278_367_684_470n, capacityState: "measured", routeStatus: "open", feeBps: 30, allInFeeBps: 31, settlementDelaySec: 259_200 });
     const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), "mai-qidao", getRedemptionBackstopConfig("mai-qidao")!, 11_800_000, null, maiPsm.block.timestamp + 30, {
       executableRedemptionObservation: r,
@@ -972,52 +983,54 @@ describe("MAI Base PSM queue", () => {
   it("drops a PSM that pauses requests or claims, or shuts down before a new request matures", async () => {
     const now = maiPsm.block.timestamp;
     for (const state of [{ "0-request-paused": words(1) }, { "0-claim-paused": words(1) }, { "0-stopped": words(1), "0-upgrade": words(now + 86_400) }]) {
-      expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state }))?.capacityRaw).toBe(278_367_684_470n - 89_199_229_633n);
+      expect((await run(state))?.capacityRaw).toBe(278_367_684_470n - 89_199_229_633n);
     }
     const paused = { "0-claim-paused": words(1), "1-claim-paused": words(1), "2-claim-paused": words(1) };
-    expect(await observe(MAI_PSM_OBSERVER, maiPsm, { state: paused })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused", feeBps: null });
+    expect(await run(paused)).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused", feeBps: null });
   });
   it("caps capacity at what the yield vault can pay and rejects a changed vault or payout token", async () => {
-    expect((await observe(MAI_PSM_OBSERVER, maiPsm, { state: { "1-redeemable": words(131_704_832_527n) } }))?.capacityRaw).toBe(278_367_684_470n - 93_166_241_286n + 1n);
-    for (const label of ["0-gem", "2-usdc"]) await expect(observe(MAI_PSM_OBSERVER, maiPsm, { state: { [label]: words(1) } })).rejects.toThrow("identity drift");
+    expect((await run({ "1-redeemable": words(131_704_832_527n) }))?.capacityRaw).toBe(278_367_684_470n - 93_166_241_286n + 1n);
+    for (const label of ["0-gem", "2-usdc"]) await expect(run({ [label]: words(1) })).rejects.toThrow("identity drift");
   });
 });
 describe("Midas mF-ONE instant vault", () => {
+  const run = withState(MF_ONE_OBSERVER, mfOne);
   const limit = 200_000n * 10n ** 18n;
   it("publishes the daily limit after the fee, not the larger funding behind it", async () => {
-    const full = await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": words(0) } });
+    const full = await run({ "vault-daily-used": words(0) });
     expect(full).toMatchObject({ capacityState: "measured", routeStatus: "open", feeBps: 100, allInFeeBps: 101, settlementDelaySec: 0, holderEligibility: "whitelisted-primary" });
     const rate = BigInt(full!.diagnostics!.rateRaw as string);
     expect(full!.capacityRaw).toBe(limit * rate / 10n ** 30n * 99n / 100n);
-    expect(await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": words(limit) } })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+    expect(await run({ "vault-daily-used": words(limit) })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
   });
   it.each([
     ["vault mTBILL", { "vault-mtbill": words(0) }], ["mTBILL vault pause", { "mtbill-paused": words(1) }], ["USTB balance", { "mtbill-ustb": words(0) }],
     ["USTB fee", { "ustb-fee": words(5) }], ["withdrawn fee waiver", { "mtbill-fee-waived": words(0) }],
   ])("measures zero when the funding chain breaks at %s", async (_, state) => {
-    expect((await observe(MF_ONE_OBSERVER, mfOne, { state: { ...state, "mtbill-usdc": words(0), "vault-usdc": words(0) } }))!.capacityRaw).toBe(0n);
+    expect((await run({ ...state, "mtbill-usdc": words(0), "vault-usdc": words(0) }))!.capacityRaw).toBe(0n);
   });
   it("closes on a function pause and withholds a failed read or a changed price feed", async () => {
-    expect(await observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-instant-paused": words(1) } })).toMatchObject({ capacityState: "closed", routeStatus: "paused" });
-    await expect(observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-daily-used": null } })).rejects.toThrow("vault-daily-used unavailable");
-    await expect(observe(MF_ONE_OBSERVER, mfOne, { state: { "vault-nav-feed": words(1) } })).rejects.toThrow("identity drift");
+    expect(await run({ "vault-instant-paused": words(1) })).toMatchObject({ capacityState: "closed", routeStatus: "paused" });
+    await expect(run({ "vault-daily-used": null })).rejects.toThrow("vault-daily-used unavailable");
+    await expect(run({ "vault-nav-feed": words(1) })).rejects.toThrow("identity drift");
   });
 });
 describe("OnRe ONyc offer on Ethereum", () => {
+  const run = withState(ONYC_OBSERVER, onyc);
   const quote = (size: number, out: bigint) => words(1_179_246_125n, BigInt(size) * 10n ** 9n, 0, 0, out, 0, 0);
   it("keeps part basis points up to the 200 bps limit, gas included", async () => {
     const at = (haircutBps: number) => ({ "preview-10000": quote(10_000, BigInt(Math.floor(11_792_461_250 * (1 - haircutBps / 10_000)))), "preview-25000": null });
-    expect(await observe(ONYC_OBSERVER, onyc, { state: at(198.4) })).toMatchObject({ routeStatus: "open", feeBps: 198.41, allInFeeBps: 199.41 });
-    expect(await observe(ONYC_OBSERVER, onyc, { state: at(199.1) })).toMatchObject({ routeStatus: "degraded", capacityRaw: 0n, feeBps: 199.11 });
+    expect(await run(at(198.4))).toMatchObject({ routeStatus: "open", feeBps: 198.41, allInFeeBps: 199.41 });
+    expect(await run(at(199.1))).toMatchObject({ routeStatus: "degraded", capacityRaw: 0n, feeBps: 199.11 });
   });
   it("stops at the first rejected or too costly size", async () => {
-    expect(await observe(ONYC_OBSERVER, onyc, { state: { "preview-100000": null } })).toMatchObject({ diagnostics: { saleOnyc: 50_000 } });
-    expect(await observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": quote(10_000, 11_000_000_000n) } })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
+    expect(await run({ "preview-100000": null })).toMatchObject({ diagnostics: { saleOnyc: 50_000 } });
+    expect(await run({ "preview-10000": quote(10_000, 11_000_000_000n) })).toMatchObject({ capacityRaw: 0n, capacityState: "measured", routeStatus: "degraded" });
   });
   it("withholds evidence when the smallest sale has no quote or a quote exceeds value or vault", async () => {
-    await expect(observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": null } })).rejects.toThrow("preview-10000 unavailable");
-    await expect(observe(ONYC_OBSERVER, onyc, { state: { "preview-10000": quote(10_000, 11_792_461_251n) } })).rejects.toThrow("reconcile");
-    await expect(observe(ONYC_OBSERVER, onyc, { state: { "vault-usdg": words(1) } })).rejects.toThrow("reconcile");
+    await expect(run({ "preview-10000": null })).rejects.toThrow("preview-10000 unavailable");
+    await expect(run({ "preview-10000": quote(10_000, 11_792_461_251n) })).rejects.toThrow("reconcile");
+    await expect(run({ "vault-usdg": words(1) })).rejects.toThrow("reconcile");
   });
   it("closes on the kill switch without quoting", async () => {
     expect(await observe(ONYC_OBSERVER, onyc, { state: { app: words(1, 0, 0) }, quote: null })).toMatchObject({ capacityRaw: 0n, capacityState: "closed", routeStatus: "paused" });
@@ -1117,26 +1130,27 @@ describe("Hermetica USDh reserve on Stacks", () => {
   });
 });
 describe("Saturn V2 queue", () => {
+  const run = withState(SATURN_V2_QUEUE_OBSERVER, saturn);
   it("keeps current 50bps process-time fee and both inventories diagnostic-only", async () => {
-    const r = await observe(SATURN_V2_QUEUE_OBSERVER, saturn);
+    const r = await run();
     expect(r).toMatchObject({ capacityState: "unquantified", capacityRaw: 0n, feeBps: 50, settlementBoundUnproven: true });
     expect(r?.diagnostics).toMatchObject({ currentEffectiveFeeBps: 50, baseFeeBps: 10, elevatedFeeBps: 50, inventoriesSummedAsCapacity: false, feeFixedAt: "process-time" });
   });
   for (const label of ["share-paused", "queue-paused", "queue-frozen"]) it(`retains distinct ${label} and no invented capacity`, async () => {
-    expect(await observe(SATURN_V2_QUEUE_OBSERVER, saturn, { state: { [label]: words(1) } })).toMatchObject({ routeStatus: "paused", capacityState: "unquantified" });
+    expect(await run({ [label]: words(1) })).toMatchObject({ routeStatus: "paused", capacityState: "unquantified" });
   });
   it("rejects fee parameters outside the verified 500bps and ordered-mode bounds", async () => {
     for (const state of [{ "base-fee": words(51) }, { "elevated-fee": words(501), fee: words(501) }, { mode: words(2) }, { decimals: words(18) }]) {
-      await expect(observe(SATURN_V2_QUEUE_OBSERVER, saturn, { state })).rejects.toThrow();
+      await expect(run(state)).rejects.toThrow();
     }
   });
   it("rejects expired regular mode and fee inconsistency", async () => {
-    await expect(observe(SATURN_V2_QUEUE_OBSERVER, saturn, { state: { mode: words(0), fee: words(10) } })).rejects.toThrow();
-    await expect(observe(SATURN_V2_QUEUE_OBSERVER, saturn, { state: { fee: words(0) } })).rejects.toThrow();
-    expect(await observe(SATURN_V2_QUEUE_OBSERVER, saturn, { state: { mode: words(0), fee: words(10), "mode-expiry": words(saturn.block.timestamp + 3600) } })).toMatchObject({ feeBps: 10 });
+    await expect(run({ mode: words(0), fee: words(10) })).rejects.toThrow();
+    await expect(run({ fee: words(0) })).rejects.toThrow();
+    expect(await run({ mode: words(0), fee: words(10), "mode-expiry": words(saturn.block.timestamp + 3600) })).toMatchObject({ feeBps: 10 });
   });
   for (const label of ["asset", "queue", "queue-asset", "queue-share"]) it(`rejects ${label} identity drift`, async () => {
-    await expect(observe(SATURN_V2_QUEUE_OBSERVER, saturn, { state: { [label]: words(1) } })).rejects.toThrow();
+    await expect(run({ [label]: words(1) })).rejects.toThrow();
   });
   it("only certifies a supplied processed owner claim, not new-holder throughput", async () => {
     const owner = "0x1111111111111111111111111111111111111111";
@@ -1154,8 +1168,9 @@ describe("Saturn V2 queue", () => {
   });
 });
 describe("apyUSD new UnlockReceipt funding", () => {
+  const run = withState(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd);
   it("measures idle-funded post-fee receipts without existing escrow or unliquid vested yield", async () => {
-    const r = await observe(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd);
+    const r = await run();
     expect(r).toMatchObject({ capacityRaw: 166373079492689462764770535n, capacityState: "measured", settlementDelaySec: 1728000, feeBps: 10, allInFeeBps: null });
     expect(r?.settlementBoundUnproven).toBeUndefined();
     expect(r?.diagnostics).toMatchObject({ minClaimDurationSec: 259200, minFeeDurationSec: 1728000, existingEscrowIncludedInCapacity: false, vestedYieldUsedAsLiquidity: false,
@@ -1164,13 +1179,13 @@ describe("apyUSD new UnlockReceipt funding", () => {
   });
   it("records true zero idle without using NAV or existing receipt escrow", async () => {
     const vested = BigInt(apyusd.calls.find(c => c.label === "vested")!.returnData);
-    expect(await observe(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd, { state: { idle: words(0), "total-assets": words(vested) } })).toMatchObject({ capacityState: "measured", capacityRaw: 0n });
+    expect(await run({ idle: words(0), "total-assets": words(vested) })).toMatchObject({ capacityState: "measured", capacityRaw: 0n });
   });
   it("does not subtract already excluded old receipt assets twice", async () => {
-    expect((await observe(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd, { state: { "existing-escrow": words(10n ** 30n) } }))?.capacityRaw).toBe(166373079492689462764770535n);
+    expect((await run({ "existing-escrow": words(10n ** 30n) }))?.capacityRaw).toBe(166373079492689462764770535n);
   });
   for (const label of ["vault-paused", "receipt-paused", "asset-paused", "vault-denied", "receipt-denied", "vault-fee-wallet-denied", "receipt-fee-wallet-denied"]) it(`measures closure for ${label}`, async () => {
-    expect(await observe(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd, { state: { [label]: words(1) } })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
+    expect(await run({ [label]: words(1) })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
   });
   it("uses a supplied real owner and withholds denied-owner capacity", async () => {
     const owner = "0x1111111111111111111111111111111111111111";
@@ -1178,19 +1193,19 @@ describe("apyUSD new UnlockReceipt funding", () => {
     expect(r).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
   });
   for (const label of ["asset", "receipt", "receipt-asset", "receipt-vault", "vault-list", "asset-list", "vesting", "vesting-asset", "vesting-beneficiary", "vault-fee-wallet", "receipt-fee-wallet"]) it(`rejects ${label} drift`, async () => {
-    await expect(observe(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd, { state: { [label]: words(1) } })).rejects.toThrow();
+    await expect(run({ [label]: words(1) })).rejects.toThrow();
   });
   it("rejects malformed/reversed/out-of-bound curves", async () => {
     for (const curve of [words(0, 0), words(0, 1, 20, 10, 10n ** 18n), words(0, 1, 0, 10, 10n ** 18n), words(0, 1, 1, 10000000, 10n ** 18n), words(1, 0, 1, 10, 10n ** 18n), words(0, 10n ** 18n, 1, 10, 10n ** 18n), words(0, 1, 1, 10, 0)]) {
-      await expect(observe(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd, { state: { "fee-curve": curve } })).rejects.toThrow();
+      await expect(run({ "fee-curve": curve })).rejects.toThrow();
     }
   });
   it("requires funded and unrestricted vested-yield delivery without counting it as capacity", async () => {
-    await expect(observe(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd, { state: { "vesting-physical": words(0) } })).rejects.toThrow();
-    expect(await observe(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd, { state: { "vesting-denied": words(1) } })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
+    await expect(run({ "vesting-physical": words(0) })).rejects.toThrow();
+    expect(await run({ "vesting-denied": words(1) })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });
   });
   it("rejects decimal and ceil conversion drift", async () => {
-    for (const label of ["vault-decimals", "asset-decimals"]) await expect(observe(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd, { state: { [label]: words(6) } })).rejects.toThrow();
+    for (const label of ["vault-decimals", "asset-decimals"]) await expect(run({ [label]: words(6) })).rejects.toThrow();
     await expect(observe(APYUSD_UNLOCK_RECEIPT_OBSERVER, apyusd, { quote: words(1) })).rejects.toThrow();
   });
 });
