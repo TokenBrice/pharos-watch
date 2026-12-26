@@ -39,7 +39,7 @@ const CONSUMER_METADATA_KEYS: Readonly<Record<string, boolean>> = Object.fromEnt
   "pendingBacklog", "safetySource", "zeroSend", "runtimeBreaching", "slotAbandonmentBreaching",
   "latencySummary", "slowestProbes", "progress", "lease", "sourceFailures", "sourceFailureReasons",
   "sourceDistribution", "confidenceDistribution", "sourceDepthDistribution", "supplyCoverage", "priceHealth",
-  "priceSourceHealth", "onchainPartition", "probePlanes", "internalExternalDiscrepancy", "freshnessDiagnostics",
+  "priceSourceHealth", "pricingYield", "nonNavSourceDepth", "onchainPartition", "probePlanes", "internalExternalDiscrepancy", "freshnessDiagnostics",
   "activePriceCoverage", "activePublicationCoverage", "missingActiveState", "coverageOutcomeCounts", "persistence",
   "publicationStats", "apiErrorConfigs", "priceRefresh", "subgraphFailures", "directApiSourceSummary",
   "poolIdentity", "curveIdentityAttachment", "poolRejections", "poolRejectionMateriality", "rejectedOutcomes",

@@ -3,6 +3,7 @@ import { coveragePageData } from "@/app/coverage/coverage-data";
 import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import type { StablecoinClientMeta } from "@shared/types/stablecoin-client-meta";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
+import { computeUnifiedSourceDepth, readPriceSources } from "@shared/lib/price-source-depth";
 import { buildCoverageMatrixModel, type CoverageMatrixModelInput, type CoverageMatrixQueryKey } from "@/lib/coverage-matrix-model";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
@@ -314,5 +315,13 @@ describe("buildCoverageMatrixModel", () => {
     expect(model.rows[0].statuses.price.sourceCount).toBeUndefined();
     expectSingleDepth(model, 0);
     expect(feat(model, "price")).toMatchObject({ availableCount: 0, totalCount: 1, coveragePct: 0 });
+  });
+
+  it("handles cached agreement, +60s check skew, and unified NAV/non-NAV depth", () => {
+    expect(pricing({ price: 1, priceSource: "cached", consensusSources: [cg, "kraken"], agreeSources: [cg, "kraken"] }).sourceDepthProgress).toMatchObject({ agreementCount: 0, agreementObservedCount: 0 });
+    const chk = (obs: number, sync = 10) => readPriceSources({ ...checked(), priceObservedAt: obs, priceSyncedAt: sync, consensusSources: [cg, cg] }).observedWithChecks;
+    expect([chk(70), chk(71), chk(9, 11)]).toEqual([pair, [cg], [cg]]);
+    expect(computeUnifiedSourceDepth([{ id: USDC, price: 1, priceSource: "coingecko+kraken", consensusSources: [cg, "kraken", "kraken"], agreeSources: [cg, "kraken"] }, { id: "susdt-spark", price: 1, priceSource: cg, consensusSources: [cg] }], { activeIds: new Set([USDC, DAI, "susdt-spark"]), navIds: new Set(["susdt-spark"]) }))
+      .toMatchObject({ nonNav: { absentCount: 1, ge2: 1, missing: 1, agreeingFamiliesGe2: 1 }, nav: { exact1: 1 } });
   });
 });

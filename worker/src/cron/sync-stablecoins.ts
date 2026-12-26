@@ -1,5 +1,8 @@
 import type { CronResult } from "./sync-stablecoins/shared";
 import type { OnchainPartitionSummary } from "@shared/types/status/cron";
+import { readRecord } from "@shared/lib/type-guards";
+import { isMissingTableError } from "../lib/db";
+import { logWorkerEventArgs } from "../lib/structured-log";
 import {
   loadStablecoinsPublicationContinuity,
   runStablecoinsPostIntakePublication,
@@ -36,6 +39,30 @@ export interface SyncStablecoinsOptions {
   jupiterApiKey?: string | null;
 }
 
+interface BinanceRuntimeBlockedRow {
+  availability: string;
+  blocked_status: number | null;
+  blocked_at: number | null;
+  consecutive_blocked: number | null;
+}
+
+async function readBinanceRuntimeBlockedState(
+  db: D1Database,
+): Promise<BinanceRuntimeBlockedRow | null> {
+  try {
+    return await db.prepare(
+      `SELECT availability, blocked_status, blocked_at, consecutive_blocked
+         FROM pricing_provider_runtime_state
+        WHERE provider_id = 'binance'`,
+    ).first<BinanceRuntimeBlockedRow>();
+  } catch (error) {
+    if (!isMissingTableError(error)) {
+      logWorkerEventArgs("handler", "warn", "[sync-stablecoins] Failed to read Binance runtime state:", error);
+    }
+    return null;
+  }
+}
+
 export async function syncStablecoins(
   db: D1Database,
   signal?: AbortSignal,
@@ -44,14 +71,37 @@ export async function syncStablecoins(
   const d1Cost = createD1CostTracker(db, ["outer-cron-lifecycle-excluded"]);
   db = d1Cost.db;
   let onchainPartition: OnchainPartitionSummary | null = null;
-  const withD1Cost = (result: CronResult): CronResult => ({
-    ...result,
-    metadata: JSON.stringify({
-      ...JSON.parse(result.metadata ?? "{}"),
-      d1Cost: d1Cost.snapshot(),
-      onchainPartition,
-    }),
-  });
+  let syncStartSecForMetadata = Math.floor(Date.now() / 1000);
+  const withD1Cost = async (result: CronResult): Promise<CronResult> => {
+    const parsed = readRecord(JSON.parse(result.metadata ?? "{}") as unknown) ?? {};
+    const pricingYield = readRecord(parsed.pricingYield);
+    const providers = readRecord(pricingYield?.providers);
+    const binance = readRecord(providers?.binance);
+    if (parsed.cacheWriteMode === "published" && binance) {
+      const state = await readBinanceRuntimeBlockedState(db);
+      if (state?.availability === "blocked") {
+        const blockedAgeSec =
+          typeof state.blocked_at === "number" && Number.isFinite(state.blocked_at)
+            ? Math.max(0, syncStartSecForMetadata - state.blocked_at)
+            : null;
+        binance.blocked = true;
+        binance.status = "blocked";
+        if (state.blocked_status != null) binance.blockedStatus = state.blocked_status;
+        if (typeof state.consecutive_blocked === "number" && Number.isFinite(state.consecutive_blocked)) {
+          binance.consecutiveBlocked = state.consecutive_blocked;
+        }
+        binance.blockedAgeSec = blockedAgeSec;
+      }
+    }
+    return {
+      ...result,
+      metadata: JSON.stringify({
+        ...parsed,
+        d1Cost: d1Cost.snapshot(),
+        onchainPartition,
+      }),
+    };
+  };
   const {
     cmcApiKey,
     coingeckoApiKey,
@@ -64,6 +114,7 @@ export async function syncStablecoins(
   const startAbort = returnIfAborted(signal, "start");
   if (startAbort) return withD1Cost(startAbort);
   const syncStartSec = Math.floor(Date.now() / 1000);
+  syncStartSecForMetadata = syncStartSec;
   const binanceSession = createBinanceFetchSession();
   // Per-run memo shared by depeg detection and pending-depeg confirmation.
   // Their geckoId sets overlap but are rarely identical, so a later caller

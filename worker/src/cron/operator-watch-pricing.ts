@@ -1,14 +1,22 @@
 import { CACHE_FRESHNESS_LANES, type CacheFreshnessLaneConfig } from "@shared/lib/api-freshness";
-import { CRON_JOB_DEFINITIONS, getCronSlotStartedAtForSchedule } from "@shared/lib/cron-jobs";
+import { CRON_INTERVALS, CRON_JOB_DEFINITIONS, getCronSlotStartedAtForSchedule } from "@shared/lib/cron-jobs";
 import { formatIsoDate } from "@shared/lib/format";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { STATUS_REVIEW_EXPIRY_REMINDER_WINDOW_SEC } from "@shared/lib/status-thresholds";
 import type { CacheStatus } from "@shared/types/status";
 import { HOUR_SECONDS } from "@shared/lib/time-constants";
-import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
+import { getReferenceSessionState, type ReferenceMarket } from "@shared/lib/reference-market-hours";
+import { getCircuitRecordsForSources } from "../lib/circuit-breaker";
+import { CIRCUIT_SOURCE } from "../lib/constants";
 import { getCaches } from "../lib/db-cache";
 import { cronEventCacheKey } from "../lib/cron-logger";
 import { loadFxAdmissionCoverage } from "../lib/fx-admission-coverage";
 import { OXR_LAST_SUCCESS_KEY, REALTIME_FX_CURRENCY_TO_PEG } from "../lib/fx-config";
 import { parseJsonObject } from "../lib/json-parse";
+import {
+  STABLECOIN_MARKET_HOURS_CALENDARS,
+  STABLECOIN_PRICE_GAP_REVIEWS,
+} from "../lib/stablecoin-publication-reviews";
 import type { CronSentinelFreshnessRuleId } from "./cron-sentinel-rules";
 import type { OperatorWatchCondition } from "./operator-watch-types";
 
@@ -28,6 +36,45 @@ export interface PricingOperatorWatchInput {
   caches: Record<string, CachedStatus | undefined>;
   nowSec: number;
 }
+
+const ACTIVE_NON_NAV_CURRENCIES: ReadonlySet<string> = new Set(
+  WORKER_ACTIVE_STABLECOINS
+    .filter((coin) => !coin.flags.navToken)
+    .map((coin) => coin.flags.pegCurrency),
+);
+
+const WATCHED_REFERENCE_CURRENCIES: readonly { currency: string; market: ReferenceMarket }[] = [
+  ...Object.keys(REALTIME_FX_CURRENCY_TO_PEG).map((currency) => ({ currency, market: "fx" as const })),
+  { currency: "GOLD", market: "metal" as const },
+  { currency: "SILVER", market: "metal" as const },
+].filter((entry) => ACTIVE_NON_NAV_CURRENCIES.has(entry.currency));
+
+const FX_CIRCUIT_KEYS: ReadonlySet<string> = new Set([
+  CIRCUIT_SOURCE.FX_FRANKFURTER,
+  CIRCUIT_SOURCE.FX_REALTIME,
+  CIRCUIT_SOURCE.CHAINLINK_FEEDS,
+]);
+
+/**
+ * Tier-1 pricing circuits watched by the ops-only sentinel (>=2 consecutive
+ * cycles open). Public `/health` retains `PUBLIC_CIRCUIT_IMPACT_QUORUM = 3`.
+ */
+export const TIER1_PRICING_CIRCUIT_SOURCES = [
+  CIRCUIT_SOURCE.DL_STABLECOINS,
+  CIRCUIT_SOURCE.DL_COINS,
+  CIRCUIT_SOURCE.CG_PRICES,
+  CIRCUIT_SOURCE.BINANCE_PRICES,
+  CIRCUIT_SOURCE.KRAKEN_PRICES,
+  CIRCUIT_SOURCE.BITSTAMP_PRICES,
+  CIRCUIT_SOURCE.COINBASE_PRICES,
+  CIRCUIT_SOURCE.CURVE_ONCHAIN,
+  CIRCUIT_SOURCE.CURVE_ORACLE,
+  CIRCUIT_SOURCE.FX_FRANKFURTER,
+  CIRCUIT_SOURCE.FX_REALTIME,
+  CIRCUIT_SOURCE.CHAINLINK_FEEDS,
+] as const;
+
+const REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD = 5;
 
 function fxConditions(fx: CachedStatus | undefined): OperatorWatchCondition[] {
   if (!fx) return [];
@@ -73,6 +120,101 @@ export function pricingOperatorUnknownSections(
     : [];
 }
 
+async function tier1PricingCircuitConditions(
+  db: D1Database,
+  now: number,
+): Promise<OperatorWatchCondition[]> {
+  let result: Awaited<ReturnType<typeof getCircuitRecordsForSources>>;
+  try {
+    result = await getCircuitRecordsForSources(db, TIER1_PRICING_CIRCUIT_SOURCES);
+  } catch {
+    return [{
+      section: "fx-rates",
+      id: FX_EVIDENCE_UNAVAILABLE_ID,
+      active: false,
+      unknown: true,
+      label: "Tier-1 pricing circuit evidence unavailable",
+    }];
+  }
+  const invalidSet = new Set(result.invalidSources);
+  return TIER1_PRICING_CIRCUIT_SOURCES.map((source): OperatorWatchCondition => {
+    if (invalidSet.has(source)) {
+      return {
+        section: "fx-rates",
+        id: `tier1-pricing-circuit-open:${source}`,
+        active: false,
+        unknown: true,
+        label: `tier-1 pricing circuit ${source} state unreadable`,
+      };
+    }
+    const record = result.records[source];
+    const cycleSec = FX_CIRCUIT_KEYS.has(source)
+      ? CRON_INTERVALS["sync-fx-rates"]
+      : CRON_INTERVALS["sync-stablecoins"];
+    const thresholdSec = 2 * cycleSec;
+    const isOpen = record?.state === "open" && record.openedAt != null && record.openedAt <= now;
+    const openAgeSec = isOpen ? now - record.openedAt! : 0;
+    return {
+      section: "fx-rates",
+      id: `tier1-pricing-circuit-open:${source}`,
+      active: isOpen && openAgeSec >= thresholdSec,
+      unknown: false,
+      label: `tier-1 pricing circuit ${source} open for ${Math.floor(openAgeSec / 60)}m (>=2 cycles / ${Math.floor(thresholdSec / 60)}m; ops-only)`,
+    };
+  });
+}
+
+function reviewRegistryConditions(nowSec: number): OperatorWatchCondition[] {
+  const gapExpiring: string[] = [];
+  const gapExpired: string[] = [];
+  for (const review of STABLECOIN_PRICE_GAP_REVIEWS) {
+    if (review.reviewedAt > nowSec) continue;
+    const remaining = review.expiresAt - nowSec;
+    if (remaining <= 0) gapExpired.push(review.stablecoinId);
+    else if (remaining <= STATUS_REVIEW_EXPIRY_REMINDER_WINDOW_SEC) gapExpiring.push(review.stablecoinId);
+  }
+  const calExpiring: string[] = [];
+  const calExpired: string[] = [];
+  for (const calendar of STABLECOIN_MARKET_HOURS_CALENDARS) {
+    if (calendar.reviewedAt > nowSec) continue;
+    const remaining = calendar.reviewDeadline - nowSec;
+    if (remaining <= 0) calExpired.push(calendar.calendarId);
+    else if (remaining <= STATUS_REVIEW_EXPIRY_REMINDER_WINDOW_SEC) calExpiring.push(calendar.calendarId);
+  }
+  const gapParts: string[] = [];
+  if (gapExpired.length > 0) {
+    const sev = gapExpired.length >= REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD ? "WARNING batch " : "";
+    gapParts.push(`${sev}${gapExpired.length} expired (${gapExpired.slice(0, 6).join(", ")}${gapExpired.length > 6 ? "…" : ""})`);
+  }
+  if (gapExpiring.length > 0) {
+    const sev = gapExpiring.length >= REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD ? "WARNING batch " : "";
+    gapParts.push(`${sev}${gapExpiring.length} expiring <48h (${gapExpiring.slice(0, 6).join(", ")}${gapExpiring.length > 6 ? "…" : ""})`);
+  }
+  const calParts: string[] = [];
+  if (calExpired.length > 0) calParts.push(`${calExpired.length} expired (${calExpired.join(", ")})`);
+  if (calExpiring.length > 0) calParts.push(`${calExpiring.length} expiring <48h (${calExpiring.join(", ")})`);
+  return [
+    {
+      section: "fx-rates",
+      id: "pricing-review-expiry:gap-reviews",
+      active: gapExpired.length > 0 || gapExpiring.length > 0,
+      unknown: false,
+      label: gapParts.length > 0
+        ? `price-gap reviews: ${gapParts.join("; ")}`
+        : "price-gap reviews current",
+    },
+    {
+      section: "fx-rates",
+      id: "pricing-review-expiry:market-hours-calendars",
+      active: calExpired.length > 0 || calExpiring.length > 0,
+      unknown: false,
+      label: calParts.length > 0
+        ? `market-hours calendars: ${calParts.join("; ")}`
+        : "market-hours calendars current",
+    },
+  ];
+}
+
 async function fxEvidenceConditions(db: D1Database, now: number): Promise<OperatorWatchCondition[]> {
   const eventKey = (type: string) => cronEventCacheKey("sync-fx-rates", type);
   let rows: Awaited<ReturnType<typeof getCaches>>;
@@ -116,8 +258,12 @@ async function fxEvidenceConditions(db: D1Database, now: number): Promise<Operat
     });
   }
   const coverage = await loadFxAdmissionCoverage(db, now).catch(() => null);
-  const session = getReferenceSessionState("fx", now);
-  for (const currency of Object.keys(REALTIME_FX_CURRENCY_TO_PEG)) {
+  const sessions = {
+    fx: getReferenceSessionState("fx", now),
+    metal: getReferenceSessionState("metal", now),
+  } as const;
+  for (const { currency, market } of WATCHED_REFERENCE_CURRENCIES) {
+    const session = sessions[market];
     const row = coverage?.currencies[currency];
     const measured = row != null && row.decisionAt <= now && row.sessionOpenedAt === session.sessionOpenedAtSec;
     const age = measured && row.missingSince != null ? row.decisionAt - row.missingSince : 0;
@@ -164,6 +310,8 @@ export const FX_OPERATOR_RULE_BY_CONDITION = {
   "fx-regime-shift-confirmed": "fx-regime-shift-confirmed",
   "fx-reference-regression": "fx-reference-regression",
   "reference-admission-outage": "reference-admission-outage",
+  "tier1-pricing-circuit-open": "tier1-pricing-circuit-open",
+  "pricing-review-expiry": "pricing-review-expiry",
 } as const satisfies Record<string, CronSentinelFreshnessRuleId>;
 
 /** Freshness rule ids this module can raise, for the sentinel's `firedRuleIds`. */
@@ -190,6 +338,8 @@ export async function buildPricingOperatorConditions(
   return [
     ...fxConditions(input.caches[CACHE_FRESHNESS_LANES.fxRates.cacheKey]),
     ...await fxEvidenceConditions(db, input.nowSec),
+    ...await tier1PricingCircuitConditions(db, input.nowSec),
+    ...reviewRegistryConditions(input.nowSec),
     ...dailyLaneConditions(input),
   ];
 }

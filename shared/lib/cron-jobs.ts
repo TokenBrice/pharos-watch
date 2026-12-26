@@ -153,12 +153,12 @@ export const CRON_SCHEDULE_DEFINITIONS = {
     ...CRON_SCHEDULE_CADENCES.halfHourlyMeasuredExecutionSupplemental,
   },
   halfHourlyOffset: {
-    cpuPlacement: "sub-hourly-allowed",
+    cpuPlacement: "hourly-physical-required",
     schedule: "10 * * * *",
     ...CRON_SCHEDULE_CADENCES.halfHourlyOffset,
   },
   halfHourlyChartsOffset: {
-    cpuPlacement: "sub-hourly-allowed",
+    cpuPlacement: "hourly-physical-required",
     schedule: "16,46 * * * *",
     triggerSchedules: ["16 * * * *", "46 * * * *"],
     ...CRON_SCHEDULE_CADENCES.halfHourlyChartsOffset,

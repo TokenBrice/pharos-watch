@@ -8,7 +8,20 @@ import type {
   DepegObservationUnavailableReason,
 } from "../depeg-detection/types";
 import { HiveMarketDiagnosticSchema } from "@shared/types/hive-market-price";
-import { WORKER_ACTIVE_IDS, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_ACTIVE_IDS, WORKER_ACTIVE_STABLECOINS, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import {
+  BINANCE_MARKETS,
+  BITSTAMP_MARKETS,
+  COINBASE_PRODUCTS,
+  KRAKEN_MARKETS,
+} from "@shared/lib/pricing-provider-config";
+import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
+import {
+  computeNonNavSourceDepth,
+  toCompactNonNavSourceDepth,
+  type CompactNonNavSourceDepth,
+} from "@shared/lib/price-source-depth";
+import { pendingPriceChecks } from "../../lib/pegged-asset";
 import { readRecord } from "@shared/lib/type-guards";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { getOnchainSupplyHoldReason, prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";
@@ -25,7 +38,7 @@ import {
   splitCompositePriceSource,
 } from "@shared/lib/pricing-sources";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { isHardPricingTrustTier } from "@shared/lib/pricing-source-policy";
+import { isHardPricingTrustTier, isObservedPrice } from "@shared/lib/pricing-source-policy";
 import type {
   PricingAssetAttemptRecord,
   PricingProviderAttemptDiagnostic,
@@ -50,8 +63,53 @@ const MAX_DIAGNOSTIC_ARRAY_ITEMS = 20;
 const MAX_DIAGNOSTIC_OBJECT_KEYS = 40;
 const MAX_DIAGNOSTIC_STRING_CHARS = 500;
 const MAX_DIAGNOSTIC_DEPTH = 4;
-const MAX_STABLECOINS_CRON_METADATA_BYTES = MAX_CRON_METADATA_BEFORE_SCHEDULER_ENRICHMENT_BYTES;
+/** Headroom reserved for wrapper-appended `d1Cost`, `onchainPartition`, and Binance runtime state. */
+export const STABLECOINS_WRAPPER_METADATA_HEADROOM_BYTES = 1_280;
+const MAX_STABLECOINS_CRON_METADATA_BYTES =
+  MAX_CRON_METADATA_BEFORE_SCHEDULER_ENRICHMENT_BYTES - STABLECOINS_WRAPPER_METADATA_HEADROOM_BYTES;
 const MAX_PRICE_SOURCE_ATTEMPT_LEDGER_RECORDS = 100;
+
+const WORKER_ACTIVE_NAV_IDS: ReadonlySet<string> = new Set(
+  WORKER_ACTIVE_STABLECOINS.filter((coin) => coin.flags.navToken).map((coin) => coin.id),
+);
+
+const CURVE_CONFIGURED_ASSET_COUNT = new Set(CURVE_POOL_CONFIGS.map((config) => config.stablecoinId)).size;
+
+const EXECUTION_CHECK_PROTOCOLS = [
+  "aerodrome-dex",
+  "uniswap-v3-dex",
+  "uniswap-v4-dex",
+  "pancakeswap-dex",
+] as const;
+
+export type CorePricingYieldProvider =
+  | "binance"
+  | "kraken"
+  | "coinbase"
+  | "bitstamp"
+  | "curve-onchain"
+  | "dexscreener-exact";
+
+export interface PricingProviderYieldEntry {
+  configured: number;
+  attempted: number;
+  resolved: number;
+  blocked?: boolean;
+  blockedStatus?: number | null;
+  consecutiveBlocked?: number;
+  blockedAgeSec?: number | null;
+  status: "ok" | "degraded" | "blocked" | "zero" | "not-run";
+}
+
+export interface PricingYieldSummary {
+  providers: Record<CorePricingYieldProvider, PricingProviderYieldEntry>;
+  dex: {
+    promotedAggregate: number;
+    promotedByProtocol: Record<string, number>;
+    priceChecksByProtocol: Record<string, number>;
+    exclusionReasons: Record<string, number>;
+  };
+}
 
 export interface PriceSourceAttemptLedger {
   version: 1;
@@ -415,9 +473,227 @@ const SIZE_GUARD_RUNGS: readonly {
   { coverageDetailCount: 0, ledgerRecordCount: 0, omitLedgerMissingActiveIds: true },
 ];
 
+function buildActivePriceSourceHealth(
+  assets: PeggedAsset[],
+  activePriceCoverage: StablecoinActivePriceCoverage,
+  nowSec: number,
+): PriceSourceHealth {
+  const priceSourceHealth = buildPriceSourceHealth(assets);
+  const activeAssets = assets.filter((asset) => WORKER_ACTIVE_IDS.has(asset.id));
+  const activeHealth = buildPriceSourceHealth(activeAssets);
+  // Missing catalog rows are also missing prices, not a smaller denominator.
+  const presentActiveIds = new Set(activeAssets.map((asset) => asset.id));
+  const absentActiveCount = WORKER_ACTIVE_IDS.size - presentActiveIds.size;
+  activeHealth.sourceDistribution.missing += absentActiveCount;
+  // Acknowledged price gaps stay in the raw missing count but stop driving the
+  // admin Missing tile: only valid, unexpired reviews count, so an expired
+  // review automatically re-alerts on the next sync. Scheduled closures are
+  // counted separately; they are never acknowledgements. Absent catalog rows are
+  // missing prices too and acknowledge the same way.
+  const resolvedGapReviews = resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_IDS], nowSec);
+  const scheduledClosures = new Set(activePriceCoverage.scheduledClosureGapIds);
+  let acknowledgedMissingCount = 0;
+  let scheduledClosureMissingCount = 0;
+  for (const id of activePriceCoverage.missingActiveIds) {
+    if (scheduledClosures.has(id)) scheduledClosureMissingCount++;
+    else if (resolvedGapReviews.activeById.has(id)) acknowledgedMissingCount++;
+  }
+  priceSourceHealth.active = {
+    sourceDistribution: activeHealth.sourceDistribution,
+    confidenceDistribution: activeHealth.confidenceDistribution,
+    confidenceMarketCapUsd: activeHealth.confidenceMarketCapUsd,
+    pricedMarketCapUsd: activeHealth.pricedMarketCapUsd,
+    supplyCoverage: activeHealth.supplyCoverage,
+    acknowledgedMissingCount,
+    scheduledClosureMissingCount,
+    totalAssets: WORKER_ACTIVE_IDS.size,
+  };
+  return priceSourceHealth;
+}
+
+function buildNonNavSourceDepth(assets: readonly PeggedAsset[]): CompactNonNavSourceDepth {
+  const summary = computeNonNavSourceDepth(
+    assets.map((asset) => ({
+      ...asset,
+      priceChecks: asset[pendingPriceChecks]?.checks,
+    })),
+    { activeIds: WORKER_ACTIVE_IDS, navIds: WORKER_ACTIVE_NAV_IDS },
+  );
+  return toCompactNonNavSourceDepth(summary);
+}
+
+function addReasonCounts(
+  target: Record<string, number>,
+  source: Record<string, number | undefined> | undefined,
+): void {
+  if (!source) return;
+  for (const [reason, count] of Object.entries(source)) {
+    if (typeof count !== "number" || !Number.isFinite(count) || count <= 0) continue;
+    target[reason] = (target[reason] ?? 0) + count;
+  }
+}
+
+function buildPricingYieldSummary(input: {
+  assets: readonly PeggedAsset[];
+  providerDiagnostics: readonly PricingProviderAttemptDiagnostic[];
+  singleSourceChecks?: PriceValidationResult["singleSourceChecks"];
+  priceObservationEffectiveness?: PriceObservationEffectiveness;
+  isFallback: boolean;
+}): PricingYieldSummary {
+  const activeSourceCounts = new Map<string, number>();
+  const promotedByProtocol: Record<string, number> = {};
+  const priceChecksByProtocol: Record<string, number> = Object.fromEntries(
+    EXECUTION_CHECK_PROTOCOLS.map((protocol) => [protocol, 0]),
+  );
+  let promotedAggregate = 0;
+
+  for (const asset of input.assets) {
+    if (!WORKER_ACTIVE_IDS.has(asset.id)) continue;
+    if (!hasMissingPrice(asset) && isObservedPrice(asset)) {
+      const seen = new Set<string>([
+        ...(asset.consensusSources ?? []),
+        ...(asset.priceSource ? splitCompositePriceSource(asset.priceSource) : []),
+      ]);
+      for (const source of seen) {
+        const key = source.trim();
+        if (!key) continue;
+        activeSourceCounts.set(key, (activeSourceCounts.get(key) ?? 0) + 1);
+        if (key === "dex-promoted") promotedAggregate += 1;
+        else if (key.endsWith("-dex")) promotedByProtocol[key] = (promotedByProtocol[key] ?? 0) + 1;
+      }
+    }
+    for (const check of asset[pendingPriceChecks]?.checks ?? []) {
+      priceChecksByProtocol[check.source] = (priceChecksByProtocol[check.source] ?? 0) + 1;
+    }
+  }
+  for (const [source, count] of Object.entries(input.singleSourceChecks?.sources ?? {})) {
+    if (typeof count === "number" && Number.isFinite(count) && count >= 0) {
+      priceChecksByProtocol[source] = Math.max(priceChecksByProtocol[source] ?? 0, count);
+    }
+  }
+
+  const diagsBySource = new Map<string, PricingProviderAttemptDiagnostic[]>();
+  const exclusionReasons: Record<string, number> = {};
+  for (const diag of input.providerDiagnostics) {
+    const list = diagsBySource.get(diag.source) ?? [];
+    list.push(diag);
+    diagsBySource.set(diag.source, list);
+    if (diag.source === "protocol-dex" || diag.source === "dex-promoted" || diag.source === "dexscreener-exact") {
+      addReasonCounts(exclusionReasons, diag.rejectionReasonCounts);
+    }
+  }
+  addReasonCounts(exclusionReasons, input.singleSourceChecks?.rejects);
+  addReasonCounts(exclusionReasons, input.singleSourceChecks?.execution?.rejections);
+  if (input.priceObservationEffectiveness?.discarded) {
+    addReasonCounts(exclusionReasons, input.priceObservationEffectiveness.discarded);
+  }
+
+  const hasActiveAssets = input.assets.some((asset) => WORKER_ACTIVE_IDS.has(asset.id));
+  const summarizePrimaryProvider = (
+    source: Exclude<CorePricingYieldProvider, "dexscreener-exact">,
+    configured: number,
+  ): PricingProviderYieldEntry => {
+    const diags = diagsBySource.get(source) ?? [];
+    const blockedDiag = diags.find(
+      (d) =>
+        d.errorClass === "environment-blocked" ||
+        (d.rejectionReasonCounts?.blocked ?? 0) > 0 ||
+        d.status === 403 ||
+        d.status === 451,
+    );
+    const diagCandidateSum = diags.reduce((sum, d) => sum + (d.candidateCount ?? 0), 0);
+    const diagResolvedSum = diags.reduce((sum, d) => sum + (d.resolvedCount ?? d.matchedCount ?? 0), 0);
+    const resolved = Math.max(activeSourceCounts.get(source) ?? 0, diagResolvedSum);
+    if (blockedDiag) {
+      const suppressed = blockedDiag.endpoint === "binance:environment-ttl";
+      return {
+        configured,
+        attempted: suppressed ? 0 : Math.max(diagCandidateSum, configured),
+        resolved,
+        blocked: true,
+        ...(blockedDiag.status != null ? { blockedStatus: blockedDiag.status } : {}),
+        status: "blocked",
+      };
+    }
+    if (input.isFallback && diags.length === 0 && resolved === 0) {
+      return { configured, attempted: 0, resolved: 0, status: "not-run" };
+    }
+    if (!hasActiveAssets && diags.length === 0 && resolved === 0) {
+      return { configured, attempted: 0, resolved: 0, status: "not-run" };
+    }
+    const attempted = Math.max(diagCandidateSum, resolved, configured);
+    const status: PricingProviderYieldEntry["status"] =
+      resolved === 0
+        ? "zero"
+        : configured >= 4 && resolved < configured * 0.5
+          ? "degraded"
+          : "ok";
+    return { configured, attempted, resolved, status };
+  };
+
+  const dsDiags = diagsBySource.get("dexscreener-exact") ?? [];
+  const dsBlockedDiag = dsDiags.find(
+    (d) =>
+      d.errorClass === "environment-blocked" ||
+      (d.rejectionReasonCounts?.blocked ?? 0) > 0 ||
+      d.status === 403 ||
+      d.status === 451,
+  );
+  const dsCandidateSum = dsDiags.reduce((sum, d) => sum + (d.candidateCount ?? 0), 0);
+  const dsResolvedSum = dsDiags.reduce((sum, d) => sum + (d.resolvedCount ?? d.matchedCount ?? 0), 0);
+  const dsResolved = Math.max(activeSourceCounts.get("dexscreener-exact") ?? 0, dsResolvedSum);
+  const dsLoaded = input.priceObservationEffectiveness?.loadedObservationCount ?? 0;
+  const dsEligible = input.priceObservationEffectiveness?.eligibleObservationCount ?? 0;
+  const dsRan = dsDiags.length > 0 || dsResolved > 0 || dsLoaded > 0 || dsEligible > 0;
+  const dsConfigured = Math.max(dsCandidateSum, dsLoaded, dsResolved);
+  const dsEntry: PricingProviderYieldEntry = dsBlockedDiag
+    ? {
+        configured: dsConfigured,
+        attempted: dsCandidateSum,
+        resolved: dsResolved,
+        blocked: true,
+        ...(dsBlockedDiag.status != null ? { blockedStatus: dsBlockedDiag.status } : {}),
+        status: "blocked",
+      }
+    : !dsRan
+      ? { configured: 0, attempted: 0, resolved: 0, status: "not-run" }
+      : {
+          configured: dsConfigured,
+          attempted: Math.max(dsCandidateSum, dsLoaded, dsResolved),
+          resolved: dsResolved,
+          status:
+            dsResolved > 0
+              ? "ok"
+              : dsDiags.some((d) => !d.ok || !d.success) || dsEligible > 0
+                ? "zero"
+                : "not-run",
+        };
+
+  return {
+    providers: {
+      binance: summarizePrimaryProvider("binance", BINANCE_MARKETS.length),
+      kraken: summarizePrimaryProvider("kraken", KRAKEN_MARKETS.length),
+      coinbase: summarizePrimaryProvider("coinbase", COINBASE_PRODUCTS.length),
+      bitstamp: summarizePrimaryProvider("bitstamp", BITSTAMP_MARKETS.length),
+      "curve-onchain": summarizePrimaryProvider("curve-onchain", CURVE_CONFIGURED_ASSET_COUNT),
+      "dexscreener-exact": dsEntry,
+    },
+    dex: {
+      promotedAggregate,
+      promotedByProtocol: Object.fromEntries(
+        Object.entries(promotedByProtocol).sort(([a], [b]) => a.localeCompare(b)),
+      ),
+      priceChecksByProtocol,
+      exclusionReasons,
+    },
+  };
+}
+
 interface StablecoinsMetadataSizeGuardInput {
   metadata: Record<string, unknown>;
   priceSourceHealth?: PriceSourceHealth;
+  pricingYield?: PricingYieldSummary;
+  nonNavSourceDepth?: CompactNonNavSourceDepth;
   publicationCoverage: StablecoinPublicationCoverage;
   activePriceCoverage: StablecoinActivePriceCoverage;
   priceSourceAttemptLedger: PriceSourceAttemptLedger;
@@ -445,12 +721,15 @@ function sizeGuardMetadataForRung(
   guard: StablecoinsMetadataSizeGuardInput,
   rung: (typeof SIZE_GUARD_RUNGS)[number],
 ): Record<string, unknown> {
+  const pricingYield = guard.pricingYield ?? guard.metadata.pricingYield;
+  const nonNavSourceDepth = guard.nonNavSourceDepth ?? guard.metadata.nonNavSourceDepth;
   return {
     rowsRead: guard.metadata.rowsRead,
     rowsWritten: guard.metadata.rowsWritten,
     rowsDropped: guard.metadata.rowsDropped,
     assetCount: guard.metadata.assetCount,
     missingPrices: guard.metadata.missingPrices,
+    ...(guard.metadata.fallbackMode !== undefined ? { fallbackMode: guard.metadata.fallbackMode } : {}),
     canonicalDeduplication: guard.metadata.canonicalDeduplication,
     rejectedPrices: guard.metadata.rejectedPrices,
     priceObservationEffectiveness: guard.metadata.priceObservationEffectiveness,
@@ -463,6 +742,8 @@ function sizeGuardMetadataForRung(
     supplyChainGuard: guard.metadata.supplyChainGuard,
     quality: guard.metadata.quality,
     priceSourceHealth: guard.priceSourceHealth,
+    ...(pricingYield !== undefined ? { pricingYield } : {}),
+    ...(nonNavSourceDepth !== undefined ? { nonNavSourceDepth } : {}),
     activePublicationCoverage: guard.publicationCoverage,
     activePriceCoverage: compactStablecoinActivePriceCoverage(
       guard.activePriceCoverage,
@@ -477,8 +758,9 @@ function sizeGuardMetadataForRung(
 }
 
 // The terminal fail-closed envelope retains bounded summaries and the
-// fixed-key priceSourceHealth block. With the coverage ID arrays absent,
-// health readers fail closed to `unknown`, which degrades
+// fixed-key priceSourceHealth, pricingYield, and nonNavSourceDepth blocks.
+// With the coverage ID arrays absent, health readers and pricing canaries fail
+// closed to `unknown` (`sizeGuardEvidenceDropped: true`), which degrades
 // public health (`active-price-coverage-unknown` in public-health-assessment),
 // and the next run's continuity loader reports the previous coverage as
 // malformed rather than as a healthy empty missing set — strictly better than
@@ -488,10 +770,13 @@ function sizeGuardTerminalMetadata(guard: StablecoinsMetadataSizeGuardInput): Re
   const quality = guard.metadata.quality as Record<string, unknown> | undefined;
   const census = quality?.depegObservation as DepegObservationCensus | null | undefined;
   const continuity = guard.metadata.openDepegContinuity as OpenDepegContinuitySummary | undefined;
+  const pricingYield = guard.pricingYield ?? guard.metadata.pricingYield;
+  const nonNavSourceDepth = guard.nonNavSourceDepth ?? guard.metadata.nonNavSourceDepth;
   return {
     reason: "stablecoins-metadata-over-budget",
     metadataCompactedBySizeGuard: true,
     sizeGuardEvidenceDropped: true,
+    ...(guard.metadata.fallbackMode !== undefined ? { fallbackMode: guard.metadata.fallbackMode } : {}),
     nativeMarket: guard.metadata.nativeMarket ? { evidenceOmitted: true, reason: "metadata-size-guard" } : undefined,
     openDepegContinuity: continuity ? {
       status: continuity.status,
@@ -513,8 +798,10 @@ function sizeGuardTerminalMetadata(guard: StablecoinsMetadataSizeGuardInput): Re
     quality: census?.unavailableAssets ? { ...quality,
       depegObservation: { ...census, unavailableAssets: undefined, unavailableIdsDropped: true },
     } : quality,
-    // The health block contains fixed-key counters. Per-asset diagnostics live in the omitted audit report.
+    // Fixed-key consumer blocks survive terminal compaction.
     priceSourceHealth: guard.priceSourceHealth,
+    ...(pricingYield !== undefined ? { pricingYield } : {}),
+    ...(nonNavSourceDepth !== undefined ? { nonNavSourceDepth } : {}),
     activePublicationCoverage: {
       complete: guard.publicationCoverage.complete,
       expectedActiveCount: guard.publicationCoverage.expectedActiveCount,
@@ -528,6 +815,7 @@ function sizeGuardTerminalMetadata(guard: StablecoinsMetadataSizeGuardInput): Re
       presentActiveCount: guard.activePriceCoverage.presentActiveCount,
       pricedActiveCount: guard.activePriceCoverage.pricedActiveCount,
       missingPriceCount: guard.activePriceCoverage.missingPriceCount,
+      nominalReferenceCount: guard.activePriceCoverage.nominalReferenceCount,
       alertEligibleCount: guard.activePriceCoverage.alertEligibleCount,
       maxConsecutiveMissingGenerations: guard.activePriceCoverage.maxConsecutiveMissingGenerations,
     },
@@ -606,42 +894,21 @@ export function buildStablecoinsSyncResult(input: {
 }): CronResult {
   const finalMissing = input.assets.filter(hasMissingPrice).length;
   const nowSec = input.syncStartSec ?? Math.floor(Date.now() / 1000);
-  const priceSourceHealth = buildPriceSourceHealth(input.assets);
-  const activeAssets = input.assets.filter((asset) => WORKER_ACTIVE_IDS.has(asset.id));
-  const activeHealth = buildPriceSourceHealth(activeAssets);
-  // Missing catalog rows are also missing prices, not a smaller denominator.
-  const presentActiveIds = new Set(activeAssets.map((asset) => asset.id));
-  const absentActiveCount = WORKER_ACTIVE_IDS.size - presentActiveIds.size;
-  activeHealth.sourceDistribution.missing += absentActiveCount;
   const activePriceCoverage = input.activePriceCoverage
     ?? evaluateStablecoinActivePriceCoverage(input.assets, undefined, {
       nowSec,
       previousCoverage: input.previousActivePriceCoverage,
       previousAcceptedAssetsById: input.previousAcceptedAssetsById,
     });
-  // Acknowledged price gaps stay in the raw missing count but stop driving the
-  // admin Missing tile: only valid, unexpired reviews count, so an expired
-  // review automatically re-alerts on the next sync. Scheduled closures are
-  // counted separately; they are never acknowledgements. Absent catalog rows are
-  // missing prices too and acknowledge the same way.
-  const resolvedGapReviews = resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_IDS], nowSec);
-  const scheduledClosures = new Set(activePriceCoverage.scheduledClosureGapIds);
-  let acknowledgedMissingCount = 0;
-  let scheduledClosureMissingCount = 0;
-  for (const id of activePriceCoverage.missingActiveIds) {
-    if (scheduledClosures.has(id)) scheduledClosureMissingCount++;
-    else if (resolvedGapReviews.activeById.has(id)) acknowledgedMissingCount++;
-  }
-  priceSourceHealth.active = {
-    sourceDistribution: activeHealth.sourceDistribution,
-    confidenceDistribution: activeHealth.confidenceDistribution,
-    confidenceMarketCapUsd: activeHealth.confidenceMarketCapUsd,
-    pricedMarketCapUsd: activeHealth.pricedMarketCapUsd,
-    supplyCoverage: activeHealth.supplyCoverage,
-    acknowledgedMissingCount,
-    scheduledClosureMissingCount,
-    totalAssets: WORKER_ACTIVE_IDS.size,
-  };
+  const priceSourceHealth = buildActivePriceSourceHealth(input.assets, activePriceCoverage, nowSec);
+  const pricingYield = buildPricingYieldSummary({
+    assets: input.assets,
+    providerDiagnostics: input.providerDiagnostics ?? [],
+    singleSourceChecks: input.singleSourceChecks,
+    priceObservationEffectiveness: input.priceObservationEffectiveness,
+    isFallback: false,
+  });
+  const nonNavSourceDepth = buildNonNavSourceDepth(input.assets);
   const pricingSourceAuditReport = buildPricingSourceAuditReport(input.assets, input.providerDiagnostics ?? []);
   const publicationCoverage = evaluateStablecoinPublicationCoverage(
     input.assets.map((asset) => String(asset.id)),
@@ -696,6 +963,8 @@ export function buildStablecoinsSyncResult(input: {
     ...(input.openDepegContinuity ? { openDepegContinuity: input.openDepegContinuity } : {}),
     missingPrices: finalMissing,
     priceSourceHealth,
+    pricingYield,
+    nonNavSourceDepth,
     pricingSourceAuditReport: {
       ...pricingSourceAuditReport,
       assetsWithoutIndependentHardSource: boundedIds(
@@ -808,6 +1077,8 @@ export function buildStablecoinsSyncResult(input: {
     serializedMetadata = buildSizeGuardedStablecoinsSyncMetadata({
       metadata,
       priceSourceHealth,
+      pricingYield,
+      nonNavSourceDepth,
       publicationCoverage,
       activePriceCoverage: persistedActivePriceCoverage,
       priceSourceAttemptLedger,
@@ -833,6 +1104,7 @@ export function buildFallbackStablecoinsSyncResult(input: {
   rejectedCount: number;
   cachedFallbackCount: number;
   priceObservationEffectiveness?: PriceObservationEffectiveness;
+  singleSourceChecks?: PriceValidationResult["singleSourceChecks"];
   openDepegContinuity?: OpenDepegContinuitySummary;
   stalenessWarning: boolean;
   stalenessSummary?: { compared: number; identical: number; identicalRatio: number } | null;
@@ -848,6 +1120,20 @@ export function buildFallbackStablecoinsSyncResult(input: {
   previousActivePriceCoverage?: PreviousStablecoinActivePriceCoverage | null;
   trackedCoverage?: TrackedCoverageRestoreResult | null;
 }): CronResult {
+  const finalMissing = input.assets.filter(hasMissingPrice).length;
+  const priceSourceHealth = buildActivePriceSourceHealth(
+    input.assets,
+    input.activePriceCoverage,
+    input.syncStartSec,
+  );
+  const pricingYield = buildPricingYieldSummary({
+    assets: input.assets,
+    providerDiagnostics: input.providerDiagnostics,
+    singleSourceChecks: input.singleSourceChecks,
+    priceObservationEffectiveness: input.priceObservationEffectiveness,
+    isFallback: true,
+  });
+  const nonNavSourceDepth = buildNonNavSourceDepth(input.assets);
   const publicationCoverage = evaluateStablecoinPublicationCoverage(
     input.assets.map((asset) => String(asset.id)),
     input.syncStartSec,
@@ -866,11 +1152,12 @@ export function buildFallbackStablecoinsSyncResult(input: {
   const persistedActivePriceCoverage = omitPersistedAcknowledgedGaps(input.activePriceCoverage.missingActiveAssets.length > 20
     ? compactStablecoinActivePriceCoverage(input.activePriceCoverage, 20)
     : input.activePriceCoverage);
-  const priceSourceAttemptLedger = compactPriceSourceAttemptLedger(buildPriceSourceAttemptLedger({
+  const rawPriceSourceAttemptLedger = buildPriceSourceAttemptLedger({
     missingActiveIds: input.activePriceCoverage.missingActiveIds,
     providerDiagnostics: input.providerDiagnostics,
     authoritativeOverrideStats: input.authoritativeOverrideStats,
-  }));
+  });
+  const priceSourceAttemptLedger = compactPriceSourceAttemptLedger(rawPriceSourceAttemptLedger);
 
   const degradedReason = resolveSyncDegradedReason({
     ...input,
@@ -885,58 +1172,87 @@ export function buildFallbackStablecoinsSyncResult(input: {
     ...(preferredNativeSupply ? [preferredNativeSupply.reason] : []),
     ...(openDepegContinuityUnavailable ? ["open-depeg-continuity-unavailable"] : [])];
 
+  const capabilities = {
+    stablecoinsCache: publicationGap !== "systemic",
+    depegPipeline: !input.depegHeldReason && input.depegErrorCount === 0,
+  };
+  const metadata: Record<string, unknown> = {
+    rowsRead: coingeckoFallbackAssets,
+    rowsWritten: input.assets.length,
+    rowsDropped: 0,
+    assetCount: input.assets.length,
+    missingPrices: finalMissing,
+    sourceCoverage: { defillama: false, coingeckoFallbackAssets },
+    ...(trackedCoverage ? { trackedCoverage } : {}),
+    rejectedSevereQuotes: input.rejectedSevereQuotes,
+    fallbackMode: "coingecko-supply-fallback",
+    validationFailures: 0,
+    enrichment: compactDiagnosticValue(enrichmentWithoutAssetAttempts(input.enrichStats)),
+    providerDiagnostics: compactDiagnosticValue(input.providerDiagnostics.map(withoutAssetAttempts)),
+    nativeMarket: input.providerDiagnostics.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
+    rejectedPrices: input.rejectedCount,
+    priceObservationEffectiveness: input.priceObservationEffectiveness,
+    singleSourceChecks: input.singleSourceChecks,
+    ...(input.openDepegContinuity ? { openDepegContinuity: input.openDepegContinuity } : {}),
+    cachedFallbackPrices: input.cachedFallbackCount,
+    authoritativeOverrides: input.authoritativeOverrideCount,
+    authoritativeOverrideStats: compactDiagnosticValue(
+      input.authoritativeOverrideStats && withoutAssetAttempts(input.authoritativeOverrideStats),
+    ),
+    stalenessWarning: input.stalenessWarning,
+    priceStaleness: input.stalenessSummary,
+    stalenessCheckFailed: input.stalenessCheckFailed,
+    stalenessCheckFailureReason: input.stalenessCheckFailureReason,
+    ...(degradedReason ? { reason: degradedReason } : {}),
+    ...(qualityReasons.length > 0 || depegObservation.fields ? {
+      quality: {
+        ...(qualityReasons.length > 0 ? { reason: qualityReasons[0] } : {}),
+        ...(qualityReasons.length > 1 ? { reasons: qualityReasons } : {}),
+        ...depegObservation.fields,
+        ...(preferredNativeSupply ? { preferredNativeSupply } : {}),
+        ...(openDepegContinuityUnavailable ? { openDepegContinuityUnavailableReason: openDepegContinuityUnavailable } : {}),
+      },
+    } : {}),
+    ...(input.depegHeldReason ? { depegHeldReason: input.depegHeldReason } : {}),
+    priceSourceHealth,
+    pricingYield,
+    nonNavSourceDepth,
+    upstreamFetchOk: false,
+    payloadAccepted: true,
+    cacheWriteSucceeded: true,
+    cacheKey: input.cacheKey,
+    syncStartSec: input.syncStartSec,
+    depegPipelineSucceeded: !input.depegHeldReason && input.depegErrorCount === 0,
+    activePublicationCoverage: publicationCoverage,
+    activePriceCoverage: persistedActivePriceCoverage,
+    priceSourceAttemptLedger,
+  };
+  let serializedMetadata = buildSyncMetadata(metadata, {
+    cacheWriteMode: "published",
+    capabilities,
+  });
+  if (serializedByteLength(serializedMetadata) >= MAX_STABLECOINS_CRON_METADATA_BYTES) {
+    Object.assign(metadata, omitDepegNoticeSample(metadata));
+    serializedMetadata = buildSyncMetadata(metadata, { cacheWriteMode: "published", capabilities });
+  }
+  if (serializedByteLength(serializedMetadata) >= MAX_STABLECOINS_CRON_METADATA_BYTES) {
+    serializedMetadata = buildSizeGuardedStablecoinsSyncMetadata({
+      metadata,
+      priceSourceHealth,
+      pricingYield,
+      nonNavSourceDepth,
+      publicationCoverage,
+      activePriceCoverage: persistedActivePriceCoverage,
+      priceSourceAttemptLedger: rawPriceSourceAttemptLedger,
+      capabilities,
+      originalMetadataBytes: serializedByteLength(serializedMetadata),
+    });
+  }
+
   return {
     status: degradedReason ? "degraded" : "ok",
     itemCount: input.assets.length,
-    metadata: buildSyncMetadata({
-      rowsRead: coingeckoFallbackAssets,
-      rowsWritten: input.assets.length,
-      rowsDropped: 0,
-      sourceCoverage: { defillama: false, coingeckoFallbackAssets },
-      ...(trackedCoverage ? { trackedCoverage } : {}),
-      rejectedSevereQuotes: input.rejectedSevereQuotes,
-      fallbackMode: "coingecko-supply-fallback",
-      validationFailures: 0,
-      enrichment: enrichmentWithoutAssetAttempts(input.enrichStats),
-      providerDiagnostics: input.providerDiagnostics.map(withoutAssetAttempts),
-      nativeMarket: input.providerDiagnostics.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
-      rejectedPrices: input.rejectedCount,
-      priceObservationEffectiveness: input.priceObservationEffectiveness,
-      ...(input.openDepegContinuity ? { openDepegContinuity: input.openDepegContinuity } : {}),
-      cachedFallbackPrices: input.cachedFallbackCount,
-      authoritativeOverrides: input.authoritativeOverrideCount,
-      authoritativeOverrideStats: input.authoritativeOverrideStats && withoutAssetAttempts(input.authoritativeOverrideStats),
-      stalenessWarning: input.stalenessWarning,
-      priceStaleness: input.stalenessSummary,
-      stalenessCheckFailed: input.stalenessCheckFailed,
-      stalenessCheckFailureReason: input.stalenessCheckFailureReason,
-      ...(degradedReason ? { reason: degradedReason } : {}),
-      ...(qualityReasons.length > 0 || depegObservation.fields ? {
-        quality: {
-          ...(qualityReasons.length > 0 ? { reason: qualityReasons[0] } : {}),
-          ...(qualityReasons.length > 1 ? { reasons: qualityReasons } : {}),
-          ...depegObservation.fields,
-          ...(preferredNativeSupply ? { preferredNativeSupply } : {}),
-          ...(openDepegContinuityUnavailable ? { openDepegContinuityUnavailableReason: openDepegContinuityUnavailable } : {}),
-        },
-      } : {}),
-      ...(input.depegHeldReason ? { depegHeldReason: input.depegHeldReason } : {}),
-      upstreamFetchOk: false,
-      payloadAccepted: true,
-      cacheWriteSucceeded: true,
-      cacheKey: input.cacheKey,
-      syncStartSec: input.syncStartSec,
-      depegPipelineSucceeded: !input.depegHeldReason && input.depegErrorCount === 0,
-      activePublicationCoverage: publicationCoverage,
-      activePriceCoverage: persistedActivePriceCoverage,
-      priceSourceAttemptLedger,
-    }, {
-      cacheWriteMode: "published",
-      capabilities: {
-        stablecoinsCache: publicationGap !== "systemic",
-        depegPipeline: !input.depegHeldReason && input.depegErrorCount === 0,
-      },
-    }),
+    metadata: serializedMetadata,
   };
 }
 
