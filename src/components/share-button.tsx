@@ -70,12 +70,12 @@ function buildShareableLinkUrl(): string {
   return shareUrl.toString();
 }
 
-export interface LiveBadgeSnippetOptions {
+interface LiveBadgeSnippetOptions {
   style?: "flat" | "card";
   theme?: "dark" | "light";
 }
 
-export function buildLiveBadge(
+function buildLiveBadge(
   stablecoinId: string,
   symbol: string,
   format: "Markdown" | "HTML",

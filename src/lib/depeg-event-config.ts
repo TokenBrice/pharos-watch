@@ -213,7 +213,7 @@ export function isLowConfidenceDepegEvent(event: Pick<DepegEventNoindexCandidate
  * 7 days of the running episode horizon collapse to a single indexable lead
  * event (Operator A3). Secondary serial pages stay live (`noindex, follow`).
  */
-export const DEPEG_EPISODE_WINDOW_SECONDS = 7 * 86_400;
+const DEPEG_EPISODE_WINDOW_SECONDS = 7 * 86_400;
 
 function hasEditorialOrCaseStudy(
   slug: string,

@@ -16,14 +16,14 @@ import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
  * explicit primary-issuer allowlist below; all other hubs stay browsable with
  * `noindex, follow`.
  */
-export const MIN_INDEXABLE_ENTITY_ACTIVE_COINS = 3;
+const MIN_INDEXABLE_ENTITY_ACTIVE_COINS = 3;
 
 /**
  * Explicit primary-issuer exception: recognized flagship stablecoin issuers and
  * regulated trust-charter issuers that remain indexable even when directly
  * bound to fewer than 3 distinct active coin families.
  */
-export const PRIMARY_ISSUER_INDEXABLE_ENTITY_IDS: ReadonlySet<string> = new Set([
+const PRIMARY_ISSUER_INDEXABLE_ENTITY_IDS: ReadonlySet<string> = new Set([
   "bitgo-bank-and-trust-na",
   "blackrock-buidl-fund-ltd",
   "circle-internet-financial-europe-sas",
@@ -59,7 +59,7 @@ function filterActiveCoinIds(coinIds: Iterable<string>): string[] {
  * Resolves wrapper/savings variants (`variantOf`) to their root parent coin ID
  * so e.g. `crvUSD + scrvUSD` or `GHO + sGHO` count as one coin family.
  */
-export function resolveCoinFamilyId(coinId: string): string {
+function resolveCoinFamilyId(coinId: string): string {
   let current = coinId;
   const visited = new Set<string>();
   while (!visited.has(current)) {
@@ -92,7 +92,7 @@ export function getActiveBorrowMarketCoinIdsForEntity(entityId: string): string[
  * Morpho, Aave, Pendle, and Euler remain indexed without mixing borrow records
  * into direct counterparty counts.
  */
-export function getActiveExposedCoinIdsForEntity(entityId: string): string[] {
+function getActiveExposedCoinIdsForEntity(entityId: string): string[] {
   return filterActiveCoinIds([
     ...getClientCoinIdsForEntity(entityId),
     ...getLoanCollateralCoinIdsForProtocol(entityId),
@@ -100,11 +100,11 @@ export function getActiveExposedCoinIdsForEntity(entityId: string): string[] {
 }
 
 /** Distinct active coin family IDs after collapsing `variantOf` wrappers. */
-export function getActiveExposedCoinFamilyIdsForEntity(entityId: string): string[] {
+function getActiveExposedCoinFamilyIdsForEntity(entityId: string): string[] {
   return [...new Set(getActiveExposedCoinIdsForEntity(entityId).map(resolveCoinFamilyId))].sort();
 }
 
-export function isPrimaryIssuerEntityException(entityId: string): boolean {
+function isPrimaryIssuerEntityException(entityId: string): boolean {
   return PRIMARY_ISSUER_INDEXABLE_ENTITY_IDS.has(entityId) && CLIENT_ENTITY_BY_ID.has(entityId);
 }
 

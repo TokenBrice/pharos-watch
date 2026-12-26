@@ -35,8 +35,6 @@ import { projectCustodyClientSummary } from "@/lib/stablecoin-detail-custody-cli
 import { stripTermMarkup } from "@/lib/term-markup";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 
-export { STATIC_COMPARE_PAIRS };
-
 interface StaticComparisonPage {
   slug: string;
   href: string;
