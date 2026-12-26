@@ -6,6 +6,9 @@ export interface StablecoinPublicationWaiver {
   expiresAt: number;
 }
 
+/** Policy cap enforced on each price-gap review window (31 days max). */
+export const STABLECOIN_PRICE_GAP_REVIEW_MAX_DURATION_SEC = 31 * 86_400;
+
 /** A dated, owned, expiring review that acknowledges one stablecoin's
  * missing live price. The gap stays listed as missing in every coverage
  * payload; it stops being alert-eligible only while the review applies, before
@@ -18,7 +21,7 @@ export interface StablecoinPriceGapReview {
   sources: string[];
   /** Unix seconds. */
   reviewedAt: number;
-  /** Unix seconds; policy caps acknowledgement at roughly 30 days per review. */
+  /** Unix seconds; policy caps acknowledgement at <= 31 days per review. */
   expiresAt: number;
 }
 

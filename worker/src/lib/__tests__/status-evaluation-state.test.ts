@@ -1264,6 +1264,18 @@ describe("review expiry reminders", () => {
     expect(evaluateDataQualityStatus(input).causes.some((cause) => cause.code === "price_gap_reviews_expiring")).toBe(false);
   });
 
+  it("scans full registries and escalates >=5 expiries to warning", () => {
+    const input = priceInput([], nowSec);
+    input.priceGapReviews = Array.from({ length: 5 }, (_, i) => priceReview(`r-${i}`, 3600));
+    input.marketHoursCalendars = [{ calendarId: "mento-fx", reviewedAt: nowSec - 86400, reviewDeadline: nowSec + 7200 }];
+    expect(evaluateDataQualityStatus(input).causes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: "price_gap_reviews_expiring", severity: "warning" }),
+      expect.objectContaining({ code: "price_market_hours_calendars_expiring", severity: "info" }),
+    ]));
+    input.priceGapReviews = Array.from({ length: 5 }, (_, i) => priceReview(`e-${i}`, -60));
+    expect(evaluateDataQualityStatus(input).causes).toContainEqual(expect.objectContaining({ code: "price_gap_reviews_expired", severity: "warning", value: 5 }));
+  });
+
   it("keeps independent reserve degradation gating alongside an informational reminder", () => {
     const input = reserveInput([reserveReview("coin-a", 3600)]);
     input.reserveComposition = makeReserveComposition({

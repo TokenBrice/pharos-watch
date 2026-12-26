@@ -35,6 +35,13 @@ import { getSourceFailureMessage } from "./section-errors";
 import { expiringReviews } from "./evaluation-causes";
 import { SAFETY_PUBLICATION_SIZE_HEADROOM_WARN_RATIO, SAFETY_PUBLICATION_SIZE_RAW_HEADROOM_WARN_BYTES, type SafetyPublicationSizeObservation } from "./safety-publication-size";
 import { resolveDepegBlindEventReviews } from "../canary-checks-depeg";
+import {
+  STABLECOIN_MARKET_HOURS_CALENDARS,
+  STABLECOIN_PRICE_GAP_REVIEWS,
+  type StablecoinPriceGapReview,
+} from "../stablecoin-publication-reviews";
+
+const REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD = 5;
 
 
 // Dataset-level publication budget for the DEX liquidity cache (one missed
@@ -233,6 +240,9 @@ export interface DataQualityEvaluationInput {
   /** Value, carry and daily-snapshot integrity; omitted only by legacy fixtures. */
   supplyIntegrityAssessment?: SupplyIntegrityAssessment;
   redemptionCapacityCoverage: RedemptionCapacityCoverageEvidence | null;
+  /** Optional registry overrides for deterministic review-expiry tests. */
+  priceGapReviews?: readonly StablecoinPriceGapReview[];
+  marketHoursCalendars?: readonly { calendarId: string; reviewedAt: number; reviewDeadline: number }[];
 }
 
 function ruleResult(status: StatusHealthValue, causes: StatusCause[] = []): Partial<StatusRuleEvaluation> | null {
@@ -1089,38 +1099,86 @@ const DATA_QUALITY_STATUS_RULES: readonly StatusRule<DataQualityEvaluationInput>
       } else if (coverage.status === "unknown") {
         causes.push(makeCause("data-quality", "active_price_coverage_unknown", "warning", "Exact active stablecoin live-price coverage evidence is unavailable."));
       }
+      const gapReviews = input.priceGapReviews ?? STABLECOIN_PRICE_GAP_REVIEWS;
+      const marketHoursCalendars = input.marketHoursCalendars ?? STABLECOIN_MARKET_HOURS_CALENDARS;
+      const expiredGapIds = [...new Set([
+        ...(coverage.expiredGapReviewIds ?? []),
+        ...gapReviews
+          .filter((review) => review.reviewedAt <= input.nowSec && review.expiresAt <= input.nowSec)
+          .map((review) => review.stablecoinId),
+      ])].sort();
+      const invalidGapIds = coverage.invalidGapReviewIds ?? [];
       for (const [kind, ids] of [
-        ["expired", coverage.expiredGapReviewIds ?? []],
-        ["invalid", coverage.invalidGapReviewIds ?? []],
+        ["expired", expiredGapIds],
+        ["invalid", invalidGapIds],
       ] as const) {
         if (ids.length > 0) causes.push(makeCause(
           "data-quality",
           `price_gap_reviews_${kind}`,
-          "info",
+          kind === "expired" && ids.length >= REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD ? "warning" : "info",
           `Ignored ${kind} price-gap review(s): ${ids.join(", ")}. Re-review before renewal; these entries cannot acknowledge a missing price.`,
           { metric: `${kind}GapReviews`, value: ids.length, threshold: 1 },
         ));
       }
+      const expiredCalendarIds = [...new Set([
+        ...(coverage.expiredMarketHoursCalendarIds ?? []),
+        ...marketHoursCalendars
+          .filter((calendar) => calendar.reviewedAt <= input.nowSec && calendar.reviewDeadline <= input.nowSec)
+          .map((calendar) => calendar.calendarId),
+      ])].sort();
+      const invalidCalendarIds = coverage.invalidMarketHoursCalendarIds ?? [];
       for (const [kind, ids] of [
-        ["expired", coverage.expiredMarketHoursCalendarIds ?? []],
-        ["invalid", coverage.invalidMarketHoursCalendarIds ?? []],
+        ["expired", expiredCalendarIds],
+        ["invalid", invalidCalendarIds],
       ] as const) {
         if (ids.length > 0) causes.push(makeCause(
-          "data-quality", `price_market_hours_calendars_${kind}`, "info",
+          "data-quality",
+          `price_market_hours_calendars_${kind}`,
+          kind === "expired" && ids.length >= REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD ? "warning" : "info",
           `Ignored ${kind} market-hours calendar review(s): ${ids.join(", ")}. Revalidate source and lane evidence; these calendars suppress no alerts.`,
           { metric: `${kind}MarketHoursCalendars`, value: ids.length, threshold: 1 },
         ));
       }
-      const expiring = expiringReviews(coverage.missingActiveAssets.flatMap((asset) => asset.acknowledgedGap
-        ? [{ id: asset.stablecoinId, expiresAt: asset.acknowledgedGap.expiresAt }]
-        : []), input.nowSec);
+      // Scan both active acknowledged gaps AND the full price-gap review registry so
+      // intermittently priced coins and batch expiries never escape 48h reminders.
+      const expiringGapCandidates = new Map<string, number>();
+      for (const asset of coverage.missingActiveAssets) {
+        if (asset.acknowledgedGap) {
+          expiringGapCandidates.set(asset.stablecoinId, asset.acknowledgedGap.expiresAt);
+        }
+      }
+      for (const review of gapReviews) {
+        if (review.reviewedAt > input.nowSec) continue;
+        const prev = expiringGapCandidates.get(review.stablecoinId);
+        if (prev == null || review.expiresAt < prev) {
+          expiringGapCandidates.set(review.stablecoinId, review.expiresAt);
+        }
+      }
+      const expiring = expiringReviews(
+        [...expiringGapCandidates.entries()].map(([id, expiresAt]) => ({ id, expiresAt })),
+        input.nowSec,
+      );
       if (expiring.length > 0) causes.push(makeCause(
         "data-quality",
         "price_gap_reviews_expiring",
-        "info",
-        `Price-gap review(s) currently acknowledging a missing price expire within 48h: ${expiring.map((review) =>
+        expiring.length >= REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD ? "warning" : "info",
+        `Price-gap review(s) expire within 48h: ${expiring.map((review) =>
           `${review.id} (expires ${new Date(review.expiresAt * 1000).toISOString()}, ${Math.floor(review.remainingSec / 3600)}h left)`).join(", ")}. Renew with fresh evidence or let the gap re-alert; expiry re-arms alerts automatically.`,
         { metric: "priceGapReviewsExpiringSoonestSec", value: expiring[0].remainingSec, threshold: STATUS_REVIEW_EXPIRY_REMINDER_WINDOW_SEC },
+      ));
+      const expiringCalendars = expiringReviews(
+        marketHoursCalendars
+          .filter((calendar) => calendar.reviewedAt <= input.nowSec)
+          .map((calendar) => ({ id: calendar.calendarId, expiresAt: calendar.reviewDeadline })),
+        input.nowSec,
+      );
+      if (expiringCalendars.length > 0) causes.push(makeCause(
+        "data-quality",
+        "price_market_hours_calendars_expiring",
+        expiringCalendars.length >= REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD ? "warning" : "info",
+        `Market-hours calendar review(s) expire within 48h: ${expiringCalendars.map((review) =>
+          `${review.id} (expires ${new Date(review.expiresAt * 1000).toISOString()}, ${Math.floor(review.remainingSec / 3600)}h left)`).join(", ")}. Revalidate source and lane evidence before expiry.`,
+        { metric: "priceMarketHoursCalendarsExpiringSoonestSec", value: expiringCalendars[0].remainingSec, threshold: STATUS_REVIEW_EXPIRY_REMINDER_WINDOW_SEC },
       ));
       return ruleResult(input.activePriceCoverageImpactStatus, causes);
   }),
@@ -1335,6 +1393,7 @@ const RUNBOOK_BY_CODE = {
   depeg_blind_event_reviews_expiring: `${RUNBOOK_BASE}/review-renewal.md`,
   price_gap_reviews_expired: `${RUNBOOK_BASE}/review-renewal.md`,
   price_gap_reviews_invalid: `${RUNBOOK_BASE}/review-renewal.md`,
+  price_market_hours_calendars_expiring: `${RUNBOOK_BASE}/review-renewal.md`,
   price_market_hours_calendars_invalid: `${RUNBOOK_BASE}/review-renewal.md`,
   price_market_hours_calendars_expired: `${RUNBOOK_BASE}/review-renewal.md`,
   reserve_feed_reviews_expiring: `${RUNBOOK_BASE}/review-renewal.md`,

@@ -305,7 +305,7 @@ describe("price source depth status helpers", () => {
     expect(bucketSourceDepth(7)).toBe("5+");
   });
 
-  it("counts active canonical assets by raw consensus source depth", () => {
+  it("counts active canonical assets by deduplicated consensus source depth and absent active IDs", () => {
     expect(buildSourceDepthDistribution([
       { id: "usdt-tether", consensusSources: ["coingecko", "defillama-list", "pyth"] },
       { id: "usdc-circle", consensusSources: ["coingecko", "coingecko", " "] },
@@ -313,9 +313,17 @@ describe("price source depth status helpers", () => {
       { id: "not-canonical", consensusSources: ["coingecko", "pyth"] },
     ])).toEqual({
       ...createEmptySourceDepthDistribution(),
-      "2": 1,
+      "1": 1,
       "3": 1,
       "5+": 1,
+    });
+    expect(buildSourceDepthDistribution(
+      [{ id: "usdt-tether", consensusSources: ["coingecko", "pyth"] }],
+      { activeIds: new Set(["usdt-tether", "usdc-circle"]), includeAbsentActiveIds: true },
+    )).toEqual({
+      ...createEmptySourceDepthDistribution(),
+      "0": 1,
+      "2": 1,
     });
   });
 });

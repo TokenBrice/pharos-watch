@@ -29,8 +29,12 @@ export type CronSentinelRuleSource =
  *   `openexchange-rates-quota-limited` (OXR returned HTTP 429/403 and no
  *   later success has recovered it), `fx-regime-shift-confirmed` and
  *   `fx-reference-regression` (published FX generation events),
- *   `reference-admission-outage` (a real-time FX currency has had no admitted
- *   reference for two open-session hours),
+ *   `reference-admission-outage` (a real-time FX or metal currency with active
+ *   non-NAV coins has had no admitted reference for two open-session hours),
+ *   `tier1-pricing-circuit-open` (ops-only: any tier-1 pricing circuit stays
+ *   open for two consecutive producer cycles, independent of the public 3-group
+ *   quorum), `pricing-review-expiry` (full-registry scan of price-gap reviews
+ *   and market-hours calendars for 48h reminders or expired entries),
  *   `daily-lane-completion` (a daily cache lane missed its slot) and the
  *   supply-integrity family: `supply-value-drift`,
  *   `supply-availability`, `supply-carry`, `supply-snapshot-overdue`,
@@ -88,6 +92,8 @@ export const CRON_SENTINEL_FRESHNESS_RULE_IDS = [
   "fx-regime-shift-confirmed",
   "fx-reference-regression",
   "reference-admission-outage",
+  "tier1-pricing-circuit-open",
+  "pricing-review-expiry",
   "daily-lane-completion",
   "supply-value-drift",
   "supply-availability",

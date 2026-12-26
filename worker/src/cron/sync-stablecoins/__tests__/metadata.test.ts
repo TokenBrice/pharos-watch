@@ -154,7 +154,7 @@ describe("stablecoins pricing metadata", () => {
     for (const budget of [Infinity, 2000]) expect(guardedMetadata(guard, budget).quality).toEqual(metadata.quality);
     const persisted = compactCronMetadataForPersistence(JSON.stringify({ ...metadata, fullAssets: "x".repeat(100_000) }), undefined, "sync-stablecoins");
     expect(persisted.compacted).toBe(true);
-    expect(metadataOf(persisted).quality).toEqual(metadata.quality);
+    expect(metadataOf(persisted)).toMatchObject({ quality: metadata.quality, pricingYield: metadata.pricingYield, nonNavSourceDepth: metadata.nonNavSourceDepth });
   });
 
   it.each(["main", "fallback"] as const)("does not report healthy, observed-zero or reviewed-held preferred supply on the %s path", (path) => {
@@ -366,13 +366,18 @@ describe("stablecoins pricing metadata", () => {
     expect(health.active?.supplyCoverage).toEqual(coverage);
 
     const { guard } = allMissingSizeGuardFixture();
-    guard.priceSourceHealth = health;
+    Object.assign(guard, { priceSourceHealth: health, pricingYield: metadata.pricingYield, nonNavSourceDepth: metadata.nonNavSourceDepth });
+    guard.activePriceCoverage.nominalReferenceCount = 2;
     guard.publicationCoverage.missingActiveIds = Array.from({ length: 5_000 }, (_, index) => `synthetic-active-id-${index}`);
     const terminal = buildSizeGuardedStablecoinsSyncMetadata(guard);
     expect(byteLength(terminal)).toBeLessThan(MAX_CRON_METADATA_BEFORE_SCHEDULER_ENRICHMENT_BYTES);
     const terminalMeta = JSON.parse(terminal);
-    expect(terminalMeta.sizeGuardEvidenceDropped).toBe(true);
+    expect(terminalMeta).toMatchObject({ sizeGuardEvidenceDropped: true, pricingYield: metadata.pricingYield, nonNavSourceDepth: metadata.nonNavSourceDepth, activePriceCoverage: { nominalReferenceCount: 2 } });
+    expect(byteLength(JSON.stringify(metadata.pricingYield))).toBeLessThan(1_536);
     expect(PriceSourceHealthSchema.parse(terminalMeta.priceSourceHealth).active?.supplyCoverage).toEqual(coverage);
+    const fb = buildFallbackStablecoinsSyncResult(pathInput(assets, { enrichStats: diag(36), providerDiagnostics: [{ source: "binance", stage: "health-probe", endpoint: "binance:environment-ttl", status: 451, ok: false, success: false, errorClass: "environment-blocked", rejectionReasonCounts: { blocked: 1 }, ...diag(40) } as never] }));
+    expect(byteLength(fb.metadata!)).toBeLessThan(MAX_CRON_METADATA_BEFORE_SCHEDULER_ENRICHMENT_BYTES);
+    expect(metadataOf(fb)).toMatchObject({ priceSourceHealth: { totalAssets: assets.length }, pricingYield: { providers: { binance: { blocked: true, status: "blocked" } } }, nonNavSourceDepth: expect.any(Object) });
 
     for (const runMetadata of [persisted.metadata, terminal]) {
       const db = mockD1([{

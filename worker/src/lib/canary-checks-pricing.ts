@@ -1,13 +1,16 @@
 import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
+import { isMentoMarketClosed } from "@shared/lib/reference-market-hours";
 import { readRecord as asRecord } from "@shared/lib/type-guards";
 import { getActiveAssetServiceBreadthThreshold } from "@shared/lib/status-thresholds";
 import { degradedResult, errorResult, failedResult, okResult, unavailableResult, type CanaryCheckOutcome } from "./canary-check-results";
 import type { CanaryCheckContext, CanaryCheckDefinition } from "./canary-checks";
 import { runWithOverloadRetry } from "./d1-overload-retry";
+import { getCache, setCache } from "./db-cache";
 import { boundedJson, parseObjectMetadata } from "./json-metadata";
 import { depegCensusCountsAddUp, parseDepegObservationCensus as parseCensus } from "./depeg-ledger-clock";
 import { assessDepegObservationGaps } from "./canary-checks-depeg";
+import { logWorkerEventArgs } from "./structured-log";
 import type { DepegObservationCensus } from "../cron/depeg-detection/types";
 
 /**
@@ -23,6 +26,81 @@ import type { DepegObservationCensus } from "../cron/depeg-detection/types";
 const MAX_CANARY_METADATA_JSON_CHARS = 4_000;
 /** Two producer intervals: older evidence is not a current measurement (R3). */
 const STABLECOINS_RUN_MAX_AGE_SEC = CRON_INTERVALS["sync-stablecoins"] * 2;
+const HOURLY_GENERATION_MIN_GAP_SEC = 3_000;
+const HOURLY_RUN_LOOKBACK_SEC = 3 * 3_600;
+const DEX_ELIGIBLE_MIN_TVL_USD = 50_000;
+const KNOWN_OUTAGE_MAX_DURATION_SEC = 31 * 86_400;
+
+export const PRICING_PROVIDER_YIELD_STATE_KEY = "canary:pricing-provider-yield:v1";
+export const PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v1";
+export const PRICING_SOURCE_DEPTH_STATE_KEY = "canary:pricing-source-depth:v1";
+
+export const CORE_PRICING_YIELD_PROVIDERS = [
+  "binance",
+  "kraken",
+  "coinbase",
+  "bitstamp",
+  "curve-onchain",
+  "dexscreener-exact",
+] as const;
+
+export type CorePricingYieldProvider = (typeof CORE_PRICING_YIELD_PROVIDERS)[number];
+
+export const ACTIVE_EXECUTION_ADAPTERS = [
+  "aerodrome-dex",
+  "uniswap-v3-dex",
+  "uniswap-v4-dex",
+  "pancakeswap-dex",
+] as const;
+
+export interface PricingProviderKnownOutageReview {
+  provider: CorePricingYieldProvider;
+  owner: string;
+  reason: string;
+  sources: readonly string[];
+  reviewedAt: number;
+  expiresAt: number;
+}
+
+/** Explicit owned, expiring exemptions for reviewed provider outages. */
+export const PRICING_PROVIDER_KNOWN_OUTAGES: readonly PricingProviderKnownOutageReview[] = [];
+
+export function resolvePricingProviderKnownOutages(
+  nowSec: number,
+  reviews: readonly PricingProviderKnownOutageReview[] = PRICING_PROVIDER_KNOWN_OUTAGES,
+): { activeByProvider: ReadonlyMap<CorePricingYieldProvider, PricingProviderKnownOutageReview>; expired: string[]; invalid: string[] } {
+  const activeByProvider = new Map<CorePricingYieldProvider, PricingProviderKnownOutageReview>();
+  const expired = new Set<string>();
+  const invalid = new Set<string>();
+  const counts = new Map<string, number>();
+  for (const review of reviews) {
+    counts.set(review.provider, (counts.get(review.provider) ?? 0) + 1);
+  }
+  for (const review of reviews) {
+    const validHttps = review.sources.length > 0 && review.sources.every((s) => typeof s === "string" && /^https:\/\/\S+$/.test(s.trim()));
+    const validClocks =
+      Number.isFinite(review.reviewedAt) && review.reviewedAt > 0 && review.reviewedAt <= nowSec &&
+      Number.isFinite(review.expiresAt) && review.expiresAt > review.reviewedAt &&
+      review.expiresAt - review.reviewedAt <= KNOWN_OUTAGE_MAX_DURATION_SEC;
+    if (
+      (counts.get(review.provider) ?? 0) > 1 ||
+      !(CORE_PRICING_YIELD_PROVIDERS as readonly string[]).includes(review.provider) ||
+      review.owner.trim().length === 0 ||
+      review.reason.trim().length === 0 ||
+      !validHttps ||
+      !validClocks
+    ) {
+      invalid.add(review.provider);
+      continue;
+    }
+    if (review.expiresAt <= nowSec) {
+      expired.add(review.provider);
+      continue;
+    }
+    activeByProvider.set(review.provider, review);
+  }
+  return { activeByProvider, expired: [...expired].sort(), invalid: [...invalid].sort() };
+}
 
 interface StablecoinsRunRow {
   started_at: number;
@@ -79,6 +157,7 @@ async function loadPublishedStablecoinsRuns(
   observedAt: number,
   limit: number,
   signal?: AbortSignal,
+  lookbackSec: number = STABLECOINS_RUN_MAX_AGE_SEC,
 ): Promise<StablecoinsRunRow[]> {
   const rows = await runWithOverloadRetry(() =>
     db
@@ -94,7 +173,7 @@ async function loadPublishedStablecoinsRuns(
         ORDER BY started_at DESC, id DESC
         LIMIT ?`,
       )
-      .bind(observedAt - STABLECOINS_RUN_MAX_AGE_SEC, limit)
+      .bind(observedAt - lookbackSec, limit)
       .all<StablecoinsRunRow>(),
     undefined,
     signal,
@@ -188,12 +267,14 @@ async function checkStablecoinsActivePriceCoverage(
     const missingPriceCount = integerOrNull(coverage?.missingPriceCount);
     const nominalReferenceCount = integerOrNull(coverage?.nominalReferenceCount);
     const priceSourceHealth = asRecord(metadata?.priceSourceHealth);
+    const sizeGuardEvidenceDropped = metadata?.sizeGuardEvidenceDropped === true;
     const finding = {
       ...runTimeMetadata(row, observedAt),
       expectedActiveCount,
       pricedActiveCount,
       missingPriceCount,
       nominalReferenceCount,
+      ...(sizeGuardEvidenceDropped ? { sizeGuardEvidenceDropped: true } : {}),
       previousPricedActiveCount: integerOrNull(
         asRecord(parseObjectMetadata(previousRow?.metadata)?.activePriceCoverage)?.pricedActiveCount,
       ),
@@ -203,6 +284,12 @@ async function checkStablecoinsActivePriceCoverage(
     };
     const staleReason = staleRunReason(row, observedAt);
     if (staleReason) return failedResult(staleReason, finding);
+    // Terminal size-guard compaction drops the exact ID arrays, which forces
+    // public health to `unknown`; fail closed here so the canary never reports
+    // `ok` while public health reports unavailable evidence.
+    if (sizeGuardEvidenceDropped) {
+      return failedResult("active-price-coverage-evidence-dropped", finding);
+    }
     if (expectedActiveCount == null || pricedActiveCount == null || missingPriceCount == null) {
       return failedResult("active-price-coverage-unreported", finding);
     }
@@ -326,6 +413,541 @@ async function checkDepegObservationCoverage(
   }
 }
 
+interface WatermarkEntry {
+  baseline: number;
+  active: boolean;
+}
+
+function parseWatermarkMap(value: unknown): Record<string, WatermarkEntry> {
+  const rec = asRecord(value);
+  if (!rec) return {};
+  const out: Record<string, WatermarkEntry> = {};
+  for (const [key, raw] of Object.entries(rec)) {
+    const entry = asRecord(raw);
+    if (
+      entry &&
+      typeof entry.baseline === "number" &&
+      Number.isFinite(entry.baseline) &&
+      entry.baseline >= 0 &&
+      typeof entry.active === "boolean"
+    ) {
+      out[key] = { baseline: entry.baseline, active: entry.active };
+    }
+  }
+  return out;
+}
+
+async function readCanaryWatermarkJson(
+  db: D1Database,
+  key: string,
+  signal?: AbortSignal,
+): Promise<Record<string, unknown> | null> {
+  try {
+    const cached = await getCache(db, key, signal);
+    if (!cached?.value) return null;
+    return parseObjectMetadata(cached.value) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeCanaryWatermarkJson(
+  db: D1Database,
+  key: string,
+  payload: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<void> {
+  try {
+    await setCache(db, key, JSON.stringify(payload), signal);
+  } catch (error) {
+    logWorkerEventArgs("lib", "warn", `[canary-pricing] Watermark write failed for ${key}:`, error);
+  }
+}
+
+interface ParsedProviderYield {
+  configured: number;
+  attempted: number;
+  resolved: number;
+  blocked: boolean;
+  consecutiveBlocked: number | null;
+  blockedAgeSec: number | null;
+  status: string;
+}
+
+function parseProviderYieldMap(
+  metadata: Record<string, unknown> | undefined,
+): Partial<Record<CorePricingYieldProvider, ParsedProviderYield>> | null {
+  const providers = asRecord(asRecord(metadata?.pricingYield)?.providers);
+  if (!providers) return null;
+  const parsed: Partial<Record<CorePricingYieldProvider, ParsedProviderYield>> = {};
+  for (const provider of CORE_PRICING_YIELD_PROVIDERS) {
+    const entry = asRecord(providers[provider]);
+    if (!entry) continue;
+    const configured = integerOrNull(entry.configured);
+    const attempted = integerOrNull(entry.attempted);
+    const resolved = integerOrNull(entry.resolved);
+    if (configured == null || attempted == null || resolved == null) continue;
+    parsed[provider] = {
+      configured,
+      attempted,
+      resolved,
+      blocked: entry.blocked === true || entry.status === "blocked",
+      consecutiveBlocked: integerOrNull(entry.consecutiveBlocked),
+      blockedAgeSec: integerOrNull(entry.blockedAgeSec),
+      status: typeof entry.status === "string" ? entry.status : "ok",
+    };
+  }
+  return Object.keys(parsed).length > 0 ? parsed : null;
+}
+
+/**
+ * Zero-fetch regression canary for core pricing providers. Flags `degraded`
+ * when any enabled core provider resolves 0 across 2 published generations
+ * (naming environment blocks explicitly) or drops below 50% of configured pairs.
+ */
+export async function checkPricingProviderZeroYield(
+  db: D1Database,
+  observedAt: number,
+  _context: CanaryCheckContext,
+  signal?: AbortSignal,
+  knownOutageReviews: readonly PricingProviderKnownOutageReview[] = PRICING_PROVIDER_KNOWN_OUTAGES,
+): Promise<CanaryCheckOutcome> {
+  try {
+    const measurement = await loadStablecoinsMeasurementRows(db, observedAt, signal);
+    if (!measurement.ok) return measurement.finding;
+    const [latestRow, previousRow] = measurement.rows;
+    if (!latestRow) return failedResult("sync-stablecoins-run-unavailable");
+    const staleReason = staleRunReason(latestRow, observedAt);
+    if (staleReason) return failedResult(staleReason, runTimeMetadata(latestRow, observedAt));
+
+    const currentMap = parseProviderYieldMap(parseObjectMetadata(latestRow.metadata));
+    if (!currentMap) {
+      return failedResult("pricing-yield-unreported", runTimeMetadata(latestRow, observedAt));
+    }
+    const previousMap = previousRow ? parseProviderYieldMap(parseObjectMetadata(previousRow.metadata)) : null;
+    const storedState = await readCanaryWatermarkJson(db, PRICING_PROVIDER_YIELD_STATE_KEY, signal);
+    const priorWatermarks = parseWatermarkMap(storedState?.providers);
+    const nextWatermarks: Record<string, WatermarkEntry> = { ...priorWatermarks };
+    const outages = resolvePricingProviderKnownOutages(observedAt, knownOutageReviews);
+
+    const issues: string[] = [];
+    const acknowledgedProviders: string[] = [];
+    const providerSummary: Record<string, Record<string, unknown>> = {};
+
+    for (const provider of CORE_PRICING_YIELD_PROVIDERS) {
+      const cur = currentMap[provider];
+      if (!cur || cur.status === "not-run") continue;
+      const prev = previousMap?.[provider];
+      const prevRan = prev != null && prev.status !== "not-run";
+      const stored = priorWatermarks[provider];
+      const baseline = stored?.baseline ?? Math.max(cur.resolved, prevRan ? prev.resolved : 0);
+
+      const curZero = cur.resolved === 0;
+      const prevZero = prevRan && prev.resolved === 0;
+      const curBelowHalf = cur.configured >= 4 && cur.resolved < cur.configured * 0.5;
+      const prevBelowHalf = prevRan && prev.configured >= 4 && prev.resolved < prev.configured * 0.5;
+
+      const zeroActive = curZero && (stored?.active === true || prevZero);
+      const halfActive = !zeroActive && curBelowHalf && (stored?.active === true || prevBelowHalf);
+      const active = zeroActive || halfActive;
+
+      providerSummary[provider] = {
+        configured: cur.configured,
+        resolved: cur.resolved,
+        status: cur.status,
+        ...(cur.blocked ? { blocked: true } : {}),
+        ...(cur.consecutiveBlocked != null ? { consecutiveBlocked: cur.consecutiveBlocked } : {}),
+        ...(cur.blockedAgeSec != null ? { blockedAgeSec: cur.blockedAgeSec } : {}),
+        baseline,
+      };
+
+      if (active) {
+        nextWatermarks[provider] = { baseline, active: true };
+        if (outages.activeByProvider.has(provider)) {
+          acknowledgedProviders.push(provider);
+          continue;
+        }
+        if (cur.blocked) {
+          const details = [
+            `${cur.resolved}/${cur.configured}`,
+            ...(cur.consecutiveBlocked != null ? [`consecutive_blocked=${cur.consecutiveBlocked}`] : []),
+            ...(cur.blockedAgeSec != null ? [`age=${cur.blockedAgeSec}s`] : []),
+          ].join(", ");
+          issues.push(`${provider} blocked (${details})`);
+        } else if (zeroActive) {
+          issues.push(`${provider} resolved 0/${cur.configured} across 2 published generations`);
+        } else {
+          issues.push(`${provider} resolved ${cur.resolved}/${cur.configured} (<50% configured) across 2 published generations`);
+        }
+      } else {
+        nextWatermarks[provider] = { baseline: Math.max(baseline, cur.resolved), active: false };
+      }
+    }
+
+    if (JSON.stringify(nextWatermarks) !== JSON.stringify(priorWatermarks)) {
+      await writeCanaryWatermarkJson(
+        db,
+        PRICING_PROVIDER_YIELD_STATE_KEY,
+        { version: 1, checkedAt: observedAt, providers: nextWatermarks },
+        signal,
+      );
+    }
+
+    const finding = {
+      ...runTimeMetadata(latestRow, observedAt),
+      baselineAvailable: previousMap != null,
+      providers: providerSummary,
+      ...(acknowledgedProviders.length > 0 ? { acknowledgedProviders } : {}),
+      ...(outages.expired.length > 0 ? { expiredKnownOutages: outages.expired } : {}),
+      ...(outages.invalid.length > 0 ? { invalidKnownOutages: outages.invalid } : {}),
+    };
+
+    if (issues.length > 0) {
+      return degradedResult(issues.join("; "), finding);
+    }
+    return okResult(finding);
+  } catch (error) {
+    return unavailableResult(error);
+  }
+}
+
+interface ParsedDexYield {
+  promotedAggregate: number;
+  promotedByProtocol: Record<string, number>;
+  priceChecksByProtocol: Record<string, number>;
+  exclusionReasons: Record<string, number>;
+}
+
+function parseNumberRecord(value: unknown): Record<string, number> {
+  const rec = asRecord(value);
+  if (!rec) return {};
+  const out: Record<string, number> = {};
+  for (const [key, raw] of Object.entries(rec)) {
+    const n = integerOrNull(raw);
+    if (n != null) out[key] = n;
+  }
+  return out;
+}
+
+function parseDexYield(metadata: Record<string, unknown> | undefined): ParsedDexYield | null {
+  const dex = asRecord(asRecord(metadata?.pricingYield)?.dex);
+  if (!dex) return null;
+  const promotedAggregate = integerOrNull(dex.promotedAggregate);
+  if (promotedAggregate == null) return null;
+  return {
+    promotedAggregate,
+    promotedByProtocol: parseNumberRecord(dex.promotedByProtocol),
+    priceChecksByProtocol: parseNumberRecord(dex.priceChecksByProtocol),
+    exclusionReasons: parseNumberRecord(dex.exclusionReasons),
+  };
+}
+
+function totalDexPromotionsAndChecks(dex: ParsedDexYield): number {
+  const promotedProtocols = Object.values(dex.promotedByProtocol).reduce((sum, n) => sum + n, 0);
+  const priceChecks = Object.values(dex.priceChecksByProtocol).reduce((sum, n) => sum + n, 0);
+  return dex.promotedAggregate + promotedProtocols + priceChecks;
+}
+
+function adapterDexCount(dex: ParsedDexYield, adapter: string): number {
+  return (dex.promotedByProtocol[adapter] ?? 0) + (dex.priceChecksByProtocol[adapter] ?? 0);
+}
+
+function dominantExclusionReason(reasons: Record<string, number>): string {
+  const sorted = Object.entries(reasons)
+    .filter(([, count]) => count > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return sorted.length > 0 ? `${sorted[0][0]}(${sorted[0][1]})` : "none";
+}
+
+async function loadEligibleDexProtocolRowCount(
+  db: D1Database,
+  observedAt: number,
+  signal?: AbortSignal,
+): Promise<number | null> {
+  try {
+    const row = await runWithOverloadRetry(
+      () =>
+        db
+          .prepare(
+            `SELECT /* canary-dex-eligible-protocols */
+               COUNT(*) AS eligible_rows
+             FROM dex_prices
+            WHERE source_total_tvl >= ?
+              AND updated_at >= ?`,
+          )
+          .bind(DEX_ELIGIBLE_MIN_TVL_USD, observedAt - HOURLY_RUN_LOOKBACK_SEC)
+          .first<{ eligible_rows: number | null }>(),
+      undefined,
+      signal,
+    );
+    return row ? integerOrNull(row.eligible_rows) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Zero-fetch canary for DEX promotion & execution-adapter yield across
+ * consecutive hourly generations, naming the dominant exclusion reason.
+ */
+export async function checkPricingDexPromotionYield(
+  db: D1Database,
+  observedAt: number,
+  _context: CanaryCheckContext,
+  signal?: AbortSignal,
+): Promise<CanaryCheckOutcome> {
+  try {
+    const measurement = await loadStablecoinsMeasurementRows(db, observedAt, signal);
+    if (!measurement.ok) return measurement.finding;
+    const latestRow = measurement.rows[0];
+    if (!latestRow) return failedResult("sync-stablecoins-run-unavailable");
+    const staleReason = staleRunReason(latestRow, observedAt);
+    if (staleReason) return failedResult(staleReason, runTimeMetadata(latestRow, observedAt));
+
+    const currentDex = parseDexYield(parseObjectMetadata(latestRow.metadata));
+    if (!currentDex) {
+      return failedResult("pricing-dex-yield-unreported", runTimeMetadata(latestRow, observedAt));
+    }
+
+    let priorHourlyRow: StablecoinsRunRow | undefined =
+      measurement.rows[1] && latestRow.started_at - measurement.rows[1].started_at >= HOURLY_GENERATION_MIN_GAP_SEC
+        ? measurement.rows[1]
+        : undefined;
+    if (!priorHourlyRow) {
+      try {
+        const wider = await loadPublishedStablecoinsRuns(db, observedAt, 10, signal, HOURLY_RUN_LOOKBACK_SEC);
+        priorHourlyRow = wider.find((row) => latestRow.started_at - row.started_at >= HOURLY_GENERATION_MIN_GAP_SEC);
+      } catch {
+        // Fall through to immediate predecessor when wider query is unavailable.
+      }
+      priorHourlyRow ??= measurement.rows[1];
+    }
+    const priorDex = priorHourlyRow ? parseDexYield(parseObjectMetadata(priorHourlyRow.metadata)) : null;
+
+    const [eligibleDexRows, storedState] = await Promise.all([
+      loadEligibleDexProtocolRowCount(db, observedAt, signal),
+      readCanaryWatermarkJson(db, PRICING_DEX_PROMOTION_STATE_KEY, signal),
+    ]);
+
+    const dominant = dominantExclusionReason(currentDex.exclusionReasons);
+    const currentTotal = totalDexPromotionsAndChecks(currentDex);
+    const priorTotal = priorDex ? totalDexPromotionsAndChecks(priorDex) : null;
+
+    if (eligibleDexRows === 0) {
+      return okResult({
+        ...runTimeMetadata(latestRow, observedAt),
+        eligibleDexRows: 0,
+        currentTotal,
+        dominantExclusionReason: dominant,
+      });
+    }
+
+    const priorTotalEntry = parseWatermarkMap({ total: storedState?.total }).total;
+    const priorAdapters = parseWatermarkMap(storedState?.adapters);
+    const nextAdapters: Record<string, WatermarkEntry> = { ...priorAdapters };
+
+    const totalBaseline = priorTotalEntry?.baseline ?? Math.max(currentTotal, priorTotal ?? currentTotal);
+    const totalCollapsedNow =
+      (totalBaseline >= 5 && currentTotal < totalBaseline * 0.5) ||
+      (eligibleDexRows != null && eligibleDexRows > 0 && currentTotal === 0);
+    const totalCollapsedPrev =
+      priorTotal != null &&
+      ((totalBaseline >= 5 && priorTotal < totalBaseline * 0.5) ||
+        (eligibleDexRows != null && eligibleDexRows > 0 && priorTotal === 0));
+    const totalActive = priorTotalEntry?.active === true ? totalCollapsedNow : totalCollapsedNow && totalCollapsedPrev;
+    const nextTotalEntry: WatermarkEntry = totalActive
+      ? { baseline: totalBaseline, active: true }
+      : { baseline: Math.max(totalBaseline, currentTotal), active: false };
+
+    const issues: string[] = [];
+    if (totalActive) {
+      issues.push(
+        `promoted DEX lanes + priceChecks collapsed (${currentTotal} vs baseline ${totalBaseline})`,
+      );
+    }
+
+    const adapterYields: Record<string, number> = {};
+    for (const adapter of ACTIVE_EXECUTION_ADAPTERS) {
+      const curCount = adapterDexCount(currentDex, adapter);
+      const prevCount = priorDex ? adapterDexCount(priorDex, adapter) : null;
+      adapterYields[adapter] = curCount;
+      const storedAdapter = priorAdapters[adapter];
+      const adapterBaseline = storedAdapter?.baseline ?? Math.max(curCount, prevCount ?? curCount);
+      const adapterExpected = adapterBaseline > 0 || (eligibleDexRows != null && eligibleDexRows > 0);
+      const adapterActive =
+        adapterExpected &&
+        curCount === 0 &&
+        (storedAdapter?.active === true || prevCount === 0);
+      if (adapterActive) {
+        nextAdapters[adapter] = { baseline: adapterBaseline, active: true };
+        issues.push(`${adapter} resolved 0 across 2 consecutive hourly generations`);
+      } else {
+        nextAdapters[adapter] = { baseline: Math.max(adapterBaseline, curCount), active: false };
+      }
+    }
+
+    const prevStateShape = JSON.stringify({ total: priorTotalEntry ?? null, adapters: priorAdapters });
+    const nextStateShape = JSON.stringify({ total: nextTotalEntry, adapters: nextAdapters });
+    if (nextStateShape !== prevStateShape) {
+      await writeCanaryWatermarkJson(
+        db,
+        PRICING_DEX_PROMOTION_STATE_KEY,
+        { version: 1, checkedAt: observedAt, total: nextTotalEntry, adapters: nextAdapters },
+        signal,
+      );
+    }
+
+    const finding = {
+      ...runTimeMetadata(latestRow, observedAt),
+      eligibleDexRows,
+      currentTotal,
+      priorTotal,
+      totalBaseline,
+      adapterYields,
+      dominantExclusionReason: dominant,
+      exclusionReasons: currentDex.exclusionReasons,
+      priorHourlyRunStartedAt: priorHourlyRow?.started_at ?? null,
+    };
+
+    if (issues.length > 0) {
+      return degradedResult(`${issues.join("; ")} (dominant exclusion: ${dominant})`, finding);
+    }
+    return okResult(finding);
+  } catch (error) {
+    return unavailableResult(error);
+  }
+}
+
+interface ParsedNonNavSourceDepth {
+  ge3: number;
+  ge2: number;
+  exact1: number;
+  missing: number;
+  agreeingFamiliesGe2: number;
+}
+
+function parseNonNavSourceDepth(metadata: Record<string, unknown> | undefined): ParsedNonNavSourceDepth | null {
+  const depth = asRecord(metadata?.nonNavSourceDepth);
+  if (!depth) return null;
+  const ge3 = integerOrNull(depth.ge3);
+  const ge2 = integerOrNull(depth.ge2);
+  const exact1 = integerOrNull(depth.exact1);
+  const missing = integerOrNull(depth.missing);
+  const agreeingFamiliesGe2 = integerOrNull(depth.agreeingFamiliesGe2);
+  if (ge3 == null || ge2 == null || exact1 == null || missing == null || agreeingFamiliesGe2 == null) {
+    return null;
+  }
+  return { ge3, ge2, exact1, missing, agreeingFamiliesGe2 };
+}
+
+const DEPTH_REGRESSION_SERIES = [
+  { key: "ge2", label: "≥2 observed", minDropPct: 0.15, minDropCoins: 5 },
+  { key: "agreeingFamiliesGe2", label: "≥2 families agree", minDropPct: 0.15, minDropCoins: 5 },
+  { key: "ge3", label: "≥3 observed", minDropPct: 0.15, minDropCoins: 3 },
+] as const;
+
+type DepthRegime = "weekday" | "weekend";
+
+function sourceDepthRegime(atSec: number): DepthRegime {
+  return isMentoMarketClosed(atSec) ? "weekend" : "weekday";
+}
+
+/**
+ * Zero-fetch regression canary for non-NAV source depth against a persisted
+ * weekday/weekend-aware pre-event watermark so permanent step-drops never fade
+ * after one 15-minute cycle and Saturday Mento closures never false-alarm.
+ */
+export async function checkPricingSourceDepthRegression(
+  db: D1Database,
+  observedAt: number,
+  _context: CanaryCheckContext,
+  signal?: AbortSignal,
+): Promise<CanaryCheckOutcome> {
+  try {
+    const measurement = await loadStablecoinsMeasurementRows(db, observedAt, signal);
+    if (!measurement.ok) return measurement.finding;
+    const [latestRow, previousRow] = measurement.rows;
+    if (!latestRow) return failedResult("sync-stablecoins-run-unavailable");
+    const staleReason = staleRunReason(latestRow, observedAt);
+    if (staleReason) return failedResult(staleReason, runTimeMetadata(latestRow, observedAt));
+
+    const currentDepth = parseNonNavSourceDepth(parseObjectMetadata(latestRow.metadata));
+    if (!currentDepth) {
+      return failedResult("pricing-source-depth-unreported", runTimeMetadata(latestRow, observedAt));
+    }
+
+    const regime = sourceDepthRegime(latestRow.started_at);
+    const sameRegimePrevious =
+      previousRow && sourceDepthRegime(previousRow.started_at) === regime
+        ? parseNonNavSourceDepth(parseObjectMetadata(previousRow.metadata))
+        : null;
+
+    const storedState = await readCanaryWatermarkJson(db, PRICING_SOURCE_DEPTH_STATE_KEY, signal);
+    const storedRegimes = asRecord(storedState?.regimes) ?? {};
+    const priorRegimeMap = parseWatermarkMap(storedRegimes[regime]);
+    const nextRegimeMap: Record<string, WatermarkEntry> = { ...priorRegimeMap };
+
+    const issues: string[] = [];
+    const baselines: Record<string, number> = {};
+
+    for (const series of DEPTH_REGRESSION_SERIES) {
+      const curVal = currentDepth[series.key];
+      const prevVal = sameRegimePrevious ? sameRegimePrevious[series.key] : null;
+      const stored = priorRegimeMap[series.key];
+      const baseline = stored?.baseline ?? Math.max(curVal, prevVal ?? curVal);
+      baselines[series.key] = baseline;
+
+      const breached = (value: number) =>
+        baseline > 0 &&
+        baseline - value >= series.minDropCoins &&
+        (baseline - value) / baseline >= series.minDropPct;
+
+      const confirmedDrop = prevVal != null && breached(curVal) && breached(prevVal);
+      const active = stored?.active === true ? breached(curVal) : confirmedDrop;
+
+      if (active) {
+        nextRegimeMap[series.key] = { baseline, active: true };
+        const dropCoins = baseline - curVal;
+        const dropPct = ((dropCoins / baseline) * 100).toFixed(1);
+        issues.push(`${series.label} dropped ${baseline} -> ${curVal} (-${dropCoins}, -${dropPct}%) [${regime}]`);
+      } else {
+        nextRegimeMap[series.key] = { baseline: Math.max(baseline, curVal), active: false };
+      }
+    }
+
+    if (JSON.stringify(nextRegimeMap) !== JSON.stringify(priorRegimeMap)) {
+      await writeCanaryWatermarkJson(
+        db,
+        PRICING_SOURCE_DEPTH_STATE_KEY,
+        {
+          version: 1,
+          checkedAt: observedAt,
+          regimes: {
+            ...storedRegimes,
+            [regime]: nextRegimeMap,
+          },
+        },
+        signal,
+      );
+    }
+
+    const finding = {
+      ...runTimeMetadata(latestRow, observedAt),
+      regime,
+      current: currentDepth,
+      baselines,
+      sameRegimeBaselineAvailable: sameRegimePrevious != null,
+    };
+
+    if (issues.length > 0) {
+      return degradedResult(issues.join("; "), finding);
+    }
+    return okResult(finding);
+  } catch (error) {
+    return unavailableResult(error);
+  }
+}
+
 export const PRICING_CANARY_CHECKS: readonly CanaryCheckDefinition[] = [
   {
     checkId: "stablecoins-active-price-coverage",
@@ -338,5 +960,23 @@ export const PRICING_CANARY_CHECKS: readonly CanaryCheckDefinition[] = [
     label: "Depeg observation coverage",
     description: "The latest sync-stablecoins run reports a depeg observation census whose unacknowledged unavailable cohort did not grow against the previous generation.",
     run: checkDepegObservationCoverage,
+  },
+  {
+    checkId: "pricing-provider-zero-yield",
+    label: "Pricing provider yield",
+    description: "Enabled core pricing providers resolve quotes and maintain configured pair coverage across published generations.",
+    run: checkPricingProviderZeroYield,
+  },
+  {
+    checkId: "pricing-dex-promotion-yield",
+    label: "DEX promotion & check yield",
+    description: "Promoted DEX lanes and active execution-check adapters stay populated across consecutive hourly generations when eligible DEX pools exist.",
+    run: checkPricingDexPromotionYield,
+  },
+  {
+    checkId: "pricing-source-depth-regression",
+    label: "Non-NAV price source depth",
+    description: "Non-NAV source depth and family agreement stay within regression budgets relative to the persisted weekday/weekend pre-event watermark.",
+    run: checkPricingSourceDepthRegression,
   },
 ] as const;

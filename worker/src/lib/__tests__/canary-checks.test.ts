@@ -7,7 +7,7 @@ import * as activeSafetyScoreSource from "../safety-score-active-source";
 import { loadCanaryStatus, normalizeWorkerCanaryMode, runAndPersistCanaryChecks, runCanaryChecks } from "../canary-checks";
 import { buildDewsStablecoinIdsDigest, writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import { checkTapeClassLiveness } from "../canary-checks-tape";
-import { PRICING_CANARY_CHECKS } from "../canary-checks-pricing";
+import { PRICING_CANARY_CHECKS, PRICING_DEX_PROMOTION_STATE_KEY, PRICING_SOURCE_DEPTH_STATE_KEY, checkPricingProviderZeroYield } from "../canary-checks-pricing";
 import { HISTORY_CANARY_CHECKS } from "../canary-checks-history";
 import { DEPEG_NO_PARITY_QUOTE_REVIEWS } from "../canary-checks-depeg";
 import { tapeProjectorCursorKey } from "../tape-event-store";
@@ -50,6 +50,7 @@ const EXPECTED_CANARY_CHECK_IDS = [
   "depeg-open-coverage", "depeg-dex-suppression-divergence", "ddr-eligible-unsealed",
   "mint-burn-publication-coverage", "blacklist-roster-coverage", "tape-class-liveness",
   "public-dataset-snapshot-completeness", "stablecoins-active-price-coverage", "depeg-observation-coverage",
+  "pricing-provider-zero-yield", "pricing-dex-promotion-yield", "pricing-source-depth-regression",
   "history-daily-continuity", "dex-history-systemic-spike", "dex-history-current-parity",
   "dews-history-publication-parity", "yield-history-publication-parity",
 ];
@@ -59,11 +60,19 @@ const depegCensusRuns = () => [
   { started_at: NOW - 60, census_json: JSON.stringify(HEALTHY_CENSUS), pipeline_succeeded: 1, unavailable_reason: null },
   { started_at: NOW - 960, census_json: JSON.stringify({ ...HEALTHY_CENSUS, observedCount: 100, unavailableCount: 0, reasonCounts: {} }), pipeline_succeeded: 1, unavailable_reason: null },
 ];
-function stablecoinsRunRows(o: { pricedActiveCount?: number; missingPriceCount?: number; unavailableCount?: number; unavailableAssets?: { id: string; reason: string; reviewedNominalReference: boolean }[]; reasonCounts?: Record<string, number>; includeCoverage?: boolean; includeCensus?: boolean; startedAt?: number } = {}) {
+const py = (configured: number, resolved: number, extra: Record<string, unknown> = {}) => ({ configured, attempted: configured, resolved, status: "ok", ...extra });
+const YIELD_OK = {
+  providers: { binance: py(2, 2), kraken: py(30, 28), coinbase: py(8, 7), bitstamp: py(2, 2), "curve-onchain": py(12, 10), "dexscreener-exact": py(0, 0, { status: "not-run" }) },
+  dex: { promotedAggregate: 10, promotedByProtocol: { "aerodrome-dex": 2, "uniswap-v3-dex": 8, "uniswap-v4-dex": 3, "pancakeswap-dex": 4 }, priceChecksByProtocol: { "aerodrome-dex": 1, "uniswap-v3-dex": 2, "uniswap-v4-dex": 1, "pancakeswap-dex": 1 }, exclusionReasons: {} },
+};
+const DEPTH_OK = { ge3: 40, ge2: 120, exact1: 80, missing: 5, agreeingFamiliesGe2: 100 };
+
+function stablecoinsRunRows(o: { pricedActiveCount?: number; missingPriceCount?: number; unavailableCount?: number; unavailableAssets?: { id: string; reason: string; reviewedNominalReference: boolean }[]; reasonCounts?: Record<string, number>; includeCoverage?: boolean; includeCensus?: boolean; startedAt?: number; sizeGuardEvidenceDropped?: boolean; pricingYield?: unknown; nonNavSourceDepth?: unknown } = {}) {
   const n = ACTIVE_IDS.size, miss = o.missingPriceCount ?? 0, unavail = o.unavailableCount ?? 0;
   return [{ started_at: o.startedAt ?? NOW - 60, status: "ok", metadata: JSON.stringify({
-    cacheWriteMode: "published",
+    cacheWriteMode: "published", ...(o.sizeGuardEvidenceDropped ? { sizeGuardEvidenceDropped: true } : {}),
     ...(o.includeCoverage === false ? {} : { activePriceCoverage: { complete: miss === 0, expectedActiveCount: n, pricedActiveCount: o.pricedActiveCount ?? n, missingPriceCount: miss, nominalReferenceCount: 0 } }),
+    pricingYield: o.pricingYield ?? YIELD_OK, nonNavSourceDepth: o.nonNavSourceDepth ?? DEPTH_OK,
     ...(o.includeCensus === false ? {} : { quality: { depegObservation: { ...HEALTHY_CENSUS, eligibleCount: n, observedCount: n - unavail, unavailableCount: unavail, unavailableAssets: o.unavailableAssets, unavailableIdsTruncated: false, reasonCounts: o.reasonCounts ?? {} } } }),
   }) }];
 }
@@ -228,7 +237,7 @@ describe("worker data invariant canaries", () => {
   it("returns ok for healthy structural data", async () => {
     useCanaryClock();
     const s = await runNow();
-    expect(s).toMatchObject({ mode: "status", totalChecks: 26, okCount: 26, degradedCount: 0, errorCount: 0, skippedCount: 0, worstStatus: "ok", worstSeverity: "info" });
+    expect(s).toMatchObject({ mode: "status", totalChecks: 29, okCount: 29, degradedCount: 0, errorCount: 0, skippedCount: 0, worstStatus: "ok", worstSeverity: "info" });
     expect(findCheck(s, "tape-class-liveness")).toMatchObject({ status: "ok", metadata: { classes: TAPE_CLASSES.map((eventClass) => ({ eventClass, lagSec: 60, waitingSec: 60 })) } });
     expect(findCheck(s, "safety-score-v9-publication")?.metadata).toMatchObject({ safetyScoreIdentity: { model: "v9" } });
   });
@@ -643,7 +652,7 @@ describe("worker data invariant canaries", () => {
 
   it("reports missing mandatory tables as canary errors without aborting sibling checks", async () => {
     useCanaryClock();
-    expect(await runNow(healthyD1({ fixture: "missing-tables" }))).toMatchObject({ errorCount: 17, skippedCount: 0, degradedCount: 1, okCount: 8, worstStatus: "error" });
+    expect(await runNow(healthyD1({ fixture: "missing-tables" }))).toMatchObject({ errorCount: 20, skippedCount: 0, degradedCount: 1, okCount: 8, worstStatus: "error" });
   });
 });
 
@@ -738,6 +747,27 @@ describe("pricing canaries", () => {
     expect(held).toMatchObject({ status: "degraded", severity: "warning" });
     expect(held?.error).toContain("depeg-open-event-limit-reached");
     expect(await runPricingCheck(DEPEG_ID, stablecoinsRunRows({ includeCensus: false }))).toMatchObject({ status: "error", executionStatus: "failed", executionFailureReason: "depeg-observation-unreported" });
+  });
+
+  it("enforces terminal compaction and provider/DEX/depth regression canaries", async () => {
+    expect(await runPricingCheck(PRICE_ID, stablecoinsRunRows({ sizeGuardEvidenceDropped: true }))).toMatchObject({ executionFailureReason: "active-price-coverage-evidence-dropped" });
+    const badY = { ...YIELD_OK, providers: { ...YIELD_OK.providers, binance: py(2, 0, { attempted: 0, blocked: true, consecutiveBlocked: 8, blockedAgeSec: 7200, status: "blocked" }), kraken: py(30, 10, { status: "degraded" }) } };
+    const two = (o: Parameters<typeof stablecoinsRunRows>[0], a = NOW - 60, b = NOW - 960) => [a, b].flatMap((startedAt) => stablecoinsRunRows({ ...o, startedAt }));
+    const twoBad = two({ pricingYield: badY });
+    expect(await runPricingCheck("pricing-provider-zero-yield", twoBad)).toMatchObject({ status: "degraded", error: expect.stringMatching(/binance blocked.*kraken resolved 10\/30/) });
+    const rev = (provider: "binance" | "kraken") => ({ provider, owner: "ops", reason: "ok", sources: ["https://x.test"], reviewedAt: NOW - 3600, expiresAt: NOW + 3600 });
+    expect(await checkPricingProviderZeroYield(pricingDb(twoBad), NOW, {}, undefined, [rev("binance"), rev("kraken")])).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance", "kraken"] } });
+    const badD = { ...YIELD_OK, dex: { promotedAggregate: 0, promotedByProtocol: { "aerodrome-dex": 0 }, priceChecksByProtocol: { "aerodrome-dex": 0, "uniswap-v3-dex": 2, "uniswap-v4-dex": 1, "pancakeswap-dex": 1 }, exclusionReasons: { outside_co_leg_budget: 12 } } };
+    expect(findCheck(await runCanaryChecks(mockD1([
+      { match: "canary-stablecoins-pricing-runs", matchBinds: [2], rows: two({ pricingYield: badD }, NOW - 60, NOW - 3700) },
+      matchFirst("canary-dex-eligible-protocols", { eligible_rows: 15 }),
+      matchCacheLookup([cacheRow(PRICING_DEX_PROMOTION_STATE_KEY, { version: 1, total: { baseline: 32, active: false }, adapters: { "aerodrome-dex": { baseline: 3, active: false } } })]),
+    ]), { observedAt: NOW, mode: "status" }), "pricing-dex-promotion-yield")).toMatchObject({ status: "degraded", error: expect.stringMatching(/aerodrome-dex resolved 0.*outside_co_leg_budget\(12\)/) });
+    const wd = Date.UTC(2026, 10, 18, 12) / 1000, sat = Date.UTC(2026, 10, 21, 12) / 1000, drop = { ge3: 30, ge2: 95, exact1: 105, missing: 5, agreeingFamiliesGe2: 80 };
+    const wm = { version: 1, regimes: { weekday: { ge2: { baseline: 120, active: false }, agreeingFamiliesGe2: { baseline: 100, active: false }, ge3: { baseline: 40, active: false } } } };
+    const depth = (at: number) => runCanaryChecks(mockD1([{ match: "canary-stablecoins-pricing-runs", matchBinds: [2], rows: two({ nonNavSourceDepth: drop }, at - 60, at - 960) }, matchCacheLookup([cacheRow(PRICING_SOURCE_DEPTH_STATE_KEY, wm)])]), { observedAt: at, mode: "status" });
+    expect(findCheck(await depth(wd), "pricing-source-depth-regression")).toMatchObject({ status: "degraded", metadata: { regime: "weekday" } });
+    expect(findCheck(await depth(sat), "pricing-source-depth-regression")).toMatchObject({ status: "ok", metadata: { regime: "weekend" } });
   });
 });
 

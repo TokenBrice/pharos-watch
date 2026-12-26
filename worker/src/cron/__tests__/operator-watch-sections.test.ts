@@ -524,6 +524,19 @@ describe("pricing operator conditions", () => {
     ]));
     expect(pricingOperatorRuleIds(conditions)).toEqual([]);
   });
+
+  it("watches GOLD/SILVER, skips zero-coin FX, flags 2-cycle tier-1 circuits, and scans reviews", async () => {
+    const wd = Date.UTC(2026, 10, 18, 14) / 1000;
+    const conds = await buildPricingOperatorConditions(mockD1([
+      { match: "FROM cache WHERE key IN", rows: [{ key: "circuit:kraken-prices", value: JSON.stringify({ state: "open", consecutiveFailures: 4, lastFailureAt: wd - 60, lastSuccessAt: null, openedAt: wd - 1900 }), updated_at: wd - 60 }] },
+      { match: "FROM cache AS coverage", rows: [] },
+    ]), { caches: {}, nowSec: wd });
+    const ids = conds.map((c) => c.id);
+    expect(ids).toEqual(expect.arrayContaining(["reference-admission-outage:GOLD", "reference-admission-outage:SILVER"]));
+    expect(ids).not.toContain("reference-admission-outage:CZK");
+    expect(pricingOperatorRuleIds(conds)).toContain("tier1-pricing-circuit-open");
+    expect(pricingOperatorRuleIds(await buildPricingOperatorConditions(pricingDb(), { caches: {}, nowSec: Date.UTC(2027, 0, 7, 12) / 1000 }))).toContain("pricing-review-expiry");
+  });
 });
 
 const firstMeasured = async (db: D1Database) => (await loadMeasuredExecutionChainWatch(db)).conditions[0];

@@ -237,4 +237,12 @@ describe("audit-dex-pricing-source-gaps", () => {
       expect(audit.warnings).toEqual([]);
     },
   );
+
+  it("preserves missing consensusSources as unavailable depth", () => {
+    const p = dexPriceRow({ source_total_tvl: 6e6 }), noSrc = { consensusSources: undefined, agreeSources: undefined };
+    expect(buildDexPricingSourceGapAudit({ stablecoins: [stablecoinRow(noSrc)], dexPrices: [p] }).providerTargetingGaps).toEqual([]);
+    const u = buildDexPricingSourceGapAudit({ stablecoins: [stablecoinRow({ price: null, ...noSrc })], dexPrices: [p] });
+    expect(u.providerTargetingGaps).toMatchObject([{ sourceDepth: null }]);
+    expect(renderDexPricingSourceGapMarkdown(u)).toContain("N/A (depth unavailable)");
+  });
 });
