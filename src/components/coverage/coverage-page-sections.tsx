@@ -704,8 +704,8 @@ export function CoverageMatrixCard(model: CoverageMatrixCardProps) {
           </div>
 
           <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-            <span className="pharos-label w-16 shrink-0">Missing</span>
-            <div role="group" aria-label="Filter by missing features" className="flex flex-wrap items-center gap-1.5">
+            <span className="pharos-label w-16 shrink-0">Gaps</span>
+            <div role="group" aria-label="Filter by coverage gaps" className="flex flex-wrap items-center gap-1.5">
               {gapGroup.map((option) => (
                 <button
                   key={option.key}

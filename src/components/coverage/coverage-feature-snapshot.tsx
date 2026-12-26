@@ -42,11 +42,6 @@ function resolveBarSegmentLabel(
   return null;
 }
 const BAR_LABELS: Partial<Record<string, string>> = {
-  "sources-5-plus": "5+",
-  "sources-3-4": "3–4",
-  "sources-2": "2",
-  "sources-1": "1",
-  "sources-0": "0",
   "price-only": "price",
   "data-unavailable": "n/a",
   rated: "rated",
@@ -178,10 +173,9 @@ export function CoverageFeatureSnapshotRow({
       // Price always has a disclosure, so adapt its labels to the actual slice width.
       const barText = isPrice ? (
         <>
-          <span className={item.key === "missing" ? "hidden @min-[5.5rem]:inline" : "hidden @min-[3.75rem]:inline"}>
+          <span className="hidden @min-[4.25rem]:block @min-[6.5rem]:inline">
             {visibleLabel}
-            {item.key.startsWith("sources-") ? <span className="hidden @min-[5.5rem]:inline"> src</span> : null}
-            {" · "}
+            <span className="hidden @min-[6.5rem]:inline"> · </span>
           </span>
           {item.count}
         </>
@@ -281,7 +275,7 @@ export function CoverageFeatureSnapshotRow({
                 <span
                   className={cn(
                     "whitespace-nowrap text-3xs font-semibold leading-none pharos-numeric",
-                    isPrice && "hidden @min-[1.75rem]:inline",
+                    isPrice && "hidden text-center leading-tight @min-[1.75rem]:inline-block",
                     segment.textClass,
                   )}
                 >
