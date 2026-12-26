@@ -32,7 +32,7 @@ export interface PegTaxonomyPage {
   topCoins: StablecoinClientMeta[];
   riskSummary: string;
   filterTag: ReturnType<typeof pegCurrencyToFilterTag>;
-  /** Active coins, or only upcoming projects for the directory badge and pre-launch FAQ. */
+  /** Active coins, or only future launches for the directory badge. */
   coins: StablecoinClientMeta[];
   /** Active tokenized funds on this peg: listed beside the hub, never cohort members, counts or table rows. */
   trackedFunds: StablecoinClientMeta[];
@@ -201,6 +201,31 @@ export const PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = ACTIVE_PEGS.map((p
   };
 });
 
+export function partitionPegLaunches(coins: readonly StablecoinClientMeta[]) {
+  return {
+    launched: coins.filter(isLaunchedAwaitingData),
+    announced: coins.filter((coin) => !isLaunchedAwaitingData(coin)),
+  };
+}
+
+export function getPegLaunchFaq({ shortLabel, upcomingCoins, riskSummary }: PegTaxonomyPage) {
+  const { launched, announced } = partitionPegLaunches(upcomingCoins);
+  return [
+    ...(launched.length ? [{
+      question: `Which ${shortLabel} stablecoins have launched but still await tracking?`,
+      answer: `${formatProseList(launched.map((coin) => coin.symbol))} ${launched.length === 1 ? "has" : "have"} launched. Pharos is waiting for reliable price and supply data.`,
+    }] : []),
+    ...(announced.length ? [{
+      question: `Which ${shortLabel} stablecoins does Pharos track before launch?`,
+      answer: `Pharos follows ${announced.length} announced project${announced.length === 1 ? "" : "s"} (${formatProseList(announced.map((coin) => coin.symbol))}). Each profile records the issuer, the stated peg and the reported launch phase.`,
+    }, {
+      question: `What do target launch dates mean for ${shortLabel} stablecoins?`,
+      answer: "Target dates reflect issuer schedules. Dates can change, and restricted access and testing may precede a public release.",
+    }] : []),
+    { question: `When will the ${shortLabel} hub show market data?`, answer: riskSummary },
+  ];
+}
+
 /**
  * Hubs for pegs whose tracked coins are all pre-launch (owner decision D3).
  * Copy names launches only: there is no live table, price or risk grade yet.
@@ -208,8 +233,7 @@ export const PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = ACTIVE_PEGS.map((p
 export const PRE_LAUNCH_PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = PRE_LAUNCH_HUB_PEGS.map((peg) => {
   const slug = PEG_HUB_SLUGS[peg];
   const upcomingCoins = getUpcomingPegCoins(peg);
-  const coins = upcomingCoins.filter((coin) => !isLaunchedAwaitingData(coin));
-  const launched = upcomingCoins.filter(isLaunchedAwaitingData);
+  const { launched, announced: coins } = partitionPegLaunches(upcomingCoins);
   const shortLabel = PEG_LABELS_SHORT[peg];
   const primaryCoins = coins.filter((coin) => !coin.variantOf);
   const topCoins = (primaryCoins.length > 0 ? primaryCoins : coins).slice(0, 4);
@@ -224,8 +248,10 @@ export const PRE_LAUNCH_PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = PRE_LAU
     href: `/stablecoins/${slug}/`,
     title: buildPreLaunchPegTaxonomyTitle(peg, shortLabel, count, launched.length),
     shortLabel,
-    description: `${status}Pharos lists ${count} upcoming ${shortLabel} stablecoin${count === 1 ? "" : "s"}${count ? ` (${formatCoinSymbolList(topCoins)})` : ""}. Follow target dates and issuer milestones.`,
-    intro: PEG_INTRO[peg] ?? `Stablecoins announced against ${PEG_LABELS[peg]}.`,
+    description: count
+      ? `${status}Pharos lists ${count} upcoming ${shortLabel} stablecoin${count === 1 ? "" : "s"} (${formatCoinSymbolList(topCoins)}). Follow target dates and issuer milestones.`
+      : `${status}Explore the issuers, launch dates and milestones for these ${shortLabel} stablecoins.`,
+    intro: PEG_MARKET_CONTEXT[peg] ?? PEG_INTRO[peg] ?? `These stablecoins target ${PEG_LABELS[peg]}.`,
     topCoins,
     riskSummary: `An issuer can launch before Pharos has reliable price and supply data. The ${shortLabel} market table opens when a project qualifies for live tracking.`,
     filterTag: pegCurrencyToFilterTag(peg),

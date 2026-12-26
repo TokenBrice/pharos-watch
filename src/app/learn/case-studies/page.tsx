@@ -15,7 +15,7 @@ import { buildPageMetadata } from "@/lib/page-metadata";
 import { cn } from "@/lib/utils";
 import { SectionHeading, SectionKicker } from "../_shared/section-primitives";
 import { LearnHero } from "../_shared/learn-hero";
-import { CASE_STUDY_LIST, CASE_STUDY_OUTCOME_COUNTS } from "@/lib/case-studies";
+import { CASE_STUDY_HUB, CASE_STUDY_LIST, CASE_STUDY_OUTCOME_COUNTS } from "@/lib/case-studies";
 import terraUst2022 from "@/lib/case-studies/terra-ust-2022.json";
 import ironTitan2021 from "@/lib/case-studies/iron-titan-2021.json";
 import feiProtocol from "@/lib/case-studies/fei-protocol.json";
@@ -56,8 +56,8 @@ const priorityStudiesMeta: readonly PriorityCaseStudySummary[] = priorityCaseStu
 }));
 
 export const metadata: Metadata = buildPageMetadata({
-  title: `Stablecoin Collapse Post-Mortems: ${CASE_STUDY_LIST.length} Case Studies`,
-  description: `${CASE_STUDY_LIST.length} historical stablecoin post-mortems and failure case studies, from Terra to USDC at SVB: what broke and how each played out (${CASE_STUDY_OUTCOME_COUNTS.died} died, ${CASE_STUDY_OUTCOME_COUNTS.wounded} wounded, ${CASE_STUDY_OUTCOME_COUNTS.survived} survived).`,
+  title: CASE_STUDY_HUB.title,
+  description: CASE_STUDY_HUB.description,
   canonical: "/learn/case-studies/",
 });
 
@@ -165,7 +165,7 @@ export default function CaseStudiesHub() {
       ]}
       backLink={{ href: "/learn/", label: "Learn Hub" }}
       eyebrow="Historical post-mortems"
-      title="Stablecoin Collapse Post-Mortems & Case Studies"
+      title={CASE_STUDY_HUB.heading}
       subtitle="Historical post-mortems and practitioner retrospectives of the depegs and collapses that reshaped the stablecoin market: what happened, why the design produced it, and what each one left behind. Built on Pharos data."
       titleClassName="max-w-[24ch]"
     >

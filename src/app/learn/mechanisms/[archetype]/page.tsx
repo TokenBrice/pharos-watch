@@ -5,7 +5,7 @@ import {
   getMechanismExplainerPath,
 } from "@shared/lib/classification";
 import { JsonLdScript } from "@/components/json-ld-script";
-import { PHAROS_PERSON_TOKENBRICE_NODE, safeJsonLd } from "@/lib/json-ld";
+import { safeJsonLd } from "@/lib/json-ld";
 import { buildArchetypeArticleJsonLd, buildPageMetadata } from "@/lib/page-metadata";
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { MECHANISM_EXPLAINER_TITLES } from "@/lib/mechanism-explainer-registry";
@@ -46,12 +46,6 @@ function renderArchetypeExplainer(slug: MechanismArchetype) {
   const content = ARCHETYPE_CONTENT[slug];
   const label = getMechanismArchetypeLabel(slug);
   const explainerPath = getMechanismExplainerPath(slug);
-  const article = {
-    ...buildArchetypeArticleJsonLd(slug),
-    editor: { "@id": PHAROS_PERSON_TOKENBRICE_NODE["@id"] },
-    dateModified: content.lastChecked,
-    citation: content.sources.map(({ label, href }) => ({ "@type": "CreativeWork", name: label, url: href })),
-  };
 
   return (
     <LearnPageShell
@@ -73,7 +67,7 @@ function renderArchetypeExplainer(slug: MechanismArchetype) {
       }
       leadParagraphs={content.lead.map(stripEngineVersionPrefixes)}
     >
-      <JsonLdScript json={safeJsonLd(article)} />
+      <JsonLdScript json={safeJsonLd(buildArchetypeArticleJsonLd(slug))} />
       <ArchetypeExplainerBody content={content} />
     </LearnPageShell>
   );

@@ -1588,7 +1588,7 @@ function resolveRedemptionEligibility(config: RedemptionBackstopConfig, today: s
       .map((source) => ({ label: sourceLabelFromUrl(source.url), href: source.url }));
     return sources.length ? { value: withReviewedDate(SUSPENDED_ROUTE_ELIGIBILITY, suspension.reviewedAt), sources } : null;
   }
-  const accessSources = docsSupporting(config.docs, "access");
+  const accessSources = mergeRowSources(docsSupporting(config.docs, "access"));
   if (accessSources.length === 0) return null;
   const physicalRoute = config.physicalToUsd;
   if (physicalRoute) {
@@ -1676,18 +1676,24 @@ function resolveRedemptionFeeBasis(
 ): ComparisonFact | null {
   const feeDescription = config.costModel.feeDescription?.trim();
   if (!feeDescription) return null;
-  const sources = mergeRowSources(
-    docsSupporting(config.docs, "fees"),
-    docsSupporting(config.v9RouteReviewTerms?.docs, "fees"),
-  );
+  const configSources = docsSupporting(config.docs, "fees");
+  const routeSources = docsSupporting(config.v9RouteReviewTerms?.docs, "fees");
+  const sources = mergeRowSources(configSources, routeSources);
   if (sources.length === 0) return null;
   const override = COMPACT_REDEMPTION_FEE_TERMS[coinId];
   if (override) {
     const reviewedAt = resolveFeeBasisReviewedAt(override, config, today);
     return reviewedAt ? { value: withReviewedDate(override.feeBasis, reviewedAt), sources } : null;
   }
-  if (!config.reviewedAt) return null;
-  return { value: withReviewedDate(feeDescription, config.reviewedAt), sources };
+  // Only a fee-scoped review can date this claim. An effective date or a
+  // contract read in the prose can rule out an older review, never supply one.
+  const reviewedAt = [
+    configSources.length ? config.reviewedAt : undefined,
+    routeSources.length ? config.v9RouteReviewTerms?.reviewedAt : undefined,
+  ].filter((date): date is string => Boolean(date)).sort().at(-1);
+  const citedDates = feeDescription.match(/\b(?:\d{4}-\d{2}-\d{2}|[A-Za-z]{3,9} \d{1,2},? \d{4}|\d{1,2} [A-Za-z]{3,9} \d{4})\b/g) ?? [];
+  const dated = reviewedAt && citedDates.every((date) => Date.parse(`${date} UTC`) <= Date.parse(reviewedAt));
+  return { value: dated ? withReviewedDate(feeDescription, reviewedAt) : feeDescription, sources };
 }
 
 interface ComparisonSideEvidence {

@@ -17,7 +17,7 @@ export function LearnEditorByline() {
 
 export function CaseStudyArticleMeta({ study }: { study: CaseStudy }) {
   const minutes = estimateCaseStudyReadingMinutes(study);
-  const modified = caseStudyDateModified(study);
+  const modified = new Date(caseStudyDateModified(study)).toISOString().slice(0, 10);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border/50 py-3">
       <p className="pharos-meta">
@@ -28,7 +28,7 @@ export function CaseStudyArticleMeta({ study }: { study: CaseStudy }) {
             {formatUtcDayLabel(new Date(study.datePublished))}
           </span>
         </time>
-        {modified.slice(0, 10) > study.datePublished.slice(0, 10) ? (
+        {modified > study.datePublished.slice(0, 10) ? (
           <> · Page updated <time dateTime={modified}>{formatUtcDayLabel(new Date(modified))}</time></>
         ) : null}
         {" · "}

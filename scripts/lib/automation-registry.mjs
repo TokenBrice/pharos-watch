@@ -233,7 +233,11 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     // Derives chain, peg-hub and taxonomy route lists directly from per-coin
     // source files plus pure static route constants (no generated inputs).
     dependsOn: [],
-    outputPaths: ["src/generated/sitemap-dates.json", "src/generated/sitemap-dates.json.d.ts"],
+    outputPaths: [
+      "src/generated/sitemap-dates.json",
+      "src/generated/sitemap-dates.json.d.ts",
+      "src/generated/case-study-content-dates.json",
+    ],
     phase: 0,
     requiresGitHistory: true,
     script: "scripts/maintenance/generate-sitemap-dates.ts",

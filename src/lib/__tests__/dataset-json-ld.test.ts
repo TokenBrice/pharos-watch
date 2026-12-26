@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import sitemapDates from "@/generated/sitemap-dates.json";
+import { ARCHETYPE_CONTENT } from "@/lib/mechanism-explainers";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
 import {
   buildDepegHistoryDescription,
@@ -202,22 +203,17 @@ describe("buildArchetypeArticleJsonLd", () => {
     for (const a of MECHANISM_ARCHETYPE_VALUES) {
       const n = buildArchetypeArticleJsonLd(a) as { image: string; about: { "@id": string }; datePublished: string; dateModified: string };
       expect([t.includes(n.about["@id"]), n.image]).toEqual([true, expect.stringMatching(/og\/v2/)]);
+      expect(n).toMatchObject({
+        editor: { "@id": `${SITE_ORIGIN}#person-tokenbrice` },
+        citation: ARCHETYPE_CONTENT[a].sources.map(({ label, href }) => ({ name: label, url: href })),
+      });
       const expectedModified = dates[getMechanismExplainerPath(a)] ?? n.datePublished;
+      expect(Date.parse(n.datePublished), a).toBeGreaterThanOrEqual(Date.parse(ARCHETYPE_FIRST_PUBLISHED_FLOOR[a] ?? CLUSTER_FIRST_PUBLISHED));
       expect(n.dateModified).toBe(Date.parse(expectedModified) >= Date.parse(n.datePublished) ? expectedModified : n.datePublished);
     }
     expect(JSON.stringify(article)).not.toContain('"@type":"Organization"');
   });
 
-  it.each(MECHANISM_ARCHETYPE_VALUES)(
-    "claims no publication date before the %s page existed",
-    (archetype) => {
-      const published = Date.parse(String(buildArchetypeArticleJsonLd(archetype).datePublished));
-      expect(Number.isNaN(published)).toBe(false);
-      expect(published).toBeGreaterThanOrEqual(
-        Date.parse(ARCHETYPE_FIRST_PUBLISHED_FLOOR[archetype] ?? CLUSTER_FIRST_PUBLISHED),
-      );
-    },
-  );
 });
 
 describe("buildFaqJsonLd", () => {

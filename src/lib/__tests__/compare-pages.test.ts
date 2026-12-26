@@ -272,8 +272,8 @@ describe("comparison evidence coverage", () => {
   });
 
   it("places at most five evidence rows immediately after Reserve signal", () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const page = getPage(slug);
+    for (const page of STATIC_COMPARISON_PAGES) {
+      const { slug } = page;
       const labels = buildComparisonAtAGlanceRows(page, NOW_SEC).map((row) => row.label);
       const signalIndex = labels.indexOf("Reserve signal");
       const chainsIndex = labels.indexOf("Tracked chains");
@@ -293,16 +293,6 @@ describe("comparison evidence coverage", () => {
 });
 
 describe("reviewed report evidence", () => {
-  it("renders the reviewed report period and scope for every pair", () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const page = getPage(slug), rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
-      for (const side of ["left", "right"] as const) {
-        const { period, scope } = expectedReportFacts(page[side]);
-        expect(REPORT_ROWS.map((label) => findRow(rows, label)?.[side] ?? "Not recorded"), slug).toEqual([period, scope]);
-      }
-    }
-  });
-
   it("keeps USDT partial and USDe unknown instead of promoting either", () => {
     expect(findRow(comparisonRows(USDT_USDC), "Assurance scope")?.left).toBe("Attestation; assets and liabilities; partial liability reconciliation");
     expect(findRow(comparisonRows("usde-ethena-vs-usds-sky"), "Assurance scope")?.left)
@@ -328,12 +318,6 @@ describe("reviewed report evidence", () => {
     ]);
     expect(usdeRow?.leftSources?.[1]?.label).toContain("September");
     expect(JSON.stringify(usdeRow)).not.toContain("Chaos Labs");
-  });
-
-  it("never leaks the long USDe provider note into a fact", () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      expect(JSON.stringify(comparisonRows(slug))).not.toContain("real-time dashboard and monthly custodian reporting");
-    }
   });
 });
 
@@ -395,12 +379,26 @@ describe("report evidence admission", () => {
 });
 
 describe("reviewed redemption evidence", () => {
-  it("preserves the original reviewed terms across the expanded pairs", () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const page = getPage(slug), rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
+  it("checks each pair’s report, redemption terms and fee chronology", () => {
+    for (const page of STATIC_COMPARISON_PAGES) {
+      const { slug } = page, rows = comparisonRows(slug);
+      expect(JSON.stringify(rows)).not.toContain("real-time dashboard and monthly custodian reporting");
       for (const side of ["left", "right"] as const) {
+        const values = (labels: readonly string[]) => labels.map((label) => findRow(rows, label)?.[side] ?? "Not recorded");
+        const { period, scope } = expectedReportFacts(page[side]);
+        expect(values(REPORT_ROWS), slug).toEqual([period, scope]);
+        const terms = values(REDEMPTION_ROWS);
+        const fee = terms[2];
+        const [claim, stamp] = fee.split(" (reviewed ");
+        if (page[side].symbol === "USD1") expect(stamp).toMatch(/^2026-12-23/);
+        if (page[side].symbol === "USD0") expect(claim).toContain("2026-10-03");
+        if (stamp) {
+          for (const date of claim.match(/\d{4}-\d\d-\d\d|[A-Z][a-z]+ \d+, \d{4}|\d+ [A-Z][a-z]+ \d{4}/g) ?? []) {
+            expect(Date.parse(date + " UTC"), fee).toBeLessThanOrEqual(Date.parse(stamp.slice(0, 10)));
+          }
+        }
         if (!(page[side].id in REDEMPTION_FACTS)) continue;
-        expect(REDEMPTION_ROWS.map((label) => findRow(rows, label)?.[side] ?? "Not recorded"), slug)
+        expect(terms, slug)
           .toEqual(REDEMPTION_FACTS[page[side].id].map((fact) => fact ?? "Not recorded"));
       }
     }
@@ -543,8 +541,8 @@ describe("reviewed redemption evidence", () => {
 
 describe("comparison rows and JSON-LD parity", () => {
   it("serializes the exact visible row set without anchors or placeholder values", () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const page = getPage(slug);
+    for (const page of STATIC_COMPARISON_PAGES) {
+      const { slug } = page;
       const rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
       const [, itemList] = buildStaticComparisonJsonLd(page, rows) as [
         unknown,

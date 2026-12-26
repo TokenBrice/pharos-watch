@@ -32,7 +32,8 @@ import {
 } from "@shared/lib/metadata-copy";
 import { isStaticDigestEdition } from "@/lib/digest-registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { buildArticleJsonLd } from "@/lib/json-ld";
+import { buildArticleJsonLd, PHAROS_PERSON_TOKENBRICE_NODE } from "@/lib/json-ld";
+import { ARCHETYPE_CONTENT } from "@/lib/mechanism-explainers";
 import { formatDeathDate, formatUtcDayLabel } from "@shared/lib/format";
 import { formatFuzzyDate, isLaunchedAwaitingData, isWithinPostLaunchRetentionWindow } from "@/lib/pre-launch";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
@@ -683,7 +684,7 @@ function buildProfileDescription(coin: StablecoinMeta, referenceDateIso: string,
   if (coin.status === "pre-launch") {
     const milestone = getLatestDatedMilestoneDate(coin);
     const launched = isLaunchedAwaitingData(coin);
-    const date = launched ? coin.launchDate : coin.launchDate ?? coin.expectedLaunchDate;
+    const date = launched ? coin.launchDate : coin.expectedLaunchDate;
     const status = launched
       ? `Launched${date ? ` ${formatFuzzyDate(date)}` : ""}. Tracking pending.`
       : date ? `Target launch ${formatFuzzyDate(date)}.` : null;
@@ -916,6 +917,10 @@ export function buildArchetypeArticleJsonLd(archetype: MechanismArchetype): Reco
     datePublished: MECHANISM_ARCHETYPE_PUBLISHED_AT[archetype],
     dateModified: getMechanismExplainerDateModified(archetype),
     extra: {
+      editor: { "@id": PHAROS_PERSON_TOKENBRICE_NODE["@id"] },
+      citation: ARCHETYPE_CONTENT[archetype].sources.map(({ label, href }) => ({
+        "@type": "CreativeWork", name: label, url: href,
+      })),
       isPartOf: `${SITE_ORIGIN}/learn/mechanisms/`,
       about: {
         "@type": "DefinedTerm",

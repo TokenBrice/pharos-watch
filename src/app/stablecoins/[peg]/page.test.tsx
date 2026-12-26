@@ -20,7 +20,10 @@ vi.mock("./client", () => ({
   ),
 }));
 
-/** The at-a-glance cap is module-private; derive it from the USD cohort, which exceeds it. */
+async function renderPeg(peg: string) {
+  return renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg }) }));
+}
+
 function atAGlanceCap() {
   const usd = PEG_TAXONOMY_PAGE_BY_SLUG.get("usd")!;
   return buildPegAtAGlanceRows(usd.value, usd.coins).rows.length;
@@ -29,9 +32,7 @@ function atAGlanceCap() {
 describe("PegPage", () => {
   it("renders currency-specific context, top coins, and conversion links", async () => {
     const page = PEG_TAXONOMY_PAGE_BY_SLUG.get("usd")!;
-    const html = renderToStaticMarkup(
-      await PegPage({ params: Promise.resolve({ peg: "usd" }) }),
-    );
+    const html = await renderPeg("usd");
 
     expect(html).toContain("USD pegs are the deepest settlement layer");
     expect(html).toContain(`Pharos currently maps ${page.coins.length} tracked stablecoins`);
@@ -46,9 +47,7 @@ describe("PegPage", () => {
 
   it("leads with a one-line deck and the live table, folding the intro and directory below", async () => {
     const page = PEG_TAXONOMY_PAGE_BY_SLUG.get("usd")!;
-    const html = renderToStaticMarkup(
-      await PegPage({ params: Promise.resolve({ peg: "usd" }) }),
-    );
+    const html = await renderPeg("usd");
 
     expect(html).toContain(page.description);
     expect(html).toContain(`About ${page.shortLabel} stablecoins`);
@@ -76,7 +75,7 @@ describe("PegPage", () => {
   it("renders the dated at-a-glance table, upcoming and former lists on a currency hub", async () => {
     const cap = atAGlanceCap();
     const eur = PEG_TAXONOMY_PAGE_BY_SLUG.get("eur")!;
-    const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: "eur" }) }));
+    const html = await renderPeg("eur");
     const document = new DOMParser().parseFromString(html, "text/html");
 
     expect(document.querySelector("h1")?.textContent).toBe(eur.title);
@@ -131,7 +130,7 @@ describe("PegPage", () => {
     const mxn = PEG_TAXONOMY_PAGE_BY_SLUG.get("mxn")!;
     expect(mxn.coins.length).toBeGreaterThan(0);
     expect(mxn.trackedFunds.length).toBeGreaterThan(0);
-    const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: "mxn" }) }));
+    const html = await renderPeg("mxn");
     const footnote = html.match(/Tracked tokenized funds on the Mexican Peso peg, excluded from this stablecoin cohort[^]*?<\/p>/)?.[0];
     for (const fund of mxn.trackedFunds) {
       expect(mxn.coins.some((coin) => coin.id === fund.id)).toBe(false);
@@ -142,7 +141,7 @@ describe("PegPage", () => {
   it("limits the USD chip directory to members past the at-a-glance table", async () => {
     const cap = atAGlanceCap();
     const usd = PEG_TAXONOMY_PAGE_BY_SLUG.get("usd")!;
-    const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: "usd" }) }));
+    const html = await renderPeg("usd");
     const document = new DOMParser().parseFromString(html, "text/html");
     const directory = Array.from(document.querySelectorAll("h2")).find((h2) => h2.textContent === "Stablecoin directory")
       ?.closest("section");
@@ -156,7 +155,7 @@ describe("PegPage", () => {
   });
 
   it("links every peg hub from peers and dates MYRC’s reserve evidence", async () => {
-    const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: "usd" }) }));
+    const html = await renderPeg("usd");
     expect(html).toContain("More stablecoin hubs");
     expect(html).not.toContain("tracked coins</span>");
     const inbound = PEG_HUB_PAGES.flatMap(getRelatedPegHubs);
@@ -168,7 +167,7 @@ describe("PegPage", () => {
   });
 
   it("links the three BRL exits to their sources and the live comparison", async () => {
-    const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: "brl" }) }));
+    const html = await renderPeg("brl");
     const block = new DOMParser().parseFromString(html, "text/html").getElementById("brl-comparison")?.closest("section");
     expect(block?.textContent).toContain("wBRL vs BRZ vs BRL1");
     expect(block?.querySelectorAll('a[href^="https://"]')).toHaveLength(3);
@@ -183,19 +182,25 @@ describe("PegPage", () => {
       expect(page.title, page.slug).not.toContain("Ranked by Risk");
       expect(PEG_TAXONOMY_PAGES.some((active) => active.slug === page.slug)).toBe(false);
 
-      const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: page.slug }) }));
-      expect(html).not.toContain("peg client");
-      expect(html).not.toContain("Compare leaders");
-      expect(html).not.toContain("live table above");
-      // Upcoming cards link every member; the directory and live-risk usage guide would only repeat or mislead.
-      expect(html).not.toContain("Stablecoin directory");
-      expect(html).not.toContain("How to use this directory");
+      const html = await renderPeg(page.slug);
+      expect(html).not.toMatch(/1 announced projects|peg client|Compare leaders|live table above|Stablecoin directory|How to use this directory/);
       const doc = new DOMParser().parseFromString(html, "text/html");
+      const schema = [...doc.querySelectorAll('script[type="application/ld+json"]')]
+        .flatMap((script) => JSON.parse(script.textContent!)).find((n) => n["@type"] === "ItemList");
+      expect(schema.numberOfItems).toBe(page.upcomingCoins.length);
       for (const coin of page.upcomingCoins) {
+        expect(JSON.stringify(schema.itemListElement)).toContain(`/stablecoin/${coin.id}/`);
         const list = coin.launchPhase === "launched" ? doc.getElementById("peg-launched") : doc.getElementById("peg-upcoming")?.parentElement;
         expect(list?.nextElementSibling?.querySelector(`a[href^="/stablecoin/${coin.id}"]`), coin.id).toBeTruthy();
       }
     }
   });
 
+  it("omits target dates after all launches", async () => {
+    const p = PEG_TAXONOMY_PAGE_BY_SLUG.get("hkd")!;
+    vi.spyOn(PEG_TAXONOMY_PAGE_BY_SLUG, "get").mockReturnValueOnce({
+      ...p, coins: [], topCoins: [], upcomingCoins: p.upcomingCoins.filter((c) => c.launchPhase === "launched"),
+    });
+    expect(await renderPeg("hkd")).not.toMatch(/0 announced|What do target launch/);
+  });
 });
