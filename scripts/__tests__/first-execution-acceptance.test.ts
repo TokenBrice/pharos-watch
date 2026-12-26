@@ -137,6 +137,41 @@ describe("post-deploy first-execution monitor", () => {
     expect(summary(3)).not.toContain("<!-- recurring:");
   });
 
+  it("clears recurring markers only once the active execution passes or the job is untracked", () => {
+    const openIssue = {
+      number: 2745,
+      body: [
+        "<!-- recurring: stablecoin-api:fetch-tbill-rate:cad:boc-corra-failed-retained -->",
+        "<!-- recurring: stablecoin-api:reserve-recovery:reserve-config-recovery-deferred -->",
+        "<!-- recurring: stablecoin-api:untracked-job:stale -->",
+        "<!-- recurring: stablecoin-heavy:pharos-v9-continuation:queue-error -->",
+        "<!-- post-deploy-failed-jobs: stablecoin-api:fetch-tbill-rate stablecoin-api:reserve-recovery stablecoin-heavy:sync-dex-liquidity stablecoin-heavy:pharos-v9-continuation -->",
+      ].join("\n"),
+    };
+    const recurringDex = [1, 2, 3].map(id => ({ ...dex, id, status: "degraded", degraded_reason: "source-stale" }));
+    const tbillOk = { ...coins, job: "fetch-tbill-rate", metadata: null };
+    const cleared = render(check({ openIssue, cronRuns: { ...cronRuns, [dex.job]: recurringDex, "fetch-tbill-rate": [tbillOk] } }), nowSec);
+    expect(cleared).toContain("<!-- recurring: stablecoin-heavy:sync-dex-liquidity:source-stale -->");
+    expect(cleared).toContain("<!-- recurring: stablecoin-heavy:pharos-v9-continuation:queue-error -->");
+    expect(cleared).not.toContain("fetch-tbill-rate:cad:boc-corra-failed-retained");
+    expect(cleared).not.toContain("reserve-recovery:reserve-config-recovery-deferred");
+    expect(cleared).not.toContain("untracked-job:stale");
+    const unreadable = render(check({ openIssue, cronRuns: { ...cronRuns, [dex.job]: recurringDex } }), nowSec);
+    expect(unreadable).toContain("<!-- recurring: stablecoin-api:fetch-tbill-rate:cad:boc-corra-failed-retained -->");
+    expect(unreadable).toContain("<!-- recurring: stablecoin-heavy:pharos-v9-continuation:queue-error -->");
+    expect(unreadable).not.toContain("reserve-recovery:reserve-config-recovery-deferred");
+    expect(unreadable).not.toContain("untracked-job:stale");
+    const tbill = (row: object) => check({ openIssue, cronRuns: { ...cronRuns, [dex.job]: recurringDex, "fetch-tbill-rate": [{ ...tbillOk, ...row }] } });
+    for (const [row, outcome] of [
+      [{ worker_version: "previous-version" }, "pending"],
+      [{ status: "error" }, "failed"],
+    ] as const) {
+      const verdict = tbill(row);
+      expect(verdict.jobs).toContainEqual(expect.objectContaining({ job: "fetch-tbill-rate", active: true, outcome }));
+      expect(render(verdict, nowSec)).toContain("<!-- recurring: stablecoin-api:fetch-tbill-rate:cad:boc-corra-failed-retained -->");
+    }
+  });
+
   // An active version past the lookback stays graded until it records a confirmed execution.
   it.each([[4_499, "pending"], [4_500, "failed"], [22_501, "failed"]] as const)("grades missing runs at age %s", (age, status) => {
     expect(check({ nowSec: notBefore + age, cronRuns: byJob(coins, v9, { ...dex, worker_version: workerVersion }) }).status).toBe(status);

@@ -463,6 +463,7 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
   }
   const issue = readOpenIssue(input.openIssue);
   if (!issue) return { status: "unavailable", reason: "issue-input-unavailable", jobs, canCloseIssue: false };
+  const activeRecurring = new Set<string>();
   const publishedGeneration = isRecord(input.publishedStablecoins) && isRecord(input.publishedStablecoins._meta)
     ? input.publishedStablecoins._meta.updatedAt : null;
   const publicationUnavailable = !isTimestamp(publishedGeneration) || publishedGeneration > input.nowSec;
@@ -506,11 +507,20 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
           ? "superseded" : verdict.outcome;
         if (outcome === "failed" && runs) {
           for (const reason of recurringReasons(runs, window)) {
-            (issue.recurring ??= []).push(`${worker}:${job}:${reason}`);
+            activeRecurring.add(`${worker}:${job}:${reason}`);
           }
         }
         jobs.push({ worker, job, deployment: window.deployment, active: window.active, ...verdict, outcome });
       }
+    }
+  }
+  // Streaks restart per deployment, so a prior marker stays until the active version passes
+  // or the job is no longer tracked. Known outages, added below, are not execution evidence.
+  for (const key of issue.recurring ?? []) {
+    const [markerWorker, markerJob] = key.split(":", 2);
+    if (jobs.some((entry) => entry.active && entry.worker === markerWorker && entry.job === markerJob &&
+      entry.outcome !== "passed")) {
+      activeRecurring.add(key);
     }
   }
   for (const row of input.knownOutages ?? KNOWN_OUTAGES) {
@@ -518,6 +528,7 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
     if (isExpired(row, input.nowSec)) jobs.push({ worker: row.worker, job: row.job, deployment: null, active: true,
       outcome: "failed", reason: "known-outage-expired", degradedReason: row.reason });
   }
+  const nextIssue: Issue = { ...issue, recurring: [...activeRecurring] };
   const reason = publicationUnavailable ? "publication-input-unavailable"
     : input.diffUnavailable ? "deployment-diff-unavailable" : undefined;
   const status = jobs.some(({ outcome }) => outcome === "failed") ? "failed"
@@ -530,7 +541,7 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
       (!QUEUES.has(job) && jobs.some(entry => entry.active && entry.job === job))));
   const canCloseIssue = status !== "unavailable" && status !== "failed" && affectedJobs.length > 0 &&
     affectedJobs.every((job) => jobs.some((entry) => entry.active && entry.job === job && entry.outcome === "passed"));
-  return { status, jobs, issue, canCloseIssue, ...(reason ? { reason } : {}) };
+  return { status, jobs, issue: nextIssue, canCloseIssue, ...(reason ? { reason } : {}) };
 }
 
 function safeReason(value: string) {

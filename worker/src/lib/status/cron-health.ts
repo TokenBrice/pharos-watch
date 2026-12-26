@@ -114,7 +114,8 @@ export const CRON_IN_FLIGHT_STALE_FLOOR_SEC = 300;
 // Each per-job branch here contributes two SELECT terms because it wraps a
 // latest-N subquery, so keep batches to five jobs or fewer.
 const CRON_HISTORY_QUERY_JOB_BATCH_SIZE = 5;
-const CRON_HISTORY_READ_CONCURRENCY = 6;
+// Smooth D1 read bursts so status-self-check stays under D1's 10-second resource window.
+const CRON_HISTORY_READ_CONCURRENCY = 3;
 
 const CRON_HISTORY_SELECT_COLUMNS =
   "job, started_at, duration_ms, status, error, item_count, metadata, schedule_key, degraded_reason";

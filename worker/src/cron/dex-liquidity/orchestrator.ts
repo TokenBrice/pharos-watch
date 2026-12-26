@@ -123,7 +123,7 @@ import { boundMeasuredTargetFunnelGroups, boundTelemetryEntries } from "./route-
 import { consumeDexLiquidityStage, type DexLiquidityStageConsumerOptions, type DexLiquidityStageLifecycle } from "./lifecycle/consume";
 import { DEX_D1_COST_EXCLUSIONS } from "./lifecycle/d1-cost";
 import type { DexLiquidityStageRecoveryOutcome } from "./lifecycle/recovery";
-import { dexLiquidityStageReadyDeadlineMs } from "./lifecycle/source-slot";
+import { DEX_CURVE_IDENTITY_HOLD_REASON, dexLiquidityStageReadyDeadlineMs } from "./lifecycle/source-slot";
 
 /** Direct sources whose remembered rows count only with the v7.68 value marker, by `pool_type` GLOB. */
 const REVIEWED_DIRECT_POOL_TYPES: Readonly<Record<string, string>> = {
@@ -431,7 +431,7 @@ async function consumeLoadedDexLiquidityScoringStage(
   }
   const curveIdentityHold = await resolveCurveIdentityOutageHold(db, staged, signal);
   if (curveIdentityHold != null) {
-    const reason = "curve-identity-unavailable";
+    const reason = DEX_CURVE_IDENTITY_HOLD_REASON;
     const qualityReasons = getDexLiquiditySourceQualityReasons(staged.sourceState);
     return {
       status: "skipped_neutral",
