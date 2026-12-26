@@ -1,4 +1,5 @@
 import { BRZ_UNVERIFIED_PEAK_EVENT_IDS } from "@shared/data/depegs/brz-unverified-peak-event-ids";
+import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 import { getDepegEditorial } from "../app/depeg/[event]/editorials";
 
 /**
@@ -202,6 +203,7 @@ interface DepegEventNoindexCandidate extends DepegEventPageCandidate {
   startedAt: number;
   endedAt: number | null;
   pendingReason?: string | null;
+  provenance?: { auditVerdict?: string | null } | null;
 }
 
 export function isLowConfidenceDepegEvent(event: Pick<DepegEventNoindexCandidate, "pendingReason">): boolean {
@@ -232,9 +234,11 @@ function hasEditorialOrCaseStudy(
  * - the event's opening was held for verification on a low-confidence price
  *   input and the event is still open; a closed low-confidence event is indexed;
  * - it is a secondary serial event inside a same-coin 7-day episode window.
- *   Each episode leads with its deepest verified peak (preferring editorial-
- *   or case-study-backed events, then trusted verified events, then closed
- *   low-confidence events).
+ *   Each episode leads with its deepest search-eligible verified peak
+ *   (preferring editorial- or case-study-backed events, then undisputed
+ *   trusted verified events, then undisputed closed low-confidence events,
+ *   falling back to disputed events only when no undisputed eligible event
+ *   exists).
  * Pages with recent search impressions or authored editorials/case studies are
  * not noindexed by those thin-page rules. An unverified peak, or an event
  * outside `isSearchEligibleDepegEvent`, is always noindexed.
@@ -270,15 +274,22 @@ export function buildNoindexDepegEventSlugs(
     for (const episode of episodes) {
       const isBacked = (event: DepegEventNoindexCandidate) =>
         hasEditorialOrCaseStudy(event.slug, caseStudyEventSlugs);
-      const ranked = [...episode].sort((a, b) =>
+      const isDisputed = (event: DepegEventNoindexCandidate) =>
+        isDisputedAuditVerdict(event.provenance?.auditVerdict);
+      const eligible = episode.filter(
+        (event) => !hasUnverifiedDepegPeak(event) && isSearchEligibleDepegEvent(event, caseStudyEventSlugs),
+      );
+      const ranked = [...eligible].sort((a, b) =>
         Number(isBacked(b)) - Number(isBacked(a))
-        || Number(!hasUnverifiedDepegPeak(b)) - Number(!hasUnverifiedDepegPeak(a))
+        || Number(!isDisputed(b)) - Number(!isDisputed(a))
         || getPeakDeviationMagnitudeBps(b) - getPeakDeviationMagnitudeBps(a)
         || a.startedAt - b.startedAt
         || a.slug.localeCompare(b.slug));
-      const lead = ranked.find((event) => !hasUnverifiedDepegPeak(event) && isBacked(event))
-        ?? ranked.find((event) => !hasUnverifiedDepegPeak(event) && !isLowConfidenceDepegEvent(event))
-        ?? ranked.find((event) => !hasUnverifiedDepegPeak(event) && event.endedAt != null)
+      const lead = ranked.find((event) => isBacked(event))
+        ?? ranked.find((event) => !isDisputed(event) && !isLowConfidenceDepegEvent(event))
+        ?? ranked.find((event) => !isDisputed(event) && event.endedAt != null)
+        ?? ranked.find((event) => !isLowConfidenceDepegEvent(event))
+        ?? ranked.find((event) => event.endedAt != null)
         ?? ranked[0];
       for (const event of episode) {
         if (hasUnverifiedDepegPeak(event) || !isSearchEligibleDepegEvent(event, caseStudyEventSlugs)) {

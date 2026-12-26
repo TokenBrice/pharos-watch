@@ -2,6 +2,7 @@ import {
   CLIENT_ENTITIES,
   CLIENT_ENTITY_BY_ID,
   getClientCoinIdsForEntity,
+  getClientEntityLinksForCoin,
   getDirectCustodianCoinIdsForEntity,
 } from "@shared/lib/entities/client-registry";
 import { getLoanCollateralCoinIdsForProtocol } from "@shared/lib/loan-collateral-exposure";
@@ -21,14 +22,14 @@ const MIN_INDEXABLE_ENTITY_ACTIVE_COINS = 3;
 /**
  * Explicit primary-issuer exception: recognized flagship stablecoin issuers and
  * regulated trust-charter issuers that remain indexable even when directly
- * bound to fewer than 3 distinct active coin families.
+ * bound to fewer than 3 distinct active coin families, provided they hold at
+ * least one active direct issuer binding (`genius-issuer` or `mica-issuer`).
  */
 const PRIMARY_ISSUER_INDEXABLE_ENTITY_IDS: ReadonlySet<string> = new Set([
   "bitgo-bank-and-trust-na",
   "blackrock-buidl-fund-ltd",
   "circle-internet-financial-europe-sas",
   "circle-internet-financial-llc",
-  "circle-national-trust",
   "ethena-bvi-ltd",
   "fd121-limited",
   "fidelity-digital-assets-na",
@@ -37,6 +38,7 @@ const PRIMARY_ISSUER_INDEXABLE_ENTITY_IDS: ReadonlySet<string> = new Set([
   "paxos-digital-singapore-pte",
   "paxos-issuance-europe-oy",
   "paxos-trust-company-llc",
+  "paxos-trust-company-na",
   "sky-protocol",
   "societe-generale-forge",
   "sofi-bank-n-a",
@@ -104,8 +106,23 @@ function getActiveExposedCoinFamilyIdsForEntity(entityId: string): string[] {
   return [...new Set(getActiveExposedCoinIdsForEntity(entityId).map(resolveCoinFamilyId))].sort();
 }
 
+function hasActiveDirectIssuerBinding(entityId: string): boolean {
+  return getActiveDirectCoinIdsForEntity(entityId).some((coinId) =>
+    getClientEntityLinksForCoin(coinId).some(
+      (link) =>
+        link.entityId === entityId &&
+        link.exposureLayer === "direct" &&
+        (link.surfaces.includes("genius-issuer") || link.surfaces.includes("mica-issuer")),
+    ),
+  );
+}
+
 function isPrimaryIssuerEntityException(entityId: string): boolean {
-  return PRIMARY_ISSUER_INDEXABLE_ENTITY_IDS.has(entityId) && CLIENT_ENTITY_BY_ID.has(entityId);
+  return (
+    PRIMARY_ISSUER_INDEXABLE_ENTITY_IDS.has(entityId) &&
+    CLIENT_ENTITY_BY_ID.has(entityId) &&
+    hasActiveDirectIssuerBinding(entityId)
+  );
 }
 
 export function isEntityHubIndexable(entityId: string): boolean {

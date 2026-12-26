@@ -132,8 +132,8 @@ describe("portfolio v2 workbench & entity hubs", () => {
   it("enforces hub indexability, ring-fencing, Screener links, and share labels", () => {
     const idx = new Set(idxIds());
     for (const e of dirPayload().entries) expect(idx.has(e.id)).toBe(isHubIdx(e.id));
-    for (const id of ["circle-internet-financial-llc", "paxos-trust-company-llc", "circle-national-trust", "tether-international-sa-de-cv"]) expect([idx.has(id), hub(id)?.indexable], id).toEqual([true, true]);
-    for (const id of ["kk-yap-and-associates", "kms-labs-s-a", "moore-jhb-pty-ltd", "falcon-digital-limited", "reservoir-protocol", "zodia-custody"]) expect(idx.has(id), id).toBe(false);
+    for (const id of ["circle-internet-financial-llc", "ethena-bvi-ltd", "paxos-trust-company-na", "tether-international-sa-de-cv"]) expect([idx.has(id), hub(id)?.indexable], id).toEqual([true, true]);
+    for (const id of ["paxos-trust-company-llc", "circle-national-trust", "kk-yap-and-associates", "kms-labs-s-a", "moore-jhb-pty-ltd", "falcon-digital-limited", "reservoir-protocol", "zodia-custody"]) expect([idx.has(id), hub(id)?.indexable], id).toEqual([false, false]);
     expect(hub("the-bank-of-new-york-mellon")?.groupMembers.length).toBeGreaterThan(0);
     expect(hub("banking-circle-sa")?.groupMembers).toEqual([]);
     expect(hub("banking-circle-sa")?.notToBeConfusedWith.some((e) => e.id === "circle-internet-financial-llc")).toBe(true);

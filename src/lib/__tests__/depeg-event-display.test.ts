@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildExploreDepegEventLinks, COLLIDING_DEPEG_EVENT_SLUGS, DEPEG_EVENT_ENTRIES } from "@/lib/depeg-event-page-data";
+import { buildExploreDepegEventLinks, COLLIDING_DEPEG_EVENT_SLUGS, DEPEG_EVENT_ENTRIES, NOINDEX_DEPEG_EVENT_SLUGS } from "@/lib/depeg-event-page-data";
 import { readDepegEventSnapshot } from "@/lib/depeg-event-snapshot";
 import {
   buildDepegEventDescription,
@@ -378,78 +378,65 @@ describe("depeg event indexing policy", () => {
 
 describe("depeg event noindex tier", () => {
   const DAY = EPOCH + 30 * 86_400;
-  const event = (slug: string, overrides: Partial<{ stablecoinId: string; startedAt: number; endedAt: number | null; peakDeviationBps: number; pendingReason: string | null }> = {}) => ({
-    slug,
-    stablecoinId: "coin-a",
-    startedAt: DAY,
-    endedAt: DAY + 3_600,
-    peakDeviationBps: -600,
-    pendingReason: null,
-    ...overrides,
+  const ev = (slug: string, o: Partial<Parameters<typeof buildNoindexDepegEventSlugs>[0][number]> = {}) => ({
+    slug, stablecoinId: "coin-a", startedAt: DAY, endedAt: DAY + 3_600, peakDeviationBps: -600, pendingReason: null, ...o,
   });
 
   it("recognises low-confidence holds inside compound pending reasons", () => {
-    expect(isLowConfidenceDepegEvent({ pendingReason: "confirmation-window+low-confidence" })).toBe(true);
-    expect(isLowConfidenceDepegEvent({ pendingReason: "low-confidence" })).toBe(true);
-    expect(isLowConfidenceDepegEvent({ pendingReason: "extreme-move+native-origin" })).toBe(false);
-    expect(isLowConfidenceDepegEvent({ pendingReason: null })).toBe(false);
+    expect([
+      isLowConfidenceDepegEvent({ pendingReason: "confirmation-window+low-confidence" }),
+      isLowConfidenceDepegEvent({ pendingReason: "low-confidence" }),
+      isLowConfidenceDepegEvent({ pendingReason: "extreme-move+native-origin" }),
+      isLowConfidenceDepegEvent({ pendingReason: null }),
+    ]).toEqual([true, true, false, false]);
   });
 
   it("collapses same-coin serials within a 7-day episode to one lead and starts a new episode after 7 days", () => {
-    const noindex = buildNoindexDepegEventSlugs([
-      event("a-1", { startedAt: DAY + 60, peakDeviationBps: -700 }),
-      event("a-2", { startedAt: DAY + 3_600, peakDeviationBps: 1_200 }),
-      event("a-3", { startedAt: DAY + 7_200, peakDeviationBps: -800 }),
-      event("a-next-day", { startedAt: DAY + 86_400, endedAt: DAY + 90_000, peakDeviationBps: -550 }),
-      event("a-after-gap", { startedAt: DAY + 9 * 86_400, endedAt: DAY + 9 * 86_400 + 3_600, peakDeviationBps: -550 }),
-      event("b-1", { stablecoinId: "coin-b", startedAt: DAY + 60, peakDeviationBps: -550 }),
-    ]);
-
-    expect([...noindex].sort()).toEqual(["a-1", "a-3", "a-next-day"]);
-
-    const editorialLead = buildNoindexDepegEventSlugs([
-      event("usdc-2023-03-11", { stablecoinId: "usdc-circle", startedAt: DAY, peakDeviationBps: -1_200 }),
-      event("usdc-2023-03-12", { stablecoinId: "usdc-circle", startedAt: DAY + 86_400, peakDeviationBps: -1_800 }),
-    ]);
-    expect([...editorialLead]).toEqual(["usdc-2023-03-12"]);
+    expect([...buildNoindexDepegEventSlugs([
+      ev("a-1", { startedAt: DAY + 60, peakDeviationBps: -700 }),
+      ev("a-2", { startedAt: DAY + 3_600, peakDeviationBps: 1_200 }),
+      ev("a-3", { startedAt: DAY + 7_200, peakDeviationBps: -800 }),
+      ev("a-next-day", { startedAt: DAY + 86_400, endedAt: DAY + 90_000, peakDeviationBps: -550 }),
+      ev("a-after-gap", { startedAt: DAY + 9 * 86_400, endedAt: DAY + 9 * 86_400 + 3_600, peakDeviationBps: -550 }),
+      ev("b-1", { stablecoinId: "coin-b", startedAt: DAY + 60, peakDeviationBps: -550 }),
+    ])].sort()).toEqual(["a-1", "a-3", "a-next-day"]);
+    expect([...buildNoindexDepegEventSlugs([
+      ev("usdc-2023-03-11", { stablecoinId: "usdc-circle", peakDeviationBps: -1_200 }),
+      ev("usdc-2023-03-12", { stablecoinId: "usdc-circle", startedAt: DAY + 86_400, peakDeviationBps: -1_800 }),
+    ])]).toEqual(["usdc-2023-03-12"]);
   });
 
-  it("noindexes low-confidence events only while they are still open", () => {
-    const noindex = buildNoindexDepegEventSlugs([
-      event("solo-open", { stablecoinId: "coin-c", endedAt: null, pendingReason: "low-confidence" }),
-      event("solo-closed", { stablecoinId: "coin-d", pendingReason: "low-confidence" }),
-      event("big-low", { peakDeviationBps: -2_000, endedAt: null, pendingReason: "confirmation-window+low-confidence" }),
-      event("small-trusted", { startedAt: DAY + 60, peakDeviationBps: -600 }),
-    ]);
-
-    expect([...noindex].sort()).toEqual(["big-low", "solo-open"]);
+  it("noindexes low-confidence events only while open and leads all-low clusters with the largest closed event", () => {
+    expect([...buildNoindexDepegEventSlugs([
+      ev("solo-open", { stablecoinId: "coin-c", endedAt: null, pendingReason: "low-confidence" }),
+      ev("solo-closed", { stablecoinId: "coin-d", pendingReason: "low-confidence" }),
+      ev("big-low", { peakDeviationBps: -2_000, endedAt: null, pendingReason: "confirmation-window+low-confidence" }),
+      ev("small-trusted", { startedAt: DAY + 60 }),
+    ])].sort()).toEqual(["big-low", "solo-open"]);
+    expect([...buildNoindexDepegEventSlugs([
+      ev("low-small", { startedAt: DAY + 60, pendingReason: "low-confidence" }),
+      ev("low-mid", { startedAt: DAY + 7_200, peakDeviationBps: -900, pendingReason: "low-confidence" }),
+      ev("low-big-open", { peakDeviationBps: -2_000, endedAt: null, pendingReason: "low-confidence" }),
+    ])].sort()).toEqual(["low-big-open", "low-small"]);
   });
 
-  it("leads an all-low-confidence cluster with its largest closed event", () => {
-    const noindex = buildNoindexDepegEventSlugs([
-      event("low-small", { startedAt: DAY + 60, peakDeviationBps: -600, pendingReason: "low-confidence" }),
-      event("low-mid", { startedAt: DAY + 7_200, peakDeviationBps: -900, pendingReason: "low-confidence" }),
-      event("low-big-open", { peakDeviationBps: -2_000, endedAt: null, pendingReason: "low-confidence" }),
-    ]);
-
-    expect([...noindex].sort()).toEqual(["low-big-open", "low-small"]);
-  });
-
-  it("indexes events of at least 200 bps either way, a linked case study, or search demand", () => {
-    // MIM's 2026-06-08 downward peak passes on magnitude alone, not its impression listing.
-    expect(isSearchEligibleDepegEvent({ slug: "mim-replay", peakDeviationBps: -9_201 })).toBe(true);
-    expect(isSearchEligibleDepegEvent({ slug: "small", peakDeviationBps: -199 })).toBe(false);
-    expect(isSearchEligibleDepegEvent({ slug: "small", peakDeviationBps: 199 }, new Set(["small"]))).toBe(true);
-    expect([...buildNoindexDepegEventSlugs([event("tiny", { peakDeviationBps: 150 }), event("usdp-2026-05-06", { stablecoinId: "coin-b", peakDeviationBps: 150 })])]).toEqual(["tiny"]);
-  });
-
-  it("never noindexes a page with recent search impressions", () => {
-    const noindex = buildNoindexDepegEventSlugs([
-      event("kag-2026-06-14", { pendingReason: "low-confidence" }),
-      event("usdp-2026-05-06", { peakDeviationBps: -550 }),
-      event("bigger-sibling", { peakDeviationBps: -900 }),
-    ]);
-
-    expect([...noindex]).toEqual([]);
+  it("indexes >=200 bps events, case studies, and search impressions, and keeps disputed/<200 bps off episode leads", () => {
+    expect([
+      isSearchEligibleDepegEvent({ slug: "mim-replay", peakDeviationBps: -9_201 }),
+      isSearchEligibleDepegEvent({ slug: "small", peakDeviationBps: -199 }),
+      isSearchEligibleDepegEvent({ slug: "small", peakDeviationBps: 199 }, new Set(["small"])),
+    ]).toEqual([true, false, true]);
+    expect([...buildNoindexDepegEventSlugs([ev("tiny", { peakDeviationBps: 150 }), ev("usdp-2026-05-06", { stablecoinId: "coin-b", peakDeviationBps: 150 })])]).toEqual(["tiny"]);
+    expect([...buildNoindexDepegEventSlugs([ev("kag-2026-06-14", { pendingReason: "low-confidence" }), ev("usdp-2026-05-06", { peakDeviationBps: -550 }), ev("bigger-sibling", { peakDeviationBps: -900 })])]).toEqual([]);
+    const d = { provenance: { auditVerdict: "disputed" } };
+    expect([...buildNoindexDepegEventSlugs([
+      ev("d-hi", { peakDeviationBps: -800, ...d }),
+      ev("u-lo", { startedAt: DAY + 60 }),
+      ev("d1", { stablecoinId: "c-b", peakDeviationBps: -700, ...d }),
+      ev("d2", { stablecoinId: "c-b", startedAt: DAY + 60, peakDeviationBps: -500, ...d }),
+      ev("tiny", { stablecoinId: "c-c", peakDeviationBps: -150 }),
+      ev("lc", { stablecoinId: "c-c", startedAt: DAY + 60, pendingReason: "low-confidence" }),
+    ])].sort()).toEqual(["d-hi", "d2", "tiny"]);
+    expect([NOINDEX_DEPEG_EVENT_SLUGS.has("nect-2026-02-22-down-49475"), NOINDEX_DEPEG_EVENT_SLUGS.has("nect-2026-02-22-down-24455")]).toEqual([true, false]);
   });
 });
