@@ -105,7 +105,7 @@ describe("actions workbench model", () => {
       expect(readiness).toMatchObject({ blocked: false, reasons: [], overrideAvailable: false });
       expect(readiness.checks.find((c) => c.id === "public-health")).toMatchObject({ state: "blocked", blocking: false });
     }
-    for (const gated of [action({ kind: "communication" }), action({ destructive: true, kind: "reset" })]) {
+    for (const gated of [action({ kind: "communication" }), action({ destructive: true, kind: "repair" }), action({ destructive: true, kind: "reset" })]) {
       expect(buildActionReadiness(gated, staleChecks, "live")).toMatchObject({
         blocked: true,
         reasons: ["Public health: Public /api/health is stale."],
@@ -114,6 +114,10 @@ describe("actions workbench model", () => {
     }
     expect(buildActionReadiness(repair, staleChecks.map((c) => (c.id === "d1-writes" ? { ...c, state: "blocked" } : c)), "live").blocked).toBe(true);
     expect(buildActionReadiness(repair, staleChecks.map((c) => (c.id === "fresh-status-view" ? { ...c, state: "watch" } : c)), "live").blocked).toBe(true);
+    const reserveRepair = action({ label: "Repair Reserves", path: "/api/repair-reserves", kind: "repair" });
+    for (const id of ["reserve-lane", "reserve-cursor"] as const) {
+      expect(buildActionReadiness(reserveRepair, [...staleChecks, { id, label: id, state: "blocked", detail: "Blocked." }], "live").blocked).toBe(true);
+    }
   });
 
   it("extracts status, job, queue, continuation, and follow-up from structured results", () => {

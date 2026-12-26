@@ -229,6 +229,10 @@ export function AdminActionExecutionDialog({
   const isLiveMutation = !dryRun && action.risk !== "read-only";
   const requiresBroadScopeAcknowledgement = isLiveMutation && (!assetScope || scopeMode === "batch");
   const readiness = buildActionReadiness(action, currentReadinessChecks, dryRun ? "dry-run" : "live");
+  const nonBlockingWarnings =
+    isLiveMutation && !readiness.blocked
+      ? readiness.checks.filter((check) => !check.blocking && check.state === "blocked")
+      : [];
   const canConfirm =
     hasValidAssetScope && !readiness.blocked && (!requiresBroadScopeAcknowledgement || broadScopeAcknowledged);
   const highRiskLiveMutation = isLiveMutation && action.risk === "high";
@@ -456,6 +460,19 @@ export function AdminActionExecutionDialog({
               ))}
             </ul>
             <p className="mt-2 text-xs">No audited override is available for this action.</p>
+          </div>
+        )}
+
+        {nonBlockingWarnings.length > 0 && (
+          <div className={cn("rounded-md border px-3 py-2 text-sm text-state-warn-ink", SEVERITY_TONE_CLASS.caution.banner)}>
+            <div className="font-medium">Readiness advisory</div>
+            <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">
+              {nonBlockingWarnings.map((check) => (
+                <li key={check.id}>
+                  {check.label}: {check.detail}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
