@@ -29,9 +29,9 @@ const entriesByUrl = new Map(entries.map((entry) => [entry.url, entry]));
 describe("sitemap", () => {
 
   it("is the machine-readable projection of the canonical public route inventory", () => {
-    const methodologyArchivePaths = new Set(METHODOLOGY_HISTORY_ARCHIVES.map((archive) => archive.path));
     const sitemapPaths = entries.map((entry) => new URL(entry.url).pathname).sort();
-    expect(sitemapPaths).toEqual(PUBLIC_ROUTE_PATHS.filter((path) => !methodologyArchivePaths.has(path)).sort());
+    expect(sitemapPaths).toEqual([...PUBLIC_ROUTE_PATHS].sort());
+    expect(urls.has(`${SITE_ORIGIN}/datasets/`)).toBe(true);
   });
 
   it("excludes noindex methodology history archives and includes indexable changelog archives and Reference", () => {

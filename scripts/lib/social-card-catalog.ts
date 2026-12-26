@@ -446,6 +446,12 @@ const HUBS: Readonly<Record<string, HubEntry>> = {
     description: "Pharos stablecoin data through the API: pegs, supply, reserves and risk evidence, with documented access rules.",
     subject: glyph("code"),
   },
+  "/datasets/": {
+    label: "Public datasets", headline: "Open stablecoin data, MIT licensed",
+    deck: "Download Safety Scores, supply, depeg history and defunct coins in JSON, CSV or Sheets.",
+    description: "Download MIT-licensed stablecoin datasets for Safety Scores, supply, depeg history, mechanism distribution, and defunct coins in JSON, CSV, NDJSON, and Sheets.",
+    subject: glyph("code"),
+  },
   "/pharoswatchbot/": {
     label: "PharosWatchBot", headline: "Stablecoin alerts in Telegram",
     deck: "Choose the depegs, freezes and supply moves you want to hear about.",
@@ -1157,7 +1163,8 @@ export function buildSocialCardCatalog(staticPublicPaths: readonly string[]): So
     if (isStaticDigestEdition(digest.date)) add(digestCard(digest), true);
   }
   for (const lane of METHODOLOGY_CHANGELOG_REGISTRY) add(methodologyLaneCard(lane));
-  for (const archive of METHODOLOGY_HISTORY_ARCHIVES) add(methodologyArchiveCard(archive));
+  // Methodology archives are noindex and off the inventory, but still published pages.
+  for (const archive of METHODOLOGY_HISTORY_ARCHIVES) add(methodologyArchiveCard(archive), true);
   // Older months are noindex and off the inventory, but still published pages.
   for (const archive of CHANGELOG_MONTH_ARCHIVES) add(changelogMonthCard(archive), true);
   for (const doc of PUBLIC_DOCS) add(docCard(doc));

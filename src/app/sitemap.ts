@@ -93,6 +93,12 @@ function homeLastModified(): Date {
   return new Date(Math.max(lastEdited("/").getTime(), Number.isFinite(asOfMs) ? asOfMs : 0));
 }
 
+/** The /datasets/ hub lists MIT public dataset mirrors updated with the current dataset release. */
+function datasetsLastModified(): Date {
+  const asOfMs = Date.parse(TOP_STABLECOINS_DATASET._meta.asOfISO);
+  return new Date(Math.max(lastEdited("/datasets/", API_ACCESS_PAGE_PATH).getTime(), Number.isFinite(asOfMs) ? asOfMs : 0));
+}
+
 /** /safety-scores/ bakes the dated scores-latest preview, not only its route shell. */
 function safetyScoresLastModified(): Date {
   const publishedAtMs = (getSafetyScoresPreview()?.publishedAtSec ?? 0) * 1000;
@@ -202,6 +208,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/changelog/": changelogLastModified,
     "/depeg/archive/": (path) => lastEdited(path, "/depeg/"),
     "/api/reference/": (path) => lastEdited(path, API_ACCESS_PAGE_PATH),
+    "/datasets/": datasetsLastModified,
     "/docs/": docsIndexLastModified,
     "/learn/scenarios/": failureScenariosIndexLastModified,
   };

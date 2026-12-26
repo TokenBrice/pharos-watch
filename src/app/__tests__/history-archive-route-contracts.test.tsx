@@ -31,7 +31,8 @@ describe("registry-backed static history documents", () => {
   it("enrolls exactly the generated archive params in the public inventory", () => {
     expect(methodologyArchiveRoute.generateStaticParams()).toEqual(METHODOLOGY_HISTORY_ARCHIVES.map(({ slug, archive }) => ({ slug, archive })));
     expect(changelogArchiveRoute.generateStaticParams()).toEqual(CHANGELOG_MONTH_ARCHIVES.map(({ month }) => ({ month })));
-    for (const archive of METHODOLOGY_HISTORY_ARCHIVES) expect(PUBLIC_ROUTE_PATHS).toContain(archive.path);
+    // Methodology archives remain exported and readable, but are noindex and excluded from the public inventory.
+    for (const archive of METHODOLOGY_HISTORY_ARCHIVES) expect(PUBLIC_ROUTE_PATHS).not.toContain(archive.path);
     // Only the newest three month shards are indexable inventory; older months stay exported but noindex.
     expect(CHANGELOG_MONTH_ARCHIVES.map(({ path }) => PUBLIC_ROUTE_PATHS.includes(path))).toEqual(CHANGELOG_MONTH_ARCHIVES.map((_, index) => index < 3));
     expect(PUBLIC_ROUTE_PATHS).toContain("/api/reference/");
