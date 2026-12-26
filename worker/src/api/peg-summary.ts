@@ -33,7 +33,7 @@ import { countPegEventDays, loadPegAnalyticsCache } from "../lib/peg-analytics-c
 import { PegAnalyticsOpenIncidentSchema } from "../lib/peg-analytics-cache-decode";
 import { hasPublishedDeviation, signalCrossesThreshold } from "@shared/lib/depeg-signals";
 import { getLegacyReferenceClosureStart, getReferenceMarket } from "@shared/lib/reference-market-hours";
-import { deriveCurrentPegObservationMap, selectCurrentPegDexPrices } from "../lib/current-peg-observations";
+import { deriveCurrentPegObservationMap, selectCurrentPegDexPrices, type DexPriceCheckUnavailableReason } from "../lib/current-peg-observations";
 import { deriveDexDeviationBps, hasFxReferenceEvidence } from "@shared/lib/current-peg-observations";
 import {
   effectiveStartedAtSql,
@@ -540,12 +540,19 @@ export const handlePegSummary = async (
       pegReference: keepDexComparison ? observation.pegReference : null,
       pegReferenceUnavailable: published.pegReferenceUnavailable,
       dexPriceCheck: keepDexComparison ? observation.dexPriceCheck : null,
+      ...(keepDexComparison
+        ? {}
+        : {
+            dexPriceCheckUnavailableReason: published.currentPriceUnavailable
+              ? undefined
+              : (observation.dexPriceCheckUnavailableReason ?? "reference-unadmitted"),
+          }),
       ...(published.currentPriceUnavailable && { currentPriceUnavailable: true, primaryTrust: "unusable" }),
     });
   }
   const methodologyVersion = getMethodologyVersionAt("depeg-dews", stablecoinsCache.updatedAt);
 
-  const coins: PegSummaryCoin[] = [];
+  const coins: Array<PegSummaryCoin & { dexPriceCheckUnavailableReason?: DexPriceCheckUnavailableReason }> = [];
 
   let activeDepegCount = 0;
   const activeOpenCoinIds = new Set<string>();
@@ -631,6 +638,9 @@ export const handlePegSummary = async (
       recent90d: scoreUnobserved ? null : pegData.recent90d,
       methodologyVersion,
       dexPriceCheck: observation?.dexPriceCheck ?? undefined,
+      ...(observation?.dexPriceCheck == null && observation?.dexPriceCheckUnavailableReason
+        ? { dexPriceCheckUnavailableReason: observation.dexPriceCheckUnavailableReason }
+        : {}),
     });
 
     if (!isNavToken) {

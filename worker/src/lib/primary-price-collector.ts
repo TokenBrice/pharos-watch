@@ -475,7 +475,6 @@ export function buildPrimarySourceCandidates(
     promotedDexProtocolCandidates.push(source);
   }
 
-  const hasPromotedDexProtocolSource = promotedDexProtocolCandidates.length > 0;
   const votingBaseSources = baseSources.filter((source) => source.nonVotingReason == null);
   const agreesWithHardSource = (dexSource: SourcePrice): boolean =>
     votingBaseSources.some(
@@ -528,7 +527,8 @@ export function buildPrimarySourceCandidates(
     }
   }
 
-  if (admittedPromotedDexProtocolSources.length > 0) {
+  const hasPromotedDexProtocolSource = admittedPromotedDexProtocolSources.length > 0;
+  if (hasPromotedDexProtocolSource) {
     sources.push(...admittedPromotedDexProtocolSources);
   }
   const coLegHeldDexSources = new Set<string>();

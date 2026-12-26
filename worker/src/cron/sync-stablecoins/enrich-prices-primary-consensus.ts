@@ -87,9 +87,8 @@ export function buildPrimaryConsensusResults(params: {
   const hiveDiagnostic = params.providerDiagnostics?.find((d) => d.source === "hive-native-cg")?.nativeMarket;
 
   for (const asset of params.candidates) {
-    // Resolved once per asset: the caller's resolver is a pure dlListPrices
-    // read, so the quote feeds both candidate building and the dlPrice field.
-    const dlListQuote = params.resolveDlListQuote(asset.id);
+    // Resolved once per asset: strip fill-default intake list quotes before consensus.
+    const dlListQuote = asset.priceListFillDefault ? undefined : params.resolveDlListQuote(asset.id);
     const geckoId = isUsableGeckoId(asset.geckoId) ? asset.geckoId : null;
     const cgQuote = geckoId ? (params.quoteMaps.cgQuotes.get(geckoId) ?? null) : null;
     const rawCgPrice = cgQuote?.price ?? null;
@@ -314,7 +313,10 @@ export function buildPrimaryConsensusResults(params: {
 
     logDexCandidateTelemetry(dexCandidateTelemetry);
 
-    if (hasPromotedDexProtocolSource && !sources.some((source) => source.source.endsWith("-dex"))) {
+    if (!hasPromotedDexProtocolSource && dexCandidateTelemetry.some((candidate) =>
+      candidate.status === "excluded" &&
+      (candidate.reason === "lacked_corroboration" || candidate.reason === "outside_co_leg_budget")
+    )) {
       const suppressedReasons = [...new Set(dexCandidateTelemetry.flatMap((candidate) =>
         candidate.status === "excluded" &&
         (candidate.reason === "lacked_corroboration" || candidate.reason === "outside_co_leg_budget")

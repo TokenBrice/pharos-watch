@@ -19,7 +19,7 @@ const STAGING_MAX_AGE_SEC = (60 + 15) * 60;
 export const STAGING_TO_NEXT_PUBLICATION_SEC =
   CRON_SCHEDULE_CADENCES.quarterHourly.intervalSec -
   (CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.offsetSec % CRON_SCHEDULE_CADENCES.quarterHourly.intervalSec);
-const ObservationsSchema = z.array(z.object({
+const ObservationSchema = z.object({
   id: z.string().min(1),
   source: z.string().min(1),
   chain: z.string().optional(),
@@ -31,8 +31,16 @@ const ObservationsSchema = z.array(z.object({
   }).optional(),
   observedAt: z.number().int().positive().nullable(),
   observedAtMode: PriceObservedAtModeSchema.nullable(),
-}));
-export type PriceCorroborationObservation = z.infer<typeof ObservationsSchema>[number];
+});
+export type PriceCorroborationObservation = z.infer<typeof ObservationSchema>;
+
+const DISABLED_STAGING_SOURCES = new Set([
+  "alchemy-address",
+  "moralis-prices",
+  "birdeye-prices",
+  "dexpaprika-address",
+  "dexscreener-address",
+]);
 
 // Comparison evidence has no fallback source or local-fetch representation.
 export const JUPITER_MIN_LIQUIDITY_USD = 50_000;
@@ -73,8 +81,8 @@ export function jupiterCheckDeployment(id: string) {
 
 function readJupiterChecks(raw: unknown, slot: number, nowSec: number, summary: PriceObservationEffectiveness) {
   const publication = getCronSlotStartedAtForSchedule("quarterHourly", nowSec * 1_000);
-  if (slot !== publication - STAGING_TO_NEXT_PUBLICATION_SEC ||
-      slot !== getCronSlotStartedAtForSchedule("statusSelfCheckOffset", nowSec * 1_000)) {
+  const leadSec = publication - slot;
+  if (leadSec <= 0 || leadSec > 2 * STAGING_TO_NEXT_PUBLICATION_SEC) {
     summary.jupiterChecksStatus = "outside-handoff";
     return;
   }
@@ -106,14 +114,28 @@ function readJupiterChecks(raw: unknown, slot: number, nowSec: number, summary: 
   return checks;
 }
 
+// Producer-specific schema check: reject receiptless dexscreener-exact rows and
+// recentActivity attached to non-dexscreener producers.
+function hasValidProducerObservationShape(row: PriceCorroborationObservation): boolean {
+  if (DISABLED_STAGING_SOURCES.has(row.source)) return false;
+  if (row.source === "dexscreener-exact") {
+    return Boolean(
+      row.recentActivity &&
+      row.recentActivity.evidence === "positive-volume-m5",
+    );
+  }
+  return row.recentActivity == null;
+}
+
 // For exact-address display fallback the registry TTL bounds collection age.
 function stagingClock(row: PriceCorroborationObservation): number | null {
-  if (row.recentActivity) {
-    if (row.source !== "dexscreener-exact" || !row.chain || !row.target) return null;
+  if (row.source === "dexscreener-exact") {
+    if (!row.recentActivity || !row.chain || !row.target) return null;
     const { collectedAt } = row.recentActivity;
     if (row.observedAt === null && row.observedAtMode === "unknown") return collectedAt;
     return row.observedAt === collectedAt && row.observedAtMode === "local_fetch" ? collectedAt : null;
   }
+  if (row.recentActivity) return null;
   return row.observedAtMode == null || row.observedAtMode === "unknown" ? null : row.observedAt;
 }
 
@@ -126,6 +148,7 @@ export function toV1PriceObservation(row: PriceCorroborationObservation): PriceC
 }
 
 function resolveEligibleStagingSourceMaxAgeSec(observation: PriceCorroborationObservation): number | null {
+  if (!hasValidProducerObservationShape(observation)) return null;
   const source = getPricingSourceRegistryEntry(observation.source);
   const maxAge = source?.maxTrustedAgeSec;
   if (
@@ -236,11 +259,19 @@ async function loadObservationCache(
     }
     summary.stagingStatus = "invalid";
     const payload: unknown = JSON.parse(cached.value);
-    const parsed = ObservationsSchema.safeParse(key === DEX_REFRESH_CACHE_KEY ? readRecord(payload)?.observations : payload);
-    if (!parsed.success) return result;
+    const rawObservations = key === DEX_REFRESH_CACHE_KEY ? readRecord(payload)?.observations : payload;
+    const checks = key === DEX_REFRESH_CACHE_KEY ? readRecord(payload)?.jupiterChecks : undefined;
+    if (checks !== undefined) result.jupiterChecks = readJupiterChecks(checks, cached.updatedAt, nowSec, summary);
+    if (!Array.isArray(rawObservations)) return result;
     summary.stagingStatus = "ok";
-    summary.loadedObservationCount = parsed.data.length;
-    for (const observation of parsed.data) {
+    summary.loadedObservationCount = rawObservations.length;
+    for (const rawItem of rawObservations) {
+      const parsedItem = ObservationSchema.safeParse(rawItem);
+      if (!parsedItem.success) {
+        summary.discarded.sourceIneligible++;
+        continue;
+      }
+      const observation = parsedItem.data;
       const maxAge = resolveEligibleStagingSourceMaxAgeSec(observation);
       if (maxAge == null) {
         summary.discarded.sourceIneligible++;
@@ -266,8 +297,6 @@ async function loadObservationCache(
       rows.push(observation.recentActivity ? { ...observation, observedAt: null, observedAtMode: "unknown" } : observation);
       byId.set(observation.id, rows);
     }
-    const checks = key === DEX_REFRESH_CACHE_KEY ? readRecord(payload)?.jupiterChecks : undefined;
-    if (checks !== undefined) result.jupiterChecks = readJupiterChecks(checks, cached.updatedAt, nowSec, summary);
   } catch (error) {
     rethrowIfAborted(error, signal);
     if (summary.stagingStatus !== "invalid") summary.stagingStatus = "read-error";

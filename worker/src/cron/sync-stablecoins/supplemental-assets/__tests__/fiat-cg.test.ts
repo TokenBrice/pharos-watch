@@ -415,7 +415,7 @@ describe("fetchFiatCoinGeckoTokens", () => {
     probeTrackedTokenSupplyMock.mockImplementation(async (_meta, { chain }) =>
       ({ ethereum: 1_557_829_462_801_000_000_000_000n, ink: 14_928_115_493_000_000_000_000n })[chain as string] ?? null);    const row = (await fetchFiatCoinGeckoTokens({ [dusd.geckoId!]: { usd: 1.12, usd_market_cap: 1_761_714.26, last_updated_at: nowSec - 25 * 60 * 60 } }))
       .find((asset) => asset.id === dusd.id);
-    expect(row).toMatchObject({ price: 1.12, priceSource: "coingecko-low-volume", supplySource: "onchain-total-supply" });
+    expect(row).toMatchObject({ price: null, priceSource: undefined, supplySource: "onchain-total-supply" });
     // USD values: Ink is reallocated out of the Ethereum total, not summed.
     expect(row?.circulating?.peggedUSD).toBeCloseTo(1_557_829.462801 * 1.12, 4);
     expect(row?.chainCirculating?.Ethereum?.current).toBeCloseTo((1_557_829.462801 - 14_928.115493) * 1.12, 4);

@@ -427,6 +427,17 @@ describe("aggregateProtocolSources", () => {
     ]);
     expect(aggregateProtocolSources([makeObs({ observedAt: 1_000 }), makeObs({ observedAt: undefined })])[0]?.observedAt).toBeUndefined();
   });
+
+  it("builds voting protocol lanes strictly from <= 35m fresh contributors when nowSec is supplied", () => {
+    const nowSec = 10_000;
+    const aggregated = aggregateProtocolSources([
+      makeObs({ protocol: "curve", sourceFamily: "direct_api", price: 1.0, tvl: 1_000_000, observedAt: nowSec - 60 }),
+      makeObs({ protocol: "curve", sourceFamily: "direct_api", price: 0.5, tvl: 9_000_000, observedAt: nowSec - 2_400 }),
+    ], { nowSec });
+    expect(aggregated).toEqual([
+      expect.objectContaining({ protocol: "curve", price: 1.0, tvl: 1_000_000, observedAt: nowSec - 60 }),
+    ]);
+  });
 });
 
 describe("collapseDuplicateObservations", () => {

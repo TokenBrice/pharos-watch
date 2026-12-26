@@ -16,9 +16,11 @@ import { endpointLabel, type PricingProviderAttemptDiagnostic } from "../../lib/
 import {
   applyResolvedPrice,
   hasMissingPrice,
+  isUsableGeckoId,
   type PeggedAsset,
 } from "./enrich-prices-shared";
 import { clearPriceMetadata } from "./shared";
+import { STAGING_TO_NEXT_PUBLICATION_SEC } from "./price-corroboration-observations";
 import {
   type DlContractPassResult,
   type FallbackPriceQuote,
@@ -29,12 +31,15 @@ import {
 import { TRACKED_ASSET_ADDRESS_OVERRIDES } from "./tracked-asset-overrides";
 
 const DL_CONTRACT_MAX_AGE_SEC = getPricingSourceRegistryEntry("defillama-contract")!.maxTrustedAgeSec!;
+const DL_CONTRACT_HANDOFF_MAX_AGE_SEC = Math.max(1, DL_CONTRACT_MAX_AGE_SEC - STAGING_TO_NEXT_PUBLICATION_SEC);
 const DL_CONTRACT_MIN_CONFIDENCE = 0.8;
 const DL_CONTRACT_MAX_URL_LENGTH = 8_000;
 const DL_CONTRACT_MAX_BATCHES = 8;
 
 const DL_COINS_CHAIN_PREFIX_BY_CHAIN: Record<string, string> = {
   avalanche: "avax",
+  gnosis: "xdai",
+  zksync: "era",
 };
 
 function isEvmChain(chain: string): boolean {
@@ -215,7 +220,9 @@ function isDefiLlamaContractQuoteUsable(
   if (quote.confidence < DL_CONTRACT_MIN_CONFIDENCE) {
     return false;
   }
-  if (!isFreshFallbackObservedAt(quote.observedAt, DL_CONTRACT_MAX_AGE_SEC)) {
+  // Enforce handoff eligibility before mutating missing candidates so quotes that
+  // would expire before the next publication do not block downstream fallback passes.
+  if (!isFreshFallbackObservedAt(quote.observedAt, DL_CONTRACT_HANDOFF_MAX_AGE_SEC)) {
     return false;
   }
   return isUsableFallbackPrice(asset, quote.price, fxRates);
@@ -294,6 +301,14 @@ function buildPrimaryContractCoinIds(asset: PeggedAsset): string[] {
 interface SelectedDefiLlamaContractQuote {
   coinId: string;
   quote: DefiLlamaContractQuote;
+  /** True when the DefiLlama contract quote identically mirrors `coingecko:<id>` price & timestamp. */
+  isCoingeckoReexport: boolean;
+}
+
+function resolveGeckoIdForAsset(asset: PeggedAsset): string | null {
+  if (isUsableGeckoId(asset.geckoId)) return asset.geckoId;
+  const metaGeckoId = WORKER_ACTIVE_META_BY_ID.get(asset.id)?.geckoId;
+  return isUsableGeckoId(metaGeckoId) ? metaGeckoId : null;
 }
 
 function selectDefiLlamaContractQuotes(
@@ -306,12 +321,19 @@ function selectDefiLlamaContractQuotes(
   for (const lookup of lookups) {
     const quote = prices.get(lookup.coinId);
     const previous = freshestByIndex.get(lookup.index);
+    const asset = assets[lookup.index];
     if (
       quote != null &&
       (!previous || quote.observedAt > previous.quote.observedAt) &&
-      isDefiLlamaContractQuoteUsable(assets[lookup.index], quote, fxRates)
+      isDefiLlamaContractQuoteUsable(asset, quote, fxRates)
     ) {
-      freshestByIndex.set(lookup.index, { coinId: lookup.coinId, quote });
+      const geckoId = resolveGeckoIdForAsset(asset);
+      const cgMirror = geckoId ? prices.get(`coingecko:${geckoId}`) : undefined;
+      const isCoingeckoReexport =
+        cgMirror != null &&
+        cgMirror.observedAt === quote.observedAt &&
+        cgMirror.price === quote.price;
+      freshestByIndex.set(lookup.index, { coinId: lookup.coinId, quote, isCoingeckoReexport });
     }
   }
   return freshestByIndex;
@@ -361,8 +383,14 @@ export async function runDlContractPasses(
     const pass1Applied = new Map<number, SelectedDefiLlamaContractQuote>();
     if (withAddress.length > 0) {
       throwIfAborted(signal);
+      const cgMirrorIds = [...new Set(
+        withAddress
+          .map((lookup) => resolveGeckoIdForAsset(assets[lookup.index]))
+          .filter((id): id is string => id != null)
+          .map((id) => `coingecko:${id}`),
+      )];
       const pass1Prices = await fetchPriceMapByIds(
-        withAddress.map((lookup) => lookup.coinId),
+        [...withAddress.map((lookup) => lookup.coinId), ...cgMirrorIds],
         "DefiLlama coins API (pass 1)",
         budget,
         signal,
@@ -381,7 +409,7 @@ export async function runDlContractPasses(
         applyResolvedPrice(
           assets[index],
           entry.quote.price,
-          "defillama-contract",
+          entry.isCoingeckoReexport ? "coingecko-mirror" : "defillama-contract",
           "single-source",
           entry.quote.observedAt,
           entry.quote.observedAtMode,
@@ -409,8 +437,14 @@ export async function runDlContractPasses(
 
       if (altLookups.length > 0) {
         throwIfAborted(signal);
+        const altCgMirrorIds = [...new Set(
+          altLookups
+            .map((lookup) => resolveGeckoIdForAsset(assets[lookup.index]))
+            .filter((id): id is string => id != null)
+            .map((id) => `coingecko:${id}`),
+        )];
         const pass1bPrices = await fetchPriceMapByIds(
-          altLookups.map((lookup) => lookup.coinId),
+          [...altLookups.map((lookup) => lookup.coinId), ...altCgMirrorIds],
           "DefiLlama coins API (pass 1b)",
           budget,
           signal,
@@ -438,7 +472,7 @@ export async function runDlContractPasses(
           applyResolvedPrice(
             assets[index],
             entry.quote.price,
-            "defillama-contract",
+            entry.isCoingeckoReexport ? "coingecko-mirror" : "defillama-contract",
             "single-source",
             entry.quote.observedAt,
             entry.quote.observedAtMode,

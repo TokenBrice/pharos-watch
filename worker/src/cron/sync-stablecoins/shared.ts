@@ -489,6 +489,7 @@ export function clearPriceMetadata(asset: PeggedAsset): void {
   delete asset[pendingPriceChecks];
   delete asset.priceDerivation;
   delete asset.pricePublicationReason;
+  delete asset.priceListFillDefault;
   delete asset.priceQuoteBasis;
   delete asset.pricePoolKeys;
   delete asset.upstreamKeys;

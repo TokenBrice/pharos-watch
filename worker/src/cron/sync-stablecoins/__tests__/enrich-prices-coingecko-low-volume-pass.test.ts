@@ -71,7 +71,7 @@ describe("runCoingeckoLowVolumePass", () => {
     ["exact seven-day age boundary", -7 * 86400, true],
     ["expired quote", -7 * 86400 - 1, false],
     ["invalid zero clock", null, false],
-    ["absent upstream clock", undefined, true],
+    ["absent upstream clock", undefined, false],
   ] as const)("keeps sparse-market quote clocks separate from sync time: %s", async (_name, offset, accepted) => {
     const actual = await vi.importActual<{ fetchCoingeckoSimplePrices: typeof fetchCoingeckoSimplePrices }>(
       "../../../lib/coingecko-simple-price",

@@ -1,4 +1,5 @@
 import { readRecord } from "@shared/lib/type-guards";
+import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
@@ -9,7 +10,8 @@ import { recordOutcomeDecision, shouldAttemptFetch } from "../../lib/circuit-bre
 import { dsRateLimit } from "../../lib/dexscreener";
 import { isProviderCircuitAllowed, recoverProviderOnNoCandidates, recordProviderOutcomeSafe } from "../../lib/pricing-provider-lifecycle";
 import { hasPublishableCurrentPrice } from "../../lib/price-publication-state";
-import type { PricingAssetAttemptRecord, PricingProviderAttemptDiagnostic } from "../../lib/pricing-provider-diagnostics";
+import { errorClassFor, type PricingAssetAttemptRecord, type PricingProviderAttemptDiagnostic } from "../../lib/pricing-provider-diagnostics";
+import type { SharedDexRefreshReceipts } from "./price-corroboration";
 import {
   buildAddressPriceTargets,
   collectAddressPriceProviderQuotes,
@@ -76,6 +78,8 @@ export interface DexRefreshSummary {
   addressRefresh: AddressRefreshSummary;
   contractRefresh: ShortLivedRefreshSummary;
   jupiterRefresh: ShortLivedRefreshSummary;
+  /** In-memory receipts shared into :09 hourly corroboration (stripped from serialized telemetry). */
+  sharedRefreshReceipts?: SharedDexRefreshReceipts;
 }
 
 /**
@@ -172,6 +176,7 @@ export function planDexRefresh(
   hints: ExactTarget[],
   cursor: number,
   reviewedGapIds: ReadonlySet<string> = new Set(),
+  syncStartSec?: number,
 ) {
   const targetsById = new Map<string, ExactTarget>();
   for (const hint of [...hints].sort((a, b) => (b.observedAt ?? 0) - (a.observedAt ?? 0))) {
@@ -203,12 +208,20 @@ export function planDexRefresh(
   let unsupportedAssets = 0;
   const hintedIds = new Set<string>();
   const entriesByTier: Record<DexRefreshRotationTier, DexScreenerBatchTarget[]> = { missing: [], refresh: [] };
+  const deploymentRotation = syncStartSec != null
+    ? Math.floor(syncStartSec / CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.intervalSec)
+    : cursor;
   for (const [index, asset] of cohort.entries()) {
     // Only reviewed active deployments may validate a persisted hint.
     const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id)!;
     const reviewed = buildDexScreenerTargets({ ...asset, address: undefined, contracts: meta.contracts ?? [] });
     const hint = targetsById.get(asset.id);
-    const target = hint ? reviewed.find((target) => target.chain === hint.chain && target.address === hint.target)! : reviewed[0];
+    // Rotate unhinted multi-deployment assets across reviewed deployments instead of pinning reviewed[0].
+    const target = hint
+      ? reviewed.find((candidate) => candidate.chain === hint.chain && candidate.address === hint.target)!
+      : reviewed.length > 1
+        ? reviewed[((deploymentRotation % reviewed.length) + reviewed.length) % reviewed.length]
+        : reviewed[0];
     clearPriceMetadata(asset);
     if (!target) { unsupportedAssets++; continue; }
     if (hint) {
@@ -372,26 +385,63 @@ export async function runPriceDexRefresh(params: {
   const reviewedGapIds = new Set(
     resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_META_BY_ID.keys()], params.syncStartSec).activeById.keys(),
   );
-  const plan = planDexRefresh([...previousAssetsById.values()], previous.targets, previous.cursor, reviewedGapIds);
-  // Coverage first: the address lane is the only live source for rows with no
-  // aggregator market, and a throttled DexScreener crawl can consume the whole
-  // slot envelope. Its own deadline keeps it from delaying the DEX lane.
-  const address = await runAddressRefresh({
-    db: params.db,
-    syncStartSec: params.syncStartSec,
-    signal: params.signal,
-    addressProvider: params.addressProvider,
-    previousAssetsById,
+  const plan = planDexRefresh(
+    [...previousAssetsById.values()],
+    previous.targets,
+    previous.cursor,
     reviewedGapIds,
-    hints: previous.addressTargets,
+    params.syncStartSec,
+  );
+  // Isolate each lane so an unexpected exception in one lane cannot drop completed sibling lanes.
+  const emptyAddressSummary = (): AddressRefreshSummary => ({
+    enabled: isCoingeckoOnchainAddressEnabled(params.addressProvider),
+    cohortSize: 0,
+    targetCount: 0,
+    resolved: 0,
+    attemptedRequests: 0,
+    successfulRequests: 0,
+    cappedTargets: 0,
+    failureClasses: [],
+    circuitOpen: false,
+    timedOut: false,
   });
-  // These fallback quotes also expire in one publication window. Reuse their
-  // existing admission paths serially, outside the primary publication Worker.
-  const shortLived = await runShortLivedPriceRefresh({
-    syncStartSec: params.syncStartSec,
-    assets: [...previousAssetsById.values()], db: params.db, fxRates, signal: params.signal,
-    jupiterApiKey: params.jupiterApiKey, chainRpcs: params.chainRpcs, reviewedGapIds,
-  });
+  let address: Awaited<ReturnType<typeof runAddressRefresh>>;
+  let addressLaneOk = true;
+  try {
+    address = await runAddressRefresh({
+      db: params.db,
+      syncStartSec: params.syncStartSec,
+      signal: params.signal,
+      addressProvider: params.addressProvider,
+      previousAssetsById,
+      reviewedGapIds,
+      hints: previous.addressTargets,
+    });
+  } catch (error) {
+    rethrowIfAborted(error, params.signal);
+    addressLaneOk = false;
+    const failedSummary = emptyAddressSummary();
+    failedSummary.failureClasses.push(errorClassFor(error));
+    address = { summary: failedSummary, observations: [], targets: [], unresolvedIds: [] };
+  }
+  let shortLived: Awaited<ReturnType<typeof runShortLivedPriceRefresh>>;
+  let shortLivedLaneOk = true;
+  try {
+    shortLived = await runShortLivedPriceRefresh({
+      syncStartSec: params.syncStartSec,
+      assets: [...previousAssetsById.values()], db: params.db, fxRates, signal: params.signal,
+      jupiterApiKey: params.jupiterApiKey, chainRpcs: params.chainRpcs, reviewedGapIds,
+    });
+  } catch (error) {
+    rethrowIfAborted(error, params.signal);
+    shortLivedLaneOk = false;
+    const failureTag = errorClassFor(error);
+    shortLived = {
+      contractRefresh: { cohortSize: 0, resolved: 0, failedPasses: [`defillama-contract-${failureTag}`], timedOut: false },
+      jupiterRefresh: { cohortSize: 0, resolved: 0, failedPasses: [`jupiter-${failureTag}`], timedOut: false },
+      observations: [],
+    };
+  }
   const addressObservations = address.observations;
   const cohortIds = new Set(plan.cohort.map((asset) => asset.id));
   const diagnosticIds = [...new Set([...cohortIds, ...plan.targetsById.keys()])];
@@ -486,9 +536,22 @@ export async function runPriceDexRefresh(params: {
     }
   } catch (error) {
     rethrowIfAborted(error, params.signal);
-    if (!timeout.isTimedOut()) throw error;
-    summary.timedOut = true;
-    summary.errorClasses.push("timeout");
+    if (timeout.isTimedOut()) {
+      summary.timedOut = true;
+      summary.errorClasses.push("timeout");
+    } else if (
+      observations.length > 0 ||
+      addressObservations.length > 0 ||
+      shortLived.observations.length > 0 ||
+      (shortLived.jupiterChecks?.length ?? 0) > 0 ||
+      address.targets.length > 0
+    ) {
+      // Completed sibling lanes or earlier batches produced evidence; isolate
+      // the DexScreener failure so we persist completed work rather than dropping it.
+      summary.errorClasses.push(errorClassFor(error));
+    } else {
+      throw error;
+    }
   } finally { timeout.dispose(); }
   throwIfAborted(params.signal);
   summary.resolved = observations.length;
@@ -498,12 +561,13 @@ export async function runPriceDexRefresh(params: {
   summary.errorClasses = [...new Set(summary.errorClasses)];
   await recordProviderOutcomeSafe({ db: params.db, circuitSource: CIRCUIT_SOURCE.DEXSCREENER_PRICES_REFRESH,
     attempted: summary.attemptedBatches, successful: successfulBatches });
+  const stageableObservations = filterStageablePriceObservations(
+    [...addressObservations, ...shortLived.observations, ...observations.map(toV1PriceObservation)],
+    params.syncStartSec,
+  );
   const written = await setCacheIfNewer(params.db, DEX_REFRESH_CACHE_KEY, JSON.stringify({
     jupiterChecks: shortLived.jupiterChecks,
-    observations: filterStageablePriceObservations(
-      [...addressObservations, ...shortLived.observations, ...observations.map(toV1PriceObservation)],
-      params.syncStartSec,
-    ),
+    observations: stageableObservations,
     targets: [...plan.targetsById.values()],
     // Hints outlive the slots that produced them but never a delisting.
     addressTargets: [...addressTargets.values()].filter((target) => previousAssetsById.has(target.id)),
@@ -511,5 +575,23 @@ export async function runPriceDexRefresh(params: {
   } satisfies RefreshState), params.syncStartSec, params.signal);
   summary.cacheWritten = written.written;
   summary.addressRefresh = address.summary;
+  const nonReviewedIds = new Set(
+    [...previousAssetsById.keys()].filter((id) => WORKER_ACTIVE_META_BY_ID.has(id) && !reviewedGapIds.has(id)),
+  );
+  summary.sharedRefreshReceipts = {
+    observations: stageableObservations,
+    ...(addressLaneOk && address.summary.enabled && !address.summary.circuitOpen && !address.summary.timedOut
+      ? { coveredAddressIds: nonReviewedIds }
+      : {}),
+    ...(shortLivedLaneOk && !shortLived.contractRefresh.timedOut && shortLived.contractRefresh.failedPasses.length === 0
+      ? { coveredContractIds: nonReviewedIds }
+      : {}),
+    ...(shortLivedLaneOk && !shortLived.jupiterRefresh.timedOut && shortLived.jupiterRefresh.failedPasses.length === 0
+      ? { coveredJupiterIds: nonReviewedIds }
+      : {}),
+    ...(summary.deferredBatches === 0 && !summary.timedOut && summary.errorClasses.length === 0
+      ? { coveredDexScreenerIds: nonReviewedIds }
+      : {}),
+  };
   return summary;
 }
