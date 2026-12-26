@@ -573,23 +573,20 @@ describe("market and risk collectors", () => {
     expect((await buildIn(mkScen().db)).inputData.mcap7dDelta).toBeNull();
   });
 
-  it("names outage-fallback carried supply in coverage instead of counting it as an observation", async () => {
-    expect((await buildScenarioInput(mkScen())).inputData.supplyCoverage).toMatchObject(coverage(2));
-    const sc = scenarioWithUsdtCarry(true);
-    const { inputData: d } = await buildScenarioInput(sc);
-    expect(d).toMatchObject({ totalMcapUsd: 60_000_000, mcap7dDelta: -2_000_000, mcap7dDeltaCoverage: { coveredCoins: 1 }, biggestSupplyChange: { id: USDC_ID }, supplyCoverage: { complete: false, observedCount: 1, carriedCount: 1, carriedIds: [USDT_ID] } });
-    expect(d.supplyChanges7d?.map((c) => c.stablecoinId)).toEqual([USDC_ID]);
-    expect(d.dataQuality?.degradedSources).toContain("supply-current-unavailable");
-    const p = prompt(d); expect(p).toContain("1 observed"); expect(p).toContain("1 carried");
-  });
-
-  it("keeps a routine main-path carry as an observed member", async () => {
-    const sc = scenarioWithUsdtCarry();
-    const { inputData: d } = await buildScenarioInput(sc);
-    expect(d.totalMcapUsd).toBe(160_000_000);
-    expect(d.supplyCoverage).toMatchObject(coverage(2));
-    expect(d.supplyCoverage?.carriedCount).toBeUndefined();
-    expect(d.dataQuality?.degradedSources ?? []).not.toContain("supply-current-unavailable");
+  it.each([true, false])("handles carried supply coverage (outageFallback=%s)", async (outage) => {
+    if (outage) expect((await buildScenarioInput(mkScen())).inputData.supplyCoverage).toMatchObject(coverage(2));
+    const { inputData: d } = await buildScenarioInput(scenarioWithUsdtCarry(outage));
+    if (outage) {
+      expect(d).toMatchObject({ totalMcapUsd: 60_000_000, mcap7dDelta: -2_000_000, mcap7dDeltaCoverage: { coveredCoins: 1 }, biggestSupplyChange: { id: USDC_ID }, supplyCoverage: { complete: false, observedCount: 1, carriedCount: 1, carriedIds: [USDT_ID] } });
+      expect(d.supplyChanges7d?.map((c) => c.stablecoinId)).toEqual([USDC_ID]);
+      expect(d.dataQuality?.degradedSources).toContain("supply-current-unavailable");
+      const p = prompt(d); expect(p).toContain("1 observed"); expect(p).toContain("1 carried");
+    } else {
+      expect(d.totalMcapUsd).toBe(160_000_000);
+      expect(d.supplyCoverage).toMatchObject(coverage(2));
+      expect(d.supplyCoverage?.carriedCount).toBeUndefined();
+      expect(d.dataQuality?.degradedSources ?? []).not.toContain("supply-current-unavailable");
+    }
   });
 
   it("pages a stale cache but keeps a partial core supply cohort as metadata", async () => {
@@ -1065,20 +1062,16 @@ describe("history and DEWS collectors", () => {
   });
 });
 
-const openDbs: DatabaseSync[] = [];
-const nowSec = 1_785_000_000;
 const v9Id: SafetyScoreV9PublicationIdentity = { model: "v9", schemaVersion: 1, methodologyVersion: "9.0", policyId: "safety-score-v9", policyDigest: "a".repeat(64), evaluationBuildDigest: "b".repeat(64), baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`, publicationGenerationId: "report-cards:v9:current" };
-const mkHarness = () => { const sqlite = createLatestSchemaSqlite().sqlite; openDbs.push(sqlite); return { sqlite, db: createSqliteD1(sqlite) }; };
-const mkGradeCtx = (db: D1Database, assets: ReturnType<typeof makeAsset>[], mcap: number): CollectorContext => ({ db, trackedStablecoinAssets: assets, trackedStablecoinIds: new Set(assets.map((a) => a.id)), coreAggregateStablecoinAssets: assets, coreAggregateStablecoinIds: new Set(assets.map((a) => a.id)), stablecoinAssetById: new Map(assets.map((a) => [a.id, a])), mcapById: new Map(assets.map((a) => [a.id, mcap])), currentPegObservationById: new Map(), stablecoinsCacheIsFresh: true, nowSec, todayTs: nowSec - (nowSec % 86_400), yesterdayTs: nowSec - (nowSec % 86_400) - 86_400 });
 function prepareSafetyHistoryInsert(sqlite: DatabaseSync) {
   return sqlite.prepare("INSERT INTO safety_score_history_v2 (history_id, stablecoin_id, recorded_at, model, identity_schema_version, methodology_version, policy_id, policy_digest, evaluation_build_digest, base_input_generation_id, model_publication_generation_id, transition_kind, grade, score, prev_grade, prev_score, created_at) VALUES (?, ?, ?, 'v9', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
 }
 
 const insHist = (sqlite: DatabaseSync, o: Partial<{ historyId: string; stablecoinId: string; grade: string; score: number; transitionKind: string; policyId: string; policyDigest: string; evaluationBuildDigest: string; baseInputGenerationId: string; publicationGenerationId: string; prevGrade: string | null; prevScore: number | null }> = {}) => {
+  const at = nowS() - 60;
   prepareSafetyHistoryInsert(sqlite)
-    .run(o.historyId ?? "organic-current", o.stablecoinId ?? USDT_ID, nowSec - 60, 1, "9.0", o.policyId ?? v9Id.policyId, o.policyDigest ?? v9Id.policyDigest, o.evaluationBuildDigest ?? v9Id.evaluationBuildDigest, o.baseInputGenerationId ?? `report-cards-input:v1:${"d".repeat(64)}`, o.publicationGenerationId ?? "report-cards:v9:prior", o.transitionKind ?? "organic-grade-change", o.grade ?? "A", o.score ?? 88, o.prevGrade === undefined ? "B+" : o.prevGrade, o.prevScore === undefined ? 84 : o.prevScore, nowSec - 60);
+    .run(o.historyId ?? "organic-current", o.stablecoinId ?? USDT_ID, at, 1, "9.0", o.policyId ?? v9Id.policyId, o.policyDigest ?? v9Id.policyDigest, o.evaluationBuildDigest ?? v9Id.evaluationBuildDigest, o.baseInputGenerationId ?? `report-cards-input:v1:${"d".repeat(64)}`, o.publicationGenerationId ?? "report-cards:v9:prior", o.transitionKind ?? "organic-grade-change", o.grade ?? "A", o.score ?? 88, o.prevGrade === undefined ? "B+" : o.prevGrade, o.prevScore === undefined ? 84 : o.prevScore, at);
 };
-afterEach(() => { for (const s of openDbs.splice(0)) s.close(); });
 
 describe("daily digest Safety Score transitions", () => {
   function gradeRow(
@@ -1089,30 +1082,30 @@ describe("daily digest Safety Score transitions", () => {
       score: pillarScore, evidenceLevel: "strong", freshness: "current",
       reasons: [{ code: "bounded-mechanism-review", message: "Reviewed" }],
     };
-    const pillars = { backing: pillar, exit: pillar, control: pillar };
-    return { id, symbol, grade, score, pillars, reasonCodes, caps: [], bindingCap: null };
+    return { id, symbol, grade, score, pillars: { backing: pillar, exit: pillar, control: pillar }, reasonCodes, caps: [], bindingCap: null };
   }
 
   it("uses comparable V2 organic rows and excludes activation/build/policy boundaries", async () => {
-    const { sqlite, db } = mkHarness();
+    const { sqlite, db } = nqFx.open();
     insHist(sqlite);
     insHist(sqlite, { historyId: "activation-boundary", transitionKind: "methodology-boundary-baseline", prevGrade: null, prevScore: null });
     insHist(sqlite, { historyId: "other-build", evaluationBuildDigest: "e".repeat(64) });
     insHist(sqlite, { historyId: "other-policy", policyId: "other-policy", policyDigest: "f".repeat(64) });
-    const a = usdAsset(USDT_ID, "USDT", 100_000_000);
-    const grades = [gradeRow(a.id, a.symbol, "A", 88, 88, ["bounded-mechanism-review"])];
-    const tr = await colGrades(mkGradeCtx(db, [a], 100_000_000), grades, v9Id);
+    const grades = [gradeRow(USDT_ID, "USDT", "A", 88, 88, ["bounded-mechanism-review"])];
+    const tr = await colGrades(mkCtx(db), grades, v9Id);
     expect(tr.value.gradeTransitions).toHaveLength(1);
     expect(tr.value.gradeTransitions?.[0]).toMatchObject({ historyId: "organic-current", model: "v9", symbol: "USDT", fromGrade: "B+", toGrade: "A", safetyScoreIdentity: { model: "v9", policyId: v9Id.policyId, evaluationBuildDigest: v9Id.evaluationBuildDigest, baseInputGenerationId: `report-cards-input:v1:${"d".repeat(64)}`, publicationGenerationId: "report-cards:v9:prior" }, currentPillars: { backing: { score: 88 }, exit: { score: 88 }, control: { score: 88 } } });
   });
 
   it("does not score an NR baseline as a measured zero-point move", async () => {
-    const { sqlite, db } = mkHarness();
+    const { sqlite, db } = nqFx.open();
     insHist(sqlite, { historyId: "usdt-nr-to-b", stablecoinId: USDT_ID, grade: "B", score: 42, prevGrade: "NR", prevScore: null });
     insHist(sqlite, { historyId: "usdc-b-plus-to-b", stablecoinId: USDC_ID, grade: "B", score: 18, prevGrade: "B+", prevScore: 60 });
-    const assets = [usdAsset(USDT_ID, "USDT", 1e9), usdAsset(USDC_ID, "USDC", 1e9)];
+    const ctx = mkCtx(db);
+    setDewsAssets(ctx, [usdAsset(USDT_ID, "USDT", 1e9), usdAsset(USDC_ID, "USDC", 1e9)]);
+    ctx.mcapById = new Map([[USDT_ID, 1e9], [USDC_ID, 1e9]]);
     const grades = [gradeRow(USDT_ID, "USDT", "B", 42, 42), gradeRow(USDC_ID, "USDC", "B", 18, 42)];
-    const tr = await colGrades(mkGradeCtx(db, assets, 1e9), grades, v9Id);
+    const tr = await colGrades(ctx, grades, v9Id);
     expectReasons(tr);
     const cands = new Map(buildCands({ ...BASE, gradeTransitions: tr.value.gradeTransitions }).filter((c) => c.kind === "grade").map((c) => [c.id, c]));
     expect(cands.get("grade:usdc:b-:b")?.impactScore).toBe(42);
@@ -1121,7 +1114,7 @@ describe("daily digest Safety Score transitions", () => {
   });
 
   it("names a failed grade-transition read instead of recording no movers", () => {
-    const window = { start: nowSec - 2 * 86_400, end: nowSec };
+    const now = nowS(), window = { start: now - 2 * 86_400, end: now };
     const inp: DigestInputData = { ...BASE, safetyContext: BASE_SAFE, gradeTransitionAccounting: { complete: false, window, reason: "grade-transitions-query" }, degradedSources: ["grade-transitions-query"] };
     const mLine = (p: string) => p.split("\n").find((l) => l.trimStart().startsWith("Grade movers (last 48h)"));
     const failed = mLine(prompt(inp));
@@ -1271,6 +1264,7 @@ describe("daily digest generation", () => {
       const body = reqBody();
       expect(body).toMatchObject({ model: DIGEST_MODEL, thinking: { type: "adaptive" }, output_config: { effort: "high" }, max_tokens: 16000, fallbacks: "default", stream: true });
       expect(body.messages[0].content).toEqual(expect.stringContaining("Editorial Candidates")); expect(body.messages[0].content).toEqual(expect.stringContaining("Risk Tape"));
+      expect(body.messages[0].content).toContain("Momentum Candidates");
       expect(body.system.startsWith(buildEditorialPrompt("daily"))).toBe(true); expect(body.system).toContain(`Allowed tones: ${ALLOWED_TONES.join(", ")}.`); expect(body.system).toContain("CALM-DAY STORYTELLING");
       expect(body.messages[0].content).not.toContain("Safety Map census"); expect(storedInput(scen.db).safetyMap).toBeUndefined();
     });
@@ -1321,21 +1315,26 @@ describe("daily digest generation", () => {
       expectNoSend();
     });
 
-    it("retries a bound numeric contradiction once and holds the unrepaired edition", async () => {
-      const bad = depegCopy("$0.90");
-      mockStream(bad);
-      expect((await invoke()).status).toBe("degraded"); expectModelCalls(2);
-      expect(js(reqBody(1).messages)).toContain("price-bps-mismatch");
-      expectMeta(scen.db, { qualityGate: "blocked" }); expectNoSend();
-    });
-
-    it("publishes the corrected numeric copy after the bounded retry", async () => {
-      queueReplies(depegCopy("$0.90"), depegCopy("$0.985"));
-      expect((await invoke()).itemCount).toBe(1); expectModelCalls(2);
-      expect(bindJson(scen.db, 5)).not.toMatchObject({ qualityGate: "blocked" });
-      expectOnce(postTw);
-      expect(scenarioBinds()?.[1]).toBe("USDT trades at $0.985, 150 bps below peg.");
-      expectOnce(enqTg);
+    it.each([
+      ["holds unrepaired price-bps contradiction", "$0.90", "150", null, "price-bps-mismatch"],
+      ["publishes corrected price-bps copy", "$0.90", "150", "$0.985", "price-bps-mismatch"],
+      ["holds unrepaired invented numeric pair", "$0.90", "1,000", null, "price-bps-observation-mismatch"],
+      ["publishes corrected invented numeric pair", "$0.90", "1,000", "$0.99", "price-bps-observation-mismatch"],
+    ] as const)("%s after bounded numeric retry", async (_label, badPrice, badBps, fixedPrice, code) => {
+      const bad = depegCopy(badPrice, badBps);
+      queueReplies(bad, fixedPrice ? depegCopy(fixedPrice) : bad);
+      const res = await invoke(); expectModelCalls(2);
+      expect(js(reqBody(1).messages)).toContain(code);
+      if (fixedPrice) {
+        expect(res.itemCount).toBe(1);
+        expect(bindJson(scen.db, 5)).not.toMatchObject({ qualityGate: "blocked" });
+        expect(scenarioBinds()?.[1]).toBe(`USDT trades at ${fixedPrice}, 150 bps below peg.`);
+        expectPublished();
+      } else {
+        expect(res.status).toBe("degraded");
+        expectMeta(scen.db, { qualityGate: "blocked" });
+        expectNoSend();
+      }
     });
 
     it.each([[0, 1], [3_600, 2]])("verifies a movement claim only against the same incident in the previous edition (start shifted %ss)", async (shift, calls) => {
@@ -1344,21 +1343,6 @@ describe("daily digest generation", () => {
       const db = scenDb([{ match: "CASE WHEN rn <= 7", rows: [{ digest_title: "Prior", digest_text: "P", digest_extended: null, digest_meta: null, input_data: js(prev) }] }]);
       vm(fetchR).mockClear(); mockStream(js({ ...jp(OK_TXT), text: "USDT widened from 100 bps to 150 bps overnight." }));
       expect((await invoke(db)).status === "degraded").toBe(calls === 2); expectModelCalls(calls);
-    });
-
-    it.each([false, true])("binds an invented but self-consistent numeric pair to the observation; corrected=%s", async (ok) => {
-      const bad = depegCopy("$0.90", "1,000");
-      queueReplies(bad, ok ? depegCopy("$0.99") : bad);
-      const res = await invoke(); expectModelCalls(2); expect(js(reqBody(1).messages)).toContain("price-bps-observation-mismatch");
-      if (ok) {
-        expect(res.itemCount).toBe(1);
-        expect(scenarioBinds()?.[1]).toBe("USDT trades at $0.99, 150 bps below peg.");
-        expectPublished();
-      } else {
-        expect(res.status).toBe("degraded");
-        expectMeta(scen.db, { qualityGate: "blocked" });
-        expectNoSend();
-      }
     });
 
     it("repairs malformed model output once, but skips repair after the time budget is spent", async () => {
@@ -1513,6 +1497,26 @@ describe("daily digest generation", () => {
       expectTweetImage(expect.stringContaining("date=2026-03-06"));
       expectEnqueued(scen.db, { mapImageUrl: expect.stringContaining("date=2026-03-06"), safetyContext: expect.objectContaining({ status: "unavailable" }) });
     });
+
+    it.each([
+      ["positive supply", null, true, coverage(2)],
+      ["unavailable supply", {}, false, { complete: false, observedCount: 1, unavailableCount: 1 }],
+      ["observed zero supply", { peggedUSD: 0 }, true, coverage(2)],
+    ] as const)("handles total-mcap ATH comparison for %s", async (_label, usdcCirculating, expectAth, expectedCoverage) => {
+      const db = scenDb([first("ORDER BY CAST(json_extract(input_data, '$.totalMcapUsd') AS REAL) DESC", { ath_value: 330e9, ath_date: 1_772_150_400 })]);
+      if (usdcCirculating) {
+        const src = scen.sourcePayload;
+        if (src.kind !== "ok") throw new Error("Expected an admitted stablecoin fixture");
+        vm(loadCache).mockResolvedValueOnce({ ...src, payload: { ...src.payload, peggedAssets: src.payload.peggedAssets.map((c) => c.id === USDC_ID ? { ...c, circulating: usdcCirculating } : c) } });
+      }
+      const res = await invoke(db);
+      if (usdcCirculating === null) expect(res.itemCount).toBe(1);
+      const inp = storedInput(db);
+      expect(inp.supplyCoverage).toEqual({ ...expectedCoverage, memberFingerprint: fp });
+      if (usdcCirculating === null) expect(inp.totalMcapAth).toMatchObject({ value: 330e9 });
+      if (expectAth) expect(reqBody().messages[0].content).toContain("Digest-window ATH");
+      else expect(reqBody().messages[0].content).not.toContain("Digest-window ATH");
+    });
   });
 
   describe("delivery boundaries and resume", () => {
@@ -1609,32 +1613,4 @@ describe("daily digest generation", () => {
     });
   });
 
-  describe("enrichment and ancillary publication", () => {
-    const athDb = () => scenDb([first("ORDER BY CAST(json_extract(input_data, '$.totalMcapUsd') AS REAL) DESC", { ath_value: 330e9, ath_date: 1_772_150_400 })]);
-
-    it("stores a total-mcap ATH when the history query supplies one", async () => {
-      const db = athDb();
-      expect((await invoke(db)).itemCount).toBe(1);
-      const inp = storedInput(db);
-      expect(inp.supplyCoverage).toEqual({ ...coverage(2), memberFingerprint: fp });
-      expect(inp.totalMcapAth).toMatchObject({ value: 330e9 }); expect(reqBody().messages[0].content).toContain("Digest-window ATH");
-    });
-
-    it("withholds ATH comparisons when current supply is unavailable but retains observed zero", async () => {
-      const db = athDb(), src = scen.sourcePayload;
-      if (src.kind !== "ok") throw new Error("Expected an admitted stablecoin fixture");
-      const setSup = (circulating: Record<string, number>) => vm(loadCache).mockResolvedValueOnce({ ...src, payload: { ...src.payload, peggedAssets: src.payload.peggedAssets.map((c) => c.id === USDC_ID ? { ...c, circulating } : c) } });
-      setSup({}); await invoke(db);
-      expect(storedInput(db).supplyCoverage).toEqual({ complete: false, observedCount: 1, unavailableCount: 1, memberFingerprint: fp });
-      expect(reqBody().messages[0].content).not.toContain("Digest-window ATH");
-      vm(fetchR).mockClear();
-      const zDb = athDb(); setSup({ peggedUSD: 0 }); await invoke(zDb);
-      expect(storedInput(zDb).supplyCoverage).toEqual({ ...coverage(2), memberFingerprint: fp });
-      expect(reqBody().messages[0].content).toContain("Digest-window ATH");
-    });
-
-    it("keeps the momentum-candidate section in the model input", async () => {
-      await invoke(); expect(reqBody().messages[0].content).toContain("Momentum Candidates");
-    });
-  });
 });

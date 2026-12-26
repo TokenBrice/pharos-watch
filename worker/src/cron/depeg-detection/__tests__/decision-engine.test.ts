@@ -461,17 +461,20 @@ describe("decideDepegAsset", () => {
       }
     });
 
-    it.each([false, true])("records unavailable supply without inventing zero (open event: %s)", (withEvent) => {
-      const existing = withEvent ? usdEvent() : undefined, d = runUsd0({ circulating: {} }, { existing });
-      expect(d.observation).toEqual(unavailable("supply-unavailable"));
-      expect(d.commands).toEqual([]);
-      expect(d.seenEventIds).toEqual(withEvent ? [existing!.id] : []);
-    });
-
-    it("separates observed zero supply as below-floor", () => {
-      const d = runUsd0({ circulating: { ethereum: 0 } }, { existing: usdEvent() });
-      expect(d.observation).toEqual({ kind: "below-floor" });
-      expect(d.commands).toMatchObject([{ type: "close-event", closeReason: "coverage-lost-supply" }]);
+    const unavailSupplyDiag = diag("[depeg] Kept live event for USDT open: current supply is unavailable, so the live-event floor cannot be assessed");
+    const closedSupplyDiag = diag("[depeg] Closing live event for USDT: supply $1 is below the live-event floor", "log");
+    it.each([
+      ["unavailable supply without event (T0)", T0, {}, false, unavailable("supply-unavailable"), [], []],
+      ["unavailable supply with event (T0)", T0, {}, true, unavailable("supply-unavailable"), [7], []],
+      ["observed zero supply (T0)", T0, { ethereum: 0 }, true, { kind: "below-floor" }, [], [closeCmd(7, T0, "coverage-lost-supply")]],
+      ["positive sub-floor supply (T1)", T1, { ethereum: 1 }, true, { kind: "below-floor" }, [], [closeCmd(7, T1, "coverage-lost-supply")], closedSupplyDiag],
+      ["absent supply buckets (T1)", T1, {}, true, unavailable("supply-unavailable"), [7], [], unavailSupplyDiag],
+      ["NaN supply buckets (T1)", T1, { ethereum: Number.NaN }, true, unavailable("supply-unavailable"), [7], [], unavailSupplyDiag],
+      ["observed zero supply (T1)", T1, { ethereum: 0 }, true, { kind: "below-floor" }, [], [closeCmd(7, T1, "coverage-lost-supply")]],
+    ] as const)("handles %s", (_label, now, circulating, withEvent, observation, seenEventIds, commands, diagnostics?) => {
+      const d = (now === T0 ? runUsd0 : runUsd)({ circulating }, { existing: withEvent ? usdEvent() : undefined });
+      expect([d.observation, d.seenEventIds, d.commands]).toEqual([observation, seenEventIds, commands]);
+      if (diagnostics) expect(d.diagnostics).toEqual(diagnostics);
     });
 
     it.each([
@@ -639,70 +642,47 @@ describe("decideDepegAsset", () => {
     expect(d.commands).toEqual([closeCmd(7, T1, "recovered-native", { recoveryPrice: 0.999, recoveryPegReference: 1 })]);
   });
 
-  it("closes a native-peg event after sustained recovery in native units", () => {
-    const d = runBrl(0.1919, { existing: makeExistingEvent({ ...brzNativeEvent(), ...nativeRecovery }), nativePegQuote: brzQuote(0.997, T1_60) });
-    expect(d.commands).toEqual([closeCmd(7, T1, "recovered-native", { recoveryPrice: 0.997, recoveryPegReference: 1 })]);
-  });
-
-  it.each(["pyth", "coingecko"])("closes a USD-domain row from native-only recovery without inventing a USD price (%s)", (priceSource) => {
-    const d = runBrl(0.18, {
-      ...brlBenchmark(0.19, T1_60),
-      existing: makeExistingEvent({ quote_mode: "usd", direction: "below", peg_reference: 0.19, ...nativeRecovery }),
-      nativePegQuote: brzQuote(1, T1_60),
-    }, { priceSource, ...upAt(T1_60) });
-    expect(d.commands).toEqual([closeCmd(7, T1, "recovered-native", { recoveryPegReference: null })]);
-  });
-
-  it("holds a native-peg event open when the native quote is missing", () => {
-    const d = runBrl(0.1919, { existing: brzNativeEvent() });
-    expect(d.seenEventIds).toEqual([7]);
-    expect(d.commands).toEqual([]);
-  });
-
-  it("does not supersede a native event from an opposite USD-domain signal", () => {
-    const d = nativeBrl(0.195, 0.9758);
-    expect(d.seenEventIds).toEqual([7]);
-    expect(d.commands).not.toContainEqual(expect.objectContaining({ type: "close-event", closeReason: "superseded-direction" }));
-  });
-
-  it("supersedes a native-peg event when the native quote reverses direction", () => {
-    const d = nativeBrl(0.1919, 1.03);
-    expect(d.seenEventIds).toEqual([]);
-    expect(d.commands).toEqual([
-      closeCmd(7, T1_60, "superseded-direction"),
-      expect.objectContaining({ type: "upsert-pending", payload: expect.objectContaining({ stablecoinId: BRZ, direction: "above", bps: 300, price: 1.03, pegReference: 1, reason: expect.stringContaining("native-origin") }) }),
-    ]);
-  });
+  type BrzCase = readonly [string, () => ReturnType<typeof decide>, (d: ReturnType<typeof decide>) => void];
+  it.each<BrzCase>([
+    ["closes native-peg event after sustained native recovery",
+      () => runBrl(0.1919, { existing: makeExistingEvent({ ...brzNativeEvent(), ...nativeRecovery }), nativePegQuote: brzQuote(0.997, T1_60) }),
+      (d) => expect(d.commands).toEqual([closeCmd(7, T1, "recovered-native", { recoveryPrice: 0.997, recoveryPegReference: 1 })])],
+    ...(["pyth", "coingecko"] as const).map((priceSource): BrzCase => [
+      `closes USD-domain row from native-only recovery (${priceSource})`,
+      () => runBrl(0.18, { ...brlBenchmark(0.19, T1_60), existing: makeExistingEvent({ quote_mode: "usd", direction: "below", peg_reference: 0.19, ...nativeRecovery }), nativePegQuote: brzQuote(1, T1_60) }, { priceSource, ...upAt(T1_60) }),
+      (d) => expect(d.commands).toEqual([closeCmd(7, T1, "recovered-native", { recoveryPegReference: null })]),
+    ]),
+    ["holds native-peg event open when native quote is missing",
+      () => runBrl(0.1919, { existing: brzNativeEvent() }),
+      (d) => expect([d.seenEventIds, d.commands]).toEqual([[7], []])],
+    ["does not supersede native event from opposite USD signal",
+      () => nativeBrl(0.195, 0.9758),
+      (d) => { expect(d.seenEventIds).toEqual([7]); expect(d.commands).not.toContainEqual(expect.objectContaining({ type: "close-event", closeReason: "superseded-direction" })); }],
+    ["supersedes native-peg event when native quote reverses direction",
+      () => nativeBrl(0.1919, 1.03),
+      (d) => {
+        expect(d.seenEventIds).toEqual([]);
+        expect(d.commands).toEqual([
+          closeCmd(7, T1_60, "superseded-direction"),
+          expect.objectContaining({ type: "upsert-pending", payload: expect.objectContaining({ stablecoinId: BRZ, direction: "above", bps: 300, price: 1.03, pegReference: 1, reason: expect.stringContaining("native-origin") }) }),
+        ]);
+      }],
+    ["updates native-peg peak from native quote domain",
+      () => nativeBrl(0.1879, 0.97),
+      (d) => expect(d.commands).toMatchObject([{ type: "update-peak", id: 7, peakDeviationBps: -300, peakPrice: 0.97, peakPegReference: 1, peakQuoteDomain: "native-peg", peakReceipt: expect.stringContaining('"venue":"bitso"') }])],
+    ["updates native-peg peak when USD primary is inside trigger threshold",
+      () => nativeBrl(0.19, 0.95),
+      (d) => {
+        expect([d.observation, d.seenEventIds]).toEqual([{ kind: "observed" }, [7]]);
+        expect(d.commands).toContainEqual(expect.objectContaining({ type: "update-peak", id: 7, peakDeviationBps: -500, peakPrice: 0.95, peakPegReference: 1, peakQuoteDomain: "native-peg" }));
+      }],
+  ])("%s", (_title, run, check) => check(run()));
 
   it("keeps a live event when an untrusted primary reading reverses direction", () => {
     const d = runUsd({ price: 1.02, priceSource: "cached", priceConfidence: "low" }, { existing: makeUsdEvent() });
     expect(d.seenEventIds).toEqual([7]);
     expect(d.commands).toEqual([]);
     expect(d.diagnostics).toEqual(diag("[depeg] Kept live event for USDT (id=7) through confirm-required opposite reading: existing=below, primary=above (200bps)"));
-  });
-
-  const withSupply = (circulating: Record<string, number>) =>
-    runUsd({ circulating }, { existing: makeUsdEvent({}, false) });
-
-  it("closes a live event when circulating coverage falls below the event floor", () => {
-    const d = withSupply({ ethereum: 1 });
-    expect(d.seenEventIds).toEqual([]);
-    expect(d.commands).toEqual([closeCmd(7, T1, "coverage-lost-supply")]);
-    expect(d.diagnostics).toEqual(diag("[depeg] Closing live event for USDT: supply $1 is below the live-event floor", "log"));
-  });
-
-  it.each<{ label: string; circulating: Record<string, number> }>([
-    { label: "absent buckets", circulating: {} }, { label: "wholly invalid buckets", circulating: { ethereum: Number.NaN } },
-  ])("keeps a live event open when current supply is unavailable ($label)", ({ circulating }) => {
-    const d = withSupply(circulating);
-    expect(d.seenEventIds).toEqual([7]);
-    expect(d.commands).toEqual([]);
-    expect(d.diagnostics).toEqual(diag("[depeg] Kept live event for USDT open: current supply is unavailable, so the live-event floor cannot be assessed"));
-  });
-
-  it("still closes a live event on an explicit observed zero supply", () => {
-    const d = withSupply({ ethereum: 0 });
-    expect(d.commands).toEqual([closeCmd(7, T1, "coverage-lost-supply")]);
   });
 
   it.each([
@@ -770,50 +750,55 @@ describe("decideDepegAsset", () => {
   });
 
 
-  it("updates a native-peg event peak from the native quote domain", () => {
-    const d = nativeBrl(0.1879, 0.97);
-    expect(d.commands).toMatchObject([{ type: "update-peak", id: 7, peakDeviationBps: -300, peakPrice: 0.97, peakPegReference: 1, peakQuoteDomain: "native-peg", peakReceipt: expect.stringContaining('"venue":"bitso"') }]);
-  });
+  const audfMeta = makeMeta("audf-forte", "AUDF", "AUD", { name: "Forte AUD", geckoId: "forte-aud" });
+  const vchfNow = 1_790_226_624;
+  type PoolRecoveryCase = readonly [string, DecIn, number[], unknown[], ReturnType<typeof diag> | [] | undefined, string | undefined];
 
-  it("updates a native-peg event peak when the USD primary is inside the trigger threshold", () => {
-    const d = nativeBrl(0.19, 0.95);
-    expect(d.observation).toEqual({ kind: "observed" });
-    expect(d.seenEventIds).toEqual([7]);
-    expect(d.commands).toContainEqual(expect.objectContaining({ type: "update-peak", id: 7, peakDeviationBps: -500, peakPrice: 0.95, peakPegReference: 1, peakQuoteDomain: "native-peg" }));
-  });
-
-  it("keeps an existing event open when a high-TVL pool challenger contradicts primary recovery", () => {
-    const d = decide({
+  it.each<PoolRecoveryCase>([
+    ["keeps event open when high-TVL pool challenger contradicts primary recovery", {
       now: T2, ...usdPeg, meta: makeMeta("apxusd-apyx", "apxUSD"),
       asset: cgDlAsset(1.0006461557, T2 - 60, { id: "apxusd-apyx", symbol: "apxUSD" }),
       existing: makeUsdEvent({ id: 90089, stablecoin_id: "apxusd-apyx", symbol: "apxUSD", started_at: 1_780_437_028, ...eventPrices(-1059, 0.9892624763, 0.8938719491) }),
       challengerPools: [pool(0.952866583, 52_000_000, "curve", "ethereum", "geckoterminal")],
-    });
-    expect(d).toMatchObject({ trackedCoinId: "apxusd-apyx", seenEventIds: [90089], commands: [], diagnostics: keptOpen("apxUSD", "below", 1, 0, true) });
-  });
-
-  it("allows authoritative primary recovery when only one small pool challenger disagrees", () => {
-    const d = decide({
+    }, [90089], [], keptOpen("apxUSD", "below", 1, 0, true), "apxusd-apyx"],
+    ["allows authoritative primary recovery when one small pool challenger disagrees", {
       now: T2, ...usdPeg, meta: usdMeta, asset: cgDlAsset(1.0006, T2 - 60),
       existing: makeUsdEvent({ id: 42, peak_deviation_bps: -250, started_at: 1_780_600_000 }),
       challengerPools: [pool(0.985, 250_000, "curve", "ethereum", "geckoterminal")],
-    });
-    expect(d).toMatchObject({ seenEventIds: [42], commands: [beginRecovery(42, T2)] });
-  });
-
-  it("allows primary recovery when two dormant diverging pools are outvoted by four at-peg pools", () => {
-    const now = 1_790_226_624;
-    const d = decide({
-      now, meta: chfMeta, ...clockedBenchmark("peggedCHF", 1.2128709869131222, now - 60, "fx"),
-      asset: cgDlAsset(1.2130161427, now - 60, { ...coinFields(chfMeta, "peggedCHF"), priceObservedAt: now - 60, priceObservedAtMode: "upstream", circulating: { ethereum: 5_000_000 } }),
-      existing: makeExistingEvent({ id: 90792, ...eventCoin(chfMeta, "peggedCHF"), direction: "above", started_at: now - 6 * D, ...eventPrices(640, 1.2887194119), peg_reference: 1.2128709869131222 }),
+    }, [42], [beginRecovery(42, T2)], undefined, undefined],
+    ["allows primary recovery when two dormant diverging pools are outvoted by four at-peg pools", {
+      now: vchfNow, meta: chfMeta, ...clockedBenchmark("peggedCHF", 1.2128709869131222, vchfNow - 60, "fx"),
+      asset: cgDlAsset(1.2130161427, vchfNow - 60, { ...coinFields(chfMeta, "peggedCHF"), priceObservedAt: vchfNow - 60, priceObservedAtMode: "upstream", circulating: { ethereum: 5_000_000 } }),
+      existing: makeExistingEvent({ id: 90792, ...eventCoin(chfMeta, "peggedCHF"), direction: "above", started_at: vchfNow - 6 * D, ...eventPrices(640, 1.2887194119), peg_reference: 1.2128709869131222 }),
       challengerPools: [
         pool(1.2887194119, 4_712_969.3671, "uniswap-v3", "celo"), pool(1.2745982598, 380_730.3996, "kongswap", "icp"),
         pool(1.2130161427, 524_244.1538, "icpswap", "icp"), pool(1.2211210441, 414_750.15, "raydium", "solana", "direct_api"),
         pool(1.2180939432, 184_761.4457, "aerodrome", "base", "direct_api"), pool(1.2000335351, 130_340.6422, "meteora", "solana"),
       ],
-    });
-    expect(d).toMatchObject({ trackedCoinId: "vchf-vnx", seenEventIds: [90792], commands: [beginRecovery(90792, now - 60)], diagnostics: [] });
+    }, [90792], [beginRecovery(90792, vchfNow - 60)], [], "vchf-vnx"],
+    ["keeps gold-peg recovery open without original challenger observation times", {
+      now: T3, meta: goldMeta, ...clockedBenchmark("peggedGOLD", 4285, T3 - 60, "fallback"),
+      asset: cgUpAsset(137.80559627497053, T3 - 77, { ...coinFields(goldMeta, "peggedGOLD"), circulating: { ethereum: 6_063_570.880773928 } }),
+      existing: makeExistingEvent({ id: 90760, ...eventCoin(goldMeta, "peggedGOLD"), direction: "below", started_at: 1_785_939_393, ...eventPrices(-178, 133.18916240810498, 133.36101778049144), peg_reference: 135.77096114706222, ...recWin(T3) }),
+      challengerPools: [pool(137.508294070839, 263_932, "raydium", "solana", "direct_api"), pool(138.145893, 103_282, "aerodrome", "base", "direct_api")],
+    }, [90760], [{ type: "continue-recovery", id: 90760, lastSeenAt: T3 - 77 }], [], undefined],
+    ["keeps in-band soft-source event open when high-TVL challenger pool still shows depeg", {
+      now: T3, ...usdPeg, meta: makeMeta("hollar-hydrated", "HOLLAR", "USD", { name: "Hydrated Dollar", geckoId: "hydrated-dollar" }),
+      asset: cgUpAsset(0.9981523059225438, T3 - 77, { id: "hollar-hydrated", symbol: "HOLLAR", priceConfidence: "low", circulating: { hydration: 12_833_596.24937689 } }),
+      existing: makeUsdEvent({ id: 90786, stablecoin_id: "hollar-hydrated", symbol: "HOLLAR", started_at: 1_787_695_308, ...eventPrices(-525, 0.947458), ...recWin(T3) }),
+      challengerPools: [pool(0.9474579112, 11_916_235.7742, "hydration-dex", "hydration"), pool(0.9474396418, 2_460_799.2408, "hydration-dex", "hydration"), pool(0.9474579112, 2_255_904.79, "hydration-dex", "hydration"), pool(0.947411, 746_895.7, "hydration-dex", "hydration")],
+    }, [90786], [clearRecovery(90786)], keptOpen("HOLLAR", "below", 1, 0, true), undefined],
+    ["keeps in-band soft-source event open when only one challenger group corroborates band", {
+      now: T3, meta: audfMeta, ...clockedBenchmark("peggedAUD", 0.7067137809187279, T3 - 60, "fx"),
+      asset: cgUpAsset(0.7030877342041957, T3 - 77, { ...coinFields(audfMeta, "peggedAUD"), circulating: { ethereum: 3_566_436.4980290816 } }),
+      existing: makeExistingEvent({ id: 90777, ...eventCoin(audfMeta, "peggedAUD"), direction: "below", started_at: 1_786_944_681, ...eventPrices(-287, 0.9849393364193147, 0.699732524541874), peg_reference: 0.71128258 }),
+      challengerPools: [pool(0.704981734354013, 111_651.66302719248, "curve", "ethereum", "dl")],
+    }, [90777], [beginRecovery(90777, T3 - 77)], [], undefined],
+  ])("%s", (_title, input, seenEventIds, commands, diagnostics, trackedCoinId) => {
+    const d = decide(input);
+    if (trackedCoinId) expect(d.trackedCoinId).toBe(trackedCoinId);
+    expect([d.seenEventIds, d.commands]).toEqual([seenEventIds, commands]);
+    if (diagnostics) expect(d.diagnostics).toEqual(diagnostics);
   });
 
   it.each(["clockless", "pre-reopen", "current"])("requires the %s challenger quote to pass its own FX admission for a recovery veto", (clock) => {
@@ -851,16 +836,6 @@ describe("decideDepegAsset", () => {
       ],
     });
     expect(d).toMatchObject({ seenEventIds: [90781], commands: [{ type: "continue-recovery", id: 90781, lastSeenAt: T3 - 107 }], diagnostics: [] });
-  });
-
-  it("keeps gold-peg recovery open without original challenger observation times", () => {
-    const d = decide({
-      now: T3, meta: goldMeta, ...clockedBenchmark("peggedGOLD", 4285, T3 - 60, "fallback"),
-      asset: cgUpAsset(137.80559627497053, T3 - 77, { ...coinFields(goldMeta, "peggedGOLD"), circulating: { ethereum: 6_063_570.880773928 } }),
-      existing: makeExistingEvent({ id: 90760, ...eventCoin(goldMeta, "peggedGOLD"), direction: "below", started_at: 1_785_939_393, ...eventPrices(-178, 133.18916240810498, 133.36101778049144), peg_reference: 135.77096114706222, ...recWin(T3) }),
-      challengerPools: [pool(137.508294070839, 263_932, "raydium", "solana", "direct_api"), pool(138.145893, 103_282, "aerodrome", "base", "direct_api")],
-    });
-    expect(d).toMatchObject({ seenEventIds: [90760], commands: [{ type: "continue-recovery", id: 90760, lastSeenAt: T3 - 77 }], diagnostics: [] });
   });
 
   it.each([
@@ -901,33 +876,6 @@ describe("decideDepegAsset", () => {
     const d = decide({ now, asset: makeAsset({ id: meta.id, symbol: meta.symbol, price, priceUpdatedAt: now, pegType: `pegged${meta.flags.pegCurrency}` }), meta, pegRates, pegRateSources: { peggedGOLD: "median", peggedREAL: "median" }, pegRateCounts: { peggedGOLD: 4, peggedREAL: 3 } });
     expect(d.observation).toEqual(observation);
     expect(d.commands.map((c) => c.type)).toEqual(commands);
-  });
-
-  it("keeps an in-band soft-source event open when a high-TVL challenger pool still shows the depeg", () => {
-    // 2026-09-24 live D1 (90786, hollar-hydrated): low-conf CG at -18 bps vs hydration-dex pools at ~-526 bps (>$5M).
-    const d = decide({
-      now: T3, ...usdPeg, meta: makeMeta("hollar-hydrated", "HOLLAR", "USD", { name: "Hydrated Dollar", geckoId: "hydrated-dollar" }),
-      asset: cgUpAsset(0.9981523059225438, T3 - 77, { id: "hollar-hydrated", symbol: "HOLLAR", priceConfidence: "low", circulating: { hydration: 12_833_596.24937689 } }),
-      existing: makeUsdEvent({ id: 90786, stablecoin_id: "hollar-hydrated", symbol: "HOLLAR", started_at: 1_787_695_308, ...eventPrices(-525, 0.947458), ...recWin(T3) }),
-      challengerPools: [pool(0.9474579112, 11_916_235.7742, "hydration-dex", "hydration"), pool(0.9474396418, 2_460_799.2408, "hydration-dex", "hydration"), pool(0.9474579112, 2_255_904.79, "hydration-dex", "hydration"), pool(0.947411, 746_895.7, "hydration-dex", "hydration")],
-    });
-    expect(d.seenEventIds).toEqual([90786]);
-    expect(d.commands).toEqual([clearRecovery(90786)]);
-    expect(d.diagnostics).toEqual(keptOpen("HOLLAR", "below", 1, 0, true));
-  });
-
-  it("keeps an in-band soft-source event open when only one challenger group corroborates the band", () => {
-    // 2026-09-24 live D1 (90777, audf-forte): single curve pool (-24 bps) below POOL_CHALLENGE_CONFIRM_MIN.
-    const meta = makeMeta("audf-forte", "AUDF", "AUD", { name: "Forte AUD", geckoId: "forte-aud" });
-    const d = decide({
-      now: T3, meta, ...clockedBenchmark("peggedAUD", 0.7067137809187279, T3 - 60, "fx"),
-      asset: cgUpAsset(0.7030877342041957, T3 - 77, { ...coinFields(meta, "peggedAUD"), circulating: { ethereum: 3_566_436.4980290816 } }),
-      existing: makeExistingEvent({ id: 90777, ...eventCoin(meta, "peggedAUD"), direction: "below", started_at: 1_786_944_681, ...eventPrices(-287, 0.9849393364193147, 0.699732524541874), peg_reference: 0.71128258 }),
-      challengerPools: [pool(0.704981734354013, 111_651.66302719248, "curve", "ethereum", "dl")],
-    });
-    expect(d.seenEventIds).toEqual([90777]);
-    expect(d.commands).toEqual([beginRecovery(90777, T3 - 77)]);
-    expect(d.diagnostics).toEqual([]);
   });
 
   function dusdInput(price: number, event: Partial<DepegDetectionRow>) {
