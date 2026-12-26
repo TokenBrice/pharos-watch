@@ -1,0 +1,5 @@
+[
+  {"date":"2026-05-31","kind":"governance","label":"VNX ends active VCHF support on Arbitrum, Avalanche, Fraxtal, Polygon, XRPL","severity":"high","href":"https://vnx.li/news/strategic-focus-on-supported-blockchains.html","note":"2026-05-31: VNX ends active VCHF support on Arbitrum, Avalanche, Fraxtal, Polygon, and XRPL following its May 11 blockchain-focus notice, excluding those deployments from monthly Apex attestations."},
+  {"date":"2026-06-30","kind":"governance","label":"VNX suspends vnx.li exchange operations for legacy chain swaps","severity":"high","href":"https://vnx.li/news/vnx-platform-closure.html","note":"2026-06-30: VNX suspends exchange operations on the vnx.li platform that offered swaps out of deprecated VCHF chains."},
+  {"date":"2026-12-16","kind":"governance","label":"Scheduled closure date for legacy vnx.li swap platform","severity":"high","href":"https://vnx.li/news/vnx-platform-closure.html","note":"2026-12-16: Scheduled closure date for the legacy vnx.li platform announced in VNX's December 7, 2026 closure notice (not an independent closure confirmation)."}
+]

@@ -1,0 +1,4 @@
+[
+  {"date":"2026-11-06","kind":"governance","label":"IDRX revokes legacy EOA and 2-of-3 Safe MINTER_ROLE across EVM chains","severity":"med","href":"https://bscscan.com/tx/0xac5b37ecb88f352593652ce33733d49db45d3dd73501a8174ef8f872ddc45e98","note":"2026-11-06: PT IDRX Indo Inovasi revoked MINTER_ROLE from the legacy Polygon minter EOA, Base ElevatedMinterBurner, and the 2-of-3 admin Safe across Base, Polygon, BSC, and World Chain."},
+  {"date":"2026-11-20","kind":"governance","label":"IDRX grants MINTER_ROLE to two 2-of-7 Safe v1.5.0 multisigs on EVM chains","severity":"med","href":"https://bscscan.com/tx/0x026fa4a4391ed7305741fb35d6e9707fde501c0d06933eafefa1bd95293c0b1a","note":"2026-11-20: Issuer DEFAULT_ADMIN granted MINTER_ROLE to two new 2-of-7 Safe v1.5.0 multisigs across Base, Polygon, and BSC."}
+]

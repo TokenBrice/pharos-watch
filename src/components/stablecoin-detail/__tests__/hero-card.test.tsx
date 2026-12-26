@@ -139,15 +139,17 @@ describe("HeroCard", () => {
       expect([metric.display.value, metric.display.sub, m.signalRailItems.find((i) => i.key === "liquidity")?.primary]).toEqual([value, `${pools} pools`, value]);
       if (score === null) expect(metric.display.color).toBe("text-muted-foreground");
       const html = renderHero(ov);
-      if (score === null) lacks(html, ">Liq<");
-      else { has(html, `${pools} pools`); has(html.split(">Liq<")[1]!, `>${value}<`); }
+      has(html, `${pools} pools`);
+      has(html.split(">Liq<")[1]!, `>${value}<`);
     },
   );
 
   it("leaves missing liquidity unavailable and renders plain signal tiles without badges", () => {
     const missing = buildHero({ liquidityData: undefined }).tertiaryMetrics.find((i) => i.key === "liquidity")!;
     expect([missing.display.value, missing.display.sub]).toEqual(["—", undefined]);
-    const tiles = renderHero({ liquidityData: { ...liqData, liquidityScore: 20 } }).split("Active depeg")[0]!.split(">DEWS<")[1]!;
+    const full = renderHero({ liquidityData: { ...liqData, liquidityScore: 20 } });
+    expect([full.match(/>Price<\/p>/g)?.length, full.match(/>DEWS</g)?.length]).toEqual([1, 1]);
+    const tiles = full.split("USD-Pegged")[0]!.split(">DEWS<")[1]!;
     has(tiles, ">Watch<");
     lacks(tiles, 'data-slot="badge"');
   });
@@ -263,7 +265,7 @@ describe("HeroIdentityHeader", () => {
     has(renderHdr({ reportCard: null }, "pending"), 'aria-label="Loading Safety Score"');
     lacks(renderHdr({ reportCard: null }), "Grade unavailable");
     const savedAssessment = { grade: "B-", score: 61, provisional: true, gradeHoldRawGrade: "C+", dewsScore: null, dewsBand: null, liquidityScore: null, asOfMs: 1 } as const;
-    has(renderHdr({ reportCard: null, savedAssessment, pendingReads: { reportCard: true } }, "pending"), ">Provisional<", ">Grade held<");
+    has(renderHdr({ reportCard: null, savedAssessment, pendingReads: { reportCard: true } }, "pending"), ">Provisional<", ">Grade held<", "data-safety-verdict-pending", "data-hero-status-row");
   });
 
   it("hydrates initialRedeemability without a passport reserve placeholder", () => {
@@ -389,7 +391,7 @@ describe("HeroSupplyMetric, fourth figure, verdict, notices, and muted readings"
     expect(toHtml(<NoticeStack notices={[]} />)).toBe("");
 
     const frozen = renderHero({ coin: { status: "frozen", frozenAt: "2026-04-27" } });
-    expect(frozen.match(/Last observed · 2026-04-27/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(frozen.match(/Last observed · 2026-04-27/g)).toHaveLength(3);
     expect(frozen).not.toMatch(/24H|24h|7D|7d</);
   });
 

@@ -4,6 +4,7 @@ import { METHODOLOGY_LANES, type PublicMethodologyLane } from "../../shared/lib/
 const SOURCE_ROOTS = {
   app: { path: "src/app", recursive: true },
   caseStudies: { path: "src/lib/case-studies", recursive: true },
+  mechanismExplainers: { path: "src/lib/mechanism-explainers", recursive: true },
   chainIndexing: { path: "src/lib/chain-indexing.ts", recursive: false },
   pegContent: { path: "src/lib/peg-hub-content.ts", recursive: false },
   pegLanding: { path: "src/lib/peg-landing.ts", recursive: false },

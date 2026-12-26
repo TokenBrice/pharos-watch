@@ -546,6 +546,11 @@ const RECORDS: Readonly<Record<string, RecordEntry>> = {
     dek: "Confirmed depeg incidents with dates, depth, duration and source evidence.",
     description: "Every confirmed depeg incident Pharos has recorded, with dates, depth, duration and source evidence.",
   },
+  "/learn/": {
+    label: "Pharos Learn", accent: "ink", title: "Stablecoin mechanisms, history and risk",
+    dek: "Mechanism explainers, historical depeg case studies, failure scenarios and research guides.",
+    description: "Pharos Learn index: stablecoin mechanism explainers, depeg case studies, hypothetical failure scenarios and regulatory research guides.",
+  },
   "/learn/mechanisms/": {
     label: "Mechanisms", accent: "ink", title: "How stablecoins work",
     dek: "From cash reserves to hedged synthetics: each design and how it can fail.",

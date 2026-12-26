@@ -112,7 +112,7 @@ export function SafetyGradeHero({
   const gradeGroupClass = "inline-flex items-baseline gap-x-1.5";
   // Keep the saved grade's date row after the live read settles.
   const trackClass = mobile
-    ? "flex min-h-16 w-32 shrink-0 flex-wrap items-baseline justify-end gap-x-1.5 gap-y-1"
+    ? "flex min-h-[5.5rem] w-32 shrink-0 flex-wrap content-start items-baseline justify-end gap-x-1.5 gap-y-1"
     : "flex min-h-14 w-48 shrink-0 flex-wrap items-baseline justify-end gap-x-1.5 gap-y-1";
 
   if (tokenizedFund) {
@@ -184,7 +184,7 @@ export function SafetyGradeHero({
         />
       ) : null}
       {asOf ? (
-        <span className="w-full text-right text-2xs text-muted-foreground">Grade {asOf}</span>
+        <span className={mobile ? "min-h-8 w-full text-right text-2xs leading-4 text-muted-foreground" : "w-full text-right text-2xs text-muted-foreground"}>Grade {asOf}</span>
       ) : null}
     </div>
   );

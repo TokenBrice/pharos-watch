@@ -1,0 +1,4 @@
+[
+  {"date":"2026-06-21","kind":"exploit","label":"forceDeallocate griefing displaces 500k USDC; agent raises penalty to 0.5%","severity":"med","href":"https://docs.kpk.io/vaults/infrastructure/automation.md","note":"2026-06-21: During a forceDeallocate griefing campaign, 500,065.51 USDC moved from the cbBTC market to idle at zero penalty; the monitoring agent raised the adapter penalty to 0.5% and redeployed funds on 2026-06-22."},
+  {"date":"2026-10-15","kind":"governance","label":"KPK scopes and revokes Zodiac Roles permissions on curator Safe","severity":"low","href":"https://docs.kpk.io/changelog/readme.md","note":"2026-10-15: KPK executed A1 ScopeFunction and A2 RevokeFunction/RevokeTarget at Ethereum block 26197520 to tighten Zodiac Roles permissions on the Prime curator Safe."}
+]

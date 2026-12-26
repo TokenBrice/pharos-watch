@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { getStatusPageActions, type StatusPageAction, type StatusPageActionRisk } from "@shared/lib/api-endpoints";
 import { History, RefreshCw, Search, X } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { AdminActionButton } from "@/components/status/admin-action-button";
 import { useAdminActionExecutions } from "@/components/status/admin-action-execution-provider";
 import { SeverityPill, StatusPill } from "@/components/status/severity-pill";
@@ -182,12 +183,13 @@ function ActionCatalogRow({
       </dl>
 
       {(action.preconditions.length > 0 || action.blockedBy.length > 0 || liveReadiness.reasons.length > 0) && (
-        <details className="mt-3 text-xs">
-          <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md font-medium text-muted-foreground">
-            Prerequisites {action.preconditions.length} · declared blockers {action.blockedBy.length}
-            {liveReadiness.reasons.length > 0 ? ` · active blockers ${liveReadiness.reasons.length}` : ""}
-          </summary>
-          <div className="mt-2 grid gap-3 border-t border-border/40 pt-2 lg:grid-cols-3">
+        <DisclosurePanel
+          variant="plain"
+          className="mt-3 text-xs"
+          summary={`Prerequisites ${action.preconditions.length} · declared blockers ${action.blockedBy.length}${liveReadiness.reasons.length > 0 ? ` · active blockers ${liveReadiness.reasons.length}` : ""}`}
+          summaryClassName="flex w-full min-h-11 items-center justify-between font-medium text-muted-foreground sm:min-h-11"
+          contentClassName="mt-2 grid gap-3 border-t border-border/40 pt-2 lg:grid-cols-3"
+        >
             <div>
               <div className="font-medium text-foreground">Prerequisites</div>
               {action.preconditions.length > 0 ? (
@@ -227,8 +229,7 @@ function ActionCatalogRow({
                 <p className="mt-2 font-medium text-foreground">No audited override is available.</p>
               )}
             </div>
-          </div>
-        </details>
+        </DisclosurePanel>
       )}
     </article>
   );
@@ -413,21 +414,24 @@ export function AdminActionsPanel({
         )}
       </section>
 
-      <details
+      <DisclosurePanel
+        variant="plain"
         open={catalogVisible}
         onToggle={(event) => {
           if (!hasFilters) setCatalogOpen(event.currentTarget.open);
         }}
         className="border-t border-border/60 pt-4"
-      >
-        <summary className="pharos-focus-ring flex min-h-11 cursor-pointer list-none items-center rounded-md text-sm font-semibold text-foreground marker:hidden">
+        summaryClassName="flex w-full min-h-11 items-center justify-between text-sm font-semibold text-foreground sm:min-h-11"
+        wrapContent={false}
+        summary={
           <span className="flex w-full min-w-0 items-center justify-between gap-3">
             <span>Complete action catalog</span>
             <span className="pharos-numeric text-xs font-normal text-muted-foreground" aria-live="polite">
               {filteredActions.length}/{ADMIN_ACTIONS.length} actions
             </span>
           </span>
-        </summary>
+        }
+      >
         {catalogVisible ? (
           <div className="mt-4">
             <div className="flex flex-col gap-2 border-y border-border/60 bg-muted/25 p-3 lg:flex-row lg:items-center">
@@ -537,7 +541,7 @@ export function AdminActionsPanel({
             )}
           </div>
         ) : null}
-      </details>
+      </DisclosurePanel>
     </div>
   );
 }

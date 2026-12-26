@@ -142,7 +142,7 @@ function ChainScopePills({ chains }: { chains: readonly string[] | undefined }) 
   );
 }
 
-const SCOPED_LINK_CLASS = "pharos-focus-ring flex min-h-11 items-center gap-2 text-xs font-medium underline-offset-4 hover:underline xl:hidden";
+const SCOPED_LINK_CLASS = "pharos-focus-ring flex h-11 min-h-11 min-w-0 items-center gap-2 text-xs font-medium underline-offset-4 hover:underline xl:hidden";
 
 /** Keep the shortcut in flow through hydration and UTC rollover. Only the
  * reader's clock can promote a scoped notice to an upcoming deadline. */
@@ -157,9 +157,9 @@ export function ScopedDeadlineLink({ notices, nowMs }: { notices: readonly Displ
     return (
       <a href="#holder-notices" className={cn(SCOPED_LINK_CLASS, "text-state-warn")}>
         <CalendarClock aria-hidden="true" className="size-4 shrink-0" />
-        <span className="flex flex-wrap items-center gap-x-2">
-          <ChainScopePills chains={notice.chains} />
-          <span>Deadline · {formatNoticeDeadline(notice.deadline, days)}</span>
+        <span className="flex min-w-0 items-center gap-x-2">
+          <span className="shrink-0"><ChainScopePills chains={notice.chains} /></span>
+          <span className="truncate">Deadline · {formatNoticeDeadline(notice.deadline, days)}</span>
         </span>
         <ArrowDown aria-hidden="true" className="size-3.5 shrink-0" />
       </a>
@@ -168,7 +168,7 @@ export function ScopedDeadlineLink({ notices, nowMs }: { notices: readonly Displ
   return hasScopedDeadline ? (
     <a href="#holder-notices" className={cn(SCOPED_LINK_CLASS, "text-muted-foreground")}>
       Chain-specific notices
-      <ArrowDown aria-hidden="true" className="size-3.5" />
+      <ArrowDown aria-hidden="true" className="size-3.5 shrink-0" />
     </a>
   ) : null;
 }
@@ -261,14 +261,18 @@ export function NoticeStack({
   notices,
   archive = false,
   className,
+  fallbackNowMs = null,
 }: {
   notices: readonly DisplayNotice[];
   archive?: boolean;
   className?: string;
+  /** Deterministic build/snapshot clock used only to keep already-spent deadlines folded before hydration. */
+  fallbackNowMs?: number | null;
 }) {
   const nowMs = useUtcDayNowMs();
   if (notices.length === 0) return null;
   const nowSec = nowMs === null ? null : nowMs / 1000;
+  const spentNowSec = nowSec ?? (fallbackNowMs != null && Number.isFinite(fallbackNowMs) ? fallbackNowMs / 1000 : null);
   const keys = noticeKeys(notices);
   return (
     <div className={cn("space-y-2", className)} data-notice-stack>
@@ -276,8 +280,10 @@ export function NoticeStack({
         const key = keys[index]!;
         const deadline = notice.kind === "deadline" || notice.kind === "paused" ? notice.deadline : undefined;
         const days = deadline ? daysUntilIsoDate(deadline, nowSec) : null;
-        // A deadline past its grace window is a past event; telling needs the reader's clock. A paused notice never retires by date.
-        const spent = nowSec !== null && isSpentDeadline(notice, nowSec);
+        // A deadline past its grace window is a past event; deterministic build/snapshot time
+        // prevents already-spent deadlines from expanding on SSR and collapsing on hydration.
+        // A paused notice never retires by date.
+        const spent = spentNowSec !== null && isSpentDeadline(notice, spentNowSec);
         if (notice.kind === "history" || spent) {
           const label = deadline && spent ? `Deadline passed ${formatNoticeDate(deadline)}` : COIN_NOTICE_KIND_LABELS.history;
           return (

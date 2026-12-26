@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { ChevronDown, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import Link from "next/link";
+import { DisclosureChevron, DisclosurePanel } from "@/components/disclosure-panel";
 import {
   PYS_BENCHMARK_SPREAD_WEIGHT,
   PYS_DEFAULT_SAFETY_SCORE,
@@ -506,24 +507,30 @@ export function PysBreakdown(props: PysBreakdownProps) {
 
   return (
     <TooltipProvider delayDuration={220}>
-      <details className="group relative inline-flex min-w-0 flex-col">
-        {/* The 44 px hit area is cancelled by equal negative margins, so the score
-            sits on the same line box as a plain stat figure beside it. */}
-        <summary className="pharos-focus-ring -mx-1 -my-2 inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md px-1 py-1 text-left [&::-webkit-details-marker]:hidden">
-          {/* Scores are whole numbers on this page; a fraction prints only when it is real. */}
-          <span className={cn("font-mono text-xl leading-7 tabular-nums", props.toneClass)}>{formatScoreTrimmed(props.score)}</span>
-          <span className="flex items-center gap-0.5 text-2xs font-medium text-muted-foreground underline decoration-dashed underline-offset-2">
-            <span className="group-open:hidden">Breakdown</span>
-            <span className="hidden group-open:inline">Hide</span>
-            <ChevronDown aria-hidden="true" className="h-3 w-3 transition-transform group-open:rotate-180" />
-          </span>
-        </summary>
-        <div className="pt-2 sm:absolute sm:bottom-full sm:left-1/2 sm:z-modal sm:mb-2 sm:w-max sm:max-w-[280px] sm:-translate-x-1/2 sm:pt-0">
-          <div className="w-[260px] rounded-md border border-border bg-popover px-3 py-2 shadow-md">
-            <PysBreakdownBody {...props} />
-          </div>
+      <DisclosurePanel
+        variant="plain"
+        chevronPosition="none"
+        className="relative inline-flex min-w-0 flex-col"
+        /* The 44 px hit area is cancelled by equal negative margins, so the score
+           sits on the same line box as a plain stat figure beside it. */
+        summaryClassName="-mx-1 -my-2 min-h-11 px-1 py-1 text-left sm:min-h-11"
+        contentClassName="mt-0 pt-2 sm:absolute sm:bottom-full sm:left-1/2 sm:z-modal sm:mb-2 sm:w-max sm:max-w-[280px] sm:-translate-x-1/2 sm:pt-0"
+        summary={
+          <>
+            {/* Scores are whole numbers on this page; a fraction prints only when it is real. */}
+            <span className={cn("font-mono text-xl leading-7 tabular-nums", props.toneClass)}>{formatScoreTrimmed(props.score)}</span>
+            <span className="flex items-center gap-0.5 text-2xs font-medium text-muted-foreground underline decoration-dashed underline-offset-2">
+              <span className="group-open/disclosure:hidden">Breakdown</span>
+              <span className="hidden group-open/disclosure:inline">Hide</span>
+              <DisclosureChevron className="h-3 w-3" />
+            </span>
+          </>
+        }
+      >
+        <div className="w-[260px] rounded-md border border-border bg-popover px-3 py-2 shadow-md">
+          <PysBreakdownBody {...props} />
         </div>
-      </details>
+      </DisclosurePanel>
     </TooltipProvider>
   );
 }

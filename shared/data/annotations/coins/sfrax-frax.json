@@ -1,0 +1,3 @@
+[
+  {"date":"2026-07-03","kind":"governance","label":"Polygon zkEVM sunsets, excluding legacy sFRAX deployment with EOA claims","severity":"med","href":"https://polygon.technology/polygon-zkevm","note":"2026-07-03: Polygon zkEVM sunsets; Pharos excludes the historical sFRAX Polygon zkEVM deployment while Polygon EOA recovery claims stay open through December 31, 2027."}
+]

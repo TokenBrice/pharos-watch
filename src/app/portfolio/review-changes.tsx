@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { getPegDeviationLevel } from "@shared/lib/classification";
 import { readUnroundedPublishedDeviation } from "@/lib/current-peg";
 import { usePegSummary } from "@/hooks/api-hooks";
@@ -67,10 +68,13 @@ export function ReviewChanges({ ids, cards, dates, gradesReady }: {
   }
 
   return (
-    <details className="border-y py-3 text-sm">
-      <summary className="pharos-focus-ring cursor-pointer">
-        Since my last review · {isLoading ? "Loading" : unavailable ? "Data unavailable" : saved ? `${changes.length} changed` : "Set baseline"}
-      </summary>
+    <DisclosurePanel
+      variant="plain"
+      className="border-y py-3 text-sm"
+      summary={`Since my last review · ${isLoading ? "Loading" : unavailable ? "Data unavailable" : saved ? `${changes.length} changed` : "Set baseline"}`}
+      summaryClassName="flex w-full items-center justify-between text-sm font-normal text-foreground"
+      contentClassName="mt-0"
+    >
       <p className="my-2 text-xs text-muted-foreground">
         {saved && new Date(saved.at).toLocaleString()} Saved in this browser only. Includes peg deviation band, grade, status, depeg and GENIUS review date.
       </p>
@@ -82,6 +86,6 @@ export function ReviewChanges({ ids, cards, dates, gradesReady }: {
         if (ok) setSaved(snapshot);
       }}>Mark reviewed</button>
       {failed && <p role="alert">Could not save this review in browser storage.</p>}
-    </details>
+    </DisclosurePanel>
   );
 }

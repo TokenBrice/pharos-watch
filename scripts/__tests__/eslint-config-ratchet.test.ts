@@ -110,6 +110,11 @@ describe("ESLint config ratchets", () => {
     ]),
     ...probes("pharos/no-raw-svg", component, [["svg", "const a = <svg/>;", 1]]),
     ...probes("pharos/no-raw-table", component, [["table", "const a = <table/>;", 1]]),
+    ...probes("pharos/no-bare-details", component, [
+      ["component details", "const a = <details/>;", 1],
+      ["route details", "const a = <details/>;", 1, "src/app/__probe.tsx"],
+      ["canonical wrapper", "const a = <details/>;", 0, "src/components/disclosure-panel.tsx"],
+    ]),
     ...probes("pharos/no-math-random", component, [["random", "Math.random();", 1]]),
     ...probes("pharos/require-polling-window", "src/hooks/use-fixture.ts", [
       ["raw times", "useQuery({staleTime: 30_000, refetchInterval: 60 * 1000});", 2],

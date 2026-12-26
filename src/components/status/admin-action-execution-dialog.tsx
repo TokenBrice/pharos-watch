@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { CoinSelector } from "@/components/coin-selector";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import type {
   AdminActionDialogState,
   AdminActionExecution,
@@ -129,10 +130,12 @@ function StructuredExecutionResult({ execution }: { execution: AdminActionExecut
         </p>
       )}
       {execution.output && (
-        <details>
-          <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-xs font-medium text-muted-foreground">
-            Raw JSON response
-          </summary>
+        <DisclosurePanel
+          variant="plain"
+          summary="Raw JSON response"
+          summaryClassName="flex w-full min-h-11 items-center justify-between text-xs font-medium text-muted-foreground sm:min-h-11"
+          contentClassName="mt-0"
+        >
           <pre
             className={`mt-2 max-h-60 overflow-auto rounded-md p-3 text-xs ${
               execution.status === "failed"
@@ -144,7 +147,7 @@ function StructuredExecutionResult({ execution }: { execution: AdminActionExecut
           >
             {execution.output}
           </pre>
-        </details>
+        </DisclosurePanel>
       )}
     </section>
   );

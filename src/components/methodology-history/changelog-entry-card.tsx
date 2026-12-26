@@ -1,8 +1,5 @@
 import Link from "next/link";
-import {
-  DISCLOSURE_SUMMARY_RESET_CLASS,
-  DisclosureChevron,
-} from "@/components/disclosure-panel";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import {
   CHANGELOG_TAG_LABELS,
   CHANGELOG_TAG_ORDER,
@@ -212,14 +209,12 @@ export function ChangelogEntryCard({
         </p>
       ))}
 
-      <details className="group/disclosure">
-        <summary
-          className={cn(
-            DISCLOSURE_SUMMARY_RESET_CLASS,
-            "inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground transition-colors select-none hover:text-foreground sm:min-h-8",
-          )}
-        >
-          <DisclosureChevron className="h-3.5 w-3.5" />
+      <DisclosurePanel
+        variant="plain"
+        chevronPosition="start"
+        summaryClassName="select-none"
+        contentClassName="mt-0"
+        summary={
           <span>
             {remainingCommits > 0 ? (
               <>
@@ -234,7 +229,8 @@ export function ChangelogEntryCard({
               </>
             )}
           </span>
-        </summary>
+        }
+      >
         <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
           {visibleCommits.map((c) => (
             <li key={c.hash} className="flex items-baseline gap-2">
@@ -264,7 +260,7 @@ export function ChangelogEntryCard({
             </a>
           </p>
         )}
-      </details>
+      </DisclosurePanel>
     </section>
   );
 }

@@ -132,7 +132,14 @@ export function HeroPassportStrip({
     [],
   );
 
-  if (items.length < 3) return null;
+  // A fact still being read owns its slot before the read settles. An empty
+  // slot makes no evidence claim and never links to an unavailable section; a
+  // fact that never resolves (no depeg record for a NAV token) has no slot.
+  const resolvedByKey = new Map(items.map((item) => [item.key, item]));
+  const slots = ORDERED_KEYS
+    .filter((key) => resolvedByKey.has(key) || pendingKeys.includes(key))
+    .map((key) => ({ key, item: resolvedByKey.get(key) }));
+  if (slots.length < 3) return null;
 
   // Keep the click's CSS-controlled smooth jump, then use the shared bounded
   // correction lifecycle so reader input always takes over navigation.
@@ -142,13 +149,6 @@ export function HeroPassportStrip({
     stopScrollSyncRef.current = alignAnchorAfterHydration(sectionId, false, { focus: true });
   }
 
-  // A fact still being read owns its slot before the read settles. An empty
-  // slot makes no evidence claim and never links to an unavailable section; a
-  // fact that never resolves (no depeg record for a NAV token) has no slot.
-  const resolvedByKey = new Map(items.map((item) => [item.key, item]));
-  const slots = ORDERED_KEYS
-    .filter((key) => resolvedByKey.has(key) || pendingKeys.includes(key))
-    .map((key) => ({ key, item: resolvedByKey.get(key) }));
   const desktopSlots = slots.filter(({ key }) => key !== "mechanism");
   const desktopCellBasis = DESKTOP_CELL_BASIS[desktopSlots.length] ?? "basis-0";
 
@@ -170,7 +170,7 @@ export function HeroPassportStrip({
           className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-card to-transparent lg:hidden"
         />
         <div
-          className={`scrollbar-none flex snap-x items-start gap-x-6 gap-y-1.5 overflow-x-auto ${
+          className={`scrollbar-none flex min-h-11 snap-x items-start gap-x-6 gap-y-1.5 overflow-x-auto ${
             compactDesktop ? "lg:hidden" : "lg:flex-wrap lg:gap-x-4 lg:overflow-visible"
           }`}
         >

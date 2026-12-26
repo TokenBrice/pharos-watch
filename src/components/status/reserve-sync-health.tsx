@@ -1,4 +1,5 @@
 import type { StatusResponse } from "@shared/types/status/response";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { formatElapsedSeconds } from "@shared/lib/format";
@@ -115,10 +116,12 @@ export function ReserveSyncHealthCard({ health, nowSeconds }: ReserveSyncHealthC
           {health.expiredFeedReviewIds?.length ? <div>Expired reviews (gates re-armed): {health.expiredFeedReviewIds.join(", ")}</div> : null}
           {health.invalidFeedReviewIds?.length ? <div>Invalid reviews (gates re-armed): {health.invalidFeedReviewIds.join(", ")}</div> : null}
           {health.acknowledgedFeeds?.length ? (
-            <details>
-              <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md">
-                Notes: {health.acknowledgedFeeds.length} reviewed exclusion {health.acknowledgedFeeds.length === 1 ? "note" : "notes"}
-              </summary>
+            <DisclosurePanel
+              variant="plain"
+              summary={`Notes: ${health.acknowledgedFeeds.length} reviewed exclusion ${health.acknowledgedFeeds.length === 1 ? "note" : "notes"}`}
+              summaryClassName="flex w-full min-h-11 items-center justify-between font-normal sm:min-h-11"
+              contentClassName="mt-0"
+            >
               <ul className="mt-1 space-y-2 border-l-2 border-border/60 pl-3">
                 {health.acknowledgedFeeds.map((review) => (
                   <li key={review.stablecoinId}>
@@ -127,7 +130,7 @@ export function ReserveSyncHealthCard({ health, nowSeconds }: ReserveSyncHealthC
                   </li>
                 ))}
               </ul>
-            </details>
+            </DisclosurePanel>
           ) : null}
           {health.nextCursorStablecoinId && <div>Next deferred cursor: {health.nextCursorStablecoinId}</div>}
           <div>

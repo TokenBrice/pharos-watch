@@ -1,0 +1,3 @@
+[
+  {"date":"2026-12-15","kind":"governance","label":"Daily USD+ holder yield payouts begin failing while operator still claims","severity":"high","href":"https://solscan.io/account/7AzHKA1F4395VZnUy9ZYZcA88WdKszXJXXFNEgsrMfiQ","note":"2026-12-15: Daily USD+ yield transfers to holders begin failing while the operator wallet continues claiming yield, leaving about 1,151 USD+ of claimed yield unpaid on December 23, 2026."}
+]

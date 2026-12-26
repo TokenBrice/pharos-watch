@@ -6,6 +6,7 @@ import { formatCurrency } from "@shared/lib/format";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { DependencyGraphResponse } from "@shared/types/dependency-graph";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { computeDependencyExposure, type DependencyExposureResult } from "@/hooks/use-dependency-exposure-mode";
 import { formatFootprintLayer, formatFootprintOverlap } from "@/lib/dependency-watershed/footprint-display";
 import { buildWatershedModel } from "@/lib/dependency-watershed/model";
@@ -177,15 +178,18 @@ export function DependencyWatershed({ publication, overlay, result, labelOf, onA
       <WatershedLegend model={model} labelOf={labelOf} />
       <WatershedOtherBasins model={model} labelOf={labelOf} roots={rootSet} onCommit={trace} />
       <WatershedTable model={model} labelOf={labelOf} />
-      <details className="border-t border-border/50 pt-2 text-xs text-muted-foreground">
-        <summary className="pharos-focus-ring cursor-pointer rounded-sm py-1 font-medium text-muted-foreground hover:text-foreground">
-          Provenance &amp; supply clock
-        </summary>
-        <p className="mt-1 break-all">
+      <DisclosurePanel
+        variant="plain"
+        className="border-t border-border/50 pt-2 text-xs text-muted-foreground"
+        summary="Provenance & supply clock"
+        summaryClassName="rounded-sm py-1 text-xs font-medium text-muted-foreground"
+        contentClassName="mt-1"
+      >
+        <p className="break-all">
           Publication supply basis · Safety Score {publication.methodologyVersion} · publication {publication.publicationGenerationId.split(":").pop()?.slice(0, 7)} · {supplyClocks.length === 0 ? "supply clock not published" : supplyClocks.length === 1 ? `supply as of ${formatEventTimestamp(supplyClocks[0]!, true)}` : `mixed supply clocks, ${formatEventTimestamp(supplyClocks[0]!, true)} to ${formatEventTimestamp(supplyClocks[supplyClocks.length - 1]!, true)}`}
           {publication.publicationStatus === "held" ? " · held publication" : ""}
         </p>
-      </details>
+      </DisclosurePanel>
     </section>
   );
 }

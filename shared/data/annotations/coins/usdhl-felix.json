@@ -1,0 +1,4 @@
+[
+  {"date":"2025-12-18","kind":"governance","label":"Felix posts USDhl sunset notice, ending maintenance and Dec 20 rewards","severity":"high","href":"https://usefelix.gitbook.io/usdhl/sunsetting-usdhl","note":"2025-12-18: Felix posts its USDhl sunset documentation ending active maintenance and concluding monthly rewards on December 20, 2025, while keeping the contract live and unwrappable 1:1 into M0 M on HyperEVM."},
+  {"date":"2026-05-14","kind":"governance","label":"Bridge announces end of routine USDH issuance, closing USDhl migration path","severity":"med","href":"https://www.bridge.xyz/blog/an-update-on-usdh","note":"2026-05-14: Bridge announces ending routine USDH issuance from May 19, 2026, closing the USDH migration path Felix had originally recommended to USDhl holders."}
+]

@@ -67,6 +67,12 @@ export const legacy = {
     "src/components/stablecoin-detail/mechanism-diagrams/primitives.tsx": 2,
     "src/components/yield/currency-flag.tsx": 1
   },
+  "no-bare-details": {
+    "src/app/api/api-disclosure.tsx": 1,
+    "src/components/disclosure-panel.tsx": 1,
+    "src/components/stablecoin-detail/module-disclosure.tsx": 1,
+    "src/components/status/lazy-details.tsx": 1
+  },
   "no-raw-table": {
     "src/components/chart-primitives/data-table.tsx": 1,
     "src/components/compliance/regime-hub-sections.tsx": 1,

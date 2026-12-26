@@ -1,6 +1,6 @@
 import { RegulatoryChangeLedger } from "@/components/compliance/regulatory-change-ledger";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { FaqSection } from "@/components/faq-section";
 import { Term } from "@/components/term";
 import { ComplianceContentLoadingState } from "@/app/compliance/loading-state";
@@ -189,8 +189,13 @@ const COMPLIANCE_HERO = (
 
     <ComplianceStatusDistributionBars distribution={COMPLIANCE_STATUS_DISTRIBUTION} />
 
-    <details className="group border-t border-border/50 bg-muted/20">
-      <summary className="pharos-focus-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden sm:min-h-9 sm:px-5">
+    <DisclosurePanel
+      variant="plain"
+      className="border-t border-border/50 bg-muted/20"
+      summaryClassName="flex w-full min-h-11 items-center justify-between gap-3 rounded-none px-4 py-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:min-h-9 sm:px-5"
+      chevronClassName="h-4 w-4"
+      contentClassName="mt-0 grid gap-4 border-t border-border/50 px-4 py-4 sm:px-5 lg:grid-cols-2"
+      summary={
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="text-foreground">How to read status &amp; GENIUS regime state</span>
           <span aria-hidden="true">·</span>
@@ -198,12 +203,8 @@ const COMPLIANCE_HERO = (
             GENIUS effective {GENIUS_REGIME_STATE.effectiveDate} · {sourceReferences.length} sources
           </span>
         </span>
-        <ChevronDown
-          aria-hidden="true"
-          className="h-4 w-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none group-open:rotate-180"
-        />
-      </summary>
-      <div className="grid gap-4 border-t border-border/50 px-4 py-4 sm:px-5 lg:grid-cols-2">
+      }
+    >
         <div className="space-y-2 text-sm leading-relaxed text-muted-foreground">
           <p className="pharos-label">How to read status</p>
           <p>
@@ -259,8 +260,7 @@ const COMPLIANCE_HERO = (
             for the non-legal risk picture.
           </p>
         </div>
-      </div>
-    </details>
+    </DisclosurePanel>
   </section>
 );
 

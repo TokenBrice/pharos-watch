@@ -1,0 +1,4 @@
+[
+  {"date":"2026-08-17","kind":"governance","label":"MGP-18 retires legacy V2 EURm Broker pools, shifting swaps to Mento V3","severity":"med","href":"https://forum.celo.org/t/mgp-18-mento-v2-deprecation/13740","note":"2026-08-17: Mento proposal MGP-18 retires legacy V2 EURm Broker pools and moves active reserve swaps onto Mento V3."},
+  {"date":"2026-09-08","kind":"governance","label":"MGP-19 passes, assigning EURm issuance authority to Celo Governance","severity":"med","href":"https://forum.celo.org/t/state-of-stablecoins-on-celo-mgp-19-follow-up/14293","note":"2026-09-08: MGP-19 passes, placing issuance authority over EURm and all 15 Mento stable assets under Celo Governance rather than Mento Labs."}
+]

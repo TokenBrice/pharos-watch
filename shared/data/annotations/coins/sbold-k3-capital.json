@@ -1,0 +1,4 @@
+[
+  {"date":"2026-11-18","kind":"exploit","label":"Attackers drain ~3.43M BOLD from K3 sBOLD vault via unused 1inch approval","severity":"high","href":"https://x.com/k3_capital/status/2123395654214967426","note":"2026-11-18: Attackers drain about 3.43M BOLD from K3 Capital's sBOLD vault through an unused 1inch router approval; K3 pauses the vault while Liquity V2, BOLD, and 1inch remain unaffected."},
+  {"date":"2026-11-23","kind":"governance","label":"Counterparties return 190.66 ETH and 131,316 BOLD under K3 recovery bounty","severity":"med","href":"https://eth.blockscout.com/address/0x2f02BCd2163176B29C7B070B43A1660A5341C795","note":"2026-11-23: Counterparties return 190.66 ETH and 131,316 BOLD to K3 Capital's recovery address under its bounty; the sBOLD vault stays paused with depositor payouts unverified."}
+]

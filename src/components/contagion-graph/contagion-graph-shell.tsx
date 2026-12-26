@@ -3,6 +3,7 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Maximize2, X } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { ContagionGraphHeader } from "@/components/contagion-graph/contagion-graph-header";
 import { ContagionGraphControls } from "@/components/contagion-graph/contagion-graph-controls";
 import type { useContagionGraphModel } from "@/components/contagion-graph/use-contagion-graph-model";
@@ -144,13 +145,18 @@ export function ContagionGraphShell({ graph, stage, modeControls }: ContagionGra
           {modeControls}
           <div id={`${tabIdPrefix}-panel`} role="tabpanel" aria-labelledby={`${tabIdPrefix}-tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto">
             {tab === "graph" ? <>
-              <details className="border-b px-3">
-                <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center text-xs">Graph filters and trace</summary>
+              <DisclosurePanel
+                variant="plain"
+                className="border-b px-3"
+                summary="Graph filters and trace"
+                summaryClassName="flex w-full min-h-11 items-center justify-between text-xs font-normal text-foreground sm:min-h-11"
+                contentClassName="mt-0"
+              >
                 <ContagionGraphControls focusMode={graph.focusMode} edgeTypeFilter={graph.edgeTypeFilter} nodeLimit={graph.nodeLimit}
                   nodeSelectOptions={graph.nodeSelectOptions} selectedNeighborhoodId={graph.effectiveSelectedNeighborhoodId}
                   onFocusModeChange={graph.setFocusMode} onEdgeTypeFilterChange={graph.setEdgeTypeFilter}
                   onNodeLimitChange={graph.setNodeLimit} onTraceNodeChange={graph.handleTraceNodeChange} />
-              </details>
+              </DisclosurePanel>
               {stage}
             </> : list}
           </div>

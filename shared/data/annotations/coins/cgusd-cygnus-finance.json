@@ -1,0 +1,3 @@
+[
+  {"date":"2026-10-05","kind":"governance","label":"Cygnus stops posting NAV reports, stalling Base cgUSD withdrawal claims","severity":"high","href":"https://base.blockscout.com/address/0x221e57F1cE05B6134E127aA2312F85badcEE6719","note":"2026-10-05: Cygnus posts its last NAV report; no Base cgUSD withdrawal requested after October 5 had been finalized as of December 23, 2026 despite documented 5-7 day settlement."}
+]

@@ -1,0 +1,4 @@
+[
+  {"date":"2026-06-21","kind":"exploit","label":"Monitoring agent sets 0.5% deallocation penalty during forceDeallocate campaign","severity":"med","href":"https://docs.kpk.io/vaults/infrastructure/automation.md","note":"2026-06-21: In response to a forceDeallocate griefing campaign across KPK Morpho VaultV2 vaults, the monitoring agent raised the Yield adapter penalty to 0.5% at Ethereum block 25369252."},
+  {"date":"2026-10-15","kind":"governance","label":"KPK scopes and revokes Zodiac Roles permissions on Yield curator Safe","severity":"low","href":"https://docs.kpk.io/changelog/readme.md","note":"2026-10-15: KPK executed A1 ScopeFunction and A2 RevokeFunction/RevokeTarget at Ethereum block 26197527 to tighten Zodiac Roles permissions on the Yield curator Safe."}
+]
