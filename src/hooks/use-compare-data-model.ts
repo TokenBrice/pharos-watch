@@ -247,13 +247,13 @@ export function useCompareDataModel({
   const flowCoinQueries = useMemo(() => Array.from(flowHistoryById.values()), [flowHistoryById]);
 
   const detailErrors = useMemo(() => {
-    const errors: Record<string, boolean> = {};
+    const errors = new Map<string, boolean>();
     selectedIds.forEach((id, index) => {
-      if (detailQueries[index]?.isError) {
-        errors[id] = true;
+      if (detailQueries[index]?.isError && id !== "__proto__" && id !== "constructor" && id !== "prototype") {
+        errors.set(id, true);
       }
     });
-    return errors;
+    return Object.fromEntries(errors);
   }, [detailQueries, selectedIds]);
 
   // pegCoinMap and flowCoinMap depend on different queries (pegSummary vs flowData)

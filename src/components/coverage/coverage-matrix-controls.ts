@@ -201,9 +201,9 @@ const EXTRA_SORT_FEATURE_KEYS: Record<ExtendedCoverageSortKey, CoverageFeatureKe
   "weakest-mint-authority": "mintAuthority",
 };
 
-function isExtendedFilterKey(filter: CoverageMatrixFilterKey): filter is ExtendedCoverageFilterKey {
-  return Object.prototype.hasOwnProperty.call(EXTRA_FILTER_MATCHERS, filter);
-}
+const EXTRA_FILTER_MATCHER_MAP = new Map<string, (row: CoverageRow) => boolean>(
+  Object.entries(EXTRA_FILTER_MATCHERS),
+);
 
 function isExtendedSortKey(sort: CoverageMatrixSortKey): sort is ExtendedCoverageSortKey {
   return Object.prototype.hasOwnProperty.call(EXTRA_SORT_FEATURE_KEYS, sort);
@@ -213,10 +213,11 @@ export function matchesCoverageMatrixFilter(
   row: CoverageRow,
   filter: CoverageMatrixFilterKey,
 ): boolean {
-  if (isExtendedFilterKey(filter)) {
-    return EXTRA_FILTER_MATCHERS[filter](row);
+  const matcher = EXTRA_FILTER_MATCHER_MAP.get(filter);
+  if (matcher) {
+    return matcher(row);
   }
-  return matchesCoverageFilter(row, filter);
+  return matchesCoverageFilter(row, filter as Parameters<typeof matchesCoverageFilter>[1]);
 }
 
 export function sortCoverageMatrixRows(

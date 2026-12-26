@@ -48,8 +48,13 @@ function normalizeSearch(search: string) {
   return search.trim().toLowerCase();
 }
 
+const FILTER_MATCHER_MAP = new Map<string, (row: CoverageRow) => boolean>(
+  Object.entries(FILTER_MATCHERS),
+);
+
 export function matchesCoverageFilter(row: CoverageRow, filter: CoverageFilterKey): boolean {
-  return FILTER_MATCHERS[filter](row);
+  const matcher = FILTER_MATCHER_MAP.get(filter);
+  return matcher ? matcher(row) : true;
 }
 
 type SortKeySpec = {
