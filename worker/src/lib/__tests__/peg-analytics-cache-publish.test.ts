@@ -3,7 +3,7 @@ import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import type { PegSummaryCoin } from "@shared/types/peg";
 import * as cache from "../db-cache";
-import { loadPegAnalyticsCache, publishPegAnalyticsCache } from "../peg-analytics-cache";
+import { loadLastAdmittedDeviations, loadPegAnalyticsCache, publishPegAnalyticsCache } from "../peg-analytics-cache";
 import { getCacheJsonParseFailureCountersForTests, resetCacheJsonParseFailureCountersForTests } from "../api-cache-read";
 
 const NOW_SEC = 1_783_891_200;
@@ -122,6 +122,13 @@ describe("publishPegAnalyticsCache", () => {
     if (malformed.kind === "ok") {
       expect(malformed.payload.pegData).toHaveLength(1);
       expect(malformed.payload.openIncidents).toBeUndefined();
+    }
+
+    await seedCache(validPayload(NOW_SEC + 180), NOW_SEC + 180);
+    expect(await loadLastAdmittedDeviations(db)).toEqual({});
+    for (const bad of ["{corrupt", validPayload(NOW_SEC + 240, { lastAdmittedDeviations: "bad" })]) {
+      await seedCache(bad, NOW_SEC + 300);
+      await expect(loadLastAdmittedDeviations(db)).rejects.toThrow(/corrupt/i);
     }
   });
 });

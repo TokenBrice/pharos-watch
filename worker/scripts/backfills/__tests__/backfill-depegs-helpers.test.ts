@@ -15,6 +15,7 @@ import {
 
 import { fetchCgPriceHistoryHourly } from "../../../src/lib/historical-market-prices";
 import { executeBackfillForCoin } from "../backfill-depegs/execution";
+import { buildInsertProvenanceStmt, inferBackfillConfidence } from "../backfill-depegs/persistence";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
@@ -348,123 +349,43 @@ describe("fetchHistoricalSecondaryFxRates", () => {
     expect(fetchSpy.mock.calls[0]?.[0]).toContain("@2025-06-15/v1/currencies/usd.min.json");
   });
 
-  it.each([
-    ["null-shaped", "null"],
-    ["string-shaped", JSON.stringify("not-a-year-cache")],
-  ] as const)("refetches a %s secondary FX year cache", async (_shape, cachedValue) => {
-    const fetchSpy = mockFetch([
-      {
-        match: "@2025-06-14/v1/currencies/usd.min.json",
-        body: { date: "2025-06-14", usd: { cnh: 7.2 } },
-      },
-    ]);
+  it.each([["null-shaped", "null"], ["string-shaped", JSON.stringify("not-a-year-cache")]] as const)("refetches a %s secondary FX year cache", async (_shape, cachedValue) => {
+    const fetchSpy = mockFetch([{ match: "@2025-06-14/v1/currencies/usd.min.json", body: { date: "2025-06-14", usd: { cnh: 7.2 } } }]);
     const db = mockD1([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: ["fx-history-secondary:2025-06"],
-        rows: [],
-        first: null,
-      },
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: ["fx-history-secondary:2025"],
-        rows: [],
-        first: {
-          value: cachedValue,
-          updated_at: Math.floor(Date.now() / 1000),
-        },
-      },
+      { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["fx-history-secondary:2025-06"], rows: [], first: null },
+      { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["fx-history-secondary:2025"], rows: [], first: { value: cachedValue, updated_at: Math.floor(Date.now() / 1000) } },
       { match: "INSERT INTO cache", rows: [] },
     ]);
-
-    const series = await fetchFxRates(db, "CNH", "2025-06-14");
-
-    expect(series.CNH).toEqual([
-      {
-        timestamp: Math.floor(new Date("2025-06-14T00:00:00Z").getTime() / 1000),
-        rate: 1 / 7.2,
-      },
-    ]);
-    expect(db.getHistory().map((entry) => entry.binds)).toContainEqual(["fx-history-secondary:2025"]);
+    expect((await fetchFxRates(db, "CNH", "2025-06-14")).CNH).toEqual([{ timestamp: Math.floor(Date.parse("2025-06-14T00:00:00Z") / 1000), rate: 1 / 7.2 }]);
+    expect(db.getHistory().map((e) => e.binds)).toContainEqual(["fx-history-secondary:2025"]);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const cacheWrite = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache"));
-    expect(JSON.parse(cacheWrite?.binds[1] as string)).toEqual({
-      "2025-06-14": { cnh: 7.2 },
-    });
+    expect(JSON.parse(db.getHistory().find((e) => e.sql.includes("INSERT INTO cache"))?.binds[1] as string)).toEqual({ "2025-06-14": { cnh: 7.2 } });
   });
 
-  it("drains non-OK secondary FX fallback responses", async () => {
+  it("drains non-OK secondary FX fallback responses and rejects malformed day payloads", async () => {
     const primary = new Response(JSON.stringify({ error: "missing" }), { status: 404 });
     const fallback = new Response(JSON.stringify({ error: "missing" }), { status: 404 });
-    mockFetch([
-      { match: "cdn.jsdelivr.net", outcomes: [{ response: primary }] },
-      { match: ".currency-api.pages.dev", outcomes: [{ response: fallback }] },
-    ], { requireMatch: true });
+    mockFetch([{ match: "cdn.jsdelivr.net", outcomes: [{ response: primary }] }, { match: ".currency-api.pages.dev", outcomes: [{ response: fallback }] }], { requireMatch: true });
+    expect((await fetchFxRates(emptyFxDb(), "CNH", "2025-06-14")).CNH).toEqual([]);
+    expect([primary.bodyUsed, fallback.bodyUsed]).toEqual([true, true]);
 
-    const db = emptyFxDb();
-
-    const series = await fetchFxRates(db, "CNH", "2025-06-14");
-
-    expect(series.CNH).toEqual([]);
-    expect(primary.bodyUsed).toBe(true);
-    expect(fallback.bodyUsed).toBe(true);
-  });
-
-  it("rejects a malformed secondary FX day payload instead of caching bad rates", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    mockFetch([
-      {
-        match: "@2025-06-14/v1/currencies/usd.min.json",
-        body: { date: "2025-06-14", usd: { cnh: "not-a-number" } },
-      },
-    ]);
-
-    const db = emptyFxDb();
-
-    const series = await fetchFxRates(db, "CNH", "2025-06-14");
-
-    expect(series.CNH).toEqual([]);
+    mockFetch([{ match: "@2025-06-14/v1/currencies/usd.min.json", body: { date: "2025-06-14", usd: { cnh: "not-a-number" } } }]);
+    expect((await fetchFxRates(emptyFxDb(), "CNH", "2025-06-14")).CNH).toEqual([]);
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("secondary FX validation failed"));
   });
 
   it.each([503, 404])("refetches a transiently failed day on the next run (fallback status=%s)", async (fallbackStatus) => {
     vi.useFakeTimers();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    mockFetch([
-      { match: "cdn.jsdelivr.net", body: { error: "unavailable" }, status: 503 },
-      { match: ".currency-api.pages.dev", body: { error: "unavailable" }, status: fallbackStatus },
-    ], { requireMatch: true });
+    mockFetch([{ match: "cdn.jsdelivr.net", body: { error: "unavailable" }, status: 503 }, { match: ".currency-api.pages.dev", body: { error: "unavailable" }, status: fallbackStatus }], { requireMatch: true });
     const firstDb = emptyFxDb();
-
-    expect(
-      await drainRetryBackoff(fetchHistoricalSecondaryFxRates(firstDb, ["ARS"], "2025-06-14", "2025-06-14")),
-    ).toEqual({ ARS: [] });
-    expect(
-      firstDb.getHistory().some((entry) => entry.sql.includes("INSERT INTO cache")),
-    ).toBe(false);
-
-    mockFetch([
-      {
-        match: "@2025-06-14/v1/currencies/usd.min.json",
-        body: { date: "2025-06-14", usd: { ars: 1_180 } },
-      },
-    ], { requireMatch: true });
+    expect(await drainRetryBackoff(fetchHistoricalSecondaryFxRates(firstDb, ["ARS"], "2025-06-14", "2025-06-14"))).toEqual({ ARS: [] });
+    expect(firstDb.getHistory().some((e) => e.sql.includes("INSERT INTO cache"))).toBe(false);
+    mockFetch([{ match: "@2025-06-14/v1/currencies/usd.min.json", body: { date: "2025-06-14", usd: { ars: 1_180 } } }], { requireMatch: true });
     const secondDb = emptyFxDb();
-
-    expect(
-      await fetchHistoricalSecondaryFxRates(secondDb, ["ARS"], "2025-06-14", "2025-06-14"),
-    ).toEqual({
-      ARS: [{
-        timestamp: Math.floor(new Date("2025-06-14T00:00:00Z").getTime() / 1000),
-        rate: 1 / 1_180,
-      }],
-    });
-    const cacheWrite = secondDb.getHistory().find(
-      (entry) => entry.sql.includes("INSERT INTO cache"),
-    );
-    expect(JSON.parse(cacheWrite?.binds[1] as string)).toEqual({
-      "2025-06-14": { ars: 1_180 },
-    });
+    expect(await fetchHistoricalSecondaryFxRates(secondDb, ["ARS"], "2025-06-14", "2025-06-14")).toEqual({ ARS: [{ timestamp: Math.floor(Date.parse("2025-06-14T00:00:00Z") / 1000), rate: 1 / 1_180 }] });
+    expect(JSON.parse(secondDb.getHistory().find((e) => e.sql.includes("INSERT INTO cache"))?.binds[1] as string)).toEqual({ "2025-06-14": { ars: 1_180 } });
   });
 
   it("persists empty-day markers so permanently missing days are not fetched again", async () => {
@@ -670,7 +591,7 @@ describe("extractDepegEvents", () => {
 
   it.each([
     { start: OPEN + 1_000, gapDays: 1, peak: 1.03 },
-    { start: Date.parse("2026-11-13T00:00:00Z") / 1000, gapDays: 3, peak: 1.02 },
+    { start: Date.parse("2026-11-13T00:00:00Z") / 1000, gapDays: 3, peak: 1.03 },
   ])("supports native confirmation across $gapDays day(s) with an open-time budget", ({ start, gapDays, peak }) => {
     const day = 24 * 3_600;
     const events = extractDepegEvents(
@@ -700,99 +621,25 @@ describe("extractDepegEvents", () => {
     });
   });
 
-  it("keeps extreme single-point native-peg crashes even when confirmation is otherwise required", () => {
-    const events = extractDepegEvents(
-      [
-        { timestamp: OPEN + 1_000, price: 0.3 },
-        { timestamp: OPEN + 2_000, price: 1.0 },
-      ],
-      () => 1,
-      "peggedBRL",
-      [{ ts: OPEN + 1_000, supply: 50_000_000 }],
-      { peggedBRL: 0.19 },
-      undefined,
-      {
-        forceConfirmation: true,
-        confirmationMinPoints: 2,
-        confirmationMaxGapSec: 36 * 3_600,
-        extremeSinglePointBps: 5_000,
-      },
-    );
-
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({
-      direction: "below",
-      startedAt: OPEN + 1_000,
-      endedAt: OPEN + 2_000,
-      startPrice: 0.3,
-      recoveryPrice: 1.0,
-    });
+  it.each([
+    ["keeps extreme single-point native-peg crashes", OPEN + 1_000, 0.3, 1.0, 1, "peggedBRL", 50e6, { peggedBRL: 0.19 }, undefined, { forceConfirmation: true, confirmationMinPoints: 2, confirmationMaxGapSec: 36 * 3600, extremeSinglePointBps: 5000 }, "below"],
+    ["accepts fractional commodity prices", OPEN + 1_000, 5.15, 2.9, 2.9, "peggedGOLD", 2e6, { peggedGOLD: 2915 }, { commodityOunces: 0.001 }, undefined, "above"],
+    ["preserves severe downside USD moves", 1_000, 0.0001, 1.0, 1, "peggedUSD", 2e6, undefined, undefined, undefined, "below"],
+    ["preserves low-nominal FX downside moves", OPEN + 1_000, 0.0005, 0.0067, 0.0067, "peggedJPY", 2e6, { peggedJPY: 0.0067 }, undefined, undefined, "below"],
+  ] as const)("%s", (_title, t0, p0, p1, ref, peg, supply, fx, valOpts, opts, direction) => {
+    expect(extractDepegEvents([{ timestamp: t0, price: p0 }, { timestamp: t0 + 1_000, price: p1 }], () => ref, peg, [{ ts: t0, supply }], fx, valOpts, opts))
+      .toMatchObject([{ direction, startedAt: t0, endedAt: t0 + 1_000, startPrice: p0, recoveryPrice: p1 }]);
   });
 
-  it("accepts fractional commodity prices when commodityOunces scales the peg", () => {
-    const events = extractDepegEvents(
-      [
-        { timestamp: OPEN + 1_000, price: 5.15 },
-        { timestamp: OPEN + 2_000, price: 2.9 },
-      ],
-      () => 2.9,
-      "peggedGOLD",
-      [{ ts: OPEN + 1_000, supply: 2_000_000 }],
-      { peggedGOLD: 2_915 },
-      { commodityOunces: 0.001 },
-    );
-
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({
-      direction: "above",
-      startedAt: OPEN + 1_000,
-      endedAt: OPEN + 2_000,
-      startPrice: 5.15,
-      recoveryPrice: 2.9,
-    });
-  });
-
-  it("preserves severe downside moves in historical mode when the peg reference is valid", () => {
-    const events = extractDepegEvents(
-      [
-        { timestamp: 1_000, price: 0.0001 },
-        { timestamp: 2_000, price: 1.0 },
-      ],
-      () => 1,
-      "peggedUSD",
-      [{ ts: 1_000, supply: 2_000_000 }],
-    );
-
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({
-      direction: "below",
-      startedAt: 1_000,
-      endedAt: 2_000,
-      startPrice: 0.0001,
-      recoveryPrice: 1.0,
-    });
-  });
-
-  it("preserves low-nominal FX downside moves when validated against the historical peg reference", () => {
-    const events = extractDepegEvents(
-      [
-        { timestamp: OPEN + 1_000, price: 0.0005 },
-        { timestamp: OPEN + 2_000, price: 0.0067 },
-      ],
-      () => 0.0067,
-      "peggedJPY",
-      [{ ts: OPEN + 1_000, supply: 2_000_000 }],
-      { peggedJPY: 0.0067 },
-    );
-
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({
-      direction: "below",
-      startedAt: OPEN + 1_000,
-      endedAt: OPEN + 2_000,
-      startPrice: 0.0005,
-      recoveryPrice: 0.0067,
-    });
+  it("clamps mirrored DefiLlama+CoinGecko confidence to low", async () => {
+    expect(inferBackfillConfidence({ sourceKind: "market", quoteMode: "usd", sourceCount: 2, sourcePriceProviders: ["defillama", "coingecko"], policyAdjustmentCount: 0 })).toBe("low");
+    const db = mockD1([{ match: "INSERT OR REPLACE INTO depeg_event_provenance", rows: [] }]);
+    await buildInsertProvenanceStmt(db, { id: "usdt-tether" }, { startedAt: 1_000 }, {
+      replayRunId: "r1", replayVersion: "v1", sourceKind: "market", sourcePriceProviders: ["defillama", "coingecko"],
+      quoteMode: "usd", pegReferenceSource: "fixed-usd", supplySource: "defillama-history", confirmationPolicy: "threshold-crossing",
+      confirmationPointCount: 1, marketDiagnostics: null, policyAdjustments: [], confidenceTier: "medium", auditVerdict: "confirmed",
+    }, 2_000).run();
+    expect([db.getHistory()[0]?.binds[11], JSON.parse(String(db.getHistory()[0]?.binds[13])).confidenceTier]).toEqual(["low", "low"]);
   });
 });
 

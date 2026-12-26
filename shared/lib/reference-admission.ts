@@ -122,13 +122,38 @@ function oldestContributorClock(contributors: readonly ReferenceContributor[], d
 }
 
 function hasClosureQuorum(contributors: readonly ReferenceContributor[], closureStartSec: number): boolean {
-  const sources = new Set<string>();
+  // Each eligible coin casts at most 1 vote, and each underlying venue may back
+  // at most 1 vote across the quorum (maximum bipartite matching over coins -> venues).
+  const coinVenues: string[][] = [];
   for (const { derivation, observedAtSec, provenanceKey } of contributors) {
-    if (derivation === "traded-market" && observedAtSec !== null && observedAtSec >= closureStartSec && provenanceKey.trim()) {
-      sources.add(provenanceKey.trim());
+    if (derivation !== "traded-market" || observedAtSec === null || observedAtSec < closureStartSec) continue;
+    const venues = [...new Set(provenanceKey.split("+").map((part) => part.trim()).filter(Boolean))];
+    if (venues.length > 0) coinVenues.push(venues);
+  }
+  if (coinVenues.length < MIN_PEER_MEDIAN_CONTRIBUTORS) return false;
+
+  const ownerByVenue = new Map<string, number>();
+  const tryMatch = (coinIndex: number, visited: Set<string>): boolean => {
+    for (const venue of coinVenues[coinIndex]!) {
+      if (visited.has(venue)) continue;
+      visited.add(venue);
+      const currentOwner = ownerByVenue.get(venue);
+      if (currentOwner === undefined || tryMatch(currentOwner, visited)) {
+        ownerByVenue.set(venue, coinIndex);
+        return true;
+      }
+    }
+    return false;
+  };
+
+  let matched = 0;
+  for (let i = 0; i < coinVenues.length; i++) {
+    if (tryMatch(i, new Set())) {
+      matched++;
+      if (matched >= MIN_PEER_MEDIAN_CONTRIBUTORS) return true;
     }
   }
-  return sources.size >= MIN_PEER_MEDIAN_CONTRIBUTORS;
+  return false;
 }
 
 export function isClosureBullionContributor(row: ReferenceContributor): boolean {
@@ -186,8 +211,9 @@ export function evaluateReferenceAdmission(input: ReferenceAdmissionInput): Refe
   const ageBudget = daily && (kind === "fx" || kind === "fallback")
     ? input.dailyFixingBudgetSec ?? fixingHorizonSec : REFERENCE_INTRADAY_BUDGET_SEC;
   const budgetSec = cadence !== null && Number.isSafeInteger(ageBudget) && ageBudget >= 0 ? ageBudget : null;
-  // The oldest acceptable OXR snapshot can age by another poll before a replacement arrives.
-  const intradayTolerance = source === "openExchangeRates" && input.purpose === "detection"
+  // The oldest acceptable OXR snapshot can age by another poll before a replacement arrives;
+  // unify the 3h pairing tolerance across both current and detection evaluation.
+  const intradayTolerance = source === "openExchangeRates"
     ? OXR_MAX_SNAPSHOT_AGE_SEC + OXR_POLL_INTERVAL_SEC : 2 * HOUR_SECONDS;
   const againstClose = input.purpose === "detection" && session && !session.open && kind !== "median";
   const pairingTolerance = input.pairingToleranceSec ?? (againstClose ? decisionAtSec - session.closureStartSec + ageBudget
@@ -265,7 +291,9 @@ export function evaluateReferenceAdmission(input: ReferenceAdmissionInput): Refe
 
   if (quoteObservedAtSec < session.sessionOpenedAtSec) return stale("quote-before-reopen");
   if (daily && input.purpose !== "detection") return stale("daily-fixing-only");
-  if (referenceObservedAtSec <= session.sessionOpenedAtSec) return stale("reference-before-reopen");
+  if (daily ? referenceObservedAtSec <= session.sessionOpenedAtSec : referenceObservedAtSec < session.sessionOpenedAtSec) {
+    return stale("reference-before-reopen");
+  }
   if (decisionAtSec - referenceObservedAtSec > budgetSec) return stale("reference-over-budget");
   if (daily) {
     const age = fixingAgeBucket(referenceObservedAtSec, decisionAtSec, cadence === "business-daily");

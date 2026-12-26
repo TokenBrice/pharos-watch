@@ -8,10 +8,12 @@ import {
 } from "@shared/lib/depeg-config";
 import { advanceDepegPriceCoverage } from "@shared/lib/depeg-price-coverage";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
-import { signalIsWithinThreshold, type DepegSignal } from "@shared/lib/depeg-signals";
+import { signalCrossesThreshold, signalIsWithinThreshold, type DepegSignal } from "@shared/lib/depeg-signals";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { DepegPrimaryTrust } from "@shared/types/price";
 import { isMissingTableError } from "../../lib/db";
+import { readPendingObservationReceipt } from "../../lib/depeg-pending";
+import { logWorkerEvent } from "../../lib/structured-log";
 import {
   PREV_INCIDENT_JSON_FRAGMENT,
   classifySealedRegimeSplit,
@@ -217,7 +219,46 @@ export interface EscalationDecisionParams {
   peerMoveActive: boolean;
 }
 
-function resolveTrustedEscalationClock(params: Omit<EscalationDecisionParams, "eventSignal">): number | null {
+export type EscalationBlockedReason =
+  | "metadata-unhydrated"
+  | "indeterminate-onset-unanchored"
+  | "domain-mismatch"
+  | "non-authoritative-primary"
+  | "peer-relative"
+  | "reference-closed"
+  | "quote-clock-invalid"
+  | "native-veto"
+  | "observation-before-day30"
+  | "unreadable-coverage"
+  | "coverage-gap";
+
+export interface EscalationBlockedEntry {
+  eventId: number;
+  stablecoinId: string;
+  reason: EscalationBlockedReason;
+}
+
+export interface EscalationBlockedCensusSummary {
+  blockedCount: number;
+  reasonCounts: Partial<Record<EscalationBlockedReason, number>>;
+  eventIds: number[];
+}
+
+export function summarizeEscalationBlockedCensus(
+  entries: readonly EscalationBlockedEntry[],
+): EscalationBlockedCensusSummary {
+  const reasonCounts: Partial<Record<EscalationBlockedReason, number>> = {};
+  const eventIds: number[] = [];
+  for (const entry of entries) {
+    reasonCounts[entry.reason] = (reasonCounts[entry.reason] ?? 0) + 1;
+    eventIds.push(entry.eventId);
+  }
+  return { blockedCount: entries.length, reasonCounts, eventIds };
+}
+
+function classifyTrustedEscalationClockBlock(
+  params: Omit<EscalationDecisionParams, "eventSignal">,
+): { observedAt: number; blockReason: null } | { observedAt: null; blockReason: EscalationBlockedReason } {
   const {
     now,
     existing,
@@ -231,26 +272,87 @@ function resolveTrustedEscalationClock(params: Omit<EscalationDecisionParams, "e
     peerMoveActive,
   } = params;
   // Require strict quote-domain consistency between the event and the observation.
-  if (nativeEvent !== isNativePegEvent(existing)) return null;
+  if (nativeEvent !== isNativePegEvent(existing)) return { observedAt: null, blockReason: "domain-mismatch" };
 
   if (nativeEvent) {
-    if (nativeSignal == null || nativeObservedAt == null) return null;
+    if (nativeSignal == null || nativeObservedAt == null) return { observedAt: null, blockReason: "quote-clock-invalid" };
     if (!Number.isSafeInteger(nativeObservedAt) || nativeObservedAt <= 0 || nativeObservedAt > now || nativeObservedAt < existing.started_at) {
-      return null;
+      return { observedAt: null, blockReason: "quote-clock-invalid" };
     }
-    return nativeObservedAt;
+    return { observedAt: nativeObservedAt, blockReason: null };
   }
 
   // Gate 2 (USD / benchmark domain): authoritative primary with an admitted observation
   // timestamp only — never `now` fallback, DEX-only, confirm_required, peer-relative, or reference-closed.
-  if (primaryTrust !== "authoritative" || peerMoveActive || closedSessionEvidence) return null;
-  if (quoteObservedAt == null) return null;
+  if (primaryTrust !== "authoritative") return { observedAt: null, blockReason: "non-authoritative-primary" };
+  if (peerMoveActive) return { observedAt: null, blockReason: "peer-relative" };
+  if (closedSessionEvidence) return { observedAt: null, blockReason: "reference-closed" };
+  if (quoteObservedAt == null) return { observedAt: null, blockReason: "quote-clock-invalid" };
   if (!Number.isSafeInteger(quoteObservedAt) || quoteObservedAt <= 0 || quoteObservedAt > now || quoteObservedAt < existing.started_at) {
-    return null;
+    return { observedAt: null, blockReason: "quote-clock-invalid" };
   }
   // A native quote contradicting the off-peg USD reading cannot confirm escalation.
-  if (nativeSignal != null && signalIsWithinThreshold(nativeSignal, recoveryThreshold)) return null;
-  return quoteObservedAt;
+  if (nativeSignal != null && signalIsWithinThreshold(nativeSignal, recoveryThreshold)) {
+    return { observedAt: null, blockReason: "native-veto" };
+  }
+  return { observedAt: quoteObservedAt, blockReason: null };
+}
+
+function resolveTrustedEscalationClock(params: Omit<EscalationDecisionParams, "eventSignal">): number | null {
+  return classifyTrustedEscalationClockBlock(params).observedAt;
+}
+
+function emitEscalationBlockedDiagnostic(
+  existing: DepegDetectionRow,
+  reason: EscalationBlockedReason,
+  effectiveAnchorBps: number | null,
+  eventSignal: DepegSignal,
+): void {
+  const targetBps = effectiveAnchorBps == null
+    ? null
+    : effectiveAnchorBps + computeReescalationStepBps(effectiveAnchorBps);
+  if (targetBps != null && !signalCrossesThreshold(eventSignal, targetBps)) return;
+  const census = summarizeEscalationBlockedCensus([
+    { eventId: existing.id, stablecoinId: existing.stablecoin_id, reason },
+  ]);
+  logWorkerEvent({
+    scope: "handler",
+    level: "info",
+    event: "depeg_escalation_blocked_census",
+    message: `Escalation evaluation blocked for ${existing.stablecoin_id} (event=${existing.id}): ${reason}`,
+    metadata: {
+      stablecoinId: existing.stablecoin_id,
+      eventId: existing.id,
+      reason,
+      anchorBps: effectiveAnchorBps,
+      targetBps,
+      rawBps: eventSignal.rawBps,
+      census,
+    },
+  });
+}
+
+function readCandidateWindowReceiptPeakBps(
+  existing: DepegDetectionRow,
+  windowStartAt: number,
+  windowEndAt: number,
+): number {
+  const receipt = readPendingObservationReceipt(existing.peer_basis_json);
+  if (!receipt) return 0;
+  const dirSign = existing.direction === "above" ? 1 : -1;
+  let peakBps = 0;
+  for (const sample of [receipt.peak, receipt.latest]) {
+    if (
+      sample &&
+      Number.isFinite(sample.bps) &&
+      Math.sign(sample.bps) === dirSign &&
+      sample.observedAt >= windowStartAt &&
+      sample.observedAt <= windowEndAt
+    ) {
+      peakBps = Math.max(peakBps, Math.round(Math.abs(sample.bps)));
+    }
+  }
+  return peakBps;
 }
 
 function validAnchorBpsForPeg(value: number | null | undefined, pegThreshold: number): number | null {
@@ -341,17 +443,27 @@ export function resolveEscalationUpdateCommand(
   // require successful metadata hydration before seeding, arming, or confirming so a lower
   // local anchor can never bypass a higher linked family anchor.
   if (existing.escalation_metadata_hydrated === false) {
+    emitEscalationBlockedDiagnostic(existing, "metadata-unhydrated", effectiveAnchorBps, eventSignal);
     return !hasStoredCandidate || isReplayedTick() ? null : clearCandidate(storedEscalatedAt, storedAnchorBps);
   }
 
   // Gate 1: Canonical incident age must strictly exceed 30 days. Never arm or fire during Days 0–30.
+  // An indeterminate-onset row (incident_started_at == null) that already carries a valid
+  // >30d anchor is already proven long-running and must not freeze escalation for another 30 days.
   const incidentStartedAt = existing.incident_started_at ?? existing.started_at;
   if (!Number.isFinite(incidentStartedAt) || incidentStartedAt <= 0 || incidentStartedAt > now) return null;
-  if (now - incidentStartedAt <= DEPEG_LONG_RUNNING_AGE_SEC) {
+  const confirmedLongRunningByAnchor =
+    existing.incident_started_at == null &&
+    now - incidentStartedAt <= DEPEG_LONG_RUNNING_AGE_SEC &&
+    effectiveAnchorBps != null;
+  if (now - incidentStartedAt <= DEPEG_LONG_RUNNING_AGE_SEC && !confirmedLongRunningByAnchor) {
     const freshReset = maybeResetFreshIncidentEscalation(existing, now);
     if (freshReset) return freshReset;
+    if (existing.incident_started_at == null && existing.escalation_metadata_hydrated === true) {
+      emitEscalationBlockedDiagnostic(existing, "indeterminate-onset-unanchored", effectiveAnchorBps, eventSignal);
+    }
     // When canonical onset is unavailable (e.g. indeterminate onset) and the physical
-    // row is <=30d old, preserve stored anchor and confirmed escalation, but clear any
+    // row is <=30d old with no carried anchor, preserve confirmed escalation and clear any
     // transient armed candidate on a newer observation so non-consecutive wicks cannot confirm.
     return !hasStoredCandidate || isReplayedTick() ? null : clearCandidate();
   }
@@ -361,31 +473,47 @@ export function resolveEscalationUpdateCommand(
   // so two non-consecutive qualifying wicks cannot confirm across it. A replayed quote (at or
   // before the recorded trusted clock) is not a new tick even when it predates Day 30, so it
   // reaches the replay branch below instead of clearing on the age gate.
-  const observedAt = resolveTrustedEscalationClock(params);
+  const clockCheck = classifyTrustedEscalationClockBlock(params);
+  const observedAt = clockCheck.observedAt;
   const previousCoverage = rowPriceCoverage(existing);
   const priorLastTrusted = previousCoverage?.lastTrustedObservationAt ?? null;
   const replayedClock = observedAt != null && priorLastTrusted != null && observedAt <= priorLastTrusted;
-  if (observedAt == null || (!replayedClock && observedAt - incidentStartedAt <= DEPEG_LONG_RUNNING_AGE_SEC)) {
+  if (observedAt == null) {
+    emitEscalationBlockedDiagnostic(existing, clockCheck.blockReason, effectiveAnchorBps, eventSignal);
+    return clearCandidate();
+  }
+  if (!confirmedLongRunningByAnchor && !replayedClock && observedAt - incidentStartedAt <= DEPEG_LONG_RUNNING_AGE_SEC) {
+    emitEscalationBlockedDiagnostic(existing, "observation-before-day30", effectiveAnchorBps, eventSignal);
     return clearCandidate();
   }
 
   // Malformed stored coverage is unreadable evidence (R2): never arm or confirm from it,
   // and clear any transient armed candidate.
-  if (existing.price_coverage_json != null && previousCoverage == null) return clearCandidate();
+  if (existing.price_coverage_json != null && previousCoverage == null) {
+    emitEscalationBlockedDiagnostic(existing, "unreadable-coverage", effectiveAnchorBps, eventSignal);
+    return clearCandidate();
+  }
   const nextCoverage = advanceDepegPriceCoverage(previousCoverage, observedAt, "trusted-off-peg");
-  if (nextCoverage.gapStartedAt != null || nextCoverage.lastObservationKind !== "trusted-off-peg") return clearCandidate();
+  if (nextCoverage.gapStartedAt != null || nextCoverage.lastObservationKind !== "trusted-off-peg") {
+    emitEscalationBlockedDiagnostic(existing, "coverage-gap", effectiveAnchorBps, eventSignal);
+    return clearCandidate();
+  }
 
-  // Invalidate any candidate armed before Day 30, against an invalid/below-threshold anchor,
-  // under a lower qualifying anchor (higher family anchor raises targetBps), or lacking a
-  // coherent `peak_escalation_candidate_seen_at >= peak_escalation_candidate_at` clock.
+  // Invalidate any candidate armed before Day 30 (unless proven long-running by a carried anchor),
+  // against an invalid/below-threshold anchor, under a lower qualifying anchor (higher family
+  // anchor raises targetBps), or lacking a coherent `peak_escalation_candidate_seen_at >= peak_escalation_candidate_at`.
   const anchorIncreasedFromCarryForward =
     effectiveAnchorBps != null && (validStoredAnchorBps == null || effectiveAnchorBps > validStoredAnchorBps);
+  const candidateAfterFloor =
+    typeof storedCandidateAt === "number" &&
+    Number.isSafeInteger(storedCandidateAt) &&
+    (confirmedLongRunningByAnchor
+      ? storedCandidateAt >= existing.started_at
+      : storedCandidateAt > incidentStartedAt + DEPEG_LONG_RUNNING_AGE_SEC);
   const validStoredCandidateAt =
     !storedAnchorInvalid &&
     !anchorIncreasedFromCarryForward &&
-    typeof storedCandidateAt === "number" &&
-    Number.isSafeInteger(storedCandidateAt) &&
-    storedCandidateAt > incidentStartedAt + DEPEG_LONG_RUNNING_AGE_SEC &&
+    candidateAfterFloor &&
     typeof storedCandidateSeenAt === "number" &&
     Number.isSafeInteger(storedCandidateSeenAt) &&
     storedCandidateSeenAt >= storedCandidateAt
@@ -433,7 +561,8 @@ export function resolveEscalationUpdateCommand(
     nextCandidateSeenAt = null;
   } else {
     const targetBps = effectiveAnchorBps + computeReescalationStepBps(effectiveAnchorBps);
-    if (eventSignal.absBps >= targetBps) {
+    // Compare unrounded raw bps against target so 649.6 bps never rounds across a 650 bps target.
+    if (signalCrossesThreshold(eventSignal, targetBps)) {
       if (
         validStoredCandidateAt == null ||
         validStoredCandidateSeenAt == null ||
@@ -444,9 +573,11 @@ export function resolveEscalationUpdateCommand(
         nextCandidateAt = observedAt;
         nextCandidateSeenAt = observedAt;
       } else if (observedAt >= validStoredCandidateAt + DEPEG_REESCALATION_CONFIRM_MIN_AGE_SEC) {
-        // Consecutive trusted qualifying evidence spanning >=15m: confirm escalation and ratchet upward.
+        // Consecutive trusted qualifying evidence spanning >=15m: confirm escalation and ratchet
+        // to the peak observed within the candidate window rather than only the confirming sample.
+        const windowPeakBps = readCandidateWindowReceiptPeakBps(existing, validStoredCandidateAt, observedAt);
         nextEscalatedAt = maxNullableInt(effectiveEscalatedAt, observedAt);
-        nextAnchorBps = Math.max(effectiveAnchorBps, eventSignal.absBps);
+        nextAnchorBps = Math.max(effectiveAnchorBps, eventSignal.absBps, windowPeakBps);
         nextCandidateAt = null;
         nextCandidateSeenAt = null;
       } else {

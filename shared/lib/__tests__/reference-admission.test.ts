@@ -147,7 +147,8 @@ describe("reference admission", () => {
     ],
     "admitted": [
       ["inclusive six-hour budget", direct(noon, { quoteObservedAtSec: noon - 6 * hour }, { observedAtSec: noon - 6 * hour }), "live-reference"],
-      ["inclusive pairing tolerance", direct(noon, { quoteObservedAtSec: noon - 2 * hour }), "live-reference"],
+      ["inclusive pairing tolerance", direct(noon, { quoteObservedAtSec: noon - 3 * hour }), "live-reference"],
+      ["reference stamped at reopen when repriced", direct(reopen), "live-reference"],
       ["changed after reopen", direct(reopen + 1), "live-reference"],
       ["3600s apart", direct(reopen + hour, { preCloseUsdPerUnit: null, firstInSessionObservedAtSec: reopen }), "live-reference"],
       ["negative severe", direct(saturday, { rawDeviationBps: raw(-2500) }), "severe-deviation"],
@@ -157,13 +158,13 @@ describe("reference admission", () => {
     ],
     "stale-reference": [
       ["aged pair", direct(noon, { quoteObservedAtSec: noon - 6 * hour }, { observedAtSec: noon - 6 * hour - 1 }), "reference-over-budget"],
-      ["older numerator", direct(noon, { quoteObservedAtSec: noon - 2 * hour - 1 }), "quote-reference-unpaired"],
-      ["older denominator", direct(noon, {}, { observedAtSec: noon - 2 * hour - 1 }), "quote-reference-unpaired"],
+      ["older numerator", direct(noon, { quoteObservedAtSec: noon - 3 * hour - 1 }), "quote-reference-unpaired"],
+      ["older denominator", direct(noon, {}, { observedAtSec: noon - 3 * hour - 1 }), "quote-reference-unpaired"],
+      ["chainlink keeps 2h pairing", direct(noon, { quoteObservedAtSec: noon - 2 * hour - 1 }, { source: "chainlink" }), "quote-reference-unpaired"],
       ["seven-day-old token", direct(noon, { quoteObservedAtSec: noon - 7 * day }), "quote-reference-unpaired"],
       ["custom tolerance", direct(noon, { pairingToleranceSec: 0 }, { observedAtSec: noon - 1 }), "quote-reference-unpaired"],
       ["quote from closure", direct(reopen + 30, { quoteObservedAtSec: reopen - 1 }), "quote-before-reopen"],
       ["reference from closure", direct(reopen + 30, {}, { observedAtSec: reopen - 1 }), "reference-before-reopen"],
-      ["reference stamped at reopen", direct(reopen), "reference-before-reopen"],
       ["re-stamped close", direct(reopen + hour, { preCloseUsdPerUnit: 1.2 }), "reference-not-repriced"],
       ["no prior evidence", direct(noon, { preCloseUsdPerUnit: null }), "reference-not-repriced"],
       ["pre-session snapshot", direct(reopen + hour, { preCloseUsdPerUnit: null, firstInSessionObservedAtSec: reopen - 1 }), "reference-not-repriced"],
@@ -189,6 +190,7 @@ describe("reference admission", () => {
 
   it.each([
     ["all traded", contributor("c", saturday), "admitted", "closed-session-traded-median"],
+    ["composite multi-venue", contributor("a+c", saturday), "admitted", "closed-session-traded-median"],
     ["NAV", contributor("c", saturday, "nav"), "held-closed-session", "reference-market-closed"],
     ["oracle", contributor("c", saturday, "oracle"), "held-closed-session", "reference-market-closed"],
     ["spot-derived", contributor("c", saturday, "spot-derived"), "held-closed-session", "reference-market-closed"],

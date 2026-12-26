@@ -401,4 +401,20 @@ describe("public depeg page effective onset", () => {
     expect(countPlan.some((detail) => detail === "SCAN alias")).toBe(false);
     expect(countPlan.some((detail) => detail.includes("depeg_events"))).toBe(false);
   });
+
+  it("invalidates counts on current_started_at, rejects dangling alias links, and unifies disputed ledger/verdict", async () => {
+    const f = fixtures.open();
+    insertEvent(f, 1, BASE + 10); insertEvent(f, 2, BASE + 20);
+    insertIncident(f, { key: CANONICAL_A, firstEventId: 1, currentEventId: 1, firstStartedAt: BASE + 10, currentStartedAt: BASE + 10 });
+    insertIncident(f, { key: ALIAS_A1, firstEventId: 2, currentEventId: 2, firstStartedAt: BASE + 20, currentStartedAt: BASE + 20, state: "superseded", supersededBy: CANONICAL_A });
+    f.sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('depeg-events:counts:v1', '{}', ?)").run(BASE);
+    f.sqlite.prepare("UPDATE depeg_resolver_incidents SET current_started_at = ? WHERE incident_key = ?").run(BASE + 25, ALIAS_A1);
+    expect(f.sqlite.prepare("SELECT key FROM cache WHERE key = 'depeg-events:counts:v1'").get()).toBeUndefined();
+    insertProvenance(f, 1, "disputed");
+    f.sqlite.prepare("UPDATE depeg_events SET disposition = 'repaired', admitted_coverage_json = '[ ]', peak_deviation_bps = -900 WHERE id = 1").run();
+    const body = await (await handleDepegEvents(f.db, new URL("https://api.pharos.watch/api/depeg-events?limit=10"))).json() as { events: Array<{ id: number; peakDeviationBps: number; provenance?: { auditVerdict?: string | null } | null }> };
+    expect(body.events[0]).toMatchObject({ id: 2, peakDeviationBps: 200, provenance: { auditVerdict: "disputed" } });
+    insertLink(f, ALIAS_A1, 999);
+    expect(decodeActiveIncidentProjections(await prepareActiveIncidentProjections(f.db, null).all())).toEqual({ available: false, reason: "incident-projection-dangling-reference" });
+  });
 });

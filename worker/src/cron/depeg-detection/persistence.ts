@@ -3,6 +3,41 @@ import { buildUpsertPendingDepegStmt } from "../../lib/depeg-pending";
 import { serializeDepegPriceCoverage } from "../../lib/depeg-helpers";
 import type { DepegPersistenceCommand } from "./types";
 
+function buildCloseProtectedDuplicateOpenRowsStmt(
+  db: D1Database,
+  command: Extract<DepegPersistenceCommand, { type: "close-event" }>,
+): D1PreparedStatement {
+  // Close any un-deletable DDR-referenced same-coin, same-direction duplicate open
+  // rows alongside their keeper so retained canonical source rows never become zombies.
+  return db
+    .prepare(
+      `UPDATE depeg_events SET ended_at = ?, recovery_price = NULL, close_reason = 'superseded-direction',
+              recovery_peg_reference = NULL,
+              recovery_first_seen_at = NULL,
+              recovery_last_seen_at = NULL,
+              recovery_evidence_source = NULL,
+              recovery_usd_first_seen_at = NULL,
+              recovery_usd_observed_at = NULL,
+              reference_hold_json = NULL,
+              peak_escalation_candidate_at = NULL,
+              peak_escalation_candidate_seen_at = NULL
+        WHERE ended_at IS NULL
+          AND id != ?
+          AND stablecoin_id = (SELECT stablecoin_id FROM depeg_events WHERE id = ?)
+          AND direction = (SELECT direction FROM depeg_events WHERE id = ?)
+          AND started_at < ?
+          AND (
+            EXISTS (
+              SELECT 1 FROM depeg_resolver_incidents
+              WHERE first_event_id = depeg_events.id OR current_event_id = depeg_events.id
+            )
+            OR EXISTS (
+              SELECT 1 FROM depeg_resolver_incident_event_links WHERE event_id = depeg_events.id
+            )
+          )`,
+    )
+    .bind(command.endedAt, command.id, command.id, command.id, command.endedAt);
+}
 function buildDepegPersistenceStatement(
   db: D1Database,
   command: Exclude<DepegPersistenceCommand, { type: "delete-event" }>,
@@ -87,7 +122,12 @@ export async function persistDepegCommands(
       : eventAssetIds.get(command.id) ?? `event:${command.id}`;
     const group = groups.get(assetId) ?? { statements: [], duplicateIds: [] };
     if (command.type === "delete-event") group.duplicateIds.push(command.id);
-    else group.statements.push(buildDepegPersistenceStatement(db, command));
+    else {
+      group.statements.push(buildDepegPersistenceStatement(db, command));
+      if (command.type === "close-event") {
+        group.statements.push(buildCloseProtectedDuplicateOpenRowsStmt(db, command));
+      }
+    }
     groups.set(assetId, group);
   }
 

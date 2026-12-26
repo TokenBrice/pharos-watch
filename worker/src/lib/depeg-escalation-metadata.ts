@@ -245,7 +245,7 @@ export interface ResolvedOpenIncidentEscalationMetadata {
   /**
    * True when canonical onset cannot be certified (unreadable linked `first_started_at`,
    * indeterminate sealed-regime split, or an unlinked predecessor whose own onset is
-   * unreadable, already carries >30d escalation evidence, or chains to an earlier <=6h fragment).
+   * unreadable or chains to an earlier <=6h fragment).
    */
   onsetIndeterminate: boolean;
   /** True when `row.peak_escalated_at` is present but not a non-negative safe integer (e.g. REAL/negative/BLOB). */
@@ -324,8 +324,6 @@ export function resolveOpenIncidentEscalationMetadata(
         incidentFirstStartedAt == null &&
         (incident != null ||
           prevStartedAt == null ||
-          anchorBps != null ||
-          carriedEscalatedAt != null ||
           hasEarlierPredecessor);
       const resolvedStart = incidentFirstStartedAt ?? prevStartedAt;
       const incidentStartedAt =
