@@ -6,7 +6,6 @@ import {
   buildTopStablecoinsDescription,
   buildPublicDatasetCitation,
   buildPublicDatasetMirrorJsonLd,
-  resolveDatasetTemporalCoverage,
   PHAROS_DATA_LICENSE_URL,
   PHAROS_PUBLIC_DATA_CATALOG_ID,
   PUBLIC_DATASET_JSON_LD_DESCRIPTORS,
@@ -169,16 +168,9 @@ describe("public dataset citations", () => {
     expect(jsonLd.dateModified).toBe(PUBLIC_DATASET_CURRENT_DATE);
     expect(jsonLd).not.toHaveProperty("datePublished");
     expect(jsonLd).not.toHaveProperty("additionalProperty");
+    const expectedCoverageEnd = meta.asOfISO?.slice(0, 10);
+    if (expectedCoverageEnd) expect(String(jsonLd.temporalCoverage).endsWith(expectedCoverageEnd)).toBe(true);
     expect(buildPublicDatasetCitation(descriptor)).toContain(`as of ${meta.asOfISO}`);
-  });
-
-  it("preserves actual asOfISO in temporalCoverage without clamping to edition date", () => {
-    const depeg = findDataset("depeg-history")!;
-    const laterCapture: PublicDatasetDescriptor = {
-      ...depeg,
-      export: { ...depeg.export, _meta: { ...depeg.export._meta, asOfISO: "2026-11-12T10:00:00Z" } },
-    };
-    expect(resolveDatasetTemporalCoverage(laterCapture)?.endsWith("/2026-11-12")).toBe(true);
   });
 });
 

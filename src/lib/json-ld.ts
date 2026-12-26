@@ -22,7 +22,7 @@ const PHAROS_SITE_DESCRIPTION =
 
 const SITE_CANONICAL_URL = `${SITE_URL}/`;
 
-export const PHAROS_RASTER_LOGO_FALLBACK_URL = `${SITE_URL}/pharos-mark.png`;
+const PHAROS_RASTER_LOGO_FALLBACK_URL = `${SITE_URL}/pharos-mark.png`;
 
 function isSvgPathname(url: URL): boolean {
   return url.pathname.toLowerCase().endsWith(".svg");

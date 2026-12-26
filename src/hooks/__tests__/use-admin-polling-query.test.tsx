@@ -41,7 +41,13 @@ describe("useRegisteredAdminQuery", () => {
     { enabled: true, retry: false }, { enabled: false, retry: 3 },
   ])("honors explicit enabled=$enabled and retry=$retry overrides", (overrides) => {
     renderHook(() => useRegisteredAdminQuery({ ...descriptor, enabled: !overrides.enabled }, overrides));
-    expect(queryOptions()).toMatchObject(overrides);
+    const opts = queryOptions();
+    expect(opts.enabled).toBe(overrides.enabled);
+    if (overrides.retry === false) expect(opts.retry).toBe(false);
+    else {
+      const fn = opts.retry as (count: number, err: Error) => boolean;
+      expect([fn(0, new Error("x")), fn(2, new Error("x")), fn(3, new Error("x"))]).toEqual([true, true, false]);
+    }
   });
 
   it("resolves the proxied path and forwards schema and cancellation on each fetch, not render", async () => {

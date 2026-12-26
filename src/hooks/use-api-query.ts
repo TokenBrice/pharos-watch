@@ -18,8 +18,11 @@ export { getPollingWindow } from "@/lib/api-query-polling";
 
 const DEFAULT_RETRY_DELAY = (attempt: number) => Math.min(1000 * 2 ** attempt, 10000);
 /** A missing browser session is recovered by its own refetch, so retrying the read only repeats the wait. */
-const retryUnlessSessionRequired = (retry: number | boolean) => (failureCount: number, error: Error): boolean =>
-  !(error instanceof SiteSessionRequiredError) && (typeof retry === "number" ? failureCount < retry : retry);
+const retryUnlessSessionRequired = (retry: number | boolean) =>
+  retry === false || retry === 0
+    ? retry
+    : (failureCount: number, error: Error): boolean =>
+        !(error instanceof SiteSessionRequiredError) && (typeof retry === "number" ? failureCount < retry : retry);
 const NO_CLEANUP = (): void => {};
 type ApiQueryFunction<T> = (context?: Pick<QueryFunctionContext<readonly unknown[]>, "signal">) => Promise<T>;
 type PollingQueryFunction<T> = (context: Pick<QueryFunctionContext<readonly unknown[]>, "signal">) => Promise<T>;

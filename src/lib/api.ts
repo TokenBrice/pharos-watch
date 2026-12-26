@@ -16,7 +16,7 @@ import { claimDataBootstrap } from "@/lib/data-bootstrap";
 import { getSiteSessionGate, SITE_SESSION_CHECK_ENABLED } from "@/lib/site-session-gate";
 import { SITE_SESSION_HINT_HEADER } from "@shared/lib/site-session-constants";
 
-export { API_BASE, buildApiUrl, buildRequestUrl, resolveApiBase } from "@/lib/api-url";
+export { buildApiUrl, buildRequestUrl } from "@/lib/api-url";
 
 /**
  * The client envelope adds the response's machine freshness reason: a known-clock verdict keeps no

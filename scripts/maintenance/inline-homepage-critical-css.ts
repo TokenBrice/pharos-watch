@@ -310,7 +310,7 @@ export function compileCriticalCssPlans(outDir: string): { plans: CompactPlan[];
     // full-text unicode-range codepoint scanning and busting its page cache.
     // Print and pointer-hover rules can wait for the full stylesheet.
     sheet.rules = sheet.rules.filter(
-      (rule) => !rule.fontFace && !rule.wrap?.some((wrap) => /^@media\s+print\s*\{|\(\s*hover\s*:\s*hover\s*\)/i.test(wrap)),
+      (rule) => !rule.fontFace && !rule.wrap?.some((wrap) => /^@media\s+print\s*\{/i.test(wrap) || /\(\s*hover\s*:\s*hover\s*\)/i.test(wrap)),
     );
     for (const rule of sheet.rules) {
       if (!rule.selectors || !rule.match) continue;

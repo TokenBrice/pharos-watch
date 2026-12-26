@@ -12,7 +12,7 @@ function getBrowserHostname(): string | null {
   return typeof window !== "undefined" ? window.location.hostname : null;
 }
 
-export const API_BASE = resolveApiBase(getBrowserHostname());
+const API_BASE = resolveApiBase(getBrowserHostname());
 
 export function buildApiUrl(path: string): string {
   return `${API_BASE}${path}`;

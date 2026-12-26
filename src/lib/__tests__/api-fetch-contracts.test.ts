@@ -9,8 +9,9 @@ import { jsonResponse, mockFetch } from "@shared/test-utils/mock-fetch";
 import { mockAbortableFetch, mockJsonOnce } from "@/test-utils/api-fetch";
 import {
   apiRequest, apiFetch, apiFetchWithMeta as fetchMeta, ApiFetchError,
-  buildRequestUrl, fetchStablecoinReserves as fetchReserves, resolveApiBase, SchemaValidationError,
+  buildRequestUrl, fetchStablecoinReserves as fetchReserves, SchemaValidationError,
 } from "../api";
+import { resolveApiBase } from "../api-url";
 import { ApiMetaEnvelopeSchema, SAFETY_SCORE_PUBLICATION_AGE_REASON } from "@pharos/contracts/api-meta";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { FRESHNESS_RATIOS } from "@shared/lib/status-thresholds";

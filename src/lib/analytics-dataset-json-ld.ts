@@ -190,7 +190,7 @@ function datasetDate(dataset: PublicDatasetExport): string | undefined {
  * Preserves the actual observation clock (ADR-33) without clamping to the
  * dated edition label.
  */
-export function resolveDatasetTemporalCoverage(
+function resolveDatasetTemporalCoverage(
   descriptor: PublicDatasetDescriptor,
 ): string | undefined {
   const date = datasetDate(descriptor.export);
