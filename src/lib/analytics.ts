@@ -92,6 +92,7 @@ type EventMap = {
     navigation_type: string;
     page_path: string;
     page_location: string;
+    cls_target?: string;
   };
 };
 

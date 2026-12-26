@@ -7,7 +7,7 @@ import type { DataBootstrapConfig } from "@/lib/data-bootstrap";
 import { DEFAULT_REQUEST_TIMEOUT_MS } from "@/lib/request-lifecycle";
 
 const DATA_BOOTSTRAP_CONFIG_VERSION = 1 as const;
-export const DATA_BOOTSTRAP_SCRIPT_SRC = "/data-bootstrap.js?v=1";
+export const DATA_BOOTSTRAP_SCRIPT_SRC = "/data-bootstrap.js?v=2";
 
 /** Build-only JSON manifest; consumed by the static external `/data-bootstrap.js` loader. */
 export function getHomepageDataBootstrapJson(): string {
