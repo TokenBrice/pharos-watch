@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { CircleCheck, CircleDashed } from "lucide-react";
 import { pluralize } from "@shared/lib/plural";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,7 @@ import { DeploymentRouteGroups, type DeploymentRoute } from "@/components/stable
 import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
 import { EvidenceModule, type EvidenceModuleVariant } from "@/components/stablecoin-detail/evidence-module";
 import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { StationLabel } from "@/components/stablecoin-detail/rail-station";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import type { FailureDomainRow, FailureDomainShareSummary, FailureDomainsView } from "@/lib/failure-domains";
 import type { ControlComponentRoles, ControlStripComponent, PillarStripTone } from "@/lib/pillar-evidence-strips";
@@ -546,7 +548,13 @@ function DomainMemberList({ row }: { row: FailureDomainRow }) {
  * lists every member with its own share and reason, so a partly quantified
  * domain never hides the shares that are known.
  */
-function DomainList({ view }: { view: FailureDomainsView }) {
+function DomainList({
+  view,
+  protocolEntityByKey,
+}: {
+  view: FailureDomainsView;
+  protocolEntityByKey?: Readonly<Record<string, string>>;
+}) {
   return (
     <div className="space-y-3">
       <ul aria-label="Shared failure domains" className="space-y-2.5">
@@ -556,11 +564,29 @@ function DomainList({ view }: { view: FailureDomainsView }) {
             ? modeledNote(row.share.exposureShare, row.share.modeledExposureShare)
             : "";
           const rowNote = `${lone?.reason ?? ""}${rowModeled}`.trim();
+          const resolvedEntityIds = [
+            ...new Set(
+              row.span.protocolKeys
+                .map((protocolKey) => protocolEntityByKey?.[protocolKey])
+                .filter((id): id is string => Boolean(id)),
+            ),
+          ];
+          const domainEntityId = resolvedEntityIds.length === 1 ? resolvedEntityIds[0] : null;
           return (
             <li key={row.key} className="space-y-0.5">
               <div className="flex items-baseline justify-between gap-3 text-xs">
                 <span className="min-w-0 font-medium text-foreground">
-                  {row.label}
+                  {domainEntityId ? (
+                    <Link
+                      href={`/entities/${domainEntityId}/`}
+                      prefetch={false}
+                      className="pharos-focus-ring rounded-sm underline-offset-2 hover:underline"
+                    >
+                      {row.label}
+                    </Link>
+                  ) : (
+                    row.label
+                  )}
                   {row.members.length > 1 ? (
                     <span className="ml-1 font-mono tabular-nums text-muted-foreground">×{row.members.length}</span>
                   ) : null}
@@ -739,7 +765,7 @@ export function BridgingDeploymentsModule({
               count={domainView.rows.length}
             >
               <div className="mt-2 pb-1">
-                <DomainList view={domainView} />
+                <DomainList view={domainView} protocolEntityByKey={summary?.protocolEntityByKey} />
               </div>
             </ModuleDisclosure>
           ) : null}
@@ -753,6 +779,25 @@ export function BridgingDeploymentsModule({
           reviewed={summary?.reviewedAt || undefined}
         />
       )}
-    />
+    >
+      {summary?.protocolEntities && summary.protocolEntities.length > 0 ? (
+        <div className="space-y-1.5">
+          <StationLabel>Bridge protocols</StationLabel>
+          <ul aria-label="Bridge protocols" className="flex flex-wrap items-center gap-1.5">
+            {summary.protocolEntities.map((protocol) => (
+              <li key={protocol.entityId}>
+                <Link
+                  href={`/entities/${protocol.entityId}/`}
+                  prefetch={false}
+                  className="pharos-focus-ring inline-flex max-w-full items-center rounded-md border border-border/60 px-2 py-1 text-xs font-medium leading-snug text-foreground underline-offset-2 transition-colors hover:border-foreground/25 hover:underline"
+                >
+                  {protocol.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </EvidenceModule>
   );
 }

@@ -77,4 +77,16 @@ describe("KeyLinksCard", () => {
     expect(container.textContent).toContain("Attestation notes");
     expect(container.querySelector("details[data-module-fold]")?.textContent).toContain(provider);
   });
+
+  it("links a resolved attestor to /entities/[slug]/ alongside the external reserves report and keeps unresolved attestors plain text", () => {
+    const { rerender } = render(<KeyLinksCard meta={{ ...meta, attestorEntityId: "deloitte-and-touche-llp" }} />);
+    const entityLink = screen.getByRole("link", { name: "Deloitte" });
+    expect(entityLink.getAttribute("href")).toMatch(/^\/entities\/deloitte-and-touche-llp\/?$/);
+    expect(reservesHref()).toBe("https://example.com/reserves");
+
+    rerender(<KeyLinksCard meta={{ ...meta, attestorEntityId: undefined }} />);
+    expect(screen.queryByRole("link", { name: "Deloitte" })).toBeNull();
+    expect(screen.getByText("Independent Report by Deloitte")).toBeTruthy();
+    expect(reservesHref()).toBe("https://example.com/reserves");
+  });
 });

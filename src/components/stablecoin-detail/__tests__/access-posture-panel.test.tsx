@@ -306,6 +306,39 @@ describe("CustodyModule", () => {
     expect(stepped).not.toBeNull();
     expect(stepped?.children).toHaveLength(2);
   });
+
+  it("links resolved custody providers in both visible chips and the full roster while leaving unresolved and unnamed holders plain text", () => {
+    const summary = projectCustodyClientSummary(
+      {
+        id: "test-coin",
+        custodyProfile: {
+          ...BASE_PROFILE,
+          providers: [
+            { name: "The Bank of New York Mellon (cash & Treasuries)", role: "custodian", jurisdiction: "United States", sharePct: 80 },
+            { name: "Unresolved Regional Custodian", role: "bank", sharePct: 10 },
+            { name: "Systemically important and other regulated banks (not individually disclosed)", role: "bank" },
+          ],
+        },
+      } as unknown as StablecoinMeta,
+      {
+        resolveEntityId: (raw) => (raw.startsWith("The Bank of New York Mellon") ? "bny-mellon" : undefined),
+      },
+    )!;
+    const { container } = render(<CustodyModule summary={summary} variant="tile" />);
+    const chips = container.querySelector("ul[aria-label='Custody providers']")!;
+    const chipLink = within(chips as HTMLElement).getByRole("link", { name: "The Bank of New York Mellon" });
+    expect(chipLink.getAttribute("href")).toMatch(/^\/entities\/bny-mellon\/?$/);
+    expect(within(chips as HTMLElement).queryByRole("link", { name: "Unresolved Regional Custodian" })).toBeNull();
+    expect(chips.textContent).toContain("Unresolved Regional Custodian");
+
+    const roster = container.querySelector("ul[aria-label='All custody providers']")!;
+    const rosterLink = within(roster as HTMLElement).getByRole("link", { name: "The Bank of New York Mellon (cash & Treasuries)" });
+    expect(rosterLink.getAttribute("href")).toMatch(/^\/entities\/bny-mellon\/?$/);
+    expect(within(roster as HTMLElement).queryByRole("link", { name: "Unresolved Regional Custodian" })).toBeNull();
+
+    const unnamed = container.querySelector("ul[aria-label='Custodians not publicly named']")!;
+    expect(unnamed.querySelector("a")).toBeNull();
+  });
 });
 
 describe("dependency context details", () => {

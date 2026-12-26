@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { oracleModuleSize } from "./oracle-module-size";
 import type { ReactNode } from "react";
 import { CircleCheck, CircleDashed, CircleSlash } from "lucide-react";
@@ -9,7 +10,7 @@ import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
 import { EvidenceModule, type EvidenceModuleVariant } from "@/components/stablecoin-detail/evidence-module";
 import { FactGrid, type FactGridItem } from "@/components/stablecoin-detail/fact-grid";
 import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
-import { RailArrow, RailStation } from "@/components/stablecoin-detail/rail-station";
+import { RailArrow, RailStation, StationLabel } from "@/components/stablecoin-detail/rail-station";
 import { ScoreBandSpectrum } from "@/components/stablecoin-detail/score-band-spectrum";
 import { DETAIL_MODULE_TITLE_CLASS, SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import type { ControlComponentRoles, ControlStripComponent, PillarStripTone } from "@/lib/pillar-evidence-strips";
@@ -626,7 +627,19 @@ export function OracleLiquidationSection({
                     {summary.feeds.map((feed, index) => (
                       <li key={`${index}:${feed.key}`} className={DETAIL_LINE_CLASS}>
                         <span className="font-medium text-foreground">{feed.path}</span>
-                        {` · ${feed.provider} · ${feed.chainLabel}`}
+                        {" · "}
+                        {feed.providerEntityId ? (
+                          <Link
+                            href={`/entities/${feed.providerEntityId}/`}
+                            prefetch={false}
+                            className="pharos-focus-ring rounded-sm underline-offset-2 hover:text-foreground hover:underline"
+                          >
+                            {feed.provider}
+                          </Link>
+                        ) : (
+                          feed.provider
+                        )}
+                        {` · ${feed.chainLabel}`}
                         {feed.heartbeatLabel ? ` · ${feed.heartbeatLabel} heartbeat` : ""}
                         {feed.stalenessLabel ? ` · ${feed.stalenessLabel} staleness bound` : ""}
                         {feed.branchLabels.length > 1 ? ` · read by ${feed.branchLabels.length} branches` : ""}
@@ -669,6 +682,24 @@ export function OracleLiquidationSection({
         />
       }
     >
+      {summary.providerEntities && summary.providerEntities.length > 0 ? (
+        <div className="space-y-1.5">
+          <StationLabel>Oracle providers</StationLabel>
+          <ul aria-label="Oracle providers" className="flex flex-wrap items-center gap-1.5">
+            {summary.providerEntities.map((provider) => (
+              <li key={provider.entityId}>
+                <Link
+                  href={`/entities/${provider.entityId}/`}
+                  prefetch={false}
+                  className="pharos-focus-ring inline-flex max-w-full items-center rounded-md border border-border/60 px-2 py-1 text-xs font-medium leading-snug text-foreground underline-offset-2 transition-colors hover:border-foreground/25 hover:underline"
+                >
+                  {provider.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {facts.length > 0 ? (
         <FactGrid aria-label={`${summary.title} facts`} items={facts} />
       ) : null}

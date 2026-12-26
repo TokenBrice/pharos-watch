@@ -74,6 +74,19 @@ export interface BridgeRouteClientRow {
   controlComponentKey: string | null;
 }
 
+export interface BridgeProtocolEntityClientRow {
+  label: string;
+  entityId: string;
+}
+
+export interface ProjectBridgeRouteRiskClientOptions {
+  /** Server-side exact direct resolver on surface `"bridge-protocol"`. */
+  resolveEntity?: (
+    rawProtocol: string,
+    coinId: string,
+  ) => { readonly id: string; readonly displayName: string } | undefined;
+}
+
 /**
  * Client-safe projection of the server-only `bridgeRouteRisk` profile, in the
  * `projectMintAuthorityClientSummary` pattern: bounded labels, counts and a
@@ -109,6 +122,10 @@ export interface BridgeRouteRiskClientSummary {
   routes: BridgeRouteWireRow[];
   routesTruncated: number;
   sources: StablecoinLink[];
+  /** Distinct direct bridge protocol entities resolved on surface `"bridge-protocol"`. */
+  protocolEntities?: BridgeProtocolEntityClientRow[];
+  /** Unambiguous direct entity ID keyed by `protocol:<slug>` failure-domain key. */
+  protocolEntityByKey?: Record<string, string>;
 }
 
 /** Published policy order (`BRIDGE_ROUTE_RISK_TIER_VALUES`, `bridgeTierQuality` descending). */
@@ -221,7 +238,10 @@ function capRoutes(entries: readonly RouteEntry[]): RouteEntry[] {
   });
 }
 
-export function projectBridgeRouteRiskClientSummary(coin: StablecoinMeta): BridgeRouteRiskClientSummary | null {
+export function projectBridgeRouteRiskClientSummary(
+  coin: StablecoinMeta,
+  options?: ProjectBridgeRouteRiskClientOptions,
+): BridgeRouteRiskClientSummary | null {
   const profile = coin.bridgeRouteRisk;
   if (!profile) return null;
   const routes = profile.routes ?? [];
@@ -252,6 +272,50 @@ export function projectBridgeRouteRiskClientSummary(coin: StablecoinMeta): Bridg
   const projected = capRoutes(ordered);
   const drawnPerChain = new Map<string, number>();
   for (const { chainId } of projected) drawnPerChain.set(chainId, (drawnPerChain.get(chainId) ?? 0) + 1);
+
+  const resolveEntity = options?.resolveEntity;
+  const protocolEntities: BridgeProtocolEntityClientRow[] = [];
+  const seenProtocolEntityIds = new Set<string>();
+  const entityIdsByProtocolKey = new Map<string, Set<string>>();
+  if (resolveEntity) {
+    const recordEntity = (raw: string | undefined) => {
+      if (!raw) return undefined;
+      const resolved = resolveEntity(raw, coin.id);
+      if (!resolved) return undefined;
+      if (!seenProtocolEntityIds.has(resolved.id)) {
+        seenProtocolEntityIds.add(resolved.id);
+        protocolEntities.push({ label: resolved.displayName, entityId: resolved.id });
+      }
+      return resolved;
+    };
+    const recordKeyHit = (protocolKey: string, entityId: string) => {
+      const set = entityIdsByProtocolKey.get(protocolKey) ?? new Set<string>();
+      set.add(entityId);
+      entityIdsByProtocolKey.set(protocolKey, set);
+    };
+    for (const proto of profile.protocols ?? []) {
+      const byName = recordEntity(proto.name);
+      const bySlug = recordEntity(proto.slug);
+      const matched = byName ?? bySlug;
+      if (proto.slug && matched) recordKeyHit(proto.slug, matched.id);
+    }
+    for (const route of routes) {
+      const byProtocol = recordEntity(route.protocol);
+      for (const domainKey of route.failureDomainKeys ?? []) {
+        if (!domainKey.startsWith("protocol:")) continue;
+        const slug = domainKey.slice("protocol:".length);
+        const bySlug = recordEntity(slug);
+        const matched = bySlug ?? byProtocol;
+        if (matched) recordKeyHit(slug, matched.id);
+      }
+    }
+  }
+  const protocolEntityByKeyEntries = [...entityIdsByProtocolKey.entries()]
+    .filter(([, ids]) => ids.size === 1)
+    .map(([key, ids]) => [key, [...ids][0]!] as const);
+  const protocolEntityByKey =
+    protocolEntityByKeyEntries.length > 0 ? Object.fromEntries(protocolEntityByKeyEntries) : undefined;
+
   return {
     authoredTier: profile.tier,
     authoredTierLabel: getBridgeTierLabel(profile.tier, chainCount),
@@ -271,6 +335,8 @@ export function projectBridgeRouteRiskClientSummary(coin: StablecoinMeta): Bridg
     ),
     routesTruncated: entries.length - projected.length,
     sources: profile.sources ?? [],
+    ...(protocolEntities.length > 0 ? { protocolEntities } : {}),
+    ...(protocolEntityByKey ? { protocolEntityByKey } : {}),
   };
 }
 

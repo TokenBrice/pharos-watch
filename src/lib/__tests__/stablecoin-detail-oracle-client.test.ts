@@ -93,6 +93,27 @@ describe("projectOracleRiskClientSummary", () => {
     expect(projOracle(undefined)).toBeNull();
   });
 
+  it("projects direct oracle provider entity IDs on feeds and providerEntities while omitting unresolved strings", () => {
+    const profile: OracleRiskProfile = {
+      ...BOLD_LIKE_PROFILE,
+      branches: [
+        {
+          ...WETH_BRANCH!,
+          feeds: [
+            { provider: "Chainlink", path: "ETH/USD", chain: "ethereum", heartbeatSec: 3600, stalenessBoundSec: 86400 },
+            { provider: "Unresolved Custom Oracle", path: "BTC/USD", chain: "ethereum" },
+          ],
+        },
+      ],
+    };
+    const summary = projectOracleRiskClientSummary(coinWith(profile), {
+      resolveEntity: (raw) => (raw === "Chainlink" ? { id: "chainlink", displayName: "Chainlink" } : undefined),
+    })!;
+    expect(summary.providerEntities).toEqual([{ label: "Chainlink", entityId: "chainlink" }]);
+    expect(summary.feeds[0]?.providerEntityId).toBe("chainlink");
+    expect(summary.feeds[1]?.providerEntityId).toBeUndefined();
+  });
+
   it("titles the two price-authority roles apart and frames the verdict by who reads the price", () => {
     const collateral = projOracle({ ...BOLD_LIKE_PROFILE, role: "collateral-pricing" })!;
     expect([collateral.role, collateral.title]).toEqual(["collateral-pricing", "Collateral pricing & liquidation"]);
@@ -405,6 +426,28 @@ describe("projectBridgeRouteRiskClientSummary", () => {
 
   it("returns null without a bridge review", () => {
     expect(projectBridgeRouteRiskClientSummary({ id: "none" } as StablecoinMeta)).toBeNull();
+  });
+
+  it("projects direct bridge protocol entity links and protocolEntityByKey while omitting unresolved strings", () => {
+    const arbitrum = representation("arbitrum", "external-lock-mint", {
+      protocol: "LayerZero OFT",
+      failureDomainKeys: ["protocol:layerzero-v2"],
+    });
+    const base = representation("base", "external-lock-mint", {
+      protocol: "Unresolved Custom Bridge",
+      failureDomainKeys: ["protocol:custom-bridge"],
+    });
+    const summary = projectBridgeRouteRiskClientSummary(
+      bridgeCoin("external-lock-mint", [route("ethereum"), arbitrum, base]),
+      {
+        resolveEntity: (raw) =>
+          raw === "LayerZero OFT" || raw === "layerzero-v2"
+            ? { id: "layerzero", displayName: "LayerZero" }
+            : undefined,
+      },
+    )!;
+    expect(summary.protocolEntities).toEqual([{ label: "LayerZero", entityId: "layerzero" }]);
+    expect(summary.protocolEntityByKey).toEqual({ "layerzero-v2": "layerzero" });
   });
 });
 

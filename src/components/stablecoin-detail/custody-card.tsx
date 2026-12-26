@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Check, CircleCheck, CircleDashed, Contrast, X, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
@@ -142,7 +143,17 @@ function HeldBy({ summary }: { summary: CustodyClientSummary }) {
                     className="inline-flex min-w-0 max-w-full items-start gap-1.5 rounded-md border border-border/60 px-2 py-1 text-xs font-medium leading-snug text-foreground"
                   >
                     {swatch ? <span aria-hidden="true" className={cn("mt-1 h-2 w-2 shrink-0 rounded-sm", swatch)} /> : null}
-                    <span className="min-w-0 break-words">{provider.shortName}</span>
+                    {provider.entityId ? (
+                      <Link
+                        href={`/entities/${provider.entityId}/`}
+                        prefetch={false}
+                        className="pharos-focus-ring min-w-0 break-words rounded-sm underline-offset-2 hover:underline"
+                      >
+                        {provider.shortName}
+                      </Link>
+                    ) : (
+                      <span className="min-w-0 break-words">{provider.shortName}</span>
+                    )}
                     {provider.sharePct != null ? (
                       <span className="shrink-0 font-mono text-2xs font-normal tabular-nums text-muted-foreground">
                         {formatCustodySharePct(provider.sharePct)}
@@ -352,7 +363,19 @@ export function CustodyModule({
               {summary.providers.map((provider) => (
                 <li key={provider.key} className="flex items-baseline justify-between gap-3 py-1.5">
                   <div className="min-w-0">
-                    <p className="break-words text-xs text-foreground">{provider.name}</p>
+                    <p className="break-words text-xs text-foreground">
+                      {provider.entityId ? (
+                        <Link
+                          href={`/entities/${provider.entityId}/`}
+                          prefetch={false}
+                          className="pharos-focus-ring rounded-sm underline-offset-2 hover:underline"
+                        >
+                          {provider.name}
+                        </Link>
+                      ) : (
+                        provider.name
+                      )}
+                    </p>
                     <p className="text-2xs text-muted-foreground">
                       {provider.roleLabel}
                       {provider.jurisdiction ? ` · ${provider.jurisdiction}` : ""}

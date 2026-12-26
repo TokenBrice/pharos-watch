@@ -652,4 +652,43 @@ describe("DeploymentRouteGroups", () => {
     expect(groupKeys(container)).toEqual(["external-lock-mint"]);
     expect(render(<DeploymentRouteGroups ariaLabel="Routes" routes={[]} />).container.innerHTML).toBe("");
   });
+
+  it("links resolved bridge protocols and failure-domain protocols to /entities/[slug]/ without nesting links in buttons", () => {
+    const summary = summaryOf(
+      [nativeRoute("ethereum:0x1"), route("arbitrum:0x2", { protocolKey: "layerzero-v2" })],
+      {
+        protocolEntities: [{ label: "LayerZero", entityId: "layerzero" }],
+        protocolEntityByKey: { "layerzero-v2": "layerzero" },
+      },
+    );
+    const failureDomains: FailureDomainsView = {
+      totalAdjustmentPoints: 0,
+      rows: [
+        domainRow({
+          key: "bridge:LayerZero V2",
+          label: "LayerZero V2",
+          span: { chainIds: [], routeKeys: [], protocolKeys: ["layerzero-v2"] },
+        }),
+        domainRow({
+          key: "bridge:Unresolved Custom Bridge",
+          label: "Unresolved Custom Bridge",
+          span: { chainIds: [], routeKeys: [], protocolKeys: ["custom-bridge"] },
+        }),
+      ],
+    };
+    const { container } = render(
+      <BridgingDeploymentsModule summary={summary} failureDomains={failureDomains} variant="tile" />,
+    );
+    const protocolsList = container.querySelector("ul[aria-label='Bridge protocols']")!;
+    const protocolLink = within(protocolsList as HTMLElement).getByRole("link", { name: "LayerZero" });
+    expect(protocolLink.getAttribute("href")).toMatch(/^\/entities\/layerzero\/?$/);
+    expect(protocolLink.closest("button")).toBeNull();
+
+    const domainsList = container.querySelector("ul[aria-label='Shared failure domains']")!;
+    const domainLink = within(domainsList as HTMLElement).getByRole("link", { name: "LayerZero V2" });
+    expect(domainLink.getAttribute("href")).toMatch(/^\/entities\/layerzero\/?$/);
+    expect(domainLink.closest("button")).toBeNull();
+    expect(within(domainsList as HTMLElement).queryByRole("link", { name: "Unresolved Custom Bridge" })).toBeNull();
+    expect(domainsList.textContent).toContain("Unresolved Custom Bridge");
+  });
 });

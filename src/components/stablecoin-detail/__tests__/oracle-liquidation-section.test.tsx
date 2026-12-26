@@ -425,4 +425,28 @@ describe("OracleLiquidationSection", () => {
     expect(unmeasured.querySelector("[style]")).toBeNull();
   });
 
+  it("links resolved oracle providers and feed rows to /entities/[slug]/ outside role=img and buttons while leaving unresolved feeds plain text", () => {
+    const summaryWithEntities: OracleRiskClientSummary = {
+      ...SUMMARY,
+      providerEntities: [{ label: "Chainlink", entityId: "chainlink" }],
+      feeds: [
+        { ...ETH_USD_FEED, providerEntityId: "chainlink", branchLabels: ["WETH branch"] },
+        { ...ETH_USD_FEED, key: "custom:eth", provider: "Unresolved Internal Feed", branchLabels: ["WETH branch"] },
+      ],
+    };
+    const { container } = render(<OracleLiquidationSection summary={summaryWithEntities} />);
+    const providersList = container.querySelector("ul[aria-label='Oracle providers']")!;
+    const providerLink = within(providersList as HTMLElement).getByRole("link", { name: "Chainlink" });
+    expect(providerLink.getAttribute("href")).toMatch(/^\/entities\/chainlink\/?$/);
+    expect(providerLink.closest("button")).toBeNull();
+    expect(providerLink.closest('[role="img"]')).toBeNull();
+
+    const feedsList = container.querySelector("ul[aria-label='Price feeds']")!;
+    const feedLink = within(feedsList as HTMLElement).getByRole("link", { name: "Chainlink" });
+    expect(feedLink.getAttribute("href")).toMatch(/^\/entities\/chainlink\/?$/);
+    expect(feedLink.closest("button")).toBeNull();
+    expect(within(feedsList as HTMLElement).queryByRole("link", { name: "Unresolved Internal Feed" })).toBeNull();
+    expect(feedsList.textContent).toContain("Unresolved Internal Feed");
+  });
+
 });

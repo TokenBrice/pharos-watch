@@ -715,5 +715,46 @@ describe("Stablecoin detail client coin gating", () => {
       expect(client).not.toHaveProperty("mintAuthorityParentSummaries");
       expect(buildStablecoinDetailClientCoin(detailCoin({}))).not.toHaveProperty("mintAuthoritySummary");
     });
+
+    it("resolves direct canonical entity IDs across custody, attestor, bridge, and oracle projections while excluding indirect exposures", () => {
+      const seenRawNames: string[] = [];
+      const customCustody = projectCustodyClientSummary(
+        detailCoin({
+          custodyProfile: {
+            ...USDC_LIKE_PROFILE,
+            providers: [
+              { name: "The Bank of New York Mellon (reserve accounts)", role: "custodian", sharePct: 100 },
+              { name: "Reserve custodians and counterparties (not publicly identified)", role: "other" },
+            ],
+          },
+        }),
+        {
+          resolveEntityId: (raw) => {
+            seenRawNames.push(raw);
+            return raw === "The Bank of New York Mellon (reserve accounts)" ? "bny-mellon" : undefined;
+          },
+        },
+      )!;
+      // Resolution runs on raw provider.name before shortName truncation, and skips unnamed holders.
+      expect(seenRawNames).toEqual(["The Bank of New York Mellon (reserve accounts)"]);
+      expect(customCustody.providers[0]).toMatchObject({ shortName: "The Bank of New York Mellon", entityId: "bny-mellon" });
+
+      const usdc = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("usdc-circle")!);
+      expect(usdc.attestorEntityId).toBe("deloitte-and-touche-llp");
+      expect(usdc.bridgeRouteRiskSummary?.protocolEntities?.some((p) => p.entityId === "circle-cctp")).toBe(true);
+
+      const usde = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("usde-ethena")!);
+      expect(usde.bridgeRouteRiskSummary?.protocolEntities).toContainEqual({ label: "LayerZero", entityId: "layerzero" });
+      expect(usde.bridgeRouteRiskSummary?.protocolEntityByKey?.["layerzero-v2"]).toBe("layerzero");
+
+      const audd = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("audd-novatti")!);
+      expect(audd.custodyProfileSummary?.providers.some((p) => p.entityId === "westpac-banking-corporation")).toBe(true);
+
+      // Indirect (look-through-issuer) custody binding must never produce a direct entity link.
+      const asusdf = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("asusdf-astherus")!);
+      const ceffuRow = asusdf.custodyProfileSummary?.providers.find((p) => p.name.startsWith("Ceffu"));
+      expect(ceffuRow).toBeDefined();
+      expect(ceffuRow?.entityId).toBeUndefined();
+    });
   });
 });
