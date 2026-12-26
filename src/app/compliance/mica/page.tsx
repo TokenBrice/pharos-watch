@@ -105,7 +105,7 @@ function MicaRow({ row }: { row: MicaComplianceRow }) {
             <Link
               href={`/entities/${row.authorizedEntityId}/`}
               prefetch={false}
-              className="pharos-focus-ring rounded-sm underline-offset-4 hover:text-brand-accent-text hover:underline"
+              className="pharos-focus-ring rounded-sm underline decoration-border/80 underline-offset-4 hover:text-brand-accent-text hover:decoration-current"
             >
               {row.authorizedEntity}
             </Link>

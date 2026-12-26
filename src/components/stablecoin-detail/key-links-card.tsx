@@ -113,7 +113,7 @@ export function KeyLinksCard({
                       <Link
                         href={`/entities/${attestorEntityId}/`}
                         prefetch={false}
-                        className="pharos-focus-ring rounded-sm underline-offset-2 hover:text-foreground hover:underline"
+                        className="pharos-focus-ring rounded-sm underline decoration-border/80 underline-offset-4 hover:text-brand-accent-text hover:decoration-current"
                       >
                         {providerSummary.lead}
                       </Link>

@@ -632,7 +632,7 @@ export function OracleLiquidationSection({
                           <Link
                             href={`/entities/${feed.providerEntityId}/`}
                             prefetch={false}
-                            className="pharos-focus-ring rounded-sm underline-offset-2 hover:text-foreground hover:underline"
+                            className="pharos-focus-ring rounded-sm underline decoration-border/80 underline-offset-4 hover:text-brand-accent-text hover:decoration-current"
                           >
                             {feed.provider}
                           </Link>
@@ -691,7 +691,7 @@ export function OracleLiquidationSection({
                 <Link
                   href={`/entities/${provider.entityId}/`}
                   prefetch={false}
-                  className="pharos-focus-ring inline-flex max-w-full items-center rounded-md border border-border/60 px-2 py-1 text-xs font-medium leading-snug text-foreground underline-offset-2 transition-colors hover:border-foreground/25 hover:underline"
+                  className="pharos-focus-ring inline-flex min-h-8 max-w-full items-center rounded-md border border-border/60 px-2 py-1 text-xs font-medium leading-snug text-foreground underline decoration-border/80 underline-offset-4 transition-colors hover:border-foreground/25 hover:text-brand-accent-text hover:decoration-current"
                 >
                   {provider.label}
                 </Link>

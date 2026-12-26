@@ -51,8 +51,10 @@ import { projectFrozenSnapshotLiveSummary } from "@/lib/frozen-snapshot-live-sum
 import { getStablecoinDetailDataBootstrapScript } from "@/lib/data-bootstrap-script";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
+import { resolveDirectEntityId } from "@/lib/entities/server-resolve";
 import {
   formatRedemptionRouteStatus,
+  lacksVerifiedReserveReport,
   REDEMPTION_ACCESS_LABELS,
   REDEMPTION_ACCESS_PASSPORT_LABELS,
 } from "@shared/lib/classification";
@@ -194,11 +196,20 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
   );
 
   if (coin.status === "pre-launch") {
+    const attestorEntityId =
+      coin.proofOfReserves && !lacksVerifiedReserveReport(coin.proofOfReserves)
+        ? resolveDirectEntityId("attestor", coin.proofOfReserves.provider, coin.id)
+        : undefined;
     return (
       <>
         {/* The pre-launch dossier has no first-fold slot; a shared ticker is disambiguated before it. */}
         <StablecoinFirstFoldAnswer coin={coin} />
-        <PreLaunchDetail coin={coin} logoSrc={getLogoSrc(logosById, coin.id)} summary={summary} />
+        <PreLaunchDetail
+          coin={coin}
+          logoSrc={getLogoSrc(logosById, coin.id)}
+          summary={summary}
+          attestorEntityId={attestorEntityId}
+        />
         {citation}
         <BreadcrumbJsonLd items={buildStablecoinBreadcrumbItems(coin)} />
         <JsonLdScript json={safeJsonLd(buildPreLaunchStablecoinJsonLd(coin, { logoPath: getLogoSrc(logosById, coin.id) }))} />

@@ -135,30 +135,49 @@ function HeldBy({ summary }: { summary: CustodyClientSummary }) {
             <ul aria-label="Custody providers" className="flex min-w-0 flex-wrap items-start gap-1.5">
               {visibleProviders.map((provider) => {
                 const swatch = swatchByHolder.get(provider.key);
-                return (
-                  <li
-                    key={provider.key}
-                    title={provider.name === provider.shortName ? undefined : provider.name}
-                    data-custody-provider=""
-                    className="inline-flex min-w-0 max-w-full items-start gap-1.5 rounded-md border border-border/60 px-2 py-1 text-xs font-medium leading-snug text-foreground"
-                  >
-                    {swatch ? <span aria-hidden="true" className={cn("mt-1 h-2 w-2 shrink-0 rounded-sm", swatch)} /> : null}
-                    {provider.entityId ? (
-                      <Link
-                        href={`/entities/${provider.entityId}/`}
-                        prefetch={false}
-                        className="pharos-focus-ring min-w-0 break-words rounded-sm underline-offset-2 hover:underline"
-                      >
-                        {provider.shortName}
-                      </Link>
-                    ) : (
-                      <span className="min-w-0 break-words">{provider.shortName}</span>
-                    )}
+                const chipContent = (
+                  <>
+                    {swatch ? <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-sm", swatch)} /> : null}
+                    <span
+                      className={cn(
+                        "min-w-0 break-words",
+                        provider.entityId
+                          ? "underline decoration-border/80 underline-offset-4 group-hover:decoration-current"
+                          : undefined,
+                      )}
+                    >
+                      {provider.shortName}
+                    </span>
                     {provider.sharePct != null ? (
                       <span className="shrink-0 font-mono text-2xs font-normal tabular-nums text-muted-foreground">
                         {formatCustodySharePct(provider.sharePct)}
                       </span>
                     ) : null}
+                  </>
+                );
+                return (
+                  <li
+                    key={provider.key}
+                    title={provider.name === provider.shortName ? undefined : provider.name}
+                    data-custody-provider=""
+                    className={
+                      provider.entityId
+                        ? "inline-flex min-w-0 max-w-full"
+                        : "inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-md border border-border/60 px-2 py-1 text-xs font-medium leading-snug text-foreground"
+                    }
+                  >
+                    {provider.entityId ? (
+                      <Link
+                        href={`/entities/${provider.entityId}/`}
+                        prefetch={false}
+                        aria-label={provider.sharePct != null ? provider.shortName : undefined}
+                        className="group pharos-focus-ring inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-md border border-border/60 px-2 py-1 text-xs font-medium leading-snug text-foreground transition-colors hover:border-foreground/25 hover:text-brand-accent-text"
+                      >
+                        {chipContent}
+                      </Link>
+                    ) : (
+                      chipContent
+                    )}
                   </li>
                 );
               })}
@@ -368,7 +387,7 @@ export function CustodyModule({
                         <Link
                           href={`/entities/${provider.entityId}/`}
                           prefetch={false}
-                          className="pharos-focus-ring rounded-sm underline-offset-2 hover:underline"
+                          className="pharos-focus-ring rounded-sm underline decoration-border/80 underline-offset-4 hover:text-brand-accent-text hover:decoration-current"
                         >
                           {provider.name}
                         </Link>

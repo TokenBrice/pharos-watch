@@ -296,17 +296,22 @@ export function projectBridgeRouteRiskClientSummary(
     for (const proto of profile.protocols ?? []) {
       const byName = recordEntity(proto.name);
       const bySlug = recordEntity(proto.slug);
-      const matched = byName ?? bySlug;
-      if (proto.slug && matched) recordKeyHit(proto.slug, matched.id);
+      if (proto.slug) {
+        if (byName) recordKeyHit(proto.slug, byName.id);
+        if (bySlug) recordKeyHit(proto.slug, bySlug.id);
+      }
     }
     for (const route of routes) {
       const byProtocol = recordEntity(route.protocol);
-      for (const domainKey of route.failureDomainKeys ?? []) {
-        if (!domainKey.startsWith("protocol:")) continue;
-        const slug = domainKey.slice("protocol:".length);
-        const bySlug = recordEntity(slug);
-        const matched = bySlug ?? byProtocol;
-        if (matched) recordKeyHit(slug, matched.id);
+      if (!byProtocol) continue;
+      const protocolDomainSlugs = (route.failureDomainKeys ?? [])
+        .filter((domainKey) => domainKey.startsWith("protocol:"))
+        .map((domainKey) => domainKey.slice("protocol:".length));
+      for (const slug of protocolDomainSlugs) {
+        const slugEntity = resolveEntity(slug, coin.id);
+        if (slugEntity ? slugEntity.id === byProtocol.id : protocolDomainSlugs.length === 1) {
+          recordKeyHit(slug, byProtocol.id);
+        }
       }
     }
   }
