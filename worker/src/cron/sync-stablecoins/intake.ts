@@ -422,19 +422,20 @@ export async function loadStablecoinsIntake(
   const { validAssets } = structural;
   const quarantinedRows: IntakeQuarantinedRow[] = [...rowAdmission.quarantined, ...structural.quarantined];
   const droppedMalformedAssets = quarantinedRows.length;
-  if (validAssets.length < MIN_VALID_ASSET_COUNT) {
+  const validLiveCount = validAssets.filter((asset) => !asset.frozen).length;
+  if (validLiveCount < MIN_VALID_ASSET_COUNT) {
     logWorkerEvent({
       scope: "lib",
       job: "sync-stablecoins",
       event: "insufficient-valid-assets",
-      message: "Too few valid assets; skipping cache write",
-      metadata: { validAssetCount: validAssets.length, minimumAssetCount: MIN_VALID_ASSET_COUNT },
+      message: "Too few valid live assets; skipping cache write",
+      metadata: { validAssetCount: validLiveCount, minimumAssetCount: MIN_VALID_ASSET_COUNT },
     });
     await recordOutcome(input.db, CIRCUIT_SOURCE.DL_STABLECOINS, false);
     return {
       kind: "fallback",
       result: await input.fallbackToCoingecko(cgData),
-      errorMessage: `DefiLlama payload had too many malformed assets (valid=${validAssets.length}) and fallback failed`,
+      errorMessage: `DefiLlama payload had too few live assets (valid=${validLiveCount}) and fallback failed`,
     };
   }
   if (quarantinedRows.length > 0 || structural.invalidHistoryIds.length > 0) {
@@ -494,19 +495,20 @@ export async function loadStablecoinsIntake(
     });
     assets = canonicalDeduplication.dedupedAssets;
   }
-  if (assets.length < MIN_VALID_ASSET_COUNT) {
+  const liveAssetCount = assets.filter((asset) => !asset.frozen).length;
+  if (liveAssetCount < MIN_VALID_ASSET_COUNT) {
     logWorkerEvent({
       scope: "lib",
       job: "sync-stablecoins",
       event: "insufficient-canonical-assets",
-      message: "Canonical dedupe reduced asset count below the minimum; skipping cache write",
-      metadata: { assetCount: assets.length, minimumAssetCount: MIN_VALID_ASSET_COUNT },
+      message: "Too few live assets after canonical dedupe; skipping cache write",
+      metadata: { assetCount: liveAssetCount, minimumAssetCount: MIN_VALID_ASSET_COUNT },
     });
     await recordOutcome(input.db, CIRCUIT_SOURCE.DL_STABLECOINS, false);
     return {
       kind: "fallback",
       result: await input.fallbackToCoingecko(cgData),
-      errorMessage: `DefiLlama payload collapsed to ${assets.length} unique canonical IDs and fallback failed`,
+      errorMessage: `DefiLlama payload had ${liveAssetCount} unique canonical IDs for live assets and fallback failed`,
     };
   }
 

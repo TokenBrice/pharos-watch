@@ -10,6 +10,7 @@ import {
   createValidationContextResolver,
   getPostEnrichmentCandidatePricesForCurrentAsset,
   getPrimaryCandidatePricesForCurrentAsset,
+  prevalidatePrices,
   settleNominalPriceReferences,
   type ProtocolPriceOverride,
   type PreviousTrustedPrice,
@@ -386,9 +387,13 @@ describe("nominal par precedence (DEC-02 / CR-43)", () => {
     });
   });
 
-  it.each([{}, market(1, {}), ...UNTRUSTED_MARKETS.map(([, quote]) => quote(1))])("leaves frozen USDN untouched %#", async (state) => {
+  it.each([{}, market(1, {}), ...UNTRUSTED_MARKETS.map(([, quote]) => quote(1)),
+    { frozen: true, price: 99, nominalPriceReference: expectedReference("peggedUSD", 1) },
+  ])("leaves frozen USDN untouched %#", async (state) => {
     const asset = makeAsset("usdn-noble", "peggedUSD", state);
     const before = structuredClone(asset);
+    prevalidatePrices({ assets: [asset], validationContexts: createValidationContextResolver(), logLabel: "archive" });
+    expect(asset).toEqual(before);
     await runPrecedence(asset);
     expect(asset).toEqual(before);
   });
