@@ -55,7 +55,7 @@ describe("fetchChainlinkReferenceQuoteSnapshot", () => {
 
   it("falls back to single-call RPC and Etherscan when Multicall3 returns null", async () => {
     mMc.mockResolvedValue(null); mEvm.mockResolvedValue(null); mRpc.mockResolvedValue(null);
-    const ids: Record<string, number> = { polygon: 137, ethereum: 1 };
+    const ids: Record<string, number> = { polygon: 137, celo: 42220, base: 8453 };
     mEth.mockImplementation(async ({ evmChainId, to, data }) => {
       if (!FEEDS.find((f) => f.proxyAddress === to && ids[f.chainId] === evmChainId)) return null;
       return data === DEC_SEL ? DEC8 : data === RND_SEL ? roundHex(115_820_000n, NOW - 100) : null;
@@ -66,22 +66,22 @@ describe("fetchChainlinkReferenceQuoteSnapshot", () => {
     expect(mEth.mock.calls.map(([c]) => [c.evmChainId, c.to, c.data]).sort()).toEqual(FEEDS.flatMap((f) => [DEC_SEL, RND_SEL].map((d) => [ids[f.chainId], f.proxyAddress, d])).sort());
   });
 
-  it("prefers dRPC Multicall3 (including polygon public URL) before shared RPC and Etherscan", async () => {
-    mRpc.mockImplementation(async (u, _m, p) => {
-      const [c] = p as [{ to: string; data: string }];
-      if (c.to !== MULTICALL3_ADDRESS || !String(u).includes("polygon")) return null;
-      return encMc(FEEDS.filter((f) => f.chainId === "polygon").flatMap((f) => [
-        { ok: f.pegKey === "peggedEUR", data: DEC8 },
-        { ok: f.pegKey === "peggedEUR", data: roundHex(115_820_000n, NOW - 100) },
-      ]));
-    });
+  it("prefers keyed chainRpcs Multicall3, rejects lagging blocks, and falls back to dRPC", async () => {
+    expect([FEEDS.length, feedOf("peggedREAL")?.lineage?.sharedWithProtocols]).toEqual([22, ["mento"]]);
+    const chainRpcs = new Map([["polygon", { chainId: "polygon", chainName: "Polygon", type: "evm" as const, explorerUrl: "https://polygonscan.com", endpoints: [{ url: "https://poly.example", operator: "alchemy" as const, keyed: true, position: "registry" as const, stateHistory: "archive" as const, logsHistory: "unknown" as const }] }]]);
+    const mockPoly = (blk: number, upd: number) => mMc.mockImplementation(async (ch, calls) => ch !== "polygon" ? null : calls.map((c) => c.label === "multicall3:getCurrentBlockTimestamp" ? { label: c.label, success: true, returnData: `0x${word(BigInt(blk))}` } : c.target === feedOf("peggedEUR")!.proxyAddress ? { label: c.label, success: true, returnData: c.callData === DEC_SEL ? DEC8 : roundHex(115_820_000n, upd) } : { label: c.label, success: false, returnData: "0x" }));
+    mockPoly(NOW, NOW + 27);
+    expect((await fetchSnap(undefined, chainRpcs, NOW, "drpc-key")).quotes.get("peggedEUR")?.price).toBeCloseTo(1.1582, 4);
+    expect(mRpc.mock.calls.some(([u]) => String(u).includes("polygon"))).toBe(false);
+    mockPoly(NOW - 601, NOW - 10); mRpc.mockResolvedValue(null); mEvm.mockResolvedValue(null);
+    expect((await fetchSnap(undefined, chainRpcs, NOW)).quotes.has("peggedEUR")).toBe(false);
+    mMc.mockReset().mockResolvedValue(null);
+    mRpc.mockImplementation(async (u, _m, p) => (p as [{ to: string }])[0].to !== MULTICALL3_ADDRESS || !String(u).includes("polygon") ? null : encMc([...FEEDS.filter((f) => f.chainId === "polygon").flatMap((f) => [{ ok: f.pegKey === "peggedEUR", data: DEC8 }, { ok: f.pegKey === "peggedEUR", data: roundHex(115_820_000n, NOW - 100) }]), { ok: true, data: `0x${word(BigInt(NOW))}` }]));
     expect((await fetchSnap(undefined, undefined, NOW, "drpc-key")).quotes.get("peggedEUR")?.price).toBeCloseTo(1.1582, 4);
-    expect(mMc).not.toHaveBeenCalledWith("polygon", expect.anything(), "latest", expect.anything());
     expect(mEth).not.toHaveBeenCalled();
     mRpc.mockReset().mockResolvedValue(null); mMc.mockResolvedValue(null); mEvm.mockResolvedValue(null);
     await fetchSnap(undefined, undefined, NOW, "drpc-key");
-    const polyUrls = mRpc.mock.calls.map(([u]) => String(u)).filter((u) => u.includes("polygon"));
-    expect(polyUrls).toEqual(["https://lb.drpc.live/polygon/drpc-key", "https://polygon.drpc.org"]);
+    expect(mRpc.mock.calls.map(([u]) => String(u)).filter((u) => u.includes("polygon"))).toEqual(["https://lb.drpc.live/polygon/drpc-key", "https://polygon.drpc.org"]);
   });
 
   it("reports summary counts, outcomes, consecutive failures, and numeric/freshness bounds", async () => {
@@ -97,7 +97,7 @@ describe("fetchChainlinkReferenceQuoteSnapshot", () => {
     mEvm.mockImplementation(async (_c, _a, d) => d === DEC_SEL ? (`0x${"g".repeat(64)}` as `0x${string}`) : roundHex(115_820_000n, NOW - 100));
     expect((await fetchSnap(undefined, undefined, NOW)).summary).toMatchObject({ decimalsUnavailable: FEEDS.length, fetchErrors: 0 });
 
-    for (const tc of [{ d: 36n, a: 10n ** 36n, u: NOW, c: null }, { d: 37n, a: 10n ** 37n, u: NOW, c: "invalidDecimals" }, { d: 8n, a: 100_000_000n, u: NOW - 21_600, c: null }, { d: 8n, a: 100_000_000n, u: NOW - 21_601, c: "staleQuotes" }] as const) {
+    for (const tc of [{ d: 36n, a: 10n ** 36n, u: NOW, c: null }, { d: 37n, a: 10n ** 37n, u: NOW, c: "invalidDecimals" }, { d: 8n, a: 100_000_000n, u: NOW - 21_600, c: null }, { d: 8n, a: 100_000_000n, u: NOW - 21_601, c: "staleQuotes" }, { d: 8n, a: 100_000_000n, u: NOW + 30, c: null }, { d: 8n, a: 100_000_000n, u: NOW + 31, c: "invalidAnswers" }] as const) {
       mEvm.mockImplementation(async (_c, addr, data) => addr !== eur.proxyAddress ? null : data === DEC_SEL ? `0x${word(tc.d)}` : roundHex(tc.a, tc.u));
       const s = await fetchSnap(undefined, undefined, NOW);
       expect(s.quotes.get("peggedEUR")?.price).toBe(tc.c ? undefined : 1);
@@ -129,7 +129,7 @@ describe("fetchChainlinkReferenceQuoteSnapshot", () => {
     const run = fetchSnap(undefined, undefined, NOW);
     await p2; rel();
     expect((await run).summary.usableQuotes).toBe(FEEDS.length);
-    expect(max).toBeLessThanOrEqual(4);
+    expect(max).toBeLessThanOrEqual(3);
   });
 });
 

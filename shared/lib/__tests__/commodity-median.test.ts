@@ -13,9 +13,10 @@ describe("findCommodityPeerMedian", () => {
     expect(findCommodityPeerMedian([...peers, { ...xagm, prices: [point] }], "subject", timestamp, 60)).toBeNull();
     const partial = { ozPerToken, observedAtSec: timestamp - 1 };
     const receipt = { ...partial, source: "matrixdock-frs" as const, generation: "ethereum:123", quoteObservedAtSec: timestamp };
-    for (const commodityEntitlement of [partial, { ...receipt, generation: "unverified" }, { ...receipt, quoteObservedAtSec: timestamp + 1 }]) {
+    for (const commodityEntitlement of [partial, { ...receipt, generation: "unverified" }, { ...receipt, observedAtSec: timestamp + 1 }, { ...receipt, quoteObservedAtSec: timestamp + 21601 }]) {
       expect(findCommodityPeerMedian([...peers, { ...xagm, prices: [{ ...point, commodityEntitlement }] }], "subject", timestamp, 60)).toBeNull();
     }
+    expect(findCommodityPeerMedian([...peers, { ...xagm, prices: [{ ...point, commodityEntitlement: { ...receipt, quoteObservedAtSec: timestamp + 60 } }] }], "subject", timestamp, 60)?.usdPerUnit).toBeCloseTo(30, 12);
     const prices = [{ ...point, commodityEntitlement: receipt }];
     const median = findCommodityPeerMedian([...peers, { ...xagm, prices }], "subject", timestamp, 60);
     expect(median?.usdPerUnit).toBeCloseTo(30, 12);

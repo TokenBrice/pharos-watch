@@ -169,7 +169,7 @@ function mockSilverChainlinkCorroboration(now: number, roundAgeSec: number) {
 }
 
 function mockOlderSilverChainlink(now: number, answer: bigint) {
-  const olderUpdatedAt = now - 11 * 3600;
+  const olderUpdatedAt = now - 4 * 3600;
   const { routes, chainRpcs } = makeChainlinkFxFeed({
     chain: "polygon", feedAddress: POLY_SILVER_FEED, answer, updatedAt: olderUpdatedAt,
   });
@@ -990,6 +990,7 @@ describe("syncFxRates", () => {
   });
 
   it("fetches only Frankfurter when sourceLastSuccessAtBySource TTL metadata is fresh", async () => {
+    vi.setSystemTime(new Date("2025-06-15T12:05:00Z"));
     const now = nowSec();
     const prev = makeCompleteFxRates();
     const db = makePrevFxDb(prev, {
@@ -1006,6 +1007,13 @@ describe("syncFxRates", () => {
     expect(fetchSpy.mock.calls[0]?.[0]).toContain("api.frankfurter.dev");
     expect(parseMeta(result).sources).toMatchObject({ fawazahmed0: "cached", openExchangeRates: "cached", chainlink: "cached" });
     expect(findCacheWrite(db, "fx-rates-meta")).toBeDefined();
+
+    vi.setSystemTime(new Date("2025-06-15T12:00:00Z"));
+    const bNow = nowSec(), bDb = makePrevFxDb(prev, { ...makeFxRatesMeta(prev, { usableSyncAt: bNow - 1, updatedAt: bNow - 1 }), sourceLastSuccessAtBySource: freshSourceSuccess(bNow - 1) }, bNow - 1);
+    expect(mockFetch(fxMirrors()).mock.calls.length).toBe(0);
+    const bSpy = vi.spyOn(globalThis, "fetch");
+    await syncFxRates(bDb, undefined, "oxr-key");
+    expect(bSpy.mock.calls.some(([u]) => String(u).includes("gold-api.com"))).toBe(true);
   });
 
   it.each(["expired", "missing", "generation-mismatch"] as const)(

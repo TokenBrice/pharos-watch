@@ -120,19 +120,36 @@ export async function publishPegAnalyticsCache(
 }
 
 /**
- * Last admitted deviations of the previous publish, at any age: an outage outlives the cache budget. A failed read
- * throws, because scoring without them would raise a score. An absent or malformed sidecar holds nothing.
+ * Last admitted deviations of the previous publish, at any age: an outage outlives the cache budget.
+ * An absent cache row or absent sidecar field holds nothing (`{}`); corrupt JSON or a malformed
+ * sidecar fails closed by throwing so scoring never raises a score on lost state.
  */
 export async function loadLastAdmittedDeviations(db: D1Database): Promise<Record<string, LastAdmittedDeviation>> {
   const row = await runWithOverloadRetry(() => db
     .prepare(`SELECT /* pharos:peg-analytics:last-admitted-deviations */
-        CASE WHEN json_valid(value) THEN json_extract(value, '$.lastAdmittedDeviations') END AS held FROM cache WHERE key = ?`)
+        json_valid(value) AS valid_json,
+        CASE WHEN json_valid(value) THEN json_type(value, '$.lastAdmittedDeviations') END AS held_type,
+        CASE WHEN json_valid(value) THEN json_extract(value, '$.lastAdmittedDeviations') END AS held
+      FROM cache WHERE key = ?`)
     .bind(PEG_ANALYTICS_CACHE_KEY)
-    .first<{ held: string | null }>());
-  if (typeof row?.held !== "string") return {};
+    .first<{ valid_json: number | null; held_type: string | null; held: string | null }>());
+  if (!row) return {};
+  if (row.valid_json !== 1) {
+    throw new Error("[peg-analytics-cache] Corrupt JSON in peg-analytics cache row while loading lastAdmittedDeviations");
+  }
+  if (row.held_type == null) return {};
+  if (row.held_type !== "object" || typeof row.held !== "string") {
+    throw new Error(`[peg-analytics-cache] Corrupt lastAdmittedDeviations sidecar type: ${row.held_type}`);
+  }
   const decoded = parseJson(row.held, "peg-analytics:lastAdmittedDeviations");
-  const parsed = LastAdmittedDeviationsSchema.safeParse(decoded.ok ? decoded.value : null);
-  return parsed.success ? parsed.data : {};
+  if (!decoded.ok) {
+    throw new Error("[peg-analytics-cache] Failed to parse lastAdmittedDeviations sidecar JSON");
+  }
+  const parsed = LastAdmittedDeviationsSchema.safeParse(decoded.value);
+  if (!parsed.success) {
+    throw new Error(`[peg-analytics-cache] Invalid lastAdmittedDeviations sidecar payload: ${parsed.error.message}`);
+  }
+  return parsed.data;
 }
 
 export async function loadPegAnalyticsCache(

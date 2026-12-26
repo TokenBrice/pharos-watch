@@ -1,5 +1,6 @@
 import { DepegEventQuoteDomainSchema, type DepegEvent } from "@shared/types/peg";
-import { DEPEG_AUDIT_VERDICT_VALUES } from "@shared/types/depeg-audit";
+import { DEPEG_AUDIT_VERDICT_VALUES, type DepegAuditVerdict } from "@shared/types/depeg-audit";
+import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 import { z } from "zod";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
 import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
@@ -67,6 +68,20 @@ function hasValidEventWindow({ started_at, ended_at }: Pick<DepegRow, "started_a
 
 const KNOWN_AUDIT_VERDICTS_SQL = DEPEG_AUDIT_VERDICT_VALUES.map((verdict) => `'${verdict}'`).join(", ");
 
+/**
+ * Semantic empty repaired ledger check matching JS `readDepegAdmittedCoverage(row)?.length === 0`
+ * so whitespace variants like `'[ ]'` never diverge between SQL peak selection and JS admission.
+ */
+function semanticEmptyRepairedLedgerSql(alias: string): string {
+  return `(CASE WHEN ${alias}.disposition = 'repaired' AND ${alias}.admitted_coverage_json IS NOT NULL AND json_valid(${alias}.admitted_coverage_json) AND json_type(${alias}.admitted_coverage_json) = 'array' AND json_array_length(${alias}.admitted_coverage_json) = 0 THEN 1 ELSE 0 END = 1)`;
+}
+
+function isSemanticallyDisputedRepairedLedger(
+  row: Pick<DepegRow, "id" | "started_at" | "ended_at" | "admitted_coverage_json" | "disposition">,
+): boolean {
+  return row.disposition === "repaired" && readDepegAdmittedCoverage(row)?.length === 0;
+}
+
 function hasKnownAuditVerdictSql(provenance: "provenance" | "first_provenance"): string {
   return `(${provenance}.audit_verdict IS NULL OR ${provenance}.audit_verdict IN (${KNOWN_AUDIT_VERDICTS_SQL}))
     AND CASE WHEN json_valid(${provenance}.public_json) THEN (
@@ -116,6 +131,7 @@ export const PROJECTED_DEPEG_PEAK_SQL = `(
     AND member.stablecoin_id = e.stablecoin_id AND member.direction = e.direction
     AND ${hasKnownAuditVerdictSql("provenance")}
     AND COALESCE(${reviewedDepegDisputeEvidenceSql("member", "provenance")}, 0) = 0
+    AND NOT ${semanticEmptyRepairedLedgerSql("member")}
     AND CASE WHEN typeof(member.peak_deviation_bps) IN ('integer', 'real')
       AND member.peak_deviation_bps BETWEEN -${Number.MAX_SAFE_INTEGER} AND ${Number.MAX_SAFE_INTEGER}
       AND typeof(e.peak_deviation_bps) IN ('integer', 'real')
@@ -143,6 +159,7 @@ interface ActiveIncidentProjectionRow {
   covered_members_json?: string;
   reviewed_dispute?: number;
   current_row_disputed?: number;
+  family_audit_verdict?: string | null;
   incident_peak_json: string | null;
 }
 
@@ -159,6 +176,8 @@ interface ActiveIncidentProjection {
   reviewedDispute: boolean;
   /** The effective fragment itself meets a member-level dispute condition. */
   currentRowDisputed: boolean;
+  /** Family-level disputed audit verdict propagated when a non-effective fragment is disputed. */
+  familyAuditVerdict?: DepegAuditVerdict;
   peerOpening: boolean;
   peak: ReturnType<typeof readProjectedDepegPeak>;
 }
@@ -238,12 +257,16 @@ function normalizeActiveIncidentProjection(row: ActiveIncidentProjectionRow): [n
       const intervals = members.flatMap((member) => {
         if (!hasValidEventWindow(member)) return [];
         const admitted = readDepegAdmittedCoverage(member) ?? [];
-        if (member.disposition === "repaired" && admitted.length === 0) reviewedDispute = true;
+        if (isSemanticallyDisputedRepairedLedger(member)) reviewedDispute = true;
         return admitted.map(({ fromSec, toSec }): [number, number] => [fromSec, toSec]);
       });
       admittedCoverage = mergeDepegIntervals(intervals).map(([fromSec, toSec]) => ({ fromSec, toSec }));
     }
   }
+  const familyAuditVerdict =
+    row.family_audit_verdict === "disputed" || row.family_audit_verdict === "false_positive"
+      ? row.family_audit_verdict
+      : undefined;
   const peerOpening = isPeerOpening(readPendingObservationReceipt(row.first_peer_basis_json)?.onset,
     row.first_pending_reason, row.first_start_price, row.first_peg_reference);
   const quoteMode = readOpeningQuoteMode(row.first_quote_mode, row.first_provenance_json);
@@ -271,72 +294,126 @@ function normalizeActiveIncidentProjection(row: ActiveIncidentProjectionRow): [n
       ...(admittedCoverage !== undefined ? { admittedCoverage } : {}),
       reviewedDispute,
       currentRowDisputed: row.current_row_disputed === 1,
+      ...(familyAuditVerdict !== undefined ? { familyAuditVerdict } : {}),
       peerOpening,
       peak,
     },
   ];
 }
 
-function activeIncidentProjectionSql(stablecoinFilter: string): string {
-    const effectiveCurrentEvent = effectiveCurrentEventSql("incidents");
-    return `SELECT
-          ${effectiveCurrentEvent} AS current_event_id,
-          incidents.first_started_at,
-          CASE WHEN ${hasKnownAuditVerdictSql("first_provenance")}
-            THEN first_event.peak_deviation_bps END AS first_peak_deviation_bps,
-          first_event.start_price AS first_start_price,
-          first_event.peg_reference AS first_peg_reference,
-          first_event.source AS first_source,
-          CASE WHEN typeof(first_event.peg_type) = 'text' THEN first_event.peg_type END AS first_peg_type,
-          CASE WHEN typeof(first_provenance.quote_mode) = 'text' THEN first_provenance.quote_mode END AS first_quote_mode,
-          CASE WHEN typeof(first_provenance.public_json) = 'text' THEN first_provenance.public_json END AS first_provenance_json,
-          CASE WHEN typeof(first_event.pending_reason) = 'text' THEN first_event.pending_reason END AS first_pending_reason,
-          CASE WHEN typeof(first_event.peer_basis_json) = 'text' THEN first_event.peer_basis_json END AS first_peer_basis_json,
-          CASE WHEN typeof(current_provenance.quote_mode) = 'text' THEN current_provenance.quote_mode END AS current_quote_mode,
-          COUNT(DISTINCT linked_event.id) AS constituent_event_count,
-          ${PROJECTED_DEPEG_PEAK_SQL} AS incident_peak_json,
-          ${reviewedDepegDisputeSql("e")} AS reviewed_dispute,
-          COALESCE(${reviewedDepegDisputeEvidenceSql("e", "current_provenance")}, 0) AS current_row_disputed,
-          json_group_array(json_object('id', linked_event.id, 'started_at', ${timestampJsonSql("linked_event.started_at")},
-            'ended_at', ${timestampJsonSql("linked_event.ended_at")}, 'admitted_coverage_json', linked_event.admitted_coverage_json,
-            'disposition', linked_event.disposition))
-            FILTER (WHERE linked_event.admitted_coverage_json IS NOT NULL)
-            AS covered_members_json,
-          CASE WHEN first_event.id IS NOT NULL AND e.id IS NOT NULL
-            AND canonical_current_event.id IS NOT NULL
-            AND MAX(CASE WHEN links.event_id = incidents.first_event_id THEN 1 ELSE 0 END) = 1
-            AND MAX(CASE WHEN links.event_id = incidents.current_event_id THEN 1 ELSE 0 END) = 1
-            AND MAX(CASE WHEN links.event_id = ${effectiveCurrentEvent} THEN 1 ELSE 0 END) = 1
-            AND COUNT(CASE WHEN links.incident_key = incidents.incident_key THEN linked_event.id END)
-              = COUNT(CASE WHEN links.incident_key = incidents.incident_key THEN links.event_id END)
-            THEN 1 ELSE 0 END AS references_valid
-         FROM depeg_resolver_incidents incidents${stablecoinFilter ? "" : " INDEXED BY idx_ddr_incident_current_event"}
-         LEFT JOIN depeg_events first_event
-           ON first_event.id = incidents.first_event_id
-         LEFT JOIN depeg_event_provenance first_provenance
-           ON first_provenance.event_id = first_event.id
-         ${effectiveAliasJoinSql("incidents")}
-         LEFT JOIN depeg_events e
-           ON e.id = ${effectiveCurrentEvent}
-         LEFT JOIN depeg_event_provenance current_provenance
-           ON current_provenance.event_id = e.id
-         LEFT JOIN depeg_events canonical_current_event
-           ON canonical_current_event.id = incidents.current_event_id
-         LEFT JOIN depeg_resolver_incident_event_links links
-           ON links.incident_key = incidents.incident_key
-           OR links.incident_key IN (
-                SELECT alias.incident_key
-                  FROM depeg_resolver_incidents alias
-                 WHERE alias.superseded_by_incident_key = incidents.incident_key
-                   AND alias.incident_state = 'superseded'
-              )
-         LEFT JOIN depeg_events linked_event
-           ON linked_event.id = links.event_id
-        WHERE incidents.incident_state = 'active'${stablecoinFilter}
-        GROUP BY incidents.incident_key, incidents.first_started_at,
-                 first_event.start_price, first_event.peg_reference,
-                 first_event.source, first_event.peg_type, first_provenance.quote_mode,
-                 ${effectiveCurrentEvent}`;
+function activeIncidentFamilyStatsSql(effectiveCurrentEvent: string): string {
+  return `(
+    SELECT json_object(
+      'constituentCount', COUNT(DISTINCT linked_event.id),
+      'hasFirstLink', COALESCE(MAX(CASE WHEN member_link.event_id = incidents.first_event_id THEN 1 ELSE 0 END), 0),
+      'hasCurrentLink', COALESCE(MAX(CASE WHEN member_link.event_id = incidents.current_event_id THEN 1 ELSE 0 END), 0),
+      'hasEffectiveLink', COALESCE(MAX(CASE WHEN member_link.event_id = ${effectiveCurrentEvent} THEN 1 ELSE 0 END), 0),
+      'allLinksValid', CASE WHEN COUNT(linked_event.id) = COUNT(member_link.event_id) THEN 1 ELSE 0 END,
+      'hasSemanticDisputedMember', COALESCE(MAX(CASE WHEN ${semanticEmptyRepairedLedgerSql("linked_event")} THEN 1 ELSE 0 END), 0),
+      'familyAuditVerdict', CASE
+        WHEN MAX(CASE WHEN member_prov.audit_verdict = 'disputed'
+          OR (json_valid(member_prov.public_json) AND json_extract(member_prov.public_json, '$.auditVerdict') = 'disputed')
+          THEN 1 ELSE 0 END) = 1 THEN 'disputed'
+        WHEN MAX(CASE WHEN member_prov.audit_verdict = 'false_positive'
+          OR (json_valid(member_prov.public_json) AND json_extract(member_prov.public_json, '$.auditVerdict') = 'false_positive')
+          THEN 1 ELSE 0 END) = 1 THEN 'false_positive'
+        ELSE NULL
+      END,
+      'coveredMembers', json_group_array(json_object(
+        'id', linked_event.id,
+        'started_at', ${timestampJsonSql("linked_event.started_at")},
+        'ended_at', ${timestampJsonSql("linked_event.ended_at")},
+        'admitted_coverage_json', linked_event.admitted_coverage_json,
+        'disposition', linked_event.disposition
+      )) FILTER (WHERE linked_event.admitted_coverage_json IS NOT NULL)
+    )
+      FROM depeg_resolver_incident_event_links member_link
+      LEFT JOIN depeg_events linked_event
+        ON linked_event.id = member_link.event_id
+      LEFT JOIN depeg_event_provenance member_prov
+        ON member_prov.event_id = linked_event.id
+     WHERE member_link.incident_key IN (
+       SELECT incidents.incident_key
+       UNION ALL
+       SELECT alias.incident_key
+         FROM depeg_resolver_incidents alias
+        WHERE alias.superseded_by_incident_key = incidents.incident_key
+          AND alias.incident_state = 'superseded'
+     )
+  )`;
+}
+
+function activeIncidentProjectionSql(stablecoinFilter: string, pageEventIdsSql?: string): string {
+  const effectiveCurrentEvent = effectiveCurrentEventSql("incidents");
+  const pageFilter = pageEventIdsSql
+    ? ` AND (${effectiveCurrentEvent} IN (SELECT id FROM (${pageEventIdsSql}))
+        OR first_event.id IS NULL
+        OR e.id IS NULL
+        OR canonical_current_event.id IS NULL)`
+    : "";
+  return `SELECT
+      current_event_id,
+      first_started_at,
+      first_peak_deviation_bps,
+      first_start_price,
+      first_peg_reference,
+      first_source,
+      first_peg_type,
+      first_quote_mode,
+      first_provenance_json,
+      first_pending_reason,
+      first_peer_basis_json,
+      current_quote_mode,
+      json_extract(family_stats_json, '$.constituentCount') AS constituent_event_count,
+      incident_peak_json,
+      CASE WHEN reviewed_dispute = 1 OR json_extract(family_stats_json, '$.hasSemanticDisputedMember') = 1 THEN 1 ELSE 0 END AS reviewed_dispute,
+      current_row_disputed,
+      json_extract(family_stats_json, '$.familyAuditVerdict') AS family_audit_verdict,
+      json_extract(family_stats_json, '$.coveredMembers') AS covered_members_json,
+      CASE WHEN head_refs_valid = 1
+        AND json_extract(family_stats_json, '$.hasFirstLink') = 1
+        AND json_extract(family_stats_json, '$.hasCurrentLink') = 1
+        AND json_extract(family_stats_json, '$.hasEffectiveLink') = 1
+        AND json_extract(family_stats_json, '$.allLinksValid') = 1
+        THEN 1 ELSE 0 END AS references_valid
+    FROM (
+      SELECT
+        ${effectiveCurrentEvent} AS current_event_id,
+        incidents.first_started_at,
+        CASE WHEN ${hasKnownAuditVerdictSql("first_provenance")}
+          THEN first_event.peak_deviation_bps END AS first_peak_deviation_bps,
+        first_event.start_price AS first_start_price,
+        first_event.peg_reference AS first_peg_reference,
+        first_event.source AS first_source,
+        CASE WHEN typeof(first_event.peg_type) = 'text' THEN first_event.peg_type END AS first_peg_type,
+        CASE WHEN typeof(first_provenance.quote_mode) = 'text' THEN first_provenance.quote_mode END AS first_quote_mode,
+        CASE WHEN typeof(first_provenance.public_json) = 'text' THEN first_provenance.public_json END AS first_provenance_json,
+        CASE WHEN typeof(first_event.pending_reason) = 'text' THEN first_event.pending_reason END AS first_pending_reason,
+        CASE WHEN typeof(first_event.peer_basis_json) = 'text' THEN first_event.peer_basis_json END AS first_peer_basis_json,
+        CASE WHEN typeof(current_provenance.quote_mode) = 'text' THEN current_provenance.quote_mode END AS current_quote_mode,
+        ${PROJECTED_DEPEG_PEAK_SQL} AS incident_peak_json,
+        ${reviewedDepegDisputeSql("e")} AS reviewed_dispute,
+        CASE WHEN COALESCE(${reviewedDepegDisputeEvidenceSql("e", "current_provenance")}, 0) != 0
+          OR ${semanticEmptyRepairedLedgerSql("e")}
+          THEN 1 ELSE 0 END AS current_row_disputed,
+        ${activeIncidentFamilyStatsSql(effectiveCurrentEvent)} AS family_stats_json,
+        CASE WHEN first_event.id IS NOT NULL AND e.id IS NOT NULL
+          AND canonical_current_event.id IS NOT NULL
+          THEN 1 ELSE 0 END AS head_refs_valid
+       FROM depeg_resolver_incidents incidents${stablecoinFilter ? "" : " INDEXED BY idx_ddr_incident_current_event"}
+       LEFT JOIN depeg_events first_event
+         ON first_event.id = incidents.first_event_id
+       LEFT JOIN depeg_event_provenance first_provenance
+         ON first_provenance.event_id = first_event.id
+       ${effectiveAliasJoinSql("incidents")}
+       LEFT JOIN depeg_events e
+         ON e.id = ${effectiveCurrentEvent}
+       LEFT JOIN depeg_event_provenance current_provenance
+         ON current_provenance.event_id = e.id
+       LEFT JOIN depeg_events canonical_current_event
+         ON canonical_current_event.id = incidents.current_event_id
+      WHERE incidents.incident_state = 'active'${stablecoinFilter}${pageFilter}
+    )`;
 }
 
 /**
@@ -411,7 +488,18 @@ export function buildPublicDepegEventsPageQuery(
 
 export type PublicDepegRow = DepegRow & { effective_started_at: number; reviewed_dispute?: number };
 
-export function prepareActiveIncidentProjections(db: D1Database, scope: string | readonly string[] | null): D1PreparedStatement {
+export type ActiveIncidentProjectionScope =
+  | string
+  | readonly string[]
+  | null
+  | { pageEventIdsSql: string; bindings: readonly (string | number)[] };
+
+export function prepareActiveIncidentProjections(db: D1Database, scope: ActiveIncidentProjectionScope): D1PreparedStatement {
+  if (scope != null && typeof scope === "object" && !Array.isArray(scope) && "pageEventIdsSql" in scope) {
+    const stmt = db.prepare(`SELECT /* pharos:depeg-event-projection:active-incidents */ *
+      FROM (${activeIncidentProjectionSql("", scope.pageEventIdsSql)})`);
+    return scope.bindings.length > 0 ? stmt.bind(...scope.bindings) : stmt;
+  }
   const ids = typeof scope === "string" ? [scope] : scope;
   const filter = ids ? ` AND incidents.stablecoin_id IN (${buildInClause(ids).sql})` : "";
   const stmt = db.prepare(`SELECT /* pharos:depeg-event-projection:active-incidents */ *
@@ -551,16 +639,25 @@ export function rowToPublicDepegEvent(
   } : row);
   const publishedPeerOpening = projection && sameQuoteDomain ? projection.peerOpening : peerOpening;
   const reviewedDispute = projection?.reviewedDispute || row.reviewed_dispute === 1
-    || (event.disposition === "repaired" && event.admittedCoverage?.length === 0);
+    || isSemanticallyDisputedRepairedLedger(row);
   // A reviewed dispute silences only its own constituents (v6.54): the family keeps the worst
   // clean peak, while a disputed effective fragment keeps its stored row peak.
   const currentRowDisputed = projection?.currentRowDisputed === true
-    || (event.disposition === "repaired" && event.admittedCoverage?.length === 0);
+    || isSemanticallyDisputedRepairedLedger(row);
   const peak = !currentRowDisputed && projection?.peak && Math.abs(projection.peak.peakDeviationBps) > Math.abs(row.peak_deviation_bps)
     ? projection.peak : null;
   const peakBasis = peak ?? readPublicDepegPeakBasis(row, receipt?.peak ?? null, event);
   if (peak || peakBasis.peakBasis === "peer-relative") delete event.peakPegReference;
   if (peak) delete event.peakQuoteDomain;
+  const disputedProvenance = reviewedDispute
+    ? {
+        ...event.provenance,
+        pegScoreEligible: false,
+        ...(!isDisputedAuditVerdict(event.provenance?.auditVerdict)
+          ? { auditVerdict: projection?.familyAuditVerdict ?? "disputed" }
+          : {}),
+      }
+    : undefined;
   return {
     ...event,
     ...(projection ? { onsetQuoteDomain: currentNativePeg ? "native-peg" : "usd" } : {}),
@@ -570,7 +667,7 @@ export function rowToPublicDepegEvent(
       || row.disposition != null || projection?.admittedCoverage !== undefined || reviewedDispute)
       ? { analyticRecoveryAt: reviewedDispute ? null : admittedDepegRecoveryAt(row) } : {}),
     ...(projection?.admittedCoverage !== undefined ? { admittedCoverage: projection.admittedCoverage } : {}),
-    ...(reviewedDispute ? { provenance: { ...event.provenance, pegScoreEligible: false }, admittedCoverage: [] } : {}),
+    ...(disputedProvenance ? { provenance: disputedProvenance, admittedCoverage: [] } : {}),
     ...peakBasis,
     ...(peak ? { currentFragmentPeakBps: row.peak_deviation_bps } : {}),
     ...(projection?.onsetFragmentPeakBps !== undefined && projection.onsetFragmentPeakBps !== row.peak_deviation_bps

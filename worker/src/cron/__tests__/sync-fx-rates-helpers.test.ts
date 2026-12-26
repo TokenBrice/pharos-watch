@@ -626,7 +626,7 @@ describe("FX references across publications", () => {
 
   it.each([
     ["2026-11-09T16:00:00Z", 600, null, "reference-not-repriced"],
-    ["2026-11-13T20:00:00Z", 0, 1 / 770, "reference-before-reopen"],
+    ["2026-11-13T20:00:00Z", 0, 1 / 770, "reference-not-repriced"],
   ] as const)("uses the first sample and budgets the prior close from %s", (priorClock, delay, preCloseUsdPerUnit, firstReason) => {
     const previous = publicationAt(priorClock);
     secondaryArs(previous, priorClock.slice(0, 10), 780);
@@ -649,5 +649,23 @@ describe("FX references across publications", () => {
       sessionOpenedAtSec: openingSec, firstInSessionObservedAtSec: openingSec + delay, preCloseUsdPerUnit,
     });
     expect(admit(last).status).toBe("admitted");
+  });
+
+  it("marks >5% OXR divergence contested until Chainlink confirms and preserves weekend close over ECB", () => {
+    const fri = publicationAt("2026-11-13T21:00:00Z");
+    fri.applyFrankfurterRates({ EUR: 0.92, BRL: 5.5 }, "2026-11-13", { EUR: "peggedEUR", BRL: "peggedREAL" });
+    overlay(fri, "peggedEUR", fri.syncStartSec, 1 / 0.91);
+    const sat = publicationAt("2026-11-14T12:00:00Z", published(fri));
+    sat.applyFrankfurterRates({ EUR: 0.92, BRL: 5.5 }, "2026-11-13", { EUR: "peggedEUR", BRL: "peggedREAL" });
+    expect(published(sat).observations?.peggedEUR).toMatchObject({ source: "openExchangeRates", observedAtSec: unix("2026-11-13T21:00:00Z") });
+    const wed = publicationAt("2026-11-18T16:00:00Z");
+    wed.applyFrankfurterRates({ TRY: 35, BRL: 5.5 }, "2026-11-18", tryBrlMappings);
+    expect(wed.applyRealtimeOverlayRates({ observedAt: wed.syncStartSec, rates: new Map([["peggedTRY", 1 / 40]]) })).toBe(0);
+    const contested = published(wed);
+    expect([contested.contestedByPeg?.peggedTRY?.source, contested.selectedReferenceEvidence?.peggedTRY]).toEqual(["openExchangeRates", undefined]);
+    const ok = publicationAt("2026-11-18T16:30:00Z", contested);
+    expect(ok.applyChainlinkQuotes(chainlinkRound("peggedTRY", 1 / 40, ok.syncStartSec, "polygon"))).toBe(1);
+    const res = published(ok);
+    expect([res.contestedByPeg, res.observations?.peggedTRY?.source, res.observations?.peggedTRY?.usdPerUnit]).toEqual([undefined, "chainlink", 0.025]);
   });
 });

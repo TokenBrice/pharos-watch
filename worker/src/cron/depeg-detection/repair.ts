@@ -1,7 +1,7 @@
 import { readPendingObservationReceipt } from "../../lib/depeg-pending";
 import { WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
-import { isPairedDepegPeak, parsePendingReason, readDepegCoverageLedger, rowPriceCoverage, serializeDepegPriceCoverage, type DepegRow } from "../../lib/depeg-helpers";
+import { isPairedDepegPeak, matchesDepegReferenceHoldRow, parsePendingReason, readDepegCoverageLedger, readDepegReferenceHold, rowPriceCoverage, serializeDepegPriceCoverage, type DepegRow } from "../../lib/depeg-helpers";
 import { mergeDepegIntervals } from "@shared/lib/peg-utils";
 import { maxNullableInt } from "../../lib/depeg-escalation-metadata";
 import type { DepegAdmittedCoverage, DepegPriceCoverage } from "@shared/types/peg";
@@ -71,28 +71,112 @@ export interface DuplicateRepairOptions {
   allowUnverifiedRows?: boolean;
 }
 
+function clipAdmittedCoverageAtClose(
+  ledger: DepegAdmittedCoverage,
+  endedAt: number,
+): DepegAdmittedCoverage {
+  return ledger
+    .filter(({ fromSec }) => fromSec < endedAt)
+    .map(({ fromSec, toSec }) => ({ fromSec, toSec: Math.min(toSec, endedAt) }));
+}
+
+function normalizeCoverageForCompare(
+  cov: ReturnType<typeof rowPriceCoverage>,
+): string | null {
+  return cov == null
+    ? null
+    : JSON.stringify({
+        intervals: cov.intervals,
+        atParIntervals: cov.atParIntervals ?? [],
+        lastTrustedObservationAt: cov.lastTrustedObservationAt ?? null,
+        gapStartedAt: cov.gapStartedAt ?? null,
+        lastObservationKind: cov.lastObservationKind ?? null,
+      });
+}
+
+function mergeKeeperAndDupeCoverages(
+  initialCoverage: ReturnType<typeof rowPriceCoverage>,
+  cleanDupes: readonly DepegRow[],
+): DepegPriceCoverage | null {
+  const coverages = [initialCoverage, ...cleanDupes.map(rowPriceCoverage)].filter((coverage) => coverage != null);
+  if (coverages.length === 0) return null;
+  const latest = coverages.reduce((a, b) =>
+    (b.lastTrustedObservationAt ?? -1) > (a.lastTrustedObservationAt ?? -1) ? b : a);
+  const intervals = mergeDepegIntervals(coverages.flatMap((coverage) => coverage.intervals));
+  const atParIntervals = mergeDepegIntervals(coverages.flatMap((coverage) => coverage.atParIntervals ?? []));
+  const nextLastTrusted = latest.lastTrustedObservationAt;
+  const keeperTrustedAt = initialCoverage?.lastTrustedObservationAt ?? null;
+  const openGaps = coverages.filter((coverage) => coverage.gapStartedAt != null && (coverage === initialCoverage ||
+    keeperTrustedAt == null || keeperTrustedAt <= Math.max(coverage.gapStartedAt, coverage.lastTrustedObservationAt ?? -Infinity)));
+  const nextGapStarted = openGaps.reduce<number | null>((gap, coverage) =>
+    Math.min(gap ?? Infinity, coverage.gapStartedAt!), null);
+  return {
+    intervals,
+    atParIntervals,
+    lastTrustedObservationAt: nextLastTrusted,
+    gapStartedAt: nextGapStarted,
+    lastObservationKind: nextGapStarted != null && [...coverages.filter((value) =>
+      (value.lastTrustedObservationAt ?? null) === nextLastTrusted), ...openGaps].some((value) =>
+      value.lastObservationKind !== "trusted-at-par")
+      ? "blind" as const : latest.lastObservationKind,
+  };
+}
+
+function wouldInvalidateRetainedHold(
+  keeper: DepegRow,
+  initialCoverage: ReturnType<typeof rowPriceCoverage>,
+  dupe: DepegRow,
+): boolean {
+  const retainedHold = readDepegReferenceHold(keeper);
+  if (!retainedHold) return false;
+  const mergedCoverage = mergeKeeperAndDupeCoverages(initialCoverage, [dupe]);
+  const nextPeakBps = isPeakComparable(keeper, dupe) &&
+    (pairedPeakMagnitude(dupe) ?? Math.abs(dupe.peak_deviation_bps)) >
+    (pairedPeakMagnitude(keeper) ?? Math.abs(keeper.peak_deviation_bps))
+    ? dupe.peak_deviation_bps
+    : keeper.peak_deviation_bps;
+  const candidateKeeper: DepegRow = {
+    ...keeper,
+    peak_deviation_bps: nextPeakBps,
+    last_trusted_price_at: mergedCoverage ? mergedCoverage.lastTrustedObservationAt : keeper.last_trusted_price_at,
+    price_coverage_gap_started_at: mergedCoverage ? mergedCoverage.gapStartedAt : keeper.price_coverage_gap_started_at,
+  };
+  return !matchesDepegReferenceHoldRow(candidateKeeper, retainedHold.hold);
+}
+
 export function buildDuplicateOpenEventRepair<T extends DepegRow>(
   openRows: T[],
   options?: DuplicateRepairOptions,
 ): DuplicateRepairResult<T> {
   const allowUnverifiedRows = options?.allowUnverifiedRows === true;
-  const openByCoin = new Map<string, Map<string, T[]>>();
+  const openByCoin = new Map<string, T[]>();
   for (const row of openRows) {
-    const directionGroups = openByCoin.get(row.stablecoin_id) ?? new Map<string, T[]>();
-    const list = directionGroups.get(row.direction) ?? [];
+    const list = openByCoin.get(row.stablecoin_id) ?? [];
     list.push(row);
-    directionGroups.set(row.direction, list);
-    openByCoin.set(row.stablecoin_id, directionGroups);
+    openByCoin.set(row.stablecoin_id, list);
   }
 
   const commands: DepegPersistenceCommand[] = [];
   const openEvents = new Map<string, T>();
-  for (const [coinId, directionGroups] of openByCoin) {
+  for (const [coinId, coinRows] of openByCoin) {
+    // Partition open rows chronologically into consecutive same-direction runs before
+    // merging so alternating below -> above -> below episodes never corrupt each other.
+    coinRows.sort((a, b) => a.started_at - b.started_at || a.id - b.id);
+    const consecutiveRuns: T[][] = [];
+    for (const row of coinRows) {
+      const currentRun = consecutiveRuns[consecutiveRuns.length - 1];
+      if (currentRun && currentRun[0]!.direction === row.direction) {
+        currentRun.push(row);
+      } else {
+        consecutiveRuns.push([row]);
+      }
+    }
+
     const directionKeepers: T[] = [];
 
-    for (const rows of directionGroups.values()) {
+    for (const rows of consecutiveRuns) {
       if (rows.length === 1) {
-        directionKeepers.push(rows[0]);
+        directionKeepers.push(rows[0]!);
         continue;
       }
 
@@ -115,68 +199,26 @@ export function buildDuplicateOpenEventRepair<T extends DepegRow>(
         continue;
       }
       const keeperDetection = keeper as DepegDetectionRow;
-      // Only verified-clean duplicates contribute evidence; unverified duplicates
-      // are deferred completely (no coverage/peak/escalation merge and no delete),
-      // and verified-disputed duplicates contribute zero evidence before deletion.
-      const cleanDupes = cleanRows.slice(1);
+      const initialCoverage = rowPriceCoverage(keeper);
+      // Only verified-clean duplicates contribute evidence; defer any duplicate whose
+      // merge would invalidate the keeper's retained reference-hold evidence binding.
+      const cleanDupes = cleanRows.slice(1).filter((dupe) => !wouldInvalidateRetainedHold(keeper, initialCoverage, dupe));
       const deletableDupes = [...cleanDupes, ...disputedRows];
       if (deletableDupes.length === 0) {
         directionKeepers.push(keeper);
         continue;
       }
 
-      const initialCoverage = rowPriceCoverage(keeper);
-      const normalizeCoverageForCompare = (
-        cov: ReturnType<typeof rowPriceCoverage>,
-      ): string | null =>
-        cov == null
-          ? null
-          : JSON.stringify({
-              intervals: cov.intervals,
-              atParIntervals: cov.atParIntervals ?? [],
-              lastTrustedObservationAt: cov.lastTrustedObservationAt ?? null,
-              gapStartedAt: cov.gapStartedAt ?? null,
-              lastObservationKind: cov.lastObservationKind ?? null,
-            });
       const initialCoverageComparable = normalizeCoverageForCompare(initialCoverage);
       let coverageChanged = false;
       let repairedCoverage: DepegPriceCoverage | undefined;
       if (cleanDupes.length > 0) {
-        const coverages = [initialCoverage, ...cleanDupes.map(rowPriceCoverage)].filter((coverage) => coverage != null);
-        if (coverages.length > 0) {
-          const latest = coverages.reduce((a, b) =>
-            (b.lastTrustedObservationAt ?? -1) > (a.lastTrustedObservationAt ?? -1) ? b : a);
-          const intervals = mergeDepegIntervals(coverages.flatMap((coverage) => coverage.intervals));
-          const atParIntervals = mergeDepegIntervals(coverages.flatMap((coverage) => coverage.atParIntervals ?? []));
-          const nextLastTrusted = latest.lastTrustedObservationAt;
-          // Preserve unresolved gaps, but do not discard known intervals. The keeper's own gap always
-          // stands. A duplicate's gap is superseded only when the keeper's last trusted observation
-          // (off-peg or at-par) is strictly newer than every clock the duplicate records (gap onset and
-          // last trusted observation), so a retained duplicate's older gap never reopens newer keeper
-          // coverage, while its newer at-par/blind evidence is never dropped. Unreadable keeper
-          // coverage, a missing keeper clock or a tie leaves the order unknown and keeps the gap.
-          const keeperTrustedAt = initialCoverage?.lastTrustedObservationAt ?? null;
-          const openGaps = coverages.filter((coverage) => coverage.gapStartedAt != null && (coverage === initialCoverage ||
-            keeperTrustedAt == null || keeperTrustedAt <= Math.max(coverage.gapStartedAt, coverage.lastTrustedObservationAt ?? -Infinity)));
-          const nextGapStarted = openGaps.reduce<number | null>((gap, coverage) =>
-            Math.min(gap ?? Infinity, coverage.gapStartedAt!), null);
-          // A trusted off-peg observation always ends a gap, so an open gap reads at-par only when
-          // every row observed at the latest trusted clock (a tie cannot be ordered) and every open
-          // gap are at-par; anything else fails closed to blind.
-          const coverage = {
-            intervals,
-            atParIntervals,
-            lastTrustedObservationAt: nextLastTrusted,
-            gapStartedAt: nextGapStarted,
-            lastObservationKind: nextGapStarted != null && [...coverages.filter((value) =>
-              (value.lastTrustedObservationAt ?? null) === nextLastTrusted), ...openGaps].some((value) =>
-              value.lastObservationKind !== "trusted-at-par")
-              ? "blind" as const : latest.lastObservationKind,
-          };
+        const coverage = mergeKeeperAndDupeCoverages(initialCoverage, cleanDupes);
+        if (coverage) {
           const serializedCoverage = serializeDepegPriceCoverage(coverage);
           coverageChanged = normalizeCoverageForCompare(coverage) !== initialCoverageComparable;
-          keeper.last_trusted_price_at = nextLastTrusted;
-          keeper.price_coverage_gap_started_at = nextGapStarted;
+          keeper.last_trusted_price_at = coverage.lastTrustedObservationAt;
+          keeper.price_coverage_gap_started_at = coverage.gapStartedAt;
           keeper.price_coverage_json = serializedCoverage;
           if (coverageChanged) repairedCoverage = coverage;
         }
@@ -221,11 +263,20 @@ export function buildDuplicateOpenEventRepair<T extends DepegRow>(
       for (const dupe of cleanDupes) {
         const dupeDetection = dupe as DepegDetectionRow;
         // Only verified-clean pairs may propagate escalation state or canonical onset;
-        // an indeterminate keeper stays undefined so it never inherits a younger onset.
+        // an indeterminate keeper stays undefined so it never inherits a younger onset,
+        // and a <=30d keeper absorbing an indeterminate duplicate's >30d anchor preserves
+        // onsetIndeterminate so maybeResetFreshIncidentEscalation never wipes that anchor.
         if (keeperDetection.reviewed_disputed === false && dupeDetection.reviewed_disputed === false) {
           mergedAnchor = maxNullableInt(mergedAnchor, dupe.peak_escalation_anchor_bps ?? null);
           mergedEscalatedAt = maxNullableInt(mergedEscalatedAt, dupe.peak_escalated_at ?? null);
-          if (keeperDetection.incident_started_at != null && dupeDetection.incident_started_at != null) {
+          const dupeHasLongRunningEvidence =
+            dupe.peak_escalation_anchor_bps != null ||
+            dupe.peak_escalated_at != null ||
+            dupeDetection.carry_forward_escalation_anchor_bps != null ||
+            dupeDetection.carry_forward_peak_escalated_at != null;
+          if (dupeDetection.escalation_metadata_hydrated !== false && dupeDetection.incident_started_at == null && dupeHasLongRunningEvidence) {
+            delete keeperDetection.incident_started_at;
+          } else if (keeperDetection.incident_started_at != null && dupeDetection.incident_started_at != null) {
             keeperDetection.incident_started_at = Math.min(
               keeper.started_at,
               keeperDetection.incident_started_at,
@@ -273,7 +324,7 @@ export function buildDuplicateOpenEventRepair<T extends DepegRow>(
       for (const dupe of deletableDupes) {
         commands.push({ type: "delete-event", id: dupe.id });
       }
-      if (cleanDupes.length > 0) {
+      if (peakChanged) {
         commands.push({
           type: "update-peak",
           id: keeper.id,
@@ -321,7 +372,7 @@ export function buildDuplicateOpenEventRepair<T extends DepegRow>(
 
     if (directionKeepers.length === 0) continue;
     if (directionKeepers.length === 1) {
-      openEvents.set(coinId, directionKeepers[0]);
+      openEvents.set(coinId, directionKeepers[0]!);
       continue;
     }
 
@@ -342,15 +393,30 @@ export function buildDuplicateOpenEventRepair<T extends DepegRow>(
     const keeper = eligibleDirections[0];
     if (!keeper) continue;
     if (cleanDirections.length > 0) {
-      for (const stale of directionKeepers) {
+      const chronologicalKeepers = [...directionKeepers].sort((a, b) => a.started_at - b.started_at || a.id - b.id);
+      for (let i = 0; i < chronologicalKeepers.length; i++) {
+        const stale = chronologicalKeepers[i]!;
         if (stale.id === keeper.id) continue;
-        // Preserve strict chronology (`endedAt > startedAt`): never close a newer
-        // disputed opposite-direction row (or same-second tie) at or before its onset.
-        if (keeper.started_at <= stale.started_at) continue;
+        // Close each superseded run at the start of the immediately following run (up to keeper.started_at)
+        // to preserve strict chronology (`endedAt > startedAt`) without overlapping runs.
+        const nextRow = chronologicalKeepers[i + 1];
+        const endedAt = nextRow && nextRow.started_at > stale.started_at && nextRow.started_at <= keeper.started_at
+          ? nextRow.started_at
+          : keeper.started_at;
+        if (endedAt <= stale.started_at) continue;
+        // Clip admitted coverage intervals on retroactive closure so the ledger stays readable.
+        const staleLedger = readDepegCoverageLedger(stale);
+        if (staleLedger != null) {
+          const clipped = clipAdmittedCoverageAtClose(staleLedger, endedAt);
+          if (JSON.stringify(clipped) !== JSON.stringify(staleLedger)) {
+            stale.admitted_coverage_json = JSON.stringify(clipped);
+            commands.push({ type: "repair-coverage", id: stale.id, admittedCoverage: clipped });
+          }
+        }
         commands.push({
           type: "close-event",
           id: stale.id,
-          endedAt: keeper.started_at,
+          endedAt,
           recoveryPrice: null,
           closeReason: "superseded-direction",
         });

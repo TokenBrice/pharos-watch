@@ -55,7 +55,17 @@ export type FxPegAdmissionIssue =
   | "source-time-missing"
   | "source-time-future"
   | "source-date-invalid"
-  | "source-date-future";
+  | "source-date-future"
+  | "reference-contested";
+
+const contestedReferenceSchema = z.object({
+  candidateUsdPerUnit: z.number().finite().positive(),
+  observedAtSec: z.number().int().positive(),
+  source: FxReferenceSourceSchema,
+  incumbentUsdPerUnit: z.number().finite().positive(),
+});
+export type FxContestedReference = z.output<typeof contestedReferenceSchema>;
+export type FxContestedReferences = Record<string, FxContestedReference>;
 
 const legacyRepricingSchema = z.object({
   source: FxReferenceSourceSchema,
@@ -83,6 +93,7 @@ export interface FxRatesMeta {
   lastAcceptedBaselines?: Record<string, FxBaseline>;
   referenceSourceSamples?: FxReferenceSourceSamples;
   previousRegimeByPeg?: FxRegimeChanges;
+  contestedByPeg?: FxContestedReferences;
   sources?: Record<string, string>;
   sourceLastSuccessAtBySource?: Record<string, number>;
   ecbDate?: string | null;
@@ -109,6 +120,7 @@ export interface FxRateState {
   lastAcceptedBaselines?: Record<string, FxBaseline>;
   referenceSourceSamples?: FxReferenceSourceSamples;
   previousRegimeByPeg?: FxRegimeChanges;
+  contestedByPeg?: FxContestedReferences;
   referenceSessionEvidenceByPeg?: Record<string, FxReferenceSessionEvidence>;
   sources?: Record<string, string>;
   sourceLastSuccessAtBySource: Record<string, number>;
@@ -252,6 +264,7 @@ function parseFxMeta(
             referenceMedianContributorsByPeg: parseFxMedianContributors(record.referenceMedianContributorsByPeg),
             referenceSourceSamples: parseFxSourceSamples(record.referenceSourceSamples),
             previousRegimeByPeg: parseFxRegimeChanges(record.previousRegimeByPeg),
+            contestedByPeg: sanitizeRecordValues(record.contestedByPeg, (value) => contestedReferenceSchema.safeParse(value).data),
             sources: sanitizeSources(record.sources),
             sourceLastSuccessAtBySource: sanitizeSourceLastSuccess(record.sourceLastSuccessAtBySource),
             ecbDate: typeof record.ecbDate === "string" && record.ecbDate.length > 0 ? record.ecbDate : null,
@@ -529,6 +542,16 @@ function assessFxPegAdmission(state: FxRateState, pegKey: string, nowSec: number
     };
   }
   const updatedAt = state.sourceUpdatedAtByPeg[pegKey] ?? null;
+  if (state.contestedByPeg?.[pegKey]) {
+    return {
+      status: "none",
+      issue: "reference-contested",
+      ageSec: null,
+      cadence: null,
+      updatedAt,
+      warning: `${pegKey} reference is contested after a >5% live divergence awaiting corroboration`,
+    };
+  }
   if (updatedAt != null && updatedAt - nowSec > FX_SOURCE_MAX_FUTURE_SKEW_SEC) {
     return { status: "none", issue: "source-time-future", ageSec: null, cadence: null, updatedAt, warning: null };
   }
@@ -649,7 +672,7 @@ export function hydrateFxRateState(
     if (sample?.observation.observedAtSec === row.observedAtSec && sample.observation.usdPerUnit === row.usdPerUnit) {
       referenceSessionEvidenceByPeg[pegKey] = sample.evidence;
     }
-    if (identity === "verified" && meta.usableSyncAt === ratesCache.updatedAt) {
+    if (identity === "verified" && meta.usableSyncAt === ratesCache.updatedAt && !meta.contestedByPeg?.[pegKey]) {
       const evidence = referenceSessionEvidenceByPeg[pegKey];
       selectedReferenceEvidence[pegKey] = {
         ...row,
@@ -678,6 +701,9 @@ export function hydrateFxRateState(
     lastAcceptedBaselines: meta.lastAcceptedBaselines,
     referenceSourceSamples,
     previousRegimeByPeg: meta.previousRegimeByPeg,
+    ...(identity === "verified" && meta.contestedByPeg && Object.keys(meta.contestedByPeg).length > 0
+      ? { contestedByPeg: meta.contestedByPeg }
+      : {}),
     referenceSessionEvidenceByPeg,
     usableSyncAt: meta.usableSyncAt,
     usableAgeSec: Math.max(0, nowSec - meta.usableSyncAt),

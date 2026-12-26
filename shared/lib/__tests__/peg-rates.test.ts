@@ -253,129 +253,40 @@ describe("derivePegRates", () => {
     expect(result.counts.peggedTRY).toBe(0);
   });
 
-  it("normalizes gold to per-ounce before median derivation", () => {
+  it("normalizes gold, excludes DGLD, prefers fiat FX over median, and preserves BRL/inherited-key aliases", () => {
     const gramOz = 1 / 31.1034768;
-    const metalMeta = new Map<string, StablecoinMeta>([
-      [
-        "gold-token",
-        {
-          id: "gold-token",
-          name: "Gold Token",
-          symbol: "GOLD",
-          flags: {
-            backing: "crypto-backed",
-            pegCurrency: "GOLD",
-            governance: "centralized",
-            yieldBearing: false,
-            rwa: true,
-            navToken: false,
-          },
-          commodityOunces: gramOz,
-        } as StablecoinMeta,
-      ],
+    const metalMeta = new Map<string, StablecoinMeta>([["gold-token", { id: "gold-token", name: "Gold", symbol: "GOLD", flags: { backing: "crypto-backed", pegCurrency: "GOLD", governance: "centralized", yieldBearing: false, rwa: true, navToken: false }, commodityOunces: gramOz } as StablecoinMeta]]);
+    expect(derivePegRates([asset("gold-token", "peggedGOLD", 1600, 2e6)], metalMeta).rates.peggedGOLD).toBeCloseTo(1600 / gramOz, 6);
+    const dgld = derivePegRates([asset("xaut-tether-gold", "peggedGOLD", 2000, 2e6), asset("paxg-pax-gold", "peggedGOLD", 2200, 2e6), asset("dgld-gold-token-sa", "peggedGOLD", 10_000, 2e6)], new Map());
+    expect([dgld.rates.peggedGOLD, dgld.counts.peggedGOLD]).toEqual([2100, 2]);
+    const brlFx = derivePegRates([asset("brl-a", "peggedREAL", 0.195, 2e6), asset("brl-b", "peggedREAL", 0.1953, 3e6), asset("brl-c", "peggedREAL", 0.1928, 4e6), asset("brl-d", "peggedREAL", 0.1932, 5e6)], undefined, { peggedREAL: 0.19504 });
+    expect([brlFx.rates.peggedREAL, brlFx.sources.peggedREAL, brlFx.counts.peggedREAL]).toEqual([0.19504, "fx", 4]);
+    const brlAlias = derivePegRates([asset("brl-token", "peggedBRL", 0.18, 2e6)]);
+    expect([brlAlias.rates.peggedREAL, brlAlias.rates.peggedBRL, brlAlias.sources.peggedBRL, brlAlias.counts.peggedBRL]).toEqual([0.18, 0.18, "median", 1]);
+    const fbAlias = derivePegRates([], new Map(), { peggedBRL: 0.2 });
+    expect([fbAlias.rates.peggedREAL, fbAlias.rates.peggedBRL, fbAlias.sources.peggedBRL, fbAlias.counts.peggedBRL]).toEqual([0.2, 0.2, "fx", 0]);
+    const proto = derivePegRates([asset("c", "constructor", 1.23, 2e6), asset("p", "__proto__", 1.25, 2e6), asset("t", "toString", 1.27, 2e6)]);
+    expect([proto.rates["constructor"], proto.rates["__proto__"], proto.rates["toString"], proto.sources["constructor"], proto.counts["__proto__"]]).toEqual([1.23, 1.25, 1.27, "median", 1]);
+  });
+
+  it("classifies high-confidence hard_market composites as traded-market", () => {
+    const at = Date.parse("2026-11-14T12:00:00Z") / 1000;
+    const g = (id: string, price: number, priceSource: string, priceConfidence: "high" | "single-source" = "high") =>
+      ({ ...asset(id, "peggedGOLD", price, 5e6), priceSource, priceConfidence, priceObservedAt: at - 30, priceObservedAtMode: "upstream" as const });
+    const r = derivePegRates([g("g1", 2900, "coingecko+coinbase+bitstamp"), g("g2", 2901, "bitstamp", "single-source"), g("g3", 2902, "coinbase+coingecko")], undefined, undefined, {}, at);
+    expect(r.contributors?.peggedGOLD?.map((c) => [c.derivation, c.provenanceKey])).toEqual([
+      ["traded-market", "market:bitstamp+market:coinbase"], ["traded-market", "market:bitstamp"], ["traded-market", "market:coinbase"],
     ]);
-
-    const result = derivePegRates(
-      [asset("gold-token", "peggedGOLD", 1600, 2_000_000)],
-      metalMeta,
-    );
-
-    expect(result.rates.peggedGOLD).toBeCloseTo(1600 / gramOz, 6);
-  });
-
-  it("excludes DGLD from the gold peer median", () => {
-    const result = derivePegRates(
-      [
-        asset("xaut-tether-gold", "peggedGOLD", 2000, 2_000_000),
-        asset("paxg-pax-gold", "peggedGOLD", 2200, 2_000_000),
-        asset("dgld-gold-token-sa", "peggedGOLD", 10_000, 2_000_000),
-      ],
-      new Map(),
-    );
-
-    expect(result.rates.peggedGOLD).toBe(2100);
-    expect(result.counts.peggedGOLD).toBe(2);
-  });
-
-  it("prefers an authoritative fiat FX rate over a broad peer median", () => {
-    const result = derivePegRates(
-      [
-        asset("brl-a", "peggedREAL", 0.1950, 2_000_000),
-        asset("brl-b", "peggedREAL", 0.1953, 3_000_000),
-        asset("brl-c", "peggedREAL", 0.1928, 4_000_000),
-        asset("brl-d", "peggedREAL", 0.1932, 5_000_000),
-      ],
-      undefined,
-      { peggedREAL: 0.19504 },
-    );
-
-    expect(result.rates.peggedREAL).toBe(0.19504);
-    expect(result.sources.peggedREAL).toBe("fx");
-    expect(result.counts.peggedREAL).toBe(4);
-  });
-
-  it("keeps BRL alias maps compatible with raw peggedBRL consumers", () => {
-    const result = derivePegRates([asset("brl-token", "peggedBRL", 0.18, 2_000_000)]);
-
-    expect(result.rates.peggedREAL).toBe(0.18);
-    expect(result.rates.peggedBRL).toBe(0.18);
-    expect(result.sources.peggedBRL).toBe("median");
-    expect(result.counts.peggedBRL).toBe(1);
-  });
-
-  it("normalizes fallback rates before aliasing", () => {
-    const result = derivePegRates([], new Map(), { peggedBRL: 0.2 });
-
-    expect(result.rates.peggedREAL).toBe(0.2);
-    expect(result.rates.peggedBRL).toBe(0.2);
-    expect(result.sources.peggedBRL).toBe("fx");
-    expect(result.counts.peggedBRL).toBe(0);
-  });
-});
-
-describe("normalizePegType", () => {
-  it("handles peg types that match inherited object property names", () => {
-    const result = derivePegRates([
-      asset("constructor-token", "constructor", 1.23, 2_000_000),
-      asset("proto-token", "__proto__", 1.25, 2_000_000),
-      asset("tostring-token", "toString", 1.27, 2_000_000),
-    ]);
-
-    expect(result.rates["constructor"]).toBe(1.23);
-    expect(result.rates["__proto__"]).toBe(1.25);
-    expect(result.rates["toString"]).toBe(1.27);
-    expect(result.sources["constructor"]).toBe("median");
-    expect(result.counts["__proto__"]).toBe(1);
   });
 });
 
 describe("getPegReference", () => {
-  it("rejects nonpositive and nonfinite references while accepting a positive rate", () => {
-    for (const rate of [0, -1, NaN, Infinity]) {
-      expect(getPegReference("peggedEUR", { peggedEUR: rate })).toBeNull();
+  it("validates rates, scales commodity entitlements, and resolves USD/BRL/unknown peg types", () => {
+    for (const rate of [0, -1, NaN, Infinity]) expect(getPegReference("peggedEUR", { peggedEUR: rate })).toBeNull();
+    expect([getPegReference("peggedEUR", { peggedEUR: 1.2 }), getPegReference("peggedUSD", {}), getPegReference("peggedBRL", { peggedREAL: 0.2 })]).toEqual([1.2, 1, 0.2]);
+    expect([getPegReference("peggedDOGE", {}), getPegReference("peggedGOLD", {}), getPegReference(undefined, {})]).toEqual([null, null, null]);
+    for (const [peg, usd, oz, par] of [["peggedGOLD", 5000, 0.5, 2500], ["peggedSILVER", 100, 2, 200], ["peggedSILVER", 30, 0.998380822, 29.95142466]] as const) {
+      expect(getPegReference(peg, { [peg]: usd }, oz)).toBeCloseTo(par, 10);
     }
-    expect(getPegReference("peggedEUR", { peggedEUR: 1.2 })).toBe(1.2);
-  });
-
-  it.each([
-    ["peggedGOLD", 5000, 0.5, 2500],
-    ["peggedSILVER", 100, 2, 200],
-    ["peggedSILVER", 30, 0.998380822, 29.95142466],
-  ])("scales %s at %s USD per ounce by the %s-ounce entitlement", (peg, usdPerOunce, ounces, par) => {
-    expect(getPegReference(peg, { [peg]: usdPerOunce }, ounces)).toBeCloseTo(par, 10);
-  });
-
-  it("returns null for unknown peg types when no rate is available", () => {
-    expect(getPegReference("peggedDOGE", {})).toBeNull();
-    expect(getPegReference("peggedGOLD", {})).toBeNull();
-    expect(getPegReference(undefined, {})).toBeNull();
-  });
-
-  it("keeps the USD reference at 1 without a derived rate", () => {
-    expect(getPegReference("peggedUSD", {})).toBe(1);
-  });
-
-  it("uses the canonical BRL peg rate for legacy peggedBRL references", () => {
-    expect(getPegReference("peggedBRL", { peggedREAL: 0.2 })).toBe(0.2);
   });
 });

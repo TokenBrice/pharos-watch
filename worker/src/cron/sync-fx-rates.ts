@@ -72,7 +72,13 @@ function isFxSourceDue(
   nowSec: number,
 ): boolean {
   const timestamp = lastSuccessAt[source];
-  return timestamp == null || nowSec - timestamp >= FX_SOURCE_TTL_SEC[source];
+  if (timestamp == null) return true;
+  const ttl = FX_SOURCE_TTL_SEC[source];
+  // Compare 30m cadence buckets for metals/Chainlink so 1s cron jitter never skips a slot.
+  if (ttl === FX_CADENCE_SEC) {
+    return Math.floor(nowSec / FX_CADENCE_SEC) > Math.floor(timestamp / FX_CADENCE_SEC);
+  }
+  return nowSec - timestamp >= ttl;
 }
 
 function carryForwardRates(
@@ -304,6 +310,7 @@ async function runFxRatePublication(
     const chainlinkDue = isFxSourceDue("chainlink", sourceLastSuccessAtBySource, syncStartSec);
     let chainlinkPrepared: ChainlinkReferenceQuoteSnapshot | "unavailable" | undefined;
     if (metalsDue) {
+      syncState.advanceEffectiveNow(Math.floor(Date.now() / 1000));
       // Fetch Chainlink first so a fresh metal round can corroborate a spot
       // move that exceeds the prior-value delta bound against a non-fresh
       // incumbent; the same snapshot is applied after metals below.
@@ -322,7 +329,7 @@ async function runFxRatePublication(
       if (chainlinkPrepared && chainlinkPrepared !== "unavailable") {
         for (const pegKey of ["peggedGOLD", "peggedSILVER"] as const) {
           const quote = chainlinkPrepared.quotes.get(pegKey);
-          if (quote && isFreshFxObservation(quote.updatedAt, "live", syncStartSec, { pegKey, cadence: "intraday" })) {
+          if (quote && isFreshFxObservation(quote.updatedAt, "live", syncState.effectiveNowSec, { pegKey, cadence: "intraday" })) {
             freshChainlinkRates[pegKey] = quote.price;
           }
         }
@@ -330,7 +337,7 @@ async function runFxRatePublication(
       const prevMetalRateIsFresh = (pegKey: MetalPegKey): boolean => isFreshFxObservation(
         prevState?.sourceUpdatedAtByPeg[pegKey] ?? null,
         prevState?.sourceModeByPeg[pegKey],
-        syncStartSec,
+        syncState.effectiveNowSec,
         {
           pegKey,
           cadence: prevState?.sourceCadenceByPeg[pegKey],
@@ -342,15 +349,16 @@ async function runFxRatePublication(
         prevRateIsFresh: prevMetalRateIsFresh,
         commodityPeerMedian,
         freshChainlinkRates,
-        syncStartSec,
+        syncStartSec: syncState.effectiveNowSec,
         signal,
         validateRate: (pegKey, rate, prevRate) => isValidFxRate(pegKey, rate, prevRate, "[sync-fx-rates]"),
       });
+      syncState.advanceEffectiveNow(Math.floor(Date.now() / 1000));
       syncState.applyResolvedMetals(metals);
       syncState.sources["gold-api.com"] = metals.sources["gold-api.com"];
       syncState.sources["commodity-peer-median"] = metals.sources["commodity-peer-median"];
       if (metals.sources["gold-api.com"] !== "error") {
-        sourceLastSuccessAtBySource.metals = syncStartSec;
+        sourceLastSuccessAtBySource.metals = syncState.effectiveNowSec;
       }
     } else {
       carryForwardRates(syncState, ["peggedGOLD", "peggedSILVER"]);
@@ -359,6 +367,7 @@ async function runFxRatePublication(
     }
 
     if (chainlinkDue) {
+      syncState.advanceEffectiveNow(Math.floor(Date.now() / 1000));
       syncState.sources.chainlink = await runChainlinkOverlay(
         db,
         syncState,
@@ -369,12 +378,15 @@ async function runFxRatePublication(
         runBestEffort,
         chainlinkPrepared,
       );
+      syncState.advanceEffectiveNow(Math.floor(Date.now() / 1000));
       if (syncState.sources.chainlink === "ok" || syncState.sources.chainlink === "partial") {
-        sourceLastSuccessAtBySource.chainlink = syncStartSec;
+        sourceLastSuccessAtBySource.chainlink = syncState.effectiveNowSec;
       }
     } else {
       syncState.sources.chainlink = prevState?.sources?.chainlink ?? "cached";
     }
+    const finishSec = Math.max(syncStartSec, Math.floor(Date.now() / 1000));
+    syncState.advanceEffectiveNow(finishSec);
     syncState.enforcePublicationOrder();
     syncState.maybeRecoverFromCachedFallback();
 
@@ -392,7 +404,7 @@ async function runFxRatePublication(
       ...syncState.buildPersistedMeta(),
       sourceLastSuccessAtBySource,
     };
-    return persistFxSyncResult(db, syncState, meta, syncStartSec, Object.values(SECONDARY_FX_CURRENCY_TO_PEG));
+    return persistFxSyncResult(db, syncState, meta, meta.usableSyncAt, Object.values(SECONDARY_FX_CURRENCY_TO_PEG));
   } catch (err) {
     logWorkerEventArgs("handler", "error", `[sync-fx-rates] Failed:`, err);
     throw err instanceof Error ? err : new Error(String(err));
