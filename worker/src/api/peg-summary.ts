@@ -15,6 +15,7 @@ import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
 import type { StablecoinData } from "@shared/types/supply";
 import { OpenIncidentSnapshotSchema, type DepegEvent, type OpenIncidentCoverage, type OpenIncidentSnapshot, type PegSummaryCoin } from "@shared/types/peg";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
+import { canCarryPriceChecks, PriceChecksSchema } from "@shared/types/price";
 import { addFreshnessHeaders } from "../lib/api-freshness";
 import { resolveOrReject } from "../lib/api-params";
 import { errorResponse, jsonResponse } from "../lib/api-response";
@@ -569,6 +570,11 @@ export const handlePegSummary = async (
     const admissionEnabled = clocked && observation?.legacyFxReference !== true;
     const currentBps = observation?.currentDeviationBps ?? null;
     const currentPriceUnavailable = observation?.currentPriceUnavailable ?? !isNavToken;
+    const price = observation?.currentPriceUnavailable === false && asset && isObservedPrice(asset) &&
+      asset.price != null && Number.isFinite(asset.price) && asset.price > 0 ? asset.price : null;
+    // This cache reader validates critical fields only. Admit optional receipts separately.
+    const priceChecks = price != null && asset?.priceChecks && canCarryPriceChecks(asset)
+      ? PriceChecksSchema.safeParse(asset.priceChecks).data : undefined;
     const admittedBps = observation?.admittedDeviationBps ?? null;
     // NAV score fields are normalized at the peg-analytics source via
     // NULL_PEG_SCORE_RESULT; only live deviation is withheld again here.
@@ -596,8 +602,8 @@ export const handlePegSummary = async (
       depegEventCoverageLimited: pegData.depegEventCoverageLimited,
       ...(observation?.currentSupplyUnavailable ? { currentSupplyUnavailable: true } : {}),
       pegScore: scoreUnobserved ? null : pegData.pegScore,
-      price: observation?.currentPriceUnavailable === false && asset && isObservedPrice(asset) &&
-        asset.price != null && Number.isFinite(asset.price) && asset.price > 0 ? asset.price : null,
+      price,
+      ...(priceChecks ? { priceChecks } : {}),
       priceSource: asset?.priceSource ?? undefined,
       priceConfidence: asset?.priceConfidence ?? null,
       ...(asset?.pricePublicationReason ? { pricePublicationReason: asset.pricePublicationReason } : {}),

@@ -28,10 +28,10 @@ export const SHARED_DEFS_PATH_PART_1: Record<string, string> = {
   "SharedComponents.$defs.Shared_array_5.businessDayTerms.stages.businessDays":
     "Non-negative integer business days allocated to this sequential realization or payment stage.",
 
-  // Shared_Union_259 (`SafetyScoreV9BreakdownsSchema`) pillar-specific component lists
-  "SharedComponents.$defs.Shared_Union_259.backing.components":
+  // Shared_Union_262 (`SafetyScoreV9BreakdownsSchema`) pillar-specific component lists
+  "SharedComponents.$defs.Shared_Union_262.backing.components":
     "Sorted Backing pillar reserve-exposure, residual, concentration, and mechanism scoring components.",
-  "SharedComponents.$defs.Shared_Union_259.control.components":
+  "SharedComponents.$defs.Shared_Union_262.control.components":
     "Sorted Control pillar authority components (`mint`, `oracle`, `bridge`, `inventory`) scored by binding minimum.",
 };
 
@@ -96,7 +96,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     name: "Human-readable name of an individual sequential settlement stage within `businessDayTerms.stages`.",
   },
 
-  Shared_Union_259: {
+  Shared_Union_262: {
     backing: "Detailed Backing pillar breakdown covering evaluated and published scores, adjustments, sub-groups, and components.",
     evaluatedScore: "Pillar score (0-100) before pillar-level adjustments, or null when excluded or unavailable.",
     publishedScore: "Published pillar score (0-100) after pillar-level adjustments, or null when excluded or unavailable.",
@@ -185,7 +185,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     issuerId: "Canonical issuer identifier for a direct `issuer`-scoped primary redemption route.",
   },
 
-  Shared_array_90: {
+  Shared_array_91: {
     signalKey: "Canonical key identifying the deployment-risk signal that triggered this score adjustment.",
     sourceSignalKeys: "Unique sorted underlying signal keys aggregated into this deployment-risk adjustment.",
     riskEventKey: "Identifier of the shared failure or risk event modeled by this deployment adjustment.",
@@ -280,7 +280,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     repricing: "Optional session-open repricing metadata comparing the pre-close reference against the first in-session tick.",
   },
 
-  Shared_array_80: {
+  Shared_array_81: {
     upstreamAssetId: "Canonical Pharos ID of the upstream reserve or collateral asset in this dependency basket.",
     weight: "Normalized basket exposure weight (0-1 fraction) of this upstream asset within the dependent asset's reserves.",
     score: "Upstream asset Backing-pillar or effective score (0-100) entering the basket calculation, or null when unavailable.",
@@ -302,7 +302,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     trainingRowsTruncated: "True when the database query hit its row cap and truncated historical DDR training rows.",
   },
 
-  Shared_Union_309: {
+  Shared_Union_312: {
     semantics: "Fixed counting-semantics discriminator (`open-question-v1`) governing this open-evidence summary.",
     totals: "Publication-wide question and obligation counts partitioned across `open`, `issuer`, and `documentation` buckets.",
     owners: "Headline `open`-bucket question and obligation counts broken down by evidence responsibility owner (and `mixed`).",
@@ -343,7 +343,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     freezeLookthrough: "Optional diagnostic lookthrough quantifying upstream reserve freeze reach across holdings, or null.",
   },
 
-  Shared_array_69: {
+  Shared_array_70: {
     upstreamLabel: "Human-readable name of the upstream reserve or dependency entity from the source disclosure.",
     upstreamAssetId: "Canonical Pharos stablecoin ID of the upstream asset, or null when `identityVerified` is false or untracked.",
     share: "Exposed reserve share (0-1 fraction) attributable to this upstream entity, or null when unquantified.",
@@ -379,7 +379,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     documentation: "Optional additive T2 summary isolating documentation-classified non-critical facts and reason counts.",
   },
 
-  Shared_array_74: {
+  Shared_array_75: {
     code: "Canonical Safety Score V9 reason code naming the gap, exclusion, or condition causing `NR` or withhold.",
     message: "Human-readable explanation of the condition that prevented full rating of the asset.",
     field: "Exact input or card field path implicated by this `NR` reason, or null when asset-wide.",
@@ -427,7 +427,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     reasonCodes: "Unique sorted Safety Score V9 reason codes generated while resolving this asset's dependencies.",
   },
 
-  Shared_array_125: {
+  Shared_array_126: {
     code: "Canonical Safety Score V9 reason code grouped in the publication-level open-evidence summary.",
     bucket: "Disjoint open-evidence bucket (`documentation`, `issuer`, or `open`) counted by this reason row.",
     questions: "Count of unique open-evidence questions in `bucket` attributed to this reason `code`.",
@@ -476,13 +476,13 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     unavailableAmountEvents: "Count of blacklist events on the UTC day whose USD amount was unavailable rather than zero.",
   },
 
-  Shared_Union_176: {
+  Shared_Union_178: {
     agrees: "True when the TVL-weighted DEX reference price agrees with the primary price within tolerance.",
     sourcePools: "Number of admitted DEX liquidity pools contributing to the DEX price cross-check.",
     sourceTvl: "Total TVL in USD across the DEX pools contributing to the DEX price cross-check.",
   },
 
-  Shared_Union_278: {
+  Shared_Union_280: {
     routeKey: "Canonical key identifying the secondary independent exit route granting the diversification bonus.",
     routeLabel: "Human-readable label of the secondary independent exit route granting the diversification bonus.",
     bonus: "Additive Exit Capacity pillar score bonus (0-100 points) credited for independent route diversification.",
@@ -536,7 +536,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     reason: "Machine-readable cause explaining a non-fresh or unavailable dependency status, or null when fresh.",
   },
 
-  Shared_array_126: {
+  Shared_array_127: {
     reason: "Documentation-class reason code (`no-scoring-path`, `unknown-scores-as-no-credit`, `unscored-diagnostic`, `coverage-label`, `immaterial-deployment`, or `reserve-dust`).",
     datums: "Count of documentation-classified evidence datums carrying this exact reason code.",
   },

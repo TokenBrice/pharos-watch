@@ -1,11 +1,40 @@
 import type { SchemaDictionaryFragment } from "../types";
 
+const comparison = {
+  kind: "Independent market check type.",
+  source: "Source of the comparison quote.",
+  observedAt: "Oldest input timestamp in Unix seconds (UTC).",
+  checkedAt: "Comparison timestamp in Unix seconds (UTC).",
+  freshnessBudgetSec: "Maximum age of the oldest input in seconds at comparison time.",
+  agrees: "True when the checked price was within 50 basis points of the published market price.",
+};
+const dexCheck = {
+  ...comparison,
+  poolKey: "Canonical chain and pool address or bytes32 pool ID separated by a colon.",
+  blockHash: "Lowercase hash of the pinned EVM block.",
+  blockTimestamp: "Pinned block timestamp in Unix seconds (UTC).",
+  quoteAssetId: "Canonical stablecoin ID of the quote asset.",
+  quoteSource: "Exchange providing the USD price of the quote asset.",
+  quoteObservedAt: "Exchange observation timestamp in Unix seconds (UTC).",
+  generationId: "Published active execution quote generation ID.",
+};
+const jupiterCheck = {
+  ...comparison,
+  mint: "Solana token mint checked by Jupiter.",
+  blockId: "Block identifier reported by Jupiter.",
+  liquidityUsd: "Liquidity reported by Jupiter in USD.",
+};
+
 /**
  * Domain 01: StablecoinListResponse, StablecoinDetailResponse,
  * StablecoinSummaryResponse, StablecoinChartResponse, ResolveResponse.
  */
 export const SCHEMA_DICTIONARY_01_STABLECOINS: SchemaDictionaryFragment = {
+  sharedDefs: { Shared_kind_source_priceUsd: dexCheck, Shared_kind_source_mint: jupiterCheck },
   paths: {
+    // The normalized list embeds the same two variants inline.
+    ...Object.fromEntries(Object.entries({ ...dexCheck, ...jupiterCheck }).map(([field, text]) =>
+      [`StablecoinListResponse.peggedAssets.priceChecks.${field}`, text])),
     "ResolveResponse.mode": "Resolution mode matched by the request (`deployment`, `address`, `coin`, or `batch`).",
     "ResolveResponse.matched": "True when the requested contract or deployment resolved to a tracked Pharos asset.",
     "ResolveResponse.query": "Echo of the normalized lookup parameters supplied to `/api/resolve`.",

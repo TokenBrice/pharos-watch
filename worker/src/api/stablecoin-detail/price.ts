@@ -1,6 +1,7 @@
 import { LEGACY_SOLOMON_USDV_ID, isSolomonPriceIdentityAllowed } from "../../lib/solomon-usdv-identity";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { isRecord } from "@shared/lib/type-guards";
+import { canCarryPriceChecks } from "@shared/types/price";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -31,7 +32,7 @@ interface OverlayCanonicalDetailResult {
 }
 
 const CANONICAL_DETAIL_FIELDS = [
-  "currentPeg", "priceDerivation", "pricePublicationReason",
+  "currentPeg", "priceDerivation", "pricePublicationReason", "priceChecks",
   "nominalPriceReference", "currentSupplyRestored", "currentSupplyUnavailableReason",
   "currentSupplyExcludedChains", "currentSupplyComparisonExcludedChains", "currentSupplySource",
   "currentSupplyValuationPriceUsd", "currentCirculatingNative", "currentCirculatingPrevWeekUSD",
@@ -257,6 +258,7 @@ export async function overlayCanonicalDetailObject(
       ...detail,
       ...(canEnrichPrice && coin ? {
         price: coin.price,
+        ...(coin.priceChecks && canCarryPriceChecks(coin) ? { priceChecks: coin.priceChecks } : {}),
         ...(coin.currentPeg ? { currentPeg: coin.currentPeg } : {}),
         priceSource: coin.priceSource,
         priceConfidence: coin.priceConfidence,
@@ -307,7 +309,15 @@ export async function resolveDetailOverlay(
       status: source.status, statusText: source.statusText, headers: source.headers,
     };
   }
-  if (!active || !isRecord(input.detail)) return input;
+  if (!isRecord(input.detail)) return input;
+  if (!active) {
+    // Inactive records serve retained provider history without a canonical quote overlay.
+    if (!("priceChecks" in input.detail)) return input;
+    const { priceChecks: _checks, ...detail } = input.detail;
+    const headers = new Headers(input.headers);
+    headers.delete("Content-Length");
+    return { detail, headers, status: input.status, statusText: input.statusText };
+  }
   const result = await overlayCanonicalDetailObject(db, stablecoinId, { ...input, detail: input.detail }, publication, now);
   return result.unavailableResponse ?? (result.mutated ? result : input);
 }

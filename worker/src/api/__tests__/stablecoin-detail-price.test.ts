@@ -21,12 +21,18 @@ const NOW = 1_800_000_000;
 const tokens = [{ date: NOW - 86_400, totalCirculatingUSD: { peggedUSD: 123.456 }, totalCirculating: { peggedUSD: 121.001 }, circulating: { peggedUSD: 120.5 } }];
 const detailBody = JSON.stringify({ tokens, providerField: "preserved" });
 
+const quote = {
+  price: 0.997, priceSource: "coingecko+defillama-list", priceConfidence: "high",
+  priceUpdatedAt: NOW - 70, priceObservedAt: NOW - 90, priceObservedAtMode: "upstream",
+  priceSyncedAt: NOW - 60, consensusSources: ["coingecko", "defillama-list"], agreeSources: ["coingecko"],
+};
+const priceChecks = [{ kind: "jupiter", source: "jupiter", mint: "mint", blockId: 1, liquidityUsd: 10,
+  priceUsd: 1, checkedAt: NOW - 60, observedAt: NOW - 90, freshnessBudgetSec: 30, agrees: true }];
+
 function canonicalCoin(overrides: Record<string, unknown> = {}) {
   return {
     id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD", pegMechanism: "fiat-backed",
-    price: 0.997, priceSource: "coingecko+defillama-list", priceConfidence: "high",
-    priceUpdatedAt: NOW - 70, priceObservedAt: NOW - 90, priceObservedAtMode: "upstream",
-    priceSyncedAt: NOW - 60, consensusSources: ["coingecko", "defillama-list"], agreeSources: ["coingecko"],
+    ...quote,
     circulating: {}, chainCirculating: {}, chains: ["Ethereum"],
     ...overrides,
   };
@@ -59,7 +65,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("missing detail price enrichment", () => {
-  it.each([undefined, null, 0])("distinguishes an omitted canonical USD quantity from %s through overlay and summary", async (native) => {
+  it.each([undefined, null, 0])("distinguishes missing quantity from %s in detail and summary", async (native) => {
     const detail = StablecoinDetailResponseSchema.parse(await ovJson(makeDb({ circulating: { peggedUSD: native === 0 ? 0 : 1001 }, price: 1.001, circulatingNative: native }),
       "usdt-tether", resOf({ tokens, currentCirculatingNative: 5 })));
     expect(detail.currentCirculatingNative).toBe(native);
@@ -104,16 +110,12 @@ describe("missing detail price enrichment", () => {
         currentSupplyObservedAt: NOW - 60, currentSupplyRestored: true,
       }));
     expect(body.currentCirculatingUSD).toEqual({});
-    expect(body.currentCirculatingPrevDayUSD).toBeUndefined();
-    expect(body.currentSupplyObservedAt).toBeUndefined();
+    expect([body.currentCirculatingPrevDayUSD, body.currentSupplyObservedAt]).toEqual([undefined, undefined]);
     expect(body.currentSupplyRestored).toBeUndefined();
     expect(body.currentSupplyUnavailableReason).toBeUndefined();
     expect(body.tokens).toEqual(history);
     const summary = proj(body);
-    expect(summary.circulating).toEqual({});
-    expect(summary.circulatingPrevDay).toEqual({});
-    expect(summary.circulatingPrevWeek).toEqual({});
-    expect(summary.circulatingPrevMonth).toEqual({});
+    expect([summary.circulating, summary.circulatingPrevDay, summary.circulatingPrevWeek, summary.circulatingPrevMonth]).toEqual([{}, {}, {}, {}]);
     expect(summary).toMatchObject({ price: 1.12, supplyObservedAt: null, nativeSupply: { current: null, prevWeek: null, prevMonth: null } });
   });
 
@@ -125,8 +127,7 @@ describe("missing detail price enrichment", () => {
       }));
     expect(body.currentSupplyUnavailableReason).toBe("economic-float-unreconciled");
     expect(body.currentCirculatingUSD).toBeUndefined();
-    expect(body.currentCirculatingPrevDayUSD).toBeUndefined();
-    expect(body.currentSupplyObservedAt).toBeUndefined();
+    expect([body.currentCirculatingPrevDayUSD, body.currentSupplyObservedAt]).toEqual([undefined, undefined]);
     expect(body).not.toHaveProperty("currentSupplyRestored");
     expect(body.tokens).toEqual(tokens);
     const summary = proj(body);
@@ -150,9 +151,7 @@ describe("missing detail price enrichment", () => {
     const observedAt = NOW - 3 * 86_400;
     const body = await ovJson(makeDb({ circulating: { peggedUSD: 100 }, supplyObservedAt: observedAt, supplyRestored: restored }),
       "usdt-tether", resOf({ tokens, currentSupplyRestored: !restored }));
-    expect(body.currentSupplyRestored).toBe(restored);
-    expect(body.currentSupplyObservedAt).toBe(observedAt);
-    expect(body.tokens).toEqual(tokens);
+    expect([body.currentSupplyRestored, body.currentSupplyObservedAt, body.tokens]).toEqual([restored, observedAt, tokens]);
   });
 
   it("does not accept a provider restoration marker without an admitted canonical overlay", async () => {
@@ -187,15 +186,16 @@ describe("missing detail price enrichment", () => {
     [undefined, {}], [null, {}], [0, {}], [-1, {}], ["1", {}], [1.0132, { priceConfidence: "low" }],
     [1.0132, { priceSource: "cached", priceConfidence: "fallback" }],
   ])("replaces provider price %s with the published %j quote without changing history or supply", async (price, overrides) => {
-    const response = resOf({ tokens, price, nominalPriceReference: { price: 42 } });
+    const response = resOf({ tokens, price, priceChecks, nominalPriceReference: { price: 42 } });
     const result = await ov(makeDb(overrides), "usdt-tether", response);
     expect(result.status).toBe(200);
     expect(result.headers.get("Cache-Control")).toBe(response.headers.get("Cache-Control"));
-    expect(await result.json()).toEqual({
-      tokens, price: 0.997, priceSource: "coingecko+defillama-list", priceConfidence: "high",
-      priceUpdatedAt: NOW - 70, priceObservedAt: NOW - 90, priceObservedAtMode: "upstream",
-      priceSyncedAt: NOW - 60, consensusSources: ["coingecko", "defillama-list"], agreeSources: ["coingecko"], ...overrides,
-    });
+    expect(await result.json()).toEqual({ tokens, ...quote, ...overrides });
+  });
+
+  it("rejects stale or duplicate checks", () => {
+    for (const invalid of [[], null, [...priceChecks, ...priceChecks], [{ ...priceChecks[0], freshnessBudgetSec: 29 }]])
+      expect(StablecoinDetailResponseSchema.safeParse({ priceChecks: invalid }).success).toBe(false);
   });
 
   it("carries the canonical parent derivation only with the overlaid canonical quote (K-207)", async () => {
@@ -203,18 +203,19 @@ describe("missing detail price enrichment", () => {
       inheritedFrom: "pathusd-bridge", parentSource: "coingecko", parentConfidence: "single-source",
       parentObservedAt: NOW - 90, parentObservedAtMode: "upstream", parentReplaySafe: true, navMethod: "convertToAssets",
     };
-    const overlaidBody = StablecoinDetailResponseSchema.parse(await ovJson(makeDb({ priceSource: "coingecko", priceConfidence: "single-source", priceDerivation })));
-    expect(overlaidBody).toMatchObject({ price: 0.997, priceSource: "coingecko", priceDerivation });
-    expect(projectStablecoinLiveSummary(overlaidBody).priceDerivation).toEqual(priceDerivation);
+    const body = await ovJson(makeDb({ priceSource: "coingecko", priceConfidence: "single-source", priceDerivation }));
+    expect(body).toMatchObject({ price: 0.997, priceSource: "coingecko", priceDerivation });
+    expect(proj(body).priceDerivation).toEqual(priceDerivation);
     expect(await ovJson(makeDb({ price: null, priceDerivation }), "usdt-tether", resOf({ tokens, price: 0.98, priceDerivation }))).toEqual({ tokens, price: 0.98 });
   });
 
-  it("drops derivation from a live summary whose price is not an observation", () => {
-    const summary = projectStablecoinLiveSummary({
-      tokens, price: 1, priceSource: "protocol-par", priceObservedAtMode: "nominal_reference",
+  it("drops derivation and checks on nominal prices", () => {
+    const summary = proj({
+      tokens, priceChecks, price: 1, priceSource: "protocol-par", priceObservedAtMode: "nominal_reference",
       priceDerivation: { inheritedFrom: "x", parentSource: null, parentConfidence: null, parentObservedAt: null, parentObservedAtMode: null, parentReplaySafe: false },
     });
     expect(summary).not.toHaveProperty("priceDerivation");
+    expect(summary).not.toHaveProperty("priceChecks");
   });
 
   it.each([
@@ -444,6 +445,11 @@ describe("missing detail price enrichment", () => {
 });
 
 describe("detail response paths", () => {
+  async function expectQuoteAndHistory(response: Response) {
+    const { price, tokens: history } = StablecoinDetailResponseSchema.parse(await response.json());
+    expect([price, history]).toEqual([0.997, tokens]);
+  }
+
   it.each([60, 5400])("projects withheld gold at publication age %i without recoding history", async (age) => {
     const id = "xaut-tether", { ctx } = makeCtx();
     const history = [{ date: NOW, totalCirculatingUSD: { peggedGOLD: 100 } }];
@@ -480,7 +486,7 @@ describe("detail response paths", () => {
 
   it.each([false, true])("projects independent clocks and quarantine (%s)", async (quarantined) => {
     const db = makeDb({
-      priceObservedAt: NOW - 120, supplyObservedAt: NOW - 600, circulating: quarantined ? {} : { peggedUSD: 200 }, supplyRestored: !quarantined,
+      priceChecks, priceObservedAt: NOW - 120, supplyObservedAt: NOW - 600, circulating: quarantined ? {} : { peggedUSD: 200 }, supplyRestored: !quarantined,
       ...(quarantined ? { supplyChainGuard: {
         status: "unavailable", reason: "supply-chain-dropout", quarantinedSince: NOW - 8 * 86_400,
         chains: [{ chainId: "xlayer", chainLabel: "X Layer", listCurrentUsd: 0, baselineUsd: 200, baselineObservedAt: NOW - 8 * 86_400, baselineSource: "state", resolution: "unavailable" }],
@@ -490,8 +496,8 @@ describe("detail response paths", () => {
     const expected = proj(await (await handleStablecoinDetail(db, "usdt-tether", ctx)).json());
     const { _meta, ...summary } = await (await handleStablecoinLiveSummary(db, "usdt-tether", ctx)).json() as Record<string, unknown>;
     expect(summary).toEqual(JSON.parse(JSON.stringify(expected)));
-    expect({ priceObservedAt: summary.priceObservedAt, supplyObservedAt: summary.supplyObservedAt, supplyRestored: summary.supplyRestored, circulating: summary.circulating })
-      .toEqual({ priceObservedAt: NOW - 120, supplyObservedAt: quarantined ? null : NOW - 600, supplyRestored: true, circulating: quarantined ? {} : { peggedUSD: 200 } });
+    expect(summary).toMatchObject({ priceChecks, priceObservedAt: NOW - 120, supplyObservedAt: quarantined ? null : NOW - 600, supplyRestored: true });
+    expect(summary.circulating).toEqual(quarantined ? {} : { peggedUSD: 200 });
     expect(_meta).toMatchObject({ updatedAt: NOW - 60 });
     expect(routeStablecoinDetail).not.toHaveBeenCalled();
   });
@@ -506,8 +512,7 @@ describe("detail response paths", () => {
     const { ctx, waits } = makeCtx();
     vi.mocked(routeStablecoinDetail).mockResolvedValue(makeResponse());
     const result = await handleStablecoinDetail(makeDb({}, NOW - 60, age), "usdt-tether", ctx);
-    const body = await result.json() as { price: unknown; tokens: unknown };
-    expect({ price: body.price, tokens: body.tokens }).toEqual({ price: 0.997, tokens });
+    await expectQuoteAndHistory(result);
     if (age !== undefined) expect(result.headers.get("X-Data-Updated-At")).toBe(String(NOW - Math.max(age, 60)));
     if (age === 600) {
       expectHeaders(result, {
@@ -524,8 +529,7 @@ describe("detail response paths", () => {
     const { ctx, waits } = makeCtx();
     vi.mocked(routeStablecoinDetail).mockImplementation(async (_config, helper) => helper.createFreshResponseFromTokens(tokens));
     const result = await handleStablecoinDetail(makeDb(), "usdt-tether", ctx);
-    const body = await result.json() as { price: unknown; tokens: unknown };
-    expect({ price: body.price, tokens: body.tokens }).toEqual({ price: 0.997, tokens });
+    await expectQuoteAndHistory(result);
     expect(result.headers.get("X-Data-Updated-At")).toBe(String(NOW - 60));
     await Promise.all(waits);
     expect(vi.mocked(publishDetailCacheGeneration).mock.calls[0]?.[2]).toBe(JSON.stringify({ tokens }));
@@ -546,9 +550,10 @@ describe("detail response paths", () => {
   });
 
   it("does not enrich retained inactive records", async () => {
-    const db = makeDb({ id: "bfusd-binance" }, NOW - 60, 600);
+    const id = "bfusd-binance";
+    const db = makeDb({ id }, NOW - 60, 600, JSON.stringify({ tokens, priceChecks }));
     const { ctx } = makeCtx();
-    expect(await (await handleStablecoinDetail(db, "bfusd-binance", ctx)).json()).not.toHaveProperty("price");
+    expect(await (await handleStablecoinDetail(db, id, ctx)).json()).toEqual({ tokens });
     expect(db.getHistory().some(({ binds }) => binds[0] === "stablecoins")).toBe(false);
     expect(routeStablecoinDetail).not.toHaveBeenCalled();
     expect(ctx.waitUntil).not.toHaveBeenCalled();

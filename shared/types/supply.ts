@@ -1,6 +1,8 @@
 import { CORE_STABLECOIN_AGGREGATE_UNIVERSES } from "./aggregate-universe";
 import { z } from "zod";
 import {
+  canCarryPriceChecks,
+  PriceChecksSchema,
   PriceConfidenceSchema,
   PriceObservedAtModeSchema,
   NominalPriceReferenceSchema,
@@ -64,6 +66,7 @@ export const StablecoinDetailResponseSchema = z.object({
   priceSource: z.string().nullable().optional(),
   priceConfidence: PriceConfidenceSchema.nullable().optional(),
   pricePublicationReason: PricePublicationReasonSchema.optional(),
+  priceChecks: PriceChecksSchema.optional(),
   priceUpdatedAt: z.number().nullable().optional(),
   priceObservedAt: z.number().nullable().optional(),
   /** Canonical parent derivation of the overlaid publication quote only. */
@@ -224,6 +227,7 @@ const StablecoinDataRawSchema = z.object({
   priceSource: z.string().nullable(),
   priceConfidence: PriceConfidenceSchema.nullable().optional(),
   pricePublicationReason: PricePublicationReasonSchema.optional(),
+  priceChecks: PriceChecksSchema.optional(),
   priceUpdatedAt: z.number().nullable().optional(),
   priceObservedAt: z.number().nullable().optional(),
   priceObservedAtMode: PriceObservedAtModeSchema.nullable().optional(),
@@ -301,6 +305,7 @@ export const StablecoinDataSchema = StablecoinDataRawSchema.refine(matchesNative
   pegMechanism: asset.pegMechanism,
   listingClass: asset.listingClass ?? null,
   price: asset.price,
+  ...(asset.priceChecks && canCarryPriceChecks(asset) ? { priceChecks: asset.priceChecks } : {}),
   priceSource: asset.priceSource,
   priceConfidence: asset.priceConfidence ?? null,
   ...(asset.pricePublicationReason != null ? { pricePublicationReason: asset.pricePublicationReason } : {}),

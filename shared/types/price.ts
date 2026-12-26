@@ -1,4 +1,65 @@
 import { z } from "zod";
+import { CanonicalTextSchema, UnixSecondsSchema } from "./safety-schema-primitives";
+
+const checkClock = UnixSecondsSchema.positive();
+const checkFields = {
+  priceUsd: z.number().finite().positive(),
+  checkedAt: checkClock,
+  observedAt: checkClock,
+  freshnessBudgetSec: z.number().int().positive(),
+  agrees: z.boolean(),
+};
+
+/** Historical comparison evidence. The budget applies at checkedAt, never at request time. */
+export const PriceCheckSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("dex-execution"),
+    source: z.enum(["uniswap-v3-dex", "uniswap-v4-dex", "pancakeswap-dex", "aerodrome-dex"]),
+    ...checkFields,
+    poolKey: z.string().regex(/^[a-z0-9][a-z0-9-]*:0x(?:[a-f0-9]{40}|[a-f0-9]{64})$/),
+    blockNumber: z.number().int().positive(),
+    blockHash: z.string().regex(/^0x[a-f0-9]{64}$/),
+    blockTimestamp: checkClock,
+    quoteAssetId: z.enum(["usdc-circle", "usdt-tether"]),
+    quoteSource: z.enum(["bitstamp", "coinbase"]),
+    quoteObservedAt: checkClock,
+    generationId: CanonicalTextSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("jupiter"),
+    source: z.literal("jupiter"),
+    mint: CanonicalTextSchema,
+    ...checkFields,
+    blockId: z.number().int().positive(),
+    liquidityUsd: z.number().finite().positive(),
+  }),
+]).refine((check) =>
+  check.observedAt <= check.checkedAt && check.checkedAt - check.observedAt <= check.freshnessBudgetSec &&
+  (check.kind === "jupiter" || (
+    check.observedAt === Math.min(check.blockTimestamp, check.quoteObservedAt) &&
+    Math.max(check.blockTimestamp, check.quoteObservedAt) <= check.checkedAt
+  )), "Invalid price check clocks");
+export type PriceCheck = z.output<typeof PriceCheckSchema>;
+export const PriceChecksSchema = z.array(PriceCheckSchema).min(1).max(5).refine(
+  (checks) => new Set(checks.map((check) => check.source)).size === checks.length,
+  "Duplicate price check source",
+);
+
+/** Keep receipts attached only to the selected market quote on their own row. */
+export function canCarryPriceChecks(row: {
+  price?: number | null;
+  priceSource?: string | null;
+  priceObservedAtMode?: PriceObservedAtMode | null;
+  currentPeg?: { currentPriceUnavailable: boolean };
+  frozen?: boolean;
+  priceDerivation?: PriceDerivation;
+}): boolean {
+  return typeof row.price === "number" && Number.isFinite(row.price) && row.price > 0 &&
+    !row.frozen && !row.currentPeg?.currentPriceUnavailable && !row.priceDerivation?.cachedVaultRate &&
+    row.priceObservedAtMode !== "nominal_reference" && row.priceObservedAtMode !== "unsupported" &&
+    typeof row.priceSource === "string" && row.priceSource.split("+").every((part) =>
+      !["", "missing", "cached", "protocol-redeem-cached-rate", "protocol-par"].includes(part.trim().toLowerCase()));
+}
 
 export const DETAIL_PROVIDER_VALUES = ["defillama", "coingecko", "commodity"] as const;
 export const DetailProviderSchema = z.enum(DETAIL_PROVIDER_VALUES);
