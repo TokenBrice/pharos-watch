@@ -10,7 +10,6 @@ import { PriceObservedAtModeSchema } from "@shared/types/price";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
 import { rethrowIfAborted } from "../../lib/abort";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { SOLANA_MINT_BY_ID } from "./enrich-prices-pass-common";
 
 export const PRICE_CORROBORATION_OBSERVATIONS_KEY = "price:corroboration-observations:v1";
 export const DEX_REFRESH_CACHE_KEY = "price:dex-refresh:v1";
@@ -53,8 +52,7 @@ export type JupiterPriceCheck = z.infer<typeof JupiterCheckSchema>;
 const ambiguousMints = new Set<string>();
 {
   const seen = new Set<string>();
-  for (const id of SOLANA_MINT_BY_ID.keys()) {
-    const meta = WORKER_ACTIVE_META_BY_ID.get(id)!;
+  for (const meta of WORKER_ACTIVE_META_BY_ID.values()) {
     for (const row of [...meta.contracts ?? [], ...meta.tradedContracts ?? []]) {
       if (row.chain !== "solana") continue;
       if (seen.has(row.address)) ambiguousMints.add(row.address);
@@ -64,12 +62,12 @@ const ambiguousMints = new Set<string>();
 }
 
 export function jupiterCheckDeployment(id: string) {
-  const mint = SOLANA_MINT_BY_ID.get(id);
   const meta = WORKER_ACTIVE_META_BY_ID.get(id);
-  if (!mint || !meta || meta.flags.navToken || getOnchainSupplyHoldReason(id) || ambiguousMints.has(mint)) return null;
+  if (!meta || meta.flags.navToken || getOnchainSupplyHoldReason(id)) return null;
   const deployments = [...meta.contracts ?? [], ...meta.tradedContracts ?? []].filter(row => row.chain === "solana");
-  if (deployments.length !== 1 || deployments[0].address !== mint) return null;
-  const { decimals } = deployments[0];
+  if (deployments.length !== 1) return null;
+  const { address: mint, decimals } = deployments[0];
+  if (!mint || ambiguousMints.has(mint)) return null;
   return decimals != null && Number.isSafeInteger(decimals) && decimals >= 0 ? { mint, decimals } : null;
 }
 
