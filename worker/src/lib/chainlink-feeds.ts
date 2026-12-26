@@ -27,7 +27,7 @@ const DRPC_PUBLIC_RPC_URL: Partial<Record<string, string>> = {
 };
 
 /** Multicall3 `getCurrentBlockTimestamp()` (returns `uint256`). */
-export const MULTICALL3_GET_CURRENT_BLOCK_TIMESTAMP_SELECTOR = "0x0f28c97d";
+const MULTICALL3_GET_CURRENT_BLOCK_TIMESTAMP_SELECTOR = "0x0f28c97d";
 const MULTICALL3_BLOCK_TIMESTAMP_LABEL = "multicall3:getCurrentBlockTimestamp";
 
 type DrpcRpcTarget = {

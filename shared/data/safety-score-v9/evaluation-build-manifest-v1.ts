@@ -174,7 +174,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/cron-jobs.ts",
-      "sha256": "fa2be3cfbfa725c83638af02aaa951eeb5c4de23bf51c0f073fc353625d2c208"
+      "sha256": "85f66f1e72fc769f4c13c605c021069a9c6aac27fd070b4e3ce778aaeaafc84e"
     },
     {
       "path": "shared/lib/curve-composite-identities.ts",
@@ -494,7 +494,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/reference-admission.ts",
-      "sha256": "b2ece5975f220a4c3ad8c037233a07bdeb78da281b1de39fc4fe4b033d81a8ce"
+      "sha256": "8113ca5b5b1e26437e9c827cd133ee4c2eb915a0abf49763b675243e7cd50b05"
     },
     {
       "path": "shared/lib/reference-market-hours.ts",
@@ -994,7 +994,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/peg.ts",
-      "sha256": "614333ab9356e7bda2f59feda34561decdb6f1ec6e567ac5418c19b060d1d044"
+      "sha256": "5cea89b6f16ef7f63e7ffc219774ef5e5e834c0130649fc0f209c370e60a415d"
     },
     {
       "path": "shared/types/price.ts",
@@ -1503,7 +1503,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "8328e5dc9110cf06f5bfd64a0c1e7b1c2107ab13a28d252f3d4959128d535ff3"
+  "digest": "54bc9a4ddce9ce5257cbcaa9b316e5cfc55ce9ac5467904c417b0184f97f532d"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

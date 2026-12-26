@@ -12,7 +12,6 @@ import {
 import type { AddressPriceQuote } from "../../../lib/address-price-providers";
 import type { PeggedAsset } from "../enrich-prices";
 import {
-  buildPriceCorroborationCacheEntries,
   buildPriceCorroborationCohort,
   isPriceCorroborationSlot,
   summarizePriceCorroboration,
@@ -217,55 +216,7 @@ describe("hourly price corroboration", () => {
       "m-m0",
     ]);
   });
-
-  it("preserves published references while merging corroborating provenance", () => {
-    const publicationRows: PeggedAsset[] = [
-      makePeggedAsset({
-        id: "primary",
-        price: 1,
-        priceSource: "coingecko+defillama-list",
-        priceConfidence: "single-source",
-        priceObservedAt: 1_800_000_000,
-        consensusSources: ["coingecko", "defillama-list"],
-        agreeSources: ["coingecko", "defillama-list"],
-      }),
-      makePeggedAsset({ id: "fallback", price: null }),
-      makePeggedAsset({ id: "display-only", price: null }),
-    ];
-    const fallbackProbes = new Map<string, PeggedAsset>([
-      ["primary", makePeggedAsset({ id: "primary", price: 1.0002, priceSource: "defillama-contract", priceConfidence: "fallback", priceObservedAt: 1_800_000_000 })],
-      ["fallback", makePeggedAsset({ id: "fallback", price: 0.999, priceSource: "coinmarketcap", priceConfidence: "fallback", priceObservedAt: 1_800_000_000 })],
-      ["display-only", makePeggedAsset({ id: "display-only", price: 0.9993, priceSource: "dexscreener-exact",
-        priceConfidence: "fallback", priceObservedAt: null, priceObservedAtMode: "unknown" })],
-    ]);
-    const entries = buildPriceCorroborationCacheEntries({
-      publishedAssets: publicationRows,
-      fallbackProbes,
-      addressQuotes: new Map([
-        ["primary", [quote("primary", 1.0001)]],
-        ["fallback", [quote("fallback", 0.9991)]],
-      ]),
-      syncedAt: 1_800_000_000,
-    });
-
-    expect(entries).toEqual([
-      expect.objectContaining({
-        id: "primary",
-        price: 1,
-        source: "coingecko+defillama-list",
-        consensusSources: ["coingecko", "defillama-list", "defillama-contract", "coingecko-onchain-address"],
-      }),
-      expect.objectContaining({
-        id: "fallback",
-        price: 0.999,
-        source: "coinmarketcap",
-        confidence: "fallback",
-        agreeSources: ["coinmarketcap", "coingecko-onchain-address"],
-      }),
-    ]);
-  });
 });
-
 
 describe("bounded corroboration diagnostics", () => {
   it("retains the failed DexScreener attempt while dropping URLs, credentials and payload text", () => {

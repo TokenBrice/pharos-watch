@@ -533,10 +533,11 @@ export class FxSyncRunState {
       if (expired && previousAt != null && (this.prevState?.usableSyncAt ?? 0) - previousAt <= REFERENCE_INTRADAY_BUDGET_SEC) {
         expiredIntradayPegs.push(pegKey);
       }
-      const previousEligible = this.previousIsFresh(pegKey) || previousClosedEligible;
+      const previousFresh = this.previousIsFresh(pegKey);
+      const previousEligible = previousFresh || previousClosedEligible;
       const selectedEligible = this.currentIsFresh(pegKey) || selectedClosedEligible;
       if (previousAt != null && previousAt <= this.effectiveNowSec
-        && (previousEligible || pegKey in this.usableRates)
+        && (previousFresh || pegKey in this.usableRates)
         && keepDatedIncumbent(selectedAt, this.sourceCadenceByPeg[pegKey], selectedEligible,
           previousAt, previousCadence, previousEligible)) {
         if (previousEligible && selectedAt != null && selectedAt < previousAt && pegKey in this.usableRates) {
@@ -554,9 +555,11 @@ export class FxSyncRunState {
       }
     }
     // While a reference market is closed, prefer the latest eligible in-session close sample
-    // (e.g. Friday 21:00 OXR/Chainlink) instead of regressing to an older daily fixing (Friday 13:10 ECB).
+    // (e.g. Friday 21:00 OXR/Chainlink) over an older daily fixing (Friday 13:10 ECB) for
+    // pegs currently populated in `usableRates`, without resurrecting omitted or rejected pegs.
     for (const { observation } of Object.values(this.referenceSourceSamples)) {
       const { pegKey, observedAtSec, cadence, usdPerUnit, source } = observation;
+      if (!(pegKey in this.usableRates)) continue;
       if (source === "peer-median" || !this.isEligibleClosedSessionSample(pegKey, observedAtSec)) continue;
       const selectedAt = this.sourceUpdatedAtByPeg[pegKey];
       if (selectedAt != null && !referenceWins(observedAtSec, cadence, selectedAt, this.sourceCadenceByPeg[pegKey])) continue;

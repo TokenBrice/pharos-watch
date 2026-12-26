@@ -1,8 +1,6 @@
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
-  bucketSourceDepth,
   buildSourceDepthDistributionFromAssets,
-  createEmptySourceDepthDistribution,
   type SourceDepthAssetInput,
 } from "@shared/lib/price-source-depth";
 import {
@@ -12,9 +10,7 @@ import {
 } from "../stablecoins-cache";
 import type { PriceSourceDepthDistribution } from "@shared/types/status";
 
-export { bucketSourceDepth, createEmptySourceDepthDistribution };
-
-export function buildSourceDepthDistribution(
+function buildSourceDepthDistribution(
   assets: readonly SourceDepthAssetInput[],
   options?: {
     activeIds?: ReadonlySet<string>;

@@ -20,12 +20,12 @@ import { encodeUint256 } from "./evm-selectors";
 import { logWorkerEventArgs } from "./structured-log";
 
 export const CURVE_CHAIN_CONCURRENCY = 2;
-export const CURVE_MULTICALL_BATCH_SIZE = 24;
+const CURVE_MULTICALL_BATCH_SIZE = 24;
 
-export const CURVE_DEFAULT_MIN_SELL_DEPTH_USD = 25_000;
-export const CURVE_DEFAULT_MIN_INPUT_BALANCE_USD = 25_000;
-export const CURVE_DEFAULT_SMALL_SELL_USD = 1_000;
-export const CURVE_DEFAULT_IMPACT_SELL_USD = 10_000;
+const CURVE_DEFAULT_MIN_SELL_DEPTH_USD = 25_000;
+const CURVE_DEFAULT_MIN_INPUT_BALANCE_USD = 25_000;
+const CURVE_DEFAULT_SMALL_SELL_USD = 1_000;
+const CURVE_DEFAULT_IMPACT_SELL_USD = 10_000;
 
 const CURVE_BALANCES_SELECTOR = "0x4903b0d1";
 // get_dy(int128,int128,uint256) selector
@@ -134,12 +134,12 @@ export function decodePass1ChainReadings(
   return decoded;
 }
 
-export function getDySelector(config: CurvePoolConfig): string {
+function getDySelector(config: CurvePoolConfig): string {
   if (config.useUnderlying) return GET_DY_UNDERLYING_SELECTOR;
   return config.indexAbi === "uint256" ? GET_DY_UINT256_SELECTOR : GET_DY_SELECTOR;
 }
 
-export function getDyQuoteAmount(config: CurvePoolConfig): bigint {
+function getDyQuoteAmount(config: CurvePoolConfig): bigint {
   const units = Math.max(1, Math.ceil(GET_DY_MIN_OUTPUT_QUANTA / 10 ** config.outputDecimals));
   return BigInt(units) * 10n ** BigInt(config.inputDecimals);
 }
@@ -148,7 +148,7 @@ export function encodeGetDy(selector: string, i: number, j: number, dx: bigint):
   return `${selector}${encodeUint256(i)}${encodeUint256(j)}${encodeUint256(dx)}`;
 }
 
-export function encodeBalances(index: number): string {
+function encodeBalances(index: number): string {
   return `${CURVE_BALANCES_SELECTOR}${encodeUint256(index)}`;
 }
 

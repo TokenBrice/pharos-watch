@@ -24,7 +24,12 @@ import {
   isHardPricingTrustTier,
   isListAggregatorOnlyPair,
 } from "@shared/lib/pricing-source-policy";
-import { matchesCuratedCoinbaseAsset, matchesCuratedKrakenAsset } from "@shared/lib/pricing-provider-config";
+import {
+  matchesCuratedBinanceAsset,
+  matchesCuratedBitstampAsset,
+  matchesCuratedCoinbaseAsset,
+  matchesCuratedKrakenAsset,
+} from "@shared/lib/pricing-provider-config";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import {
@@ -222,6 +227,8 @@ export function buildPrimaryConsensusResults(params: {
     }
 
     const symbol = asset.symbol.toUpperCase();
+    const binanceAllowedForAsset = matchesCuratedBinanceAsset(symbol, asset.id);
+    const bitstampAllowedForAsset = matchesCuratedBitstampAsset(symbol, asset.id);
     const krakenAllowedForAsset = matchesCuratedKrakenAsset(symbol, asset.id);
     const coinbaseAllowedForAsset = matchesCuratedCoinbaseAsset(symbol, asset.id);
     const krakenUpstreamObservedAt = krakenAllowedForAsset
@@ -243,8 +250,8 @@ export function buildPrimaryConsensusResults(params: {
       cgObservedAt: cgQuote?.observedAt ?? null,
       cgObservedAtMode: cgQuote?.observedAtMode ?? null,
       dlListQuote,
-      binancePrice: params.quoteMaps.binancePrices.get(asset.symbol.toUpperCase()) ?? null,
-      binanceObservedAt: params.quoteMaps.binanceObservedAt,
+      binancePrice: binanceAllowedForAsset ? (params.quoteMaps.binancePrices.get(symbol) ?? null) : null,
+      binanceObservedAt: binanceAllowedForAsset ? params.quoteMaps.binanceObservedAt : null,
       krakenPrice: !krakenAllowedForAsset
         ? null
         : hasKrakenUpstreamClock
@@ -257,13 +264,15 @@ export function buildPrimaryConsensusResults(params: {
         : hasKrakenUpstreamClock
           ? (freshKrakenUpstreamClock != null ? "bid-ask-midpoint" : undefined)
           : params.quoteMaps.krakenQuoteBasisBySymbol.get(symbol),
-      bitstampPrice: params.quoteMaps.bitstampPrices.get(asset.symbol.toUpperCase()) ?? null,
-      bitstampObservedAt: params.quoteMaps.bitstampObservedAtBySymbol.get(asset.symbol.toUpperCase()) ?? null,
+      bitstampPrice: bitstampAllowedForAsset ? (params.quoteMaps.bitstampPrices.get(symbol) ?? null) : null,
+      bitstampObservedAt: bitstampAllowedForAsset ? (params.quoteMaps.bitstampObservedAtBySymbol.get(symbol) ?? null) : null,
       coinbasePrice: coinbaseAllowedForAsset ? (params.quoteMaps.coinbasePrices.get(symbol) ?? null) : null,
       coinbaseObservedAt: coinbaseAllowedForAsset ? (params.quoteMaps.coinbaseObservedAtBySymbol.get(symbol) ?? null) : null,
       curvePrice: params.quoteMaps.curvePrices.get(asset.id) ?? null,
       curveObservedAt: params.quoteMaps.curveObservedAtByCoinId.get(asset.id) ?? null,
       curvePricePoolKeys: params.quoteMaps.curvePricePoolKeysByCoinId.get(asset.id),
+      curveAnchorVenueKeys: params.quoteMaps.curveAnchorVenueKeysByCoinId?.get(asset.id),
+      usdcAnchorVenueKey: params.quoteMaps.usdcAnchorVenueKey,
       curveOraclePrice: params.quoteMaps.curveOraclePrice,
       curveOracleObservedAt: params.quoteMaps.curveOracleObservedAt,
       navQuote: params.quoteMaps.navPrices.get(asset.id),

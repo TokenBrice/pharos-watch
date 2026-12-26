@@ -59,7 +59,7 @@ const FX_CIRCUIT_KEYS: ReadonlySet<string> = new Set([
  * Tier-1 pricing circuits watched by the ops-only sentinel (>=2 consecutive
  * cycles open). Public `/health` retains `PUBLIC_CIRCUIT_IMPACT_QUORUM = 3`.
  */
-export const TIER1_PRICING_CIRCUIT_SOURCES = [
+const TIER1_PRICING_CIRCUIT_SOURCES = [
   CIRCUIT_SOURCE.DL_STABLECOINS,
   CIRCUIT_SOURCE.DL_COINS,
   CIRCUIT_SOURCE.CG_PRICES,

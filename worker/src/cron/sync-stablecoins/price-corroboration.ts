@@ -1,11 +1,7 @@
-import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
-import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { shouldAttemptFetch, recordOutcomeDecision } from "../../lib/circuit-breaker";
-import type { PriceCacheWriteEntry } from "../../lib/price-cache";
 import { hasPublishableCurrentPrice } from "../../lib/price-publication-state";
-import { pricesAgreeWithinBps } from "../../lib/price-divergence";
 import {
   buildAddressPriceTargets,
   collectAddressPriceProviderQuotes,
@@ -86,11 +82,6 @@ export function summarizePriceCorroboration(result: PriceCorroborationResult) {
   };
 }
 
-function sourceList(asset: PeggedAsset): string[] {
-  if (asset.consensusSources?.length) return [...new Set(asset.consensusSources)];
-  return asset.priceSource ? splitCompositePriceSource(asset.priceSource) : [];
-}
-
 /**
  * Scope hourly staging to active tracked rows that actually need fallback
  * recovery or corroboration: missing prices (including reviewed gaps and
@@ -146,65 +137,6 @@ function addressObservations(quotes: readonly AddressPriceQuote[] | undefined): 
     observedAt: quote.observedAt,
     observedAtMode: quote.observedAtMode,
   }));
-}
-
-/**
- * Convert the hourly observations into price-cache provenance. Existing
- * published prices remain the reference value; a missing row may seed a
- * fallback reference that the next critical publication revalidates.
- */
-export function buildPriceCorroborationCacheEntries(params: {
-  publishedAssets: readonly PeggedAsset[];
-  fallbackProbes: ReadonlyMap<string, PeggedAsset>;
-  addressQuotes: ReadonlyMap<string, AddressPriceQuote[]>;
-  syncedAt: number;
-}): PriceCacheWriteEntry[] {
-  const entries: PriceCacheWriteEntry[] = [];
-  for (const published of params.publishedAssets) {
-    const observations = [
-      fallbackObservation(params.fallbackProbes.get(published.id)),
-      ...addressObservations(params.addressQuotes.get(published.id)),
-    ].filter((observation): observation is CorroborationObservation =>
-      observation != null && (observation.source !== "dexscreener-exact" || observation.observedAt != null));
-    const reference = hasPublishableCurrentPrice(published)
-      ? {
-          source: published.priceSource ?? "unknown",
-          price: published.price as number,
-          observedAt: published.priceObservedAt === undefined ? published.priceUpdatedAt ?? null : published.priceObservedAt,
-          observedAtMode: published.priceObservedAtMode ?? null,
-        }
-      : observations[0];
-    // A clockless exact quote is eligible only through the expiring activity receipt.
-    if (!reference || (reference.source === "dexscreener-exact" && reference.observedAt == null)) continue;
-
-    const priorSources = sourceList(published);
-    const agreeingObservations = observations.filter((observation) =>
-      pricesAgreeWithinBps(reference.price, observation.price, DIVERGENCE_THRESHOLD_BPS),
-    );
-    const consensusSources = [...new Set([
-      ...priorSources,
-      ...observations.map((observation) => observation.source),
-    ])];
-    const agreeSources = [...new Set([
-      ...(published.agreeSources ?? priorSources),
-      reference.source,
-      ...agreeingObservations.map((observation) => observation.source),
-    ])];
-    entries.push({
-      id: published.id,
-      price: reference.price,
-      source: reference.source,
-      confidence: hasPublishableCurrentPrice(published)
-        ? (published.priceConfidence ?? "single-source")
-        : "fallback",
-      observedAt: reference.observedAt,
-      observedAtMode: reference.observedAtMode,
-      syncedAt: params.syncedAt,
-      agreeSources,
-      consensusSources,
-    });
-  }
-  return entries;
 }
 
 export async function runPriceCorroboration(params: {

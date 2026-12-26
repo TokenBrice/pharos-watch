@@ -6,7 +6,7 @@ import { classifyOpenIncidentCoverage } from "@shared/lib/active-depegs";
 import { rowToDepegEvent, type DepegRow } from "../../../lib/depeg-helpers";
 import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
 import { buildDuplicateOpenEventRepair, buildOrphanCloseRepair } from "../repair";
-import { applyHydratedEscalationMetadata, OPEN_DEPEG_EVENTS_HYDRATION_SELECT, resolveEscalationUpdateCommand, summarizeEscalationBlockedCensus, type HydratedOpenEventRawRow } from "../escalation";
+import { applyHydratedEscalationMetadata, OPEN_DEPEG_EVENTS_HYDRATION_SELECT, resolveEscalationUpdateCommand, type HydratedOpenEventRawRow } from "../escalation";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC } from "@shared/lib/depeg-config";
 import { persistDepegCommands } from "../persistence";
@@ -267,7 +267,6 @@ describe("buildDuplicateOpenEventRepair", () => {
     };
     expect(resolveEscalationUpdateCommand({ ...base, eventSignal: deriveDepegSignal(0.93504, 1)! })).toMatchObject({ peakEscalatedAt: now - 10 * D, peakEscalationAnchorBps: 400, peakEscalationCandidateAt: null });
     expect(resolveEscalationUpdateCommand({ ...base, eventSignal: deriveDepegSignal(0.935, 1)! })).toMatchObject({ peakEscalatedAt: now, peakEscalationAnchorBps: 700, peakEscalationCandidateAt: null });
-    expect(summarizeEscalationBlockedCensus([{ eventId: 1, stablecoinId: "usdt-tether", reason: "coverage-gap" }])).toEqual({ blockedCount: 1, reasonCounts: { "coverage-gap": 1 }, eventIds: [1] });
   });
 });
 

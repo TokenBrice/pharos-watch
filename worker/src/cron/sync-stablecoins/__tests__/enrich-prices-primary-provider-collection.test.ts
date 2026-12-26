@@ -409,78 +409,44 @@ describe("critical publication provider collection", () => {
     }));
   });
 
-  it("fails over USDC/USD anchor Bitstamp -> Kraken clockedDepth -> Polygon Chainlink with single-winner venueKey", async () => {
-    const now = 1_800_000_000;
-    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, s) =>
-      s === CIRCUIT_SOURCE.CURVE_ONCHAIN || s === CIRCUIT_SOURCE.BITSTAMP_PRICES || s === CIRCUIT_SOURCE.KRAKEN_PRICES);
-    const db = mockD1([]);
-    const coinId = CURVE_POOL_CONFIGS[0].stablecoinId;
-    const plan = await buildPrimaryPricePlan([{ id: coinId, name: "Curve coin", symbol: "CRVCOIN" }], db);
-    expect(plan.krakenSymbols).toContain("USDC");
-
-    // Bitstamp down -> Kraken clockedDepth wins with single venue:kraken key.
-    vi.mocked(fetchBitstampPrices).mockResolvedValue({ kind: "no-data", value: { prices: new Map(), observedAtBySymbol: new Map(), diagnostics: [] } });
-    vi.mocked(fetchKrakenPrices).mockResolvedValue({
-      kind: "ok",
-      value: { prices: new Map([["USDC", 0.9997]]), observedAtBySymbol: new Map([["USDC", now - 20]]), diagnostics: [] },
-    });
-    vi.mocked(fetchCurveOnchainPrices).mockResolvedValue({
-      kind: "ok",
-      value: {
-        prices: new Map([[coinId, 0.9997]]), observedAtByCoinId: new Map([[coinId, now - 20]]),
-        pricePoolKeysByCoinId: new Map(), routeTypeByCoinId: new Map(), hopDepthByCoinId: new Map(),
-      },
-    });
-    const krakenRes = await collectPrimaryProviderQuotes({ db, plan });
-    expect(krakenRes.quoteMaps.usdcAnchorVenueKey).toBe("venue:kraken");
-    expect(fetchCurveOnchainPrices).toHaveBeenCalledWith(
-      CURVE_POOL_CONFIGS,
-      { price: 0.9997, observedAt: now - 20, venueKey: "venue:kraken" },
-      undefined,
-      undefined,
-      { USDC: { price: 0.9997, observedAt: now - 20, venueKey: "venue:kraken" } },
-    );
-
-    // Both Bitstamp & Kraken down -> Polygon Chainlink 27s USDC/USD tertiary wins.
-    vi.mocked(fetchKrakenPrices).mockResolvedValue({ kind: "no-data", value: { prices: new Map(), observedAtBySymbol: new Map(), diagnostics: [] } });
-    const roundHex = `0x${[1n, 99_980_000n, BigInt(now - 25), BigInt(now - 25), 1n].map((v) => v.toString(16).padStart(64, "0")).join("")}` as `0x${string}`;
-    vi.mocked(fetchEvmCallHexAtBlock).mockResolvedValueOnce(roundHex);
-    const chainRpcs = new Map([["polygon", { chainId: "polygon", chainName: "Polygon", type: "evm" as const, rpcUrl: "https://rpc.example", explorerUrl: "https://polygonscan.com", endpoints: [] }]]);
-    const clRes = await collectPrimaryProviderQuotes({ db, plan, chainRpcs });
-    expect(clRes.quoteMaps.usdcAnchorVenueKey).toBe("oracle:chainlink-polygon-usdc");
-  });
-
-  it("vetoes USDC/USD anchor on >100bps Bitstamp-vs-Kraken divergence and never charges CURVE_ONCHAIN breaker on anchor lag", async () => {
-    const now = 1_800_000_000;
+  it("fails over USDC/USD anchor Bitstamp -> Kraken -> Polygon Chainlink, vetoes >100bps divergence, and spares Curve breaker on lag", async () => {
+    const now = 1_800_000_000, db = mockD1([]), coinId = CURVE_POOL_CONFIGS[0].stablecoinId;
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const outcomes = vi.spyOn(circuit, "recordOutcomeSafe").mockResolvedValue(null);
     vi.mocked(shouldAttemptFetch).mockImplementation(async (_db, s) =>
       s === CIRCUIT_SOURCE.CURVE_ONCHAIN || s === CIRCUIT_SOURCE.BITSTAMP_PRICES || s === CIRCUIT_SOURCE.KRAKEN_PRICES);
-    const db = mockD1([]);
-    const plan = await buildPrimaryPricePlan([{ id: CURVE_POOL_CONFIGS[0].stablecoinId, name: "Curve coin", symbol: "CRVCOIN" }], db);
+    const plan = await buildPrimaryPricePlan([{ id: coinId, name: "Curve coin", symbol: "CRVCOIN" }], db);
+    expect(plan.krakenSymbols).toContain("USDC");
+    const empty = { kind: "no-data" as const, value: { prices: new Map(), observedAtBySymbol: new Map(), diagnostics: [] } };
+    vi.mocked(fetchBitstampPrices).mockResolvedValue(empty);
+    vi.mocked(fetchKrakenPrices).mockResolvedValue({ kind: "ok", value: { prices: new Map([["USDC", 0.9997]]), observedAtBySymbol: new Map([["USDC", now - 20]]), diagnostics: [] } });
+    vi.mocked(fetchCurveOnchainPrices).mockResolvedValue({ kind: "ok", value: { prices: new Map([[coinId, 0.9997]]), observedAtByCoinId: new Map([[coinId, now - 20]]), pricePoolKeysByCoinId: new Map(), routeTypeByCoinId: new Map(), hopDepthByCoinId: new Map() } });
+    const krakenRes = await collectPrimaryProviderQuotes({ db, plan });
+    const expK = { price: 0.9997, observedAt: now - 20, venueKey: "venue:kraken" };
+    expect(krakenRes.quoteMaps.usdcAnchorVenueKey).toBe("venue:kraken");
+    expect(fetchCurveOnchainPrices).toHaveBeenCalledWith(CURVE_POOL_CONFIGS, expK, undefined, undefined, { USDC: expK });
 
-    // Cross-venue disagreement (>100 bps) -> withholds anchor & skips Curve without charging breaker.
+    vi.mocked(fetchKrakenPrices).mockResolvedValue(empty);
+    vi.mocked(fetchEvmCallHexAtBlock).mockResolvedValueOnce(`0x${[1n, 99_980_000n, BigInt(now - 25), BigInt(now - 25), 1n].map((v) => v.toString(16).padStart(64, "0")).join("")}`);
+    const chainRpcs = new Map([["polygon", { chainId: "polygon", chainName: "Polygon", type: "evm" as const, rpcUrl: "https://rpc.example", explorerUrl: "https://polygonscan.com", endpoints: [] }]]);
+    expect((await collectPrimaryProviderQuotes({ db, plan, chainRpcs })).quoteMaps.usdcAnchorVenueKey).toBe("oracle:chainlink-polygon-usdc");
+
+    vi.mocked(fetchCurveOnchainPrices).mockClear();
+    outcomes.mockClear();
     mockBitstampUsdc(1.0, now - 10);
-    vi.mocked(fetchKrakenPrices).mockResolvedValue({
-      kind: "ok",
-      value: { prices: new Map([["USDC", 0.98]]), observedAtBySymbol: new Map([["USDC", now - 10]]), diagnostics: [] },
-    });
-    const vetoRes = await collectPrimaryProviderQuotes({ db, plan });
-    expect(vetoRes.quoteMaps.usdcAnchorVenueKey).toBeNull();
-    expect(fetchCurveOnchainPrices).not.toHaveBeenCalled();
-    expect(vetoRes.providerDiagnostics).toContainEqual(expect.objectContaining({ errorClass: "anchor_venue_disagreement" }));
-    expect(vetoRes.providerDiagnostics).toContainEqual(expect.objectContaining({ source: "curve-onchain", errorClass: "dependency-unavailable" }));
-    expect(outcomes.mock.calls.some(([, source]) => source === CIRCUIT_SOURCE.CURVE_ONCHAIN)).toBe(false);
+    vi.mocked(fetchKrakenPrices).mockResolvedValue({ kind: "ok", value: { prices: new Map([["USDC", 0.98]]), observedAtBySymbol: new Map([["USDC", now - 10]]), diagnostics: [] } });
+    const veto = await collectPrimaryProviderQuotes({ db, plan });
+    expect([veto.quoteMaps.usdcAnchorVenueKey, vi.mocked(fetchCurveOnchainPrices).mock.calls.length]).toEqual([null, 0]);
+    expect(veto.providerDiagnostics).toContainEqual(expect.objectContaining({ errorClass: "anchor_venue_disagreement" }));
+    expect(veto.providerDiagnostics).toContainEqual(expect.objectContaining({ source: "curve-onchain", errorClass: "dependency-unavailable" }));
+    expect(outcomes.mock.calls.some(([, s]) => s === CIRCUIT_SOURCE.CURVE_ONCHAIN)).toBe(false);
 
-    // Stale >300s Bitstamp USDC (400s old, valid for Bitstamp 600s but outside Curve 300s) -> skips Curve without charging breaker.
     outcomes.mockClear();
     mockBitstampUsdc(1.0, now - 400);
-    vi.mocked(fetchKrakenPrices).mockResolvedValue({ kind: "no-data", value: { prices: new Map(), observedAtBySymbol: new Map(), diagnostics: [] } });
-    const lagRes = await collectPrimaryProviderQuotes({ db, plan });
-    expect(fetchCurveOnchainPrices).not.toHaveBeenCalled();
-    expect(lagRes.providerDiagnostics).toContainEqual(expect.objectContaining({ source: "curve-onchain", errorClass: "dependency-unavailable" }));
-    expect(outcomes.mock.calls.some(([, source]) => source === CIRCUIT_SOURCE.CURVE_ONCHAIN)).toBe(false);
+    vi.mocked(fetchKrakenPrices).mockResolvedValue(empty);
+    const lag = await collectPrimaryProviderQuotes({ db, plan });
+    expect([vi.mocked(fetchCurveOnchainPrices).mock.calls.length, outcomes.mock.calls.some(([, s]) => s === CIRCUIT_SOURCE.CURVE_ONCHAIN)]).toEqual([0, false]);
+    expect(lag.providerDiagnostics).toContainEqual(expect.objectContaining({ source: "curve-onchain", errorClass: "dependency-unavailable" }));
   });
 
   it("admits a fresh crvUSD oracle EMA and rejects future-skewed (>30s) oracle timestamps", async () => {

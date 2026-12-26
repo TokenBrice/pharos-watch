@@ -31,11 +31,11 @@ const HOURLY_RUN_LOOKBACK_SEC = 3 * 3_600;
 const DEX_ELIGIBLE_MIN_TVL_USD = 50_000;
 const KNOWN_OUTAGE_MAX_DURATION_SEC = 31 * 86_400;
 
-export const PRICING_PROVIDER_YIELD_STATE_KEY = "canary:pricing-provider-yield:v1";
-export const PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v1";
-export const PRICING_SOURCE_DEPTH_STATE_KEY = "canary:pricing-source-depth:v1";
+const PRICING_PROVIDER_YIELD_STATE_KEY = "canary:pricing-provider-yield:v1";
+const PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v1";
+const PRICING_SOURCE_DEPTH_STATE_KEY = "canary:pricing-source-depth:v1";
 
-export const CORE_PRICING_YIELD_PROVIDERS = [
+const CORE_PRICING_YIELD_PROVIDERS = [
   "binance",
   "kraken",
   "coinbase",
@@ -44,16 +44,16 @@ export const CORE_PRICING_YIELD_PROVIDERS = [
   "dexscreener-exact",
 ] as const;
 
-export type CorePricingYieldProvider = (typeof CORE_PRICING_YIELD_PROVIDERS)[number];
+type CorePricingYieldProvider = (typeof CORE_PRICING_YIELD_PROVIDERS)[number];
 
-export const ACTIVE_EXECUTION_ADAPTERS = [
+const ACTIVE_EXECUTION_ADAPTERS = [
   "aerodrome-dex",
   "uniswap-v3-dex",
   "uniswap-v4-dex",
   "pancakeswap-dex",
 ] as const;
 
-export interface PricingProviderKnownOutageReview {
+interface PricingProviderKnownOutageReview {
   provider: CorePricingYieldProvider;
   owner: string;
   reason: string;
@@ -63,9 +63,9 @@ export interface PricingProviderKnownOutageReview {
 }
 
 /** Explicit owned, expiring exemptions for reviewed provider outages. */
-export const PRICING_PROVIDER_KNOWN_OUTAGES: readonly PricingProviderKnownOutageReview[] = [];
+const PRICING_PROVIDER_KNOWN_OUTAGES: readonly PricingProviderKnownOutageReview[] = [];
 
-export function resolvePricingProviderKnownOutages(
+function resolvePricingProviderKnownOutages(
   nowSec: number,
   reviews: readonly PricingProviderKnownOutageReview[] = PRICING_PROVIDER_KNOWN_OUTAGES,
 ): { activeByProvider: ReadonlyMap<CorePricingYieldProvider, PricingProviderKnownOutageReview>; expired: string[]; invalid: string[] } {
@@ -505,7 +505,7 @@ function parseProviderYieldMap(
  * when any enabled core provider resolves 0 across 2 published generations
  * (naming environment blocks explicitly) or drops below 50% of configured pairs.
  */
-export async function checkPricingProviderZeroYield(
+async function checkPricingProviderZeroYield(
   db: D1Database,
   observedAt: number,
   _context: CanaryCheckContext,
@@ -690,7 +690,7 @@ async function loadEligibleDexProtocolRowCount(
  * Zero-fetch canary for DEX promotion & execution-adapter yield across
  * consecutive hourly generations, naming the dominant exclusion reason.
  */
-export async function checkPricingDexPromotionYield(
+async function checkPricingDexPromotionYield(
   db: D1Database,
   observedAt: number,
   _context: CanaryCheckContext,
@@ -857,7 +857,7 @@ function sourceDepthRegime(atSec: number): DepthRegime {
  * weekday/weekend-aware pre-event watermark so permanent step-drops never fade
  * after one 15-minute cycle and Saturday Mento closures never false-alarm.
  */
-export async function checkPricingSourceDepthRegression(
+async function checkPricingSourceDepthRegression(
   db: D1Database,
   observedAt: number,
   _context: CanaryCheckContext,

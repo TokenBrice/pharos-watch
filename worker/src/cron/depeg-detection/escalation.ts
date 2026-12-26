@@ -244,7 +244,7 @@ export interface EscalationBlockedCensusSummary {
   eventIds: number[];
 }
 
-export function summarizeEscalationBlockedCensus(
+function summarizeEscalationBlockedCensus(
   entries: readonly EscalationBlockedEntry[],
 ): EscalationBlockedCensusSummary {
   const reasonCounts: Partial<Record<EscalationBlockedReason, number>> = {};

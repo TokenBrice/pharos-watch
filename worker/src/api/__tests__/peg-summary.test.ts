@@ -57,6 +57,7 @@ function makePegSummaryDb(
 ) {
   return mockD1([
     queryRows("pharos:depeg-event-projection:active-incidents"),
+    queryRows("pharos:peg-analytics:last-admitted-deviations"),
     cacheTable("stablecoins", { peggedAssets: assets, fxFallbackRates, fxReferenceObservations }, updatedAt, false),
     queryRows("depeg_events", depegRows), queryRows("dex_prices", dexRows), queryRows("supply_history"),
   ]);
@@ -216,7 +217,7 @@ describe("handlePegSummary", () => {
     ["absent evidence map", "legacy", 0, 200, undefined, undefined, 1],
     ["empty evidence map", "empty", 0, 200, null, "reference-clock-unavailable", 0],
     ["two-hour pair", "intraday", 7200, 0, 0, "live-reference", 1],
-    ["two hours plus one second", "intraday", 7201, 0, null, "quote-reference-unpaired", 0],
+    ["three hours plus one second", "intraday", 10801, 0, null, "quote-reference-unpaired", 0],
     ["Easter Monday with Thursday's fixing", "fixing", 60, 200, null, "quote-reference-unpaired", 0],
     ["clockless row in a clocked generation", "other-peg", 60, 0, null, "reference-clock-unavailable", 0],
   ] as const)("%s", async (_label, mode, quoteAge, raw, admitted, reason, count) => {

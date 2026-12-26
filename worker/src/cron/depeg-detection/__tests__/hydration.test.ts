@@ -336,7 +336,7 @@ describe("hydrateDepegDetection", () => {
 
     const byId = new Map((await hyd(db, [])).openRows.map((r) => [r.id, r]));
     expect(byId.get(2)).toMatchObject({ incident_started_at: old, carry_forward_escalation_anchor_bps: 420, carry_forward_peak_escalated_at: esc });
-    expect(byId.get(5)?.incident_started_at).toBeUndefined();
+    expect(byId.get(5)?.incident_started_at).toBe(old);
     expect(byId.get(5)).toMatchObject({ carry_forward_escalation_anchor_bps: 380, carry_forward_peak_escalated_at: esc - 3_600 });
     expect(byId.get(11)?.incident_started_at).toBe(old);
     expect(byId.get(11)?.carry_forward_escalation_anchor_bps).toBeUndefined();

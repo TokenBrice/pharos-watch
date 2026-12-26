@@ -7,7 +7,7 @@ import * as activeSafetyScoreSource from "../safety-score-active-source";
 import { loadCanaryStatus, normalizeWorkerCanaryMode, runAndPersistCanaryChecks, runCanaryChecks } from "../canary-checks";
 import { buildDewsStablecoinIdsDigest, writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import { checkTapeClassLiveness } from "../canary-checks-tape";
-import { PRICING_CANARY_CHECKS, PRICING_DEX_PROMOTION_STATE_KEY, PRICING_SOURCE_DEPTH_STATE_KEY, checkPricingProviderZeroYield } from "../canary-checks-pricing";
+import { PRICING_CANARY_CHECKS } from "../canary-checks-pricing";
 import { HISTORY_CANARY_CHECKS } from "../canary-checks-history";
 import { DEPEG_NO_PARITY_QUOTE_REVIEWS } from "../canary-checks-depeg";
 import { tapeProjectorCursorKey } from "../tape-event-store";
@@ -755,17 +755,15 @@ describe("pricing canaries", () => {
     const two = (o: Parameters<typeof stablecoinsRunRows>[0], a = NOW - 60, b = NOW - 960) => [a, b].flatMap((startedAt) => stablecoinsRunRows({ ...o, startedAt }));
     const twoBad = two({ pricingYield: badY });
     expect(await runPricingCheck("pricing-provider-zero-yield", twoBad)).toMatchObject({ status: "degraded", error: expect.stringMatching(/binance blocked.*kraken resolved 10\/30/) });
-    const rev = (provider: "binance" | "kraken") => ({ provider, owner: "ops", reason: "ok", sources: ["https://x.test"], reviewedAt: NOW - 3600, expiresAt: NOW + 3600 });
-    expect(await checkPricingProviderZeroYield(pricingDb(twoBad), NOW, {}, undefined, [rev("binance"), rev("kraken")])).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance", "kraken"] } });
     const badD = { ...YIELD_OK, dex: { promotedAggregate: 0, promotedByProtocol: { "aerodrome-dex": 0 }, priceChecksByProtocol: { "aerodrome-dex": 0, "uniswap-v3-dex": 2, "uniswap-v4-dex": 1, "pancakeswap-dex": 1 }, exclusionReasons: { outside_co_leg_budget: 12 } } };
     expect(findCheck(await runCanaryChecks(mockD1([
       { match: "canary-stablecoins-pricing-runs", matchBinds: [2], rows: two({ pricingYield: badD }, NOW - 60, NOW - 3700) },
       matchFirst("canary-dex-eligible-protocols", { eligible_rows: 15 }),
-      matchCacheLookup([cacheRow(PRICING_DEX_PROMOTION_STATE_KEY, { version: 1, total: { baseline: 32, active: false }, adapters: { "aerodrome-dex": { baseline: 3, active: false } } })]),
+      matchCacheLookup([cacheRow("canary:pricing-dex-promotion-yield:v1", { version: 1, total: { baseline: 32, active: false }, adapters: { "aerodrome-dex": { baseline: 3, active: false } } })]),
     ]), { observedAt: NOW, mode: "status" }), "pricing-dex-promotion-yield")).toMatchObject({ status: "degraded", error: expect.stringMatching(/aerodrome-dex resolved 0.*outside_co_leg_budget\(12\)/) });
     const wd = Date.UTC(2026, 10, 18, 12) / 1000, sat = Date.UTC(2026, 10, 21, 12) / 1000, drop = { ge3: 30, ge2: 95, exact1: 105, missing: 5, agreeingFamiliesGe2: 80 };
     const wm = { version: 1, regimes: { weekday: { ge2: { baseline: 120, active: false }, agreeingFamiliesGe2: { baseline: 100, active: false }, ge3: { baseline: 40, active: false } } } };
-    const depth = (at: number) => runCanaryChecks(mockD1([{ match: "canary-stablecoins-pricing-runs", matchBinds: [2], rows: two({ nonNavSourceDepth: drop }, at - 60, at - 960) }, matchCacheLookup([cacheRow(PRICING_SOURCE_DEPTH_STATE_KEY, wm)])]), { observedAt: at, mode: "status" });
+    const depth = (at: number) => runCanaryChecks(mockD1([{ match: "canary-stablecoins-pricing-runs", matchBinds: [2], rows: two({ nonNavSourceDepth: drop }, at - 60, at - 960) }, matchCacheLookup([cacheRow("canary:pricing-source-depth:v1", wm)])]), { observedAt: at, mode: "status" });
     expect(findCheck(await depth(wd), "pricing-source-depth-regression")).toMatchObject({ status: "degraded", metadata: { regime: "weekday" } });
     expect(findCheck(await depth(sat), "pricing-source-depth-regression")).toMatchObject({ status: "ok", metadata: { regime: "weekend" } });
   });

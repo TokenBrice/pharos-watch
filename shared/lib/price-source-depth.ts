@@ -10,7 +10,7 @@ export const SOURCE_DEPTH_TARGET = 3;
  * slightly leads the Worker clock at `checkedAt`, while still requiring
  * `checkedAt >= priceSyncedAt` so receipts from older syncs never attach.
  */
-export const PRICE_CHECK_MAX_FUTURE_OBSERVED_SKEW_SEC = 60;
+const PRICE_CHECK_MAX_FUTURE_OBSERVED_SKEW_SEC = 60;
 
 export type PriceSourceQuote = Pick<
   PegAssetBase,
@@ -76,12 +76,6 @@ export interface CompactNonNavSourceDepth {
   exact1: number;
   missing: number;
   agreeingFamiliesGe2: number;
-}
-
-export interface UnifiedSourceDepthSummary {
-  nonNav: SourceDepthCohortSummary;
-  nav: SourceDepthCohortSummary;
-  all: SourceDepthCohortSummary;
 }
 
 function deduplicateSourceNames(sources: readonly unknown[]): string[] {
@@ -160,7 +154,7 @@ export function hasLiveFamilyAgreement(
   return unresolved ? null : false;
 }
 
-export function createEmptySourceDepthDistribution(): PriceSourceDepthDistribution {
+function createEmptySourceDepthDistribution(): PriceSourceDepthDistribution {
   return {
     "0": 0,
     "1": 0,
@@ -171,7 +165,7 @@ export function createEmptySourceDepthDistribution(): PriceSourceDepthDistributi
   };
 }
 
-export function bucketSourceDepth(count: number): PriceSourceDepthBucket {
+function bucketSourceDepth(count: number): PriceSourceDepthBucket {
   if (count >= 5) return "5+";
   if (count <= 0) return "0";
   return String(count) as PriceSourceDepthBucket;
@@ -184,7 +178,7 @@ function isAssetPricedForDepth(asset: SourceDepthAssetInput): boolean {
   return typeof asset.price === "number" && Number.isFinite(asset.price) && asset.price > 0;
 }
 
-export function measureAssetSourceDepth(asset: SourceDepthAssetInput): {
+function measureAssetSourceDepth(asset: SourceDepthAssetInput): {
   votingCandidates: string[];
   observedWithChecks: string[];
   votingCount: number;
@@ -258,7 +252,7 @@ export function buildSourceDepthDistributionFromAssets(
   return distribution;
 }
 
-export function computeCohortSourceDepth(
+function computeCohortSourceDepth(
   assets: readonly SourceDepthAssetInput[],
   cohortIds: ReadonlySet<string>,
 ): SourceDepthCohortSummary {
@@ -341,26 +335,6 @@ export function computeNonNavSourceDepth(
     ? new Set([...options.activeIds].filter((id) => !navIds.has(id)))
     : options.activeIds;
   return computeCohortSourceDepth(assets, nonNavIds);
-}
-
-export function computeNavSourceDepth(
-  assets: readonly SourceDepthAssetInput[],
-  options: { activeIds: ReadonlySet<string>; navIds: ReadonlySet<string> },
-): SourceDepthCohortSummary {
-  const navActiveIds = new Set([...options.activeIds].filter((id) => options.navIds.has(id)));
-  return computeCohortSourceDepth(assets, navActiveIds);
-}
-
-export function computeUnifiedSourceDepth(
-  assets: readonly SourceDepthAssetInput[],
-  options: { activeIds: ReadonlySet<string>; navIds?: ReadonlySet<string> },
-): UnifiedSourceDepthSummary {
-  const navIds = options.navIds ?? new Set<string>();
-  return {
-    nonNav: computeNonNavSourceDepth(assets, { activeIds: options.activeIds, navIds }),
-    nav: computeNavSourceDepth(assets, { activeIds: options.activeIds, navIds }),
-    all: computeCohortSourceDepth(assets, options.activeIds),
-  };
 }
 
 export function toCompactNonNavSourceDepth(summary: SourceDepthCohortSummary): CompactNonNavSourceDepth {

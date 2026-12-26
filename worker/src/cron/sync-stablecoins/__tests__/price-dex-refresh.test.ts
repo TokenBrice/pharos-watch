@@ -9,7 +9,8 @@ import { makeV3Target } from "../../measured-execution/__tests__/measured-execut
 import { publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
 import type * as AbortModule from "../../../lib/abort";
-import { buildSourceDepthDistribution, createEmptySourceDepthDistribution } from "../../../lib/status/price-source-depth";
+import { buildSourceDepthDistributionFromAssets } from "@shared/lib/price-source-depth";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -485,10 +486,11 @@ describe("DEX refresh continuity", () => {
   });
 
   it("counts an upstream Jupiter quote in the one-source status bucket", () => {
-    expect(buildSourceDepthDistribution([makePeggedAsset({
+    expect(buildSourceDepthDistributionFromAssets([makePeggedAsset({
       id: "xo-exodus", price: 0.999, priceSource: "jupiter", priceObservedAt: now - 30,
       priceObservedAtMode: "upstream", consensusSources: ["jupiter"],
-    })])).toEqual({ ...createEmptySourceDepthDistribution(), "1": 1 });
+    })], { activeIds: WORKER_ACTIVE_IDS, includeAbsentActiveIds: false, includePriceChecks: false }))
+      .toEqual({ "0": 0, "1": 1, "2": 0, "3": 0, "4": 0, "5+": 0 });
   });
 
   it("paces consecutive batches within the lane budget", async () => {
