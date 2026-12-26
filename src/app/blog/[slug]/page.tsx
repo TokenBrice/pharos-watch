@@ -115,11 +115,19 @@ const mdxComponents = {
   },
 };
 
+function resolveBlogPostDateModified(slug: string, datePublished: string): string {
+  const publishedIso = `${datePublished}T00:00:00Z`;
+  const rawModified = (sitemapDates as Record<string, string>)[`/blog/${slug}/`];
+  if (!rawModified) return publishedIso;
+  const normalizedModified = rawModified.length === 10 ? `${rawModified}T00:00:00Z` : rawModified;
+  return Date.parse(normalizedModified) >= Date.parse(publishedIso) ? normalizedModified : publishedIso;
+}
+
 function renderBlogPost(post: (typeof BLOG_POST_BY_SLUG extends ReadonlyMap<string, infer T> ? T : never), slug: string) {
   const source = readBlogPostSource(post.slug);
   const readingMinutes = estimateReadingMinutes(source);
   const canonical = `${SITE_URL}/blog/${slug}/`;
-  const dateModified = (sitemapDates as Record<string, string>)[`/blog/${slug}/`] ?? post.datePublished;
+  const dateModified = resolveBlogPostDateModified(slug, post.datePublished);
   const socialImage = getPageSocialPreview(canonical).url;
 
   const headings: MarkdownTocHeading[] = [];
@@ -170,7 +178,7 @@ function renderBlogPost(post: (typeof BLOG_POST_BY_SLUG extends ReadonlyMap<stri
             headline: post.title,
             description: post.description,
             datePublished: `${post.datePublished}T00:00:00Z`,
-            dateModified: dateModified.length === 10 ? `${dateModified}T00:00:00Z` : dateModified,
+            dateModified,
             image: `${SITE_URL}${socialImage}`,
             mainEntityOfPage: canonical,
             author: "person",

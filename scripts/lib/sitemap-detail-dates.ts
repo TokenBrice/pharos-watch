@@ -61,6 +61,104 @@ export function collectFailureScenarioPublicationDates(
   return dates;
 }
 
+/** Commit separator used when scanning per-file stablecoin diffs for non-internal content edits. */
+export const STABLECOIN_DIFF_COMMIT_MARKER = "--PHAROS-DIFF-COMMIT--";
+
+const INTERNAL_COMPLIANCE_ONLY_KEY = /^"reviewedAt"\s*:/;
+const INTERNAL_COIN_ONLY_KEY =
+  /^"(?:fallbackRpcUrl|rpcUrl|rpcUrls|rpcFallbackUrl|fallbackUrl|timeoutMs|maxRetries|retryDelayMs|batchSize|pollIntervalMs|cacheTtlSec)"\s*:/;
+
+/**
+ * Returns true when a file's added/removed lines in a commit touch only
+ * internal-only metadata (compliance `reviewedAt` stamps or Worker RPC
+ * ingestion knobs like `fallbackRpcUrl`) or trailing-comma-only formatting.
+ */
+export function isInternalOnlyStablecoinDiff(
+  filePath: string,
+  addedLines: readonly string[],
+  removedLines: readonly string[],
+): boolean {
+  const normalize = (line: string) => line.trim().replace(/,\s*$/, "");
+  const removedCounts = new Map<string, number>();
+  for (const line of removedLines) {
+    const normalized = normalize(line);
+    if (!normalized) continue;
+    removedCounts.set(normalized, (removedCounts.get(normalized) ?? 0) + 1);
+  }
+  const netLines: string[] = [];
+  for (const line of addedLines) {
+    const normalized = normalize(line);
+    if (!normalized) continue;
+    const count = removedCounts.get(normalized) ?? 0;
+    if (count > 0) removedCounts.set(normalized, count - 1);
+    else netLines.push(normalized);
+  }
+  for (const [normalized, count] of removedCounts) {
+    for (let index = 0; index < count; index++) netLines.push(normalized);
+  }
+  if (netLines.length === 0) return true;
+  if (filePath.startsWith("shared/data/stablecoins/domains/compliance/")) {
+    return netLines.every((line) => INTERNAL_COMPLIANCE_ONLY_KEY.test(line));
+  }
+  if (filePath.startsWith("shared/data/stablecoins/coins/")) {
+    return netLines.every((line) => INTERNAL_COIN_ONLY_KEY.test(line));
+  }
+  return false;
+}
+
+export interface StablecoinDiffDateIndex {
+  /** Newest commit date per Git path that changed non-internal content. */
+  contentDates: Map<string, string>;
+  /** Git paths seen in the diff scan exclusively with internal-only diffs. */
+  skippedOnlyPaths: Set<string>;
+}
+
+/**
+ * Parse `git log -U0 --no-renames --format=--PHAROS-DIFF-COMMIT--%aI` output
+ * (newest first) into the newest substantive content-change date per coin or
+ * compliance file, ignoring internal-only commits.
+ */
+export function parseStablecoinContentDatesFromDiff(diffOutput: string): StablecoinDiffDateIndex {
+  const contentDates = new Map<string, string>();
+  const skippedOnlyPaths = new Set<string>();
+  let currentDate: string | null = null;
+  let currentFile: string | null = null;
+  let added: string[] = [];
+  let removed: string[] = [];
+
+  const flush = () => {
+    if (!currentDate || !currentFile) return;
+    if (!contentDates.has(currentFile)) {
+      if (isInternalOnlyStablecoinDiff(currentFile, added, removed)) {
+        skippedOnlyPaths.add(currentFile);
+      } else {
+        contentDates.set(currentFile, currentDate);
+        skippedOnlyPaths.delete(currentFile);
+      }
+    }
+    currentFile = null;
+    added = [];
+    removed = [];
+  };
+
+  for (const line of diffOutput.split(/\r?\n/)) {
+    if (line.startsWith(STABLECOIN_DIFF_COMMIT_MARKER)) {
+      flush();
+      currentDate = line.slice(STABLECOIN_DIFF_COMMIT_MARKER.length);
+    } else if (line.startsWith("diff --git ")) {
+      flush();
+      const match = /^diff --git a\/(.+) b\/(.+)$/.exec(line);
+      currentFile = match ? match[2]!.replaceAll("\\", "/") : null;
+    } else if (currentFile) {
+      if (line.startsWith("+") && !line.startsWith("+++ ")) added.push(line.slice(1));
+      else if (line.startsWith("-") && !line.startsWith("--- ")) removed.push(line.slice(1));
+    }
+  }
+  flush();
+
+  return { contentDates, skippedOnlyPaths };
+}
+
 /**
  * Per-coin detail-page dates. A coin profile is as fresh as the newest commit
  * to its base coin file or any of its domain sidecars (a reserves, compliance

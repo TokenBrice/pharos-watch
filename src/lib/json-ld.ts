@@ -20,6 +20,42 @@ export function safeJsonLd(data: Record<string, unknown> | Record<string, unknow
 const PHAROS_SITE_DESCRIPTION =
   "Pharos tracks stablecoins across supported chains with depeg alerts, liquidity scores, on-chain safety signals, dependency-risk scoring, and report-card-style risk summaries.";
 
+const SITE_CANONICAL_URL = `${SITE_URL}/`;
+
+export const PHAROS_RASTER_LOGO_FALLBACK_URL = `${SITE_URL}/pharos-mark.png`;
+
+function isSvgPathname(url: URL): boolean {
+  return url.pathname.toLowerCase().endsWith(".svg");
+}
+
+/**
+ * Google Search excludes `.svg` URLs from JSON-LD `image` and
+ * `primaryImageOfPage`. Keep raster URLs (`.png`, `.jpg`, `.webp`, ...) as-is
+ * and substitute a valid raster fallback whenever an input resolves to `.svg`.
+ */
+export function resolveJsonLdRasterImageUrl(
+  pathOrUrl: string | undefined,
+  fallbackUrl?: string,
+): string | undefined {
+  if (!pathOrUrl) return undefined;
+  let resolved: URL;
+  try {
+    resolved = new URL(pathOrUrl, SITE_URL);
+  } catch {
+    return undefined;
+  }
+  if (!isSvgPathname(resolved)) return resolved.toString();
+  if (fallbackUrl) {
+    try {
+      const resolvedFallback = new URL(fallbackUrl, SITE_URL);
+      if (!isSvgPathname(resolvedFallback)) return resolvedFallback.toString();
+    } catch {
+      // Fall through to the Pharos raster mark.
+    }
+  }
+  return PHAROS_RASTER_LOGO_FALLBACK_URL;
+}
+
 export const PHAROS_PERSON_TOKENBRICE_NODE = {
   "@type": "Person",
   "@id": `${SITE_URL}#person-tokenbrice`,
@@ -40,8 +76,15 @@ export const PHAROS_ORG_NODE = {
   "@id": `${SITE_URL}#organization`,
   name: SITE_NAME,
   alternateName: SITE_ALTERNATE_NAMES,
-  url: SITE_URL,
-  logo: `${SITE_URL}/pharos-mark.png`,
+  url: SITE_CANONICAL_URL,
+  logo: {
+    "@type": "ImageObject",
+    "@id": `${SITE_URL}#logo`,
+    url: `${SITE_URL}/pharos-mark.png`,
+    contentUrl: `${SITE_URL}/pharos-mark.png`,
+    width: 512,
+    height: 512,
+  },
   description: PHAROS_SITE_DESCRIPTION,
   foundingDate: "2026-01-29",
   sameAs: [
@@ -96,7 +139,7 @@ export const PHAROS_ORG_NODE = {
  * node (~5 KB) into every Dataset.
  */
 export function buildPharosOrganizationSummaryNode() {
-  return { "@type": "Organization", "@id": PHAROS_ORG_NODE["@id"], name: SITE_NAME, url: SITE_URL } as const;
+  return { "@type": "Organization", "@id": PHAROS_ORG_NODE["@id"], name: SITE_NAME, url: SITE_CANONICAL_URL } as const;
 }
 
 type JsonLdNode = Record<string, unknown>;
@@ -131,7 +174,7 @@ export function buildStablecoinItemListEntries<T extends StablecoinItemListEntry
 ): JsonLdNode[] {
   return coins.map((coin) => {
     const url = resolveUrl(coin);
-    const image = resolveImage?.(coin);
+    const image = resolveJsonLdRasterImageUrl(resolveImage?.(coin));
     const description = resolveDescription?.(coin);
     return {
       item: {
@@ -189,8 +232,8 @@ export function buildCollectionItemListJsonLd({
   url,
   name,
   description,
-  collectionId = `${url}#collection`,
-  itemListId = `${url}#itemlist`,
+  collectionId,
+  itemListId,
   itemListName = name,
   itemListDescription,
   itemListOrder,
@@ -201,17 +244,20 @@ export function buildCollectionItemListJsonLd({
   numberOfItems,
   entries,
 }: CollectionItemListJsonLdOptions): [JsonLdNode, JsonLdNode] {
+  const normalizedUrl = url === SITE_URL ? SITE_CANONICAL_URL : url;
+  const resolvedCollectionId = collectionId ?? `${normalizedUrl}#collection`;
+  const resolvedItemListId = itemListId ?? `${normalizedUrl}#itemlist`;
   return [
     {
       "@context": SCHEMA_CONTEXT,
       "@type": "CollectionPage",
-      "@id": collectionId,
+      "@id": resolvedCollectionId,
       name,
       ...(description ? { description } : {}),
-      url,
+      url: normalizedUrl,
       ...(inLanguage ? { inLanguage } : {}),
       isPartOf: { "@id": `${SITE_URL}#website` },
-      mainEntity: { "@id": itemListId },
+      mainEntity: { "@id": resolvedItemListId },
       ...(about ? { about } : {}),
       ...(datePublished ? { datePublished } : {}),
       ...(dateModified ? { dateModified } : {}),
@@ -219,7 +265,7 @@ export function buildCollectionItemListJsonLd({
     {
       "@context": SCHEMA_CONTEXT,
       "@type": "ItemList",
-      "@id": itemListId,
+      "@id": resolvedItemListId,
       name: itemListName,
       ...(itemListDescription ? { description: itemListDescription } : {}),
       ...(itemListOrder ? { itemListOrder } : {}),

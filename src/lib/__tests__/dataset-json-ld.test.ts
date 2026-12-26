@@ -4,6 +4,7 @@ import {
   buildTopStablecoinsDescription,
   buildPublicDatasetCitation,
   buildPublicDatasetMirrorJsonLd,
+  resolveDatasetTemporalCoverage,
   PHAROS_DATA_LICENSE_URL,
   PHAROS_PUBLIC_DATA_CATALOG_ID,
   PUBLIC_DATASET_JSON_LD_DESCRIPTORS,
@@ -165,12 +166,19 @@ describe("public dataset citations", () => {
     // no first-publication receipt exists, so datePublished stays omitted.
     expect(jsonLd.dateModified).toBe(PUBLIC_DATASET_CURRENT_DATE);
     expect(jsonLd).not.toHaveProperty("datePublished");
-    expect(jsonLd.additionalProperty).toContainEqual({
-      "@type": "PropertyValue",
-      name: "methodologyLabel",
-      value: meta.methodologyLabel,
-    });
+    expect(jsonLd).not.toHaveProperty("additionalProperty");
+    const coverageEnd = String(jsonLd.temporalCoverage ?? "").split("/").at(-1) ?? "";
+    if (coverageEnd) expect(coverageEnd <= jsonLd.dateModified).toBe(true);
     expect(buildPublicDatasetCitation(descriptor)).toContain(`as of ${meta.asOfISO}`);
+  });
+
+  it("clamps temporalCoverage end so it never exceeds dateModified", () => {
+    const depeg = findDataset("depeg-history")!;
+    const future: PublicDatasetDescriptor = {
+      ...depeg,
+      export: { ...depeg.export, _meta: { ...depeg.export._meta, asOfISO: "2026-11-12T10:00:00Z" } },
+    };
+    expect(resolveDatasetTemporalCoverage(future, "2026-11-07")?.endsWith("/2026-11-07")).toBe(true);
   });
 });
 
@@ -198,10 +206,13 @@ describe("buildArchetypeArticleJsonLd", () => {
       about: { "@type": "DefinedTerm", termCode: "cdp" },
     });
     const t = JSON.stringify(buildDefinedTermSetJsonLd());
+    const modifiedDates = new Set<string>();
     for (const a of MECHANISM_ARCHETYPE_VALUES) {
-      const n = buildArchetypeArticleJsonLd(a) as { image: string; about: { "@id": string } };
+      const n = buildArchetypeArticleJsonLd(a) as { image: string; about: { "@id": string }; dateModified: string };
       expect([t.includes(n.about["@id"]), n.image]).toEqual([true, expect.stringMatching(/og\/v2/)]);
+      modifiedDates.add(n.dateModified);
     }
+    expect(modifiedDates.size).toBeGreaterThan(1);
     expect(JSON.stringify(article)).not.toContain('"@type":"Organization"');
   });
 

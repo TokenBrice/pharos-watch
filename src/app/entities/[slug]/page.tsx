@@ -21,7 +21,7 @@ import { EntityHeaderCard } from "@/components/entities/entity-header-card";
 import { EntityIndirectExposuresSection } from "@/components/entities/entity-indirect-exposures-section";
 import { EntityOracleFeedsSection } from "@/components/entities/entity-oracle-feeds-section";
 import { safeJsonLd } from "@/lib/json-ld";
-import { buildPageMetadata } from "@/lib/page-metadata";
+import { buildPageMetadata, composeDescription } from "@/lib/page-metadata";
 import {
   ENTITY_KIND_LABELS,
   ENTITY_ROLE_LABELS,
@@ -130,12 +130,22 @@ function buildEntityDescription(
     activeCoinCount > 0
       ? `${activeCoinCount} active tracked ${activeCoinCount === 1 ? "stablecoin" : "stablecoins"}`
       : "tracked stablecoin registry records";
-  const borrowClause =
+  const borrowSentence =
     borrowCount > 0
-      ? ` Includes ${borrowCount} informational non-scoring borrow-market records.`
-      : "";
-  const full = `${legalName} (${perimeterLabel}): ring-fenced stablecoin custody, issuer, and infrastructure exposure across ${coinClause}.${borrowClause}`;
-  return full.length <= 160 ? full : full.slice(0, 157).trimEnd() + "...";
+      ? `Includes ${borrowCount} informational non-scoring borrow-market ${borrowCount === 1 ? "record" : "records"}.`
+      : null;
+  return composeDescription(
+    [
+      [
+        `${legalName} (${perimeterLabel}): ring-fenced stablecoin custody, issuer, and infrastructure exposure across ${coinClause}.`,
+        `${legalName} (${perimeterLabel}): stablecoin custody, issuer, and infrastructure exposure across ${coinClause}.`,
+        `${legalName}: ring-fenced stablecoin exposure across ${coinClause}.`,
+        `${legalName}: stablecoin exposure across ${coinClause}.`,
+      ],
+      borrowSentence,
+    ],
+    160,
+  );
 }
 
 function formatRoleList(roles: EntityHubData["entity"]["roles"]): string {

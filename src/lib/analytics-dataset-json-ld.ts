@@ -187,16 +187,24 @@ function datasetDate(dataset: PublicDatasetExport): string | undefined {
 /**
  * ISO 8601 coverage read from the export itself: its `asOfISO` observation
  * date, or for a history window the earliest row start through that date.
+ * Clamped to `maxEndDate` (`dateModified`) so coverage never claims an end
+ * date later than the published dataset edition.
  */
-function datasetTemporalCoverage(descriptor: PublicDatasetDescriptor): string | undefined {
-  const date = datasetDate(descriptor.export);
+export function resolveDatasetTemporalCoverage(
+  descriptor: PublicDatasetDescriptor,
+  maxEndDate: string = PUBLIC_DATASET_CURRENT_DATE,
+): string | undefined {
+  const rawDate = datasetDate(descriptor.export);
+  const date = rawDate && rawDate > maxEndDate ? maxEndDate : rawDate;
   if (!date || !descriptor.temporalStartField) return date;
   const field = descriptor.temporalStartField;
   const earliest = descriptor.export.rows
     .map((row) => row[field])
     .filter((value): value is string => typeof value === "string" && value.length >= 10)
     .sort()[0];
-  return earliest ? `${earliest.slice(0, 10)}/${date}` : date;
+  if (!earliest) return date;
+  const start = earliest.slice(0, 10);
+  return start <= date ? `${start}/${date}` : date;
 }
 
 function buildDatasetDistributions(descriptor: PublicDatasetDescriptor) {
@@ -232,12 +240,7 @@ export function buildPublicDatasetMirrorJsonLd(topic: PublicDatasetTopic) {
 
   const organization = buildPharosOrganizationSummaryNode();
   const rowFields = Object.keys(descriptor.export.rows[0] ?? {});
-  const temporalCoverage = datasetTemporalCoverage(descriptor);
-  const additionalProperty = [
-    { "@type": "PropertyValue", name: "endpoint", value: descriptor.export._meta.endpoint },
-    { "@type": "PropertyValue", name: "rowCount", value: descriptor.export._meta.rowCount },
-    { "@type": "PropertyValue", name: "methodologyLabel", value: descriptor.export._meta.methodologyLabel },
-  ].filter((property) => property.value !== undefined);
+  const temporalCoverage = resolveDatasetTemporalCoverage(descriptor, PUBLIC_DATASET_CURRENT_DATE);
 
   return {
     "@context": "https://schema.org",
@@ -261,7 +264,6 @@ export function buildPublicDatasetMirrorJsonLd(topic: PublicDatasetTopic) {
       name,
     })),
     distribution: buildDatasetDistributions(descriptor),
-    additionalProperty,
   };
 }
 

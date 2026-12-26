@@ -1,10 +1,8 @@
 import {
   CASE_STUDY_DETAIL_SHARED_SOURCES,
-  BLOG_DETAIL_SHARED_SOURCES,
   METHODOLOGY_CHANGELOG_SHARED_SOURCES,
   METHODOLOGY_CHANGELOG_ENTRY_SOURCES,
   SCORING_CHANGELOG_CONTENT_SOURCES,
-  CHAIN_PROFILE_SOURCES,
   COMPARISON_EVIDENCE_PILOT_SOURCES,
   COMPLIANCE_ROUTE_SOURCES,
   ENTITY_HUB_SOURCES,
@@ -27,13 +25,18 @@ import {
   collectFailureScenarioPublicationDates,
   collectStablecoinDetailDates,
   latestIso,
+  parseStablecoinContentDatesFromDiff,
   STABLECOIN_DETAIL_CONTENT_REVISED_AT,
+  STABLECOIN_DIFF_COMMIT_MARKER,
   type FailureScenarioRevision,
+  type StablecoinDiffDateIndex,
 } from "../lib/sitemap-detail-dates";
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
 import { BLOG_POSTS } from "../../src/data/blog";
 import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "../../src/lib/compare-pairs";
-import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "../../src/lib/presentation-pilots.mjs";
+import { CHAIN_CONTRACT_TABLE_PILOTS, COMPARISON_EVIDENCE_PILOT_SLUGS } from "../../src/lib/presentation-pilots.mjs";
+import { getMechanismExplainerPath } from "../../shared/lib/classification";
+import { MECHANISM_ARCHETYPE_VALUES } from "../../shared/types/stablecoin-taxonomy";
 import {
   ALL_PEG_SLUGS,
   countStablecoinsByChain,
@@ -67,6 +70,17 @@ const GIT_LOG_MARKER = "--PHAROS-SITEMAP-COMMIT--";
 // refactor of a date source), so it must not move a published date.
 const SKIP_UNCHANGED_COMMITS = ["--invert-grep", "--grep=^Sitemap-Date: unchanged$"];
 const FAILURE_SCENARIOS_PATH = "data/failure-scenarios.json";
+const ABOUT_CONTENT_PATH = "src/components/about/about-page-content.tsx";
+const CHAIN_PROFILE_SSR_SOURCES = [
+  "src/app/chains/[chain]/page.tsx",
+  "src/app/chains/static-chain-content.ts",
+] as const;
+const CHAIN_CONTRACT_TABLE_SOURCE = "src/app/chains/[chain]/chain-contract-table.tsx";
+const CHAIN_CONTRACT_TABLE_PILOT_IDS = new Set(CHAIN_CONTRACT_TABLE_PILOTS.map(({ chain }) => chain));
+const STABLECOIN_CONTENT_DIFF_PATHS = [
+  "shared/data/stablecoins/coins",
+  "shared/data/stablecoins/domains/compliance",
+] as const;
 
 interface GitDateIndex {
   fileDates: Map<string, string>;
@@ -161,7 +175,15 @@ function toGitPath(path: string): string {
 }
 
 function loadGitDateIndex(): GitDateIndex {
-  const output = git(["log", ...SKIP_UNCHANGED_COMMITS, `--format=${GIT_LOG_MARKER}%aI`, "--name-only", "--", ...GIT_DATE_SCAN_PATHS]);
+  const output = git([
+    "log",
+    ...SKIP_UNCHANGED_COMMITS,
+    `--format=${GIT_LOG_MARKER}%aI`,
+    "--name-only",
+    "--",
+    ...GIT_DATE_SCAN_PATHS,
+    ABOUT_CONTENT_PATH,
+  ]);
   const fileDates = new Map<string, string>();
   const changedPaths: GitDateIndex["changedPaths"] = [];
   let currentDate: string | null = null;
@@ -200,11 +222,16 @@ function findDirectoryLastModified(index: GitDateIndex, gitPath: string): string
   return index.changedPaths.find((entry) => entry.path === gitPath || entry.path.startsWith(prefix))?.date ?? null;
 }
 
-function getLastModified(pagePath: string): string {
+function getOptionalLastModified(pagePath: string): string | null {
   const index = getGitDateIndex();
   const gitPath = toGitPath(pagePath);
-  const date = index.fileDates.get(gitPath) ?? findDirectoryLastModified(index, gitPath);
+  return index.fileDates.get(gitPath) ?? findDirectoryLastModified(index, gitPath);
+}
+
+function getLastModified(pagePath: string): string {
+  const date = getOptionalLastModified(pagePath);
   if (date) return date;
+  const gitPath = toGitPath(pagePath);
   // Never fall back to filesystem mtime: it is checkout time, so a fresh clone
   // would advance every affected route without an editorial change.
   throw new Error(
@@ -237,16 +264,58 @@ function walkPages(dir: string, prefix: string, dates: Record<string, string>): 
   }
 }
 
+function loadStablecoinContentDiffDates(partial: boolean): StablecoinDiffDateIndex {
+  if (partial) {
+    const raw = git([
+      "log",
+      ...SKIP_UNCHANGED_COMMITS,
+      `--since=${STABLECOIN_DETAIL_CONTENT_REVISED_AT}`,
+      "--raw",
+      "--no-renames",
+      "--no-abbrev",
+      "--format=",
+      "--",
+      ...STABLECOIN_CONTENT_DIFF_PATHS,
+    ]);
+    const ids = raw
+      .split("\n")
+      .filter((line) => line.startsWith(":"))
+      .flatMap((line) => line.split(" ").slice(2, 4));
+    fetchMissingBlobs(new Set(ids.filter((id) => !/^0+$/.test(id))));
+  }
+  const diffOutput = git([
+    "log",
+    ...SKIP_UNCHANGED_COMMITS,
+    `--since=${STABLECOIN_DETAIL_CONTENT_REVISED_AT}`,
+    "-U0",
+    "--no-renames",
+    `--format=${STABLECOIN_DIFF_COMMIT_MARKER}%aI`,
+    "--",
+    ...STABLECOIN_CONTENT_DIFF_PATHS,
+  ]);
+  return parseStablecoinContentDatesFromDiff(diffOutput);
+}
+
 function addStablecoinDetailDates(
   dates: Record<string, string>,
   entries: ReturnType<typeof loadPerCoinStablecoinEntries>,
   scenarioDates: Readonly<Record<string, string>>,
+  diffDates: StablecoinDiffDateIndex,
 ): void {
+  const modifiedAt = (absolutePath: string): string => {
+    const gitPath = toGitPath(absolutePath);
+    const filtered = diffDates.contentDates.get(gitPath);
+    if (filtered) return filtered;
+    if (diffDates.skippedOnlyPaths.has(gitPath)) {
+      return STABLECOIN_DETAIL_CONTENT_REVISED_AT;
+    }
+    return getLastModified(absolutePath);
+  };
   Object.assign(
     dates,
     collectStablecoinDetailDates(
       entries,
-      getLastModified,
+      modifiedAt,
       STABLECOIN_DETAIL_CONTENT_REVISED_AT,
       REPO_ROOT,
       scenarioDates,
@@ -308,11 +377,33 @@ function addCaseStudyDates(dates: Record<string, string>): void {
 }
 
 function addBlogDates(dates: Record<string, string>): void {
-  const sharedLastModified = latestIso(...BLOG_DETAIL_SHARED_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
-
+  const postDates: string[] = [];
   for (const post of BLOG_POSTS) {
     const contentPath = join(BLOG_POSTS_DIR, `${post.slug}.md`);
-    dates[`/blog/${post.slug}/`] = latestIso(getLastModified(contentPath), sharedLastModified);
+    // Each post's dateModified follows its own Markdown file and metadata
+    // publication date, never template edits to `src/app/blog/[slug]/page.tsx`.
+    const publishedIso = `${post.datePublished}T00:00:00.000Z`;
+    const postDate = latestIso(getLastModified(contentPath), publishedIso);
+    dates[`/blog/${post.slug}/`] = postDate;
+    postDates.push(postDate);
+  }
+  if (dates["/blog/"]) {
+    dates["/blog/"] = latestIso(
+      dates["/blog/"],
+      getLastModified(join(REPO_ROOT, "src/data/blog/index.ts")),
+      ...postDates,
+    );
+  }
+}
+
+function addMechanismExplainerDates(dates: Record<string, string>): void {
+  dates["/learn/mechanisms/"] = latestIso(
+    getLastModified(join(APP_DIR, "learn/mechanisms")),
+    getLastModified(join(REPO_ROOT, "src/lib/mechanism-explainers")),
+  );
+  for (const archetype of MECHANISM_ARCHETYPE_VALUES) {
+    const contentPath = join(REPO_ROOT, `src/lib/mechanism-explainers/${archetype}.ts`);
+    dates[getMechanismExplainerPath(archetype)] = getLastModified(contentPath);
   }
 }
 
@@ -327,11 +418,17 @@ function addMethodologyChangelogDates(dates: Record<string, string>): void {
 }
 
 function addChainProfileDates(dates: Record<string, string>, activeCoins: readonly StablecoinMeta[]): void {
-  const sharedLastModified = latestIso(...CHAIN_PROFILE_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
+  // Track only SSR chain-profile content sources; client-only UI filter changes
+  // (`client.tsx` and interactive charts/tables) must not bulk-stamp every chain route.
+  const baseLastModified = latestIso(...CHAIN_PROFILE_SSR_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
+  const contractTableLastModified = getOptionalLastModified(join(REPO_ROOT, CHAIN_CONTRACT_TABLE_SOURCE));
   const countsByChain = countStablecoinsByChain(activeCoins);
   for (const chainId of getActiveChainIds()) {
     if ((countsByChain.get(chainId) ?? 0) >= MIN_INDEXABLE_CHAIN_STABLECOINS) {
-      dates[`/chains/${chainId}/`] = sharedLastModified;
+      dates[`/chains/${chainId}/`] =
+        contractTableLastModified && CHAIN_CONTRACT_TABLE_PILOT_IDS.has(chainId)
+          ? latestIso(baseLastModified, contractTableLastModified)
+          : baseLastModified;
     }
   }
 }
@@ -477,12 +574,26 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   const partial = git(["config", "--default=false", "--type=bool", "--get", "remote.origin.promisor"]).trim() === "true";
   if (partial) prefetchHistoryBlobs();
   const scenarioDates = collectFailureScenarioPublicationDates(loadFailureScenarioRevisions());
+  const stablecoinDiffDates = loadStablecoinContentDiffDates(partial);
 
   const dates: Record<string, string> = {};
   walkPages(APP_DIR, "/", dates);
   // walkPages only descends into directories; the root page owns "/".
   dates["/"] = getLastModified(join(APP_DIR, "page.tsx"));
-  addStablecoinDetailDates(dates, entries, scenarioDates);
+  // `/about/` delegates its body copy to AboutPageContent; track both the wrapper and content module.
+  const aboutContentDate = getOptionalLastModified(join(REPO_ROOT, ABOUT_CONTENT_PATH));
+  if (dates["/about/"] && aboutContentDate) {
+    dates["/about/"] = latestIso(dates["/about/"], aboutContentDate);
+  }
+  // `/upcoming/` renders the pre-launch registry; track pre-launch coin files alongside page.tsx.
+  const preLaunchEntries = entries.filter((entry) => isPreLaunchStablecoinMeta(entry.coin));
+  if (dates["/upcoming/"] && preLaunchEntries.length > 0) {
+    dates["/upcoming/"] = latestIso(
+      dates["/upcoming/"],
+      ...preLaunchEntries.map((entry) => getLastModified(join(REPO_ROOT, entry.file))),
+    );
+  }
+  addStablecoinDetailDates(dates, entries, scenarioDates, stablecoinDiffDates);
   addCaseStudyDates(dates);
   addBlogDates(dates);
   addMethodologyChangelogDates(dates);
@@ -492,14 +603,7 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   addTaxonomyDates(dates, activeCoins);
   addComparisonDates(dates, entries);
   addComplianceDates(dates);
-
-  // The mechanism explainer hub date must move when any archetype content
-  // module under the cluster changes — per-archetype Article JSON-LD sources
-  // its dateModified from this entry — not only when the hub page.tsx does.
-  dates["/learn/mechanisms/"] = latestIso(
-    getLastModified(join(APP_DIR, "learn/mechanisms")),
-    getLastModified(join(REPO_ROOT, "src/lib/mechanism-explainers")),
-  );
+  addMechanismExplainerDates(dates);
   // Failure-scenario withdrawals or edits in `data/failure-scenarios.json` must
   // also move `/learn/scenarios/` even when no newer `reviewedAt` remains, and
   // so must a lifecycle edit that drops or restores a listed coin.

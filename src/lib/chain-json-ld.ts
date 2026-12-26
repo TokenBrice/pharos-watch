@@ -46,17 +46,13 @@ export function buildChainDirectoryJsonLd(
       return {
         item: {
           "@type": "WebPage",
-          "@id": `${url}#webpage`,
           name: `${entry.name} Stablecoin Analytics`,
           url,
-          description: entry.deploymentCount > 0
-            ? `${entry.deploymentCount} active stablecoin deployment${entry.deploymentCount === 1 ? "" : "s"} mapped on ${entry.name}.`
-            : `Stablecoin analytics on ${entry.name}.`,
-          about: {
-            "@type": "Thing",
-            name: entry.name,
-            additionalType: entry.type,
-          },
+          ...(entry.deploymentCount > 0
+            ? {
+                description: `${entry.deploymentCount} active stablecoin deployment${entry.deploymentCount === 1 ? "" : "s"}`,
+              }
+            : {}),
         },
       };
     }),
@@ -88,7 +84,6 @@ export function buildChainProfileJsonLd({
       "@type": "Thing",
       "@id": `${pageUrl}#chain`,
       name: meta.name,
-      additionalType: meta.type,
       ...(meta.evmChainId != null
         ? { identifier: { "@type": "PropertyValue", propertyID: "evmChainId", value: meta.evmChainId } }
         : {}),

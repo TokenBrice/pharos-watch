@@ -53,6 +53,7 @@ describe("getChainDirectoryEntries", () => {
     const serializedDirectory = JSON.stringify(buildChainDirectoryJsonLd(entries));
     expect(serializedDirectory).not.toContain("tracked stablecoin deployment");
     expect(serializedDirectory).not.toContain('"description":"0 active stablecoin deployment');
+    expect(serializedDirectory).not.toContain('"additionalType"');
 
     const ethereum = entries.find((entry) => entry.id === "ethereum")!;
     expect(JSON.stringify(buildChainDirectoryJsonLd([ethereum]))).toContain(
@@ -63,6 +64,7 @@ describe("getChainDirectoryEntries", () => {
     const serializedProfile = JSON.stringify(
       buildChainProfileJsonLd({ chainId: empty!.id, meta, deployments: [] }),
     );
+    expect(serializedProfile).not.toContain('"additionalType"');
     expect(serializedProfile).not.toMatch(/0 active deployment/);
     expect(serializedProfile).toContain(`Stablecoin supply, composition, and Chain Health on ${meta.name}.`);
   });

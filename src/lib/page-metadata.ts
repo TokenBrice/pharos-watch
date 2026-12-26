@@ -317,12 +317,12 @@ function hasCollidingSymbol(coin: StablecoinMeta): boolean {
   return (symbolRecordCounts.get(coin.symbol.trim().toLowerCase()) ?? 0) >= 2;
 }
 
-/** Control arm: the pre-2026-10-25 active chain, with `brand` standing in for a redundant name. */
+/** Control arm: honors curated `brand` before name-stripping on unique tickers; shared tickers keep their name disambiguator first. */
 function buildActiveControlTitle(coin: StablecoinMeta): string {
   const symbol = coin.symbol;
-  const qualifier = stripSymbolFromQualifier(coin.name, coin.symbol)
-    ?? (hasCollidingSymbol(coin) ? getCollidingTitleQualifiers(coin)[0] : null)
-    ?? coin.brand;
+  const qualifier = hasCollidingSymbol(coin)
+    ? getCollidingTitleQualifiers(coin)[0]
+    : getActiveTitleQualifier(coin);
   if (!qualifier) {
     return buildStablecoinTitle([
       `${symbol} Stablecoin Safety Score & Risk Profile`,
@@ -391,7 +391,10 @@ function buildSavingsVariantTitle(coin: StablecoinMeta): string | null {
   const yieldPhrase = /\bstaked\b/i.test(coin.name) ? `Staked ${parent.symbol} Yield` : `${parent.symbol} Savings Yield`;
   const nameQualifier = stripSymbolFromQualifier(coin.name, coin.symbol);
   const issuer = nameQualifier && stripSymbolFromQualifier(nameQualifier, parent.symbol);
-  const qualifier = coin.brand ?? normalizeWhitespace(issuer?.replace(/\b(?:staked|savings|wrapped)\b/gi, "") ?? "");
+  const qualifier = coin.brand
+    ?? (normalizeWhitespace(issuer?.replace(/\b(?:staked|savings|wrapped)\b/gi, "") ?? "") || null)
+    ?? parent.brand
+    ?? null;
   // A shared ticker keeps the cohort title's name disambiguator.
   if (!qualifier && hasCollidingSymbol(coin)) return null;
   return buildStablecoinTitle([
@@ -410,14 +413,18 @@ function buildStablecoinStatusTitle(coin: StablecoinMeta): string {
   }
 
   if (coin.status === "pre-launch") {
-    const brand = getTitleBrand(coin);
+    const brand = coin.brand ?? stripSymbolFromQualifier(coin.name, coin.symbol) ?? getTitleBrand(coin);
     const launched = isLaunchedAwaitingData(coin);
     const intent = launched ? "Status & Tracking" : coin.launchPhase === "beta" ? "Beta Access & Status" : "Launch Date & Status";
+    const shortIntent = launched ? "Status" : coin.launchPhase === "beta" ? "Beta Status" : "Launch Status";
     // A shared ticker keeps a shorter disambiguator before dropping it.
     const shortQualifier = hasCollidingSymbol(coin) ? getCollidingTitleQualifiers(coin).find((q) => q !== brand) : null;
     return buildStablecoinTitle([
       brand ? `${coin.symbol} Stablecoin (${brand}): ${intent}` : null,
+      brand ? `${coin.symbol} (${brand}): ${intent}` : null,
       shortQualifier ? `${coin.symbol} (${shortQualifier}): ${intent}` : null,
+      brand ? `${coin.symbol} (${brand}): ${shortIntent}` : null,
+      hasCollidingSymbol(coin) && brand ? `${coin.symbol} (${brand})` : null,
       `${coin.symbol} Stablecoin: ${intent}`,
       launched ? `${coin.symbol} Status & Tracking` : `${coin.symbol} Launch Status`,
     ]);
@@ -436,6 +443,8 @@ function buildStablecoinStatusTitle(coin: StablecoinMeta): string {
       qualifier && pegCode ? `${coin.symbol} (${qualifier}): ${pegCode} Token Profile & Status` : null,
       peg ? `${coin.symbol}: ${peg} Token Profile & Status` : null,
       qualifier ? `${coin.symbol} (${qualifier}): Token Profile & Status` : null,
+      hasCollidingSymbol(coin) && qualifier ? `${coin.symbol} (${qualifier}) Profile` : null,
+      hasCollidingSymbol(coin) && qualifier ? `${coin.symbol} (${qualifier})` : null,
       `${coin.symbol}: Token Profile & Status`,
     ]);
   }
@@ -714,6 +723,9 @@ export function getPageSocialPreview(canonical: string): PageSocialPreview {
 const INDEXABLE_ROBOTS: Metadata["robots"] = {
   index: true,
   follow: true,
+  "max-snippet": -1,
+  "max-image-preview": "large",
+  "max-video-preview": -1,
   googleBot: {
     index: true,
     follow: true,
@@ -721,7 +733,7 @@ const INDEXABLE_ROBOTS: Metadata["robots"] = {
     "max-image-preview": "large",
     "max-video-preview": -1,
   },
-}
+};
 
 export function buildPageMetadata({
   title,
@@ -831,8 +843,13 @@ const MECHANISM_ARCHETYPE_PUBLISHED_AT: Record<MechanismArchetype, string> = {
   "shared-reserve": "2026-10-02T00:00:00Z",
   "protocol-position": "2026-10-02T00:00:00Z",
 };
-const MECHANISM_EXPLAINER_DATE_MODIFIED =
-  (sitemapDates as Record<string, string>)["/learn/mechanisms/"] ?? MECHANISM_EXPLAINER_DATE_PUBLISHED;
+function getMechanismExplainerDateModified(archetype: MechanismArchetype): string {
+  const path = getMechanismExplainerPath(archetype);
+  const published = MECHANISM_ARCHETYPE_PUBLISHED_AT[archetype];
+  const dates = sitemapDates as Record<string, string>;
+  const candidate = dates[path] ?? dates["/learn/mechanisms/"] ?? published;
+  return Date.parse(candidate) >= Date.parse(published) ? candidate : published;
+}
 
 /**
  * Build an `Article` JSON-LD document for a per-archetype explainer page.
@@ -851,7 +868,7 @@ export function buildArchetypeArticleJsonLd(archetype: MechanismArchetype): Reco
     image: `${SITE_ORIGIN}${getPageSocialPreview(path).url}`,
     inLanguage: "en",
     datePublished: MECHANISM_ARCHETYPE_PUBLISHED_AT[archetype],
-    dateModified: MECHANISM_EXPLAINER_DATE_MODIFIED,
+    dateModified: getMechanismExplainerDateModified(archetype),
     extra: {
       isPartOf: `${SITE_ORIGIN}/learn/mechanisms/`,
       about: {

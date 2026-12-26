@@ -757,16 +757,21 @@ export function buildEntityDirectoryJsonLd(entries: readonly EntityDirectoryEntr
 }
 
 export function buildEntityHubJsonLd(data: EntityHubData): Record<string, unknown> {
+  const pageUrl = `${SITE_ORIGIN}${buildEntityUrl(data.entity.id)}`;
   const entityType = data.entity.kind === "protocol-network" ? "SoftwareApplication" : "Organization";
   return {
     "@context": "https://schema.org",
-    "@type": "ProfilePage",
+    "@type": "WebPage",
+    "@id": `${pageUrl}#webpage`,
     name: `${data.entity.displayName} Stablecoin Exposure`,
-    url: `${SITE_ORIGIN}${buildEntityUrl(data.entity.id)}`,
-    mainEntity: {
+    url: pageUrl,
+    isPartOf: { "@id": `${SITE_ORIGIN}#website` },
+    ...(data.reviewedAt ? { dateModified: data.reviewedAt } : {}),
+    about: {
       "@type": entityType,
+      "@id": `${pageUrl}#entity`,
       name: data.entity.legalName,
-      alternateName: data.entity.displayName !== data.entity.legalName ? data.entity.displayName : undefined,
+      ...(data.entity.displayName !== data.entity.legalName ? { alternateName: data.entity.displayName } : {}),
       ...(data.entity.website ? { url: data.entity.website } : {}),
       ...(data.entity.lei ? { leiCode: data.entity.lei } : {}),
     },

@@ -2,6 +2,25 @@ import { escapeCsvField } from "@shared/lib/csv";
 
 export type DatasetVariant = "csv" | "json" | "ndjson";
 
+const EDITION_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Resolve the permanent dated archive URL (`/<editionDate>.<ext>`) for dated
+ * snapshot artifacts so historical editions never point back to moving
+ * `/latest.<ext>` aliases. Falls back to `latest.<ext>` only when undated.
+ */
+export function buildPublicDatasetSourceUrl(
+  origin: string,
+  topic: string,
+  variant: DatasetVariant,
+  editionDate?: string,
+): string {
+  const filename = editionDate && EDITION_DATE_PATTERN.test(editionDate)
+    ? `${editionDate}.${variant}`
+    : `latest.${variant}`;
+  return `${origin}/datasets/${topic}/${filename}`;
+}
+
 /** Object values stay structured in JSON/NDJSON and are serialized as one JSON field in CSV; booleans stay native in JSON and render as `true`/`false` in CSV. */
 type DatasetValue = string | number | boolean | null | Readonly<Record<string, unknown>>;
 

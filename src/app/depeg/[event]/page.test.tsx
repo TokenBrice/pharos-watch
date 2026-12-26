@@ -280,5 +280,15 @@ describe("depeg event editorial rendering", () => {
     expect(text).toContain(pin.label);
     expect(pin.href).toMatch(/^https:\/\//);
     expect(html).toContain(pin.href!);
+
+    const article = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .map((match) => JSON.parse(match[1]))
+      .find((entry) => entry["@type"] === "NewsArticle");
+    expect(article).toMatchObject({
+      "@id": "https://pharos.watch/depeg/usdc-2023-03-11/#article",
+      mainEntityOfPage: "https://pharos.watch/depeg/usdc-2023-03-11/",
+      datePublished: "2026-05-16T00:00:00.000Z",
+      dateModified: "2026-05-16T00:00:00.000Z",
+    });
   });
 });

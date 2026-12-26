@@ -5,7 +5,9 @@ import { loadPerCoinStablecoinEntries } from "../lib/stablecoin-catalog-sources"
 import {
   collectFailureScenarioPublicationDates,
   collectStablecoinDetailDates,
+  parseStablecoinContentDatesFromDiff,
   STABLECOIN_DETAIL_CONTENT_REVISED_AT,
+  STABLECOIN_DIFF_COMMIT_MARKER,
 } from "../lib/sitemap-detail-dates";
 import { GIT_DATE_SCAN_PATHS, SITEMAP_COMMIT_DERIVED_SOURCE_PATHS } from "../lib/sitemap-source-paths.mts";
 import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "../../src/lib/presentation-pilots.mjs";
@@ -17,6 +19,7 @@ import { ALL_STABLECOIN_TAXONOMY_PAGES } from "../../src/lib/stablecoin-taxonomy
 
 const generator = vi.hoisted(() => ({
   gitLog: "",
+  diffLog: "",
   gitLogArgs: [] as string[],
   fetches: [] as string[],
   scenarioLog: "",
@@ -50,6 +53,7 @@ vi.mock("node:child_process", async (importOriginal) => {
       }
       if (args[0] === "log" && args.includes("--format=%H %aI")) return generator.scenarioLog;
       if (args[0] === "log" && args.some((arg) => arg.startsWith("-G"))) return generator.lifecycleDate;
+      if (args[0] === "log" && args.includes("-U0")) return generator.diffLog;
       if (args[0] === "log") {
         generator.gitLogArgs = [...args];
         return generator.gitLog;
@@ -151,6 +155,30 @@ describe("stablecoin detail sitemap dates", () => {
     expect(STABLECOIN_DETAIL_CONTENT_REVISED_AT).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/);
     expect(Number.isFinite(Date.parse(STABLECOIN_DETAIL_CONTENT_REVISED_AT))).toBe(true);
   });
+
+  it("ignores internal-only fallbackRpcUrl and compliance reviewedAt diffs while tracking content edits", () => {
+    const diff = [
+      `${STABLECOIN_DIFF_COMMIT_MARKER}2026-12-25T16:28:54+01:00`,
+      "diff --git a/shared/data/stablecoins/domains/compliance/usdc-circle.json b/shared/data/stablecoins/domains/compliance/usdc-circle.json",
+      "--- a/shared/data/stablecoins/domains/compliance/usdc-circle.json",
+      "+++ b/shared/data/stablecoins/domains/compliance/usdc-circle.json",
+      "-    ]",
+      "+    ],",
+      '+    "reviewedAt": "2026-12-25"',
+      "diff --git a/shared/data/stablecoins/coins/usdp-parallel.json b/shared/data/stablecoins/coins/usdp-parallel.json",
+      "--- a/shared/data/stablecoins/coins/usdp-parallel.json",
+      "+++ b/shared/data/stablecoins/coins/usdp-parallel.json",
+      '+    "fallbackRpcUrl": "https://rpc.example.invalid"',
+      `${STABLECOIN_DIFF_COMMIT_MARKER}2026-12-10T10:00:00+00:00`,
+      "diff --git a/shared/data/stablecoins/domains/compliance/usdc-circle.json b/shared/data/stablecoins/domains/compliance/usdc-circle.json",
+      '-    "status": "unknown",',
+      '+    "status": "authorized",',
+    ].join("\n");
+    const parsed = parseStablecoinContentDatesFromDiff(diff);
+    expect(parsed.contentDates.get("shared/data/stablecoins/domains/compliance/usdc-circle.json")).toBe("2026-12-10T10:00:00+00:00");
+    expect(parsed.contentDates.has("shared/data/stablecoins/coins/usdp-parallel.json")).toBe(false);
+    expect(parsed.skippedOnlyPaths.has("shared/data/stablecoins/coins/usdp-parallel.json")).toBe(true);
+  });
 });
 
 const GIT_MARKER = "--PHAROS-SITEMAP-COMMIT--";
@@ -160,7 +188,6 @@ const SCHEMA_PATH = "shared/types/editorial-content.ts";
 const STUDY_PATH = "src/lib/case-studies/usdc-svb-2023.json";
 const BLOG_INDEX_PATH = "src/data/blog/index.ts";
 const BLOG_RENDERER_PATH = "src/app/blog/[slug]/page.tsx";
-const BLOG_POST_PATHS = BLOG_POSTS.map((post) => `src/data/blog/posts/${post.slug}.md`);
 const CHAIN_CONTENT_PATH = "src/app/chains/static-chain-content.ts";
 const PEG_TAXONOMY_PATH = "src/lib/peg-taxonomy.ts";
 const TAXONOMY_PAGE_PATH = "src/app/stablecoins/taxonomy-page.tsx";
@@ -309,9 +336,16 @@ describe("generated sitemap dates are independent of checkout time", () => {
     }
   });
 
-  it("dates each post from its own markdown and the shared renderer only", () => {
-    expect(moved([BLOG_POST_PATHS[0]])).toEqual([`/blog/${BLOG_POSTS[0].slug}/`]);
-    expect(moved([BLOG_RENDERER_PATH])).toEqual(BLOG_POSTS.map((post) => `/blog/${post.slug}/`).sort());
+  it("dates each post from its own markdown and metadata, not template edits, and derives hub dates from content", () => {
+    const olderPost = BLOG_POSTS.find((post) => post.datePublished < "2026-09-30")!;
+    expect(moved([`src/data/blog/posts/${olderPost.slug}.md`])).toEqual([`/blog/${olderPost.slug}/`]);
+    expect(moved([BLOG_RENDERER_PATH])).toEqual([]);
+    expect(moved(["src/app/chains/[chain]/client.tsx"])).toEqual([]);
+    expect(moved(["src/lib/mechanism-explainers/cdp.ts"])).toEqual(["/learn/mechanisms/", "/learn/mechanisms/cdp/"]);
+    const aboutEdited = runGenerator(gitLogFor([...files, "src/components/about/about-page-content.tsx"], ["src/components/about/about-page-content.tsx"]));
+    expect(aboutEdited["/about/"]).toBe(LATER_COMMIT);
+    const preLaunchEntry = entries.find((entry) => entry.coin.status === "pre-launch")!;
+    expect(moved([preLaunchEntry.file])).toContain("/upcoming/");
   });
 
   it("ignores test-only edits and moves comparisons only for the sources they display", () => {
@@ -350,7 +384,7 @@ describe("generated sitemap dates are independent of checkout time", () => {
       expect(changedRoutes(baseline, edited)).toEqual(["/learn/scenarios/", `/learn/scenarios/${coin.id}/`, `/stablecoin/${coin.id}/`]);
       expect(edited[`/stablecoin/${coin.id}/`]).toBe(scenarioCommit);
       expect(edited["/learn/scenarios/"]).toBe(LATER_COMMIT);
-      expect(generator.fetches).toEqual(["c\na\nb\n", "d\ne\n"]);
+      expect(generator.fetches).toEqual(["c\na\nb\n", "d\ne\n", "d\ne\n"]);
       delete generator.scenarioFiles[older];
       expect(() => runGenerator(gitLogFor(files))).toThrow(/Incomplete scenario history/);
     } finally {

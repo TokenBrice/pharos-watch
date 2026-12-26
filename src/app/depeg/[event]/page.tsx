@@ -62,6 +62,12 @@ export function generateStaticParams() {
 }
 
 const CURATED_MATCH_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+/** First-publish floor for `/depeg/[event]/` dossiers (route launch 2026-05-16 UTC). */
+const DEPEG_EVENT_ROUTE_LAUNCH_AT_SECONDS = Math.floor(Date.UTC(2026, 4, 16) / 1000);
+
+function resolveDepegArticlePublishedAtSeconds(startedAt: number): number {
+  return Math.max(startedAt, DEPEG_EVENT_ROUTE_LAUNCH_AT_SECONDS);
+}
 
 interface CuratedMatch {
   label: string;
@@ -109,7 +115,7 @@ export async function generateMetadata(
     description,
     canonical: `/depeg/${event.slug}/`,
     ogType: "article",
-    publishedTime: formatIsoTimestamp(event.startedAt),
+    publishedTime: formatIsoTimestamp(resolveDepegArticlePublishedAtSeconds(event.startedAt)),
     ...(hasUnverifiedDepegPeak(event) ? { socialPreview: { ...getPageSocialPreview("/depeg/"), title, description } } : {}),
     robots: NOINDEX_DEPEG_EVENT_SLUGS.has(event.slug) ? { index: false, follow: true } : undefined,
   });
@@ -356,7 +362,6 @@ export default async function DepegEventPage(
   const coin = TRACKED_META_BY_ID.get(event.stablecoinId);
   const curated = findCuratedAnnotation(event);
   const isCollision = COLLIDING_DEPEG_EVENT_SLUGS.has(event.slug);
-  const { qualified } = getDepegEventOnset(event);
   const baseHeroTitle = buildDepegEventTitle(event, isCollision);
   const { closure, label: closureLabel } = getDepegEventClosurePresentation(event);
   const closedCurated = curated && closure !== "open";
@@ -386,18 +391,22 @@ export default async function DepegEventPage(
   const newer = sameCoinIdx > 0 ? sameCoin[sameCoinIdx - 1] : null;
   const older = sameCoinIdx >= 0 && sameCoinIdx < sameCoin.length - 1 ? sameCoin[sameCoinIdx + 1] : null;
 
-  const modifiedAtSeconds = isCollision
-    ? Math.max(event.endedAt ?? event.startedAt, DEPEG_COLLISION_CONTENT_REVISED_AT_SECONDS)
-    : (event.endedAt ?? event.startedAt);
+  const publishedAtSeconds = resolveDepegArticlePublishedAtSeconds(event.startedAt);
+  const modifiedAtSeconds = Math.max(
+    publishedAtSeconds,
+    event.endedAt ?? event.startedAt,
+    isCollision ? DEPEG_COLLISION_CONTENT_REVISED_AT_SECONDS : 0,
+  );
 
   const newsArticleJsonLd = buildArticleJsonLd({
     type: "NewsArticle",
-    id: canonicalUrl,
+    id: `${canonicalUrl}#article`,
     headline: heroTitle,
     description: heroDescription,
-    // The record's publication date is its detector start, whether or not the onset is qualified.
-    datePublished: formatIsoTimestamp(event.startedAt),
-    ...(event.endedAt != null || !qualified ? { dateModified: formatIsoTimestamp(modifiedAtSeconds) } : {}),
+    // Separate article publication date from historical incident onset dates:
+    // clamp events predating the route launch to 2026-05-16T00:00:00Z.
+    datePublished: formatIsoTimestamp(publishedAtSeconds),
+    dateModified: formatIsoTimestamp(modifiedAtSeconds),
     image: [`${SITE_URL}${getPageSocialPreview(hasUnverifiedDepegPeak(event) ? "/depeg/" : canonicalUrl).url}`],
     mainEntityOfPage: canonicalUrl,
     identifier: [buildPharosUrnJsonLdIdentifier("depeg-event", event.slug)],
