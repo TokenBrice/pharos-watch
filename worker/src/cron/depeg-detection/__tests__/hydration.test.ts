@@ -131,11 +131,10 @@ describe("hydrateDepegDetection", () => {
     }
   });
 
-  it("returns open events, derived FX fallback and native quotes while persisting the upstream observation clock", async () => {
+  it("returns open events and derived FX fallback without dead CoinGecko conversion fetches or indicative cache writes", async () => {
     const { db, sqlite } = fixtures.open();
     seedEvents(sqlite);
     seedDexEvidence(sqlite, 0.97, [{ protocol: "curve", price: 0.97, tvl: 3e6 }]);
-    quoteResponse();
     const h = await hyd(db, [asset], { peggedREAL: 0.19 });
     expect(h).toMatchObject({ now: NOW, syncStart: NOW, openRowsLimitReached: false });
     expect(h.openRows).toMatchObject([{ id: 1, stablecoin_id: BRZ, ended_at: null }]);
@@ -143,12 +142,9 @@ describe("hydrateDepegDetection", () => {
     expect(h.pegRateSources.peggedREAL).toBe("fx");
     expect(h.dexPriceRows.get("usdt-tether")).toMatchObject({ dex_price_usd: 0.97, source_pool_count: 1, updated_at: NOW - 60 });
     expect(h.dexPriceSources.get("usdt-tether")).toMatchObject([{ protocol: "curve", price: 0.97, tvl: 3e6 }]);
-    const derivation = { kind: "conversion", lineage: { fxSource: OXR } };
-    expect(h.nativePegQuotes.get(BRZ)).toMatchObject({ price: 0.98, updatedAt: NOW - 60, pegCurrency: "BRL", derivation });
+    expect(h.nativePegQuotes.size).toBe(0);
     expect(cacheVal(sqlite, "depeg-native-quote:1")).toBeUndefined();
-    const cached = qGet(sqlite, "SELECT value, updated_at FROM cache WHERE key = 'depeg-native-indicative:v1:1'");
-    expect(cached?.updated_at).toBe(NOW - 60);
-    expect(JSON.parse(String(cached?.value))).toEqual({ value: 0.98, observedAt: NOW - 60, source: "coingecko", derivation });
+    expect(cacheVal(sqlite, "depeg-native-indicative:v1:1")).toBeUndefined();
   });
 
   it.each(["matching", "other-provider", "missing", "provider-keyed"] as const)("uses a persisted OXR generation with %s repricing evidence", async (evidence) => {
@@ -266,7 +262,7 @@ describe("hydrateDepegDetection", () => {
     const sat = await hyd(db, [asset]);
     expect(sat.openRowsLimitReached).toBe(true);
     expect(sat.openRows).toHaveLength(count);
-    expect(sat.nativePegQuotes.get(BRZ)?.price).toBe(0.98);
+    expect(sat.nativePegQuotes.size).toBe(0);
     expect(qGet(sqlite, "SELECT updated_at FROM cache WHERE key = 'depeg-native-quote:1'")).toEqual({ updated_at: NOW - 120 });
     expect(countOf(sqlite, "cache WHERE key LIKE 'depeg-native-quote:%'")).toEqual({ count: 1 });
   });
@@ -297,7 +293,7 @@ describe("hydrateDepegDetection", () => {
     const nearCap = await hyd(db3, [asset]);
     expect(nearCap.openRowsLimitReached).toBe(false);
     expect(nearCap.openRows).toHaveLength(MAX_OPEN - 1);
-    expect(countOf(s3, "cache WHERE key LIKE 'depeg-native-indicative:v1:%'")).toEqual({ count: MAX_OPEN - 1 });
+    expect(countOf(s3, "cache WHERE key LIKE 'depeg-native-indicative:v1:%'")).toEqual({ count: 0 });
 
     const { db: db4, sqlite: s4 } = fixtures.open();
     seedEvents(s4);

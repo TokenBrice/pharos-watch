@@ -293,7 +293,7 @@ describe("syncStablecoins", () => {
     expect(fetchWithRetryMock).not.toHaveBeenCalled();
   });
 
-  it("keeps a sane list price when a primary source reports a severe downside", async () => {
+  it("clears a disagreeing undated list price when a primary source reports a severe downside", async () => {
     const data = makeDlResponse(60);
     Object.assign(data.peggedAssets[0], { id: "usdt-tether", name: "Tether", symbol: "USDT", price: 0.9998, priceSource: "defillama", priceConfidence: "single-source", circulating: { peggedUSD: 100_000_000 } });
     vi.mocked(fetchPrimaryPrices).mockResolvedValueOnce({ results: new Map([["usdt-tether", { price: 0.15, source: "coingecko", confidence: "single-source", dlPrice: 0.9998, cgPrice: 0.15, candidateSources: ["coingecko"], agreeSources: ["coingecko"] }]]), stats: { attempted: 1, high: 0, singleSource: 1, cgOnly: 1, low: 0 } });
@@ -304,7 +304,7 @@ describe("syncStablecoins", () => {
     expect(JSON.parse(result.metadata!).rejectedSevereQuotes).toEqual([{ stablecoinId: "usdt-tether", price: 0.15,
       referencePrice: 1, deviationBps: 8500, volume24hUsd: null, observedAt: null, reason: "severe_downside_requires_corroboration" }]);
     const asset = publishedAssets(writes).find((candidate) => candidate.id === "usdt-tether");
-    expect(asset).toMatchObject({ price: 0.9998, priceSource: "defillama", priceConfidence: "single-source", consensusSources: ["defillama"], agreeSources: ["defillama"] });
+    expect(asset).toMatchObject({ price: null, priceSource: "missing", priceConfidence: null, consensusSources: [], agreeSources: [] });
   });
 
   it("preserves a trusted previous price across a weak temporal jump", async () => {

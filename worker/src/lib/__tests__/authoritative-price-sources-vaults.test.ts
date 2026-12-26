@@ -143,21 +143,26 @@ describe("authoritative-price-sources", () => {
       expect(calls).toHaveLength(7);
     });
 
-    it.each([1_010_000n, 0n])("leaves prices, cached rates and the circuit to the direct reads (batch %s)", async (output) => {
+    it.each([1_010_000n, 0n])("uses Multicall3 batch as primary and propagates zero-rate tombstones (batch %s)", async (output) => {
       const { db, sqlite: handle } = createLatestSchemaSqlite();
       using sqlite = handle;
       reply(swap(2, word(output)));
       fetchEvmCallHexAtBlockMock.mockResolvedValue(ONE_SHARE_USDC_HEX);
       const stats = createAuthoritativeLivePriceOverrideStats();
       const overrides = await fetchLiveOverrides(gtusdcPair(currentTimeSec()), { db, stats });
-      expect(overrides.get("gtusdc-gauntlet")?.price).toBeCloseTo(1.01 * 0.9999, 8);
-      expect(stats.vaultNavBatchShadow).toMatchObject(output ? { matched: 1 } : { mismatched: 1, successfulZero: 1 });
-      expect(sqlite.prepare("SELECT stablecoin_id, rate FROM authoritative_vault_rates").all()).toEqual([{ stablecoin_id: "gtusdc-gauntlet", rate: 1.01 }]);
-      expect(sqlite.prepare("SELECT key FROM cache WHERE value LIKE '%\"consecutiveFailures\":1%'").all()).toEqual([]);
-      // Untrusted parents never reach a vault read, and the shadow stage does not price them either.
+      if (output > 0n) {
+        expect(overrides.get("gtusdc-gauntlet")?.price).toBeCloseTo(1.01 * 0.9999, 8);
+        expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
+        expect(sqlite.prepare("SELECT stablecoin_id, rate FROM authoritative_vault_rates").all()).toEqual([{ stablecoin_id: "gtusdc-gauntlet", rate: 1.01 }]);
+      } else {
+        expect(overrides.get("gtusdc-gauntlet")).toBeUndefined();
+        expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
+        expect(stats.rejectedVaultRateIds).toEqual(["gtusdc-gauntlet"]);
+        expect(sqlite.prepare("SELECT stablecoin_id, rate FROM authoritative_vault_rates").all()).toEqual([{ stablecoin_id: "gtusdc-gauntlet", rate: 0 }]);
+      }
+      // Untrusted parents never reach a vault read, and batch prefetch does not price them either.
       const untrusted = createAuthoritativeLivePriceOverrideStats();
       expect((await fetchLiveOverrides([gtusdc(), asset("usdc-circle")], { db, stats: untrusted })).size).toBe(0);
-      expect(untrusted.vaultNavBatchShadow).toMatchObject({ unpaired: 1, matched: 0 });
     });
   });
 

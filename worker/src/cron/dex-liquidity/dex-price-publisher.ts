@@ -556,7 +556,7 @@ async function stageAndCommitDexPrices({
         });
     // The clock covers every published input (price, count, TVL), not the display-source filter.
     const aggregateObservedAt = oldestPriceObservation(publishedObservations);
-    const protocolSources = aggregateProtocolSources(sanePriceObs);
+    const protocolSources = aggregateProtocolSources(sanePriceObs, { nowSec: admittedAtSec });
     const lineage = getDexGroupLineage(medianInputObs);
     const countedLineage = publishedObservations === medianInputObs ? lineage : getDexGroupLineage(publishedObservations);
     const meta = WORKER_TRACKED_META_BY_ID.get(id);

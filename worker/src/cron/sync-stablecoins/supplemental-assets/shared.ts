@@ -140,7 +140,7 @@ export function resolveLowVolumeCoinGeckoPrice(
   const freshness = validatePricingSourceFreshness({
     source: "coingecko-low-volume",
     observedAt,
-    observedAtMode: observedAt != null ? "upstream" : "local_fetch",
+    observedAtMode: observedAt != null ? "upstream" : "unknown",
     requireObservedAt: true,
   });
   if (!freshness.accepted) return null;
@@ -312,9 +312,11 @@ export function buildSupplementalAsset(input: {
     price: priceResolution?.price ?? null,
     priceSource: priceResolution?.source ?? input.priceSource,
     priceConfidence: input.priceConfidence ?? (priceResolution ? "single-source" : null),
-    priceUpdatedAt: priceResolution ? (priceResolution.observedAt ?? nowSec) : (input.priceUpdatedAt ?? null),
-    priceObservedAt: priceResolution ? (priceResolution.observedAt ?? nowSec) : (input.priceObservedAt ?? null),
-    priceObservedAtMode: priceResolution ? (priceResolution.observedAtMode ?? "local_fetch") : (input.priceObservedAtMode ?? null),
+    priceUpdatedAt: priceResolution ? (priceResolution.observedAt ?? null) : (input.priceUpdatedAt ?? null),
+    priceObservedAt: priceResolution ? (priceResolution.observedAt ?? null) : (input.priceObservedAt ?? null),
+    priceObservedAtMode: priceResolution
+      ? (priceResolution.observedAt != null ? (priceResolution.observedAtMode ?? "unknown") : "unknown")
+      : (input.priceObservedAtMode ?? null),
     priceSyncedAt: priceResolution ? nowSec : (input.priceSyncedAt ?? null),
     supplySource: input.supplySource,
     supplyObservedAt: input.supplyObservedAt ?? null,

@@ -306,7 +306,12 @@ export async function runPostEnrichmentPricePipeline(
       }
       return false;
     };
+    const rejectedVaultRateIds = new Set<string>(input.authoritativeOverrideStats?.rejectedVaultRateIds ?? []);
+    for (const attempt of input.authoritativeOverrideStats?.assetAttempts ?? []) {
+      if (attempt.rejectionClass === "vault-rate-rejected") rejectedVaultRateIds.add(attempt.assetId);
+    }
     const replayableQuote = (assetId: string): PriceCacheEntry | undefined => {
+      if (rejectedVaultRateIds.has(assetId)) return undefined;
       const cached = input.priceCache.get(assetId);
       const replayNow = Math.floor(Date.now() / 1000);
       if (!cached) return undefined;
@@ -527,12 +532,13 @@ export async function runSharedPriceCompletion(
   }
   const authoritativeOverrideCount = applyProtocolPriceOverrides({
     assets: input.assets,
-    overrides: authoritativeOverrides,
+    overrides: postFallbackLocalOverrides,
     previousTrustedPrices: input.previousTrustedPrices,
     validationContexts: input.validationContexts,
     validationReferences: input.validationReferences,
     syncStartSec: input.syncStartSec,
     authoritativeOverrideStats,
+    preserveExistingNominalReferences: true,
   });
 
   const priceResult = await runPostEnrichmentPricePipeline({

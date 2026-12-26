@@ -259,7 +259,7 @@ describe("enrichMissingPrices", () => {
       expect(target.priceObservedAt).toBe(observedAt);
       expect(target.price).toBe(1.0002);
       expect(fetchSpy.mock.calls.length).toBe(
-        ["cooldown", "rate-limited", "circuit-open"].includes(scenario) ? 0 : scenario === "failed" ? 1 : 2,
+        ["cooldown", "rate-limited", "circuit-open"].includes(scenario) ? 0 : 2,
       );
       const cacheRow = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("cmc_verified_targeted_quotes:v2");
       expect(JSON.parse(String(cacheRow?.value))[0].observedAt).toBe(observedAt);
@@ -679,7 +679,7 @@ describe("enrichMissingPrices", () => {
     expect(fetchSpy.getHistory()).toHaveLength(2);
   });
 
-  it("does not let truncated category rows bypass targeted CMC quote validation", async () => {
+  it("keeps curated slug matches usable even when the category response is truncated", async () => {
     const assets: PeggedAsset[] = [makePeggedAsset({
       id: "mnee-mnee",
       name: "MNEE USD",
@@ -694,38 +694,21 @@ describe("enrichMissingPrices", () => {
     })];
     const fetchSpy = mockFetch([
       categoryRoute([cmcCoin("mnee", "MNEE", 1.18)], 301),
-      {
-        match: QUOTES_PATH,
-        body: { data: [{
-          id: 32878,
-          slug: "mnee",
-          symbol: "MNEE",
-          is_active: 0,
-          quote: [{ symbol: "USD", ...cmcUsdQuote(1.18), volume_24h: 143_000 }],
-        }] },
-      },
     ]);
 
     const result = await runCmc(assets);
 
-    expectUnpriced(result, assets[0]);
+    expect(result.resolved).toBe(1);
+    expect(assets[0].price).toBe(1.18);
     expect(fetchSpy.getHistory().map((entry) => entry.url)).toEqual([
       expect.stringContaining("/v1/cryptocurrency/category"),
-      expect.stringContaining("/v3/cryptocurrency/quotes/latest?slug=mnee&convert=USD"),
     ]);
     expect(result.diagnostics).toEqual(expect.arrayContaining([
       expect.objectContaining({
         endpoint: "pro-api.coinmarketcap.com/v1/cryptocurrency/category",
         success: true,
         errorClass: "truncated-response",
-        resolvedCount: 0,
-      }),
-      expect.objectContaining({
-        endpoint: "pro-api.coinmarketcap.com/v3/cryptocurrency/quotes/latest",
-        success: true,
-        matchedCount: 0,
-        resolvedCount: 0,
-        rejectionReasonCounts: { "unsupported-quote": 1 },
+        resolvedCount: 1,
       }),
     ]));
   });
@@ -1028,7 +1011,7 @@ describe("enrichMissingPrices", () => {
       errorClass: "truncated-response",
       resolvedCount: 0,
     });
-    expect(result.diagnostics?.[0]?.errorMessage).toContain("category rows were ignored");
+    expect(result.diagnostics?.[0]?.errorMessage).toContain("symbol-only matches were ignored");
     const write = circuitWrite(db, CIRCUIT_SOURCE.CMC_PRICES);
     expect(JSON.parse(String(write?.binds[1]))).toMatchObject({
       state: "closed",

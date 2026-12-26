@@ -103,7 +103,7 @@ async function fetchMoveusdOrcaPrice(context: LivePriceContext, signal?: AbortSi
 }
 
 export const moveusdOrcaProvider: PriceSourceProvider = {
-  source: SOURCE, liveMissingOnly: true, livePriority: 1, liveTimeoutMs: 6_000,
+  source: SOURCE, liveMissingOnly: true, liveCircuitSource: "moveusd-orca", livePriority: 1, liveTimeoutMs: 6_000,
   liveParentByAssetId: { "moveusd-cfx": USDC_CIRCLE_ID },
   matches: (id) => id === "moveusd-cfx",
   async fetchLivePrice(asset, context, signal) {

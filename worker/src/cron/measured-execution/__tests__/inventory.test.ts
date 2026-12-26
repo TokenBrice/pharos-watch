@@ -284,6 +284,15 @@ describe("measured execution target inventory", () => {
       tokenIn: { address: BASE_USDC, referencePriceUsd: 0.99 },
       tokenOut: { address: BASE_USDBC, referencePriceUsd: 1.01 },
     });
+
+    // Direct Sugar pools omit per-token priceUsd; target builder must not require them.
+    const sugarPool = directPool("aerodrome-slipstream", [
+      { address: BASE_USDC, symbol: "USDC", decimals: 6 },
+      { address: BASE_USDBC, symbol: "USDbC", decimals: 6 },
+    ]);
+    sugarPool.chain = "base";
+    sugarPool.tickSpacing = 50;
+    expect(slipstreamTargets(sugarPool, 0.99, 1.01).size).toBe(2);
   });
 
   it("uses Sugar spot for Slipstream target coherence instead of token reference ratios", () => {

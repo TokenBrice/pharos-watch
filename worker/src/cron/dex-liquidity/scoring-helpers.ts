@@ -21,6 +21,7 @@ export { isCurveNavSpotQuoteEvidenceShape };
 import { LiquidityPoolSourceFamilySchema, type DexVolumeAvailabilityRecord } from "@shared/types/dex-liquidity";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
+import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { pricesAgreeWithinBps } from "../../lib/price-divergence";
 import { clamp } from "@shared/lib/math";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
@@ -687,6 +688,7 @@ export function collapseDuplicateObservations(
 
 export function aggregateProtocolSources(
   observations: DexPriceObs[],
+  options?: { nowSec?: number; protocolFreshnessSec?: number },
 ): Array<{ protocol: string; chain: string; price: number; tvl: number; observedAt?: number; aggregateObservedAt?: number; sourceFamily?: string; pricePoolKeys?: string[]; upstreamKeys?: string[] }> {
   const byProtocolFamily = new Map<string, DexPriceObs[]>();
   for (const observation of observations) {
@@ -699,16 +701,32 @@ export function aggregateProtocolSources(
     byProtocolFamily.set(key, existing);
   }
 
+  const nowSec = options?.nowSec;
+  const maxProtocolAgeSec = options?.protocolFreshnessSec ?? DEX_PROTOCOL_SOURCE_FRESHNESS_SEC;
+
   const aggregated = Array.from(byProtocolFamily.values()).flatMap((protocolObs) => {
     const protocol = protocolObs[0]?.protocol ?? "unknown";
     const sourceFamily = normalizeSourceFamily(protocolObs[0]?.sourceFamily);
-    const totalTvl = protocolObs.reduce((sum, observation) => sum + observation.tvl, 0);
-    const price = evidenceWeightedMedian(protocolObs);
+    // Build voting protocol lanes strictly from <= 35m contributors so a single 40m pool
+    // inside the 75m aggregate window cannot poison an otherwise fresh protocol lane.
+    const freshObs = nowSec == null
+      ? protocolObs
+      : protocolObs.filter(
+          (obs) =>
+            typeof obs.observedAt === "number" &&
+            Number.isSafeInteger(obs.observedAt) &&
+            obs.observedAt > 0 &&
+            obs.observedAt <= nowSec &&
+            nowSec - obs.observedAt <= maxProtocolAgeSec,
+        );
+    const activeObs = freshObs.length > 0 ? freshObs : protocolObs;
+    const totalTvl = activeObs.reduce((sum, observation) => sum + observation.tvl, 0);
+    const price = evidenceWeightedMedian(activeObs);
     if (price == null) return [];
-    const observedAt = oldestPriceObservation(protocolObs);
-    const lineage = getDexGroupLineage(protocolObs);
+    const observedAt = oldestPriceObservation(activeObs);
+    const lineage = getDexGroupLineage(activeObs);
 
-    const chains = [...new Set(protocolObs.map((observation) => observation.chain))];
+    const chains = [...new Set(activeObs.map((observation) => observation.chain))];
     return [{
       protocol,
       chain: chains.length === 1 ? chains[0] : "multi",

@@ -1,10 +1,14 @@
+import { z } from "zod";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { canonicalExitRouteChain, canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import { DEX_MEASURED_FRESHNESS_MAX_SEC, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { throwIfAborted } from "../../lib/abort";
+import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
+import { getCache, setCacheIfNewer } from "../../lib/db-cache";
+import type { DexApiPool } from "../../lib/dex-api-types";
+import { logWorkerEventArgs } from "../../lib/structured-log";
 import { buildMeasuredPoolDirectionKey, buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3DirectMeasuredExecutionTargets } from "../measured-execution/inventory";
 import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible, isTickSpacingQuoterV2Profile, type DexMeasuredExecutionDeployment } from "../measured-execution/registry";
 import { createDexMeasuredExecutionRpcBudget } from "../measured-execution/profiles";
@@ -54,6 +58,86 @@ function selectQuoterV2EnrichmentCandidates(
 
 function positionKey(groupKey: string): string {
   return `quoter-v2-enrichment:${groupKey}`;
+}
+
+const SLIPSTREAM_DESCRIPTOR_CACHE_MAX_AGE_SEC = 7 * 24 * 60 * 60;
+const SLIPSTREAM_DESCRIPTOR_CACHE_MAX_ENTRIES = 500;
+
+const SlipstreamTokenDescriptorSchema = z.object({
+  address: z.string().regex(/^0x[a-f0-9]{40}$/),
+  symbol: z.string().min(1),
+  decimals: z.number().int().min(0).max(255),
+});
+
+const SlipstreamPoolDescriptorSchema = z.object({
+  poolAddress: z.string().regex(/^0x[a-f0-9]{40}$/),
+  tickSpacing: z.number().int().min(1).max(8_388_607),
+  tokens: z.tuple([SlipstreamTokenDescriptorSchema, SlipstreamTokenDescriptorSchema]),
+  spotToken1PerToken0: z.number().finite().positive(),
+  verifiedAt: z.number().int().positive(),
+});
+
+const SlipstreamDescriptorCacheSchema = z.object({
+  version: z.literal(1),
+  descriptors: z.array(SlipstreamPoolDescriptorSchema),
+});
+
+type SlipstreamPoolDescriptor = z.infer<typeof SlipstreamPoolDescriptorSchema>;
+
+function slipstreamDescriptorCacheKey(groupKey: string): string {
+  return `dex:slipstream-pool-descriptors:v1:${groupKey}`;
+}
+
+async function loadSlipstreamDescriptors(
+  db: D1Database | undefined,
+  groupKey: string,
+  nowSec: number,
+  signal?: AbortSignal,
+): Promise<Map<`0x${string}`, SlipstreamPoolDescriptor>> {
+  const result = new Map<`0x${string}`, SlipstreamPoolDescriptor>();
+  if (!db) return result;
+  try {
+    const cached = await getCache(db, slipstreamDescriptorCacheKey(groupKey), signal);
+    if (!cached) return result;
+    const parsed = SlipstreamDescriptorCacheSchema.safeParse(JSON.parse(cached.value));
+    if (!parsed.success) return result;
+    for (const descriptor of parsed.data.descriptors) {
+      if (descriptor.verifiedAt > nowSec || nowSec - descriptor.verifiedAt > SLIPSTREAM_DESCRIPTOR_CACHE_MAX_AGE_SEC) {
+        continue;
+      }
+      result.set(descriptor.poolAddress as `0x${string}`, descriptor);
+    }
+  } catch (error) {
+    rethrowIfAborted(error, signal);
+    logWorkerEventArgs("lib", "warn", `[quoter-v2-enrichment] failed to read Slipstream descriptor cache for ${groupKey}:`, error);
+  }
+  return result;
+}
+
+async function saveSlipstreamDescriptors(
+  db: D1Database | undefined,
+  groupKey: string,
+  descriptors: ReadonlyMap<`0x${string}`, SlipstreamPoolDescriptor>,
+  capturedAt: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  if (!db) return;
+  const trimmed = [...descriptors.values()]
+    .filter((entry) => entry.verifiedAt <= capturedAt && capturedAt - entry.verifiedAt <= SLIPSTREAM_DESCRIPTOR_CACHE_MAX_AGE_SEC)
+    .sort((left, right) => right.verifiedAt - left.verifiedAt || left.poolAddress.localeCompare(right.poolAddress))
+    .slice(0, SLIPSTREAM_DESCRIPTOR_CACHE_MAX_ENTRIES);
+  try {
+    await setCacheIfNewer(
+      db,
+      slipstreamDescriptorCacheKey(groupKey),
+      JSON.stringify({ version: 1, descriptors: trimmed }),
+      capturedAt,
+      signal,
+    );
+  } catch (error) {
+    rethrowIfAborted(error, signal);
+    logWorkerEventArgs("lib", "warn", `[quoter-v2-enrichment] failed to save Slipstream descriptor cache for ${groupKey}:`, error);
+  }
 }
 
 function isExcludedNonClQuoterCandidate(protocol: string, pool: PoolEntry): boolean {
@@ -142,6 +226,14 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       await readDexSourcePaginationState(input.db, positionKey(key)),
     ] as const),
   );
+  const slipstreamDescriptorsByGroup = new Map<string, Map<`0x${string}`, SlipstreamPoolDescriptor>>(
+    await mapWithConcurrency(
+      [...groups].filter(([, group]) => isTickSpacingQuoterV2Profile(group.adapterProfileId)),
+      4,
+      async ([key]) => [key, await loadSlipstreamDescriptors(input.db, key, input.capturedAt, input.signal)] as const,
+    ),
+  );
+  const dirtySlipstreamGroups = new Set<string>();
   const selectedByGroup = selectQuoterV2EnrichmentCandidates(groups, positions);
   const nowMs = Date.now();
   const deadline = nowMs + (input.deadline?.childCeilingMs(QUOTER_V2_CAPTURE_MAX_WALL_MS, nowMs) ?? QUOTER_V2_CAPTURE_MAX_WALL_MS);
@@ -192,6 +284,46 @@ export async function enrichQuoterV2ExecutionTargets(input: {
     const targets = group.adapterProfileId === "pancakeswap-v3-quoter-v2" ? buildPancakeMeasuredExecutionTargets(builderInput)
       : isTickSpacingQuoterV2Profile(group.adapterProfileId) ? buildSlipstreamMeasuredExecutionTargets(builderInput)
       : buildUniV3DirectMeasuredExecutionTargets(builderInput);
+    const descriptorCache = slipstreamDescriptorsByGroup.get(key);
+    if (descriptorCache) {
+      const verifiedPoolByAddress = new Map<`0x${string}`, DexApiPool>();
+      for (const capturedPool of result.pools) {
+        const addr = canonicalEvmAddress(capturedPool.poolAddress);
+        if (addr) verifiedPoolByAddress.set(addr, capturedPool);
+      }
+      for (const address of selected) {
+        const capturedPool = verifiedPoolByAddress.get(address);
+        if (
+          capturedPool &&
+          capturedPool.tokens.length === 2 &&
+          Number.isInteger(capturedPool.tickSpacing) &&
+          capturedPool.tickSpacing != null &&
+          capturedPool.tickSpacing > 0 &&
+          capturedPool.price != null &&
+          Number.isFinite(capturedPool.price) &&
+          capturedPool.price > 0
+        ) {
+          const [t0, t1] = capturedPool.tokens;
+          const a0 = canonicalEvmAddress(t0.address);
+          const a1 = canonicalEvmAddress(t1.address);
+          if (a0 && a1 && t0.symbol.trim() && t1.symbol.trim()) {
+            descriptorCache.set(address, {
+              poolAddress: address,
+              tickSpacing: capturedPool.tickSpacing,
+              tokens: [
+                { address: a0, symbol: t0.symbol.trim(), decimals: t0.decimals },
+                { address: a1, symbol: t1.symbol.trim(), decimals: t1.decimals },
+              ],
+              spotToken1PerToken0: capturedPool.price,
+              verifiedAt: input.capturedAt,
+            });
+            dirtySlipstreamGroups.add(key);
+          }
+        } else if (descriptorCache.delete(address)) {
+          dirtySlipstreamGroups.add(key);
+        }
+      }
+    }
     for (const address of selected) {
       let attached = false;
       for (const reference of group.pools.get(address)!) {
@@ -219,6 +351,76 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       if (attached) exactPoolCount++;
     }
   }
+  // Carry forward verified immutable Slipstream pool descriptors for pools not read in this
+  // 128-pool cursor rotation so Aerodrome pools never rotate to zero overlap between generations.
+  const carriedPools = new Set<PoolEntry>();
+  for (const [key, group] of groups) {
+    const descriptorCache = slipstreamDescriptorsByGroup.get(key);
+    if (!descriptorCache || descriptorCache.size === 0) continue;
+    const groupTelemetry = telemetry.find((entry) => entry.adapterProfileId === group.adapterProfileId && entry.chain === group.chain)!;
+    const syntheticPools: DexApiPool[] = [];
+    const carriedPoolAddresses = new Set<string>();
+    const carryReferences = new Map<`0x${string}`, QuoterTargetReferences>();
+    for (const [address, references] of group.pools) {
+      const pendingRefs = references.filter((ref) => !answered.has(ref.pool));
+      if (pendingRefs.length === 0) continue;
+      const descriptor = descriptorCache.get(address);
+      if (!descriptor) continue;
+      const maxTvl = Math.max(...pendingRefs.map((ref) => ref.pool.tvlUsd));
+      if (!Number.isFinite(maxTvl) || maxTvl <= 0) continue;
+      carriedPoolAddresses.add(address);
+      carryReferences.set(address, pendingRefs);
+      syntheticPools.push({
+        source: "aerodrome-slipstream",
+        chain: group.chain,
+        poolAddress: descriptor.poolAddress,
+        poolType: "aerodrome-slipstream-unknown-fee",
+        tokens: descriptor.tokens.map((token) => ({ ...token })),
+        tvlUsd: maxTvl,
+        price: descriptor.spotToken1PerToken0,
+        volume24hUsd: null,
+        feeRate: null,
+        tickSpacing: descriptor.tickSpacing,
+        balances: null,
+      });
+    }
+    if (syntheticPools.length === 0) continue;
+    const carriedTargets = buildSlipstreamMeasuredExecutionTargets({
+      pools: syntheticPools,
+      chainAddressToId: input.chainAddressToId,
+      symbolToChainScopedIds: new Map<string, Map<string, string[]>>(),
+      stablecoinPriceById: input.stablecoinPriceById,
+      capturedAt: input.capturedAt,
+      adapterProfileId: group.adapterProfileId,
+      carriedPoolAddresses,
+    });
+    for (const [address, references] of carryReferences) {
+      const physicalId = canonicalExitRouteAssetKey(group.chain, address);
+      let attached = false;
+      for (const reference of references) {
+        const target = carriedTargets.get(buildMeasuredPoolDirectionKey(reference.stablecoinId, physicalId));
+        if (!target) continue;
+        const retainedTarget = { ...target, retainedTvlUsd: reference.pool.tvlUsd };
+        const extra = { ...(reference.pool.extra ?? {}) };
+        delete extra.executionCapabilityGate;
+        extra.measuredExecutionTarget = retainedTarget;
+        extra.measuredExecutionPhysicalPoolId = physicalId;
+        reference.pool.extra = extra;
+        input.slipstreamMeasuredTargets.set(buildMeasuredPoolDirectionKey(reference.stablecoinId, physicalId), retainedTarget);
+        if (isDexMeasuredExecutionDeploymentScoreEligible(group.adapterProfileId, group.chain)) assets.add(reference.stablecoinId);
+        carriedPools.add(reference.pool);
+        attached = true;
+        groupTelemetry.enriched++;
+      }
+      if (attached) exactPoolCount++;
+    }
+  }
+  for (const key of dirtySlipstreamGroups) {
+    const descriptorCache = slipstreamDescriptorsByGroup.get(key);
+    if (descriptorCache) {
+      await saveSlipstreamDescriptors(input.db, key, descriptorCache, input.capturedAt, input.signal);
+    }
+  }
   // A turn's quotes last about three more hourly runs. In a group too large to come round in that time, an older quote
   // would switch routes on and off instead of keeping them; one extra run stops a group at the edge from flipping.
   const activeGroupCount = [...groups.values()].filter((group) =>
@@ -231,9 +433,11 @@ export async function enrichQuoterV2ExecutionTargets(input: {
     for (const [address, references] of group.pools) {
       for (const { pool } of references) {
         // Never read this run, unlike a pool the probe read and refused: an older quote may still stand.
-        if (!answered.has(pool) && group.pools.size <= maxDeferrablePools) pool.extra = { ...(pool.extra ?? {}), measuredExecutionTargetDeferred: true };
+        if (!answered.has(pool) && !carriedPools.has(pool) && group.pools.size <= maxDeferrablePools) {
+          pool.extra = { ...(pool.extra ?? {}), measuredExecutionTargetDeferred: true };
+        }
       }
-      const deferred = references.filter((reference) => !attempted.has(reference.pool)).length;
+      const deferred = references.filter((reference) => !attempted.has(reference.pool) && !carriedPools.has(reference.pool)).length;
       if (deferred > 0) incrementReason(entry.dropReasons,
         !admitted.has(address) ? "enrichment-cap" : Date.now() >= deadline ? "deadline-exhausted" : "request-budget-exhausted", deferred);
     }

@@ -75,11 +75,12 @@ describe("hourly corroboration before the next publication", () => {
   }
 
 
-  it.each([false, true])("runs after monitors and persists slot/version (provider failed: %s)", async (failed) => {
+  it.each([false, true])("runs before monitors, shares receipts, and persists slot/version (provider failed: %s)", async (failed) => {
     const order: string[] = [];
+    const sharedRefreshReceipts = { observations: [], coveredContractIds: new Set(["usdc-circle"]) };
     mocks.runPriceDexRefresh.mockImplementation(async () => {
       order.push("dex-refresh");
-      return dexRefreshSummary({ cohortSize: 1, resolved: 1, attemptedBatches: 1 });
+      return { ...dexRefreshSummary({ cohortSize: 1, resolved: 1, attemptedBatches: 1 }), sharedRefreshReceipts };
     });
     mocks.runPriceCorroboration.mockImplementation(async () => {
       order.push("price-corroboration");
@@ -95,12 +96,12 @@ describe("hourly corroboration before the next publication", () => {
     ctx.env.SITE_SESSION_SIGNING_KEY = "session-key";
     await runStatusSelfCheckSlot(ctx);
     expect(mocks.runStatusSelfCheck).toHaveBeenCalledWith(ctx.db, expect.objectContaining({ siteSessionSigningKey: "session-key" }));
-    expect(order).toEqual(["data-invariant-canary", "cron-sentinel", "status-self-check", "dex-refresh", "price-corroboration"]);
+    expect(order).toEqual(["dex-refresh", "price-corroboration", "data-invariant-canary", "cron-sentinel", "status-self-check"]);
     expect(mocks.recordBudgetSurfaceTelemetry).toHaveBeenCalledWith(ctx.db, expect.objectContaining({
       surface: "price-corroboration", outcome: failed ? "degraded" : "ok", dueCount: 2, processedCount: 1,
     }));
     expect(mocks.runPriceCorroboration).toHaveBeenCalledWith(expect.objectContaining({
-      signal: ctx.slotSignal, syncStartSec: 4140, chainRpcs: ctx.chainRpcs,
+      signal: ctx.slotSignal, syncStartSec: 4140, chainRpcs: ctx.chainRpcs, sharedDexRefresh: sharedRefreshReceipts,
     }));
     expect(mocks.logCronEvent).toHaveBeenCalledWith(ctx.db, expect.objectContaining({
       job: "sync-stablecoins", eventType: "price-corroboration", severity: failed ? "warning" : "info",

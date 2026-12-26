@@ -109,7 +109,7 @@ export async function hydrateDepegDetection(
   if (openRowsLimitReached) {
     logOpenDepegEventLimitReached("detection");
   }
-  if (!openRowsLimitReached) {
+  if (!openRowsLimitReached && nativePegQuotes.size > 0) {
     await persistActiveNativeEventQuotes(db, nativePegQuotes, signal);
   }
 

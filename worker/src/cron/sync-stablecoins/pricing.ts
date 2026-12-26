@@ -1,6 +1,8 @@
 import { isSolomonPriceIdentityAllowed } from "../../lib/solomon-usdv-identity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { relativeBps } from "@shared/lib/depeg-signals";
+import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
+import { pricesAgreeWithinBps } from "../../lib/price-divergence";
 import {
   buildPriceValidationContext,
   getFreshReferencePriceForContext,
@@ -47,10 +49,13 @@ export function recordProtocolPriceOverridePublicationRejection(input: {
 }): void {
   const { asset, override, authoritativeOverrideStats, syncStartSec, reason } = input;
   if (!authoritativeOverrideStats) return;
+  const targetAttempts = Array.isArray(authoritativeOverrideStats.assetAttempts)
+    ? authoritativeOverrideStats.assetAttempts
+    : (authoritativeOverrideStats.assetAttempts = []);
 
   const target = getRegistryLivePriceDiagnosticTarget(asset.id);
   appendPricingAssetAttempts(
-    authoritativeOverrideStats.assetAttempts,
+    targetAttempts,
     [
       createPricingAssetAttempt({
         assetId: asset.id,
@@ -144,7 +149,7 @@ export function createValidationContextResolver(): ValidationContextResolver {
 export function buildDlListPrices(assets: PeggedAsset[]): Map<string, DlListQuote> {
   const dlListPrices = new Map<string, DlListQuote>();
   for (const asset of assets) {
-    if (isFrozenAsset(asset)) continue;
+    if (isFrozenAsset(asset) || asset.priceListFillDefault) continue;
     if (
       asset.supplySource !== "coingecko-fallback" &&
       (asset.priceSource == null || asset.priceSource === "defillama" || asset.priceSource === "defillama-list") &&
@@ -494,8 +499,9 @@ export function applyConsensusResults(input: {
     if (isFrozenAsset(asset)) continue;
     const primaryPriceResult = primaryPriceResults.get(asset.id);
 
+    const rejectedCgReason = rejectedCgReasons?.get(asset.id);
+
     if (!primaryPriceResult) {
-      const rejectedCgReason = rejectedCgReasons?.get(asset.id);
       if (hasCurrentAssetPrice(asset)) {
         if (rejectedCgReason && isCoingeckoAggregatorSource(asset.priceSource)) {
           logWorkerEventArgs("handler", "warn",
@@ -525,7 +531,27 @@ export function applyConsensusResults(input: {
         );
 
         if (hasCurrentAssetPrice(asset)) {
-          stampExistingSingleSource(asset, syncStartSec);
+          const isUndatedDefiLlamaIntake =
+            (asset.priceSource == null || asset.priceSource === "defillama" || asset.priceSource === "defillama-list") &&
+            assetPriceObservationClock(asset) == null;
+          if (rejectedCgReason && isCoingeckoAggregatorSource(asset.priceSource)) {
+            logWorkerEventArgs("handler", "warn",
+              `[sync-stablecoins] Cleared intake ${asset.priceSource} price for ${asset.symbol} (id=${asset.id}): ${rejectedCgReason}`,
+            );
+            clearPriceMetadata(asset);
+          } else if (
+            rejectionReason === "severe_downside_requires_corroboration" &&
+            isUndatedDefiLlamaIntake &&
+            !pricesAgreeWithinBps(asset.price as number, primaryPriceResult.price, DIVERGENCE_THRESHOLD_BPS)
+          ) {
+            logWorkerEventArgs("handler", "warn",
+              `[sync-stablecoins] Cleared disagreeing undated DefiLlama intake price for ${asset.symbol} (id=${asset.id}): ` +
+              `intake=$${asset.price} vs rejected primary=$${primaryPriceResult.price} (${rejectionReason})`,
+            );
+            clearPriceMetadata(asset);
+          } else {
+            stampExistingSingleSource(asset, syncStartSec);
+          }
         }
       }
     }
@@ -589,6 +615,8 @@ function publishNominalPriceReference(asset: PeggedAsset, reference: NominalPric
  * pass only: an asset without an accepted nominal override loses any carried
  * reference and any carried nominal price.
  */
+const MAX_DISPLACED_MARKET_COMPARISONS = 100;
+
 export function applyProtocolPriceOverrides(input: {
   assets: PeggedAsset[];
   overrides: Map<string, ProtocolPriceOverride>;
@@ -596,7 +624,11 @@ export function applyProtocolPriceOverrides(input: {
   validationContexts: ValidationContextResolver;
   validationReferences?: PriceValidationReferences;
   syncStartSec: number;
+  /** Current wall-clock assessment time in seconds (defaults to wall clock when within the run window, else syncStartSec). */
+  assessmentAtSec?: number;
   authoritativeOverrideStats?: AuthoritativeLivePriceOverrideStats;
+  /** When true (pass-2 local repairs), leave untouched assets' pass-1 nominal references intact. */
+  preserveExistingNominalReferences?: boolean;
 }): number {
   const {
     assets,
@@ -605,14 +637,22 @@ export function applyProtocolPriceOverrides(input: {
     validationContexts,
     validationReferences,
     syncStartSec,
+    assessmentAtSec: explicitAssessmentAtSec,
     authoritativeOverrideStats,
+    preserveExistingNominalReferences,
   } = input;
 
-  const assessmentAtSec = Math.floor(Date.now() / 1000);
+  const wallNowSec = Math.floor(Date.now() / 1000);
+  const assessmentAtSec = explicitAssessmentAtSec ?? (
+    wallNowSec >= syncStartSec && wallNowSec - syncStartSec <= 3600
+      ? wallNowSec
+      : syncStartSec
+  );
   let appliedCount = 0;
   for (const asset of assets) {
     if (isFrozenAsset(asset)) continue;
     const override = overrides.get(asset.id);
+    if (preserveExistingNominalReferences && !override) continue;
     delete asset.nominalPriceReference;
     if (hasCurrentAssetPrice(asset) && !isObservedPrice(asset)) clearPriceMetadata(asset);
     // The first-match live registry selects Broker for reviewed Mento routes;
@@ -655,8 +695,9 @@ export function applyProtocolPriceOverrides(input: {
     }
 
     const trustedMarket = isTrustedMarketQuote(asset, assessmentAtSec);
+    let divergenceBps: number | null = null;
     if (asset.price != null && asset.price > 0 && override.price > 0) {
-      const divergenceBps = relativeBps(override.price, asset.price)!.absBps;
+      divergenceBps = relativeBps(override.price, asset.price)!.absBps;
       if (divergenceBps > 100) {
         logWorkerEventArgs("handler", "warn",
           `[sync] Protocol override for ${asset.symbol} diverges ${divergenceBps}bps from ` +
@@ -679,13 +720,61 @@ export function applyProtocolPriceOverrides(input: {
       continue;
     }
 
+    const overrideObservedAt = override.observedAt ?? syncStartSec;
+    const overrideObservedAtMode = override.observedAtMode ?? "local_fetch";
+    const freshness = validateAssetPricingSourceFreshness(asset.id, {
+      source: override.source,
+      observedAt: overrideObservedAt,
+      observedAtMode: overrideObservedAtMode,
+      nowSec: assessmentAtSec,
+    });
+    if (!freshness.accepted) {
+      recordProtocolPriceOverridePublicationRejection({
+        asset,
+        override,
+        authoritativeOverrideStats,
+        syncStartSec,
+        reason: `freshness:${freshness.reason}`,
+      });
+      logWorkerEventArgs("handler", "warn",
+        `[sync-stablecoins] Rejected stale/invalid protocol-backed override for ${asset.symbol} (id=${asset.id}): ` +
+        `$${override.price} (${freshness.reason})`,
+      );
+      continue;
+    }
+
+    // Preserve displaced market quotes on NAV vaults as non-voting diagnostic comparison telemetry.
+    if (
+      authoritativeOverrideStats &&
+      (override.source === "protocol-redeem" || override.source === "protocol-redeem-cached-rate") &&
+      hasCurrentAssetPrice(asset) &&
+      isObservedPrice(asset) &&
+      asset.priceSource &&
+      !isPricingSourceProtocolOverride(asset.priceSource)
+    ) {
+      const comparisons = authoritativeOverrideStats.displacedMarketComparisons
+        ?? (authoritativeOverrideStats.displacedMarketComparisons = []);
+      if (comparisons.length < MAX_DISPLACED_MARKET_COMPARISONS) {
+        comparisons.push({
+          assetId: asset.id,
+          symbol: asset.symbol,
+          overrideSource: override.source,
+          overridePrice: override.price,
+          marketSource: asset.priceSource,
+          marketPrice: asset.price as number,
+          marketObservedAt: assetPriceObservationClock(asset),
+          divergenceBps,
+        });
+      }
+    }
+
     applyAcceptedPriceCandidate({
       asset,
       price: override.price,
       source: override.source,
       confidence: override.confidence,
-      observedAt: override.observedAt ?? syncStartSec,
-      observedAtMode: override.observedAtMode ?? "local_fetch",
+      observedAt: overrideObservedAt,
+      observedAtMode: overrideObservedAtMode,
       consensusSources: [override.source],
       agreeSources: [override.source],
       syncedAt: syncStartSec,

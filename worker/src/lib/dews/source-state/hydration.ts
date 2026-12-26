@@ -322,7 +322,9 @@ export async function hydrateDexPrices(ctx: HydrationContext): Promise<DexPriceH
       }, PersistedJsonDecodeReason>(row.price_sources_json, {
         updatedAt: row.updated_at, missingReason: "missing", parseErrorReason: "json-parse-failed",
         normalize: (payload) => {
-          const clock = getDexAggregateObservedAt(payload, ctx.nowSec);
+          // Accept displayAggregateObservedAt for dexPriceUsd while keeping
+          // aggregateFamilies and affirmative independentQuotes intact for venueSpreadBps.
+          const clock = getDexAggregateObservedAt(payload, ctx.nowSec, "display");
           if (clock.aggregateClockReason != null) return { ok: false, reason: clock.aggregateClockReason };
           const entries = getDexPriceSourceEntries(payload) ?? [];
           const aggregateFamilies = readDewsDexAggregateFamilies(getObject(payload)?.aggregateContributors, row.source_pool_count);

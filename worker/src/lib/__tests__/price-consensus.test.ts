@@ -324,4 +324,46 @@ describe("computePriceConsensus", () => {
       expect(computePriceConsensus(ordered, peg, 50)!.source).toBe(expected);
     }
   });
+
+  it("fails closed to null clock when any contributing or repeated quote is undated", () => {
+    const composite = computePriceConsensus([
+      { source: "pyth", price: 1, weight: 2, observedAt: 100, observedAtMode: "upstream" },
+      { source: "binance", price: 1.001, weight: 2, observedAt: null, observedAtMode: "unknown" },
+    ], 1, 50);
+    expect(composite).toMatchObject({ confidence: "high", observedAt: null, observedAtMode: "unknown" });
+
+    const repeated = computePriceConsensus([
+      { source: "alchemy-address", price: 1, weight: 1, observedAt: 100, observedAtMode: "upstream" },
+      { source: "alchemy-address", price: 1.001, weight: 1, observedAt: null, observedAtMode: "unknown" },
+    ], 1, 50);
+    expect(repeated).toMatchObject({ observedAt: null, observedAtMode: "unknown" });
+  });
+
+  it("ranks soft_aggregator above fallback_search, separates lineageConflictSources, and prefers curve-onchain over curve-oracle", () => {
+    const softVsFallback = computePriceConsensus([
+      { source: "coingecko", price: 0.98, weight: 1, observedAt: 100, observedAtMode: "upstream" },
+      { source: "dexscreener", price: 1.0, weight: 1, observedAt: 100, observedAtMode: "local_fetch" },
+    ], 1, 50);
+    expect(softVsFallback).toMatchObject({ confidence: "low", selectedSource: "coingecko" });
+
+    const lineageConflict = computePriceConsensus([
+      { source: "curve-onchain", price: 1.0, weight: 2, observedAt: 100, observedAtMode: "upstream", upstreamKeys: ["venue:bitstamp"] },
+      { source: "bitstamp", price: 1.0005, weight: 2, observedAt: 100, observedAtMode: "upstream", upstreamKeys: ["venue:bitstamp"] },
+    ], 1, 50);
+    expect(lineageConflict).toMatchObject({
+      confidence: "low",
+      disagreeSources: [],
+      lineageConflictSources: expect.arrayContaining([expect.stringMatching(/^(bitstamp|curve-onchain)$/)]),
+    });
+
+    const curveFamily = computePriceConsensus([
+      { source: "curve-oracle", price: 1.0, weight: 2, observedAt: 100, observedAtMode: "upstream" },
+      { source: "curve-onchain", price: 0.96, weight: 2, observedAt: 100, observedAtMode: "upstream" },
+    ], 1, 50);
+    expect(curveFamily).toMatchObject({
+      selectedSource: "curve-onchain",
+      price: 0.96,
+      diagnosticPrices: { "curve-oracle": 1.0 },
+    });
+  });
 });

@@ -43,19 +43,27 @@ interface FixtureOverrides {
   raw?: unknown;
 }
 
-function ok(body: unknown): { response: Response; body: unknown } {
-  return { response: new Response(null, { status: 200 }), body };
+function ok(body: unknown, heightHeader?: string): { response: Response; body: unknown } {
+  const headers = heightHeader ? { "x-cosmos-block-height": heightHeader } : undefined;
+  return { response: new Response(null, { status: 200, headers }), body };
 }
 
 function fail(status: number): { response: Response; body: null } {
   return { response: new Response(null, { status }), body: null };
 }
 
-function responseForFamily(url: string, overrides: FixtureOverrides): { response: Response; body: unknown } {
+function blockHeightFrom(block: unknown): string {
+  const rec = block as { result?: { header?: { height?: string } } } | undefined;
+  return rec?.result?.header?.height ?? fixture.block.block.header.height;
+}
+
+function responseForFamily(url: string, overrides: FixtureOverrides, requestInit?: RequestInit): { response: Response; body: unknown } {
   if (url.endsWith("/header")) return ok(overrides.block ?? { result: structuredClone(fixture.block.block) });
-  if (url.endsWith("/markets")) return ok(overrides.markets ?? structuredClone(fixture.markets));
-  if (url.endsWith("/prices/usdx:usd")) return ok(overrides.aggregate ?? structuredClone(fixture.aggregate));
-  if (url.endsWith("/rawprices/usdx:usd")) return ok(overrides.raw ?? structuredClone(fixture.raw));
+  const reqHeaders = new Headers(requestInit?.headers);
+  const pinnedHeight = reqHeaders.get("x-cosmos-block-height") ?? blockHeightFrom(overrides.block);
+  if (url.endsWith("/markets")) return ok(overrides.markets ?? structuredClone(fixture.markets), pinnedHeight);
+  if (url.endsWith("/prices/usdx:usd")) return ok(overrides.aggregate ?? structuredClone(fixture.aggregate), pinnedHeight);
+  if (url.endsWith("/rawprices/usdx:usd")) return ok(overrides.raw ?? structuredClone(fixture.raw), pinnedHeight);
   throw new Error(`unexpected Kava URL: ${url}`);
 }
 
@@ -74,9 +82,9 @@ function installFixtureResponses(
     archive?: FixtureOverrides;
   },
 ): void {
-  fetchJsonWithRetryMock.mockImplementation(async (url: string) => {
-    if (isPruningUrl(url)) return responseForFamily(url, perFamily?.pruning ?? overrides);
-    if (isArchiveUrl(url)) return responseForFamily(url, perFamily?.archive ?? overrides);
+  fetchJsonWithRetryMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (isPruningUrl(url)) return responseForFamily(url, perFamily?.pruning ?? overrides, init);
+    if (isArchiveUrl(url)) return responseForFamily(url, perFamily?.archive ?? overrides, init);
     throw new Error(`unexpected Kava URL: ${url}`);
   });
 }
@@ -273,8 +281,8 @@ describe("Kava USDX pricefeed", () => {
         archive: { block: archiveBlock, aggregate: archiveAggregate, raw: archiveRaw },
       });
       const baseImpl = fetchJsonWithRetryMock.getMockImplementation()!;
-      fetchJsonWithRetryMock.mockImplementation(async (url: string) =>
-        url === failedUrl ? fail(502) : baseImpl(url),
+      fetchJsonWithRetryMock.mockImplementation(async (url: string, init?: RequestInit) =>
+        url === failedUrl ? fail(502) : baseImpl(url, init),
       );
 
       await expect(fetchKavaUsdxPrice()).resolves.toMatchObject({
@@ -316,6 +324,20 @@ describe("Kava USDX pricefeed", () => {
       event: "kava_pricefeed_served",
       metadata: { hostFamily: "archive" },
     });
+  });
+
+  it("pins x-cosmos-block-height and rejects mismatched LCD response height", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    installFixtureResponses();
+    const baseImpl = fetchJsonWithRetryMock.getMockImplementation()!;
+    fetchJsonWithRetryMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/prices/usdx:usd")) {
+        expect(new Headers(init?.headers).get("x-cosmos-block-height")).toBe("21658182");
+        return ok(structuredClone(fixture.aggregate), "21658183");
+      }
+      return baseImpl(url, init);
+    });
+    await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
   });
 
   it("fails closed returning null when both pruning and archive families return HTTP 502", async () => {

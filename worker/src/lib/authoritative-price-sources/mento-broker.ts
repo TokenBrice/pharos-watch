@@ -1,6 +1,7 @@
 import { decodeAbiParameters, encodeFunctionData, parseAbi, parseAbiParameters, type ParseAbi } from "viem/utils";
 import { decodeMentoPoolExchange, MENTO_POOL_SPREAD_FIXIDITY_SCALE } from "@shared/lib/mento-contracts";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
+import { isMentoMarketClosed, resolveMentoFxMarketReopen } from "@shared/lib/reference-market-hours";
 import { STATUS_ALLOWED_FUTURE_SKEW_SEC } from "@shared/lib/status-thresholds";
 import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
@@ -21,6 +22,7 @@ const ORACLE = "0xefb84935239dacdecf7c5ba76d8de40b077b7b33";
 const BREAKER = "0x303ed1df62fa067659b586ebee8de0ece824ab39";
 const UNIT = 10n ** 18n;
 const MAX_BLOCK_AGE_SEC = 5 * 60;
+const MENTO_REOPEN_PROBE_WINDOW_SEC = 20 * 60;
 const ROUTES: Record<string, { token: string; exchange: string; feed: string; depth: bigint }> = {
   "audm-mento": { token: "0x7175504c455076f15c04a2f90a8e352281f492f9", exchange: "0xd580d237231109e6a96d67d82450611c610a805a26660c90281bdc0cd04a95c7", feed: "0x646bd504c3864ea5b8a6b6d25743721f61864a07", depth: 1_000n * UNIT },
   "cadm-mento": { token: "0xff4ab19391af240c311c54200a492233052b6325", exchange: "0x517ccc3bcab9f35e2e24143a0c1809068efc649f740846cfb6a1c5703735c1ee", feed: "0x20869cf54ead821c45dfb2ab0c23d2e10fbb65a4", depth: 1_000n * UNIT },
@@ -36,8 +38,16 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
   const reject = (reason: string): null => { context.lastRejectionReason = `mento-broker:${reason}`; return null; };
   const route = Object.prototype.hasOwnProperty.call(ROUTES, id) ? ROUTES[id] : undefined;
   if (!route) return reject("unsupported-asset");
+  const marketNow = Math.floor(Date.now() / 1000);
+  if (isMentoMarketClosed(marketNow)) {
+    const reopenAt = resolveMentoFxMarketReopen(marketNow);
+    // Skip doomed Celo RPCs during MarketHoursBreaker closures, preserving reopen probing.
+    if (reopenAt == null || reopenAt - marketNow > MENTO_REOPEN_PROBE_WINDOW_SEC) {
+      return reject("market-closed");
+    }
+  }
   if (protocolParProvider.matches(id) && getFreshReferencePriceForContext(
-    buildPriceValidationContext({ stablecoinId: id }), context.validationReferences, Math.floor(Date.now() / 1000),
+    buildPriceValidationContext({ stablecoinId: id }), context.validationReferences, marketNow,
   ) == null) return reject("fx-unavailable");
   const parent = resolveTrustedOverrideParent(context, MENTO_BROKER_PARENT_ID, () => "Mento Broker: trusted USDm unavailable", { allowFreshReplaySafeSingleSourceParent: true });
   if (!parent) return reject("parent-unavailable");
@@ -84,7 +94,12 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
     "function getAmountOut(address,bytes32,address,address,uint256) view returns(uint256)", [MANAGER, route.exchange, route.token, USDM, amount]));
   const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, { ...options, stateBlockHash: head.hash });
   throwIfAborted(signal);
-  if (!rows || rows.length !== calls.length || rows.some((r, i) => !r.success || r.label !== calls[i].label)) return reject("state-unavailable");
+  if (!rows) return reject(`state-rpc-null:block-${block}`);
+  if (rows.length !== calls.length || rows.some((r, i) => r.label !== calls[i].label)) {
+    return reject(`state-batch-shape:block-${block}`);
+  }
+  const failedCall = rows.findIndex((r) => !r.success);
+  if (failedCall >= 0) return reject(`state-subcall-${calls[failedCall].label}:block-${block}`);
   const closing = await fetchEvmBlockHeader("celo", block, options);
   throwIfAborted(signal);
   if (closing?.hash !== head.hash) return reject("canonical-check");

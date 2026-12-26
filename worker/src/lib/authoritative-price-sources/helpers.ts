@@ -44,6 +44,10 @@ export interface CachedVaultRate {
   observedAt: number;
 }
 
+export type PrefetchedVaultRate =
+  | { status: "ok"; rate: number; observedAt: number }
+  | { status: "rejected"; observedAt: number };
+
 export interface Erc4626NavVaultConfig {
   id: string;
   parentId: string;
@@ -280,6 +284,8 @@ export interface LivePriceContext {
   vaultRateCache?: ReadonlyMap<string, CachedVaultRate>;
   /** Fresh live vault rates collected during the stage for one durable post-loop write. */
   vaultRateWrites?: Map<string, CachedVaultRate>;
+  /** Primary Multicall3-batched vault rates prefetched for this run; absent vaults fall back to single-call reads. */
+  prefetchedVaultRates?: ReadonlyMap<string, PrefetchedVaultRate>;
   /** Circuit admission skipped live vault I/O; the bounded offline rate lane remains eligible. */
   vaultRateCacheOnly?: boolean;
 }
@@ -855,6 +861,17 @@ export async function resolveVaultAssetsPerShareWithCache(
 
   if (!hasPublishableCurrentPrice(asset)) {
     const cached = context.vaultRateWrites?.get(asset.id) ?? context.vaultRateCache?.get(asset.id);
+    if (
+      cached &&
+      cached.rate === 0 &&
+      Number.isFinite(cached.observedAt) &&
+      cached.observedAt > 0 &&
+      cached.observedAt <= nowSec + 60 &&
+      nowSec - cached.observedAt <= CACHED_VAULT_RATE_MAX_AGE_SEC
+    ) {
+      context.lastRejectionReason = "vault-rate-rejected";
+      return null;
+    }
     if (isTrustedCachedVaultRate(cached, nowSec)) {
       return { rate: cached.rate, cachedObservedAt: cached.observedAt };
     }

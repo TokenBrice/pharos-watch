@@ -7,7 +7,7 @@ import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-regi
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { configuredPrimaryUpstreamKeys, readDexPriceLineage } from "../../../lib/dex-liquidity-price-lineage";
+import { configuredPrimaryUpstreamKeys, directUsdVenueKeys, readDexPriceLineage } from "../../../lib/dex-liquidity-price-lineage";
 import type { DexAmmExecutionToken } from "@shared/types/dex-execution";
 import type { StablecoinData } from "@shared/types/supply";
 import { isEligibleDexMarketMarkSource, type DexMarketMark, type DexValuationPrices } from "../../../lib/dex-api-token-pricing";
@@ -17,11 +17,15 @@ import {
 } from "../../../lib/depeg-trust-policy";
 
 export interface TrackedStablecoinMaps {
-  stablecoinPriceById: Map<string, number> & DexValuationPrices;
+  stablecoinPriceById: Map<string, number> & DexValuationPrices & {
+    readonly venueMarketMarks?: ReadonlyMap<string, DexMarketMark>;
+  };
   primaryPriceById: Map<string, number>;
   stablecoinMcapById: Map<string, number>;
   stablecoinPriceProvenanceById: Map<string, Required<Pick<DexAmmExecutionToken, "referencePriceSourceId" | "referencePriceObservedAt">>>;
 }
+
+const KEYED_CONVERSION_MARK_ASSET_IDS = new Set(["usdc-circle", "usdt-tether"]);
 
 function marketMarkSourceScope(asset: StablecoinData): "market" | "curve-pools" | null {
   if (WORKER_TRACKED_META_BY_ID.get(asset.id)?.flags.navToken || asset.priceObservedAtMode === "unknown") return null;
@@ -65,8 +69,9 @@ export async function loadTrackedStablecoinMaps(
   syncStartSec: number,
 ): Promise<TrackedStablecoinMaps> {
   const marketMarks = new Map<string, DexMarketMark>();
+  const venueMarketMarks = new Map<string, DexMarketMark>();
   const curveExecutionMarks = new Map<string, DexMarketMark>();
-  const stablecoinPriceById = Object.assign(new Map<string, number>(), { marketMarks, curveExecutionMarks });
+  const stablecoinPriceById = Object.assign(new Map<string, number>(), { marketMarks, venueMarketMarks, curveExecutionMarks });
   const primaryPriceById = new Map<string, number>();
   const stablecoinMcapById = new Map<string, number>();
   const stablecoinPriceProvenanceById: TrackedStablecoinMaps["stablecoinPriceProvenanceById"] = new Map();
@@ -103,12 +108,34 @@ export async function loadTrackedStablecoinMaps(
           const scope = observedAt === asset.priceObservedAt ? marketMarkSourceScope(asset) : null;
           if (scope) {
             const lineage = readDexPriceLineage(asset);
+            const sources = normalizePricingSourceKeys([asset.priceSource, ...(asset.agreeSources ?? [])]);
+            const symbol = WORKER_TRACKED_META_BY_ID.get(asset.id)?.symbol;
+            const keyedVenues = KEYED_CONVERSION_MARK_ASSET_IDS.has(asset.id)
+              ? [...new Set(sources.flatMap((src) => directUsdVenueKeys(src, symbol, asset.id) ?? []))].sort()
+              : [];
+            const hasUnmappedSource = keyedVenues.length > 0 &&
+              sources.some((src) => directUsdVenueKeys(src, symbol, asset.id) == null);
+            const resolvedLineage = lineage.upstreamKeys === undefined && hasUnmappedSource
+              ? { ...lineage, upstreamKeys: keyedVenues }
+              : lineage;
             const mark: DexMarketMark = { priceUsd: asset.price, observedAtSec: observedAt!, source: asset.priceSource,
               ...(asset.priceObservedAtMode === "upstream" ? { observedAtMode: asset.priceObservedAtMode } : {}),
               ...(hasFreshMultiSourcePrimaryAgreement(asset, syncStartSec) ? { corroboration: "multi-source" as const } : {}),
-              ...lineage };
+              ...resolvedLineage };
             if (scope === "market") {
               marketMarks.set(asset.id, mark);
+              if (KEYED_CONVERSION_MARK_ASSET_IDS.has(asset.id) && keyedVenues.length > 0) {
+                for (const venueKey of keyedVenues) {
+                  const venueSource = venueKey.slice(6);
+                  venueMarketMarks.set(`${asset.id}:${venueSource}`, {
+                    priceUsd: asset.price,
+                    observedAtSec: observedAt!,
+                    source: venueSource,
+                    ...(asset.priceObservedAtMode === "upstream" ? { observedAtMode: asset.priceObservedAtMode } : {}),
+                    upstreamKeys: [venueKey],
+                  });
+                }
+              }
             } else if (lineage.upstreamKeys?.length !== 0 && (lineage.pricePoolKeys?.length !== 0 || lineage.upstreamKeys)) {
               // A configured Curve quote is independent only outside its complete physical pool/hop set.
               const upstreamKeys = [...new Set([...configuredPrimaryUpstreamKeys(asset.id), ...(lineage.upstreamKeys ?? []), ...(lineage.pricePoolKeys ?? [])])];

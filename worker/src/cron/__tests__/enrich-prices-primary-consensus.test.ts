@@ -69,7 +69,7 @@ describe("fetchPrimaryPrices", () => {
     return fetchPrimaryPrices(assets, db, undefined, references, undefined, undefined, dlListPrices);
   }
 
-  it("withholds dex-promoted aggregate when an uncorroborated protocol source is rejected", async () => {
+  it("admits dex-promoted aggregate when an uncorroborated protocol source is rejected", async () => {
     const id = "fixture-usd";
     const assets = [makePeggedAsset({ id, name: "Fixture", symbol: "FIX", geckoId: id })];
 
@@ -85,14 +85,12 @@ describe("fetchPrimaryPrices", () => {
 
     const result = results.get(id);
     expect(result).toBeDefined();
-    expect(result!.candidateSources).toEqual(["coingecko", "defillama-list"]);
+    expect(result!.candidateSources).toEqual(["coingecko", "defillama-list", "dex-promoted"]);
     expect(result!.confidence).toBe("low");
-    expect(result!.source).toBe("defillama-list");
-    expect(result!.price).toBe(0.549146);
-    expect(result!.priceSourceConfidenceProfile).toBeNull();
+    expect(result!.priceSourceConfidenceProfile).toMatchObject({ activeDexLanes: 0, aggregateLaneOnly: true });
   });
 
-  it("suppresses promoted DEX protocol sources when only a soft aggregator corroborates and withholds aggregate DEX", async () => {
+  it("suppresses uncorroborated protocol lanes while admitting aggregate dex-promoted", async () => {
     const assets = [makePeggedAsset({
       id: "usdc-circle",
       name: "USD Coin",
@@ -111,11 +109,11 @@ describe("fetchPrimaryPrices", () => {
 
     const result = results.get("usdc-circle");
     expect(result).toBeDefined();
-    // CG alone is a soft aggregator, so it cannot corroborate the protocol lane.
-    expect(result!.candidateSources).toEqual(["coingecko"]);
-    expect(result!.agreeSources).toEqual(["coingecko"]);
-    expect(result!.confidence).toBe("single-source");
-    expect(result!.priceSourceConfidenceProfile).toBeNull();
+    // CG alone cannot corroborate the protocol lane, so the rejected protocol lane must not suppress dex-promoted.
+    expect(result!.candidateSources).toEqual(["coingecko", "dex-promoted"]);
+    expect(result!.agreeSources).toEqual(["coingecko", "dex-promoted"]);
+    expect(result!.confidence).toBe("high");
+    expect(result!.priceSourceConfidenceProfile).toMatchObject({ activeDexLanes: 0, aggregateLaneOnly: true });
   });
 
   it("withholds dex-promoted aggregate when a corroborated Uniswap protocol lane is accepted", async () => {
