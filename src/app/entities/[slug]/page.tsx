@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CANONICAL_ENTITIES, CANONICAL_ENTITY_BY_ID } from "@shared/lib/entities";
+import { buildExplorerUrl } from "@shared/lib/explorer";
 import { LOAN_COLLATERAL_DISCLAIMER } from "@shared/lib/loan-collateral-exposure";
+import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { canonicalTronAddress } from "@shared/lib/tron-address";
+import { CHAIN_META } from "@shared/types/chain-identity";
 import { DisclosurePanel } from "@/components/disclosure-panel";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { SeeAlsoFooter, type SeeAlsoLink } from "@/components/see-also-footer";
 import { ShareButton } from "@/components/share-button";
-import { EntityBorrowMarketsSection } from "@/components/entities/entity-borrow-markets-section";
+import {
+  EntityBorrowMarketsSection,
+  type EntityBorrowMarketDisplayRow,
+} from "@/components/entities/entity-borrow-markets-section";
 import { EntityExposuresTable } from "@/components/entities/entity-exposures-table";
 import { EntityHeaderCard } from "@/components/entities/entity-header-card";
 import { EntityIndirectExposuresSection } from "@/components/entities/entity-indirect-exposures-section";
@@ -23,10 +31,56 @@ import {
   buildEntityUrl,
   formatJurisdictionName,
   isEntityHubIndexable,
+  type EntityBorrowMarketRow,
   type EntityHubData,
 } from "@/lib/entities/hub-model";
 
 type SectionId = "exposures" | "indirect-exposures" | "oracle-feeds" | "borrow-markets";
+
+const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
+const TRON_BASE58_PATTERN = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+
+function resolveBorrowMarketDisplayRow(row: EntityBorrowMarketRow): EntityBorrowMarketDisplayRow {
+  const contractRoleLabel: "Vault contract" | "Coin contract" =
+    row.record.exposureKind === "lender-vault-collateral-book" ? "Vault contract" : "Coin contract";
+  const address = row.record.vaultOrMarketAddress?.trim();
+  if (!address) {
+    return { ...row, explorerUrl: null, contractRoleLabel };
+  }
+
+  const chainType = CHAIN_META[row.record.chain]?.type;
+  if (chainType === "evm" && !EVM_ADDRESS_PATTERN.test(address)) {
+    return { ...row, explorerUrl: null, contractRoleLabel };
+  }
+  if (
+    chainType === "tron" &&
+    (!TRON_BASE58_PATTERN.test(address) || canonicalTronAddress(address) === null)
+  ) {
+    return { ...row, explorerUrl: null, contractRoleLabel };
+  }
+
+  const coinMeta = TRACKED_META_BY_ID.get(row.coinId);
+  if (coinMeta) {
+    const deployments = [...(coinMeta.contracts ?? []), ...(coinMeta.tradedContracts ?? [])];
+    const matchingChains = deployments
+      .filter((deployment) =>
+        chainType === "tron"
+          ? deployment.address === address
+          : deployment.address.toLowerCase() === address.toLowerCase(),
+      )
+      .map((deployment) => deployment.chain);
+    if (matchingChains.length > 0 && !matchingChains.includes(row.record.chain)) {
+      return { ...row, explorerUrl: null, contractRoleLabel };
+    }
+  }
+
+  const explorerUrl = buildExplorerUrl({
+    chainKey: row.record.chain,
+    entityType: "contract",
+    value: address,
+  });
+  return { ...row, explorerUrl, contractRoleLabel };
+}
 
 const SEE_ALSO_LINKS: readonly SeeAlsoLink[] = [
   {
@@ -46,7 +100,7 @@ const SEE_ALSO_LINKS: readonly SeeAlsoLink[] = [
   },
   {
     href: "/entities/",
-    label: "All Entities",
+    label: "All Issuers & Custodians",
     description: "Browse every tracked legal entity, custodian, attestor, and infrastructure network.",
   },
 ];
@@ -213,6 +267,10 @@ export default async function EntityHubPage({
   const nonEmptyJumpSections = sectionOrder
     .map((id) => ({ id, ...jumpMeta[id] }))
     .filter((section) => section.count > 0);
+  const showJumpLinks = nonEmptyJumpSections.length >= 2;
+  const showProtocolScreenerCta =
+    data.entity.kind === "protocol-network" && Boolean(data.screenerHref);
+  const borrowMarketDisplayRows = data.borrowMarketRows.map(resolveBorrowMarketDisplayRow);
 
   return (
     <>
@@ -221,7 +279,7 @@ export default async function EntityHubPage({
         path={buildEntityUrl(slug)}
         breadcrumbItems={[
           { name: "Home", url: "/" },
-          { name: "Entities", url: "/entities/" },
+          { name: "Issuers & Custodians", url: "/entities/" },
           { name: data.entity.displayName, url: buildEntityUrl(slug) },
         ]}
         backLink={{ href: "/entities/", label: "All issuers & custodians" }}
@@ -235,22 +293,38 @@ export default async function EntityHubPage({
       >
         <EntityHeaderCard data={data} />
 
-        {nonEmptyJumpSections.length >= 3 ? (
-          <nav aria-label="Jump to section" className="flex flex-wrap items-center gap-2">
-            <span className="pharos-label mr-1">Jump to</span>
-            {nonEmptyJumpSections.map((section) => (
-              <a
-                key={section.id}
-                href={`#${section.id}`}
-                className="pharos-focus-ring pharos-control-pill inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-medium sm:min-h-8"
+        {showJumpLinks || showProtocolScreenerCta ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {showJumpLinks ? (
+              <nav aria-label="Jump to section" className="flex flex-wrap items-center gap-2">
+                <span className="pharos-label mr-1">Jump to</span>
+                {nonEmptyJumpSections.map((section) => (
+                  <a
+                    key={section.id}
+                    href={`#${section.id}`}
+                    className="pharos-focus-ring pharos-control-pill inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-medium sm:min-h-8"
+                  >
+                    <span>{section.label}</span>
+                    <span className="pharos-numeric text-2xs text-muted-foreground">
+                      ({section.count})
+                    </span>
+                  </a>
+                ))}
+              </nav>
+            ) : (
+              <div />
+            )}
+
+            {showProtocolScreenerCta && data.screenerHref ? (
+              <Link
+                href={data.screenerHref}
+                prefetch={false}
+                className="pharos-focus-ring pharos-control-pill inline-flex min-h-11 items-center px-3 text-xs font-medium sm:min-h-8"
               >
-                <span>{section.label}</span>
-                <span className="pharos-numeric text-2xs text-muted-foreground">
-                  ({section.count})
-                </span>
-              </a>
-            ))}
-          </nav>
+                All linked coins in Screener
+              </Link>
+            ) : null}
+          </div>
         ) : null}
 
         {sectionOrder.map((sectionId) => {
@@ -259,6 +333,8 @@ export default async function EntityHubPage({
               <EntityExposuresTable
                 key={sectionId}
                 entityName={data.entity.displayName}
+                entityRoles={data.entity.roles}
+                entityKind={data.entity.kind}
                 rows={data.unifiedDirectRows}
                 screenerHref={data.screenerHref}
                 screenerCustodyHref={data.screenerCustodyHref}
@@ -288,13 +364,11 @@ export default async function EntityHubPage({
             <EntityBorrowMarketsSection
               key={sectionId}
               entityName={data.entity.displayName}
-              rows={data.borrowMarketRows}
+              rows={borrowMarketDisplayRows}
               disclaimer={LOAN_COLLATERAL_DISCLAIMER}
             />
           );
         })}
-
-        <SeeAlsoFooter links={SEE_ALSO_LINKS} />
 
         <DisclosurePanel
           variant="inset"
@@ -315,6 +389,8 @@ export default async function EntityHubPage({
             </ul>
           </div>
         </DisclosurePanel>
+
+        <SeeAlsoFooter links={SEE_ALSO_LINKS} />
       </FeaturePageShell>
       <JsonLdScript json={safeJsonLd(jsonLd)} />
     </>

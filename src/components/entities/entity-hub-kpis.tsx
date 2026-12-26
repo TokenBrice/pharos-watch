@@ -3,9 +3,20 @@
 import { useMemo } from "react";
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
-import { formatCurrency } from "@shared/lib/format";
+import {
+  buildSupplyObservationProvenance,
+  classifySupplyAmountCoverage,
+} from "@shared/lib/supply-provenance";
+import { formatCurrency, formatDateTimeLocale } from "@shared/lib/format";
 
 const NON_ADDITIVE_NOTE = "Non-additive across entities; not a custody share";
+
+function formatRetainedTimestamp(updatedAtMs: number | undefined): string | null {
+  if (typeof updatedAtMs !== "number" || !Number.isFinite(updatedAtMs) || updatedAtMs <= 0) {
+    return null;
+  }
+  return `${formatDateTimeLocale(Math.floor(updatedAtMs / 1000))} UTC`;
+}
 
 export interface EntityHubKpisProps {
   coinIds: readonly string[];
@@ -13,7 +24,9 @@ export interface EntityHubKpisProps {
 }
 
 export function EntityHubKpis({ coinIds, variant = "card" }: EntityHubKpisProps) {
-  const { data, isLoading, isError } = useStablecoins({ enabled: coinIds.length > 0 });
+  const { data, isLoading, isError, dataUpdatedAt } = useStablecoins({
+    enabled: coinIds.length > 0,
+  });
 
   const summary = useMemo(() => {
     const totalCount = coinIds.length;
@@ -22,7 +35,12 @@ export function EntityHubKpis({ coinIds, variant = "card" }: EntityHubKpisProps)
     }
     const supplyById = new Map<string, number | null>();
     for (const asset of data.peggedAssets) {
-      supplyById.set(asset.id, getCirculatingRawOrNull(asset));
+      if (asset.frozen === true) continue;
+      const coverage = classifySupplyAmountCoverage(buildSupplyObservationProvenance(asset));
+      supplyById.set(
+        asset.id,
+        coverage === "complete" ? getCirculatingRawOrNull(asset) : null,
+      );
     }
     let sum = 0;
     let knownCount = 0;
@@ -42,6 +60,8 @@ export function EntityHubKpis({ coinIds, variant = "card" }: EntityHubKpisProps)
 
   const isPending = coinIds.length > 0 && isLoading && !data;
   const hasError = coinIds.length > 0 && isError && !data;
+  const hasStaleRefreshError = coinIds.length > 0 && isError && Boolean(data);
+  const retainedAt = hasStaleRefreshError ? formatRetainedTimestamp(dataUpdatedAt) : null;
   const isPartial =
     summary.knownCount > 0 && summary.knownCount < summary.totalCount;
 
@@ -74,6 +94,11 @@ export function EntityHubKpis({ coinIds, variant = "card" }: EntityHubKpisProps)
           {hasError ? (
             <span className="pharos-meta ml-1.5 font-normal">Live supply unavailable</span>
           ) : null}
+          {hasStaleRefreshError ? (
+            <span className="pharos-meta ml-1.5 font-normal text-state-warn">
+              Refresh failed — showing retained{retainedAt ? ` (${retainedAt})` : ""}
+            </span>
+          ) : null}
         </dd>
         <span className="pharos-meta">{NON_ADDITIVE_NOTE}</span>
       </div>
@@ -89,14 +114,22 @@ export function EntityHubKpis({ coinIds, variant = "card" }: EntityHubKpisProps)
       <p className="pharos-meta mt-0.5">
         {hasError ? (
           "Live supply unavailable"
-        ) : isPartial ? (
+        ) : (
           <>
-            <span className="pharos-numeric">{summary.knownCount}/{summary.totalCount} known</span>
-            {" · "}
+            {hasStaleRefreshError ? (
+              <span className="text-state-warn">
+                Refresh failed — showing retained{retainedAt ? ` (${retainedAt})` : ""}
+                {" · "}
+              </span>
+            ) : null}
+            {isPartial ? (
+              <>
+                <span className="pharos-numeric">{summary.knownCount}/{summary.totalCount} known</span>
+                {" · "}
+              </>
+            ) : null}
             {NON_ADDITIVE_NOTE}
           </>
-        ) : (
-          NON_ADDITIVE_NOTE
         )}
       </p>
     </div>

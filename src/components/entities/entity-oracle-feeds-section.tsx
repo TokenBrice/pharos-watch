@@ -10,6 +10,24 @@ import { DisclosurePanel } from "@/components/disclosure-panel";
 const MAX_DISPLAY_FEEDS = 15;
 const MAX_INLINE_COINS = 8;
 
+function OracleCoinChip({ coinId }: { coinId: string }) {
+  const meta = CLIENT_TRACKED_META_BY_ID.get(coinId);
+  const symbol = meta?.symbol ?? coinId;
+  const name = meta?.name ?? coinId;
+
+  return (
+    <Link
+      href={buildStablecoinUrl(coinId)}
+      prefetch={false}
+      title={`${name} (${symbol})`}
+      className="pharos-focus-ring inline-flex min-h-8 items-center rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-2xs font-medium text-foreground hover:bg-accent"
+    >
+      <span>{symbol}</span>
+      {meta ? <span className="sr-only"> — {meta.name}</span> : null}
+    </Link>
+  );
+}
+
 function OracleFeedRow({ feed }: { feed: CanonicalOracleFeedEntry }) {
   const chainName = CHAIN_META[feed.chain]?.name ?? feed.chain;
   const shortAddress = `${feed.address.slice(0, 10)}…${feed.address.slice(-6)}`;
@@ -25,9 +43,13 @@ function OracleFeedRow({ feed }: { feed: CanonicalOracleFeedEntry }) {
     <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0 space-y-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-          {feed.pairLabel ? (
-            <span className="font-semibold text-foreground">{feed.pairLabel}</span>
-          ) : null}
+          <span
+            className={
+              feed.pairLabel ? "font-semibold text-foreground" : "font-medium text-muted-foreground"
+            }
+          >
+            {feed.pairLabel || "Unlabelled feed"}
+          </span>
           <span className="text-muted-foreground">{chainName}</span>
           {explorerUrl ? (
             <a
@@ -54,42 +76,23 @@ function OracleFeedRow({ feed }: { feed: CanonicalOracleFeedEntry }) {
 
       <div className="flex flex-col items-start gap-1.5 sm:max-w-md sm:items-end">
         <div className="flex flex-wrap gap-1.5 sm:justify-end">
-          {displayedCoins.map((coinId) => {
-            const meta = CLIENT_TRACKED_META_BY_ID.get(coinId);
-            return (
-              <Link
-                key={coinId}
-                href={buildStablecoinUrl(coinId)}
-                prefetch={false}
-                className="pharos-focus-ring inline-flex min-h-7 items-center rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-2xs font-medium text-foreground hover:bg-accent"
-              >
-                {meta?.symbol ?? coinId}
-              </Link>
-            );
-          })}
+          {displayedCoins.map((coinId) => (
+            <OracleCoinChip key={coinId} coinId={coinId} />
+          ))}
         </div>
 
         {overflowCoins.length > 0 ? (
           <DisclosurePanel
             variant="plain"
             summary={`+${overflowCoins.length} more ${overflowCoins.length === 1 ? "coin" : "coins"}`}
-            summaryClassName="min-h-7 py-0.5 text-2xs"
+            className="sm:text-right"
+            summaryClassName="py-0.5 text-2xs"
             contentClassName="mt-1.5"
           >
             <div className="flex flex-wrap gap-1.5 sm:justify-end">
-              {overflowCoins.map((coinId) => {
-                const meta = CLIENT_TRACKED_META_BY_ID.get(coinId);
-                return (
-                  <Link
-                    key={coinId}
-                    href={buildStablecoinUrl(coinId)}
-                    prefetch={false}
-                    className="pharos-focus-ring inline-flex min-h-7 items-center rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-2xs font-medium text-foreground hover:bg-accent"
-                  >
-                    {meta?.symbol ?? coinId}
-                  </Link>
-                );
-              })}
+              {overflowCoins.map((coinId) => (
+                <OracleCoinChip key={coinId} coinId={coinId} />
+              ))}
             </div>
           </DisclosurePanel>
         ) : null}

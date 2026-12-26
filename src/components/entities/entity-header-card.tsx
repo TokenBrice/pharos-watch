@@ -55,7 +55,9 @@ export function EntityHeaderCard({ data }: { data: EntityHubData }) {
   const jurisdictionLabel = formatJurisdictionLabel(entity.jurisdiction);
 
   const showCanonicalLegalName = entity.legalName !== entity.displayName;
+  const showDirectSupply = data.activeDirectCoinCount > 0;
   const showDirectCustody =
+    data.activeDirectCoinCount > 0 &&
     entity.kind !== "protocol-network" &&
     (data.activeDirectCustodianCoinCount > 0 ||
       entity.roles.includes("custodian") ||
@@ -150,7 +152,9 @@ export function EntityHeaderCard({ data }: { data: EntityHubData }) {
                 </dd>
               </div>
             ) : null}
-            <EntityHubKpis coinIds={data.activeDirectCoinIds} variant="inline" />
+            {showDirectSupply ? (
+              <EntityHubKpis coinIds={data.activeDirectCoinIds} variant="inline" />
+            ) : null}
           </dl>
         ) : (
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -166,7 +170,9 @@ export function EntityHeaderCard({ data }: { data: EntityHubData }) {
               </dd>
             </div>
 
-            <EntityHubKpis coinIds={data.activeDirectCoinIds} variant="card" />
+            {showDirectSupply ? (
+              <EntityHubKpis coinIds={data.activeDirectCoinIds} variant="card" />
+            ) : null}
 
             {showDirectCustody ? (
               <div className="pharos-inset px-3 py-2.5">
@@ -219,7 +225,7 @@ export function EntityHeaderCard({ data }: { data: EntityHubData }) {
                   <>
                     Corporate group:{" "}
                     <Link
-                      href={`/entities/?group=${encodeURIComponent(corporateGroup.groupId)}`}
+                      href={`/entities/?group=${encodeURIComponent(corporateGroup.groupId)}&includeEmpty=true`}
                       prefetch={false}
                       className="pharos-focus-ring rounded-sm text-brand-accent-text underline-offset-4 hover:underline"
                     >

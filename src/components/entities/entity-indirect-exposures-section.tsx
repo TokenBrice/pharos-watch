@@ -9,10 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/table";
-import {
-  EXPOSURE_LAYER_LABELS,
-  SURFACE_SHORT_LABELS,
-} from "@/lib/entities/labels";
+import { EXPOSURE_LAYER_LABELS } from "@/lib/entities/labels";
 import type { EntityExposedCoinRow } from "@/lib/entities/hub-model";
 
 const LIFECYCLE_STATUS_LABELS: Readonly<Record<string, string>> = {
@@ -58,14 +55,13 @@ export function EntityIndirectExposuresSection({
 
       <TableFrame
         tableAriaLabel={`${entityName} indirect and look-through stablecoin references`}
-        mobileScrollHint
+        mobileScrollHint="Swipe sideways for more columns"
         density="compact"
       >
         <TableHeader>
           <TableRow>
             <TableHead>Stablecoin</TableHead>
             <TableHead>Exposure layer</TableHead>
-            <TableHead>Surfaces</TableHead>
             <TableHead>Confidence</TableHead>
           </TableRow>
         </TableHeader>
@@ -104,18 +100,6 @@ export function EntityIndirectExposuresSection({
                   <span className="inline-flex rounded-sm border border-border/60 bg-muted/40 px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
                     {EXPOSURE_LAYER_LABELS[row.exposureLayer]}
                   </span>
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-1">
-                    {row.surfaces.map((surface) => (
-                      <span
-                        key={surface}
-                        className="rounded-sm border border-border/60 bg-muted/30 px-1.5 py-0.5 text-2xs font-medium text-foreground"
-                      >
-                        {SURFACE_SHORT_LABELS[surface]}
-                      </span>
-                    ))}
-                  </div>
                 </TableCell>
                 <TableCell>
                   <span className="inline-flex rounded-sm border border-border/60 bg-background px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">

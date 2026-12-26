@@ -10,13 +10,19 @@ import { useSortedPaginatedTable } from "@/hooks/use-sorted-paginated-table";
 import type { TableSortState } from "@/hooks/use-sorted-table-rows";
 import { buildV9SafetyTableMap } from "@/lib/safety-score-v9-consumers";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
-import { formatCurrency } from "@shared/lib/format";
+import {
+  buildSupplyObservationProvenance,
+  classifySupplyAmountCoverage,
+  type SupplyCoverage,
+} from "@shared/lib/supply-provenance";
+import { getReportCardGradeRank } from "@shared/lib/report-card-core";
+import { formatCurrency, formatDateTimeLocale } from "@shared/lib/format";
 import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import {
   GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES,
   GENIUS_STATUS_SHORT_LABELS,
 } from "@shared/lib/genius";
-import type { AliasSurface } from "@shared/types/entities";
+import type { AliasSurface, EntityKind, EntityRole } from "@shared/types/entities";
 import { getLogoSrc, logosById } from "@/lib/logos";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
@@ -35,6 +41,13 @@ import {
 import type { EntityUnifiedCoinRow } from "@/lib/entities/hub-model";
 
 type ExposureSortKey = "coin" | "supply" | "grade" | "share";
+
+interface SupplyRowObservation {
+  value: number | null;
+  coverage: SupplyCoverage;
+  isFrozenSnapshot: boolean;
+  frozenAt: string | null;
+}
 
 const SCALABILITY_THRESHOLD = 15;
 const PAGE_SIZE = 25;
@@ -58,8 +71,36 @@ const LIFECYCLE_STATUS_LABELS: Readonly<Record<string, string>> = {
   quarantined: "Quarantined",
 };
 
+function cmpText(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+function compareCoinIdentity(left: EntityUnifiedCoinRow, right: EntityUnifiedCoinRow): number {
+  return (
+    cmpText(left.symbol.toLowerCase(), right.symbol.toLowerCase()) ||
+    cmpText(left.symbol, right.symbol) ||
+    cmpText(left.coinId, right.coinId)
+  );
+}
+
+function getSurfaceLabel(surface: AliasSurface, entityRoles: readonly EntityRole[]): string {
+  if (surface === "bridge-protocol" && !entityRoles.includes("bridge-rail")) {
+    return "Protocol rail";
+  }
+  return SURFACE_SHORT_LABELS[surface];
+}
+
+function formatRetainedTimestamp(updatedAtMs: number | undefined): string | null {
+  if (typeof updatedAtMs !== "number" || !Number.isFinite(updatedAtMs) || updatedAtMs <= 0) {
+    return null;
+  }
+  return `${formatDateTimeLocale(Math.floor(updatedAtMs / 1000))} UTC`;
+}
+
 export interface EntityExposuresTableProps {
   entityName: string;
+  entityRoles?: readonly EntityRole[];
+  entityKind?: EntityKind;
   rows: readonly EntityUnifiedCoinRow[];
   screenerHref: string | null;
   screenerCustodyHref: string | null;
@@ -100,6 +141,8 @@ function ScreenerActionLinks({
 
 export function EntityExposuresTable({
   entityName,
+  entityRoles = [],
+  entityKind = "legal-entity",
   rows,
   screenerHref,
   screenerCustodyHref,
@@ -112,14 +155,27 @@ export function EntityExposuresTable({
     data: stablecoinsData,
     isLoading: stablecoinsLoading,
     isError: stablecoinsError,
+    dataUpdatedAt: stablecoinsUpdatedAt,
   } = useStablecoins({ enabled: rows.length > 0 });
-  const { data: reportData } = useReportCardsV9Table({ enabled: rows.length > 0 });
+  const {
+    data: reportData,
+    isLoading: reportLoading,
+    isError: reportError,
+    dataUpdatedAt: reportUpdatedAt,
+  } = useReportCardsV9Table({ enabled: rows.length > 0 });
   const { byId: coinStatesById } = useCoinStates({ enabled: rows.length > 0 });
 
+  const showDirectScreenerLinks = entityKind !== "protocol-network";
+
   const supplyById = useMemo(() => {
-    const map = new Map<string, number | null>();
+    const map = new Map<string, SupplyRowObservation>();
     for (const asset of stablecoinsData?.peggedAssets ?? []) {
-      map.set(asset.id, getCirculatingRawOrNull(asset));
+      map.set(asset.id, {
+        value: getCirculatingRawOrNull(asset),
+        coverage: classifySupplyAmountCoverage(buildSupplyObservationProvenance(asset)),
+        isFrozenSnapshot: asset.frozen === true,
+        frozenAt: typeof asset.frozenAt === "string" ? asset.frozenAt : null,
+      });
     }
     return map;
   }, [stablecoinsData]);
@@ -179,40 +235,60 @@ export function EntityExposuresTable({
   const compareRows = useCallback(
     (left: EntityUnifiedCoinRow, right: EntityUnifiedCoinRow, sort: TableSortState<ExposureSortKey>) => {
       if (sort.key === "coin") {
-        const cmp = left.symbol.localeCompare(right.symbol);
+        const cmp = compareCoinIdentity(left, right);
         return sort.direction === "asc" ? cmp : -cmp;
       }
 
       if (sort.key === "supply") {
-        const leftActive = left.status === "active";
-        const rightActive = right.status === "active";
-        if (leftActive !== rightActive) return leftActive ? -1 : 1;
+        const getSortableLiveSupply = (row: EntityUnifiedCoinRow): number | null => {
+          if (row.status === "frozen") return null;
+          const obs = supplyById.get(row.coinId);
+          if (!obs || obs.isFrozenSnapshot || obs.coverage !== "complete") return null;
+          return obs.value !== null && Number.isFinite(obs.value) ? obs.value : null;
+        };
 
-        const leftSupply = supplyById.get(left.coinId) ?? null;
-        const rightSupply = supplyById.get(right.coinId) ?? null;
+        const leftSupply = getSortableLiveSupply(left);
+        const rightSupply = getSortableLiveSupply(right);
         if (leftSupply === null && rightSupply === null) {
-          return left.symbol.localeCompare(right.symbol);
+          const leftActive = left.status === "active";
+          const rightActive = right.status === "active";
+          if (leftActive !== rightActive) return leftActive ? -1 : 1;
+          return compareCoinIdentity(left, right);
         }
         if (leftSupply === null) return 1;
         if (rightSupply === null) return -1;
         if (leftSupply !== rightSupply) {
           return sort.direction === "asc" ? leftSupply - rightSupply : rightSupply - leftSupply;
         }
-        return left.symbol.localeCompare(right.symbol);
+        return compareCoinIdentity(left, right);
       }
 
       if (sort.key === "grade") {
+        const getSortableGradeRank = (row: EntityUnifiedCoinRow): number | null => {
+          const grade = safetyById[row.coinId]?.grade;
+          if (grade == null || grade === "NR") return null;
+          return getReportCardGradeRank(grade);
+        };
+
+        const leftRank = getSortableGradeRank(left);
+        const rightRank = getSortableGradeRank(right);
+        if (leftRank === null && rightRank === null) {
+          return compareCoinIdentity(left, right);
+        }
+        if (leftRank === null) return 1;
+        if (rightRank === null) return -1;
+        if (leftRank !== rightRank) {
+          return sort.direction === "asc" ? leftRank - rightRank : rightRank - leftRank;
+        }
+
         const leftScore = safetyById[left.coinId]?.score ?? null;
         const rightScore = safetyById[right.coinId]?.score ?? null;
-        if (leftScore === null && rightScore === null) {
-          return left.symbol.localeCompare(right.symbol);
-        }
-        if (leftScore === null) return 1;
-        if (rightScore === null) return -1;
-        if (leftScore !== rightScore) {
+        if (leftScore !== null && rightScore !== null && leftScore !== rightScore) {
           return sort.direction === "asc" ? leftScore - rightScore : rightScore - leftScore;
         }
-        return left.symbol.localeCompare(right.symbol);
+        if (leftScore === null && rightScore !== null) return 1;
+        if (leftScore !== null && rightScore === null) return -1;
+        return compareCoinIdentity(left, right);
       }
 
       const leftShare = left.hasCustodySurface ? left.custodySharePct : null;
@@ -221,14 +297,14 @@ export function EntityExposuresTable({
         if (left.hasCustodySurface !== right.hasCustodySurface) {
           return left.hasCustodySurface ? -1 : 1;
         }
-        return left.symbol.localeCompare(right.symbol);
+        return compareCoinIdentity(left, right);
       }
       if (leftShare === null) return 1;
       if (rightShare === null) return -1;
       if (leftShare !== rightShare) {
         return sort.direction === "asc" ? leftShare - rightShare : rightShare - leftShare;
       }
-      return left.symbol.localeCompare(right.symbol);
+      return compareCoinIdentity(left, right);
     },
     [safetyById, supplyById],
   );
@@ -287,10 +363,12 @@ export function EntityExposuresTable({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="pharos-section-title text-base">Direct exposures</h2>
-          <ScreenerActionLinks
-            screenerHref={screenerHref}
-            screenerCustodyHref={screenerCustodyHref}
-          />
+          {showDirectScreenerLinks ? (
+            <ScreenerActionLinks
+              screenerHref={screenerHref}
+              screenerCustodyHref={screenerCustodyHref}
+            />
+          ) : null}
         </div>
         <p className="text-sm text-muted-foreground">
           {hasOtherSections
@@ -303,6 +381,38 @@ export function EntityExposuresTable({
 
   const isSupplyLoading = stablecoinsLoading && !stablecoinsData;
   const isSupplyUnavailable = stablecoinsError && !stablecoinsData;
+  const isSupplyStaleRefreshFailed = stablecoinsError && Boolean(stablecoinsData);
+  const supplyRetainedAt = isSupplyStaleRefreshFailed
+    ? formatRetainedTimestamp(stablecoinsUpdatedAt)
+    : null;
+
+  const isGradeLoading = reportLoading && !reportData;
+  const isGradeUnavailable = reportError && !reportData;
+  const isGradeStaleRefreshFailed = reportError && Boolean(reportData);
+  const gradeRetainedAt = isGradeStaleRefreshFailed
+    ? formatRetainedTimestamp(reportUpdatedAt)
+    : null;
+
+  const statusNotices: string[] = [];
+  if (isSupplyUnavailable) {
+    statusNotices.push(
+      "Live supply unavailable — circulating supply figures could not be loaded and are shown as —.",
+    );
+  } else if (isSupplyStaleRefreshFailed) {
+    statusNotices.push(
+      `Live supply refresh failed — showing retained figures${supplyRetainedAt ? ` (last updated ${supplyRetainedAt})` : ""}.`,
+    );
+  }
+  if (isGradeUnavailable) {
+    statusNotices.push(
+      "Safety grades unavailable — current ratings could not be loaded and are shown as —.",
+    );
+  } else if (isGradeStaleRefreshFailed) {
+    statusNotices.push(
+      `Safety grade refresh failed — showing retained ratings${gradeRetainedAt ? ` (last updated ${gradeRetainedAt})` : ""}.`,
+    );
+  }
+
   const isFiltered = selectedSurface !== "all" || searchQuery.trim().length > 0;
 
   return (
@@ -325,10 +435,12 @@ export function EntityExposuresTable({
             Exact canonical bindings only. Unmeasured custody shares stay explicitly undisclosed (never split 1/N or coerced to 0%).
           </p>
         </div>
-        <ScreenerActionLinks
-          screenerHref={screenerHref}
-          screenerCustodyHref={screenerCustodyHref}
-        />
+        {showDirectScreenerLinks ? (
+          <ScreenerActionLinks
+            screenerHref={screenerHref}
+            screenerCustodyHref={screenerCustodyHref}
+          />
+        ) : null}
       </div>
 
       {showRoleFilters || isLargeTable ? (
@@ -361,7 +473,7 @@ export function EntityExposuresTable({
                         : "pharos-focus-ring pharos-control-pill px-2.5 py-1 text-xs"
                     }
                   >
-                    {SURFACE_SHORT_LABELS[surface]} ({count})
+                    {getSurfaceLabel(surface, entityRoles)} ({count})
                   </button>
                 );
               })}
@@ -397,13 +509,15 @@ export function EntityExposuresTable({
         </div>
       ) : null}
 
-      {isSupplyUnavailable ? (
-        <p
+      {statusNotices.length > 0 ? (
+        <div
           role="status"
-          className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground"
+          className="space-y-1 rounded-lg border border-state-warn bg-state-warn-subtle px-3 py-2 text-xs text-state-warn-strong"
         >
-          Live supply unavailable — circulating supply figures could not be loaded and are shown as —.
-        </p>
+          {statusNotices.map((notice) => (
+            <p key={notice}>{notice}</p>
+          ))}
+        </div>
       ) : null}
 
       <DataTableShell<ExposureSortKey>
@@ -441,7 +555,8 @@ export function EntityExposuresTable({
           </DataTableEmptyRow>
         ) : (
           table.paginatedRows.map((row) => {
-            const supply = supplyById.get(row.coinId) ?? null;
+            const supplyObs = supplyById.get(row.coinId) ?? null;
+            const isFrozenRow = row.status === "frozen" || supplyObs?.isFrozenSnapshot === true;
             const safety = safetyById[row.coinId];
             const coinStates = coinStatesById.get(row.coinId) ?? [];
             const leadState = coinStates[0] ?? null;
@@ -498,7 +613,7 @@ export function EntityExposuresTable({
                         key={surface}
                         className="rounded-sm border border-border/60 bg-muted/35 px-1.5 py-0.5 text-2xs font-medium text-foreground"
                       >
-                        {SURFACE_SHORT_LABELS[surface]}
+                        {getSurfaceLabel(surface, entityRoles)}
                       </span>
                     ))}
                   </div>
@@ -535,22 +650,63 @@ export function EntityExposuresTable({
                       className="inline-block h-4 w-16 animate-pulse rounded-sm bg-muted align-middle"
                       aria-label="Loading live supply"
                     />
-                  ) : supply === null ? (
+                  ) : isFrozenRow ? (
+                    supplyObs && supplyObs.value !== null ? (
+                      <span
+                        className="pharos-numeric text-xs text-muted-foreground"
+                        title={
+                          supplyObs.frozenAt
+                            ? `Archived frozen snapshot from ${supplyObs.frozenAt} — excluded from live supply`
+                            : "Archived frozen snapshot — excluded from live supply"
+                        }
+                      >
+                        {formatCurrency(supplyObs.value)}
+                        <span className="pharos-meta ml-1 font-normal">(archived)</span>
+                      </span>
+                    ) : (
+                      <span
+                        className="pharos-numeric text-xs text-muted-foreground"
+                        title="Archived frozen coin — no live supply"
+                      >
+                        —
+                      </span>
+                    )
+                  ) : !supplyObs || supplyObs.value === null ? (
                     <span
                       className="pharos-numeric text-xs text-muted-foreground"
                       title="Live supply unavailable"
                     >
                       —
                     </span>
+                  ) : supplyObs.coverage !== "complete" ? (
+                    <span
+                      className="pharos-numeric text-xs text-muted-foreground"
+                      title={
+                        supplyObs.coverage === "partial"
+                          ? "Partial-chain supply remainder — one or more chains unavailable"
+                          : "Supply chain coverage unverified"
+                      }
+                    >
+                      {formatCurrency(supplyObs.value)}
+                      <span className="pharos-meta ml-1 font-normal">
+                        ({supplyObs.coverage === "partial" ? "partial" : "unverified"})
+                      </span>
+                    </span>
                   ) : (
                     <span className="pharos-numeric text-xs text-foreground">
-                      {formatCurrency(supply)}
+                      {formatCurrency(supplyObs.value)}
                     </span>
                   )}
                 </TableCell>
 
                 <TableCell>
-                  {safety?.grade ? (
+                  {isGradeLoading ? (
+                    <span
+                      data-nosnippet
+                      className="inline-block h-5 w-14 animate-pulse rounded-sm bg-muted align-middle"
+                      aria-label="Loading safety grade"
+                    />
+                  ) : safety?.grade ? (
                     <SafetyGradeBadge
                       grade={safety.grade}
                       score={safety.score}
@@ -558,7 +714,12 @@ export function EntityExposuresTable({
                       size="sm"
                     />
                   ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
+                    <span
+                      className="text-xs text-muted-foreground"
+                      title={isGradeUnavailable ? "Safety grade unavailable" : "Not rated"}
+                    >
+                      —
+                    </span>
                   )}
                 </TableCell>
 
