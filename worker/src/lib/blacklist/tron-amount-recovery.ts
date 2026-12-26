@@ -469,6 +469,8 @@ export async function backfillTronBlacklistAmounts(
         [...nonUsdAssetIds],
         undefined,
         Number.isFinite(earliestTimestamp) ? earliestTimestamp : undefined,
+        undefined,
+        { signal, windowWaitLimitMs: runBudget.deadlineMs },
       )
     : undefined;
 

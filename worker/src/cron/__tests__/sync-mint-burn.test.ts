@@ -100,6 +100,7 @@ import {
 } from "../../lib/alchemy-logs";
 import { createBudget, decodeUint256AtSlotOrNull } from "../../lib/evm-logs";
 import * as mintBurnConservation from "../../lib/mint-burn-conservation";
+import * as mintBurnReconciliation from "../../lib/mint-burn-supply-reconciliation";
 import * as coverageRepair from "../mint-burn/repair-coverage";
 import * as supplyRepair from "../mint-burn/repair-supply-proofs";
 import * as phases from "../mint-burn/run-configs";
@@ -1014,5 +1015,42 @@ describe("syncMintBurn", () => {
     expect(meta.outputPublishedAt).toBeNull();
     expect(typeof meta.recalcError).toBe("string");
     expect(meta.recalcError).toContain("D1 timeout during hourly recalc");
+  });
+
+  it("bounds diagnostic-only supply_history reads while keeping scanned configs unbounded", async () => {
+    const { sqlite, db } = sqliteFixtures.open();
+    seedMintBurnAdmissions(sqlite, MINT_BURN_CONFIGS);
+    vi.mocked(batchExecute).mockImplementation((await vi.importActual<typeof DbModule>("../../lib/db")).batchExecute);
+    const nowSec = Math.floor(Date.now() / 1000), today = Math.floor(nowSec / 86_400) * 86_400, oldDay = today - 30 * 86_400;
+    const ins = sqlite.prepare("INSERT INTO supply_history (stablecoin_id,snapshot_date,circulating_usd,price,price_observed_at) VALUES (?,?,1e6,?,?)");
+    ins.run("usdt-tether", oldDay, 0.999, oldDay + 60);
+    ins.run("usdc-circle", oldDay, 0.998, oldDay + 60);
+    ins.run("usdc-circle", today, 1.001, nowSec - 60);
+    const qs: Array<{ sql: string; binds: unknown[] }> = [];
+    let failDiag = false;
+    const wrappedDb = { ...db, prepare(sql: string) {
+      const s = db.prepare(sql), ob = s.bind.bind(s);
+      s.bind = (...a: unknown[]) => {
+        if (sql.includes("supply_history")) qs.push({ sql, binds: a });
+        const b = ob(...a);
+        if (failDiag && sql.includes("snapshot_date >=")) b.all = async () => { throw new Error("diag-err"); };
+        return b;
+      };
+      return s;
+    } } as unknown as D1Database;
+    const reconSpy = vi.spyOn(mintBurnReconciliation, "runMintBurnSupplyReconciliation").mockResolvedValueOnce({ processed: 0, requests: 0 });
+    expect((await new MintBurnRun(wrappedDb, "alchemy-key", { lane: "critical" }).execute()).status).toBe("ok");
+    expect(qs).toHaveLength(2);
+    expect(qs[0]?.sql).not.toContain("snapshot_date >=");
+    expect(qs[0]?.binds).toEqual(["usdt-tether"]);
+    expect(qs[1]?.sql).toContain("snapshot_date >= ? AND snapshot_date <= ?");
+    expect(qs[1]?.binds[0]).toBe("usdc-circle");
+    const ctx = reconSpy.mock.calls[0]?.[0].priceContext;
+    expect(ctx?.priceHistory.get("usdt-tether")?.map((p) => p.snapshotDate)).toEqual([oldDay]);
+    expect(ctx?.priceHistory.get("usdc-circle")?.map((p) => p.snapshotDate)).toEqual([today]);
+    failDiag = true;
+    const r2 = await new MintBurnRun(wrappedDb, "alchemy-key", { lane: "critical" }).execute();
+    expect(r2.status).toBe("ok");
+    expect(JSON.parse(r2.metadata).dailyReconciliation).toMatchObject({ reason: "daily-reconciliation-maintenance-failed" });
   });
 });

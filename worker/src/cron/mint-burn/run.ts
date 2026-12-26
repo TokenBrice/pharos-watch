@@ -287,8 +287,8 @@ export class MintBurnRun {
       ...priorityConfigs.filter((config) => pendingAdmissionKeys.has(mintBurnConfigKey(config))),
     ];
 
-    await ensureMintBurnSyncStateRows(db, configs);
-    const lastBlocks = await readMintBurnSyncStateBatch(db, configs);
+    await ensureMintBurnSyncStateRows(db, configs, { signal, deadlineMs });
+    const lastBlocks = await readMintBurnSyncStateBatch(db, configs, { signal, deadlineMs });
     const lastBlocksAfterRun = new Map(lastBlocks);
 
     const tronCircuit = configs.some((config) => config.chain.chainId === "tron")
@@ -310,12 +310,14 @@ export class MintBurnRun {
       chainRpcs: options.chainRpcs,
       ...tronOptions,
     });
-    const stablecoinIds = [...new Set([...configs, ...(lane === "critical" ? publicationContext.diagnosticConfigs : [])]
-      .map((config) => config.stablecoinId))];
+    const scannedStablecoinIds = [...new Set(configs.map((config) => config.stablecoinId))];
     const priceContext = await loadMintBurnPriceContextBatch(
       db,
-      stablecoinIds,
+      scannedStablecoinIds,
       D1_SAFE_IN_CLAUSE_BIND_LIMIT,
+      undefined,
+      undefined,
+      { signal, deadlineMs },
     );
 
     // Daily operator evidence shares the serialized producer and its 200-request cap.
@@ -323,11 +325,34 @@ export class MintBurnRun {
     let dailyReconciliation: Awaited<ReturnType<typeof runMintBurnSupplyReconciliation>> | undefined;
     if (lane === "critical" || lane === "all") {
       try {
+        const scannedIds = new Set(scannedStablecoinIds);
+        const diagnosticOnlyIds = [...new Set(
+          publicationContext.diagnosticConfigs
+            .map((config) => config.stablecoinId)
+            .filter((stablecoinId) => !scannedIds.has(stablecoinId)),
+        )];
+        let reconciliationPriceContext = priceContext;
+        if (diagnosticOnlyIds.length > 0) {
+          // Daily supply reconciliation values receipts only at `runTimestamp` (`now`),
+          // so diagnostic-only coins do not need a multi-year `supply_history` scan.
+          const diagnosticPrices = await loadMintBurnPriceContextBatch(
+            db,
+            diagnosticOnlyIds,
+            D1_SAFE_IN_CLAUSE_BIND_LIMIT,
+            runTimestamp,
+            runTimestamp,
+            { signal, deadlineMs },
+          );
+          reconciliationPriceContext = {
+            priceObservations: new Map([...priceContext.priceObservations, ...diagnosticPrices.priceObservations]),
+            priceHistory: new Map([...priceContext.priceHistory, ...diagnosticPrices.priceHistory]),
+          };
+        }
         dailyReconciliation = await runMintBurnSupplyReconciliation({
           db, configs: publicationContext.diagnosticConfigs, now: runTimestamp, budget, signal, deadlineMs,
           rpcEndpointsByChain: new Map([...chainContexts].map(([chainId, context]) => [chainId, context.rpcEndpoints])),
           heads: new Map([...chainContexts].flatMap(([chainId, context]) => context.chainHead == null ? [] : [[chainId, context.chainHead]])),
-          priceContext,
+          priceContext: reconciliationPriceContext,
         });
       } catch (error) {
         rethrowIfAborted(error, signal);

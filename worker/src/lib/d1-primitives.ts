@@ -10,6 +10,7 @@ export interface BatchExecuteOptions {
   waitOutResourceWindow?: boolean;
   /** Latest instant a resource-window wait may end; unbounded when omitted. */
   windowWaitLimitMs?: number;
+  deadlineMs?: number;
 }
 
 /** Execute D1 prepared statements in chunks to stay within the batch limit */
@@ -24,6 +25,12 @@ export async function batchExecute(
   if (!Number.isInteger(chunkSize) || chunkSize <= 0) {
     throw new RangeError(`batchExecute requires a positive integer chunkSize (received ${chunkSize})`);
   }
+  const retryOptions = options.waitOutResourceWindow || options.deadlineMs != null
+    ? {
+        ...(options.waitOutResourceWindow ? { waitOutResourceWindow: true, windowWaitLimitMs: options.windowWaitLimitMs } : {}),
+        ...(options.deadlineMs != null ? { deadlineMs: options.deadlineMs } : {}),
+      }
+    : undefined;
   let changes = 0;
   for (let index = 0; index < stmts.length; index += chunkSize) {
     if (signal?.aborted) throw signal.reason ?? new Error("aborted");
@@ -31,8 +38,7 @@ export async function batchExecute(
       () => db.batch(stmts.slice(index, index + chunkSize)),
       3,
       signal,
-      options.waitOutResourceWindow
-        ? { waitOutResourceWindow: true, windowWaitLimitMs: options.windowWaitLimitMs } : undefined,
+      retryOptions,
     );
     if (signal?.aborted) throw signal.reason ?? new Error("aborted");
     for (const row of results) {
