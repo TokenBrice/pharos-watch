@@ -409,7 +409,12 @@ export function FlowTable({
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <span title={RUN_LINE_EXCLUSION_LABELS[nrReason]} data-reason-codes={nrReason}>
+                              <span
+                                tabIndex={0}
+                                className="pharos-focus-ring inline-flex cursor-help rounded-xs"
+                                title={RUN_LINE_EXCLUSION_LABELS[nrReason]}
+                                data-reason-codes={nrReason}
+                              >
                                 NR<span className="sr-only"> ({RUN_LINE_EXCLUSION_LABELS[nrReason]})</span>
                               </span>
                             </TooltipTrigger>

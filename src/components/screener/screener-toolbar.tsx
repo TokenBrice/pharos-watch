@@ -2,7 +2,8 @@
 
 import { useCallback, useId, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowDown, ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import Link from "next/link";
+import { ArrowDown, ArrowUpRight, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { useJustEntered } from "@/hooks/use-just-entered";
@@ -159,10 +160,38 @@ const FILTER_SUMMARY: Record<keyof ScreenerFilters, { label: string; options?: r
   chains: { label: "Chain" },
 };
 
-function filterLabel(key: keyof ScreenerFilters, value: string | number | boolean) {
+function resolveEntityChipDisplayName(
+  key: keyof ScreenerFilters,
+  value: string,
+  crossDomainIndex?: ScreenerCrossDomainIndex,
+): string | null {
+  if (!crossDomainIndex) return null;
+  if (key !== "entities" && key !== "custodians" && key !== "infra") return null;
+  const fromMap = crossDomainIndex.entityLabelById.get(value);
+  if (fromMap) return fromMap;
+  const facetOptions =
+    key === "entities"
+      ? crossDomainIndex.entityOptions
+      : key === "custodians"
+        ? crossDomainIndex.custodianOptions
+        : crossDomainIndex.infraOptions;
+  return facetOptions.find((option) => option.value === value)?.label ?? null;
+}
+
+function filterLabel(
+  key: keyof ScreenerFilters,
+  value: string | number | boolean,
+  crossDomainIndex?: ScreenerCrossDomainIndex,
+) {
   const { label, options } = FILTER_SUMMARY[key];
   if (typeof value === "boolean") return label;
-  if (typeof value === "string") return `${label} · ${options?.find((option) => option.value === value)?.label ?? value}`;
+  if (typeof value === "string") {
+    const resolved =
+      options?.find((option) => option.value === value)?.label ??
+      resolveEntityChipDisplayName(key, value, crossDomainIndex) ??
+      value;
+    return `${label} · ${resolved}`;
+  }
   const prefix = key === "supplyMin" || key === "supplyMax" ? "$" : "";
   const suffix = key === "yieldMin" ? "%" : "";
   return `${label} ${prefix}${value.toLocaleString("en-US", { maximumSignificantDigits: 21 })}${suffix}`;
@@ -324,9 +353,14 @@ export function ScreenerToolbar({
   for (const { key, value } of getScreenerFilterEntries(filters)) {
     // Exact inspection bypasses the broader projection until the last coin is removed.
     const group = pickerShortlist && key !== "coins" ? saved : applied;
+    const entityDisplayName =
+      typeof value === "string" ? resolveEntityChipDisplayName(key, value, crossDomainIndex) : null;
     group.push({
       id: typeof value === "string" ? `${key}:${value}` : key,
-      label: filterLabel(key, value),
+      label: filterLabel(key, value, crossDomainIndex),
+      profileHref:
+        typeof value === "string" && entityDisplayName ? `/entities/${value}/` : undefined,
+      profileLabel: entityDisplayName ?? undefined,
       remove: () => {
         const selected = filters[key];
         const next = Array.isArray(selected) ? selected.filter((item) => item !== value) : SCREENER_FILTER_DEFAULTS[key];
@@ -765,6 +799,8 @@ export function ScreenerToolbar({
 interface FilterChip {
   id: string;
   label: string;
+  profileHref?: string;
+  profileLabel?: string;
   remove: () => void;
 }
 
@@ -774,20 +810,48 @@ function FilterSummary({ label, chips }: { label: string; chips: readonly Filter
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
       <span className="pharos-label mr-1">{label}</span>
-      {chips.map((chip) => (
-        <button
-          key={chip.id}
-          type="button"
-          aria-label={`Remove ${chip.label}`}
-          onClick={chip.remove}
-          className={`pharos-focus-ring inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-left text-xs text-foreground hover:bg-muted sm:min-h-8${
-            entered.has(chip.id) ? " pharos-chip-animate-in" : ""
-          }`}
-        >
-          <span className="[overflow-wrap:anywhere]">{chip.label}</span>
-          <X className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </button>
-      ))}
+      {chips.map((chip) =>
+        chip.profileHref && chip.profileLabel ? (
+          <span
+            key={chip.id}
+            className={`inline-flex min-h-11 max-w-full items-center gap-0.5 rounded-full border border-border bg-muted/40 pl-2.5 pr-1 text-left text-xs text-foreground sm:min-h-8${
+              entered.has(chip.id) ? " pharos-chip-animate-in" : ""
+            }`}
+          >
+            <span className="py-1 [overflow-wrap:anywhere]">{chip.label}</span>
+            <Link
+              href={chip.profileHref}
+              prefetch={false}
+              aria-label={`View ${chip.profileLabel} entity profile`}
+              title={`View ${chip.profileLabel} entity profile`}
+              className="pharos-focus-ring inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full text-brand-accent-text hover:bg-muted hover:text-foreground sm:min-h-6 sm:min-w-6"
+            >
+              <ArrowUpRight className="size-3" aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              aria-label={`Remove ${chip.label}`}
+              onClick={chip.remove}
+              className="pharos-focus-ring inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground sm:min-h-6 sm:min-w-6"
+            >
+              <X className="size-3" aria-hidden="true" />
+            </button>
+          </span>
+        ) : (
+          <button
+            key={chip.id}
+            type="button"
+            aria-label={`Remove ${chip.label}`}
+            onClick={chip.remove}
+            className={`pharos-focus-ring inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-left text-xs text-foreground hover:bg-muted sm:min-h-8${
+              entered.has(chip.id) ? " pharos-chip-animate-in" : ""
+            }`}
+          >
+            <span className="[overflow-wrap:anywhere]">{chip.label}</span>
+            <X className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        ),
+      )}
     </div>
   );
 }

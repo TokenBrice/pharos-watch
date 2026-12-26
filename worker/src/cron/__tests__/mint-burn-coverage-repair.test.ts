@@ -14,7 +14,7 @@ import { publishMintBurnScan } from "../mint-burn/recalc";
 import { createMintBurnConfigSummary as configSummary, syncMintBurnConfig } from "../mint-burn/sync-config";
 import type { runMintBurnConfigPhase } from "../mint-burn/run-configs";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
-import { fetchConservationBoundaries, mintBurnConservationFingerprint } from "../../lib/mint-burn-conservation";
+import { completeMintBurnConservationAudit, fetchConservationBoundaries, mintBurnConservationFingerprint, persistMintBurnConservation, readMintBurnConservationRecords } from "../../lib/mint-burn-conservation";
 import * as rpc from "../../lib/mint-burn-pipeline/rpc";
 import { recalcAffectedHours } from "../../lib/mint-burn-pipeline/persistence";
 import * as abort from "../../lib/abort";
@@ -196,6 +196,7 @@ describe("bounded scanner coverage repair", () => {
           blockTimestamp: hour + 50 }] } }));
     const pending: MintBurnScanCoverage[] = [];
     const [repair] = await repairMintBurnCoverage(input(db), [{ config, fromBlock: 140, toBlock: 160 }], pending, new Map());
+    expect(sync.mock.calls[0]?.[0].historicalRepair).toBe(true);
     expect(pending).toEqual([]);
     expect(repair).toMatchObject({ repairReason: "decode-quarantined", errors: 0 });
     expect(isMintBurnCapacityOnlyRepairDebt({ ...repair!, repairReason: "scan-coverage-unproven" })).toBe(true);
@@ -417,5 +418,24 @@ describe("bounded scanner coverage repair", () => {
       await repairMintBurnCoverage({ ...input(db), runTimestamp: now + 1800 }, gaps, [], new Map(), { leadKeys });
       expect(leadKeys.has(sync.mock.calls[first]![0].key)).toBe(true);
     }
+  });
+  it("keeps live conservation through backward repair and fences mismatch", async () => {
+    const { db } = fixtures.open(), gusd = MINT_BURN_CONFIGS.find((c) => c.stablecoinId === "gusd-gemini")!, f = gusd.startBlock;
+    sync.mockImplementation((await vi.importActual<typeof SyncConfigModule>("../mint-burn/sync-config")).syncMintBurnConfig);
+    vi.spyOn(rpc, "fetchMintBurnLogs").mockImplementation(async (_e, _a, _t, _f, to) => ({ logs: [], complete: true, scannedToBlock: to, calls: 1, maxDepth: 0 }));
+    vi.spyOn(rpc, "resolveMintBurnBlockTimestamps").mockImplementation(async (_e, bs) => new Map(bs.map((b) => [b, now - 345_600])));
+    const bnd = (a: number, b: number, t: number, d: number) => ({ status: "ready" as const, fromBlockHash: abiWord(BigInt(a - 1)), toBlockHash: abiWord(BigInt(b)), fromTimestamp: t - 60, toTimestamp: t, fromSupplyRaw: "100", toSupplyRaw: String(100 + d) });
+    const live = completeMintBurnConservationAudit({ config: gusd, logs: [], fromBlock: f + 501, toBlock: f + 600, checkedAt: now - 10, complete: true, boundary: bnd(f + 501, f + 600, now - 30, 0) });
+    await persistMintBurnConservation(db, live);
+    let d = 0;
+    vi.mocked(fetchConservationBoundaries).mockImplementation(async ({ requests }) => new Map(requests.map((r) => [r.key, bnd(r.fromBlock, r.toBlock, now - 345_540, d)])));
+    const req = { ...input(db), configs: [gusd] }, gap = [{ config: gusd, fromBlock: f + 201, toBlock: f + 300, backward: true }], p: MintBurnScanCoverage[] = [];
+    req.chainContexts.get("ethereum")!.chainHead = f + 1000;
+    const get = () => readMintBurnConservationRecords(db, [gusd]).then((m) => m.get(live.key));
+    await repairMintBurnCoverage(req, gap, p, new Map());
+    expect([p.length, await get()]).toEqual([1, live]);
+    d = 5; p.length = 0;
+    const [m] = await repairMintBurnCoverage(req, gap, p, new Map());
+    expect([p.length, m?.conservationStatus, await get()]).toEqual([0, "mismatch", expect.objectContaining({ status: "mismatch", toBlock: f + 300 })]);
   });
 });

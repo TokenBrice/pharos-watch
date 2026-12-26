@@ -6,7 +6,7 @@ import {
   type DashboardSectionId,
 } from "@/lib/status-dashboard-model";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DISCLOSURE_SUMMARY_RESET_CLASS, DisclosureChevron } from "@/components/disclosure-panel";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import type { DataTableColumn } from "@/components/data-table-shell";
 import { cn } from "@/lib/utils";
 import {
@@ -211,18 +211,15 @@ export function VerdictPill({ verdict, label, className }: { verdict: OperatorVe
  */
 export function TechnicalDetail({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <details className={cn("group/disclosure text-xs text-muted-foreground", className)}>
-      <summary
-        className={cn(
-          DISCLOSURE_SUMMARY_RESET_CLASS,
-          "inline-flex min-h-9 w-fit items-center gap-1.5 rounded-sm transition-colors hover:text-foreground sm:min-h-8",
-        )}
-      >
-        <span>Technical detail</span>
-        <DisclosureChevron className="h-3.5 w-3.5" />
-      </summary>
-      <div className="mt-1 break-all font-mono">{children}</div>
-    </details>
+    <DisclosurePanel
+      variant="plain"
+      className={cn("text-xs text-muted-foreground", className)}
+      summary="Technical detail"
+      summaryClassName="min-h-9 rounded-sm font-normal sm:min-h-8"
+      contentClassName="mt-1 break-all font-mono"
+    >
+      {children}
+    </DisclosurePanel>
   );
 }
 

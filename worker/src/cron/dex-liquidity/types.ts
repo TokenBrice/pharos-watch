@@ -400,7 +400,21 @@ export interface CurvePoolEntry {
 
 export type { SymbolLookups } from "./token-resolution-types";
 
+/** Counts by pool across both lookup phases. Project counts are distinct within each outcome. */
+export interface PoolIdentitySummary {
+  rateLimitedStatus?: 402 | 429;
+  deferred: number;
+  deferredProjects: number;
+  transport: number;
+  refusal: number;
+  malformed: number;
+  collision: number;
+  unsupportedChain: number;
+}
+
 export interface CurveIdentityAttachment {
+  failedFetchCount: number;
+  unsupportedChain: number;
   curvePoolCount: number;
   attachedPoolCount: number;
   unmatchedPoolCount: number;
@@ -421,9 +435,10 @@ export interface DataSources {
   curvePayloads: (CurveApiPayload | null)[];
   /** Curve chains whose per-chain read returned no payload this run. Empty when the circuit skipped the fan-out. */
   curveFailedChains: string[];
-  /** Exact-address identity attachment summary from `poolsPro?project=curve-dex`. */
+  /** Exact-address identity attachment summary for Curve rows (`poolsEnriched` + cache). */
   curveIdentityAttachment?: CurveIdentityAttachment;
-  /** DEX projects whose `poolsPro` identity read failed; their rows keep opaque provider ids this run. */
+  poolIdentity?: PoolIdentitySummary;
+  /** Non-Curve projects with failed identity reads, excluding collisions and deferrals. */
   poolIdentityFailedProjects?: string[];
   graphApiKey: string | null;
   dlYieldsAvailable: boolean;

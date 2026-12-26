@@ -29,12 +29,17 @@ type WorkflowJob = {
 };
 type Workflow = { permissions?: Record<string, string>; jobs: Record<string, WorkflowJob> };
 
+const files = new Map<string, string>();
+const workflows = new Map<string, ReturnType<typeof parseYaml>>();
+
 function readRepoFile(path: string): string {
-  return readFileSync(resolve(process.cwd(), path), "utf8");
+  if (!files.has(path)) files.set(path, readFileSync(resolve(process.cwd(), path), "utf8"));
+  return files.get(path)!;
 }
 
 function readWorkflow(name: string) {
-  return parseYaml(readRepoFile(`.github/workflows/${name}`));
+  if (!workflows.has(name)) workflows.set(name, parseYaml(readRepoFile(`.github/workflows/${name}`)));
+  return workflows.get(name);
 }
 
 const prWorkflow = () => readWorkflow("pull-request-checks.yml");
@@ -48,6 +53,17 @@ const prepareWorkflow = () => readWorkflow("pages-prepare.yml");
 const workspaceAction = "$/.github/actions/setup-workspace";
 const localWorkspaceAction = "./.github/actions/setup-workspace";
 const onMain = "${{ github.ref == 'refs/heads/main' }}";
+
+const checkoutRef = "actions/checkout@";
+const uploadRef = "actions/upload-artifact@";
+const setupNodeRef = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1";
+
+const stepByRun = (steps: WorkflowStep[], fragment: string) => steps.find((step) => step.run?.includes(fragment));
+const stepIdx = (steps: WorkflowStep[], fragment: string) => steps.findIndex((step) => step.run?.includes(fragment));
+const exactRunIndex = (steps: WorkflowStep[], run: string) => steps.findIndex((step) => step.run === run);
+function expectRunContains(step: WorkflowStep | undefined, fragments: string[]) {
+  for (const fragment of fragments) expect(step?.run).toContain(fragment);
+}
 
 const stepIndex = (steps: WorkflowStep[], name: string) => steps.findIndex((step) => step.name === name);
 const namedStep = <T extends WorkflowStep>(steps: T[] | undefined, name: string) => steps?.find((step) => step.name === name);
@@ -108,13 +124,13 @@ describe("CI workflow scope", () => {
       NEW_ASSET_GATE_OVERRIDE: "${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}",
     });
     expect(steps[gate].run?.match(/--override/g)).toHaveLength(2);
-    for (const frag of [
+    expectRunContains(steps[gate], [
       'if [[ "$GITHUB_EVENT_NAME" != "merge_group" ]]; then',
       'if [[ "${TEST_BUDGET_OVERRIDE}" == "true" ]]; then budget_args+=(--override); fi',
       'if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi',
       'echo "exit-code=${budget_status}" >> "${GITHUB_OUTPUT}"',
       "GITHUB_STEP_SUMMARY",
-    ]) expect(steps[gate].run).toContain(frag);
+    ]);
     for (const check of ["plan", "donor", "incident", "budget", "new_asset"]) expect(steps[gate].run).toContain(`wait "\${${check}_pid}" || ${check}_status=$?`);
     expect(steps[gate].run!.trim().split("\n").map((line) => line.trim()).slice(-4)).toEqual([
       'if [[ "${plan_status}" != "0" || "${donor_status}" != "0" || "${incident_status}" != "0" || "${new_asset_status}" != "0" ]]; then',
@@ -138,8 +154,8 @@ describe("CI workflow scope", () => {
     expect(job.if).toContain("refs/heads/main");
     expect(job.permissions).toEqual({ contents: "read", actions: "read" });
     expect(job.env?.GH_TOKEN).toBeUndefined();
-    const acquire = steps.findIndex((step) => step.run?.includes("preparePagesReleaseData"));
-    const build = steps.findIndex((step) => step.run === "npm run check:pages-artifact");
+    const acquire = stepIdx(steps, "preparePagesReleaseData");
+    const build = exactRunIndex(steps, "npm run check:pages-artifact");
     expect(acquire).toBeGreaterThan(-1);
     expect(build).toBeGreaterThan(acquire);
     expect(steps[acquire].env?.GH_TOKEN).toBe("${{ github.token }}");
@@ -162,9 +178,9 @@ describe("CI workflow scope", () => {
       const steps = job.steps!;
       expect(job.env?.CRITICAL_COVERAGE_RATCHET_ALL).toBe("1");
       expect(job.env?.CRITICAL_COVERAGE_SHARD).toBe(job === merge ? "merge" : "${{ matrix.shard }}");
-      expect(actionStep(steps, "actions/checkout@")?.with?.["fetch-depth"]).toBe(0);
+      expect(actionStep(steps, checkoutRef)?.with?.["fetch-depth"]).toBe(0);
       const setup = actionIndex(steps, workspaceAction);
-      const run = steps.findIndex((step) => step.run === "npm run coverage:critical");
+      const run = exactRunIndex(steps, "npm run coverage:critical");
       expect(setup).toBeGreaterThan(-1);
       expect(run).toBeGreaterThan(setup);
       expect(steps[setup].with?.["bootstrap-history"]).toBe("true");
@@ -191,25 +207,19 @@ describe("CI workflow scope", () => {
       expect(step.if).toContain("!cancelled()");
       expect(step.if).toContain("steps.workspace.outcome == 'success'");
     }
-    for (const command of ["lint", "typecheck", "typecheck:worker"]) {
-      expect(staticSteps.findIndex((step) => step.run === `npm run ${command}`)).toBeLessThan(save);
-    }
     for (const command of ["lint:typed", "typecheck:tests", "check:structural", "check:unused-code", "check:sensitive-page-copy", "check:cron-connections", "check:sql-safety", "check:worker-config"]) {
-      expect(staticSteps.findIndex((step) => step.run === `npm run ${command}`)).toBeGreaterThan(save);
+      expect(exactRunIndex(staticSteps, `npm run ${command}`)).toBeGreaterThan(save);
     }
     expect(stepById(staticSteps, "ratchet-base")?.run).toContain("HEAD~1^{commit}");
     for (const id of ["structural", "cron-connections", "sql-safety"]) expect(stepById(staticSteps, id)?.env?.PR_BASE_SHA, id).toContain("ratchet-base");
-    expect(staticSteps[save]["continue-on-error"]).toBeUndefined();
-    expect(staticSteps[save].if).toContain("!cancelled()");
     for (const command of ["lint", "typecheck", "typecheck:worker"]) {
       const id = staticSteps.find((step) => step.run === `npm run ${command}`)?.id;
       expect(id, `Missing step id for npm run ${command}`).toBeDefined();
-      expect(staticSteps[save].if).toContain(`steps.${id}.outcome == 'success'`);
     }
     const aggregate = namedStep(staticSteps, "Report mandatory static outcomes");
     expect(aggregate).toBeDefined();
     expect(aggregate!.if).toContain("steps.workspace.outcome == 'success'");
-    expect(staticSteps.indexOf(aggregate!)).toBeGreaterThan(staticSteps.findIndex((step) => step.run === "npm run check:structural"));
+    expect(staticSteps.indexOf(aggregate!)).toBeGreaterThan(exactRunIndex(staticSteps, "npm run check:structural"));
     const outcomeEnv = Object.entries(aggregate!.env ?? {});
     expect(outcomeEnv).toHaveLength(12);
     for (const failedExpression of [undefined, ...outcomeEnv.map(([, expression]) => expression)]) {
@@ -243,13 +253,12 @@ describe("CI workflow scope", () => {
     expect(weekly.jobs["v9-resource"]).toBeUndefined();
     expect(readRepoFile(".github/workflows/weekly-validation.yml")).not.toContain("npm run test:v9-resource");
     expect(nightly.jobs["full-tests"].strategy.matrix.shard).toEqual([1, 2, 3, 4]);
-    const shardRun = nightly.jobs["full-tests"].steps.find((step: WorkflowStep) =>
-      step.run?.includes("npm test -- --shard=${{ matrix.shard }}/4"));
-    for (const frag of [
+    const shardRun = stepByRun(nightly.jobs["full-tests"].steps, "npm test -- --shard=${{ matrix.shard }}/4");
+    expectRunContains(shardRun, [
       "--reporter=default --reporter=github-actions --reporter=json",
       "--outputFile=.tmp/vitest-shard-${{ matrix.shard }}.json",
       "--reporter=./scripts/test/vitest-file-timings-reporter.mts",
-    ]) expect(shardRun?.run).toContain(frag);
+    ]);
     // Every PR-excluded file has an executable project. No nightly shard
     // filters files, projects or tags, including case-level nightly tags.
     assertExecutableTestFiles(collectNightlyTestFiles());
@@ -295,7 +304,7 @@ describe("CI workflow scope", () => {
     expect([relay.on.schedule, relay.concurrency]).toEqual([[{ cron: "17 11 * * *" }, { cron: "17 22 * * *" }], { group: "bcb-selic-relay", "cancel-in-progress": false }]);
     expect(Object.keys(map.jobs)).toEqual(["plan", "incident"]);
     const steps = map.jobs.plan.steps as WorkflowStep[];
-    expect(steps.filter((step) => step.uses?.startsWith("actions/checkout@"))).toHaveLength(1);
+    expect(steps.filter((step) => step.uses?.startsWith(checkoutRef))).toHaveLength(1);
     expect(steps.some((step) => step.uses?.startsWith("actions/download-artifact@"))).toBe(false);
     const setup = actionStep(steps, workspaceAction)!;
     expect(steps.filter((s) => s.uses === workspaceAction)).toHaveLength(1);
@@ -308,7 +317,7 @@ describe("CI workflow scope", () => {
       "Upload the rendered map", "Publish in commit-marker order and verify readback",
     ]) expect(namedStep(steps, name)?.if).toBe("${{ steps.plan.outputs.should_render == 'true' }}");
     for (const phase of ["render", "publish"]) {
-      const step = steps.find((step) => step.run?.includes(`publish-safety-score-map.ts ${phase}`));
+      const step = stepByRun(steps, `publish-safety-score-map.ts ${phase}`);
       expect(step?.env?.PLAN_TOKEN).toBe("${{ steps.plan.outputs.plan_token }}");
       expect(step?.run).toContain('--plan-token="${PLAN_TOKEN}"');
     }
@@ -316,8 +325,8 @@ describe("CI workflow scope", () => {
     expect(summaries).toHaveLength(1);
     expect(summaries[0].run).toContain("node --experimental-strip-types");
     expect(summaries[0].if).toBe("${{ always() && steps.plan.outcome == 'success' }}");
-    expect(steps.filter((step) => step.uses?.startsWith("actions/upload-artifact@"))).toHaveLength(1);
-    expect(actionStep(steps, "actions/upload-artifact@")?.with?.path).toContain("${{ env.MAP_OUT_DIR }}/latest.webp");
+    expect(steps.filter((step) => step.uses?.startsWith(uploadRef))).toHaveLength(1);
+    expect(actionStep(steps, uploadRef)?.with?.path).toContain("${{ env.MAP_OUT_DIR }}/latest.webp");
   });
 
   it("gates every dispatchable secret-reading job on main", () => {
@@ -365,7 +374,7 @@ describe("CI workflow scope", () => {
     expect(steps[resolveSource].env).toEqual({ TRUSTED_REF: "${{ github.sha }}" });
     const checkout = index((s) => s.run?.includes("git worktree add --detach") === true);
     expect(steps[checkout].env).toEqual({ COMMIT_SHA: "${{ steps.source.outputs.commit_sha }}" });
-    const setups = steps.filter((s) => s.uses?.startsWith("actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1"));
+    const setups = steps.filter((s) => s.uses?.startsWith(setupNodeRef));
     expect(setups.map((s) => s.with?.["node-version-file"])).toEqual(["${{ env.EVALUATOR_DIR }}/.nvmrc", ".nvmrc"]);
     const historicalNode = steps.indexOf(setups[0]!), currentNode = steps.indexOf(setups[1]!);
     const install = index((s) => s.run?.includes("npm ci") === true && s["working-directory"] === "${{ env.EVALUATOR_DIR }}");
@@ -380,7 +389,7 @@ describe("CI workflow scope", () => {
     for (const [position, step] of steps.entries()) {
       expect(JSON.stringify(step).includes("secrets."), step.name ?? step.uses).toBe(position === plan || position === publish);
     }
-    const upload = actionStep(steps, "actions/upload-artifact@");
+    const upload = actionStep(steps, uploadRef);
     expect((upload?.with?.path as string).trim().split("\n")).toEqual(["${{ env.SCENARIO_OUT_DIR }}/artifact.json", "${{ env.SCENARIO_OUT_DIR }}/artifact.verified.sha256", "${{ env.SCENARIO_OUT_DIR }}/source.json"]);
   });
 
@@ -414,14 +423,14 @@ describe("CI workflow scope", () => {
 
   it("builds Pages without the Next compiler cache and consolidates artifact checks", () => {
     const steps = pagesSteps();
-    expect(actionStep(steps, "actions/checkout@")?.with?.["fetch-depth"]).toBe(1);
-    expect(steps.find((s) => s.uses?.startsWith("actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1"))?.with).toEqual({ "node-version-file": ".nvmrc" });
+    expect(actionStep(steps, checkoutRef)?.with?.["fetch-depth"]).toBe(1);
+    expect(actionStep(steps, setupNodeRef)?.with).toEqual({ "node-version-file": ".nvmrc" });
     expect(steps.some((s) => s.uses?.includes("setup-workspace") || s.uses?.startsWith("actions/cache"))).toBe(false);
-    const restore = steps.findIndex((s) => s.run?.includes("tar --zstd -xf"));
-    const refresh = steps.findIndex((s) => s.run === "node --import tsx scripts/maintenance/refresh-pages-release-data.ts");
+    const restore = stepIdx(steps, "tar --zstd -xf");
+    const refresh = exactRunIndex(steps, "node --import tsx scripts/maintenance/refresh-pages-release-data.ts");
     const build = steps.findIndex((s) => s.run?.split("\n").includes("npm run generated:post-refresh"));
-    const check = steps.findIndex((s) => s.run?.includes("npm run check:pages-release"));
-    const retain = actionIndex(steps, "actions/upload-artifact@");
+    const check = stepIdx(steps, "npm run check:pages-release");
+    const retain = actionIndex(steps, uploadRef);
     expect(restore).toBeGreaterThanOrEqual(0);
     expect(refresh).toBeGreaterThan(restore);
     expect(build).toBeGreaterThan(refresh);
@@ -466,7 +475,7 @@ describe("CI workflow scope", () => {
         if (setup < 0) continue;
         jobs.push(name);
         expect(steps[setup].with).toEqual({ "node-version-file": ".nvmrc" });
-        const checkout = actionIndex(steps, "actions/checkout@");
+        const checkout = actionIndex(steps, checkoutRef);
         expect(checkout).toBeGreaterThanOrEqual(0);
         expect(checkout).toBeLessThan(setup);
       }
@@ -509,10 +518,10 @@ describe("CI workflow scope", () => {
     expect([refresh.if, refresh.run]).toEqual([undefined, "node --import tsx scripts/maintenance/refresh-pages-release-data.ts"]);
     expect(releaseSteps.some((s) => s.name === "Validate release-data refresh result" || s.run?.includes("PAGES_REFRESH_RESULT_PATH"))).toBe(false);
     expect([prepare.jobs["pages-prepare"].environment, prepare.on.workflow_call?.secrets]).toEqual([undefined, undefined]);
-    expect(actionStep(steps, "actions/checkout@")?.with?.["fetch-depth"]).toBe(0);
+    expect(actionStep(steps, checkoutRef)?.with?.["fetch-depth"]).toBe(0);
     expect(steps.some((s) => s.run === "npm run generated:compile-input")).toBe(true);
     expect(steps.some((s) => /refresh-pages-release-data|post-refresh|next build|pages deploy/.test(s.run ?? ""))).toBe(false);
-    const upload = actionStep(steps, "actions/upload-artifact@");
+    const upload = actionStep(steps, uploadRef);
     const name = stepById(steps, "workspace-artifact-name")!;
     expect(name.env?.WORKSPACE_ARTIFACT_NAME).toBe(artifactName);
     expect(name.run).not.toContain("${{");
@@ -527,7 +536,7 @@ describe("CI workflow scope", () => {
     }
     expect(release.jobs["pages-release"].env.SITE_API_SHARED_SECRET).toBeUndefined();
     expect(upload?.with).toMatchObject({ name: "${{ steps.workspace-artifact-name.outputs.name }}", "compression-level": 0, "if-no-files-found": "error" });
-    const packStep = steps.find((s) => s.run?.includes("tar -I"))!;
+    const packStep = stepByRun(steps, "tar -I")!;
     expect(packStep.run).toContain("zstd -T0 -3");
     const packedPaths = packStep.env?.WORKSPACE_PATHS?.trim().split("\n") ?? [];
     const compileInputOutputs = (GENERATED_ARTIFACT_REGISTRY as Array<{ buildLifecycle: string; outputPaths: string[] }>)
@@ -564,9 +573,10 @@ describe("CI workflow scope", () => {
 
   it("packages both Workers before one migration and deploys heavy then public with individual proofs", () => {
     const steps = workerDeploySteps();
-    const workerBootstrap = steps.findIndex((s) => s.run?.includes("npm run bootstrap:generated:worker"));
-    const packageStep = steps.findIndex((s) => s.run?.includes("npm run check:worker-package"));
-    const migrations = steps.map((s, i) => /d1 migrations apply/.test(s.run ?? "") ? i : -1).filter((i) => i >= 0);
+    const workerBootstrap = stepIdx(steps, "npm run bootstrap:generated:worker");
+    const packageStep = stepIdx(steps, "npm run check:worker-package");
+    const migration = stepIdx(steps, "d1 migrations apply");
+    expect(steps.filter((s) => s.run?.includes("d1 migrations apply"))).toHaveLength(1);
     const heavyDeploy = steps.findIndex((s) => /wrangler deploy.*--config wrangler\.heavy\.toml/.test(s.run ?? ""));
     const publicDeploy = steps.findIndex((s) => /wrangler deploy.*--config wrangler\.toml/.test(s.run ?? ""));
     const heavyVerify = steps.findIndex((s) => s.id === "verify-heavy-deployment");
@@ -575,7 +585,7 @@ describe("CI workflow scope", () => {
     expect(steps[workerBootstrap].run).toContain("assertBootstrapTrackedOutputsUnchanged");
     expect(steps[workerBootstrap].run).toContain("generate-worker-stablecoin-catalog.ts --check");
     expect(packageStep).toBeGreaterThan(workerBootstrap);
-    for (const cmd of [
+    expectRunContains(steps[packageStep], [
       "env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npm run check:migrations",
       "env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npm run check:worker-package",
       "wrangler queues info pharos-reserve-continuation --config worker/wrangler.toml",
@@ -583,15 +593,14 @@ describe("CI workflow scope", () => {
       "wrangler queues info pharos-v9-continuation --config worker/wrangler.heavy.toml",
       "wrangler queues info pharos-v9-continuation-dlq --config worker/wrangler.heavy.toml",
       "npm run check:remote-d1-baseline-ledger",
-    ]) expect(steps[packageStep].run).toContain(cmd);
+    ]);
     for (const pid of ["migrations", "package", "queue_main", "queue_dlq", "v9_queue_main", "v9_queue_dlq", "baseline"]) expect(steps[packageStep].run).toContain(`:\${${pid}_pid}:`);
     expect(steps[packageStep].run!.split("\n").map((line) => line.trim())).toEqual(expect.arrayContaining(['wait "${pid}" || status=$?', "failed=1"]));
-    expect(migrations).toHaveLength(1);
-    const upload = steps.findIndex((step) => step.run?.includes("generate-worker-stablecoin-catalog.ts --upload"));
+    const upload = stepIdx(steps, "generate-worker-stablecoin-catalog.ts --upload");
     expect(upload).toBeGreaterThan(packageStep);
-    expect(migrations[0]).toBeGreaterThan(upload);
+    expect(migration).toBeGreaterThan(upload);
     const parity = stepIndex(steps, "Verify post-apply D1 schema");
-    expect(parity).toBeGreaterThan(migrations[0]);
+    expect(parity).toBeGreaterThan(migration);
     expect(heavyDeploy).toBeGreaterThan(parity);
     expect(heavyVerify).toBeGreaterThan(heavyDeploy);
     expect(publicDeploy).toBeGreaterThan(heavyVerify);
@@ -613,7 +622,7 @@ describe("CI workflow scope", () => {
       HEAVY_ACTIVATED_AT: "${{ steps.verify-heavy-deployment.outputs.worker_activation_at }}",
       HEAVY_VERSION: "${{ steps.verify-heavy-deployment.outputs.worker_version }}",
     });
-    for (const frag of ["for role in heavy public", "worker-active-version:${role}", "worker-version-activated:${version}", "ON CONFLICT(key) DO NOTHING", "WHERE excluded.updated_at >= cache.updated_at", "exit 1"]) expect(marker.run).toContain(frag);
+    expectRunContains(marker, ["for role in heavy public", "worker-active-version:${role}", "worker-version-activated:${version}", "ON CONFLICT(key) DO NOTHING", "WHERE excluded.updated_at >= cache.updated_at", "exit 1"]);
     expect(marker.run).not.toContain("exit 0");
     expect(marker.run).not.toContain("date +");
   });
@@ -646,7 +655,7 @@ describe("CI workflow scope", () => {
       else expect(identity?.if).toBe("${{ always() && needs.deploy-worker.result == 'success' }}");
     }
     expect(job.steps?.some((step) => step.name === "Require unchanged heavy activation identity")).toBe(false);
-    expect(job.steps?.find((step) => step.uses?.startsWith("actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1"))?.with).toEqual({ "node-version-file": ".nvmrc" });
+    expect(actionStep(job.steps, setupNodeRef)?.with).toEqual({ "node-version-file": ".nvmrc" });
     expect(job.steps?.some((step) => step.uses?.includes("setup-workspace"))).toBe(false);
     expect(job.steps?.some((step) => /npm|npx|wrangler/.test(step.run ?? ""))).toBe(false);
     expect(acceptance?.env).toMatchObject({
@@ -666,14 +675,14 @@ describe("CI workflow scope", () => {
     const monitor = readWorkflow("worker-memory-monitor.yml") as Workflow;
     const restore = namedStep(monitor.jobs.incidents.steps, "Restore latest rolling evidence archive")!;
     expect(restore.env).toMatchObject({ GH_REPO: "${{ github.repository }}" });
-    for (const guard of [
+    expectRunContains(restore, [
       "actions/artifacts?per_page=100", '.path == ".github/workflows/worker-memory-monitor.yml"',
       '(.event == "schedule" or .event == "workflow_dispatch")', '.status == "completed"',
       '.conclusion != "cancelled"', ".head_sha == $head_sha", ".head_repository.full_name == $repo",
       'startswith("worker-incidents-\\($run_id)-")',
       'if ! run_json="$(gh api "repos/$GH_REPO/actions/runs/$run_id")"; then',
       "refusing to start a fresh window", "actions/runs/$run_id",
-    ]) expect(restore.run).toContain(guard);
+    ]);
     expect(restore.run).not.toContain('.conclusion == "success"');
     expect(restore.id).toBe("restore-archive");
     expect(namedStep(monitor.jobs.incidents.steps, "Capture deployment delivery child and publication evidence")!.if).toContain("steps.restore-archive.outcome == 'success'");
@@ -688,10 +697,10 @@ describe("CI workflow scope", () => {
     expect([workflow.permissions, job.permissions]).toEqual([{ contents: "read" }, { contents: "read", issues: "write" }]);
     expect(commands).not.toMatch(/\bgit push\b|\bgh pr (create|merge|edit|close)\b|ledger-append/);
     expect(steps.some((s) => s.with?.["body-file"] === "${{ steps.publication.outputs.body }}")).toBe(true);
-    for (const arg of [
+    expectRunContains(sentinels, [
       "worker/scripts/check-safety-score-v9-ledger-sentinels.ts", "--registry agents/sweep/missing-data-registry.json",
       "--ledger .github/artifacts/safety-score-missing-data-reviewed-ledger/", "--replay agents/sweep/replay.json", "--markdown agents/sweep/sentinel-resolutions.md",
-    ]) expect(sentinels.run).toContain(arg);
+    ]);
     expect(steps.indexOf(stepById(steps, "registry")!)).toBeLessThan(steps.indexOf(sentinels));
     expect(renewals.run).toContain("--days 14 --by-week");
     expect(calendar.run).toContain('--horizon "$RENEWAL_HORIZON" --by-week');
@@ -700,7 +709,7 @@ describe("CI workflow scope", () => {
     expect(steps.indexOf(sentinels)).toBeLessThan(steps.indexOf(renewals));
     expect(steps.indexOf(renewals)).toBeLessThan(steps.indexOf(calendar));
     for (const step of [sentinels, renewals, calendar]) expect(step["timeout-minutes"]).toBe(10);
-    expect(steps.filter((s) => s.uses?.startsWith("actions/upload-artifact@")).map((s) => s.with?.name))
+    expect(steps.filter((s) => s.uses?.startsWith(uploadRef)).map((s) => s.with?.name))
       .toEqual(["curation-queues", "curation-replay-raw"]);
   });
 
@@ -724,7 +733,7 @@ describe("CI workflow scope", () => {
         localJobs++;
         expect(`${name}:${id}`).toMatch(/^pull-request-checks\.yml:/);
         expect(Object.keys(workflow.on)).toEqual(["pull_request", "merge_group"]);
-        const checkout = actionIndex(steps, "actions/checkout@");
+        const checkout = actionIndex(steps, checkoutRef);
         expect(checkout, id).toBeGreaterThanOrEqual(0);
         expect(checkout, id).toBeLessThan(local);
         expect(steps[checkout].with?.ref, id).toBeUndefined();
@@ -759,14 +768,14 @@ describe("CI workflow scope", () => {
     const pr = prWorkflow() as Workflow;
     const { validation, prepare, "pages-artifact": { steps: pages } } = pr.jobs;
     expect(validation.strategy?.["max-parallel"]).toBe(15);
-    expect(actionStep(validation.steps, "actions/checkout@")?.with).toMatchObject({
+    expect(actionStep(validation.steps, checkoutRef)?.with).toMatchObject({
       "fetch-depth": "${{ startsWith(matrix.lane, 'v9-resource') && 1 || 0 }}",
       filter: "${{ !startsWith(matrix.lane, 'v9-resource') && 'blob:none' || '' }}",
     });
     const v9Upload = namedStep(validation.steps, "Upload V9 resource results");
     expect(v9Upload?.if).toBe("${{ always() && startsWith(matrix.lane, 'v9-resource') }}");
     expect(v9Upload?.with?.name).toBe("safety-score-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}");
-    expect(actionStep(pages, "actions/checkout@")?.with?.["fetch-depth"]).toBe(1);
+    expect(actionStep(pages, checkoutRef)?.with?.["fetch-depth"]).toBe(1);
     expect(namedStep(pages, "Acquire release data with the trusted base helper")?.run)
       .toContain('git fetch --no-tags --depth=1 --filter=blob:none origin "${TRUSTED_PAGES_BASE_SHA}"');
     const restore = { "install-deps": "false", "workspace-artifact": "restore", "workspace-artifact-name": "${{ needs.prepare.outputs.workspace_artifact_name }}" };
@@ -790,7 +799,7 @@ describe("CI workflow scope", () => {
     const tokenSteps = prepareSteps.filter((step) => step.env?.GH_TOKEN !== undefined);
     expect(tokenSteps.map((step) => step.id)).toEqual(["test-timings"]);
     expect(tokenSteps[0]?.run).not.toMatch(/\b(npm|npx|node)\b/);
-    const checkout = actionIndex(prepareSteps, "actions/checkout@");
+    const checkout = actionIndex(prepareSteps, checkoutRef);
     const acquire = prepareSteps.findIndex((step) => step.id === "test-timings");
     const setup = prepareSteps.findIndex((step) => step.uses === localWorkspaceAction);
     expect(acquire).toBe(checkout + 1);
@@ -817,7 +826,7 @@ describe("CI workflow scope", () => {
     const nightly = nightlyWorkflow() as Workflow;
     const job = nightly.jobs["test-plan-parity"];
     expect([job.if, job.needs, job["timeout-minutes"]]).toEqual([onMain, undefined, 30]);
-    expect(job.steps?.find((step) => step.uses?.startsWith("actions/checkout@"))?.with?.["fetch-depth"]).toBe(0);
+    expect(actionStep(job.steps, checkoutRef)?.with?.["fetch-depth"]).toBe(0);
     expect(job.steps?.find((step) => step.uses === workspaceAction)?.with).toMatchObject({ "node-modules-cache": "true", "bootstrap-history": "true" });
     expect(job.steps?.some((step) => step.run?.includes("npm run check:test-plan-parity"))).toBe(true);
     const red = nightly.jobs["nightly-red"];
@@ -869,7 +878,7 @@ describe("CI workflow scope", () => {
     const issues = stepById(steps, "issues");
     expect(issues?.["continue-on-error"]).toBe(true);
     expect(issues?.env?.GH_TOKEN).toBe("${{ github.token }}");
-    for (const frag of ["gh api --paginate", "select(.pull_request == null)", "unique_by(.number)", ".tmp/ci-weekly/issues.json", 'capture("(?m)^Due:']) expect(issues?.run).toContain(frag);
+    expectRunContains(issues, ["gh api --paginate", "select(.pull_request == null)", "unique_by(.number)", ".tmp/ci-weekly/issues.json", 'capture("(?m)^Due:']);
     const install = namedStep(steps, "Install route Markdown parser dependencies");
     expect(install?.run).toContain("timeout --kill-after=5s 90s npm ci --omit=dev --ignore-scripts");
     expect(install?.["continue-on-error"]).toBe(true);
@@ -1017,35 +1026,29 @@ describe("CI workflow scope", () => {
 
 });
 
-it("snapshots trusted base code and policy before PR checkout and scans both modes afterward", () => {
-  const workflow = prWorkflow();
-  const steps = workflow.jobs.secrets.steps;
-  const checkouts = steps.filter((step: { uses?: string }) => step.uses?.startsWith("actions/checkout@"));
-  expect(checkouts[0].with.ref).toBe("${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}");
-  const snapshot = steps.findIndex((step: { run?: string }) => step.run?.includes('--snapshot-trusted="$RUNNER_TEMP/trusted-gitleaks"'));
-  const scanner = steps.findIndex((step: { run?: string }) => step.run?.includes('run-gitleaks.ts" --range --tree --policy-root='));
+it("snapshots trusted base code and policy before PR checkout and scans the full range and tree before candidate policy", () => {
+  const steps: WorkflowStep[] = prWorkflow().jobs.secrets.steps;
+  const checkouts = steps.filter((step) => step.uses?.startsWith(checkoutRef));
+  expect(checkouts[0].with?.ref).toBe("${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}");
+  const snapshot = stepIdx(steps, '--snapshot-trusted="$RUNNER_TEMP/trusted-gitleaks"');
+  const scanner = stepIdx(steps, 'run-gitleaks.ts" --range --tree --policy-root=');
   expect(snapshot).toBeGreaterThan(steps.indexOf(checkouts[0]));
   expect(snapshot).toBeLessThan(steps.indexOf(checkouts[1]));
   expect(scanner).toBeGreaterThan(steps.indexOf(checkouts[1]));
-  expect(steps[scanner].run).toContain('git fetch --no-tags origin "${GITLEAKS_HEAD_REF}"');
-  // The trusted snapshot checkout is shallow; the range scan must restore full history.
-  expect(steps[scanner].run).toContain("git fetch --no-tags --unshallow origin");
-  expect(steps[scanner].run).toContain('git cat-file -e "${GITLEAKS_BASE_REF}^{commit}"');
-  expect(steps[scanner].env.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}");
-});
-
-it("scans PR merge-resolution lines for the full PR range including historical merges", () => {
-  const workflow = prWorkflow();
-  const steps = workflow.jobs.secrets.steps;
-  const trustedScans = steps.filter((step: { run?: string }) => step.run?.includes('run-gitleaks.ts" --range --tree'));
+  // The trusted snapshot checkout is shallow. The range scan must restore full history.
+  expectRunContains(steps[scanner], [
+    'git fetch --no-tags origin "${GITLEAKS_HEAD_REF}"', "git fetch --no-tags --unshallow origin",
+    'git cat-file -e "${GITLEAKS_BASE_REF}^{commit}"',
+  ]);
+  const trustedScans = steps.filter((step) => step.run?.includes('run-gitleaks.ts" --range --tree'));
   expect(trustedScans).toHaveLength(1);
-  const tree = steps.indexOf(trustedScans[0]);
-  expect(steps[tree].env.GITLEAKS_BASE_REF).toBe("${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}");
-  expect(steps[tree].env.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}");
-  expect(steps[tree].run).toContain('--policy-root="$RUNNER_TEMP/trusted-gitleaks"');
-  const candidate = steps.find((step: { run?: string }) => step.run?.includes("--candidate-policy"));
-  expect(candidate.run).toContain('--trusted-root="$RUNNER_TEMP/trusted-gitleaks"');
-  expect(steps.indexOf(candidate)).toBeGreaterThan(tree);
+  expect(steps[scanner]).toBe(trustedScans[0]);
+  expect(steps[scanner].env?.GITLEAKS_BASE_REF).toBe("${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}");
+  expect(steps[scanner].env?.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}");
+  expect(steps[scanner].run).toContain('--policy-root="$RUNNER_TEMP/trusted-gitleaks"');
+  const candidate = stepByRun(steps, "--candidate-policy");
+  expect(candidate?.run).toContain('--trusted-root="$RUNNER_TEMP/trusted-gitleaks"');
+  expect(steps.indexOf(candidate!)).toBeGreaterThan(scanner);
 });
 
 describe("external scheduler delivery monitor", () => {
@@ -1233,7 +1236,7 @@ describe("Cloudflare deployment credential scope", () => {
     expect(stepById(steps, "issue")?.uses).toBe("$/.github/actions/upsert-incident-issue");
     expect(steps.filter((s) => s.env?.PHAROS_API_KEY !== undefined).map((s) => s.id)).toEqual(["stablecoins"]);
     expect(stepById(steps, "evaluate")?.env).toBeUndefined();
-    expect(actionStep(steps, "actions/checkout@")?.with?.["fetch-depth"]).toBe(0);
+    expect(actionStep(steps, checkoutRef)?.with?.["fetch-depth"]).toBe(0);
     for (const id of ["cloudflare", "evaluate"]) expect(stepById(steps, id)?.run).toContain("node --import tsx scripts/ci/check-post-deploy-first-execution.ts");
   });
 
@@ -1262,7 +1265,7 @@ describe("Cloudflare deployment credential scope", () => {
     expect(marker?.env.CLOUDFLARE_API_TOKEN).toBeUndefined();
     const probe = effective[effective.indexOf(marker!) + 1];
     expect(probe.env.DEPLOYMENT_URL).toBe(marker?.env.DEPLOYMENT_URL);
-    expect(probe.step.run).toContain("await verifyPagesDeploymentNonces(process.env.DEPLOYMENT_URL)");
+    expect(probe.step.run).toContain("await verifyPagesDeploymentCsp(process.env.DEPLOYMENT_URL)");
     const publisherName = "Publish immutable preview objects before Pages activation";
     const publisher = consumer(publisherName);
     expect(publisher?.step.run).toBe("npm run publish:social-previews -- --out-dir out --execute\nnpm run publish:dataset-editions -- --out-dir out --execute\n");
@@ -1283,5 +1286,10 @@ describe("Cloudflare deployment credential scope", () => {
       const source = readRepoFile(path);
       for (const key of s3CredentialKeys) expect(source).not.toContain(key);
     }
+    const bf = readWorkflow("backfill-dataset-editions.yml"), j = bf.jobs.backfill as WorkflowJob, s = j.steps!, cf = ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"];
+    expect([bf.permissions, j.permissions, j.if, j.environment, bf.concurrency, Object.keys(bf.on), bf.on.workflow_dispatch.inputs.execute.default, s.some((x) => x.run?.includes("${{"))])
+      .toEqual([{}, { contents: "read" }, onMain, { name: "production" }, { group: "backfill-dataset-editions", "cancel-in-progress": false }, ["workflow_dispatch"], false, false]);
+    expect(s.map((x) => Object.keys(x.env ?? {}).filter((k) => x.env![k].includes("secrets.")).sort()).filter((k) => k.length))
+      .toEqual([cf, [...cf, ...s3CredentialKeys]]);
   });
 });

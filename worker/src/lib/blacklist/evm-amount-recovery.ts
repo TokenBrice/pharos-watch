@@ -5,7 +5,7 @@ import { decimalNumberFromBigInt } from "../bigint";
 import type { ContractEventConfig } from "../blacklist-contracts";
 import { getChainRpc, logScanRpcEndpoints, registryRpcEndpoints, type ChainRpcConfig } from "../chain-registry";
 import { fetchEvmLogsForTopicWithCompleteness, type EtherscanLogEntry, type RateLimitedFetch } from "../evm-logs";
-import { fetchEvmRpcBatch, isHexBytes, parseUint256Hex } from "../evm-rpc";
+import { fetchEvmCodeStatusAtBlock, fetchEvmRpcBatch, isHexBytes, parseUint256Hex } from "../evm-rpc";
 import { encodeBalanceOfCallData } from "../evm-selectors";
 import { fetchEvmTokenBalanceRaw } from "./balance-providers";
 import { blacklistRuntimeBudgetReached, blacklistSubrequestBudgetReached, type BlacklistRunBudget } from "./run-budget";
@@ -15,10 +15,17 @@ export const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11
 type TransferLog = Pick<EtherscanLogEntry, "address" | "topics" | "data" | "blockNumber" | "transactionHash" | "logIndex">
   & Partial<Pick<AlchemyLogEntry, "removed" | "blockHash">>;
 
+/** Subrequest ceiling that preserves a sixth of `limit` for later maintenance stages. */
+export function evmBracketProofSubrequestCeiling(
+  runBudget: Pick<BlacklistRunBudget, "subrequestBudget">,
+): number {
+  const { limit } = runBudget.subrequestBudget;
+  return Math.max(0, limit - Math.floor(limit / 6));
+}
+
 /** Leave a sixth of the run's subrequests for later repair, ledger and summary stages. */
 export function evmBracketProofAdmitted(runBudget: BlacklistRunBudget): boolean {
-  const { count, limit } = runBudget.subrequestBudget;
-  return limit - count >= Math.ceil(limit / 6);
+  return runBudget.subrequestBudget.count < evmBracketProofSubrequestCeiling(runBudget);
 }
 
 export interface EvmBracketRow {
@@ -151,17 +158,12 @@ export async function recoverEvmBracketAmount(options: {
         && endpoint.url !== drpcUrl
         && !(endpoint.stateHistory === "archive" && !endpoint.routingDisabled),
     );
-    // Order targets: (1) dRPC, (2) non-Dwellir registry incumbents, (3) Dwellir archive.
-    const batchTargets = [
-      ...(drpcUrl ? [{ url: drpcUrl, provider: "drpc" as const, endpoint: undefined }] : []),
-      ...nonDwellirEndpoints.map((endpoint) => ({
-        url: endpoint.url, provider: "chain_rpc" as const, endpoint,
-      })),
-      ...dwellirArchiveEndpoints.map((endpoint) => ({
-        url: endpoint.url, provider: "chain_rpc" as const, endpoint,
-      })),
-    ];
+    // Sequential log order: (1) dRPC, (2) non-Dwellir registry incumbents, (3) Dwellir archive, (4) other Dwellir.
+    const batchTargets = [...nonDwellirEndpoints, ...dwellirArchiveEndpoints].map((endpoint) => ({
+      url: endpoint.url, provider: "chain_rpc" as const, endpoint,
+    }));
     const targets = [
+      ...(drpcUrl ? [{ url: drpcUrl, provider: "drpc" as const, endpoint: undefined }] : []),
       ...batchTargets,
       ...dwellirOtherLogEndpoints.map((endpoint) => ({
         url: endpoint.url, provider: "chain_rpc" as const, endpoint,
@@ -172,53 +174,62 @@ export async function recoverEvmBracketAmount(options: {
       .filter((endpoint) => endpoint.operator !== "dwellir").map((endpoint) => endpoint.url));
     for (const target of batchTargets) {
       // Batch only the intersection of eligible balance/log routes; noBatch stays sequential.
-      if (target.endpoint) {
-        if (target.endpoint.noBatch) continue;
-        const eligible = target.endpoint.operator === "dwellir"
-          ? target.endpoint.stateHistory === "archive"
-            && target.endpoint.logsHistory === "full"
-            && !target.endpoint.routingDisabled
-          : incumbentBalanceUrls.has(target.url);
-        if (!eligible) continue;
-      }
+      // dRPC's free plan rejects batches over three calls, so this four-call proof would only burn a subrequest there.
+      if (target.endpoint.noBatch || target.endpoint.operator === "drpc"
+        || new URL(target.url).hostname.endsWith(".drpc.org")) continue;
+      const eligible = target.endpoint.operator === "dwellir"
+        ? target.endpoint.stateHistory === "archive"
+          && target.endpoint.logsHistory === "full"
+          && !target.endpoint.routingDisabled
+        : incumbentBalanceUrls.has(target.url);
+      if (!eligible) continue;
       throwIfAborted(signal);
       const stopped = budgetError();
       if (stopped) return failed(stopped);
       const data = encodeBalanceOfCallData(row.address);
       const blockTag = `0x${row.block_number.toString(16)}`;
-      // The caller owns endpoint admission; give the shared transport exactly one target.
-      const values = await fetchEvmRpcBatch(undefined, [
-        { method: "eth_call", params: [{ to: config.contractAddress, data }, `0x${(row.block_number - 1).toString(16)}`] },
-        { method: "eth_call", params: [{ to: config.contractAddress, data }, blockTag] },
-        { method: "eth_getLogs", params: [{ address: config.contractAddress, fromBlock: blockTag, toBlock: blockTag,
-          topics: [TRANSFER_TOPIC, addressTopic] }] },
-        { method: "eth_getLogs", params: [{ address: config.contractAddress, fromBlock: blockTag, toBlock: blockTag,
-          topics: [TRANSFER_TOPIC, null, addressTopic] }] },
-      ], {
-        extraRpcUrls: [target.url], signal, deadlineMs: runBudget.deadlineMs,
-        timeoutMs: 10_000, maxRetries: 0, maxResponseBytes: 8 * 1024 * 1024,
+      // Pin one registered endpoint per attempt. The registry context is required: without it the transport
+      // cannot see the endpoint's capabilities and drops every Dwellir URL.
+      const transport = {
+        chainRpcs: options.chainRpcs, onlyRpcUrl: target.url, strictEnvelope: true, signal, deadlineMs: runBudget.deadlineMs, timeoutMs: 10_000, maxRetries: 0,
         beforeRequest: () => {
           if (budgetError()) return false;
           runBudget.subrequestBudget.count++;
           attempted(target.provider);
           return true;
         },
-      });
+      };
+      const values = await fetchEvmRpcBatch(config.chain.chainId, [
+        { method: "eth_call", params: [{ to: config.contractAddress, data }, `0x${(row.block_number - 1).toString(16)}`] },
+        { method: "eth_call", params: [{ to: config.contractAddress, data }, blockTag] },
+        { method: "eth_getLogs", params: [{ address: config.contractAddress, fromBlock: blockTag, toBlock: blockTag,
+          topics: [TRANSFER_TOPIC, addressTopic] }] },
+        { method: "eth_getLogs", params: [{ address: config.contractAddress, fromBlock: blockTag, toBlock: blockTag,
+          topics: [TRANSFER_TOPIC, null, addressTopic] }] },
+      ], { ...transport, maxResponseBytes: 8 * 1024 * 1024 });
       throwIfAborted(signal);
       if (!values) continue;
       if (!isHexBytes(values[0]) || !isHexBytes(values[1])) continue;
-      const before = parseUint256Hex(values[0]);
       const after = parseUint256Hex(values[1]);
       const outgoing = values[2];
       const incoming = values[3];
-      const maxLogResults = target.endpoint?.maxLogResults;
-      if (before == null || after == null || !Array.isArray(outgoing) || !Array.isArray(incoming)
+      const maxLogResults = target.endpoint.maxLogResults;
+      if (after == null || !Array.isArray(outgoing) || !Array.isArray(incoming)
         || (maxLogResults != null && (!Number.isSafeInteger(maxLogResults) || maxLogResults < 1
           || outgoing.length >= maxLogResults || incoming.length >= maxLogResults))
         || !outgoing.every((log): log is AlchemyLogEntry => validRpcTransferLog(log, row, config)
           && log.topics[1].toLowerCase() === addressTopic)
         || !incoming.every((log): log is AlchemyLogEntry => validRpcTransferLog(log, row, config)
           && log.topics[2].toLowerCase() === addressTopic)) continue;
+      let before = parseUint256Hex(values[0]);
+      if (values[0] === "0x") {
+        // Empty return data is zero only when this endpoint proves the contract had no code yet.
+        const code = await fetchEvmCodeStatusAtBlock(config.chain.chainId, config.contractAddress,
+          row.block_number - 1, transport);
+        throwIfAborted(signal);
+        if (code.status === "absent") before = 0n;
+      }
+      if (before == null) continue;
       const amount = reconcileEvmEventBalance(row, config, before, after, [...outgoing, ...incoming]);
       return amount == null ? failed("event_time_unreconciled")
         : { amount: decimalNumberFromBigInt(amount, config.decimals), lastErrorClass: null, lastProvider };

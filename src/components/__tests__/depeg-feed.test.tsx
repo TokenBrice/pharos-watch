@@ -33,6 +33,7 @@ describe("DepegFeed", () => {
     const links = screen.getAllByRole("link");
     expect(links[0].textContent).toContain("OLD");
     expect(links[0].textContent).toContain("LIVE");
+    expect(links[0].querySelector("[tabindex]")).toBeNull();
   });
 
   it("renders an all-clear message when no events exist", () => {

@@ -88,6 +88,60 @@
         "surface:7de09633e5aa25432e480fcd"
       ],
       "rationale": "Primary governing memorandum and PHS are recovered from the official fund API. Their one-year constraint is an average investment duration, not a maximum tenor, and the reviewed fund-unit terms do not explicitly establish finite maturity or open-ended applicability. Preserve null maturity pending exact governing-unit evidence."
+    },
+    {
+      "_order": 2310,
+      "id": "sw3-20261225-myrc-blox-kenanga-liquidity",
+      "assetId": "myrc-blox",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e538cf65ab1d0aa52c52bd19",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25. Blox's latest available MYRC attestation (October 31, 2026; November/December PDFs return HTTP 403) names only 'Kenanga Islamic Money Market Fund' (MYR 50,000; 2.22%) without disclosing the fund manager, unit class (Class RI vs Class NR), trustee/custodian redemption mechanics, or maximum realization horizon. Kenanga Investors Berhad's public fund URL redirects to its SPA home without a directly downloadable governing PHS binding MYRC's specific class/account.",
+      "sourcesRefs": [
+        "source:906416873315e7c8552da3cb",
+        "source:5fccce120f47f6383dbdfe4b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f867502af68e4ec52c409b7a",
+        "surface:a1eaf3cc1e133d8507b792f2",
+        "surface:1bbdce6aca32d61544754bdd"
+      ]
+    },
+    {
+      "_order": 2311,
+      "id": "sw3-20261225-myrc-blox-kenanga-maturity",
+      "assetId": "myrc-blox",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:e538cf65ab1d0aa52c52bd19",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25. Blox's October 31, 2026 MYRC attestation discloses only the label 'Kenanga Islamic Money Market Fund' (MYR 50,000; 2.22%) without naming the manager, share class, governing deed/prospectus, or maximum maturity of underlying Shariah money-market instruments. Without a directly retrieved governing instrument pinned to MYRC's exact unit class, maturityDaysMax remains undisclosed.",
+      "sourcesRefs": [
+        "source:058452cd04af15569df1710d",
+        "source:f807ab684a1c6c1c589f5f66"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f867502af68e4ec52c409b7a",
+        "surface:a1eaf3cc1e133d8507b792f2",
+        "surface:1bbdce6aca32d61544754bdd"
+      ]
     }
   ],
   "sourceObservations": [
@@ -137,6 +191,54 @@
         "location": "Product Highlights Sheet pages 2 and 7",
         "excerpt": "The Fund’s average investment duration shall not be more than one (1) year. To exit from this investment, redemption requests can be made on any Business Day.",
         "assertion": "Redemption availability is not contractual maturity. No 365-day maturity cap or not-applicable credit can be inferred."
+      }
+    },
+    {
+      "_order": 3337,
+      "id": "source:906416873315e7c8552da3cb",
+      "value": {
+        "url": "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-10-31",
+        "location": "Reserve Breakdown table (signed 2026-11-25)",
+        "excerpt": "Lists MYR 50,000.00 (2.22%) in 'Kenanga Islamic Money Market Fund' without naming the fund manager, unit class (Class RI vs Class NR), custodian account terms, or redemption horizon.",
+        "assertion": "The issuer's newest published attestation (October 31, 2026; November/December 2026 URLs return HTTP 403) does not disclose the share class or binding maximum cash-realization horizon for MYRC's Kenanga fund slice."
+      }
+    },
+    {
+      "_order": 3338,
+      "id": "source:5fccce120f47f6383dbdfe4b",
+      "value": {
+        "url": "https://www.blox.my/myrc/transparency",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": null,
+        "location": "BLOX MYRC transparency portal",
+        "excerpt": "No newer attestation report or governing fund prospectus/PHS binding the exact MYRC Kenanga holding is published.",
+        "assertion": "Whole-position liquidityHorizon for MYRC's specific Kenanga Islamic Money Market Fund holding is undisclosed by the issuer."
+      }
+    },
+    {
+      "_order": 3339,
+      "id": "source:058452cd04af15569df1710d",
+      "value": {
+        "url": "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-10-31",
+        "location": "Reserve Breakdown table (signed 2026-11-25)",
+        "excerpt": "Lists MYR 50,000.00 (2.22%) in 'Kenanga Islamic Money Market Fund' without naming manager, share class, underlying instrument maturities, or governing open-ended deed.",
+        "assertion": "Neither the Blox attestation nor the transparency page links a governing prospectus/deed establishing a hard maturityDaysMax or verifiable open-ended instrument claim for MYRC's Kenanga slice."
+      }
+    },
+    {
+      "_order": 3340,
+      "id": "source:f807ab684a1c6c1c589f5f66",
+      "value": {
+        "url": "https://www.blox.my/myrc/transparency",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": null,
+        "location": "BLOX MYRC transparency portal",
+        "excerpt": "No fund prospectus, Product Highlights Sheet, or maximum instrument tenor is published for the Kenanga slice.",
+        "assertion": "Maximum contractual maturity (maturityDaysMax) for MYRC's Kenanga Islamic Money Market Fund holding is undisclosed."
       }
     }
   ],
@@ -195,6 +297,16 @@
       "_order": 2794,
       "id": "surface:060031ef6213affaf95dff62",
       "value": "https://media.halogen.my/fund/hsmlf/product-highlight-sheet.pdf"
+    },
+    {
+      "_order": 3928,
+      "id": "surface:f867502af68e4ec52c409b7a",
+      "value": "https://cdn.blox.my/attestations/2026/Blox%20Attestation%20Report-2026-10-October.pdf"
+    },
+    {
+      "_order": 3929,
+      "id": "surface:1bbdce6aca32d61544754bdd",
+      "value": "https://www.kenangainvestors.com.my/"
     }
   ]
 }

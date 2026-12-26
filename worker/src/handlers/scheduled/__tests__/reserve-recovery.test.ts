@@ -483,9 +483,18 @@ describe("reserve recovery mode", () => {
     expect(mocks.configRecovery).not.toHaveBeenCalled();
   });
 
-  it("reports capacity deferral but not producer-lease contention as degraded", async () => {
+  it("keeps the queued suffix visible after healing the full batch", async () => {
+    const attempted = ["a", "b", "c", "d", "e", "f"];
+    mocks.configRecovery.mockResolvedValue({ attempted, healed: attempted, failed: [], missingFetcherCount: 0, deferredCount: 2, dueCount: 8, attemptedCount: 6 });
+    expect((await recoverSlot()).jobsDegraded).toBe(0);
+    expect(latestLeasedResult).toMatchObject({ status: "ok", itemCount: 6 });
+    expect(leasedMetadata()).toMatchObject({ configRecovery: { deferredCount: 2 }, reasons: [] });
+  });
+
+  it("reports zero progress but not producer-lease contention as degraded", async () => {
     mocks.configRecovery.mockResolvedValue({ attempted: [], healed: [], failed: [], deferredCount: 2 });
     expect((await recoverSlot()).jobsDegraded).toBe(1);
+    expect(leasedMetadata()).toMatchObject({ reason: "reserve-config-recovery-deferred" });
     mocks.configRecovery.mockResolvedValue({
       disposition: "config-recovery-skipped", reason: "sync-live-reserves-lease-held",
       attempted: [], healed: [], failed: [],

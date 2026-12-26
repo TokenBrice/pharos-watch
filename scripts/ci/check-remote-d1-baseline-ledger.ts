@@ -7,6 +7,8 @@ import { runDirectCli } from "../lib/cli-args.mjs";
 import { parseManifestMigrationRows } from "./check-worker-migrations";
 
 const BASELINE = "0000_baseline.sql";
+// Production had recorded every file up to this one when the baseline was adopted, so a gap there is ledger drift, not new work.
+const LAST_ADOPTED = "0330_public_snapshot_archive.sql";
 // Both Worker configs use Wrangler's default migration directory and ledger.
 const LEDGER_TABLE = "d1_migrations";
 const TABLES_SQL = "SELECT name FROM sqlite_master WHERE type = 'table' AND substr(name, 1, 7) != 'sqlite_' AND name != '_cf_KV' ORDER BY name;";
@@ -42,7 +44,7 @@ function parseD1Names(stdout: string, label: string): string[] {
   return names;
 }
 
-/** Returns the unapplied active files once strict JSON receipts prove the baseline and every absorbed filename. */
+/** Returns the unapplied files after LAST_ADOPTED once strict JSON receipts prove every earlier filename. */
 export function checkRemoteD1BaselineLedger(
   tablesOutput: string,
   ledgerOutput: string | null,
@@ -61,7 +63,8 @@ export function checkRemoteD1BaselineLedger(
   const appliedNames = new Set(applied);
   // Wrangler only compares files on disk, so it cannot see an absorbed migration that never ran.
   // A fresh database stops here too: this preflight only serves the adopted production ledger.
-  const missing = [BASELINE, ...absorbedMigrations].filter((name) => !appliedNames.has(name));
+  const adopted = localMigrations.filter((name) => name <= LAST_ADOPTED);
+  const missing = [...adopted, ...absorbedMigrations].filter((name) => !appliedNames.has(name));
   if (missing.length > 0) {
     throw new Error(`Remote D1 ledger lacks ${missing.length} required filenames; stop for a reviewed baseline-adoption plan: ${missing.join(", ")}`);
   }

@@ -27,6 +27,65 @@
         "surface:f8c015bf67fd30c4b31ba2ba"
       ],
       "rationale": "FDUSD issued by FD121 (BVI) Limited is documented as redeemable through an eligible account for USD at par. Current terms allow cancellation, suspension, deferral and unspecified individual/aggregate limits, without an executable amount, funded payout facility size or committed completion SLA. Reserve balances and general 24/7 marketing are not redemption capacity."
+    },
+    {
+      "_order": 2369,
+      "id": "sw3-3a1-20261225-fdusd-first-digital-exit-settlement",
+      "assetId": "fdusd-first-digital",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:fdusd-first-digital:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Both FDD Terms and FD121 Account User Agreement (version 2025-08-01) publish no maximum settlement duration or completed-payout SLA, explicitly reserve unilateral discretion to change hours, decline, delay, suspend, or cancel redemptions without notice, and disclaim responsibility for delayed processing of withdrawals. The only 'three (3) business days' term applies to dispute/investigation notices, not redemption settlement.",
+      "sourcesRefs": [
+        "source:303c88f8b797f9391f0feec7",
+        "source:bd841afe647f715a1fbc1755"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d51eeb4c074889c6571c7160",
+        "surface:748c00abe5d855982e75293a",
+        "surface:44d4ef278bb538651f78cd2a",
+        "surface:4c073563c072d2a4fb25248f",
+        "surface:ad75239f79d27a1c7194a777"
+      ]
+    },
+    {
+      "_order": 2370,
+      "id": "sw3-3a1-20261225-fdusd-first-digital-exit-cost",
+      "assetId": "fdusd-first-digital",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:fdusd-first-digital:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Canonical www.firstdigitallabs.com URLs returned HTTP 403 (Cloudflare). Publisher-branded Webflow mirrors retrieved live 2026-12-25 advertise zero fees only conditionally ('as long as you mint more than you redeem', with no measurement window or non-qualifying rate), while the FD121 Account User Agreement (version 2025-08-01) states FD121 may charge fees shown or separately agreed, may change fees at any time with or without notice, and assigns all bank/wallet fees to the user. No numeric fee schedule or all-in ceiling is published.",
+      "sourcesRefs": [
+        "source:e24ffce884aa1652659bdef9",
+        "source:31f232e4ca864699aad6d673"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d51eeb4c074889c6571c7160",
+        "surface:748c00abe5d855982e75293a",
+        "surface:44d4ef278bb538651f78cd2a",
+        "surface:4c073563c072d2a4fb25248f",
+        "surface:ad75239f79d27a1c7194a777",
+        "surface:95e7e1c138cd16395ab215ee"
+      ]
     }
   ],
   "sourceObservations": [
@@ -65,6 +124,54 @@
         "excerpt": "your access to the Services is contingent on your maintenance of a FD121 Account and access to the Platform.",
         "assertion": "The account agreement binds access to an eligible FD121 account and supplies no executable redemption facility or completion SLA."
       }
+    },
+    {
+      "_order": 3353,
+      "id": "source:303c88f8b797f9391f0feec7",
+      "value": {
+        "url": "https://firstdigitallabs.webflow.io/legal/fdd-terms",
+        "observedAt": "2026-12-25T19:19:00Z",
+        "datumAsOf": "2025-08-01",
+        "location": "FDD Services suspension and redemption discretion",
+        "excerpt": "right to (i) change, suspend, or discontinue any aspect of the FDD Services at any time, including hours of operation or availability of any feature, without notice and without liability and (ii) decline to process any subscription or redemption without prior notice... We may, in our sole discretion, delay, suspend or cancel issuances or redemptions",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for fdusd-first-digital."
+      }
+    },
+    {
+      "_order": 3354,
+      "id": "source:bd841afe647f715a1fbc1755",
+      "value": {
+        "url": "https://firstdigitallabs.webflow.io/legal/fd121-account-user-agreement",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": "2025-08-01",
+        "location": "Fees / Withdrawal processing disclaimer",
+        "excerpt": "FD121 is not responsible for any charges that you incur based on delayed processing of deposits or withdrawals that might result from overdraft fees or otherwise.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for fdusd-first-digital."
+      }
+    },
+    {
+      "_order": 3355,
+      "id": "source:e24ffce884aa1652659bdef9",
+      "value": {
+        "url": "https://firstdigitallabs.webflow.io/fdusd",
+        "observedAt": "2026-12-25T19:19:00Z",
+        "datumAsOf": null,
+        "location": "Why Choose FDUSD — Mint and Redeem at Near-Zero Cost",
+        "excerpt": "We offer zero fee minting and redemption, as long as you mint more than you redeem.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for fdusd-first-digital."
+      }
+    },
+    {
+      "_order": 3356,
+      "id": "source:31f232e4ca864699aad6d673",
+      "value": {
+        "url": "https://firstdigitallabs.webflow.io/legal/fd121-account-user-agreement",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": "2025-08-01",
+        "location": "Fees section",
+        "excerpt": "FD121 may charge fees in connection with the Services. You agree to pay the fees shown to you, if any, or as separately agreed between you and FD121 without set off or deduction. ... we may change any of the fees that FD121 charges at any time, with or without notice. You are responsible for, and agree to pay, all fees that may be charged by your financial institution or wallet service provider in connection with sending funds to FD121 or receiving funds from FD121.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for fdusd-first-digital."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -82,6 +189,26 @@
       "_order": 3510,
       "id": "surface:f8c015bf67fd30c4b31ba2ba",
       "value": "https://www.firstdigitallabs.com/legal/fd121-account-user-agreement"
+    },
+    {
+      "_order": 3944,
+      "id": "surface:44d4ef278bb538651f78cd2a",
+      "value": "https://firstdigitallabs.webflow.io/fdusd"
+    },
+    {
+      "_order": 3945,
+      "id": "surface:4c073563c072d2a4fb25248f",
+      "value": "https://firstdigitallabs.webflow.io/legal/fdd-terms"
+    },
+    {
+      "_order": 3946,
+      "id": "surface:ad75239f79d27a1c7194a777",
+      "value": "https://firstdigitallabs.webflow.io/legal/fd121-account-user-agreement"
+    },
+    {
+      "_order": 3947,
+      "id": "surface:95e7e1c138cd16395ab215ee",
+      "value": "https://firstdigitallabs.webflow.io/faq"
     }
   ]
 }

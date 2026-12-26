@@ -1,3 +1,4 @@
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { MethodologyHint } from "@/components/methodology-hint";
 import { cn } from "@/lib/utils";
 import type { YieldChangeAttributionResult } from "@/lib/yield-change-attribution";
@@ -24,10 +25,13 @@ export function YieldChangeAttributionCard({ attribution }: { attribution: Yield
       </div>
       <p className="mt-1.5 text-sm text-foreground">{attribution.headline}</p>
       {hasEvidence ? (
-        <details className="mt-2 text-xs text-muted-foreground">
-          <summary className="flex min-h-6 cursor-pointer select-none items-center rounded-sm pharos-focus-ring underline-offset-4 hover:text-foreground hover:underline">
-            Show evidence
-          </summary>
+        <DisclosurePanel
+          variant="plain"
+          className="mt-2 text-xs text-muted-foreground"
+          summary="Show evidence"
+          summaryClassName="min-h-6 select-none rounded-sm font-normal underline-offset-4 hover:underline sm:min-h-6"
+          wrapContent={false}
+        >
           <ul className="mt-2 space-y-1">
             {attribution.largestDelta ? (
               <li>
@@ -57,7 +61,7 @@ export function YieldChangeAttributionCard({ attribution }: { attribution: Yield
               </li>
             ) : null}
           </ul>
-        </details>
+        </DisclosurePanel>
       ) : null}
     </div>
   );

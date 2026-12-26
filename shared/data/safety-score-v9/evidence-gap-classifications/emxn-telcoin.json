@@ -109,6 +109,30 @@
         "surface:9037ba0d972993bb9451aae1"
       ],
       "rationale": "The current eXYZ terms establish an eligible-holder redemption entitlement. They disclose a compliance-qualified $2,000 per-transaction ceiling and allow requests above $2,000, plus discretionary daily/monthly limits; these are investor/transaction controls, not issuer-wide executable throughput. The processing windows are not completed-payout guarantees. No aggregate funded capacity, issuer-wide executable limit or completion SLA is published on the two inspected issuer surfaces. Reserve/attestation marketing is not capacity. Under C-XND3 ruling, record capacity C and retain settlement unknown."
+    },
+    {
+      "_order": 2295,
+      "id": "sw3-3a1-20261225-emxn-telcoin-exit-settlement",
+      "assetId": "emxn-telcoin",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:emxn-telcoin:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Telcoin Terms of Use Section XXIX §26 publishes processing tiers — 'Standard redemption processing: 1-3 business days' up to $2,000 and 'Large redemptions (above $2,000): May require additional processing time of 3-5 business days or longer', during 9:00 AM - 5:00 PM EST Monday-Friday excluding global bank holidays — but sets no unconditional request-to-bank-credit deadline. Above-$2,000 timing is explicitly unbounded ('or longer'), and Telcoin reserves rights to delay or suspend redemptions for market conditions, technical issues, maintenance, compliance, or force majeure.",
+      "sourcesRefs": [
+        "source:1aed31fb6cebc1d3072af55c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e51814293ed9decacd12b8b8"
+      ]
     }
   ],
   "sourceObservations": [
@@ -182,6 +206,18 @@
         "location": "Digital Cash is now live in the Telcoin Wallet, Mexican Peso listing",
         "excerpt": "Mexican Peso",
         "assertion": "The issuer identifies eMXN as Mexican Peso Digital Cash live on Polygon and links 0x68727e573d21a49c767c3c86a92d9f24bd933c99, matching the tracked exact product. Its attestations/reserve marketing supplies no executable redemption amount or facility."
+      }
+    },
+    {
+      "_order": 3314,
+      "id": "source:1aed31fb6cebc1d3072af55c",
+      "value": {
+        "url": "https://www.telco.in/en/terms-of-use",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Section XXIX (Telcoin Issued Stablecoins), §26 (Additional Redemption Policies — Processing Timeline & Limitations)",
+        "excerpt": "Standard redemption processing: 1-3 business days from receipt of valid redemption request. Large redemptions (above $2,000): May require additional processing time of 3-5 business days or longer... processing occurs during the hours: 9:00 AM - 5:00 PM EST, Monday through Friday (excluding global bank holidays)... Telcoin reserves the right to: Delay redemptions in case of extraordinary market conditions, technical issues, regulatory requirements or force majeure events... Suspend redemptions temporarily for system maintenance",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for emxn-telcoin."
       }
     }
   ],

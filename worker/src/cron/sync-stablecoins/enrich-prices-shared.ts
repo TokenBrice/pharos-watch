@@ -1,3 +1,4 @@
+import { WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { PriceConfidence, PriceObservedAtMode, PriceSourceConfidenceProfile } from "@shared/types/price";
 import type { StablecoinData } from "@shared/types/supply";
 import type { FiatPremiumEvidence } from "../../lib/price-publish-policy";
@@ -55,6 +56,10 @@ export interface PrimaryPriceResult extends Pick<StablecoinData, "priceQuoteBasi
   observedAtBySource?: Record<string, number | null>;
   observedAtModeBySource?: Record<string, PriceObservedAtMode | null>;
   priceSourceConfidenceProfile?: PriceSourceConfidenceProfile | null;
+}
+
+export function isFrozenAsset(asset: PeggedAsset): boolean {
+  return asset.frozen === true || WORKER_FROZEN_IDS.has(asset.id);
 }
 
 export function hasMissingPrice(asset: PeggedAsset): boolean {

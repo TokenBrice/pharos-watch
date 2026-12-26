@@ -1,0 +1,256 @@
+{
+  "entries": [
+    {
+      "_order": 2359,
+      "id": "sw3-3a1-20261225-stt-silvertimes-p2u-output",
+      "assetId": "stt-silvertimes",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "output",
+        "pillar": "exit",
+        "requiredDatum": "output",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:physical-to-usd:stt-silvertimes"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Scoped to the STT physical-to-USD route (physical-to-usd:stt-silvertimes): SilverTimes Whitepaper v9.2 provides physical silver bar delivery at Brink's Hong Kong (1 STT = 1 troy oz fine silver) with no direct USD or stablecoin issuer cash-out route. Secondary bullion liquidation dealer terms, haircuts, and USD output monetization proceeds are undisclosed.",
+      "sourcesRefs": [
+        "source:8be8e1ffab82813446144ccb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5a20368c0b143c2af09e6594",
+        "surface:937569617485569629b0c968",
+        "surface:ddb517debaf13dfdf760b8ed",
+        "surface:a41b2a514947e97acb9427d4",
+        "surface:cd598dbbe77f023f81595e75",
+        "surface:6e64701959f033a51166b213",
+        "surface:b7b298724cd93c6cc98c9c48"
+      ]
+    },
+    {
+      "_order": 2360,
+      "id": "sw3-3a1-20261225-stt-silvertimes-p2u-settlement",
+      "assetId": "stt-silvertimes",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:physical-to-usd:stt-silvertimes"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Scoped to the STT physical-to-USD route (physical-to-usd:stt-silvertimes): SilverTimes publishes no binding physical silver release deadline and offers no direct USD cash-out route, leaving end-to-end physical-to-USD settlement timing undisclosed.",
+      "sourcesRefs": [
+        "source:c4f27b61b8c496c42fa29e31"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a41b2a514947e97acb9427d4",
+        "surface:937569617485569629b0c968",
+        "surface:ddb517debaf13dfdf760b8ed"
+      ]
+    },
+    {
+      "_order": 2361,
+      "id": "sw3-3a1-20261225-stt-silvertimes-exit-output",
+      "assetId": "stt-silvertimes",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "output",
+        "pillar": "exit",
+        "requiredDatum": "output",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:stt-silvertimes:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "1 STT = 1 troy oz LBMA Good Delivery 99.99% fine silver stored at Brink's Hong Kong (1,019.32330 kg = 32,771.99 oz in Oct 31, 2026 report vs 32,771.957 STT supply). No direct USD/stablecoin issuer cash-out route is offered; monetization requires secondary bullion sale whose dealer terms/spreads are undisclosed (C).",
+      "sourcesRefs": [
+        "source:8be8e1ffab82813446144ccb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5a20368c0b143c2af09e6594",
+        "surface:937569617485569629b0c968",
+        "surface:ddb517debaf13dfdf760b8ed",
+        "surface:a41b2a514947e97acb9427d4",
+        "surface:cd598dbbe77f023f81595e75",
+        "surface:6e64701959f033a51166b213",
+        "surface:b7b298724cd93c6cc98c9c48"
+      ]
+    },
+    {
+      "_order": 2362,
+      "id": "sw3-3a1-20261225-stt-silvertimes-exit-settlement",
+      "assetId": "stt-silvertimes",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:stt-silvertimes:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "FAQ gives only a non-binding 'Typically 3-5 business days' estimate; site copy says 'any working day'; Website Terms and Conditions (Silver Times Global Inc., updated 28 Jan 2026, embedded in SPA bundle while /terms returns HTTP 404) is a generic website license/disclaimer with zero redemption SLA; Whitepaper v9.2 publishes no binding maximum settlement cap (C).",
+      "sourcesRefs": [
+        "source:c4f27b61b8c496c42fa29e31"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a41b2a514947e97acb9427d4",
+        "surface:937569617485569629b0c968",
+        "surface:ddb517debaf13dfdf760b8ed"
+      ]
+    },
+    {
+      "_order": 2363,
+      "id": "sw3-3a1-20261225-stt-silvertimes-exit-capacity",
+      "assetId": "stt-silvertimes",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:stt-silvertimes:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Whitepaper v9.2 repeatedly defers to unpublished 'minimum redemption amounts'; Website Terms omit redemption terms entirely; SPA copy inconsistently mentions 'a good delivery bar of 1,000 ounces' alongside 'the 500g bar' in Delivery Terms, leaving the binding minimum redemption lot size and physical-to-USD realizable capacity undisclosed (C). Note also NOV and DEC 2026 transparency reports return HTTP 404 (latest is OCT 2026). DEX UniV4 stt/USDT ($16.6k TVL) is negligible.",
+      "sourcesRefs": [
+        "source:0c76d4146adb7a2459042f2e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a41b2a514947e97acb9427d4",
+        "surface:937569617485569629b0c968",
+        "surface:cd598dbbe77f023f81595e75",
+        "surface:6e64701959f033a51166b213",
+        "surface:b7b298724cd93c6cc98c9c48"
+      ]
+    },
+    {
+      "_order": 2364,
+      "id": "sw3-3a1-20261225-stt-silvertimes-exit-cost",
+      "assetId": "stt-silvertimes",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:stt-silvertimes:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Whitepaper v9.2 and FAQ publish a 35 bps (0.35%) issuer redemption fee (HK bullion duty/VAT = 0 bps; note legacy website card still shows 0%), but Delivery Terms embedded in index-i7bOP4n2.js state 'All delivery and shipping costs for physical silver redemption (including the 500g bar) will be borne by the customer. Fees may vary based on destination, courier selection, and insurance requirements' with zero published schedule or ceiling, and no published assay/dealer monetization cost (C).",
+      "sourcesRefs": [
+        "source:eefccbaa9a50aef3d3b13035"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a41b2a514947e97acb9427d4",
+        "surface:937569617485569629b0c968"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3421,
+      "id": "source:8be8e1ffab82813446144ccb",
+      "value": {
+        "url": "https://www.silvertimes.io/docs/SilverTimes_Token_whitepaper_v9.2.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "1 STT is designed to represent approximately 1 troy ounce of physical silver... stored at Brink's Hong Kong.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding output bound for stt-silvertimes."
+      }
+    },
+    {
+      "_order": 3422,
+      "id": "source:c4f27b61b8c496c42fa29e31",
+      "value": {
+        "url": "https://www.silvertimes.io/assets/index-i7bOP4n2.js",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Processing Time: Typically 3-5 business days... Holders can take physical delivery of a good delivery bar of 1,000 ounces on any business day.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for stt-silvertimes."
+      }
+    },
+    {
+      "_order": 3423,
+      "id": "source:0c76d4146adb7a2459042f2e",
+      "value": {
+        "url": "https://www.silvertimes.io/docs/SilverTimes_Token_whitepaper_v9.2.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Tokens may be redeemed through designated redemption channels, subject to platform terms, minimum redemption requirements, and applicable regulations.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding capacity bound for stt-silvertimes."
+      }
+    },
+    {
+      "_order": 3424,
+      "id": "source:eefccbaa9a50aef3d3b13035",
+      "value": {
+        "url": "https://www.silvertimes.io/assets/index-i7bOP4n2.js",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Redemption Fee: 0.35% (for SilverTimes certified bars)... All delivery and shipping costs for physical silver redemption (including the 500g bar) will be borne by the customer. Fees may vary based on destination, courier selection, and insurance requirements.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for stt-silvertimes."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3999,
+      "id": "surface:5a20368c0b143c2af09e6594",
+      "value": "https://www.silvertimes.io/"
+    },
+    {
+      "_order": 4000,
+      "id": "surface:937569617485569629b0c968",
+      "value": "https://www.silvertimes.io/assets/index-i7bOP4n2.js"
+    },
+    {
+      "_order": 4001,
+      "id": "surface:ddb517debaf13dfdf760b8ed",
+      "value": "https://www.silvertimes.io/terms"
+    },
+    {
+      "_order": 4002,
+      "id": "surface:a41b2a514947e97acb9427d4",
+      "value": "https://www.silvertimes.io/docs/SilverTimes_Token_whitepaper_v9.2.pdf"
+    },
+    {
+      "_order": 4003,
+      "id": "surface:cd598dbbe77f023f81595e75",
+      "value": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-OCT.pdf"
+    },
+    {
+      "_order": 4004,
+      "id": "surface:6e64701959f033a51166b213",
+      "value": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-NOV.pdf"
+    },
+    {
+      "_order": 4005,
+      "id": "surface:b7b298724cd93c6cc98c9c48",
+      "value": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-DEC.pdf"
+    }
+  ]
+}

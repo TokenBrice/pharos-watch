@@ -1,6 +1,7 @@
 import { CRON_INTERVALS } from "./cron-jobs";
 import { CRON_SCHEDULE_CADENCES } from "./cron-cadences";
-import { DEX_FRESHNESS_SEC, DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_EXTENDED_EXPIRY_SEC, DEPEG_PENDING_SEVERE_EXPIRY_SEC } from "./depeg-config";
+import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "./depeg-closure";
+import { DEX_FRESHNESS_SEC, DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_EXTENDED_EXPIRY_SEC, DEPEG_PENDING_SEVERE_EXPIRY_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC } from "./depeg-config";
 import type { ActivePriceCoverageGap, ActivePriceCoverageHealth, StablecoinPublicationHealth, PublicationSurfaceHealth, StatusHealthOrUnknown, StatusHealthValue } from "../types/status";
 import type { z } from "zod";
 import type { FreshnessStatusSchema } from "@pharos/contracts/api-meta";
@@ -628,6 +629,9 @@ export const STATUS_DEPEG_DETECTION_THRESHOLDS = {
   pendingExtendedMaxAgeSec: DEPEG_PENDING_EXTENDED_EXPIRY_SEC,
   /** An extreme move can stay pending to this final dynamic limit. */
   pendingSevereMaxAgeSec: DEPEG_PENDING_SEVERE_EXPIRY_SEC,
+  /** Verified 24h sustained single-source onset candidates may stay pending up to 24h + continuity gap. */
+  pendingSustainedSingleSourceMaxAgeSec:
+    DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC + DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC,
   /** One producer interval after a row's limit, so the keep run is not paged before the next run expires it. */
   pendingStalledGraceIntervals: 1,
   /** An extreme move expired without a public event stays a finding for one day. */

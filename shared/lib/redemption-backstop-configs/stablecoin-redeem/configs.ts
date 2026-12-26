@@ -959,13 +959,13 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
   }),
   "nusd-nexus": defineStablecoinRedeemConfig({
-    reviewedAt: "2026-12-18",
+    reviewedAt: "2026-12-25",
     holderEligibility: "any-holder",
     outputAssets: ["usdc-circle"],
     routeExitCorrelation: "same-stablecoin-pool-backing",
-    capacityModel: { kind: "unquantified" },
+    capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["usdc-circle"] },
     costModel: documentedVariableFee(
-      "NexusPool calculateRemoveLiquidityOneToken prices the USDC withdrawal at the requested LP amount using current pool balances, amplification and swap fee. Approval and withdrawal gas are separate.",
+      "NexusPool calculateRemoveLiquidityOneToken prices the USDC withdrawal at the requested LP amount using current pool balances, amplification and swap fee. Live reserve telemetry probes calculateRemoveLiquidityOneToken on Ethereum at a pinned block for the largest executable USDC quote below 200 bps. Approval and withdrawal gas are separate.",
       "formula",
     ),
     docs: NEXUS_POOL_DOCS,
@@ -975,12 +975,12 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       settlementDelaySec: 0,
       scoringDisposition: "bounded-terms-gap",
       missingScoringFields: ["capacity", "cost"],
-      rationale: "An Ethereum LP holder can approve NexusPool and burn nUSD via removeLiquidityOneToken with USDC index 1, a minimum payout and deadline. A current exact-request receipt, gas and USDC valuation are required.",
+      rationale: "An Ethereum LP holder can approve NexusPool and burn nUSD via removeLiquidityOneToken with USDC index 1, a minimum payout and deadline. Live reserve telemetry observes the largest executable single-token USDC quote within cost bounds; gas and bridged-supply return hops remain separate.",
       docs: NEXUS_POOL_DOCS,
     },
     notes: [
-      "Ethereum only. At block 26658459 (2026-12-18T16:34:23Z, 0xf463657156f76d56aa83b05c22c3140f5d147673698df7961399c575e88138ec), swapStorage identified 0x1b84765de8b7566e4ceaf4d0fd3c5af52d3dde4f as the pool LP token. The unpaused DAI/USDC/USDT pool held 376,953.544411 USDC in its swap accounting. A simulated holder balance of 1,000 nUSD burned in full for 1,000.738998 USDC, matching the quote.",
-      "This simulation and the protocol price probe establish no standing capacity. Bridged nUSD requires a separate return path to Ethereum, with no bridge settlement credit here.",
+      "Ethereum only. Live reserve telemetry (evm-branch-balances nexus-pool-one-token) probes NexusPool calculateRemoveLiquidityOneToken(amount, 1) at one pinned Ethereum block for the largest executable single-token USDC payout below 200 bps — never crediting the $1.88M multi-token pool total (at 2026-12-25 live state, 400,000 nUSD returned ~399,380 USDC while 450,000 reverted). Missing or failed RPC reads fail closed; clean revert at the minimum probe publishes measured zero.",
+      "SynapseBridge lock caveat: 98.09% of Ethereum nUSD (1,845,696.08 of 1,881,658.21 at block 26709378 on 2026-12-25) is locked in SynapseBridge (0x2796317b0fF8538F253012862c06787Adfb8cEb6). Bridged L2/alt-chain holders require a separate return hop to Ethereum before calling NexusPool, with no bridge settlement credit here.",
     ],
   }),
   "frxusd-frax": defineReviewedStablecoinRedeemConfig("2026-12-18", {
@@ -1296,9 +1296,11 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
   }),
   "pusd-polymarket": defineStablecoinRedeemConfig({
-    outputAssets: ["usdc-circle"],
-    capacityModel: { kind: "reserve-sync-metadata" },
-    reviewedAt: "2026-07-09",
+    unresolvedOutputAssetKeys: ["asset:polygon:usdc-e", "usdc-circle"],
+    unresolvedOutputDisposition: "reviewed-external",
+    capacityModel: { kind: "unquantified" },
+    routeStatus: "unknown",
+    reviewedAt: "2026-12-25",
     v9RouteReviewTerms: {
       settlementModel: "atomic",
       settlementDelaySec: 0,
@@ -1318,7 +1320,7 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       ]),
     ],
     notes: [
-      "wrap()/unwrap() burn and mint pUSD 1:1 against a dedicated Polygon vault holding native USDC and bridged USDC.e; fresh reserve telemetry reads that vault's live USDC balance as current direct redemption capacity",
+      "Corrected 2026-12-25 (Polygon block 99680474): CollateralOfframp.paused(nativeUSDC) is true (vault holds only $313.42 native USDC), while CollateralOfframp.paused(USDC.e) is false with $459.24M held in bridged Polygon PoS USDC.e (0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174). Because USDC.e is not a tracked native usdc-circle deployment, escrow-balance vault telemetry must not credit bridged USDC.e capacity to native usdc-circle; route remains unquantified and status unknown until output identity and Polygon bridge risk are ruled on.",
       "The backing vault is a smart account (arbitrary execution) owned by a 12h-timelock-gated 3/7 Safe, and the pUSD token itself is UUPS-upgradeable behind the same timelock, so admin/upgrade risk is not captured by the live vault-balance ratio alone",
     ],
   }),
@@ -1811,19 +1813,6 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     ],
     notes: [
       "Pareto epoch credit vault: allowlisted holders request USDC at vault NAV, directly between lending cycles or through Pareto's queue contract during a cycle; payment follows the next cycle and depends on borrower repayment, not on cash held in the vault.",
-    ],
-  }),
-  "weusd-picwe": defineReviewedStablecoinRedeemConfig(REVIEWED_YIELD_COVERAGE_WAVE_AT, {
-    outputAssets: ["usdc-circle"],
-    reviewedAt: "2026-12-22",
-    capacityModel: { kind: "fixed-usd", amountUsd: 4232, confidence: "documented-bound" },
-    costModel: fixedFee(100, "PicWe docs describe a 1% WEUSD redemption fee"),
-    docs: [
-      sourceRefFull("PicWe WEUSD", "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd"),
-      sourceRef("PicWe mint and redeem", "https://web.archive.org/web/20260809051416/https://docs.picwe.org/mint-and-redeem", ["route", "fees"]),
-    ],
-    notes: [
-      "On-chain redeemable USDC reserves totalled 4,232 on 2026-12-22, under 1% of supply; BSC held 0.62 USDC against 21,393 WEUSD and the legacy Movement package, which carries about 95% of supply, held 58 USDT and 13 MOVE.",
     ],
   }),
   "autousd-auto-finance": erc4626InstantConfig({

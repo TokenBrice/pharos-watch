@@ -285,7 +285,7 @@ describe("BlacklistFilters", () => {
     expect(primary.queryByRole("button", { name: "FDUSD" })).toBeNull();
 
     // Combobox trigger is present for selecting any tracked coin outside top-8.
-    const comboboxTrigger = screen.getByRole("button", { name: "All coins" });
+    const comboboxTrigger = screen.getByRole("button", { name: /^All coins/ });
     expect(comboboxTrigger).toBeTruthy();
 
     fireEvent.click(primary.getByRole("button", { name: "USDT" }));
@@ -305,7 +305,7 @@ describe("BlacklistFilters", () => {
       />,
     );
 
-    const comboboxTrigger = screen.getByRole("button", { name: "All coins" });
+    const comboboxTrigger = screen.getByRole("button", { name: /^All coins/ });
     expect(comboboxTrigger.textContent).toContain("BUIDL (2)");
 
     const resetButton = screen.getByRole("button", { name: /reset filters/i });

@@ -66,7 +66,8 @@ import { getFirstSeenDates } from "../supply-history-db";
 const U = "usdt-tether", E = "eurc-circle", S = "sofid-sofi", C = "usdc-circle", snap = derivePegAnalyticsSnapshot;
 const usdAsset = (overrides: Record<string, unknown> = {}) => ({ id: U, symbol: "AAA", name: "AAA Stable", pegType: "peggedUSD", price: 1, circulating: { peggedUSD: 2e6 }, ...overrides }) as never;
 const mockAnalyticsDb = (rows: Record<string, unknown>[], match = "depeg_events_with_provenance") => mockD1([
-  { match: "pharos:depeg-event-projection:active-incidents", rows: [] }, { match: "pharos:peg-analytics:open-incident-escalation", rows: [] }, { match, rows },
+  { match: "pharos:depeg-event-projection:active-incidents", rows: [] }, { match: "pharos:peg-analytics:open-incident-escalation", rows: [] },
+  { match: "pharos:peg-analytics:last-admitted-deviations", rows: [] }, { match, rows },
 ]);
 
 function linkIncident(sqlite: DatabaseSync, key: string, coinId: string, ccy: string, firstId: number, currentId: number, firstAt: number, currentAt: number, bucketBps: number, eventIds = [firstId, currentId]) {
@@ -135,9 +136,9 @@ describe("derivePegAnalyticsSnapshot", () => {
     ins.run(1, first, current - 300); ins.run(2, current, null);
     sqlite.exec("UPDATE depeg_events SET peak_deviation_bps = -960, peak_price = 0.904 WHERE id = 1");
     linkIncident(sqlite, key, U, "USD", 1, 2, first, current, 300);
-    const options = { peggedAssets: [coin(U, 0.97)], methodologyAsOf: now }, accepted = await snap(sqliteDb, options);
+    const options = { peggedAssets: [coin(U, 0.97, { priceObservedAt: now - 60, priceObservedAtMode: "upstream" })], methodologyAsOf: now }, accepted = await snap(sqliteDb, options);
     expect(accepted.allEvents).toMatchObject([{ id: 2, startedAt: first, constituentEventCount: 2, peakDeviationBps: -960 }]);
-    expect(computePegScore).toHaveBeenCalledWith(accepted.allEvents, expect.any(Number), expect.any(Number), "USD");
+    expect(computePegScore).toHaveBeenCalledWith(accepted.allEvents, expect.any(Number), expect.any(Number), "USD", -300);
     if (scenario === "pointer-advance") {
       ins.run(3, now - 1800, null);
       sqlite.exec(`UPDATE depeg_events SET peak_deviation_bps = -437 WHERE id = 3; INSERT INTO depeg_event_provenance (event_id, source_kind, confidence_tier, audit_verdict, created_at, updated_at) VALUES (1, 'live', 'low', 'confirmed', ${first}, ${first}), (3, 'live', 'high', 'confirmed', ${now}, ${now})`);
@@ -203,7 +204,7 @@ describe("derivePegAnalyticsSnapshot", () => {
     const fpSnap = await snap(fpDb, { peggedAssets: [usdAsset()], methodologyAsOf: 1_700_000_000 });
     expect((fpDb as MockD1Database).getHistory().some((e) => e.sql.includes("FROM depeg_events_with_provenance"))).toBe(true);
     expect(fpSnap.allEvents[0]?.provenance?.auditVerdict).toBe("false_positive");
-    expect(vi.mocked(computePegScore)).toHaveBeenCalledWith([expect.objectContaining({ provenance: expect.objectContaining({ auditVerdict: "false_positive" }) })], expect.any(Number), expect.any(Number), "USD");
+    expect(vi.mocked(computePegScore)).toHaveBeenCalledWith([expect.objectContaining({ provenance: expect.objectContaining({ auditVerdict: "false_positive" }) })], expect.any(Number), expect.any(Number), "USD", null);
 
     const navDb = mockAnalyticsDb([{ stablecoin_id: C, symbol: "NAV", started_at: 1_700_000_000, ended_at: null, direction: "above", peak_deviation_bps: 2500, source: "live" }], "depeg_events");
     const navSnap = await snap(navDb, { peggedAssets: [usdAsset({ id: C, symbol: "NAV", name: "NAV Stable", price: 1.25 })], methodologyAsOf: 1_700_000_000, includeNavTokens: true });
@@ -352,9 +353,34 @@ describe("derivePegAnalyticsSnapshot", () => {
         batchSpy.mockRestore();
 
         const openRow = { id: 70, stablecoin_id: U, symbol: "USDT", peg_type: "peggedUSD", direction: "below", peak_deviation_bps: -300, started_at: cur, ended_at: null, start_price: 0.97, peak_price: 0.97, peg_reference: 1, source: "live" };
-        const truncSnap = await snap(mockD1([{ match: "pharos:depeg-event-projection:active-incidents", rows: [] }, { match: "pharos:peg-analytics:open-incident-escalation", rows: Array.from({ length: MAX_OPEN_DEPEG_EVENTS + 1 }, (_, i) => ({ id: i + 1, started_at: cur, peak_deviation_bps: -200 })) }, { match: "depeg_events_with_provenance", rows: [openRow] }]), { peggedAssets: [usdAsset({ price: 0.97 })], methodologyAsOf: now });
+        const truncSnap = await snap(mockD1([{ match: "pharos:depeg-event-projection:active-incidents", rows: [] }, { match: "pharos:peg-analytics:open-incident-escalation", rows: Array.from({ length: MAX_OPEN_DEPEG_EVENTS + 1 }, (_, i) => ({ id: i + 1, started_at: cur, peak_deviation_bps: -200 })) }, { match: "pharos:peg-analytics:last-admitted-deviations", rows: [] }, { match: "depeg_events_with_provenance", rows: [openRow] }]), { peggedAssets: [usdAsset({ price: 0.97 })], methodologyAsOf: now });
         expect(truncSnap.openIncidents).toBeUndefined(); expect(truncSnap.pegDataById.get(U)?.activeDepeg).toBe(true);
         expect((await snap(mockAnalyticsDb([openRow]), { peggedAssets: [usdAsset({ price: 0.97 })], methodologyAsOf: now })).openIncidents).toEqual({});
+      });
+    } finally { clock.mockRestore(); }
+  });
+
+  it("scores an open depeg on its last admitted deviation while the live quote is lost, until it recovers", async () => {
+    const now = 1_800_000_000, clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000), { sqlite, db: d1 } = sqliteFixtures.open();
+    const quote = (over: Record<string, unknown> = {}) => ({ methodologyAsOf: now, fxFallbackRates: { peggedEUR: 1.1 }, peggedAssets: [
+      coin(E, 1.0, { pegType: "peggedEUR", priceSource: "coingecko", priceObservedAt: now - 60, priceObservedAtMode: "upstream", ...over }),
+    ] });
+    const publish = async (over?: Record<string, unknown>) => {
+      const result = await snap(d1, quote(over));
+      expect(await publishPegAnalyticsCache(d1, result)).toBe(true);
+      return { score: result.pegDataById.get(E)!.pegScore!, held: result.lastAdmittedDeviations };
+    };
+    sqlite.prepare("INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peak_price, peg_reference, source) VALUES (1, ?, 'EURC', 'peggedEUR', 'below', -909, ?, NULL, 1, 1, 1.1, 'live')").run(E, now - 30 * 86_400);
+    try {
+      await withRealScore(async () => {
+        const live = await publish(), last = { [E]: { deviationBps: -909, observedAtSec: now - 60 } };
+        expect(live.held).toEqual(last);
+        // Each pass reads what the previous one republished, so the hold survives a long outage.
+        for (const lost of [{ price: null }, { priceObservedAt: now - 1_801 }, { priceSource: "cached" }, { priceObservedAt: null, priceObservedAtMode: "unknown" }]) {
+          expect(await publish(lost)).toEqual({ score: live.score, held: last });
+        }
+        sqlite.prepare("UPDATE depeg_events SET price_coverage_json = ?, last_trusted_price_at = ?, price_coverage_gap_started_at = ?").run(JSON.stringify({ intervals: [], atParIntervals: [[now - 30, now - 30]], lastObservationKind: "blind" }), now - 30, now - 30);
+        expect((await publish({ price: null })).held).toEqual({});
       });
     } finally { clock.mockRestore(); }
   });

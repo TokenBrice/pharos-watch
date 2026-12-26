@@ -90,7 +90,7 @@ Inspect `canaries.checks["depeg-open-coverage"].metadata`: `blindMaxAgeSec` uses
 
 ### Supply-carry reviews
 
-Edit `REVIEWED_SUPPLY_CARRIES` in `worker/src/lib/supply-integrity.ts` only after rechecking the exact active asset, machine-readable reason and evidence. Set a nonfuture `reviewedAt < expiresAt`, with at most the existing 14-day review window; a dependent price-gap review must support the whole interval. A review applies only while `supplyRestored === true` and a value is available. It changes alert classification only: preserve published supply, original clocks, quarantine and carry ceilings. Renew from fresh evidence or let the ordinary carry gate re-arm; never extend a carry itself.
+Edit `REVIEWED_SUPPLY_CARRIES` in `worker/src/lib/supply-integrity.ts` only after rechecking the exact active asset, machine-readable reason and evidence. Set a nonfuture `reviewedAt < expiresAt`, with at most the existing 14-day review window; a dependent price-gap review must support the whole interval. A review applies only while `supplyRestored === true` and a value is available. For an isolated CoinGecko outage pin `supplyObservedAt` to the original cap clock. It changes alert classification only: preserve published supply, original clocks, quarantine and carry ceilings. Renew from fresh evidence or let the ordinary carry gate re-arm; never extend a carry itself.
 
 ### Supply value re-baselines
 
@@ -106,7 +106,9 @@ Until a matching review is active, unreviewed non-USD drift is quarantined (`cha
 
 The daily [Worker Memory Monitor](../../.github/workflows/worker-memory-monitor.yml) keeps one issue, `DEX liquidity drops without a review`, listing each confirmed `chain-tvl-drop` or `source-family-drop` flag of the latest measured run that no current disposition covers. It closes the issue once each has recovered or been reviewed. A new retained-TVL epoch discards the baselines, so a listed drop then stays as `no longer compared, not reviewed`: check its pools against an independent source and close the issue by hand. A failed, stale or malformed read fails the run and leaves the issue unchanged.
 
-For a documented chain wind-down, a disposition in `REVIEWED_CHAIN_TVL_DISPOSITIONS` can set both `retiredStablecoinId` and `acceptsLevel: true`. Check independent pool coverage and confirm that the asset is still frozen. The next productive run within the 14-day review window must match the exact pre-event baseline and observe chain TVL at or below 102% of the reviewed level. It clears the matched candidate and records the level in `qualityDriftRebaselined`. Future runs compare against the new baseline and apply ordinary drift checks to further losses. [DEX liquidity drift](../dex-liquidity.md#dex-liquidity-score) documents the matching rules.
+For an evaluated source-family loss compare the affected pools against an independent source. After approval, pin the reviewed counts and original TVL evidence in `REVIEWED_SOURCE_FAMILY_REBASELINES` with the decision, evidence links and an expiry. Check the [matching rules](../dex-liquidity.md#data-quality-filters) against the next measured run. Check outstanding chain drops separately.
+
+For a documented chain wind-down, a disposition in `REVIEWED_CHAIN_TVL_DISPOSITIONS` can set both `retiredStablecoinId` and `acceptsLevel: true`. Check independent pool coverage and confirm that the asset is still frozen. The next productive run within the 14-day review window must match the exact pre-event baseline and observe chain TVL at or below 102% of the reviewed level. It clears the matched candidate and records the level in `qualityDriftRebaselined`. Future runs compare against the new baseline and apply ordinary drift checks to further losses. [DEX liquidity drift](../dex-liquidity.md#data-quality-filters) documents the matching rules.
 
 A productive run can omit the chain when the disposition explicitly accepts a reviewed TVL level of zero and the other matching rules pass.
 

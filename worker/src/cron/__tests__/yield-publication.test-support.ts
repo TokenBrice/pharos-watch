@@ -14,7 +14,6 @@ const DEFAULT_YIELD_PUBLICATION_D1_TABLES: MockTableConfig[] = [
   { match: "pharos:yield-sync:yield-data-existing-ids", rows: [], first: null },
   { match: "pharos:yield-sync:orphan-yield-data-delete", rows: [] },
   { match: "pharos:yield-sync:history-retention-delete", rows: [] },
-  { match: "pharos:yield-sync:daily-history-retention-delete", rows: [] },
   { match: "pharos:yield-sync:decision-retention-delete", rows: [] },
   { match: "pharos:yield-sync:decision-retention-delete-candidates", rows: [] },
   { match: "pharos:yield-sync:decision-alternatives-retention-delete", rows: [] },

@@ -19,16 +19,76 @@ class ProxyResponseTooLargeError extends Error {
   }
 }
 
-function cappedResponseBody(body: ReadableStream<Uint8Array>, headers: Headers, signal: AbortSignal, onTerminate?: () => void) {
+function createIdleTimeoutStream(
+  source: ReadableStream<Uint8Array>,
+  idleTimeoutMs: number,
+  timeoutReason: DOMException,
+): ReadableStream<Uint8Array> {
+  const reader = source.getReader();
+  let terminated = false;
+  let timerId: ReturnType<typeof setTimeout> | undefined;
+  const clearTimer = () => {
+    if (timerId !== undefined) {
+      clearTimeout(timerId);
+      timerId = undefined;
+    }
+  };
+  const terminate = (): boolean => {
+    if (terminated) return false;
+    terminated = true;
+    clearTimer();
+    return true;
+  };
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        if (terminated) return;
+        timerId = setTimeout(() => {
+          timerId = undefined;
+          if (!terminate()) return;
+          controller.error(timeoutReason);
+          void reader.cancel(timeoutReason).catch(() => {});
+        }, idleTimeoutMs);
+        try {
+          const result = await reader.read();
+          clearTimer();
+          if (terminated) return;
+          if (result.done) {
+            terminate();
+            controller.close();
+            return;
+          }
+          controller.enqueue(result.value);
+        } catch (error) {
+          if (terminate()) controller.error(error);
+        }
+      },
+      cancel(reason) {
+        terminate();
+        return reader.cancel(reason);
+      },
+    },
+    { highWaterMark: 0 },
+  );
+}
+
+function cappedResponseBody(
+  body: ReadableStream<Uint8Array>,
+  headers: Headers,
+  signal: AbortSignal,
+  idleTimeout?: { idleTimeoutMs: number; timeoutReason: DOMException },
+) {
   if (declaredLengthExceeds(headers, MAX_PROXY_RESPONSE_BODY_BYTES)) {
     const error = new ProxyResponseTooLargeError();
     void body.cancel(error).catch(() => {});
     throw error;
   }
-  return createCappedReadableStream(body, {
+  const source = idleTimeout && Number.isFinite(idleTimeout.idleTimeoutMs) && idleTimeout.idleTimeoutMs > 0
+    ? createIdleTimeoutStream(body, idleTimeout.idleTimeoutMs, idleTimeout.timeoutReason)
+    : body;
+  return createCappedReadableStream(source, {
     maxBytes: MAX_PROXY_RESPONSE_BODY_BYTES,
     signal,
-    onTerminate,
     createOverflowError: () => new ProxyResponseTooLargeError(),
     overflowCancelReason: (error) => error,
   });
@@ -54,6 +114,7 @@ export async function fetchUpstreamProxy(request: Request, {
   body,
   serviceBinding,
   timeoutMs = DEFAULT_PROXY_TIMEOUT_MS,
+  streamIdleTimeoutMs,
   timeoutReason,
   logPrefix,
   timeoutMessage,
@@ -66,6 +127,8 @@ export async function fetchUpstreamProxy(request: Request, {
   body?: BodyInit | null;
   serviceBinding?: ProxyServiceBinding;
   timeoutMs?: number;
+  /** Per-chunk idle-read timeout when `streamBody` is enabled; defaults to `timeoutMs`. */
+  streamIdleTimeoutMs?: number;
   timeoutReason: DOMException;
   logPrefix: string;
   timeoutMessage: string;
@@ -82,7 +145,6 @@ export async function fetchUpstreamProxy(request: Request, {
     parentSignal: request.signal,
   });
 
-  let streamOwnsTimeout = false;
   try {
     const init: RequestInit = {
       method,
@@ -97,11 +159,25 @@ export async function fetchUpstreamProxy(request: Request, {
       ? await serviceBinding.fetch(new Request(upstreamUrl, init))
       : await fetch(upstreamUrl, init);
     if (!response.body) return { ok: true, response };
-    const capped = cappedResponseBody(response.body, response.headers, timeout.signal, streamBody ? timeout.dispose : undefined);
-    const result = new Response(streamBody ? capped : await new Response(capped).arrayBuffer(), {
+    if (streamBody) {
+      // Clear the header timeout once upstream headers arrive so active slow
+      // downloads can finish; stalled upstream chunks still hit the idle cap.
+      timeout.dispose();
+      const capped = cappedResponseBody(response.body, response.headers, request.signal, {
+        idleTimeoutMs: streamIdleTimeoutMs ?? timeoutMs,
+        timeoutReason,
+      });
+      return {
+        ok: true,
+        response: new Response(capped, {
+          status: response.status, statusText: response.statusText, headers: response.headers,
+        }),
+      };
+    }
+    const capped = cappedResponseBody(response.body, response.headers, timeout.signal);
+    const result = new Response(await new Response(capped).arrayBuffer(), {
       status: response.status, statusText: response.statusText, headers: response.headers,
     });
-    streamOwnsTimeout = streamBody;
     return { ok: true, response: result };
   } catch (error) {
     const summary = summarizeFetchError(error);
@@ -119,6 +195,6 @@ export async function fetchUpstreamProxy(request: Request, {
       response: jsonError(502, fetchFailedMessage),
     };
   } finally {
-    if (!streamOwnsTimeout) timeout.dispose();
+    timeout.dispose();
   }
 }

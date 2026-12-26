@@ -682,9 +682,9 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         routeId: "redemption:usbd-bima:collateral-redeem",
         channel: "Bima TroveManager collateral redemption",
         suspendedAt: "2026-12-22",
-        reviewedAt: "2026-12-22",
+        reviewedAt: "2026-12-25",
         reviewer: "Pharos Bima redemption review",
-        reason: "Collateral redemption cannot execute on any chain with vault debt. The Ethereum vaults are empty. On Hemi and GOAT the total collateral ratio check that redeemCollateral requires reverts because Bima's price feed is frozen, and the Hemi esBTC branch sets its redemption fee at 100%. This is an on-chain observation as of the date shown, not an issuer announcement or an inferred onset. Peg Stability Modules are separate.",
+        reason: "Collateral redemption cannot execute on any chain with vault debt (re-verified 2026-12-25 at Ethereum block 26709454 and Hemi blocks 6030014/6030032). All three Ethereum TroveManagers hold zero collateral. On Hemi, BorrowerOperations.getTCR() required by redeemCollateral reverts with PriceFeed__FeedFrozenError, and the Hemi esBTC branch (100.004210 esBTC vs 5,527,850.35 USBD debt) sets redemptionFeeFloor = maxRedemptionFee = 100%. This is an on-chain observation as of the date shown, not an issuer announcement or an inferred onset. Peg Stability Modules are separate.",
         sources: [{
           url: "https://etherscan.io/address/0x8Ed4f24F71fFbfBA5109be1eD13c83b7cC657938#code",
           quote: "Cannot redeem when TCR < MCR",
@@ -722,7 +722,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       notes: [
         "The published mainnet implementation permits branch-specific redemptionFeeFloor, maxRedemptionFee and minuteDecayFactor parameters. redeemCollateral updates baseRate using this redemption's drawn collateral and starting debt supply before calculating the fee, so getRedemptionRateWithDecay alone is not a same-notional execution quote.",
         "BimaPSM contracts on Ethereum swap USBD against USDC, USDT, USDe and PYUSD, but their redeem-side balances totalled only a few hundred dollars on 2026-12-22. This route models only direct redemption into BTC-wrapper vault collateral.",
-        "As of 2026-12-22 no collateral redemption can execute: all three Ethereum TroveManagers hold zero collateral and zero debt, and Hemi BorrowerOperations.getTCR(), which redeemCollateral calls first, reverts with PriceFeed__FeedFrozenError. The Hemi esBTC branch, which holds almost all remaining collateral, also has redemptionFeeFloor = maxRedemptionFee = 100%, and the source rejects a fee equal to the collateral drawn. Capacity is unquantified, not a measured zero.",
+        "Re-verified on 2026-12-25 (Ethereum block 26709454, hash 0x45985b2015a467a921a34971eb96b4d915c392d550d8780428c6c2fc86d72261; Hemi blocks 6030014/6030032, hash 0xd6ca27380bdf1c13373179a39bfe33f5724b5a6613e0f8c7025a481f12f44063): no collateral redemption can execute. All three Ethereum TroveManagers hold 0 collateral, and Hemi BorrowerOperations.getTCR() (0x87FED36c...) reverts with PriceFeed__FeedFrozenError(0x8154aaf0...). The Hemi esBTC branch (TM5, 100.004210 esBTC vs 5,527,850.35 USBD debt) still sets redemptionFeeFloor = maxRedemptionFee = 100%, which TroveManager rejects. Capacity is unquantified, not a measured zero.",
       ],
     }),
     "deuro-deuro": defineLiveCollateralConfig({
@@ -899,14 +899,16 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "The fee bound is separate from the reserve-ratio haircut: below full collateralization the protocol keeps redemption enabled but pays out at reserve divided by circulating ZSD, which the capacity model rather than the cost model represents.",
       ],
     }),
-    "usdn-smardex": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
+    "usdn-smardex": defineCollateralConfig({
+      reviewedAt: "2026-12-25",
+      capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["asset:wsteth"] },
       outputAssets: ["asset:wsteth"],
       settlementModel: "same-day",
       executionModel: "rules-based-nav",
       outputAssetType: "bluechip-collateral",
-      costModel: fixedFee(
-        4,
-        "SMARDEX docs charge a 0.04% vault fee (_vaultFeeBps) on each USDN deposit or withdrawal, and getVaultFeeBps() returned 4 at Ethereum block 26114894 (2026-10-03); gas, Pyth oracle, and security-deposit contingencies are separate",
+      costModel: documentedVariableFee(
+        "SMARDEX UsdnProtocol.getVaultFeeBps() charges a live vault fee (4 bps at Ethereum block 26709462; governance-mutable up to MAX_VAULT_FEE_BPS = 2,000 bps in UsdnProtocolConstantsLibrary.sol). Gas, Pyth oracle fees, and the refundable 0.15 ETH security deposit are separate.",
+        "formula",
       ),
       docs: [
         sourceRefFull(
@@ -918,62 +920,15 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
           "https://docs.smardex.io/ultimate-synthetic-delta-neutral/the-usdn-protocol/fees/protocol-fees",
           ["fees"],
         ),
-      ],
-      notes: [
-        "Modeled as a collateral redemption route into wstETH-backed vault value; protocol imbalance and validation windows can delay or restrict execution.",
-      ],
-    }),
-    "hchf-hedera-swiss-franc": defineReviewedCollateralConfig("2026-08-13", {
-      outputAssets: ["asset:hbar"],
-      costModel: documentedVariableFee(
-        "HLiquity redemption fee is dynamic; _calcRedemptionRate in the registry-identified source version 30f7253f635f6015267b0fcdb5554d259b76e5db (2024-05-18) caps the protocol fee at 100%; this is a ceiling, not the current rate",
-        "formula",
-      ),
-      v9RouteCostTerms: {
-        feeBpsMax: 10_000,
-        publishedFeeSchedule: {
-          reviewedAt: "2026-10-10",
-          reviewer: "Sol curation campaign 2026-10-11 (K4ExitTermsModel)",
-          docs: [sourceRef("HLiquity registry-identified _calcRedemptionRate 100% ceiling", "https://raw.githubusercontent.com/SwisscoastAG/HLiquity/30f7253f635f6015267b0fcdb5554d259b76e5db/packages/contracts/contracts/TroveManager.sol", ["fees"])],
-          rationale: "The exact registry-identified source caps redemptionFeeFloor plus post-redemption baseRate at DECIMAL_PRECISION. The 100% conservative deduction ceiling is valid without sampling state or assuming a fixed minimum; at this bound no positive output survives. Execution, Hedera transaction costs and capacity remain unproved.",
-        },
-      },
-      routeStatus: "open",
-      docs: [
-        sourceRef("HLiquity overview", "https://docs.hliquity.org/overview/overview", ["route", "access"]),
-        sourceRefFull(
-          "HLiquity redemptions and HCHF price stability",
-          "https://docs.hliquity.org/deep-dive/redemptions-and-hchf-price-stability",
-        ),
-        sourceRef("HLiquity borrowing", "https://docs.hliquity.org/deep-dive/borrowing", ["capacity", "route"]),
-        sourceRef("HLiquity Stability Pool and liquidations", "https://docs.hliquity.org/deep-dive/stability-pool-and-liquidations", [
-          "capacity",
-        ]),
-        sourceRef("HLiquity contract registry", "https://docs.hliquity.org/fundamentals/token-ids-pools-contracts", [
-          "route",
-          "access",
-        ]),
-        sourceRef("HLiquity verified source repository", "https://github.com/SwisscoastAG/HLiquity", [
-          "route",
-          "access",
-          "settlement",
-        ]),
         sourceRef(
-          "HLiquity registry-identified TroveManager source (2024-05-18; fee ceiling reviewed 2026-10-07)",
-          "https://github.com/SwisscoastAG/HLiquity/blob/30f7253f635f6015267b0fcdb5554d259b76e5db/packages/contracts/contracts/TroveManager.sol#L1396-L1401",
-          ["fees"],
+          "SMARDEX UsdnProtocolActionsUtilsLibrary._checkImbalanceLimitWithdrawal (verified source)",
+          "https://raw.githubusercontent.com/SmarDex-Ecosystem/usdn-contracts/main/src/UsdnProtocol/libraries/UsdnProtocolActionsUtilsLibrary.sol",
+          ["route", "capacity", "settlement"],
         ),
-        sourceRef("Hedera mainnet mirror-node API", "https://mainnet-public.mirrornode.hedera.com", [
-          "capacity",
-          "route",
-        ]),
       ],
       notes: [
-        "Any HCHF holder can redeem against the lowest-collateral-ratio Troves; HCHF is burned and the protocol transfers face-value HBAR to the redeemer.",
-        "supply-full is the eventual system bound, not a guaranteed hot buffer: same-block capacity depends on current open Troves and their collateral.",
-        "Capacity scope reviewed 2026-10-07: entire-system debt and TCR/MCR establish liabilities and a system gate, not immediately redeemable net debt. Below-MCR troves, gas compensation, minimum-net-debt constraints and partial-redemption termination prevent using system debt as executable capacity. The configured HBAR route remains supply-full/documented-bound eventual-only until an exact eligible-trove or request observer exists.",
-        "Fee ceiling reviewed 2026-10-07: the registry identifies HCHF token 0.0.6070123 and source version 30f7253f635f6015267b0fcdb5554d259b76e5db; _calcRedemptionRate caps the dynamic protocol charge at 100%. This adverse ceiling does not claim a current fee or include Hedera network costs.",
-        "Reviewed 2026-12-23: because open allowances to HLiquity's contracts can be swept, a safe redemption by an ordinary account needs the approval and the redemption in one atomic batch. Hedera plans to stop supporting contract calls inside batches in March 2027, so re-review this route before then.",
+        "Replaced static supply-full model ($500.7k) on 2026-12-25 with live on-chain UsdnProtocol imbalance-headroom telemetry (evm-branch-balances usdn-imbalance-headroom). Exact _checkImbalanceLimitWithdrawal math caps live exit at max(0, balanceVault + pendingBalanceVault - ceil((totalExpo - balanceLong) * 10000 / (10000 + withdrawalExpoImbalanceLimitBps))) (~19.33 wstETH / $38,141 at 600 bps limit and 4 bps fee on block 26709480).",
+        "When imbalance reaches the withdrawal limit, live telemetry publishes 0 headroom honestly as measured zero rather than missing/unavailable; protocol imbalance and two-step oracle validation windows can still delay or block initiation.",
       ],
     }),
     "jpydf-deltaforesight": defineReviewedCollateralConfig("2026-11-27", {

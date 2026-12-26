@@ -26,14 +26,9 @@ import {
 } from "../safety-score-v9/extension-bridge";
 import { adaptMintReview } from "../safety-score-v9/extension-mint";
 import { normalizeFixedInput } from "../report-cards-fixed-input";
-import {
-  type V9ExtensionRegistryMeta,
-} from "../safety-score-v9/extension-shared";
+import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension-shared";
 import { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-evidence";
-import {
-  makeV9FixedInput,
-  v9TestClockSec,
-} from "../../test-helpers/v9-fixed-input";
+import { makeV9FixedInput, v9TestClockSec } from "../../test-helpers/v9-fixed-input";
 import { bridgeFixtures, reviewPin, reviewSource } from "./safety-score-v9-fact-builders.test-support";
 import { compileSafetyScoreV9FactSet as compileFacts } from "./safety-score-v9-fact-set.test-support";
 
@@ -42,26 +37,26 @@ const GLOBAL_SCOPE = { scope: "global", economicLossScope: "global-claim", mater
 const UNBOUNDED_MINT = { binding: true, posture: "unbounded-adverse", score: AUTHORITY_LADDER.opaqueController };
 const SOURCE = reviewSource("Fixture review", "https://example.com/review");
 const scopeAt = { clockSec: SCOPE_CLOCK } as const;
-const ARBITRUM_ROUTE = "arbitrum:0x2222222222222222222222222222222222222222";
-const BASE_ROUTE = "base:0x3333333333333333333333333333333333333333";
-const ETHEREUM_ROUTE = "ethereum:0x1111111111111111111111111111111111111111";
+const addr = (digit: string) => `0x${digit.repeat(40)}`;
+const ARBITRUM_ROUTE = `arbitrum:${addr("2")}`;
+const BASE_ROUTE = `base:${addr("3")}`;
+const ETHEREUM_ROUTE = `ethereum:${addr("1")}`;
 
 const { route, bridgeControl, bridgeProfile } = bridgeFixtures("1970-01-01", SOURCE, BASE_ROUTE);
 
-function representationRoute(
-  id: string,
-  overrides: Partial<BridgeRouteDeployment> = {},
-): BridgeRouteDeployment {
+function representationRoute(id: string, overrides: Partial<BridgeRouteDeployment> = {}): BridgeRouteDeployment {
   return route(id, {
-    sourceChain: "arbitrum",
-    canonicalChain: "arbitrum",
-    protocol: "Fixture representation",
-    issuanceModel: "bridge-representation",
-    routeClass: "third-party",
-    riskTier: "external-lock-mint",
-    semantics: "lock-mint",
-    scope: "peripheral",
+    sourceChain: "arbitrum", canonicalChain: "arbitrum", protocol: "Fixture representation",
+    issuanceModel: "bridge-representation", routeClass: "third-party", riskTier: "external-lock-mint",
+    semantics: "lock-mint", scope: "peripheral",
     ...overrides,
+  });
+}
+
+function unresolvedRoute(id: string) {
+  return route(id, {
+    routeClass: "unknown", issuanceModel: "unknown", semantics: "unknown",
+    scope: "unknown", riskTier: "opaque-or-unknown", reviewDisposition: "unresolved",
   });
 }
 
@@ -74,17 +69,10 @@ function bridgeExecutionScope(deployment: string) {
   return scope;
 }
 
-function mintControl(
-  overrides: Partial<MintAuthorityControl> = {},
-): MintAuthorityControl {
+function mintControl(overrides: Partial<MintAuthorityControl> = {}): MintAuthorityControl {
   return {
-    chain: "arbitrum",
-    address: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    label: "Fixture native minter",
-    role: "direct-minter",
-    authorityType: "contract",
-    directMintAbility: "direct",
-    sources: [SOURCE],
+    chain: "arbitrum", address: addr("a"), label: "Fixture native minter", role: "direct-minter",
+    authorityType: "contract", directMintAbility: "direct", sources: [SOURCE],
     ...overrides,
   };
 }
@@ -93,13 +81,9 @@ function immutableMintLogic(): NonNullable<MintAuthorityProfile["upgradeability"
   return { model: "immutable", canChangeMintLogic: false, sources: [] };
 }
 
-function mintProfile(
-  overrides: Partial<MintAuthorityProfile> = {},
-): MintAuthorityProfile {
+function mintProfile(overrides: Partial<MintAuthorityProfile> = {}): MintAuthorityProfile {
   return {
-    mintPath: "issuer-direct-mint",
-    authorityPosture: "partially-bounded-admin",
-    confidence: "verified",
+    mintPath: "issuer-direct-mint", authorityPosture: "partially-bounded-admin", confidence: "verified",
     summary: "The fixture has a reviewed native issuance authority.",
     controls: [mintControl()],
     review: {
@@ -118,15 +102,16 @@ function baseBridgeMeta(id: string, ...controls: BridgeRouteControl[]) {
   return meta(id, { bridgeRouteRisk: baseBridgeProfile({ controls }) });
 }
 
-function meta(
-  id: string,
-  overrides: Partial<V9ExtensionRegistryMeta> = {},
-): V9ExtensionRegistryMeta {
-  return {
-    id,
-    mechanismArchetype: "fiat-cash",
-    ...overrides,
-  };
+function meta(id: string, overrides: Partial<V9ExtensionRegistryMeta> = {}): V9ExtensionRegistryMeta {
+  return { id, mechanismArchetype: "fiat-cash", ...overrides };
+}
+
+function bridgeMeta(id: string, routes: BridgeRouteDeployment[], overrides?: Partial<BridgeRouteRiskProfile>) {
+  return meta(id, { bridgeRouteRisk: bridgeProfile(routes, overrides) });
+}
+
+function mintMeta(id: string, mint: Partial<MintAuthorityProfile>, routes?: BridgeRouteDeployment[]) {
+  return meta(id, { mintAuthority: mintProfile(mint), ...(routes && { bridgeRouteRisk: bridgeProfile(routes) }) });
 }
 
 function flatSupply(current: number) {
@@ -145,13 +130,9 @@ function extensionFixture(
   const routes = metadata.bridgeRouteRisk?.routes ?? [];
   const clockSec = options.clockSec ?? 10_000;
   const fixed = makeV9FixedInput({
-    assetId: metadata.id,
-    clockSec,
-    chainSupplyByChain: options.chainSupplyByChain ?? supplyByRoute(routes),
+    assetId: metadata.id, clockSec, chainSupplyByChain: options.chainSupplyByChain ?? supplyByRoute(routes),
   });
-  const extension = buildExtension(fixed, {
-    metaById: new Map([[metadata.id, metadata]]),
-  });
+  const extension = buildExtension(fixed, { metaById: new Map([[metadata.id, metadata]]) });
   return { fixed, extension };
 }
 
@@ -241,21 +222,19 @@ function scopedMintReachMeta({ complete = false, unknownReach = true } = {}) {
     reach: unknownReach ? "unknown" : "root",
     economicLossScope: unknownReach ? "unknown" : "global-claim",
   };
-  return meta("fixture-scoped-mint-reach", {
-    mintAuthority: mintProfile({
-      controls: [{ ...control, executionScope: scope }, mintControl({
-        address: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-        label: "Verified sibling minter",
-      })],
-      review: {
-        ...reviewPin("2026-10-01", [SOURCE]), evidence: "The active mint path is reviewed independently of its economic reach.", disposition: "scoreable",
-        scopedQuestions: [{
-          controlRef: `${control.chain}:${control.address}`,
-          question: "Which liability can this active mint path affect?",
-          ...reviewPin("2026-10-01", [SOURCE]),
-        }],
-      },
-    }),
+  return mintMeta("fixture-scoped-mint-reach", {
+    controls: [{ ...control, executionScope: scope }, mintControl({
+      address: addr("b"),
+      label: "Verified sibling minter",
+    })],
+    review: {
+      ...reviewPin("2026-10-01", [SOURCE]), evidence: "The active mint path is reviewed independently of its economic reach.", disposition: "scoreable",
+      scopedQuestions: [{
+        controlRef: `${control.chain}:${control.address}`,
+        question: "Which liability can this active mint path affect?",
+        ...reviewPin("2026-10-01", [SOURCE]),
+      }],
+    },
   });
 }
 
@@ -264,24 +243,24 @@ function controlsFor(asset: ReturnType<typeof compileFixture>["asset"], assetId:
   return asset.controls.filter(({ controlKey }) => kinds.some((name) => controlKey.startsWith(`${name}-meta:${assetId}:`)));
 }
 
-function representationSupplyReview(
-  assetId: string,
-  representationId: string,
-): NonNullable<Parameters<typeof adaptBridgeReview>[1]> {
+function expectUnresolvedRoute(asset: ReturnType<typeof compileFixture>["asset"], assetId: string, routeId: string) {
+  const control = controlsFor(asset, assetId, "bridge").find((row) => row.deploymentKey === routeId);
+  expect(control).toMatchObject({
+    capabilities: [], authority: { authorityKey: `bridge-route:${routeId}`, model: "unknown" },
+    capSemantics: { kind: "unknown" }, claimImpairment: "unknown", incidentState: "unknown",
+  });
+  expect(control!.status.observationState).not.toBe("known");
+  const gaps = asset.gaps.filter((gap) => control!.status.gapIds.includes(gap.gapId));
+  expect(gaps.map((gap) => gap.reasonCode)).toContain("unresolved-control-identity");
+}
+
+function representationSupplyReview(assetId: string, representationId: string): NonNullable<Parameters<typeof adaptBridgeReview>[1]> {
   return {
-    selectedBridgeRoutes: [
-      {
-        deploymentRouteKey: v9RepresentationGroupRouteKey(assetId, representationId),
-        supplyUsd: 10_000_000,
-        supplyShare: 1,
-        reviewState: "selected-reviewed",
-        reviewedRouteKind: "controlled",
-      },
-    ],
-    selectedRouteSupplyShare: 1,
-    unknownRouteSupplyShare: 0,
-    unreviewedRouteSupplyShare: 0,
-    failureDomains: [],
+    selectedBridgeRoutes: [{
+      deploymentRouteKey: v9RepresentationGroupRouteKey(assetId, representationId),
+      supplyUsd: 10_000_000, supplyShare: 1, reviewState: "selected-reviewed", reviewedRouteKind: "controlled",
+    }],
+    selectedRouteSupplyShare: 1, unknownRouteSupplyShare: 0, unreviewedRouteSupplyShare: 0, failureDomains: [],
   };
 }
 
@@ -291,14 +270,7 @@ function adaptBridgeFixture(
   chainRows?: Readonly<Record<string, { current: number }>>,
   clockSec = 10_000,
 ) {
-  return adaptBridgeReview(
-    metadata,
-    supplyReview,
-    2,
-    new ReviewEvidenceBuilder(metadata.id, clockSec),
-    clockSec,
-    chainRows,
-  );
+  return adaptBridgeReview(metadata, supplyReview, 2, new ReviewEvidenceBuilder(metadata.id, clockSec), clockSec, chainRows);
 }
 
 function nativeDustFixture(share = 1e-5) {
@@ -306,10 +278,8 @@ function nativeDustFixture(share = 1e-5) {
   const routes = [route(ETHEREUM_ROUTE), route(ARBITRUM_ROUTE)];
   const profile = bridgeProfile(routes, {
     nativeInventoryReview: {
-      kind: "exhaustive-material-native-census",
-      exhaustive: true,
-      reviewedAt: "1970-01-01",
-      reviewer: "Fixture native census reviewer",
+      kind: "exhaustive-material-native-census", exhaustive: true,
+      reviewedAt: "1970-01-01", reviewer: "Fixture native census reviewer",
       routeIds: routes.map((candidate) => candidate.id),
       rationale: "The exact material issuance roster is exhaustively reviewed as native.",
       sources: [SOURCE],
@@ -382,30 +352,28 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   it.each(["mpc", "hsm"] as const)("admits bridge %s custody only with a current complete own review", (kind) => {
     for (const state of ["current", "stale-profile", "incomplete-profile", "stale-control"] as const) {
       const scope = bridgeExecutionScope(ARBITRUM_ROUTE);
-      const metadata = meta("alpha", {
-        bridgeRouteRisk: bridgeProfile([
-          representationRoute(BASE_ROUTE, { observedAt: "2026-10-01" }),
-          representationRoute(ARBITRUM_ROUTE, { observedAt: "2026-10-01" }),
-        ], {
-          reviewedAt: state === "stale-profile" ? "1970-01-01" : "2026-10-01",
-          confidence: state === "incomplete-profile" ? "unknown" : "verified",
-          controls: [
-            bridgeControl({
-              keyCustodyAttestation: { kind, sources: [SOURCE] },
-              observedAt: state === "stale-control" ? "1970-01-01" : "2026-10-01",
-            }),
-            bridgeControl({
-              id: "closure-proven-sibling", routeRefs: [ARBITRUM_ROUTE],
-              controllerChain: "ethereum", controllerAddress: ETHEREUM_ROUTE.split(":")[1],
-              executionScope: scope,
-            }),
-          ],
-          scopedQuestions: [{
-            controlRef: "fixture-bridge-control", subject: "key-custody-independence",
-            question: "Independent human approval policy remains unverified.",
-            reviewedAt: "2026-10-01", reviewer: "Fixture reviewer",
-          }],
-        }),
+      const metadata = bridgeMeta("alpha", [
+        representationRoute(BASE_ROUTE, { observedAt: "2026-10-01" }),
+        representationRoute(ARBITRUM_ROUTE, { observedAt: "2026-10-01" }),
+      ], {
+        reviewedAt: state === "stale-profile" ? "1970-01-01" : "2026-10-01",
+        confidence: state === "incomplete-profile" ? "unknown" : "verified",
+        controls: [
+          bridgeControl({
+            keyCustodyAttestation: { kind, sources: [SOURCE] },
+            observedAt: state === "stale-control" ? "1970-01-01" : "2026-10-01",
+          }),
+          bridgeControl({
+            id: "closure-proven-sibling", routeRefs: [ARBITRUM_ROUTE],
+            controllerChain: "ethereum", controllerAddress: addr("1"),
+            executionScope: scope,
+          }),
+        ],
+        scopedQuestions: [{
+          controlRef: "fixture-bridge-control", subject: "key-custody-independence",
+          question: "Independent human approval policy remains unverified.",
+          reviewedAt: "2026-10-01", reviewer: "Fixture reviewer",
+        }],
       });
       const adapted = adaptBridgeFixture(metadata, null, undefined, SCOPE_CLOCK);
       const control = adapted.controls.find((candidate) => candidate.deploymentKey === BASE_ROUTE);
@@ -424,7 +392,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   it("quarantines a mismatched raw registry route before bridge adaptation", () => {
     const mismatched = representationRoute(BASE_ROUTE, {
       destinationChain: "arbitrum",
-      contractAddress: ARBITRUM_ROUTE.slice(ARBITRUM_ROUTE.indexOf(":") + 1),
+      contractAddress: addr("2"),
     });
     const metadata = meta("fixture-mismatched-route-identity", {
       bridgeRouteRisk: bridgeProfile([mismatched]),
@@ -438,32 +406,15 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       ...meta("fixture-contaminated-mint-bridge", {
         status: "active",
         mintAuthority: mintProfile({
-          controls: [
-            mintControl({
-              role: "bridge-admin",
-              directMintAbility: "none",
-              deploymentRefs: [ARBITRUM_ROUTE],
-            }),
-          ],
+          controls: [mintControl({ role: "bridge-admin", directMintAbility: "none", deploymentRefs: [ARBITRUM_ROUTE] })],
         }),
         bridgeRouteRisk: bridgeProfile([route(ARBITRUM_ROUTE)]),
-        contracts: [
-          {
-            chain: "arbitrum",
-            address: ARBITRUM_ROUTE.slice(ARBITRUM_ROUTE.indexOf(":") + 1),
-            decimals: 18,
-          },
-        ],
+        contracts: [{ chain: "arbitrum", address: addr("2"), decimals: 18 }],
       }),
-      name: "Fixture Contaminated",
-      symbol: "FC",
+      name: "Fixture Contaminated", symbol: "FC",
       flags: {
-        pegCurrency: "USD" as const,
-        governance: "centralized" as const,
-        backing: "rwa-backed" as const,
-        yieldBearing: false,
-        rwa: true,
-        navToken: false,
+        pegCurrency: "USD" as const, governance: "centralized" as const, backing: "rwa-backed" as const,
+        yieldBearing: false, rwa: true, navToken: false,
       },
     };
 
@@ -473,88 +424,53 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     expectOwnershipQuarantine(contaminatedMeta, "bridge-capability-in-mint");
   });
 
-  it.each([
-    // R2F1, independently confirmed in r2/verify/usdai-usd-ai.json, resolves the Solana OFT route.
-    { assetId: "usdai-usd-ai" },
-    { assetId: "susdai-usd-ai" },
-  ])(
+  it.each([{ assetId: "usdai-usd-ai" }, { assetId: "susdai-usd-ai" }])(
     "$assetId compiles Arbitrum mint controls separately from satellite bridge controls",
     ({ assetId }) => {
       const metadata = ACTIVE_META_BY_ID.get(assetId);
       if (!metadata?.mintAuthority || !metadata.bridgeRouteRisk?.routes) {
         throw new Error(`expected boundary metadata for ${assetId}`);
       }
-      const clockSec = v9TestClockSec();
-      const { asset } = compileFixture(metadata, { clockSec });
-      const mintControls = controlsFor(asset, assetId, "mint");
-      const bridgeControls = controlsFor(asset, assetId, "bridge");
-      const satelliteRoutes = metadata.bridgeRouteRisk.routes.filter(
-        (route) => route.issuanceModel !== "native-issuance",
+      const { asset } = compileFixture(metadata, { clockSec: v9TestClockSec() });
+      const mint = controlsFor(asset, assetId, "mint");
+      const bridge = controlsFor(asset, assetId, "bridge");
+      const { routes } = metadata.bridgeRouteRisk;
+      const satellites = routes.filter((row) => row.issuanceModel !== "native-issuance");
+      const native = routes.filter((row) => row.issuanceModel === "native-issuance").map((row) => row.id);
+      // Solana execution identities are case-sensitive.
+      const authorities = satellites.map(({ id, controllerChain: chain, controllerAddress: address }) =>
+        address ? `${chain}:${chain === "solana" ? address : address.toLowerCase()}` : `bridge-route:${id}`,
       );
-      const nativeDeploymentKeys = new Set(
-        metadata.bridgeRouteRisk.routes
-          .filter((route) => route.issuanceModel === "native-issuance")
-          .map((route) => route.id),
-      );
-      const satelliteAuthorityKeys = satelliteRoutes.map((route) =>
-        route.controllerAddress
-          // r2/data/results/{usdai-usd-ai,susdai-usd-ai}.json pins case-sensitive Solana execution identities.
-          ? `${route.controllerChain}:${route.controllerChain === "solana" ? route.controllerAddress : route.controllerAddress.toLowerCase()}`
-          : `bridge-route:${route.id}`,
-      );
-
-      expect(mintControls).toHaveLength(metadata.mintAuthority.controls?.length ?? 0);
-      expect(
-        mintControls.every(
-          (control) =>
-            control.deploymentKey === `asset:${assetId}` || nativeDeploymentKeys.has(control.deploymentKey),
-        ),
-      ).toBe(true);
-      expect(mintControls.every((control) => !satelliteAuthorityKeys.includes(control.authority?.authorityKey ?? ""))).toBe(
-        true,
-      );
-      expect(bridgeControls.map((control) => control.deploymentKey).sort()).toEqual(
-        satelliteRoutes.map((route) => route.id).sort(),
-      );
-      const reviewedBridgeControls = bridgeControls.filter((control) =>
-        satelliteRoutes.some((route) => route.id === control.deploymentKey && route.reviewDisposition === "reviewed"),
-      );
-      expect(reviewedBridgeControls.map((control) => control.deploymentKey).sort()).toEqual(
-        satelliteRoutes.filter((route) => route.reviewDisposition === "reviewed").map((route) => route.id).sort(),
-      );
-      expect(reviewedBridgeControls.every((control) => control.capabilities.includes("bridge-mint"))).toBe(true);
-      const unresolvedRoutes = satelliteRoutes.filter((route) => route.reviewDisposition !== "reviewed");
-      for (const unresolvedRoute of unresolvedRoutes) {
-        const unresolvedControl = bridgeControls.find((control) => control.deploymentKey === unresolvedRoute.id);
-        expect(unresolvedControl).toMatchObject({
-          capabilities: [],
-          authority: { authorityKey: `bridge-route:${unresolvedRoute.id}`, model: "unknown" },
-          capSemantics: { kind: "unknown" },
-          claimImpairment: "unknown",
-          incidentState: "unknown",
-        });
-        expect(unresolvedControl!.status.observationState).not.toBe("known");
-        expect(
-          asset.gaps
-            .filter((gap) => unresolvedControl!.status.gapIds.includes(gap.gapId))
-            .map((gap) => gap.reasonCode),
-        ).toContain("unresolved-control-identity");
+      expect(mint.length).toBeGreaterThan(0);
+      expect(native.length).toBeGreaterThan(0);
+      expect(mint).toHaveLength(metadata.mintAuthority.controls?.length ?? 0);
+      expect(mint.every(({ deploymentKey }) => deploymentKey === `asset:${assetId}` || native.includes(deploymentKey))).toBe(true);
+      expect(mint.every(({ authority }) => !authorities.includes(authority?.authorityKey ?? ""))).toBe(true);
+      expect(bridge.map((row) => row.deploymentKey).sort()).toEqual(satellites.map((row) => row.id).sort());
+      const reviewedIds = satellites.filter((row) => row.reviewDisposition === "reviewed").map((row) => row.id);
+      const reviewed = bridge.filter((row) => reviewedIds.includes(row.deploymentKey));
+      expect(reviewed.length).toBeGreaterThan(0);
+      expect(reviewed.some((row) => /^solana:.*[A-Z]/.test(row.authority?.authorityKey ?? ""))).toBe(true);
+      expect(reviewed.map((row) => row.deploymentKey).sort()).toEqual(reviewedIds.sort());
+      expect(reviewed.every((row) => row.capabilities.includes("bridge-mint"))).toBe(true);
+      for (const row of satellites) {
+        if (row.reviewDisposition !== "reviewed") expectUnresolvedRoute(asset, assetId, row.id);
       }
-      expect(bridgeControls.map((control) => control.authority?.authorityKey).sort()).toEqual(
-        satelliteAuthorityKeys.sort(),
-      );
+      expect(bridge.map((row) => row.authority?.authorityKey).sort()).toEqual(authorities.sort());
     },
   );
 
+  it("keeps unknown satellite issuance unresolved without inferring bridge mint", () => {
+    const metadata = bridgeMeta("fixture-unresolved-satellite", [route(ARBITRUM_ROUTE), unresolvedRoute(BASE_ROUTE)]);
+    expectUnresolvedRoute(compileFixture(metadata).asset, metadata.id, BASE_ROUTE);
+  });
+
   it("keeps durable native mint binding asset-wide despite satellite supply", () => {
     const routes = [route(ARBITRUM_ROUTE), representationRoute(BASE_ROUTE)];
-    const metadata = meta("fixture-root-mint", {
-      mintAuthority: mintProfile({
-        controls: [mintControl({ deploymentRefs: [ARBITRUM_ROUTE] })],
-        upgradeability: immutableMintLogic(),
-      }),
-      bridgeRouteRisk: bridgeProfile(routes),
-    });
+    const metadata = mintMeta("fixture-root-mint", {
+      controls: [mintControl({ deploymentRefs: [ARBITRUM_ROUTE] })],
+      upgradeability: immutableMintLogic(),
+    }, routes);
     const partition = supplyByRoute(routes);
     partition.arbitrum!.current = 95_610_000;
     partition.base!.current = 4_390_000;
@@ -569,16 +485,13 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   });
 
   it("retains distinct same-controller permissions without hiding an unbounded mint path", () => {
-    const metadata = meta("fixture-shared-controller-permissions", {
-      mintAuthority: mintProfile({
-        controls: [
-          mintControl({ label: "Capped issuance permission", directMintAbility: "cap-limited", canRaiseCap: true }),
-          mintControl({ label: "Unbounded issuance permission" }),
-        ],
-        upgradeability: immutableMintLogic(),
-      }),
-      bridgeRouteRisk: bridgeProfile([route(ARBITRUM_ROUTE)]),
-    });
+    const metadata = mintMeta("fixture-shared-controller-permissions", {
+      controls: [
+        mintControl({ label: "Capped issuance permission", directMintAbility: "cap-limited", canRaiseCap: true }),
+        mintControl({ label: "Unbounded issuance permission" }),
+      ],
+      upgradeability: immutableMintLogic(),
+    }, [route(ARBITRUM_ROUTE)]);
     for (const reverse of [false, true]) {
       const input = structuredClone(metadata);
       if (reverse) input.mintAuthority!.controls!.reverse();
@@ -592,17 +505,14 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
 
   it("prices verified native Safe quorums equally with independently reviewed assurance", () => {
     const routes = [route(BASE_ROUTE), route(ETHEREUM_ROUTE), route(ARBITRUM_ROUTE)];
-    const metadata = meta("fixture-split-native-safe", {
-      mintAuthority: mintProfile({
-        reconciliation: "periodic",
-        supervision: "attestation-only",
-        upgradeability: immutableMintLogic(),
-        controls: routes.map(({ id }) => mintControl({
-          deploymentRefs: [id], authorityType: "multisig", threshold: id === ETHEREUM_ROUTE ? 2 : 3, signerCount: 5,
-        })),
-      }),
-      bridgeRouteRisk: bridgeProfile(routes),
-    });
+    const metadata = mintMeta("fixture-split-native-safe", {
+      reconciliation: "periodic",
+      supervision: "attestation-only",
+      upgradeability: immutableMintLogic(),
+      controls: routes.map(({ id }) => mintControl({
+        deploymentRefs: [id], authorityType: "multisig", threshold: id === ETHEREUM_ROUTE ? 2 : 3, signerCount: 5,
+      })),
+    }, routes);
     const partition = supplyByRoute(routes);
     partition.base!.current = 3_040_000;
     partition.ethereum!.current = 81_920_000;
@@ -638,10 +548,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     ],
   ])("%s", (_title, assetId, deploymentRefs, extraSupply) => {
     const routes = [route(ARBITRUM_ROUTE), route(BASE_ROUTE)];
-    const metadata = meta(assetId, {
-      mintAuthority: mintProfile({ controls: [mintControl({ deploymentRefs })] }),
-      bridgeRouteRisk: bridgeProfile(routes),
-    });
+    const metadata = mintMeta(assetId, { controls: [mintControl({ deploymentRefs })] }, routes);
     const { asset } = compileFixture(metadata, {
       chainSupplyByChain: { ...supplyByRoute(routes), ...extraSupply },
     });
@@ -658,57 +565,39 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     ]));
     const clockSec = v9TestClockSec();
     const evidenceDate = new Date(clockSec * 1_000).toISOString().slice(0, 10);
-    const currentMetadata = {
+    // Keep unrelated assurance evidence current for the compiler's freshness checks.
+    const { proofOfReserves } = metadata;
+    const { asset } = compileFixture({
       ...metadata,
-      proofOfReserves: metadata.proofOfReserves?.latestReport
-        ? {
-            ...metadata.proofOfReserves,
-            latestReport: {
-              ...metadata.proofOfReserves.latestReport,
-              periodEnd: evidenceDate,
-              publishedAt: evidenceDate,
-            },
-          }
-        : metadata.proofOfReserves,
-    };
-    // SAFETY-SCORE-V9-25 L-09 checks every evidence reference for staleness;
-    // keep this bridge-scope fixture's unrelated assurance evidence current.
-    const { asset } = compileFixture(currentMetadata, {
-      clockSec,
-      chainSupplyByChain,
-    });
-    const token2022Upgrade = asset.controls.find((control) =>
-      control.failureDomains.some(
-        (domain) => domain.key === "platform:solana-token-2022-program",
-      ),
+      proofOfReserves: proofOfReserves?.latestReport ? {
+        ...proofOfReserves, latestReport: { ...proofOfReserves.latestReport, periodEnd: evidenceDate, publishedAt: evidenceDate },
+      } : proofOfReserves,
+    }, { clockSec, chainSupplyByChain });
+    const tokens = metadata.contracts!.filter(({ chain }) => chain === "solana");
+    expect(tokens).toHaveLength(1);
+    const token2022Upgrade = asset.controls.find(({ failureDomains }) =>
+      failureDomains.some(({ key }) => key === "platform:solana-token-2022-program"),
     );
-
     expect(token2022Upgrade).toMatchObject({
-      deploymentKey: "solana:HVbpJAQGNpkgBaYBZQBR1t7yFdvaYVp2vCQQfKKEN4tM",
-      scope: "deployment",
-      economicLossScope: "deployment",
-      materialSupplyShare: 0.0581,
+      deploymentKey: `solana:${tokens[0]!.address}`, scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.0581,
     });
   });
 
   it("admits exact selected-reviewed deployment shares for local non-mint controls despite unrelated unresolved rows", () => {
     const proxyAdmin = (label: string, deploymentRefs: string[], extra: Partial<MintAuthorityControl> = {}) =>
       mintControl({ label, role: "proxy-admin", directMintAbility: "upgrade-only", authorityType: "eoa", deploymentRefs, ...extra });
-    const metadata = meta("fixture-partial-partition-mint-scope", {
-      mintAuthority: mintProfile({
-        controls: [
-          proxyAdmin("Arbitrum native upgrade admin", [ARBITRUM_ROUTE]),
-          proxyAdmin("Base ambiguous-chain upgrade admin", [BASE_ROUTE], { chain: "base", address: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }),
-          proxyAdmin("Cross-deployment partial upgrade admin", [ARBITRUM_ROUTE, BASE_ROUTE], { address: "0xcccccccccccccccccccccccccccccccccccccccc" }),
-          mintControl({ label: "Arbitrum durable native minter", address: "0xdddddddddddddddddddddddddddddddddddddddd", deploymentRefs: [ARBITRUM_ROUTE] }),
-        ],
-      }),
-      bridgeRouteRisk: bridgeProfile([
-        route(ETHEREUM_ROUTE), route(ARBITRUM_ROUTE), route(BASE_ROUTE),
-        representationRoute("base:0x4444444444444444444444444444444444444444"),
-        representationRoute("polygon:0x5555555555555555555555555555555555555555", { reviewDisposition: "unresolved" }),
-      ]),
-    });
+    const metadata = mintMeta("fixture-partial-partition-mint-scope", {
+      controls: [
+        proxyAdmin("Arbitrum native upgrade admin", [ARBITRUM_ROUTE]),
+        proxyAdmin("Base ambiguous-chain upgrade admin", [BASE_ROUTE], { chain: "base", address: addr("b") }),
+        proxyAdmin("Cross-deployment partial upgrade admin", [ARBITRUM_ROUTE, BASE_ROUTE], { address: addr("c") }),
+        mintControl({ label: "Arbitrum durable native minter", address: addr("d"), deploymentRefs: [ARBITRUM_ROUTE] }),
+      ],
+    }, [
+      route(ETHEREUM_ROUTE), route(ARBITRUM_ROUTE), route(BASE_ROUTE),
+      representationRoute(`base:${addr("4")}`),
+      representationRoute(`polygon:${addr("5")}`, { reviewDisposition: "unresolved" }),
+    ]);
     const { asset } = compileFixture(metadata, {
       chainSupplyByChain: {
         ethereum: flatSupply(70_000_000), arbitrum: flatSupply(5_000_000), base: flatSupply(5_000_000),
@@ -716,10 +605,10 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       },
     });
     const byAuthority = (key: string) => asset.controls.find((c) => c.controlKey.startsWith("mint-meta:") && c.authority?.authorityKey === key)!;
-    expect(byAuthority("arbitrum:0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")).toMatchObject({
+    expect(byAuthority(`arbitrum:${addr("a")}`)).toMatchObject({
       deploymentKey: ARBITRUM_ROUTE, scope: "deployment", economicLossScope: "deployment", materialSupplyShare: 0.05,
     });
-    for (const key of ["base:0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "arbitrum:0xcccccccccccccccccccccccccccccccccccccccc", "arbitrum:0xdddddddddddddddddddddddddddddddddddddddd"]) {
+    for (const key of [`base:${addr("b")}`, `arbitrum:${addr("c")}`, `arbitrum:${addr("d")}`]) {
       expect(byAuthority(key)).toMatchObject({ deploymentKey: `asset:${metadata.id}`, ...GLOBAL_SCOPE });
     }
     const evaluated = evaluateOwnReview(asset);
@@ -740,13 +629,11 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     ["root-issuance-untyped-kind", 95, 1, 0, 0],
   ] as const)("keeps deployment-local control global and null-share on %s supply row", (fault, ethPct, selectedShare, unknownShare, unreviewedShare) => {
     const assetId = `fixture-mint-scope-fail-${fault}`;
-    const targetRef = fault === "unrecognized-chain" ? "unknownchain:0x2222222222222222222222222222222222222222" : ARBITRUM_ROUTE;
+    const targetRef = fault === "unrecognized-chain" ? `unknownchain:${addr("2")}` : ARBITRUM_ROUTE;
     const isRoot = fault === "root-issuance-untyped-kind";
-    const metadata = meta(assetId, {
-      mintAuthority: mintProfile({ controls: [mintControl({
-        role: isRoot ? "direct-minter" : "proxy-admin", directMintAbility: isRoot ? "direct" : "upgrade-only", deploymentRefs: [targetRef],
-      })] }),
-    });
+    const metadata = mintMeta(assetId, { controls: [mintControl({
+      role: isRoot ? "direct-minter" : "proxy-admin", directMintAbility: isRoot ? "direct" : "upgrade-only", deploymentRefs: [targetRef],
+    })] });
     const ethRow = { deploymentRouteKey: ETHEREUM_ROUTE, supplyUsd: ethPct * 1_000_000, supplyShare: ethPct / 100, reviewState: "selected-reviewed" as const, reviewedRouteKind: "native" as const };
     const baseRow = { deploymentRouteKey: targetRef, supplyUsd: 5_000_000, supplyShare: 0.05, reviewState: "selected-reviewed" as const, ...(isRoot ? {} : { reviewedRouteKind: "native" as const }) };
     const extraRows: NonNullable<Parameters<typeof adaptMintReview>[3]>["selectedBridgeRoutes"] =
@@ -795,14 +682,12 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
         ...(aggregation === "representation-group"
           ? { representationId, issuanceModel: "wrapped-representation" as const } : {}),
       }));
-      const metadata = meta("fixture-incident-aggregation", {
-        bridgeRouteRisk: bridgeProfile(routes, {
-          controls: routeIds.map((id, index) => bridgeControl({
-            id: `reviewed-contributor-${index}`, routeRefs: [id],
-            controllerChain: id.split(":")[0], controllerAddress: id.split(":")[1],
-            authorityType: "multisig", threshold: 2, signerCount: 3, canRaiseCap: true,
-          })),
-        }),
+      const metadata = bridgeMeta("fixture-incident-aggregation", routes, {
+        controls: routeIds.map((id, index) => bridgeControl({
+          id: `reviewed-contributor-${index}`, routeRefs: [id],
+          controllerChain: id.split(":")[0], controllerAddress: id.split(":")[1],
+          authorityType: "multisig", threshold: 2, signerCount: 3, canRaiseCap: true,
+        })),
       });
       const result = adaptBridgeFixture(metadata, aggregation === "representation-group"
         ? representationSupplyReview(metadata.id, representationId) : null);
@@ -819,10 +704,8 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   );
   it.each([false, true])("requires independent scoped incident evidence for reviewed bridge controls (structured: %s)", (structured) => {
     const clockSec = Date.parse("2026-10-07T14:00:00Z") / 1_000;
-    const metadata = meta("fixture-bridge-incident", {
-      bridgeRouteRisk: bridgeProfile([representationRoute(BASE_ROUTE, { observedAt: "2026-10-01" })], {
-        reviewedAt: "2026-10-01", ...(structured ? { controls: [bridgeControl()] } : {}),
-      }),
+    const metadata = bridgeMeta("fixture-bridge-incident", [representationRoute(BASE_ROUTE, { observedAt: "2026-10-01" })], {
+      reviewedAt: "2026-10-01", ...(structured ? { controls: [bridgeControl()] } : {}),
     });
     const negative = negativeBridgeReview(metadata.id, BASE_ROUTE, clockSec, {
       reviewId: "fixture-bridge-negative", reviewedAt: "2026-10-07T14:00:00Z", reviewer: "Fixture reviewer",
@@ -853,14 +736,12 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
 
   it.each(["active", "mitigated", "resolved"] as const)("compiles a %s exact-control bridge incident without inventing share-weighted loss", (status) => {
     const clockSec = Date.parse("2026-10-07T14:00:00Z") / 1_000;
-    const metadata = meta("fixture-shareless-control-incident", {
-      bridgeRouteRisk: bridgeProfile([
-        representationRoute(BASE_ROUTE, { observedAt: "2026-10-01" }),
-        representationRoute(ETHEREUM_ROUTE, { observedAt: "2026-10-01" }),
-      ], {
-        reviewedAt: "2026-10-01",
-        controls: [bridgeControl(), bridgeControl({ id: "sibling-control", routeRefs: [ETHEREUM_ROUTE] })],
-      }),
+    const metadata = bridgeMeta("fixture-shareless-control-incident", [
+      representationRoute(BASE_ROUTE, { observedAt: "2026-10-01" }),
+      representationRoute(ETHEREUM_ROUTE, { observedAt: "2026-10-01" }),
+    ], {
+      reviewedAt: "2026-10-01",
+      controls: [bridgeControl(), bridgeControl({ id: "sibling-control", routeRefs: [ETHEREUM_ROUTE] })],
     });
     const options = { clockSec, chainSupplyByChain: {} };
     const before = compileFixture(metadata, options).asset;
@@ -899,7 +780,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   });
 
   it("rejects a structured bridge control that references an unknown route", () => {
-    const unknownRoute = "base:0x4444444444444444444444444444444444444444";
+    const unknownRoute = `base:${addr("4")}`;
     const metadata = baseBridgeMeta("fixture-unknown-bridge-route",
       bridgeControl({ id: "unknown-route-control", routeRefs: [unknownRoute] }),
     );
@@ -940,7 +821,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
         reviewedAt: "2026-10-01",
         routes: [representationRoute(BASE_ROUTE, { observedAt: "2026-10-01" })],
         controls: [bridgeControl({
-          controllerChain: "ethereum", controllerAddress: ETHEREUM_ROUTE.split(":")[1],
+          controllerChain: "ethereum", controllerAddress: addr("1"),
           capabilities: ["bridge-mint", "upgrade"], executionScope: scope, timelockDelaySec: 0,
         })],
       }),
@@ -1000,9 +881,6 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       const { asset } = compileFixtureWithScopedBridgeIncidentReview(metadata);
       const [bridge] = controlsFor(asset, metadata.id, "bridge");
 
-      // Before 9.46 the DVN row had no expressible authorityType, so it compiled
-      // to `unknown` and dragged the whole route's merged authority with it,
-      // publishing an unresolved-control-identity gap on every route it covered.
       expect(bridge).toMatchObject({ authority: { model: "validator-quorum" }, status: { observationState: "known" } });
       expect(asset.gaps.map((gap) => gap.reasonCode)).not.toContain("unresolved-control-identity");
     });
@@ -1013,7 +891,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
         [bridgeControl({ id: "fixture-route-safe", authorityType: "safe", threshold: 3, signerCount: 5 }), "validator-quorum"],
         [bridgeControl({ id: "fixture-route-backend", authorityType: "issuer-backend" }), "validator-quorum"],
         [bridgeControl({
-          id: "fixture-route-eoa", authorityType: "eoa", controllerAddress: "0xcccccccccccccccccccccccccccccccccccccccc",
+          id: "fixture-route-eoa", authorityType: "eoa", controllerAddress: addr("c"),
         }), "eoa"],
       ] as const) {
         expect(mergedAuthorityFor(covering)).toMatchObject({ model });
@@ -1021,9 +899,6 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     });
 
     it("no longer drops authored bridge and custodian authority types to unknown", () => {
-      // `bridge` and `custodian` are authored MINT_AUTHORITY_TYPE_VALUES members
-      // that had no branch in bridgeAuthority(), so a curator who recorded them
-      // still landed on `unknown`.
       const modelFor = (authorityType: BridgeRouteControl["authorityType"]) => {
         const metadata = baseBridgeMeta(`fixture-authority-${authorityType}`,
           bridgeControl({ id: "fixture-typed-control", authorityType }),
@@ -1043,7 +918,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     const representationId = "fixture-wrapped-representation";
     function adaptWrapped(id: string, reviewDisposition: BridgeRouteDeployment["reviewDisposition"]) {
       const member = representationRoute(BASE_ROUTE, { representationId, issuanceModel: "wrapped-representation", reviewDisposition });
-      const metadata = meta(id, { bridgeRouteRisk: bridgeProfile([member]) });
+      const metadata = bridgeMeta(id, [member]);
       return adaptBridgeFixture(metadata, representationSupplyReview(id, representationId));
     }
     const acceptedId = "fixture-accepted-representation-group";
@@ -1080,7 +955,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
           representationId, issuanceModel: "wrapped-representation",
           failureDomainKeys: [`contract:${id}`], ...routeOverrides[index],
         }));
-      const metadata = meta("fixture-group-authorities", { bridgeRouteRisk: bridgeProfile(routes, { controls }) });
+      const metadata = bridgeMeta("fixture-group-authorities", routes, { controls });
       const supply = representationSupplyReview(metadata.id, representationId);
       supply.failureDomains = [{ kind: "bridge-route", key: `contract:${ETHEREUM_ROUTE}` }];
       return { metadata, result: adaptBridgeFixture(metadata, supply) };
@@ -1121,12 +996,12 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     it("retains a weaker upgrade key and proven modules even when the mint quorum is stronger", () => {
       const upgrade = bridgeControl({
         id: "upgrade-key", authorityType: "eoa",
-        capabilities: ["upgrade"], controllerAddress: "0xcccccccccccccccccccccccccccccccccccccccc",
+        capabilities: ["upgrade"], controllerAddress: addr("c"),
         modulesOrGuardsStatus: "present",
       });
       const { result } = groupFixture([safe("strong", BASE_ROUTE, 3, 5), safe("sibling", ARBITRUM_ROUTE, 3, 5), upgrade]);
       expect(result.controls[0]).toMatchObject({
-        authority: { model: "eoa", authorityKey: "base:0xcccccccccccccccccccccccccccccccccccccccc" },
+        authority: { model: "eoa", authorityKey: `base:${addr("c")}` },
         capabilities: ["bridge-mint", "upgrade"], modulesOrGuards: "present", keyCustody: "unknown",
       });
     });
@@ -1208,7 +1083,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   });
 
   it("keeps a shared Safe identity-linked while separating native mint from bridge capabilities", () => {
-    const sharedAddress = "0xcccccccccccccccccccccccccccccccccccccccc";
+    const sharedAddress = addr("c");
     const safe = { authorityType: "safe" as const, threshold: 2, signerCount: 3 };
     const metadata = meta("fixture-shared-safe", {
       mintAuthority: mintProfile({
@@ -1240,23 +1115,20 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
 
   it("compiles a reviewed inherited wrapper with no local issuance fail-closed", () => {
     const routes = [representationRoute(ETHEREUM_ROUTE), representationRoute(BASE_ROUTE)];
-    const metadata = meta("fixture-inherited-wrapper", {
-      mintAuthority: mintProfile({
-        mintPath: "wrapped-or-variant-inherited",
-        inheritedFrom: "parent-fixture",
-        controls: [],
-        review: {
+    const metadata = mintMeta("fixture-inherited-wrapper", {
+      mintPath: "wrapped-or-variant-inherited",
+      inheritedFrom: "parent-fixture",
+      controls: [],
+      review: {
+        ...reviewPin("1970-01-01", [SOURCE]),
+        evidence: "The wrapper has no local canonical issuance and inherits issuance from its reviewed parent asset.",
+        noLocalIssuance: {
+          kind: "inherited-parent-issuance",
           ...reviewPin("1970-01-01", [SOURCE]),
-          evidence: "The wrapper has no local canonical issuance and inherits issuance from its reviewed parent asset.",
-          noLocalIssuance: {
-            kind: "inherited-parent-issuance",
-            ...reviewPin("1970-01-01", [SOURCE]),
-            rationale: "The wrapper creates no local canonical liabilities; issuance is inherited from the parent.",
-          },
+          rationale: "The wrapper creates no local canonical liabilities; issuance is inherited from the parent.",
         },
-      }),
-      bridgeRouteRisk: bridgeProfile(routes),
-    });
+      },
+    }, routes);
     const { asset } = compileFixture(metadata);
 
     expect(asset.economicControlReview.mint).toMatchObject({
@@ -1267,20 +1139,9 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   });
 
   it.each([
-    {
-      label: "missing structured controls",
-      controls: undefined,
-      reviewedAt: "1970-01-01",
-      clockSec: 10_000,
-    },
-    {
-      label: "stale structured controls",
-      controls: [
-        bridgeControl({ observedAt: "2020-01-01" }),
-      ],
-      reviewedAt: "2020-01-01",
-      clockSec: Date.parse("2026-08-17T00:00:00.000Z") / 1_000,
-    },
+    { label: "missing structured controls", controls: undefined, reviewedAt: "1970-01-01", clockSec: 10_000 },
+    { label: "stale structured controls", controls: [bridgeControl({ observedAt: "2020-01-01" })],
+      reviewedAt: "2020-01-01", clockSec: Date.parse("2026-08-17T00:00:00.000Z") / 1_000 },
   ])("keeps a conservative route-derived bridge control when bridge facts are $label", ({ controls, reviewedAt, clockSec }) => {
     const metadata = meta(`fixture-bridge-fallback-${reviewedAt}`, {
       bridgeRouteRisk: baseBridgeProfile({ controls, reviewedAt }),
@@ -1289,18 +1150,12 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     const [bridge] = controlsFor(asset, metadata.id, "bridge");
 
     if (controls === undefined) {
-      expect(bridge).toMatchObject({
-        deploymentKey: BASE_ROUTE,
-        capabilities: ["bridge-mint"],
-      });
+      expect(bridge).toMatchObject({ deploymentKey: BASE_ROUTE, capabilities: ["bridge-mint"] });
       expect(asset.economicControlReview.bridge.status.observationState).toBe("known");
     } else {
-      // v10.57: whole-profile stale bridge reviews drop non-incident controls and route to the lapsed floor.
+      // A stale profile drops non-incident controls and triggers the lapsed floor.
       expect(bridge).toBeUndefined();
-      expect(asset.economicControlReview.bridge).toMatchObject({
-        status: { observationState: "stale" },
-        lapsedReview: true,
-      });
+      expect(asset.economicControlReview.bridge).toMatchObject({ status: { observationState: "stale" }, lapsedReview: true });
     }
   });
 
@@ -1314,19 +1169,17 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
   it.each([
     { label: "id", controlRef: "fixture-bridge-control" },
     { label: "label", controlRef: "Fixture structured bridge controller" },
-    { label: "controllerChain:controllerAddress", controlRef: "base:0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+    { label: "controllerChain:controllerAddress", controlRef: `base:${addr("b")}` },
     { label: "expired question", controlRef: "fixture-bridge-control", stale: true },
     { label: "unnamed unresolved sibling", controlRef: "fixture-bridge-control", sibling: true },
   ])("binds bridge scoped questions via $label without softening unnamed siblings", ({ controlRef, stale, sibling }) => {
-    const metadata = meta("fixture-bridge-scoped-question", {
-      bridgeRouteRisk: bridgeProfile([route(ARBITRUM_ROUTE), representationRoute(BASE_ROUTE)], {
-        controls: [bridgeControl({ authorityType: "unknown" }), ...(sibling ? [bridgeControl({
-          id: "fixture-bridge-control-sibling", label: "Fixture sibling bridge controller",
-          authorityType: "unknown", controllerAddress: "0xcccccccccccccccccccccccccccccccccccccccc",
-        })] : [])],
-        scopedQuestions: [{ controlRef, question: "Which entity operates the fixture bridge controller?",
-          ...reviewPin("1970-01-01", [SOURCE]) }],
-      }),
+    const metadata = bridgeMeta("fixture-bridge-scoped-question", [route(ARBITRUM_ROUTE), representationRoute(BASE_ROUTE)], {
+      controls: [bridgeControl({ authorityType: "unknown" }), ...(sibling ? [bridgeControl({
+        id: "fixture-bridge-control-sibling", label: "Fixture sibling bridge controller",
+        authorityType: "unknown", controllerAddress: addr("c"),
+      })] : [])],
+      scopedQuestions: [{ controlRef, question: "Which entity operates the fixture bridge controller?",
+        ...reviewPin("1970-01-01", [SOURCE]) }],
     });
     const { asset, unresolved } = unresolvedQuestion(metadata, "bridge", stale);
     expect(unresolved.scopedQuestionFresh === true).toBe(!stale && !sibling);
@@ -1366,7 +1219,7 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
 
   it.each(["complete", "partial-adverse", "expired", "identity-mismatched"] as const)("applies %s closure precedence on merged bridge questions", (kind) => {
     const assetId = "fixture-bridge-question-closure";
-    const controller = "base:0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    const controller = `base:${addr("b")}`;
     const scope = reviewedScope({
       controllerDeployment: controller, reviewedAt: "1970-01-01", observedAt: "1970-01-01",
       inventory: kind === "partial-adverse" ? "partial" : "complete",
@@ -1546,15 +1399,13 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       controlLabel: "Fixture Solana token authority", stale: true },
   ])("binds mint scoped questions by $label with their original freshness", ({ chain, address, controlLabel, evidence, stale }) => {
     const controlRef = address ? `${chain}:${address}` : controlLabel;
-    const metadata = meta("fixture-scoped-question", {
-      mintAuthority: mintProfile({
-        controls: [mintControl(), mintControl({ chain, address, label: controlLabel, authorityType: "unknown", evidence })],
-        review: { ...mintProfile().review,
-          evidence: "The fixture review identifies the native issuance authority on two chains.",
-          scopedQuestions: [{ controlRef, question: "Which entities hold the token mint authority?",
-            ...reviewPin("1970-01-01", [SOURCE]) }],
-        },
-      }),
+    const metadata = mintMeta("fixture-scoped-question", {
+      controls: [mintControl(), mintControl({ chain, address, label: controlLabel, authorityType: "unknown", evidence })],
+      review: { ...mintProfile().review,
+        evidence: "The fixture review identifies the native issuance authority on two chains.",
+        scopedQuestions: [{ controlRef, question: "Which entities hold the token mint authority?",
+          ...reviewPin("1970-01-01", [SOURCE]) }],
+      },
     });
     const { asset, unresolved } = unresolvedQuestion(metadata, "mint", stale);
     expect(unresolved.scopedQuestionFresh === true).toBe(!stale);
@@ -1572,11 +1423,8 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
         controls: [
           mintControl({ label: "First native minter", deploymentRefs: [ARBITRUM_ROUTE] }),
           mintControl({
-            label: "Native upgrade admin",
-            address: "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
-            role: "proxy-admin",
-            directMintAbility: "upgrade-only",
-            deploymentRefs: [ARBITRUM_ROUTE],
+            label: "Native upgrade admin", address: addr("e"), role: "proxy-admin",
+            directMintAbility: "upgrade-only", deploymentRefs: [ARBITRUM_ROUTE],
           }),
         ],
       }),
@@ -1584,11 +1432,8 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
         controls: [
           bridgeControl({ id: "first-bridge-control" }),
           bridgeControl({
-            id: "second-bridge-control",
-            routeRefs: [ARBITRUM_ROUTE],
-            controllerChain: "arbitrum",
-            controllerAddress: "0xffffffffffffffffffffffffffffffffffffffff",
-            capabilities: ["pause"],
+            id: "second-bridge-control", routeRefs: [ARBITRUM_ROUTE],
+            controllerChain: "arbitrum", controllerAddress: addr("f"), capabilities: ["pause"],
           }),
         ],
       }),
@@ -1679,15 +1524,13 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
     // Freeze a reviewed native inventory that deliberately excludes VeChain;
     // the live USDGLO inventory now records that residual deployment.
     const routes = [route(ETHEREUM_ROUTE), route(BASE_ROUTE)];
-    const metadata = meta("usdglo-glo", {
-      bridgeRouteRisk: bridgeProfile(routes, {
-        nativeInventoryReview: {
-          kind: "exhaustive-material-native-census", exhaustive: true,
-          ...reviewPin("1970-01-01", [SOURCE]),
-          routeIds: routes.map((candidate) => candidate.id),
-          rationale: "Fixture census covers the reviewed native deployments only.",
-        },
-      }),
+    const metadata = bridgeMeta("usdglo-glo", routes, {
+      nativeInventoryReview: {
+        kind: "exhaustive-material-native-census", exhaustive: true,
+        ...reviewPin("1970-01-01", [SOURCE]),
+        routeIds: routes.map((candidate) => candidate.id),
+        rationale: "Fixture census covers the reviewed native deployments only.",
+      },
     });
     const unmatchedShare = 0.009971743002968847;
     const supplyReview = nativeSupplyWithResidual(routes, metadata.id, "vechain", unmatchedShare, 100);
@@ -1710,9 +1553,8 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
 
   it.each(["native", "representation", "unresolved"] as const)(
     "preserves bridge applicability for a structured %s deployment", (kind) => {
-      const satellite = kind === "representation" ? representationRoute(BASE_ROUTE) : route(BASE_ROUTE,
-        kind === "unresolved" ? { routeClass: "unknown", issuanceModel: "unknown", semantics: "unknown",
-          scope: "unknown", riskTier: "opaque-or-unknown", reviewDisposition: "unresolved" } : {});
+      const satellite = kind === "representation" ? representationRoute(BASE_ROUTE)
+        : kind === "unresolved" ? unresolvedRoute(BASE_ROUTE) : route(BASE_ROUTE);
       const routes = [route(ETHEREUM_ROUTE), satellite];
       const metadata = meta(`fixture-bridge-applicability-${kind}`, {
         status: "active",
@@ -1766,15 +1608,13 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
 describe("native external-validation transfer tiers", () => {
   const clockSec = Date.parse("2026-10-11T00:00:00Z") / 1_000;
   function transferMeta(): V9ExtensionRegistryMeta {
-    return meta("fixture-native-external", {
-      bridgeRouteRisk: bridgeProfile([route(ETHEREUM_ROUTE, { observedAt: "2026-10-01" })], {
-        reviewedAt: "2026-10-01",
-        nativeExternalTransferReviews: [{
-          id: "fixture-layerzero-oft", routeRefs: [ETHEREUM_ROUTE],
-          tier: "external-validated-network", ...reviewPin("2026-10-10T12:00:00Z", [SOURCE]),
-          rationale: "The issuer identifies an externally validated OFT native transfer rail.",
-        }],
-      }),
+    return bridgeMeta("fixture-native-external", [route(ETHEREUM_ROUTE, { observedAt: "2026-10-01" })], {
+      reviewedAt: "2026-10-01",
+      nativeExternalTransferReviews: [{
+        id: "fixture-layerzero-oft", routeRefs: [ETHEREUM_ROUTE],
+        tier: "external-validated-network", ...reviewPin("2026-10-10T12:00:00Z", [SOURCE]),
+        rationale: "The issuer identifies an externally validated OFT native transfer rail.",
+      }],
     });
   }
 
@@ -1849,6 +1689,12 @@ describe("native external-validation transfer tiers", () => {
     expect(adapted.controls).toEqual([]);
   });
 
+  const { policy } = V9_CANDIDATE_POLICY_V1;
+  const transferPolicy = loadV9MethodologyPolicy({
+    ...policy, policyId: "safety-score-v9-native-bridge-test",
+    semantic: { ...policy.semantic, materiality: { ...policy.semantic.materiality, commonControlMinAssets: 1 } },
+  });
+
   it.each([
     ["no record", undefined, 100],
     ["a limit plus one day of refill", { kind: "mint-limit", capacityTokens: 1e6, refillTokensPerSec: 1e6 / 86_400 }, 20],
@@ -1877,11 +1723,7 @@ describe("native external-validation transfer tiers", () => {
     });
     const { asset, compiled } = compileFixture(metadata, { clockSec });
     expect(asset.economicControlReview.bridge.status.applicability.state).toBe("not-applicable");
-    const { policy } = V9_CANDIDATE_POLICY_V1;
-    const signals = evaluateV9FactSet(compiled, loadV9MethodologyPolicy({
-      ...policy, policyId: "safety-score-v9-native-bridge-test",
-      semantic: { ...policy.semantic, materiality: { ...policy.semantic.materiality, commonControlMinAssets: 1 } },
-    })).assets[0]!.scoreInput.dependencyStructuralSignals;
+    const signals = evaluateV9FactSet(compiled, transferPolicy).assets[0]!.scoreInput.dependencyStructuralSignals;
     expect(signals.find((signal) => signal.failureDomainKeys.includes("bridge-route:protocol:layerzero-v2"))!.materialSharePct)
       .toBeCloseTo(sharePct, 6);
   });
@@ -1938,13 +1780,11 @@ describe("independent bridge incident evidence", () => {
     "retains an independently active incident when ordinary route identity is %s", (state) => {
       const observedAt = new Date((state === "stale" ? clockSec - budget - 1 :
         state === "future" ? clockSec + 1 : clockSec) * 1000).toISOString();
-      const metadata = meta("fixture-active-incident-route-clock", {
-        bridgeRouteRisk: bridgeProfile([
-          representationRoute(BASE_ROUTE, {
-            observedAt, controllerChain: "base", controllerAddress: "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-          }),
-        ], { reviewedAt: currentAt }),
-      });
+      const metadata = bridgeMeta("fixture-active-incident-route-clock", [
+        representationRoute(BASE_ROUTE, {
+          observedAt, controllerChain: "base", controllerAddress: addr("b"),
+        }),
+      ], { reviewedAt: currentAt });
       const before = compileFixture(metadata, { clockSec }).asset;
       const target = before.controls.find(control => control.controlKind === "bridge")!;
       const incidentMock = mockBridgeIncident(metadata.id, target.controlKey, clockSec, "active");

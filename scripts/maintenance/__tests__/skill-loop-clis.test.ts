@@ -32,6 +32,27 @@ describe("maintenance skill loops", () => {
       ...candidate, llamaId: "1", geckoId: gecko_id ? candidate.geckoId : undefined,
     }, { ...gecko(0), list: { peggedAssets: [{ ...row, price, gecko_id }] }, detail: { ...row, chains: ["Ethereum"] } }, 2000);
     expect([llama(1).verdict, llama(0.99).paths[0].supplyUsd]).toEqual(["block",100]);
+    const mxnt = { id: "281", name: "Mexican Peso Tether", symbol: "MXNT", pegType: "peggedMXN", price: 0.05038164,
+      circulating: { peggedMXN: 985586 } };
+    const peerRow = (id: string, price = mxnt.price) => ({ id, name: "Peer", symbol: "PEER", pegType: "peggedMXN", price,
+      circulating: { peggedMXN: 170499 } });
+    const withPeer = (peer: unknown, extra: unknown[] = []) => evaluateRuntimeGate({ symbol: "MXNT", peg: "MXN", llamaId: "281" },
+      { list: { peggedAssets: [mxnt, peer, ...extra] }, detail: { ...mxnt, chains: ["Ethereum"] } }, 2000).paths[0];
+    expect(withPeer(peerRow("487"))).toMatchObject({ price: null, supplyUsd: 985586 });
+    expect(withPeer({ id: "487", name: "tMXN", symbol: "tMXN", price: mxnt.price, circulating: { peggedMXN: 170499 } }, [null]))
+      .toMatchObject({ price: null, supplyUsd: 985586 });
+    for (const other of [withPeer(peerRow("281")), withPeer(peerRow("unknown")), withPeer(peerRow("50")),
+      withPeer(peerRow("487", 0.05038165)), withPeer({ id: "487", price: mxnt.price })]) {
+      expect(other.price).toBe(mxnt.price);
+    }
+    const prospective = (navToken?: boolean) => evaluateRuntimeGate({ symbol: "NMXN", peg: "MXN", llamaId: "9999", navToken },
+      { list: { peggedAssets: [mxnt, { ...peerRow("9999"), symbol: "NMXN" }] },
+        detail: { ...peerRow("9999"), symbol: "NMXN", chains: ["Ethereum"] } }, 2000).paths[0];
+    const eurc = { id: "50", name: "EURC", symbol: "EURC", pegType: "peggedEUR", price: 1.09, circulating: { peggedEUR: 500_000 } };
+    const aeur = { id: "147", name: "Anchored Coins EUR", symbol: "AEUR", pegType: "peggedEUR", price: 1.09, circulating: { peggedEUR: 100_000 } };
+    const promoted = evaluateRuntimeGate({ symbol: "AEUR", peg: "EUR", llamaId: "147" },
+      { list: { peggedAssets: [eurc, aeur] }, detail: { ...aeur, chains: ["Ethereum"] } }, 2000).paths[0];
+    expect([prospective().price, prospective(true).price, promoted.price]).toEqual([null, mxnt.price, null]);
     expect([llama(null, "usd").verdict, llama(null, "other").verdict]).toEqual(["admit", "needs-supply-plan"]);
   });
   it("requires fresh live evidence and the rated canonical detail projection", () => {

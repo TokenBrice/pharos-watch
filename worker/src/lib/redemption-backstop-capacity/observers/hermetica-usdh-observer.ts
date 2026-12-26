@@ -49,7 +49,9 @@ export const observeHermeticaUsdh: ExecutableRedemptionObserverDescriptor["obser
   // One call at a time: the resolver running this observer has one of the lane's three declared connections.
   const [balance, hqEnabled, redeemEnabled, activeV12, activeV13, supported, redeemFee, ...redeemers] = await mapWithConcurrency(calls, 1, async ([contract, functionName, args]) => {
     const value = await runAdapterIo(ctx, `usdh-${functionName}`, () => clarityCall(contract, functionName, args, pin, rpcOptions), { signal });
-    return value ?? fail(COIN_ID, `${functionName} unavailable`);
+    if (value != null) return value;
+    const detail = client.lastFailureReason?.();
+    return fail(COIN_ID, detail ? `${functionName} unavailable (${detail})` : `${functionName} unavailable`);
   });
 
   const uint = (value: string, prefix: string, label: string) => {

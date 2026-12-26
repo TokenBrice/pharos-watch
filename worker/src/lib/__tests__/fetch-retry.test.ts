@@ -389,19 +389,19 @@ describe("fetchWithRetry", () => {
     }
   });
 
-  it("jitters generic retry sleeps", async () => {
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+  it.each([[0, undefined, 500, 1000], [0.99, 1500, 995, 1500]] as const)("jitters and caps HTTP and timeout sleeps (%s)", async (random, maxRetryDelayMs, first, second) => {
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(random);
     try {
       const fetchSpy = mockFetch([{
         match: "https://example.com/token",
         outcomes: [
           { body: "service unavailable", status: 503 },
-          new TypeError("network reset"),
+          new DOMException("timeout", "TimeoutError"),
           { body: { ok: true } },
         ],
       }], { requireMatch: true });
 
-      const res = await fetchWithRetry("https://example.com/token", undefined, 2);
+      const res = await fetchWithRetry("https://example.com/token", undefined, 2, { maxRetryDelayMs });
 
       expect(res?.ok).toBe(true);
       expect(fetchSpy.getHistory()).toEqual([
@@ -409,8 +409,8 @@ describe("fetchWithRetry", () => {
         { url: "https://example.com/token", method: "GET", headers: {}, body: null },
         { url: "https://example.com/token", method: "GET", headers: {}, body: null },
       ]);
-      expect(sleepWithSignalMock).toHaveBeenNthCalledWith(1, 500, undefined);
-      expect(sleepWithSignalMock).toHaveBeenNthCalledWith(2, 1000, undefined);
+      expect(sleepWithSignalMock).toHaveBeenNthCalledWith(1, first, undefined);
+      expect(sleepWithSignalMock).toHaveBeenNthCalledWith(2, second, undefined);
       expect(() => fetchSpy.assertAllOutcomesUsed()).not.toThrow();
     } finally {
       randomSpy.mockRestore();

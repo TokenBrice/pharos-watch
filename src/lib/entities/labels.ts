@@ -33,20 +33,27 @@ export const ENTITY_ROLE_LABELS: Record<EntityRole, string> = {
   infrastructure: "Infrastructure",
 };
 
+/** Sentence-case labels per docs/design-language.md. Proper names and regulator acronyms retain casing. */
 export const REGULATORY_PERIMETER_LABELS: Record<RegulatoryPerimeter, string> = {
-  "us-federal-bank-or-trust": "US Federal Bank / Trust",
-  "us-state-trust-or-mtl": "US State Trust / MTL",
-  "eu-mica-emi-or-credit": "EU MiCA EMI / Credit",
+  "us-federal-bank-or-trust": "US federal bank / trust",
+  "us-state-trust-or-mtl": "US state trust / MTL",
+  "us-sec-or-broker-dealer": "US SEC / broker-dealer",
+  "eu-mica-emi-or-credit": "EU MiCA EMI / credit",
+  "eea-non-mica-regulated": "EU/EEA bank, fund, or foundation",
   "uk-fca": "UK FCA",
   "sg-mas": "Singapore MAS",
   "ch-finma": "Switzerland FINMA",
   "bm-bma": "Bermuda BMA",
-  "hk-trust": "Hong Kong Trust",
-  "other-regulated": "Other Regulated",
-  "unregulated-affiliate": "Unregulated Affiliate",
-  "onchain-protocol": "On-chain Protocol",
+  "hk-trust": "Hong Kong trust",
+  "precious-metals-vault": "Bullion vault custodian",
+  "audit-or-attestation-firm": "Audit / attestation firm",
+  "regional-bank-or-custodian": "Regional bank / custodian",
+  "national-issuer-or-vasp": "Regional / national issuer",
+  "offshore-corporate-or-fund": "Offshore vehicle / fund",
+  "unregulated-affiliate": "Unregulated affiliate",
+  "onchain-protocol": "On-chain protocol",
   sovereign: "Sovereign",
-  unknown: "Perimeter Unconfirmed",
+  unknown: "Perimeter unconfirmed",
 };
 
 export const EXPOSURE_LAYER_LABELS: Record<ExposureLayer, string> = {
@@ -59,12 +66,24 @@ export const SURFACE_TO_GROUP_LABEL: Record<AliasSurface, string> = {
   "custody-provider": "Custodian & sub-custodian",
   "reserve-obligor": "Reserve obligor",
   "reserve-intermediary": "Reserve intermediary",
-  "genius-issuer": "US GENIUS Act issuer",
+  "genius-issuer": "Issuer (US GENIUS scope)",
   "mica-issuer": "EU MiCA authorized issuer",
   attestor: "Reserve attestor",
   "oracle-provider": "Oracle provider",
   "bridge-protocol": "Bridge & messaging rail",
   "infrastructure-tag": "Protocol infrastructure",
+};
+
+export const SURFACE_SHORT_LABELS: Record<AliasSurface, string> = {
+  "custody-provider": "Custodian",
+  "reserve-obligor": "Reserve obligor",
+  "reserve-intermediary": "Intermediary",
+  "genius-issuer": "Issuer",
+  "mica-issuer": "MiCA issuer",
+  attestor: "Attestor",
+  "oracle-provider": "Oracle",
+  "bridge-protocol": "Bridge rail",
+  "infrastructure-tag": "Infrastructure",
 };
 
 export const LOAN_COLLATERAL_EXPOSURE_KIND_LABELS: Record<LoanCollateralExposureKind, string> = {
@@ -97,6 +116,38 @@ export const LOAN_COLLATERAL_CLASS_LABELS: Record<LoanCollateralClass, string> =
   stablecoin: "Stablecoin",
   rwa: "RWA",
 };
+
+const REGION_DISPLAY_NAMES =
+  typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+    ? new Intl.DisplayNames(["en"], { type: "region" })
+    : null;
+
+const SPECIAL_JURISDICTION_NAMES: Readonly<Record<string, string>> = {
+  "multi-chain": "Multi-chain",
+  unknown: "Unknown",
+  HK: "Hong Kong",
+  MO: "Macao",
+};
+
+export function formatJurisdictionName(code: string): string {
+  const special = SPECIAL_JURISDICTION_NAMES[code];
+  if (special) return special;
+  if (/^[A-Z]{2}$/.test(code) && REGION_DISPLAY_NAMES) {
+    try {
+      const resolved = REGION_DISPLAY_NAMES.of(code);
+      if (resolved && resolved !== code) return resolved;
+    } catch {
+      // Fall through to raw ISO code if Intl rejects an uncommon code.
+    }
+  }
+  return code;
+}
+
+export function formatJurisdictionLabel(code: string, precomputedName?: string): string {
+  const name = precomputedName ?? formatJurisdictionName(code);
+  if (code === "multi-chain" || code === "unknown" || name === code) return name;
+  return `${code} · ${name}`;
+}
 
 export function formatEntityShareLabel(
   sharePct: number | null,

@@ -45,7 +45,7 @@ import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import type { DlListQuote, NavTelemetryQuote } from "../../lib/primary-price-collector";
-import { isUsableGeckoId, type PeggedAsset } from "./enrich-prices-shared";
+import { isFrozenAsset, isUsableGeckoId, type PeggedAsset } from "./enrich-prices-shared";
 import { toErrorMessage } from "@shared/lib/error-utils";
 
 // crvUSD PriceAggregator contract. Consulted as a regular primary-consensus
@@ -263,6 +263,7 @@ export async function buildPrimaryPricePlan(
   const candidates: PeggedAsset[] = [];
   const navPriceIds: string[] = [];
   for (const asset of assets) {
+    if (isFrozenAsset(asset)) continue;
     const symbolUpper = asset.symbol.toUpperCase();
     const hasValidGeckoId = isUsableGeckoId(asset.geckoId);
     // NAV telemetry eligibility implies candidacy (a disjunct below), so the

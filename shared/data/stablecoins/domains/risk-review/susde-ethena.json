@@ -1710,6 +1710,231 @@
           }
         ]
       }
+    ],
+    "controls": [
+      {
+        "id": "susde-ink-oft-timelock",
+        "label": "Ink sUSDe LayerZero OFT owner & delegate timelock",
+        "routeRefs": [
+          "ink:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "peer-config",
+          "rate-limit"
+        ],
+        "controllerChain": "ink",
+        "controllerAddress": "0x8114a138a81e62ba5ae4afd543c40ec84b79ebb7",
+        "authorityType": "timelock",
+        "timelockDelaySec": 86400,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:ink:0x8114a138a81e62ba5ae4afd543c40ec84b79ebb7"
+        ],
+        "observedAt": "2026-12-25",
+        "observedBlock": 64728498,
+        "sources": [
+          {
+            "label": "Ink RPC pinned block 64728498",
+            "url": "https://rpc-gel.inkonchain.com"
+          },
+          {
+            "label": "Ink Blockscout sUSDe",
+            "url": "https://explorer.inkonchain.com/token/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
+          }
+        ],
+        "evidence": "At Ink block 64728498 (2026-12-25T19:28:29Z), sUSDe OFT 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2 returned owner() = 0x8114a138a81e62ba5ae4afd543c40ec84b79ebb7, endpoint() = 0xca29f3a6f966cb2fc0de625f8f325c0c46dbe958, endpoint.delegates(oft) = 0x8114a138a81e62ba5ae4afd543c40ec84b79ebb7, owner.getMinDelay() = 86400s, and peers(30101) = 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2."
+      },
+      {
+        "id": "susde-megaeth-oft-timelock",
+        "label": "MegaETH sUSDe LayerZero OFT owner & delegate timelock",
+        "routeRefs": [
+          "megaeth:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "peer-config",
+          "rate-limit"
+        ],
+        "controllerChain": "megaeth",
+        "controllerAddress": "0x1e86d2dda0063a44ed2d4e5e88205c2c84fbec3a",
+        "authorityType": "timelock",
+        "timelockDelaySec": 86400,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:megaeth:0x1e86d2dda0063a44ed2d4e5e88205c2c84fbec3a"
+        ],
+        "observedAt": "2026-12-25",
+        "observedBlock": 35429901,
+        "sources": [
+          {
+            "label": "MegaETH RPC pinned block 35429901",
+            "url": "https://mainnet.megaeth.com/rpc"
+          },
+          {
+            "label": "MegaETH Etherscan sUSDe",
+            "url": "https://mega.etherscan.io/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
+          }
+        ],
+        "evidence": "At MegaETH block 35429901 (2026-12-25T19:28:32Z), sUSDe OFT 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2 returned owner() = endpoint.delegates(oft) = 0x1e86d2dda0063a44ed2d4e5e88205c2c84fbec3a (getMinDelay() = 86400s) and peers(30101) = 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2."
+      },
+      {
+        "id": "susde-robinhood-oft-timelock",
+        "label": "Robinhood Chain sUSDe LayerZero OFT owner & delegate timelock",
+        "routeRefs": [
+          "robinhood:0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "peer-config",
+          "rate-limit"
+        ],
+        "controllerChain": "robinhood",
+        "controllerAddress": "0x5b29acbb51a1290ebda7f6a7a209aa08caa35901",
+        "authorityType": "timelock",
+        "timelockDelaySec": 86400,
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "not-applicable",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:robinhood:0x5b29acbb51a1290ebda7f6a7a209aa08caa35901"
+        ],
+        "observedAt": "2026-12-25",
+        "observedBlock": 146579545,
+        "sources": [
+          {
+            "label": "Robinhood mainnet RPC pinned block 146579545",
+            "url": "https://rpc.mainnet.chain.robinhood.com"
+          },
+          {
+            "label": "Robinhood Blockscout sUSDe",
+            "url": "https://robinhoodchain.blockscout.com/address/0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2"
+          }
+        ],
+        "evidence": "At Robinhood block 146579545 (2026-12-25T19:30:12Z), sUSDe OFT 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2 returned owner() = endpoint.delegates(oft) = 0x5b29acbb51a1290ebda7f6a7a209aa08caa35901 (getMinDelay() = 86400s) and peers(30101) = 0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2."
+      },
+      {
+        "id": "susde-tempo-oft-proxyadmin-safe",
+        "label": "Tempo sUSDe OFT upgrade & timelock administration (5-of-10 Safe + 24h timelock)",
+        "routeRefs": [
+          "tempo:0x20c000000000000000000000bd95bfb69fbe6ce3"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "upgrade",
+          "peer-config"
+        ],
+        "controllerChain": "tempo",
+        "controllerAddress": "0x8c0abe5527e0f3a0296ebacb26055b060ae9e51b",
+        "authorityType": "safe",
+        "threshold": 5,
+        "signerCount": 10,
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:tempo:0x100c123770be9015321a9fcfa4ae3e77dcb2cf1a",
+          "safe:tempo:0x8c0abe5527e0f3a0296ebacb26055b060ae9e51b"
+        ],
+        "observedAt": "2026-12-25",
+        "observedBlock": 55624891,
+        "sources": [
+          {
+            "label": "Tempo RPC pinned block 55624891",
+            "url": "https://rpc.tempo.xyz"
+          },
+          {
+            "label": "Ethena key addresses",
+            "url": "https://docs.ethena.fi/solution-design/key-addresses"
+          }
+        ],
+        "evidence": "At Tempo block 55624891, OFT proxy 0x100c123770be9015321a9fcfa4ae3e77dcb2cf1a returned token()=0x20c000000000000000000000bd95bfb69fbe6ce3, peers(30101)=0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2, DEFAULT_ADMIN_ROLE=endpoint.delegates(oft)=0x9960123aab5a499a573a74df952b098c4091cc0d (timelock), and EIP-1967 ProxyAdmin 0xf3d9fd4fededf26f03f72679cc7ac1e47c85d62e owner()=0x8c0abe5527e0f3a0296ebacb26055b060ae9e51b (5-of-10 Safe, zero upgrade delay)."
+      },
+      {
+        "id": "susde-tron-oft-safe",
+        "label": "Tron sUSDe LayerZero OFT owner & delegate Safe (5-of-8)",
+        "routeRefs": [
+          "tron:TRJXXjh9Tj7rnarawCL4xcmKBz25WUq9j6"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "peer-config",
+          "rate-limit"
+        ],
+        "controllerChain": "tron",
+        "controllerAddress": "418530315404bb12871db4f341aa72136aecb6af39",
+        "authorityType": "multisig",
+        "threshold": 5,
+        "signerCount": 8,
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "safe:tron:418530315404bb12871db4f341aa72136aecb6af39"
+        ],
+        "observedAt": "2026-12-25",
+        "observedBlock": 89183961,
+        "sources": [
+          {
+            "label": "TronGrid pinned block 89183961",
+            "url": "https://api.trongrid.io"
+          },
+          {
+            "label": "TronScan sUSDe",
+            "url": "https://tronscan.org/#/token20/TRJXXjh9Tj7rnarawCL4xcmKBz25WUq9j6"
+          }
+        ],
+        "evidence": "At Tron block 89183961 (2026-12-25T19:28:33Z), OFT TRJXXjh9Tj7rnarawCL4xcmKBz25WUq9j6 returned owner() = endpoint.delegates(oft) = 418530315404bb12871db4f341aa72136aecb6af39, which returned Safe VERSION()='1.5.0', getThreshold()=5, and 8 owners; peers(30101)=0x211cc4dd073734da055fbf44a2b4667d5e5fe5d2."
+      },
+      {
+        "id": "susde-stellar-issuer-multisig",
+        "label": "Stellar SUSDE issuer 4-of-7 ed25519 multisig",
+        "routeRefs": [
+          "stellar:SUSDE-GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47"
+        ],
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin"
+        ],
+        "controllerChain": "stellar",
+        "controllerAddress": "GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47",
+        "authorityType": "multisig",
+        "threshold": 4,
+        "signerCount": 7,
+        "timelockDelaySec": 0,
+        "canRaiseCap": true,
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "multisig:stellar:GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47"
+        ],
+        "observedAt": "2026-12-25",
+        "sources": [
+          {
+            "label": "Stellar Horizon issuer account",
+            "url": "https://horizon.stellar.org/accounts/GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47"
+          },
+          {
+            "label": "Stellar Horizon SUSDE asset",
+            "url": "https://horizon.stellar.org/assets?asset_code=SUSDE&asset_issuer=GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47"
+          }
+        ],
+        "evidence": "Horizon query on 2026-12-25 returned thresholds low=4/med=4/high=4, 7 weight-1 ed25519 signers, master weight 0, auth_revocable=true, auth_clawback_enabled=true, and SAC CACSKWC753QVGC4J6YPDBIR2BEHFVWIAE7CBSS3HOVYMN623OAIQYE2M."
+      }
     ]
   }
 }

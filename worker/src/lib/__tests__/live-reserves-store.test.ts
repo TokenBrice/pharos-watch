@@ -295,17 +295,17 @@ describe("live-reserves-store", () => {
     expect(config.version).toBe(4);
   });
 
-  it.each([1, 2])("admits only corrected HCHF backing from retained binding v%i", async (version) => {
-    const id = "hchf-hedera-swiss-franc";
+  it.each([1, 2])("admits only corrected MUSD backing from retained binding v%i", async (version) => {
+    const id = "meusd-mezo";
     const coin = WORKER_TRACKED_META_BY_ID.get(id)!;
     const config = coin.liveReservesConfig!;
     expect(config.version).toBe(2);
     const configFingerprint = computeLiveReserveConfigFingerprint({ ...config, version });
-    const slices = [{ sourceKey: "hliquity-hedera:hbar", name: "HBAR", pct: 100, risk: "high" as const }];
+    const slices = [{ sourceKey: "liquity-native-active-pool:btc", name: "BTC", pct: 100, risk: "medium" as const }];
     const metadata = { freshnessMode: "not-applicable" as const };
     const admission = evaluateLiveReserveAdmission(
-      reserveCompositionInput("hchf-retained", { stablecoinId: id, source: "hliquity-hedera", slices, metadata, adapterSourceModel: "single-bucket", configFingerprint }),
-      reserveSyncStateInput("hchf-retained", { stablecoinId: id, adapterKey: "hliquity-hedera" }),
+      reserveCompositionInput("meusd-retained", { stablecoinId: id, source: "liquity-native-active-pool", slices, metadata, adapterSourceModel: "single-bucket", configFingerprint }),
+      reserveSyncStateInput("meusd-retained", { stablecoinId: id, adapterKey: "liquity-native-active-pool" }),
       coin, 1_200,
     );
     expect(admission.eligible).toBe(version === 2);
@@ -313,11 +313,11 @@ describe("live-reserves-store", () => {
 
     const db = makeReservesDb({
       composition: {
-        stablecoin_id: id, source: "hliquity-hedera", slices: JSON.stringify(slices),
+        stablecoin_id: id, source: "liquity-native-active-pool", slices: JSON.stringify(slices),
         config_fingerprint: configFingerprint, metadata: JSON.stringify(metadata),
         adapter_source_model: "single-bucket", adapter_evidence_class: "independent",
       },
-      syncState: { stablecoin_id: id, adapter_key: "hliquity-hedera" },
+      syncState: { stablecoin_id: id, adapter_key: "liquity-native-active-pool" },
     });
     const detail = await resolveReserveResult(db, id, 1_200);
     expect(detail?.mode).toBe(version === 2 ? "live" : "curated-fallback");

@@ -183,6 +183,21 @@ describe("AdminActionExecutionDialog", () => {
     expect(controller.retry).not.toHaveBeenCalled();
   });
 
+  it("shows a non-blocking readiness advisory for live repairs when public health is stale", () => {
+    const repair = makeAction({ label: "Remediate Blacklist Gaps", kind: "repair" });
+    const controller = makeController();
+    renderDialog(repair, controller, [
+      { id: "fresh-status-view", label: "Dashboard data", state: "ready", detail: "Fresh." },
+      { id: "public-health", label: "Public health", state: "blocked", detail: "Public /api/health is stale." },
+      { id: "d1-writes", label: "D1 write path", state: "ready", detail: "D1 healthy." },
+    ]);
+    expect(screen.getByText("Readiness advisory")).toBeTruthy();
+    expect(screen.getByText("Public health: Public /api/health is stale.")).toBeTruthy();
+    expect(screen.queryByText("Live execution blocked")).toBeNull();
+    fireEvent.click(screen.getByLabelText(/I acknowledge this live action affects/i));
+    expect((screen.getByRole("button", { name: "Confirm" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("renders a transport-timeout execution as needing reconciliation, not completion", () => {
     const action = makeAction();
     const request: AdminActionExecutionRequest = {

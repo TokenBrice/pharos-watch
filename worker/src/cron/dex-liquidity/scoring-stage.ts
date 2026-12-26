@@ -40,7 +40,7 @@ const DEX_LIQUIDITY_SCORING_STAGE_SCHEMA_VERSION = 1;
 // v7: source entries contain only identity and pools; aggregates are computed
 // by scoring, never staged as dormant placeholders. Older payloads fail closed.
 // v10 (7.51): require the reviewed Curve alias identity and valuation basis.
-// v11 (7.56): require general Curve `poolsPro` exact identity, fail-closed
+// v11 (7.56): require general Curve `poolsEnriched` exact identity, fail-closed
 // below-floor twin and symbol-key guards, and `curveIdentityAttachment` state.
 // v12 (7.57): score Fluid availability and Monad Curve state from this capture.
 // v13 (7.64): include Solidly stable-curve Aero basic pools and normalized aero-stable/volatile slugs from this capture.
@@ -313,6 +313,7 @@ function* iterateScoringStageRecords(
     uniswapV4CandidateCarryForward: sourceState.uniswapV4CandidateCarryForward,
     subgraphFailures: sourceState.subgraphFailures,
     curveIdentityAttachment: sourceState.curveIdentityAttachment,
+    poolIdentity: sourceState.poolIdentity,
     criticalSourceFailures: sourceState.criticalSourceFailures,
     fallbackSignals: sourceState.fallbackSignals,
     directApiSourceSummary: sourceState.directApiSourceSummary,

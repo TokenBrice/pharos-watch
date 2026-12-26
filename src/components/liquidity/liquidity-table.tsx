@@ -105,6 +105,21 @@ function VolumeCell({ volume }: { volume: ReturnType<typeof describeDexVolume> }
   return <span className="text-muted-foreground">{informativeVolumeLowerBound(volume) ?? volume.text}</span>;
 }
 
+const LIQUIDITY_SORT_KEYS: readonly LiquiditySortKey[] = [
+  "score",
+  "tvl",
+  "depthRatio",
+  "tvlTrend",
+  "volume",
+  "volume7d",
+  "vtRatio",
+  "pools",
+  "chains",
+  "balance",
+  "organic",
+  "durability",
+];
+
 export function LiquidityTable({
   rows,
   logos,
@@ -116,6 +131,7 @@ export function LiquidityTable({
   const tableState = useSortedPaginatedTable<LiquidityRow, LiquiditySortKey>(rows, {
     defaultKey: "score",
     defaultDirection: "desc",
+    urlSort: { allowedKeys: LIQUIDITY_SORT_KEYS },
     compareRows: compareLiquidityRows,
     pageSize: TABLE_PAGE_SIZE,
     resetPageOnTotalChange: true,

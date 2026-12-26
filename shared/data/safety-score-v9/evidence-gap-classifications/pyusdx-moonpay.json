@@ -366,6 +366,35 @@
         "surface:11eb699a6e806ce05dcf2a7d"
       ],
       "rationale": "No deployment-scoped incident register, status page, post-mortem or explicit negative-incident disposition is published for the 0G PYUSDx lane: the issuer documentation describes controls and mechanics but publishes no incident history, and 0G is not among the documented chains. The compiled incidentState factor therefore stays unknown and no negative incident review can be authored from issuer evidence. This records issuer non-disclosure only: it asserts no incident-free finding and leaves the incident datum open."
+    },
+    {
+      "_order": 2387,
+      "id": "sw3-3a1-20261225-pyusdx-moonpay-exit-settlement",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:pyusdx-moonpay:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "MoonPay Digital Assets Limited commits only to 'commercially reasonable efforts' in a 'timely manner' and reserves deferral rights without publishing a maximum settlement window or unconditional completed-payout SLA.",
+      "sourcesRefs": [
+        "source:9ee9b5c841b5f2de29462497"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:da4c36e0bc4faf8e61d2cdd4",
+        "surface:11eb699a6e806ce05dcf2a7d",
+        "surface:b907e8c1eef5a5ed58ec574f",
+        "surface:e34af92c7f4af93b71d7d49b",
+        "surface:73b1267a7ae83a9514e0dc62",
+        "surface:6b8a61aa62dc525e38ed7dc6"
+      ]
     }
   ],
   "sourceObservations": [
@@ -548,6 +577,18 @@
         "excerpt": "We do not manage, host, store, custody, or safeguard any Wallet, credential, or private key on your behalf.",
         "assertion": "The customer-wallet disclaimer does not establish custody or approval safeguards for privileged upgrade-owner key 0x314160525f5ea6677d3908112ff9bd885f3bb78e on 0G."
       }
+    },
+    {
+      "_order": 3453,
+      "id": "source:9ee9b5c841b5f2de29462497",
+      "value": {
+        "url": "https://www.moonpay.com/legal/pyusdx_terms",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Section 8, Redemption Conditions",
+        "excerpt": "We will make commercially reasonable efforts to redeem your PYUSDx in a timely manner, subject to network conditions, compliance checks, and operational considerations, including conditions arising from our Service Providers' infrastructure and the Supported Chain(s). ... We may decline or defer a redemption request as required by Applicable Law, or where redemption cannot occur due to conditions within our Service Providers' infrastructure, the Supported Chain(s), or other third-party infrastructure we do not control.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for pyusdx-moonpay."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -605,6 +646,21 @@
       "_order": 3539,
       "id": "surface:d0c1c2819669e092424fb43e",
       "value": "https://www.moonpay.com/enterprise/pyusdx"
+    },
+    {
+      "_order": 4021,
+      "id": "surface:b907e8c1eef5a5ed58ec574f",
+      "value": "https://dev.enterprise.moonpay.com/issuance/faq.md"
+    },
+    {
+      "_order": 3930,
+      "id": "surface:e34af92c7f4af93b71d7d49b",
+      "value": "https://dev.enterprise.moonpay.com/limits-and-minimum.md"
+    },
+    {
+      "_order": 3931,
+      "id": "surface:73b1267a7ae83a9514e0dc62",
+      "value": "https://docs.m0.org/raw/protocol/pyusdx/token-and-yield.md"
     }
   ]
 }

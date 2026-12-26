@@ -100,7 +100,7 @@ Current state: `halfHourlyOffset` and `halfHourlyChartsOffset` each declare `4/6
 
 Supplemental families run serially; Morpho, Beefy, Royco and Aave each cap outbound concurrency at three. Due Aave work follows safe stablecoins publication at unchanged `4/6` peak. Siblings retain their `3/6` slot, two-hourly catch-up checks and parity at `4/6`. Aave's six targets run in two batches of three inside its unchanged 28-second deadline; nested fan-out stays inside that cap.
 
-For `sync-stablecoins`, failed upstream responses must still be consumed or canceled before later passes start, which bounds unread bytes, completes transport cleanup and keeps fetch phases deterministic without claiming an unread body still occupies Cloudflare's header-wait slot. The late fallback phase remains `CoinMarketCap` -> `Jupiter` -> `DexScreener`.
+Drain failures between phases. Recovery runs CoinMarketCap → Jupiter → DexScreener. Jupiter adds ≤12 serial block reads. `sync-stablecoins` caps 40 routes, 72 RPCs and two chains at once. The 2.5s timeouts only affect probe routing. In-flight D1 can outlast 12s. Publication reserves 60s. Both peaks stay 4/6.
 
 Fiat-CoinGecko share partitions drain after the other fiat supplemental reads settle, so fallback/NAV waits cannot consume the partition stage's allowance. Two candidate workers and at most two legs per candidate retain the declared four-connection peak; rotation and deadline behavior are owned by the [supply pipeline](./supply-snapshot.md#supply-pipeline).
 
@@ -394,7 +394,7 @@ The calibration table below records repository-query response shapes, not produc
 | DeFiLlama stablecoin detail | `GET /stablecoin/:llamaId`, no custom headers | measured 2026-10-06: USDT 21,582,084 B; USDC 22,940,753 B | `32 MiB` (≈1.46x the larger body) | `DEFILLAMA_DETAIL_MAX_RESPONSE_BYTES` (`stablecoin-detail/defillama.ts`) |
 | DeFiLlama Yields | `GET /pools` | 11,816,252 B / 17,188 pools | `16 MiB` (≈1.4x) | `DEFILLAMA_YIELDS_MAX_RESPONSE_BYTES` (`fetch-primary.ts`) |
 | DeFiLlama Protocols | `GET /protocols` | 8,911,702 B / 8,339 rows | `12 MiB` (≈1.4x) | `DEFILLAMA_PROTOCOLS_MAX_RESPONSE_BYTES` (`fetch-primary.ts`) |
-| DeFiLlama pool identities | `GET /poolsPro?project=:project`, 4 at a time | 4,326,916 B / 4,207 rows (raydium-amm, 2026-12-23) | `8 MiB` (≈1.9x) | `DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES` (`defillama-v4-identity.ts`) |
+| DeFiLlama pool identities | `GET /poolsEnriched?pool=:uuid`, 4 at a time | 1,047 B / 1 row (`curve-dex` 3pool, 2026-12-25) | `64 KiB` (≈62x) | `DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES` (`defillama-v4-identity.ts`) |
 | Curve `getPools/all/:chain` | 13 chain bodies, 4 at a time | 4,806,780 B (ethereum, largest) | `8 MiB` (≈1.75x) | `CURVE_MAX_RESPONSE_BYTES` (`fetch-primary.ts`) |
 | Uni V3 / Uniswap V4 / PancakeSwap subgraph pages | `first: 1000` pool page | measured 2026-09-27 on Base: Uni V3 574,513-574,539 B, Uniswap V4 462,509 B per 1,000-pool page | `8 MiB` (≈14x) | `SUBGRAPH_PAGE_MAX_RESPONSE_BYTES` (`constants.ts`) |
 | Direct-API paginated runner default | any paginated provider | Raydium `pageSize=1000` 2,138,442 B | `8 MiB` (≈3.9x) | `DIRECT_API_DEFAULT_MAX_RESPONSE_BYTES` (`direct-api-policy.ts`) |

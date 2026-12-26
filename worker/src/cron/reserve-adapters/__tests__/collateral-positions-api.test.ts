@@ -1,23 +1,15 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { describe, expect, it } from "vitest";
+import { mockD1 } from "@shared/test-utils/mock-d1";
+import { fxRatesCacheRows } from "../../../lib/__tests__/fx-rate-state.test-support";
 
 import { adaptCollateralPositions } from "../collateral-positions-api";
 import type { AdapterResult } from "../types";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { readRedemptionBackstopLiveMetadata } from "../../../lib/redemption-backstop/live-metadata";
 import { liveSnapshot } from "../../../lib/__tests__/redemption-backstop-sources.test-support";
-import {
-  expectAdapterWarning,
-  expectedSlice,
-  runAdapter,
-  type AdapterNetworkSpec,
-  type AdapterRpcValue,
-} from "./reserve-adapter.test-support";
-import {
-  COLLATERAL_POSITION_MIN_SLICE_PCT,
-  COLLATERAL_POSITION_PRICES,
-  COLLATERAL_POSITIONS_BY_ASSET,
-} from "./reserve-adapter-payloads.test-support";
+import { expectAdapterWarning, expectedSlice, runAdapter, type AdapterNetworkSpec, type AdapterRpcValue } from "./reserve-adapter.test-support";
+import { COLLATERAL_POSITION_MIN_SLICE_PCT, COLLATERAL_POSITION_PRICES, COLLATERAL_POSITIONS_BY_ASSET } from "./reserve-adapter-payloads.test-support";
 
 function positionAsset<P>(address: string, name: string, symbol: string, decimals: number, positions: P[]) {
   return { address, name, symbol, decimals, positions };
@@ -37,24 +29,16 @@ describe("adaptCollateralPositions", () => {
 
   it("withholds source freshness when every material price timestamp is missing or invalid", () => {
     for (const timestamp of [undefined, 0, Number.NaN]) {
-      const prices = Object.fromEntries(Object.entries(COLLATERAL_POSITION_PRICES).map(([address, price]) => [
-        address, { ...price, timestamp },
-      ]));
+      const prices = Object.fromEntries(Object.entries(COLLATERAL_POSITION_PRICES).map(([address, price]) => [address, { ...price, timestamp }]));
       const result = adaptCollateralPositions(COLLATERAL_POSITIONS_BY_ASSET, prices);
       expect(result.metadata?.freshnessMode).toBe("unverified");
       expect(result.metadata?.sourceTimestamp).toBeUndefined();
-      expect(result.warnings).toEqual(expect.arrayContaining([
-        expect.objectContaining({ code: "price-timestamp-coverage", effect: "degraded" }),
-      ]));
+      expect(result.warnings).toEqual(expect.arrayContaining([expect.objectContaining({ code: "price-timestamp-coverage", effect: "degraded" })]));
     }
   });
 
   it("aggregates open collateral positions into reserve slices and folds small tails into Other", () => {
-    const result = adaptCollateralPositions(
-      COLLATERAL_POSITIONS_BY_ASSET,
-      COLLATERAL_POSITION_PRICES,
-      COLLATERAL_POSITION_MIN_SLICE_PCT,
-    );
+    const result = adaptCollateralPositions(COLLATERAL_POSITIONS_BY_ASSET, COLLATERAL_POSITION_PRICES, COLLATERAL_POSITION_MIN_SLICE_PCT);
 
     expect(result.slices).toEqual([
       expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", expect.closeTo(55.5432126194179, 8), "medium"),
@@ -62,40 +46,23 @@ describe("adaptCollateralPositions", () => {
       // The folded sub-threshold tail keeps its true positive share instead of rounding away.
       expect.objectContaining({ name: "Other collateral", pct: expect.closeTo(0.02221728504776716, 8) }),
     ]);
-    expect(result.metadata).toMatchObject({
-      assetCount: 3,
-      collateralAssetCount: 3,
-      activePositionCount: 3,
-      missingPriceCount: 0,
-      freshnessMode: "unverified",
-    });
+    expect(result.metadata).toMatchObject({ assetCount: 3, collateralAssetCount: 3, activePositionCount: 3, missingPriceCount: 0, freshnessMode: "unverified" });
   });
 
   it("surfaces unknown assets as an explicit slice instead of folding them into Other collateral", () => {
     const result = adaptCollateralPositions(
       {
-        "0xbtc": {
-          ...COLLATERAL_POSITIONS_BY_ASSET["0xbtc"],
-          positions: [{ collateralBalance: "90000000" }],
-        },
+        "0xbtc": { ...COLLATERAL_POSITIONS_BY_ASSET["0xbtc"], positions: [{ collateralBalance: "90000000" }] },
         "0xunk": positionAsset("0xunk", "Mystery", "MYST", 18, [{ collateralBalance: "500000000000000000" }]),
         "0xtiny": positionAsset("0xtiny", "Tiny Known", "WETH", 18, [{ collateralBalance: "10000000000000000" }]),
       },
-      {
-        "0xbtc": { price: { usd: 100_000 } },
-        "0xunk": { price: { usd: 1_000 } },
-        "0xtiny": { price: { usd: 2_000 } },
-      },
-      1,
+      { "0xbtc": { price: { usd: 100_000 } }, "0xunk": { price: { usd: 1_000 } }, "0xtiny": { price: { usd: 2_000 } } }, 1,
     );
-
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "unknown-asset" }));
+    expectAdapterWarning(result, "unknown-asset");
     const unknownSlice = result.slices.find((s) => s.name === "Unknown assets");
     const otherSlice = result.slices.find((s) => s.name === "Other collateral");
-    expect(unknownSlice).toBeDefined();
-    expect(unknownSlice!.risk).toBe("high");
+    expect(unknownSlice).toMatchObject({ risk: "high" });
     expect(unknownSlice!.pct).toBeGreaterThan(0);
-    // Only the sub-threshold known asset folds into Other; its share is 20 / 90,520 USD.
     expect(otherSlice?.pct).toBeCloseTo((20 / 90_520) * 100, 8);
     expect(otherSlice?.name).not.toBe("Unknown assets");
     expect(result.metadata?.unknownExposurePct).toBeGreaterThan(0);
@@ -108,15 +75,9 @@ describe("adaptCollateralPositions", () => {
         "0xaapl": positionAsset("0xaapl", "Apple Tokenized", "AAPLx", 18, [{ collateralBalance: "1000000000000000000", minted: "0", zchfDecimals: 18 }]),
         "0xysybold": positionAsset("0xysybold", "Staked yBOLD", "ysyBOLD", 18, [{ collateralBalance: "1000000000000000000", minted: "0", zchfDecimals: 18 }]),
       },
-      {
-        "0xfps": { price: { usd: 500 } },
-        "0xaapl": { price: { usd: 200 } },
-        "0xysybold": { price: { usd: 1.05 } },
-        "0xchfau": { price: { usd: 1.25 } },
-      },
-      0,
+      { "0xfps": { price: { usd: 500 } }, "0xaapl": { price: { usd: 200 } }, "0xysybold": { price: { usd: 1.05 } }, "0xchfau": { price: { usd: 1.25 } } }, 0,
     );
-    expect(result.warnings?.map((warning) => warning.code) ?? []).not.toContain("unknown-asset");
+    expect(result.warnings?.map((w) => w.code) ?? []).not.toContain("unknown-asset");
     expect(result.slices).toContainEqual(expectedSlice("collateral-positions-api:ysybold", "ysyBOLD (Staked yBOLD)", expect.closeTo(0.14977533699450823, 8), "medium", "ybold-yearn", "collateral"));
   });
 
@@ -151,28 +112,30 @@ describe("adaptCollateralPositions", () => {
 
   it("recognizes CHFAU as a low-risk protocol stablecoin when it appears in collateral positions", () => {
     const result = adaptCollateralPositions(
-      {
-        "0xchfau": positionAsset("0xCHFAU", "AllUnity CHF", "CHFAU", 6, [{ collateralBalance: "250000000000", minted: "0", zchfDecimals: 18 }]),
-      },
+      { "0xchfau": positionAsset("0xCHFAU", "AllUnity CHF", "CHFAU", 6, [{ collateralBalance: "250000000000", minted: "0", zchfDecimals: 18 }]) },
       { "0xchfau": { price: { usd: 1.25 } } }, 0,
     );
 
     expect(result.warnings?.map((warning) => warning.code) ?? []).not.toContain("unknown-asset");
-    expect(result.slices).toEqual([
-      expectedSlice("collateral-positions-api:chfau", "CHFAU (AllUnity CHF)", 100, "low", "chfau-allunity", "collateral"),
-    ]);
+    expect(result.slices).toEqual([expectedSlice("collateral-positions-api:chfau", "CHFAU (AllUnity CHF)", 100, "low", "chfau-allunity", "collateral")]);
   });
 
-  const zchfDebt = (minted: string) => adaptCollateralPositions(
+  const zchfDebt = (minted: string, fx: { rateUsd: number; fresh: boolean } | null = { rateUsd: 1.25, fresh: true }) => adaptCollateralPositions(
     { "0xbtc": { ...COLLATERAL_POSITIONS_BY_ASSET["0xbtc"], positions: [{ collateralBalance: "100000000", minted, zchf: "0xZCHF", zchfDecimals: 18 }] } },
-    { "0xbtc": { price: { usd: 100_000 }, timestamp: 1_780_000_000 }, "0xzchf": { price: { usd: 1.25 }, timestamp: 1_780_000_000 } },
-    2, undefined, {}, 1_780_000_000,
+    { "0xbtc": { price: { usd: 100_000 }, timestamp: 1_780_000_000 }, "0xzchf": { price: { usd: 1.05 }, timestamp: 1_780_000_000 } },
+    2, undefined, { expectedLiabilityToken: "0xZCHF", ...(fx ? { liabilityFxRates: { peggedCHF: fx } } : {}) }, 1_780_000_000,
   );
 
-  it("emits the assets-to-liability ratio from position minted debt", () => {
+  it("values ZCHF minted debt at CHF FX reference rate instead of thin token market quote", () => {
     const result = zchfDebt("50000000000000000000000");
-    expect(result.metadata).toMatchObject({ totalReserveUsd: 100_000, totalLiabilitiesUsd: 62_500, collateralizationRatio: 1.6 });
+    expect(result.metadata).toMatchObject({
+      totalReserveUsd: 100_000, totalLiabilitiesUsd: 62_500, collateralizationRatio: 1.6,
+      details: expect.objectContaining({ liabilityValuation: "fx-reference-par", liabilityFxPegKey: "peggedCHF", liabilityFxRateUsd: 1.25, liabilityMarketPriceUsd: 1.05 }),
+    });
     expect(result.warnings ?? []).not.toContainEqual(expect.objectContaining({ code: "unparseable-minted-balance" }));
+    const noFx = zchfDebt("50000000000000000000000", null);
+    expect(noFx.metadata?.collateralizationRatio).toBeUndefined();
+    expectAdapterWarning(noFx, "liability-fx-unavailable", "degraded");
   });
 
   it("fails closed on a Frankencoin position whose minted debt cannot be parsed", () => {
@@ -213,10 +176,7 @@ describe("adaptCollateralPositions", () => {
         "0xusdc": positionAsset("0xUSDC", "USD Coin", "USDC", 6, [{ collateralBalance: "1000000" }]),
         "0xunsafe": positionAsset("0xUNSAFE", "Unsafe Scale", "DAI", 1_000_000_000, [{ collateralBalance: "1" }]),
       },
-      {
-        "0xusdc": { price: { usd: 1 } },
-        "0xunsafe": { price: { usd: 1 } },
-      },
+      { "0xusdc": { price: { usd: 1 } }, "0xunsafe": { price: { usd: 1 } } },
       0,
     )).toThrow(/unparseable-collateral-balance/);
   });
@@ -254,10 +214,7 @@ const POSITIONS_PAYLOAD = {
 };
 
 const BRIDGE_NOW = 1_780_000_000;
-const BASE_PRICES = {
-  [WBTC_ADDRESS]: { price: { usd: 100_000 }, timestamp: BRIDGE_NOW },
-  [DEURO]: { price: { usd: 1.2, eur: 1 }, timestamp: BRIDGE_NOW },
-};
+const BASE_PRICES = { [WBTC_ADDRESS]: { price: { usd: 100_000 }, timestamp: BRIDGE_NOW }, [DEURO]: { price: { usd: 1.2, eur: 1 }, timestamp: BRIDGE_NOW } };
 
 interface BridgeBasketOptions {
   blockTimestamp?: number;
@@ -269,9 +226,7 @@ interface BridgeBasketOptions {
 }
 
 function bridgeBasketNetwork(options: BridgeBasketOptions = {}): AdapterNetworkSpec {
-  const rpc: Record<string, AdapterRpcValue> = {
-    [`${WBTC_ADDRESS}:balanceOf(address)`]: options.positionCollateralRaw ?? 100_000_000n,
-  };
+  const rpc: Record<string, AdapterRpcValue> = { [`${WBTC_ADDRESS}:balanceOf(address)`]: options.positionCollateralRaw ?? 100_000_000n };
   for (const bridge of BRIDGE_INVENTORY) {
     rpc[`${bridge.bridge}:0x7439ae59`] = bridge.label === options.mismatchedUnderlyingLabel
       ? "0x0000000000000000000000000000000000000001"
@@ -283,14 +238,7 @@ function bridgeBasketNetwork(options: BridgeBasketOptions = {}): AdapterNetworkS
       : (options.inventories?.[bridge.token] ?? bridge.inventoryRaw);
     rpc[`0xaa271e1a${bridge.bridge.slice(2).padStart(64, "0")}`] = true;
   }
-  return {
-    block: { timestamp: options.blockTimestamp ?? BRIDGE_NOW },
-    json: {
-      [POSITIONS_URL]: POSITIONS_PAYLOAD,
-      [PRICES_URL]: options.prices ?? BASE_PRICES,
-    },
-    rpc,
-  };
+  return { block: { timestamp: options.blockTimestamp ?? BRIDGE_NOW }, json: { [POSITIONS_URL]: POSITIONS_PAYLOAD, [PRICES_URL]: options.prices ?? BASE_PRICES }, rpc };
 }
 
 const runBridgeBasket = (options: BridgeBasketOptions = {}) =>
@@ -314,9 +262,7 @@ it.each([0, -LIVE_RESERVE_FRESHNESS_SEC - 1, MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SE
       nowSec: BRIDGE_NOW, network: {
         json: {
           [POSITIONS_URL.replace("deuro", "frankencoin")]: POSITIONS_PAYLOAD,
-          [PRICES_URL.replace("deuro", "frankencoin")]: {
-            ...BASE_PRICES, "0x79d4f0232a66c4c91b89c76362016a1707cfbf4f": { price: { usd: 1 }, timestamp },
-          },
+          [PRICES_URL.replace("deuro", "frankencoin")]: {...BASE_PRICES, "0x79d4f0232a66c4c91b89c76362016a1707cfbf4f": { price: { usd: 1 }, timestamp } },
         },
         rpc: { "0x70a08231": 1_000_000n },
       },
@@ -328,38 +274,22 @@ it.each([0, -LIVE_RESERVE_FRESHNESS_SEC - 1, MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SE
 describe("fetchCollateralPositionsApiReserves bridge basket", () => {
   it("sums every verified bridge inventory and converts the EUR total to USD", async () => {
     const { result, network } = await runBridgeBasket();
-
-    const jsonUrls = network.requests
-      .filter((request) => request.method === "GET")
-      .map((request) => request.url)
-      .sort();
-    expect(jsonUrls).toEqual([POSITIONS_URL, PRICES_URL].sort());
+    expect(network.requests.filter((r) => r.method === "GET").map((r) => r.url).sort()).toEqual([POSITIONS_URL, PRICES_URL].sort());
     expect(network.rpcCalls.filter((call) => call.data)).toHaveLength(BRIDGE_INVENTORY.length * 5 + 1);
-
     expect(result.slices).toEqual([
       expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", expect.closeTo(100_000 / 1_001.51512, 8), "medium"),
       expect.objectContaining({ name: "Other collateral" }),
     ]);
     expect(result.metadata).toMatchObject({
       redemption: {
-        capacityEur: expect.closeTo(126.26, 6),
-        capacityValueBasis: "gross-input",
-        executionChain: "ethereum",
-        capacityUsd: expect.closeTo(151.512, 6),
-        eurUsdReference: 1.2,
-        eurUsdReferenceSource: DEURO,
-        capacityKind: "live-direct-bounded",
-        freshnessKind: "same-run-onchain",
-        routeStatus: "unknown",
-        routeStatusSource: "static-config",
+        capacityEur: expect.closeTo(126.26, 6), capacityValueBasis: "gross-input", executionChain: "ethereum",
+        capacityUsd: expect.closeTo(151.512, 6), eurUsdReference: 1.2, eurUsdReferenceSource: DEURO,
+        capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", routeStatus: "unknown", routeStatusSource: "static-config",
         sourceUrls: expect.arrayContaining(["https://docs.deuro.com/smart-contracts"]),
         bridgeInventories: expect.arrayContaining([
           expect.objectContaining({ label: "EURS", inventoryRaw: "51", inventoryEur: 0.51 }),
           expect.objectContaining({ label: "EURC", inventoryRaw: "100250000", inventoryEur: 100.25 }),
         ]),
-        // R1: this payload prices no bridge output token, so the observed
-        // basket value is withheld instead of reusing the EUR/USD expectation
-        // as both the observed and expected unit value.
         outputValuationUnavailableReason: "output-tokens-unpriced",
         basketWeights: expect.arrayContaining([{ assetId: "eurr-stablr", weight: expect.closeTo(0.5 / 126.26) }]),
       },
@@ -476,17 +406,11 @@ describe("fetchCollateralPositionsApiReserves bridge basket", () => {
     const { result } = await runBridgeBasket({ inventories: EMPTY_INVENTORIES });
 
     expect(result.metadata?.redemption).not.toHaveProperty("basketWeights");
-    expect(result.metadata?.redemption).toMatchObject({
-      capacityUsd: 0,
-      capacityEur: 0,
-      routeStatus: "unknown",
-      routeStatusSource: "static-config",
-    });
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 0, capacityEur: 0, routeStatus: "unknown", routeStatusSource: "static-config" });
   });
 
   it("fails the attempt when an active collateral price row disappears instead of publishing a partial mix", async () => {
-    await expect(runBridgeBasket({ prices: { [DEURO]: { price: { usd: 1.2, eur: 1 } } } }))
-      .rejects.toThrow("missing USD price");
+    await expect(runBridgeBasket({ prices: { [DEURO]: { price: { usd: 1.2, eur: 1 } } } })).rejects.toThrow("missing USD price");
   });
 });
 
@@ -504,12 +428,11 @@ describe("collateral positions liability admission through fetch and validation"
 
   async function runLiabilities(
     position: Position,
-    debtTimestamp: number | undefined,
+    fxUpdatedAt: number | null,
     collateralDecimals = 6,
+    eurRate = 1.2,
   ) {
-    const network = bridgeBasketNetwork({
-      inventories: EMPTY_INVENTORIES, positionCollateralRaw: 10n ** BigInt(collateralDecimals),
-    });
+    const network = bridgeBasketNetwork({ inventories: EMPTY_INVENTORIES, positionCollateralRaw: 10n ** BigInt(collateralDecimals) });
     network.json = {
       [POSITIONS_URL]: {
         collateral: positionAsset(WBTC_ADDRESS, "Wrapped BTC", "WBTC", collateralDecimals, [
@@ -517,12 +440,12 @@ describe("collateral positions liability admission through fetch and validation"
             { ...position, collateralBalance: (10n ** BigInt(collateralDecimals)).toString() },
           ]),
       },
-      [PRICES_URL]: {
-        [WBTC_ADDRESS]: { price: { usd: 1.2 }, timestamp: now },
-        [DEURO]: { price: { usd: 1.2, eur: 1 }, timestamp: debtTimestamp },
-      },
+      [PRICES_URL]: { [WBTC_ADDRESS]: { price: { usd: 1.2 }, timestamp: now }, [DEURO]: { price: { usd: 1.15, eur: 1.07 }, timestamp: now } },
     };
-    return runAdapter("collateral-positions-api", "deuro-deuro", { network, nowSec: now });
+    const db = fxUpdatedAt == null
+      ? undefined
+      : mockD1([{ match: "cache", rows: fxRatesCacheRows(fxUpdatedAt, { peggedEUR: eurRate }) }]);
+    return runAdapter("collateral-positions-api", "deuro-deuro", { network, nowSec: now, ctx: db ? { db } : undefined });
   }
 
   it.each([
@@ -553,14 +476,12 @@ describe("collateral positions liability admission through fetch and validation"
     }
   });
 
-  it("values dEURO debt as principal plus accrued interest, also before a reported start", async () => {
-    const { result } = await runLiabilities(
-      { ...debtPosition, start: now + 1, principal: "2000000000000000000", interest: "500000000000000000" },
-      now,
-    );
+  it("values dEURO debt as principal plus accrued interest at live EUR FX par instead of thin $1.15 quote", async () => {
+    const { result } = await runLiabilities({ ...debtPosition, start: now + 1, principal: "2000000000000000000", interest: "500000000000000000" }, now, 6, 1.07);
     expect(result.metadata?.mintedCoverageComplete).toBe(true);
-    expect(result.metadata?.totalLiabilitiesUsd).toBeCloseTo(4.2, 12);
-    expect(result.metadata?.collateralizationRatio).toBeCloseTo(2.4 / 4.2, 12);
+    expect(result.metadata?.totalLiabilitiesUsd).toBeCloseTo(3.5 * 1.07, 12);
+    expect(result.metadata?.collateralizationRatio).toBeCloseTo(2.4 / (3.5 * 1.07), 12);
+    expect(result.metadata?.details).toMatchObject({ liabilityFxPegKey: "peggedEUR", liabilityFxRateUsd: 1.07, liabilityMarketPriceUsd: 1.15 });
     expect(result.warnings ?? []).not.toContainEqual(expect.objectContaining({ code: "unparseable-minted-balance" }));
   });
 
@@ -571,30 +492,21 @@ describe("collateral positions liability admission through fetch and validation"
   });
 
   it.each([
-    ["missing", undefined, false],
-    ["stale", now - LIVE_RESERVE_FRESHNESS_SEC - 1, false],
-    ["future", now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1, false],
-    ["age boundary", now - LIVE_RESERVE_FRESHNESS_SEC, true],
-    ["future skew boundary", now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, true],
-    ["fresh milliseconds", now * 1000, true],
-  ] as const)("qualifies the debt quote independently: %s", async (_name, timestamp, eligible) => {
-    const { result, report } = await runLiabilities(debtPosition, timestamp);
+    ["missing", null, false, "liability-fx-unavailable"],
+    ["stale", now - LIVE_RESERVE_FRESHNESS_SEC - 1, false, "liability-price-freshness"],
+    ["future", now + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC + 1, false, "liability-price-freshness"],
+    ["fresh", now, true, null],
+  ] as const)("qualifies the live EUR FX reference rate independently: %s", async (_name, fxAt, eligible, warningCode) => {
+    const { result, report } = await runLiabilities(debtPosition, fxAt);
     expect(report.valid).toBe(true);
-    expect(result.metadata).toMatchObject({
-      totalReserveUsd: 2.4,
-      mintedCoverageComplete: true,
-      debtPricesFresh: eligible,
-      sourceTimestamp: now,
-      freshnessMode: "verified",
-    });
-    expect(result.slices).toEqual([expectedSlice("collateral-positions-api:wbtc", "WBTC (Wrapped BTC)", 100, "medium")]);
+    expect(result.metadata).toMatchObject({ totalReserveUsd: 2.4, mintedCoverageComplete: true, sourceTimestamp: now, freshnessMode: "verified" });
     if (eligible) {
-      expect(result.metadata).toMatchObject({ totalLiabilitiesUsd: 2.4, collateralizationRatio: 1 });
+      expect(result.metadata).toMatchObject({ totalLiabilitiesUsd: 2.4, collateralizationRatio: 1, debtPricesFresh: true });
       expect(result.warnings ?? []).not.toContainEqual(expect.objectContaining({ code: "liability-price-freshness" }));
     } else {
       expect(result.metadata?.totalLiabilitiesUsd).toBeUndefined();
       expect(result.metadata?.collateralizationRatio).toBeUndefined();
-      expectAdapterWarning(result, "liability-price-freshness", "degraded");
+      expectAdapterWarning(result, warningCode!, "degraded");
     }
   });
 

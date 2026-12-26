@@ -11,6 +11,7 @@ import type { PeggedAsset } from "../enrich-prices-shared";
 import { makePeggedAsset } from "./_fixtures";
 import * as shared from "../shared";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots";
 import { getCirculatingRawOrNull, getUsdMarketCapBaselineOrNull } from "@shared/lib/supply";
 import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -583,15 +584,34 @@ describe("stablecoin intake admission", () => {
     expect(matches[0].supplyRestored).toBeUndefined();
   });
 
-  it.each([null, { peggedAssets: [] }])("takes an explicit fallback for a malformed or below-floor envelope", async (payload) => {
+  const peers = intakeRows().slice(1);
+  it.each([
+    [null, "envelope"],
+    [{ peggedAssets: [] }, "asset count=0"],
+    [{ peggedAssets: [{ id: "66" }, ...peers.map(({ id }) => ({ id }))] }, "valid=0"],
+    [{ peggedAssets: [...peers, peers[0]] }, `${peers.length} unique canonical`],
+  ] as const)("falls back on invalid or insufficient live intake (%#)", async (payload, reason) => {
     const { db } = fixtures.open();
     upstream(payload);
     const fallbackToCoingecko = vi.fn(async () => fallbackResult);
     const result = await runIntake(db, { fallbackToCoingecko });
-    expect(result).toMatchObject({ kind: "fallback", result: fallbackResult });
+    expect(result).toMatchObject({ kind: "fallback", result: fallbackResult, errorMessage: expect.stringContaining(reason) });
     expect(fallbackToCoingecko).toHaveBeenCalledWith(cgData);
     expect(circuit.recordOutcome).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.DL_STABLECOINS, false);
     expect(reconciliation.reconcileTrackedSupplyGaps).not.toHaveBeenCalled();
+  });
+
+  it("strips upstream freeze flags and replaces live FPI with its expired archive", async () => {
+    const snapshot = FROZEN_SNAPSHOTS_BY_ID.get("fpi-frax")!;
+    upstream({ peggedAssets: [...intakeRows(),
+      makePeggedAsset({ id: "1", frozen: true, circulating: { peggedUSD: 100 } }),
+      makePeggedAsset({ id: "66", price: 5.87, circulating: { peggedVAR: 36.3e6 } }),
+    ] });
+    const { assets } = await mainIntake(fixtures.open().db, Date.parse(snapshot.capturedAt) / 1000 + DAY_SECONDS);
+    expect(assets.filter((row) => row.id === "usdt-tether").map((row) => row.frozen)).toEqual([undefined]);
+    expect(assets.filter((row) => row.id === snapshot.id)).toMatchObject([
+      { frozen: true, price: null, circulating: snapshot.peggedAssetRow.circulating },
+    ]);
   });
 
   it("does not read the blocked DefiLlama provider and retains the fallback failure reason", async () => {
@@ -648,6 +668,30 @@ describe("stablecoin intake admission", () => {
     // The new price keeps its fill-default mark, so publication still asks for a second source.
     expect(assets.filter((row) => row.id === "cusd-celo").map((row) => [row.circulating, row.supplyUnavailableReason, row.priceListFillDefault?.value]))
       .toEqual([[circulating, reason, 0.996]]);
+  });
+
+  it("marks both tracked MXN rows as fills without assigning their fixing to another currency or changing USD supply", async () => {
+    const { db } = fixtures.open();
+    const price = 0.05038164;
+    const rows = [["281", "MXNT", 985586], ["487", "tMXN", 170499]] as const;
+    upstream({ peggedAssets: [...intakeRows(), ...rows.map(([id, symbol, usd]) => makePeggedAsset({
+      id, symbol, price, pegType: "peggedMXN", priceSource: "defillama", circulating: { peggedMXN: usd },
+    })), makePeggedAsset({ id: "50", symbol: "EURC", pegType: "peggedEUR", price, circulating: { peggedEUR: 100 } })] });
+    const { assets } = await mainIntake(db);
+    for (const [, symbol, usd] of rows) {
+      expect(assets.find((row) => row.symbol === symbol)).toMatchObject({
+        circulating: { peggedMXN: usd }, circulatingNative: null, valuationPriceUsd: null,
+        priceListFillDefault: { value: price, upstreamSource: "defillama" },
+      });
+    }
+    expect(assets.find((row) => row.symbol === "EURC")).not.toHaveProperty("priceListFillDefault");
+    const { detectTrackedFxListFills } = await import("@shared/lib/pricing-list-fills");
+    // USD, commodity (GOLD), and NAV fiat_fx rows must never trigger the two-coin fiat FX list-fill guard.
+    expect(detectTrackedFxListFills([{ id: "1", price: 0.998 }, { id: "2", price: 0.998 }]).size).toBe(0);
+    expect(detectTrackedFxListFills([{ id: "50", price: 1.09 }, { id: "9999", price: 1.09 }],
+      { prospectiveCandidate: { llamaId: "9999", pegCurrency: "EUR", navToken: true } }).size).toBe(0);
+    expect(detectTrackedFxListFills([{ id: "9998", price: 3200 }, { id: "9997", price: 3200 }],
+      { prospectiveCandidate: { llamaId: "9998", pegCurrency: "GOLD" } }).size).toBe(0);
   });
 
   it("defers exact-par USD list native derivation until high multi-source consensus", async () => {

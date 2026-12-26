@@ -25,34 +25,35 @@ function cleanupYieldSourceTest(): void {
   vi.unstubAllGlobals();
 }
 
+const uint256Hex = (value: bigint): string => `0x${value.toString(16).padStart(64, "0")}`;
+
+const beefyVault = (overrides: Record<string, unknown> = {}) => ({
+  id: "Aave-USDC", name: "Aave USDC", token: "USDC", assets: ["USDC"], status: "active",
+  chain: "ethereum", platformId: "aave", tokenAddress: "0x123", earnContractAddress: "0x456",
+  earnedToken: "moo", earnedTokenAddress: "0x789", oracle: "tokens", oracleId: "USDC", ...overrides,
+});
+
 const pendleMarket = (overrides: Record<string, unknown> = {}) => {
   const chainId = typeof overrides.chainId === "number" ? overrides.chainId : 1;
   return {
-    name: "USDG",
-    protocol: "Global Dollar",
-    address: "0xAbC",
-    chainId,
+    name: "USDG", protocol: "Global Dollar", address: "0xAbC", chainId,
     expiry: new Date(Date.now() + 30 * 86400 * 1000).toISOString(),
     underlyingAsset: `${chainId}-0xdef`,
-    details: {
-      impliedApy: 0.052,
-      liquidity: 82_000_000,
-    },
-    categoryIds: ["stables"],
-    ...overrides,
+    details: { impliedApy: 0.052, liquidity: 82_000_000 },
+    categoryIds: ["stables"], ...overrides,
   };
 };
 
 const kongVault = (overrides: Record<string, unknown> = {}) => ({
-  address: "0xabc",
-  name: "USDC yVault",
-  yearn: true,
-  asset: { symbol: "USDC" },
-  tvl: { close: 50_000_000 },
-  apy: { net: 0.03, monthlyNet: 0.03 },
-  meta: { category: "Stablecoin", isRetired: false },
-  ...overrides,
+  address: "0xabc", name: "USDC yVault", yearn: true, asset: { symbol: "USDC" },
+  tvl: { close: 50_000_000 }, apy: { net: 0.03, monthlyNet: 0.03 },
+  meta: { category: "Stablecoin", isRetired: false }, ...overrides,
 });
+
+const mockKongChain1 = (vaults: unknown[], errors?: unknown[]) => mockFetch([
+  { match: "kong.yearn.fi", matchBody: '"chainId":1}', body: { data: { vaults }, ...(errors ? { errors } : {}) } },
+  { match: "kong.yearn.fi", body: { data: { vaults: [] } } },
+]);
 
 describe("fetchBeefySources", () => {
   afterEach(cleanupYieldSourceTest);
@@ -62,26 +63,7 @@ describe("fetchBeefySources", () => {
     mockFetch([
       { match: "api.beefy.finance/apy", body: { "Aave-USDC": 0.037 } },
       { match: "api.beefy.finance/tvl", body: { "43114": { "Aave-USDC": 12_500_000 } } },
-      {
-        match: "api.beefy.finance/vaults",
-        body: [
-          {
-            id: "Aave-USDC",
-            name: "Aave USDC",
-            token: "USDC",
-            assets: ["USDC"],
-            status: "active",
-            chain: "avax",
-            platformId: "aave",
-            tokenAddress: "0x123",
-            earnContractAddress: "0x456",
-            earnedToken: "mooAaveUSDC",
-            earnedTokenAddress: "0x789",
-            oracle: "tokens",
-            oracleId: "USDC",
-          },
-        ],
-      },
+      { match: "api.beefy.finance/vaults", body: [beefyVault({ chain: "avax", earnedToken: "mooAaveUSDC" })] },
     ]);
 
     const { candidates: results } = await fetchBeefySources();
@@ -99,61 +81,9 @@ describe("fetchBeefySources", () => {
   });
 
   it.each([
-    {
-      name: "skips EOL vaults",
-      apy: { "old-usdc": 0.05 },
-      tvl: { "1": { "old-usdc": 1_000_000 } },
-      vault: {
-        id: "old-usdc",
-        name: "Old USDC",
-        token: "USDC",
-        assets: ["USDC"],
-        status: "eol",
-        chain: "ethereum",
-        platformId: "aave",
-        tokenAddress: "0x1",
-        earnContractAddress: "0x2",
-        earnedToken: "moo",
-        earnedTokenAddress: "0x3",
-        oracle: "tokens",
-        oracleId: "USDC",
-      },
-    },
-    {
-      name: "skips multi-asset LP vaults",
-      apy: { "curve-usdc-usdt": 0.06 },
-      tvl: { "1": { "curve-usdc-usdt": 1_000_000 } },
-      vault: {
-        id: "curve-usdc-usdt",
-        name: "Curve USDC-USDT",
-        token: "crvUSDC-USDT",
-        assets: ["USDC", "USDT"],
-        status: "active",
-        chain: "ethereum",
-        platformId: "curve",
-        tokenAddress: "0x1",
-        earnContractAddress: "0x2",
-        earnedToken: "moo",
-        earnedTokenAddress: "0x3",
-        oracle: "lps",
-        oracleId: "curve-usdc-usdt",
-      },
-    },
-    {
-      name: "skips vaults without enough Beefy TVL to pass size gates",
-      apy: { "aave-usdc": 0.037 },
-      tvl: { "1": { "aave-usdc": 99_999 } },
-      vault: {
-        id: "aave-usdc",
-        name: "Aave USDC",
-        token: "USDC",
-        assets: ["USDC"],
-        status: "active",
-        chain: "ethereum",
-        platformId: "aave",
-        tokenAddress: "0x123",
-      },
-    },
+    { name: "skips EOL vaults", apy: { "old-usdc": 0.05 }, tvl: { "1": { "old-usdc": 1_000_000 } }, vault: beefyVault({ id: "old-usdc", name: "Old USDC", status: "eol", tokenAddress: "0x1", earnContractAddress: "0x2", earnedTokenAddress: "0x3" }) },
+    { name: "skips multi-asset LP vaults", apy: { "curve-usdc-usdt": 0.06 }, tvl: { "1": { "curve-usdc-usdt": 1_000_000 } }, vault: beefyVault({ id: "curve-usdc-usdt", name: "Curve USDC-USDT", token: "crvUSDC-USDT", assets: ["USDC", "USDT"], platformId: "curve", tokenAddress: "0x1", earnContractAddress: "0x2", earnedTokenAddress: "0x3", oracle: "lps", oracleId: "curve-usdc-usdt" }) },
+    { name: "skips vaults without enough Beefy TVL to pass size gates", apy: { "aave-usdc": 0.037 }, tvl: { "1": { "aave-usdc": 99_999 } }, vault: { id: "aave-usdc", name: "Aave USDC", token: "USDC", assets: ["USDC"], status: "active", chain: "ethereum", platformId: "aave", tokenAddress: "0x123" } },
   ])("$name", async ({ apy, tvl, vault }) => {
     mockFetch([
       { match: "api.beefy.finance/apy", body: apy },
@@ -165,104 +95,58 @@ describe("fetchBeefySources", () => {
 
   it("marks the family degraded when an upstream document is unreadable", async () => {
     mockFetch([{ match: "api.beefy.finance/apy", status: 500, body: {} }]);
-
     expect(await fetchBeefySources()).toEqual({ candidates: [], degraded: true });
   });
 });
 
 describe("fetchHashnoteUsycSource", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    cleanupYieldSourceTest();
-  });
+  const NOW = 1_780_000_000;
+  afterEach(() => { vi.useRealTimers(); cleanupYieldSourceTest(); });
 
   it("derives APY from USYC price reports", async () => {
-    const nowSec = 1_780_000_000;
-    vi.useFakeTimers();
-    vi.setSystemTime(nowSec * 1000);
-    const sevenDaysAgoSec = nowSec - 7 * 86400;
-    mockFetch([
-      {
-        match: "usyc.hashnote.com/api/price-reports",
-        body: {
-          entity: "usyc_price_report",
-          data: [
-            {
-              roundId: "392",
-              price: "1.120246648414663082",
-              timestamp: String(nowSec),
-              principal: "2453604554.64",
-              interest: "236175.55",
-              balance: "2453840730.19",
-              totalSupply: "2190425756.78094",
-              decimals: 6,
-              fee: "21082.459861",
-              txhash: "0xabc",
-            },
-            {
-              roundId: "385",
-              price: "1.119046648414663082",
-              timestamp: String(sevenDaysAgoSec),
-              principal: "2400000000.00",
-              interest: "200000.00",
-              balance: "2400200000.00",
-              totalSupply: "2190000000.00",
-              decimals: 6,
-              fee: "20000.00",
-              txhash: "0xdef",
-            },
-          ],
-        },
+    vi.useFakeTimers().setSystemTime(NOW * 1000);
+    const sevenDaysAgoSec = NOW - 7 * 86400;
+    mockFetch([{
+      match: "usyc.hashnote.com/api/price-reports",
+      body: {
+        entity: "usyc_price_report",
+        data: [
+          { roundId: "392", price: "1.120246648414663082", timestamp: String(NOW), principal: "2453604554.64", interest: "236175.55", balance: "2453840730.19", totalSupply: "2190425756.78094", decimals: 6, fee: "21082.459861", txhash: "0xabc" },
+          { roundId: "385", price: "1.119046648414663082", timestamp: String(sevenDaysAgoSec), principal: "2400000000.00", interest: "200000.00", balance: "2400200000.00", totalSupply: "2190000000.00", decimals: 6, fee: "20000.00", txhash: "0xdef" },
+        ],
       },
-    ]);
+    }]);
 
     const result = await fetchHashnoteUsycSource();
-    expect(result).toEqual(
-      expect.objectContaining({
-        dataSource: "protocol-api",
-        sourceKey: "protocol-api:hashnote-usyc",
-        yieldSource: "Hashnote USYC",
-      }),
-    );
+    expect(result).toEqual(expect.objectContaining({ dataSource: "protocol-api", sourceKey: "protocol-api:hashnote-usyc", yieldSource: "Hashnote USYC" }));
     expect(result!.currentApy).toBeCloseTo(5.7517, 4);
     expect(result!.comparisonAnchorObservedAt).toBe(sevenDaysAgoSec);
   });
 
   it("retains a finite negative holder return from declining USYC NAV reports", async () => {
-    const nowSec = 1_780_000_000;
-    const anchor = nowSec - 7 * 86400;
-    vi.useFakeTimers();
-    vi.setSystemTime(nowSec * 1000);
-    mockFetch([{
-      match: "usyc.hashnote.com/api/price-reports",
-      body: { data: [
-        { price: "0.99", timestamp: String(nowSec) },
-        { price: "1", timestamp: String(anchor) },
-      ] },
-    }]);
+    const anchor = NOW - 7 * 86400;
+    vi.useFakeTimers().setSystemTime(NOW * 1000);
+    mockFetch([{ match: "usyc.hashnote.com/api/price-reports", body: { data: [{ price: "0.99", timestamp: String(NOW) }, { price: "1", timestamp: String(anchor) }] } }]);
     const result = await fetchHashnoteUsycSource();
     expect(result?.currentApy).toBeCloseTo((Math.pow(0.99, 365.25 / 7) - 1) * 100);
     expect(result?.apyBase).toBe(result?.currentApy);
-    expect(result).toMatchObject({ sourceObservedAt: nowSec, comparisonAnchorObservedAt: anchor });
+    expect(result).toMatchObject({ sourceObservedAt: NOW, comparisonAnchorObservedAt: anchor });
   });
 
   it.each([301, 6 * 86400])("quarantines a newest USYC report %s seconds beyond now", async (futureSec) => {
-    const nowSec = 1_780_000_000;
-    vi.useFakeTimers().setSystemTime(nowSec * 1000);
+    vi.useFakeTimers().setSystemTime(NOW * 1000);
     mockFetch([{ match: "usyc.hashnote.com/api/price-reports", body: { data: [
-      { price: "1.002", timestamp: String(nowSec + futureSec) },
-      { price: "1", timestamp: String(nowSec - 86400) },
+      { price: "1.002", timestamp: String(NOW + futureSec) },
+      { price: "1", timestamp: String(NOW - 86400) },
     ] } }]);
     await expect(fetchHashnoteUsycSource()).resolves.toBeNull();
   });
 
   it("never uses a future anchor and admits the inclusive five-minute latest boundary", async () => {
-    const nowSec = 1_780_000_000;
-    const latest = nowSec + 300;
-    const anchor = latest - 7 * 86400;
-    vi.useFakeTimers().setSystemTime(nowSec * 1000);
+    const latest = NOW + 300, anchor = latest - 7 * 86400;
+    vi.useFakeTimers().setSystemTime(NOW * 1000);
     mockFetch([{ match: "usyc.hashnote.com/api/price-reports", body: { data: [
-      { price: "1.9", timestamp: String(nowSec + 6 * 86400) },
+      { price: "1.9", timestamp: String(NOW + 6 * 86400) },
       { price: "1.002", timestamp: String(latest) },
       { price: "1", timestamp: String(anchor) },
     ] } }]);
@@ -277,22 +161,14 @@ describe("fetchHashnoteUsycSource", () => {
   });
 
   it("returns null when the latest report is stale", async () => {
-    const staleNowSec = 1_780_000_000;
-    vi.useFakeTimers();
-    vi.setSystemTime(staleNowSec * 1000);
-    mockFetch([
-      {
-        match: "usyc.hashnote.com/api/price-reports",
-        body: {
-          entity: "usyc_price_report",
-          data: [
-            { roundId: "100", price: "1.12", timestamp: String(staleNowSec - 4 * 86400) },
-            { roundId: "99", price: "1.11", timestamp: String(staleNowSec - 11 * 86400) },
-          ],
-        },
-      },
-    ]);
-
+    vi.useFakeTimers().setSystemTime(NOW * 1000);
+    mockFetch([{
+      match: "usyc.hashnote.com/api/price-reports",
+      body: { entity: "usyc_price_report", data: [
+        { roundId: "100", price: "1.12", timestamp: String(NOW - 4 * 86400) },
+        { roundId: "99", price: "1.11", timestamp: String(NOW - 11 * 86400) },
+      ] },
+    }]);
     await expect(fetchHashnoteUsycSource()).resolves.toBeNull();
   });
 
@@ -308,45 +184,19 @@ const prices = (id: string) => new Map([[id, {
 
 describe("fetchLiquityV2StabilityPoolSource", () => {
   const TEST_START_SEC = 1_800_000_000;
-
   const TEST_CHAIN_RPCS = new Map<string, ChainRpcConfig>([
     ["flare", makeChainRpcConfig({ chainId: "flare", rpcUrls: ["https://rpc.example/flare"] })],
-    [
-      "base",
-      makeChainRpcConfig({
-        chainId: "base",
-        chainName: "Base",
-        rpcUrls: ["https://rpc.example/base", "https://rpc-fallback.example/base"],
-        explorerUrl: "https://basescan.org",
-      }),
-    ],
-    [
-      "ethereum",
-      makeChainRpcConfig({
-        chainId: "ethereum",
-        chainName: "Ethereum",
-        rpcUrls: ["https://rpc.example/ethereum", "https://rpc-fallback.example/ethereum"],
-        explorerUrl: "https://etherscan.io",
-      }),
-    ],
+    ["base", makeChainRpcConfig({ chainId: "base", chainName: "Base", rpcUrls: ["https://rpc.example/base", "https://rpc-fallback.example/base"], explorerUrl: "https://basescan.org" })],
+    ["ethereum", makeChainRpcConfig({ chainId: "ethereum", chainName: "Ethereum", rpcUrls: ["https://rpc.example/ethereum", "https://rpc-fallback.example/ethereum"], explorerUrl: "https://etherscan.io" })],
   ]);
 
-  const E18 = 10n ** 18n;
-  const E36 = 10n ** 36n;
+  const E18 = 10n ** 18n, E36 = 10n ** 36n;
   const AGG_WEIGHTED_DEBT_SUM_SELECTOR = "0x42635a95";
   const SHUTDOWN_TIME_SELECTOR = "0x58569081";
   const TOTAL_COLLATERALS_SELECTOR = "0x30504b6f";
   const TOTAL_BOLD_DEPOSITS_SELECTOR = "0xf71c6940";
 
-  interface BranchValues {
-    yearlyInterest: bigint;
-    shutdownTime: bigint;
-    deposits: bigint;
-  }
-
-  function uint256Hex(value: bigint): string {
-    return `0x${value.toString(16).padStart(64, "0")}`;
-  }
+  interface BranchValues { yearlyInterest: bigint; shutdownTime: bigint; deposits: bigint; }
 
   function stubBranchRpc(
     config: LiquityV2SpSourceConfig,
@@ -358,52 +208,29 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
         return uint256Hex(options?.registryCount ?? BigInt(config.branches.length));
       }
       for (const [index, branch] of config.branches.entries()) {
-        if (options?.failRead?.branchIndex === index && options.failRead.selector === data) {
-          // An empty eth_call result is not a valid uint256 word; the adapter
-          // must reject the whole batch rather than publish a partial sum.
-          return "0x";
-        }
-        if (to === branch.activePool && data === AGG_WEIGHTED_DEBT_SUM_SELECTOR) {
-          return uint256Hex(values[index]!.yearlyInterest * E36);
-        }
-        if (to === branch.activePool && data === SHUTDOWN_TIME_SELECTOR) {
-          return uint256Hex(values[index]!.shutdownTime);
-        }
-        if (to === branch.stabilityPool && data === TOTAL_BOLD_DEPOSITS_SELECTOR) {
-          return uint256Hex(values[index]!.deposits * E18);
-        }
+        // An empty eth_call result is not a valid uint256 word; the adapter
+        // must reject the whole batch rather than publish a partial sum.
+        if (options?.failRead?.branchIndex === index && options.failRead.selector === data) return "0x";
+        if (to === branch.activePool && data === AGG_WEIGHTED_DEBT_SUM_SELECTOR) return uint256Hex(values[index]!.yearlyInterest * E36);
+        if (to === branch.activePool && data === SHUTDOWN_TIME_SELECTOR) return uint256Hex(values[index]!.shutdownTime);
+        if (to === branch.stabilityPool && data === TOTAL_BOLD_DEPOSITS_SELECTOR) return uint256Hex(values[index]!.deposits * E18);
       }
       throw new Error(`Unexpected eth_call: ${to ?? "missing-to"} ${data ?? "missing-data"}`);
     }
 
     vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body)) as Array<{
-        id?: number;
-        params?: Array<{ to?: string; data?: string } | string>;
-      }>;
-      if (!Array.isArray(body)) {
-        throw new Error("Expected a JSON-RPC batch request from fetchEvmRpcBatch");
-      }
-      const envelopes = body.map((call) => {
+      const body = JSON.parse(String(init?.body)) as Array<{ id?: number; params?: Array<{ to?: string; data?: string } | string> }>;
+      if (!Array.isArray(body)) throw new Error("Expected a JSON-RPC batch request from fetchEvmRpcBatch");
+      return jsonResponse(body.map((call) => {
         const params = typeof call.params?.[0] === "object" ? call.params[0] : null;
-        return {
-          jsonrpc: "2.0",
-          id: call.id,
-          result: resolveCall(params?.to?.toLowerCase(), params?.data),
-        };
-      });
-      return jsonResponse(envelopes);
+        return { jsonrpc: "2.0", id: call.id, result: resolveCall(params?.to?.toLowerCase(), params?.data) };
+      }));
     }));
   }
 
   /** Branch interest/deposit pairs sized so the aggregate APR lands on 7.5%. */
-  function buildBranchValues(config: LiquityV2SpSourceConfig): BranchValues[] {
-    return config.branches.map((_branch, index) => ({
-      yearlyInterest: BigInt(100 * (index + 1)),
-      shutdownTime: 0n,
-      deposits: BigInt(1_000 * (index + 1)),
-    }));
-  }
+  const buildBranchValues = (config: LiquityV2SpSourceConfig): BranchValues[] =>
+    config.branches.map((_branch, index) => ({ yearlyInterest: BigInt(100 * (index + 1)), shutdownTime: 0n, deposits: BigInt(1_000 * (index + 1)) }));
 
   describe.each([
     { name: "Liquity V2", config: LIQUITY_V2_SP_CONFIG },
@@ -414,7 +241,6 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
     it("computes the deposit-weighted interest-only APR across all branches", async () => {
       const values = buildBranchValues(config);
       stubBranchRpc(config, values);
-
       const totalDeposits = values.reduce((total, branch) => total + Number(branch.deposits), 0);
       const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS, prices(config.stablecoinId));
 
@@ -422,71 +248,44 @@ describe("fetchLiquityV2StabilityPoolSource", () => {
       // coin unscorable; keep it pinned so a dropped field fails here instead.
       expect(result?.sourceObservedAt).toBe(TEST_START_SEC);
       expect(Number.isFinite(result?.sourceObservedAt)).toBe(true);
-
-      expect(result).toEqual(
-        expect.objectContaining({
-          currentApy: expect.closeTo(7.5, 10),
-          apyBase: expect.closeTo(7.5, 10),
-          apyReward: null,
-          sourcePool: null,
-          sourceTvlUsd: totalDeposits,
-          dataSource: "onchain",
-          exchangeRate: null,
-          sourceKey: `onchain:${config.stablecoinId}`,
-          yieldSource: config.sourceLabel,
-          yieldType: "lending-opportunity",
-        }),
-      );
+      expect(result).toEqual(expect.objectContaining({
+        currentApy: expect.closeTo(7.5, 10), apyBase: expect.closeTo(7.5, 10), apyReward: null,
+        sourcePool: null, sourceTvlUsd: totalDeposits, dataSource: "onchain", exchangeRate: null,
+        sourceKey: `onchain:${config.stablecoinId}`, yieldSource: config.sourceLabel, yieldType: "lending-opportunity",
+      }));
     });
 
     it("excludes a shutdown branch's interest but retains its deposits", async () => {
       const values = buildBranchValues(config);
       const shutdownIndex = config.branches.length - 1;
-      stubBranchRpc(config, values.map((branch, index) => (
-        index === shutdownIndex ? { ...branch, shutdownTime: 1n } : branch
-      )));
-
+      stubBranchRpc(config, values.map((branch, index) => (index === shutdownIndex ? { ...branch, shutdownTime: 1n } : branch)));
       const totalDeposits = values.reduce((total, branch) => total + Number(branch.deposits), 0);
-      const activeInterest = values
-        .filter((_branch, index) => index !== shutdownIndex)
-        .reduce((total, branch) => total + Number(branch.yearlyInterest), 0);
+      const activeInterest = values.filter((_b, index) => index !== shutdownIndex).reduce((total, b) => total + Number(b.yearlyInterest), 0);
       const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS, prices(config.stablecoinId));
-
       expect(result?.currentApy).toBeCloseTo(75 * activeInterest / totalDeposits, 10);
       expect(result?.sourceTvlUsd).toBe(totalDeposits);
     });
 
     it("fails closed when any branch read in the batch is unreadable", async () => {
-      stubBranchRpc(config, buildBranchValues(config), {
-        failRead: { branchIndex: config.branches.length - 1, selector: SHUTDOWN_TIME_SELECTOR },
-      });
-
+      stubBranchRpc(config, buildBranchValues(config), { failRead: { branchIndex: config.branches.length - 1, selector: SHUTDOWN_TIME_SELECTOR } });
       await expect(fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS)).resolves.toBeNull();
     });
 
     it("fails closed when the CollateralRegistry reports more branches than configured", async () => {
-      stubBranchRpc(config, buildBranchValues(config), {
-        registryCount: BigInt(config.branches.length + 1),
-      });
-
+      stubBranchRpc(config, buildBranchValues(config), { registryCount: BigInt(config.branches.length + 1) });
       await expect(fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS)).resolves.toBeNull();
     });
 
     it("returns null when total Stability Pool deposits are zero", async () => {
       stubBranchRpc(config, buildBranchValues(config).map((branch) => ({ ...branch, deposits: 0n })));
-
       await expect(fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, TEST_CHAIN_RPCS)).resolves.toBeNull();
     });
 
     it("returns null without a chain RPC unless the config pins a reviewed keyless endpoint", async () => {
       stubBranchRpc(config, buildBranchValues(config));
-
       const result = await fetchLiquityV2StabilityPoolSource(TEST_START_SEC, config, undefined, new Map(), prices(config.stablecoinId));
-      if (config.extraRpcUrls?.length) {
-        expect(result?.currentApy).toBeCloseTo(7.5, 10);
-      } else {
-        expect(result).toBeNull();
-      }
+      if (config.extraRpcUrls?.length) expect(result?.currentApy).toBeCloseTo(7.5, 10);
+      else expect(result).toBeNull();
     });
   });
 });
@@ -649,69 +448,40 @@ describe("fetchPendleMarketSources", () => {
     const requests: Request[] = [];
     mockFetch([{
       match: "https://api-v2.pendle.finance/core/v1/markets/all",
-      respond: (request: Request) => {
-        requests.push(request);
-        return { body: { markets: [] } };
-      },
+      respond: (request: Request) => { requests.push(request); return { body: { markets: [] } }; },
     }], { strictUrl: true, requireMatch: true });
-
     expect(await fetchPendleMarketSources(undefined, apiKey)).toEqual({ candidates: [], degraded: false });
     expect(requests).toHaveLength(1);
     expect(requests[0]!.headers.get("Authorization")).toBe(authorization);
   });
 
   const rateLimitCases: Array<{
-    headers: Record<string, string>;
-    pendleApiKey?: string;
-    backoffSec: number;
+    headers: Record<string, string>; pendleApiKey?: string; backoffSec: number;
     source: "retry-after" | "x-ratelimit-weekly-reset" | "x-ratelimit-reset" | "default";
   }> = [
     { headers: { "Retry-After": "3600" }, backoffSec: 3600, source: "retry-after" },
     { headers: { "Retry-After": "Thu, 24 Sep 2026 00:00:00 GMT" }, backoffSec: 86400, source: "retry-after" },
     // Unauthenticated weekly reset is capped to 12h so other Cloudflare egress IPs recover before the 48h stale cliff.
     { headers: { "x-ratelimit-weekly-reset": "1790208000" }, backoffSec: 12 * 3600, source: "x-ratelimit-weekly-reset" },
-    {
-      headers: { "Retry-After": "60", "x-ratelimit-weekly-remaining": "0", "x-ratelimit-weekly-reset": "1790208000" },
-      backoffSec: 12 * 3600, source: "x-ratelimit-weekly-reset",
-    },
+    { headers: { "Retry-After": "60", "x-ratelimit-weekly-remaining": "0", "x-ratelimit-weekly-reset": "1790208000" }, backoffSec: 12 * 3600, source: "x-ratelimit-weekly-reset" },
     // Authenticated weekly reset preserves the full weekly window (up to 7d) because the quota belongs to Pharos's key.
-    {
-      headers: { "Retry-After": "60", "x-ratelimit-weekly-remaining": "0", "x-ratelimit-weekly-reset": "1790553600" },
-      pendleApiKey: "key-123",
-      backoffSec: 5 * 86400, source: "x-ratelimit-weekly-reset",
-    },
-    {
-      headers: { "x-ratelimit-weekly-remaining": "100", "x-ratelimit-weekly-reset": "1790208000", "x-ratelimit-reset": "1790121660" },
-      backoffSec: 60, source: "x-ratelimit-reset",
-    },
+    { headers: { "Retry-After": "60", "x-ratelimit-weekly-remaining": "0", "x-ratelimit-weekly-reset": "1790553600" }, pendleApiKey: "key-123", backoffSec: 5 * 86400, source: "x-ratelimit-weekly-reset" },
+    { headers: { "x-ratelimit-weekly-remaining": "100", "x-ratelimit-weekly-reset": "1790208000", "x-ratelimit-reset": "1790121660" }, backoffSec: 60, source: "x-ratelimit-reset" },
     { headers: { "Retry-After": "invalid" }, backoffSec: 86400, source: "default" },
     { headers: { "Retry-After": "999999999" }, backoffSec: 7 * 86400, source: "retry-after" },
   ];
 
   it.each(rateLimitCases)("handles 429 and preserves the retry window ($source, $backoffSec, key=$pendleApiKey)", async ({ headers, pendleApiKey, backoffSec, source }) => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-09-23T00:00:00Z"));
-    const fetch = mockFetch([{
-      match: "/core/v1/markets/all",
-      respond: () => new Response("quota exhausted", { status: 429, headers }),
-    }], { requireMatch: true });
-    expect(await fetchPendleMarketSources(undefined, pendleApiKey)).toEqual({
-      candidates: [], degraded: true, rateLimited: { backoffSec, source },
-    });
+    const fetch = mockFetch([{ match: "/core/v1/markets/all", respond: () => new Response("quota exhausted", { status: 429, headers }) }], { requireMatch: true });
+    expect(await fetchPendleMarketSources(undefined, pendleApiKey)).toEqual({ candidates: [], degraded: true, rateLimited: { backoffSec, source } });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("extracts stablecoin market yields from Pendle /markets/all", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_790_121_600_000);
     const futureExpiry = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
-    mockFetch([{
-      match: "/core/v1/markets/all",
-      body: {
-        markets: [
-          pendleMarket({ expiry: futureExpiry, categoryIds: ["stables", "rwa"] }),
-        ],
-      },
-    }]);
-
+    mockFetch([{ match: "/core/v1/markets/all", body: { markets: [pendleMarket({ expiry: futureExpiry, categoryIds: ["stables", "rwa"] })] } }]);
     const { candidates: results } = await fetchPendleMarketSources();
     expect(results[0]).toStrictEqual({
       symbol: "USDG", chain: "ethereum", address: "0xdef",
@@ -729,89 +499,49 @@ describe("fetchPendleMarketSources", () => {
     const futureExpiry = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
     mockFetch([{
       match: "/core/v1/markets/all",
-      body: {
-        markets: [
-          pendleMarket({
-            address: "0xabc",
-            expiry: futureExpiry,
-            name: "ETH",
-            protocol: "Lido",
-            details: { impliedApy: 0.1, liquidity: 200_000_000 },
-            categoryIds: ["eth-staking"],
-          }),
-          pendleMarket({
-            address: "0xbsc",
-            chainId: 56,
-            expiry: futureExpiry,
-            underlyingAsset: "56-0xdef",
-          }),
-        ],
-      },
+      body: { markets: [
+        pendleMarket({ address: "0xabc", expiry: futureExpiry, name: "ETH", protocol: "Lido", details: { impliedApy: 0.1, liquidity: 200_000_000 }, categoryIds: ["eth-staking"] }),
+        pendleMarket({ address: "0xbsc", chainId: 56, expiry: futureExpiry, underlyingAsset: "56-0xdef" }),
+      ] },
     }]);
-
-    const { candidates: results } = await fetchPendleMarketSources();
-    expect(results).toEqual([]);
+    expect((await fetchPendleMarketSources()).candidates).toEqual([]);
   });
 
   it("filters expired, inactive, and implausibly high implied APY markets", async () => {
     mockFetch([{
       match: "/core/v1/markets/all",
-      body: {
-        markets: [
-          pendleMarket({ address: "0xexpired", expiry: new Date(Date.now() - 86400 * 1000).toISOString() }),
-          pendleMarket({ address: "0xinactive", isActive: false }),
-          pendleMarket({ address: "0xhigh", details: { impliedApy: 1.5, liquidity: 82_000_000 } }),
-        ],
-      },
+      body: { markets: [
+        pendleMarket({ address: "0xexpired", expiry: new Date(Date.now() - 86400 * 1000).toISOString() }),
+        pendleMarket({ address: "0xinactive", isActive: false }),
+        pendleMarket({ address: "0xhigh", details: { impliedApy: 1.5, liquidity: 82_000_000 } }),
+      ] },
     }]);
-
     await expect(fetchPendleMarketSources()).resolves.toEqual({ candidates: [], degraded: false });
   });
 
   it("keeps same-address markets on distinct configured chains", async () => {
     mockFetch([{
       match: "/core/v1/markets/all",
-      body: {
-        markets: [1, 42161, 8453].map((chainId) =>
-          pendleMarket({
-            address: "0xabc",
-            chainId,
-            name: "USDC",
-            protocol: "Test",
-            details: { impliedApy: 0.05, liquidity: 2_000_000 },
-          }),
-        ),
-      },
+      body: { markets: [1, 42161, 8453].map((chainId) => pendleMarket({ address: "0xabc", chainId, name: "USDC", protocol: "Test", details: { impliedApy: 0.05, liquidity: 2_000_000 } })) },
     }], { requireMatch: true });
-    expect((await fetchPendleMarketSources()).candidates.map((result) => result.yield.sourceKey)).toEqual([
-      "protocol-api:pendle:ethereum:0xabc",
-      "protocol-api:pendle:arbitrum:0xabc",
-      "protocol-api:pendle:base:0xabc",
+    expect((await fetchPendleMarketSources()).candidates.map((r) => r.yield.sourceKey)).toEqual([
+      "protocol-api:pendle:ethereum:0xabc", "protocol-api:pendle:arbitrum:0xabc", "protocol-api:pendle:base:0xabc",
     ]);
   });
 
   it("reports a degraded fetch when /markets/all returns HTTP 500 or malformed JSON", async () => {
     mockFetch([{ match: "/core/v1/markets/all", body: { error: "upstream unavailable" }, status: 500 }]);
     await expect(fetchPendleMarketSources()).resolves.toEqual({ candidates: [], degraded: true });
-
     mockFetch([{ match: "/core/v1/markets/all", respond: () => new Response("{") }]);
     await expect(fetchPendleMarketSources()).resolves.toEqual({ candidates: [], degraded: true });
-
     mockFetch([{ match: "/core/v1/markets/all", body: { results: [] } }]);
     await expect(fetchPendleMarketSources()).resolves.toEqual({ candidates: [], degraded: true });
   });
 });
 
 describe("fetchReProtocolReusdSource", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-07-16T08:00:00Z"));
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    cleanupYieldSourceTest();
-  });
+  beforeEach(() => { vi.useFakeTimers().setSystemTime(new Date("2026-07-16T08:00:00Z")); });
+  afterEach(() => { vi.useRealTimers(); cleanupYieldSourceTest(); });
 
   const price = (reUSD?: unknown[]) => mockFetch([{
     match: "api.re.xyz/price",
@@ -826,15 +556,10 @@ describe("fetchReProtocolReusdSource", () => {
     ]);
     const apy = expect.closeTo(((1.122354 / 1.120705) ** (365.25 / 7) - 1) * 100, 8);
     await expect(fetchReProtocolReusdSource()).resolves.toEqual({
-      currentApy: apy,
-      apyBase: apy,
-      apyReward: null,
-      sourcePool: "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72",
-      sourceTvlUsd: null,
-      dataSource: "protocol-api",
-      exchangeRate: 1.122354,
-      sourceKey: "protocol-api:re-protocol-reusd",
-      yieldSource: "Re Protocol Basis-Plus (reUSD)",
+      currentApy: apy, apyBase: apy, apyReward: null,
+      sourcePool: "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72", sourceTvlUsd: null,
+      dataSource: "protocol-api", exchangeRate: 1.122354,
+      sourceKey: "protocol-api:re-protocol-reusd", yieldSource: "Re Protocol Basis-Plus (reUSD)",
       yieldType: "nav-appreciation",
       sourceObservedAt: Date.parse("2026-07-15T00:00:00Z") / 1000,
       comparisonAnchorObservedAt: Date.parse("2026-07-08T00:00:00Z") / 1000,
@@ -857,84 +582,48 @@ describe("fetchReProtocolReusdSource", () => {
 
 describe("fetchCurveScrvusdCurrentRateSource", () => {
   const TEST_CHAIN_RPCS = new Map<string, ChainRpcConfig>([
-    [
-      "ethereum",
-      makeChainRpcConfig({
-        chainId: "ethereum",
-        chainName: "Ethereum",
-        rpcUrls: ["https://rpc.example/eth"],
-        explorerUrl: "https://etherscan.io",
-      }),
-    ],
+    ["ethereum", makeChainRpcConfig({ chainId: "ethereum", chainName: "Ethereum", rpcUrls: ["https://rpc.example/eth"], explorerUrl: "https://etherscan.io" })],
   ]);
-
-  function uint256Hex(value: bigint): string {
-    return `0x${value.toString(16).padStart(64, "0")}`;
-  }
 
   function stubScrvusdRpc(values: Record<string, bigint>) {
     mockFetch([{
       match: "rpc.example/eth",
       respond: async (request) => {
-        const body = await request.clone().json() as {
-          id: number;
-          params?: Array<{ data?: string } | string>;
-        };
+        const body = await request.clone().json() as { id: number; params?: Array<{ data?: string } | string> };
         const callData = typeof body.params?.[0] === "object" ? body.params[0]?.data : null;
         const result = callData ? values[callData] : null;
-        if (result == null) {
-          return jsonResponse({ jsonrpc: "2.0", id: body.id, result: "0x" });
-        }
-
-        return jsonResponse({ jsonrpc: "2.0", id: body.id, result: uint256Hex(result) });
+        return jsonResponse({ jsonrpc: "2.0", id: body.id, result: result == null ? "0x" : uint256Hex(result) });
       },
     }], { requireMatch: true });
   }
 
   afterEach(cleanupYieldSourceTest);
 
+  const BASE_WORDS = {
+    // totalAssets(), totalSupply(), profitUnlockingRate()
+    "0x01e1d114": 30158843267975775812534801n,
+    "0x18160ddd": 27472111994438379962910025n,
+    "0x5141eebb": 36466621655966695427862704847n,
+  };
+
   it("computes current APY from the Yearn V3 profit-unlock rate", async () => {
-    stubScrvusdRpc({
-      // totalAssets()
-      "0x01e1d114": 30158843267975775812534801n,
-      // totalSupply()
-      "0x18160ddd": 27472111994438379962910025n,
-      // profitUnlockingRate()
-      "0x5141eebb": 36466621655966695427862704847n,
-      // fullProfitUnlockDate()
-      "0x2d632692": 1776150466n,
-    });
-
+    // fullProfitUnlockDate()
+    stubScrvusdRpc({ ...BASE_WORDS, "0x2d632692": 1776150466n });
     const result = await fetchCurveScrvusdCurrentRateSource(1775891171, undefined, TEST_CHAIN_RPCS, prices("crvusd-curve"));
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        apyReward: null,
-        sourcePool: "5fd328af-4203-471b-bd16-1705c726d926",
-        dataSource: "onchain",
-        exchangeRate: null,
-        sourceKey: "onchain:scrvusd-curve:scrvusd-current-rate",
-        sourceObservedAt: 1775891171,
-        comparisonAnchorObservedAt: null,
-        yieldSource: "Curve Savings (scrvUSD)",
-        yieldType: "governance-set",
-      }),
-    );
+    expect(result).toEqual(expect.objectContaining({
+      apyReward: null, sourcePool: "5fd328af-4203-471b-bd16-1705c726d926", dataSource: "onchain",
+      exchangeRate: null, sourceKey: "onchain:scrvusd-curve:scrvusd-current-rate",
+      sourceObservedAt: 1775891171, comparisonAnchorObservedAt: null,
+      yieldSource: "Curve Savings (scrvUSD)", yieldType: "governance-set",
+    }));
     expect(result?.currentApy).toBeCloseTo(4.2747, 4);
     expect(result?.apyBase).toBeCloseTo(4.2747, 4);
     expect(result?.sourceTvlUsd).toBeCloseTo(30_158_843.2679, 3);
   });
 
   it("returns a zero current rate when the profit-unlock window has ended", async () => {
-    stubScrvusdRpc({
-      "0x01e1d114": 30158843267975775812534801n,
-      "0x18160ddd": 27472111994438379962910025n,
-      "0x5141eebb": 36466621655966695427862704847n,
-      "0x2d632692": 1775891170n,
-    });
-
+    stubScrvusdRpc({ ...BASE_WORDS, "0x2d632692": 1775891170n });
     const result = await fetchCurveScrvusdCurrentRateSource(1775891171, undefined, TEST_CHAIN_RPCS);
-
     expect(result?.currentApy).toBe(0);
     expect(result?.apyBase).toBe(0);
   });
@@ -944,20 +633,7 @@ describe("fetchYearnKongSources", () => {
   afterEach(cleanupYieldSourceTest);
 
   it("skips retired vaults", async () => {
-    mockFetch([
-      {
-        match: "kong.yearn.fi",
-        matchBody: '"chainId":1}',
-        body: {
-          data: {
-            vaults: [
-              kongVault({ address: "0x123", name: "Old USDC", tvl: { close: 1_000_000 }, apy: { net: 0.02, monthlyNet: 0.02 }, meta: { category: "Stablecoin", isRetired: true } }),
-            ],
-          },
-        },
-      },
-      { match: "kong.yearn.fi", body: { data: { vaults: [] } } },
-    ]);
+    mockKongChain1([kongVault({ address: "0x123", name: "Old USDC", tvl: { close: 1_000_000 }, apy: { net: 0.02, monthlyNet: 0.02 }, meta: { category: "Stablecoin", isRetired: true } })]);
     expect(await fetchYearnKongSources()).toEqual({ candidates: [], degraded: false });
   });
 
@@ -968,20 +644,7 @@ describe("fetchYearnKongSources", () => {
     { label: "future", blockTime: "1790121601", observedAt: null },
   ])("labels non-Yearn vaults as Kong and uses a $label APY clock", async ({ blockTime, observedAt }) => {
     vi.spyOn(Date, "now").mockReturnValue(1_790_121_600_000);
-    const fetchSpy = mockFetch([
-      {
-        match: "kong.yearn.fi",
-        matchBody: '"chainId":1}',
-        body: {
-          data: {
-            vaults: [
-              kongVault({ name: "Steakhouse USDC", yearn: false, apy: { net: 0.03, blockTime } }),
-            ],
-          },
-        },
-      },
-      { match: "kong.yearn.fi", body: { data: { vaults: [] } } },
-    ]);
+    const fetchSpy = mockKongChain1([kongVault({ name: "Steakhouse USDC", yearn: false, apy: { net: 0.03, blockTime } })]);
     const { candidates: results } = await fetchYearnKongSources();
     expect(fetchSpy.mock.calls[0]?.[1]?.body).toContain("apy { net blockTime }");
     expect(results[0]).toStrictEqual({
@@ -997,79 +660,41 @@ describe("fetchYearnKongSources", () => {
   });
 
   it("uses current net APY instead of monthly net APY", async () => {
-    mockFetch([
-      {
-        match: "kong.yearn.fi",
-        matchBody: '"chainId":1}',
-        body: {
-          data: {
-            vaults: [
-              kongVault({ apy: { net: 0.025, monthlyNet: 0.1 } }),
-            ],
-          },
-        },
-      },
-      { match: "kong.yearn.fi", body: { data: { vaults: [] } } },
-    ]);
-
+    mockKongChain1([kongVault({ apy: { net: 0.025, monthlyNet: 0.1 } })]);
     const { candidates: results } = await fetchYearnKongSources();
     expect(results[0].yield.currentApy).toBeCloseTo(2.5);
     expect(results[0].yield.apyBase).toBeCloseTo(2.5);
   });
 
   it("maps Staked yBOLD to sBOLD as a native K3 source", async () => {
-    mockFetch([
-      {
-        match: "kong.yearn.fi",
-        matchBody: '"chainId":1}',
-        body: {
-          data: {
-            vaults: [
-              kongVault({ address: "0x23346B04a7f55b8760E5860AA5A77383D63491cD", name: "Staked yBOLD", asset: { symbol: "yBOLD", address: "0x9F4330700a36B29952869fac9b33f45EEdd8A3d8", }, tvl: { close: 4_434_056 }, apy: { net: 0.0316603818860981, monthlyNet: 0.0316603818860981 } }),
-            ],
-          },
-        },
-      },
-      { match: "kong.yearn.fi", body: { data: { vaults: [] } } },
-    ]);
-
+    mockKongChain1([kongVault({
+      address: "0x23346B04a7f55b8760E5860AA5A77383D63491cD", name: "Staked yBOLD",
+      asset: { symbol: "yBOLD", address: "0x9F4330700a36B29952869fac9b33f45EEdd8A3d8" },
+      tvl: { close: 4_434_056 }, apy: { net: 0.0316603818860981, monthlyNet: 0.0316603818860981 },
+    })]);
     const { candidates: results } = await fetchYearnKongSources();
     expect(results).toHaveLength(1);
-    expect(results[0]).toEqual(
-      expect.objectContaining({
-        stablecoinId: "sbold-k3-capital",
-        symbol: "yBOLD",
-        chain: "ethereum",
-        address: "0x9F4330700a36B29952869fac9b33f45EEdd8A3d8",
-        yield: expect.objectContaining({
-          currentApy: expect.closeTo(3.17, 1),
-          sourceKey: "protocol-api:k3:ethereum:0x23346b04a7f55b8760e5860aa5a77383d63491cd",
-          yieldSource: "K3: sBOLD",
-          yieldType: "lending-vault",
-        }),
+    expect(results[0]).toEqual(expect.objectContaining({
+      stablecoinId: "sbold-k3-capital", symbol: "yBOLD", chain: "ethereum", address: "0x9F4330700a36B29952869fac9b33f45EEdd8A3d8",
+      yield: expect.objectContaining({
+        currentApy: expect.closeTo(3.17, 1),
+        sourceKey: "protocol-api:k3:ethereum:0x23346b04a7f55b8760e5860aa5a77383d63491cd",
+        yieldSource: "K3: sBOLD", yieldType: "lending-vault",
       }),
-    );
+    }));
   });
 
   it("keeps same-address vaults on distinct chains and deduplicates within a chain", async () => {
-    vi.spyOn(Date, "now")
-      .mockReturnValueOnce(1_790_121_600_000)
-      .mockReturnValueOnce(1_790_121_601_000)
-      .mockReturnValue(1_790_121_602_000);
+    vi.spyOn(Date, "now").mockReturnValueOnce(1_790_121_600_000).mockReturnValueOnce(1_790_121_601_000).mockReturnValue(1_790_121_602_000);
     const vault = kongVault({ address: "0xAbC", apy: { net: 0.03, blockTime: "1790121000" } });
     mockFetch([
-      ...[1, 8453].map((chainId) => ({
-        match: "kong.yearn.fi", matchBody: `"chainId":${chainId}}`,
-        body: { data: { vaults: [vault, { ...vault, address: "0xabc" }] } },
-      })),
+      ...[1, 8453].map((chainId) => ({ match: "kong.yearn.fi", matchBody: `"chainId":${chainId}}`, body: { data: { vaults: [vault, { ...vault, address: "0xabc" }] } } })),
       { match: "kong.yearn.fi", body: { data: { vaults: [] } } },
     ]);
     const { candidates } = await fetchYearnKongSources();
-    expect(candidates.map((result) => result.yield.sourceKey)).toEqual([
-      "protocol-api:yearn:ethereum:0xabc", "protocol-api:yearn:base:0xabc",
-    ]);
-    expect(candidates.map((result) => result.yield.sourceObservedAt)).toEqual([1_790_121_000, 1_790_121_000]);
-    expect(candidates.map((result) => result.yield.sourceFetchedAt)).toEqual([1_790_121_601, 1_790_121_602]);
+    expect(candidates.map((r) => r.yield.sourceKey)).toEqual(["protocol-api:yearn:ethereum:0xabc", "protocol-api:yearn:base:0xabc"]);
+    expect(candidates.map((r) => r.yield.sourceObservedAt)).toEqual([1_790_121_000, 1_790_121_000]);
+    expect(candidates.map((r) => r.yield.sourceFetchedAt)).toEqual([1_790_121_601, 1_790_121_602]);
   });
 
   it.each([
@@ -1077,10 +702,7 @@ describe("fetchYearnKongSources", () => {
     { label: "a pathless error", errors: [{ message: "partial" }], degraded: true },
     { label: "an unrelated field error", errors: [{ message: "x", path: ["prices"] }], degraded: false },
   ])("keeps partial vaults and marks completeness from $label", async ({ errors, degraded }) => {
-    mockFetch([
-      { match: "kong.yearn.fi", matchBody: '"chainId":1}', body: { data: { vaults: [kongVault()] }, errors } },
-      { match: "kong.yearn.fi", body: { data: { vaults: [] } } },
-    ]);
+    mockKongChain1([kongVault()], errors);
     const result = await fetchYearnKongSources();
     expect(result.degraded).toBe(degraded);
     expect(result.candidates).toHaveLength(1);
@@ -1088,7 +710,6 @@ describe("fetchYearnKongSources", () => {
 
   it("reports a degraded fetch when a chain query fails", async () => {
     mockFetch([{ match: "kong.yearn.fi", body: { error: "upstream unavailable" }, status: 500 }]);
-
     await expect(fetchYearnKongSources()).resolves.toEqual({ candidates: [], degraded: true });
   });
 
@@ -1102,9 +723,7 @@ describe("fetchYearnKongSources", () => {
     ]);
     const result = await fetchYearnKongSources();
     expect(result.degraded).toBe(true);
-    expect(result.candidates.map((row) => row.yield.sourceKey)).toEqual([
-      "protocol-api:yearn:ethereum:0xabc", "protocol-api:yearn:base:0xabc",
-    ]);
+    expect(result.candidates.map((row) => row.yield.sourceKey)).toEqual(["protocol-api:yearn:ethereum:0xabc", "protocol-api:yearn:base:0xabc"]);
     expect(fetch).toHaveBeenCalledTimes(5);
   });
 });
@@ -1113,27 +732,19 @@ describe("fetchYearnYboldSource", () => {
   const YBOLD_VAULT = "0x9F4330700a36B29952869fac9b33f45EEdd8A3d8";
   const NOW_SEC = 1_797_988_561;
   // Recorded from kong.yearn.fi on 2026-12-23, trimmed to the queried fields.
-  const ybold = {
-    address: YBOLD_VAULT,
-    asset: { address: "0x6440f144b7e50D6a8439336510312d2F54beB01D" },
-    meta: { isRetired: false },
-  };
+  const ybold = { address: YBOLD_VAULT, asset: { address: "0x6440f144b7e50D6a8439336510312d2F54beB01D" }, meta: { isRetired: false } };
   const staked = {
-    address: "0x23346B04a7f55b8760E5860AA5A77383D63491cD",
-    asset: { address: YBOLD_VAULT },
+    address: "0x23346B04a7f55b8760E5860AA5A77383D63491cD", asset: { address: YBOLD_VAULT },
     tvl: { close: 9_594_808.057747766 },
     apy: { net: 0.38181960960335415, weeklyNet: 0.13905424243652442, monthlyNet: 0.38181960960335415, blockTime: "1797987599" },
     meta: { isRetired: false },
   };
 
-  beforeEach(() => {
-    vi.spyOn(Date, "now").mockReturnValue(NOW_SEC * 1000);
-  });
+  beforeEach(() => { vi.spyOn(Date, "now").mockReturnValue(NOW_SEC * 1000); });
   afterEach(cleanupYieldSourceTest);
 
   it("publishes the staked vault's 7-day and 30-day returns as the figures they are", async () => {
     mockFetch([{ match: "kong.yearn.fi/api/gql", body: { data: { ybold, staked } } }]);
-
     const source = await fetchYearnYboldSource();
     // No history yet.
     expect(computeYieldCandidateStatistics(source, [], false, NOW_SEC, NOW_SEC - 7 * 86_400, "fresh")).toMatchObject({
@@ -1142,16 +753,11 @@ describe("fetchYearnYboldSource", () => {
       apy30dSampleMean: expect.closeTo(13.905424243652442, 10),
     });
     expect(source).toMatchObject({
-      currentApy: expect.closeTo(13.905424243652442, 10),
-      apyBase: expect.closeTo(13.905424243652442, 10),
-      apyReward: null,
-      sourcePool: YBOLD_VAULT.toLowerCase(),
-      sourceTvlUsd: 9_594_808.057747766,
-      dataSource: "protocol-api",
-      sourceKey: "protocol-api:yearn:ybold",
+      currentApy: expect.closeTo(13.905424243652442, 10), apyBase: expect.closeTo(13.905424243652442, 10),
+      apyReward: null, sourcePool: YBOLD_VAULT.toLowerCase(), sourceTvlUsd: 9_594_808.057747766,
+      dataSource: "protocol-api", sourceKey: "protocol-api:yearn:ybold",
       yieldSource: "Yearn staked yBOLD (ysyBOLD); unstaked yBOLD earns 0%",
-      sourceObservedAt: 1_797_987_599,
-      sourceFetchedAt: NOW_SEC,
+      sourceObservedAt: 1_797_987_599, sourceFetchedAt: NOW_SEC,
     });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -1177,73 +783,39 @@ describe("fetchZephyrZysSource", () => {
   afterEach(cleanupYieldSourceTest);
 
   it("parses Zephyr historical returns into a ZYS protocol-api source row", async () => {
-    mockFetch([
-      {
-        match: "zephyrprotocol.com/api/v1/historicalreturns",
-        headers: { "x-last-success-at": "1778592715928" },
-        body: {
-          lastBlock: { return: 0.00003408784470093992, zsd_accrued: 0.1069333381892648, effectiveApy: 9.2377 },
-          oneDay: { return: 0.02472608440340735, zsd_accrued: 78.0483693688002, effectiveApy: 9.3084 },
-          oneWeek: { return: 0.1766115414394089, zsd_accrued: 556.5930792781874, effectiveApy: 9.4994 },
-        },
+    mockFetch([{
+      match: "zephyrprotocol.com/api/v1/historicalreturns",
+      headers: { "x-last-success-at": "1778592715928" },
+      body: {
+        lastBlock: { return: 0.00003408784470093992, zsd_accrued: 0.1069333381892648, effectiveApy: 9.2377 },
+        oneDay: { return: 0.02472608440340735, zsd_accrued: 78.0483693688002, effectiveApy: 9.3084 },
+        oneWeek: { return: 0.1766115414394089, zsd_accrued: 556.5930792781874, effectiveApy: 9.4994 },
       },
-    ]);
+    }]);
 
-    const result = await fetchZephyrZysSource();
-
-    expect(result).toEqual(
-      expect.objectContaining({
-        currentApy: 9.3084,
-        apyBase: 9.3084,
-        apyReward: null,
-        sourcePool: null,
-        sourceTvlUsd: null,
-        dataSource: "protocol-api",
-        exchangeRate: null,
-        sourceKey: "protocol-api:zys-zephyr-protocol",
-        yieldSource: "Zephyr Scanner ZYS returns",
-        yieldType: "nav-appreciation",
-        // B17 — the upstream success time is floored to a stable hourly bucket so
-        // repeated reads cannot write a new phantom row per call.
-        sourceObservedAt: 1_778_590_800,
-        comparisonAnchorObservedAt: null,
-      }),
-    );
+    expect(await fetchZephyrZysSource()).toEqual(expect.objectContaining({
+      currentApy: 9.3084, apyBase: 9.3084, apyReward: null, sourcePool: null, sourceTvlUsd: null,
+      dataSource: "protocol-api", exchangeRate: null, sourceKey: "protocol-api:zys-zephyr-protocol",
+      yieldSource: "Zephyr Scanner ZYS returns", yieldType: "nav-appreciation",
+      // B17 — the upstream success time is floored to a stable hourly bucket so
+      // repeated reads cannot write a new phantom row per call.
+      sourceObservedAt: 1_778_590_800, comparisonAnchorObservedAt: null,
+    }));
   });
 
   it("rejects an observation clock beyond the future-skew allowance", async () => {
-    mockFetch([
-      {
-        match: "zephyrprotocol.com/api/v1/historicalreturns",
-        headers: { "x-last-success-at": String((Math.floor(Date.now() / 1000) + 2 * 3600) * 1000) },
-        body: { oneDay: { effectiveApy: 9.3084 } },
-      },
-    ]);
-
+    mockFetch([{
+      match: "zephyrprotocol.com/api/v1/historicalreturns",
+      headers: { "x-last-success-at": String((Math.floor(Date.now() / 1000) + 2 * 3600) * 1000) },
+      body: { oneDay: { effectiveApy: 9.3084 } },
+    }]);
     await expect(fetchZephyrZysSource()).resolves.toBeNull();
   });
 
   it.each([
-    {
-      name: "refuses to date a payload the upstream marks x-stale",
-      route: {
-        headers: { "x-last-success-at": "1778592715928", "x-stale": "1" },
-        body: { oneDay: { effectiveApy: 9.3084 } },
-      },
-    },
-    {
-      name: "returns null when the one-day effective APY is missing",
-      route: {
-        body: {
-          lastBlock: { return: 0.00003408784470093992, zsd_accrued: 0.1069333381892648, effectiveApy: 9.2377 },
-          oneDay: { return: 0.02472608440340735, zsd_accrued: 78.0483693688002 },
-        },
-      },
-    },
-    {
-      name: "returns null on HTTP error",
-      route: { status: 500, body: "" },
-    },
+    { name: "refuses to date a payload the upstream marks x-stale", route: { headers: { "x-last-success-at": "1778592715928", "x-stale": "1" }, body: { oneDay: { effectiveApy: 9.3084 } } } },
+    { name: "returns null when the one-day effective APY is missing", route: { body: { lastBlock: { return: 0.00003408784470093992, zsd_accrued: 0.1069333381892648, effectiveApy: 9.2377 }, oneDay: { return: 0.02472608440340735, zsd_accrued: 78.0483693688002 } } } },
+    { name: "returns null on HTTP error", route: { status: 500, body: "" } },
   ])("$name", async ({ route }) => {
     mockFetch([{ match: "zephyrprotocol.com/api/v1/historicalreturns", ...route }]);
     await expect(fetchZephyrZysSource()).resolves.toBeNull();

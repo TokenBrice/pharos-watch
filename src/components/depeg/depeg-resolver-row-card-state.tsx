@@ -1,5 +1,6 @@
 "use client";
 
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { cn } from "@/lib/utils";
 import {
   formatDdrDirection,
@@ -137,27 +138,25 @@ export function StateOnlyCard({
         ) : null}
 
         {state === "invalidated" ? (
-          <details className="group rounded-lg border border-border/60 bg-background/40 px-3 py-2.5">
-            <summary className="pharos-focus-ring cursor-pointer list-none text-xs font-medium text-foreground">
-              Erratum and original outcome
-              <span aria-hidden="true" className="ml-1 inline-block transition-transform group-open:rotate-90">
-                ›
+          <DisclosurePanel
+            variant="inset"
+            className="bg-background/40"
+            summary="Erratum and original outcome"
+            summaryClassName="px-3 py-2.5 text-xs font-medium text-foreground sm:min-h-9"
+            contentClassName="mt-0 space-y-1.5 border-t-0 px-3 pb-2.5 pt-0 text-xs text-muted-foreground"
+          >
+            <p>
+              Original lock outcome:{" "}
+              <span className="text-foreground">{originalOutcome}</span>
+            </p>
+            <p>
+              Latest erratum:{" "}
+              <span className="text-foreground">
+                {latestErratum ? latestErratum.operatorNote : "details unavailable"}
               </span>
-            </summary>
-            <div className="mt-2 space-y-1.5 text-xs text-muted-foreground">
-              <p>
-                Original lock outcome:{" "}
-                <span className="text-foreground">{originalOutcome}</span>
-              </p>
-              <p>
-                Latest erratum:{" "}
-                <span className="text-foreground">
-                  {latestErratum ? latestErratum.operatorNote : "details unavailable"}
-                </span>
-                {latestErratum ? ` · Recorded ${formatUtcTimestamp(latestErratum.createdAt)}` : ""}
-              </p>
-            </div>
-          </details>
+              {latestErratum ? ` · Recorded ${formatUtcTimestamp(latestErratum.createdAt)}` : ""}
+            </p>
+          </DisclosurePanel>
         ) : null}
       </div>
     </div>

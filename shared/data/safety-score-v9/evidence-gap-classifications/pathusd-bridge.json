@@ -239,6 +239,35 @@
         "surface:6ef83cb1ab41496be4b651c6"
       ],
       "rationale": "Tempo identifies mainnet pathUSD as Bridge-issued and redeemable to USDC through Bridge. Bridge terms publish conditional processing and risk-based customer limits without numerical values. No executable redemption amount, funded payout facility or committed completion bound is published in these reviewed surfaces; backing and DEX quote-token roles are not capacity."
+    },
+    {
+      "_order": 2386,
+      "id": "sw3-3a1-20261225-pathusd-bridge-exit-settlement",
+      "assetId": "pathusd-bridge",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:pathusd-bridge:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Bridge Building Inc.'s Stablecoin Terms §03 publish a processing tier — processing a sale/redemption Order 'within two (2) Business Days following our determination that your Order complies with the applicable User Terms' — but set no unconditional request-to-bank-credit deadline. The clock begins only after Bridge's uncapped compliance determination, is subject to factors outside reasonable control, and §5.1.1 disclaims settlement time on Supported Blockchains.",
+      "sourcesRefs": [
+        "source:4a33de19e1631aaf382b3a9f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:29881a0b524bb7ff134fad1d",
+        "surface:7fad00ee6e4a33959e1b77cc",
+        "surface:27193b47bb4e08c5d2951ebd",
+        "surface:99ee83cafbb3b55801552142",
+        "surface:6d37160ac4db0d3d013146d7"
+      ]
     }
   ],
   "sourceObservations": [
@@ -445,6 +474,18 @@
         "excerpt": "pathUSD can be minted by depositing USDC.e and redeemed back to USDC through Bridge.",
         "assertion": "Identifies the production pathUSD issuer redemption route and USDC output; no executable amount or payout facility is stated."
       }
+    },
+    {
+      "_order": 3452,
+      "id": "source:4a33de19e1631aaf382b3a9f",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Section 03 (Bridge Stablecoin Redemption Rights) & Section 5.1.1 (Supported Blockchains)",
+        "excerpt": "Notwithstanding Section 6.1 of the applicable User Terms, when you place an Order to sell or redeem Bridge Stablecoins with us, we will process your sale/redemption Order within two (2) Business Days following our determination that your Order complies with the applicable User Terms, unless prevented or delayed due to factors outside our reasonable control. ... 5.1.1. ... We are not responsible for the operation of Supported Blockchains, and we do not guarantee the functionality, security, settlement time, or availability of Supported Blockchains.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for pathusd-bridge."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -482,6 +523,11 @@
       "_order": 2111,
       "id": "surface:33abc92953d6909fce41f34b",
       "value": "https://reserves.bridge.xyz/path_usd"
+    },
+    {
+      "_order": 4020,
+      "id": "surface:99ee83cafbb3b55801552142",
+      "value": "https://docs.tempo.xyz/protocol/exchange/pathUSD"
     }
   ]
 }

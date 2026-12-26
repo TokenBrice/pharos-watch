@@ -28,40 +28,74 @@ import { getPriceCache } from "../../../lib/price-cache";
 import { makePeggedAsset } from "./_fixtures";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { StablecoinDetailResponseSchema, StablecoinListResponseSchema } from "@shared/types/supply";
-import type { PeggedAsset } from "../enrich-prices";
+import { pendingPriceChecks, type PeggedAsset } from "../../../lib/pegged-asset";
 
 const fixtures = createLatestSchemaFixtureTracker();
+const syncStartSec = 1_777_000_000;
+const companionKey = getResponseReadyCacheKey("stablecoins");
 afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); });
 
+function openAt(at: number) {
+  vi.spyOn(Date, "now").mockReturnValue(at * 1000);
+  return fixtures.open();
+}
+
+function* mockPublicationClock(start: number, lastInterval: number) {
+  const clock = vi.spyOn(Date, "now");
+  for (let interval = 0; interval <= lastInterval; interval++) {
+    const at = start + interval * 900;
+    clock.mockReturnValue(at * 1000);
+    yield { at, interval };
+  }
+}
+
+async function expectReferenceOutages(
+  db: D1Database,
+  nowSec: number,
+  expected: Record<string, { active: boolean; label?: string }>,
+) {
+  const conditions = await buildPricingOperatorConditions(db, { nowSec, caches: {} });
+  for (const [currency, outage] of Object.entries(expected)) {
+    expect(conditions.find((row) => row.id === `reference-admission-outage:${currency}`))
+      .toMatchObject({ ...outage, unknown: false });
+  }
+}
+
+async function companionBody(db: D1Database): Promise<string> {
+  return JSON.parse((await getCache(db, companionKey))!.value).body;
+}
+
 async function readCompanion(db: D1Database) {
-  return JSON.parse((await getCache(db, getResponseReadyCacheKey("stablecoins")))!.value) as { body: string };
+  return JSON.parse(await companionBody(db));
 }
 
 async function readCompanionList(db: D1Database) {
-  return StablecoinListResponseSchema.parse(JSON.parse((await readCompanion(db)).body));
+  return StablecoinListResponseSchema.parse(await readCompanion(db));
 }
 
-function legacyFxAsset(at: number, price: number, id = "eurc-circle", pegType = "peggedEUR") {
+function marketAsset(at: number, price: number, id = "eurc-circle", pegType = "peggedEUR", overrides: Partial<PeggedAsset> = {}) {
   return makePeggedAsset({ id, pegType, pegMechanism: "fiat-backed", price, priceSource: "coingecko",
-    priceObservedAt: at, priceObservedAtMode: "upstream", circulating: { [pegType]: 1e8 }, chainCirculating: {}, chains: [] });
+    priceObservedAt: at, priceObservedAtMode: "upstream", circulating: { [pegType]: 1e8 }, chainCirculating: {}, chains: [], ...overrides });
 }
 
-function publish(input: ValidateAndCacheInput, blocked = () => ({ metadata: "blocked" })) {
-  return validateAndWriteStablecoinsCache(input, blocked);
+const degradedResult = () => ({ status: "degraded" as const, itemCount: 0, metadata: "blocked" });
+
+type Publication = Pick<ValidateAndCacheInput, "db" | "assets"> & Partial<ValidateAndCacheInput>;
+
+function publish(input: Publication, blocked = () => ({ metadata: "blocked" })) {
+  return validateAndWriteStablecoinsCache({ syncStartSec, validationContext: "main", ...input }, blocked);
+}
+
+async function expectPublished(input: Publication) {
+  expect(await publish(input)).toMatchObject({ written: true });
 }
 
 describe("validateAndWriteStablecoinsCache", () => {
-  const syncStartSec = 1_777_000_000;
+  const start = Date.parse("2026-11-17T12:00:00Z") / 1000;
   it("publishes an independent mark alongside an explicitly unavailable native quantity", async () => {
-    const { db } = fixtures.open();
-    vi.spyOn(Date, "now").mockReturnValue(syncStartSec * 1000);
-    const asset = makePeggedAsset({
-      id: "usdt-tether", pegMechanism: "fiat-backed", price: 1, priceSource: "coingecko",
-      priceObservedAt: syncStartSec, priceObservedAtMode: "upstream",
-      circulating: { peggedUSD: 100_000_000 }, circulatingNative: null,
-      chainCirculating: {}, chains: [],
-    });
-    expect(await publish({ db, syncStartSec, validationContext: "main", assets: [asset] })).toMatchObject({ written: true });
+    const { db } = openAt(syncStartSec);
+    const asset = marketAsset(syncStartSec, 1, "usdt-tether", "peggedUSD", { circulatingNative: null });
+    await expectPublished({ db, assets: [asset] });
     const response = await overlayCanonicalDetail(db, asset.id, Response.json({ price: 10, priceSource: "defillama" }));
     expect(projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(await response.json()), asset.id)).toMatchObject({
       price: 1, circulating: { peggedUSD: 100_000_000 }, nativeSupply: { current: null },
@@ -78,35 +112,25 @@ describe("validateAndWriteStablecoinsCache", () => {
       return results as never;
     };
     const guard = async () => (await getCache(db, CHAIN_DROPOUT_STATE_KEY));
-    const start = Date.parse("2026-11-17T12:00:00Z") / 1000;
-    const clock = vi.spyOn(Date, "now");
-    for (let interval = 0; interval <= 8; interval++) {
-      const at = start + interval * 900;
-      clock.mockReturnValue(at * 1000);
+    for (const { at, interval } of mockPublicationClock(start, 8)) {
       lose = lostAck && interval === 8;
-      expect(await publish({ db, syncStartSec: at, validationContext: "main", assets: [legacyFxAsset(at, 1.1)],
-        fxReferenceObservations: {}, chainDropoutState: String(at) })).toMatchObject({ written: true });
+      await expectPublished({ db, syncStartSec: at, assets: [marketAsset(at, 1.1)],
+        fxReferenceObservations: {}, chainDropoutState: String(at) });
       expect([lose, await guard()]).toEqual([false, { value: String(at), updatedAt: at }]);
     }
-    const served = JSON.parse((await readCompanion(db)).body);
+    const served = await readCompanion(db);
     expect(served.fxReferenceObservations).toBeUndefined();
     expect(served.peggedAssets[0].currentPeg.referenceAdmission).toBeUndefined();
-    const conditions = await buildPricingOperatorConditions(db, { nowSec: start + 7200, caches: {} });
-    expect(conditions.find((condition) => condition.id === "reference-admission-outage:EUR"))
-      .toMatchObject({ active: true, unknown: false });
+    await expectReferenceOutages(db, start + 7200, { EUR: { active: true } });
     const before = [await getCache(db, "stablecoins"), await guard()];
     sqlite.exec(`CREATE TRIGGER reject_guard BEFORE INSERT ON cache WHEN NEW.key = '${CHAIN_DROPOUT_STATE_KEY}'
       BEGIN SELECT RAISE(FAIL, 'guard failed'); END`);
-    await expect(publish({ db, syncStartSec: start + 8100, validationContext: "main", assets: [], chainDropoutState: "new" })).rejects.toThrow("guard failed");
+    await expect(publish({ db, syncStartSec: start + 8100, assets: [], chainDropoutState: "new" })).rejects.toThrow("guard failed");
     expect([await getCache(db, "stablecoins"), await guard()]).toEqual(before);
   });
   it.each([false, true])("measures each legacy FX source separately with stale EUR = %s", async (staleEur) => {
     const { db, sqlite } = fixtures.open();
-    const start = Date.parse("2026-11-17T12:00:00Z") / 1000;
-    const clock = vi.spyOn(Date, "now");
-    for (let i = 0; i <= 9; i++) {
-      const at = start + i * 900;
-      clock.mockReturnValue(at * 1000);
+    for (const { at, interval } of mockPublicationClock(start, 9)) {
       for (const row of fxRatesCacheRows(at - 60, { peggedEUR: 1.1, peggedREAL: 0.2 }, {
         sourceUpdatedAtByPeg: { peggedEUR: staleEur ? start - 72 * 3600 : at - 60, peggedREAL: at - 60 },
       })) {
@@ -114,28 +138,23 @@ describe("validateAndWriteStablecoinsCache", () => {
       }
       const selection = await loadFreshFxRates(db);
       expect(selection).not.toHaveProperty("fxReferenceObservations");
-      const assets = [legacyFxAsset(at - 60, 1.122), legacyFxAsset(at - 60, 0.2, "brz-transfero", "peggedREAL")];
-      expect(await publish({ db, ...selection, assets, validationContext: "main", syncStartSec: at,
-        publishFxReferenceEvidence: i === 9 })).toMatchObject({ written: true });
+      const assets = [marketAsset(at - 60, 1.122), marketAsset(at - 60, 0.2, "brz-transfero", "peggedREAL")];
+      await expectPublished({ db, ...selection, assets, syncStartSec: at,
+        publishFxReferenceEvidence: interval === 9 });
     }
-    const served = JSON.parse((await readCompanion(db)).body);
+    const served = await readCompanion(db);
     expect(served.fxReferenceObservations).toBeUndefined();
     expect(served.peggedAssets[0].currentPeg.currentDeviationBps).toBe(staleEur ? null : 200);
-    const conditions = await buildPricingOperatorConditions(db, { nowSec: start + 9 * 900, caches: {} });
-    expect(conditions.find((row) => row.id === "reference-admission-outage:EUR")).toMatchObject({ active: staleEur, unknown: false });
-    expect(conditions.find((row) => row.id === "reference-admission-outage:BRL")).toMatchObject({ active: false, unknown: false });
+    await expectReferenceOutages(db, start + 9 * 900, { EUR: { active: staleEur }, BRL: { active: false } });
   });
 
   it("uses legacy EUR freshness with clocked GBP in the list, peg summary and watch", async () => {
     const { db, sqlite } = fixtures.open();
     const start = Date.parse("2026-11-18T10:00:00Z") / 1000;
-    const clock = vi.spyOn(Date, "now");
     for (const row of fxRatesCacheRows(start - 60, { peggedEUR: 1.1 })) {
       sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run(row.key, row.value, row.updated_at);
     }
-    for (let interval = 0; interval <= 9; interval++) {
-      const at = start + interval * 900;
-      clock.mockReturnValue(at * 1000);
+    for (const { at, interval } of mockPublicationClock(start, 9)) {
       if (interval % 2 === 0) {
         const state = new FxSyncRunState({ prevState: await loadFxRateState(db), syncStartSec: at,
           expectedPegKeys: ["peggedEUR", "peggedGBP"], initialSources: {}, validateRate: isValidFxRate });
@@ -143,11 +162,11 @@ describe("validateAndWriteStablecoinsCache", () => {
         state.enforcePublicationOrder();
         await persistFxRateState(db, state.usableRates, state.buildPersistedMeta(), at);
       }
-      const asset = legacyFxAsset(at - 60, 1.122);
+      const asset = marketAsset(at - 60, 1.122);
       const selection = await loadFreshFxRates(db);
       expect(selection.fxReferenceObservations).toHaveProperty("peggedGBP");
-      expect(await publish({ db, ...selection, assets: [asset], validationContext: "main", syncStartSec: at,
-        publishFxReferenceEvidence: interval === 9 })).toMatchObject({ written: true });
+      await expectPublished({ db, ...selection, assets: [asset], syncStartSec: at,
+        publishFxReferenceEvidence: interval === 9 });
       if (interval < 8) continue;
       const served = await readCompanionList(db);
       expect(served.peggedAssets[0].currentPeg?.currentDeviationBps).toBe(200);
@@ -156,16 +175,15 @@ describe("validateAndWriteStablecoinsCache", () => {
       expect(await summary.json()).toMatchObject({ coins: expect.arrayContaining([
         expect.objectContaining({ id: asset.id, currentDeviationBps: 200 }),
       ]), summary: { totalTracked: 1 } });
-      const conditions = await buildPricingOperatorConditions(db, { nowSec: at, caches: {} });
-      expect(conditions.find((row) => row.id === "reference-admission-outage:EUR"))
-        .toMatchObject({ active: false, unknown: false, label: "EUR without an admitted reference for 0 open-session minutes" });
+      await expectReferenceOutages(db, at, {
+        EUR: { active: false, label: "EUR without an admitted reference for 0 open-session minutes" },
+      });
     }
   });
 
   it("keeps the verified legacy gold median in the list and peg summary when only GBP is clocked", async () => {
-    const { db } = fixtures.open();
     const at = Date.parse("2026-11-18T15:00:00Z") / 1000;
-    vi.spyOn(Date, "now").mockReturnValue(at * 1000);
+    const { db } = openAt(at);
     await persistFxRateState(db, { peggedGOLD: 4_100, peggedGBP: 1.27 }, {
       usableSyncAt: at, mode: "live", consecutiveFallbackRuns: 0, legacyDetectionPegs: ["peggedGOLD"],
       sourceUpdatedAtByPeg: { peggedGOLD: at - 600, peggedGBP: at - 300 },
@@ -175,13 +193,13 @@ describe("validateAndWriteStablecoinsCache", () => {
     }, at);
     const assets = ["paxg-paxos", "xaut-tether", "kau-kinesis"].map((id, index) => {
       const meta = WORKER_TRACKED_META_BY_ID.get(id)!;
-      return makePeggedAsset({ id, symbol: meta.symbol, pegType: "peggedGOLD", pegMechanism: "rwa-backed",
-        price: 4165.60 * (meta.commodityOunces ?? 1) * (index === 1 ? 0.9997 : 1),
-        priceSource: "coingecko", priceObservedAt: at - 120, priceObservedAtMode: index === 2 ? "local_fetch" : "upstream",
-        circulating: { peggedGOLD: 1e8 }, chainCirculating: {}, chains: [] });
+      const price = 4165.60 * (meta.commodityOunces ?? 1) * (index === 1 ? 0.9997 : 1);
+      return marketAsset(at - 120, price, id, "peggedGOLD", {
+        symbol: meta.symbol, pegMechanism: "rwa-backed", priceObservedAtMode: index === 2 ? "local_fetch" : "upstream",
+      });
     });
-    expect(await publish({ db, ...await loadFreshFxRates(db), assets, validationContext: "main",
-      syncStartSec: at, publishFxReferenceEvidence: true })).toMatchObject({ written: true });
+    await expectPublished({ db, ...await loadFreshFxRates(db), assets, syncStartSec: at,
+      publishFxReferenceEvidence: true });
     const served = await readCompanionList(db);
     expect(served.peggedAssets[0].currentPeg).toMatchObject({ legacyFxReference: true, currentDeviationBps: 0,
       pegReference: { source: "median", valueUsd: 4165.60, asOf: at } });
@@ -196,22 +214,17 @@ describe("validateAndWriteStablecoinsCache", () => {
 
   it("admits a legacy EUR peer median only while its original contributor clocks support the comparison", async () => {
     const { db } = fixtures.open();
-    const start = Date.parse("2026-11-17T12:00:00Z") / 1000;
-    const clock = vi.spyOn(Date, "now");
-    for (let i = 0; i <= 9; i++) {
-      const at = start + i * 900;
-      clock.mockReturnValue(at * 1000);
+    for (const { at, interval } of mockPublicationClock(start, 9)) {
       const assets = ["eurc-circle", "eure-monerium", "eurcv-societe-generale-forge", "eurs-stasis"].map((id, j) => ({
-        ...legacyFxAsset(at - 60, j === 0 ? 1.122 : 1.1, id),
-        priceObservedAt: i === 9 && j === 3 ? undefined : at - 60, priceUpdatedAt: at - 60,
+        ...marketAsset(at - 60, j === 0 ? 1.122 : 1.1, id),
+        priceObservedAt: interval === 9 && j === 3 ? undefined : at - 60, priceUpdatedAt: at - 60,
       }));
-      expect(await publish({ db, assets, validationContext: "main", syncStartSec: at })).toMatchObject({ written: true });
-      if (i === 8) {
-        const current = JSON.parse((await readCompanion(db)).body).peggedAssets[0].currentPeg;
+      await expectPublished({ db, assets, syncStartSec: at });
+      if (interval === 8) {
+        const current = (await readCompanion(db)).peggedAssets[0].currentPeg;
         expect(current).toMatchObject({ currentDeviationBps: 200, pegReference: { source: "median", valueUsd: 1.1, contributorCount: 4 } });
         expect(current.referenceAdmission).toBeUndefined();
-        const conditions = await buildPricingOperatorConditions(db, { nowSec: at, caches: {} });
-        expect(conditions.find((row) => row.id === "reference-admission-outage:EUR")).toMatchObject({ active: false, unknown: false });
+        await expectReferenceOutages(db, at, { EUR: { active: false } });
       }
     }
     const receipt = await getCache(db, "fx-reference-admission-coverage:v1");
@@ -219,24 +232,23 @@ describe("validateAndWriteStablecoinsCache", () => {
   });
 
   it.each([undefined, {}])("serves the equal-clock replacement after companion failure with FX evidence %j", async (fxReferenceObservations) => {
-    const { db, sqlite } = fixtures.open();
-    vi.spyOn(Date, "now").mockReturnValue(syncStartSec * 1000);
-    const asset = makePeggedAsset({ id: "usdc-circle", pegMechanism: "fiat-backed", price: 1, priceSource: "pyth",
-      priceObservedAt: syncStartSec - 20, priceObservedAtMode: "upstream", circulating: { peggedUSD: 1e8 }, chainCirculating: {}, chains: [] });
-    const input = { db, assets: [asset], syncStartSec, fxReferenceObservations, validationContext: "main" as const };
-    expect(await publish(input)).toMatchObject({ written: true });
-    const key = getResponseReadyCacheKey("stablecoins");
-    const companion = (await getCache(db, key))!;
-    const firstGeneration = JSON.parse((await readCompanion(db)).body).fxAdmissionCoverageGeneration;
-    sqlite.exec(`CREATE TRIGGER reject_companion BEFORE INSERT ON cache WHEN NEW.key = '${key}'
+    const { db, sqlite } = openAt(syncStartSec);
+    const asset = marketAsset(syncStartSec - 20, 1, "usdc-circle", "peggedUSD", { priceSource: "pyth" });
+    const input = { db, assets: [asset], fxReferenceObservations };
+    await expectPublished(input);
+    const companion = (await getCache(db, companionKey))!;
+    const restoreCompanion = (generation: string) =>
+      prepareStablecoinsGenerationCompanion(db, companionKey, companion.value, syncStartSec, generation).run();
+    const firstGeneration = (await readCompanion(db)).fxAdmissionCoverageGeneration;
+    sqlite.exec(`CREATE TRIGGER reject_companion BEFORE INSERT ON cache WHEN NEW.key = '${companionKey}'
       BEGIN SELECT RAISE(FAIL, 'companion failed'); END`);
     expect(await publish({ ...input, assets: [{ ...asset, price: 0.98 }] })).toMatchObject({ written: true, responseReadyCacheError: "Error" });
     sqlite.exec("DROP TRIGGER reject_companion");
     const body = (await getCache(db, "stablecoins"))!.value, current = JSON.parse(body).fxAdmissionCoverageGeneration;
     expect(current).not.toBe(firstGeneration);
     expect(body.endsWith(`,"fxAdmissionCoverageGeneration":"${current}"}`)).toBe(true);
-    await prepareStablecoinsGenerationCompanion(db, key, companion.value, syncStartSec, firstGeneration).run();
-    expect(await getCache(db, key)).toBeNull();
+    await restoreCompanion(firstGeneration);
+    expect(await getCache(db, companionKey)).toBeNull();
     expect(await (await handleStablecoins(db)).json()).toMatchObject({ peggedAssets: [{ price: 0.98 }] });
     expect(await loadFxAdmissionCoverage(db, syncStartSec)).not.toBeNull();
     // A rollback writer replaces only the body at the same clock (reordered keys take the parse fallback).
@@ -244,23 +256,22 @@ describe("validateAndWriteStablecoinsCache", () => {
     const legacy = crypto.randomUUID();
     sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'stablecoins'").run(JSON.stringify({ fxAdmissionCoverageGeneration: legacy, ...rest }));
     expect(await loadFxAdmissionCoverage(db, syncStartSec)).toBeNull();
-    for (const [generation, installed] of [[current, false], [legacy, true]]) {
-      await prepareStablecoinsGenerationCompanion(db, key, companion.value, syncStartSec, generation).run();
-      expect(!!(await getCache(db, key)), generation).toBe(installed);
+    for (const [generation, installed] of [[current, false], [legacy, true]] as const) {
+      await restoreCompanion(generation);
+      expect(!!(await getCache(db, companionKey)), generation).toBe(installed);
     }
     // Malformed canonical JSON with a surviving generation suffix must fail closed on both paths.
-    sqlite.prepare("DELETE FROM cache WHERE key = ?").run(key);
+    sqlite.prepare("DELETE FROM cache WHERE key = ?").run(companionKey);
     sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'stablecoins'")
       .run(`{malformed,"fxAdmissionCoverageGeneration":"${current}"}`);
     expect((await loadStablecoinsCache(db)).kind).toBe("error");
     expect(await loadFxAdmissionCoverage(db, syncStartSec)).toBeNull();
-    await prepareStablecoinsGenerationCompanion(db, key, companion.value, syncStartSec, current).run();
-    expect(await getCache(db, key)).toBeNull();
+    await restoreCompanion(current);
+    expect(await getCache(db, companionKey)).toBeNull();
   });
   it.each(["main", "fallback"] as const)("round trips the accepted prices, denominator, clocks and dated supply through %s", async (validationContext) => {
-    const { db } = fixtures.open();
     const now = Date.parse("2027-03-29T16:00:00Z") / 1000;
-    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    const { db } = openAt(now);
     const repricing = { sessionOpenedAtSec: Date.parse("2027-03-28T21:00:00Z") / 1000, preCloseUsdPerUnit: 0.19, source: "openExchangeRates" } as const;
     const fx = { pegKey: "peggedREAL", usdPerUnit: 0.2, cadence: "intraday", source: "openExchangeRates", observedAtSec: now - 120, repricing } as const;
     const contributors = ["a", "b", "c"].map((assetId, i) => ({
@@ -268,14 +279,13 @@ describe("validateAndWriteStablecoinsCache", () => {
     }));
     const silver = { pegKey: "peggedSILVER", usdPerUnit: 30, cadence: "intraday", source: "peer-median", observedAtSec: now - 180, contributors } as const;
     const baselines = { week: { observedAt: now - 7 * 86400, circulatingUsd: 2_000_000, circulatingNative: null } };
-    const asset = Object.assign(makePeggedAsset({
-      id: "brz-transfero", pegType: fx.pegKey, pegMechanism: "fiat-backed", price: 0.204, priceSource: "coingecko",
-      priceObservedAt: now - 60, priceObservedAtMode: "upstream", circulating: { peggedREAL: 2_000_000 }, chainCirculating: {}, chains: [],
-    }), { supplyChangeBaselines: baselines });
+    const asset = marketAsset(now - 60, 0.204, "brz-transfero", fx.pegKey, {
+      circulating: { peggedREAL: 2_000_000 }, supplyChangeBaselines: baselines,
+    });
     const input = { assets: [asset], db, syncStartSec: now, validationContext, publishFxReferenceEvidence: true, fxFallbackRates: { [fx.pegKey]: fx.usdPerUnit } };
     const generations: FxReferenceEvidenceMap[] = [{ [fx.pegKey]: fx, [silver.pegKey]: silver }, {}];
     for (const evidence of generations) {
-      expect(await publish({ ...input, fxReferenceObservations: evidence })).toMatchObject({ written: true });
+      await expectPublished({ ...input, fxReferenceObservations: evidence });
       for (const contract of ["published", "critical-fields"] as const) {
         const decoded = await loadStablecoinsCache(db, { contract });
         if (decoded.kind !== "ok") throw new Error(decoded.reason);
@@ -305,9 +315,8 @@ describe("validateAndWriteStablecoinsCache", () => {
   });
 
   it("publishes XAGm's quote and matched entitlement with an incomparable rollback peg", async () => {
-    const { db, sqlite } = fixtures.open();
     const id = "xagm-matrixdock", now = Date.parse("2027-03-30T14:00:00Z") / 1000;
-    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    const { db, sqlite } = openAt(now);
     const config = WORKER_TRACKED_META_BY_ID.get(id)!.liveReservesConfig!;
     const ozPerToken = 0.998380822;
     const metadata = { freshnessMode: "not-applicable", observedBlock: { chain: "ethereum", number: 100, timestamp: now - 120 },
@@ -318,28 +327,32 @@ describe("validateAndWriteStablecoinsCache", () => {
     sqlite.prepare(`INSERT INTO reserve_sync_state (stablecoin_id, adapter_key, breaker_key, last_attempted_at, last_success_at,
       last_status, warning_count, warnings, metadata, last_success_attempt_id) VALUES (?, ?, 'xagm', ?, ?, 'ok', 0, '[]', '{}', 'a')`)
       .run(id, config.adapter, now - 60, now - 60);
-    const asset = makePeggedAsset({ id, pegType: "peggedSILVER", pegMechanism: "commodity", price: ozPerToken * 30,
-      priceObservedAt: now, priceObservedAtMode: "upstream", priceSource: "coingecko", circulating: { peggedSILVER: 2_000_000 }, chainCirculating: {}, chains: [] });
-    const input = { db, assets: [asset], validationContext: "main" as const, syncStartSec: now, fxFallbackRates: { peggedSILVER: 30 } };
-    await publish(input);
-    let [coin] = (await readCompanionList(db)).peggedAssets;
-    expect(coin).toMatchObject({ pegType: "entitlement-priced", price: 29.95142466 });
-    expect(coin.commodityEntitlement).toEqual({ ozPerToken, observedAtSec: now - 120, source: "matrixdock-frs", generation: "ethereum:100", quoteObservedAtSec: now });
-    expect(coin.currentPeg?.currentDeviationBps).toBe(0);
+    const asset = marketAsset(now, ozPerToken * 30, id, "peggedSILVER", {
+      pegMechanism: "commodity", circulating: { peggedSILVER: 2_000_000 },
+    });
+    const input = { db, assets: [asset], syncStartSec: now, fxFallbackRates: { peggedSILVER: 30 } };
+    async function publishSilver(currentDeviationBps: 0 | null, tracked: number) {
+      await publish(input);
+      const [coin] = (await readCompanionList(db)).peggedAssets;
+      expect(coin).toMatchObject({ pegType: "entitlement-priced", price: 29.95142466 });
+      expect(await (await handlePegSummary(db)).json()).toMatchObject({
+        coins: expect.arrayContaining([
+          expect.objectContaining({ id, pegType: "peggedSILVER", price: 29.95142466, currentDeviationBps }),
+        ]),
+        summary: { totalTracked: tracked, coinsAtPeg: tracked },
+      });
+      return coin;
+    }
+
+    const matched = await publishSilver(0, 1);
+    expect(matched.commodityEntitlement).toEqual({ ozPerToken, observedAtSec: now - 120, source: "matrixdock-frs", generation: "ethereum:100", quoteObservedAtSec: now });
+    expect(matched.currentPeg?.currentDeviationBps).toBe(0);
     expect((await loadPreviousStablecoinsById(db)).previousAssetsById.get(id)?.pegType).toBe("peggedSILVER");
-    const summary = await handlePegSummary(db);
-    expect(await summary.json()).toMatchObject({ coins: expect.arrayContaining([
-      expect.objectContaining({ id, pegType: "peggedSILVER", price: 29.95142466, currentDeviationBps: 0 }),
-    ]), summary: { totalTracked: 1, coinsAtPeg: 1 } });
+
     sqlite.prepare("UPDATE reserve_sync_state SET last_success_attempt_id = 'different'").run();
-    await publish(input);
-    [coin] = (await readCompanionList(db)).peggedAssets;
-    expect(coin).toMatchObject({ pegType: "entitlement-priced", price: 29.95142466 });
-    expect(coin.commodityEntitlement).toBeUndefined();
-    expect(coin.currentPeg?.currentDeviationBps).toBeNull();
-    expect(await (await handlePegSummary(db)).json()).toMatchObject({ coins: expect.arrayContaining([
-      expect.objectContaining({ id, pegType: "peggedSILVER", price: 29.95142466, currentDeviationBps: null }),
-    ]), summary: { totalTracked: 0, coinsAtPeg: 0 } });
+    const mismatched = await publishSilver(null, 0);
+    expect(mismatched.commodityEntitlement).toBeUndefined();
+    expect(mismatched.currentPeg?.currentDeviationBps).toBeNull();
   });
   it.each(["defillama", "onchain-total-supply", "missing", "clock", "newer"])("fences bootstrap against %s", async (source) => {
     const { db, sqlite } = fixtures.open();
@@ -348,7 +361,7 @@ describe("validateAndWriteStablecoinsCache", () => {
     const prior = JSON.stringify({ peggedAssets: [{ ...row, supplySource: source === "clock" ? "defillama" : source === "newer" ? "onchain-total-supply" : source,
       supplyObservedAt: source === "clock" ? 99 : 100 }] });
     if (source !== "missing") sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run("stablecoins", prior, source === "newer" ? 400 : 200);
-    const result = await publish({ db, assets: [row], syncStartSec: 300, validationContext: "main" });
+    const result = await publish({ db, assets: [row], syncStartSec: 300 });
     expect(result).toMatchObject({ written: source === "defillama", skippedBecauseNewer: source === "newer" });
     const cached = await getCache(db, "stablecoins");
     if (source === "defillama") expect(cached?.updatedAt).toBe(300);
@@ -358,54 +371,68 @@ describe("validateAndWriteStablecoinsCache", () => {
         .toBe("buidl-bootstrap-predecessor-unavailable");
     }
   });
-  it.each([[0.8, false], [null, false], [0.8, true]] as const)("publishes quote-bound fields at %s with DEX overload=%s", async (price, overload) => {
+  it.each(["main", "fallback", "overload", "missing", "masked", "intake", "stale", "restamped"])("binds published checks to the producer quote (%s)", async (mode) => {
+    const now = syncStartSec + 100;
+    const price = mode === "missing" ? null : 0.8;
+    const source = mode === "masked" ? "protocol-par" : "coingecko";
+    const unavailable = price == null || mode === "masked";
+    const overload = mode === "overload";
     const derive = vi.spyOn(currentPeg, "deriveCurrentPegObservationMap");
-    const { db, sqlite } = fixtures.open();
-    vi.spyOn(Date, "now").mockReturnValue(1_777_000_100_000);
+    const { db, sqlite } = openAt(now);
     sqlite.prepare("INSERT INTO dex_prices (stablecoin_id, symbol, dex_price_usd, source_pool_count, source_total_tvl, updated_at, price_sources_json) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .run("usdc-circle", "USDC", 0.8, 4, 10_000_000, 1_777_000_090,
-        JSON.stringify({ aggregateObservedAt: 1_777_000_101 - DEX_PRICE_CHECK_FRESHNESS_SEC, sources: [] }));
+      .run("usdc-circle", "USDC", 0.8, 4, 10_000_000, now - 10,
+        JSON.stringify({ aggregateObservedAt: now + 1 - DEX_PRICE_CHECK_FRESHNESS_SEC, sources: [] }));
     const prepare = db.prepare.bind(db);
     const dexRead = vi.spyOn(db, "prepare").mockImplementation((sql) => {
       if (overload && sql.includes("FROM dex_prices")) throw new Error("D1 DB is overloaded: consumed within a 10 second window");
       return prepare(sql);
     });
     const chainPartition = {
-      basis: "onchain-share", observedAt: 1_777_000_000, onchainUsd: 102, ratio: 1.02, admission: "carried",
+      basis: "onchain-share", observedAt: syncStartSec, onchainUsd: 102, ratio: 1.02, admission: "carried",
     } as const;
-    const asset = makePeggedAsset({
-      id: "usdc-circle", pegMechanism: "fiat-backed", price, priceSource: "coingecko",
-      priceConfidence: "single-source", priceObservedAt: 1_777_000_000, priceObservedAtMode: "upstream",
-      agreeSources: ["coingecko"], consensusSources: ["coingecko"],
+    const syncedAt = mode === "stale" ? now - 1 : now;
+    const checks = [{ kind: "jupiter", source: "jupiter", mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      blockId: 42, liquidityUsd: 50000, priceUsd: 0.999, agrees: false, observedAt: now - 20, checkedAt: now, freshnessBudgetSec: 600 } as const];
+    const asset = marketAsset(syncStartSec, 0.8, "usdc-circle", "peggedUSD", {
+      symbol: "USDC", priceSource: source, priceConfidence: "single-source", priceSyncedAt: syncedAt,
+      agreeSources: [source], consensusSources: [source],
       circulating: { peggedUSD: 2_000_000 }, circulatingPrevDay: { peggedUSD: 90 },
-      supplySource: "coingecko-fallback", supplyObservedAt: 1_777_000_050,
+      supplySource: "coingecko-fallback", supplyObservedAt: now - 50,
       chainCirculating: { Ethereum: { chainId: "ethereum", current: 100 } }, chains: ["Ethereum"], chainPartition,
     });
-    await publish({
-      assets: [asset], db, syncStartSec: 1_777_000_100, validationContext: "main",
-    });
+    if (mode === "intake") Object.assign(asset, { priceChecks: checks });
+    else asset[pendingPriceChecks] = { price: 0.8, source, observedAt: syncStartSec, syncedAt, checks };
+    asset.price = price;
+    if (mode === "restamped") asset.priceObservedAt = now;
+    await publish({ assets: [asset], db, syncStartSec: now, validationContext: mode === "fallback" ? mode : "main" });
     dexRead.mockRestore();
     const canonical = JSON.parse((await getCache(db, "stablecoins"))!.value);
     expect(StablecoinListResponseSchema.parse(canonical).peggedAssets[0]).toMatchObject({
       chainPartition, circulating: asset.circulating, circulatingPrevDay: asset.circulatingPrevDay,
       supplySource: asset.supplySource, supplyObservedAt: asset.supplyObservedAt,
     });
-    const companion = await readCompanion(db);
-    expect(JSON.parse(companion.body)).toEqual(canonical);
+    expect(await readCompanion(db)).toEqual(canonical);
     expect((await loadPreviousStablecoinsById(db)).previousAssetsById.get(asset.id)?.chainPartition).toEqual(chainPartition);
-    const published = canonical.peggedAssets[0];
-    expect(published.currentPeg).toMatchObject({ currentDeviationBps: price == null ? null : -2_000, currentPriceUnavailable: price == null });
+    const [published] = canonical.peggedAssets;
+    const { currentPeg: peg } = published;
+    const { dexPriceCheck, dexPriceCheckExpiresAt } = peg;
+    expect(peg).toMatchObject({ currentDeviationBps: unavailable ? null : -2_000, currentPriceUnavailable: unavailable });
     expect(published.price).toBe(price);
-    expect(published.currentPeg.dexPriceCheckExpiresAt).toBe(price == null || overload ? null : 1_777_000_101);
-    expect(published.currentPeg.dexPriceCheck?.agrees ?? null).toBe(price == null || overload ? null : true);
+    expect(dexPriceCheckExpiresAt).toBe(unavailable || overload ? null : now + 1);
+    expect(dexPriceCheck?.agrees ?? null).toBe(unavailable || overload ? null : true);
     expect(derive).toHaveBeenCalledOnce();
     derive.mockClear();
     const summary = await (await handlePegSummary(db)).json() as { coins: { id: string }[] };
     const summaryCoin = summary.coins.find(({ id }) => id === asset.id);
-    expect(CurrentPegSchema.parse({ ...summaryCoin, dexPriceCheck: published.currentPeg.dexPriceCheck, dexPriceCheckExpiresAt: published.currentPeg.dexPriceCheckExpiresAt })).toEqual(published.currentPeg);
+    expect(CurrentPegSchema.parse({ ...summaryCoin, dexPriceCheck, dexPriceCheckExpiresAt })).toEqual(peg);
     expect(derive).toHaveBeenCalledTimes(2);
     const detail = await (await overlayCanonicalDetail(db, asset.id, Response.json({ price: 1 }))).json();
-    expect(projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(detail))).toMatchObject({ price, currentPeg: published.currentPeg });
+    const live = projectStablecoinLiveSummary(StablecoinDetailResponseSchema.parse(detail));
+    expect(live).toMatchObject({ price: unavailable ? null : price, currentPeg: peg });
+    for (const row of [published, summaryCoin, live]) {
+      expect(row.priceChecks).toEqual(mode === "main" || mode === "fallback" || overload ? checks : undefined);
+      if (!unavailable) expect(row).toMatchObject({ priceConfidence: "single-source", agreeSources: ["coingecko"], consensusSources: ["coingecko"] });
+    }
   });
 
   it.each(["main", "fallback"] as const)("withholds sFRAX current supply and retained chain quantities at %s publication", async (validationContext) => {
@@ -437,8 +464,7 @@ describe("validateAndWriteStablecoinsCache", () => {
     // Subsequent same-run consumers must see the refusal too, not the old input.
     expect(getCirculatingRawOrNull(assets[0])).toBeNull();
     expect(assets[0]!.supplyUnavailableReason).toBe("economic-float-unreconciled");
-    const companion = await readCompanion(db);
-    expect(JSON.parse(companion.body)).toEqual(JSON.parse(cached!.value));
+    expect(await readCompanion(db)).toEqual(JSON.parse(cached!.value));
   });
 
   it("does not resurrect a previously overstated sFRAX aggregate during supplemental carry", () => {
@@ -453,18 +479,6 @@ describe("validateAndWriteStablecoinsCache", () => {
   });
 
   it("publishes the same content with distinct generation IDs for main and fallback policies", async () => {
-    const fxFallbackRates = { EUR: 1.1 };
-    const priceCacheEntries = [{
-      id: "fixture-usd",
-      price: 1,
-      source: "coingecko",
-      confidence: "single-source" as const,
-      observedAt: syncStartSec - 30,
-      observedAtMode: "upstream" as const,
-      syncedAt: syncStartSec,
-      agreeSources: ["coingecko"],
-      consensusSources: ["coingecko"],
-    }];
     const mainDb = fixtures.open().db;
     const fallbackDb = fixtures.open().db;
 
@@ -472,17 +486,14 @@ describe("validateAndWriteStablecoinsCache", () => {
       [mainDb, "main", undefined],
       [fallbackDb, "fallback", "fallback-"],
     ] as const) {
-      await publish({
-        assets: [],
-        fxFallbackRates,
-        db,
-        syncStartSec,
-        validationContext,
-      });
+      await publish({ assets: [], fxFallbackRates: { EUR: 1.1 }, db, validationContext });
       await commitReplayPriceCache({
-        db,
-        entries: priceCacheEntries,
-        stagePrefix,
+        db, stagePrefix,
+        entries: [{
+          id: "fixture-usd", price: 1, source: "coingecko", confidence: "single-source",
+          observedAt: syncStartSec - 30, observedAtMode: "upstream", syncedAt: syncStartSec,
+          agreeSources: ["coingecko"], consensusSources: ["coingecko"],
+        }],
       });
     }
 
@@ -490,8 +501,8 @@ describe("validateAndWriteStablecoinsCache", () => {
     for (const db of [mainDb, fallbackDb]) {
       const cached = (await getCache(db, "stablecoins"))!;
       expect(cached.updatedAt).toBe(syncStartSec);
-      expect(JSON.parse(cached.value)).toEqual({ peggedAssets: [], fxFallbackRates, fxAdmissionCoverageGeneration: expect.any(String) });
-      expect((await readCompanion(db)).body).toBe(cached.value);
+      expect(JSON.parse(cached.value)).toEqual({ peggedAssets: [], fxFallbackRates: { EUR: 1.1 }, fxAdmissionCoverageGeneration: expect.any(String) });
+      expect(await companionBody(db)).toBe(cached.value);
       expect([...(await getPriceCache(db))]).toEqual([["fixture-usd", {
         price: 1, source: "coingecko", confidence: "single-source",
         updatedAt: syncStartSec - 30, observedAt: syncStartSec - 30,
@@ -504,14 +515,14 @@ describe("validateAndWriteStablecoinsCache", () => {
 
   it.each(["invalid", "newer", "aborted"] as const)("preserves published generations when %s blocks publication", async (gate) => {
     const { db, sqlite } = fixtures.open();
-    const companionKey = getResponseReadyCacheKey("stablecoins");
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("stablecoins", "prior", 200);
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(companionKey, "companion", 50);
+    const seed = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+    seed.run("stablecoins", "prior", 200);
+    seed.run(companionKey, "companion", 50);
     const controller = new AbortController();
     if (gate === "aborted") controller.abort("cancelled before cache publication");
     const result = await publish({
       db, assets: gate === "invalid" ? [makePeggedAsset({ name: 42 as never })] : [],
-      syncStartSec: gate === "newer" ? 100 : 300, validationContext: "main",
+      syncStartSec: gate === "newer" ? 100 : 300,
       signal: controller.signal, chainDropoutState: "unpublished",
     });
     expect(await getCache(db, CHAIN_DROPOUT_STATE_KEY)).toBeNull();
@@ -564,13 +575,10 @@ describe("validateAndWriteStablecoinsCache", () => {
 
   it("keeps canonical stablecoins publication successful when response-ready cache write fails", async () => {
     const { db, sqlite } = fixtures.open();
-    const key = getResponseReadyCacheKey("stablecoins");
-    sqlite.exec(`CREATE TRIGGER reject_first_companion BEFORE INSERT ON cache WHEN NEW.key = '${key}'
+    sqlite.exec(`CREATE TRIGGER reject_first_companion BEFORE INSERT ON cache WHEN NEW.key = '${companionKey}'
       BEGIN SELECT RAISE(FAIL, 'response-ready write failed'); END`);
 
-    const result = await publish({
-      assets: [], db, syncStartSec, validationContext: "main",
-    }, () => ({ status: "degraded", itemCount: 0, metadata: "blocked" }));
+    const result = await publish({ assets: [], db }, degradedResult);
 
     expect(result).toMatchObject({
       written: true,
@@ -601,9 +609,7 @@ describe("validateAndWriteStablecoinsCache", () => {
     });
     const assets = [...healthy, invalid, unbound];
 
-    const result = await publish({
-      assets, db, syncStartSec, validationContext: "main",
-    });
+    const result = await publish({ assets, db });
 
     expect(result).toMatchObject({ written: true, quarantinedAssets: [
       { id: invalid.id }, { id: unbound.id, issues: expect.stringContaining("nativeChainPartition") },
@@ -618,8 +624,7 @@ describe("validateAndWriteStablecoinsCache", () => {
       Base: { current: 0, circulatingPrevDay: 0 },
     };
     expect(canonical.peggedAssets[0]?.chainCirculating).toEqual(expectedChains);
-    const companion = await readCompanion(db);
-    expect((JSON.parse(companion.body) as typeof canonical).peggedAssets[0]?.chainCirculating)
+    expect((await readCompanion(db) as typeof canonical).peggedAssets[0]?.chainCirculating)
       .toEqual(expectedChains);
     expect(sqlite.prepare("SELECT key FROM cache WHERE key = ?").all("stablecoins:invalid-last")).toHaveLength(1);
 
@@ -634,8 +639,6 @@ describe("validateAndWriteStablecoinsCache", () => {
     const blocked = await publish({
       assets: [...healthy.slice(0, 49), ...nonObserved, invalid],
       db: floorDb,
-      syncStartSec,
-      validationContext: "main",
     });
     expect(blocked).toMatchObject({ written: false, blockedResult: { metadata: "blocked" }, quarantinedAssets: [] });
     expect(await getCache(floorDb, "stablecoins")).toBeNull();
@@ -649,8 +652,8 @@ describe("validateAndWriteStablecoinsCache", () => {
         id: "upstream-controlled-active-coin", pegMechanism: "fiat-backed", price: 1, priceSource: "defillama",
         circulating: { peggedUSD: 1000 }, chainCirculating: {}, chains: [], frozen: true, frozenAt: "2026-04-27",
       })],
-      db, syncStartSec, validationContext: "main",
-    }, () => ({ status: "degraded", itemCount: 0, metadata: "blocked" }));
+      db,
+    }, degradedResult);
 
     expect(result).toMatchObject({ written: true, skippedBecauseNewer: false });
     const published = StablecoinListResponseSchema.parse(JSON.parse((await getCache(db, "stablecoins"))!.value));

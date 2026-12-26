@@ -211,6 +211,222 @@
             ]
           }
         ]
+      },
+      {
+        "id": "parallel-arbitrum-oft-access-manager",
+        "routeRefs": [
+          "arbitrum:0x76a9a0062ec6712b99b4f63bd2b4270185759dd5"
+        ],
+        "label": "Arbitrum USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "controllerChain": "arbitrum",
+        "controllerAddress": "0x0e4e7ca9d7b1e6293d0713efefb4bca010debf46",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:arbitrum:0x4dde0e308cfb60515218c6ad2df1134fc48531fc",
+          "safe:arbitrum:0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95"
+        ],
+        "authorityType": "contract",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-25",
+        "observedBlock": 536670814,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0x0e4e7ca9d7b1e6293d0713efefb4bca010debf46, held by LayerZero bridge 0x4dde0e308cfb60515218c6ad2df1134fc48531fc and flash-loan module; Parallel 4-of-6 Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 administers role 110 with zero delay (dual-RPC verified 2026-12-24; Arbitrum block 536670814 and Gnosis block 49975292 spot-reconfirmed 2026-12-25)."
+      },
+      {
+        "id": "parallel-scroll-oft-access-manager",
+        "routeRefs": [
+          "scroll:0x9ee1963f05553ef838604dd39403be21cef26aa4"
+        ],
+        "label": "Scroll USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "controllerChain": "scroll",
+        "controllerAddress": "0xfd28f108e95f4d41daae9dbfff707d677985998e",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:scroll:0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec",
+          "safe:scroll:0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95"
+        ],
+        "authorityType": "contract",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-24",
+        "observedBlock": 37142153,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec and flash-loan module; Parallel 4-of-6 Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 administers role 110 with zero delay (dual-RPC verified 2026-12-24; Arbitrum block 536670814 and Gnosis block 49975292 spot-reconfirmed 2026-12-25)."
+      },
+      {
+        "id": "parallel-gnosis-oft-access-manager",
+        "routeRefs": [
+          "gnosis:0x9ee1963f05553ef838604dd39403be21cef26aa4"
+        ],
+        "label": "Gnosis USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "controllerChain": "gnosis",
+        "controllerAddress": "0xfd28f108e95f4d41daae9dbfff707d677985998e",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:gnosis:0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec",
+          "safe:gnosis:0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95"
+        ],
+        "authorityType": "contract",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-25",
+        "observedBlock": 49975292,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec and flash-loan module; Parallel 4-of-6 Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 administers role 110 with zero delay (dual-RPC verified 2026-12-24; Arbitrum block 536670814 and Gnosis block 49975292 spot-reconfirmed 2026-12-25)."
+      },
+      {
+        "id": "parallel-unichain-oft-access-manager",
+        "routeRefs": [
+          "unichain:0x9ee1963f05553ef838604dd39403be21cef26aa4"
+        ],
+        "label": "Unichain USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "controllerChain": "unichain",
+        "controllerAddress": "0xfd28f108e95f4d41daae9dbfff707d677985998e",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:unichain:0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec",
+          "safe:unichain:0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95"
+        ],
+        "authorityType": "contract",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-24",
+        "observedBlock": 67396000,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9ffacb3db5cb74bdd4c68af3b7cf203130c699ec and flash-loan module; Parallel 4-of-6 Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 administers role 110 with zero delay (dual-RPC verified 2026-12-24; Arbitrum block 536670814 and Gnosis block 49975292 spot-reconfirmed 2026-12-25)."
+      },
+      {
+        "id": "parallel-plume-oft-access-manager",
+        "routeRefs": [
+          "plume:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
+        ],
+        "label": "Plume USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "controllerChain": "plume",
+        "controllerAddress": "0xfd28f108e95f4d41daae9dbfff707d677985998e",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:plume:0x9e79ec4bc3574f2865636aecff44b60a723a9ee7",
+          "safe:plume:0xd22b9e8ee5b6490c667d90c6819e53e9503ee139"
+        ],
+        "authorityType": "contract",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-24",
+        "observedBlock": 114426945,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and flash-loan module; Parallel 4-of-6 Safe 0xd22b9e8ee5b6490c667d90c6819e53e9503ee139 administers role 110 with zero delay (dual-RPC verified 2026-12-24; Arbitrum block 536670814 and Gnosis block 49975292 spot-reconfirmed 2026-12-25)."
+      },
+      {
+        "id": "parallel-katana-oft-access-manager",
+        "routeRefs": [
+          "katana:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
+        ],
+        "label": "Katana USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "controllerChain": "katana",
+        "controllerAddress": "0xfd28f108e95f4d41daae9dbfff707d677985998e",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:katana:0x9e79ec4bc3574f2865636aecff44b60a723a9ee7",
+          "safe:katana:0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95"
+        ],
+        "authorityType": "contract",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-24",
+        "observedBlock": 51367813,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and flash-loan module; Parallel 4-of-6 Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 administers role 110 with zero delay (dual-RPC verified 2026-12-24; Arbitrum block 536670814 and Gnosis block 49975292 spot-reconfirmed 2026-12-25)."
+      },
+      {
+        "id": "parallel-fraxtal-oft-access-manager",
+        "routeRefs": [
+          "fraxtal:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
+        ],
+        "label": "Fraxtal USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "controllerChain": "fraxtal",
+        "controllerAddress": "0xfd28f108e95f4d41daae9dbfff707d677985998e",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:fraxtal:0x9e79ec4bc3574f2865636aecff44b60a723a9ee7",
+          "safe:fraxtal:0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95"
+        ],
+        "authorityType": "contract",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-24",
+        "observedBlock": 45649955,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and flash-loan module; Parallel 4-of-6 Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 administers role 110 with zero delay (dual-RPC verified 2026-12-24; Arbitrum block 536670814 and Gnosis block 49975292 spot-reconfirmed 2026-12-25)."
+      },
+      {
+        "id": "parallel-hemi-oft-access-manager",
+        "routeRefs": [
+          "hemi:0x8fcf9118fdd359f6277cdd143c2da206e64140f3"
+        ],
+        "label": "Hemi USDp ParallelAccessManager & LayerZero bridge control (4-of-6 Safe)",
+        "controllerChain": "hemi",
+        "controllerAddress": "0xfd28f108e95f4d41daae9dbfff707d677985998e",
+        "failureDomainKeys": [
+          "protocol:layerzero-v2",
+          "contract:hemi:0x9e79ec4bc3574f2865636aecff44b60a723a9ee7",
+          "safe:hemi:0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95"
+        ],
+        "authorityType": "contract",
+        "capabilities": [
+          "bridge-mint",
+          "bridge-burn",
+          "admin",
+          "rate-limit",
+          "peer-config"
+        ],
+        "canRaiseCap": true,
+        "timelockDelaySec": 0,
+        "observedAt": "2026-12-24",
+        "observedBlock": 6020323,
+        "evidence": "USDp token assigns mint(address,uint256) to role 110 of ParallelAccessManager 0xfd28f108e95f4d41daae9dbfff707d677985998e, held by LayerZero bridge 0x9e79ec4bc3574f2865636aecff44b60a723a9ee7 and flash-loan module; Parallel 4-of-6 Safe 0xc5201ffe258a95af986e7cd1fcad54f3f63f2c95 administers role 110 with zero delay (dual-RPC verified 2026-12-24; Arbitrum block 536670814 and Gnosis block 49975292 spot-reconfirmed 2026-12-25)."
       }
     ],
     "routes": [

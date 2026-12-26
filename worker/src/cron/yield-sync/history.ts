@@ -17,7 +17,6 @@ import {
   bucketUnixSecondsToUtcDay,
 } from "@shared/lib/time-buckets";
 import {
-  YIELD_HISTORY_MAX_DAYS,
   YIELD_HISTORY_RAW_DAYS,
 } from "@shared/lib/yield-history-policy";
 import {
@@ -295,7 +294,7 @@ const RETENTION_DELETE_MAX_ROWS_PER_RUN = 250_000;
  */
 async function deletePinnedRowids(params: {
   db: D1Database;
-  table: "yield_history" | "yield_history_daily" | "yield_source_decision_alternatives" | "yield_source_decisions";
+  table: "yield_history" | "yield_source_decision_alternatives" | "yield_source_decisions";
   statementTag: string;
   rowids: number[];
   signal?: AbortSignal;
@@ -322,9 +321,9 @@ async function deletePinnedRowids(params: {
 
 export async function drainRowsBeforeCutoff(params: {
   db: D1Database;
-  table: "yield_history" | "yield_history_daily" | "yield_source_decision_alternatives";
+  table: "yield_history" | "yield_source_decision_alternatives";
   statementTag: string;
-  timeColumn: "recorded_at" | "snapshot_date";
+  timeColumn: "recorded_at";
   cutoffSec: number;
   excludeFrozenIds: boolean;
   eligibilityClause?: string;
@@ -522,19 +521,18 @@ async function pruneYieldTablesOnce(
 
   // Raw rows are deletable only when their source/day has a daily close at
   // least as new. A bounded backfill never authorizes deleting its remainder.
+  // Daily closes (`yield_history_daily`) are a permanent archive.
   //
-  // Both deletes are drained in bounded statements. A retention boundary change
+  // The drain runs in bounded statements. A retention boundary change
   // (v8.43 moved the raw cutoff from 365d to 30d) leaves the whole backlog
   // eligible at once, and one unbounded DELETE over millions of rows exceeds the
   // D1 per-query CPU limit — which failed the entire run with
   // `D1_ERROR: D1 DB exceeded its CPU time limit`, every hour, forever. A chunk
   // that cannot commit leaves the table unchanged, so the drain must be bounded
   // and resumable rather than atomic.
-  const desiredRawPruneCutoff = bucketUnixSecondsToUtcDay(
+  const rawPruneCutoff = bucketUnixSecondsToUtcDay(
     startSec - YIELD_HISTORY_RAW_DAYS * DAY_SECONDS,
   );
-  const rawPruneCutoff = desiredRawPruneCutoff;
-  const pruneCutoff = startSec - YIELD_HISTORY_MAX_DAYS * DAY_SECONDS;
   await drainRowsBeforeCutoff({
     db,
     table: "yield_history",
@@ -550,15 +548,6 @@ async function pruneYieldTablesOnce(
          AND d.snapshot_date = CAST(yield_history.recorded_at / ${DAY_SECONDS} AS INTEGER) * ${DAY_SECONDS}
          AND d.recorded_at >= yield_history.recorded_at
     )`,
-  });
-  await drainRowsBeforeCutoff({
-    db,
-    table: "yield_history_daily",
-    statementTag: "daily-history-retention-delete",
-    timeColumn: "snapshot_date",
-    cutoffSec: pruneCutoff,
-    excludeFrozenIds: true,
-    signal,
   });
 
   if (allowDestructiveCleanup) {

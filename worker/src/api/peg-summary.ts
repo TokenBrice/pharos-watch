@@ -10,12 +10,14 @@ import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { DEPEG_SEVERITY_BPS } from "@shared/lib/depeg-config";
 import { parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
-import { WORKER_ACTIVE_IDS, WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_ACTIVE_IDS, WORKER_READABLE_IDS, WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
 import type { StablecoinData } from "@shared/types/supply";
 import { OpenIncidentSnapshotSchema, type DepegEvent, type OpenIncidentCoverage, type OpenIncidentSnapshot, type PegSummaryCoin } from "@shared/types/peg";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
+import { canCarryPriceChecks, PriceChecksSchema } from "@shared/types/price";
 import { addFreshnessHeaders } from "../lib/api-freshness";
+import { resolveOrReject } from "../lib/api-params";
 import { errorResponse, jsonResponse } from "../lib/api-response";
 import { dewsEnvelope } from "./methodology-envelopes";
 import { getDepegThresholdBpsForPegCurrency, MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
@@ -29,7 +31,7 @@ import {
 } from "../lib/peg-analytics";
 import { countPegEventDays, loadPegAnalyticsCache } from "../lib/peg-analytics-cache";
 import { PegAnalyticsOpenIncidentSchema } from "../lib/peg-analytics-cache-decode";
-import { signalCrossesThreshold } from "@shared/lib/depeg-signals";
+import { hasPublishedDeviation, signalCrossesThreshold } from "@shared/lib/depeg-signals";
 import { getLegacyReferenceClosureStart, getReferenceMarket } from "@shared/lib/reference-market-hours";
 import { deriveCurrentPegObservationMap, selectCurrentPegDexPrices } from "../lib/current-peg-observations";
 import { deriveDexDeviationBps, hasFxReferenceEvidence } from "@shared/lib/current-peg-observations";
@@ -376,8 +378,23 @@ type DexPriceReadResult =
 
 export const handlePegSummary = async (
   db: D1Database,
-  overrides: Pick<LoadStablecoinsCacheOptions, "readCache"> = {},
+  overrides: Pick<LoadStablecoinsCacheOptions, "readCache"> & { url?: URL } = {},
 ): Promise<Response> => {
+  const rawStablecoinParam = overrides.url?.searchParams.get("stablecoin");
+  let targetId: string | null = null;
+  if (rawStablecoinParam !== null && rawStablecoinParam !== undefined) {
+    const trimmed = rawStablecoinParam.trim();
+    if (!trimmed) {
+      return errorResponse(400, "Invalid stablecoin parameter");
+    }
+    const resolved = resolveOrReject(trimmed);
+    if (resolved instanceof Response) return resolved;
+    targetId = resolved.canonicalId;
+    if (!WORKER_READABLE_IDS.has(targetId)) {
+      return errorResponse(404, "Stablecoin not tracked");
+    }
+  }
+
   const stablecoinsCache = await loadStablecoinsCache(db, { mode: "strict", readCache: overrides.readCache });
   if (stablecoinsCache.kind !== "ok") {
     if (stablecoinsCache.reason === "missing-cache") {
@@ -553,6 +570,11 @@ export const handlePegSummary = async (
     const admissionEnabled = clocked && observation?.legacyFxReference !== true;
     const currentBps = observation?.currentDeviationBps ?? null;
     const currentPriceUnavailable = observation?.currentPriceUnavailable ?? !isNavToken;
+    const price = observation?.currentPriceUnavailable === false && asset && isObservedPrice(asset) &&
+      asset.price != null && Number.isFinite(asset.price) && asset.price > 0 ? asset.price : null;
+    // This cache reader validates critical fields only. Admit optional receipts separately.
+    const priceChecks = price != null && asset?.priceChecks && canCarryPriceChecks(asset)
+      ? PriceChecksSchema.safeParse(asset.priceChecks).data : undefined;
     const admittedBps = observation?.admittedDeviationBps ?? null;
     // NAV score fields are normalized at the peg-analytics source via
     // NULL_PEG_SCORE_RESULT; only live deviation is withheld again here.
@@ -580,8 +602,8 @@ export const handlePegSummary = async (
       depegEventCoverageLimited: pegData.depegEventCoverageLimited,
       ...(observation?.currentSupplyUnavailable ? { currentSupplyUnavailable: true } : {}),
       pegScore: scoreUnobserved ? null : pegData.pegScore,
-      price: observation?.currentPriceUnavailable === false && asset && isObservedPrice(asset) &&
-        asset.price != null && Number.isFinite(asset.price) && asset.price > 0 ? asset.price : null,
+      price,
+      ...(priceChecks ? { priceChecks } : {}),
       priceSource: asset?.priceSource ?? undefined,
       priceConfidence: asset?.priceConfidence ?? null,
       ...(asset?.pricePublicationReason ? { pricePublicationReason: asset.pricePublicationReason } : {}),
@@ -670,6 +692,61 @@ export const handlePegSummary = async (
     headers.Warning = analyticsDegradedReason
       ? '199 - "Canonical incident projection unavailable; serving retained analytics"'
       : '199 - "DEX price read failed; cross-checks unavailable"';
+  }
+
+  if (targetId !== null) {
+    const targetCoin = coins.find((candidate) => candidate.id === targetId) ?? null;
+    const projectedCoins: PegSummaryCoin[] = targetCoin ? [targetCoin] : [];
+    const targetMeta = TRACKED_META_BY_ID.get(targetId);
+    if (targetMeta?.flags.navToken === true && targetMeta.flags.pegCurrency !== "USD") {
+      // Preserve same-currency peer FX reference evidence for NAV quote matching so
+      // full and projected cohorts produce identical FX-reference verdicts.
+      const currency = targetMeta.flags.pegCurrency;
+      const seenObservedAt = new Set<number>();
+      let evidencePeer: PegSummaryCoin | null = null;
+      let legacyPeer: PegSummaryCoin | null = null;
+      let hasAdmittedPeer = false;
+      for (const peer of coins) {
+        if (peer.id === targetId || peer.pegCurrency !== currency) continue;
+        const admission = peer.referenceAdmission;
+        const ref = peer.pegReference;
+        const published = hasPublishedDeviation(peer);
+        if (
+          published
+          && ref?.source === "fx" && ref.usdPerTroyOunce === undefined
+          && admission?.status === "admitted" && admission.kind === "fx"
+          && admission.reason === "live-reference" && admission.source !== "peer-median"
+          && peer.priceObservedAt != null
+        ) {
+          hasAdmittedPeer = true;
+          if (!seenObservedAt.has(peer.priceObservedAt)) {
+            seenObservedAt.add(peer.priceObservedAt);
+            projectedCoins.push(peer);
+          }
+        } else if (published && !evidencePeer) {
+          evidencePeer = peer;
+        } else if (!published && !legacyPeer && !peer.pegReferenceUnavailable && ref && ref.usdPerTroyOunce === undefined && Number.isFinite(ref.valueUsd) && ref.valueUsd > 0) {
+          legacyPeer = peer;
+        }
+      }
+      if (!hasAdmittedPeer) {
+        if (evidencePeer) projectedCoins.push(evidencePeer);
+        else if (legacyPeer) projectedCoins.push(legacyPeer);
+      }
+    }
+    const targetIncident = openIncidentSplit?.openIncidents[targetId];
+    return jsonResponse({
+      coins: projectedCoins,
+      summary: null,
+      ...(openIncidentSplit
+        ? {
+            openIncidents: targetIncident ? { [targetId]: targetIncident } : {},
+            openIncidentsAsOfSec: openIncidentSplit.openIncidentsAsOfSec,
+          }
+        : {}),
+      methodology: dewsEnvelope(freshnessAsOf, methodologyVersion),
+      ...(degradedReason ? { degradedReason } : {}),
+    }, { headers });
   }
 
   return jsonResponse({

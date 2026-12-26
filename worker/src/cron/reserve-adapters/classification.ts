@@ -30,6 +30,7 @@ export interface ValueBucketRule<Item, Bucket extends string = string> {
   coinId?: string;
   depType?: ReserveSlice["depType"];
   blacklistable?: boolean;
+  selfReferential?: true;
   match: (item: Item) => boolean;
 }
 
@@ -143,6 +144,7 @@ export function classifyBucketedValues<Item, Bucket extends string>({
           ...(rule.coinId ? { coinId: rule.coinId } : {}),
           ...(rule.depType ? { depType: rule.depType } : {}),
           ...(rule.blacklistable != null ? { blacklistable: rule.blacklistable } : {}),
+          ...(rule.selfReferential ? { selfReferential: true as const } : {}),
         }];
       }),
       ...(unknownValue > 0

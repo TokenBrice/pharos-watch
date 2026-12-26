@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { CAUSE_META, type CauseOfDeath } from "@shared/lib/cause-of-death";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { CAUSE_BG_CLASS, causeColorVars } from "@/lib/cemetery-cause-style";
 import { buildRegisterHref, cemeteryCauseAnchor } from "@/lib/cemetery-selection";
 import { formatCemeteryPeak, type CemeteryCauseStats, type CemeteryStats } from "@/lib/cemetery-stats";
@@ -181,14 +182,15 @@ function CauseColumn({ causeStats }: { causeStats: CemeteryCauseStats }) {
         </span>
       </p>
       <p className="mt-2 hidden text-[13px] leading-relaxed text-foreground/80 md:block">{meta.definition}</p>
-      <details className="group mt-2 md:hidden">
-        <summary
-          className={`${styles.disclosureSummary} pharos-focus-ring -my-2.5 inline-flex min-h-11 w-fit cursor-pointer items-center rounded-sm py-2.5 text-xs text-muted-foreground hover:text-foreground`}
-        >
-          Definition
-        </summary>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-foreground/80">{meta.definition}</p>
-      </details>
+      <DisclosurePanel
+        variant="plain"
+        className="mt-2 md:hidden"
+        summary="Definition"
+        summaryClassName="-my-2.5 py-2.5 font-normal"
+        contentClassName="mt-1.5"
+      >
+        <p className="text-[13px] leading-relaxed text-foreground/80">{meta.definition}</p>
+      </DisclosurePanel>
       <p className="pharos-numeric mt-2 text-[11px] leading-relaxed text-muted-foreground">
         <PhraseList parts={peakParts(causeStats)} />
       </p>

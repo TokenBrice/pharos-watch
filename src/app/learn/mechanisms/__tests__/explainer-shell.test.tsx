@@ -31,9 +31,9 @@ describe("ArchetypeExplainerBody representative coins", () => {
     const tbill = ARCHETYPE_CONTENT.tbill;
     render(<ArchetypeExplainerBody content={{
       ...tbill,
-      representativeCoins: [...tbill.representativeCoins, { coinId: "jusd-jusd-stable-token", note: "" }],
+      representativeCoins: [...tbill.representativeCoins, { coinId: "vusd-virtue", note: "" }],
     }} />);
-    expect(screen.queryByRole("link", { name: /JUSD/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /VUSD/ })).toBeNull();
     expect(screen.getAllByRole("link", { name: /BUIDL/ }).length).toBeGreaterThan(0);
   });
 

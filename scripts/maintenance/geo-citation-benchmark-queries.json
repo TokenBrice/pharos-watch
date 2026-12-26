@@ -1,0 +1,681 @@
+{
+  "schemaVersion": 1,
+  "description": "75-query high-intent AI-search (GEO) citation benchmark for Pharos across regulatory, reserve, forensic, scoring, yield, freeze, bridge, comparison, mechanism, and cemetery domains.",
+  "queries": [
+    {
+      "id": "mica-01",
+      "category": "mica",
+      "query": "Which stablecoins are authorized under EU MiCA ahead of the January 8, 2027 transitional deadline?",
+      "intentType": "regulatory",
+      "expectedRoute": "/compliance/mica/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["MiCA", "EMT", "ART", "EURC", "authorized"]
+    },
+    {
+      "id": "mica-02",
+      "category": "mica",
+      "query": "What is the difference between EMT and ART classifications under EU MiCA for stablecoins?",
+      "intentType": "regulatory",
+      "expectedRoute": "/compliance/mica/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["MiCA", "EMT", "ART", "competent authority"]
+    },
+    {
+      "id": "mica-03",
+      "category": "mica",
+      "query": "Is Circle EURC authorized as an e-money token under EU MiCA and who is its issuer entity?",
+      "intentType": "regulatory",
+      "expectedRoute": "/stablecoin/eurc-circle/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["EURC", "Circle", "MiCA", "EUR"]
+    },
+    {
+      "id": "mica-04",
+      "category": "mica",
+      "query": "What is Societe Generale Forge EURCV's MiCA regulatory status and reserve structure?",
+      "intentType": "regulatory",
+      "expectedRoute": "/stablecoin/eurcv-societe-generale-forge/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["EURCV", "MiCA", "Societe Generale", "EUR"]
+    },
+    {
+      "id": "mica-05",
+      "category": "mica",
+      "query": "Does Paxos Global Dollar USDG hold EU MiCA authorization alongside its Singapore issuance?",
+      "intentType": "regulatory",
+      "expectedRoute": "/stablecoin/usdg-paxos/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDG", "Paxos", "MiCA", "Singapore"]
+    },
+    {
+      "id": "mica-06",
+      "category": "mica",
+      "query": "Why did Tether wind down EURt after EU MiCA stablecoin rules took effect?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/eurt-mica-exit-2024/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["EURt", "Tether", "MiCA", "redemption"]
+    },
+    {
+      "id": "mica-07",
+      "category": "mica",
+      "query": "Is Tether USDT authorized under EU MiCA for EEA trading venues?",
+      "intentType": "regulatory",
+      "expectedRoute": "/stablecoin/usdt-tether/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDT", "Tether", "MiCA"]
+    },
+    {
+      "id": "genius-01",
+      "category": "genius-act",
+      "query": "Which stablecoin issuers are positioned for US GENIUS Act compliance ahead of January 18, 2027?",
+      "intentType": "regulatory",
+      "expectedRoute": "/compliance/genius-act/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["GENIUS Act", "pathway", "regulator", "disclosure"]
+    },
+    {
+      "id": "genius-02",
+      "category": "genius-act",
+      "query": "What issuer pathways and federal or state regulators apply under the US GENIUS Act?",
+      "intentType": "regulatory",
+      "expectedRoute": "/compliance/genius-act/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["GENIUS Act", "OCC", "reserve", "pathway"]
+    },
+    {
+      "id": "genius-03",
+      "category": "genius-act",
+      "query": "How do EU MiCA and US GENIUS Act stablecoin compliance requirements compare?",
+      "intentType": "comparative",
+      "expectedRoute": "/compliance/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["MiCA", "GENIUS Act", "compliance"]
+    },
+    {
+      "id": "genius-04",
+      "category": "genius-act",
+      "query": "What is Circle USDC's US regulatory oversight and GENIUS Act disclosure posture?",
+      "intentType": "regulatory",
+      "expectedRoute": "/stablecoin/usdc-circle/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDC", "Circle", "Deloitte", "Treasury"]
+    },
+    {
+      "id": "genius-05",
+      "category": "genius-act",
+      "query": "How does Paxos Trust Company's OCC national trust charter affect PYUSD under US rules?",
+      "intentType": "regulatory",
+      "expectedRoute": "/stablecoin/pyusd-paypal/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["PYUSD", "Paxos", "OCC", "KPMG"]
+    },
+    {
+      "id": "genius-06",
+      "category": "genius-act",
+      "query": "What trust charter and reserve custody structure govern Ripple RLUSD?",
+      "intentType": "regulatory",
+      "expectedRoute": "/stablecoin/rlusd-ripple/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["RLUSD", "Ripple", "NYDFS", "BNY"]
+    },
+    {
+      "id": "genius-07",
+      "category": "genius-act",
+      "query": "Who issues World Liberty Financial USD1 and what bank charter and reserve attestations cover it?",
+      "intentType": "regulatory",
+      "expectedRoute": "/stablecoin/usd1-world-liberty-financial/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USD1", "BitGo", "KPMG", "Treasury"]
+    },
+    {
+      "id": "reserves-01",
+      "category": "reserves-custody",
+      "query": "What assets back Circle USDC, where are they custodied, and how often are reserves examined?",
+      "intentType": "factual",
+      "expectedRoute": "/stablecoin/usdc-circle/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Circle Reserve Fund", "BlackRock", "BNY", "Deloitte"]
+    },
+    {
+      "id": "reserves-02",
+      "category": "reserves-custody",
+      "query": "What is inside Tether USDT's reserves beyond US Treasuries and who attests them?",
+      "intentType": "factual",
+      "expectedRoute": "/stablecoin/usdt-tether/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Tether", "Treasury", "BDO", "Bitcoin"]
+    },
+    {
+      "id": "reserves-03",
+      "category": "reserves-custody",
+      "query": "How does Pharos score direct stablecoin redemption backstops and settlement limits?",
+      "intentType": "mechanism",
+      "expectedRoute": "/docs/redemption-backstops/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["redemption", "route", "settlement", "capacity"]
+    },
+    {
+      "id": "reserves-04",
+      "category": "reserves-custody",
+      "query": "How is BlackRock BUIDL custodied and why did its tokenized T-bill structure hold NAV?",
+      "intentType": "factual",
+      "expectedRoute": "/learn/case-studies/buidl-tokenized-tbill-2025/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["BUIDL", "BlackRock", "Securitize", "NAV"]
+    },
+    {
+      "id": "reserves-05",
+      "category": "reserves-custody",
+      "query": "How does Ethena USDe use off-exchange settlement custodians to back its synthetic dollar?",
+      "intentType": "factual",
+      "expectedRoute": "/stablecoin/usde-ethena/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDe", "Ethena", "custodian", "short"]
+    },
+    {
+      "id": "reserves-06",
+      "category": "reserves-custody",
+      "query": "How do PAXG and XAUT physical gold vault custody and bar redemption terms compare?",
+      "intentType": "comparative",
+      "expectedRoute": "/compare/paxg-paxos-vs-xaut-tether/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["PAXG", "XAUT", "London", "Switzerland"]
+    },
+    {
+      "id": "reserves-07",
+      "category": "reserves-custody",
+      "query": "Which real-world-asset-backed stablecoins does Pharos track and how are their reserves ranked?",
+      "intentType": "factual",
+      "expectedRoute": "/stablecoins/backing/rwa/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["RWA", "reserve", "Safety Score"]
+    },
+    {
+      "id": "depeg-01",
+      "category": "depeg-forensics",
+      "query": "Why did USDC depeg to $0.87 during the March 2023 Silicon Valley Bank weekend despite full backing?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/usdc-svb-2023/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Silicon Valley Bank", "$3.3", "$0.87", "March 2023"]
+    },
+    {
+      "id": "depeg-02",
+      "category": "depeg-forensics",
+      "query": "Was Ethena USDe's $0.65 October 2025 Binance print a backing failure or a venue artifact?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/usde-oracle-2025/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDe", "Binance", "$0.65", "October 2025"]
+    },
+    {
+      "id": "depeg-03",
+      "category": "depeg-forensics",
+      "query": "What caused Usual USD0++ to reprice to roughly $0.89 in January 2025?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/usd0pp-usual-2025/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USD0++", "Usual", "redemption floor", "Morpho"]
+    },
+    {
+      "id": "depeg-04",
+      "category": "depeg-forensics",
+      "query": "How does Pharos DEWS (Depeg Early Warning System) calculate its 8 sub-signals?",
+      "intentType": "mechanism",
+      "expectedRoute": "/docs/dews/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["DEWS", "Supply Velocity", "Pool Balance Drift", "Liquidity Erosion"]
+    },
+    {
+      "id": "depeg-05",
+      "category": "depeg-forensics",
+      "query": "What is the Pharos Stability Index (PSI) and how are its 6 condition bands defined?",
+      "intentType": "mechanism",
+      "expectedRoute": "/docs/stability-index/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["PSI", "BEDROCK", "MELTDOWN", "30"]
+    },
+    {
+      "id": "depeg-06",
+      "category": "depeg-forensics",
+      "query": "How does Pharos detect confirmed depegs and distinguish brief wicks from sustained breaks?",
+      "intentType": "mechanism",
+      "expectedRoute": "/docs/depeg-detection/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["depeg", "bps", "confirmation", "threshold"]
+    },
+    {
+      "id": "depeg-07",
+      "category": "depeg-forensics",
+      "query": "What happened in the 2026 Resolv USR unauthorized minting incident?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/usr-resolv-2026/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USR", "Resolv", "mint", "key"]
+    },
+    {
+      "id": "safety-01",
+      "category": "safety-score",
+      "query": "How does Pharos Safety Score V9 weight Backing, Exit, and Economic Control?",
+      "intentType": "mechanism",
+      "expectedRoute": "/blog/safety-score-v9/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Backing", "Exit", "Control", "V9"]
+    },
+    {
+      "id": "safety-02",
+      "category": "safety-score",
+      "query": "What changed in Pharos Safety Score V10 compared to V9?",
+      "intentType": "mechanism",
+      "expectedRoute": "/blog/safety-score-v10/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["V10", "Backing", "Exit", "Control"]
+    },
+    {
+      "id": "safety-03",
+      "category": "safety-score",
+      "query": "How do Pharos Report Cards assign grades from A+ to F and when is a coin rated NR?",
+      "intentType": "factual",
+      "expectedRoute": "/docs/report-cards/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["A+", "NR", "Backing", "Exit"]
+    },
+    {
+      "id": "safety-04",
+      "category": "safety-score",
+      "query": "What is the full version history of Pharos Safety Score methodology changes?",
+      "intentType": "factual",
+      "expectedRoute": "/methodology/scoring-changelog/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Safety Score", "v10", "v9", "pillar"]
+    },
+    {
+      "id": "safety-05",
+      "category": "safety-score",
+      "query": "How does inter-stablecoin collateral dependency affect Safety Scores on the Pharos Dependency Map?",
+      "intentType": "mechanism",
+      "expectedRoute": "/dependency-map/",
+      "expectedMarkdownTwin": false,
+      "requiredFacts": ["Dependency Map", "collateral", "Safety Score"]
+    },
+    {
+      "id": "safety-06",
+      "category": "safety-score",
+      "query": "How is the Pharos DEX Liquidity Score calculated across TVL, volume, pool quality, and durability?",
+      "intentType": "mechanism",
+      "expectedRoute": "/docs/dex-liquidity/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Liquidity Score", "TVL", "Volume", "Durability"]
+    },
+    {
+      "id": "safety-07",
+      "category": "safety-score",
+      "query": "Where are the canonical definitions for PSI, DEWS, Peg Score, Safety Score, and DDR?",
+      "intentType": "factual",
+      "expectedRoute": "/methodology/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["PSI", "DEWS", "Peg Score", "Safety Score", "DDR"]
+    },
+    {
+      "id": "yield-01",
+      "category": "yield-nav",
+      "query": "How does Pharos Yield Intelligence compute the Pharos Yield Score (PYS) and risk-adjust APY?",
+      "intentType": "mechanism",
+      "expectedRoute": "/docs/yield-intelligence/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["PYS", "APY", "Yield", "Safety Score"]
+    },
+    {
+      "id": "yield-02",
+      "category": "yield-nav",
+      "query": "Why do NAV-accreting Treasury tokens like USYC and USTB appreciate above $1 instead of rebasing?",
+      "intentType": "mechanism",
+      "expectedRoute": "/learn/mechanisms/tbill/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["NAV", "USYC", "USTB", "Treasury"]
+    },
+    {
+      "id": "yield-03",
+      "category": "yield-nav",
+      "query": "What went wrong when DeFi lending protocols treated USYC as instantly liquid $1 stablecoin collateral?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/usyc-nav-pricing-2025/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USYC", "NAV", "collateral", "redemption"]
+    },
+    {
+      "id": "yield-04",
+      "category": "yield-nav",
+      "query": "How do Ethena USDe and staked sUSDe differ in accrued value, cooldown, and exit risk?",
+      "intentType": "comparative",
+      "expectedRoute": "/compare/usde-ethena-vs-susde-ethena/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDe", "sUSDe", "cooldown", "staking"]
+    },
+    {
+      "id": "yield-05",
+      "category": "yield-nav",
+      "query": "Where can I compare live risk-adjusted stablecoin yields and PYS rankings across DeFi?",
+      "intentType": "factual",
+      "expectedRoute": "/yield/",
+      "expectedMarkdownTwin": false,
+      "requiredFacts": ["Yield", "APY", "PYS"]
+    },
+    {
+      "id": "yield-06",
+      "category": "yield-nav",
+      "query": "How do sDAI and sUSDe compare on yield mechanics, safety grade, and underlying collateral?",
+      "intentType": "comparative",
+      "expectedRoute": "/compare/sdai-sky-vs-susde-ethena/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["sDAI", "sUSDe", "Sky", "Ethena"]
+    },
+    {
+      "id": "yield-07",
+      "category": "yield-nav",
+      "query": "What methodology revisions have shaped Pharos Yield Intelligence scoring?",
+      "intentType": "factual",
+      "expectedRoute": "/methodology/yield-changelog/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Yield", "PYS", "v8"]
+    },
+    {
+      "id": "freeze-01",
+      "category": "freeze-blacklist",
+      "query": "Which stablecoins have live on-chain freeze and blacklist monitoring on Pharos FreezeWatch?",
+      "intentType": "factual",
+      "expectedRoute": "/freezewatch/",
+      "expectedMarkdownTwin": false,
+      "requiredFacts": ["FreezeWatch", "freeze", "blacklist", "USDT", "USDC"]
+    },
+    {
+      "id": "freeze-02",
+      "category": "freeze-blacklist",
+      "query": "How can I check if an Ethereum or Tron address has been frozen on Tether USDT?",
+      "intentType": "factual",
+      "expectedRoute": "/freezewatch/usdt/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDT", "Ethereum", "Tron", "freeze"]
+    },
+    {
+      "id": "freeze-03",
+      "category": "freeze-blacklist",
+      "query": "Which chains and contracts does Pharos scan for Circle USDC blacklist events?",
+      "intentType": "factual",
+      "expectedRoute": "/freezewatch/usdc/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDC", "Circle", "blacklist", "Ethereum"]
+    },
+    {
+      "id": "freeze-04",
+      "category": "freeze-blacklist",
+      "query": "Can Paxos freeze or wipe PAX Gold (PAXG) balances on Ethereum?",
+      "intentType": "factual",
+      "expectedRoute": "/freezewatch/paxg/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["PAXG", "Paxos", "wipe", "Ethereum"]
+    },
+    {
+      "id": "freeze-05",
+      "category": "freeze-blacklist",
+      "query": "Which active stablecoins are freeze-free with no direct or reserve-majority upstream freeze control?",
+      "intentType": "factual",
+      "expectedRoute": "/stablecoins/freeze-free/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["freeze-free", "direct", "upstream", "50%"]
+    },
+    {
+      "id": "freeze-06",
+      "category": "freeze-blacklist",
+      "query": "How does Pharos classify Yes, Possible, Upstream, and No blacklistability under FreezeWatch?",
+      "intentType": "mechanism",
+      "expectedRoute": "/docs/blacklist-tracker/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Yes", "Possible", "Upstream", "No", "10%"]
+    },
+    {
+      "id": "freeze-07",
+      "category": "freeze-blacklist",
+      "query": "How could Sky governance capture halt the USDS LitePSM exit or add a token freeze?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/scenarios/usds-sky/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDS", "Sky", "LitePSM", "48"]
+    },
+    {
+      "id": "bridge-01",
+      "category": "bridge-risk",
+      "query": "How did the 2023 Multichain bridge collapse break bridged USDC on Fantom and other chains?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/multichain-usdc-2023/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Multichain", "USDC", "Fantom", "bridge"]
+    },
+    {
+      "id": "bridge-02",
+      "category": "bridge-risk",
+      "query": "How did Multichain bridge exposure impair QiDao's MAI stablecoin collateral in 2023?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/mai-qidao-bridge-2023/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["MAI", "QiDao", "Multichain", "bridge"]
+    },
+    {
+      "id": "bridge-03",
+      "category": "bridge-risk",
+      "query": "Why do bridged and wrapped stablecoins retain local custody and recovery risk even when backed by USDC?",
+      "intentType": "mechanism",
+      "expectedRoute": "/learn/mechanisms/protocol-position/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["bridge", "vault", "custody", "recovery"]
+    },
+    {
+      "id": "bridge-04",
+      "category": "bridge-risk",
+      "query": "How does Pharos Chain Health score blockchain ecosystems for stablecoin concentration and stability?",
+      "intentType": "mechanism",
+      "expectedRoute": "/docs/chain-health/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Chain Health", "concentration", "chain"]
+    },
+    {
+      "id": "bridge-05",
+      "category": "bridge-risk",
+      "query": "How does Pharos track stablecoin mint and burn flows across Ethereum and L2 networks?",
+      "intentType": "mechanism",
+      "expectedRoute": "/docs/mint-burn-flows/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["mint", "burn", "Bank Run", "flow"]
+    },
+    {
+      "id": "bridge-06",
+      "category": "bridge-risk",
+      "query": "What is the verified failure scenario for how Tether USDT could break under stress?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/scenarios/usdt-tether/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDT", "Tether", "redemption"]
+    },
+    {
+      "id": "compare-01",
+      "category": "comparisons",
+      "query": "USDT vs USDC: how do their reserves, direct redemption minimums, and Safety Scores compare?",
+      "intentType": "comparative",
+      "expectedRoute": "/compare/usdt-tether-vs-usdc-circle/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDT", "USDC", "$100,000", "Circle"]
+    },
+    {
+      "id": "compare-02",
+      "category": "comparisons",
+      "query": "USDC vs USDS: what extra protocol and LitePSM risks do USDS holders take?",
+      "intentType": "comparative",
+      "expectedRoute": "/compare/usdc-circle-vs-usds-sky/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDC", "USDS", "LitePSM", "Sky"]
+    },
+    {
+      "id": "compare-03",
+      "category": "comparisons",
+      "query": "USDT vs USDe: how do Tether's fiat reserves compare against Ethena's delta-hedged synthetic dollar?",
+      "intentType": "comparative",
+      "expectedRoute": "/compare/usdt-tether-vs-usde-ethena/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDT", "USDe", "Tether", "Ethena"]
+    },
+    {
+      "id": "compare-04",
+      "category": "comparisons",
+      "query": "RLUSD vs USDC: how do Ripple and Circle compare on reserve custody, audits, and redemption?",
+      "intentType": "comparative",
+      "expectedRoute": "/compare/rlusd-ripple-vs-usdc-circle/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["RLUSD", "USDC", "Ripple", "Circle"]
+    },
+    {
+      "id": "compare-05",
+      "category": "comparisons",
+      "query": "USDG vs PYUSD: how do Paxos's two dollar stablecoins differ in entity, jurisdiction, and MiCA status?",
+      "intentType": "comparative",
+      "expectedRoute": "/compare/usdg-paxos-vs-pyusd-paypal/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDG", "PYUSD", "Paxos", "Singapore", "OCC"]
+    },
+    {
+      "id": "compare-06",
+      "category": "comparisons",
+      "query": "USDS vs DAI: do they share the same Sky collateral book and what changes on upgrade?",
+      "intentType": "comparative",
+      "expectedRoute": "/compare/usds-sky-vs-dai-makerdao/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDS", "DAI", "Sky", "LitePSM"]
+    },
+    {
+      "id": "compare-07",
+      "category": "comparisons",
+      "query": "EURC vs EURCV: how do Circle and Societe Generale Forge Euro stablecoins compare?",
+      "intentType": "comparative",
+      "expectedRoute": "/compare/eurc-circle-vs-eurcv-societe-generale-forge/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["EURC", "EURCV", "Circle", "EUR"]
+    },
+    {
+      "id": "mechanism-01",
+      "category": "mechanism-explainers",
+      "query": "How do fiat-cash stablecoins maintain a 1:1 dollar peg with bank deposits and short-term Treasuries?",
+      "intentType": "mechanism",
+      "expectedRoute": "/learn/mechanisms/fiat-cash/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Treasuries", "mint", "redeem", "bank"]
+    },
+    {
+      "id": "mechanism-02",
+      "category": "mechanism-explainers",
+      "query": "How do overcollateralized CDP stablecoins work and when do vaults liquidate?",
+      "intentType": "mechanism",
+      "expectedRoute": "/learn/mechanisms/cdp/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["CDP", "vault", "collateral", "liquidat"]
+    },
+    {
+      "id": "mechanism-03",
+      "category": "mechanism-explainers",
+      "query": "How do synthetic delta-neutral stablecoins hedge spot crypto collateral with short perpetuals?",
+      "intentType": "mechanism",
+      "expectedRoute": "/learn/mechanisms/synthetic-delta-neutral/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["delta", "perpetual", "funding", "hedg"]
+    },
+    {
+      "id": "mechanism-04",
+      "category": "mechanism-explainers",
+      "query": "How do modern algorithmic stablecoins differ from historical uncollateralized mint-burn designs?",
+      "intentType": "mechanism",
+      "expectedRoute": "/learn/mechanisms/algorithmic/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["algorithmic", "arbitrage", "collateral", "peg"]
+    },
+    {
+      "id": "mechanism-05",
+      "category": "mechanism-explainers",
+      "query": "What are the credit and redemption-gate risks of RWA private credit fund share stablecoins?",
+      "intentType": "mechanism",
+      "expectedRoute": "/learn/mechanisms/rwa-credit-fund/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["private credit", "NAV", "redemption", "fund"]
+    },
+    {
+      "id": "mechanism-06",
+      "category": "mechanism-explainers",
+      "query": "How do commodity-claim stablecoins represent ownership of vaulted physical gold or silver bars?",
+      "intentType": "mechanism",
+      "expectedRoute": "/learn/mechanisms/commodity-claim/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["gold", "vault", "bar", "delivery"]
+    },
+    {
+      "id": "mechanism-07",
+      "category": "mechanism-explainers",
+      "query": "What is a shared-reserve stablecoin mechanism and why does shared liquidity affect exit capacity?",
+      "intentType": "mechanism",
+      "expectedRoute": "/learn/mechanisms/shared-reserve/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["shared", "reserve", "pool", "liabilities"]
+    },
+    {
+      "id": "cemetery-01",
+      "category": "cemetery",
+      "query": "How many defunct stablecoins are recorded in the Pharos Stablecoin Cemetery and what caused them to fail?",
+      "intentType": "factual",
+      "expectedRoute": "/cemetery/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Cemetery", "algorithmic", "obituary", "TerraUSD"]
+    },
+    {
+      "id": "cemetery-02",
+      "category": "cemetery",
+      "query": "How did the May 2022 TerraUSD (UST) and LUNA death spiral erase $18 billion?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/terra-ust-2022/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["TerraUSD", "UST", "LUNA", "Anchor"]
+    },
+    {
+      "id": "cemetery-03",
+      "category": "cemetery",
+      "query": "What caused the June 2021 IRON Finance and TITAN stablecoin bank run?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/iron-titan-2021/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["IRON", "TITAN", "USDC", "bank run"]
+    },
+    {
+      "id": "cemetery-04",
+      "category": "cemetery",
+      "query": "Why did Neutrino USD (USDN) collapse in 2022 and convert into the floating XTN token?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/usdn-neutrino-2022/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDN", "Neutrino", "WAVES", "XTN"]
+    },
+    {
+      "id": "cemetery-05",
+      "category": "cemetery",
+      "query": "Why did Fei Protocol break peg at launch and eventually wind down via Tribe DAO?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/fei-protocol/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["Fei", "Tribe", "peg", "hack"]
+    },
+    {
+      "id": "cemetery-06",
+      "category": "cemetery",
+      "query": "How did illiquid real-estate backing cause Tangible Real USD (USDR) to depeg in October 2023?",
+      "intentType": "forensic",
+      "expectedRoute": "/learn/case-studies/usdr-real-usd-2023/",
+      "expectedMarkdownTwin": true,
+      "requiredFacts": ["USDR", "real estate", "DAI", "liquidity"]
+    }
+  ]
+}

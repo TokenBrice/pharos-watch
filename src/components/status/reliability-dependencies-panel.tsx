@@ -1,3 +1,4 @@
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { ReliabilityCopyDiagnostics } from "@/components/status/reliability-copy-diagnostics";
 import { TechnicalDetail, Timestamp, VerdictPill } from "@/components/status/page-primitives";
@@ -186,19 +187,24 @@ export function ReliabilityDependenciesPanel({ model }: { model: ReliabilityDepe
               </div>
             ) : null}
             {passingCanaries.length > 0 ? (
-              <details className="border-y border-border/60 text-sm">
-                <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-muted-foreground">
-                  <span className="pharos-numeric">
-                    {passingCanaries.length}/{model.canaryChecks.length}
+              <DisclosurePanel
+                variant="plain"
+                className="border-y border-border/60 text-sm"
+                summaryClassName="flex w-full min-h-11 items-center justify-between text-sm font-normal text-muted-foreground sm:min-h-11"
+                contentClassName="mt-0 divide-y divide-border/60"
+                summary={
+                  <span>
+                    <span className="pharos-numeric">
+                      {passingCanaries.length}/{model.canaryChecks.length}
+                    </span>
+                    &nbsp;passing
                   </span>
-                  &nbsp;passing
-                </summary>
-                <div className="divide-y divide-border/60">
-                  {passingCanaries.map((check) => (
-                    <CanaryRow key={check.checkId} check={check} />
-                  ))}
-                </div>
-              </details>
+                }
+              >
+                {passingCanaries.map((check) => (
+                  <CanaryRow key={check.checkId} check={check} />
+                ))}
+              </DisclosurePanel>
             ) : null}
           </>
         ) : (

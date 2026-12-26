@@ -598,6 +598,7 @@ export interface PlotSceneState {
 
 export interface PlotMapSceneHandle {
   frame(): HTMLElement | null;
+  canvas(): HTMLElement | null;
   stage(): HTMLElement | null;
   beam(): SVGGElement | null;
   grave(id: string): Pick<SVGElement, "focus"> | null;
@@ -618,6 +619,7 @@ export function createPlotMapSceneHandle(
   const closest = <T extends Element>(target: EventTarget | null, selector: string) => target instanceof Element ? target.closest<T>(selector) : null;
   return {
     frame: () => query<HTMLElement>("[data-plot-frame]"),
+    canvas: () => query<HTMLElement>("[data-plot-canvas]"),
     stage: () => stage(),
     beam: () => query<SVGGElement>("[data-plot-beam] > g"),
     grave: (id) => graves.get(id) ?? null,
@@ -663,6 +665,13 @@ export interface PlotMapSceneProps {
   Marks?: typeof PlotMarks;
   /** Frame-top toolbar (the zoom row): first in DOM and tab order, before the plan. */
   toolbar?: ReactNode;
+  /** Fixed-face headland panning state (active only when `floorWidth > visibleFrameWidth` and not zoomed). */
+  pan?: {
+    active: boolean;
+    canLeft: boolean;
+    canRight: boolean;
+    controls?: ReactNode;
+  };
   /** Extra frame overlay content (the hover tag). */
   overlay?: ReactNode;
   /** Stage content after the frame (the inspector and its connector). */
@@ -807,7 +816,7 @@ function useSceneArt(map: DesktopPlotMap, atlas: PlotLogoAtlas, interactive: boo
 }
 
 /** Desktop plan (≥ 761 px fine pointer, or ≥ 1025 px): the framed SVG scene and its HTML overlays. */
-export function PlotMapScene({ map, layout, atlas, state, interactive = false, Marks = PlotMarks, toolbar, overlay, children, stageRef, registerGrave }: PlotMapSceneProps): ReactElement {
+export function PlotMapScene({ map, layout, atlas, state, interactive = false, Marks = PlotMarks, toolbar, pan, overlay, children, stageRef, registerGrave }: PlotMapSceneProps): ReactElement {
   const [vbX, vbY, vbW, vbH] = map.viewBox;
   const art = useSceneArt(map, atlas, interactive, Marks);
   const { dim, zoom } = state;
@@ -861,16 +870,31 @@ export function PlotMapScene({ map, layout, atlas, state, interactive = false, M
     ...bandVars(["ba", "bs"], layout.beam.bands.map((b) => [`${b.angle}deg`, b.scale])),
   } as CSSProperties;
 
+  const pannable = Boolean(pan?.active && !zoom);
+
   return (
     <div ref={stageRef} className={styles.stage} data-plot-stage>
-      <div className={styles.frame} style={{ aspectRatio: `${vbW} / ${vbH}` }} data-plot-frame data-zoomed={zoom ? "true" : undefined}>
+      <div
+        className={styles.frameShell}
+        data-plot-frame-shell
+        data-pannable={pannable ? "true" : undefined}
+        data-pan-left={pannable && pan?.canLeft ? "true" : undefined}
+        data-pan-right={pannable && pan?.canRight ? "true" : undefined}
+      >
         {toolbar}
-        {/* the plan's keyboard contract, read when focus enters the group (a hidden description target) */}
-        <p id="cem-map-keys" hidden>
-          One grave takes Tab; the arrow keys walk the rest: left and right through a section by date of death, up and down to the nearest date in the
-          next section, Home and End to a section&apos;s first and last. Enter or Space pins a grave&apos;s record; Escape closes it.
-        </p>
-        <svg
+        <div
+          className={styles.frame}
+          data-plot-frame
+          data-zoomed={zoom ? "true" : undefined}
+          data-pannable={pannable ? "true" : undefined}
+        >
+          <div className={styles.canvas} style={{ aspectRatio: `${vbW} / ${vbH}` }} data-plot-canvas>
+            {/* the plan's keyboard contract, read when focus enters the group (a hidden description target) */}
+            <p id="cem-map-keys" hidden>
+              One grave takes Tab; the arrow keys walk the rest: left and right through a section by date of death, up and down to the nearest date in the
+              next section, Home and End to a section&apos;s first and last. Enter or Space pins a grave&apos;s record; Escape closes it.
+            </p>
+            <svg
           className={styles.map}
           viewBox={map.viewBox.join(" ")}
           role="group"
@@ -1156,7 +1180,10 @@ export function PlotMapScene({ map, layout, atlas, state, interactive = false, M
           })}
           {overlay}
         </div>
+          </div>
+        </div>
       </div>
+      {pannable ? pan?.controls : null}
       {children}
     </div>
   );

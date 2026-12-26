@@ -24,7 +24,11 @@ import {
 } from "@shared/test-utils/mock-d1";
 import type { BlacklistRow } from "../../../lib/blacklist/shared";
 import { CONTRACT_CONFIGS, type ContractEventConfig } from "../../../lib/blacklist-contracts";
-import { createBlacklistRunBudget, type BlacklistRunBudget } from "../../../lib/blacklist/run-budget";
+import {
+  createBlacklistRunBudget,
+  createCappedBlacklistSubrequestBudget,
+  type BlacklistRunBudget,
+} from "../../../lib/blacklist/run-budget";
 import {
   BLACKLIST_DERIVED_GENERATION_KEY,
   BLACKLIST_EVENT_COVERAGE_PROGRESS_KEY,
@@ -119,6 +123,34 @@ describe("enrichRowBalances", () => {
     expect(vi.mocked(fetchJsonWithRetry).mock.calls.every(([, , retries]) => retries === 0)).toBe(true);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM blacklist_amount_repair_queue WHERE status = 'pending'").get())
       .toEqual({ n: rows - attempted });
+  });
+
+  it("caps multi-call EVM proofs at 2,600 without charging a failed attempt or spending post-EVM reserve", async () => {
+    const { db, sqlite } = sqliteFixtures.open();
+    const txHash = `0x${"ab".repeat(32)}`;
+    const rowId = `ethereum-${txHash}-0x5`;
+    await insertBlacklistRows(db, [makePendingBlacklistRow({
+      id: rowId, stablecoin: "USDT", chain_id: "ethereum", event_type: "blacklist",
+      config_key: recoveryConfig.configKey, contract_address: recoveryConfig.contractAddress,
+      address: ADDR1, tx_hash: txHash, block_number: 100,
+    })]);
+    vi.mocked(fetchJsonWithRetry).mockReset().mockResolvedValue({
+      response: new Response(null, { status: 200 }),
+      body: { status: "1", message: "OK", result: `0x${(100_000000n).toString(16).padStart(64, "0")}` },
+    });
+    const parentBudget = makeRunBudget({ subrequestBudget: { count: 2_599, limit: 3_000 } });
+    const evmBudget: BlacklistRunBudget = {
+      ...parentBudget,
+      subrequestBudget: createCappedBlacklistSubrequestBudget(parentBudget.subrequestBudget, 2_600),
+    };
+    const result = await backfillAmounts(db, "test-key", noopLimiter, evmBudget, undefined, { attemptSubrequestLimit: 2_600 });
+    expect(result).toEqual({ runtimeBudgetReached: false, attempted: 0, resolved: 0, retried: 0, unrecoverable: 0 });
+    expect([vi.mocked(fetchJsonWithRetry).mock.calls.length, parentBudget.subrequestBudget.count, parentBudget.subrequestBudget.limit - parentBudget.subrequestBudget.count])
+      .toEqual([1, 2_600, 400]);
+    expect(sqlite.prepare("SELECT amount_status, amount_attempt_count, amount_last_error_class FROM blacklist_events WHERE id = ?").get(rowId))
+      .toEqual({ amount_status: "recoverable_pending", amount_attempt_count: 0, amount_last_error_class: null });
+    expect(sqlite.prepare("SELECT status, attempt_count FROM blacklist_amount_repair_queue WHERE event_id = ?").get(rowId))
+      .toEqual({ status: "pending", attempt_count: 0 });
   });
 
   it.each([
@@ -289,7 +321,7 @@ describe("enrichRowBalances", () => {
       .toMatchObject({ attempted: 0 });
   });
 
-  it("keeps a transient destroy receipt failure retryable", async () => {
+  it("keeps a transient destroy receipt failure retryable behind older untouched rows", async () => {
     const { db, sqlite } = sqliteFixtures.open();
     await insertBlacklistRows(db, [makePendingBlacklistRow({
       id: "destroy-transient", stablecoin: "USDT", chain_id: "ethereum", event_type: "destroy",
@@ -302,6 +334,12 @@ describe("enrichRowBalances", () => {
       .toEqual({ amount_status: "provider_failed" });
     expect(sqlite.prepare("SELECT status FROM blacklist_amount_repair_queue WHERE event_id = 'destroy-transient'").get())
       .toEqual({ status: "retry" });
+    sqlite.exec("UPDATE blacklist_amount_repair_queue SET available_at = 0");
+    await insertBlacklistRows(db, [pendingDestroy("older-untouched", { timestamp: 1 })]);
+    // One subrequest admits one row: the due retry must not outrank the older first attempt.
+    expect(await runBackfill(db)).toMatchObject({ attempted: 1 });
+    expect(sqlite.prepare("SELECT event_id, attempt_count FROM blacklist_amount_repair_queue ORDER BY event_id").all())
+      .toEqual([{ event_id: "destroy-transient", attempt_count: 1 }, { event_id: "older-untouched", attempt_count: 1 }]);
   });
 
   it("honors a smaller repair limit for the post-scan maintenance tail", async () => {
@@ -419,7 +457,10 @@ describe("blacklist historical event-time USD valuation", () => {
 
     const fence = await captureBlacklistSummaryFence(db);
     const budget = createBlacklistRunBudget({ subrequestLimit: 50, runtimeBudgetMs: 60_000, minimumConfigWindowMs: 0 });
-    expect(await backfillBlacklistHistoricalUsdFromD1(db, budget, undefined, fence)).toEqual({ scanned: 5, updated: 3, unpriced: 2, runtimeBudgetReached: false });
+    const prepare = vi.spyOn(db, "prepare");
+    expect(await backfillBlacklistHistoricalUsdFromD1(db, budget, undefined, fence, { pageSize: 2 })).toEqual({ scanned: 5, updated: 3, unpriced: 2, runtimeBudgetReached: false });
+    // Every page reads only its own days of price history.
+    expect(prepare.mock.calls.flatMap(([sql]) => sql.includes("FROM supply_history") ? [/snapshot_date >= \? AND snapshot_date <= \?/.test(sql)] : [])).toEqual([true, true, true]);
     expect(budget.subrequestBudget.count).toBe(0);
     expect(fence.generation).not.toBe('{"token":"initial"}');
 

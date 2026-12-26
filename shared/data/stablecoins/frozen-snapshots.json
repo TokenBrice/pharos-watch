@@ -836,7 +836,9 @@
       "circulatingPrevWeek": {},
       "circulatingPrevMonth": {},
       "chainCirculating": {},
-      "chains": ["Ethereum"]
+      "chains": [
+        "Ethereum"
+      ]
     }
   },
   {
@@ -858,7 +860,10 @@
       "circulatingPrevWeek": {},
       "circulatingPrevMonth": {},
       "chainCirculating": {},
-      "chains": ["Hyperliquid L1", "HyperEVM"]
+      "chains": [
+        "Hyperliquid L1",
+        "HyperEVM"
+      ]
     }
   },
   {
@@ -880,7 +885,11 @@
       "circulatingPrevWeek": {},
       "circulatingPrevMonth": {},
       "chainCirculating": {},
-      "chains": ["Ethereum", "Polygon", "Gnosis"]
+      "chains": [
+        "Ethereum",
+        "Polygon",
+        "Gnosis"
+      ]
     }
   },
   {
@@ -924,7 +933,10 @@
       "circulatingPrevWeek": {},
       "circulatingPrevMonth": {},
       "chainCirculating": {},
-      "chains": ["BSC", "Ethereum"]
+      "chains": [
+        "BSC",
+        "Ethereum"
+      ]
     }
   },
   {
@@ -1510,58 +1522,58 @@
       "chains": []
     }
   },
-{
-  "id": "cdxusd-cod3x",
-  "capturedAt": "2026-09-23T00:12:24.867Z",
-  "peggedAssetRow": {
+  {
     "id": "cdxusd-cod3x",
-    "name": "Cod3x USD",
-    "symbol": "cdxUSD",
-    "geckoId": "cod3x-usd",
-    "pegType": "peggedUSD",
-    "pegMechanism": "crypto-backed",
-    "price": null,
-    "priceSource": "missing",
-    "priceConfidence": null,
-    "priceUpdatedAt": null,
-    "priceObservedAt": null,
-    "priceObservedAtMode": null,
-    "priceSyncedAt": null,
-    "consensusSources": [],
-    "agreeSources": [],
-    "supplySource": "defillama",
-    "circulating": {
-      "peggedUSD": 2005193.9304586733
-    },
-    "circulatingPrevDay": {
-      "peggedUSD": 2005193.9304586733
-    },
-    "circulatingPrevWeek": {
-      "peggedUSD": 2005193.9304586733
-    },
-    "circulatingPrevMonth": {
-      "peggedUSD": 2005193.9304586733
-    },
-    "chainCirculating": {
-      "Base": {
-        "current": 2005193.9304586733,
-        "circulatingPrevDay": 2005193.9304586733,
-        "circulatingPrevWeek": 2005193.9304586733,
-        "circulatingPrevMonth": 2005193.9304586733
-      }
-    },
-    "chains": [
-      "Base"
-    ],
-    "contracts": [
-      {
-        "chain": "base",
-        "address": "0xc0d3700000987c99b3c9009069e4f8413fd22330",
-        "decimals": 18
-      }
-    ]
-  }
-},
+    "capturedAt": "2026-09-23T00:12:24.867Z",
+    "peggedAssetRow": {
+      "id": "cdxusd-cod3x",
+      "name": "Cod3x USD",
+      "symbol": "cdxUSD",
+      "geckoId": "cod3x-usd",
+      "pegType": "peggedUSD",
+      "pegMechanism": "crypto-backed",
+      "price": null,
+      "priceSource": "missing",
+      "priceConfidence": null,
+      "priceUpdatedAt": null,
+      "priceObservedAt": null,
+      "priceObservedAtMode": null,
+      "priceSyncedAt": null,
+      "consensusSources": [],
+      "agreeSources": [],
+      "supplySource": "defillama",
+      "circulating": {
+        "peggedUSD": 2005193.9304586733
+      },
+      "circulatingPrevDay": {
+        "peggedUSD": 2005193.9304586733
+      },
+      "circulatingPrevWeek": {
+        "peggedUSD": 2005193.9304586733
+      },
+      "circulatingPrevMonth": {
+        "peggedUSD": 2005193.9304586733
+      },
+      "chainCirculating": {
+        "Base": {
+          "current": 2005193.9304586733,
+          "circulatingPrevDay": 2005193.9304586733,
+          "circulatingPrevWeek": 2005193.9304586733,
+          "circulatingPrevMonth": 2005193.9304586733
+        }
+      },
+      "chains": [
+        "Base"
+      ],
+      "contracts": [
+        {
+          "chain": "base",
+          "address": "0xc0d3700000987c99b3c9009069e4f8413fd22330",
+          "decimals": 18
+        }
+      ]
+    }
+  },
   {
     "id": "usdkg-gold-dollar",
     "capturedAt": "2026-10-19T06:29:52.208980Z",
@@ -3133,6 +3145,380 @@
         "dexPriceCheck": null,
         "dexPriceCheckExpiresAt": null
       }
+    }
+  },
+  {
+    "id": "money-defi-money",
+    "capturedAt": "2026-12-25T17:00:51.723Z",
+    "peggedAssetRow": {
+      "id": "money-defi-money",
+      "name": "defi.money",
+      "symbol": "MONEY",
+      "geckoId": "defi-money",
+      "pegType": "peggedUSD",
+      "pegMechanism": "crypto-backed",
+      "listingClass": "core-stablecoin",
+      "price": 0.9897396698637759,
+      "priceSource": "defillama-contract",
+      "priceConfidence": "fallback",
+      "priceUpdatedAt": 1798210157,
+      "priceObservedAt": 1798210157,
+      "priceObservedAtMode": "upstream",
+      "priceSyncedAt": 1798217117,
+      "consensusSources": [
+        "defillama-contract"
+      ],
+      "agreeSources": [
+        "defillama-contract"
+      ],
+      "supplySource": "onchain-circulating-supply",
+      "supplyObservedAt": 1798217212,
+      "supplyObservedAtKind": "pinned-state",
+      "supplyChangeBaselines": {
+        "day": null,
+        "week": null,
+        "month": null
+      },
+      "circulatingNative": 53132.180435037706,
+      "valuationPriceUsd": 1,
+      "circulating": {
+        "peggedUSD": 53132.180435037706
+      },
+      "circulatingPrevDay": {},
+      "circulatingPrevWeek": {},
+      "circulatingPrevMonth": {},
+      "chainCirculating": {
+        "Arbitrum": {
+          "chainId": "arbitrum",
+          "current": 2521.3972829813456,
+          "circulatingPrevDay": null,
+          "circulatingPrevWeek": null,
+          "circulatingPrevMonth": null
+        },
+        "Optimism": {
+          "chainId": "optimism",
+          "current": 47714.10096983643,
+          "circulatingPrevDay": null,
+          "circulatingPrevWeek": null,
+          "circulatingPrevMonth": null
+        },
+        "Base": {
+          "chainId": "base",
+          "current": 2896.6821822199336,
+          "circulatingPrevDay": null,
+          "circulatingPrevWeek": null,
+          "circulatingPrevMonth": null
+        }
+      },
+      "chains": [
+        "Arbitrum",
+        "Optimism",
+        "Base"
+      ],
+      "contracts": [
+        {
+          "chain": "arbitrum",
+          "address": "0x69420f9e38a4e60a62224c489be4bf7a94402496",
+          "decimals": 18
+        },
+        {
+          "chain": "optimism",
+          "address": "0x69420f9e38a4e60a62224c489be4bf7a94402496",
+          "decimals": 18
+        },
+        {
+          "chain": "base",
+          "address": "0x69420f9e38a4e60a62224c489be4bf7a94402496",
+          "decimals": 18
+        }
+      ],
+      "currentPeg": {
+        "currentDeviationBps": -103,
+        "pegReference": {
+          "valueUsd": 1,
+          "source": "median",
+          "contributorCount": 148,
+          "asOf": 1798217117
+        },
+        "pegReferenceUnavailable": false,
+        "currentPriceUnavailable": false,
+        "primaryTrust": "confirm_required",
+        "dexPriceCheck": null,
+        "dexPriceCheckExpiresAt": null
+      }
+    }
+  },
+  {
+    "id": "weusd-picwe",
+    "capturedAt": "2026-12-25T17:00:52.632Z",
+    "peggedAssetRow": {
+      "id": "weusd-picwe",
+      "name": "WEUSD",
+      "symbol": "WEUSD",
+      "geckoId": "weusd",
+      "pegType": "peggedUSD",
+      "pegMechanism": "crypto-backed",
+      "listingClass": "core-stablecoin",
+      "price": null,
+      "priceSource": "missing",
+      "priceConfidence": null,
+      "priceUpdatedAt": null,
+      "priceObservedAt": null,
+      "priceObservedAtMode": null,
+      "priceSyncedAt": null,
+      "consensusSources": [],
+      "agreeSources": [],
+      "supplySource": "defillama",
+      "circulatingNative": null,
+      "valuationPriceUsd": null,
+      "valuationObservedAtSec": null,
+      "circulating": {
+        "peggedUSD": 490336.365643
+      },
+      "circulatingPrevDay": {
+        "peggedUSD": 490336.974736
+      },
+      "circulatingPrevWeek": {
+        "peggedUSD": 490369.79984
+      },
+      "circulatingPrevMonth": {
+        "peggedUSD": 490369.79984
+      },
+      "chainCirculating": {
+        "BSC": {
+          "current": 21392.723609,
+          "circulatingPrevDay": 21393.332702,
+          "circulatingPrevWeek": 21426.157806,
+          "circulatingPrevMonth": 21426.157806
+        },
+        "Movement": {
+          "current": 465086.702603,
+          "circulatingPrevDay": 465086.702603,
+          "circulatingPrevWeek": 465086.702603,
+          "circulatingPrevMonth": 465086.702603
+        },
+        "Arbitrum": {
+          "current": 2409.501399,
+          "circulatingPrevDay": 2409.501399,
+          "circulatingPrevWeek": 2409.501399,
+          "circulatingPrevMonth": 2409.501399
+        },
+        "Base": {
+          "current": 1447.438032,
+          "circulatingPrevDay": 1447.438032,
+          "circulatingPrevWeek": 1447.438032,
+          "circulatingPrevMonth": 1447.438032
+        }
+      },
+      "chains": [
+        "Movement",
+        "BSC",
+        "Arbitrum",
+        "Base"
+      ],
+      "contracts": [
+        {
+          "chain": "bsc",
+          "address": "0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+          "decimals": 6
+        },
+        {
+          "chain": "base",
+          "address": "0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+          "decimals": 6
+        },
+        {
+          "chain": "arbitrum",
+          "address": "0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+          "decimals": 6
+        },
+        {
+          "chain": "plume",
+          "address": "0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+          "decimals": 6
+        },
+        {
+          "chain": "movement",
+          "address": "0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6",
+          "decimals": 6
+        },
+        {
+          "chain": "movement",
+          "address": "0xad8a8c8c15e11ea5ccefae1808d4c37dd3888e3545febf5a928215b73bf3c4b0",
+          "decimals": 6
+        }
+      ],
+      "currentPeg": {
+        "currentDeviationBps": null,
+        "pegReference": null,
+        "pegReferenceUnavailable": false,
+        "currentPriceUnavailable": true,
+        "primaryTrust": "unusable",
+        "dexPriceCheck": null,
+        "dexPriceCheckExpiresAt": null
+      }
+    }
+  },
+  {
+    "id": "hchf-hedera-swiss-franc",
+    "capturedAt": "2026-12-25T17:00:53.353Z",
+    "peggedAssetRow": {
+      "id": "hchf-hedera-swiss-franc",
+      "name": "Hedera Swiss Franc",
+      "symbol": "HCHF",
+      "geckoId": "hedera-swiss-franc",
+      "pegType": "peggedCHF",
+      "pegMechanism": "crypto-backed",
+      "listingClass": "core-stablecoin",
+      "price": 1.3453683574130535,
+      "priceSource": "defillama-contract",
+      "priceConfidence": "fallback",
+      "priceUpdatedAt": 1798214878,
+      "priceObservedAt": 1798214878,
+      "priceObservedAtMode": "upstream",
+      "priceSyncedAt": 1798217117,
+      "consensusSources": [
+        "defillama-contract"
+      ],
+      "agreeSources": [
+        "defillama-contract"
+      ],
+      "supplySource": "defillama",
+      "circulatingNative": null,
+      "valuationPriceUsd": null,
+      "valuationObservedAtSec": null,
+      "circulating": {
+        "peggedCHF": 44252.14496475057
+      },
+      "circulatingPrevDay": {
+        "peggedCHF": 44096.09479277565
+      },
+      "circulatingPrevWeek": {
+        "peggedCHF": 43839.34861032585
+      },
+      "circulatingPrevMonth": {
+        "peggedCHF": 45909.73385201944
+      },
+      "chainCirculating": {
+        "Hedera": {
+          "current": 44252.14496475057,
+          "circulatingPrevDay": 44252.14496475057,
+          "circulatingPrevWeek": 44389.05847022364,
+          "circulatingPrevMonth": 44827.587787118064
+        }
+      },
+      "chains": [
+        "Hedera"
+      ],
+      "contracts": [
+        {
+          "chain": "hedera",
+          "address": "0.0.6070123",
+          "decimals": 8
+        }
+      ],
+      "currentPeg": {
+        "currentDeviationBps": 1635,
+        "pegReference": {
+          "valueUsd": 1.1563367252543941,
+          "source": "fx",
+          "contributorCount": 3,
+          "asOf": 1798217117
+        },
+        "pegReferenceUnavailable": false,
+        "currentPriceUnavailable": false,
+        "primaryTrust": "confirm_required",
+        "dexPriceCheck": null,
+        "dexPriceCheckExpiresAt": null
+      }
+    }
+  },
+  {
+    "id": "stusd-stoneyield",
+    "capturedAt": "2026-12-11T00:00:00.000Z",
+    "peggedAssetRow": {
+      "id": "stusd-stoneyield",
+      "name": "StoneYield USD",
+      "symbol": "stUSD",
+      "pegType": "peggedUSD",
+      "pegMechanism": "crypto-backed",
+      "price": null,
+      "priceSource": "missing",
+      "supplySource": "supply-history",
+      "circulating": {
+        "peggedUSD": 2864327.7969774297
+      },
+      "circulatingPrevDay": {},
+      "circulatingPrevWeek": {},
+      "circulatingPrevMonth": {},
+      "chainCirculating": {},
+      "chains": []
+    }
+  },
+  {
+    "id": "luausd-lumi-finance",
+    "capturedAt": "2026-09-16T00:00:00.000Z",
+    "peggedAssetRow": {
+      "id": "luausd-lumi-finance",
+      "name": "Lumi Finance LUAUSD",
+      "symbol": "LUAUSD",
+      "pegType": "peggedUSD",
+      "pegMechanism": "crypto-backed",
+      "price": null,
+      "priceSource": "missing",
+      "supplySource": "supply-history",
+      "circulating": {
+        "peggedUSD": 3511753.760665786
+      },
+      "circulatingPrevDay": {},
+      "circulatingPrevWeek": {},
+      "circulatingPrevMonth": {},
+      "chainCirculating": {},
+      "chains": []
+    }
+  },
+  {
+    "id": "gramg-token-teknoloji",
+    "capturedAt": "2026-05-11T00:00:00.000Z",
+    "peggedAssetRow": {
+      "id": "gramg-token-teknoloji",
+      "name": "Gram Gold",
+      "symbol": "GRAMG",
+      "pegType": "peggedGOLD",
+      "pegMechanism": "rwa-backed",
+      "price": null,
+      "priceSource": "missing",
+      "supplySource": "supply-history",
+      "circulating": {
+        "peggedGOLD": 7261418.914301905
+      },
+      "circulatingPrevDay": {},
+      "circulatingPrevWeek": {},
+      "circulatingPrevMonth": {},
+      "chainCirculating": {},
+      "chains": []
+    }
+  },
+  {
+    "id": "grams-token-teknoloji",
+    "capturedAt": "2026-05-11T00:00:00.000Z",
+    "peggedAssetRow": {
+      "id": "grams-token-teknoloji",
+      "name": "Gram Silver",
+      "symbol": "GRAMS",
+      "pegType": "peggedSILVER",
+      "pegMechanism": "rwa-backed",
+      "price": null,
+      "priceSource": "missing",
+      "supplySource": "supply-history",
+      "circulating": {
+        "peggedSILVER": 10498019.467631744
+      },
+      "circulatingPrevDay": {},
+      "circulatingPrevWeek": {},
+      "circulatingPrevMonth": {},
+      "chainCirculating": {},
+      "chains": []
     }
   }
 ]

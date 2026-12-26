@@ -1,0 +1,4 @@
+[
+  {"date":"2026-11-18","kind":"regulatory","label":"OCC receives MoonPay National Trust Bank federal trust-charter application","severity":"med","href":"https://www.occ.gov/topics/charters-and-licensing/digital-assets-licensing-applications/index-digital-assets-licensing-applications.html","note":"2026-11-18: The OCC receives MoonPay National Trust Bank's federal trust-charter application; no MoonPay USA LLC GENIUS issuer approval has been granted."},
+  {"date":"2026-12-17","kind":"governance","label":"XO migrates Solana authorities off M0 Portal; 22.32M backing M burned","severity":"high","href":"https://solscan.io/tx/49S4fx7dom8CsDBHLQ7JPKxLxcZzEB6xrWSc1fyegRiYSmDjFdn27yf6XVcHiPqa4hGStYbsGexxZex4FNbXky1P","note":"2026-12-17: XO migrates Solana mint and freeze authorities off the M0 Portal to MoonPay's unverified issuer program; the former M vault converts at slot 482659992 and 22,318,203.82 M is burned on Ethereum, leaving replacement backing unverified."}
+]

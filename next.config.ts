@@ -188,8 +188,9 @@ const baseConfig: NextConfig = {
         splitChunks.cacheGroups = {
           ...(splitChunks.cacheGroups ?? {}),
           // Reuse the shared runtime, query registry, data, and Lucide runtime that webpack otherwise duplicates across route chunks.
+          // DisclosurePanel has 20+ route consumers and otherwise ships a copy in each.
           pharosSharedRuntime: {
-            test: /[\\/](?:src[\\/]lib[\\/](?:api|api-meta-light|api-url|request)|shared[\\/]lib[\\/](?:api-freshness|api-endpoints[\\/]paths|format|data-surface-descriptors))\.ts$/,
+            test: /[\\/](?:src[\\/]components[\\/]disclosure-panel\.tsx$|(?:src[\\/]lib[\\/](?:api|api-meta-light|api-url|request)|shared[\\/]lib[\\/](?:api-freshness|api-endpoints[\\/]paths|format|data-surface-descriptors))\.ts$)/,
             name: "pharos-shared-runtime",
             chunks: "all",
             minChunks: 2,

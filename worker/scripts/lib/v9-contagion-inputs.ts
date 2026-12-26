@@ -16,6 +16,7 @@
 export const V9_CONTAGION_BUNDLED_PREFIXES: readonly string[] = [
   "shared/lib/safety-score-",
   "shared/lib/fluid-swap-status.ts",
+  "shared/lib/fluid-zero-quote-proof.ts",
   "shared/types/dex-liquidity.ts",
   "shared/types/dex-execution",
   "shared/lib/abort.ts",

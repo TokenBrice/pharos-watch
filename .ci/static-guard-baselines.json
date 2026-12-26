@@ -921,17 +921,6 @@
           ]
         }
       },
-      "shared/lib/ai-summary-claims.ts": {
-        "eslint-disable": {
-          "count": 2,
-          "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
-          "fingerprints": [
-            "0cc2a0741eaad205d20edb25",
-            "41fff0c2ba6b423aac848a71"
-          ]
-        }
-      },
       "shared/lib/api-endpoints/paths.ts": {
         "eslint-disable": {
           "count": 1,

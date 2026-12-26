@@ -3,11 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { StablecoinData } from "@shared/types/supply";
-import {
-  insertPendingDepeg,
-  makePendingDepegRow,
-  openLatestSchemaFixture,
-} from "../../test-helpers/pending-depeg-fixtures";
+import { insertPendingDepeg, makePendingDepegRow, openLatestSchemaFixture } from "../../test-helpers/pending-depeg-fixtures";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 
 import { buildPendingClosureHoldStatements, hasCurrentPendingClosureVerdict, buildUpsertPendingDepegStmt, normalizePendingDepegRow, type PendingDepegRow } from "../../lib/depeg-pending";
@@ -107,9 +103,7 @@ const PLAN_CASES: Spec[] = [
 ];
 
 function makeInput(db: D1Database, spec: Omit<Spec, "label">): ConfirmationPlanInput {
-  const value = row(spec.now == null ? spec.row : {
-    first_seen_at: spec.now - 1_000, last_seen_at: spec.now - 30, ...spec.row,
-  });
+  const value = row(spec.now == null ? spec.row : { first_seen_at: spec.now - 1_000, last_seen_at: spec.now - 30, ...spec.row });
   if (spec.nativeOnsetVenue) {
     value.peer_basis_json = JSON.stringify({ onset: { basis: "native-peg", observedAt: value.first_seen_at,
       price: value.first_price, pegReference: 1, bps: value.first_seen_bps, venue: spec.nativeOnsetVenue } });
@@ -154,8 +148,7 @@ async function planWithFx(
   rates?: Record<string, number>,
 ) {
   const { db, asset, meta, now } = input;
-  const selection = await deriveDetectionPegRates(db, asset ? [asset] : [], new Map([[meta!.id, meta!]]),
-    new Set(), rates, fxState, now);
+  const selection = await deriveDetectionPegRates(db, asset ? [asset] : [], new Map([[meta!.id, meta!]]), new Set(), rates, fxState, now);
   return buildConfirmationPlan({ ...input, pegRates: selection.rates, pegRateSources: selection.sources, pegRateCounts: selection.counts });
 }
 
@@ -177,8 +170,7 @@ describe("buildConfirmationPlan", () => {
     const row = { ...readSelectedPending(sqlite), last_live_event_end_at: now - 1000 };
     const agreeSources = ["bitstamp", "fluid-dex", "balancer-dex"];
     const read = (price: number, priceObservedAt: number | null) => buildConfirmationPlan(makeInput(db, {
-      kind: "ready", row, asset: { price, priceObservedAt, priceObservedAtMode: "local_fetch", priceConfidence: "high",
-        priceSource: agreeSources.join("+"), agreeSources },
+      kind: "ready", row, asset: { price, priceObservedAt, priceObservedAtMode: "local_fetch", priceConfidence: "high", priceSource: agreeSources.join("+"), agreeSources },
     }));
     const delayed = read(0.95, latest - 60);
     if (delayed.kind !== "ready") throw new Error("Expected a pending episode");
@@ -192,10 +184,8 @@ describe("buildConfirmationPlan", () => {
     expect(read(0.98, latest)).toMatchObject({ primaryStatus: "confirm", trustedObservationAt: latest });
     expect.soft(read(0.95, latest + 60)).toMatchObject({ primaryStatus: "confirm", trustedObservationAt: latest + 60 });
     await db.batch(evaluatePromotionDecision({ db, plan: delayed, evidence: { ...delayed.evidence, dexStatus: "confirm" }, now }).statements);
-    expect(sqlite.prepare("SELECT first_seen_at FROM depeg_pending_outcomes JOIN depeg_events ON first_seen_at = started_at").get())
-      .toEqual({ first_seen_at: now - 960 });
-    expect(sqlite.prepare("SELECT peak_deviation_bps, last_trusted_price_at FROM depeg_events").get())
-      .toEqual({ peak_deviation_bps: -200, last_trusted_price_at: latest });
+    expect(sqlite.prepare("SELECT first_seen_at FROM depeg_pending_outcomes JOIN depeg_events ON first_seen_at = started_at").get()).toEqual({ first_seen_at: now - 960 });
+    expect(sqlite.prepare("SELECT peak_deviation_bps, last_trusted_price_at FROM depeg_events").get()).toEqual({ peak_deviation_bps: -200, last_trusted_price_at: latest });
   });
 
   it("requires the XAGm entitlement to match the challenger quote with legacy FX", async () => {
@@ -215,9 +205,7 @@ describe("buildConfirmationPlan", () => {
     attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), null);
     const plan = buildConfirmationPlan(input);
     if (plan.kind !== "ready") throw new Error("Expected a valid primary entitlement");
-    const status = async (observedAt: number) => (await collectPlanEvidence(db, plan, now, {
-      poolChallengers: curvePool(id, unit * 0.97, observedAt),
-    })).poolStatus;
+    const status = async (observedAt: number) => (await collectPlanEvidence(db, plan, now, { poolChallengers: curvePool(id, unit * 0.97, observedAt) })).poolStatus;
     expect(await status(now - 240)).toBe("insufficient");
     expect(await status(now - 30)).toBe("confirm");
 
@@ -256,8 +244,7 @@ describe("buildConfirmationPlan", () => {
       asset: { pegType: "peggedEUR", price: 1.078, priceSource: "coingecko", circulating: { peggedEUR: 100e6 } },
     });
     expect(await planWithFx(input, null)).toMatchObject({ kind: "ready", pegReference: 1.1 });
-    expect(await planWithFx(input, emptyFx(now)))
-      .toEqual({ kind: "wait", reason: "peg-reference-unavailable" });
+    expect(await planWithFx(input, emptyFx(now))).toEqual({ kind: "wait", reason: "peg-reference-unavailable" });
   });
 
   it("promotes a pending EURC move from a clocked Curve quote when the primary disappears", async () => {
@@ -278,8 +265,7 @@ describe("buildConfirmationPlan", () => {
     const collect = (pool: { observedAt: number; upstreamKeys?: string[] }) => collectConfirmationEvidence({
       ...plan, db, now, dexPriceRows: new Map(), dexPriceSources: new Map(), cexAllowed: false, cexPrices: null,
       coingeckoAllowed: false, coingeckoApiKey: undefined, signal: undefined,
-      poolChallengers: new Map([[meta.id, [{ price: 1.078, tvlUsd: 8e6, protocol: "curve",
-        sourceFamily: "direct_api", chain: "ethereum", ...pool }]]]),
+      poolChallengers: new Map([[meta.id, [{ price: 1.078, tvlUsd: 8e6, protocol: "curve", sourceFamily: "direct_api", chain: "ethereum", ...pool }]]]),
     });
     expect((await collect({ observedAt: now - 1800 })).poolStatus).toBe("insufficient");
     expect((await collect({ observedAt: now - 25, upstreamKeys: ["venue:coingecko"] })).poolStatus).toBe("insufficient");
@@ -306,8 +292,7 @@ describe("buildConfirmationPlan", () => {
     if (plan.kind !== "ready") throw new Error("Expected secondary confirmation against the legacy benchmark");
     const evidence = await collectPlanEvidence(db, plan, now, { poolChallengers: curvePool(meta.id, price, now - 30) });
     await db.batch(evaluatePromotionDecision({ db, plan, evidence, now }).statements);
-    expect(sqlite.prepare("SELECT peak_deviation_bps, peg_reference FROM depeg_events").all())
-      .toEqual([{ peak_deviation_bps: -200, peg_reference: ref }]);
+    expect(sqlite.prepare("SELECT peak_deviation_bps, peg_reference FROM depeg_events").all()).toEqual([{ peak_deviation_bps: -200, peg_reference: ref }]);
   });
 
   it("blocks the onset venue from confirming after the primary changes and a legacy writer advances the latest observation", async () => {
@@ -324,9 +309,7 @@ describe("buildConfirmationPlan", () => {
         ...usdPyth, price: 0.98, priceSource: "kraken", consensusSources: ["kraken"], agreeSources: ["kraken"],
       } }));
       if (plan.kind !== "ready") throw new Error("Expected a confirmable pending episode");
-      const evidence = await collectPlanEvidence(db, plan, NOW_SEC, {
-        poolChallengers, cexAllowed: true, cexPrices: new Map([["USDT", 0.98]]),
-      });
+      const evidence = await collectPlanEvidence(db, plan, NOW_SEC, { poolChallengers, cexAllowed: true, cexPrices: new Map([["USDT", 0.98]]) });
       const promotes = evaluatePromotionDecision({ db, plan, evidence, now: NOW_SEC }).promoted;
       return { keys: [...(plan.pendingSourceKeys ?? [])], confirming: evidence.confirmingSources, promotes };
     };
@@ -337,8 +320,7 @@ describe("buildConfirmationPlan", () => {
     expect.soft(await read()).toEqual({ keys: [], confirming: [], promotes: false });
     await buildUpsertPendingDepegStmt(db, { ...args, seenAt: NOW_SEC - 30, sourceKeys: ["kraken"] }).run();
     expect.soft(await read()).toEqual({ keys: ["kraken"], confirming: [], promotes: false });
-    expect(await read(curvePool(args.stablecoinId, 0.98, NOW_SEC - 30)))
-      .toEqual({ keys: ["kraken"], confirming: ["pool:curve:curve"], promotes: true });
+    expect(await read(curvePool(args.stablecoinId, 0.98, NOW_SEC - 30))).toEqual({ keys: ["kraken"], confirming: ["pool:curve:curve"], promotes: true });
   });
 
   it("promotes a persisted Kraken onset on independent Binance evidence", async () => {
@@ -377,20 +359,17 @@ describe("buildConfirmationPlan", () => {
     const first = previousSource ? discovery : reopening;
     const quote = previousSource ? discovery - 960 : closedQuote;
     const now = first + 900;
-    const args = { stablecoinId: id, symbol: id, pegType: peg, pegReference: pegRef, direction: "below" as const,
-      price: pegRef * 0.98, bps: -200, reason: "low-confidence" };
+    const args = { stablecoinId: id, symbol: id, pegType: peg, pegReference: pegRef, direction: "below" as const, price: pegRef * 0.98, bps: -200, reason: "low-confidence" };
     await buildUpsertPendingDepegStmt(db, { ...args, seenAt: first, quoteObservedAt: quote }).run();
     await buildUpsertPendingDepegStmt(db, { ...args, seenAt: now, quoteObservedAt: first + 45 }).run();
     const row = readSelectedPending(sqlite);
-    const input = makeInput(db, { kind: "ready", row, now, meta, rates: { [peg]: pegRef }, rateSources: { [peg]: "fallback" },
-      asset: { pegType: peg, price: args.price } });
+    const input = makeInput(db, { kind: "ready", row, now, meta, rates: { [peg]: pegRef }, rateSources: { [peg]: "fallback" }, asset: { pegType: peg, price: args.price } });
     attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), null);
     const plan = buildConfirmationPlan(input);
     if (plan.kind !== "ready") throw new Error("Expected a confirmable pending episode");
     expect(plan.pendingState.firstSeenAt).toBe(quote);
     await db.batch(evaluatePromotionDecision({ db, plan, evidence: { ...plan.evidence, poolStatus: "confirm" }, now }).statements);
-    expect(sqlite.prepare("SELECT started_at FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL").get(id))
-      .toEqual({ started_at: first });
+    expect(sqlite.prepare("SELECT started_at FROM depeg_events WHERE stablecoin_id = ? AND ended_at IS NULL").get(id)).toEqual({ started_at: first });
   });
 
   it.each(["clocked", "legacy"] as const)("continues a severe pre-close pending using the %s weekend reference", (mode) => {
@@ -406,8 +385,7 @@ describe("buildConfirmationPlan", () => {
     expect(plan).toMatchObject({ kind: "ready", threshold: 2500 });
     if (plan.kind !== "ready") throw new Error("Expected a weekend confirmation attempt");
     expect(evaluatePromotionDecision({ db, plan, evidence: plan.evidence, now }).statements).toEqual([]);
-    expect(buildConfirmationPlan({ ...input, asset: { ...input.asset!, price: 1.09 } }))
-      .toMatchObject({ kind: "wait", reason: "reference-market-closed" });
+    expect(buildConfirmationPlan({ ...input, asset: { ...input.asset!, price: 1.09 } })).toMatchObject({ kind: "wait", reason: "reference-market-closed" });
     const withoutAsset = { ...input, asset: undefined };
     expect(buildConfirmationPlan(withoutAsset)).toEqual(mode === "legacy"
       ? { kind: "wait", reason: "reference-market-closed", legacyClosure: true }
@@ -450,11 +428,7 @@ describe("buildConfirmationPlan", () => {
     { stablecoinId: "brz-transfero", pegCurrency: "EUR" },
   ])("keeps a pending episode when a recovered quote has mismatched identity $stablecoinId/$pegCurrency", ({ stablecoinId, pegCurrency }) => {
     const { db } = fixture();
-    const input = makeInput(db, {
-      row: nativeBrzRow,
-      asset: brz, meta: brlMeta, rates: { peggedREAL: 0.193 }, rateSources: { peggedREAL: "fx" },
-      kind: "ready",
-    });
+    const input = makeInput(db, { row: nativeBrzRow, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.193 }, rateSources: { peggedREAL: "fx" }, kind: "ready" });
     input.nativePegQuote = { stablecoinId, pegCurrency, geckoId: "brz", price: 1, updatedAt: NOW_SEC - 30 };
     const plan = buildConfirmationPlan(input);
     expect(plan.kind).toBe("ready");
@@ -467,10 +441,7 @@ describe("buildConfirmationPlan", () => {
 
   it.each(["BRL", "brl", " bRl "])("admits recovered native quotes through canonical currency mapping %j", async (pegCurrency) => {
     const { sqlite, db } = fixture();
-    const input = makeInput(db, {
-      row: nativeBrzRow,
-      asset: brz, meta: brlMeta, nativePrice: 1, nativeOnsetVenue: "bitso", kind: "mutate",
-    });
+    const input = makeInput(db, { row: nativeBrzRow, asset: brz, meta: brlMeta, nativePrice: 1, nativeOnsetVenue: "bitso", kind: "mutate" });
     input.nativePegQuote = { ...input.nativePegQuote!, pegCurrency };
     seed(sqlite, input.row);
     const plan = buildConfirmationPlan(input);
@@ -484,8 +455,7 @@ describe("buildConfirmationPlan", () => {
   it.each(["native", "primary"] as const)("withholds an older %s recovery after a newer retained dislocation", (basis) => {
     const { db } = fixture();
     const input = makeInput(db, {
-      row: { ...nativeBrzRow,
-        first_seen_at: NOW_SEC - 1_600, last_seen_at: NOW_SEC - 50 },
+      row: { ...nativeBrzRow, first_seen_at: NOW_SEC - 1_600, last_seen_at: NOW_SEC - 50 },
       asset: nativeBrz(basis === "native" ? 0.18 : 0.193), meta: brlMeta,
       rates: { peggedREAL: 0.193 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 },
       nativePrice: basis === "native" ? 1 : undefined, nativeOnsetVenue: "bitso", kind: "ready",
@@ -605,6 +575,23 @@ describe("buildConfirmationPlan", () => {
       expect(hasCurrentPendingClosureVerdict(readRow())).toBe(false);
       expect(buildPendingClosureHoldStatements(db, readRow(), input.now)).toHaveLength(1);
     }
+  });
+
+  it("tracks sustainedSingleSource continuity in peer_basis_json and resets on any dip below threshold", async () => {
+    const { sqlite, db } = fixture();
+    const put = (at: number, bps: number, eligible: boolean, clock: number | undefined = at - 30) => buildUpsertPendingDepegStmt(db, {
+      stablecoinId: "cgusd-cygnus-finance", symbol: "cgUSD", pegType: "peggedUSD", direction: "below",
+      bps, seenAt: at, quoteObservedAt: clock, price: 1 + bps / 10_000, pegReference: 1,
+      reason: "confirmation-window+low-confidence", ...(eligible && { sustainedSingleSourceObservedAt: clock }),
+    }).run();
+    const read = () => JSON.parse((sqlite.prepare("SELECT peer_basis_json FROM depeg_pending WHERE stablecoin_id = 'cgusd-cygnus-finance'").get() as { peer_basis_json: string }).peer_basis_json).sustainedSingleSource;
+    await put(NOW_SEC, -260, true);
+    await put(NOW_SEC + 900, -240, true);
+    expect(read()).toMatchObject({ sinceSeenAt: NOW_SEC, sinceObservedAt: NOW_SEC - 30, lastSeenAt: NOW_SEC + 900, lastObservedAt: NOW_SEC + 870, minAbsBps: 240 });
+    await put(NOW_SEC + 1_800, -150, false);
+    expect(read()).toBeNull();
+    await put(NOW_SEC + 2_700, -250, true);
+    expect(read()).toMatchObject({ sinceSeenAt: NOW_SEC + 2_700, lastSeenAt: NOW_SEC + 2_700, minAbsBps: 250 });
   });
 
   it.each(PLAN_CASES)("$label", async (spec) => {

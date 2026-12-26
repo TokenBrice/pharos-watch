@@ -76,9 +76,13 @@ function HopLock({ defense, className }: { defense: string; className?: string }
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className={cn("absolute z-1 inline-flex", className)}>
+        <button
+          type="button"
+          aria-label={`Missing defense: ${defense}`}
+          className={cn("pharos-focus-ring absolute z-1 inline-flex cursor-help rounded-full", className)}
+        >
           <MissingDefenseMark />
-        </span>
+        </button>
       </TooltipTrigger>
       <TooltipContent side="top" className="max-w-xs text-left text-pretty">
         <span className="font-semibold">Missing defense:</span> {defense}
@@ -399,8 +403,8 @@ function VerticalStep({
         {step.stage.title}
       </RouteNodeLink>
       {hop ? (
-        <span aria-hidden="true" className="relative h-6">
-          <span className={cn("absolute inset-y-0 left-1/2 w-0 border-l", lineTone(hop.dashed))} />
+        <span aria-hidden={hop.defense ? undefined : true} className="relative h-6">
+          <span aria-hidden="true" className={cn("absolute inset-y-0 left-1/2 w-0 border-l", lineTone(hop.dashed))} />
           {hop.defense ? (
             <HopLock defense={hop.defense} className="left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
           ) : null}
@@ -507,8 +511,8 @@ function VerticalRouteMap({ route, anchorPrefix, onOpenStep, sharedLabel }: Rout
                       />
                       <div aria-hidden={last?.stage.missingDefense ? undefined : true} className={VERTICAL_GRID_CLASS}>
                         <span className="relative h-5">
-                          <span className={cn("absolute left-1/2 top-0 bottom-1/2 w-0 border-l", LINE_SOLID)} />
-                          <span className={cn("absolute -left-[1.375rem] right-1/2 top-1/2 h-0 border-t", LINE_SOLID)} />
+                          <span aria-hidden="true" className={cn("absolute left-1/2 top-0 bottom-1/2 w-0 border-l", LINE_SOLID)} />
+                          <span aria-hidden="true" className={cn("absolute -left-[1.375rem] right-1/2 top-1/2 h-0 border-t", LINE_SOLID)} />
                           {last?.stage.missingDefense ? (
                             <HopLock
                               defense={last.stage.missingDefense}

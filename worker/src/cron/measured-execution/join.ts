@@ -59,6 +59,11 @@ import {
   getUniswapV4Deployment,
   validateUniswapV4ProfileProof,
 } from "./uniswap-v4";
+import {
+  FLUID_DEX_ADAPTER_PROFILE_ID,
+  getFluidDexDeployment,
+  validateFluidDexProfileProof,
+} from "./fluid-dex";
 
 import { loadCurrentNativeDexGeneration } from "./native-generation-store";
 import { throwIfAborted } from "../../lib/abort";
@@ -230,6 +235,10 @@ const DEPLOYMENT_ENDPOINT_BINDINGS: ReadonlyMap<string, DeploymentEndpointBindin
   [UNISWAP_V4_ADAPTER_PROFILE_ID, {
     resolve: (profile) => getUniswapV4Deployment(profile.chain),
     validate: validateUniswapV4ProfileProof,
+  }],
+  [FLUID_DEX_ADAPTER_PROFILE_ID, {
+    resolve: (profile) => getFluidDexDeployment(profile.chain),
+    validate: validateFluidDexProfileProof,
   }],
   [CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, {
     resolve: (profile) => getCurveCryptoSwapReviewedPolicy(profile.chain, profile.executionEndpoint.address),
@@ -563,6 +572,7 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
       target.adapterProfileId !== "uniswap-v3-quoter-v2" &&
       target.adapterProfileId !== "pancakeswap-v3-quoter-v2" &&
       target.adapterProfileId !== "aerodrome-slipstream-quoter-v2" &&
+      target.adapterProfileId !== FLUID_DEX_ADAPTER_PROFILE_ID &&
       target.adapterProfileId !== CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID
     ) {
       continue;
@@ -633,9 +643,11 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
           ? "pancakeswap-v3-measured-retained"
           : profile.adapterProfileId === "aerodrome-slipstream-quoter-v2"
             ? "aerodrome-slipstream-measured-retained"
-            : profile.adapterProfileId === CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID
-              ? "curve-stableswap-ng-measured-retained"
-            : "uniswap-v3-measured-retained",
+            : profile.adapterProfileId === FLUID_DEX_ADAPTER_PROFILE_ID
+              ? "fluid-dex-measured-retained"
+              : profile.adapterProfileId === CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID
+                ? "curve-stableswap-ng-measured-retained"
+                : "uniswap-v3-measured-retained",
       source:
         profile.adapterProfileId === "uniswap-v3-quoter-v2" ||
         profile.adapterProfileId === CURVE_STABLESWAP_NG_ADAPTER_PROFILE_ID

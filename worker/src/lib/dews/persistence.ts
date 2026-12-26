@@ -16,17 +16,10 @@ import type { DewsComputedRow } from "./contracts";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { isDewsAlertBand } from "@shared/lib/classification";
 
-/** Normal expiry is one day of rows; a backlog drains over later runs. */
-const STRESS_HISTORY_PRUNE_RUN_ROWS = 5_000;
-
 const DEWS_TABLES = new Set([
   "stress_signals",
-  "stress_signal_history",
   "stress_signals_latest",
 ]);
-
-/** Daily history and the ledger of the generations folded into it age out together. */
-const DAILY_HISTORY_RETENTION_SEC = 365 * DAY_SECONDS;
 
 const DEWS_GENERATION_ROW_TARGETS = {
   latest: { sql: `/* pharos:dews:stress-latest-upsert */
@@ -223,9 +216,6 @@ export async function reconcileDailyDewsHistorySnapshot(
     // replay safe when it is unknown whether the first attempt committed.
     await executeAtomicBatch(db, [
       db.prepare(DAILY_CLAIM_SQL).bind(snapshotDate, observedAt, observedAt, digest, digest, snapshotDate),
-      db
-        .prepare("/* pharos:dews:stress-history-generation-prune */ DELETE FROM stress_signal_history_generations WHERE snapshot_date < ?")
-        .bind(snapshotDate - DAILY_HISTORY_RETENTION_SEC),
       ...prepareMultiRowInsertStatements(
         db,
         `/* pharos:dews:stress-history-daily-fold */
@@ -426,9 +416,6 @@ export async function persistDewsResults(params: {
     rowsDropped += await deleteOrphansForTable(params.db, "stress_signals_latest", params.eligibleIds, {
       signal: params.signal,
     });
-    rowsDropped += await deleteOrphansForTable(params.db, "stress_signal_history", params.eligibleIds, {
-      signal: params.signal,
-    });
   }
 
   // One JSON bind keeps a growing frozen roster clear of D1's 100-bind ceiling.
@@ -455,17 +442,6 @@ export async function persistDewsResults(params: {
     params.signal,
   );
   rowsDropped += oldSignals.meta?.changes ?? 0;
-
-  const oldHistory = await runWithOverloadRetry(() =>
-    params.db
-      .prepare(`/* pharos:dews:stress-history-prune-old */ DELETE FROM stress_signal_history WHERE rowid IN (
-        SELECT rowid FROM stress_signal_history WHERE snapshot_date < ? ${frozenClause} LIMIT ?)`)
-      .bind(params.nowSec - DAILY_HISTORY_RETENTION_SEC, frozenIdsJson, STRESS_HISTORY_PRUNE_RUN_ROWS)
-      .run(),
-    3,
-    params.signal,
-  );
-  rowsDropped += oldHistory.meta?.changes ?? 0;
 
   let currentGenerationRows = 0;
   let latestGenerationRows: number | null = null;

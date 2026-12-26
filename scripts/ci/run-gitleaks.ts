@@ -762,6 +762,9 @@ export function runGitleaksConfigSelfTest(
       ["gldt-gold-dao", "4d85e1c0e1b"].join("-"),
       ["gldt-gold-dao", "3892111dfe4"].join("-"),
       ["gldt-launches", "as-the-worl"].join("-"),
+      ["gldt-gold-dao", "exit-capaci"].join("-"),
+      ["gldt-gold-dao", "exit-access"].join("-"),
+      ["gldt-gold-dao", "exit-holder"].join("-"),
     ];
     const chfsafoContract = ["CAJD2IBSP7VO2VYJQUYJSOGP", "JINTUYV7MQITINXVPTIH3CCLCUENNMW4"].join("");
     const transferIdentifiers = [
@@ -769,7 +772,24 @@ export function runGitleaksConfigSelfTest(
       chfsafoContract,
       ["TN3cfcFhLrdNZhMdHZ", "VZ4z2XFWb7uB9CXg"].join(""),
       ["7bxM8cRFZpzonzZtzmrcW", "HNX1dijrEVU4VkjjtVyBmqE"].join(""),
+      ["AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7G", "XSAIWFYWWH4GLNFECQVJJLB2EEU"].join(""),
+      ["DUSDt4AeLZHWYmcXnVGYdg", "AzjtzU5mXUVnTMdnSzAttM"].join(""),
     ];
+    const fraxUsdbSolanaMint = ["ENL66PGy8d8j5KNqLtCcg4", "uidDUac5ibt45wbjH9REzB"].join("");
+    const corpusInitiaKeyBytes = [
+      ["gHjPn+5Q4VBpQC6dHZ23Cy", "j8DVGX156KK0HireQy7+8="].join(""),
+      ["7Urt5EvXANbWFDogOy6S4I", "detpSZmZJ8tERdrfuVAqY="].join(""),
+    ];
+    const corpusAptosEncryptionKey = [
+      "608ed036c81c8b1d6fc2f1a7caaeaa15cc85e2b4ea66895963093a82e14db329",
+      "1bc38864d75dfc2f8c4446105827b7b8f610b7d97992a2a3180ad6d46cc575e6",
+      "5c66aa1b9702f50ac6c754b8b948721ebbff4098d8318eb2a80a1f1dd00091aa",
+      "4f60a89a160bf8a10a609037f0329c2aeaed1f7ddaff845a524c62113aa1e49c",
+      "376b6a5a6326e6f589bcd2a2384b938a160f186835068839d4d041edd7a8df1c",
+      "400b6f506f2f07b27f387353de651b87e6f990afb9c2cfc5ba41affb5cef9e8d113b",
+    ].join("");
+    const corpusTezosUusdPrefix = ["KT1XRPEPXbZK", "25r3Htzp2o1x7"].join("");
+    const laneId = ["uniswap-v4", "onchain"].join("-");
     const solanaUsdcInputMint = ["EPjFWdd5AufqSSqeM2qN1", "xzybapC8G4wEGGkZwyTDt1v"].join("");
     const uniXautPair = [
       "UNI0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
@@ -948,6 +968,26 @@ export function runGitleaksConfigSelfTest(
       {
         path: "worker/src/cron/dex-discovery/__tests__/crawl-soroban-pools.test.ts",
         value: { CHFSAFO_TOKEN: chfsafoContract },
+      },
+      {
+        path: "worker/src/cron/reserve-adapters/__tests__/fixtures/frax-balance-sheet.json",
+        value: { tokenAddress: fraxUsdbSolanaMint },
+      },
+      ...corpusInitiaKeyBytes.map((keyBytes) => ({
+        path: "worker/src/cron/reserve-adapters/__tests__/fixtures/corpus-wire-captures.json",
+        value: { key_bytes: keyBytes },
+      })),
+      {
+        path: "worker/src/cron/reserve-adapters/__tests__/fixtures/corpus-wire-captures.json",
+        value: { encryption_key: corpusAptosEncryptionKey },
+      },
+      {
+        path: "worker/src/cron/reserve-adapters/__tests__/fixtures/corpus-wire-captures.json",
+        value: { token_contract: corpusTezosUusdPrefix },
+      },
+      {
+        path: "shared/lib/pricing-source-registry-market-feeds.ts",
+        value: { key: laneId },
       },
       {
         path: "worker/src/api/__tests__/api-keys.test.ts",

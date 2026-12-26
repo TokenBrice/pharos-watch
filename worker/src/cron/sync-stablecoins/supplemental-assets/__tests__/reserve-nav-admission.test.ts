@@ -10,40 +10,39 @@ import type * as OnchainSupply from "../onchain-supply";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { mockD1 } from "@shared/test-utils/mock-d1";
-import type { ReserveNavSnapshotRow } from "../../../../lib/reserve-nav-price";
+import { loadReserveNavSupplyPrice, type ReserveNavSnapshotRow } from "../../../../lib/reserve-nav-price";
 
 const nowSec = () => Math.floor(Date.now() / 1000);
-const supply = vi.fn();
-const pinnedObservation = vi.fn<() => Promise<PinnedNativeShareObservation | null | undefined>>();
+const pinnedObservation = vi.fn<() => Promise<PinnedNativeShareObservation | null>>();
 vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerFixture({ stablecoins: [{
   id: "jltxx-jpmorgan", name: "JPMorgan OnChain Liquidity-Token Money Market Fund", symbol: "JLTXX",
   geckoId: "jpmorgan-onchain-liquidity-token-money-market-fund", detailProvider: "coingecko",
-  flags: { backing: "rwa-backed", governance: "centralized", pegCurrency: "USD", navToken: true, yieldBearing: true, rwa: true },
-  contracts: [{ chain: "ethereum", address: "0x09864f52b035ae22ee739dfa5c748fa080d07bd8", decimals: 2 }],
+  flags: { backing: "rwa-backed", governance: "centralized", pegCurrency: "USD", navToken: false, yieldBearing: true, rwa: true },
+  contracts: [
+    { chain: "ethereum", address: "0x09864f52b035ae22ee739dfa5c748fa080d07bd8", decimals: 2 },
+    { chain: "solana", address: "J4cTuCH6frt4AnEmKfMS2k8hsUf7K94PV62sjUJno8Cz", decimals: 2 },
+  ],
   liveReservesConfig: { adapter: "jpmorgan-nav", version: 1, semantics: "single-asset", inputs: { primary: { kind: "http-html", url: "https://am.jpmorgan.com" } } },
 }] }));
 vi.mock("../../../../lib/fetch-retry", async (orig) => ({
   ...(await orig<typeof FetchRetry>()),
   fetchTextWithRetry: async () => ({ response: new Response('{"coins":{}}'), body: '{"coins":{}}' }),
 }));
-vi.mock("../../../reserve-adapters/helpers", () => ({ probeTrackedTokenSupply: (...args: unknown[]) => supply(...args) }));
 vi.mock("../../../../lib/authoritative-price-sources", () => ({
   getFreshSingleSourceNavParentId: () => null, resolveVaultNavSupplyPrice: vi.fn().mockResolvedValue(null),
 }));
 vi.mock("../onchain-supply", async (orig) => ({
   ...(await orig<typeof OnchainSupply>()),
-  fetchPinnedNativeShares: async () => {
-    const custom = await pinnedObservation();
-    if (custom !== undefined) return custom;
-    const raw = await supply();
-    if (raw == null || raw <= 0n) return null;
-    const observedAt = nowSec();
-    return {
-      rawShares: raw.toString(), decimals: 2 as const, observedAt,
-      legs: [{ chain: "ethereum" as const, contractAddress: JLTXX_ETHEREUM_CONTRACT, rawShares: raw.toString(), decimals: 2 as const, blockNumber: 100, blockHash: `0x${"a".repeat(64)}`, observedAt }],
-    };
-  },
+  fetchPinnedNativeShares: () => pinnedObservation(),
 }));
+
+const mk2 = (et: number, st: number, raw = 70_000_000_000n): PinnedNativeShareObservation => ({
+  rawShares: raw.toString(), decimals: 2, observedAt: Math.min(et, st),
+  legs: [
+    { chain: "ethereum", contractAddress: JLTXX_ETHEREUM_CONTRACT, rawShares: "5000000000", decimals: 2, blockNumber: 200, blockHash: `0x${"a".repeat(64)}`, observedAt: et },
+    { chain: "solana", contractAddress: JLTXX_SOLANA_MINT, rawShares: (raw - 5_000_000_000n).toString(), decimals: 2, slot: 460_000_000, programOwner: JLTXX_SOLANA_TOKEN_PROGRAM, observedAt: st },
+  ],
+});
 
 import { fetchFiatCoinGeckoTokens } from "../fiat-cg";
 import * as structuredLog from "../../../../lib/structured-log";
@@ -89,40 +88,49 @@ describe("NAV telemetry supply admission without a previous cache row", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime("2026-11-24T11:54:00.999Z");
-    supply.mockReset().mockResolvedValue(62_671_284_229n);
-    pinnedObservation.mockReset().mockResolvedValue(undefined);
+    pinnedObservation.mockReset().mockResolvedValue(mk2(nowSec(), nowSec(), 62_671_284_229n));
     withheldLog.mockClear();
   });
   afterEach(() => vi.useRealTimers());
+
+  it("rejects unrelated non-NAV assets before reading issuer data", async () => {
+    const db = mockD1([]);
+    const prepare = vi.spyOn(db, "prepare");
+    expect(await loadReserveNavSupplyPrice({ ...WORKER_ACTIVE_STABLECOINS[0]!, id: "other" }, db)).toBeNull();
+    expect(prepare).not.toHaveBeenCalled();
+  });
 
   it("values two-decimal native shares at observed NAV, without fabricating a market quote", async () => {
     const val = 626_712_842.29 * 0.9973;
     expect(await run(snapshotDb({ ...classSnapshot(val), navPerToken: 0.9973 }))).toEqual([expect.objectContaining({
       id: "jltxx-jpmorgan", price: null, supplySource: "onchain-total-supply",
-      circulating: { peggedUSD: val }, chainCirculating: { Ethereum: { chainId: "ethereum", current: val } },
+      circulating: { peggedUSD: val }, chainCirculating: { Ethereum: { chainId: "ethereum", current: 50_000_000 * 0.9973 }, Solana: { chainId: "solana", current: 576_712_842.29 * 0.9973 } },
     })]);
   });
 
   it("withholds a funded missing native leg instead of publishing a partial class", async () => {
-    supply.mockResolvedValue(60_000_000_000n);
+    const shares = mk2(nowSec(), nowSec());
+    pinnedObservation.mockResolvedValue({ ...shares, rawShares: shares.legs[0]!.rawShares, legs: [shares.legs[0]!] });
     expect(await run(snapshotDb(classSnapshot(700_000_000)))).toEqual([]);
     expectWithheld({ rule: "R4", reason: "class-assets-supply-divergence" }, "reserve-nav-supply-withheld");
   });
 
   it("admits a rounded class total within the reviewed tolerance", async () => {
-    supply.mockResolvedValue(60_000_000_000n);
+    pinnedObservation.mockResolvedValue(mk2(nowSec(), nowSec(), 60_000_000_000n));
     expect((await run(snapshotDb(classSnapshot(602_000_000))))[0]).toMatchObject({
       circulating: { peggedUSD: 600_000_000 }, supplySource: "onchain-total-supply",
     });
   });
 
-  it("withholds missing class assets even when NAV is fresh", async () => {
+  it("withholds mismatched or missing class assets even when NAV is fresh", async () => {
+    const snapshot = classSnapshot(626_712_842.29);
+    expect(await run(snapshotDb({ ...snapshot, details: { ...snapshot.details, shareClassNumber: "4398" } }))).toEqual([]);
     expect(await run(snapshotDb({ navPerToken: 1, sourceTimestamp: nowSec() }))).toEqual([]);
     expectWithheld({ rule: "R4", reason: "class-assets-unavailable" });
   });
 
   it("does not bypass native-share admission with a positive CoinGecko price and market cap", async () => {
-    supply.mockResolvedValue(60_000_000_000n);
+    pinnedObservation.mockResolvedValue(mk2(nowSec(), nowSec(), 60_000_000_000n));
     const cg = { "jpmorgan-onchain-liquidity-token-money-market-fund": { usd: 1.2, usd_market_cap: 900_000_000, last_updated_at: nowSec() } };
     expect(await run(snapshotDb(classSnapshot(700_000_000)), cg)).toEqual([]);
     expect((await run(snapshotDb(classSnapshot(600_000_000)), cg))[0]).toMatchObject({ circulating: { peggedUSD: 720_000_000 }, price: 1.2 });
@@ -157,18 +165,12 @@ describe("NAV telemetry supply admission without a previous cache row", () => {
   });
 
   it("requires positive readable on-chain supply despite a valid NAV", async () => {
-    supply.mockResolvedValue(null);
+    pinnedObservation.mockResolvedValue(null);
     expect(await run(snapshotDb(classSnapshot(626_712_842.29)))).toEqual([]);
+    expectWithheld({ reason: "native-share-observation-unavailable" });
   });
 
   it("emits per-chain USD chainCirculating and oldest supplyObservedAt for 2-leg observations", async () => {
-    const mk2 = (et: number, st: number): PinnedNativeShareObservation => ({
-      rawShares: "70000000000", decimals: 2, observedAt: Math.min(et, st),
-      legs: [
-        { chain: "ethereum", contractAddress: JLTXX_ETHEREUM_CONTRACT, rawShares: "5000000000", decimals: 2, blockNumber: 200, blockHash: `0x${"a".repeat(64)}`, observedAt: et },
-        { chain: "solana", contractAddress: JLTXX_SOLANA_MINT, rawShares: "65000000000", decimals: 2, slot: 460_000_000, programOwner: JLTXX_SOLANA_TOKEN_PROGRAM, observedAt: st },
-      ],
-    });
     const ethT = nowSec() - 120; const solT = nowSec() - 300;
     pinnedObservation.mockResolvedValue(mk2(ethT, solT));
     expect(await run(snapshotDb({ ...classSnapshot(700_000_000 * 0.9973), navPerToken: 0.9973 }))).toEqual([expect.objectContaining({

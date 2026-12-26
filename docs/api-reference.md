@@ -470,7 +470,7 @@ Use the published `grade` for band-based decisions. A rated asset changes letter
 
 On `/api/dex-liquidity`, `totalTvlUsd` includes retained pools with paused swaps. For nonempty inventories published under v7.57, `effectiveDepth` reports the admitted `amountUsd`, `coverage`, `pausedPoolCount` and `unknownPoolCount`. Complete coverage can include a confirmed zero. Partial coverage gives a lower bound. Unavailable swap coverage has a null amount and the reason `swap-availability-unverified`. The existing nullable NR reason field keeps its legacy vocabulary. Concentration is null with no usable swaps, and durability is null when swap availability cannot be established. The legacy numeric `effectiveTvlUsd` remains the sum of admitted contributions. Older rows omit the coverage record.
 
-**Wire change (notice 2026-12-04, effective 2027-01-03 00:00 UTC):** `totalTvlUsd`, `effectiveTvlUsd` and `/api/dex-liquidity-history` point `tvl` are typed `number | null`. Until then they are always numbers. From that time an asset or point whose TVL evidence fails validation publishes null with `unavailableReason: "invalid-coverage-evidence"`. A measured zero stays 0. Null means unavailable, never zero liquidity; clients that sum or compare TVL must skip null values.
+**Wire change (notice 2026-12-04, effective 2027-01-03 00:00 UTC):** `totalTvlUsd`, `effectiveTvlUsd` and `/api/dex-liquidity-history` point `tvl` are typed `number | null`. Until then they are always numbers. Then an asset or point whose TVL evidence fails validation publishes null with `unavailableReason: "invalid-coverage-evidence"`. History points whose reviewed `reviewedDisposition` is `quarantine` then publish null `tvl` and `score` with `unavailableReason: "reviewed-valuation-fault"`. `annotate` never changes a number. A measured zero stays 0. Null means unavailable, never zero liquidity; clients that sum or compare TVL must skip null values.
 
 In current and historical DEWS signals, optional `signals.liq.liquidityScore`, `liquidityScore7dAgo` and `tvlDelta7dUnavailableReason` explain which weekly comparison contributed. The retained method and timestamps determine comparability.
 
@@ -513,6 +513,12 @@ Mint/Burn v6.42 adds reviewed conditional range supply proof and retained range 
 `GET /api/chains` reports missing core members for the supply generation in `supplyCoverage.missingAssetIds`. They count toward exclusions without assigning supply to a chain. Reuse ends when the earliest underlying supply, quote, reference, session or Safety evidence changes state. A non-cacheable 503 carries a `reason` distinguishing an absent cache (`missing-cache`), a failed read (`cache-read-failed`) and a malformed payload.
 
 `GET /api/chains` readers must accept `null` for `globalTotalUsd`, `chainAttributedTotalUsd`, `unattributedTotalUsd`, `attributionDiscrepancyUsd`, `dominanceGeometryTotalUsd` and each chain's `dominanceShare`. Null means unavailable, not observed zero: global supply is null only when neither aggregate nor chain supply was observed, attribution is null without an observed chain current, residual/discrepancy/geometry are null unless both totals exist, and shares are null unless global supply is positive. Derived ratios and conservation claims require their observed totals. Published chain rows and optional `chainDetail` retain numeric observed totals. The shared PharosVille chains contract uses the same schema: external consumers must deploy null guards before a producer introduces null values.
+
+## Price Checks
+
+The stablecoin list, peg summary, detail and live summary may carry `priceChecks` for the same observed quote. For display, count distinct `consensusSources` and check sources together. Omitted candidates leave depth unknown. Checks never change price, confidence or `agreeSources`.
+
+`agrees` means within 50 bps of the midpoint. The oldest input must fit `freshnessBudgetSec` at `checkedAt`. A fee-inclusive `dex-execution` gives the pool, block, USD conversion and fixed fee in millionths (`feeTierPips`) when known. `jupiter` gives the Solana mint, block and liquidity.
 
 ## Supply Provenance
 
@@ -590,7 +596,7 @@ DEX [price publication](./dex-liquidity.md#dex-price-cross-validation). Malforme
 `GET /api/mint-burn-flows` valuation-gated nullable fields: aggregate `coins[]`: `netFlow24hUsd`, `netFlow7dUsd`, `netFlow30dUsd`, `netFlow90dUsd`, `netFlowDirection24h`; `chains[].netFlow24hUsd`, `hourly[].netFlowUsd`, `gauge.flightToQuality`, `gauge.flightIntensity`; per-coin `netFlowUsd`, `chains[].netFlowUsd`. [Valuation completeness (v6.23)](./mint-burn-flows.md#valuation-completeness) owns gates, exact/partial/legacy semantics and gauge reweighting. `valuation` shapes: coin `{ window24h, baseline, netFlow7d, netFlow30d, netFlow90d, netFlow7dBound?, netFlow30dBound?, netFlow90dBound? }` (v6.25 bounds: `{ kind: "lower" | "upper", valueUsd }` or `null`; a proven one-sided bound on a withheld net); aggregate chain/hourly completeness labels; per-coin totals/chains `{ completeness, mintCompleteness, burnCompleteness, unpricedMintEventCount, unpricedBurnEventCount }`. Absent records are `unknown`, never complete.
 `GET /api/stablecoin-charts` retains invalid/omitted buckets as null, explicit zero as zero, and tags each point with `aggregateUniverse` (`"legacy-provider-all-stablecoins-v1" | "core-stablecoins-v1" | "core-stablecoins-v2"`; pre-tagging cached points default to `"legacy-provider-all-stablecoins-v1"`); see [chart publication](./supply-snapshot.md#supply-pipeline). `GET /api/stability-index` carries optional `current.aggregateUniverse` (`"core-stablecoins-v1" | "core-stablecoins-v2"`), and `GET /api/digest-snapshot` carries optional `inputData.aggregateUniverse` / `prevInputData.aggregateUniverse` (`"core-stablecoins-v1" | "core-stablecoins-v2"`) where `comparison.supplyComparable` requires equal non-null universes alongside matching `memberFingerprint` so pre-cutover and post-cutover Policy 2.0 aggregates are never diffed as outflows.
 
-`GET /api/supply-history?stablecoin=<id>&range=all` returns every retained daily row for one admitted coin in chronological order, with no sliding day cutoff. It uses the same inclusive completed-snapshot fence and producer freshness headers as bounded history, preserving nullable observations and observed zero. Omit `days` in this mode: supplying both is rejected. Missing `range` keeps the existing `days` contract (default 365, bounds 1–5000); empty or non-`all` range values return `400`. The website's `1Y` requests `days=365`, while `All` uses a distinct `range=all` query/cache identity. Every row also carries `supplyProvenance` (Pricing v6.59, migration 0287): the daily writer's validated `{ supplySource, supplyObservedAt, supplyChainGuard }`, or `null` when coverage was not recorded (legacy, prior-Worker or backfill rows, malformed metadata). Null is unknown coverage, never complete; a guard with `partialCoverage` marks a numeric remainder that excludes its unavailable chains. `chains-unavailable` without it is a gap below the guard's 2% materiality bound: the gap removes nothing from the published amount (the provider aggregate plus any admitted repair), and only changes measured across the row are withheld (Pricing v6.78). A stored row stays partial even when the live row compared a matched perimeter (Pricing v6.90).
+`GET /api/supply-history?stablecoin=<id>&range=all` returns every retained daily row for one admitted coin in chronological order with no day cutoff, sharing the completed-snapshot fence, producer freshness headers, nullable observations, and observed zero. Omit `days` (supplying both is rejected); missing `range` keeps `days` (default 365, bounds 1–5000), and invalid `range` returns `400`. The site's `1Y` uses `days=365` and `All` uses a distinct `range=all` query/cache key. Rows carry `supplyProvenance` (Pricing v6.59, migration 0287): validated `{ supplySource, supplyObservedAt, supplyChainGuard }`, or `null` when unrecorded (legacy/backfill/malformed). Null means unknown coverage, never complete; `partialCoverage` marks a remainder excluding unavailable chains. `chains-unavailable` without it is a sub-2% gap: the published amount is unchanged and only cross-row changes are withheld (Pricing v6.78). Stored rows stay partial even when live rows compare a matched perimeter (Pricing v6.90).
 
 <!-- GENERATED-START: public-endpoints -->
 <!-- Generated by scripts/maintenance/generate-api-reference.ts from public/openapi.json and shared/lib/api-endpoints/definitions.ts. -->
@@ -615,7 +621,7 @@ Generated from `public/openapi.json` (`Pharos API` v2026-11). REST catalogue ope
 | GET | `/api/depeg-events` | Depeg incidents | Peg Monitoring | `X-API-Key` required | `stablecoin` (query, optional, string); `limit` (query, optional, integer); `offset` (query, optional, integer); `cursor` (query, optional, string); `active` (query, optional, boolean); `includeTotal` (query, optional, boolean); `ledgerGeneration` (query, optional, string); `includePending` (query, optional, boolean); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 409, 429, 503 |
 | GET | `/api/depeg-resolver` | Depeg Duration Resolver | Risk, Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/depeg-resolver-review` | Depeg Duration Resolver Reviewer | Risk, Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
-| GET | `/api/peg-summary` | Peg summary | Peg Monitoring | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/peg-summary` | Peg summary | Peg Monitoring | `X-API-Key` required | `stablecoin` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
 | GET | `/api/usds-status` | USDS freeze status | Risk | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/dex-liquidity` | DEX liquidity | Liquidity | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/dex-liquidity-history` | DEX liquidity history | Liquidity, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
@@ -789,7 +795,7 @@ Historical and active depeg incidents with constituent threshold-crossing counts
 
 ```json
 {
-  "currentVersion": "6.63"
+  "currentVersion": "6.64"
 }
 ```
 
@@ -819,7 +825,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 - **Operation ID:** `pegSummary`
 - **Path:** `/api/peg-summary`
-- **Parameters:** `If-None-Match` (header, optional, string)
+- **Parameters:** `stablecoin` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`PegSummaryResponse`](https://pharos.watch/openapi.json#/components/schemas/PegSummaryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 
@@ -827,7 +833,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 ```json
 {
-  "currentVersion": "6.63"
+  "currentVersion": "6.64"
 }
 ```
 
@@ -1150,7 +1156,7 @@ Deprecated (30-day notice started 2026-12-22; planned retirement 2027-01-22, whe
 
 ### `GET /api/safety-score-history-v2`
 
-Boundary-aware safety-score history with full score-model identity and transition kinds, plus optional `legacyHistory`: pre-V2 rows that no V2 row supersedes, in the legacy point shape. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history-v2/get).
+Boundary-aware safety-score history with model identity, transition kinds, read-time `boundaryCause` on methodology boundaries, and optional unmatched pre-V2 `legacyHistory`. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history-v2/get).
 
 - **Operation ID:** `safetyScoreHistoryV2`
 - **Path:** `/api/safety-score-history-v2`
@@ -1250,8 +1256,8 @@ Freshness threshold: 3600 s.
 
 ```json
 {
-  "currentVersion": "6.63",
-  "methodologyVersion": "6.63"
+  "currentVersion": "6.64",
+  "methodologyVersion": "6.64"
 }
 ```
 
@@ -1462,7 +1468,7 @@ Optional signal diagnostics retain the input evidence. Divergence can include pe
 
 These website-host routes are outside the public Worker API and OpenAPI catalogue. Their caller gate checks an allowlisted UI hostname from `Origin`, falling back to `Referer`, not strict same-origin equality; external integrations should use the Worker endpoints above.
 
-After host redirects, document middleware serves `/404`, `/404/`, `/_not-found` and `/_not-found/` as HTML `404` with nonce CSP and `Cache-Control: no-store`. These aliases return headers only on `HEAD`. Markdown negotiation gives specific media ranges priority over wildcards when determining the quality of HTML and Markdown. Direct generated Markdown assets retain `X-Robots-Tag: noindex, follow` and the canonical HTML `Link` on `304` revalidation. Negotiated Markdown echoes a twin's `robots` front matter as `X-Robots-Tag`, so `noindex` routes such as non-indexable chain profiles stay `noindex, follow`. `/safety-scores/map.json` serves uncached readiness metadata with `X-Robots-Tag: noindex, follow`.
+After canonical path validation and host redirects, document middleware serves `/404`, `/404/`, `/_not-found` and `/_not-found/` as HTML `404` with static nonce-free CSP and `Cache-Control: no-store`. These aliases return headers only on `HEAD`. Markdown negotiation gives specific media ranges priority over wildcards when determining the quality of HTML and Markdown. Direct generated Markdown assets retain `X-Robots-Tag: noindex, follow` and the canonical HTML `Link` on `304` revalidation. Negotiated Markdown echoes a twin's `robots` front matter as `X-Robots-Tag`, so `noindex` routes such as non-indexable chain profiles stay `noindex, follow`. `/safety-scores/map.json` serves uncached readiness metadata with `X-Robots-Tag: noindex, follow`.
 
 ### `GET /selector-snapshot/:sid`
 

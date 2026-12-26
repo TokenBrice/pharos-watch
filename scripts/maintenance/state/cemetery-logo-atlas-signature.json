@@ -4,7 +4,7 @@
   "cellSize": 48,
   "gutter": 2,
   "webp": {
-    "quality": 58,
+    "quality": 49,
     "alphaQuality": 80,
     "effort": 6
   },
@@ -13,12 +13,12 @@
     0.7152,
     0.0722
   ],
-  "inputSha256": "ef5bcf3e1e692cb7c4c569fc02476f6962fe163328d0ceff43e29edddc0e44f8",
+  "inputSha256": "f0e4f361ecdfea9793311a5703f11fa9de6c865ed11394b1328c175f5f4e1f06",
   "image": {
-    "sha256": "bcf0e5b122fbbca0f6d80298148a75a0fef23ea14ea7928f98bf24da8fa18c5b",
-    "bytes": 149854,
-    "width": 798,
-    "height": 798
+    "sha256": "47d3e9e2e8e55a9868369a49d3b4100e019aa379aa33bf183a1a13b7e11689dd",
+    "bytes": 148132,
+    "width": 898,
+    "height": 748
   },
   "sources": [
     {
@@ -227,6 +227,16 @@
       "kernel": "lanczos3"
     },
     {
+      "logo": "/logos/gramg-token-teknoloji.png",
+      "sha256": "df10ed7d297dbf63ba8fc7e9c16f12e93323748844293aa14525d40a1666523b",
+      "kernel": "lanczos3"
+    },
+    {
+      "logo": "/logos/grams-token-teknoloji.png",
+      "sha256": "4642943ca344c7a3096e4f8ebf6ed8c1bec2c711193e1e05323f8f72d14aa9da",
+      "kernel": "lanczos3"
+    },
+    {
       "logo": "/logos/cemetery/gyd.png",
       "sha256": "658eda1437911d871876fb13ec4fa6b2d321f941495ba253469402dd694dee25",
       "kernel": "lanczos3"
@@ -234,6 +244,11 @@
     {
       "logo": "/logos/gyen-gyen.png",
       "sha256": "dbb349b46f4f19deb9a3947225a4f0f1893760ecd6bd2b0b4eaaef7826bc0084",
+      "kernel": "lanczos3"
+    },
+    {
+      "logo": "/logos/hchf-hedera-swiss-franc.png",
+      "sha256": "e0d63e2ffb59a4fcaa9d1d6e716f8e4f601eb32923cb64333ac2ca3e6e2ab7f4",
       "kernel": "lanczos3"
     },
     {
@@ -282,6 +297,11 @@
       "kernel": "lanczos3"
     },
     {
+      "logo": "/logos/luausd-lumi-finance.png",
+      "sha256": "c8475d7969173a985c334f35670a58d4fd012c70eb009cdafa6bab0e01fe45f3",
+      "kernel": "lanczos3"
+    },
+    {
       "logo": "/logos/cemetery/lvlusd.png",
       "sha256": "d890694c06e30d078b1981499f70978bc71c01cfc9da3ac9560cef09167dfdcf",
       "kernel": "lanczos3"
@@ -299,6 +319,11 @@
     {
       "logo": "/logos/cemetery/mod.png",
       "sha256": "8d19f8288a75345e1ff451b0f8316949586c8d0796ed2ecd2d5239a62cddabb7",
+      "kernel": "lanczos3"
+    },
+    {
+      "logo": "/logos/money-defi-money.png",
+      "sha256": "1fe5f4c83c20c7d660834751cf00aa666abb8a799999e878fd56b5cd35872ccf",
       "kernel": "lanczos3"
     },
     {
@@ -389,6 +414,11 @@
     {
       "logo": "/logos/cemetery/star.png",
       "sha256": "d4eb1f61ac51695f987d368a8d8f42c824edd9dd1e6d82a15f74b4f2521f84f6",
+      "kernel": "lanczos3"
+    },
+    {
+      "logo": "/logos/stusd-stoneyield.png",
+      "sha256": "cf49822928e6dc546d33d91232a8e44ad61abc89153ee5e04c5642db3c23178f",
       "kernel": "lanczos3"
     },
     {
@@ -612,6 +642,11 @@
       "kernel": "lanczos3"
     },
     {
+      "logo": "/logos/cg-weusd.png",
+      "sha256": "788b2e63ae827aa64b1432798ee35c76ecb63cd7c38995221a17f998e3f08daa",
+      "kernel": "lanczos3"
+    },
+    {
       "logo": "/logos/xai-silo-finance.svg",
       "sha256": "096d47a2e3140735ee02dc3c77c66c7bf7c22164aa6fea8e12b48c7eae76350a",
       "kernel": "lanczos3"
@@ -831,12 +866,24 @@
       "logo": "/logos/cemetery/grai.png"
     },
     {
+      "id": "gramg-token-teknoloji",
+      "logo": "/logos/gramg-token-teknoloji.png"
+    },
+    {
+      "id": "grams-token-teknoloji",
+      "logo": "/logos/grams-token-teknoloji.png"
+    },
+    {
       "id": "gyd-gyroscope-gyd-2026-02",
       "logo": "/logos/cemetery/gyd.png"
     },
     {
       "id": "gyen-gyen",
       "logo": "/logos/gyen-gyen.png"
+    },
+    {
+      "id": "hchf-hedera-swiss-franc",
+      "logo": "/logos/hchf-hedera-swiss-franc.png"
     },
     {
       "id": "home-homecoin",
@@ -875,6 +922,10 @@
       "logo": "/logos/cemetery/lbold.png"
     },
     {
+      "id": "luausd-lumi-finance",
+      "logo": "/logos/luausd-lumi-finance.png"
+    },
+    {
       "id": "lvlusd-level-usd-2025-10",
       "logo": "/logos/cemetery/lvlusd.png"
     },
@@ -889,6 +940,10 @@
     {
       "id": "mod-move-dollar-2025-06",
       "logo": "/logos/cemetery/mod.png"
+    },
+    {
+      "id": "money-defi-money",
+      "logo": "/logos/money-defi-money.png"
     },
     {
       "id": "msusd-main-street",
@@ -965,6 +1020,10 @@
     {
       "id": "star-preon-star-2024-06",
       "logo": "/logos/cemetery/star.png"
+    },
+    {
+      "id": "stusd-stoneyield",
+      "logo": "/logos/stusd-stoneyield.png"
     },
     {
       "id": "susd-synthetix",
@@ -1149,6 +1208,10 @@
     {
       "id": "wemix-dollar-wemix",
       "logo": "/logos/wemix-dollar-wemix.png"
+    },
+    {
+      "id": "weusd-picwe",
+      "logo": "/logos/cg-weusd.png"
     },
     {
       "id": "xai-silo-finance",

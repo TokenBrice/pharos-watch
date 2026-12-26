@@ -113,6 +113,36 @@
         "surface:ae034d301c3401b8784df8d5",
         "surface:e7a3b3e0bcffef7f5bc3a1e3"
       ]
+    },
+    {
+      "_order": 2298,
+      "id": "sw3-3a1-20261225-chfau-allunity-exit-settlement",
+      "assetId": "chfau-allunity",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:chfau-allunity:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "AllUnity publishes no unconditional numeric completed bank-credit SLA for CHFAU. For retail/other EMT holders, Redemption Policy §4.3 states only an aspirational target ('aims to complete the process within five (5) business days, provided that all required documentation has been fully received and verified') conditional on §4.1-4.2 KYC/AML/sanctions/micro-transaction checks and §5.4 MiCAR Recovery/Redemption Plan suspension. For Verified Institutions, Mint Platform Terms Annex §2.2 blocks EMTs pending compliance/AML/limits checks and specifies no numeric bank-credit deadline. The CHFAU White Paper §I.07 defers procedures to the Redemption Policy.",
+      "sourcesRefs": [
+        "source:25fce9991f2d669b31a64b5d",
+        "source:1d43ff5a2f3d9a0e04655ae9",
+        "source:87822e002c997ea72e67f221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:215ad9e9f3b378685faa4b46",
+        "surface:f4b92fa3378214ea65f00963",
+        "surface:ae034d301c3401b8784df8d5",
+        "surface:57b3b381a3ce94ca12f5957f",
+        "surface:ac85c57455d1f7f5bc4dbd10"
+      ]
     }
   ],
   "sourceObservations": [
@@ -174,6 +204,42 @@
         "location": "I.06 Characteristics of the crypto-asset",
         "excerpt": "either in the form of CHF denominated cash",
         "assertion": "The white paper permits cash held in separate accounts, but gives no deposit term or withdrawal condition."
+      }
+    },
+    {
+      "_order": 3319,
+      "id": "source:25fce9991f2d669b31a64b5d",
+      "value": {
+        "url": "https://framerusercontent.com/assets/keEVPCLx5HJ504alVRJUCVRjBz0.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "AllUnity Redemption Policy, §4.2, §4.3, §5.4",
+        "excerpt": "4.3. AllUnity aims to complete the process within five (5) business days, provided that all required documentation has been fully received and verified.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for chfau-allunity."
+      }
+    },
+    {
+      "_order": 3320,
+      "id": "source:1d43ff5a2f3d9a0e04655ae9",
+      "value": {
+        "url": "https://framerusercontent.com/assets/LL1R6F0Eu0cvvBOEaZSA3z0BAI.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "AllUnity Mint Platform Terms of Service, Annex §2.2 (Processing of the EMT Redemption Request)",
+        "excerpt": "After receipt of the EMT Redemption Request, the EMTs received on the dedicated exchange Blockchain Address are blocked for the period from receipt of the EMTs until the redemption amount is paid or the EMT Redemption Request is rejected, inter alia, for failure of compliance checks. Subject to successful completion of compliance checks... AllUnity will create an identification number for the redemption transaction and pay the redemption amount for the EMTs to be redeemed to the Client to the whitelisted reference bank account...",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for chfau-allunity."
+      }
+    },
+    {
+      "_order": 3321,
+      "id": "source:87822e002c997ea72e67f221",
+      "value": {
+        "url": "https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "AllUnity GmbH CHFAU White Paper (notified 19 Jan 2026, last amended 9 Jun 2026), §I.07",
+        "excerpt": "Pursuant to Article 49 MiCAR, the holders of CHFAU (the \"CHFAU Holders\") have a statutory right of redemption against AllUnity at any time and at par value. The conditions for redemption and the corresponding procedure for redemption of CHFAU detailed in the Redemption Policy under https://allunity.com/redemption-policy",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for chfau-allunity."
       }
     }
   ],

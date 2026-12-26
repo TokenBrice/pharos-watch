@@ -60,11 +60,15 @@ export const LIFECYCLE_PHASES_SECTION_CONTENT = defineMethodologySectionContent(
   ],
 });
 
+export const PRICE_MARKET_CHECKS_EXPLANATION =
+  "When one source sets the price, Pharos can check a fresh quote directly from a pool or Jupiter. A CoinGecko price and a Uniswap quote count as two sources checked, even if CoinGecko already includes that pool. Only CoinGecko sets the price in this example. The comparison shows whether the prices are within 0.5% of their midpoint and leaves confidence and depeg decisions unchanged.";
+
 export const PRICING_PIPELINE_SECTION_CONTENT = defineMethodologySectionContent({
   id: "pricing-pipeline-methodology",
   title: "Pricing Pipeline Methodology",
   markdownParagraphs: [
     "The pricing pipeline collects observed quotes from aggregators, exchanges, oracles and on-chain pools, then applies reviewed protocol/NAV marks and bounded fallback enrichment. Source identity, confidence and observation provenance stay attached to the published price.",
+    PRICE_MARKET_CHECKS_EXPLANATION,
     "FX and commodity references retain the original observation, source and cadence. Public FX evidence is off by default. Current peg comparisons use the existing peg reference until a publication includes an admission verdict. Pricing and supply valuation keep source clocks and units attached to their own evidence.",
     "Consensus uses fully pairwise agreement clusters and publishes the winning cluster median, retaining its strongest member for provenance. Large independent DEX protocols can challenge soft consensus. Legacy pool quotes without individual timestamps lose their pricing vote when their recorded aggregate observation reaches 75 minutes or a legacy array supplies only partial aggregate clocks. Quotes with their own timestamps use a 35-minute budget. Recently published legacy quotes can still keep an open depeg from closing if they contradict recovery. Executable wrapper redemption marks remain distinct from issuer-conversion references and nominal par. Neither a listed provider nor a nominal reference proves an observed market.",
     "Freshness belongs to the observation, not the publication. Upstream timestamps are preferred; local-fetch and unknown modes remain explicit. Carries, retries and child valuations preserve original clocks and source-specific age limits. Aggregate DEX votes validate the original aggregate clock before protocol filtering; a clock-only envelope preserves it when no display lane qualifies, without inventing a protocol source. Missing, invalid or future evidence cannot borrow publication time. Peg-summary carries the same admitted live quote used for current deviation and provenance, including when history is retained. Unavailable or nominal observations emit null despite a raw positive price; an observed NAV quote may remain present with null deviation. Replay-safe continuity may preserve a confirmed signal without inventing a new one.",

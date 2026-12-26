@@ -34,6 +34,7 @@ import {
 import {
   claimBlacklistConfigAttempt,
   finalizeBlacklistConfigAttempt,
+  isBlacklistConfigOnboarding,
   recordBlacklistConfigSkips,
   type BlacklistConfigAttempt,
   type BlacklistConfigState,
@@ -140,15 +141,15 @@ type ScanSingleConfigArgs = ScanBlacklistConfigsArgs & {
 
 function buildTronScanResult(result: FetchTronEventsIncrementalResult, lastCursor: number): BlacklistScanResult {
   const nextCursor = result.scannedToTimestamp != null ? Math.max(lastCursor, result.scannedToTimestamp) : lastCursor;
-  const coverageOutcome = result.coverageOutcome ?? (result.usedRpcLogs && result.incomplete && result.scannedToTimestamp != null
-    ? "partial" : result.apiError
-    ? result.coveredTopicCount > 0
-      ? "missing_topic"
-      : "provider_error"
-    : result.incomplete
-      ? result.coveredTopicCount > 0
+  // Without a provider error an unfinished scan is a local stop; "partial" is reserved for provider gaps.
+  const coverageOutcome = result.coverageOutcome ?? (result.apiError
+    ? result.usedRpcLogs && result.incomplete && result.scannedToTimestamp != null
+      ? "partial"
+      : result.coveredTopicCount > 0
         ? "missing_topic"
-        : "incomplete"
+        : "provider_error"
+    : result.incomplete
+      ? "incomplete"
       : result.rows.length > 0
         ? "complete"
         : "quiet");
@@ -217,6 +218,8 @@ async function scanBlacklistConfig(args: {
   tronGridAllowed: boolean;
   chainRpcs?: Map<string, ChainRpcConfig>;
   getChainTimestampCache: (chainId: string) => Map<string, number>;
+  /** Never fully covered: cover history through the widest log windows. */
+  onboarding: boolean;
 }): Promise<BlacklistScanResult> {
   if (args.config.chain.type === "tron") {
     if (!args.tronReader && args.config.tronRpcBootstrap) {
@@ -281,6 +284,7 @@ async function scanBlacklistConfig(args: {
     args.signal,
     args.chainRpcs,
     knownChainHead,
+    args.onboarding,
   );
 
   if (result.chainHead != null) args.chainHeadCache.set(evmChainId, result.chainHead);
@@ -301,6 +305,7 @@ async function finalizeSuccessfulConfigScan(
   result: BlacklistScanResult,
   state: ScanState,
   signal?: AbortSignal,
+  windowWaitLimitMs?: number,
 ): Promise<void> {
   const completedAt = Math.floor(Date.now() / 1000);
   const finalized = await finalizeBlacklistConfigAttempt(
@@ -313,6 +318,7 @@ async function finalizeSuccessfulConfigScan(
       completedAt,
     },
     signal,
+    windowWaitLimitMs,
   );
   if (!finalized) {
     state.stateConflicts++;
@@ -350,9 +356,11 @@ function recordIncompleteConfigScan(
   result: BlacklistScanResult,
   state: ScanState,
 ): void {
-  const behindHead = result.failureSamples.includes("behind-safe-head");
-  state.runtimeBudgetHit ||= !result.apiError && !behindHead;
-  if (!result.apiError && !behindHead) state.incompleteRuntimeConfigs++;
+  // A planned per-config window stop is backlog. Sources name real exhaustion with its own reason instead.
+  const plannedStop = result.failureSamples.includes("behind-safe-head")
+    || result.failureSamples.includes("tron-rpc-range-budget");
+  state.runtimeBudgetHit ||= !result.apiError && !plannedStop;
+  if (!result.apiError && !plannedStop) state.incompleteRuntimeConfigs++;
   if (configState.config.chain.type === "evm" && result.apiError) {
     state.apiErrors++;
     recordApiErrorConfig(
@@ -411,6 +419,7 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       tronGridAllowed: args.tronGridAllowed,
       chainRpcs: args.chainRpcs,
       getChainTimestampCache: args.getChainTimestampCache,
+      onboarding: isBlacklistConfigOnboarding(configState),
     });
 
     if (config.chain.type === "tron") {
@@ -428,7 +437,9 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
         recordApiErrorConfig(state.apiErrorConfigs, configKey, config.stablecoin, config.chain.chainId, result.tronRpc ? "tron-rpc-failed" : "trongrid-failed");
       }
     } else {
-      if (!shouldPreferRpcLogScan(config.chain.chainId) && args.etherscanCircuitAllowed) {
+      // As on Tron, a local stop before any topic was proven is no evidence about the explorer either way.
+      const unobserved = result.incomplete && !result.apiError && result.coveredTopicCount === 0;
+      if (!shouldPreferRpcLogScan(config.chain.chainId) && args.etherscanCircuitAllowed && !unobserved) {
         await recordOutcomeSafe(args.db, CIRCUIT_SOURCE.ETHERSCAN, !result.apiError);
       }
       if (result.usedRpcLogs) state.rpcLogConfigs++;
@@ -476,7 +487,8 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
         samples: result.failureSamples,
       });
     }
-    await finalizeSuccessfulConfigScan(args.db, configState, args.attempt, result, state, args.signal);
+    await finalizeSuccessfulConfigScan(args.db, configState, args.attempt, result, state, args.signal,
+      args.runBudget.windowWaitLimitMs);
     const newEventCount = result.rows.filter((row) => !isRereadBlacklistRow(row, lastBlock)).length;
     state.totalFetchedEvents += newEventCount;
     const syncLabel = config.chain.type === "tron" ? "ts" : "block";
@@ -501,6 +513,7 @@ async function recordConfigScanException(args: ScanSingleConfigArgs, err: unknow
     args.attempt,
     { outcome: "exception", completedAt },
     args.signal,
+    args.runBudget.windowWaitLimitMs,
   ).catch(() => false);
   if (!finalized) state.stateConflicts++;
   configState.lastFailedAt = completedAt;
@@ -530,6 +543,7 @@ async function skipTronGridCircuitConfig(args: ScanSingleConfigArgs): Promise<bo
     args.attempt,
     { outcome: "provider_skipped", completedAt },
     args.signal,
+    args.runBudget.windowWaitLimitMs,
   );
   if (!finalized) state.stateConflicts++;
   configState.lastSkippedAt = completedAt;
@@ -613,7 +627,8 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
       state.runtimeBudgetHit = true;
       const skippedStates = orderedConfigStates.slice(ci);
       state.contractsSkipped += skippedStates.length;
-      await recordBlacklistConfigSkips(args.db, skippedStates, Math.floor(Date.now() / 1000), args.signal);
+      await recordBlacklistConfigSkips(args.db, skippedStates, Math.floor(Date.now() / 1000), args.signal,
+        args.runBudget.windowWaitLimitMs);
       for (const skippedState of skippedStates) {
         skippedState.lastSkippedAt = Math.floor(Date.now() / 1000);
         skippedState.consecutiveSkips++;

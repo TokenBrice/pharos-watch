@@ -34,6 +34,12 @@ export const CORE_AGGREGATE_V1_NON_ACTIVE_EXIT_DATES: Readonly<Record<string, st
   "tbill-openeden": "2026-10-30",
   "jltxx-jpmorgan": "2026-10-03",
   "cetes-etherfuse": "2026-11-10",
+  "luausd-lumi-finance": "2026-09-24",
+  "gramg-token-teknoloji": "2026-10-30",
+  "grams-token-teknoloji": "2026-10-30",
+  "hlusd-hela": "2026-10-30",
+  "jusd-jusd-stable-token": "2026-10-30",
+  "vusd-virtue": "2026-09-24",
 };
 
 /**

@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { RefreshCw } from "lucide-react";
 import { ChartSkeleton } from "@/components/chart-skeleton";
+import { ScreenReaderDataTable } from "@/components/chart-primitives/data-table";
 import { PysHistorySparkline, type PysHistorySparklinePoint } from "@/components/yield/pys-history-sparkline";
 import { useChartContainerReady } from "@/hooks/use-chart-container-ready";
 import { QueryErrorNotice } from "@/components/query-error-notice";
@@ -23,12 +24,14 @@ import { toTimestampMs } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { isPublicWarning } from "@/lib/data-health";
+import { formatChartDate } from "@shared/lib/format";
 import {
   BRAND_ACCENT,
   DEFAULT_DAYS,
   formatChartNumber,
   resolveReferenceLineLabels,
   type YieldHistoryChartProps,
+  type YieldHistoryChartSeriesPoint,
   useYieldHistoryChartModel,
 } from "./yield-history-chart-model";
 import {
@@ -275,6 +278,46 @@ export function YieldHistoryChart({
           role="figure"
           aria-label={`Yield history chart showing ${observedTimestampCount} observation timestamps`}
         >
+          <ScreenReaderDataTable
+            data={model.mergedChartData}
+            columns={[
+              { id: "date", label: "Date", format: (row) => formatChartDate(row.date, "short-year") },
+              {
+                id: "apy",
+                label: `${model.primarySourceLabel.label} APY`,
+                format: (row) => (row.apy == null ? "—" : `${formatChartNumber(row.apy)}%`),
+              },
+              ...(model.effectiveShowBreakdown
+                ? [
+                    {
+                      id: "apyBase",
+                      label: "Base APY",
+                      format: (row: YieldHistoryChartSeriesPoint) =>
+                        row.apyBase == null ? "—" : `${formatChartNumber(row.apyBase)}%`,
+                    },
+                    {
+                      id: "apyReward",
+                      label: "Reward APY",
+                      format: (row: YieldHistoryChartSeriesPoint) =>
+                        row.apyReward == null ? "—" : `${formatChartNumber(row.apyReward)}%`,
+                    },
+                  ]
+                : []),
+              ...model.overlayLabels.map(({ dataKey, label }) => ({
+                id: dataKey,
+                label: `${label} APY`,
+                format: (row: YieldHistoryChartSeriesPoint) => {
+                  const value = row[dataKey as `apy_overlay_${number}`];
+                  return value == null ? "—" : `${formatChartNumber(value)}%`;
+                },
+              })),
+            ]}
+            caption={(rows, truncated, total) =>
+              truncated
+                ? `Yield history: most recent ${rows.length} of ${total} observation timestamps`
+                : `Yield history: ${total} observation timestamps`
+            }
+          />
           {isChartReady ? (
             <ComposedChart
               width={width}

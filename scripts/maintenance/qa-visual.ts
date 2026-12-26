@@ -55,15 +55,21 @@ export function parseVisualOptions(argv: readonly string[]) {
 }
 
 // Runs inside Chromium. Canvas converts computed colours (including oklch)
-// to sRGB and composites translucent backgrounds before sampling contrast.
-function scanPage(mobile: boolean) {
+// to sRGB and composites translucent backgrounds and inherited ancestor
+// opacity before sampling leaf text contrast.
+export const CONTRAST_SCAN_SELECTOR =
+  "h1,h2,h3,h4,h5,h6,p,li,td,th,[role=heading],a,button,span,label,summary,dt,dd,caption,input,strong,em,code,small,time";
+
+// Keep every step inline without nested named helper functions so tsx/esbuild
+// never injects __name(...) references into the browser-evaluated function body.
+export function scanPage({ mobile, selector }: { mobile: boolean; selector: string }) {
   const issues: Issue[] = [];
   const root = document.documentElement;
   if (root.scrollWidth > root.clientWidth + 1) {
     issues.push({ kind: "overflow", message: `Document ${root.scrollWidth}px exceeds ${root.clientWidth}px` });
   }
   for (const svg of document.querySelectorAll<SVGSVGElement>('svg.recharts-surface, [role="figure"] svg, figure svg')) {
-    if (!svg.checkVisibility() || svg.closest('button, .lucide, .sr-only')) continue;
+    if (!svg.checkVisibility() || svg.closest("button, .lucide, .sr-only")) continue;
     const { width, height } = svg.getBoundingClientRect();
     if (!(width > 0 && height > 0) || svg.outerHTML.includes("NaN")) {
       issues.push({ kind: "chart", message: `${svg.closest("[aria-label]")?.getAttribute("aria-label") ?? "SVG"} · ${width}×${height} or invalid geometry` });
@@ -81,33 +87,128 @@ function scanPage(mobile: boolean) {
     }
   }
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
-  const pixel = {
-    paint(color: string) {
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 0, 1, 1);
-    },
-    luminance() {
-      const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, (byte) => {
-        const x = byte / 255;
-        return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    },
-  };
-  for (const element of document.querySelectorAll<HTMLElement>("h1,h2,h3,h4,h5,h6,p,li,td,th,[role=heading]")) {
-    if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || element.closest(".sr-only")) continue;
-    const text = element.innerText.trim();
+  const isDarkSurface =
+    root.classList.contains("dark") || getComputedStyle(root).colorScheme.split(/\s+/).includes("dark");
+  let baseR = isDarkSurface ? 0 : 255;
+  let baseG = isDarkSurface ? 0 : 255;
+  let baseB = isDarkSurface ? 0 : 255;
+  let baseA = 1;
+  for (const surface of [root, document.body]) {
+    if (!surface) continue;
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = "rgba(0, 0, 0, 0)";
+    ctx.fillStyle = getComputedStyle(surface).backgroundColor;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, aByte] = ctx.getImageData(0, 0, 1, 1).data;
+    const topA = aByte / 255;
+    const outA = topA + baseA * (1 - topA);
+    if (outA > 0) {
+      baseR = (r * topA + baseR * baseA * (1 - topA)) / outA;
+      baseG = (g * topA + baseG * baseA * (1 - topA)) / outA;
+      baseB = (b * topA + baseB * baseA * (1 - topA)) / outA;
+      baseA = outA;
+    }
+  }
+  const nonTextInputTypes = new Set(["hidden", "checkbox", "radio", "range", "color", "file", "image"]);
+  for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+    if (
+      !element.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+      || element.matches(":disabled, [aria-disabled='true']")
+      || element.closest(".sr-only, [inert]")
+    ) continue;
+    let text = "";
+    if (element instanceof HTMLInputElement) {
+      if (!nonTextInputTypes.has((element.type || "text").toLowerCase())) {
+        text = (element.value || element.placeholder || "").trim();
+      }
+    } else {
+      for (const node of element.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          text += node.nodeValue ?? "";
+        }
+      }
+      text = text.replace(/\s+/g, " ").trim();
+    }
     if (!text || !element.offsetWidth || !element.offsetHeight) continue;
     const style = getComputedStyle(element);
-    const layers: string[] = [];
-    for (let node: HTMLElement | null = element; node; node = node.parentElement) {
-      layers.push(getComputedStyle(node).backgroundColor);
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = "rgba(0, 0, 0, 0)";
+    ctx.fillStyle = style.backgroundColor;
+    ctx.fillRect(0, 0, 1, 1);
+    const [ebR, ebG, ebB, ebAByte] = ctx.getImageData(0, 0, 1, 1).data;
+    const ebA = ebAByte / 255;
+
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = "rgba(0, 0, 0, 0)";
+    ctx.fillStyle = style.color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [fcR, fcG, fcB, fcAByte] = ctx.getImageData(0, 0, 1, 1).data;
+    const fcA = fcAByte / 255;
+
+    const elementOpacity = Math.min(1, Math.max(0, Number.parseFloat(style.opacity) || 0));
+    let bgR = ebR;
+    let bgG = ebG;
+    let bgB = ebB;
+    let bgA = ebA * elementOpacity;
+
+    const fgSelfA = fcA + ebA * (1 - fcA);
+    let fgR = fgSelfA > 0 ? (fcR * fcA + ebR * ebA * (1 - fcA)) / fgSelfA : 0;
+    let fgG = fgSelfA > 0 ? (fcG * fcA + ebG * ebA * (1 - fcA)) / fgSelfA : 0;
+    let fgB = fgSelfA > 0 ? (fcB * fcA + ebB * ebA * (1 - fcA)) / fgSelfA : 0;
+    let fgA = fgSelfA * elementOpacity;
+
+    for (let node: HTMLElement | null = element.parentElement; node; node = node.parentElement) {
+      const nodeStyle = getComputedStyle(node);
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "rgba(0, 0, 0, 0)";
+      ctx.fillStyle = nodeStyle.backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      const [nbR, nbG, nbB, nbAByte] = ctx.getImageData(0, 0, 1, 1).data;
+      const nbA = nbAByte / 255;
+      const nodeOpacity = Math.min(1, Math.max(0, Number.parseFloat(nodeStyle.opacity) || 0));
+
+      const nextBgA = bgA + nbA * (1 - bgA);
+      if (nextBgA > 0) {
+        bgR = (bgR * bgA + nbR * nbA * (1 - bgA)) / nextBgA;
+        bgG = (bgG * bgA + nbG * nbA * (1 - bgA)) / nextBgA;
+        bgB = (bgB * bgA + nbB * nbA * (1 - bgA)) / nextBgA;
+        bgA = nextBgA * nodeOpacity;
+      } else {
+        bgR = 0; bgG = 0; bgB = 0; bgA = 0;
+      }
+
+      const nextFgA = fgA + nbA * (1 - fgA);
+      if (nextFgA > 0) {
+        fgR = (fgR * fgA + nbR * nbA * (1 - fgA)) / nextFgA;
+        fgG = (fgG * fgA + nbG * nbA * (1 - fgA)) / nextFgA;
+        fgB = (fgB * fgA + nbB * nbA * (1 - fgA)) / nextFgA;
+        fgA = nextFgA * nodeOpacity;
+      } else {
+        fgR = 0; fgG = 0; fgB = 0; fgA = 0;
+      }
     }
-    pixel.paint("white");
-    for (const layer of layers.reverse()) pixel.paint(layer);
-    const bg = pixel.luminance();
-    pixel.paint(style.color);
-    const fg = pixel.luminance();
+
+    const finalBgA = bgA + baseA * (1 - bgA);
+    const compBgR = finalBgA > 0 ? (bgR * bgA + baseR * baseA * (1 - bgA)) / finalBgA : 0;
+    const compBgG = finalBgA > 0 ? (bgG * bgA + baseG * baseA * (1 - bgA)) / finalBgA : 0;
+    const compBgB = finalBgA > 0 ? (bgB * bgA + baseB * baseA * (1 - bgA)) / finalBgA : 0;
+
+    const finalFgA = fgA + baseA * (1 - fgA);
+    const compFgR = finalFgA > 0 ? (fgR * fgA + baseR * baseA * (1 - fgA)) / finalFgA : 0;
+    const compFgG = finalFgA > 0 ? (fgG * fgA + baseG * baseA * (1 - fgA)) / finalFgA : 0;
+    const compFgB = finalFgA > 0 ? (fgB * fgA + baseB * baseA * (1 - fgA)) / finalFgA : 0;
+
+    const bgChan = [compBgR, compBgG, compBgB];
+    const fgChan = [compFgR, compFgG, compFgB];
+    const weights = [0.2126, 0.7152, 0.0722];
+    let bg = 0;
+    let fg = 0;
+    for (let i = 0; i < 3; i++) {
+      const bx = Math.min(255, Math.max(0, bgChan[i]!)) / 255;
+      const fx = Math.min(255, Math.max(0, fgChan[i]!)) / 255;
+      bg += weights[i]! * (bx <= 0.04045 ? bx / 12.92 : ((bx + 0.055) / 1.055) ** 2.4);
+      fg += weights[i]! * (fx <= 0.04045 ? fx / 12.92 : ((fx + 0.055) / 1.055) ** 2.4);
+    }
     const ratio = (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05);
     const size = parseFloat(style.fontSize);
     const floor = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
@@ -146,7 +247,7 @@ async function capturePage(browser: Browser, origin: string, outDir: string, cap
       if (!(error instanceof Error) || error.name !== "TimeoutError") throw error;
       issues.push({ kind: "chart", message: "A visible chart figure did not render an SVG" });
     }
-    issues.push(...await page.evaluate(scanPage, width < 768));
+    issues.push(...await page.evaluate(scanPage, { mobile: width < 768, selector: CONTRAST_SCAN_SELECTOR }));
     await page.screenshot({ path: join(outDir, file), animations: "disabled", caret: "hide" });
     return { ...capture, issues, captured: true };
   } catch (error) {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NominalPriceReferenceSchema, PriceConfidenceSchema, PriceObservedAtModeSchema, PricePublicationReasonSchema } from "./price";
+import { NominalPriceReferenceSchema, OptionalPriceChecksSchema, PriceConfidenceSchema, PriceObservedAtModeSchema, PricePublicationReasonSchema } from "./price";
 import { PriceDerivationSchema } from "./price";
 import { CurrentPegSchema } from "./current-peg";
 import { SupplyChangeBaselinesSchema } from "./supply";
@@ -19,6 +19,7 @@ export const StablecoinLiveSummarySchema = z.object({
   priceSource: z.string().nullable(),
   priceConfidence: PriceConfidenceSchema.nullable(),
   pricePublicationReason: PricePublicationReasonSchema.optional(),
+  priceChecks: OptionalPriceChecksSchema,
   priceUpdatedAt: z.number().nullable(),
   priceObservedAt: z.number().nullable(),
   priceObservedAtMode: PriceObservedAtModeSchema.nullable().optional(),

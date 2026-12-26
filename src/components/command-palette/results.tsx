@@ -20,6 +20,7 @@ import {
   Star,
   StarOff,
   Bell,
+  Vault,
 } from "lucide-react";
 import {
   buildCommandPaletteResultDescriptors,
@@ -123,6 +124,8 @@ function getActionIcon(icon: CommandPaletteActionIcon): ReactNode {
 
 function getKindIcon(kind: CommandPaletteResultDescriptor["kind"]): ReactNode {
   switch (kind) {
+    case "entity":
+      return <Vault className="h-4 w-4" />;
     case "chain":
       return <Network className="h-4 w-4" />;
     case "peg":
@@ -271,6 +274,7 @@ function buildSearchResult(
     sublabel: descriptor.sublabel,
     section: descriptor.section,
     stablecoinMatchCount: descriptor.stablecoinMatchCount,
+    entityMatchCount: descriptor.entityMatchCount,
     lead: descriptor.lead,
     kind: descriptor.kind,
     logoUrl: descriptor.logoId ? logos?.[descriptor.logoId] : undefined,

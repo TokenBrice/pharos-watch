@@ -35,7 +35,7 @@ Cloudflare Access gates grant creation. A valid single-use code is required for 
 | ESLint `no-restricted-syntax` (layout files) | every `npm run lint` | `<Script strategy="beforeInteractive">` and inline `<script>` JSX in any `src/app/**/layout.{ts,tsx}` |
 | `check:safe-browsing` | monthly GitHub scheduled workflow + manual dispatch | Google threat matches across public hubs, coin details, docs, the Mini App, PharosVille and the public API |
 
-The [artifact scanner](../scripts/ci/check-phishing-signatures.ts) also inspects emitted JavaScript across `out/` (root/public scripts and `out/_next/static/`). It flags token-shaped window globals, fragment parsing near credential lookups and wallet transaction requests near token approval signatures. Ordinary navigation, Telegram launch parameters and wallet sign-in can share a bundle. The broader inline heuristics would flag unrelated modules together.
+The [artifact scanner](../scripts/ci/check-phishing-signatures.ts) inspects emitted JS across `out/` (root/public and `out/_next/static/`). Webpack chunks check token globals, hash credential reads and wallet approvals; `out/_next/static/inline/*.js` and `out/data-bootstrap.js` run the full inline-script suite (including `history.replaceState` heuristics).
 
 Safe Browsing response admission is fail-closed: only Google's documented `{}` clean response or a schema-validated `matches` envelope is accepted. Error envelopes and unknown top-level fields are API failures even with HTTP 200, never clean verdicts. Threat matches remain a non-clean result; HTTP and deadline failures remain API failures.
 
@@ -75,32 +75,36 @@ To get a key: https://console.cloud.google.com/apis/library/safebrowsing.googlea
 
 ## CSP posture
 
-Production HTML CSP is nonce-backed by `functions/_middleware.ts`:
+Production HTML CSP is a strict, static, nonce-free policy enforced by `functions/_middleware.ts` and mirrored in `public/_headers`:
 
 ```
-script-src 'self' 'nonce-<per-request-value>' https://www.googletagmanager.com/gtag/js https://challenges.cloudflare.com/turnstile/v0/api.js
+script-src 'self' https://www.googletagmanager.com/gtag/js https://challenges.cloudflare.com/turnstile/v0/api.js
 frame-src https://challenges.cloudflare.com
 ```
 
-After route handling, Pages middleware applies the GET/HEAD HTML policy once, including on the operator host. For GET it hashes the decoded document as UTF-8 and uses only the matching inline script positions in the final export’s [CSP inventory](./scripts.md#build-and-generated-artifacts). It inserts a fresh random nonce at those positions in reverse order, including JSON-LD. External scripts use the source list. A changed or unknown document or missing or invalid inventory gets no nonce. HEAD sends no body and 304 keeps the revalidated policy.
+Postbuild (`scripts/maintenance/mark-export-scripts.ts`) externalizes executable inline `<script>` tags to `/_next/static/inline/<hash>.js` (shared head/theme scripts deduplicated, the first one preloaded after `<meta charset>`; per-page Next/Fizz chunks coalesced before `</body>`). Non-executable JSON blocks (`application/ld+json`, `application/json` for `/data-bootstrap.js?v=1`) stay inline under CSP3. Postbuild fails closed on any remaining inline script, `nonce`, ambiguous tag, or unsupported `type`, writing `{"v":2,"releaseSalt":"<hex>"}` to `out/__pharos_csp.json` over all HTML, Markdown twins, `_headers`, `shared/lib/site-csp.ts`, `functions/` sources, `GITHUB_SHA` when set, and any release marker.
 
-The inventory comes from the deployment’s ASSETS binding at a fixed path, with a 2 MiB read limit. Each Pages isolate caches one validated inventory for its immutable deployment. Failed reads retry on the next request. Direct requests to `/__pharos_csp.json` return a noindex 404. The inventory contains no secrets.
+Middleware decodes `url.pathname` once and rejects malformed/non-canonical percent-encoding (`/%61dmin/`, `/admin%2F`, `/pharoswatchbot/%61pp/`) with `404` `no-store` before redirects, gates, or cache keys. On GET/HEAD it applies static CSP without body decoding and loads `releaseSalt` from `/__pharos_csp.json` (4 KiB cap, isolate-cached, 404 publicly) to key POP `caches.default` under `https://edge-cache.internal/${releaseSalt}/${hostBucket}/${format}${pathname}` (`public|ops|miniapp`, `html|md`) with weak variant `ETag` (`W/"<tag>-<hostBucket>-<format>"`) and `304` support, reapplying CSP, `X-Frame-Options`, and `X-Robots-Tag` on every hit.
 
-`public/_routes.json` must include the single broad `/*` include so static document routes such as `/`, `/chains/*`, and `/stablecoins/*` pass through the middleware; keep only static asset prefixes excluded from function routing because Cloudflare rejects overlapping include splats. The broad static fallback in `public/_headers` also omits script `unsafe-inline`, so a middleware miss fails closed instead of permitting arbitrary inline JavaScript. HTML responses get `Cloudflare-CDN-Cache-Control: no-store` / `CDN-Cache-Control: no-store` because a nonce-bearing response must not be shared from the CDN cache.
+All HTML and Markdown responses send `CDN-Cache-Control: no-store` and `Cloudflare-CDN-Cache-Control: no-store` so outer CDN never serves stale HTML referencing rotated `/_next/static/inline/<hash>.js` chunks across deploys/rollbacks; public 200 responses send `Cache-Control: public, max-age=0, must-revalidate` (plus `Vary: Accept, Accept-Encoding` on negotiable routes). Errors (`404`, non-200), `/admin*`, `/admin-api*`, `/api/admin*`, `/ops*`, `/api/key-pickup*`, `/share/scorecard*`, and `ops` host bypass `caches.default` and overwrite `Cache-Control` (`private, no-store` for ops/admin/key-pickup, including non-HTML bodies; `no-store` for errors and HTML 200 scorecards). Scorecard PNG 200s keep `public, max-age=31536000, immutable` and HTML 304s pass origin headers through; neither enters the release-salt POP cache. Missing manifests bypass caching under static CSP.
+
+**Operator pre-activation gate (Cloudflare Zone JSD):** Before activating nonce-free `script-src 'self'` on `pharos.watch`, confirm whether WAF/bot rules depend on Cloudflare auto-injected JavaScript Detection (`__CF$cv$params`), then either disable auto-injected JSD on the zone or migrate to Cloudflare's external JSD API script and verify zero CSP violations on a proxied zone host (`pages.dev` does not show zone JSD injection).
+
+`public/_routes.json` uses one broad `/*` include so static routes pass through middleware, keeping only static asset prefixes excluded (Cloudflare rejects overlapping splats). `public/_headers` omits script `'unsafe-inline'`, so a middleware miss fails closed.
 
 Keep [public RSC/static exclusions](./frontend-runtime-and-seo.md#runtime-host-and-env-rules) narrow: blanket text/PNG/JSON rules bypass operator gates or artifact handlers.
 
-`shared/lib/site-csp.ts` owns both the nonce-aware runtime CSP and the static fallback policy used by Pages middleware, `public/_headers`, and the local static-export smoke server. `npm run check:site-csp-sync` fails when the managed `public/_headers` CSP lines drift or a script source allows a whole third-party origin; use `npx --no-install tsx scripts/ci/check-site-csp-sync.ts --write` only when intentionally regenerating those managed lines from the shared builder.
+`shared/lib/site-csp.ts` owns the static CSP policy for middleware, `public/_headers`, and the local export server. `npm run check:site-csp-sync` catches drift or unpinned third-party script origins; regenerate managed lines with `npx --no-install tsx scripts/ci/check-site-csp-sync.ts --write`.
 
-Cloudflare Email Obfuscation is off for `pharos.watch` paths `/cemetery` and `/cemetery/` only, through one owner-applied Configuration Rule (2026-10-27): its injected `email-decode.min.js` throws on Cemetery's SVG grave anchors, and the page's issuer contact is already public. Other routes keep the zone default; do not widen the rule or rewrite the SVG anchors. Mobile smoke fails on that decoder signature.
+Cloudflare Email Obfuscation is off for `pharos.watch` `/cemetery` and `/cemetery/` only (2026-10-27 Configuration Rule): `email-decode.min.js` throws on Cemetery SVG grave anchors. Other routes keep the zone default; do not widen the rule.
 
-Keep `style-src 'unsafe-inline'` unless the Tailwind/Next style emission path is separately nonce- or hash-authorized. Do not add script `unsafe-inline` back for local convenience; fix the nonce transform or route-specific script instead.
+Keep `style-src 'unsafe-inline'` unless style emission is separately authorized. Never re-add script `'unsafe-inline'`; externalize scripts in postbuild instead.
 
-Route-specific exception: `/pharoswatchbot/app/` is the Telegram Mini App surface. `shared/lib/site-csp.ts` permits `'self' https://telegram.org/js/telegram-web-app.js https://challenges.cloudflare.com/turnstile/v0/api.js` plus the per-request nonce in runtime HTML, drops Google Analytics script/image/connect origins, and sets `frame-ancestors https://telegram.org https://*.telegram.org`. Its static fallback has no nonce. Do not broaden that exception to other pages.
+Route exception: `/pharoswatchbot/app/` (Telegram Mini App) permits `'self' https://telegram.org/js/telegram-web-app.js https://challenges.cloudflare.com/turnstile/v0/api.js`, drops Google script/image/connect origins, and sets `frame-ancestors https://telegram.org https://*.telegram.org`. Do not broaden.
 
-Operator host: HTML the middleware serves on the ops UI origin (`OPS_UI_ORIGIN`, default `ops.pharos.watch`) drops the Google Tag Manager/Analytics script, image and connect origins, because analytics never loads there (`src/lib/analytics.ts`). Turnstile stays allowed since the ops host issues site sessions.
+Operator host (`OPS_UI_ORIGIN`, default `ops.pharos.watch`) drops Google origins, keeps Turnstile, and stays `no-store` outside `caches.default`.
 
-All variants pin the Turnstile script to `https://challenges.cloudflare.com/turnstile/v0/api.js` and retain the challenge origin in `frame-src`. The GA4 and Turnstile loaders keep their query parameters. After rollout, check the DevTools console for CSP violations on the homepage, a detail page and the Mini App. The policy has no `report-uri` or `report-to` endpoint. Verify page views, Web Vitals and session issuance separately.
+All variants pin Turnstile to `https://challenges.cloudflare.com/turnstile/v0/api.js` and keep `frame-src https://challenges.cloudflare.com`. Check DevTools after rollout for CSP violations (no report endpoint); verify analytics and sessions separately.
 
 ## Browser session gate
 

@@ -52,6 +52,7 @@ interface SourceCoinRecord {
         readonly chain?: string;
         readonly address?: string;
         readonly provider?: string;
+        readonly path?: string;
       }[];
     }[];
   };
@@ -66,6 +67,39 @@ function uniqueSorted(values: Iterable<string>): string[] {
 }
 
 const EVM_ADDRESS_PATTERN = /^0x[0-9a-f]{40}$/u;
+const ORACLE_PAIR_PATTERN = /\b([A-Za-z0-9][A-Za-z0-9.+-]{1,14})\s*\/\s*([A-Za-z0-9][A-Za-z0-9.+-]{1,14})\b/u;
+const ORACLE_PAIR_IGNORED_TOKENS = new Set([
+  "collateral",
+  "oracle",
+  "price",
+  "feed",
+  "market",
+  "vault",
+  "http",
+  "https",
+  "base",
+  "quote",
+  "primary",
+  "backup",
+  "main",
+]);
+
+function extractOraclePairLabel(path: string | undefined): string | null {
+  if (!path) return null;
+  const match = ORACLE_PAIR_PATTERN.exec(path);
+  if (!match) return null;
+  const left = match[1]!;
+  const right = match[2]!;
+  if (
+    ORACLE_PAIR_IGNORED_TOKENS.has(left.toLowerCase()) ||
+    ORACLE_PAIR_IGNORED_TOKENS.has(right.toLowerCase()) ||
+    /^\d+$/.test(left) ||
+    /^\d+$/.test(right)
+  ) {
+    return null;
+  }
+  return `${left} / ${right}`;
+}
 
 export function buildClientEntityRegistry(root: string = REPO_ROOT): ClientEntityRegistry {
   const groupsFile = CorporateGroupsFileSchema.parse(readJson(root, "shared/data/entities/corporate-groups.json"));
@@ -85,6 +119,7 @@ export function buildClientEntityRegistry(root: string = REPO_ROOT): ClientEntit
 
   const coinIdsByEntity = new Map<string, Set<string>>();
   const directCustodianCoinIdsByEntity = new Map<string, Set<string>>();
+  const indirectCoinIdsByEntity = new Map<string, Set<string>>();
   const entityLinksByCoin = new Map<string, ClientCoinEntityLink[]>();
 
   // Shared oracle feed accumulator (keyed by normalized chain:address)
@@ -97,6 +132,7 @@ export function buildClientEntityRegistry(root: string = REPO_ROOT): ClientEntit
       activeCoinIds: Set<string>;
       rawProviders: Set<string>;
       resolvedProviderIds: Set<string>;
+      pairLabelCounts: Map<string, number>;
     }
   >();
 
@@ -174,6 +210,10 @@ export function buildClientEntityRegistry(root: string = REPO_ROOT): ClientEntit
           directSet.add(coin.id);
           directCustodianCoinIdsByEntity.set(entity.id, directSet);
         }
+      } else {
+        const indirectSet = indirectCoinIdsByEntity.get(entity.id) ?? new Set<string>();
+        indirectSet.add(coin.id);
+        indirectCoinIdsByEntity.set(entity.id, indirectSet);
       }
     };
 
@@ -219,9 +259,14 @@ export function buildClientEntityRegistry(root: string = REPO_ROOT): ClientEntit
           activeCoinIds: new Set<string>(),
           rawProviders: new Set<string>(),
           resolvedProviderIds: new Set<string>(),
+          pairLabelCounts: new Map<string, number>(),
         };
         entry.coinIds.add(coin.id);
         if (active) entry.activeCoinIds.add(coin.id);
+        const pairLabel = extractOraclePairLabel(feed.path);
+        if (pairLabel) {
+          entry.pairLabelCounts.set(pairLabel, (entry.pairLabelCounts.get(pairLabel) ?? 0) + 1);
+        }
         if (feed.provider?.trim()) {
           entry.rawProviders.add(feed.provider.trim());
           const resolvedProvider = resolver.resolve("oracle-provider", feed.provider, { coinId: coin.id });
@@ -256,15 +301,21 @@ export function buildClientEntityRegistry(root: string = REPO_ROOT): ClientEntit
 
   const sharedOracleFeeds: CanonicalOracleFeedEntry[] = [...oracleFeedsByKey.entries()]
     .filter(([, entry]) => entry.coinIds.size >= 2)
-    .map(([feedKey, entry]) => ({
-      feedKey,
-      chain: entry.chain,
-      address: entry.address,
-      providerEntityId: entry.resolvedProviderIds.size === 1 ? [...entry.resolvedProviderIds][0]! : null,
-      coinIds: uniqueSorted(entry.coinIds),
-      activeCoinIds: uniqueSorted(entry.activeCoinIds),
-      rawProviders: uniqueSorted(entry.rawProviders),
-    }))
+    .map(([feedKey, entry]) => {
+      const topPair = [...entry.pairLabelCounts.entries()].sort(
+        (left, right) => right[1] - left[1] || left[0].localeCompare(right[0]),
+      )[0]?.[0];
+      return {
+        feedKey,
+        chain: entry.chain,
+        address: entry.address,
+        providerEntityId: entry.resolvedProviderIds.size === 1 ? [...entry.resolvedProviderIds][0]! : null,
+        coinIds: uniqueSorted(entry.coinIds),
+        activeCoinIds: uniqueSorted(entry.activeCoinIds),
+        rawProviders: uniqueSorted(entry.rawProviders),
+        ...(topPair ? { pairLabel: topPair } : {}),
+      };
+    })
     .sort(
       (left, right) =>
         right.activeCoinIds.length - left.activeCoinIds.length ||
@@ -302,6 +353,7 @@ export function buildClientEntityRegistry(root: string = REPO_ROOT): ClientEntit
         distinctFromIds: [...entity.distinctFromIds],
         ...(entity.lei ? { lei: entity.lei } : {}),
         ...(entity.website ? { website: entity.website } : {}),
+        reviewedAt: entity.reviewedAt,
       }))
       .sort((left, right) => left.id.localeCompare(right.id)),
     corporateGroups: groupsFile.groups
@@ -320,6 +372,11 @@ export function buildClientEntityRegistry(root: string = REPO_ROOT): ClientEntit
     ),
     directCustodianCoinIdsByEntityId: Object.fromEntries(
       [...directCustodianCoinIdsByEntity.entries()]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([entityId, ids]) => [entityId, uniqueSorted(ids)]),
+    ),
+    indirectCoinIdsByEntityId: Object.fromEntries(
+      [...indirectCoinIdsByEntity.entries()]
         .sort(([left], [right]) => left.localeCompare(right))
         .map(([entityId, ids]) => [entityId, uniqueSorted(ids)]),
     ),

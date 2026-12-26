@@ -8,16 +8,24 @@ import { buildTotalMcapChartRows, TOTAL_MCAP_COHORT_IDS, TOTAL_MCAP_MAJOR_COHORT
 import { StablecoinListResponseSchema, StablecoinChartResponseSchema, SupplyHistoryResponseSchema } from "@shared/types/supply";
 import { StabilityIndexResponseSchema } from "@shared/types/stability";
 import { PegSummaryResponseSchema, PegSummaryStatsSchema } from "@shared/types/peg";
+import { MintBurnFlowsResponseSchema } from "@shared/types/mint-burn";
 import { HomepageHistorySchema, HomepageSnapshotSchema, type HomepageLaneMeta, type HomepageSnapshot } from "@shared/types/homepage";
 import { addFreshnessHeaders, buildFreshnessMeta } from "../lib/api-freshness";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { jsonResponse } from "../lib/api-response";
 import { shareCachedJsonParse } from "../lib/cache-json";
 import { getCache } from "../lib/db-cache";
+import { handleBlacklistSummary } from "../lib/blacklist-summary-service";
+import { buildHomepagePulse } from "../lib/homepage-pulse";
 import { handleStablecoins, handleStablecoinCharts } from "./cache-handlers";
 import { handleSupplyHistory } from "./supply-history";
 import { handlePegSummary } from "./peg-summary";
 import { handleStabilityIndex } from "./stability-index";
+import { handleMintBurnFlows } from "./mint-burn-flows";
+
+const HomepageBlacklistLaneSchema = z.object({
+  stats: z.object({ recentFreezeCount24h: z.number().int().nonnegative() }),
+});
 
 /**
  * Full `peg-summary` lane parser with optional split fields validated separately:
@@ -55,8 +63,51 @@ function buildHomepageIncidentsData(
     : { activeDepegCount };
 }
 
+/**
+ * Homepage pulse never renders flight-to-quality classification, so an FTQ-only
+ * Safety advisory on `/api/mint-burn-flows` must not degrade the pulse lane or
+ * force the entire homepage snapshot to `no-store`. Non-FTQ warnings remain intact.
+ */
+function splitWarningEntries(warning: string): string[] {
+  const entries: string[] = [];
+  let start = 0;
+  let inQuotes = false;
+  let escaped = false;
+  for (let i = 0; i < warning.length; i += 1) {
+    const ch = warning[i];
+    if (escaped) {
+      escaped = false;
+    } else if (inQuotes && ch === "\\") {
+      escaped = true;
+    } else if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (!inQuotes && ch === ",") {
+      const part = warning.slice(start, i).trim();
+      if (part) entries.push(part);
+      start = i + 1;
+    }
+  }
+  const tail = warning.slice(start).trim();
+  if (tail) entries.push(tail);
+  return entries;
+}
+
+function stripIrrelevantFtqWarning(warning: string | null): string | null {
+  if (!warning) return null;
+  const entries = splitWarningEntries(warning);
+  if (entries.length === 0) return null;
+  const kept = entries.filter((entry) => !/^199\s+-\s+"Flight-to-quality classification is unavailable\b/i.test(entry));
+  return kept.length > 0 ? kept.join(", ") : null;
+}
+
 /** Owner handlers retain admission, completion fencing and publication health semantics. */
-async function readLane<T>(source: string, maxAgeSec: number, schema: z.ZodType<T>, read: () => Promise<Response>): Promise<{ data: T | null; meta: HomepageLaneMeta }> {
+async function readLane<T>(
+  source: string,
+  maxAgeSec: number,
+  schema: z.ZodType<T>,
+  read: () => Promise<Response>,
+  options?: { transformWarning?: (warning: string | null) => string | null },
+): Promise<{ data: T | null; meta: HomepageLaneMeta }> {
   const now = Math.floor(Date.now() / 1000);
   let meta: HomepageLaneMeta = {
     ...buildFreshnessMeta(now, maxAgeSec, source, { assessedAt: now }),
@@ -74,7 +125,8 @@ async function readLane<T>(source: string, maxAgeSec: number, schema: z.ZodType<
     const header = response.headers.get("X-Data-Updated-At");
     const updatedAt = header !== null && header !== "unknown" ? Number(header) : null;
     const timestamp = assessFreshnessTimestamp(now, updatedAt);
-    const warning = response.headers.get("Warning");
+    const rawWarning = response.headers.get("Warning");
+    const warning = options?.transformWarning ? options.transformWarning(rawWarning) : rawWarning;
     if (timestamp.reason === null && updatedAt !== null && updatedAt >= 0) {
       const verdict = buildFreshnessMeta(updatedAt, maxAgeSec, source, { assessedAt: now });
       meta = verdict.ageSeconds !== null
@@ -121,12 +173,21 @@ function shareCanonicalStablecoinsRead(db: D1Database): (db: D1Database) => Retu
   return () => pending ??= getCache(db, "stablecoins").then((row) => row && shareCachedJsonParse(row));
 }
 
-export async function handleHomepageSnapshot(db: D1Database): Promise<Response> {
+export async function handleHomepageSnapshot(db: D1Database, execCtx?: ExecutionContext): Promise<Response> {
   const readCache = shareCanonicalStablecoinsRead(db);
-  const [market, psi, incidents] = await Promise.all([
+  const nowSec = Math.floor(Date.now() / 1000);
+  const [market, psi, incidents, flows, blacklist] = await Promise.all([
     readLane("stablecoins", API_FRESHNESS_MAX_AGE_SEC.stablecoins, StablecoinListResponseSchema, () => handleStablecoins(db, { readCache })),
     readLane("stability-index", API_FRESHNESS_MAX_AGE_SEC.stabilityIndex, StabilityIndexResponseSchema, () => handleStabilityIndex(db, new URL(API_PATHS.stabilityIndex(), "https://internal.invalid"))),
     readLane("peg-summary", API_FRESHNESS_MAX_AGE_SEC.pegSummary, HomepagePegSummaryLaneSchema, () => handlePegSummary(db, { readCache })),
+    readLane(
+      "mint-burn-flows",
+      API_FRESHNESS_MAX_AGE_SEC.mintBurnFlows,
+      MintBurnFlowsResponseSchema,
+      () => handleMintBurnFlows(db, new URL(API_PATHS.mintBurnFlows(), "https://internal.invalid")),
+      { transformWarning: stripIrrelevantFtqWarning },
+    ),
+    readLane("blacklist-summary", API_FRESHNESS_MAX_AGE_SEC.blacklistSummary, HomepageBlacklistLaneSchema, () => handleBlacklistSummary(db, execCtx)),
   ]);
   // The PSI sample clock can precede the response clock; never renew it.
   if (psi.data?.current && psi.meta.updatedAt !== null) {
@@ -140,14 +201,23 @@ export async function handleHomepageSnapshot(db: D1Database): Promise<Response> 
         }
       : { ...psi.meta, updatedAt: null, ageSeconds: null, status: "unknown", reason: "future-timestamp" };
   }
+  const pulse = buildHomepagePulse({ market, peg: incidents, flows, blacklist, nowSec });
   const payload = HomepageSnapshotSchema.parse({
     market: { data: market.data ? buildLiveHomepageHeroSnapshot(market.data, market.meta.updatedAt ?? undefined) : null, meta: market.meta },
     psi: { data: psi.data?.current ? { ...getDisplayedPsi(psi.data.current), computedAt: psi.data.current.computedAt } : null,
       meta: psi.data?.current ? psi.meta : { ...psi.meta, status: psi.meta.updatedAt === null ? "unknown" : "degraded", reason: psi.meta.reason ?? "no-psi-observation" } },
     incidents: { data: buildHomepageIncidentsData(incidents.data?.summary),
       meta: incidents.data?.summary ? incidents.meta : { ...incidents.meta, status: incidents.meta.updatedAt === null ? "unknown" : "degraded", reason: incidents.meta.reason ?? "incident-summary-unavailable" } },
+    pulse,
   });
-  return jsonResponse(payload, { headers: responseHeaders([payload.market.meta, payload.psi.meta, payload.incidents.meta]) });
+  return jsonResponse(payload, {
+    headers: responseHeaders([
+      payload.market.meta,
+      payload.psi.meta,
+      payload.incidents.meta,
+      ...(payload.pulse ? [payload.pulse.mintBurn.meta, payload.pulse.freezable.blacklistMeta] : []),
+    ]),
+  });
 }
 
 export async function handleHomepageHistory(db: D1Database): Promise<Response> {

@@ -106,6 +106,37 @@
         "surface:acab5e36c1c70e6d6047548e"
       ],
       "rationale": "Brale publishes no settlement bound for the MXNe issuer route. Its transfer-timing page states that \"Settlement times are typical and not guaranteed\" and that \"All fiat cut-off times are in Eastern Time (ET) and apply on US business days only\"; the only offchain value type is \"`USD`\", and Brale-issued stablecoin rails are \"configured during onboarding\". The complete documentation index contains no MXN or peso payout page, and the off-ramp guide burns and pays out \"USD to the destination bank account\". The 0-bps/US-rail tariff schedule and the on-chain speed tiers describe different legs and are not substituted for the missing peso settlement window; no completion, cut-off, or SLA is inferred."
+    },
+    {
+      "_order": 2341,
+      "id": "sw3-3a1-20261225-mxne-real-mxn-exit-capacity",
+      "assetId": "mxne-real-mxn",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:mxne-real-mxn:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Brale documents MXNe issuance/redemption for approved business accounts (into USDC/USDP or MXN rails), reserves sole discretion to impose limits without notice, and publishes no numeric executable redemption capacity, daily liquidity cap, or funded payout facility size across its product pages, Terms (May 27, 2026), Business User Agreement (May 27, 2026), or API docs.",
+      "sourcesRefs": [
+        "source:8d43033c35392a15595db475",
+        "source:dcd0d5f5ba596fb9ee83e862"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f2664bf814d31770eb490330",
+        "surface:471da55b3e866fa1541ad84c",
+        "surface:54c1842162c1bafeed8a7412",
+        "surface:29b905fed91fb6b0c26b5145",
+        "surface:5de60efc46494169e7d1dc5c",
+        "surface:b852f976d47adc7c92f5c27e",
+        "surface:fd119bae1e95f30ecf588148"
+      ]
     }
   ],
   "sourceObservations": [
@@ -251,6 +282,30 @@
         "location": "Stablecoin to Fiat (Offramp), 'Stablecoin to USD via Wire'",
         "excerpt": "Brale will burn the stablecoins from the Source Address immediately, and then transfer USD to the destination bank account.",
         "assertion": "The documented off-ramp burns immediately and pays USD to a US bank account; the guide describes no peso payout, cut-off time, completion window, or settlement SLA."
+      }
+    },
+    {
+      "_order": 3391,
+      "id": "source:8d43033c35392a15595db475",
+      "value": {
+        "url": "https://brale.xyz/legal/terms",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Terms of Service (Updated: May 27, 2026)",
+        "excerpt": "we may introduce new features or impose limits on certain features or restrict access to parts or all of the Services ... in our sole discretion, and without notice.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding capacity bound for mxne-real-mxn."
+      }
+    },
+    {
+      "_order": 3392,
+      "id": "source:dcd0d5f5ba596fb9ee83e862",
+      "value": {
+        "url": "https://docs.brale.xyz/documentation/platform/transfer-timing.md",
+        "observedAt": "2026-12-25T19:21:00Z",
+        "datumAsOf": null,
+        "location": "Transfer Timing warning banner",
+        "excerpt": "Settlement times are typical and not guaranteed. Actual times may vary based on bank processing, network congestion, or other factors. ... For guaranteed SLAs or extended cut-off windows, MSAs are available.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding capacity bound for mxne-real-mxn."
       }
     }
   ],

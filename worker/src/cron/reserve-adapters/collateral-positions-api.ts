@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../lib/live-reserve-policy";
+import { getFxReferenceTypeFromState, loadFxRateState } from "../../lib/fx-rate-state";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveInput, LiveReserveRedemptionOutputValuation, LiveReserveWarning } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
+import { getCachedRequest } from "./request";
 import {
   decimalNumberFromBigInt,
   fetchErc20Balance,
@@ -86,6 +88,14 @@ interface ProtocolAssetConfig {
   coinId?: string;
 }
 
+export type CollateralLiabilityPegKey = "peggedCHF" | "peggedEUR";
+
+export interface CollateralLiabilityFxRate {
+  rateUsd: number;
+  fresh: boolean;
+  sourceTimestamp?: number | null;
+}
+
 interface CollateralPositionsRedemptionOptions {
   sourceUrls?: string[];
   routeStatusReason?: string;
@@ -95,6 +105,10 @@ interface CollateralPositionsRedemptionOptions {
   blockTimestamp?: number;
   /** Tokens held by StablecoinBridges, each backing the dEURO minted one for one against it. */
   bridgeHoldings?: { holdings: Array<{ label: string; usd: number }>; priceTimestamp: unknown };
+  /** Live FX reference rates (`peggedCHF` / `peggedEUR`) used to value ZCHF/dEURO debt at par. */
+  liabilityFxRates?: Partial<Record<CollateralLiabilityPegKey, CollateralLiabilityFxRate>>;
+  /** Expected liability token contract address (Ethereum) for minted-token identity checks. */
+  expectedLiabilityToken?: string;
 }
 
 interface BridgeBasketProbe {
@@ -207,8 +221,10 @@ function parseCollateralBalance(raw: unknown, decimals: number): bigint | null {
 interface PositionLiability {
   raw: bigint;
   decimals: number;
-  /** Minted-token address that prices the liability; absent leaves coverage incomplete. */
+  /** Minted-token address identifying the liability; absent leaves coverage incomplete. */
   token: string | undefined;
+  /** Fiat FX reference peg key (`peggedCHF` for ZCHF, `peggedEUR` for dEURO). */
+  pegKey: CollateralLiabilityPegKey;
 }
 
 /**
@@ -234,12 +250,12 @@ function parsePositionLiability(position: PositionDetailsEntry["positions"][numb
     const principal = parseCollateralBalance(position.principal, decimals);
     const interest = parseCollateralBalance(position.interest, decimals);
     if (principal == null || interest == null) return null;
-    return { raw: principal + interest, decimals, token: position.deuro ?? undefined };
+    return { raw: principal + interest, decimals, token: position.deuro ?? undefined, pegKey: "peggedEUR" };
   }
   const decimals = typeof position.zchfDecimals === "number" ? parseBoundedDecimals(position.zchfDecimals) : null;
   const minted = decimals == null ? null : parseCollateralBalance(position.minted, decimals);
   if (decimals == null || minted == null) return null;
-  return { raw: minted, decimals, token: position.zchf ?? undefined };
+  return { raw: minted, decimals, token: position.zchf ?? undefined, pegKey: "peggedCHF" };
 }
 
 /**
@@ -356,15 +372,21 @@ export function adaptCollateralPositions(
   if (!Number.isFinite(total)) throw new Error("collateral-positions-api invalid-collateral-total");
   if (total <= 0) return { slices: [] };
 
-  // Liability side: each open position's outstanding ZCHF/dEURO debt, valued
-  // through the minted token's own price-mapping row. Both sides of the
-  // assets ÷ liability ratio come from the same position payload over the same
-  // scope. A minted row without a price makes the liability incomplete, so the
-  // ratio is withheld rather than overstated. Bridge holdings back an equal
+  // Liability side: each open position's outstanding ZCHF/dEURO debt, valued at
+  // CHF/EUR FX reference par rather than the minted token's thin DEX quote (the
+  // API's token market price stays diagnostic). Failing closed when the live FX
+  // reference rate is missing or stale withholds the ratio rather than distorting
+  // it with secondary-market premiums or discounts. Bridge holdings back an equal
   // amount of bridge-minted supply, so they count once on each side.
   let mintedUsd = bridgeUsd;
   let mintedCoverageComplete = true;
-  const debtPriceTimestamps: unknown[] = [];
+  let hasPositivePositionDebt = false;
+  let liabilityFxAvailable = true;
+  let debtPricesFresh = true;
+  let missingLiabilityPegKey: CollateralLiabilityPegKey | undefined;
+  let usedLiabilityFx: { pegKey: CollateralLiabilityPegKey; rateUsd: number; sourceTimestamp: number | null } | undefined;
+  let liabilityMarketPriceUsd: number | undefined;
+  const expectedTokenLower = redemptionOptions.expectedLiabilityToken?.toLowerCase();
   for (const entry of Object.values(details)) {
     for (const [positionIndex, position] of entry.positions.entries()) {
       if (!isActivePosition(position, nowSec)) continue;
@@ -378,16 +400,31 @@ export function adaptCollateralPositions(
         continue;
       }
       if (liability.raw <= 0n) continue;
-      const mintedPriceInfo = liability.token
-        ? prices[liability.token.toLowerCase()]
-        : undefined;
-      const mintedPrice = mintedPriceInfo?.price?.usd;
-      if (typeof mintedPrice !== "number" || !Number.isFinite(mintedPrice) || mintedPrice <= 0) {
+      hasPositivePositionDebt = true;
+      const tokenLower = liability.token?.toLowerCase();
+      if (!tokenLower || (expectedTokenLower && tokenLower !== expectedTokenLower)) {
         mintedCoverageComplete = false;
         continue;
       }
-      debtPriceTimestamps.push(mintedPriceInfo?.timestamp);
-      const usd = valueUsdFromBigIntPrice(liability.raw, liability.decimals, mintedPrice);
+      const marketPrice = prices[tokenLower]?.price?.usd;
+      if (liabilityMarketPriceUsd == null && typeof marketPrice === "number" && Number.isFinite(marketPrice) && marketPrice > 0) {
+        liabilityMarketPriceUsd = marketPrice;
+      }
+      const fx = redemptionOptions.liabilityFxRates?.[liability.pegKey];
+      if (!fx || typeof fx.rateUsd !== "number" || !Number.isFinite(fx.rateUsd) || fx.rateUsd <= 0) {
+        liabilityFxAvailable = false;
+        missingLiabilityPegKey ??= liability.pegKey;
+        continue;
+      }
+      if (!fx.fresh) {
+        debtPricesFresh = false;
+      }
+      usedLiabilityFx ??= {
+        pegKey: liability.pegKey,
+        rateUsd: fx.rateUsd,
+        sourceTimestamp: fx.sourceTimestamp ?? null,
+      };
+      const usd = valueUsdFromBigIntPrice(liability.raw, liability.decimals, fx.rateUsd);
       if (Number.isFinite(usd) && usd >= 0) {
         mintedUsd += usd;
       } else {
@@ -398,24 +435,18 @@ export function adaptCollateralPositions(
   if (!mintedCoverageComplete) {
     warnings.push(reserveDegradedWarning(
       "liability-coverage-incomplete",
-      "One or more open positions lack a valid minted amount, debt decimals, token identity, or USD valuation",
+      "One or more open positions lack a valid minted amount, debt decimals, or liability token identity",
     ));
   }
-  // Debt quotes qualify only the ratio, never the independently observed
-  // collateral composition clock. Reuse the reserve freshness budget because
-  // this latest-state adapter has no dated-source age tier.
-  const debtTimestampSummary = summarizeSourceTimestampsRequiringCoverage(debtPriceTimestamps);
-  const debtPricesFresh = debtPriceTimestamps.length === 0 || (
-    debtTimestampSummary.sourceTimestamp != null &&
-    debtTimestampSummary.latestSourceTimestamp != null &&
-    debtTimestampSummary.untimestampedCount === 0 &&
-    nowSec - debtTimestampSummary.sourceTimestamp <= LIVE_RESERVE_FRESHNESS_SEC &&
-    debtTimestampSummary.latestSourceTimestamp <= nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC
-  );
-  if (!debtPricesFresh) {
+  if (hasPositivePositionDebt && !liabilityFxAvailable) {
+    warnings.push(reserveDegradedWarning(
+      "liability-fx-unavailable",
+      `Live FX reference rate (${missingLiabilityPegKey}) unavailable for par liability valuation; collateralization ratio withheld`,
+    ));
+  } else if (hasPositivePositionDebt && !debtPricesFresh) {
     warnings.push(reserveDegradedWarning(
       "liability-price-freshness",
-      `Debt price timestamps must be complete, at most ${LIVE_RESERVE_FRESHNESS_SEC}s old, and no more than ${MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC}s ahead`,
+      `Live FX reference rate (${usedLiabilityFx?.pegKey ?? "FX"}) is stale or ahead of clock; collateralization ratio withheld`,
     ));
   }
 
@@ -468,6 +499,26 @@ export function adaptCollateralPositions(
   if (timestampSummary.untimestampedCount > 0) {
     warnings.push(reserveDegradedWarning("price-timestamp-coverage", "Only part of the active collateral price basket has source timestamps"));
   }
+  const freshnessMeta = freshnessMetadataFromTimestamp(
+    timestampSummary.untimestampedCount === 0 ? timestampSummary.sourceTimestamp : null,
+    "position-price-timestamps",
+    "One or more active collateral prices lack a valid source timestamp",
+  );
+  const liabilityDetails = hasPositivePositionDebt
+    ? {
+        liabilityValuation: "fx-reference-par" as const,
+        ...(usedLiabilityFx
+          ? {
+              liabilityFxPegKey: usedLiabilityFx.pegKey,
+              liabilityFxRateUsd: usedLiabilityFx.rateUsd,
+              ...(usedLiabilityFx.sourceTimestamp != null
+                ? { liabilityFxSourceTimestamp: usedLiabilityFx.sourceTimestamp }
+                : {}),
+            }
+          : {}),
+        ...(liabilityMarketPriceUsd != null ? { liabilityMarketPriceUsd } : {}),
+      }
+    : undefined;
   return {
     slices: normalizeSlices(slices),
     ...(warnings.length > 0 ? { warnings } : {}),
@@ -481,7 +532,7 @@ export function adaptCollateralPositions(
       totalReserveUsd: total,
       mintedCoverageComplete,
       debtPricesFresh,
-      ...(mintedUsd > 0 && mintedCoverageComplete && debtPricesFresh && !collateralClockAhead
+      ...(mintedUsd > 0 && mintedCoverageComplete && liabilityFxAvailable && debtPricesFresh && !collateralClockAhead
         ? {
             totalLiabilitiesUsd: mintedUsd,
             collateralizationRatio: total / mintedUsd,
@@ -506,11 +557,10 @@ export function adaptCollateralPositions(
             },
           }
         : {}),
-      ...freshnessMetadataFromTimestamp(
-        timestampSummary.untimestampedCount === 0 ? timestampSummary.sourceTimestamp : null,
-        "position-price-timestamps",
-        "One or more active collateral prices lack a valid source timestamp",
-      ),
+      ...freshnessMeta,
+      ...(liabilityDetails
+        ? { details: { ...("details" in freshnessMeta ? freshnessMeta.details : {}), ...liabilityDetails } }
+        : {}),
     },
   };
 }
@@ -725,14 +775,35 @@ async function fetchBridgeImmediateRedeemableUsd(
   return Number.isFinite(usdValue) && usdValue > 0 ? { usd: usdValue, timestamp: sourceTimestamp } : null;
 }
 
-export const fetchCollateralPositionsApiReserves: AdapterFn = async (_coin, config, signal, ctx) => {
+async function loadCollateralLiabilityFxRates(
+  pegCurrency: string | undefined,
+  nowSec: number,
+  ctx?: AdapterContext,
+): Promise<Partial<Record<CollateralLiabilityPegKey, CollateralLiabilityFxRate>> | undefined> {
+  if (!ctx?.db || (pegCurrency !== "CHF" && pegCurrency !== "EUR")) return undefined;
+  const pegKey: CollateralLiabilityPegKey = pegCurrency === "CHF" ? "peggedCHF" : "peggedEUR";
+  const fxState = await getCachedRequest("collateral-positions-api:fx-rate-state", async () => {
+    const value = await loadFxRateState(ctx.db!);
+    return { value, cacheBytes: value ? 1_024 : 0, basis: "declared-estimate" as const };
+  }, ctx);
+  const rate = fxState?.rates[pegKey];
+  if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) return undefined;
+  const refType = getFxReferenceTypeFromState(fxState, pegKey, LIVE_RESERVE_FRESHNESS_SEC, nowSec);
+  const sourceTimestamp = fxState?.sourceUpdatedAtByPeg[pegKey] ?? null;
+  const fresh = refType === "fresh" && (sourceTimestamp == null || sourceTimestamp <= nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC);
+  return { [pegKey]: { rateUsd: rate, fresh, sourceTimestamp } };
+}
+
+export const fetchCollateralPositionsApiReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const input = requireJsonInput(config.inputs.primary, "collateral-positions-api");
   const params = parseLiveReserveAdapterParams("collateral-positions-api", config.params);
+  const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
 
   const timeout = 12_000;
-  const [rawDetails, rawPrices] = await Promise.all([
+  const [rawDetails, rawPrices, liabilityFxRates] = await Promise.all([
     fetchJsonWithRetry<unknown>(input.url, signal, timeout, ctx),
     fetchJsonWithRetry<unknown>(params.pricesUrl, signal, timeout, ctx),
+    loadCollateralLiabilityFxRates(coin.flags.pegCurrency, nowSec, ctx),
   ]);
   const details = PositionDetailsPayloadSchema.safeParse(rawDetails);
   if (!details.success) {
@@ -754,7 +825,7 @@ export const fetchCollateralPositionsApiReserves: AdapterFn = async (_coin, conf
     prices.data[params.redemptionBridgeBasket?.eurUsdPriceAddress.toLowerCase() ?? ""]?.timestamp,
   ]).sourceTimestamp;
   const fxClockValid = fxTimestamp != null &&
-    fxTimestamp <= (ctx?.nowSec ?? Math.floor(Date.now() / 1000)) + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC;
+    fxTimestamp <= nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC;
   // Bridge tokens are euro stablecoins taken at face value, so face times EUR/USD values them.
   const bridgeHoldings = params.redemptionBridgeBasket && bridgeInventories && eurUsdReference != null && fxClockValid
     ? {
@@ -763,6 +834,12 @@ export const fetchCollateralPositionsApiReserves: AdapterFn = async (_coin, conf
       }
     : undefined;
   const redemptionCapacityUsd = bridgeBasketProbe?.capacityUsd ?? immediateRedeemableUsd?.usd;
+  const expectedLiabilityToken = params.redemptionBridgeBasket?.dEuroAddress
+    ?? coin.contracts?.find((contract) => contract.chain === "ethereum")?.address;
+  const liabilityOptions = {
+    ...(liabilityFxRates ? { liabilityFxRates } : {}),
+    ...(expectedLiabilityToken ? { expectedLiabilityToken } : {}),
+  };
 
   const result = adaptCollateralPositions(
     details.data,
@@ -771,6 +848,7 @@ export const fetchCollateralPositionsApiReserves: AdapterFn = async (_coin, conf
     redemptionCapacityUsd,
     params.redemptionBridgeBasket && bridgeBasketProbe
       ? {
+          ...liabilityOptions,
           blockTimestamp: bridgeBasketProbe.blockTimestamp,
           bridgeHoldings,
           sourceUrls: params.redemptionBridgeBasket.sourceUrls,
@@ -794,13 +872,14 @@ export const fetchCollateralPositionsApiReserves: AdapterFn = async (_coin, conf
         }
       : params.redemptionBridge
       ? {
+          ...liabilityOptions,
           sourceUrls: [input.url, params.pricesUrl],
           telemetryDetails: immediateRedeemableUsd?.timestamp != null
             ? { freshnessKind: "verified-source-timestamp", sourceTimestamp: immediateRedeemableUsd.timestamp }
             : {},
         }
-      : {},
-    ctx?.nowSec,
+      : liabilityOptions,
+    nowSec,
   );
   return params.redemptionBridgeBasket && !bridgeHoldings
     ? {

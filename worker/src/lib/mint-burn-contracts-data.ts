@@ -6,16 +6,28 @@ import type {
 import {
   ccipBridgeDetection,
   cctpBridgeDetection,
+  circleGatewayBridgeDetection,
   layerZeroOftBridgeDetection,
+  paxosPathBridgeDetection,
+  securitizeWormholeBridgeDetection,
   transferMintBurn,
   wormholeNttBridgeDetection,
 } from "./mint-burn-contracts-helpers";
 
 const ETHEREUM = requireChainConfig("ethereum");
 const ARBITRUM = requireChainConfig("arbitrum");
+const AVALANCHE = requireChainConfig("avalanche");
 const BASE = requireChainConfig("base");
+const BSC = requireChainConfig("bsc");
 const TRON = requireChainConfig("tron");
 const POLYGON = requireChainConfig("polygon");
+
+// Forward-seeded finalized heads pinned 2026-12-25 UTC for Wave 2 T1 native EVM legs.
+const WAVE2_T1_BSC_START_BLOCK = 141_469_257;
+const WAVE2_T1_AVALANCHE_START_BLOCK = 104_086_654;
+const WAVE2_T1_ARBITRUM_START_BLOCK = 536_672_939;
+const PAXOS_PATH_ETHEREUM_MESSENGER = "0x40d16a860e295fb4e096cdb5e99c32721194add4";
+const PAXOS_PATH_ARBITRUM_MESSENGER = "0x9db353112a0b78cc12aead618f792c826d5c679a";
 
 // USDT custom issuance events on Ethereum and Tron.
 const USDT_ISSUE_TOPIC = "0xcb8241adb0c3fdb35b70c24ce35c5eb0c17af7431c99f827d44a445ca624176a";
@@ -116,7 +128,15 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
       "rlusd-ripple",
     ),
   },
-  { stablecoinId: "buidl-blackrock", dustThreshold: 10_000 },
+  {
+    stablecoinId: "buidl-blackrock",
+    dustThreshold: 10_000,
+    bridgeDetection: securitizeWormholeBridgeDetection(
+      ["0xe9d419d61935bb511dd6b59c495ca16d5e084e76"],
+      "buidl-blackrock",
+      "ethereum",
+    ),
+  },
   { stablecoinId: "usdd-tron-dao-reserve", dustThreshold: 10_000 },
   { stablecoinId: "usdtb-ethena", dustThreshold: 10_000 },
   { stablecoinId: "m-m0", dustThreshold: 10_000 },
@@ -265,9 +285,12 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     dustThreshold: 10_000,
     startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
     events: transferMintBurn(),
-    bridgeDetection: cctpBridgeDetection([
-      "0xfd78ee919681417d192449715b2594ab58f5d002",
-    ], "usdc-circle"),
+    bridgeDetection: [
+      cctpBridgeDetection([
+        "0xfd78ee919681417d192449715b2594ab58f5d002",
+      ], "usdc-circle"),
+      circleGatewayBridgeDetection("usdc-circle", "ethereum"),
+    ],
   },
   {
     chain: ETHEREUM,
@@ -281,7 +304,13 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     events: transferMintBurn(),
   },
   defaultFloorTransfer("fdusd-first-digital"),
-  defaultFloorTransfer("pyusd-paypal"),
+  {
+    ...defaultFloorTransfer("pyusd-paypal"),
+    bridgeDetection: [
+      layerZeroOftBridgeDetection(["0xa2c323fe5a74adffad2bf3e007e36bb029606444"], "pyusd-paypal", "ethereum"),
+      paxosPathBridgeDetection(PAXOS_PATH_ETHEREUM_MESSENGER, 2, "pyusd-paypal", "ethereum"),
+    ],
+  },
 
   {
     // 3Jane USD3 TransparentUpgradeableProxy, verified Blockscout deployment tx
@@ -359,7 +388,13 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
   // from _mint/_burn alongside its custom Mint/Redeem events. Track only the
   // canonical pair so each issuer action is counted once.
   extendedTransfer("xaut-tether", 10, 13_524_498),
-  extendedTransfer("usdg-paxos", 10_000, 20_915_336),
+  {
+    ...extendedTransfer("usdg-paxos", 10_000, 20_915_336),
+    bridgeDetection: [
+      layerZeroOftBridgeDetection(["0x147bde4f997f0d4c7544ed0c55eacf1e5e6bf9c4"], "usdg-paxos", "ethereum"),
+      paxosPathBridgeDetection(PAXOS_PATH_ETHEREUM_MESSENGER, 3, "usdg-paxos", "ethereum"),
+    ],
+  },
   {
     chain: ETHEREUM,
     stablecoinId: "usd1-world-liberty-financial",
@@ -416,6 +451,13 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     tier: "extended",
     isDefaultStartBlock: true,
     events: transferMintBurn(),
+    bridgeDetection: securitizeWormholeBridgeDetection(
+      ["0x56cf2ea9a980e55b197703219bffbbb8206527fe"],
+      "buidl-blackrock",
+      "ethereum",
+      undefined,
+      "0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041",
+    ),
   },
   {
     chain: ARBITRUM,
@@ -578,5 +620,142 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     bridgeDetection: ccipBridgeDetection([
       "0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465",
     ], "reusd-re-protocol"),
+  },
+
+  // --- Multi-chain Wave 2 T1 native EVM activations (forward-seeded 2026-12-25) ---
+  // BSC: finalized head 141,469,257 (0x1ad16fdc...d4e, 2026-12-25T20:03:59Z).
+  {
+    chain: BSC,
+    stablecoinId: "u-united-stables",
+    dustThreshold: 10_000,
+    startBlock: WAVE2_T1_BSC_START_BLOCK,
+    tier: "extended",
+    startBlockSource: "alchemy-bsc-finalized-head-2026-12-25-wave2-t1",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: BSC,
+    stablecoinId: "usd1-world-liberty-financial",
+    dustThreshold: 10_000,
+    startBlock: WAVE2_T1_BSC_START_BLOCK,
+    tier: "extended",
+    startBlockSource: "alchemy-bsc-finalized-head-2026-12-25-wave2-t1",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+    bridgeDetection: ccipBridgeDetection(
+      ["0xce3f7378ae409e1ce0dd6ffa70ab683326b73f04"],
+      "usd1-world-liberty-financial",
+      "0xee9b1a09aedaced9dcda74964ea447feb93861c2",
+      undefined,
+      {
+        mint: "NativeMint(address,address,uint256)",
+        burn: "NativeBurn(address,address,uint256)",
+      },
+      "bsc",
+    ),
+  },
+  {
+    chain: BSC,
+    stablecoinId: "tbill-openeden",
+    dustThreshold: 10_000,
+    startBlock: WAVE2_T1_BSC_START_BLOCK,
+    tier: "extended",
+    startBlockSource: "alchemy-bsc-finalized-head-2026-12-25-wave2-t1",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: BSC,
+    stablecoinId: "fdusd-first-digital",
+    dustThreshold: 10_000,
+    startBlock: WAVE2_T1_BSC_START_BLOCK,
+    tier: "extended",
+    startBlockSource: "alchemy-bsc-finalized-head-2026-12-25-wave2-t1",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: BSC,
+    stablecoinId: "buidl-blackrock",
+    dustThreshold: 10_000,
+    startBlock: WAVE2_T1_BSC_START_BLOCK,
+    tier: "extended",
+    startBlockSource: "alchemy-bsc-finalized-head-2026-12-25-wave2-t1",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+    bridgeDetection: securitizeWormholeBridgeDetection(
+      ["0x5ca7e5e00c16f8a1ad05da9651312a6f354ede0e"],
+      "buidl-blackrock",
+      "bsc",
+    ),
+  },
+
+  // Avalanche: finalized head 104,086,654 (0x1fd00cc0...b47, 2026-12-25T20:03:51Z).
+  // Avalanche USDt is OZ 0.8.4 ERC20PermitUpgradeable emitting canonical zero-address Transfers (no Issue event).
+  {
+    chain: AVALANCHE,
+    stablecoinId: "usdt-tether",
+    dustThreshold: 10_000,
+    startBlock: WAVE2_T1_AVALANCHE_START_BLOCK,
+    tier: "extended",
+    startBlockSource: "alchemy-avalanche-finalized-head-2026-12-25-wave2-t1",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: AVALANCHE,
+    stablecoinId: "avusd-avant",
+    dustThreshold: 10_000,
+    startBlock: WAVE2_T1_AVALANCHE_START_BLOCK,
+    tier: "extended",
+    startBlockSource: "alchemy-avalanche-finalized-head-2026-12-25-wave2-t1",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+  {
+    chain: AVALANCHE,
+    stablecoinId: "buidl-blackrock",
+    dustThreshold: 10_000,
+    startBlock: WAVE2_T1_AVALANCHE_START_BLOCK,
+    tier: "extended",
+    startBlockSource: "alchemy-avalanche-finalized-head-2026-12-25-wave2-t1",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+    bridgeDetection: securitizeWormholeBridgeDetection(
+      ["0x5170ecb03ea2bf8c25b3233627fbf488a0620eb8"],
+      "buidl-blackrock",
+      "avalanche",
+    ),
+  },
+
+  // Arbitrum: finalized head 536,672,939 (0x0ba02d00...ff0, 2026-12-25T19:44:14Z).
+  {
+    chain: ARBITRUM,
+    stablecoinId: "usdg-paxos",
+    dustThreshold: 10_000,
+    startBlock: WAVE2_T1_ARBITRUM_START_BLOCK,
+    tier: "extended",
+    startBlockSource: "alchemy-arbitrum-finalized-head-2026-12-25-wave2-t1",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+    bridgeDetection: [
+      layerZeroOftBridgeDetection(["0xc3274ec3f772d8534575eaad5231cf250a48b6b6"], "usdg-paxos", "arbitrum"),
+      paxosPathBridgeDetection(PAXOS_PATH_ARBITRUM_MESSENGER, 3, "usdg-paxos", "arbitrum"),
+    ],
+  },
+  {
+    chain: ARBITRUM,
+    stablecoinId: "pyusd-paypal",
+    dustThreshold: 10_000,
+    startBlock: WAVE2_T1_ARBITRUM_START_BLOCK,
+    tier: "extended",
+    startBlockSource: "alchemy-arbitrum-finalized-head-2026-12-25-wave2-t1",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+    bridgeDetection: [
+      layerZeroOftBridgeDetection(["0xfab5891ed867a1195303251912013b92c4fc3a1d"], "pyusd-paypal", "arbitrum"),
+      paxosPathBridgeDetection(PAXOS_PATH_ARBITRUM_MESSENGER, 2, "pyusd-paypal", "arbitrum"),
+    ],
   },
 ];

@@ -15,6 +15,7 @@ import { ChartTooltipSurface, TooltipRow } from "@/components/pharos-chart-toolt
 import { ChartSkeleton } from "@/components/chart-skeleton";
 import { useChartContainerReady } from "@/hooks/use-chart-container-ready";
 import { useSvgId } from "@/components/chart-primitives/axes";
+import { ScreenReaderDataTable } from "@/components/chart-primitives/data-table";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -739,6 +740,25 @@ export function YieldScatterPlot({
         role="figure"
         aria-label={`Yield vs venue-adjusted safety scatter plot with ${data.length} yield-source rows plotted, including ${apyAxis.clippedCount} on the upper rail and ${apyAxis.floorClippedCount} on the lower rail.${droppedUnscoredCount > 0 ? ` ${droppedUnscoredCount} row${droppedUnscoredCount === 1 ? "" : "s"} without a measured safety score not shown.` : ""}${usesDefaultBenchmarkFrame ? " The background benchmark frame uses the default USD benchmark for mixed views." : ""}${compact ? " Compressed mini-map." : ""} ${onSelectRow ? "Press Enter or Space on a marker to choose a row." : "Use the leaderboard for accessible row actions."}`}
       >
+        <ScreenReaderDataTable
+          data={data}
+          columns={[
+            { id: "coin", label: "Coin", format: (point) => `${point.symbol} (${point.name})` },
+            { id: "apy", label: "30d APY", format: (point) => `${point.y.toFixed(2)}% APY` },
+            { id: "safety", label: "Safety (0–100)", format: (point) => `${point.x}/100` },
+            {
+              id: "pys",
+              label: "PYS",
+              format: (point) => (point.pharosYieldScore != null ? point.pharosYieldScore.toFixed(1) : "—"),
+            },
+            { id: "source", label: "Source", format: (point) => point.yieldSource },
+          ]}
+          caption={(rows, truncated, total) =>
+            truncated
+              ? `Yield vs safety scatter plot: ${rows.length} of ${total} plotted yield-source rows`
+              : `Yield vs safety scatter plot: ${total} plotted yield-source rows`
+          }
+        />
         <div ref={chartContainerRef} className="h-full w-full">
           {isChartReady ? (
             <ScatterChart
@@ -853,6 +873,7 @@ export function YieldScatterPlot({
                 onMouseEnter={onHoverRow ? handleScatterMouseEnter : undefined}
                 onMouseLeave={onHoverRow ? handleScatterMouseLeave : undefined}
                 cursor={onSelectRow ? "pointer" : undefined}
+                isAnimationActive={false}
               />
 
               {showBenchmarkReference && benchmarkRate != null && !hideAxisLabels && referenceLineLabelText ? (

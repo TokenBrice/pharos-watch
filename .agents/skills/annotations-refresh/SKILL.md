@@ -52,7 +52,7 @@ Record each decision under its exact printed row `id`; the command upserts one e
 
 ```bash
 npm run candidates:annotations -- --record-decision <id> --status <promoted|dismissed|deferred|watched> \
-  --reason "<why>" [--trigger "<what reopens it>"] [--reviewed-by <name>]
+  --reason "<why>" [--trigger "<what reopens it>"] [--reviewed-by <name>] [--source-ids <id,...>]
 ```
 
 `deferred` and `watched` require `--trigger`. Apply the annotation edit before recording a promotion, commit the ledger with it, keep promoted and dismissed IDs so replay does not requeue them, then rerun the replay command. After the quarterly hand-check of top coins for annotations older than 24 months, run `npm run candidates:annotations -- --record-quarterly-review`; `npm run digest:curation` counts down from that `lastQuarterlyReviewAt` only. Never advance `last_swept_at` or claim a reviewed interval from incomplete collection.

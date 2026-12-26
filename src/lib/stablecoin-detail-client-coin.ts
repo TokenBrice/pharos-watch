@@ -1,8 +1,9 @@
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { MintAuthorityClientSummary } from "@shared/types/stablecoin-client-meta";
-import { resolveMechanismArchetype } from "@shared/lib/classification";
+import { lacksVerifiedReserveReport, resolveMechanismArchetype } from "@shared/lib/classification";
 import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
 import { getReserves } from "@shared/lib/reserve-templates";
+import { resolveDirectEntity, resolveDirectEntityId } from "@/lib/entities/server-resolve";
 import { projectMintAuthorityClientSummary } from "@/lib/stablecoin-detail-mint-authority-client";
 import {
   projectBlacklistabilityClientSummary,
@@ -54,6 +55,8 @@ export type StablecoinDetailCoinMeta = Omit<StablecoinMeta, StablecoinDetailServ
   reserveLookThrough?: ReserveLookThroughClientSummary | null;
   reserveAdmissionSummary?: ReserveAdmissionClientSummary | null;
   mintAuthoritySummary?: MintAuthorityClientSummary | null;
+  /** Canonical entity ID for the coin's verified Proof-of-Reserves attestor (direct exposure only). */
+  attestorEntityId?: string;
   /** True when the coin's live-reserve adapter enters the Telegram reserve-drift producer (`checkCollateralDrift`). */
   reserveDriftAlertEligible?: boolean;
 };
@@ -95,12 +98,22 @@ export function buildStablecoinDetailClientCoin(
     ...clientCoin
   } = coin;
   const mintAuthoritySummary = projectMintAuthorityClientSummary(coin);
-  const bridgeRouteRiskSummary = projectBridgeRouteRiskClientSummary(coin);
+  const bridgeRouteRiskSummary = projectBridgeRouteRiskClientSummary(coin, {
+    resolveEntity: (rawProtocol, coinId) => resolveDirectEntity("bridge-protocol", rawProtocol, coinId),
+  });
   const resolvedArchetype = resolveMechanismArchetype(coin, options.parentById ?? EMPTY_ARCHETYPE_REGISTRY);
   const custodyProfileSummary = shouldDisplayCustodyModule(coin, resolvedArchetype)
-    ? projectCustodyClientSummary(coin)
+    ? projectCustodyClientSummary(coin, {
+        resolveEntityId: (rawProvider, coinId) => resolveDirectEntityId("custody-provider", rawProvider, coinId),
+      })
     : null;
-  const oracleRiskSummary = projectOracleRiskClientSummary(coin);
+  const oracleRiskSummary = projectOracleRiskClientSummary(coin, {
+    resolveEntity: (rawProvider, coinId) => resolveDirectEntity("oracle-provider", rawProvider, coinId),
+  });
+  const attestorEntityId =
+    coin.proofOfReserves && !lacksVerifiedReserveReport(coin.proofOfReserves)
+      ? resolveDirectEntityId("attestor", coin.proofOfReserves.provider, coin.id)
+      : undefined;
   const curatedReserves = coin.reserves?.length ? getReserves(coin) : null;
   const reserveQualitySummary = projectReserveQualityClientSummary(
     curatedReserves ? { ...coin, reserves: curatedReserves.reserves } : coin,
@@ -120,6 +133,7 @@ export function buildStablecoinDetailClientCoin(
     ...(reserveLookThrough ? { reserveLookThrough } : {}),
     ...(reserveAdmissionSummary ? { reserveAdmissionSummary } : {}),
     ...(mintAuthoritySummary ? { mintAuthoritySummary } : {}),
+    ...(attestorEntityId ? { attestorEntityId } : {}),
     ...(reserveDriftAlertEligible ? { reserveDriftAlertEligible: true } : {}),
   };
 }

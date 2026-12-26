@@ -574,7 +574,7 @@ export async function fetchAlchemyLogs(
 
 const LOG_SPLIT_MAX_DEPTH = 8;
 const LOG_SPLIT_MIN_RANGE = 8;
-const DEFAULT_LOG_SPLIT_MAX_CALLS = 64;
+export const DEFAULT_LOG_SPLIT_MAX_CALLS = 64;
 
 type LogSplitCallBudget = { count: number; limit: number };
 
@@ -595,8 +595,10 @@ async function fetchAlchemyLogsRange(
     return { logs: [], complete: true, scannedToBlock: toBlock, calls: 0, maxDepth: depth };
   }
 
-  if (options?.deadlineMs != null && Date.now() >= options.deadlineMs) {
-    return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: depth };
+  const deadlineReached = (): boolean => options?.deadlineMs != null && Date.now() >= options.deadlineMs;
+  if (deadlineReached()) {
+    return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: depth,
+      failureReason: "runtime-budget" };
   }
 
   if (budgetExhausted(budget)) {
@@ -638,6 +640,12 @@ async function fetchAlchemyLogsRange(
     if (rpc.unavailableReason) {
       return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 0, maxDepth: depth,
         failureReason: rpc.unavailableReason };
+    }
+    // Status 0 is a request without a usable response. Once the caller's deadline has passed, that deadline
+    // aborted it; a per-request timeout before then stays the provider's failure.
+    if (rpc.status === 0 && deadlineReached()) {
+      return { logs: [], complete: false, scannedToBlock: fromBlock - 1, calls: 1, maxDepth: depth,
+        failureReason: "runtime-budget" };
     }
     const rangeSize = toBlock - fromBlock + 1;
     let resultCapHit = false;

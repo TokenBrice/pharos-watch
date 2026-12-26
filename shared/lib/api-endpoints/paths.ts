@@ -58,6 +58,7 @@ export function buildQueryPath(path: string, params?: Record<string, QueryParamV
 
 export const API_PATHS = {
   stablecoins: () => "/api/stablecoins",
+  stablecoinMcaps: () => "/api/stablecoin-mcaps",
   homepageSnapshot: () => "/api/homepage-snapshot",
   homepageHistory: () => "/api/homepage-history",
   reportCardsV9Table: () => "/api/report-cards/v9-table",
@@ -69,7 +70,7 @@ export const API_PATHS = {
   stablecoinSummary: (stablecoinId: string) => DYNAMIC_API_PATHS.stablecoinSummary.build({ id: stablecoinId }),
   stablecoinReserves: (stablecoinId: string) => DYNAMIC_API_PATHS.stablecoinReserves.build({ id: stablecoinId }),
   stablecoinCharts: () => "/api/stablecoin-charts",
-  pegSummary: () => "/api/peg-summary",
+  pegSummary: (stablecoinId?: string) => buildQueryPath("/api/peg-summary", { stablecoin: stablecoinId }),
   health: () => "/api/health",
   blacklist: (params?: Record<string, QueryParamValue>) => buildQueryPath("/api/blacklist", params),
   blacklistSummary: () => "/api/blacklist-summary",

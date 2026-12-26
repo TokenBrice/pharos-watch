@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown, PauseCircle } from "lucide-react";
+import { PauseCircle } from "lucide-react";
+import { DisclosureChevron, DisclosurePanel } from "@/components/disclosure-panel";
 import { cn } from "@/lib/utils";
 import {
   COVERAGE_GAP_OWNER_SWATCH_CLASSES,
@@ -313,21 +314,25 @@ export function SafetyScoreDataCoverage({ model }: { model: DataCoverageModel | 
         readers announce the counts before the toggle label, which is verbose but
         keeps the counts reachable without expanding.
       */}
-      <details className="group">
-        <summary className="pharos-focus-ring flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-sm md:min-h-0">
-          {hasOwners ? <GapOwnerLegend model={model} /> : <span className="pharos-label">Score inputs</span>}
-          <span className="flex shrink-0 items-center gap-1.5 text-2xs font-medium text-muted-foreground">
-            {model.reasons.length > 0
-              ? `Which inputs are missing (${formatCount(model.reasons.length)})`
-              : "Coverage detail"}
-            <ChevronDown
-              className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180"
-              aria-hidden="true"
-            />
-          </span>
-        </summary>
+      <DisclosurePanel
+        variant="plain"
+        chevronPosition="none"
+        wrapContent={false}
+        summaryClassName="flex w-full min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-sm sm:min-h-11 md:min-h-0"
+        summary={
+          <>
+            {hasOwners ? <GapOwnerLegend model={model} /> : <span className="pharos-label">Score inputs</span>}
+            <span className="flex shrink-0 items-center gap-1.5 text-2xs font-medium text-muted-foreground">
+              {model.reasons.length > 0
+                ? `Which inputs are missing (${formatCount(model.reasons.length)})`
+                : "Coverage detail"}
+              <DisclosureChevron className="h-3.5 w-3.5" />
+            </span>
+          </>
+        }
+      >
         {expanded}
-      </details>
+      </DisclosurePanel>
     </div>
   );
 }

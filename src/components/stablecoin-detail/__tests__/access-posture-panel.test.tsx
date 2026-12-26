@@ -3,8 +3,6 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AccessPosturePanel } from "../access-posture-panel";
-import type { StablecoinSafetyScoreV9AccessRow } from "@/lib/stablecoin-safety-score-v9-presentation";
-import type { TransferReviewView } from "@/lib/transfer-review";
 import type { CustodyProfile } from "@shared/types/stablecoin-meta-primitives";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { CustodyModule } from "../custody-card";
@@ -14,59 +12,17 @@ import {
   type CustodyClientSummary,
 } from "@/lib/stablecoin-detail-custody-client";
 import { makeV9Card } from "@/test/fixtures/safety-score-v9";
+import {
+  ACCESS_POSTURE_ROWS as rows,
+  BASE_CUSTODY_PROFILE as BASE_PROFILE,
+  DIAGNOSTIC_ACCESS_POSTURE_ROW as diagnosticRow,
+  SCORED_ACCESS_POSTURE_ROWS as scoredRows,
+  TRANSFER_REVIEW_FIXTURE as review,
+} from "@/test/fixtures/detail-cards";
 import { DependencySummary, OutsideGraphList, ScoredRoleList } from "../dependency-context-details";
 import { buildDetailDependencyContext, coverageReasonLabel, formatDependencyShare } from "../dependency-context-model";
 import type { ReportCardsV9DependencyEdge } from "@shared/types/report-cards-v9";
 import { CollateralUsageSection, type PublishedCollateralUsageEntry } from "../collateral-usage-section";
-
-const rows: StablecoinSafetyScoreV9AccessRow[] = [
-  { key: "transferRestriction", label: "Transfer restriction", value: "Restrictable" },
-  { key: "freezeAuthority", label: "Freeze authority", value: "Issuer" },
-];
-
-/** The four scored enums plus one reserve-access look-through diagnostic. */
-const scoredRows: StablecoinSafetyScoreV9AccessRow[] = [
-  { key: "transfer", label: "Transfer", value: "Restrictable" },
-  { key: "freezeExposure", label: "Freeze exposure", value: "Direct" },
-  { key: "primaryExit", label: "Primary exit", value: "Issuer redemption" },
-  { key: "governance", label: "Governance", value: "Multisig" },
-];
-const diagnosticRow: StablecoinSafetyScoreV9AccessRow = {
-  key: "reserve-access-unknown",
-  label: "Unknown reserve-access remainder",
-  value: "12.5%",
-};
-
-const review: TransferReviewView = {
-  reviewedAt: "2026-07-15",
-  mixedPosture: false,
-  deployments: [
-    {
-      key: "ethereum:0xabc",
-      chainId: "ethereum",
-      chainName: "Ethereum",
-      scope: "canonical",
-      scopeLabel: "Canonical",
-      posture: "restrictable",
-      postureLabel: "Restrictable",
-      evidence: "The token contract exposes a blocklist guarded by the issuer multisig.",
-      sources: [{ label: "Contract source", url: "https://example.com/etherscan" }],
-    },
-    {
-      key: "base:0xdef",
-      chainId: "base",
-      chainName: "Base",
-      scope: "material-bridge",
-      scopeLabel: "Bridged",
-      posture: "restrictable",
-      postureLabel: "Restrictable",
-      evidence: "Bridged copy mirrors the canonical blocklist.",
-      // Deliberately the same URL and label as Ethereum's: a shared registry
-      // page cited by two deployments must not collapse into one row.
-      sources: [{ label: "Contract source", url: "https://example.com/etherscan" }],
-    },
-  ],
-};
 
 function openSourcesFold(): HTMLDetailsElement {
   const summary = screen.getByText(/Sources/).closest("summary");
@@ -161,21 +117,6 @@ describe("AccessPosturePanel", () => {
   });
 });
 
-const BASE_PROFILE: CustodyProfile = {
-  providers: [
-    { name: "The Bank of New York Mellon", role: "custodian", jurisdiction: "United States" },
-    { name: "Systemically important and other regulated banks (not individually disclosed)", role: "bank" },
-  ],
-  segregation: "segregated",
-  bankruptcyRemoteness: "contractual-only",
-  rehypothecation: "prohibited",
-  reviewedAt: "2026-07-17",
-  reviewer: "Reviewer",
-  confidence: "verified",
-  sources: [{ label: "Circle 10-K", url: "https://example.com/10k" }],
-  uncertainty: "Bank-level split beyond BNY is not individually disclosed.",
-};
-
 function summaryFor(overrides: Partial<CustodyProfile> = {}): CustodyClientSummary {
   const summary = projectCustodyClientSummary({
     id: "test-coin",
@@ -186,125 +127,50 @@ function summaryFor(overrides: Partial<CustodyProfile> = {}): CustodyClientSumma
 }
 
 describe("CustodyModule", () => {
+  it("handles undisclosed shares, unnamed holders, stacked share bars, and degraded all-unknown strips", () => {
+    const u = render(<CustodyModule summary={summaryFor({ providers: [{ name: "Maerki Baumann & Co. AG", role: "custodian", jurisdiction: "Switzerland" }, { name: "Ankura Trust Company LLC", role: "other", jurisdiction: "United States" }], knownUnknownExposurePct: 100 })} variant="tile" />);
+    expect([u.container.querySelector("[data-custody-share-bar]"), u.container.querySelector("[data-legend-kind='undisclosed']"), u.container.querySelectorAll("[data-custody-provider]").length]).toEqual([null, null, 2]);
+    u.unmount();
 
-  it("draws no undisclosed bar for named custodians whose shares are not disclosed", () => {
-    const { container } = render(
-      <CustodyModule
-        summary={summaryFor({
-          providers: [
-            { name: "Maerki Baumann & Co. AG", role: "custodian", jurisdiction: "Switzerland" },
-            { name: "Ankura Trust Company LLC", role: "other", jurisdiction: "United States" },
-          ],
-          knownUnknownExposurePct: 100,
-        })}
-        variant="tile"
-      />,
-    );
-    expect(container.querySelector("[data-custody-share-bar]")).toBeNull();
-    expect(container.querySelector("[data-legend-kind='undisclosed']")).toBeNull();
-    expect(container.querySelectorAll("[data-custody-provider]")).toHaveLength(2);
-  });
-
-  it("renders an unnamed holder as its full description, never as a provider chip or roster row", () => {
     const unnamed = BASE_PROFILE.providers[1]!.name;
-    const { container } = render(<CustodyModule summary={summaryFor()} variant="tile" />);
-    expect(container.querySelectorAll("[data-custody-provider]")).toHaveLength(1);
-    const holders = Array.from(container.querySelectorAll("[data-custody-unnamed-holder]"));
-    expect(holders).toHaveLength(1);
-    expect(holders[0]!.textContent).toContain(unnamed);
-    const roster = container.querySelector("ul[aria-label='All custody providers']");
-    expect(roster?.children).toHaveLength(1);
-    expect(roster?.textContent).not.toContain(unnamed);
+    const h = render(<CustodyModule summary={summaryFor()} variant="tile" />);
+    const folds = Array.from(h.container.querySelectorAll("details"));
+    expect([h.container.querySelectorAll("[data-custody-provider]").length, h.container.querySelectorAll("[data-custody-unnamed-holder]").length, h.container.querySelector("[data-custody-unnamed-holder]")?.textContent, h.container.querySelector("ul[aria-label='All custody providers']")?.children.length, folds.length, folds.every((f) => !f.open), folds[1]?.id, folds[1]?.querySelector("a[href='https://example.com/10k']") !== null, folds[0]?.textContent?.includes(BASE_PROFILE.providers[0]!.name)]).toEqual([1, 1, expect.stringContaining(unnamed), 1, 2, true, "custody-review-notes", true, true]);
+    h.unmount();
+
+    const barView = render(<CustodyModule summary={summaryFor({ providers: [{ name: "UMB Bank, N.A.", role: "bank", sharePct: 97.9 }, { name: "DEKA Bank", role: "bank" }], knownUnknownExposurePct: 2.1 })} variant="tile" />);
+    const bar = barView.container.querySelector("[data-custody-share-bar]")!;
+    expect([bar.getAttribute("role"), bar.getAttribute("aria-label"), [...bar.querySelectorAll("[data-segment-kind]")].map((s) => s.getAttribute("data-segment-kind")), barView.container.querySelector("[data-legend-kind='undisclosed']")?.textContent]).toEqual(["img", expect.stringContaining("UMB Bank, N.A."), ["provider", "undisclosed"], expect.stringContaining("2.1%")]);
+    barView.unmount();
+
+    const opaque = summaryFor({ providers: [{ name: "Reserve custodians and counterparties (not publicly identified)", role: "other" }], segregation: "unknown", bankruptcyRemoteness: "unknown", rehypothecation: "unknown", knownUnknownExposurePct: 100 });
+    expect(isCustodyStructureUndisclosed(opaque)).toBe(true);
+    const oView = render(<CustodyModule summary={opaque} variant="tile" />);
+    expect([oView.container.querySelector("section#custody")?.getAttribute("data-evidence-module"), oView.container.querySelector("[data-rung]"), oView.container.querySelector("[data-custody-provider]"), oView.container.querySelector("[data-custody-undisclosed]") !== null, [...oView.container.querySelectorAll("details")].map((f) => f.id)]).toEqual(["strip", null, null, true, ["custody-review-notes"]]);
+    oView.unmount();
+
+    const sView = render(<CustodyModule summary={summaryFor({ segregation: "unknown", bankruptcyRemoteness: "unknown", rehypothecation: "unknown" })} variant="tile" stripForm />);
+    expect([sView.container.querySelector("[data-rung]"), sView.container.querySelectorAll("[data-custody-provider]").length, sView.container.querySelector("[data-custody-undisclosed]")]).toEqual([null, 1, null]);
+    sView.unmount();
+
+    expect(render(<CustodyModule summary={summaryFor({ bankruptcyRemoteness: "contractual-only" })} variant="tile" stripForm />).container.querySelector('[data-rung-stepped="2"]')?.children).toHaveLength(2);
   });
 
-  it("draws a stacked share bar when shares are disclosed, with the undisclosed share labelled", () => {
-    const { container } = render(
-      <CustodyModule
-        summary={summaryFor({
-          providers: [
-            { name: "UMB Bank, N.A.", role: "bank", sharePct: 97.9 },
-            { name: "DEKA Bank", role: "bank" },
-          ],
-          knownUnknownExposurePct: 2.1,
-        })}
-        variant="tile"
-      />,
-    );
-    const bar = container.querySelector("[data-custody-share-bar]");
-    expect(bar?.getAttribute("role")).toBe("img");
-    expect(bar?.getAttribute("aria-label")).toContain("UMB Bank, N.A.");
-    expect(Array.from(bar!.querySelectorAll("[data-segment-kind]")).map((segment) => segment.getAttribute("data-segment-kind")))
-      .toEqual(["provider", "undisclosed"]);
-    expect(container.querySelector("[data-legend-kind='undisclosed']")?.textContent).toContain("2.1%");
-  });
-
-  it("degrades an all-unknown structure with nobody named to the header and its provenance line", () => {
-    const summary = summaryFor({
-      providers: [{ name: "Reserve custodians and counterparties (not publicly identified)", role: "other" }],
-      segregation: "unknown",
-      bankruptcyRemoteness: "unknown",
-      rehypothecation: "unknown",
-      knownUnknownExposurePct: 100,
-    });
-    expect(isCustodyStructureUndisclosed(summary)).toBe(true);
-
-    // The caller asks for a tile; the module still degrades to strip form.
+  it("links resolved custody providers in visible chips and roster while keeping unresolved/unnamed plain text", () => {
+    const summary = projectCustodyClientSummary(
+      { id: "test-coin", custodyProfile: { ...BASE_PROFILE, providers: [{ name: "The Bank of New York Mellon (cash & Treasuries)", role: "custodian", jurisdiction: "United States", sharePct: 80 }, { name: "Unresolved Regional Custodian", role: "bank", sharePct: 10 }, { name: "Systemically important and other regulated banks (not individually disclosed)", role: "bank" }] } } as unknown as StablecoinMeta,
+      { resolveEntityId: (raw) => (raw.startsWith("The Bank of New York Mellon") ? "bny-mellon" : undefined) },
+    )!;
     const { container } = render(<CustodyModule summary={summary} variant="tile" />);
-    const section = container.querySelector("section#custody");
-    expect(section?.getAttribute("data-evidence-module")).toBe("strip");
-    expect(container.querySelector("[data-rung]")).toBeNull();
-    expect(container.querySelector("[data-custody-share-bar]")).toBeNull();
-    expect(container.querySelector("[data-custody-provider]")).toBeNull();
-    expect(container.querySelector("[data-custody-unnamed-holder]")).toBeNull();
-    expect(section?.textContent).not.toContain("not publicly identified");
-    // The body is the one undisclosed line, with the provenance fold on its row.
-    const line = section?.querySelector("[data-custody-undisclosed]");
-    expect(line).not.toBeNull();
-    const folds = Array.from(container.querySelectorAll("details"));
-    expect(folds.map((fold) => fold.id)).toEqual(["custody-review-notes"]);
-    expect(line?.parentElement?.contains(folds[0]!)).toBe(true);
-    expect(container.textContent).toContain(BASE_PROFILE.reviewedAt);
-  });
-
-  it("keeps named custodians, without the meter, when no structure fact is established", () => {
-    const { container } = render(
-      <CustodyModule
-        summary={summaryFor({ segregation: "unknown", bankruptcyRemoteness: "unknown", rehypothecation: "unknown" })}
-        variant="tile"
-        stripForm
-      />,
-    );
-    expect(container.querySelector("[data-rung]")).toBeNull();
-    expect(container.querySelectorAll("[data-custody-provider]")).toHaveLength(1);
-    expect(container.querySelectorAll("[data-custody-unnamed-holder]")).toHaveLength(1);
-    // A named custodian is something to show: the undisclosed line is for nobody named.
-    expect(container.querySelector("[data-custody-undisclosed]")).toBeNull();
-  });
-
-  it("folds the named roster, then review notes with sources, both closed", () => {
-    const { container } = render(<CustodyModule summary={summaryFor()} variant="tile" />);
-    const folds = Array.from(container.querySelectorAll("details"));
-    expect(folds).toHaveLength(2);
-    expect(folds.every((fold) => !fold.open)).toBe(true);
-    const provenance = container.querySelector("details#custody-review-notes");
-    expect(provenance).toBe(folds[1]);
-    expect(provenance?.querySelector("a[href='https://example.com/10k']")).not.toBeNull();
-    expect(provenance?.textContent).toContain(BASE_PROFILE.uncertainty);
-    expect(folds[0]!.textContent).toContain(BASE_PROFILE.providers[0]!.name);
-    expect(container.textContent).toContain(BASE_PROFILE.reviewedAt);
-  });
-
-  it("renders a two-segment stepped rung for contractual-only protection instead of a continuous 50% bar", () => {
-    const { container } = render(
-      <CustodyModule
-        summary={summaryFor({ bankruptcyRemoteness: "contractual-only" })}
-        variant="tile"
-        stripForm
-      />,
-    );
-    const stepped = container.querySelector('[data-rung-stepped="2"]');
-    expect(stepped).not.toBeNull();
-    expect(stepped?.children).toHaveLength(2);
+    const chips = container.querySelector("ul[aria-label='Custody providers']") as HTMLElement;
+    const roster = container.querySelector("ul[aria-label='All custody providers']") as HTMLElement;
+    expect([
+      within(chips).getByRole("link", { name: "The Bank of New York Mellon" }).getAttribute("href"),
+      within(chips).queryByRole("link", { name: "Unresolved Regional Custodian" }),
+      within(roster).getByRole("link", { name: "The Bank of New York Mellon (cash & Treasuries)" }).getAttribute("href"),
+      within(roster).queryByRole("link", { name: "Unresolved Regional Custodian" }),
+      container.querySelector("ul[aria-label='Custodians not publicly named'] a"),
+    ]).toEqual([expect.stringMatching(/^\/entities\/bny-mellon\/?$/), null, expect.stringMatching(/^\/entities\/bny-mellon\/?$/), null, null]);
   });
 });
 

@@ -87,6 +87,35 @@
         "surface:f335ead16656a5f3e4f4a599"
       ],
       "rationale": "The required datum is the maximum contractual maturity of the MPD holding of xmd.treasury, which was the unmeasured residual bucket until the reserve reader named it on 2026-12-24. Metallicus public disclosures cover only the supported USDC/PYUSD/USDP basket and publish no instrument terms, backing schedule, or contractual maturity bound for MPD. Because the live slice carries assetClass other (for which maturity is required), maturityDaysMax stays issuer-undisclosed."
+    },
+    {
+      "_order": 2427,
+      "id": "sw3-3a1-20261225-xmd-metal-dollar-exit-output",
+      "assetId": "xmd-metal-dollar",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "output",
+        "pillar": "exit",
+        "requiredDatum": "output",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:xmd-metal-dollar:basket-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Sole remaining Exit gap (8 of 9 V9 factors are already known). Direct XPR treasury redemption pays holder-selected XPR-local wrappers: currently 95.50% xtokens:XUSDC (Metallicus/Metal X custodial bridge wrapper) and 4.50% mpd.token:MPD (unpriced Metallicus internal token, 99.992% held by xmd.treasury itself). Neither metallicus.com/metal-dollar, metaldollar.com, nor Metal_Dollar_Whitepaper_v1.1.pdf discloses an independently verifiable canonical-USDC escrow address, reserve attestation, or guaranteed bridge-out SLA/fee for xtokens:XUSDC. Ethereum XMD represents only 328.05 XMD (0.015%).",
+      "sourcesRefs": [
+        "source:4ba50e0261768a8ff1f302e3",
+        "source:7163282d348afe12fbcac6bc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:945e4c575178074ff11e9455",
+        "surface:875728fb33105b45596f7adf",
+        "surface:1fcbb60fe8f82d58957e8b87",
+        "surface:3719b091a8fa26095e5781d9",
+        "surface:e142e49aca6c5440a9d7dad9"
+      ]
     }
   ],
   "sourceObservations": [
@@ -148,6 +177,30 @@
         "location": "Metallicus Metal Dollar product page",
         "excerpt": "The smart contract basket for Metal Dollar operates by dynamically adjusting the reserve mix of stablecoins, like USDC, PYUSD, and USDP, to maintain XMD stability.",
         "assertion": "Metallicus product disclosure names only USDC, PYUSD, and USDP and publishes neither a liquidity realization maximum nor a contractual maturity maximum for non-xtokens / MPD holdings."
+      }
+    },
+    {
+      "_order": 3408,
+      "id": "source:4ba50e0261768a8ff1f302e3",
+      "value": {
+        "url": "https://cdn.metallicus.com/Metal_Dollar_Whitepaper_v1.1.pdf",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Conversely, users can redeem their XMD for the underlying stablecoins in the basket (zero disclosure of xtokens wrapper escrow addresses or canonical bridge withdrawal SLA).",
+        "assertion": "Reviewed primary issuer documentation discloses no binding output bound for xmd-metal-dollar."
+      }
+    },
+    {
+      "_order": 3409,
+      "id": "source:7163282d348afe12fbcac6bc",
+      "value": {
+        "url": "https://metaldollar.com/",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "Metal Dollar (XMD) is a reserve-backed stablecoin index that can be minted and redeemed 1:1 against supported basket assets across Ethereum, XPR Network, and Metal Blockchain.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding output bound for xmd-metal-dollar."
       }
     }
   ],
@@ -211,6 +264,26 @@
       "_order": 3746,
       "id": "surface:f335ead16656a5f3e4f4a599",
       "value": "https://explorer.xprnetwork.org/account/xmd.treasury"
+    },
+    {
+      "_order": 3990,
+      "id": "surface:875728fb33105b45596f7adf",
+      "value": "https://metaldollar.com/"
+    },
+    {
+      "_order": 3991,
+      "id": "surface:1fcbb60fe8f82d58957e8b87",
+      "value": "https://cdn.metallicus.com/Metal_Dollar_Whitepaper_v1.1.pdf"
+    },
+    {
+      "_order": 3992,
+      "id": "surface:3719b091a8fa26095e5781d9",
+      "value": "https://help.xprnetwork.org/hc/en-us/articles/11560190160151-How-do-I-redeem-Metal-Dollar-XMD"
+    },
+    {
+      "_order": 3993,
+      "id": "surface:e142e49aca6c5440a9d7dad9",
+      "value": "https://proton.greymass.com/v1/chain/"
     }
   ]
 }

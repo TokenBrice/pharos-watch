@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import type { PegCurrency } from "@shared/types/core";
 import type { AltPegDistributionRow } from "@/lib/alt-peg-market";
 import { formatNonUsdShare } from "@shared/lib/alt-peg-snapshot";
@@ -144,18 +145,26 @@ export function PegRanking({
         </div>
         <ul className="divide-y divide-border/40">{renderRows(rows.slice(0, PEG_RANKING_OPEN_ROWS), 0)}</ul>
         {rows.length > PEG_RANKING_OPEN_ROWS ? (
-          <details className="group border-t border-border/40" open={selectedInTail || undefined}>
-            <summary className="pharos-focus-ring flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 px-4 py-2 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-              <span className="group-open:hidden">
-                Show all <span className="pharos-numeric">{rows.length}</span> pegs
-              </span>
-              <span className="hidden group-open:inline">Show top {PEG_RANKING_OPEN_ROWS} only</span>
-              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
-            </summary>
+          <DisclosurePanel
+            variant="plain"
+            className="border-t border-border/40"
+            open={selectedInTail || undefined}
+            summaryClassName="flex w-full min-h-11 items-center justify-center gap-2 rounded-none px-4 py-2 text-sm font-normal text-muted-foreground hover:text-foreground sm:min-h-11"
+            chevronClassName="h-4 w-4"
+            wrapContent={false}
+            summary={
+              <>
+                <span className="group-open/disclosure:hidden">
+                  Show all <span className="pharos-numeric">{rows.length}</span> pegs
+                </span>
+                <span className="hidden group-open/disclosure:inline">Show top {PEG_RANKING_OPEN_ROWS} only</span>
+              </>
+            }
+          >
             <ul className="divide-y divide-border/40 border-t border-border/40">
               {renderRows(rows.slice(PEG_RANKING_OPEN_ROWS), PEG_RANKING_OPEN_ROWS)}
             </ul>
-          </details>
+          </DisclosurePanel>
         ) : null}
       </div>
     </section>

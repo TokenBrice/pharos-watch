@@ -1,5 +1,6 @@
 import type { KVNamespace } from "@shared/types/cloudflare-runtime";
 import { cloneResponse } from "@shared/lib/http-response";
+import { applySecurityHeaders } from "./security-headers";
 
 export interface SafetyMapEnv {
   SELECTOR_SNAPSHOTS?: KVNamespace;
@@ -37,6 +38,14 @@ export function getSafetyMapReadMethod(request: Request): SafetyMapReadMethod | 
   return method === "GET" || method === "HEAD" ? method : null;
 }
 
+function mergeSafetyMapHeaders(base: Record<string, string>, extra?: HeadersInit): Headers {
+  const responseHeaders = new Headers(base);
+  if (extra) {
+    new Headers(extra).forEach((value, key) => responseHeaders.set(key, value));
+  }
+  return applySecurityHeaders(responseHeaders);
+}
+
 export function safetyMapJsonResponse(
   status: number,
   body: unknown,
@@ -45,14 +54,14 @@ export function safetyMapJsonResponse(
 ): Response {
   return new Response(method === "HEAD" ? null : `${JSON.stringify(body)}\n`, {
     status,
-    headers: { ...SAFETY_MAP_JSON_HEADERS, ...headers },
+    headers: mergeSafetyMapHeaders(SAFETY_MAP_JSON_HEADERS, headers),
   });
 }
 
 export function safetyMapTextError(status: number, message: string, headers?: HeadersInit): Response {
   return new Response(`${message}\n`, {
     status,
-    headers: { ...SAFETY_MAP_ERROR_HEADERS, ...headers },
+    headers: mergeSafetyMapHeaders(SAFETY_MAP_ERROR_HEADERS, headers),
   });
 }
 
@@ -85,10 +94,10 @@ export async function serveSafetyMapImage(
       const result = await readSafetyMapKv(() => store.get(key, { type: "arrayBuffer" }));
       if (!result.ok) return safetyMapTextError(503, "Safety map store temporarily unavailable");
       if (result.value?.byteLength) return new Response(result.value, {
-        headers: {
+        headers: applySecurityHeaders(new Headers({
           "Content-Type": contentType, "Content-Length": String(result.value.byteLength),
           "X-Content-Type-Options": "nosniff", "Cache-Control": cacheControl,
-        },
+        })),
       });
     }
   }

@@ -124,6 +124,39 @@ export const REVIEWED_SOURCE_FAMILY_DISPOSITIONS = [
   },
 ] as const satisfies NonNullable<DexLiquidityCronMetadata["sourceCoverage"]["qualityDriftAccepted"]>;
 
+export interface ReviewedSourceFamilyRebaseline {
+  acceptedValue: number;
+  baselineTvlUsd: number;
+  currentTvlUsd: number;
+  unexplainedLossUsd: number;
+  review: NonNullable<DexLiquidityCronMetadata["sourceCoverage"]["qualityDriftAccepted"]>[number] & {
+    expiresAt: string;
+    evidenceUrls: readonly string[];
+  };
+}
+
+// Match the original loss packet, not just another drop from the same pool count.
+export const REVIEWED_SOURCE_FAMILY_REBASELINES: readonly ReviewedSourceFamilyRebaseline[] = [
+  {
+    acceptedValue: 111,
+    baselineTvlUsd: 133410897.06883772,
+    currentTvlUsd: 33177425.11017774,
+    unexplainedLossUsd: 98374372.60023195,
+    review: {
+      flag: "source-family-drop:dexscreener",
+      baselineValue: 180,
+      reviewedAt: "2026-12-26T10:12:00Z",
+      expiresAt: "2026-12-28T10:12:00Z",
+      evidenceUrls: [
+        "https://github.com/TokenBrice/pharos-watch/issues/2829",
+        "https://github.com/TokenBrice/pharos-watch/pull/2854",
+        "https://dlmm.datapi.meteora.ag/pools/Anhcur2TMfprZcw7StLyTd9vaZzygUbASPFv7zWye8bg",
+      ],
+      reason: "DEC-20261226-4. After 37 earlier expiries, CoinGecko refreshes displaced or retired DexScreener observations (180 to 111 pools). The $133.41M to $33.18M step removed $92.86M attributed to SLUSD/USDT. Meteora reported only 1.844698 USDT. Chain drops remain open in #2829.",
+    },
+  },
+];
+
 export interface ReviewedChainTvlDisposition {
   flag: string;
   baselineValue: number;
@@ -178,6 +211,15 @@ function advanceDriftCandidate(
   if (!Number.isFinite(baselineValue) || !conditionHolds(baselineValue)) return null;
   const previousRuns = previous && Number.isFinite(previous.consecutiveRuns) ? previous.consecutiveRuns : 0;
   return { baselineValue, consecutiveRuns: Math.max(0, previousRuns) + 1 };
+}
+
+function sourceFamilyTvl(scores: Map<string, FullScoreResult>, family: string): number {
+  let total = 0;
+  for (const score of scores.values()) {
+    const mix: LiquiditySourceMix = score.sourceMix;
+    total += mix[family]?.tvlUsd ?? 0;
+  }
+  return total;
 }
 
 export function computeDexLiquidityDriftSummary(params: {
@@ -246,7 +288,7 @@ export function computeDexLiquidityDriftSummary(params: {
 
   /**
    * Cohort series never automatically rebaseline: only an exact reviewed
-   * chain disposition below can explicitly accept a new level.
+   * disposition below can explicitly accept a new level.
    */
   const confirmCohortCondition = (
     flag: string,
@@ -463,10 +505,9 @@ export function computeDexLiquidityDriftSummary(params: {
       const currentPools = params.currentSourceFamilyPools[family] ?? 0;
       const flag = `${SOURCE_FAMILY_DROP_FLAG_PREFIX}${family}`;
       const previousCandidate = previousCandidatesByFlag.get(flag);
-      let evidence = previousCandidate?.sourceFamilyTvlEvidence;
-      // Reviewed dispositions accept only legacy candidates opened before TVL evidence existed;
-      // a candidate admitted with evidence is a new loss even when its pool baseline repeats.
-      if (previousCandidate && evidence === undefined) {
+      const held = previousCandidate?.sourceFamilyTvlEvidence;
+      // The legacy reviews predate TVL evidence and cannot accept an evaluated loss.
+      if (previousCandidate && held === undefined) {
         const disposition = REVIEWED_SOURCE_FAMILY_DISPOSITIONS.find(
           (entry) => entry.flag === flag && entry.baselineValue === previousCandidate.baselineValue,
         );
@@ -475,7 +516,27 @@ export function computeDexLiquidityDriftSummary(params: {
           continue;
         }
       }
+      if (previousCandidate && held?.explanation === "evaluated"
+        && previousCandidate.consecutiveRuns >= DRIFT_CONFIRMATION_RUNS
+        && currentPools < previousCandidate.baselineValue * (1 - COHORT_DROP_RATIO)) {
+        // The held TVL packet identifies the event. Pool counts keep moving after
+        // admission, so a further material drop from the approved level stays open.
+        const match = REVIEWED_SOURCE_FAMILY_REBASELINES.find(({ review, acceptedValue, ...loss }) =>
+          review.flag === flag && review.baselineValue === previousCandidate.baselineValue
+          && Math.min(previousCandidate.observedValue, currentPools) >= acceptedValue * (1 - COHORT_DROP_RATIO)
+          && held.baselineTvlUsd === loss.baselineTvlUsd && held.currentTvlUsd === loss.currentTvlUsd
+          && held.unexplainedLossUsd === loss.unexplainedLossUsd
+          && nowSec >= Date.parse(review.reviewedAt) / 1000 && nowSec < Date.parse(review.expiresAt) / 1000);
+        if (match && sourceFamilyTvl(params.scoreResults, family) >= match.currentTvlUsd * (1 - COHORT_DROP_RATIO)) {
+          qualityDriftAccepted.push(match.review);
+          qualityDriftRebaselined.push({
+            ...match.review, acceptedValue: match.acceptedValue, runs: previousCandidate.consecutiveRuns + 1,
+          });
+          continue;
+        }
+      }
       // Admit once against the pre-loss generation; later publications already contain the loss.
+      let evidence = held;
       if (!previousCandidate) {
         let baselineTvlUsd = 0;
         let unexplainedLossUsd = 0;
@@ -495,21 +556,24 @@ export function computeDexLiquidityDriftSummary(params: {
         }
         const available = params.previousSourceMixById != null;
         if (available && (baselineTvlUsd < COHORT_MIN_PREVIOUS_TVL_USD || unexplainedLossUsd < baselineTvlUsd * COHORT_DROP_RATIO)) continue;
-        const currentTvlUsd = Array.from(params.scoreResults.values())
-          .reduce((sum, score) => {
-            const mix: LiquiditySourceMix = score.sourceMix;
-            return sum + (mix[family]?.tvlUsd ?? 0);
-          }, 0);
         evidence = {
           explanation: available ? "evaluated" : "unavailable",
           baselineTvlUsd: available ? baselineTvlUsd : null,
-          currentTvlUsd,
+          currentTvlUsd: sourceFamilyTvl(params.scoreResults, family),
           unexplainedLossUsd: available ? unexplainedLossUsd : null,
         };
       }
+      const activeRebaselineFloor = !previousCandidate
+        ? REVIEWED_SOURCE_FAMILY_REBASELINES.reduce((max, entry) =>
+            entry.review.flag === flag
+            && baseline >= entry.acceptedValue * (1 - COHORT_DROP_RATIO)
+            && nowSec >= Date.parse(entry.review.reviewedAt) / 1000
+            && nowSec < Date.parse(entry.review.expiresAt) / 1000
+              ? Math.max(max, entry.acceptedValue) : max, 0)
+        : 0;
       confirmCohortCondition(
         flag,
-        baseline,
+        Math.max(baseline, activeRebaselineFloor),
         currentPools,
         (baselineValue) => currentPools < baselineValue * (1 - COHORT_DROP_RATIO),
         evidence,

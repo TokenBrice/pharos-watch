@@ -45,17 +45,21 @@
     "provider": "Berachain HoneyFactory",
     "cadence": "real-time",
     "latestReport": {
-      "periodEnd": "2026-07-15",
-      "publishedAt": "2026-07-15",
+      "periodEnd": "2026-10-20",
+      "publishedAt": "2026-10-21",
       "assuranceMethod": "onchain-proof",
-      "scope": "assets-only",
-      "liabilityReconciliation": "none",
-      "reviewer": "PoR verification sweep 2026-08 (lockstep alignment: snapshot dates pinned to the dated observation the composition review itself records) - Pharos live-reserves capture 2026-07-15T12:13Z",
+      "scope": "assets-and-liabilities",
+      "liabilityReconciliation": "full",
+      "reviewer": "Pharos adversarial same-pin on-chain reconciliation 2026-10-21 (Berachain block 27760452, 2026-10-20T22:33:40Z)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "HoneyFactory and HONEY on-chain snapshot at Berachain block 23506303",
-          "url": "https://berascan.com/address/0xA4aFef880F5cE1f63c9fb48F661E27F8B4216401#readProxyContract"
+          "label": "Berachain pinned RPC same-block join at block 27760452 (2026-10-20T22:33:40Z, retrieved 2026-10-21)",
+          "url": "https://rpc.berachain.com"
+        },
+        {
+          "label": "Current HoneyFactory verified source (Sourcify)",
+          "url": "https://sourcify.dev/server/v2/contract/80094/0xb587f98c81c37432067060196ac1ddaec106ed8d?fields=abi,sources"
         },
         {
           "label": "Berachain HONEY collateral and vault documentation",

@@ -512,17 +512,129 @@
   position: relative;
   margin-top: calc(0px - clamp(0px, min(var(--sky), var(--ov-terms)), var(--head-keep)));
 }
-/* a size container: signpost plates, stamps, chips and beam bands follow the rendered frame width */
+.frameShell {
+  position: relative;
+  width: 100%;
+}
+/* subtle edge fades hint at horizontal headland panning without crossing the route head */
+.frameShell[data-pannable="true"]::before,
+.frameShell[data-pannable="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 14px;
+  width: 32px;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--scene-dur-fast) ease;
+}
+.frameShell[data-pannable="true"]::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--sky-0) 10%, transparent);
+}
+.frameShell[data-pannable="true"]::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--sky-0) 10%, transparent);
+}
+.frameShell[data-pan-left="true"]::before,
+.frameShell[data-pan-right="true"]::after {
+  opacity: 1;
+}
+/* visible desktop viewport; becomes a smooth horizontal pan scroller when `floorWidth` exceeds column width so
+   plain stones stay >= 15 px without clipping the beam or colossus chips above the headland */
 .frame {
+  position: relative;
+  width: 100%;
+}
+.frame[data-pannable="true"] {
+  --pan-sky: var(--head-keep, 128px);
+  padding-top: var(--pan-sky);
+  margin-top: calc(-1 * var(--pan-sky));
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+/* inner size container: signpost plates, stamps, chips and beam bands follow the rendered canvas width (`>= floorWidth`) */
+.canvas {
   position: relative;
   width: 100%;
   container-type: inline-size;
 }
-.frame > svg {
+.frame[data-pannable="true"] .canvas {
+  width: max(100%, var(--floor-w, 1286px));
+}
+.canvas > svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+/* compact headland pan + era-jump bar (mounted only when `floorWidth > visibleFrameWidth` and not zoomed) */
+.panBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+.panPills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.panStep,
+.panPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 500;
+  font-size: 11.5px;
+  line-height: 1.1;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    background-color var(--scene-dur-fast) ease,
+    border-color var(--scene-dur-fast) ease,
+    color var(--scene-dur-fast) ease;
+}
+.panStep {
+  color: var(--foreground);
+}
+.panStep:hover:not(:disabled),
+.panPill:hover {
+  border-color: color-mix(in oklab, var(--foreground) 45%, transparent);
+  color: var(--foreground);
+}
+.panPill[data-active="true"] {
+  background: var(--control-pill-active-bg);
+  color: var(--control-pill-active-text);
+  border-color: var(--control-pill-active-ring);
+}
+.panStep:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.panStep:focus-visible,
+.panPill:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--foreground) 60%, transparent);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .panStep,
+  .panPill {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 .overlay {
   position: absolute;
@@ -2560,32 +2672,15 @@
     position: relative;
     margin-inline: calc(-1 * var(--page-pad));
   }
-  /* a disclosure that looks like one: foreground label and a chevron (the native marker goes with display: flex) */
+  /* a disclosure that looks like one: foreground label with DisclosurePanel's shared chevron */
   .legendMore > summary {
     display: flex;
     align-items: center;
     gap: 8px;
     min-height: 44px;
-    cursor: pointer;
     font-weight: 600;
     font-size: 12.5px;
     color: var(--foreground);
-    list-style: none;
-  }
-  .legendMore > summary::-webkit-details-marker {
-    display: none;
-  }
-  .legendMore > summary::after {
-    content: "";
-    flex: none;
-    width: 6px;
-    height: 6px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: translateY(-2px) rotate(45deg);
-  }
-  .legendMore[open] > summary::after {
-    transform: translateY(2px) rotate(-135deg);
   }
   .legendMore > summary:focus-visible {
     outline: 2px solid color-mix(in oklab, var(--foreground) 60%, transparent);

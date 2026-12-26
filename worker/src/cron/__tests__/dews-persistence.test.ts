@@ -202,11 +202,14 @@ describe("persistDewsResults", () => {
       db, results: rows, eligibleIds: new Set(ids), degradedSources: [], nowSec: clock,
     });
     const frozen = [...FROZEN_IDS][0]!;
+    const oldDay = nowSec - (nowSec % 86_400) - 400 * 86_400;
     for (const id of [ids[0]!, frozen, "orphan"]) {
       sqlite.prepare("INSERT INTO stress_signals VALUES (?, ?, 1, 'CALM', '{}')").run(id, nowSec - 8 * 86_400);
+      insertDailyHistoryRow(sqlite, id, oldDay);
     }
     await persist(ids.map((id) => buildDewsRow(id)), nowSec - 120);
     expect(readDewsRows(sqlite, "stress_signals").map((row) => row.stablecoinId).sort()).toEqual([...ids, frozen].sort());
+    expect(readDailyHistoryIds(sqlite, oldDay)).toEqual([ids[0]!, frozen, "orphan"].sort());
     expect(sqlite.prepare(`EXPLAIN QUERY PLAN ${prune}`).all(JSON.stringify([...FROZEN_IDS]), nowSec - 7 * 86_400)
       .map((row) => row.detail)).toContain("SEARCH s USING COVERING INDEX idx_stress_coin_date (stablecoin_id=? AND computed_at<?)");
     const identity = sqlite.prepare("SELECT rowid FROM stress_signals_latest WHERE stablecoin_id = ?").get(ids[0]!);

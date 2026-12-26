@@ -11,15 +11,16 @@ import { useDetailEvidence } from "@/lib/detail-evidence";
 import {
   useDepegResolver,
   useDexLiquidityCoin,
-  usePegSummary,
+  usePegSummaryCoin,
   useRegisteredApiQuery,
   useRedemptionBackstopCoin,
   useReportCardsV9Detail,
-  useStressSignals,
+  useStressSignalDetail,
   useYieldRankingsCoin,
 } from "@/hooks/api-hooks";
 import { useSupplyHistory } from "@/hooks/use-stablecoins";
-import { useMintBurnFlows } from "@/hooks/use-mint-burn-flows";
+import { useMintBurnFlowsCoin } from "@/hooks/use-mint-burn-flows";
+import { MINT_BURN_TRACKED_STABLECOIN_ID_SET } from "@/lib/stablecoin-static-data";
 import { useStablecoinReserves } from "@/hooks/use-stablecoin-reserves";
 import { useBlacklistSummary } from "@/hooks/use-blacklist-events";
 import { useQuerySlice, type QueryResultLike, type QuerySlice } from "@/hooks/use-query-slice";
@@ -34,7 +35,7 @@ import {
   type StablecoinDetailViewModel as BaseStablecoinDetailViewModel,
 } from "@/lib/stablecoin-detail-view-model";
 import type { StablecoinDetailCoinMeta } from "@/lib/stablecoin-detail-client-coin";
-import { isAnnualUsdPerformanceEligible, resolveDetailGradeRead, type DetailGradeRead } from "@/lib/stablecoin-detail-query-view-model";
+import { hasDetailFlowEntry, isAnnualUsdPerformanceEligible, resolveDetailGradeRead, type DetailGradeRead } from "@/lib/stablecoin-detail-query-view-model";
 import {
   FRONTEND_API_QUERY_DESCRIPTORS,
   STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS,
@@ -114,8 +115,9 @@ export function useStablecoinDetailViewModel({
   const reportCardsEnabled = current && (supplementalQueryControls?.reportCards ?? true);
   const redemptionEnabled = current && (supplementalQueryControls?.redemption ?? true);
   const yieldEnabled = current && (supplementalQueryControls?.yield ?? true);
-  const stressEnabled = current && (supplementalQueryControls?.stress ?? true);
-  const flowsEnabled = current && (supplementalQueryControls?.flows ?? true);
+  const stressEnabled = current && !coin.flags.navToken && (supplementalQueryControls?.stress ?? true);
+  const flowsSupported = MINT_BURN_TRACKED_STABLECOIN_ID_SET.has(id);
+  const flowsEnabled = current && flowsSupported && (supplementalQueryControls?.flows ?? true);
   const supplyQuery = useSupplyHistory(id, STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS);
   const annualPriceEnabled = isAnnualUsdPerformanceEligible(coin);
   // Include the 14-day anchor tolerance without fetching the full five-year chart.
@@ -165,7 +167,7 @@ export function useStablecoinDetailViewModel({
     if (health.state === "fresh") trackFreshDataReady("detail-summary");
   }, [liveSummaryQuery.data, liveSummaryQuery.dataUpdatedAt, liveSummaryQuery.error,
     liveSummaryQuery.isError, liveSummaryQuery.isFetching, liveSummaryQuery.meta, summaryIsSnapshot]);
-  const pegQuery = usePegSummary();
+  const pegQuery = usePegSummaryCoin(id);
   // The open incident's published DDR verdict, from the book the first-fold outlook reads (one shared query).
   const liveDepeg = current && !coin.flags.navToken
     && pegQuery.data?.coins?.some((candidate) => candidate.id === id && candidate.activeDepeg) === true;
@@ -183,11 +185,11 @@ export function useStablecoinDetailViewModel({
   const reportCardsQuery = useReportCardsV9Detail(id, { enabled: reportCardsEnabled });
   const redemptionBackstopsQuery = useRedemptionBackstopCoin(id, { enabled: redemptionEnabled });
   const yieldRankingsQuery = useYieldRankingsCoin(id, { enabled: yieldEnabled });
-  const stressSignalsQuery = useStressSignals({ enabled: stressEnabled });
+  const stressSignalsQuery = useStressSignalDetail(id, 1, { enabled: stressEnabled });
   const blacklistSupported = hasBlacklistLedgerHistoryById(id);
   const blacklistEnabled = blacklistSupported && (supplementalQueryControls?.blacklist ?? true);
   const reservesEnabled = current && !!coin?.liveReservesConfig && (supplementalQueryControls?.reserves ?? true);
-  const flowsQuery = useMintBurnFlows(24, { enabled: flowsEnabled });
+  const flowsQuery = useMintBurnFlowsCoin(id, 24, { enabled: flowsEnabled });
   const blacklistQuery = useBlacklistSummary({ enabled: blacklistEnabled });
   const liveReserves = useStablecoinReserves(id, reservesEnabled);
 
@@ -226,8 +228,7 @@ export function useStablecoinDetailViewModel({
   // inert resource rather than as a stale one, which is the `enabled` fan-out below.
   // Retained flow membership (cache only, never a recovery fetch) keeps a frozen coin's
   // historical flow section; absent membership stays unknown rather than "no history".
-  const flowHistoryEligible = !current
-    && flowsSlice.data?.coins.some((entry) => entry.stablecoinId === id) === true;
+  const flowHistoryEligible = !current && hasDetailFlowEntry(flowsSlice.data, id);
   const flows = useMemo(
     () => ({
       historyEligible: flowHistoryEligible,

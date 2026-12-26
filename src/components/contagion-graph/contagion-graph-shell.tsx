@@ -1,8 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Maximize2, X } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { ContagionGraphHeader } from "@/components/contagion-graph/contagion-graph-header";
 import { ContagionGraphControls } from "@/components/contagion-graph/contagion-graph-controls";
 import type { useContagionGraphModel } from "@/components/contagion-graph/use-contagion-graph-model";
@@ -17,11 +18,31 @@ interface ContagionGraphShellProps {
   modeControls?: ReactNode;
 }
 
+const FULLSCREEN_TABS: readonly { id: "list" | "graph"; label: string }[] = [
+  { id: "list", label: "List" },
+  { id: "graph", label: "Graph" },
+];
+
 export function ContagionGraphShell({ graph, stage, modeControls }: ContagionGraphShellProps) {
   const [isFullscreenOpen, setIsFullscreenOpen] = useState(false);
   const [tab, setTab] = useState<"graph" | "list">("graph");
+  const tabIdPrefix = useId();
+  const tabRefs = useRef<Partial<Record<"list" | "graph", HTMLButtonElement | null>>>({});
   const openerRef = useRef<HTMLButtonElement>(null);
   const closingForRoot = useRef(false);
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % FULLSCREEN_TABS.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + FULLSCREEN_TABS.length) % FULLSCREEN_TABS.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = FULLSCREEN_TABS.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = FULLSCREEN_TABS[nextIndex]!.id;
+    setTab(nextTab);
+    tabRefs.current[nextTab]?.focus();
+  };
   useEffect(() => {
     if (!window.matchMedia) return;
     const media = window.matchMedia("(min-width: 640px)");
@@ -96,21 +117,46 @@ export function ContagionGraphShell({ graph, stage, modeControls }: ContagionGra
             <DialogTitle className="text-sm">Dependency map</DialogTitle>
             <DialogDescription className="sr-only">Graph and neighborhood list. Drag the background to pan. Touch selects coins; mouse-drag pins a coin. Fit resets the viewport. Press Escape to close.</DialogDescription>
             <div role="tablist" aria-label="Map view" className="flex gap-1">
-              <button type="button" role="tab" aria-selected={tab === "list"} className="pharos-focus-ring min-h-11 min-w-11 px-2 text-xs" onClick={() => setTab("list")}>List</button>
-              <button type="button" role="tab" aria-selected={tab === "graph"} className="pharos-focus-ring min-h-11 min-w-11 px-2 text-xs" onClick={() => setTab("graph")}>Graph</button>
+              {FULLSCREEN_TABS.map((item, index) => {
+                const selected = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    ref={(node) => {
+                      tabRefs.current[item.id] = node;
+                    }}
+                    id={`${tabIdPrefix}-tab-${item.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    aria-controls={`${tabIdPrefix}-panel`}
+                    tabIndex={selected ? 0 : -1}
+                    className="pharos-focus-ring min-h-11 min-w-11 px-2 text-xs"
+                    onClick={() => setTab(item.id)}
+                    onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
             <button type="button" aria-label="Close dependency map" className="pharos-focus-ring inline-flex h-11 w-11 items-center justify-center rounded-md" onClick={() => setIsFullscreenOpen(false)}><X className="size-4" aria-hidden="true" /></button>
           </div>
           {modeControls}
-          <div role="tabpanel" aria-label={tab === "graph" ? "Graph" : "List"} className="min-h-0 flex-1 overflow-y-auto">
+          <div id={`${tabIdPrefix}-panel`} role="tabpanel" aria-labelledby={`${tabIdPrefix}-tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto">
             {tab === "graph" ? <>
-              <details className="border-b px-3">
-                <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center text-xs">Graph filters and trace</summary>
+              <DisclosurePanel
+                variant="plain"
+                className="border-b px-3"
+                summary="Graph filters and trace"
+                summaryClassName="flex w-full min-h-11 items-center justify-between text-xs font-normal text-foreground sm:min-h-11"
+                contentClassName="mt-0"
+              >
                 <ContagionGraphControls focusMode={graph.focusMode} edgeTypeFilter={graph.edgeTypeFilter} nodeLimit={graph.nodeLimit}
                   nodeSelectOptions={graph.nodeSelectOptions} selectedNeighborhoodId={graph.effectiveSelectedNeighborhoodId}
                   onFocusModeChange={graph.setFocusMode} onEdgeTypeFilterChange={graph.setEdgeTypeFilter}
                   onNodeLimitChange={graph.setNodeLimit} onTraceNodeChange={graph.handleTraceNodeChange} />
-              </details>
+              </DisclosurePanel>
               {stage}
             </> : list}
           </div>

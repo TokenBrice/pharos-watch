@@ -4,6 +4,17 @@
   "symbol": "WEUSD",
   "brand": "PicWe",
   "oneLiner": "WEUSD is PicWe's omni-chain wrapper with disputed USDC-vs-USDT/MOVE backing and a recent off-peg market price.",
+  "status": "frozen",
+  "frozenAt": "2026-12-25",
+  "obituary": {
+    "causeOfDeath": "abandoned",
+    "deathDate": "2026-12-24",
+    "epitaph": "PicWe's site, docs and wallet went offline after a 30% depeg",
+    "obituary": "WEUSD traded more than 30% below $1 on thin liquidity in November 2026, with CoinGecko last quoting $0.665 on November 18 and no reconciled reserve proof across conflicting USDC and USDT/MOVE disclosures. On-chain redeemable USDC reserves totaled only $4,232 on December 22, 2026 against roughly $490K in tracked supply, while BSC DEX pools fell to $1.8K with zero 24-hour volume. On December 24, 2026, PicWe's website, documentation and wallet all went offline. Pharos froze WEUSD on December 25, 2026.",
+    "peakMcap": 4650277,
+    "sourceUrl": "https://web.archive.org/web/20260721102945/https://docs.picwe.org/what-is-weusd",
+    "sourceLabel": "PicWe: WEUSD overview (archived 2026-07-21)"
+  },
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent"

@@ -4,7 +4,7 @@ import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isRecord } from "@shared/lib/type-guards";
 import type { SafetyScoreV9MechanismReviewOverlay } from "@shared/types/safety-score-v9-mechanism-overlays";
-import { readMechanismOverlays, uncoveredRatioMessages } from "../../scripts/ci/check-safety-score-v9-data";
+import { cdpDriftMessages, readMechanismOverlays, uncoveredRatioMessages } from "../../scripts/ci/check-safety-score-v9-data";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
 import { decodeD1Rows } from "../../scripts/lib/remote-d1";
 import { parseReserveCompositionRow } from "../src/lib/live-reserves/store-row-decoding";
@@ -62,10 +62,18 @@ runDirectCli(import.meta.url, () => {
   if (typeof values.rows !== "string") throw new CliUsageError("--rows is required");
   const now = Math.floor(Date.now() / 1_000);
   const { current, notAdmitted } = readRatios(decodeD1Rows<RatioRow>(readFileSync(values.rows, "utf8")), now);
-  const uncovered = uncoveredRatioMessages(overlaysInForce(readMechanismOverlays(), now), current);
-  console.log(`${current.size} current ratios checked, ${uncovered.length} to review, ${notAdmitted.length} without admitted evidence`);
+  const inForce = overlaysInForce(readMechanismOverlays(), now);
+  const activeAssetIds = new Set(
+    [...WORKER_TRACKED_META_BY_ID.values()]
+      .filter((meta) => (meta.status ?? "active") === "active")
+      .map((meta) => meta.id),
+  );
+  const uncovered = uncoveredRatioMessages(inForce, current);
+  const cdpDrift = cdpDriftMessages(inForce, current, { nowSec: now, activeAssetIds });
+  console.log(`${current.size} current ratios checked, ${uncovered.length} below-1 to review, ${cdpDrift.length} CDP drift, ${notAdmitted.length} without admitted evidence`);
   // One line, and first, because the issue shows only the start of this report.
   if (notAdmitted.length) console.log(`Without admitted evidence, so they prove nothing about today: ${notAdmitted.join("; ")}`);
   for (const message of uncovered) console.log(message);
-  if (uncovered.length || notAdmitted.length) process.exitCode = 3;
+  for (const message of cdpDrift) console.log(message);
+  if (uncovered.length || cdpDrift.length || notAdmitted.length) process.exitCode = 3;
 }, { label: "check-live-reserve-ratios", usage: USAGE });

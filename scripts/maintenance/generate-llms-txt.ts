@@ -152,6 +152,11 @@ const coreDataLinks = [
     } event lookup.`,
   ] as const),
   ["Dependency Map", absolute("/dependency-map/"), "Inter-stablecoin dependency graph."],
+  [
+    "Issuers & Custodians",
+    absolute("/entities/"),
+    "Ring-fenced legal entities, banks, reserve custodians, attestors, oracles, and bridge rails behind tracked stablecoins.",
+  ],
   ["Coverage", absolute("/coverage/"), "What Pharos tracks and what it does not."],
   [
     "Compliance",
@@ -195,6 +200,11 @@ const definitionHighlights = ["psi", "dews", "pegScore", "safetyScore", "liquidi
 const listedDefinitions = getListedDefinitions();
 
 const learnLinks = [
+  [
+    "Pharos Learn Hub",
+    absolute("/learn/"),
+    "Explore stablecoin mechanisms, depeg case studies, hypothetical failure scenarios, and blog dispatches on the Pharos API and Safety Scores.",
+  ],
   [
     "Stablecoin Definitions",
     absolute(DEFINITIONS_PATH),

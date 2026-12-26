@@ -1,0 +1,3 @@
+[
+  {"date":"2026-08-17","kind":"governance","label":"MGP-18 places COPm V2 Broker pool in wind-down, capping limits at 110%","severity":"med","href":"https://forum.celo.org/t/mgp-18-mento-v2-deprecation/13740","note":"2026-08-17: Mento proposal MGP-18 places V2 Broker pools, including COPm, in wind-down with trading limits capped at 110% of outstanding supply while keeping direct redemption into USDm open with no sunset deadline."}
+]

@@ -1,0 +1,4 @@
+[
+  {"date":"2026-02-01","kind":"governance","label":"YieldFi yUSD Ethereum vault records last on-chain yield distribution","severity":"high","href":"https://etherscan.io/address/0x19ebd191f7a24ece672ba13a302212b5ef7f35cb#code","note":"2026-02-01: YieldFi's Ethereum yUSD vault records its last on-chain yield distribution (lastDistributionTimestamp 1769929907), after which the vault's stored NAV stopped updating."},
+  {"date":"2026-11-23","kind":"governance","label":"Announced SagaEVM shutdown date arrives while yUSD remains paused","severity":"high","href":"https://x.com/SagaAILabs/status/2103129920243200467","note":"2026-11-23: Saga's announced permanent SagaEVM shutdown date arrives while YieldFi keeps yUSD and vyUSD minting and redemption paused with impaired share, recovery amount, and reopening date unverified."}
+]

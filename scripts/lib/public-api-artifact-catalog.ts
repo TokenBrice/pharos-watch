@@ -341,9 +341,10 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
   "peg-summary": {
     referenceOrder: 13,
     summary: "Peg summary",
-    description: "Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggregate peg-monitoring summary. Since v6.31, `unknownCoverageSeconds` excludes merged blind spans from occupancy/penalties; wholly blind `pegPct`/`recent90d.pegPct` stay null. Recent `observedDays` excludes blind spans (`coverageLimited`). `currentDeviationBps`/`pegReference` ignore the $1M floor. `coinsAtPeg` uses raw canonical thresholds; row deviations stay rounded. Optional nullable `observationStartedAt`: earliest observed history, without PegScore age/audit/four-year clamps. Optional nullable `price`: the live quote behind `currentDeviationBps` and its provenance, null when that observation is unavailable. Each coin row carries `listingClass` under Listing Policy 2.0.",
+    description: "Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggregate peg-monitoring summary. Optional `?stablecoin=<id>` projects the matching coin row (plus same-currency FX peer rows needed for non-USD NAV quote matching, with `summary: null`; unknown IDs return 404) while preserving producer freshness headers. Since v6.31, `unknownCoverageSeconds` excludes merged blind spans from occupancy/penalties; wholly blind `pegPct`/`recent90d.pegPct` stay null. Recent `observedDays` excludes blind spans (`coverageLimited`). `currentDeviationBps`/`pegReference` ignore the $1M floor. `coinsAtPeg` uses raw canonical thresholds; row deviations stay rounded. Optional nullable `observationStartedAt`: earliest observed history, without PegScore age/audit/four-year clamps. Optional nullable `price`: the live quote behind `currentDeviationBps` and its provenance, null when that observation is unavailable. Each coin row carries `listingClass` under Listing Policy 2.0.",
     tags: ["Peg Monitoring"],
     responseSchema: "PegSummaryResponse",
+    parameters: [STABLECOIN_QUERY_PARAM],
   },
   "depeg-events": {
     referenceOrder: 10,
@@ -899,7 +900,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     referenceOrder: 35,
     summary: "Safety score history (identity-aware)",
     description:
-      "Boundary-aware safety-score history with full score-model identity and transition kinds, plus optional `legacyHistory`: pre-V2 rows that no V2 row supersedes, in the legacy point shape. The legacy endpoint remains the V8 compatibility projection.",
+      "Boundary-aware safety-score history with model identity, transition kinds, read-time `boundaryCause` on methodology boundaries, and optional unmatched pre-V2 `legacyHistory`.",
     tags: ["Risk", "History"],
     responseSchema: "SafetyScoreHistoryV2Response",
     parameters: [REQUIRED_STABLECOIN_QUERY_PARAM, SAFETY_SCORE_HISTORY_DAYS_PARAM],

@@ -1,0 +1,4 @@
+[
+  {"date":"2026-10-15","kind":"governance","label":"GoldZip names BVI GoldZip Company Limited successor to Singapore issuer","severity":"high","href":"https://goldzip.io/news/notice-change-of-issuer-special-redemption-option","note":"2026-10-15: GoldZip announces BVI-incorporated GoldZip Company Limited as successor issuer to Singapore-based GoldZip Pte Limited without changing the Ethereum token contract."},
+  {"date":"2026-11-05","kind":"governance","label":"GoldZip special full-balance exit window closes for BVI issuer transition","severity":"med","href":"https://goldzip.io/news/notice-change-of-issuer-special-redemption-option","note":"2026-11-05: GoldZip's optional full-balance special redemption window tied to the BVI issuer transition closes, with USDT settlement scheduled within 14 business days and no public completion notice posted."}
+]

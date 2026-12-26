@@ -3,6 +3,17 @@
   "name": "Lumi Finance LUAUSD",
   "symbol": "LUAUSD",
   "oneLiner": "LUAUSD is Lumi Finance's nonstandard dollar reference token on Arbitrum, tied to LUA floor-price mechanics rather than 1:1 fiat redemption.",
+  "status": "frozen",
+  "frozenAt": "2026-12-25",
+  "obituary": {
+    "causeOfDeath": "abandoned",
+    "deathDate": "2026-08-15",
+    "epitaph": "Lumi Finance went 404 with LUAUSD at $0.44 and $58 in DEX pools",
+    "obituary": "Lumi Finance's floor-price synthetic dollar peaked at $8.33M in circulating market cap before losing its peg and liquidity on Arbitrum. CoinGecko deactivated LUAUSD on August 15, 2026 at $0.4429, lumi.finance returns HTTP 404, and remaining Arbitrum DEX pools held roughly $58 in total reserves with zero trading volume. After holding LUAUSD in quarantine since September 24, 2026, Pharos froze it on December 25, 2026.",
+    "peakMcap": 8329956,
+    "sourceUrl": "https://arbiscan.io/token/0x1dd6b5f9281c6b4f043c02a83a46c2772024636c",
+    "sourceLabel": "Arbiscan: Lumi Finance LUAUSD token contract"
+  },
   "flags": {
     "backing": "crypto-backed",
     "governance": "centralized-dependent",
@@ -55,38 +66,11 @@
   ],
   "collateralQuality": "exotic",
   "governanceQuality": "multisig",
-  "liveReservesConfig": {
-    "adapter": "curated-validated",
-    "version": 1,
-    "semantics": "single-asset",
-    "breakerScope": "luausd-lumi-finance",
-    "display": {
-      "url": "https://app.lumi.finance/",
-      "label": "Lumi Finance"
-    },
-    "inputs": {
-      "primary": {
-        "kind": "onchain-evm",
-        "chain": "arbitrum",
-        "rpcMode": "public-rpc"
-      }
-    }
-  },
   "notices": [
     {
       "type": "warning",
       "title": "Nonstandard stable reference",
       "message": "LUAUSD is included because providers classify it as a dollar asset, but its mechanics are closer to a floor-price synthetic than a hard 1:1 redemption token."
     }
-  ],
-  "status": "quarantined",
-  "listingStatusReview": {
-    "changedAt": "2026-12-18",
-    "reason": "Evaluate for freeze or cemetery listing. CoinGecko deactivated LUAUSD, lumi.finance returns 404 and tracked DEX reserves total about $58 with no 24-hour volume or usable price.",
-    "reviewBy": "2027-01-17",
-    "source": {
-      "label": "GeckoTerminal Arbitrum LUAUSD reserves",
-      "url": "https://api.geckoterminal.com/api/v2/networks/arbitrum/tokens/0x1dd6b5f9281c6b4f043c02a83a46c2772024636c"
-    }
-  }
+  ]
 }

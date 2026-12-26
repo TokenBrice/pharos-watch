@@ -3,6 +3,11 @@ import { poolSwapsUsable } from "./fluid-swap-status";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { roundTo } from "@shared/lib/math";
 import { buildP4DexExitRouteObservations } from "@shared/lib/p4-exit-route-capacity";
+import {
+  FLUID_DEX_ADAPTER_PROFILE_ID,
+  getDexExecutionCapabilityRegistration,
+  isDexExecutionProfileAdmittedForScoring,
+} from "@shared/lib/p4-exit-route-capability-policy";
 import type { ExitRouteObservation, ExitRouteObservationCoverage } from "@shared/types/exit-route";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import type { CurveStableswapPlainAdmissionDiagnostic, LiquidityFallbackCounters, LiquidityMetrics, SourcePoolGraph, FullScoreResult, GlobalAgg } from "./types";
@@ -395,6 +400,18 @@ export async function computeStablecoinScores(
       const isAerodromeSlipstream =
         (pool.project === "aerodrome" || pool.project === "aerodrome-slipstream") &&
         pool.poolType.startsWith("aerodrome-slipstream");
+      const fluidRegistration = getDexExecutionCapabilityRegistration(FLUID_DEX_ADAPTER_PROFILE_ID);
+      const isFluidDexActive =
+        pool.project === "fluid" &&
+        fluidRegistration != null &&
+        isDexExecutionProfileAdmittedForScoring(
+          { adapterProfileId: FLUID_DEX_ADAPTER_PROFILE_ID, chain: pool.chain },
+          fluidRegistration,
+        );
+      const fluidPhysicalPoolId =
+        pool.extra?.fluidSwapStatus?.poolAddress
+          ? `${pool.chain.toLowerCase()}:${pool.extra.fluidSwapStatus.poolAddress.toLowerCase()}`
+          : pool.poolId;
       let unresolvedReason = "missing-descriptor";
       const candidate =
         isPancakeV3
@@ -410,13 +427,18 @@ export async function computeStablecoinScores(
                 fingerprintTargets: slipstreamMeasuredTargetsByFingerprint,
                 onUnresolved: (reason) => { unresolvedReason = reason; },
               })
-            : existingTarget;
+            : isFluidDexActive
+              ? (slipstreamMeasuredTargets.get(buildMeasuredPoolDirectionKey(id, pool.poolId)) ??
+                  slipstreamMeasuredTargets.get(buildMeasuredPoolDirectionKey(id, fluidPhysicalPoolId)))
+              : existingTarget;
       const adapterProfileId =
         isPancakeV3
           ? "pancakeswap-v3-quoter-v2"
           : isAerodromeSlipstream
             ? "aerodrome-slipstream-quoter-v2"
-            : existingTarget?.adapterProfileId;
+            : isFluidDexActive
+              ? FLUID_DEX_ADAPTER_PROFILE_ID
+              : existingTarget?.adapterProfileId;
       if (!adapterProfileId) continue;
 
       pool.extra = { ...(pool.extra ?? {}) };
@@ -471,8 +493,10 @@ export async function computeStablecoinScores(
     [...slipstreamMeasuredTargets.values()]
       .filter(
         (target) =>
-          target.adapterProfileId === "uniswap-v3-quoter-v2" &&
-          target.chain === "bsc" &&
+          (
+            (target.adapterProfileId === "uniswap-v3-quoter-v2" && target.chain === "bsc") ||
+            target.adapterProfileId === FLUID_DEX_ADAPTER_PROFILE_ID
+          ) &&
           !isDexMeasuredExecutionTargetScoreEligible(target) && !rejectsStagedTarget(target),
       )
       .map((target) => [target.targetId, target] as const),

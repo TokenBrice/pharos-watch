@@ -42,14 +42,14 @@ export const SHARED_DEFS_PATH_PART_4: Record<string, string> = {
   "SharedComponents.$defs.Shared_id_rootId_shock.failures.assetId":
     "Canonical Pharos stablecoin ID of the asset whose hypothetical scenario evaluation failed.",
 
-  // Shared_Union_200 — disambiguate top-level docs label/url vs sources[] label/url
-  "SharedComponents.$defs.Shared_Union_200.label":
+  // Shared_Union_202 — disambiguate top-level docs label/url vs sources[] label/url
+  "SharedComponents.$defs.Shared_Union_202.label":
     "Human-readable title of the primary redemption documentation or backstop reference.",
-  "SharedComponents.$defs.Shared_Union_200.url":
+  "SharedComponents.$defs.Shared_Union_202.url":
     "Primary HTTPS URL documenting the redemption route terms, access rules, or capacity.",
-  "SharedComponents.$defs.Shared_Union_200.sources.label":
+  "SharedComponents.$defs.Shared_Union_202.sources.label":
     "Human-readable citation label identifying an individual supporting redemption documentation source.",
-  "SharedComponents.$defs.Shared_Union_200.sources.url":
+  "SharedComponents.$defs.Shared_Union_202.sources.url":
     "HTTPS URL of an individual supporting redemption documentation source.",
 
   // Shared_mica_genius (`ComplianceRegimesEnvelopeSchema`) MiCA review freshness fields
@@ -333,7 +333,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 4. SafetyScoreV9ExitBreakdownSchema.primaryRoute (29 properties)
-  Shared_Union_275: {
+  Shared_Union_277: {
     key:
       "Stable route identifier key within the asset's Safety Score V9 Exit breakdown.",
     routeId:
@@ -651,7 +651,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 14. SafetyScoreV9ControlBreakdownSchema.components[] (10 properties)
-  Shared_array_119: {
+  Shared_array_120: {
     key:
       "Unique sorted component identifier within the Safety Score V9 Control pillar breakdown.",
     label:
@@ -719,7 +719,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 17. V9AccessLookthroughSummarySchema (8 properties)
-  Shared_Union_223: {
+  Shared_Union_225: {
     diagnosticOnly:
       "Always `true`, marking freeze lookthrough as a diagnostic-only read that does not alter transfer inheritance or scores.",
     coverageState:
@@ -759,7 +759,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 19. RedemptionDocsSchema (3 unique fields + 4 path overrides = 7)
-  Shared_Union_200: {
+  Shared_Union_202: {
     provenance:
       "Origin of the redemption documentation entry (`config-reviewed`, `live-reserve-display`, `proof-of-reserves`, or `preferred-link`).",
     sources:
@@ -769,7 +769,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 20. SafetyScoreV9UnresolvedDeploymentExposureSchema[] (7 properties)
-  Shared_array_92: {
+  Shared_array_93: {
     signalKey:
       "Canonical identifier of the deployment-scoped risk signal whose supply share could not be resolved.",
     riskEventKey:
@@ -823,7 +823,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 23. ExitExecutionRouteFailureSchema[] (6 properties)
-  Shared_array_60: {
+  Shared_array_61: {
     modelId:
       "Identifier of the exit execution model that withheld a route certificate.",
     reason:
@@ -1065,7 +1065,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 41. SafetyScoreV9ExitBreakdownSchema.stressRequest (3 properties)
-  Shared_Union_274: {
+  Shared_Union_276: {
     comparisonWindowSec:
       "Settlement comparison window in seconds used to evaluate exit routes on a common time horizon.",
     supplyObservedAtSec:
@@ -1075,7 +1075,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 42. V9OpenEvidenceOwnerSchema[] (3 properties)
-  Shared_array_124: {
+  Shared_array_125: {
     responsibility:
       "Evidence gap owner classification (canonical V9 responsibility such as `issuer-undisclosed` or `producer-failed`, or `mixed` for multi-owner questions).",
     questions:
@@ -1155,7 +1155,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 50. SafetyScoreV9IssuanceGovernanceSummarySchema.incompleteReasonCounts[] (2 properties)
-  Shared_array_114: {
+  Shared_array_115: {
     code:
       "Machine-readable governance incomplete-coverage reason code.",
     count:

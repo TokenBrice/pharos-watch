@@ -68,6 +68,7 @@ export const PUBLIC_REFERENCE_ROUTES = [
   ["/stablecoins/freeze-free/", "weekly", 0.65],
   ["/privacy/", "yearly", 0.3],
   ["/docs/", "monthly", 0.6],
+  ["/learn/", "weekly", 0.7],
   ["/learn/scenarios/", "monthly", 0.6],
 ] as const;
 

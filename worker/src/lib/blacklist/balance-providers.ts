@@ -273,6 +273,7 @@ async function fetchTronTokenCurrentBalanceViaJsonRpc(
   rateLimit: RateLimitedFetch,
   budget: SubrequestBudget,
   signal?: AbortSignal,
+  deadlineMs?: number,
 ): Promise<number | null> {
   if (budgetExhausted(budget)) return null;
 
@@ -302,7 +303,7 @@ async function fetchTronTokenCurrentBalanceViaJsonRpc(
             params: [{ to: contractHex, data }, "latest"],
           }),
         },
-        undefined, { beforeRequest: () => admitSubrequest(budget) },
+        undefined, { deadlineMs, beforeRequest: () => admitSubrequest(budget) },
       );
       if (!result?.response.ok) return null;
       const envelope = TronJsonRpcResultSchema.safeParse(result.body);
@@ -325,6 +326,7 @@ export async function fetchTronTokenCurrentBalance(
   rateLimit: RateLimitedFetch,
   budget: SubrequestBudget,
   signal?: AbortSignal,
+  deadlineMs?: number,
 ): Promise<number | null> {
   if (budgetExhausted(budget)) return null;
   if (config.chain.type !== "tron") return null;
@@ -336,9 +338,11 @@ export async function fetchTronTokenCurrentBalance(
     rateLimit,
     budget,
     signal,
+    deadlineMs,
   );
   throwIfAborted(signal);
   if (rpcAmount != null) return rpcAmount;
+  if (deadlineMs != null && Date.now() >= deadlineMs) return null;
 
   const accountAddress = (await tronHexAddressToBase58(address)) ?? address;
   const headers: Record<string, string> = {};
@@ -350,7 +354,7 @@ export async function fetchTronTokenCurrentBalance(
       const result = await fetchJsonWithRetry<unknown>(
         `https://api.trongrid.io/v1/accounts/${accountAddress}`,
         { headers, signal },
-        undefined, { beforeRequest: () => admitSubrequest(budget) },
+        undefined, { deadlineMs, beforeRequest: () => admitSubrequest(budget) },
       );
       if (!result?.response.ok) return null;
       const account = TronAccountResponseSchema.safeParse(result.body);

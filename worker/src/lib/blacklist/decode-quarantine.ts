@@ -47,6 +47,7 @@ export async function quarantineBlacklistDecodeFailure(
   reason: BlacklistDecodeFailureReason,
   evidence: unknown,
   observation: number,
+  windowWaitLimitMs?: number,
 ): Promise<boolean> {
   try {
     // Without a valid log identity, distinguish different malformed payloads
@@ -60,7 +61,7 @@ export async function quarantineBlacklistDecodeFailure(
       () => db.prepare("SELECT value FROM cache WHERE key = ?").bind(key).first<{ value: string }>(),
       3,
       undefined,
-      { waitOutResourceWindow: true },
+      { waitOutResourceWindow: true, windowWaitLimitMs },
     );
     const parsed: unknown = prior ? JSON.parse(prior.value) : null;
     const state = isRecord(parsed) ? parsed : null;
@@ -80,7 +81,7 @@ export async function quarantineBlacklistDecodeFailure(
         .run(),
       3,
       undefined,
-      { waitOutResourceWindow: true },
+      { waitOutResourceWindow: true, windowWaitLimitMs },
     );
     return quarantined;
   } catch {

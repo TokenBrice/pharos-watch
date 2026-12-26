@@ -378,9 +378,10 @@ describe("handleRemediateBlacklistAmountGaps", () => {
       200,
     );
     expect(body.applied).toMatchObject({ resolved: 1, resolvedZero: 1, providerFailed: 0 });
-    expect(body.cacheInvalidation).toEqual({ attempted: cacheKeys.length, deleted: cacheKeys.length, failed: 0 });
+    expect(body.cacheInvalidation).toEqual({ attempted: cacheKeys.length - 1, deleted: cacheKeys.length - 1, failed: 0 });
     expect(sqlite.prepare("SELECT amount_native, amount_usd_at_event, amount_status FROM blacklist_events WHERE id = 'gap-1'").get())
       .toEqual({ amount_native: 0, amount_usd_at_event: 0, amount_status: "resolved" });
+    // The seeded v5 row shares v6's clock, so the rollback-superseded v6 goes with it.
     for (const key of cacheKeys) expect(sqlite.prepare("SELECT 1 FROM cache WHERE key = ?").get(key)).toBeUndefined();
   });
 });

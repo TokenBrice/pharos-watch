@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import type { HealthResponse } from "@shared/types/status/public-health";
 import type { StatusResponse } from "@shared/types/status/response";
 import { hasReserveScoreInputHold } from "@shared/lib/status-thresholds";
@@ -288,14 +289,15 @@ export function TriageSummary({
             </p>
           )}
           {inbox.informational.length > 0 ? (
-            <details
+            <DisclosurePanel
+              variant="plain"
               open={isWatchingOpen}
               onToggle={(event) => setIsWatchingOpen(event.currentTarget.open)}
               className="mt-3 border-t border-border/60 pt-1"
+              summary={`Informational (${inbox.informational.length})`}
+              summaryClassName="flex w-full min-h-11 items-center justify-between text-sm font-medium text-foreground sm:min-h-11"
+              wrapContent={false}
             >
-              <summary className="pharos-focus-ring flex min-h-11 cursor-pointer items-center rounded-md text-sm font-medium text-foreground">
-                Informational ({inbox.informational.length})
-              </summary>
               {isWatchingOpen ? (
                 <ul className="mt-2 divide-y divide-border/60 pb-1">
                   {inbox.informational.map((item) => (
@@ -303,7 +305,7 @@ export function TriageSummary({
                   ))}
                 </ul>
               ) : null}
-            </details>
+            </DisclosurePanel>
           ) : null}
         </section>
 
@@ -346,20 +348,25 @@ export function TriageSummary({
         </div>
       </div>
 
-      <details
+      <DisclosurePanel
+        variant="plain"
         open={isDiagnosticsOpen}
         onToggle={(event) => setIsDiagnosticsOpen(event.currentTarget.open)}
         className="border-y border-border/60 py-1"
+        summaryClassName="flex w-full min-h-11 items-center justify-between gap-2 text-sm font-medium text-foreground sm:min-h-11"
+        wrapContent={false}
+        summary={
+          <span className="flex flex-wrap items-center gap-x-2">
+            Diagnostics
+            <span className="text-xs font-normal text-muted-foreground">State machine, fetch clocks, divergence</span>
+            {diagnosticsHasNewSignal && !isDiagnosticsOpen ? (
+              <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", SEVERITY_TONE_CLASS.caution.pill)}>
+                New signal
+              </span>
+            ) : null}
+          </span>
+        }
       >
-        <summary className="pharos-focus-ring flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 rounded-md text-sm font-medium text-foreground">
-          Diagnostics
-          <span className="text-xs font-normal text-muted-foreground">State machine, fetch clocks, divergence</span>
-          {diagnosticsHasNewSignal && !isDiagnosticsOpen ? (
-            <span className={cn("rounded-full border px-2 py-0.5 text-xs font-medium", SEVERITY_TONE_CLASS.caution.pill)}>
-              New signal
-            </span>
-          ) : null}
-        </summary>
         {isDiagnosticsOpen ? (
           <div className="mt-3 space-y-4 pb-3">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-3 xl:grid-cols-6">
@@ -413,7 +420,7 @@ export function TriageSummary({
             />
           </div>
         ) : null}
-      </details>
+      </DisclosurePanel>
     </StatusSection>
   );
 }

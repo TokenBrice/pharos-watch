@@ -20,8 +20,8 @@ with registry counts, both artifact links and all nine check statuses on its
 `Command status` and `Process status` lines. The issue groups open tasks by asset
 and owner domain, then summarizes 14-day renewals by UTC week, asset and family
 with the earliest deadlines. It also excerpts sentinel verdicts, live-withheld
-results, reserve expiries, the DEP/RESV streams and every live reserve ratio below 1
-that has [neither a haircut nor a reason](./mechanism-overlay-evidence-standard.md#measured-collateralization). The complete body, including
+results, reserve expiries, the DEP/RESV streams, every live reserve ratio below 1
+with [neither a haircut nor a reason](./mechanism-overlay-evidence-standard.md#measured-collateralization), and CDP collateralization drift (live-vs-overlay divergence or stale ratios). The complete body, including
 truncation marker and run footer, is capped at 60,000 UTF-8 bytes without splitting
 characters. See [Artifact hygiene](#artifact-hygiene) for retention and full reports.
 

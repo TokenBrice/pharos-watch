@@ -1,6 +1,6 @@
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { ListingClass } from "@shared/types/stablecoin-taxonomy";
-import type { NominalPriceReference, PriceConfidence, PriceDerivation, PriceObservedAtMode, PricePublicationReason, PriceSourceConfidenceProfile } from "@shared/types/price";
+import type { NominalPriceReference, PriceCheck, PriceConfidence, PriceDerivation, PriceObservedAtMode, PricePublicationReason, PriceSourceConfidenceProfile } from "@shared/types/price";
 import { chainSupplyReconciles } from "@shared/lib/chains/circulating";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { chainSplitRowsSha256 } from "@shared/lib/safety-score-v9/economic-partition";
@@ -14,6 +14,9 @@ import type { SfraxStockPerimeterObservation } from "@shared/types/sfrax-supply"
 // the worker/src/lib authoritative price sources (lib must not import cron).
 export const pendingCarriedSupplyBaselines = Symbol("pending-carried-supply-baselines");
 export const producerSupplyBaselines = Symbol("producer-supply-baselines");
+// Only a check performed by this producer can accompany a publication. The
+// symbol cannot come from intake JSON, an earlier publication or price_cache.
+export const pendingPriceChecks = Symbol("pending-price-checks");
 
 export interface PeggedAsset extends Pick<StablecoinData, "chainPartition" | "nativeChainPartition" | "circulatingNative" | "valuationPriceUsd" | "valuationObservedAtSec" |
   "priceQuoteBasis" | "upstreamKeys" | "pricePoolKeys" | "commodityEntitlement" | "parityQuoteUnit" | "supplyObservedAtKind"> {
@@ -42,6 +45,13 @@ export interface PeggedAsset extends Pick<StablecoinData, "chainPartition" | "na
   /** Parent derivation of the current quote; stamped and cleared with that quote only. */
   priceDerivation?: PriceDerivation;
   priceSyncedAt?: number | null;
+  [pendingPriceChecks]?: {
+    syncedAt: number;
+    price: number;
+    source: string;
+    observedAt: number;
+    checks: PriceCheck[];
+  };
   priceSelectedSource?: string | null;
   supplySource?: string;
   supplyObservedAt?: number | null;

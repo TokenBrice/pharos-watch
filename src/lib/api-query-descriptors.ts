@@ -14,14 +14,15 @@ import type {
   BlacklistSummaryResponse,
 } from "@shared/types/blacklist";
 import type {
-  DexLiquidityHistoryPoint,
   DexLiquidityMap,
   DexLiquidityTableMap,
 } from "@shared/types/dex-liquidity";
+import type { DexLiquidityHistoryPoint } from "@shared/types/dex-liquidity-history-review";
 import type {
   NonUsdSharePoint,
   StablecoinChartPoint,
   StablecoinListResponse,
+  StablecoinMcapsResponse,
   SupplyHistoryPoint,
 } from "@shared/types/supply";
 import type {
@@ -175,6 +176,15 @@ export const FRONTEND_API_QUERY_DESCRIPTORS = {
     "meta",
     createLazySchema<StablecoinListResponse>(async () => (await import("@shared/types/supply")).StablecoinListResponseSchema),
   ),
+  stablecoinMcaps: defineApiQuery(
+    {
+      queryKey: ["stablecoin-mcaps"] as const,
+      path: API_PATHS.stablecoinMcaps(),
+      producerIntervalMs: DATA_SURFACE_PRODUCER_INTERVAL_MS.stablecoins,
+    },
+    "meta",
+    createLazySchema<StablecoinMcapsResponse>(async () => (await import("@shared/types/supply")).StablecoinMcapsResponseSchema),
+  ),
   homepageSnapshot: HOMEPAGE_SNAPSHOT_QUERY_DESCRIPTOR,
   homepageHistory: defineApiQuery(
     { queryKey: ["homepage-history"] as const, path: API_PATHS.homepageHistory(), producerIntervalMs: CRON_CHARTS },
@@ -265,7 +275,14 @@ export const FRONTEND_API_QUERY_DESCRIPTORS = {
   dexLiquidityHistory: defineParameterizedApiQuery(
     "plain",
     createLazySchema<DexLiquidityHistoryPoint[]>(
-      async () => (await import("@shared/types/dex-liquidity")).DexLiquidityHistoryResponseSchema,
+      // Reuse the sibling `dex-liquidity` chunk; the composed module would duplicate the exit-route registry.
+      async () => {
+        const [{ DexLiquidityHistoryPointSchema }, { buildDexLiquidityHistoryResponseSchema }] = await Promise.all([
+          import("@shared/types/dex-liquidity"),
+          import("@shared/types/dex-liquidity-history-review"),
+        ]);
+        return buildDexLiquidityHistoryResponseSchema(DexLiquidityHistoryPointSchema);
+      },
     ),
     (stablecoinId: string, days: number = 90) => ({
       queryKey: ["dex-liquidity-chart-history", stablecoinId, days] as const,
@@ -412,6 +429,15 @@ export const FRONTEND_API_QUERY_DESCRIPTORS = {
     },
     "meta",
     createLazySchema<PegSummaryResponse>(async () => (await import("@shared/types/peg")).PegSummaryResponseSchema),
+  ),
+  pegSummaryCoin: defineParameterizedApiQuery(
+    "meta",
+    createLazySchema<PegSummaryResponse>(async () => (await import("@shared/types/peg")).PegSummaryResponseSchema),
+    (stablecoinId: string) => ({
+      queryKey: ["peg-summary", stablecoinId] as const,
+      path: API_PATHS.pegSummary(stablecoinId),
+      producerIntervalMs: CRON_15MIN,
+    }),
   ),
   reportCardsV9: defineApiQuery(
     {

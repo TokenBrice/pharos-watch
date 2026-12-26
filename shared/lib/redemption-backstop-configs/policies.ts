@@ -84,14 +84,6 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
-    stablecoinId: "usdr-rise",
-    reason:
-      "The M-wrapper producer measures native-M backing and a sampled approved-swapper cohort, not executable wM output through the reviewed same-chain holder route. Native-M telemetry must not be attributed to the configured USDR-to-wM route; exact wM output capacity requires separate producer evidence.",
-    owner: POLICY_OWNER,
-    reviewedAt: "2026-10-03",
-  },
-  {
-    kind: "unused-live-redemption-telemetry",
     stablecoinId: "mantrausd-mantra",
     reason:
       "The M-wrapper producer measures native-M backing and a sampled approved-swapper cohort, not executable wM output through the reviewed same-chain holder route. Native-M telemetry must not be attributed to wM capacity; the documentary mantraUSD-to-wM path remains unconfigured pending pinned enabled-path and exact-output capacity evidence. The separately configured institutional USDC branch is unquantified and cannot consume native-M telemetry either.",
@@ -195,14 +187,6 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
-    stablecoinId: "grams-token-teknoloji",
-    reason:
-      "Single-asset live-reserve metadata is fee-only for redemption modeling, so no executable-capacity redemption route is configured yet.",
-    owner: POLICY_OWNER,
-    reviewedAt: "2026-05-23",
-  },
-  {
-    kind: "unused-live-redemption-telemetry",
     stablecoinId: "witry-brix",
     reason:
       "wiTRY's ERC-4626 wrapper feed is reserve evidence only: the TRY-denominated underlying has no same-path USD valuation, so nominal TRY is not emitted as USD capacity. Canonical cooldown terms are reviewed separately and do not price the iTRY output.",
@@ -240,6 +224,14 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
       "USDat's MultiMint hub measures PYUSDx and USDC collateral. Hub balances cannot establish same-notional throughput, fees or availability on the separate USDC holder order rail. Reject unbound telemetry while retaining adverse pause signals.",
     owner: POLICY_OWNER,
     reviewedAt: "2026-12-19",
+  },
+  {
+    kind: "unused-live-redemption-telemetry",
+    stablecoinId: "pusd-polymarket",
+    reason:
+      "The Polygon escrow-balance adapter sums bridged Polygon PoS USDC.e ($459.24M, unwrap open) and native Polygon USDC ($313, CollateralOfframp.paused(nativeUSDC)=true). Because USDC.e is not a tracked native usdc-circle contract, the combined vault balance must not be credited as native usdc-circle redemption capacity until USDC.e output identity and bridge risk are ruled on.",
+    owner: POLICY_OWNER,
+    reviewedAt: "2026-12-25",
   },
   {
     kind: "unused-live-redemption-telemetry",

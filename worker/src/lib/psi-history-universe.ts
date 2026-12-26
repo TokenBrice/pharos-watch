@@ -82,10 +82,15 @@ export function buildPsiHistoricalMembership(options: {
     // Post-cutover v2 window (>= cutoverSec)
     if (coin.status !== "pre-launch" && (isHistoricalShadow || currentCoreIds.has(coin.id))) {
       const isLiveEligible = isHistoricalShadow || currentCorePsiEligibleIds.has(coin.id);
-      const rawUntil = coin.frozenAt ?? (isLiveEligible ? undefined : coin.listingStatusReview?.changedAt);
+      const postCutoverEntrySec = isHistoricalShadow ? null : getCoreAggregatePostCutoverEntrySec(coin.id);
+      const v1ExitDate = !isHistoricalShadow && v1NonActiveIds.has(coin.id) && postCutoverEntrySec == null
+        ? CORE_AGGREGATE_V1_NON_ACTIVE_EXIT_DATES[coin.id]
+        : undefined;
+      const rawUntil = isLiveEligible
+        ? coin.frozenAt
+        : (v1ExitDate ?? coin.frozenAt ?? coin.listingStatusReview?.changedAt);
       if (isLiveEligible || rawUntil != null) {
         const parsedUntil = rawUntil == null ? Infinity : Date.parse(rawUntil) / 1000;
-        const postCutoverEntrySec = isHistoricalShadow ? null : getCoreAggregatePostCutoverEntrySec(coin.id);
         const v2From = Math.max(launchFrom, cutoverSec, postCutoverEntrySec ?? -Infinity);
         if (Number.isFinite(v2From) && v2From < parsedUntil) {
           const prev = windows[windows.length - 1];

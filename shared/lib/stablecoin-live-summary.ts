@@ -161,6 +161,7 @@ export function projectStablecoinLiveSummary(
 
   return normalizeStablecoinLiveSummary(StablecoinLiveSummarySchema.parse({
     price: detail.price ?? null,
+    ...(detail.priceChecks ? { priceChecks: detail.priceChecks } : {}),
     priceSource: detail.priceSource ?? null,
     priceConfidence: detail.priceConfidence ?? null,
     ...(detail.pricePublicationReason ? { pricePublicationReason: detail.pricePublicationReason } : {}),

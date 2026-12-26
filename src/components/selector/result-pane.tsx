@@ -11,6 +11,7 @@ import {
 import { selectorComponentReadingLabel } from "@shared/lib/selector/selector-labels";
 import { formatScoreTrimmed as formatScore } from "@shared/lib/format";
 import { Wallet } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getLogoSrc, logosById } from "@/lib/logos";
 import { useYieldRankings } from "@/hooks/api-hooks";
@@ -393,8 +394,13 @@ function CompareWatchoutsAction({ href }: { href: string }) {
 function NearMissesDisclosure({ survivors }: { survivors: readonly SelectorClosestSurvivor[] }) {
   if (survivors.length === 0) return null;
   return (
-    <details className="rounded-lg border border-border/55 bg-card/35 px-3 py-2 text-sm">
-      <summary className="cursor-pointer font-medium text-foreground">Near misses / why not shown</summary>
+    <DisclosurePanel
+      variant="inset"
+      className="border-border/55 bg-card/35 text-sm"
+      summary="Near misses / why not shown"
+      summaryClassName="px-3 py-2 sm:min-h-9"
+      contentClassName="border-t-0 px-3 pb-2 pt-0"
+    >
       <ul className="mt-2 space-y-1.5 leading-relaxed">
         {survivors.map((survivor) => (
           <li key={survivor.id} className="text-muted-foreground">
@@ -409,7 +415,7 @@ function NearMissesDisclosure({ survivors }: { survivors: readonly SelectorClose
           </li>
         ))}
       </ul>
-    </details>
+    </DisclosurePanel>
   );
 }
 

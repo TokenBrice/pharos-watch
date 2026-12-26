@@ -1,3 +1,4 @@
+import { sleepWithSignal } from "../../lib/abort";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
@@ -16,6 +17,8 @@ import {
 } from "./helpers";
 import type { AdapterFn, AdapterContext } from "./types";
 import { decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
+import { isRpcExecutionRevertError, type JsonRpcTransportOutcome } from "../../lib/evm-rpc";
+import { getRpcRequestObserver, withRpcRequestObserver } from "../../lib/rpc-request-observer";
 import { addressObservation, customObservation, executeEvmObservationPlan, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 const ADAPTER_KEY = "parallelizer-balances";
@@ -100,6 +103,57 @@ function parseRedemptionQuote(raw: string | null, label: string): { tokens: stri
   }
 }
 
+// Keep provider URLs, exception text and RPC bodies out of persisted errors.
+function identityFailure(outcome: JsonRpcTransportOutcome) {
+  if (outcome.status === "http-error") {
+    const status = outcome.response.status;
+    return { reason: `HTTP ${status}`, transient: status === 408 || status === 429 || status >= 500 };
+  }
+  if (outcome.status === "rpc-error") {
+    const error = outcome.rows.get(1)?.error;
+    const code = error?.code;
+    return {
+      reason: Number.isSafeInteger(code) ? `RPC error ${code}` : "RPC error",
+      transient: error != null && !isRpcExecutionRevertError(error)
+        && (code === -32603 || code === -32000 || code === -32005 || code === 429),
+    };
+  }
+  if (outcome.status === "transport-error") {
+    return { reason: outcome.responseReceived ? "unreadable response body" : "no-response", transient: true };
+  }
+  if (outcome.status === "response" && outcome.rows.get(1)?.result == null) {
+    return { reason: "null RPC result", transient: true };
+  }
+  return { reason: outcome.status === "response" ? "invalid multicall result" : outcome.status, transient: false };
+}
+
+async function readHyperEvmIdentity(options: Parameters<typeof fetchOnchainMulticall3>[0]) {
+  const parent = getRpcRequestObserver();
+  const reasons = new Set<string>();
+  let transient = false;
+  // The shared RPC reader exhausts eligible endpoints before returning null.
+  // Retry that pinned read once, without multiplying per-endpoint retries.
+  const read = () => withRpcRequestObserver({
+    ...parent,
+    beforeRequest: (url) => parent?.beforeRequest(url) ?? true,
+    onOutcome: (url, outcome, scope) => {
+      parent?.onOutcome(url, outcome, scope);
+      const failure = identityFailure(outcome);
+      reasons.add(failure.reason);
+      transient ||= failure.transient;
+    },
+  }, () => fetchOnchainMulticall3({ ...options, maxRetries: 0 }));
+  let results = await read();
+  if (!results && transient) {
+    await sleepWithSignal(1_000, options.signal);
+    results = await read();
+  }
+  if (!results) {
+    throw new Error(`${ADAPTER_KEY}: hyperevm identity multicall failed (${[...reasons].join(", ") || "no eligible RPC"})`);
+  }
+  return results;
+}
+
 async function readDeployment(
   primaryInput: ReturnType<typeof requireOnchainInput>,
   deployment: ParallelizerDeployment,
@@ -154,6 +208,7 @@ async function readDeployment(
       throw error;
     },
     read: async (calls) => {
+      if (deployment.chain === "hyperevm") return readHyperEvmIdentity({ ...callOptions, calls });
       const results = await fetchOnchainMulticall3({ ...callOptions, calls });
       if (!results) throw new Error(`${ADAPTER_KEY}: ${deployment.chain} identity multicall failed`);
       return results;

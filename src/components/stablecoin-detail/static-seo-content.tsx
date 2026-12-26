@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { IntentLink } from "@/components/intent-link";
 import { Fragment, type ReactNode } from "react";
-import { ArrowRight, Bell, ChevronDown, Code2, Rss } from "lucide-react";
+import { ArrowRight, Bell, Code2, Rss } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import {
   BACKING_LABELS,
   GOVERNANCE_LABELS,
@@ -42,6 +43,7 @@ import type {
 } from "@shared/types/stablecoin-meta-schemas";
 import {
   AI_SUMMARY_UNAVAILABLE_NOTICE,
+  buildStaticAiSummaryClaimValues,
   hasAvailableAiSummaryClaims,
   resolveAiSummaryClaims,
 } from "@shared/lib/ai-summary-claims";
@@ -941,9 +943,10 @@ export function StablecoinDetailSeoContent({
   // Live claims are withheld until the interactive dossier has their inputs.
   // Active tokenized funds and inactive records have no interactive Safety Score,
   // so omit a grade-claiming summary instead of promising one.
+  const staticClaimValues = buildStaticAiSummaryClaimValues(coin);
   const summaryText = summary
-    ? hasAvailableAiSummaryClaims(summary.text, summary.claimTokens)
-      ? resolveAiSummaryClaims(summary.text, summary.claimTokens).text
+    ? hasAvailableAiSummaryClaims(summary.text, summary.claimTokens, staticClaimValues)
+      ? resolveAiSummaryClaims(summary.text, summary.claimTokens, staticClaimValues).text
       : active && !activeTokenizedFund
         ? AI_SUMMARY_UNAVAILABLE_NOTICE
         : null
@@ -1181,17 +1184,22 @@ export function StablecoinDetailSeoContent({
         // Below the dossier the profile repeats what the modules show live, so
         // it folds closed; the facts stay in the server HTML for crawlers.
         <section aria-labelledby="stablecoin-static-profile-title" className="border-t border-border/50 pt-4">
-          <details className="group/about">
-            <summary className="pharos-focus-ring flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg py-1 sm:min-h-9 [&::-webkit-details-marker]:hidden">
-              {profileHeading}
-              <span className="hidden text-sm text-muted-foreground sm:inline">Classification, backing and deployments</span>
-              <ChevronDown
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open/about:rotate-180 motion-reduce:transition-none"
-              />
-            </summary>
-            <div className="mt-3">{profileBody}</div>
-          </details>
+          <DisclosurePanel
+            variant="plain"
+            summaryClassName="flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg py-1 text-foreground sm:min-h-9"
+            chevronClassName="h-4 w-4"
+            contentClassName="mt-3"
+            summary={
+              <>
+                {profileHeading}
+                <span className="hidden text-sm font-normal text-muted-foreground sm:inline">
+                  Classification, backing and deployments
+                </span>
+              </>
+            }
+          >
+            {profileBody}
+          </DisclosurePanel>
         </section>
       ) : (
         <section aria-labelledby="stablecoin-static-profile-title" className="pharos-card-shell overflow-hidden px-4 py-4 sm:px-5">

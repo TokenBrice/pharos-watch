@@ -1,6 +1,7 @@
 "use client";
 
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart as RechartsRadarChart } from "recharts";
+import { ScreenReaderDataTable } from "@/components/chart-primitives/data-table";
 import { ChartSkeleton } from "@/components/chart-skeleton";
 import { useChartContainerReady } from "@/hooks/use-chart-container-ready";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
@@ -240,6 +241,31 @@ export function CompareRadarV9({
       aria-label={`V10 safety score pillar comparison${Object.entries(unknownAxes).map(([pillar, axis]) =>
         `. ${pillar} ${axis!.missingNames.length === 0 ? "unknown" : `unknown for ${axis!.missingNames.join(", ")}`}, not plotted`).join("")}`}
     >
+      <ScreenReaderDataTable
+        data={dataset.value.rows}
+        columns={[
+          { id: "pillar", label: "Pillar", format: (row) => String(row.pillar ?? "") },
+          ...series.map((entry) => ({
+            id: entry.card.id,
+            label: entry.symbol ?? entry.card.id,
+            format: (row: Record<string, string | number | null>) => {
+              const value = row[entry.card.id];
+              return typeof value === "number" && Number.isFinite(value) ? `${Math.round(value)}/100` : "Unknown";
+            },
+          })),
+          ...(dataset.value.cohortMedians
+            ? [{
+                id: "__cohortMedian",
+                label: "Cohort median",
+                format: (row: Record<string, string | number | null>) => {
+                  const value = row.__cohortMedian;
+                  return typeof value === "number" && Number.isFinite(value) ? `${Math.round(value)}/100` : "Unknown";
+                },
+              }]
+            : []),
+        ]}
+        caption={() => "V10 safety score pillar comparison"}
+      />
       {ready ? (
         <RechartsRadarChart
           style={{ overflow: "visible" }}

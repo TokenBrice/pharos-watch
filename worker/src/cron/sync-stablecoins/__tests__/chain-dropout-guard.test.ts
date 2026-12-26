@@ -80,32 +80,20 @@ const sofid = (Ethereum: { current: number } | null, total = 3e6 + (Ethereum?.cu
   usdAsset(total, { Base: leg(3e6), ...(Ethereum ? { Ethereum } : {}) }, SOFID);
 const xusd = { id: "xusd-straitsx", name: "StraitsX XUSD", symbol: "XUSD", pegType: "peggedUSD", pegMechanism: "fiat-backed", supplySource: "defillama" } as const;
 
-function mockXusdRead(mode: "fresh" | "confirmed" | "null" | "error" | "deadline" | "above-collapse") {
+const mockXusdRead = (mode: "fresh" | "confirmed" | "null" | "error" | "deadline" | "above-collapse") => {
   mocks.solana.mockResolvedValue(mode === "null" ? null : BigInt(mode === "above-collapse" ? 8e6 : 50_505) * 10n ** 6n);
   if (mode === "error") mocks.solana.mockRejectedValue(new Error("rpc down"));
-}
-
+};
 const mockXlayer = (amount: bigint) => mocks.onchain.mockResolvedValue(amount * XLAYER_SCALE);
 const mockChart = (amount: number, at = NOW) => mocks.chart.mockResolvedValue(chartPoint(amount, at));
-
 const xlayerRow = (asset: Asset) => asset.chainCirculating!["X Layer"];
-
-function usdgXlayer(): Asset {
-  const asset = usdg();
-  asset.chainCirculating = { "X Layer": xlayerRow(asset) };
-  return asset;
-}
-
+const usdgXlayer = (): Asset => { const asset = usdg(); asset.chainCirculating = { "X Layer": xlayerRow(asset) }; return asset; };
 const serialized = (result: GuardResult) => (serializeChainDropoutState(result) as { value: string }).value;
 const loadState = () => loadChainDropoutState(NO_DB);
-
-function runGuard(asset: Asset, options: Partial<Omit<Parameters<typeof guardChainDropouts>[0], "assets">> = {}) {
-  return guardChainDropouts({ assets: [asset], now: NOW, state: emptyState(), ...options });
-}
-
+const runGuard = (asset: Asset, options: Partial<Omit<Parameters<typeof guardChainDropouts>[0], "assets">> = {}) =>
+  guardChainDropouts({ assets: [asset], now: NOW, state: emptyState(), ...options });
 const guardAt = (asset: Asset, now: number, state: GuardState) => runGuard(asset, { now, state });
-const recoverFrom = (asset: Asset, now: number, previous: Asset) =>
-  runGuard(asset, { now, stateReadFailed: true, ...fromPublication(previous) });
+const recoverFrom = (asset: Asset, now: number, previous: Asset) => runGuard(asset, { now, stateReadFailed: true, ...fromPublication(previous) });
 const normalize = (asset: Asset, now?: number) => normalizeStablecoinsPayload({ peggedAssets: [asset] }, now);
 const publish = (asset: Asset) => StablecoinListResponseSchema.parse(normalize(asset)).peggedAssets[0];
 const fromPublication = (asset?: Asset) => ({ previousAssetsById: new Map(asset ? [[asset.id, asset]] : []) });
@@ -122,18 +110,14 @@ const filled = (asset: Asset, value = 0.000055) => Object.assign(asset, { priceL
 const emptyState = (): GuardState => ({ version: 1, pairs: {} });
 const released = (baselineUsd: number, releasedAt: number) => ({ baselineUsd, quarantinedSince: null, releasedAt });
 const nativeRead = (observedAt: number) => ({ resolution: NATIVE, observedAt, observedAtKind: "local-read" });
+const heldBaseline = (chain: string, usd: number, observedAt: number, since: number, heldTotalUsd: number | null) =>
+  ({ ...baseline(chain, usd, observedAt, since), ambiguousSince: since, heldTotalUsd });
 
-function heldBaseline(chain: string, usd: number, observedAt: number, since: number, heldTotalUsd: number | null) {
-  return { ...baseline(chain, usd, observedAt, since), ambiguousSince: since, heldTotalUsd };
-}
-
-const expectNoRepair = (repair: ReturnType<typeof firstChain>) =>
-  expect([repair?.repairedCurrentUsd, repair?.observedAtKind]).toEqual([undefined, undefined]);
+const expectNoRepair = (repair: ReturnType<typeof firstChain>) => expect([repair?.repairedCurrentUsd, repair?.observedAtKind]).toEqual([undefined, undefined]);
 const expectPair = (r: GuardResult, key: string, fields: object) => expect(r.state.pairs[key]).toMatchObject(fields);
 const expectStatus = (asset: Asset, status: ReturnType<typeof guardStatus>) => expect(guardStatus(asset)).toBe(status);
 const expectHeld = (r: GuardResult, id: string) => expect(r).toMatchObject({ repaired: 0, quarantinedAssetIds: [id] });
-const expectNoHistory = (asset: Asset) =>
-  expect([prevDaySupply(asset), prevWeekSupply(asset), prevMonthSupply(asset)]).toEqual([null, null, null]);
+const expectNoHistory = (asset: Asset) => expect([prevDaySupply(asset), prevWeekSupply(asset), prevMonthSupply(asset)]).toEqual([null, null, null]);
 const expectNoRestore = (asset: Pick<Asset, "supplyRestored">) => expect(asset.supplyRestored).toBeUndefined();
 const expectNoSupply = (asset: Asset) => expect(currentSupply(asset)).toBeNull();
 const expectSupply = (asset: Asset, usd: number | null) => expect(currentSupply(asset)).toBe(usd);
@@ -143,41 +127,28 @@ const expectUnavailable = (result: GuardResult, ids: string[]) => expect(result.
 const expectGuard = (asset: Pick<Asset, "supplyChainGuard">, fields: object) => expect(asset.supplyChainGuard).toMatchObject(fields);
 const expectNoGuard = (asset: Asset) => expect(asset.supplyChainGuard).toBeUndefined();
 const expectMissingLeg = (asset: Asset, label: string) => expect(asset.chainCirculating![label].current).toBeNull();
-
-function expectNativeRepair(result: GuardResult, counts: { flagged?: number } = {}) {
+const expectNativeRepair = (result: GuardResult, counts: { flagged?: number } = {}) =>
   expect(result).toMatchObject({ ...counts, repaired: 1, historyFetches: 0, quarantinedAssetIds: [], unavailableAssetIds: [] });
-}
-
-function expectXusdRepair(asset: Asset, pair: GuardState["pairs"][string], now: number, listCurrentUsd: number | null) {
+const expectXusdRepair = (asset: Asset, pair: GuardState["pairs"][string], now: number, listCurrentUsd: number | null) => {
   expect(asset).toMatchObject({ chainCirculating: { Solana: { current: 50_505 } }, supplyObservedAt: now - 900,
-    supplyChainGuard: { status: "repaired", chains: [{ chainId: "solana", listCurrentUsd, repairedCurrentUsd: 50_505,
-      ...nativeRead(now) }] } });
+    supplyChainGuard: { status: "repaired", chains: [{ chainId: "solana", listCurrentUsd, repairedCurrentUsd: 50_505, ...nativeRead(now) }] } });
   expectNoRestore(asset);
   expect(pair).toMatchObject({ ...released(50_505, now), baselineObservedAt: now });
-}
-
-function expectFillWithheld(asset: Asset, result: GuardResult, hasEthereum = true) {
-  expectUnavailable(result, [asset.id]);
-  expectNoSupply(asset);
-  expect(asset).toMatchObject({ supplyUnavailableReason: DROPOUT,
-    chainCirculating: { Base: { current: null }, ...(hasEthereum ? { Ethereum: { current: null } } : {}) } });
-  expectNoRestore(asset);
+};
+const expectFillWithheld = (asset: Asset, result: GuardResult, hasEthereum = true) => {
+  expectUnavailable(result, [asset.id]); expectNoSupply(asset); expectNoRestore(asset);
+  expect(asset).toMatchObject({ supplyUnavailableReason: DROPOUT, chainCirculating: { Base: { current: null }, ...(hasEthereum ? { Ethereum: { current: null } } : {}) } });
   expect(asset.supplyObservedAt).toBeUndefined();
-}
-
-function savedState(assetId: string, ...pairs: Omit<GuardState["pairs"][string], "assetId" | "baselineSource">[]): GuardState {
-  return { version: 1, pairs: Object.fromEntries(pairs.map((pair) => [pairKey(assetId, pair.chainId), {
-    ...pair, assetId, baselineSource: "state" as const,
-  }])) };
-}
-
+};
+const savedState = (assetId: string, ...pairs: Omit<GuardState["pairs"][string], "assetId" | "baselineSource">[]): GuardState => ({
+  version: 1, pairs: Object.fromEntries(pairs.map((pair) => [pairKey(assetId, pair.chainId), { ...pair, assetId, baselineSource: "state" as const }])),
+});
 const bridgeState = () => savedState(USDG, baseline("xlayer", 100e6, LATE_NOW - 900), baseline("ethereum", 20e6, LATE_NOW - 900));
-
-function persistForReload(result: GuardResult) {
+const persistForReload = (result: GuardResult) => {
   const value = serialized(result);
   mocks.getCache.mockResolvedValue({ value, updatedAt: NOW });
   return ChainDropoutStateSchema.parse(JSON.parse(value));
-}
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -228,8 +199,6 @@ describe("chain dropout guard", () => {
     ["moveusd-cfx", ["Solana"], 114e6, true, true],
     ["moveusd-cfx", ["Solana", "Ethereum"], 114e6, true],
     ["doc-money-on-chain", ["Rootstock"], 2_300_000, false, false, true],
-    ["nusd-nexus", ["Ethereum"], 1_360_000, false, false, true],
-    ["usdnr-nerona", ["Fluent"], 1_280_000, false, false, true],
   ] as const)("rejects fill-rescaled %s (%s) while preserving bounded guard carry", async (id, labels, baselineUsd, native = false, admitted = false, carried?) => {
     const current = native ? 6345.816067559877 : 50;
     const nativeUsd = 114853902.359254;
@@ -359,31 +328,20 @@ describe("chain dropout guard", () => {
     expect(publish(asset).supplyChainGuard).toEqual(asset.supplyChainGuard);
   });
 
-  it("parses legacy guard provenance without observedAtKind and pre-lapse seed baselines", () => {
-    const legacy = {
+  it("parses additive guard, seed-baseline, and gap-fill provenance schemas", () => {
+    const legacyGuard = {
       reason: DROPOUT, status: "repaired",
-      chains: [{
-        chainId: "xlayer", chainLabel: "X Layer", listCurrentUsd: 0,
-        baselineUsd: 1_427_900_000, baselineObservedAt: NOW - DAY, baselineSource: "state",
-        resolution: NATIVE, repairedCurrentUsd: 1_409_030_000, observedAt: NOW,
-      }],
+      chains: [{ chainId: "xlayer", chainLabel: "X Layer", listCurrentUsd: 0, baselineUsd: 1_427_900_000, baselineObservedAt: NOW - DAY, baselineSource: "state", resolution: NATIVE, repairedCurrentUsd: 1_409_030_000, observedAt: NOW }],
     };
-    expect(GuardSchema.parse(legacy)).toEqual(legacy);
-    expect(ChainDropoutStateSchema.safeParse({ version: 1, pairs: {
-      [xlayerKey]: { assetId: USDG, ...baseline("xlayer", 1_427_900_000, NOW - DAY), baselineSource: "seed" },
-    } }).success).toBe(true);
-    expect(GuardSchema.safeParse({
-      ...legacy, chains: [{ ...legacy.chains[0], observedAtKind: "fetch-time" }],
-    }).success).toBe(false);
-  });
-
-  it("keeps gap-fill provenance additive and validates nonempty withheld historical buckets", () => {
-    const legacy = gapFill("xlayer", 100e6, 110e6, NOW, 1.2);
-    expect(GapSchema.parse(legacy)).toEqual(legacy);
-    const withheld = { ...legacy, withheldHistoricalBuckets: ["day", "week", "month"] };
+    expect(GuardSchema.parse(legacyGuard)).toEqual(legacyGuard);
+    expect(ChainDropoutStateSchema.safeParse({ version: 1, pairs: { [xlayerKey]: { assetId: USDG, ...baseline("xlayer", 1_427_900_000, NOW - DAY), baselineSource: "seed" } } }).success).toBe(true);
+    expect(GuardSchema.safeParse({ ...legacyGuard, chains: [{ ...legacyGuard.chains[0], observedAtKind: "fetch-time" }] }).success).toBe(false);
+    const legacyGap = gapFill("xlayer", 100e6, 110e6, NOW, 1.2);
+    expect(GapSchema.parse(legacyGap)).toEqual(legacyGap);
+    const withheld = { ...legacyGap, withheldHistoricalBuckets: ["day", "week", "month"] };
     expect(GapSchema.parse(withheld)).toEqual(withheld);
-    expect(GapSchema.safeParse({ ...legacy, withheldHistoricalBuckets: [] }).success).toBe(false);
-    expect(GapSchema.safeParse({ ...legacy, withheldHistoricalBuckets: ["year"] }).success).toBe(false);
+    expect(GapSchema.safeParse({ ...legacyGap, withheldHistoricalBuckets: [] }).success).toBe(false);
+    expect(GapSchema.safeParse({ ...legacyGap, withheldHistoricalBuckets: ["year"] }).success).toBe(false);
   });
 
   it("freezes vetted baseline across multi-day zeros, expires carry without releasing, then releases only on recovery", async () => {

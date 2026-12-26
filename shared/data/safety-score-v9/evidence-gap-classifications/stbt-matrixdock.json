@@ -115,6 +115,61 @@
         "surface:d976d15826d2ae568c188efd"
       ],
       "rationale": "STBT holder terms establish restricted redemption, and Matrixdock publishes \"T+0 days redemption available for daily global limit of $1M\" alongside ordinary T+2 processing. This global service ceiling is not an available funded buffer, guaranteed remaining daily allowance or issuer-wide executable lower bound."
+    },
+    {
+      "_order": 2392,
+      "id": "sw3-3a1-20261225-stbt-matrixdock-exit-settlement",
+      "assetId": "stbt-matrixdock",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:stbt-matrixdock:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "No legally binding end-to-end redemption settlement SLA is published. Operational announcements (Apr 28, 2026) and docs state 'T+0 (<= USD 1M), T+2 (> USD 1M)' / 'within T+2 days (T+0 for limited quota)', but the governing STBT Token Terms and Conditions (Jan 2025) §5.2 commits only to redeem 'in a timely manner', §5.4 reserves unilateral rights to cancel/reverse/change redemption requests, and §9.8 disclaims blockchain delays.",
+      "sourcesRefs": [
+        "source:111bfad8d20d6090269c6aab",
+        "source:3fdb424149867495ca3cd8cc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6da0105e7927fc7c41dd35d",
+        "surface:10f77f6e35c66640f292c4e7",
+        "surface:253362bf88aad34eedc91055",
+        "surface:8fce02d781559a1cd8da4a86"
+      ]
+    },
+    {
+      "_order": 2393,
+      "id": "sw3-3a1-20261225-stbt-matrixdock-exit-cost",
+      "assetId": "stbt-matrixdock",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:stbt-matrixdock:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "No all-in redemption cost ceiling is established. While the April 28, 2026 operational update sets the nominal issuer redemption fee to 0%, the governing January 2025 Terms (§3.3, §5.2, §5.3, §6, and §9.5) explicitly require Prometheus to deduct 'trading losses and/or transactional costs incurred in connection with sales of Underlying Assets' down to a $0.10/STBT floor (up to 90% haircut), plus holder gas/fees.",
+      "sourcesRefs": [
+        "source:447c96da9bb2ed44f0b03105"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6da0105e7927fc7c41dd35d",
+        "surface:10f77f6e35c66640f292c4e7",
+        "surface:253362bf88aad34eedc91055",
+        "surface:8fce02d781559a1cd8da4a86"
+      ]
     }
   ],
   "sourceObservations": [
@@ -237,6 +292,42 @@
         "excerpt": "Prometheus will, at the option of the holder of any STBT Token, redeem such STBT Tokens at any time, subject to the restrictions set forth herein.",
         "assertion": "The terms revised 20 January 2025 establish restricted holder redemption for tokens in the issuer account; the right does not quantify funded available capacity."
       }
+    },
+    {
+      "_order": 3368,
+      "id": "source:111bfad8d20d6090269c6aab",
+      "value": {
+        "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FzHip8cJaP5aud3KfdVud%2FSTBT%20Token%C2%A0Terms%20and%20Conditions.pdf?alt=media&token=79d5fd49-deae-41b4-a809-9e1afaa02f32",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Sections 5.2 and 5.4 (January 2025)",
+        "excerpt": "Upon submission of a redemption request, Prometheus will, in a timely manner, redeem the STBT Tokens... Prometheus reserves the right to cancel, reverse or change requests for redeeming STBT Tokens...",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for stbt-matrixdock."
+      }
+    },
+    {
+      "_order": 3369,
+      "id": "source:3fdb424149867495ca3cd8cc",
+      "value": {
+        "url": "https://docs.matrixdock.com/english/announcements/stbt-custodian-and-conversion-fee-reduction-and-settlement-optimization.md",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Effective April 28, 2026",
+        "excerpt": "Redeem: 0% | T+0 (<= USD 1M), T+2 (> USD 1M)",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for stbt-matrixdock."
+      }
+    },
+    {
+      "_order": 3370,
+      "id": "source:447c96da9bb2ed44f0b03105",
+      "value": {
+        "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FzHip8cJaP5aud3KfdVud%2FSTBT%20Token%C2%A0Terms%20and%20Conditions.pdf?alt=media&token=79d5fd49-deae-41b4-a809-9e1afaa02f32",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Sections 3.3, 5.2, 5.3, 6, and 9.5 (January 2025)",
+        "excerpt": "PROMETHEUS WILL DEDUCT FROM THE REDEMPTION AMOUNT PER STBT TOKEN OF ONE U.S. DOLLAR ($1.00) TRADING LOSSES AND/OR TRANSACTIONAL COSTS INCURRED IN CONNECTION WITH SALES OF UNDERLYING ASSETS... (but will at no times be less than one tenth of a U.S. dollar ($0.10) per STBT Token to be guaranteed by Prometheus).",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for stbt-matrixdock."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -299,6 +390,11 @@
       "_order": 3603,
       "id": "surface:d976d15826d2ae568c188efd",
       "value": "https://docs.matrixdock.com/english/legal/token-terms-and-conditions/stbt-terms-and-conditions.md"
+    },
+    {
+      "_order": 3958,
+      "id": "surface:10f77f6e35c66640f292c4e7",
+      "value": "https://docs.matrixdock.com/english/announcements/stbt-custodian-and-conversion-fee-reduction-and-settlement-optimization.md"
     }
   ]
 }

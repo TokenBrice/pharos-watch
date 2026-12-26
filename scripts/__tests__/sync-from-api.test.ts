@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockFetchStrict } from "@shared/test-utils/mock-fetch";
@@ -25,7 +25,10 @@ import type {
 import {
   buildCurrentMap,
   extractFindings,
+  extractSidecarFindings,
+  extractSummaryFindings,
   fetchJson,
+  runAiSummaryStalenessCandidates,
   type Current,
 } from "../maintenance/build-ai-summary-staleness-candidates";
 import { buildMaintenanceApiRequest } from "../lib/maintenance-api";
@@ -40,47 +43,30 @@ describe("fetchWithRetry", () => {
     cleanup();
   });
 
-  it("keeps the site API credential off untrusted or unresolved API reads", async () => {
+  it("keeps site API credentials on trusted direct origins only", async () => {
     vi.stubEnv("DIGEST_API_KEY", "public-key");
     vi.stubEnv("SITE_API_SHARED_SECRET", "site-secret");
     vi.stubEnv("SITE_SESSION_SIGNING_KEY", "egress-test-key");
-
-    expect(await apiFetchHeaders(["DIGEST_API_KEY"])).toEqual({
-      Accept: "application/json",
-      "X-API-Key": "public-key",
-    });
-    expect(await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://attacker.example/api/digest-archive" })).toEqual({
-      Accept: "application/json",
-      "X-API-Key": "public-key",
-    });
-    expect(await apiFetchHeaders([], { url: "https://attacker.example/_site-data/digest-archive" })).toEqual({
-      Accept: "application/json", Origin: "https://pharos.watch",
-    });
-  });
-
-  it("adds the site API credential only for trusted direct site API reads", async () => {
+    expect([
+      await apiFetchHeaders(["DIGEST_API_KEY"]),
+      await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://attacker.example/api/digest-archive" }),
+      await apiFetchHeaders([], { url: "https://attacker.example/_site-data/digest-archive" }),
+    ]).toEqual([
+      { Accept: "application/json", "X-API-Key": "public-key" },
+      { Accept: "application/json", "X-API-Key": "public-key" },
+      { Accept: "application/json", Origin: "https://pharos.watch" },
+    ]);
     vi.stubEnv("SITE_SESSION_SIGNING_KEY", "");
-    vi.stubEnv("DIGEST_API_KEY", "public-key");
-    vi.stubEnv("SITE_API_SHARED_SECRET", "site-secret");
-
-    expect(await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://site-api.pharos.watch/api/digest-archive" })).toEqual({
-      Accept: "application/json",
-      "X-Pharos-Site-Proxy-Secret": "site-secret",
-    });
-    expect(
+    expect([
+      await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://site-api.pharos.watch/api/digest-archive" }),
       await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://pharos-watch-preview.workers.dev/api/digest-archive" }),
-    ).toEqual({
-      Accept: "application/json",
-      "X-API-Key": "public-key",
-    });
-
+    ]).toEqual([
+      { Accept: "application/json", "X-Pharos-Site-Proxy-Secret": "site-secret" },
+      { Accept: "application/json", "X-API-Key": "public-key" },
+    ]);
     vi.stubEnv("SITE_API_SHARED_SECRET_TRUSTED_ORIGINS", "https://pharos-watch-preview.workers.dev");
-    expect(
-      await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://pharos-watch-preview.workers.dev/api/digest-archive" }),
-    ).toEqual({
-      Accept: "application/json",
-      "X-Pharos-Site-Proxy-Secret": "site-secret",
-    });
+    expect(await apiFetchHeaders(["DIGEST_API_KEY"], { url: "https://pharos-watch-preview.workers.dev/api/digest-archive" }))
+      .toEqual({ Accept: "application/json", "X-Pharos-Site-Proxy-Secret": "site-secret" });
   });
 
 
@@ -133,166 +119,73 @@ describe("fetchWithRetry", () => {
   const fetchHealth = (retry: Partial<Parameters<typeof fetchWithRetry>[2]> = {}, init: RequestInit = {}) =>
     fetchWithRetry(healthUrl, init, { logLabel: "test", backoffMs: [0], ...retry });
 
-  it("cancels a failed streaming body before retrying", async () => {
-    let cancelled = false;
-    let calls = 0;
-    vi.stubGlobal("fetch", async () => {
-      if (calls++ === 0) {
-        return new Response(new ReadableStream({ cancel() { cancelled = true; } }), { status: 503 });
-      }
-      expect(cancelled).toBe(true);
-      return new Response("ok");
-    });
-    const response = await fetchHealth();
-    expect(await response.text()).toBe("ok");
-  });
+  it("cancels failed streams, aborts hung requests, and honors pre-aborted signals", async () => {
+    let cancelled = false, calls = 0;
+    vi.stubGlobal("fetch", async () => calls++ === 0 ? new Response(new ReadableStream({ cancel() { cancelled = true; } }), { status: 503 }) : (expect(cancelled).toBe(true), new Response("ok")));
+    expect(await (await fetchHealth()).text()).toBe("ok");
 
-  it("aborts a hung fetch at the overall deadline without retrying", async () => {
-    const fetchMock = vi.fn((_url: string, options: RequestInit) => new Promise<Response>((_resolve, reject) => {
-      options.signal?.addEventListener("abort", () => reject(options.signal?.reason), { once: true });
-    }));
-    vi.stubGlobal("fetch", fetchMock);
+    const hung = vi.fn((_u: string, o: RequestInit) => new Promise<Response>((_r, rej) => o.signal?.addEventListener("abort", () => rej(o.signal?.reason), { once: true })));
+    vi.stubGlobal("fetch", hung);
     await expect(fetchHealth({ timeoutMs: 10 })).rejects.toMatchObject({ name: "TimeoutError" });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
+    expect(hung).toHaveBeenCalledTimes(1);
 
-  it("rejects an already-aborted caller with its reason before fetching", async () => {
-    const controller = new AbortController();
-    const reason = new Error("caller stopped");
-    controller.abort(reason);
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    await expect(fetchWithRetry(healthUrl, { signal: controller.signal }, {
-      logLabel: "test",
-    })).rejects.toBe(reason);
-    expect(fetchMock).not.toHaveBeenCalled();
+    const c = new AbortController(), reason = new Error("caller stopped");
+    c.abort(reason);
+    const skipped = vi.fn();
+    vi.stubGlobal("fetch", skipped);
+    await expect(fetchWithRetry(healthUrl, { signal: c.signal }, { logLabel: "test" })).rejects.toBe(reason);
+    expect(skipped).not.toHaveBeenCalled();
   });
 
   it("stops during backoff without issuing another attempt", async () => {
-    const controller = new AbortController();
-    const reason = new Error("caller stopped");
-    let enteredBackoff!: () => void;
-    const backoffStarted = new Promise<void>((resolve) => { enteredBackoff = resolve; });
-    vi.spyOn(console, "log").mockImplementation(() => { enteredBackoff(); });
-    const fetchMock = vi.fn().mockResolvedValue(new Response("", { status: 503 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const pending = fetchHealth({ backoffMs: [60_000] }, { signal: controller.signal });
-    const rejected = expect(pending).rejects.toMatchObject({ name: "AbortError", cause: reason });
-    try {
-      await backoffStarted;
-      controller.abort(reason);
-      await rejected;
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-    } finally {
-      controller.abort(reason);
-    }
+    const c = new AbortController(), reason = new Error("caller stopped");
+    let entered!: () => void;
+    const started = new Promise<void>((r) => { entered = r; });
+    vi.spyOn(console, "log").mockImplementation(() => entered());
+    const f = vi.fn().mockResolvedValue(new Response("", { status: 503 }));
+    vi.stubGlobal("fetch", f);
+    const rejected = expect(fetchHealth({ backoffMs: [60_000] }, { signal: c.signal })).rejects.toMatchObject({ name: "AbortError", cause: reason });
+    try { await started; c.abort(reason); await rejected; expect(f).toHaveBeenCalledTimes(1); } finally { c.abort(reason); }
   });
 
-  it("recovers from a transport exception", async () => {
-    const fetchMock = vi.fn()
-      .mockRejectedValueOnce(new TypeError("connection reset"))
-      .mockResolvedValueOnce(new Response("recovered"));
+  it("handles transport retries, abort, and caller-declared status codes", async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError("connection reset")).mockResolvedValueOnce(new Response("recovered"));
     vi.stubGlobal("fetch", fetchMock);
-    const response = await fetchHealth();
-    expect(await response.text()).toBe("recovered");
+    expect(await (await fetchHealth()).text()).toBe("recovered");
     expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
 
-  it("preserves the final transport error at the configured attempt bound", async () => {
     const finalError = new TypeError("last connection reset");
-    const fetchMock = vi.fn()
-      .mockRejectedValueOnce(new TypeError("first connection reset"))
-      .mockRejectedValueOnce(finalError);
-    vi.stubGlobal("fetch", fetchMock);
+    const errMock = vi.fn().mockRejectedValueOnce(new TypeError("first")).mockRejectedValueOnce(finalError);
+    vi.stubGlobal("fetch", errMock);
     await expect(fetchHealth({ attempts: 2 })).rejects.toBe(finalError);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(errMock).toHaveBeenCalledTimes(2);
+
+    const retryMock = mockFetchStrict([{ match: healthUrl, outcomes: [{ body: "", status: 403 }, { body: "ok", status: 200 }] }]);
+    expect((await fetchHealth({ retryStatuses: [403] })).status).toBe(200);
+    expect(retryMock).toHaveBeenCalledTimes(2);
+
+    const noRetryMock = mockFetchStrict([{ match: healthUrl, body: "", status: 401 }]);
+    expect((await fetchHealth({ retryStatuses: [403] })).status).toBe(401);
+    expect(noRetryMock).toHaveBeenCalledTimes(1);
   });
 
-  it("retries caller-declared transient statuses", async () => {
-    const fetchMock = mockFetchStrict([{
-      match: healthUrl,
-      outcomes: [
-        { body: "", status: 403 },
-        { body: "ok", status: 200 },
-      ],
-    }]);
-
-    const response = await fetchHealth({ retryStatuses: [403] });
-
-    expect(response.status).toBe(200);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not retry undeclared client errors", async () => {
-    const fetchMock = mockFetchStrict([{
-      match: healthUrl,
-      body: "",
-      status: 401,
-    }]);
-
-    const response = await fetchHealth({ retryStatuses: [403] });
-
-    expect(response.status).toBe(401);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-
-  it.each([
-    ["preserves a valid existing JSON array after a release-time fetch failure", [{ id: "existing" }], true],
-    ["rejects the existing-data fallback when the checked-in JSON is empty", [], false],
-  ] as const)("%s", (_name, entries, preserved) => {
+  it.each([[[{ id: "existing" }], true], [[], false]] as const)("existing JSON fallback preserves non-empty arrays only (%j)", (entries, preserved) => {
     const outputPath = join(makeRoot(), "snapshot.json");
     writeFileSync(outputPath, JSON.stringify(entries));
-    expect(preserveExistingJsonArrayOnFetchFailure({
-      allow: true,
-      error: new Error("API returned 403"),
-      label: "test-sync",
-      outputPath: new URL(`file://${outputPath}`),
-    })).toBe(preserved);
+    expect(preserveExistingJsonArrayOnFetchFailure({ allow: true, error: new Error("API returned 403"), label: "test-sync", outputPath: new URL(`file://${outputPath}`) })).toBe(preserved);
   });
 });
 
 function makeCurrent(overrides: Partial<Current> = {}): Current {
-  return {
-    name: "Test Coin",
-    symbol: "TEST",
-    overallGrade: null,
-    overallScore: null,
-    pegGrade: null,
-    pegScore: null,
-    backingGrade: null,
-    backingScore: null,
-    exitGrade: null,
-    exitScore: null,
-    controlGrade: null,
-    controlScore: null,
-    dewsBand: null,
-    dewsScore: null,
-    depegCount: null,
-    weakestPillar: null,
-    bindingCapSource: null,
-    ...overrides,
-  };
+  return { name: "Test Coin", symbol: "TEST", overallGrade: null, overallScore: null, pegGrade: null, pegScore: null, backingGrade: null, backingScore: null, exitGrade: null, exitScore: null, controlGrade: null, controlScore: null, dewsBand: null, dewsScore: null, depegCount: null, weakestPillar: null, bindingCapSource: null, ...overrides };
 }
 
 describe("maintenance API access", () => {
-  it("builds an authenticated request to the public API", () => {
+  it("builds an authenticated request and rejects missing keys", () => {
     const request = buildMaintenanceApiRequest(API_PATHS.reportCardsV9(), "test-api-key");
-
-    expect(request).toEqual({
-      url: `${API_ORIGIN}/api/report-cards/v9`,
-      headers: {
-        accept: "application/json",
-        "X-API-Key": "test-api-key",
-      },
-    });
+    expect(request).toEqual({ url: `${API_ORIGIN}/api/report-cards/v9`, headers: { accept: "application/json", "X-API-Key": "test-api-key" } });
     expect(request.headers).not.toHaveProperty("Origin");
-  });
-
-  it("rejects live requests without an API credential", () => {
-    expect(() => buildMaintenanceApiRequest(API_PATHS.events(), "  ")).toThrow(
-      "PHAROS_API_KEY is required",
-    );
+    expect(() => buildMaintenanceApiRequest(API_PATHS.events(), "  ")).toThrow("PHAROS_API_KEY is required");
   });
 });
 
@@ -466,5 +359,18 @@ describe("AI summary weakest-pillar claims", () => {
       "In 2026 holders redeemed at par.",
     ]) expect(extractFindings(text, card)).toEqual([]);
     expect(extractFindings("About 20% is held in TRX.", { ...card, reserveShares: [{ label: "TRX", pct: 100 }] })).toEqual([]);
+  });
+
+  it("checks sidecars, delisted/frozen lifecycle, new tokens, and offline sidecars-only mode", async () => {
+    const sc = { newestDate: "2026-12-20", byDomain: { reserves: "2026-12-20" } };
+    const mixed = { newestDate: "2026-12-06", byDomain: { risk: "2026-12-06", compliance: "2026-11-02" } };
+    expect([extractSidecarFindings({ text: "x", factsAsOf: "2026-11-01" }, sc)[0]?.severity, extractSidecarFindings({ text: "x", factsAsOf: "2026-11-01" }, mixed)[0]?.severity, extractSidecarFindings({ text: "x" }, sc)[0]?.kind, extractSidecarFindings({ text: "x" }, sc, { status: "frozen" }).length, extractSidecarFindings({ text: "Active." }, undefined, { status: "delisted" })[0]?.kind, extractSidecarFindings({ text: "Delisted." }, undefined, { status: "delisted" }).length]).toEqual(["high", "medium", "missing-facts-as-of", 0, "delisted-missing-lifecycle-framing", 0]);
+    const c = makeCurrent({ micaStatus: "authorized", chainCount: 8 });
+    expect([extractSummaryFindings({ text: "MiCA non-compliant, deployed on 2 chains." }, c).map((f) => f.kind), extractSummaryFindings({ text: "{{micaStatus}}", claimTokens: [{ token: "micaStatus", placeholder: "{{micaStatus}}", source: "compliance.mica-status", factsAsOf: "2026-12-01" }] }, c, { sidecarsOnly: true })]).toEqual([["mica-status", "chain-count"], []]);
+    const root = makeRoot();
+    mkdirSync(join(root, "data"), { recursive: true });
+    writeFileSync(join(root, "data/ai-summaries.json"), JSON.stringify({ x: { text: "Active.", updatedAt: "2026-12-01" } }));
+    const res = await runAiSummaryStalenessCandidates(["--sidecars-only"], { root });
+    expect(res?.candidates[0]?.findings[0]?.kind).toBe("missing-facts-as-of");
   });
 });

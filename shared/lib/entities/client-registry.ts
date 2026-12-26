@@ -49,3 +49,11 @@ export function getClientCoinIdsForEntity(entityId: string): readonly string[] {
 export function getDirectCustodianCoinIdsForEntity(entityId: string): readonly string[] {
   return CLIENT_ENTITY_REGISTRY.directCustodianCoinIdsByEntityId[entityId] ?? [];
 }
+
+/**
+ * Coins where this entity appears only in indirect layers (`look-through-issuer` or `borrower-collateral`).
+ * Never included in direct custodian maps or Safety Score inputs.
+ */
+export function getIndirectCoinIdsForEntity(entityId: string): readonly string[] {
+  return CLIENT_ENTITY_REGISTRY.indirectCoinIdsByEntityId[entityId] ?? [];
+}

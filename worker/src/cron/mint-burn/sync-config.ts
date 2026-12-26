@@ -129,6 +129,8 @@ export interface SyncMintBurnConfigInput {
   conservationBoundary?: ConservationBoundaryEvidence;
   tronReader?: TronJsonRpcReader;
   supplyProofRepair?: boolean;
+  /** Historical gap/proof replay: non-mismatch conservation writes only clear a covered mismatch. */
+  historicalRepair?: boolean;
   /** Chunk-scoped multi-address prefetched logs valid ONLY for exact (fromBlock, scanTo). */
   prefetchedLogs?: MintBurnPrefetchedLogs;
   /** Keep repair diagnostics visible even if a subsequent D1 operation throws. */
@@ -667,6 +669,10 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     // Publish a verified discrepancy even if the subsequent row write fails.
     if (audit.status === "mismatch") await persistMintBurnConservation(db, audit, signal);
   }
+  const persistNonMismatchConservation = (record: MintBurnConservationRecord) =>
+    input.historicalRepair
+      ? persistMintBurnConservation(db, record, signal, { onlyClearCoveredMismatch: true })
+      : persistMintBurnConservation(db, record, signal);
   let persistResult;
   try {
     // Conservation write barrier: a fenced audit (verified supply mismatch or unreliable
@@ -681,7 +687,7 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     });
   } catch (error) {
     if (conservationAudit && conservationAudit.status !== "mismatch") {
-      await persistMintBurnConservation(db, { ...conservationAudit, status: "unavailable", reason: "event-row-write-failed" }, signal);
+      await persistNonMismatchConservation({ ...conservationAudit, status: "unavailable", reason: "event-row-write-failed" });
     }
     throw error;
   }
@@ -710,7 +716,7 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     try {
       correspondence = await verifyPersistedMintBurnConservation(db, persistableRows, signal, deadlineMs);
     } catch (error) {
-      await persistMintBurnConservation(db, { ...conservationAudit, status: "unavailable", reason: "persisted-event-readback-failed" }, signal);
+      await persistNonMismatchConservation({ ...conservationAudit, status: "unavailable", reason: "persisted-event-readback-failed" });
       throw error;
     }
     if (correspondence !== "ok") {
@@ -727,15 +733,15 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     }
   }
   if (conservationAudit && conservationAudit.status !== "mismatch") {
-    const write = await persistMintBurnConservation(db, conservationAudit, signal);
+    const write = await persistNonMismatchConservation(conservationAudit);
     if (!write.written) {
       // The guarded upsert rejected this record; publish the durable verdict,
       // not the unaccepted attempt. A stored mismatch this pass does not cover
       // fences the cursor so the whole failing range is retried (R2, R4).
       const stored = (await readMintBurnConservationRecords(db, [config])).get(conservationAudit.key) as
-        | { status?: unknown }
+        | { status?: unknown; configFingerprint?: unknown }
         | undefined;
-      if (stored?.status === "mismatch") {
+      if (stored?.status === "mismatch" && stored.configFingerprint === conservationAudit.configFingerprint) {
         conservationFence = true;
         if (conservationAudit.status === "ok") {
           summary.conservationStatus = "mismatch";

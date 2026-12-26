@@ -175,6 +175,31 @@
         "surface:5092499718b5caf3cb408f21"
       ],
       "rationale": "The exact current Ethereum crvUSD wrapper 0xce447e0a379f1cb37fd25f83f43eeedb9aea74bc has a disclosed partial circuit-breaker window, but no complete position-realization deadline. Variable cooldowns, lending liquidity and strategy rebalances prevent promoting the 10% window into a full horizon. Separate current-availability producer work remains possible and is not converted into executable USD capacity."
+    },
+    {
+      "_order": 2302,
+      "id": "sw3-20261225-ftusd-usdg-wrapper-liquidity",
+      "assetId": "ftusd-flying-tulip",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:62755de71cb08e9aa26c7d85",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:40:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 3 (2026-12-25)",
+      "rationale": "Verified 2026-12-25 via Flying Tulip's live ftUSD dashboard API. Identical to the five already-classified strategy wrappers (USDC, USDT, crvUSD, USSD, USDe), the Ethereum USDG strategy wrapper (0xBD6775f33605C33e80866bDA0051629649da550D, $8,277.74 TVL) publishes only a 10% 4-hour circuit-breaker withdrawal buffer ($827.77) and no binding maximum time to liquidate 100% of the strategy position.",
+      "sourcesRefs": [
+        "source:dd37b212ee98989cc743a5bd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:36dd1f42c683b4805bd64332",
+        "surface:7425d1ea590c6b44655b8de6"
+      ]
     }
   ],
   "sourceObservations": [
@@ -236,6 +261,18 @@
         "location": "CollateralInfo.redeemFeeBps and fee validation",
         "excerpt": "uint16 redeemFeeBps; ... if (redeemFeeBps_ >= BPS) revert InvalidFeeBps(redeemFeeBps_);",
         "assertion": "The deployed fee is a mutable per-collateral uint16 parameter whose only bound is below 10000 bps and which the owner can change; no published schedule or conservative ceiling exists, and the previously observed 7 bps is a pin, not a tariff."
+      }
+    },
+    {
+      "_order": 3437,
+      "id": "source:dd37b212ee98989cc743a5bd",
+      "value": {
+        "url": "https://api.flyingtulip.com/status/ftusd/dashboard?days=30&include_series=false&include_events=false",
+        "observedAt": "2026-12-25T19:30:00Z",
+        "datumAsOf": "2026-12-25",
+        "location": "chains[chainId=1].collaterals[symbol='USDG']",
+        "excerpt": "wrapperAddress=0xBD6775f33605C33e80866bDA0051629649da550D, tvlAmountUsd=8277.735055546678, circuitBreakerParams={maxDrawRatePct:10, mainBufferUsd:827.77334, mainWindowHrs:4, elasticWindowHrs:1}.",
+        "assertion": "The Ethereum USDG strategy wrapper exposes only a 10% 4-hour circuit-breaker buffer ($827.77 of $8,277.74 TVL), not a guaranteed whole-position liquidityHorizon."
       }
     }
   ],

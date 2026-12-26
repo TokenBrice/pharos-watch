@@ -170,7 +170,7 @@ describe("syncCurrentBalanceCacheForRows", () => {
     expect(result).toEqual(oneUpdate);
     expect(fetchEvmTokenBalance).toHaveBeenCalledWith(
       ethereumConfig, expect.any(String), "latest", null, null,
-      expect.any(Function), expect.any(Object), undefined, undefined,
+      expect.any(Function), expect.any(Object), undefined, undefined, { maxRetries: 1, deadlineMs: expect.any(Number) },
     );
     expect(upsertBlacklistCurrentBalance).toHaveBeenCalledWith(
       expect.anything(),

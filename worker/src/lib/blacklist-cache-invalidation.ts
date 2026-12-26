@@ -28,14 +28,24 @@ export interface BlacklistCacheInvalidationResult {
   failed: number;
 }
 
+/**
+ * Retire derived caches after a ledger change that leaves the event population intact (repaired
+ * amounts, order or balances). The v6 summary keeps its last accepted payload under a superseded
+ * generation, so readers serve it `no-store` and rebuild instead of losing it until the next
+ * publication. Corrupting repairs delete every `getBlacklistDerivedCacheKeys()` row themselves.
+ */
 export async function invalidateBlacklistDerivedCaches(
   db: D1Database,
   ownRepairFence?: BlacklistSummaryFence,
 ): Promise<BlacklistCacheInvalidationResult> {
-  const keys = getBlacklistDerivedCacheKeys();
+  const keys = getBlacklistDerivedCacheKeys().filter((key) => key !== BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
   const rotation = crypto.randomUUID();
   try {
     const results = await runWithOverloadRetry(() => db.batch<{ value: string }>([
+      // A v5 write that already superseded v6 must not lose that verdict along with its own row.
+      db.prepare(`DELETE FROM cache WHERE key = ?
+        AND updated_at <= (SELECT rollback.updated_at FROM cache AS rollback WHERE rollback.key = ?)`)
+        .bind(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY, BLACKLIST_SUMMARY_ROLLBACK_CACHE_KEY),
       db.prepare(`DELETE FROM cache WHERE key IN (${keys.map(() => "?").join(", ")})`).bind(...keys),
       // A retry must retain self-ownership proof without restoring a previously visible token (ABA).
       db.prepare(`/* blacklist-derived-generation-rotate */
@@ -50,12 +60,15 @@ export async function invalidateBlacklistDerivedCaches(
         .bind(BLACKLIST_DERIVED_GENERATION_KEY, crypto.randomUUID(), rotation,
           ownRepairFence?.generation === null ? 1 : 0, ownRepairFence ? 1 : 0,
           ownRepairFence?.generation ?? null, rotation),
+      ...(ownRepairFence
+        ? [db.prepare("SELECT value FROM cache WHERE key = ?").bind(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY)]
+        : []),
     ]), 3, undefined, { waitOutResourceWindow: true });
     if (ownRepairFence) {
-      const value = results[1].results[0]?.value;
+      const value = results[2].results[0]?.value;
       if (value && parseJsonObject<{ ownsFence: number }>(value)?.ownsFence === 1) {
         ownRepairFence.generation = value;
-        ownRepairFence.summaryValue = null;
+        ownRepairFence.summaryValue = results[3].results[0]?.value ?? null;
         ownRepairFence.rollbackValue = null;
         ownRepairFence.rollbackUpdatedAt = null;
       }

@@ -627,7 +627,7 @@ describe("fetchQuantozTransparencyReserves", () => {
 
   it.each(["eurq-quantoz", "usdq-quantoz"])("rejects the freshly fetched October capture of %s on its August accounting date", async (coinId) => {
     const { result, report } = await runAdapter("quantoz-transparency", coinId, {
-      network: { html: { [url]: readFileSync(new URL("./fixtures/quantoz-aug30-disclosure.html", import.meta.url), "utf8") } },
+      network: { html: { [url]: readGzipTextFixture(new URL("./fixtures/quantoz-aug30-disclosure.html.gz", import.meta.url)) } },
       nowSec: Date.parse("2026-10-07T20:47:43Z") / 1000,
     });
     expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-08-30T00:00:00Z") / 1000);

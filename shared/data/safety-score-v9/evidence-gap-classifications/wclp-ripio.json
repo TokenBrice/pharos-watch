@@ -128,6 +128,98 @@
         "surface:a6772294af7730fb8523665a"
       ],
       "rationale": "Ripio publishes no control register for wCLP that binds its reviewed roles to cap, reconciliation, economic-loss and incident semantics. Its local-stablecoin page lists wCLP among the wrapped local-currency tokens and publishes collateral attestations for wBRL, wCOP and wARS only, with no wCLP attestation and no mint, burn, cap, authority or reconciliation disclosure for the Chilean peso token. Its only published contract review in the repository is an LLM-authored synthesis that documents MINTER_ROLE minting and a limited-minter daily cap, not an issuer control register, and it states no cap reconciliation procedure, economic-loss allocation or incident disposition. The status feed records exchange-level deposit and send degradations against wallet and trade components only, with no wCLP contract, authority or collateral incident. The reconciliation, cap, economic-loss and incident semantics required by this component are therefore issuer-undisclosed, and the pillar stays bounded."
+    },
+    {
+      "_order": 2336,
+      "id": "sw3-3a1-20261225-wclp-ripio-exit-settlement",
+      "assetId": "wclp-ripio",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:wclp-ripio:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Ripio's primary sources conflict on redemption: the wFIAT Whitepaper v1.0 (p. 3) states \"there is no 'redemption' right\" and holders can only sell in the market, whereas Ripio's live wFIAT page (ripio.com/en/wfiat) states \"Redeem whenever you want. Burn the token and receive local currency in your bank account. No delays, no hidden fees.\" Neither source nor Ripio Chile Wallet T&Cs (which omit wCLP/wFIAT and state only 'dentro de los plazos que se informen al Usuario') establishes an unconditional request-to-bank-credit deadline or maximum settlement SLA.",
+      "sourcesRefs": [
+        "source:671131dd320e9458c9f2a963",
+        "source:10985c0c10098257d4359136",
+        "source:cbaec4512b8b024dfe6965e2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:e63b92088eb9eeed03eff786",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:f7c5d7a3b74ac38d0fbdbbb8"
+      ]
+    },
+    {
+      "_order": 2337,
+      "id": "sw3-3a1-20261225-wclp-ripio-exit-cost",
+      "assetId": "wclp-ripio",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:wclp-ripio:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Ripio's primary sources conflict on redemption: the wFIAT Whitepaper v1.0 (p. 3) disclaims any redemption right (\"there is no 'redemption' right\"), whereas Ripio's live wFIAT page claims \"Redeem whenever you want... No delays, no hidden fees.\" Ripio publishes no binding wCLP redemption fee schedule or fee ceiling; Ripio Chile Wallet T&Cs omit wCLP/wFIAT and charge undisclosed per-operation brokerage commissions ('comisiones debidamente informadas en la Plataforma y aceptadas por el Usuario en cada operación').",
+      "sourcesRefs": [
+        "source:671131dd320e9458c9f2a963",
+        "source:10985c0c10098257d4359136",
+        "source:f8542266656e98cfba8c1c28"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:e63b92088eb9eeed03eff786",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:f7c5d7a3b74ac38d0fbdbbb8"
+      ]
+    },
+    {
+      "_order": 2338,
+      "id": "sw3-3a1-20261225-wclp-ripio-exit-capacity",
+      "assetId": "wclp-ripio",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:wclp-ripio:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Ripio's primary sources conflict on redemption: the wFIAT Whitepaper v1.0 (p. 3) states \"there is no 'redemption' right\", whereas Ripio's live wFIAT page states \"Redeem whenever you want. Burn the token and receive local currency in your bank account. No delays, no hidden fees.\" Neither surface publishes any funded wCLP redemption capacity, payout limit, or wCLP reserve attestation (ripio.com/en/wfiat lists 2026-03-31 attestations only for wBRL, wCOP, wARS, and wMXN).",
+      "sourcesRefs": [
+        "source:671131dd320e9458c9f2a963",
+        "source:10985c0c10098257d4359136"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:e63b92088eb9eeed03eff786",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:f7c5d7a3b74ac38d0fbdbbb8"
+      ]
     }
   ],
   "sourceObservations": [
@@ -178,6 +270,30 @@
         "excerpt": "Participating LLMs: openai, claude, gemini ... The `mint` function allows the `MINTER_ROLE` to arbitrarily mint new tokens to any address without any restrictions on the amount.",
         "assertion": "The only published contract review in the issuer repository is an LLM-authored synthesis that documents MINTER_ROLE minting and a limited-minter daily cap; it publishes no issuer control register, no cap reconciliation procedure and no economic-loss or incident disposition."
       }
+    },
+    {
+      "_order": 3385,
+      "id": "source:cbaec4512b8b024dfe6965e2",
+      "value": {
+        "url": "https://terms.ripio.com/cl/wallet",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "cumplir con la Orden de Gestión dentro de los plazos que se informen al Usuario",
+        "assertion": "Reviewed primary issuer documentation discloses no binding settlement bound for wclp-ripio."
+      }
+    },
+    {
+      "_order": 3386,
+      "id": "source:f8542266656e98cfba8c1c28",
+      "value": {
+        "url": "https://terms.ripio.com/cl/wallet",
+        "observedAt": "2026-12-25T19:25:00Z",
+        "datumAsOf": null,
+        "location": "Public issuer documentation",
+        "excerpt": "se facturará las comisiones debidamente informadas en la Plataforma y aceptadas por el Usuario en cada operación.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding cost bound for wclp-ripio."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -190,6 +306,16 @@
       "_order": 3337,
       "id": "surface:a6772294af7730fb8523665a",
       "value": "https://raw.githubusercontent.com/ripio/latam-stables/main/audit/audit_381b6be3-9462-47ee-a24e-7d390f856e28/master_report.md"
+    },
+    {
+      "_order": 3973,
+      "id": "surface:e63b92088eb9eeed03eff786",
+      "value": "https://www.ripio.com/en/cryptocurrencies/wclp"
+    },
+    {
+      "_order": 3974,
+      "id": "surface:f7c5d7a3b74ac38d0fbdbbb8",
+      "value": "https://docs.ripio.com/crypto-as-a-service/overview/introduction"
     }
   ]
 }

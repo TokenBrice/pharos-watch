@@ -356,6 +356,7 @@ const hyloSolanaParamsSchema = z.object({
     pair: hyloAddressSchema, vault: hyloAddressSchema, mint: hyloAddressSchema,
     oracle: hyloAddressSchema, feedId: z.string().regex(/^[0-9a-f]{64}$/),
     pool: z.enum(["cbbtc-pool", "hype-pool", "zec-pool", "onyc-pool"]), name: z.string().min(1),
+    priceChain: z.enum(["coingecko", "solana"]).optional(),
     priceAddress: z.string().min(1),
   }).strict()).length(4).refine((pairs) => new Set(pairs.map((pair) => pair.pool)).size === pairs.length),
   inactiveExoPairs: z.array(hyloAddressSchema).max(16),
@@ -1136,7 +1137,7 @@ const fraxtalHopWithdrawableRedemptionLiquiditySchema = z
 const erc4626DeployedExposureSchema = z
   .object({
     basis: z.string().min(20),
-    reviewedAt: StrictIsoDateSchema,
+    reviewedAt: StrictIsoDateOrUtcInstantSchema,
     sourceUrl: AbsoluteUrlSchema.optional(),
   })
   .strict();
@@ -1683,6 +1684,27 @@ const evmBranchBalancesParamsSchema = z
           addresses.add(address);
         });
       }),
+      z.object({
+        kind: z.literal("nexus-pool-one-token"),
+        poolAddress: EvmAddressSchema,
+        lpTokenAddress: EvmAddressSchema,
+        lpDecimals: z.number().int().nonnegative().max(18),
+        outputTokenIndex: z.number().int().nonnegative().max(16),
+        outputTokenAddress: EvmAddressSchema,
+        outputDecimals: z.number().int().nonnegative().max(18),
+        outputAssetId: z.string().trim().min(1),
+        maxCostBps: z.number().finite().positive().max(10_000).default(200),
+        minProbeTokens: z.number().int().positive().default(100),
+        ...RequiredSourceUrlsFields,
+      }).strict(),
+      z.object({
+        kind: z.literal("usdn-imbalance-headroom"),
+        protocolAddress: EvmAddressSchema,
+        expectedAssetAddress: EvmAddressSchema,
+        assetDecimals: z.number().int().nonnegative().max(18),
+        outputAssetId: z.string().trim().min(1),
+        ...RequiredSourceUrlsFields,
+      }).strict(),
     ]).optional(),
   })
   .strict();
@@ -1905,6 +1927,7 @@ const mentoParamsSchema = z
       activePoolAddress: EvmAddressSchema,
       defaultPoolAddress: EvmAddressSchema,
       collateralTokenAddress: EvmAddressSchema,
+      troveManagerAddress: EvmAddressSchema,
     }).strict().optional(),
     redemption: mentoRedemptionParamsSchema.optional(),
   })
@@ -3168,6 +3191,7 @@ const ADAPTER_DECLARATIONS = {
   }),
   "usdxl-facilitators": declareAdapter(usdxlFacilitatorsParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     preferredFreshnessMode: "not-applicable",
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
     validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
   }),
   "usdd-data-platform": declareAdapter(usddDataPlatformParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {

@@ -140,7 +140,7 @@ describe("Published tier quotas", () => {
     expect(screen.getByRole("tab", { name: "Risk-Gate", selected: true })).toBeTruthy();
     expect(document.body.textContent).toContain('"A+"');
     fireEvent.click(screen.getByRole("tab", { name: "MCP" }));
-    expect(document.querySelector("pre")?.textContent).toMatch(/^curl -X POST(?!.*X-API-Key).*get_safety_grades/s);
+    expect(document.querySelector('[role="tabpanel"]:not([hidden]) pre')?.textContent).toMatch(/^curl -X POST(?!.*X-API-Key).*get_safety_grades/s);
   });
 
   it("counts active non-fund stablecoins and their contracts and chains for API landing coverage", () => {

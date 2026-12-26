@@ -302,6 +302,33 @@ export async function fetchSafetyScoreHistoryV2Rows(
   return result.results ?? [];
 }
 
+/**
+ * Immediately preceding V2 row before a window cutoff, used to classify a
+ * leading `methodology-boundary-baseline` without widening the returned window.
+ * Seeks `idx_safety_score_history_v2_coin`.
+ */
+export async function fetchPriorSafetyScoreHistoryV2Row(
+  db: D1Database,
+  stablecoinId: string,
+  cutoff: number,
+): Promise<SafetyScoreHistoryV2Row | null> {
+  return db
+    .prepare(
+      `SELECT /* pharos:safety-score-history-v2:prior-row */
+              history_id, stablecoin_id, recorded_at, model, identity_schema_version, methodology_version,
+              policy_id, policy_digest, evaluation_build_digest, base_input_generation_id,
+              model_publication_generation_id, transition_kind,
+              grade, score, prev_grade, prev_score
+         FROM safety_score_history_v2
+        WHERE stablecoin_id = ?
+          AND recorded_at < ?
+        ORDER BY recorded_at DESC, history_id DESC
+        LIMIT 1`,
+    )
+    .bind(stablecoinId, cutoff)
+    .first<SafetyScoreHistoryV2Row>();
+}
+
 /** Latest V2 row per stablecoin, used to prevent organic comparisons across identities. */
 export async function fetchLatestSafetyScoreHistoryV2Rows(
   db: D1Database,

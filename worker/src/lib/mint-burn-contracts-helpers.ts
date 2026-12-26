@@ -3,10 +3,13 @@ import type {
   MintBurnAdapterKind,
   MintBurnCcipBridgeDetectionConfig,
   MintBurnCctpBridgeDetectionConfig,
+  MintBurnCircleGatewayBridgeDetectionConfig,
   MintBurnContractConfig,
   MintBurnContractConfigSpec,
   MintBurnEventDef,
   MintBurnLayerZeroOftBridgeDetectionConfig,
+  MintBurnPaxosPathBridgeDetectionConfig,
+  MintBurnSecuritizeWormholeBridgeDetectionConfig,
   MintBurnWormholeNttBridgeDetectionConfig,
 } from "./mint-burn-contracts-types";
 
@@ -184,6 +187,84 @@ export function wormholeNttBridgeDetection(
     nttManagerAddress,
     transceiverAddresses,
     knownBridgePoolAddresses: [...new Set([nttManagerAddress, ...knownBridgePoolAddresses])],
+  };
+}
+
+// Conservative default cap on Paxos PATH fee-bearing receives (1.00 token unit = 10^decimals).
+// Measured fees: 20,000 raw ($0.02) on Arbitrum/X Layer and 100,000 raw ($0.10) on Ethereum.
+export function paxosPathBridgeDetection(
+  messengerAddress: string,
+  assetDomainId: number,
+  stablecoinId: string,
+  chainId: string,
+  maxFeeRaw?: string,
+): MintBurnPaxosPathBridgeDetectionConfig {
+  const resolved = resolveRequiredTrackedContractConfig(stablecoinId, chainId);
+  return {
+    protocol: "paxos-path",
+    tokenAddress: resolved.contractAddress,
+    messengerAddress,
+    assetDomainId,
+    maxFeeRaw: maxFeeRaw ?? (10n ** BigInt(resolved.decimals)).toString(),
+    knownBridgePoolAddresses: [messengerAddress],
+  };
+}
+
+// Verified Wormhole Core contracts (pinned from live SecuritizeBridge.wormholeCore() reads).
+const WORMHOLE_CORE_BY_CHAIN: Readonly<Record<string, string>> = {
+  ethereum: "0x98f3c9e6e3face36baad05fe09d375ef1464288b",
+  bsc: "0x98f3c9e6e3face36baad05fe09d375ef1464288b",
+  avalanche: "0x54a8e5f9c4cba08f9943965859f6c34eaf03e26c",
+};
+
+export function securitizeWormholeBridgeDetection(
+  bridgeAddresses: string[],
+  stablecoinId: string,
+  chainId: string,
+  wormholeCoreAddress?: string,
+  tokenAddressOverride?: string,
+): MintBurnSecuritizeWormholeBridgeDetectionConfig {
+  const core = wormholeCoreAddress ?? WORMHOLE_CORE_BY_CHAIN[chainId];
+  if (!core) throw new Error(`Unreviewed Wormhole Core address for ${chainId}`);
+  const uniqueBridges = [...new Set(bridgeAddresses)];
+  return {
+    protocol: "securitize-wormhole",
+    tokenAddress: tokenAddressOverride ?? resolveRequiredTrackedContractConfig(stablecoinId, chainId).contractAddress,
+    bridgeAddresses: uniqueBridges,
+    wormholeCoreAddress: core,
+    knownBridgePoolAddresses: uniqueBridges,
+  };
+}
+
+// Verified Ethereum Circle Gateway deployment (Sourcify exact_match + real receipts);
+// add other chains only when wired with verified receipts.
+const CIRCLE_GATEWAY_DEPLOYMENTS_BY_CHAIN: Readonly<Record<string, {
+  readonly gatewayMinterAddress: string;
+  readonly gatewayWalletAddress: string;
+}>> = {
+  ethereum: {
+    gatewayMinterAddress: "0x2222222d7164433c4c09b0b0d809a9b52c04c205",
+    gatewayWalletAddress: "0x77777777dcc4d5a8b6e418fd04d8997ef11000ee",
+  },
+};
+
+export function circleGatewayBridgeDetection(
+  stablecoinId: string,
+  chainId = "ethereum",
+  knownBridgePoolAddresses: string[] = [],
+): MintBurnCircleGatewayBridgeDetectionConfig {
+  const deployment = CIRCLE_GATEWAY_DEPLOYMENTS_BY_CHAIN[chainId];
+  if (!deployment) throw new Error(`Unreviewed Circle Gateway chain: ${chainId}`);
+  return {
+    protocol: "circle-gateway",
+    tokenAddress: resolveRequiredTrackedContractConfig(stablecoinId, chainId).contractAddress,
+    gatewayMinterAddress: deployment.gatewayMinterAddress,
+    gatewayWalletAddress: deployment.gatewayWalletAddress,
+    knownBridgePoolAddresses: [...new Set([
+      deployment.gatewayMinterAddress,
+      deployment.gatewayWalletAddress,
+      ...knownBridgePoolAddresses,
+    ])],
   };
 }
 

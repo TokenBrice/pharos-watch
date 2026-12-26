@@ -108,14 +108,16 @@ const SCHEDULED_SLOT_PLAN_INPUTS = {
   },
   statusSelfCheckOffset: {
     worker: "public",
-    // Two chains: neither observer reads the self-check's output, so a
-    // self-check that fails or is abandoned mid-run must not leave the canary
-    // and the sentinel not_started. Declared peak 2 + max(0, 1) = 3/6 beside
-    // the serial budget-only collection (4) that follows the slot groups.
-    jobChains: [
-      ["status-self-check"],
-      ["data-invariant-canary", "cron-sentinel"],
-    ],
+    // One serial chain: running the observers beside the self-check collided in
+    // D1 and tripped its 10-second resource window. The self-check goes last
+    // because a platform kill inside it ends the invocation, and stopOnFailure:
+    // false cannot start observers queued behind it. Declared peak
+    // max(0, 1, 2) = 2/6; the budget-only collection (4) follows the slot groups.
+    jobChains: [[
+      "data-invariant-canary",
+      "cron-sentinel",
+      "status-self-check",
+    ]],
     budgetOnlyJobs: ["price-corroboration"],
     taskPolicies: { "cron-sentinel": SENTINEL_TASK_POLICY },
   },

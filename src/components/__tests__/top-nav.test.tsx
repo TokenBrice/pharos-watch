@@ -76,7 +76,7 @@ describe("TopNav", () => {
     expect(useHealthMock).not.toHaveBeenCalled();
     fireEvent.click(btn("Learn"));
     expect(document.querySelectorAll('[data-section-menu="learn"] p.pharos-label')).toHaveLength(0);
-    expect([...document.querySelectorAll<HTMLAnchorElement>('[data-section-menu="learn"] a[href]')]).toHaveLength(5);
+    expect([...document.querySelectorAll<HTMLAnchorElement>('[data-section-menu="learn"] a[href]')]).toHaveLength(6);
     const pharosTrigger = btn("Pharos");
     fireEvent.click(pharosTrigger);
     const trustHeading = document.querySelector<HTMLElement>('[data-section-menu="pharos"] p.pharos-label');
@@ -106,6 +106,7 @@ describe("TopNav", () => {
     fireEvent.click(btn("Risk"));
     expect(document.querySelector('[data-section-menu="risk"] p.pharos-label')?.textContent).toBe("On the quick bar");
     expect(lnk("Depeg & Recovery")).toBeTruthy();
+    expect(lnk("Issuers & Custodians").getAttribute("href")).toMatch(/^\/entities\/?$/);
   });
 
   it("handles mouse hover intent, click-to-pin, brief neighbor sweeps, and pinned-menu protection", () => {

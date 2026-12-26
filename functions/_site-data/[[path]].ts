@@ -160,7 +160,8 @@ export const onRequest = async (context: SiteDataProxyContext): Promise<Response
         label: "Site API",
         serviceBinding: env.SITE_API,
         // Stream large reads (e.g. /api/report-cards/v9) instead of holding up to
-        // 24 MiB per request inside the 128 MiB Pages isolate.
+        // 24 MiB per request inside the 128 MiB Pages isolate. Header timeout
+        // clears once response headers arrive; per-chunk idle timeout still bounds stalled bodies.
         streamBody: true,
       });
     },

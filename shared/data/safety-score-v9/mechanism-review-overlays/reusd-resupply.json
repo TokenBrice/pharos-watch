@@ -31,15 +31,16 @@
           "url": "https://eth.blockscout.com/block/26104325"
         }
       ],
-      "notes": "Re-measured 2026-10-02 at Ethereum block0x18e5205. Enumerated all22registeredpairs;18havepositiveborrow. Each active pair collateral is valued with its ERC4626 convertToAssets, over totalBorrow49994424.24561783reUSD. Par-value CR1.0871595135954255, insurance balance2098994.006816931reUSD, funded liquidation capacity0.04198456204845513. Supply49988021.38319672reUSD; relative absolute supply/debt divergence0.012807153033003222%. All22underlyings are canonical crvUSD/frxUSD. Re-fetched current communal redemption and insurance/bad-debt docs; existing limiteddesign grades retained. These are layered-par-value collateral measurements, not immediate exit/liquidation market values, a current asset shortfall allegation, or a historicalhack remediation assertion. Exact raw reads: agents/2026-10-01-curation-pass/nr/scratch/reusd-resupply/df09-current-backing.json and df09-current-capacity.json.",
+      "notes": "Re-measured 2026-10-02 at Ethereum block0x18e5205. Enumerated all22registeredpairs;18havepositiveborrow. Each active pair collateral is valued with its ERC4626 convertToAssets, over totalBorrow49994424.24561783reUSD. Par-value CR1.0871595135954255, insurance balance2098994.006816931reUSD, funded liquidation capacity0.04198456204845513. Supply49988021.38319672reUSD; relative absolute supply/debt divergence0.012807153033003222%. All22underlyings are canonical crvUSD/frxUSD. Re-fetched current communal redemption and insurance/bad-debt docs; existing limiteddesign grades retained. These are layered-par-value collateral measurements, not immediate exit/liquidation market values, a current asset shortfall allegation, or a historicalhack remediation assertion. Exact raw reads: agents/2026-10-01-curation-pass/nr/scratch/reusd-resupply/df09-current-backing.json and df09-current-capacity.json. 2026-12-25 re-read at Ethereum block 26709370 (2026-12-25T19:10:59Z): 18 active of 22 registered pairs hold $30,958,893.27 convertToAssets collateral over 28,416,994.22 reUSD totalBorrow (supply 28,415,281.19) for collateralizationRatio 1.08945, and InsurancePool balance 1,766,072.71 reUSD gives liquidationCapacityRatio 0.062148.",
       "metrics": {
-        "collateralizationRatio": 1.08716,
-        "liquidationCapacityRatio": 0.041985
+        "collateralizationRatio": 1.08945,
+        "liquidationCapacityRatio": 0.062148
       },
+      "metricsMeasuredAt": "2026-12-25",
       "analogousMetrics": {
         "activePairCount": 18,
         "pairCount": 22,
-        "supplyDebtDivergencePct": 0.012807
+        "supplyDebtDivergencePct": 0.006028
       },
       "components": {
         "collateralizationParameters": {

@@ -24,13 +24,24 @@ export const SafetyScoreHistoryV2TransitionKindSchema = z.enum([
 ]);
 export type SafetyScoreHistoryV2TransitionKind = z.infer<typeof SafetyScoreHistoryV2TransitionKindSchema>;
 
-const SafetyScoreHistoryV2PointSchema = z.object({
+export const SafetyScoreBoundaryCauseSchema = z.enum([
+  "model",
+  "schema",
+  "methodology-version",
+  "policy",
+  "evaluator-build",
+  "unknown",
+]);
+export type SafetyScoreBoundaryCause = z.infer<typeof SafetyScoreBoundaryCauseSchema>;
+
+export const SafetyScoreHistoryV2PointSchema = z.object({
   date: z.number(),
   grade: ReportCardGradeSchema,
   score: z.number().nullable(),
   prevGrade: ReportCardGradeSchema.nullable(),
   prevScore: z.number().nullable(),
   transitionKind: SafetyScoreHistoryV2TransitionKindSchema,
+  boundaryCause: SafetyScoreBoundaryCauseSchema.optional(),
   safetyScoreIdentity: SafetyScorePublicationIdentitySchema,
 });
 export type SafetyScoreHistoryV2Point = z.infer<typeof SafetyScoreHistoryV2PointSchema>;

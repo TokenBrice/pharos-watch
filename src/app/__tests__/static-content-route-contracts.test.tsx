@@ -34,6 +34,7 @@ import BlogPage, * as blogRoute from "@/app/blog/[slug]/page";
 import DigestPage, * as digestRoute from "@/app/digest/[date]/page";
 import DocPage, * as docsRoute from "@/app/docs/[slug]/page";
 import CaseStudyPage, * as caseStudyRoute from "@/app/learn/case-studies/[slug]/page";
+import LearnHubPage from "@/app/learn/page";
 import FailureScenariosHub from "@/app/learn/scenarios/page";
 import DossierPage, * as dossierRoute from "@/app/learn/scenarios/[coinId]/page";
 import MechanismPage, * as mechanismRoute from "@/app/learn/mechanisms/[archetype]/page";
@@ -195,6 +196,13 @@ describe("static content route adapters", () => {
     expect([`${url}#how-it-breaks"`, `${study.slug}/"`, `"about":{"@id":"${SITE_ORIGIN}${url}#stablecoin"}`, "by/4.0"].filter((t) => !html.replaceAll("\\u002f", "/").includes(t))).toEqual([]);
     expect(renderToStaticMarkup(await CaseStudyPage(p({ slug: study.slug })))).toContain(`/learn/scenarios/${id}/"`);
     expect((await dossierRoute.generateMetadata(p({ coinId: id }))).title).toBe(`How Could ${coin.symbol} Break? Failure Scenario Analysis`);
+  });
+
+  it("renders the /learn/ hub with all 4 knowledge tracks and CollectionPage + BreadcrumbList JSON-LD", () => {
+    const html = renderToStaticMarkup(<LearnHubPage />);
+    for (const token of ["/learn/mechanisms/", "/learn/case-studies/", "/learn/scenarios/", "/blog/", "CollectionPage", "BreadcrumbList"]) {
+      expect(html).toContain(token);
+    }
   });
 
   it("returns route-specific missing metadata and rejects missing pages", async () => {

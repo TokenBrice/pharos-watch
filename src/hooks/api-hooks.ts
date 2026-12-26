@@ -3,7 +3,7 @@
 import { useQuery, type UseQueryOptions, type UseQueryResult } from "@tanstack/react-query";
 import {
   type DexLiquidityHistoryPoint,
-} from "@shared/types/dex-liquidity";
+} from "@shared/types/dex-liquidity-history";
 import {
   type DigestArchiveResponse,
   type DigestSnapshotResponse,
@@ -26,6 +26,7 @@ import {
 } from "@shared/types/yield";
 import type { YieldRankingsSummaryResponse } from "@shared/types/yield-summary";
 import type { DexLiquidityMap } from "@shared/types/dex-liquidity";
+import type { PegSummaryResponse } from "@shared/types/peg";
 import type { RedemptionBackstopCoinResponse } from "@shared/types/redemption";
 import type { YieldRankingsCoinResponse } from "@shared/types/yield";
 import type { ReportCardsV9TableResponse, ReportCardsV9DetailResponse } from "@shared/types/report-cards-v9-projections";
@@ -253,6 +254,13 @@ export function useDigestSnapshot(date: string): UseQueryResult<DigestSnapshotRe
 export const useHealth = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.health, { retry: 1 });
 export const usePegSummary = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.pegSummary, undefined);
 
+export function usePegSummaryCoin(stablecoinId: string, overrides?: QueryControlOverrides) {
+  return useRegisteredApiQuery<PegSummaryResponse>(
+    FRONTEND_API_QUERY_DESCRIPTORS.pegSummaryCoin(stablecoinId),
+    { enabled: !!stablecoinId, ...overrides },
+  );
+}
+
 export function useReportCardsV9Table(overrides?: V9QueryControlOverrides) {
   return useRegisteredApiQuery<ReportCardsV9TableResponse>(FRONTEND_API_QUERY_DESCRIPTORS.reportCardsV9Table, {
     ...overrides, keepPreviousData: false,
@@ -342,9 +350,9 @@ export function useYieldAdapterManifest() {
 
 export const useStressSignals = bindRegisteredApiQuery(FRONTEND_API_QUERY_DESCRIPTORS.stressSignals, undefined);
 
-export function useStressSignalDetail(stablecoinId: string, days?: number) {
+export function useStressSignalDetail(stablecoinId: string, days?: number, overrides?: QueryControlOverrides) {
   return useRegisteredApiQuery<StressSignalDetailResponse>(
     FRONTEND_API_QUERY_DESCRIPTORS.stressSignalDetail(stablecoinId, days),
-    { enabled: !!stablecoinId },
+    { enabled: !!stablecoinId, ...overrides },
   );
 }

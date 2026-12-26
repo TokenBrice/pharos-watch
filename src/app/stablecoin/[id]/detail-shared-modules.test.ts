@@ -6,7 +6,7 @@ import { buildDetailSharedModules } from "./detail-shared-modules";
 import { makeReadyViewModel } from "./client-test-support";
 import StablecoinDetailPage from "./page";
 
-it.each(["aedz-zand", "mtbill-midas", "gramg-token-teknoloji"])("cites %s", async (id) => {
+it.each(["aedz-zand", "mtbill-midas", "vusd-virtue"])("cites %s", async (id) => {
   const html = renderToStaticMarkup(await StablecoinDetailPage({ params: Promise.resolve({ id }) }));
   expect(html).toMatch(/<details class="mt-3[^>]*><summary[^>]*>Cite this page/);
   expect(html).not.toContain("mTBILL (mTBILL)&quot;");

@@ -4,7 +4,7 @@
     {
       "name": "USDt (Tether on Tezos)",
       "sourceKey": "youves-tezos:usdt",
-      "pct": 91.3014,
+      "pct": 50.514084121,
       "risk": "low",
       "coinId": "usdt-tether",
       "depType": "collateral",
@@ -22,7 +22,7 @@
     {
       "name": "SIRS (XTZ/tzBTC LP tokens)",
       "sourceKey": "youves-tezos:sirs",
-      "pct": 5.5301,
+      "pct": 26.388827622,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Youves SIRS liquidity-pool tokens (XTZ/tzBTC)",
@@ -37,7 +37,7 @@
     {
       "name": "XTZ (Tezos)",
       "sourceKey": "youves-tezos:xtz",
-      "pct": 2.3734,
+      "pct": 17.456258664,
       "risk": "high",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "Tezos native asset locked in Youves vault engines",
@@ -51,7 +51,7 @@
     {
       "name": "tzBTC (wrapped Bitcoin)",
       "sourceKey": "youves-tezos:tzbtc",
-      "pct": 0.7951,
+      "pct": 5.640829594,
       "risk": "medium",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "tzBTC wrapped Bitcoin on Tezos",
@@ -65,72 +65,53 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-08-20",
-    "reviewer": "OpenAI Codex current Youves vault-state Safety Score V9 curation",
+    "reviewedAt": "2026-12-26",
+    "reviewer": "Pharos D8 pinned reserve review, 2026-12-26",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Current Youves USDt engine storage",
-        "url": "https://api.tzkt.io/v1/contracts/KT1JmfujyCYTw5krfu9bSn7YbLYuz2VbNaje/storage"
+        "label": "Tezos level 16405991 at 08:14:46 UTC, BMQAKDzqjHb3nSYrHxosTNTXJxTz22Jrfqe3RJJixF1Aewchdae",
+        "url": "https://rpc.tzkt.io/mainnet/chains/main/blocks/16405991/header"
       },
       {
-        "label": "Current Youves XTZ vault contexts",
-        "url": "https://api.tzkt.io/v1/bigmaps/287297/keys?active=true&limit=10000"
+        "label": "Youves collateral management",
+        "url": "https://docs.youves.com/syntheticAssets/stableTokens/collateralManagement/Collateral-Management-Details/"
       },
       {
-        "label": "Current Youves SIRS vault contexts",
-        "url": "https://api.tzkt.io/v1/bigmaps/303307/keys?active=true&limit=10000"
-      },
-      {
-        "label": "Current Youves tzBTC vault contexts",
-        "url": "https://api.tzkt.io/v1/bigmaps/280575/keys?active=true&limit=10000"
-      },
-      {
-        "label": "Current Youves legacy tzBTC vault contexts",
-        "url": "https://api.tzkt.io/v1/bigmaps/361056/keys?active=true&limit=10000"
-      },
-      {
-        "label": "SIRS pool contract at Tezos level 14583835: XTZ, tzBTC and SIRS totals",
-        "url": "https://api.tzkt.io/v1/contracts/KT1TxqZ8QtKvLu3V3JH7Gx58n7Co8pgtpQU5/storage?level=14583835"
-      },
-      {
-        "label": "Tezos head and XTZ/USD quote",
-        "url": "https://api.tzkt.io/v1/head"
-      },
-      {
-        "label": "Current BTC and USDt market quotes used for normalization",
-        "url": "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,tether&vs_currencies=usd"
+        "label": "Youves engine census and DefiLlama prices from the reserve snapshot collected at 08:14:51 UTC",
+        "url": "https://api.pharos.watch/api/stablecoin-reserves/uusd-youves"
       }
     ],
-    "rationale": "Tezos vault contexts at level 14583835 (2026-08-20) for all nine token_id 0 engines contain 1,606,176.066998 XTZ, 11,719,648 SIRS, 1.63079774 tzBTC and 13,408,639.257002 USDt. The SIRS pool then held 4,146,994.295532 XTZ and 12.71686244 tzBTC against 26,125,307 SIRS, so both sides give about $0.06926 per SIRS at XTZ $0.2168773476 and the BTC quote used in the original read. That values the collateral at $13,400,138.18 USDt, $811,648.98 SIRS, $348,343.21 XTZ and $116,688.47 tzBTC, for weights of 91.3014/5.5301/2.3734/0.7951.",
-    "compositionBasis": "Historical 2026-08-20 market-normalized composition. At Tezos level 15181100 on 2026-10-01, token administrator bigmap 7705 identifies nine authorized uUSD engines. The live adapter reads the same nine since 2026-12-24.",
-    "compositionAsOf": "2026-08-20",
+    "rationale": "At 08:14:46 UTC the nine vault-context maps (395460, 287297, 7711, 280575, 162771, 410376, 303307, 75205 and 251389) held 1,297,329.626435 XTZ, 1.62686145 tzBTC, 6,936,127 SIRS and 715,916.453262 USDt. The pool held 2,013,976.153004 XTZ and 7.79465185 tzBTC against 14,226,546 SIRS. DefiLlama prices of $0.19054744 per XTZ, $49,101.49299640177 per tzBTC and $0.9992 per USDt give a $1,416,127.27 collateral book. Market prices can differ from liquidation values.",
+    "compositionBasis": "USD values of all nine reviewed token 0 engine vault books at Tezos level 16405991, with market prices frozen by the live adapter. SIRS includes both sides of its pool.",
+    "compositionAsOf": "2026-12-26",
     "scope": "full-composition",
-    "knownUnknownExposure": "All active uUSD engine vault contexts and collateral balances are identified; SIRS is valued at its share of both sides of its pool, XTZ and tzBTC. Savings-pool uUSD is a holder claim rather than reserve collateral and is excluded.",
+    "knownUnknownExposure": "All nine reviewed engine balances reconcile to the pinned vault contexts. The token supply exceeds reported engine issuance by 0.11000754893757403 uUSD. This difference adds no measured collateral. Savings deposits are holder claims.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": [
       {
         "reserveIndex": 1,
         "reserveName": "SIRS (XTZ/tzBTC LP tokens)",
-        "pct": 5.5301,
+        "pct": 26.388827622,
         "disposition": "untracked-exogenous-asset",
         "rationale": "SIRS is a Tezos-native LP token rather than a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 2,
         "reserveName": "XTZ (Tezos)",
-        "pct": 2.3734,
+        "pct": 17.456258664,
         "disposition": "untracked-exogenous-asset",
         "rationale": "XTZ is an exogenous Layer-1 cryptoasset rather than a tracked stablecoin dependency."
       },
       {
         "reserveIndex": 3,
         "reserveName": "tzBTC (wrapped Bitcoin)",
-        "pct": 0.7951,
+        "pct": 5.640829594,
         "disposition": "untracked-exogenous-asset",
         "rationale": "tzBTC is a wrapped-Bitcoin cryptoasset rather than a tracked stablecoin dependency."
       }
-    ]
+    ],
+    "compositionSource": "live-adapter"
   },
   "custodyProfile": {
     "providers": [

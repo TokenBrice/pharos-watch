@@ -100,6 +100,7 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 import { getPublicListingStatusReason, LISTING_POLICY_PATH } from "@shared/lib/metadata-copy";
 import {
   AI_SUMMARY_UNAVAILABLE_NOTICE,
+  buildStaticAiSummaryClaimValues,
   hasAvailableAiSummaryClaims,
   resolveAiSummaryClaims,
 } from "@shared/lib/ai-summary-claims";
@@ -300,7 +301,11 @@ export function renderStablecoinDetail(
   const assessment = eligible
     ? release ? release.assessments[id] ?? null : getSnapshotSafetyAssessment(id)
     : null;
-  const values = { "report-card.grade": assessment?.grade, "report-card.score": assessment?.score };
+  const values = {
+    ...buildStaticAiSummaryClaimValues(coin),
+    "report-card.grade": assessment?.grade,
+    "report-card.score": assessment?.score,
+  };
   const scoreLabel = assessment ? formatSnapshotSafetyScoreLabel(id, release) : null;
   const gradeSentence = scoreLabel ? `${coin.symbol} held ${scoreLabel} in Pharos's scores-latest release dataset.` : null;
   const resolvedSummary = summary?.text && hasAvailableAiSummaryClaims(summary.text, summary.claimTokens, values)
@@ -1239,7 +1244,39 @@ export function renderScenariosHubMarkdown(now?: Date): string {
   ]);
 }
 
+export function renderLearnHubMarkdown(now?: Date): string {
+  const scenarios = selectPublishedScenarios(now);
+  return finishMarkdown([
+    familyFrontMatter({
+      title: "Stablecoin Research, Mechanisms & Case Studies",
+      path: "/learn/",
+      description:
+        "Explore stablecoin mechanisms, depeg case studies, hypothetical failure scenarios, and blog dispatches on the Pharos API and Safety Scores.",
+      urn: formatPharosUrn("page", "learn"),
+    }),
+    "# Pharos Learn",
+    "Learn how stablecoins hold their pegs, study past depegs, explore hypothetical failures, and follow updates from the Pharos team.",
+    [
+      "## Knowledge tracks",
+      [
+        `- ${mdLink("Mechanism Explainers", "/learn/mechanisms/")} (${MECHANISM_ARCHETYPE_VALUES.length} explainers): How each tracked stablecoin design maintains its peg and where it can fail.`,
+        `- ${mdLink("Depeg & Failure Case Studies", "/learn/case-studies/")} (${CASE_STUDY_LIST.length} case studies: ${CASE_STUDY_OUTCOME_COUNTS.survived} survived, ${CASE_STUDY_OUTCOME_COUNTS.wounded} wounded, ${CASE_STUDY_OUTCOME_COUNTS.died} died): Chronological retrospectives anchored to primary sources and Pharos archive data.`,
+        `- ${mdLink("Failure Scenarios", "/learn/scenarios/")} (${scenarios.length} published dossiers): Curated hypothetical stress analyses with pinned evidence and falsifiers; not Safety Score inputs.`,
+        `- ${mdLink("Pharos Blog", "/blog/")} (${BLOG_POSTS.length} dispatches): How teams use the Pharos API, what changed in the Safety Score methodology, and how Pharos funds its infrastructure.`,
+      ].join("\n"),
+    ].join("\n\n"),
+    [
+      "## Related references",
+      [
+        `- ${mdLink("Methodology", "/methodology/")}`,
+        `- ${mdLink("Documentation", "/docs/")}`,
+      ].join("\n"),
+    ].join("\n\n"),
+  ]);
+}
+
 export function* iterateLearnRoutes(): Generator<MarkdownRoute> {
+  yield { path: "/learn/", body: renderLearnHubMarkdown() };
   yield { path: "/learn/case-studies/", body: renderCaseStudiesHubMarkdown() };
   for (const study of CASE_STUDY_LIST) {
     yield { path: `/learn/case-studies/${study.slug}/`, body: renderCaseStudyMarkdown(study) };

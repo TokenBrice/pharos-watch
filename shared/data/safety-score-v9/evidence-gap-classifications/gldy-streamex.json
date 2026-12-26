@@ -116,6 +116,64 @@
         "surface:cc4b6ba513982fe9195edf4b"
       ],
       "rationale": "The valuation/price-source inventory that governs GLDY subscription, dividend and redemption pricing is not published. The issuer's gold-price note says displayed price and chart data use 'the LBMA Gold Price PM (USD) as published by ICE Benchmark Administration on the relevant valuation date', yet the same footer warns 'Charted benchmarks may differ from pricing used for GLDY subscriptions, dividends, and redemptions'; no feed provider, controller, update/staleness bound, fallback or calculation agent for transaction pricing appears in the five-URL public corpus or in the SEC-filed 10-Q, which describes GLDY only as a 'non-voting participating equity interest' with gold and gold-leasing exposure. The issuer names non-public definitive offering documents as the sole authority for GLDY statements. This preserves the undisclosed oracle/valuation profile for a limited card; it does not assert that no price source exists and does not classify the token as oracleless."
+    },
+    {
+      "_order": 2344,
+      "id": "sw3-3a1-20261225-gldy-streamex-exit-output",
+      "assetId": "gldy-streamex",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "output",
+        "pillar": "exit",
+        "requiredDatum": "output",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:gldy-streamex:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "Public Streamex surfaces (www.streamex.com/products/gldy/ and /terms-of-service/) disclose no binding redemption payout asset or valuation schedule; app.streamex.com is a JS shell and ir.streamex.com returned HTTP 403. As documented in commodity.ts (issuer app read 2026-12-24), the fund may pay USD, USDC, select digital assets, or physical gold at fund election under non-public Reg D 506(c) private placement memorandum terms. Conditional issuer-discretionary payout alternatives without public binding valuation terms constitute researched nondisclosure.",
+      "sourcesRefs": [
+        "source:391857ba7bc5f025ddc837da",
+        "source:3bbb566603e42d8cb4d7853c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2d782cd7072c67bdc4f397bd",
+        "surface:f1df9e2e50105abc919e3965",
+        "surface:2982f2435067b19449539a48",
+        "surface:4f3750b4f193539502d4e88a",
+        "surface:64921a99d5a90e3753d0747e",
+        "surface:76fee98d7e31ed5b4ffe1e46"
+      ]
+    },
+    {
+      "_order": 2345,
+      "id": "sw3-3a1-20261225-gldy-streamex-exit-capacity",
+      "assetId": "gldy-streamex",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "capacity",
+        "pillar": "exit",
+        "requiredDatum": "capacity",
+        "routeKey": "redemption:redemption:ec8a1705-55c4-4586-abf1-d8b2a32229fd:redemption:gldy-streamex:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:45:00Z",
+      "reviewer": "Track 3A-1 Exit-50 research sprint 2026-12-25 (Opus 5.6 reviewed)",
+      "rationale": "No funded primary-market redemption facility, daily cap, or executable capacity bound is published on Streamex's public site or terms; the ~$12M / Wintermute RFQ liquidity figures cited in prior press disclosures govern secondary-market sales rather than fund redemptions, and extraordinary redemption gates up to 12 months apply while gold leases roll off.",
+      "sourcesRefs": [
+        "source:bf2754b6b9408dd6aa644da0",
+        "source:152976db3408a93e06d5ed45"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f1df9e2e50105abc919e3965",
+        "surface:2982f2435067b19449539a48",
+        "surface:76fee98d7e31ed5b4ffe1e46",
+        "surface:64921a99d5a90e3753d0747e"
+      ]
     }
   ],
   "sourceObservations": [
@@ -214,6 +272,54 @@
         "excerpt": "could materially impair the ability of GLDY holders to redeem their tokens at fair value",
         "assertion": "The filing refers to holders redeeming at fair value without publishing the redemption mechanics, timing, eligibility gates or the valuation authority that determines that fair value."
       }
+    },
+    {
+      "_order": 3395,
+      "id": "source:391857ba7bc5f025ddc837da",
+      "value": {
+        "url": "https://www.streamex.com/products/gldy/",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "GLDY product page & footer disclaimer",
+        "excerpt": "GLDY tokens have not been and will not be registered under the U.S. Securities Act of 1933... Charted benchmarks may differ from pricing used for GLDY subscriptions, dividends, and redemptions.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding output bound for gldy-streamex."
+      }
+    },
+    {
+      "_order": 3396,
+      "id": "source:3bbb566603e42d8cb4d7853c",
+      "value": {
+        "url": "https://www.streamex.com/terms-of-service/",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": "2024-04-13",
+        "location": "Platform Terms of Service & footer",
+        "excerpt": "benchmarks may differ from pricing used for GLDY subscriptions, dividends, and redemptions. (No redemption output asset or conversion formula is disclosed.)",
+        "assertion": "Reviewed primary issuer documentation discloses no binding output bound for gldy-streamex."
+      }
+    },
+    {
+      "_order": 3397,
+      "id": "source:bf2754b6b9408dd6aa644da0",
+      "value": {
+        "url": "https://www.streamex.com/products/gldy/",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": null,
+        "location": "GLDY product page",
+        "excerpt": "Each GLDY represents one fine troy ounce of investment-grade bullion. ... Approved leasing generates fees. (No primary redemption capacity bound or funded payout buffer is disclosed.)",
+        "assertion": "Reviewed primary issuer documentation discloses no binding capacity bound for gldy-streamex."
+      }
+    },
+    {
+      "_order": 3398,
+      "id": "source:152976db3408a93e06d5ed45",
+      "value": {
+        "url": "https://www.streamex.com/terms-of-service/",
+        "observedAt": "2026-12-25T19:20:00Z",
+        "datumAsOf": "2024-04-13",
+        "location": "Platform Terms of Service",
+        "excerpt": "No primary redemption liquidity facility or capacity commitment is stated.",
+        "assertion": "Reviewed primary issuer documentation discloses no binding capacity bound for gldy-streamex."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -261,6 +367,16 @@
       "_order": 3032,
       "id": "surface:cc4b6ba513982fe9195edf4b",
       "value": "https://github.com/search?q=streamex+GLDY&type=repositories"
+    },
+    {
+      "_order": 3985,
+      "id": "surface:2d782cd7072c67bdc4f397bd",
+      "value": "https://www.streamex.com/GLDY"
+    },
+    {
+      "_order": 3986,
+      "id": "surface:4f3750b4f193539502d4e88a",
+      "value": "https://www.streamex.com/sitemap.xml"
     }
   ]
 }

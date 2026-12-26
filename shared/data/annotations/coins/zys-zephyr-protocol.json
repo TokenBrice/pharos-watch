@@ -1,0 +1,3 @@
+[
+  {"date":"2025-03-31","kind":"governance","label":"Zephyr HF8 halts ordinary ZYS transfers for mandatory audit migration","severity":"high","href":"https://github.com/ZephyrProtocol/zephyr/releases/tag/v2.1.0","note":"2025-03-31: Zephyr HF8 at block 481500 disables ordinary ZYS transfers and conversions except mandatory per-holder audit migrations, followed by HF9 full pause and HF11 permanent invalidation of non-migrated balances."}
+]

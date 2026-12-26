@@ -3,6 +3,7 @@ import { canonicalExitRouteChain, canonicalExitRouteAssetKey } from "@shared/typ
 import { DEX_MEASURED_FRESHNESS_MAX_SEC, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { throwIfAborted } from "../../lib/abort";
+import { mapWithConcurrency } from "../../lib/concurrency";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
 import { buildMeasuredPoolDirectionKey, buildPancakeMeasuredExecutionTargets, buildSlipstreamMeasuredExecutionTargets, buildUniV3DirectMeasuredExecutionTargets } from "../measured-execution/inventory";
 import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible, isTickSpacingQuoterV2Profile, type DexMeasuredExecutionDeployment } from "../measured-execution/registry";
@@ -135,8 +136,12 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   const assets = new Set<string>();
   let exactPoolCount = 0;
   const positionUpdates: PendingDexSourcePaginationUpdate[] = [];
-  const positions = new Map<string, DexSourcePaginationState>();
-  for (const key of groups.keys()) positions.set(key, await readDexSourcePaginationState(input.db, positionKey(key)));
+  const positions = new Map<string, DexSourcePaginationState>(
+    await mapWithConcurrency([...groups.keys()], 4, async (key) => [
+      key,
+      await readDexSourcePaginationState(input.db, positionKey(key)),
+    ] as const),
+  );
   const selectedByGroup = selectQuoterV2EnrichmentCandidates(groups, positions);
   const nowMs = Date.now();
   const deadline = nowMs + (input.deadline?.childCeilingMs(QUOTER_V2_CAPTURE_MAX_WALL_MS, nowMs) ?? QUOTER_V2_CAPTURE_MAX_WALL_MS);

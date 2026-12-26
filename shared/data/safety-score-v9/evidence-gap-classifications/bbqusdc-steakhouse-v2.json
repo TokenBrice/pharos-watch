@@ -133,6 +133,32 @@
         "surface:22ca0481148a072c72c6b069"
       ],
       "rationale": "Reviewed issuer vault terms and Morpho lending/vault mechanics do not establish a funded or enforceable loss backstop for the exact BBQUSDC market roster. This is researched non-disclosure, not proof of zero insurance, zero recovery or no viable exit."
+    },
+    {
+      "_order": 2365,
+      "id": "sw3-20261225-bbqusdc-steakhouse-v2-oracle-profile",
+      "assetId": "bbqusdc-steakhouse-v2",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-25T19:30:00Z",
+      "reviewer": "Pharos Swarm #3 Wave 4 Shard 2/5 (2026-12-25)",
+      "rationale": "The 2026-12-24 re-read at Ethereum block 26699699 already resolved all 10 active Morpho markets, all 10 paths, and all 4 non-backstop branches (collateral-parameter, feed, liquidation, shutdown-bad-debt) to known. The aggregate economic-control:oracle fact remains bounded-unknown solely because confidence stays limited due to undisclosed third-party oracle governance on 32.37% of assets (Pareto/Idle tranche price, weETH/ETH + constant-$1 feed, Ondo API TSLAon feed) and the already-classified researched-nondisclosure backstop branch (oracle:backstop C @2026-10-09). Control pillar is already bound at 50 by oracle:backstop C, so classifying the aggregate gap C moves neither score nor grade.",
+      "sourcesRefs": [
+        "source:dcf5ec1857419350391945c9",
+        "source:8be6a6a7ec99d668118d749b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d13e86976340564198272ecf",
+        "surface:560bcfbc793f5244a8ab1160"
+      ]
     }
   ],
   "sourceObservations": [
@@ -207,6 +233,30 @@
         "excerpt": "It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
         "assertion": "In-kind position transfer is not an insurance or collateral-loss backstop. No funded exact-market recovery promise is disclosed in these governing mechanics."
       }
+    },
+    {
+      "_order": 3425,
+      "id": "source:dcf5ec1857419350391945c9",
+      "value": {
+        "url": "https://app.morpho.org/ethereum/vault/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": "2026-12-24",
+        "location": "Steakhouse High Yield USDC (bbqUSDC) Vault V2 market roster and oracle parameters",
+        "excerpt": "At Ethereum block 26699699 (2026-12-24T10:40:11Z), all 10 active Morpho markets and 9 oracles are pinned, with 32.37% of vault assets priced by feeds whose governance/quality is undisclosed (Pareto/Idle tranche, weETH contract rate + constant $1, Ondo API TSLAon) and no funded loss backstop published.",
+        "assertion": "The aggregate oracle profile remains at limited confidence because underlying third-party feed governance for 32.37% of vault exposure and any enforceable Morpho market loss backstop are not published by the curator or feed operators."
+      }
+    },
+    {
+      "_order": 3426,
+      "id": "source:8be6a6a7ec99d668118d749b",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/liquidation/",
+        "observedAt": "2026-12-25T19:22:00Z",
+        "datumAsOf": null,
+        "location": "Morpho liquidation and bad debt socialization documentation",
+        "excerpt": "Morpho protocol socializes bad debt across market lenders with no protocol-funded loss backstop.",
+        "assertion": "Confirms absence of a protocol-level funded backstop for bbqUSDC Morpho markets."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -234,6 +284,11 @@
       "_order": 2479,
       "id": "surface:97b90f18d3e072e40d9771b7",
       "value": "https://smv.gob.pa/"
+    },
+    {
+      "_order": 4006,
+      "id": "surface:560bcfbc793f5244a8ab1160",
+      "value": "https://docs.morpho.org/learn/concepts/liquidation/"
     }
   ]
 }

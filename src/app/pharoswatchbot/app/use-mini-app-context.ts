@@ -350,6 +350,9 @@ export function useMiniAppContext({
     })
       .then((response) => {
         if (epochRef.current !== requestEpoch || activeLaunchKeyRef.current !== launchKey) return;
+        if (response.context.kind !== capturedRequest.kind) {
+          throw new Error(`Unexpected Mini App context kind: ${response.context.kind}`);
+        }
         const receivedWallMs = Date.now();
         setClockMs(receivedWallMs);
         setCache((prev) => {
@@ -373,7 +376,9 @@ export function useMiniAppContext({
           const depegProvenance = response.context.activeDepegs.provenance;
           const depegExpiresAtMs = provenanceExpiresAtMs(depegProvenance, response.serverNowSec, receivedWallMs);
           const nextCoinsById = new Map(base.coinsById);
+          const nextFailedCoinKeys = new Set(base.failedCoinKeys);
           for (const [id, signal] of Object.entries(response.context.coinSignals)) {
+            nextFailedCoinKeys.delete(`coin:${id}`);
             nextCoinsById.set(id, {
               signal,
               depeg: depegById.get(id) ?? null,
@@ -387,6 +392,13 @@ export function useMiniAppContext({
             });
           }
           const { coinSignals } = response.context;
+          if (capturedKey.startsWith("coin:") && capturedRequest.kind === "coins") {
+            const requestedCoinId = capturedRequest.stablecoinIds[0];
+            if (requestedCoinId && !Object.prototype.hasOwnProperty.call(coinSignals, requestedCoinId)) {
+              nextCoinsById.delete(requestedCoinId);
+              nextFailedCoinKeys.add(capturedKey);
+            }
+          }
           const activeDepegPriceExpiries = response.context.activeDepegs.events
             .map((event) => coinSignals[event.stablecoinId]?.price.provenance)
             .filter((prov): prov is NonNullable<typeof prov> => prov != null)
@@ -401,6 +413,7 @@ export function useMiniAppContext({
           return {
             ...base,
             coinsById: nextCoinsById,
+            failedCoinKeys: nextFailedCoinKeys,
             homeDepegLaneByKey: nextHomeDepegLaneByKey,
           };
         });

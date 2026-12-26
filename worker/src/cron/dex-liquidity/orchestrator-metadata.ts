@@ -5,7 +5,7 @@ import type { DeadPoolExclusionSummary, DexPricePersistenceDiagnostics } from ".
 import {
   buildPoolRejectionMetadata,
 } from "./process-pools";
-import type { CurveStableswapPlainAdmissionDiagnostic, LiquidityFallbackCounters } from "./types";
+import type { CurveStableswapPlainAdmissionDiagnostic, DataSources, LiquidityFallbackCounters } from "./types";
 import { boundTelemetryEntries, type MeasuredTargetFunnel } from "./route-telemetry";
 import type { DexLiquidityScoringSourceState, DexLiquidityPoolState } from "./scoring-stage-contract";
 import { SOURCE_FAMILY_DROP_FLAG_PREFIX } from "./orchestrator-drift";
@@ -21,8 +21,16 @@ export function boundDexLiquidityPriceRefreshMetadata(summary: DexLiquidityPoolS
   };
 }
 
+/** Coverage gaps can also be clean non-matches, collisions or unstarted lookups. */
+export function getDexIdentityReadFailures({ curveIdentityAttachment: curve, poolIdentityFailedProjects }: DataSources): string[] {
+  return [
+    ...(curve && curve.status !== "ok" && curve.failedFetchCount > 0 ? ["defillama-curve-identities"] : []),
+    ...(poolIdentityFailedProjects ?? []).map((project) => `defillama-pool-identities:${project}`),
+  ];
+}
+
 export function getDexLiquiditySourceQualityReasons(sourceState: Pick<DexLiquidityScoringSourceState,
-  "failedSources" | "degradedSources" | "directApiSourceSummary" | "curveIdentityAttachment">): string[] {
+  "failedSources" | "degradedSources" | "directApiSourceSummary" | "curveIdentityAttachment" | "poolIdentity">): string[] {
   const curveIdentityReason =
     sourceState.curveIdentityAttachment?.status === "unavailable"
       ? ["curve-identity-unavailable"]
@@ -33,6 +41,8 @@ export function getDexLiquiditySourceQualityReasons(sourceState: Pick<DexLiquidi
     ...sourceState.failedSources.map((source) => `source-failed:${source}`),
     ...(sourceState.degradedSources ?? []).map((source) => `source-partial:${source}`),
     ...curveIdentityReason,
+    ...(sourceState.poolIdentity?.rateLimitedStatus != null ? ["defillama-pool-identities-rate-limited"] : []),
+    ...(sourceState.poolIdentity?.collision ? ["defillama-pool-identities-collision"] : []),
     ...(sourceState.directApiSourceSummary.sourceWarnings.length > 0 ? ["direct-api-source-warnings"] : []),
   ])];
 }
@@ -69,7 +79,7 @@ export function dexLiquidityDegradedReason(params: {
 export function buildDexLiquidityCronMetadata(params: {
   sourceState: Pick<DexLiquidityScoringSourceState,
     "primaryRawPoolCount" | "failedSources" | "degradedSources" |
-    "fallbackSignals" | "directApiSourceSummary" | "subgraphFailures" | "curveIdentityAttachment">;
+    "fallbackSignals" | "directApiSourceSummary" | "subgraphFailures" | "curveIdentityAttachment" | "poolIdentity">;
   poolState: Pick<DexLiquidityPoolState,
     "stagedMergedCount" | "stagedSkippedCount" | "stagedSkippedByExactIdentityCount" |
     "stagedSkippedByUniqueDerivedIdentityCount" | "stagedSkippedByOptionalWildcardIdentityCount" |
@@ -157,6 +167,7 @@ export function buildDexLiquidityCronMetadata(params: {
     failedSources: [...new Set(sourceState.failedSources)],
     subgraphFailures: sourceState.subgraphFailures ?? [],
     degradedSources: [...new Set(sourceState.degradedSources ?? [])],
+    poolIdentity: sourceState.poolIdentity,
     ...(sourceState.curveIdentityAttachment ? { curveIdentityAttachment: sourceState.curveIdentityAttachment } : {}),
     dexPriceDiagnostics,
     fallbackMode: [...new Set(sourceState.fallbackSignals)],

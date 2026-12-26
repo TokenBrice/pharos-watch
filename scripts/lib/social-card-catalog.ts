@@ -507,7 +507,7 @@ const RECORDS: Readonly<Record<string, RecordEntry>> = {
     description: "Reviewed GENIUS Act posture for tracked stablecoins: issuer pathway, regulator and disclosures. Implementation signals, not legal approvals.",
   },
   "/entities/": {
-    label: "Entities & infra", accent: "ink", title: "Stablecoin entities and infrastructure",
+    label: "Issuers & Custodians", accent: "ink", title: "Stablecoin issuers, custodians, and infrastructure",
     dek: "Ring-fenced custodians, issuers, attestors, oracle networks and lending protocols.",
     description: "Directory of ring-fenced legal entities, regulated custodians, issuers, attestors, and on-chain infrastructure exposed across tracked stablecoins.",
   },
@@ -545,6 +545,11 @@ const RECORDS: Readonly<Record<string, RecordEntry>> = {
     label: "Depeg archive", accent: "severity", title: "The depeg archive",
     dek: "Confirmed depeg incidents with dates, depth, duration and source evidence.",
     description: "Every confirmed depeg incident Pharos has recorded, with dates, depth, duration and source evidence.",
+  },
+  "/learn/": {
+    label: "Pharos Learn", accent: "ink", title: "Stablecoin mechanisms, history and risk",
+    dek: "Mechanism explainers, depeg case studies, failure scenarios and blog dispatches.",
+    description: "Explore stablecoin mechanisms, depeg case studies, hypothetical failure scenarios, and blog dispatches on the Pharos API and Safety Scores.",
   },
   "/learn/mechanisms/": {
     label: "Mechanisms", accent: "ink", title: "How stablecoins work",

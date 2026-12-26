@@ -100,9 +100,13 @@ Supported selection options and the report schema are owned by [`capture-d1-insi
 
 Compare captures before and after an infrastructure change by `period`, `sortBy`, `_pharos.sqlFingerprint`, and `_pharos.sourcePaths`. Keep generated reports under `agents/` unless a durable methodology or source change requires documentation.
 
+## GEO Citation Benchmark
+
+`npm run geo:benchmark` ([`run-geo-citation-benchmark.ts`](../scripts/maintenance/run-geo-citation-benchmark.ts)) validates [`geo-citation-benchmark-queries.json`](../scripts/maintenance/geo-citation-benchmark-queries.json) (75 queries) offline against routes, `public/llms.txt`, and `out/` (HTML, `index.md`, JSON-LD). `--measure-referrals` (GA4) and `--measure-crawlers` (Cloudflare GraphQL) fail closed when env credentials are absent.
+
 ## Routing Index
 
-Effect and network describe capabilities across modes. Default identifies the starting mode. Commands requiring a phase can reject a missing phase. JSON includes credential names (some apply only to specific modes), selected supported flags and the guide anchor. Confirm exact requirements in command help. Regenerate with `npm run agent:scripts -- --write-doc` and verify with `--check-doc`.
+Effect and network describe capabilities across modes. Default identifies the starting mode. Commands requiring a phase can reject a missing phase. JSON includes credential names (some are mode-specific), selected supported flags and the guide anchor. Confirm requirements in command help. Regenerate with `npm run agent:scripts -- --write-doc` and verify with `--check-doc`.
 
 <!-- GENERATED-START: scripts-routing-index -->
 
@@ -143,11 +147,12 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [pr and release gates](#pr-and-release-gates) | local-write | none | check | `test:v9-resource`, `test:watch`, `typecheck`, `typecheck:tests`, `typecheck:worker` |
 | [one time and operator tools](#one-time-and-operator-tools) | remote-write | remote | dry-run | `ci:upsert-red-issue` |
 | [smoke and operations](#smoke-and-operations) | local-write | remote | execute | `dev`, `preview:agent` |
-| [smoke and operations](#smoke-and-operations) | local-write | local | execute | `dev:next`, `qa:visual` |
+| [smoke and operations](#smoke-and-operations) | local-write | local | execute | `dev:next`, `qa:a11y`, `qa:visual` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | execute | `dev:proxy`, `serve:static-export`, `start` |
 | [operator cli contract](#operator-cli-contract) | local-write | none | dry-run | `doc-ownership:edit`, `tests:retire` |
 | [operator cli contract](#operator-cli-contract) | read-only | none | check | `editorial:prompt`, `editorial:scan`, `validate:sidecar-candidate` |
-| [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports` |
+| [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports`, `refresh:bridge-outsider-reach` |
+| [geo citation benchmark](#geo-citation-benchmark) | local-write | remote | check | `geo:benchmark` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | check | `lighthouse:static`, `smoke:static-export-ui`, `validate:worker-heavy-runtime-smoke`, `validate:worker-smoke` |
 | [one time and operator tools](#one-time-and-operator-tools) | local-write | none | write | `migrate:stablecoin-sidecar` |
 | [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:dataset-editions`, `publish:social-previews`, `register:telegram` |
@@ -186,7 +191,7 @@ npm run check:generated-artifacts -- --only=runbook-index
 
 `--integrity-only` requires check mode and waives only the public dataset age limit. Keep schema, calendar, alias, byte and cross-format checks. Never present integrity as freshness. Treat dated files, redirect aliases and frontend imports as one bundle. Current Safety aliases require accepted current publication before writing. Only the release wrapper restores the prior bundle on failure. A failed restore blocks release.
 
-`postbuild` runs Markdown exports and public critical CSS concurrently. Failure cancels the sibling. Only after both succeed does `mark-export-scripts.ts` inventory all HTML including admin for [CSP](./security-governance.md#csp-posture). Invalid encoding, ambiguous scripts, existing nonces or invalid offsets fail the build. Critical CSS preserves dark variants and preview metadata ordering. The restricted gates scope belongs only to the PR artifact lane.
+`postbuild` runs Markdown exports and critical CSS concurrently (failure cancels sibling), then `mark-export-scripts.ts` externalizes executable inline scripts in all HTML to `/_next/static/inline/<hash>.js` and writes `__pharos_csp.json` (`releaseSalt`) for [CSP/edge cache](./security-governance.md#csp-posture). Invalid encoding, nonces, types or leftover scripts fail it. Critical CSS keeps dark variants and metadata order; restricted gates scope is PR-only.
 
 Before fixing drift, inspect source changes and preview the write plan. Repairs can fetch live inputs. Use offline bootstrap for compile inputs. A failed prerequisite normally stops scheduling. Diagnostic continuation marks downstream results as tainted. Preserve the original failure and recheck the complete selection after repair. Never stage generated files automatically.
 

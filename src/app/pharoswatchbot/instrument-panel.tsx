@@ -4,6 +4,7 @@ import { useId, useMemo } from "react";
 import Link from "next/link";
 import { Area, AreaChart } from "recharts";
 import { DateTooltip, MonoYAxis, TimeGrid, TimeXAxis, useNiceValueAxis } from "@/components/chart-primitives/axes";
+import { ScreenReaderDataTable } from "@/components/chart-primitives/data-table";
 import { useTelegramPulse } from "@/hooks/api-hooks";
 import { useChartContainerReady } from "@/hooks/use-chart-container-ready";
 import { useCountUp } from "@/hooks/use-count-up";
@@ -122,6 +123,22 @@ function WatcherGrowthChart({ data }: { data: TelegramWatcherHistoryPoint[] }) {
       role="figure"
       aria-label={`Telegram chat lifecycle chart with ${data.length} daily points`}
     >
+      <ScreenReaderDataTable
+        data={data}
+        columns={[
+          { id: "date", label: "Date", format: (point) => formatChartDate(point.timestamp, "short-year") },
+          {
+            id: "activeWatchers",
+            label: "Daily active watchers",
+            format: (point) => formatCount(point.activeWatchers),
+          },
+        ]}
+        caption={(rows, truncated, total) =>
+          truncated
+            ? `Telegram chat lifecycle: most recent ${rows.length} of ${total} daily points`
+            : `Telegram chat lifecycle: ${total} daily points`
+        }
+      />
       {ready ? (
         <AreaChart width={width} height={height} data={data} margin={{ top: 10, right: 10, bottom: 22, left: 0 }}>
           <defs>
