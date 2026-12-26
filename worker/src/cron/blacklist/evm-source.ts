@@ -2,6 +2,7 @@ import { BlacklistDecodeError, quarantineBlacklistDecodeFailure } from "../../li
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { decodeBlacklistEvmPayload } from "../../lib/blacklist/evm-payload";
 import {
+  DEFAULT_LOG_SPLIT_MAX_CALLS,
   blockHashesForLogs,
   fetchAlchemyLogs,
   getAlchemyBlockNumber,
@@ -9,7 +10,7 @@ import {
   type AlchemyLogsFetchResult,
   type AlchemyTopicFilter,
 } from "../../lib/alchemy-logs";
-import { throwIfAborted } from "../../lib/abort";
+import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import {
   getBlacklistEventByTopic,
   getBlacklistTopicQueries,
@@ -34,9 +35,11 @@ import {
 } from "../../lib/blacklist/shared";
 export { shouldPreferRpcLogScan };
 import {
+  blacklistBudgetStop,
+  blacklistCatchUpReserveReached,
   blacklistRuntimeBudgetReached,
   blacklistShouldStopBeforeNextConfig,
-  blacklistSubrequestBudgetReached,
+  type BlacklistBudgetStop,
   type BlacklistRunBudget,
 } from "../../lib/blacklist/run-budget";
 
@@ -48,8 +51,8 @@ const UNKNOWN_CHAIN_BLOCK_INTERVAL_SEC = 2;
 const DEFAULT_RPC_LOG_SCAN_WINDOW = { alchemy: 10_000, fallback: 10_000 } as const;
 
 /** Explorer scans are normally cursor-to-safe-head. Arbitrum is explicitly
- * bounded because its high block height makes an accidental genesis-to-head
- * query both slow and difficult to prove complete. */
+ * bounded per request because its high block height makes an accidental genesis-to-head
+ * query both slow and difficult to prove complete; one run walks successive windows. */
 const EXPLORER_LOG_SCAN_WINDOWS: Readonly<Record<string, number>> = {
   arbitrum: 25_000_000,
 };
@@ -59,24 +62,24 @@ export const RPC_LOG_SCAN_WINDOWS: Record<string, { alchemy: number; fallback: n
   arbitrum: { alchemy: 25_000_000, fallback: 250_000 },
   base: { alchemy: 500_000, fallback: 50_000 },
   optimism: { alchemy: 500_000, fallback: 50_000 },
-  avalanche: { alchemy: 250_000, fallback: 2_000 },
+  // Alchemy rejects wider Avalanche ranges.
+  avalanche: { alchemy: 10_000, fallback: 2_000 },
   bsc: { alchemy: 250_000, fallback: 50_000 },
   gnosis: { alchemy: 9_000, fallback: 9_000 },
+  // Explorer-first chains whose RPC failover stays page-bounded.
+  linea: { alchemy: 10_000, fallback: 10_000 },
+  mantle: { alchemy: 10_000, fallback: 10_000 },
+  plasma: { alchemy: 10_000, fallback: 10_000 },
 };
 
-/** Serial catch-up on admitted Dwellir log endpoints; splits share this call cap. */
-const DWELLIR_CATCH_UP_MAX_CALLS = 600;
-/** Calls admitted unconditionally; calls beyond this must leave the reserves below intact. */
-const DWELLIR_CATCH_UP_BASE_CALLS = 100;
-/** Subrequests and runtime kept for configs still queued behind an extended catch-up. */
-const DWELLIR_CATCH_UP_SUBREQUEST_RESERVE = 150;
-const DWELLIR_CATCH_UP_RUNTIME_RESERVE_MS = 240_000;
+/** Avalanche incumbents page serially: one window is shorter than six hours of blocks. */
+const AVALANCHE_INCUMBENT_PAGES = 8;
 
-function dwellirCatchUpReserveReached(runBudget: BlacklistRunBudget): boolean {
-  const { count, limit } = runBudget.subrequestBudget;
-  return limit - count <= DWELLIR_CATCH_UP_SUBREQUEST_RESERVE
-    || Date.now() + DWELLIR_CATCH_UP_RUNTIME_RESERVE_MS >= runBudget.deadlineMs;
-}
+/** Serial catch-up calls per config on admitted Dwellir log endpoints and onboarding configs. Splits,
+ *  failovers, windows and separately scanned topics all draw on this one allowance. */
+const RPC_CATCH_UP_MAX_CALLS = 600;
+/** Calls admitted unconditionally per config; calls beyond this must leave the shared catch-up reserve intact. */
+const RPC_CATCH_UP_BASE_CALLS = 100;
 
 type EvmLogLike = Pick<
   EtherscanLogEntry,
@@ -186,28 +189,59 @@ type RpcLogWindowClass = "alchemy" | "fallback";
 type RpcLogCandidate = {
   url: string;
   endpoint: RpcEndpoint;
-  windowClass: RpcLogWindowClass;
+  /** Infinity when neither the chain nor the endpoint bounds a request. */
+  scanWindowBlocks: number;
 };
+
+function rpcLogScanWindow(chainId: string, endpoint: RpcEndpoint): number {
+  const chainWindow = RPC_LOG_SCAN_WINDOWS[chainId];
+  // Each incumbent retains its own window even after a Dwellir-first attempt.
+  const windowClass: RpcLogWindowClass = endpoint.operator === "alchemy" ? "alchemy" : "fallback";
+  if (endpoint.operator === "dwellir") {
+    return Math.min(chainWindow?.alchemy ?? DEFAULT_RPC_LOG_SCAN_WINDOW.alchemy, endpoint.maxLogBlockSpan ?? Infinity);
+  }
+  if (chainWindow != null) return chainWindow[windowClass];
+  return Math.min(shouldPreferRpcLogScan(chainId) ? DEFAULT_RPC_LOG_SCAN_WINDOW[windowClass] : Infinity,
+    endpoint.maxLogBlockSpan ?? Infinity);
+}
 
 /**
  * Registry log-scan endpoints in failover order, including only reviewed,
  * admitted Dwellir log chains. Preserve metadata through the physical scan.
+ * An onboarding config on a chain with reviewed windows tries keyed endpoints
+ * before unkeyed public ones, widest window first within each; ties and
+ * established configs keep the registry's Dwellir-first order.
  */
 function getRpcLogCandidates(
   chainId: string,
-  chainRpcs?: Map<string, ChainRpcConfig>,
+  chainRpcs: Map<string, ChainRpcConfig> | undefined,
+  onboarding: boolean,
 ): RpcLogCandidate[] {
   if (!chainRpcs) return [];
   const rpc = getChainRpc(chainRpcs, chainId);
   if (!rpc || rpc.type !== "evm") return [];
-  return logScanRpcEndpoints(rpc)
+  const candidates = logScanRpcEndpoints(rpc)
     .filter((endpoint) => endpoint.url.length > 0)
-    .map((endpoint) => ({
-      url: endpoint.url,
-      endpoint,
-      // Each incumbent retains its own window even after a Dwellir-first attempt.
-      windowClass: endpoint.operator === "alchemy" ? "alchemy" : "fallback",
-    }));
+    .map((endpoint) => ({ url: endpoint.url, endpoint, scanWindowBlocks: rpcLogScanWindow(chainId, endpoint) }));
+  return onboarding && RPC_LOG_SCAN_WINDOWS[chainId] != null
+    ? candidates.sort((a, b) => Number(b.endpoint.keyed) - Number(a.endpoint.keyed)
+      || b.scanWindowBlocks - a.scanWindowBlocks) : candidates;
+}
+
+type LocalReadStop = BlacklistBudgetStop | "split-call-cap";
+
+/** The local limit that cut an explorer or RPC log read short, or null when the gap is the provider's. */
+function localReadStop(read: { failureReason?: string }, runBudget: BlacklistRunBudget): LocalReadStop | null {
+  const reason = read.failureReason;
+  if (reason === "split-call-cap" || reason === "runtime-budget") return reason;
+  if (reason === "subrequest-budget-exhausted" || reason === "budget-exhausted") return "subrequest-budget-exhausted";
+  // The explorer reports a request its deadline cut short as a timeout.
+  return reason === "etherscan-timeout" && blacklistRuntimeBudgetReached(runBudget) ? "runtime-budget" : null;
+}
+
+/** Stop between reads while the 60 s config window remains, so the pages already read can still be dated. */
+function stopBeforeNextRead(runBudget: BlacklistRunBudget): BlacklistBudgetStop | null {
+  return blacklistShouldStopBeforeNextConfig(runBudget) ? "runtime-budget" : blacklistBudgetStop(runBudget);
 }
 
 export interface FetchEvmEventsIncrementalResult {
@@ -374,7 +408,7 @@ async function parseEvmLogsWithRetry(
   db: D1Database,
   config: ContractEventConfig,
   logs: EvmLogLike[],
-  observation: number,
+  runBudget: BlacklistRunBudget,
   blockTimestamps?: Map<number, number>,
 ): Promise<ParsedEvmLogs> {
   const parsed = decodeEvmLogs(config, logs, blockTimestamps);
@@ -383,7 +417,8 @@ async function parseEvmLogsWithRetry(
   for (const failure of parsed.failures) {
     const log = failure.log;
     if (await quarantineBlacklistDecodeFailure(db, config.configKey,
-      `${log.blockNumber}:${log.transactionHash}:${log.logIndex}`, failure.reason, log, observation)) {
+      `${log.blockNumber}:${log.transactionHash}:${log.logIndex}`, failure.reason, log,
+      runBudget.deadlineMs, runBudget.windowWaitLimitMs)) {
       quarantined.add(log);
     }
   }
@@ -391,41 +426,40 @@ async function parseEvmLogsWithRetry(
     : decodeEvmLogs(config, logs.filter((log) => !quarantined.has(log)), blockTimestamps);
 }
 
+/** The first endpoint that answers with a head, the local stop that left one unasked, or null when all failed. */
 async function resolveRpcLogTarget(
   chainId: string,
   runBudget: Pick<BlacklistRunBudget, "subrequestBudget" | "deadlineMs">,
-  signal?: AbortSignal,
-  chainRpcs?: Map<string, ChainRpcConfig>,
+  signal: AbortSignal | undefined,
+  chainRpcs: Map<string, ChainRpcConfig> | undefined,
+  onboarding: boolean,
   excludedUrls: ReadonlySet<string> = new Set(),
-): Promise<RpcLogTarget | null> {
-  for (const target of getRpcLogCandidates(chainId, chainRpcs)) {
+): Promise<RpcLogTarget | BlacklistBudgetStop | null> {
+  for (const target of getRpcLogCandidates(chainId, chainRpcs, onboarding)) {
     throwIfAborted(signal);
     if (excludedUrls.has(target.url)) continue;
+    const stop = blacklistBudgetStop(runBudget);
+    if (stop) return stop;
     const chainHead = await getAlchemyBlockNumber(target.url, runBudget.subrequestBudget, signal, runBudget.deadlineMs);
     if (chainHead != null) {
-      const chainWindow = RPC_LOG_SCAN_WINDOWS[chainId];
-      const defaultWindow = shouldPreferRpcLogScan(chainId) ? DEFAULT_RPC_LOG_SCAN_WINDOW[target.windowClass] : Infinity;
-      const scanWindowBlocks = target.endpoint.operator === "dwellir"
-        ? Math.min(chainWindow?.alchemy ?? DEFAULT_RPC_LOG_SCAN_WINDOW.alchemy, target.endpoint.maxLogBlockSpan ?? Infinity)
-        : chainWindow != null
-          ? chainWindow[target.windowClass]
-          : Math.min(defaultWindow, target.endpoint.maxLogBlockSpan ?? Infinity);
       return {
         rpcUrl: target.url,
         endpoint: target.endpoint,
         chainHead,
-        scanWindowBlocks: Number.isFinite(scanWindowBlocks) ? scanWindowBlocks : null,
+        scanWindowBlocks: Number.isFinite(target.scanWindowBlocks) ? target.scanWindowBlocks : null,
       };
     }
   }
 
-  return null;
+  return blacklistRuntimeBudgetReached(runBudget) ? "runtime-budget" : null;
 }
 
 function mergeBootstrapWindow(
   prev: FetchEvmEventsIncrementalResult,
   next: FetchEvmEventsIncrementalResult,
 ): FetchEvmEventsIncrementalResult {
+  // The last sample names why the scan stopped, so it survives the cap.
+  const samples = [...prev.failureSamples, ...next.failureSamples];
   const merged: FetchEvmEventsIncrementalResult = {
     ...next,
     rows: [...prev.rows, ...next.rows],
@@ -433,7 +467,7 @@ function mergeBootstrapWindow(
     usedRpcLogs: prev.usedRpcLogs || next.usedRpcLogs,
     providerCalls: prev.providerCalls + next.providerCalls,
     maxSplitDepth: Math.max(prev.maxSplitDepth, next.maxSplitDepth),
-    failureSamples: [...prev.failureSamples, ...next.failureSamples].slice(0, 4),
+    failureSamples: samples.length > 4 ? [...samples.slice(0, 3), ...samples.slice(-1)] : samples,
   };
   if (next.coveredTopicCount === next.topicCount) {
     // Match single-range semantics: a successful scan that returned rows is complete, not quiet.
@@ -447,8 +481,8 @@ function mergeBootstrapWindow(
 }
 
 /**
- * Scan from `fromBlock` to the safe head. Configs with bootstrap windows scan
- * one window at a time; the returned frontier is the last contiguous block
+ * Scan from `fromBlock` to the safe head. Configs with bootstrap windows, then chains
+ * with bounded explorer windows, scan one window at a time; the returned frontier is the last contiguous block
  * proven for every topic. The caller persists it only at config finalization:
  * a hard crash before finalization replays from the prior durable cursor, while
  * a handled provider gap or budget stop (`minimumConfigWindowMs` reserve or
@@ -466,33 +500,50 @@ export async function fetchEvmEventsIncremental(
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
   knownChainHead?: number | null,
+  onboarding = false,
 ): Promise<FetchEvmEventsIncrementalResult> {
-  const ceilings: (number | null)[] = [
-    ...(config.bootstrapWindows ?? []).map(([, to]) => to).filter((to) => to >= fromBlock),
-    null,
-  ];
+  const bootstrapCeilings = (config.bootstrapWindows ?? []).map(([, to]) => to);
+  const explorerWindow = EXPLORER_LOG_SCAN_WINDOWS[config.chain.chainId];
   const admission = createLogAdmission(config);
+  const catchUpSpend = { calls: 0, capped: false };
   let cursor = fromBlock;
   let chainHead = knownChainHead ?? null;
   let merged: FetchEvmEventsIncrementalResult | null = null;
-  for (const ceiling of ceilings) {
-    if (merged && (blacklistShouldStopBeforeNextConfig(runBudget) || blacklistSubrequestBudgetReached(runBudget))) {
-      return { ...merged, incomplete: true, coverageOutcome: "incomplete" };
+  for (;;) {
+    const bootstrapCeiling = bootstrapCeilings.find((to) => to >= cursor) ?? null;
+    // Without a known head the RPC path owns one bounded pass, so there is no next window to plan.
+    const windowEnd = explorerWindow != null && chainHead != null
+      && cursor + explorerWindow - 1 < getEvmSafeHead(config.chain.evmChainId!, chainHead)
+      ? cursor + explorerWindow - 1 : null;
+    const ceiling = bootstrapCeiling == null || windowEnd == null
+      ? bootstrapCeiling ?? windowEnd : Math.min(bootstrapCeiling, windowEnd);
+    if (merged) {
+      // Real exhaustion is reported ahead of the planned reserve stop, which does not mark the run's budget as hit.
+      const exhausted = stopBeforeNextRead(runBudget);
+      // Extra explorer windows are catch-up: leave the queued configs their reserve, as RPC paging does.
+      const reserved = explorerWindow != null && bootstrapCeiling == null && blacklistCatchUpReserveReached(runBudget);
+      const allowanceSpent = shouldPreferRpcLogScan(config.chain.chainId) && catchUpSpend.capped
+        && catchUpSpend.calls >= RPC_CATCH_UP_MAX_CALLS;
+      if (exhausted || reserved || allowanceSpent) {
+        return { ...merged, incomplete: true, coverageOutcome: "incomplete",
+          failureSamples: [...merged.failureSamples.slice(0, 3), exhausted ?? "behind-safe-head"] };
+      }
     }
     const result = await scanEvmEventRange(db, config, apiKey, cursor, timestampCache, runBudget, rateLimit,
-      signal, chainRpcs, chainHead, ceiling, admission, merged == null);
-    // Conflicts may implicate a previous bootstrap window. Do not commit either copy.
+      signal, chainRpcs, chainHead, ceiling, admission, merged == null, onboarding, catchUpSpend);
+    // Fail closed over the whole range, even when only a later window's logs disagree: one admission binds every
+    // window's identities, so a conflict cannot clear the earlier windows. The next run rereads them all.
     if (result.coverageOutcome === "incomplete" && result.scannedToBlock == null) {
       return { ...result, maxBlock: fromBlock - 1, scannedToBlock: fromBlock - 1,
         maxSplitDepth: Math.max(merged?.maxSplitDepth ?? 0, result.maxSplitDepth),
         providerCalls: (merged?.providerCalls ?? 0) + result.providerCalls };
     }
     merged = merged ? mergeBootstrapWindow(merged, result) : result;
-    chainHead = result.chainHead ?? chainHead;
+    // Every window proves coverage against the first head; a lagging failover only shortens what it can read.
+    chainHead ??= result.chainHead;
     if (ceiling == null || result.apiError || result.incomplete || result.scannedToBlock !== ceiling) return merged;
     cursor = ceiling + 1;
   }
-  return merged!;
 }
 
 async function scanEvmEventRange(
@@ -509,6 +560,8 @@ async function scanEvmEventRange(
   ceilingBlock: number | null,
   { admit, observe }: ReturnType<typeof createLogAdmission>,
   rereadIndex: boolean,
+  onboarding: boolean,
+  catchUpSpend: { calls: number; capped: boolean },
 ): Promise<FetchEvmEventsIncrementalResult> {
   const evmChainId = config.chain.evmChainId;
   if (evmChainId == null) {
@@ -545,12 +598,26 @@ async function scanEvmEventRange(
   let providerCalls = 0;
   let maxSplitDepth = 0;
   const failureSamples: string[] = [];
+  let budgetStop: BlacklistBudgetStop | null = null;
   let explorerUnavailable = false;
-  let rpcTargetPromise: Promise<RpcLogTarget | null> | null = null;
-  const getRpcTarget = (): Promise<RpcLogTarget | null> => {
-    rpcTargetPromise ??= resolveRpcLogTarget(config.chain.chainId, runBudget, signal, chainRpcs);
+  let rpcTargetPromise: ReturnType<typeof resolveRpcLogTarget> | null = null;
+  const getRpcTarget = (): ReturnType<typeof resolveRpcLogTarget> => {
+    rpcTargetPromise ??= resolveRpcLogTarget(config.chain.chainId, runBudget, signal, chainRpcs, onboarding);
     return rpcTargetPromise;
   };
+  const topicQueries = getBlacklistTopicQueries(config);
+  const preferRpcLogs = shouldPreferRpcLogScan(config.chain.chainId);
+  const canBatchRpcQueries = preferRpcLogs && topicQueries.every(
+    (query) => query.indexedTopic?.index === topicQueries[0]?.indexedTopic?.index
+      && query.indexedTopic?.value === topicQueries[0]?.indexedTopic?.value,
+  );
+  // The cursor only reaches the slowest topic, so topics scanned one by one split what the config has left evenly.
+  const topicShare = (limit: number): number => Math.max(0,
+    Math.floor((limit - catchUpSpend.calls) / (canBatchRpcQueries ? 1 : Math.max(1, topicQueries.length))));
+  const topicMaxCalls = topicShare(RPC_CATCH_UP_MAX_CALLS);
+  const topicBaseCalls = topicShare(RPC_CATCH_UP_BASE_CALLS);
+  let topicCalls = 0;
+  const allowanceSpent = (): boolean => catchUpSpend.capped && topicCalls >= topicMaxCalls;
   const fetchRpcWindow = async (
     target: RpcLogTarget,
     queries: readonly BlacklistTopicQuery[],
@@ -558,6 +625,8 @@ async function scanEvmEventRange(
     safeHead: number;
     scanToBlock: number;
     logs: AlchemyLogsFetchResult | null;
+    /** The local limit that ended the read before it proved a block. */
+    stop?: LocalReadStop;
   } | null> => {
     const topicFilters: AlchemyTopicFilter[] = [
       { index: 0, value: queries.length === 1 ? queries[0]!.topicHash : queries.map((query) => query.topicHash) },
@@ -570,47 +639,73 @@ async function scanEvmEventRange(
     // fallback head must not move the goalpost after earlier explorer topics.
     const observedSafeHead = getEvmSafeHead(evmChainId, target.chainHead);
     const targetSafeHead = safeHead ?? observedSafeHead;
-    // A lagging fallback still cannot prove the original target was covered.
-    const availableSafeHead = Math.min(targetSafeHead, observedSafeHead, ceilingBlock ?? Infinity);
+    // A lagging fallback still cannot prove the original target was covered, and blocks past an
+    // earlier topic's frontier cannot move the cursor this run.
+    const availableSafeHead = Math.min(targetSafeHead, observedSafeHead, ceilingBlock ?? Infinity,
+      minCoveredScannedToBlock ?? Infinity);
     const scanToBlock = target.scanWindowBlocks != null
       ? Math.min(availableSafeHead, fromBlock + target.scanWindowBlocks - 1)
       : availableSafeHead;
     const batches: AlchemyLogsFetchResult[] = [];
     // Separate the per-request provider range from this config's catch-up range.
-    // Incumbent pacing stays unchanged, including Avalanche's eight serial pages.
-    const catchUpCalls = target.endpoint.operator === "dwellir" ? DWELLIR_CATCH_UP_MAX_CALLS : null;
-    let finalBlock = catchUpCalls != null && target.scanWindowBlocks != null
-      ? Math.min(availableSafeHead, fromBlock + target.scanWindowBlocks * catchUpCalls - 1)
-      : config.chain.chainId === "avalanche" && target.scanWindowBlocks === 2_000
-        ? Math.min(availableSafeHead, fromBlock + 16_000 - 1) : scanToBlock;
+    // Established incumbents keep one window per run, except Avalanche's eight serial pages.
+    const catchUp = target.endpoint.operator === "dwellir" || (onboarding && target.scanWindowBlocks != null);
+    // Once a config draws on the allowance, an incumbent failover spends only what is left of it.
+    catchUpSpend.capped ||= catchUp;
+    if (allowanceSpent() && fromBlock <= availableSafeHead) {
+      return { safeHead: targetSafeHead, scanToBlock: fromBlock - 1, logs: null, stop: "split-call-cap" };
+    }
+    const allowance = catchUpSpend.capped ? topicMaxCalls - topicCalls : Infinity;
+    let finalBlock = catchUp && target.scanWindowBlocks != null
+      ? Math.min(availableSafeHead, fromBlock + target.scanWindowBlocks * allowance - 1)
+      : config.chain.chainId === "avalanche" && target.scanWindowBlocks != null
+        ? Math.min(availableSafeHead, fromBlock + target.scanWindowBlocks * AVALANCHE_INCUMBENT_PAGES - 1) : scanToBlock;
     let calls = 0;
     let start = fromBlock;
     do {
       const end = Math.min(finalBlock, start + (target.scanWindowBlocks ?? finalBlock - start + 1) - 1);
+      const maxSplitCalls = catchUp || allowance - calls < DEFAULT_LOG_SPLIT_MAX_CALLS ? allowance - calls : undefined;
       const batch = start > end
         ? { logs: [], complete: true, scannedToBlock: end, calls: 0, maxDepth: 0 }
         : await fetchAlchemyLogs(target.rpcUrl, config.contractAddress,
           topicFilters, start, end,
           runBudget.subrequestBudget, signal, { deadlineMs: runBudget.deadlineMs,
-            endpoint: target.endpoint, headBlock: target.chainHead,
-            maxSplitCalls: catchUpCalls == null ? undefined : catchUpCalls - calls });
+            endpoint: target.endpoint, headBlock: target.chainHead, maxSplitCalls });
       if (!batch) {
         if (batches.length === 0) return { safeHead: targetSafeHead, scanToBlock: finalBlock, logs: null };
         batches.push({ logs: [], complete: false, scannedToBlock: start - 1, calls: 0, maxDepth: 0 });
         break;
       }
+      topicCalls += batch.calls;
+      catchUpSpend.calls += batch.calls;
       const accepted = admit(batch.logs, { from: start, to: Math.min(end, batch.scannedToBlock), queries, rpc: true });
       if (accepted.invalid) {
         providerCalls += calls + batch.calls;
         maxSplitDepth = Math.max(maxSplitDepth, batch.maxDepth, ...batches.map((page) => page.maxDepth));
         return null;
       }
-      batches.push({ ...batch, logs: accepted.logs });
       calls += batch.calls;
-      if (!batch.complete || blacklistRuntimeBudgetReached(runBudget) || blacklistSubrequestBudgetReached(runBudget)
-        || (catchUpCalls != null && calls >= catchUpCalls)) break;
-      // A reserve stop is a planned, shorter catch-up target, not a provider gap.
-      if (catchUpCalls != null && calls >= DWELLIR_CATCH_UP_BASE_CALLS && dwellirCatchUpReserveReached(runBudget)) {
+      // A local stop after a proven prefix, between pages or inside a split, is a shorter target, not a provider gap.
+      const stop = batch.complete ? null : localReadStop(batch, runBudget);
+      const cutShort = batch.scannedToBlock >= fromBlock ? stop : null;
+      // Before any proof, only the run's budget or the config's allowance is a local stop; another endpoint may still
+      // serve a range that spent one read's default split cap.
+      if (stop && !cutShort && (stop !== "split-call-cap" || maxSplitCalls != null)) {
+        providerCalls += calls;
+        maxSplitDepth = Math.max(maxSplitDepth, batch.maxDepth);
+        return { safeHead: targetSafeHead, scanToBlock: finalBlock, logs: null, stop };
+      }
+      batches.push({ ...batch, logs: accepted.logs, complete: batch.complete || cutShort != null });
+      if (cutShort) {
+        if (cutShort !== "split-call-cap") budgetStop ??= cutShort;
+        finalBlock = batch.scannedToBlock;
+        break;
+      }
+      if (!batch.complete) break;
+      const exhausted = end < finalBlock ? stopBeforeNextRead(runBudget) : null;
+      budgetStop ??= exhausted;
+      if (exhausted || calls >= allowance
+        || (catchUp && topicCalls >= topicBaseCalls && blacklistCatchUpReserveReached(runBudget))) {
         finalBlock = end;
         break;
       }
@@ -627,13 +722,6 @@ async function scanEvmEventRange(
     };
   };
 
-
-  const topicQueries = getBlacklistTopicQueries(config);
-  const preferRpcLogs = shouldPreferRpcLogScan(config.chain.chainId);
-  const canBatchRpcQueries = preferRpcLogs && topicQueries.every(
-    (query) => query.indexedTopic?.index === topicQueries[0]?.indexedTopic?.index
-      && query.indexedTopic?.value === topicQueries[0]?.indexedTopic?.value,
-  );
   throwIfAborted(signal);
   const failedRange = (reason: "cursor_ahead" | "invalid-log-identity"): FetchEvmEventsIncrementalResult => ({
     rows: [], maxBlock: fromBlock - 1, apiError: true, chainHead, usedRpcLogs, scannedToBlock: null,
@@ -645,20 +733,20 @@ async function scanEvmEventRange(
     const query = topicQueries[topicIndex]!;
     if (canBatchRpcQueries && topicIndex > 0) break;
     throwIfAborted(signal);
-    if (blacklistRuntimeBudgetReached(runBudget)) {
+    const exhausted = blacklistBudgetStop(runBudget);
+    if (exhausted) {
+      budgetStop ??= exhausted;
       incomplete = true;
       break;
     }
-    if (blacklistSubrequestBudgetReached(runBudget)) {
-      incomplete = true;
-      break;
-    }
+    topicCalls = 0;
 
     let rows: BlacklistRow[] = [];
     let fetched = false;
     let sourceHadGap = false;
     let topicScannedToBlock: number | null = null;
     let noRangeRequired = false;
+    let stop: LocalReadStop | null = null;
     const rpcQueries = canBatchRpcQueries && topicIndex === 0 ? topicQueries : [query];
 
     if (!preferRpcLogs && !explorerUnavailable && safeHead != null) {
@@ -685,7 +773,8 @@ async function scanEvmEventRange(
           fetchedLogs = { ...fetchedLogs, maxDepth: 0 };
         }
         maxSplitDepth = Math.max(maxSplitDepth, fetchedLogs.maxDepth);
-        if (fetchedLogs.failureReason && failureSamples.length < 4) {
+        const cutShort = fetchedLogs.complete ? null : localReadStop(fetchedLogs, runBudget);
+        if (!cutShort && fetchedLogs.failureReason && failureSamples.length < 4) {
           failureSamples.push(fetchedLogs.failureReason.slice(0, 120));
         }
         let providerScannedToBlock = Math.min(fetchedLogs.scannedToBlock, scanToBlock);
@@ -701,7 +790,7 @@ async function scanEvmEventRange(
         for (const [index, raw] of rejectedLogs.entries()) {
           const retained = await quarantineBlacklistDecodeFailure(db, config.configKey,
             `${String(raw.blockNumber)}:${String(raw.transactionHash)}:${String(raw.logIndex)}:${index}`,
-            "invalid-log-identity", raw, runBudget.deadlineMs);
+            "invalid-log-identity", raw, runBudget.deadlineMs, runBudget.windowWaitLimitMs);
           malformedHeld ||= !retained;
           if (!retained && failureSamples.length < 4) failureSamples.push("invalid-log-identity");
         }
@@ -712,10 +801,10 @@ async function scanEvmEventRange(
           if (accepted.invalid) return failedRange("invalid-log-identity");
           const contiguousLogs = accepted.logs.filter((log) => Number(log.blockNumber) <= providerScannedToBlock);
           const ahead = contiguousLogs.filter((log) => Number(log.blockNumber) >= fromBlock);
-          const parsed = await parseEvmLogsWithRetry(db, config, ahead, runBudget.deadlineMs);
+          const parsed = await parseEvmLogsWithRetry(db, config, ahead, runBudget);
           // An unusable log behind the cursor cannot hold the blocks ahead of it.
           const late = ahead.length === contiguousLogs.length ? null : await parseEvmLogsWithRetry(db, config,
-            contiguousLogs.filter((log) => Number(log.blockNumber) < fromBlock), runBudget.deadlineMs);
+            contiguousLogs.filter((log) => Number(log.blockNumber) < fromBlock), runBudget);
           failureSamples.push(...parsed.failures.slice(0, 4 - failureSamples.length).map((failure) => failure.reason));
           if (parsed.coverageCeiling != null && parsed.failures.length === 0 && failureSamples.length < 4) {
             failureSamples.push("missing-block-timestamp");
@@ -726,7 +815,11 @@ async function scanEvmEventRange(
             parsed.coverageCeiling == null
               ? providerScannedToBlock
               : Math.min(providerScannedToBlock, Math.max(fromBlock - 1, parsed.coverageCeiling));
-          sourceHadGap = !intakeComplete || parsed.coverageCeiling != null;
+          // As on RPC, a local stop after a proven prefix is a shorter target, not an explorer gap.
+          if (cutShort && cutShort !== "split-call-cap") budgetStop ??= cutShort;
+          sourceHadGap = (!intakeComplete && !cutShort) || parsed.coverageCeiling != null;
+        } else if (cutShort) {
+          stop = cutShort;
         } else if (!fetchedLogs.complete) {
           sourceHadGap = true;
           explorerUnavailable = true;
@@ -734,25 +827,28 @@ async function scanEvmEventRange(
       }
     }
 
-    if (!fetched) {
-      let rpcTarget = await getRpcTarget();
-      if (rpcTarget) {
-        chainHead = rpcTarget.chainHead;
+    if (!fetched && !stop) {
+      const resolved = allowanceSpent() ? "split-call-cap" : await getRpcTarget();
+      if (typeof resolved === "string") {
+        stop = resolved;
+      } else if (resolved) {
+        let rpcTarget = resolved;
+        // Never lower a head already observed this run: a lagging endpoint would turn unread blocks into coverage.
+        chainHead = Math.max(chainHead ?? 0, rpcTarget.chainHead);
         usedRpcLogs = true;
-        const observedSafeHead = getEvmSafeHead(evmChainId, chainHead);
-        if (fromBlock > observedSafeHead + 1) {
-          safeHead = observedSafeHead;
-          return failedRange("cursor_ahead");
-        }
+        const observedSafeHead = getEvmSafeHead(evmChainId, rpcTarget.chainHead);
         safeHead ??= observedSafeHead;
+        if (fromBlock > observedSafeHead + 1) return failedRange("cursor_ahead");
         const rpcWindow = await fetchRpcWindow(rpcTarget, rpcQueries);
         if (!rpcWindow) return failedRange("invalid-log-identity");
         safeHead = rpcWindow.safeHead;
         let scanToBlock = rpcWindow.scanToBlock;
         let fetchedLogs = rpcWindow.logs;
+        stop = rpcWindow.stop ?? null;
 
         if (
           fetchedLogs
+          && !allowanceSpent()
           && !fetchedLogs.complete
           && fetchedLogs.scannedToBlock < fromBlock
           && fromBlock <= scanToBlock
@@ -763,9 +859,10 @@ async function scanEvmEventRange(
             runBudget,
             signal,
             chainRpcs,
+            onboarding,
             new Set([rpcTarget.rpcUrl]),
           );
-          if (fallbackTarget) {
+          if (fallbackTarget && typeof fallbackTarget !== "string") {
             if (failureSamples.length < 4) {
               failureSamples.push(`primary-failover:${primaryFailureReason}`.slice(0, 120));
             }
@@ -780,7 +877,7 @@ async function scanEvmEventRange(
               providerCalls += fetchedLogs.calls;
               maxSplitDepth = Math.max(maxSplitDepth, fetchedLogs.maxDepth);
               rpcTarget = fallbackTarget;
-              chainHead = fallbackTarget.chainHead;
+              chainHead = Math.max(chainHead, fallbackTarget.chainHead);
               safeHead = fallbackWindow.safeHead;
               scanToBlock = fallbackWindow.scanToBlock;
               fetchedLogs = fallbackLogs;
@@ -790,6 +887,8 @@ async function scanEvmEventRange(
               if (fallbackLogs.failureReason && failureSamples.length < 4) {
                 failureSamples.push(`fallback:${fallbackLogs.failureReason}`.slice(0, 120));
               }
+            } else if (fallbackWindow.stop && failureSamples.length < 4) {
+              failureSamples.push(`fallback:${fallbackWindow.stop}`);
             }
           }
         }
@@ -806,17 +905,29 @@ async function scanEvmEventRange(
             uniqueBlocks.length > 0
               ? await resolveBlockTimestamps(rpcTarget.rpcUrl, uniqueBlocks, runBudget.subrequestBudget, {
                   signal,
+                  deadlineMs: runBudget.deadlineMs,
                   localCache: timestampCache,
                   blockHashes: blockHashesForLogs(fetchedLogs.logs),
                   persistentCache: {
                     db,
                     chainId: config.chain.chainId,
                   },
+                }).catch((error: unknown) => {
+                  // The resolver's cache read throws at the scan deadline; no block was dated, but the scan did not fail.
+                  rethrowIfAborted(error, signal);
+                  if (!blacklistRuntimeBudgetReached(runBudget)) throw error;
+                  return new Map<number, number>();
                 })
               : new Map<number, number>();
           let eventScannedToBlock = Math.min(fetchedLogs.scannedToBlock, scanToBlock);
-          if (uniqueBlocks.length > blockTimestamps.size) {
-            if (failureSamples.length < 4) failureSamples.push("missing-block-timestamp");
+          const timestampsMissing = uniqueBlocks.length > blockTimestamps.size;
+          const timestampStop = timestampsMissing ? blacklistBudgetStop(runBudget) : null;
+          if (timestampStop) {
+            budgetStop ??= timestampStop;
+            incomplete = true;
+          }
+          if (timestampsMissing) {
+            if (!timestampStop && failureSamples.length < 4) failureSamples.push("missing-block-timestamp");
             const earliestMissingBlock = uniqueBlocks
               .filter((block) => !blockTimestamps.has(block))
               .reduce((min, block) => Math.min(min, block), Number.POSITIVE_INFINITY);
@@ -826,7 +937,7 @@ async function scanEvmEventRange(
           }
           topicScannedToBlock = eventScannedToBlock;
 
-          const parsed = await parseEvmLogsWithRetry(db, config, fetchedLogs.logs, runBudget.deadlineMs, blockTimestamps);
+          const parsed = await parseEvmLogsWithRetry(db, config, fetchedLogs.logs, runBudget, blockTimestamps);
           failureSamples.push(...parsed.failures.slice(0, 4 - failureSamples.length).map((failure) => failure.reason));
           if (parsed.coverageCeiling != null) {
             eventScannedToBlock = Math.min(eventScannedToBlock, Math.max(fromBlock - 1, parsed.coverageCeiling));
@@ -836,12 +947,21 @@ async function scanEvmEventRange(
           fetched = true;
           sourceHadGap =
             !fetchedLogs.complete ||
-            parsed.coverageCeiling != null ||
-            (uniqueBlocks.length > 0 && blockTimestamps.size < uniqueBlocks.length);
+            parsed.failures.length > 0 ||
+            (!timestampStop && (parsed.coverageCeiling != null || timestampsMissing));
         }
       }
     }
 
+    if (stop) {
+      // Nothing past the cursor was proven, so no later topic can move it. Only an explorer failure that this stop
+      // left unanswered is the provider's.
+      if (stop === "split-call-cap") failureSamples.splice(2, Infinity, stop, "behind-safe-head");
+      else budgetStop ??= stop;
+      incomplete = true;
+      apiError ||= sourceHadGap;
+      break;
+    }
     if (!fetched) {
       apiError = true;
       continue;
@@ -870,8 +990,11 @@ async function scanEvmEventRange(
   if (!incomplete && !apiError && coveredTopicCount === topicQueries.length
     && (targetHead == null || minCoveredScannedToBlock == null || minCoveredScannedToBlock < targetHead)) {
     incomplete = true;
-    failureSamples.push("behind-safe-head");
+    budgetStop ??= blacklistBudgetStop(runBudget);
+    if (!budgetStop) failureSamples.splice(3, Infinity, "behind-safe-head");
   }
+  // Exhaustion always leaves its own reason, so it can never pass for a tolerated lag behind the safe head.
+  if (incomplete && budgetStop && !failureSamples.includes(budgetStop)) failureSamples.splice(3, Infinity, budgetStop);
   const coverageOutcome: BlacklistScanCoverageOutcome = incomplete
     ? "incomplete"
     : coveredTopicCount < topicQueries.length

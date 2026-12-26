@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "lanes": {
     "pricing-pipeline": {
-      "version": "v7.73",
-      "semanticDigest": "sha256:5797a1aa226a23a4f00801b1519f4cd2695fabb2b1a31a327555ef908ee3363f"
+      "version": "v7.74",
+      "semanticDigest": "sha256:ba65ce410cc613d7cf0e13c000572a765d8257162537345119531f28ce981864"
     },
     "stability-index": {
       "version": "v3.72",

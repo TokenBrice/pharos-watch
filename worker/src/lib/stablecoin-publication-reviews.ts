@@ -242,6 +242,54 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     reviewedAt: Date.UTC(2026, 11, 25, 19, 8) / 1000,
     expiresAt: Date.UTC(2027, 0, 8, 19, 8) / 1000,
   },
+  {
+    stablecoinId: "bnbusd-sigma-money",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-26 10:21 UTC (DEC-20261226-10). Sigma bnbUSD stays active with $294,964 of DefiLlama supply and no list or BSC contract quote. CoinGecko reported $0.790022 at 2026-12-25T14:23:30Z on $2.98 of 24h volume. Both Curve tickers were stale and the quote fails the micro-volume deviation guard. DexScreener returned no BSC pairs. Ops rechecks for a market price by expiry. This review leaves depeg monitoring in force.",
+    sources: [
+      "https://stablecoins.llama.fi/stablecoin/293",
+      "https://coins.llama.fi/prices/current/bsc:0x5519a479da8ce3af7f373c16f14870bbeafda265",
+      "https://api.coingecko.com/api/v3/simple/price?ids=sigma-bnb-usd&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.coingecko.com/api/v3/coins/sigma-bnb-usd/tickers",
+      "https://api.dexscreener.com/token-pairs/v1/bsc/0x5519a479da8ce3af7f373c16f14870bbeafda265",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 26, 10, 21) / 1000,
+    expiresAt: Date.UTC(2027, 0, 9, 10, 21) / 1000,
+  },
+  {
+    stablecoinId: "mxnt-tether",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-26 10:21 UTC (DEC-20261226-11). DefiLlama reports $985,586 in MXNT supply. Its list and Ethereum contract feeds repeat the same $0.05038164 peso rate for MXNT and tMXN. It matches Chainlink MXN/USD at BSC block 141583305. DexScreener returned no MXNT pairs on Ethereum. Ops rechecks for an independent market quote by expiry.",
+    sources: [
+      "https://stablecoins.llama.fi/stablecoin/281",
+      "https://stablecoins.llama.fi/stablecoins?includePrices=true",
+      "https://bscscan.com/address/0x16c0c1f971b1780f952572670a9d5ce4123582a1#readProxyContract",
+      "https://bscscan.com/block/141583305",
+      "https://coins.llama.fi/prices/current/ethereum:0xed03ed872159e199065401b6d0d487d78d9464aa,ethereum:0x8d015afcb6f437010653352eb1e58152c4e23734",
+      "https://api.dexscreener.com/token-pairs/v1/ethereum/0xed03ed872159e199065401b6d0d487d78d9464aa",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 26, 10, 21) / 1000,
+    expiresAt: Date.UTC(2027, 0, 9, 10, 21) / 1000,
+  },
+  {
+    stablecoinId: "tmxn-tenbin",
+    owner: "ops",
+    reason:
+      "Reviewed 2026-12-26 10:21 UTC (DEC-20261226-11). DefiLlama reports $170,499 in tMXN supply. Its list and Ethereum contract feeds repeat the same $0.05038164 peso rate for tMXN and MXNT. It matches Chainlink MXN/USD at BSC block 141583305. CoinGecko last quoted $0.04943519 at 2026-12-25T21:43:07Z. The Uniswap tMXN/USDC pool had only $1,203 of liquidity and $4.32 of 24h volume. Ops rechecks for an admissible independent quote by expiry.",
+    sources: [
+      "https://stablecoins.llama.fi/stablecoin/487",
+      "https://stablecoins.llama.fi/stablecoins?includePrices=true",
+      "https://bscscan.com/address/0x16c0c1f971b1780f952572670a9d5ce4123582a1#readProxyContract",
+      "https://bscscan.com/block/141583305",
+      "https://coins.llama.fi/prices/current/ethereum:0xed03ed872159e199065401b6d0d487d78d9464aa,ethereum:0x8d015afcb6f437010653352eb1e58152c4e23734",
+      "https://api.coingecko.com/api/v3/simple/price?ids=tenbin-mexican-peso&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
+      "https://api.dexscreener.com/token-pairs/v1/ethereum/0x8d015afcb6f437010653352eb1e58152c4e23734",
+    ],
+    reviewedAt: Date.UTC(2026, 11, 26, 10, 21) / 1000,
+    expiresAt: Date.UTC(2027, 0, 9, 10, 21) / 1000,
+  },
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.

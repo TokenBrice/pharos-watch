@@ -389,6 +389,10 @@ export interface BlacklistAmountBackfillOptions {
   attemptDeadlineMs?: number;
   /** Explicit subrequest ceiling for EVM repair; defaults to the 1/6th post-EVM reserve. */
   attemptSubrequestLimit?: number;
+  /** The caller already refreshed the repair queue this run. */
+  queueRefreshed?: boolean;
+  /** Latest instant a queue refresh may wait out a D1 resource window. */
+  queueWaitLimitMs?: number;
   drpcApiKey?: string | null;
   chainRpcs?: Map<string, ChainRpcConfig>;
 }
@@ -542,7 +546,9 @@ export async function backfillAmounts(
     return { runtimeBudgetReached: true, attempted: 0, resolved: 0, retried: 0, unrecoverable: 0 };
   }
 
-  await refreshBlacklistAmountRepairQueue(db, Math.floor(Date.now() / 1000), signal);
+  if (!options.queueRefreshed) {
+    await refreshBlacklistAmountRepairQueue(db, Math.floor(Date.now() / 1000), signal, options.queueWaitLimitMs);
+  }
 
   const buildAttemptUpdate = (
     row: BlacklistAmountSelectedState & { id: string },
@@ -613,6 +619,7 @@ export async function backfillAmounts(
            AND events.id NOT IN (SELECT value FROM json_each(?))
          ORDER BY
            COALESCE(queue.priority, 100) ASC,
+           COALESCE(queue.attempt_count, 0) ASC,
            CASE WHEN events.amount_status IN ('recoverable_pending', 'provider_failed', 'ambiguous') THEN 0 ELSE 1 END ASC,
            events.timestamp DESC
          LIMIT ?`,

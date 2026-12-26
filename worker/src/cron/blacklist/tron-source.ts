@@ -382,7 +382,7 @@ export async function fetchTronEventsIncremental(
           if (!(error instanceof BlacklistDecodeError)) throw error;
           const quarantined = db != null && await quarantineBlacklistDecodeFailure(
             db, config.configKey, `${evt.block_number}:${evt.transaction_id}:${evt.event_index}`,
-            error.reason, evt, runBudget.deadlineMs,
+            error.reason, evt, runBudget.deadlineMs, runBudget.windowWaitLimitMs,
           );
           if (!quarantined) {
             const ceiling = Number.isSafeInteger(evt.block_timestamp) ? evt.block_timestamp - 1 : lastTimestampMs;

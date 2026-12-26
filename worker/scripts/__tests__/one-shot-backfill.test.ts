@@ -221,7 +221,7 @@ describe("remote D1 backfill statements", () => {
     await expect(db.batch([db.prepare("SELECT 1"), db.prepare("DELETE FROM cache")])).rejects.toThrow("nonreturning-writes");
     const keys = getBlacklistDerivedCacheKeys();
     for (const key of keys) sqlite.prepare("INSERT INTO cache (key,value,updated_at) VALUES (?,'stale',123)").run(key);
-    expect(await invalidateBlacklistDerivedCaches(db)).toEqual({ attempted: 8, deleted: 8, failed: 0 });
+    expect(await invalidateBlacklistDerivedCaches(db)).toEqual({ attempted: 7, deleted: 7, failed: 0 });
     expect(sqlite.prepare("SELECT key FROM cache WHERE value = 'stale'").all()).toEqual([]);
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'blacklist:derived-generation'").get()).toBeDefined();
   });

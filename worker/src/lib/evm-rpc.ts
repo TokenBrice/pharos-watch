@@ -76,6 +76,8 @@ export interface EvmRpcOptions {
   maxRetries?: number;
   /** Reject null batch members at this endpoint when the caller requires observed evidence. */
   requireNonNullResults?: boolean;
+  /** Proof reads: admit only JSON-RPC 2.0 success envelopes, so a wrong version or any `error` member rejects the endpoint. */
+  strictEnvelope?: boolean;
   /** Gas limit for eth_call (hex string, e.g. "0x7A120"). Needed for cross-contract calls. */
   gas?: string;
   /** Maximum number of calls per Multicall3 aggregate3 request. Defaults to one request for the full input. */
@@ -729,6 +731,11 @@ function describeRpcFailure(result: { response: Response } | null, rpcUrl: strin
   return `HTTP ${result.response.status}`;
 }
 
+/** Presence, not truthiness: `error: 0` or `error: null` beside a result is not a 2.0 success. */
+function isStrictSuccessEnvelope(row: object): boolean {
+  return "jsonrpc" in row && row.jsonrpc === "2.0" && "result" in row && !("error" in row);
+}
+
 function preferRpcAffinity(urls: string[], options?: EvmRpcOptions): string[] {
   const preferred = options?.rpcAffinity?.url;
   const index = preferred == null ? -1 : urls.indexOf(preferred);
@@ -805,6 +812,10 @@ async function fetchJsonRpcOutcome<T>(
             (body.error.code === 3 || /\bexecution reverted\b/i.test(body.error.message ?? ""))) {
           return { status: "reverted" };
         }
+        continue;
+      }
+      if (options?.strictEnvelope && !isStrictSuccessEnvelope(body)) {
+        failures.push(`${rpcUrl}: not a JSON-RPC 2.0 success envelope`);
         continue;
       }
       if (body.result == null) {
@@ -978,6 +989,7 @@ async function runEvmRpcBatch<Value>(
       // at least one rate-limit error. Preserve mixed executed outcomes (successes
       // or code-3 reverts alongside a throttled sibling) without pinning affinity.
       const rows = [...byId.values()];
+      if (options?.strictEnvelope && !rows.every(isStrictSuccessEnvelope)) continue;
       const hasBatchNotExecuted = rows.some(row => row.error != null && isRpcBatchNotExecutedError(row.error));
       const hasRateLimit = rows.some(row => row.error != null && isRpcRateLimitError(row.error));
       const hasExecutedOutcome = rows.some(row => row.error == null || isRpcExecutionRevertError(row.error));

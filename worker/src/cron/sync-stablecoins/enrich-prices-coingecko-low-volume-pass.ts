@@ -1,5 +1,6 @@
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
+import { isLowVolumeReviewExpired } from "./shared";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { evaluateCoingeckoMicroVolumeOutlier, fetchCoingeckoSimplePrices } from "../../lib/coingecko-simple-price";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../../lib/circuit-breaker";
@@ -69,6 +70,8 @@ export const LOW_VOLUME_CG_FALLBACK_IDS = new Set([
   // original clock and fallback confidence without touching supply.
   "usdx-hex-trust",
   "frnt-wyoming",
+  // DEC-20261226-9: $43 at 2026-12-25 18:35:43 UTC, $10.32 volume.
+  "stt-silvertimes",
 ]);
 
 export async function runCoingeckoLowVolumePass(
@@ -81,11 +84,12 @@ export async function runCoingeckoLowVolumePass(
   let resolved = 0;
   const failures: string[] = [];
 
+  const nowSec = Math.floor(Date.now() / 1000);
   const candidates = assets
     .map((asset, index) => ({ asset, index }))
     .filter(({ asset }) => {
       if (!hasMissingPrice(asset)) return false;
-      if (!LOW_VOLUME_CG_FALLBACK_IDS.has(asset.id)) return false;
+      if (!LOW_VOLUME_CG_FALLBACK_IDS.has(asset.id) || isLowVolumeReviewExpired(asset.id, nowSec)) return false;
       const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
       return typeof meta?.geckoId === "string" && meta.geckoId.length > 0;
     });
@@ -98,7 +102,6 @@ export async function runCoingeckoLowVolumePass(
     return { resolved, failures };
   }
 
-  const nowSec = Math.floor(Date.now() / 1000);
   const geckoIds = [...new Set(candidates.map(({ asset }) => WORKER_ACTIVE_META_BY_ID.get(asset.id)!.geckoId!))];
   const outcome = await fetchCoingeckoSimplePrices(
     geckoIds,
@@ -125,7 +128,9 @@ export async function runCoingeckoLowVolumePass(
       }
     : undefined;
 
+  const applyNowSec = Math.floor(Date.now() / 1000);
   for (const { asset, index } of candidates) {
+    if (isLowVolumeReviewExpired(asset.id, applyNowSec)) continue;
     const geckoId = WORKER_ACTIVE_META_BY_ID.get(asset.id)?.geckoId;
     const quote = geckoId ? outcome.value.get(geckoId) : undefined;
     if (!quote) continue;
@@ -153,7 +158,7 @@ export async function runCoingeckoLowVolumePass(
       !isFreshFallbackObservedAt(
         quote.observedAt,
         getPricingSourceRegistryEntry(COINGECKO_LOW_VOLUME_SOURCE)!.maxTrustedAgeSec!,
-        nowSec,
+        applyNowSec,
       )
     )) continue;
 

@@ -462,6 +462,50 @@
         "shared/data/stablecoins/domains/reserves/uusd-youves.json"
       ],
       "origin": "Production Health Pass Operator Decision Pack D8 Replay Approval (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-9",
+      "date": "2026-12-26",
+      "domain": "pricing-pipeline",
+      "question": "Should Pharos admit stt-silvertimes to the reviewed CoinGecko low-volume fallback list through 2027-01-01 UTC while preserving freshness, deviation, and replay guards?",
+      "decision": "Approve admitting stt-silvertimes to LOW_VOLUME_CG_FALLBACK_IDS through 2027-01-01 UTC (expiring 2027-01-02T00:00:00Z, including cached/staged quote replay retirement) with fallback confidence and original observation clock.",
+      "bindsTo": [
+        "worker/src/cron/sync-stablecoins/enrich-prices-coingecko-low-volume-pass.ts",
+        "worker/src/cron/sync-stablecoins/shared.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D1 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-10",
+      "date": "2026-12-26",
+      "domain": "pricing-pipeline",
+      "question": "Should Pharos keep bnbusd-sigma-money active and unpriced under a 14-day dated missing-price review?",
+      "decision": "Approve a 14-day missing-price review for bnbusd-sigma-money expiring 2027-01-09T10:21:00Z while keeping the asset active, unpriced, and subject to depeg monitoring.",
+      "bindsTo": [
+        "worker/src/lib/stablecoin-publication-reviews.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D2 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-11",
+      "date": "2026-12-26",
+      "domain": "pricing-pipeline",
+      "question": "Should Pharos advance Pricing Pipeline to v7.74 requiring independent confirmation when two tracked non-USD fiat coins share an exact DefiLlama list FX fixing, and add 14-day missing-price reviews for mxnt-tether and tmxn-tenbin?",
+      "decision": "Approve Pricing Pipeline v7.74 lowering the non-USD fiat repeated-list-price guard from 5 to 2 tracked non-NAV coins (withholding unsupported MXNT and tMXN Chainlink MXN/USD FX fills while retaining USD supplies) alongside 14-day missing-price reviews for mxnt-tether and tmxn-tenbin expiring 2027-01-09T10:21:00Z.",
+      "bindsTo": [
+        ".ci/adr3-methodology-ledger.json",
+        "docs/pricing-pipeline.md",
+        "docs/process/pricing-pipeline-appendix.md",
+        "scripts/maintenance/probe-runtime-gate.ts",
+        "shared/data/methodology-changelogs/pricing-pipeline/v7.json",
+        "shared/lib/methodology-versions/constants.ts",
+        "shared/lib/pricing-list-fills.ts",
+        "shared/lib/pricing-pipeline-constants.ts",
+        "src/app/methodology/sections/core-sections-pricing.tsx",
+        "worker/src/cron/sync-stablecoins/intake.ts",
+        "worker/src/lib/stablecoin-publication-reviews.ts"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D3 (2026-12-26)"
     }
   ]
 }
