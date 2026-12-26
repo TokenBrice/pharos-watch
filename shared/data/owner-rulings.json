@@ -365,6 +365,22 @@
         "worker/src/cron/sync-blacklist.ts"
       ],
       "origin": "Swarms #3, #4, and #5 Operator Decision Packs (2026-12-25)"
+    },
+    {
+      "id": "DEC-20261226-1",
+      "date": "2026-12-26",
+      "domain": "mint-burn-flows",
+      "question": "Does the owner approve Issue #2855 / PR #2857 (Mint/Burn Flow v6.59 Ethereum counterpart bridge matchers) and an authorized Dwellir 90-day scan-proof backfill for the five updated Ethereum configurations?",
+      "decision": "Approve Issue #2855 / PR #2857 shipping Mint/Burn Flow v6.59: receipt-bound Ethereum counterpart bridge matchers for USDC (Circle Gateway alongside CCTP v1/v2), USDG (Paxos PATH and LayerZero OFT), PYUSD (Paxos PATH and LayerZero OFT), and BUIDL plus BUIDL-I (Securitize Wormhole). Authorize a Dwellir 90-day scan-proof backfill for those five updated Ethereum configurations to restore 30-day and 90-day net-flow continuity without waiting roughly 3 weeks and 12 weeks for new-fingerprint coverage to accrue.",
+      "bindsTo": [
+        "docs/mint-burn-flows.md",
+        "shared/data/methodology-changelogs/mint-burn-flow/v6.json",
+        "shared/lib/methodology-versions/constants.ts",
+        "src/app/methodology/sections/core/mint-burn-flow-section.tsx",
+        "worker/src/lib/mint-burn-bridge-classifier-protocols.ts",
+        "worker/src/lib/mint-burn-contracts-data.ts"
+      ],
+      "origin": "#2855, PR #2857"
     }
   ]
 }
