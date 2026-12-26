@@ -3,7 +3,7 @@ import {
   getMechanismArchetypeLabel,
   getMechanismExplainerPath,
 } from "@shared/lib/classification";
-import { buildArticleJsonLd, safeJsonLd } from "@/lib/json-ld";
+import { buildArticleJsonLd, PHAROS_PERSON_TOKENBRICE_NODE, safeJsonLd } from "@/lib/json-ld";
 import { getPageSocialPreview } from "@/lib/page-metadata";
 import { JsonLdScript } from "@/components/json-ld-script";
 import sitemapDates from "@/generated/sitemap-dates.json";
@@ -20,14 +20,14 @@ function caseStudyUrl(slug: string): string {
   return `${SITE_ORIGIN}${HUB_PATH}${slug}/`;
 }
 
+/** Use the per-study Git date for both the byline and the article. */
+export function caseStudyDateModified(study: CaseStudy): string {
+  return SITEMAP_DATES[`${HUB_PATH}${study.slug}/`] ?? study.datePublished;
+}
+
 /** `Article` document for a single case study detail page. */
 function buildCaseStudyArticleJsonLd(study: CaseStudy): Record<string, unknown> {
   const url = caseStudyUrl(study.slug);
-  // Git-derived per-study modified date (falls back to publish date) so the
-  // markup never claims every study changed on every build — matches the
-  // mechanism-explainer and sitemap date handling.
-  const dateModified =
-    SITEMAP_DATES[`${HUB_PATH}${study.slug}/`] ?? study.datePublished;
   const wordCount = caseStudyWordCount(study);
   const timeRequired = `PT${estimateCaseStudyReadingMinutes(study)}M`;
   const archetypeLabel = getMechanismArchetypeLabel(study.archetype);
@@ -49,8 +49,9 @@ function buildCaseStudyArticleJsonLd(study: CaseStudy): Record<string, unknown> 
     datePublished: study.datePublished.includes("T")
       ? study.datePublished
       : `${study.datePublished}T00:00:00Z`,
-    dateModified,
+    dateModified: caseStudyDateModified(study),
     extra: {
+      editor: { "@id": PHAROS_PERSON_TOKENBRICE_NODE["@id"] },
       isPartOf: `${SITE_ORIGIN}${HUB_PATH}`,
       articleSection: study.eyebrow,
       about: {

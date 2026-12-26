@@ -4,12 +4,14 @@ import {
   getMechanismArchetypeLabel,
   getMechanismExplainerPath,
 } from "@shared/lib/classification";
-import { buildPageMetadata } from "@/lib/page-metadata";
+import { JsonLdScript } from "@/components/json-ld-script";
+import { PHAROS_PERSON_TOKENBRICE_NODE, safeJsonLd } from "@/lib/json-ld";
+import { buildArchetypeArticleJsonLd, buildPageMetadata } from "@/lib/page-metadata";
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
-import { ArchetypeArticleJsonLd } from "@/lib/mechanism-json-ld";
 import { MECHANISM_EXPLAINER_TITLES } from "@/lib/mechanism-explainer-registry";
 import { LearnPageShell } from "../../_shared/learn-page-shell";
 import { ARCHETYPE_CONTENT } from "@/lib/mechanism-explainers";
+import { LearnEditorByline } from "../../case-studies/case-study-meta";
 import { ArchetypeExplainerBody } from "../explainer-shell";
 import { stripEngineVersionPrefixes } from "../explainer-prose";
 
@@ -44,6 +46,12 @@ function renderArchetypeExplainer(slug: MechanismArchetype) {
   const content = ARCHETYPE_CONTENT[slug];
   const label = getMechanismArchetypeLabel(slug);
   const explainerPath = getMechanismExplainerPath(slug);
+  const article = {
+    ...buildArchetypeArticleJsonLd(slug),
+    editor: { "@id": PHAROS_PERSON_TOKENBRICE_NODE["@id"] },
+    dateModified: content.lastChecked,
+    citation: content.sources.map(({ label, href }) => ({ "@type": "CreativeWork", name: label, url: href })),
+  };
 
   return (
     <LearnPageShell
@@ -56,9 +64,16 @@ function renderArchetypeExplainer(slug: MechanismArchetype) {
       eyebrow="Mechanism explainer"
       title={content.headline}
       subtitle={stripEngineVersionPrefixes(content.subtitle)}
+      headerMeta={
+        <p className="pharos-meta">
+          <LearnEditorByline />
+          {" · Sources checked "}
+          <time dateTime={content.lastChecked}>{content.lastChecked}</time>
+        </p>
+      }
       leadParagraphs={content.lead.map(stripEngineVersionPrefixes)}
     >
-      <ArchetypeArticleJsonLd archetype={slug} />
+      <JsonLdScript json={safeJsonLd(article)} />
       <ArchetypeExplainerBody content={content} />
     </LearnPageShell>
   );

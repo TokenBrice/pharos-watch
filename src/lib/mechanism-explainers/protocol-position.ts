@@ -2,6 +2,17 @@ import type { ArchetypeContent } from "./types";
 
 export const content: ArchetypeContent = {
   archetype: "protocol-position",
+  lastChecked: "2026-12-26",
+  sources: [
+    {
+      label: "ERC-4626 tokenized vault standard",
+      href: "https://eips.ethereum.org/EIPS/eip-4626",
+    },
+    {
+      label: "Morpho Vaults V2 design and withdrawals",
+      href: "https://docs.morpho.org/learn/concepts/vault-v2/",
+    },
+  ],
   headline: "A protocol claim on positions, not direct cash ownership",
   subtitle:
     "Bridge, vault and module liabilities retain local accounting, custody and recovery risk even when the underlying asset is a stablecoin.",

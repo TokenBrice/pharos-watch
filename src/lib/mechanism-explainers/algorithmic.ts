@@ -2,6 +2,21 @@ import type { ArchetypeContent } from "./types";
 
 export const content: ArchetypeContent = {
   archetype: "algorithmic",
+  lastChecked: "2026-12-26",
+  sources: [
+    {
+      label: "Terra Classic on the UST and LUNA mint and burn mechanism",
+      href: "https://classic-docs.terra.money/docs/learn/protocol.html",
+    },
+    {
+      label: "Hive developer documentation on HBD conversions",
+      href: "https://developers.hive.io/apidefinitions/broadcast-ops.html#broadcast_ops_convert",
+    },
+    {
+      label: "Frax Price Index controller pool",
+      href: "https://docs.frax.com/protocol/assets/fpi/controller_pool",
+    },
+  ],
   headline: "Programmatic peg defense, with different collateral models",
   subtitle:
     "Protocol-level supply rules and arbitrage defend the peg; current designs can hold real collateral, unlike historical pure mint/burn systems.",

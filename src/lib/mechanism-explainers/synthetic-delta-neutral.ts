@@ -2,6 +2,21 @@ import type { ArchetypeContent } from "./types";
 
 export const content: ArchetypeContent = {
   archetype: "synthetic-delta-neutral",
+  lastChecked: "2026-12-26",
+  sources: [
+    {
+      label: "Ethena USDe hedging system",
+      href: "https://docs.ethena.fi/technical-design/hedging-system",
+    },
+    {
+      label: "Ethena off-exchange settlement",
+      href: "https://docs.ethena.fi/backing-custody-and-security/overview/off-exchange-settlement-in-detail",
+    },
+    {
+      label: "Flying Tulip on borrowing and staking for ftUSD",
+      href: "https://docs.flyingtulip.com/product-suite/ft-usd/",
+    },
+  ],
   headline: "Offsetting exposures, strategy-dependent carry",
   subtitle:
     "Delta neutrality can pair spot crypto with short perpetuals or pair borrowed native assets with matched staked exposure; the yield and failure modes depend on the variant.",

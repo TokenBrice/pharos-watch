@@ -2,6 +2,17 @@ import type { ArchetypeContent } from "./types";
 
 export const content: ArchetypeContent = {
   archetype: "rwa-credit-fund",
+  lastChecked: "2026-12-26",
+  sources: [
+    {
+      label: "Janus Henderson Anemoy AAA CLO Fund",
+      href: "https://www.anemoy.io/funds/jaaa",
+    },
+    {
+      label: "Centrifuge proposal for onboarding the AAA CLO Fund",
+      href: "https://gov.centrifuge.io/t/cp158-pool-onboarding-janus-henderson-anemoy-aaa-clo-fund/6845",
+    },
+  ],
   headline: "Tokenize a private credit fund share",
   subtitle:
     "Regulated funds hold private credit, CLO tranches, or other non-Treasury debt; the token is a fund share whose NAV reflects credit losses and redemption gates.",

@@ -2,6 +2,21 @@ import type { ArchetypeContent } from "./types";
 
 export const content: ArchetypeContent = {
   archetype: "commodity-claim",
+  lastChecked: "2026-12-26",
+  sources: [
+    {
+      label: "Paxos PAX Gold terms and redemption rights",
+      href: "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions",
+    },
+    {
+      label: "KPMG examination of PAXG redemption assets, November 2026",
+      href: "https://framerusercontent.com/assets/l9DYLigrfO3kNBvpX7ECGtlYBXE.pdf",
+    },
+    {
+      label: "OCC directory of national trust banks",
+      href: "https://www.occ.gov/topics/charters-and-licensing/financial-institution-lists/trust-by-name.pdf",
+    },
+  ],
   headline: "A claim on specific vaulted metal",
   subtitle:
     "The token references identified bars of gold or silver in a named vault rather than dollars, usually redeemable for physical delivery in whole-bar lots. Whether holders own those bars depends on the issuer's terms.",
@@ -55,7 +70,7 @@ export const content: ArchetypeContent = {
     },
     {
       coinId: "paxg-paxos",
-      note: "PAX Gold, issued by Paxos Trust under NYDFS oversight. One token represents one fine troy ounce of a London Good Delivery bar in Brink's custody, with monthly third-party reserve reports and a published bar list.",
+      note: "Paxos Trust Company, N.A. issues PAX Gold under an OCC national trust bank charter. Each token represents one fine troy ounce of allocated London Good Delivery gold. The November 2026 reserve report names Brink's Global Services Ltd. and ICBC Standard Bank as vault providers.",
     },
     {
       coinId: "xaum-matrixdock",

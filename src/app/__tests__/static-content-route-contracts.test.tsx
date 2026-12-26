@@ -189,10 +189,20 @@ describe("static content route adapters", () => {
     expect(out.withdrawn.map((c) => c.id).sort()).toEqual([draftId, metId, pre, delisted, quar].sort());
   });
 
+  it("cites the same evidence in the explainer and its article", async () => {
+    const html = renderToStaticMarkup(await MechanismPage(p({ archetype: "commodity-claim" })));
+    expect(html).toContain("ICBC Standard Bank");
+    expect(html).toMatch(/Edited by .*#team.*TokenBrice.*Sources checked.*#person-tokenbrice/s);
+    const urls = [...html.split('id="sources"')[1]!.split("</ol>")[0]!.matchAll(/href="(https:[^"]+)"/g)];
+    expect(urls.length).toBeGreaterThan(0);
+    for (const [, url] of urls) expect(html.replaceAll("\\u002f", "/")).toContain(`"url":"${url}"`);
+  });
+
   it("renders dossiers with reciprocal links", async () => {
     const study = CASE_STUDY_LIST.find((s) => PUB.some((e) => e.id === s.primaryCoinId))!;
     const { id, coin } = PUB.find((e) => e.id === study.primaryCoinId)!, url = buildStablecoinUrl(id);
     const html = renderToStaticMarkup(await DossierPage(p({ coinId: id })));
+    expect(html).toMatch(/Edited by .*#team.*TokenBrice.*#editorial-ai-policy.*#person-tokenbrice/s);
     expect([`${url}#how-it-breaks"`, `${study.slug}/"`, `"about":{"@id":"${SITE_ORIGIN}${url}#stablecoin"}`, "by/4.0"].filter((t) => !html.replaceAll("\\u002f", "/").includes(t))).toEqual([]);
     expect(renderToStaticMarkup(await CaseStudyPage(p({ slug: study.slug })))).toContain(`/learn/scenarios/${id}/"`);
     expect((await dossierRoute.generateMetadata(p({ coinId: id }))).title).toBe(`How Could ${coin.symbol} Break? Failure Scenario Analysis`);

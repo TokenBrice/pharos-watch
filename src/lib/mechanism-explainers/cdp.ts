@@ -2,6 +2,17 @@ import type { ArchetypeContent } from "./types";
 
 export const content: ArchetypeContent = {
   archetype: "cdp",
+  lastChecked: "2026-12-26",
+  sources: [
+    {
+      label: "Liquity V1 borrowing and collateral requirements",
+      href: "https://docs.liquity.org/liquity-v1/faq/borrowing",
+    },
+    {
+      label: "Liquity V1 Stability Pool and liquidations",
+      href: "https://docs.liquity.org/liquity-v1/faq/stability-pool-and-liquidations",
+    },
+  ],
   headline: "Mint debt against crypto collateral",
   subtitle:
     "Overcollateralized vaults issue stablecoin debt; positions liquidate when collateral falls below a safety ratio.",

@@ -228,7 +228,10 @@
   "btd-alpen": {
     "title": "Planned BTC-only Liquity V2 dollar on Alpen",
     "text": "Alpen announced Bitcoin Dollar in May 2025 as a BTC-only, overcollateralized debt token built from Liquity V2 for its Bitcoin ZK rollup. The January 2026 recap describes the intended flow: deposit BTC, choose an interest rate and mint BTD. Immutable code and no governance remain stated design goals, with BTC/USD oracle providers intended to be fixed at deployment. No exact BTD production contract, executable redemption route or deployed liquidation and backstop evidence is established. Alpen platform testnets and infrastructure audits do not establish a BTD token launch or audit.",
-    "updatedAt": "2026-10-02"
+    "updatedAt": "2026-10-02",
+    "authoredBy": "ai",
+    "model": "an unrecorded model",
+    "factsAsOf": "2026-10-02"
   },
   "chfsafo-spiko": {
     "title": "CHF UCITS share with overnight swaps",
@@ -595,7 +598,10 @@
   "net-cloudflare": {
     "title": "Cloudflare’s planned agent-payment dollar",
     "text": "Cloudflare announced NET Dollar on September 25, 2025 for automated payments by agents, developers and creators. Its product FAQ promises one U.S. dollar of collateral per coin and still describes availability as forthcoming. CoinGecko identifies the product as net-dollar with symbol NET, but supplies no current price, market cap or deployment. The legal issuer, custody arrangements and NET-specific redemption and freeze terms remain undisclosed. No dated launch window is established.",
-    "updatedAt": "2026-10-02"
+    "updatedAt": "2026-10-02",
+    "authoredBy": "ai",
+    "model": "an unrecorded model",
+    "factsAsOf": "2026-10-02"
   },
   "oned-gennius": {
     "title": "Coinbase-custodied USDC for Gennius",
@@ -618,7 +624,10 @@
   "plnq-quantoz": {
     "title": "Deployed złoty token with zero supply",
     "text": "Quantoz Payments has deployed PLNQ on Ethereum, but its published token roster says no PLNQ is circulating and no reserve exists yet. A pinned Ethereum read confirms six decimals and zero total supply, while the exact-contract price endpoint returns no quote. The whitepaper proposes 1:1 Polish złoty reserves safeguarded through Stichting Quantoz and par redemption for eligible registered holders after compliance checks. Polygon, Algorand, XRP Ledger and Xahau remain planned networks without verified production identities. Deployment and MiCA issuer registration do not establish an executable market or an operating holder exit.",
-    "updatedAt": "2026-10-02"
+    "updatedAt": "2026-10-02",
+    "authoredBy": "ai",
+    "model": "an unrecorded model",
+    "factsAsOf": "2026-10-02"
   },
   "pyusdx-moonpay": {
     "title": "MoonPay PYUSD-backed issuer claim",
@@ -641,7 +650,10 @@
   "regbp-restabilise": {
     "title": "Institutional sterling token in FCA sandbox",
     "text": "ReStabilise proposes reGBP as an institutional sterling token backed 1:1 by high-quality liquid assets held on trust for holders. Its issuer page promises par redemption by any holder on a T+1 basis and invites partnerships, pilots and early access. The FCA selected ReStabilise for stablecoin sandbox testing in February 2026, without granting final issuance authorization through that selection. Production chains, contracts and circulation are not publicly verified. The proposed trust and settlement commitments still need published legal terms, custody evidence and an operating redemption route.",
-    "updatedAt": "2026-10-02"
+    "updatedAt": "2026-10-02",
+    "authoredBy": "ai",
+    "model": "an unrecorded model",
+    "factsAsOf": "2026-10-02"
   },
   "sdai-gnosis": {
     "title": "Gnosis savings over bridged xDAI",

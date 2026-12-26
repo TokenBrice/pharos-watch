@@ -111,7 +111,7 @@ describe("case-study publication metadata", () => {
     const metaHtml = renderToStaticMarkup(<CaseStudyArticleMeta study={study} />);
     expect(metaHtml).toContain(`Published <time dateTime="${study.datePublished}">`);
     expect(metaHtml).toMatch(/href="\/about\/?#editorial-ai-policy"/);
-    expect(metaHtml).not.toMatch(/Updated/);
+    expect(metaHtml).toMatch(/Edited by <a [^>]*href="\/about\/?#team"[^>]*>TokenBrice/);
 
     const pageEl = await CaseStudyPage({ params: Promise.resolve({ slug: study.slug }) });
     const pageHtml = renderToStaticMarkup(pageEl);
@@ -125,12 +125,13 @@ describe("case-study publication metadata", () => {
     expect(factStripIdx).toBeGreaterThan(-1);
     expect(tocIdx).toBeGreaterThan(factStripIdx);
     expect(leadIdx).toBeGreaterThan(tocIdx);
-    expect(pageHtml).not.toMatch(/Updated/);
+    expect(pageHtml).toContain(`Page updated <time dateTime="${MOCKED_SVB_MODIFIED}">`);
 
     const article = JSON.parse(
       renderToStaticMarkup(<CaseStudyArticleJsonLd study={study} />).replace(/^<script[^>]*>|<\/script>$/g, ""),
     ) as { dateModified: string; datePublished: string };
     expect(article.dateModified).toBe(MOCKED_SVB_MODIFIED);
+    expect(article).toMatchObject({ editor: { "@id": expect.stringMatching(/#person-tokenbrice$/) } });
     expect(article.datePublished.startsWith(study.datePublished.slice(0, 10))).toBe(true);
   });
 
@@ -150,6 +151,7 @@ describe("case-study publication metadata", () => {
       renderToStaticMarkup(<CaseStudyArticleJsonLd study={study} />).replace(/^<script[^>]*>|<\/script>$/g, ""),
     ) as { dateModified: string };
     expect(article.dateModified).toBe(study.datePublished);
+    expect(renderToStaticMarkup(<CaseStudyArticleMeta study={study} />)).not.toContain("Page updated");
   });
 });
 
