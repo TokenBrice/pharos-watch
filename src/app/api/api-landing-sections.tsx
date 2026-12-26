@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowUpRight, BookOpenCheck, Code2, Fingerprint } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
+import { useSafetyScoreClock } from "@/hooks/use-safety-score-freshness";
 import { cn } from "@/lib/utils";
 import { API_PATHS } from "@shared/lib/api-endpoints";
+import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { API_BREAKING_CHANGE_NOTICE_DAYS, API_PAGE_ANCHORS, PUBLIC_API_HOST } from "@shared/lib/public-api-contract";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import {
@@ -13,6 +15,10 @@ import {
   renderSafetyBadgeSvg,
   type SafetyBadgeState,
 } from "@shared/lib/safety-badge-svg";
+import {
+  assessSafetyScoreAcceptedEvidence,
+  type SafetyScoreAcceptedEvidenceAssessment,
+} from "@shared/lib/safety-score-publication";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { ApiCoverageFacts, ApiPreviewExamples } from "./api-landing-data";
 
@@ -215,6 +221,20 @@ const QUICK_PICK_IDS = [
   "paxg-paxos",
 ] as const;
 
+const BADGE_SYMBOL_COUNTS = new Map<string, number>();
+for (const coin of BADGE_PICKER_COINS) {
+  const key = coin.symbol.toLowerCase();
+  BADGE_SYMBOL_COUNTS.set(key, (BADGE_SYMBOL_COUNTS.get(key) ?? 0) + 1);
+}
+
+function formatBadgeOptionLabel(coin: BadgePickerCoin): string {
+  const colliding = (BADGE_SYMBOL_COUNTS.get(coin.symbol.toLowerCase()) ?? 0) > 1;
+  const base = coin.name.trim().toLowerCase() === coin.symbol.trim().toLowerCase()
+    ? coin.symbol
+    : `${coin.symbol} — ${coin.name}`;
+  return colliding ? `${base} (${coin.id})` : base;
+}
+
 interface LiveBadgeGradeRow {
   grade: string | null;
   score: number | null;
@@ -224,9 +244,12 @@ interface LiveBadgeGradeRow {
 interface LiveBadgeGradesState {
   status: "idle" | "ready" | "error";
   asOfDate?: string;
+  updatedAt: number | null;
   publicationStatus?: "current" | "held";
   byId: Record<string, LiveBadgeGradeRow>;
 }
+
+const INITIAL_LIVE_BADGE_GRADES: LiveBadgeGradesState = { status: "idle", updatedAt: null, byId: {} };
 
 function parseLiveBadgeGrades(payload: unknown): Omit<LiveBadgeGradesState, "status"> | null {
   if (typeof payload !== "object" || payload === null) return null;
@@ -234,7 +257,11 @@ function parseLiveBadgeGrades(payload: unknown): Omit<LiveBadgeGradesState, "sta
   const publicationStatus = record.publicationStatus === "current" || record.publicationStatus === "held"
     ? record.publicationStatus
     : undefined;
+  if (!publicationStatus) return null;
   const asOfDate = typeof record.asOfSec === "number" ? formatSafetyBadgeAsOfDate(record.asOfSec) : undefined;
+  const updatedAt = typeof record.updatedAt === "number" && Number.isFinite(record.updatedAt)
+    ? record.updatedAt
+    : null;
   if (!Array.isArray(record.grades)) return null;
   const byId: Record<string, LiveBadgeGradeRow> = {};
   for (const item of record.grades) {
@@ -247,7 +274,7 @@ function parseLiveBadgeGrades(payload: unknown): Omit<LiveBadgeGradesState, "sta
       ratingStatus: row.ratingStatus,
     };
   }
-  return { asOfDate, publicationStatus, byId };
+  return { asOfDate, updatedAt, publicationStatus, byId };
 }
 
 function badgeDataUri(state: SafetyBadgeState, style: "flat" | "card", theme: "dark" | "light"): string {
@@ -285,60 +312,95 @@ function resolvePreviewBadgeState(
   coin: BadgePickerCoin,
   defaultBadge: ApiPreviewExamples["badge"],
   liveGrades: LiveBadgeGradesState,
-): { state: SafetyBadgeState | null; caption: string } | null {
+  freshness: SafetyScoreAcceptedEvidenceAssessment | null,
+): { state: SafetyBadgeState | null; caption: string; canRetry: boolean } | null {
   if (coin.id === DEFAULT_BADGE_COIN_ID) {
     if (!defaultBadge) return null;
     return {
       state: { kind: "rated", ...defaultBadge },
       caption: "",
+      canRetry: false,
     };
   }
 
-  if (liveGrades.status === "ready" && liveGrades.publicationStatus === "current") {
-    const row = liveGrades.byId[coin.id];
-    if (row?.ratingStatus === "rated" && row.grade && row.score !== null) {
-      return {
-        state: {
-          kind: "rated",
-          symbol: coin.symbol,
-          name: coin.name,
-          grade: row.grade,
-          score: row.score,
-          ...(liveGrades.asOfDate ? { asOfDate: liveGrades.asOfDate } : {}),
-        },
-        caption: liveGrades.asOfDate
-          ? `Shown with the live ${liveGrades.asOfDate} grade; the live badge always serves the current one.`
-          : "Shown with the current live grade; the live badge always serves the current one.",
-      };
-    }
-    if (row?.ratingStatus === "not-rated") {
-      return {
-        state: {
-          kind: "not-rated",
-          symbol: coin.symbol,
-          name: coin.name,
-          ...(liveGrades.asOfDate ? { asOfDate: liveGrades.asOfDate } : {}),
-        },
-        caption: "Currently not rated; the live badge updates automatically once graded.",
-      };
-    }
+  if (liveGrades.status === "idle") {
+    return {
+      state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
+      caption: "Loading live preview grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.",
+      canRetry: false,
+    };
+  }
+
+  if (liveGrades.status === "error") {
+    return {
+      state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
+      caption: "Could not load the live grade preview; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.",
+      canRetry: true,
+    };
+  }
+
+  if (freshness?.held) {
+    return {
+      state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
+      caption: "Safety Score publication is currently held; the live SVG badge serves Unavailable until a fresh publication resumes.",
+      canRetry: false,
+    };
+  }
+
+  if (!freshness?.withinBudget) {
+    return {
+      state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
+      caption: "Safety Score publication is stale or outside its freshness budget; the live SVG badge serves Unavailable until a fresh publication lands.",
+      canRetry: false,
+    };
+  }
+
+  const row = liveGrades.byId[coin.id];
+  if (row?.ratingStatus === "rated" && row.grade && row.score !== null) {
+    return {
+      state: {
+        kind: "rated",
+        symbol: coin.symbol,
+        name: coin.name,
+        grade: row.grade,
+        score: row.score,
+        ...(liveGrades.asOfDate ? { asOfDate: liveGrades.asOfDate } : {}),
+      },
+      caption: liveGrades.asOfDate
+        ? `Shown with the live ${liveGrades.asOfDate} grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.`
+        : "Shown with the current live grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.",
+      canRetry: false,
+    };
+  }
+
+  if (row?.ratingStatus === "not-rated") {
+    return {
+      state: {
+        kind: "not-rated",
+        symbol: coin.symbol,
+        name: coin.name,
+        ...(liveGrades.asOfDate ? { asOfDate: liveGrades.asOfDate } : {}),
+      },
+      caption: "Currently not rated; the live SVG badge updates automatically once graded.",
+      canRetry: false,
+    };
   }
 
   return {
     state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
-    caption: liveGrades.status === "idle"
-      ? "Loading live preview grade; the embedded badge always serves the current one."
-      : "Preview unavailable right now; the embedded badge always serves the current grade.",
+    caption: "Grade is currently unavailable for this stablecoin; the live SVG badge serves Unavailable until it is published.",
+    canRetry: false,
   };
 }
 
 /** Free embeddable grade badges: their own section, so they never read as part of a paid plan. */
 export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples["badge"]; asOfDate: string }) {
   const [selectedCoinId, setSelectedCoinId] = useState<string>(DEFAULT_BADGE_COIN_ID);
-  const [liveGrades, setLiveGrades] = useState<LiveBadgeGradesState>({ status: "idle", byId: {} });
+  const [liveGrades, setLiveGrades] = useState<LiveBadgeGradesState>(INITIAL_LIVE_BADGE_GRADES);
 
   const selectedCoin = BADGE_PICKER_COINS.find((coin) => coin.id === selectedCoinId) ?? BADGE_PICKER_COINS[0]!;
   const snippets = buildApiBadgeSnippets(selectedCoin);
+  const nowSec = useSafetyScoreClock(liveGrades.status === "ready" ? liveGrades.updatedAt ?? undefined : undefined);
 
   useEffect(() => {
     if (selectedCoinId === DEFAULT_BADGE_COIN_ID || liveGrades.status !== "idle") return;
@@ -352,14 +414,22 @@ export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted || (error instanceof Error && error.name === "AbortError")) return;
-        setLiveGrades({ status: "error", byId: {} });
+        setLiveGrades({ status: "error", updatedAt: null, byId: {} });
       });
     return () => controller.abort();
   }, [selectedCoinId, liveGrades.status]);
 
-  const preview = resolvePreviewBadgeState(selectedCoin, badge, liveGrades);
+  const freshness = liveGrades.status === "ready"
+    ? assessSafetyScoreAcceptedEvidence({
+        acceptedAtSec: liveGrades.updatedAt,
+        health: liveGrades.publicationStatus ? { status: liveGrades.publicationStatus } : null,
+        nowSec,
+        maxAgeSec: API_FRESHNESS_MAX_AGE_SEC.reportCards,
+      })
+    : null;
+  const preview = resolvePreviewBadgeState(selectedCoin, badge, liveGrades, freshness);
   const previewCaption = selectedCoin.id === DEFAULT_BADGE_COIN_ID
-    ? `Shown with the ${asOfDate} grade; the live badge always serves the current one.`
+    ? `Shown with the ${asOfDate} grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.`
     : preview?.caption ?? "";
 
   return (
@@ -378,24 +448,27 @@ export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="api-badge-coin-select" className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          <span className="pharos-label">Coin</span>
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
+        <label
+          htmlFor="api-badge-coin-select"
+          className="flex min-w-0 max-w-full flex-1 items-center gap-2 text-xs font-medium text-muted-foreground sm:flex-initial"
+        >
+          <span className="pharos-label shrink-0">Coin</span>
           <select
             id="api-badge-coin-select"
             aria-label="Select stablecoin for live badge"
             value={selectedCoin.id}
             onChange={(event) => setSelectedCoinId(event.target.value)}
-            className="pharos-focus-ring min-h-11 rounded-md border border-border/70 bg-card px-2.5 py-1.5 text-sm font-medium text-foreground sm:min-h-9"
+            className="pharos-focus-ring min-h-11 w-full min-w-0 max-w-full truncate rounded-md border border-border/70 bg-card px-2.5 py-1.5 text-sm font-medium text-foreground sm:min-h-9 sm:w-auto"
           >
             {BADGE_PICKER_COINS.map((coin) => (
               <option key={coin.id} value={coin.id}>
-                {coin.symbol} — {coin.name} ({coin.id})
+                {formatBadgeOptionLabel(coin)}
               </option>
             ))}
           </select>
         </label>
-        <div role="group" aria-label="Popular badge coins" className="flex flex-wrap items-center gap-1.5">
+        <div role="group" aria-label="Popular badge coins" className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
           {QUICK_PICK_IDS.map((coinId) => {
             const coin = BADGE_PICKER_COINS.find((entry) => entry.id === coinId);
             if (!coin) return null;
@@ -418,18 +491,29 @@ export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+      <div className="grid min-w-0 max-w-full grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
         {preview?.state ? (
-          <div className="pharos-inset flex flex-col items-start gap-4 p-5">
-            <div className="flex flex-wrap items-center gap-3">
-              <img src={badgeDataUri(preview.state, "flat", "dark")} alt={`Flat dark Safety Score badge for ${selectedCoin.symbol}`} height={26} />
-              <img src={badgeDataUri(preview.state, "flat", "light")} alt={`Flat light Safety Score badge for ${selectedCoin.symbol}`} height={26} />
+          <div className="pharos-inset flex min-w-0 max-w-full flex-col items-start gap-4 p-5">
+            <div className="flex max-w-full flex-wrap items-center gap-3">
+              <img src={badgeDataUri(preview.state, "flat", "dark")} alt={`Flat dark Safety Score badge for ${selectedCoin.symbol}`} height={26} className="max-w-full" />
+              <img src={badgeDataUri(preview.state, "flat", "light")} alt={`Flat light Safety Score badge for ${selectedCoin.symbol}`} height={26} className="max-w-full" />
             </div>
-            <div className="flex flex-wrap items-start gap-3">
-              <img src={badgeDataUri(preview.state, "card", "dark")} alt={`Card dark Safety Score badge for ${selectedCoin.symbol}`} height={84} />
-              <img src={badgeDataUri(preview.state, "card", "light")} alt={`Card light Safety Score badge for ${selectedCoin.symbol}`} height={84} />
+            <div className="flex max-w-full flex-wrap items-start gap-3">
+              <img src={badgeDataUri(preview.state, "card", "dark")} alt={`Card dark Safety Score badge for ${selectedCoin.symbol}`} height={84} className="max-w-full" />
+              <img src={badgeDataUri(preview.state, "card", "light")} alt={`Card light Safety Score badge for ${selectedCoin.symbol}`} height={84} className="max-w-full" />
             </div>
-            <p className="pharos-meta">{previewCaption}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="pharos-meta">{previewCaption}</p>
+              {preview.canRetry ? (
+                <button
+                  type="button"
+                  onClick={() => setLiveGrades(INITIAL_LIVE_BADGE_GRADES)}
+                  className="pharos-control-pill pharos-focus-ring min-h-11 cursor-pointer text-xs sm:min-h-8"
+                >
+                  Retry preview
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : null}
         <div className="min-w-0 space-y-3">

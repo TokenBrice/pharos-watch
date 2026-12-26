@@ -105,21 +105,34 @@ const ACTION_ICON_CLASS = "h-3.5 w-3.5 shrink-0 text-muted-foreground";
 const INLINE_LINK_CLASS = "pharos-focus-ring rounded-sm text-brand-accent-text underline-offset-2 hover:underline";
 
 const EN_SENTENCE_SEGMENTER = new Intl.Segmenter("en", { granularity: "sentence" });
+const ABBREVIATION_STOP_PATTERN = /\b(?:(?:[A-Z]\.){2,}|S\.r\.l\.|Inc\.|Ltd\.|Corp\.|No\.|vs\.|e\.g\.|i\.e\.)\s*$/;
+
+function segmentSentences(text: string): string[] {
+  const merged: string[] = [];
+  for (const { segment } of EN_SENTENCE_SEGMENTER.segment(text)) {
+    if (merged.length > 0 && ABBREVIATION_STOP_PATTERN.test(merged[merged.length - 1]!)) {
+      merged[merged.length - 1] += segment;
+    } else {
+      merged.push(segment);
+    }
+  }
+  return merged;
+}
 
 function summarizeText(text: string, maxLength = 280): string {
   const normalized = normalizeWhitespace(stripTermMarkup(text));
   if (normalized.length <= maxLength) return normalized;
 
-  const sentences = [...EN_SENTENCE_SEGMENTER.segment(normalized)];
+  const sentences = segmentSentences(normalized);
   let complete = "";
-  for (const { segment } of sentences) {
+  for (const segment of sentences) {
     const candidate = `${complete}${segment}`;
     if (candidate.trimEnd().length > maxLength) break;
     complete = candidate;
   }
   // A single long sentence is preferable to a fragment that can drop a
   // redemption restriction or other qualification.
-  return complete.trimEnd() || sentences[0]!.segment.trim();
+  return complete.trimEnd() || sentences[0]!.trim();
 }
 
 function formatJurisdiction(coin: StablecoinMeta): string | null {
@@ -339,34 +352,81 @@ function compactReserveEvidence(coin: StablecoinMeta): string {
   return `${label}${selfAttested}${named}`;
 }
 
+/**
+ * Static/verdict reserve-evidence label grounded in the coin's reviewed
+ * provenance. Never labels static, historical, scoped, or undisclosed slices
+ * as "(a live reserve feed)".
+ */
+function compactVerdictReserveEvidence(coin: StablecoinMeta, isUnknownAllocation: boolean): string {
+  const proof = coin.proofOfReserves;
+  if (lacksVerifiedReserveReport(proof)) return NO_VERIFIED_RESERVE_REPORT_LABEL.replace(/^No/, "no");
+  if (proof) return compactReserveEvidence(coin);
+  if (coin.liveReservesConfig?.adapter === "alchemix-myt") {
+    return "a dated reserve review of gross V3 MYT vault assets alongside a display-only on-chain vault probe";
+  }
+  if (coin.id === "msusd-metronome" && coin.reserveReview?.knownUnknownExposurePct === 100) {
+    return "reviewed collateral eligibility with no verified msUSD allocation";
+  }
+  if (coin.id === "dusd-alto" && coin.reserveReview?.scope === "selected-slices") {
+    return "an on-chain estimate of outside collateral at the protocol's own oracle prices";
+  }
+  if (coin.reserveReview?.scope === "selected-slices") {
+    if (isUnknownAllocation) return "a reserve review with unresolved allocation";
+    return coin.reserveReview.scopedWeights ? "a scoped reserve report" : "a review of selected holdings";
+  }
+  if (isUnknownAllocation) return "no proof-of-reserves report listed";
+  if (coin.reserves?.length) return "a reviewed reserve composition";
+  return "no proof-of-reserves report listed";
+}
+
 function buildCoinSpecificVerdictSentence(coin: StablecoinMeta): string {
   const backingLabel = BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing;
   const parent = coin.variantOf && coin.variantKind ? TRACKED_META_BY_ID.get(coin.variantOf) : undefined;
   const archetype = resolveMechanismArchetype(coin, TRACKED_META_BY_ID);
-  const subjectNoun = parent && coin.variantKind
-    ? `This ${getVariantAccessibleLabel(coin.variantKind).toLowerCase()} of ${formatCoinDisplayLabel(parent)}`
-    : archetype
-      ? `This ${getMechanismArchetypeCtaNoun(archetype)} stablecoin`
-      : `This ${backingLabel} stablecoin`;
 
   const review = coin.reserveReview;
   const issuancePaths = coin.id === "dusd-alto" && review?.scope === "selected-slices";
   const holdingsOnly = review?.scope === "selected-slices" && !review.scopedWeights && !issuancePaths;
-  const hasUnknownAllocation = review?.knownUnknownExposurePct === 100
+  const isScopedWeights = review?.scope === "selected-slices" && Boolean(review.scopedWeights) && !issuancePaths;
+  const isUnknownAllocation =
+    review?.knownUnknownExposurePct === 100
     || (holdingsOnly && Boolean(review?.nonLinkDispositions?.some((row) => row.disposition === "insufficient-evidence")));
   const slices = (coin.reserves?.length ? getReserves(coin)!.reserves : []).filter((slice) => slice.pct > 0);
   if (!holdingsOnly) slices.sort((left, right) => right.pct - left.pct);
 
-  const reserveEvidence = compactReserveEvidence(coin);
+  const dated = review?.compositionAsOf
+    ? ` as of ${formatIsoDayLabel(review.compositionAsOf)}`
+    : review?.reviewedAt
+      ? ` in its ${formatIsoDayLabel(review.reviewedAt)} review`
+      : "";
+  const reserveEvidence = compactVerdictReserveEvidence(coin, isUnknownAllocation);
+
+  const fallbackUsesBackingLabel = !isUnknownAllocation && slices.length === 0;
+  const subjectNoun = parent && coin.variantKind
+    ? `This ${getVariantAccessibleLabel(coin.variantKind).toLowerCase()} of ${formatCoinDisplayLabel(parent)}`
+    : archetype
+      ? `This ${getMechanismArchetypeCtaNoun(archetype)} stablecoin`
+      : fallbackUsesBackingLabel
+        ? "This stablecoin"
+        : `This ${backingLabel} stablecoin`;
+
   let backingClause: string;
-  if (slices.length > 0 && !holdingsOnly && !hasUnknownAllocation && !issuancePaths) {
+  if (isUnknownAllocation) {
+    backingClause = `has an undisclosed or unverified reserve allocation (${reserveEvidence})`;
+  } else if (issuancePaths && slices.length > 0) {
     const top = slices[0]!;
-    backingClause = `is led by ${formatPercent(top.pct)} ${top.name} (${reserveEvidence})`;
-  } else if (slices.length > 0 && holdingsOnly && !hasUnknownAllocation) {
-    backingClause = `holds ${slices[0]!.name} (${reserveEvidence})`;
-  } else if (coin.collateral) {
-    const collateralSummary = summarizeText(coin.collateral, 160).replace(/(?<![A-Z])\.$/, "");
-    backingClause = `is backed by ${collateralSummary} (${reserveEvidence})`;
+    backingClause = `shows ${formatPercent(top.pct)} ${top.name} among reviewed outside collateral${dated} (${reserveEvidence})`;
+  } else if (isScopedWeights && slices.length > 0) {
+    const top = slices[0]!;
+    const denominator = SCOPED_RESERVE_DENOMINATORS[coin.id] ?? "its scoped reserve report";
+    backingClause = `records ${formatPercent(top.pct)} ${top.name} of ${denominator}${dated} (${reserveEvidence})`;
+  } else if (holdingsOnly && slices.length > 0) {
+    backingClause = `identifies ${slices[0]!.name} among selected holdings${dated} (${reserveEvidence})`;
+  } else if (slices.length > 0) {
+    const top = slices[0]!;
+    backingClause = coin.id === "alusdb-alchemix"
+      ? `records ${formatPercent(top.pct)} ${top.name} of gross Base MYT vault assets${dated} (${reserveEvidence})`
+      : `is led by ${formatPercent(top.pct)} ${top.name}${dated} (${reserveEvidence})`;
   } else {
     backingClause = `uses ${backingLabel} backing (${reserveEvidence})`;
   }

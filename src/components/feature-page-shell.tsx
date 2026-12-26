@@ -64,39 +64,6 @@ export function FeaturePageShell({
         ? "mx-auto w-full max-w-5xl space-y-6"
         : "space-y-6";
 
-  const breadcrumbNavNode =
-    breadcrumbItems && breadcrumbItems.length > 1 ? (
-      <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
-        <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-          {breadcrumbItems.map((item, index) => {
-            const isLast = index === breadcrumbItems.length - 1;
-            return (
-              <li key={`${item.url}-${index}`} className="inline-flex items-center gap-1.5">
-                {index > 0 ? (
-                  <span aria-hidden="true" className="text-muted-foreground/50">
-                    /
-                  </span>
-                ) : null}
-                {isLast ? (
-                  <span aria-current="page" className="font-medium text-foreground">
-                    {item.name}
-                  </span>
-                ) : (
-                  <Link
-                    href={item.url}
-                    prefetch={false}
-                    className="pharos-focus-ring rounded-sm transition-colors hover:text-foreground hover:underline underline-offset-4"
-                  >
-                    {item.name}
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-    ) : null;
-
   const backLinkNode = backLink ? (
     <Link
       href={backLink.href}
@@ -120,7 +87,6 @@ export function FeaturePageShell({
       {preface}
       {header === "instrument" ? (
         <InstrumentHeader
-          breadcrumbNav={breadcrumbNavNode}
           backLink={backLinkNode}
           title={title}
           methodology={methodology}
@@ -131,7 +97,6 @@ export function FeaturePageShell({
         />
       ) : (
         <div className="space-y-2.5">
-          {breadcrumbNavNode}
           {backLinkNode}
           <div className="flex max-w-full flex-wrap items-start justify-between gap-x-3 gap-y-3">
             <div className="flex min-w-0 max-w-4xl flex-wrap items-center gap-x-3 gap-y-2">
@@ -186,7 +151,6 @@ function MethodologyDocsLink({ href }: { href: string }) {
 }
 
 function InstrumentHeader({
-  breadcrumbNav,
   backLink,
   title,
   methodology,
@@ -195,7 +159,6 @@ function InstrumentHeader({
   leadDisclosureLabel,
   headerSupplement,
 }: Pick<FeaturePageShellProps, "title" | "methodology" | "headerActions" | "headerSupplement"> & {
-  breadcrumbNav: React.ReactNode;
   backLink: React.ReactNode;
   leadParagraphs: readonly React.ReactNode[];
   leadDisclosureLabel: string;
@@ -204,7 +167,6 @@ function InstrumentHeader({
   const inlineActionsWithTitle = !methodology && Boolean(headerActions);
   return (
     <header className="space-y-2">
-      {breadcrumbNav}
       {backLink}
       {inlineActionsWithTitle ? (
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">

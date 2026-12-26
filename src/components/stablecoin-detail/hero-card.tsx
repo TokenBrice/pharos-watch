@@ -535,10 +535,9 @@ export function HeroIdentityHeader({
       })
     : null;
   const showYieldWorkbench = hasExpectedYieldCoverage(coin);
-  const showEmbedBadge = activeCoin && !isTokenizedFund && (reportCard?.ratingStatus === "rated" || Boolean(model.savedGrade?.grade));
-  const hasDatedMobileGrade = !isTokenizedFund && (
-    reportCard != null || Boolean(model.savedGrade?.grade)
-  );
+  const showSavedGrade = !reportCard && gradeRead !== "settled" && Boolean(model.savedGrade?.grade);
+  const hasDatedMobileGrade = !isTokenizedFund && (reportCard?.ratingStatus === "rated" || showSavedGrade);
+  const showEmbedBadge = activeCoin && !isTokenizedFund && (reportCard ? reportCard.ratingStatus === "rated" : showSavedGrade);
   const verdictId = model.state || isHeroVerdictShown(verdict) ? `hero-verdict-${coin.id}` : null;
   const verdictLine = isTokenizedFund ? null : buildSafetyVerdictLine(reportCard);
   const comparePrefillHref = buildComparePrefillUrl([coin.id]);

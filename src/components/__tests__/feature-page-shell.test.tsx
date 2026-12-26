@@ -71,8 +71,8 @@ describe("FeaturePageShell instrument header", () => {
     expect(link.closest("p")?.textContent).toContain("Version history");
   });
 
-  it.each(["instrument", "standard"] as const)("renders backLink and visible breadcrumb nav above the H1 in the %s header", (header) => {
-    render(
+  it.each(["instrument", "standard"] as const)("renders backLink and BreadcrumbList JSON-LD without a visible breadcrumb nav in the %s header", (header) => {
+    const { container } = render(
       <FeaturePageShell
         breadcrumbName="Subpage"
         path="/example/subpage/"
@@ -89,11 +89,8 @@ describe("FeaturePageShell instrument header", () => {
       </FeaturePageShell>,
     );
 
-    const link = screen.getByRole("link", { name: "All examples" });
-    expect(link.getAttribute("href")).toBe("/example/");
-    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(nav.querySelector('a[href="/"]')?.textContent).toBe("Home");
-    expect(nav.querySelector('a[href="/example/"]')?.textContent).toBe("Examples");
-    expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe("Subpage");
+    expect(screen.getByRole("link", { name: "All examples" }).getAttribute("href")).toBe("/example/");
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+    expect(container.querySelector('script[type="application/ld+json"]')?.textContent).toContain('"BreadcrumbList"');
   });
 });

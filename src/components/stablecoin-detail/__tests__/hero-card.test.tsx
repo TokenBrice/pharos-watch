@@ -271,7 +271,14 @@ describe("HeroIdentityHeader", () => {
     has(renderHdr({ reportCard: null }, "pending"), 'aria-label="Loading Safety Score"');
     lacks(renderHdr({ reportCard: null }), "Grade unavailable");
     const savedAssessment = { grade: "B-", score: 61, provisional: true, gradeHoldRawGrade: "C+", dewsScore: null, dewsBand: null, liquidityScore: null, asOfMs: 1 } as const;
-    has(renderHdr({ reportCard: null, savedAssessment, pendingReads: { reportCard: true } }, "pending"), ">Provisional<", ">Grade held<", "data-safety-verdict-pending", "data-hero-status-row");
+    const pSaved = renderHdr({ reportCard: null, savedAssessment, pendingReads: { reportCard: true } }, "pending");
+    has(pSaved, ">Provisional<", ">Grade held<", "data-safety-verdict-pending", "data-hero-status-row", ">Embed badge<");
+    lacks(pSaved, 'data-nosnippet="true" class="sm:row-span-3 xl:hidden"');
+    for (const rc of [makeV9Card({ id: "usdc-circle", grade: null, score: null, ratingStatus: "not-rated" }), null]) {
+      const bad = renderHdr({ reportCard: rc, savedAssessment }, "settled");
+      has(bad, 'data-nosnippet="true" class="sm:row-span-3 xl:hidden"');
+      lacks(bad, ">Embed badge<");
+    }
   });
 
   it("hydrates initialRedeemability without a passport reserve placeholder", () => {
