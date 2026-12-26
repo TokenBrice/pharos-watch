@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { directUsdVenueKeys } from "../dex-liquidity-price-lineage";
+import { admitsRollbackDexVote, directUsdVenueKeys, getDexGroupLineage, readDexPriceLineage, selectIndependentChallengerPools } from "../dex-liquidity-price-lineage";
 import { buildPrimarySourceCandidates, getDexCoLegBudgetSec, isDexLegWithinCoLegBudget, type PrimaryCollectedQuotes } from "../primary-price-collector";
 
-const makeCollected = (overrides: Partial<PrimaryCollectedQuotes> = {}): PrimaryCollectedQuotes => ({
+const emptyQuotes: PrimaryCollectedQuotes = {
   cgPrice: null, cgObservedAt: null, cgObservedAtMode: null,
   binancePrice: null, binanceObservedAt: null,
   krakenPrice: null, krakenObservedAt: null,
@@ -10,8 +10,7 @@ const makeCollected = (overrides: Partial<PrimaryCollectedQuotes> = {}): Primary
   coinbasePrice: null, coinbaseObservedAt: null,
   curvePrice: null, curveObservedAt: null,
   curveOraclePrice: null, curveOracleObservedAt: null,
-  ...overrides,
-});
+};
 
 const DUSD = { id: "dusd-test", symbol: "DUSD" };
 const USDT = { id: "usdt-test", symbol: "USDT" };
@@ -27,7 +26,11 @@ const collect = (
   patch: Partial<PrimaryCollectedQuotes>,
   opts: Parameters<typeof buildPrimarySourceCandidates>[2] = { nowSec: BASE_TS + 30 },
   asset = DUSD,
-) => buildPrimarySourceCandidates(asset, makeCollected(patch), opts);
+) => buildPrimarySourceCandidates(asset, { ...emptyQuotes, ...patch }, opts);
+
+function expectSources(sources: { source: string }[], expected: readonly string[]) {
+  expect(sources.map(s => s.source)).toEqual(expected);
+}
 
 describe("buildPrimarySourceCandidates", () => {
   const directPoolKey = "ethereum:0x0000000000000000000000000000000000000001";
@@ -49,7 +52,7 @@ describe("buildPrimarySourceCandidates", () => {
     [["ethereum:0x" + "ab".repeat(32)], true], [["ethereum:0x" + "0".repeat(64)], false],
     [["ethereum:0x" + "AB".repeat(32)], false],
   ] as const)(
-    "checks DEX aggregate pool provenance alongside Curve when supplied (%j)", (pricePoolKeys, independent) => {
+    "checks aggregate pool provenance against Curve (%j)", (pricePoolKeys, independent) => {
       const { sources } = collect({
         ...directCurve,
         dexAggregateQuote: { ...aggregate(1, 2, 2_000_000), pricePoolKeys },
@@ -61,12 +64,20 @@ describe("buildPrimarySourceCandidates", () => {
   );
 
   it("keeps a repeated Curve pool visible without an independent vote", () => {
-    const lane = { ...protocol("curve"), pricePoolKeys: [directPoolKey] };
-    const result = collect({ ...directCurve, protocolSources: [lane] }, clock);
-    expect(result.sources).toMatchObject([
+    const lane = protocol("curve");
+    const lineage = getDexGroupLineage([{
+      ...lane, poolKey: directPoolKey, identityConfidence: "exact", sourceFamily: "direct_api", observedAt: BASE_TS,
+      counterpartyPrice: { stablecoinId: USDC.id, source: "bitstamp", priceUsd: 1, observedAtSec: BASE_TS },
+    }])!;
+    expect(lineage.aggregateContributors).toEqual([{ providerFamily: "bitstamp", venueFamily: "dex:curve" }]);
+    const { sources, dexCandidateTelemetry } = collect({ ...directCurve, protocolSources: [{ ...lane, ...lineage }] }, clock);
+    expect(sources).toMatchObject([
       { source: "curve-onchain" }, { source: "curve-dex", nonVotingReason: "unproven-pool-independence" },
     ]);
-    expect(result.dexCandidateTelemetry).toMatchObject([excluded("unproven_pool_independence", "curve-dex")]);
+    expect(dexCandidateTelemetry).toMatchObject([excluded("unproven_pool_independence", "curve-dex")]);
+    expect(selectIndependentChallengerPools(sources)).toEqual([sources[0]]);
+    expect(admitsRollbackDexVote(lineage.upstreamKeys, new Set([directPoolKey]))).toBe(false);
+    expect(readDexPriceLineage({ ...lineage, pricePoolKeys: [] })).toEqual({ upstreamKeys: [], pricePoolKeys: [] });
   });
 
   it.each([
@@ -78,7 +89,7 @@ describe("buildPrimarySourceCandidates", () => {
     expect(sources.map(s => [s.source, s.nonVotingReason])).toEqual([["coingecko", mirror], ["kraken", trade]]);
   });
 
-  it("admits only fresh typed native HBD quotes and does not create a DEX confidence profile", () => {
+  it("admits only fresh native HBD quotes without a DEX profile", () => {
     const nowSec = 1_800_000_000;
     const hbd = { id: "hbd-hive", symbol: "HBD" };
     const patch = { hiveNativeQuote: { price: 0.98662, observedAt: nowSec - 4, observedAtMode: "local_fetch" as const } };
@@ -125,7 +136,7 @@ describe("buildPrimarySourceCandidates", () => {
     const res = collect(patch, { nowSec: BASE_TS + elapsed });
     expect(res.hasPromotedDexProtocolSource).toBe(promoted);
     expect(res.sources.some((s) => s.source.endsWith("-dex"))).toBe(false);
-    expect(res.sources.map((s) => s.source)).toEqual(expectedSources);
+    expectSources(res.sources, expectedSources);
     expect(res.dexCandidateTelemetry).toMatchObject(telemetry);
     expect(res.priceSourceConfidenceProfile).toBeNull();
   });
@@ -140,7 +151,7 @@ describe("buildPrimarySourceCandidates", () => {
       binancePrice: 1, binanceObservedAt: BASE_TS, protocolSources: [lane], dexAggregateQuote,
     }, undefined, asset);
     expect(res.hasPromotedDexProtocolSource).toBe(true);
-    expect(res.sources.map((s) => s.source)).toEqual(["binance", sourceKey]);
+    expectSources(res.sources, ["binance", sourceKey]);
     expect(res.dexCandidateTelemetry).toMatchObject([{ stablecoinId: asset.id, sourceKey, status: "accepted" }]);
     expect(res.priceSourceConfidenceProfile).toEqual({ activeDexLanes: 1, freshestDexLaneAgeSec: 30, aggregateLaneOnly: false });
   });
@@ -150,7 +161,7 @@ describe("buildPrimarySourceCandidates", () => {
       protocolSources: [protocol("balancer", 1.0001), protocol("uniswap-v3", 1.0002, 1_500_000, BASE_TS, "base")],
       dexAggregateQuote: aggregate(1.00015, 7, 2_000_000),
     }, undefined, USDC);
-    expect(sources.map((s) => s.source)).toEqual(["balancer-dex", "uniswap-v3-dex"]);
+    expectSources(sources, ["balancer-dex", "uniswap-v3-dex"]);
     expect(dexCandidateTelemetry).toMatchObject([{ sourceKey: "balancer-dex", status: "accepted" }, { sourceKey: "uniswap-v3-dex", status: "accepted" }]);
     expect(priceSourceConfidenceProfile).toEqual({ activeDexLanes: 2, freshestDexLaneAgeSec: 30, aggregateLaneOnly: false });
   });
@@ -160,7 +171,7 @@ describe("buildPrimarySourceCandidates", () => {
       binancePrice: 1, binanceObservedAt: BASE_TS,
       protocolSources: [protocol("curve", 1.0001, 2_000_000), protocol("balancer", 0.9, 2_000_000), protocol("uniswap-v3", 1.1, 2_000_000, BASE_TS, "base")],
     }, undefined, USDC);
-    expect(sources.map((s) => s.source)).toEqual(["binance", "curve-dex"]);
+    expectSources(sources, ["binance", "curve-dex"]);
     expect(dexCandidateTelemetry).toMatchObject([
       { sourceKey: "curve-dex", status: "accepted" },
       excluded("lacked_corroboration"),
@@ -170,7 +181,7 @@ describe("buildPrimarySourceCandidates", () => {
 
   it("profiles aggregate-only DEX promotion without counting it as an active protocol lane", () => {
     const { sources, priceSourceConfidenceProfile } = collect({ dexAggregateQuote: aggregate(1.0, 3, 250_000) }, { nowSec: BASE_TS + 100 });
-    expect(sources.map((s) => s.source)).toEqual(["dex-promoted"]);
+    expectSources(sources, ["dex-promoted"]);
     expect(sources[0]?.observedAt).toBe(BASE_TS);
     expect(priceSourceConfidenceProfile).toEqual({ activeDexLanes: 0, freshestDexLaneAgeSec: 100, aggregateLaneOnly: true });
   });
@@ -181,37 +192,33 @@ describe("buildPrimarySourceCandidates", () => {
     },
   );
 
-  it("preserves Binance overlap suppression even without an accepted protocol DEX lane", () => {
+  it("suppresses Binance overlap without an admitted DEX lane", () => {
     const { sources, hasPromotedDexProtocolSource, priceSourceConfidenceProfile } = collect({
       binancePrice: 0.9995, binanceObservedAt: BASE_TS,
       protocolSources: [protocol("binance", 0.9995, 8_000_000, BASE_TS, "cex")],
       dexAggregateQuote: aggregate(0.9995, 2, 8_000_000),
     }, { nowSec: BASE_TS + 100 }, { id: "bfusd-binance", symbol: "BFUSD" });
-    expect(sources.map((s) => s.source)).toEqual(["binance"]);
+    expectSources(sources, ["binance"]);
     expect(hasPromotedDexProtocolSource).toBe(false);
     expect(priceSourceConfidenceProfile).toBeNull();
   });
 
   it("admits fresh reserve NAV telemetry as a hard protocol source", () => {
-    const { sources } = collect({
-      navQuote: { source: "chainlink-nav", price: 1.1248, observedAt: BASE_TS, observedAtMode: "upstream" },
-    }, { nowSec: BASE_TS + 100 }, { id: "usyc-hashnote", symbol: "USYC" });
-    expect(sources).toMatchObject([{ source: "chainlink-nav", price: 1.1248, observedAt: BASE_TS, observedAtMode: "upstream", weight: 3 }]);
+    const navQuote = { source: "chainlink-nav", price: 1.1248, observedAt: BASE_TS, observedAtMode: "upstream" } as const;
+    const { sources } = collect({ navQuote }, { nowSec: BASE_TS + 100 }, { id: "usyc-hashnote", symbol: "USYC" });
+    expect(sources).toMatchObject([{ ...navQuote, weight: 3 }]);
   });
 
   it.each([
     ["bitstamp", { bitstampPrice: 0.9999, bitstampObservedAt: 1_776_439_395 }, 1_776_439_400, 1_776_439_395],
     ["coinbase", { coinbasePrice: 0.9998, coinbaseObservedAt: 1_776_439_504 }, 1_776_439_510, 1_776_439_504],
-  ] as const)('stamps %s source with observedAtMode="upstream" when upstream observed-at is supplied', (source, patch, nowSec, expectedTs) => {
-    const entry = collect(patch, { nowSec }, USDT).sources.find((s) => s.source === source);
-    expect(entry).toBeDefined();
-    expect(entry?.observedAt).toBe(expectedTs);
-    expect(entry?.observedAtMode).toBe("upstream");
+  ] as const)('keeps the upstream %s clock', (source, patch, nowSec, expectedTs) => {
+    expect(collect(patch, { nowSec }, USDT).sources).toMatchObject([{ source, observedAt: expectedTs, observedAtMode: "upstream" }]);
   });
 
   it("rejects DefiLlama list prices without observed-at metadata", () => {
-    const { sources } = collect({ dlListQuote: { price: 1.0001, observedAt: null, observedAtMode: "unknown" } }, { nowSec: 1_776_439_510 }, USDT);
-    expect(sources.some((s) => s.source === "defillama-list")).toBe(false);
+    const dlListQuote = { price: 1.0001, observedAt: null, observedAtMode: "unknown" } as const;
+    expect(collect({ dlListQuote }, { nowSec: 1_776_439_510 }, USDT).sources).toEqual([]);
   });
 
   it("rejects stale Bitstamp and Coinbase upstream observations before hard-market admission", () => {
@@ -219,8 +226,7 @@ describe("buildPrimarySourceCandidates", () => {
       bitstampPrice: 0.9999, bitstampObservedAt: 1_776_438_000,
       coinbasePrice: 0.9998, coinbaseObservedAt: 1_776_438_050,
     }, { nowSec: 1_776_439_000 }, USDT);
-    expect(sources.some((s) => s.source === "bitstamp")).toBe(false);
-    expect(sources.some((s) => s.source === "coinbase")).toBe(false);
+    expect(sources).toEqual([]);
   });
 
   describe("co-leg budget for protocol lanes", () => {
@@ -237,43 +243,43 @@ describe("buildPrimarySourceCandidates", () => {
     const buildPmusd = (ageSec: number, cgPrice: number | null, freshLegsAgree?: () => boolean) =>
       collect({ ...freshLegs(cgPrice), protocolSources: [curveLane(ageSec)] }, { nowSec, ...(freshLegsAgree ? { freshLegsAgree } : {}) }, pmusd);
 
-    it("keeps a lane past the strictest co-leg window out and records its budget and age", () => {
+    it("reports the budget and age of a held lane", () => {
       const { sources, hasPromotedDexProtocolSource, coLegHeldDexSources, dexCandidateTelemetry, priceSourceConfidenceProfile } =
         buildPmusd(2_071, 0.534161, () => true);
-      expect(sources.map((s) => s.source)).toEqual(["coingecko", "curve-onchain"]);
+      expectSources(sources, ["coingecko", "curve-onchain"]);
       expect(hasPromotedDexProtocolSource).toBe(true);
       expect(coLegHeldDexSources).toEqual(["curve-dex"]);
       expect(dexCandidateTelemetry).toMatchObject([{ ...excluded("outside_co_leg_budget", "curve-dex"), coLegBudgetSec: 120, ageSec: 2_071 }]);
       expect(priceSourceConfidenceProfile).toBeNull();
     });
 
-    it("admits a lane exactly at the co-leg budget and holds one a second past it", () => {
+    it("admits the exact co-leg cutoff and holds the next second", () => {
       const legs = [{ source: "coingecko" }];
       expect(getDexCoLegBudgetSec(legs)).toBe(720);
       expect(isDexLegWithinCoLegBudget(nowSec - 720, legs, nowSec)).toBe(true);
       expect(isDexLegWithinCoLegBudget(nowSec - 721, legs, nowSec)).toBe(false);
-      expect(buildPmusd(120, 0.534161, () => true).sources.map((s) => s.source)).toEqual(["coingecko", "curve-onchain", "curve-dex"]);
+      expectSources(buildPmusd(120, 0.534161, () => true).sources, ["coingecko", "curve-onchain", "curve-dex"]);
       const held = buildPmusd(121, 0.534161, () => true);
-      expect(held.sources.map((s) => s.source)).toEqual(["coingecko", "curve-onchain"]);
+      expectSources(held.sources, ["coingecko", "curve-onchain"]);
       expect(held.dexCandidateTelemetry).toMatchObject([{ reason: "outside_co_leg_budget", coLegBudgetSec: 120, ageSec: 121 }]);
     });
 
-    it("lets a lane inside the primary budget rejoin when the fresh legs cannot agree", () => {
+    it("readmits a fresh enough lane if the fresh legs disagree", () => {
       const admitted = buildPmusd(1_800, null, () => false);
-      expect(admitted.sources.map((s) => s.source)).toEqual(["curve-onchain", "curve-dex"]);
+      expectSources(admitted.sources, ["curve-onchain", "curve-dex"]);
       expect(admitted.sources.find((s) => s.source === "curve-dex")?.observedAt).toBe(nowSec - 1_800);
       expect(admitted.coLegHeldDexSources).toEqual([]);
       expect(admitted.dexCandidateTelemetry).toMatchObject([{ sourceKey: "curve-dex", status: "accepted" }]);
       const tooOld = buildPmusd(1_801, null, () => false);
-      expect(tooOld.sources.map((s) => s.source)).toEqual(["curve-onchain"]);
+      expectSources(tooOld.sources, ["curve-onchain"]);
       expect(tooOld.dexCandidateTelemetry).toMatchObject([{ reason: "outside_co_leg_budget", ageSec: 1_801 }]);
     });
 
-    it("never lets an older lane rejoin without a consensus authority or a hard leg to agree with", () => {
-      expect(buildPmusd(1_500, null).sources.map((s) => s.source)).toEqual(["curve-onchain"]);
+    it("requires consensus and hard support for readmission", () => {
+      expectSources(buildPmusd(1_500, null).sources, ["curve-onchain"]);
       const softOnly = collect({ cgPrice: 0.53416, cgObservedAt: nowSec - 20, cgObservedAtMode: "upstream", protocolSources: [curveLane(1_500)] },
         { nowSec, freshLegsAgree: () => false }, pmusd);
-      expect(softOnly.sources.map((s) => s.source)).toEqual(["coingecko"]);
+      expectSources(softOnly.sources, ["coingecko"]);
     });
 
     it("does not let a lane outside the budget corroborate one inside it", () => {
@@ -281,7 +287,7 @@ describe("buildPrimarySourceCandidates", () => {
         ...cg,
         protocolSources: [protocol("balancer", 1.0001, 500_000, BASE_TS - 60), protocol("uniswap-v3", 1.0002, 500_000, BASE_TS - 1_000, "base")],
       }, { nowSec: BASE_TS, freshLegsAgree: () => false });
-      expect(sources.map((s) => s.source)).toEqual(["coingecko"]);
+      expectSources(sources, ["coingecko"]);
       expect(dexCandidateTelemetry).toMatchObject([
         excluded("lacked_corroboration"),
         { ...excluded("outside_co_leg_budget", "uniswap-v3-dex"), coLegBudgetSec: 720, ageSec: 1_000 },
@@ -289,11 +295,11 @@ describe("buildPrimarySourceCandidates", () => {
     });
   });
 
-  it("keeps protocol lanes that are the only legs on their own freshness window", () => {
+  it("applies protocol freshness windows to DEX-only quotes", () => {
     const { sources } = collect({
       protocolSources: [protocol("balancer", 1.0001, 500_000, BASE_TS - 2_000), protocol("uniswap-v3", 1.0002, 1_500_000, BASE_TS - 2_000, "base")],
     }, clock, USDC);
-    expect(sources.map((s) => s.source)).toEqual(["balancer-dex", "uniswap-v3-dex"]);
+    expectSources(sources, ["balancer-dex", "uniswap-v3-dex"]);
   });
 
   it("records missing and invalid DEX observation timestamps as explicit exclusions", () => {
