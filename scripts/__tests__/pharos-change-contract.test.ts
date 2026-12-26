@@ -311,6 +311,18 @@ describe("route context accounting", () => {
   });
 });
 
+async function cliJson(args: string[], status = 0) {
+  const result = await runContractCli([...args, "--json"]);
+  expect(result.status).toBe(status);
+  return JSON.parse(result.stdout);
+}
+
+function withTempFamily(defs: typeof PATH_FAMILIES, callback: () => void) {
+  const length = PATH_FAMILIES.length;
+  PATH_FAMILIES.push(...defs);
+  try { callback(); } finally { PATH_FAMILIES.splice(length); }
+}
+
 describe("reading selectors and context modes", () => {
   it.each([
     [CLASSIFICATION, false], [USDT_RECORD, false], [SCORING_ENTRY, true], [DEX_ORCHESTRATOR, true], [YIELD_HISTORY, true],
@@ -330,8 +342,7 @@ describe("reading selectors and context modes", () => {
   });
 
   function withReadingFamily(callback: () => void) {
-    const originalLength = PATH_FAMILIES.length;
-    PATH_FAMILIES.push({
+    withTempFamily([{
       id: "reading-fixture", label: "Reading fixture", risk: "high", tier: "specific",
       sourceGlobs: ["reading-fixture/**"], checks: ["fixture-check"], hardRules: [], scopedContext: [], background: [],
       docs: [{ path: "default.md" }],
@@ -339,12 +350,7 @@ describe("reading selectors and context modes", () => {
       reading: [{ sources: ["reading-fixture/selected.ts"],
         local: [{ path: "local.md" }], contract: [{ path: "contract.md" }],
         required: [{ path: "selector-required.md" }] }],
-    });
-    try {
-      callback();
-    } finally {
-      PATH_FAMILIES.splice(originalLength);
-    }
+    }], callback);
   }
 
   it("falls back per input file in a mixed batch and contract augments local", () => {
@@ -428,9 +434,7 @@ describe("reading selectors and context modes", () => {
   });
 
   it.each(["auto", "contract"] as const)("fails unmapped CLI routing without a runnable plan in %s mode", async (context) => {
-    const result = await runContractCli([`--context=${context}`, "--new-file", "--file", "unmapped.fixture", "--file", DIRECTORY_TABLE, "--json"]);
-    expect(result.status).toBe(1);
-    const output = JSON.parse(result.stdout);
+    const output = await cliJson([`--context=${context}`, "--new-file", "--file", "unmapped.fixture", "--file", DIRECTORY_TABLE], 1);
     expect(output.unmappedPaths).toEqual(["unmapped.fixture"]);
     expect(output.checks).toEqual([]);
     expect(output.warnings).toEqual(expect.arrayContaining([expect.stringContaining("Missing documentation owner")]));
@@ -445,9 +449,7 @@ describe("reading selectors and context modes", () => {
   ])("keeps the emitted check plan byte-identical across modes for %s", async (file) => {
     const outputs = [];
     for (const context of ["auto", "contract"] as const) {
-      const result = await runContractCli([`--context=${context}`, "--file", file, "--json"]);
-      expect(result.status).toBe(0);
-      outputs.push(JSON.parse(result.stdout));
+      outputs.push(await cliJson([`--context=${context}`, "--file", file]));
     }
     expect(JSON.stringify(outputs[0].checks)).toBe(JSON.stringify(outputs[1].checks));
     expect(outputs[0].checks).toEqual(focusedCommands([file]));
@@ -564,67 +566,58 @@ describe("reading selectors and context modes", () => {
     if (file === "scripts/maintenance/generate-llms-txt.ts" || docs === datasetDocs) warnIfOverBudget(file, measuredContext(contract));
   });
 
+  const supply = "supply-attribution-and-in-flight-accounting", bridge = "bridge-in-flight-accounting";
+  const performance = "docs/testing.md#performance-guardrails", digest = "docs/digest-pipeline.md#generation";
+  const serving = "docs/safety-score-map.md#serving", generator = "docs/safety-score-map.md#generator";
+  const publication = "docs/safety-score-map.md#publication";
+  const supplyDoc = `${REPORT_APPENDIX}#${supply}`, bridgeDoc = `${REPORT_APPENDIX}#${bridge}`;
   it.each([
-    ["worker/src/lib/safety-score-v9/supply-attribution.ts", "supply-attribution-and-in-flight-accounting"],
-    ["worker/src/cron/sync-v9-supply-attribution.ts", "supply-attribution-and-in-flight-accounting"],
-    ["worker/src/lib/safety-score-v9/extension-bridge.ts", "bridge-in-flight-accounting"],
-    ["shared/lib/safety-score-v9/control-bridge-join.ts", "bridge-in-flight-accounting"],
-    ["shared/lib/__tests__/safety-score-v9-control-bridge-sections.test.ts", "bridge-in-flight-accounting"],
-  ])("retains the accounting contract for %s", (file, anchor) => {
-    const contract = routeFile(file);
-    expectDocs(contract, [`docs/process/report-cards-appendix.md#${anchor}`]);
-    expect(contract.requiredDocs).toContainEqual({ path: REPORT_APPENDIX, anchor });
-  });
-
-  it.each(["json", "png"])("starts Functions map.%s with runtime serving and retains its feature owner", (extension) => {
-    const file = `functions/safety-scores/map.${extension}.ts`;
-    const contract = routeFile(file);
-    expect(docKeys(contract).slice(0, 3)).toEqual([
-      `${FR}#pages-function-endpoints`, "docs/worker-infrastructure.md#http-request-handling-entry", "docs/safety-score-map.md#serving",
-    ]);
-    expect(mappingIds(contract)).toEqual(["validation-ci-policy", "safety-score-v9"]);
-    expectDocs(contract, INTEGRITY_DOCS);
-    expect(docKeys(contract)).not.toContain(CI_PIPELINE_DOC);
-    expectDocs({ docs: contract.background }, ["docs/deployment-process.md#ci-deploy-sequence"]);
-    warnIfOverBudget(`Functions map.${extension}`, measuredContext(contract));
-  });
-
-  it.each([
-    ["scripts/maintenance/build-safety-score-map.ts", "generator"], ["scripts/maintenance/publish-safety-score-map.ts", "publication"],
-    [".github/workflows/safety-map-refresh.yml", "publication"],
-  ])("keeps the map implementation owner bounded for %s", (file, anchor) => {
-    const contract = routeFile(file);
-    expect(docKeys(contract)[0]).toBe(`docs/safety-score-map.md#${anchor}`);
-    expect(docKeys(contract)).not.toContain("docs/safety-score-map.md");
-    if (anchor === "publication") expectDocs(contract, [CI_PIPELINE_DOC]);
-  });
-
-  it.each([
-    "scripts/maintenance/probe-page-performance.mjs", "scripts/maintenance/__tests__/probe-page-performance.test.ts",
-    "scripts/maintenance/report-build-size.mjs", "scripts/maintenance/__tests__/report-build-size.test.ts",
-    "scripts/maintenance/lighthouse-static-export.ts", "scripts/maintenance/analyze-web-vitals.mjs",
-    "scripts/ci/check-live-api-cache-policy.mjs",
-  ])("routes performance tooling %s to its guardrail contract and focused suites", (file) => {
-    const contract = routeFile(file);
-    expectDocs(contract, ["docs/testing.md#performance-guardrails"]);
-    expect(contract.checks.join("\n")).toContain("scripts/maintenance/__tests__/probe-page-performance.test.ts");
-    expect(contract.checks.join("\n")).toContain("scripts/maintenance/__tests__/report-build-size.test.ts");
-  });
-
-  it.each(["worker/src/cron/daily-digest.ts", "worker/src/cron/digest-publication-watchdog.ts"])(
-    "retains generation for digest producer %s", (file) => { expectDocs(routeFile(file), ["docs/digest-pipeline.md#generation"]); },
-  );
-
-  it.each([
+    ["worker/src/lib/safety-score-v9/supply-attribution.ts", supplyDoc], ["worker/src/cron/sync-v9-supply-attribution.ts", supplyDoc],
+    ["worker/src/lib/safety-score-v9/extension-bridge.ts", bridgeDoc], ["shared/lib/safety-score-v9/control-bridge-join.ts", bridgeDoc],
+    ["shared/lib/__tests__/safety-score-v9-control-bridge-sections.test.ts", bridgeDoc],
+    [SAFETY_MAP, serving], ["functions/safety-scores/map.png.ts", serving],
+    ["scripts/maintenance/build-safety-score-map.ts", generator], ["scripts/maintenance/publish-safety-score-map.ts", publication],
+    [".github/workflows/safety-map-refresh.yml", publication],
+    ...[
+      "scripts/maintenance/probe-page-performance.mjs", "scripts/maintenance/__tests__/probe-page-performance.test.ts",
+      "scripts/maintenance/report-build-size.mjs", "scripts/maintenance/__tests__/report-build-size.test.ts",
+      "scripts/maintenance/lighthouse-static-export.ts", "scripts/maintenance/analyze-web-vitals.mjs",
+      "scripts/ci/check-live-api-cache-policy.mjs",
+    ].map((file) => [file, performance]),
+    ["worker/src/cron/daily-digest.ts", digest], ["worker/src/cron/digest-publication-watchdog.ts", digest],
     ["docs/process/supply-snapshot-appendix.md", "docs/supply-snapshot.md#coverage-decisions"],
-    ["docs/safety-score-map.md", "docs/safety-score-map.md#serving"], [REPORT_APPENDIX, REPORT_SCOPED],
+    ["docs/safety-score-map.md", serving], [REPORT_APPENDIX, REPORT_SCOPED],
     ["docs/report-cards.md", "docs/report-cards.md#v10-model"], ["docs/process/report-cards-evidence-log.md", REPORT_SCOPED],
-  ])("selects documentation %s without the broad family fallback", (file, owner) => {
+    ["SECURITY.md", "docs/security-governance.md#rules"], ["DESIGN.md", "docs/design-language.md#context"],
+    ["data/depeg-events/index.json", "docs/process/depeg-detection-appendix.md#build-time-event-archive"],
+    ["src/components/stablecoin-detail/example.tsx", "docs/stablecoin-detail-page.md#section-responsibilities"],
+    ["src/styles/tokens/semantic.css", "docs/design-tokens.md#architecture"],
+    ["worker/src/api/api-keys.ts", "docs/api-reference-admin.md#post-apiapi-keysidrotate"],
+    ["worker/src/api/compliance.ts", "docs/api-reference.md#get-apicomplianceid"],
+  ])("selects owned reading for %s", (file, doc) => {
     const contract = routeFile(file);
-    expectDocs(contract, [owner]);
-    expect(docKeys(contract)).not.toContain("docs/pricing-pipeline.md#primary-consensus");
-    expect(docKeys(contract)).not.toContain("docs/digest-pipeline.md#generation");
-    expect(docKeys(contract)).not.toContain("docs/process/report-cards-appendix.md#supply-attribution-and-in-flight-accounting");
+    const keys = docKeys(contract);
+    expectDocs(contract, [doc]);
+    if (doc === supplyDoc || doc === bridgeDoc) {
+      expect(contract.requiredDocs).toContainEqual({ path: REPORT_APPENDIX, anchor: doc === supplyDoc ? supply : bridge });
+    } else if (file.startsWith("functions/")) {
+      expect(keys.slice(0, 3)).toEqual([`${FR}#pages-function-endpoints`, "docs/worker-infrastructure.md#http-request-handling-entry", serving]);
+      expect(mappingIds(contract)).toEqual(["validation-ci-policy", "safety-score-v9"]);
+      expectDocs(contract, INTEGRITY_DOCS);
+      expect(keys).not.toContain(CI_PIPELINE_DOC);
+      expectDocs({ docs: contract.background }, ["docs/deployment-process.md#ci-deploy-sequence"]);
+      warnIfOverBudget(file, measuredContext(contract));
+    } else if (doc === generator || doc === publication) {
+      expect(keys[0]).toBe(doc);
+      expect(keys).not.toContain("docs/safety-score-map.md");
+      if (doc === publication) expectDocs(contract, [CI_PIPELINE_DOC]);
+    } else if (doc === performance) {
+      const checks = contract.checks.join("\n");
+      expect(checks).toContain("scripts/maintenance/__tests__/probe-page-performance.test.ts");
+      expect(checks).toContain("scripts/maintenance/__tests__/report-build-size.test.ts");
+    } else if (file.startsWith("docs/")) {
+      for (const excluded of ["docs/pricing-pipeline.md#primary-consensus", digest, supplyDoc]) expect(keys).not.toContain(excluded);
+    }
   });
 
   it.each([DEX_ORCHESTRATOR, YIELD_HISTORY])(
@@ -842,11 +835,7 @@ describe("route context budget warnings and fixture ratchets", () => {
 });
 
 describe("representative --file routing", () => {
-  async function fileOutput(file: string) {
-    const result = await runContractCli(["--file", file, "--json"]);
-    expect(result.status).toBe(0);
-    return JSON.parse(result.stdout);
-  }
+  const fileOutput = (file: string) => cliJson(["--file", file]);
 
   it("reports evaluator JSON accounting without changing references or synthesized checks", async () => {
     const file = SCORING_ENTRY;
@@ -860,14 +849,12 @@ describe("representative --file routing", () => {
   });
 
   it("caps single-path guidance while preserving ranked overflow in background", () => {
-    const originalLength = PATH_FAMILIES.length;
     const family = { background: [], checks: [], hardRules: [], scopedContext: [], sourceGlobs: ["audit-overflow.fixture"], tier: "specific" as const };
-    PATH_FAMILIES.push(
+    withTempFamily([
       { ...family, id: "low", label: "A low", risk: "low", docs: [{ path: "low.md" }] },
       { ...family, id: "high", label: "Z high", risk: "high",
         docs: ["one.md", "two.md", "three.md", "four.md", "five.md", "six.md", "seven.md"].map((path) => ({ path })) },
-    );
-    try {
+    ], () => {
       const contract = routeFile("audit-overflow.fixture");
       expect(docKeys(contract)).toEqual(["one.md", "two.md", "three.md", "four.md", "five.md", "six.md"]);
       expect(contract.background.slice(0, 2)).toEqual([{ path: "seven.md" }, { path: "low.md" }]);
@@ -878,9 +865,7 @@ describe("representative --file routing", () => {
       expect(text).toContain("Family background: extra-3");
       expect(text).not.toContain("extra-4");
       expect(text).toContain("4 more in --json");
-    } finally {
-      PATH_FAMILIES.splice(originalLength);
-    }
+    });
   });
 
   it("prints the same synthesized plan as focused checks", async () => {
@@ -944,7 +929,7 @@ describe("representative --file routing", () => {
     expect(stdout).toMatch(/architecture.md#adr-8 \[L\d+-L\d+\].*auto-ADR enforcement shared\/lib\/supply.ts/);
     expect(stdout).not.toContain("Checks to consider");
     expect((await runContractCli(["--file", file])).stdout).toContain("npm run check:focused -- --file '" + file + "'");
-    const json = JSON.parse((await runContractCli([...args, "--json"])).stdout);
+    const json = await cliJson(args);
     expect(json.checks).toEqual([]);
     expect(json.explanations["docs/architecture.md#adr-8"]).toHaveLength(1);
     const files = [YIELD_HISTORY, "missing.xyz", "worker/migrations/AGENTS.md"];
@@ -955,15 +940,6 @@ describe("representative --file routing", () => {
     expect(hint).toContain("pharos-docs-sync-audit");
     expect(hint).toContain("Unmapped paths: missing.xyz");
   });
-
-  it.each([
-    ["SECURITY.md", "security-governance.md#rules"], ["DESIGN.md", "design-language.md#context"],
-    ["data/depeg-events/index.json", "process/depeg-detection-appendix.md#build-time-event-archive"],
-    ["src/components/stablecoin-detail/example.tsx", "stablecoin-detail-page.md#section-responsibilities"],
-    ["src/styles/tokens/semantic.css", "design-tokens.md#architecture"],
-    ["worker/src/api/api-keys.ts", "api-reference-admin.md#post-apiapi-keysidrotate"],
-    ["worker/src/api/compliance.ts", "api-reference.md#get-apicomplianceid"],
-  ])("selects owned reading for %s", (file, doc) => expectDocs(routeFile(file), ["docs/" + doc]));
 
   it("prioritizes documentation rules for doc checkers while retaining CI references", () => {
     expectDocs(routeFile("docs/process/architecture-appendix.md"), ["docs/process/adr-charter.md#architectural-decisions"]);
@@ -979,9 +955,8 @@ describe("representative --file routing", () => {
     ["--base", "--head"], ["--base", "--head-ref"],
     ["--base-ref", "--head"], ["--base-ref", "--head-ref"],
   ])("accepts range aliases %s and %s", async (baseFlag, headFlag) => {
-    const result = await runContractCli([baseFlag, "HEAD", headFlag, "HEAD", "--json"]);
-    expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout)).toMatchObject({ changedFiles: [], source: "base/head range" });
+    const output = await cliJson([baseFlag, "HEAD", headFlag, "HEAD"]);
+    expect(output).toMatchObject({ changedFiles: [], source: "base/head range" });
   });
 });
 
@@ -1027,6 +1002,10 @@ const expectOpaqueDenial = (command: string) => expect(commandBlockingReason(com
 const permissionRequest = (command: string) => buildPermissionRequestHookOutput({ tool_input: { command } });
 
 describe("hard-block hook outputs", () => {
+  const pagesDeploy = "npx --no-install wrangler pages deploy out";
+  const substitution = `$(${REMOTE_D1} --command 'DELETE FROM cache')`;
+  const afterMarker = (marker: string, command: string) => [`cat <<EOF ${marker}`, "benign", "EOF", command].join("\n");
+  const commentMutation = afterMarker("# <<FAKE", DELETE_CACHE_NO_INSTALL);
   it.each([
     { tool_name: "Bash", tool_input: { command: HARD_RESET } }, { tool_name: "exec_command", tool_input: { cmd: HARD_RESET } },
     { toolName: "exec_command", toolInput: { cmd: HARD_RESET } }, { tool: "exec_command", arguments: { cmd: HARD_RESET } },
@@ -1108,7 +1087,7 @@ describe("hard-block hook outputs", () => {
     ["remote D1 mutation", "cd worker && npx --no-install wrangler d1 migrations apply stablecoin-db --remote", D1_DENIAL],
     [
       "a deploy appended after an apply_patch heredoc",
-      patchHeredocThen("Do not run `wrangler deploy`; use the release workflow.", "npx --no-install wrangler pages deploy out"),
+      patchHeredocThen("Do not run `wrangler deploy`; use the release workflow.", pagesDeploy),
       DEPLOY_DENIAL,
     ],
     [
@@ -1125,37 +1104,23 @@ describe("hard-block hook outputs", () => {
     ],
     [
       "a guarded substitution hidden in a heredoc body",
-      ["cat <<EOF", "$(npx wrangler d1 execute stablecoin-db --remote --command 'DELETE FROM cache')", "EOF"].join("\n"),
+      ["cat <<EOF", substitution, "EOF"].join("\n"),
       "opaque shell construct",
     ],
     [
       "a guarded substitution in the first of two heredocs opened on one line",
-      ["cat <<FIRST <<SECOND", "$(npx wrangler d1 execute stablecoin-db --remote --command 'DELETE FROM cache')", "FIRST", "benign", "SECOND"].join("\n"),
+      ["cat <<FIRST <<SECOND", substitution, "FIRST", "benign", "SECOND"].join("\n"),
       "opaque shell construct",
     ],
-    [
-      "a remote D1 mutation hidden behind a comment fake heredoc marker",
-      ["cat <<EOF # <<FAKE", "benign", "EOF", DELETE_CACHE_NO_INSTALL].join("\n"), D1_DENIAL,
-    ],
-    ["a remote D1 mutation hidden behind a quoted fake heredoc marker", ["cat <<EOF '<<FAKE'", "benign", "EOF", DELETE_CACHE_NO_INSTALL].join("\n"), D1_DENIAL],
-    [
-      "a deploy hidden behind a comment fake heredoc marker",
-      ["cat <<EOF # <<FAKE", "benign", "EOF", "npx --no-install wrangler pages deploy out"].join("\n"), DEPLOY_DENIAL,
-    ],
+    ["a remote D1 mutation hidden behind a comment fake heredoc marker", commentMutation, D1_DENIAL],
+    ["a remote D1 mutation hidden behind a quoted fake heredoc marker", afterMarker("'<<FAKE'", DELETE_CACHE_NO_INSTALL), D1_DENIAL],
+    ["a deploy hidden behind a comment fake heredoc marker", afterMarker("# <<FAKE", pagesDeploy), DEPLOY_DENIAL],
     ["a guarded command hidden in an unterminated heredoc", ["cat <<EOF", DELETE_CACHE_NO_INSTALL].join("\n"), "opaque shell construct"],
   ])("blocks %s with its denial category", (_name, command, reason) => {
     const output = preToolCommand(command);
     expect(output).toMatchObject(BLOCKED);
     expect(requireBlockingReason(output)).toContain(reason);
-  });
-
-  it("denies fake-heredoc-marker-hidden mutations in both hook modes", () => {
-    const command = ["cat <<EOF # <<FAKE", "benign", "EOF", DELETE_CACHE_NO_INSTALL].join("\n");
-
-    const preToolUse = preToolCommand(command);
-    expect(preToolUse).toMatchObject(PRE_DENY);
-    expect(requireBlockingReason(preToolUse)).toContain(D1_DENIAL);
-    expect(permissionRequest(command)).toMatchObject(REQ_DENY);
+    if (command === commentMutation) expect(permissionRequest(command)).toMatchObject(REQ_DENY);
   });
 
   it.each([
@@ -1199,7 +1164,7 @@ describe("hard-block hook outputs", () => {
 });
 
 describe("W2.7 opaque shell guards", () => {
-  const blockedOpaqueCommands = [
+  it.each([
     ["command substitution", "echo $(git reset --hard HEAD)"], ["backticks", "echo `git clean -fd`"],
     ["eval", "eval 'wrangler d1 execute stablecoin-db --remote --command \"delete from cache\"'"],
     ["sh -c", "sh -c 'git reset --hard HEAD'"], ["bash -c", "bash -c 'wrangler deploy'"],
@@ -1215,9 +1180,7 @@ describe("W2.7 opaque shell guards", () => {
     ["split printf script", "printf '%s %s\\n' git 'reset --hard HEAD' | sh"],
     ["nested stdin pipeline", "sh -c \"printf '%s\\\\n' 'git reset --hard HEAD' | env sh\""],
     ["background separator", "echo ready & wrangler deploy"], ["xargs sh", "printf guarded | xargs sh -c 'git reset --hard HEAD'"],
-  ] as const;
-
-  it.each(blockedOpaqueCommands)("blocks a guarded %s construct", (_label, command) => { expectOpaqueDenial(command); });
+  ] as const)("blocks a guarded %s construct", (_label, command) => { expectOpaqueDenial(command); });
 
   it.each([
     "printf '%s\\n' 'git reset --hard HEAD' | sh", "printf '%s\\n' 'wrangler pages deploy out' | sh",
@@ -1228,7 +1191,7 @@ describe("W2.7 opaque shell guards", () => {
     });
   });
 
-  const allowedOpaqueCommands = [
+  it.each([
     ["command substitution", "echo $(git rev-parse HEAD)"], ["backticks", "echo `git status --short`"],
     ["eval", "eval 'git status --short'"], ["sh -c", "sh -c 'git status --short'"], ["bash -c", "bash -c 'git status --short'"],
     ["zsh -c", "zsh -c 'git status --short'"], ["pipe to sh", "printf status | sh"],
@@ -1239,77 +1202,61 @@ describe("W2.7 opaque shell guards", () => {
     ["background separator", "git status --short & echo done"], ["xargs sh", "printf status | xargs sh"],
     ["background keyword argument", "echo ready & echo deploy"], ["URL keyword argument", "curl https://x/deploy &"],
     ["quoted keyword argument", "echo \"git reset --hard\" > notes.txt"], ["unrelated git subcommand", "git log --oneline & sleep 1"],
-  ] as const;
-
-  it.each(allowedOpaqueCommands)("allows an unguarded %s construct", (_label, command) => { expectAllowed(command); });
+  ] as const)("allows an unguarded %s construct", (_label, command) => { expectAllowed(command); });
 });
 
 describe("W2.7 shell indirection guards", () => {
-  const blockedIndirectionCommands = [
+  it.each([
     "sh -c 'git \"$@\"' sh reset --hard", "g=git; $g reset --hard", "${GIT:-git} reset --hard",
     "command git reset --hard", "env git reset --hard", "exec git reset --hard", "nice git reset --hard",
     "nohup git reset --hard", "time git reset --hard",
-  ] as const;
-
-  it.each(blockedIndirectionCommands)("blocks %s", (command) => {
+  ] as const)("blocks %s", (command) => {
     expect(commandBlockingReason(command)).toMatch(/(?:git reset --hard|unresolved shell indirection|opaque shell construct)/);
   });
 
-  const allowedIndirectionCommands = [
+  it.each([
     "g=git; $g status --short", "${GIT:-git} status --short", "command git status --short",
     "env GIT=git git status --short", "exec git status --short", "nice git status --short", "nohup git status --short",
     "time git status --short", "sh -c 'git \"$@\"' sh status --short",
-  ] as const;
-
-  it.each(allowedIndirectionCommands)("allows an unguarded %s", expectAllowed);
+  ] as const)("allows an unguarded %s", expectAllowed);
 });
 
 describe("W2.7 deploy wrappers and previews", () => {
-  const blockedDeployWrappers = [
+  it.each([
     "pnpm run deploy", "pnpm deploy", "yarn deploy", "bun run deploy", "bunx wrangler deploy",
     "npm exec wrangler deploy", "npx wrangler versions deploy", "pnpm exec wrangler deploy", "pnpm dlx wrangler deploy",
     "npm --silent run deploy", "npm run --silent deploy", "npm -w worker run deploy", "yarn workspace worker deploy",
-  ] as const;
-
-  it.each(blockedDeployWrappers)("blocks %s", (command) => { expect(commandBlockingReason(command)).toContain(DEPLOY_DENIAL); });
+  ] as const)("blocks %s", (command) => { expect(commandBlockingReason(command)).toContain(DEPLOY_DENIAL); });
 
   it.each([
     "pnpm run test", "yarn test", "bun run test", "npm exec eslint .", "pnpm -w worker run test",
     "npm -w worker run test", "yarn workspace worker test", "bun -C worker run test", "pnpm exec wrangler --help", "npm x wrangler --help",
   ] as const)("allows a non-deploy package wrapper: %s", expectAllowed);
 
-  const allowedPreviewCommands = [
+  it.each([
     "git clean -fd --dry-run", "git clean -fd -n", "git clean -fdx --dry-run", "wrangler deploy --dry-run",
     "wrangler pages deploy --dry-run", "wrangler pages deploy --branch preview --dry-run", "wrangler deploy --help",
     "wrangler pages deploy -h",
-  ] as const;
-
-  it.each(allowedPreviewCommands)("allows the safe preview %s", expectAllowed);
+  ] as const)("allows the safe preview %s", expectAllowed);
 
   it("keeps Pages branch deployment blocked without a dry-run", () => {
-    const output = buildPreToolUseHookOutput({ tool_input: { command: "wrangler pages deploy --branch preview" } });
-
-    expect(requireBlockingReason(output)).toContain(DEPLOY_DENIAL);
+    expect(commandBlockingReason("wrangler pages deploy --branch preview")).toContain(DEPLOY_DENIAL);
   });
 
-  const blockedVersionQualifiedDeploys = [
+  it.each([
     "npx wrangler@4 deploy", "npx --yes wrangler@latest pages deploy out",
     "npx wrangler@^4.0.0 versions deploy 00000000-0000-0000-0000-000000000000@100", "bunx wrangler@4.20.0 deploy",
     "pnpm dlx wrangler@4 deploy", "pnpm exec wrangler@4 deploy", "npm exec wrangler@4 deploy",
     "npm x wrangler@4 pages deploy out", "pnpm dlx cf-tools@npm:wrangler deploy",
-  ] as const;
-
-  it.each(blockedVersionQualifiedDeploys)("blocks the version-qualified deploy %s", (command) => {
+  ] as const)("blocks the version-qualified deploy %s", (command) => {
     expect(commandBlockingReason(command)).toContain(DEPLOY_DENIAL);
   });
 
-  const blockedVersionQualifiedRemoteD1 = [
+  it.each([
     "npx wrangler@4 d1 execute stablecoin-db --remote --command 'delete from cache'",
     "bunx wrangler@4 d1 migrations apply stablecoin-db --remote",
     "pnpm dlx cf-tools@npm:wrangler d1 execute stablecoin-db --remote --command 'update prices set value = 1'",
-  ] as const;
-
-  it.each(blockedVersionQualifiedRemoteD1)("blocks the version-qualified remote D1 mutation %s", (command) => {
+  ] as const)("blocks the version-qualified remote D1 mutation %s", (command) => {
     expect(commandBlockingReason(command)).toContain(D1_DENIAL);
   });
 
@@ -1335,15 +1282,13 @@ describe("W2.7 remote D1 SQL policy", () => {
     "allows read-only remote D1 SQL: %s", expectAllowed,
   );
 
-  const blockedMutationCommands = [
+  it.each([
     "INSERT INTO prices (value) VALUES (1)", "UPDATE prices SET value = 1", "DELETE FROM prices", "DROP TABLE prices",
     "ALTER TABLE prices ADD COLUMN note TEXT", "CREATE TABLE prices_copy (value INTEGER)", "TRUNCATE prices",
     "REPLACE INTO prices (id, value) VALUES (1, 1)", "PRAGMA foreign_keys = ON", "SELECT 1; DELETE FROM prices",
     "WITH rows AS (SELECT 1) DELETE FROM prices WHERE id IN (SELECT * FROM rows)",
     "WITH d AS (DELETE FROM t RETURNING *) SELECT count(*) FROM d", "-- comment mentioning SELECT\nUPDATE prices SET value = 1",
-  ] as const;
-
-  it.each(blockedMutationCommands)("blocks mutating remote D1 SQL: %s", (sql) => {
+  ] as const)("blocks mutating remote D1 SQL: %s", (sql) => {
     const command = `${REMOTE_D1} --command ${JSON.stringify(sql)}`;
     expect(commandBlockingReason(command)).toContain(D1_DENIAL);
   });
@@ -1397,44 +1342,36 @@ describe("W2.7 protected command writes", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
-  const blockedWrites = [
+  it.each([
     ["rm", "rm -rf out/index.html"], ["mv", "mv source .env.local"], ["cp destination", "cp source worker/dist/index.js"],
     ["touch", "touch worker/.dev.vars"], ["sed -i", "sed -i 's/x/y/' .git/config"], ["perl -i", "perl -i -pe 's/x/y/' .envrc"],
     ["truncate", "truncate -s 0 out/cache.bin"], [">|", "printf value >| .env.local"],
-  ] as const;
-
-  it.each(blockedWrites)("blocks protected %s writes", (_label, command) => {
+  ] as const)("blocks protected %s writes", (_label, command) => {
     const output = preToolCommand(command);
 
     expect(output).toMatchObject(BLOCKED);
     expect(requireBlockingReason(output)).toMatch(/Direct writes to/);
   });
 
-  const allowedWrites = [
+  it.each([
     ["rm", "rm -rf agents/tmp"], ["mv", "mv source agents/tmp"], ["cp source", "cp .env.local agents/env-copy"],
     ["touch", "touch agents/marker"], ["sed -i", "sed -i 's/x/y/' agents/file.txt"], ["perl -i", "perl -i -pe 's/x/y/' agents/file.txt"],
     ["truncate", "truncate -s 0 agents/file.bin"], [">|", "printf value >| agents/file.txt"],
-  ] as const;
-
-  it.each(allowedWrites)("allows non-protected %s writes", (_label, command) => { expectAllowed(command); });
+  ] as const)("allows non-protected %s writes", (_label, command) => { expectAllowed(command); });
 });
 
 describe("W2.7 Python and Node one-line writes", () => {
-  const blockedInlineWrites = [
+  it.each([
     "python -c 'open(\".env.local\", \"w\").write(\"x\")'", "python3 -c 'open(\"worker/dist/index.js\", \"wb\").write(b\"x\")'",
     "node -e 'fs.writeFileSync(\"out/index.html\", data)'", "node --eval 'writeFile(\"worker/.dev.vars\", data)'",
-  ] as const;
-
-  it.each(blockedInlineWrites)("blocks an inline write to a protected path: %s", (command) => {
+  ] as const)("blocks an inline write to a protected path: %s", (command) => {
     expect(commandBlockingReason(command)).toMatch(/Direct writes to/);
   });
 
-  const allowedInlineCommands = [
+  it.each([
     "python -c 'open(\".env.local\", \"r\").read()'", "python -c 'print(\".env.local\")'",
     "node -e 'console.log(\"out/index.html\")'", "node -e 'fs.writeFileSync(\"agents/index.html\", data)'",
-  ] as const;
-
-  it.each(allowedInlineCommands)("allows a non-writing or non-protected inline command: %s", expectAllowed);
+  ] as const)("allows a non-writing or non-protected inline command: %s", expectAllowed);
 });
 
 describe("W2.7 malformed hook payloads", () => {
@@ -1578,10 +1515,8 @@ describe("W2.7 PermissionRequest parity", () => {
     ["opaque guarded commands", { command: "echo $(git reset --hard HEAD)" }, OPAQUE_DENIAL],
   ] as const)("denies %s through the full PreToolUse policy", (_label, tool_input, message) => {
     expect(buildPermissionRequestHookOutput({ tool_input })).toEqual({
-      hookSpecificOutput: {
-        hookEventName: "PermissionRequest",
-        decision: { behavior: "deny", message: message ? expect.stringContaining(message) : expect.any(String) },
-      },
+      hookSpecificOutput: { hookEventName: "PermissionRequest",
+        decision: { behavior: "deny", message: message ? expect.stringContaining(message) : expect.any(String) } },
     });
   });
 
