@@ -300,6 +300,7 @@ export function createEvmQuotePlanMulticallExecutor(options: {
       stateBlockHash: blockHash,
       signal,
       timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
+      ...rpcBudget?.requestOptions,
       ...(rpcBudget ? { deadlineMs: rpcBudget.deadlineMs } : {}),
       ...(rpcBudget ? { beforeRequest: () => {
         const consumed = rpcBudget.tryConsume();

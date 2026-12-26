@@ -4,12 +4,13 @@ import {
   type DexMeasuredExecutionTarget,
   type DexMeasuredExecutionUniswapV4PoolProof,
 } from "@shared/types/measured-execution";
+import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { fetchEvmBlockHeader, fetchEvmBlockHeaderAtTag } from "../../lib/evm-rpc";
 import { isDexMeasuredExecutionTargetScoreEligible, resolveTargetDeployment, type TargetDeployment } from "./admission";
 import type { EvmSingleCallQuoteBatchInput } from "./evm-quote-plan";
-import { createDexMeasuredExecutionRpcBudget, DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS, type DexMeasuredRawQuotePoint } from "./profiles";
+import { createDexMeasuredExecutionRpcBudget, type DexMeasuredExecutionRpcBudget, type DexMeasuredRawQuotePoint } from "./profiles";
 import { isMetaquoterPartialFill, quoteQuoterV2Requests, resolveQuoterV2PoolBindings } from "./quoter-v2";
 import { isTickSpacingQuoterV2Profile, verifyDexMeasuredExecutionDeployment } from "./registry";
 import {
@@ -20,6 +21,8 @@ import {
 } from "./uniswap-v4";
 
 export const PRICE_PROBE_MAX_AGE_SEC = 5 * 60;
+const REQUEST_TIMEOUT_MS = 2_500;
+const MAX_HEAD_SKEW_SEC = 5;
 type Deployment = Extract<TargetDeployment, { kind: "quoter-v2" | "uniswap-v4" }>;
 type Pin = Required<Omit<EvmSingleCallQuoteBatchInput, "requests">> & { blockTimestamp: number };
 export interface PriceQuote {
@@ -152,10 +155,6 @@ export async function probePriceRoutes(input: {
 }): Promise<{ quotes: PriceQuote[]; requestsUsed: number; rejections: Record<string, number> }> {
   const { chainRpcs, signal, deadlineMs, maxRequests } = input;
   signal.throwIfAborted();
-  const rpcBudget = createDexMeasuredExecutionRpcBudget({
-    deadlineMs: Number.isFinite(deadlineMs) ? deadlineMs : 0,
-    maxRequests: Number.isSafeInteger(maxRequests) ? maxRequests : 0,
-  });
   const rejections: Record<string, number> = {};
   const reject = (reason: string, count = 1) => { rejections[reason] = (rejections[reason] ?? 0) + count; };
   const chains = new Map<string, Map<string, Group>>();
@@ -171,42 +170,106 @@ export async function probePriceRoutes(input: {
     groups.set(target.adapterProfileId, group);
     chains.set(target.chain, groups);
   }
-  const options = {
-    chainRpcs, signal, deadlineMs: rpcBudget.deadlineMs, beforeRequest: () => rpcBudget.tryConsume(),
-    timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS, maxRetries: 0,
-  };
-  const lanes = await mapWithConcurrency([...chains], 2, async ([chain, groups]) => {
+  const start = Date.now();
+  const remaining = Number.isFinite(deadlineMs) ? Math.max(0, deadlineMs - start) : 0;
+  // Leave a request interval to verify already priced groups and a short
+  // margin for settling the two workers before the publication deadline.
+  const closeBy = start + remaining - Math.min(250, Math.floor(remaining / 10));
+  const quoteBy = closeBy - Math.min(REQUEST_TIMEOUT_MS, Math.floor(remaining / 3));
+  const physical = createDexMeasuredExecutionRpcBudget({
+    deadlineMs: closeBy, maxRequests: Number.isSafeInteger(maxRequests) ? Math.max(0, maxRequests) : 0,
+  });
+  const reserved = new Set<string>();
+  const closeWindow = createTimeoutSignal({ parentSignal: signal, timeoutMs: closeBy - start,
+    timeoutReason: new DOMException("Price verification deadline", "TimeoutError") });
+  const quoteWindow = createTimeoutSignal({ parentSignal: closeWindow.signal, timeoutMs: quoteBy - start,
+    timeoutReason: new DOMException("Price quote deadline", "TimeoutError") });
+
+  const probeChain = async ([chain, groups]: [string, Map<string, Group>]) => {
     const fail = (reason: string) => {
       for (const group of groups.values()) reject(reason, group.targets.length);
       return [];
     };
+    const requestOptions = { timeoutMs: REQUEST_TIMEOUT_MS, rpcAffinity: {} };
+    // A denied *work* request must not close the physical meter. Its final
+    // credits are still usable by the chains holding reservations.
+    const rpcBudget: DexMeasuredExecutionRpcBudget = {
+      ...physical, deadlineMs: quoteBy, requestOptions,
+      get requestsUsed() { return physical.requestsUsed; },
+      get openChains() { return physical.openChains; },
+      get remainingRequests() { return physical.remainingRequests - reserved.size; },
+      get stopReason() {
+        if (Date.now() >= quoteBy || quoteWindow.signal.aborted) return "runtime-deadline-exceeded";
+        return this.remainingRequests <= 0 ? "request-budget-exhausted" : physical.stopReason;
+      },
+      tryConsume(count = 1) {
+        return !this.stopReason && count <= this.remainingRequests && physical.tryConsume(count);
+      },
+    };
+    const options = {
+      ...requestOptions, chainRpcs, signal: quoteWindow.signal, deadlineMs: quoteBy, maxRetries: 0,
+      minTimestampSec: Math.floor(Date.now() / 1000) - PRICE_PROBE_MAX_AGE_SEC,
+      beforeRequest: () => rpcBudget.tryConsume(),
+    };
     try {
       signal.throwIfAborted();
       if (rpcBudget.stopReason) return fail(rpcBudget.stopReason);
-      const head = await fetchEvmBlockHeaderAtTag(chain, "latest", options);
+      let head = await fetchEvmBlockHeaderAtTag(chain, "latest", options);
       if (!head) return fail(rpcBudget.stopReason ?? "block-header-unavailable");
+      const skew = head.timestamp - Math.floor(Date.now() / 1000);
+      if (skew > 0 && skew <= MAX_HEAD_SKEW_SEC && head.number > 1) {
+        // Read a real preceding block. Never move the observation clock.
+        head = await fetchEvmBlockHeader(chain, head.number - 1, { ...options, observedHeadBlock: head.number });
+        if (!head) return fail(rpcBudget.stopReason ?? "block-header-unavailable");
+      }
       const age = Math.floor(Date.now() / 1000) - head.timestamp;
       if (age < 0 || age > PRICE_PROBE_MAX_AGE_SEC) return fail(age < 0 ? "future-pinned-block" : "stale-pinned-block");
-      const pin = { blockNumber: head.number, blockHash: head.hash, blockTimestamp: head.timestamp, chainRpcs, signal, rpcBudget };
+      if (rpcBudget.stopReason) return fail(rpcBudget.stopReason);
+      reserved.add(chain);
+      const pin = { blockNumber: head.number, blockHash: head.hash, blockTimestamp: head.timestamp,
+        chainRpcs, signal: quoteWindow.signal, rpcBudget };
       const results: Array<PriceQuote | string> = [];
       for (const group of groups.values()) {
         signal.throwIfAborted();
-        if (rpcBudget.stopReason) return fail(rpcBudget.stopReason);
-        results.push(...await probeGroup(group, pin));
-      }
-      if (results.some((result) => typeof result !== "string")) {
-        const close = await fetchEvmBlockHeader(chain, head.number, { ...options, observedHeadBlock: head.number });
-        if (close?.number !== head.number || close.hash !== head.hash || close.timestamp !== head.timestamp) {
-          return fail(rpcBudget.stopReason ?? "canonical-check-failed");
+        try {
+          const stop = rpcBudget.stopReason;
+          if (stop) results.push(...group.targets.map(() => stop));
+          else results.push(...await probeGroup(group, pin));
+        } catch {
+          signal.throwIfAborted();
+          results.push(...group.targets.map(() => rpcBudget.stopReason ?? "group-probe-failed"));
         }
-        if (Date.now() >= rpcBudget.deadlineMs) return fail("runtime-deadline-exceeded");
+      }
+      if (results.some(result => typeof result !== "string")) {
+        const close = await fetchEvmBlockHeader(chain, head.number, {
+          ...options, signal: closeWindow.signal, deadlineMs: closeBy, observedHeadBlock: head.number,
+          beforeRequest: () => {
+            // Only the first attempt can spend our reserved credit. Physical
+            // failovers must also leave the other chain's reservation intact.
+            reserved.delete(chain);
+            return physical.remainingRequests > reserved.size && physical.tryConsume();
+          },
+        });
+        if (Date.now() >= closeBy || closeWindow.signal.aborted) return fail("runtime-deadline-exceeded");
+        if (close?.number !== head.number || close.hash !== head.hash || close.timestamp !== head.timestamp) {
+          return fail("canonical-check-failed");
+        }
       }
       return results;
     } catch {
       signal.throwIfAborted();
       return fail(rpcBudget.stopReason ?? "chain-probe-failed");
+    } finally {
+      reserved.delete(chain);
     }
-  });
+  };
+  let lanes;
+  try {
+    lanes = await mapWithConcurrency([...chains], 2, probeChain, { signal });
+  } finally {
+    quoteWindow.dispose();
+    closeWindow.dispose();
+  }
   signal.throwIfAborted();
   const quotes: PriceQuote[] = [];
   // Earlier chains may have aged out while the other lanes were settling.
@@ -217,5 +280,5 @@ export async function probePriceRoutes(input: {
     else if (now - result.blockTimestamp > PRICE_PROBE_MAX_AGE_SEC) reject("stale-pinned-block");
     else quotes.push(result);
   }
-  return { quotes, requestsUsed: rpcBudget.requestsUsed, rejections };
+  return { quotes, requestsUsed: physical.requestsUsed, rejections };
 }
