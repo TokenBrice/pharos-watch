@@ -147,7 +147,7 @@ export function DdrTrackRecordSection({ stablecoinId }: { stablecoinId: string }
         <p className="text-xs leading-relaxed text-muted-foreground">{record.publicWarning}</p>
         <EvidenceFooter reviewed={record.reviewedAt ?? undefined}>
           <IntentLink
-            href="/depeg"
+            href="/depeg/"
             className="pharos-focus-ring rounded-sm underline decoration-dashed underline-offset-2 hover:text-foreground"
           >
             Full DDRR review

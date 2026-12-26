@@ -30,14 +30,19 @@ function isInRecentPublishWindow(dateMs: number, nowMs = Date.now()): boolean {
   return dateMs >= minDateMs && dateMs <= maxDateMs;
 }
 
+async function isRetiredDaily(slug: string, loadDates: () => Promise<unknown>): Promise<boolean> {
+  if (slug.endsWith("-weekly")) return false;
+  const dates = await loadDates().catch(() => null);
+  return Array.isArray(dates) && dates.includes(slug);
+}
+
 export async function resolveRetiredDigestLocation(
   url: URL,
   loadDates: () => Promise<unknown>,
 ): Promise<string | null> {
   const parsed = parseValidDigestSlug(url.pathname);
-  if (!parsed) return null;
-  const dates = await loadDates().catch(() => null);
-  return Array.isArray(dates) && dates.includes(parsed.slug) ? `/digest/${url.search}#date=${parsed.slug}` : null;
+  if (!parsed || !(await isRetiredDaily(parsed.slug, loadDates))) return null;
+  return `/digest/${url.search}#date=${parsed.slug}`;
 }
 
 async function fetchRetiredDates(
@@ -64,16 +69,11 @@ export async function onRequest({ request, env, next }: {
   const parsed = parseValidDigestSlug(url.pathname);
   if (!parsed) return res;
 
-  // Redirect unbuilt editions only inside the recent publish window (before the
-  // next static Pages rebuild) or when explicitly listed in retired-dates.json,
-  // so nonexistent older dates keep a real 404 instead of soft-404ing.
-  let shouldRedirect = isInRecentPublishWindow(parsed.dateMs);
-  if (!shouldRedirect) {
-    const dates = await fetchRetiredDates(env, request.url).catch(() => null);
-    shouldRedirect = Array.isArray(dates) && dates.includes(parsed.slug);
-  }
-  if (!shouldRedirect) return res;
+  // Only the retirement manifest proves a daily edition has permanently moved.
+  // Recent unbuilt editions can still acquire a standalone URL on the next build.
+  const retired = await isRetiredDaily(parsed.slug, () => fetchRetiredDates(env, request.url));
+  if (!retired && !isInRecentPublishWindow(parsed.dateMs)) return res;
 
   await res.body?.cancel();
-  return Response.redirect(new URL(`/digest/${url.search}#date=${parsed.slug}`, request.url).toString(), 302);
+  return Response.redirect(new URL(`/digest/${url.search}#date=${parsed.slug}`, url), retired ? 301 : 302);
 }

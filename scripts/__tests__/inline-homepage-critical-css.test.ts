@@ -153,12 +153,13 @@ describe("critical CSS worker pool", () => {
     const outDir = fixture();
     const file = path.join(outDir, "depeg/index.html");
     const share = '<title>T</title><meta name="description" content="D"><link rel="canonical" href="/d/"><meta property="og:image" content="/i.png"><meta name="twitter:card" content="c"><meta property="article:published_time" content="t">';
-    writeFileSync(file, `<html><head><meta charset="utf-8"><link rel="stylesheet" href="/_next/static/css/app.css"><meta name="robots" content="index">${share}</head><body class="coin"><svg><title>Chart</title></svg></body></html>`);
+    const crawl = '<meta name="robots" content="index"><meta name="googlebot" content="follow"><link rel="alternate" type="application/rss+xml" href="/feed.xml"><link type="text/markdown" rel="alternate" href="index.md">';
+    writeFileSync(file, `<html><head><meta charset="utf-8"><link rel="stylesheet" href="/_next/static/css/app.css">${crawl}${share}</head><body class="coin"><svg><title>Chart</title></svg></body></html>`);
     await optimizeCriticalCssPages(outDir, [file], 1);
     const after = readFileSync(file, "utf8");
-    expect(after).toContain(`<head><meta charset="utf-8">${share}<style>`);
+    expect(after).toContain(`<head><meta charset="utf-8">${crawl}${share}<style>`);
     expect(after).toMatch(/<\/style><link\b[^>]*data-pharos-critical-css="async">/);
-    expect(after).toContain('<meta name="robots" content="index"></head><body class="coin"><svg><title>Chart</title></svg>');
+    expect(after).toContain('</head><body class="coin"><svg><title>Chart</title></svg>');
   });
 
   it("preserves functional-selector spacing, responsive/nested/:root rules, strips @font-face, and finds chunk CSS", async () => {
@@ -264,6 +265,7 @@ describe("critical CSS worker pool", () => {
       ":where(.space-y-12>:not(:last-child)){margin-top:3rem}",
       ":is([data-theme=dark],.dark) :where(.react-tweet-theme){--tweet-bg:#000}",
       "@media (hover:hover){.hover\\:underline:hover{text-decoration:underline}}",
+      "@layer base{@media print{@page{margin:1cm}.coin{color:black}}}",
       `${evidenceRule}{display:none}`, `${evidenceRule.replaceAll("false", "true")}{rotate:180deg}`,
     ].join("");
     writeFileSync(path.join(outDir, "_next/static/css/app.css"), css);
@@ -276,7 +278,7 @@ describe("critical CSS worker pool", () => {
     expect(after).toContain(":where(.space-y-2>:not(:last-child))");
     expect(after).not.toContain("space-y-12");
     expect(after).not.toContain("react-tweet-theme");
-    expect(after).not.toContain("hover:hover");
+    expect(after).not.toMatch(/hover:hover|@media print/);
     expect([after.includes(`${evidenceRule}{display:none}`), after.includes("expanded\\=true")]).toEqual([true, false]);
     expect(readFileSync(path.join(outDir, "_next/static/css/app.css"), "utf8")).toBe(css);
   });

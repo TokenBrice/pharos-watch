@@ -657,7 +657,7 @@ export function PharosWatchBotMiniAppClient() {
   const openPrivacy = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (webApp?.openLink) {
       event.preventDefault();
-      webApp.openLink(`${typeof window === "undefined" ? "" : window.location.origin}/privacy`);
+      webApp.openLink(event.currentTarget.href);
     }
   };
 
@@ -863,7 +863,7 @@ export function PharosWatchBotMiniAppClient() {
                   <p className="mt-8 px-4 text-center text-xs leading-relaxed text-muted-foreground">
                     Pharos stores your Telegram user ID and chat ID to deliver alerts.
                     {" "}
-                    <a href="/privacy" target="_blank" rel="noopener noreferrer" onClick={openPrivacy} className="pharos-focus-ring -my-3 inline-block py-3 underline">What we keep</a>
+                    <a href="/privacy/" target="_blank" rel="noopener noreferrer" onClick={openPrivacy} className="pharos-focus-ring -my-3 inline-block py-3 underline">What we keep</a>
                   </p>
                 ) : null}
               </>

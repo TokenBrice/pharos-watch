@@ -74,6 +74,20 @@ describe("alias host redirect", () => {
   });
 });
 
+it.each([
+  "eu-mica-stablecoin-compliance-jan-2027", "us-genius-act-stablecoin-framework-jan-2027",
+  "yield-bearing-stablecoins-and-nav-token-mechanics", "stablecoin-bridge-and-mint-authority-risk",
+])("withdraws %s before cache or asset lookup", async (slug) => {
+  for (const method of ["GET", "HEAD"]) {
+    const c = ctx(req(`/blog/${slug}${method === "HEAD" ? "/" : ""}`, { method }), saltManifest);
+    const res = await onRequest(c);
+    expect([res.status, h(res, "Cache-Control"), h(res, "X-Robots-Tag"), await res.text()])
+      .toEqual([404, "no-store", "noindex, nofollow", method === "HEAD" ? "" : "Not found"]);
+    expect(c.next).not.toHaveBeenCalled();
+    expect(c.env.ASSETS.fetch).not.toHaveBeenCalled();
+  }
+});
+
 describe("operator host gating", () => {
   it.each([
     ["/admin/pipeline/", null], ["/admin-api/", null], ["/api/admin/status", null], ["/status/", null], ["/__pharos_release.json", null],
@@ -230,16 +244,24 @@ describe("pages middleware markdown negotiation", () => {
     vi.stubGlobal("caches", { default: edgeCache });
 
     const html = '<script src="/_next/static/inline/a.js"></script><script type="application/ld+json">{}</script>';
-    const nextHome = vi.fn(async () => htmlResponse(html, 200, { ETag: '"home1"' }));
+    const nextHome = vi.fn(async () => htmlResponse(html, 200, { ETag: '"home1"', "X-Robots-Tag": "noindex" }));
+    const preview = await run(req("/", {}, "https://abc123.stablecoin-dashboard.pages.dev"), saltManifest, nextHome);
+    expect([h(preview, "X-Robots-Tag"), h(preview, "Cache-Control"), store.size]).toEqual(["noindex", "no-store", 0]);
+    expect(edgeCache.match).not.toHaveBeenCalled();
+    nextHome.mockClear();
     const first = await run(req("/"), saltManifest, nextHome);
     expect([first.status, h(first, "ETag"), h(first, "Cache-Control"), h(first, "CDN-Cache-Control"), h(first, "Cloudflare-CDN-Cache-Control"), await first.text()])
       .toEqual([200, 'W/"home1-public-html"', "public, max-age=0, must-revalidate", "no-store", "no-store", html]);
-    expect(store.has(`https://edge-cache.internal/${SALT}/public/html/`)).toBe(true);
+    const stored = store.get(`https://edge-cache.internal/${SALT}/public/html/`)!;
+    const headers = new Headers(stored.headers);
+    expect([h(first, "X-Robots-Tag"), headers.get("X-Robots-Tag"), headers.get("Cache-Control")])
+      .toEqual([null, null, "public, max-age=2592000"]);
     expect(csp(first)).not.toContain("nonce-");
     expect(imgSrc(csp(first))).toContain("https://*.googletagmanager.com");
 
-    store.get(`https://edge-cache.internal/${SALT}/public/html/`)!.headers = [["Content-Type", "text/html"], ["ETag", 'W/"home1-public-html"']];
+    stored.headers = [["Content-Type", "text/html"], ["ETag", 'W/"home1-public-html"'], ["X-Robots-Tag", "noindex"]];
     const hit = await run(req("/"), {}, nextHome);
+    expect(h(hit, "X-Robots-Tag")).toBeNull();
     expect([hit.status, h(hit, "X-Frame-Options"), h(hit, "CDN-Cache-Control"), await hit.text(), nextHome.mock.calls.length]).toEqual([200, "DENY", "no-store", html, 1]);
     expect(scriptSrc(csp(hit))).toContain("script-src 'self'");
     expect([(await run(req("/", { method: "HEAD" }), {}, nextHome)).status, (await run(req("/", { headers: { "If-None-Match": 'W/"home1-public-html"' } }), {}, nextHome)).status]).toEqual([200, 304]);
@@ -307,7 +329,13 @@ describe("retired digest documents", () => {
   it.each([["2026-03-28", "GET", "text/html"], ["2026-03-01/", "HEAD", "text/markdown"], ["2026-03-01/", "GET", "text/markdown"]])("redirects %s on %s with %s", async (path, method, accept) => {
     const c = ctx(req(`/digest/${path}?ref=telegram`, { method, headers: { Accept: accept } }), dates);
     const res = await onRequest({ ...c, next: async () => onDigestRequest(c) });
-    expect([res.status, h(res, "Location"), await res.text()]).toEqual([302, `${PHAROS}/digest/?ref=telegram#date=${path.replace("/", "")}`, ""]);
+    expect([res.status, h(res, "Location"), await res.text()]).toEqual([301, `${PHAROS}/digest/?ref=telegram#date=${path.replace("/", "")}`, ""]);
+  });
+
+  it("redirects recent unbuilt editions temporarily", async () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const res = await onDigestRequest(ctx(req(`/digest/${today}/`), dates));
+    expect([res.status, h(res, "Location")]).toEqual([302, `${PHAROS}/digest/#date=${today}`]);
   });
 
   it.each([

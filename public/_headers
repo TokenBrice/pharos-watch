@@ -65,6 +65,9 @@
 /*.txt
   X-Robots-Tag: noindex, nofollow
 
+/robots.txt
+  ! X-Robots-Tag
+
 /llms.txt
   ! X-Robots-Tag
   ! Cache-Control

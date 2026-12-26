@@ -254,7 +254,7 @@ export function DepegResolverRowCard({ row, logos, marketCapUsd }: DepegResolver
               </div>
             ) : null}
             <Link
-              href="/cemetery"
+              href="/cemetery/"
               className="pharos-focus-ring mt-1.5 inline-block rounded-sm text-xs font-medium text-state-danger hover:underline"
             >
               See the Stablecoin Cemetery →
