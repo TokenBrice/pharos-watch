@@ -3,6 +3,7 @@ import { classifyPrimaryDepegTrust } from "@shared/lib/depeg-primary-trust";
 import { createAuthoritativeLivePriceOverrideStats } from "../../../lib/authoritative-price-sources";
 import { createValidationContextResolver } from "../pricing";
 import { runPostEnrichmentPricePipeline, type PostEnrichmentInput } from "../post-enrichment";
+import { checkSingleSourcePrices } from "../single-source-price-checks";
 import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
 import { publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
@@ -408,7 +409,8 @@ describe("DEX refresh continuity", () => {
       observedAtModeBySource: { bitstamp: "upstream" }, upstreamKeysBySource: { bitstamp: ["venue:bitstamp"] } });
     const incumbent = mark({ observedAt: now });
     const primaryPriceResults = new Map([[asset.id, incumbent], [anchor.id, venue]]);
-    const run = () => publishPrice(asset, now, { assets: [asset, anchor], primaryPriceResults, chainRpcs: buildChainRpcs() });
+    const assets = [asset, anchor];
+    const chainRpcs = buildChainRpcs();
     const tokenIn = { ...makeV3Target().tokenIn, address: "0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5" as const,
       trackedAssetId: asset.id, decimals: 18 };
     const tokenOut = { ...makeV3Target().tokenIn, address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" as const };
@@ -422,7 +424,7 @@ describe("DEX refresh continuity", () => {
       blockHash: ("0x" + "a".repeat(64)) as `0x${string}`, blockTimestamp: now - 1 };
     const response = { quotes: [quote], requestsUsed: 6, rejections: {} };
     const probe = vi.spyOn(probes, "probePriceRoutes").mockResolvedValue(response);
-    const result = await run();
+    const result = await publishPrice(asset, now, { assets, primaryPriceResults, chainRpcs });
     expect(result).toMatchObject({ singleSourceChecks: { checkedAssets: 1, agreeingAssets: 0 } });
     expect(probe.mock.calls[0][0].targets).toEqual([route]);
     expect(serialized(asset)).toMatchObject({ ...originalMark,
@@ -430,7 +432,11 @@ describe("DEX refresh continuity", () => {
     expect(classifyPrimaryDepegTrust(asset, now)).toBe("confirm_required");
     expect(JSON.stringify("priceCacheEntries" in result && result.priceCacheEntries)).not.toContain("uniswap");
     async function unchecked(expected: object) {
-      expect(await run()).toMatchObject({ singleSourceChecks: { checkedAssets: 0, ...expected } });
+      const summary = await checkSingleSourcePrices({
+        db, chainRpcs, assetsById: new Map(assets.map(row => [row.id, row])), primary: primaryPriceResults,
+        syncStartSec: now, reviewedGaps: new Map(), contexts: createValidationContextResolver(),
+      });
+      expect(summary).toMatchObject({ checkedAssets: 0, ...expected });
       expectUnchecked(asset);
     }
     const rejections = { "request-budget-exhausted": 1 };
