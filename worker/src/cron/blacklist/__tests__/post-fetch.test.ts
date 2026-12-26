@@ -353,4 +353,17 @@ describe("processFetchedBlacklistRows", () => {
     expect(syncCurrentBalanceCacheForRows).not.toHaveBeenCalled();
   });
 
+  it("persists non-USD rows after scan deadline expiry", async () => {
+    const db = mockD1([matchRows("SELECT id FROM blacklist_events WHERE id IN"), matchRows("supply_history"), matchRows("price_cache")]);
+    vi.mocked(enrichRowBalances).mockResolvedValue({ attempted: 0, succeeded: 0, failed: 0 });
+    vi.mocked(insertBlacklistRows).mockResolvedValue(1);
+    mockBalanceSync(0, 0, false);
+    const exp = Date.now() - 1;
+    const res = await processFetchedBlacklistRows(postFetchOptions(db, [makePendingBlacklistRow({ id: "eurc-exp", stablecoin: "EURC", timestamp: 1_700_000_000 })], {
+      config: { ...config, stablecoin: "EURC" }, runBudget: { ...makeRunBudget(), deadlineMs: exp, windowWaitLimitMs: exp },
+    }));
+    expect(res.insertedRows).toBe(1);
+    expect(insertBlacklistRows).toHaveBeenCalledTimes(1);
+  });
+
 });

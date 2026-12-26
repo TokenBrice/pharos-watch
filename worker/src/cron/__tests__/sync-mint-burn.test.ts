@@ -1017,26 +1017,23 @@ describe("syncMintBurn", () => {
     expect(meta.recalcError).toContain("D1 timeout during hourly recalc");
   });
 
-  it("bounds diagnostic-only supply_history reads to runTimestamp while keeping scanned configs unbounded", async () => {
+  it("bounds diagnostic-only supply_history reads while keeping scanned configs unbounded", async () => {
     const { sqlite, db } = sqliteFixtures.open();
     seedMintBurnAdmissions(sqlite, MINT_BURN_CONFIGS);
     vi.mocked(batchExecute).mockImplementation((await vi.importActual<typeof DbModule>("../../lib/db")).batchExecute);
     const nowSec = Math.floor(Date.now() / 1000), today = Math.floor(nowSec / 86_400) * 86_400, oldDay = today - 30 * 86_400;
-    for (const [id, day, price, obs] of [
-      ["usdt-tether", oldDay, 0.999, oldDay + 60], ["usdc-circle", oldDay, 0.998, oldDay + 60], ["usdc-circle", today, 1.001, nowSec - 60],
-    ] as const) {
-      sqlite.prepare("INSERT INTO supply_history (stablecoin_id,snapshot_date,circulating_usd,price,price_observed_at) VALUES (?,?,1e6,?,?)").run(id, day, price, obs);
-    }
+    const ins = sqlite.prepare("INSERT INTO supply_history (stablecoin_id,snapshot_date,circulating_usd,price,price_observed_at) VALUES (?,?,1e6,?,?)");
+    ins.run("usdt-tether", oldDay, 0.999, oldDay + 60);
+    ins.run("usdc-circle", oldDay, 0.998, oldDay + 60);
+    ins.run("usdc-circle", today, 1.001, nowSec - 60);
     const qs: Array<{ sql: string; binds: unknown[] }> = [];
     let failDiag = false;
     const wrappedDb = { ...db, prepare(sql: string) {
       const s = db.prepare(sql), ob = s.bind.bind(s);
       s.bind = (...a: unknown[]) => {
-        if (sql.includes("FROM supply_history")) qs.push({ sql, binds: a });
+        if (sql.includes("supply_history")) qs.push({ sql, binds: a });
         const b = ob(...a);
-        if (failDiag && sql.includes("FROM supply_history") && sql.includes("snapshot_date >=")) {
-          b.all = async () => { throw new Error("diagnostic-history-unavailable"); };
-        }
+        if (failDiag && sql.includes("snapshot_date >=")) b.all = async () => { throw new Error("diag-err"); };
         return b;
       };
       return s;
@@ -1052,8 +1049,8 @@ describe("syncMintBurn", () => {
     expect(ctx?.priceHistory.get("usdt-tether")?.map((p) => p.snapshotDate)).toEqual([oldDay]);
     expect(ctx?.priceHistory.get("usdc-circle")?.map((p) => p.snapshotDate)).toEqual([today]);
     failDiag = true;
-    const second = await new MintBurnRun(wrappedDb, "alchemy-key", { lane: "critical" }).execute();
-    expect(second.status).toBe("ok");
-    expect(JSON.parse(second.metadata).dailyReconciliation).toMatchObject({ reason: "daily-reconciliation-maintenance-failed" });
+    const r2 = await new MintBurnRun(wrappedDb, "alchemy-key", { lane: "critical" }).execute();
+    expect(r2.status).toBe("ok");
+    expect(JSON.parse(r2.metadata).dailyReconciliation).toMatchObject({ reason: "daily-reconciliation-maintenance-failed" });
   });
 });

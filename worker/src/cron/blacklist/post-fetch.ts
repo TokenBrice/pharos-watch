@@ -232,7 +232,7 @@ export async function processFetchedBlacklistRows(
         undefined,
         Math.min(...newRows.map((row) => row.timestamp)),
         undefined,
-        { signal: options.signal, deadlineMs: options.runBudget.deadlineMs },
+        { signal: options.signal, windowWaitLimitMs },
       )
     : undefined;
 

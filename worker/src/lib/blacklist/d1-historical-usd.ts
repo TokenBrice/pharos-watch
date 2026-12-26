@@ -136,7 +136,7 @@ async function valueHistoricalUsdPage(
   // so older pages do not reread every newer snapshot.
   const priceContext = await loadEventTimePriceContextBatch(
     db, [...assetIds], undefined, rows[rows.length - 1]!.timestamp, rows[0]!.timestamp,
-    { signal, deadlineMs: runBudget.deadlineMs });
+    { signal, windowWaitLimitMs: runBudget.deadlineMs });
   throwIfAborted(signal);
 
   const statements: D1PreparedStatement[] = [];

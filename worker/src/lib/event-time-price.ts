@@ -227,12 +227,13 @@ export function projectEventTimePriceHistory(
 export interface EventTimePriceLoadOptions {
   signal?: AbortSignal;
   deadlineMs?: number;
+  windowWaitLimitMs?: number;
 }
 
 function buildEventTimePriceRetryOptions(options?: EventTimePriceLoadOptions): OverloadRetryOptions {
   return {
     allowDocumentedResetErrors: true,
-    ...boundedWindowWait(options?.deadlineMs),
+    ...boundedWindowWait(options?.deadlineMs, options?.windowWaitLimitMs),
     ...(options?.deadlineMs != null ? { deadlineMs: options.deadlineMs } : {}),
   };
 }

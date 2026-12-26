@@ -669,7 +669,7 @@ export async function backfillAmounts(
           undefined,
           Number.isFinite(earliestTimestamp) ? earliestTimestamp : undefined,
           undefined,
-          { signal, deadlineMs: repairRunBudget.deadlineMs },
+          { signal, windowWaitLimitMs: repairRunBudget.deadlineMs },
         )
       : undefined;
 
