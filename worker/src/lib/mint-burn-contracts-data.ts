@@ -6,6 +6,7 @@ import type {
 import {
   ccipBridgeDetection,
   cctpBridgeDetection,
+  circleGatewayBridgeDetection,
   layerZeroOftBridgeDetection,
   paxosPathBridgeDetection,
   securitizeWormholeBridgeDetection,
@@ -25,6 +26,7 @@ const POLYGON = requireChainConfig("polygon");
 const WAVE2_T1_BSC_START_BLOCK = 141_469_257;
 const WAVE2_T1_AVALANCHE_START_BLOCK = 104_086_654;
 const WAVE2_T1_ARBITRUM_START_BLOCK = 536_672_939;
+const PAXOS_PATH_ETHEREUM_MESSENGER = "0x40d16a860e295fb4e096cdb5e99c32721194add4";
 const PAXOS_PATH_ARBITRUM_MESSENGER = "0x9db353112a0b78cc12aead618f792c826d5c679a";
 
 // USDT custom issuance events on Ethereum and Tron.
@@ -126,7 +128,15 @@ const EXTENDED_ETHEREUM_TRANSFER_EXPANSION_SPECS: Array<{
       "rlusd-ripple",
     ),
   },
-  { stablecoinId: "buidl-blackrock", dustThreshold: 10_000 },
+  {
+    stablecoinId: "buidl-blackrock",
+    dustThreshold: 10_000,
+    bridgeDetection: securitizeWormholeBridgeDetection(
+      ["0xe9d419d61935bb511dd6b59c495ca16d5e084e76"],
+      "buidl-blackrock",
+      "ethereum",
+    ),
+  },
   { stablecoinId: "usdd-tron-dao-reserve", dustThreshold: 10_000 },
   { stablecoinId: "usdtb-ethena", dustThreshold: 10_000 },
   { stablecoinId: "m-m0", dustThreshold: 10_000 },
@@ -275,9 +285,12 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     dustThreshold: 10_000,
     startBlock: ETHEREUM_COVERAGE_FLOOR_BLOCK,
     events: transferMintBurn(),
-    bridgeDetection: cctpBridgeDetection([
-      "0xfd78ee919681417d192449715b2594ab58f5d002",
-    ], "usdc-circle"),
+    bridgeDetection: [
+      cctpBridgeDetection([
+        "0xfd78ee919681417d192449715b2594ab58f5d002",
+      ], "usdc-circle"),
+      circleGatewayBridgeDetection("usdc-circle", "ethereum"),
+    ],
   },
   {
     chain: ETHEREUM,
@@ -291,7 +304,13 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     events: transferMintBurn(),
   },
   defaultFloorTransfer("fdusd-first-digital"),
-  defaultFloorTransfer("pyusd-paypal"),
+  {
+    ...defaultFloorTransfer("pyusd-paypal"),
+    bridgeDetection: [
+      layerZeroOftBridgeDetection(["0xa2c323fe5a74adffad2bf3e007e36bb029606444"], "pyusd-paypal", "ethereum"),
+      paxosPathBridgeDetection(PAXOS_PATH_ETHEREUM_MESSENGER, 2, "pyusd-paypal", "ethereum"),
+    ],
+  },
 
   {
     // 3Jane USD3 TransparentUpgradeableProxy, verified Blockscout deployment tx
@@ -369,7 +388,13 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
   // from _mint/_burn alongside its custom Mint/Redeem events. Track only the
   // canonical pair so each issuer action is counted once.
   extendedTransfer("xaut-tether", 10, 13_524_498),
-  extendedTransfer("usdg-paxos", 10_000, 20_915_336),
+  {
+    ...extendedTransfer("usdg-paxos", 10_000, 20_915_336),
+    bridgeDetection: [
+      layerZeroOftBridgeDetection(["0x147bde4f997f0d4c7544ed0c55eacf1e5e6bf9c4"], "usdg-paxos", "ethereum"),
+      paxosPathBridgeDetection(PAXOS_PATH_ETHEREUM_MESSENGER, 3, "usdg-paxos", "ethereum"),
+    ],
+  },
   {
     chain: ETHEREUM,
     stablecoinId: "usd1-world-liberty-financial",
@@ -426,6 +451,13 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     tier: "extended",
     isDefaultStartBlock: true,
     events: transferMintBurn(),
+    bridgeDetection: securitizeWormholeBridgeDetection(
+      ["0x56cf2ea9a980e55b197703219bffbbb8206527fe"],
+      "buidl-blackrock",
+      "ethereum",
+      undefined,
+      "0x6a9da2d710bb9b700acde7cb81f10f1ff8c89041",
+    ),
   },
   {
     chain: ARBITRUM,

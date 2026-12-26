@@ -1183,7 +1183,8 @@ describe("conditional range destruction proofs", () => {
     expect([MINT_BURN_CONFIGS.length, new Set(MINT_BURN_CONFIGS.map(mintBurnConfigKey)).size]).toEqual([141, 141]);
     const preWave2 = MINT_BURN_CONFIGS.filter((c) => !c.startBlockSource.endsWith("-wave2-t1"));
     expect(preWave2).toHaveLength(131);
-    expect(sha256Hex(preWave2.map((c) => `${mintBurnConfigKey(c)}:${mintBurnScanFingerprint(c)}`).sort().join("\n"))).toBe("14bb692358c6f9e77b9109a7c56ab4432311040be38fda90ae110f3048d7d943");
+    expect(sha256Hex(preWave2.map((c) => `${mintBurnConfigKey(c)}:${mintBurnScanFingerprint(c)}`).sort().join("\n"))).toBe("97531689a639f313b367564ddfe2d4245540fd47524a8375e719560d786b5264");
+    expect(sha256Hex(MINT_BURN_CONFIGS.map((c) => `${mintBurnConfigKey(c)}:${mintBurnScanFingerprint(c)}`).sort().join("\n"))).toBe("d21fefaa83a9978d137d9d49bc8a05f45c206da8a1c5cb48f04f07e0302a34f4");
     const s = MINT_BURN_CONFIGS[0]!, b = mintBurnScanFingerprint(s);
     expect(mintBurnScanFingerprint({ ...s, tier: "extended", enabled: false, symbol: "ALT" })).toBe(b);
     for (const p of [{ startBlock: s.startBlock + 1 }, { startBlockSource: "x" }, { events: s.events.slice(0, 1) }]) {

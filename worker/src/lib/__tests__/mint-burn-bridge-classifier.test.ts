@@ -3,13 +3,13 @@ import { encodeAbiParameters, keccak256, parseAbiParameters } from "viem/utils";
 import { classifyBridgeAwareBurnRows as classifyRows } from "../mint-burn-bridge-classifier";
 import {
   MINT_BURN_CONFIGS, validateMintBurnBridgeDetection as validateDet,
-  type MintBurnCcipBridgeDetectionConfig, type MintBurnLayerZeroOftBridgeDetectionConfig,
-  type MintBurnPaxosPathBridgeDetectionConfig, type MintBurnSecuritizeWormholeBridgeDetectionConfig,
-  type MintBurnWormholeNttBridgeDetectionConfig,
+  type MintBurnCcipBridgeDetectionConfig, type MintBurnCircleGatewayBridgeDetectionConfig,
+  type MintBurnLayerZeroOftBridgeDetectionConfig, type MintBurnPaxosPathBridgeDetectionConfig,
+  type MintBurnSecuritizeWormholeBridgeDetectionConfig, type MintBurnWormholeNttBridgeDetectionConfig,
 } from "../mint-burn-contracts";
 import { normalizeMintBurnBridgeDetections } from "../mint-burn-contracts-types";
 import {
-  ccipBridgeDetection, cctpBridgeDetection, layerZeroOftBridgeDetection,
+  ccipBridgeDetection, cctpBridgeDetection, circleGatewayBridgeDetection, layerZeroOftBridgeDetection,
   paxosPathBridgeDetection, securitizeWormholeBridgeDetection, wormholeNttBridgeDetection,
 } from "../mint-burn-contracts-helpers";
 import { BRIDGE_TOPICS as T } from "../mint-burn-bridge-classifier-protocols";
@@ -323,5 +323,56 @@ describe("multi-chain helpers, Wormhole NTT and composite detection", () => {
       [[burn, dsI(dst, "0x123"), sT(zero, dst, 9_995_000n, "0x124"), { ...rEvt, data: "0x" }], [["standard", "effective_burn"], ["standard", "review_required"]]],
       [[dsI(dst, "0x1"), sT(zero, dst, 9_995_000n, "0x2"), dsB(src, "", "0x3"), sT(src, zero, 1_000_000n, "0x4")], [["standard", null], ["standard", "effective_burn"]]],
     ] as const) expect(run("bsc", buidl, sDet, [...logs])).toEqual(exp);
+
+    const usdc = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", gDet = circleGatewayBridgeDetection("usdc-circle", "ethereum");
+    validateDet(gDet);
+    for (const c of ["fantom", "avalanche", "optimism", "polygon"]) expect(() => circleGatewayBridgeDetection("usdc-circle", c)).toThrow(/Unreviewed/);
+    expect(() => validateDet({ ...gDet, gatewayWalletAddress: gDet.gatewayMinterAddress } as MintBurnCircleGatewayBridgeDetectionConfig)).toThrow();
+    const [gM, gW, gFee] = [gDet.gatewayMinterAddress, gDet.gatewayWalletAddress, "0xfbaf3a19b1c02b8bef52a7e9fa855c86c69ab95c"] as const;
+    const gT = (f: string, t: string, v: bigint, i: string) => lg(usdc, [T.transfer, f === zero ? zero : pad(f), t === zero ? zero : pad(t)], `0x${word(v)}`, i);
+    const gMint = (m: string, to: string, v: bigint, i: string) => lg(usdc, [T.mint, pad(m), pad(to)], `0x${word(v)}`, i);
+    const gBurn = (b: string, v: bigint, i: string) => lg(usdc, [T.burn, pad(b)], `0x${word(v)}`, i);
+    const gAtt = (to: string, v: bigint, i: string, spec = 1n, tok = usdc) =>
+      lg(gM, [T.gatewayAttestationUsed, pad(tok), pad(to), `0x${word(spec)}`], `0x${word(0n)}${pad(user).slice(2)}${pad(user).slice(2)}${word(v)}`, i);
+    const gEv = (v: bigint, fee: bigint, i: string, spec = 2n, avail = v + fee, withdr = 0n, tok = usdc, dep = user) =>
+      lg(gW, [T.gatewayBurned, pad(tok), pad(dep), `0x${word(spec)}`], `0x${word(0n)}${pad(dest).slice(2)}${pad(user).slice(2)}${word(v)}${word(fee)}${word(avail)}${word(withdr)}`, i);
+    const gInsuff = (i: string, req = 215n, avail = 200n, withdr = 10n, tok = usdc, dep = user) =>
+      lg(gW, [T.gatewayInsufficientBalance, pad(tok), pad(dep)], `0x${word(req)}${word(avail)}${word(withdr)}`, i);
+    for (const [logs, exp] of [
+      // Multi-event forward-summing Gateway burn with bound InsufficientBalance + distinct hashes + EOA burn negative control
+      [[gEv(100n, 5n, "0x1", 1n), gInsuff("0x2", 215n, 200n, 10n), gEv(200n, 10n, "0x3", 2n, 200n, 10n), gT(gW, gFee, 15n, "0x4"), gBurn(gW, 300n, "0x5"), gT(gW, zero, 300n, "0x6"), gBurn(other, 50n, "0x7"), gT(other, zero, 50n, "0x8")],
+        [["bridge_transfer", "bridge_burn"], ["standard", "effective_burn"]]],
+      // Valid leading InsufficientBalance + two independently settled batches with distinct specHashes
+      [[gInsuff("0x1", 110n, 100n, 5n), gEv(100n, 5n, "0x2", 1n, 100n, 5n), gT(gW, gFee, 5n, "0x3"), gBurn(gW, 100n, "0x4"), gT(gW, zero, 100n, "0x5"), gEv(200n, 10n, "0x6", 2n), gT(gW, gFee, 10n, "0x7"), gBurn(gW, 200n, "0x8"), gT(gW, zero, 200n, "0x9")],
+        [["bridge_transfer", "bridge_burn"], ["bridge_transfer", "bridge_burn"]]],
+      // Zero-fee Gateway burn requires the 0-valued fee Transfer log; omitting it fails closed
+      [[gEv(100n, 0n, "0x1", 1n), gT(gW, gFee, 0n, "0x2"), gBurn(gW, 100n, "0x3"), gT(gW, zero, 100n, "0x4")], [["bridge_transfer", "bridge_burn"]]],
+      [[gEv(100n, 0n, "0x1", 1n), gBurn(gW, 100n, "0x2"), gT(gW, zero, 100n, "0x3")], [["standard", "review_required"]]],
+      // Suffix-match rejections: contiguous partial sum, index gap before B, and malformed marker before B
+      [[gEv(100n, 5n, "0x1", 1n), gEv(200n, 10n, "0x2", 2n), gT(gW, gFee, 10n, "0x3"), gBurn(gW, 200n, "0x4"), gT(gW, zero, 200n, "0x5")], [["standard", "review_required"]]],
+      [[gEv(100n, 5n, "0x1", 1n), gEv(200n, 10n, "0x3", 2n), gT(gW, gFee, 10n, "0x4"), gBurn(gW, 200n, "0x5"), gT(gW, zero, 200n, "0x6")], [["standard", "review_required"]]],
+      [[gEv(100n, 5n, "0x1", 1n), { ...gInsuff("0x2"), data: "0x" }, gEv(200n, 10n, "0x3", 2n), gT(gW, gFee, 10n, "0x4"), gBurn(gW, 200n, "0x5"), gT(gW, zero, 200n, "0x6")], [["standard", "review_required"]]],
+      // Malformed leading InsufficientBalance and contradictory requested/balance/depositor/token markers
+      [[{ ...gInsuff("0x1"), data: "0x" }, gEv(200n, 10n, "0x2", 1n), gT(gW, gFee, 10n, "0x3"), gBurn(gW, 200n, "0x4"), gT(gW, zero, 200n, "0x5")], [["standard", "review_required"]]],
+      [[gInsuff("0x1", 210n, 200n, 10n), gEv(200n, 10n, "0x2", 1n, 200n, 10n), gT(gW, gFee, 10n, "0x3"), gBurn(gW, 200n, "0x4"), gT(gW, zero, 200n, "0x5")], [["standard", "review_required"]]],
+      [[gInsuff("0x1", 215n, 210n, 0n), gEv(200n, 10n, "0x2", 1n, 200n, 10n), gT(gW, gFee, 10n, "0x3"), gBurn(gW, 200n, "0x4"), gT(gW, zero, 200n, "0x5")], [["standard", "review_required"]]],
+      [[gInsuff("0x1", 215n, 200n, 10n, usdc, other), gEv(200n, 10n, "0x2", 1n, 200n, 10n), gT(gW, gFee, 10n, "0x3"), gBurn(gW, 200n, "0x4"), gT(gW, zero, 200n, "0x5")], [["standard", "review_required"]]],
+      [[gInsuff("0x1", 215n, 200n, 10n, other, user), gEv(200n, 10n, "0x2", 1n, 200n, 10n), gT(gW, gFee, 10n, "0x3"), gBurn(gW, 200n, "0x4"), gT(gW, zero, 200n, "0x5")], [["standard", "review_required"]]],
+      // Duplicate transferSpecHash rejected on GatewayWallet (within a batch and across batches) and GatewayMinter
+      [[gEv(100n, 5n, "0x1", 2n), gEv(200n, 10n, "0x2", 2n), gT(gW, gFee, 15n, "0x3"), gBurn(gW, 300n, "0x4"), gT(gW, zero, 300n, "0x5")], [["standard", "review_required"]]],
+      [[gEv(100n, 5n, "0x1", 2n), gT(gW, gFee, 5n, "0x2"), gBurn(gW, 100n, "0x3"), gT(gW, zero, 100n, "0x4"), gEv(200n, 10n, "0x5", 2n), gT(gW, gFee, 10n, "0x6"), gBurn(gW, 200n, "0x7"), gT(gW, zero, 200n, "0x8")], [["standard", "review_required"], ["standard", "review_required"]]],
+      // Fail-closed burn controls: wrong fee, balance mismatch (val+fee != avail+withdr), missing Burn
+      [[gEv(100n, 5n, "0x1", 1n), gT(gW, gFee, 4n, "0x2"), gBurn(gW, 100n, "0x3"), gT(gW, zero, 100n, "0x4")], [["standard", "review_required"]]],
+      [[gEv(100n, 5n, "0x1", 1n, 99n, 0n), gT(gW, gFee, 5n, "0x2"), gBurn(gW, 100n, "0x3"), gT(gW, zero, 100n, "0x4")], [["standard", "review_required"]]],
+      [[gEv(100n, 5n, "0x1", 1n), gT(gW, gFee, 5n, "0x2"), gT(gW, zero, 100n, "0x3")], [["standard", "review_required"]]],
+      // Multi-mint with distinct hashes + EOA mint negative control, duplicate-hash mint rejection, plus fail-closed mint controls
+      [[gMint(gM, dest, 500n, "0x1"), gT(zero, dest, 500n, "0x2"), gAtt(dest, 500n, "0x3", 1n), gMint(gM, dest, 600n, "0x4"), gT(zero, dest, 600n, "0x5"), gAtt(dest, 600n, "0x6", 2n), gMint(other, dest, 99n, "0x7"), gT(zero, dest, 99n, "0x8")],
+        [["bridge_transfer", null], ["bridge_transfer", null], ["standard", null]]],
+      [[gMint(gM, dest, 500n, "0x1"), gT(zero, dest, 500n, "0x2"), gAtt(dest, 500n, "0x3", 1n), gMint(gM, dest, 600n, "0x4"), gT(zero, dest, 600n, "0x5"), gAtt(dest, 600n, "0x6", 1n)],
+        [["standard", "review_required"], ["standard", "review_required"]]],
+      [[gMint(gM, dest, 500n, "0x1"), gT(zero, dest, 500n, "0x2")], [["standard", "review_required"]]],
+      [[gMint(other, dest, 500n, "0x1"), gT(zero, dest, 500n, "0x2"), gAtt(dest, 500n, "0x3", 1n)], [["standard", "review_required"]]],
+      [[gMint(gM, dest, 500n, "0x1"), gT(zero, dest, 500n, "0x2"), { ...gAtt(dest, 500n, "0x3", 1n), data: "0x" }], [["standard", "review_required"]]],
+    ] as const) expect(run("ethereum", usdc, gDet, [...logs])).toEqual(exp);
   });
 });

@@ -113,13 +113,22 @@ export interface MintBurnSecuritizeWormholeBridgeDetectionConfig {
   knownBridgePoolAddresses: string[];
 }
 
+export interface MintBurnCircleGatewayBridgeDetectionConfig {
+  protocol: "circle-gateway";
+  tokenAddress: string;
+  gatewayMinterAddress: string;
+  gatewayWalletAddress: string;
+  knownBridgePoolAddresses: string[];
+}
+
 export type MintBurnBridgeDetectionConfig =
   | MintBurnCcipBridgeDetectionConfig
   | MintBurnLayerZeroOftBridgeDetectionConfig
   | MintBurnCctpBridgeDetectionConfig
   | MintBurnWormholeNttBridgeDetectionConfig
   | MintBurnPaxosPathBridgeDetectionConfig
-  | MintBurnSecuritizeWormholeBridgeDetectionConfig;
+  | MintBurnSecuritizeWormholeBridgeDetectionConfig
+  | MintBurnCircleGatewayBridgeDetectionConfig;
 
 export type MintBurnBridgeDetection =
   | MintBurnBridgeDetectionConfig

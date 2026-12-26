@@ -369,6 +369,22 @@
     {
       "id": "DEC-20261226-1",
       "date": "2026-12-26",
+      "domain": "mint-burn-flows",
+      "question": "Does the owner approve Issue #2855 / PR #2857 (Mint/Burn Flow v6.59 Ethereum counterpart bridge matchers) and an authorized Dwellir 90-day scan-proof backfill for the five updated Ethereum configurations?",
+      "decision": "Approve Issue #2855 / PR #2857 shipping Mint/Burn Flow v6.59: receipt-bound Ethereum counterpart bridge matchers for USDC (Circle Gateway alongside CCTP v1/v2), USDG (Paxos PATH and LayerZero OFT), PYUSD (Paxos PATH and LayerZero OFT), and BUIDL plus BUIDL-I (Securitize Wormhole). Authorize a Dwellir 90-day scan-proof backfill for those five updated Ethereum configurations to restore 30-day and 90-day net-flow continuity without waiting roughly 3 weeks and 12 weeks for new-fingerprint coverage to accrue.",
+      "bindsTo": [
+        "docs/mint-burn-flows.md",
+        "shared/data/methodology-changelogs/mint-burn-flow/v6.json",
+        "shared/lib/methodology-versions/constants.ts",
+        "src/app/methodology/sections/core/mint-burn-flow-section.tsx",
+        "worker/src/lib/mint-burn-bridge-classifier-protocols.ts",
+        "worker/src/lib/mint-burn-contracts-data.ts"
+      ],
+      "origin": "#2855, PR #2857"
+    },
+    {
+      "id": "DEC-20261226-2",
+      "date": "2026-12-26",
       "domain": "entities-ui",
       "question": "How should the /entities/ directory, entity detail hubs, regulatory perimeter taxonomy, and global navigation discoverability be redesigned and released?",
       "decision": "Approve the Issuers & Custodians redesign (keeping /entities/ URL stable) with Vault icon in Risk nav, footer placement beside Compliance, bidirectional See-Also links (/compliance/, /dependency-map/, /portfolio/), and command palette entity search without altering top quick rail, mobile bottom nav, or homepage default shortcuts. Default directory to Counterparties (Protocols and All in segmented switch), hide 20 zero-exposure registry-only entities behind opt-in includeEmpty toggle, sort by live ADR-28 Exposed coin supply descending (nulls last), and add the stacked Bulkhead Plan hero scoped to verified shared direct custody (51 of 62). Neutralize all regulatory perimeter badge tones, split the 118-entity other-regulated catch-all into sharper perimeters, surface non-custody indirect/look-through references on entity hubs with primary-function section ordering and date-only provenance (deferring new reserve-obligor bindings), and ship to production.",
