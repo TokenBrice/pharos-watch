@@ -1,0 +1,3 @@
+[
+  {"date":"2026-05-18","kind":"governance","label":"Alto closes public USDC PSM, leaving inventory-limited frxUSD swap module","severity":"high","href":"https://docs.alto.money/alto-protocol/psm","note":"2026-05-18: Alto closed its public USDC Peg Stability Module, leaving holders with an inventory-limited frxUSD stability module charging a 0.05% swap fee."}
+]

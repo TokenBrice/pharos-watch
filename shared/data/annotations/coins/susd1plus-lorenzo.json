@@ -1,0 +1,3 @@
+[
+  {"date":"2026-11-06","kind":"governance","label":"Lorenzo stops posting sUSD1+ Unit NAV, stalling withdrawals since Nov 3","severity":"high","href":"https://bscscan.com/tx/0xe5699f2bbe5a5b736959bf7fbc932bb0d460d23ecede6137cd1a5b88257102d3","note":"2026-11-06: Lorenzo posts its last sUSD1+ Unit NAV (1.0356) on BNB Chain; withdrawals requested since November 3 cannot be claimed, and the vault holds about 570 USD1 on December 23, 2026."}
+]

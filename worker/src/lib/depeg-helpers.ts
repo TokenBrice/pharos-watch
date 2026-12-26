@@ -158,6 +158,17 @@ export interface DexPoolSource extends DexPriceLineage {
   sourceFamily?: string;
 }
 
+/** One DEX quote as the sustained-onset veto judges it. An absent clock is unreadable, never fresh. */
+export interface DexVetoQuote {
+  price: number;
+  tvlUsd: number;
+  observedAt?: number | null;
+}
+
+function recordExcludedQuotes(target: Map<string, DexVetoQuote[]>, stablecoinId: string, quotes: DexVetoQuote[]): void {
+  if (quotes.length > 0) target.set(stablecoinId, [...(target.get(stablecoinId) ?? []), ...quotes]);
+}
+
 type DexJsonDecodeReason = "missing" | "json-parse-failed" | "invalid-shape";
 
 export interface DexPriceSourceLoadTelemetry {
@@ -193,6 +204,8 @@ export async function loadDexPoolChallengers(
   minPoolTvlUsd: number,
   maxAgeSec: number,
   nowSec: number,
+  unreadableCoins?: Set<string>,
+  excludedQuotes?: Map<string, DexVetoQuote[]>,
 ): Promise<Map<string, Array<DexPriceLineage & {
   price: number; tvlUsd: number; protocol: string; chain: string; observedAt?: number; sourceFamily?: string;
   legacyAggregateObservedAt?: number | null;
@@ -211,6 +224,15 @@ export async function loadDexPoolChallengers(
     throw err;
   }
   const { challengersByStablecoin, diagnostics } = loaded;
+  if (unreadableCoins && diagnostics.unreadableAtMinTvlCoins) {
+    for (const coinId of diagnostics.unreadableAtMinTvlCoins) unreadableCoins.add(coinId);
+  }
+
+  if (excludedQuotes) {
+    for (const row of diagnostics.agedAtMinTvlRows ?? []) {
+      recordExcludedQuotes(excludedQuotes, row.stablecoinId, [{ price: row.priceUsd, tvlUsd: row.tvlUsd, observedAt: row.priceObservedAt }]);
+    }
+  }
 
   if (diagnostics.mode !== "absent") {
     if (diagnostics.incompletePublishedCoins.length > 0) {
@@ -330,6 +352,8 @@ export async function loadDexPrices(
   nowSec: number,
   maxAgeSec = DEX_PROTOCOL_SOURCE_FRESHNESS_SEC,
   telemetry?: DexPriceSourceLoadTelemetry,
+  /** Collects every source the filters below drop, so a caller can tell an excluded pool from an absent one. */
+  excludedQuotes?: Map<string, DexVetoQuote[]>,
 ): Promise<LoadedDexPrices> {
   try {
     const rows = await db
@@ -416,17 +440,23 @@ export async function loadDexPrices(
           aggregateObservedAt: decoded.payload.aggregateObservedAt,
         }).reason != null
       ) {
+        if (excludedQuotes) recordExcludedQuotes(excludedQuotes, row.stablecoin_id,
+          decoded.payload.sources.map(({ price, tvl }) => ({ price, tvlUsd: tvl })));
         continue;
       }
+      const isAdmitted = (source: DexPoolSource): boolean => {
+        if (typeof source.observedAt !== "number" || !Number.isFinite(source.observedAt) || source.observedAt <= 0 ||
+          typeof source.aggregateObservedAt !== "number" || !Number.isFinite(source.aggregateObservedAt) || source.aggregateObservedAt <= 0) return false;
+        const sourceAgeSec = nowSec - source.observedAt;
+        const aggregateAgeSec = nowSec - source.aggregateObservedAt;
+        return sourceAgeSec >= 0 && sourceAgeSec <= maxAgeSec &&
+          aggregateAgeSec >= 0 && aggregateAgeSec <= DEX_FRESHNESS_SEC;
+      };
+      if (excludedQuotes) recordExcludedQuotes(excludedQuotes, row.stablecoin_id, decoded.payload.sources
+        .filter((source) => !isAdmitted(source))
+        .map(({ price, tvl, observedAt }) => ({ price, tvlUsd: tvl, observedAt })));
       const sources = decoded.payload.sources
-        .filter((source) => {
-          if (typeof source.observedAt !== "number" || !Number.isFinite(source.observedAt) || source.observedAt <= 0 ||
-            typeof source.aggregateObservedAt !== "number" || !Number.isFinite(source.aggregateObservedAt) || source.aggregateObservedAt <= 0) return false;
-          const sourceAgeSec = nowSec - source.observedAt;
-          const aggregateAgeSec = nowSec - source.aggregateObservedAt;
-          return sourceAgeSec >= 0 && sourceAgeSec <= maxAgeSec &&
-            aggregateAgeSec >= 0 && aggregateAgeSec <= DEX_FRESHNESS_SEC;
-        })
+        .filter(isAdmitted)
         .map((source) => ({ ...source, ...readDexPriceLineage(source), updatedAt: source.observedAt! }));
       if (sources.length > 0) {
         dexPriceSources.set(row.stablecoin_id, sources);

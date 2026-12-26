@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { IntentLink } from "@/components/intent-link";
 import { JsonLdScript } from "@/components/json-ld-script";
@@ -184,12 +185,19 @@ export default function StablecoinsHubPage() {
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {PROFILE_GROUPS.map((group) => (
-              <details key={group.label} className="rounded-lg border border-border/60 bg-muted/20">
-                <summary className="pharos-focus-ring cursor-pointer px-4 py-3 text-sm font-medium">
-                  {group.label} · <span className="pharos-numeric">{group.coins.length}</span>{" "}
-                  {group.coins.length === 1 ? "profile" : "profiles"}
-                </summary>
-                <ul className="border-t border-border/40 px-4 py-2">
+              <DisclosurePanel
+                key={group.label}
+                variant="band"
+                className="bg-muted/20"
+                contentClassName="border-border/40 px-4 py-2"
+                summary={
+                  <>
+                    {group.label} · <span className="pharos-numeric">{group.coins.length}</span>{" "}
+                    {group.coins.length === 1 ? "profile" : "profiles"}
+                  </>
+                }
+              >
+                <ul>
                   {group.coins.map((coin) => (
                     <li key={coin.id}>
                       <Link
@@ -203,7 +211,7 @@ export default function StablecoinsHubPage() {
                     </li>
                   ))}
                 </ul>
-              </details>
+              </DisclosurePanel>
             ))}
           </div>
         </section>

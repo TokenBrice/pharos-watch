@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, ChevronDown } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { BreadcrumbJsonLd, type BreadcrumbItem } from "@/components/breadcrumb-json-ld";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { cn } from "@/lib/utils";
 
 export interface FeaturePageShellProps {
@@ -193,22 +194,19 @@ function InstrumentHeader({
         </div>
       ) : null}
       {more.length > 0 ? (
-        <details className="group max-w-4xl">
-          <summary className="pharos-focus-ring inline-flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded-md text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline [&::-webkit-details-marker]:hidden sm:min-h-8">
-            <span>{leadDisclosureLabel}</span>
-            <ChevronDown
-              aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0 transition-transform motion-reduce:transition-none group-open:rotate-180"
-            />
-          </summary>
-          <div className="mt-2 space-y-2">
-            {more.map((paragraph, index) => (
-              <p key={index} className="pharos-lead">
-                {paragraph}
-              </p>
-            ))}
-          </div>
-        </details>
+        <DisclosurePanel
+          variant="plain"
+          className="max-w-4xl"
+          summary={leadDisclosureLabel}
+          summaryClassName="text-sm font-normal underline-offset-4 hover:underline"
+          contentClassName="mt-2 space-y-2"
+        >
+          {more.map((paragraph, index) => (
+            <p key={index} className="pharos-lead">
+              {paragraph}
+            </p>
+          ))}
+        </DisclosurePanel>
       ) : null}
       {headerSupplement}
     </header>

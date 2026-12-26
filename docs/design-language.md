@@ -167,6 +167,7 @@ Prefer the utilities loaded by `src/app/globals.css` from `src/styles/`.
 | `.pharos-empty-note` | Bounded `rounded-lg` empty-state treatment inside a data surface. |
 | `.pharos-meta` | Compact secondary metadata. |
 | `.pharos-prose-link` | Inline link treatment in explanatory copy. |
+| `.pharos-disclosure-summary` / `.pharos-disclosure-row` / `.pharos-disclosure-chevron` | Styling behind `DisclosurePanel`; use the component, not the classes. |
 | `.pharos-source-list` | External source list rendered by `SourceLinkList`: CSS-masked external-link glyph, focus ring and underline on bare `<li><a>` rows. |
 
 Check the current declarations before depending on exact padding, radius, shadow, or responsive behavior. The global entrypoint imports feature stylesheets alongside the token files.

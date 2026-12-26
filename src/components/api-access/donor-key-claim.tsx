@@ -17,6 +17,7 @@ import { buildDonorClaimSiweMessage, generateDonorClaimNonce } from "@shared/lib
 import { getAddress } from "viem/utils";
 import { formatIsoDate } from "@shared/lib/format";
 import type { DonorKeyClaimResponse } from "@pharos/contracts/api-keys";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Button } from "@/components/ui/button";
 import { IssuedTokenPanel } from "@/components/api-access/issued-token-panel";
 import { DonorKeyClaimError, claimDonorKey, hexUtf8 } from "@/lib/donor-key-claim-client";
@@ -354,10 +355,15 @@ export function DonorKeyClaim() {
       </p>
 
       {siweMessage ? (
-        <details className="rounded-xl border border-border/60 bg-background/70 px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium text-foreground">Read the text before approving it</summary>
+        <DisclosurePanel
+          variant="inset"
+          className="rounded-xl bg-background/70"
+          summary="Read the text before approving it"
+          summaryClassName="px-3 py-2 sm:min-h-9"
+          contentClassName="border-t-0 px-3 pb-2 pt-0"
+        >
           <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-muted-foreground">{siweMessage}</pre>
-        </details>
+        </DisclosurePanel>
       ) : null}
 
       {note ? (

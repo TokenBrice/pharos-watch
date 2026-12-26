@@ -1,0 +1,3 @@
+[
+  {"date":"2026-12-23","kind":"governance","label":"sUSDat charges 3% fee on deposits and redemptions under Elevated mode","severity":"med","href":"https://etherscan.io/address/0xd166337499e176bbc38a1fbd113ab144e5bd2df7","note":"2026-12-23: The Ethereum sUSDat contract charges 3% on deposits and 3% on processed redemptions while its Elevated market mode is active; the redemption fee applies at processing time rather than request time."}
+]

@@ -1,7 +1,4 @@
-import {
-  DISCLOSURE_SUMMARY_RESET_CLASS,
-  DisclosureChevron,
-} from "@/components/disclosure-panel";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import {
   type CoverageFeatureDefinition,
   type CoverageFeatureKey,
@@ -9,7 +6,6 @@ import {
   COVERAGE_FEATURES,
 } from "@/lib/coverage";
 import { MOBILE_PREVIEW_FEATURES } from "@/lib/coverage-page-config";
-import { cn } from "@/lib/utils";
 import { CoverageBadge } from "@/components/coverage/coverage-badge";
 import { CoverageCoinIdentity } from "@/components/coverage/coverage-coin-identity";
 
@@ -73,29 +69,24 @@ export function CoverageMobileCard({ row, logoSrc }: CoverageMobileCardProps) {
         </dl>
       </div>
 
-      <details className="group/disclosure border-t border-border/55">
-        <summary
-          className={cn(
-            DISCLOSURE_SUMMARY_RESET_CLASS,
-            "flex min-h-11 items-center justify-between gap-2 px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/30 hover:text-foreground",
-          )}
-        >
-          <span>More features ({REMAINING_MOBILE_FEATURES.length})</span>
-          <DisclosureChevron />
-        </summary>
-
-        <div className="border-t border-border/50 px-4 py-3">
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-            {REMAINING_MOBILE_FEATURES.map((feature) => (
-              <CoverageFeatureStatusRow
-                key={feature.key}
-                feature={feature}
-                status={row.statuses[feature.key]}
-              />
-            ))}
-          </dl>
-        </div>
-      </details>
+      <DisclosurePanel
+        variant="plain"
+        className="border-t border-border/55"
+        summary={`More features (${REMAINING_MOBILE_FEATURES.length})`}
+        summaryClassName="flex w-full min-h-11 items-center justify-between gap-2 rounded-none px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/30 hover:text-foreground sm:min-h-11"
+        chevronClassName="h-4 w-4"
+        contentClassName="mt-0 border-t border-border/50 px-4 py-3"
+      >
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+          {REMAINING_MOBILE_FEATURES.map((feature) => (
+            <CoverageFeatureStatusRow
+              key={feature.key}
+              feature={feature}
+              status={row.statuses[feature.key]}
+            />
+          ))}
+        </dl>
+      </DisclosurePanel>
     </article>
   );
 }

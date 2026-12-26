@@ -84,6 +84,19 @@ function isChallengerObservationFresh(row: DexPriceChallengerLoadRow, nowSec: nu
     isFreshDexPoolObservation(row.priceObservedAt, nowSec);
 }
 
+function isValidPoolTvl(tvl: unknown): tvl is number {
+  return typeof tvl === "number" && Number.isFinite(tvl) && tvl >= 0;
+}
+
+/** Too old to challenge, yet dated inside the hourly publication budget. Curve NAV quotes carry their own expiry instead. */
+function isAgedChallengerObservation(row: DexPriceChallengerLoadRow, nowSec: number): boolean {
+  const observedAt = row.priceObservedAt;
+  return row.curveNavSpotQuote === undefined && row.quotePublishedAtSec === undefined && row.quoteExpiresAtSec === undefined &&
+    Number.isFinite(row.priceUsd) && row.priceUsd > 0 && isValidPoolTvl(row.tvlUsd) &&
+    observedAt != null && Number.isSafeInteger(observedAt) && observedAt > 0 && observedAt <= nowSec &&
+    !isFreshDexPoolObservation(observedAt, nowSec) && nowSec - observedAt <= DEX_FRESHNESS_SEC;
+}
+
 function readStoredChallengerLineage(
   json: string | null | undefined,
 ): DexPriceLineage & {
@@ -126,18 +139,12 @@ function readStoredChallengerLineage(
   return { pricePoolKeys: [], upstreamKeys: [] };
 }
 
-async function hasLegacyCandidatesWithoutSnapshots(
-  db: D1Database,
-  maxAgeSec: number,
-  nowSec: number,
-): Promise<boolean> {
-  const minUpdatedAt = nowSec - maxAgeSec;
+async function hasLegacyCandidatesWithoutSnapshots(db: D1Database): Promise<boolean> {
   const sources = [
     `SELECT stablecoin_id
      FROM dex_liquidity
      WHERE stablecoin_id != '__global__'
        AND (top_pools_json IS NOT NULL OR challenger_pools_json IS NOT NULL)
-       AND updated_at >= ?
        AND ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}
        AND NOT EXISTS (
          SELECT 1
@@ -151,7 +158,6 @@ async function hasLegacyCandidatesWithoutSnapshots(
     `SELECT stablecoin_id
      FROM dex_prices
      WHERE price_sources_json IS NOT NULL
-       AND updated_at >= ?
        AND NOT EXISTS (
          SELECT 1
          FROM dex_price_challenger_snapshots snapshots
@@ -164,7 +170,7 @@ async function hasLegacyCandidatesWithoutSnapshots(
   ];
 
   for (const sql of sources) {
-    const rows = await db.prepare(sql).bind(minUpdatedAt).all<{ stablecoin_id: string }>();
+    const rows = await db.prepare(sql).all<{ stablecoin_id: string }>();
     if ((rows.results ?? []).length > 0) return true;
   }
 
@@ -178,10 +184,7 @@ export async function loadPublishedDexPoolChallengers(
   nowSec: number,
 ): Promise<DexPriceChallengerLoadResult> {
   let legacy: LegacyDexPoolChallengerLoadResult | null = null;
-  const loadLegacy = async (): Promise<LegacyDexPoolChallengerLoadResult> => {
-    legacy ??= await loadLegacyDexPoolChallengers(db, minPoolTvlUsd, maxAgeSec, nowSec);
-    return legacy;
-  };
+  const legacyUnreadableCoins = new Set<string>();
   const challengersByStablecoin = new Map<string, DexPriceChallengerLoadRow[]>();
   const emptyPublishedCoins: string[] = [];
   const incompletePublishedCoins: string[] = [];
@@ -189,6 +192,10 @@ export async function loadPublishedDexPoolChallengers(
   const legacyFallbackCoins = new Set<string>();
   const publishedCoins = new Set<string>();
   const legacyUsedCoins = new Set<string>();
+  const loadLegacy = async (): Promise<LegacyDexPoolChallengerLoadResult> => {
+    legacy ??= await loadLegacyDexPoolChallengers(db, minPoolTvlUsd, maxAgeSec, nowSec, legacyUnreadableCoins, publishedCoins);
+    return legacy;
+  };
 
   // Read the visibility pointer and its exact generation in one SQLite snapshot.
   // LEFT JOIN preserves authoritative empty pointers during publication cleanup.
@@ -238,6 +245,7 @@ export async function loadPublishedDexPoolChallengers(
   });
   const snapshotByCoin = new Map<string, (NonNullable<typeof joined.results>)[number]>();
   const rowsByCoinAndSnapshot = new Map<string, DexPriceChallengerLoadRow[]>();
+  const malformedAtMinTvlKeys = new Set<string>();
   for (const row of joined.results ?? []) {
     snapshotByCoin.set(row.stablecoin_id, row);
     if (row.pool_id == null) continue;
@@ -247,7 +255,10 @@ export async function loadPublishedDexPoolChallengers(
     const priceUsd = row.price_usd === CHALLENGER_LINEAGE_PRICE ? lineagePrice : row.price_usd;
     // Preserve authoritative membership even when the only receipt is unusable.
     rowsByCoinAndSnapshot.set(key, existing);
-    if (typeof priceUsd !== "number") continue;
+    if (typeof priceUsd !== "number") {
+      if (!isValidPoolTvl(row.tvl_usd) || row.tvl_usd >= minPoolTvlUsd) malformedAtMinTvlKeys.add(key);
+      continue;
+    }
     existing.push({
       ...lineage,
       stablecoinId: row.stablecoin_id,
@@ -264,22 +275,43 @@ export async function loadPublishedDexPoolChallengers(
   }
 
   const expiredObservationSnapshots = new Map<string, number>();
+  const unreadableAtMinTvlCoins = new Set<string>();
+  const agedAtMinTvlRows: DexPriceChallengerLoadRow[] = [];
+  const headRequiredPools = new Map<string, DexPriceChallengerLoadRow[] | "unmatchable">();
   for (const snapshot of snapshotByCoin.values()) {
     const key = `${snapshot.stablecoin_id}:${snapshot.snapshot_at}`;
     const rows = rowsByCoinAndSnapshot.get(key) ?? [];
     const freshRows = rows.filter((row) => isChallengerObservationFresh(row, nowSec));
     if (freshRows.length < rows.length) expiredObservationSnapshots.set(snapshot.stablecoin_id, snapshot.snapshot_at);
+    const hasInvalidTvlRow = rows.some((row) => !isValidPoolTvl(row.tvlUsd));
+    const hasKnownAtMinTvl = malformedAtMinTvlKeys.has(key) || snapshot.has_rows === 1 && (rows.length === 0 ||
+      hasInvalidTvlRow || rows.some((row) => isValidPoolTvl(row.tvlUsd) && row.tvlUsd >= minPoolTvlUsd));
+    const hasUnreadableAtMinTvl = malformedAtMinTvlKeys.has(key) || rows.some((row) =>
+      !isValidPoolTvl(row.tvlUsd) ||
+      (row.tvlUsd >= minPoolTvlUsd &&
+        ((!isChallengerObservationFresh(row, nowSec) && !isAgedChallengerObservation(row, nowSec)) || !Number.isFinite(row.priceUsd) || row.priceUsd <= 0)));
 
     const ageSec = nowSec - snapshot.snapshot_at;
     if (ageSec > maxAgeSec) {
       staleSnapshotCoins.push(snapshot.stablecoin_id);
       legacyFallbackCoins.add(snapshot.stablecoin_id);
+      if (hasKnownAtMinTvl || !snapshot.source_coverage_complete) {
+        unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
+        headRequiredPools.set(
+          snapshot.stablecoin_id,
+          malformedAtMinTvlKeys.has(key) || !snapshot.source_coverage_complete || (snapshot.has_rows === 1 && rows.length === 0) || hasInvalidTvlRow
+            ? "unmatchable"
+            : rows.filter((row) => isValidPoolTvl(row.tvlUsd) && row.tvlUsd >= minPoolTvlUsd),
+        );
+      }
       continue;
     }
 
     if (!snapshot.source_coverage_complete) {
       incompletePublishedCoins.push(snapshot.stablecoin_id);
       legacyFallbackCoins.add(snapshot.stablecoin_id);
+      unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
+      headRequiredPools.set(snapshot.stablecoin_id, "unmatchable");
       continue;
     }
 
@@ -291,27 +323,36 @@ export async function loadPublishedDexPoolChallengers(
     }
 
     if (rowsByCoinAndSnapshot.has(key)) {
+      if (hasUnreadableAtMinTvl) unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
+      agedAtMinTvlRows.push(...rows.filter((row) => isValidPoolTvl(row.tvlUsd) && row.tvlUsd >= minPoolTvlUsd && isAgedChallengerObservation(row, nowSec)));
       challengersByStablecoin.set(
         snapshot.stablecoin_id,
         freshRows
-          .filter((row) => Number.isFinite(row.priceUsd) && row.priceUsd > 0 && Number.isFinite(row.tvlUsd) && row.tvlUsd >= minPoolTvlUsd)
+          .filter((row) => Number.isFinite(row.priceUsd) && row.priceUsd > 0 && isValidPoolTvl(row.tvlUsd) && row.tvlUsd >= minPoolTvlUsd)
           .sort((a, b) => b.tvlUsd - a.tvlUsd || a.poolId.localeCompare(b.poolId)),
       );
       publishedCoins.add(snapshot.stablecoin_id);
     } else {
+      unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
       legacyFallbackCoins.add(snapshot.stablecoin_id);
+      headRequiredPools.set(snapshot.stablecoin_id, "unmatchable");
     }
   }
 
   const needsLegacy =
     legacyFallbackCoins.size > 0 ||
-    await hasLegacyCandidatesWithoutSnapshots(db, maxAgeSec, nowSec);
+    await hasLegacyCandidatesWithoutSnapshots(db);
 
   if (needsLegacy) {
     const loadedLegacy = await loadLegacy();
     for (const [coinId, legacyRows] of loadedLegacy) {
       if (publishedCoins.has(coinId)) continue;
       if (!legacyFallbackCoins.has(coinId) && snapshotByCoin.has(coinId)) continue;
+      for (const row of legacyRows) {
+        if (isChallengerObservationFresh(row, nowSec)) continue;
+        if (isAgedChallengerObservation(row, nowSec)) agedAtMinTvlRows.push(row);
+        else unreadableAtMinTvlCoins.add(coinId);
+      }
       const expiredSnapshot = expiredObservationSnapshots.get(coinId);
       const freshLegacyRows = legacyRows.filter((row) =>
         isChallengerObservationFresh(row, nowSec) &&
@@ -320,9 +361,32 @@ export async function loadPublishedDexPoolChallengers(
         challengersByStablecoin.set(coinId, freshLegacyRows);
         legacyFallbackCoins.add(coinId);
         legacyUsedCoins.add(coinId);
+        const requiredHeadPools = headRequiredPools.get(coinId);
+        const headPoolsSuperseded =
+          requiredHeadPools === undefined ||
+          (requiredHeadPools !== "unmatchable" &&
+            requiredHeadPools.every((headRow) => {
+              const headPoolId = headRow.poolId.trim().toLowerCase();
+              return headPoolId.length > 0 && freshLegacyRows.some((legacyRow) =>
+                legacyRow.sourceFamily !== "legacy-price-sources" &&
+                legacyRow.poolId.trim().toLowerCase() === headPoolId &&
+                legacyRow.snapshotAt > headRow.snapshotAt &&
+                isFreshDexPoolObservation(legacyRow.priceObservedAt, nowSec),
+              );
+            }));
+        if (
+          headPoolsSuperseded &&
+          freshLegacyRows.length === legacyRows.length && !legacyUnreadableCoins.has(coinId) &&
+          snapshotByCoin.get(coinId)?.source_coverage_complete !== 0 &&
+          freshLegacyRows.every((row) => isFreshDexPoolObservation(row.priceObservedAt, nowSec))
+        ) {
+          unreadableAtMinTvlCoins.delete(coinId);
+        }
       }
     }
   }
+
+  for (const coinId of legacyUnreadableCoins) if (!publishedCoins.has(coinId)) unreadableAtMinTvlCoins.add(coinId);
 
   const hasPublished = publishedCoins.size > 0;
   const hasLegacy = legacyUsedCoins.size > 0;
@@ -346,6 +410,8 @@ export async function loadPublishedDexPoolChallengers(
       incompletePublishedCoins,
       legacyFallbackCoins: [...legacyFallbackCoins],
       staleSnapshotCoins,
+      ...(unreadableAtMinTvlCoins.size > 0 ? { unreadableAtMinTvlCoins: [...unreadableAtMinTvlCoins] } : {}),
+      ...(agedAtMinTvlRows.length > 0 ? { agedAtMinTvlRows } : {}),
     },
   };
 }

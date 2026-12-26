@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { resolveCompactLogoSrc } from "@/lib/logo-variants";
 import { buildExplorerUrl } from "@shared/lib/explorer";
@@ -147,19 +148,22 @@ export function DonorListCard({
               label={sortMode === "largest" ? "Largest donations" : "Most recent donations"}
             />
             {rest.length > 0 ? (
-              <details className="space-y-3">
-                <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
-                  {sortMode === "largest"
+              <DisclosurePanel
+                variant="plain"
+                className="space-y-3"
+                summary={
+                  sortMode === "largest"
                     ? `Show ${rest.length} more donations`
-                    : `Show ${rest.length} earlier donations`}
-                </summary>
-                <div className="pt-3">
-                  <DonationTable
-                    rows={rest}
-                    label={sortMode === "largest" ? "Additional donations" : "Earlier donations"}
-                  />
-                </div>
-              </details>
+                    : `Show ${rest.length} earlier donations`
+                }
+                summaryClassName="text-sm font-normal text-muted-foreground hover:text-foreground"
+                contentClassName="mt-0 pt-3"
+              >
+                <DonationTable
+                  rows={rest}
+                  label={sortMode === "largest" ? "Additional donations" : "Earlier donations"}
+                />
+              </DisclosurePanel>
             ) : null}
             <p className="text-xs text-muted-foreground">
               {community.length} donations in the public ledger, {sortMode === "largest" ? "largest first" : "newest first"}.

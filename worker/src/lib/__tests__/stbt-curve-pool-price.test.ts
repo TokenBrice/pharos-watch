@@ -200,37 +200,6 @@ describe("STBT exact Curve metapool price", () => {
     }
   });
 
-  it("reports the older USDC parent clock instead of renewing it with a fresh block", async () => {
-    mockHealthyPool();
-    const blockTimestamp = Math.floor(Date.now() / 1000) - 12;
-    fetchEvmBlockTimestampMock.mockResolvedValue(blockTimestamp);
-    const parent = trustedUsdc(240, 0.99);
-
-    const result = await fetchStbtCurvePoolPrice({
-      assetsById: new Map([["usdc-circle", parent]]),
-    });
-
-    expect(result).toMatchObject({
-      source: "curve-thin-onchain",
-      confidence: "fallback",
-      observedAt: parent.priceObservedAt,
-      observedAtMode: "local_fetch",
-    });
-    expect(result?.observedAt).toBeLessThan(blockTimestamp);
-    expect(result?.price).toBeCloseTo(0.9844461, 10);
-  });
-
-  it("rejects when the older dependency clock exceeds the five-minute budget", async () => {
-    mockHealthyPool();
-    fetchEvmBlockTimestampMock.mockResolvedValue(Math.floor(Date.now() / 1000) - 12);
-    const context: LivePriceContext = { assetsById: new Map([["usdc-circle", trustedUsdc(800)]]) };
-
-    await expect(fetchStbtCurvePoolPrice(context)).resolves.toBeNull();
-    expect(context.lastUntrustedParent ?? null).toBeNull();
-    expect(context.lastRejectionReason).toBe("curve-thin-onchain:parent-age");
-    expect(fetchEvmBlockNumberMock).not.toHaveBeenCalled();
-  });
-
   it.each([[300, true], [301, false]])("enforces the 300-second USDC clock boundary (%is)", async (age, accepted) => {
     vi.spyOn(Date, "now").mockReturnValue(Date.now());
     try {
@@ -265,90 +234,38 @@ describe("STBT exact Curve metapool price", () => {
     expect(stbtCurvePoolProvider.matches("usdc-circle")).toBe(false);
   });
 
-  it("does not replace an existing usable market price with the thin fallback", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const asset = {
-      id: "stbt-matrixdock",
-      symbol: "STBT",
-      price: 0.9945,
-      priceSource: "coingecko",
-      priceConfidence: "single-source",
-      priceObservedAt: now - 60,
-      priceObservedAtMode: "upstream",
-      priceSyncedAt: now,
-    } as PeggedAsset;
-
-    await expect(stbtCurvePoolProvider.fetchLivePrice?.(asset, {
-      assetsById: new Map([
-        [asset.id, asset],
-        ["usdc-circle", trustedUsdc()],
-      ]),
-    })).resolves.toBeNull();
-    expect(fetchEvmBlockNumberMock).not.toHaveBeenCalled();
-  });
-
   it("rejects an unavailable USDC parent before spending block or pool reads", async () => {
     const context: LivePriceContext = { assetsById: new Map() };
     await expect(fetchStbtCurvePoolPrice(context)).resolves.toBeNull();
     expect(context.lastRejectionReason).toBe("curve-thin-onchain:parent-unavailable");
     expect(fetchEvmBlockNumberMock).not.toHaveBeenCalled();
   });
-
-  it("rejects an unpriced USDC parent for a missing STBT price before spending block or pool reads", async () => {
-    const asset = { id: "stbt-matrixdock", symbol: "STBT", price: null } as unknown as PeggedAsset;
-    const context: LivePriceContext = {
-      assetsById: new Map([[asset.id, asset], ["usdc-circle", { ...trustedUsdc(), price: null }]]),
-    };
-
-    await expect(stbtCurvePoolProvider.fetchLivePrice?.(asset, context)).resolves.toBeNull();
-    expect(context.lastUntrustedParent).toEqual({ parentId: "usdc-circle", reason: "parent-price-missing" });
-    expect(fetchEvmBlockNumberMock).not.toHaveBeenCalled();
-  });
 });
 
+const SWANUSD = "0x9bf2b2f57a2968a0e81546ed50cbbbb7c9d6e05e";
+// Ethereum block 26299913, the swanUSD review pin: balances(0/1) and the
+// get_dy(1 -> 0) quotes reproduced from agents/swanusd/research/r2.
+const PINNED_USDC_BALANCE = 40_592_908_865n;
+const PINNED_SWANUSD_BALANCE = 40_131_077_540_877_386_791_237n;
+const SWAN_SMALL_QUOTE = 999_945n;
+const SWAN_IMPACT_QUOTE = 9_999_445n;
+function swanPool(overrides: {
+  coin0?: string;
+  usdcBalance?: bigint;
+  swanusdBalance?: bigint;
+  impactOutput?: bigint;
+} = {}) {
+  return [
+    addressWord(overrides.coin0 ?? USDC),
+    addressWord(SWANUSD),
+    uintResult(overrides.usdcBalance ?? PINNED_USDC_BALANCE),
+    uintResult(overrides.swanusdBalance ?? PINNED_SWANUSD_BALANCE),
+    uintResult(SWAN_SMALL_QUOTE),
+    uintResult(overrides.impactOutput ?? SWAN_IMPACT_QUOTE),
+  ];
+}
+
 describe("swanUSD exact Curve pool price", () => {
-  const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
-  const SWANUSD = "0x9bf2b2f57a2968a0e81546ed50cbbbb7c9d6e05e";
-  // Ethereum block 26299913, the swanUSD review pin: balances(0/1) and the
-  // get_dy(1 -> 0) quotes reproduced from agents/swanusd/research/r2.
-  const PINNED_USDC_BALANCE = 40_592_908_865n;
-  const PINNED_SWANUSD_BALANCE = 40_131_077_540_877_386_791_237n;
-  const PINNED_SMALL_QUOTE = 999_945n;
-  const PINNED_IMPACT_QUOTE = 9_999_445n;
-  const word = (value: bigint) => value.toString(16).padStart(64, "0");
-  const addressWord = (address: string) => `0x${address.slice(2).toLowerCase().padStart(64, "0")}` as `0x${string}`;
-  const uintResult = (value: bigint) => `0x${word(value)}` as `0x${string}`;
-
-  function trustedUsdc(observedAgoSec = 0, price = 1): PeggedAsset {
-    const now = Math.floor(Date.now() / 1000);
-    return {
-      id: "usdc-circle",
-      symbol: "USDC",
-      price,
-      priceSource: "coingecko+defillama-list",
-      priceConfidence: "high",
-      priceObservedAt: now - observedAgoSec,
-      priceObservedAtMode: "local_fetch",
-      priceSyncedAt: now,
-    } as PeggedAsset;
-  }
-
-  function mockHealthyPool(overrides: {
-    coin0?: string;
-    usdcBalance?: bigint;
-    swanusdBalance?: bigint;
-    impactOutput?: bigint;
-  } = {}): void {
-    fetchEvmRpcBatchMock.mockResolvedValue([
-      addressWord(overrides.coin0 ?? USDC),
-      addressWord(SWANUSD),
-      uintResult(overrides.usdcBalance ?? PINNED_USDC_BALANCE),
-      uintResult(overrides.swanusdBalance ?? PINNED_SWANUSD_BALANCE),
-      uintResult(PINNED_SMALL_QUOTE),
-      uintResult(overrides.impactOutput ?? PINNED_IMPACT_QUOTE),
-    ]);
-  }
-
   beforeEach(() => {
     fetchEvmBlockNumberMock.mockReset().mockResolvedValue(26_299_913);
     fetchEvmBlockTimestampMock.mockReset().mockResolvedValue(Math.floor(Date.now() / 1000) - 12);
@@ -356,11 +273,9 @@ describe("swanUSD exact Curve pool price", () => {
   });
 
   it("accepts a fresh identity-bound executable quote as fallback display evidence", async () => {
-    mockHealthyPool();
+    fetchEvmRpcBatchMock.mockResolvedValue(swanPool());
 
-    await expect(fetchSwanusdCurvePoolPrice({
-      assetsById: new Map([["usdc-circle", trustedUsdc()]]),
-    })).resolves.toMatchObject({
+    await expect(fetchSwanusdCurvePoolPrice(ctx())).resolves.toMatchObject({
       price: 0.999945,
       source: "curve-thin-onchain",
       confidence: "fallback",
@@ -369,9 +284,9 @@ describe("swanUSD exact Curve pool price", () => {
   });
 
   it("batches six direct calls at the original block with the same abort signal", async () => {
-    mockHealthyPool();
+    fetchEvmRpcBatchMock.mockResolvedValue(swanPool());
     const signal = new AbortController().signal;
-    await fetchSwanusdCurvePoolPrice({ assetsById: new Map([["usdc-circle", trustedUsdc()]]) }, signal);
+    await fetchSwanusdCurvePoolPrice(ctx(), signal);
     expect(fetchEvmRpcBatchMock).toHaveBeenCalledTimes(1);
     const [chain, calls, options] = fetchEvmRpcBatchMock.mock.calls[0];
     expect(chain).toBe("ethereum");
@@ -391,9 +306,7 @@ describe("swanUSD exact Curve pool price", () => {
 
   it.each([null, [], [null, null, null, null, null, null]])("rejects an unavailable or incomplete batch (%j)", async (result) => {
     fetchEvmRpcBatchMock.mockResolvedValue(result);
-    await expect(fetchSwanusdCurvePoolPrice({
-      assetsById: new Map([["usdc-circle", trustedUsdc()]]),
-    })).resolves.toBeNull();
+    await expect(fetchSwanusdCurvePoolPrice(ctx())).resolves.toBeNull();
   });
 
   it.each([
@@ -402,85 +315,68 @@ describe("swanUSD exact Curve pool price", () => {
     ["a swanUSD side below the reviewed quote-reserve floor", { swanusdBalance: 999n * 10n ** 18n }],
     ["excessive executable quote impact", { impactOutput: 8_500_000n }],
   ])("rejects %s", async (_name, overrides) => {
-    mockHealthyPool(overrides);
+    fetchEvmRpcBatchMock.mockResolvedValue(swanPool(overrides));
 
-    await expect(fetchSwanusdCurvePoolPrice({
-      assetsById: new Map([["usdc-circle", trustedUsdc()]]),
-    })).resolves.toBeNull();
+    await expect(fetchSwanusdCurvePoolPrice(ctx())).resolves.toBeNull();
   });
 
   it("rejects a stale block before pool calls", async () => {
     fetchEvmBlockTimestampMock.mockResolvedValue(Math.floor(Date.now() / 1000) - 301);
 
-    await expect(fetchSwanusdCurvePoolPrice({
-      assetsById: new Map([["usdc-circle", trustedUsdc()]]),
-    })).resolves.toBeNull();
+    await expect(fetchSwanusdCurvePoolPrice(ctx())).resolves.toBeNull();
     expect(fetchEvmRpcBatchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([
+  { id: "stbt-matrixdock", symbol: "STBT", provider: stbtCurvePoolProvider, fetchPrice: fetchStbtCurvePoolPrice, smallQuote: PINNED_SMALL_QUOTE, pool: () => healthyPool() },
+  { id: "swanusd-swan", symbol: "swanUSD", provider: swanusdCurvePoolProvider, fetchPrice: fetchSwanusdCurvePoolPrice, smallQuote: SWAN_SMALL_QUOTE, pool: () => swanPool() },
+])("$symbol USDC parent guards", ({ id, symbol, provider, fetchPrice, smallQuote, pool }) => {
+  beforeEach(() => {
+    fetchEvmBlockNumberMock.mockReset().mockResolvedValue(26_313_576);
+    fetchEvmBlockTimestampMock.mockReset().mockResolvedValue(Math.floor(Date.now() / 1000) - 12);
+    fetchEvmRpcBatchMock.mockReset().mockResolvedValue(pool());
   });
 
   it("reports the older USDC parent clock instead of renewing it with a fresh block", async () => {
-    mockHealthyPool();
-    const blockTimestamp = Math.floor(Date.now() / 1000) - 12;
-    fetchEvmBlockTimestampMock.mockResolvedValue(blockTimestamp);
     const parent = trustedUsdc(240, 0.99);
-
-    const result = await fetchSwanusdCurvePoolPrice({
-      assetsById: new Map([["usdc-circle", parent]]),
-    });
-
+    const result = await fetchPrice({ assetsById: new Map([["usdc-circle", parent]]) });
     // A 12 s block cannot refresh a 240 s parent: the derived price publishes at
     // the parent's conversion clock and observation mode while still using the parent's price.
     expect(result).toMatchObject({
-      source: "curve-thin-onchain",
-      confidence: "fallback",
-      observedAt: parent.priceObservedAt,
-      observedAtMode: "local_fetch",
+      source: "curve-thin-onchain", confidence: "fallback", observedAt: parent.priceObservedAt, observedAtMode: "local_fetch",
     });
-    expect(result?.observedAt).toBeLessThan(blockTimestamp);
-    expect(result?.price).toBeCloseTo(0.98994555, 10);
+    expect(result?.price).toBeCloseTo(Number(smallQuote) / 1e6 * 0.99, 10);
   });
 
   it("rejects when the older dependency clock exceeds the five-minute budget", async () => {
-    mockHealthyPool();
-    fetchEvmBlockTimestampMock.mockResolvedValue(Math.floor(Date.now() / 1000) - 12);
     // The 800 s USDC row still passes its own 900 s admission, so only the
     // derived source's budget can reject it, before the block and pool reads.
-    const context: LivePriceContext = { assetsById: new Map([["usdc-circle", trustedUsdc(800)]]) };
-
-    await expect(fetchSwanusdCurvePoolPrice(context)).resolves.toBeNull();
+    const context = ctx(800);
+    await expect(fetchPrice(context)).resolves.toBeNull();
     expect(context.lastUntrustedParent ?? null).toBeNull();
+    expect(context.lastRejectionReason).toBe("curve-thin-onchain:parent-age");
     expect(fetchEvmBlockNumberMock).not.toHaveBeenCalled();
   });
 
   it("does not replace an existing usable market price with the thin fallback", async () => {
     const now = Math.floor(Date.now() / 1000);
     const asset = {
-      id: "swanusd-swan",
-      symbol: "swanUSD",
-      price: 0.99904,
-      priceSource: "coingecko",
-      priceConfidence: "single-source",
-      priceObservedAt: now - 60,
-      priceObservedAtMode: "upstream",
-      priceSyncedAt: now,
+      id, symbol, price: 0.9945, priceSource: "coingecko", priceConfidence: "single-source",
+      priceObservedAt: now - 60, priceObservedAtMode: "upstream", priceSyncedAt: now,
     } as PeggedAsset;
-
-    await expect(swanusdCurvePoolProvider.fetchLivePrice?.(asset, {
-      assetsById: new Map([
-        [asset.id, asset],
-        ["usdc-circle", trustedUsdc()],
-      ]),
+    await expect(provider.fetchLivePrice?.(asset, {
+      assetsById: new Map([[id, asset], ["usdc-circle", trustedUsdc()]]),
     })).resolves.toBeNull();
     expect(fetchEvmBlockNumberMock).not.toHaveBeenCalled();
   });
 
-  it("rejects an unpriced USDC parent for a missing swanUSD price before spending block or pool reads", async () => {
-    const asset = { id: "swanusd-swan", symbol: "swanUSD", price: null } as unknown as PeggedAsset;
+  it("rejects an unpriced USDC parent for a missing price before spending block or pool reads", async () => {
+    const asset = { id, symbol, price: null } as unknown as PeggedAsset;
     const context: LivePriceContext = {
-      assetsById: new Map([[asset.id, asset], ["usdc-circle", { ...trustedUsdc(), price: null }]]),
+      assetsById: new Map([[id, asset], ["usdc-circle", { ...trustedUsdc(), price: null }]]),
     };
-
-    await expect(swanusdCurvePoolProvider.fetchLivePrice?.(asset, context)).resolves.toBeNull();
+    await expect(provider.fetchLivePrice?.(asset, context)).resolves.toBeNull();
     expect(context.lastUntrustedParent).toEqual({ parentId: "usdc-circle", reason: "parent-price-missing" });
     expect(fetchEvmBlockNumberMock).not.toHaveBeenCalled();
   });

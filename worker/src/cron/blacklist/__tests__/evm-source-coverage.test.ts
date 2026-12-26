@@ -212,13 +212,17 @@ describe("EVM blacklist contiguous coverage", () => {
       expect([mAlc.mock.calls.length, mEvm.mock.calls.length]).toEqual([600, 0]);
       for (const [i, call] of mAlc.mock.calls.entries()) expect([call[3], call[7]?.maxSplitCalls]).toEqual([i * 9_000 + 1, 600 - i]);
 
-      for (const [kind, count, calls, blk] of [["subrequest", 550, 100, 900_000], ["runtime", 0, 100, 900_000], ["reserve", 300, 300, 2_700_000]] as const) {
-        mAlc.mockClear(); const b = makeBudget();
+      for (const [kind, limit, count, calls, blk] of [
+        ["subrequest", 600, 400, 100, 900_000],
+        ["runtime", 600, 0, 100, 900_000],
+        ["reserve", 600, 0, 450, 4_050_000],
+      ] as const) {
+        mAlc.mockClear(); const b = createBlacklistRunBudget({ subrequestLimit: limit, runtimeBudgetMs: 600_000, minimumConfigWindowMs: 60_000 });
         if (count) b.subrequestBudget.count = count;
         if (kind === "runtime") b.deadlineMs = Date.now() + 200_000;
         expect(await scanRpc(config, chainRpcs, b)).toMatchObject({ scannedToBlock: blk, coverageOutcome: "incomplete" });
         expect(mAlc).toHaveBeenCalledTimes(calls);
-        if (kind === "reserve") expect(b.subrequestBudget.limit - b.subrequestBudget.count).toBe(300);
+        if (kind === "reserve") expect(b.subrequestBudget.limit - b.subrequestBudget.count).toBe(150);
       }
 
       for (const boundary of ["subrequest", "deadline", "split-calls"] as const) {

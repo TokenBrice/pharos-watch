@@ -1,5 +1,5 @@
 import { computePegScore, getPegIncidentCoverage, isLowConfidencePegPeak, type PegScoreResult } from "@shared/lib/peg-score";
-import { isScoredPegEvent, PegReferenceHoldSchema } from "@shared/lib/peg-utils";
+import { isScoredPegEvent, PegReferenceHoldSchema, resolveAdmittedLiveBlindOpenDeviationBps, type LiveBlindOpenContext } from "@shared/lib/peg-utils";
 import { DepegAuditVerdictSchema } from "@shared/types/depeg-audit";
 import { isPegScoreExcludedAuditVerdict } from "@shared/lib/depeg-audit";
 import { CanonicalTextSchema, Sha256Schema, UnixSecondsSchema } from "@shared/types/safety-schema-primitives";
@@ -433,6 +433,8 @@ export type SafetyScoreV9PegProvenanceSeed = z.infer<
 export interface SafetyScoreV9PegProvenanceSource {
   clockSec: number;
   eventsByCoin: ReadonlyMap<string, readonly DepegEvent[]>;
+  /** Last admitted deviation of a coin whose live quote is not admitted now; the captured row is scored on it. */
+  heldDeviationBpsById?: ReadonlyMap<string, number>;
 }
 
 export interface BuildSafetyScoreV9PegProvenanceSummaryInput {
@@ -442,6 +444,7 @@ export interface BuildSafetyScoreV9PegProvenanceSummaryInput {
   clockSec: number;
   expectedLegacyInclusive: SafetyScoreV9PegScoreProjection;
   pegCurrency?: string;
+  liveDeviationBps?: number | null;
 }
 
 export interface CaptureSafetyScoreV9PegProvenanceInput {
@@ -750,9 +753,11 @@ export function buildSafetyScoreV9PegProvenanceSummary(
     parsedEvents,
     trackingStartSec,
   );
+  const liveContext: LiveBlindOpenContext | undefined =
+    input.liveDeviationBps != null ? { liveDeviationBps: input.liveDeviationBps, nowSec: clockSec, pegCurrency: input.pegCurrency } : undefined;
   const { coverageEvents, eligibleEvents } = effectiveTrackingStartSec === null
     ? { coverageEvents: [], eligibleEvents: [] }
-    : getPegIncidentCoverage(parsedEvents, effectiveTrackingStartSec, clockSec, input.pegCurrency);
+    : getPegIncidentCoverage(parsedEvents, effectiveTrackingStartSec, clockSec, input.pegCurrency, "history", liveContext);
   const eligibleIds = new Set(eligibleEvents.map((event) => event.id));
   coverageEvents.sort(canonicalEventOrder);
   const classifiedEvents = coverageEvents.map((event) => ({
@@ -770,6 +775,7 @@ export function buildSafetyScoreV9PegProvenanceSummary(
     effectiveTrackingStartSec,
     clockSec,
     input.pegCurrency,
+    input.liveDeviationBps,
   );
   assertLegacyInclusiveMatch(
     assetId,
@@ -785,6 +791,7 @@ export function buildSafetyScoreV9PegProvenanceSummary(
     effectiveTrackingStartSec,
     clockSec,
     input.pegCurrency,
+    input.liveDeviationBps,
   );
 
   const eventSetSha256 = domainDigest(EVENT_SET_DIGEST_DOMAIN, {
@@ -855,6 +862,7 @@ export function captureSafetyScoreV9PegProvenanceById(
       trackingStartSec: pegSummary.historyCoverage?.startedAt ?? null,
       clockSec,
       pegCurrency: pegSummary.pegCurrency,
+      liveDeviationBps: resolveAdmittedLiveBlindOpenDeviationBps(pegSummary, clockSec) ?? source.heldDeviationBpsById?.get(assetId),
       expectedLegacyInclusive: projectSafetyScoreV9PegScoreResult(pegSummary),
     });
   }

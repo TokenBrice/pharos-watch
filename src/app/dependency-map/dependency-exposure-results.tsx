@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { TableBody, TableCaption, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
@@ -185,14 +186,17 @@ export function DependencyExposureResults({ result, publication, roots, options,
         </div>
       )}
 
-      <details className="border-t border-border/50 pt-2 text-xs text-muted-foreground">
-        <summary className="pharos-focus-ring cursor-pointer rounded-sm py-1 font-medium text-muted-foreground hover:text-foreground">
-          Provenance &amp; publication clocks
-        </summary>
-        <p className="mt-1.5 break-all">
+      <DisclosurePanel
+        variant="plain"
+        className="border-t border-border/50 pt-2 text-xs text-muted-foreground"
+        summary="Provenance & publication clocks"
+        summaryClassName="rounded-sm py-1 text-xs font-medium text-muted-foreground"
+        contentClassName="mt-1.5"
+      >
+        <p className="break-all">
           Publication {publication.publicationGenerationId} · methodology {publication.methodologyVersion} · asOfSec {publication.asOfSec} · supply clock {clocks.length ? clocks.join("; ") : "not published"}
         </p>
-      </details>
+      </DisclosurePanel>
     </section>
   );
 }

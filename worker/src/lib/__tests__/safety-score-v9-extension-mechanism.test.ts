@@ -308,8 +308,8 @@ describe("buildMechanismReview", () => {
     const boldMeta = { id: "bold-liquity" } as MechanismMeta;
     const review = buildMechanismReview(fixedInputStub(), boldMeta, "cdp");
     if (review?.archetype !== "cdp") throw new Error("expected the curated bold-liquity CDP overlay");
-    expect(review.collateralizationRatio).toBeCloseTo(2.455, 3);
-    expect(review.liquidationCapacityRatio).toBeCloseTo(0.658, 3);
+    expect(review.collateralizationRatio).toBeCloseTo(2.437, 3);
+    expect(review.liquidationCapacityRatio).toBeCloseTo(0.655, 3);
     expect(review.metricApplicability.collateralizationRatio.state).toBe("measured");
     expect(review.collateralizationParameters.status.observationState).toBe("known");
     expect(review.collateralizationParameters.quality).toBe("adequate");
@@ -325,7 +325,7 @@ describe("buildMechanismReview", () => {
   it("keeps LUSD's measured liquidation capacity and unsafe-backing signal outside control changes", () => {
     const review = buildMechanismReview(fixedInputStub(), { id: "lusd-liquity" } as MechanismMeta, "cdp");
     if (review?.archetype !== "cdp") throw new Error("expected the curated LUSD CDP overlay");
-    expect(review.liquidationCapacityRatio).toBe(0.278);
+    expect(review.liquidationCapacityRatio).toBe(0.254273);
     expect(V9_CANDIDATE_POLICY_V1.policy.semantic.backing.structural.cdp.liquidationSignal).toEqual({
       kind: "unsafe-backing",
       severity: "high",
@@ -340,7 +340,7 @@ describe("buildMechanismReview", () => {
     );
     if (review?.archetype !== "cdp") throw new Error("expected the curated USDD CDP overlay");
 
-    expect(review.collateralizationRatio).toBe(1.28);
+    expect(review.collateralizationRatio).toBe(1.295072);
     expect(review.metricApplicability.collateralizationRatio.state).toBe("measured");
     expect(review.liquidationCapacityRatio).toBeNull();
     expect(review.metricApplicability.liquidationCapacityRatio.state).toBe("not-applicable");

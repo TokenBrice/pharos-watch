@@ -1,10 +1,9 @@
 import { ENDPOINT_GROUPS } from "@/hooks/use-endpoint-probes";
 import type { EndpointProbeResult } from "@shared/types/status/public-health";
-import { DISCLOSURE_SUMMARY_RESET_CLASS, DisclosureChevron } from "@/components/disclosure-panel";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Badge } from "@/components/ui/badge";
 import { buildBrowserProbeSummary, getProbeDisplayStatus, isProbePassing } from "@/lib/status-dashboard-model";
 import { OPERATIONAL_PILL_CLASS } from "@/lib/status/dashboard-presentation";
-import { cn } from "@/lib/utils";
 import { PublicSignalCard } from "./public-signal-card";
 
 /** Probe words, not raw status-machine words: "Stale" never labels a probe. */
@@ -123,18 +122,13 @@ export function EndpointHealthGrid({
           })}
         </div>
         {unsampled.length > 0 ? (
-          <details className="group/disclosure mt-2 text-xs text-muted-foreground">
-            <summary
-              className={cn(
-                DISCLOSURE_SUMMARY_RESET_CLASS,
-                "inline-flex min-h-9 w-fit items-center gap-1.5 rounded-sm py-1 transition-colors hover:text-foreground sm:min-h-8",
-              )}
-            >
-              <span>
-                {unsampled.length} {unsampled.length === 1 ? "route" : "routes"} not sampled this session
-              </span>
-              <DisclosureChevron className="h-3.5 w-3.5" />
-            </summary>
+          <DisclosurePanel
+            variant="plain"
+            className="mt-2 text-xs text-muted-foreground"
+            summary={`${unsampled.length} ${unsampled.length === 1 ? "route" : "routes"} not sampled this session`}
+            summaryClassName="min-h-9 rounded-sm py-1 font-normal sm:min-h-8"
+            wrapContent={false}
+          >
             <ul className="mt-1 space-y-1">
               {unsampled.map((path) => (
                 <li key={path} className="flex flex-wrap items-center justify-between gap-2">
@@ -143,7 +137,7 @@ export function EndpointHealthGrid({
                 </li>
               ))}
             </ul>
-          </details>
+          </DisclosurePanel>
         ) : null}
       </div>
     </PublicSignalCard>

@@ -1,0 +1,3 @@
+[
+  {"date":"2026-12-14","kind":"governance","label":"Admin EOA grants itself UPGRADE_ROLE and upgrades Ethereum and Tempo routers","severity":"med","href":"https://contracts.tempo.xyz/v2/contract/4217/0x9d03c6fd8b1ed1e170d1e2fcc2a4a2429d2bd4f5?fields=all","note":"2026-12-14: DEFAULT_ADMIN EOA 0x239d4a granted itself UPGRADE_ROLE on Ethereum (block 26630059) and Tempo (block 53829741) and upgraded Ethereum bridgedBRLV and Tempo bridgedBRLVRouter to new verified implementations without a timelock."}
+]

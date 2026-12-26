@@ -23,6 +23,8 @@ vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createN
 vi.mock("@/lib/fonts/digest", () => ({ digestDisplay: { className: "digest-font" } }));
 
 const norm = (s: string | null | undefined) => (s ?? "").replace(/\u00a0/g, " ");
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const visit = (path: string) => window.history.replaceState(null, "", path);
 const deathRecords = (rows: [string, string, string, CauseOfDeath, string, number | null | undefined][]): CemeteryStatsInput[] =>
   rows.map(([id, name, symbol, causeOfDeath, deathDate, peakMcap]) => ({ id, name, symbol, causeOfDeath, deathDate, peakMcap, pegCurrency: "USD" }));
 
@@ -33,7 +35,7 @@ describe("CemeteryCauses", () => {
     ["reg-1", "Regulatory One", "REG1", "regulatory", "2023-02-13", null],
   ]);
   const renderCauses = () => render(<CemeteryCauses stats={buildCemeteryStats(ENTRIES)} />);
-  const col = (c: HTMLElement, cause: string) => { const el = c.querySelector<HTMLElement>(`#cause-${cause}`); if (!el) throw new Error(`missing column for ${cause}`); return el; };
+  const col = (c: HTMLElement, cause: string) => c.querySelector<HTMLElement>(`#cause-${cause}`)!;
 
   it("prints every definition, count, share and peak sub-line including unrecorded peaks", () => {
     const { container } = renderCauses();
@@ -102,6 +104,26 @@ describe("CemeteryHero", () => {
     expect(screen.getByText("Click any stone for its obituary · click a cause sign to zoom")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Find a coin/ }).getAttribute("href")).toBe("#register");
   });
+
+  it("pans by era and re-centers the pinned or focused grave when section zoom closes", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+    vi.stubGlobal("scrollBy", vi.fn());
+    HTMLElement.prototype.scrollIntoView ??= vi.fn();
+    const frame = renderHero().container.querySelector("[data-plot-frame]")!, bar = () => screen.queryByRole("group", { name: "Pan headland by year" });
+    const roundTrip = (leave: () => unknown = () => press("Whole cemetery")) => {
+      press(/^Algorithmic Failure: \d+ graves/);
+      expect([frame.scrollLeft, bar()]).toEqual([0, null]);
+      leave();
+      return frame.scrollLeft;
+    };
+    fireEvent.click(within(bar()!).getByRole("button", { name: "2022" }));
+    const era = frame.scrollLeft;
+    expect([era > 0, roundTrip()]).toEqual([true, 0]);
+    const ust = document.getElementById("grave-ust-terrausd-2022-05")!;
+    const focused = roundTrip(() => { ust.focus(); fireEvent.keyDown(ust, { key: "Escape" }); });
+    fireEvent.click(ust);
+    expect([focused > 0, frame.scrollLeft, roundTrip()]).toEqual([true, focused, focused]);
+  });
 });
 
 describe("CemeteryKeyFacts", () => {
@@ -121,7 +143,7 @@ describe("CemeteryKeyFacts", () => {
     ...ov,
   });
   const renderFacts = (stats = makeStats()) => render(<CemeteryKeyFacts stats={stats} datasetMeta={DATASET_META} />);
-  const cellFor = (label: string) => { const c = screen.getByText(label).parentElement; if (!c) throw new Error(`no cell for ${label}`); return c; };
+  const cellFor = (label: string) => screen.getByText(label).parentElement!;
 
   it("renders the four figures and sub-lines from the stats", () => {
     const { container } = renderFacts();
@@ -155,15 +177,9 @@ describe("CemeteryKeyFacts", () => {
     expect(median.textContent).not.toContain("$0");
   });
 
-  it("prints the freshness rail without a coverage claim", () => {
-    const { container } = renderFacts();
-    expect(norm(container.querySelector("#key-facts p")?.textContent)).toBe("Latest record added Sep 23, 2026 · Latest recorded death Aug 27, 2026 · Dataset schema 1.1 · source checksum 55a1b478");
-    expect(container.textContent).not.toMatch(/through/i);
-  });
-
-  it("omits the latest-record-added clause when no record carries a recordedAt", () => {
-    const { container } = renderFacts(makeStats({ updatedAt: null }));
-    expect(norm(container.querySelector("#key-facts p")?.textContent)).toBe("Latest recorded death Aug 27, 2026 · Dataset schema 1.1 · source checksum 55a1b478");
+  it.each([["2026-09-23", "Latest record added Sep 23, 2026 · "], [null, ""]])("prints the freshness rail without a coverage claim (updatedAt=%s)", (updatedAt, added) => {
+    const { container } = renderFacts(makeStats({ updatedAt }));
+    expect(norm(container.querySelector("#key-facts p")?.textContent)).toBe(`${added}Latest recorded death Aug 27, 2026 · Dataset schema 1.1 · source checksum 55a1b478`);
     expect(container.textContent).not.toMatch(/through/i);
   });
 });
@@ -189,19 +205,24 @@ describe("CemeteryRegister", () => {
     return <CemeterySelectionProvider knownIds={rows.map((r) => r.id)}><CemeteryRegister rows={rows} filterOptions={buildRegisterFilterOptions(buildCemeteryStats(entries), rows)} /><Probe /></CemeterySelectionProvider>;
   }
   const mainRowIds = (root: ParentNode = document) => [...root.querySelectorAll<HTMLTableRowElement>("#register tbody tr[id]:not([data-detail])")].map((r) => r.id);
-  const mainRow = (id: string) => { const r = document.getElementById(id); if (!r) throw new Error(`no row ${id}`); return r; };
-  const sortHeader = (label: string) => { const h = screen.getByRole("button", { name: `Sort by ${label}` }).closest("th"); if (!h) throw new Error(`no header ${label}`); return h; };
+  const mainRow = (id: string) => document.getElementById(id)!;
+  const sortOf = (label: string) => screen.getByRole("button", { name: `Sort by ${label}` }).closest("th")!.getAttribute("aria-sort");
+  const autopsyOf = (id: string) => document.getElementById(`autopsy-${id}`) as HTMLTableRowElement;
   const statusText = () => document.querySelector("#register p[role='status']")?.textContent ?? "";
 
   beforeEach(() => { vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => { cb(0); return 1; }); Element.prototype.scrollIntoView = vi.fn(); });
-  afterEach(() => { selection = null; window.history.replaceState(null, "", "/"); vi.unstubAllGlobals(); vi.clearAllMocks(); });
+  afterEach(() => { selection = null; visit("/"); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
   describe("server render", () => {
     const realRows = buildCemeteryRegisterRows(CEMETERY_ENTRIES);
-
-    it("renders every record, the first 25 in full and the rest as compact folded rows that work without JS", () => {
+    const staticHost = () => {
       const host = document.createElement("div");
       host.innerHTML = renderToString(<Harness entries={CEMETERY_ENTRIES} rows={realRows} />);
+      return host;
+    };
+
+    it("renders every record, the first 25 in full and the rest as compact folded rows that work without JS", () => {
+      const host = staticHost();
       const main = [...host.querySelectorAll<HTMLTableRowElement>("tr[id]:not([data-detail])")];
       expect(main.map((r) => r.id)).toEqual(realRows.map((r) => r.id));
       const [full, folded] = [main.slice(0, REGISTER_FOLD_COUNT), main.slice(REGISTER_FOLD_COUNT)];
@@ -222,8 +243,7 @@ describe("CemeteryRegister", () => {
     });
 
     it("links tracked archive names to their profile in the static HTML, full and folded rows alike", () => {
-      const host = document.createElement("div");
-      host.innerHTML = renderToString(<Harness entries={CEMETERY_ENTRIES} rows={realRows} />);
+      const host = staticHost();
       expect(realRows.filter((r) => r.tracked).length).toBeGreaterThan(0);
       for (const row of realRows) {
         const link = host.querySelector(`tr[id="${row.id}"] a[href^="/stablecoin/${row.id}"]`);
@@ -233,7 +253,7 @@ describe("CemeteryRegister", () => {
     });
 
     it("hydrates the static HTML without a mismatch, then applies the URL filters", async () => {
-      window.history.replaceState(null, "", "/cemetery/?cause=regulatory");
+      visit("/cemetery/?cause=regulatory");
       const element = <Harness />, container = document.createElement("div");
       container.innerHTML = renderToString(element);
       expect(mainRowIds(container)).toHaveLength(FIXTURE_COUNT);
@@ -247,13 +267,13 @@ describe("CemeteryRegister", () => {
   });
 
   it("reveals a folded record: clears the filters that exclude it, unfolds, expands and focuses", () => {
-    window.history.replaceState(null, "", "/cemetery/?cause=regulatory&foo=bar");
+    visit("/cemetery/?cause=regulatory&foo=bar");
     render(<Harness />);
     expect(mainRowIds()).toEqual(["coin-2"]);
     act(() => selection!.revealRecord("coin-28", "hash"));
     expect([
       window.location.search, window.location.hash, mainRowIds().length, mainRow("coin-28").hasAttribute("data-folded"),
-      (document.getElementById("autopsy-coin-28") as HTMLTableRowElement).hidden,
+      autopsyOf("coin-28").hidden,
       document.activeElement?.getAttribute("aria-label"), statusText(),
     ]).toEqual(["?foo=bar", "#coin-28", FIXTURE_COUNT, false, false, "Close autopsy for Coin 28 (C28)", "Filters cleared to show C28."]);
     expect(mainRow("coin-28").scrollIntoView).toHaveBeenCalled();
@@ -261,16 +281,16 @@ describe("CemeteryRegister", () => {
 
   it("exposes the sort on the headers and keeps unrecorded peaks last in both directions", () => {
     render(<Harness />);
-    expect([sortHeader("Died").getAttribute("aria-sort"), sortHeader("Peak market cap").getAttribute("aria-sort")]).toEqual(["descending", "none"]);
-    fireEvent.click(screen.getByRole("button", { name: "Sort by Peak market cap" }));
-    expect([sortHeader("Peak market cap").getAttribute("aria-sort"), sortHeader("Died").getAttribute("aria-sort"), new URLSearchParams(window.location.search).get("sort"), mainRowIds()[0], mainRowIds().slice(-2)])
+    expect([sortOf("Died"), sortOf("Peak market cap")]).toEqual(["descending", "none"]);
+    press("Sort by Peak market cap");
+    expect([sortOf("Peak market cap"), sortOf("Died"), new URLSearchParams(window.location.search).get("sort"), mainRowIds()[0], mainRowIds().slice(-2)])
       .toEqual(["descending", "none", "peak", "coin-29", ["coin-5", "coin-28"]]);
-    fireEvent.click(screen.getByRole("button", { name: "Sort by Peak market cap" }));
-    expect([sortHeader("Peak market cap").getAttribute("aria-sort"), mainRowIds()[0], mainRowIds().slice(-2)]).toEqual(["ascending", "coin-0", ["coin-5", "coin-28"]]);
+    press("Sort by Peak market cap");
+    expect([sortOf("Peak market cap"), mainRowIds()[0], mainRowIds().slice(-2)]).toEqual(["ascending", "coin-0", ["coin-5", "coin-28"]]);
   });
 
   it("counts filtered matches against the register total without claiming the total matched", () => {
-    window.history.replaceState(null, "", "/cemetery/?cause=regulatory");
+    visit("/cemetery/?cause=regulatory");
     render(<Harness />);
     expect([screen.getByText("Showing 1 matching of 30 records"), screen.queryByText("Showing 1 of 30 matching")]).toEqual([expect.anything(), null]);
   });
@@ -278,16 +298,17 @@ describe("CemeteryRegister", () => {
   it.each([false, true])("debounces counts without overwriting a later reveal (reveal=%s)", (reveal) => {
     vi.useFakeTimers();
     try {
-      window.history.replaceState(null, "", "/cemetery/?q=USDX");
+      visit("/cemetery/?q=USDX");
       render(<Harness />);
-      act(() => vi.advanceTimersByTime(300));
+      const tick = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+      tick(300);
       expect(statusText()).toBe("");
       fireEvent.change(screen.getByRole("textbox"), { target: { value: "C2" } });
       const opened = "Opened autopsy for Coin 2 (C2).";
       if (reveal) act(() => selection!.revealRecord("coin-2", "chart"));
-      act(() => vi.advanceTimersByTime(299)); expect(statusText()).toBe(reveal ? opened : "");
-      act(() => vi.advanceTimersByTime(1)); expect(statusText()).toBe(reveal ? opened : "Showing 11 matching of 30 records.");
-      act(() => vi.advanceTimersByTime(1200)); expect(statusText()).toBe(reveal ? opened : "Showing 11 matching of 30 records.");
+      tick(299); expect(statusText()).toBe(reveal ? opened : "");
+      tick(1); expect(statusText()).toBe(reveal ? opened : "Showing 11 matching of 30 records.");
+      tick(1200); expect(statusText()).toBe(reveal ? opened : "Showing 11 matching of 30 records.");
     } finally { vi.useRealTimers(); }
   });
 
@@ -297,22 +318,22 @@ describe("CemeteryRegister", () => {
     const varRow = mainRow("peg-var");
     expect([within(varRow).getByText("Variable"), within(varRow).queryByText("VAR"), within(mainRow("peg-other")).getByText("Other"), within(mainRow("peg-usd")).getByText("US Dollar")])
       .toEqual([expect.anything(), null, expect.anything(), expect.anything()]);
-    fireEvent.click(screen.getByRole("button", { name: "Open autopsy for Coin 0 (C0)" }));
-    const autopsy = document.getElementById("autopsy-peg-var")!;
+    press("Open autopsy for Coin 0 (C0)");
+    const autopsy = autopsyOf("peg-var");
     expect([within(autopsy).getByText("Variable"), within(autopsy).queryByText("VAR")]).toEqual([expect.anything(), null]);
   });
 
   it("prints the derived facts in an expanded autopsy", () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole("button", { name: "Open autopsy for Coin 2 (C2)" }));
-    const autopsy = within(document.getElementById("autopsy-coin-2")!);
+    press("Open autopsy for Coin 2 (C2)");
+    const autopsy = within(autopsyOf("coin-2"));
     for (const t of ["Regulatory", "Oct 2025", "(month precision)", "$3.0M", "Tracked archive: frozen detail page"]) expect(autopsy.getByText(t)).toBeTruthy();
     expect(autopsy.getByRole("link", { name: /Archived data/ }).getAttribute("href")).toBe("/stablecoin/coin-2/");
   });
 
   it("activates rows only for plain primary clicks, ignoring selections elsewhere on the page", () => {
     render(<Harness />);
-    const row = mainRow("coin-2"), autopsy = document.getElementById("autopsy-coin-2") as HTMLTableRowElement;
+    const row = mainRow("coin-2"), autopsy = autopsyOf("coin-2");
     for (const opts of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }, { button: 2 }]) {
       fireEvent.click(row, opts);
       expect(autopsy.hidden).toBe(true);

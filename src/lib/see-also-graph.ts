@@ -225,6 +225,28 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "Rank risk-adjusted stablecoin yields by PYS.",
     },
   ],
+  "/learn/": [
+    {
+      href: "/learn/mechanisms/",
+      label: "Mechanisms",
+      description: "How each tracked stablecoin architecture holds or loses its peg.",
+    },
+    {
+      href: "/learn/case-studies/",
+      label: "Case Studies",
+      description: "Retrospectives of major historical depegs and wind-downs.",
+    },
+    {
+      href: "/learn/scenarios/",
+      label: "Failure Scenarios",
+      description: "Curated hypothetical stress paths with pinned evidence.",
+    },
+    {
+      href: "/methodology/",
+      label: "Methodology",
+      description: "Scoring formulas, thresholds, and A-Z definitions.",
+    },
+  ],
   "/learn/mechanisms/": [
     {
       href: "/learn/case-studies/",

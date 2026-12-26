@@ -6,7 +6,7 @@ function guard(message, listeners) {
   return {
     meta: { type: "problem", schema: [] },
     create(context) {
-      const rule = context.id.slice("pharos/".length);
+      const rule = context.id.slice(context.id.lastIndexOf("/") + 1);
       const file = relative(repoRoot, context.filename).replaceAll("\\", "/");
       const limit = legacy[rule]?.[file] ?? 0;
       let seen = 0;
@@ -88,6 +88,7 @@ export const hardRules = {
   })),
   "no-raw-table": rawElement("table", "the shared Table component"),
   "no-raw-svg": rawElement("svg", "a shared icon or chart component"),
+  "no-bare-details": rawElement("details", "DisclosurePanel or ModuleDisclosure"),
   "no-math-random": guard("Use deterministic rendering or useId for element IDs.", (report) => ({
     "CallExpression[callee.object.name='Math'][callee.property.name='random']": report,
   })),

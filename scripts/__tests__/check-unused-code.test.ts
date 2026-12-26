@@ -240,6 +240,8 @@ describe("check-phishing-signatures", () => {
     ['window.__PHAROS_TOKEN__ = value', "token-shaped-window-global", "_next/static/chunks/app/page.js"],
     ['new URLSearchParams(location.hash.slice(1)).get("access_token")', "hash-credential-read", "portfolio-bootstrap.js"],
     ['wallet.request({method:"eth_sendTransaction",params:[{data:"0xa22cb465"}]})', "wallet-approval-request", "_next/static/build/_buildManifest.js"],
+    ['history.replaceState(null, "", "/"); const verify = 1;', "history-replacestate-near-credential", "_next/static/inline/a.js"],
+    ['history.replaceState(null, "", "/"); const token = 1;', "history-replacestate-near-credential", "data-bootstrap.js"],
   ])("blocks %s in emitted JS (%s)", (chunk, signature, relScript) => {
     expect(() => runPhishingChecker("", chunk, relScript)).toThrow(signature);
   });

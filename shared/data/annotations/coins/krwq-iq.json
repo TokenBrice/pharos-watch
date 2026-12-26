@@ -1,0 +1,4 @@
+[
+  {"date":"2026-02-24","kind":"governance","label":"KRWQ begins acquiring Korean government bonds via Shinhan and Etherfuse","severity":"low","href":"https://www.prnewswire.com/news-releases/krwq-acquires-korean-government-bonds-with-shinhan-securities-together-with-etherfuse-302696216.html","note":"2026-02-24: KRWQ announces acquiring Korean government bonds held at Shinhan Securities and tokenized through Etherfuse Stablebonds without disclosing an allocation amount."},
+  {"date":"2026-06-16","kind":"governance","label":"KRWQ launches Chainlink Proof of Reserve feed without CPA attestation","severity":"low","href":"https://krwq.cash/","note":"2026-06-16: KRWQ launches a Chainlink Proof of Reserve feed while remaining KYC-gated to institutional counterparties with no published CPA attestation."}
+]

@@ -1,5 +1,6 @@
 "use client";
 
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { EventCard } from "@/components/tape/event-card";
 import { tapeClassRowBg } from "@/lib/tape-class-style";
 import type { DigestedClass } from "@/lib/tape-digest";
@@ -42,25 +43,31 @@ export function ClassDigestRow({ digest, nowMs, logos, highlightedId, eventDomId
   }
 
   return (
-    <details className="group border-b border-border/30">
-      <summary
-        aria-label={summaryAriaLabel}
-        className={`pharos-focus-ring flex cursor-pointer list-none items-center gap-x-2.5 gap-y-1 px-3 py-2 font-mono text-xs transition-colors hover:bg-muted/30 ${tint} flex-wrap`}
-      >
-        <span aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-open:rotate-90">▸</span>
-        <span className="shrink-0 font-semibold uppercase tracking-wide text-foreground">{digest.classLabel}</span>
-        <span className="shrink-0 tabular-nums text-muted-foreground">
-          {digest.rawCount} {digest.rawCount === 1 ? "event" : "events"}
-        </span>
-        {digest.summary ? (
-          <span className="order-2 min-w-0 flex-[1_1_100%] break-words text-muted-foreground lg:order-none lg:flex-[1_1_12rem]">· {digest.summary}</span>
-        ) : null}
-        <span className="hidden flex-1 sm:block" aria-hidden="true" />
-        <span className={`order-1 ml-auto shrink-0 uppercase tracking-wide lg:order-none ${severityText}`} aria-label={`max severity ${severityLabel}`}>
-          max {severityLabel}
-        </span>
-      </summary>
-      <div className="border-t border-border/20">{rows}</div>
-    </details>
+    <DisclosurePanel
+      variant="plain"
+      chevronPosition="none"
+      className="border-b border-border/30"
+      summaryAriaLabel={summaryAriaLabel}
+      summaryClassName={`flex w-full min-h-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-none px-3 py-2 font-mono text-xs font-normal transition-colors hover:bg-muted/30 sm:min-h-0 ${tint}`}
+      contentClassName="mt-0 border-t border-border/20"
+      summary={
+        <>
+          <span aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-open/disclosure:rotate-90">▸</span>
+          <span className="shrink-0 font-semibold uppercase tracking-wide text-foreground">{digest.classLabel}</span>
+          <span className="shrink-0 tabular-nums text-muted-foreground">
+            {digest.rawCount} {digest.rawCount === 1 ? "event" : "events"}
+          </span>
+          {digest.summary ? (
+            <span className="order-2 min-w-0 flex-[1_1_100%] break-words text-muted-foreground lg:order-none lg:flex-[1_1_12rem]">· {digest.summary}</span>
+          ) : null}
+          <span className="hidden flex-1 sm:block" aria-hidden="true" />
+          <span className={`order-1 ml-auto shrink-0 uppercase tracking-wide lg:order-none ${severityText}`} aria-label={`max severity ${severityLabel}`}>
+            max {severityLabel}
+          </span>
+        </>
+      }
+    >
+      {rows}
+    </DisclosurePanel>
   );
 }

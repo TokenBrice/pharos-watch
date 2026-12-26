@@ -1,5 +1,6 @@
 import { Fragment, useRef, type ReactNode } from "react";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import { DisclosureChevron, DisclosurePanel } from "@/components/disclosure-panel";
 import type { FailureScenarioStage } from "@shared/types/failure-scenarios";
 import { formatAddress } from "@shared/lib/format";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
@@ -128,41 +129,43 @@ function StepRow({
 
   return (
     <li>
-      <details
+      <DisclosurePanel
         id={stepAnchorId(anchorPrefix, stage.id)}
         data-scenario-step=""
+        variant="plain"
+        chevronPosition="none"
+        wrapContent={false}
         className={cn("group/step rounded-md open:bg-muted/30", SECTION_SCROLL_MT)}
-      >
-        <summary className="pharos-focus-ring grid min-h-11 cursor-pointer list-none grid-cols-[1.75rem_minmax(0,1fr)_1rem] items-start gap-x-2 rounded-md px-2 py-2 transition-colors hover:bg-muted/40 lg:min-h-9 [&::-webkit-details-marker]:hidden">
-          <StepNumber number={step.number} hypothetical={hypothetical} terminal={terminal} />
-          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 @lg/steps:flex-nowrap">
-            <span className="order-1 basis-full text-sm font-medium leading-5 text-foreground text-pretty @lg/steps:max-w-[42%] @lg/steps:shrink-0 @lg/steps:basis-auto">
-              {stage.title}
-              {hypothetical ? <span className="sr-only">, hypothetical step</span> : null}
-            </span>
-            <span className="order-2 inline-flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground @lg/steps:order-4">
-              <EvidenceGlyph evidence={stage.evidence} />
-              <span className="sr-only">{EVIDENCE_LABEL[stage.evidence]}, </span>
-              <span className="pharos-numeric text-pretty">{stage.elapsed}</span>
-            </span>
-            {stage.missingDefense ? (
-              <span className="order-3 flex min-w-0 flex-1 items-start gap-1.5 text-xs leading-5 text-foreground/75">
-                <MissingDefenseMark size="sm" className="mt-0.5" />
-                <span className="sr-only">Missing defense: </span>
-                <span className="line-clamp-2 min-w-0 @lg/steps:line-clamp-1 group-open/step:line-clamp-none group-open/step:text-pretty">
-                  {stage.missingDefense}
-                </span>
+        summaryClassName="grid w-full min-h-11 grid-cols-[1.75rem_minmax(0,1fr)_1rem] items-start gap-x-2 rounded-md px-2 py-2 text-left text-foreground transition-colors hover:bg-muted/40 sm:min-h-11 lg:min-h-9"
+        summary={
+          <>
+            <StepNumber number={step.number} hypothetical={hypothetical} terminal={terminal} />
+            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 @lg/steps:flex-nowrap">
+              <span className="order-1 basis-full text-sm font-medium leading-5 text-foreground text-pretty @lg/steps:max-w-[42%] @lg/steps:shrink-0 @lg/steps:basis-auto">
+                {stage.title}
+                {hypothetical ? <span className="sr-only">, hypothetical step</span> : null}
               </span>
-            ) : (
-              <span aria-hidden="true" className="order-3 hidden flex-1 @lg/steps:block" />
-            )}
-          </span>
-          <ChevronDown
-            aria-hidden="true"
-            className="mt-1 h-3.5 w-3.5 text-muted-foreground transition-transform motion-reduce:transition-none group-open/step:rotate-180"
-          />
-        </summary>
-
+              <span className="order-2 inline-flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground @lg/steps:order-4">
+                <EvidenceGlyph evidence={stage.evidence} />
+                <span className="sr-only">{EVIDENCE_LABEL[stage.evidence]}, </span>
+                <span className="pharos-numeric text-pretty">{stage.elapsed}</span>
+              </span>
+              {stage.missingDefense ? (
+                <span className="order-3 flex min-w-0 flex-1 items-start gap-1.5 text-xs leading-5 text-foreground/75">
+                  <MissingDefenseMark size="sm" className="mt-0.5" />
+                  <span className="sr-only">Missing defense: </span>
+                  <span className="line-clamp-2 min-w-0 @lg/steps:line-clamp-1 group-open/step:line-clamp-none group-open/step:text-pretty">
+                    {stage.missingDefense}
+                  </span>
+                </span>
+              ) : (
+                <span aria-hidden="true" className="order-3 hidden flex-1 @lg/steps:block" />
+              )}
+            </span>
+            <DisclosureChevron className="mt-1 h-3.5 w-3.5" />
+          </>
+        }
+      >
         <div className="grid gap-3 px-2 pb-4 pt-1 @lg/steps:pl-[2.75rem] @lg/steps:pr-8 @2xl/steps:grid-cols-2 @2xl/steps:gap-x-8">
           <div className="min-w-0 space-y-3">
             <p className="text-sm leading-relaxed text-foreground/85 text-pretty">{stage.explanation}</p>
@@ -190,7 +193,7 @@ function StepRow({
             <dd className="min-w-0 text-foreground/90">{stage.cost}</dd>
           </dl>
         </div>
-      </details>
+      </DisclosurePanel>
     </li>
   );
 }

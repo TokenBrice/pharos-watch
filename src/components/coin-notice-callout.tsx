@@ -33,7 +33,7 @@ export function NoticeCallout({
               <span className={cn("text-sm font-semibold", tone === "danger" ? SEVERITY_TONE_CLASS.danger.text : "text-foreground")}>{title}</span>
             ) : null}
             {scope}
-            {kicker ? <span className={cn("text-2xs font-medium", SEVERITY_TONE_CLASS[tone].text)}>{kicker}</span> : null}
+            {kicker ? <span className={cn("basis-full text-2xs font-medium sm:basis-auto", SEVERITY_TONE_CLASS[tone].text)}>{kicker}</span> : null}
           </p>
         ) : null}
         {children}

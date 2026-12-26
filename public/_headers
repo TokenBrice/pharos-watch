@@ -19,6 +19,8 @@
 
 /api/key-pickup/*
   X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
+  Cache-Control: private, no-store
 
 /portfolio/*
   X-Robots-Tag: noindex, follow
@@ -144,6 +146,10 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /critical-css-loader.js
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+
+/data-bootstrap.js
   ! Cache-Control
   Cache-Control: public, max-age=604800
 

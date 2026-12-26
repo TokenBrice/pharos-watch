@@ -2,7 +2,8 @@
 
 import { useMemo, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, ChevronDown, Info } from "lucide-react";
+import { AlertTriangle, ArrowRight, Info } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { MODULE_FOLD_RHYTHM_CLASS, ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
@@ -589,14 +590,14 @@ export function YieldRankMovementCard({ attribution }: { attribution: YieldRankC
         </p>
       ) : null}
       {topDrivers.length > 0 ? (
-        <details className="group/drivers mt-2 text-xs text-muted-foreground">
-          <summary className="pharos-focus-ring inline-flex min-h-6 cursor-pointer list-none select-none items-center gap-1.5 rounded-sm underline-offset-4 hover:text-foreground hover:underline [&::-webkit-details-marker]:hidden">
-            <span>{YIELD_SOURCE_FACT_LABELS.heuristicDrivers}</span>
-            <ChevronDown
-              aria-hidden="true"
-              className="h-3 w-3 shrink-0 transition-transform motion-reduce:transition-none group-open/drivers:rotate-180"
-            />
-          </summary>
+        <DisclosurePanel
+          variant="plain"
+          className="mt-2 text-xs text-muted-foreground"
+          summary={YIELD_SOURCE_FACT_LABELS.heuristicDrivers}
+          summaryClassName="min-h-6 select-none rounded-sm font-normal underline-offset-4 hover:underline sm:min-h-6"
+          chevronClassName="h-3 w-3"
+          wrapContent={false}
+        >
           <ul className="mt-1.5 space-y-0.5">
             {topDrivers.map(([key, value]) => {
               const driverKey = DRIVER_CONTRIBUTION_TO_DRIVER_KEY[key];
@@ -611,7 +612,7 @@ export function YieldRankMovementCard({ attribution }: { attribution: YieldRankC
               );
             })}
           </ul>
-        </details>
+        </DisclosurePanel>
       ) : null}
     </div>
   );

@@ -29,7 +29,7 @@ describe("FeaturePageShell instrument header", () => {
     screen.getByRole("button", { name: "Share" });
     const details = container.querySelector("details");
     expect(details?.querySelector("summary")?.textContent).toBe("How to read it");
-    expect(details?.querySelector("summary svg")).not.toBeNull();
+    expect(details?.querySelector(".pharos-disclosure-chevron")).not.toBeNull();
     expect(details?.textContent).toContain("The longer how-to-read paragraph.");
     expect(screen.queryByRole("link", { name: /How this is computed/ })).toBeNull();
   });

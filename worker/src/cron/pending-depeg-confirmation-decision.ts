@@ -1,4 +1,4 @@
-import { DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_MIN_AGE_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PENDING_EXPIRY_SEC, DEPEG_PENDING_MIN_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC } from "@shared/lib/depeg-config";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import type { DepegEvent } from "@shared/types/peg";
 
@@ -30,6 +30,8 @@ import {
 } from "./depeg-detection/escalation";
 
 const TEMPORAL_CONFIRMATION_LABEL = `temporal:${Math.round(DEPEG_PENDING_MIN_AGE_SEC / 60)}m`;
+const SUSTAINED_SINGLE_SOURCE_TEMPORAL_LABEL = `temporal:${Math.round(DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC / 3600)}h`;
+const SUSTAINED_SINGLE_SOURCE_CONFIRMATION_KEY = "sustained-single-source";
 
 export function evaluatePromotionDecision(
   args: PromotionDecisionInput & { reopenEscalationCandidate?: ReopenEscalationCandidate | null },
@@ -61,7 +63,30 @@ export function evaluatePromotionDecision(
     (plan.independentConfirmation != null || primaryConfirmationSources.length >= (isNativeOrigin ? 1 : 2) ||
       hasHardConfirmation ||
       (evidence.offchainStatus === "confirm" && !parsePendingReason(pendingState.reason).has("low-confidence")));
-  if (temporalSameDirectionConfirmed && hasSourceConfirmation) {
+  const statuses = [evidence.offchainStatus, evidence.dexStatus, evidence.cexStatus, evidence.poolStatus];
+  const hasSameDirectionConfirmation = statuses.includes("confirm") || evidence.dexConfirmationVeto === true;
+  const hasOpposingEvidence =
+    statuses.some(isOpposingConfirmationStatus) ||
+    ((isNativeOrigin || plan.independentBasis) && isOpposingConfirmationStatus(primaryStatus));
+  const nativeOpposesPending =
+    plan.nativeSignal != null &&
+    isOpposingConfirmationStatus(classifyDirectionalSignal(plan.nativeSignal, threshold, pendingState.direction, plan.recoveryThreshold));
+  const sustainedSingleSourceVetoed =
+    hasOpposingEvidence ||
+    nativeOpposesPending ||
+    evidence.sustainedSingleSourceAtParPoolVeto === true;
+  // Unreadable DEX evidence blocks promotion only. It proves nothing against the depeg, so the row keeps its window.
+  const sustainedSingleSourceBlocked =
+    sustainedSingleSourceVetoed ||
+    evidence.sustainedSingleSourceDexUnreadable === true ||
+    evidence.dexRowUnreadableAtFloor === true;
+  const standardPromotable = temporalSameDirectionConfirmed && hasSourceConfirmation;
+  const sustainedSingleSourcePromotable =
+    !standardPromotable &&
+    !nativeOriginSampleWithheld &&
+    plan.sustainedSingleSourceOnsetReady === true &&
+    !sustainedSingleSourceBlocked;
+  if (standardPromotable || sustainedSingleSourcePromotable) {
     const startedAt = plan.eventStartedAt ?? pendingState.firstSeenAt;
     const currentSignal =
       authoritativePrice != null
@@ -98,6 +123,9 @@ export function evaluatePromotionDecision(
       [
         pendingPeak,
         { bps: currentDirectionalSignal?.rawBps, price: authoritativePrice, quoteDomain, pegReference, receipt: currentReceipt },
+        ...(sustainedSingleSourcePromotable && plan.sustainedSingleSourcePrice != null && plan.sustainedSingleSourceSignal != null
+          ? [{ bps: plan.sustainedSingleSourceSignal.rawBps, price: plan.sustainedSingleSourcePrice, quoteDomain: "usd" as const, pegReference }]
+          : []),
         ...(evidence.offchainPeakCandidate ? [evidence.offchainPeakCandidate] : []),
         ...(evidence.cexPeakCandidate ? [evidence.cexPeakCandidate] : []),
         ...evidence.dexPeakCandidates,
@@ -110,21 +138,31 @@ export function evaluatePromotionDecision(
       ],
       pendingPeak,
     );
-    const confirmedBy = confirmationSourceList(
-      TEMPORAL_CONFIRMATION_LABEL,
-      plan.independentConfirmation?.source,
-      primaryConfirmationSources,
-      evidence.offchainStatus === "confirm" ? evidence.offchainSourceKey : null,
-      evidence.dexStatus === "confirm" ? evidence.dexConfirmationKeys : [],
-      evidence.cexStatus === "confirm" ? "cex:binance" : null,
-      evidence.poolStatus === "confirm"
-        ? evidence.poolConfirmations.map((confirmation) => buildPoolConfirmationKey(confirmation.pool))
-        : [],
-    );
+    const confirmedBy = sustainedSingleSourcePromotable
+      ? confirmationSourceList(SUSTAINED_SINGLE_SOURCE_TEMPORAL_LABEL, SUSTAINED_SINGLE_SOURCE_CONFIRMATION_KEY)
+      : confirmationSourceList(
+          TEMPORAL_CONFIRMATION_LABEL,
+          plan.independentConfirmation?.source,
+          primaryConfirmationSources,
+          evidence.offchainStatus === "confirm" ? evidence.offchainSourceKey : null,
+          evidence.dexStatus === "confirm" ? evidence.dexConfirmationKeys : [],
+          evidence.cexStatus === "confirm" ? "cex:binance" : null,
+          evidence.poolStatus === "confirm"
+            ? evidence.poolConfirmations.map((confirmation) => buildPoolConfirmationKey(confirmation.pool))
+            : [],
+        );
     // The outcome ledger records the same agreeing families as the event and
     // its decision reason, including the primary families that admitted it.
-    const outcomeEvidence = { ...evidence, confirmingSources: [...evidence.confirmingSources, ...primaryConfirmationSources,
-      ...(plan.independentConfirmation ? [plan.independentConfirmation.source] : [])] };
+    const outcomeEvidence = {
+      ...evidence,
+      confirmingSources: sustainedSingleSourcePromotable
+        ? [...evidence.confirmingSources, SUSTAINED_SINGLE_SOURCE_CONFIRMATION_KEY]
+        : [
+            ...evidence.confirmingSources,
+            ...primaryConfirmationSources,
+            ...(plan.independentConfirmation ? [plan.independentConfirmation.source] : []),
+          ],
+    };
     const event: DepegEvent = {
       id: 0,
       stablecoinId: row.stablecoin_id,
@@ -152,9 +190,18 @@ export function evaluatePromotionDecision(
               { fromSec: trustedObservationAt, toSec: trustedObservationAt + 1 }]
             : [{ fromSec: startedAt, toSec: Math.max(trustedObservationAt, startedAt) + 1 }],
         } : {}),
-      priceCoverage: {
-        intervals: [[trustedObservationAt, trustedObservationAt]], lastTrustedObservationAt: trustedObservationAt, gapStartedAt: null,
-      },
+      priceCoverage: sustainedSingleSourcePromotable
+        ? {
+            intervals: [],
+            lastTrustedObservationAt: null,
+            gapStartedAt: startedAt,
+            lastObservationKind: "blind",
+          }
+        : {
+            intervals: [[trustedObservationAt, trustedObservationAt]],
+            lastTrustedObservationAt: trustedObservationAt,
+            gapStartedAt: null,
+          },
     };
 
     logWorkerEventArgs("handler", "info",
@@ -185,23 +232,20 @@ export function evaluatePromotionDecision(
     return { promoted: true, statements };
   }
 
-  const statuses = [evidence.offchainStatus, evidence.dexStatus, evidence.cexStatus, evidence.poolStatus];
-  const hasSameDirectionConfirmation = statuses.includes("confirm") || evidence.dexConfirmationVeto === true;
-  const hasOpposingEvidence =
-    statuses.some(isOpposingConfirmationStatus) ||
-    ((isNativeOrigin || plan.independentBasis) && isOpposingConfirmationStatus(primaryStatus));
   const canRejectOpposingEvidence =
     hasOpposingEvidence &&
     !hasSameDirectionConfirmation &&
     (!primarySameDirectionDepegged || evidence.hardOpposingSources.length >= 2);
   const isExpired = age > DEPEG_PENDING_EXPIRY_SEC && !plan.preserveUntilReopen;
+  const sustainedSinceSeenAt = sustainedSingleSourceVetoed ? undefined : plan.sustainedSingleSourceSinceSeenAt;
   const expiryLimitSec = getPendingExpiryLimitSec({
     primarySameDirectionDepegged,
     isExtremeMove: isExtremeMovePending(pendingState.reason),
     unavailableSources: evidence.unavailableSources,
     circuitOpenSources: evidence.circuitOpenSources,
+    sustainedSingleSourceEligible: sustainedSinceSeenAt !== undefined,
   });
-  const finalExpiryExceeded = age > expiryLimitSec;
+  const finalExpiryExceeded = (sustainedSinceSeenAt === undefined ? age : now - sustainedSinceSeenAt) > expiryLimitSec;
 
   if (canRejectOpposingEvidence) {
     const reason = primarySameDirectionDepegged

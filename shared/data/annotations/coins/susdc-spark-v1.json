@@ -1,0 +1,3 @@
+[
+  {"date":"2026-11-23","kind":"governance","label":"Spark deprecates Optimism and Unichain sUSDC vaults to withdrawal-only","severity":"med","href":"https://docs.spark.finance/products/spark-savings/guides/op-unichain-withdrawal","note":"2026-11-23: Spark deprecates its Optimism and Unichain sUSDC vaults, disabling deposits and direct USDC exits; holders redeem 1:1 into sUSDS and bridge to Ethereum via the native OP Stack bridge (~7 days)."}
+]
