@@ -46,6 +46,8 @@ const saturn = readGzipJsonFixture<Fixture>(new URL("./fixtures/saturn-observer-
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
+import * as abort from "../../../lib/abort";
+import { createStacksReadClient } from "../../../lib/redemption-backstop-capacity/observers/stacks-read-client";
 import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/sources";
 import { resolveExecutableObserverCapacity } from "../../../lib/redemption-backstop-capacity/executable-observer";
 
@@ -1028,13 +1030,16 @@ describe("Hermetica USDh reserve on Stacks", () => {
   const CUSTODY = "0a06162a554e032dff998a8882a98229fd214c54e2516f1672656465656d696e672d726573657276652d76312d32";
   const wallet = (adjustment: number, approved = true, custody = approved ? CUSTODY : "09") =>
     `0x0c000000050b626c6f636b2d64656c6179${uint(10)}0f637573746f64792d61646472657373${custody}066d696e746572030e70726963652d736c697070616765${uint(adjustment)}0872656465656d6572${approved ? "03" : "04"}`;
+  const baseValues: Record<string, string> = {
+    "get-balance": `0x07${uint(8_547_877_507)}`, "check-is-enabled": "0x0703", "get-redeem-enabled": "0x03",
+    "get-contract-active": "0x03", "check-is-supported-asset": "0x03", "get-redeem-fee": `0x${uint(0)}`, "get-whitelist": wallet(0),
+  };
+  const obsUsdh = (client: ExecutableRedemptionReadClient, rpcOptions?: EvmRpcOptions) =>
+    observeRoute("usdh-hermetica", HERMETICA_USDH_OBSERVER.inputContract, new AbortController().signal, undefined, { client, nowSec: NOW, rpcOptions }, "hermetica-usdh-reserve");
   let active = 0, peak = 0;
   const read = (overrides: Record<string, string | null> = {}) => {
-    const values: Record<string, string | null> = {
-      "get-balance": `0x07${uint(8_547_877_507)}`, "check-is-enabled": "0x0703", "get-redeem-enabled": "0x03",
-      "get-contract-active": "0x03", "check-is-supported-asset": "0x03", "get-redeem-fee": `0x${uint(0)}`, "get-whitelist": wallet(0), ...overrides,
-    };
-    const client: ExecutableRedemptionReadClient = {
+    const values: Record<string, string | null> = { ...baseValues, ...overrides };
+    return obsUsdh({
       blockNumber: async () => BLOCK, blockTimestamp: async () => NOW, blockHeader: async () => ({ number: BLOCK, timestamp: NOW, hash }),
       codeHash: async () => null, storage: async () => null, multicall: async () => null,
       clarityCall: async (_contract, name, _args, pin) => {
@@ -1044,8 +1049,7 @@ describe("Hermetica USDh reserve on Stacks", () => {
         active--;
         return values[name]!;
       },
-    };
-    return observeRoute("usdh-hermetica", HERMETICA_USDH_OBSERVER.inputContract, new AbortController().signal, undefined, { client, nowSec: NOW }, "hermetica-usdh-reserve");
+    });
   };
   it("measures the USDCx reserve and the highest cost among approved wallets", async () => {
     expect(await read()).toMatchObject({ capacityRaw: 8_547_877_507n, capacityState: "measured", routeStatus: "open", settlementDelaySec: 0, feeBps: 0, allInFeeBps: 1 });
@@ -1070,6 +1074,46 @@ describe("Hermetica USDh reserve on Stacks", () => {
     await expect(read({ "get-whitelist": `0x08${wallet(0).slice(2)}` })).rejects.toThrow("malformed redeemer");
     await expect(read({ "get-contract-active": "0x04" })).rejects.toThrow("inactive");
     await expect(read({ "get-whitelist": wallet(0, false) })).rejects.toThrow("approved");
+  });
+  describe("Hiro transport", () => {
+    afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+    const HIRO = "https://api.hiro.so/extended/v2/blocks", rs = (s: number) => new Response("", { status: s });
+    const j = (b: unknown) => new Response(JSON.stringify(b), { headers: { "Content-Type": "application/json" } });
+    const stub = (ov?: (u: string, n: number) => Response | Promise<Response> | null) => {
+      vi.spyOn(abort, "sleepWithSignal").mockResolvedValue();
+      const hits = new Map<string, number>(), fn = vi.fn(async (i: RequestInfo | URL) => {
+        const u = String(i), n = (hits.get(u) ?? 0) + 1; hits.set(u, n);
+        const r = ov?.(u, n); if (r) return r;
+        if (u === `${HIRO}/latest`) return j({ canonical: true, height: BLOCK + 2, block_time: NOW + 10, index_block_hash: `0x${"cd".repeat(32)}` });
+        if (u === `${HIRO}/${BLOCK}`) return j({ canonical: true, height: BLOCK, block_time: NOW, index_block_hash: hash });
+        const k = u.match(/\/call-read\/[^/]+\/[^/]+\/([^?]+)/)?.[1];
+        return k && u.endsWith(`?tip=${hash.slice(2)}`) && baseValues[k] ? j({ okay: true, result: baseValues[k] }) : rs(404);
+      });
+      vi.stubGlobal("fetch", fn); return fn;
+    };
+    it("lags 2, caches BlockSchema to 2 GETs, uses 20s/4s budget and retries 429/503", async () => {
+      vi.spyOn(Date, "now").mockReturnValue(NOW * 1_000);
+      const c = createStacksReadClient(), spy = vi.spyOn(c, "blockNumber");
+      const m1 = stub((u, n) => n === 1 && (u === `${HIRO}/${BLOCK}` || u.includes("/get-balance?")) ? rs(u.startsWith(HIRO) ? 503 : 429) : null);
+      expect(await obsUsdh(c)).toMatchObject({ blockNumber: BLOCK, sourceTimestamp: NOW, capacityRaw: 8_547_877_507n, diagnostics: { observedBlockHash: hash } });
+      expect([spy.mock.calls[0][0], m1.mock.calls.filter(([u]) => String(u).startsWith(HIRO)).length]).toEqual([expect.objectContaining({ timeoutMs: 4_000, deadlineMs: NOW * 1_000 + 20_000 }), 3]);
+      const m2 = stub(); await obsUsdh(createStacksReadClient());
+      expect(m2.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith(HIRO))).toEqual([`${HIRO}/latest`, `${HIRO}/${BLOCK}`]);
+    });
+    it("keeps the last HTTP failure when the retry misses its deadline", async () => {
+      const clock = vi.spyOn(Date, "now").mockReturnValue(NOW * 1000);
+      stub(() => rs(429));
+      vi.mocked(abort.sleepWithSignal).mockImplementationOnce(async () => { clock.mockReturnValue(NOW * 1000 + 1000); });
+      await expect(obsUsdh(createStacksReadClient(), { deadlineMs: NOW * 1000 + 1000 })).rejects.toThrow("deadline after http-429");
+    });
+    it.each([
+      [() => rs(404), "http-404", 1], [() => rs(500), "http-500", 3], [() => rs(429), "http-429", 3],
+      [() => j({ okay: false }), "schema", 1], [() => Promise.reject(new DOMException("x", "TimeoutError")), "timeout", 3], [null, "deadline", 0],
+    ] as const)("fails closed (%s)", async (f, r, n) => {
+      const m = stub(f ? (u) => u.includes("/get-balance?") ? f() : null : undefined);
+      await expect(obsUsdh(createStacksReadClient(), f ? undefined : { deadlineMs: Date.now() - 1 })).rejects.toThrow(`${f ? "get-balance" : "block number"} unavailable (${r})`);
+      expect(m.mock.calls.filter(([u]) => !f || String(u).includes("/get-balance?"))).toHaveLength(n);
+    });
   });
 });
 describe("Saturn V2 queue", () => {

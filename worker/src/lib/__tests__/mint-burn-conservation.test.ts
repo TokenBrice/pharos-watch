@@ -348,9 +348,27 @@ describe("raw token conservation", () => {
     const pass = { ...mismatch, status: "ok" as const, residualRaw: "0", checkedAt: 1201 };
     expect(await persistAudit(db, pass)).toEqual({ written: true }); expect(await read()).toEqual(pass);
   });
-  it.each(["broken", "{}", '{"status":"mismatch"}'])("repairs invalid cached JSON %s", async (value) => {
+  it("guards frontier monotonicity and onlyClearCoveredMismatch", async () => {
+    const { db } = openDatabase(), o = { onlyClearCoveredMismatch: true };
+    const get = () => readMintBurnConservationRecords(db, [config]).then((m) => m.get(mintBurnConservationCacheKey(config)));
+    const w = (r: typeof live, opt?: typeof o) => persistAudit(db, r, undefined, opt).then((x) => x.written);
+    const live = { ...completeAudit(input()), fromBlock: 200, toBlock: 250, checkedAt: 1100 };
+    const hist = { ...live, fromBlock: 100, toBlock: 150, checkedAt: 1200 };
+    expect([
+      await w(hist, o), await get(), await w(live), await w(hist), await w({ ...hist, status: "unavailable" }),
+      await w({ ...live, checkedAt: 1201 }, o), await w({ ...live, status: "unavailable", checkedAt: 1202 }),
+      await w({ ...hist, checkedAt: 1203 }), await w({ ...live, fromBlock: 250, toBlock: 300, checkedAt: 1204 }),
+      await w({ ...hist, status: "mismatch", residualRaw: "1", checkedAt: 1205 }, o),
+      await w({ ...hist, status: "unavailable", checkedAt: 1206 }, o),
+      await w({ ...hist, fromBlock: 101, checkedAt: 1206 }, o),
+      await w({ ...hist, configFingerprint: "other", checkedAt: 1206 }, o),
+      await w({ ...hist, checkedAt: 1207 }, o),
+    ]).toEqual([false, undefined, true, false, false, false, true, true, true, true, false, false, false, true]);
+    expect(await get()).toMatchObject({ status: "ok", toBlock: 150, checkedAt: 1207 });
+  });
+  it.each(["broken", "{}", '{"status":"mismatch"}', 1e99, 300.5, Number.MAX_SAFE_INTEGER + 1])("repairs invalid cached JSON %s", async (value) => {
     const { db, sqlite } = openDatabase(), pass = completeAudit(input());
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(pass.key, value, 1000);
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(pass.key, typeof value === "number" ? JSON.stringify({ ...pass, toBlock: value }) : value, 1000);
     await persistAudit(db, pass);
     expect((await readMintBurnConservationRecords(db, [config])).get(pass.key)).toEqual(pass);
   });

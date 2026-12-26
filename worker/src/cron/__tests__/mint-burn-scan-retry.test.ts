@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { makeMintBurnConfig } from "../../test-helpers/__shared/mint-burn-config";
-import { fetchConservationBoundaries, needsMintBurnConservationBoundaries } from "../../lib/mint-burn-conservation";
+import { fetchConservationBoundaries, needsMintBurnConservationBoundaries, persistMintBurnConservation } from "../../lib/mint-burn-conservation";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { createMintBurnConfigSummary, syncMintBurnConfig } from "../mint-burn/sync-config";
 import type { SyncMintBurnConfigInput } from "../mint-burn/sync-config";
@@ -41,23 +42,35 @@ describe("certified adaptive scan prefixes", () => {
     expect(vi.mocked(syncMintBurnConfig).mock.calls.map(([scan]) => [scan.fromBlock, scan.scanTo, scan.configBudgetLimit]))
       .toEqual([[100, 199, 10], [100, 149, 5], [100, 124, 5]]);
   });
-  it("certifies a smaller prefix with fresh conservation boundaries and retains prior failure health", async () => {
-    const request = input();
+  it("certifies a smaller prefix with fresh conservation boundaries and retains prior failure health", async ({ onTestFinished }) => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    onTestFinished(() => sqlite.close());
+    const request = { ...input(), db };
     const boundary = { status: "unavailable" as const, reason: "incomplete-log-range" as const };
     vi.mocked(fetchConservationBoundaries).mockImplementation(async ({ budget }) => {
       budget.count += 1;
       return new Map([[request.key, boundary]]);
     });
-    vi.mocked(syncMintBurnConfig).mockImplementation(async (scan) => ({
-      summary: { ...createMintBurnConfigSummary(config, scan.key, scan.tier), requestBudgetUsed: 2,
-        errors: scan.scanTo === 199 ? 1 : 0, advanceReason: "full-success-empty" },
-      apiErrors: scan.scanTo === 199 ? 1 : 0, rpcEvidenceIncomplete: scan.scanTo === 199,
-      effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
-      newLastBlock: scan.scanTo === 199 ? null : scan.scanTo,
-      ...(scan.scanTo === 199 ? {} : { scanCoverage: { configKey: scan.key, configFingerprint: "test", chainId: config.chain.chainId,
-        fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 200, acceptedAt: 1200 } }),
-    }));
+    vi.mocked(syncMintBurnConfig).mockImplementation(async (scan) => {
+      expect(await persistMintBurnConservation(scan.db, {
+        version: 1, key: scan.key, configFingerprint: "test", stablecoinId: config.stablecoinId,
+        chainId: config.chain.chainId, address: config.contractAddress, decimals: config.decimals,
+        checkedAt: scan.runTimestamp, fromBlock: scan.fromBlock, toBlock: scan.scanTo,
+        status: scan.scanTo === 199 ? "unavailable" : "ok",
+      })).toEqual({ written: true });
+      return {
+        summary: { ...createMintBurnConfigSummary(config, scan.key, scan.tier), requestBudgetUsed: 2,
+          errors: scan.scanTo === 199 ? 1 : 0, advanceReason: "full-success-empty" },
+        apiErrors: scan.scanTo === 199 ? 1 : 0, rpcEvidenceIncomplete: scan.scanTo === 199,
+        effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
+        newLastBlock: scan.scanTo === 199 ? null : scan.scanTo,
+        ...(scan.scanTo === 199 ? {} : { scanCoverage: { configKey: scan.key, configFingerprint: "test", chainId: config.chain.chainId,
+          fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 200, acceptedAt: 1200 } }),
+      };
+    });
     const result = await syncMintBurnConfigWithRetries(request);
+    expect(sqlite.prepare("SELECT json_extract(value, '$.status') AS verdict, json_extract(value, '$.toBlock') AS height FROM cache WHERE key = ?").get(request.key))
+      .toEqual({ verdict: "ok", height: 149 });
     expect(result.newLastBlock).toBe(149);
     expect(result.scanCoverage?.toBlock).toBe(149);
     expect(result.rpcEvidenceIncomplete).toBe(false);
