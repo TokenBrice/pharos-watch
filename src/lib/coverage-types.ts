@@ -15,7 +15,9 @@ export interface CoverageStatus {
   detail: string;
   sourceCount?: number;
   sourceNames?: string[];
+  /** Check-only sources. A candidate may independently have a check verdict. */
   marketCheckNames?: string[];
+  marketCheckAgreement?: ReadonlyMap<string, boolean>;
   priceConfidence?: string;
   score?: number | null;
   scoreBand?: string;

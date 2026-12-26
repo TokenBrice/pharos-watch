@@ -4,7 +4,6 @@ import { getQuoteMatchedNavPriceReference } from "@/lib/nav-price-reference";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ComparisonTable } from "@/components/compare/comparison-table";
-import type { StablecoinData } from "@shared/types/supply";
 import { makeChainGapGuard, makeStablecoin } from "@shared/test-utils/stablecoin";
 import type { ComparisonCoinEntry } from "@/lib/compare-derive";
 import { computeRecentPegStats } from "@shared/lib/peg-score";
@@ -15,25 +14,20 @@ afterEach(() => vi.restoreAllMocks());
 
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
-function makeData(circulating: number): StablecoinData {
-  return makeStablecoin({
-    id: "test",
-    name: "Test",
-    symbol: "TST",
-    pegType: "peggedUSD",
-    pegMechanism: "fiat-backed",
-    price: 1,
-    circulating: { peggedUSD: circulating },
-    supplyChangeBaselines: { week: { observedAt: 1_788_048_000, circulatingUsd: circulating * 0.98, circulatingNative: null } },
-  });
-}
+const currentPeg = {
+  currentDeviationBps: null, pegReference: null, pegReferenceUnavailable: false,
+  currentPriceUnavailable: false, primaryTrust: "unusable", dexPriceCheck: null,
+} as const;
 
 function makeCoin(id = "test", symbol = "TST"): ComparisonCoinEntry {
   return {
     id,
     symbol,
     name: symbol,
-    data: makeData(100_000_000_000),
+    data: makeStablecoin({
+      id, symbol, name: symbol, circulating: { peggedUSD: 100e9 },
+      supplyChangeBaselines: { week: { observedAt: 1_788_048_000, circulatingUsd: 98e9, circulatingNative: null } },
+    }),
     meta: {
       id,
       name: symbol,
@@ -212,11 +206,28 @@ describe("ComparisonTable", () => {
     const coin = makeCoin("usdc-circle", "USDC");
     coin.data.price = 0.8;
     coin.data.priceConfidence = "fallback";
-    coin.data.currentPeg = { currentDeviationBps: -2000, pegReference: null, pegReferenceUnavailable: false,
-      currentPriceUnavailable: false, primaryTrust: "unusable", dexPriceCheck: null };
+    coin.data.currentPeg = { ...currentPeg, currentDeviationBps: -2000 };
     const html = renderCoins(coin);
     expect(html).toContain("-2000 bps");
     expect(html).toContain("Fallback");
+    expect(metricRow(html, "Sources checked")).toContain("0 sources");
+  });
+
+  it("counts only checks on the displayed quote", () => {
+    const coin = makeCoin();
+    const depth = () => metricRow(renderCoins(coin), "Sources checked");
+    expect(depth()).toContain("—");
+    coin.data = makeStablecoin({
+      currentPeg, priceSource: "coingecko", consensusSources: ["coingecko"], priceConfidence: "single-source",
+      priceObservedAt: 9, priceObservedAtMode: "upstream", priceChecks: [{ kind: "jupiter", source: "jupiter",
+        mint: "m", blockId: 1, liquidityUsd: 1e6, priceUsd: 0.98, observedAt: 9, checkedAt: 10, freshnessBudgetSec: 60, agrees: false }],
+    });
+    expect(depth()).toContain("2 sources");
+    coin.data.currentPeg = undefined;
+    coin.data.priceSyncedAt = 11;
+    expect(depth()).toContain(">1 source<");
+    coin.data.price = null;
+    expect(depth()).toContain("—");
   });
 
   it("keeps the fixed EUR quote in USD when the quote-matched summary rejects its legacy reference", () => {
@@ -239,10 +250,7 @@ describe("ComparisonTable", () => {
   ] as const)("matches NAV pricing to the quote clock and %s FX evidence", (status, quoteAt, expected) => {
     const coin = makeCoin("eutbl-spiko", "EUTBL");
     coin.meta.flags = { ...coin.meta.flags, pegCurrency: "EUR", navToken: true };
-    coin.data = { ...coin.data, pegType: "peggedEUR", price: 1.21, priceObservedAt: quoteAt, currentPeg: {
-      currentDeviationBps: null, pegReference: null, pegReferenceUnavailable: false,
-      currentPriceUnavailable: false, primaryTrust: "unusable", dexPriceCheck: null,
-    } };
+    coin.data = { ...coin.data, pegType: "peggedEUR", price: 1.21, priceObservedAt: quoteAt, currentPeg };
     const peer = {
       ...makePegSummaryCoin({ pegCurrency: "EUR", pegType: "peggedEUR", priceObservedAt: FX_REOPEN_QUOTE_AT, price: 1.1 }),
       ...makeFxCurrentPeg(status, status === "admitted" ? 0 : null),
@@ -303,14 +311,14 @@ describe("ComparisonTable", () => {
   });
 
   it.each([
-    { label: "unusable price", deviation: null, nav: false, limited: false },
-    { label: "NAV token", deviation: null, nav: true, limited: false },
-    { label: "below event floor", deviation: 500, nav: false, limited: true },
-    { label: "observed near peg", deviation: 2, nav: false, limited: false },
-  ])("reports incident absence without a peg verdict for $label", ({ deviation, nav, limited }) => {
+    ["unusable price", null, false, false],
+    ["NAV token", null, true, false],
+    ["below event floor", 500, false, true],
+    ["observed near peg", 2, false, false],
+  ] as const)("reports incident absence without a peg verdict for %s", (_, currentDeviationBps, nav, depegEventCoverageLimited) => {
     const coin = makeCoin();
-    coin.meta = { ...coin.meta, flags: { ...coin.meta.flags, navToken: nav } };
-    coin.pegDetails = { ...coin.pegDetails!, currentDeviationBps: deviation, activeDepeg: false, depegEventCoverageLimited: limited };
+    coin.meta.flags.navToken = nav;
+    coin.pegDetails = { ...coin.pegDetails!, currentDeviationBps, depegEventCoverageLimited };
     const row = metricRow(renderCoins(coin), "Open recorded incident");
     expect(row).toContain(">No<");
     expect(row).not.toContain("At peg");
@@ -325,20 +333,18 @@ describe("ComparisonTable", () => {
   });
 
   it("keeps missing current supply unavailable instead of $0 or a -100% change", () => {
-    const missing = makeCoin("usdt", "USDT");
-    missing.data = { ...missing.data, circulating: {}, circulatingPrevWeek: { peggedUSD: 98_000_000_000 } };
-    const missingHtml = renderCoins(missing);
-
-    expect(missingHtml).not.toContain("$0.00");
-    expect(missingHtml).not.toMatch(/-100\.0+%|-100%/);
-
-    const explicitZero = makeCoin("usdt", "USDT");
-    explicitZero.data = { ...explicitZero.data, supplyChangeBaselines: undefined,
-      circulating: { peggedUSD: 0 }, circulatingPrevWeek: { peggedUSD: 98_000_000_000 } };
-    const zeroHtml = renderCoins(explicitZero);
-
-    expect(zeroHtml).toContain("$0.00");
-    expect(zeroHtml).toMatch(/-100\.0+%|-100%/);
+    const coin = makeCoin("usdt", "USDT");
+    coin.data.circulatingPrevWeek = { peggedUSD: 98e9 };
+    coin.data.circulating = {};
+    const missing = renderCoins(coin);
+    const contraction = /-100\.0+%|-100%/;
+    expect(missing).not.toContain("$0.00");
+    expect(missing).not.toMatch(contraction);
+    coin.data.supplyChangeBaselines = undefined;
+    coin.data.circulating = { peggedUSD: 0 };
+    const zero = renderCoins(coin);
+    expect(zero).toContain("$0.00");
+    expect(zero).toMatch(contraction);
   });
 
   it.each([

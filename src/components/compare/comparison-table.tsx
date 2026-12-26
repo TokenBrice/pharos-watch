@@ -3,6 +3,7 @@
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import Link from "next/link";
 import { formatComparisonPrice, hasObservedDisplayPrice, resolveCurrentDeviation, resolveCurrentPeg } from "@/lib/current-peg";
+import { readPriceSources } from "@/lib/price-source-depth";
 import { memo, useId, useMemo, type ReactNode } from "react";
 import {
   BACKING_LABELS_SHORT,
@@ -275,6 +276,18 @@ function formatCount(value: number | null | undefined, singular: string, plural 
   return formatCountText(value, singular, plural) ?? NULL_VALUE;
 }
 
+// The displayed quote always comes from the list, even before currentPeg was published.
+function displayedQuote({ data }: ComparisonCoinEntry) {
+  return !data.currentPeg?.currentPriceUnavailable && hasObservedDisplayPrice(data) ? data : null;
+}
+
+function sourcesCheckedText(coin: ComparisonCoinEntry): string | null {
+  const quote = displayedQuote(coin);
+  // The list decoder normalizes omitted legacy candidates to an empty array.
+  if (!quote || (!quote.currentPeg && !quote.consensusSources?.length)) return null;
+  return formatCountText(readPriceSources(quote).names?.length, "source");
+}
+
 function formatDaysText(value: number | null | undefined): string | null {
   if (value == null) return null;
   if (value >= 730) return `${(value / 365).toFixed(1)} years`;
@@ -511,8 +524,8 @@ function buildSections(): ComparisonSection[] {
         { key: "worst-deviation", label: "Worst deviation", numeric: true, render: (coin) => formatComparisonBps(coin.pegDetails?.worstDeviationBps), compareValue: (coin) => formatComparisonBpsText(coin.pegDetails?.worstDeviationBps) ?? NULL_KEY },
         { key: "event-count", label: "Recorded incidents", numeric: true, render: (coin) => coin.pegDetails ? formatCount(coin.pegDetails.eventCount, "incident") : NULL_VALUE, compareValue: (coin) => coin.pegDetails ? formatCountText(coin.pegDetails.eventCount, "incident") ?? NULL_KEY : NULL_KEY },
         { key: "tracking-span", label: "Tracking span", numeric: true, render: (coin) => formatDays(coin.pegDetails?.trackingSpanDays), compareValue: (coin) => formatDaysText(coin.pegDetails?.trackingSpanDays) ?? NULL_KEY },
-        { key: "price-confidence", label: "Price confidence", render: (coin) => humanize(resolveCurrentPeg(coin.data, coin.pegDetails)?.priceConfidence), compareValue: (coin) => humanizeText(resolveCurrentPeg(coin.data, coin.pegDetails)?.priceConfidence) ?? NULL_KEY },
-        { key: "price-sources", label: "Price sources", numeric: true, render: (coin) => { const sources = resolveCurrentPeg(coin.data, coin.pegDetails)?.consensusSources; return sources ? formatCount(sources.length, "source") : NULL_VALUE; }, compareValue: (coin) => { const sources = resolveCurrentPeg(coin.data, coin.pegDetails)?.consensusSources; return sources ? formatCountText(sources.length, "source") ?? NULL_KEY : NULL_KEY; } },
+        { key: "price-confidence", label: "Price confidence", render: (coin) => humanize(displayedQuote(coin)?.priceConfidence), compareValue: (coin) => humanizeText(displayedQuote(coin)?.priceConfidence) ?? NULL_KEY },
+        { key: "price-sources", label: "Sources checked", numeric: true, render: (coin) => sourcesCheckedText(coin) ?? NULL_VALUE, compareValue: (coin) => sourcesCheckedText(coin) ?? NULL_KEY },
       ],
     },
     {

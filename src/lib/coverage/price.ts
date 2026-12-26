@@ -70,7 +70,10 @@ function resolvePrice(
     if (names) {
       status.sourceCount = names.length;
       status.sourceNames = names;
-      if (checks.length) status.marketCheckNames = checks.map((check) => check.source);
+    }
+    if (checks.length) {
+      status.marketCheckAgreement = new Map(checks.map(({ source, agrees }) => [source, agrees]));
+      status.marketCheckNames = [...status.marketCheckAgreement.keys()].filter((key) => !quote.consensusSources?.includes(key));
     }
     if (quote.priceConfidence) status.priceConfidence = quote.priceConfidence;
     return status;

@@ -3,16 +3,24 @@ import { type CoverageStatus, type CoverageTone, COVERAGE_BADGE_TONE_CLASS } fro
 import { pluralize } from "@shared/lib/plural";
 import { cn } from "@/lib/utils";
 import { getPricingSourceLabel } from "@shared/lib/pricing-sources";
+import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 
 function buildSourceTooltip(status: CoverageStatus): string {
-  if (!status.sourceNames?.length) return status.detail;
+  const names = status.sourceNames ?? status.marketCheckNames;
+  if (!names?.length) return status.detail;
 
   const confidenceLabel = status.priceConfidence === "single-source" ? "Single-source price" : status.priceConfidence
     ? `${status.priceConfidence.charAt(0).toUpperCase()}${status.priceConfidence.slice(1).replace("-", " ")} confidence`
     : "";
-  const sourceList = status.sourceNames.map((key) => {
-    const role = status.marketCheckNames?.includes(key) ? "market check" : "candidate";
-    return `${getPricingSourceLabel(key)} (${role})`;
+  const sourceList = names.map((key) => {
+    const agrees = status.marketCheckAgreement?.get(key);
+    const roles = status.marketCheckNames?.includes(key) ? [] : ["candidate"];
+    if (agrees != null) {
+      roles.push(`market check ${agrees ? "within" : "outside"} ${DIVERGENCE_THRESHOLD_BPS / 100}%`);
+    } else if (!roles.length) {
+      roles.push("market check");
+    }
+    return `${getPricingSourceLabel(key)} (${roles.join(", ")})`;
   }).join(", ");
 
   return confidenceLabel ? `${confidenceLabel} — ${sourceList}` : sourceList;
