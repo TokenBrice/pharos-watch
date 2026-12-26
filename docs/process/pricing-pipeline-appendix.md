@@ -273,7 +273,11 @@ The same registry also supports historical replay for backfills where a provider
 
 ## Quarter-Hour Fallback Refresh
 
-The existing `:09/:24/:39/:54` refresh also reruns the DefiLlama contract and Jupiter fallback passes for active missing-price rows and rows already priced by the corresponding source. Each pass has a separate 25-second envelope and runs serially after exact-address coverage and before DexScreener. The exact-DEX batch plan places every missing-price row ahead of already-`dexscreener-exact`-priced refreshes and rotates only inside the missing tier while it overflows the seven-batch slot budget, so a rejected primary quote is probed on the next refresh slot instead of waiting behind cosmetic refreshes. Reviewed missing-price gaps remain on hourly discovery unless a current quote is already owned by that source. Per-source fallback lifetimes in the registry reflect each provider's measured upstream cadence: `defillama-contract` uses a 3-hour window measured strictly from DefiLlama's upstream timestamp, `jupiter` uses a 30-minute window measured strictly from Solana `getBlockTime`, and `local_fetch` lanes (`dexscreener-exact`, `coingecko-onchain-address`) stay at 15 minutes without stretching local fetch clocks. Staging omits any observation whose remaining source TTL cannot reach the next quarter-hour publication (including 5-minute exact-pool/Mento routes). Staged quotes still publish with fallback confidence, stay non-depeg-authoritative, and cannot become trusted inherited parents for USDN or USDK; a stale wM parent is not refreshed by its children's sync timestamps.
+Exact-address recovery precedes contract and Jupiter reads, then DexScreener. The last rotates within missing rows while they fill its seven batches, then uses spare batches to refresh known routes. Reviewed gaps remain on hourly discovery. [Pricing overview](../pricing-pipeline.md#overview) owns current fallback clocks and eligibility.
+
+The final Jupiter request can use spare positions for rotating CoinGecko-only mints, or one batch when recovery has no targets. Require a unique Solana deployment, matching decimals, $50k measured liquidity, slot and block time. Recovery runs first. At most 12 additional block-time reads prioritize recent blocks. `jupiterChecks` in `price:dex-refresh:v1` bypasses fallback. A missed handoff, duplicate mint owner, expired clock or changed primary gives no comparison.
+
+`single-source-price-checks.ts` selects active pool descriptors younger than 75 minutes in either direction. It ranks by liquidity before prices, gives each asset a first route and rotates excess demand. `price-probes.ts` requotes the actual sell direction. Reverts, partial fills, invalid bindings, a changed block and a missing independent USD mark give no check. Prior marks size trades only. Publication binds checks to the selected source, price and clocks. Restoration strips them.
 
 ## Fallback Enrichment
 
@@ -321,7 +325,7 @@ The budget-only `price-corroboration` producer retains each slot's bounded telem
 
 Jupiter uses `https://api.jup.ag/price/v3` with its configured API key and runtime Solana RPC routes before public fallback. One cached slot reference serves a pass; bounded sequential attempts and complete-reference fail-closed semantics live in the Jupiter module. Both successful and failed reference attempts remain diagnostic. [Provider normalization](#provider-specific-normalization) owns Binance environment-block semantics.
 
-When authoritative pricing removes every Jupiter fallback candidate, the run closes stale-open `jupiter-prices` breaker state without making a provider health request. Future eligible Solana fallback candidates still use the normal circuit breaker and diagnostics path.
+With neither recovery nor checks due, Jupiter closes stale-open breaker state without a probe. Actual requests retain normal circuit handling.
 
 ### CoinGecko low-volume lane
 

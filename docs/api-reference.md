@@ -516,12 +516,9 @@ Mint/Burn v6.42 adds reviewed conditional range supply proof and retained range 
 
 ## Price Checks
 
-`/api/stablecoins`, `/api/peg-summary`, `/api/stablecoin/:id` and its live summary may include `priceChecks` for that generation’s market price. Legacy, unchecked, masked, unavailable, nominal and replayed quotes omit it.
+The stablecoin list, peg summary, detail and live summary may carry `priceChecks` for the same observed quote. For display, count distinct `consensusSources` and check sources together. Omitted candidates leave depth unknown. Checks never change price, confidence or `agreeSources`.
 
-Each check reports a separately observed USD price. The checks leave `consensusSources`, `agreeSources`, confidence and the selected price unchanged. To reproduce the Coverage page’s observed-source count, take the distinct union of the reported candidates and `priceChecks[].source`. A missing candidate array means unknown depth. `agrees` compares the two prices within 50 basis points of their midpoint. The oldest comparison input (`observedAt`) must be within `freshnessBudgetSec` of `checkedAt` (Unix seconds). The receipt describes that publication. It grants no freshness at request time.
-
-- `dex-execution` reports a fee-inclusive sell quote near $1,000. `generationId` identifies the active pool inventory. The block number, hash and timestamp identify the new simulation. `quoteAssetId`, `quoteSource` and `quoteObservedAt` identify the independent dollar conversion.
-- `jupiter` reports the Solana mint, block ID, measured liquidity in USD and the block’s timestamp. The receipt belongs only to the next quarter-hour publication.
+`agrees` means within 50 bps of the midpoint. The oldest input must fit `freshnessBudgetSec` at `checkedAt`. The receipt records a historical comparison. `dex-execution` identifies the pool inventory, block and USD conversion for a fee-inclusive sell. `jupiter` identifies the Solana mint, block and liquidity.
 
 ## Supply Provenance
 

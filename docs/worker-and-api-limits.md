@@ -100,7 +100,7 @@ Current state: `halfHourlyOffset` and `halfHourlyChartsOffset` each declare `4/6
 
 Supplemental families run serially; Morpho, Beefy, Royco and Aave each cap outbound concurrency at three. Due Aave work follows safe stablecoins publication at unchanged `4/6` peak. Siblings retain their `3/6` slot, two-hourly catch-up checks and parity at `4/6`. Aave's six targets run in two batches of three inside its unchanged 28-second deadline; nested fan-out stays inside that cap.
 
-For `sync-stablecoins`, failed upstream responses must still be consumed or canceled before later passes start, which bounds unread bytes, completes transport cleanup and keeps fetch phases deterministic without claiming an unread body still occupies Cloudflare's header-wait slot. The late fallback phase remains `CoinMarketCap` -> `Jupiter` -> `DexScreener`.
+Drain failed responses between phases. Recovery keeps CoinMarketCap → Jupiter → DexScreener order. Jupiter checks add up to 12 serial block reads. The later `sync-stablecoins` probes share 64 RPCs over 40 routes, two chains at once, with a 12s cap and 60s reserved for publication. Both peaks remain 4/6.
 
 Fiat-CoinGecko share partitions drain after the other fiat supplemental reads settle, so fallback/NAV waits cannot consume the partition stage's allowance. Two candidate workers and at most two legs per candidate retain the declared four-connection peak; rotation and deadline behavior are owned by the [supply pipeline](./supply-snapshot.md#supply-pipeline).
 
