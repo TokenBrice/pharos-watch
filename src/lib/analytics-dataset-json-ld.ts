@@ -187,15 +187,13 @@ function datasetDate(dataset: PublicDatasetExport): string | undefined {
 /**
  * ISO 8601 coverage read from the export itself: its `asOfISO` observation
  * date, or for a history window the earliest row start through that date.
- * Clamped to `maxEndDate` (`dateModified`) so coverage never claims an end
- * date later than the published dataset edition.
+ * Preserves the actual observation clock (ADR-33) without clamping to the
+ * dated edition label.
  */
 export function resolveDatasetTemporalCoverage(
   descriptor: PublicDatasetDescriptor,
-  maxEndDate: string = PUBLIC_DATASET_CURRENT_DATE,
 ): string | undefined {
-  const rawDate = datasetDate(descriptor.export);
-  const date = rawDate && rawDate > maxEndDate ? maxEndDate : rawDate;
+  const date = datasetDate(descriptor.export);
   if (!date || !descriptor.temporalStartField) return date;
   const field = descriptor.temporalStartField;
   const earliest = descriptor.export.rows
@@ -240,7 +238,7 @@ export function buildPublicDatasetMirrorJsonLd(topic: PublicDatasetTopic) {
 
   const organization = buildPharosOrganizationSummaryNode();
   const rowFields = Object.keys(descriptor.export.rows[0] ?? {});
-  const temporalCoverage = resolveDatasetTemporalCoverage(descriptor, PUBLIC_DATASET_CURRENT_DATE);
+  const temporalCoverage = resolveDatasetTemporalCoverage(descriptor);
 
   return {
     "@context": "https://schema.org",

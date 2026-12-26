@@ -589,7 +589,11 @@ function DetailSummaryRail({
               {sharedModules.backingMetrics ? <BackingMetricsCard view={sharedModules.backingMetrics} anchorTwin /> : (
                 <RailCard title="Collateralization" ariaLabel="Collateralization">
                   <p className="px-4 pb-4 text-xs text-muted-foreground">
-                    {reservesPending ? "Waiting for reserve evidence." : "No collateralization ratio is available from the current reserve read."}
+                    {reservesPending
+                      ? "Waiting for reserve evidence."
+                      : viewModel.featureStates.reserves.status === "unavailable"
+                        ? "Reserve collateralization could not be loaded."
+                        : "No collateralization ratio is available from the current reserve read."}
                   </p>
                 </RailCard>
               )}

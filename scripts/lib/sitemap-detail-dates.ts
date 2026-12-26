@@ -69,41 +69,28 @@ const INTERNAL_COIN_ONLY_KEY =
   /^"(?:fallbackRpcUrl|rpcUrl|rpcUrls|rpcFallbackUrl|fallbackUrl|timeoutMs|maxRetries|retryDelayMs|batchSize|pollIntervalMs|cacheTtlSec)"\s*:/;
 
 /**
- * Returns true when a file's added/removed lines in a commit touch only
+ * Returns true when a single diff hunk's added/removed lines touch only
  * internal-only metadata (compliance `reviewedAt` stamps or Worker RPC
- * ingestion knobs like `fallbackRpcUrl`) or trailing-comma-only formatting.
+ * ingestion knobs like `fallbackRpcUrl`) or trailing-comma-only formatting on
+ * the same positional line. Evaluated per hunk so moving/swapping non-internal
+ * values across lines or hunks can never cancel out.
  */
 export function isInternalOnlyStablecoinDiff(
   filePath: string,
   addedLines: readonly string[],
   removedLines: readonly string[],
 ): boolean {
+  const internalPattern = filePath.startsWith("shared/data/stablecoins/domains/compliance/")
+    ? INTERNAL_COMPLIANCE_ONLY_KEY
+    : filePath.startsWith("shared/data/stablecoins/coins/")
+      ? INTERNAL_COIN_ONLY_KEY
+      : null;
+  if (!internalPattern) return false;
   const normalize = (line: string) => line.trim().replace(/,\s*$/, "");
-  const removedCounts = new Map<string, number>();
-  for (const line of removedLines) {
-    const normalized = normalize(line);
-    if (!normalized) continue;
-    removedCounts.set(normalized, (removedCounts.get(normalized) ?? 0) + 1);
-  }
-  const netLines: string[] = [];
-  for (const line of addedLines) {
-    const normalized = normalize(line);
-    if (!normalized) continue;
-    const count = removedCounts.get(normalized) ?? 0;
-    if (count > 0) removedCounts.set(normalized, count - 1);
-    else netLines.push(normalized);
-  }
-  for (const [normalized, count] of removedCounts) {
-    for (let index = 0; index < count; index++) netLines.push(normalized);
-  }
-  if (netLines.length === 0) return true;
-  if (filePath.startsWith("shared/data/stablecoins/domains/compliance/")) {
-    return netLines.every((line) => INTERNAL_COMPLIANCE_ONLY_KEY.test(line));
-  }
-  if (filePath.startsWith("shared/data/stablecoins/coins/")) {
-    return netLines.every((line) => INTERNAL_COIN_ONLY_KEY.test(line));
-  }
-  return false;
+  const nonInternalAdded = addedLines.map(normalize).filter((line) => line.length > 0 && !internalPattern.test(line));
+  const nonInternalRemoved = removedLines.map(normalize).filter((line) => line.length > 0 && !internalPattern.test(line));
+  if (nonInternalAdded.length !== nonInternalRemoved.length) return false;
+  return nonInternalAdded.every((line, index) => line === nonInternalRemoved[index]);
 }
 
 export interface StablecoinDiffDateIndex {
@@ -123,13 +110,26 @@ export function parseStablecoinContentDatesFromDiff(diffOutput: string): Stablec
   const skippedOnlyPaths = new Set<string>();
   let currentDate: string | null = null;
   let currentFile: string | null = null;
+  let fileHasSubstantiveHunk = false;
+  let fileSawHunk = false;
   let added: string[] = [];
   let removed: string[] = [];
 
-  const flush = () => {
+  const flushHunk = () => {
+    if (!currentFile || (added.length === 0 && removed.length === 0)) return;
+    fileSawHunk = true;
+    if (!isInternalOnlyStablecoinDiff(currentFile, added, removed)) {
+      fileHasSubstantiveHunk = true;
+    }
+    added = [];
+    removed = [];
+  };
+
+  const flushFile = () => {
+    flushHunk();
     if (!currentDate || !currentFile) return;
     if (!contentDates.has(currentFile)) {
-      if (isInternalOnlyStablecoinDiff(currentFile, added, removed)) {
+      if (fileSawHunk && !fileHasSubstantiveHunk) {
         skippedOnlyPaths.add(currentFile);
       } else {
         contentDates.set(currentFile, currentDate);
@@ -137,24 +137,28 @@ export function parseStablecoinContentDatesFromDiff(diffOutput: string): Stablec
       }
     }
     currentFile = null;
+    fileHasSubstantiveHunk = false;
+    fileSawHunk = false;
     added = [];
     removed = [];
   };
 
   for (const line of diffOutput.split(/\r?\n/)) {
     if (line.startsWith(STABLECOIN_DIFF_COMMIT_MARKER)) {
-      flush();
+      flushFile();
       currentDate = line.slice(STABLECOIN_DIFF_COMMIT_MARKER.length);
     } else if (line.startsWith("diff --git ")) {
-      flush();
+      flushFile();
       const match = /^diff --git a\/(.+) b\/(.+)$/.exec(line);
       currentFile = match ? match[2]!.replaceAll("\\", "/") : null;
+    } else if (currentFile && line.startsWith("@@ ")) {
+      flushHunk();
     } else if (currentFile) {
       if (line.startsWith("+") && !line.startsWith("+++ ")) added.push(line.slice(1));
       else if (line.startsWith("-") && !line.startsWith("--- ")) removed.push(line.slice(1));
     }
   }
-  flush();
+  flushFile();
 
   return { contentDates, skippedOnlyPaths };
 }

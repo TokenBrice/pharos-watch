@@ -22,10 +22,12 @@
 
   // Without an unexpired browser session every speculative read below is a certain 401.
   if (document.querySelector('meta[name="pharos-site-session"][content="required"]')) {
+    var sessionCfg = config.session;
+    if (!sessionCfg || typeof sessionCfg.storageKey !== "string" || typeof sessionCfg.maxLifetimeSec !== "number") return;
     try {
-      var expiry = Number(window.localStorage.getItem("pharos-site-session-exp"));
+      var expiry = Number(window.localStorage.getItem(sessionCfg.storageKey));
       var nowSec = Date.now() / 1000;
-      if (!Number.isSafeInteger(expiry) || expiry <= nowSec || expiry > nowSec + 604800 + 60) return;
+      if (!Number.isSafeInteger(expiry) || expiry <= nowSec || expiry > nowSec + sessionCfg.maxLifetimeSec) return;
     } catch {
       return;
     }

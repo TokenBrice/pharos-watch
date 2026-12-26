@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import sitemapDates from "@/generated/sitemap-dates.json";
+import { getMechanismExplainerPath } from "@shared/lib/classification";
 import {
   buildDepegHistoryDescription,
   buildTopStablecoinsDescription,
@@ -167,18 +169,16 @@ describe("public dataset citations", () => {
     expect(jsonLd.dateModified).toBe(PUBLIC_DATASET_CURRENT_DATE);
     expect(jsonLd).not.toHaveProperty("datePublished");
     expect(jsonLd).not.toHaveProperty("additionalProperty");
-    const coverageEnd = String(jsonLd.temporalCoverage ?? "").split("/").at(-1) ?? "";
-    if (coverageEnd) expect(coverageEnd <= jsonLd.dateModified).toBe(true);
     expect(buildPublicDatasetCitation(descriptor)).toContain(`as of ${meta.asOfISO}`);
   });
 
-  it("clamps temporalCoverage end so it never exceeds dateModified", () => {
+  it("preserves actual asOfISO in temporalCoverage without clamping to edition date", () => {
     const depeg = findDataset("depeg-history")!;
-    const future: PublicDatasetDescriptor = {
+    const laterCapture: PublicDatasetDescriptor = {
       ...depeg,
       export: { ...depeg.export, _meta: { ...depeg.export._meta, asOfISO: "2026-11-12T10:00:00Z" } },
     };
-    expect(resolveDatasetTemporalCoverage(future, "2026-11-07")?.endsWith("/2026-11-07")).toBe(true);
+    expect(resolveDatasetTemporalCoverage(laterCapture)?.endsWith("/2026-11-12")).toBe(true);
   });
 });
 
@@ -206,13 +206,13 @@ describe("buildArchetypeArticleJsonLd", () => {
       about: { "@type": "DefinedTerm", termCode: "cdp" },
     });
     const t = JSON.stringify(buildDefinedTermSetJsonLd());
-    const modifiedDates = new Set<string>();
+    const dates = sitemapDates as Record<string, string>;
     for (const a of MECHANISM_ARCHETYPE_VALUES) {
-      const n = buildArchetypeArticleJsonLd(a) as { image: string; about: { "@id": string }; dateModified: string };
+      const n = buildArchetypeArticleJsonLd(a) as { image: string; about: { "@id": string }; datePublished: string; dateModified: string };
       expect([t.includes(n.about["@id"]), n.image]).toEqual([true, expect.stringMatching(/og\/v2/)]);
-      modifiedDates.add(n.dateModified);
+      const expectedModified = dates[getMechanismExplainerPath(a)] ?? n.datePublished;
+      expect(n.dateModified).toBe(Date.parse(expectedModified) >= Date.parse(n.datePublished) ? expectedModified : n.datePublished);
     }
-    expect(modifiedDates.size).toBeGreaterThan(1);
     expect(JSON.stringify(article)).not.toContain('"@type":"Organization"');
   });
 

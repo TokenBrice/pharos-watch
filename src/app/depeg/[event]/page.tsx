@@ -62,12 +62,6 @@ export function generateStaticParams() {
 }
 
 const CURATED_MATCH_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
-/** First-publish floor for `/depeg/[event]/` dossiers (route launch 2026-05-16 UTC). */
-const DEPEG_EVENT_ROUTE_LAUNCH_AT_SECONDS = Math.floor(Date.UTC(2026, 4, 16) / 1000);
-
-function resolveDepegArticlePublishedAtSeconds(startedAt: number): number {
-  return Math.max(startedAt, DEPEG_EVENT_ROUTE_LAUNCH_AT_SECONDS);
-}
 
 interface CuratedMatch {
   label: string;
@@ -115,7 +109,6 @@ export async function generateMetadata(
     description,
     canonical: `/depeg/${event.slug}/`,
     ogType: "article",
-    publishedTime: formatIsoTimestamp(resolveDepegArticlePublishedAtSeconds(event.startedAt)),
     ...(hasUnverifiedDepegPeak(event) ? { socialPreview: { ...getPageSocialPreview("/depeg/"), title, description } } : {}),
     robots: NOINDEX_DEPEG_EVENT_SLUGS.has(event.slug) ? { index: false, follow: true } : undefined,
   });
@@ -391,9 +384,7 @@ export default async function DepegEventPage(
   const newer = sameCoinIdx > 0 ? sameCoin[sameCoinIdx - 1] : null;
   const older = sameCoinIdx >= 0 && sameCoinIdx < sameCoin.length - 1 ? sameCoin[sameCoinIdx + 1] : null;
 
-  const publishedAtSeconds = resolveDepegArticlePublishedAtSeconds(event.startedAt);
   const modifiedAtSeconds = Math.max(
-    publishedAtSeconds,
     event.endedAt ?? event.startedAt,
     isCollision ? DEPEG_COLLISION_CONTENT_REVISED_AT_SECONDS : 0,
   );
@@ -403,9 +394,9 @@ export default async function DepegEventPage(
     id: `${canonicalUrl}#article`,
     headline: heroTitle,
     description: heroDescription,
-    // Separate article publication date from historical incident onset dates:
-    // clamp events predating the route launch to 2026-05-16T00:00:00Z.
-    datePublished: formatIsoTimestamp(publishedAtSeconds),
+    // Omit datePublished rather than inferring page publication from incident onset
+    // or a fixed route-launch floor (ADR-33); dateModified mirrors the evidenced
+    // ledger/revision clock used by sitemap.ts.
     dateModified: formatIsoTimestamp(modifiedAtSeconds),
     image: [`${SITE_URL}${getPageSocialPreview(hasUnverifiedDepegPeak(event) ? "/depeg/" : canonicalUrl).url}`],
     mainEntityOfPage: canonicalUrl,

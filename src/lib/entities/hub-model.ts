@@ -773,7 +773,7 @@ export function buildEntityHubJsonLd(data: EntityHubData): Record<string, unknow
       name: data.entity.legalName,
       ...(data.entity.displayName !== data.entity.legalName ? { alternateName: data.entity.displayName } : {}),
       ...(data.entity.website ? { url: data.entity.website } : {}),
-      ...(data.entity.lei ? { leiCode: data.entity.lei } : {}),
+      ...(entityType === "Organization" && data.entity.lei ? { leiCode: data.entity.lei } : {}),
     },
   };
 }

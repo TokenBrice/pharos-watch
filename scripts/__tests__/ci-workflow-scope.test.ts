@@ -939,9 +939,10 @@ describe("CI workflow scope", () => {
     }
   });
 
-  it("reports missing weekly RUM only when due", () => {
-    const plan = (day: string) => redIssuePlan("nightly", "https://github.com/o/r/actions/runs/1", { "web-vitals": { result: "skipped" } }, "", new Date(day));
-    expect([plan("2026-12-21").state, plan("2026-12-22").state]).toEqual(["red", "green"]);
+  it("reports missing weekly RUM only when due and configured", () => {
+    const plan = (day: string, ga4 = true) => redIssuePlan("nightly", "https://github.com/o/r/actions/runs/1", { "web-vitals": { result: "skipped" } }, "", new Date(day), "schedule", ga4);
+    expect([plan("2026-12-21").state, plan("2026-12-22").state, plan("2026-12-21", false).state]).toEqual(["red", "green", "green"]);
+    expect(plan("2026-12-21", false).body).toContain("Optional jobs not configured: web-vitals");
   });
 
   it.each(["nightly", "weekly"] as const)("reconciles only current, complete %s results on bot-owned issues", (lane) => {

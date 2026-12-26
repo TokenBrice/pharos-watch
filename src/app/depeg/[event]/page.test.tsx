@@ -219,7 +219,8 @@ describe("depeg event page metadata and briefing", () => {
       .map((match) => JSON.parse(match[1]))
       .find((entry) => entry["@type"] === "NewsArticle");
     expect(article).toBeDefined();
-    expect(article).toHaveProperty("datePublished");
+    expect(article).not.toHaveProperty("datePublished");
+    expect(article).toHaveProperty("dateModified");
     expect(html).toContain("Recorded detector start");
     expect(html).toContain("First admissible observation");
     expect(html).toContain("no admissible onset is documented");
@@ -284,11 +285,12 @@ describe("depeg event editorial rendering", () => {
     const article = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
       .map((match) => JSON.parse(match[1]))
       .find((entry) => entry["@type"] === "NewsArticle");
+    const usdcEvent = DEPEG_EVENT_ENTRIES.find((entry) => entry.slug === "usdc-2023-03-11")!;
     expect(article).toMatchObject({
       "@id": "https://pharos.watch/depeg/usdc-2023-03-11/#article",
       mainEntityOfPage: "https://pharos.watch/depeg/usdc-2023-03-11/",
-      datePublished: "2026-05-16T00:00:00.000Z",
-      dateModified: "2026-05-16T00:00:00.000Z",
+      dateModified: new Date((usdcEvent.endedAt ?? usdcEvent.startedAt) * 1000).toISOString(),
     });
+    expect(article).not.toHaveProperty("datePublished");
   });
 });

@@ -162,7 +162,7 @@ export function useCompareDataModel({
   const dexData = dex.data;
   const reportCardsData = reportCards.data;
 
-  const globalError = list.error ?? (metricsEnabled
+  const globalError = (listEnabled ? list.error : null) ?? (metricsEnabled
     ? peg.error ?? dex.error ?? reportCards.error
       ?? redemption.error ?? yieldRankings.error ?? stress.error ?? flow.error
     : null);

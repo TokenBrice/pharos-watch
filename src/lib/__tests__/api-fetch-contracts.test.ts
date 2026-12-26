@@ -419,30 +419,45 @@ describe("browser session gate", () => {
     expect(spy).toHaveBeenCalledTimes(2);
   });
 
-  it("bounds waits; honors abort", async () => {
+  it("coalesces one probe when local expiry is absent: latches enforced 401, passes cookie-only/observe 200, and honors abort", async () => {
+    // 1. Enforced 401: concurrent cold reads send 1 probe total and latch refusal until session arrives.
     const { api, fetchCoins, reg } = await setup();
     reg((sig) => new Promise((_res, rej) => { sig.addEventListener("abort", () => rej(sig.reason), { once: true }); }));
-    const spy = spyFetch();
-    const pending = expect(fetchCoins()).rejects.toBeInstanceOf(api.SiteSessionRequiredError), ctl = new AbortController();
+    const spy = spyFetch().mockImplementation(async () => required());
+    const p1 = expect(fetchCoins()).rejects.toBeInstanceOf(api.SiteSessionRequiredError);
+    const p2 = expect(fetchCoins()).rejects.toBeInstanceOf(api.SiteSessionRequiredError);
+    const ctl = new AbortController();
     const aborted = expect(fetchCoins({ signal: ctl.signal })).rejects.toMatchObject({ name: "AbortError" });
     ctl.abort();
     await aborted;
     await advance(3000);
-    await pending;
-    await advance(50_000);
-    expect(spy).not.toHaveBeenCalled();
+    await Promise.all([p1, p2]);
+    // Follow-up read after latch fires zero network requests.
+    await expect(fetchCoins()).rejects.toBeInstanceOf(api.SiteSessionRequiredError);
+    expect(calls(spy)).toBe(1);
+
+    // 2. Cookie-only / observe-mode 200: probe succeeds and unblocks concurrent reads without local expiry.
+    spy.mockClear();
+    const s2 = await setup();
+    s2.reg((sig) => new Promise((_res, rej) => { sig.addEventListener("abort", () => rej(sig.reason), { once: true }); }));
+    const spy2 = spyFetch().mockImplementation(async () => okJson());
+    const ok1 = s2.fetchCoins();
+    const ok2 = s2.fetchCoins();
+    await advance(3000);
+    await expect(Promise.all([ok1, ok2])).resolves.toEqual([{ ok: true }, { ok: true }]);
+    expect(calls(spy2)).toBe(2);
   });
 
-  it("recovers a read refused without a request once a late session arrives", async () => {
+  it("recovers a read refused by an enforced probe once a late session arrives", async () => {
     const { api, fetchCoins, reg, recover } = await setup(), rec = vi.fn();
     recover(rec);
     reg(() => new Promise((done) => setTimeout(done, 5000, "token")));
-    const spy = spyFetch().mockImplementation(async () => sessionRes());
+    const spy = spyFetch().mockImplementation(async (u) => u === SESS_URL ? sessionRes() : required());
     const refused = expect(fetchCoins()).rejects.toBeInstanceOf(api.SiteSessionRequiredError);
     await advance(3000);
     await refused;
     await advance(2000);
-    expect([spy.mock.calls.map(([u]) => u), calls(rec)]).toEqual([[SESS_URL], 1]);
+    expect([spy.mock.calls.map(([u]) => u), calls(rec)]).toEqual([[`${SITE}/stablecoins`, SESS_URL], 1]);
   });
 
   it("renews repeatedly after successful challenges in the same document", async () => {
@@ -470,7 +485,8 @@ describe("browser session gate", () => {
     expect([calls(ch), paused()]).toEqual([3, false]);
     const spy = spyFetch().mockImplementation(async () => required());
     await expect(fetchCoins()).rejects.toBeInstanceOf(api.SiteSessionRequiredError);
-    expect([calls(spy), calls(ch), paused()]).toEqual([0, 3, true]);
+    await expect(fetchCoins()).rejects.toBeInstanceOf(api.SiteSessionRequiredError);
+    expect([calls(spy), calls(ch), paused()]).toEqual([1, 3, true]);
   });
 
   it("bypasses admin and direct API", async () => {

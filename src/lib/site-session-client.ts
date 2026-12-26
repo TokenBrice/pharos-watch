@@ -13,6 +13,10 @@ let attempts = 0;
 let inFlight: Promise<void> | null = null;
 let challenge: Challenge | null = null;
 let rejected = false;
+let enforced = false;
+let probePassed = false;
+let probeWaiter: Promise<boolean> | null = null;
+let releaseProbe: ((wasEnforced: boolean) => void) | null = null;
 let recoverQueries: (() => void) | null = null;
 
 function publish(next: SessionState) {
@@ -30,6 +34,14 @@ export function isSiteSessionPaused(): boolean {
   return rejected && state === "unavailable";
 }
 
+export function isSiteSessionEnforced(): boolean {
+  return enforced;
+}
+
+export function hasSiteSessionProbePassed(): boolean {
+  return probePassed;
+}
+
 export function registerSiteSessionRecovery(recover: () => void): () => void {
   recoverQueries = recover;
   return () => { if (recoverQueries === recover) recoverQueries = null; };
@@ -43,6 +55,7 @@ export function hasValidSiteSession(): boolean {
 
 export function invalidateSiteSession(): void {
   rejected = true;
+  probePassed = false;
   expiry = 0;
   try { window.localStorage.removeItem(SITE_SESSION_EXPIRY_KEY); } catch { /* Storage is optional. */ }
   publish(attempts >= 3 && !inFlight ? "unavailable" : "pending");
@@ -99,6 +112,7 @@ export function ensureSession(renew = false): Promise<void> {
         controller.signal.throwIfAborted();
         if (response.status !== 204 || !Number.isSafeInteger(expires) || expires <= 0) throw new Error("Browser session refused");
         expiry = Math.floor(Date.now() / 1000) + SITE_SESSION_BROWSER_TTL_SEC;
+        enforced = false;
         try { window.localStorage.setItem(SITE_SESSION_EXPIRY_KEY, String(expiry)); } catch { /* Storage is optional. */ }
         performance.mark?.("pharos-session-ready");
         publish("ready");
@@ -129,11 +143,45 @@ export async function waitForSiteSession(signal?: AbortSignal | null): Promise<v
     void ensureSession().then(finish, finish);
   });
   signal?.throwIfAborted();
-  if (!hasValidSiteSession()) {
-    // The caller now fails without a request: pause the notice and arm recovery as a refusal would.
-    rejected = true;
-    publish(attempts >= 3 && !inFlight ? "unavailable" : "pending");
+}
+
+/**
+ * Coalesces at most one live probe when no local expiry exists, so cookie-only
+ * sessions and runtime `observe` rollbacks keep working while enforced missing
+ * sessions latch refusal after a single hinted 401.
+ */
+export async function claimSiteSessionRead(signal?: AbortSignal | null): Promise<"proceed" | "probe" | "enforced"> {
+  while (true) {
+    signal?.throwIfAborted();
+    if (hasValidSiteSession() || probePassed) return "proceed";
+    if (enforced) return "enforced";
+    if (probeWaiter) {
+      const waiter = probeWaiter;
+      await new Promise<void>((resolve, reject) => {
+        const abort = () => { signal?.removeEventListener("abort", abort); reject(signal?.reason); };
+        const done = () => { signal?.removeEventListener("abort", abort); resolve(); };
+        signal?.addEventListener("abort", abort, { once: true });
+        void waiter.then(done, done);
+      });
+      continue;
+    }
+    probeWaiter = new Promise<boolean>((resolve) => { releaseProbe = resolve; });
+    return "probe";
   }
+}
+
+export function finishSiteSessionProbe(outcome: "ok" | "enforced" | "aborted"): void {
+  if (outcome === "ok") {
+    probePassed = true;
+    enforced = false;
+  } else if (outcome === "enforced") {
+    enforced = true;
+    invalidateSiteSession();
+  }
+  const done = releaseProbe;
+  probeWaiter = null;
+  releaseProbe = null;
+  done?.(outcome === "enforced");
 }
 
 export function renewSiteSessionIfNeeded(): void {
@@ -143,4 +191,12 @@ export function renewSiteSessionIfNeeded(): void {
   else if (state !== "ready") publish("ready");
 }
 
-setSiteSessionGate({ hasValidSiteSession, invalidateSiteSession, waitForSiteSession });
+setSiteSessionGate({
+  claimSiteSessionRead,
+  finishSiteSessionProbe,
+  hasSiteSessionProbePassed,
+  hasValidSiteSession,
+  invalidateSiteSession,
+  isSiteSessionEnforced,
+  waitForSiteSession,
+});

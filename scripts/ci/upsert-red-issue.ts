@@ -9,7 +9,15 @@ const usage = `Usage: upsert-red-issue --lane nightly|weekly --run-url URL --sum
   [--failure-log file] [--dry-run | --execute] [--json]
 Supply the GitHub Actions needs object. Defaults to dry-run (local files only). Use --execute to reconcile GitHub issues.`;
 
-export function redIssuePlan(lane: Lane, url: string, summary: unknown, log = "", runDate = new Date(), event = "schedule") {
+export function redIssuePlan(
+  lane: Lane,
+  url: string,
+  summary: unknown,
+  log = "",
+  runDate = new Date(),
+  event = "schedule",
+  ga4Configured = true,
+) {
   const id = /^https:\/\/[^\s]+\/actions\/runs\/(\d+)$/.exec(url)?.[1];
   assertCliUsage(id && Number.isSafeInteger(Number(id)), "Invalid Actions run URL");
   if (!summary || typeof summary !== "object" || Array.isArray(summary) || !Object.keys(summary).length) {
@@ -17,20 +25,30 @@ export function redIssuePlan(lane: Lane, url: string, summary: unknown, log = ""
   }
   const failures: string[] = [];
   const skipped: string[] = [];
+  const unconfigured: string[] = [];
   let cancelled = false;
   for (const [job, value] of Object.entries(summary)) {
     if (!/^[\w-]+$/.test(job) || !value || !["success", "failure", "skipped", "cancelled"].includes(value.result)) {
       throw new Error(`Invalid outcome for ${job}`);
     }
     if (value.result === "failure") failures.push(job);
-    // The weekly RUM window runs on UTC Mondays and manual dispatches.
-    if (value.result === "skipped" && !(lane === "nightly" && job === "web-vitals"
-      && runDate.getUTCDay() !== 1 && event !== "workflow_dispatch")) skipped.push(job);
+    // The weekly RUM window runs on UTC Mondays and manual dispatches when GA4 is configured.
+    if (value.result === "skipped") {
+      if (lane === "nightly" && job === "web-vitals") {
+        if (!ga4Configured) unconfigured.push(job);
+        else if (runDate.getUTCDay() === 1 || event === "workflow_dispatch") skipped.push(job);
+      } else {
+        skipped.push(job);
+      }
+    }
     if (value.result === "cancelled") cancelled = true;
   }
   const name = lane === "weekly" ? "Weekly" : "Nightly";
   const state = cancelled ? "cancelled" : failures.length || skipped.length ? "red" : "green";
-  const missing = skipped.length ? [`Skipped expected jobs (no validation evidence): ${skipped.join(", ")}.`] : [];
+  const missing = [
+    ...(skipped.length ? [`Skipped expected jobs (no validation evidence): ${skipped.join(", ")}.`] : []),
+    ...(unconfigured.length ? [`Optional jobs not configured: ${unconfigured.join(", ")}.`] : []),
+  ];
   const marker = `<!-- pharos-red-lane:${lane} -->`;
   const body = [marker, `<!-- ${lane}-red-run: ${id} -->`, "",
     `${name} validation on main is ${state}. [Latest run](${url}).`, ...missing].join("\n");
@@ -88,7 +106,8 @@ runDirectCli(import.meta.url, () => {
   const url = requireCliString(values["run-url"], "--run-url");
   const summary = JSON.parse(readFileSync(requireCliString(values["summary-file"], "--summary-file"), "utf8"));
   const runDate = new Date();
-  const buildPlan = (log: string) => redIssuePlan(lane, url, summary, log, runDate, process.env.GITHUB_EVENT_NAME);
+  const ga4Configured = process.env.GA4_CONFIGURED !== "false";
+  const buildPlan = (log: string) => redIssuePlan(lane, url, summary, log, runDate, process.env.GITHUB_EVENT_NAME, ga4Configured);
   let plan = buildPlan(values["failure-log"] ? readFileSync(String(values["failure-log"]), "utf8") : "");
   if (values.execute && !values["failure-log"] && plan.state === "red") {
     // The run is still open. Use finished step names, never republish raw

@@ -182,7 +182,6 @@ function loadGitDateIndex(): GitDateIndex {
     "--name-only",
     "--",
     ...GIT_DATE_SCAN_PATHS,
-    ABOUT_CONTENT_PATH,
   ]);
   const fileDates = new Map<string, string>();
   const changedPaths: GitDateIndex["changedPaths"] = [];

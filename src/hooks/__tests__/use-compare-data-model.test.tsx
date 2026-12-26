@@ -398,4 +398,13 @@ describe("useCompareDataModel", () => {
 
     expect(result.current.shareAsOfUpdatedAt).toBe(expected);
   });
+
+  it("hides cached list errors once the last selection is cleared", () => {
+    const error = new Error("list failed");
+    useStablecoinsMock.mockReturnValue(makeQueryResult({ error, isError: true }));
+    const { result, rerender } = renderComparison(["usdc-circle"]);
+    expect(result.current.globalError).toBe(error);
+    rerender([]);
+    expect(result.current.globalError).toBeNull();
+  });
 });

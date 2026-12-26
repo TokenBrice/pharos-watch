@@ -27,7 +27,7 @@ export type ApiMeta = ApiMetaEnvelope & { reason?: string | null };
 
 /**
  * The coin's row in the release's scores-latest dataset. Display-only: it is
- * never seeded as a live query, and shows only while the live read is pending.
+ * never seeded as a live query, and is shown with its as-of date until a live read succeeds.
  */
 export interface DetailSnapshotSafetyAssessment {
   grade: SafetyGrade | null;
@@ -110,32 +110,55 @@ export async function apiRequest<T>(
   const requestInit = withPublicApiAcceptMarker(path, init);
   const url = buildRequestUrl(path, requestInit);
   if (process.env.NEXT_PUBLIC_PHAROS_SITE_SESSION_CHECK === "true" && needsSiteSession(url)) {
-    const { hasValidSiteSession, invalidateSiteSession, waitForSiteSession } =
-      getSiteSessionGate() ?? await import("@/lib/site-session-client");
+    const {
+      claimSiteSessionRead,
+      finishSiteSessionProbe,
+      hasSiteSessionProbePassed,
+      hasValidSiteSession,
+      invalidateSiteSession,
+      isSiteSessionEnforced,
+      waitForSiteSession,
+    } = getSiteSessionGate() ?? await import("@/lib/site-session-client");
     const signal = options?.signal ?? requestInit?.signal;
-    // A read without a session is refused by the server, so it is never sent.
-    const acquireSession = async () => {
-      if (hasValidSiteSession()) return;
+    if (!hasValidSiteSession() && !hasSiteSessionProbePassed() && !isSiteSessionEnforced()) {
       await waitForSiteSession(signal);
-      if (!hasValidSiteSession()) throw new SiteSessionRequiredError(path, 401, null);
-    };
-    await acquireSession();
+    }
+    const mode = await claimSiteSessionRead(signal);
+    if (mode === "enforced") throw new SiteSessionRequiredError(path, 401, null);
     const requestOptions = {
       init: requestInit, signal: options?.signal, timeoutMs: options?.timeoutMs,
       signalPolicy: "explicit-over-init" as const, errorMode: "passthrough" as const,
       timeoutMessage: (timeoutMs: number) => `API request timed out after ${timeoutMs}ms`,
       allowHttpError: true,
     };
-    const first = await requestResponse(url, requestOptions, async (response) => {
-      if (sessionRequired(response.status, response.headers)) {
-        await response.body?.cancel();
-        return { retry: true as const };
-      }
-      return { retry: false as const, data: await handleResponse(response) };
-    });
+    let probeSettled = false;
+    const settleProbe = (outcome: "ok" | "enforced" | "aborted") => {
+      if (mode !== "probe" || probeSettled) return;
+      probeSettled = true;
+      finishSiteSessionProbe(outcome);
+    };
+    let first: { data: { retry: true } | { retry: false; data: T } };
+    try {
+      first = await requestResponse(url, requestOptions, async (response) => {
+        if (sessionRequired(response.status, response.headers)) {
+          await response.body?.cancel();
+          return { retry: true as const };
+        }
+        settleProbe("ok");
+        return { retry: false as const, data: await handleResponse(response) };
+      });
+    } catch (error) {
+      settleProbe("aborted");
+      throw error;
+    }
     if (!first.data.retry) return first.data.data;
+    if (mode === "probe") {
+      settleProbe("enforced");
+      throw new SiteSessionRequiredError(path, 401, null);
+    }
     invalidateSiteSession();
-    await acquireSession();
+    await waitForSiteSession(signal);
+    if (!hasValidSiteSession()) throw new SiteSessionRequiredError(path, 401, null);
     return (await requestResponse(url, requestOptions, async (response) => {
       if (sessionRequired(response.status, response.headers)) {
         invalidateSiteSession();
