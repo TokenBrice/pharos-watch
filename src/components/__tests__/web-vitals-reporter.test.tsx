@@ -75,6 +75,27 @@ describe("WebVitalsReporter", () => {
     ]);
   });
 
+  it("names the region behind the worst layout shift from a closed vocabulary", () => {
+    pathnameMock.mockReturnValue("/");
+    const gtag = vi.fn();
+    window.gtag = gtag;
+    render(<WebVitalsReporter />);
+    document.body.insertAdjacentHTML("beforeend",
+      '<main><section id="usdc-circle"><p>Coin</p></section><div data-slot="card"><b>Big</b></div></main>');
+    const source = (selector: string, height: number) => ({
+      node: document.querySelector(selector)!.firstChild, previousRect: new DOMRect(0, 0, 10, height), currentRect: new DOMRect(),
+    });
+    const report = (id: string, entries?: unknown[]) => reportCallbacks[0]({ name: "CLS", value: 0.3, id, entries });
+    report("worst", [{ value: 0.01, sources: [source("p", 900)] }, { value: 0.3, sources: [source("p", 5), source("b", 50)] }]);
+    report("section", [{ value: 0.3, sources: [source("p", 5)] }]);
+    report("detached", [{ value: 0.3, sources: [{ ...source("p", 5), node: null }] }]);
+    report("none");
+    reportCallbacks[0]({ name: "LCP", value: 1, id: "lcp" });
+    document.querySelector("main")!.remove();
+
+    expect(gtag.mock.calls.map(([, , event]) => event.cls_target)).toEqual(["card", "section", "detached", "unknown", undefined]);
+  });
+
   it("does not send Web Vitals from the embedded Telegram Mini App", () => {
     window.history.replaceState(null, "", "/pharoswatchbot/app/");
     pathnameMock.mockReturnValue("/pharoswatchbot/app/");

@@ -40,7 +40,7 @@ export function CoverageMatrixDataStateCard({ state }: { state: "loading" | "err
   const isError = state === "error";
 
   return (
-    <Card className="pharos-card-shell">
+    <Card className="pharos-card-shell min-h-[560px] flex-1">
       <CardHeader className="space-y-1.5">
         <p className="pharos-label">Coverage matrix</p>
         <CardTitle as="h2" className="pharos-section-title">
@@ -52,8 +52,8 @@ export function CoverageMatrixDataStateCard({ state }: { state: "loading" | "err
             : "Waiting for the market snapshot and feature feeds before showing coverage counts, so loading states are not mistaken for real gaps."}
         </CardDescription>
       </CardHeader>
-      <CardContent className="pt-0">
-        <div className="pharos-empty-note py-8">
+      <CardContent className="flex flex-1 flex-col pt-0">
+        <div className="pharos-empty-note flex-1 py-8">
           {isError
             ? "Active-coin denominator isn't ready this round."
             : "Preparing feature availability, market-cap reach, and per-coin statuses."}

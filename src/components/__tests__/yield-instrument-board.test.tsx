@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
-import { expectLabel, expectNoLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
-import { describe, expect, it, vi } from "vitest";
+import { expectLabel, expectNoLabel, expectNoRole, expectNoText, expectRole, expectText, installMatchMediaMock } from "@/test-utils/frontend";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { YieldInstrumentBoard } from "@/components/yield/yield-instrument-board";
-import { YieldLeaderboard, type YieldLeaderboardHandle } from "@/components/yield/yield-leaderboard";
+import { YieldLeaderboard, YieldMobileCard, type YieldLeaderboardHandle } from "@/components/yield/yield-leaderboard";
 import { TABLE_PAGE_SIZE } from "@/lib/constants";
 import type { YieldBenchmarkRegistry } from "@shared/types/yield";
 import type { YieldTableSortKey } from "@/components/yield/yield-table-logic";
@@ -15,10 +15,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
 import { REGISTRY_WITH_EUR, makeYieldViewModelRow, renderYieldMobileCard, YIELD_TEST_PROVENANCE } from "./yield-test-support";
 
+const historyChartRender = vi.hoisted(() => vi.fn());
 vi.mock("@/components/yield/yield-history-chart", () => ({
-  YieldHistoryChart: ({ benchmarkRate, benchmarkLabel }: { benchmarkRate: number | null; benchmarkLabel?: string }) => (
-    <div data-testid="yield-history-chart" data-benchmark-rate={benchmarkRate} data-benchmark-label={benchmarkLabel} />
-  ),
+  YieldHistoryChart: ({ benchmarkRate, benchmarkLabel }: { benchmarkRate: number | null; benchmarkLabel?: string }) => {
+    historyChartRender();
+    return <div data-testid="yield-history-chart" data-benchmark-rate={benchmarkRate} data-benchmark-label={benchmarkLabel} />;
+  },
 }));
 
 const baseRow = makeYieldViewModelRow({
@@ -86,7 +88,13 @@ const rowRenderers = [
 ] as const;
 
 describe("YieldInstrumentBoard", () => {
-  it("reveals an off-page row through the visible mobile card or desktop row", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it.each([
+    { layout: "mobile", desktop: false, mounted: "article", absent: "tr" },
+    { layout: "desktop", desktop: true, mounted: "tr", absent: "article" },
+  ])("mounts and reveals an off-page row in the $layout layout only", ({ desktop, mounted, absent }) => {
+    installMatchMediaMock((query) => desktop && query === "(min-width: 48rem)");
     const rows = Array.from({ length: TABLE_PAGE_SIZE * 2 + 1 }, (_, index) => makeYieldViewModelRow({
       id: `row-${index}`,
       symbol: `ROW${index}`,
@@ -94,10 +102,9 @@ describe("YieldInstrumentBoard", () => {
     }));
     const target = rows[rows.length - 1]!;
     const ref = createRef<YieldLeaderboardHandle>();
-    let mobile = true;
-    const rects = vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(function (this: HTMLElement) {
-      return Object.assign((this.tagName === "ARTICLE") === mobile ? [new DOMRect()] : [], { item: () => null });
-    });
+    const rects = vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue(
+      Object.assign([new DOMRect()], { item: () => null }) as unknown as DOMRectList,
+    );
     const scroll = vi.fn();
     const originalScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: scroll });
@@ -111,19 +118,30 @@ describe("YieldInstrumentBoard", () => {
       expect(view.container.querySelector(`[data-yield-row-display="${target.id}"]`)).toBeNull();
       act(() => ref.current?.revealRow(target.id));
       expect(scroll).toHaveBeenCalledTimes(1);
-      expect(scroll.mock.instances[0]).toBe(view.container.querySelector(`article[data-yield-row-display="${target.id}"]`));
+      expect(scroll.mock.instances[0]).toBe(view.container.querySelector(`${mounted}[data-yield-row-display="${target.id}"]`));
+      expect(view.container.querySelector(`${absent}[data-yield-row-display]`)).toBeNull();
       expect(scroll).toHaveBeenLastCalledWith({ behavior: "smooth", block: "center" });
-
-      mobile = false;
-      act(() => ref.current?.revealRow(rows[0]!.id));
-      expect(scroll).toHaveBeenCalledTimes(2);
-      expect(scroll.mock.instances[1]).toBe(view.container.querySelector(`tr[data-yield-row-display="${rows[0]!.id}"]`));
     } finally {
       rects.mockRestore();
       if (originalScroll) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", originalScroll);
       else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
       client.clear();
     }
+  });
+
+  it("skips a mobile card whose refiltered row only gained a new rank stamp", () => {
+    const handlers = { onToggleExpanded: vi.fn(), onOpenSourceSheet: vi.fn(), onToggleCompare: vi.fn() };
+    const card = (row: YieldViewModelRow) => (
+      <TooltipProvider>
+        <YieldMobileCard row={row} riskFreeRate={3.5} medianApy={4} scalingFactor={1} expanded isCompared={false} compareDisabled={false} {...handlers} />
+      </TooltipProvider>
+    );
+    const { container, rerender } = render(card(baseRow));
+    historyChartRender.mockClear();
+    rerender(card({ ...baseRow, viewRank: 9, rankLabel: "#9 in USD" }));
+    expect(historyChartRender).not.toHaveBeenCalled();
+    rerender(card({ ...baseRow, apy30d: 9.99 }));
+    expect(container.textContent).toContain("9.99%");
   });
 
   it.each([

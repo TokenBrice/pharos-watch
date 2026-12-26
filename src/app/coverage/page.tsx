@@ -28,7 +28,12 @@ const route = createClientFeaturePage({
   },
   clientProps: coveragePageData,
   loadClient: () => import("./client").then((m) => ({ default: m.default })),
-  loading: <Skeleton className="h-[560px] w-full rounded-xl" />,
+  // Same reserve as the client root, so the sections below never enter the first viewport and shift.
+  loading: (
+    <div className="flex min-h-[max(560px,calc(100svh-8rem))] flex-col">
+      <Skeleton className="min-h-[560px] w-full flex-1 rounded-xl" />
+    </div>
+  ),
   shell: {
     header: "instrument",
     leadDisclosureLabel: "How to read coverage",

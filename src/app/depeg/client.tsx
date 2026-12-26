@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useCallback, useEffect, useRef, useState } from "react";
+import { useMemo, useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -114,6 +114,38 @@ function selectDewsHealthClock(
   return { dataUpdatedAt: bodyClock == null ? 0 : bodyClock * 1000, meta };
 }
 
+/**
+ * Holds the typed query beside the board: the URL-backed query arrives through
+ * an interruptible render, so a keystroke must not wait on it (or on the hero).
+ */
+function DepegBoardWithSearchDraft({
+  searchQuery,
+  onSearchChange,
+  onClearFilters,
+  ...board
+}: ComponentProps<typeof DepegControlBoard>) {
+  const [draft, setDraft] = useState(searchQuery);
+  const [syncedQuery, setSyncedQuery] = useState(searchQuery);
+  if (syncedQuery !== searchQuery) {
+    setSyncedQuery(searchQuery);
+    setDraft(searchQuery);
+  }
+  return (
+    <DepegControlBoard
+      {...board}
+      searchQuery={draft}
+      onSearchChange={(value) => {
+        setDraft(value);
+        onSearchChange(value);
+      }}
+      onClearFilters={() => {
+        setDraft("");
+        onClearFilters();
+      }}
+    />
+  );
+}
+
 export function DepegClient() {
   // Ticks so an open session's board keeps its relative event ages current; a
   // mount-time timestamp would freeze them in whatever state they loaded in.
@@ -183,7 +215,7 @@ export function DepegClient() {
   const router = useRouter();
 
   // Unified filter state (shared by the control board's filters and its rows)
-  const { getParam, setParam, setParams } = useUrlFilters();
+  const { getParam, setParam, setParams } = useUrlFilters({ interruptible: true });
   const rawPeg = getParam("peg", "all");
   const pegFilter: PegCurrency | "all" = rawPeg === "all" || rawPeg in PEG_LABELS_SHORT ? rawPeg as PegCurrency | "all" : "all";
   const rawType = getParam("type", "all");
@@ -459,7 +491,7 @@ export function DepegClient() {
           of rendering a manufactured empty catalog. */}
       {pegData != null ? (
         <SectionErrorBoundary name="depeg-table">
-          <DepegControlBoard
+          <DepegBoardWithSearchDraft
             rows={tableRows}
             logos={logos}
             pegFilter={pegFilter}

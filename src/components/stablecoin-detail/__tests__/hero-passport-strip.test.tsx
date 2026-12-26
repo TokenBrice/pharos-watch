@@ -189,18 +189,22 @@ describe("HeroPassportStrip", () => {
   it("renders a labeled shimmer in the desktop pending slot and omits invisible mobile spacers", () => {
     const initial = ITEMS.filter((item) => item.key !== "redeemability");
     const { container, rerender } = render(<HeroPassportStrip items={initial} pendingKeys={["redeemability"]} compactDesktop />);
-    // Only the desktop grid reserves the pending slot with a labeled shimmer;
-    // mobile omits invisible spacers and non-pending facts have no reserve.
+    // One reserve, shown from lg only: the scrolling row omits invisible
+    // spacers and non-pending facts have no reserve.
     const reserves = container.querySelectorAll('[data-passport-reserve="redeemability"]');
     expect(reserves).toHaveLength(1);
+    expect(reserves[0]?.className).toMatch(/^hidden .*lg:flex/);
     expect(reserves[0]?.textContent).toContain("Redeemability");
     expect(reserves[0]?.querySelector(".animate-pulse")).not.toBeNull();
     expect(container.querySelectorAll('[data-passport-reserve="record"]')).toHaveLength(0);
     expect(container.querySelector('a[href="#redemption"]')).toBeNull();
-    const desktopCells = () => container.querySelectorAll(".\\@container > div > *");
+    const desktopCells = () => container.querySelectorAll(".\\@container > div > *:not(.lg\\:hidden)");
     expect(desktopCells()).toHaveLength(6);
     const chains = container.querySelector('a[href="#contracts"]')!;
     expect(chains.className).not.toContain("w-40");
+    // One link per fact in the document, whatever the breakpoint.
+    expect(container.querySelectorAll('a[href="#contracts"]')).toHaveLength(1);
+    expect(container.querySelector('a[href="#mechanism"]')!.className).toContain("lg:hidden");
     rerender(<HeroPassportStrip items={ITEMS} compactDesktop />);
     expect(container.querySelectorAll("[data-passport-reserve]")).toHaveLength(0);
     // The landed fact takes the reserved slot: the desktop grid keeps its cell count.
@@ -214,11 +218,11 @@ describe("HeroPassportStrip", () => {
     const { container, rerender } = render(<HeroPassportStrip items={[ITEMS[0], ...facts]} compactDesktop />);
     const cellClass = () => container.querySelector('.\\@container a[href="#minting"]')!.className;
     // Eight facts: one row when each gets 8.5rem, else two rows of four.
-    expect(cellClass()).toContain("basis-1/4 @[68rem]:basis-0");
+    expect(cellClass()).toContain("lg:basis-1/4 lg:@[68rem]:basis-0");
     rerender(<HeroPassportStrip items={[ITEMS[0], ...facts.slice(0, 7)]} compactDesktop />);
-    expect(cellClass()).toContain("basis-1/4 @[59.5rem]:basis-0");
+    expect(cellClass()).toContain("lg:basis-1/4 lg:@[59.5rem]:basis-0");
     rerender(<HeroPassportStrip items={[ITEMS[0], ...facts.slice(0, 5)]} compactDesktop />);
-    expect(cellClass()).toContain("basis-0");
+    expect(cellClass()).toContain("lg:basis-0");
     expect(cellClass()).not.toContain("basis-1/");
   });
 

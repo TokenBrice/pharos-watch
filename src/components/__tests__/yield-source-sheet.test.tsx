@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { expectLabel, expectNoRole, expectNoText, expectRole, expectText } from "@/test-utils/frontend";
+import { expectLabel, expectNoRole, expectNoText, expectRole, expectText, installMatchMediaMock } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,11 +49,12 @@ describe("YieldSourceSheet", () => {
   afterEach(() => {
     if (scrollDesc) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scrollDesc);
     else delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
-    vi.restoreAllMocks(); vi.useRealTimers();
+    vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals();
   });
 
   it("withdraws delivery-only qualification in the open source sheet at the batch deadline", () => {
     vi.useFakeTimers({ now: 1_776_000_000_000 });
+    installMatchMediaMock(false); // the mobile card's source button
     const data = makeDeliveryOnlyYieldResponse();
     useRankMock.mockReturnValue({ data, dataUpdatedAt: Date.now() });
     render(<QueryClientProvider client={new QueryClient()}><YieldLeaderboard rows={[makeYieldViewModelRow(data.rankings[0])]} logos={{}} riskFreeRate={4.25} medianApy={4} scalingFactor={8} /></QueryClientProvider>);

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   CoverageMatrixCard,
+  CoverageMatrixDataStateCard,
   CoveragePricingSourcesCard,
   CoverageSafetyScoreDataCard,
 } from "@/components/coverage/coverage-page-sections";
@@ -100,6 +101,11 @@ describe("CoverageCoinIdentity", () => {
 });
 
 describe("CoverageMatrixCard", () => {
+  it.each(["loading", "error"] as const)("keeps the page skeleton's reserve in the %s state", (state) => {
+    const { container } = render(<CoverageMatrixDataStateCard state={state} />);
+    expect((container.firstChild as HTMLElement).className).toContain("min-h-[560px]");
+  });
+
   it("renders unavailable feed warnings without counting them as ordinary gaps", () => {
     const rows = [makeCoverageRow(1, { dataAvailability: { redemption: false } })];
     const { container } = render(

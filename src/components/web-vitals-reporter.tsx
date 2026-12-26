@@ -12,7 +12,56 @@ type WebVitalMetric = {
   rating?: "good" | "needs-improvement" | "poor";
   navigationType?: string;
   navigationURL?: string;
+  entries?: readonly PerformanceEntry[];
 };
+
+type LayoutShiftSource = { node?: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly };
+type LayoutShiftEntry = PerformanceEntry & { value?: number; sources?: readonly LayoutShiftSource[] };
+
+/**
+ * Closed vocabulary, first match wins. Never report an id, class or text: those
+ * vary per coin and would push GA4 into its `(other)` row.
+ */
+const CLS_TARGET_SELECTORS = [
+  ["footer", "footer"],
+  ["site-chrome", "header.sticky, nav.fixed"],
+  ["health-banner", "[data-health-state]"],
+  ["passport", '[aria-label="Verification passport"]'],
+  ["chart", "[data-chart-skeleton-variant], .recharts-wrapper"],
+  ["table", "[data-table-id], table"],
+  ["disclosure", "details"],
+  ["card", "[data-slot='card'], .pharos-card-shell"],
+  ["section", "main section"],
+  ["main", "main"],
+] as const;
+
+type ClsTarget = (typeof CLS_TARGET_SELECTORS)[number][0] | "detached" | "other" | "unknown";
+
+function rectArea(rect: DOMRectReadOnly): number {
+  return rect.width * rect.height;
+}
+
+/** Names the region that moved the most in the worst single shift. */
+function classifyClsTarget(entries: readonly PerformanceEntry[] | undefined): ClsTarget {
+  let worst: LayoutShiftEntry | undefined;
+  for (const entry of (entries ?? []) as readonly LayoutShiftEntry[]) {
+    if (!worst || (entry.value ?? 0) > (worst.value ?? 0)) worst = entry;
+  }
+  let source: LayoutShiftSource | undefined;
+  let largestArea = -1;
+  for (const candidate of worst?.sources ?? []) {
+    const area = Math.max(rectArea(candidate.previousRect), rectArea(candidate.currentRect));
+    if (area > largestArea) {
+      source = candidate;
+      largestArea = area;
+    }
+  }
+  if (!source) return "unknown";
+  const node = source.node;
+  if (!node) return "detached";
+  const element = node instanceof Element ? node : node.parentElement;
+  return CLS_TARGET_SELECTORS.find(([, selector]) => element?.closest(selector))?.[0] ?? "other";
+}
 
 function measuredPath(href?: string): string | null {
   if (!href) return null;
@@ -58,6 +107,7 @@ export function WebVitalsReporter() {
       navigation_type: navigation,
       page_path: path,
       page_location: window.location.origin + path,
+      ...(metric.name === "CLS" ? { cls_target: classifyClsTarget(metric.entries) } : {}),
     });
   }, []);
 

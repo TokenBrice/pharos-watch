@@ -268,11 +268,17 @@ function YieldEmptyStateNotice({
   );
 }
 
+/**
+ * One reserve for the loading, error and loaded states: a failed read keeps
+ * the picker note and FAQ below the first viewport instead of pulling them in.
+ */
+const YIELD_STAGE_CLASS = "min-h-[max(560px,calc(100svh-8rem))] space-y-6";
+
 export function YieldClient() {
   const { data, meta, isLoading, error, dataUpdatedAt, refetch } = useLiveYieldRankings(useYieldRankingsSummary());
   const adapterManifestQuery = useYieldAdapterManifest();
   const logos = logosById;
-  const { searchParams, setParam, replaceParams } = useUrlFilters();
+  const { searchParams, setParam, replaceParams } = useUrlFilters({ interruptible: true });
   const arrivedFromSelector = searchParams.get("from") === "selector";
   const workbenchFallbackId = parseYieldWorkbenchFallbackId(searchParams.get(YIELD_WORKBENCH_FALLBACK_PARAM));
 
@@ -442,6 +448,12 @@ export function YieldClient() {
         // it. Pin the band to neutral and keep the other band-derived keys
         // explicit so only the cleared key relaxes.
         replaceParams((params) => {
+          // A band already neutral in the live URL fills nothing, and this
+          // view model may lag a change that is still rendering.
+          if (params.get("risk") === riskBudgetUrlValue("all")) {
+            params.delete(key);
+            return;
+          }
           params.set("risk", riskBudgetUrlValue("all"));
           for (const riskKey of RISK_BUDGET_FILTER_KEYS) {
             const current = viewModel.normalizedParams[riskKey];
@@ -522,12 +534,16 @@ export function YieldClient() {
   const stats = viewModel.stats;
 
   if (isLoading) {
-    return <YieldContentLoadingState />;
+    return (
+      <div className={YIELD_STAGE_CLASS}>
+        <YieldContentLoadingState />
+      </div>
+    );
   }
 
   if (!data) {
     return (
-      <div className="space-y-6">
+      <div className={YIELD_STAGE_CLASS}>
         <QueryErrorNotice
           error={error}
           hasData={false}
@@ -547,7 +563,7 @@ export function YieldClient() {
   const topPysCompactBenchmark = topPysBenchmark ? formatCompactBenchmarkLabel(topPysBenchmark.label) : null;
 
   return (
-    <div className="space-y-6">
+    <div className={YIELD_STAGE_CLASS}>
       <YieldDataHealth dataUpdatedAt={dataUpdatedAt} error={error} hasData={!!data} meta={meta} adapterManifestQuery={adapterManifestQuery} />
       <YieldApiWarnings warnings={data.warnings} />
       <SelectorHandoffNotice visible={arrivedFromSelector} />
