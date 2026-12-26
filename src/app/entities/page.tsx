@@ -81,13 +81,13 @@ export default function EntitiesPage() {
             directory filters above to search all {payload.entries.length} tracked entities and protocols.
           </p>
         </div>
-        <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
+        <ul className="flex flex-wrap gap-1.5 text-xs">
           {indexableEntries.map((entry) => (
             <li key={entry.id}>
               <Link
                 href={entry.href}
                 prefetch={false}
-                className="pharos-focus-ring rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                className="pharos-focus-ring inline-flex min-h-11 items-center rounded-md border border-border/55 bg-muted/30 px-2.5 text-muted-foreground transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground sm:min-h-7 sm:px-2"
               >
                 {entry.displayName}
               </Link>

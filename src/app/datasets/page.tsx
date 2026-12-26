@@ -153,13 +153,13 @@ export default function DatasetsPage() {
           </li>
           <li>
             License:{" "}
-            <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link font-medium text-foreground">
+            <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link inline-flex min-h-11 items-center font-medium text-foreground sm:min-h-0">
               MIT
             </a>
           </li>
           <li>
             Live endpoints:{" "}
-            <Link href="/api/" className="pharos-prose-link font-medium text-foreground">
+            <Link href="/api/" prefetch={false} className="pharos-prose-link inline-flex min-h-11 items-center font-medium text-foreground sm:min-h-0">
               Pharos API
             </Link>
           </li>
@@ -234,7 +234,7 @@ export default function DatasetsPage() {
                       <dd className="mt-0.5 text-muted-foreground">
                         {meta.methodologyLabel?.split(" | ").join(", ") ?? PUBLIC_DATASET_METHODOLOGY_UNAVAILABLE}
                         {" · "}
-                        <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link text-foreground">
+                        <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link inline-flex min-h-11 items-center text-foreground sm:min-h-0">
                           MIT
                         </a>
                       </dd>
@@ -274,7 +274,7 @@ export default function DatasetsPage() {
                         <li key={format}>
                           <a
                             href={`/datasets/${descriptor.slug}/${PUBLIC_DATASET_CURRENT_DATE}.${format}`}
-                            className="pharos-prose-link font-mono"
+                            className="pharos-prose-link inline-flex min-h-11 items-center font-mono sm:min-h-0"
                           >
                             {PUBLIC_DATASET_CURRENT_DATE}.{format}
                           </a>
@@ -370,7 +370,7 @@ export default function DatasetsPage() {
                   </a>
                 </li>
                 <li>
-                  <Link href="/cemetery/" className="pharos-control-pill pharos-focus-ring">
+                  <Link href="/cemetery/" prefetch={false} className="pharos-control-pill pharos-focus-ring">
                     Interactive Cemetery
                   </Link>
                 </li>
@@ -384,7 +384,7 @@ export default function DatasetsPage() {
                 citation={cemeteryCitation}
                 ariaLabel="Copy citation for Pharos Stablecoin Cemetery Dataset"
               />
-              <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link text-xs text-muted-foreground">
+              <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link inline-flex min-h-11 items-center text-xs text-muted-foreground sm:min-h-0">
                 MIT License
               </a>
             </div>
@@ -428,7 +428,7 @@ export default function DatasetsPage() {
             <h3 className="text-sm font-semibold text-foreground">Reuse &amp; attribution</h3>
             <p className="text-xs leading-relaxed text-muted-foreground">
               All dataset files and code on Pharos are{" "}
-              <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link text-foreground">
+              <a href={PHAROS_DATA_LICENSE_URL} className="pharos-prose-link inline-flex min-h-11 items-center text-foreground sm:min-h-0">
                 MIT-licensed
               </a>{" "}
               for commercial, academic, and open-source use with attribution to Pharos Watch (pharos.watch). Editorial
@@ -452,6 +452,7 @@ export default function DatasetsPage() {
             <li key={hub.href}>
               <Link
                 href={hub.href}
+                prefetch={false}
                 className="pharos-focus-ring pharos-card-shell flex h-full flex-col justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-muted/40"
               >
                 <span className="inline-flex items-center justify-between gap-2 text-sm font-semibold text-foreground">

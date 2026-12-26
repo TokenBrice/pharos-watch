@@ -114,7 +114,7 @@ export function KeyLinksCard({
                   <Link
                     href={`/entities/${entity.id}/`}
                     prefetch={false}
-                    className="pharos-focus-ring rounded-sm underline decoration-border/80 underline-offset-4 hover:text-brand-accent-text hover:decoration-current"
+                    className="pharos-focus-ring inline-flex min-h-11 items-center rounded-sm underline decoration-border/80 underline-offset-4 hover:text-brand-accent-text hover:decoration-current sm:min-h-0"
                   >
                     {entity.displayName}
                   </Link>

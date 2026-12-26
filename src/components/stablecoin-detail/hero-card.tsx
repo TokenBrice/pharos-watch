@@ -537,7 +537,7 @@ export function HeroIdentityHeader({
   const showYieldWorkbench = hasExpectedYieldCoverage(coin);
   const showEmbedBadge = activeCoin && !isTokenizedFund && (reportCard?.ratingStatus === "rated" || Boolean(model.savedGrade?.grade));
   const hasDatedMobileGrade = !isTokenizedFund && (
-    reportCard != null || (gradeRead === "pending" && Boolean(model.savedGrade?.grade))
+    reportCard != null || Boolean(model.savedGrade?.grade)
   );
   const verdictId = model.state || isHeroVerdictShown(verdict) ? `hero-verdict-${coin.id}` : null;
   const verdictLine = isTokenizedFund ? null : buildSafetyVerdictLine(reportCard);

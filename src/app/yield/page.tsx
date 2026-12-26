@@ -90,7 +90,7 @@ function YieldPreview() {
         rows={preview.rows.map(({ coin, href, supplyUsd }) => ({
           id: coin.id,
           cells: {
-            coin: <Link href={href} prefetch={false} className="pharos-prose-link">{coin.symbol}</Link>,
+            coin: <Link href={href} prefetch={false} className="pharos-prose-link inline-flex min-h-11 items-center sm:min-h-0">{coin.symbol}</Link>,
             type: coin.yieldConfig ? YIELD_TYPE_LABELS[coin.yieldConfig.yieldType] : "Unavailable",
             supply: formatCompactUsd(supplyUsd),
           },
