@@ -18,7 +18,7 @@ import { CEMETERY_DATASET_META } from "@/lib/cemetery-dataset-meta";
 import { buildCemeteryDatasetJsonLd } from "@/lib/cemetery-json-ld";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
 import { buildPharosOrganizationSummaryNode, safeJsonLd } from "@/lib/json-ld";
-import { buildPageMetadata, getPageSocialPreview } from "@/lib/page-metadata";
+import { buildPageMetadata } from "@/lib/page-metadata";
 import { formatPharosUrn } from "@shared/lib/citation/urn";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 
@@ -27,23 +27,10 @@ const DATASETS_TITLE = "Public Stablecoin Datasets (MIT): Scores & Depegs";
 const DATASETS_DESCRIPTION =
   "Download MIT-licensed stablecoin datasets for Safety Scores, supply, depeg history, mechanism distribution, and defunct coins in JSON, CSV, NDJSON, and Sheets.";
 
-function resolveDatasetsSocialPreview() {
-  try {
-    return getPageSocialPreview(DATASETS_PATH);
-  } catch {
-    return {
-      ...getPageSocialPreview("/"),
-      title: DATASETS_TITLE,
-      description: DATASETS_DESCRIPTION,
-    };
-  }
-}
-
 export const metadata: Metadata = buildPageMetadata({
   title: DATASETS_TITLE,
   description: DATASETS_DESCRIPTION,
   canonical: DATASETS_PATH,
-  socialPreview: resolveDatasetsSocialPreview(),
 });
 
 const RELATED_HUBS = [
