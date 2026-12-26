@@ -1,10 +1,30 @@
-export const BINANCE_MARKETS: readonly {
-  pair: string;
-  symbol: string;
-}[] = [
-  { pair: "USDTUSD", symbol: "USDT" },
-  { pair: "USDCUSD", symbol: "USDC" },
+export interface BinanceMarketConfig {
+  readonly pair: string;
+  readonly symbol: string;
+  readonly stablecoinId: string;
+}
+
+export const BINANCE_MARKETS: readonly BinanceMarketConfig[] = [
+  { pair: "USDTUSD", symbol: "USDT", stablecoinId: "usdt-tether" },
+  { pair: "USDCUSD", symbol: "USDC", stablecoinId: "usdc-circle" },
 ] as const;
+
+export function binanceMarketMatchesAsset(
+  market: BinanceMarketConfig,
+  symbol: string | undefined,
+  stablecoinId?: string,
+): boolean {
+  const normalizedSymbol = symbol?.trim().toUpperCase();
+  if (!normalizedSymbol || market.symbol !== normalizedSymbol) return false;
+  return market.stablecoinId == null || market.stablecoinId === stablecoinId;
+}
+
+export function matchesCuratedBinanceAsset(
+  symbol: string | undefined,
+  stablecoinId?: string,
+): boolean {
+  return BINANCE_MARKETS.some((market) => binanceMarketMatchesAsset(market, symbol, stablecoinId));
+}
 
 export interface KrakenMarketConfig {
   readonly symbol: string;
@@ -39,6 +59,9 @@ export const KRAKEN_MARKETS: readonly KrakenMarketConfig[] = [
   // 2026-10-30: Kraken lists Schuman Financial's EUROP; CoinGecko's `schuman-europ`
   // ticker set includes this exact market, and Kraken publishes no contract address.
   { symbol: "EUROP", requestPair: "EUROPUSD", responseKeys: ["EUROPUSD"], clockedDepth: true },
+  // 2026-12-26: Kraken lists Fidelity Digital Dollar as FIDD/USD (status online,
+  // low 24h volume); clocked Depth prevents stale top-of-book sides from voting.
+  { symbol: "FIDD", stablecoinId: "fidd-fidelity", requestPair: "FIDDUSD", responseKeys: ["FIDDUSD"], clockedDepth: true },
   // Kraken's FRNT/USD book is the same Wyoming token listed by CoinGecko;
   // its live bid/ask survives quiet trading that leaves CG's last trade stale.
   { symbol: "FRNT", requestPair: "FRNTUSD", responseKeys: ["FRNTUSD"] },
@@ -66,8 +89,13 @@ export const KRAKEN_MARKETS: readonly KrakenMarketConfig[] = [
   // CoinGecko ticker identity and provides the existing hard-market voice.
   { symbol: "SOFID", requestPair: "SOFIDUSD", responseKeys: ["SOFIDUSD"] },
   { symbol: "TGBP", requestPair: "TGBPUSD", responseKeys: ["TGBPUSD"], clockedDepth: true },
+  // 2026-12-26: Kraken lists Tether USA Dollar as USAT/USD (status online,
+  // thin volume); clocked Depth gates freshness on both top-of-book sides.
+  { symbol: "USAT", stablecoinId: "usat-tether", requestPair: "USATUSD", responseKeys: ["USATUSD"], clockedDepth: true },
   { symbol: "USD1", requestPair: "USD1USD", responseKeys: ["USD1USD"] },
-  { symbol: "USDC", requestPair: "USDCUSD", responseKeys: ["USDCUSD"] },
+  // Upgraded to clockedDepth so Kraken USDC/USD can act as an upstream-clocked
+  // secondary failover anchor for Curve and Coinbase USDC-quoted pairs.
+  { symbol: "USDC", requestPair: "USDCUSD", responseKeys: ["USDCUSD"], clockedDepth: true },
   // 2026-11-24: Kraken's online USDD/USD book is TRON DAO Reserve USDD v2
   // (`usdd-tron-dao-reserve`); CoinGecko's `usdd` ticker set lists this exact
   // market. Its top-of-book levels can sit for hours (a 35-hour-old ask was
@@ -124,15 +152,45 @@ export function matchesCuratedKrakenAsset(
   return KRAKEN_MARKETS.some((market) => krakenMarketMatchesAsset(market, symbol, stablecoinId));
 }
 
-export const BITSTAMP_MARKETS = [
+export interface BitstampMarketConfig {
+  readonly pair: string;
+  readonly symbol: string;
+  readonly stablecoinId: string;
+  readonly quoteAsset?: "USD" | "EUR";
+}
+
+export const BITSTAMP_MARKETS: readonly BitstampMarketConfig[] = [
   // 2026-10-30: PYUSD/USD dropped. The book is listed but untraded
   // (volume/open_24 zero) and publishes a placeholder 0.8010/1.5094 quote whose
   // 1.1552 midpoint would become a fresh upstream observation. Re-add only when
   // the Bitstamp ticker shows non-zero 24h volume and a book inside the reviewed
   // price band in the same payload.
-  { pair: "USDC/USD", symbol: "USDC" },
-  { pair: "USDT/USD", symbol: "USDT" },
+  { pair: "USDC/USD", symbol: "USDC", stablecoinId: "usdc-circle" },
+  { pair: "USDT/USD", symbol: "USDT", stablecoinId: "usdt-tether" },
+  // 2026-12-26: Verified live on Bitstamp /api/v2/ticker/ (tight ~2.4 bp spread, positive 24h volume).
+  { pair: "PAXG/USD", symbol: "PAXG", stablecoinId: "paxg-paxos" },
+  // 2026-12-26: Verified live on Bitstamp /api/v2/ticker/ as EUR-quoted EURCV/EUR
+  // (no EURCV/USD market listed); converted to USD via Bitstamp's own EUR/USD ticker
+  // in the same payload only when both books pass two-sided & volume > 0 guards.
+  { pair: "EURCV/EUR", symbol: "EURCV", stablecoinId: "eurcv-societe-generale-forge", quoteAsset: "EUR" },
 ] as const;
+
+export function bitstampMarketMatchesAsset(
+  market: BitstampMarketConfig,
+  symbol: string | undefined,
+  stablecoinId?: string,
+): boolean {
+  const normalizedSymbol = symbol?.trim().toUpperCase();
+  if (!normalizedSymbol || market.symbol !== normalizedSymbol) return false;
+  return market.stablecoinId == null || market.stablecoinId === stablecoinId;
+}
+
+export function matchesCuratedBitstampAsset(
+  symbol: string | undefined,
+  stablecoinId?: string,
+): boolean {
+  return BITSTAMP_MARKETS.some((market) => bitstampMarketMatchesAsset(market, symbol, stablecoinId));
+}
 
 export interface CoinbaseProductConfig {
   readonly symbol: string;

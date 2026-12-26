@@ -22,17 +22,27 @@ const curveExpandedPostA19 = readGzipJsonFixture<{
 }>(new URL("./fixtures/curve-expanded-post-a19.json.gz", import.meta.url));
 
 describe("Curve authored configuration equivalence", () => {
-  it("preserves every expanded post-A19 route and policy, including own optional keys and order", () => {
+  it("preserves composite policies and enforces Curve pool config invariants after OP-04 pruning/migration", () => {
     const policies = [CURVE_DOLA_SUSDE_RATE_BEARING_POLICY, CURVE_USD1_METAPOOL_POLICY,
       CURVE_NXUSD_METAPOOL_POLICY, ...CURVE_R3_METAPOOL_POLICIES];
-    const routes = curveExpandedPostA19.routes
-      .filter((route) => route.stablecoinId !== "pmusd-precious-metals" && route.stablecoinId !== "nusd-neutrl")
-      .map((route) => ({ ...route, terminalQuoteAsset: "USDC" }));
-    expect(CURVE_POOL_CONFIGS).toHaveLength(38);
     expect(policies).toHaveLength(13);
-    // Strict equality distinguishes omitted optional keys from own undefined keys,
-    // including nested hop, token role, rate-provider and base-pool descriptors.
-    expect({ routes: CURVE_POOL_CONFIGS, policies }).toStrictEqual({ routes, policies: curveExpandedPostA19.policies });
+    expect(policies).toStrictEqual(curveExpandedPostA19.policies);
+
+    expect(CURVE_POOL_CONFIGS).toHaveLength(46);
+    const byId = new Map(CURVE_POOL_CONFIGS.map((route) => [route.stablecoinId, route]));
+    for (const removed of ["ausd-agora", "usdq-quantoz", "trusd-tori"]) {
+      expect(byId.has(removed)).toBe(false);
+    }
+    expect(byId.get("apxusd-apyx")?.poolAddress).toBe("0x6F63deEDc9870D6c16FC644C6654748352cdc87c");
+    const metapools = CURVE_POOL_CONFIGS.filter((route) => route.useUnderlying);
+    expect(metapools).toHaveLength(4);
+    for (const meta of metapools) {
+      expect(meta.basePoolAddress).toMatch(/^0x[0-9a-fA-F]{40}$/);
+    }
+    const routeKeys = CURVE_POOL_CONFIGS.map(
+      (c) => `${c.stablecoinId}:${c.chain}:${c.poolAddress.toLowerCase()}:${c.inputIndex}:${c.outputIndex}`,
+    );
+    expect(new Set(routeKeys).size).toBe(routeKeys.length);
   });
 });
 

@@ -11,7 +11,6 @@ export const legacy = {
     "worker/src/handlers/scheduled/slot-groups.ts": 1,
     "worker/src/lib/api-freshness.ts": 1,
     "worker/src/lib/backfill-fx.ts": 1,
-    "worker/src/lib/curve-onchain.ts": 1,
     "worker/src/lib/depeg-resolver-incident-store.ts": 1,
     "worker/src/lib/live-reserves/store-overview.ts": 1,
     "worker/src/lib/publication-contract.ts": 1,

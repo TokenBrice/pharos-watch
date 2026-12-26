@@ -1,5 +1,7 @@
 export type CurveRouteType = "direct" | "one-hop" | "trusted-wrapper" | "chained-hop";
 
+export type CurveTerminalQuoteAsset = "USDC" | "USDT" | "EURC" | "PAXG";
+
 export type CurveSellGuardRejectionReason =
   | "insufficient-sell-depth"
   | "input-balance"
@@ -25,10 +27,12 @@ export interface CurvePoolConfig {
   inputDecimals: number;
   outputDecimals: number;
   chain: string;
-  terminalQuoteAsset: "USDC";
+  terminalQuoteAsset: CurveTerminalQuoteAsset;
   sellGuard?: CurveSellGuardConfig;
   /** Use get_dy_underlying selector for metapools (e.g., LUSD/3Crv) */
   useUnderlying?: boolean;
+  /** Base pool address for `useUnderlying: true` metapools so pool lineage publishes `[metapoolKey, basePoolKey]`. */
+  basePoolAddress?: string;
   /** Coin-index type of the pool's get_dy: StableSwap "int128" (default), Twocrypto and Tricrypto "uint256". Not for `useUnderlying`. */
   indexAbi?: "int128" | "uint256";
   /** Hop ratio in the intermediate token, multiplied by that token's resolved USD price. */
@@ -63,10 +67,11 @@ function priceRoute(
  *
  * Each config defines:
  * - Which pool to query
- * - Token indices (i=reference USDC/DAI, j=target stablecoin)
+ * - Token indices (i=reference quote asset, j=target stablecoin)
  * - Decimal precision for input/output normalization
  *
- * Pools should have >$1M TVL for meaningful prices.
+ * Pools must pass the mandatory runtime sellGuard ($25K exit depth / input
+ * balance floor and <=500 bps 1K-vs-10K sell impact on non-metapool routes).
  * 3pool indices: 0=DAI(18), 1=USDC(6), 2=USDT(6)
  *
  * The on-chain get_dy fetch machinery that consumes these configs lives in
@@ -91,10 +96,6 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
   priceRoute("usde-ethena", "0x02950460E2b9529D0E00284A5fA2d7bDF3fA4d72"),
   // RLUSD/USDC (factory-stable-ng, ~$85M TVL)
   priceRoute("rlusd-ripple", "0xD001aE433f254283FeCE51d4ACcE8c53263aa186", { inputIndex: 0 }),
-  // AUSD/USDC (factory-stable-ng, ~$25M TVL)
-  priceRoute("ausd-agora", "0xE79C1C7E24755574438A26D5e062Ad2626C04662", {
-    inputIndex: 0, outputDecimals: 6,
-  }),
   // USDtb/USDC (factory-stable-ng, ~$20M TVL)
   priceRoute("usdtb-ethena", "0xC2921134073151490193AC7369313c8e0b08e1E7", { inputIndex: 0 }),
   // BOLD/USDC (factory-stable-ng, ~$7.4M TVL)
@@ -109,8 +110,8 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
   priceRoute("usdat-saturn", "0xF4d0CF32908b2C7f1021339c43Df0F77f06896d7", {
     inputIndex: 0, outputDecimals: 6, routeType: "direct",
   }),
-  // apxUSD/USDC (factory-stable-ng, ~$39.5M TVL)
-  priceRoute("apxusd-apyx", "0xE1B96555BbecA40E583BbB41a11C68Ca4706A414", { routeType: "direct" }),
+  // apxUSD/USDC (factory-stable-ng-1011, ~$4.09M TVL; coins(0)=apxUSD 18dp, coins(1)=USDC 6dp)
+  priceRoute("apxusd-apyx", "0x6F63deEDc9870D6c16FC644C6654748352cdc87c", { routeType: "direct" }),
   // USAT/USDT (factory-stable-ng, ~$10.0M TVL)
   priceRoute("usat-tether", "0x0Bdb2c3AF83EE1d3196FA64d3162e54624B5f6b0", {
     outputDecimals: 6, hop: { viaStablecoinId: "usdt-tether" }, routeType: "one-hop",
@@ -127,15 +128,34 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
   priceRoute("eusd-electronic-usd", "0x08BfA22bB3e024CDfEB3eca53c0cb93bF59c4147", { routeType: "direct" }),
   // FIDD/USDC (factory-stable-ng, ~$2.7M TVL)
   priceRoute("fidd-fidelity", "0xE47E8Ced9D94AA43C922627782E29b41a93202AF", { routeType: "direct" }),
-  // USDQ/USDT (factory-stable-ng, ~$1.0M TVL)
-  priceRoute("usdq-quantoz", "0x5a8C7623FEe10542614e492c670a67e3DfE922F8", {
-    outputDecimals: 6, hop: { viaStablecoinId: "usdt-tether" }, routeType: "one-hop",
+  // USD0/USDC (factory-stable-ng-188, ~$575K TVL; coins(0)=USD0 18dp, coins(1)=USDC 6dp)
+  priceRoute("usd0-usual", "0x14100f81e33C33Ecc7CDac70181Fb45B6E78569F", { routeType: "direct" }),
+  // USDC/USDSM (factory-stable-ng-800, ~$360K TVL; coins(0)=USDC 6dp, coins(1)=USDSM 18dp)
+  priceRoute("usdsm-stable-mint", "0xAC216046AB7Df980F1B8C5e254c922ef7e0a2d11", {
+    inputIndex: 0, routeType: "direct",
   }),
   // USDx/USDT (factory-stable-ng, ~$3.0M TVL; coins(0)=USDx 18dp, coins(1)=USDT 6dp)
   priceRoute("usdx-axis", "0xE521BA88837B2726E5343ccA91adA6f19F356C45", {
     hop: { viaStablecoinId: "usdt-tether" }, routeType: "one-hop",
   }),
-  // ── Hop pools (paired against crvUSD or PYUSD, resolved via two-phase pricing) ──
+  // EUROP/EURC (factory-stable-ng-744, ~$107K TVL; coins(0)=EUROP 6dp, coins(1)=EURC 6dp)
+  priceRoute("europ-schuman", "0x7015d460019A67D1F0272A784BC18C47951d2eD1", {
+    outputDecimals: 6, terminalQuoteAsset: "EURC", routeType: "direct",
+  }),
+  // XAUt/PAXG (factory-stable-ng-397, ~$246K TVL; coins(0)=XAUt 6dp, coins(1)=PAXG 18dp)
+  priceRoute("xaut-tether", "0xC48A38499A90E3b883c509ca08eC1b540CDF15EE", {
+    inputDecimals: 18, outputDecimals: 6, terminalQuoteAsset: "PAXG", routeType: "direct",
+  }),
+  // Celo USDm/USDC/USDT (factory-stable-ng-2, ~$152K TVL; coins(0)=USDm 18dp, coins(1)=USDC 6dp)
+  priceRoute("cusd-celo", "0x28F209844029755FC563c1bD4FD21f42DC7CE0e4", {
+    chain: "celo", routeType: "direct",
+  }),
+  // Gnosis WXDAI/USDC/USDT (main 3pool, ~$397K TVL; coins(0)=WXDAI 18dp, coins(1)=USDC 6dp)
+  priceRoute("xdai-gnosis", "0x7f90122BF0700F9E7e1F688fe926940E8839F353", {
+    chain: "gnosis", routeType: "direct",
+  }),
+
+  // ── Hop pools (paired against crvUSD, apxUSD, fxUSD, frxUSD, or reUSD) ──
 
   // crvUSD/frxUSD (factory-stable-ng, ~$13.1M TVL)
   priceRoute("frxusd-frax", "0x13e12BB0E6A2f1A3d6901a59a9d585e89A6243e1", {
@@ -144,6 +164,16 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
   // GHO/crvUSD (factory-stable-ng, ~$1.1M TVL)
   priceRoute("gho-aave", "0x635EF0056A597D13863B73825CcA297236578595", {
     inputDecimals: 18, hop: { viaStablecoinId: "crvusd-curve" }, routeType: "one-hop",
+  }),
+  // crvUSD/ZCHF (factory-twocrypto-276, ~$495K TVL; coins(0)=crvUSD 18dp, coins(1)=ZCHF 18dp)
+  priceRoute("zchf-frankencoin", "0x027B40F5917FCd0eac57d7015e120096A5F92ca9", {
+    inputIndex: 0, inputDecimals: 18, indexAbi: "uint256",
+    hop: { viaStablecoinId: "crvusd-curve" }, routeType: "one-hop",
+  }),
+  // crvUSD/CJPY (factory-twocrypto-4, ~$146K TVL; coins(0)=crvUSD 18dp, coins(1)=CJPY 18dp)
+  priceRoute("cjpy-yamato", "0xca546aE6c3B2BB9Fba2b6e5EeB0881097CecE5B0", {
+    inputIndex: 0, inputDecimals: 18, indexAbi: "uint256",
+    hop: { viaStablecoinId: "crvusd-curve" }, routeType: "one-hop",
   }),
   // apyUSD/apxUSD (factory-stable-ng, ~$14.9M TVL)
   priceRoute("apyusd-apyx", "0xe41be7B340f7c2EDA4DA1e99b42Ee1b228b526b7", {
@@ -177,14 +207,24 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
     inputIndex: 0, inputDecimals: 18, outputDecimals: 6, hop: { viaStablecoinId: "frxusd-frax" },
     routeType: "chained-hop", maxHopDepth: 2,
   }),
-  // frxUSD/trUSD (factory-stable-ng, ~$1.06M TVL; coins(0)=frxUSD 18dp, coins(1)=trUSD 18dp)
-  priceRoute("trusd-tori", "0xd1D954BC94c843815EC7b8119f2de00AF27Fa6Ff", {
-    inputIndex: 0, inputDecimals: 18, hop: { viaStablecoinId: "frxusd-frax" },
-    routeType: "chained-hop", maxHopDepth: 2,
-  }),
   // frxUSD/DUSD (factory-stable-ng, ~$4.2M TVL; coins(0)=frxUSD 18dp, coins(1)=DUSD 18dp)
   priceRoute("dusd-alto", "0x104d6a1b97A6CEf88D905d7b865A378d90BE932A", {
     inputIndex: 0, inputDecimals: 18, hop: { viaStablecoinId: "frxusd-frax" },
+    routeType: "chained-hop", maxHopDepth: 2,
+  }),
+  // CADD/frxUSD (factory-twocrypto-387, ~$221K TVL; coins(0)=CADD 18dp, coins(1)=frxUSD 18dp)
+  priceRoute("cadd-cad-digital", "0x384CA8992F955009Bdd94849488E580559590157", {
+    inputDecimals: 18, indexAbi: "uint256", hop: { viaStablecoinId: "frxusd-frax" },
+    routeType: "chained-hop", maxHopDepth: 2,
+  }),
+  // AUDF/frxUSD (factory-twocrypto-378, ~$105K TVL; coins(0)=AUDF 6dp, coins(1)=frxUSD 18dp)
+  priceRoute("audf-forte", "0xE79fB88C7937B39B3E1cAbd44FAefA5258578b2d", {
+    inputDecimals: 18, outputDecimals: 6, indexAbi: "uint256", hop: { viaStablecoinId: "frxusd-frax" },
+    routeType: "chained-hop", maxHopDepth: 2,
+  }),
+  // Polygon BRZ/frxUSD (factory-twocrypto-300, ~$218K TVL; coins(0)=BRZ 18dp, coins(1)=frxUSD 18dp)
+  priceRoute("brz-transfero", "0x9D731EA1F21ec4C27Dc5eE626Ee09B31f7df6C7b", {
+    chain: "polygon", inputDecimals: 18, indexAbi: "uint256", hop: { viaStablecoinId: "frxusd-frax" },
     routeType: "chained-hop", maxHopDepth: 2,
   }),
   // reUSD/scrvUSD (factory-stable-ng, ~$9.9M TVL; coins(0)=reUSD 18dp, coins(1)=scrvUSD 18dp)
@@ -199,19 +239,23 @@ export const CURVE_POOL_CONFIGS: CurvePoolConfig[] = [
   // LUSD/3Crv metapool (~$12M TVL)
   priceRoute("lusd-liquity", "0xEd279fDD11cA84bEef15AF5D39BB4d4bEE23F0cA", {
     inputIndex: 2, outputIndex: 0, useUnderlying: true,
+    basePoolAddress: "0xbEbc44782C7dB0a1A60Cb6fe97d0b483032FF1C7",
   }),
   // GUSD/3Crv metapool (~$1.9M TVL)
   priceRoute("gusd-gemini", "0x4f062658EaAF2C1ccf8C8e36D6824CDf41167956", {
     inputIndex: 2, outputIndex: 0, outputDecimals: 2, useUnderlying: true,
+    basePoolAddress: "0xbEbc44782C7dB0a1A60Cb6fe97d0b483032FF1C7",
   }),
   // MUSD/crv2pool metapool (~$1.2M TVL, underlying 0=MUSD 18dp, 1=USDC 6dp, 2=USDT 6dp)
   priceRoute("meusd-mezo", "0xB5571E76693ba60110B5811DD650FFefce1C955f", {
     inputIndex: 1, outputIndex: 0, useUnderlying: true,
+    basePoolAddress: "0x4f493b7de8aac7d55f71853688b1f7c8f0243c85",
   }),
   // USD1/crv2pool metapool (factory-stable-ng metausdstableng2, ~$10.1M TVL;
   // underlying 0=USD1 18dp, 1=USDC 6dp, 2=USDT 6dp). Pinned 2026-12-07 at Ethereum
   // block 26574613: get_dy_underlying(1, 0, 1e6) returned 1.0010031e18 USD1 per USDC.
   priceRoute("usd1-world-liberty-financial", "0xC09e82f81Cb811DB0922dD48206fc2e212322caf", {
     inputIndex: 1, outputIndex: 0, useUnderlying: true,
+    basePoolAddress: "0x4f493b7de8aac7d55f71853688b1f7c8f0243c85",
   }),
 ];

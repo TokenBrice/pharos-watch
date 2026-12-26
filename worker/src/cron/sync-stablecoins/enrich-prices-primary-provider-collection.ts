@@ -1,7 +1,14 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
-import { CURVE_ORACLE_MAX_STALENESS_SEC } from "../../lib/curve-onchain";
+import {
+  CURVE_ORACLE_MAX_FUTURE_SKEW_SEC,
+  CURVE_ORACLE_MAX_STALENESS_SEC,
+  fetchCurveOnchainPrices,
+  fetchCurveOracleEma,
+  type CurveAnchorMark,
+  type CurveAnchorMarks,
+} from "../../lib/curve-onchain";
 import { fetchCoingeckoSimplePrices, type CoingeckoSimplePriceEntry } from "../../lib/coingecko-simple-price";
 import { fetchHiveNativeHbdPrice, type HiveVetoSignal } from "../../lib/hive-market-price";
 import type { HiveNativePriceQuote } from "@shared/types/hive-market-price";
@@ -17,7 +24,6 @@ import { mapWithConcurrency } from "../../lib/concurrency";
 import { decodeCurrentReserveNavPrice, isReserveNavPriceSource, RESERVE_NAV_PRICE_SOURCES, type ReserveNavSnapshotRow } from "../../lib/reserve-nav-price";
 import { throwIfAborted } from "../../lib/abort";
 import {
-  BITSTAMP_KNOWN_SYMBOLS,
   fetchBinancePricesForRun,
   fetchBitstampPrices,
   fetchCoinbasePrices,
@@ -32,15 +38,20 @@ import {
   type DexPriceSourceLoadTelemetry,
   type LoadedDexPrices,
 } from "../../lib/depeg-helpers";
-import { fetchCurveOnchainPrices, fetchCurveOracleEma } from "../../lib/curve-onchain";
+import { CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY } from "../../lib/dex-liquidity-price-lineage";
+import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
+import { LATEST_ROUND_DATA_SELECTOR } from "../../lib/evm-selectors";
+import { parseChainlinkLatestRoundData } from "../../lib/chainlink-round-data";
 import { CURVE_POOL_CONFIGS, type CurveSellGuardRejectionReason } from "@shared/lib/curve-pool-configs";
 import {
   CEX_PROVIDER_AUDIT_CONFIG,
   COINBASE_PRODUCTS,
+  matchesCuratedBitstampAsset,
   matchesCuratedCoinbaseAsset,
   matchesCuratedKrakenAsset,
 } from "@shared/lib/pricing-provider-config";
 import { CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC } from "@shared/lib/pricing-source-policy";
+import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
@@ -53,6 +64,13 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 // the only remaining consumer of these hex constants.
 const CRVUSD_PRICE_AGGREGATOR = "0xe5Afcf332a5457E8FafCD668BcE3dF953762Dfe7";
 const CRVUSD_PRICE_SELECTOR = "0xa035b1fe"; // price() — returns crvUSD price in USD scaled by 1e18
+
+// Verified Polygon Chainlink 27s heartbeat USDC/USD feed (8 decimals), consulted
+// strictly as tertiary failover when both Bitstamp and Kraken USDC/USD are absent.
+const POLYGON_CHAINLINK_USDC_USD_FEED = "0xfE4A8cc5b5B2366C1B58Bea3858e81843581b2F7";
+const POLYGON_CHAINLINK_USDC_DECIMALS = 8;
+const ABI_ROUND_DATA_WORDS_RE = /^0x[0-9a-fA-F]{320}$/;
+const USDC_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS = 100;
 
 export type PrimaryDexRows = LoadedDexPrices["dexPriceRows"];
 export type PrimaryDexPriceSources = LoadedDexPrices["dexPriceSources"];
@@ -101,6 +119,8 @@ export interface PrimaryConsensusQuoteMaps {
   curvePrices: Map<string, number>;
   curveObservedAtByCoinId: Map<string, number>;
   curvePricePoolKeysByCoinId: Map<string, readonly string[]>;
+  curveAnchorVenueKeysByCoinId?: Map<string, readonly string[]>;
+  usdcAnchorVenueKey?: string | null;
   curveOraclePrice: number | null;
   curveOracleObservedAt: number | null;
   navPrices: Map<string, NavTelemetryQuote>;
@@ -125,6 +145,8 @@ export function createEmptyPrimaryConsensusQuoteMaps(): PrimaryConsensusQuoteMap
     curvePrices: new Map(),
     curveObservedAtByCoinId: new Map(),
     curvePricePoolKeysByCoinId: new Map(),
+    curveAnchorVenueKeysByCoinId: new Map(),
+    usdcAnchorVenueKey: null,
     curveOraclePrice: null,
     curveOracleObservedAt: null,
     navPrices: new Map(),
@@ -229,6 +251,36 @@ async function loadReserveNavPriceQuotes(params: {
   }
 }
 
+async function fetchPolygonChainlinkUsdcUsdAnchor(
+  nowSec: number,
+  maxAgeSec: number,
+  chainRpcs: Map<string, ChainRpcConfig>,
+  signal?: AbortSignal,
+): Promise<CurveAnchorMark | null> {
+  try {
+    const roundHex = await fetchEvmCallHexAtBlock(
+      "polygon",
+      POLYGON_CHAINLINK_USDC_USD_FEED,
+      LATEST_ROUND_DATA_SELECTOR,
+      "latest",
+      { chainRpcs, signal },
+    );
+    if (!roundHex || !ABI_ROUND_DATA_WORDS_RE.test(roundHex)) return null;
+    const round = parseChainlinkLatestRoundData(roundHex, "chainlink-polygon-usdc");
+    if (round.invalidReason) return null;
+    if (round.updatedAt > nowSec + CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC || nowSec - round.updatedAt > maxAgeSec) {
+      return null;
+    }
+    const price = Number(round.answer) / 10 ** POLYGON_CHAINLINK_USDC_DECIMALS;
+    if (!Number.isFinite(price) || price <= 0) return null;
+    return { price, observedAt: round.updatedAt, venueKey: CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY };
+  } catch (err) {
+    if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
+    logWorkerEventArgs("handler", "warn", "[primary-prices] Polygon Chainlink USDC/USD anchor read failed:", err);
+    return null;
+  }
+}
+
 async function runPrimaryProviderFetch(
   db: D1Database,
   signal: AbortSignal | undefined,
@@ -256,7 +308,6 @@ export async function buildPrimaryPricePlan(
   const nowSec = Math.floor(Date.now() / 1000);
   const dexPriceSourceTelemetry = createDexPriceSourceLoadTelemetry();
   const { dexPriceRows: dexRows, dexPriceSources } = await loadDexPrices(db, nowSec, undefined, dexPriceSourceTelemetry);
-  const bitstampKnownSet = new Set(BITSTAMP_KNOWN_SYMBOLS);
   const curveEligibleIds = new Set(CURVE_POOL_CONFIGS.map((config) => config.stablecoinId));
   curveEligibleIds.add("crvusd-curve");
 
@@ -275,7 +326,7 @@ export async function buildPrimaryPricePlan(
       (dlListPrices?.has(asset.id) ?? false) ||
       matchesCuratedCoinbaseAsset(symbolUpper, asset.id) ||
       matchesCuratedKrakenAsset(symbolUpper, asset.id) ||
-      bitstampKnownSet.has(symbolUpper) ||
+      matchesCuratedBitstampAsset(symbolUpper, asset.id) ||
       curveEligibleIds.has(asset.id) ||
       navEligible ||
       dexRows.has(asset.id) ||
@@ -345,7 +396,6 @@ export async function buildPrimaryPricePlan(
   const geckoIds = [...new Set(candidates.map((asset) => asset.geckoId).filter(isUsableGeckoId))];
   if (candidates.some((asset) => asset.id === "hbd-hive") && !geckoIds.includes("hive")) geckoIds.push("hive");
 
-  const candidateSymbolsUpper = [...new Set(candidates.map((asset) => asset.symbol.toUpperCase()))];
   const coinbaseSymbols = [
     ...new Set(
       candidates
@@ -353,18 +403,29 @@ export async function buildPrimaryPricePlan(
         .map((asset) => asset.symbol.toUpperCase()),
     ),
   ];
-  const krakenSymbols = [
-    ...new Set(
-      candidates
-        .filter((asset) => matchesCuratedKrakenAsset(asset.symbol, asset.id))
-        .map((asset) => asset.symbol.toUpperCase()),
-    ),
-  ];
+  const krakenSymbolSet = new Set(
+    candidates
+      .filter((asset) => matchesCuratedKrakenAsset(asset.symbol, asset.id))
+      .map((asset) => asset.symbol.toUpperCase()),
+  );
   const curveRequested = candidates.some((asset) => curveEligibleIds.has(asset.id));
-  const shouldFetchBitstamp = candidateSymbolsUpper.some((symbol) => bitstampKnownSet.has(symbol)) ||
+  const coinbaseNeedsUsdcAnchor = coinbaseAllowed && coinbaseSymbols.some((symbol) => COINBASE_PRODUCTS.some((product) =>
+    product.symbol === symbol && product.quoteAsset === "USDC"));
+  if (krakenAllowed && ((curveAllowed && curveRequested) || coinbaseNeedsUsdcAnchor)) {
+    krakenSymbolSet.add("USDC");
+  }
+  if (krakenAllowed && curveAllowed && curveRequested) {
+    const candidateIdSet = new Set(candidates.map((asset) => asset.id));
+    for (const config of CURVE_POOL_CONFIGS) {
+      if (!candidateIdSet.has(config.stablecoinId)) continue;
+      if (config.terminalQuoteAsset === "EURC") krakenSymbolSet.add("EURC");
+      if (config.terminalQuoteAsset === "PAXG") krakenSymbolSet.add("PAXG");
+    }
+  }
+  const krakenSymbols = [...krakenSymbolSet];
+  const shouldFetchBitstamp = candidates.some((asset) => matchesCuratedBitstampAsset(asset.symbol, asset.id)) ||
     (curveAllowed && curveRequested) ||
-    (coinbaseAllowed && coinbaseSymbols.some((symbol) => COINBASE_PRODUCTS.some((product) =>
-      product.symbol === symbol && product.quoteAsset === "USDC")));
+    coinbaseNeedsUsdcAnchor;
 
   return {
     candidates,
@@ -496,12 +557,83 @@ export async function collectPrimaryProviderQuotes(params: {
         });
       }
 
-      const usdcPrice = quoteMaps.bitstampPrices.get("USDC");
-      const usdcObservedAt = quoteMaps.bitstampObservedAtBySymbol.get("USDC");
-      const usdcUsd = usdcPrice != null && Number.isFinite(usdcPrice) && usdcPrice > 0 && usdcObservedAt != null &&
-        validatePricingSourceFreshness({ source: "bitstamp", observedAt: usdcObservedAt, maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC }).accepted
-        ? { price: usdcPrice, observedAt: usdcObservedAt }
+      const isFreshUpstreamAnchor = (
+        source: "bitstamp" | "kraken" | "coinbase",
+        price: number | undefined,
+        observedAt: number | undefined,
+        checkNowSec: number,
+        maxAgeSec?: number,
+      ): boolean =>
+        price != null &&
+        Number.isFinite(price) &&
+        price > 0 &&
+        observedAt != null &&
+        validatePricingSourceFreshness({
+          source,
+          observedAt,
+          observedAtMode: "upstream",
+          nowSec: checkNowSec,
+          requireObservedAt: true,
+          maxAgeSec,
+          maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC,
+        }).accepted;
+
+      const anchorCheckNowSec = Math.floor(Date.now() / 1000);
+      const bitstampUsdcPrice = quoteMaps.bitstampPrices.get("USDC");
+      const bitstampUsdcObservedAt = quoteMaps.bitstampObservedAtBySymbol.get("USDC");
+      const bitstampUsdc: CurveAnchorMark | null = isFreshUpstreamAnchor("bitstamp", bitstampUsdcPrice, bitstampUsdcObservedAt, anchorCheckNowSec)
+        ? { price: bitstampUsdcPrice!, observedAt: bitstampUsdcObservedAt!, venueKey: "venue:bitstamp" }
         : null;
+
+      // Kraken USDC uses clockedDepth: observedAtBySymbol carries the exact upstream book clock.
+      const krakenUsdcPrice = quoteMaps.krakenPrices.get("USDC");
+      const krakenUsdcObservedAt = quoteMaps.krakenObservedAtBySymbol.get("USDC");
+      const krakenUsdc: CurveAnchorMark | null = isFreshUpstreamAnchor("kraken", krakenUsdcPrice, krakenUsdcObservedAt, anchorCheckNowSec)
+        ? { price: krakenUsdcPrice!, observedAt: krakenUsdcObservedAt!, venueKey: "venue:kraken" }
+        : null;
+
+      let usdcAnchorVetoReason: string | null = null;
+      if (bitstampUsdc && krakenUsdc) {
+        const midpoint = (bitstampUsdc.price + krakenUsdc.price) / 2;
+        const divergenceBps = (Math.abs(bitstampUsdc.price - krakenUsdc.price) / midpoint) * 10_000;
+        if (divergenceBps > USDC_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS) {
+          usdcAnchorVetoReason = `usdc_anchor_venue_disagreement:${Math.round(divergenceBps)}bps`;
+          logWorkerEventArgs(
+            "handler",
+            "warn",
+            `[primary-prices] Withholding USDC/USD anchor: Bitstamp ($${bitstampUsdc.price.toFixed(6)}) vs Kraken ($${krakenUsdc.price.toFixed(6)}) diverge by ${Math.round(divergenceBps)}bps (> ${USDC_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS}bps)`,
+          );
+          providerDiagnostics.push({
+            source: "curve-onchain",
+            stage: "primary",
+            endpoint: "usdc-usd-anchor",
+            status: null,
+            ok: false,
+            success: false,
+            errorClass: "anchor_venue_disagreement",
+            errorMessage: usdcAnchorVetoReason,
+            rejectionReasonCounts: { "price-rejected": 1 },
+          });
+        }
+      }
+
+      // Ordered single-winner USDC/USD failover: Bitstamp primary -> Kraken clockedDepth secondary ->
+      // Polygon Chainlink 27s USDC/USD tertiary (never a median that smears venue:kraken onto Curve).
+      let usdcUsd: CurveAnchorMark | null = null;
+      if (!usdcAnchorVetoReason) {
+        usdcUsd = bitstampUsdc ?? krakenUsdc;
+        const needsUsdcAnchor = sourceAllowed.curve || (sourceAllowed.coinbase && coinbaseSymbols.some((symbol) =>
+          COINBASE_PRODUCTS.some((product) => product.symbol === symbol && product.quoteAsset === "USDC")));
+        if (!usdcUsd && needsUsdcAnchor && chainRpcs?.has("polygon")) {
+          usdcUsd = await fetchPolygonChainlinkUsdcUsdAnchor(
+            anchorCheckNowSec,
+            getPricingSourceRegistryEntry("curve-onchain")!.maxTrustedAgeSec!,
+            chainRpcs,
+            signal,
+          );
+        }
+      }
+      quoteMaps.usdcAnchorVenueKey = usdcUsd?.venueKey ?? null;
 
       if (sourceAllowed.coinbase && coinbaseSymbols.length > 0) {
         await runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.COINBASE_PRICES, "Coinbase ticker", async () => {
@@ -540,11 +672,90 @@ export async function collectPrimaryProviderQuotes(params: {
       }
 
       if (sourceAllowed.curve && CURVE_POOL_CONFIGS.length > 0) {
-        if (!usdcUsd) {
-          logWorkerEventArgs("handler", "warn", "[primary-prices] Curve on-chain: USDC/USD dependency unavailable");
-        } else {
+        const curveMaxAgeSec = getPricingSourceRegistryEntry("curve-onchain")!.maxTrustedAgeSec!;
+        const curveCheckNowSec = Math.floor(Date.now() / 1000);
+        const fitsCurveBudget = (mark: CurveAnchorMark | null | undefined): mark is CurveAnchorMark =>
+          mark != null &&
+          Number.isFinite(mark.price) &&
+          mark.price > 0 &&
+          mark.observedAt <= curveCheckNowSec + CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC &&
+          curveCheckNowSec - mark.observedAt <= curveMaxAgeSec;
+
+        const pickCurveAnchor = (
+          candidatesList: Array<{ source: "bitstamp" | "kraken" | "coinbase"; price: number | undefined; observedAt: number | undefined; venueKey: string }>,
+        ): CurveAnchorMark | undefined => {
+          for (const candidate of candidatesList) {
+            if (isFreshUpstreamAnchor(candidate.source, candidate.price, candidate.observedAt, curveCheckNowSec, curveMaxAgeSec)) {
+              return { price: candidate.price!, observedAt: candidate.observedAt!, venueKey: candidate.venueKey };
+            }
+          }
+          return undefined;
+        };
+
+        const anchorUsdMarks: CurveAnchorMarks = {};
+        const curveUsdcAnchor = usdcAnchorVetoReason
+          ? null
+          : fitsCurveBudget(bitstampUsdc)
+            ? bitstampUsdc
+            : fitsCurveBudget(krakenUsdc)
+              ? krakenUsdc
+              : fitsCurveBudget(usdcUsd)
+                ? usdcUsd
+                : chainRpcs?.has("polygon")
+                  ? await fetchPolygonChainlinkUsdcUsdAnchor(curveCheckNowSec, curveMaxAgeSec, chainRpcs, signal)
+                  : null;
+        if (curveUsdcAnchor) {
+          anchorUsdMarks.USDC = curveUsdcAnchor;
+        }
+        const usdtAnchor = pickCurveAnchor([
+          { source: "bitstamp", price: quoteMaps.bitstampPrices.get("USDT"), observedAt: quoteMaps.bitstampObservedAtBySymbol.get("USDT"), venueKey: "venue:bitstamp" },
+          { source: "coinbase", price: quoteMaps.coinbasePrices.get("USDT"), observedAt: quoteMaps.coinbaseObservedAtBySymbol.get("USDT"), venueKey: "venue:coinbase" },
+        ]);
+        if (usdtAnchor) anchorUsdMarks.USDT = usdtAnchor;
+
+        const eurcAnchor = pickCurveAnchor([
+          { source: "kraken", price: quoteMaps.krakenPrices.get("EURC"), observedAt: quoteMaps.krakenObservedAtBySymbol.get("EURC"), venueKey: "venue:kraken" },
+          { source: "coinbase", price: quoteMaps.coinbasePrices.get("EURC"), observedAt: quoteMaps.coinbaseObservedAtBySymbol.get("EURC"), venueKey: "venue:coinbase" },
+        ]);
+        if (eurcAnchor) anchorUsdMarks.EURC = eurcAnchor;
+
+        const paxgAnchor = pickCurveAnchor([
+          { source: "kraken", price: quoteMaps.krakenPrices.get("PAXG"), observedAt: quoteMaps.krakenObservedAtBySymbol.get("PAXG"), venueKey: "venue:kraken" },
+          { source: "bitstamp", price: quoteMaps.bitstampPrices.get("PAXG"), observedAt: quoteMaps.bitstampObservedAtBySymbol.get("PAXG"), venueKey: "venue:bitstamp" },
+          { source: "coinbase", price: quoteMaps.coinbasePrices.get("PAXG"), observedAt: quoteMaps.coinbaseObservedAtBySymbol.get("PAXG"), venueKey: "venue:coinbase" },
+        ]);
+        if (paxgAnchor) anchorUsdMarks.PAXG = paxgAnchor;
+
+        const neededCurveAnchors = new Set(
+          CURVE_POOL_CONFIGS.filter((config) => !config.hop).map((config) => config.terminalQuoteAsset),
+        );
+        const hasAnyCurveAnchor = [...neededCurveAnchors].some((asset) => anchorUsdMarks[asset] != null);
+        if (!anchorUsdMarks.USDC) {
+          const reason = usdcAnchorVetoReason ?? "fresh independent USDC/USD mark unavailable within 300s Curve budget";
+          logWorkerEventArgs("handler", "warn", `[primary-prices] Curve on-chain: ${reason}`);
+          providerDiagnostics.push({
+            source: "curve-onchain",
+            stage: "primary",
+            endpoint: "curve-onchain",
+            status: null,
+            ok: true,
+            success: false,
+            candidateCount: new Set(CURVE_POOL_CONFIGS.map((config) => config.stablecoinId)).size,
+            resolvedCount: 0,
+            errorClass: "dependency-unavailable",
+            errorMessage: reason,
+            rejectionReasonCounts: { "missing-provider": 1 },
+          });
+        }
+        if (hasAnyCurveAnchor) {
           await runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.CURVE_ONCHAIN, "Curve on-chain", async () => {
-            const outcome = await fetchCurveOnchainPrices(CURVE_POOL_CONFIGS, usdcUsd, signal, chainRpcs);
+            const outcome = await fetchCurveOnchainPrices(
+              CURVE_POOL_CONFIGS,
+              anchorUsdMarks.USDC ?? null,
+              signal,
+              chainRpcs,
+              anchorUsdMarks,
+            );
             for (const [id, price] of outcome.value.prices) {
               quoteMaps.curvePrices.set(id, price);
             }
@@ -552,6 +763,9 @@ export async function collectPrimaryProviderQuotes(params: {
               quoteMaps.curveObservedAtByCoinId.set(id, observedAt);
             }
             quoteMaps.curvePricePoolKeysByCoinId = outcome.value.pricePoolKeysByCoinId;
+            if (outcome.value.anchorVenueKeysByCoinId) {
+              quoteMaps.curveAnchorVenueKeysByCoinId = outcome.value.anchorVenueKeysByCoinId;
+            }
             const sellGuardRejections = outcome.value.sellGuardRejections ?? [];
             const rejectionReasonCounts: Partial<Record<PricingProviderRejectionReason, number>> = {};
             const sellGuardRejectionCounts: Partial<Record<CurveSellGuardRejectionReason, number>> = {};
@@ -637,7 +851,12 @@ export async function collectPrimaryProviderQuotes(params: {
         );
         if (!quote) return false;
         const now = Math.floor(Date.now() / 1000);
-        if (now - quote.blockTimestamp > CURVE_ORACLE_MAX_STALENESS_SEC) return false;
+        if (
+          quote.blockTimestamp > now + CURVE_ORACLE_MAX_FUTURE_SKEW_SEC ||
+          now - quote.blockTimestamp > CURVE_ORACLE_MAX_STALENESS_SEC
+        ) {
+          return false;
+        }
         quoteMaps.curveOraclePrice = quote.price;
         quoteMaps.curveOracleObservedAt = quote.blockTimestamp;
         return true;
