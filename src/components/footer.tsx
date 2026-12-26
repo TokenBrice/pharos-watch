@@ -9,23 +9,36 @@ const SOCIAL_LINK_CLASS =
 const PILL_CLASS =
   "pharos-focus-ring inline-flex h-8 items-center gap-1 rounded-md border border-border/55 bg-muted/35 px-2 text-2xs leading-none text-muted-foreground transition-colors hover:border-border hover:bg-muted/65 hover:text-foreground";
 
-// Lean footer per the Figma redesign: a disclaimer line, compact hub/reference
-// links, an about/legal row, and the monochrome social cluster. The 2026-06-27
-// redesign retired the previous 15-link nav, RSS feed list, and category browse
-// (owner: "match Figma exactly") — restore from git if reinstating those.
-// The research hubs below keep a persistent crawlable anchor on every route so
-// /sitemap-tree/ is not carrying the site's entire internal authority distribution.
+// Lean footer: a disclaimer + brand disambiguation line, compact hub/reference
+// links visible on both mobile and desktop, an about/legal row, and the
+// monochrome social cluster. Keeping persistent crawlable anchors on every
+// route ensures mobile and desktop discovery reach all core trackers, regime
+// hubs, and Learn/dataset indices without depending on hidden desktop menus.
 const FOOTER_NAV: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/stablecoins/", label: "Stablecoins" },
+  { href: "/stablecoins/freeze-free/", label: "Freeze-Free" },
   { href: "/chains/", label: "Chains" },
+  { href: "/safety-scores/", label: "Safety Scores" },
+  { href: "/depeg/", label: "Depeg" },
+  { href: "/yield/", label: "Yield" },
+  { href: "/liquidity/", label: "Liquidity" },
+  { href: "/flows/", label: "Mint & Burn" },
+  { href: "/stability-index/", label: "Stability Index" },
+  { href: "/freezewatch/", label: "FreezeWatch" },
+  { href: "/compliance/", label: "Compliance" },
+  { href: "/compliance/mica/", label: "MiCA" },
+  { href: "/compliance/genius-act/", label: "GENIUS Act" },
+  { href: "/entities/", label: "Issuers & Custodians" },
+  { href: "/dependency-map/", label: "Dependency Map" },
+  { href: "/cemetery/", label: "Cemetery" },
+  { href: "/compare/", label: "Compare" },
+  { href: "/upcoming/", label: "Upcoming" },
+  { href: "/learn/", label: "Learn" },
   { href: "/learn/mechanisms/", label: "Mechanisms" },
   { href: "/learn/case-studies/", label: "Case Studies" },
   { href: "/learn/scenarios/", label: "Failure Scenarios" },
-  { href: "/compare/", label: "Compare" },
-  { href: "/upcoming/", label: "Upcoming" },
-  { href: "/compliance/", label: "Compliance" },
-  { href: "/entities/", label: "Issuers & Custodians" },
   { href: "/methodology/", label: "Methodology" },
+  { href: "/datasets/", label: "Datasets" },
   { href: "/docs/", label: "Docs" },
   { href: "/coverage/", label: "Coverage" },
   { href: "/api/", label: "API" },
@@ -47,14 +60,19 @@ export function Footer() {
   return (
     <>
       <RouteSeeAlsoFooter />
-      <footer className="pharos-no-print border-t border-border/70 py-1 sm:py-2">
-      <div className="mx-auto w-full max-w-[120rem] space-y-1 px-4 pb-12 sm:pb-0 lg:px-5 xl:px-9">
+      <footer className="pharos-no-print border-t border-border/70 py-2 sm:py-3">
+      <div className="mx-auto w-full max-w-[120rem] space-y-2 px-4 pb-12 sm:pb-0 lg:px-5 xl:px-9">
         {/* Side-by-side only from xl so 1024px–1279px keeps a full-width
             disclaimer instead of crushing it beside the explore pill strip. */}
         <div className="flex flex-col gap-2 xl:flex-row xl:items-start xl:justify-between xl:gap-6">
-          <p className="min-w-0 flex-1 xl:min-w-[20rem] text-2xs leading-snug text-muted-foreground sm:text-xs">
-            Pharos tracks stablecoin cap, peg stability, liquidity, and dependency risk. Not financial advice.
-          </p>
+          <div className="min-w-0 flex-1 space-y-1 xl:min-w-[20rem] text-2xs leading-snug text-muted-foreground sm:text-xs">
+            <p>
+              Pharos tracks stablecoin cap, peg stability, liquidity, and dependency risk. Not financial advice.
+            </p>
+            <p>
+              Pharos Watch is an independent stablecoin analytics platform, not affiliated with Pharos Network.
+            </p>
+          </div>
           <nav
             aria-label="Explore and reference"
             className="flex min-w-0 flex-wrap items-center gap-1 text-muted-foreground xl:justify-end xl:gap-1.5"

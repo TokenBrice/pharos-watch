@@ -56,8 +56,8 @@ const priorityStudiesMeta: readonly PriorityCaseStudySummary[] = priorityCaseStu
 }));
 
 export const metadata: Metadata = buildPageMetadata({
-  title: `Stablecoin Depeg History: ${CASE_STUDY_LIST.length} Case Studies`,
-  description: `${CASE_STUDY_LIST.length} stablecoin depeg and failure case studies, from Terra to USDC at SVB: what broke, why the design allowed it, and how each played out (${CASE_STUDY_OUTCOME_COUNTS.died} died, ${CASE_STUDY_OUTCOME_COUNTS.wounded} wounded, ${CASE_STUDY_OUTCOME_COUNTS.survived} survived).`,
+  title: `Stablecoin Collapse Post-Mortems: ${CASE_STUDY_LIST.length} Case Studies`,
+  description: `${CASE_STUDY_LIST.length} historical stablecoin post-mortems and failure case studies, from Terra to USDC at SVB: what broke, why the design allowed it, and how each played out (${CASE_STUDY_OUTCOME_COUNTS.died} died, ${CASE_STUDY_OUTCOME_COUNTS.wounded} wounded, ${CASE_STUDY_OUTCOME_COUNTS.survived} survived).`,
   canonical: "/learn/case-studies/",
 });
 
@@ -160,11 +160,13 @@ export default function CaseStudiesHub() {
     <LearnPageShell
       breadcrumbItems={[
         { name: "Home", url: "/" },
+        { name: "Learn", url: "/learn/" },
         { name: "Case Studies", url: "/learn/case-studies/" },
       ]}
-      eyebrow="When the peg broke"
-      title="Stablecoin Depeg Case Studies"
-      subtitle="Practitioner retrospectives of the depegs and failures that reshaped the stablecoin market: what happened, why the design produced it, and what each one left behind. Built on Pharos data."
+      backLink={{ href: "/learn/", label: "Learn Hub" }}
+      eyebrow="Historical post-mortems"
+      title="Stablecoin Collapse Post-Mortems & Case Studies"
+      subtitle="Historical post-mortems and practitioner retrospectives of the depegs and collapses that reshaped the stablecoin market: what happened, why the design produced it, and what each one left behind. Built on Pharos data."
       titleClassName="max-w-[24ch]"
     >
       <CaseStudyListJsonLd studies={CASE_STUDY_LIST} />

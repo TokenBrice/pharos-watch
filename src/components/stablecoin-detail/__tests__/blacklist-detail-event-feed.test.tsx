@@ -63,6 +63,7 @@ describe("BlacklistDetailEventFeed retention", () => {
     expect(document.querySelector("details")).toBeNull();
     expect(screen.queryByText(/Unable to load blacklist events/)).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("link", { name: /See all events/ }).getAttribute("href")).toBe("/freezewatch/usdt/");
   });
 
   it("keeps a retained empty page known-empty through a failed refetch", () => {

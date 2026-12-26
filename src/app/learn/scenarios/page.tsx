@@ -76,8 +76,10 @@ export default function FailureScenariosHub() {
     <LearnPageShell
       breadcrumbItems={[
         { name: "Home", url: "/" },
+        { name: "Learn", url: "/learn/" },
         { name: "Failure Scenarios", url: HUB_PATH },
       ]}
+      backLink={{ href: "/learn/", label: "Learn Hub" }}
       title="How stablecoins could break"
       subtitle="Curated hypothetical stress analyses for selected stablecoins: each step, the safeguard missing at it, who could stop the path, and the conditions that would invalidate it. These scenarios are hypothetical and are not Safety Score inputs."
       titleClassName="max-w-[24ch]"

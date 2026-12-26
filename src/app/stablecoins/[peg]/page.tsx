@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FaqSection } from "@/components/faq-section";
 import {
   FormerPegCoinsSection,
@@ -19,7 +20,11 @@ import {
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { PegLandingClient } from "./client";
 import { PhysicalDeliveryTermsTable } from "@/components/liquidity/physical-delivery-terms-table";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { PegCurrency } from "@shared/types/core";
+
+const DIRECTORY_NOTE =
+  "Membership comes from the Pharos stablecoin registry in this build. Counts are static directory context; the live table above carries current market, coverage, and risk data.";
 
 const MICA_HUB_LINK = { href: "/compliance/mica/", title: "MiCA-Authorized Stablecoins" };
 /** Regime hubs for the pegs they mainly govern; listed ahead of the taxonomy links. */
@@ -88,7 +93,7 @@ const route = createStaticSlugRoute({
         aboutParagraphs={[page.intro, page.riskSummary]}
         shortLabel={page.shortLabel}
         coins={page.coins}
-        directoryCoins={directoryCoins}
+        directoryCoins={[]}
         directoryDescription={`Browse the other ${directoryCoins.length} tracked ${page.shortLabel} stablecoins by profile.`}
         showUsageGuide={!page.preLaunchOnly}
         definedTermCode={String(page.value)}
@@ -115,6 +120,29 @@ const route = createStaticSlugRoute({
               <>
                 <PegAtAGlanceSection shortLabel={page.shortLabel} {...atAGlance} />
                 <TrackedPegFundsNote shortLabel={page.shortLabel} funds={page.trackedFunds} />
+                {directoryCoins.length > 0 && (
+                  <section className="space-y-3">
+                    <div className="space-y-1.5">
+                      <h2 className="pharos-label">Stablecoin directory</h2>
+                      <p className="text-sm text-muted-foreground">
+                        {`Browse the other ${directoryCoins.length} tracked ${page.shortLabel} stablecoins by profile.`}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {directoryCoins.map((coin) => (
+                        <Link
+                          key={coin.id}
+                          href={buildStablecoinUrl(coin.id)}
+                          prefetch={false}
+                          className="pharos-focus-ring inline-flex items-center rounded-full border border-border/60 bg-background px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
+                        >
+                          {coin.name} ({coin.symbol})
+                        </Link>
+                      ))}
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">{DIRECTORY_NOTE}</p>
+                  </section>
+                )}
                 <PegComparisonsSection shortLabel={page.shortLabel} pages={comparisons} />
                 {upcoming}
               </>

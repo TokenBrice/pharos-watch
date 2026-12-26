@@ -78,10 +78,11 @@ describe("KeyLinksCard", () => {
     expect(container.querySelector("details[data-module-fold]")?.textContent).toContain(provider);
   });
 
-  it("links a resolved attestor to /entities/[slug]/ alongside the external reserves report and keeps unresolved attestors plain text", () => {
-    const { rerender } = render(<KeyLinksCard meta={{ ...meta, attestorEntityId: "deloitte-and-touche-llp" }} />);
+  it("links a resolved attestor and indexable issuer to /entities/[slug]/ alongside the external reserves report", () => {
+    const { rerender } = render(<KeyLinksCard meta={{ ...meta, id: "usdt-tether", attestorEntityId: "deloitte-and-touche-llp" }} />);
     const entityLink = screen.getByRole("link", { name: "Deloitte" });
     expect(entityLink.getAttribute("href")).toMatch(/^\/entities\/deloitte-and-touche-llp\/?$/);
+    expect(screen.getByRole("link", { name: /Tether International/ }).getAttribute("href")).toMatch(/^\/entities\/tether-international-sa-de-cv\/?$/);
     expect(reservesHref()).toBe("https://example.com/reserves");
 
     rerender(<KeyLinksCard meta={{ ...meta, attestorEntityId: undefined }} />);

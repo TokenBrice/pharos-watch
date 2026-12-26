@@ -14,6 +14,7 @@ import {
   formatBlacklistAmountOrStatus,
   getBlacklistAmountSourceLabel,
 } from "@/lib/blacklist-event-presentation";
+import { buildFreezeWatchSymbolHref } from "@/lib/coin-tracker-links";
 
 const COLUMNS: readonly DataTableColumn[] = [
   { id: "time", label: "Time" },
@@ -124,7 +125,7 @@ export function BlacklistDetailEventFeed({ symbol, limit = 10 }: Props) {
       </div>
       <div className="mt-3 flex justify-end">
         <IntentLink
-          href={`/freezewatch/?stablecoin=${symbol}`}
+          href={buildFreezeWatchSymbolHref(symbol)}
           className="text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           See all events →

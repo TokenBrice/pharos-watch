@@ -247,8 +247,10 @@ describe("StablecoinDetailSeoContent", () => {
       const jsonLd = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!);
       expect(jsonLd.mainEntity[1].acceptedAnswer.text).toBe(answer);
       const firstFold = renderToString(<StablecoinFirstFoldAnswer coin={coin} />);
-      expect(firstFold).toContain("Example Auditor. The Safety Score on this page weighs");
-      expect(firstFold).not.toMatch(/As of|\/100|grades TSTD|nosnippet/);
+      const expectedGrade = score !== null ? `${grade} (${score}/100)` : grade;
+      expect(firstFold).toContain(`As of 2026-10-19, Test Dollar (TSTD) holds a Pharos Safety Score of ${expectedGrade}.`);
+      expect(firstFold).toContain("Example Auditor");
+      expect(firstFold).not.toMatch(/nosnippet/);
       expect(renderToString(<StablecoinFirstFoldAnswer coin={{ ...coin, status: "frozen" }} />)).toBe("");
       const frozenAnswer = buildStablecoinFaqItems({ ...coin, status: "frozen", frozenAt: "2026-05-01" })[1].answer;
       expect(frozenAnswer).toContain("frozen Pharos archive");
@@ -416,7 +418,11 @@ describe("same-ticker disambiguation and variant relationships", () => {
     const bar = (id: string) => renderToString(<StablecoinFirstFoldAnswer coin={get(id)} />).replace(/<[^>]+>/g, "");
     expect(bar("gusd-gemini") + bar("susd-solayer") + bar("usdx-axis")).toMatch(/Gate USD \(GUSD\) \(delisted\).*sUSD \(Synthetix\) \(frozen\).*USDX \(Kava\)/);
     expect(renderToString(<StablecoinDetailSeoContent coin={get("gusd-gate")} />)).toMatch(/confused with:.*gusd-gemini/);
-    for (const id of ["euri-banking-circle", "a7a5-old-vector"]) expect(buildFirstFoldSafetySummary(get(id))).toMatch(/: no independently verified public reserve report\. As of Oct 19, 2026, Pharos had not published/);
+    for (const id of ["euri-banking-circle", "a7a5-old-vector"]) {
+      expect(buildFirstFoldSafetySummary(get(id))).toMatch(/^As of 2026-10-19, Pharos had not published a Safety Score grade for .*\(no independently verified public reserve report\)/);
+    }
+    expect(buildStablecoinFaqItems(get("usdf-falcon"))[1].question).toBe("Is Falcon USDf safe?");
+    expect(renderToString(<StablecoinFirstFoldAnswer coin={get("usdf-falcon")} />)).toContain("Is <!-- -->Falcon USDf<!-- --> safe?");
 
     expect(render(<SameTickerStablecoins coin={{ ...coin, symbol: "ZZUNIQUEZZ" }} />).container.innerHTML).toBe("");
   });
