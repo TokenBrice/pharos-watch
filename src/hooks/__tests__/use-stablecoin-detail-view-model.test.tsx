@@ -251,9 +251,13 @@ describe("useStablecoinDetailViewModel", () => {
       mocks.useYieldRankings.mockReturnValue(queryResult({ ...failing, refetch: mocks.refetchYieldRankings }));
       mocks.useStressSignals.mockReturnValue(queryResult({ ...failing, refetch: mocks.refetchStressSignals }));
       mocks.useMintBurnFlows.mockReturnValue(queryResult({ data: { coins: [{ stablecoinId: coin.id }] }, refetch: mocks.refetchFlows } as Parameters<typeof queryResult>[0]));
+      mocks.usePegSummary.mockReturnValue(queryResult({ ...failing, refetch: mocks.refetchPeg }));
       renderDetail(coin, { archivedLiveSummary: archived, supplementalQueryControls: { liquidity: true, reportCards: true, redemption: true, yield: true, stress: true, flows: true, blacklist: true, reserves: true } });
       const params = lastBuildParams();
-      for (const m of [mocks.useDexLiquidity, mocks.useReportCardsV9, mocks.useYieldRankings]) expect(m.mock.calls.at(-1)?.[1]).toMatchObject({ enabled: false });
+      // The recorded supply history is read only when the build snapshot did not carry it.
+      const supplyControls = () => mocks.useSupplyHistory.mock.calls.filter((c) => c[1] === STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS).at(-1)?.[2];
+      expect(supplyControls()).toEqual({ enabled: true });
+      for (const m of [mocks.usePegSummary, mocks.useDexLiquidity, mocks.useReportCardsV9, mocks.useYieldRankings]) expect(m.mock.calls.at(-1)?.[1]).toMatchObject({ enabled: false });
       expect(mocks.useMintBurnFlows.mock.calls.at(-1)?.[2]).toMatchObject({ enabled: false });
       expect(mocks.useStressSignals.mock.calls.at(-1)?.[2]).toMatchObject({ enabled: false });
       expect([params.queries.dexLiquidity.enabled, params.queries.reportCards.enabled, params.queries.redemptionBackstops.enabled, params.supplemental.yieldRankings.enabled, params.supplemental.stressSignals.enabled, params.supplemental.reserves.enabled]).toEqual([false, false, false, false, false, false]);
@@ -261,7 +265,10 @@ describe("useStablecoinDetailViewModel", () => {
       const health = buildDetailStaleQueries(params.queries, params.supplemental, coin.id);
       expect(health.map((e) => e.preset ?? e.label)).not.toEqual(expect.arrayContaining(["stablecoins", "dexLiquidity", "reportCards", "redemptionBackstops", "yieldRankings", "stressSignals", "mintBurnFlows", "Live Reserves", "Detail snapshot"]));
       await params.core.handleRetryAll();
-      for (const fn of [mocks.refetchLiquidity, mocks.refetchReportCards, mocks.refetchYieldRankings, mocks.refetchStressSignals, mocks.refetchFlows, mocks.refetchList, mocks.refetchReserves]) expect(fn).not.toHaveBeenCalled();
+      for (const fn of [mocks.refetchPeg, mocks.refetchLiquidity, mocks.refetchReportCards, mocks.refetchYieldRankings, mocks.refetchStressSignals, mocks.refetchFlows, mocks.refetchList, mocks.refetchReserves]) expect(fn).not.toHaveBeenCalled();
+      queryClient.setQueryData(FRONTEND_API_QUERY_DESCRIPTORS.supplyHistory(coin.id, STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS).queryKey, { data: [], meta: null });
+      renderDetail(coin, { archivedLiveSummary: archived });
+      expect(supplyControls()).toEqual({ enabled: false });
     });
 
     it("claims no flow history without retained membership and fetches none to recover it", () => {

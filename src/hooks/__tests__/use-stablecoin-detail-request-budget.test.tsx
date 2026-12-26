@@ -212,7 +212,7 @@ describe("stablecoin detail request budget", () => {
   it("census: every frozen profile reads no current-only lane with every viewport gate open", { tags: ["nightly"] }, async () => {
     const frozen = [...TRACKED_META_BY_ID.values()].filter((c) => c.status === "frozen");
     expect(frozen.length).toBeGreaterThan(0);
-    const forbidden = /\/api\/(?:stablecoin-live-summary|dex-liquidity|report-cards|redemption-backstop|yield-rankings|stress-signals|mint-burn-flows|stablecoin-reserves)/;
+    const forbidden = /\/api\/(?:stablecoin-live-summary|peg-summary|dex-liquidity|report-cards|redemption-backstop|yield-rankings|stress-signals|mint-burn-flows|stablecoin-reserves)/;
     for (const coin of frozen) {
       const reqs = installPendingFetchRecorder(), qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
       const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}><StablecoinDetailLiveSummaryStart id={coin.id} frozen>{children}</StablecoinDetailLiveSummaryStart></QueryClientProvider>;

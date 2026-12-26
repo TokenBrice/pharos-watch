@@ -8,6 +8,16 @@ import type { ActiveDepegOutlookProps } from "@/components/stablecoin-detail/dep
 import { HistoryTabs as HistoryTabsShell } from "@/components/stablecoin-detail/history-tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// Evidence modules without charts are static: a `dynamic` boundary makes the export
+// stream their text into hidden segments outside <main>.
+export { BackingMetricsCard } from "@/components/stablecoin-detail/backing-metrics-card";
+export { BridgingDeploymentsModule } from "@/components/stablecoin-detail/bridging-card";
+export { FreezeSeizureModule } from "@/components/stablecoin-detail/freeze-seizure-card";
+export { MintAuthoritySection } from "@/components/stablecoin-detail/mint-authority-section";
+export { OracleLiquidationSection } from "@/components/stablecoin-detail/oracle-liquidation-section";
+export { PegStabilityCard } from "@/components/stablecoin-detail/peg-stability-card";
+export { ReservesSection } from "@/components/stablecoin-detail/reserves-section";
+
 // Each literal client import is a section boundary: requesting one section must
 // not fetch unrelated sections. next.config.ts keeps Recharts in one vendor
 // group, so splitting the section entries does not duplicate the chart stack.
@@ -40,10 +50,6 @@ export const StablecoinSafetyScoreV9Card = dynamic(
   () => import("@/components/stablecoin-detail/stablecoin-safety-score-v9-card").then((mod) => mod.StablecoinSafetyScoreV9Card),
   { loading: () => <Skeleton className="min-h-[580px] w-full rounded-xl" /> },
 );
-export const ReservesSection = dynamic(
-  () => import("@/components/stablecoin-detail/reserves-section").then((mod) => mod.ReservesSection),
-  { loading: () => <Skeleton className="h-[320px] w-full rounded-xl" /> },
-);
 const DeferredHistoryTabs = dynamic(
   () => import("@/components/stablecoin-detail/history-tabs").then((mod) => mod.HistoryTabs),
   { loading: () => <Skeleton className="h-[360px] w-full rounded-xl" /> },
@@ -73,10 +79,6 @@ export const BlacklistSection = dynamic(
 );
 export const BlacklistHistorySection = dynamic(
   () => import("@/components/stablecoin-detail/blacklist-section").then((mod) => mod.BlacklistHistorySection),
-  { loading: () => <Skeleton className="h-[320px] w-full rounded-xl" /> },
-);
-export const PegStabilityCard = dynamic(
-  () => import("@/components/stablecoin-detail/peg-stability-card").then((mod) => mod.PegStabilityCard),
   { loading: () => <Skeleton className="h-[320px] w-full rounded-xl" /> },
 );
 export const YieldDetailSection = dynamic(
@@ -109,32 +111,7 @@ export const StablecoinDepegResolverCard = dynamic(
   { loading: () => <Skeleton className="h-[420px] w-full rounded-xl" /> },
 );
 
-export const BackingMetricsCard = dynamic(
-  () => import("@/components/stablecoin-detail/backing-metrics-card").then((mod) => mod.BackingMetricsCard),
-  { loading: () => <Skeleton className="h-64 w-full rounded-xl" /> },
-);
-
-export const BridgingDeploymentsModule = dynamic(
-  () => import("@/components/stablecoin-detail/bridging-card").then((mod) => mod.BridgingDeploymentsModule),
-  { loading: () => <Skeleton className="h-56 w-full rounded-xl" /> },
-);
-
 export const FailureScenarioModule = dynamic(
   () => import("@/components/stablecoin-detail/failure-scenario/failure-scenario-module").then((mod) => mod.FailureScenarioModule),
   { loading: () => <Skeleton className="h-80 w-full rounded-xl" /> },
-);
-
-export const FreezeSeizureModule = dynamic(
-  () => import("@/components/stablecoin-detail/freeze-seizure-card").then((mod) => mod.FreezeSeizureModule),
-  { loading: () => <Skeleton className="h-64 w-full rounded-xl" /> },
-);
-
-export const MintAuthoritySection = dynamic(
-  () => import("@/components/stablecoin-detail/mint-authority-section").then((mod) => mod.MintAuthoritySection),
-  { loading: () => <Skeleton className="h-64 w-full rounded-xl" /> },
-);
-
-export const OracleLiquidationSection = dynamic(
-  () => import("@/components/stablecoin-detail/oracle-liquidation-section").then((mod) => mod.OracleLiquidationSection),
-  { loading: () => <Skeleton className="h-56 w-full rounded-xl" /> },
 );

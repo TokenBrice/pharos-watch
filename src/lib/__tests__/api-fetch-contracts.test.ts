@@ -420,19 +420,29 @@ describe("browser session gate", () => {
   });
 
   it("bounds waits; honors abort", async () => {
-    const { fetchCoins, reg } = await setup();
+    const { api, fetchCoins, reg } = await setup();
     reg((sig) => new Promise((_res, rej) => { sig.addEventListener("abort", () => rej(sig.reason), { once: true }); }));
-    const spy = spyFetch().mockResolvedValueOnce(okJson());
-    const pending = fetchCoins(), ctl = new AbortController();
+    const spy = spyFetch();
+    const pending = expect(fetchCoins()).rejects.toBeInstanceOf(api.SiteSessionRequiredError), ctl = new AbortController();
     const aborted = expect(fetchCoins({ signal: ctl.signal })).rejects.toMatchObject({ name: "AbortError" });
     ctl.abort();
     await aborted;
-    await advance(2999);
-    expect(spy).not.toHaveBeenCalled();
-    await advance(1);
-    await expect(pending).resolves.toEqual({ ok: true });
+    await advance(3000);
+    await pending;
     await advance(50_000);
-    expect(spy).toHaveBeenCalledOnce();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("recovers a read refused without a request once a late session arrives", async () => {
+    const { api, fetchCoins, reg, recover } = await setup(), rec = vi.fn();
+    recover(rec);
+    reg(() => new Promise((done) => setTimeout(done, 5000, "token")));
+    const spy = spyFetch().mockImplementation(async () => sessionRes());
+    const refused = expect(fetchCoins()).rejects.toBeInstanceOf(api.SiteSessionRequiredError);
+    await advance(3000);
+    await refused;
+    await advance(2000);
+    expect([spy.mock.calls.map(([u]) => u), calls(rec)]).toEqual([[SESS_URL], 1]);
   });
 
   it("renews repeatedly after successful challenges in the same document", async () => {
@@ -459,8 +469,8 @@ describe("browser session gate", () => {
     await failed;
     expect([calls(ch), paused()]).toEqual([3, false]);
     const spy = spyFetch().mockImplementation(async () => required());
-    await expect(fetchCoins()).rejects.toBeInstanceOf(api.ApiFetchError);
-    expect([calls(spy), calls(ch), paused()]).toEqual([2, 3, true]);
+    await expect(fetchCoins()).rejects.toBeInstanceOf(api.SiteSessionRequiredError);
+    expect([calls(spy), calls(ch), paused()]).toEqual([0, 3, true]);
   });
 
   it("bypasses admin and direct API", async () => {

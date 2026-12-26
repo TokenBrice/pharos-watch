@@ -10,13 +10,16 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import { mergeAbortSignals } from "@shared/lib/abort-signals";
-import { apiFetch, apiFetchWithMeta, type ApiContractMode, type ApiMeta } from "@/lib/api";
+import { apiFetch, apiFetchWithMeta, SiteSessionRequiredError, type ApiContractMode, type ApiMeta } from "@/lib/api";
 import { type SchemaLikeSource } from "@shared/lib/schema-like";
 import { getPollingWindow } from "@/lib/api-query-polling";
 
 export { getPollingWindow } from "@/lib/api-query-polling";
 
 const DEFAULT_RETRY_DELAY = (attempt: number) => Math.min(1000 * 2 ** attempt, 10000);
+/** A missing browser session is recovered by its own refetch, so retrying the read only repeats the wait. */
+const retryUnlessSessionRequired = (retry: number | boolean) => (failureCount: number, error: Error): boolean =>
+  !(error instanceof SiteSessionRequiredError) && (typeof retry === "number" ? failureCount < retry : retry);
 const NO_CLEANUP = (): void => {};
 type ApiQueryFunction<T> = (context?: Pick<QueryFunctionContext<readonly unknown[]>, "signal">) => Promise<T>;
 type PollingQueryFunction<T> = (context: Pick<QueryFunctionContext<readonly unknown[]>, "signal">) => Promise<T>;
@@ -106,7 +109,7 @@ export function createPollingQueryOptions<T>(
     queryFn,
     staleTime: opts?.staleTime ?? staleTime,
     refetchInterval: opts?.refetchInterval ?? refetchInterval,
-    retry: opts?.retry ?? 2,
+    retry: retryUnlessSessionRequired(opts?.retry ?? 2),
     retryDelay: opts?.retryDelay ?? DEFAULT_RETRY_DELAY,
     enabled: opts?.enabled,
     placeholderData: opts?.keepPreviousData ? keepPreviousData : undefined,
@@ -154,7 +157,7 @@ export function createApiInfinitePollingQueryOptions<TPage>(
     initialPageParam: null as string | null,
     staleTime,
     refetchInterval,
-    retry: 2,
+    retry: retryUnlessSessionRequired(2),
     queryFn: async ({ pageParam, signal }) =>
       apiFetchWithMeta<TPage>(
         buildPath(pageParam),
@@ -204,7 +207,7 @@ export function createStaticQueryOptions<T>(
     staleTime: opts?.staleTime ?? Infinity,
     refetchInterval: false as const,
     enabled: opts?.enabled,
-    retry: opts?.retry ?? 1,
+    retry: retryUnlessSessionRequired(opts?.retry ?? 1),
     retryDelay: opts?.retryDelay ?? DEFAULT_RETRY_DELAY,
   };
 }

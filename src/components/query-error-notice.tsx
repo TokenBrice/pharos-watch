@@ -42,6 +42,7 @@ export function QueryErrorNotice({ error, hasData = false, onRetry }: QueryError
 
   return (
     <div
+      data-nosnippet=""
       role="status"
       aria-live="polite"
       className={`rounded-xl border px-4 py-3 ${tone}`}
@@ -97,6 +98,7 @@ export function QueryStateNotice({ label, onRetry, compact = false }: QueryState
 
   return (
     <div
+      data-nosnippet=""
       role="alert"
       aria-live="polite"
       className={`flex items-start gap-2 rounded-md border ${tone.tone} ${

@@ -65,6 +65,38 @@ export function FailureScenarioDossierLink({ coinId, id }: { coinId: string; id?
   );
 }
 
+/** What an approved scenario's profile teaser shows; the published dossier owns the full record. */
+export interface FailureScenarioTeaser {
+  isDraft: false;
+  title: string;
+  thesis: string;
+  stepCount: number;
+  /** UTC day (YYYY-MM-DD) of the content approval. */
+  reviewedOn: string;
+}
+
+/** An unpublished draft (development only) has no dossier to link, so it carries the full record. */
+export type DetailFailureScenario = FailureScenarioTeaser | (FailureScenarioSelection & { isDraft: true });
+
+function FailureScenarioTeaserCard({ coinId, teaser }: { coinId: string; teaser: FailureScenarioTeaser }) {
+  return (
+    <section id="failure-scenario" aria-labelledby="failure-scenario-title" className={cn("pharos-card-shell space-y-3 p-4 sm:p-5", SECTION_SCROLL_MT)}>
+      <p className="text-xs text-muted-foreground">Hypothetical scenario · not a prediction · not a Safety Score input</p>
+      <h3 id="failure-scenario-title" className={DETAIL_MODULE_TITLE_CLASS}>{teaser.title}</h3>
+      <p className="max-w-3xl text-sm leading-relaxed text-foreground/90 text-pretty">{teaser.thesis}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          <span className="pharos-numeric">{teaser.stepCount}</span> steps · Last reviewed{" "}
+          <time dateTime={teaser.reviewedOn}>{teaser.reviewedOn}</time>
+        </p>
+        <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
+          <IntentLink href={`/learn/scenarios/${coinId}/`}>Read the full failure scenario &rarr;</IntentLink>
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 /** Beyond this many reviewed slices Reserves outgrows the Safety Score card, so the two stack. */
 const PAIRED_RESERVES_MAX_SLICES = 5;
 
@@ -73,7 +105,7 @@ interface DetailRiskContextSectionsProps {
   /** False when the Context zone has nothing to show at `xl+` (see `hasContextZoneContent`). */
   contextHasContent: boolean;
   /** The coin's publishable failure scenario; null renders no banner and no module. */
-  failureScenario: FailureScenarioSelection | null;
+  failureScenario: DetailFailureScenario | null;
   frozenNote: ReactNode;
   mechanismBacking: MechanismBackingView | null;
   /** The variant parent's `deriveLiquidationEngine` result, computed server-side. */
@@ -505,11 +537,12 @@ export function DetailRiskContextSections({
   const isTokenizedFund = isActiveStablecoinMeta(viewModel.coin) && isClientTokenizedFundId(viewModel.coin.id);
   const showScoreCard = !isTokenizedFund && reportCard != null && reportCardsResponse != null;
   // Reserve the paired score column from first paint only when the build
-  // snapshot's saved letter grade says a rated card will render: `savedGrade`
-  // exists only while an active coin's first report-card read is in flight.
+  // snapshot's saved letter grade says a rated card will render and its first
+  // read is still in flight: a failed read keeps the grade but brings no card.
   // Coins without one (unrated, pipeline gap, no published row) reserve
   // nothing, so a read that returns no card has no placeholder to collapse.
-  const reserveScoreCardSlot = !isTokenizedFund && !showScoreCard && viewModel.hero.savedGrade != null;
+  const reserveScoreCardSlot = !isTokenizedFund && !showScoreCard && viewModel.gradeRead === "pending"
+    && viewModel.hero.savedGrade != null;
   const hasScoreCardSlot = isTokenizedFund || showScoreCard || reserveScoreCardSlot;
   const reserveScoreNote = describeReserveScoreAdmission(
     viewModel.coin.reserveAdmissionSummary,
@@ -680,11 +713,12 @@ export function DetailRiskContextSections({
             icon={Unlink}
             active={activeBannerId === "how-it-breaks"}
           />
-          <FailureScenarioModule selection={failureScenario} />
-          {/* The standalone dossier (`/learn/scenarios/<id>/`, the path
-              `failureScenarioDossierPath` owns) is additive: this section keeps
-              its thesis, stages and figures. Drafts have no published dossier. */}
-          {failureScenario.isDraft ? null : <FailureScenarioDossierLink coinId={viewModel.id} />}
+          {/* The published dossier (`/learn/scenarios/<id>/`, the path
+              `failureScenarioDossierPath` owns) holds the stages, figures and
+              sources; inlining them added over 110 KB to these profiles. */}
+          {failureScenario.isDraft
+            ? <FailureScenarioModule selection={failureScenario} />
+            : <FailureScenarioTeaserCard coinId={viewModel.id} teaser={failureScenario} />}
         </div>
       ) : null}
 

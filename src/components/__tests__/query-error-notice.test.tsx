@@ -18,7 +18,8 @@ describe("QueryErrorNotice", () => {
 
 
   it("renders generic error notice for a plain Error", () => {
-    render(<QueryErrorNotice error={new Error("Something went wrong")} />);
+    const { container } = render(<><QueryErrorNotice error={new Error("Something went wrong")} /><QueryStateNotice label="DEX data" /></>);
+    expect(container.querySelectorAll("[data-nosnippet]")).toHaveLength(2);
     expect(screen.getByText("Failed to load this dataset")).toBeTruthy();
   });
 

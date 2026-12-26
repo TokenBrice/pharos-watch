@@ -61,7 +61,7 @@ interface UseStablecoinDetailViewModelParams {
   logoSrc?: string;
   /** Frozen coins only: archived list row used when the live detail row is unavailable. */
   archivedLiveSummary?: StablecoinLiveSummary | null;
-  /** The build snapshot's dated scores-latest values, shown while live reads are pending. */
+  /** The build snapshot's dated scores-latest values, shown while live reads are pending or failed. */
   savedAssessment?: SavedSafetyAssessment | null;
   supplementalQueryControls?: StablecoinDetailSupplementalQueryControls;
 }
@@ -118,8 +118,11 @@ export function useStablecoinDetailViewModel({
   const stressEnabled = current && !coin.flags.navToken && (supplementalQueryControls?.stress ?? true);
   const flowsSupported = MINT_BURN_TRACKED_STABLECOIN_ID_SET.has(id);
   const flowsEnabled = current && flowsSupported && (supplementalQueryControls?.flows ?? true);
-  const supplyQuery = useSupplyHistory(id, STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS);
-  const annualPriceEnabled = isAnnualUsdPerformanceEligible(coin);
+  // The archive's chart needs its recorded history once; the build snapshot normally carries it.
+  const supplyKey = FRONTEND_API_QUERY_DESCRIPTORS.supplyHistory(id, STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS).queryKey;
+  const supplyEnabled = current || queryClient.getQueryData(supplyKey) === undefined;
+  const supplyQuery = useSupplyHistory(id, STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS, { enabled: supplyEnabled });
+  const annualPriceEnabled = current && isAnnualUsdPerformanceEligible(coin);
   // Include the 14-day anchor tolerance without fetching the full five-year chart.
   const annualPriceQuery = useSupplyHistory(id, 380, { enabled: annualPriceEnabled });
   const liveSummaryQuery = useRegisteredApiQuery<StablecoinLiveSummary>(
@@ -167,7 +170,7 @@ export function useStablecoinDetailViewModel({
     if (health.state === "fresh") trackFreshDataReady("detail-summary");
   }, [liveSummaryQuery.data, liveSummaryQuery.dataUpdatedAt, liveSummaryQuery.error,
     liveSummaryQuery.isError, liveSummaryQuery.isFetching, liveSummaryQuery.meta, summaryIsSnapshot]);
-  const pegQuery = usePegSummaryCoin(id);
+  const pegQuery = usePegSummaryCoin(id, { enabled: current });
   // The open incident's published DDR verdict, from the book the first-fold outlook reads (one shared query).
   const liveDepeg = current && !coin.flags.navToken
     && pegQuery.data?.coins?.some((candidate) => candidate.id === id && candidate.activeDepeg) === true;
@@ -200,15 +203,13 @@ export function useStablecoinDetailViewModel({
   const stressSignals = useGatedQuerySlice(stressSignalsQuery, stressEnabled);
 
   const supplySlice = useQuerySlice(supplyQuery);
-  const supplyAwaitingLiveRead = isDetailSnapshotQuery(queryClient,
-    FRONTEND_API_QUERY_DESCRIPTORS.supplyHistory(id, STABLECOIN_DETAIL_SUPPLY_HISTORY_DAYS).queryKey)
-    && supplyQuery.isFetching;
+  const supplyAwaitingLiveRead = isDetailSnapshotQuery(queryClient, supplyKey) && supplyQuery.isFetching;
   const supplyHistory = useMemo(
-    () => ({ ...supplySlice, awaitingLiveRead: supplyAwaitingLiveRead }),
-    [supplySlice, supplyAwaitingLiveRead],
+    () => ({ ...supplySlice, awaitingLiveRead: supplyAwaitingLiveRead, enabled: supplyEnabled }),
+    [supplySlice, supplyAwaitingLiveRead, supplyEnabled],
   );
   const annualPriceHistory = useGatedQuerySlice(annualPriceQuery, annualPriceEnabled);
-  const pegSummary = useQuerySlice(pegQuery);
+  const pegSummary = useGatedQuerySlice(pegQuery, current);
   const queries = useMemo(
     () => ({
       supplyHistory,
@@ -272,10 +273,10 @@ export function useStablecoinDetailViewModel({
   const handleRetryAll = useCallback(() => {
     return refetchQueryGroup(
       [
-        ...(supplyQuery.error != null ? [supplyQuery.refetch] : []),
+        ...(supplyEnabled && supplyQuery.error != null ? [supplyQuery.refetch] : []),
         ...(annualPriceEnabled && annualPriceQuery.error != null ? [annualPriceQuery.refetch] : []),
         ...(liveSummaryQuery.error != null ? [liveSummaryQuery.refetch] : []),
-        ...(pegQuery.error != null ? [pegQuery.refetch] : []),
+        ...(current && pegQuery.error != null ? [pegQuery.refetch] : []),
         ...(liquidityEnabled && liquidityQuery.error != null ? [liquidityQuery.refetch] : []),
         ...(reportCardsEnabled && reportCardsQuery.error != null ? [reportCardsQuery.refetch] : []),
         ...(redemptionEnabled && redemptionBackstopsQuery.error != null ? [redemptionBackstopsQuery.refetch] : []),
@@ -290,6 +291,8 @@ export function useStablecoinDetailViewModel({
       },
     );
   }, [
+    current,
+    supplyEnabled,
     annualPriceEnabled,
     annualPriceQuery.error,
     annualPriceQuery.refetch,

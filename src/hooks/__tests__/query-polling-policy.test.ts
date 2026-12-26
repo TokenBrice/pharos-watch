@@ -69,12 +69,13 @@ describe("query polling policy", () => {
     const options = useQueryMock.mock.calls[0][0] as {
       queryKey: readonly unknown[];
       staleTime: number;
-      retry: number;
+      retry: (failureCount: number, error: Error) => boolean;
     };
 
     expect(options.queryKey).toEqual(descriptor.queryKey);
     expect(options.staleTime).toBe(descriptor.producerIntervalMs);
-    expect(options.retry).toBe(retry);
+    const offline = new Error("offline");
+    expect([options.retry(retry - 1, offline), options.retry(retry, offline)]).toEqual([true, false]);
   });
 
 
@@ -88,7 +89,7 @@ describe("query polling policy", () => {
     usePublicEndpointProbes({ enabled: false });
     const options = useQueryMock.mock.calls[0][0] as {
       enabled: boolean;
-      retry: number;
+      retry: (failureCount: number, error: Error) => boolean;
       staleTime: number;
       refetchInterval: number;
       queryKey: readonly unknown[];
@@ -96,7 +97,7 @@ describe("query polling policy", () => {
     };
 
     expect(options.enabled).toBe(false);
-    expect(options.retry).toBe(0);
+    expect(options.retry(0, new Error("offline"))).toBe(false);
     expect(options.queryKey).toEqual(["endpoint-probes", "public"]);
     expect(options.staleTime).toBe(900_000);
     expect(options.refetchInterval).toBe(1_800_000);

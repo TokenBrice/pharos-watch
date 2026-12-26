@@ -12,6 +12,7 @@ import {
   createStablecoinLogoMock, createViewModelMock, makeFrozenViewModel as mkFrozen, makeReadyViewModel as mkReady,
 } from "./client-test-support";
 import StablecoinDetailClient from "./client";
+import { SiteSessionRequiredError } from "@/lib/api";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { BRIDGE_TIER_LABELS } from "@shared/lib/classification";
 import { buildStablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
@@ -104,8 +105,8 @@ describe("StablecoinDetailClient", () => {
   beforeEach(() => { useVmMock.mockReset(); mockReady(); scrollspyMock.mockClear(); });
 
   it("keeps the retained History preview through loading and list-error, then hands it to the ready dossier", () => {
-    const scenario = (failureScenarios as FailureScenariosById)[ID]!;
-    const el = () => detailEl(USDS, { failureScenario: { scenario, isDraft: false }, depegHistoryPreview: PREVIEW, firstFoldContent: <p data-testid="first-fold" /> });
+    const { title, thesis } = (failureScenarios as FailureScenariosById)[ID]!;
+    const el = () => detailEl(USDS, { failureScenario: { isDraft: false, title, thesis, stepCount: 6, reviewedOn: "2026-11-20" }, depegHistoryPreview: PREVIEW, firstFoldContent: <p data-testid="first-fold" /> });
     mockLoading();
     const { container: c, rerender } = render(el());
     const check = (outside = false) => {
@@ -121,9 +122,13 @@ describe("StablecoinDetailClient", () => {
     rerender(el());
     check();
     hasTid("first-fold");
+    expect(role("heading", `${USDS.name} (${USDS.symbol})`).tagName).toBe("H1");
     mockReady();
     rerender(el());
     check(true);
+    const teaser = q(c, "#failure-scenario")!;
+    for (const text of [title, thesis, "6 steps", "Last reviewed 2026-11-20"]) expect(teaser.textContent).toContain(text);
+    expect(q(teaser, "details")).toBeNull();
     expect(follows(tid("hero-card"), tid("first-fold"))).toBe(true);
   });
 
@@ -164,6 +169,13 @@ describe("StablecoinDetailClient", () => {
       mockReady({ staleQueries: [{ ...query, error, meta: { updatedAt: (now - 10 * 3600_000) / 1000, ageSeconds: 36000, status: "stale" as const } }] });
       rerender(detailEl());
       expect([q(c, "[data-health-state]")?.getAttribute("data-health-state"), c.textContent!.includes("Showing an older snapshot")]).toEqual(["stale", true]);
+    }
+    // A missing browser session is disclosed in the header chip, never by a banner above the h1.
+    const banner = () => q(c, '[role="status"][data-health-state]');
+    for (const error of [new Error("offline"), new SiteSessionRequiredError("/api/x", 401, null)]) {
+      mockReady({ staleQueries: [query, { label: "Peg", staleTime: 1, hasData: false, dataUpdatedAt: 0, error, meta: null }] });
+      rerender(detailEl());
+      expect(banner() === null).toBe(error instanceof SiteSessionRequiredError);
     }
   });
 
@@ -309,6 +321,9 @@ describe("StablecoinDetailClient", () => {
     const { container: c, rerender } = renderDetail(), col = railSlot(c, "collateralization")!;
     expect([col.textContent!.includes("Waiting for reserve evidence."), col.className, railSlot(c, "access")]).toEqual([true, "min-h-64", null]);
     lacks(c, "Published access posture is unavailable.");
+    mockReady({ reportCard: null, reserves: null, featureStates: { redemption: fState("empty"), reserves: fState("empty") } });
+    rerender(detailEl());
+    expect([railSlot(c, "collateralization"), col.className, col.textContent!.includes("No collateralization ratio is available")]).toEqual([col, "min-h-64", true]);
     mockReady({ reportCard: v9({ id: ID }), reserves: LIVE_COL });
     rerender(detailEl());
     expect([railSlot(c, "collateralization"), col.className, railSlot(c, "access")!.className]).toEqual([col, "", ""]);
@@ -342,7 +357,7 @@ describe("StablecoinDetailClient", () => {
     expect([paired(c), slot(c)]).toEqual([true, null]);
     hasTid("report-card");
 
-    for (const vm of [mkReady({ coin, gradeRead: "pending" }), mkReady({ coin, gradeRead: "failed" }), { ...mkFrozen(coin), gradeRead: "pending" }]) {
+    for (const vm of [mkReady({ coin, gradeRead: "pending" }), mkReady({ coin, gradeRead: "failed", hero: { savedGrade: { grade: "C", score: 54, asOfMs: 1_780_000_000_000 }, signalRailItems: [] } }), { ...mkFrozen(coin), gradeRead: "pending" }]) {
       renderS(vm, rerender);
       expect([paired(c), slot(c)]).toEqual([false, null]);
     }

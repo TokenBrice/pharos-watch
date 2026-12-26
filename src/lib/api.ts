@@ -113,7 +113,13 @@ export async function apiRequest<T>(
     const { hasValidSiteSession, invalidateSiteSession, waitForSiteSession } =
       getSiteSessionGate() ?? await import("@/lib/site-session-client");
     const signal = options?.signal ?? requestInit?.signal;
-    if (!hasValidSiteSession()) await waitForSiteSession(signal);
+    // A read without a session is refused by the server, so it is never sent.
+    const acquireSession = async () => {
+      if (hasValidSiteSession()) return;
+      await waitForSiteSession(signal);
+      if (!hasValidSiteSession()) throw new SiteSessionRequiredError(path, 401, null);
+    };
+    await acquireSession();
     const requestOptions = {
       init: requestInit, signal: options?.signal, timeoutMs: options?.timeoutMs,
       signalPolicy: "explicit-over-init" as const, errorMode: "passthrough" as const,
@@ -129,7 +135,7 @@ export async function apiRequest<T>(
     });
     if (!first.data.retry) return first.data.data;
     invalidateSiteSession();
-    await waitForSiteSession(signal);
+    await acquireSession();
     return (await requestResponse(url, requestOptions, async (response) => {
       if (sessionRequired(response.status, response.headers)) {
         invalidateSiteSession();

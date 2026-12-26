@@ -11,7 +11,7 @@ import { jsonResponse as makeJsonResponse } from "@shared/test-utils/mock-fetch"
 import { createRegisteredApiPollingQueryOptions } from "../api-hooks";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import { deriveDataHealth } from "@/lib/data-health";
-import { type ApiMeta } from "@/lib/api";
+import { SiteSessionRequiredError, type ApiMeta } from "@/lib/api";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { type NonUsdSharePoint, type StablecoinChartPoint } from "@shared/types/supply";
 
@@ -110,15 +110,20 @@ describe("use-api-query", () => {
     }
   });
 
-  describe("createApiPollingQueryOptions", () => {
+  /** Whether attempts 1 and 2 retry an ordinary failure, then whether a missing browser session retries at all. */
+  const retries = (retry: unknown) => {
+    const run = retry as (count: number, error: Error) => boolean;
+    return [run(0, new Error("offline")), run(1, new Error("offline")), run(0, new SiteSessionRequiredError("/api/x", 401, null))];
+  };
 
+  describe("createApiPollingQueryOptions", () => {
     it("respects enabled=false and retry override", () => {
       const opts = createApiPollingQueryOptions(["k"], "/api/x", 15_000, {
         enabled: false,
         retry: 0,
       });
       expect(opts.enabled).toBe(false);
-      expect(opts.retry).toBe(0);
+      expect(retries(opts.retry)).toEqual([false, false, false]);
     });
 
     it("passes explicit falsy controls through to the built options", () => {
@@ -136,7 +141,7 @@ describe("use-api-query", () => {
       const opts = createStaticQueryOptions(["static"], async () => 42);
       expect(opts.staleTime).toBe(Infinity);
       expect(opts.refetchInterval).toBe(false);
-      expect(opts.retry).toBe(1);
+      expect(retries(opts.retry)).toEqual([true, false, false]);
     });
   });
 

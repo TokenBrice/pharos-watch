@@ -94,6 +94,7 @@ export function DataHealthBanner({
 
   return (
     <div
+      data-nosnippet=""
       role="status"
       aria-live="polite"
       data-health-state={merged.state}

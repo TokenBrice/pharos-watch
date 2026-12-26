@@ -129,6 +129,11 @@ export async function waitForSiteSession(signal?: AbortSignal | null): Promise<v
     void ensureSession().then(finish, finish);
   });
   signal?.throwIfAborted();
+  if (!hasValidSiteSession()) {
+    // The caller now fails without a request: pause the notice and arm recovery as a refusal would.
+    rejected = true;
+    publish(attempts >= 3 && !inFlight ? "unavailable" : "pending");
+  }
 }
 
 export function renewSiteSessionIfNeeded(): void {

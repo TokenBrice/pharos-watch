@@ -133,7 +133,8 @@ export function useCompareDataModel({
       ),
     [clientDetailsById],
   );
-  const listQuery = useStablecoins();
+  const listEnabled = selectedIds.length > 0;
+  const listQuery = useStablecoins({ enabled: listEnabled });
   // The seven result-only reads feed the matrix, which renders from two coins.
   const metricsEnabled = selectedIds.length >= 2;
   const pegQuery = usePegSummary({ enabled: metricsEnabled });
@@ -183,7 +184,7 @@ export function useCompareDataModel({
   }, [dex, dexData, list, listData, peg, pegSummary, reportCards, reportCardsData]);
 
   const freshnessQueries = useMemo<StaleQuery[]>(() => [
-    toFreshnessQuery("stablecoins", list, hasPrimaryData),
+    ...(listEnabled ? [toFreshnessQuery("stablecoins", list, hasPrimaryData)] : []),
     ...(metricsEnabled ? [
       toFreshnessQuery("pegSummary", peg, !!pegSummary?.coins?.length),
       toFreshnessQuery("dexLiquidity", dex, !!dexData),
@@ -193,7 +194,7 @@ export function useCompareDataModel({
       toFreshnessQuery("stressSignals", stress, !!stress.data?.signals),
       toFreshnessQuery("mintBurnFlows", flow, flowData !== undefined),
     ] : []),
-  ], [dex, dexData, flow, flowData, hasPrimaryData, list, metricsEnabled, peg, pegSummary, redemption, reportCards, reportCardsData, stress, yieldRankings]);
+  ], [dex, dexData, flow, flowData, hasPrimaryData, list, listEnabled, metricsEnabled, peg, pegSummary, redemption, reportCards, reportCardsData, stress, yieldRankings]);
 
   const cardMap = useMemo(() => {
     if (!reportCardsData?.cards) return new Map<string, V9ConsumerCard>();
@@ -345,7 +346,7 @@ export function useCompareDataModel({
 
   const handleRetry = useCallback(() => {
     return refetchQueryGroup([
-      listQuery.refetch,
+      ...(listEnabled ? [listQuery.refetch] : []),
       ...(metricsEnabled ? [
         pegQuery.refetch,
         dexQuery.refetch,
@@ -365,6 +366,7 @@ export function useCompareDataModel({
     flowCoinQueries,
     flowQuery.refetch,
     dexQuery.refetch,
+    listEnabled,
     listQuery.refetch,
     metricsEnabled,
     pegQuery.refetch,

@@ -20,6 +20,17 @@
     return;
   }
 
+  // Without an unexpired browser session every speculative read below is a certain 401.
+  if (document.querySelector('meta[name="pharos-site-session"][content="required"]')) {
+    try {
+      var expiry = Number(window.localStorage.getItem("pharos-site-session-exp"));
+      var nowSec = Date.now() / 1000;
+      if (!Number.isSafeInteger(expiry) || expiry <= nowSec || expiry > nowSec + 604800 + 60) return;
+    } catch {
+      return;
+    }
+  }
+
   var entries = new Map();
   var handoffTimer = 0;
   var registry = {

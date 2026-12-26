@@ -14,6 +14,9 @@ vi.mock("next/image", () => ({
   default: (props: ImgHTMLAttributes<HTMLImageElement>) => <img {...props} alt={props.alt ?? ""} />,
 }));
 
+const dataset = vi.hoisted(() => ({ data: undefined as object | undefined }));
+vi.mock("@/hooks/api-hooks", () => ({ useDexLiquidity: () => dataset }));
+
 const prefetch = vi.fn();
 vi.mock("@/hooks/use-prefetch-stablecoin", () => ({ usePrefetchStablecoin: () => prefetch }));
 
@@ -24,6 +27,16 @@ const rowFor = (symbol: string) =>
   screen.getByRole("link", { name: `Open ${symbol} liquidity detail` }).closest("tr")!;
 
 describe("LiquidityTable", () => {
+  it("blames the filter for an empty table only when the dataset was read", () => {
+    const table = () => <LiquidityTable rows={[]} logos={undefined} searchQuery="" onRowClick={() => {}} onClearFilters={() => {}} />;
+    const { container, rerender } = render(table());
+    expect(container.textContent).toContain("DEX liquidity data is unavailable right now");
+    expect(container.textContent).not.toMatch(/No coins match|Clear filters/);
+    dataset.data = {};
+    rerender(table());
+    expect(container.textContent).toMatch(/No coins match\. Loosen the filter\..*Clear filters/);
+  });
+
   it("labels NR with the producer reason, never infers one, and does not rank NR rows", () => {
     const rated = CLIENT_ACTIVE_STABLECOINS.find(({ id }) => id === "usdglo-glo")!;
     const [labelled, legacy] = CLIENT_ACTIVE_STABLECOINS;
