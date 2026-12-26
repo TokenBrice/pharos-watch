@@ -35,8 +35,8 @@ function planJupiterChecks(assets: PeggedAsset[], slot: number, gaps?: ReadonlyS
         !hasPublishableCurrentPrice(asset) || asset.frozen || asset.navToken || gaps?.has(asset.id) ||
         asset.supplySource === "onchain-supply-withheld" || asset.pricePublicationReason || asset.priceDerivation ||
         (asset.priceSelectedSource != null && asset.priceSelectedSource !== "coingecko") ||
-        (asset.agreeSources != null && (!Array.isArray(asset.agreeSources) ||
-          asset.agreeSources.some(source => source !== "coingecko")))) continue;
+        asset.consensusSources?.length !== 1 || asset.consensusSources[0] !== "coingecko" ||
+        asset.agreeSources?.length !== 1 || asset.agreeSources[0] !== "coingecko") continue;
     const deployment = jupiterCheckDeployment(asset.id);
     if (!deployment || !validatePricingSourceFreshness({ source: "coingecko", observedAt: asset.priceObservedAt,
       nowSec: slot, requireObservedAt: true, maxFutureSkewSec: 0 }).accepted) continue;
@@ -128,7 +128,10 @@ export async function runShortLivedPriceRefresh(params: {
     } catch (error) {
       rethrowIfAborted(error, params.signal);
       if (comparisons?.targets.length && !assets.some(asset => SOLANA_MINT_BY_ID.has(asset.id))) {
-        comparisons.summary.reasons[timeout.isTimedOut() ? "timeout" : "read-error"] = comparisons.summary.unknown;
+        const { eligible, admitted, reasons } = comparisons.summary;
+        const remaining = eligible - admitted - Object.values(reasons).reduce((sum, n) => sum + n, 0);
+        const reason = timeout.isTimedOut() ? "timeout" : "read-error";
+        if (remaining > 0) reasons[reason] = (reasons[reason] ?? 0) + remaining;
         return summary;
       }
       if (!timeout.isTimedOut()) throw error;

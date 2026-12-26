@@ -419,7 +419,11 @@ describe("DEX refresh continuity", () => {
     const route = makeV3Target({ stablecoinId: asset.id, tokenIn, tokenOut, poolTokenAddresses: [tokenIn.address, tokenOut.address], capturedAt: now });
     const reverse = probes.reversePriceProbeTarget(route)!;
     expect(probes.reversePriceProbeTarget({ ...reverse, targetId: route.targetId })).toBeNull();
-    await publishDexMeasuredTargetInventory({ db, targets: [reverse], capturedAt: now });
+    await publishDexMeasuredTargetInventory({ db, capturedAt: now, targets: [
+      reverse,
+      makeV3Target({ ...route, feePips: 500, tokenIn: { ...tokenIn, decimals: 6 } }),
+      makeV3Target({ ...route, feePips: 3000, capturedAt: now - 4500 }),
+    ] });
     const point = (size: number) => ({ amountInRaw: String(BigInt(size) * 10n ** 18n), amountOutRaw: String(size * 990000),
       inputUsd: size, outputUsd: size, callData: "0x00", returnData: "0x", costBps: 0, passesCostBound: true });
     const quote = { target: route, small: point(1000), depth: point(10000), blockNumber: 123,
@@ -427,10 +431,12 @@ describe("DEX refresh continuity", () => {
     const response = { quotes: [quote], requestsUsed: 6, rejections: {} };
     const probe = vi.spyOn(probes, "probePriceRoutes").mockResolvedValue(response);
     const result = await publishPrice(asset, now, { assets, primaryPriceResults, chainRpcs });
-    expect(result).toMatchObject({ singleSourceChecks: { checkedAssets: 1, agreeingAssets: 0 } });
+    expect(result).toMatchObject({ singleSourceChecks: {
+      checkedAssets: 1, agreeingAssets: 0, rejects: { identity: 1, "target-age": 1 },
+    } });
     expect(probe.mock.calls[0][0].targets).toEqual([route]);
     expect(serialized(asset)).toMatchObject({ ...originalMark,
-      priceChecks: [{ source: "uniswap-v3-dex", observedAt: now - 5, priceUsd: .99 * .999, agrees: false }] });
+      priceChecks: [{ source: "uniswap-v3-dex", feeTierPips: 100, observedAt: now - 5, priceUsd: .99 * .999, agrees: false }] });
     expect(classifyPrimaryDepegTrust(asset, now)).toBe("confirm_required");
     expect(JSON.stringify("priceCacheEntries" in result && result.priceCacheEntries)).not.toContain("uniswap");
     async function unchecked(expected: object) {
@@ -442,19 +448,18 @@ describe("DEX refresh continuity", () => {
       expectUnchecked(asset);
     }
     const rejections = { "request-budget-exhausted": 1 };
-    probe.mockResolvedValueOnce({ quotes: [], requestsUsed: 64, rejections });
-    await unchecked({ execution: { status: "partial", quoted: 0, requests: 64, rejections } });
+    const requests = probe.mock.calls[0][0].maxRequests;
+    probe.mockResolvedValueOnce({ quotes: [], requestsUsed: requests, rejections });
+    await unchecked({ execution: { status: "partial", quoted: 0, requests, rejections } });
     probe.mockImplementationOnce(async ({ deadlineMs }) => {
       vi.setSystemTime(deadlineMs);
-      return response;
+      return { quotes: [], requestsUsed: 6, rejections: { "runtime-deadline-exceeded": 1 } };
     });
-    await unchecked({ execution: { status: "deadline", quoted: 1 } });
-    probe.mockResolvedValueOnce({ ...response, quotes: [
-      { ...quote, small: { ...quote.small, amountOutRaw: "invalid" } },
-    ] });
-    await unchecked({ execution: { status: "probe-error" } });
-    quote.depth.amountOutRaw = "1000000000";
-    await unchecked({ rejects: { "sell-depth": 1 } });
+    await unchecked({ execution: { status: "deadline", quoted: 0 } });
+    for (const amount of ["invalid", "1000000000"]) {
+      quote.depth.amountOutRaw = amount;
+      await unchecked({ rejects: { "sell-depth": 1 }, execution: { status: "partial" } });
+    }
     quote.depth = point(10000);
     for (const upstreamKeys of [[], ["venue:coinbase", "venue:bitstamp"]]) {
       venue.upstreamKeysBySource = { bitstamp: upstreamKeys };

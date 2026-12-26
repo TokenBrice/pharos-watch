@@ -197,8 +197,11 @@ export async function runJupiterPass(
       successfulCalls += 1;
       // Recovery keeps its order. Spend scarce extra block-time reads on
       // observations most likely to survive the next publication.
-      batch.sort((a, b) => a.mode !== "check" || b.mode !== "check" ? 0 :
-        (data[b.mint]?.blockId ?? 0) - (data[a.mint]?.blockId ?? 0));
+      batch.sort((a, b) => {
+        if (a.mode !== "check") return b.mode === "check" ? -1 : 0;
+        if (b.mode !== "check") return 1;
+        return (data[b.mint]?.blockId ?? 0) - (data[a.mint]?.blockId ?? 0);
+      });
       for (const entry of batch) {
         if (entry.mode === "check") {
           onlyChecksRemain = true;

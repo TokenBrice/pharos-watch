@@ -630,7 +630,7 @@ async function loadLatestPublishedEvmMeasuredTargets(
     const { expected_rows: count, published_at: at, validation_summary_json: summary } = generation;
     const manifest = summary && readRecord(parsePersistedJson(summary, "active price target manifest"));
     if (!manifest || manifest.activation !== "active" || !generation.generation_id.trim() ||
-        count == null || !Number.isSafeInteger(count) || count <= 0 || count > 1_600 ||
+        count == null || !Number.isSafeInteger(count) || count <= 0 ||
         count !== generation.published_rows || count !== manifest.exactTargetCount ||
         at == null || !Number.isSafeInteger(at) || at < generation.started_at || at > price.nowSec) {
       throw new Error("Invalid active price target publication");

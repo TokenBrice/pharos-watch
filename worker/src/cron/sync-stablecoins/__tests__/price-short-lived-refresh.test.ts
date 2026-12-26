@@ -29,7 +29,8 @@ const address = "coingecko-onchain-address";
 const pair = [address, dl];
 const priced = (id: string, priceSource: string) =>
   asset({ id, price: 1, priceSource, priceConfidence: "fallback", priceObservedAt: now });
-const single = (id: string) => asset({ ...priced(id, "coingecko"), priceConfidence: "single-source" });
+const single = (id: string) => asset({ ...priced(id, "coingecko"), priceConfidence: "single-source",
+  consensusSources: ["coingecko"], agreeSources: ["coingecko"] });
 
 describe("short-lived fallback refresh", () => {
   it("refreshes serially without mutating publication", async () => {

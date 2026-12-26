@@ -20,6 +20,7 @@ import { validatePriceCandidate, type PriceValidationReferences } from "../../li
 import { getDexCoLegBudgetSec } from "../../lib/primary-price-collector";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import { isDexMeasuredExecutionTargetScoreEligible } from "../measured-execution/admission";
+import { MeasuredTargetReadLimitError } from "../measured-execution/cohort-store";
 import { loadActivePriceTargets } from "../measured-execution/persistence";
 import { PRICE_PROBE_MAX_AGE_SEC, probePriceRoutes, reversePriceProbeTarget, type PriceQuote } from "../measured-execution/price-probes";
 import { UNISWAP_V4_ADAPTER_PROFILE_ID } from "../measured-execution/uniswap-v4";
@@ -52,7 +53,8 @@ interface Inputs {
 const PROBE_BUDGET_MS = 12_000;
 const PUBLICATION_RESERVE_MS = 60_000;
 const MAX_ROUTES = 40;
-const MAX_RPC_REQUESTS = 64;
+// Leave room for endpoint failover in addition to the closing reads.
+const MAX_RPC_REQUESTS = 72;
 const EXECUTION_SOURCES = new Map<string, ExecutionCheck["source"]>([
   ["uniswap-v3-quoter-v2", "uniswap-v3-dex"],
   [UNISWAP_V4_ADAPTER_PROFILE_ID, "uniswap-v4-dex"],
@@ -61,6 +63,11 @@ const EXECUTION_SOURCES = new Map<string, ExecutionCheck["source"]>([
 ]);
 
 type Incumbent = PeggedAsset & { price: number; priceSource: string; priceObservedAt: number };
+function primaryFresh(asset: Incumbent, at: number): boolean {
+  const age = at - asset.priceObservedAt;
+  return age >= 0 && age <= getDexCoLegBudgetSec([{ source: asset.priceSource }]);
+}
+
 function isSingleMarket(asset: PeggedAsset, input: Inputs): asset is Incumbent {
   const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
   if (!meta || meta.flags.navToken || asset.frozen || input.reviewedGaps.has(asset.id) ||
@@ -168,6 +175,7 @@ function planRoutes(
  * probes only. Compare their rates to each other, never to an assumed peg. */
 function executionRate({ target, small, depth }: PriceQuote): number | null {
   const rate = (point: typeof small) => {
+    if (!/^[1-9]\d{0,77}$/.test(point.amountInRaw) || !/^[1-9]\d{0,77}$/.test(point.amountOutRaw)) return null;
     const sold = toTokenUnits(BigInt(point.amountInRaw), target.tokenIn.decimals);
     const received = toTokenUnits(BigInt(point.amountOutRaw), target.tokenOut.decimals);
     return sold && received ? received / sold : null;
@@ -178,7 +186,7 @@ function executionRate({ target, small, depth }: PriceQuote): number | null {
 }
 
 interface ExecutionSummary {
-  status: "not-needed" | "no-rpc" | "no-fresh-targets" | "read-error" | "probe-error" | "deadline" | "ok" | "partial";
+  status: "not-needed" | "no-rpc" | "no-fresh-targets" | "inventory-limit" | "read-error" | "probe-error" | "deadline" | "ok" | "partial";
   generationId?: string;
   selected?: number;
   deferred?: number;
@@ -216,16 +224,18 @@ async function collectExecutionChecks(
     summary.deferred = plan.deferred;
     if (!plan.selected.length) return { ...summary, status: "not-needed" };
     summary.status = "probe-error";
+    // The probe has separate work and verification deadlines. A local
+    // timeout must not invalidate other chains that already closed.
     const result = await probePriceRoutes({ targets: plan.selected.map(r => r.target), chainRpcs: input.chainRpcs,
-      signal: timeout.signal, deadlineMs, maxRequests: MAX_RPC_REQUESTS });
-    throwIfAborted(timeout.signal);
+      signal: input.signal ?? new AbortController().signal, deadlineMs, maxRequests: MAX_RPC_REQUESTS });
+    throwIfAborted(input.signal);
     summary.requests = result.requestsUsed;
     summary.quoted = result.quotes.length;
     summary.rejections = result.rejections;
     const checkedAt = Math.floor(Date.now() / 1000);
-    if (Date.now() >= deadlineMs || checkedAt - inventory.publishedAt >= DEX_FRESHNESS_SEC) {
-      return { ...summary, status: "deadline" };
-    }
+    if (checkedAt - inventory.publishedAt >= DEX_FRESHNESS_SEC) return { ...summary, status: "no-fresh-targets" };
+    if (Date.now() >= deadlineMs && !result.quotes.length) return { ...summary, status: "deadline" };
+    let usable = 0;
     for (const quote of result.quotes) {
       const route = plan.selected.find(r => r.target.targetId === quote.target.targetId);
       if (!route) { reject("unknown-route"); continue; }
@@ -238,18 +248,21 @@ async function collectExecutionChecks(
       const group = checks.get(asset.id) ?? [];
       group.push({
         kind: "dex-execution", source, poolKey: target.poolId, generationId: inventory.generationId,
+        ...(target.feePips == null ? {} : { feeTierPips: target.feePips }),
         blockNumber: quote.blockNumber, blockHash: quote.blockHash, blockTimestamp: quote.blockTimestamp,
         quoteAssetId, quoteSource: conversion.source, quoteObservedAt: conversion.at,
         observedAt: Math.min(quote.blockTimestamp, conversion.at), checkedAt, freshnessBudgetSec: PRICE_PROBE_MAX_AGE_SEC,
         priceUsd, agrees: pricesAgreeWithinBps(asset.price, priceUsd, DIVERGENCE_THRESHOLD_BPS),
       });
       checks.set(asset.id, group);
+      usable++;
     }
-    summary.status = result.quotes.length === plan.selected.length && !plan.deferred ? "ok" : "partial";
+    summary.status = usable === plan.selected.length && !plan.deferred ? "ok" : "partial";
     return summary;
-  } catch {
+  } catch (error) {
     throwIfAborted(input.signal);
     checks.clear();
+    if (error instanceof MeasuredTargetReadLimitError) summary.status = "inventory-limit";
     if (timeout.isTimedOut()) summary.status = "deadline";
     return summary;
   } finally {
@@ -261,18 +274,20 @@ async function collectExecutionChecks(
  * can explain the selected price but cannot promote it or fill a gap. */
 export async function checkSingleSourcePrices(input: Inputs) {
   throwIfAborted(input.signal);
+  const rejects: Record<string, number> = {};
+  const reject = (reason: string) => { rejects[reason] = (rejects[reason] ?? 0) + 1; };
+  const startedAt = Math.floor(Date.now() / 1000);
   const eligible = new Map<string, Incumbent>();
   for (const asset of input.assetsById.values()) {
     delete asset[pendingPriceChecks];
-    if (isSingleMarket(asset, input)) eligible.set(asset.id, asset);
+    if (!isSingleMarket(asset, input)) continue;
+    if (!primaryFresh(asset, startedAt)) { reject("primary-age"); continue; }
+    eligible.set(asset.id, asset);
   }
-  const rejects: Record<string, number> = {};
-  const reject = (reason: string) => { rejects[reason] = (rejects[reason] ?? 0) + 1; };
   const byAsset = new Map<string, PriceCheck[]>();
   const sources: Record<string, number> = {};
   const admit = (asset: Incumbent, check: PriceCheck) => {
-    const budget = getDexCoLegBudgetSec([{ source: asset.priceSource }]);
-    if (check.checkedAt < asset.priceObservedAt || check.checkedAt - asset.priceObservedAt > budget) {
+    if (!primaryFresh(asset, check.checkedAt)) {
       reject("primary-age");
       return;
     }
@@ -292,13 +307,12 @@ export async function checkSingleSourcePrices(input: Inputs) {
   };
 
   // Evaluate the staged handoff immediately, before waiting for any RPC.
-  const jupiterAt = Math.floor(Date.now() / 1000);
   for (const [id, row] of input.jupiterChecks ?? []) {
     const asset = eligible.get(id);
     if (!asset || row.id !== id || asset.priceSource !== "coingecko") { reject("primary-changed"); continue; }
     admit(asset, {
       kind: "jupiter", source: "jupiter", mint: row.mint, blockId: row.blockId,
-      liquidityUsd: row.liquidityUsd, observedAt: row.observedAt, checkedAt: jupiterAt,
+      liquidityUsd: row.liquidityUsd, observedAt: row.observedAt, checkedAt: startedAt,
       freshnessBudgetSec: getDexCoLegBudgetSec([{ source: asset.priceSource }]),
       priceUsd: row.price, agrees: pricesAgreeWithinBps(asset.price, row.price, DIVERGENCE_THRESHOLD_BPS),
     });

@@ -25,6 +25,10 @@ export const DEX_MEASURED_COHORT_READ_PAGE_SIZE = 16;
 export const DEX_MEASURED_COHORT_FETCH_MAX_PARTS = 32;
 /** Bound raw cohort JSON loaded in one evidence or history batch to avoid multi-MB spikes. */
 export const DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES = 384 * 1024;
+// Bound the metadata read for partial consumers independently of how many
+// targets are packed into each part, including unrelated coin cohorts.
+const SUBSET_MAX_INDEX_PARTS = 1_600;
+export class MeasuredTargetReadLimitError extends Error {}
 
 const textEncoder = new TextEncoder();
 
@@ -459,15 +463,18 @@ export async function streamTargetCohortRows(input: {
           `SELECT stablecoin_id, part, payload_bytes, record_count
            FROM dex_measured_execution_target_cohorts
            WHERE generation_id = ?
-           ORDER BY stablecoin_id ASC, part ASC`,
+           ORDER BY stablecoin_id ASC, part ASC LIMIT ?`,
         )
-        .bind(input.generationId)
+        .bind(input.generationId, input.subset ? SUBSET_MAX_INDEX_PARTS + 1 : -1)
         .all<Pick<MeasuredCohortRow, "stablecoin_id" | "part" | "payload_bytes" | "record_count">>(),
     3,
     input.signal,
     { waitOutResourceWindow: true },
   );
   let metaRows = metaResult.results ?? [];
+  if (input.subset && metaRows.length > SUBSET_MAX_INDEX_PARTS) {
+    throw new MeasuredTargetReadLimitError(`${input.label} target index exceeds its read limit`);
+  }
   assertSequentialCohortParts(metaRows, input.label);
   if (input.subset) {
     const { stablecoinIds, expectedCount, maxBytes } = input.subset;
@@ -476,9 +483,11 @@ export async function streamTargetCohortRows(input: {
       throw new Error(`${input.label} target index is incomplete`);
     }
     metaRows = metaRows.filter(row => stablecoinIds.has(row.stablecoin_id));
-    if (metaRows.some(row => !Number.isSafeInteger(row.payload_bytes) || row.payload_bytes <= 0) ||
-        metaRows.reduce((sum, row) => sum + row.payload_bytes, 0) > maxBytes) {
-      throw new Error(`${input.label} target subset exceeds its read limit`);
+    if (metaRows.some(row => !Number.isSafeInteger(row.payload_bytes) || row.payload_bytes <= 0)) {
+      throw new Error(`${input.label} target index has invalid payload sizes`);
+    }
+    if (metaRows.reduce((sum, row) => sum + row.payload_bytes, 0) > maxBytes) {
+      throw new MeasuredTargetReadLimitError(`${input.label} target subset exceeds its read limit`);
     }
   }
   const partBatches = packCohortPartsIntoByteBoundedBatches(

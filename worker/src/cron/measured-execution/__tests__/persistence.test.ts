@@ -24,6 +24,7 @@ import {
 import {
   DEX_MEASURED_COHORT_MAX_PAYLOAD_BYTES,
   DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES,
+  streamTargetCohortRows,
   packMeasuredCohortParts,
   utf8ByteLength,
   type PersistedMeasuredQuoteCohortRecord,
@@ -454,6 +455,18 @@ describe("measured execution durable publication", () => {
     const prior = await publishedInventory(db, [target]);
     await expect(publishTargets(db, [target, target], 1_100)).rejects.toThrow("duplicate target ids");
     expect(await loadLatestPublishedDexMeasuredTargets(db)).toEqual(prior);
+  });
+
+  it("rejects oversized or incomplete target subsets before reading any payload", async () => {
+    const { db, target } = openEthereum();
+    const { generationId } = await publishedInventory(db, [target]);
+    const onRow = vi.fn();
+    for (const expectedCount of [1, 2]) {
+      const subset = { stablecoinIds: new Set([target.stablecoinId]), expectedCount, maxBytes: 1 };
+      await expect(streamTargetCohortRows({ db, generationId, subset, onRow, label: "price" }))
+        .rejects.toThrow(expectedCount === 1 ? "read limit" : "incomplete");
+    }
+    expect(onRow).not.toHaveBeenCalled();
   });
 
   it("rejects duplicate, missing and foreign quote outcomes without replacing prior evidence", async () => {
