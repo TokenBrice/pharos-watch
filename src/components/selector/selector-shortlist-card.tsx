@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { ArrowUpRight, Clock, ShieldAlert } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { TableSourceLink } from "@/components/table/client";
 import { RowSparkline } from "@/components/row-sparkline";
@@ -417,8 +418,13 @@ function ScoreBreakdown({ components }: { components: readonly SelectorComponent
   if (components.length === 0) return null;
   const sorted = [...components].sort((a, b) => b.contribution - a.contribution);
   return (
-    <details className="mt-3 pharos-inset px-3 py-2 text-xs">
-      <summary className="cursor-pointer font-medium text-foreground">Score breakdown</summary>
+    <DisclosurePanel
+      variant="inset"
+      className="mt-3 text-xs"
+      summary="Score breakdown"
+      summaryClassName="px-3 py-2 text-xs sm:min-h-9"
+      contentClassName="border-t-0 px-3 pb-2 pt-0"
+    >
       <p className="mt-2 leading-relaxed text-muted-foreground">
         Weights shown are effective per-coin weights after missing-data redistribution.
       </p>
@@ -449,7 +455,7 @@ function ScoreBreakdown({ components }: { components: readonly SelectorComponent
           </div>
         ))}
       </dl>
-    </details>
+    </DisclosurePanel>
   );
 }
 

@@ -244,6 +244,11 @@ const eslintConfig = defineConfig([
     rules: { "pharos/no-raw-table": "error", "pharos/no-raw-svg": "error", "pharos/no-math-random": "error" },
   },
   {
+    files: ["src/components/**/*.{ts,tsx}", "src/app/**/*.{ts,tsx}"],
+    ignores: [...DESIGN_TEST_IGNORES, "**/*test-support.*"],
+    rules: { "pharos/no-bare-details": "error" },
+  },
+  {
     files: ["src/hooks/**/*.{ts,tsx,mts,cts}"],
     ignores: DESIGN_TEST_IGNORES,
     rules: { "pharos/require-polling-window": "error" },
@@ -257,6 +262,12 @@ const eslintConfig = defineConfig([
     files: ["worker/src/cron/**/*.{ts,tsx,mts,cts}"],
     ignores: DESIGN_TEST_IGNORES,
     rules: { "pharos/require-cron-result-helper": "error" },
+  },
+  {
+    // Intentional parser-time synchronous first-party data-bootstrap loader
+    // (docs/security-governance.md#csp-posture).
+    files: ["src/components/data-bootstrap-script.tsx"],
+    rules: { "@next/next/no-sync-scripts": "off" },
   },
 ]);
 

@@ -7,6 +7,7 @@ import type { StatusCause } from "@shared/types/status/core";
 import { OPERATOR_VERDICT_TONE } from "@shared/lib/classification";
 import { Button } from "@/components/ui/button";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import {
   buildCronWorkbenchModel,
@@ -98,34 +99,35 @@ function CronWorkbenchControls({
         value={filters.verdict}
         onChange={(verdict) => onFiltersChange({ verdict })}
       />
-      <details className="open:basis-full">
-        <summary className="pharos-focus-ring flex h-11 cursor-pointer list-none items-center rounded-md border border-input bg-background px-3 text-sm text-foreground marker:hidden">
-          More filters{extraFilterCount > 0 ? ` (${extraFilterCount})` : ""}
-        </summary>
-        <div className="mt-3 grid max-w-xl gap-3 sm:grid-cols-2">
-          <FilterSelect
-            label="Impact class"
-            value={filters.impact}
-            onChange={(value) => onFiltersChange({ impact: value as CronImpactFilter })}
-          >
-            <option value="all">All impact classes</option>
-            <option value="public-critical">Public critical</option>
-            <option value="admin-watch">Admin watch</option>
-          </FilterSelect>
-          <FilterSelect
-            label="Trigger group"
-            value={filters.triggerGroup}
-            onChange={(value) => onFiltersChange({ triggerGroup: value })}
-          >
-            <option value="all">All trigger groups</option>
-            {model.triggerGroups.map((group) => (
-              <option key={group.value} value={group.value}>
-                {group.label} ({group.count})
-              </option>
-            ))}
-          </FilterSelect>
-        </div>
-      </details>
+      <DisclosurePanel
+        variant="plain"
+        className="open:basis-full"
+        summary={`More filters${extraFilterCount > 0 ? ` (${extraFilterCount})` : ""}`}
+        summaryClassName="h-11 min-h-11 rounded-md border border-input bg-background px-3 text-sm font-normal text-foreground sm:min-h-11"
+        contentClassName="mt-3 grid max-w-xl gap-3 sm:grid-cols-2"
+      >
+        <FilterSelect
+          label="Impact class"
+          value={filters.impact}
+          onChange={(value) => onFiltersChange({ impact: value as CronImpactFilter })}
+        >
+          <option value="all">All impact classes</option>
+          <option value="public-critical">Public critical</option>
+          <option value="admin-watch">Admin watch</option>
+        </FilterSelect>
+        <FilterSelect
+          label="Trigger group"
+          value={filters.triggerGroup}
+          onChange={(value) => onFiltersChange({ triggerGroup: value })}
+        >
+          <option value="all">All trigger groups</option>
+          {model.triggerGroups.map((group) => (
+            <option key={group.value} value={group.value}>
+              {group.label} ({group.count})
+            </option>
+          ))}
+        </FilterSelect>
+      </DisclosurePanel>
       <span className="pharos-numeric text-xs text-muted-foreground">
         {model.filteredCount} of {model.totalCount} jobs
       </span>

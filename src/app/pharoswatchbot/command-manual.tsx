@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronRight, Copy } from "lucide-react";
+import { Check, Copy } from "lucide-react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { copyText } from "@/lib/clipboard";
 import {
   TELEGRAM_BOT_USERNAME,
@@ -158,14 +159,23 @@ export function CommandManual() {
               {rows}
             </section>
           ) : (
-            <details key={group.label} className="group" aria-labelledby={headingId}>
-              <summary className="pharos-focus-ring flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm text-muted-foreground [&::-webkit-details-marker]:hidden">
-                <ChevronRight className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
-                {heading}
-                <span className="text-xs">({group.commands.length})</span>
-              </summary>
+            <DisclosurePanel
+              key={group.label}
+              variant="plain"
+              chevronPosition="start"
+              aria-labelledby={headingId}
+              summaryClassName="flex w-full min-h-11 items-center gap-2 rounded-sm text-muted-foreground sm:min-h-11"
+              chevronClassName="h-4 w-4"
+              wrapContent={false}
+              summary={
+                <>
+                  {heading}
+                  <span className="text-xs">({group.commands.length})</span>
+                </>
+              }
+            >
               {rows}
-            </details>
+            </DisclosurePanel>
           );
         })}
       </div>

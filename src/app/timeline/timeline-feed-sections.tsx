@@ -9,6 +9,7 @@ import { AlertTriangle, Radar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataHealthBanner } from "@/components/data-health-banner";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { SEVERITY_GLYPH } from "@/components/tape/event-card";
 import { ClassDigestRow } from "@/components/tape/class-digest-row";
 import { timeAgo } from "@shared/lib/format";
@@ -255,13 +256,20 @@ export function OpenIncidentsSection({ incidents, inactive, status, health, onRe
     </Link>
   );
   const inactiveDisclosure = (summary: string) => inactive?.length ? (
-    <details className="group">
-      <summary className="pharos-focus-ring flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 font-mono text-[11px] text-muted-foreground hover:bg-muted/30 sm:min-h-0 sm:py-1.5">
-        <span aria-hidden="true" className="transition-transform group-open:rotate-90">▸</span>
-        {summary}
-      </summary>
-      <div className="border-t border-border/60">{inactive.map(incidentRow)}</div>
-    </details>
+    <DisclosurePanel
+      variant="plain"
+      chevronPosition="none"
+      summaryClassName="flex w-full min-h-11 items-center gap-2 rounded-none px-3 font-mono text-[11px] font-normal text-muted-foreground hover:bg-muted/30 sm:min-h-0 sm:py-1.5"
+      contentClassName="mt-0 border-t border-border/60"
+      summary={
+        <>
+          <span aria-hidden="true" className="transition-transform group-open/disclosure:rotate-90">▸</span>
+          {summary}
+        </>
+      }
+    >
+      {inactive.map(incidentRow)}
+    </DisclosurePanel>
   ) : null;
   // An empty census with open records only on frozen or retired coins is a footnote,
   // not an amber "Currently open · 0 incidents" heading over an empty list.
@@ -377,25 +385,31 @@ export function DayDigestSection({ day, nowMs, logos, highlightedId, partial = f
         </div>
       </div>
       {isQuiet ? (
-        <details className="group border-b border-border/30">
-          <summary
-            className="pharos-focus-ring flex cursor-pointer list-none items-center gap-x-2.5 gap-y-1 px-3 py-2 font-mono text-xs text-muted-foreground transition-colors hover:bg-muted/30 flex-wrap"
-          >
-            <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span>
-            <span className="shrink-0 uppercase tracking-wide tabular-nums text-foreground">
-              {primary} · {secondary}
-            </span>
-            <span className="shrink-0 uppercase tracking-wide tabular-nums">
-              · {countLabel}
-            </span>
-            {quietTokens.length > 0 ? (
-              <span className="min-w-0 flex-[1_1_12rem] break-words lowercase">
-                · {quietTokens.join(" · ")}
+        <DisclosurePanel
+          variant="plain"
+          chevronPosition="none"
+          className="border-b border-border/30"
+          summaryClassName="flex w-full min-h-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-none px-3 py-2 font-mono text-xs font-normal text-muted-foreground transition-colors hover:bg-muted/30 sm:min-h-0"
+          contentClassName="mt-0 border-t border-border/20"
+          summary={
+            <>
+              <span aria-hidden="true" className="shrink-0 transition-transform group-open/disclosure:rotate-90">▸</span>
+              <span className="shrink-0 uppercase tracking-wide tabular-nums text-foreground">
+                {primary} · {secondary}
               </span>
-            ) : null}
-          </summary>
-          <div className="border-t border-border/20">{classDigestRows}</div>
-        </details>
+              <span className="shrink-0 uppercase tracking-wide tabular-nums">
+                · {countLabel}
+              </span>
+              {quietTokens.length > 0 ? (
+                <span className="min-w-0 flex-[1_1_12rem] break-words lowercase">
+                  · {quietTokens.join(" · ")}
+                </span>
+              ) : null}
+            </>
+          }
+        >
+          {classDigestRows}
+        </DisclosurePanel>
       ) : (
         <div>{classDigestRows}</div>
       )}

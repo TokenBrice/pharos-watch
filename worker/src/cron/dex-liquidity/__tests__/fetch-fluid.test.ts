@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { attachFluidSwapStatuses, indexFluidDefiLlamaAliases } from "../fluid-swap-status";
+import { attachFluidSwapStatuses } from "../fluid-swap-status";
 import { makePool } from "./scoring-test-builders";
 import { fetchFluidPools } from "../fetch-fluid";
+import { fetchDataSources } from "../fetch-primary";
+import { processPoolMetrics } from "../process-pools";
 import { initLiquidityFallbackCounters } from "../pool-helpers";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { fetchEvmCallHexAtBlock } from "../../../lib/evm-rpc";
@@ -20,37 +22,40 @@ describe("fetchFluidPools", () => {
     vi.unstubAllGlobals();
   });
 
-  it("joins the venue status to an opaque DefiLlama deployment independently of the ticker", async () => {
-    const address = "0x97f32e5091d0e6aee24beb398e6592ae111dee9c";
-    const uuid = "e3a3baab-c962-525b-a9a7-231325714c8b";
+  it("traces fluid-dex UUIDs from fetch-primary attachment into attachFluidSwapStatuses", async () => {
+    const x = (c: string) => `0x${c.repeat(40)}`, addr = "0x97f32e5091d0e6aee24beb398e6592ae111dee9c", liveAddr = x("1"), dupAddr = x("2");
     const tokens = ["0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "0xd0580192e98ea6ceb9c7b6191ed2e27560911697"];
-    const official = { address, token0Address: tokens[0], token1Address: tokens[1], state: { isSwapAndArbitragePaused: true } };
-    const alias = { project: "fluid-dex", chain: "Ethereum", pool: uuid, pool_old: `ethereum-${address}`,
-      poolTokenAddress: address, underlyingTokens: tokens };
-    const duplicate = { ...official, address: tokens[1] };
-    const live = { ...official, address: tokens[0], token1Address: "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", state: { isSwapAndArbitragePaused: false } };
+    const mkDl = (pool: string, underlyingTokens = tokens) => ({ pool, chain: "Ethereum", project: "fluid-dex", symbol: "USDC-TRUSD", tvlUsd: 1e5, volumeUsd1d: 1e4, volumeUsd7d: 7e4, apy: 1, apyBase: 1, apyReward: 0, stablecoin: true, exposure: "multi", underlyingTokens, count: 1, sigma: 0 });
+    const rows = [mkDl("u-p"), mkDl("u-n", [tokens[0]!, x("0")]), mkDl("u-wc"), mkDl("u-pt"), mkDl("u-fp", [tokens[0]!, dupAddr])];
+    const [p1, p2, p3, p4, p5] = rows;
+    const mkDex = (address: string, token1Address: string, isSwapAndArbitragePaused: boolean) => ({ address, token0Address: tokens[0], token1Address, state: { isSwapAndArbitragePaused } });
+    const off = mkDex(addr, tokens[1]!, true), live = mkDex(liveAddr, x("e"), false), dup = mkDex(dupAddr, tokens[1]!, true);
     mockFetch([
+      ...[
+        [p1, `Ethereum-${addr}`, addr], [p2, `Ethereum-${liveAddr}`], [p3, `polygon-${addr}`],
+        [p4, `ethereum-${x("4")}`, liveAddr], [p5, `ethereum-${dupAddr}`],
+      ].map(([p, pool_old, poolTokenAddress]) => ({ match: `poolsEnriched?pool=${(p as typeof p1).pool}`, body: { data: [{ ...(p as object), pool_old, ...(poolTokenAddress ? { poolTokenAddress } : {}) }] } })),
+      { match: "yields.llama.fi/pools", body: { data: [...rows, ...Array.from({ length: 1000 }, (_, i) => ({ ...mkDl(`f${i}`, [x("0")]), project: "aave-v3", exposure: "single" }))] } },
+      { match: "api.llama.fi/protocols", body: [{ slug: "fluid-dex", category: "Dexs" }] },
+      { match: "curve.finance", body: { data: { poolData: [] } } },
       { match: "/dexes/stats/tickers", body: [] },
-      { match: "/v2/1/dexes", body: [official, live, duplicate, { ...duplicate, state: live.state }] },
+      { match: "/v2/1/dexes", body: [off, live, dup, { ...dup, state: live.state }] },
       { match: "api.fluid.instadapp.io", body: [] },
-      { match: "poolsPro?project=fluid-dex", body: { data: [alias, { ...alias, pool: "native-alias",
-        pool_old: `Ethereum-${tokens[0]}`, poolTokenAddress: tokens[0], underlyingTokens: [tokens[0], `0x${"0".repeat(40)}`] }] } },
     ], { requireMatch: true });
+    const db = { prepare: () => ({ bind: () => ({ first: async () => null, run: async () => ({ meta: { changes: 0 } }) }) }) } as unknown as D1Database;
+    const lookups = { chainAddressToId: new Map([[`ethereum:${tokens[0]}`, "usdc-circle"]]), symbolToChainScopedIds: new Map() };
+    const primary = await fetchDataSources(null, db, lookups);
+    expect(primary!.pools.map((p) => p.pool)).toEqual([addr, liveAddr, "u-wc", "u-pt", dupAddr]);
+    const { metrics } = processPoolMetrics({ pools: primary!.pools, dexProjects: primary!.dexProjects, curvePoolMap: new Map(), uniV3PoolFees: new Map(), uniV3SymbolFees: new Map(), symbolToChainScopedIds: new Map(), chainAddressToId: lookups.chainAddressToId });
     const { fluidSwapStatuses, pools } = await fetchFluidPools(undefined, new Map());
     expect(pools).toEqual([]);
-    const build = (id: string, fingerprint?: string) => makePool({ poolId: `ethereum:${id}`, project: "fluid", candidateFingerprint: fingerprint });
-    expect(fluidSwapStatuses?.get("ethereum:defillama:native-alias")?.observation.status).toBe("active");
-    const fingerprint = `fp:ethereum:fluid:${tokens.join(":")}`;
-    const inventory = [build(`defillama:${uuid}`, fingerprint), build(`defillama:${uuid}`, "wrong"), build(address),
-      build(tokens[0]!), build(tokens[1]!), build("absent"), build("defillama:native-alias", `fp:ethereum:fluid:${tokens[0]}:${live.token1Address}`)];
-    attachFluidSwapStatuses(new Map([["trusd-tori", { stablecoinId: "trusd-tori", symbol: "trUSD", pools: inventory }]]), fluidSwapStatuses);
-    expect(inventory.map((pool) => pool.extra?.fluidSwapStatus?.reason)).toEqual([
-      "fluid-swaps-paused", "fluid-pool-identity-unverified", "fluid-swaps-paused", "fluid-swaps-active",
-      "fluid-swap-state-conflicting", "fluid-swap-state-missing", "fluid-swaps-active",
+    const list = metrics.get("usdc-circle")!.pools;
+    list.push(makePool({ poolId: `ethereum:${x("3")}`, project: "fluid", source: "direct_api" }), makePool({ poolId: `ethereum:${dupAddr}`, project: "fluid", source: "direct_api" }));
+    attachFluidSwapStatuses(metrics, fluidSwapStatuses);
+    expect(list.map((p) => p.extra?.fluidSwapStatus?.reason)).toEqual([
+      "fluid-swaps-paused", "fluid-swaps-active", "fluid-pool-identity-unverified", "fluid-pool-identity-unverified",
+      "fluid-pool-identity-unverified", "fluid-swap-state-missing", "fluid-swap-state-conflicting",
     ]);
-    const ambiguous = new Map(fluidSwapStatuses);
-    indexFluidDefiLlamaAliases(ambiguous, { data: [alias, { ...alias, pool: "another-uuid", poolTokenAddress: tokens[1] }] });
-    expect(ambiguous.has(`ethereum:defillama:${uuid}`)).toBe(false);
   });
 
   it.each([

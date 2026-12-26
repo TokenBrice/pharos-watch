@@ -167,10 +167,7 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
     const price = parseFinitePositiveDecimal(market.price);
     if (price != null) priceMap.set(market.market_id, price);
   }
-  const usdxPrice = priceMap.get(KAVA_USDX_MARKET_ID);
-  if (usdxPrice == null) {
-    throw new Error(`${ADAPTER_KEY}: USDX liability price market ${KAVA_USDX_MARKET_ID} is missing from the pricefeed`);
-  }
+  const usdxPrice = priceMap.get(KAVA_USDX_MARKET_ID) ?? null;
 
   // ── Collateral params (spot market + denom decimals per type) ────────────
   const paramsByType = new Map<string, CollateralParam>();
@@ -291,9 +288,9 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
     throw new Error(`${ADAPTER_KEY}: bank supply is not a finite positive token count`);
   }
 
-  // USDX trades below par (0.66 observed), so the liability is valued at the
-  // live pricefeed price rather than assumed to be one dollar per USDX.
-  const totalLiabilitiesUsd = principalTokens * usdxPrice;
+  // Value USDX CDP principal at $1 par face value; live market price stays
+  // diagnostic so a below-par USDX never shrinks liabilities or inflates CR.
+  const totalLiabilitiesUsd = principalTokens;
   const collateralizationRatio = totalLiabilitiesUsd > 0 ? totalCollateralUsd / totalLiabilitiesUsd : undefined;
   const proxyPricedUsd = [...pricedByDenom.values()]
     .reduce((sum, row) => sum + (PROXY_PRICED_DENOMS.has(row.denom) ? row.valueUsd : 0), 0);
@@ -307,7 +304,7 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
   if (proxyPricedUsd === 0 && collateralizationRatio != null && collateralizationRatio < 1) {
     warnings.push(reserveDegradedWarning(
       "reserve-undercollateralized",
-      `${ADAPTER_KEY}: CDP collateral covers ${(collateralizationRatio * 100).toFixed(2)}% of market-valued USDX principal`,
+      `${ADAPTER_KEY}: CDP collateral covers ${(collateralizationRatio * 100).toFixed(2)}% of par-valued USDX principal`,
     ));
   }
 
@@ -326,6 +323,7 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
     blockHeight,
     blockTimeIso: header.time,
     usdxPriceUsd: usdxPrice,
+    liabilityValuation: "par" as const,
     principalUsdxTokens: principalTokens,
     ...(proxyPricedUsd > 0 ? { oracleValuedCollateralUsd: totalCollateralUsd, proxyPricedCollateralUsd: proxyPricedUsd } : {}),
     collateralTypes: [...collateralTypes].sort().map((type) => {
@@ -349,7 +347,7 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
         : { totalReserveUsd: totalCollateralUsd, ...(collateralizationRatio !== undefined ? { collateralizationRatio } : {}) }),
       totalLiabilitiesUsd,
       supplyTokens,
-      supplyUsd: supplyTokens * usdxPrice,
+      supplyUsd: supplyTokens,
       // An unpriced collateral type fails the attempt above; priced denoms
       // without reviewed slice metadata are the only unknown exposure.
       unknownExposurePct: (unreviewedCollateralUsd / totalCollateralUsd) * 100,

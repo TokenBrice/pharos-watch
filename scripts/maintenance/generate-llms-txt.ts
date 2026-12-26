@@ -201,6 +201,11 @@ const listedDefinitions = getListedDefinitions();
 
 const learnLinks = [
   [
+    "Pharos Learn Hub",
+    absolute("/learn/"),
+    "Index of Pharos mechanism explainers, historical depeg case studies, hypothetical failure scenarios, and regulatory research guides.",
+  ],
+  [
     "Stablecoin Definitions",
     absolute(DEFINITIONS_PATH),
     `${listedDefinitions.length} citation-ready definitions for Pharos stablecoin analytics terminology.`,

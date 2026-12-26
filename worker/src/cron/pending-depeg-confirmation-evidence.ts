@@ -1,10 +1,10 @@
 import { getClockedTradedNativeQuote, independenceKey, isIndependentDexObservation, isIndependentVenue, knownPoolVenue } from "./depeg-detection/reference-policy";
 import { selectIndependentChallengerPools } from "../lib/dex-liquidity-price-lineage";
 import { normalizePegType } from "@shared/lib/peg-rates";
-import { DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD, DEX_FRESHNESS_SEC, DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { BINANCE_MARKETS } from "@shared/lib/pricing-provider-config";
 import { CIRCUIT_SOURCE, USER_AGENT } from "../lib/constants";
-import { divergingProtocolGroupsOutvote, POOL_CHALLENGE_HIGH_TVL_USD } from "../lib/price-depeg-voting-policy";
+import { divergingProtocolGroupsOutvote, POOL_CHALLENGE_HIGH_TVL_USD, POOL_CHALLENGE_MIN_TVL } from "../lib/price-depeg-voting-policy";
 import { cgHeaders, cgSimplePricePath, cgUrl } from "../lib/coingecko";
 import { recordOutcomeSafe } from "../lib/circuit-breaker";
 import {
@@ -14,6 +14,7 @@ import {
   isNativeOriginPending,
   readDexPriceLineage,
   type DexPriceLineage,
+  type DexVetoQuote,
 } from "../lib/depeg-helpers";
 import {
   chooseIndependentOffchainDepegConfirmer,
@@ -25,6 +26,7 @@ import {
 import {
   classifyDirectionalSignal,
   deriveDepegSignal,
+  signalCrossesThreshold,
   type DepegSignal,
 } from "@shared/lib/depeg-signals";
 import type { PendingDepegState } from "../lib/depeg-pending";
@@ -240,6 +242,8 @@ export async function collectConfirmationEvidence(
     dexPriceRows,
     dexPriceSources,
     poolChallengers,
+    unreadableChallengerCoins,
+    excludedDexQuotes,
     cexAllowed,
     cexPrices,
     coingeckoAllowed,
@@ -258,6 +262,9 @@ export async function collectConfirmationEvidence(
     offchainPeakCandidate: args.evidence.offchainPeakCandidate,
     dexStatus: args.evidence.dexStatus,
     dexConfirmationVeto: args.evidence.dexConfirmationVeto,
+    dexRowUnreadableAtFloor: args.evidence.dexRowUnreadableAtFloor,
+    sustainedSingleSourceAtParPoolVeto: args.evidence.sustainedSingleSourceAtParPoolVeto,
+    sustainedSingleSourceDexUnreadable: args.evidence.sustainedSingleSourceDexUnreadable,
     dexPeakCandidates: [...args.evidence.dexPeakCandidates],
     dexConfirmationKeys: [...args.evidence.dexConfirmationKeys],
     cexStatus: args.evidence.cexStatus,
@@ -368,6 +375,10 @@ export async function collectConfirmationEvidence(
   }
 
   const dexRow = dexPriceRows.get(row.stablecoin_id);
+  if (!isNativeOrigin && dexRow != null && dexRow.source_total_tvl >= DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD &&
+      (!isTrustedDexPriceRow(dexRow, now, "depeg") || getDexAggregateRejectionReason(dexRow, now, "depeg") != null)) {
+    evidence.dexRowUnreadableAtFloor = true;
+  }
   if (isNativeOrigin) {
     addSource(evidence.unavailableSources, "dex:usd-native-origin");
   } else if (dexRow != null && isTrustedDexPriceRow(dexRow, now, "depeg")) {
@@ -504,7 +515,8 @@ export async function collectConfirmationEvidence(
   const poolContradictFamilies = new Set<string>();
   const poolRecoverFamilies = new Set<string>();
   let poolHighTvlConfirm: PoolConfirmation | null = null;
-  const pools = poolChallengers.get(row.stablecoin_id);
+  const allPools = poolChallengers.get(row.stablecoin_id);
+  const pools = allPools?.filter((pool) => pool.tvlUsd >= POOL_CHALLENGE_MIN_TVL);
   if (isNativeOrigin) {
     addSource(evidence.unavailableSources, "pool:usd-native-origin");
   } else if (pools?.length) {
@@ -619,6 +631,80 @@ export async function collectConfirmationEvidence(
       : poolHighTvlConfirm != null
         ? [poolHighTvlConfirm]
         : [...poolConfirmGroups.values()];
+
+  if (!isNativeOrigin) {
+    const isAtParOrOpposing = (price: number): boolean => {
+      if (!Number.isFinite(price) || price <= 0) return false;
+      const sig = deriveDepegSignal(price, pegReference);
+      return sig != null && (!signalCrossesThreshold(sig, threshold) || sig.direction !== pendingState.direction);
+    };
+    const vetoMinTvl = DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD;
+    let atParVeto = false;
+    let dexVetoUnreadable = unreadableChallengerCoins?.has(row.stablecoin_id) === true;
+
+    // Separate "no >=$50K pool exists" from "known >=$50K pool is stale, clockless,
+    // or malformed" (ADR-28): unreadable evidence for any known >=$50K pool blocks
+    // sustained single-source promotion, while only clocked, non-dust pools inside
+    // the hourly publication budget can actively veto as at-par.
+    const vetoQuotes: DexVetoQuote[] = [
+      ...(dexPriceSources.get(row.stablecoin_id) ?? []).map(({ price, tvl, observedAt }) => ({ price, tvlUsd: tvl, observedAt })),
+      ...(allPools ?? []),
+      ...(excludedDexQuotes?.get(row.stablecoin_id) ?? []),
+    ];
+    for (const { price, tvlUsd, observedAt } of vetoQuotes) {
+      if (Number.isFinite(tvlUsd) && tvlUsd >= 0 && tvlUsd < vetoMinTvl) continue;
+      if (
+        !Number.isFinite(tvlUsd) || tvlUsd < 0 ||
+        !Number.isFinite(price) || price <= 0 ||
+        observedAt == null || !Number.isSafeInteger(observedAt) || observedAt <= 0 ||
+        observedAt > now || now - observedAt > DEX_FRESHNESS_SEC ||
+        (allowsUsdObservation && !allowsUsdObservation(price, observedAt, DEX_FRESHNESS_SEC))
+      ) {
+        dexVetoUnreadable = true;
+      } else if (isAtParOrOpposing(price)) {
+        atParVeto = true;
+      }
+    }
+
+    if (dexRow != null) {
+      if (!Number.isFinite(dexRow.source_total_tvl) || dexRow.source_total_tvl < 0) {
+        dexVetoUnreadable = true;
+      } else if (dexRow.source_total_tvl >= vetoMinTvl) {
+        const pubFresh =
+          Number.isSafeInteger(dexRow.updated_at) &&
+          dexRow.updated_at > 0 &&
+          dexRow.updated_at <= now &&
+          now - dexRow.updated_at < DEX_FRESHNESS_SEC;
+        const aggClock = dexRow.aggregateObservedAt;
+        const aggFresh =
+          dexRow.aggregateClockReason == null &&
+          aggClock != null &&
+          Number.isFinite(aggClock) &&
+          aggClock > 0 &&
+          aggClock <= now &&
+          now - aggClock < DEX_FRESHNESS_SEC;
+        const priceValid = Number.isFinite(dexRow.dex_price_usd) && dexRow.dex_price_usd > 0;
+        const refAdmitted =
+          !allowsUsdObservation ||
+          (aggFresh && allowsUsdObservation(dexRow.dex_price_usd, aggClock, DEX_FRESHNESS_SEC));
+        if (!pubFresh || !aggFresh || !priceValid || !refAdmitted) {
+          dexVetoUnreadable = true;
+        } else if (isAtParOrOpposing(dexRow.dex_price_usd)) {
+          atParVeto = true;
+        }
+      }
+    }
+
+    if (atParVeto) {
+      evidence.sustainedSingleSourceAtParPoolVeto = true;
+    }
+    if (dexVetoUnreadable) {
+      evidence.sustainedSingleSourceDexUnreadable = true;
+      if (args.sustainedSingleSourceOnsetEligible === true) {
+        addSource(evidence.unavailableSources, "dex:sustained-veto-unreadable");
+      }
+    }
+  }
 
   return evidence;
 }

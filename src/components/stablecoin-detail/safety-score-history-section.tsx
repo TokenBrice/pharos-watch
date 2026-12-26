@@ -18,6 +18,7 @@ import type {
   ReportCardGrade,
 } from "@shared/types/report-card-grade";
 import type {
+  SafetyScoreBoundaryCause,
   SafetyScoreHistoryPoint,
   SafetyScoreHistoryV2Point,
   SafetyScoreHistoryV2Response,
@@ -32,6 +33,7 @@ const DAY_SECONDS = 86_400;
 
 type DisplayHistoryPoint = SafetyScoreHistoryPoint & {
   transitionKind?: SafetyScoreHistoryV2TransitionKind;
+  boundaryCause?: SafetyScoreBoundaryCause;
 };
 
 /** Restoration after operational quarantine starts a new comparison baseline, without proving a methodology change. */
@@ -39,6 +41,8 @@ const METHODOLOGY_LABELS: Partial<Record<SafetyScoreHistoryV2TransitionKind, str
   "methodology-boundary-baseline": "Methodology update",
   "rollback-baseline": "Methodology rollback",
 };
+const SAME_VERSION_BOUNDARY_TOOLTIP =
+  "Scoring data or code changed since the previous grade, so the two are not directly compared. The grade may have moved because of market data.";
 
 /**
  * Indexes of one-day methodology blips: a re-baselined grade that held for at
@@ -82,6 +86,7 @@ function mergeGradeHistory(
       prevScore: point.prevScore,
       methodologyVersion: point.safetyScoreIdentity.methodologyVersion,
       transitionKind: point.transitionKind,
+      boundaryCause: point.boundaryCause,
     })),
   ].sort((left, right) => left.date - right.date);
 
@@ -152,16 +157,28 @@ function TransitionIndicator({
     // with a neutral glyph and tag the cause, never the up/down tone.
     const from = point.prevGrade ?? previousGrade;
     const step = from == null ? 0 : gradeRank(from) - gradeRank(point.grade);
+    const isBuildBoundary =
+      point.transitionKind === "methodology-boundary-baseline" && point.boundaryCause === "evaluator-build";
+    const tooltip = isBuildBoundary
+      ? `${SAME_VERSION_BOUNDARY_TOOLTIP}${blip ? " It reverted the next day." : ""}`
+      : methodology
+        ? `${methodology} (methodology v${point.methodologyVersion}): the grade was re-baselined, not changed by the asset.${blip ? " It reverted the next day." : ""}`
+        : "The first grade after an interruption sets a new baseline for future changes.";
+    const badge = isBuildBoundary
+      ? (blip ? "Scoring update · reverted next day" : "Scoring update")
+      : blip
+        ? "Methodology · reverted next day"
+        : methodology
+          ? "Methodology"
+          : "Recovery";
     return (
       <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-xs text-muted-foreground">
         {from ? <GradeStep step={step} from={from} organic={false} /> : null}
         <span
           className="whitespace-nowrap rounded-sm border border-dashed border-border px-1.5 py-0.5 text-2xs leading-none"
-          title={methodology
-            ? `${methodology} (methodology v${point.methodologyVersion}): the grade was re-baselined, not changed by the asset.${blip ? " It reverted the next day." : ""}`
-            : "The first grade after an interruption sets a new baseline for future changes."}
+          title={tooltip}
         >
-          {blip ? "Methodology · reverted next day" : methodology ? "Methodology" : "Recovery"}
+          {badge}
         </span>
       </span>
     );

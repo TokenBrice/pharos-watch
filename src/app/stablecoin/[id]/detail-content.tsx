@@ -551,11 +551,12 @@ function DetailSummaryRail({
   // pulls it up into view): it scrolls with the page until its last card
   // reaches the viewport bottom, then rides there, so the Evidence index stays
   // a jump list with verdicts for the whole dossier instead of leaving an empty
-  // column. Never `top`-sticky, never a nested scroll container. The metric
+  // column. Before hydration only the Safety card exists, so it holds the top of
+  // the cell instead of painting low and jumping. Never `top`-sticky, never a nested scroll container. The metric
   // cards are anchor twins of their in-flow `xl:hidden` copies; evidence
   // modules live once, in their board.
   return (
-    <aside aria-label="Coin summary rail" className="hidden min-w-0 xl:sticky xl:bottom-4 xl:block xl:self-end">
+    <aside aria-label="Coin summary rail" className={cn("hidden min-w-0 xl:block", desktop ? "xl:sticky xl:bottom-4 xl:self-end" : "xl:self-start")}>
       <div className="space-y-4">
         <RailSafetySummary
           items={heroModel.signalRailItems}
@@ -566,7 +567,11 @@ function DetailSummaryRail({
           liveAsOf={liveSafetyAsOf}
           card={viewModel.reportCard ?? null}
         />
-        {desktop !== false && <>
+        {/* During SSR (desktop === null), the single canonical in-flow DOM owns
+            all contracts, links, reserves and anchors so static HTML carries
+            zero duplicate rail markup. On xl+ clients, mount secondary rail
+            cards once matchMedia resolves true inside the reserved 22rem track. */}
+        {desktop === true && <>
           {(viewModel.coin.contracts?.length ?? 0) > 0 ? (
             <ContractDeployments coinId={viewModel.coin.id} contracts={viewModel.coin.contracts ?? []} compact />
           ) : null}
@@ -618,7 +623,7 @@ function DetailSummaryRail({
           ) : null}
           <div data-anchor-twin="coin-timeline"><TapeForCoinTeaser coinId={viewModel.id} supplyUsd={viewModel.mcap} /></div>
         </>}
-        <RailEvidenceIndex groups={sharedModules.evidenceIndex} rootRef={desktop ? rootRef : null} />
+        {desktop !== null && <RailEvidenceIndex groups={sharedModules.evidenceIndex} rootRef={desktop ? rootRef : null} />}
       </div>
     </aside>
   );
@@ -694,9 +699,13 @@ export function DetailContent({
   // A live (non-archived, fixed-peg) depeg puts the resolver outlook first.
   const activeDepeg = !frozen && !viewModel.isNavToken && viewModel.pegScoreResult?.activeDepeg === true;
   // The coin's notices by place in the coin-state precedence; the live outlook supersedes non-danger
-  // depeg notices, and the reader's day clock retires spent deadlines (none before hydration).
+  // depeg notices. Before hydration, use the deterministic snapshot/dataset clock so already-spent
+  // deadlines stay retired on SSR instead of shifting across the hero after hydration.
   const dayNowMs = useUtcDayNowMs();
-  const notices = placeCoinNotices(viewModel.coin.notices, { liveDepeg: activeDepeg, nowSec: dayNowMs === null ? null : dayNowMs / 1000 });
+  const snapshotUpdatedAtMs = detailSnapshotProvenance(viewModel.staleQueries).updatedAtMs;
+  const fallbackNoticeNowMs = snapshotUpdatedAtMs > 0 ? snapshotUpdatedAtMs : (heroModel.savedGrade?.asOfMs ?? null);
+  const noticeNowMs = dayNowMs ?? fallbackNoticeNowMs;
+  const notices = placeCoinNotices(viewModel.coin.notices, { liveDepeg: activeDepeg, nowSec: noticeNowMs === null ? null : noticeNowMs / 1000 });
   // While a current danger or paused notice is open the editorial note folds: it may not reflect it.
   const openNotice = frozen ? null : notices.critical[0] ?? notices.paused[0] ?? null;
   const heroKeyMetric = backingHeadline
@@ -791,8 +800,8 @@ export function DetailContent({
             ) : null}
             <ListingStateBanner coin={viewModel.coin} />
             {/* A frozen coin's past danger notice follows its obituary as a muted record. */}
-            <NoticeStack notices={notices.critical} archive={frozen} />
-            {frozen ? null : <NoticeStack notices={notices.paused} />}
+            <NoticeStack notices={notices.critical} archive={frozen} fallbackNowMs={fallbackNoticeNowMs} />
+            {frozen ? null : <NoticeStack notices={notices.paused} fallbackNowMs={fallbackNoticeNowMs} />}
             {frozen ? null : <ScopedDeadlineLink notices={notices.rest} nowMs={dayNowMs} />}
             <HeroCard model={heroModel} keyMetric={heroKeyMetric} initialRedeemability={initialRedeemability} />
             {activeDepeg ? (
@@ -802,7 +811,7 @@ export function DetailContent({
                 frozen archive keeps its non-danger notices in its Risk-zone record. */}
             {!frozen && notices.rest.length > 0 ? (
               <div id="holder-notices" tabIndex={-1} className={SECTION_SCROLL_MT}>
-                <NoticeStack notices={notices.rest} />
+                <NoticeStack notices={notices.rest} fallbackNowMs={fallbackNoticeNowMs} />
               </div>
             ) : null}
           </div>

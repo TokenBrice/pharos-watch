@@ -66,7 +66,7 @@ export function makeOrcaPool(address: string, overrides: Partial<{
 }
 
 export function makeCursorDb(cursor: string, failWriteAttempt?: number) {
-  const state = { cursor, writeAttempts: 0, persistedCursors: [] as string[] };
+  const state = { cursor: cursor as string | null, writeAttempts: 0, persistedCursors: [] as Array<string | null> };
   const db = makeNoopD1({
     prepare: (sql: string) => ({
       bind: (...binds: unknown[]) => ({
@@ -77,7 +77,7 @@ export function makeCursorDb(cursor: string, failWriteAttempt?: number) {
         run: async () => {
           state.writeAttempts++;
           if (state.writeAttempts === failWriteAttempt) throw new Error("cursor write unavailable");
-          state.cursor = String(binds[1]);
+          state.cursor = binds[1] as string | null;
           state.persistedCursors.push(state.cursor);
           return { success: true, meta: { changes: 1 } };
         },

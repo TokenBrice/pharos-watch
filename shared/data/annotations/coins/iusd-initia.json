@@ -1,0 +1,4 @@
+[
+  {"date":"2026-11-20","kind":"governance","label":"Initia relaunches iUSD after Nov 10 incident, switching backing to USDC.inj","severity":"high","href":"https://x.com/initia/status/2123806230296858754","note":"2026-11-20: Following a November 10 incident, Initia relaunches iUSD and switches vault collateral from legacy AUSD0 to Injective-bridged USDC.inj."},
+  {"date":"2026-12-16","kind":"exploit","label":"Exploit drains 1.45M USDC.inj from iUSD vault before Initia halts chain","severity":"high","href":"https://x.com/initia/status/2133209890445463918","note":"2026-12-16: An exploit drains 1,449,025 USDC.inj from the iUSD vault to Injective ten minutes before Initia halts at block 24,692,814 (12:56:45 UTC), leaving 590 USDC.inj against 1,449,615 iUSD (~0.04% coverage) with redemptions blocked."}
+]

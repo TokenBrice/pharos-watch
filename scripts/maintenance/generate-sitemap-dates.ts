@@ -496,7 +496,10 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   // The mechanism explainer hub date must move when any archetype content
   // module under the cluster changes — per-archetype Article JSON-LD sources
   // its dateModified from this entry — not only when the hub page.tsx does.
-  dates["/learn/mechanisms/"] = getLastModified(join(APP_DIR, "learn/mechanisms"));
+  dates["/learn/mechanisms/"] = latestIso(
+    getLastModified(join(APP_DIR, "learn/mechanisms")),
+    getLastModified(join(REPO_ROOT, "src/lib/mechanism-explainers")),
+  );
   // Failure-scenario withdrawals or edits in `data/failure-scenarios.json` must
   // also move `/learn/scenarios/` even when no newer `reviewedAt` remains, and
   // so must a lifecycle edit that drops or restores a listed coin.

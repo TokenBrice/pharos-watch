@@ -28,8 +28,8 @@ import {
 import { withTempRepo } from "./helpers/test-state";
 import { assertOgImageResult, assertOgRedirectResult, isRetryableStatus, OG_REDIRECT_SMOKE_PATH } from "../maintenance/smoke-api.mjs";
 import {
-  assertNonceProtectedHtml,
-  verifyPagesDeploymentNonces,
+  assertStaticCspHtml,
+  verifyPagesDeploymentCsp,
   shouldSkipCanaryOpsUiProxyAssertion,
   shouldRetryDirectOpsJson,
   shouldSkipOpsUiProxyAssertion,
@@ -543,43 +543,33 @@ describe("smoke-mobile-ui defaults and theme/tablet options", () => {
     expect(assertRouteSummary(routeSummary({ axeScan: { violations: [{ id: "color-contrast", impact: "serious", nodeCount: 1 }] } }), { strictTouchTargets: false })[0]).toContain("axe WCAG 2.1 AA");
   });
 });
-describe("assertNonceProtectedHtml", () => {
-  const csp = "default-src 'self'; script-src 'self' 'nonce-abc123' 'unsafe-eval'";
-  const good = '<script nonce="abc123">self.__next_f=[];</script><script src="/app.js"></script>';
-  const headers = { "content-security-policy": csp, "content-type": "text/html" };
-  it("checks deployed HTML including the custom 404", async () => {
+describe("assertStaticCspHtml", () => {
+  const csp = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com/turnstile/v0/api.js";
+  const good = '<script type="application/ld+json">{}</script><script src="/_next/static/inline/abc.js"></script>';
+  const h = { "content-security-policy": csp, "content-type": "text/html" }, js = { "content-type": "application/javascript" };
+  const opts = { attempts: 2, delayMs: 0, sleepImpl: async () => {} };
+  it("checks deployed HTML, 404, and an externalized inline JS asset", async () => {
     const paths: string[] = [];
     const origin = "https://example.org";
-    await verifyPagesDeploymentNonces(origin, async (url) => {
-      const path = new URL(String(url)).pathname;
-      paths.push(path);
-      return new Response(good, { headers, status: path === "/404" ? 404 : 200 });
-    });
-    expect(paths).toEqual(["/", "/404", "/stablecoin/usdt-tether/"]);
-    let detailHits = 0;
-    let notFoundHits = 0;
-    await verifyPagesDeploymentNonces(origin, async (url) => {
-      const path = new URL(String(url)).pathname;
-      if (path === "/404" && ++notFoundHits === 1) return new Response(good, { headers: { "content-security-policy": "script-src 'self'", "content-type": "text/html" }, status: 404 });
-      if (path === "/stablecoin/usdt-tether/" && ++detailHits === 1) return new Response("not ready", { status: 404 });
-      return new Response(good, { headers, status: path === "/404" ? 404 : 200 });
-    }, { attempts: 2, delayMs: 0, sleepImpl: async () => {} });
-    expect([notFoundHits, detailHits]).toEqual([2, 2]);
-    let unsafeHits = 0;
-    await expect(verifyPagesDeploymentNonces(origin, async () => {
-      unsafeHits += 1;
-      return new Response(good, { headers: { "content-security-policy": "script-src 'self' 'unsafe-inline'", "content-type": "text/html" }, status: 200 });
-    }, { attempts: 3, delayMs: 0, sleepImpl: async () => {} })).rejects.toThrow("unsafe inline");
-    expect(unsafeHits).toBe(1);
-    await expect(verifyPagesDeploymentNonces(origin, async () => new Response(good, { headers }), { attempts: 0 })).rejects.toThrow("positive integer attempts");
-    await expect(verifyPagesDeploymentNonces(origin, async () => new Response("", { headers }))).rejects.toThrow("no inline");
+    const mk = (u: unknown, jsRes = new Response("ok", { headers: js })) => {
+      const p = new URL(String(u)).pathname;
+      return p.endsWith(".js") ? jsRes : new Response(good, { headers: h, status: p === "/404" ? 404 : 200 });
+    };
+    await verifyPagesDeploymentCsp(origin, async (u) => { paths.push(new URL(String(u)).pathname); return mk(u); });
+    expect(paths).toEqual(["/", "/404", "/stablecoin/usdt-tether/", "/_next/static/inline/abc.js"]);
+    let hits = 0;
+    await verifyPagesDeploymentCsp(origin, async (u) => new URL(String(u)).pathname === "/stablecoin/usdt-tether/" && ++hits === 1 ? new Response("", { status: 404 }) : mk(u), opts);
+    expect(hits).toBe(2);
+    await expect(verifyPagesDeploymentCsp(origin, async (u) => mk(u, new Response("<html/>", { headers: { "content-type": "text/html" } })), { ...opts, attempts: 1 })).rejects.toThrow("JavaScript content-type");
+    await expect(verifyPagesDeploymentCsp(origin, async (u) => mk(u), { attempts: 0 })).rejects.toThrow("positive integer attempts");
+    await expect(verifyPagesDeploymentCsp(origin, async () => new Response("", { headers: h }))).rejects.toThrow("no externalized /_next/static/inline/*.js");
   });
   it.each([
-    ["script-src 'self'", "<script>1</script>", "Ops UI CSP script-src is missing a nonce"],
-    [csp, '<script nonce="wrong"></script><script></script>', "Ops UI has 2 inline script(s) without the CSP nonce"],
+    ["script-src 'self' 'unsafe-inline'", good, "unsafe inline"],
+    ["script-src 'self' 'nonce-abc123'", good, "must not include a nonce"],
+    ["script-src 'self'", "<script>1</script>", "1 executable inline script"],
   ])("rejects %s", (policy, html, error) => {
-    const response = new Response(null, { headers: { "Content-Security-Policy": policy } });
-    expect(() => assertNonceProtectedHtml(response, html, "Ops UI")).toThrow(error);
+    expect(() => assertStaticCspHtml(new Response(null, { headers: { "Content-Security-Policy": policy } }), html, "Ops UI")).toThrow(error);
   });
 });
 describe("shouldSkipOpsUiProxyAssertion", () => {

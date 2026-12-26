@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { ChartTooltipSurface, TooltipLabel, TooltipRow } from "@/components/pharos-chart-tooltip";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { formatCurrencyTick, niceTicks } from "@/lib/chart-ticks";
@@ -344,8 +345,13 @@ export function MonthlyFundingChart({ months }: { months: readonly MonthlyFundin
           Apr 23-May 15: Giveth campaign (the Jun 2026 spike reflects the matching payout received after it). Apr-Nov 2026 monthly costs include $1,500/month for Ike (growth &amp; comms).
         </p>
       ) : null}
-      <details className="text-xs">
-        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Monthly figures</summary>
+      <DisclosurePanel
+        variant="plain"
+        className="text-xs"
+        summary="Monthly figures"
+        summaryClassName="font-normal text-muted-foreground hover:text-foreground"
+        contentClassName="mt-0"
+      >
         <TableFrame
           tableId="funding-monthly-figures"
           chrome="bare"
@@ -386,7 +392,7 @@ export function MonthlyFundingChart({ months }: { months: readonly MonthlyFundin
             ))}
           </TableBody>
         </TableFrame>
-      </details>
+      </DisclosurePanel>
     </figure>
   );
 }

@@ -1,0 +1,4 @@
+[
+  {"date":"2023-05-24","kind":"governance","label":"Tether upgrades Ethereum MXNT proxy to current implementation","severity":"low","href":"https://etherscan.io/tx/0x2d934823b2e073ab326e56110facf7072e1ac8ea37b0a4d0fd4e5bf05b0e7bdc","note":"2023-05-24: Tether activated the current MXNT proxy implementation at Ethereum block 17329925."},
+  {"date":"2025-05-19","kind":"regulatory","label":"El Salvador CNAD registers Tether International as stablecoin issuer EME-0003","severity":"med","href":"https://cnad.gob.sv/es/registro-publico-emisores/","note":"2025-05-19: El Salvador's CNAD registered MXNT issuer Tether International, S.A. de C.V. as stablecoin issuer EME-0003."}
+]

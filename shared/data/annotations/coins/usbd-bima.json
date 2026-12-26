@@ -1,0 +1,3 @@
+[
+  {"date":"2026-12-06","kind":"governance","label":"Bima Ethereum vaults drain to dust while Hemi collateral price feed freezes","severity":"high","href":"https://explorer.hemi.xyz/address/0x4b248f3646755f5b71a66bae8c55c568809cbff2","note":"2026-12-06: Bima's three Ethereum TroveManagers drain to dust, halting the reserve feed while remaining Hemi vault collateral cannot be valued behind a frozen price feed and ~2M owner-minted USBD sit without vault collateral."}
+]

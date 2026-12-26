@@ -3,7 +3,7 @@
 import { useQuery, type UseQueryOptions, type UseQueryResult } from "@tanstack/react-query";
 import {
   type DexLiquidityHistoryPoint,
-} from "@shared/types/dex-liquidity";
+} from "@shared/types/dex-liquidity-history";
 import {
   type DigestArchiveResponse,
   type DigestSnapshotResponse,

@@ -1968,6 +1968,7 @@
         "public/og-cemetery.png",
         "scripts/ci/legacy-og-redirects.json",
         "public/portfolio-bootstrap.js",
+        "public/data-bootstrap.js",
         "shared/lib/public-docs.ts",
         "shared/lib/social-preview.ts",
         "shared/lib/social-preview-asset.ts",
@@ -2109,6 +2110,10 @@
         {
           "sources": ["public/portfolio-bootstrap.js"],
           "tests": ["src/app/portfolio/client.test.tsx"]
+        },
+        {
+          "sources": ["public/data-bootstrap.js", "src/components/data-bootstrap-script.tsx"],
+          "tests": ["src/lib/__tests__/data-bootstrap.test.ts"]
         }
       ],
       "checks": ["npx vitest run src"]

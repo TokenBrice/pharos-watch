@@ -2,6 +2,7 @@
 
 import type { SkippedCoin } from "@shared/lib/selector";
 import { selectorExclusionReasonLabel } from "@shared/lib/selector/selector-labels";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 
 interface SelectorSkippedDisclosureProps {
   coins: readonly SkippedCoin[];
@@ -15,10 +16,13 @@ interface SelectorSkippedDisclosureProps {
 export function SelectorSkippedDisclosure({ coins }: SelectorSkippedDisclosureProps) {
   if (coins.length === 0) return null;
   return (
-    <details className="rounded-lg border border-border/55 bg-card/40 px-3 py-2 text-sm">
-      <summary className="pharos-focus-ring cursor-pointer rounded-sm font-medium text-foreground">
-        Skipped coins disclosure ({coins.length})
-      </summary>
+    <DisclosurePanel
+      variant="inset"
+      className="border-border/55 bg-card/40 text-sm"
+      summary={`Skipped coins disclosure (${coins.length})`}
+      summaryClassName="px-3 py-2 sm:min-h-9"
+      contentClassName="border-t-0 px-3 pb-2 pt-0"
+    >
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
         These tracked coins were excluded from the shortlist because required Selector signals were missing.
       </p>
@@ -34,6 +38,6 @@ export function SelectorSkippedDisclosure({ coins }: SelectorSkippedDisclosurePr
           </li>
         ))}
       </ul>
-    </details>
+    </DisclosurePanel>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { Card, CardContent } from "@/components/ui/card";
 import { TableBody, TableCaption, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { FAILURE_DOMAIN_KIND_LABELS } from "@shared/lib/classification";
@@ -60,7 +61,17 @@ function DomainRows({ rows }: { rows: readonly SharedFailureDomainRow[] }) {
       <TableCell className="max-w-96 align-top">
         {row.effects.length === 0 ? <p className="text-xs text-muted-foreground">No published effect references. This does not establish an absence of risk.</p> : <>
           <ul className="space-y-2 text-xs">{row.effects.slice(0, EFFECTS_PREVIEW).map(renderEffect)}</ul>
-          {row.effects.length > EFFECTS_PREVIEW && <details className="mt-2 text-xs"><summary className="pharos-focus-ring cursor-pointer rounded-sm py-1 text-muted-foreground hover:text-foreground">Show {row.effects.length - EFFECTS_PREVIEW} more priced effects</summary><ul className="mt-2 space-y-2">{row.effects.slice(EFFECTS_PREVIEW).map(renderEffect)}</ul></details>}
+          {row.effects.length > EFFECTS_PREVIEW && (
+            <DisclosurePanel
+              variant="plain"
+              className="mt-2 text-xs"
+              summary={`Show ${row.effects.length - EFFECTS_PREVIEW} more priced effects`}
+              summaryClassName="rounded-sm py-1 text-xs font-normal text-muted-foreground"
+              wrapContent={false}
+            >
+              <ul className="mt-2 space-y-2">{row.effects.slice(EFFECTS_PREVIEW).map(renderEffect)}</ul>
+            </DisclosurePanel>
+          )}
         </>}
         {row.pricedEffectsIncomplete && <p className="mt-2 text-xs text-state-warn">Priced effects incomplete: an evaluated structural signal has no matching published cap or deployment adjustment reference. Published scores are unchanged.</p>}
       </TableCell>
@@ -92,7 +103,16 @@ export function SharedFailureDomainsBoard({ groups, cards, supplyOf, entityNames
       </div>
       {model.status === "not-published" ? <p className="text-sm text-muted-foreground">Shared failure domains were not published for this generation.</p> : model.rows.length === 0 ? <p className="text-sm text-muted-foreground">The published census contains no groups with at least two member coins.</p> : <>
         <DomainTable rows={visible} total={model.rows.length} tableId="shared-failure-domains" />
-        {remaining.length > 0 && <details><summary className="pharos-focus-ring cursor-pointer rounded-sm py-3 text-sm">Show the remaining {remaining.length} of {model.rows.length} groups</summary><DomainTable rows={remaining} total={model.rows.length} tableId="shared-failure-domains-remaining" /></details>}
+        {remaining.length > 0 && (
+          <DisclosurePanel
+            variant="plain"
+            summary={`Show the remaining ${remaining.length} of ${model.rows.length} groups`}
+            summaryClassName="rounded-sm py-3 text-sm font-normal text-foreground"
+            contentClassName="mt-0"
+          >
+            <DomainTable rows={remaining} total={model.rows.length} tableId="shared-failure-domains-remaining" />
+          </DisclosurePanel>
+        )}
       </>}
     </CardContent>
   </Card>;

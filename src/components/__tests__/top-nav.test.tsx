@@ -76,7 +76,7 @@ describe("TopNav", () => {
     expect(useHealthMock).not.toHaveBeenCalled();
     fireEvent.click(btn("Learn"));
     expect(document.querySelectorAll('[data-section-menu="learn"] p.pharos-label')).toHaveLength(0);
-    expect([...document.querySelectorAll<HTMLAnchorElement>('[data-section-menu="learn"] a[href]')]).toHaveLength(5);
+    expect([...document.querySelectorAll<HTMLAnchorElement>('[data-section-menu="learn"] a[href]')]).toHaveLength(6);
     const pharosTrigger = btn("Pharos");
     fireEvent.click(pharosTrigger);
     const trustHeading = document.querySelector<HTMLElement>('[data-section-menu="pharos"] p.pharos-label');

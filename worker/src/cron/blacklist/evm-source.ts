@@ -69,7 +69,7 @@ const DWELLIR_CATCH_UP_MAX_CALLS = 600;
 /** Calls admitted unconditionally; calls beyond this must leave the reserves below intact. */
 const DWELLIR_CATCH_UP_BASE_CALLS = 100;
 /** Subrequests and runtime kept for configs still queued behind an extended catch-up. */
-const DWELLIR_CATCH_UP_SUBREQUEST_RESERVE = 300;
+const DWELLIR_CATCH_UP_SUBREQUEST_RESERVE = 150;
 const DWELLIR_CATCH_UP_RUNTIME_RESERVE_MS = 240_000;
 
 function dwellirCatchUpReserveReached(runBudget: BlacklistRunBudget): boolean {

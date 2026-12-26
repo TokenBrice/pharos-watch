@@ -207,6 +207,15 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
   const [pinTick, setPinTick] = useState(0);
   /** Bumped on resize: re-measure the rest aim, the tag and the card. */
   const [viewportTick, setViewportTick] = useState(0);
+  /** Fixed-face headland horizontal pan state (active only when `floorWidth > visibleFrameWidth` and not zoomed). */
+  const [panState, setPanState] = useState<{ active: boolean; canLeft: boolean; canRight: boolean; activeBlockKey: string | null }>({
+    active: false,
+    canLeft: false,
+    canRight: false,
+    activeBlockKey: null,
+  });
+  /** Bumped on horizontal headland scroll so beam aim and docked inspector stay aligned. */
+  const [panScrollTick, setPanScrollTick] = useState(0);
 
   const rootRef = useRef<HTMLElement>(null);
   const sceneRef = useRef<PlotMapSceneHandle>(null);
@@ -287,6 +296,100 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
     if (heroPin) setTabId(heroPin.id);
   }
 
+  const eraStops = useMemo(() => {
+    if (!map) return [];
+    const [x0, , width] = map.viewBox;
+    return map.blocks
+      .filter((b) => !b.empty)
+      .map((b) => {
+        const boxes = b.ids.map((id) => nav.graves.get(id)?.screen.box).filter((box): box is PlotBox => box !== undefined);
+        const midX = boxes.length
+          ? (Math.min(...boxes.map((box) => box.x0)) + Math.max(...boxes.map((box) => box.x1))) / 2
+          : b.stamp[0];
+        return { key: b.key, label: b.label, xRatio: Math.max(0, Math.min(1, (midX - x0) / width)) };
+      });
+  }, [map, nav]);
+
+  const syncPanState = useCallback(() => {
+    const frame = sceneRef.current?.frame();
+    if (!map || !frame || !frame.clientWidth || zoom !== null) {
+      setPanState((cur) => (!cur.active && !cur.canLeft && !cur.canRight && cur.activeBlockKey === null ? cur : { active: false, canLeft: false, canRight: false, activeBlockKey: null }));
+      return;
+    }
+    const active = map.floorWidth > frame.clientWidth + 1;
+    if (!active) {
+      setPanState((cur) => (!cur.active && !cur.canLeft && !cur.canRight && cur.activeBlockKey === null ? cur : { active: false, canLeft: false, canRight: false, activeBlockKey: null }));
+      return;
+    }
+    const canvasW = Math.max(frame.clientWidth, map.floorWidth);
+    const maxScroll = Math.max(0, canvasW - frame.clientWidth);
+    const left = frame.scrollLeft;
+    const canLeft = left > 4;
+    const canRight = maxScroll - left > 4;
+    const centerRatio = (left + frame.clientWidth / 2) / canvasW;
+    let activeBlockKey: string | null = eraStops[0]?.key ?? null;
+    let bestDist = Infinity;
+    for (const stop of eraStops) {
+      const dist = Math.abs(stop.xRatio - centerRatio);
+      if (dist < bestDist) {
+        bestDist = dist;
+        activeBlockKey = stop.key;
+      }
+    }
+    setPanState((cur) =>
+      cur.active === active && cur.canLeft === canLeft && cur.canRight === canRight && cur.activeBlockKey === activeBlockKey
+        ? cur
+        : { active, canLeft, canRight, activeBlockKey },
+    );
+  }, [map, zoom, eraStops]);
+
+  const scrollFrameToRatio = useCallback(
+    (xRatio: number, behavior: ScrollBehavior = "smooth") => {
+      const frame = sceneRef.current?.frame();
+      if (!map || !frame || !frame.clientWidth || zoom !== null) return;
+      if (map.floorWidth <= frame.clientWidth + 1) return;
+      const canvasW = Math.max(frame.clientWidth, map.floorWidth);
+      const maxScroll = Math.max(0, canvasW - frame.clientWidth);
+      if (maxScroll <= 0) return;
+      const target = Math.max(0, Math.min(maxScroll, xRatio * canvasW - frame.clientWidth / 2));
+      if (Math.abs(frame.scrollLeft - target) <= 2) return;
+      if (typeof frame.scrollTo === "function") {
+        frame.scrollTo({ left: target, behavior: reducedMotion ? "auto" : behavior });
+      } else {
+        frame.scrollLeft = target;
+      }
+      syncPanState();
+    },
+    [map, zoom, reducedMotion, syncPanState],
+  );
+
+  const centerGraveInFrame = useCallback(
+    (id: string, behavior: ScrollBehavior = "smooth") => {
+      const g = nav.graves.get(id);
+      if (!map || !g) return;
+      const midX = (g.screen.box.x0 + g.screen.box.x1) / 2;
+      scrollFrameToRatio((midX - vbX) / vbW, behavior);
+    },
+    [map, nav, vbX, vbW, scrollFrameToRatio],
+  );
+
+  const panByStep = useCallback(
+    (dir: -1 | 1) => {
+      const frame = sceneRef.current?.frame();
+      if (!map || !frame || !frame.clientWidth || zoom !== null) return;
+      const canvasW = Math.max(frame.clientWidth, map.floorWidth);
+      const maxScroll = Math.max(0, canvasW - frame.clientWidth);
+      const target = Math.max(0, Math.min(maxScroll, frame.scrollLeft + dir * Math.round(frame.clientWidth * 0.65)));
+      if (typeof frame.scrollTo === "function") {
+        frame.scrollTo({ left: target, behavior: reducedMotion ? "auto" : "smooth" });
+      } else {
+        frame.scrollLeft = target;
+      }
+      syncPanState();
+    },
+    [map, zoom, reducedMotion, syncPanState],
+  );
+
   const pin = useCallback(
     (id: string, source: CemeterySelectionSource) => {
       const grave = nav.graves.get(id);
@@ -295,7 +398,10 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
       if (zoom && zoom.cause !== grave.cause) setZoom(null);
       setHeroPin(id, source);
       setTabId(id);
-      if (source === "hash") return; // the register's reveal owns scrolling; the provider already owns the hash
+      if (source === "hash") {
+        centerGraveInFrame(id, "auto");
+        return; // the register's reveal owns vertical scrolling; the provider already owns the hash
+      }
       setStatus(`Pinned ${row.name}`);
       setRecordHash(id);
       // "Show on the field ↑" (the register) scrolls up to the grave and hands it keyboard focus
@@ -308,7 +414,7 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
       };
       setPinTick((n) => n + 1);
     },
-    [nav, rowById, zoom, setHeroPin, setRecordHash, reducedMotion, docked],
+    [nav, rowById, zoom, setHeroPin, setRecordHash, reducedMotion, docked, centerGraveInFrame],
   );
   const unpin = useCallback(() => {
     // closing from inside the card (× or Esc) hands focus back to the grave instead of dropping it on the page
@@ -336,15 +442,22 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
   const zoomTo = useCallback(
     (cause: CauseOfDeath) => {
       const frame = sceneRef.current?.frame();
+      const canvas = sceneRef.current?.canvas() ?? frame;
       if (!map || !frame?.clientWidth) return; // the desktop stage is hidden (phone layout)
+      frame.scrollLeft = 0;
       const band = visibleBand();
-      const top = frame.getBoundingClientRect().top;
+      const top = (canvas ?? frame).getBoundingClientRect().top;
       // bring the frame top under the sticky chrome so the toolbar row and the whole fit are in view
       if (Math.abs(top - band.top) > 4) window.scrollBy({ top: top - band.top, behavior: "auto" });
+      const zoomedHeight = frame.clientWidth * (map.viewBox[3] / map.viewBox[2]);
       // the camera measures its band from the desktop chrome offset: hand it the viewport height that leaves this band
-      const camera = fitSectionCamera(map, cause, { frameWidth: frame.clientWidth, viewportHeight: band.bottom - band.top + CHROME_TOP });
+      const camera = fitSectionCamera(map, cause, {
+        frameWidth: frame.clientWidth,
+        frameHeight: zoomedHeight,
+        viewportHeight: band.bottom - band.top + CHROME_TOP,
+      });
       if (!camera) return;
-      const bottom = Math.min(frame.clientHeight, band.bottom - band.top) - PLOT_LAYOUT.zoomBottomGap;
+      const bottom = Math.min(zoomedHeight, band.bottom - band.top) - PLOT_LAYOUT.zoomBottomGap;
       setZoom({ cause, camera, pan: [0, 0], band: { width: frame.clientWidth, bottom } });
       // Entering a section zoom keeps any non-cause legend lens as an intersection; a cause lens yields to the zoom.
       setActiveLens((current) => (current?.kind === "cause" ? null : current));
@@ -387,11 +500,12 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
   const moveTo = useCallback(
     (id: string) => {
       setTabId(id);
-      panTo(id);
-      // zoomed, the pan (not a page scroll) brings the grave into the band; the frame stays under the chrome
-      sceneRef.current?.grave(id)?.focus({ preventScroll: zoom !== null });
+      if (zoom) panTo(id);
+      else centerGraveInFrame(id, "smooth");
+      // zoomed or horizontally panned, our own pan brings the grave into view without jumpy browser auto-scroll
+      sceneRef.current?.grave(id)?.focus({ preventScroll: zoom !== null || panState.active });
     },
-    [panTo, zoom],
+    [panTo, centerGraveInFrame, zoom, panState.active],
   );
 
   const graveKey = useCallback(
@@ -665,6 +779,7 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
     if (grave?.id) {
       setTabId(grave.id);
       enterGrave(grave.id, "focus");
+      if (!zoom && !pointerDownRef.current) centerGraveInFrame(grave.id, "smooth");
       return;
     }
     const post = signpostOf(event.target);
@@ -682,6 +797,17 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
     const grave = graveOf(event.target);
     if (event.key === "Escape") {
       if (escape()) event.preventDefault();
+      return;
+    }
+    if (
+      panState.active &&
+      !zoom &&
+      event.target instanceof Element &&
+      event.target.closest("[data-plot-pan-bar]") &&
+      (event.key === "ArrowLeft" || event.key === "ArrowRight")
+    ) {
+      event.preventDefault();
+      panByStep(event.key === "ArrowLeft" ? -1 : 1);
       return;
     }
     if (grave?.id) graveKey(event, grave.id);
@@ -723,25 +849,61 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
     };
   }, [map]);
 
+  // Sync fixed-face headland panning on mount, resize and zoom toggle.
+  useLayoutEffect(() => {
+    syncPanState();
+  }, [syncPanState, viewportTick]);
+
+  // Entering a section zoom resets the pan to 0. Leaving it re-centers the pinned (else focused) grave, once the frame
+  // is pannable again: before that commit it has no scroll range.
+  const recenterRef = useRef(false);
+  useLayoutEffect(() => {
+    if (zoom) recenterRef.current = true;
+    if (zoom || !panState.active || !recenterRef.current) return;
+    recenterRef.current = false;
+    const id = pinnedId ?? document.activeElement?.id.replace(/^grave-/, "");
+    if (id) centerGraveInFrame(id, "auto");
+  }, [zoom, panState.active, pinnedId, centerGraveInFrame]);
+
+  useEffect(() => {
+    const frame = sceneRef.current?.frame();
+    if (!frame || !panState.active || zoom !== null) return;
+    let raf = 0;
+    const onPanScroll = () => {
+      window.cancelAnimationFrame(raf);
+      raf = window.requestAnimationFrame(() => {
+        syncPanState();
+        setPanScrollTick((n) => n + 1);
+      });
+    };
+    frame.addEventListener("scroll", onPanScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      frame.removeEventListener("scroll", onPanScroll);
+    };
+  }, [panState.active, zoom, syncPanState]);
+
   // A pin brings its grave into the band below the sticky chrome (docked) or its card into view (in flow).
   useLayoutEffect(() => {
     const request = scrollAfterPinRef.current;
     scrollAfterPinRef.current = null;
     const frame = sceneRef.current?.frame();
+    const canvas = sceneRef.current?.canvas() ?? frame;
     const g = request ? nav.graves.get(request.id) : undefined;
-    if (!request || !frame || !g) return;
+    if (!request || !frame || !canvas || !g) return;
+    centerGraveInFrame(g.id, request.behavior);
     if (request.focus) sceneRef.current?.grave(g.id)?.focus({ preventScroll: true });
     if (request.target === "card") {
       inspectorRef.current?.scrollIntoView({ block: "nearest", behavior: request.behavior });
       return;
     }
-    const fr = frame.getBoundingClientRect();
-    const r = frameRectOf(g.screen.box, fr.width / vbW);
-    const top = fr.top + r.top;
-    const bottom = fr.top + r.bottom;
+    const cr = canvas.getBoundingClientRect();
+    const r = frameRectOf(g.screen.box, cr.width / vbW);
+    const top = cr.top + r.top;
+    const bottom = cr.top + r.bottom;
     if (top >= CHROME_TOP + 8 && bottom <= window.innerHeight - 12) return;
     window.scrollBy({ top: (top + bottom) / 2 - (CHROME_TOP + window.innerHeight) / 2, behavior: request.behavior });
-  }, [pinTick, query, nav, frameRectOf, vbW]);
+  }, [pinTick, query, nav, frameRectOf, vbW, centerGraveInFrame]);
 
   // Beam: aims at the pinned grave, else the hot one (after the dwell); rests dead-centre on the `134` numerals
   // otherwise. The SSR pose uses the CSS container band; after mount, live measurement keeps the beam locked onto
@@ -751,15 +913,16 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
   useLayoutEffect(() => {
     const rot = sceneRef.current?.beam();
     const frame = sceneRef.current?.frame();
-    if (!map || !rot || !frame || !frame.clientWidth) return;
+    const canvas = sceneRef.current?.canvas() ?? frame;
+    if (!map || !rot || !canvas || !canvas.clientWidth) return;
     const g = beamTargetId ? nav.graves.get(beamTargetId) : undefined;
     let target: [number, number] | null = g ? [g.screen.medal.x, g.screen.medal.y] : null;
     if (!target) {
       const digits = query<HTMLElement>("[data-plot-figure-value]")?.getBoundingClientRect();
-      const fr = frame.getBoundingClientRect();
-      const scale = fr.width / vbW;
-      if (digits?.width && fr.width) {
-        target = [vbX + (digits.left + digits.width * 0.5 - fr.left) / scale, vbY + (digits.top + digits.height * 0.46 - fr.top) / scale];
+      const cr = canvas.getBoundingClientRect();
+      const scale = cr.width / vbW;
+      if (digits?.width && cr.width) {
+        target = [vbX + (digits.left + digits.width * 0.5 - cr.left) / scale, vbY + (digits.top + digits.height * 0.46 - cr.top) / scale];
       }
     }
     if (!target) return;
@@ -774,7 +937,7 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
     beamRef.current = { angle, moved: beamRef.current.moved || beamTargetId !== null };
     rot.style.setProperty("--ba", `${angle.toFixed(2)}deg`);
     rot.style.setProperty("--bs", (Math.hypot(target[0] - ox, target[1] - oy) / 1000).toFixed(4));
-  }, [beamTargetId, viewportTick, query, nav, map, vbX, vbY, vbW]);
+  }, [beamTargetId, viewportTick, panScrollTick, query, nav, map, vbX, vbY, vbW]);
 
   // Hover/focus always shows the compact tag ("name · peak · date", mono figures); the full record card opens only on
   // pin (click / Enter / Space), so keyboard walks and pointer sweeps never open or jump the card.
@@ -815,8 +978,9 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
     if (!connector) return;
     const stage = sceneRef.current?.stage();
     const frame = sceneRef.current?.frame();
+    const canvas = sceneRef.current?.canvas() ?? frame;
     const g = cardId ? nav.graves.get(cardId) : undefined;
-    if (!map || !insp || !docked || !stage || !frame || !g || getComputedStyle(insp).position !== "absolute") {
+    if (!map || !insp || !docked || !stage || !frame || !canvas || !g || getComputedStyle(insp).position !== "absolute") {
       insp?.style.removeProperty("left");
       insp?.style.removeProperty("top");
       insp?.style.removeProperty("max-height");
@@ -824,12 +988,14 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
       for (const { element } of labels) element.removeAttribute("data-covered");
       return;
     }
-    const fr = frame.getBoundingClientRect();
+    const rawFr = frame.getBoundingClientRect();
+    const cr = canvas.getBoundingClientRect();
+    const fr: PlotRect = { left: rawFr.left, right: rawFr.right, top: cr.top, bottom: cr.bottom };
     const sr = stage.getBoundingClientRect();
-    const scale = fr.width / vbW;
+    const scale = cr.width / vbW;
     const toViewport = (box: PlotBox): PlotRect => {
       const r = frameRectOf(box, scale);
-      return { left: fr.left + r.left, top: fr.top + r.top, right: fr.left + r.right, bottom: fr.top + r.bottom };
+      return { left: cr.left + r.left, top: cr.top + r.top, right: cr.left + r.right, bottom: cr.top + r.bottom };
     };
     const medal = toViewport({ x0: g.screen.medal.x, y0: g.screen.medal.y, x1: g.screen.medal.x, y1: g.screen.medal.y });
     const colossi = map.colossi.flatMap((c) => {
@@ -925,24 +1091,27 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
     labels.forEach(({ element, leaderId }, k) => element.toggleAttribute("data-covered", under[k] || covered.has(leaderId ?? "")));
   }, [cardId, docked, zoom, nav, map, frameRectOf, vbW]);
 
-  // re-place whenever the card's content can change height: pin change, flower count, resize
+  // re-place whenever the card's content can change height: pin change, flower count, resize, horizontal pan
   useLayoutEffect(() => {
     placeCard();
-  }, [placeCard, pinnedId, flowers, viewportTick]);
+  }, [placeCard, pinnedId, flowers, viewportTick, panScrollTick]);
 
   useLayoutEffect(() => {
     const tag = tagRef.current;
     const frame = sceneRef.current?.frame();
-    if (!map || !tag || !frame || !hasTag) return;
-    const fr = frame.getBoundingClientRect();
-    const scale = fr.width / vbW;
+    const canvas = sceneRef.current?.canvas() ?? frame;
+    if (!map || !tag || !frame || !canvas || !hasTag) return;
+    const cr = canvas.getBoundingClientRect();
+    const scale = cr.width / vbW;
     const size = { width: tag.offsetWidth, height: tag.offsetHeight };
+    const visLeft = panState.active ? frame.scrollLeft : 0;
+    const visRight = panState.active ? frame.scrollLeft + frame.clientWidth : cr.width;
     if (hot && hotRow) {
       const g = nav.graves.get(hot.id);
       if (!g) return;
       const within = (el: Element): PlotRect => {
         const r = el.getBoundingClientRect();
-        return { left: r.left - fr.left, top: r.top - fr.top, right: r.right - fr.left, bottom: r.bottom - fr.top };
+        return { left: r.left - cr.left, top: r.top - cr.top, right: r.right - cr.left, bottom: r.bottom - cr.top };
       };
       const domObstacles = (rootRef.current ? sceneRef.current?.tagObstacles(rootRef.current) ?? [] : [])
         .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden")
@@ -952,10 +1121,10 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
         const box = map.obstacles.find((o) => o.key === `grave:${c.id}`);
         const gCol = nav.graves.get(c.id);
         const modelRect = box ? frameRectOf(box, scale) : gCol ? frameRectOf(gCol.screen.box, scale) : null;
-        const domEl = frame.querySelector(`a[data-grave-id="${c.id}"]`);
+        const domEl = canvas.querySelector(`a[data-grave-id="${c.id}"]`);
         const domRect = domEl?.getBoundingClientRect();
         const liveRect = domRect && domRect.width > 0 && domRect.height > 0
-          ? { left: domRect.left - fr.left, top: domRect.top - fr.top, right: domRect.right - fr.left, bottom: domRect.bottom - fr.top }
+          ? { left: domRect.left - cr.left, top: domRect.top - cr.top, right: domRect.right - cr.left, bottom: domRect.bottom - cr.top }
           : null;
         if (modelRect && liveRect) {
           return [{ left: Math.min(modelRect.left, liveRect.left), top: Math.min(modelRect.top, liveRect.top), right: Math.max(modelRect.right, liveRect.right), bottom: Math.max(modelRect.bottom, liveRect.bottom) }];
@@ -964,18 +1133,18 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
       });
       const obstacles = [...domObstacles, ...colossusObstacles];
       const stoneModel = frameRectOf(g.screen.box, scale);
-      const stoneDom = frame.querySelector(`a[data-grave-id="${g.id}"]`)?.getBoundingClientRect();
+      const stoneDom = canvas.querySelector(`a[data-grave-id="${g.id}"]`)?.getBoundingClientRect();
       const stone =
         stoneDom && stoneDom.width > 0 && stoneDom.height > 0
           ? {
-              left: Math.min(stoneModel.left, stoneDom.left - fr.left),
-              top: Math.min(stoneModel.top, stoneDom.top - fr.top),
-              right: Math.max(stoneModel.right, stoneDom.right - fr.left),
-              bottom: Math.max(stoneModel.bottom, stoneDom.bottom - fr.top),
+              left: Math.min(stoneModel.left, stoneDom.left - cr.left),
+              top: Math.min(stoneModel.top, stoneDom.top - cr.top),
+              right: Math.max(stoneModel.right, stoneDom.right - cr.left),
+              bottom: Math.max(stoneModel.bottom, stoneDom.bottom - cr.top),
             }
           : stoneModel;
-      const topLimit = Math.max(0, CHROME_TOP - fr.top);
-      let p = placePlotTag({ stone, tag: size, frame: { width: fr.width, height: fr.height }, obstacles, top: topLimit });
+      const topLimit = Math.max(0, CHROME_TOP - cr.top);
+      let p = placePlotTag({ stone, tag: size, frame: { width: cr.width, height: cr.height }, obstacles, top: topLimit });
       if (p.collisions !== 0) {
         // Try a slightly wider ring around stones nestled beside colossi before hiding the tag.
         const cx = (stone.left + stone.right) / 2;
@@ -989,7 +1158,7 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
           [stone.left - size.width - 14, midY - size.height / 2],
         ];
         for (const [x, y] of extras) {
-          if (x < 0 || y < topLimit || x + size.width > fr.width || y + size.height > fr.height) continue;
+          if (x < visLeft || y < topLimit || x + size.width > visRight || y + size.height > cr.height) continue;
           const rect = { left: x, top: y, right: x + size.width, bottom: y + size.height };
           if (!obstacles.some((o) => rectsOverlap(rect, o, 3))) {
             p = { x, y, collisions: 0 };
@@ -997,21 +1166,23 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
           }
         }
       }
-      tag.style.left = `${p.x}px`;
+      const clampedX = panState.active ? Math.max(visLeft + 4, Math.min(visRight - size.width - 4, p.x)) : p.x;
+      tag.style.left = `${clampedX}px`;
       tag.style.top = `${p.y}px`;
       tag.toggleAttribute("data-blocked", p.collisions !== 0);
     } else if (cypress) {
-      tag.style.left = `${(cypress.top[0] - vbX) * scale - size.width / 2}px`;
+      const rawLeft = (cypress.top[0] - vbX) * scale - size.width / 2;
+      tag.style.left = `${panState.active ? Math.max(visLeft + 4, Math.min(visRight - size.width - 4, rawLeft)) : rawLeft}px`;
       tag.style.top = `${(cypress.top[1] - vbY) * scale - size.height - 6}px`;
       tag.removeAttribute("data-blocked");
     } else if (mergedBlock) {
-      const left = Math.max(4, Math.min(fr.width - size.width - 4, (mergedBlock.stamp[0] - vbX) * scale - size.width / 2));
+      const left = Math.max(visLeft + 4, Math.min(visRight - size.width - 4, (mergedBlock.stamp[0] - vbX) * scale - size.width / 2));
       const top = Math.max(4, (mergedBlock.stamp[1] - vbY) * scale - size.height - 14);
       tag.style.left = `${left}px`;
       tag.style.top = `${top}px`;
       tag.removeAttribute("data-blocked");
     }
-  }, [hasTag, hot, hotRow, cypress, mergedBlock, cardId, pinnedId, viewportTick, query, nav, map, frameRectOf, vbX, vbY, vbW]);
+  }, [hasTag, hot, hotRow, cypress, mergedBlock, cardId, pinnedId, viewportTick, panScrollTick, panState.active, query, nav, map, frameRectOf, vbX, vbY, vbW]);
 
   useEffect(() => {
     if (!cardId || !docked) return;
@@ -1244,6 +1415,49 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
     </div>
   ) : null;
 
+  const panControls =
+    panState.active && !zoom && eraStops.length > 0 ? (
+      <div className={styles.panBar} role="group" aria-label="Pan headland by year" data-plot-pan-bar>
+        <button
+          type="button"
+          className={styles.panStep}
+          disabled={!panState.canLeft}
+          onClick={() => panByStep(-1)}
+          aria-label="Pan west toward newer years"
+          data-plot-pan-prev
+        >
+          <span aria-hidden="true">‹</span>
+          <span>Newer</span>
+        </button>
+        <span className={styles.panPills} role="group" aria-label="Jump to year block">
+          {eraStops.map((stop) => (
+            <button
+              key={stop.key}
+              type="button"
+              className={styles.panPill}
+              data-plot-pan-era={stop.key}
+              data-active={panState.activeBlockKey === stop.key ? "true" : undefined}
+              aria-current={panState.activeBlockKey === stop.key ? "location" : undefined}
+              onClick={() => scrollFrameToRatio(stop.xRatio, "smooth")}
+            >
+              <span className={styles.mono}>{stop.label}</span>
+            </button>
+          ))}
+        </span>
+        <button
+          type="button"
+          className={styles.panStep}
+          disabled={!panState.canRight}
+          onClick={() => panByStep(1)}
+          aria-label="Pan east toward older years and lighthouse"
+          data-plot-pan-next
+        >
+          <span>Older</span>
+          <span aria-hidden="true">›</span>
+        </button>
+      </div>
+    ) : null;
+
   const cardRow = cardId ? rowById.get(cardId) : undefined;
 
   return (
@@ -1289,6 +1503,7 @@ export function PlotMapHero({ rows, asOf, atlas, layout, portraitAspectRatio, ch
             state={sceneState}
             interactive={plotLayout === "desktop"}
             toolbar={toolbar}
+            pan={{ active: panState.active, canLeft: panState.canLeft, canRight: panState.canRight, controls: panControls }}
             overlay={
               <div ref={tagRef} className={styles.tag} aria-hidden="true" data-plot-tag data-on={hasTag ? "true" : undefined}>
                 {tagContent}

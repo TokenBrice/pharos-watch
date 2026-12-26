@@ -118,6 +118,9 @@ export const DISCOVERY_STABLECOIN_REDEEM_CONFIGS: Record<string, RedemptionBacks
     symbol: "USDf",
     outputAssets: ["usdf-falcon"],
     accessModel: "permissionless-onchain",
+    // One transaction while cooldownDuration() is zero; a positive live value
+    // moves settlement to its delay and restores the queue score cap.
+    cooldownQueue: true,
     reviewedAt: REVIEWED_AT,
     feeDescription: "The reviewed native ERC-4626 redeem deducts no local protocol fee; gas and rounding remain additional. Falcon account/platform charges and the parent USDf redemption are distinct.",
     docs: [

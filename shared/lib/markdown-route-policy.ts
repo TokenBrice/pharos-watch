@@ -17,7 +17,10 @@ const GUARDED_MARKDOWN_ROUTE_PREFIXES = [
   "/docs/",
 ] as const;
 
-/** `/learn/` itself redirects, so only its exported sections are listed. */
+/**
+ * Exported route families with a twin for every statically exported HTML route.
+ * `/learn/` itself is listed in `EXACT_EXPORTED_MARKDOWN_ROUTES`.
+ */
 const EXPORTED_MARKDOWN_ROUTE_PREFIXES = [
   "/compare/",
   "/stablecoins/",
@@ -47,6 +50,7 @@ export const EXACT_EXPORTED_MARKDOWN_ROUTES: ReadonlySet<string> = new Set([
   "/cemetery/",
   "/upcoming/",
   "/pharoswatchbot/",
+  "/learn/",
 ]);
 
 export const MARKDOWN_ROUTE_PREFIXES = [

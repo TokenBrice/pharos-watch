@@ -68,45 +68,6 @@
 }
 
 /*
- * Styled disclosure summary for chart data tables and mobile cause definitions:
- * strips the native browser triangle and renders the cemetery's CSS chevron.
- */
-.disclosureSummary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  list-style: none;
-}
-
-.disclosureSummary::-webkit-details-marker {
-  display: none;
-}
-
-.disclosureSummary::after {
-  content: "";
-  width: 0.42rem;
-  height: 0.42rem;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-20%) rotate(45deg);
-  transition: transform 150ms;
-}
-
-details[open] > .disclosureSummary::after {
-  transform: translateY(20%) rotate(-135deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .disclosureSummary::after {
-    transition: none;
-  }
-}
-
-:global(:root[data-motion="reduced"]) .disclosureSummary::after {
-  transition: none;
-}
-
-/*
  * Cause gravestone glyphs: 0×0 symbol host (never `display: none` so `<use>`
  * references resolve) plus theme-aware isometric stone facets driven solely by
  * `--cause-hex` / `--cause-hex-dark` from `causeColorVars`.

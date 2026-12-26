@@ -3,6 +3,7 @@
 import type { DependencyScenarioArtifact, DependencyScenariosResponse } from "@shared/types/dependency-scenarios";
 import { DEPENDENCY_SCENARIO_KIND_LABELS, DEPENDENCY_SCENARIO_DIMENSION_LABELS } from "@shared/lib/classification";
 import { DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC } from "@shared/types/dependency-scenarios";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
@@ -194,15 +195,16 @@ export function DependencyScenarioView({ response, roots, selection, selectedId,
         </>
       ) : selection.showNumbers && <p className="text-sm text-muted-foreground">No modeled artifact rows for the selected upstream coins.</p>}
 
-      <details className="border-t border-border/50 pt-1.5 text-xs text-muted-foreground">
-        <summary className="pharos-focus-ring cursor-pointer rounded-sm py-1 font-medium text-muted-foreground hover:text-foreground">
-          Scenario provenance &amp; freshness
-        </summary>
-        <div className="mt-1 space-y-0.5">
-          {selection.generation && <p className="break-all">Modeled with the production Safety Score evaluator on publication {selection.generation}; not a forecast</p>}
-          <p>Artifact age {selection.ageSec === null ? "unavailable" : `${Math.floor(selection.ageSec / 60)} minutes`} · freshness budget {DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC / 3600} hours</p>
-        </div>
-      </details>
+      <DisclosurePanel
+        variant="plain"
+        className="border-t border-border/50 pt-1.5 text-xs text-muted-foreground"
+        summary="Scenario provenance & freshness"
+        summaryClassName="rounded-sm py-1 text-xs font-medium text-muted-foreground"
+        contentClassName="mt-1 space-y-0.5"
+      >
+        {selection.generation && <p className="break-all">Modeled with the production Safety Score evaluator on publication {selection.generation}; not a forecast</p>}
+        <p>Artifact age {selection.ageSec === null ? "unavailable" : `${Math.floor(selection.ageSec / 60)} minutes`} · freshness budget {DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC / 3600} hours</p>
+      </DisclosurePanel>
     </section>
   );
 }

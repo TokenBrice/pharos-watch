@@ -57,11 +57,11 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
   },
   {
     sourcePath: "functions/lib/csp-inject.ts",
-    stateNames: ["cachedInventory"],
-    owner: "Pages HTML script nonce inventory",
+    stateNames: ["cachedReleaseSalt"],
+    owner: "Pages edge-cache release salt",
     kind: "cache",
-    resetOrTtl: "One validated inventory per Pages isolate, reset on deploy or isolate recycle. Failed reads retry.",
-    durableTruth: "The final export's __pharos_csp.json maps document digests to inline script offsets.",
+    resetOrTtl: "One validated salt per isolate, reset on deploy or recycle; failed reads retry.",
+    durableTruth: "Export's `__pharos_csp.json` supplies deterministic `releaseSalt`.",
   },
   {
     sourcePath: "functions/lib/request-attribution.ts",

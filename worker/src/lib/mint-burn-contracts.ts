@@ -9,6 +9,8 @@ export type {
   MintBurnContractConfig,
   MintBurnEventDef,
   MintBurnLayerZeroOftBridgeDetectionConfig,
+  MintBurnPaxosPathBridgeDetectionConfig,
+  MintBurnSecuritizeWormholeBridgeDetectionConfig,
   MintBurnTier,
   MintBurnType,
   MintBurnWormholeNttBridgeDetectionConfig,
@@ -36,6 +38,10 @@ function bridgeAddressFields(d: MintBurnBridgeDetectionConfig): string[][] {
       return [[d.tokenAddress, d.endpointAddress, d.oappAddress, ...(d.zeroRecipientAddress ? [d.zeroRecipientAddress] : [])], d.knownBridgeContractAddresses];
     case "wormhole-ntt":
       return [[d.tokenAddress, d.nttManagerAddress], d.transceiverAddresses, d.knownBridgePoolAddresses];
+    case "paxos-path":
+      return [[d.tokenAddress, d.messengerAddress], d.knownBridgePoolAddresses];
+    case "securitize-wormhole":
+      return [[d.tokenAddress, d.wormholeCoreAddress], d.bridgeAddresses, d.knownBridgePoolAddresses];
   }
 }
 
@@ -57,6 +63,15 @@ function validateSingleMintBurnBridgeDetection(d: MintBurnBridgeDetectionConfig)
   }
   if (d.protocol === "wormhole-ntt" && d.transceiverAddresses.length === 0) {
     throw new Error("mint-burn bridge config: wormhole-ntt requires at least one transceiver address");
+  }
+  if (d.protocol === "paxos-path" && (!Number.isSafeInteger(d.assetDomainId) || d.assetDomainId <= 0)) {
+    throw new Error("mint-burn bridge config: invalid Paxos PATH assetDomainId");
+  }
+  if (d.protocol === "paxos-path" && !/^[0-9]+$/.test(d.maxFeeRaw)) {
+    throw new Error("mint-burn bridge config: invalid Paxos PATH maxFeeRaw");
+  }
+  if (d.protocol === "securitize-wormhole" && d.bridgeAddresses.length === 0) {
+    throw new Error("mint-burn bridge config: securitize-wormhole requires at least one bridge address");
   }
   for (const values of bridgeAddressFields(d)) {
     for (const v of values) {

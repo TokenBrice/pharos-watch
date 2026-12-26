@@ -1,0 +1,3 @@
+[
+  {"date":"2026-12-18","kind":"governance","label":"Hubble governance disables new USDH borrowing and collateral deposits","severity":"high","href":"https://app.hubbleprotocol.io/borrow","note":"2026-12-18: Hubble governance switches off new USDH borrowing and collateral deposits with vault redemption disabled, leaving only Peg Stability Module redemptions to USDC active on chain."}
+]

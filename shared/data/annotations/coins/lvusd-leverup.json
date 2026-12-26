@@ -1,0 +1,3 @@
+[
+  {"date":"2025-11-20","kind":"mint-burn-spike","label":"Unbacked 500,000 LVUSD mint into trading contract cuts vault ratio to 65.1%","severity":"high","href":"https://monadscan.com/address/0xfd44b35139ae53fff7d8f2a9869c503d987f00d1","note":"2025-11-20: A 500,000 LVUSD mint into LeverUp's trading contract adds no USDC collateral, leaving the sole registered Monad USDC vault at 65.08% coverage at par (931,924 USDC against 1,431,925 LVUSD on December 12, 2026)."}
+]

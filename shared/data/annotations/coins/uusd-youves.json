@@ -1,0 +1,3 @@
+[
+  {"date":"2026-12-18","kind":"governance","label":"Tether stops issuing USDt on Tezos, affecting uUSD collateral","severity":"high","href":"https://tether.io/news/tether-announces-strategic-transition-to-discontinue-usdt-support-on-tezos-and-kava/","note":"2026-12-18: Tether discontinues USDt issuance on Tezos with eligible redemptions open until December 18, 2027, impacting one of the core collateral assets backing uUSD vaults."}
+]

@@ -1,0 +1,3 @@
+[
+  {"date":"2026-12-11","kind":"governance","label":"Issuer Safe grants MINTER_ROLE to second 3-of-3 Safe on Polygon and Celo","severity":"low","href":"https://polygonscan.com/tx/0x4398be7356418da4aa09a2023081a8dec85b61a8679ca8d29f7d0f41a86f97f7","note":"2026-12-11: Minteo's issuer Safe granted uncapped MINTER_ROLE to a separate 3-of-3 Safe multisig on Polygon (block 98877284) and Celo (block 85121409)."}
+]

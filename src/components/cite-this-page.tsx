@@ -1,5 +1,6 @@
 "use client";
 
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { SITE_NAME } from "@/lib/site-identity";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
@@ -55,10 +56,13 @@ export function CiteThisPage({ title, path, date, dateLabel, methodologyVersion,
   ].join("\n");
 
   return (
-    <details className="mt-3 text-sm text-muted-foreground">
-      <summary className="pharos-focus-ring w-fit cursor-pointer rounded-sm py-2 font-medium hover:text-foreground">
-        Cite this page
-      </summary>
+    <DisclosurePanel
+      variant="plain"
+      className="mt-3 text-sm text-muted-foreground"
+      summary="Cite this page"
+      summaryClassName="py-2 text-sm font-medium text-muted-foreground"
+      contentClassName="mt-0"
+    >
       <p className="break-words">{citation}</p>
       <CitationCopy label="plain text" text={citation} />
       <pre className="whitespace-pre-wrap break-words text-xs"><code>{bibtex}</code></pre>
@@ -67,6 +71,6 @@ export function CiteThisPage({ title, path, date, dateLabel, methodologyVersion,
         <code className="break-words text-xs">{urn}</code>{" "}
         <CitationCopy label="URN" text={urn} />
       </div>
-    </details>
+    </DisclosurePanel>
   );
 }

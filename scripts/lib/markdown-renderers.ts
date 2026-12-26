@@ -1244,7 +1244,39 @@ export function renderScenariosHubMarkdown(now?: Date): string {
   ]);
 }
 
+export function renderLearnHubMarkdown(now?: Date): string {
+  const scenarios = selectPublishedScenarios(now);
+  return finishMarkdown([
+    familyFrontMatter({
+      title: "Stablecoin Research, Mechanisms & Case Studies",
+      path: "/learn/",
+      description:
+        "Pharos Learn index: stablecoin mechanism explainers, depeg case studies, hypothetical failure scenarios, and regulatory research guides.",
+      urn: formatPharosUrn("page", "learn"),
+    }),
+    "# Pharos Learn",
+    "Reference guides for stablecoin architecture, historical depeg records, hypothetical failure paths, and regulatory frameworks, built directly on Pharos registry data.",
+    [
+      "## Knowledge tracks",
+      [
+        `- ${mdLink("Mechanism Explainers", "/learn/mechanisms/")} (${MECHANISM_ARCHETYPE_VALUES.length} explainers): How each tracked stablecoin design maintains its peg and where it can fail.`,
+        `- ${mdLink("Depeg & Failure Case Studies", "/learn/case-studies/")} (${CASE_STUDY_LIST.length} case studies: ${CASE_STUDY_OUTCOME_COUNTS.survived} survived, ${CASE_STUDY_OUTCOME_COUNTS.wounded} wounded, ${CASE_STUDY_OUTCOME_COUNTS.died} died): Chronological retrospectives anchored to primary sources and Pharos archive data.`,
+        `- ${mdLink("Failure Scenarios", "/learn/scenarios/")} (${scenarios.length} published dossiers): Curated hypothetical stress analyses with pinned evidence and falsifiers; not Safety Score inputs.`,
+        `- ${mdLink("Research & Regulatory Guides", "/blog/")} (${BLOG_POSTS.length} articles): Long-form research on EU MiCA, U.S. GENIUS Act compliance, yield mechanics, bridge risk, and methodology releases.`,
+      ].join("\n"),
+    ].join("\n\n"),
+    [
+      "## Related references",
+      [
+        `- ${mdLink("Methodology", "/methodology/")}`,
+        `- ${mdLink("Documentation", "/docs/")}`,
+      ].join("\n"),
+    ].join("\n\n"),
+  ]);
+}
+
 export function* iterateLearnRoutes(): Generator<MarkdownRoute> {
+  yield { path: "/learn/", body: renderLearnHubMarkdown() };
   yield { path: "/learn/case-studies/", body: renderCaseStudiesHubMarkdown() };
   for (const study of CASE_STUDY_LIST) {
     yield { path: `/learn/case-studies/${study.slug}/`, body: renderCaseStudyMarkdown(study) };

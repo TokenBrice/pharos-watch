@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatCurrency } from "@shared/lib/format";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { DEPENDENCY_TYPE_PRESENTATION } from "@/components/contagion-graph/contagion-graph-model";
 import { WRAPPER_FORM_LABELS, type WatershedReadyModel } from "./watershed-stage";
@@ -65,9 +66,14 @@ export function WatershedTable({ model, labelOf }: { model: WatershedReadyModel;
   }), [model, labelOf, edgeSort]);
 
   return (
-    <details className="text-sm" onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary className="pharos-focus-ring min-h-11 cursor-pointer py-3 font-medium">Table view · {hubRows.length} upstream hubs, {edgeRows.length} links</summary>
-      <div className="space-y-4">
+    <DisclosurePanel
+      variant="plain"
+      className="text-sm"
+      onToggle={event => setOpen(event.currentTarget.open)}
+      summary={`Table view · ${hubRows.length} upstream hubs, ${edgeRows.length} links`}
+      summaryClassName="min-h-11 py-3 text-sm font-medium text-foreground sm:min-h-11"
+      contentClassName="mt-0 space-y-4"
+    >
         <TableFrame tableId="dependency-watershed-hubs" density="compact" chrome="embedded" tableClassName="min-w-[40rem] text-left text-sm" caption="Upstream hubs: mapped dependent supply at evaluation" captionClassName="sr-only">
           <TableHeader><TableRow>
             <SortHeader label="Hub" column="hub" sort={hubSort} onSort={setHubSort} />
@@ -104,7 +110,6 @@ export function WatershedTable({ model, labelOf }: { model: WatershedReadyModel;
             <TableCell className="pharos-numeric">{row.usd === null ? "Unknown" : formatCurrency(row.usd, 2)}</TableCell>
           </TableRow>)}</TableBody>
         </TableFrame>
-      </div>
-    </details>
+    </DisclosurePanel>
   );
 }

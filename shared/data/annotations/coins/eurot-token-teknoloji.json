@@ -1,0 +1,4 @@
+[
+  {"date":"2026-02-19","kind":"blacklist-surge","label":"Issuer wipes 160,000 EUROT from Avalanche address without prior freeze","severity":"high","href":"https://snowscan.xyz/address/0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c","note":"2026-02-19: At Avalanche block 78443257, Token Teknoloji invokes wipe() to burn 160,000 EUROT from holder address 0xa79d886d7794a4919d4c9ead7dc9f8b6b63121b1 without a prior freeze."},
+  {"date":"2026-12-23","kind":"regulatory","label":"All 160,000 EUROT sit in issuer wallet as Turkey CMB lists liquidation","severity":"high","href":"https://spk.gov.tr/kurumlar/kripto-varlik-hizmet-saglayicilar/tasfiye-surecinde-olanlar-listesi","note":"2026-12-23: On-chain check finds the entire 160,000 EUROT supply on Avalanche held in the issuer's own address (zero on Ethereum and Polygon) while Turkey's Capital Markets Board lists Token Teknoloji among providers in liquidation."}
+]

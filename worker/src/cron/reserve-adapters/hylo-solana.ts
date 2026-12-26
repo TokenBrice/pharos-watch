@@ -80,7 +80,7 @@ export const fetchHyloSolanaReserves: AdapterFn = async (_coin, config, signal, 
   let isPaused = paused(state, 478) || paused(state, 479);
   const { prices, warnings } = await fetchDefiLlamaPrices([
     ...lsts.map((lst) => ({ key: lst.mint, chain: lst.priceChain, address: lst.priceAddress })),
-    ...p.exoPairs.map((pair) => ({ key: pair.mint, chain: "coingecko", address: pair.priceAddress })),
+    ...p.exoPairs.map((pair) => ({ key: pair.mint, chain: pair.priceChain ?? "coingecko", address: pair.priceAddress })),
     { key: p.usdcMint, chain: "coingecko", address: "usd-coin" },
   ], signal, ctx);
   const price = (mint: string) => { const value = prices.get(mint); if (value === undefined || !Number.isFinite(value) || value <= 0) throw new Error(`Hylo missing collateral price: ${mint}`); return value; };

@@ -1,0 +1,4 @@
+[
+  {"date":"2026-10-14","kind":"governance","label":"Vault owner appoints second sentinel EOA on Keyrock Prime USDC","severity":"low","href":"https://arc.etherscan.io/tx/0xdbd43cdcbec23271d3f79c42e6724133e6e5e04fc32fe8f436e4db67c809d640","note":"2026-10-14: Vault owner EOA appointed a second sentinel EOA at Arc block 25933972 with authority to revoke pending changes, reduce caps, and deallocate positions."},
+  {"date":"2026-10-21","kind":"governance","label":"Keyrock activates 1% annual management fee on Arc vault with zero timelock","severity":"med","href":"https://app.morpho.org/arc/vault/0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123","note":"2026-10-21: At Arc block 27119684, Keyrock raised the vault management fee from 0% to 1% annually under a zero-delay fee setter."}
+]

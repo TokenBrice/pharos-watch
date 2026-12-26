@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
+import { AreaChart, Area, ReferenceLine, XAxis, YAxis, Tooltip } from "recharts";
 import { ChartSkeleton } from "@/components/chart-skeleton";
+import { PharosChartTooltip, TooltipLabel, TooltipRow } from "@/components/pharos-chart-tooltip";
 import { buildBreakdownEntries, BreakdownBar, BreakdownLegend } from "@/components/liquidity/liquidity-breakdown";
 import { useDexLiquidityHistory } from "@/hooks/api-hooks";
 import { useChartContainerReady } from "@/hooks/use-chart-container-ready";
@@ -12,7 +13,12 @@ import { isDexExitPayoutConversion } from "@shared/lib/exit-route-output";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { buildExplorerUrl } from "@shared/lib/explorer";
 import { CHART_BLUE } from "@/lib/chart-colors";
-import { CHART_AXIS_TICK, RECHARTS_TOOLTIP_STYLES } from "@/lib/chart-theme";
+import {
+  CHART_AXIS_TICK,
+  CHART_GRID_STROKE,
+  CHART_REFERENCE_DASH,
+  CHART_STROKE_WIDTH,
+} from "@/lib/chart-theme";
 import {
   PROTOCOL_COLORS,
   EXTRA_COLORS,
@@ -31,7 +37,15 @@ import {
   type PermanentLiquidityPool,
 } from "@/components/liquidity/dex-liquidity-card-model";
 import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
-import type { DexLiquidityPool, DexLiquidityData } from "@shared/types/dex-liquidity";
+import type {
+  DexLiquidityData,
+  DexLiquidityPool,
+} from "@shared/types/dex-liquidity";
+import type {
+  DexLiquidityHistoryPoint,
+  DexLiquidityHistoryReviewedDisposition,
+  DexLiquidityHistoryUnavailableReason,
+} from "@shared/types/dex-liquidity-history-review";
 import { LIQUIDITY_SCORE_WEIGHTS } from "@shared/lib/liquidity-score-weights";
 import { getDexDurabilityStyle, getPoolOrganicFractionTier, QUALITY_TIER_3_CLASSES } from "@shared/lib/classification";
 
@@ -392,6 +406,145 @@ export function PermanentLiquidityProof({ entries }: { entries: PermanentLiquidi
   );
 }
 
+const METHODOLOGY_MARKER_CLUSTER_GAP_MS = 3 * 86_400_000;
+
+interface MethodologyVersionMarker {
+  /** Latest transition timestamp (ms) in this cluster, used as the ReferenceLine x-value. */
+  timestamp: number;
+  /** First transition timestamp (ms) in this cluster. */
+  startTimestamp: number;
+  /** Formatted UTC date label (single date or range for multi-day clusters). */
+  dateLabel: string;
+  /** Methodology version immediately before the cluster. */
+  fromVersion: string;
+  /** Methodology version at the end of the cluster. */
+  toVersion: string;
+  /** Ordered target versions introduced in this cluster. */
+  versions: string[];
+  /** Compact version label, e.g. "v7.68" or "v7.65–v7.67". */
+  label: string;
+}
+
+function formatMethodologyVersionLabel(version: string): string {
+  const trimmed = version.trim();
+  return /^v/i.test(trimmed) ? `v${trimmed.slice(1)}` : `v${trimmed}`;
+}
+
+/**
+ * Finds methodology-version transitions across chronological chart points where
+ * a non-empty version differs from the previous non-empty point. Consecutive
+ * transitions less than 3 days apart (`< 3 * 86_400_000` ms) are grouped into
+ * one marker positioned at the cluster's latest transition timestamp.
+ */
+function deriveMethodologyVersionMarkers(
+  points: readonly { timestamp: number; methodologyVersion: string | null }[],
+): MethodologyVersionMarker[] {
+  const transitions: Array<{ timestamp: number; fromVersion: string; toVersion: string }> = [];
+  let previousVersion: string | null = null;
+
+  for (const point of points) {
+    const currentVersion = point.methodologyVersion?.trim() || null;
+    if (!currentVersion) continue;
+    if (previousVersion !== null && currentVersion !== previousVersion) {
+      transitions.push({
+        timestamp: point.timestamp,
+        fromVersion: previousVersion,
+        toVersion: currentVersion,
+      });
+    }
+    previousVersion = currentVersion;
+  }
+
+  if (transitions.length === 0) return [];
+
+  const clusters: Array<typeof transitions> = [[transitions[0]!]];
+  for (let i = 1; i < transitions.length; i++) {
+    const transition = transitions[i]!;
+    const currentCluster = clusters[clusters.length - 1]!;
+    const previousTransition = currentCluster[currentCluster.length - 1]!;
+    if (transition.timestamp - previousTransition.timestamp < METHODOLOGY_MARKER_CLUSTER_GAP_MS) {
+      currentCluster.push(transition);
+    } else {
+      clusters.push([transition]);
+    }
+  }
+
+  return clusters.map((cluster) => {
+    const first = cluster[0]!;
+    const last = cluster[cluster.length - 1]!;
+    const versions: string[] = [];
+    for (const item of cluster) {
+      if (versions[versions.length - 1] !== item.toVersion) {
+        versions.push(item.toVersion);
+      }
+    }
+    const firstLabel = formatMethodologyVersionLabel(versions[0]!);
+    const lastLabel = formatMethodologyVersionLabel(versions[versions.length - 1]!);
+    const label = versions.length === 1 ? firstLabel : `${firstLabel}–${lastLabel}`;
+    const startDate = formatChartDate(first.timestamp, "short");
+    const endDate = formatChartDate(last.timestamp, "short");
+    const dateLabel = startDate === endDate ? endDate : `${startDate}–${endDate}`;
+    return {
+      timestamp: last.timestamp,
+      startTimestamp: first.timestamp,
+      dateLabel,
+      fromVersion: first.fromVersion,
+      toVersion: last.toVersion,
+      versions,
+      label,
+    };
+  });
+}
+
+interface TvlTrendChartPoint {
+  timestamp: number;
+  date: string;
+  tvl: number | null;
+  coverageClass: DexLiquidityHistoryPoint["coverageClass"];
+  liquidityEvidenceClass: DexLiquidityHistoryPoint["liquidityEvidenceClass"];
+  methodologyVersion: string | null;
+  reviewedDisposition: DexLiquidityHistoryReviewedDisposition | null;
+  unavailableReason: DexLiquidityHistoryUnavailableReason | null;
+}
+
+function TvlTrendTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: ReadonlyArray<{ payload?: TvlTrendChartPoint }>;
+}) {
+  const point = payload?.[0]?.payload;
+  if (!active || !point) return null;
+
+  const tvlLabel =
+    point.tvl != null
+      ? formatCurrency(point.tvl)
+      : point.unavailableReason === "reviewed-valuation-fault"
+        ? "Value withheld (reviewed valuation fault)"
+        : "Unavailable";
+  const dispositionPrefix =
+    point.reviewedDisposition?.disposition === "quarantine" ? "Quarantined:" : "Reviewed note:";
+
+  return (
+    <PharosChartTooltip active={active} className="max-w-xs space-y-1.5">
+      <TooltipLabel>{point.date}</TooltipLabel>
+      <TooltipRow color={CHART_BLUE} label="TVL" value={tvlLabel} />
+      {point.methodologyVersion && (
+        <p className="text-xs text-muted-foreground">
+          Methodology {formatMethodologyVersionLabel(point.methodologyVersion)}
+        </p>
+      )}
+      {point.reviewedDisposition && (
+        <p className="border-t border-border/60 pt-1.5 text-xs leading-snug text-muted-foreground">
+          <span className="font-medium text-foreground">{dispositionPrefix}</span>{" "}
+          {point.reviewedDisposition.reason}
+        </p>
+      )}
+    </PharosChartTooltip>
+  );
+}
+
 export function TvlTrendChart({ stablecoinId }: { stablecoinId: string }) {
   const gradientId = `tvlGrad-${stablecoinId}`;
   const { data: history, isLoading } = useDexLiquidityHistory(stablecoinId, 90);
@@ -405,18 +558,27 @@ export function TvlTrendChart({ stablecoinId }: { stablecoinId: string }) {
     ),
   );
 
-  const chartData = useMemo(() => {
+  const chartData = useMemo<TvlTrendChartPoint[]>(() => {
     if (!history || history.length < 2) return [];
-    return history.map((p) => ({
-      date: formatChartDate(p.date * 1000, "short"),
-      // History has no positively known-empty TVL marker: zero placeholders
-      // and unknown evidence are gaps, while weak observed liquidity stays visible.
-      tvl: p.tvl != null && p.tvl > 0 && p.coverageClass != null && p.coverageClass !== "unobserved" &&
-        p.liquidityEvidenceClass != null && p.liquidityEvidenceClass !== "unobserved" ? p.tvl : null,
-      coverageClass: p.coverageClass,
-      liquidityEvidenceClass: p.liquidityEvidenceClass,
-    }));
+    return history.map((p) => {
+      const timestamp = p.date * 1000;
+      const normalizedVersion = p.methodologyVersion?.trim() || null;
+      return {
+        timestamp,
+        date: formatChartDate(timestamp, "short"),
+        // History has no positively known-empty TVL marker: zero placeholders
+        // and unknown evidence are gaps, while weak observed liquidity stays visible.
+        tvl: p.tvl != null && p.tvl > 0 && p.coverageClass != null && p.coverageClass !== "unobserved" &&
+          p.liquidityEvidenceClass != null && p.liquidityEvidenceClass !== "unobserved" ? p.tvl : null,
+        coverageClass: p.coverageClass,
+        liquidityEvidenceClass: p.liquidityEvidenceClass,
+        methodologyVersion: normalizedVersion,
+        reviewedDisposition: p.reviewedDisposition ?? null,
+        unavailableReason: p.unavailableReason ?? null,
+      };
+    });
   }, [history]);
+  const versionMarkers = useMemo(() => deriveMethodologyVersionMarkers(chartData), [chartData]);
   const tvlValues = useMemo(() => chartData.map((point) => point.tvl), [chartData]);
   const valueAxis = useNiceValueAxis(tvlValues, { kind: "currency", count: 4 });
 
@@ -457,11 +619,14 @@ export function TvlTrendChart({ stablecoinId }: { stablecoinId: string }) {
               <ChartAreaGradient id={gradientId} color={CHART_BLUE} />
             </defs>
             <XAxis
-              dataKey="date"
+              dataKey="timestamp"
+              type="number"
+              domain={["dataMin", "dataMax"]}
               tick={CHART_AXIS_TICK}
               tickLine={false}
               axisLine={false}
               minTickGap={24}
+              tickFormatter={(v: number) => formatChartDate(v, "short")}
             />
             <YAxis
               tick={CHART_AXIS_TICK}
@@ -472,19 +637,38 @@ export function TvlTrendChart({ stablecoinId }: { stablecoinId: string }) {
               {...valueAxis}
               interval={0}
             />
-            <Tooltip
-              {...RECHARTS_TOOLTIP_STYLES}
-              formatter={(value) => [
-                typeof value === "number" ? formatCurrency(value) : "Unavailable",
-                "TVL",
-              ]}
-            />
+            {versionMarkers.map((marker) => (
+              <ReferenceLine
+                key={marker.timestamp}
+                x={marker.timestamp}
+                stroke={CHART_GRID_STROKE}
+                strokeDasharray={CHART_REFERENCE_DASH}
+                strokeWidth={CHART_STROKE_WIDTH.guide}
+              />
+            ))}
+            {/* Withheld days carry a null TVL; keep them hoverable so the reviewed reason stays readable. */}
+            <Tooltip filterNull={false} content={<TvlTrendTooltip />} />
             <Area type="monotone" dataKey="tvl" connectNulls={false} stroke={CHART_BLUE} fill={`url(#${gradientId})`} strokeWidth={1.5} />
           </AreaChart>
         ) : (
           <ChartSkeleton className="h-full w-full" />
         )}
       </div>
+      {versionMarkers.length > 0 && (
+        <>
+          <p className="text-xs text-muted-foreground">
+            Dashed lines mark methodology changes; levels on either side may not be comparable.
+          </p>
+          <ul className="sr-only" aria-label="Methodology version changes">
+            {versionMarkers.map((marker) => (
+              <li key={marker.timestamp}>
+                {marker.dateLabel}: methodology changed from {formatMethodologyVersionLabel(marker.fromVersion)} to{" "}
+                {marker.label}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
