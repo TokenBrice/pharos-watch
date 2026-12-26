@@ -9,7 +9,7 @@ import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { fetchEvmBlockHeader, fetchEvmBlockHeaderAtTag, forkChainRpcs } from "../../lib/evm-rpc";
 import { isDexMeasuredExecutionTargetScoreEligible, resolveTargetDeployment, type TargetDeployment } from "./admission";
-import type { EvmSingleCallQuoteBatchInput } from "./evm-quote-plan";
+import { EVM_SINGLE_CALL_QUOTE_BATCH_SIZE, type EvmSingleCallQuoteBatchInput, type EvmSingleCallQuoteOutcome } from "./evm-quote-plan";
 import { createDexMeasuredExecutionRpcBudget, type DexMeasuredExecutionRpcBudget, type DexMeasuredRawQuotePoint } from "./profiles";
 import { isMetaquoterPartialFill, quoteQuoterV2Requests, resolveQuoterV2PoolBindings } from "./quoter-v2";
 import { isTickSpacingQuoterV2Profile, verifyDexMeasuredExecutionDeployment } from "./registry";
@@ -127,17 +127,34 @@ async function probeGroup({ deployment, targets }: Group, pin: Pin): Promise<Arr
   });
   if (!bound.length) return results;
   const quote = deployment.kind === "uniswap-v4" ? quoteUniswapV4Requests : quoteQuoterV2Requests;
-  const points = await quote({
-    ...pin, requests: bound.flatMap(({ target }) => [1_000, 10_000].map((inputUsd) =>
-      ({ target, inputUsd, endpointAddress: deployment.config.endpointAddress }))),
-  });
+  const requests = bound.flatMap(({ target }) => [1_000, 10_000].map((inputUsd) =>
+    ({ target, inputUsd, endpointAddress: deployment.config.endpointAddress })));
+  // Keep complete pairs if a later multicall hits the local work deadline.
+  // They still require the same closing block check as a complete group.
+  const points: EvmSingleCallQuoteOutcome[] = [];
+  for (let start = 0; start < requests.length; start += EVM_SINGLE_CALL_QUOTE_BATCH_SIZE) {
+    if (pin.rpcBudget.stopReason) break;
+    const batch = requests.slice(start, start + EVM_SINGLE_CALL_QUOTE_BATCH_SIZE);
+    try {
+      const rows = await quote({ ...pin, requests: batch });
+      if (rows.length !== batch.length) break;
+      points.push(...rows);
+    } catch (error) {
+      if (!pin.rpcBudget.stopReason) throw error;
+      break;
+    }
+  }
   const { blockNumber, blockHash, blockTimestamp } = pin;
   bound.forEach(({ target, pool }, index) => {
     const first = points[index * 2], second = points[index * 2 + 1];
-    const small = first?.point, depth = second?.point;
+    if (!first || !second) {
+      results.push(pin.rpcBudget.stopReason ?? "invalid-price-quote");
+      return;
+    }
+    const small = first.point, depth = second.point;
     if (!small || !depth || !validPoint(target, small, pool) || !validPoint(target, depth, pool) ||
       BigInt(depth.amountInRaw) <= BigInt(small.amountInRaw) || BigInt(depth.amountOutRaw) <= BigInt(small.amountOutRaw)) {
-      results.push(first?.failureReason ?? second?.failureReason ?? "invalid-price-quote");
+      results.push(first.failureReason ?? second.failureReason ?? "invalid-price-quote");
     } else {
       results.push({ target, blockNumber, blockHash, blockTimestamp, small, depth });
     }
@@ -211,6 +228,7 @@ export async function probePriceRoutes(input: {
     const options = {
       ...requestOptions, chainRpcs, signal: quoteWindow.signal, deadlineMs: quoteBy, maxRetries: 0,
       minTimestampSec: Math.floor(Date.now() / 1000) - PRICE_PROBE_MAX_AGE_SEC,
+      maxFutureSkewSec: MAX_HEAD_SKEW_SEC,
       beforeRequest: () => rpcBudget.tryConsume(),
     };
     try {

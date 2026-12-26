@@ -140,6 +140,7 @@ function replay(fixture: ReplayFixture = REPLAYS[0]) {
 }
 
 const multicall = rpcMocks.fetchEvmMulticall3Aggregate3AtBlock;
+const replayBudget = () => createDexMeasuredExecutionRpcBudget({ maxRequests: 100, deadlineMs: Date.now() + 60_000 });
 const batchSizes = () => multicall.mock.calls.map(call => call[1].length);
 
 function mockMulticallResult(success: boolean, returnData: string) {
@@ -236,12 +237,26 @@ describe("QuoterV2 pinned-block replay proofs", () => {
       const verify = vi.spyOn(registry, "verifyDexMeasuredExecutionDeployment").mockResolvedValue({
         ok: true, codeHash: deployment.expectedCodeHash, factoryCodeHash: deployment.expectedFactoryCodeHash,
       });
-      const probe = () => probePriceRoutes({ targets: [target], signal: new AbortController().signal,
+      const probe = (targets = [target]) => probePriceRoutes({ targets, signal: new AbortController().signal,
         chainRpcs: new Map(), maxRequests: 8, deadlineMs: Date.now() + 5000 });
       const result = await probe();
       if (fixture.scoreEligible) {
         expect(result.quotes).toMatchObject([{ target, blockTimestamp: head.timestamp, blockHash: head.hash,
           small: { inputUsd: 1000 }, depth: { inputUsd: 10000 } }]);
+        if (fixture === REPLAYS[0]) {
+          // The last pair times out after the first four pairs have completed.
+          const respond = multicall.getMockImplementation()!;
+          const clock = vi.spyOn(Date, "now");
+          multicall.mockImplementation((chain, calls) => {
+            if (calls.length !== 2) return respond(chain, calls);
+            clock.mockReturnValue(Date.now() + 3500);
+            throw new Error("deadline");
+          });
+          const partial = await probe(Array(5).fill(target)).finally(() => clock.mockRestore());
+          expect(partial.quotes).toHaveLength(4);
+          expect(partial.rejections).toEqual({ "runtime-deadline-exceeded": 1 });
+          mockGrid();
+        }
         rpcMocks.fetchEvmBlockHeader.mockResolvedValueOnce({ ...head, timestamp: head.timestamp + 1 });
         expect((await probe()).rejections).toEqual({ "canonical-check-failed": 1 });
         mockGrid(4_295_128_740n);
@@ -354,10 +369,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
           ? null
           : calls.map((call) => ({ label: call.label, success: true, returnData: fixture.quoteReturnData })),
     );
-    const budget = createDexMeasuredExecutionRpcBudget({
-      maxRequests: 100,
-      deadlineMs: Date.now() + 60_000,
-    });
+    const budget = replayBudget();
 
     const outcomes = await quote(Array(8).fill(1_000_000), budget);
 
@@ -375,10 +387,7 @@ describe("QuoterV2 pinned-block replay proofs", () => {
   it("preserves the Quoter adaptive multicall golden unattempted result", async () => {
     const { fixture, quote } = replay();
     multicall.mockResolvedValue(null);
-    const budget = createDexMeasuredExecutionRpcBudget({
-      maxRequests: 100,
-      deadlineMs: Date.now() + 60_000,
-    });
+    const budget = replayBudget();
 
     const outcomes = await quote(Array(4).fill(1_000), budget);
 

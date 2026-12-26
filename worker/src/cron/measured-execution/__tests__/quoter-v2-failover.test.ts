@@ -120,7 +120,7 @@ describe("Quoter V2 execution-budget failover", () => {
   // One Ethereum route needs a head, two code reads, binding, quote and canonical close.
   it.each([
     ["hung BSC", 12], ["second group", 6], ["second group", 7],
-    ["RPC error", 7], ["stale head", 7], ["future head", 7],
+    ["RPC error", 7], ["stale head", 7], ["future head", 7], ["clock error", 7],
   ] as const)("keeps a verified Ethereum quote despite %s (cap %i)", async (fault, maxRequests) => {
     vi.useFakeTimers({ now: 1_800_000_000_000 });
     const start = Date.now();
@@ -152,6 +152,7 @@ describe("Quoter V2 execution-budget failover", () => {
         if (fault === "future head" && params[0] === "latest") {
           return header("0x43", now + 1, `0x${"cd".repeat(32)}`);
         }
+        if (url === primary && fault === "clock error") return header("0x43", now + 6, HASH);
         const time = url === primary && fault === "stale head" ? now - 301 : now;
         return header("0x42", time, HASH);
       }

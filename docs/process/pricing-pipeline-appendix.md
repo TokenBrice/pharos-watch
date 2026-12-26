@@ -277,7 +277,9 @@ Exact-address recovery precedes contract and Jupiter reads, then DexScreener. Th
 
 The final Jupiter request can use spare positions for rotating CoinGecko-only mints, or one batch when recovery has no targets. Require a unique Solana deployment, matching decimals, $50k measured liquidity, slot and block time. Recovery runs first. At most 12 additional block-time reads prioritize recent blocks. `jupiterChecks` in `price:dex-refresh:v1` bypasses fallback. A missed handoff, duplicate mint owner, expired clock or changed primary gives no comparison.
 
-`single-source-price-checks.ts` selects active pool descriptors younger than 75 minutes in either direction. An index over 1,600 parts or selected payloads over 1,152 KiB return `inventory-limit`. The checker ranks by liquidity before prices, gives each asset a first route and rotates excess demand. `price-probes.ts` requotes the actual sell direction. Reverts, partial fills, invalid bindings, a changed block and a missing independent USD mark give no check. Prior marks size trades only. Publication binds checks to the selected source, price and clocks. Restoration strips them.
+`single-source-price-checks.ts` selects active pool descriptors younger than 75 minutes in either direction. An index over 1,600 parts or selected payloads over 1,152 KiB return `inventory-limit`. The checker ranks by liquidity before prices, gives each asset a first route and rotates excess demand. Prior marks size trades only. Publication binds checks to the selected source, price and clocks. Restoration strips them.
+
+`price-probes.ts` requotes the actual sell direction. Stale heads and clocks over five seconds ahead trigger failover. For smaller positive skew, read the preceding block. Never use a future quote. A late batch leaves completed pairs eligible only after the closing block check. Reverts, partial fills, invalid bindings, a changed block or a missing independent USD mark give no check.
 
 ## Fallback Enrichment
 
