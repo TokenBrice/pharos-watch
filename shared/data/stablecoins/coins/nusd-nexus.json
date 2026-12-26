@@ -195,7 +195,23 @@
           "coinId": "usdt-tether",
           "depType": "collateral"
         }
-      ]
+      ],
+      "redemptionCapacity": {
+        "kind": "nexus-pool-one-token",
+        "poolAddress": "0x1116898DdA4015eD8dDefb84b6e8Bc24528Af2d8",
+        "lpTokenAddress": "0x1b84765de8b7566e4ceaf4d0fd3c5af52d3dde4f",
+        "lpDecimals": 18,
+        "outputTokenIndex": 1,
+        "outputTokenAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "outputDecimals": 6,
+        "outputAssetId": "usdc-circle",
+        "maxCostBps": 200,
+        "minProbeTokens": 100,
+        "sourceUrls": [
+          "https://eth.blockscout.com/api/v2/smart-contracts/0x5a5fff6f753d7c11a56a52fe47a177a87e431655",
+          "https://etherscan.io/address/0x1116898dda4015ed8ddefb84b6e8bc24528af2d8#code"
+        ]
+      }
     }
   },
   "mechanismArchetype": "fiat-cash",

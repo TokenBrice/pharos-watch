@@ -24,9 +24,10 @@
         }
       ],
       "metrics": {
-        "collateralizationRatio": 1.493559,
-        "liquidationCapacityRatio": 0.891605
+        "collateralizationRatio": 1.892309,
+        "liquidationCapacityRatio": 2.607377
       },
+      "metricsMeasuredAt": "2026-12-25",
       "metricApplicability": {
         "collateralizationRatio": {
           "state": "measured"
@@ -36,8 +37,8 @@
         }
       },
       "analogousMetrics": {
-        "wrapperExchangeRateFxsp": 1.096345,
-        "wrapperTotalAssetsFxsp": 52319751.4987
+        "wrapperExchangeRateFxsp": 1.124595,
+        "wrapperTotalAssetsFxsp": 23663213.769386
       },
       "components": {
         "collateralizationParameters": {
@@ -65,7 +66,7 @@
           "quality": "adequate"
         }
       },
-      "notes": "fxSAVE is the ERC-4626 savings vault over the f(x) Protocol V2 Stability Pool (fxSP), so its mechanism risk is the f(x) fxUSD system's. Wrapper evidence at Ethereum block 25572053 (2026-07-20T06:12:11Z, hash 0x360858d602a5f1be0c2ba64761daaf62ae3080754303953577a4641cb95cbd5d): asset() returned f(x) Stability Pool fxSP 0x65c9a641afceb9c0e6034e558a319488fa0fa3be, totalSupply() 47,721,968.7712 fxSAVE, totalAssets() 52,319,751.4987 fxSP, and convertToAssets(totalSupply) equaled totalAssets exactly (exchange rate 1.096345 fxSP per fxSAVE). System metrics and component qualities inherit the measured 2026-07-15 fxUSD mechanism review (journaled evidence: shared/data/safety-score-v9/mechanism-measurements/fxusd-f-x-protocol/2026-07-15-block-25536894.json): protocol anchor-valued collateral over supply of 1.493559; fxBASE committed liquidation capacity of 0.891605 agreeing with share NAV within 0.0227%; adequate collateralization parameters and liquidation mechanics; a strong backstop from the measured fxBASE stability-pool inventory; limited branch isolation and limited shutdown/bad-debt (EMERGENCY_ROLE pause disables normal redemption, DEBT_REDUCER_ROLE can burn supplied fxUSD against pool debt, and no unconditional external recapitalization facility exists); adequate structural redemption. fxSAVE holders' exit path runs fxSAVE to fxSP to a fxUSD/USDC mix and then inherits fxUSD redemption. Not established in this pass: a fresh same-day recomputation of the fxUSD system ratios (metrics restate the 2026-07-15 measurement), and the current fxSP composition split between fxUSD and USDC inside the vault."
+      "notes": "fxSAVE is the ERC-4626 savings vault over the f(x) Protocol V2 Stability Pool (fxSP), so its mechanism risk is the f(x) fxUSD system's. Wrapper evidence at Ethereum block 25572053 (2026-07-20T06:12:11Z, hash 0x360858d602a5f1be0c2ba64761daaf62ae3080754303953577a4641cb95cbd5d): asset() returned f(x) Stability Pool fxSP 0x65c9a641afceb9c0e6034e558a319488fa0fa3be, totalSupply() 47,721,968.7712 fxSAVE, totalAssets() 52,319,751.4987 fxSP, and convertToAssets(totalSupply) equaled totalAssets exactly (exchange rate 1.096345 fxSP per fxSAVE). System metrics and component qualities inherit the measured 2026-07-15 fxUSD mechanism review (journaled evidence: shared/data/safety-score-v9/mechanism-measurements/fxusd-f-x-protocol/2026-07-15-block-25536894.json): protocol anchor-valued collateral over supply of 1.493559; fxBASE committed liquidation capacity of 0.891605 agreeing with share NAV within 0.0227%; adequate collateralization parameters and liquidation mechanics; a strong backstop from the measured fxBASE stability-pool inventory; limited branch isolation and limited shutdown/bad-debt (EMERGENCY_ROLE pause disables normal redemption, DEBT_REDUCER_ROLE can burn supplied fxUSD against pool debt, and no unconditional external recapitalization facility exists); adequate structural redemption. fxSAVE holders' exit path runs fxSAVE to fxSP to a fxUSD/USDC mix and then inherits fxUSD redemption. Not established in this pass: a fresh same-day recomputation of the fxUSD system ratios (metrics restate the 2026-07-15 measurement), and the current fxSP composition split between fxUSD and USDC inside the vault. 2026-12-25 re-read at finalized Ethereum block 26709297 (2026-12-25T18:56:23Z): fxSAVE reconciles 1:1 with 23,663,213.77 fxSP over 21,041,547.23 fxSAVE (rate 1.124595) and inherits parent fxUSD's collateralizationRatio 1.892309 ($18,166,617.75 collateral / 9,600,236.36 fxUSD supply) and fxBASE accounted liquidationCapacityRatio 2.607377 (1.520187 on contract-held USDC alone)."
     }
   ]
 }

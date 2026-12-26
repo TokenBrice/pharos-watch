@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
-import type { DexLiquidityMap, DexLiquidityHistoryPoint } from "@shared/types/dex-liquidity";
+import type { DexLiquidityMap } from "@shared/types/dex-liquidity";
+import type { DexLiquidityHistoryPoint } from "@shared/types/dex-liquidity-history";
 import type { DepegEvent } from "@shared/types/peg";
 import type { YieldRankingsResponse } from "@shared/types/yield";
 import { makeReportCardsV9Card, makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
@@ -121,10 +122,7 @@ describe("daily social source arithmetic", () => {
       const fetcher = vi.fn(async (url: string | URL | Request) => new Response(JSON.stringify(
         String(url).includes("stablecoins")
           ? { peggedAssets: [asset("a", 20e6, 10e6)], _meta: { updatedAt: now, status: "fresh" } }
-          : {
-              events: [depegEvent, { ...depegEvent, id: 2, provenance: { auditVerdict: "disputed" } }],
-              total: 1, totalExact: true, nextCursor: null,
-            },
+          : { events: [depegEvent, { ...depegEvent, id: 2, provenance: { auditVerdict: "disputed" } }], total: 1, totalExact: true, nextCursor: null },
       ), { headers: { "x-data-age": "0" } }));
       const result = await captureDailySocial("stability", base, now, fetcher);
       expect(result.rows.map((row) => row.value)).toEqual([1, 1, 0]);

@@ -1,7 +1,9 @@
 import { subgraphGatewayUrl, SubgraphPageSchema } from "./subgraph-helpers";
-import { parseStrictFiniteDecimal } from "./direct-api-json";
+import { isDexApiRecord, parseStrictFiniteDecimal } from "./direct-api-json";
 import { z } from "zod";
 import { chunkArray } from "@shared/lib/collections";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
@@ -188,6 +190,9 @@ export async function fetchPancakeSwapPools(
   const errors: string[] = [];
   const warnings: string[] = [];
   const degradedChains: string[] = [];
+  const physicalPoolKeys = new Set<string>();
+  const incompleteChains: string[] = [];
+  let exhaustiveChains = 0;
   let successfulChains = 0;
   let pagesFetched = 0;
   let partialChains = 0;
@@ -205,6 +210,9 @@ export async function fetchPancakeSwapPools(
     const tailStartSkip = pageSkips[1] ?? PAGE_SIZE;
     let nextCursor: number | null = tailStartSkip;
     let cycleCompleted = false;
+    let chainCompletedOnPage1 = false;
+    let chainCensusIncomplete = false;
+    const chainPoolKeys: string[] = [];
     let chainPagesFetched = 0;
     let lastAttemptedSkip = 0;
     let chainError: string | null = null;
@@ -218,6 +226,12 @@ export async function fetchPancakeSwapPools(
         if (!Array.isArray(data.pools)) throw new Error("malformed-response: pools must be an array");
         chainPagesFetched++;
         pagesFetched++;
+        for (const rawRow of data.pools) {
+          const poolAddress = isDexApiRecord(rawRow) && typeof rawRow.id === "string"
+            ? canonicalEvmAddress(rawRow.id.trim(), { allowZero: false }) : null;
+          if (poolAddress) chainPoolKeys.push(canonicalExitRouteScopedKey(chain, poolAddress));
+          else chainCensusIncomplete = true;
+        }
         const pagePools = data.pools.flatMap((row) => {
           const parsed = PoolSchema.safeParse(row);
           return parsed.success ? [parsed.data] : [];
@@ -225,6 +239,7 @@ export async function fetchPancakeSwapPools(
         if (pagePools.length !== data.pools.length) warnings.push(`${chain} page ${displayPage} skipped malformed pools`);
         if (data.pools.length === 0) {
           cycleCompleted = true;
+          chainCompletedOnPage1 = skip === 0;
           nextCursor = PAGE_SIZE;
           break;
         }
@@ -348,6 +363,7 @@ export async function fetchPancakeSwapPools(
 
         if (data.pools.length < PAGE_SIZE) {
           cycleCompleted = true;
+          chainCompletedOnPage1 = skip === 0;
           nextCursor = PAGE_SIZE;
           break;
         }
@@ -359,6 +375,14 @@ export async function fetchPancakeSwapPools(
       degradedChains.push(chain);
       errors.push(`${chain}: ${chainError}`);
       logWorkerEventArgs("handler", "warn", "[fetch-pancakeswap]", chain, error);
+    }
+
+    for (const key of chainPoolKeys) physicalPoolKeys.add(key);
+    // An empty first page can be a silent subgraph fault, so it proves nothing.
+    if (chainError == null && chainCompletedOnPage1 && !chainCensusIncomplete && chainPoolKeys.length > 0) {
+      exhaustiveChains++;
+    } else {
+      incompleteChains.push(chain);
     }
 
     if (chainPagesFetched > 0) {
@@ -410,5 +434,8 @@ export async function fetchPancakeSwapPools(
       cursor: partialChains > 0 ? `${partialChains}-chain-tail(s)` : null,
       cycleCompleted: partialChains === 0,
     },
-  }), pendingPaginationUpdates, censusScope: "bounded-sample" };
+  }),
+  physicalPoolCensus: { exactPoolKeys: [...physicalPoolKeys], incompleteChains },
+  pendingPaginationUpdates,
+  censusScope: exhaustiveChains > 0 ? "exhaustive" : "bounded-sample" };
 }

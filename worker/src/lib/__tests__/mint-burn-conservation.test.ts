@@ -32,10 +32,7 @@ import { abiWord, reviewedBurnFixture, reviewedFalseBurnEntries } from "./mint-b
 import { acceptMintBurnSupplyProof as acceptProof, invalidateMintBurnSupplyProofs, invalidateMintBurnSupplyProofRange as invalidateRange,
   invalidateChangedMintBurnSupplyProofConfigs as invalidateChangedConfigs, invalidateConflictingMintBurnSupplyProofs as invalidateConflicts,
   persistMintBurnSupplyProof as persistProof, type MintBurnSupplyProofEvidence as ProofEvidence } from "../mint-burn-supply-proofs";
-vi.mock("../alchemy-logs", async (importOriginal) => ({
-  ...(await importOriginal<typeof AlchemyLogsModule>()),
-  getAlchemyTransactionContextBatchMany: vi.fn(),
-}));
+vi.mock("../alchemy-logs", async (importOriginal) => ({...(await importOriginal<typeof AlchemyLogsModule>()), getAlchemyTransactionContextBatchMany: vi.fn() }));
 vi.mock("../evm-rpc", () => ({ fetchEvmRpcBatchDetailed: vi.fn() }));
 const DAI = "dai-makerdao";
 const RPC_FAILED = "audit-rpc-unavailable";
@@ -44,21 +41,17 @@ const BAD_HEADER = "invalid-boundary-header";
 const NO_BUDGET = "audit-budget-or-deadline";
 const rpcMock = vi.mocked(fetchEvmRpcBatchDetailed);
 const contextMock = vi.mocked(getAlchemyTransactionContextBatchMany);
-const tokenConfig = (id: string, chain?: string) =>
-  MINT_BURN_CONFIGS.find((item) => (!chain || item.chain.chainId === chain) && item.stablecoinId === id)!;
+const tokenConfig = (id: string, chain?: string) => MINT_BURN_CONFIGS.find((item) => (!chain || item.chain.chainId === chain) && item.stablecoinId === id)!;
 const config = tokenConfig("gusd-gemini");
 const implementationCall = { kind: "eth_getStorageAt", slot: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" } as const;
 const sidecarEntries = reviewedConservationSidecar.entries as unknown as ReviewedEntry[];
 const reviewedEntry = (id: string) => sidecarEntries.find((entry) => entry.stablecoinId === id)!;
-const entryKey = (entry: ReviewedEntry) =>
-  identityKey(entry.chainId, entry.stablecoinId, entry.address, entry.decimals);
-const configKey = (item: typeof config) =>
-  identityKey(item.chain.chainId, item.stablecoinId, item.contractAddress, item.decimals);
+const entryKey = (entry: ReviewedEntry) => identityKey(entry.chainId, entry.stablecoinId, entry.address, entry.decimals);
+const configKey = (item: typeof config) => identityKey(item.chain.chainId, item.stablecoinId, item.contractAddress, item.decimals);
 const endpoint = () => mintBurnAlchemyEndpoint("https://rpc.example");
 const request = (key: string, fromBlock: number, token = config) => ({ key, config: token, fromBlock, toBlock: fromBlock + 1 });
 const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}`;
-const headers = [{ number: "0x64", timestamp: "0x3e8", hash: word(10n) },
-  { number: "0x66", timestamp: "0x400", hash: word(12n) }];
+const headers = [{ number: "0x64", timestamp: "0x3e8", hash: word(10n) }, { number: "0x66", timestamp: "0x400", hash: word(12n) }];
 const fixtures = createLatestSchemaFixtureTracker();
 type Read = ReturnType<typeof openDatabase>["read"];
 function expectBurnCounts(read: Read, burn_count: number, burn_unresolved_event_count: number) {
@@ -70,20 +63,17 @@ function expectDirtyHours(read: Read, n: number) {
 
 function openDatabase() {
   const fixture = fixtures.open();
-  return { ...fixture, read: (columns: string, table = "events") =>
-    fixture.sqlite.prepare(`SELECT ${columns} FROM mint_burn_${table}`).get() };
+  return { ...fixture, read: (columns: string, table = "events") => fixture.sqlite.prepare(`SELECT ${columns} FROM mint_burn_${table}`).get() };
 }
 afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); });
 beforeEach(() => vi.resetAllMocks());
 function log(direction: "mint" | "burn", amount: bigint, index = 0): AlchemyLogEntry {
-  return { address: config.contractAddress, topics: [config.events[0].topicHash,
-    direction === "mint" ? word(0n) : word(1n), direction === "burn" ? word(0n) : word(1n)],
+  return { address: config.contractAddress, topics: [config.events[0].topicHash, direction === "mint" ? word(0n) : word(1n), direction === "burn" ? word(0n) : word(1n)],
   data: word(amount), blockNumber: "0x66", blockHash: word(12n), transactionHash: word(20n),
   transactionIndex: "0x0", logIndex: `0x${index.toString(16)}`, removed: false };
 }
 function rangeLogs(token: typeof config, logs: AlchemyLogEntry[]) {
-  return { config: token, logs: token.events.map((eventDef) => ({ eventDef,
-    logs: logs.filter((item) => item.topics[eventDef.direction === "mint" ? 1 : 2] === word(0n)) })),
+  return { config: token, logs: token.events.map((eventDef) => ({ eventDef, logs: logs.filter((item) => item.topics[eventDef.direction === "mint" ? 1 : 2] === word(0n)) })),
     fromBlock: 101, toBlock: 102, checkedAt: 1100, complete: true };
 }
 function input(logs = [log("mint", 2n), log("burn", 1n, 1)]) {
@@ -91,12 +81,10 @@ function input(logs = [log("mint", 2n), log("burn", 1n, 1)]) {
 }
 type ReadyBoundary = Extract<BoundaryEvidence, { status: "ready" }>;
 function ready(delta = 1n): ReadyBoundary {
-  return { status: "ready", fromBlockHash: headers[0].hash, toBlockHash: headers[1].hash,
-    fromTimestamp: 1000, toTimestamp: 1024, fromSupplyRaw: "100", toSupplyRaw: (100n + delta).toString() };
+  return { status: "ready", fromBlockHash: headers[0].hash, toBlockHash: headers[1].hash, fromTimestamp: 1000, toTimestamp: 1024, fromSupplyRaw: "100", toSupplyRaw: (100n + delta).toString() };
 }
 function boundaryInput(requests: BoundaryRequest[] = [request("one", 101)]) {
-  return { requests, rpcEndpointsByChain: new Map([["ethereum", [endpoint()]]]),
-    budget: { count: 0, limit: 100 }, checkedAt: 1100 };
+  return { requests, rpcEndpointsByChain: new Map([["ethereum", [endpoint()]]]), budget: { count: 0, limit: 100 }, checkedAt: 1100 };
 }
 function failoverInput() {
   const args = boundaryInput();
@@ -121,9 +109,7 @@ const disjointRequests: BoundaryRequest[] = [request("one", 101), request("two",
 const blockHeader = (block: number) => ({ number: `0x${block.toString(16)}`, hash: word(BigInt(block)), timestamp: `0x${(900 + block).toString(16)}` });
 const opening = (patch: Partial<ReturnType<typeof blockHeader>>) => ({ ...blockHeader(100), ...patch });
 const batchSizes = () => rpcMock.mock.calls.map((call) => call[1].length);
-const pooledRpc = () => rpcMock.mockImplementation(async (_c, calls) => ({
-  results: calls.map((call) => call.method === "eth_call" ? word(100n) : blockHeader(Number(call.params[0]))), errors: [],
-}));
+const pooledRpc = () => rpcMock.mockImplementation(async (_c, calls) => ({ results: calls.map((call) => call.method === "eth_call" ? word(100n) : blockHeader(Number(call.params[0]))), errors: [] }));
 function changePooledPhase(phase: number, change: (result: Batch) => void) {
   pooledRpc();
   const normal = rpcMock.getMockImplementation()!; let pass = 0;
@@ -164,8 +150,7 @@ describe("pooled conservation boundaries", () => {
     changePooledPhase(phase === "header" ? 0 : 2, (r) => { r.results[0] = null; });
     const { args, endpoints } = failoverInput(), result = await readBoundaries(args), calls = rpcMock.mock.calls;
     expectBoundary(result, "one", "ready");
-    expect([calls.map((c) => c[1].length), calls[phase === "header" ? 1 : 3][2]?.chainRpcs?.get("ethereum")?.endpoints, args.budget.count])
-      .toEqual([phase === "header" ? [2, 1, 2, 2] : [2, 2, 2, 1], [endpoints[1]], 4]);
+    expect([calls.map((c) => c[1].length), calls[phase === "header" ? 1 : 3][2]?.chainRpcs?.get("ethereum")?.endpoints, args.budget.count]).toEqual([phase === "header" ? [2, 1, 2, 2] : [2, 2, 2, 1], [endpoints[1]], 4]);
   });
   it("does not retry away a validated boundary identity change", async () => {
     changePooledPhase(2, (r) => { r.results[0] = opening({ hash: word(999n) }); });
@@ -267,8 +252,7 @@ describe("raw token conservation", () => {
     expect(MINT_BURN_CONFIGS.map((i) => eligibilityFor(i).reason).filter((r) => r === UNREVIEWED)).toEqual([]);
   });
   it("admits exactly the sidecar's admitted entries", () => {
-    expect([...new Set(MINT_BURN_CONFIGS.filter((i) => eligibilityFor(i).supported).map(configKey))].sort())
-      .toEqual([...new Set(sidecarEntries.filter((e) => e.disposition === "admitted").map(entryKey))].sort());
+    expect([...new Set(MINT_BURN_CONFIGS.filter((i) => eligibilityFor(i).supported).map(configKey))].sort()).toEqual([...new Set(sidecarEntries.filter((e) => e.disposition === "admitted").map(entryKey))].sort());
   });
   it("returns an unsupported entry's specific reason and rejects off-vocabulary reasons", () => {
     const reason = "unpaired-supply-path:mintForBridge";
@@ -419,19 +403,15 @@ describe("reviewed alternative conservation laws", () => {
   function audit(cfg: typeof config, law: RuntimeEntry | undefined,
     logs: Array<{ eventDef: ConservationEventDef; logs: AlchemyLogEntry[] }>,
     boundary: BoundaryEvidence, complete = true) {
-    return completeAudit({ config: cfg, logs: logs.filter((batch) =>
-      cfg.events.includes(batch.eventDef as never)) as never, conservationLogs: logs.filter((batch) =>
-      !cfg.events.includes(batch.eventDef as never)),
+    return completeAudit({ config: cfg, logs: logs.filter((batch) => cfg.events.includes(batch.eventDef as never)) as never, conservationLogs: logs.filter((batch) => !cfg.events.includes(batch.eventDef as never)),
       fromBlock: 101, toBlock: 102, checkedAt: 1100, complete, boundary, lawFor: () => law });
   }
   function law(token: typeof config, fields: Partial<RuntimeEntry>): RuntimeEntry {
-    return { chainId: "ethereum", stablecoinId: token.stablecoinId, address: token.contractAddress.toLowerCase(),
-      decimals: token.decimals, disposition: "admitted", ...fields };
+    return { chainId: "ethereum", stablecoinId: token.stablecoinId, address: token.contractAddress.toLowerCase(), decimals: token.decimals, disposition: "admitted", ...fields };
   }
   const usdtLaw = law(usdtConfig, {
     eventSet: "config-events", requiresNotDeprecated: true,
-    conservationOnlyEvents: [{ signature: "DestroyedBlackFunds(address,uint256)", topicHash: DBF_TOPIC,
-      direction: "burn", role: "sum", amountEncoding: "nth-data-uint256", dataSlot: 1, topicArity: 1 }] });
+    conservationOnlyEvents: [{ signature: "DestroyedBlackFunds(address,uint256)", topicHash: DBF_TOPIC, direction: "burn", role: "sum", amountEncoding: "nth-data-uint256", dataSlot: 1, topicArity: 1 }] });
   const ousdLaw = law(ousdConfig, {
     eventSet: "transfer", invariant: "transfer-plus-vault-yield",
     conservationOnlyEvents: [
@@ -449,16 +429,11 @@ describe("reviewed alternative conservation laws", () => {
     ] } });
   const usdoLaw = law(usdoConfig, {
     eventSet: "transfer", invariant: "usdo-bonus-multiplier-shares",
-    conservationOnlyEvents: [
-      { signature: "BonusMultiplier(uint256)", topicHash: BONUS_TOPIC, role: "guard", topicArity: 2 },
-      upgradeGuard,
-    ],
+    conservationOnlyEvents: [{ signature: "BonusMultiplier(uint256)", topicHash: BONUS_TOPIC, role: "guard", topicArity: 2 }, upgradeGuard],
     invariantParams: { supplySelector: "0x3a98ef39", boundaryViews: [
       { name: "bonusMultiplier", address: usdoConfig.contractAddress, call: { kind: "eth_call", selector: "0xa8b973a1" } },
       { name: "totalSupply", address: usdoConfig.contractAddress, call: { kind: "eth_call", selector: "0x18160ddd" } },
-      { name: "implementation", address: usdoConfig.contractAddress,
-        call: implementationCall,
-        expect: `0x${USDO_IMPL.toString(16)}` },
+      { name: "implementation", address: usdoConfig.contractAddress, call: implementationCall, expect: `0x${USDO_IMPL.toString(16)}` },
     ] } });
 
   const destroyedFunds = usdtLaw.conservationOnlyEvents![0]!;
@@ -466,8 +441,7 @@ describe("reviewed alternative conservation laws", () => {
   const auditUsdt = audit.bind(null, usdtConfig, usdtLaw);
   const auditOusd = audit.bind(null, ousdConfig, ousdLaw);
   const auditUsdo = audit.bind(null, usdoConfig, usdoLaw);
-  const usdtBoundary = (delta: bigint): ReadyBoundary =>
-    ({ ...ready(delta), deprecated: { from: false, to: false } });
+  const usdtBoundary = (delta: bigint): ReadyBoundary => ({ ...ready(delta), deprecated: { from: false, to: false } });
 
   it("guards the reviewed STT implementation at both boundaries and between them", () => {
     const stt = reviewedEntry("stt-silvertimes"), implementation = "0x67a9499cc6fe9f87a48371fae95c6f221177e0e8";
@@ -529,9 +503,7 @@ describe("reviewed alternative conservation laws", () => {
     const events = ousdLaw.conservationOnlyEvents!;
     const batches = [eventBatch(ousdConfig.events[0]!, { ...log("mint", 10n), address })];
     if (burn) batches.push(eventBatch(ousdConfig.events[1]!, { ...log("burn", 1n, 1), address }));
-    batches.push(eventBatch(events[0]!, customLog(YIELD_TOPIC, [], [7n, yieldAmount, 2n], {
-      address: VAULT, index: 5, transaction: 30n,
-    })));
+    batches.push(eventBatch(events[0]!, customLog(YIELD_TOPIC, [], [7n, yieldAmount, 2n], { address: VAULT, index: 5, transaction: 30n })));
     if (supply !== null) {
       batches.push(eventBatch(events[1]!, customLog(HIGHRES_TOPIC, [], [supply, 1n, 1n], { address, index: 6, transaction: 30n })));
     }
@@ -545,10 +517,8 @@ describe("reviewed alternative conservation laws", () => {
   it("adds the vault yield net of fee to the OUSD transfer law and detects omissions", () => {
     const boundary: BoundaryEvidence = { ...ready(13n), views: ousdViews() };
     const batches = ousdBatches({ burn: true });
-    expect(auditOusd(batches, boundary))
-      .toMatchObject({ status: "ok", mintRaw: "14", burnRaw: "1", supplyDeltaRaw: "13", residualRaw: "0", logCount: 3 });
-    expect(auditOusd(batches.filter((batch) => batch.eventDef !== ousdLaw.conservationOnlyEvents![0]), boundary))
-      .toMatchObject({ status: "mismatch", residualRaw: "-4" });
+    expect(auditOusd(batches, boundary)).toMatchObject({ status: "ok", mintRaw: "14", burnRaw: "1", supplyDeltaRaw: "13", residualRaw: "0", logCount: 3 });
+    expect(auditOusd(batches.filter((batch) => batch.eventDef !== ousdLaw.conservationOnlyEvents![0]), boundary)).toMatchObject({ status: "mismatch", residualRaw: "-4" });
   });
 
   it("fails the OUSD law closed on saturation, pairing, legacy, upgrade and identity guards", () => {
@@ -572,28 +542,17 @@ describe("reviewed alternative conservation laws", () => {
       to: { bonusMultiplier: word(closingMultiplier), totalSupply: word(toSupply), implementation: word(USDO_IMPL) },
     });
     // Opening 1000e18 shares at M=1e18, closing 1001.5e18 at M=2e18: +2e18 minted, -0.5e18 burned.
-    const boundary: ReadyBoundary = { ...ready(1n), fromSupplyRaw: (1000n * scale).toString(),
-      toSupplyRaw: (1001n * scale + scale / 2n).toString(), views: views(2n * scale, 1000n * scale, 2003n * scale) };
-    const batches = [
-      eventBatch(usdoConfig.events[0]!, mint), eventBatch(usdoConfig.events[1]!, burn),
-      eventBatch(usdoLaw.conservationOnlyEvents![0]!, bonus),
-    ];
+    const boundary: ReadyBoundary = { ...ready(1n), fromSupplyRaw: (1000n * scale).toString(), toSupplyRaw: (1001n * scale + scale / 2n).toString(), views: views(2n * scale, 1000n * scale, 2003n * scale) };
+    const batches = [eventBatch(usdoConfig.events[0]!, mint), eventBatch(usdoConfig.events[1]!, burn), eventBatch(usdoLaw.conservationOnlyEvents![0]!, bonus)];
     expect(auditUsdo(batches, boundary)).toMatchObject({ status: "ok",
       mintRaw: (2n * scale).toString(), burnRaw: (scale / 2n).toString(),
       supplyDeltaRaw: (scale + scale / 2n).toString(), residualRaw: "0", logCount: 2, units: "raw-shares" });
-    expect(auditUsdo(batches, { ...boundary,
-      views: views(3n * scale, 1000n * scale, 3003n * scale) }))
-      .toMatchObject({ reason: "multiplier-replay-mismatch" });
-    expect(auditUsdo(batches.filter((batch) => batch.eventDef !== usdoLaw.conservationOnlyEvents![0]), boundary))
-      .toMatchObject({ reason: "multiplier-replay-mismatch" });
-    expect(auditUsdo(batches, { ...boundary,
-      views: { from: { ...views(2n * scale, 1000n * scale, 2003n * scale).from, implementation: word(1n) },
-        to: views(2n * scale, 1000n * scale, 2003n * scale).to } }))
+    expect(auditUsdo(batches, { ...boundary, views: views(3n * scale, 1000n * scale, 3003n * scale) })).toMatchObject({ reason: "multiplier-replay-mismatch" });
+    expect(auditUsdo(batches.filter((batch) => batch.eventDef !== usdoLaw.conservationOnlyEvents![0]), boundary)).toMatchObject({ reason: "multiplier-replay-mismatch" });
+    expect(auditUsdo(batches, { ...boundary, views: { from: { ...views(2n * scale, 1000n * scale, 2003n * scale).from, implementation: word(1n) }, to: views(2n * scale, 1000n * scale, 2003n * scale).to } }))
       .toMatchObject({ reason: "invariant-view-mismatch" });
-    expect(auditUsdo(batches, { ...boundary, views: views(2n * scale, 1000n * scale, 2002n * scale) }))
-      .toMatchObject({ reason: "totalSupply-view-mismatch" });
-    expect(auditUsdo(batches.filter((batch) => batch.eventDef !== usdoConfig.events[1]!), boundary))
-      .toMatchObject({ status: "mismatch", residualRaw: (scale / 2n).toString() });
+    expect(auditUsdo(batches, { ...boundary, views: views(2n * scale, 1000n * scale, 2002n * scale) })).toMatchObject({ reason: "totalSupply-view-mismatch" });
+    expect(auditUsdo(batches.filter((batch) => batch.eventDef !== usdoConfig.events[1]!), boundary)).toMatchObject({ status: "mismatch", residualRaw: (scale / 2n).toString() });
   });
 
   it("reads law-specific boundary views, supply selectors and the deprecated flag in the pre-pass", async () => {
@@ -610,13 +569,9 @@ describe("reviewed alternative conservation laws", () => {
       }),
       errors: [],
     }));
-    const boundaries = await fetchBoundaries({ checkedAt: 2000 }, [
-      request("usdt", 101, usdtConfig), request("ousd", 101, ousdConfig), request("usdo", 101, usdoConfig),
-    ]);
-    const pinnedCalls = rpcMock.mock.calls
-      .flatMap(([, calls]) => calls.filter((call) => call.method !== "eth_getBlockByNumber"));
-    expect(pinnedCalls.some((call) => call.method === "eth_call" &&
-      (call.params as Array<{ data?: string }>)[0]?.data === "0x0e136b19")).toBe(true);
+    const boundaries = await fetchBoundaries({ checkedAt: 2000 }, [request("usdt", 101, usdtConfig), request("ousd", 101, ousdConfig), request("usdo", 101, usdoConfig)]);
+    const pinnedCalls = rpcMock.mock.calls.flatMap(([, calls]) => calls.filter((call) => call.method !== "eth_getBlockByNumber"));
+    expect(pinnedCalls.some((call) => call.method === "eth_call" && (call.params as Array<{ data?: string }>)[0]?.data === "0x0e136b19")).toBe(true);
     expect(pinnedCalls.some((call) => call.method === "eth_getStorageAt")).toBe(true);
     expect(pinnedCalls.filter((call) => (call.params as Array<{ data?: string }>)[0]?.data === "0x3a98ef39")).toHaveLength(2);
     expect(boundaries.get("usdt")).toMatchObject({ status: "ready", deprecated: { from: false, to: false } });
@@ -629,8 +584,7 @@ describe("reviewed alternative conservation laws", () => {
     const usdt = JSON.parse(mintBurnConservationFingerprint(usdtConfig));
     expect(usdt).toHaveLength(10);
     expect(usdt[9]).toEqual([["eventSet", "config-events"], ["requiresNotDeprecated", true],
-      ["conservationOnlyEvents", [["DestroyedBlackFunds(address,uint256)", DBF_TOPIC, "sum", "burn",
-        "nth-data-uint256", 1, null, 1, null, null, null]]]]);
+      ["conservationOnlyEvents", [["DestroyedBlackFunds(address,uint256)", DBF_TOPIC, "sum", "burn", "nth-data-uint256", 1, null, 1, null, null, null]]]]);
     expect(JSON.parse(mintBurnConservationFingerprint(ousdConfig))[9].some((part: unknown[]) => part[0] === "invariant")).toBe(true);
     expect(JSON.parse(mintBurnConservationFingerprint(usdoConfig))[9].some((part: unknown[]) => part[0] === "invariantParams")).toBe(true);
   });
@@ -639,8 +593,7 @@ describe("reviewed alternative conservation laws", () => {
     const base: ReviewedEntry = { chainId: "ethereum", stablecoinId: "test-law",
       address: usdtConfig.contractAddress.toLowerCase(), decimals: 6, disposition: "admitted",
       unpairedPaths: [], totalSupplyView: { isStoredSum: true },
-      identity: { sourceVerified: true, onChain: { decimals: 6 },
-        externalMatches: [{ source: "coingecko", value: usdtConfig.contractAddress }] },
+      identity: { sourceVerified: true, onChain: { decimals: 6 }, externalMatches: [{ source: "coingecko", value: usdtConfig.contractAddress }] },
       windows: [{ fromBlock: 1, fromBlockHash: word(1n), fromTimestamp: 10, toBlock: 2, toBlockHash: word(2n),
         toTimestamp: 20, mintRaw: "0", burnRaw: "0", supplyDeltaRaw: "0", residualRaw: "0", logCount: 0, journalSha256: "x" }] };
     const guard = (topicHash = DBF_TOPIC) => ({ signature: "A()", topicHash, role: "guard" as const, topicArity: 1 });
@@ -651,9 +604,7 @@ describe("reviewed alternative conservation laws", () => {
       [{ invariant: "transfer-plus-vault-yield" }, "emitter"],
       [{ conservationOnlyEvents: [guard(), { ...guard(), signature: "A2()" }] }, "duplicates"],
       [{ invariantParams: { supplySelector: "0x123" } }, "supplySelector"],
-      [{ invariantParams: { boundaryViews: [
-        { name: "x", address: "0xbad", call: { kind: "eth_call", selector: "0x430bf08a" } },
-      ] } }, "address"],
+      [{ invariantParams: { boundaryViews: [{ name: "x", address: "0xbad", call: { kind: "eth_call", selector: "0x430bf08a" } }] } }, "address"],
     ];
     for (const [patch, message] of invalid) {
       expect(validateEntry({ ...base, ...patch })[0]).toContain(message);
@@ -686,8 +637,7 @@ function burnRow(fixture: BurnFixture, logs = [fixture.log]) {
 const recalc = (db: D1Database, rows: MintBurnRow[]) => recalcAffectedHours(db, collectAffectedHours(rows));
 
 function reconcileFixtureBurns(db: D1Database, fixture: BurnFixture) {
-  return reconcileReviewedSupplyBurns(db, fixture.config, [endpoint()],
-    { count: 0, limit: 20 }, new Map(), 1_699_999_200);
+  return reconcileReviewedSupplyBurns(db, fixture.config, [endpoint()], { count: 0, limit: 20 }, new Map(), 1_699_999_200);
 }
 
 describe("reviewed burn economic materialization", () => {
@@ -713,11 +663,9 @@ describe("reviewed burn economic materialization", () => {
       closingSupplyRaw: "80000000000000000000000", mintRaw: "0", zeroRaw: "20000000000000000000000",
       deltaRaw: "-20000000000000000000000", residualRaw: "0", eventSetDigest: "digest", mintEvidence: "source-only",
       status: "proven", checkedAt: 1_700_000_000,
-      members: [{ id: row.id, direction: row.direction, amountRaw: "20000000000000000000000",
-        blockNumber: row.block_number, blockHash: fixture.log.blockHash }],
+      members: [{ id: row.id, direction: row.direction, amountRaw: "20000000000000000000000", blockNumber: row.block_number, blockHash: fixture.log.blockHash }],
     };
-    const proven: MintBurnRow = { ...row, supply_proof_id: proof.proofId, amount_raw: proof.members[0].amountRaw,
-      burn_type: "effective_burn", burn_review_reason: "range-supply-destruction", amount_usd: 20_000 };
+    const proven: MintBurnRow = { ...row, supply_proof_id: proof.proofId, amount_raw: proof.members[0].amountRaw, burn_type: "effective_burn", burn_review_reason: "range-supply-destruction", amount_usd: 20_000 };
     return { row, proven, proof };
   }
   async function stagedRange() {
@@ -741,8 +689,7 @@ describe("reviewed burn economic materialization", () => {
     await drainDebt(db);
     await persistMintBurnRows(db, [{ ...row, burn_review_reason: "supply-proof-context-unavailable" }]);
     expect(read("supply_proof_id, amount_raw, burn_type, burn_review_reason"))
-      .toEqual({ supply_proof_id: proof.proofId, amount_raw: proven.amount_raw,
-        burn_type: "effective_burn", burn_review_reason: "range-supply-destruction" });
+      .toEqual({ supply_proof_id: proof.proofId, amount_raw: proven.amount_raw, burn_type: "effective_burn", burn_review_reason: "range-supply-destruction" });
     expectBurnCounts(read, 1, 0);
   });
 
@@ -784,8 +731,7 @@ describe("reviewed burn economic materialization", () => {
     await drainDebt(db);
     expect(await invalidateMintBurnSupplyProofs(db, proof.configKey, proof.configFingerprint)).toBe(0);
     expect(await invalidateMintBurnSupplyProofs(db, proof.configKey, "changed-law")).toBe(1);
-    expect(read("burn_type, burn_review_reason"))
-      .toEqual({ burn_type: "review_required", burn_review_reason: "range-supply-proof-config-changed" });
+    expect(read("burn_type, burn_review_reason")).toEqual({ burn_type: "review_required", burn_review_reason: "range-supply-proof-config-changed" });
     expectDirtyHours(read, 1);
     expect(await accept()).toBe(false);
     await drainDebt(db);
@@ -798,12 +744,9 @@ describe("reviewed burn economic materialization", () => {
     const otherLane = { ...proof, proofId: "other-lane-proof", configKey: "other-lane-config" };
     await persistProof(db, removed);
     await persistProof(db, otherLane);
-    expect(await invalidateChangedConfigs(db,
-      new Map([[proof.configKey, "changed"], [otherLane.configKey, otherLane.configFingerprint]]))).toBe(2);
-    expect(sqlite.prepare("SELECT lifecycle FROM mint_burn_supply_proofs WHERE proof_id = ?").get(otherLane.proofId))
-      .toEqual({ lifecycle: "pending" });
-    expect(sqlite.prepare("SELECT invalidation_reason FROM mint_burn_supply_proofs WHERE proof_id = ?").get(removed.proofId))
-      .toEqual({ invalidation_reason: "range-supply-proof-config-removed" });
+    expect(await invalidateChangedConfigs(db, new Map([[proof.configKey, "changed"], [otherLane.configKey, otherLane.configFingerprint]]))).toBe(2);
+    expect(sqlite.prepare("SELECT lifecycle FROM mint_burn_supply_proofs WHERE proof_id = ?").get(otherLane.proofId)).toEqual({ lifecycle: "pending" });
+    expect(sqlite.prepare("SELECT invalidation_reason FROM mint_burn_supply_proofs WHERE proof_id = ?").get(removed.proofId)).toEqual({ invalidation_reason: "range-supply-proof-config-removed" });
     expectDirtyHours(read, 1);
   });
 
@@ -816,28 +759,22 @@ describe("reviewed burn economic materialization", () => {
     const scan: MintBurnScanCoverage = { configKey: proof.configKey, configFingerprint: mintBurnScanFingerprint(token),
       chainId: token.chain.chainId, fromBlock: proof.fromBlock, toBlock: proof.toBlock,
       fromTimestamp, toTimestamp: fromTimestamp + 3600, finalizedBlock: proof.toBlock, acceptedAt: fromTimestamp + 3700 };
-    const admitted = async () => mintBurnScanCoverageAdmits([token],
-      await readMintBurnScanCoverage(db, [token], fromTimestamp, scan.toTimestamp), fromTimestamp, scan.toTimestamp);
+    const admitted = async () => mintBurnScanCoverageAdmits([token], await readMintBurnScanCoverage(db, [token], fromTimestamp, scan.toTimestamp), fromTimestamp, scan.toTimestamp);
     await upsertMintBurnSyncState(db, scan.configKey, scan.toBlock, "monotonic-max", scan);
     expect(await admitted()).toBe(true);
     vi.setSystemTime((proof.checkedAt + 10 * 86400) * 1000);
     if (partial) sqlite.exec("UPDATE mint_burn_hourly SET burn_count = 2, net_flow_usd = -40000");
     else sqlite.exec("DELETE FROM mint_burn_events; DELETE FROM mint_burn_supply_proofs");
-    expect(await (partial ? invalidateRange(db, proof.configKey, proof.fromBlock, proof.toBlock,
-      "boundary-reorg", proof.checkedAt) : invalidateChangedConfigs(db,
-      new Map([[proof.configKey, "new-law"]])))).toBe(1);
+    expect(await (partial ? invalidateRange(db, proof.configKey, proof.fromBlock, proof.toBlock, "boundary-reorg", proof.checkedAt) : invalidateChangedConfigs(db, new Map([[proof.configKey, "new-law"]])))).toBe(1);
     expect(await admitted()).toBe(false);
     expectDirtyHours(read, 0);
-    expect(read("burn_count, net_flow_usd", "hourly"))
-      .toEqual({ burn_count: partial ? 2 : 1, net_flow_usd: partial ? -40_000 : -20_000 });
+    expect(read("burn_count, net_flow_usd", "hourly")).toEqual({ burn_count: partial ? 2 : 1, net_flow_usd: partial ? -40_000 : -20_000 });
     await upsertMintBurnSyncState(db, scan.configKey, scan.toBlock, "monotonic-max", scan);
     expect(await admitted()).toBe(true);
-    expect(await invalidateRange(db, proof.configKey, proof.fromBlock, proof.toBlock,
-      "boundary-reorg", Math.floor(Date.now() / 1000))).toBe(1);
+    expect(await invalidateRange(db, proof.configKey, proof.fromBlock, proof.toBlock, "boundary-reorg", Math.floor(Date.now() / 1000))).toBe(1);
     expect(await admitted()).toBe(false);
     expect(await invalidateChangedConfigs(db, new Map())).toBe(1);
-    expect(read("config_fingerprint", "supply_proof_configs"))
-      .toEqual({ config_fingerprint: "removed" });
+    expect(read("config_fingerprint", "supply_proof_configs")).toEqual({ config_fingerprint: "removed" });
   });
 
   it("fences proof acceptance atomically when debt enqueue fails and refuses immutable evidence changes", async () => {
@@ -850,8 +787,7 @@ describe("reviewed burn economic materialization", () => {
       BEGIN SELECT RAISE(ABORT, 'refused proof debt'); END`);
     await expect(accept()).rejects.toThrow("refused proof debt");
     expect(read("lifecycle", "supply_proofs")).toEqual({ lifecycle: "pending" });
-    await expect(persistProof(db, { ...proof, residualRaw: "1" }))
-      .rejects.toThrow("supply-proof-immutable-evidence-mismatch");
+    await expect(persistProof(db, { ...proof, residualRaw: "1" })).rejects.toThrow("supply-proof-immutable-evidence-mismatch");
   });
 
   it("invalidates only proofs overlapping reorg evidence and preserves economic exclusions", async () => {
@@ -862,10 +798,8 @@ describe("reviewed burn economic materialization", () => {
     await persistProof(db, proof);
     await persistMintBurnRows(db, [proven]);
     await acceptProof(db, proof, [proven]);
-    expect(await invalidateRange(db, proof.configKey, proof.toBlock + 1, proof.toBlock + 2,
-      "boundary-reorg", proof.checkedAt)).toBe(0);
-    expect(await invalidateRange(db, proof.configKey, proof.fromBlock, proof.toBlock,
-      "boundary-reorg", proof.checkedAt)).toBe(1);
+    expect(await invalidateRange(db, proof.configKey, proof.toBlock + 1, proof.toBlock + 2, "boundary-reorg", proof.checkedAt)).toBe(0);
+    expect(await invalidateRange(db, proof.configKey, proof.fromBlock, proof.toBlock, "boundary-reorg", proof.checkedAt)).toBe(1);
     expect(read("flow_type")).toEqual({ flow_type: "bridge_transfer" });
   });
 
@@ -881,10 +815,8 @@ describe("reviewed burn economic materialization", () => {
       ...(change === "missing-member" ? { members: [], eventSetDigest: "empty" }
         : change === "changed-boundary" ? { closingHash: word(99n) }
           : { members: [{ ...proof.members[0], blockHash: word(99n) }] }) };
-    expect(await invalidateConflicts(db, replay))
-      .toEqual({ invalidated: 2, conflict: true, reason: "range-supply-proof-canonical-conflict" });
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_supply_proofs WHERE lifecycle = 'invalidated'").get())
-      .toEqual({ n: 2 });
+    expect(await invalidateConflicts(db, replay)).toEqual({ invalidated: 2, conflict: true, reason: "range-supply-proof-canonical-conflict" });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_supply_proofs WHERE lifecycle = 'invalidated'").get()).toEqual({ n: 2 });
     expectDirtyHours(read, 1);
   });
 
@@ -906,8 +838,7 @@ describe("reviewed burn economic materialization", () => {
     const { db, sqlite } = openDatabase();
     const { proof } = rangeFixture();
     await persistProof(db, proof);
-    const unavailable: ProofEvidence = { ...proof, proofId: "unavailable", status: "unavailable",
-      members: [], eventSetDigest: undefined, openingHash: undefined, closingHash: undefined };
+    const unavailable: ProofEvidence = { ...proof, proofId: "unavailable", status: "unavailable", members: [], eventSetDigest: undefined, openingHash: undefined, closingHash: undefined };
     expect(await invalidateConflicts(db, unavailable)).toEqual({ invalidated: 0, conflict: false });
     const insert = proofWriter(sqlite, proof);
     for (let index = 0; index < 101; index++) {
@@ -921,8 +852,7 @@ describe("reviewed burn economic materialization", () => {
     for (let index = 0; index < 100; index++) {
       insert("different-proof-" + index, { ...proof, eventSetDigest: "digest-" + index });
     }
-    expect(await invalidateConflicts(db, proof))
-      .toEqual({ invalidated: 0, conflict: false, reason: "supply-proof-conflict-check-limit" });
+    expect(await invalidateConflicts(db, proof)).toEqual({ invalidated: 0, conflict: false, reason: "supply-proof-conflict-check-limit" });
   });
 
   it.each([
@@ -937,8 +867,7 @@ describe("reviewed burn economic materialization", () => {
     const evidence: Record<string, unknown> = { ...proof, proofId: "proof-corrupt" };
     corrupt(evidence);
     proofWriter(sqlite, proof)("proof-corrupt", evidence);
-    expect(await invalidateConflicts(db, proof))
-      .toEqual({ invalidated: 1, conflict: true, reason: "supply-proof-stored-evidence-invalid" });
+    expect(await invalidateConflicts(db, proof)).toEqual({ invalidated: 1, conflict: true, reason: "supply-proof-stored-evidence-invalid" });
   });
 
   for (const entry of reviewedFalseBurnEntries) {
@@ -952,18 +881,15 @@ describe("reviewed burn economic materialization", () => {
         const logs = context.receipt!.logs;
         contextMock.mockResolvedValueOnce(new Map([[txHash, context]]));
         const parsed = [burnRow(fixture, [logs[0]])];
-        await classifyBridgeBurnRows(parsed, fixture.config, [endpoint()],
-          { count: 0, limit: 20 }, new Map());
+        await classifyBridgeBurnRows(parsed, fixture.config, [endpoint()], { count: 0, limit: 20 }, new Map());
         parsed[0].amount_usd = 20_000;
         rows.push(...parsed);
       }
       await persistMintBurnRows(db, rows);
       await recalc(db, rows);
-      expect(read("burn_count, burn_volume_usd, net_flow_usd", "hourly"))
-        .toEqual({ burn_count: 1, burn_volume_usd: 20_000, net_flow_usd: -20_000 });
+      expect(read("burn_count, burn_volume_usd, net_flow_usd", "hourly")).toEqual({ burn_count: 1, burn_volume_usd: 20_000, net_flow_usd: -20_000 });
       expect(read("COUNT(*) AS n")).toEqual({ n: 2 });
-      expect(auditInput({ config: fixture.config }))
-        .toMatchObject({ status: "unsupported", reason: entry.unsupportedReason });
+      expect(auditInput({ config: fixture.config })).toMatchObject({ status: "unsupported", reason: entry.unsupportedReason });
     });
   }
 
@@ -987,8 +913,7 @@ describe("reviewed burn economic materialization", () => {
     expect(read("burn_count", "hourly")).toEqual({ burn_count: 2 });
     expectDirtyHours(read, 1);
     await drainDebt(db);
-    expect(read("burn_count, burn_volume_usd", "hourly"))
-      .toEqual({ burn_count: 1, burn_volume_usd: 20_000 });
+    expect(read("burn_count, burn_volume_usd", "hourly")).toEqual({ burn_count: 1, burn_volume_usd: 20_000 });
     expectDirtyHours(read, 0);
     expect(await reconcileFixtureBurns(db, fixture)).toBe(0);
   });
@@ -1028,8 +953,7 @@ describe("reviewed burn economic materialization", () => {
     const { sqlite, read, rows, run } = await seedBurnBatch(DAI, 21, "retry");
     await run();
     await run();
-    expect(sqlite.prepare("SELECT burn_type FROM mint_burn_events WHERE id = ?").get(rows[20].id))
-      .toEqual({ burn_type: "effective_burn" });
+    expect(sqlite.prepare("SELECT burn_type FROM mint_burn_events WHERE id = ?").get(rows[20].id)).toEqual({ burn_type: "effective_burn" });
     expect(sqlite.prepare(`SELECT COUNT(*) AS n FROM mint_burn_events
       WHERE burn_review_reason = 'supply-proof-context-unavailable'`).get()).toEqual({ n: 20 });
     contextMock.mockClear();
@@ -1042,15 +966,13 @@ describe("reviewed burn economic materialization", () => {
     const fixture = reviewedBurnFixture(DAI);
     const { db, sqlite, read } = openDatabase();
     const parsed = burnRow(fixture);
-    const row: MintBurnRow = { ...parsed, timestamp: 1_699_999_199,
-      amount_usd: 20_000, burn_type: "effective_burn", burn_review_reason: null };
+    const row: MintBurnRow = { ...parsed, timestamp: 1_699_999_199, amount_usd: 20_000, burn_type: "effective_burn", burn_review_reason: null };
     await insertMintBurnRows(db, [row]);
     await recalc(db, [row]);
     // The retained aggregate includes an already-pruned sibling.
     sqlite.exec("UPDATE mint_burn_hourly SET burn_count = 2, burn_volume_usd = 45000, net_flow_usd = -45000");
     expect(await reconcileFixtureBurns(db, fixture)).toBe(0);
-    expect(read("burn_count, burn_volume_usd", "hourly"))
-      .toEqual({ burn_count: 2, burn_volume_usd: 45_000 });
+    expect(read("burn_count, burn_volume_usd", "hourly")).toEqual({ burn_count: 2, burn_volume_usd: 45_000 });
     expectDirtyHours(read, 0);
     expect(contextMock).not.toHaveBeenCalled();
   });
@@ -1064,8 +986,7 @@ describe("reviewed burn economic materialization", () => {
     sqlite.exec(`CREATE TRIGGER refuse_burn_repair BEFORE UPDATE OF burn_type ON mint_burn_events
       BEGIN SELECT RAISE(ABORT, 'refused repair'); END`);
     await expect(updateEventClassifications(db, [row])).rejects.toThrow("refused repair");
-    expect(read("burn_type, burn_review_reason"))
-      .toEqual({ burn_type: "effective_burn", burn_review_reason: null });
+    expect(read("burn_type, burn_review_reason")).toEqual({ burn_type: "effective_burn", burn_review_reason: null });
     expectDirtyHours(read, 0);
   });
 });
@@ -1078,12 +999,10 @@ describe("conditional range destruction proofs", () => {
   const daiSample = () => sample(DAI, 2n, 1n);
   function sample(id: string, mint: bigint, zero: bigint, delta = mint - zero) {
     const token = tokenConfig(id);
-    const logs = [log("mint", mint), log("burn", zero, 1)]
-      .filter((item) => BigInt(item.data) > 0n).map((item) => ({ ...item, address: token.contractAddress }));
+    const logs = [log("mint", mint), log("burn", zero, 1)].filter((item) => BigInt(item.data) > 0n).map((item) => ({ ...item, address: token.contractAddress }));
     const boundary = { ...ready(), fromSupplyRaw: (10n ** 30n).toString(), toSupplyRaw: (10n ** 30n + delta).toString() };
     const guard = runtimeEntry(token)?.supplyBurnProof?.range?.guard;
-    if (guard?.status === "pinned") boundary.views = { from: { rangeImplementation: word(BigInt(guard.expected)) },
-      to: { rangeImplementation: word(BigInt(guard.expected)) } };
+    if (guard?.status === "pinned") boundary.views = { from: { rangeImplementation: word(BigInt(guard.expected)) }, to: { rangeImplementation: word(BigInt(guard.expected)) } };
     return { ...rangeLogs(token, logs), boundary };
   }
   it.each([
@@ -1104,22 +1023,19 @@ describe("conditional range destruction proofs", () => {
     const args = sample(id, 0n, BigInt(zero), 0n);
     args.boundary.fromSupplyRaw = supply;
     args.boundary.toSupplyRaw = supply;
-    expect(completeProof(args)).toMatchObject({ status: "residual", reason: "false-zero-transfer-residual",
-      residualRaw: `-${zero}` });
+    expect(completeProof(args)).toMatchObject({ status: "residual", reason: "false-zero-transfer-residual", residualRaw: `-${zero}` });
   });
   it("requires the reviewed family and admits AUSD behind its reviewed dispatch guard", () => {
     for (const token of MINT_BURN_CONFIGS) {
       const eligibility = rangeEligibility(token);
-      if (eligibility.supported) expect(runtimeEntry(token)?.unsupportedReason)
-        .toMatch(/^zero-address-transfer-without-supply-change:/);
+      if (eligibility.supported) expect(runtimeEntry(token)?.unsupportedReason).toMatch(/^zero-address-transfer-without-supply-change:/);
     }
     expect(rangeEligibility(tokenConfig("ausd-agora")).supported).toBe(true);
     expect(rangeEligibility(tokenConfig("m-m0")).supported).toBe(false);
     const args = daiSample();
     const entry = runtimeEntry(args.config)!;
     const reviewed = reviewedEntry(DAI);
-    expect(validateEntry({ ...reviewed, totalSupplyView: { isStoredSum: false } }))
-      .toContainEqual(expect.stringContaining("invalid conditional range law"));
+    expect(validateEntry({ ...reviewed, totalSupplyView: { isStoredSum: false } })).toContainEqual(expect.stringContaining("invalid conditional range law"));
     expect(resolveMintBurnRangeProofEligibility({ ...entry, invariant: "usdo-bonus-multiplier-shares" }, args.config).supported).toBe(false);
   });
   it("includes dust before economic filtering and never promotes members of a failed range", () => {
@@ -1136,10 +1052,8 @@ describe("conditional range destruction proofs", () => {
     expect(row.amount_raw).toBe("9");
   });
   it("refuses USYC counterfeit offsetting cycles, but proves the sampled mint-free burn", () => {
-    expect(completeProof(sample("usyc-hashnote", 100000000n, 100000000n, 0n)))
-      .toMatchObject({ status: "unavailable", reason: "range-mint-evidence-required" });
-    expect(completeProof(sample("usyc-hashnote", 0n, 100000000n)))
-      .toMatchObject({ status: "proven", mintRaw: "0", zeroRaw: "100000000", deltaRaw: "-100000000" });
+    expect(completeProof(sample("usyc-hashnote", 100000000n, 100000000n, 0n))).toMatchObject({ status: "unavailable", reason: "range-mint-evidence-required" });
+    expect(completeProof(sample("usyc-hashnote", 0n, 100000000n))).toMatchObject({ status: "proven", mintRaw: "0", zeroRaw: "100000000", deltaRaw: "-100000000" });
   });
   it("replays the Nov 27 USYC bridge and fee receipts through the mint-free range gate", async () => {
     const fixture = reviewedBurnFixture("usyc-hashnote");
@@ -1171,8 +1085,7 @@ describe("conditional range destruction proofs", () => {
         topics: topics.split(" ").map((value) => `0x${pad(value)}`), data: `0x${data.split(" ").map(pad).join("")}` }));
       const proof = completeProof(sample("usyc-hashnote", 1n, bridge ? 1n : 0n, bridge ? 0n : 1n));
       expect(proof).toMatchObject({ status: "unavailable", reason: "range-mint-evidence-required" });
-      const cases = bridge ? ["ok", "emitter", "amount", "order", "extra"]
-        : ["ok", "aggregator", "duplicate-report", "emitter", "amount", "recipient"];
+      const cases = bridge ? ["ok", "emitter", "amount", "order", "extra"] : ["ok", "aggregator", "duplicate-report", "emitter", "amount", "recipient"];
       for (const change of cases) {
         const receiptLogs = structuredClone(logs);
         const witness = receiptLogs[bridge ? 6 : 2]!;
@@ -1190,15 +1103,13 @@ describe("conditional range destruction proofs", () => {
         if (change === "extra") receiptLogs.push({ ...receiptLogs[0], logIndex: `0x${(start + tuples.length).toString(16)}` });
         if (change === "recipient") receiptLogs[0].topics[2] = word(1n);
         const rows = fixture.config.events.flatMap((event) => parseMintBurnLogs(fixture.config, event,
-          receiptLogs.filter((entry) => entry.address === fixture.config.contractAddress && entry.topics[0] === event.topicHash
-            && entry.topics[event.direction === "mint" ? 1 : 2] === word(0n)),
+          receiptLogs.filter((entry) => entry.address === fixture.config.contractAddress && entry.topics[0] === event.topicHash && entry.topics[event.direction === "mint" ? 1 : 2] === word(0n)),
           new Map([[block, 1_795_737_600]]), fixture.priceContext).rows);
         contextMock.mockResolvedValueOnce(new Map([[hash, {
           tx: { hash, to, input: "0x", from: fixture.config.contractAddress, blockHash, blockNumber },
           receipt: { to, transactionHash: hash, blockNumber, blockHash, status: "0x1", logs: receiptLogs },
         }]]));
-        const result = await classifyBridgeBurnRows(rows, fixture.config, [endpoint()],
-          { count: 0, limit: 20 }, new Map());
+        const result = await classifyBridgeBurnRows(rows, fixture.config, [endpoint()], { count: 0, limit: 20 }, new Map());
         applyProof(rows, proof);
         expect(result.txContextShortfalls).toBe(0);
         expect(rows).toHaveLength(bridge ? change === "extra" ? 3 : 2 : 1);
@@ -1217,8 +1128,7 @@ describe("conditional range destruction proofs", () => {
   it.each(["usyc-hashnote", "eurs-stasis", "ausd-agora"])("requires both %s pins and an exhaustive change-free range", (id) => {
     const args = sample(id, 0n, 1n);
     expectProofReason({ ...args, boundary: { ...args.boundary, views: undefined } }, "range-guard-evidence-missing");
-    expect(completeProof({ ...args, boundary: { ...args.boundary,
-      views: { from: { rangeImplementation: word(1n) }, to: args.boundary.views!.to } } }).reason).toBe("range-guard-mismatch");
+    expect(completeProof({ ...args, boundary: { ...args.boundary, views: { from: { rangeImplementation: word(1n) }, to: args.boundary.views!.to } } }).reason).toBe("range-guard-mismatch");
     const guard = runtimeEntry(args.config)!.supplyBurnProof!.range!.guard!;
     if (guard.status !== "pinned") throw new Error("missing fixture pin");
     expect(completeProof({ ...args, conservationLogs: [{
@@ -1248,8 +1158,7 @@ describe("conditional range destruction proofs", () => {
     const args = sample(DAI, 0n, 20000n * 10n ** 18n);
     const proof = completeProof(args);
     const fixture = reviewedBurnFixture(DAI);
-    const row = parseMintBurnLogs(args.config, fixture.eventDef, args.logs[1].logs,
-      new Map([[102, 1024]]), fixture.priceContext).rows[0];
+    const row = parseMintBurnLogs(args.config, fixture.eventDef, args.logs[1].logs, new Map([[102, 1024]]), fixture.priceContext).rows[0];
     await classifyBridgeBurnRows([row], args.config, [], { count: 0, limit: 25 }, new Map(), undefined, { rangeSupplyProof: proof });
     applyProof([row], proof);
     expect(contextMock).not.toHaveBeenCalled();
@@ -1265,16 +1174,16 @@ describe("conditional range destruction proofs", () => {
     const proof = completeProof(args);
     const missingLaw = completeProof({ ...args, lawFor: () => ({ ...entry, supplyBurnProof: undefined }) });
     expect(missingLaw).toMatchObject({ status: "unavailable", mintEvidence: "require-empty", reason: "range-law-unreviewed" });
-    expect(mintBurnConservationFingerprint(args.config, () => ({ ...entry,
-      supplyBurnProof: { ...entry.supplyBurnProof, range: { law: "paired-supply-zero-transfers-v1", mintEvidence: "require-empty" } } })))
+    expect(mintBurnConservationFingerprint(args.config, () => ({ ...entry, supplyBurnProof: { ...entry.supplyBurnProof, range: { law: "paired-supply-zero-transfers-v1", mintEvidence: "require-empty" } } })))
       .not.toBe(proof.configFingerprint);
     expect(completeProof({ ...args, config: { ...args.config, decimals: 6 } }).status).toBe("unavailable");
   });
 
   it("pins mintBurnScanFingerprint stability for every existing MINT_BURN_CONFIGS entry", () => {
-    expect([MINT_BURN_CONFIGS.length, new Set(MINT_BURN_CONFIGS.map(mintBurnConfigKey)).size]).toEqual([131, 131]);
-    expect(sha256Hex(MINT_BURN_CONFIGS.map((c) => `${mintBurnConfigKey(c)}:${mintBurnScanFingerprint(c)}`).sort().join("\n")))
-      .toBe("14bb692358c6f9e77b9109a7c56ab4432311040be38fda90ae110f3048d7d943");
+    expect([MINT_BURN_CONFIGS.length, new Set(MINT_BURN_CONFIGS.map(mintBurnConfigKey)).size]).toEqual([141, 141]);
+    const preWave2 = MINT_BURN_CONFIGS.filter((c) => !c.startBlockSource.endsWith("-wave2-t1"));
+    expect(preWave2).toHaveLength(131);
+    expect(sha256Hex(preWave2.map((c) => `${mintBurnConfigKey(c)}:${mintBurnScanFingerprint(c)}`).sort().join("\n"))).toBe("14bb692358c6f9e77b9109a7c56ab4432311040be38fda90ae110f3048d7d943");
     const s = MINT_BURN_CONFIGS[0]!, b = mintBurnScanFingerprint(s);
     expect(mintBurnScanFingerprint({ ...s, tier: "extended", enabled: false, symbol: "ALT" })).toBe(b);
     for (const p of [{ startBlock: s.startBlock + 1 }, { startBlockSource: "x" }, { events: s.events.slice(0, 1) }]) {

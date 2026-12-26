@@ -358,6 +358,16 @@ describe("DefiLlama exact UUID identity", () => {
       expect(pools[0]!.pool).toBe(UUID);
     }
   });
+  it("validates fluid-dex chain prefix, token fingerprint and optional poolTokenAddress", () => {
+    const a = "0x836951eb21f3df98273517b7249dceff270d34bf", b = { ...row, project: "fluid-dex", pool_old: `ethereum-${a}` };
+    const mk = (o: Record<string, unknown> = {}) => ({ ...pool(), ...b, ...o }) as unknown as LlamaPool;
+    const ok = mk({ underlyingTokens: [TOKENS[0], `0x${"0".repeat(40)}`] });
+    expect([attachDefiLlamaPoolIdentities([ok], "fluid-dex", { data: [{ ...b, poolTokenAddress: a, underlyingTokens: [TOKENS[0], `0x${"e".repeat(40)}`] }] }), ok.pool]).toEqual([1, a]);
+    for (const bad of [{ pool_old: `polygon-${a}` }, { pool_old: a }, ...[TOKENS[0], 123, false, {}, ["bad"], "", "bad"].map((poolTokenAddress) => ({ poolTokenAddress })), { underlyingTokens: [TOKENS[0], TOKENS[0]] }, { underlyingTokens: [TOKENS[0]] }]) {
+      const t = mk();
+      expect([attachDefiLlamaPoolIdentities([t], "fluid-dex", { data: [{ ...b, ...bad }] }), t.pool]).toEqual([0, UUID]);
+    }
+  });
 });
 
 const CURRENCIES = [TOKEN0, TOKEN1] as const;

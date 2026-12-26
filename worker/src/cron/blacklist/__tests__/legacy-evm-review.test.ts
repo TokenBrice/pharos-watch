@@ -164,15 +164,16 @@ describe("legacy EVM event-time re-review", () => {
   it("stops at the subrequest reserve and leaves deferred rows queued", async () => {
     const { sqlite, db } = await openLegacyRows(10);
     const reserved = { ...runBudget(), subrequestBudget: { count: 748, limit: 900 } };
-    vi.mocked(recoverEvmBracketAmount).mockImplementation(async () => {
-      reserved.subrequestBudget.count++;
+    vi.mocked(recoverEvmBracketAmount).mockImplementation(async ({ runBudget: proofBudget }) => {
+      expect(proofBudget.subrequestBudget.limit).toBe(750);
+      proofBudget.subrequestBudget.count++;
       return { amount: null, lastErrorClass: "provider_null", lastProvider: "chain_rpc" };
     });
 
-    expect(await backfillAmounts(db, null, limiter, reserved)).toMatchObject({ attempted: 3, retried: 3 });
-    expect(recoverEvmBracketAmount).toHaveBeenCalledTimes(3);
+    expect(await backfillAmounts(db, null, limiter, reserved)).toMatchObject({ attempted: 2, retried: 2 });
+    expect([vi.mocked(recoverEvmBracketAmount).mock.calls.length, reserved.subrequestBudget.count]).toEqual([2, 750]);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM blacklist_amount_repair_queue WHERE status = 'pending'").get())
-      .toEqual({ n: 7 });
+      .toEqual({ n: 8 });
   });
 
   it("stops admitting rows when the runtime deadline is reached", async () => {

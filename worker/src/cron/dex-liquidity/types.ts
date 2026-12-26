@@ -421,9 +421,9 @@ export interface DataSources {
   curvePayloads: (CurveApiPayload | null)[];
   /** Curve chains whose per-chain read returned no payload this run. Empty when the circuit skipped the fan-out. */
   curveFailedChains: string[];
-  /** Exact-address identity attachment summary from `poolsPro?project=curve-dex`. */
+  /** Exact-address identity attachment summary for Curve rows (`poolsEnriched` + cache). */
   curveIdentityAttachment?: CurveIdentityAttachment;
-  /** DEX projects whose `poolsPro` identity read failed; their rows keep opaque provider ids this run. */
+  /** DEX projects whose `poolsEnriched` identity read failed or was budget-deferred; their rows keep opaque provider ids this run. */
   poolIdentityFailedProjects?: string[];
   graphApiKey: string | null;
   dlYieldsAvailable: boolean;

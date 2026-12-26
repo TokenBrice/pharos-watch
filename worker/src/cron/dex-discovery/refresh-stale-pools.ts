@@ -1,5 +1,6 @@
 import { SLIPSTREAM_COLLECTION_DEPLOYMENTS } from "@shared/lib/dex-slipstream-deployments";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
+import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { canonicalExitRouteScopedId, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
@@ -8,6 +9,7 @@ import { CG_CHAIN_MAP } from "../../lib/chain-registry";
 import { AERO_CHAINS } from "@shared/lib/dex-aero-deployments";
 import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import {
+  cgPoolVolume24hReading,
   CG_ONCHAIN_MIN_RESERVE_USD,
   CG_ONCHAIN_MULTI_POOL_MAX_ADDRESSES,
   fetchCgPoolsByAddressesWithStatus,
@@ -16,9 +18,14 @@ import {
   type CgPoolsByAddressResult,
 } from "../../lib/coingecko-onchain";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
+import { buildInClause, chunkArray } from "../../lib/db";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { tryParseJson } from "../../lib/json-parse";
-import type { PriceValidationReferences } from "../../lib/price-validation";
+import {
+  buildPriceValidationContext,
+  getFreshReferencePriceForContext,
+  type PriceValidationReferences,
+} from "../../lib/price-validation";
 import { RATE_LIMITS } from "../../lib/rate-limit";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
@@ -34,12 +41,25 @@ import {
   classifyCoinGeckoThrownError,
   type CgOnchainPoolRejectReason,
 } from "./crawl-coingecko-pools";
-import { cgTokenBalance, type CgPoolValuer, type CgPoolValues } from "./coingecko-pool-value";
+import {
+  CG_POOL_VALUE_MIN_RESERVE_USD,
+  cgTokenBalance,
+  isEvmPair,
+  isPriceStrippedSelfCustodyDexId,
+  type CgPoolHeldBalances,
+  type CgPoolValuer,
+  type CgPoolValues,
+} from "./coingecko-pool-value";
 import { hasValidStagedPoolTvl, isValidStagedPoolId, upsertStagedPools } from "./persistence";
 import { buildStageSignal, DISCOVERY_STAGE_TIMEOUT_MS } from "./staged-pool";
 import {
+  CG_POOL_REVIEW_VERSION,
+  DEX_UNREAD_VOLUME_CANDIDATES_KEY,
+  DEX_UNREAD_VOLUME_CANDIDATES_MAX_AGE_SEC,
+  DEX_UNREAD_VOLUME_CANDIDATES_MAX_ENTRIES,
   STAGED_POOL_CONFIDENCE_HORIZON_HOURS,
   STAGED_POOL_FRESH_HOURS,
+  type DexUnreadVolumeCandidate,
   type StagedPool,
 } from "./types";
 
@@ -70,6 +90,12 @@ export const STALE_POOL_REFRESH_POLICY = {
    * a slow or failing provider.
    */
   maxRequestsPerRun: 125,
+  /**
+   * Cap on requests spent on F2 unread live-lane candidates + F3 remembered
+   * non-CG rows combined, executed after expired CG-family rows so expired
+   * CoinGecko readings are never displaced.
+   */
+  unreadMaxRequestsPerRun: 25,
   /** Wall-clock slice of the nine-minute discovery budget; cohort crawling keeps the rest. */
   budgetMs: 150_000,
   maxConsecutiveFailures: 3,
@@ -97,6 +123,17 @@ export const STALE_POOL_REFRESH_POLICY = {
 const STALE_POOL_REFRESH_BACKOFF_KEY = "dex_stale_pool_refresh_backoff";
 
 /**
+ * CoinGecko Onchain `/pools/multi` network slugs scoped strictly to stale-pool
+ * refresh so existing Arc, Soneium, and TON rows can refresh without altering
+ * global `CG_CHAIN_MAP` (address pricing or cohort discovery).
+ */
+const STALE_REFRESH_CG_NETWORK_FALLBACKS: Readonly<Record<string, string>> = {
+  arc: "arc",
+  soneium: "soneium",
+  ton: "ton",
+};
+
+/**
  * Why an attempted pool was not refreshed, in pipeline order: a pool with
  * several stablecoin attributions reports the furthest stage any of them
  * reached. `transport` (failed request, or a pool missing from a
@@ -116,6 +153,7 @@ const STALE_POOL_REFRESH_FAILURE_REASONS = [
   "incoherentPrice",
   "implausiblePrice",
   "turnoverCeiling",
+  "unverifiedZero",
   "invalidRow",
 ] as const;
 
@@ -163,20 +201,40 @@ const SLIPSTREAM_SCOPE_SQL = SLIPSTREAM_REFRESH_SCOPES
   .map(() => "(r.chain = ? AND r.pool_type LIKE ? || '%')")
   .join(" OR ");
 
-// One row per stablecoin attribution whose CG-family reading is due, plus
-// retained Slipstream rows lacking a fresh same-id CG-family reading. The
-// NOT EXISTS probe rides the (stablecoin_id, pool_id, source) primary key.
-const SELECT_REFRESH_CANDIDATES_SQL = `SELECT r.pool_id, r.stablecoin_id, r.source, r.chain, r.protocol, r.dex_id, r.tvl_usd, r.refreshed_at
+const REMEMBERED_DIRECT_API_SCOPE_SQL =
+  "(r.protocol IN ('meteora', 'pancakeswap') OR r.pool_type = 'orca-whirlpool' OR r.pool_type LIKE 'meteora-%' OR r.pool_type LIKE 'pancakeswap-%')";
+
+// One row per stablecoin attribution whose CG-family reading is due, retained
+// Slipstream/Aero rows lacking a fresh same-id CG-family reading, or remembered
+// dexscreener/dl/direct_api (meteora, pancakeswap, orca-whirlpool) rows older
+// than 24h (or lacking volume) without a fresh <24h cg_onchain sibling. The
+// NOT EXISTS probes ride the (stablecoin_id, pool_id, source) primary key.
+const SELECT_REFRESH_CANDIDATES_SQL = `SELECT r.pool_id, r.stablecoin_id, r.source, r.chain, r.protocol, r.dex_id, r.pool_type, r.tvl_usd, r.volume_24h, r.refreshed_at
   FROM dex_pool_registry r
  WHERE r.refreshed_at >= ?
-   AND (r.source IN ('cg_onchain', 'gecko_terminal')
-     OR (r.source = 'direct_api' AND (${SLIPSTREAM_SCOPE_SQL})))
-   AND NOT EXISTS (
-     SELECT 1 FROM dex_pool_registry f
-      WHERE f.stablecoin_id = r.stablecoin_id
-        AND f.pool_id = r.pool_id
-        AND f.source IN ('cg_onchain', 'gecko_terminal')
-        AND f.refreshed_at >= ?)`;
+   AND (
+     (
+       (r.source IN ('cg_onchain', 'gecko_terminal')
+         OR (r.source = 'direct_api' AND (${SLIPSTREAM_SCOPE_SQL})))
+       AND NOT EXISTS (
+         SELECT 1 FROM dex_pool_registry f
+          WHERE f.stablecoin_id = r.stablecoin_id
+            AND f.pool_id = r.pool_id
+            AND f.source IN ('cg_onchain', 'gecko_terminal')
+            AND f.refreshed_at >= ?)
+     )
+     OR (
+       (r.source IN ('dexscreener', 'dl')
+         OR (r.source = 'direct_api' AND ${REMEMBERED_DIRECT_API_SCOPE_SQL}))
+       AND (r.refreshed_at < ? OR r.volume_24h IS NULL)
+       AND NOT EXISTS (
+         SELECT 1 FROM dex_pool_registry f
+          WHERE f.stablecoin_id = r.stablecoin_id
+            AND f.pool_id = r.pool_id
+            AND f.source = 'cg_onchain'
+            AND f.refreshed_at >= ?)
+     )
+   )`;
 
 interface RefreshCandidateRow {
   pool_id: string;
@@ -185,7 +243,9 @@ interface RefreshCandidateRow {
   chain: string;
   protocol: string;
   dex_id: string | null;
+  pool_type: string | null;
   tvl_usd: number | null;
+  volume_24h: number | null;
   refreshed_at: number;
 }
 
@@ -199,6 +259,10 @@ export interface StalePoolRefreshCandidate {
   /** No CG-family reading inside the 24h window (includes never-read Slipstream pools). */
   expired: boolean;
   stablecoinIds: string[];
+  /** Coins whose own row for this pool is cg_onchain or gecko_terminal. */
+  cgFamilyIds?: ReadonlySet<string>;
+  /** Coins whose own cg_onchain or volume-less direct_api row allows a zero-only price-stripped refresh. */
+  priceStrippedZeroIds?: ReadonlySet<string>;
 }
 
 interface StalePoolRefreshBatch {
@@ -238,6 +302,14 @@ export interface StalePoolRefreshSummary {
   backoffPruned: number;
   /** Eligible due pools not attempted this run; they stay due for the next run. */
   deferred: number;
+  /** F2 unread live-lane + F3 remembered non-CG candidates packed into this run's batches. */
+  unreadSelected: number;
+  /** F2 + F3 candidates refreshed this run. */
+  unreadRefreshed: number;
+  /** Eligible F2 + F3 candidates not attempted this run (request cap or budget). */
+  unreadDeferred: number;
+  /** Set when the unread queue or its fresh siblings could not be read; saved backoff is then left as it was. */
+  unreadQueueError?: string;
   rowsWritten: number;
   /** Due rows on chains without a CoinGecko onchain network (left to cohort discovery). */
   unsupportedPools: number;
@@ -282,7 +354,11 @@ interface RefreshStalePoolsOptions {
   dependencies?: StalePoolRefreshDependencies;
 }
 
-type RankedCandidate = StalePoolRefreshCandidate & { backoff: StalePoolRefreshBackoffEntry | null };
+type RankedCandidate = StalePoolRefreshCandidate & {
+  backoff: StalePoolRefreshBackoffEntry | null;
+  lane: "primary" | "unread";
+  ageDistanceTo72hSec: number;
+};
 
 type AttemptOutcome = StalePoolRefreshFailureReason | "refreshed";
 
@@ -290,92 +366,263 @@ function deploymentKey(stablecoinId: string, chain: string): string {
   return `${stablecoinId}\u0000${chain}`;
 }
 
+function isSlipstreamDirectScope(chain: string, poolType: string | null): boolean {
+  if (!poolType) return false;
+  return SLIPSTREAM_REFRESH_SCOPES.some(
+    (scope) => scope.chain === chain && poolType.startsWith(scope.poolTypePrefix),
+  );
+}
+
+function isPrimaryRefreshRow(row: RefreshCandidateRow): boolean {
+  return (
+    row.source === "cg_onchain" ||
+    row.source === "gecko_terminal" ||
+    (row.source === "direct_api" && isSlipstreamDirectScope(row.chain, row.pool_type))
+  );
+}
+
+async function readUnreadVolumeCandidates(
+  db: D1Database,
+  nowSec: number,
+): Promise<DexUnreadVolumeCandidate[]> {
+  const row = await db
+    .prepare("SELECT value FROM kv_config WHERE key = ?")
+    .bind(DEX_UNREAD_VOLUME_CANDIDATES_KEY)
+    .first<{ value?: string }>();
+  if (!row?.value) return [];
+  const parsed = tryParseJson(row.value, "dex unread volume candidates");
+  if (!Array.isArray(parsed)) return [];
+  const candidates: DexUnreadVolumeCandidate[] = [];
+  for (const item of parsed) {
+    if (item == null || typeof item !== "object" || Array.isArray(item)) continue;
+    const { poolId, chain, stablecoinIds, tvlUsd, observedAt } = item as Record<string, unknown>;
+    if (
+      typeof poolId !== "string" || !poolId.trim() ||
+      typeof chain !== "string" || !chain.trim() ||
+      !Array.isArray(stablecoinIds) ||
+      typeof tvlUsd !== "number" || !Number.isFinite(tvlUsd) || tvlUsd < 0 ||
+      typeof observedAt !== "number" || !Number.isFinite(observedAt)
+    ) {
+      continue;
+    }
+    if (observedAt > nowSec || nowSec - observedAt > DEX_UNREAD_VOLUME_CANDIDATES_MAX_AGE_SEC) {
+      continue;
+    }
+    const validIds = stablecoinIds.filter((id): id is string => typeof id === "string" && id.trim().length > 0);
+    if (validIds.length === 0) continue;
+    candidates.push({
+      poolId: poolId.trim(),
+      chain: chain.trim(),
+      stablecoinIds: validIds,
+      tvlUsd,
+      observedAt,
+    });
+    if (candidates.length >= DEX_UNREAD_VOLUME_CANDIDATES_MAX_ENTRIES) break;
+  }
+  return candidates;
+}
+
+async function readFreshCgOnchainPoolIds(
+  db: D1Database,
+  poolIds: readonly string[],
+  freshCutoffSec: number,
+): Promise<Set<string>> {
+  const fresh = new Set<string>();
+  if (poolIds.length === 0) return fresh;
+  for (const chunk of chunkArray(poolIds, 80)) {
+    const inClause = buildInClause(chunk);
+    const result = await db
+      .prepare(
+        `SELECT DISTINCT pool_id FROM dex_pool_registry
+          WHERE source = 'cg_onchain' AND refreshed_at >= ? AND pool_id IN (${inClause.sql})`,
+      )
+      .bind(freshCutoffSec, ...inClause.binds)
+      .all<{ pool_id: string }>();
+    for (const row of result.results ?? []) {
+      fresh.add(row.pool_id);
+    }
+  }
+  return fresh;
+}
+
 /**
- * Collapse due registry rows into one candidate per physical pool id, ordered
- * stale-first: pools with no in-window reading before pools merely due, then
- * by retained TVL descending, then pool id for a deterministic tie-break.
- * Blocked DEX rows are never candidates: admission would reject every reading,
- * so they would only spend request slots and count as stale TVL until they age
- * out of the registry horizon. Attributions to a stablecoin with no tracked
- * deployment on the pool's chain (inactive or frozen coins) are dropped for the
- * same reason, since no pool leg can ever match. A pool still inside its
- * backoff window is returned in `backedOff` instead of `candidates`; a backoff
- * entry older than the pool's newest CG-family reading is discarded, because
- * another writer admitted the pool after that miss.
+ * Collapse due registry rows and fresh F2 unread live-lane candidates into one
+ * candidate per physical pool id, split into:
+ * - `primaryCandidates`: existing CG-family and Slipstream/Aero direct_api rows,
+ *   ordered stale-first (expired before merely due), then retained TVL descending.
+ * - `unreadCandidates`: F2 exact-ID live-lane unread pools + F3 remembered
+ *   dexscreener/dl/direct_api (meteora, pancakeswap, orca-whirlpool) rows,
+ *   ordered by age nearest the 72h volume admission limit, then TVL descending.
+ * Blocked DEX rows and attributions without an active deployment on the pool's
+ * chain are dropped. Pools inside their backoff window return in `backedOff`.
  */
 function buildStalePoolRefreshCandidates(
   rows: readonly RefreshCandidateRow[],
+  unreadQueue: readonly DexUnreadVolumeCandidate[],
+  freshCgPoolIds: ReadonlySet<string>,
   nowSec: number,
   deployments: ReadonlyMap<string, ReadonlySet<string>>,
   backoff: ReadonlyMap<string, StalePoolRefreshBackoffEntry>,
-): { candidates: RankedCandidate[]; backedOff: RankedCandidate[]; unsupportedPools: number; untrackedPools: number } {
+): {
+  primaryCandidates: RankedCandidate[];
+  unreadCandidates: RankedCandidate[];
+  backedOff: RankedCandidate[];
+  unsupportedPools: number;
+  untrackedPools: number;
+} {
   const policy = STALE_POOL_REFRESH_POLICY;
   const staleCutoff = nowSec - policy.staleAgeSec;
-  const byPoolId = new Map<string, StalePoolRefreshCandidate & { latestCgRefreshAt: number | null }>();
+  type PoolAccumulator = StalePoolRefreshCandidate & {
+    latestCgRefreshAt: number | null;
+    latestRememberedRefreshAt: number | null;
+    hasPrimaryRow: boolean;
+    hasNullVolume: boolean;
+    fromUnreadQueue: boolean;
+    cgFamilyIds: Set<string>;
+    priceStrippedZeroIds: Set<string>;
+  };
+  const byPoolId = new Map<string, PoolAccumulator>();
   const unsupported = new Set<string>();
   const untracked = new Set<string>();
-  for (const row of rows) {
-    if (isBlockedDexId(row.dex_id) || isBlockedDexId(row.protocol)) continue;
-    const network = CG_CHAIN_MAP[row.chain] ?? CHAIN_META[row.chain]?.providers?.coingecko;
-    const prefix = `${row.chain}:`;
-    if (!network || !row.pool_id.startsWith(prefix) || row.pool_id.length === prefix.length) {
-      unsupported.add(row.pool_id);
-      continue;
+
+  const ensureCandidate = (
+    poolId: string,
+    chain: string,
+    stablecoinId: string,
+    tvlUsd: number | null,
+  ): PoolAccumulator | null => {
+    const network =
+      CG_CHAIN_MAP[chain] ??
+      CHAIN_META[chain]?.providers?.coingecko ??
+      STALE_REFRESH_CG_NETWORK_FALLBACKS[chain];
+    const prefix = `${chain}:`;
+    if (!network || !poolId.startsWith(prefix) || poolId.length === prefix.length) {
+      unsupported.add(poolId);
+      return null;
     }
-    if (!deployments.has(deploymentKey(row.stablecoin_id, row.chain))) {
-      untracked.add(row.pool_id);
-      continue;
+    if (!deployments.has(deploymentKey(stablecoinId, chain))) {
+      untracked.add(poolId);
+      return null;
     }
-    let candidate = byPoolId.get(row.pool_id);
+    let candidate = byPoolId.get(poolId);
     if (!candidate) {
       candidate = {
-        poolId: row.pool_id,
-        chain: row.chain,
+        poolId,
+        chain,
         network,
-        address: row.pool_id.slice(prefix.length),
+        address: poolId.slice(prefix.length),
         tvlUsd: 0,
         expired: true,
         stablecoinIds: [],
         latestCgRefreshAt: null,
+        latestRememberedRefreshAt: null,
+        hasPrimaryRow: false,
+        hasNullVolume: false,
+        fromUnreadQueue: false,
+        cgFamilyIds: new Set(),
+        priceStrippedZeroIds: new Set(),
       };
-      byPoolId.set(row.pool_id, candidate);
+      byPoolId.set(poolId, candidate);
     }
-    if (row.tvl_usd != null && Number.isFinite(row.tvl_usd)) {
-      candidate.tvlUsd = Math.max(candidate.tvlUsd, row.tvl_usd);
+    if (tvlUsd != null && Number.isFinite(tvlUsd)) {
+      candidate.tvlUsd = Math.max(candidate.tvlUsd, tvlUsd);
     }
-    if (!candidate.stablecoinIds.includes(row.stablecoin_id)) candidate.stablecoinIds.push(row.stablecoin_id);
-    if (row.source !== "direct_api") {
+    if (!candidate.stablecoinIds.includes(stablecoinId)) candidate.stablecoinIds.push(stablecoinId);
+    return candidate;
+  };
+
+  for (const row of rows) {
+    if (isBlockedDexId(row.dex_id) || isBlockedDexId(row.protocol)) continue;
+    const candidate = ensureCandidate(row.pool_id, row.chain, row.stablecoin_id, row.tvl_usd);
+    if (!candidate) continue;
+    if (isPrimaryRefreshRow(row)) {
+      candidate.hasPrimaryRow = true;
+    }
+    if (row.source === "cg_onchain" || row.source === "gecko_terminal") {
+      candidate.cgFamilyIds.add(row.stablecoin_id);
       candidate.latestCgRefreshAt = Math.max(candidate.latestCgRefreshAt ?? row.refreshed_at, row.refreshed_at);
+    } else {
+      candidate.latestRememberedRefreshAt = Math.max(
+        candidate.latestRememberedRefreshAt ?? row.refreshed_at,
+        row.refreshed_at,
+      );
+      if (row.volume_24h == null) candidate.hasNullVolume = true;
+    }
+    if (row.source === "cg_onchain" || (row.source === "direct_api" && row.volume_24h == null)) {
+      candidate.priceStrippedZeroIds.add(row.stablecoin_id);
     }
   }
-  const ranked: RankedCandidate[] = [];
-  for (const { latestCgRefreshAt, ...candidate } of byPoolId.values()) {
+
+  for (const entry of unreadQueue) {
+    if (freshCgPoolIds.has(entry.poolId)) continue;
+    for (const stablecoinId of entry.stablecoinIds) {
+      const candidate = ensureCandidate(entry.poolId, entry.chain, stablecoinId, entry.tvlUsd);
+      if (!candidate) continue;
+      candidate.fromUnreadQueue = true;
+    }
+  }
+
+  const primaryRanked: RankedCandidate[] = [];
+  const unreadRanked: RankedCandidate[] = [];
+  for (const {
+    latestCgRefreshAt,
+    latestRememberedRefreshAt,
+    hasPrimaryRow,
+    hasNullVolume,
+    fromUnreadQueue,
+    ...candidate
+  } of byPoolId.values()) {
     candidate.expired = latestCgRefreshAt == null || latestCgRefreshAt < staleCutoff;
     candidate.stablecoinIds.sort();
     const entry = backoff.get(candidate.poolId) ?? null;
     const current = entry && (latestCgRefreshAt == null || latestCgRefreshAt <= entry.at) ? entry : null;
-    ranked.push({ ...candidate, backoff: current });
+    const lane: "primary" | "unread" = hasPrimaryRow ? "primary" : "unread";
+    const ageDistanceTo72hSec =
+      fromUnreadQueue || hasNullVolume || latestRememberedRefreshAt == null
+        ? 0
+        : Math.abs(Math.max(0, nowSec - latestRememberedRefreshAt) - DEX_VOLUME_OBSERVATION_MAX_AGE_SEC);
+    const rankedItem: RankedCandidate = { ...candidate, backoff: current, lane, ageDistanceTo72hSec };
+    if (lane === "primary") primaryRanked.push(rankedItem);
+    else unreadRanked.push(rankedItem);
   }
-  ranked.sort((a, b) =>
+  primaryRanked.sort((a, b) =>
     Number(b.expired) - Number(a.expired) ||
     b.tvlUsd - a.tvlUsd ||
     (a.poolId < b.poolId ? -1 : a.poolId > b.poolId ? 1 : 0));
+  unreadRanked.sort((a, b) =>
+    a.ageDistanceTo72hSec - b.ageDistanceTo72hSec ||
+    b.tvlUsd - a.tvlUsd ||
+    (a.poolId < b.poolId ? -1 : a.poolId > b.poolId ? 1 : 0));
+
   // Half a tick of slack so cron start jitter never pushes a retry one run late.
   const slackSec = CRON_INTERVALS["sync-dex-discovery"] / 2;
-  const candidates: RankedCandidate[] = [];
-  const backedOff: RankedCandidate[] = [];
-  for (const candidate of ranked) {
+  const isDueNow = (candidate: RankedCandidate): boolean => {
     const entry = candidate.backoff;
     const retryAt = entry
       ? entry.at + Math.min(policy.backoffBaseSec * 2 ** (entry.misses - 1), policy.backoffMaxSec) - slackSec
       : nowSec;
-    (nowSec >= retryAt ? candidates : backedOff).push(candidate);
+    return nowSec >= retryAt;
+  };
+  const primaryCandidates: RankedCandidate[] = [];
+  const unreadCandidates: RankedCandidate[] = [];
+  const backedOff: RankedCandidate[] = [];
+  for (const candidate of primaryRanked) {
+    (isDueNow(candidate) ? primaryCandidates : backedOff).push(candidate);
+  }
+  for (const candidate of unreadRanked) {
+    (isDueNow(candidate) ? unreadCandidates : backedOff).push(candidate);
   }
   for (const poolId of byPoolId.keys()) {
     unsupported.delete(poolId);
     untracked.delete(poolId);
   }
-  return { candidates, backedOff, unsupportedPools: unsupported.size, untrackedPools: untracked.size };
+  return {
+    primaryCandidates,
+    unreadCandidates,
+    backedOff,
+    unsupportedPools: unsupported.size,
+    untrackedPools: untracked.size,
+  };
 }
 
 async function readStalePoolRefreshBackoff(
@@ -430,6 +677,60 @@ export function planStalePoolRefreshBatches(
   return batches.slice(0, Math.max(0, maxRequests));
 }
 
+/**
+ * Plan up to `maxRequests` total batches in three tiers:
+ * 1. Expired primary candidates (never displaced by unread/remembered pools).
+ *    Merely-due primary candidates ride along in spare slots of already-open
+ *    same-network expired batches at zero extra request cost.
+ * 2. F2 unread + F3 remembered candidates, capped at `unreadMaxRequests`.
+ * 3. Remaining merely-due primary candidates using whatever request headroom remains.
+ */
+function planPrioritizedRefreshBatches(
+  primaryCandidates: readonly RankedCandidate[],
+  unreadCandidates: readonly RankedCandidate[],
+  maxRequests: number,
+  unreadMaxRequests: number,
+  addressesPerRequest: number = STALE_POOL_REFRESH_POLICY.addressesPerRequest,
+): { batches: StalePoolRefreshBatch[]; unreadSelected: number } {
+  const expiredPrimary = primaryCandidates.filter((candidate) => candidate.expired);
+  const duePrimary = primaryCandidates.filter((candidate) => !candidate.expired);
+  const expiredBatches = planStalePoolRefreshBatches(expiredPrimary, maxRequests, addressesPerRequest);
+  const openExpiredByNetwork = new Map<string, StalePoolRefreshBatch>();
+  for (const batch of expiredBatches) {
+    openExpiredByNetwork.set(batch.network, batch);
+  }
+  const remainingDuePrimary: RankedCandidate[] = [];
+  for (const candidate of duePrimary) {
+    const open = openExpiredByNetwork.get(candidate.network);
+    if (
+      open &&
+      open.candidates.length < addressesPerRequest &&
+      fitsCgPoolBatch(candidate.network, [...open.candidates.map((row) => row.address), candidate.address])
+    ) {
+      open.candidates.push(candidate);
+    } else {
+      remainingDuePrimary.push(candidate);
+    }
+  }
+  const afterExpiredBudget = Math.max(0, maxRequests - expiredBatches.length);
+  const unreadBatches = planStalePoolRefreshBatches(
+    unreadCandidates,
+    Math.min(unreadMaxRequests, afterExpiredBudget),
+    addressesPerRequest,
+  );
+  const unreadSelected = unreadBatches.reduce((total, batch) => total + batch.candidates.length, 0);
+  const afterUnreadBudget = Math.max(0, afterExpiredBudget - unreadBatches.length);
+  const duePrimaryBatches = planStalePoolRefreshBatches(
+    remainingDuePrimary,
+    afterUnreadBudget,
+    addressesPerRequest,
+  );
+  return {
+    batches: [...expiredBatches, ...unreadBatches, ...duePrimaryBatches],
+    unreadSelected,
+  };
+}
+
 function buildDeploymentIndex(stablecoins: readonly RefreshStablecoin[]): Map<string, Set<string>> {
   const index = new Map<string, Set<string>>();
   for (const coin of stablecoins) {
@@ -470,6 +771,9 @@ export async function refreshStaleRegistryPools({
     backedOffTvl: 0,
     backoffPruned: 0,
     deferred: 0,
+    unreadSelected: 0,
+    unreadRefreshed: 0,
+    unreadDeferred: 0,
     rowsWritten: 0,
     unsupportedPools: 0,
     untrackedPools: 0,
@@ -483,39 +787,78 @@ export async function refreshStaleRegistryPools({
   const coherence = createPoolPriceCoherenceAdmissionGate("dex-discovery", "CG onchain stale refresh");
   const deployments = buildDeploymentIndex(stablecoins);
   const attemptOutcomes = new Map<string, AttemptOutcome>();
-  let candidates: RankedCandidate[] = [];
+  let primaryCandidates: RankedCandidate[] = [];
+  let unreadCandidates: RankedCandidate[] = [];
   let backedOff: RankedCandidate[] = [];
-  // Stays undefined until the backoff row is read, so a failed registry read never rewrites it.
+  // Stays undefined until every candidate read succeeded, so a partial candidate set never rewrites it.
   let backoffRaw: string | null | undefined;
 
   try {
+    const staleCutoff = nowSec - policy.staleAgeSec;
     const rows = await db
       .prepare(SELECT_REFRESH_CANDIDATES_SQL)
       .bind(
         nowSec - policy.horizonSec,
         ...SLIPSTREAM_REFRESH_SCOPES.flatMap((scope) => [scope.chain, scope.poolTypePrefix]),
         nowSec - policy.dueAgeSec,
+        staleCutoff,
+        staleCutoff,
       )
       .all<RefreshCandidateRow>();
     const backoff = await readStalePoolRefreshBackoff(db);
-    backoffRaw = backoff.raw;
-    const built = buildStalePoolRefreshCandidates(rows.results ?? [], nowSec, deployments, backoff.entries);
-    candidates = built.candidates;
+    let unreadQueue: DexUnreadVolumeCandidate[] = [];
+    let freshCgPoolIds: ReadonlySet<string> = new Set();
+    try {
+      const queued = await readUnreadVolumeCandidates(db, nowSec);
+      freshCgPoolIds = await readFreshCgOnchainPoolIds(db, queued.map((entry) => entry.poolId), staleCutoff);
+      unreadQueue = queued;
+    } catch (err) {
+      // The queue only adds pools, so its loss must not cost the registry refresh.
+      rethrowIfAborted(err, signal);
+      summary.unreadQueueError = err instanceof Error ? err.message : String(err);
+      logWorkerEvent({
+        scope: "lib",
+        level: "warn",
+        event: "dex_discovery.unread_volume_queue_read_failed",
+        job: "sync-dex-discovery",
+        message: "Unread volume queue was not read; registry refresh continues with its saved backoff",
+        error: err,
+      });
+    }
+    const built = buildStalePoolRefreshCandidates(
+      rows.results ?? [],
+      unreadQueue,
+      freshCgPoolIds,
+      nowSec,
+      deployments,
+      backoff.entries,
+    );
+    primaryCandidates = built.primaryCandidates;
+    unreadCandidates = built.unreadCandidates;
     backedOff = built.backedOff;
+    if (summary.unreadQueueError === undefined) backoffRaw = backoff.raw;
+    const totalEligible = primaryCandidates.length + unreadCandidates.length;
     summary.unsupportedPools = built.unsupportedPools;
     summary.untrackedPools = built.untrackedPools;
-    summary.poolsDue = candidates.length + backedOff.length;
+    summary.poolsDue = totalEligible + backedOff.length;
     summary.backedOff = backedOff.length;
     summary.backedOffTvl = Math.round(backedOff.reduce((total, candidate) => total + candidate.tvlUsd, 0));
 
-    if (candidates.length === 0) {
+    if (totalEligible === 0) {
       summary.outcome = "no-due-pools";
     } else if (Date.now() + policy.requestTimeoutMs >= passDeadlineMs) {
       summary.outcome = "skipped-insufficient-budget";
     } else if (!(await dependencies.shouldAttemptFetch(db, CIRCUIT_SOURCE.CG_ONCHAIN))) {
       summary.outcome = "skipped-circuit-open";
     } else {
-      const batches = planStalePoolRefreshBatches(candidates, policy.maxRequestsPerRun);
+      const planned = planPrioritizedRefreshBatches(
+        primaryCandidates,
+        unreadCandidates,
+        policy.maxRequestsPerRun,
+        policy.unreadMaxRequestsPerRun,
+      );
+      const batches = planned.batches;
+      summary.unreadSelected = planned.unreadSelected;
       summary.poolsSelected = batches.reduce((total, batch) => total + batch.candidates.length, 0);
       let consecutiveFailures = 0;
 
@@ -563,15 +906,18 @@ export async function refreshStaleRegistryPools({
         if (succeeded && result.transportOk) {
           // A schema-degraded answer dropped rows it could not validate, so a
           // missing pool there is unproven absence and must not back off.
-          const classified = classifyRefreshBatch(
+          const classified = await classifyRefreshBatch(
             batch,
             result.pools,
             await valuePools?.(batch.candidates[0]!.chain, result.pools, signal, passDeadlineMs),
+            valuePools,
             result.schemaDegraded ? "transport" : "notReturned",
             deployments,
             nowSec,
             references,
             coherence,
+            signal,
+            passDeadlineMs,
           );
           if (classified.staged.length > 0) {
             summary.rowsWritten += await upsertStagedPools(db, classified.staged, signal);
@@ -607,9 +953,19 @@ export async function refreshStaleRegistryPools({
     if (outcome === "refreshed") summary.refreshed += 1;
     else summary.failures[outcome] += 1;
   }
+  const allCandidates = [...primaryCandidates, ...unreadCandidates];
+  let unreadAttempted = 0;
+  for (const candidate of unreadCandidates) {
+    const outcome = attemptOutcomes.get(candidate.poolId);
+    if (outcome !== undefined) {
+      unreadAttempted += 1;
+      if (outcome === "refreshed") summary.unreadRefreshed += 1;
+    }
+  }
+  summary.unreadDeferred = unreadCandidates.length - unreadAttempted;
   summary.failed = attemptOutcomes.size - summary.refreshed;
-  summary.deferred = candidates.length - attemptOutcomes.size;
-  const duePools = [...candidates, ...backedOff];
+  summary.deferred = allCandidates.length - attemptOutcomes.size;
+  const duePools = [...allCandidates, ...backedOff];
   for (const candidate of duePools) {
     if (!candidate.expired || attemptOutcomes.get(candidate.poolId) === "refreshed") continue;
     summary.stalePoolsRemaining += 1;
@@ -638,6 +994,31 @@ function isBelowFloorReading({ attributes }: CgPool, parsed: ParsedPool, tracked
   return heldUsd < CG_ONCHAIN_MIN_RESERVE_USD;
 }
 
+/** What both on-chain sides are worth at fresh references, or null while either side lacks one. */
+function valueHeldSides(
+  parsed: ParsedPool,
+  held: readonly [number, number],
+  chain: string,
+  deployments: ReadonlyMap<string, ReadonlySet<string>>,
+  references: PriceValidationReferences | undefined,
+  nowSec: number,
+): number | null {
+  let totalUsd = 0;
+  for (const [side, address] of [parsed.baseTokenAddress, parsed.quoteTokenAddress].entries()) {
+    if (held[side] === 0) continue;
+    let priceUsd: number | null = null;
+    for (const [key, addresses] of deployments) {
+      const [stablecoinId, deployedOn] = key.split("\u0000");
+      if (deployedOn !== chain || !addresses.has(address)) continue;
+      priceUsd = getFreshReferencePriceForContext(buildPriceValidationContext({ stablecoinId: stablecoinId! }), references, nowSec);
+      break;
+    }
+    if (priceUsd == null) return null;
+    totalUsd += held[side]! * priceUsd;
+  }
+  return totalUsd;
+}
+
 /**
  * Match one `/pools/multi` answer back to its requested candidates and run each
  * returned pool through parse, pool-id key, tracked-leg and admission checks.
@@ -647,16 +1028,19 @@ function isBelowFloorReading({ attributes }: CgPool, parsed: ParsedPool, tracked
  * so that the merge stops counting the older value.
  * `absentOutcome` labels a requested pool missing from the answer.
  */
-function classifyRefreshBatch(
+async function classifyRefreshBatch(
   batch: StalePoolRefreshBatch,
   pools: readonly CgPool[],
   values: CgPoolValues | undefined,
+  valuePools: CgPoolValuer | undefined,
   absentOutcome: "notReturned" | "transport",
   deployments: ReadonlyMap<string, ReadonlySet<string>>,
   nowSec: number,
   references: PriceValidationReferences | undefined,
   coherence: PoolPriceCoherenceAdmissionGate,
-): { staged: StagedPool[]; outcomes: Map<string, AttemptOutcome> } {
+  signal?: AbortSignal,
+  deadlineMs?: number,
+): Promise<{ staged: StagedPool[]; outcomes: Map<string, AttemptOutcome> }> {
   const chain = batch.candidates[0]!.chain;
   const parsedByPoolId = new Map<string, { pool: CgPool; parsed: ParsedPool }>();
   // Raw provider address → pool, only to tell "not returned" from a pool that
@@ -671,6 +1055,16 @@ function classifyRefreshBatch(
 
   const staged: StagedPool[] = [];
   const outcomes = new Map<string, AttemptOutcome>();
+  const pendingF6: Array<{
+    candidate: StalePoolRefreshCandidate;
+    pool: CgPool;
+    parsed: ParsedPool;
+    stablecoinId: string;
+    trackedAddress: string;
+    valueUsd: number | undefined;
+    reason: "incoherent-price" | "implausible-price";
+  }> = [];
+
   for (const candidate of batch.candidates) {
     const hit = parsedByPoolId.get(candidate.poolId);
     if (!hit) {
@@ -709,6 +1103,24 @@ function classifyRefreshBatch(
         valueUsd,
       });
       if (!("pool" in admission)) {
+        if (
+          (admission.reason === "incoherent-price" || admission.reason === "implausible-price") &&
+          candidate.chain !== "solana" &&
+          candidate.priceStrippedZeroIds?.has(stablecoinId) &&
+          Number.isFinite(parsed.tvlUsd) &&
+          parsed.tvlUsd >= CG_ONCHAIN_MIN_RESERVE_USD &&
+          cgPoolVolume24hReading(pool.attributes) === 0
+        ) {
+          pendingF6.push({
+            candidate,
+            pool,
+            parsed,
+            stablecoinId,
+            trackedAddress,
+            valueUsd,
+            reason: admission.reason,
+          });
+        }
         failure = furtherFailure(failure, FAILURE_BY_ADMISSION_REJECT[admission.reason]);
         if (admission.reason === "min-tvl" && candidate.tvlUsd >= CG_ONCHAIN_MIN_RESERVE_USD &&
           isBelowFloorReading(pool, parsed, trackedAddress)) {
@@ -717,6 +1129,15 @@ function classifyRefreshBatch(
             { tvlUsd: parsed.tvlUsd, volume24h: null, priceUsd: null },
           ));
         }
+      } else if (
+        // CoinGecko's Solana token balances are stale on drained pools, and this
+        // pass has no Solana on-chain vault reader; refuse zero-volume admission
+        // for a coin without its own CoinGecko row, whatever its siblings have.
+        candidate.chain === "solana" &&
+        !candidate.cgFamilyIds?.has(stablecoinId) &&
+        cgPoolVolume24hReading(pool.attributes) === 0
+      ) {
+        failure = furtherFailure(failure, "unverifiedZero");
       } else if (!isValidStagedPoolId(admission.pool.poolId) || !hasValidStagedPoolTvl(admission.pool)) {
         failure = furtherFailure(failure, "invalidRow");
       } else {
@@ -726,6 +1147,73 @@ function classifyRefreshBatch(
     }
     outcomes.set(candidate.poolId, admitted ? "refreshed" : failure);
   }
+
+  if (pendingF6.length > 0) {
+    const selfCustodyByAddress = new Map<string, ParsedPool>();
+    for (const entry of pendingF6) {
+      if (isPriceStrippedSelfCustodyDexId(entry.parsed.dexId) && isEvmPair(entry.parsed) && !selfCustodyByAddress.has(entry.parsed.poolAddress)) {
+        selfCustodyByAddress.set(entry.parsed.poolAddress, entry.parsed);
+      }
+    }
+    const tombstones: StagedPool[] = [];
+    let heldBalances: CgPoolHeldBalances | null = null;
+    if (selfCustodyByAddress.size > 0 && valuePools?.readHeldBalances) {
+      heldBalances = await valuePools.readHeldBalances(
+        chain,
+        [...selfCustodyByAddress.values()],
+        signal,
+        deadlineMs,
+      );
+    }
+
+    const drainedPoolIds = new Set<string>();
+    for (const entry of pendingF6) {
+      const { candidate, pool, parsed, stablecoinId, trackedAddress, valueUsd } = entry;
+      const input = { pool, parsed, poolId: candidate.poolId, chain, context: { stablecoinId, nowSec, references } };
+      const held = heldBalances?.get(parsed.poolAddress);
+
+      // One coin's side says nothing about the other's, and the merge ends the
+      // pool for every coin on a below-floor row. Only the whole value may write one.
+      const wholePoolUsd = valueUsd ?? (held && valueHeldSides(parsed, held, chain, deployments, references, nowSec));
+      if (wholePoolUsd != null && wholePoolUsd < CG_ONCHAIN_MIN_RESERVE_USD) {
+        drainedPoolIds.add(candidate.poolId);
+        const tombstone = buildCgStagedPool(input, { tvlUsd: wholePoolUsd, volume24h: null, priceUsd: null });
+        if (candidate.tvlUsd >= CG_ONCHAIN_MIN_RESERVE_USD &&
+          isValidStagedPoolId(tombstone.poolId) && hasValidStagedPoolTvl(tombstone)) tombstones.push(tombstone);
+        continue;
+      }
+
+      const refPriceUsd = getFreshReferencePriceForContext(buildPriceValidationContext({ stablecoinId }), references, nowSec);
+      if (refPriceUsd == null || !Number.isFinite(refPriceUsd) || refPriceUsd <= 0) continue;
+      const sideIndex = trackedAddress === parsed.baseTokenAddress ? 0 : 1;
+      // An exchange whose pools hold their own tokens is read on chain or not at
+      // all. Only the others, whose balances sit in a shared contract, keep CoinGecko's.
+      const trackedBalance = isPriceStrippedSelfCustodyDexId(parsed.dexId)
+        ? held?.[sideIndex] ?? Number.NaN
+        : cgTokenBalance(sideIndex === 0 ? pool.attributes.base_token_balance : pool.attributes.quote_token_balance);
+      const cappedTvlUsd = Math.min(parsed.tvlUsd, valueUsd ?? Number.POSITIVE_INFINITY, 2 * trackedBalance * refPriceUsd);
+      // Below the floor only this coin's side is spent: leave its row out and the pool alone.
+      if (!(cappedTvlUsd >= CG_ONCHAIN_MIN_RESERVE_USD)) continue;
+
+      const priceStripped = buildCgStagedPool(input, { tvlUsd: cappedTvlUsd, volume24h: 0, priceUsd: null });
+      priceStripped.rawJson = JSON.stringify({
+        ...(parsed.tvlUsd >= CG_POOL_VALUE_MIN_RESERVE_USD ? { identityReviewVersion: CG_POOL_REVIEW_VERSION } : {}),
+        priceWithheldReason: entry.reason,
+        tradeVerifiedZero: true,
+      });
+      if (isValidStagedPoolId(priceStripped.poolId) && hasValidStagedPoolTvl(priceStripped)) {
+        staged.push(priceStripped);
+        outcomes.set(candidate.poolId, "refreshed");
+      } else {
+        const current = outcomes.get(candidate.poolId);
+        if (current && current !== "refreshed") outcomes.set(candidate.poolId, furtherFailure(current, "invalidRow"));
+      }
+    }
+    // The merge would drop any sibling row of a drained pool, so none is written or reported.
+    for (const poolId of drainedPoolIds) outcomes.set(poolId, "minTvl");
+    return { staged: [...staged.filter((row) => !drainedPoolIds.has(row.poolId)), ...tombstones], outcomes };
+  }
+
   return { staged, outcomes };
 }
 

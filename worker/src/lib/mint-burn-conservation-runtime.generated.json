@@ -3,6 +3,15 @@
   "entries": [
     {
       "chainId": "arbitrum",
+      "stablecoinId": "pyusd-paypal",
+      "address": "0x46850ad61c2b7d64d08c9c754f45254596696984",
+      "decimals": 6,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "arbitrum",
       "stablecoinId": "pyusdx-moonpay",
       "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
       "decimals": 6,
@@ -15,6 +24,42 @@
       "stablecoinId": "usdai-usd-ai",
       "address": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
       "decimals": 18,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "arbitrum",
+      "stablecoinId": "usdg-paxos",
+      "address": "0x004b506865409877c9fa29bfb1eba929984b9bbc",
+      "decimals": 6,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "avalanche",
+      "stablecoinId": "avusd-avant",
+      "address": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+      "decimals": 18,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "avalanche",
+      "stablecoinId": "buidl-blackrock",
+      "address": "0x53fc82f14f009009b440a706e31c9021e1196a2f",
+      "decimals": 6,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "avalanche",
+      "stablecoinId": "usdt-tether",
+      "address": "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7",
+      "decimals": 6,
       "disposition": "admitted",
       "eventSet": "transfer",
       "invariant": "transfer-supply"
@@ -43,6 +88,51 @@
       "stablecoinId": "pyusdx-moonpay",
       "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
       "decimals": 6,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "bsc",
+      "stablecoinId": "buidl-blackrock",
+      "address": "0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f",
+      "decimals": 6,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "bsc",
+      "stablecoinId": "fdusd-first-digital",
+      "address": "0xc5f0f7b66764f6ec8c8dff7ba683102295e16409",
+      "decimals": 18,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "bsc",
+      "stablecoinId": "tbill-openeden",
+      "address": "0x5b4681f0d7a01b817675f25892d3ad73572fd1d9",
+      "decimals": 18,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "bsc",
+      "stablecoinId": "u-united-stables",
+      "address": "0xce24439f2d9c6a2289f741120fe202248b666666",
+      "decimals": 18,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "bsc",
+      "stablecoinId": "usd1-world-liberty-financial",
+      "address": "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+      "decimals": 18,
       "disposition": "admitted",
       "eventSet": "transfer",
       "invariant": "transfer-supply"
@@ -534,6 +624,15 @@
       "stablecoinId": "idrt-rupiah-token",
       "address": "0x998ffe1e43facffb941dc337dd0468d52ba5b48a",
       "decimals": 2,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "ethereum",
+      "stablecoinId": "itry-brix",
+      "address": "0xb492b4afd9658093694cf9452d5c272e8230f3b0",
+      "decimals": 18,
       "disposition": "admitted",
       "eventSet": "transfer",
       "invariant": "transfer-supply"
@@ -1559,15 +1658,6 @@
       "invariant": "transfer-supply"
     },
     {
-      "chainId": "tron",
-      "stablecoinId": "usdt-tether",
-      "address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
-      "decimals": 6,
-      "disposition": "unsupported",
-      "unsupportedReason": "tron-historical-state-unavailable",
-      "eventSet": "config-events"
-    },
-    {
       "chainId": "polygon",
       "stablecoinId": "copm-minteo",
       "address": "0x12050c705152931cfee3dd56c52fb09dea816c23",
@@ -1577,13 +1667,13 @@
       "invariant": "transfer-supply"
     },
     {
-      "chainId": "ethereum",
-      "stablecoinId": "itry-brix",
-      "address": "0xb492b4afd9658093694cf9452d5c272e8230f3b0",
-      "decimals": 18,
-      "disposition": "admitted",
-      "eventSet": "transfer",
-      "invariant": "transfer-supply"
+      "chainId": "tron",
+      "stablecoinId": "usdt-tether",
+      "address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+      "decimals": 6,
+      "disposition": "unsupported",
+      "unsupportedReason": "tron-historical-state-unavailable",
+      "eventSet": "config-events"
     }
   ]
 }

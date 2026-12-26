@@ -8,6 +8,7 @@ import { canonicalExitRouteAssetKey, canonicalExitRouteChain, canonicalExitRoute
 import { CG_POOL_VALUE_MIN_RESERVE_USD } from "../dex-discovery/coingecko-pool-value";
 import {
   CG_POOL_REVIEW_VERSION,
+  DEX_UNREAD_VOLUME_CANDIDATES_MAX_ENTRIES,
   TEZOS_POOL_IDENTITY_REVIEW_VERSION,
   DIRECT_POOL_REVIEW_VERSION,
   REVIEWED_DIRECT_POOL_TYPE_PATTERN,
@@ -16,6 +17,7 @@ import {
   STAGED_POOL_MAX_TVL_USD,
   stagedPoolConfidence,
   stagedPoolMaturityDays,
+  type DexUnreadVolumeCandidate,
 } from "../dex-discovery/types";
 import { CG_ONCHAIN_MIN_RESERVE_USD } from "../../lib/coingecko-onchain";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
@@ -56,7 +58,7 @@ import {
 import { attachEvmV2CandidateToRetainedPool, buildEvmV2ExecutionCandidate } from "./constant-product-v2";
 import { resolveRegistryPools, type RegistryPoolView } from "./registry-resolver";
 import {
-  getHorizonValuationAt, getRegistryCurveOverlap, getRegistryPriceObservedAt, isCurveWriteback,
+  getHorizonValuationAt, getRegistryCurveOverlap, getRegistryPriceObservedAt, isCurveWriteback, isPancakeV3Writeback,
 } from "./registry-writeback-evidence";
 import { DEX_VOLUME_TRADE_VERIFIED_ZERO_SOURCES } from "./constants";
 import { isDeadPool } from "./scoring-helpers";
@@ -290,16 +292,59 @@ function retainedPoolKey(stablecoinId: string, exactPoolKey: string): string {
   return `${stablecoinId}\u0000${exactPoolKey}`;
 }
 
+interface UnreadLivePoolTarget {
+  stablecoinId: string;
+  pool: PoolEntry;
+}
+
+const VOLUME_HANDOFF_SOURCE_TIER: Record<StagedPool["source"], number> = {
+  direct_api: 1,
+  dl: 1,
+  cg_onchain: 2,
+  gecko_terminal: 2,
+  dexscreener: 3,
+  horizon: 3,
+  aquarius: 3,
+  tezos: 3,
+  "icon-balanced": 3,
+  "kava-swap": 3,
+  "osmosis-sqs": 3,
+  "noble-swap": 3,
+  sundaeswap: 3,
+  cg_tickers: 4,
+};
+
+function comparePhysicalVolumeCandidate(
+  a: { source: StagedPool["source"]; observedAt: number },
+  b: { source: StagedPool["source"]; observedAt: number },
+  nowSec: number,
+): number {
+  const aFresh = nowSec - a.observedAt <= STAGED_POOL_FRESH_HOURS * 3600 ? 0 : 1;
+  const bFresh = nowSec - b.observedAt <= STAGED_POOL_FRESH_HOURS * 3600 ? 0 : 1;
+  if (aFresh !== bFresh) return aFresh - bFresh;
+  const aTier = Object.prototype.hasOwnProperty.call(VOLUME_HANDOFF_SOURCE_TIER, a.source)
+    ? VOLUME_HANDOFF_SOURCE_TIER[a.source]
+    : Infinity;
+  const bTier = Object.prototype.hasOwnProperty.call(VOLUME_HANDOFF_SOURCE_TIER, b.source)
+    ? VOLUME_HANDOFF_SOURCE_TIER[b.source]
+    : Infinity;
+  if (aTier !== bTier) return aTier - bTier;
+  if (a.observedAt !== b.observedAt) return b.observedAt - a.observedAt;
+  return a.source < b.source ? -1 : a.source > b.source ? 1 : 0;
+}
+
 /**
  * Register every live-lane pool's exact identity for its coin and return the
- * pools that carry no 24h volume, keyed by (stablecoin, exact pool key), so
- * a dedup-skipped registry view of the same pool can hand them its reading.
+ * pools that carry no 24h volume, keyed by physical exact pool key across all
+ * coins sharing that pool, so an in-window registry reading stored under any
+ * coin attribution can hand them its reading.
  */
 function registerRetainedPoolExactStablecoins(
   knownPoolIndex: KnownPoolIdentityIndex,
   metrics: Map<string, SourcePoolGraph>,
-): Map<string, PoolEntry> {
-  const unreadLivePools = new Map<string, PoolEntry>();
+): Map<string, UnreadLivePoolTarget[]> {
+  const unreadLivePools = new Map<string, UnreadLivePoolTarget[]>();
+  const seenTargets = new Set<string>();
   for (const [stablecoinId, metric] of metrics) {
     for (const pool of metric.pools ?? []) {
       const identity = buildPoolIdentity({
@@ -312,8 +357,12 @@ function registerRetainedPoolExactStablecoins(
       registerKnownPoolExactStablecoin(knownPoolIndex, identity, stablecoinId);
       const reading = pool.volumeReading;
       if (identity.exactPoolKey && reading?.volume24hUsd == null) {
-        const key = retainedPoolKey(stablecoinId, identity.exactPoolKey);
-        if (!unreadLivePools.has(key)) unreadLivePools.set(key, pool);
+        const dedupeKey = retainedPoolKey(stablecoinId, identity.exactPoolKey);
+        if (seenTargets.has(dedupeKey)) continue;
+        seenTargets.add(dedupeKey);
+        const targets = unreadLivePools.get(identity.exactPoolKey);
+        if (targets) targets.push({ stablecoinId, pool });
+        else unreadLivePools.set(identity.exactPoolKey, [{ stablecoinId, pool }]);
       }
     }
   }
@@ -601,10 +650,8 @@ function requiresAuthoritativeProtocolConfirmation(
   // for exactly the assets whose only pools sit below the direct-source floor.
   if (tvlUsd == null || tvlUsd < DIRECT_API_POOL_MIN_TVL_USD) return false;
   const familyDescriptor = `${dexId} ${poolType}`.toLowerCase();
-  if (protocol === "pancakeswap") {
-    if (familyDescriptor.includes("v2")) return false;
-    if (!/(v3|v4|concentrated|\bclmm\b|\bcg-cl-)/.test(familyDescriptor)) return false;
-  }
+  // Judged row by row before resolution, in `isUnconfirmedPancakeSwapV3Row`.
+  if (protocol === "pancakeswap") return false;
   if (protocol === "aerodrome") {
     // The protocol-native fetcher covers Slipstream only. Do not let a clean
     // concentrated-liquidity inventory veto classic v2 pools that are outside
@@ -614,6 +661,21 @@ function requiresAuthoritativeProtocolConfirmation(
   }
   const enforcedChains = authoritativeConfirmation.enforcedChainsByProtocol.get(protocol);
   return enforcedChains?.has(chain.toLowerCase()) ?? false;
+}
+
+/**
+ * A remembered PancakeSwap v3 row that this run's census does not list. The
+ * census covers only what its own fetcher writes, and it drops the row before
+ * the resolver ranks sources, so another provider's reading of the pool counts.
+ */
+function isUnconfirmedPancakeSwapV3Row(
+  pool: StagedPool,
+  confirmation: AuthoritativeStagedPoolConfirmationIndex | undefined,
+): boolean {
+  return isPancakeV3Writeback(pool) &&
+    pool.tvlUsd != null && pool.tvlUsd >= DIRECT_API_POOL_MIN_TVL_USD &&
+    confirmation?.enforcedChainsByProtocol.get("pancakeswap")?.has(canonicalExitRouteChain(pool.chain)) === true &&
+    confirmation.confirmedExactKeysByProtocol.get("pancakeswap")?.has(pool.poolId) !== true;
 }
 
 function incrementSkipDimension(
@@ -709,6 +771,7 @@ export async function mergeStagedPools(
   registryFamilyBySource: Record<string, number>;
   deadPoolUnindexedChainSkips: DeadPoolUnindexedChainSkips;
   untrackedCounterpartyPoolKeys: Set<string>;
+  unreadVolumeCandidates?: DexUnreadVolumeCandidate[];
 }> {
   const result = await runWithOverloadRetry(
     () =>
@@ -866,6 +929,26 @@ export async function mergeStagedPools(
     exactIdentitySkipped++;
     incrementSkipDimension(skipDimensions, "duplicate_exact_identity", pool, { conflict: "pair_view" });
   }
+  removeBlockedRows(observations, (pool) => {
+    if (!isUnconfirmedPancakeSwapV3Row(pool, authoritativeConfirmation)) return false;
+    skippedCount++;
+    authoritativeProtocolSkipped++;
+    incrementSkipDimension(skipDimensions, "authoritative_confirmation_missing", pool);
+    return true;
+  });
+  const freshPositiveCgOnchainPoolKeys = new Set<string>();
+  for (const obs of observations) {
+    if (
+      obs.source === "cg_onchain" &&
+      obs.volume24h != null &&
+      obs.volume24h > 0 &&
+      obs.refreshedAt <= registryEvaluatedAtSec &&
+      registryEvaluatedAtSec - obs.refreshedAt <= STAGED_POOL_FRESH_HOURS * 3600
+    ) {
+      const { exactPoolKey } = buildStagedPoolEntry(obs, registryEvaluatedAtSec).identity;
+      if (exactPoolKey) freshPositiveCgOnchainPoolKeys.add(exactPoolKey);
+    }
+  }
   const views: Array<RegistryPoolView | undefined> = resolveRegistryPools(observations, registryEvaluatedAtSec);
   observations.length = 0;
   let registryMultiSourcePools = 0;
@@ -887,6 +970,13 @@ export async function mergeStagedPools(
   >();
   const trackedPairPoolKeys = new Set<string>();
   const untrackedPairPoolKeys = new Set<string>();
+  /** Registry spelling of an unread live pool whose match key folds case (TON). */
+  const casedPoolIdByKey = new Map<string, string>();
+  const sameCoinVolumeByTargetKey = new Map<string, DexPoolVolumeReading>();
+  const physicalVolumeByPoolKey = new Map<
+    string,
+    { reading: DexPoolVolumeReading; source: StagedPool["source"]; observedAt: number }
+  >();
 
   for (let viewIndex = 0; viewIndex < views.length; viewIndex++) {
     const view = views[viewIndex];
@@ -968,7 +1058,11 @@ export async function mergeStagedPools(
       )
     ) {
       const confirmedExactKeys = authoritativeConfirmation?.confirmedExactKeysByProtocol.get(normalizedProtocol);
-      if (!identity.exactPoolKey || !confirmedExactKeys?.has(identity.exactPoolKey)) {
+      const exemptByFreshCgOnchain =
+        normalizedProtocol === "orca" &&
+        identity.exactPoolKey != null &&
+        freshPositiveCgOnchainPoolKeys.has(identity.exactPoolKey);
+      if (!exemptByFreshCgOnchain && (!identity.exactPoolKey || !confirmedExactKeys?.has(identity.exactPoolKey))) {
         skippedCount++;
         authoritativeProtocolSkipped++;
         incrementSkipDimension(skipDimensions, "authoritative_confirmation_missing", stagedPool);
@@ -1063,29 +1157,57 @@ export async function mergeStagedPools(
       },
       { allowOptionalWildcard: true },
     );
+    if (identity.exactPoolKey && identity.exactPoolKey !== stagedPool.poolId && unreadLivePools.has(identity.exactPoolKey)) {
+      casedPoolIdByKey.set(identity.exactPoolKey, stagedPool.poolId);
+    }
+    // Track in-window physical-pool volume readings so a fresh reading stored
+    // under one coin can hand off to every live-lane coin entry sharing the same
+    // physical pool. Never copy another coin's single-leg dead-pool signature.
+    // CoinGecko's Solana zero is unproven for a coin it was not admitted for: its
+    // balances there outlive a drained pool, so only the coin's own row may use it.
+    const unverifiedSolanaZero = viewChain === "solana" && registryReading.volume24hUsd === 0 &&
+      view.volume?.source !== "direct_api";
+    if (
+      identity.exactPoolKey &&
+      unreadLivePools.has(identity.exactPoolKey) &&
+      view.volume &&
+      !unverifiedSolanaZero &&
+      registryReading.observedAtSec != null &&
+      isMeasuredReading(registryReading, registryEvaluatedAtSec)
+    ) {
+      const candidate = {
+        reading: {
+          volume24hUsd: registryReading.volume24hUsd,
+          volume7dUsd: null,
+          observedAtSec: registryReading.observedAtSec,
+        },
+        source: view.volume.source,
+        observedAt: registryReading.observedAtSec,
+      };
+      const existing = physicalVolumeByPoolKey.get(identity.exactPoolKey);
+      if (
+        !existing ||
+        comparePhysicalVolumeCandidate(candidate, existing, registryEvaluatedAtSec) < 0
+      ) {
+        physicalVolumeByPoolKey.set(identity.exactPoolKey, candidate);
+      }
+    }
+
     const dedupReason = knownDedupReason ?? stagedDedupReason;
     if (dedupReason) {
-      // The live lane already retained this exact pool for this coin. When it
-      // observed no volume (Sugar Slipstream publishes none), the resolver's
-      // measured reading is the pool's reading: dropping it would hide a
-      // trade-verified zero behind a missing value.
-      const unreadKey = knownDedupReason === "exact" && identity.exactPoolKey
-        ? retainedPoolKey(stagedPool.stablecoinId, identity.exactPoolKey)
-        : null;
-      const unreadLivePool = unreadKey ? unreadLivePools.get(unreadKey) : undefined;
-      // DeFiLlama lists a quiet pool with its week and no day. Such a row takes only
-      // an in-window zero, which no turnover or size guard can act on. Its week keeps
-      // its own clock, and the pool never takes the dead-pool signature.
-      const week = unreadLivePool?.volumeReading?.volume7dUsd == null ? null : unreadLivePool.volumeReading;
-      const usable = !week || (registryReading.volume24hUsd === 0 && isMeasuredReading(registryReading, registryEvaluatedAtSec));
-      if (unreadKey && unreadLivePool && view.volume && usable) {
-        unreadLivePool.volumeReading = !week ? registryReading : {
-          volume24hUsd: 0, volume7dUsd: week.volume7dUsd, observedAtSec: registryReading.observedAtSec,
-          volume7dObservedAtSec: week.observedAtSec,
-        };
-        unreadLivePool.volumeUsd1d = registryReading.volume24hUsd;
-        unreadLivePools.delete(unreadKey);
-        if (fallbackCounters) fallbackCounters.stagedLiveVolumeBackfill++;
+      // The live lane already retained this exact pool for this coin. Keep the
+      // coin's own measured reading (including any dead-pool signature proven on
+      // this coin's legs) before falling back to a sibling coin's reading.
+      if (
+        knownDedupReason === "exact" &&
+        identity.exactPoolKey &&
+        view.volume &&
+        isMeasuredReading(registryReading, registryEvaluatedAtSec)
+      ) {
+        const targetKey = retainedPoolKey(stagedPool.stablecoinId, identity.exactPoolKey);
+        if (!sameCoinVolumeByTargetKey.has(targetKey)) {
+          sameCoinVolumeByTargetKey.set(targetKey, registryReading);
+        }
       }
       if (evmV2ExecutionCandidate) {
         attachEvmV2CandidateToRetainedPool({
@@ -1185,6 +1307,70 @@ export async function mergeStagedPools(
     }
   }
   views.length = 0;
+  freshPositiveCgOnchainPoolKeys.clear();
+
+  // Apply physical-pool volume handoffs to unread live-lane pools, then capture
+  // any exact-ID pools still lacking 24h volume into the bounded refresh queue.
+  const unreadVolumeCandidates: DexUnreadVolumeCandidate[] = [];
+  for (const [exactPoolKey, targets] of unreadLivePools) {
+    const physicalReading = physicalVolumeByPoolKey.get(exactPoolKey)?.reading;
+    const remainingTargets: UnreadLivePoolTarget[] = [];
+    for (const target of targets) {
+      const reading =
+        sameCoinVolumeByTargetKey.get(retainedPoolKey(target.stablecoinId, exactPoolKey)) ??
+        physicalReading;
+      // DeFiLlama lists a quiet pool with its week and no day. Such a row takes
+      // only an in-window zero, which no turnover or size guard can act on. Its
+      // week keeps its own clock, and the pool never takes the dead-pool signature.
+      // Rows without a week also require an in-window reading so an expired
+      // (>72h) registry row never overwrites a live pool's clock.
+      const week = target.pool.volumeReading?.volume7dUsd == null ? null : target.pool.volumeReading;
+      const measured = reading != null && isMeasuredReading(reading, registryEvaluatedAtSec);
+      const usable = measured && (!week || reading.volume24hUsd === 0);
+      if (usable && reading) {
+        target.pool.volumeReading = !week
+          ? reading
+          : {
+              volume24hUsd: 0,
+              volume7dUsd: week.volume7dUsd,
+              observedAtSec: reading.observedAtSec,
+              volume7dObservedAtSec: week.observedAtSec,
+            };
+        target.pool.volumeUsd1d = reading.volume24hUsd;
+        if (fallbackCounters) fallbackCounters.stagedLiveVolumeBackfill++;
+      } else {
+        remainingTargets.push(target);
+      }
+    }
+    if (remainingTargets.length === 0) continue;
+    const chain = canonicalExitRouteChain(remainingTargets[0]!.pool.chain);
+    if (chain === "orderbook" || exactPoolKey.startsWith("orderbook:")) continue;
+    const stablecoinIds = [...new Set(remainingTargets.map((target) => target.stablecoinId))].sort();
+    const tvlUsd = remainingTargets.reduce(
+      (max, target) => Math.max(max, Number.isFinite(target.pool.tvlUsd) ? target.pool.tvlUsd : 0),
+      0,
+    );
+    unreadVolumeCandidates.push({
+      // The match key folds TON case, which providers need: queue the live
+      // spelling, or the registry's where DefiLlama itself published lowercase.
+      poolId: remainingTargets.map((target) => canonicalExitRouteScopedKey(chain, target.pool.poolId))
+        .find((id) => id !== exactPoolKey) ?? casedPoolIdByKey.get(exactPoolKey) ?? exactPoolKey,
+      chain,
+      stablecoinIds,
+      tvlUsd,
+      observedAt: registryEvaluatedAtSec,
+    });
+  }
+  unreadVolumeCandidates.sort(
+    (a, b) => b.tvlUsd - a.tvlUsd || (a.poolId < b.poolId ? -1 : a.poolId > b.poolId ? 1 : 0),
+  );
+  if (unreadVolumeCandidates.length > DEX_UNREAD_VOLUME_CANDIDATES_MAX_ENTRIES) {
+    unreadVolumeCandidates.length = DEX_UNREAD_VOLUME_CANDIDATES_MAX_ENTRIES;
+  }
+  sameCoinVolumeByTargetKey.clear();
+  physicalVolumeByPoolKey.clear();
+  casedPoolIdByKey.clear();
+  unreadLivePools.clear();
 
   if (uniqueDerivedIdentitySkipped > 0) {
     logWorkerEventArgs("handler", "info", `[dex-liquidity] Skipped ${uniqueDerivedIdentitySkipped} staged pools via unique derived identity`);
@@ -1251,5 +1437,6 @@ export async function mergeStagedPools(
       ]),
     ),
     untrackedCounterpartyPoolKeys: untrackedPairPoolKeys,
+    unreadVolumeCandidates,
   };
 }

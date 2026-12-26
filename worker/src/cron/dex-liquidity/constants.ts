@@ -39,8 +39,8 @@ export const DEX_LIQUIDITY_POOL_MIN_TVL_USD = 10_000;
  */
 export const CURVE_TWIN_FINGERPRINT_MAX_TVL_RATIO = 2.0;
 /**
- * Bounded hold ceiling on `:16` publication when `poolsPro?project=curve-dex`
- * is completely unavailable (`#2260`, Option F2). Holds only while the newest
+ * Bounded hold ceiling on `:16` publication when Curve exact identity resolution
+ * (`poolsEnriched`) is completely unavailable (`#2260`, Option F2). Holds only while the newest
  * accepted same-epoch v11+ generation is strictly under two hours old, then
  * falls through to Layer-2 publication so a prolonged outage cannot stall DEX
  * liquidity indefinitely.

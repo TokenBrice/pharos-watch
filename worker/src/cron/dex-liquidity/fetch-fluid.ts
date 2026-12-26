@@ -1,4 +1,4 @@
-import { indexFluidDefiLlamaAliases, indexFluidSwapStatuses, type FluidSwapStatusIndex } from "./fluid-swap-status";
+import { indexFluidSwapStatuses, type FluidSwapStatusIndex } from "./fluid-swap-status";
 import { passesRawTokenVolumeSourcePreflight } from "./pool-volume-sanity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { readRecord } from "@shared/lib/type-guards";
@@ -365,15 +365,6 @@ export async function fetchFluidPools(
     }
   }
 
-  if (fluidSwapStatuses.size > 0) {
-    try {
-      const aliases = await readFluidIndex("https://yields.llama.fi/poolsPro?project=fluid-dex", 10_000, 0, signal);
-      indexFluidDefiLlamaAliases(fluidSwapStatuses, aliases.payload);
-    } catch (error) {
-      rethrowIfAborted(error, signal);
-      errors.push(`Fluid DefiLlama aliases: ${toErrorMessage(error)}`);
-    }
-  }
   const result = makeDexApiFetchResult(results, {
     ok: successfulChains > 0,
     degraded: errors.length > 0,

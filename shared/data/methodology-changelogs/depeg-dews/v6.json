@@ -1,5 +1,19 @@
 [
   {
+    "version": "6.63",
+    "title": "Blind-open PegScore live corroboration and 24-hour sustained single-source onset",
+    "date": "2026-12-25",
+    "effectiveAt": 1798156800,
+    "summary": "Open confirmed depegs that lost secondary confirmation count their blind elapsed duration and active penalty toward PegScore while a fresh, observed, clocked live primary quote stays off peg in the same direction (preserving blind-vs-trusted, unpriced kept-score, and FX/metal closed-session monotonicity), and single-source stablecoins ($1M to $500M) staying continuously off peg for 24 hours at >=2% USD or >=3% non-USD promote unless vetoed by a fresh clocked $50K+ pool at par or blocked by unreadable >=$50K DEX evidence.",
+    "impact": [
+      "Blind-open PegScore (`shared/lib/peg-utils.ts`, `shared/lib/peg-score.ts`, `worker/src/lib/peg-analytics.ts`, Safety Score V9 capture/provenance): one shared live-quote admission helper (`resolveAdmittedLiveBlindOpenDeviationBps`) admits only fresh (<=1,800 s), observed, non-cached, clocked primary quotes across peg-analytics, V9 capture, V9 incident census, and peg-provenance. Corroborated open events retain their unrecovered open-session blind span even after a trusted off-peg print lands (`trusted <= blind`), hold their open-session score across scheduled FX/metal closures (`held-closed-session` / `reference-market-closed`), and keep the last admitted deviation while the live quote is unavailable, stale, cached or clockless, in both the public PegScore and the Safety Score, until the event closes or a trusted at-par reading follows (`keptScore <= lastPricedScore`). Recovered and opposite-direction quotes carry no blind penalty.",
+      "24-hour sustained single-source onset (`shared/lib/depeg-config.ts`, `shared/lib/status-thresholds.ts`, `worker/src/lib/depeg-pending.ts`, `worker/src/lib/canary-checks-depeg.ts`, `worker/src/cron/pending-depeg-confirmation*.ts`): USD-domain pending candidates backed by a fresh upstream-dated single-source primary with $1M to $500M circulating supply track true continuity in `peer_basis_json.sustainedSingleSource` (resetting on any run below 200 bps USD / 300 bps non-USD) and promote after 24 continuous hours as `temporal:24h+sustained-single-source` at `low` (0.5x) severity weight. Promotion is vetoed by any non-dust >=$50K on-chain DEX pool inside threshold or opposite direction whose clock is within the 75-minute hourly publication budget, and is blocked (ADR-28), without dropping the candidate, while any known >=$50K DEX pool/row/challenger snapshot is older, clockless, incomplete, or malformed. The `depeg-pending` canary grants the 24h+1200s ceiling strictly to verified sustained single-source rows without relaxing normal 135-minute rows.",
+      "Capital-controlled fiat FX benchmarks (`shared/lib/peg-taxonomy.ts`, `docs/depeg-detection.md`): ARS (`wARS`) and NGN (`cNGN`) remain benchmarked against official central-bank FX rates rather than parallel market rates (public disclosure copy awaits Operator approval)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.62",
     "title": "Keep depeg recovery active at capacity",
     "date": "2026-12-18",

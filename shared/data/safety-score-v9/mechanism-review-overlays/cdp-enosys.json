@@ -19,11 +19,12 @@
           "url": "https://flare-explorer.flare.network/block/65612597"
         }
       ],
-      "notes": "Measured at finalized Flare block 65110774; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/cdp-enosys/2026-07-15-block-65110774.json. The token-derived registry enumerated all four configured branches, with unique controllers and collateral tokens. Debt and supply diverged 0.0014%. Protocol-priced collateral over debt gives 1.741687; Stability Pool deposits over supply give 0.851917, or 0.850663 after capping each pool to its own branch debt. Every branch was live and redeemable at the pinned block. The 2026-07-22 re-read at block 65612597 confirmed the same branch set and ratios. Stability Pool coverage above 0.85 of supply grades backstop adequate; documented SCR shutdown plus redistribution without a further bad-debt waterfall grades shutdown/bad-debt limited; live permissionless redemption on every branch grades structural redemption adequate. The upgraded stXRP oracle remains a separate, unresolved blocker outside this review.",
+      "notes": "Measured at finalized Flare block 65110774; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/cdp-enosys/2026-07-15-block-65110774.json. The token-derived registry enumerated all four configured branches, with unique controllers and collateral tokens. Debt and supply diverged 0.0014%. Protocol-priced collateral over debt gives 1.741687; Stability Pool deposits over supply give 0.851917, or 0.850663 after capping each pool to its own branch debt. Every branch was live and redeemable at the pinned block. The 2026-07-22 re-read at block 65612597 confirmed the same branch set and ratios. Stability Pool coverage above 0.85 of supply grades backstop adequate; documented SCR shutdown plus redistribution without a further bad-debt waterfall grades shutdown/bad-debt limited; live permissionless redemption on every branch grades structural redemption adequate. The upgraded stXRP oracle remains a separate, unresolved blocker outside this review. 2026-12-25 re-read at finalized Flare block 77660626 (2026-12-25T19:13:26Z): four-branch protocol-priced collateral $2,790,636.62 over 1,426,052.61 CDP branch debt (supply 1,426,026.91) gives collateralizationRatio 1.956896, and Stability Pool deposits give liquidationCapacityRatio 0.692896 (0.661792 branch-capped).",
       "metrics": {
-        "collateralizationRatio": 1.741687,
-        "liquidationCapacityRatio": 0.851917
+        "collateralizationRatio": 1.956896,
+        "liquidationCapacityRatio": 0.692896
       },
+      "metricsMeasuredAt": "2026-12-25",
       "metricApplicability": {
         "collateralizationRatio": {
           "state": "measured"

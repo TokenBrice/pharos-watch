@@ -470,7 +470,7 @@ Use the published `grade` for band-based decisions. A rated asset changes letter
 
 On `/api/dex-liquidity`, `totalTvlUsd` includes retained pools with paused swaps. For nonempty inventories published under v7.57, `effectiveDepth` reports the admitted `amountUsd`, `coverage`, `pausedPoolCount` and `unknownPoolCount`. Complete coverage can include a confirmed zero. Partial coverage gives a lower bound. Unavailable swap coverage has a null amount and the reason `swap-availability-unverified`. The existing nullable NR reason field keeps its legacy vocabulary. Concentration is null with no usable swaps, and durability is null when swap availability cannot be established. The legacy numeric `effectiveTvlUsd` remains the sum of admitted contributions. Older rows omit the coverage record.
 
-**Wire change (notice 2026-12-04, effective 2027-01-03 00:00 UTC):** `totalTvlUsd`, `effectiveTvlUsd` and `/api/dex-liquidity-history` point `tvl` are typed `number | null`. Until then they are always numbers. From that time an asset or point whose TVL evidence fails validation publishes null with `unavailableReason: "invalid-coverage-evidence"`. A measured zero stays 0. Null means unavailable, never zero liquidity; clients that sum or compare TVL must skip null values.
+**Wire change (notice 2026-12-04, effective 2027-01-03 00:00 UTC):** `totalTvlUsd`, `effectiveTvlUsd` and `/api/dex-liquidity-history` point `tvl` are typed `number | null`. Until then they are always numbers. Then an asset or point whose TVL evidence fails validation publishes null with `unavailableReason: "invalid-coverage-evidence"`. History points whose reviewed `reviewedDisposition` is `quarantine` then publish null `tvl` and `score` with `unavailableReason: "reviewed-valuation-fault"`. `annotate` never changes a number. A measured zero stays 0. Null means unavailable, never zero liquidity; clients that sum or compare TVL must skip null values.
 
 In current and historical DEWS signals, optional `signals.liq.liquidityScore`, `liquidityScore7dAgo` and `tvlDelta7dUnavailableReason` explain which weekly comparison contributed. The retained method and timestamps determine comparability.
 
@@ -789,7 +789,7 @@ Historical and active depeg incidents with constituent threshold-crossing counts
 
 ```json
 {
-  "currentVersion": "6.62"
+  "currentVersion": "6.63"
 }
 ```
 
@@ -827,7 +827,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 ```json
 {
-  "currentVersion": "6.62"
+  "currentVersion": "6.63"
 }
 ```
 
@@ -1150,7 +1150,7 @@ Deprecated (30-day notice started 2026-12-22; planned retirement 2027-01-22, whe
 
 ### `GET /api/safety-score-history-v2`
 
-Boundary-aware safety-score history with full score-model identity and transition kinds, plus optional `legacyHistory`: pre-V2 rows that no V2 row supersedes, in the legacy point shape. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history-v2/get).
+Boundary-aware safety-score history with model identity, transition kinds, read-time `boundaryCause` on methodology boundaries, and optional unmatched pre-V2 `legacyHistory`. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history-v2/get).
 
 - **Operation ID:** `safetyScoreHistoryV2`
 - **Path:** `/api/safety-score-history-v2`
@@ -1250,8 +1250,8 @@ Freshness threshold: 3600 s.
 
 ```json
 {
-  "currentVersion": "6.62",
-  "methodologyVersion": "6.62"
+  "currentVersion": "6.63",
+  "methodologyVersion": "6.63"
 }
 ```
 

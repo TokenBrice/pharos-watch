@@ -70,6 +70,7 @@ export const SCHEMA_DICTIONARY_09_RISK_SAFETY: SchemaDictionaryFragment = {
     "SafetyScoreHistoryV2Response.history.prevGrade": "Immediately preceding letter grade before this transition, or null for initial baselines.",
     "SafetyScoreHistoryV2Response.history.prevScore": "Immediately preceding numeric score (0-100) before this transition, or null.",
     "SafetyScoreHistoryV2Response.history.transitionKind": "Boundary classification (`initial-baseline`, `organic-grade-change`, `methodology-boundary-baseline`, `rollback-baseline`, or `restoration-baseline`).",
+    "SafetyScoreHistoryV2Response.history.boundaryCause": "Read-time classification of the first identity field changed across a `methodology-boundary-baseline` (`model`, `schema`, `methodology-version`, `policy`, `evaluator-build`, or `unknown`); omitted on other transition kinds.",
     "SafetyScoreHistoryV2Response.legacyHistory": "Pre-V2 `safety_grade_history` rows not superseded by any V2 row, in the legacy point shape.",
     "ReportCardsV9Response.model": "Safety Score model identifier (`v9`).",
     "ReportCardsV9Response.lifecycle": "Publication lifecycle status marker for the V9 report-cards contract.",

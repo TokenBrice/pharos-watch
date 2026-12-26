@@ -1,5 +1,20 @@
 [
   {
+    "version": "7.72",
+    "title": "Close 24h DEX volume coverage gaps without relaxing completeness rules",
+    "date": "2026-12-25",
+    "effectiveAt": 1798241400,
+    "summary": "Liquidity v7.72 fixes six evidence-collection and census gaps that left active DEX pools missing or stale for 24-hour volume while keeping DEC-19 completeness, the 72-hour volume window, and the 14-day registry horizon unchanged.",
+    "impact": [
+      "Orca resets its persisted pagination cursor to null when a full cycle completes so consecutive single-run sweeps stay exhaustive across shifting TVL head cursors, and an exhaustive Orca Solana census also vetoes unconfirmed live DeFiLlama Orca pools at or above $10K while exempting pools backed by a fresh (<24h) positive cg_onchain volume reading (protecting live MYRC pools whose non-USD leg Orca omits from its TVL filter). PancakeSwap V3 is judged chain by chain: a chain counts as fully listed only when its above-$10K query finished on page one, every row had a valid address and at least one pool was listed, when the run is not degraded, even if a sibling chain is multi-page or incomplete. Its veto removes only unlisted direct_api v3 rows, before sources are ranked, so a cg_onchain reading of the same pool and Infinity/v4 pools are kept.",
+      "Live-lane volume handoff now shares an in-window reading across every stablecoin attributed to the same physical pool, preserves the v7.69 zero-only rule when DeFiLlama lists a 7-day volume, and refuses expired (>72h) registry readings on rows without a 7-day volume. Exact-ID live pools still lacking 24-hour volume after merge are persisted to a bounded 300-entry kv_config queue (ignored past 2 hours).",
+      "Stale-pool refresh locally resolves verified CoinGecko Onchain slugs for Arc, Soneium, and TON (without expanding global CG_CHAIN_MAP address pricing or cohort crawls) and strips only the leading network prefix so TON jetton addresses containing underscores match cleanly. The six-hourly pass unions the unread live queue with remembered DexScreener, DeFiLlama, and direct Meteora/PancakeSwap/Orca rows older than 24 hours or lacking volume under a 25-request reserve inside the unchanged 125-request/150-second cap so expired CoinGecko rows are never displaced, and refuses a zero-volume Solana refresh for every coin without its own CoinGecko row, whatever another coin of the pool has. A CoinGecko Solana zero is never handed to another coin. If the unread queue cannot be read, the main refresh continues and saved retry delays are kept.",
+      "When a non-Solana existing CoinGecko or volume-less direct-API pool fails price coherence or plausibility above the $1K reserve floor while CoinGecko reports trade-verified zero 24-hour volume (zero volume, zero buys, zero sells), refresh caps TVL for each coin at the lowest of CoinGecko reserve, independent valueUsd, and 2x its own balance at a reference price that is fresh at observation time. Exchanges reviewed as holding both tokens in the pool contract (Uniswap and PancakeSwap v2/v3, Aerodrome and Velodrome including Slipstream, SushiSwap and others) are read on chain, and an unavailable read writes nothing. All other exchanges, including shared vaults, use the balance CoinGecko publishes, which is not verified on chain. A coin capped below $1K gets no row; at or above $1K it gets a price-stripped zero-volume row. The pool is ended for all coins only when its whole value is under $1K: independent valueUsd, or both on-chain sides at fresh reference prices. Component weights and the retained-TVL comparison epoch are unchanged; past history days are not rewritten."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.71",
     "title": "A pool keeps its measured exit when one hourly check misses it",
     "date": "2026-12-24",

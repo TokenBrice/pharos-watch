@@ -4,6 +4,7 @@ import { validatePayloadWithSchema } from "./api-schema";
 import { decodeCachedJson } from "./cache-json";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { DepegTimestampSchema, PegSummaryCoinSchema, type PegSummaryCoin } from "@shared/types/peg";
+import type { LastAdmittedDeviation } from "@shared/lib/peg-utils";
 import { z } from "zod";
 
 // Pure row admission for the `peg-analytics` cache, kept apart from the
@@ -22,6 +23,11 @@ export const PegAnalyticsOpenIncidentSchema = z.object({
 });
 export type PegAnalyticsOpenIncident = z.infer<typeof PegAnalyticsOpenIncidentSchema>;
 
+export const LastAdmittedDeviationsSchema = z.record(z.string(), z.object({
+  deviationBps: z.number().finite(),
+  observedAtSec: z.number().int().positive(),
+}));
+
 export interface PegAnalyticsCachePayload {
   computedAtSec: number;
   depegEventsToday: number;
@@ -36,6 +42,8 @@ export interface PegAnalyticsCachePayload {
    * tie-break (`reconcileOpenIncidents`) across all candidates at request time.
    */
   openIncidentCandidates?: Record<string, PegAnalyticsOpenIncident[]>;
+  /** Internal: last admitted deviation per open depeg, read back only by `loadLastAdmittedDeviations`. */
+  lastAdmittedDeviations?: Record<string, LastAdmittedDeviation>;
 }
 
 export type PegAnalyticsCacheFailureReason =

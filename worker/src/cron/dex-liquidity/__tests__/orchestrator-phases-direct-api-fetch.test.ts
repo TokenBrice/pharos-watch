@@ -12,11 +12,7 @@ import { buildAuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-p
 import { DIRECT_API_PROVIDER_TIMEOUT_MS } from "../direct-api-policy";
 import { buildChainAddressKey } from "../../../lib/dex-liquidity-token-resolution";
 
-const defaultLookups = {
-  chainAddressToId: new Map([["ethereum:0xtracked", "usdc-circle"]]),
-  symbolToChainScopedIds: new Map<string, Map<string, string[]>>(),
-  contractMetaByChainAddress: new Map(),
-};
+const defaultLookups = { chainAddressToId: new Map([["ethereum:0xtracked", "usdc-circle"]]), symbolToChainScopedIds: new Map<string, Map<string, string[]>>(), contractMetaByChainAddress: new Map() };
 
 type MockCircuitRecord = {
   state: "closed" | "open" | "half-open";
@@ -26,52 +22,27 @@ type MockCircuitRecord = {
   openedAt: number | null;
 };
 
-const circuitStore = vi.hoisted(() => ({
-  nowSec: 1_800_000_000,
-  records: new Map<string, MockCircuitRecord>(),
-}));
+const circuitStore = vi.hoisted(() => ({ nowSec: 1_800_000_000, records: new Map<string, MockCircuitRecord>() }));
 
 
 vi.mock("../../../lib/circuit-breaker", () => {
-  const defaultRecord = (): MockCircuitRecord => ({
-    state: "closed",
-    consecutiveFailures: 0,
-    lastFailureAt: null,
-    lastSuccessAt: null,
-    openedAt: null,
-  });
+  const defaultRecord = (): MockCircuitRecord => ({ state: "closed", consecutiveFailures: 0, lastFailureAt: null, lastSuccessAt: null, openedAt: null });
 
   function cloneRecord(record: MockCircuitRecord): MockCircuitRecord {
     return { ...record };
   }
 
   return {
-    getCircuitRecord: vi.fn(async (_db: D1Database, source: string) =>
-      cloneRecord(circuitStore.records.get(source) ?? defaultRecord()),
-    ),
-    shouldAttemptFetch: vi.fn(async (_db: D1Database, source: string) =>
-      (circuitStore.records.get(source) ?? defaultRecord()).state !== "open",
-    ),
+    getCircuitRecord: vi.fn(async (_db: D1Database, source: string) => cloneRecord(circuitStore.records.get(source) ?? defaultRecord())),
+    shouldAttemptFetch: vi.fn(async (_db: D1Database, source: string) => (circuitStore.records.get(source) ?? defaultRecord()).state !== "open"),
     recordOutcomeSafe: vi.fn(async (_db: D1Database, source: string, success: boolean) => {
       const current = cloneRecord(circuitStore.records.get(source) ?? defaultRecord());
       if (success) {
-        const after = {
-          ...current,
-          state: "closed",
-          consecutiveFailures: 0,
-          lastSuccessAt: circuitStore.nowSec,
-          openedAt: null,
-        } satisfies MockCircuitRecord;
+        const after = {...current, state: "closed", consecutiveFailures: 0, lastSuccessAt: circuitStore.nowSec, openedAt: null } satisfies MockCircuitRecord;
         circuitStore.records.set(source, after);
         return { before: current, after: cloneRecord(after) };
       }
-      const after = {
-        ...current,
-        state: "open",
-        consecutiveFailures: current.consecutiveFailures + 1,
-        lastFailureAt: circuitStore.nowSec,
-        openedAt: circuitStore.nowSec,
-      } satisfies MockCircuitRecord;
+      const after = {...current, state: "open", consecutiveFailures: current.consecutiveFailures + 1, lastFailureAt: circuitStore.nowSec, openedAt: circuitStore.nowSec } satisfies MockCircuitRecord;
       circuitStore.records.set(source, after);
       return { before: current, after: cloneRecord(after) };
     }),
@@ -79,14 +50,7 @@ vi.mock("../../../lib/circuit-breaker", () => {
 });
 
 function makeFetcher(name: string, fn: DirectApiFetcher["fn"]): DirectApiFetcher {
-  return {
-    name,
-    circuitKey: `${name.toLowerCase()}-circuit`,
-    normalizedProtocol: name.toLowerCase(),
-    supportedChains: ["testnet"],
-    censusScope: "exhaustive",
-    fn,
-  };
+  return { name, circuitKey: `${name.toLowerCase()}-circuit`, normalizedProtocol: name.toLowerCase(), supportedChains: ["testnet"], censusScope: "exhaustive", fn };
 }
 
 function makeDeferred(): { promise: Promise<void>; resolve: () => void } {
@@ -100,9 +64,7 @@ function makeDeferred(): { promise: Promise<void>; resolve: () => void } {
 describe("runDirectApiFetchPhase", () => {
   it.each(["success", "partial", "failed", "circuit-open", "exception"] as const)("returns one admitted envelope for %s", async (outcome) => {
     const counts = { rawPoolCount: 0, retainedPoolCount: 0, skippedInvalidUnitCount: 0, skippedUntrackedCount: 0 };
-    if (outcome === "circuit-open") circuitStore.records.set("fixture-circuit", {
-      state: "open", consecutiveFailures: 1, lastFailureAt: 1_800_000_000, lastSuccessAt: null, openedAt: 1_800_000_000,
-    });
+    if (outcome === "circuit-open") circuitStore.records.set("fixture-circuit", { state: "open", consecutiveFailures: 1, lastFailureAt: 1_800_000_000, lastSuccessAt: null, openedAt: 1_800_000_000 });
     const phase = await runDirectApiFetchPhase({} as D1Database, [makeFetcher("fixture", async () => {
       if (outcome === "exception") throw new Error("unavailable");
       return makeDexApiFetchResult([], { ok: outcome !== "failed", degraded: outcome === "partial" || outcome === "failed", errors: [] });
@@ -157,20 +119,14 @@ describe("runDirectApiFetchPhase", () => {
     { declared: "bounded-sample" as const, reported: "exhaustive" as const },
     { declared: "exhaustive" as const, reported: "bounded-sample" as const },
   ])("cannot upgrade a bounded census ($declared declaration, $reported result)", async ({ declared, reported }) => {
-    const fetcher = makeFetcher("census", async () => ({
-      ...makeDexApiFetchResult([], { ok: true, degraded: false, errors: [] }),
-      censusScope: reported,
-    }));
+    const fetcher = makeFetcher("census", async () => ({...makeDexApiFetchResult([], { ok: true, degraded: false, errors: [] }), censusScope: reported }));
     fetcher.censusScope = declared;
     const phase = await runDirectApiFetchPhase({} as D1Database, [fetcher], defaultLookups);
     expect(phase.results[0].censusScope).toBe("bounded-sample");
   });
 
   it("withholds authority from an untyped adapter with an omitted census declaration", async () => {
-    const fetcher = makeFetcher("undeclared", async () => ({
-      ...makeDexApiFetchResult([], { ok: true, degraded: false, errors: [] }),
-      censusScope: "exhaustive",
-    }));
+    const fetcher = makeFetcher("undeclared", async () => ({...makeDexApiFetchResult([], { ok: true, degraded: false, errors: [] }), censusScope: "exhaustive" }));
     Reflect.deleteProperty(fetcher, "censusScope");
     const phase = await runDirectApiFetchPhase({} as D1Database, [fetcher], defaultLookups);
     expect(phase.results[0].censusScope).toBe("bounded-sample");
@@ -207,46 +163,23 @@ describe("runDirectApiFetchPhase", () => {
   it("compacts each provider before starting the next while retaining raw counts and exact-key evidence", async () => {
     const rawPoolCount = 4;
     const trackedAddress = "0x1111111111111111111111111111111111111111";
+    const hex = (n: number) => `0x${n.toString(16).padStart(40, "0")}`;
     const makePool = (index: number, tracked: boolean): DexApiPool => ({
-      source: "balancer",
-      chain: "ethereum",
-      poolAddress: `0x${index.toString(16).padStart(40, "0")}`,
-      poolType: "balancer-stable",
-      tokens: [
-        {
-          address: tracked ? trackedAddress : `0x${(index + 1_000).toString(16).padStart(40, "0")}`,
-          symbol: tracked ? "TRACKED" : "UNKNOWN",
-          decimals: 6,
-        },
-        {
-          address: `0x${(index + 2_000).toString(16).padStart(40, "0")}`,
-          symbol: "QUOTE",
-          decimals: 6,
-        },
-      ],
-      price: 1,
-      tvlUsd: 1_000_000,
-      volume24hUsd: 50_000,
-      feeRate: null,
-      balances: [500_000, 500_000],
+      source: "balancer", chain: "ethereum", poolAddress: hex(index), poolType: "balancer-stable",
+      tokens: [{ address: tracked ? trackedAddress : hex(index + 1_000), symbol: tracked ? "TRACKED" : "UNKNOWN", decimals: 6 }, { address: hex(index + 2_000), symbol: "QUOTE", decimals: 6 }],
+      price: 1, tvlUsd: 1_000_000, volume24hUsd: 50_000, feeRate: null, balances: [500_000, 500_000],
     });
-    const firstResult = makeDexApiFetchResult(
-      [
-        makePool(1, true),
-        ...Array.from({ length: rawPoolCount - 1 }, (_, index) => makePool(index + 2, false)),
-      ],
-      { ok: true, degraded: false, errors: [] },
-    );
+    const pagination = { state: "partial" as const, headRefreshed: true, pagesFetched: 50, cursor: "next", cycleCompleted: false };
+    const firstResult = makeDexApiFetchResult([makePool(1, true),...Array.from({ length: rawPoolCount - 1 }, (_, index) => makePool(index + 2, false))], { ok: true, degraded: false, errors: [], pagination });
+    firstResult.physicalPoolCensus = { exactPoolKeys: ["base:0xtail"], incompleteChains: ["base"] };
     const lookups = {
-      chainAddressToId: new Map([
-        [buildChainAddressKey("ethereum", trackedAddress), "tracked-stablecoin"],
-      ]),
+      chainAddressToId: new Map([[buildChainAddressKey("ethereum", trackedAddress), "tracked-stablecoin"]]),
       symbolToChainScopedIds: new Map<string, Map<string, string[]>>(),
       contractMetaByChainAddress: new Map(),
     };
     let poolsAtSecondProviderEntry: number | undefined;
     const fetchers = [
-      makeFetcher("first", async () => firstResult),
+      { ...makeFetcher("first", async () => firstResult), supportedChains: ["ethereum", "base"] },
       makeFetcher("second", async () => {
         poolsAtSecondProviderEntry = firstResult.pools.length;
         return makeDexApiFetchResult([], { ok: true, degraded: false, errors: [] });
@@ -256,34 +189,19 @@ describe("runDirectApiFetchPhase", () => {
     const phase = await runDirectApiFetchPhase({} as D1Database, fetchers, lookups);
     const authoritative = buildAuthoritativeStagedPoolConfirmationIndex(phase.results);
 
-    expect(phase.counts).toEqual({
-      rawPoolCount,
-      retainedPoolCount: 1,
-      skippedInvalidUnitCount: 0,
-      skippedUntrackedCount: rawPoolCount - 1,
-    });
+    expect(phase.counts).toEqual({ rawPoolCount, retainedPoolCount: 1, skippedInvalidUnitCount: 0, skippedUntrackedCount: rawPoolCount - 1 });
     expect(poolsAtSecondProviderEntry).toBe(1);
     expect(phase.results.find((entry) => entry.name === "second")?.result.ok).toBe(true);
     expect(phase.failedSources).toEqual([]);
-    expect(phase.pools.map((pool) => pool.poolAddress)).toEqual([
-      "0x0000000000000000000000000000000000000001",
-    ]);
-    expect(authoritative.confirmedExactKeysByProtocol.get("first")).toContain(
-      "ethereum:0x0000000000000000000000000000000000000004",
-    );
+    expect(phase.pools.map((pool) => pool.poolAddress)).toEqual([hex(1)]);
+    expect(phase.results[0]?.result.pagination).toEqual(pagination);
+    expect(authoritative.enforcedChainsByProtocol.get("first")).toEqual(new Set(["ethereum"]));
+    expect(authoritative.confirmedExactKeysByProtocol.get("first")).toContain(`ethereum:${hex(4)}`);
   });
 
   it("skips an open provider circuit without invoking its fetcher", async () => {
-    circuitStore.records.set("blocked-circuit", {
-      state: "open",
-      consecutiveFailures: 3,
-      lastFailureAt: 1_799_999_900,
-      lastSuccessAt: null,
-      openedAt: 1_799_999_900,
-    });
-    const fn = vi.fn(async () =>
-      makeDexApiFetchResult([], { ok: true, degraded: false, errors: [] })
-    );
+    circuitStore.records.set("blocked-circuit", { state: "open", consecutiveFailures: 3, lastFailureAt: 1_799_999_900, lastSuccessAt: null, openedAt: 1_799_999_900 });
+    const fn = vi.fn(async () => makeDexApiFetchResult([], { ok: true, degraded: false, errors: [] }));
 
     const result = await runDirectApiFetchPhase({} as D1Database, [makeFetcher("blocked", fn)], defaultLookups);
 
@@ -302,15 +220,8 @@ describe("runDirectApiFetchPhase", () => {
 
     expect(result.failedSources).toEqual(["broken-circuit"]);
     expect(result.fallbackSignals).toEqual(["broken-circuit-exception"]);
-    expect(result.circuitEvents).toEqual([{
-      circuitKey: "broken-circuit",
-      from: "closed",
-      to: "open",
-      at: 1_800_000_000,
-    }]);
-    expect(result.results[0]?.result.errors).toEqual([
-      "Provider dex-direct-api:broken failed: upstream broke",
-    ]);
+    expect(result.circuitEvents).toEqual([{ circuitKey: "broken-circuit", from: "closed", to: "open", at: 1_800_000_000 }]);
+    expect(result.results[0]?.result.errors).toEqual(["Provider dex-direct-api:broken failed: upstream broke"]);
     expect(warn).toHaveBeenCalledOnce();
   });
 
@@ -335,14 +246,8 @@ describe("runDirectApiFetchPhase", () => {
 
       expect(result.failedSources).toEqual(["slow-circuit"]);
       expect(result.fallbackSignals).toEqual(["slow-circuit-exception"]);
-      expect(result.circuitEvents[0]).toMatchObject({
-        circuitKey: "slow-circuit",
-        from: "closed",
-        to: "open",
-      });
-      expect(result.results[0]?.result.errors[0]).toContain(
-        `provider dex-direct-api:slow timed out after ${DIRECT_API_PROVIDER_TIMEOUT_MS}ms`,
-      );
+      expect(result.circuitEvents[0]).toMatchObject({ circuitKey: "slow-circuit", from: "closed", to: "open" });
+      expect(result.results[0]?.result.errors[0]).toContain(`provider dex-direct-api:slow timed out after ${DIRECT_API_PROVIDER_TIMEOUT_MS}ms`);
       expect(warn).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();
@@ -370,68 +275,17 @@ describe("runDirectApiFetchPhase", () => {
     expect(recordOutcomeSafe).not.toHaveBeenCalled();
   });
 
-  it("does not mark warning-only direct API results as failed", async () => {
-    const fetchers = [
-      makeFetcher("warning-only", async () =>
-        makeDexApiFetchResult([], {
-          ok: true,
-          degraded: false,
-          errors: [],
-          warnings: ["retained pool enrichment failed"],
-        }),
-      ),
-    ];
-
-    const result = await runDirectApiFetchPhase({} as D1Database, fetchers, defaultLookups);
-
-    expect(result.failedSources).toEqual([]);
-    expect(result.fallbackSignals).toEqual([]);
-    expect(result.sourceWarnings).toEqual(["warning-only-circuit: retained pool enrichment failed"]);
-    expect(result.results[0]?.result.warnings).toEqual(["retained pool enrichment failed"]);
-  });
-
-  it("keeps partially usable direct API results out of failed sources", async () => {
-    const fetchers = [
-      makeFetcher("mixed", async () =>
-        makeDexApiFetchResult([], {
-          ok: true,
-          degraded: true,
-          errors: ["page 2 returned 503"],
-          warnings: ["page 1 skipped 1 malformed pool rows"],
-        }),
-      ),
-    ];
-
-    const result = await runDirectApiFetchPhase({} as D1Database, fetchers, defaultLookups);
-
-    expect(result.failedSources).toEqual([]);
-    expect(result.fallbackSignals).toEqual(["mixed-circuit-partial"]);
-    expect(result.sourceWarnings).toEqual([
-      "mixed-circuit: page 1 skipped 1 malformed pool rows",
-      "mixed-circuit: page 2 returned 503",
-    ]);
-    expect(result.results[0]?.result.errors).toEqual(["page 2 returned 503"]);
-    expect(result.results[0]?.result.warnings).toEqual(["page 1 skipped 1 malformed pool rows"]);
-    expect(recordOutcomeSafe).toHaveBeenCalledWith(expect.anything(), "mixed-circuit", true);
-  });
-
-  it("marks an unavailable direct API result as failed", async () => {
-    const fetchers = [
-      makeFetcher("unavailable", async () =>
-        makeDexApiFetchResult([], {
-          ok: false,
-          degraded: true,
-          errors: ["all pages returned 503"],
-        }),
-      ),
-    ];
-
-    const result = await runDirectApiFetchPhase({} as D1Database, fetchers, defaultLookups);
-
-    expect(result.failedSources).toEqual(["unavailable-circuit"]);
-    expect(result.degradedSources).toEqual([]);
-    expect(result.fallbackSignals).toEqual(["unavailable-circuit-unavailable"]);
-    expect(result.sourceWarnings).toEqual(["unavailable-circuit: all pages returned 503"]);
+  it.each([
+    ["warning-only", { ok: true, degraded: false, errors: [], warnings: ["enrichment failed"] }, [], [], []],
+    ["partially usable", { ok: true, degraded: true, errors: ["page 2 returned 503"], warnings: ["page 1 skipped 1 row"] }, [], ["source-circuit"], ["source-circuit-partial"]],
+    ["partial without chain detail", { ok: true, degraded: true, errors: [], warnings: [] }, [], ["source-circuit"], ["source-circuit-partial"]],
+    ["unavailable", { ok: false, degraded: true, errors: ["all pages returned 503"], warnings: [] }, ["source-circuit"], [], ["source-circuit-unavailable"]],
+  ])("classifies a %s direct API result", async (_label, outcome, failedSources, degradedSources, fallbackSignals) => {
+    const result = await runDirectApiFetchPhase({} as D1Database, [makeFetcher("source", async () => makeDexApiFetchResult([], outcome))], defaultLookups);
+    expect(result).toMatchObject({ failedSources, degradedSources, fallbackSignals });
+    expect(result.sourceWarnings).toEqual([...outcome.warnings, ...outcome.errors].map((message) => `source-circuit: ${message}`));
+    expect(result.results[0]?.result).toMatchObject({ errors: outcome.errors, warnings: outcome.warnings });
+    expect(recordOutcomeSafe).toHaveBeenCalledWith(expect.anything(), "source-circuit", outcome.ok);
   });
 
   it("names the chain that failed inside an otherwise usable source", async () => {
@@ -443,12 +297,7 @@ describe("runDirectApiFetchPhase", () => {
         supportedChains: ["bsc", "ethereum", "base"],
         censusScope: "bounded-sample",
         fn: async () =>
-          makeDexApiFetchResult([], {
-            ok: true,
-            degraded: true,
-            errors: ["bsc: The operation was aborted due to timeout"],
-            degradedChains: ["bsc"],
-          }),
+          makeDexApiFetchResult([], { ok: true, degraded: true, errors: ["bsc: The operation was aborted due to timeout"], degradedChains: ["bsc"] }),
       },
     ];
 
@@ -457,40 +306,14 @@ describe("runDirectApiFetchPhase", () => {
     expect(result.failedSources).toEqual([]);
     expect(result.degradedSources).toEqual(["pancakeswap-api:bsc"]);
     expect(result.fallbackSignals).toEqual(["pancakeswap-api-partial"]);
-    expect(result.attemptedProtocolChains).toEqual([
-      "pancakeswap:bsc",
-      "pancakeswap:ethereum",
-      "pancakeswap:base",
-    ]);
-  });
-
-  it("keeps a degraded source without chain detail at source level", async () => {
-    const fetchers = [
-      makeFetcher("cursorless", async () =>
-        makeDexApiFetchResult([], {
-          ok: true,
-          degraded: true,
-          errors: [],
-        }),
-      ),
-    ];
-
-    const result = await runDirectApiFetchPhase({} as D1Database, fetchers, defaultLookups);
-
-    expect(result.degradedSources).toEqual(["cursorless-circuit"]);
+    expect(result.attemptedProtocolChains).toEqual(["pancakeswap:bsc", "pancakeswap:ethereum", "pancakeswap:base"]);
   });
 
   it("keys attempted coverage by the pool source family each adapter emits", () => {
-    const fetchers = buildDexDirectApiFetchers({
-      db: {} as D1Database,
-      graphApiKey: "graph-key",
-      chainAddressToId: new Map(),
-      symbolToChainScopedIds: new Map(),
-      stablecoinPriceById: new Map(),
-    });
+    const fetchers = buildDexDirectApiFetchers({ db: {} as D1Database, graphApiKey: "graph-key", chainAddressToId: new Map(), symbolToChainScopedIds: new Map(), stablecoinPriceById: new Map() });
     expect(fetchers.map(({ name, circuitKey, censusScope }) => [name, circuitKey, censusScope])).toEqual([
       ["Fluid", "fluid-dex-api", "bounded-sample"],
-      ["PancakeSwap", "pancakeswap-api", "bounded-sample"],
+      ["PancakeSwap", "pancakeswap-api", "exhaustive"],
       ["Meteora", "meteora-api", "bounded-sample"],
       ["Raydium", "raydium-api", "exhaustive"],
       ["Orca", "orca-api", "exhaustive"],

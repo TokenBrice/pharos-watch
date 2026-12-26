@@ -899,14 +899,16 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "The fee bound is separate from the reserve-ratio haircut: below full collateralization the protocol keeps redemption enabled but pays out at reserve divided by circulating ZSD, which the capacity model rather than the cost model represents.",
       ],
     }),
-    "usdn-smardex": defineReviewedCollateralConfig(REVIEWED_STABLECOIN_AUDIT_AT, {
+    "usdn-smardex": defineCollateralConfig({
+      reviewedAt: "2026-12-25",
+      capacityModel: { kind: "reserve-sync-metadata", requiredOutputAssetKeys: ["asset:wsteth"] },
       outputAssets: ["asset:wsteth"],
       settlementModel: "same-day",
       executionModel: "rules-based-nav",
       outputAssetType: "bluechip-collateral",
-      costModel: fixedFee(
-        4,
-        "SMARDEX docs charge a 0.04% vault fee (_vaultFeeBps) on each USDN deposit or withdrawal, and getVaultFeeBps() returned 4 at Ethereum block 26114894 (2026-10-03); gas, Pyth oracle, and security-deposit contingencies are separate",
+      costModel: documentedVariableFee(
+        "SMARDEX UsdnProtocol.getVaultFeeBps() charges a live vault fee (4 bps at Ethereum block 26709462; governance-mutable up to MAX_VAULT_FEE_BPS = 2,000 bps in UsdnProtocolConstantsLibrary.sol). Gas, Pyth oracle fees, and the refundable 0.15 ETH security deposit are separate.",
+        "formula",
       ),
       docs: [
         sourceRefFull(
@@ -918,9 +920,15 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
           "https://docs.smardex.io/ultimate-synthetic-delta-neutral/the-usdn-protocol/fees/protocol-fees",
           ["fees"],
         ),
+        sourceRef(
+          "SMARDEX UsdnProtocolActionsUtilsLibrary._checkImbalanceLimitWithdrawal (verified source)",
+          "https://raw.githubusercontent.com/SmarDex-Ecosystem/usdn-contracts/main/src/UsdnProtocol/libraries/UsdnProtocolActionsUtilsLibrary.sol",
+          ["route", "capacity", "settlement"],
+        ),
       ],
       notes: [
-        "Modeled as a collateral redemption route into wstETH-backed vault value; protocol imbalance and validation windows can delay or restrict execution.",
+        "Replaced static supply-full model ($500.7k) on 2026-12-25 with live on-chain UsdnProtocol imbalance-headroom telemetry (evm-branch-balances usdn-imbalance-headroom). Exact _checkImbalanceLimitWithdrawal math caps live exit at max(0, balanceVault + pendingBalanceVault - ceil((totalExpo - balanceLong) * 10000 / (10000 + withdrawalExpoImbalanceLimitBps))) (~19.33 wstETH / $38,141 at 600 bps limit and 4 bps fee on block 26709480).",
+        "When imbalance reaches the withdrawal limit, live telemetry publishes 0 headroom honestly as measured zero rather than missing/unavailable; protocol imbalance and two-step oracle validation windows can still delay or block initiation.",
       ],
     }),
     "jpydf-deltaforesight": defineReviewedCollateralConfig("2026-11-27", {

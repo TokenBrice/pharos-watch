@@ -29,6 +29,7 @@ export const V9_SCORE_EVALUATOR_SOURCE_PATHS = [
   "shared/lib/depeg-closure.ts",
   "shared/lib/depeg-config.ts",
   "shared/lib/depeg-resolver/hash.ts",
+  "shared/lib/depeg-signals.ts",
   "shared/lib/dependency-derivation.ts",
   "shared/lib/dependency-graph.ts",
   "shared/lib/deployment-amounts.ts",

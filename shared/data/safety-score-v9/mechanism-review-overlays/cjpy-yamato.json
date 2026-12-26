@@ -23,11 +23,12 @@
           "url": "https://github.com/DeFiGeek-Community/yamato/blob/f0eb294909f9d95c60a7eabba6ca783842f0153b/contracts/YamatoSweeperV2.sol"
         }
       ],
-      "notes": "Measured at finalized Ethereum block 25536894; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/cjpy-yamato/2026-07-15-block-25536894.json. Yamato getStates collateral and debt, its resolved protocol price feed, and exact debt-to-token-supply reconciliation give a system collateralization ratio of 2.292195. Yamato documents no forced liquidation, so liquidation capacity is structurally N/A. The protocol redemption and sweep pool was only 0.007045 of debt and is an upper bound because only part funds bad-debt sweeps. Fee-funded reserves and the pinned zero-collateral debt sweep path establish a backstop and residual-deficit mechanism, but their small measured size, governance pause dependency, and lack of unconditional recapitalization support weak quality. Branch isolation is structurally N/A because Yamato V1 is one ETH-only pledge system without independent collateral branches.",
+      "notes": "Measured at finalized Ethereum block 25536894; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/cjpy-yamato/2026-07-15-block-25536894.json. Yamato getStates collateral and debt, its resolved protocol price feed, and exact debt-to-token-supply reconciliation give a system collateralization ratio of 2.292195. Yamato documents no forced liquidation, so liquidation capacity is structurally N/A. The protocol redemption and sweep pool was only 0.007045 of debt and is an upper bound because only part funds bad-debt sweeps. Fee-funded reserves and the pinned zero-collateral debt sweep path establish a backstop and residual-deficit mechanism, but their small measured size, governance pause dependency, and lack of unconditional recapitalization support weak quality. Branch isolation is structurally N/A because Yamato V1 is one ETH-only pledge system without independent collateral branches. 2026-12-25 re-read at finalized Ethereum block 26709297 (2026-12-25T18:56:23Z): 601.896589 ETH at PriceFeed.getPrice() 254,253.547915 JPY/ETH over 62,683,548.10 CJPY debt (exact match to totalSupply) gives collateralizationRatio 2.44138.",
       "metrics": {
-        "collateralizationRatio": 2.292195,
+        "collateralizationRatio": 2.44138,
         "liquidationCapacityRatio": null
       },
+      "metricsMeasuredAt": "2026-12-25",
       "metricApplicability": {
         "collateralizationRatio": {
           "state": "measured"

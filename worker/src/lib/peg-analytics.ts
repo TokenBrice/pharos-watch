@@ -24,7 +24,7 @@ import type { StablecoinData } from "@shared/types/supply";
 import type { PegSummaryCoin } from "@shared/types/peg";
 import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
-import { isScoredPegEvent, PegReferenceHoldSchema, type PegScoreEvent } from "@shared/lib/peg-utils";
+import { isScoredPegEvent, PegReferenceHoldSchema, resolveAdmittedLiveBlindOpenDeviationBps, resolveHeldBlindOpenDeviation, type LastAdmittedDeviation, type LiveBlindOpenContext, type PegScoreEvent } from "@shared/lib/peg-utils";
 import { AdmittedDeviationBpsSchema, ReferenceAdmissionSchema, type ReferenceAdmission } from "@shared/types/reference-admission";
 import { toErrorMessage } from "@shared/lib/error-utils";
 
@@ -48,6 +48,7 @@ import { logWorkerEventArgs } from "./structured-log";
 import { getFirstSeenDates } from "./supply-history-db";
 import { deriveCurrentPegObservationMap, hasUsableCurrentPrice } from "./current-peg-observations";
 import { parseJson } from "./json-parse";
+import { loadLastAdmittedDeviations } from "./peg-analytics-cache";
 import { PegAnalyticsOpenIncidentSchema, type PegAnalyticsOpenIncident } from "./peg-analytics-cache-decode";
 
 export type { PegAnalyticsOpenIncident };
@@ -74,6 +75,11 @@ export interface PegAnalyticsSnapshot {
    * at request clock across 30d/7d horizon boundaries (never emitted on the wire).
    */
   openIncidentCandidates?: Record<string, PegAnalyticsOpenIncident[]>;
+  /**
+   * Deviation each open depeg is scored on: the admitted live one, or the last admitted one while its quote is
+   * unavailable, stale, cached or clockless. Carried between publishes in the `peg-analytics` cache.
+   */
+  lastAdmittedDeviations?: Record<string, LastAdmittedDeviation>;
   legacyFxReferenceIds?: ReadonlySet<string>;
   admittedPegById: Map<string, { admission: ReferenceAdmission; deviationBps: number | null; reference: PegSummaryCoin["pegReference"] }>;
   lastAffectedAtById: Map<string, number | null>;
@@ -390,6 +396,8 @@ export async function derivePegAnalyticsSnapshot(
   const pegDataById = new Map<string, PegSummaryCoin>();
   const openIncidents: Record<string, PegAnalyticsOpenIncident> = {};
   const openIncidentCandidates: Record<string, PegAnalyticsOpenIncident[]> = {};
+  const lastAdmittedDeviations: Record<string, LastAdmittedDeviation> = {};
+  let previousDeviations: Record<string, LastAdmittedDeviation> | undefined;
   const legacyFxReferenceIds = new Set<string>();
   const admittedPegById: PegAnalyticsSnapshot["admittedPegById"] = new Map();
   const lastAffectedAtById = new Map<string, number | null>();
@@ -429,41 +437,6 @@ export async function derivePegAnalyticsSnapshot(
       trackingFallbackStart,
     );
     trackingAnchorById.set(meta.id, anchor);
-    const scoreResult = meta.flags.navToken
-      ? { ...NULL_PEG_SCORE_RESULT }
-      : computePegScore(events, trackingStart, nowSec, meta.flags.pegCurrency);
-    const recent90d = meta.flags.navToken ? null : computeRecentPegStats(events, trackingStart, nowSec, meta.flags.pegCurrency);
-    lastAffectedAtById.set(meta.id, scoreResult.lastAffectedAtSec ?? null);
-    if (scoreResult.lastUncertainAffectedAtSec != null) lastUncertainAffectedAtById.set(meta.id, scoreResult.lastUncertainAffectedAtSec);
-
-    if (openIncidentsMetadataAvailable && !meta.flags.navToken && scoreResult.activeDepeg) {
-      const earliestEvent =
-        trackingStart == null && events.length > 0
-          ? events.reduce((min, event) => Math.min(min, event.startedAt), Infinity)
-          : null;
-      const effectiveTrackingStart = trackingStart ?? earliestEvent;
-      if (effectiveTrackingStart !== null) {
-        const openScoredEvents = getPegIncidentCoverage(
-          events,
-          effectiveTrackingStart,
-          nowSec,
-          meta.flags.pegCurrency,
-        ).eligibleEvents.filter((event) => event.endedAt === null && isScoredPegEvent(event));
-        const selected = selectPrimaryOpenIncident(
-          openScoredEvents,
-          rawEscalatedAtByEventId,
-          invalidRawEscalatedEventIds,
-          openEscalationByEventId,
-          nowSec,
-        );
-        if (selected) {
-          openIncidents[meta.id] = selected.primary;
-          if (selected.candidates) {
-            openIncidentCandidates[meta.id] = selected.candidates;
-          }
-        }
-      }
-    }
 
     const clocked = options.fxReferenceObservations !== undefined;
     const capturedPeg = asset?.currentPeg;
@@ -482,6 +455,79 @@ export async function derivePegAnalyticsSnapshot(
     });
 
     const projected = admittedPegById.get(meta.id);
+    const currentDeviationBps = needsAdmission ? projected?.deviationBps ?? null : packet.currentDeviationBps;
+    const observedPrice =
+      asset &&
+      !currentPegObservation.currentPriceUnavailable &&
+      isObservedPrice(asset) &&
+      asset.price != null &&
+      Number.isFinite(asset.price) &&
+      asset.price > 0
+        ? asset.price
+        : null;
+    const admittedLiveDeviationBps = resolveAdmittedLiveBlindOpenDeviationBps(
+      {
+        currentDeviationBps,
+        price: observedPrice,
+        pegReference: packet.pegReference,
+        pegCurrency: meta.flags.pegCurrency,
+        referenceAdmission: projected?.admission ?? ("referenceAdmission" in packet ? packet.referenceAdmission : undefined),
+        priceSource: asset?.priceSource,
+        priceObservedAt: asset?.priceObservedAt === undefined || missingPriceObservedAtIds?.has(meta.id) ? null : asset.priceObservedAt,
+        priceObservedAtMode: asset?.priceObservedAtMode,
+        currentPriceUnavailable: currentPegObservation.currentPriceUnavailable,
+      },
+      nowSec,
+    );
+    let scoredDeviation: LastAdmittedDeviation | null = null;
+    if (!meta.flags.navToken && events.some((event) => event.endedAt === null)) {
+      scoredDeviation = admittedLiveDeviationBps !== null
+        ? { deviationBps: admittedLiveDeviationBps, observedAtSec: asset!.priceObservedAt! }
+        : resolveHeldBlindOpenDeviation(events, (previousDeviations ??= await loadLastAdmittedDeviations(db))[meta.id]);
+      if (scoredDeviation) lastAdmittedDeviations[meta.id] = scoredDeviation;
+    }
+    const liveDeviationBps = scoredDeviation?.deviationBps ?? admittedLiveDeviationBps;
+    const liveContext: LiveBlindOpenContext | undefined =
+      liveDeviationBps != null ? { liveDeviationBps, nowSec, pegCurrency: meta.flags.pegCurrency } : undefined;
+
+    const scoreResult = meta.flags.navToken
+      ? { ...NULL_PEG_SCORE_RESULT }
+      : computePegScore(events, trackingStart, nowSec, meta.flags.pegCurrency, liveDeviationBps);
+    const recent90d = meta.flags.navToken ? null : computeRecentPegStats(events, trackingStart, nowSec, meta.flags.pegCurrency, liveDeviationBps);
+    lastAffectedAtById.set(meta.id, scoreResult.lastAffectedAtSec ?? null);
+    if (scoreResult.lastUncertainAffectedAtSec != null) lastUncertainAffectedAtById.set(meta.id, scoreResult.lastUncertainAffectedAtSec);
+
+    if (openIncidentsMetadataAvailable && !meta.flags.navToken && scoreResult.activeDepeg) {
+      const earliestEvent =
+        trackingStart == null && events.length > 0
+          ? events.reduce((min, event) => Math.min(min, event.startedAt), Infinity)
+          : null;
+      const effectiveTrackingStart = trackingStart ?? earliestEvent;
+      if (effectiveTrackingStart !== null) {
+        const openScoredEvents = getPegIncidentCoverage(
+          events,
+          effectiveTrackingStart,
+          nowSec,
+          meta.flags.pegCurrency,
+          "history",
+          liveContext,
+        ).eligibleEvents.filter((event) => event.endedAt === null && isScoredPegEvent(event));
+        const selected = selectPrimaryOpenIncident(
+          openScoredEvents,
+          rawEscalatedAtByEventId,
+          invalidRawEscalatedEventIds,
+          openEscalationByEventId,
+          nowSec,
+        );
+        if (selected) {
+          openIncidents[meta.id] = selected.primary;
+          if (selected.candidates) {
+            openIncidentCandidates[meta.id] = selected.candidates;
+          }
+        }
+      }
+    }
+
     pegDataById.set(meta.id, {
       id: meta.id,
       symbol: meta.symbol,
@@ -490,13 +536,14 @@ export async function derivePegAnalyticsSnapshot(
       pegCurrency: meta.flags.pegCurrency,
       governance: meta.flags.governance,
       listingClass: getListingClass(meta.id),
+      ...(observedPrice !== null ? { price: observedPrice } : {}),
       ...(asset ? {
         priceSource: asset?.priceSource ?? undefined,
         priceObservedAtMode: asset?.priceObservedAtMode,
         ...(asset.priceObservedAt === undefined || missingPriceObservedAtIds?.has(meta.id) ? {} : { priceObservedAt: asset.priceObservedAt }),
       } : {}),
       ...(asset?.nominalPriceReference ? { nominalPriceReference: asset.nominalPriceReference } : {}),
-      currentDeviationBps: needsAdmission ? projected?.deviationBps ?? null : packet.currentDeviationBps,
+      currentDeviationBps,
       ...(needsAdmission ? { admittedDeviationBps: projected?.deviationBps ?? null } : {}),
       ...(projected ? { referenceAdmission: projected.admission } : {}),
       pegReference: packet.pegReference,
@@ -530,6 +577,7 @@ export async function derivePegAnalyticsSnapshot(
     ...(openIncidentsMetadataAvailable && Object.keys(openIncidentCandidates).length > 0
       ? { openIncidentCandidates }
       : {}),
+    lastAdmittedDeviations,
     admittedPegById,
     legacyFxReferenceIds,
     lastAffectedAtById,

@@ -227,6 +227,14 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
+    stablecoinId: "pusd-polymarket",
+    reason:
+      "The Polygon escrow-balance adapter sums bridged Polygon PoS USDC.e ($459.24M, unwrap open) and native Polygon USDC ($313, CollateralOfframp.paused(nativeUSDC)=true). Because USDC.e is not a tracked native usdc-circle contract, the combined vault balance must not be credited as native usdc-circle redemption capacity until USDC.e output identity and bridge risk are ruled on.",
+    owner: POLICY_OWNER,
+    reviewedAt: "2026-12-25",
+  },
+  {
+    kind: "unused-live-redemption-telemetry",
     stablecoinId: "musd-metamask",
     reason:
       "mUSD's M-wrapper producer measures M backing and a sampled whitelisted SwapFacility redemption cohort; this capacity does not establish the liquidity of the configured Bridge fiat-redemption rail, so it remains reserve evidence rather than that route's redemption capacity.",

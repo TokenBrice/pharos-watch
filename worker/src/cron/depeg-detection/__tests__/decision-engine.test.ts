@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PegAssetBase } from "@shared/types/price";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import { REFERENCE_CLOSURE_HOLD_BANDS_BPS } from "@shared/lib/depeg-config";
+import { DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC, REFERENCE_CLOSURE_HOLD_BANDS_BPS } from "@shared/lib/depeg-config";
 import { DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC } from "@shared/lib/depeg-closure";
+import { buildConfirmationPlan } from "../../pending-depeg-confirmation";
+import { collectConfirmationEvidence } from "../../pending-depeg-confirmation-evidence";
+import { evaluatePromotionDecision } from "../../pending-depeg-confirmation-decision";
+import { normalizePendingDepegRow } from "../../../lib/depeg-pending";
+import { mockD1Strict } from "@shared/test-utils/mock-d1";
+import { makePendingDepegRow } from "../../../test-helpers/pending-depeg-fixtures";
 import { buildPrimaryConsensusResults } from "../../sync-stablecoins/enrich-prices-primary-consensus";
 import { createEmptyPrimaryConsensusQuoteMaps } from "../../sync-stablecoins/enrich-prices-primary-provider-collection";
 import type { PeggedAsset, PrimaryPriceResult } from "../../sync-stablecoins/enrich-prices-shared";
@@ -120,8 +126,7 @@ describe("decideDepegAsset", () => {
       buildPrimaryConsensusResults({ candidates: [asset], quoteMaps: createEmptyPrimaryConsensusQuoteMaps(), nowSec: now,
         dexRows: new Map(), dexPriceSources: new Map([[id, legs]]), resolveDlListQuote: () => undefined,
         results, stats: { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 } });
-      applyConsensusResults({ assets: [asset], primaryPriceResults: results, validationContexts: createValidationContextResolver(),
-        syncStartSec: now, reason: "primary" });
+      applyConsensusResults({ assets: [asset], primaryPriceResults: results, validationContexts: createValidationContextResolver(), syncStartSec: now, reason: "primary" });
       const mark = normalizeStablecoinsPayload({ peggedAssets: [asset] }, now).peggedAssets[0];
       expect(mark).toMatchObject({ priceObservedAt: clock, priceSyncedAt: now, priceObservedAtMode: "local_fetch", priceConfidence: "high" });
       expect(sourceObservationClock(mark)).toBeNull();
@@ -140,16 +145,13 @@ describe("decideDepegAsset", () => {
       expect(decide({ ...input, existing })).toMatchObject({ commands: [], seenEventIds: [7], priceCoverage: { lastTrustedObservationAt: at } });
     }
     const replay = { ...published(T1, at), existing };
-    const curve = { ...pool(0.95, 52e6, "curve", "ethereum", "curve", T1_60),
-      pricePoolKeys: [`ethereum:0x${"3".repeat(40)}`] };
+    const curve = { ...pool(0.95, 52e6, "curve", "ethereum", "curve", T1_60), pricePoolKeys: [`ethereum:0x${"3".repeat(40)}`] };
     for (const veto of [
       { challengerPools: [curve] },
       { dexRow: makeDexRow(0.95), protocolSources: twoProtos(0.95) },
       { nativePegQuote: { ...brzQuote(0.95, T1_60), stablecoinId: meta.id, pegCurrency: "USD" } },
     ]) {
-      expect.soft(decide({ ...replay, ...veto })).toMatchObject({
-        commands: [clearRecovery(7)], priceCoverage: { lastTrustedObservationAt: at },
-      });
+      expect.soft(decide({ ...replay, ...veto })).toMatchObject({ commands: [clearRecovery(7)], priceCoverage: { lastTrustedObservationAt: at } });
     }
     for (const ignored of [{ tvlUsd: 250_000 }, { observedAt: T1 + 1 }, { protocol: "fluid" }]) {
       expect(decide({ ...replay, challengerPools: [{ ...curve, ...ignored }] }).commands, JSON.stringify(ignored)).toEqual([]);
@@ -705,10 +707,7 @@ describe("decideDepegAsset", () => {
 
   it.each([
     ["preserves a live event when a thin fiat peg reference is not authoritative",
-      () => runBrl(0.1919, {
-        existing: makeExistingEvent(), pegRates: { peggedREAL: 0.191895 },
-        pegRateSources: { peggedREAL: "median" }, pegRateCounts: { peggedREAL: 2 },
-      }),
+      () => runBrl(0.1919, { existing: makeExistingEvent(), pegRates: { peggedREAL: 0.191895 }, pegRateSources: { peggedREAL: "median" }, pegRateCounts: { peggedREAL: 2 } }),
       [7], [], diag("[depeg] Skipped live-state mutation for BRZ: thin BRL peg reference lacks FX fallback")],
     ["keeps an ongoing event open when only the aggregate DEX price disagrees",
       () => runUsd({}, { existing: makeUsdEvent({ started_at: 1_750_256_500 }), dexRow: makeDexRow(1.001, { source_pool_count: 5 }) }),
@@ -744,10 +743,8 @@ describe("decideDepegAsset", () => {
   });
 
   it.each([
-    ["continues recovery after a recent confirming observation", { price: 1.001 }, {},
-      { type: "continue-recovery", id: 7, lastSeenAt: T1 }],
-    ["clears recovery progress when the primary price returns to the depeg", {}, { peak_deviation_bps: -300, peak_price: 0.97 },
-      clearRecovery(7)],
+    ["continues recovery after a recent confirming observation", { price: 1.001 }, {}, { type: "continue-recovery", id: 7, lastSeenAt: T1 }],
+    ["clears recovery progress when the primary price returns to the depeg", {}, { peak_deviation_bps: -300, peak_price: 0.97 }, clearRecovery(7)],
   ] as const)("%s", (_title, asset, peak, command) => {
     const d = runUsd(asset, { existing: makeUsdEvent({ ...peak, ...recovery(1_750_259_800, T1_60) }) });
     expect(d.seenEventIds).toEqual([7]);
@@ -792,10 +789,7 @@ describe("decideDepegAsset", () => {
       existing: makeUsdEvent({ id: 90089, stablecoin_id: "apxusd-apyx", symbol: "apxUSD", started_at: 1_780_437_028, ...eventPrices(-1059, 0.9892624763, 0.8938719491) }),
       challengerPools: [pool(0.952866583, 52_000_000, "curve", "ethereum", "geckoterminal")],
     });
-    expect(d.trackedCoinId).toBe("apxusd-apyx");
-    expect(d.seenEventIds).toEqual([90089]);
-    expect(d.commands).toHaveLength(0);
-    expect(d.diagnostics).toEqual(keptOpen("apxUSD", "below", 1, 0, true));
+    expect(d).toMatchObject({ trackedCoinId: "apxusd-apyx", seenEventIds: [90089], commands: [], diagnostics: keptOpen("apxUSD", "below", 1, 0, true) });
   });
 
   it("allows authoritative primary recovery when only one small pool challenger disagrees", () => {
@@ -804,12 +798,10 @@ describe("decideDepegAsset", () => {
       existing: makeUsdEvent({ id: 42, peak_deviation_bps: -250, started_at: 1_780_600_000 }),
       challengerPools: [pool(0.985, 250_000, "curve", "ethereum", "geckoterminal")],
     });
-    expect(d.seenEventIds).toEqual([42]);
-    expect(d.commands).toEqual([beginRecovery(42, T2)]);
+    expect(d).toMatchObject({ seenEventIds: [42], commands: [beginRecovery(42, T2)] });
   });
 
   it("allows primary recovery when two dormant diverging pools are outvoted by four at-peg pools", () => {
-    // 2026-09-24 dex_price_challengers vchf-vnx: 2 dormant pools (celo univ3, icp kongswap) outvoted by 4 at-peg protocols.
     const now = 1_790_226_624;
     const d = decide({
       now, meta: chfMeta, ...clockedBenchmark("peggedCHF", 1.2128709869131222, now - 60, "fx"),
@@ -821,10 +813,7 @@ describe("decideDepegAsset", () => {
         pool(1.2180939432, 184_761.4457, "aerodrome", "base", "direct_api"), pool(1.2000335351, 130_340.6422, "meteora", "solana"),
       ],
     });
-    expect(d.trackedCoinId).toBe("vchf-vnx");
-    expect(d.seenEventIds).toEqual([90792]);
-    expect(d.commands).toEqual([beginRecovery(90792, now - 60)]);
-    expect(d.diagnostics).toEqual([]);
+    expect(d).toMatchObject({ trackedCoinId: "vchf-vnx", seenEventIds: [90792], commands: [beginRecovery(90792, now - 60)], diagnostics: [] });
   });
 
   it.each(["clockless", "pre-reopen", "current"])("requires the %s challenger quote to pass its own FX admission for a recovery veto", (clock) => {
@@ -847,29 +836,21 @@ describe("decideDepegAsset", () => {
       challengerPools: [pool(1.02, 1e6, "curve", "ethereum", "geckoterminal"), pool(1.021, 1e6, "uniswap-v3"),
         pool(1.0005, 1e6, "raydium", "solana", "direct_api"), ...additionalPools],
     });
-    expect(d.seenEventIds).toEqual([42]);
-    expect(d.commands).toEqual([]);
-    expect(d.diagnostics).toEqual(keptOpen("USDT", "above", 2, corroboratingGroups));
+    expect(d).toMatchObject({ seenEventIds: [42], commands: [], diagnostics: keptOpen("USDT", "above", 2, corroboratingGroups) });
   });
 
   it.each([undefined, 1_790_231_400])("keeps soft-source recovery open with publication-only challenger time %s", (obsAt) => {
     const blastPool = (price: number, tvl: number, venue = "thruster-v3") => pool(price, tvl, venue, "blast", "cg_onchain", obsAt);
-    // 2026-09-24 live D1 (90781, usdb-blast): CG single-source + 5 in-band pools, no aggregate dex_prices row.
     const d = decide({
       now: T3, ...usdPeg, meta: makeMeta("usdb-blast", "USDB", "USD", { name: "USDB Blast" }),
       asset: cgUpAsset(0.9998628369821569, T3 - 107, { id: "usdb-blast", symbol: "USDB", circulating: { blast: 11_348_078.487122247 } }),
       existing: makeUsdEvent({ id: 90781, stablecoin_id: "usdb-blast", symbol: "USDB", direction: "above", started_at: 1_787_295_709, ...eventPrices(129, 1.0102326760456513, 1.0129092357526068), peg_reference: 0.999963, ...recWin(T3) }),
       challengerPools: [
-        blastPool(0.995936075327477, 1_047_212.8546),
-        blastPool(0.997280614842842, 290_687.4629),
-        blastPool(0.999821125971321, 157_208.1985),
-        blastPool(1.0007739191, 108_478.947, "monoswap-v3-blast"),
-        blastPool(0.996110886724201, 103_778.0611, "blasterswap"),
+        blastPool(0.995936075327477, 1_047_212.8546), blastPool(0.997280614842842, 290_687.4629), blastPool(0.999821125971321, 157_208.1985),
+        blastPool(1.0007739191, 108_478.947, "monoswap-v3-blast"), blastPool(0.996110886724201, 103_778.0611, "blasterswap"),
       ],
     });
-    expect(d.seenEventIds).toEqual([90781]);
-    expect(d.commands).toEqual([{ type: "continue-recovery", id: 90781, lastSeenAt: T3 - 107 }]);
-    expect(d.diagnostics).toEqual([]);
+    expect(d).toMatchObject({ seenEventIds: [90781], commands: [{ type: "continue-recovery", id: 90781, lastSeenAt: T3 - 107 }], diagnostics: [] });
   });
 
   it("keeps gold-peg recovery open without original challenger observation times", () => {
@@ -879,9 +860,7 @@ describe("decideDepegAsset", () => {
       existing: makeExistingEvent({ id: 90760, ...eventCoin(goldMeta, "peggedGOLD"), direction: "below", started_at: 1_785_939_393, ...eventPrices(-178, 133.18916240810498, 133.36101778049144), peg_reference: 135.77096114706222, ...recWin(T3) }),
       challengerPools: [pool(137.508294070839, 263_932, "raydium", "solana", "direct_api"), pool(138.145893, 103_282, "aerodrome", "base", "direct_api")],
     });
-    expect(d.seenEventIds).toEqual([90760]);
-    expect(d.commands).toEqual([{ type: "continue-recovery", id: 90760, lastSeenAt: T3 - 77 }]);
-    expect(d.diagnostics).toEqual([]);
+    expect(d).toMatchObject({ seenEventIds: [90760], commands: [{ type: "continue-recovery", id: 90760, lastSeenAt: T3 - 77 }], diagnostics: [] });
   });
 
   it.each([
@@ -987,168 +966,174 @@ describe("decideDepegAsset", () => {
   });
 
   describe("Day-30+ escalation guards", () => {
-    const t0 = Date.UTC(2026, 10, 18, 12) / 1_000;
+    const t0 = Date.UTC(2026, 10, 18, 12) / 1_000, cAt = t0 - 30;
     const cov = (at: number) => ({ last_trusted_price_at: at, price_coverage_gap_started_at: null, price_coverage_json: JSON.stringify({ intervals: [[t0 - 31 * D, at]], lastObservationKind: "trusted-off-peg" }) });
     const auth = (now: number, price: number, extra: Partial<PegAssetBase> = {}) => makeAsset({ price, priceSource: "pyth", priceConfidence: "single-source", ...upAt(now - 30), ...extra });
     const escOf = (now: number, existing: DepegDetectionRow, price: number, extra?: Partial<PegAssetBase>) =>
       decide({ ...usdInput, now, existing, asset: auth(now, price, extra) }).commands.find((c) => c.type === "update-escalation");
-    const uEsc = (
-      peakEscalationAnchorBps: number | null,
-      peakEscalationCandidateAt: number | null = null,
-      peakEscalatedAt: number | null = null,
-      peakEscalationCandidateSeenAt: number | null = peakEscalationCandidateAt,
-    ) => ({ type: "update-escalation", id: 7, peakEscalatedAt, peakEscalationAnchorBps, peakEscalationCandidateAt, peakEscalationCandidateSeenAt });
-    const candidate = (at: number | null) => ({ peak_escalation_candidate_at: at, peak_escalation_candidate_seen_at: at });
-    const agedUsd = (started_at: number, peak_deviation_bps: number, extra: Partial<DepegDetectionRow> = {}) =>
-      makeUsdEvent({ started_at, peak_deviation_bps, ...extra });
-    const escalation = (started_at: number, at: number) => ({
-      started_at, peak_deviation_bps: -700, peak_escalation_anchor_bps: 400, ...candidate(at),
-    });
-    const armedBrl = (now: number, cAt: number, extra: Partial<DepegDetectionRow> = {}) =>
-      makeExistingEvent({ quote_mode: "usd", direction: "below", peg_reference: 1, ...escalation(now - 35 * D, cAt), ...cov(cAt), ...extra });
+    const uEsc = (a: number | null, c: number | null = null, e: number | null = null, s: number | null = c) =>
+      ({ type: "update-escalation", id: 7, peakEscalatedAt: e, peakEscalationAnchorBps: a, peakEscalationCandidateAt: c, peakEscalationCandidateSeenAt: s });
+    const cand = (at: number | null) => ({ peak_escalation_candidate_at: at, peak_escalation_candidate_seen_at: at });
+    const agedUsd = (started_at: number, peak_deviation_bps: number, extra: Partial<DepegDetectionRow> = {}) => makeUsdEvent({ started_at, peak_deviation_bps, ...extra });
+    const esc = (started_at: number, at: number) => ({ started_at, peak_deviation_bps: -700, peak_escalation_anchor_bps: 400, ...cand(at) });
+    const armedBrl = (now: number, at: number, extra: Partial<DepegDetectionRow> = {}) =>
+      makeExistingEvent({ quote_mode: "usd", direction: "below", peg_reference: 1, ...esc(now - 35 * D, at), ...cov(at), ...extra });
     const pythBrl = (now: number, price: number, extra: Partial<PegAssetBase> = {}) => brzAsset(price, { priceSource: "pyth", ...upAt(now - 30), ...extra });
-
-    const cAt = t0 - 30;
-    const coveredUsd = (at: number, extra: Partial<DepegDetectionRow> = {}) =>
-      makeUsdEvent({ ...escalation(t0 - 35 * D, cAt), ...extra, ...cov(at) });
+    const coveredUsd = (at: number, extra: Partial<DepegDetectionRow> = {}) => makeUsdEvent({ ...esc(t0 - 35 * D, cAt), ...extra, ...cov(at) });
     const armed = coveredUsd(cAt);
 
-    it("cannot seed or advance escalation from local-fetch or clockless quotes", () => {
-      const unseeded = agedUsd(t0 - 31 * D, -400);
-      const local = { priceObservedAtMode: "local_fetch" as const };
+    it("enforces clock, replay, gap, hydration, anchor, and sub-15m confirmation rules", () => {
+      const unseeded = agedUsd(t0 - 31 * D, -400), local = { priceObservedAtMode: "local_fetch" as const };
       for (const extra of [local, { ...local, priceSource: "pyth+fluid-dex", priceConfidence: "high" as const }, { priceObservedAt: null }]) {
         expect(escOf(t0, unseeded, 0.93, extra)).toBeUndefined();
         expect(escOf(t0 + 900, armed, 0.93, extra)).toEqual(uEsc(400));
       }
-    });
-
-    it("ignores a replay of the candidate's observation clock", () => {
       expect(escOf(t0 + 900, armed, 0.93, upAt(cAt))).toBeUndefined();
-    });
-
-    it("restarts the candidate after an observation gap exceeding 20 minutes", () => {
       expect(escOf(t0 + 3_600, armed, 0.93)).toEqual(uEsc(400, t0 + 3_570));
       expect(escOf(cAt + 1_230, coveredUsd(cAt + 960), 0.93)).toEqual(uEsc(400, cAt + 1_200));
-    });
-
-    it("restarts instead of confirming after a rolled-back Worker advances coverage alone", () => {
-      // Rolled-back Worker advancing coverage at +10m (without advancing candidate_seen_at) must reject confirmation.
       expect(escOf(cAt + 1_530, coveredUsd(cAt + 600), 0.93)).toEqual(uEsc(400, cAt + 1_500));
-    });
-
-    it("advances sub-15-minute ticks and confirms only once at least 15 minutes elapsed", () => {
-      // Sustained <15m cadence ([890s, 890s]) pins candidate_at, advances candidate_seen_at, and confirms once >=15m elapsed.
       expect(escOf(t0 + 890, armed, 0.93)).toEqual(uEsc(400, cAt, null, cAt + 890));
       expect(escOf(t0 + 1_780, coveredUsd(cAt + 890, { peak_escalation_candidate_seen_at: cAt + 890 }), 0.93)).toEqual(uEsc(700, null, cAt + 1_780));
-    });
-
-    it("restarts the candidate when a higher carry-forward anchor is admitted", () => {
-      // Higher carry-forward anchor invalidates prior candidate; base fallback preserves state and clears candidate without confirming.
       expect(escOf(t0, agedUsd(t0 - 35 * D, -400, { peak_escalation_anchor_bps: 400, ...cov(t0 - 930) }), 0.932)).toEqual(uEsc(400, cAt));
       expect(escOf(t0 + 900, coveredUsd(cAt, { carry_forward_escalation_anchor_bps: 1_000 }), 0.87)).toEqual(uEsc(1_000, t0 + 870));
-    });
-
-    it("clears the candidate without confirming on incomplete escalation hydration", () => {
       expect(escOf(t0 + 900, coveredUsd(cAt, { escalation_metadata_hydrated: false }), 0.93)).toEqual(uEsc(400));
+      expect(escOf(t0, agedUsd(t0 - 35 * D, -200, { peak_escalation_anchor_bps: -100, ...cand(cAt - 900), ...cov(cAt - 900) }), 0.984)).toEqual(uEsc(160));
     });
 
-    it("reseeds an invalid stored anchor", () => {
-      // Negative/below-threshold stored anchor reseeds cleanly instead of manufacturing an escalation target.
-      expect(escOf(t0, agedUsd(t0 - 35 * D, -200, { peak_escalation_anchor_bps: -100, ...candidate(cAt - 900), ...cov(cAt - 900) }), 0.984)).toEqual(uEsc(160));
-    });
-
-    it("clears escalation on confirmation-required ticks and starts a fresh candidate on the next valid tick", () => {
-      const unarmed = coveredUsd(t0 - 930, candidate(null));
-      expect(escOf(t0, unarmed, 0.93)).toEqual(uEsc(400, cAt));
+    it("handles confirm-required, pre-Day-30, deadband, stale resets, and unhydrated fragments", () => {
+      expect(escOf(t0, coveredUsd(t0 - 930, cand(null)), 0.93)).toEqual(uEsc(400, cAt));
       for (const price of [0.93, 0.9925, 0.999]) expect(escOf(t0 + 450, armed, price, { priceSource: "coingecko", priceConfidence: "low" })).toEqual(uEsc(400));
-      expect(escOf(t0 + 900, { ...armed, ...candidate(null) }, 0.93)).toEqual(uEsc(400, t0 + 870));
-    });
-
-    it("rejects pre-Day-30 observations, including a replay after arming", () => {
+      expect(escOf(t0 + 900, { ...armed, ...cand(null) }, 0.93)).toEqual(uEsc(400, t0 + 870));
       const s0 = t0 - 30 * D - 60;
       expect(escOf(t0, agedUsd(s0, -400), 0.96, upAt(s0 + 30 * D))).toBeUndefined();
-      // A replayed pre-Day-30 deadband quote is no new tick, so it cannot clear a candidate armed after Day 30.
-      expect(escOf(t0, makeUsdEvent({ ...escalation(s0, cAt), ...cov(cAt) }), 0.994, upAt(t0 - 100))).toBeUndefined();
-    });
-
-    it("seeds the threshold anchor for a deadband observation and confirms a later worsening move", () => {
-      const event = agedUsd(t0 - 31 * D, -200);
-      expect(escOf(t0, event, 0.9925)).toEqual(uEsc(100));
-      const seeded = { ...event, peak_escalation_anchor_bps: 100, ...cov(cAt) };
+      expect(escOf(t0, makeUsdEvent({ ...esc(s0, cAt), ...cov(cAt) }), 0.994, upAt(t0 - 100))).toBeUndefined();
+      const ev = agedUsd(t0 - 31 * D, -200);
+      expect(escOf(t0, ev, 0.9925)).toEqual(uEsc(100));
+      const seeded = { ...ev, peak_escalation_anchor_bps: 100, ...cov(cAt) };
       expect(escOf(t0 + 900, seeded, 0.964)).toEqual(uEsc(100, t0 + 870));
-      expect(escOf(t0 + 1_800, { ...seeded, ...candidate(t0 + 870), ...cov(t0 + 870) }, 0.964)).toEqual(uEsc(360, null, t0 + 1_770));
-    });
-
-    const stale = { started_at: t0 - 5 * D, peak_deviation_bps: -300, peak_escalated_at: t0 - D, peak_escalation_anchor_bps: 450, ...candidate(t0 - 600) };
-
-    it("resets stored escalation for a verified incident aged at most 30 days", () => {
+      expect(escOf(t0 + 1_800, { ...seeded, ...cand(t0 + 870), ...cov(t0 + 870) }, 0.964)).toEqual(uEsc(360, null, t0 + 1_770));
+      const stale = { started_at: t0 - 5 * D, peak_deviation_bps: -300, peak_escalated_at: t0 - D, peak_escalation_anchor_bps: 450, ...cand(t0 - 600) };
       for (const price of [0.97, 0.999]) expect(escOf(t0, makeUsdEvent({ ...stale, incident_started_at: t0 - 5 * D }), price)).toEqual(uEsc(null));
-    });
-
-    it("preserves escalation on an unhydrated replay or when the candidate is already clear", () => {
-      // Unhydrated fallback preserves stored anchor & peak_escalated_at, clears transient candidate on newer obs, and no-ops on replay or cleared candidate.
-      expect(escOf(t0, makeUsdEvent({ ...stale, ...candidate(null) }), 0.97)).toBeUndefined();
+      expect(escOf(t0, makeUsdEvent({ ...stale, ...cand(null) }), 0.97)).toBeUndefined();
       expect(escOf(t0, makeUsdEvent({ ...stale, ...cov(t0 - 30) }), 0.97)).toBeUndefined();
-    });
-
-    it("does not seed an anchor from an older deadband quote", () => {
-      // Older deadband quote (T-100 while coverage is already at T-30) must never seed an anchor.
       expect(escOf(t0, agedUsd(t0 - 35 * D, -400, cov(t0 - 30)), 0.994, { priceObservedAt: t0 - 100 })).toBeUndefined();
-    });
-
-    it("falls back conservatively on an unhydrated fragment and rearms once the incident onset is known", () => {
-      const frag = { ...escalation(t0 - D, cAt), ...cov(cAt) };
+      const frag = { ...esc(t0 - D, cAt), ...cov(cAt) };
       expect(escOf(t0 + 850, makeUsdEvent(frag), 0.97)).toEqual(uEsc(400));
-      expect(escOf(t0 + 1_780, makeUsdEvent({ ...frag, incident_started_at: t0 - 40 * D, ...candidate(null), ...cov(t0 + 820) }), 0.93)).toEqual(uEsc(400, t0 + 1_750));
-    });
-
-    const brlDec = (now: number, existing: DepegDetectionRow, asset: PegAssetBase, ref: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
-      decide({ now, meta: brlMeta, existing, asset, ...ref, ...extra } as DecIn);
-    const armedOpen = () => armedBrl(t0, t0 - 930);
-    const emptyFx = () => ({ ...referenceState({ peggedREAL: 1 }, t0 - 60), observations: {} });
-    const fxCtx = (rates: Record<string, number>) => ({ pegRates: rates, pegRateSources: { peggedREAL: "fx" as const }, pegRateCounts: { peggedREAL: 0 } });
-
-    it("clears the candidate on a BRZ native veto and rearms after the veto lifts", () => {
-      const armedUsdBrl = armedBrl(t0, cAt, { peg_reference: 0.191895 });
-      const vetoTick = brlDec(t0 + 450, armedUsdBrl, pythBrl(t0 + 450, 0.191895 * 0.93), brlBenchmark(0.191895, t0 + 420), { nativePegQuote: brzQuote(0.99, t0 + 420) });
-      expect(vetoTick.commands).toContainEqual(uEsc(400));
-      expect(vetoTick.diagnostics[0]?.message).toContain("Suppressed live depeg mutation");
-      expect(brlDec(t0 + 900, { ...armedUsdBrl, ...candidate(null) }, pythBrl(t0 + 900, 0.191895 * 0.93), brlBenchmark(0.191895, t0 + 870)).commands).toContainEqual(uEsc(400, t0 + 870));
-    });
-
-    it("clears the candidate on a newer observation with unavailable supply and ignores a replay", () => {
+      expect(escOf(t0 + 1_780, makeUsdEvent({ ...frag, incident_started_at: t0 - 40 * D, ...cand(null), ...cov(t0 + 820) }), 0.93)).toEqual(uEsc(400, t0 + 1_750));
       expect(escOf(cAt + 450, armed, 0.93, { circulating: {} })).toEqual(uEsc(400));
       expect(escOf(cAt, armed, 0.93, { circulating: {} })).toBeUndefined();
     });
 
-    it("clears the candidate only on a newer observation when the native quote is unavailable", () => {
+    it("clears candidate on BRZ native veto, unavailable native quote, closure, peer basis, and at-par", () => {
+      const brlDec = (now: number, existing: DepegDetectionRow, asset: PegAssetBase, ref: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+        decide({ now, meta: brlMeta, existing, asset, ...ref, ...extra } as DecIn);
+      const armedOpen = () => armedBrl(t0, t0 - 930), emptyFx = () => ({ ...referenceState({ peggedREAL: 1 }, t0 - 60), observations: {} });
+      const fxCtx = (rates: Record<string, number>) => ({ pegRates: rates, pegRateSources: { peggedREAL: "fx" as const }, pegRateCounts: { peggedREAL: 0 } });
+      const armedUsdBrl = armedBrl(t0, cAt, { peg_reference: 0.191895 });
+      const vetoTick = brlDec(t0 + 450, armedUsdBrl, pythBrl(t0 + 450, 0.191895 * 0.93), brlBenchmark(0.191895, t0 + 420), { nativePegQuote: brzQuote(0.99, t0 + 420) });
+      expect(vetoTick.commands).toContainEqual(uEsc(400));
+      expect(vetoTick.diagnostics[0]?.message).toContain("Suppressed live depeg mutation");
+      expect(brlDec(t0 + 900, { ...armedUsdBrl, ...cand(null) }, pythBrl(t0 + 900, 0.191895 * 0.93), brlBenchmark(0.191895, t0 + 870)).commands).toContainEqual(uEsc(400, t0 + 870));
       const armedNative = armedBrl(t0, cAt, { quote_mode: undefined, start_price: 0.97, peak_price: 0.93 });
       for (const [now, expected] of [[cAt + 450, uEsc(400)], [cAt, undefined]] as const) {
         const d = brlDec(now, armedNative, brzAsset(0.191895, upAt(now - 30)), brlBenchmark(0.191895, now - 60));
         expect(d.observation).toEqual(unavailable("native-quote-unavailable"));
         expect(d.commands.find((c) => c.type === "update-escalation")).toEqual(expected);
       }
-    });
-
-    it("clears the candidate during a closed reference session", () => {
       expect(brlDec(weekend, armedBrl(weekend, weekend - 930), pythBrl(weekend, 0.7), brlBenchmark(1, fridayBrlClose)).commands).toContainEqual(uEsc(400));
-    });
-
-    it("clears the candidate when a broad peer move explains the deviation", () => {
-      const subj = pythBrl(t0, 0.93, { priceSource: "coingecko" }), peers = peerVenues.map((priceSource) => pythBrl(t0, 1, { id: priceSource, priceSource }));
-      const peerRates = { peggedREAL: 1 };
+      const subj = pythBrl(t0, 0.93, { priceSource: "coingecko" }), peers = peerVenues.map((priceSource) => pythBrl(t0, 1, { id: priceSource, priceSource })), peerRates = { peggedREAL: 1 };
       attachDetectionReferenceContext(peerRates, [subj, ...peers], peerMetadata([subj, ...peers], brlMeta), new Set(), emptyFx()).rollbackSupportsPeerEvents = true;
       expect(brlDec(t0, armedOpen(), subj, fxCtx(peerRates), { challengerPools: [pool(0.93, 210_000, "curve", "ethereum", "curve", t0 - 30)] }).commands).toContainEqual(uEsc(400));
-    });
-
-    it("clears the candidate when an independent native quote supplies the basis", () => {
       const noPeer = { peggedREAL: 1 };
       attachDetectionReferenceContext(noPeer, [], new Map(), new Set(), emptyFx());
       for (const np of [0.995, 0.93]) expect(brlDec(t0, armedOpen(), pythBrl(t0, 0.93), fxCtx(noPeer), { nativePegQuote: brzQuote(np, t0 - 30) }).commands).toContainEqual(uEsc(400));
+      expect(brlDec(t0, armedOpen(), pythBrl(t0, 0.99), brlBenchmark(1, t0 - 60)).commands).toContainEqual(uEsc(400));
+    });
+  });
+
+  describe("24h sustained single-source onset rule (D11)", () => {
+    const H24 = DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC, db = mockD1Strict([]);
+    const run2 = async (o: { age?: number; sinceAge?: number; minBps?: number; bps?: number; pegType?: string; pegRef?: number; meta?: StablecoinMeta; supply?: number; conf?: "single-source" | "fallback"; obsMode?: "upstream" | "local_fetch"; dexSources?: ReturnType<typeof proto>[]; pools?: ReturnType<typeof pool>[]; dexRow?: ReturnType<typeof makeDexRow>; unreadable?: boolean; excluded?: { price: number; tvlUsd: number; observedAt?: number }[]; clock?: number | null } = {}) => {
+      const age = o.age ?? H24 + 60, since = T0 - (o.sinceAge ?? age), bps = o.bps ?? -266, pegRef = o.pegRef ?? 1, pegType = o.pegType ?? "peggedUSD", meta = o.meta ?? usdMeta, price = pegRef * (1 + bps / 10_000);
+      const peer_basis_json = o.minBps === 0 ? null : JSON.stringify({ sustainedSingleSource: { sinceSeenAt: since, sinceObservedAt: since, lastSeenAt: T0_60, lastObservedAt: T0_60, minAbsBps: o.minBps ?? Math.abs(bps) } });
+      const row = makePendingDepegRow({ id: 77, stablecoin_id: meta.id, symbol: meta.symbol, peg_type: pegType, direction: bps < 0 ? "below" : "above", first_seen_bps: bps, first_seen_at: T0 - age, first_price: price, last_seen_bps: bps, last_seen_at: T0_60, last_price: price, peak_seen_bps: bps, peak_price: price, peg_reference: pegRef, reason: "confirmation-window+low-confidence", peer_basis_json });
+      const asset = cgUpAsset(price, T0_60, { id: meta.id, symbol: meta.symbol, pegType, priceConfidence: o.conf ?? "single-source", priceObservedAtMode: o.obsMode ?? "upstream", circulating: { ethereum: o.supply ?? 74e6 }, ...(o.clock !== undefined && { priceObservedAt: o.clock, priceUpdatedAt: T0_60 }) });
+      const ref = pegType === "peggedUSD" ? usdPeg : clockedBenchmark(pegType, pegRef, T0_60);
+      const plan = buildConfirmationPlan({ db, row, pendingState: normalizePendingDepegRow(row), asset, meta, ...ref, nativePegQuote: undefined, openSet: new Set(), now: T0 });
+      if (plan.kind !== "ready") return null;
+      const evidence = await collectConfirmationEvidence({
+        ...plan, db, now: T0, coingeckoAllowed: false, coingeckoApiKey: undefined, signal: undefined, cexAllowed: false, cexPrices: null,
+        dexPriceRows: o.dexRow ? new Map([[meta.id, o.dexRow]]) : new Map(),
+        dexPriceSources: o.dexSources ? new Map([[meta.id, o.dexSources]]) : new Map(),
+        poolChallengers: o.pools ? new Map([[meta.id, o.pools]]) : new Map(),
+        unreadableChallengerCoins: o.unreadable ? new Set([meta.id]) : undefined,
+        excludedDexQuotes: o.excluded ? new Map([[meta.id, o.excluded]]) : undefined,
+      });
+      return { plan, evidence, decision: evaluatePromotionDecision({ db, plan, evidence, now: T0 }) };
+    };
+
+    it("enforces 24h continuity, $50K fail-closed DEX readability, dust-pool immunity, and guards", async () => {
+      const held = await run2({ age: 12 * 3600 });
+      expect(held?.plan.sustainedSingleSourceOnsetEligible).toBe(true);
+      expect(held?.decision).toMatchObject({ promoted: false, statements: [] });
+      // Mid-window dip reset (sinceAge < 24h) holds instead of promoting at age > 24h.
+      const dipped = await run2({ age: H24 + 60, sinceAge: 22 * 3600 });
+      expect(dipped?.plan.sustainedSingleSourceOnsetReady).toBe(false);
+      expect(dipped?.decision.promoted).toBe(false);
+      // Promotes with no >=$50K pool, non-USD >=3%, or dust $3.90 / $20K pools.
+      for (const cfg of [{}, { pegType: "peggedREAL", pegRef: 0.2, meta: brlMeta, bps: -320 }, { dexSources: [proto("dust", 1, 20_000, T0_60)] }, { pools: [pool(1, 3.9, "bluefin", "sui", "cg_onchain", T0_60)] }]) {
+        expect((await run2(cfg))?.decision).toMatchObject({ promoted: true, statements: [expect.anything(), expect.anything(), expect.anything()] });
+      }
+      // Clockless or stale >=$50K pool is unreadable (ADR-28) rather than an at-par veto and blocks promotion.
+      for (const cfg of [
+        { pools: [pool(1, 80_000, "bluefin", "sui", "cg_onchain", undefined)] },
+        { pools: [pool(1, 80_000, "satsuma", "citrea", "cg_onchain", T0 - 5_000)] },
+        { dexRow: makeDexRow(0.97, { source_total_tvl: 80_000, updated_at: T0 - 5_000, aggregateObservedAt: T0 - 5_000 }) },
+        { unreadable: true },
+        // A stale $80K at-par leg the loader dropped still blocks beside a passing $230K aggregate.
+        { excluded: [{ price: 1, tvlUsd: 80_000, observedAt: T0 - 5_000 }], dexRow: makeDexRow(0.97, { source_total_tvl: 230_000, updated_at: T0_60, aggregateObservedAt: T0_60 }) },
+      ]) {
+        const res = await run2(cfg);
+        expect(res?.evidence.sustainedSingleSourceDexUnreadable).toBe(true);
+        expect(res?.evidence.sustainedSingleSourceAtParPoolVeto).toBeUndefined();
+        expect(res?.decision.promoted).toBe(false);
+      }
+      // Fresh >=$50K at-par pool vetoes; sub-threshold/supply/clock/missing-receipt blocked.
+      for (const cfg of [
+        { dexSources: [proto("satsuma", 0.999, 60_000, T0_60)] },
+        { bps: 210, pools: [pool(0.999, 101_000, "satsuma", "citrea", "cg_onchain", T0_60)] },
+        { minBps: 0 }, { bps: -144 }, { pegType: "peggedREAL", pegRef: 0.2, meta: brlMeta, bps: -250 },
+        { supply: 500e6 }, { supply: 900_000 }, { conf: "fallback" as const }, { obsMode: "local_fetch" as const },
+        // Hourly publication: a 60-minute-old pool still vetoes. A publication time never replaces a missing source clock.
+        { pools: [pool(0.999, 101_000, "satsuma", "citrea", "cg_onchain", T0 - 3_600)] }, { excluded: [{ price: 0.999, tvlUsd: 80_000, observedAt: T0 - 4_500 }] },
+        { clock: null }, { clock: T0 - 1_801 },
+      ]) {
+        const res = await run2(cfg);
+        expect(res?.decision.promoted).toBe(false);
+        expect(res?.decision.statements.length).toBeGreaterThan(0);
+      }
     });
 
-    it("clears the candidate on a trusted at-par observation", () => {
-      expect(brlDec(t0, armedOpen(), pythBrl(t0, 0.99), brlBenchmark(1, t0 - 60)).commands).toContainEqual(uEsc(400));
+    it("keeps an unreadable candidate for 24h + 1200s from its receipt, then promotes on the first readable run", async () => {
+      const unreadable = { unreadable: true }, window = H24 + DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC;
+      for (const cfg of [{ age: 3 * 3600 }, { age: 12 * 3600 }, {}, { age: window }, { age: 40 * 3600, sinceAge: 20 * 3600 }]) {
+        expect((await run2({ ...cfg, ...unreadable }))?.decision).toEqual({ promoted: false, statements: [] });
+      }
+      expect((await run2())?.decision.promoted).toBe(true);
+      expect((await run2({ age: window + 1, ...unreadable }))?.decision.statements.length).toBeGreaterThan(0);
+      // A positive at-par veto ends the extended window even beside unreadable evidence.
+      expect((await run2({ age: 12 * 3600, ...unreadable, pools: [pool(1, 80_000, "satsuma", "citrea", "cg_onchain", T0_60)] }))?.decision.statements.length).toBeGreaterThan(0);
+    });
+
+    it("dates the detector's receipt only from the upstream source clock", () => {
+      const observed = (over: Record<string, unknown>) => {
+        const command = decide({ now: T0, asset: cgUpAsset(0.973, T0_60, { id: usdMeta.id, symbol: usdMeta.symbol, priceConfidence: "single-source", circulating: { ethereum: 74e6 }, ...over }), meta: usdMeta, ...usdPeg })
+          .commands.find((entry) => entry.type === "upsert-pending");
+        expect(command).toBeDefined();
+        return command?.type === "upsert-pending" ? command.payload.sustainedSingleSourceObservedAt : null;
+      };
+      expect(observed({})).toBe(T0_60);
+      for (const over of [{ priceObservedAt: null, priceUpdatedAt: T0_60 }, { priceObservedAt: T0 - 1_801, priceUpdatedAt: T0_60 }]) expect(observed(over)).toBeUndefined();
     });
   });
 });
