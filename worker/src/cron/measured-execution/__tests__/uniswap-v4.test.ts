@@ -136,6 +136,24 @@ function quoteBatch(target: DexMeasuredExecutionTarget, endpointAddress: `0x${st
   }));
 }
 
+const multicall = rpcMocks.fetchEvmMulticall3Aggregate3AtBlock;
+const liquidityData = encodeAbiParameters(parseAbiParameters("uint128 liquidity"), [9_000_000_000_000n]);
+function slotData(sqrtPriceX96: bigint) {
+  return encodeAbiParameters(
+    parseAbiParameters("uint160 sqrtPriceX96,int24 tick,uint24 protocolFee,uint24 lpFee"),
+    [sqrtPriceX96, 0, 0, 100],
+  );
+}
+function quoteData(amountOut: bigint) {
+  return encodeAbiParameters(parseAbiParameters("uint256 amountOut,uint256 gasEstimate"), [amountOut, 130_000n]);
+}
+
+function failWholeBatch(size: number, result: (label: string) => `0x${string}`) {
+  multicall.mockImplementation(async (_chain: string, calls: Array<{ label: string }>) =>
+    calls.length === size ? null : calls.map(({ label }) => ({ label, success: true, returnData: result(label) })),
+  );
+}
+
 async function runV4ProofScenario({
   amountOutRaw,
   quoteSuccess = true,
@@ -148,15 +166,7 @@ async function runV4ProofScenario({
   measuredTarget?: ReturnType<typeof target>;
   notionals?: readonly number[];
   sqrtPriceX96?: bigint;
-}): Promise<{
-  target: ReturnType<typeof target>;
-  quotes: readonly [
-    ...(Awaited<ReturnType<typeof quoteUniswapV4Requests>>[number] & {
-      point: NonNullable<Awaited<ReturnType<typeof quoteUniswapV4Requests>>[number]["point"]>;
-    })[],
-  ];
-  profile: ReturnType<typeof buildDexMeasuredExecutionProfile>;
-}> {
+}) {
   const deployment = ethereumDeployment();
   const poolManagerAbi = parseAbi([
     "function poolManager() view returns (address)",
@@ -169,45 +179,21 @@ async function runV4ProofScenario({
     parseAbiParameters("address"),
     [deployment.poolManagerAddress],
   );
-  const slot0ReturnData = encodeAbiParameters(
-    parseAbiParameters(
-      "uint160 sqrtPriceX96,int24 tick,uint24 protocolFee,uint24 lpFee",
-    ),
-    [sqrtPriceX96, 0, 0, 100],
-  );
-  const liquidityReturnData = encodeAbiParameters(
-    parseAbiParameters("uint128 liquidity"),
-    [9_000_000_000_000n],
-  );
+  const slot0ReturnData = slotData(sqrtPriceX96);
   const quoterAbi = parseAbi([
     "function quoteExactInputSingle(((address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks) poolKey,bool zeroForOne,uint128 exactAmount,bytes hookData) params) returns (uint256 amountOut,uint256 gasEstimate)",
   ]);
-  rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
-    async (_chain: string, calls: Array<{ label: string; callData: `0x${string}` }>) =>
-      calls.map((call) => ({
-        label: call.label,
-        success: quoteSuccess
-          ? true
-          : !call.label.includes(measuredTarget.targetId),
-        returnData: call.label.endsWith(":slot0")
-          ? slot0ReturnData
-          : call.label.endsWith(":liquidity")
-            ? liquidityReturnData
-            : (() => {
-                const decoded = decodeFunctionData({
-                  abi: quoterAbi,
-                  data: call.callData,
-                });
-                const params = decoded.args[0] as { exactAmount: bigint };
-                return encodeAbiParameters(
-                  parseAbiParameters("uint256 amountOut,uint256 gasEstimate"),
-                  [
-                    typeof amountOutRaw === "function" ? amountOutRaw(params.exactAmount) : amountOutRaw * params.exactAmount / 1_000_000_000n,
-                    130_000n,
-                  ],
-                );
-              })(),
-      })),
+  function encodeQuote(callData: `0x${string}`) {
+    const { exactAmount } = decodeFunctionData({ abi: quoterAbi, data: callData }).args[0];
+    return quoteData(typeof amountOutRaw === "function"
+      ? amountOutRaw(exactAmount) : amountOutRaw * exactAmount / 1_000_000_000n);
+  }
+  multicall.mockImplementation(async (_chain: string, calls: Array<{ label: string; callData: `0x${string}` }>) =>
+    calls.map(({ label, callData }) => ({
+      label, success: quoteSuccess || !label.includes(measuredTarget.targetId),
+      returnData: label.endsWith(":slot0") ? slot0ReturnData
+        : label.endsWith(":liquidity") ? liquidityData : encodeQuote(callData),
+    })),
   );
 
   const runtimeEvidence = v4RuntimeEvidence(deployment, poolManagerCallData, poolManagerReturnData);
@@ -246,7 +232,7 @@ async function runV4ProofScenario({
 describe("hook-free Uniswap V4 measured execution", () => {
   beforeEach(() => {
     rpcMocks.fetchEvmCodeStatusAtBlock.mockReset();
-    rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockReset();
+    multicall.mockReset();
   });
 
   it("rejects a V4 deployment when pinned PoolManager code differs", async () => {
@@ -323,7 +309,7 @@ describe("hook-free Uniswap V4 measured execution", () => {
     });
     expect(quotes[0].point.costBps).toBeCloseTo(5, 8);
     expect(validateUniswapV4ProfileProof(profile)).toEqual([]);
-    for (const call of rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mock.calls) {
+    for (const call of multicall.mock.calls) {
       expect(call[2]).toBe(BLOCK);
       expect(call[3].stateBlockHash).toBe(profile.blockHash);
       expect(call[3].multicallFallbackBlockHash).toBeUndefined();
@@ -375,10 +361,7 @@ describe("hook-free Uniswap V4 measured execution", () => {
     for (const point of profile.quoteProof) {
       const boundedAmountOut = BigInt(point.amountInRaw) * 9_999n / 10_000n;
       point.amountOutRaw = boundedAmountOut.toString();
-      point.returnData = encodeAbiParameters(
-        parseAbiParameters("uint256 amountOut,uint256 gasEstimate"),
-        [boundedAmountOut, 130_000n],
-      );
+      point.returnData = quoteData(boundedAmountOut);
     }
     expect(validateUniswapV4ProfileProof(profile)).toEqual([]);
   });
@@ -446,20 +429,7 @@ describe("hook-free Uniswap V4 measured execution", () => {
   it("fragments a failed V4 transport batch and recovers successful quotes", async () => {
     const measuredTarget = target();
     const deployment = ethereumDeployment();
-    const quoteReturnData = encodeAbiParameters(
-      parseAbiParameters("uint256 amountOut,uint256 gasEstimate"),
-      [999_500_000n, 130_000n],
-    );
-    rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
-      async (_chain: string, calls: Array<{ label: string }>) =>
-        calls.length === 8
-          ? null
-          : calls.map((call) => ({
-              label: call.label,
-              success: true,
-              returnData: quoteReturnData,
-            })),
-    );
+    failWholeBatch(8, () => quoteData(999_500_000n));
 
     const outcomes = await quoteUniswapV4Requests({
       ...pinnedBlock(),
@@ -471,36 +441,13 @@ describe("hook-free Uniswap V4 measured execution", () => {
       inputUsd: 1_000 + index,
       point: expect.objectContaining({ amountOutRaw: "999500000", outputUsd: 999.5 }),
     })));
-    expect(
-      rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mock.calls.map(
-        (call) => call[1].length,
-      ),
-    ).toEqual([8, 4, 4]);
+    expect(multicall.mock.calls.map(call => call[1].length)).toEqual([8, 4, 4]);
   });
 
   it("fragments a failed V4 binding transport batch without losing sibling proofs", async () => {
     const measuredTarget = target();
     const deployment = ethereumDeployment();
-    const slot0ReturnData = encodeAbiParameters(
-      parseAbiParameters("uint160 sqrtPriceX96,int24 tick,uint24 protocolFee,uint24 lpFee"),
-      [2n ** 96n, 0, 0, 100],
-    );
-    const liquidityReturnData = encodeAbiParameters(
-      parseAbiParameters("uint128 liquidity"),
-      [9_000_000_000_000n],
-    );
-    rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
-      async (_chain: string, calls: Array<{ label: string }>) =>
-        calls.length === 16
-          ? null
-          : calls.map((call) => ({
-              label: call.label,
-              success: true,
-              returnData: call.label.endsWith(":slot0")
-                ? slot0ReturnData
-                : liquidityReturnData,
-            })),
-    );
+    failWholeBatch(16, label => label.endsWith(":slot0") ? slotData(2n ** 96n) : liquidityData);
     const runtimeEvidence = v4RuntimeEvidence(deployment, "0x1234", "0x5678");
 
     const outcomes = await resolveUniswapV4PoolBindings({
@@ -518,17 +465,13 @@ describe("hook-free Uniswap V4 measured execution", () => {
         proof: expect.objectContaining({ poolId: POOL_ID }),
       }),
     ));
-    expect(
-      rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mock.calls.map(
-        (call) => call[1].length,
-      ),
-    ).toEqual([16, 8, 8]);
+    expect(multicall.mock.calls.map(call => call[1].length)).toEqual([16, 8, 8]);
   });
 
   it("keeps a terminal V4 transport failure operationally degraded", async () => {
     const measuredTarget = target();
     const deployment = ethereumDeployment();
-    rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockResolvedValue(null);
+    multicall.mockResolvedValue(null);
 
     const [outcome] = await quoteUniswapV4Requests({
       ...pinnedBlock(),
@@ -544,8 +487,8 @@ describe("hook-free Uniswap V4 measured execution", () => {
       inputUsd: 1_000,
       failureReason: "quoter-rpc-unavailable",
     });
-    expect(rpcMocks.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalledTimes(1);
-    expect(rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mock.calls[0]?.[3]).toMatchObject({
+    expect(multicall).toHaveBeenCalledTimes(1);
+    expect(multicall.mock.calls[0]?.[3]).toMatchObject({
       stateBlockHash: `0x${"ab".repeat(32)}`,
     });
   });
@@ -553,7 +496,7 @@ describe("hook-free Uniswap V4 measured execution", () => {
   it("does not fragment a V4 batch after request-budget exhaustion", async () => {
     const measuredTarget = target();
     const deployment = ethereumDeployment();
-    rpcMocks.fetchEvmMulticall3Aggregate3AtBlock.mockImplementation(
+    multicall.mockImplementation(
       async (
         _chain: string,
         _calls: unknown,
@@ -580,6 +523,6 @@ describe("hook-free Uniswap V4 measured execution", () => {
       inputUsd: 1_000 + index,
       failureReason: "request-budget-exhausted",
     })));
-    expect(rpcMocks.fetchEvmMulticall3Aggregate3AtBlock).toHaveBeenCalledTimes(1);
+    expect(multicall).toHaveBeenCalledTimes(1);
   });
 });
