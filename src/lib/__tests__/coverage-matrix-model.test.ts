@@ -231,6 +231,7 @@ describe("buildCoverageMatrixModel", () => {
   it("cannot name a cap-skew winner without any observed cap shares", () => {
     const model = matrix({ activeStablecoins: tracked(USDC), pegSummary: { coins: [usdcSources()] } });
     expect([model.featureSummaries.every((s) => s.mcapSharePct == null), model.mostConcentratedFeature]).toEqual([true, null]);
+    expect(model.sourceDepthProgress.atLeastTwoMcapPct).toBeNull();
     expect(model.widestFeature).not.toBeNull();
     expect(model.narrowestFeature).not.toBeNull();
   });
@@ -252,16 +253,27 @@ describe("buildCoverageMatrixModel", () => {
   });
 
   it("publishes the same Price denominator in the snapshot row and source-depth tile", () => {
-    const ids = [USDC, DAI, USDT, LUSD, "susdt-spark"];
+    const pair = ["coingecko", "pyth"], same = ["defillama", "defillama-list"];
     const model = matrix({
-      activeStablecoins: ids.map(trackedMeta),
+      activeStablecoins: tracked(USDC, DAI, USDT, LUSD, "susdt-spark"),
       stablecoins: assets(usdAsset(USDC, 500), usdAsset(DAI, 300), usdAsset(USDT, 1_000), usdAsset(LUSD, 100), usdAsset("susdt-spark", 5_000)),
-      pegSummary: { coins: [{ id: USDC, consensusSources: ["a", "b", "c"] }, { id: DAI, consensusSources: ["a"] }, { id: USDT }] },
+      pegSummary: { coins: [
+        { id: USDC, consensusSources: [...pair, "kraken"], agreeSources: pair },
+        { id: DAI, consensusSources: same, agreeSources: same },
+        { id: USDT, agreeSources: pair },
+      ] },
     });
     const ps = feat(model, "price");
     expect(ps).toMatchObject({ availableCount: 1, totalCount: 3, mcapSharePct: (500 / 900) * 100, marketCapComplete: false });
     expect(ps?.coveragePct).toBeCloseTo(100 / 3, 10);
-    expect(model.sourceDepthProgress).toMatchObject({ totalCount: 3, atTargetCount: 1, belowTargetCount: 2, marketCapComplete: false, atTargetMcapPct: (500 / 900) * 100 });
+    expect(model.sourceDepthProgress).toMatchObject({ totalCount: 3, atTargetCount: 1, belowTargetCount: 2, marketCapComplete: false,
+      atTargetMcapPct: (500 / 900) * 100, atLeastTwoCount: 2, atLeastTwoMcapPct: (800 / 900) * 100,
+      agreementCount: 1, agreementObservedCount: 2 });
+    const unknown = ["pyth", "unknown"];
+    expect(matrix({
+      activeStablecoins: tracked(USDC, DAI, LUSD), stablecoins: assets(usdAsset(LUSD, 100)),
+      pegSummary: { coins: [{ id: USDC, consensusSources: pair }, { id: DAI, consensusSources: unknown, agreeSources: unknown }] },
+    }).sourceDepthProgress).toMatchObject({ agreementObservedCount: 0, atLeastTwoMcapPct: null });
   });
 
   it("treats a flagged current-price failure as uncovered at zero source depth", () => {

@@ -1,6 +1,7 @@
-import { formatCompactUsd } from "@shared/lib/format";
+import { formatCompactUsd, formatCoverageRatio } from "@shared/lib/format";
 import { Filter } from "lucide-react";
 import type { CoverageBreakdownItem, CoverageFeatureSummary } from "@/lib/coverage";
+import type { buildCoverageMatrixModel } from "@/lib/coverage-matrix-model";
 import {
   COVERAGE_BAR_TEXT_ON_LIGHT_CLASS,
   COVERAGE_BREAKDOWN_VISUAL_CLASSES,
@@ -16,7 +17,6 @@ import { DisclosurePanel } from "@/components/disclosure-panel";
 import { cn } from "@/lib/utils";
 import { CoverageFeatureLink } from "@/components/coverage/coverage-feature-link";
 
-const PRICE_SOURCE_DEPTH_KEYS = new Set(["sources-5-plus", "sources-3-4", "sources-1-2"]);
 const BAR_TEXT_ON_DARK_CLASS = "text-white";
 const BAR_LABEL_MIN_PCT = 8;
 
@@ -43,8 +43,10 @@ function resolveBarSegmentLabel(
 }
 const BAR_LABELS: Partial<Record<string, string>> = {
   "sources-5-plus": "5+",
-  "sources-3-4": "3-4",
-  "sources-1-2": "0-2",
+  "sources-3-4": "3–4",
+  "sources-2": "2",
+  "sources-1": "1",
+  "sources-0": "0",
   "price-only": "price",
   "data-unavailable": "n/a",
   rated: "rated",
@@ -96,6 +98,10 @@ const BAR_LABELS: Partial<Record<string, string>> = {
 
 export interface CoverageFeatureSnapshotRowProps {
   summary: CoverageFeatureSummary;
+  priceDepth?: Pick<
+    ReturnType<typeof buildCoverageMatrixModel>["sourceDepthProgress"],
+    "atLeastTwoCount" | "atLeastTwoMcapPct" | "agreementCount" | "agreementObservedCount"
+  >;
   lenses?: CoverageFeatureSummary[];
   onFilterFeature?: (filter: CoverageMatrixFilterKey) => void;
 }
@@ -119,12 +125,9 @@ function getStackedBarItems(summary: CoverageFeatureSummary): CoverageBreakdownI
     return nonZeroItems;
   }
 
-  // The price denominator admits only observed-depth Tracked rows plus Missing
-  // rows, so NAV price-only and unknown-depth rows must not be stacked. Data
-  // n/a stays visible like every other feature's outage segment, and the
-  // caller subtracts it from the not-covered gap.
+  // Only stack observed depth and Missing, never the overlapping Tracked total.
   const depthItems = summary.denominatorBreakdown.filter(
-    (item) => item.count > 0 && PRICE_SOURCE_DEPTH_KEYS.has(item.key),
+    (item) => item.count > 0 && (item.key.startsWith("sources-") || item.key === "missing"),
   );
   const unavailableItem = summary.breakdown.find((item) => item.key === "data-unavailable" && item.count > 0);
   return unavailableItem ? [...depthItems, unavailableItem] : depthItems;
@@ -132,9 +135,11 @@ function getStackedBarItems(summary: CoverageFeatureSummary): CoverageBreakdownI
 
 export function CoverageFeatureSnapshotRow({
   summary,
+  priceDepth,
   lenses,
   onFilterFeature,
 }: CoverageFeatureSnapshotRowProps) {
+  const isPrice = summary.feature.key === "price";
   const Icon = FEATURE_ICON[summary.feature.key];
   const accent = FEATURE_ACCENT_CLASSES[summary.feature.key];
   const matrixFilter = COVERAGE_FEATURE_SNAPSHOT_FILTERS[summary.feature.key];
@@ -147,7 +152,11 @@ export function CoverageFeatureSnapshotRow({
   const missingCount = Math.max(summary.totalCount - (stackedCount - unavailableCount), 0);
   const barTotalCount = stackedCount + missingCount;
   const missingPct = barTotalCount > 0 ? (missingCount / barTotalCount) * 100 : 0;
-  const marketCapLabel = summary.mcapSharePct == null ? "n/a" : `${summary.mcapSharePct.toFixed(0)}%`;
+  const marketCapLabel = summary.mcapSharePct == null
+    ? "n/a"
+    : isPrice
+      ? formatCoverageRatio(summary.mcapSharePct / 100, 0)
+      : `${summary.mcapSharePct.toFixed(0)}%`;
   const coverageLabel =
     summary.coveragePct == null
       ? summary.coverageUnavailable
@@ -155,7 +164,7 @@ export function CoverageFeatureSnapshotRow({
         : "n/a"
       : `${summary.coveragePct.toFixed(0)}%`;
   const segmentLabel = [
-    ...barItems.map((item) => `${item.label} ${item.count}`),
+    ...barItems.map((item) => `${item.label}${isPrice ? ":" : ""} ${item.count}`),
     missingCount > 0 ? `not covered ${missingCount}` : null,
   ]
     .filter(Boolean)
@@ -166,7 +175,17 @@ export function CoverageFeatureSnapshotRow({
       const visual = COVERAGE_BREAKDOWN_VISUAL_CLASSES[summary.feature.key]?.[item.key];
       const pct = barTotalCount > 0 ? (item.count / barTotalCount) * 100 : 0;
       const visibleLabel = BAR_LABELS[item.key] ?? item.label;
-      const barText = resolveBarSegmentLabel(
+      // Price always has a disclosure, so adapt its labels to the actual slice width.
+      const barText = isPrice ? (
+        <>
+          <span className={item.key === "missing" ? "hidden @min-[5.5rem]:inline" : "hidden @min-[3.75rem]:inline"}>
+            {visibleLabel}
+            {item.key.startsWith("sources-") ? <span className="hidden @min-[5.5rem]:inline"> src</span> : null}
+            {" · "}
+          </span>
+          {item.count}
+        </>
+      ) : resolveBarSegmentLabel(
         visibleLabel,
         item.count,
         pct,
@@ -179,7 +198,7 @@ export function CoverageFeatureSnapshotRow({
         count: item.count,
         barText,
         barClass: isGapBar ? COVERAGE_GAP_BAR_CLASS : (visual?.bar ?? accent.countBar),
-        textClass: isGapBar
+        textClass: isGapBar || (isPrice && item.key === "data-unavailable")
           ? "text-foreground"
           : visual
             ? (visual.barText ?? BAR_TEXT_ON_DARK_CLASS)
@@ -251,7 +270,8 @@ export function CoverageFeatureSnapshotRow({
             <div
               key={segment.key}
               className={cn(
-                "flex h-full min-w-0 items-center justify-center border-r border-card/80 px-1.5 last:border-r-0",
+                "flex h-full min-w-0 items-center justify-center border-r border-card/80 last:border-r-0",
+                isPrice ? "@container overflow-hidden" : "px-1.5",
                 segment.barClass,
               )}
               style={{ flexGrow: segment.count, flexBasis: 0 }}
@@ -261,6 +281,7 @@ export function CoverageFeatureSnapshotRow({
                 <span
                   className={cn(
                     "whitespace-nowrap text-3xs font-semibold leading-none pharos-numeric",
+                    isPrice && "hidden @min-[1.75rem]:inline",
                     segment.textClass,
                   )}
                 >
@@ -270,6 +291,32 @@ export function CoverageFeatureSnapshotRow({
             </div>
           ))}
         </div>
+
+        {priceDepth && summary.totalCount > 0 ? (
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span>
+              ≥2 candidates{" "}
+              <span className="pharos-numeric font-medium text-foreground">
+                {priceDepth.atLeastTwoCount}/{summary.totalCount}
+              </span>
+              {" · "}
+              {priceDepth.atLeastTwoMcapPct == null ? "cap n/a" : (
+                <>
+                  <span className="pharos-numeric">{formatCoverageRatio(priceDepth.atLeastTwoMcapPct / 100)}</span>{" "}
+                  {summary.marketCapComplete ? "cap" : "known cap"}
+                </>
+              )}
+            </span>
+            {priceDepth.agreementObservedCount > 0 ? (
+              <span>
+                ≥2 families agree{" "}
+                <span className="pharos-numeric font-medium text-foreground">
+                  {priceDepth.agreementCount}/{priceDepth.agreementObservedCount}
+                </span>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
 
         {lenses?.length ? (
           <dl className="mt-2 space-y-1.5 text-xs text-muted-foreground">
@@ -292,13 +339,13 @@ export function CoverageFeatureSnapshotRow({
           </dl>
         ) : null}
 
-        {hiddenSegmentCount > 0 ? (
+        {hiddenSegmentCount > 0 || (isPrice && summary.totalCount > 0) ? (
           <DisclosurePanel
             variant="plain"
             className="mt-1.5"
             summary={
               <span>
-                Breakdown ({segments.length} segments · {hiddenSegmentCount} narrow)
+                {isPrice ? "Source breakdown" : `Breakdown (${segments.length} segments · ${hiddenSegmentCount} narrow)`}
               </span>
             }
             summaryClassName="min-h-8 text-2xs sm:min-h-7"
@@ -316,6 +363,12 @@ export function CoverageFeatureSnapshotRow({
                 </li>
               ))}
             </ul>
+            {isPrice ? (
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Candidates can disagree. The agreement count includes only coins with reported agreement data.
+                Each source family counts once per coin.
+              </p>
+            ) : null}
           </DisclosurePanel>
         ) : null}
       </div>

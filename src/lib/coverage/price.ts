@@ -83,7 +83,7 @@ function resolvePrice(
 /**
  * One observed-depth population for the Price row and the Source-target tile:
  * a row counts when its price depth is observed (Tracked with a reported
- * `sourceCount`) or Missing (uncovered, counted as zero sources). NAV
+ * `sourceCount`) or Missing (uncovered, separate from explicit zero). NAV
  * price-only and Data n/a rows stay outside both denominators.
  */
 export function countsTowardPriceDepth(row: CoverageRow): boolean {
@@ -109,32 +109,29 @@ function formatPrice(
     items.push(breakdownItem(DATA_UNAVAILABLE_KIND, "data n/a", unavailable));
   }
 
-  // Source-depth distribution. Only publish it when every tracked row reported a
-  // source count: otherwise the remainder is unknown depth, not the `tracked`
-  // bucket's rows folded into an observed-depth claim.
-  let deep = 0; // 5+ sources
-  let mid = 0; // 3-4 sources
-  let shallow = 0; // 0-2 sources
-  for (const row of rows) {
-    const count = row.statuses.price.sourceCount;
-    if (count == null) continue;
-    if (count >= 5) deep++;
-    else if (count >= 3) mid++;
-    else shallow++;
+  // Only a fully observed set of Tracked rows can be partitioned by depth.
+  // The denominator breakdown already excludes omitted candidate arrays.
+  const counts = rows.flatMap(({ statuses: { price } }) =>
+    price.kind === "tracked" && price.sourceCount != null ? [price.sourceCount] : [],
+  );
+  if (counts.length === get("tracked")) {
+    const depth = (min: number, max = min) => counts.filter((n) => n >= min && n <= max).length;
+    items.push(
+      breakdownItem("sources-5-plus", "5+ candidates", depth(5, Infinity)),
+      breakdownItem("sources-3-4", "3–4 candidates", depth(3, 4)),
+      breakdownItem("sources-2", "2 candidates", depth(2)),
+      breakdownItem("sources-1", "1 candidate", depth(1)),
+      breakdownItem("sources-0", "0 candidates", depth(0)),
+    );
   }
-  const tracked = get("tracked");
-  if (tracked > 0 && deep + mid + shallow === tracked) {
-    items.push(breakdownItem("sources-5-plus", "5+ sources:", deep));
-    items.push(breakdownItem("sources-3-4", "3-4:", mid));
-    items.push(breakdownItem("sources-1-2", "0-2:", shallow));
-  }
-  return items;
+  items.push(breakdownItem("missing", "Missing", get("missing")));
+  return items.filter((item) => item.count > 0);
 }
 
 const PRICE_LEGEND: readonly CoverageLegendItem[] = [
   {
     term: "Tracked",
-    description: "Price and depeg monitoring are available. Source count appears when the price pipeline reports it.",
+    description: "Price and depeg monitoring are available. The count includes all candidate sources, even when their prices disagree.",
     kinds: ["tracked"],
   },
   {

@@ -257,11 +257,11 @@ describe("coverage helpers", () => {
 
   it("summarizes Price with observed-depth populations, source-depth buckets, and empty denominators", () => {
     const base = sum("price", [
-      row("one", { coin: CUR_COIN, consensusSources: ["coingecko", "defillama-list", "pyth"], priceConfidence: "high", redemptionEntry: mkRed(), hasYieldCoverage: true, flowCoverageStatus: "full", dependencyCoverage: { kind: "dependent", upstreamCount: 1, dependentCount: 0 } }, 800),
-      row("two", { coin: navCoin(), hasPegCoverage: false, ...NR, dexCoverageClass: "unobserved" }, 200),
+      row("one", { consensusSources: SRCS }, 800),
+      row("two", { coin: navCoin(), hasPegCoverage: false }, 200),
     ]);
     match(base, { availableCount: 1, totalCount: 1, coveragePct: 100, mcapSharePct: 100 });
-    expect(base.breakdown).toEqual(bks(["tracked", 1], ["price-only", 1], ["sources-5-plus", "5+ sources:", 0], ["sources-3-4", "3-4:", 1], ["sources-1-2", "0-2:", 0]));
+    expect(base.breakdown).toEqual(bks(["tracked", 1], ["price-only", 1], ["sources-3-4", "3–4 candidates", 1]));
 
     const mixed = sum("price", [
       row("three", { consensusSources: ["a", "b", "c"] }, 500), row("one", { consensusSources: ["a"] }, 300),
@@ -275,7 +275,7 @@ describe("coverage helpers", () => {
     match(sum("price", [row("nav", { coin: navCoin() })]), { availableCount: 0, totalCount: 0, coveragePct: null, coverageUnavailable: false, coverageLabel: "n/a" });
 
     const depth = sum("price", [row("deep", { consensusSources: ["a", "b", "c", "d", "e"] }, 500), row("shallow", { consensusSources: ["a"] }, 500), row("zero", { consensusSources: [] }, 500)]);
-    hasBk(depth, bks(["tracked", 3], ["sources-5-plus", "5+ sources:", 1], ["sources-3-4", "3-4:", 0], ["sources-1-2", "0-2:", 2]));
+    hasBk(depth, bks(["tracked", 3], ["sources-5-plus", "5+ candidates", 1], ["sources-1", "1 candidate", 1], ["sources-0", "0 candidates", 1]));
 
     const unm = sum("price", [row("measured", { consensusSources: ["a", "b", "c"] }, 500), row("unknown", {}, 500)]);
     expect(unm.breakdown).toContainEqual(bk(["tracked", 2]));

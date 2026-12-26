@@ -1,4 +1,4 @@
-import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
+import { getPricingSourceRegistryEntry, isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { buildSupplyObservationProvenance, classifySupplyAmountCoverage } from "@shared/lib/supply-provenance";
 import {
@@ -32,6 +32,7 @@ import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
 import {
   buildCoverageFeatureSummary,
   buildCoverageRow,
+  summarizeCoverageMarketCap,
   COVERAGE_FEATURES,
   type CoverageCoinMeta,
   type CoverageFeatureKey,
@@ -165,6 +166,27 @@ function buildPricingSourceCounts(pegSummaryData: PegSummaryResponse | undefined
   };
 }
 
+// Agreement is separate evidence. Count only reported candidates with known
+// registry families. An unresolved source cannot establish a negative result.
+function hasFamilyAgreement(candidates: string[], agreeing: string[] | undefined): boolean | null {
+  if (!agreeing) return null;
+  const families = new Set<string>();
+  let unresolved = false;
+  for (const key of agreeing) {
+    const entry = getPricingSourceRegistryEntry(key);
+    if (
+      !entry || !candidates.includes(key) ||
+      entry.trustTier === "nominal_reference" || entry.trustTier === "cached_replay"
+    ) {
+      unresolved = true;
+      continue;
+    }
+    families.add(entry.depegSourceFamily);
+    if (families.size >= 2) return true;
+  }
+  return unresolved ? null : false;
+}
+
 export function buildCoverageMatrixModel(input: CoverageMatrixModelInput) {
   const activeStablecoins = input.activeStablecoins ?? ACTIVE_STABLECOINS;
   const coverageQueries = getCoverageMatrixQueries(input);
@@ -232,53 +254,45 @@ export function buildCoverageMatrixModel(input: CoverageMatrixModelInput) {
   });
   const featureSummaries = COVERAGE_FEATURES.map((feature) => buildCoverageFeatureSummary(feature, rows));
 
-  let totalCount = 0;
-  let sourceDepthMcapUsd = 0;
-  let sourceDepthMcapObservedCount = 0;
-  let atTargetCount = 0;
-  let exactTwoCount = 0;
-  let belowTargetCount = 0;
-  let atTargetMcapUsd = 0;
-  let exactTwoMcapUsd = 0;
+  const depthRows = rows.filter(countsTowardPriceDepth);
+  const priceSummary = featureSummaries.find((summary) => summary.feature.key === "price")!;
+  const totalCount = depthRows.length;
+  const atTargetCount = priceSummary.availableCount;
+  const exactTwo = depthRows.filter((row) => row.statuses.price.sourceCount === 2);
+  const atLeastTwo = depthRows.filter((row) => (row.statuses.price.sourceCount ?? 0) >= 2);
+  const depthCap = summarizeCoverageMarketCap(depthRows).totalUsd;
+  // An empty cohort covers zero of a known cap. A nonempty cohort with
+  // no observed cap has an unknown share.
+  const capShare = (count: number, cap: number | null) => {
+    if (depthCap == null || depthCap <= 0) return null;
+    if (count === 0) return 0;
+    return cap == null ? null : (cap / depthCap) * 100;
+  };
 
-  for (const row of rows) {
-    const priceStatus = row.statuses.price;
-    if (!countsTowardPriceDepth(row)) continue;
-
-    totalCount++;
-    const sourceCount = priceStatus.sourceCount ?? 0;
-    if (row.marketCapAvailable) {
-      sourceDepthMcapObservedCount++;
-      sourceDepthMcapUsd += row.marketCapUsd;
-    }
-    if (sourceCount >= 3) {
-      atTargetCount++;
-      if (row.marketCapAvailable) {
-        atTargetMcapUsd += row.marketCapUsd;
-      }
-    } else {
-      belowTargetCount++;
-      if (sourceCount === 2) {
-        exactTwoCount++;
-        if (row.marketCapAvailable) {
-          exactTwoMcapUsd += row.marketCapUsd;
-        }
-      }
-    }
+  let agreementCount = 0;
+  let agreementObservedCount = 0;
+  for (const row of depthRows) {
+    const candidates = row.statuses.price.sourceNames;
+    if (!candidates) continue;
+    const agreement = hasFamilyAgreement(candidates, pegCoinById.get(row.id)?.agreeSources);
+    if (agreement == null) continue;
+    agreementObservedCount++;
+    if (agreement) agreementCount++;
   }
 
-  // The tile shares the Price row's denominator, so it is complete only when
-  // that row is: known rows outside the denominator leave its cap share partial.
-  const priceSummary = featureSummaries.find((summary) => summary.feature.key === "price");
   const sourceDepthProgress = {
     totalCount,
     atTargetCount,
-    exactTwoCount,
-    belowTargetCount,
-    marketCapComplete: sourceDepthMcapObservedCount === totalCount && priceSummary?.marketCapComplete === true,
-    atTargetPct: totalCount > 0 ? (atTargetCount / totalCount) * 100 : null,
-    atTargetMcapPct: sourceDepthMcapUsd > 0 ? (atTargetMcapUsd / sourceDepthMcapUsd) * 100 : null,
-    exactTwoMcapPct: sourceDepthMcapUsd > 0 ? (exactTwoMcapUsd / sourceDepthMcapUsd) * 100 : null,
+    exactTwoCount: exactTwo.length,
+    belowTargetCount: totalCount - atTargetCount,
+    marketCapComplete: priceSummary.marketCapComplete,
+    atTargetPct: totalCount > 0 ? priceSummary.coveragePct : null,
+    atTargetMcapPct: capShare(atTargetCount, priceSummary.coveredMcapUsd),
+    exactTwoMcapPct: capShare(exactTwo.length, summarizeCoverageMarketCap(exactTwo).totalUsd),
+    atLeastTwoCount: atLeastTwo.length,
+    atLeastTwoMcapPct: capShare(atLeastTwo.length, summarizeCoverageMarketCap(atLeastTwo).totalUsd),
+    agreementCount,
+    agreementObservedCount,
   };
 
   const { pricingSources, authoritativeSources } = buildPricingSourceCounts(input.pegSummary.data);

@@ -12,11 +12,13 @@ const FILTER_MATCHERS: Record<CoverageFilterKey, (row: CoverageRow) => boolean> 
   flows: (row) => row.statuses.flows.available,
   blacklist: (row) => row.statuses.blacklist.kind === "live",
   "weak-price": (row) =>
-    row.statuses.price.kind !== "price-only" &&
+    row.statuses.price.kind === "tracked" &&
     row.statuses.price.sourceCount != null &&
     row.statuses.price.sourceCount < 3,
+  "price-1-source": (row) =>
+    row.statuses.price.kind === "tracked" && row.statuses.price.sourceCount === 1,
   "price-2-sources": (row) =>
-    row.statuses.price.kind !== "price-only" && row.statuses.price.sourceCount === 2,
+    row.statuses.price.kind === "tracked" && row.statuses.price.sourceCount === 2,
   "missing-safety": (row) =>
     row.statuses.safety.kind !== "data-unavailable" &&
     row.statuses.safety.kind !== "not-graded" &&

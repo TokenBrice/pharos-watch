@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, SearchX, X } from "lucide-react";
+import { formatCoverageRatio } from "@shared/lib/format";
 import { getPricingSourceLabel } from "@shared/lib/pricing-sources";
 import { CoverageLensSummary } from "@/components/coverage/coverage-lens-summary";
 import { FilterSearchInput } from "@/components/filter-search-input";
@@ -132,7 +133,7 @@ export function CoverageFeatureSnapshotCard({
           <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
             <FeatureSnapshotInsight
               label="Source target"
-              title="3+ sources"
+              title="3+ candidates"
               detail={
                 <>
                   <span className="text-foreground">
@@ -141,7 +142,7 @@ export function CoverageFeatureSnapshotCard({
                   <span aria-hidden="true" className="mx-1.5 text-muted-foreground/60">·</span>
                   {sourceDepthProgress.atTargetMcapPct == null
                     ? "n/a"
-                    : `${sourceDepthProgress.atTargetMcapPct.toFixed(0)}% ${sourceDepthProgress.marketCapComplete ? "cap" : "known cap"}`}
+                    : `${formatCoverageRatio(sourceDepthProgress.atTargetMcapPct / 100, 0)} ${sourceDepthProgress.marketCapComplete ? "cap" : "known cap"}`}
                 </>
               }
             />
@@ -204,6 +205,7 @@ export function CoverageFeatureSnapshotCard({
             <CoverageFeatureSnapshotRow
               key={summary.feature.key}
               summary={summary}
+              priceDepth={summary.feature.key === "price" ? sourceDepthProgress : undefined}
               lenses={lenses?.filter((lens) => lens.feature.key === summary.feature.key)}
               onFilterFeature={onFilterFeature}
             />
@@ -260,8 +262,7 @@ export function CoveragePricingSourcesCard({
           Where Pharos gets its prices
         </CardTitle>
         <CardDescription className="max-w-3xl leading-relaxed">
-          Each stablecoin price is derived from multi-source consensus. These are the providers feeding the pipeline and
-          how many coins each one covers.
+          Counts show how many coins each provider quotes. Candidate prices can disagree.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 pt-0">

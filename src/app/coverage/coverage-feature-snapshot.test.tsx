@@ -147,50 +147,24 @@ describe("CoverageFeatureSnapshotRow", () => {
       safetyScore: null, safetyRatingStatus: "not-rated" as const, dexCoverageClass: null,
       hasYieldCoverage: false, flowCoverageStatus: null,
     };
-    const navFlags = { ...makeStablecoinMeta().flags, navToken: true };
     const feature = COVERAGE_FEATURES.find((entry) => entry.key === "price")!;
     const summary = buildCoverageFeatureSummary(feature, [
-      buildCoverageRow({ ...base, consensusSources: ["a", "b", "c"] }),
-      buildCoverageRow({ ...base, coin: makeStablecoinMeta({ id: "unknown-depth" }) }),
-      buildCoverageRow({
-        ...base,
-        coin: makeStablecoinMeta({ id: "nav-only", flags: navFlags }),
-        hasPegCoverage: false,
-      }),
-      buildCoverageRow({ ...base, coin: makeStablecoinMeta({ id: "unpriced" }), currentPriceUnavailable: true }),
+      ...[0, 1, 2, 4, 5].map((n) => buildCoverageRow({ ...base, consensusSources: [..."abcde"].slice(0, n) })),
+      buildCoverageRow(base),
+      buildCoverageRow({ ...base, coin: makeStablecoinMeta({ flags: { ...base.coin.flags, navToken: true } }) }),
+      buildCoverageRow({ ...base, currentPriceUnavailable: true }),
+      buildCoverageRow({ ...base, dataAvailability: { price: false } }),
     ]);
-    const { container } = render(<CoverageFeatureSnapshotRow summary={summary} />);
-
-    const bar = screen.getByRole("img");
-    // The denominator admits the known-depth tracked row and the uncovered row;
-    // price-only and unknown-depth rows stay outside it.
-    expect(summary.totalCount).toBe(2);
-    expect(bar.getAttribute("aria-label")).toContain("not covered 1");
-    expect(bar.getAttribute("aria-label")).not.toContain("price-only");
-    expect(container.textContent).not.toContain("tracked 2");
-  });
-
-  it("qualifies the price cap share when the denominator excludes active rows", () => {
-    const base = {
-      coin: makeStablecoinMeta(), marketCapUsd: 100, hasPegCoverage: true,
-      safetyScore: null, safetyRatingStatus: "not-rated" as const, dexCoverageClass: null,
-      hasYieldCoverage: false, flowCoverageStatus: null,
-    };
-    const feature = COVERAGE_FEATURES.find((entry) => entry.key === "price")!;
-    const summary = buildCoverageFeatureSummary(feature, [
-      buildCoverageRow({ ...base, consensusSources: ["a", "b", "c"] }),
-      buildCoverageRow({
-        ...base,
-        coin: makeStablecoinMeta({
-          id: "nav-only",
-          flags: { ...makeStablecoinMeta().flags, navToken: true },
-        }),
-        marketCapUsd: 900,
-        hasPegCoverage: false,
-      }),
-    ]);
-    render(<CoverageFeatureSnapshotRow summary={summary} />);
-
+    const { container } = render(<CoverageFeatureSnapshotRow summary={summary} priceDepth={{
+      atLeastTwoCount: 3, atLeastTwoMcapPct: 50, agreementCount: 1, agreementObservedCount: 4,
+    }} />);
+    expect(summary.totalCount).toBe(6);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
+      "Price & Depeg coverage: 5+ candidates: 1, 3–4 candidates: 1, 2 candidates: 1, 1 candidate: 1, 0 candidates: 1, Missing: 1, data n/a: 1",
+    );
+    expect(container.querySelectorAll(".pharos-chart-legend-chip")).toHaveLength(7);
+    expect(container.textContent).toContain("≥2 candidates 3/6 · 50.0% known cap");
+    expect(container.textContent).toContain("≥2 families agree 1/4");
     expect(screen.getByText("of known cap")).toBeTruthy();
   });
 
@@ -255,6 +229,7 @@ describe("CoverageFeatureSnapshotRow", () => {
       featureSummaries={[]}
       sourceDepthProgress={{
         totalCount: 0, atTargetCount: 0, exactTwoCount: 0, belowTargetCount: 0,
+        atLeastTwoCount: 0, atLeastTwoMcapPct: null, agreementCount: 0, agreementObservedCount: 0,
         marketCapComplete: false, atTargetPct: null, atTargetMcapPct: null, exactTwoMcapPct: null,
       }}
       widestFeature={null} narrowestFeature={null} mostConcentratedFeature={null}
