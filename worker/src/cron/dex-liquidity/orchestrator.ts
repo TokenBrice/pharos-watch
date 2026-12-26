@@ -366,10 +366,10 @@ export async function consumeDexLiquidityScoringStage(
 }
 
 /**
- * Option F2 (#2260): while `poolsPro?project=curve-dex` is completely
- * unavailable and the newest accepted same-epoch v11+ generation is strictly
- * under two hours old (and was not itself a Layer-2 outage fallback), hold the
- * existing publication neutrally instead of flapping CryptoSwap effective TVL.
+ * Option F2 (#2260): while Curve `poolsEnriched` exact identity resolution is
+ * completely unavailable and the newest accepted same-epoch v11+ generation is
+ * strictly under two hours old (and was not itself a Layer-2 outage fallback),
+ * hold the existing publication neutrally instead of flapping CryptoSwap effective TVL.
  */
 async function resolveCurveIdentityOutageHold(
   db: D1Database,
