@@ -14,6 +14,7 @@ import {
   type BacktestEra,
 } from "@shared/lib/backtest-anchors";
 import {
+  BACKTEST_DAY_RUNS_SQL,
   evaluateBacktestWindow,
   type BacktestClockMode,
   type BacktestDailyRow,
@@ -370,6 +371,7 @@ function normalizeDewsRow(row: Record<string, unknown>): StressSignalRow | "malf
     first_alert_at: firstAlertAt,
     first_alert_band: firstString(row, ["first_alert_band"]),
     sample_count: finiteNumber(row.sample_count),
+    day_runs: finiteNumber(row.day_runs),
   };
 }
 
@@ -700,8 +702,11 @@ function loadSqliteEvents(path: string): StressEventsInput {
       // Snapshots taken before 0325 or 0331 lack the newer columns; those stay unknown.
       const optional = ["observed_at", "max_score", "max_band", "max_observed_at", "first_alert_at", "first_alert_band", "sample_count"]
         .filter((name) => cols.has(name));
+      if (names.has("stress_signal_history_generations") && names.has("surface_publication_generations")) {
+        optional.push(`${BACKTEST_DAY_RUNS_SQL} AS day_runs`);
+      }
       raw.stress_signal_history = db
-        .prepare(`SELECT ${["stablecoin_id", "snapshot_date", "score", "band", ...optional].join(", ")} FROM stress_signal_history`)
+        .prepare(`SELECT ${["stablecoin_id", "snapshot_date", "score", "band", ...optional].join(", ")} FROM stress_signal_history AS history`)
         .all() as unknown[];
     } else if (dewsTable === "stress_signals") {
       raw.stress_signal_history = db

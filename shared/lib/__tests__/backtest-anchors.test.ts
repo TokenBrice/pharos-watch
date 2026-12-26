@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DAY_SECONDS } from "../time-constants";
 import {
-  BACKTEST_ANCHORS, BACKTEST_LOOKBACK_DAYS, BACKTEST_NEGATIVE_CONTROLS, DEWS_CLOCKED_HISTORY_START_SEC, DEWS_HISTORY_START_SEC, backtestEra,
+  BACKTEST_ANCHORS, BACKTEST_LOOKBACK_DAYS, BACKTEST_NEGATIVE_CONTROLS, DEWS_CLOCKED_HISTORY_START_SEC, DEWS_DAILY_SUMMARY_START_SEC,
+  DEWS_HISTORY_START_SEC, backtestEra,
 } from "../backtest-anchors";
 import { evaluateBacktestWindow } from "../backtest-window";
 
@@ -44,16 +45,24 @@ describe("backtest anchor fixture", () => {
   it.each<[object, number | null, (boolean | null)?]>([
     [{}, 97], [{ max_observed_at: DAY_SECONDS }, null], [{ max_observed_at: -1 }, null], [{ max_observed_at: null }, null],
     [{ max_score: Infinity }, null], [{ max_score: 101 }, null], [{ observed_at: null, max_score: 101 }, null, null],
-    [{ max_band: "PANIC" }, null], [{ sample_count: 0 }, null], [{ sample_count: 1.5 }, null],
+    [{ max_band: "PANIC" }, null], [{ sample_count: 0 }, null, null], [{ sample_count: 1.5 }, null, null],
+    [{ sample_count: null }, null, null], [{ day_runs: 3 }, null, null], [{ day_runs: null }, null, null],
+    [{ sample_count: null, day_runs: null }, null],
   ])("admits a peak as score, alert or coverage only on its own evidence: %o", (change, peak, expected = peak != null) => {
     const rows = Array.from({ length: 14 }, (_, day) => {
       const at = day * DAY_SECONDS;
-      return { snapshot_date: at, score: 12, band: "CALM", observed_at: at, max_score: 12, max_band: "CALM", max_observed_at: at, sample_count: 2 };
+      return { snapshot_date: at, score: 12, band: "CALM", observed_at: at, max_score: 12, max_band: "CALM", max_observed_at: at, sample_count: 2, day_runs: 2 };
     });
     Object.assign(rows[0]!, { max_score: 97, max_band: "DANGER" }, change);
     const { evaluation, alerts, priorDayPeakScore } = evaluateBacktestWindow(rows, 0, 14 * DAY_SECONDS);
     const detected = evaluation.availability === "available" ? alerts.length > 0 : null;
     expect({ detected, priorDayPeakScore }).toEqual({ detected: expected, priorDayPeakScore: peak });
+  });
+
+  it.each([[-1, "available"], [0, "partial"]])("treats an absent run count as a gap only since daily summaries exist: day %i", (offset, availability) => {
+    const day = DEWS_DAILY_SUMMARY_START_SEC + offset * DAY_SECONDS;
+    const row = { snapshot_date: day, score: 12, band: "CALM", observed_at: day, sample_count: null, day_runs: null };
+    expect(evaluateBacktestWindow([row], day, day + DAY_SECONDS).evaluation.availability).toBe(availability);
   });
 
   it("keeps anchor metadata coherent", () => {

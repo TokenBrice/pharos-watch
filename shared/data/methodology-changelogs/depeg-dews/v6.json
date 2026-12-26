@@ -1,5 +1,19 @@
 [
   {
+    "version": "6.64",
+    "title": "Close each day of DEWS history on its last run",
+    "date": "2026-12-26",
+    "effectiveAt": 1798243200,
+    "summary": "Each day of a coin's DEWS history now holds its last accepted reading of the UTC day. Before, it held the first reading, or a later one if the coin list changed. The day's peak, first alert and number of readings are stored beside it. Live scores, bands and formulas are unchanged.",
+    "impact": [
+      "A coin that is missing from some runs keeps its last reading and its peak for that day. Before, its row was deleted.",
+      "Coin charts and Stability Index replays read the daily close. The daily digest compares with the published readings of 24 hours earlier. Earlier days are not rewritten (DEC-20261225-5).",
+      "Backtests do not count a day as fully observed if the coin missed a run."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.63",
     "title": "Blind-open PegScore live corroboration and 24-hour sustained single-source onset",
     "date": "2026-12-25",

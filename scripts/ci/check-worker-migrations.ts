@@ -662,7 +662,11 @@ function seedPreMigrationFixture(db: DatabaseSync, targets: readonly string[]): 
     }
     if (target === "stress_signal_history") {
       db.exec(`INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json)
-        VALUES ('usdt-tether', 172800, 12, 'CALM', '{}');`);
+        VALUES ('usdt-tether', 172800, 12, 'CALM', '{}'), ('usdc-circle', 172800, 12, 'CALM', '{}');`);
+      // From 0325 on, one row carries a known clock and the other stays legacy-unknown.
+      if (db.prepare("SELECT 1 FROM pragma_table_info('stress_signal_history') WHERE name = 'observed_at'").get()) {
+        db.exec("UPDATE stress_signal_history SET observed_at = 172860 WHERE stablecoin_id = 'usdc-circle';");
+      }
       continue;
     }
     if (target === "mint_burn_events") {

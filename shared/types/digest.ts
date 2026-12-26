@@ -609,8 +609,10 @@ export interface DigestInputData {
     /** Full admitted ALERT+ known-supply subtotal; null when no supply was observed. */
     alertPlusMcapUsd?: number | null;
     alertPlusSupplyCoverage?: z.infer<typeof DigestSupplyCoverageSchema>;
-    /** Full rank-changing census before presentation slicing; null without a prior generation. */
+    /** Full rank-changing census before presentation slicing; null if no coin has a reading 24 hours earlier. */
     bandChangeCount?: number | null;
+    /** Coins with and without that earlier reading. */
+    bandChangeCoverage?: { complete: boolean; observedCount: number; unavailableCount: number };
     bandChanges: {
       stablecoinId?: string;
       symbol: string;

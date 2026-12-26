@@ -29,6 +29,7 @@ import {
 } from "./collectors-shared";
 import { unwrapStressSignalsEnvelope } from "@shared/lib/stress-signals-envelope";
 import { DEWS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
+import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { loadPublishedStressSignalGeneration } from "../../lib/stress-signals-current-rows";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { YIELD_SERVED_CACHE_KEY_SQL, YIELD_SERVED_GENERATION_SQL } from "../../lib/yield-rankings-coin-cache";
@@ -234,7 +235,7 @@ export async function collectDewsStress(
     // The digest is a current-only consumer: an accepted generation past the
     // shared DEWS budget is unavailable, not today's distribution. Without this
     // gate a stalled compute-dews republished an arbitrarily old generation as
-    // current and compared it with yesterday's snapshot as a "last 24h" change.
+    // current and compared it with the day before as a "last 24h" change.
     if (ctx.nowSec - publishedDews.computedAt > DEWS_GENERATION_CONSUMER_MAX_AGE_SEC) {
       degradedReasons.push("dews-published-generation");
       logWorkerEvent({
@@ -250,26 +251,35 @@ export async function collectDewsStress(
 
     const todayRows = publishedDews.rows.filter((row) => ctx.trackedStablecoinIds.has(row.stablecoin_id));
     if (todayRows.length > 0) {
+      // Each coin's newest published reading 24 hours ago. The day's close would hide a change
+      // between a digest and midnight. A scored coin stores a row at least every third run, so
+      // an older row belongs to a coin that was not scored at that time.
+      const dayAgo = ctx.nowSec - DAY_SECONDS;
       const yesterdayDews = await ctx.db
-        .prepare("SELECT stablecoin_id, score, band FROM stress_signal_history WHERE snapshot_date = ?")
-        .bind(ctx.yesterdayTs)
-        .all<{ stablecoin_id: string; score: number; band: string }>();
+        .prepare(`SELECT stablecoin_id, computed_at, score, band FROM stress_signals
+          JOIN surface_publication_generations publication
+            ON publication.surface = 'dews'
+           AND publication.generation_id = 'dews:' || CAST(stress_signals.computed_at AS TEXT)
+           AND publication.state = 'published'
+         WHERE computed_at BETWEEN ? AND ? ORDER BY computed_at`)
+        .bind(dayAgo - 3 * CRON_INTERVALS["compute-dews"], dayAgo)
+        .all<{ stablecoin_id: string; computed_at: number; score: number; band: string }>();
 
-      const yesterdayRows = (yesterdayDews.results ?? []).filter((row) =>
-        ctx.trackedStablecoinIds.has(row.stablecoin_id),
-      );
-      const yesterdayMap = new Map(yesterdayRows.map((row) => [row.stablecoin_id, row]));
+      const yesterdayMap = new Map((yesterdayDews.results ?? [])
+        .filter((row) => ctx.trackedStablecoinIds.has(row.stablecoin_id))
+        .map((row) => [row.stablecoin_id, row]));
       const initCounts = () => ({ calm: 0, watch: 0, alert: 0, warning: 0, danger: 0 });
       const bandCounts = initCounts();
       // An absent prior generation is unavailable, not a day on which every
       // tracked coin was CALM: publish null rather than a zeroed distribution.
-      const yesterdayBandCounts = yesterdayRows.length > 0 ? initCounts() : null;
+      const yesterdayBandCounts = yesterdayMap.size > 0 ? initCounts() : null;
+      const comparedCount = todayRows.filter((row) => yesterdayMap.has(row.stablecoin_id)).length;
 
       for (const row of todayRows) {
         const key = row.band.toLowerCase() as keyof typeof bandCounts;
         if (key in bandCounts) bandCounts[key]++;
       }
-      for (const row of yesterdayRows) {
+      for (const row of yesterdayMap.values()) {
         const key = row.band.toLowerCase() as keyof typeof bandCounts;
         if (yesterdayBandCounts && key in yesterdayBandCounts) yesterdayBandCounts[key]++;
       }
@@ -294,7 +304,7 @@ export async function collectDewsStress(
       }
 
       const bandChanges: (NonNullable<DigestInputData["dewsStress"]>["bandChanges"][number] & { rankDelta: number })[] = [];
-      const qualityReasons: string[] = [];
+      const qualityReasons: string[] = comparedCount === 0 ? ["dews-prior-readings-unavailable"] : [];
       let bandChangeCount = 0;
       const malformedSignalsReason = "dews-stress-signals-json";
       const readSignals = (json: string | null, stablecoinId: string) => {
@@ -319,8 +329,8 @@ export async function collectDewsStress(
       if (changedIds.length > 0) {
         try {
           const prior = await ctx.db
-            .prepare("SELECT stablecoin_id, signals_json FROM stress_signal_history WHERE snapshot_date = ? AND stablecoin_id IN (SELECT value FROM json_each(?))")
-            .bind(ctx.yesterdayTs, JSON.stringify(changedIds))
+            .prepare("SELECT stablecoin_id, signals_json FROM stress_signals WHERE (stablecoin_id, computed_at) IN (SELECT key, value FROM json_each(?))")
+            .bind(JSON.stringify(Object.fromEntries(changedIds.map((id) => [id, yesterdayMap.get(id)?.computed_at]))))
             .all<{ stablecoin_id: string; signals_json?: string | null }>();
           for (const row of prior.results ?? []) priorSignalsById.set(row.stablecoin_id, row.signals_json ?? null);
         } catch (error) {
@@ -416,7 +426,12 @@ export async function collectDewsStress(
           unavailableCount,
           ...(carriedIds.length > 0 ? { carriedCount: carriedIds.length, carriedIds: [...carriedIds].sort() } : {}),
         },
-        bandChangeCount: yesterdayBandCounts === null ? null : bandChangeCount,
+        bandChangeCount: comparedCount === 0 ? null : bandChangeCount,
+        bandChangeCoverage: {
+          complete: comparedCount === todayRows.length,
+          observedCount: comparedCount,
+          unavailableCount: todayRows.length - comparedCount,
+        },
         bandChanges: bandChanges.slice(0, 5).map(({ rankDelta: _rankDelta, ...change }) => change),
         elevatedCoins,
       }, degradedReasons, qualityReasons);

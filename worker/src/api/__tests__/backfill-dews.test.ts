@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { matchMarker, mockD1 } from "@shared/test-utils/mock-d1";
 import { readJsonResponse, makeApiRequest, makeApiUrl, stubCryptoForAuth } from "../../test-helpers/__shared/auth";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { acquireCronLease } from "../../lib/cron-lease-primitives";
 import { handleStressSignals } from "../stress-signals";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 
@@ -267,11 +268,15 @@ describe("handleBackfillDEWS", () => {
     );
   });
 
-  it("executes current DEWS refresh on POST repair", async () => {
-    expect(await readJsonResponse(await repair(mockD1(), "refresh-current"), 200)).toMatchObject({
+  it("executes current DEWS refresh on POST repair, never beside the scheduled job", async () => {
+    const { sqlite, db } = sqliteFixtures.open();
+    expect(await readJsonResponse(await repair(db, "refresh-current"), 200)).toMatchObject({
       repair: "refresh-current", dryRun: false,
       execution: { itemCount: 2, status: "degraded", metadata: { rowsWritten: 2, rowsDropped: 3 } },
     });
+    expect(sqlite.prepare("SELECT COUNT(*) AS held FROM cron_leases").get()).toEqual({ held: 0 });
+    await acquireCronLease(db, "compute-dews", "schedule", 60);
+    expect((await repair(db, "refresh-current")).status).toBe(409);
     expect(computeAndStoreDEWS).toHaveBeenCalledTimes(1);
   });
 

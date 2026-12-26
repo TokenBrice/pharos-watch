@@ -135,7 +135,7 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
       const history = await db
         .prepare(
           `SELECT /* pharos:stress-signals:history-one */
-             snapshot_date, score, band, signals_json
+             snapshot_date, score, band, signals_json, observed_at
            FROM stress_signal_history
            WHERE stablecoin_id = ? AND snapshot_date >= ?
            ORDER BY snapshot_date ASC`,
@@ -146,6 +146,7 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
           score: number;
           band: string;
           signals_json: string;
+          observed_at: number | null;
         }>();
 
       let malformedRows = 0;
@@ -170,6 +171,7 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
         ? "unavailable"
         : readFailure != null ? "degraded" : "ok";
 
+      let latestHistoryAsOf = 0;
       const historyRows = history.results.map((r) => {
         const parsed = safeJsonParse<Record<string, unknown> | null>(
           r.signals_json,
@@ -181,19 +183,20 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
           malformedRows++;
           return null;
         }
+        // A close is up to a day younger than its date, so its own clock names the version.
+        latestHistoryAsOf = r.observed_at ?? r.snapshot_date;
         return {
           date: r.snapshot_date,
           score: r.score,
           band: r.band,
           signals: unwrapped.signals,
           amplifiers: unwrapped.amplifiers,
-          methodologyVersion: getMethodologyVersionAt("depeg-dews", r.snapshot_date),
+          methodologyVersion: getMethodologyVersionAt("depeg-dews", latestHistoryAsOf),
         };
       }).filter((row): row is NonNullable<typeof row> => row !== null);
 
       const currentComputedAt = latest && currentUnwrapped ? latest.computed_at : null;
-      const latestHistoryRow = historyRows.length > 0 ? historyRows[historyRows.length - 1] : null;
-      const methodologyAsOf = currentComputedAt ?? latestHistoryRow?.date ?? 0;
+      const methodologyAsOf = currentComputedAt ?? latestHistoryAsOf;
       const methodologyVersion = methodologyAsOf > 0
         ? getMethodologyVersionAt("depeg-dews", methodologyAsOf)
         : DEPEG_DEWS_METHODOLOGY_VERSION;

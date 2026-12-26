@@ -230,6 +230,7 @@ const PERMANENT_TABLE_CLOCKS = [
   ["stability_index", "computed_at", "legacy stability history"],
   ["status_transitions", "created_at", "status incident archive"],
   ["stress_signal_history", "snapshot_date", "DEWS daily archive"],
+  ["stress_signal_history_generations", "snapshot_date", "DEWS daily archive: ledger of the accepted runs"],
   ["supply_history", "snapshot_date", "supply product history (D15)"],
   ["tape_events", "ts", "Tape product archive (D15)"],
   ["yield_history_daily", "snapshot_date", "yield daily close archive"],

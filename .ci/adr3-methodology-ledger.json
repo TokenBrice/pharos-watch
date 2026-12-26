@@ -22,7 +22,7 @@
       "semanticDigest": "sha256:6bc0f863ad5988f99bfc392af947722dc40c8699cc43a3e31850e98666ab2d62"
     },
     "depeg-dews": {
-      "version": "v6.63",
+      "version": "v6.64",
       "semanticDigest": "sha256:cd7f8a225f7bb052bddee2b90444f8829983bdc4bc81fd4884513e757b5e4f3e"
     },
     "depeg-resolver": {

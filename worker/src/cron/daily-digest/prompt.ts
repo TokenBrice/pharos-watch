@@ -385,7 +385,7 @@ export function buildUserPrompt(
   }
 
   if (data.dewsStress) {
-    const { bandCounts, yesterdayBandCounts, bandChanges, elevatedCoins, alertPlusMcapUsd, alertPlusSupplyCoverage, bandChangeCount } = data.dewsStress;
+    const { bandCounts, yesterdayBandCounts, bandChanges, elevatedCoins, alertPlusMcapUsd, alertPlusSupplyCoverage, bandChangeCount, bandChangeCoverage } = data.dewsStress;
     lines.push("", "DEWS Stress Signals:");
     const versusYesterday =
       yesterdayBandCounts == null
@@ -394,7 +394,8 @@ export function buildUserPrompt(
     lines.push(
       `  Band distribution: ${bandCounts.calm} CALM, ${bandCounts.watch} WATCH, ${bandCounts.alert} ALERT, ${bandCounts.warning} WARNING, ${bandCounts.danger} DANGER (vs yesterday: ${versusYesterday})`,
     );
-    lines.push(`  Full band-change count (last 24h): ${bandChangeCount == null ? "unavailable" : bandChangeCount}`);
+    const uncompared = bandChangeCoverage?.unavailableCount ?? 0;
+    lines.push(`  ${bandChangeCount != null && uncompared > 0 ? "Partial" : "Full"} band-change count (last 24h): ${bandChangeCount == null ? "unavailable" : `${bandChangeCount}${uncompared > 0 ? ` (coins without a reading 24h earlier: ${uncompared})` : ""}`}`);
     lines.push(alertPlusMcapUsd == null || !alertPlusSupplyCoverage
       ? "  Full ALERT+ supply: unavailable (full census missing)"
       : `  ALERT+ ${alertPlusSupplyCoverage.complete ? "supply" : "known supply subtotal"}: ${formatCurrency(alertPlusMcapUsd)} (${alertPlusSupplyCoverage.observedCount} observed, ${alertPlusSupplyCoverage.unavailableCount} unavailable)`);

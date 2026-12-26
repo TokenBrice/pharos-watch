@@ -1,21 +1,20 @@
 import { logWorkerEventArgs } from "../structured-log";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
-import { formatUtcDateOnly } from "@shared/lib/format";
 import { WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { throwIfAborted } from "../abort";
 import {
   batchExecute,
-  buildInClause,
   executeAtomicBatch,
   deleteScopedRows,
   prepareMultiRowInsertStatements,
 } from "../db";
-import { chunkArray } from "../collections";
 import { writeFreshnessSentinel } from "../db-cache";
+import { sha256Hex } from "../hash";
 import { runWithOverloadRetry } from "../d1-overload-retry";
 import { writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import type { DewsComputedRow } from "./contracts";
-import { startOfUtcDaySec } from "@shared/lib/time-buckets";
+import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
+import { isDewsAlertBand } from "@shared/lib/classification";
 
 const DEWS_TABLES = new Set([
   "stress_signals",
@@ -159,115 +158,82 @@ function hasExactStablecoinIds(actual: ReadonlySet<string>, expected: ReadonlySe
   return true;
 }
 
-async function readDailyStressHistoryIds(
-  db: D1Database,
-  snapshotDate: number,
-  signal?: AbortSignal,
-): Promise<Set<string>> {
-  const rows = await runWithOverloadRetry(() =>
-    db
-      .prepare(
-        `SELECT /* pharos:dews:stress-history-daily-ids */ stablecoin_id
-           FROM stress_signal_history
-          WHERE snapshot_date = ?`,
-      )
-      .bind(snapshotDate)
-      .all<{ stablecoin_id: string }>(),
-    3,
-    signal,
-  );
-  throwIfAborted(signal);
-  return new Set((rows.results ?? []).map((row) => row.stablecoin_id));
+/**
+ * A repeated generation (same clock and payload) gets a NULL digest, so the NOT NULL
+ * constraint rolls back its whole batch and the day counts it once.
+ */
+const DAILY_CLAIM_SQL = `/* pharos:dews:stress-history-generation-claim */
+  INSERT INTO stress_signal_history_generations (snapshot_date, sequence, generation_at, digest)
+  SELECT ?, COALESCE(MAX(sequence), 0) + 1, ?,
+         CASE WHEN COALESCE(MAX(generation_at = ? AND digest = ?), 0) = 0 THEN ? END
+    FROM stress_signal_history_generations WHERE snapshot_date = ?`;
+const DAILY_GENERATION_REPEATED = "NOT NULL constraint failed: stress_signal_history_generations.digest";
+
+function takeIncoming(wins: string, columns: readonly string[]): string {
+  return columns.map((column) => `${column} = CASE WHEN ${wins} THEN excluded.${column} ELSE daily.${column} END`).join(", ");
 }
 
+// Each rule compares the stored row with the incoming one, so a late generation cannot
+// replace a newer close. With equal clocks the first close stays, because the 0325 trigger clears
+// a clock whose payload changes. A comparison with an unknown (NULL) summary is NULL: it stays unknown.
+const DAILY_FOLD_SQL = `ON CONFLICT(stablecoin_id, snapshot_date) DO UPDATE SET
+  ${takeIncoming("daily.observed_at IS NULL OR excluded.observed_at > daily.observed_at",
+    ["score", "band", "signals_json", "observed_at"])},
+  ${takeIncoming(`excluded.max_score > daily.max_score
+    OR (excluded.max_score = daily.max_score AND excluded.max_observed_at < daily.max_observed_at)`,
+    ["max_score", "max_band", "max_observed_at", "max_signals_json"])},
+  ${takeIncoming(`daily.sample_count IS NOT NULL
+    AND (daily.first_alert_at IS NULL OR excluded.first_alert_at < daily.first_alert_at)`,
+    ["first_alert_at", "first_alert_band"])},
+  sample_count = daily.sample_count + 1`;
+
 /**
- * Seal the admitted portion of one daily snapshot to the exact computed identity
- * set. Frozen and quarantined rows remain historical evidence outside this run's
- * ownership boundary. `observedAt` is the generation clock written to rows whose
- * payload this call inserts or materially changes; omitted, it stays unknown (NULL).
+ * Fold one accepted generation into its UTC day. Two contracts share a row:
+ *
+ * - Close (`score`, `band`, `signals_json`, `observed_at`): the coin's newest accepted
+ *   reading of the day. PSI replay and public history read it.
+ * - Summary (migration 0331): peak envelope, first ALERT+ reading and the number of
+ *   generations that scored the coin. It stays unknown (NULL) on rows from before 0331
+ *   and on rows that an older Worker rewrote.
+ *
+ * A generation touches only the coins it scored. A coin that leaves the accepted list
+ * keeps its row and folds on when it returns; one that joins late starts with its first
+ * generation. A `sample_count` below the day's ledger rows marks a partly observed day.
  */
 export async function reconcileDailyDewsHistorySnapshot(
   db: D1Database,
-  results: DewsComputedRow[],
-  snapshotDate: number,
+  results: readonly DewsComputedRow[],
+  observedAt: number,
   signal?: AbortSignal,
-  quarantinedStablecoinIds?: ReadonlySet<string>,
-  observedAt: number | null = null,
-): Promise<{ rewritten: boolean; previousOwnedRowCount: number; sealedRowCount: number }> {
-  if (results.length === 0) {
-    return { rewritten: false, previousOwnedRowCount: 0, sealedRowCount: 0 };
+): Promise<void> {
+  const snapshotDate = bucketUnixSecondsToUtcDay(observedAt);
+  const rows = results
+    .map((result) => ({ id: result.stablecoinId, score: result.score, band: result.band, signalsJson: buildStressSignalsEnvelope(result) }))
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const digest = await sha256Hex(JSON.stringify(rows));
+  try {
+    // No later run repeats this reading, so outlast a transient D1 error. The claim makes a
+    // replay safe when it is unknown whether the first attempt committed.
+    await executeAtomicBatch(db, [
+      db.prepare(DAILY_CLAIM_SQL).bind(snapshotDate, observedAt, observedAt, digest, digest, snapshotDate),
+      ...prepareMultiRowInsertStatements(
+        db,
+        `/* pharos:dews:stress-history-daily-fold */
+         INSERT INTO stress_signal_history AS daily
+           (stablecoin_id, snapshot_date, score, band, signals_json, observed_at,
+            max_score, max_band, max_observed_at, max_signals_json,
+            first_alert_at, first_alert_band, sample_count)`,
+        rows.map(({ id, score, band, signalsJson }) => [
+          id, snapshotDate, score, band, signalsJson, observedAt,
+          score, band, observedAt, signalsJson,
+          ...(isDewsAlertBand(band) ? [observedAt, band] : [null, null]), 1,
+        ]),
+        DAILY_FOLD_SQL,
+      ),
+    ], { signal, waitOutResourceWindow: true, allowDocumentedResetErrors: true });
+  } catch (error) {
+    if (!String(error).includes(DAILY_GENERATION_REPEATED)) throw error;
   }
-
-  const expectedIds = new Set(results.map((result) => result.stablecoinId));
-  if (expectedIds.size !== results.length) {
-    throw new Error("DEWS daily snapshot contains duplicate stablecoin identities");
-  }
-
-  const existingIds = await readDailyStressHistoryIds(db, snapshotDate, signal);
-  const existingOwnedIds = new Set([...existingIds].filter(
-    (stablecoinId) => !WORKER_FROZEN_IDS.has(stablecoinId) && !quarantinedStablecoinIds?.has(stablecoinId),
-  ));
-  if (hasExactStablecoinIds(existingOwnedIds, expectedIds)) {
-    return {
-      rewritten: false,
-      previousOwnedRowCount: existingOwnedIds.size,
-      sealedRowCount: expectedIds.size,
-    };
-  }
-
-  const departedIds = [...existingOwnedIds].filter((id) => !expectedIds.has(id));
-  const deleteOwnedRows = chunkArray(departedIds).map((ids) =>
-    db
-      .prepare(
-        `/* pharos:dews:stress-history-daily-replace */
-         DELETE FROM stress_signal_history
-          WHERE snapshot_date = ? AND stablecoin_id IN (${buildInClause(ids).sql})`,
-      )
-      .bind(snapshotDate, ...ids),
-  );
-  const insertRows = results.map((result) => [
-    result.stablecoinId,
-    snapshotDate,
-    result.score,
-    result.band,
-    buildStressSignalsEnvelope(result),
-    observedAt,
-  ]);
-  // Retained identical rows stay untouched (keeping their original clock) when
-  // another member joins/leaves the exact admitted identity set; a material
-  // change carries this generation's clock. A same-second rewrite (the
-  // publication pointer accepts equal `updated_at`) keeps the old clock value, so
-  // the 0325 trigger conservatively resets it to NULL (unknown).
-  const insertStatements = prepareMultiRowInsertStatements(
-    db,
-    `/* pharos:dews:stress-history-daily-seal */
-       INSERT INTO stress_signal_history
-         (stablecoin_id, snapshot_date, score, band, signals_json, observed_at)`,
-    insertRows,
-    `ON CONFLICT(stablecoin_id, snapshot_date) DO UPDATE SET
-         score = excluded.score, band = excluded.band, signals_json = excluded.signals_json,
-         observed_at = excluded.observed_at
-       WHERE stress_signal_history.score IS NOT excluded.score
-          OR stress_signal_history.band IS NOT excluded.band
-          OR stress_signal_history.signals_json IS NOT excluded.signals_json`,
-  );
-  await executeAtomicBatch(db, [...deleteOwnedRows, ...insertStatements], { signal });
-
-  const sealedIds = await readDailyStressHistoryIds(db, snapshotDate, signal);
-  const sealedOwnedIds = new Set([...sealedIds].filter(
-    (stablecoinId) => !WORKER_FROZEN_IDS.has(stablecoinId) && !quarantinedStablecoinIds?.has(stablecoinId),
-  ));
-  if (!hasExactStablecoinIds(sealedOwnedIds, expectedIds)) {
-    throw new Error(
-      `DEWS daily snapshot identity mismatch: sealed ${sealedOwnedIds.size}/${expectedIds.size} rows for ${snapshotDate}`,
-    );
-  }
-
-  return {
-    rewritten: true,
-    previousOwnedRowCount: existingOwnedIds.size,
-    sealedRowCount: sealedOwnedIds.size,
-  };
 }
 
 async function writeDewsGenerationRows(
@@ -529,46 +495,37 @@ export async function persistDewsResults(params: {
     publicationPointerWritten = pointerWrite.written;
     publishedGeneration = pointerWrite.written ? params.nowSec : null;
     if (pointerWrite.written) {
-      await runWithOverloadRetry(() =>
-        params.db
-          .prepare(
-            `/* pharos:dews:publication-generation-retention */
-             DELETE FROM stress_signal_publication_rows
-              WHERE computed_at < (
-                SELECT MIN(computed_at)
-                  FROM (
-                    SELECT DISTINCT computed_at
-                      FROM stress_signal_publication_rows
-                     ORDER BY computed_at DESC
-                     LIMIT 2
-                  )
-              )`,
-          )
-          .run(),
-        3,
-        params.signal,
-      );
-    }
-  }
-
-  if (publicationPointerWritten) {
-    throwIfAborted(params.signal);
-    await writeFreshnessSentinel(params.db, "dews", params.nowSec, `dews:${params.nowSec}`, params.signal);
-    // History failure is visible to the caller, but cannot undo or invalidate
-    // the already accepted current generation, ledger proof or freshness.
-    const todayMidnight = startOfUtcDaySec(new Date(params.nowSec * 1000));
-    const dailySnapshot = await reconcileDailyDewsHistorySnapshot(
-      params.db,
-      params.results,
-      todayMidnight,
-      params.signal,
-      quarantinedStablecoinIds,
-      params.nowSec,
-    );
-    if (dailySnapshot.rewritten) {
-      logWorkerEventArgs("lib", "info",
-        `[dews] Reconciled daily snapshot (${dailySnapshot.previousOwnedRowCount} -> ${dailySnapshot.sealedRowCount}) for ${formatUtcDateOnly(new Date(todayMidnight * 1000))}`,
-      );
+      try {
+        // First after the pointer, because a later run repeats the steps below but not this reading.
+        // History failure is visible to the caller, but cannot undo the accepted
+        // generation or ledger proof. Only an aborted run also skips the steps below.
+        await reconcileDailyDewsHistorySnapshot(params.db, params.results, params.nowSec, params.signal);
+      } catch (error) {
+        // A later failure below would replace this error.
+        logWorkerEventArgs("lib", "error", "[dews] Daily history write failed after publication:", error);
+        throw error;
+      } finally {
+        await runWithOverloadRetry(() =>
+          params.db
+            .prepare(
+              `/* pharos:dews:publication-generation-retention */
+               DELETE FROM stress_signal_publication_rows
+                WHERE computed_at < (
+                  SELECT MIN(computed_at)
+                    FROM (
+                      SELECT DISTINCT computed_at
+                        FROM stress_signal_publication_rows
+                       ORDER BY computed_at DESC
+                       LIMIT 2
+                    )
+                )`,
+            )
+            .run(),
+          3,
+          params.signal,
+        );
+        await writeFreshnessSentinel(params.db, "dews", params.nowSec, `dews:${params.nowSec}`, params.signal);
+      }
     }
   }
 

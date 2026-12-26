@@ -34,6 +34,11 @@ describe("offline CLIs", () => {
     const nullClock = backtest(parse(nullClockInput));
     expect(nullClock.summary.skippedMissingClockRows).toBe(1);
     expect(nullClock.anchors[0]?.dews).toMatchObject({ detected: null, alertDays: 0 });
+    // A summary counts as a full day only against that day's published runs.
+    for (const [day_runs, detected] of [[48, true], [49, null], [undefined, null]] as const) {
+      const rows = dewsInput.dews.map((row) => ({ ...row, sample_count: 48, day_runs }));
+      expect(backtest(parse({ dews: rows })).anchors[0]?.dews.detected).toBe(detected);
+    }
   });
 
   it.each([[null, true, 14, 0], ["not-a-clock", null, 13, 1]])("bounds an absent clock but rejects a malformed one: %s", (clock, detected, boundedDays, rejected) => {

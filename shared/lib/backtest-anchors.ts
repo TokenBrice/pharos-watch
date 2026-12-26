@@ -56,6 +56,8 @@ export const DEWS_HISTORY_START_SEC = 1_772_323_200; // 2026-03-01T00:00:00Z
  * day on it may be a rollback reset, so its origin is unknown.
  */
 export const DEWS_CLOCKED_HISTORY_START_SEC = 1_796_342_400; // 2026-12-04T00:00:00Z
+/** First UTC day of DEWS v6.64: from this day on a row without its 0331 summary is a gap. */
+export const DEWS_DAILY_SUMMARY_START_SEC = 1_798_243_200; // 2026-12-26T00:00:00Z
 
 /** Which clock evidence can exist for a window: none, a date only, or recorded clocks. */
 export type BacktestEra = "pre-dews" | "pre-0325" | "post-0325";
