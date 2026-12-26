@@ -28,6 +28,7 @@ import {
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { readRecord } from "@shared/lib/type-guards";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
+import { JUPITER_MAX_CHECKS, JUPITER_MIN_LIQUIDITY_USD, type JupiterPriceCheck } from "./price-corroboration-observations";
 import {
   collectMissingPriceCandidates,
   type EnrichPassResult,
@@ -42,7 +43,8 @@ const JUPITER_REQUEST_TIMEOUT_MS = 5_000;
 // Leave margin for bookkeeping and returning partial results inside the 25 s refresh envelope.
 const JUPITER_READ_BUDGET_MS = 20_000;
 const JUPITER_MAX_RETRIES = 0;
-const JUPITER_MIN_LIQUIDITY_USD = 50_000;
+// In addition to the existing single slot lookup (at most three routes).
+const MAX_CHECK_BLOCK_READS = 12;
 const JUPITER_MAX_PRIMARY_AUGMENTATION_TARGETS = 25;
 const JUPITER_PRIMARY_AUGMENTATION_MAX_DIVERGENCE_BPS = 100;
 const JUPITER_MAX_SLOT_LAG = 2_250;
@@ -72,6 +74,39 @@ interface JupiterCandidate {
   priorityUsd: number;
 }
 
+export interface JupiterCheckBatch {
+  ordinal: number;
+  targets: { asset: PeggedAsset; mint: string; decimals: number }[];
+  rows: JupiterPriceCheck[];
+  summary: {
+    eligible: number;
+    selected: number;
+    admitted: number;
+    rejected: number;
+    unknown: number;
+    reasons: Record<string, number>;
+  };
+}
+
+function countCheckReason(checks: JupiterCheckBatch, reason: string, count = 1) {
+  const { reasons } = checks.summary;
+  reasons[reason] = (reasons[reason] ?? 0) + count;
+}
+
+function selectChecks(checks: JupiterCheckBatch | undefined, reserved: number) {
+  if (!checks?.targets.length) return [];
+  const { targets, ordinal, summary } = checks;
+  const batches = Math.max(1, Math.ceil(reserved / JUPITER_MAX_IDS_PER_REQUEST));
+  const spare = batches * JUPITER_MAX_IDS_PER_REQUEST - reserved;
+  summary.selected = Math.min(targets.length, spare, JUPITER_MAX_CHECKS);
+  const deferred = targets.length - summary.selected;
+  if (deferred) countCheckReason(checks, "capacity", deferred);
+  const start = ordinal * Math.min(summary.selected, MAX_CHECK_BLOCK_READS);
+  return Array.from({ length: summary.selected }, (_, i) => ({
+    ...targets[(start + i) % targets.length], mode: "check" as const,
+  }));
+}
+
 export async function runJupiterPass(
   assets: PeggedAsset[],
   fxRates: Record<string, number> | undefined,
@@ -79,6 +114,7 @@ export async function runJupiterPass(
   signal?: AbortSignal,
   jupiterApiKey?: string | null,
   chainRpcs?: Map<string, ChainRpcConfig>,
+  checks?: JupiterCheckBatch,
 ): Promise<EnrichPassResult> {
   const deadlineMs = Date.now() + JUPITER_READ_BUDGET_MS;
   let resolved = 0;
@@ -93,7 +129,11 @@ export async function runJupiterPass(
     priorityUsd: getCirculatingRawOrNull(candidate.asset) ?? -1,
   }));
   const primaryCandidates = collectPrimaryAugmentationCandidates(assets);
-  const candidates = [...fallbackCandidates, ...primaryCandidates];
+  const recovery = [...fallbackCandidates, ...primaryCandidates];
+  // Only fill spare positions in the last recovery request. All its block
+  // lookups finish before optional work starts, including on a partial timeout.
+  const comparisons = selectChecks(checks, recovery.length);
+  const candidates = [...recovery, ...comparisons];
   if (candidates.length === 0) {
     await recoverProviderOnNoCandidates({
       db,
@@ -120,6 +160,7 @@ export async function runJupiterPass(
     errorMessage: "Jupiter circuit open",
   });
   if (!jupiterAllowed) {
+    if (checks && comparisons.length) countCheckReason(checks, "circuit-open", comparisons.length);
     logWorkerEventArgs("handler", "warn", "[enrich] Jupiter circuit open — skipping pass 3");
     return { resolved, failures: [], diagnostics };
   }
@@ -128,6 +169,9 @@ export async function runJupiterPass(
   let successfulCalls = 0;
   let slotReference: SolanaObservation | null = null;
   const blockTimes = new Map<number, number | null>();
+  let checkBlockReads = 0;
+  let onlyChecksRemain = recovery.length === 0;
+  let completedChecks = 0;
 
   try {
     for (let index = 0; index < candidates.length; index += JUPITER_MAX_IDS_PER_REQUEST) {
@@ -135,54 +179,79 @@ export async function runJupiterPass(
       const batch = candidates.slice(index, index + JUPITER_MAX_IDS_PER_REQUEST);
       const ids = batch.map((entry) => entry.mint);
 
-      const stage = batch.every((entry) => entry.mode === "primary") ? "primary" : "fallback";
+      const stage = batch.some((entry) => entry.mode === "fallback") ? "fallback" : "primary";
       const { data, diagnostic } = await fetchJupiterPrices(ids, stage, deadlineMs, signal, jupiterApiKey);
       diagnostics.push(diagnostic);
       // A read cut short by the shared deadline is neutral for Jupiter's breaker.
       if (diagnostic.errorClass === "no-response" && Date.now() >= deadlineMs) break;
       completedCalls += 1;
       if (!diagnostic.success || !data) {
+        if (checks && batch.some(entry => entry.mode === "check")) {
+          countCheckReason(checks, "provider", comparisons.length);
+          completedChecks = comparisons.length;
+        }
         logWorkerEventArgs("handler", "warn", `[enrich] Jupiter returned ${diagnostic.status ?? "no response"} for batch of ${ids.length}`);
         continue;
       }
 
       successfulCalls += 1;
-      const batchHasUsableQuoteShape = batch.some((entry) => {
-        const payload = data[entry.mint];
-        return (
-          payload?.usdPrice != null
-          && Number.isFinite(payload.usdPrice)
-          && payload.usdPrice > 0
-          && typeof payload.blockId === "number"
-        );
-      });
-      if (!batchHasUsableQuoteShape) continue;
-
-      if (!slotReference) {
-        slotReference = await fetchSolanaObservation("getSlot", solanaRpcUrls(chainRpcs?.get("solana")), diagnostics, deadlineMs, signal);
-      }
-      if (!slotReference.rpcUrl || slotReference.value == null) {
-        logWorkerEventArgs("handler", "warn", "[enrich] Jupiter quotes withheld: Solana slot reference unavailable");
-        continue;
-      }
       for (const entry of batch) {
+        if (entry.mode === "check") {
+          if (Date.now() >= deadlineMs) break;
+          onlyChecksRemain = true;
+        }
+        const check = entry.mode === "check" ? checks : undefined;
+        const decline = (reason: string, rejected = false) => {
+          if (!check) return;
+          completedChecks++;
+          countCheckReason(check, reason);
+          if (rejected) {
+            check.summary.unknown--;
+            check.summary.rejected++;
+          }
+        };
         const payload = data[entry.mint];
         const usdPrice = payload?.usdPrice;
         const blockId = payload?.blockId;
         const liquidity = payload?.liquidity;
-        if (usdPrice == null || !Number.isFinite(usdPrice) || usdPrice <= 0) continue;
-        if (blockId == null || !isFreshJupiterBlock(blockId, slotReference.value)) continue;
+        if (usdPrice == null || !Number.isFinite(usdPrice) || usdPrice <= 0 || blockId == null) {
+          decline("missing-quote");
+          continue;
+        }
+        if (entry.mode === "check" && (payload.decimals !== entry.decimals || liquidity == null)) {
+          decline(payload.decimals !== entry.decimals ? "decimals" : "missing-liquidity", true);
+          continue;
+        }
+        if (!slotReference) {
+          slotReference = await fetchSolanaObservation("getSlot", solanaRpcUrls(chainRpcs?.get("solana")), diagnostics, deadlineMs, signal);
+          if (!slotReference.rpcUrl) logWorkerEventArgs("handler", "warn", "[enrich] Jupiter quotes withheld: Solana slot reference unavailable");
+        }
+        if (!slotReference.rpcUrl || slotReference.value == null) {
+          decline("slot-unavailable");
+          continue;
+        }
+        if (!isFreshJupiterBlock(blockId, slotReference.value)) {
+          decline("slot-range", true);
+          continue;
+        }
         if (liquidity != null && (!Number.isFinite(liquidity) || liquidity < JUPITER_MIN_LIQUIDITY_USD)) {
+          decline("liquidity", true);
           const counts = diagnostic.rejectionReasonCounts ??= {};
           counts["price-rejected"] = (counts["price-rejected"] ?? 0) + 1;
           continue;
         }
 
         if (!isUsableFallbackPrice(entry.asset, usdPrice, fxRates)) {
+          decline("price", true);
           continue;
         }
 
         if (!blockTimes.has(blockId)) {
+          if (check && checkBlockReads >= MAX_CHECK_BLOCK_READS) {
+            decline("rpc-cap");
+            continue;
+          }
+          if (check) checkBlockReads++;
           const block = await fetchSolanaObservation("getBlockTime", [slotReference.rpcUrl], diagnostics, deadlineMs, signal, [blockId]);
           blockTimes.set(blockId, block.value);
         }
@@ -190,13 +259,21 @@ export async function runJupiterPass(
           source: "jupiter", observedAt: blockTimes.get(blockId), requireObservedAt: true, maxFutureSkewSec: 0,
         });
         if (!freshness.accepted) {
+          decline(freshness.reason, blockTimes.get(blockId) != null);
           const counts = diagnostic.rejectionReasonCounts ??= {};
           const reason = freshness.reason === "stale_observed_at" ? "stale" : "price-rejected";
           counts[reason] = (counts[reason] ?? 0) + 1;
           continue;
         }
 
-        if (entry.mode === "fallback") {
+        if (entry.mode === "check") {
+          if (!check || liquidity == null || freshness.observedAt == null) continue;
+          check.rows.push({ id: entry.asset.id, mint: entry.mint, price: usdPrice,
+            blockId, observedAt: freshness.observedAt, liquidityUsd: liquidity });
+          check.summary.admitted++;
+          check.summary.unknown--;
+          completedChecks++;
+        } else if (entry.mode === "fallback") {
           applyResolvedPrice(assets[entry.index], usdPrice, "jupiter", "fallback", freshness.observedAt, "upstream");
           resolved += 1;
         } else if (applyJupiterPrimaryAugmentation(assets[entry.index], usdPrice)) {
@@ -205,10 +282,14 @@ export async function runJupiterPass(
       }
     }
   } catch (error) {
-    if (!(error instanceof FetchRequestNotStartedError && error.reason === "deadline-exceeded")) throw error;
+    if (!(error instanceof FetchRequestNotStartedError && error.reason === "deadline-exceeded") && !onlyChecksRemain) throw error;
   }
   throwIfAborted(signal);
-  const failures = Date.now() >= deadlineMs ? ["jupiter-read-budget-exhausted"] : [];
+  const exhausted = Date.now() >= deadlineMs;
+  if (checks && completedChecks < comparisons.length) {
+    countCheckReason(checks, exhausted ? "deadline" : "read-error", comparisons.length - completedChecks);
+  }
+  const failures = exhausted && !onlyChecksRemain ? ["jupiter-read-budget-exhausted"] : [];
 
   if (db) {
     await recordProviderOutcomeSafe({
