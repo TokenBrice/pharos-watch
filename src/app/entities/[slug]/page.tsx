@@ -139,10 +139,14 @@ function buildEntityDescription(
       [
         `${legalName} (${perimeterLabel}): ring-fenced stablecoin custody, issuer, and infrastructure exposure across ${coinClause}.`,
         `${legalName} (${perimeterLabel}): stablecoin custody, issuer, and infrastructure exposure across ${coinClause}.`,
+        `${legalName} (${perimeterLabel}): stablecoin counterparty exposure across ${coinClause}.`,
+        `${legalName}: ring-fenced stablecoin custody, issuer, and infrastructure exposure across ${coinClause}.`,
+        `${legalName}: stablecoin custody, issuer, and counterparty exposure across ${coinClause}.`,
         `${legalName}: ring-fenced stablecoin exposure across ${coinClause}.`,
         `${legalName}: stablecoin exposure across ${coinClause}.`,
       ],
       borrowSentence,
+      "Inspect tracked reserves, issuer roles, and counterparty exposure on Pharos.",
     ],
     160,
   );
