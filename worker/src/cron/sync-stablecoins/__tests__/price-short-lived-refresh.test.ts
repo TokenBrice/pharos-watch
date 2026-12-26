@@ -31,6 +31,7 @@ const priced = (id: string, priceSource: string) =>
   asset({ id, price: 1, priceSource, priceConfidence: "fallback", priceObservedAt: now });
 const single = (id: string) => asset({ ...priced(id, "coingecko"), priceConfidence: "single-source",
   consensusSources: ["coingecko"], agreeSources: ["coingecko"] });
+const upstreamSingle = (id: string) => asset({ ...single(id), priceObservedAtMode: "upstream" });
 
 describe("short-lived fallback refresh", () => {
   it("refreshes serially without mutating publication", async () => {
@@ -110,7 +111,7 @@ describe("short-lived fallback refresh", () => {
       "cash-phantom", "dusd-standx", "usdtb-ethena", "usx-solstice"];
     const mint = (id: string) => mints.get(id)!;
     const cohort = [...ids, m, "eurc-circle", "usde-ethena"];
-    const assets = cohort.map(id => asset({ ...single(id), priceObservedAtMode: "upstream" }));
+    const assets = cohort.map(upstreamSingle);
     assets.at(-1)!.agreeSources = ["coingecko", "kraken"];
     const batch = [...new Set([xo, ...mints.keys()])].filter(id => !cohort.includes(id)).slice(0, reserved);
     const rpc = (matchBody: string, result: number) =>
@@ -146,8 +147,7 @@ describe("short-lived fallback refresh", () => {
 
   it("isolates optional failure and keeps the recovery timeout visible", async () => {
     vi.useFakeTimers({ now: now * 1000 });
-    const input = { assets: [asset({ ...single("usdc-circle"), priceObservedAtMode: "upstream" })],
-      syncStartSec: now, jupiterApiKey: "key" };
+    const input = { assets: [upstreamSingle("usdc-circle")], syncStartSec: now, jupiterApiKey: "key" };
     vi.spyOn(providers, "isProviderCircuitAllowed").mockResolvedValueOnce(false);
     const fetch = mockFetch([{ match: "api.jup.ag", respond: () => new Response("{") }]);
     for (const reason of ["circuit-open", "provider"]) {

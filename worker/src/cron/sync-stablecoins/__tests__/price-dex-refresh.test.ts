@@ -17,7 +17,6 @@ import * as progress from "../enrich-prices-progress";
 import * as dex from "../enrich-prices-dexscreener-pass";
 import * as lifecycle from "../../../lib/pricing-provider-lifecycle";
 import * as addressProviders from "../../../lib/address-price-providers";
-import type { AddressPriceProviderCollectionResult } from "../../../lib/address-price-providers";
 import * as circuit from "../../../lib/circuit-breaker";
 import { getCache, setCacheIfNewer } from "../../../lib/db-cache";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
@@ -89,16 +88,20 @@ const loadAt = (age: number) => loadPriceCorroborationObservations(db, now + age
 function runRefresh(options: Partial<Omit<Parameters<typeof runPriceDexRefresh>[0], "db">> = {}) {
   return runPriceDexRefresh({ db, syncStartSec: now, ...options });
 }
+const refreshCache = () => getCache(db, DEX_REFRESH_CACHE_KEY);
+async function seedCache(key: string, payload: unknown, at = now) {
+  const value = typeof payload === "string" ? payload : JSON.stringify(payload);
+  await setCacheIfNewer(db, key, value, at);
+  return value;
+}
 function seedHints(targets: unknown[], addressTargets?: unknown[]) {
-  return setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, JSON.stringify({ observations: [], targets, cursor: 0, addressTargets }), now - 900);
+  return seedCache(DEX_REFRESH_CACHE_KEY, { observations: [], targets, cursor: 0, addressTargets }, now - 900);
 }
 async function readRefreshState() {
-  return JSON.parse((await getCache(db, DEX_REFRESH_CACHE_KEY))!.value);
+  return JSON.parse((await refreshCache())!.value);
 }
-async function seedObservation(at: number, price?: number) {
-  const value = JSON.stringify({ observations: [observation(at, price)], targets: [target], cursor: 0 });
-  await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, value, at);
-  return value;
+function seedObservation(at: number, price?: number) {
+  return seedCache(DEX_REFRESH_CACHE_KEY, { observations: [observation(at, price)], targets: [target], cursor: 0 }, at);
 }
 function publishPrice(asset: PeggedAsset, syncStartSec: number, extra?: Partial<PostEnrichmentInput>) {
   return runPostEnrichmentPricePipeline({ assets: [asset], db, syncStartSec,
@@ -128,7 +131,6 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); fixtures.closeAll(); });
 
 function prepareRefresh(...assets: PeggedAsset[]) {
-  vi.spyOn(shared, "loadPreviousStablecoinsById");
   setPublished(...(assets.length ? assets : [published()]));
   vi.spyOn(progress, "loadFxRatesForPriceBounds").mockResolvedValue(undefined);
   vi.spyOn(lifecycle, "isProviderCircuitAllowed").mockResolvedValue(true);
@@ -151,17 +153,21 @@ function resolveOnly(id: string, price: number, observedAt?: number): typeof dex
   };
 }
 
+function waitForAbort(signal: AbortSignal) {
+  return new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+}
+
 function stallBatch(fetch: ReturnType<typeof prepareRefresh>) {
   return new Promise<AbortSignal>(started => {
-    fetch.mockImplementationOnce((_assets, _fx, _db, signal) => new Promise((_resolve, reject) => {
-      signal!.addEventListener("abort", () => reject(signal!.reason), { once: true });
+    fetch.mockImplementationOnce((_assets, _fx, _db, signal) => {
       started(signal!);
-    }));
+      return waitForAbort(signal!);
+    });
   });
 }
 
 function setPublished(...assets: PeggedAsset[]) {
-  vi.mocked(shared.loadPreviousStablecoinsById).mockResolvedValue({
+  vi.spyOn(shared, "loadPreviousStablecoinsById").mockResolvedValue({
     previousAssetsById: new Map(assets.map((asset) => [asset.id, asset])), cacheState: { state: "ok" },
   });
 }
@@ -320,9 +326,7 @@ describe("DEX refresh continuity", () => {
     const asset = makePeggedAsset({ id: "usdc-circle", symbol: "USDC", ...dexQuote(1) });
     const { secondary, hint } = routes(asset);
     const fetch = prepareRefresh(asset);
-    await setCacheIfNewer(db, PRICE_CORROBORATION_OBSERVATIONS_KEY, JSON.stringify([
-      { ...observation(now), ...hint },
-    ]), now);
+    await seedCache(PRICE_CORROBORATION_OBSERVATIONS_KEY, [{ ...observation(now), ...hint }]);
     await runRefresh({ syncStartSec: now + 900 });
     expect(fetch.mock.calls[0][7]?.[0].target).toEqual(secondary);
   });
@@ -364,15 +368,15 @@ describe("DEX refresh continuity", () => {
     expect(serialized({ ...coin, price: .97 })).not.toHaveProperty("priceChecks");
     for (const age of [359, 900, 1260]) expect((await loadAt(age)).jupiterChecks).toBeUndefined();
     // Still staged for Jupiter, but too old to compare against CoinGecko.
-    await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, JSON.stringify({ ...state,
-      jupiterChecks: [{ ...check, observedAt: at - 900 }] }), now);
+    await seedCache(DEX_REFRESH_CACHE_KEY, { ...state, jupiterChecks: [{ ...check, observedAt: at - 900 }] });
     expect(await publish()).toMatchObject({ singleSourceChecks: {
       jupiterObservations: 1, checkedAssets: 0, rejects: { "expired-at-check": 1 } } });
     expectUnchecked(coin);
     for (const jupiterChecks of [[], null, [check, check], [{ ...check, mint: "wrong" }], [{ ...check, liquidityUsd: 1 }],
       [{ ...check, observedAt: now + 361 }], [{ ...check, observedAt: now - 1800 }]]) {
-      await setCacheIfNewer(db, DEX_REFRESH_CACHE_KEY, JSON.stringify({ jupiterChecks,
-        observations: [...observations, { ...observations[0], observedAt: at + 1 }] }), now);
+      await seedCache(DEX_REFRESH_CACHE_KEY, {
+        jupiterChecks, observations: [...observations, { ...observations[0], observedAt: at + 1 }],
+      });
       const loaded = await loadAt(360);
       expect(loaded.summary.discarded.futureTime).toBe(1);
       expect(loaded.jupiterChecks?.size).toBeFalsy();
@@ -393,7 +397,7 @@ describe("DEX refresh continuity", () => {
         const row = { ...observation, observedAtMode };
         const payload = key === DEX_REFRESH_CACHE_KEY ? { observations: [row] } : [row];
         const generation = observedAtMode === "upstream" ? now + 1 : now;
-        await setCacheIfNewer(db, key, JSON.stringify(payload), generation);
+        await seedCache(key, payload, generation);
         const { byId, summary } = await loadAt(60);
         expect(byId.get(row.id)).toEqual(observedAtMode === "upstream" ? [row] : undefined);
         expect(summary.discarded.sourceIneligible).toBe(observedAtMode === "local_fetch" ? 1 : 0);
@@ -541,7 +545,7 @@ describe("DEX refresh continuity", () => {
     const signal = await started;
     await vi.advanceTimersByTimeAsync(44_999);
     expect(signal.aborted).toBe(false);
-    expect((await getCache(db, DEX_REFRESH_CACHE_KEY))!.value).toBe(oldValue);
+    expect((await refreshCache())!.value).toBe(oldValue);
     await vi.advanceTimersByTimeAsync(1);
     expect(await pending).toMatchObject({ timedOut: true, attemptedBatches: 0, deferredBatches: 1,
       resolved: 0, missingQuotes: 1, errorClasses: ["timeout"], cacheWritten: true });
@@ -565,7 +569,7 @@ describe("DEX refresh continuity", () => {
     const failure = new TypeError("unexpected decoder failure");
     fetch.mockRejectedValueOnce(failure);
     await expect(runRefresh()).rejects.toBe(failure);
-    expect(await getCache(db, DEX_REFRESH_CACHE_KEY)).toMatchObject({ value: oldValue, updatedAt: now - 60 });
+    expect(await refreshCache()).toMatchObject({ value: oldValue, updatedAt: now - 60 });
     expect(lifecycle.recordProviderOutcomeSafe).not.toHaveBeenCalled();
   });
 
@@ -575,24 +579,23 @@ describe("DEX refresh continuity", () => {
     [DEX_REFRESH_CACHE_KEY, { observations: [], cursor: 0 }],
     [DEX_REFRESH_CACHE_KEY, null],
     [PRICE_CORROBORATION_OBSERVATIONS_KEY, {}],
-  ])("rejects malformed routing payloads in %s before providers or writes", async (key, value) => {
+  ] as const)("rejects malformed routing payloads in %s before providers or writes", async (key, value) => {
     const fetch = prepareRefresh();
-    const serialized = typeof value === "string" ? value : JSON.stringify(value);
-    await setCacheIfNewer(db, key as string, serialized, now - 60);
+    const serialized = await seedCache(key, value, now - 60);
     await expect(runRefresh()).rejects.toThrow("Invalid DEX routing state");
     expect(fetch).not.toHaveBeenCalled();
-    expect(await getCache(db, key as string)).toMatchObject({ value: serialized, updatedAt: now - 60 });
+    expect(await getCache(db, key)).toMatchObject({ value: serialized, updatedAt: now - 60 });
   });
 
   it("fences a late refresh behind the newer slot", async () => {
     prepareRefresh();
     const value = await seedObservation(now + 900);
     expect(await runRefresh()).toMatchObject({ cacheWritten: false });
-    expect((await getCache(db, DEX_REFRESH_CACHE_KEY))!.value).toBe(value);
+    expect((await refreshCache())!.value).toBe(value);
   });
 
   it("does not attribute a valid DEX observation to a future hourly generation", async () => {
-    await setCacheIfNewer(db, PRICE_CORROBORATION_OBSERVATIONS_KEY, JSON.stringify([observation(now + 900)]), now + 900);
+    await seedCache(PRICE_CORROBORATION_OBSERVATIONS_KEY, [observation(now + 900)], now + 900);
     await seedObservation(now);
     const result = await loadAt(30);
     expect(result.summary).toMatchObject({ stagingStatus: "ok", hourlyStagingStatus: "future", dexStagingStatus: "ok",
@@ -601,9 +604,9 @@ describe("DEX refresh continuity", () => {
   });
 
   it("merges by actual observation time, retains other sources, and never extends the 900-second source TTL", async () => {
-    await setCacheIfNewer(db, PRICE_CORROBORATION_OBSERVATIONS_KEY, JSON.stringify([
+    await seedCache(PRICE_CORROBORATION_OBSERVATIONS_KEY, [
       observation(now - 300), { ...observation(now - 30), source: "coinmarketcap" },
-    ]), now);
+    ]);
     await seedObservation(now, .9891);
     const early = await loadAt(30);
     expect(early.byId.get(id)).toHaveLength(2);
@@ -633,36 +636,34 @@ describe("exact-address coverage refresh", () => {
     vi.spyOn(coverage, "resolveStablecoinPriceGapReviews").mockImplementation((ids, at) => resolveReviews(ids, at, reviews));
   }
   const seedHint = () => seedHints([], [hint]);
-  const onchainRequest = (url: string) => url.includes("/onchain/networks/");
-  const runAddress = (syncStartSec = now) => runRefresh({ syncStartSec, addressProvider });
-  const onchainRoutes = (network = "arbitrum", price = "0.9822") => [{
-    match: (request: Request) => onchainRequest(request.url) && request.url.includes(`/networks/${network}/`),
-    respond: (request: Request) => coingeckoResponse(
-      new URL(request.url).pathname.split("/tokens/multi/")[1]!.split(",")[0]!, price, "120000"),
-  }, {
-    match: (request: Request) => onchainRequest(request.url),
-    status: 404,
-    body: { error: { error_code: 404, error_message: "Not found" } },
-  }];
-
-  function prepareAddressRefresh(...published: PeggedAsset[]) {
-    if (vi.isFakeTimers()) vi.setSystemTime(now * 1000);
-    else vi.useFakeTimers({ now: now * 1000, toFake: ["Date"] });
-    prepareRefresh(...published);
+  const onchainPath = "/onchain/networks/";
+  const tokens = (request: Request) => new URL(request.url).pathname.split("/tokens/multi/")[1]!;
+  const mockOutcome = () => vi.spyOn(circuit, "recordOutcomeDecision").mockResolvedValue(undefined);
+  const runAddress = async (syncStartSec = now) => (await runRefresh({ syncStartSec, addressProvider })).addressRefresh;
+  function mockOnchain(network = "arbitrum", price = "0.9822") {
+    const fetch = mockFetch([
+      { match: `${onchainPath}${network}/`, respond: request => coingeckoResponse(tokens(request).split(",")[0]!, price, "120000") },
+      { match: onchainPath, status: 404, body: { error: { error_code: 404, error_message: "Not found" } } },
+    ]);
+    return () => fetch.getHistory().map(entry => entry.url).filter(url => url.includes(onchainPath));
   }
 
+  beforeEach(() => {
+    vi.useFakeTimers({ now: now * 1000, toFake: ["Date"] });
+    prepareRefresh(usdc());
+  });
+
   it("re-observes the row this lane prices and stages the quote for the next publication", async () => {
-    prepareAddressRefresh(usdc());
-    const cg = mockFetch(onchainRoutes());
-    const recordOutcome = vi.spyOn(circuit, "recordOutcomeDecision").mockResolvedValue(undefined);
+    const requests = mockOnchain();
+    const recordOutcome = mockOutcome();
     const collect = vi.spyOn(addressProviders, "collectAddressPriceProviderQuotes");
 
     const summary = await runAddress();
 
-    expect(summary.addressRefresh).toMatchObject({ enabled: true, cohortSize: 1, resolved: 1, circuitOpen: false,
-      timedOut: false, failureClasses: [], successfulRequests: 1, cappedTargets: summary.addressRefresh.targetCount - 5 });
-    expect(summary.addressRefresh.attemptedRequests).toBe(5);
-    expect(summary.addressRefresh.targetCount).toBeGreaterThan(5);
+    expect(summary).toMatchObject({ enabled: true, cohortSize: 1, resolved: 1, circuitOpen: false,
+      timedOut: false, failureClasses: [], successfulRequests: 1, cappedTargets: summary.targetCount - 5 });
+    expect(summary.attemptedRequests).toBe(5);
+    expect(summary.targetCount).toBeGreaterThan(5);
     // Unindexed deployments are a healthy negative answer, never a circuit failure.
     expect(recordOutcome).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.CG_ONCHAIN, "success");
     await expect(collect.mock.results[0]?.value).resolves.toMatchObject({
@@ -673,19 +674,17 @@ describe("exact-address coverage refresh", () => {
     expect(observation).toMatchObject({ id: "usdc-circle", chain: "arbitrum", price: 0.9822, observedAt: now, observedAtMode: "local_fetch" });
     // The deployment that produced the quote becomes the next slot's routed target.
     expect(state.addressTargets).toEqual([{ ...hint, observedAt: observation.observedAt }]);
-    expect(cg.getHistory().some((entry) => onchainRequest(entry.url))).toBe(true);
+    expect(requests().length).toBeGreaterThan(0);
   });
 
   it("re-reads a stored deployment instead of re-probing every chain", async () => {
-    prepareAddressRefresh(usdc());
     await seedHint();
-    const cg = mockFetch(onchainRoutes());
+    const requests = mockOnchain();
 
     const summary = await runAddress();
 
-    const requests = cg.getHistory().map((entry) => entry.url).filter(onchainRequest);
-    expect(requests).toEqual([`https://pro-api.coingecko.com/api/v3/onchain/networks/arbitrum/tokens/multi/${hint.target}`]);
-    expect(summary.addressRefresh).toMatchObject({ targetCount: 1, resolved: 1, cappedTargets: 0, successfulRequests: 1 });
+    expect(requests()).toEqual([`https://pro-api.coingecko.com/api/v3/onchain/networks/arbitrum/tokens/multi/${hint.target}`]);
+    expect(summary).toMatchObject({ targetCount: 1, resolved: 1, cappedTargets: 0, successfulRequests: 1 });
   });
 
   it("refreshes a published address quote despite its gap review while excluding acknowledged missing rows", async () => {
@@ -694,93 +693,74 @@ describe("exact-address coverage refresh", () => {
     const slot = reviewedUsdn.reviewedAt + 60;
     expect([...resolveReviews([...ACTIVE_META_BY_ID.keys()], slot, [usdcReview, reviewedUsdn]).activeById.keys()].sort())
       .toEqual(["usdc-circle", "usdn-smardex"]);
-    prepareAddressRefresh({ ...usdc(), priceObservedAt: slot - 600 },
-      missingAsset("usdn-smardex", "USDN"));
-    const cg = mockFetch(onchainRoutes());
+    setPublished({ ...usdc(), priceObservedAt: slot - 600 }, missingAsset("usdn-smardex", "USDN"));
+    const requests = mockOnchain();
 
-    const summary = await runAddress(slot);
-
-    expect(summary.addressRefresh).toMatchObject({ cohortSize: 1, resolved: 1 });
+    expect(await runAddress(slot)).toMatchObject({ cohortSize: 1, resolved: 1 });
     const state = await readRefreshState();
     expect(state.observations.filter((row: { source: string }) => row.source === onchain))
       .toEqual([expect.objectContaining({ id: "usdc-circle", chain: "arbitrum", price: 0.9822 })]);
-    expect(cg.getHistory().filter((entry) => onchainRequest(entry.url)).every((entry) =>
-      !entry.url.includes("0xde17a000ba631c5d7c2bd9fb692efea52d90dee2"))).toBe(true);
+    expect(requests().every(url => !url.includes("0xde17a000ba631c5d7c2bd9fb692efea52d90dee2"))).toBe(true);
   });
 
-  it.each(["404", "missing", "thin"])("evicts a definitively unresolved %s address hint and broadens the next slot", async (kind) => {
-    prepareAddressRefresh(usdc());
+  it.each([
+    ["404", { status: 404, body: { error: "not found" } }],
+    ["missing", { body: { data: [] } }],
+    ["thin", { respond: (request: Request) => coingeckoResponse(tokens(request), "1", "1") }],
+  ] as const)("evicts a definitively unresolved %s address hint and broadens the next slot", async (_, response) => {
     await seedHint();
-    const cg = mockFetch([{ match: (request) => onchainRequest(request.url),
-      ...(kind === "404" ? { status: 404, body: { error: "not found" } }
-        : kind === "missing" ? { body: { data: [] } }
-          : { respond: (request: Request) => coingeckoResponse(new URL(request.url).pathname.split("/tokens/multi/")[1]!, "1", "1") }),
-    }]);
-    const missing = await runAddress();
-    expect(missing.addressRefresh).toMatchObject({ resolved: 0, failureClasses: ["missing-quote"] });
+    mockFetch([{ match: onchainPath, ...response }]);
+    expect(await runAddress()).toMatchObject({ resolved: 0, failureClasses: ["missing-quote"] });
     expect((await readRefreshState()).addressTargets).toEqual([]);
-    cg.mockClear();
-    mockFetch(onchainRoutes());
+    mockOnchain();
     vi.setSystemTime((now + 900) * 1000);
     const recovered = await runAddress(now + 900);
-    expect(recovered.addressRefresh.targetCount).toBeGreaterThan(1);
-    expect(recovered.addressRefresh.resolved).toBe(1);
+    expect(recovered.targetCount).toBeGreaterThan(1);
+    expect(recovered.resolved).toBe(1);
     expect((await readRefreshState()).addressTargets).toHaveLength(1);
   });
 
   it("records the exact-address circuit outcome and stages nothing when the provider refuses", async () => {
-    prepareAddressRefresh(usdc());
-    mockFetch([{ match: (request) => onchainRequest(request.url), status: 429, body: { error: "rate limited" } }]);
-    const recordOutcome = vi.spyOn(circuit, "recordOutcomeDecision").mockResolvedValue(undefined);
+    mockFetch([{ match: onchainPath, status: 429, body: { error: "rate limited" } }]);
+    const recordOutcome = mockOutcome();
 
-    const summary = await runAddress();
-
-    expect(summary.addressRefresh).toMatchObject({ enabled: true, resolved: 0, successfulRequests: 0,
+    expect(await runAddress()).toMatchObject({ enabled: true, resolved: 0, successfulRequests: 0,
       failureClasses: ["upstream-error"] });
     expect(recordOutcome).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.CG_ONCHAIN, "failure");
     expect((await readRefreshState()).observations).toEqual([]);
   });
 
   it("skips the address lane without a request or circuit write while its breaker is open", async () => {
-    prepareAddressRefresh(usdc());
     await seedHint();
-    const cg = mockFetch(onchainRoutes());
+    const requests = mockOnchain();
     vi.spyOn(circuit, "shouldAttemptFetch").mockResolvedValue(false);
-    const recordOutcome = vi.spyOn(circuit, "recordOutcomeDecision").mockResolvedValue(undefined);
+    const recordOutcome = mockOutcome();
 
-    const summary = await runAddress();
-
-    expect(summary.addressRefresh).toMatchObject({ enabled: true, circuitOpen: true, resolved: 0, attemptedRequests: 0 });
-    expect(cg.getHistory().filter((entry) => onchainRequest(entry.url))).toEqual([]);
+    expect(await runAddress()).toMatchObject({ enabled: true, circuitOpen: true, resolved: 0, attemptedRequests: 0 });
+    expect(requests()).toEqual([]);
     expect(recordOutcome).not.toHaveBeenCalledWith(db, CIRCUIT_SOURCE.CG_ONCHAIN, expect.anything());
     expect((await readRefreshState()).addressTargets).toEqual([hint]);
   });
 
   it("runs no address request when the provider is unconfigured or the row is under a reviewed gap", async () => {
-    prepareAddressRefresh(usdc());
-    const cg = mockFetch(onchainRoutes());
+    const requests = mockOnchain();
     expect((await runRefresh()).addressRefresh).toMatchObject({ enabled: false, targetCount: 0, resolved: 0 });
-    expect(cg.getHistory().filter((entry) => onchainRequest(entry.url))).toEqual([]);
+    expect(requests()).toEqual([]);
     useReviews(reviewedUsdn);
     setPublished(missingAsset("usdn-smardex", "USDN"));
-    cg.mockClear();
-    expect((await runAddress(reviewedUsdn.reviewedAt + 60)).addressRefresh)
+    expect(await runAddress(reviewedUsdn.reviewedAt + 60))
       .toMatchObject({ enabled: true, cohortSize: 0, targetCount: 0, resolved: 0 });
-    expect(cg.getHistory().filter((entry) => onchainRequest(entry.url))).toEqual([]);
+    expect(requests()).toEqual([]);
   });
 
   it("keeps the DEX lane and the staged payload intact when the address lane spends its deadline", async () => {
-    vi.useFakeTimers();
-    prepareAddressRefresh(usdc());
-    vi.spyOn(addressProviders, "collectAddressPriceProviderQuotes").mockImplementation((params) =>
-      new Promise<AddressPriceProviderCollectionResult>((_resolve, reject) => {
-        params.signal!.addEventListener("abort", () => reject(params.signal!.reason), { once: true });
-      }));
-    const pending = runAddress();
+    vi.useFakeTimers({ now: now * 1000 });
+    vi.spyOn(addressProviders, "collectAddressPriceProviderQuotes").mockImplementation(({ signal }) => waitForAbort(signal!));
+    const pending = runRefresh({ addressProvider });
     await vi.advanceTimersByTimeAsync(25_000);
     await expect(pending).resolves.toMatchObject({ cacheWritten: true,
       addressRefresh: { enabled: true, timedOut: true, resolved: 0, failureClasses: [] } });
-    expect(await getCache(db, DEX_REFRESH_CACHE_KEY)).not.toBeNull();
+    expect(await refreshCache()).not.toBeNull();
   });
 
   it("keeps severe-downside fallback corroboration across two 15-minute slots without oscillating", async () => {
@@ -792,11 +772,11 @@ describe("exact-address coverage refresh", () => {
         priceObservedAt: Math.floor(Date.now() / 1_000) - 30, priceObservedAtMode: "upstream" });
       return { resolved: row ? 1 : 0, failures: [], pass1: row ? 1 : 0, pass1b: 0 };
     });
-    mockFetch(onchainRoutes("eth", "0.408"));
+    mockOnchain("eth", "0.408");
     const runSlot = async (slotSec: number, published: PeggedAsset) => {
-      prepareAddressRefresh(published);
+      setPublished(published);
       vi.setSystemTime(slotSec * 1_000);
-      expect(await runAddress(slotSec))
+      expect(await runRefresh({ syncStartSec: slotSec, addressProvider }))
         .toMatchObject({ addressRefresh: { resolved: 1 }, contractRefresh: { resolved: 1 } });
       vi.setSystemTime((slotSec + 360) * 1_000);
       const next = missingAsset("usdo-openeden", "USDO");
