@@ -830,31 +830,26 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
     expect(modelLimitOnly.gaps.map((g) => g.reasonCode)).not.toContain("incomplete-dex-route-coverage");
   });
 
-  it("does not infer an immaterial missing DEX remainder from pool counts or supply materiality", () => {
-    const complete = compileMissingPool(false), missing = compileMissingPool(true);
-    const completeEval = evalExitFor(complete.asset), missingEval = evalExitFor(missing.asset);
-    const gapId = "alpha:gap:exit-portfolio-coverage";
+  it("keeps the DEX coverage label documentation without inferring an immaterial remainder or Exit witness", () => {
+    const complete = compileMissingPool(false), missing = compileMissingPool(true), gapId = "alpha:gap:exit-portfolio-coverage";
+    const completeExit = evalExitFor(complete.asset), missingExit = evalExitFor(missing.asset);
+    const completeSet = evaluateV9FactSet(complete.factSet, P).assets[0]!, missingSet = evaluateV9FactSet(missing.factSet, P).assets[0]!;
+    const missingGap = missing.asset.gaps.find((gap) => gap.gapId === gapId)!;
     expect(complete.asset.gaps.map((gap) => gap.gapId)).not.toContain(gapId);
-    expect(missing.asset.gaps.find((gap) => gap.gapId === gapId)).toMatchObject({ reasonCode: "incomplete-dex-route-coverage", causeProof: { cause: "U" } });
+    expect(missingGap).toMatchObject({ reasonCode: "incomplete-dex-route-coverage", causeProof: { cause: "U" } });
     expect(missing.asset.exitStatus.observationState).toBe("bounded-unknown");
-    expect(missingEval.causeGapIds).toContain(gapId);
+    expect(missingExit.causeGapIds).toContain(gapId);
     expect(missing.asset.exitRoutes).toEqual(complete.asset.exitRoutes);
-    expect(missingEval.routes.map((r) => r.capacityPoint)).toEqual(completeEval.routes.map((r) => r.capacityPoint));
-  });
-
-  it("keeps the DEX coverage label documentation without making it an Exit witness", () => {
-    const complete = compileMissingPool(false), missing = compileMissingPool(true);
-    const completeEval = evaluateV9FactSet(complete.factSet, P).assets[0]!, missingEval = evaluateV9FactSet(missing.factSet, P).assets[0]!;
-    const gapId = "alpha:gap:exit-portfolio-coverage";
-    expect(classifyV9DocumentationGap(P, missing.asset, missing.asset.gaps.find((c) => c.gapId === gapId)!)?.reason).toBe("coverage-label");
-    expect(missingEval.exit.causeGapIds).toContain(gapId);
-    for (const evaluated of [completeEval, missingEval]) {
+    expect(missingExit.routes.map((r) => r.capacityPoint)).toEqual(completeExit.routes.map((r) => r.capacityPoint));
+    expect(classifyV9DocumentationGap(P, missing.asset, missingGap)?.reason).toBe("coverage-label");
+    expect(missingSet.exit.causeGapIds).toContain(gapId);
+    for (const evaluated of [completeSet, missingSet]) {
       for (const pillar of ["backing", "exit", "control"] as const) {
         expect(evaluated.scoreInput.pillars[pillar].limitingCauseGapIds ?? []).not.toContain(gapId);
       }
     }
-    expect(missingEval.scoreInput.pillars.exit.score).toBe(completeEval.scoreInput.pillars.exit.score);
-    expect(missingEval.trace.finalScore).toBe(completeEval.trace.finalScore);
+    expect(missingSet.scoreInput.pillars.exit.score).toBe(completeSet.scoreInput.pillars.exit.score);
+    expect(missingSet.trace.finalScore).toBe(completeSet.trace.finalScore);
   });
 
   it("keeps the DEX portfolio denominator and cause independent of fee-only changes", () => {
@@ -1088,88 +1083,61 @@ describe("direct exit fact builder", () => {
   });
 
   it("compiles priorVerifiedEmptyExitCeiling on unavailable DEX coverage, prevents score jump, expires after 48h, and clears on positive route (v10.50)", () => {
-    const t0 = Date.parse("2026-10-20T12:00:00Z") / 1_000;
-    const run = (
-      clockSec: number, status: "populated" | "unknown",
-      acceptedPublication?: ReturnType<typeof buildSafetyScoreV9AcceptedPublicationBaseline>,
-      covPatch?: Partial<ReturnType<typeof emptyDexCov>>,
-      extra?: { pricedPayout?: boolean; totalOnly?: boolean },
-    ) => {
+    const t0 = Date.parse("2026-10-20T12:00:00Z") / 1_000, t1 = t0 + 3_600, nr = { ratingStatus: "not-rated", score: null, grade: "NR" };
+    type Baseline = ReturnType<typeof buildSafetyScoreV9AcceptedPublicationBaseline>;
+    const run = (clockSec: number, status: "populated" | "unknown", acceptedPublication?: Baseline, covPatch?: Partial<ReturnType<typeof emptyDexCov>>, extra?: { pricedPayout?: boolean; totalOnly?: boolean }) => {
       const d = exactFixedInput({ clockSec });
       d.dexLiqMap.alpha!.exitRouteObservations = [];
-      d.dexLiqMap.alpha!.exitRouteObservationCoverage = emptyDexCov({
-        status, scoreEligibleCapabilityPoolCount: 0,
-        unsupportedReasons: status === "populated" ? {} : { deploymentCensusUnavailable: 1 },
-        ...covPatch,
-      });
+      d.dexLiqMap.alpha!.exitRouteObservationCoverage = emptyDexCov({ status, scoreEligibleCapabilityPoolCount: 0, unsupportedReasons: status === "populated" ? {} : { deploymentCensusUnavailable: 1 }, ...covPatch });
       if (status === "populated" && !covPatch) d.dexDeploymentSupplyCoverageById.alpha = { ...VERIFIED_NO_POOLS, unknownChains: [] };
       else delete d.dexDeploymentSupplyCoverageById.alpha;
       if (extra?.pricedPayout) d.exitOutputPriceById = { "usdc-circle": { ...outputPrice(1, "coingecko", clockSec), admission: "guarded-nav" as const } };
       if (extra?.totalOnly) d.chainCirculatingById = { alpha: {} };
-      const fixed = rebuildFixed(d);
-      const rev = structuredClone(extension({ clockSec, registryFingerprint: fixed.registryFingerprint }));
-      rev.assets[0]!.routeReviews = [];
-      return buildSafetyScoreV9Candidate({ fixedInput: fixed, extension: rev, publishedAtSec: clockSec, acceptedPublication });
+      const fixed = rebuildFixed(d), cand = buildSafetyScoreV9Candidate({ fixedInput: fixed, extension: reviewedFor(fixed, { withClock: true, emptyRoutes: true }), publishedAtSec: clockSec, acceptedPublication });
+      const card = cand.candidate.cards.find((c) => c.id === "alpha")!, facts = cand.compiledFacts.assets.find((a) => a.assetId === "alpha")!;
+      return { cand, card, facts, exitScore: card.pillars.exit.score ?? card.scoreTrace.aggregation?.pricedUnknownPillars?.find((p) => p.pillar === "exit")?.score };
     };
-    const cardOf = (p: ReturnType<typeof buildSafetyScoreV9Candidate>) => p.candidate.cards.find((c) => c.id === "alpha")!;
-    const factsOf = (p: ReturnType<typeof buildSafetyScoreV9Candidate>) => p.compiledFacts.assets.find((a) => a.assetId === "alpha")!;
-
-    const base = run(t0, "populated"), baseCard = cardOf(base);
-    expect(baseCard.pillars.exit.score).toBe(0);
-    expect(baseCard.pillars.exit.reasons).toContainEqual(expect.objectContaining({ code: "no-viable-exit-path", cause: "D" }));
-    const emptyScore = baseCard.score!;
-    const accepted = buildSafetyScoreV9AcceptedPublicationBaseline(base.candidate);
-    expect(accepted.verifiedEmptyExitByAssetId?.alpha).toEqual({
-      verifiedAtSec: t0, dexGenerationId: base.candidate.sourceGenerations.dex, publicationGenerationId: base.candidate.publicationGenerationId,
-    });
-    const t1 = t0 + 3_600;
-    expect(cardOf(run(t1, "unknown")).score!).toBeGreaterThan(emptyScore);
-    const capped = run(t1, "unknown", accepted), cappedFacts = factsOf(capped), cappedCard = cardOf(capped);
-    expect(cappedFacts.priorVerifiedEmptyExitCeiling).toEqual({ scoreCeiling: 0, verifiedAtSec: t0, sourceGenerationId: base.candidate.sourceGenerations.dex, maxAgeSec: 172_800 });
-    expect(cappedFacts.exitStatus.observationState).toBe("missing");
-    expect(cappedFacts.gaps).toContainEqual(expect.objectContaining({
-      reasonCode: "missing-runtime-route-evidence", observationState: "missing", message: "No exact DEX, redemption, or retained route observation is available.",
-    }));
-    expect(cappedCard.score).toBe(emptyScore);
-    expect(cappedCard.pillars.exit.reasons.some((r) => r.code === "no-viable-exit-path")).toBe(false);
-    expect(cappedCard.scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 0 }));
-    const lowAccepted = { ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...accepted.verifiedEmptyExitByAssetId!.alpha, scoreCeiling: 25, completeMeasured: true as const } } };
-    const lowCapped = run(t1, "unknown", lowAccepted);
-    expect(cardOf(lowCapped).scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 25 }));
+    const base = run(t0, "populated"), emptyScore = base.card.score!;
+    expect(base.card.pillars.exit.score).toBe(0);
+    expect(base.card.pillars.exit.reasons).toContainEqual(expect.objectContaining({ code: "no-viable-exit-path", cause: "D" }));
+    const accepted = buildSafetyScoreV9AcceptedPublicationBaseline(base.cand.candidate), aw = accepted.verifiedEmptyExitByAssetId!.alpha!;
+    expect(aw).toEqual({ verifiedAtSec: t0, dexGenerationId: base.cand.candidate.sourceGenerations.dex, publicationGenerationId: base.cand.candidate.publicationGenerationId });
+    const withW = (patch: object): Baseline => ({ ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...aw, ...patch } } });
+    const nextBase = (p: ReturnType<typeof run>) => buildSafetyScoreV9AcceptedPublicationBaseline(p.cand.candidate, {}, p.cand.verifiedEmptyExitBaselineOptions);
+    expect(run(t1, "unknown").card.score!).toBeGreaterThan(emptyScore);
+    const capped = run(t1, "unknown", accepted);
+    expect(capped.facts.priorVerifiedEmptyExitCeiling).toEqual({ scoreCeiling: 0, verifiedAtSec: t0, sourceGenerationId: base.cand.candidate.sourceGenerations.dex, maxAgeSec: 172_800 });
+    expect(capped.facts.exitStatus.observationState).toBe("missing");
+    expect(capped.facts.gaps).toContainEqual(expect.objectContaining({ reasonCode: "missing-runtime-route-evidence", observationState: "missing", message: "No exact DEX, redemption, or retained route observation is available." }));
+    expect(capped.card.score).toBe(emptyScore);
+    expect(capped.card.pillars.exit.reasons.some((r) => r.code === "no-viable-exit-path")).toBe(false);
+    expect(capped.card.scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 0 }));
+    const lowAccepted = withW({ scoreCeiling: 25, completeMeasured: true as const });
+    expect(run(t1, "unknown", lowAccepted).card.scoreTrace.aggregation?.pricedUnknownPillars).toContainEqual(expect.objectContaining({ pillar: "exit", score: 25 }));
     // Unmeasured branches with retained target-unresolved pools or unsupported surfaces also enforce the prior ceiling.
-    const exitScoreOf = (c: ReturnType<typeof cardOf>) => c.pillars.exit.score ?? c.scoreTrace.aggregation?.pricedUnknownPillars?.find((p) => p.pillar === "exit")?.score;
     const unresolvedPools = { retainedPoolCount: 4, unsupportedPoolCount: 4, scoreEligibleCapabilityPoolCount: 4, unsupportedReasons: { "target-unresolved": 4 } };
-    expect(exitScoreOf(cardOf(run(t1, "populated", undefined, unresolvedPools)))).toBe(50);
+    expect(run(t1, "populated", undefined, unresolvedPools).exitScore).toBe(50);
     for (const cov of [unresolvedPools, { unsupportedReasons: { deploymentCensusUnsupportedMethod: 1 } }, { retainedPoolCount: 2, unsupportedPoolCount: 2, scoreEligibleCapabilityPoolCount: 0, unsupportedReasons: { "unsupported-protocol": 2 } }]) {
-      expect(exitScoreOf(cardOf(run(t1, "populated", lowAccepted, cov)))).toBe(25);
-      expect(cardOf(run(t0 + 172_801, "populated", lowAccepted, cov))).toMatchObject({ ratingStatus: "not-rated", score: null, grade: "NR" });
+      expect(run(t1, "populated", lowAccepted, cov).exitScore).toBe(25);
+      expect(run(t0 + 172_801, "populated", lowAccepted, cov).card).toMatchObject(nr);
     }
-    const expired = run(t0 + 172_801, "unknown", accepted);
-    expect(factsOf(expired).priorVerifiedEmptyExitCeiling?.expired).toBe(true);
-    expect(cardOf(expired)).toMatchObject({ ratingStatus: "not-rated", score: null, grade: "NR" });
-    const nr = { ratingStatus: "not-rated", score: null, grade: "NR" }, aw = accepted.verifiedEmptyExitByAssetId!.alpha;
-    const withW = (patch: object) => ({ ...accepted, verifiedEmptyExitByAssetId: { alpha: { ...aw, ...patch } } });
-    const nextBase = (p: ReturnType<typeof buildSafetyScoreV9Candidate>) => buildSafetyScoreV9AcceptedPublicationBaseline(p.candidate, {}, p.verifiedEmptyExitBaselineOptions);
+    const expectExpired = (r: ReturnType<typeof run>) => { expect(r.facts.priorVerifiedEmptyExitCeiling?.expired).toBe(true); expect(r.card).toMatchObject(nr); };
+    expectExpired(run(t0 + 172_801, "unknown", accepted));
     const w1 = run(t1, "unknown", withW({ scoreCeiling: 27, completeMeasured: true as const, payoutKeys: ["usdc-circle"], inputMissingAtSec: t0 }), undefined, { pricedPayout: true });
-    expect(exitScoreOf(cardOf(w1))).toBe(27);
+    expect(w1.exitScore).toBe(27);
     const b1 = nextBase(w1);
     expect(b1.verifiedEmptyExitByAssetId?.alpha).not.toHaveProperty("inputMissingAtSec");
-    expect(exitScoreOf(cardOf(run(t1 + 3_600, "unknown", b1, undefined, { pricedPayout: true })))).toBe(27);
+    expect(run(t1 + 3_600, "unknown", b1, undefined, { pricedPayout: true }).exitScore).toBe(27);
     const w49 = run(t0 + 49 * 3_600, "unknown", b1, undefined, { pricedPayout: true });
-    expect(factsOf(w49).priorVerifiedEmptyExitCeiling?.expired).toBe(true);
-    expect(cardOf(w49)).toMatchObject(nr);
-    expect(cardOf(run(t0 + 50 * 3_600, "unknown", nextBase(w49), undefined, { pricedPayout: true }))).toMatchObject(nr);
+    expectExpired(w49);
+    expect(run(t0 + 50 * 3_600, "unknown", nextBase(w49), undefined, { pricedPayout: true }).card).toMatchObject(nr);
     const incRun = run(t1, "unknown", withW({ scoreCeiling: 27, payoutKeys: ["usdc-circle"], inputMissingAtSec: t0 }), undefined, { pricedPayout: true });
-    expect(factsOf(incRun).priorVerifiedEmptyExitCeiling).toBeUndefined();
-    expect(exitScoreOf(cardOf(incRun))).toBe(50);
+    expect(incRun.facts.priorVerifiedEmptyExitCeiling).toBeUndefined();
+    expect(incRun.exitScore).toBe(50);
     expect(nextBase(incRun).verifiedEmptyExitByAssetId).toBeUndefined();
-    const totOnly = run(t0 + 49 * 3_600, "unknown", withW({ scoreCeiling: 27, completeMeasured: true as const }), undefined, { totalOnly: true });
-    expect(factsOf(totOnly).priorVerifiedEmptyExitCeiling?.expired).toBe(true);
-    expect(cardOf(totOnly)).toMatchObject(nr);
+    expectExpired(run(t0 + 49 * 3_600, "unknown", withW({ scoreCeiling: 27, completeMeasured: true as const }), undefined, { totalOnly: true }));
     const posFixed = exactFixedInput({ clockSec: t1 });
-    const recovered = buildSafetyScoreV9Candidate({
-      fixedInput: posFixed, extension: extension({ clockSec: t1, registryFingerprint: posFixed.registryFingerprint }), publishedAtSec: t1, acceptedPublication: accepted,
-    });
+    const recovered = buildSafetyScoreV9Candidate({ fixedInput: posFixed, extension: extension({ clockSec: t1, registryFingerprint: posFixed.registryFingerprint }), publishedAtSec: t1, acceptedPublication: accepted });
     expect(recovered.compiledFacts.assets[0]!.priorVerifiedEmptyExitCeiling).toBeUndefined();
     expect(buildSafetyScoreV9AcceptedPublicationBaseline(recovered.candidate, {}, { priorVerifiedEmptyExitByAssetId: accepted.verifiedEmptyExitByAssetId }).verifiedEmptyExitByAssetId).toBeUndefined();
   });
@@ -1194,87 +1162,73 @@ describe("direct exit fact builder", () => {
     expect(held({}, true)).toBeUndefined();
   });
 
+  const routeFactorRule = "v9.exit.route-factors";
+  const naPhysicalCap = { observationState: "known", gapIds: [], applicability: { state: "not-applicable", policyRuleId: "v9.exit.physical-delivery-capacity", gapId: null } };
+  const hasCapGap = (ids: Iterable<string>) => [...ids].some((id) => id.endsWith(":capacity"));
+  const expectRequiredFactors = (route: CompiledAsset["exitRoutes"][number], rules: readonly (readonly [string, string])[]) => {
+    for (const [k, policyRuleId] of rules) {
+      expect(route.factorStatuses[k as keyof typeof route.factorStatuses]).toMatchObject({ observationState: "known", applicability: { state: "required", policyRuleId } });
+    }
+  };
+
   it("marks physical-commodity-delivery USD capacity not-applicable without affecting non-physical routes", () => {
-    const fixed = exactFixedInput({ clockSec: 1_800_000_000, includeDexObservations: false, includeDexCoverage: false });
-    const t = fixed.clockSec;
-    const mkVal = (basis: "commodity-delivery" | "reviewed-par", refKey: string, unit: number, src: string) => ({
-      basis, referenceAssetKey: refKey, unitValueUsd: unit, expectedUnitValueUsd: unit, sourceId: src,
-      sourceGenerationId: `${src}:gen`, observedAtSec: t, confidence: "high" as const, maxAgeSec: 86_400, url: null, contentSha256: null,
+    const t = 1_800_000_000, rid = "redemption:alpha:offchain-issuer", fixed = exactFixedInput({ clockSec: t, includeDexObservations: false, includeDexCoverage: false });
+    const mkVal = (basis: "commodity-delivery" | "reviewed-par", referenceAssetKey: string, unit: number, sourceId: string) => ({
+      basis, referenceAssetKey, unitValueUsd: unit, expectedUnitValueUsd: unit, sourceId, sourceGenerationId: `${sourceId}:gen`,
+      observedAtSec: t, confidence: "high" as const, maxAgeSec: 86_400, url: null, contentSha256: null,
     });
-    const rid = "redemption:alpha:offchain-issuer";
-    fixed.redemptionBackstopMap.alpha = {
+    attachRedemption(fixed, "alpha", {
       ...makeSupplyFullRedemption({ stablecoinId: "alpha", updatedAt: t, outputAssetType: "physical-commodity-delivery" }),
       capacityProfile: {
         immediateUsd: null, scoringUsd: 10_000_000, scoringHorizon: "eventual", capacityProfileConfidence: "documented-bound", modeledExitSizeUsd: 1_000_000,
         exitRouteObservations: [{
-          routeId: rid, routeFamily: "eventual-redemption", scope: { kind: "issuer", issuerId: "alpha" },
-          ...exactCapacityPoint(1_000_000), settlementHorizonSec: 14 * 86_400,
-          output: { kind: "physical-commodity-delivery", assetKeys: ["commodity:xau"], sameNotionalEligible: false },
+          routeId: rid, routeFamily: "eventual-redemption", scope: { kind: "issuer", issuerId: "alpha" }, ...exactCapacityPoint(1_000_000),
+          settlementHorizonSec: 14 * 86_400, output: { kind: "physical-commodity-delivery", assetKeys: ["commodity:xau"], sameNotionalEligible: false },
           evidenceKind: "documented-terms", confidence: "low", scoreEligible: false, observedAt: t, freshnessSeconds: 0, commonModeKeys: ["issuer:alpha"],
         }],
       },
-    };
-    fixed.redemptionGenerationId = "redemption:phys-na";
-    fixed.redemptionStale = false;
-    fixed.inputFreshness.redemptionBackstops = freshCapture(t);
+    }, "redemption:phys-na", t);
     const baseRev = reviewedFor(fixed, { withClock: true });
     baseRev.assets[0]!.routeReviews = [{
-      lane: "redemption", routeId: rid, holderAccess: "institutional-eligible", executionModel: "discretionary",
-      executionCertainty: "conditional", modelConfidence: "low", coverageClass: "diagnostic", capacityScoringHorizon: "eventual",
-      settlementModel: "bounded-delay", settlementSlaSec: null, settlementHorizonSec: 14 * 86_400, queueDepthUsd: null, dailyLimitUsd: null, minRedeemUsd: null,
+      lane: "redemption", routeId: rid, holderAccess: "institutional-eligible", executionModel: "discretionary", executionCertainty: "conditional",
+      modelConfidence: "low", coverageClass: "diagnostic", capacityScoringHorizon: "eventual", settlementModel: "bounded-delay",
+      settlementSlaSec: null, settlementHorizonSec: 14 * 86_400, queueDepthUsd: null, dailyLimitUsd: null, minRedeemUsd: null,
       executionCosts: [{ requestedNotionalUsd: 1_000_000, maxCostBps: 200, executionCostBps: 200 }], physicalResourceKeys: ["issuer:alpha"], failureDomains: [],
       output: { kind: "physical-commodity-delivery", sameNotionalEligible: false, assetKeys: ["commodity:xau"], basketWeights: [], valuation: mkVal("commodity-delivery", "commodity:xau", 2_500, "commodity-ref") },
     }];
     const runV = (mutF?: (d: typeof fixed) => void, mutR?: (r: typeof baseRev) => void) => {
       const f = structuredClone(fixed); mutF?.(f);
-      const rebuilt = rebuildFixed(f);
-      const rev = structuredClone(baseRev); rev.registryFingerprint = rebuilt.registryFingerprint; mutR?.(rev);
+      const rebuilt = rebuildFixed(f), rev = structuredClone(baseRev);
+      rev.registryFingerprint = rebuilt.registryFingerprint; mutR?.(rev);
       const ctx = factBuilderContext(rebuilt, rev);
       expect(ctx.asset.admissionQuarantine).toBeUndefined();
       return { ctx, res: buildRoutes(ctx, buildSupply(ctx)) };
     };
-    const naCap = { observationState: "known", gapIds: [], applicability: { state: "not-applicable", policyRuleId: "v9.exit.physical-delivery-capacity", gapId: null } };
     const { ctx: physCtx, res: phys } = runV();
     expect(phys.exitRoutes).toHaveLength(1);
-    expect(phys.exitRoutes[0]).toMatchObject({ scoreEligible: false, capacityCurve: [], request: null, status: naCap, factorStatuses: { capacity: naCap } });
-    expect([...physCtx.gaps.keys()].some((id) => id.endsWith(":capacity"))).toBe(false);
-    expect(phys.exitStatus.gapIds.some((id) => id.endsWith(":capacity"))).toBe(false);
+    expect(phys.exitRoutes[0]).toMatchObject({ scoreEligible: false, capacityCurve: [], request: null, status: naPhysicalCap, factorStatuses: { capacity: naPhysicalCap } });
+    expect([hasCapGap(physCtx.gaps.keys()), hasCapGap(phys.exitStatus.gapIds)]).toEqual([false, false]);
     const compiledPhys = compileRouteFactorStatuses(physCtx, phys.exitRoutes[0]!);
-    expect(compiledPhys.factorStatuses.capacity).toMatchObject(naCap);
-    for (const k of ["access", "holderEligibility", "executionConfidence", "observationConfidence", "capacityEvidenceTier", "output"] as const) {
-      expect(compiledPhys.factorStatuses[k]).toMatchObject({ observationState: "known", applicability: { state: "required", policyRuleId: "v9.exit.route-factors" } });
-    }
-    const { ctx: staleCtx, res: stale } = runV((d) => {
-      const obs = capturedRedemption(d);
-      obs.observedAt = t - 400 * 86_400; obs.freshnessSeconds = 400 * 86_400;
-    });
+    expect(compiledPhys.factorStatuses.capacity).toMatchObject(naPhysicalCap);
+    expectRequiredFactors(compiledPhys, (["access", "holderEligibility", "executionConfidence", "observationConfidence", "capacityEvidenceTier", "output"] as const).map((k) => [k, routeFactorRule]));
+    const { ctx: staleCtx, res: stale } = runV((d) => { const obs = capturedRedemption(d); obs.observedAt = t - 400 * 86_400; obs.freshnessSeconds = 400 * 86_400; });
     const staleRoute = stale.exitRoutes[0]!;
-    expect(staleRoute).toMatchObject({
-      scoreEligible: false, capacityCurve: [], request: null,
-      status: { observationState: "missing", applicability: { state: "required", policyRuleId: "v9.exit.same-notional-route" } },
-      factorStatuses: { capacity: naCap },
-    });
+    expect(staleRoute).toMatchObject({ scoreEligible: false, capacityCurve: [], request: null, status: { observationState: "missing", applicability: { state: "required", policyRuleId: "v9.exit.same-notional-route" } }, factorStatuses: { capacity: naPhysicalCap } });
     const staleGap = staleCtx.gaps.get(staleRoute.status.gapIds[0]!)!;
     expect(staleGap).toMatchObject({ observationState: "missing", causeProof: { cause: "A", rejectionCode: "route-observation-stale" } });
     expect(staleGap.causeProof.evidenceRefIds.some((id) => staleCtx.evidence.has(id))).toBe(true);
-    expect(stale.exitStatus.gapIds.some((id) => id.endsWith(":capacity"))).toBe(false);
+    expect(hasCapGap(stale.exitStatus.gapIds)).toBe(false);
     for (const [outputAssetType, obsOut, revOut] of [
-      ["stable-single", { kind: "fiat", currency: "USD", assetKeys: ["fiat:USD"] },
-        { kind: "fiat", assetKeys: ["fiat:USD"], basketWeights: [], valuation: mkVal("reviewed-par", "fiat:USD", 1, "fiat-ref") }],
-      ["mixed-collateral", { kind: "unresolved-basket", assetKeys: ["usdc-circle", "usdt-tether"] },
-        { kind: "basket", assetKeys: ["usdc-circle", "usdt-tether"], basketWeights: [{ assetKey: "usdc-circle", weight: 0.5 }, { assetKey: "usdt-tether", weight: 0.5 }], valuation: null }],
+      ["stable-single", { kind: "fiat", currency: "USD", assetKeys: ["fiat:USD"] }, { kind: "fiat", assetKeys: ["fiat:USD"], basketWeights: [], valuation: mkVal("reviewed-par", "fiat:USD", 1, "fiat-ref") }],
+      ["mixed-collateral", { kind: "unresolved-basket", assetKeys: ["usdc-circle", "usdt-tether"] }, { kind: "basket", assetKeys: ["usdc-circle", "usdt-tether"], basketWeights: [{ assetKey: "usdc-circle", weight: 0.5 }, { assetKey: "usdt-tether", weight: 0.5 }], valuation: null }],
     ] as const) {
-      const { res } = runV((d) => {
-        d.redemptionBackstopMap.alpha!.outputAssetType = outputAssetType;
-        capturedRedemption(d).output = obsOut as never;
-      }, (r) => { r.assets[0]!.routeReviews[0]!.output = revOut as never; });
+      const { res } = runV((d) => { d.redemptionBackstopMap.alpha!.outputAssetType = outputAssetType; capturedRedemption(d).output = obsOut as never; }, (r) => { r.assets[0]!.routeReviews[0]!.output = revOut as never; });
       expect(res.exitRoutes[0]!.factorStatuses?.capacity).toMatchObject({ observationState: "missing", applicability: { state: "required" } });
-      expect(res.exitStatus.gapIds.some((id) => id.endsWith(":capacity"))).toBe(true);
+      expect(hasCapGap(res.exitStatus.gapIds)).toBe(true);
     }
     const { res: usable } = runV((d) => {
       d.redemptionBackstopMap.alpha = {
-        ...d.redemptionBackstopMap.alpha!, capacitySemantics: "immediate-bounded", capacityConfidence: "live-direct",
-        capacityBasis: "live-direct-telemetry", immediateCapacityUsd: 1_000_000,
+        ...d.redemptionBackstopMap.alpha!, capacitySemantics: "immediate-bounded", capacityConfidence: "live-direct", capacityBasis: "live-direct-telemetry", immediateCapacityUsd: 1_000_000,
         capacityProfile: { ...d.redemptionBackstopMap.alpha!.capacityProfile!, immediateUsd: 1_000_000, scoringHorizon: "immediate", capacityProfileConfidence: "live-direct" },
       };
     });
@@ -1295,50 +1249,32 @@ describe("direct exit fact builder", () => {
     try {
       const runMode = (mode: "documented" | "documented-no-val" | "live-telemetry-missing" | "reserve-quarantine") => {
         const d = exactFixedInput({ clockSec: t, includeDexObservations: false, includeDexCoverage: false });
-        d.pegDataById.alpha = {
-          ...d.pegDataById.alpha!, pegCurrency: "GOLD",
-          ...(mode === "documented-no-val" ? { pegReference: undefined } : { pegReference: { source: "fx", contributorCount: 1, asOf: t - 60, valueUsd: 2_500, usdPerTroyOunce: 2_500 } }),
-        };
+        d.pegDataById.alpha = { ...d.pegDataById.alpha!, pegCurrency: "GOLD", pegReference: mode === "documented-no-val" ? undefined : { source: "fx", contributorCount: 1, asOf: t - 60, valueUsd: 2_500, usdPerTroyOunce: 2_500 } };
         if (mode === "live-telemetry-missing") {
-          d.redemptionGenerationId = "redemption:phys-live";
-          d.redemptionBackstopMap.alpha = {
+          attachRedemption(d, "alpha", {
             ...makeSupplyFullRedemption({ stablecoinId: "alpha", resolutionState: "missing-capacity", capacityProfile: undefined, updatedAt: t, outputAssetType: "physical-commodity-delivery" }),
             provider: "reserve-sync-metadata", capacityBasis: "live-direct-telemetry", routeStatus: "open",
-          };
-          d.redemptionStale = false;
-          d.inputFreshness.redemptionBackstops = freshCapture(t);
+          }, "redemption:phys-live", t);
         } else {
           delete d.redemptionBackstopMap.alpha;
           if (mode === "reserve-quarantine") d.pipelineGapByAssetId = { alpha: [captureRedemptionReserveQuarantine({ assetId: "alpha", redemptionGenerationId: d.redemptionGenerationId, routeFamily: cfg.routeFamily, reason: "stale", clockSec: t })] };
         }
-        const rebuilt = rebuildFixed(d);
-        const rev = reviewedFor(rebuilt, { withClock: true, emptyRoutes: true });
-        const ctx = factBuilderContext(rebuilt, rev);
-        const res = buildRoutes(ctx, buildSupply(ctx));
+        const rebuilt = rebuildFixed(d), ctx = factBuilderContext(rebuilt, reviewedFor(rebuilt, { withClock: true, emptyRoutes: true })), res = buildRoutes(ctx, buildSupply(ctx));
         expect(res.exitRoutes).toHaveLength(1);
-        return { ctx, res };
+        return { ctx, res, route: res.exitRoutes[0]! };
       };
-      const { ctx: docCtx, res: docRes } = runMode("documented");
-      const naCap = { observationState: "known", gapIds: [], applicability: { state: "not-applicable", policyRuleId: "v9.exit.physical-delivery-capacity" } };
-      expect(docRes.exitRoutes[0]!.output.kind).toBe("physical-commodity-delivery");
-      expect(docRes.exitRoutes[0]!.status).toMatchObject(naCap);
-      expect(docRes.exitRoutes[0]!.factorStatuses?.capacity).toMatchObject(naCap);
-      expect([...docCtx.gaps.keys()].some((id) => id.endsWith(":capacity"))).toBe(false);
-      expect(docRes.exitStatus.gapIds.some((id) => id.endsWith(":capacity"))).toBe(false);
-      const compiledDoc = compileRouteFactorStatuses(docCtx, docRes.exitRoutes[0]!);
-      expect(compiledDoc.factorStatuses.capacity).toMatchObject(naCap);
-      for (const [k, rule] of [["access", "v9.exit.route-factors"], ["holderEligibility", "v9.exit.route-factors"], ["output", "v9.exit.output-valuation"]] as const) {
-        expect(compiledDoc.factorStatuses[k]).toMatchObject({ observationState: "known", applicability: { state: "required", policyRuleId: rule } });
-      }
-      const { res: noVal } = runMode("documented-no-val");
-      expect(noVal.exitRoutes[0]!.output).toMatchObject({ kind: "unknown", status: { observationState: "missing", applicability: { state: "required" } } });
-      expect(noVal.exitRoutes[0]!.status).toMatchObject({ observationState: "missing", applicability: { state: "required" } });
+      const { ctx: docCtx, res: docRes, route: docRoute } = runMode("documented");
+      expect(docRoute).toMatchObject({ output: { kind: "physical-commodity-delivery" }, status: naPhysicalCap, factorStatuses: { capacity: naPhysicalCap } });
+      expect([hasCapGap(docCtx.gaps.keys()), hasCapGap(docRes.exitStatus.gapIds)]).toEqual([false, false]);
+      const compiledDoc = compileRouteFactorStatuses(docCtx, docRoute);
+      expect(compiledDoc.factorStatuses.capacity).toMatchObject(naPhysicalCap);
+      expectRequiredFactors(compiledDoc, [["access", routeFactorRule], ["holderEligibility", routeFactorRule], ["output", "v9.exit.output-valuation"]]);
+      expect(runMode("documented-no-val").route).toMatchObject({ output: { kind: "unknown", status: { observationState: "missing", applicability: { state: "required" } } }, status: { observationState: "missing", applicability: { state: "required" } } });
       for (const [mode, rejectionCode] of [["live-telemetry-missing", "live-direct-capacity-unavailable"], ["reserve-quarantine", "redemption-reserve-input-stale"]] as const) {
-        const { ctx, res } = runMode(mode);
-        expect(res.exitRoutes[0]!.output.kind).toBe("physical-commodity-delivery");
-        expect(res.exitRoutes[0]!.factorStatuses?.capacity).toMatchObject({ observationState: "missing", applicability: { state: "required" } });
-        expect(res.exitStatus.gapIds.some((id) => id.endsWith(":capacity"))).toBe(true);
-        expect(ctx.gaps.get(res.exitRoutes[0]!.status.gapIds[0]!)!).toMatchObject({ responsibility: "producer-failed", causeProof: { cause: "A", rejectionCode } });
+        const { ctx, res, route } = runMode(mode);
+        expect(route).toMatchObject({ output: { kind: "physical-commodity-delivery" }, factorStatuses: { capacity: { observationState: "missing", applicability: { state: "required" } } } });
+        expect(hasCapGap(res.exitStatus.gapIds)).toBe(true);
+        expect(ctx.gaps.get(route.status.gapIds[0]!)!).toMatchObject({ responsibility: "producer-failed", causeProof: { cause: "A", rejectionCode } });
       }
     } finally { getConfig.mockRestore(); }
   });
