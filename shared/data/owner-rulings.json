@@ -449,6 +449,19 @@
         "worker/src/lib/reserve-feed-reviews.ts"
       ],
       "origin": "Production Health Pass Operator Decision Pack D7 (2026-12-26)"
+    },
+    {
+      "id": "DEC-20261226-8",
+      "date": "2026-12-26",
+      "domain": "reserves",
+      "question": "Should Pharos apply the December 26 pinned reserve sidecar refreshes for uusd-youves, invusd-inverse-finance, and alusdb-alchemix after Safety Score V9 replay confirmed zero grade or score changes?",
+      "decision": "Approve applying the December 26 pinned curated reserve sidecar refreshes for uusd-youves (Tezos 16405991; F/38 unchanged), invusd-inverse-finance (Ethereum 26713275, retaining positive sUSDS dependency; C-/54 unchanged), and alusdb-alchemix (Base 75413466, adding Birch Hill Groma Ecosystem USDC at 9.80% with unknown liquidity horizon; C/55 unchanged, backing 56.26 to 56.32). No methodology, custody, risk-label, assurance, or live adapter configuration changes.",
+      "bindsTo": [
+        "shared/data/stablecoins/domains/reserves/alusdb-alchemix.json",
+        "shared/data/stablecoins/domains/reserves/invusd-inverse-finance.json",
+        "shared/data/stablecoins/domains/reserves/uusd-youves.json"
+      ],
+      "origin": "Production Health Pass Operator Decision Pack D8 Replay Approval (2026-12-26)"
     }
   ]
 }
