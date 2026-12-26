@@ -70,7 +70,8 @@
       "cdpSystem": {
         "activePoolAddress": "0xa7873F4Bf2A1ea2EB20B1e8A992C4748e78473b2",
         "defaultPoolAddress": "0x95191e52d01eC060cEA753CDADfEEB07b78D0047",
-        "collateralTokenAddress": "0x765DE816845861e75A25fCA122bb6898B8B1282a"
+        "collateralTokenAddress": "0x765DE816845861e75A25fCA122bb6898B8B1282a",
+        "troveManagerAddress": "0xb38aEf2bF4e34B997330D626EBCd7629De3885C9"
       },
       "redemption": {
         "kind": "liquity-v2-cr",

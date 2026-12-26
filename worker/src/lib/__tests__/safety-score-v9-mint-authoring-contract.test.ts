@@ -31,10 +31,7 @@ const REVIEWED_INHERITED_WRAPPERS = [
   { assetId: "said-gaib", parentId: "aid-gaib" },
   { assetId: "eearn-ember", parentId: "usdc-circle" },
 ] as const;
-const UNRESOLVED_INHERITED_WRAPPER = {
-  assetId: "syzusd-yuzu",
-  parentId: "yzusd-yuzu",
-} as const;
+const UNRESOLVED_INHERITED_WRAPPER = { assetId: "syzusd-yuzu", parentId: "yzusd-yuzu" } as const;
 
 /**
  * AUTHORING-CONTRACT REFERENCE — an explicit *unresolved* inherited mint path.
@@ -119,9 +116,7 @@ export const AUTHORING_CONTRACT_MINT_AUTHORITY_EXAMPLE: MintAuthorityProfile = {
   },
 };
 
-function buildCapture({
-  activeAssetIds, clockSec, capturedAt, sourceGeneration, identity, reserves, supply,
-}: {
+function buildCapture({ activeAssetIds, clockSec, capturedAt, sourceGeneration, identity, reserves, supply }: {
   activeAssetIds: readonly string[];
   clockSec: number;
   capturedAt: string;
@@ -144,23 +139,10 @@ function buildCapture({
     updatedAt: clockSec,
     liquidityStale: false,
     redemptionStale: true,
-    inputFreshness: {
-      dexLiquidity: { updatedAt: observedAtSec, ageSeconds: 100, stale: false },
-      redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true },
-    },
-    pegDataById: Object.fromEntries(
-      activeAssetIds.map((assetId) => [
-        assetId,
-        makePublicationPegRow(identity(assetId), observedAtSec),
-      ]),
-    ),
+    inputFreshness: { dexLiquidity: { updatedAt: observedAtSec, ageSeconds: 100, stale: false }, redemptionBackstops: { updatedAt: null, ageSeconds: null, stale: true } },
+    pegDataById: Object.fromEntries(activeAssetIds.map((assetId) => [assetId, makePublicationPegRow(identity(assetId), observedAtSec)])),
     activeDepegPeakBpsById: {},
-    dexLiqMap: Object.fromEntries(
-      activeAssetIds.map((assetId) => [
-        assetId,
-        makePublicationDexRow(observedAtSec),
-      ]),
-    ),
+    dexLiqMap: Object.fromEntries(activeAssetIds.map((assetId) => [assetId, makePublicationDexRow(observedAtSec)])),
     redemptionBackstopMap: {},
     bluechipMap: {},
     resolvedBlacklistStatuses: Object.fromEntries(activeAssetIds.map((assetId) => [assetId, false])),
@@ -168,18 +150,11 @@ function buildCapture({
       const slices = reserves(assetId);
       return slices === undefined ? [] : [[assetId, slices]];
     })),
-    liveReserveProvenanceMap: Object.fromEntries(
-      activeAssetIds.map((assetId) => [
-        assetId,
-        { source: "fixture-reserve-api", fetchedAt: observedAtSec },
-      ]),
-    ),
+    liveReserveProvenanceMap: Object.fromEntries(activeAssetIds.map((assetId) => [assetId, { source: "fixture-reserve-api", fetchedAt: observedAtSec }])),
     chainCirculatingById: Object.fromEntries(
       activeAssetIds.map((assetId) => {
         const amount = supply(assetId);
-        return [assetId, { ethereum: {
-          current: amount, circulatingPrevDay: amount, circulatingPrevWeek: amount, circulatingPrevMonth: amount,
-        } }];
+        return [assetId, { ethereum: { current: amount, circulatingPrevDay: amount, circulatingPrevWeek: amount, circulatingPrevMonth: amount } }];
       }),
     ),
     dexDeploymentSupplyCoverageById: {},
@@ -233,25 +208,12 @@ function fixedInput(
 function metaWith(profile: MintAuthorityProfile | undefined) {
   // Reviewed profiles name the deployments their controls govern; mirror those refs as authored
   // contracts so the fixture satisfies the mint/bridge ownership contract like a real catalog entry.
-  const refs = new Set<string>([
-    ...(profile?.controls ?? []).flatMap((control) => control.deploymentRefs ?? []),
-    ...(profile?.upgradeability?.deploymentRefs ?? []),
-  ]);
+  const refs = new Set<string>([...(profile?.controls ?? []).flatMap((control) => control.deploymentRefs ?? []),...(profile?.upgradeability?.deploymentRefs ?? [])]);
   const contracts = [...refs].map((ref) => {
     const separator = ref.indexOf(":");
     return { chain: ref.slice(0, separator), address: ref.slice(separator + 1), decimals: 18 };
   });
-  return new Map([
-    [
-      ASSET_ID,
-      {
-        id: ASSET_ID,
-        mechanismArchetype: "fiat-cash" as const,
-        mintAuthority: profile,
-        ...(contracts.length > 0 ? { contracts } : {}),
-      },
-    ],
-  ]);
+  return new Map([[ASSET_ID, { id: ASSET_ID, mechanismArchetype: "fiat-cash" as const, mintAuthority: profile,...(contracts.length > 0 ? { contracts } : {}) }]]);
 }
 
 function mintReviewFor(profile: MintAuthorityProfile | undefined) {
@@ -300,12 +262,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
   });
 
   it("lets reviewed reconciliation none supersede inference (9.32)", () => {
-    const profile: MintAuthorityProfile = {
-      ...AUTHORING_CONTRACT_MINT_AUTHORITY_EXAMPLE,
-      economicCapSemantics: "unbounded",
-      reconciliation: "none",
-      supervision: "none",
-    };
+    const profile: MintAuthorityProfile = {...AUTHORING_CONTRACT_MINT_AUTHORITY_EXAMPLE, economicCapSemantics: "unbounded", reconciliation: "none", supervision: "none" };
     const { review, mintControl } = mintReviewFor(profile);
     // Inferred reconciliation would be "unknown" without proof-of-reserves;
     // the reviewed "none" (confirmed absence) wins over inference.
@@ -317,13 +274,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
   it("passes a reviewer's explicit unknown reconciliation through on a direct non-backend mint control (9.32)", () => {
     const profile: MintAuthorityProfile = {
       ...AUTHORING_CONTRACT_MINT_AUTHORITY_EXAMPLE,
-      controls: [
-        {
-          ...AUTHORING_CONTRACT_MINT_AUTHORITY_EXAMPLE.controls![0]!,
-          authorityType: "multisig",
-          directMintAbility: "direct",
-        },
-      ],
+      controls: [{...AUTHORING_CONTRACT_MINT_AUTHORITY_EXAMPLE.controls![0]!, authorityType: "multisig", directMintAbility: "direct" }],
       economicCapSemantics: "unbounded",
       reconciliation: "unknown",
       supervision: "none",
@@ -349,7 +300,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
 
   it.each([
     { authorityType: "issuer-backend", reconciliation: undefined, cadence: "monthly", expected: "periodic", score: 75 },
-    { authorityType: "issuer-backend", reconciliation: "unknown", cadence: "monthly", expected: "periodic", score: 75 },
+    { authorityType: "issuer-backend", reconciliation: "unknown", cadence: "monthly", expected: "unknown", score: 60 },
     { authorityType: "issuer-backend", reconciliation: "none", cadence: "monthly", expected: "none", score: 60 },
     { authorityType: "issuer-backend", reconciliation: "unknown", cadence: "none", expected: "unknown", score: 60 },
     { authorityType: "issuer-backend", reconciliation: "unknown", cadence: "undisclosed", expected: "unknown", score: 60 },
@@ -382,11 +333,8 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       const asset = compiled.assets[0]!;
       expect(asset.economicControlReview.mint.reconciliation).toBe(expected);
       const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
-      expect(evaluated.control.components.find((component) => component.kind === "mint")).toMatchObject({
-        score,
-      });
-      expect(asset.economicControlReview.mint.factorStatuses?.reconciliation === undefined)
-        .toBe(expected !== "unknown");
+      expect(evaluated.control.components.find((component) => component.kind === "mint")).toMatchObject({ score });
+      expect(asset.economicControlReview.mint.factorStatuses?.reconciliation === undefined).toBe(expected !== "unknown");
     },
   );
 
@@ -413,25 +361,17 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
   it("keeps curated operator custody unresolved without an admitted attestation", () => {
     const assetId = "usdx-axis";
     const meta = ACTIVE_META_BY_ID.get(assetId)!;
-    const input = fixedInput([assetId], {}, {
-      clockSec: REGISTRY_FIXTURE_CLOCK_SEC,
-      capturedAt: REGISTRY_FIXTURE_CAPTURED_AT,
-    });
+    const input = fixedInput([assetId], {}, { clockSec: REGISTRY_FIXTURE_CLOCK_SEC, capturedAt: REGISTRY_FIXTURE_CAPTURED_AT });
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById: new Map([[assetId, meta]]) });
     const compiled = compileNormalized(input, extension);
     const asset = compiled.assets.find((candidate) => candidate.assetId === assetId)!;
-    const custodyQuestionRefs = new Set((meta.mintAuthority!.review.scopedQuestions ?? [])
-      .filter((question) => question.subject === "key-custody-independence")
+    const custodyQuestionRefs = new Set((meta.mintAuthority!.review.scopedQuestions ?? []).filter((question) => question.subject === "key-custody-independence")
       .map((question) => question.controlRef.toLowerCase()));
-    const controlsWithoutAttestation = meta.mintAuthority!.controls!.filter(
-      (control) => control.keyCustodyAttestation === undefined,
-    );
+    const controlsWithoutAttestation = meta.mintAuthority!.controls!.filter((control) => control.keyCustodyAttestation === undefined);
     expect(controlsWithoutAttestation.length).toBeGreaterThan(0);
     let custodyScopedControls = 0;
     for (const authored of controlsWithoutAttestation) {
-      const operator = asset.controls.find((control) =>
-        control.authority?.authorityKey === `${authored.chain ?? ""}:${authored.address}`,
-      );
+      const operator = asset.controls.find((control) => control.authority?.authorityKey === `${authored.chain ?? ""}:${authored.address}`);
       expect(operator, authored.label).toBeDefined();
       expect(operator!.keyCustody).toBe("unknown");
       // Only a fresh custody scoped question emits the C/researched-nondisclosure
@@ -466,35 +406,21 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
     const profile = metaById.get(assetId)!.mintAuthority!;
     // Clock kept ahead of the usdc-circle parent's 2026-08-08 mint-authority
     // review, which the scoring-clock guard would otherwise reject as future.
-    const input = fixedInput(activeAssetIds, {}, {
-      clockSec: REGISTRY_FIXTURE_CLOCK_SEC,
-      capturedAt: REGISTRY_FIXTURE_CAPTURED_AT,
-    });
+    const input = fixedInput(activeAssetIds, {}, { clockSec: REGISTRY_FIXTURE_CLOCK_SEC, capturedAt: REGISTRY_FIXTURE_CAPTURED_AT });
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
     const { asset, controlReview } = reviewedControls(extension, assetId);
-    const mintControls = controlReview.controls.filter((control) =>
-      control.controlKey.startsWith(`mint-meta:${assetId}:`),
-    );
+    const mintControls = controlReview.controls.filter((control) => control.controlKey.startsWith(`mint-meta:${assetId}:`));
     // Control keys derive from stable control identity, not array position, so reordering the
     // reviewed `controls` array cannot change compiled identities. Look controls up by their
     // on-chain authority instead of by index.
-    const controlKeyByAuthority = new Map(
-      mintControls.map((control) => [control.authority?.authorityKey ?? "", control.controlKey] as const),
-    );
+    const controlKeyByAuthority = new Map(mintControls.map((control) => [control.authority?.authorityKey ?? "", control.controlKey] as const));
     const FEE_SHARE_AUTHORITY = "ethereum:0xa7f0121375dc52028e333f02715183a1d1a690a7";
     const DAO_PROXY_ADMIN_AUTHORITY = "ethereum:0x62244c74e1d09b3d86ef7342d354b5d7770bde10";
     const SECURITY_COUNCIL_AUTHORITY = "ethereum:0x89faa3b02ef5ab185b8ace489af62748acb50afc";
 
-    expect(profile).toMatchObject({
-      confidence: "probable",
-      review: {
-        disposition: "scoreable",
-      },
-    });
+    expect(profile).toMatchObject({ confidence: "probable", review: { disposition: "scoreable" } });
     expect(profile.review.unresolvedQuestions).toBeUndefined();
-    expect(profile.controls?.find((control) => `${control.chain}:${control.address}` === DAO_PROXY_ADMIN_AUTHORITY)).toMatchObject({
-      timelockDelaySec: 86400,
-    });
+    expect(profile.controls?.find((control) => `${control.chain}:${control.address}` === DAO_PROXY_ADMIN_AUTHORITY)).toMatchObject({ timelockDelaySec: 86400 });
     expect(profile.controls?.find((control) => `${control.chain}:${control.address}` === SECURITY_COUNCIL_AUTHORITY)).toMatchObject({
       timelockDelaySec: 0,
       failureDomainKeys: [
@@ -507,58 +433,32 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
     const bridgeControls = controlReview.controls.filter((control) => control.controlKind === "bridge");
     expect(bridgeControls).toHaveLength(1);
     expect(bridgeControls[0]!.incidentState).toBe("unknown");
-    const feeTimelockControl = mintControls.find((control) =>
-      control.authority?.authorityKey === "ethereum:0x38542447c49d24e617fc06113295d7aaa3bec4b6",
-    );
-    expect(feeTimelockControl).toMatchObject({
-      capabilities: ["parameter-change"],
-      economicLossScope: "global-claim",
-    });
+    const feeTimelockControl = mintControls.find((control) => control.authority?.authorityKey === "ethereum:0x38542447c49d24e617fc06113295d7aaa3bec4b6");
+    expect(feeTimelockControl).toMatchObject({ capabilities: ["parameter-change"], economicLossScope: "global-claim" });
     // The scoped historical review establishes native mint incident absence
     // positively without certifying the independently scoped bridge.
-    expect(mintControls.map((control) => control.incidentState)).toEqual(
-      Array.from({ length: mintControls.length }, () => "none"),
-    );
+    expect(mintControls.map((control) => control.incidentState)).toEqual(Array.from({ length: mintControls.length }, () => "none"));
     expect(asset.economicControlReview?.mint.status.observationState).toBe("known");
-    expect(mintControls.find((control) =>
-      control.controlKey === controlKeyByAuthority.get(DAO_PROXY_ADMIN_AUTHORITY),
-    )?.capabilities).toEqual(["mint", "upgrade"]);
+    expect(mintControls.find((control) => control.controlKey === controlKeyByAuthority.get(DAO_PROXY_ADMIN_AUTHORITY))?.capabilities).toEqual(["mint", "upgrade"]);
     // Mint selection lands on the fee-share dilution control and the upgrade path on the DAO proxy
     // admin; the Security Council's recovery-module control carries only parameter-change capability.
     expect(asset.economicControlReview?.mint.controlKey).toBe(controlKeyByAuthority.get(FEE_SHARE_AUTHORITY));
-    expect(asset.economicControlReview?.mint.upgrade).toMatchObject({
-      state: "reviewed",
-      controlKey: controlKeyByAuthority.get(DAO_PROXY_ADMIN_AUTHORITY),
-    });
-    const councilControl = mintControls.find(
-      (control) => control.controlKey === controlKeyByAuthority.get(SECURITY_COUNCIL_AUTHORITY),
-    )!;
+    expect(asset.economicControlReview?.mint.upgrade).toMatchObject({ state: "reviewed", controlKey: controlKeyByAuthority.get(DAO_PROXY_ADMIN_AUTHORITY) });
+    const councilControl = mintControls.find((control) => control.controlKey === controlKeyByAuthority.get(SECURITY_COUNCIL_AUTHORITY))!;
     expect(councilControl.capabilities).toEqual(["parameter-change"]);
     expect(councilControl.capabilities).not.toContain("mint");
 
     const compiled = compileNormalized(input, extension);
     const compiledAsset = compiled.assets.find((candidate) => candidate.assetId === assetId)!;
-    const compiledMintControls = compiledAsset.controls.filter((control) =>
-      control.controlKey.startsWith(`mint-meta:${assetId}:`),
-    );
-    expect(compiledAsset.controlStatus).toMatchObject({
-      observationState: "bounded-unknown",
-      gapIds: [`${assetId}:gap:deployment-controls`],
-    });
+    const compiledMintControls = compiledAsset.controls.filter((control) => control.controlKey.startsWith(`mint-meta:${assetId}:`));
+    expect(compiledAsset.controlStatus).toMatchObject({ observationState: "bounded-unknown", gapIds: [`${assetId}:gap:deployment-controls`] });
     const compiledBridge = compiledAsset.controls.find((control) => control.controlKind === "bridge")!;
     expect(compiledBridge.incidentState).toBe("unknown");
     expect(compiledBridge.factorStatuses?.incidentState).toMatchObject({
       observationState: "missing",
       gapIds: [`${assetId}:gap:control:${compiledBridge.controlKey}:incidentState`],
     });
-    expect(compiledMintControls.map((control) => control.status)).toEqual(
-      compiledMintControls.map(() =>
-        expect.objectContaining({
-          observationState: "known",
-          gapIds: [],
-        }),
-      ),
-    );
+    expect(compiledMintControls.map((control) => control.status)).toEqual(compiledMintControls.map(() => expect.objectContaining({ observationState: "known", gapIds: [] })));
   });
 
   it.each(["lusd-liquity", "bold-liquity"])(
@@ -566,10 +466,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
     (stablecoinId) => {
       const meta = ACTIVE_META_BY_ID.get(stablecoinId);
       if (!meta?.mintAuthority) throw new Error(`expected the ${stablecoinId} mint-authority review`);
-      expect(meta.mintAuthority.upgradeability).toMatchObject({
-        model: "immutable",
-        canChangeMintLogic: false,
-      });
+      expect(meta.mintAuthority.upgradeability).toMatchObject({ model: "immutable", canChangeMintLogic: false });
 
       // Rebind the registry observation dates to the fixture clock so this test
       // isolates compilation semantics from review freshness.
@@ -593,9 +490,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
                   ...(mintAuthority.controls ?? []).flatMap((control) => control.deploymentRefs ?? []),
                   ...(mintAuthority.upgradeability?.deploymentRefs ?? []),
                 ]);
-                const contracts = (meta.contracts ?? []).filter((contract) =>
-                  refs.has(`${contract.chain}:${contract.address}`.toLowerCase()),
-                );
+                const contracts = (meta.contracts ?? []).filter((contract) => refs.has(`${contract.chain}:${contract.address}`.toLowerCase()));
                 return contracts.length > 0 ? { contracts } : {};
               })(),
             },
@@ -619,9 +514,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
 
   it("binds reviewed inherited wrappers to local share accounting without dropping parent or upgrade controls", () => {
     const relationships = [...REVIEWED_INHERITED_WRAPPERS, UNRESOLVED_INHERITED_WRAPPER];
-    const activeAssetIds = [
-      ...new Set(relationships.flatMap(({ assetId, parentId }) => [assetId, parentId])),
-    ];
+    const activeAssetIds = [...new Set(relationships.flatMap(({ assetId, parentId }) => [assetId, parentId]))];
     const metaById = new Map(
       activeAssetIds.map((assetId) => {
         const meta = ACTIVE_META_BY_ID.get(assetId);
@@ -636,9 +529,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
     });
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
     const compiled = compileNormalized(input, extension);
-    const evaluatedById = new Map(
-      evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets.map((asset) => [asset.assetId, asset]),
-    );
+    const evaluatedById = new Map(evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets.map((asset) => [asset.assetId, asset]));
 
     for (const { assetId, parentId } of REVIEWED_INHERITED_WRAPPERS) {
       const profile = metaById.get(assetId)!.mintAuthority!;
@@ -654,15 +545,9 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
           control.claimImpairment === "none" &&
           control.economicLossScope === "access-only",
       );
-      const localMintControls = controlReview.controls.filter((control) =>
-        control.controlKey.startsWith(`mint-meta:${assetId}:`),
-      );
-      const upgradeControls = localMintControls.filter((control) =>
-        control.capabilities.includes("upgrade"),
-      );
-      const expectedUpgradeCount = (profile.controls ?? []).filter(
-        (control) => control.directMintAbility === "upgrade-only",
-      ).length;
+      const localMintControls = controlReview.controls.filter((control) => control.controlKey.startsWith(`mint-meta:${assetId}:`));
+      const upgradeControls = localMintControls.filter((control) => control.capabilities.includes("upgrade"));
+      const expectedUpgradeCount = (profile.controls ?? []).filter((control) => control.directMintAbility === "upgrade-only").length;
 
       expect(asset.dependencies?.edges).toContainEqual(
         expect.objectContaining({
@@ -684,9 +569,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       expect(upgradeControls).not.toHaveLength(0);
       expect(localMintControls).toHaveLength(profile.controls?.length ?? 0);
       const selectedUpgradeControlKey = asset.economicControlReview!.mint.upgrade.controlKey!;
-      const mintComponent = evaluatedById.get(assetId)!.control.components.find((component) =>
-        component.kind === "mint" && component.binding,
-      )!;
+      const mintComponent = evaluatedById.get(assetId)!.control.components.find((component) => component.kind === "mint" && component.binding)!;
       expect(mintComponent.controlKeys).toHaveLength(1);
       // Any effective local path may be weakest, not necessarily the upgrade
       // anchor: parameter/accountant paths compete in the same ladder.
@@ -703,9 +586,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
       expect(mintComponent.controlKeys).not.toContain(shareControl!.controlKey);
       expect(mintComponent.posture).not.toBe("none-resolved");
       expect(upgradeControls.map((control) => control.controlKey)).toContain(selectedUpgradeControlKey);
-      expect(evaluatedById.get(assetId)!.control.reasons.map((reason) => reason.code)).not.toContain(
-        "missing-mint-authority",
-      );
+      expect(evaluatedById.get(assetId)!.control.reasons.map((reason) => reason.code)).not.toContain("missing-mint-authority");
     }
   });
 
@@ -717,54 +598,23 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
     const parentSupplyUsd = 45_340_688.25;
     const input = fixedInput(
       activeAssetIds,
-      {
-        [assetId]: localSupplyUsd,
-        [parentId]: parentSupplyUsd,
-      },
-      {
-        clockSec: REGISTRY_FIXTURE_CLOCK_SEC,
-        capturedAt: REGISTRY_FIXTURE_CAPTURED_AT,
-        omitLiveReserveIds: [assetId],
-      },
+      { [assetId]: localSupplyUsd, [parentId]: parentSupplyUsd },
+      { clockSec: REGISTRY_FIXTURE_CLOCK_SEC, capturedAt: REGISTRY_FIXTURE_CAPTURED_AT, omitLiveReserveIds: [assetId] },
     );
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
     const compiled = compileSafetyScoreV9FactSet(input, extension);
-    const compiledById = new Map(
-      compiled.assets.map((asset) => [asset.assetId, asset]),
-    );
-    const evaluatedById = new Map(
-      evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets.map(
-        (asset) => [asset.assetId, asset],
-      ),
-    );
+    const compiledById = new Map(compiled.assets.map((asset) => [asset.assetId, asset]));
+    const evaluatedById = new Map(evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets.map((asset) => [asset.assetId, asset]));
     const childFacts = compiledById.get(assetId)!;
     const parentFacts = compiledById.get(parentId)!;
     const child = evaluatedById.get(assetId)!;
 
     expect(childFacts.supply.circulatingUsd).toBe(localSupplyUsd);
     expect(parentFacts.supply.circulatingUsd).toBe(parentSupplyUsd);
-    expect(childFacts.supply.circulatingUsd).not.toBe(
-      localSupplyUsd + parentSupplyUsd,
-    );
-    expect(
-      childFacts.dependencies.edges.filter(
-        (edge) => edge.economicRole === "serial-claim",
-      ),
-    ).toEqual([
-      expect.objectContaining({
-        dependencyType: "wrapper",
-        upstreamAssetId: parentId,
-        weight: 1,
-      }),
-    ]);
+    expect(childFacts.supply.circulatingUsd).not.toBe(localSupplyUsd + parentSupplyUsd);
+    expect(childFacts.dependencies.edges.filter((edge) => edge.economicRole === "serial-claim")).toEqual([expect.objectContaining({ dependencyType: "wrapper", upstreamAssetId: parentId, weight: 1 })]);
     expect(child.dependencyInputs.basket).toEqual([]);
-    expect(child.dependencyInputs.roleInputs).toContainEqual(
-      expect.objectContaining({
-        role: "serial-claim",
-        upstreamAssetId: parentId,
-        weight: 1,
-      }),
-    );
+    expect(child.dependencyInputs.roleInputs).toContainEqual(expect.objectContaining({ role: "serial-claim", upstreamAssetId: parentId, weight: 1 }));
   });
 
   it("does not substitute share accounting for an explicit unresolved inherited mint path", () => {
@@ -779,19 +629,11 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
     if (!anchorProfile?.controls) throw new Error(`expected reviewed mint controls for ${assetId}`);
     anchorProfile.controls = [...anchorProfile.controls, UNRESOLVED_INHERITED_MINT_CONTROL];
     metaById.set(assetId, anchorMeta);
-    const input = fixedInput(activeAssetIds, {}, {
-      clockSec: REGISTRY_FIXTURE_CLOCK_SEC,
-      capturedAt: REGISTRY_FIXTURE_CAPTURED_AT,
-      omitLiveReserveIds: [assetId],
-    });
+    const input = fixedInput(activeAssetIds, {}, { clockSec: REGISTRY_FIXTURE_CLOCK_SEC, capturedAt: REGISTRY_FIXTURE_CAPTURED_AT, omitLiveReserveIds: [assetId] });
     const extension = buildSafetyScoreV9BaselineExtension(input, { metaById });
     const { asset, controlReview } = reviewedControls(extension, assetId);
-    const shareControl = controlReview.controls.find(
-      (control) => control.controlKind === "mint" && control.capabilities.length === 0,
-    )!;
-    const selectedControl = controlReview.controls.find(
-      (control) => control.controlKey === asset.economicControlReview?.mint.controlKey,
-    )!;
+    const shareControl = controlReview.controls.find((control) => control.controlKind === "mint" && control.capabilities.length === 0)!;
+    const selectedControl = controlReview.controls.find((control) => control.controlKey === asset.economicControlReview?.mint.controlKey)!;
 
     expect(asset.dependencies?.edges).toContainEqual(
       expect.objectContaining({
@@ -805,9 +647,7 @@ describe("Safety Score v9 mint authoring contract (authoring-contract batch, own
     expect(selectedControl.capabilities).toContain("mint");
 
     const compiled = compileNormalized(input, extension);
-    const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets.find(
-      (candidate) => candidate.assetId === assetId,
-    )!;
+    const evaluated = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets.find((candidate) => candidate.assetId === assetId)!;
     expect(evaluated.control.reasons.map((reason) => reason.code)).toContain("mint-control-question");
   });
 });
@@ -831,11 +671,7 @@ function dusdFixedInput() {
     clockSec: DUSD_AS_OF_SEC,
     capturedAt: new Date(DUSD_AS_OF_SEC * 1_000).toISOString(),
     sourceGeneration: "report-cards:fixture:dusd-team-answers",
-    identity: (id) => ({
-      id,
-      symbol: id === DUSD_ASSET_ID ? "DUSD" : "USDC",
-      name: id === DUSD_ASSET_ID ? "Dialectic USD" : "USDC",
-    }),
+    identity: (id) => ({ id, symbol: id === DUSD_ASSET_ID ? "DUSD" : "USDC", name: id === DUSD_ASSET_ID ? "Dialectic USD" : "USDC" }),
     reserves: (id) => requireMeta(id).reserves ?? [],
     supply: () => 10_000_000,
   });

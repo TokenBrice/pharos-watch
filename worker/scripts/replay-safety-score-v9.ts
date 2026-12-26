@@ -9,7 +9,7 @@ import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST } from "@shared/data/safety-score-v9/evaluation-build-manifest-v1";
 import mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
-import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
+import { parseIsoDateOrUtcInstantSec, reviewAdmissionSec } from "@shared/types/date-primitives";
 import {
   assertCliUsage,
   parseCliInteger,
@@ -53,7 +53,12 @@ import {
 } from "../src/lib/safety-score-v9/publication-replay-capture";
 export interface SafetyScoreV9FutureDatedReview {
   assetId: string;
-  field: "reviewedAt" | "compositionAsOf" | "mechanism.reviewedAt" | `mechanism.components.${string}.review.reviewedAt`;
+  field:
+    | "reviewedAt"
+    | "compositionAsOf"
+    | "mechanism.reviewedAt"
+    | "mechanism.collateralizationMeasurement.measuredAt"
+    | `mechanism.components.${string}.review.reviewedAt`;
   date: string;
 }
 
@@ -70,7 +75,10 @@ export function findFutureDatedCuratedReviews(
   clockSec: number,
   metaById = ACTIVE_META_BY_ID,
   mechanismOverlays: readonly {
-    assetId: string; reviewedAt: string; components: Record<string, { review?: { reviewedAt: string }; [field: string]: unknown } | undefined>;
+    assetId: string;
+    reviewedAt: string;
+    collateralizationMeasurement?: { measuredAt?: string } | null;
+    components: Record<string, { review?: { reviewedAt: string }; [field: string]: unknown } | undefined>;
   }[] = mechanismReviewOverlaysAsset.overlays,
 ): SafetyScoreV9FutureDatedReview[] {
   const found: SafetyScoreV9FutureDatedReview[] = [];
@@ -88,6 +96,10 @@ export function findFutureDatedCuratedReviews(
     if (!metaById.has(overlay.assetId)) continue;
     if (parseIsoDateOrUtcInstantSec(overlay.reviewedAt) > clockSec) {
       found.push({ assetId: overlay.assetId, field: "mechanism.reviewedAt", date: overlay.reviewedAt });
+    }
+    const measuredAt = overlay.collateralizationMeasurement?.measuredAt;
+    if (measuredAt && reviewAdmissionSec(measuredAt) > clockSec) {
+      found.push({ assetId: overlay.assetId, field: "mechanism.collateralizationMeasurement.measuredAt", date: measuredAt });
     }
     for (const [key, component] of Object.entries(overlay.components)) {
       const date = component?.review?.reviewedAt;

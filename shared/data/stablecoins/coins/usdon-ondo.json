@@ -65,6 +65,38 @@
   "collateralQuality": "rwa",
   "custodyModel": "institutional-regulated",
   "governanceQuality": "single-entity",
+  "proofOfReserves": {
+    "type": "attestation",
+    "url": "https://docs.ondo.finance/ondo-global-markets/trust-and-transparency",
+    "provider": "Ankura Trust",
+    "attestorTier": "niche",
+    "cadence": "daily-nav",
+    "attestorJurisdiction": "United States",
+    "latestReport": {
+      "periodEnd": "2026-09-28",
+      "publishedAt": "2026-09-28",
+      "publishedAtBasis": "signed-date-standin",
+      "assuranceMethod": "attestation",
+      "scope": "assets-and-liabilities",
+      "liabilityReconciliation": "partial",
+      "reviewer": "Sol curation pass 2026-10-01 (CurA35spUSDT)",
+      "confidence": "probable",
+      "sources": [
+        {
+          "label": "Ondo Stocks daily Ankura reports; reviewed September 28, 2026 report",
+          "url": "https://www.dropbox.com/scl/fo/jzkrw308mrhsasauqrjqq/AJxJak0F90kcwkADSN3DCD4?rlkey=nik1v5slekrzx5fbi0zan5sk3&st=t5vbvab8&dl=0"
+        },
+        {
+          "label": "Ondo Global Markets trust and transparency",
+          "url": "https://docs.ondo.finance/ondo-global-markets/trust-and-transparency"
+        },
+        {
+          "label": "Ankura daily collateral report, 2026-06-30",
+          "url": "https://bin.bnbstatic.com/images/web3-data/public/token/ondo/pdf/daily-2026-06-30.pdf"
+        }
+      ]
+    }
+  },
   "liveReservesConfig": {
     "adapter": "curated-validated",
     "version": 1,

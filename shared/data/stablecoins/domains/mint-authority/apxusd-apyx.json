@@ -213,7 +213,7 @@
       }
     ],
     "economicCapSemantics": "unbounded",
-    "reconciliation": "periodic",
+    "reconciliation": "unknown",
     "supervision": "attestation-only",
     "review": {
       "sources": [
@@ -246,7 +246,7 @@
           "url": "https://github.com/apyx-labs/evm-contracts/blob/main/src/bridge/BridgedApyxToken.sol"
         }
       ],
-      "evidence": "Current fixed-block reads on 2026-08-16 resolved Ethereum's native UUPS implementation 0xdd71fd677fde2ed2579a3c45204f41a11016ccb4, AccessManager 0xe167330e2eac88666de253e9607c6d9ae0ca2824, 750,000,000 native cap, and MinterV0 delayed mint path at block 25770531. Base block 50064463 and BSC block 116350114 resolved their separate bridged-token implementations, AccessManagers, configured CCIP pools, and destination caps; those token-level mint/burn and upgrade/cap/pause controls are Bridge Risk representations, not native issuance. The Ethereum operator Safe was 3-of-6 at that observation and has been 4-of-7 since block 25877561 (2026-08-31), with no enabled modules; a separate 4-of-6 Safe holds the AccessManager admin role. The one-day cap delay plus three-day upgrade delay leave native issuance economically unbounded. Apyx's periodic Wolf & Company attestations and the BVI service-entity model support periodic reconciliation under attestation-only supervision.",
+      "evidence": "Current fixed-block reads on 2026-08-16 resolved Ethereum's native UUPS implementation 0xdd71fd677fde2ed2579a3c45204f41a11016ccb4, AccessManager 0xe167330e2eac88666de253e9607c6d9ae0ca2824, 750,000,000 native cap, and MinterV0 delayed mint path at block 25770531. Base block 50064463 and BSC block 116350114 resolved their separate bridged-token implementations, AccessManagers, configured CCIP pools, and destination caps; those token-level mint/burn and upgrade/cap/pause controls are Bridge Risk representations, not native issuance. The Ethereum operator Safe was 3-of-6 at that observation and has been 4-of-7 since block 25877561 (2026-08-31), with no enabled modules; a separate 4-of-6 Safe holds the AccessManager admin role. The one-day cap delay plus three-day upgrade delay leave native issuance economically unbounded. Apyx's periodic Wolf & Company attestations and the BVI service-entity model support periodic reconciliation under attestation-only supervision. Assurance credit withdrawal 2026-12-25 (Track 3B-3b): reconciliation periodic is withdrawn to unknown because Wolf & Company's dated opinion covers only the preferred-equity sleeve and does not reconcile all external reserves or apxUSD redeemable liabilities; attestation-only supervision stands. reviewedAt and existing provenance remain unchanged.",
       "reviewer": "OpenAI Codex control review / SOL-IV calibration",
       "reviewedAt": "2026-08-16"
     }

@@ -488,18 +488,18 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
 });
 
 describe("tokenized issuer route evidence boundaries", () => {
-  it.each(["kgst-kyrgyz-som", "wbrl-ripio", "wclp-ripio", "wcop-ripio", "wmxn-ripio", "wpen-ripio"])(
-    "does not infer %s capacity from backing or outstanding supply",
-    (id) => {
-      const config = getRedemptionBackstopConfig(id)!;
-      expect(config.capacityModel).toEqual({ kind: "unquantified" });
-      expect(config.holderEligibility).toBe("unknown");
-      expect(config.settlementModel).toBe("days");
-      expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
-      noTerms(config);
-      expect(config.routeStatus).toBe("unknown");
-    },
-  );
+  it("does not infer kgst-kyrgyz-som capacity from backing or outstanding supply", () => {
+    const config = getRedemptionBackstopConfig("kgst-kyrgyz-som")!;
+    expect(config.capacityModel).toEqual({ kind: "unquantified" });
+    expect(config.holderEligibility).toBe("unknown");
+    expect(config.settlementModel).toBe("days");
+    expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "settlement", "cost"]);
+    noTerms(config);
+    expect(config.routeStatus).toBe("unknown");
+    for (const id of ["wbrl-ripio", "wclp-ripio", "wcop-ripio", "wmxn-ripio", "wpen-ripio"]) {
+      expect(getRedemptionBackstopConfig(id), id).toBeNull();
+    }
+  });
 
   it("keeps USYC eventual-only without a holder-scoped executable measurement", () => {
     const config = getRedemptionBackstopConfig("usyc-hashnote")!;

@@ -51,16 +51,18 @@
           "url": "https://sourcify.dev/server/v2/contract/314/0x584c1fa4ab299ae8f7154fce5b1bea7bddacfd0b?fields=compilation,sources,proxyResolution"
         }
       ],
-      "notes": "Pinned Filecoin block 6458485 at 2026-10-15T10:42:30Z, hash 0xfe8adb3e783187f23605223eccddc6bbf0b33b6544a899b038144fa84298f703: ActivePool+DefaultPool collateral 409845.981164685061186283 FIL; debt and token totalSupply both 217964.428512163127719810 USDFC; simulated canonical PriceFeed.fetchPrice() 1.02286406 USD/FIL. Collateralization is 1.9233263295776706. Stability Pool deposits 4016.270999093103544706 USDFC divided by entire-system debt give 0.01842626811406056; this is funded system-debt coverage, not stressed-liquidatable-debt capacity or throughput. The new same-block measurement supersedes block 6422489. Issuer rules and pinned MCR/CCR support 110% minimum collateralization and 150% Recovery Mode. Recovery Mode liquidations above 110% require full Stability Pool coverage and cap seized collateral at 110% of debt. Limited liquidation/backstop and structural-redemption assessments are retained: oracle fallback is operator-dependent, partial redemptions can stop at the net-debt floor, and exact executable equivalence is not established for every core implementation. Sourcify does match the current DebtToken executable runtime; lack of exact metadata equality is not a token executable mismatch. No emergency shutdown or guaranteed bad-debt recovery is established.",
+      "notes": "Pinned Filecoin block 6458485 at 2026-10-15T10:42:30Z, hash 0xfe8adb3e783187f23605223eccddc6bbf0b33b6544a899b038144fa84298f703: ActivePool+DefaultPool collateral 409845.981164685061186283 FIL; debt and token totalSupply both 217964.428512163127719810 USDFC; simulated canonical PriceFeed.fetchPrice() 1.02286406 USD/FIL. Collateralization is 1.9233263295776706. Stability Pool deposits 4016.270999093103544706 USDFC divided by entire-system debt give 0.01842626811406056; this is funded system-debt coverage, not stressed-liquidatable-debt capacity or throughput. The new same-block measurement supersedes block 6422489. Issuer rules and pinned MCR/CCR support 110% minimum collateralization and 150% Recovery Mode. Recovery Mode liquidations above 110% require full Stability Pool coverage and cap seized collateral at 110% of debt. Limited liquidation/backstop and structural-redemption assessments are retained: oracle fallback is operator-dependent, partial redemptions can stop at the net-debt floor, and exact executable equivalence is not established for every core implementation. Sourcify does match the current DebtToken executable runtime; lack of exact metadata equality is not a token executable mismatch. No emergency shutdown or guaranteed bad-debt recovery is established. 2026-12-25 re-read at Filecoin block 6663981 (2026-12-25T19:10:30Z): 762,795.16 FIL at PriceFeed.fetchPrice() $0.44674521 ($340,775.08) over 159,139.24 USDFC debt (exact match to totalSupply) gives collateralizationRatio 2.141364, and Stability Pool deposits of 1,785.85 USDFC give liquidationCapacityRatio 0.011222.",
       "metrics": {
-        "collateralizationRatio": 1.9233263295776706,
-        "liquidationCapacityRatio": 0.01842626811406056
+        "collateralizationRatio": 2.141364,
+        "liquidationCapacityRatio": 0.011222
       },
+      "metricsMeasuredAt": "2026-12-25",
       "collateralizationMeasurement": {
-        "measurementId": "usdfc-filecoin-block-6458485",
-        "ratio": 1.9233263295776706,
-        "rationale": "FIL ActivePool+DefaultPool valued at simulated canonical PriceFeed.fetchPrice()/system debt at one pinned block; collateral ratio does not describe composition or stressed liquidation capacity.",
-        "sourceUrl": "https://api.node.glif.io/rpc/v1"
+        "measurementId": "usdfc-filecoin-block-6663981",
+        "ratio": 2.141364,
+        "rationale": "At Filecoin block 6663981 (2026-12-25T19:10:30Z), ActivePool+DefaultPool held 762,795.161302 FIL valued at canonical PriceFeed.fetchPrice() $0.44674521 ($340,775.08) against 159,139.238784 USDFC system debt (matching totalSupply), giving ratio 2.141364; collateral ratio does not describe composition or stressed liquidation capacity.",
+        "sourceUrl": "https://api.node.glif.io/rpc/v1",
+        "measuredAt": "2026-12-25T19:10:30Z"
       },
       "components": {
         "collateralizationParameters": {

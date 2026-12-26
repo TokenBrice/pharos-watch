@@ -70,12 +70,13 @@ const WEAK_REPORT_METHODS = new Set(["self-verification", "unknown"]);
 /**
  * Mirrors `hasPublishedReserveReconciliationEvidence` + `issuerBackendMint` in
  * `worker/src/lib/safety-score-v9/extension-mint.ts`, where an `issuer-backend`
- * coin with unset/unknown reconciliation still receives `+15` periodic credit
- * whenever a non-scoped PoR report or active cadence exists.
+ * coin with an omitted reconciliation field still receives `+15` periodic credit
+ * whenever a non-scoped PoR report or active cadence exists. An explicit
+ * `"unknown"` is preserved by the adapter and earns no inferred credit.
  */
 function hasInferredPeriodicReconciliation(record: MintAssuranceCoinRecord): boolean {
   const mint = record.mintAuthority;
-  if (!mint || (mint.reconciliation && mint.reconciliation !== "unknown")) return false;
+  if (!mint || mint.reconciliation) return false;
   const hasIssuerBackend = (mint.controls ?? []).some(
     (control) =>
       control.authorityType === "issuer-backend" &&
@@ -194,25 +195,45 @@ export function findMintAssuranceContradictions(
  * `weak-method` checks are limited to `attestation-only` supervision per D33.
  */
 export const MINT_ASSURANCE_REVIEWED_EXCEPTIONS: Readonly<Record<string, MintAssuranceReviewedException>> = {
+  "cash-phantom": {
+    codes: ["continuous-reconciliation:overlay-assurance-unavailable"],
+    reason:
+      "2026-12-25 Operator ruling S3-D8 (EURCV D33 precedent): Bridge's live transparency API (transparency.bridge.xyz/v0/stablecoins/cash, 2026-12-25T22:50:12Z) continuously reconciles supply vs reserves; overlay assurance stays unavailable solely because no independent assurance report is published.",
+  },
   "frnt-wyoming": {
     codes: ["attestation-only:self-reported-por"],
     reason:
       "Daily reserves match on-chain supply on 8 chains; attestation-only supervision stands under the existing fetch-failure ruling pending retrieval of a signed Network Firm AT-C 205 report.",
   },
-  "honey-berachain": {
-    codes: ["continuous-reconciliation:report-no-liability-reconciliation"],
+  "tryb-bilira": {
+    codes: ["attestation-only:overlay-assurance-weak", "periodic-reconciliation:overlay-assurance-weak"],
     reason:
-      "Full same-block join of assets, vaults and total supply (2026-10-21); older proofOfReserves row still carries liabilityReconciliation: none until refreshed.",
+      "2026-12-25 Operator ruling S3-D8: Corpus Denetim's 2026-08-17 examination is structurally full-scope (130d old on 2026-12-25); overlay assurance is weak solely due to >100d staleness, aligned with the 10-coin stale-report cohort.",
   },
-  "usdon-ondo": {
-    codes: ["attestation-only:missing-por", "periodic-reconciliation:missing-por"],
+  "usde-ethena": {
+    codes: ["periodic-reconciliation:report-unknown-liability-reconciliation"],
     reason:
-      "Mint record cites recurring dated Ankura reports covering USDon on all three chains; add the missing proofOfReserves block rather than withdrawing credit.",
+      "2026-12-25 Operator ruling S3-D8: attestation-only supervision withdrawn to none; recurring monthly issuer-operated supply-vs-backing reconciliation confirmed live (2026-11-29 snapshot published 2026-12-10) while proofOfReserves.latestReport keeps reserve-lockstep metadata.",
+  },
+  "usdf-falcon": {
+    codes: ["attestation-only:weak-report-method"],
+    reason:
+      "2026-12-25 Operator ruling S3-D8: periodic reconciliation withdrawn to unknown; attestation-only supervision aligned with the stale-report cohort on HT Digital's 2026-04-30 ISAE 3000 report while latestReport retains the historical API composition lockstep.",
+  },
+  "usdsui-sui": {
+    codes: ["continuous-reconciliation:overlay-assurance-weak"],
+    reason:
+      "2026-12-25 Operator ruling S3-D8 (EURCV D33 precedent): Bridge's live transparency API (transparency.bridge.xyz/v0/stablecoins/usd_sui, 2026-12-25T22:50:46Z) continuously reconciles supply vs reserves; overlay assurance stays weak solely due to absence of independent financial assurance.",
   },
   "usg-tangent": {
     codes: ["continuous-reconciliation:no-por-or-live-adapter"],
     reason:
       "Pinned whole-book on-chain census of 21 markets; no live reserve adapter exists yet, which is all the static guard observes.",
+  },
+  "usx-solstice": {
+    codes: ["periodic-reconciliation:report-no-liability-reconciliation"],
+    reason:
+      "2026-12-25 Operator ruling S3-D8: attestation-only supervision withdrawn to none; Accountable dashboard API live-verified on 2026-12-25 with active periodic reserve-vs-supply points through 2026-12-14 ($188.08M vs $185.55M USX) while proofOfReserves retains reserve-lockstep metadata.",
   },
 };
 
@@ -227,69 +248,9 @@ export const MINT_ASSURANCE_REVIEWED_EXCEPTIONS: Readonly<Record<string, MintAss
  *    so the ceiling strictly decreases over time.
  */
 export const MINT_ASSURANCE_CONTRADICTION_BASELINE: Readonly<Record<string, readonly MintAssuranceContradictionCode[]>> = {
-  "a7a5-old-vector": [
-    "attestation-only:self-reported-por",
-    "attestation-only:overlay-assurance-unavailable",
-  ],
-  "apxusd-apyx": [
-    "attestation-only:undated-attestation-por",
-    "periodic-reconciliation:undated-attestation-por",
-  ],
-  "audf-forte": ["periodic-reconciliation:report-no-liability-reconciliation"],
-  "audm-macropod": [
-    "attestation-only:self-reported-por",
-    "attestation-only:weak-report-method",
-  ],
-  "brlv-crown": [
-    "attestation-only:self-reported-por",
-    "attestation-only:weak-report-method",
-  ],
-  "cadc-cad-coin": [
-    "attestation-only:self-reported-por",
-    "attestation-only:weak-report-method",
-    "attestation-only:overlay-assurance-unavailable",
-    "periodic-reconciliation:report-no-liability-reconciliation",
-    "periodic-reconciliation:overlay-assurance-unavailable",
-  ],
-  "cash-phantom": ["continuous-reconciliation:overlay-assurance-unavailable"],
-  "eure-monerium": ["inferred-periodic-reconciliation:overlay-assurance-unavailable"],
-  "gbpe-monerium": ["inferred-periodic-reconciliation:overlay-assurance-unavailable"],
-  "gldt-gold-dao": ["periodic-reconciliation:report-no-liability-reconciliation"],
-  "hbusdt-hyperbeat": ["attestation-only:self-reported-por"],
-  "mf-one-midas": [
-    "attestation-only:self-reported-por",
-    "attestation-only:weak-report-method",
-  ],
-  "mglo-midas-fasanara": ["attestation-only:self-reported-por"],
-  "mglobal-midas-fasanara": ["attestation-only:self-reported-por"],
+  "apxusd-apyx": ["attestation-only:undated-attestation-por"],
   "mxne-real-mxn": ["periodic-reconciliation:report-unknown-liability-reconciliation"],
-  "nusd-neutrl": ["attestation-only:missing-por"],
   "susd-solayer": ["continuous-reconciliation:no-por-or-live-adapter"],
-  "syrupusdc-maple": [
-    "attestation-only:weak-report-method",
-    "periodic-reconciliation:report-unknown-liability-reconciliation",
-  ],
-  "syrupusdt-maple": [
-    "attestation-only:undated-attestation-por",
-    "attestation-only:weak-report-method",
-  ],
-  "tryb-bilira": [
-    "attestation-only:overlay-assurance-weak",
-    "periodic-reconciliation:overlay-assurance-weak",
-  ],
-  "usde-ethena": [
-    "attestation-only:weak-report-method",
-    "periodic-reconciliation:report-unknown-liability-reconciliation",
-  ],
-  "usdf-falcon": [
-    "attestation-only:weak-report-method",
-    "periodic-reconciliation:report-unknown-liability-reconciliation",
-  ],
-  "usdp-parallel": ["attestation-only:missing-por"],
-  "usdsui-sui": ["continuous-reconciliation:overlay-assurance-weak"],
-  "usdu-usdu-finance": ["continuous-reconciliation:no-por-or-live-adapter"],
-  "usx-solstice": ["periodic-reconciliation:report-no-liability-reconciliation"],
-  "xaum-matrixdock": ["periodic-reconciliation:report-no-liability-reconciliation"],
 };
 
 export function evaluateMintAssuranceBaseline(

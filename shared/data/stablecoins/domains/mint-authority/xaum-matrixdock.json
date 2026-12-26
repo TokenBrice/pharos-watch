@@ -285,7 +285,7 @@
       }
     ],
     "economicCapSemantics": "unbounded",
-    "reconciliation": "periodic",
+    "reconciliation": "unknown",
     "supervision": "attestation-only",
     "review": {
       "sources": [
@@ -304,9 +304,13 @@
         {
           "label": "Matrixdock July 2026 XAUm and XAGm reserve reconciliation",
           "url": "https://www.prnewswire.com/apac/news-releases/reserve-transparency-built-through-continuous-operation-matrixdock-marks-two-years-of-independent-verification-302829449.html"
+        },
+        {
+          "label": "Matrixdock physical gold vault audit archive (verified 2026-12-25)",
+          "url": "https://docs.matrixdock.com/english/gold-token-xaum/physical-gold-vault-audit.md"
         }
       ],
-      "evidence": "Historical Ethereum block 25295020 and Sui observations remain in the control evidence. At Ethereum block 26095797 on 2026-10-01, implementation 0x3194e478b6d3ebee969470295f271727b62adf7b, owner 0xb573c94260582f0715fc477928b04a2708dd36d7 (zero code), operator 0x89bb23e4a82e04a253d9f11767fedf321c127799, NFT 0x67dcc9c33363cc0e650738528fe4fef1d658c7ee and mintBudget zero were confirmed. delay() returned 14,400 seconds; verified source applies that delay to mint requests, operator/feed replacement and UUPS upgrades. increaseMintBudget is operator-only and checks the reserve feed; owner authority to replace the operator/feed/implementation remains. Both reserveFeed and fallbackFeed currently point to 0xb2624f7e72788f1ebf1c7877c646732957bbf72e. Bureau Veritas inspects physical inventory; the July token comparison is issuer-published, not an independent token-liability reconciliation.",
+      "evidence": "Historical Ethereum block 25295020 and Sui observations remain in the control evidence. At Ethereum block 26095797 on 2026-10-01, implementation 0x3194e478b6d3ebee969470295f271727b62adf7b, owner 0xb573c94260582f0715fc477928b04a2708dd36d7 (zero code), operator 0x89bb23e4a82e04a253d9f11767fedf321c127799, NFT 0x67dcc9c33363cc0e650738528fe4fef1d658c7ee and mintBudget zero were confirmed. delay() returned 14,400 seconds; verified source applies that delay to mint requests, operator/feed replacement and UUPS upgrades. increaseMintBudget is operator-only and checks the reserve feed; owner authority to replace the operator/feed/implementation remains. Both reserveFeed and fallbackFeed currently point to 0xb2624f7e72788f1ebf1c7877c646732957bbf72e. Bureau Veritas inspects physical inventory; the July token comparison is issuer-published, not an independent token-liability reconciliation. 2026-12-25 Operator ruling (Swarm #3 S3-D8) & primary-source check: attestation-only supervision is retained on Bureau Veritas's four consecutive semi-annual physical gold bar audits (Jan 2025 through Jul 2026, docs.matrixdock.com/english/gold-token-xaum/physical-gold-vault-audit.md, HTTP 200). Periodic reconciliation is withdrawn to unknown because Bureau Veritas inspects physical bars without token-liability reconciliation, no recurring dated public whole-supply XAUm-to-bar reconciliation report series was established (proof-of-reserve.md returns HTTP 404; the July 2026 press release was a single issuer statement), and the Ethereum PoR feed is written by the operator EOA while Arc, Solana, and Stellar mint budgets are set without checking it.",
       "reviewer": "Sol curation pass 2026-10-01 (CurA47sGHO)",
       "reviewedAt": "2026-10-01"
     }
