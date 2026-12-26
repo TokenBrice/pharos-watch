@@ -57,7 +57,7 @@ const priorityStudiesMeta: readonly PriorityCaseStudySummary[] = priorityCaseStu
 
 export const metadata: Metadata = buildPageMetadata({
   title: `Stablecoin Collapse Post-Mortems: ${CASE_STUDY_LIST.length} Case Studies`,
-  description: `${CASE_STUDY_LIST.length} historical stablecoin post-mortems and failure case studies, from Terra to USDC at SVB: what broke, why the design allowed it, and how each played out (${CASE_STUDY_OUTCOME_COUNTS.died} died, ${CASE_STUDY_OUTCOME_COUNTS.wounded} wounded, ${CASE_STUDY_OUTCOME_COUNTS.survived} survived).`,
+  description: `${CASE_STUDY_LIST.length} historical stablecoin post-mortems and failure case studies, from Terra to USDC at SVB: what broke and how each played out (${CASE_STUDY_OUTCOME_COUNTS.died} died, ${CASE_STUDY_OUTCOME_COUNTS.wounded} wounded, ${CASE_STUDY_OUTCOME_COUNTS.survived} survived).`,
   canonical: "/learn/case-studies/",
 });
 

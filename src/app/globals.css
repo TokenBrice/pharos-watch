@@ -569,6 +569,11 @@
     @apply inline-flex h-6 min-w-6 items-center justify-center rounded-sm border border-border/70 px-1 text-2xs text-foreground/80 hover:border-foreground/40 hover:text-foreground;
   }
 
+  /* Compact footer chips repeated across every static page's HTML and RSC flight. */
+  .pharos-footer-pill {
+    @apply inline-flex h-8 items-center gap-1 rounded-md border border-border/55 bg-muted/35 px-2 text-2xs leading-none text-muted-foreground transition-colors hover:border-border hover:bg-muted/65 hover:text-foreground;
+  }
+
   /* Reviewed-evidence source list (SourceLinkList): one external link per row
      behind the lucide external-link glyph. Detail pages render 50+ rows, so
      the glyph, link and note styling live here and each row stays a bare

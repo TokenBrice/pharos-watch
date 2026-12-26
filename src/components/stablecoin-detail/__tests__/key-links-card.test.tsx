@@ -79,13 +79,22 @@ describe("KeyLinksCard", () => {
   });
 
   it("links a resolved attestor and indexable issuer to /entities/[slug]/ alongside the external reserves report", () => {
-    const { rerender } = render(<KeyLinksCard meta={{ ...meta, id: "usdt-tether", attestorEntityId: "deloitte-and-touche-llp" }} />);
+    const { rerender } = render(
+      <KeyLinksCard
+        meta={{
+          ...meta,
+          id: "usdt-tether",
+          attestorEntityId: "deloitte-and-touche-llp",
+          issuerEntities: [{ id: "tether-international-sa-de-cv", displayName: "Tether International" }],
+        }}
+      />,
+    );
     const entityLink = screen.getByRole("link", { name: "Deloitte" });
     expect(entityLink.getAttribute("href")).toMatch(/^\/entities\/deloitte-and-touche-llp\/?$/);
     expect(screen.getByRole("link", { name: /Tether International/ }).getAttribute("href")).toMatch(/^\/entities\/tether-international-sa-de-cv\/?$/);
     expect(reservesHref()).toBe("https://example.com/reserves");
 
-    rerender(<KeyLinksCard meta={{ ...meta, attestorEntityId: undefined }} />);
+    rerender(<KeyLinksCard meta={{ ...meta, attestorEntityId: undefined, issuerEntities: undefined }} />);
     expect(screen.queryByRole("link", { name: "Deloitte" })).toBeNull();
     expect(screen.getByText("Independent Report by Deloitte")).toBeTruthy();
     expect(reservesHref()).toBe("https://example.com/reserves");

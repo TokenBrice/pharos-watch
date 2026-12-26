@@ -52,7 +52,7 @@ import { projectFrozenSnapshotLiveSummary } from "@/lib/frozen-snapshot-live-sum
 import { getStablecoinDetailDataBootstrapJson } from "@/lib/data-bootstrap-script";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
-import { resolveDirectEntityId } from "@/lib/entities/server-resolve";
+import { resolveDirectEntityId, resolveIndexableIssuerEntities } from "@/lib/entities/server-resolve";
 import {
   formatRedemptionRouteStatus,
   lacksVerifiedReserveReport,
@@ -218,6 +218,7 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
       coin.proofOfReserves && !lacksVerifiedReserveReport(coin.proofOfReserves)
         ? resolveDirectEntityId("attestor", coin.proofOfReserves.provider, coin.id)
         : undefined;
+    const issuerEntities = resolveIndexableIssuerEntities(coin.id);
     return (
       <>
         {/* The pre-launch dossier has no first-fold slot; a shared ticker is disambiguated before it. */}
@@ -227,6 +228,7 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
           logoSrc={getLogoSrc(logosById, coin.id)}
           summary={summary}
           attestorEntityId={attestorEntityId}
+          issuerEntities={issuerEntities}
         />
         {citation}
         <BreadcrumbJsonLd items={buildStablecoinBreadcrumbItems(coin)} />
