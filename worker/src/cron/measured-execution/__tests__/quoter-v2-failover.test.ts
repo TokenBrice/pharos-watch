@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { decodeFunctionData, encodeAbiParameters, parseAbi, parseAbiParameters } from "viem/utils";
+import { decodeFunctionData, encodeAbiParameters, keccak256, parseAbi, parseAbiParameters } from "viem/utils";
 
 const { recordDwellirCredits } = vi.hoisted(() => ({ recordDwellirCredits: vi.fn() }));
 vi.mock("../../../lib/rpc-provider-budget", () => ({ recordDwellirCredits }));
 
 import { buildChainRpcs } from "../../../lib/chain-registry";
-import { fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock } from "../../../lib/evm-rpc";
+import { evmRpcUrlsForCalls, fetchEvmCallHexAtBlock, fetchEvmMulticall3Aggregate3AtBlock } from "../../../lib/evm-rpc";
+import * as registry from "../registry";
+import { probePriceRoutes } from "../price-probes";
 import { quoteQuoterV2Requests } from "../quoter-v2";
 import { createDexMeasuredExecutionRpcBudget } from "../profiles";
 import { makeV3Target } from "./measured-execution.test-support";
@@ -13,26 +15,27 @@ import { makeV3Target } from "./measured-execution.test-support";
 const AGGREGATE_ABI = parseAbi([
   "function aggregate3((address target,bool allowFailure,bytes callData)[] calls) payable returns ((bool success,bytes returnData)[] returnData)",
 ]);
-const QUOTE_RESULT = encodeAbiParameters(
-  parseAbiParameters("uint256,uint160,uint32,uint256"),
-  [999_000_000n, 1n, 0, 100_000n],
-);
+const quoteData = (amount: bigint) =>
+  encodeAbiParameters(parseAbiParameters("uint256,uint160,uint32,uint256"), [amount, 2n ** 96n, 0, 100_000n]);
+const QUOTE_RESULT = quoteData(999_000_000n);
+const HASH = `0x${"ab".repeat(32)}` as const;
 const OOG = { code: -32000, message: "out of gas" };
 const ENDPOINT = "0x3333333333333333333333333333333333333333" as const;
 const BLOCK = 95_558_729;
 
-function rpcResponse(body: { result?: string; error?: { code: number; message: string } }): Response {
-  return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, ...body }), { status: 200 });
+function rpcResponse(body: { result?: unknown; error?: { code: number; message: string } }): Response {
+  return Response.json({ jsonrpc: "2.0", id: 1, ...body });
 }
 
-function aggregateResponse(count: number, failedIndex = -1): Response {
+function aggregate(results: (`0x${string}` | null)[]) {
   return rpcResponse({ result: encodeAbiParameters(
     parseAbiParameters("(bool success,bytes returnData)[]"),
-    [Array.from({ length: count }, (_, index) => ({
-      success: index !== failedIndex,
-      returnData: index === failedIndex ? "0x" as const : QUOTE_RESULT,
-    }))],
+    [results.map(data => ({ success: data !== null, returnData: data ?? "0x" }))],
   ) });
+}
+
+function aggregateResponse(count: number) {
+  return aggregate(Array(count).fill(QUOTE_RESULT));
 }
 
 function aggregateSize(init: RequestInit): number {
@@ -41,14 +44,14 @@ function aggregateSize(init: RequestInit): number {
   return decoded.args[0].length;
 }
 
-function setup() {
+function setup(chain = "polygon") {
   const chainRpcs = buildChainRpcs("alchemy-test-key", undefined, { dwellirApiKey: "dwellir-test-key" });
-  const config = chainRpcs.get("polygon")!;
+  const config = chainRpcs.get(chain)!;
   const primary = config.endpoints.find((endpoint) => endpoint.operator === "dwellir")!;
   const fallback = config.endpoints.find((endpoint) => endpoint.operator === "alchemy")!;
   config.endpoints = [primary, fallback].map((endpoint) => ({ ...endpoint, position: "registry" as const }));
   const budget = createDexMeasuredExecutionRpcBudget({ maxRequests: 100, deadlineMs: Date.now() + 60_000 });
-  const target = makeV3Target({ chain: "polygon" });
+  const target = makeV3Target({ chain });
   return {
     primary: primary.url,
     fallback: fallback.url,
@@ -57,7 +60,7 @@ function setup() {
     quote: (count: number) => quoteQuoterV2Requests({
       requests: Array.from({ length: count }, () => ({ target, inputUsd: 1_000, endpointAddress: ENDPOINT })),
       blockNumber: BLOCK,
-      blockHash: `0x${"ab".repeat(32)}`,
+      blockHash: HASH,
       chainRpcs,
       rpcBudget: budget,
     }),
@@ -66,6 +69,7 @@ function setup() {
 
 describe("Quoter V2 execution-budget failover", () => {
   const fetchMock = vi.fn<typeof fetch>();
+  const requestedUrls = () => fetchMock.mock.calls.map(([url]) => url);
 
   function expectPinnedQuoteCalls() {
     expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
@@ -73,7 +77,7 @@ describe("Quoter V2 execution-budget failover", () => {
       const request = JSON.parse(String(init?.body));
       expect(request.method).toBe("eth_call");
       expect(request.params[0].gas).toBe("0x1c9c380");
-      expect(request.params[1]).toEqual({ blockHash: `0x${"ab".repeat(32)}`, requireCanonical: true });
+      expect(request.params[1]).toEqual({ blockHash: HASH, requireCanonical: true });
     }
   }
 
@@ -85,8 +89,98 @@ describe("Quoter V2 execution-budget failover", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it("charges price probe header failover to the shared cap", async () => {
+    const { chainRpcs } = setup();
+    fetchMock.mockImplementation(async () => rpcResponse({ error: OOG }));
+    const result = await probePriceRoutes({ targets: [makeV3Target({ chain: "polygon" })], chainRpcs,
+      signal: new AbortController().signal, deadlineMs: Date.now() + 5000, maxRequests: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ quotes: [], requestsUsed: 1, rejections: { "request-budget-exhausted": 1 } });
+  });
+
+  it("propagates caller cancellation during header failover", async () => {
+    const caller = new AbortController();
+    const reason = new Error("cancelled");
+    fetchMock.mockImplementation(async () => {
+      caller.abort(reason);
+      return rpcResponse({ error: OOG });
+    });
+    await expect(probePriceRoutes({
+      targets: [makeV3Target()], chainRpcs: setup("ethereum").chainRpcs, signal: caller.signal,
+      deadlineMs: Date.now() + 12_000, maxRequests: 12,
+    })).rejects.toBe(reason);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  // One Ethereum route needs a head, two code reads, binding, quote and canonical close.
+  it.each([
+    ["hung BSC", 12], ["second group", 6], ["second group", 7],
+    ["RPC error", 7], ["stale head", 7], ["future head", 7], ["clock error", 7],
+  ] as const)("keeps a verified Ethereum quote despite %s (cap %i)", async (fault, maxRequests) => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    const start = Date.now();
+    const { chainRpcs, primary, fallback } = setup("ethereum");
+    const bsc = chainRpcs.get("bsc")!;
+    bsc.endpoints = bsc.endpoints.filter(endpoint => endpoint.operator === "dwellir");
+    const targets = [makeV3Target()];
+    if (fault === "hung BSC" || fault === "second group") targets.push(makeV3Target({
+      chain: fault === "hung BSC" ? "bsc" : "ethereum",
+      protocol: "pancakeswap", adapterProfileId: "pancakeswap-v3-quoter-v2",
+    }));
+    const lookup = registry.getDexMeasuredExecutionDeployment;
+    const hash = keccak256("0x1234");
+    vi.spyOn(registry, "getDexMeasuredExecutionDeployment").mockImplementation((id, chain) => ({
+      ...lookup(id, chain)!, expectedCodeHash: hash, expectedFactoryCodeHash: hash,
+    }));
+    const now = Math.floor(start / 1000);
+    const headers: string[] = [];
+    const header = (number: string, time: number, hash: string) =>
+      rpcResponse({ result: { number, timestamp: `0x${time.toString(16)}`, hash } });
+    fetchMock.mockImplementation(async (url, init) => {
+      if (url === bsc.endpoints[0]!.url) return new Promise((_, reject) => {
+        init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason));
+      });
+      if (url === primary && fault === "RPC error") return rpcResponse({ error: OOG });
+      const { method, params } = JSON.parse(String(init!.body));
+      if (method === "eth_getBlockByNumber") {
+        headers.push(params[0]);
+        if (fault === "future head" && params[0] === "latest") {
+          return header("0x43", now + 1, `0x${"cd".repeat(32)}`);
+        }
+        if (url === primary && fault === "clock error") return header("0x43", now + 6, HASH);
+        const time = url === primary && fault === "stale head" ? now - 301 : now;
+        return header("0x42", time, HASH);
+      }
+      if (method === "eth_getCode") return rpcResponse({ result: "0x1234" });
+      return aggregateSize(init!) === 1
+        ? aggregate([encodeAbiParameters([{ type: "address" }], [ENDPOINT])])
+        : aggregate([QUOTE_RESULT, quoteData(9_990_000_000n)]);
+    });
+    const pending = probePriceRoutes({
+      targets, chainRpcs, maxRequests, signal: new AbortController().signal, deadlineMs: start + 12_000,
+    });
+    await vi.runAllTimersAsync();
+    const result = await pending;
+    expect(result.requestsUsed).toBeLessThanOrEqual(maxRequests);
+    expect(fetchMock).toHaveBeenCalledTimes(result.requestsUsed);
+    expect(result.quotes).toMatchObject([{ target: targets[0], blockTimestamp: now, blockHash: HASH }]);
+    expect(headers.at(-1)).toBe("0x42");
+    if (fault === "hung BSC") {
+      expect(Date.now() - start).toBeLessThanOrEqual(2_500);
+      expect(result.rejections).toEqual({ "block-header-unavailable": 1 });
+      expect(evmRpcUrlsForCalls("bsc", [], { chainRpcs })).toEqual([bsc.endpoints[0]!.url]);
+    } else if (fault === "future head") {
+      expect(headers).toEqual(["latest", "0x42", "0x42"]);
+    } else if (fault === "second group") {
+      expect(result.rejections).toEqual({ "request-budget-exhausted": 1 });
+    } else {
+      expect(requestedUrls()).toEqual([primary, ...Array(6).fill(fallback)]);
+    }
   });
 
   it("splits first-provider OOG immediately with unchanged quote results and exact metering", async () => {
@@ -107,7 +201,7 @@ describe("Quoter V2 execution-budget failover", () => {
 
     expect(await run.quote(8)).toEqual(expected);
     expect(sizes).toEqual([8, 4, 2, 2, 4, 2, 2]);
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(Array(7).fill(run.primary));
+    expect(requestedUrls()).toEqual(Array(7).fill(run.primary));
     expectPinnedQuoteCalls();
     expect(run.budget.requestsUsed).toBe(7);
     expect(run.budget.openChains).toEqual([]);
@@ -115,32 +209,18 @@ describe("Quoter V2 execution-budget failover", () => {
   });
 
   it.each([
-    { code: -32000, message: "header not found" },
-    { code: -32005, message: "out of gas" },
-    { code: 3, message: "execution reverted" },
-  ])("preserves aggregate failover for RPC error $code: $message", async (error) => {
+    [2, { code: -32000, message: "header not found" }],
+    [2, { code: -32005, message: "out of gas" }],
+    [2, { code: 3, message: "execution reverted" }],
+    [1, OOG],
+  ] as const)("fails over %i quotes on %j", async (count, error) => {
     const run = setup();
     fetchMock.mockImplementation(async (url, init) =>
       url === run.primary ? rpcResponse({ error }) : aggregateResponse(aggregateSize(init!)),
     );
 
-    const outcomes = await run.quote(2);
-    expect(outcomes).toHaveLength(2);
-    expect(outcomes.every((outcome) => outcome.point?.amountOutRaw === "999000000")).toBe(true);
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([run.primary, run.fallback]);
-    expectPinnedQuoteCalls();
-    expect(run.budget.requestsUsed).toBe(2);
-    expect(recordDwellirCredits.mock.calls).toEqual([[1]]);
-  });
-
-  it("preserves OOG provider failover for singleton quotes", async () => {
-    const run = setup();
-    fetchMock.mockImplementation(async (url, init) =>
-      url === run.primary ? rpcResponse({ error: OOG }) : aggregateResponse(aggregateSize(init!)),
-    );
-
-    expect((await run.quote(1))[0]?.point?.amountOutRaw).toBe("999000000");
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([run.primary, run.fallback]);
+    expect((await run.quote(count)).map(row => row.point?.amountOutRaw)).toEqual(Array(count).fill("999000000"));
+    expect(requestedUrls()).toEqual([run.primary, run.fallback]);
     expectPinnedQuoteCalls();
     expect(run.budget.requestsUsed).toBe(2);
     expect(recordDwellirCredits.mock.calls).toEqual([[1]]);
@@ -150,8 +230,8 @@ describe("Quoter V2 execution-budget failover", () => {
     const run = setup();
     fetchMock.mockImplementation(async (url, init) => {
       const size = aggregateSize(init!);
-      if (size === 2) return aggregateResponse(size, 1);
-      return url === run.primary ? rpcResponse({ error: OOG }) : aggregateResponse(1, 0);
+      if (size === 2) return aggregate([QUOTE_RESULT, null]);
+      return url === run.primary ? rpcResponse({ error: OOG }) : aggregate([null]);
     });
 
     const outcomes = await run.quote(2);
@@ -159,7 +239,7 @@ describe("Quoter V2 execution-budget failover", () => {
     expect(outcomes[1]?.point).toMatchObject({
       amountOutRaw: "0", outputUsd: 0, reverted: true, adapterMetadata: { executionReverted: true },
     });
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([run.primary, run.primary, run.fallback]);
+    expect(requestedUrls()).toEqual([run.primary, run.primary, run.fallback]);
     expectPinnedQuoteCalls();
     expect(run.budget.requestsUsed).toBe(3);
     expect(recordDwellirCredits.mock.calls).toEqual([[1], [1]]);
@@ -189,7 +269,7 @@ describe("Quoter V2 execution-budget failover", () => {
       { label: "b", target: ENDPOINT, callData: "0x5678" },
     ], BLOCK, { chainRpcs: run.chainRpcs, maxRetries: 0 });
     expect(results?.map((result) => result.success)).toEqual([true, true]);
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([run.primary, run.fallback]);
+    expect(requestedUrls()).toEqual([run.primary, run.fallback]);
 
     fetchMock.mockClear();
     fetchMock.mockImplementation(async (url) =>
@@ -198,7 +278,7 @@ describe("Quoter V2 execution-budget failover", () => {
     expect(await fetchEvmCallHexAtBlock("polygon", ENDPOINT, "0x1234", BLOCK, {
       chainRpcs: run.chainRpcs, maxRetries: 0,
     })).toBe("0x1234");
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([run.primary, run.fallback]);
+    expect(requestedUrls()).toEqual([run.primary, run.fallback]);
     expect(recordDwellirCredits.mock.calls).toEqual([[1], [1]]);
   });
 });

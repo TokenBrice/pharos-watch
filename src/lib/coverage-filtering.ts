@@ -1,3 +1,4 @@
+import { SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
 import { COVERAGE_FEATURES, type CoverageFeatureKey, type CoverageRow } from "@/lib/coverage";
 import type { CoverageFilterKey, CoverageSortKey } from "@/lib/coverage-page-config";
 
@@ -12,11 +13,13 @@ const FILTER_MATCHERS: Record<CoverageFilterKey, (row: CoverageRow) => boolean> 
   flows: (row) => row.statuses.flows.available,
   blacklist: (row) => row.statuses.blacklist.kind === "live",
   "weak-price": (row) =>
-    row.statuses.price.kind !== "price-only" &&
+    row.statuses.price.kind === "tracked" &&
     row.statuses.price.sourceCount != null &&
-    row.statuses.price.sourceCount < 3,
+    row.statuses.price.sourceCount < SOURCE_DEPTH_TARGET,
+  "price-1-source": (row) =>
+    row.statuses.price.kind === "tracked" && row.statuses.price.sourceCount === 1,
   "price-2-sources": (row) =>
-    row.statuses.price.kind !== "price-only" && row.statuses.price.sourceCount === 2,
+    row.statuses.price.kind === "tracked" && row.statuses.price.sourceCount === 2,
   "missing-safety": (row) =>
     row.statuses.safety.kind !== "data-unavailable" &&
     row.statuses.safety.kind !== "not-graded" &&

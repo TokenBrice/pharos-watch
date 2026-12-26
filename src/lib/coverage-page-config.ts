@@ -31,6 +31,7 @@ export type CoverageFilterKey =
   | "flows"
   | "blacklist"
   | "weak-price"
+  | "price-1-source"
   | "price-2-sources"
   | "missing-safety"
   | "missing-dex"
@@ -96,7 +97,10 @@ const COVERAGE_BREAKDOWN_TONES: Partial<
     "price-only": "blueFaintDim",
     "sources-5-plus": "emeraldSoft",
     "sources-3-4": "skyFaint",
-    "sources-1-2": "amber",
+    "sources-2": "amber",
+    "sources-1": "orangeStrong",
+    "sources-0": "rose",
+    missing: "gap",
     "data-unavailable": "unavailable",
   },
   safety: {
@@ -227,7 +231,8 @@ export const FILTER_OPTIONS: ReadonlyArray<{
   { key: "missing-safety", group: "gap", label: "No Safety" },
   { key: "missing-dex", group: "gap", label: "No DEX" },
   { key: "missing-live-reserves", group: "gap", label: "No Reserves" },
-  { key: "price-2-sources", group: "gap", label: "2 sources" },
+  { key: "price-1-source", group: "gap", label: "1 price source" },
+  { key: "price-2-sources", group: "gap", label: "2 price sources" },
   { key: "weak-price", group: "gap", label: "Weak price" },
   { key: "missing-flows", group: "gap", label: "No Flows" },
   { key: "missing-dependency", group: "gap", label: "No Dependency" },

@@ -13,6 +13,7 @@ import { REFERENCE_INTRADAY_BUDGET_SEC } from "@shared/lib/reference-admission";
 import { CommodityEntitlementSchema, StablecoinDataSchema, XAGM_ENTITLEMENT_PEG_TYPE, type StablecoinData, type StablecoinListResponse } from "@shared/types/supply";
 import type { FxReferenceEvidenceMap, SelectedPegReference } from "@shared/types/fx-reference";
 import { CurrentPegSchema } from "@shared/types/current-peg";
+import { canCarryPriceChecks } from "@shared/types/price";
 import { deriveCurrentPegObservationMap, selectCurrentPegDexPrices, type CurrentPegDexRow } from "../../lib/current-peg-observations";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { MIN_VALID_ASSET_COUNT } from "../../lib/stablecoin-intake-policy";
@@ -311,6 +312,7 @@ export async function validateAndWriteStablecoinsCache(
       dexPriceCheck: observation.currentPriceUnavailable ? null : observation.dexPriceCheck,
     });
     else delete asset.currentPeg;
+    if (asset.priceChecks && !canCarryPriceChecks(asset)) delete asset.priceChecks;
   }
 
   const cacheWriteAbort = returnIfAborted(

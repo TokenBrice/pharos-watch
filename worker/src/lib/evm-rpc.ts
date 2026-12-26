@@ -95,6 +95,8 @@ export interface EvmRpcOptions {
 export interface EvmBlockHeaderOptions extends EvmRpcOptions {
   /** Required observation window; stale but well-formed headers try the next endpoint. */
   minTimestampSec?: number;
+  /** Reject implausible future timestamps before selecting the responding endpoint. */
+  maxFutureSkewSec?: number;
   /** Required finalized coverage; lagging headers try the next endpoint. */
   minBlockNumber?: number;
 }
@@ -1391,6 +1393,7 @@ function parseEvmBlockHeader(
     !Number.isSafeInteger(timestamp) ||
     timestamp <= 0 ||
     (options?.minTimestampSec !== undefined && timestamp < options.minTimestampSec) ||
+    (options?.maxFutureSkewSec !== undefined && timestamp > Math.floor(Date.now() / 1000) + options.maxFutureSkewSec) ||
     hash == null ||
     !/^0x[0-9a-fA-F]{64}$/.test(hash)
   ) {
@@ -1421,7 +1424,7 @@ async function readEvmBlockHeader(
     options,
     {
       parseResult: (raw) => parseEvmBlockHeader(raw, blockNumberOrTag, options),
-      rejectedReason: () => "block header has invalid number, hash, or timestamp, or falls below the required observation window or block",
+      rejectedReason: () => "block header has invalid number, hash, or timestamp, or falls outside the required observation window or block range",
     },
     chainId,
   );

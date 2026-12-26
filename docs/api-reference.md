@@ -514,6 +514,12 @@ Mint/Burn v6.42 adds reviewed conditional range supply proof and retained range 
 
 `GET /api/chains` readers must accept `null` for `globalTotalUsd`, `chainAttributedTotalUsd`, `unattributedTotalUsd`, `attributionDiscrepancyUsd`, `dominanceGeometryTotalUsd` and each chain's `dominanceShare`. Null means unavailable, not observed zero: global supply is null only when neither aggregate nor chain supply was observed, attribution is null without an observed chain current, residual/discrepancy/geometry are null unless both totals exist, and shares are null unless global supply is positive. Derived ratios and conservation claims require their observed totals. Published chain rows and optional `chainDetail` retain numeric observed totals. The shared PharosVille chains contract uses the same schema: external consumers must deploy null guards before a producer introduces null values.
 
+## Price Checks
+
+The stablecoin list, peg summary, detail and live summary may carry `priceChecks` for the same observed quote. For display, count distinct `consensusSources` and check sources together. Omitted candidates leave depth unknown. Checks never change price, confidence or `agreeSources`.
+
+`agrees` means within 50 bps of the midpoint. The oldest input must fit `freshnessBudgetSec` at `checkedAt`. A fee-inclusive `dex-execution` gives the pool, block, USD conversion and fixed fee in millionths (`feeTierPips`) when known. `jupiter` gives the Solana mint, block and liquidity.
+
 ## Supply Provenance
 
 `GET /api/stablecoins` exposes optional per-asset supply provenance on `peggedAssets[]`. The owning schemas are in `shared/types/market.ts`; [Supply Snapshot](./supply-snapshot.md#supply-pipeline) owns admission and carry limits.

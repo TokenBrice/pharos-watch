@@ -24,6 +24,7 @@ import {
 import {
   DEX_MEASURED_COHORT_MAX_PAYLOAD_BYTES,
   DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES,
+  streamTargetCohortRows,
   packMeasuredCohortParts,
   utf8ByteLength,
   type PersistedMeasuredQuoteCohortRecord,
@@ -73,7 +74,8 @@ function publishTargets(db: D1Database, targets: DexMeasuredExecutionTarget[], c
 }
 
 async function stageTargets(db: D1Database, targets: DexMeasuredExecutionTarget[], capturedAt = 1_000) {
-  return { ...await publishTargets(db, targets, capturedAt), targets, publishedAt: capturedAt };
+  const { generationId } = await publishTargets(db, targets, capturedAt);
+  return { generationId, targets, publishedAt: capturedAt };
 }
 
 async function stageEthereum(capturedAt = 1_000) {
@@ -317,11 +319,6 @@ describe("measured execution durable publication", () => {
     expect(cohortSqlReads.every((sql) => sql.includes(`FROM ${ledger}`))).toBe(true);
   });
 
-  async function publishedInventory(db: D1Database, targets: DexMeasuredExecutionTarget[]) {
-    const { generationId } = await publishTargets(db, targets);
-    return { generationId, targets, publishedAt: 1_000 };
-  }
-
   function profileFor(inventory: QuoteInput["targetGeneration"], target = inventory.targets[0]!) {
     return fixtureProfile(target, { targetGenerationId: inventory.generationId });
   }
@@ -348,9 +345,8 @@ describe("measured execution durable publication", () => {
   });
 
   it("publishes a complete quote generation when the post-insert COUNT readback hits transient D1 overload", async () => {
-    const opened = openEthereum();
-    const { target } = opened;
-    const inventory = await publishedInventory(opened.db, [target]);
+    const opened = await stageEthereum();
+    const { target, inventory } = opened;
     const profile = profileFor(inventory);
     let overloaded = false;
     const flakyDb = {
@@ -375,7 +371,7 @@ describe("measured execution durable publication", () => {
   it("reconstructs sparse and all-deferred generations and rejects a tampered manifest", async () => {
     const { db, sqlite } = databases.open();
     const targets = [ethereumTarget(), fixtureTarget("base")];
-    const inventory = await publishedInventory(db, targets);
+    const inventory = await stageTargets(db, targets);
     const profile = profileFor(inventory);
     for (const allDeferred of [false, true]) {
       const generationId = allDeferred ? "all-deferred" : "quote-generation";
@@ -408,7 +404,7 @@ describe("measured execution durable publication", () => {
   it("loads all identities across multi-coin cohorts with deferred profiles", async () => {
     const { db } = databases.open();
     const targets = targetBatch("test-chain", 65);
-    const inventory = await publishedInventory(db, targets);
+    const inventory = await stageTargets(db, targets);
     const profiles = targets.map((target) => profileFor(inventory, target));
     await publishQuotes(db, "quote-generation", inventory, 1_060,
       targets.map((target, index) => ({ target, status: "measured", profile: profiles[index]! })));
@@ -450,10 +446,20 @@ describe("measured execution durable publication", () => {
   });
 
   it("rejects duplicate target inventories without replacing the published inventory", async () => {
-    const { db, target } = openEthereum();
-    const prior = await publishedInventory(db, [target]);
+    const { db, target, inventory: prior } = await stageEthereum();
     await expect(publishTargets(db, [target, target], 1_100)).rejects.toThrow("duplicate target ids");
     expect(await loadLatestPublishedDexMeasuredTargets(db)).toEqual(prior);
+  });
+
+  it("rejects oversized or incomplete target subsets before reading any payload", async () => {
+    const { db, target, inventory: { generationId } } = await stageEthereum();
+    const onRow = vi.fn();
+    for (const expectedCount of [1, 2]) {
+      const subset = { stablecoinIds: new Set([target.stablecoinId]), expectedCount, maxBytes: 1 };
+      await expect(streamTargetCohortRows({ db, generationId, subset, onRow, label: "price" }))
+        .rejects.toThrow(expectedCount === 1 ? "read limit" : "incomplete");
+    }
+    expect(onRow).not.toHaveBeenCalled();
   });
 
   it("rejects duplicate, missing and foreign quote outcomes without replacing prior evidence", async () => {
@@ -507,8 +513,7 @@ describe("measured execution durable publication", () => {
   });
 
   it("rejects post-write count mismatches and preserves both publication pointers", async () => {
-    const { db, sqlite, target } = openEthereum();
-    const targetGeneration = await publishedInventory(db, [target]);
+    const { db, sqlite, target, inventory: targetGeneration } = await stageEthereum();
     await publishQuotes(db, "prior-quotes", targetGeneration, 1_060, [fail(target)]);
     for (const kind of ["target", "quote"]) {
       const table = `dex_measured_execution_${kind}_cohorts`;

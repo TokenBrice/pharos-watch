@@ -23,6 +23,8 @@ export interface DexMeasuredRawQuotePoint extends DexMeasuredExecutionQuotePoint
 export type DexMeasuredExecutionBudgetStopReason = "request-budget-exhausted" | "runtime-deadline-exceeded";
 
 export interface DexMeasuredExecutionRpcBudget extends DexRequestBudget {
+  /** Used only by a single-chain caller. Scheduled depth jobs retain the default transport. */
+  readonly requestOptions?: { timeoutMs: number; rpcAffinity: { url?: string } };
   canRequestChain(chain: string): boolean;
   recordChainResult(chain: string, success: boolean): void;
   isChainCircuitOpen(chain: string): boolean;

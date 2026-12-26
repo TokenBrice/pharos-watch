@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.73",
+    "title": "Single-source prices get a separate market check",
+    "date": "2026-12-26",
+    "effectiveAt": 1798277400,
+    "summary": "When one source sets the price, Pharos can show a second market quote alongside it. Coverage separates coins with one source from those with two and shows how often different source families agreed on the published price.",
+    "impact": [
+      "For eligible pools on Uniswap V3 and V4, PancakeSwap V3 and Aerodrome Slipstream, Pharos simulates selling about $1,000 of the coin. The price includes fees and uses an exchange quote for the dollars received per USDC or USDT. A larger sale checks the depth of the pool.",
+      "On Solana, Pharos checks the token mint, liquidity and time of the block behind a Jupiter price. A missing or expired quote adds no source.",
+      "A comparison appears even when it differs by more than 0.5%. It can raise the number of observed sources. It cannot set the price, raise confidence, confirm a depeg or change supply."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.72",
     "title": "AUSD and MAI that their issuers hold themselves no longer count, xDAI counts the native coin, and HBD its market price",
     "date": "2026-12-25",

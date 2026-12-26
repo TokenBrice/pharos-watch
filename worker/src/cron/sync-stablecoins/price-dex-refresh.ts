@@ -24,6 +24,7 @@ import {
   PRICE_CORROBORATION_OBSERVATIONS_KEY,
   filterStageablePriceObservations,
   toV1PriceObservation,
+  type JupiterPriceCheck,
   type PriceCorroborationObservation,
 } from "./price-corroboration-observations";
 import { loadFxRatesForPriceBounds } from "./enrich-prices-progress";
@@ -44,6 +45,7 @@ const ADDRESS_REFRESH_BUDGET_MS = 25_000;
 interface ExactTarget { id: string; chain: string; target: string; observedAt?: number }
 interface RefreshState {
   observations: PriceCorroborationObservation[];
+  jupiterChecks?: JupiterPriceCheck[];
   targets: ExactTarget[];
   cursor: number;
   /** Last deployment each asset's exact-address quote came from. */
@@ -386,6 +388,7 @@ export async function runPriceDexRefresh(params: {
   // These fallback quotes also expire in one publication window. Reuse their
   // existing admission paths serially, outside the primary publication Worker.
   const shortLived = await runShortLivedPriceRefresh({
+    syncStartSec: params.syncStartSec,
     assets: [...previousAssetsById.values()], db: params.db, fxRates, signal: params.signal,
     jupiterApiKey: params.jupiterApiKey, chainRpcs: params.chainRpcs, reviewedGapIds,
   });
@@ -496,6 +499,7 @@ export async function runPriceDexRefresh(params: {
   await recordProviderOutcomeSafe({ db: params.db, circuitSource: CIRCUIT_SOURCE.DEXSCREENER_PRICES_REFRESH,
     attempted: summary.attemptedBatches, successful: successfulBatches });
   const written = await setCacheIfNewer(params.db, DEX_REFRESH_CACHE_KEY, JSON.stringify({
+    jupiterChecks: shortLived.jupiterChecks,
     observations: filterStageablePriceObservations(
       [...addressObservations, ...shortLived.observations, ...observations.map(toV1PriceObservation)],
       params.syncStartSec,

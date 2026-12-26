@@ -15,7 +15,7 @@ import {
   MethodologySectionShell,
   WorkedExample,
 } from "../methodology-shared";
-import { PRICING_PIPELINE_SECTION_CONTENT } from "@/lib/methodology-content";
+import { PRICE_MARKET_CHECKS_EXPLANATION, PRICING_PIPELINE_SECTION_CONTENT } from "@/lib/methodology-content";
 import { METHODOLOGY_SECTION_ACCENT_CLASSES, CONFIDENCE_LEVEL_COLORS } from "@shared/lib/classification";
 import { PRICING_SOURCE_REGISTRY, type PricingSourceKey } from "@shared/lib/pricing-source-registry";
 
@@ -229,6 +229,17 @@ export function PricingPipelineMethodologySection({
             <MethodologyFormula>
               agree(a,b) = |a.price &minus; b.price| / midpoint(a,b) &times; 10000 &le; thresholdBps
             </MethodologyFormula>
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="text-foreground font-medium">Market checks for single-source prices</h3>
+            <p>{PRICE_MARKET_CHECKS_EXPLANATION}</p>
+            <p>
+              On Uniswap V3 and V4, PancakeSwap V3 and Aerodrome Slipstream, the check estimates what a seller
+              would receive after fees on a trade of about $1,000. A $10,000 trade tests depth. Pharos converts
+              the proceeds using a separate USDC or USDT dollar quote. On Solana it checks the token, liquidity
+              and block time behind a Jupiter quote. Missing or expired observations add no source.
+            </p>
           </div>
 
           <div className="space-y-2">
