@@ -100,7 +100,21 @@ function MicaRow({ row }: { row: MicaComplianceRow }) {
         {row.significant ? <small>Significant</small> : null}
       </td>
       <td>
-        {row.authorizedEntity ?? <HubEmptyCell />}
+        {row.authorizedEntity ? (
+          row.authorizedEntityId ? (
+            <Link
+              href={`/entities/${row.authorizedEntityId}/`}
+              prefetch={false}
+              className="pharos-focus-ring rounded-sm underline-offset-4 hover:text-brand-accent-text hover:underline"
+            >
+              {row.authorizedEntity}
+            </Link>
+          ) : (
+            row.authorizedEntity
+          )
+        ) : (
+          <HubEmptyCell />
+        )}
         {row.authorizationType ? (
           <small>{MICA_AUTHORIZATION_TYPE_LABELS[row.authorizationType]}</small>
         ) : null}

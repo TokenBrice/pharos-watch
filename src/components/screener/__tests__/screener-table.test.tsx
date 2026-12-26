@@ -10,6 +10,7 @@ import { cleanupFrontendTest, renderWithQueryClient } from "@/test-utils/fronten
 import { SCREENER_FILTER_DEFAULTS, type ScreenerFilters, type ScreenerRow, type ScreenerSortKey } from "@/lib/screener-filters";
 import type { DataTableSortControls } from "@/components/data-table-shell";
 import { ScreenerToolbar } from "@/components/screener/screener-toolbar";
+import { hydrateScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
 import { useJustEntered } from "@/hooks/use-just-entered";
 
 const render = (ui: React.ReactNode) => renderWithQueryClient(ui, new QueryClient());
@@ -352,12 +353,16 @@ describe("ScreenerTable pagination", () => {
   });
 });
 
-function renderToolbar(filters: Partial<ScreenerFilters> = {}) {
+function renderToolbar(
+  filters: Partial<ScreenerFilters> = {},
+  crossDomainIndex?: React.ComponentProps<typeof ScreenerToolbar>["crossDomainIndex"],
+) {
   const onChange = vi.fn();
   const onSearchChange = vi.fn();
   rtlRender(
     <ScreenerToolbar
       filters={{ ...SCREENER_FILTER_DEFAULTS, ...filters }}
+      crossDomainIndex={crossDomainIndex}
       onSearchChange={onSearchChange}
       matchingRows={1}
       totalRows={1}
@@ -458,6 +463,48 @@ describe("ScreenerToolbar primary bar and collapsible All filters drawer", () =>
     const nrButtons = screen.getAllByRole("button", { name: "NR" });
     expect(nrButtons.length).toBeGreaterThanOrEqual(1);
     expect(nrButtons.every((button) => button.className.includes("whitespace-nowrap"))).toBe(true);
+  });
+
+  it("renders human-readable display names and separate profile links on applied entity, custodian, and infra chips", () => {
+    const crossDomainIndex = hydrateScreenerCrossDomainIndex({
+      byCoinId: {},
+      entityOptions: [{ value: "anchorage-digital-bank-na", label: "Anchorage Digital Bank, N.A.", count: 3 }],
+      custodianOptions: [{ value: "bny-mellon-na", label: "BNY Mellon", count: 5 }],
+      infraOptions: [{ value: "morpho", label: "Morpho", count: 8 }],
+      chainOptions: [],
+      entityLabels: {
+        "anchorage-digital-bank-na": "Anchorage Digital Bank, N.A.",
+        "bny-mellon-na": "BNY Mellon",
+        morpho: "Morpho",
+      },
+    });
+    const { onChange } = renderToolbar(
+      {
+        entities: ["anchorage-digital-bank-na", "unknown-entity-slug"],
+        custodians: ["bny-mellon-na"],
+        infra: ["morpho"],
+      },
+      crossDomainIndex,
+    );
+
+    const activeGroup = screen.getByRole("group", { name: "Active filters" });
+    expect(within(activeGroup).getByText("Entity · Anchorage Digital Bank, N.A.")).toBeTruthy();
+    expect(within(activeGroup).getByText("Custodian · BNY Mellon")).toBeTruthy();
+    expect(within(activeGroup).getByText("Infra rail · Morpho")).toBeTruthy();
+
+    for (const [name, pattern] of [
+      ["View Anchorage Digital Bank, N.A. entity profile", /^\/entities\/anchorage-digital-bank-na\/?$/],
+      ["View BNY Mellon entity profile", /^\/entities\/bny-mellon-na\/?$/],
+      ["View Morpho entity profile", /^\/entities\/morpho\/?$/],
+    ] as const) {
+      const link = within(activeGroup).getByRole("link", { name });
+      expect(link.getAttribute("href")).toMatch(pattern);
+      expect(link.closest("button")).toBeNull();
+    }
+    expect(within(activeGroup).queryByRole("link", { name: /unknown-entity-slug/ })).toBeNull();
+
+    fireEvent.click(within(activeGroup).getByRole("button", { name: "Remove Custodian · BNY Mellon" }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ custodians: [] }));
   });
 });
 

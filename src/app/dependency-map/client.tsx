@@ -20,7 +20,11 @@ import { useDependencyExposureWorkspace } from "./dependency-exposure-workspace"
 import { SharedFailureDomainsBoard } from "./shared-failure-domains-board";
 import type { SupplyOf } from "@shared/lib/dependency-exposure";
 
-export function DependencyMapClient() {
+export function DependencyMapClient({
+  entityNamesById,
+}: {
+  entityNamesById?: Readonly<Record<string, string>>;
+} = {}) {
   const reportCardsQuery = useDependencyGraph();
   const stablecoinsQuery = useStablecoinMcaps();
   // The live-state layer: the coin-state ladder over the structural publication.
@@ -157,7 +161,12 @@ export function DependencyMapClient() {
         <p className="text-sm text-muted-foreground">{coveragePublished.length ? `${knownNotInGraphCount} known relationships excluded from scored graph totals.` : "Not published for this generation."}{coveragePublished.length > 0 && coveragePublished.length < reportData.nodes.length ? ` Coverage not published for ${reportData.nodes.length - coveragePublished.length} coins.` : ""} <Link href="/coverage/" className="underline">Coverage Matrix gaps</Link> (use the dependency Gaps filter).</p>
       </section>
       <DependencyHubsBoard model={dependencyHubsModel} logos={logos} onExposure={exposureWorkspace.addRoot} coinStates={coinStates} />
-      <SharedFailureDomainsBoard groups={reportData.commonModeGroups ?? null} cards={cards} supplyOf={domainSupplyOf} />
+      <SharedFailureDomainsBoard
+        groups={reportData.commonModeGroups ?? null}
+        cards={cards}
+        supplyOf={domainSupplyOf}
+        entityNamesById={entityNamesById}
+      />
     </div>
   );
 }

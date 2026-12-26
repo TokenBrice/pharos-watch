@@ -53,5 +53,7 @@ describe("regime hubs", () => {
       expect("dateModified" in dataset).toBe(slug !== "mica");
     }
     expect(genius.slice(genius.indexOf("compliance-genius-watch"))).toMatch(/rowgroup"[^>]*>(?:IDI|Federal|State|Foreign|Pathway unresolved)/);
+    expect(mica).toMatch(/href="\/entities\/[a-z0-9-]+\/?"/);
+    expect(genius).toMatch(/href="\/entities\/[a-z0-9-]+\/?"/);
   });
 });

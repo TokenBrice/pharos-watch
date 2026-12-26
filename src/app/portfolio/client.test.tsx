@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PORTFOLIO_PRESETS } from "./presets";
 import { PortfolioClient } from "./client";
 import PortfolioPage from "./page";
+import { BorrowCollateralDrawer } from "@/components/portfolio/workbench/borrow-collateral-drawer";
 import type { ReportCardsV9Response } from "@shared/types/report-cards-v9-current";
 import type { ReportCardsV9TableResponse } from "@shared/types/report-cards-v9-projections";
 import { projectV9Table } from "@shared/lib/report-cards-v9-projections";
@@ -475,6 +476,56 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     await waitFor(() => expect(wbOpts.dex).toHaveBeenLastCalledWith({ enabled: true }));
     expect(wbOpts.yield).toHaveBeenLastCalledWith({ enabled: true });
     expect(p.getByRole("region", { name: "Risk-Committee Tear-Sheet summary" }).compareDocumentPosition(p.getByRole("region", { name: "Portfolio overview" })) & 4).toBe(4);
+  });
+
+  it("renders human protocol display names instead of raw slugs in BorrowCollateralDrawer rows", () => {
+    render(
+      <BorrowCollateralDrawer
+        summary={{
+          disclaimer: "Informational only.",
+          totalPortfolioUsd: 1000,
+          exposedUsd: 1000,
+          exposedSharePct: 100,
+          protocols: [
+            { protocolEntityId: "morpho", protocolName: "Morpho", heldUsd: 1000, coinIds: [USDC], recordCount: 1 },
+            { protocolEntityId: "aave", protocolName: "Aave", heldUsd: 1000, coinIds: [USDC], recordCount: 1 },
+          ],
+          rows: [
+            {
+              coinId: USDC,
+              amountUsd: 1000,
+              weightPct: 100,
+              protocolIds: ["aave", "morpho"],
+              collateralClasses: ["native-eth"],
+              records: [
+                {
+                  protocolEntityId: "morpho",
+                  exposureKind: "lender-vault-collateral-book",
+                  chain: "ethereum",
+                  measurementBasis: "curated-disclosure",
+                  asOf: "2026-10-01",
+                  collateralClasses: ["native-eth"],
+                },
+                {
+                  protocolEntityId: "aave",
+                  exposureKind: "pooled-lending-supply",
+                  chain: "ethereum",
+                  measurementBasis: "protocol-api-snapshot",
+                  asOf: "2026-10-01",
+                  collateralClasses: ["native-eth"],
+                },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Inspect 1 exposed holdings/i }));
+    const listItems = screen.getAllByRole("listitem");
+    expect(within(listItems[0]!).getByRole("link", { name: "Morpho" }).getAttribute("href")).toMatch(/^\/entities\/morpho\/?$/);
+    expect(within(listItems[1]!).getByRole("link", { name: "Aave" }).getAttribute("href")).toMatch(/^\/entities\/aave\/?$/);
+    expect(listItems[0]!.textContent).not.toMatch(/\bmorpho\b/);
+    expect(listItems[1]!.textContent).not.toMatch(/\baave\b/);
   });
 });
 

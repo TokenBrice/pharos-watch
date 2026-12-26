@@ -145,6 +145,44 @@ describe("ComplianceTable mounted folds", () => {
     expect(screen.queryByRole("button", { name: /details for FEMT/ })).toBeNull();
     expect(document.getElementById("test-mica-mica-fixture-emt-details")).toBeNull();
   });
+
+  it("links resolved MiCA and GENIUS issuer entities to /entities/<id>/ and leaves unresolved issuers plain", () => {
+    const { unmount } = renderMicaTable(
+      micaRow({ authorizedEntity: "Circle SAS", authorizedEntityId: "circle-sas", references: [] }),
+    );
+    expect(screen.getByRole("link", { name: "Circle SAS" }).getAttribute("href")).toMatch(/^\/entities\/circle-sas\/?$/);
+    unmount();
+
+    const { unmount: unmountUnresolved } = renderMicaTable(
+      micaRow({ authorizedEntity: "Unmapped EU Issuer", references: [] }),
+    );
+    expect(screen.getByText("Unmapped EU Issuer")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Unmapped EU Issuer" })).toBeNull();
+    unmountUnresolved();
+
+    const resolvedGenius: GeniusComplianceRow = {
+      ...geniusRow("resolved-genius"),
+      issuerEntity: "Paxos Trust Company, LLC",
+      issuerEntityId: "paxos-trust-ny",
+    };
+    const unresolvedGenius = geniusRow("unresolved-genius");
+    render(
+      <ComplianceTable
+        rows={[resolvedGenius, unresolvedGenius]}
+        regime="genius"
+        logos={undefined}
+        tableId="test-genius-links"
+        testId="compliance-genius-links"
+        ariaLabel="GENIUS issuer links"
+        forceCollapsedBandsOpen
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Paxos Trust Company, LLC" }).getAttribute("href")).toMatch(
+      /^\/entities\/paxos-trust-ny\/?$/,
+    );
+    expect(screen.getByText("Fixture Issuer")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Fixture Issuer" })).toBeNull();
+  });
 });
 
 describe("ComplianceTable lazy GENIUS evidence", () => {

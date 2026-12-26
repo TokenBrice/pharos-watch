@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import {
   TableFrame,
@@ -184,10 +185,34 @@ function ComplianceTableRow({
         </TableCell>
         <TableCell className={COMPLIANCE_TEXT_CELL_CLASS}>
           {row.regime === "mica" ? (
-            row.authorizedEntity ? <span className="text-sm">{row.authorizedEntity}</span> : <EmptyCell />
+            row.authorizedEntity ? (
+              row.authorizedEntityId ? (
+                <Link
+                  href={`/entities/${row.authorizedEntityId}/`}
+                  prefetch={false}
+                  className="pharos-focus-ring rounded-sm text-sm underline-offset-4 hover:text-brand-accent-text hover:underline"
+                >
+                  {row.authorizedEntity}
+                </Link>
+              ) : (
+                <span className="text-sm">{row.authorizedEntity}</span>
+              )
+            ) : (
+              <EmptyCell />
+            )
           ) : row.issuerEntity ? (
             <span className="text-sm">
-              {row.issuerEntity}
+              {row.issuerEntityId ? (
+                <Link
+                  href={`/entities/${row.issuerEntityId}/`}
+                  prefetch={false}
+                  className="pharos-focus-ring rounded-sm underline-offset-4 hover:text-brand-accent-text hover:underline"
+                >
+                  {row.issuerEntity}
+                </Link>
+              ) : (
+                row.issuerEntity
+              )}
               {row.issuerDomicile ? <span className="block text-xs text-muted-foreground">{row.issuerDomicile}</span> : null}
             </span>
           ) : (

@@ -23,6 +23,10 @@ export function BorrowCollateralDrawer({
 
   if (!summary || summary.rows.length === 0) return null;
 
+  const protocolNameById = new Map(
+    summary.protocols.map((protocol) => [protocol.protocolEntityId, protocol.protocolName] as const),
+  );
+
   return (
     <Card className="pharos-card-shell pharos-print-avoid-break">
       <CardHeader className="pb-3">
@@ -71,6 +75,7 @@ export function BorrowCollateralDrawer({
               <Link
                 key={protocol.protocolEntityId}
                 href={`/entities/${protocol.protocolEntityId}/`}
+                prefetch={false}
                 className="pharos-focus-ring pharos-control-pill inline-flex min-h-11 items-center gap-1.5 px-2.5 py-1 text-xs sm:min-h-7"
               >
                 <span className="font-medium text-foreground">{protocol.protocolName}</span>
@@ -121,9 +126,10 @@ export function BorrowCollateralDrawer({
                     <li key={`${record.protocolEntityId}:${record.chain}:${idx}`}>
                       <Link
                         href={`/entities/${record.protocolEntityId}/`}
+                        prefetch={false}
                         className="pharos-prose-link font-medium text-foreground"
                       >
-                        {record.protocolEntityId}
+                        {protocolNameById.get(record.protocolEntityId) ?? record.protocolEntityId}
                       </Link>{" "}
                       · {LOAN_COLLATERAL_EXPOSURE_KIND_LABELS[record.exposureKind]} on {record.chain} ·{" "}
                       {LOAN_COLLATERAL_MEASUREMENT_BASIS_LABELS[record.measurementBasis]} (as of {record.asOf})

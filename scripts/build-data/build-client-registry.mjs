@@ -41,6 +41,7 @@ import {
   WORKER_RUNTIME_ROUTE_FIELDS,
 } from "../../shared/lib/stablecoins/worker-runtime-projection.ts";
 import { isRecord as isPlainObject } from "../../shared/lib/type-guards.ts";
+import { createEntityResolver } from "../../shared/lib/entities/resolve.ts";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
@@ -68,6 +69,19 @@ const BLACKLIST_STATUS_FIELD = "blacklistStatus";
 const MINT_AUTHORITY_SUMMARY_FIELD = "mintAuthoritySummary";
 const MINT_AUTHORITY_STATUS_FIELD = "mintAuthorityStatus";
 const EMPTY_SOURCE_BY_ID = new Map();
+let cachedEntityResolver = null;
+
+function readEntityResolver() {
+  if (cachedEntityResolver) return cachedEntityResolver;
+  const readEntityJson = (relPath) => JSON.parse(readFileSync(resolve(REPO_ROOT, relPath), "utf8"));
+  cachedEntityResolver = createEntityResolver({
+    groups: readEntityJson("shared/data/entities/corporate-groups.json").groups,
+    entities: readEntityJson("shared/data/entities/entities.json").entities,
+    aliases: readEntityJson("shared/data/entities/aliases.json").aliases,
+    dispositions: readEntityJson("shared/data/entities/non-entity-dispositions.json").dispositions,
+  });
+  return cachedEntityResolver;
+}
 const MICA_COMPLIANCE_FIELDS = [
   "reviewedAt",
   "status",
@@ -719,6 +733,7 @@ export function buildComplianceRegistryOutput({
   sourceJsonPath = SOURCE_JSON_ABS,
   sourceCoins = readSourceCoins(sourceJsonPath),
   geniusComplianceFields = GENIUS_COMPLIANCE_SUMMARY_FIELDS,
+  entityResolver = readEntityResolver(),
 } = {}) {
   const parsed = sourceCoins;
 
@@ -737,6 +752,15 @@ export function buildComplianceRegistryOutput({
     const entry = { id: coin.id };
     if (genius && isPlainObject(genius)) {
       entry.genius = genius;
+      if (typeof genius.issuerEntity === "string") {
+        const resolved = entityResolver.resolve("genius-issuer", genius.issuerEntity, {
+          coinId: coin.id,
+          allowedExposureLayers: ["direct"],
+        });
+        if (resolved.status === "entity") {
+          entry.geniusIssuerEntityId = resolved.entity.id;
+        }
+      }
       if (coin.proofOfReserves?.latestReport) {
         entry.proofOfReserves = { latestReport: coin.proofOfReserves.latestReport };
       }
@@ -745,6 +769,15 @@ export function buildComplianceRegistryOutput({
     }
     if (mica && isPlainObject(mica)) {
       entry.mica = mica;
+      if (typeof mica.authorizedEntity === "string") {
+        const resolved = entityResolver.resolve("mica-issuer", mica.authorizedEntity, {
+          coinId: coin.id,
+          allowedExposureLayers: ["direct"],
+        });
+        if (resolved.status === "entity") {
+          entry.micaAuthorizedEntityId = resolved.entity.id;
+        }
+      }
     }
     complianceEntries.push(entry);
   });
