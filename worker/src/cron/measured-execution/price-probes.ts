@@ -19,10 +19,10 @@ import {
   verifyUniswapV4Deployment,
 } from "./uniswap-v4";
 
-const MAX_BLOCK_AGE_SEC = 300;
+export const PRICE_PROBE_MAX_AGE_SEC = 5 * 60;
 type Deployment = Extract<TargetDeployment, { kind: "quoter-v2" | "uniswap-v4" }>;
 type Pin = Required<Omit<EvmSingleCallQuoteBatchInput, "requests">> & { blockTimestamp: number };
-interface PriceQuote {
+export interface PriceQuote {
   target: DexMeasuredExecutionTarget;
   blockNumber: number;
   blockHash: `0x${string}`;
@@ -55,6 +55,21 @@ function activeDeployment(target: DexMeasuredExecutionTarget): Deployment | null
     if (!validKey || target.hookAddress != null || /0x0{40}$/i.test(target.poolId.trim())) return null;
   }
   return deployment;
+}
+
+/** A reviewed pool may be indexed only under its stable counterparty. Bind
+ * the original descriptor before deriving a new exact-input sell request.
+ * The old rate, balances and quote proofs supply no part of the result. */
+export function reversePriceProbeTarget(target: DexMeasuredExecutionTarget): DexMeasuredExecutionTarget | null {
+  const { tokenIn: tokenOut, tokenOut: tokenIn } = target;
+  const stablecoinId = tokenIn.trackedAssetId;
+  if (!stablecoinId || stablecoinId === target.stablecoinId || !activeDeployment(target)) return null;
+  return {
+    ...target, stablecoinId, tokenIn, tokenOut, retainedPoolPriceUsd: tokenIn.referencePriceUsd,
+    targetId: buildDexMeasuredExecutionTargetId({
+      ...target, stablecoinId, tokenInAddress: tokenIn.address, tokenOutAddress: tokenOut.address,
+    }),
+  };
 }
 
 async function bindPools(deployment: Deployment, targets: DexMeasuredExecutionTarget[], pin: Pin) {
@@ -171,7 +186,7 @@ export async function probePriceRoutes(input: {
       const head = await fetchEvmBlockHeaderAtTag(chain, "latest", options);
       if (!head) return fail(rpcBudget.stopReason ?? "block-header-unavailable");
       const age = Math.floor(Date.now() / 1000) - head.timestamp;
-      if (age < 0 || age > MAX_BLOCK_AGE_SEC) return fail(age < 0 ? "future-pinned-block" : "stale-pinned-block");
+      if (age < 0 || age > PRICE_PROBE_MAX_AGE_SEC) return fail(age < 0 ? "future-pinned-block" : "stale-pinned-block");
       const pin = { blockNumber: head.number, blockHash: head.hash, blockTimestamp: head.timestamp, chainRpcs, signal, rpcBudget };
       const results: Array<PriceQuote | string> = [];
       for (const group of groups.values()) {
@@ -199,7 +214,7 @@ export async function probePriceRoutes(input: {
   for (const result of lanes.flat()) {
     if (typeof result === "string") reject(result);
     else if (result.blockTimestamp > now) reject("future-pinned-block");
-    else if (now - result.blockTimestamp > MAX_BLOCK_AGE_SEC) reject("stale-pinned-block");
+    else if (now - result.blockTimestamp > PRICE_PROBE_MAX_AGE_SEC) reject("stale-pinned-block");
     else quotes.push(result);
   }
   return { quotes, requestsUsed: rpcBudget.requestsUsed, rejections };

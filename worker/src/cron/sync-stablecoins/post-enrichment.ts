@@ -12,6 +12,7 @@ import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { pricesAgreeWithinBps } from "../../lib/price-divergence";
 import { resolveStablecoinPriceGapReviews } from "../../lib/stablecoin-publication-coverage";
 import { loadPriceCorroborationObservations, type PriceObservationEffectiveness } from "./price-corroboration-observations";
+import { checkSingleSourcePrices } from "./single-source-price-checks";
 import {
   COINGECKO_MICRO_VOLUME_OUTLIER_REASON,
   detectDefiLlamaContractFillDefaultPrices,
@@ -79,6 +80,7 @@ const PRICE_CACHE_TTL = 6 * 60 * 60;
 
 export interface PostEnrichmentInput {
   assets: PeggedAsset[];
+  chainRpcs?: Map<string, ChainRpcConfig>;
   db: D1Database;
   syncStartSec: number;
   signal?: AbortSignal;
@@ -98,13 +100,13 @@ export interface PostEnrichmentInput {
 
 export interface PriceValidationResult {
   priceObservationEffectiveness?: PriceObservationEffectiveness;
+  singleSourceChecks?: Awaited<ReturnType<typeof checkSingleSourcePrices>>;
   rejectedCount: number;
   cachedFallbackCount: number;
   priceCacheEntries: PriceCacheWriteEntry[];
 }
 
 export interface SharedPriceCompletionInput extends PostEnrichmentInput {
-  chainRpcs?: Map<string, ChainRpcConfig>;
   previousMissingGenerationsById?: ReadonlyMap<string, number>;
 }
 
@@ -243,7 +245,8 @@ export async function runPostEnrichmentPricePipeline(
   let cachedFallbackCount = 0;
   const priceCacheReadAbort = returnIfAborted(signal, `${abortStagePrefix}read-price-cache`);
   if (priceCacheReadAbort) return priceCacheReadAbort;
-  const { byId: staged, summary: priceObservationEffectiveness } = await loadPriceCorroborationObservations(db, now, signal);
+  const { byId: staged, summary: priceObservationEffectiveness, jupiterChecks } =
+    await loadPriceCorroborationObservations(db, now, signal);
   for (const [id, observations] of staged) {
     const admitted = observations.filter((row) => !isRetiredQuote(id, row.source, row.chain));
     priceObservationEffectiveness.publication.policyRejected += observations.length - admitted.length;
@@ -459,8 +462,12 @@ export async function runPostEnrichmentPricePipeline(
     }
   }
 
+  const singleSourceChecks = input.primaryPriceResults?.size ? await checkSingleSourcePrices({
+    db, chainRpcs: input.chainRpcs, assetsById, primary: input.primaryPriceResults, reviewedGaps, jupiterChecks, signal,
+    syncStartSec: input.syncStartSec, contexts: validationContexts, references: validationReferences,
+  }) : undefined;
   return {
-    priceObservationEffectiveness,
+    priceObservationEffectiveness, singleSourceChecks,
     rejectedCount,
     cachedFallbackCount,
     priceCacheEntries,

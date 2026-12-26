@@ -1,5 +1,6 @@
 import type { RejectedSevereQuote } from "./enrich-prices-shared";
 import type { PriceObservationEffectiveness } from "./price-corroboration-observations";
+import type { PriceValidationResult } from "./post-enrichment";
 import type { OpenDepegContinuitySummary } from "../../lib/open-confirmed-depegs";
 import type {
   DepegHoldReason,
@@ -453,6 +454,7 @@ function sizeGuardMetadataForRung(
     canonicalDeduplication: guard.metadata.canonicalDeduplication,
     rejectedPrices: guard.metadata.rejectedPrices,
     priceObservationEffectiveness: guard.metadata.priceObservationEffectiveness,
+    singleSourceChecks: guard.metadata.singleSourceChecks,
     openDepegContinuity: guard.metadata.openDepegContinuity,
     depegErrorCount: guard.metadata.depegErrorCount,
     depegHeldReason: guard.metadata.depegHeldReason,
@@ -573,6 +575,7 @@ export function buildStablecoinsSyncResult(input: {
   authoritativeOverrideStats?: AuthoritativeLivePriceOverrideStats;
   rejectedCount: number;
   priceObservationEffectiveness?: PriceObservationEffectiveness;
+  singleSourceChecks?: PriceValidationResult["singleSourceChecks"];
   openDepegContinuity?: OpenDepegContinuitySummary;
   stalenessWarning: boolean;
   stalenessSummary?: { compared: number; identical: number; identicalRatio: number } | null;
@@ -689,6 +692,7 @@ export function buildStablecoinsSyncResult(input: {
     nativeMarket: input.providerDiagnostics?.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
     rejectedPrices: input.rejectedCount,
     priceObservationEffectiveness: input.priceObservationEffectiveness,
+    singleSourceChecks: input.singleSourceChecks,
     ...(input.openDepegContinuity ? { openDepegContinuity: input.openDepegContinuity } : {}),
     missingPrices: finalMissing,
     priceSourceHealth,

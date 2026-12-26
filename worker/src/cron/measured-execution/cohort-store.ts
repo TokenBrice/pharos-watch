@@ -446,6 +446,8 @@ export async function streamTargetCohortRows(input: {
   generationId: string;
   label: string;
   pageSize?: number;
+  /** A consumer may need only specific coins, but still needs a complete inventory index. */
+  subset?: { stablecoinIds: ReadonlySet<string>; expectedCount: number; maxBytes: number };
   signal?: AbortSignal;
   onRow: (row: MeasuredCohortRow) => void;
 }): Promise<void> {
@@ -454,19 +456,31 @@ export async function streamTargetCohortRows(input: {
     () =>
       input.db
         .prepare(
-          `SELECT stablecoin_id, part, payload_bytes
+          `SELECT stablecoin_id, part, payload_bytes, record_count
            FROM dex_measured_execution_target_cohorts
            WHERE generation_id = ?
            ORDER BY stablecoin_id ASC, part ASC`,
         )
         .bind(input.generationId)
-        .all<{ stablecoin_id: string; part: number; payload_bytes: number }>(),
+        .all<Pick<MeasuredCohortRow, "stablecoin_id" | "part" | "payload_bytes" | "record_count">>(),
     3,
     input.signal,
     { waitOutResourceWindow: true },
   );
-  const metaRows = metaResult.results ?? [];
+  let metaRows = metaResult.results ?? [];
   assertSequentialCohortParts(metaRows, input.label);
+  if (input.subset) {
+    const { stablecoinIds, expectedCount, maxBytes } = input.subset;
+    if (metaRows.some(row => !Number.isSafeInteger(row.record_count) || row.record_count <= 0) ||
+        metaRows.reduce((sum, row) => sum + row.record_count, 0) !== expectedCount) {
+      throw new Error(`${input.label} target index is incomplete`);
+    }
+    metaRows = metaRows.filter(row => stablecoinIds.has(row.stablecoin_id));
+    if (metaRows.some(row => !Number.isSafeInteger(row.payload_bytes) || row.payload_bytes <= 0) ||
+        metaRows.reduce((sum, row) => sum + row.payload_bytes, 0) > maxBytes) {
+      throw new Error(`${input.label} target subset exceeds its read limit`);
+    }
+  }
   const partBatches = packCohortPartsIntoByteBoundedBatches(
     metaRows.map((row) => ({
       generationId: input.generationId,
@@ -477,6 +491,7 @@ export async function streamTargetCohortRows(input: {
     pageSize,
   );
   const nextPartByCoin = new Map<string, number>();
+  let position = 0;
   for (let batchIndex = 0; batchIndex < partBatches.length; batchIndex++) {
     const partBatch = partBatches[batchIndex]!;
     const batchStartedAtMs = Date.now();
@@ -494,7 +509,11 @@ export async function streamTargetCohortRows(input: {
     for (let index = 0; index < page.length; index++) {
       const row = page[index];
       page[index] = undefined;
-      if (!row) continue;
+      const ref = metaRows[position++]!;
+      if (!row || row.generation_id !== input.generationId || row.stablecoin_id !== ref.stablecoin_id ||
+          row.part !== ref.part || row.payload_bytes !== ref.payload_bytes || row.record_count !== ref.record_count) {
+        throw new Error(`${input.label} target cohort no longer matches its index`);
+      }
       input.onRow(row);
     }
     page.length = 0;

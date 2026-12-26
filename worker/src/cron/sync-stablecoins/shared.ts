@@ -1,7 +1,7 @@
 import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result";
 import { logWorkerEvent, logWorkerEventArgs } from "../../lib/structured-log";
 import { ChainPartitionProvenanceSchema, decodePublishedPegType, StablecoinListResponseSchema, SupplyChainGuardProvenanceSchema, SupplyObservedAtKindSchema } from "@shared/types/supply";
-import { PriceDerivationSchema, PricePublicationReasonSchema } from "@shared/types/price";
+import { PriceChecksSchema, PriceDerivationSchema, PricePublicationReasonSchema } from "@shared/types/price";
 import type { PriceSourceHealth } from "@shared/types/status";
 import { WORKER_ACTIVE_META_BY_ID, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
@@ -32,7 +32,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import type { CronResult } from "../../lib/cron-logger";
 import { isCommodityPeg } from "@shared/lib/filter-tags";
 import type { BackingType, PegCurrency } from "@shared/types/core";
-import { readNativeChainPartition, type PeggedAsset } from "../../lib/pegged-asset";
+import { pendingPriceChecks, readNativeChainPartition, type PeggedAsset } from "../../lib/pegged-asset";
 import { reviewedGapFillDecision } from "./supply-gap-reviewed-pairs";
 import { projectFxReferenceEvidence, type PriceValidationReferences } from "../../lib/price-validation";
 import type { FxReferenceEvidenceMap } from "@shared/types/fx-reference";
@@ -240,8 +240,10 @@ export function normalizeStablecoinsPayload(payload: StablecoinsPayload, runStar
         priceDerivation: _ignoredPriceDerivation,
         pricePublicationReason: _ignoredPricePublicationReason,
         priceListFillDefault: _ignoredPriceListFillDefault,
+        priceChecks: _ignoredPriceChecks,
+        [pendingPriceChecks]: pending,
         ...rest
-      } = asset as PeggedAsset & { gecko_id?: unknown };
+      } = asset as PeggedAsset & { gecko_id?: unknown; priceChecks?: unknown };
       const hasUsablePrice = typeof asset.price === "number" && Number.isFinite(asset.price) && asset.price > 0;
       const confidence = asset.priceConfidence;
       const observationClock = assetPriceObservationClock(asset);
@@ -255,6 +257,14 @@ export function normalizeStablecoinsPayload(payload: StablecoinsPayload, runStar
           : null;
       const priceSyncedAt =
         typeof asset.priceSyncedAt === "number" && Number.isFinite(asset.priceSyncedAt) ? asset.priceSyncedAt : null;
+      // Keep diagnostic comparisons outside both source arrays. Restored
+      // sources can survive into price_cache after the receipt itself expires.
+      const checks = pending && pending.syncedAt === runStartedAt && pending.syncedAt === priceSyncedAt &&
+        pending.price === asset.price && pending.source === asset.priceSource && pending.observedAt === priceObservedAt &&
+        confidence === "single-source" && priceObservedAtMode === "upstream" &&
+        asset.consensusSources?.length === 1 && asset.consensusSources[0] === pending.source &&
+        asset.agreeSources?.length === 1 && asset.agreeSources[0] === pending.source
+        ? PriceChecksSchema.safeParse(pending.checks).data : undefined;
       const priceSelectedSource = !hasUsablePrice
         ? null
         : typeof asset.priceSelectedSource === "string" && asset.priceSelectedSource.length > 0
@@ -293,6 +303,7 @@ export function normalizeStablecoinsPayload(payload: StablecoinsPayload, runStar
         priceSyncedAt: hasUsablePrice ? priceSyncedAt : null,
         priceSelectedSource,
         consensusSources: hasUsablePrice ? (asset.consensusSources ?? []) : [],
+        ...(checks?.length ? { priceChecks: checks } : {}),
         agreeSources: hasUsablePrice ? (asset.agreeSources ?? []) : [],
         priceSourceConfidenceProfile: hasUsablePrice ? (asset.priceSourceConfidenceProfile ?? null) : null,
         ...(hasUsablePrice && priceDerivation.success ? { priceDerivation: priceDerivation.data } : {}),
@@ -405,6 +416,7 @@ export function stampPriceMetadata(
   sourceConfidenceProfile?: PeggedAsset["priceSourceConfidenceProfile"],
 ): void {
   asset.priceSource = source;
+  delete asset[pendingPriceChecks];
   delete asset.priceDerivation;
   delete asset.pricePublicationReason;
   delete asset.priceQuoteBasis;
@@ -455,6 +467,7 @@ function hasRetiredPrice(asset: PeggedAsset): boolean {
 
 export function clearPriceMetadata(asset: PeggedAsset): void {
   asset.price = null;
+  delete asset[pendingPriceChecks];
   delete asset.priceDerivation;
   delete asset.pricePublicationReason;
   delete asset.priceQuoteBasis;

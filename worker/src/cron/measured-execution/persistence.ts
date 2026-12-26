@@ -5,6 +5,8 @@ import {
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
+import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { readRecord } from "@shared/lib/type-guards";
 import { sleepWithSignal } from "../../lib/abort";
 import {
   D1_HEAVY_STATEMENT_IDLE_RATIO,
@@ -16,6 +18,7 @@ import {
   compareMeasuredKey,
   decodeTargetCohortRow,
   DEX_MEASURED_COHORT_READ_PAGE_SIZE,
+  DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES,
   fetchQuoteCohortPartBatch,
   packCohortPartsIntoByteBoundedBatches,
   packMeasuredCohortParts,
@@ -412,6 +415,17 @@ export async function loadLatestPublishedDexMeasuredTargets(
   return loadLatestPublishedEvmMeasuredTargets(DEX_PERSISTENCE, db, signal);
 }
 
+/** Discovery only. Prices come from a fresh probe, never the persisted marks or quote history. */
+export function loadActivePriceTargets(
+  db: D1Database,
+  stablecoinIds: ReadonlySet<string>,
+  quoteAssetIds: ReadonlySet<string>,
+  nowSec: number,
+  signal: AbortSignal,
+): Promise<PublishedDexMeasuredTargets | null> {
+  return loadLatestPublishedEvmMeasuredTargets(DEX_PERSISTENCE, db, signal, { stablecoinIds, quoteAssetIds, nowSec });
+}
+
 export async function publishDexShadowMeasuredTargetInventory(input: {
   db: D1Database;
   targets: readonly DexMeasuredExecutionTarget[];
@@ -603,6 +617,7 @@ async function loadLatestPublishedEvmMeasuredTargets(
   config: EvmMeasuredPersistenceLane,
   db: D1Database,
   signal?: AbortSignal,
+  price?: { stablecoinIds: ReadonlySet<string>; quoteAssetIds: ReadonlySet<string>; nowSec: number },
 ): Promise<PublishedDexMeasuredTargets | null> {
   const generation = await latestPublishedGeneration(db, config.targetSurface, signal);
   if (!generation) return null;
@@ -610,12 +625,31 @@ async function loadLatestPublishedEvmMeasuredTargets(
     generation,
     `${config.label} measured target generation ${generation.generation_id}`,
   );
+  let subset;
+  if (price) {
+    const { expected_rows: count, published_at: at, validation_summary_json: summary } = generation;
+    const manifest = summary && readRecord(parsePersistedJson(summary, "active price target manifest"));
+    if (!manifest || manifest.activation !== "active" || !generation.generation_id.trim() ||
+        count == null || !Number.isSafeInteger(count) || count <= 0 || count > 1_600 ||
+        count !== generation.published_rows || count !== manifest.exactTargetCount ||
+        at == null || !Number.isSafeInteger(at) || at < generation.started_at || at > price.nowSec) {
+      throw new Error("Invalid active price target publication");
+    }
+    if (price.nowSec - at >= DEX_FRESHNESS_SEC) return null;
+    // One bounded allowance for the candidate group and one for each of
+    // the two quote assets. The transport still batches at 384 KiB.
+    subset = {
+      stablecoinIds: new Set([...price.stablecoinIds, ...price.quoteAssetIds]),
+      expectedCount: count, maxBytes: 3 * DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES,
+    };
+  }
   const targets: DexMeasuredExecutionTarget[] = [];
   const seenTargetIds = new Set<string>();
   await streamTargetCohortRows({
     db,
     generationId: generation.generation_id,
     label: `${config.label} measured`,
+    subset,
     signal,
     onRow: (row) => {
       for (const target of decodeTargetCohortRow(row, `${config.label} measured`)) {
@@ -625,14 +659,16 @@ async function loadLatestPublishedEvmMeasuredTargets(
           );
         }
         seenTargetIds.add(target.targetId);
+        if (price && !price.stablecoinIds.has(target.stablecoinId) &&
+            !price.stablecoinIds.has(target.tokenOut.trackedAssetId ?? "")) continue;
         targets.push(target);
       }
     },
   });
-  if (
+  if (!subset && (
     (generation.expected_rows != null && generation.expected_rows !== targets.length) ||
     (generation.published_rows != null && generation.published_rows !== targets.length)
-  ) {
+  )) {
     throw new Error(`Published ${config.label} measured target generation ${generation.generation_id} is incomplete`);
   }
   return {
