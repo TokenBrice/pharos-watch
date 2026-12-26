@@ -93,6 +93,29 @@ describe("actions workbench model", () => {
     expect(buildActionReadiness(dryRunAction, checks, "dry-run")).toMatchObject({ blocked: false, overrideAvailable: false });
   });
 
+  it("allows live non-destructive repair and backfill on stale public health while keeping other blocks", () => {
+    const staleChecks: ActionReadinessCheck[] = [
+      { id: "fresh-status-view", label: "Dashboard data", state: "ready", detail: "Fresh." },
+      { id: "public-health", label: "Public health", state: "blocked", detail: "Public /api/health is stale." },
+      { id: "d1-writes", label: "D1 write path", state: "ready", detail: "D1 healthy." },
+    ];
+    const repair = action({ label: "Remediate Blacklist Gaps", kind: "repair" });
+    for (const allowed of [repair, action({ kind: "backfill" })]) {
+      const readiness = buildActionReadiness(allowed, staleChecks, "live");
+      expect(readiness).toMatchObject({ blocked: false, reasons: [], overrideAvailable: false });
+      expect(readiness.checks.find((c) => c.id === "public-health")).toMatchObject({ state: "blocked", blocking: false });
+    }
+    for (const gated of [action({ kind: "communication" }), action({ destructive: true, kind: "reset" })]) {
+      expect(buildActionReadiness(gated, staleChecks, "live")).toMatchObject({
+        blocked: true,
+        reasons: ["Public health: Public /api/health is stale."],
+        overrideAvailable: false,
+      });
+    }
+    expect(buildActionReadiness(repair, staleChecks.map((c) => (c.id === "d1-writes" ? { ...c, state: "blocked" } : c)), "live").blocked).toBe(true);
+    expect(buildActionReadiness(repair, staleChecks.map((c) => (c.id === "fresh-status-view" ? { ...c, state: "watch" } : c)), "live").blocked).toBe(true);
+  });
+
   it("extracts status, job, queue, continuation, and follow-up from structured results", () => {
     expect(extractOutcome({ status: "queued", jobId: "job-42", queueId: "queue-a", nextCursor: "cursor-9", followUpUrl: "/admin/crons" }, "queued")).toEqual({
       headline: "Action queued",
