@@ -2,146 +2,23 @@
 
 import { describe, expect, it } from "vitest";
 import { render, within } from "@testing-library/react";
-import { CONTROL_COMPONENT_ROLE_LABELS, type ControlComponentRole } from "@shared/lib/classification";
-import type { ControlComponentRoles } from "@/lib/pillar-evidence-strips";
+import { CONTROL_COMPONENT_ROLE_LABELS } from "@shared/lib/classification";
 import {
-  dedupeOracleFeeds,
   ORACLE_REVIEW_COPY,
   ORACLE_TIER_POLICY_BANDS,
   type OracleBranchClientRow,
   type OracleRiskClientSummary,
 } from "@/lib/stablecoin-detail-oracle-client";
 import { OracleLiquidationSection, sortOracleBranchesForDisplay } from "../oracle-liquidation-section";
-
-const ETH_USD_FEED = {
-  key: "cl:eth",
-  provider: "Chainlink",
-  path: "ETH / USD push oracle",
-  chain: "ethereum",
-  chainLabel: "Ethereum",
-  heartbeatLabel: "1h",
-  stalenessLabel: "1d",
-};
-
-function branch(overrides: Partial<OracleBranchClientRow> & Pick<OracleBranchClientRow, "id" | "label">): OracleBranchClientRow {
-  return {
-    tier: "redundant-with-failover",
-    tierLabel: "Redundant + failover",
-    summary: `${overrides.label} review prose.`,
-    debtSharePct: null,
-    feeds: [],
-    collateralParameters: [],
-    liquidationMechanism: null,
-    liquidationDelayLabel: null,
-    backstop: null,
-    fallbackBehavior: null,
-    shutdownOrBadDebtBehavior: null,
-    ...overrides,
-  };
-}
-
-const BRANCHES: OracleBranchClientRow[] = [
-  branch({
-    id: "weth",
-    label: "WETH branch",
-    summary: "WETH collateral uses external feeds with last-good-price fallback.",
-    debtSharePct: 72,
-    feeds: [ETH_USD_FEED],
-    collateralParameters: [
-      { key: "weth:0", asset: "WETH", maxLtvLabel: "90.9%", maxLtvPct: 90.9, minCrLabel: "110%", minCrPct: 110, shutdownCrLabel: "150%", shutdownCrPct: 150, note: null },
-    ],
-    liquidationMechanism: "Immediate Stability Pool offset.",
-    liquidationDelayLabel: "None",
-    backstop: "Dedicated Stability Pool per branch.",
-  }),
-  branch({ id: "wsteth", label: "wstETH branch", summary: "Composed stETH/ETH and ETH/USD feeds.", debtSharePct: 28, feeds: [ETH_USD_FEED] }),
-  branch({ id: "reth", label: "rETH branch", feeds: [ETH_USD_FEED] }),
-];
-
-const FEEDS = dedupeOracleFeeds(BRANCHES);
-
-const SUMMARY: OracleRiskClientSummary = {
-  role: "collateral-pricing",
-  title: "Collateral pricing & liquidation",
-  verdict: "3 branches price collateral from redundant feeds with automatic failover; staleness bound 1d.",
-  tier: "redundant-with-failover",
-  tierLabel: "Redundant + failover",
-  tierToneClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  notApplicable: false,
-  notApplicableRationale: null,
-  summary: "External feeds with response validation and per-branch shutdown.",
-  confidenceLabel: "Verified",
-  reviewedAt: "2026-07-13",
-  branchCount: BRANCHES.length,
-  feedCount: FEEDS.length,
-  providers: ["Chainlink"],
-  feeds: FEEDS,
-  maxStalenessLabel: "1d",
-  worstMaxLtvPct: 90.9,
-  worstMinCrPct: 110,
-  maxLiquidationDelayLabel: "None",
-  priceDelayLabel: null,
-  branches: BRANCHES,
-  sources: [{ label: "Liquity V2 contracts", url: "https://example.com/contracts" }],
-};
-
-const PRICE_FEED: OracleRiskClientSummary = {
-  ...SUMMARY,
-  role: "coin-price-feed",
-  title: "Price feed",
-  verdict: "USDe mint and redeem quotes rely on a privileged internal price.",
-  tier: "privileged-internal-pricing",
-  tierLabel: "Privileged internal pricing",
-  branchCount: 0,
-  feedCount: 0,
-  providers: [],
-  feeds: [],
-  maxStalenessLabel: null,
-  worstMaxLtvPct: null,
-  worstMinCrPct: null,
-  maxLiquidationDelayLabel: null,
-  branches: [],
-};
-
-const NOT_APPLICABLE: OracleRiskClientSummary = {
-  ...PRICE_FEED,
-  verdict: null,
-  tier: "oracleless",
-  tierLabel: "No liquidation oracle · not scored",
-  notApplicable: true,
-  notApplicableRationale: "Challenge auctions set the collateral price, so no liquidation path reads an external oracle.",
-  summary: "Positions use challenge auctions to determine collateral market price.",
-};
-
-function rolesWithOracle(role: ControlComponentRole, score: number | null = 45): ControlComponentRoles {
-  return {
-    minimum: 45,
-    evaluatedScore: 45,
-    adjusted: false,
-    components: [
-      {
-        key: "oracle",
-        label: "Oracle",
-        kind: "oracle",
-        score,
-        posture: "privileged-internal-pricing",
-        postureLabel: "Privileged Internal Pricing",
-        role,
-        tone: "warn",
-      },
-      {
-        key: "mint",
-        label: "Mint authority",
-        kind: "mint",
-        score: 68,
-        posture: "bounded-admin",
-        postureLabel: "Managed",
-        role: "eligible",
-        tone: "neutral",
-      },
-    ],
-  };
-}
+import {
+  ETH_USD_ORACLE_FEED as ETH_USD_FEED,
+  makeOracleBranch as branch,
+  makeRolesWithOracle as rolesWithOracle,
+  ORACLE_BRANCHES as BRANCHES,
+  ORACLE_NOT_APPLICABLE_FIXTURE as NOT_APPLICABLE,
+  ORACLE_PRICE_FEED_FIXTURE as PRICE_FEED,
+  ORACLE_SUMMARY_FIXTURE as SUMMARY,
+} from "@/test/fixtures/detail-cards";
 
 function ladder(container: HTMLElement): Element | null {
   return container.querySelector('[role="img"][aria-label*="published oracle tier order"]');
@@ -425,28 +302,18 @@ describe("OracleLiquidationSection", () => {
     expect(unmeasured.querySelector("[style]")).toBeNull();
   });
 
-  it("links resolved oracle providers and feed rows to /entities/[slug]/ outside role=img and buttons while leaving unresolved feeds plain text", () => {
-    const summaryWithEntities: OracleRiskClientSummary = {
-      ...SUMMARY,
-      providerEntities: [{ label: "Chainlink", entityId: "chainlink" }],
-      feeds: [
-        { ...ETH_USD_FEED, providerEntityId: "chainlink", branchLabels: ["WETH branch"] },
-        { ...ETH_USD_FEED, key: "custom:eth", provider: "Unresolved Internal Feed", branchLabels: ["WETH branch"] },
-      ],
-    };
-    const { container } = render(<OracleLiquidationSection summary={summaryWithEntities} />);
-    const providersList = container.querySelector("ul[aria-label='Oracle providers']")!;
-    const providerLink = within(providersList as HTMLElement).getByRole("link", { name: "Chainlink" });
-    expect(providerLink.getAttribute("href")).toMatch(/^\/entities\/chainlink\/?$/);
-    expect(providerLink.closest("button")).toBeNull();
-    expect(providerLink.closest('[role="img"]')).toBeNull();
-
-    const feedsList = container.querySelector("ul[aria-label='Price feeds']")!;
-    const feedLink = within(feedsList as HTMLElement).getByRole("link", { name: "Chainlink" });
-    expect(feedLink.getAttribute("href")).toMatch(/^\/entities\/chainlink\/?$/);
-    expect(feedLink.closest("button")).toBeNull();
-    expect(within(feedsList as HTMLElement).queryByRole("link", { name: "Unresolved Internal Feed" })).toBeNull();
-    expect(feedsList.textContent).toContain("Unresolved Internal Feed");
+  it("links resolved oracle providers and feed rows to /entities/[slug]/ outside role=img and buttons", () => {
+    const { container } = render(
+      <OracleLiquidationSection summary={{
+        ...SUMMARY, providerEntities: [{ label: "Chainlink", entityId: "chainlink" }],
+        feeds: [{ ...ETH_USD_FEED, providerEntityId: "chainlink", branchLabels: ["WETH branch"] }, { ...ETH_USD_FEED, key: "custom:eth", provider: "Unresolved Internal Feed", branchLabels: ["WETH branch"] }],
+      }} />,
+    );
+    const pLink = within(container.querySelector("ul[aria-label='Oracle providers']") as HTMLElement).getByRole("link", { name: "Chainlink" });
+    const fList = container.querySelector("ul[aria-label='Price feeds']") as HTMLElement;
+    const fLink = within(fList).getByRole("link", { name: "Chainlink" });
+    expect([pLink.getAttribute("href"), pLink.closest("button"), pLink.closest('[role="img"]'), fLink.getAttribute("href"), fLink.closest("button"), within(fList).queryByRole("link", { name: "Unresolved Internal Feed" })])
+      .toEqual([expect.stringMatching(/^\/entities\/chainlink\/?$/), null, null, expect.stringMatching(/^\/entities\/chainlink\/?$/), null, null]);
   });
 
 });

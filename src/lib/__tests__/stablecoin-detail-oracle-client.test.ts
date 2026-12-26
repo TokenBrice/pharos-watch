@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type {
-  OracleRiskProfile,
-  BridgeRouteDeployment,
-  BridgeRouteRiskProfile,
-} from "@shared/types/stablecoin-meta-control-schemas";
+import type { OracleRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { ORACLE_RISK_TIER_VALUES } from "@shared/types/oracle-risk";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -30,6 +26,13 @@ import {
 } from "../stablecoin-detail-bridge-client";
 import { projectBlacklistabilityClientSummary } from "../stablecoin-detail-blacklistability-client";
 import { buildContractDeploymentParts } from "@/lib/contract-deployment-summary";
+import {
+  BOLD_LIKE_ORACLE_PROFILE as BOLD_LIKE_PROFILE,
+  EURC_BRIDGE_ROUTES as EURC_ROUTES,
+  makeBridgeCoin as bridgeCoin,
+  makeBridgeDeployment as route,
+  makeBridgeRepresentation as representation,
+} from "@/test/fixtures/detail-cards";
 
 const coinWith = (oracleRisk: unknown, extra: Record<string, unknown> = {}): StablecoinMeta =>
   ({ id: "test-coin", symbol: "TEST", oracleRisk, ...extra }) as unknown as StablecoinMeta;
@@ -40,29 +43,6 @@ const branchApp = (disposition: "not-applicable" | "branches-required", rational
   sources: [{ label: "Docs", url: "https://example.com/docs" }], ...extra,
 });
 const addr = (d: string) => `0x${d.repeat(40)}`;
-
-const BOLD_LIKE_PROFILE: OracleRiskProfile = {
-  tier: "redundant-with-failover",
-  summary: "External feeds with response validation, last-good-price handling, and per-branch shutdown.",
-  branchModel: "multi-branch", confidence: "verified", reviewedAt: "2026-07-13",
-  sources: [{ label: "Liquity V2 contracts", url: "https://example.com/contracts" }],
-  branches: [
-    {
-      id: "weth", label: "WETH branch", tier: "redundant-with-failover",
-      summary: "WETH collateral uses external feeds with last-good-price fallback.", debtSharePct: 72,
-      feeds: [{ provider: "Chainlink", path: "ETH/USD", chain: "ethereum", heartbeatSec: 3600, stalenessBoundSec: 86400 }],
-      collateralParameters: [{ asset: "WETH", maximumLtvPct: 90.9, minimumCollateralRatioPct: 110, shutdownCollateralRatioPct: 150 }],
-      liquidationMechanism: "Immediate Stability Pool offset.", liquidationDelaySec: 0,
-      backstop: "Dedicated Stability Pool per branch.",
-      sources: [{ label: "Liquity V2 docs", url: "https://example.com/docs" }],
-    },
-    {
-      id: "wsteth", label: "wstETH branch", tier: "redundant-with-failover",
-      summary: "Composed stETH/ETH and ETH/USD feeds.", debtSharePct: 28,
-      collateralParameters: [{ asset: "wstETH", minimumCollateralRatioPct: 120 }],
-    },
-  ],
-};
 const [WETH_BRANCH, WSTETH_BRANCH] = BOLD_LIKE_PROFILE.branches!;
 
 describe("formatOracleDurationSec", () => {
@@ -327,34 +307,7 @@ describe("oracle tier ladder", () => {
   });
 });
 
-function route(chain: string, overrides: Partial<BridgeRouteDeployment> = {}): BridgeRouteDeployment {
-  return {
-    id: `${chain}:0x${chain.padEnd(40, "0").slice(0, 40)}`, destinationChain: chain, contractAddress: "0x0",
-    protocol: "Issuer native", issuanceModel: "native-issuance", routeClass: "native",
-    riskTier: "single-chain-or-native", semantics: "native-mint", scope: "canonical", reviewDisposition: "reviewed",
-    ...overrides,
-  } as BridgeRouteDeployment;
-}
-
-const representation = (chain: string, riskTier: BridgeRouteRiskTier, overrides: Partial<BridgeRouteDeployment> = {}) =>
-  route(chain, { canonicalChain: "ethereum", protocol: "Bridge", issuanceModel: "bridge-representation", routeClass: "third-party", riskTier, semantics: "lock-mint", scope: "peripheral", ...overrides });
-
-function bridgeCoin(tier: BridgeRouteRiskTier, routes: BridgeRouteDeployment[]): StablecoinMeta {
-  const bridgeRouteRisk = {
-    tier, summary: "Reviewed bridge routes for the fixture asset.", reviewedAt: "2026-08-16",
-    reviewer: "fixture", confidence: "verified", sources: [{ label: "Docs", url: "https://example.com" }], routes,
-  } as BridgeRouteRiskProfile;
-  return { id: "fixture", bridgeRouteRisk } as StablecoinMeta;
-}
-
 const TIER_RANK = (tier: BridgeRouteRiskTier) => BRIDGE_ROUTE_RISK_TIER_VALUES.indexOf(tier);
-const EURC_ROUTES = [
-  ...["ethereum", "base", "avalanche", "worldchain", "stellar", "solana", "cronos", "arc", "plasma"].map((c) => route(c)),
-  representation("polygon", "external-validated-network", { routeClass: "canonical" }),
-  representation("sonic", "external-validated-network", { routeClass: "canonical" }),
-  representation("tempo", "external-lock-mint"),
-  representation("cardano", "external-validated-network"),
-];
 
 describe("projectBridgeRouteRiskClientSummary", () => {
   it("reports the weakest reviewed route apart from the authored tier", () => {

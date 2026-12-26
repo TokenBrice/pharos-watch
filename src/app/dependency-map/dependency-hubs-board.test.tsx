@@ -141,21 +141,12 @@ describe("Shared failure domains", () => {
         { id: "reserve-custodian:entity:unregistered", kind: "reserve-custodian", key: "entity:unregistered", memberAssetIds: ["a", "b"] },
         { id: "mint-control:mint-admin:operator", kind: "mint-control", key: "mint-admin:operator", memberAssetIds: ["a", "b"] },
       ];
-      render(
-        <SharedFailureDomainsBoard
-          groups={domainGroups}
-          cards={cards}
-          supplyOf={supplyOf}
-          entityNamesById={{ "bny-mellon-na": "BNY Mellon" }}
-        />,
-      );
-      const entityLink = screen.getByRole("link", { name: "BNY Mellon" });
-      expect(entityLink.getAttribute("href")).toMatch(/^\/entities\/bny-mellon-na\/?$/);
-      expect(screen.getByText("entity:bny-mellon-na")).toBeTruthy();
-      expect(screen.getByText("entity:unregistered")).toBeTruthy();
-      expect(screen.queryByRole("link", { name: /unregistered/ })).toBeNull();
-      expect(screen.getByText("mint-admin:operator")).toBeTruthy();
-      expect(screen.queryByRole("link", { name: /mint-admin:operator/ })).toBeNull();
+      render(<SharedFailureDomainsBoard groups={domainGroups} cards={cards} supplyOf={supplyOf} entityNamesById={{ "bny-mellon-na": "BNY Mellon" }} />);
+      expect([
+        screen.getByRole("link", { name: "BNY Mellon" }).getAttribute("href"),
+        screen.getByText("entity:bny-mellon-na"), screen.getByText("entity:unregistered"), screen.getByText("mint-admin:operator"),
+        screen.queryByRole("link", { name: /unregistered/ }), screen.queryByRole("link", { name: /mint-admin:operator/ }),
+      ]).toEqual([expect.stringMatching(/^\/entities\/bny-mellon-na\/?$/), expect.anything(), expect.anything(), expect.anything(), null, null]);
     });
   });
 });

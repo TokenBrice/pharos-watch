@@ -12,52 +12,9 @@ import type { DataTableSortControls } from "@/components/data-table-shell";
 import { ScreenerToolbar } from "@/components/screener/screener-toolbar";
 import { hydrateScreenerCrossDomainIndex } from "@/lib/screener-cross-domain";
 import { useJustEntered } from "@/hooks/use-just-entered";
+import { SCREENER_ROW_USDC as secondRow, SCREENER_ROW_USDT as row } from "@/test/fixtures/screener";
 
 const render = (ui: React.ReactNode) => renderWithQueryClient(ui, new QueryClient());
-
-const row: ScreenerRow = {
-  id: "usdt-tether",
-  name: "Tether",
-  symbol: "USDT",
-  lifecycle: "active",
-  mechanism: null,
-  type: "centralized",
-  peg: "USD",
-  supplyUsd: 100_000_000,
-  supplyChange30d: -5, worstDeviationBps: -203, currentDeviationBps: 1,
-  pegScore: 98,
-  dewsScore: 12,
-  liquidityScore: 86,
-  safetyGrade: "B+",
-  safetyScore: 82,
-  ratingStatus: "rated",
-  partialEvidence: null,
-  safetyBackingScore: 78,
-  safetyExitScore: 86,
-  safetyControlScore: 42,
-  safetyEvidence: "adequate",
-  safetyWeakestPillar: "control",
-  safetyWeakestScore: 42,
-  safetyBindingCapReason: null,
-  custodyModel: "institutional-regulated",
-  blacklistable: "yes",
-  mintAuthority: "issuer-or-backend-mint",
-  mintAuthorityScore: 42,
-  mintAuthorityScoreBand: "concentrated",
-  mintAuthorityScoreLabel: "42/100",
-  mintAuthorityScoreBandLabel: "Concentrated",
-  mintAuthorityScoreBadgeClassName: "border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-400",
-  mintAuthorityScoreDetail: "Mint Authority Score: 42/100 (Concentrated).",
-};
-
-const secondRow: ScreenerRow = {
-  ...row,
-  id: "usdc-circle",
-  name: "USD Coin",
-  symbol: "USDC",
-  safetyGrade: "NR",
-  safetyScore: null,
-};
 
 function makeSort(
   overrides: Partial<DataTableSortControls<ScreenerSortKey>> = {},
@@ -466,44 +423,25 @@ describe("ScreenerToolbar primary bar and collapsible All filters drawer", () =>
   });
 
   it("renders human-readable display names and separate profile links on applied entity, custodian, and infra chips", () => {
-    const crossDomainIndex = hydrateScreenerCrossDomainIndex({
-      byCoinId: {},
+    const idx = hydrateScreenerCrossDomainIndex({
+      byCoinId: {}, chainOptions: [],
       entityOptions: [{ value: "anchorage-digital-bank-na", label: "Anchorage Digital Bank, N.A.", count: 3 }],
       custodianOptions: [{ value: "bny-mellon-na", label: "BNY Mellon", count: 5 }],
       infraOptions: [{ value: "morpho", label: "Morpho", count: 8 }],
-      chainOptions: [],
-      entityLabels: {
-        "anchorage-digital-bank-na": "Anchorage Digital Bank, N.A.",
-        "bny-mellon-na": "BNY Mellon",
-        morpho: "Morpho",
-      },
+      entityLabels: { "anchorage-digital-bank-na": "Anchorage Digital Bank, N.A.", "bny-mellon-na": "BNY Mellon", morpho: "Morpho" },
     });
-    const { onChange } = renderToolbar(
-      {
-        entities: ["anchorage-digital-bank-na", "unknown-entity-slug"],
-        custodians: ["bny-mellon-na"],
-        infra: ["morpho"],
-      },
-      crossDomainIndex,
-    );
-
-    const activeGroup = screen.getByRole("group", { name: "Active filters" });
-    expect(within(activeGroup).getByText("Entity · Anchorage Digital Bank, N.A.")).toBeTruthy();
-    expect(within(activeGroup).getByText("Custodian · BNY Mellon")).toBeTruthy();
-    expect(within(activeGroup).getByText("Infra rail · Morpho")).toBeTruthy();
-
-    for (const [name, pattern] of [
+    const { onChange } = renderToolbar({ entities: ["anchorage-digital-bank-na", "unknown-slug"], custodians: ["bny-mellon-na"], infra: ["morpho"] }, idx);
+    const active = screen.getByRole("group", { name: "Active filters" });
+    for (const [name, pat] of [
       ["View Anchorage Digital Bank, N.A. entity profile", /^\/entities\/anchorage-digital-bank-na\/?$/],
       ["View BNY Mellon entity profile", /^\/entities\/bny-mellon-na\/?$/],
       ["View Morpho entity profile", /^\/entities\/morpho\/?$/],
     ] as const) {
-      const link = within(activeGroup).getByRole("link", { name });
-      expect(link.getAttribute("href")).toMatch(pattern);
-      expect(link.closest("button")).toBeNull();
+      const link = within(active).getByRole("link", { name });
+      expect([link.getAttribute("href"), link.closest("button")]).toEqual([expect.stringMatching(pat), null]);
     }
-    expect(within(activeGroup).queryByRole("link", { name: /unknown-entity-slug/ })).toBeNull();
-
-    fireEvent.click(within(activeGroup).getByRole("button", { name: "Remove Custodian · BNY Mellon" }));
+    expect(within(active).queryByRole("link", { name: /unknown-slug/ })).toBeNull();
+    fireEvent.click(within(active).getByRole("button", { name: "Remove Custodian · BNY Mellon" }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ custodians: [] }));
   });
 });

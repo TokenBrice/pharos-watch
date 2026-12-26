@@ -77,7 +77,7 @@ import { computePortfolioLoanCollateralExposure as loanFn } from "@/lib/portfoli
 import { buildPortfolioWorkbenchStaticData as buildSd } from "@/lib/portfolio-workbench/server-data";
 import { MIN_INDEXABLE_ENTITY_ACTIVE_COINS as MIN_IDX, getIndexableEntityIds as idxIds } from "@/lib/entities/entity-indexing";
 import { buildEntityHubData as hub, getEntityDirectoryEntries as dirEntries } from "@/lib/entities/hub-model";
-import { formatEntityShareLabel as fmtShare } from "@/lib/entities/labels";
+import { formatEntityShareLabel as fmtShare, SURFACE_SHORT_LABELS } from "@/lib/entities/labels";
 
 const dlMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/exports/download", () => ({ triggerFileDownload: (...a: unknown[]) => dlMock(...a) }));
@@ -146,6 +146,7 @@ describe("portfolio v2 workbench & entity hubs", () => {
       "/screener/?entities=anchorage-digital-bank-na",
       "/screener/?custodians=anchorage-digital-bank-na",
     ]);
-    expect([fmtShare(null, "unmeasured", false), fmtShare(42.5, "explicit-provider-share", false)]).toEqual(["Share undisclosed", "42.5%"]);
+    expect([fmtShare(null, "unmeasured", false), fmtShare(42.5, "explicit-provider-share", false), SURFACE_SHORT_LABELS["genius-issuer"]]).toEqual(["Share undisclosed", "42.5%", "Issuer"]);
+    expect(["midas-software-gmbh", "stss-limited", "krona-two-sarl"].map((id) => hub(id)?.entity.regulatoryPerimeter)).toEqual(["unknown", "unknown", "unknown"]);
   });
 });
