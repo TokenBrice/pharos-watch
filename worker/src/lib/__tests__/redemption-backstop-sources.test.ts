@@ -43,6 +43,11 @@ const snapNA = (id: string, redemption: Record<string, unknown>, ov?: Parameters
 const resSyncCap = { kind: "reserve-sync-metadata" } as const;
 const freeFee = { kind: "fee-bps", feeBps: 0 } as const;
 
+const direct = { capacityKind: "live-direct", freshnessKind: "same-run-onchain" } as const;
+const bounded = { capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" } as const;
+const openChain = { routeStatus: "open", routeStatusSource: "onchain" } as const;
+const pausedChain = { routeStatus: "paused", routeStatusSource: "onchain" } as const;
+
 describe("buildRedemptionBackstopEntry", () => {
   let buildEnt: typeof BuildEnt, buildFail: typeof BuildFail, resolveEnt: typeof ResolveEnt, applyOut: typeof ApplyOut;
   const now = 1.7e9;
@@ -50,29 +55,45 @@ describe("buildRedemptionBackstopEntry", () => {
   const build = (id: string, c: Parameters<typeof buildEnt>[2], sup: number | null = 1e8, dex: number | null = null, options?: Opts) =>
     buildEntryFixture(buildEnt, { db: d1(), stablecoinId: id, route: c, supplyUsd: sup, dexScore: dex, nowSec: now, options: { exitExecutionReviews: [], ...options } });
   const runCfg = (id: string, sup: number | null = 1e8, options?: Opts) => build(id, cfg(id), sup, null, options);
+  const queueRoute = { routeFamily: "queue-redeem", settlementModel: "queued", executionModel: "rules-based-nav" } as const;
+  const noDocs = (): Partial<Cfg> => ({ capacityModel: { kind: "supply-full" }, costModel: freeFee, docs: [] });
+  const collateralRoute = () => route({
+    routeFamily: "collateral-redeem", outputAssetType: "bluechip-collateral",
+    capacityModel: { kind: "supply-full", confidence: "documented-bound" },
+    costModel: { kind: "dynamic-or-unclear", feeDescription: "Minimum 50 bps + baseRate", confidence: "formula" },
+  });
+  const reviewedRatioRoute = () => route({
+    capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "documented-bound" },
+    costModel: { kind: "dynamic-or-unclear", feeDescription: "Reviewed route" },
+  });
+  const ghoRoute = () => route({
+    routeFamily: "psm-swap",
+    capacityModel: resSyncCap,
+    costModel: { kind: "fee-bps", feeBps: 10 },
+  });
   const directObs = (ov: Partial<ExecObs> = {}): ExecObs => ({
     capacityRaw: 500_000_000n, capacitySource: "forest-road-controller", capacityState: "measured", outputAssetKeys: [USDC],
-    underlyingDecimals: 6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain",
+    underlyingDecimals: 6, ...bounded, ...openChain,
     routeStatusReason: "Pinned controller", holderEligibility: "any-holder", feeBps: 0, allInFeeBps: 1, settlementDelaySec: 0,
     blockNumber: 26_143_056, sourceTimestamp: now, sourceUrls: ["https://www.usdfr.com/"], diagnostics: {}, ...ov,
   });
   const liveDirectCases = [
     { d: "LUSD Liquity v1 system debt", id: LUSD, sup: 1e8, dex: null,
-      md: { freshnessMode: "not-applicable", redemption: { capacityUsd: 84e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", feeBps: 50 } },
+      md: { freshnessMode: "not-applicable", redemption: { capacityUsd: 84e6, ...bounded, feeBps: 50 } },
       ov: { fetchedAt: now - 120, source: "liquity-v1", sourceModel: "single-bucket" },
       exp: { sourceMode: "dynamic", capacitySemantics: "immediate-bounded", immediateCapacityUsd: 84e6, immediateCapacityRatio: 0.84, capacityBasis: "live-direct-telemetry", feeBps: 50 } },
     { d: "fxSAVE ERC-4626 idle fxSP", id: "fxsave-f-x-protocol", sup: 1e7, dex: 20,
-      md: { freshnessMode: "not-applicable", assetAddress: "0x65c9a641afceb9c0e6034e558a319488fa0fa3be", redemption: { capacityUsd: 2e6, capacityRatioOfSupply: 0.2, capacityKind: "live-direct", freshnessKind: "same-run-onchain", routeStatus: "unknown", routeStatusSource: "onchain" } },
+      md: { freshnessMode: "not-applicable", assetAddress: "0x65c9a641afceb9c0e6034e558a319488fa0fa3be", redemption: { capacityUsd: 2e6, capacityRatioOfSupply: 0.2, ...direct, routeStatus: "unknown", routeStatusSource: "onchain" } },
       ov: { fetchedAt: now - 120, source: "erc4626-single-asset", sourceModel: "single-bucket" },
       exp: { sourceMode: "dynamic", capacityBasis: "live-direct-telemetry", capacitySemantics: "immediate-bounded", immediateCapacityUsd: 2e6, immediateCapacityRatio: 0.2 } },
     { d: "siUSD's iUSD payout", id: "siusd-infinifi", sup: 97e6, dex: null,
-      md: { freshnessMode: "not-applicable", redemption: { capacityRatioOfSupply: 1, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 26_800_000, settlementDelaySec: 0, routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys: ["iusd-infinifi"] } },
+      md: { freshnessMode: "not-applicable", redemption: { capacityRatioOfSupply: 1, ...bounded, sourceTimestamp: now, blockNumber: 26_800_000, settlementDelaySec: 0, ...openChain, outputAssetKeys: ["iusd-infinifi"] } },
       ov: { fetchedAt: now, source: "erc4626-single-asset" },
       exp: { routeStatus: "open", immediateCapacityUsd: 97e6, capacityProfile: { exitRouteObservations: [
         expect.objectContaining({ evidenceKind: "onchain-contract-state", scoreEligible: true, output: { kind: "tracked-stablecoin", trackedAssetIds: ["iusd-infinifi"] } }),
       ] } } },
     { d: "BOLD Liquity v2 branch debt", id: "bold-liquity", sup: 4e7, dex: null,
-      md: { freshnessMode: "not-applicable", redemption: { capacityUsd: 32e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain", feeBps: 52 } },
+      md: { freshnessMode: "not-applicable", redemption: { capacityUsd: 32e6, ...bounded, ...openChain, feeBps: 52 } },
       ov: { fetchedAt: now - 120, source: "liquity-v2-branches" },
       exp: { sourceMode: "dynamic", capacitySemantics: "immediate-bounded", immediateCapacityUsd: 32e6, immediateCapacityRatio: 0.8, capacityBasis: "live-direct-telemetry", feeBps: 52 } },
     { d: "ZCHF CHFAU StablecoinBridge route", id: ZCHF, sup: 27_682_881.200551473, dex: 35,
@@ -106,8 +127,8 @@ describe("buildRedemptionBackstopEntry", () => {
     [7 * 86_400, { settlementModel: "days", immediateCapacityUsd: null, queueEnabled: true, score: 70, capsApplied: expect.arrayContaining(["queue-route-cap"]) }],
   ])("follows sUSDe's live cooldown of %s seconds", async (settlementDelaySec, expected) => {
     const id = "susde-ethena";
-    const reserveSnapshotMetadata = snapNA(id, { capacityUsd: 1e7, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
-      settlementDelaySec, routeStatus: "open", routeStatusSource: "onchain" }, { fetchedAt: now, source: "erc4626-single-asset" });
+    const reserveSnapshotMetadata = snapNA(id, { capacityUsd: 1e7, ...direct,
+      settlementDelaySec, ...openChain }, { fetchedAt: now, source: "erc4626-single-asset" });
     expect(await runCfg(id, 1e7, { reserveSnapshotMetadata })).toMatchObject({ settlementDelaySec, ...expected });
   });
 
@@ -217,7 +238,7 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it("indexes evidence only within the same accepted member and assessment", () => {
-    const s = snapNA(LUSD, { capacityUsd: 0, feeBps: 4, routeStatus: "paused", routeStatusSource: "onchain" });
+    const s = snapNA(LUSD, { capacityUsd: 0, feeBps: 4, ...pausedChain });
     const { freshness, configFingerprint, attemptId } = riFor(LUSD);
     s.admission = { eligible: true, reasons: [], freshness };
     const snapshot = { ...s, warnings: [], configFingerprint, attemptId, adapterSourceModel: s.sourceModel,
@@ -235,7 +256,7 @@ describe("buildRedemptionBackstopEntry", () => {
 
   it("binds only selected live capacity or fee evidence, not unused static telemetry", async () => {
     const reserveInput = riFor(LUSD, now - 120, "test", "success", cfgFp(META.get(LUSD)!.liveReservesConfig!));
-    const s = snapNA(LUSD, { capacityUsd: 1e5, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", feeBps: 50 }, { source: "liquity-v1", sourceModel: "single-bucket" });
+    const s = snapNA(LUSD, { capacityUsd: 1e5, ...bounded, feeBps: 50 }, { source: "liquity-v1", sourceModel: "single-bucket" });
     expect((await build(LUSD, route({ capacityModel: resSyncCap }), 1e6, null, { reserveSnapshotMetadata: s, reserveInput })).reserveInput).toEqual(reserveInput);
     expect((await build(LUSD, route({ costModel: { kind: "dynamic-or-unclear", confidence: "undisclosed-reviewed" } }), 1e6, null, { reserveSnapshotMetadata: s, reserveInput })).reserveInput).toBeUndefined();
     expect((await build(LUSD, route(), 1e6, null, { reserveSnapshotMetadata: s, reserveInput })).reserveInput).toEqual(reserveInput);
@@ -243,12 +264,12 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it("publishes unrestricted-holder access and cooldownQueue cap for sUSDf, and masks pUSD USDC.e escrow", async () => {
-    const sSnap = (settlementDelaySec: number) => snapNA("susdf-falcon", { capacityUsd: 5e6, capacityKind: "live-direct", freshnessKind: "same-run-onchain", settlementDelaySec }, { source: "erc4626-single-asset" });
+    const sSnap = (settlementDelaySec: number) => snapNA("susdf-falcon", { capacityUsd: 5e6, ...direct, settlementDelaySec }, { source: "erc4626-single-asset" });
     const instant = await runCfg("susdf-falcon", 1e7, { reserveSnapshotMetadata: sSnap(0) });
     const queued = await runCfg("susdf-falcon", 1e7, { reserveSnapshotMetadata: sSnap(86_400) });
     expect(instant).toMatchObject({ accessModel: "permissionless-onchain", holderEligibility: "any-holder", outputAssetType: "stable-single" });
     expect(queued.score!).toBeLessThan(instant.score!);
-    const pusd = await runCfg("pusd-polymarket", 4.3e8, { reserveSnapshotMetadata: snapNA("pusd-polymarket", { capacityUsd: 4.59e8, capacityKind: "live-direct", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain" }, { source: "escrow-balance" }) });
+    const pusd = await runCfg("pusd-polymarket", 4.3e8, { reserveSnapshotMetadata: snapNA("pusd-polymarket", { capacityUsd: 4.59e8, ...direct, ...openChain }, { source: "escrow-balance" }) });
     expect(pusd).toMatchObject({ resolutionState: "missing-capacity", routeStatus: "unknown", immediateCapacityUsd: null });
   });
 
@@ -266,7 +287,7 @@ describe("buildRedemptionBackstopEntry", () => {
   it.each([null, 0, 1e8])("publishes earnUSD fee/status diagnostics without inventing capacity from supply %s", async (sup) => {
     mObs.mockResolvedValue({
       capacityRaw: 129641670774n, capacitySource: "lido-earnusd-unquantified-queue", capacityState: "unquantified", outputAssetKeys: [USDC],
-      settlementBoundUnproven: true, underlyingDecimals: 6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain",
+      settlementBoundUnproven: true, underlyingDecimals: 6, ...bounded,
       routeStatusSource: "onchain", routeStatus: "open", routeStatusReason: "Exact async requests open, no guaranteed completion maximum",
       feeBps: 27, holderEligibility: "any-holder", blockNumber: 26122344, sourceTimestamp: now,
       sourceUrls: ["https://docs.lido.fi/earn/deployment-contracts"], diagnostics: { syncLiquidAssetsRaw: "129641670774", capacityQuantified: false },
@@ -297,7 +318,7 @@ describe("buildRedemptionBackstopEntry", () => {
   it.each([
     [undefined, false], [null, false], ["wm-m0", false], [[], false], [["m-m0"], false], [["wm-m0", "m-m0"], false], [["wm-m0", "wm-m0"], false], [["wm-m0"], true],
   ])("admits only exact USDR holder-output capacity, fee and favorable terms (%j)", async (keys, ok) => {
-    const s = snapNA(USDR, { capacityUsd: 2e6, capacityRatioOfSupply: 0.2, capacityKind: "live-direct", freshnessKind: "same-run-onchain", blockNumber: 26_143_056, sourceTimestamp: now, feeBps: 25, outputAssetKeys: keys, routeStatus: "open", routeStatusSource: "onchain", holderEligibility: "any-holder", settlementDelaySec: 60 });
+    const s = snapNA(USDR, { capacityUsd: 2e6, capacityRatioOfSupply: 0.2, ...direct, blockNumber: 26_143_056, sourceTimestamp: now, feeBps: 25, outputAssetKeys: keys, ...openChain, holderEligibility: "any-holder", settlementDelaySec: 60 });
     const e = await runCfg(USDR, 1e7, { reserveSnapshotMetadata: s, reserveEvidence: evidence(USDR, s, now) });
     expect(e).toMatchObject({ immediateCapacityUsd: null, immediateCapacityRatio: null, feeBps: ok ? 25 : 0, costScore: ok ? 80 : 100, resolutionState: ok ? "resolved" : "missing-capacity" });
     if (ok) expect(e).toMatchObject({ capacityProfile: { scoringHorizon: "eventual", eventualUsd: 2e6 }, routeStatus: "open", routeStatusSource: "onchain", liveHolderEligibility: "any-holder", settlementDelaySec: 60 });
@@ -309,7 +330,7 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it("withholds USDR favorable status-only telemetry without the configured wM payout", async () => {
-    const e = await runCfg(USDR, 1e6, { reserveSnapshotMetadata: snapNA(USDR, { routeStatus: "open", routeStatusSource: "onchain", holderEligibility: "whitelisted-primary" }) });
+    const e = await runCfg(USDR, 1e6, { reserveSnapshotMetadata: snapNA(USDR, { ...openChain, holderEligibility: "whitelisted-primary" }) });
     expect(e).toMatchObject({ routeStatus: "unknown", routeStatusSource: "static-config", feeBps: 0, immediateCapacityUsd: null, capacityRejectionReason: "route-output-identity-unobserved" });
     expect(e.liveHolderEligibility).toBeUndefined();
   });
@@ -335,7 +356,7 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it.each([false, true])("keeps USDR's rejected-payout mask when admission re-reads the snapshot (stale=%s)", async (stale) => {
-    const s = snapNA(USDR, { outputAssetKeys: ["m-m0"], capacityUsd: 2e6, capacityKind: "live-direct", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 1, dailyLimitUsd: 5, routeStatus: "cohort-limited", routeStatusSource: "onchain", routeStatusReason: "Approved M swappers only" });
+    const s = snapNA(USDR, { outputAssetKeys: ["m-m0"], capacityUsd: 2e6, ...direct, sourceTimestamp: now, blockNumber: 1, dailyLimitUsd: 5, routeStatus: "cohort-limited", routeStatusSource: "onchain", routeStatusReason: "Approved M swappers only" });
     if (stale) s.fetchedAt = now - 72 * 3600;
     const e = await runCfg(USDR, 1e6, { reserveSnapshotMetadata: s });
     expect(e).toMatchObject({ routeStatus: "unknown", routeStatusSource: "static-config", immediateCapacityUsd: null, capacityScore: null, capacityRejectionReason: stale ? "stale" : "route-output-identity-unobserved" });
@@ -344,7 +365,7 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it.each([[[USDT]], [undefined]] as const)("never replaces a stale srUSD read with static capacity (%j)", async (keys) => {
-    const s = snapNA("srusd-reservoir", { outputAssetKeys: keys, capacityUsd: 9e5, capacityKind: "live-direct", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 1 });
+    const s = snapNA("srusd-reservoir", { outputAssetKeys: keys, capacityUsd: 9e5, ...direct, sourceTimestamp: now, blockNumber: 1 });
     s.fetchedAt = now - 72 * 3600;
     const e = await runCfg("srusd-reservoir", 1e6, { reserveSnapshotMetadata: s });
     expect(e).toMatchObject({ immediateCapacityUsd: null, capacityRejectionReason: "stale" });
@@ -364,7 +385,7 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it("retains independently source-owned adverse USDR status while rejecting payout terms", async () => {
-    const e = await runCfg(USDR, 1e6, { reserveSnapshotMetadata: snapNA(USDR, { outputAssetKeys: ["m-m0"], feeBps: 25, routeStatus: "paused", routeStatusSource: "onchain", routeStatusReason: "Same wrapper's redemption pause observed onchain" }) });
+    const e = await runCfg(USDR, 1e6, { reserveSnapshotMetadata: snapNA(USDR, { outputAssetKeys: ["m-m0"], feeBps: 25, ...pausedChain, routeStatusReason: "Same wrapper's redemption pause observed onchain" }) });
     expect(e).toMatchObject({ routeStatus: "paused", routeStatusSource: "onchain", resolutionState: "impaired", score: null, feeBps: 0, immediateCapacityUsd: null, routeStatusReason: "Same wrapper's redemption pause observed onchain" });
     expect(e.capsApplied).toContain("live-route-status-impairment");
   });
@@ -450,7 +471,7 @@ describe("buildRedemptionBackstopEntry", () => {
   ] as const)("telemetry policy %s %s -> %s", async (id, routeStatus, outputAssetKeys, mode) => {
     expect(cfg(id).capacityModel).toEqual({ kind: "unquantified" });
     const s = snapNA(id, { routeStatus, routeStatusSource: "onchain", outputAssetKeys, holderEligibility: "any-holder",
-      capacityUsd: 9e7, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 123, feeBps: 64 });
+      capacityUsd: 9e7, ...bounded, sourceTimestamp: now, blockNumber: 123, feeBps: 64 });
     const observed = evidence(id, s, now), ri = riFor(id, s.fetchedAt);
     expect(observed.live).toMatchObject({ routeStatus, canUseFee: true, canUseCapacity: true, liveHolderEligibility: "any-holder" });
     const base = await runCfg(id, 1e8, { reserveSnapshotMetadata: null });
@@ -466,8 +487,8 @@ describe("buildRedemptionBackstopEntry", () => {
   it("takes reUSD instant capacity and fee only from telemetry that pays sUSDe", async () => {
     const id = "reusd-re-protocol";
     const run = (outputAssetKeys: string[]) => {
-      const s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys, holderEligibility: "verified-customer",
-        capacityUsd: 6e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 123, feeBps: 25 });
+      const s = snapNA(id, { ...openChain, outputAssetKeys, holderEligibility: "verified-customer",
+        capacityUsd: 6e6, ...bounded, sourceTimestamp: now, blockNumber: 123, feeBps: 25 });
       return runCfg(id, 1.7e8, { reserveSnapshotMetadata: s, reserveEvidence: evidence(id, s, now), reserveInput: riFor(id, s.fetchedAt) });
     };
     expect(await run(["susde-ethena"])).toMatchObject({ immediateCapacityUsd: 6e6, feeBps: 25, settlementModel: "atomic", routeFamily: "stablecoin-redeem" });
@@ -475,16 +496,16 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it("scores sYUSD's instant fee-bearing exit, not its cooldown", async () => {
-    const id = "syusd-aegis", s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", outputAssetKeys: ["yusd-aegis"], holderEligibility: "any-holder",
-      capacityUsd: 11e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", settlementDelaySec: 0, sourceTimestamp: now, blockNumber: 123, feeBps: 75 });
+    const id = "syusd-aegis", s = snapNA(id, { ...openChain, outputAssetKeys: ["yusd-aegis"], holderEligibility: "any-holder",
+      capacityUsd: 11e6, ...bounded, settlementDelaySec: 0, sourceTimestamp: now, blockNumber: 123, feeBps: 75 });
     expect(await runCfg(id, 11e6, { reserveSnapshotMetadata: s, reserveEvidence: evidence(id, s, now), reserveInput: riFor(id, s.fetchedAt) }))
       .toMatchObject({ routeFamily: "stablecoin-redeem", settlementModel: "atomic", settlementDelaySec: 0, routeStatus: "open", immediateCapacityUsd: 11e6, feeBps: 75 });
     expect(await runCfg(id, 11e6, { reserveSnapshotMetadata: null })).toMatchObject({ immediateCapacityUsd: null, feeBps: 50 });
   });
 
   it("takes MUSD capacity only from live eligible Trove debt", async () => {
-    const id = "meusd-mezo", s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", holderEligibility: "any-holder",
-      capacityUsd: 2971, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", settlementDelaySec: 0, sourceTimestamp: now, blockNumber: 123, feeBps: 75 });
+    const id = "meusd-mezo", s = snapNA(id, { ...openChain, holderEligibility: "any-holder",
+      capacityUsd: 2971, ...bounded, settlementDelaySec: 0, sourceTimestamp: now, blockNumber: 123, feeBps: 75 });
     expect(await runCfg(id, 19e6, { reserveSnapshotMetadata: s, reserveEvidence: evidence(id, s, now), reserveInput: riFor(id, s.fetchedAt) }))
       .toMatchObject({ routeStatus: "open", immediateCapacityUsd: 2971, feeBps: 75 });
     expect((await runCfg(id, 19e6, { reserveSnapshotMetadata: null }))?.immediateCapacityUsd).toBeNull();
@@ -499,7 +520,7 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it.each([false, true])("binds unquantified status-only evidence to a fresh reserve generation (stale=%s)", async (stale) => {
-    const id = "usdfc-secured-finance", s = snapNA(id, { routeStatus: "open", routeStatusSource: "onchain", routeStatusReason: "Current oracle and TCR permit redemption requests" });
+    const id = "usdfc-secured-finance", s = snapNA(id, { ...openChain, routeStatusReason: "Current oracle and TCR permit redemption requests" });
     if (stale) s.fetchedAt = now - 72 * 3600;
     const reserveInput = riFor(id, s.fetchedAt);
     const e = await runCfg(id, 1e8, { reserveSnapshotMetadata: s, reserveInput });
@@ -566,7 +587,7 @@ describe("buildRedemptionBackstopEntry", () => {
         const spy = vi.spyOn(backstops, "getRedemptionBackstopConfig").mockReturnValue(route({ capacityModel }));
         try {
           const e = await resolveEnt(d1(), makeAsset({ id: LUSD, circulating }), null, now, {
-            exitExecutionReviews: [], reserveSnapshotMetadata: snapNA(LUSD, { capacityUsd: 1e6, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" }, { source: "liquity-v1", sourceModel: "single-bucket" }),
+            exitExecutionReviews: [], reserveSnapshotMetadata: snapNA(LUSD, { capacityUsd: 1e6, ...bounded }, { source: "liquity-v1", sourceModel: "single-bucket" }),
           });
           expect(e).not.toBeNull(); expect(e!.immediateCapacityRatio).toBeNull();
           if (capacityModel.kind === "supply-full") {
@@ -638,7 +659,7 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it("keeps eventual-only queue routes out of current-exit scoring", async () => {
-    const e = await build(TEST, route({ routeFamily: "queue-redeem", settlementModel: "queued", executionModel: "rules-based-nav" }), 5e8);
+    const e = await build(TEST, route(queueRoute), 5e8);
     expect(e).toMatchObject({ score: null, capacityScore: null, capacityProfile: { scoringHorizon: "eventual" } });
     expect(e.eventualRedeemabilityScore).toBeLessThanOrEqual(70);
   });
@@ -652,7 +673,7 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it("uses live fee metadata for formula routes when reserve sync exposes a current fee", async () => {
-    expect(await build(TEST, route({ routeFamily: "collateral-redeem", outputAssetType: "bluechip-collateral", capacityModel: { kind: "supply-full", confidence: "documented-bound" }, costModel: { kind: "dynamic-or-unclear", feeDescription: "Minimum 50 bps + baseRate", confidence: "formula" } }), 1e8, null, {
+    expect(await build(TEST, collateralRoute(), 1e8, null, {
       reserveSnapshotMetadata: snapNA("bold-liquity", { feeBps: 50 }, { fetchedAt: now - 300, source: "single-asset", sourceModel: "single-bucket" }),
     })).toMatchObject({ costScore: 80, feeBps: 50, feeConfidence: "formula", feeModelKind: "formula" });
   });
@@ -661,7 +682,7 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(await build(TEST, route({ ...offchain, costModel: { kind: "dynamic-or-unclear", feeDescription: "Public docs reviewed do not publish a numeric redemption fee.", confidence: "undisclosed-reviewed" } }))).toMatchObject({ costScore: 40, feeConfidence: "undisclosed-reviewed" });
   });
 
-  const qSync = (fallbackRatio?: number) => route({ routeFamily: "queue-redeem", settlementModel: "queued", executionModel: "rules-based-nav", capacityModel: { ...resSyncCap, ...(fallbackRatio === undefined ? {} : { fallbackRatio }) }, costModel: { kind: "dynamic-or-unclear" } });
+  const qSync = (fallbackRatio?: number) => route({ ...queueRoute, capacityModel: { ...resSyncCap, ...(fallbackRatio === undefined ? {} : { fallbackRatio }) }, costModel: { kind: "dynamic-or-unclear" } });
 
   it("resolves reserve-sync-metadata capacity with fresh data", async () => {
     const e = await build(LUSD, qSync(0.15), 5e7, null, { reserveSnapshotMetadata: liveSnap(LUSD, { redemption: { capacityUsd: 7.5e6, capacityRatioOfSupply: 0.15 }, sourceTimestamp: now - 1800, freshnessMode: "verified" }, { fetchedAt: now - 1800 }) });
@@ -671,16 +692,16 @@ describe("buildRedemptionBackstopEntry", () => {
 
   it.each([
     { n: "publishes reviewed queued settlement and a zero headline for eEARN-style measured incapacity", red: {}, exp: { resolutionState: "resolved", score: 0, capacityScore: 0, settlementModel: "queued", settlementScore: 20, queueEnabled: true }, cap: "zero-executable-capacity" },
-    { n: "leaves eEARN-style unproven settlement capacity unrated while retaining the queued trace", red: { settlementBoundUnproven: true, routeStatus: "open", routeStatusSource: "onchain" }, exp: { resolutionState: "missing-capacity", score: null, capacityScore: null }, cap: null },
-    { n: "keeps a paused flagged queue on the measured-zero path instead of the bounded gap", red: { settlementBoundUnproven: true, routeStatus: "paused", routeStatusSource: "onchain", routeStatusReason: "Withdrawals are paused onchain" }, exp: { routeStatus: "paused", score: null }, cap: "live-route-status-impairment" },
+    { n: "leaves eEARN-style unproven settlement capacity unrated while retaining the queued trace", red: { settlementBoundUnproven: true, ...openChain }, exp: { resolutionState: "missing-capacity", score: null, capacityScore: null }, cap: null },
+    { n: "keeps a paused flagged queue on the measured-zero path instead of the bounded gap", red: { settlementBoundUnproven: true, ...pausedChain, routeStatusReason: "Withdrawals are paused onchain" }, exp: { routeStatus: "paused", score: null }, cap: "live-route-status-impairment" },
   ])("$n", async ({ red, exp, cap }) => {
     const e = await build(LUSD, route({ settlementModel: "atomic", executionModel: "rules-based-nav", capacityModel: resSyncCap, v9RouteReviewTerms: { settlementModel: "queued" } }), 2e7, null, {
       reserveSnapshotMetadata: snapNA(LUSD, { capacityUsd: 0, capacityKind: "live-queue", freshnessKind: "same-run-onchain", settlementDelaySec: 2_592_000, ...red }),
     });
     expect(e).toMatchObject(exp);
     if (cap) expect(e.capsApplied).toContain(cap);
-    if (red.settlementBoundUnproven) expect(e.capacityProfile?.settlementBoundUnproven).toBe(true);
-    if (red.routeStatus !== "paused") { expect(e.eventualRedeemabilityScore).toBeNull(); expect(e.capacityProfile?.exitRouteObservations?.[0]?.settlementHorizonSec).toBe(2_592_000); }
+    if ("settlementBoundUnproven" in red && red.settlementBoundUnproven) expect(e.capacityProfile?.settlementBoundUnproven).toBe(true);
+    if (!("routeStatus" in red) || red.routeStatus !== "paused") { expect(e.eventualRedeemabilityScore).toBeNull(); expect(e.capacityProfile?.exitRouteObservations?.[0]?.settlementHorizonSec).toBe(2_592_000); }
     if (cap === null) {
       expect(e.capsApplied).not.toContain("zero-executable-capacity");
       expect(e.capacityProfile).toMatchObject({ scoringUsd: null, settlementBoundUnproven: true, exitRouteObservations: [{ settlementBoundUnproven: true, scoreEligible: false, settlementHorizonSec: 2_592_000 }] });
@@ -691,7 +712,7 @@ describe("buildRedemptionBackstopEntry", () => {
   it("only reuses capacity, fee and status from the selected snapshot and clock", async () => {
     const id = "usdo-openeden";
     const snapshot = (capacityUsd: number, feeBps: number) => snapNA(id, {
-      capacityUsd, feeBps, capacityKind: "live-direct", freshnessKind: "same-run-onchain", sourceTimestamp: now - 120,
+      capacityUsd, feeBps, ...direct, sourceTimestamp: now - 120,
       routeStatus: capacityUsd ? "open" : "paused", routeStatusSource: "protocol-api",
     });
     const selected = snapshot(12.5e6, 4);
@@ -721,13 +742,13 @@ describe("buildRedemptionBackstopEntry", () => {
 
   it("fails DUSD closed when the live queue proof omits usable capacity", async () => {
     const c = getCfg("dusd-dialectic"); expect(c).not.toBeNull();
-    const e = await build("dusd-dialectic", c!, 5.8e6, null, { reserveSnapshotMetadata: liveSnap("dusd-dialectic", { freshnessMode: "verified", sourceTimestamp: now - 120, redemption: { capacityKind: "live-queue", freshnessKind: "same-run-onchain", routeStatus: "open", routeStatusSource: "onchain" } }, { fetchedAt: now - 120, source: "makina-strategy" }) });
+    const e = await build("dusd-dialectic", c!, 5.8e6, null, { reserveSnapshotMetadata: liveSnap("dusd-dialectic", { freshnessMode: "verified", sourceTimestamp: now - 120, redemption: { capacityKind: "live-queue", freshnessKind: "same-run-onchain", ...openChain } }, { fetchedAt: now - 120, source: "makina-strategy" }) });
     expect(e).toMatchObject({ resolutionState: "missing-capacity", provider: "reserve-sync-metadata", immediateCapacityUsd: null, score: null });
     expect(e.notes).toContain("Live reserve metadata lacks redeemable-capacity amount");
   });
 
   it.each([
-    { n: "propagates live route status from reserve metadata", id: "cusd-cap", red: { routeStatus: "paused", routeStatusSource: "onchain", routeStatusReason: "All vault assets are paused", routeStatusReviewedAt: "2026-04-15" }, exp: { routeStatus: "paused", routeStatusSource: "onchain", routeStatusReason: "All vault assets are paused", routeStatusReviewedAt: "2026-04-15", resolutionState: "impaired", score: null, modelConfidence: "low" }, imp: true },
+    { n: "propagates live route status from reserve metadata", id: "cusd-cap", red: { ...pausedChain, routeStatusReason: "All vault assets are paused", routeStatusReviewedAt: "2026-04-15" }, exp: { routeStatus: "paused", routeStatusSource: "onchain", routeStatusReason: "All vault assets are paused", routeStatusReviewedAt: "2026-04-15", resolutionState: "impaired", score: null, modelConfidence: "low" }, imp: true },
     { n: "treats cohort-limited live route status as an impaired route", id: "cusd-cap", red: { routeStatus: "cohort-limited", routeStatusSource: "protocol-api", routeStatusReason: "Redemptions are limited to a reviewed cohort" }, exp: { routeStatus: "cohort-limited", routeStatusSource: "protocol-api", resolutionState: "impaired", score: null }, imp: true },
     { n: "ignores live route status without source attribution", id: "cusd-cap", red: { routeStatus: "paused", routeStatusReason: "All vault assets are paused" }, exp: { resolutionState: "resolved", routeStatus: "open", routeStatusSource: "static-config" }, imp: false },
     { n: "uses unsourced unknown live route status to suppress optimistic static open status", id: TEST, red: { routeStatus: "unknown" }, exp: { resolutionState: "resolved", routeStatus: "unknown", routeStatusSource: "static-config", modelConfidence: "low" }, imp: false },
@@ -774,7 +795,7 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it("preserves reviewed fee and docs metadata on failed reserve-sync routes", () => {
-    const e = buildFail(TEST, route({ routeFamily: "queue-redeem", settlementModel: "queued", executionModel: "rules-based-nav", capacityModel: { ...resSyncCap, confidence: "documented-bound" }, costModel: { kind: "fee-bps", feeBps: 25, feeDescription: "Reviewed fallback fee is 25 bps" }, docs: [{ label: "Reviewed route docs", url: "https://example.com/route", supports: ["route", "fees"] }] }), now);
+    const e = buildFail(TEST, route({ ...queueRoute, capacityModel: { ...resSyncCap, confidence: "documented-bound" }, costModel: { kind: "fee-bps", feeBps: 25, feeDescription: "Reviewed fallback fee is 25 bps" }, docs: [{ label: "Reviewed route docs", url: "https://example.com/route", supports: ["route", "fees"] }] }), now);
     expect(e).toMatchObject({ resolutionState: "failed", score: null, capacityConfidence: "heuristic", feeConfidence: "fixed", feeBps: 25, feeDescription: "Reviewed fallback fee is 25 bps", docs: { label: "Reviewed route docs", url: "https://example.com/route", provenance: "config-reviewed" } });
     expect(e.docs?.sources?.[0]?.supports).toEqual(["route", "fees"]);
   });
@@ -786,7 +807,7 @@ describe("buildRedemptionBackstopEntry", () => {
 
   it("marks static redemption routes impaired during severe active depegs", async () => {
     const reason = "Active severe depeg of 8332 bps started 2026-03-22; static redemption route requires current live-open evidence before it can score.";
-    const e = await build(TEST, route({ capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "documented-bound" }, costModel: { kind: "dynamic-or-unclear", feeDescription: "Reviewed route" } }), 1e8, 33, {
+    const e = await build(TEST, reviewedRatioRoute(), 1e8, 33, {
       routeAvailability: mktEv({ routeStatusReason: reason, routeStatusReviewedAt: "2026-04-14", activeDepegBps: 8332, activeDepegStartedAt: 1_774_145_097 }),
     });
     expect(e).toMatchObject({ resolutionState: "impaired", score: null, routeStatus: "degraded", routeStatusSource: "market-implied", routeStatusReviewedAt: "2026-04-14", modelConfidence: "low" });
@@ -795,7 +816,7 @@ describe("buildRedemptionBackstopEntry", () => {
   });
 
   it("withholds the score when an open incident lacks current authoritative evidence", async () => {
-    const e = await build(TEST, route({ capacityModel: { kind: "supply-ratio", ratio: 0.1, confidence: "documented-bound" }, costModel: { kind: "dynamic-or-unclear", feeDescription: "Reviewed route" } }), 1e8, 33, {
+    const e = await build(TEST, reviewedRatioRoute(), 1e8, 33, {
       routeAvailability: mktEv({ routeStatus: "unknown", routeStatusReason: "Open downside incident, but no authoritative current deviation within 1800 seconds establishes present route availability; redemption score withheld.", activeDepegBps: undefined }),
     });
     expect(e).toMatchObject({ resolutionState: "impaired", score: null, routeStatus: "unknown", routeStatusSource: "market-implied", modelConfidence: "low" });
@@ -804,7 +825,7 @@ describe("buildRedemptionBackstopEntry", () => {
 
   it("does not let live-direct capacity bypass uncertainty without explicit live-open status", async () => {
     expect(await build(ZCHF, route({ capacityModel: resSyncCap, costModel: freeFee }), 5e7, 33, {
-      reserveSnapshotMetadata: liveSnap(ZCHF, { sourceTimestamp: now - 120, redemption: { capacityUsd: 5e6, capacityRatioOfSupply: 0.1, capacityKind: "live-direct", freshnessKind: "same-run-onchain", sourceTimestamp: now - 120 } }, { fetchedAt: now - 120 }),
+      reserveSnapshotMetadata: liveSnap(ZCHF, { sourceTimestamp: now - 120, redemption: { capacityUsd: 5e6, capacityRatioOfSupply: 0.1, ...direct, sourceTimestamp: now - 120 } }, { fetchedAt: now - 120 }),
       routeAvailability: mktEv({ routeStatus: "unknown", activeDepegBps: undefined }),
     })).toMatchObject({ resolutionState: "impaired", routeStatus: "unknown", score: null });
   });
@@ -812,7 +833,7 @@ describe("buildRedemptionBackstopEntry", () => {
   it.each([false, true])("evaluates the severe-depeg exemption against final capacity (stale=%s)", async (stale) => {
     const obsAt = now - (stale ? 7200 : 120);
     const e = await build(ZCHF, route({ capacityModel: { ...resSyncCap, fallbackRatio: 0.1 }, costModel: freeFee }), 5e7, 33, {
-      reserveSnapshotMetadata: liveSnap(ZCHF, { sourceTimestamp: obsAt, redemption: { capacityUsd: 5e6, capacityRatioOfSupply: 0.1, capacityKind: "live-direct", freshnessKind: "same-run-onchain", sourceTimestamp: obsAt, routeStatus: "open", routeStatusSource: "onchain" } }, { fetchedAt: obsAt }),
+      reserveSnapshotMetadata: liveSnap(ZCHF, { sourceTimestamp: obsAt, redemption: { capacityUsd: 5e6, capacityRatioOfSupply: 0.1, ...direct, sourceTimestamp: obsAt, ...openChain } }, { fetchedAt: obsAt }),
       routeAvailability: mktEv({ routeStatusReason: "Active severe depeg of 3000 bps started 2026-04-14; static redemption route requires current live-open evidence before it can score.", routeStatusReviewedAt: "2026-04-14", activeDepegStartedAt: now }),
     });
     expect(e).toMatchObject({ resolutionState: stale ? "impaired" : "resolved", routeStatus: stale ? "degraded" : "open", routeStatusSource: stale ? "market-implied" : "onchain", modelConfidence: stale ? "low" : "high" });
@@ -822,18 +843,18 @@ describe("buildRedemptionBackstopEntry", () => {
 
   it("derives modelConfidence correctly for resolved entries", async () => {
     expect((await build(LUSD, route({ ...qSync(0.15), costModel: freeFee }), 5e7, null, { reserveSnapshotMetadata: liveSnap(LUSD, { redemption: { capacityUsd: 5e6, capacityRatioOfSupply: 0.1 }, sourceTimestamp: now - 100, freshnessMode: "verified" }, { fetchedAt: now - 100 }) })).modelConfidence).toBe("high");
-    expect(await build(TEST, route({ routeFamily: "collateral-redeem", outputAssetType: "bluechip-collateral", capacityModel: { kind: "supply-full", confidence: "documented-bound" }, costModel: { kind: "dynamic-or-unclear", feeDescription: "Minimum 50 bps + baseRate", confidence: "formula" } }))).toMatchObject({ modelConfidence: "medium", capacitySemantics: "eventual-only" });
+    expect(await build(TEST, collateralRoute())).toMatchObject({ modelConfidence: "medium", capacitySemantics: "eventual-only" });
     expect((await build(TEST, route({ ...offchain, capacityModel: { kind: "supply-full" }, costModel: { kind: "dynamic-or-unclear" } }))).modelConfidence).toBe("low");
   });
 
   it("stops using stale reserve capacity metadata when no safe fallback exists", async () => {
-    expect(await build("gho-aave", route({ routeFamily: "psm-swap", capacityModel: resSyncCap, costModel: { kind: "fee-bps", feeBps: 10 } }), 5e7, null, {
+    expect(await build("gho-aave", ghoRoute(), 5e7, null, {
       reserveSnapshotMetadata: liveSnap(TEST, { redemption: { capacityUsd: 1e7, capacityRatioOfSupply: 0.2 } }, { fetchedAt: now - 7200 }),
     })).toMatchObject({ resolutionState: "missing-capacity", score: null, capacityRejectionReason: "stale" });
   });
 
   it.each([false, true])("admits only the GHO residual-issuance warning (blocking=%s)", async (blk) => {
-    const e = await build("gho-aave", route({ routeFamily: "psm-swap", capacityModel: resSyncCap, costModel: { kind: "fee-bps", feeBps: 10 } }), 584e6, null, {
+    const e = await build("gho-aave", ghoRoute(), 584e6, null, {
       reserveSnapshotMetadata: snapNA("gho-aave", { capacityUsd: 212_370_000, capacityRatioOfSupply: 212_370_000 / 584e6, ...(blk ? {} : { feeBps: 10 }) }, {
         source: "gho", warningCount: blk ? 2 : 1, syncStatus: "degraded",
         warnings: [
@@ -884,23 +905,23 @@ describe("buildRedemptionBackstopEntry", () => {
 
   it("populates docs from proofOfReserves when available", async () => {
     const m = META.get(USDT); expect(m?.proofOfReserves?.url).toBeTruthy();
-    const e = await build(USDT, route({ ...offchain, capacityModel: { kind: "supply-full" }, costModel: freeFee, docs: [] }));
+    const e = await build(USDT, route({ ...offchain, ...noDocs() }));
     expect(e.docs).toMatchObject({ url: m!.proofOfReserves!.url, provenance: "proof-of-reserves" });
     expect(e.docs!.label).toContain("feed");
     // A page on file without a verified report is not a reserve feed.
-    const bare = await build("euri-banking-circle", route({ ...offchain, capacityModel: { kind: "supply-full" }, costModel: freeFee, docs: [] }));
+    const bare = await build("euri-banking-circle", route({ ...offchain, ...noDocs() }));
     expect(bare.docs?.provenance).toBe("preferred-link"); expect(bare.docs!.sources!.some((s) => s.label.endsWith(" feed"))).toBe(false);
   });
 
   it("falls back to preferred link labels when no proofOfReserves", async () => {
     const m = META.get("usds-sky"), pref = ["Docs", "Proof of Reserve", "Transparency", "Website"];
     expect(m?.proofOfReserves?.url).toBeFalsy(); expect(m?.links?.some((l) => pref.includes(l.label))).toBe(true);
-    const e = await build("usds-sky", route({ routeFamily: "psm-swap", capacityModel: { kind: "supply-full" }, costModel: freeFee, docs: [] }), 1e9);
+    const e = await build("usds-sky", route({ routeFamily: "psm-swap", ...noDocs() }), 1e9);
     expect(e.docs?.provenance).toBe("preferred-link"); expect(pref).toContain(e.docs!.label);
   });
 
   it("rejects docs resolution for unknown coins", async () => {
-    await expect(build(TEST, route({ capacityModel: { kind: "supply-full" }, costModel: freeFee, docs: [] }))).rejects.toThrow(/Unknown tracked stablecoin id "test-coin"/);
+    await expect(build(TEST, route(noDocs()))).rejects.toThrow(/Unknown tracked stablecoin id "test-coin"/);
   });
 });
 
@@ -914,7 +935,7 @@ describe("mergeRedemptionRouteStatus", () => {
     vi.stubGlobal("fetch", fetchMock);
     const db = d1(), now = 1.7e9;
     expect(await buildMerged(db, ZCHF, route({ capacityModel: resSyncCap }), 5e7, null, now, {
-      reserveSnapshotMetadata: liveSnap(ZCHF, { redemption: { capacityUsd: 5e6, capacityKind: "live-direct", freshnessKind: "same-run-onchain", sourceTimestamp: now - 120, routeStatus: "paused", routeStatusSource: "onchain" } }, { fetchedAt: now - 120 }),
+      reserveSnapshotMetadata: liveSnap(ZCHF, { redemption: { capacityUsd: 5e6, ...direct, sourceTimestamp: now - 120, ...pausedChain } }, { fetchedAt: now - 120 }),
     })).toMatchObject({ routeStatus: "paused", routeStatusSource: "onchain", resolutionState: "impaired", score: null });
     expect(fetchMock).not.toHaveBeenCalled(); expect(db.getHistory()).toEqual([]);
   });
@@ -935,7 +956,7 @@ describe("mergeRedemptionRouteStatus", () => {
   });
 
   it("impairs live-open evidence during severe market impairment when the route is not strong live-direct", () => {
-    expect(mergeStatus({ staticEvidence: staticOpen, liveEvidence: { routeStatus: "open", routeStatusSource: "onchain" }, severeMarketImplied: mktEv(), allowSevereMarketOpenException: false })).toMatchObject({ routeStatus: "degraded", routeStatusSource: "market-implied", impaired: true, capsApplied: ["market-implied-depeg-impairment"] });
+    expect(mergeStatus({ staticEvidence: staticOpen, liveEvidence: { ...openChain }, severeMarketImplied: mktEv(), allowSevereMarketOpenException: false })).toMatchObject({ routeStatus: "degraded", routeStatusSource: "market-implied", impaired: true, capsApplied: ["market-implied-depeg-impairment"] });
   });
 
   it("honors a producer-approved strong live-direct exception", () => {
@@ -943,7 +964,7 @@ describe("mergeRedemptionRouteStatus", () => {
   });
 
   it.each([1, undefined])("does not exempt strong live-direct routes from output dependency impairment (share %s)", (share) => {
-    expect(mergeStatus({ staticEvidence: staticOpen, liveEvidence: { routeStatus: "open", routeStatusSource: "onchain" }, severeMarketImplied: mktEv({ routeStatusReason: "Output asset impairment", outputImpairedDependencyId: USDC, ...(share === undefined ? {} : { outputImpairedShare: share }) }), allowSevereMarketOpenException: true }))
+    expect(mergeStatus({ staticEvidence: staticOpen, liveEvidence: { ...openChain }, severeMarketImplied: mktEv({ routeStatusReason: "Output asset impairment", outputImpairedDependencyId: USDC, ...(share === undefined ? {} : { outputImpairedShare: share }) }), allowSevereMarketOpenException: true }))
       .toMatchObject({ routeStatus: "degraded", routeStatusSource: "market-implied", impaired: true, capsApplied: ["market-implied-depeg-impairment"] });
   });
 });

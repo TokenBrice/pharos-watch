@@ -58,17 +58,15 @@ function expectProvenanceOnly(
   expect(summary.lede).toBeNull();
   expect(summary.ladder).toEqual([]);
   if (expected.checkNullStats) {
-    expect(summary.liquidWithinOneDayPct).toBeNull();
-    expect(summary.unknownHorizonPct).toBeNull();
-    expect(summary.unidentifiedObligorsPct).toBeNull();
+    for (const key of ["liquidWithinOneDayPct", "unknownHorizonPct", "unidentifiedObligorsPct"] as const) {
+      expect(summary[key], key).toBeNull();
+    }
     expect(summary.slices).toEqual([]);
   }
   if (expected.sliceCount !== undefined) expect(summary.sliceCount).toBe(expected.sliceCount);
-  expect(summary.reviewedAt).toBe(expected.reviewedAt);
-  expect(summary.asOf).toBe(expected.asOf);
-  expect(summary.confidenceLabel).toBe(expected.confidenceLabel);
-  expect(summary.compositionBasis).toBe(expected.compositionBasis);
-  expect(summary.knownUnknownExposureNote).toBe(expected.knownUnknownExposureNote);
+  for (const key of ["reviewedAt", "asOf", "confidenceLabel", "compositionBasis", "knownUnknownExposureNote"] as const) {
+    expect(summary[key], key).toBe(expected[key]);
+  }
   expect(summary.sources).toEqual(expected.sources);
 }
 
@@ -104,15 +102,10 @@ describe("projectReserveQualityClientSummary", () => {
     "preserves contextual 100-total slices without whole-basket quality claims (%s)",
     (scope) => {
       const summary = proj(USDC_LIKE_SLICES, { ...USDC_LIKE_REVIEW, scope })!;
-      expect({
-        evidenceBasis: summary.evidenceBasis, slicesLen: summary.slices.length,
-        liquidWithinOneDayPct: summary.liquidWithinOneDayPct, unknownHorizonPct: summary.unknownHorizonPct,
-        unidentifiedObligorsPct: summary.unidentifiedObligorsPct, ladder: summary.ladder,
-        compositionBasis: summary.compositionBasis,
-      }).toEqual({
-        evidenceBasis: "contextual", slicesLen: 2, liquidWithinOneDayPct: null, unknownHorizonPct: null,
-        unidentifiedObligorsPct: null, ladder: [], compositionBasis: USDC_LIKE_REVIEW.compositionBasis,
-      });
+      expect([
+        summary.evidenceBasis, summary.slices.length, summary.liquidWithinOneDayPct, summary.unknownHorizonPct,
+        summary.unidentifiedObligorsPct, summary.ladder, summary.compositionBasis,
+      ]).toEqual(["contextual", 2, null, null, null, [], USDC_LIKE_REVIEW.compositionBasis]);
       expect(summary.lede).not.toContain("100% convertible");
       expect(summary.chipLabel).not.toBe("Highly liquid");
     },
@@ -175,14 +168,14 @@ describe("projectReserveQualityClientSummary", () => {
     expect(wholeUnknown.lede).toBe("3 reviewed reserve slices: no published exit timeline for any of the basket.");
   });
 
+  const expectedReview = {
+    reviewedAt: "2026-07-18", asOf: "2026-06-30", confidenceLabel: "Verified",
+    compositionBasis: "Monthly attestation composition table.",
+    knownUnknownExposureNote: "No undisclosed obligors in the attested basket.",
+    sources: [{ label: "Circle reserve report", url: "https://example.com/reserves" }],
+  };
   it("projects only review provenance when a full-composition review misses one quality dimension", () => {
-    expectProvenanceOnly(proj([slice("Cash", 100, "very-low", "cash")], USDC_LIKE_REVIEW)!, {
-      reviewedAt: "2026-07-18", asOf: "2026-06-30", confidenceLabel: "Verified",
-      compositionBasis: "Monthly attestation composition table.",
-      knownUnknownExposureNote: "No undisclosed obligors in the attested basket.",
-      sources: [{ label: "Circle reserve report", url: "https://example.com/reserves" }],
-      checkNullStats: true,
-    });
+    expectProvenanceOnly(proj([slice("Cash", 100, "very-low", "cash")], USDC_LIKE_REVIEW)!, { ...expectedReview, checkNullStats: true });
   });
 
   it.each([["usde-ethena", "Verified"], ["usdon-ondo", "Probable"]])(
@@ -211,10 +204,7 @@ describe("projectReserveQualityClientSummary", () => {
       lede: "2 reviewed reserve slices: 100% convertible within one day.",
       ladder: [{ key: "immediate", label: "Immediate", pct: 20 }, { key: "one-day", label: "≤ 1 day", pct: 80 }],
       liquidWithinOneDayPct: 100, unknownHorizonPct: 0, unidentifiedObligorsPct: 0, selfExposurePct: null,
-      asOf: "2026-06-30", sliceCount: 2, confidenceLabel: "Verified", reviewedAt: "2026-07-18",
-      compositionBasis: "Monthly attestation composition table.",
-      knownUnknownExposureNote: "No undisclosed obligors in the attested basket.",
-      sources: [{ label: "Circle reserve report", url: "https://example.com/reserves" }],
+      ...expectedReview, sliceCount: 2,
     });
     expect(s.slices[0]).toEqual({ key: "U.S. Treasury bills:0", name: "U.S. Treasury bills", pct: 80, assetClassLabel: "Treasury bills", horizonLabel: "≤ 1 day", riskLabel: "Very low", risk: "very-low", obligor: "U.S. Treasury", riskFactorLabels: ["duration", "liquidity"] });
     expect([s.slices[1]!.obligor, s.slices[1]!.riskFactorLabels]).toEqual([null, []]);
@@ -288,14 +278,10 @@ describe("projectReserveQualityClientSummary", () => {
 
   it("keeps review-derived fields null without a reserve review", () => {
     const s = proj(USDC_LIKE_SLICES)!;
-    expect({
-      unidentifiedObligorsPct: s.unidentifiedObligorsPct, selfExposurePct: s.selfExposurePct,
-      asOf: s.asOf, confidenceLabel: s.confidenceLabel, reviewedAt: s.reviewedAt,
-      compositionBasis: s.compositionBasis, knownUnknownExposureNote: s.knownUnknownExposureNote, sources: s.sources,
-    }).toEqual({
-      unidentifiedObligorsPct: null, selfExposurePct: null, asOf: null, confidenceLabel: null,
-      reviewedAt: null, compositionBasis: null, knownUnknownExposureNote: null, sources: [],
-    });
+    expect([
+      s.unidentifiedObligorsPct, s.selfExposurePct, s.asOf, s.confidenceLabel,
+      s.reviewedAt, s.compositionBasis, s.knownUnknownExposureNote, s.sources,
+    ]).toEqual([null, null, null, null, null, null, null, []]);
   });
 });
 
@@ -324,17 +310,22 @@ describe("reserve score admission", () => {
     const tenK = { ...USDC_LIKE_REVIEW, ...filedBase, compositionFiling: { ...compositionFiling, form: "10-K" as const } };
     expect(["2026-09-30", "2026-06-30"].map((end) => resolveNamedFirmReserveReportMaxAgeSec(tenK, end, null))).toEqual([135 * day, 120 * day]);
 
-    const rated = (patch: object, components: object[] = [{ key: "reserve:reserve:x", source: "reserve-exposure", effectiveScoringWeight: 1 }]) =>
-      ({ ratingStatus: "rated", breakdowns: { backing: { components } }, ...patch }) as never;
+    type Card = Parameters<typeof resolveReviewedReserveScoreAttribution>[0]["card"];
+    const component = { key: "reserve:reserve:x", source: "reserve-exposure", effectiveScoringWeight: 1 };
+    const rated = (patch: object, components = [component]) =>
+      ({ ratingStatus: "rated", breakdowns: { backing: { components } }, ...patch }) as Card;
+    const staticCard = (components?: typeof component[]) => rated({ backingFromLiveReserves: false }, components);
     const clean = review({});
-    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: true, summary: clean, card: rated({ backingFromLiveReserves: false }) })).toBe(false);
-    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: rated({ backingFromLiveReserves: true }) })).toBe(false);
-    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: rated({ backingFromLiveReserves: false }) })).toBe(true);
-    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: rated({ backingFromLiveReserves: false }, []) })).toBeNull();
-    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: rated({ backingFromLiveReserves: false }, [{ key: "reserve:reserve:x", source: "reserve-exposure", effectiveScoringWeight: 0 }]) })).toBeNull();
-    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: rated({}) })).toBeNull();
-    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: { ratingStatus: "not-rated", breakdowns: null } as never })).toBeNull();
-    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: review({ scope: "selected-slices" }), card: null })).toBe(false);
+    const attributed = (card: Card, isTokenizedFund = false, summary = clean) =>
+      resolveReviewedReserveScoreAttribution({ card, isTokenizedFund, summary });
+    expect(attributed(staticCard(), true)).toBe(false);
+    expect(attributed(rated({ backingFromLiveReserves: true }))).toBe(false);
+    expect(attributed(staticCard())).toBe(true);
+    expect(attributed(staticCard([]))).toBeNull();
+    expect(attributed(staticCard([{ ...component, effectiveScoringWeight: 0 }]))).toBeNull();
+    expect(attributed(rated({}))).toBeNull();
+    expect(attributed({ ratingStatus: "not-rated", breakdowns: null })).toBeNull();
+    expect(attributed(null, false, review({ scope: "selected-slices" }))).toBe(false);
   });
 });
 
@@ -352,9 +343,11 @@ describe("Custody evidence", () => {
       expect(projectCustodyClientSummary(custodyCoin(undefined))).toBeNull();
       expect(projectCustodyClientSummary(custodyCoin({ sentinel: true }))).toBeNull();
     });
-
+    const usdcProfile = (patch: Partial<CustodyProfile>) => project({ ...USDC_LIKE_PROFILE, ...patch });
+    const expectWhole = (segments: NonNullable<CustodyClientSummary["shareSegments"]>) =>
+      expect(segments.reduce((total, s) => total + s.pct, 0)).toBeCloseTo(100, 6);
     it("projects named providers with disclosed shares first and keeps placeholders out of the roster", () => {
-      const summary = project({ ...USDC_LIKE_PROFILE, providers: [...USDC_LIKE_PROFILE.providers].reverse() });
+      const summary = usdcProfile({ providers: [...USDC_LIKE_PROFILE.providers].reverse() });
       expect(summary.providers).toHaveLength(1);
       expect(summary.providers[0]).toMatchObject({ name: "The Bank of New York Mellon", sharePct: 88, jurisdiction: "United States" });
       expect(summary.unnamedHolders.map((h) => h.description)).toEqual([USDC_LIKE_PROFILE.providers[1]!.name]);
@@ -364,14 +357,13 @@ describe("Custody evidence", () => {
     });
 
     it("tells reviewed placeholders apart from named providers with an undisclosed allocation", () => {
-      const summary = project({ ...USDC_LIKE_PROFILE, providers: [...UNNAMED_CUSTODY_PROVIDER_LABELS, ...NAMED_CUSTODY_PROVIDER_LABELS].map((name) => ({ name, role: "custodian" as const })) });
+      const summary = usdcProfile({ providers: [...UNNAMED_CUSTODY_PROVIDER_LABELS, ...NAMED_CUSTODY_PROVIDER_LABELS].map((name) => ({ name, role: "custodian" as const })) });
       expect(summary.providers.map((p) => p.name)).toEqual(NAMED_CUSTODY_PROVIDER_LABELS);
       expect(summary.unnamedHolders.map((h) => h.description)).toEqual(UNNAMED_CUSTODY_PROVIDER_LABELS);
     });
 
     it("does not claim a named custodian when the reviewed row says the custodian is undisclosed", () => {
-      const summary = project({
-        ...USDC_LIKE_PROFILE,
+      const summary = usdcProfile({
         providers: [{ name: "ISC Reserve A and Reserve B (ETF shares and USD cash; specific custodians undisclosed)", role: "other" }],
       });
       expect(summary.providers).toEqual([]);
@@ -389,11 +381,11 @@ describe("Custody evidence", () => {
     });
 
     it("builds share segments that cover the whole when shares exist, with the undisclosed share last", () => {
-      const summary = project({ ...USDC_LIKE_PROFILE, providers: [bank("UMB Bank, N.A.", 97.9), bank("DEKA Bank")], knownUnknownExposurePct: 2.1 });
+      const summary = usdcProfile({ providers: [bank("UMB Bank, N.A.", 97.9), bank("DEKA Bank")], knownUnknownExposurePct: 2.1 });
       expect(summary.undisclosedSharePct).toBe(2.1);
       const segments = summary.shareSegments!;
       expect(segments.map((s) => s.kind)).toEqual(["provider", "undisclosed"]);
-      expect(segments.reduce((total, s) => total + s.pct, 0)).toBeCloseTo(100, 6);
+      expectWhole(segments);
     });
 
     it("quantifies a partial undisclosed share against named providers whose split is not disclosed", () => {
@@ -402,18 +394,18 @@ describe("Custody evidence", () => {
       const segments = summary.shareSegments!;
       expect(segments.map((s) => s.kind)).toEqual(["unsplit", "undisclosed"]);
       expect(segments[0]!.providerKeys).toHaveLength(USDE_LIKE_PROFILE.providers.length);
-      expect(segments.reduce((total, s) => total + s.pct, 0)).toBeCloseTo(100, 6);
+      expectWhole(segments);
     });
 
     it("never draws a single segment, and merges providers past the fourth into one segment", () => {
-      expect(project({ ...USDC_LIKE_PROFILE, providers: [USDC_LIKE_PROFILE.providers[0]!] }).shareSegments?.map((s) => s.kind)).toEqual(["provider", "unattributed"]);
-      expect(project({ ...USDC_LIKE_PROFILE, providers: [bank("Westpac Banking Corporation", 100)] }).shareSegments).toBeNull();
+      expect(usdcProfile({ providers: [USDC_LIKE_PROFILE.providers[0]!] }).shareSegments?.map((s) => s.kind)).toEqual(["provider", "unattributed"]);
+      expect(usdcProfile({ providers: [bank("Westpac Banking Corporation", 100)] }).shareSegments).toBeNull();
 
-      const summary = project({ ...USDC_LIKE_PROFILE, providers: [40, 20, 15, 10, 8, 7].map((pct, i) => bank(`Bank ${i + 1}`, pct)) });
+      const summary = usdcProfile({ providers: [40, 20, 15, 10, 8, 7].map((pct, i) => bank(`Bank ${i + 1}`, pct)) });
       const segments = summary.shareSegments!;
       expect(segments).toHaveLength(5);
       expect(segments.flatMap((s) => s.providerKeys).toSorted()).toEqual(summary.providers.map((p) => p.key).toSorted());
-      expect(segments.reduce((total, s) => total + s.pct, 0)).toBeCloseTo(100, 6);
+      expectWhole(segments);
     });
 
     it("reads the three protection rungs in order, with unknown never drawn as failed", () => {
@@ -421,12 +413,12 @@ describe("Custody evidence", () => {
         ["segregation", "met"], ["bankruptcy-remoteness", "partial"], ["rehypothecation", "met"],
       ]);
       expect(project(USDE_LIKE_PROFILE).protection.map((r) => r.state)).toEqual(["failed", "partial", "unknown"]);
-      expect(project({ ...USDC_LIKE_PROFILE, segregation: "mixed", bankruptcyRemoteness: "none", rehypothecation: "permitted" }).protection.map((r) => r.state))
+      expect(usdcProfile({ segregation: "mixed", bankruptcyRemoteness: "none", rehypothecation: "permitted" }).protection.map((r) => r.state))
         .toEqual(["partial", "failed", "failed"]);
     });
 
     it("reads the header chip off the meter, so it never contradicts a lit rung or a named custodian", () => {
-      const postureOf = (overrides: Partial<CustodyProfile>) => project({ ...USDC_LIKE_PROFILE, ...overrides }).postureKey;
+      const postureOf = (overrides: Partial<CustodyProfile>) => usdcProfile(overrides).postureKey;
       expect(postureOf({})).toBe("segregated");
       expect(postureOf({ bankruptcyRemoteness: "structured" })).toBe("segregated-remote");
       expect(postureOf({ segregation: "mixed" })).toBe("mixed");
@@ -437,7 +429,7 @@ describe("Custody evidence", () => {
 
       for (const segregation of ["segregated", "mixed", "omnibus", "unknown"] as const) {
         for (const bankruptcyRemoteness of ["structured", "contractual-only", "none", "unknown"] as const) {
-          const summary = project({ ...USDC_LIKE_PROFILE, segregation, bankruptcyRemoteness, rehypothecation: "prohibited" });
+          const summary = usdcProfile({ segregation, bankruptcyRemoteness, rehypothecation: "prohibited" });
           expect(summary.postureLabel).not.toMatch(/^undisclosed$/i);
           expect(summary.postureLabel.length).toBeLessThanOrEqual(30);
         }
@@ -446,7 +438,7 @@ describe("Custody evidence", () => {
 
     it("names a leading share only when no tie or unknown remainder could exceed it", () => {
       const withProviders = (providers: CustodyProfile["providers"]) =>
-        project({ ...USDC_LIKE_PROFILE, providers, rehypothecation: "unknown" }).summary;
+        usdcProfile({ providers, rehypothecation: "unknown" }).summary;
       expect(withProviders([bank("Minor bank", 20), bank("Major bank", 80)])).toContain("80%");
       expect(withProviders([bank("First bank"), bank("Second bank")])).not.toMatch(/\d%/);
       expect(withProviders([bank("Known minor bank", 20), bank("Unallocated bank")])).not.toMatch(/\d%/);
@@ -544,8 +536,9 @@ describe("Stablecoin detail client coin gating", () => {
   });
 
   describe("buildStablecoinDetailClientCoin display gating", () => {
+    const clientFor = (id: string) => buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get(id)!);
     it("preserves USDU's two reviewed self-referential claim labels across the server boundary", () => {
-      const c = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("usdu-usdu-finance")!);
+      const c = clientFor("usdu-usdu-finance");
       expect(c.reserves?.map((row) => row.name)).toEqual([
         "Self-referential claim (Curve LP in USDU/EURU and USDU/CHFU pools (CurveSeedAdapterV1))",
         "Self-referential claim (Morpho USDU Core vault shares)",
@@ -612,10 +605,10 @@ describe("Stablecoin detail client coin gating", () => {
       )!;
       expect([seen, customCustody.providers[0]?.entityId]).toEqual([["The Bank of New York Mellon (reserve accounts)"], "bny-mellon"]);
 
-      const usdc = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("usdc-circle")!);
-      const usde = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("usde-ethena")!);
-      const audd = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("audd-novatti")!);
-      const asusdf = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get("asusdf-astherus")!);
+      const usdc = clientFor("usdc-circle");
+      const usde = clientFor("usde-ethena");
+      const audd = clientFor("audd-novatti");
+      const asusdf = clientFor("asusdf-astherus");
       expect([
         usdc.attestorEntityId,
         usdc.bridgeRouteRiskSummary?.protocolEntities?.some((p) => p.entityId === "circle-cctp"),
@@ -625,7 +618,7 @@ describe("Stablecoin detail client coin gating", () => {
       ]).toEqual(["deloitte-and-touche-llp", true, "layerzero", true, undefined]);
 
       for (const id of ["eurq-quantoz", "pyusdx-moonpay"]) {
-        const coin = buildStablecoinDetailClientCoin(TRACKED_META_BY_ID.get(id)!);
+        const coin = clientFor(id);
         expect(coin.bridgeRouteRiskSummary?.protocolEntities?.some((p) => p.entityId === "layerzero")).toBeFalsy();
         expect(Object.values(coin.bridgeRouteRiskSummary?.protocolEntityByKey ?? {})).not.toContain("layerzero");
       }

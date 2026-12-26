@@ -57,24 +57,19 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
     ]);
   }
 
-  async function fetchDtrinityPoolChallenge(
+  async function fetchPoolChallenge(
     sources: Array<{ protocol: string; chain: string; price: number; tvl: number }>,
   ) {
-    const assets = [makePeggedAsset({
-      id: "dusd-dtrinity",
-      name: "dUSD",
-      symbol: "dUSD",
-      geckoId: "dtrinity-usd",
-    })];
+    const assets = [makePeggedAsset({ id: "fixture-usd", name: "Fixture", symbol: "FIX", geckoId: "fixture-usd" })];
     const observedAt = Math.floor(Date.now() / 1000) - 60;
-    installPrimaryPriceRoutes({ coingecko: { body: { "dtrinity-usd": { usd: 0.995, last_updated_at: observedAt } } } });
+    installPrimaryPriceRoutes({ coingecko: { body: { "fixture-usd": { usd: 0.995, last_updated_at: observedAt } } } });
     const db = makePoolChallengeDb([{
-      stablecoin_id: "dusd-dtrinity",
+      stablecoin_id: "fixture-usd",
       price_sources_json: JSON.stringify(sources),
       updated_at: observedAt,
     }]);
     const dlListPrices = new Map([
-      ["dusd-dtrinity", { price: 0.994, observedAt, observedAtMode: "upstream" as const }],
+      ["fixture-usd", { price: 0.994, observedAt, observedAtMode: "upstream" as const }],
     ]);
     return fetchPrimaryPrices(assets, db, undefined, undefined, undefined, undefined, dlListPrices);
   }
@@ -82,14 +77,14 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
   it("replaces price when ≥2 protocols diverge from soft consensus", async () => {
     // CG = $0.995, DL-list = $0.994 → agree within 50bps → high confidence
     // Two protocols (curve and balancer) show diverging prices → replace with TVL-weighted mean
-    const { results, stats } = await fetchDtrinityPoolChallenge([
+    const { results, stats } = await fetchPoolChallenge([
       { protocol: "uniswap-v3", chain: "ethereum", price: 1.0, tvl: 1_480_000 },
       { protocol: "curve", chain: "ethereum", price: 0.8, tvl: 849_000 },
       { protocol: "balancer", chain: "ethereum", price: 0.82, tvl: 967_000 },
     ]);
 
     expect(results.size).toBe(1);
-    const result = results.get("dusd-dtrinity")!;
+    const result = results.get("fixture-usd")!;
     expect(result.confidence).toBe("low");
     expect(stats.low).toBe(1);
     expect(stats.high).toBe(0);
@@ -103,27 +98,27 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
   it("downgrades but preserves price when only single protocol diverges", async () => {
     // CG = $0.995, DL-list = $0.994 → agree within 50bps → high confidence
     // Only one protocol (curve) diverges → downgrade confidence but keep consensus price
-    const { results } = await fetchDtrinityPoolChallenge([
+    const { results } = await fetchPoolChallenge([
       { protocol: "uniswap-v3", chain: "ethereum", price: 1.0, tvl: 1_480_000 },
       { protocol: "curve", chain: "ethereum", price: 0.8, tvl: 849_000 },
     ]);
 
     expect(results.size).toBe(1);
-    const result = results.get("dusd-dtrinity")!;
+    const result = results.get("fixture-usd")!;
     expect(result.confidence).toBe("low");
     // Single protocol diverges → price preserved (not replaced)
     expect(result.source).not.toBe("pool-tvl-weighted");
   });
 
   it("does NOT downgrade via pool challenge when pool divergence is <500bps", async () => {
-    const { results } = await fetchDtrinityPoolChallenge([
+    const { results } = await fetchPoolChallenge([
       { protocol: "curve", chain: "ethereum", price: 0.97, tvl: 500_000 },
     ]);
 
     expect(results.size).toBe(1);
     // Pool challenge doesn't fire (<500bps), but CG+DL-only downgrade applies
-    expect(results.get("dusd-dtrinity")!.confidence).toBe("single-source");
-    expect(results.get("dusd-dtrinity")!.source).not.toBe("pool-tvl-weighted");
+    expect(results.get("fixture-usd")!.confidence).toBe("single-source");
+    expect(results.get("fixture-usd")!.source).not.toBe("pool-tvl-weighted");
   });
 
   it.each([

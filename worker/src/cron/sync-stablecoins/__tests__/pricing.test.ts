@@ -10,6 +10,7 @@ import {
   createValidationContextResolver,
   getPostEnrichmentCandidatePricesForCurrentAsset,
   getPrimaryCandidatePricesForCurrentAsset,
+  prevalidatePrices,
   settleNominalPriceReferences,
   type ProtocolPriceOverride,
   type PreviousTrustedPrice,
@@ -275,7 +276,6 @@ describe("nominal par precedence (DEC-02 / CR-43)", () => {
     ["usbd-bima", "peggedUSD", 1],
     ["usdq-quill", "peggedUSD", 1],
     ["usdk-kast", "peggedUSD", 1],
-    ["usdn-noble", "peggedUSD", 1],
     ["zarm-mento", "peggedZAR", 0.0608],
     ["xofm-mento", "peggedXOF", 0.00172],
   ] as const;
@@ -385,6 +385,17 @@ describe("nominal par precedence (DEC-02 / CR-43)", () => {
     it.each(NOMINAL_ROUTES)("does not displace par for %s", async (id, pegType, par) => {
       expectPublishedNominal(await runPrecedence(makeAsset(id, pegType, buildMarket(par))), pegType, par);
     });
+  });
+
+  it.each([{}, market(1, {}), ...UNTRUSTED_MARKETS.map(([, quote]) => quote(1)),
+    { frozen: true, price: 99, nominalPriceReference: expectedReference("peggedUSD", 1) },
+  ])("leaves frozen USDN untouched %#", async (state) => {
+    const asset = makeAsset("usdn-noble", "peggedUSD", state);
+    const before = structuredClone(asset);
+    prevalidatePrices({ assets: [asset], validationContexts: createValidationContextResolver(), logLabel: "archive" });
+    expect(asset).toEqual(before);
+    await runPrecedence(asset);
+    expect(asset).toEqual(before);
   });
 
   it("retires SoFi nominal publication without weakening market trust", async () => {

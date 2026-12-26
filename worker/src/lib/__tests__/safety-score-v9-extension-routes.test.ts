@@ -374,20 +374,11 @@ describe("buildSafetyScoreV9RouteReviews physical-commodity outputs", () => {
 });
 
 describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
-  it("derives one retained route for a full-supply row without observations", () => {
-    expect(retRed(stub(mkFull()), USDC)).toMatchObject([{ lane: RED, disposition: "observed", rejection: null, observation: { routeId: `redemption:${USDC}:offchain-issuer`, routeFamily: "issuer-redemption", scoreEligible: true, evidenceKind: "documented-terms" } }]);
-  });
-
-  it("pairs every retained route with a matching route review", () => {
+  it("derives one scoreable retained route and matching review for a full-supply row without observations", () => {
     const f = stub(mkFull()), ret = retRed(f, USDC), revs = routeRevs(f, USDC);
+    expect(ret).toMatchObject([{ lane: RED, disposition: "observed", rejection: null, observation: { routeId: `redemption:${USDC}:offchain-issuer`, routeFamily: "issuer-redemption", scoreEligible: true, evidenceKind: "documented-terms" } }]);
     expect(revs.map((r) => `${r.lane}:${r.routeId}`)).toEqual(ret.map((r) => `${r.lane}:${r.observation.routeId}`));
-    expect(revs[0]).toMatchObject({ settlementModel: "atomic", settlementSlaSec: 0, modelConfidence: "medium" });
-  });
-
-  it("keeps an unmarked documented-bound route scoreable", () => {
-    const row = mkFull(), f = stub(row);
-    expect(rev0(f, row.stablecoinId)).toMatchObject({ lane: RED, coverageClass: EX_LB });
-    expect(retRed(f, row.stablecoinId)[0]).toMatchObject({ observation: { evidenceKind: "documented-terms", scoreEligible: true } });
+    expect(revs[0]).toMatchObject({ lane: RED, coverageClass: EX_LB, settlementModel: "atomic", settlementSlaSec: 0, modelConfidence: "medium" });
   });
 
   it("retains legal entitlement diagnostics without mutating the frozen redemption row", () => {
@@ -497,9 +488,9 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(revR(row)).toMatchObject({ lane: RED, coverageClass: EX_LB, modelConfidence: "high" });
   });
 
-  it.each([["unknown", "static-config"]] as const)("admits positive execution despite %s/%s labels", (rs, rss) => {
-    const row = liveDirect(rss), id = row.stablecoinId;
-    row.routeStatus = rs;
+  it("admits positive execution despite unknown/static-config labels", () => {
+    const row = liveDirect("static-config"), id = row.stablecoinId;
+    row.routeStatus = "unknown";
     Object.assign(row.capacityProfile!.exitRouteObservations![0]!, { scoreEligible: false, observedAt: NOW, freshnessSeconds: 0 });
     const { comp } = compileRed(id, row, NOW, "redemption:unscored-positive-capacity", (f) => {
       f.dexLiqMap[id]!.exitRouteObservations = [];
@@ -628,10 +619,10 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(trace.capacityPoint!.executableUsd).toBeCloseTo(Math.min(8_547.877507, issued) * Math.min(priceUsd, 1), 1);
   });
 
+  const onycFixture = readGzipJsonFixture<{ block: { number: number; timestamp: number; hash: Hex }; identities: { address: string; codeHash: Hex }[]; calls: { target: string; callData: string; returnData: Hex | null }[] }>(
+    new URL("../../cron/reserve-adapters/__tests__/fixtures/onre-onyc-observer-pinned.json.gz", import.meta.url));
   it.each([[0, 1_161_907.79857, 148.03], [-51.9, 872_739.22, 133.66], [-156.5, 347_287.09, 184.78], [-178.1, 115_587.04, 199.6], [-100, 868_528.17, 181.66]])("scores the largest ONyc sale that stays affordable with USDG at %s bps, not the 7.08M vault balance", async (bps, coins, cost) => {
-    const { block, calls, identities } = readGzipJsonFixture<{ block: { number: number; timestamp: number; hash: Hex }; identities: { address: string; codeHash: Hex }[]; calls: { target: string; callData: string; returnData: Hex | null }[] }>(
-      new URL("../../cron/reserve-adapters/__tests__/fixtures/onre-onyc-observer-pinned.json.gz", import.meta.url));
-    const nowSec = block.timestamp + 30;
+    const { block, calls, identities } = onycFixture, nowSec = block.timestamp + 30;
     const { trace } = await scoreObserved("onyc-onre", "usdg-paxos", bps, 200e6, nowSec, await observeRoute("onyc-onre", ONYC.inputContract, new AbortController().signal, undefined, { nowSec, client: {
       blockNumber: async () => block.number, blockTimestamp: async () => block.timestamp, blockHeader: async () => block, storage: async () => null,
       codeHash: async address => identities.find(row => row.address === address.toLowerCase())?.codeHash ?? null,
@@ -879,7 +870,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
     expect(v!.unitValueUsd / v!.expectedUnitValueUsd).toBeCloseTo(1 + bps / 1e4);
   });
 
-  it.each(["fresh"] as const)("keeps the admitted summary path when the additional capture is %s", () => {
+  it("keeps the admitted summary path when the additional capture is fresh", () => {
     const { f } = dexUsdc({ pegCurrency: "USD", currentDeviationBps: -2 });
     f.exitOutputPriceById = { [USDC]: outPx(0.99) };
     expect(val0(f, IN)).toMatchObject({ unitValueUsd: 0.9998, expectedUnitValueUsd: 1, sourceId: PEG_SRC, maxAgeSec: 365 * DAY });
@@ -1044,8 +1035,8 @@ describe("buildDexRouteReview model-confidence derivation", () => {
     expect(dRevs([o])[0]).toMatchObject({ modelConfidence: "medium" });
   });
 
-  it.each([SIM] as const)("keeps %s evidence at medium model confidence", (ev) => {
-    expect(dRevs([dObs(ev)])[0]).toMatchObject({ lane: "dex", executionCertainty: "bounded", modelConfidence: "medium" });
+  it("keeps reserve-based-amm-simulation evidence at medium model confidence", () => {
+    expect(dRevs([dObs(SIM)])[0]).toMatchObject({ lane: "dex", executionCertainty: "bounded", modelConfidence: "medium" });
   });
 
   it("lifts only the measured route when evidence kinds are mixed", () => {
@@ -1074,29 +1065,26 @@ describe("issuer stablecoin payout valuation", () => {
 });
 
 describe("Theo executed eligible-cohort rail", () => {
-  it.each([["onchain", 5, EX_LB], ["static-config", 5, EX_LB]] as const)("projects %s openness with %s bps costs as %s", (routeStatusSource, feeBps, coverageClass) => {
-    const clk = 1790748096, row = mkFull({
-      stablecoinId: "thusd-theo", routeFamily: "stablecoin-redeem", accessModel: "whitelisted-onchain", holderEligibility: "whitelisted-primary",
+  it.each(["onchain", "static-config"] as const)("projects %s openness with 5 bps costs as exact-lower-bound", (routeStatusSource) => {
+    const id = "thusd-theo", clk = 1_790_748_096, cap = 220_400, config = getCfg(id)!;
+    const capacityProfile = { immediateUsd: cap, scoringUsd: cap, scoringHorizon: "immediate" as const, capacityProfileConfidence: "live-direct" as const, modeledExitSizeUsd: 1e7 };
+    const row = mkFull({
+      stablecoinId: id, routeFamily: "stablecoin-redeem", accessModel: "whitelisted-onchain", holderEligibility: "whitelisted-primary",
       settlementModel: "immediate", settlementDelaySec: 0, executionModel: "deterministic-onchain", outputAssetType: "stable-basket",
       sourceMode: "dynamic", provider: "reserve-sync-metadata", capacityKind: "live-direct-bounded", capacityConfidence: "live-direct",
-      freshnessKind: "same-run-onchain", capacitySemantics: "immediate-bounded",
-      capacityProfile: { immediateUsd: 220400, scoringUsd: 220400, scoringHorizon: "immediate", capacityProfileConfidence: "live-direct", modeledExitSizeUsd: 1e7 },
-      modelConfidence: "high", routeStatus: "open", routeStatusSource, feeBps, feeModelKind: "fixed-bps", feeConfidence: "fixed",
-      immediateCapacityUsd: 220400, updatedAt: clk, sourceTimestamp: clk,
+      freshnessKind: "same-run-onchain", capacitySemantics: "immediate-bounded", modelConfidence: "high", routeStatusSource, feeBps: 5,
+      immediateCapacityUsd: cap, updatedAt: clk, sourceTimestamp: clk, capacityProfile,
     });
     const f = stub(row, clk), obs = buildRedObs({
-      stablecoinId: row.stablecoinId, config: getCfg(row.stablecoinId)!, capacityProfile: row.capacityProfile,
-      scoringCapacityUsd: row.immediateCapacityUsd, supplyUsd: 132_370_676.056526, routeStatus: row.routeStatus, resolutionState: row.resolutionState,
-      sourceMode: row.sourceMode, capacityConfidence: row.capacityConfidence, capacityKind: row.capacityKind, freshnessKind: row.freshnessKind,
-      evidenceObservedAt: clk, settlementDelaySec: row.settlementDelaySec, resolvedFeeBps: row.feeBps, now: clk,
+      ...row, config, capacityProfile, scoringCapacityUsd: cap, supplyUsd: 132_370_676.056526, evidenceObservedAt: clk, resolvedFeeBps: 5, now: clk,
     });
     expect(obs).not.toBeNull();
-    row.capacityProfile = { ...row.capacityProfile!, immediateUsd: 220400, scoringUsd: 220400, scoringHorizon: "immediate", exitRouteObservations: [{ ...obs!, modelConfidence: "high" }] };
+    setObs(row, [{ ...obs!, modelConfidence: "high" }]);
     setPeg(f, { [USDC]: { currentDeviationBps: 0, priceObservedAt: clk }, [USDT]: { currentDeviationBps: 0, priceObservedAt: clk } });
-    const rev = rev0(f, row.stablecoinId);
-    expect(rev).toMatchObject({ coverageClass, settlementModel: "bounded-delay", settlementSlaSec: 0, minRedeemUsd: 1, modelConfidence: "high", output: { kind: TRK, assetKeys: [USDC, USDT] } });
-    expect(rev.executionCosts).toContainEqual({ requestedNotionalUsd: 1e7, maxCostBps: 200, executionCostBps: feeBps });
-    expect(getCfg("thusd-theo")?.v9RouteReviewTerms?.scoringDisposition).toBeUndefined();
+    const rev = rev0(f, id);
+    expect(rev).toMatchObject({ coverageClass: EX_LB, settlementModel: "bounded-delay", settlementSlaSec: 0, minRedeemUsd: 1, modelConfidence: "high", output: { kind: TRK, assetKeys: [USDC, USDT] } });
+    expect(rev.executionCosts).toContainEqual({ requestedNotionalUsd: 1e7, maxCostBps: 200, executionCostBps: 5 });
+    expect(config.v9RouteReviewTerms?.scoringDisposition).toBeUndefined();
   });
 });
 
@@ -1117,8 +1105,8 @@ describe("captured local-fiat output and cost references", () => {
   const uFx = (output?: RouteObs["output"], peg?: Record<string, unknown>, ov?: Partial<RedEnt>) => redFx({ rowOverrides: { stablecoinId: USDC, ...ov }, output, pegDataById: peg });
   const capturedJpy = () => uFx({ kind: UNRES, assetKeys: ["fiat:JPY"] }, capPeg("JPY"));
 
-  it.each(["CHF"])("values %s fiat with the captured currency reference, not USD par", (c) => {
-    expect(val0(uFx({ kind: "fiat", currency: c }, capPeg(c)).f, USDC)).toMatchObject({ unitValueUsd: 1.25, expectedUnitValueUsd: 1.25, observedAtSec: NOW - 60, sourceId: "captured-fiat-fx-reference", maxAgeSec: DAY });
+  it("values CHF fiat with the captured currency reference, not USD par", () => {
+    expect(val0(uFx({ kind: "fiat", currency: "CHF" }, capPeg("CHF")).f, USDC)).toMatchObject({ unitValueUsd: 1.25, expectedUnitValueUsd: 1.25, observedAtSec: NOW - 60, sourceId: "captured-fiat-fx-reference", maxAgeSec: DAY });
   });
 
   it("resolves unpinned producer output at fact-build time and fails closed without captured FX", () => {

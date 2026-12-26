@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   makeAltYieldSource,
-  makeYieldProvenance,
-  makeYieldRanking,
+  makeYieldProvenance as provenance,
+  makeYieldRanking as ranking,
 } from "@shared/test-utils/yield-ranking-fixtures";
-import { RISK_BUDGET_FILTER_KEYS, YIELD_FILTER_AXIS_REGISTRY, YIELD_LANDING_RISK_BUDGET, buildYieldViewModel, describeYieldPickLiveState, prepareYieldUniverse, riskBudgetUrlValue, selectTopPysRows } from "@/lib/yield-view-model";
+import { RISK_BUDGET_FILTER_KEYS, YIELD_FILTER_AXIS_REGISTRY, YIELD_LANDING_RISK_BUDGET, buildYieldViewModel as buildView, describeYieldPickLiveState, prepareYieldUniverse, riskBudgetUrlValue, selectTopPysRows } from "@/lib/yield-view-model";
 import type { CoinState } from "@shared/lib/coin-state";
 import type { YieldViewModelUrlParams } from "@/lib/yield-view-config";
 import { formatTvlOption } from "@/lib/yield-view-model-helpers";
@@ -31,35 +31,35 @@ import { formatYieldSourceRiskSummary } from "@/lib/yield-source-risk";
 
 const USD_BENCH = { benchmarkKey: "USD", benchmarkLabel: "USD 3M T-Bill", benchmarkRate: 4.25 } as const;
 const EUR_BENCH = { benchmarkKey: "EUR", benchmarkLabel: "EUR 3M compounded ESTR", benchmarkRate: 2.5 } as const;
-
+const USDC = "usdc-circle", EURC = "eurc-circle", USDT = "usdt-tether";
 const rows = [
-  makeYieldRanking({
-    id: "usdc-circle", symbol: "USDC", name: "USD Coin", yieldType: "lending-opportunity",
+  ranking({
+    id: USDC, symbol: "USDC", name: "USD Coin", yieldType: "lending-opportunity",
     warningSignals: [], safetyScore: 82, sourceTvlUsd: 5_000_000, sourceRisk: { sourceDepthRatio: 0.0005 },
     pharosYieldScore: 72, ...USD_BENCH,
-    provenance: makeYieldProvenance({ confidenceTier: "curated", sourceSwitch: true, ...USD_BENCH }),
+    provenance: provenance({ confidenceTier: "curated", sourceSwitch: true, ...USD_BENCH }),
     altSources: [makeAltYieldSource({ yieldSource: "Aave V3 USDC", dataSource: "defillama-auto" })],
   }),
-  makeYieldRanking({
-    id: "eurc-circle", symbol: "EURC", name: "EURC", yieldType: "lending-vault",
+  ranking({
+    id: EURC, symbol: "EURC", name: "EURC", yieldType: "lending-vault",
     warningSignals: ["yield-spike"], safetyScore: null, safetyGrade: null, sourceTvlUsd: null,
     pharosYieldScore: 66, ...EUR_BENCH,
-    provenance: makeYieldProvenance({ confidenceTier: "deterministic", ...EUR_BENCH }),
+    provenance: provenance({ confidenceTier: "deterministic", ...EUR_BENCH }),
   }),
-  makeYieldRanking({
-    id: "usdt-tether", symbol: "USDT", name: "Tether USD", yieldType: "lending-opportunity",
+  ranking({
+    id: USDT, symbol: "USDT", name: "Tether USD", yieldType: "lending-opportunity",
     warningSignals: ["low-source-tvl"], safetyScore: 65, sourceTvlUsd: 50_000_000, sourceRisk: { sourceDepthRatio: 0.005 },
     pharosYieldScore: 58, ...USD_BENCH,
-    provenance: makeYieldProvenance({ confidenceTier: "discovered", ...USD_BENCH }),
+    provenance: provenance({ confidenceTier: "discovered", ...USD_BENCH }),
   }),
 ];
 
-type ViewParams = Parameters<typeof buildYieldViewModel>[1];
+type ViewParams = Parameters<typeof buildView>[1];
 const viewOf = (list: YieldRanking[], params: ViewParams, watchlistIds: ReadonlySet<string> | null = null) =>
-  buildYieldViewModel(prepareYieldUniverse(list, watchlistIds), params);
+  buildView(prepareYieldUniverse(list, watchlistIds), params);
 const viewOfRows = (params: ViewParams, watchlistIds: ReadonlySet<string> | null = null) =>
   viewOf(rows, params, watchlistIds);
-const visibleIds = (model: ReturnType<typeof buildYieldViewModel>) => model.visibleRows.map((row) => row.id);
+const visibleIds = (model: ReturnType<typeof buildView>) => model.visibleRows.map((row) => row.id);
 
 describe("TVL filter capacity labels", () => {
   it.each([NaN, Infinity, -Infinity])("keeps invalid capacity %s unavailable", (value) => {
@@ -90,13 +90,13 @@ describe("buildYieldViewModel", () => {
   });
 
   it.each([
-    [{ risk: "any", peg: "non-usd" }, ["eurc-circle"]],
-    [{ risk: "any", yieldType: "lending-vault" }, ["eurc-circle"]],
-    [{ risk: "any", q: "eur" }, ["eurc-circle"]],
-    [{ risk: "any", warnings: "only" }, ["eurc-circle", "usdt-tether"]],
-    [{ risk: "any", sourceConfidence: "deterministic" }, ["eurc-circle"]],
-    [{ risk: "any", benchmark: "EUR" }, ["eurc-circle"]],
-    [{ risk: "any", opportunity: "holder-yield" }, ["eurc-circle"]],
+    [{ risk: "any", peg: "non-usd" }, [EURC]],
+    [{ risk: "any", yieldType: "lending-vault" }, [EURC]],
+    [{ risk: "any", q: "eur" }, [EURC]],
+    [{ risk: "any", warnings: "only" }, [EURC, USDT]],
+    [{ risk: "any", sourceConfidence: "deterministic" }, [EURC]],
+    [{ risk: "any", benchmark: "EUR" }, [EURC]],
+    [{ risk: "any", opportunity: "holder-yield" }, [EURC]],
   ])("independently filters by %j", (filters, expected) => {
     expect(visibleIds(viewOfRows(filters)).sort()).toEqual(expected);
   });
@@ -107,17 +107,14 @@ describe("buildYieldViewModel", () => {
       sourceConfidence: "deterministic", benchmark: "EUR", opportunity: "holder-yield",
     } as const;
     const model = viewOfRows({ risk: "any", ...filter });
-    expect(visibleIds(model)).toEqual(["eurc-circle"]);
+    expect(visibleIds(model)).toEqual([EURC]);
     expect(model.filters).toMatchObject(filter);
   });
 
   it("groups fixed-yield PT and structured-tranche rows with external opportunity rows", () => {
-    const opportunityRows = [
-      makeYieldRanking({ id: "native", symbol: "NATIVE", yieldType: "lending-vault" }),
-      makeYieldRanking({ id: "lend", symbol: "LEND", yieldType: "lending-opportunity" }),
-      makeYieldRanking({ id: "fixed", symbol: "FIXED", yieldType: "fixed-yield" }),
-      makeYieldRanking({ id: "tranche", symbol: "TRANCHE", yieldType: "structured-tranche" }),
-    ];
+    const opportunityRows = ([
+      ["native", "lending-vault"], ["lend", "lending-opportunity"], ["fixed", "fixed-yield"], ["tranche", "structured-tranche"],
+    ] as const).map(([id, yieldType]) => ranking({ id, symbol: id.toUpperCase(), yieldType }));
     const model = viewOf(opportunityRows, { risk: "any", opportunity: "lending-opportunity" });
     expect(visibleIds(model).sort()).toEqual(["fixed", "lend", "tranche"]);
     expect(model.comparisonLabel).toBe("External opportunities");
@@ -137,7 +134,7 @@ describe("buildYieldViewModel", () => {
 
   it("keeps expanded benchmark registry values valid when matching rows exist", () => {
     const mxn = { benchmarkKey: "MXN", benchmarkLabel: "MXN short rate", benchmarkRate: 10.5 } as const;
-    const model = viewOf([makeYieldRanking({ id: "mxn-yield-row", symbol: "MXNY", name: "MXN Yield", ...mxn, provenance: makeYieldProvenance(mxn) })], { benchmark: "MXN" });
+    const model = viewOf([ranking({ id: "mxn-yield-row", symbol: "MXNY", name: "MXN Yield", ...mxn, provenance: provenance(mxn) })], { benchmark: "MXN" });
     expect(model.filters.benchmark).toBe("MXN");
     expect(model.invalidParamKeys).not.toContain("benchmark");
     expect(visibleIds(model)).toEqual(["mxn-yield-row"]);
@@ -145,38 +142,38 @@ describe("buildYieldViewModel", () => {
   });
 
   it("excludes null safety and TVL only when minimum filters are set", () => {
-    expect(visibleIds(viewOfRows({ risk: "any" }))).toContain("eurc-circle");
-    expect(visibleIds(viewOfRows({ risk: "any", minSafety: "70" }))).toEqual(["usdc-circle"]);
-    expect(visibleIds(viewOfRows({ risk: "any", minTvl: "10000000" }))).toEqual(["usdt-tether"]);
+    expect(visibleIds(viewOfRows({ risk: "any" }))).toContain(EURC);
+    expect(visibleIds(viewOfRows({ risk: "any", minSafety: "70" }))).toEqual([USDC]);
+    expect(visibleIds(viewOfRows({ risk: "any", minTvl: "10000000" }))).toEqual([USDT]);
   });
 
   it("filters source confidence by the selected source, not alternate sources", () => {
-    expect(visibleIds(viewOfRows({ sourceConfidence: "curated" }))).toEqual(["usdc-circle"]);
+    expect(visibleIds(viewOfRows({ sourceConfidence: "curated" }))).toEqual([USDC]);
   });
 
   it("derives view-rank labels inside the filtered comparable set", () => {
     const model = viewOfRows({ risk: "any", peg: "non-usd" });
     expect(model.visibleRows).toHaveLength(1);
-    expect(model.visibleRows[0]).toMatchObject({ id: "eurc-circle", viewRank: 1, rankLabel: "#1 in Non-USD set" });
+    expect(model.visibleRows[0]).toMatchObject({ id: EURC, viewRank: 1, rankLabel: "#1 in Non-USD set" });
   });
 
   it("filters by URL-backed source depth lens", () => {
-    expect(visibleIds(viewOfRows({ risk: "any", depth: "thin" }))).toEqual(["usdc-circle"]);
-    expect(visibleIds(viewOfRows({ risk: "any", depth: "moderate" }))).toEqual(["usdt-tether"]);
-    expect(visibleIds(viewOfRows({ risk: "any", depth: "hide-thin" }))).toEqual(["eurc-circle", "usdt-tether"]);
+    for (const [depth, ids] of [["thin", [USDC]], ["moderate", [USDT]], ["hide-thin", [EURC, USDT]]] as const) {
+      expect(visibleIds(viewOfRows({ risk: "any", depth })), depth).toEqual(ids);
+    }
     expect(viewOfRows({ risk: "any" }).options.depth.find((o) => o.value === "hide-thin")).toEqual({
       value: "hide-thin", label: "Hide thin venues", count: 2,
     });
   });
 
   it("filters rows with changed sources from URL state", () => {
-    expect(visibleIds(viewOfRows({ risk: "any", sourceChanged: "only" }))).toEqual(["usdc-circle"]);
-    expect(visibleIds(viewOfRows({ risk: "any", sourceChanged: "none" }))).toEqual(["eurc-circle", "usdt-tether"]);
+    expect(visibleIds(viewOfRows({ risk: "any", sourceChanged: "only" }))).toEqual([USDC]);
+    expect(visibleIds(viewOfRows({ risk: "any", sourceChanged: "none" }))).toEqual([EURC, USDT]);
   });
 
   it("filters by source posture with watch as a clean-or-watch cap", () => {
     const postureRow = (id: string, symbol: string, sourceRisk: NonNullable<YieldRanking["sourceRisk"]>) =>
-      makeYieldRanking({ id, symbol, sourceRisk: { sourceAgeSeconds: 60, ...sourceRisk }, sourceTvlUsd: 10_000_000, warningSignals: [], provenance: makeYieldProvenance({ sourceSwitch: false }) });
+      ranking({ id, symbol, sourceRisk: { sourceAgeSeconds: 60, ...sourceRisk }, sourceTvlUsd: 10_000_000, warningSignals: [], provenance: provenance({ sourceSwitch: false }) });
     const postureRows = [
       postureRow("clean-row", "CLN", { sourceRiskPenalty: 1.05, sourceDepthRatio: 0.005, venueRiskTier: "low" }),
       postureRow("watch-row", "WCH", { sourceRiskPenalty: 1.15, sourceDepthRatio: 0.005, venueRiskTier: "medium" }),
@@ -204,31 +201,31 @@ describe("buildYieldViewModel", () => {
   });
 
   it("filters rising rows by current vs 30d APY with observation floor", () => {
-    const trendingRows = [
-      makeYieldRanking({ id: "rising-row", symbol: "RISE", name: "Rising", currentApy: 8, apy30d: 5, sourceRisk: { observationCount30d: 12 } }),
-      makeYieldRanking({ id: "flat-row", symbol: "FLAT", name: "Flat", currentApy: 5, apy30d: 5, sourceRisk: { observationCount30d: 12 } }),
-      makeYieldRanking({ id: "thin-history-row", symbol: "THIN", name: "Thin History", currentApy: 9, apy30d: 5, sourceRisk: { observationCount30d: 3 } }),
-    ];
+    const trendingRows = ([
+      ["rising-row", "RISE", "Rising", 8, 12], ["flat-row", "FLAT", "Flat", 5, 12], ["thin-history-row", "THIN", "Thin History", 9, 3],
+    ] as const).map(([id, symbol, name, currentApy, observationCount30d]) =>
+      ranking({ id, symbol, name, currentApy, apy30d: 5, sourceRisk: { observationCount30d } }));
     expect(visibleIds(viewOf(trendingRows, { trending: "rising" }))).toEqual(["rising-row"]);
   });
 
   it("filters rows by the aud-cad and other peg aggregates", () => {
     const audCadOtherRows = [
-      makeYieldRanking({ id: "audd-novatti", symbol: "AUDD" }),
-      makeYieldRanking({ id: "cadm-mento", symbol: "CADM" }),
-      makeYieldRanking({ id: "zarp-zarp", symbol: "ZARP" }),
-      makeYieldRanking({ id: "usdc-circle", symbol: "USDC" }),
+      ranking({ id: "audd-novatti", symbol: "AUDD" }),
+      ranking({ id: "cadm-mento", symbol: "CADM" }),
+      ranking({ id: "zarp-zarp", symbol: "ZARP" }),
+      ranking({ id: USDC, symbol: "USDC" }),
     ];
-    const audCadModel = viewOf(audCadOtherRows, { peg: "aud-cad" });
-    expect(visibleIds(audCadModel)).toEqual(["audd-novatti", "cadm-mento"]);
-    expect(audCadModel.comparisonLabel).toBe("AUD/CAD set");
-    const otherModel = viewOf(audCadOtherRows, { peg: "other" });
-    expect(visibleIds(otherModel)).toEqual(["zarp-zarp"]);
-    expect(otherModel.comparisonLabel).toBe("Other currencies set");
+    for (const [peg, ids, label] of [
+      ["aud-cad", ["audd-novatti", "cadm-mento"], "AUD/CAD set"], ["other", ["zarp-zarp"], "Other currencies set"],
+    ] as const) {
+      const model = viewOf(audCadOtherRows, { peg });
+      expect(visibleIds(model)).toEqual(ids);
+      expect(model.comparisonLabel).toBe(label);
+    }
   });
 
   it("accepts aud-cad and other peg URL params even when no peg-pill option matches", () => {
-    const model = viewOf([makeYieldRanking({ id: "audd-novatti", symbol: "AUDD" })], { peg: "aud-cad" });
+    const model = viewOf([ranking({ id: "audd-novatti", symbol: "AUDD" })], { peg: "aud-cad" });
     expect(model.filters.peg).toBe("aud-cad");
     expect(model.invalidParamKeys).not.toContain("peg");
   });
@@ -236,21 +233,21 @@ describe("buildYieldViewModel", () => {
   it("handles watchlist and attention filtering, defaults, and invalid URL params", () => {
     const base = viewOfRows({ risk: "any" });
     expect(base.filters.watchlist).toBe("all");
-    expect(visibleIds(base)).toEqual(["usdc-circle", "eurc-circle", "usdt-tether"]);
+    expect(visibleIds(base)).toEqual([USDC, EURC, USDT]);
     expect(base.options.watchlist.find((o) => o.value === "only")?.count).toBe(0);
     expect(viewOfRows({ watchlist: "only" }).visibleRows).toEqual([]);
     const bogus = viewOfRows({ watchlist: "bogus" });
     expect(bogus.filters.watchlist).toBe("all");
     expect(bogus.invalidParamKeys).toContain("watchlist");
 
-    const two = new Set(["usdc-circle", "usdt-tether"]);
+    const two = new Set([USDC, USDT]);
     expect(viewOfRows({ risk: "any" }, two).options.watchlist.find((o) => o.value === "only")?.count).toBe(2);
-    expect(visibleIds(viewOfRows({ risk: "any", watchlist: "only" }, two))).toEqual(["usdc-circle", "usdt-tether"]);
+    expect(visibleIds(viewOfRows({ risk: "any", watchlist: "only" }, two))).toEqual([USDC, USDT]);
 
-    const three = new Set(["usdc-circle", "eurc-circle", "usdt-tether"]);
+    const three = new Set([USDC, EURC, USDT]);
     expect(viewOfRows({ risk: "any" }, three).options.attention.find((o) => o.value === "watchlist")?.count).toBe(3);
     const att = viewOfRows({ risk: "any", attention: "watchlist" }, three);
-    expect(visibleIds(att)).toEqual(["usdc-circle", "eurc-circle", "usdt-tether"]);
+    expect(visibleIds(att)).toEqual([USDC, EURC, USDT]);
     expect(att.comparisonLabel).toBe("Watched rows needing attention");
     expect(visibleIds(viewOfRows({ risk: "any", watchlist: "only", warnings: "only", sourceChanged: "only" }, three))).toEqual([]);
   });
@@ -271,8 +268,8 @@ describe("buildYieldViewModel", () => {
 
   it("does not treat operational advisories as warnings for the warnings filter or watchlist attention", () => {
     const advisoryRows = [
-      makeYieldRanking({ id: "advisory", symbol: "ADV", safetyScore: 90, warningSignals: ["aging", "data-stale", "benchmark-degraded"] }),
-      makeYieldRanking({ id: "real", symbol: "REL", safetyScore: 90, warningSignals: ["aging", "yield-spike"] }),
+      ranking({ id: "advisory", symbol: "ADV", safetyScore: 90, warningSignals: ["aging", "data-stale", "benchmark-degraded"] }),
+      ranking({ id: "real", symbol: "REL", safetyScore: 90, warningSignals: ["aging", "yield-spike"] }),
     ];
     expect(visibleIds(viewOf(advisoryRows, { risk: "any", warnings: "only" }))).toEqual(["real"]);
     const hidden = viewOf(advisoryRows, { risk: "any", warnings: "hide" });
@@ -284,18 +281,18 @@ describe("buildYieldViewModel", () => {
     const paused: CoinState = { kind: "paused", notice: { type: "warning", title: "Deposits disabled", kind: "paused" } };
     const depeg = (deviationBps: number): CoinState => ({ kind: "depeg", deviationBps, ddrTier: null, ddrMethodologyVersion: null });
     const universe = prepareYieldUniverse([
-      makeYieldRanking({ id: "usdg-paxos", symbol: "USDG", pharosYieldScore: 90,
-        provenance: makeYieldProvenance({ sourceKey: "linked-variant:steakusdg-steakhouse:onchain:steakusdg-steakhouse" }) }),
-      makeYieldRanking({ id: "depegged", symbol: "DPG", pharosYieldScore: 85 }),
-      makeYieldRanking({ id: "dews-alert", symbol: "DWS", pharosYieldScore: 80 }),
-      makeYieldRanking({ id: "calm", symbol: "CLM", pharosYieldScore: 70 }),
+      ranking({ id: "usdg-paxos", symbol: "USDG", pharosYieldScore: 90,
+        provenance: provenance({ sourceKey: "linked-variant:steakusdg-steakhouse:onchain:steakusdg-steakhouse" }) }),
+      ranking({ id: "depegged", symbol: "DPG", pharosYieldScore: 85 }),
+      ranking({ id: "dews-alert", symbol: "DWS", pharosYieldScore: 80 }),
+      ranking({ id: "calm", symbol: "CLM", pharosYieldScore: 70 }),
     ], null, new Map<string, readonly CoinState[]>([
       ["steakusdg-steakhouse", [{ kind: "quarantined" }, depeg(-150), paused, { kind: "dews", band: "ALERT" }]],
       ["depegged", [depeg(-420)]],
       ["dews-alert", [{ kind: "dews", band: "ALERT" }]],
     ]));
-    expect(visibleIds(buildYieldViewModel(universe, {}))).toEqual(["dews-alert", "calm"]);
-    const all = buildYieldViewModel(universe, { risk: "any" }).visibleRows;
+    expect(visibleIds(buildView(universe, {}))).toEqual(["dews-alert", "calm"]);
+    const all = buildView(universe, { risk: "any" }).visibleRows;
     expect(all.map((r) => r.id)).toEqual(["usdg-paxos", "depegged", "dews-alert", "calm"]);
     expect(all[0].coinStates).toEqual([{ kind: "quarantined" }, depeg(-150), paused].map((s) => ({ ...s, venue: "steakUSDG" })));
     expect(selectTopPysRows(all).map((r) => r.id)).toEqual(["dews-alert", "calm"]);
@@ -306,8 +303,8 @@ describe("buildYieldViewModel", () => {
 
   it("applies the opportunistic landing band only when the URL omits risk", () => {
     const bandRows = [
-      makeYieldRanking({ id: "low-safety", symbol: "LOW", safetyScore: 40, warningSignals: [] }),
-      makeYieldRanking({ id: "warned", symbol: "WRN", safetyScore: 90, warningSignals: ["yield-spike"] }),
+      ranking({ id: "low-safety", symbol: "LOW", safetyScore: 40, warningSignals: [] }),
+      ranking({ id: "warned", symbol: "WRN", safetyScore: 90, warningSignals: ["yield-spike"] }),
     ];
     expect(visibleIds(viewOf(bandRows, {}))).toEqual([]);
     expect(visibleIds(viewOf(bandRows, { risk: "any" })).sort()).toEqual(["low-safety", "warned"]);
@@ -315,15 +312,15 @@ describe("buildYieldViewModel", () => {
 
   it("stacks explicit risk-budget params on top of the landing band", () => {
     const stacked = viewOfRows({ minSafety: "80" });
-    expect(visibleIds(stacked)).toEqual(["usdc-circle"]);
+    expect(visibleIds(stacked)).toEqual([USDC]);
     expect(stacked.normalizedParams.risk).toBeNull();
   });
 
   it("computes cohort percentile per row and suppresses small cohorts", () => {
     const cohortRows = Array.from({ length: 12 }, (_, i) =>
-      makeYieldRanking({ id: `lend-${i}`, symbol: `LEND${i}`, yieldType: "lending-opportunity", safetyGrade: "A", pharosYieldScore: i * 5 }));
+      ranking({ id: `lend-${i}`, symbol: `LEND${i}`, yieldType: "lending-opportunity", safetyGrade: "A", pharosYieldScore: i * 5 }));
     const smallCohort = Array.from({ length: 3 }, (_, i) =>
-      makeYieldRanking({ id: `vault-${i}`, symbol: `VLT${i}`, yieldType: "lending-vault", safetyGrade: "B", pharosYieldScore: i * 10 }));
+      ranking({ id: `vault-${i}`, symbol: `VLT${i}`, yieldType: "lending-vault", safetyGrade: "B", pharosYieldScore: i * 10 }));
     const model = viewOf([...cohortRows, ...smallCohort], {});
     const byId = (id: string) => model.visibleRows.find((r) => r.id === id);
     expect(byId("lend-11")?.cohortPercentile?.cohortSize).toBe(12);
@@ -334,9 +331,9 @@ describe("buildYieldViewModel", () => {
   });
 
   it("excludes tokenized funds by default, exempts ungraded funds from the default Safety floor when included, and recovers them via suggestions", () => {
-    const unrated = (overrides: Partial<YieldRanking>) => makeYieldRanking({
+    const unrated = (overrides: Partial<YieldRanking>) => ranking({
       yieldType: "nav-appreciation", safetyGrade: "NR", safetyScore: 40, pharosYieldScore: null,
-      provenance: makeYieldProvenance({ usedDefaultSafety: true }), ...overrides,
+      provenance: provenance({ usedDefaultSafety: true }), ...overrides,
     });
     const withFundRows = [
       ...rows,
@@ -346,12 +343,12 @@ describe("buildYieldViewModel", () => {
     ];
     const universe = prepareYieldUniverse(withFundRows, null);
 
-    const defaultLanding = buildYieldViewModel(universe, {});
+    const defaultLanding = buildView(universe, {});
     expect(visibleIds(defaultLanding)).not.toContain("buidl-blackrock");
     expect(visibleIds(defaultLanding)).not.toContain("unrated-stablecoin");
     expect(defaultLanding.totalRows).toBe(rows.length + 1);
 
-    const includedLanding = buildYieldViewModel(universe, { includeFunds: "true" });
+    const includedLanding = buildView(universe, { includeFunds: "true" });
     const buidlRow = includedLanding.visibleRows.find((r) => r.id === "buidl-blackrock");
     expect(buidlRow).toBeDefined();
     expect(buidlRow?.isTokenizedFund).toBe(true);
@@ -361,19 +358,13 @@ describe("buildYieldViewModel", () => {
     expect(includedLanding.totalRows).toBe(withFundRows.length);
     expect(includedLanding.invalidParamKeys).toEqual([]);
 
-    const searchedCleanFund = buildYieldViewModel(universe, { q: "BUIDL" });
-    expect(searchedCleanFund.emptyState.isEmpty).toBe(true);
-    expect(searchedCleanFund.emptyState.suggestions).toEqual(expect.arrayContaining([
-      expect.objectContaining({ filterKey: "includeFunds", targetValue: "true", gain: 1 }),
-    ]));
+    for (const [q, filterKey, targetValue] of [["BUIDL", "includeFunds", "true"], ["USYC", "risk+includeFunds", "any"]] as const) {
+      const { emptyState } = buildView(universe, { q });
+      expect(emptyState.isEmpty).toBe(true);
+      expect(emptyState.suggestions).toEqual(expect.arrayContaining([expect.objectContaining({ filterKey, targetValue, gain: 1 })]));
+    }
 
-    const searchedWarnedFund = buildYieldViewModel(universe, { q: "USYC" });
-    expect(searchedWarnedFund.emptyState.isEmpty).toBe(true);
-    expect(searchedWarnedFund.emptyState.suggestions).toEqual(expect.arrayContaining([
-      expect.objectContaining({ filterKey: "risk+includeFunds", targetValue: "any", gain: 1 }),
-    ]));
-
-    const invalid = buildYieldViewModel(universe, { includeFunds: "nope" });
+    const invalid = buildView(universe, { includeFunds: "nope" });
     expect(invalid.filters.includeFunds).toBe("exclude");
     expect(invalid.invalidParamKeys).toEqual(["includeFunds"]);
   });
@@ -398,13 +389,13 @@ describe("buildYieldViewModel", () => {
     "counts every risk-budget stop after replacing risk axes from $name",
     ({ params }) => {
       const universe = prepareYieldUniverse(rows, null);
-      const before = buildYieldViewModel(universe, params);
+      const before = buildView(universe, params);
       for (const stop of before.riskBudget.stops) {
         const target = { ...params } as YieldViewModelUrlParams;
         for (const key of RISK_BUDGET_FILTER_KEYS) delete target[key];
         if (stop.key === YIELD_LANDING_RISK_BUDGET) delete target.risk;
         else target.risk = riskBudgetUrlValue(stop.key);
-        const after = buildYieldViewModel(universe, target);
+        const after = buildView(universe, target);
         expect(stop.count, stop.key).toBe(after.visibleRows.length);
         expect(after.filters.peg).toBe(before.filters.peg);
         expect(after.filters.q).toBe(before.filters.q);
@@ -416,24 +407,23 @@ describe("buildYieldViewModel", () => {
 
   it("names the applied risk band instead of one of its axes", () => {
     const universe = prepareYieldUniverse(rows, null);
-    const landing = buildYieldViewModel(universe, {});
+    const landing = buildView(universe, {});
     expect(landing.comparisonLabel).toBe("Opportunistic");
     expect(landing.visibleRows.every((r) => r.rankLabel.endsWith("in Opportunistic"))).toBe(true);
-    expect(buildYieldViewModel(universe, { risk: "conservative" }).comparisonLabel).toBe("Conservative");
-    expect(buildYieldViewModel(universe, { risk: "balanced" }).comparisonLabel).toBe("Balanced");
-    expect(buildYieldViewModel(universe, { risk: "any", warnings: "hide" }).comparisonLabel).toBe("No-warning set");
+    expect(buildView(universe, { risk: "conservative" }).comparisonLabel).toBe("Conservative");
+    expect(buildView(universe, { risk: "balanced" }).comparisonLabel).toBe("Balanced");
+    expect(buildView(universe, { risk: "any", warnings: "hide" }).comparisonLabel).toBe("No-warning set");
   });
 
   it("round-trips explicit risk-band params instead of flagging them", () => {
-    const opportunistic = viewOfRows({ risk: "opportunistic" });
-    expect(opportunistic.invalidParamKeys).not.toContain("risk");
-    expect(opportunistic.normalizedParams.risk).toBe("opportunistic");
-    expect(opportunistic.filters).toMatchObject({ minSafety: 50, warnings: "hide" });
-
-    const all = viewOfRows({ risk: "all" });
-    expect(all.invalidParamKeys).not.toContain("risk");
-    expect(all.normalizedParams.risk).toBe("any");
-    expect(all.filters).toMatchObject({ minSafety: null, warnings: "all" });
+    for (const [risk, normalized, minSafety, warnings] of [
+      ["opportunistic", "opportunistic", 50, "hide"], ["all", "any", null, "all"],
+    ] as const) {
+      const model = viewOfRows({ risk });
+      expect(model.invalidParamKeys).not.toContain("risk");
+      expect(model.normalizedParams.risk).toBe(normalized);
+      expect(model.filters).toMatchObject({ minSafety, warnings });
+    }
 
     expect(viewOfRows({ risk: "any" }).invalidParamKeys).not.toContain("risk");
     const unknown = viewOfRows({ risk: "yolo" });
@@ -443,10 +433,10 @@ describe("buildYieldViewModel", () => {
 
   it("assigns viewRank from published order, not input array order", () => {
     const rankedRows = [
-      makeYieldRanking({ id: "bronze", symbol: "BRZ", liveRank: 3, publishedRank: 3 }),
-      makeYieldRanking({ id: "gold", symbol: "GLD", liveRank: 1, publishedRank: 2 }),
-      makeYieldRanking({ id: "unranked", symbol: "UNR", liveRank: null, publishedRank: null, pharosYieldScore: 5 }),
-      makeYieldRanking({ id: "silver", symbol: "SLV", liveRank: null, publishedRank: 2 }),
+      ranking({ id: "bronze", symbol: "BRZ", liveRank: 3, publishedRank: 3 }),
+      ranking({ id: "gold", symbol: "GLD", liveRank: 1, publishedRank: 2 }),
+      ranking({ id: "unranked", symbol: "UNR", liveRank: null, publishedRank: null, pharosYieldScore: 5 }),
+      ranking({ id: "silver", symbol: "SLV", liveRank: null, publishedRank: 2 }),
     ];
     expect(viewOf(rankedRows, { risk: "any" }).visibleRows.map((r) => [r.id, r.viewRank])).toEqual([
       ["gold", 1], ["silver", 2], ["bronze", 3], ["unranked", 4],
@@ -455,21 +445,21 @@ describe("buildYieldViewModel", () => {
 
   it("consolidates same-source variants under parent", () => {
     const mk = ([id, u, apy30d, sourceKey, name = id]: [string, string, number, string, string?]) =>
-      makeYieldRanking({ id, symbol: id, name, yieldType: "rebase", yieldSourceUrl: `https://${u}`, apy30d, provenance: makeYieldProvenance({ sourceKey }) });
+      ranking({ id, symbol: id, name, yieldType: "rebase", yieldSourceUrl: `https://${u}`, apy30d, provenance: provenance({ sourceKey }) });
     const u = prepareYieldUniverse(([
       ["zchf-frankencoin", "a.frankencoin.com", 3.5, "dl"], ["svzchf-frankencoin", "frankencoin.com", 3.5, "x", "SavingsVault"],
       ["usds-sky", "sky.money/s", 30, "linked-variant:stusds-sky:x"], ["stusds-sky", "sky.money/s", 30, "x"], ["susds-sky", "sky.money", 4, "y"],
       ["rusd-reservoir", "reservoir.xyz", 6, "linked-variant:wsrusd-reservoir:x"], ["wsrusd-reservoir", "reservoir.xyz", 6, "x"], ["srusd-reservoir", "reservoir.xyz", 6, "dl"],
       ["eurcv-societe-generale-forge", "app.morpho.org", 3, "dl"], ["steakeurcv-steakhouse", "app.morpho.org/1", 3, "x"],
-      ["usdc-circle", "app.morpho.org", 4, "dl"], ["steakusdc-steakhouse", "app.morpho.org/2", 4, "x"], ["bbqusdc-steakhouse", "app.morpho.org/3", 4, "y"],
+      [USDC, "app.morpho.org", 4, "dl"], ["steakusdc-steakhouse", "app.morpho.org/2", 4, "x"], ["bbqusdc-steakhouse", "app.morpho.org/3", 4, "y"],
       ["yusd-aegis", "aegis.im", 6.7, "dl"], ["syusd-aegis", "aegis.im", 4.4, "x"], ["witry-brix", "brix.money", 37, "x"],
     ] as [string, string, number, string, string?][]).map(mk), new Set(["stusds-sky"]), new Map([["svzchf-frankencoin", [{ kind: "quarantined" }]]]));
-    const all = buildYieldViewModel(u, { risk: "any" });
-    expect(visibleIds(all).sort()).toEqual(["bbqusdc-steakhouse", "eurcv-societe-generale-forge", "rusd-reservoir", "steakusdc-steakhouse", "susds-sky", "syusd-aegis", "usdc-circle", "usds-sky", "witry-brix", "yusd-aegis", "zchf-frankencoin"]);
+    const all = buildView(u, { risk: "any" });
+    expect(visibleIds(all).sort()).toEqual(["bbqusdc-steakhouse", "eurcv-societe-generale-forge", "rusd-reservoir", "steakusdc-steakhouse", "susds-sky", "syusd-aegis", USDC, "usds-sky", "witry-brix", "yusd-aegis", "zchf-frankencoin"]);
     expect(all.visibleRows.find((r) => r.id === "susds-sky")?.sourceTvlBasis).toBe("coin-supply");
-    expect(visibleIds(buildYieldViewModel(u, { risk: "any", watchlist: "only" }))).toEqual(["usds-sky"]);
+    expect(visibleIds(buildView(u, { risk: "any", watchlist: "only" }))).toEqual(["usds-sky"]);
     expect(all.options.currencyTabs.find((o) => o.value === "CHF")?.count).toBe(1);
-    expect(visibleIds(buildYieldViewModel(u, { risk: "any", q: "SavingsVault" }))).toEqual(["zchf-frankencoin"]);
+    expect(visibleIds(buildView(u, { risk: "any", q: "SavingsVault" }))).toEqual(["zchf-frankencoin"]);
     expect(all.visibleRows.find((r) => r.id === "zchf-frankencoin")?.coinStates).toEqual([{ kind: "quarantined", venue: "svZCHF" }]);
   });
 });
@@ -522,9 +512,7 @@ describe("computePysBreakdown", () => {
 describe("formatYieldRatioPercent", () => {
   it("scales a 0-1 ratio to a whole-number percent and fails unknowns closed", () => {
     expect(formatYieldRatioPercent(0.923)).toBe(92);
-    expect(formatYieldRatioPercent(null)).toBe("unknown");
-    expect(formatYieldRatioPercent(undefined)).toBe("unknown");
-    expect(formatYieldRatioPercent(Number.NaN)).toBe("unknown");
+    for (const value of [null, undefined, Number.NaN]) expect(formatYieldRatioPercent(value)).toBe("unknown");
   });
 });
 
@@ -538,19 +526,15 @@ describe("resolveYieldScoreQualification", () => {
 
 describe("resolveYieldZone", () => {
   it("returns null only when no benchmark resolves at all or the row is unscored", () => {
-    expect(resolveYieldZone(80, 5, null)).toBeNull();
-    expect(resolveYieldZone(80, 5, undefined)).toBeNull();
-    expect(resolveYieldZone(80, 5, Number.NaN)).toBeNull();
+    for (const benchmark of [null, undefined, Number.NaN]) expect(resolveYieldZone(80, 5, benchmark)).toBeNull();
     expect(resolveYieldZone(null, 5, 4)).toBeNull();
   });
 
   it("maps safety and benchmark-relative yield onto the four zones", () => {
-    expect(resolveYieldZone(80, 6, 4)).toBe("sweet-spot");
-    expect(resolveYieldZone(80, 3, 4)).toBe("play-it-safe");
-    expect(resolveYieldZone(40, 6, 4)).toBe("danger-zone");
-    expect(resolveYieldZone(40, 3, 4)).toBe("why-bother");
-    // Yield exactly at the benchmark is not "paid".
-    expect(resolveYieldZone(80, 4, 4)).toBe("play-it-safe");
+    for (const [safety, apy, zone] of [
+      [80, 6, "sweet-spot"], [80, 3, "play-it-safe"], [40, 6, "danger-zone"], [40, 3, "why-bother"],
+      [80, 4, "play-it-safe"], // Yield exactly at the benchmark is not "paid".
+    ] as const) expect(resolveYieldZone(safety, apy, 4)).toBe(zone);
   });
 });
 
@@ -613,7 +597,7 @@ describe("computeApyAxis", () => {
 });
 
 function row(id: string, pharosYieldScore: number | null, overrides: Partial<YieldRanking> = {}): YieldRanking {
-  return makeYieldRanking({
+  return ranking({
     id, symbol: id.toUpperCase(), name: id, pharosYieldScore,
     currentApy: overrides.apy30d ?? pharosYieldScore ?? 1,
     apy7d: overrides.apy30d ?? pharosYieldScore ?? 1,
@@ -726,9 +710,9 @@ function toSummary(full: YieldRanking, extra: Record<string, unknown> = {}) {
 
 describe("deriveYieldRowPresentation", () => {
   it("explains Morpho selection in both projections", () => {
-    const full = makeYieldRanking({
+    const full = ranking({
       yieldType: "lending-vault",
-      provenance: makeYieldProvenance({ sourceKey: "protocol-api:morpho-net:ethereum:0x1" }),
+      provenance: provenance({ sourceKey: "protocol-api:morpho-net:ethereum:0x1" }),
       decisionLedger: { selectedReasonCode: "tier-preference", selectedReasonDetail: "morpho-net-preferred", rejectedCount: 0, sourceSwitch: false, alternatives: [] },
     });
     for (const r of [full, toSummary(full, { decisionReasonCode: "tier-preference" })]) {
@@ -743,7 +727,7 @@ describe("deriveYieldRowPresentation", () => {
     { sourceRisk: { sourceRiskScore: 99, sourceRiskPenalty: 1.05 }, material: false },
     { sourceRisk: { sourceRiskScore: 2, sourceRiskPenalty: 1.06 }, material: true },
   ])("agrees with source-risk summaries in full and compact rows: $sourceRisk", ({ sourceRisk, material }) => {
-    const full = makeYieldRanking({ sourceRisk });
+    const full = ranking({ sourceRisk });
     for (const r of [full, toSummary(full)]) {
       expect(deriveYieldRowPresentation(r).sourceRiskMaterial).toBe(material);
       expect(formatYieldSourceRiskSummary(r.sourceRisk) !== null).toBe(material);
@@ -751,16 +735,16 @@ describe("deriveYieldRowPresentation", () => {
   });
 
   it("labels a score using a delivery clock without inventing an observation age", () => {
-    const r = makeYieldRanking({
+    const r = ranking({
       dataSource: "defillama", warningSignals: ["data-freshness-unknown"],
-      provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown" }),
+      provenance: provenance({ sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown" }),
     });
     expect(deriveYieldRowPresentation(r).freshness).toMatchObject({ displayText: "Delivery only", ageContext: null });
   });
 
   it("displays the served observation age in detailed and compact rows", () => {
-    const full = makeYieldRanking({
-      provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: 15301, sourceFreshness: "stale" }),
+    const full = ranking({
+      provenance: provenance({ sourceObservedAt: null, sourceAgeSeconds: 15301, sourceFreshness: "stale" }),
       sourceRisk: { sourceRiskScore: 22, sourceRiskPenalty: 1.11, sourceDepthRatio: 0.008, rewardShare: 0.2, sourceAgeSeconds: 15301, observationCount30d: 720, sourceSwitchCount30d: 1 },
     });
     for (const r of [full, toSummary(full)]) expect(deriveYieldRowPresentation(r).freshness?.displayText).toContain("4h");

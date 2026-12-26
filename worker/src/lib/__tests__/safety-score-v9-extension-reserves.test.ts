@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ReserveSlice } from "@shared/types/reserves";
 import { deriveEffectiveDependencySet } from "@shared/lib/dependency-derivation";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
-import { unknownQuality, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { unknownQuality, V9_CANDIDATE_POLICY_V1 as candidatePolicy } from "@shared/lib/safety-score-v9/policy";
 import { evaluateV9ReserveExposures } from "@shared/lib/safety-score-v9/backing";
 import { SCORE_EPSILON } from "@shared/lib/safety-score-v9/backing-primitives";
 import {
@@ -10,7 +10,7 @@ import {
   buildReviewedReserveClassifications as reviewedClassifications,
   buildSafetyScoreV9ReviewedCuratedFallbackReserveRows as curatedFallbackRows,
   buildSafetyScoreV9ReviewedStandaloneReserveRows as standaloneRows,
-  type V9ExtensionRegistryMeta,
+  type V9ExtensionRegistryMeta as Meta,
 } from "../safety-score-v9/extension";
 import { computeSafetyScoreV9ReserveExposureKey } from "../safety-score-v9/fact-set-schema";
 import {
@@ -47,10 +47,20 @@ import yldsReserveEnvelope from "@shared/data/stablecoins/domains/reserves/ylds-
 import { reviewPin, reviewSource } from "./safety-score-v9-fact-builders.test-support";
 import { compileSafetyScoreV9FactSet as compileFacts } from "./safety-score-v9-fact-set.test-support";
 
+const fiatCash = { mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" } as const;
+
+function alphaOf<T extends { assetId: string }>(set: { assets: readonly T[] }) {
+  return set.assets.find((asset) => asset.assetId === "alpha");
+}
+
+function isResidual(row: { componentKey: string }) {
+  return row.componentKey.startsWith("reserve:unclassified-residual:");
+}
+
 const CLOCK_SEC = Date.UTC(2026, 6, 14) / 1_000;
 const DEPENDENCY_CLOCK_SEC = Date.UTC(2026, 7, 20) / 1_000;
 // Frozen c6f5e2f36 admission inputs.
-const septemberUsdy = readGzipJsonFixture<V9ExtensionRegistryMeta>(
+const septemberUsdy = readGzipJsonFixture<Meta>(
   new URL("./fixtures/safety-score-v9-usdy-september-reserves.json.gz", import.meta.url),
 );
 
@@ -86,15 +96,15 @@ it.each([
   expect(own).toEqual(rows.filter(row => ownName.test(row.name)));
 });
 
-const LIVE_RESERVES_CONFIG: NonNullable<V9ExtensionRegistryMeta["liveReservesConfig"]> = { adapter: "curated-validated", version: 1, semantics: "collateral-mix", inputs: { primary: { kind: "onchain-solana" } } };
+const LIVE_RESERVES_CONFIG: NonNullable<Meta["liveReservesConfig"]> = { adapter: "curated-validated", version: 1, semantics: "collateral-mix", inputs: { primary: { kind: "onchain-solana" } } };
 const LINKED_RESERVES: ReserveSlice[] = [
   { name: "Beta stablecoin", pct: 50, risk: "low", coinId: "beta", depType: "collateral", assetClass: "stablecoin", issuerOrObligor: "asset:beta", riskFactors: ["counterparty"], liquidityHorizon: "immediate" },
   { name: "Custodied cash", pct: 50, risk: "very-low", assetClass: "cash", issuerOrObligor: "issuer:alpha", riskFactors: ["custody", "counterparty"], liquidityHorizon: "immediate", maturityDaysMax: 0 },
 ];
 const makePoR = (
-  overrides: Partial<NonNullable<V9ExtensionRegistryMeta["proofOfReserves"]>> = {},
-  reportOverrides: Partial<NonNullable<NonNullable<V9ExtensionRegistryMeta["proofOfReserves"]>["latestReport"]>> = {},
-): NonNullable<V9ExtensionRegistryMeta["proofOfReserves"]> => ({
+  overrides: Partial<NonNullable<Meta["proofOfReserves"]>> = {},
+  reportOverrides: Partial<NonNullable<NonNullable<Meta["proofOfReserves"]>["latestReport"]>> = {},
+): NonNullable<Meta["proofOfReserves"]> => ({
   type: "independent-audit", url: "https://example.com/reports", provider: "Independent examiner", attestorTier: "niche", ...overrides,
   latestReport: {
     periodEnd: "2026-07-12", publishedAt: "2026-07-13", assuranceMethod: "examination", scope: "assets-and-liabilities",
@@ -102,14 +112,14 @@ const makePoR = (
     sources: [reviewSource("Independent examiner report", "https://example.com/reserves")], ...reportOverrides,
   },
 });
-const dependencyMeta = (reviewedAt: string): V9ExtensionRegistryMeta => ({
+const dependencyMeta = (reviewedAt: string): Meta => ({
   ...reviewedMeta(LINKED_RESERVES, { reviewedAt, compositionAsOf: reviewedAt }),
-  mechanismArchetype: "fiat-cash", launchDate: "2020-01-01", liveReservesConfig: LIVE_RESERVES_CONFIG,
+  ...fiatCash, liveReservesConfig: LIVE_RESERVES_CONFIG,
 });
-const dependencyMetaById = (reviewedAt: string) => new Map<string, V9ExtensionRegistryMeta>([
-  ["alpha", dependencyMeta(reviewedAt)], ["beta", { id: "beta", mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }],
+const dependencyMetaById = (reviewedAt: string) => new Map<string, Meta>([
+  ["alpha", dependencyMeta(reviewedAt)], ["beta", { id: "beta", ...fiatCash }],
 ]);
-const reviewedMeta = (reserves: ReserveSlice[], overrides: Partial<NonNullable<V9ExtensionRegistryMeta["reserveReview"]>> = {}): V9ExtensionRegistryMeta => ({
+const reviewedMeta = (reserves: ReserveSlice[], overrides: Partial<NonNullable<Meta["reserveReview"]>> = {}): Meta => ({
   id: "alpha", reserves,
   reserveReview: {
     ...reviewPin("2026-07-13", [reviewSource("Reserve report", "https://example.com/reserves")], "fixture"),
@@ -118,7 +128,7 @@ const reviewedMeta = (reserves: ReserveSlice[], overrides: Partial<NonNullable<V
   },
 });
 
-const ISSUER_PREFIXED_NAMED_REPORT: V9ExtensionRegistryMeta = {
+const ISSUER_PREFIXED_NAMED_REPORT: Meta = {
   ...reviewedMeta([{
     name: "Fixture CETES holdings", pct: 100, risk: "low",
     assetClass: "tokenized-security", issuerOrObligor: "Fixture issuer",
@@ -132,7 +142,7 @@ const ISSUER_PREFIXED_NAMED_REPORT: V9ExtensionRegistryMeta = {
 };
 
 describe("v10.01 named reserve reports", () => {
-  const usdt = { ...usdtCoin, ...usdtReserveEnvelope } as unknown as V9ExtensionRegistryMeta;
+  const usdt = { ...usdtCoin, ...usdtReserveEnvelope } as unknown as Meta;
   const asOfSec = Date.parse(usdt.proofOfReserves!.latestReport!.periodEnd!) / 1000;
 
   it.each(["fresh", "stale", "absent"])("keeps USDU's reviewed Safety inputs identical with a %s display probe", (state) => {
@@ -167,7 +177,7 @@ describe("v10.01 named reserve reports", () => {
       const clockSec = asOfSec + ageSec;
       const meta = structuredClone(usdt);
       meta.liveReservesConfig = undefined;
-      const supervised = { ...meta, mintAuthority: { supervision: "prudential" } as V9ExtensionRegistryMeta["mintAuthority"] };
+      const supervised = { ...meta, mintAuthority: { supervision: "prudential" } as Meta["mintAuthority"] };
       const admissions = [
         staticRows(supervised, clockSec),
         auditedFallbackRows(meta, clockSec),
@@ -246,7 +256,7 @@ describe("v10.01 named reserve reports", () => {
     expect([auditedFallbackRows(unsigned, clockSec), auditedFallbackRows(indexOnly, clockSec)]).toEqual([null, null]);
   });
   it.each([{ ...xagmCoin, ...xagmReserveEnvelope }, ISSUER_PREFIXED_NAMED_REPORT])("retains the named $id fixture report despite a direct PDF or issuer-prefixed firm description", (registryMeta) => {
-    const meta = registryMeta as unknown as V9ExtensionRegistryMeta, clockSec = Date.parse("2026-10-03T07:16:45Z") / 1000;
+    const meta = registryMeta as unknown as Meta, clockSec = Date.parse("2026-10-03T07:16:45Z") / 1000;
     expect(auditedFallbackRows(meta, clockSec)).toMatchObject({ evidenceClass: "static-validated", provenance: "audited-fallback", rows: [expect.objectContaining({ pct: 100 })] });
     const unnamed = structuredClone(meta); unnamed.proofOfReserves!.provider = "Unnamed independent auditor";
     expect(auditedFallbackRows(unnamed, clockSec)).toBeNull();
@@ -259,10 +269,10 @@ describe("v10.01 named reserve reports", () => {
     expect(auditedFallbackRows(meta, clockSec)).toBeNull();
   });
   it("keeps live MXNE's unknown report assurance unavailable", () => {
-    expect(auditedFallbackRows({ ...mxneCoin, ...mxneReserveEnvelope } as unknown as V9ExtensionRegistryMeta, Date.UTC(2026, 9, 21) / 1000)).toBeNull();
+    expect(auditedFallbackRows({ ...mxneCoin, ...mxneReserveEnvelope } as unknown as Meta, Date.UTC(2026, 9, 21) / 1000)).toBeNull();
   });
   it("does not treat actual USDO self-verification as a named independent report that blocks curated admission", () => {
-    const meta = { ...usdoCoin, ...usdoReserveEnvelope, liveReservesConfig: LIVE_RESERVES_CONFIG } as unknown as V9ExtensionRegistryMeta;
+    const meta = { ...usdoCoin, ...usdoReserveEnvelope, liveReservesConfig: LIVE_RESERVES_CONFIG } as unknown as Meta;
     const reviewDaySec = Date.parse(`${meta.reserveReview!.reviewedAt}T00:00:00Z`) / 1000, clockSec = reviewDaySec + 86400;
     expect([curatedFallbackRows(meta, reviewDaySec - 1), auditedFallbackRows(meta, clockSec)]).toEqual([null, null]);
     expect(curatedFallbackRows(meta, clockSec)).toMatchObject({ evidenceClass: "static-validated", provenance: "curated-fallback" });
@@ -301,18 +311,18 @@ describe("reviewed live unknown residuals", () => {
     });
   }
 
-  function compile(rows: ReserveSlice[], meta: V9ExtensionRegistryMeta, clockSec = CLOCK_SEC) {
+  function compile(rows: ReserveSlice[], meta: Meta, clockSec = CLOCK_SEC) {
     const base = makeV9TwoAssetFixedInput({ clockSec, omitAlphaReserve: rows.length === 0 });
     const draft = draftOf(base);
     const fixed = createReportCardsFixedInput({
       ...draft, liveReserveMap: { ...base.liveReserveMap, alpha: rows },
     });
     const extension = buildExtension(fixed, {
-      metaById: new Map([["alpha", { ...meta, mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }],
-        ["beta", { id: "beta", mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }]]),
+      metaById: new Map([["alpha", { ...meta, ...fiatCash }],
+        ["beta", { id: "beta", ...fiatCash }]]),
     });
-    const alpha = compileFacts(fixed, extension).assets.find(row => row.assetId === "alpha")!;
-    return { alpha, fixed, extension, result: evaluateV9ReserveExposures({ ...alpha, resolvedUpstreamExposures: [] }, V9_CANDIDATE_POLICY_V1) };
+    const alpha = alphaOf(compileFacts(fixed, extension))!;
+    return { alpha, fixed, extension, result: evaluateV9ReserveExposures({ ...alpha, resolvedUpstreamExposures: [] }, candidatePolicy) };
   }
 
   it("withholds USDU's selected issuer report from whole-book Backing", () => {
@@ -357,7 +367,7 @@ describe("reviewed live unknown residuals", () => {
     const { fixed, extension: original, result } = compile(source === "live" ? [vault] : [], meta);
     expect(result.score).toBe(0);
     const extension = structuredClone(original);
-    const overlay = extension.assets.find((row) => row.assetId === "alpha")!;
+    const overlay = alphaOf(extension)!;
     const classification = overlay.reserveClassifications[0]!;
     const binding = overlay.componentEvidence.find((row) => row.componentKey === `reserve-classification:${classification.exposureKey}`)!;
     if (fault === "unrelated evidence") {
@@ -379,7 +389,7 @@ describe("reviewed live unknown residuals", () => {
     const { fixed, extension: original, result } = compile([cash], meta);
     expect(result.score).toBeGreaterThan(0);
     const extension = structuredClone(original);
-    extension.assets.find((row) => row.assetId === "alpha")!.reserveClassifications
+    alphaOf(extension)!.reserveClassifications
       .find((row) => row.trackedAssetDisposition === "reviewed-non-link")!.trackedAssetDisposition = "own-liability";
     expectOnlyAlphaQuarantined(fixed, extension);
   });
@@ -388,12 +398,12 @@ describe("reviewed live unknown residuals", () => {
     const { vault, meta } = ownVaultFixture();
     const { fixed, extension: original } = compile([{ ...vault, selfReferential: true }], meta);
     const extension = structuredClone(original);
-    const review = extension.assets.find(row => row.assetId === "alpha")!.researchEvidence
+    const review = alphaOf(extension)!.researchEvidence
       .find(row => row.sourceId === "stablecoin-meta.reserve-review")!;
     review.maxAgeSec = 1;
-    const alpha = compileFacts(fixed, extension).assets.find(row => row.assetId === "alpha")!;
+    const alpha = alphaOf(compileFacts(fixed, extension))!;
     expect(alpha.reserveExposures[0]).toMatchObject({ selfReferential: true, status: { observationState: "known" } });
-    expect(evaluateV9ReserveExposures({ ...alpha, resolvedUpstreamExposures: [] }, V9_CANDIDATE_POLICY_V1).score).toBe(0);
+    expect(evaluateV9ReserveExposures({ ...alpha, resolvedUpstreamExposures: [] }, candidatePolicy).score).toBe(0);
   });
 
   it.each([
@@ -455,13 +465,13 @@ describe("reviewed live unknown residuals", () => {
       expect(reviewIds.length).toBeGreaterThan(0);
       expect.soft(concentration.evidenceRefIds).toEqual(expect.arrayContaining(reviewIds));
       const unboundExtension = structuredClone(extension);
-      const overlay = unboundExtension.assets.find(row => row.assetId === "alpha")!;
+      const overlay = alphaOf(unboundExtension)!;
       const binding = overlay.componentEvidence.find(row => row.componentKey === `reserve-classification:${exposure.exposureKey}`)!;
       overlay.componentEvidence = overlay.componentEvidence.filter(row => row.evidenceKeys.every(key => !binding.evidenceKeys.includes(key)));
       overlay.researchEvidence = overlay.researchEvidence.filter(row => !binding.evidenceKeys.includes(row.evidenceKey));
       const compiled = compileFacts(fixed, unboundExtension);
       expect(compiled.assets.find(row => row.assetId === "beta")!.gaps.some(row => row.gapId === "beta:gap:asset-compilation")).toBe(false);
-      const unbound = compiled.assets.find(row => row.assetId === "alpha")!;
+      const unbound = alphaOf(compiled)!;
       if (source === "live") {
         expect(unbound.gaps).toContainEqual(expect.objectContaining({ gapId: "alpha:gap:asset-compilation" }));
         expect(unbound.reserveExposures).toEqual([]);
@@ -500,11 +510,11 @@ describe("reviewed live unknown residuals", () => {
   it("charges the live tail once, with live weights, while retaining measured adverse credit", () => {
     const { alpha, result } = compile([{ ...known, pct: 63 }, { ...unknown, pct: 37 }], metaFor());
     expect(alpha.reserveExposures.map(row => row.weight)).toEqual([0.63]);
-    const residuals = result.contributions.filter(row => row.componentKey.startsWith("reserve:unclassified-residual:"));
+    const residuals = result.contributions.filter(isResidual);
     expect(residuals).toHaveLength(1);
     expect(residuals[0]).toMatchObject({
       normalizedWeight: 0.37, observationState: "bounded-unknown",
-      score: V9_CANDIDATE_POLICY_V1.policy.semantic.unknownQuality.backing.U,
+      score: candidatePolicy.policy.semantic.unknownQuality.backing.U,
       failureDomains: [],
     });
     expect(result.unresolved).toContainEqual(expect.objectContaining({
@@ -520,10 +530,10 @@ describe("reviewed live unknown residuals", () => {
     const { alpha, result } = compile(rows, meta);
     expect(alpha.reserveStatus.observationState).toBe("bounded-unknown");
     expect(alpha.reserveExposures).toEqual([]);
-    expect(result.contributions.filter(row => row.componentKey.startsWith("reserve:unclassified-residual:"))).toEqual([
+    expect(result.contributions.filter(isResidual)).toEqual([
       expect.objectContaining({
         normalizedWeight: 1, observationState: "bounded-unknown",
-        score: V9_CANDIDATE_POLICY_V1.policy.semantic.unknownQuality.backing.U,
+        score: candidatePolicy.policy.semantic.unknownQuality.backing.U,
       }),
     ]);
     expect(result.structuralReasons).toEqual([]);
@@ -543,7 +553,7 @@ describe("reviewed live unknown residuals", () => {
       if (kind === "duplicate-disposition") meta.reserveReview!.nonLinkDispositions!.push({ ...meta.reserveReview!.nonLinkDispositions![0]! });
       const { alpha, result } = compile(rows, meta);
       expect(alpha.reserveExposures.reduce((sum, row) => sum + row.weight, 0)).toBe(1);
-      expect(result.contributions.some(row => row.componentKey.startsWith("reserve:unclassified-residual:"))).toBe(false);
+      expect(result.contributions.some(isResidual)).toBe(false);
     },
   );
 
@@ -575,7 +585,7 @@ describe("reviewed live unknown residuals", () => {
     other.reserveReview!.nonLinkDispositions![0]!.disposition = "untracked-exogenous-asset";
     const { alpha, result } = compile([known, unknown], other);
     expect(alpha.reserveExposures.map(row => row.weight).sort()).toEqual([0.4, 0.6]);
-    expect(result.contributions.some(row => row.componentKey.startsWith("reserve:unclassified-residual:"))).toBe(false);
+    expect(result.contributions.some(isResidual)).toBe(false);
   });
 
   it("keeps an unmarked exact joined insufficient-evidence slice unchanged", () => {
@@ -585,7 +595,7 @@ describe("reviewed live unknown residuals", () => {
     expect(classifications.every(row => row.unclassifiedResidual === undefined)).toBe(true);
     const { alpha, result } = compile([known, unmarked], meta);
     expect(alpha.reserveExposures.map(row => row.weight).sort()).toEqual([0.4, 0.6]);
-    expect(result.contributions.some(row => row.componentKey.startsWith("reserve:unclassified-residual:"))).toBe(false);
+    expect(result.contributions.some(isResidual)).toBe(false);
   });
 
   const classifiedShapes: Partial<ReserveSlice>[] = [
@@ -605,7 +615,7 @@ describe("reviewed live unknown residuals", () => {
       expect(alpha.reserveExposures.find(row => row.name === unknown.name)).toMatchObject({
         weight: 0.4, status: { observationState: "known" },
       });
-      expect(result.contributions.some(row => row.componentKey.startsWith("reserve:unclassified-residual:"))).toBe(false);
+      expect(result.contributions.some(isResidual)).toBe(false);
       if (shapeOwner === "live" && shape.assetClass === "private-credit") {
         expect(alpha.reserveExposures.find(row => row.name === unknown.name)).toMatchObject({
           assetClass: "private-credit", issuerOrObligorKey: shape.issuerOrObligor,
@@ -658,7 +668,7 @@ describe("reviewed curated reserve admission", () => {
     }
   });
 
-  function residualMeta(residualPct: number, portfolio: boolean): V9ExtensionRegistryMeta {
+  function residualMeta(residualPct: number, portfolio: boolean): Meta {
     const meta = reviewedMeta([
       { sourceKey: "fixture:cash", name: "Cash", pct: 100 - residualPct, risk: "very-low", assetClass: "cash",
         issuerOrObligor: "issuer:alpha", liquidityHorizon: "immediate", maturityDaysMax: 0 },
@@ -714,7 +724,7 @@ describe("reviewed curated reserve admission", () => {
       observedAtSec: structure.observedAtSec ?? structure.reviewedAtSec, confidence: "verified",
       sources: structure.sources.map(source => reviewSource(structure.kind, source.url)),
       payload: { structure, rows: packet.projected.rows },
-      maxAgeSec: standing ? V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.standingStructureMaxAgeSec : 38 * 86400,
+      maxAgeSec: standing ? candidatePolicy.policy.semantic.evidence.evidenceExpiry.standingStructureMaxAgeSec : 38 * 86400,
     });
     expect(stableJsonStringifyV1(actual.finish())).toBe(stableJsonStringifyV1(expected.finish()));
   });
@@ -726,9 +736,9 @@ describe("reviewed curated reserve admission", () => {
     expect(curatedFallbackRows({ ...meta, liveReservesConfig: LIVE_RESERVES_CONFIG }, CLOCK_SEC)).toBeNull();
   });
 
-  function attestedResidualMeta(residualPct: number, prudential: boolean): V9ExtensionRegistryMeta {
+  function attestedResidualMeta(residualPct: number, prudential: boolean): Meta {
     const meta = residualMeta(residualPct, false);
-    if (prudential) meta.mintAuthority = { supervision: "prudential" } as V9ExtensionRegistryMeta["mintAuthority"];
+    if (prudential) meta.mintAuthority = { supervision: "prudential" } as Meta["mintAuthority"];
     meta.proofOfReserves = makePoR();
     return meta;
   }
@@ -739,19 +749,19 @@ describe("reviewed curated reserve admission", () => {
         const meta = residualMeta(residualPct, portfolio);
         const fixed = makeV9TwoAssetFixedInput({ omitAlphaReserve: true, clockSec: CLOCK_SEC });
         const extension = buildExtension(fixed, { metaById: new Map([
-          ["alpha", { ...meta, mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }],
-          ["beta", { id: "beta", mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }],
+          ["alpha", { ...meta, ...fiatCash }],
+          ["beta", { id: "beta", ...fiatCash }],
         ]) });
-        const admitted = extension.assets.find((row) => row.assetId === "alpha")!.reviewedStaticReserveRows!;
+        const admitted = alphaOf(extension)!.reviewedStaticReserveRows!;
         expect(admitted.rows.reduce((sum, row) => sum + row.pct, 0)).toBeCloseTo(100, 12);
-        const alpha = compileFacts(fixed, extension).assets.find((row) => row.assetId === "alpha")!;
+        const alpha = alphaOf(compileFacts(fixed, extension))!;
         expect(alpha.reserveExposures.reduce((sum, row) => sum + row.weight, 0)).toBeCloseTo(1 - residualPct / 100, 12);
         expect(alpha.reserveResiduals.reduce((sum, row) => sum + row.weight, 0)).toBeCloseTo(residualPct / 100, 12);
-        const result = evaluateV9ReserveExposures({ ...alpha, resolvedUpstreamExposures: [] }, V9_CANDIDATE_POLICY_V1);
-        const tails = result.contributions.filter((row) => row.componentKey.startsWith("reserve:unclassified-residual:"));
+        const result = evaluateV9ReserveExposures({ ...alpha, resolvedUpstreamExposures: [] }, candidatePolicy);
+        const tails = result.contributions.filter(isResidual);
         expect(tails.reduce((sum, row) => sum + row.wholeAssetWeight!, 0)).toBeCloseTo(residualPct / 100, 12);
         for (const tail of tails) expect(tail).toMatchObject({
-          score: unknownQuality("backing", "U") * V9_CANDIDATE_POLICY_V1.policy.semantic.backing.reserve.issuerAttestedConfidenceMultiplier,
+          score: unknownQuality("backing", "U") * candidatePolicy.policy.semantic.backing.reserve.issuerAttestedConfidenceMultiplier,
           cause: "U", scoringDisposition: "bounded-uncertainty", failureDomains: [],
         });
         if (residualPct === 100) expect(result.score).toBeLessThanOrEqual(unknownQuality("backing", "U"));
@@ -765,7 +775,7 @@ describe("reviewed curated reserve admission", () => {
   );
 
   it.each([false, true])("v10.01 retains denominator, identity and chronology rejection guards, portfolio=%s", (portfolio) => {
-    const mutations: Array<(m: V9ExtensionRegistryMeta) => void> = [
+    const mutations: Array<(m: Meta) => void> = [
       (m) => { m.reserveReview!.nonLinkDispositions = []; },
       (m) => { m.reserveReview!.nonLinkDispositions![0]!.pct /= 2; },
       (m) => { m.reserves![1]!.assetClass = "cash"; },
@@ -820,7 +830,7 @@ describe("reviewed curated reserve admission", () => {
       url: "https://example.com/reserves",
     }]);
     expect(auditedFallbackRows(meta, CLOCK_SEC)).toBeNull();
-    expect(staticRows({ ...meta, mintAuthority: { supervision: "prudential" } as V9ExtensionRegistryMeta["mintAuthority"] }, CLOCK_SEC)).toBeNull();
+    expect(staticRows({ ...meta, mintAuthority: { supervision: "prudential" } as Meta["mintAuthority"] }, CLOCK_SEC)).toBeNull();
     for (const candidate of [
       { ...meta, liveReservesConfig: undefined },
       { ...meta, reserveReview: { ...meta.reserveReview!, compositionSource: undefined } },
@@ -847,7 +857,7 @@ describe("curated reserve dependency admission", () => {
         ...draftOf(base),
         liveReserveMap: { ...base.liveReserveMap, alpha: [{ sourceKey: "fixture:beta", name: "Beta live reserve", pct: 100, risk: "low", coinId: "beta", ...(nativeType ? { depType: nativeType } : {}) }] },
       });
-      const dependency = buildExtension(fixed, { metaById }).assets.find((asset) => asset.assetId === "alpha")!.dependencies;
+      const dependency = alphaOf(buildExtension(fixed, { metaById }))!.dependencies;
       expect(dependency).not.toBeNull();
       if (dependency === null) throw new Error("Expected alpha dependency admission facts");
       if (nativeType) {
@@ -876,8 +886,8 @@ describe("curated reserve dependency admission", () => {
       });
       const extension = buildExtension(fixed, { metaById });
       const expected = { source: "live-unmapped", edges: [], rejectionReasons: [{ sliceIndex: 0, reason }] };
-      expect(extension.assets.find((asset) => asset.assetId === "alpha")!.dependencies).toMatchObject(expected);
-      expect(compileFacts(fixed, extension).assets.find((asset) => asset.assetId === "alpha")!.dependencies).toMatchObject(expected);
+      expect(alphaOf(extension)!.dependencies).toMatchObject(expected);
+      expect(alphaOf(compileFacts(fixed, extension))!.dependencies).toMatchObject(expected);
     },
   );
 
@@ -887,7 +897,7 @@ describe("curated reserve dependency admission", () => {
   ] as const)("%s", (_label, reviewedAt, admissible) => {
     const fixed = makeV9TwoAssetFixedInput({ omitAlphaReserve: true, liveToFallbackCoins: ["alpha"], clockSec: DEPENDENCY_CLOCK_SEC });
     const extension = buildExtension(fixed, { metaById: dependencyMetaById(reviewedAt) });
-    const alpha = extension.assets.find((asset) => asset.assetId === "alpha")!;
+    const alpha = alphaOf(extension)!;
     expect(alpha.dependencies).toMatchObject({
       source: "curated-reserve",
       diagnostics: { graphState: "valid", issueCodes: [] },
@@ -895,12 +905,12 @@ describe("curated reserve dependency admission", () => {
     });
     const compiled = compileFacts(fixed, extension);
     if (!admissible) {
-      const compiledAlpha = compiled.assets.find((asset) => asset.assetId === "alpha")!;
+      const compiledAlpha = alphaOf(compiled)!;
       expect(compiledAlpha.reserveStatus.observationState).toBe("missing");
       expect(compiledAlpha.gaps).toContainEqual(expect.objectContaining({ reasonCode: "missing-reserve-composition" }));
     }
     expect(
-      evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets.find((asset) => asset.assetId === "alpha")!
+      alphaOf(evaluateV9FactSet(compiled, candidatePolicy))!
         .scoreInput.dependencyReasons.map((reason) => reason.code),
     ).not.toContain("unreviewed-dependency-relationships");
   });
@@ -925,8 +935,8 @@ describe("curated reserve dependency admission", () => {
       expect(curatedFallbackRows(meta, fixed.clockSec)).toBeNull();
       const audited = auditedFallbackRows(meta, fixed.clockSec);
       const extension = buildExtension(fixed, { metaById });
-      const alpha = extension.assets.find((asset) => asset.assetId === "alpha")!;
-      const compiled = compileFacts(fixed, extension).assets.find((asset) => asset.assetId === "alpha")!;
+      const alpha = alphaOf(extension)!;
+      const compiled = alphaOf(compileFacts(fixed, extension))!;
       if (reportState === "current") {
         expect(audited).toMatchObject({ provenance: "audited-fallback", rows: LINKED_RESERVES });
         expect(alpha.reviewedStaticReserveRows).toMatchObject({ provenance: "audited-fallback" });
@@ -943,7 +953,7 @@ describe("curated reserve dependency admission", () => {
 
   it("leaves live-derived edges unchanged even when the curated review is expired", () => {
     const fixed = makeV9TwoAssetFixedInput({ mapAlphaCollateral: true, clockSec: DEPENDENCY_CLOCK_SEC });
-    const alpha = buildExtension(fixed, { metaById: dependencyMetaById("2026-01-01") }).assets.find((a) => a.assetId === "alpha")!;
+    const alpha = alphaOf(buildExtension(fixed, { metaById: dependencyMetaById("2026-01-01") }))!;
     expect(alpha.dependencies).toMatchObject({ source: "live-reserve", diagnostics: { graphState: "valid", issueCodes: [] }, edges: [{ upstreamAssetId: "beta", dependencyType: "collateral", weight: 0.5 }] });
   });
 
@@ -956,7 +966,7 @@ describe("curated reserve dependency admission", () => {
         { name: "Custodied cash", pct: 99.9932, risk: "very-low" as const, assetClass: "cash" as const, issuerOrObligor: "issuer:alpha", riskFactors: ["custody" as const, "counterparty" as const], liquidityHorizon: "immediate" as const, maturityDaysMax: 0 },
       ] },
     });
-    const alpha = buildExtension(fixed, { metaById: new Map([["alpha", { id: "alpha", mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }], ["beta", { id: "beta", mechanismArchetype: "fiat-cash", launchDate: "2020-01-01" }]]) }).assets.find((a) => a.assetId === "alpha")!;
+    const alpha = alphaOf(buildExtension(fixed, { metaById: new Map([["alpha", { id: "alpha", ...fiatCash }], ["beta", { id: "beta", ...fiatCash }]]) }))!;
     expect(alpha.dependencies).toMatchObject({ source: "live-reserve", diagnostics: { graphState: "valid", issueCodes: [] }, edges: [{ upstreamAssetId: "beta", dependencyType: "collateral", weight: 0.000068 }] });
   });
 });
@@ -1088,7 +1098,7 @@ describe("assurance report freshness", () => {
     expect(review.assuranceAndReconciliation).toMatchObject({ status: { observationState: expectedState }, quality: expectedQuality });
   });
   it("does not keep an over-age latest report known", () => {
-    const maxAgeSec = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.assuranceReportMaxAgeSec, periodEnd = "2026-01-01";
+    const maxAgeSec = candidatePolicy.policy.semantic.evidence.evidenceExpiry.assuranceReportMaxAgeSec, periodEnd = "2026-01-01";
     const fixedInput = makeV9TwoAssetFixedInput({ clockSec: Date.parse(`${periodEnd}T00:00:00Z`) / 1_000 + maxAgeSec + 1 });
     const review = buildSafetyScoreV9MechanismReview(fixedInput, { id: "alpha", proofOfReserves: makePoR({ type: "attestation", url: "https://example.com/report", provider: undefined, attestorTier: undefined }, { periodEnd, publishedAt: "2026-01-02", publishedAtBasis: undefined, sources: [reviewSource("Report", "https://example.com/report.pdf")] }) }, "fiat-cash");
     if (!review || review.archetype !== "fiat-cash") throw new Error("expected fiat-cash review");
@@ -1096,10 +1106,10 @@ describe("assurance report freshness", () => {
   });
 });
 
-const zarscMeta = { ...zarscCoin, ...zarscReserves } as unknown as V9ExtensionRegistryMeta;
+const zarscMeta = { ...zarscCoin, ...zarscReserves } as unknown as Meta;
 const zarscReport = zarscMeta.proofOfReserves!.latestReport!, zarscPublishedAt = Date.parse(zarscReport.publishedAt!) / 1000;
 const zarscClock = Math.max(zarscPublishedAt, Date.parse(zarscMeta.reserveReview!.reviewedAt) / 1000) + 86_400;
-const zarscReportExpiry = Date.parse(zarscReport.periodEnd!) / 1000 + V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.namedFirmReserveReportMaxAgeSec;
+const zarscReportExpiry = Date.parse(zarscReport.periodEnd!) / 1000 + candidatePolicy.policy.semantic.evidence.evidenceExpiry.namedFirmReserveReportMaxAgeSec;
 
 describe("named AUP historical composition, not assurance", () => {
   it("admits the complete named historical cash composition only as static-validated", () => {
@@ -1109,23 +1119,23 @@ describe("named AUP historical composition, not assurance", () => {
   });
   it("rejects unidentified firms, mismatched methods/periods, incomplete scope and expired reports", () => {
     for (const mutate of [
-      (m: V9ExtensionRegistryMeta) => { m.proofOfReserves!.provider = "Unknown provider"; },
-      (m: V9ExtensionRegistryMeta) => { m.proofOfReserves!.latestReport!.assuranceMethod = "audit"; },
-      (m: V9ExtensionRegistryMeta) => { m.reserveReview!.compositionAsOf = "2026-08-31"; },
-      (m: V9ExtensionRegistryMeta) => { m.reserveReview!.confidence = "unknown"; },
-      (m: V9ExtensionRegistryMeta) => { m.reserves![0]!.pct = 50; },
+      (m: Meta) => { m.proofOfReserves!.provider = "Unknown provider"; },
+      (m: Meta) => { m.proofOfReserves!.latestReport!.assuranceMethod = "audit"; },
+      (m: Meta) => { m.reserveReview!.compositionAsOf = "2026-08-31"; },
+      (m: Meta) => { m.reserveReview!.confidence = "unknown"; },
+      (m: Meta) => { m.reserves![0]!.pct = 50; },
     ]) { const m = structuredClone(zarscMeta); mutate(m); expect(auditedFallbackRows(m, zarscClock)).toBeNull(); }
     expect([auditedFallbackRows(zarscMeta, zarscReportExpiry + 1), auditedFallbackRows(zarscMeta, zarscPublishedAt - 86_400)]).toEqual([null, null]);
   });
 });
 
 describe("v10.53 regulator periodic-filing composition budget", () => {
-  const day = 86_400, expiry = V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry;
+  const day = 86_400, expiry = candidatePolicy.policy.semantic.evidence.evidenceExpiry;
   const filingBudgetSec = expiry.regulatorPeriodicFilingCompositionMaxAgeSec, defaultBudgetSec = expiry.reviewedReserveCompositionMaxAgeSec + expiry.reviewedReserveCompositionGraceSec;
-  const yldsMeta = { ...yldsCoin, ...yldsReserveEnvelope } as unknown as V9ExtensionRegistryMeta, periodEndSec = Date.parse("2026-09-30T00:00:00Z") / 1_000;
-  const cloneYlds = (mutate?: (m: V9ExtensionRegistryMeta) => void) => { const m = structuredClone(yldsMeta); mutate?.(m); return m; };
-  const admit = (meta: V9ExtensionRegistryMeta, clockSec: number) => { let rejection: unknown; const admission = resolveReviewedReserveAdmission({ meta, clockSec, liveReserveRows: [], onRejected: (d) => { rejection = d; } }); return { admission, rejection }; };
-  const standalone = (meta: V9ExtensionRegistryMeta, clockSec: number) => { let rejection: unknown; const result = standaloneRows(meta, clockSec, undefined, null, (d) => { rejection = d; }); return { result, rejection }; };
+  const yldsMeta = { ...yldsCoin, ...yldsReserveEnvelope } as unknown as Meta, periodEndSec = Date.parse("2026-09-30T00:00:00Z") / 1_000;
+  const cloneYlds = (mutate?: (m: Meta) => void) => { const m = structuredClone(yldsMeta); mutate?.(m); return m; };
+  const admit = (meta: Meta, clockSec: number) => { let rejection: unknown; const admission = resolveReviewedReserveAdmission({ meta, clockSec, liveReserveRows: [], onRejected: (d) => { rejection = d; } }); return { admission, rejection }; };
+  const standalone = (meta: Meta, clockSec: number) => { let rejection: unknown; const result = standaloneRows(meta, clockSec, undefined, null, (d) => { rejection = d; }); return { result, rejection }; };
   const evidenceOf = (id: string, clockSec: number, admission: ReturnType<typeof resolveReviewedReserveAdmission>) => { const ev = new ReviewEvidenceBuilder(id, clockSec); addReviewedStaticReserveEvidence(admission, ev); return ev.finish().researchEvidence; };
   const ageErr = (compositionAsOfSec: number, maxAgeSec: number) => ({ reasons: ["beyond-age-budget"], age: { compositionAsOfSec, maxAgeSec } });
   const expectMismatch = (r: { result: unknown; rejection: unknown }) => { expect([r.result, r.rejection]).toEqual([null, { reasons: ["report-date-mismatch"] }]); };
@@ -1154,7 +1164,7 @@ describe("v10.53 regulator periodic-filing composition budget", () => {
       ["future filedAt", (m) => { m.reserveReview!.compositionFiling!.filedAt = "2026-12-01"; }],
       ["review predates filing", (m) => { m.reserveReview!.reviewedAt = "2026-10-15"; }],
       ["bad accession", (m) => { m.reserveReview!.compositionFiling!.accession = "bad-accession"; }],
-    ] as Array<[string, (m: V9ExtensionRegistryMeta) => void]>) {
+    ] as Array<[string, (m: Meta) => void]>) {
       const { result, rejection } = standalone(cloneYlds((m) => { m.proofOfReserves = undefined; mutate(m); }), clock60d);
       expect([result, rejection], label).toEqual([null, ageErr(periodEndSec, defaultBudgetSec)]);
     }
@@ -1171,7 +1181,7 @@ describe("v10.53 regulator periodic-filing composition budget", () => {
       [periodEndSec + 20 * day, (m) => { m.reserveReview!.reviewedAt = "2026-10-15"; m.reserveReview!.compositionFiling!.accession = "invalid"; }],
       [nov24, (m) => { m.proofOfReserves!.latestReport!.periodEnd = "2026-10-31"; m.proofOfReserves!.latestReport!.publishedAt = "2026-11-10"; }],
       [nov24, (m) => { m.proofOfReserves!.latestReport!.publishedAt = "2026-12-15"; }],
-    ] as Array<[number, (m: V9ExtensionRegistryMeta) => void]>) expectMismatch(standalone(cloneYlds(mutate), clock));
+    ] as Array<[number, (m: Meta) => void]>) expectMismatch(standalone(cloneYlds(mutate), clock));
   });
   it("extends the named-report path to max(120 d, 135 d) only for an admissible matching Form 10-K filing", () => {
     const namedFirmBudgetSec = expiry.namedFirmReserveReportMaxAgeSec, annualPeriodEndSec = Date.parse("2025-12-31T00:00:00Z") / 1_000;
@@ -1183,7 +1193,7 @@ describe("v10.53 regulator periodic-filing composition budget", () => {
     const expiredClock = annualPeriodEndSec + 135 * day + 1, expired = admit(tenKMeta, expiredClock);
     expect([expired.admission.kind, expired.rejection]).toEqual(["history", ageErr(annualPeriodEndSec, filingBudgetSec)]);
     expect(evidenceOf(tenKMeta.id, expiredClock, expired.admission)).toContainEqual(expect.objectContaining({ sourceId: "stablecoin-meta.expired-reviewed-static-reserves", observedAtSec: annualPeriodEndSec, maxAgeSec: filingBudgetSec }));
-    for (const mutate of [(m: V9ExtensionRegistryMeta) => { m.reserveReview!.compositionFiling = undefined; }, (m: V9ExtensionRegistryMeta) => { m.reserveReview!.compositionFiling!.form = "10-Q"; }]) {
+    for (const mutate of [(m: Meta) => { m.reserveReview!.compositionFiling = undefined; }, (m: Meta) => { m.reserveReview!.compositionFiling!.form = "10-Q"; }]) {
       const m = structuredClone(tenKMeta); mutate(m);
       const r = admit(m, annualPeriodEndSec + 121 * day);
       expect([r.admission.kind, r.rejection]).toEqual(["history", ageErr(annualPeriodEndSec, namedFirmBudgetSec)]);

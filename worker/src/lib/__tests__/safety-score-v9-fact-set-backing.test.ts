@@ -16,6 +16,8 @@ import { ReserveBoundedFactSchema as BoundSchema, type ReserveBoundedFact as Bou
 import { sumReserveWeights } from "@shared/lib/dependency-derivation";
 import { evaluateV9ReserveExposures as evalRes } from "@shared/lib/safety-score-v9/backing";
 import { V9_CANDIDATE_POLICY_V1 as POL } from "@shared/lib/safety-score-v9/policy";
+import { MECHANISM_OVERLAY_MAX_AGE_SEC as OV_AGE } from "@shared/lib/safety-score-v9/evidence";
+import { MECHANISM_REVIEW_OVERLAYS as OV_MAP } from "../safety-score-v9/extension-mechanism";
 import { CompiledV9FactSetV3Schema as SetSchema, V9AssetFactsV3Schema as AssetSchema, V1019LenderBookFactSchema as BookFactSchema } from "@shared/types/safety-score-v9-facts";
 import { refineV9CauseContribution as refineCause } from "@shared/types/safety-score-v9-causes";
 import { buildLenderBookFact as buildBook } from "../safety-score-v9/fact-set-lender-book";
@@ -331,12 +333,17 @@ describe("v10.48 age-only expired composition attribution", () => {
   });
 
   it("keeps Parallel USDp's Backing when its adverse branch review lapses after the August ones (#2785)", () => {
-    const [prior, late] = [-1, 1].map((sec) => compCeil(META.get("usdp-parallel")!, iso("2027-10-10") + sec).card.pillars.backing.score!);
+    const ov = OV_MAP.get("usdp-parallel"), rev = ov?.archetype === "cdp" ? ov.components.branchIsolation.review : undefined;
+    expect(rev).toBeDefined();
+    const lapse = iso(rev!.reviewedAt) + OV_AGE;
+    const [prior, late] = [-1, 1].map((sec) => compCeil(META.get("usdp-parallel")!, lapse + sec).card.pillars.backing.score!);
     expect(late).toBeLessThanOrEqual(prior!);
   });
 
   it("keeps UTY's Backing at the very second a component review lapses", () => {
-    expect(compCeil(META.get("uty-xsy")!, iso("2027-07-20")).backing).not.toBeNull();
+    const lapses = Object.values(OV_MAP.get("uty-xsy")!.components).flatMap((c) => c.review ? [iso(c.review.reviewedAt) + OV_AGE] : []);
+    expect(lapses.length).toBeGreaterThan(0);
+    expect(compCeil(META.get("uty-xsy")!, Math.min(...lapses)).backing).not.toBeNull();
   });
 
   it("v10.64 carries a withdrawn expired book's ceiling without renaming the fallback gap", () => {
@@ -795,8 +802,16 @@ describe("v10.19 frozen lender-book fact admission", () => {
     };
   };
   const usdcParent = { parentAssetId: "usdc-circle", parentBackingScore: 90, weight: 1, tier: "wrapped" as const, failureDomains: [] };
+  const expectValidComp = (fixed: BuildCtx["fixedInput"], ext: BuildCtx["extension"]) => {
+    const comp = compileIso(fixed, ext);
+    expect(comp.quarantines).toEqual([]); expect(okSet(comp.factSet)).toBe(true);
+    return comp.factSet;
+  };
 
-  it("omits the lane without an admitted observation or supported adapter", () => expect(buildBook(fbCtx())).toBeUndefined());
+  it.each([["unsupported adapter", () => fbCtx()], ["missing observation", () => context()]] as const)(
+    "omits the lender lane for %s without fabricating a book",
+    (_label, makeCtx) => expect(buildBook(makeCtx())).toBeUndefined(),
+  );
 
   it.each([0, 28_800])("admits complete class-proxy books at inclusive age %s", (age) => {
     const ctx = context(book({ age })), fact = buildBook(ctx)!;
@@ -813,15 +828,14 @@ describe("v10.19 frozen lender-book fact admission", () => {
     expect(fact.collaterals[0]).toMatchObject({ quality: 85, collateralClass: "btc-wrapper" });
   });
 
-  it("retains the original future-review guard after moving token reviews out of policy", () => {
-    expect(() => buildBook(context(book({ collateral: "0x7f47c3e6b2c00fc4eb4d5ae50d0ab0ab6888eb4d" })))).toThrow("Future lender collateral class review");
-  });
-
-  it.each([["0x232128844e5af56fd4b3f8bf97e08ab477282ab5", "yield-bearing-stable"], ["0x7f47c3e6b2c00fc4eb4d5ae50d0ab0ab6888eb4d", "principal-token"]])(
-    "compiles reviewed exact receipt %s from the data registry after its original review date",
+  it.each([["0x232128844e5af56fd4b3f8bf97e08ab477282ab5", "yield-bearing-stable"], ["0x7f47c3e6b2c00fc4eb4d5ae50d0ab0ab6888eb4d", "principal-token"]] as const)(
+    "guards future review and compiles reviewed exact receipt %s from the data registry",
     (collateral, collateralClass) => {
-      const at = iso("2026-10-21T00:00:00Z");
-      expect(buildBook(context(book({ collateral, age: clk - at + 100 }), undefined, at))!.collaterals[0]).toMatchObject({ quality: 55, collateralClass, qualitySource: "authored-class" });
+      const rev = getClassReg().get(`ethereum:${collateral}`);
+      expect(rev).toBeDefined();
+      const revSec = iso(rev!.reviewedAt), before = revSec - 1, after = revSec + DAY;
+      expect(() => buildBook(context(book({ collateral, age: clk - before + 100 }), undefined, before))).toThrow("Future lender collateral class review");
+      expect(buildBook(context(book({ collateral, age: clk - after + 100 }), undefined, after))!.collaterals[0]).toMatchObject({ quality: 55, collateralClass, qualitySource: "authored-class" });
     },
   );
 
@@ -906,16 +920,15 @@ describe("v10.19 frozen lender-book fact admission", () => {
     const ctx = context(book({ age })), fact = buildBook(ctx)!, reason = age > 0 ? "stale" : "future-dated", g = ctx.gaps.get(fact.status.gapIds[0]!)!;
     expect([fact.ceilingOnly, fact.collaterals.length, evalBook(fact, 90, POL)]).toEqual(age > 0 ? [true, 1, null] : [undefined, 0, null]);
     expect(g).toMatchObject({ causeProof: { cause: "A", rejectionCode: reason }, observationState: fact.status.observationState, message: expect.stringContaining(`reason=${reason}`) });
-    const comp = compileIso(ctx.fixedInput, ctx.extension);
-    expect(comp.quarantines).toEqual([]); expect(okSet(comp.factSet)).toBe(true);
+    expectValidComp(ctx.fixedInput, ctx.extension);
   });
 
   it.each([28_800, 28_801])("judges the older pin age %s rather than acquisition or prepare time", (age) => {
     const obs = book(); if (obs.status !== "ok") throw new Error("Expected measured fixture");
     const pinAt = clk - age;
-    const ctx = context(reid({ ...obs, deployments: obs.deployments.map((d) => ({ ...d, pin: { ...d.pin, timestampSec: pinAt }, markets: d.markets.map((m) => ({ ...m, marketLastUpdateSec: pinAt })) })) })), fact = buildBook(ctx)!, comp = compileIso(ctx.fixedInput, ctx.extension);
+    const ctx = context(reid({ ...obs, deployments: obs.deployments.map((d) => ({ ...d, pin: { ...d.pin, timestampSec: pinAt }, markets: d.markets.map((m) => ({ ...m, marketLastUpdateSec: pinAt })) })) })), fact = buildBook(ctx)!;
     expect(fact.status.observationState).toBe(age === 28_800 ? "known" : "stale");
-    expect(comp.quarantines).toEqual([]); expect(okSet(comp.factSet)).toBe(true);
+    expectValidComp(ctx.fixedInput, ctx.extension);
     if (age === 28_800) expect(evalBook(fact, 90, POL)).not.toBeNull();
     else { expect([fact.ceilingOnly, evalBook(fact, 90, POL)]).toEqual([true, null]); expect(ctx.gaps.get(fact.status.gapIds[0]!)?.causeProof).toMatchObject({ cause: "A", rejectionCode: "stale" }); }
   });
@@ -926,8 +939,6 @@ describe("v10.19 frozen lender-book fact admission", () => {
     expect(ctx.gaps.get(fact.status.gapIds[0]!)?.causeProof).toMatchObject({ cause: "A", rejectionCode: reason });
     expect(evalBook(fact, 90, POL)).toBeNull(); expect(buildReserves(ctx)).toEqual(bef);
   });
-
-  it("does not fabricate a lender subject or a successful empty book when no observation exists", () => expect(buildBook(context())).toBeUndefined());
 
   it("admits successful exhaustive all-idle reads without pretending missing positions are zero", () => {
     const fact = buildBook(context(book({ idle: true })))!, res = evalBook(fact, 90, POL)!;
@@ -952,8 +963,8 @@ describe("v10.19 frozen lender-book fact admission", () => {
 
   it("source staleness uses class fallback and a separate zero-weight A diagnostic", () => {
     const ctx = context(book()), bnd = src(ctx, { publishedAtSec: clk - MAX_AGE - 1, tokenToAssetId: { [`ethereum:${btc}`]: "fixture-collateral" } });
-    const fixed = { ...ctx.fixedInput, lenderCollateralBacking: bnd }, fact = buildBook({ ...ctx, fixedInput: fixed })!, comp = compileIso(fixed, ctx.extension);
-    expect(comp.quarantines).toEqual([]); expect(comp.factSet.assets[0]!.lenderBook).toEqual(fact); expect(okSet(comp.factSet)).toBe(true);
+    const fixed = { ...ctx.fixedInput, lenderCollateralBacking: bnd }, fact = buildBook({ ...ctx, fixedInput: fixed })!;
+    expect(expectValidComp(fixed, ctx.extension).assets[0]!.lenderBook).toEqual(fact);
     expect(fact).toMatchObject({ status: { observationState: "known", gapIds: [] }, collaterals: [{ quality: 85, qualitySource: "authored-class", fallbackReason: "accepted-source-stale" }], acceptedSourceStatus: { observationState: "stale", gapIds: [`${id}:gap:lender-collateral-accepted-source`] } });
     expect([...ctx.gaps.values()]).toContainEqual(expect.objectContaining({ causeProof: expect.objectContaining({ cause: "A", rejectionCode: "accepted-source-stale" }) }));
     const g = ctx.gaps.get(fact.acceptedSourceStatus!.gapIds[0]!)!;
@@ -964,14 +975,13 @@ describe("v10.19 frozen lender-book fact admission", () => {
 
   it.each(["accepted-source-unavailable", "accepted-source-held", "accepted-source-stale", "future-dated"] as const)("keeps unavailable accepted source %s distinct from book unavailability", (reason) => {
     const ctx = context(book()), bnd = src(ctx, { status: "unavailable", reason, publicationGenerationId: null, publishedAtSec: null, policyDigest: null, evaluationBuildDigest: null, tokenToAssetId: { [`ethereum:${btc}`]: "fixture-collateral" } });
-    const fixed = { ...ctx.fixedInput, lenderCollateralBacking: bnd }, fact = buildBook({ ...ctx, fixedInput: fixed })!, comp = compileIso(fixed, ctx.extension);
+    const fixed = { ...ctx.fixedInput, lenderCollateralBacking: bnd }, fact = buildBook({ ...ctx, fixedInput: fixed })!, factSet = expectValidComp(fixed, ctx.extension);
     expect(fact).toMatchObject({ status: { observationState: "known", gapIds: [] }, collaterals: [{ quality: 85, fallbackReason: reason, qualitySource: "authored-class" }], acceptedSourceStatus: { observationState: "missing", gapIds: [`${id}:gap:lender-collateral-accepted-source`] } });
     expect(evalBook(fact, 90, POL)).not.toBeNull();
     expect([...ctx.gaps.values()]).toContainEqual(expect.objectContaining({ causeProof: expect.objectContaining({ cause: "A", rejectionCode: reason }) }));
-    expect(comp.quarantines).toEqual([]); expect(okSet(comp.factSet)).toBe(true);
     expect(ctx.gaps.get(fact.acceptedSourceStatus!.gapIds[0]!)!.observationState).toBe("missing");
-    expect(comp.factSet.assets[0]!.lenderBook).toMatchObject({ status: { observationState: "known", gapIds: fact.status.gapIds }, acceptedSourceStatus: fact.acceptedSourceStatus, collaterals: fact.collaterals });
-    const ev = evRes(comp.factSet.assets[0]!, { inheritedStablecoinBacking: usdcParent });
+    expect(factSet.assets[0]!.lenderBook).toMatchObject({ status: { observationState: "known", gapIds: fact.status.gapIds }, acceptedSourceStatus: fact.acceptedSourceStatus, collaterals: fact.collaterals });
+    const ev = evRes(factSet.assets[0]!, { inheritedStablecoinBacking: usdcParent });
     expect(ev.score).toBeCloseTo(evalBook(fact, 90, POL)!.reserveQuality, 8);
     const fs = ev.contributions[0]!.factors!;
     expect(fs.find((f) => f.componentKey.endsWith(":accepted-source"))).toMatchObject({ score: null, normalizedWeight: 0, effectiveScoringWeight: 0, cause: "A", causeGapIds: fact.acceptedSourceStatus!.gapIds, scoringDisposition: "excluded-pipeline" });
@@ -983,9 +993,8 @@ describe("v10.19 frozen lender-book fact admission", () => {
     for (const publishedAtSec of [clk + 1, clk - 50]) {
       const bnd = src(ctx, { publishedAtSec, tokenToAssetId: { [`ethereum:${btc}`]: "fixture-collateral" } });
       expect(buildBook({ ...ctx, evidence: new Map(ctx.evidence), gaps: new Map(), fixedInput: { ...ctx.fixedInput, lenderCollateralBacking: bnd } })!.collaterals[0]).toMatchObject({ quality: 85, qualitySource: "authored-class", fallbackReason: publishedAtSec > clk ? "future-dated" : "accepted-card-ineligible" });
-      const comp = compileIso({ ...ctx.fixedInput, lenderCollateralBacking: bnd }, ctx.extension);
-      expect(comp.quarantines).toEqual([]); expect(okSet(comp.factSet)).toBe(true);
-      expect(comp.factSet.assets[0]!.lenderBook?.acceptedSourceStatus?.observationState).toBe(publishedAtSec > clk ? "missing" : undefined);
+      const factSet = expectValidComp({ ...ctx.fixedInput, lenderCollateralBacking: bnd }, ctx.extension);
+      expect(factSet.assets[0]!.lenderBook?.acceptedSourceStatus?.observationState).toBe(publishedAtSec > clk ? "missing" : undefined);
     }
   });
 
@@ -1007,16 +1016,15 @@ describe("v10.19 frozen lender-book fact admission", () => {
       const exp = age > 28_800 && reason !== "missing-observation" && reason !== "legacy-unobserved" ? "stale" : "missing";
       expect(fact.status.evidenceRefIds.some((x) => ctx.evidence.get(x)?.freshness.state === "stale")).toBe(exp === "stale");
       expect([fact.status.observationState, g.observationState, fact.collaterals]).toEqual([exp, exp, []]);
-      const comp = compileIso(ctx.fixedInput, ctx.extension);
-      expect(comp.quarantines).toEqual([]); expect(okSet(comp.factSet)).toBe(true);
+      expectValidComp(ctx.fixedInput, ctx.extension);
     }
   });
 
   it.each(["stale", "accepted-source-stale"] as const)("keeps a latest-attempt %s diagnostic missing without stale last-known source data", (reason) => {
     const ctx = context(book()), failed = unavail(reason); if (failed.status !== "unavailable") throw new Error("Expected failed fixture");
-    const att = withAtt(ctx, failed), fact = buildBook(att)!, comp = compileIso(att.fixedInput, att.extension);
+    const att = withAtt(ctx, failed), fact = buildBook(att)!;
     expect([fact.latestAttemptStatus?.observationState, ctx.gaps.get(fact.latestAttemptStatus!.gapIds[0]!)!.observationState, fact.status.observationState]).toEqual(["missing", "missing", "known"]);
-    expect(comp.quarantines).toEqual([]); expect(okSet(comp.factSet)).toBe(true);
+    expectValidComp(att.fixedInput, att.extension);
   });
 
   it("canonicalizes reordered producer inventories without repairing duplicate identities", () => {
@@ -1025,12 +1033,14 @@ describe("v10.19 frozen lender-book fact admission", () => {
     expect(ProvSchema.parse({ source: "onchain", fetchedAt: clk - 100, lenderBookObservation: { ...m, deployments: m.deployments.map((d) => ({ ...d, markets: [...d.markets, ...d.markets] })) } }).lenderBookObservationFailure).toBeDefined();
   });
 
-  it("recompiles identical frozen inputs and binds lender facts into the compiled digest", () => {
+  it("recompiles identical frozen inputs, avoids self-collateral recursion, and binds lender facts into the digest", () => {
     const first = context(book()), rep = compileIso(first.fixedInput, first.extension), retry = compileIso(first.fixedInput, first.extension);
     expect(rep.quarantines).toEqual([]);
     expect(rep.factSet.assets[0]!.lenderBook?.observation).toEqual(first.fixedInput.liveReserveProvenanceMap[id]!.lenderBookObservation);
     expect(retry.factSet).toEqual(rep.factSet);
-    const chg = compileIso({ ...first.fixedInput, lenderCollateralBacking: src(first, { tokenToAssetId: { [`ethereum:${btc}`]: id } }) }, first.extension);
+    const selfFixed = { ...first.fixedInput, lenderCollateralBacking: src(first, { tokenToAssetId: { [`ethereum:${btc}`]: id } }) };
+    expect(buildBook({ ...first, fixedInput: selfFixed })!.collaterals[0]).toMatchObject({ trackedAssetId: null, quality: 85, fallbackReason: "self-collateral" });
+    const chg = compileIso(selfFixed, first.extension);
     expect(chg.quarantines).toEqual([]); expect(chg.factSet.sourceFingerprints).toEqual(rep.factSet.sourceFingerprints);
     expect(chg.factSet.assets[0]!.lenderBook?.collaterals[0]?.fallbackReason).toBe("self-collateral");
     expect(chg.factSet.v9FactSetDigest).not.toBe(rep.factSet.v9FactSetDigest);
@@ -1050,11 +1060,6 @@ describe("v10.19 frozen lender-book fact admission", () => {
     const ctx = context(book()), out = compileIso({ ...ctx.fixedInput, lenderCollateralBacking: src(ctx, { registryFingerprint: "d".repeat(64) }) }, ctx.extension);
     expect(out.quarantines).toEqual([expect.objectContaining({ assetId: id, code: "fact-build-failed" })]);
     expect(out.factSet.assets).toHaveLength(1); expect(out.factSet.assets[0]!.reserveStatus.observationState).toBe("missing");
-  });
-
-  it("does not recursively score self collateral", () => {
-    const ctx = context(book());
-    expect(buildBook({ ...ctx, fixedInput: { ...ctx.fixedInput, lenderCollateralBacking: src(ctx, { tokenToAssetId: { [`ethereum:${btc}`]: id } }) } })!.collaterals[0]).toMatchObject({ trackedAssetId: null, quality: 85, fallbackReason: "self-collateral" });
   });
 
   it("retains malformed present producer bytes as a digest-bound local rejection", () => {

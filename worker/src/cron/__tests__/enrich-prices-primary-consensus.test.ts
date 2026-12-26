@@ -70,24 +70,20 @@ describe("fetchPrimaryPrices", () => {
   }
 
   it("withholds dex-promoted aggregate when an uncorroborated protocol source is rejected", async () => {
-    const assets = [makePeggedAsset({
-      id: "usr-resolv",
-      name: "Resolv USD",
-      symbol: "USR",
-      geckoId: "resolv-usr",
-    })];
+    const id = "fixture-usd";
+    const assets = [makePeggedAsset({ id, name: "Fixture", symbol: "FIX", geckoId: id })];
 
-    installPrimaryPriceRoutes({ "coingecko.com": { body: { "resolv-usr": freshCgQuote(0.145) } } });
+    installPrimaryPriceRoutes({ "coingecko.com": { body: { [id]: freshCgQuote(0.145) } } });
 
     const nowSec = Math.floor(Date.now() / 1000);
-    const db = makeDexBridgeDb("usr-resolv", 1.042315, 2, 14_000_000, nowSec - 60, {
+    const db = makeDexBridgeDb(id, 1.042315, 2, 14_000_000, nowSec - 60, {
       protocol: "balancer", chain: "base", observedAt: nowSec - 60,
     });
 
-    const dlListPrices = makeFreshDlListPrices([["usr-resolv", 0.549146]]);
+    const dlListPrices = makeFreshDlListPrices([[id, 0.549146]]);
     const { results } = await fetchWithDlList(assets, db, dlListPrices);
 
-    const result = results.get("usr-resolv");
+    const result = results.get(id);
     expect(result).toBeDefined();
     expect(result!.candidateSources).toEqual(["coingecko", "defillama-list"]);
     expect(result!.confidence).toBe("low");

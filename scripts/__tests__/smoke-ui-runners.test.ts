@@ -264,7 +264,27 @@ describe("smoke-ui homepage runner", () => {
   });
 });
 
+const strictTouch = { strictTouchTargets: true };
+
 describe("smoke-mobile-ui table scan", () => {
+  const issuePair = ({ kind, selector }: { kind: string; selector: string }) => [kind, selector];
+  function size(win: Window, id: string, key: "clientWidth" | "scrollWidth", value: number) {
+    Object.defineProperty(win.document.getElementById(id)!, key, { configurable: true, value });
+  }
+  function table(id: string, width: number, top: number, middle?: string, fixed = false) {
+    const overflow = middle !== undefined;
+    const pegEnd = overflow ? 260 : 240, capEnd = overflow ? 400 : 360;
+    const cell = (tag: "th" | "td", start: number, end: number, text: string) => {
+      const y = tag === "th" ? top : top + 20;
+      return `<${tag} data-rect="${start},${y},${end},${y + 20}">${text}</${tag}>`;
+    };
+    const layout = fixed ? ' class="table-fixed" data-table-layout="fixed"' : "";
+    return `<table id="${id}"${layout} data-rect="0,${top},${width},${top + 80}">
+      <thead><tr>${cell("th", 0, 120, "Coin")}${cell("th", 120, pegEnd, "Peg")}${cell("th", pegEnd, capEnd, "MCap")}</tr></thead>
+      <tbody><tr data-rect="0,${top + 20},${width},${top + 40}">
+        ${cell("td", 0, 120, overflow ? "XAUT" : "USDC")}${middle ?? cell("td", 120, pegEnd, "$1.00")}${cell("td", pegEnd, capEnd, overflow ? "$2.66B" : "$60B")}
+      </tr></tbody></table>`;
+  }
   const SKELETON_ROW = `<tr data-slot="skeleton"><td data-rect="0,0,100,20"></td></tr>`;
   const overlappingTable = (bodyRows: string) => `
     <div class="sr-only"><table data-rect="0,0,500,120"><thead><tr><th data-rect="0,0,90,20">Hidden A</th><th data-rect="80,0,170,20">Hidden B</th><th data-rect="160,0,250,20">Hidden C</th></tr></thead><tbody>${bodyRows}</tbody></table></div>
@@ -301,27 +321,25 @@ describe("smoke-mobile-ui table scan", () => {
   });
 
   it("catches wide fixed-table cell overflow and hard clipping without ellipsis, while allowing ellipsis", async () => {
-    const fixedTable = (id: string, top: number, midCell: string, fixed = true) => `
-      <table id="${id}"${fixed ? ' class="table-fixed" data-table-layout="fixed"' : ""} data-rect="0,${top},500,${top + 80}">
-        <thead><tr><th data-rect="0,${top},120,${top + 20}">Coin</th><th data-rect="120,${top},260,${top + 20}">Peg</th><th data-rect="260,${top},400,${top + 20}">MCap</th></tr></thead>
-        <tbody><tr data-rect="0,${top + 20},500,${top + 40}"><td data-rect="0,${top + 20},120,${top + 40}">XAUT</td>${midCell}<td data-rect="260,${top + 20},400,${top + 40}">$2.66B</td></tr></tbody>
-      </table>`;
+    const fixedTable = (id: string, top: number, cell: string, overflow?: "clip" | "ellipsis") => {
+      const clip = overflow ? ` data-overflow-x="hidden" data-text-overflow="${overflow}"` : "";
+      return table(id, 500, top, `<td id="${cell}"${clip} data-rect="120,${top + 20},260,${top + 40}">Reference mark stale</td>`, true);
+    };
     const html = [
-      fixedTable("fixed-visible", 0, `<td id="wide-overflow" data-rect="120,20,260,40">Reference mark stale</td>`),
-      fixedTable("fixed-clip", 100, `<td id="clipped-no-ellipsis" data-overflow-x="hidden" data-text-overflow="clip" data-rect="120,120,260,140">Reference mark stale</td>`),
-      fixedTable("fixed-ellipsis", 200, `<td id="clipped-ellipsis" data-overflow-x="hidden" data-text-overflow="ellipsis" data-rect="120,220,260,240">Reference mark stale</td>`),
-      fixedTable("child-spill", 300, `<td data-rect="120,320,260,340"><span data-rect="120,320,290,340">Reference mark stale</span></td>`, false),
+      fixedTable("fixed-visible", 0, "wide-overflow"),
+      fixedTable("fixed-clip", 100, "clipped-no-ellipsis", "clip"),
+      fixedTable("fixed-ellipsis", 200, "clipped-ellipsis", "ellipsis"),
+      table("child-spill", 500, 300, `<td data-rect="120,320,260,340"><span data-rect="120,320,290,340">Reference mark stale</span></td>`),
     ].join("");
     const { dom, win } = makeFixture(html, { stubGeometry: true });
     win.innerWidth = 500;
     for (const id of ["wide-overflow", "clipped-no-ellipsis", "clipped-ellipsis"]) {
-      const cell = win.document.getElementById(id)!;
-      Object.defineProperty(cell, "clientWidth", { configurable: true, value: 140 });
-      Object.defineProperty(cell, "scrollWidth", { configurable: true, value: 165 });
+      size(win, id, "clientWidth", 140);
+      size(win, id, "scrollWidth", 165);
     }
     const summary = await runTableScan(win);
     expect(summary.tableScan.checked).toBe(4);
-    expect(summary.tableScan.issues.map((issue: { kind: string; selector: string }) => [issue.kind, issue.selector])).toEqual([
+    expect(summary.tableScan.issues.map(issuePair)).toEqual([
       ["body-cell-text-overflow", "table#fixed-visible"],
       ["body-cell-text-overflow", "table#fixed-clip"],
       ["body-cell-text-overflow", "table#child-spill"],
@@ -354,47 +372,30 @@ describe("smoke-mobile-ui table scan", () => {
     expect(summary.touchScan.allowedSmallTargets).toBe(1);
     expect(summary.touchScan.violations).toHaveLength(2);
     expect(summary.touchScan.violations.every((entry: { strictRequired: boolean }) => entry.strictRequired === true)).toBe(true);
-    expect(getTouchScanOutcome(summary.touchScan, { strictTouchTargets: true }).failCount).toBe(2);
+    expect(getTouchScanOutcome(summary.touchScan, strictTouch).failCount).toBe(2);
     dom.window.close();
   });
 
   it("flags wide tables clipped by an overflow-x clip/hidden ancestor when no horizontal scroll viewport intervenes", async () => {
-    const tableMarkup = (id: string, width: number, top: number) => `
-      <table id="${id}" data-rect="0,${top},${width},${top + 80}">
-        <thead>
-          <tr><th data-rect="0,${top},120,${top + 20}">Coin</th><th data-rect="120,${top},240,${top + 20}">Peg</th><th data-rect="240,${top},360,${top + 20}">MCap</th></tr>
-        </thead>
-        <tbody>
-          <tr data-rect="0,${top + 20},${width},${top + 40}">
-            <td data-rect="0,${top + 20},120,${top + 40}">USDC</td>
-            <td data-rect="120,${top + 20},240,${top + 40}">$1.00</td>
-            <td data-rect="240,${top + 20},360,${top + 40}">$60B</td>
-          </tr>
-        </tbody>
-      </table>`;
-    const html = `
-      <div id="clip-shell" data-overflow-x="clip" data-rect="0,0,1000,120">
-        <div data-overflow-x="visible" data-rect="0,0,1000,120">${tableMarkup("clipped-wide", 1180, 0)}</div>
-      </div>
-      <div id="scroll-shell" data-overflow-x="clip" data-rect="0,150,1000,270">
-        <div id="scroll-viewport" data-overflow-x="auto" data-rect="0,150,1000,270">${tableMarkup("scrolled-wide", 1180, 150)}</div>
-      </div>
-      <div id="fit-shell" data-overflow-x="hidden" data-rect="0,300,1000,420">
-        <div data-overflow-x="visible" data-rect="0,300,1000,420">${tableMarkup("fits-clip", 960, 300)}</div>
-      </div>`;
+    function shell(id: string, overflow: "clip" | "hidden", top: number, content: string, scroll = false) {
+      const rect = `0,${top},1000,${top + 120}`;
+      const viewport = scroll ? 'id="scroll-viewport" data-overflow-x="auto"' : 'data-overflow-x="visible"';
+      return `<div id="${id}" data-overflow-x="${overflow}" data-rect="${rect}"><div ${viewport} data-rect="${rect}">${content}</div></div>`;
+    }
+    const html = [
+      shell("clip-shell", "clip", 0, table("clipped-wide", 1180, 0)),
+      shell("scroll-shell", "clip", 150, table("scrolled-wide", 1180, 150), true),
+      shell("fit-shell", "hidden", 300, table("fits-clip", 960, 300)),
+    ].join("");
     const { dom, win } = makeFixture(html, { stubGeometry: true });
     win.innerWidth = 1024;
-    for (const id of ["clip-shell", "scroll-shell", "scroll-viewport", "fit-shell"]) {
-      Object.defineProperty(win.document.getElementById(id)!, "clientWidth", { configurable: true, value: 1000 });
-    }
-    Object.defineProperty(win.document.getElementById("scroll-viewport")!, "scrollWidth", { configurable: true, value: 1180 });
-    Object.defineProperty(win.document.getElementById("clipped-wide")!, "scrollWidth", { configurable: true, value: 1180 });
-    Object.defineProperty(win.document.getElementById("scrolled-wide")!, "scrollWidth", { configurable: true, value: 1180 });
-    Object.defineProperty(win.document.getElementById("fits-clip")!, "scrollWidth", { configurable: true, value: 960 });
+    for (const id of ["clip-shell", "scroll-shell", "scroll-viewport", "fit-shell"]) size(win, id, "clientWidth", 1000);
+    for (const id of ["scroll-viewport", "clipped-wide", "scrolled-wide"]) size(win, id, "scrollWidth", 1180);
+    size(win, "fits-clip", "scrollWidth", 960);
 
     const summary = await runTableScan(win);
     expect(summary.tableScan.checked).toBe(3);
-    expect(summary.tableScan.issues.map((issue: { kind: string; selector: string }) => [issue.kind, issue.selector])).toEqual([
+    expect(summary.tableScan.issues.map(issuePair)).toEqual([
       ["table-clipped-by-ancestor", "table#clipped-wide"],
     ]);
     dom.window.close();
@@ -437,16 +438,14 @@ describe("smoke-api retry policy", () => {
 describe("smoke-api og image assertion", () => {
   const path = "/api/og/v2/scorecard/usdt-tether";
   it.each([
-    { label: "healthy PNG", status: 200, contentType: "image/png", renderErrorClass: null, bytes: 84_211, result: "82kb png", error: null },
-    { label: "503 render error", status: 503, contentType: "text/plain", renderErrorClass: "Error", bytes: 26, result: null, error: "returned 503 (x-render-error-class: Error)" },
-    { label: "non-PNG type", status: 200, contentType: "text/html", renderErrorClass: null, bytes: 84_211, result: null, error: 'content-type "text/html"' },
-    { label: "tiny payload", status: 200, contentType: "image/png", renderErrorClass: null, bytes: 312, result: null, error: "suspiciously small image (312b)" },
-  ])("validates $label", ({ status, contentType, renderErrorClass, bytes, result, error }) => {
-    if (error === null) {
-      expect(assertOgImageResult(path, { status, contentType, renderErrorClass, bytes })).toBe(result);
-    } else {
-      expect(() => assertOgImageResult(path, { status, contentType, renderErrorClass, bytes })).toThrow(error);
-    }
+    ["healthy PNG", 200, "image/png", null, 84_211, "82kb png", null],
+    ["503 render error", 503, "text/plain", "Error", 26, null, "returned 503 (x-render-error-class: Error)"],
+    ["non-PNG type", 200, "text/html", null, 84_211, null, 'content-type "text/html"'],
+    ["tiny payload", 200, "image/png", null, 312, null, "suspiciously small image (312b)"],
+  ] as const)("validates %s", (_label, status, contentType, renderErrorClass, bytes, result, error) => {
+    const check = () => assertOgImageResult(path, { status, contentType, renderErrorClass, bytes });
+    if (error === null) expect(check()).toBe(result);
+    else expect(check).toThrow(error);
   });
 
   it("requires a retired family to 301 to an absolute evergreen image", () => {
@@ -479,8 +478,8 @@ const routeSummary = (overrides: Record<string, unknown> = {}) => ({
 describe("console and table scan outcomes", () => {
   it.each([{ status: 400 }, { textLength: 19 }, { overflowDelta: 2 }, { hasFrameworkOverlay: true }])("rejects each boundary independently: %j", (invalid) => {
     const valid = routeSummary({ status: 399, textLength: 20, overflowDelta: 1, scrollWidth: 392, innerWidth: 390 });
-    expect(assertRouteSummary(valid, { strictTouchTargets: true })).toEqual([]);
-    expect(assertRouteSummary({ ...valid, ...invalid }, { strictTouchTargets: true })).toHaveLength(1);
+    expect(assertRouteSummary(valid, strictTouch)).toEqual([]);
+    expect(assertRouteSummary({ ...valid, ...invalid }, strictTouch)).toHaveLength(1);
   });
 
   it("surfaces table geometry issues as route failures", () => {
@@ -489,7 +488,7 @@ describe("console and table scan outcomes", () => {
         routeUrl: "https://pharos.watch/flows/", finalUrl: "https://pharos.watch/flows/",
         tableScan: { checked: 1, issues: [{ kind: "header-text-overflow", detail: "Name overlaps Score" }] },
       }),
-      { strictTouchTargets: true },
+      strictTouch,
     );
     expect(getTableScanOutcome({ issues: [{ kind: "header-overlap" }] }).failCount).toBe(1);
     expect(failures.join("\n")).toContain("table geometry failures=1");
@@ -596,13 +595,13 @@ describe("shouldSkipCanaryOpsUiProxyAssertion", () => {
 
 describe("ops retry detectors", () => {
   it.each([
-    { detector: shouldRetryOpsUiProxyStatus, status: 401, body: { error: "Unauthorized" }, retry: false },
-    { detector: shouldRetryOpsUiProxyStatus, status: 500, body: { error: "upstream failed" }, retry: false },
-    { detector: shouldRetryDirectOpsJson, status: 502, body: "bad gateway", retry: true },
-    { detector: shouldRetryDirectOpsJson, status: 503, body: "unavailable", retry: true },
-    { detector: shouldRetryDirectOpsJson, status: 504, body: "gateway timeout", retry: true },
-    { detector: shouldRetryDirectOpsJson, status: 200, body: { dryRun: true }, retry: false },
-  ])("$detector.name classifies $status $body", ({ detector, status, body, retry }) => {
+    [shouldRetryOpsUiProxyStatus, 401, { error: "Unauthorized" }, false],
+    [shouldRetryOpsUiProxyStatus, 500, { error: "upstream failed" }, false],
+    [shouldRetryDirectOpsJson, 502, "bad gateway", true],
+    [shouldRetryDirectOpsJson, 503, "unavailable", true],
+    [shouldRetryDirectOpsJson, 504, "gateway timeout", true],
+    [shouldRetryDirectOpsJson, 200, { dryRun: true }, false],
+  ] as const)("%s classifies %i %j", (detector, status, body, retry) => {
     const response = typeof body === "string" ? new Response(body, { status }) : jsonResponse(body, status);
     expect(detector(response)).toBe(retry);
   });
@@ -721,16 +720,16 @@ describe("mobile route identity", () => {
   const healthy = routeSummary();
 
   it("accepts canonical slash normalization but rejects healthy wrong routes and origins", () => {
-    expect(assertRouteSummary({ ...healthy, finalUrl: "https://pharos.watch/cemetery" }, { strictTouchTargets: true })).toEqual([]);
+    expect(assertRouteSummary({ ...healthy, finalUrl: "https://pharos.watch/cemetery" }, strictTouch)).toEqual([]);
     for (const finalUrl of ["https://pharos.watch/", "https://example.com/cemetery/"]) {
-      expect(assertRouteSummary({ ...healthy, finalUrl }, { strictTouchTargets: true })).toEqual([expect.stringContaining("unexpected destination")]);
+      expect(assertRouteSummary({ ...healthy, finalUrl }, strictTouch)).toEqual([expect.stringContaining("unexpected destination")]);
     }
   });
 
   it("accepts only the documented coin-preserving yield fallback", () => {
     const routeUrl = "https://pharos.watch/stablecoin/usdc-circle/yield/";
-    expect(assertRouteSummary({ ...healthy, routeUrl, finalUrl: "https://pharos.watch/yield/coin/?id=usdc-circle" }, { strictTouchTargets: true })).toEqual([]);
-    expect(assertRouteSummary({ ...healthy, routeUrl, finalUrl: "https://pharos.watch/yield/" }, { strictTouchTargets: true })).toHaveLength(1);
+    expect(assertRouteSummary({ ...healthy, routeUrl, finalUrl: "https://pharos.watch/yield/coin/?id=usdc-circle" }, strictTouch)).toEqual([]);
+    expect(assertRouteSummary({ ...healthy, routeUrl, finalUrl: "https://pharos.watch/yield/" }, strictTouch)).toHaveLength(1);
   });
 
   it("captures and rejects a local cemetery redirect to a healthy homepage", async () => {
@@ -752,7 +751,7 @@ describe("mobile route identity", () => {
         scanTableGeometry: false, scanTouchTargets: false, viewport: { width: 390, height: 844 },
       });
       expect(summary.finalUrl).toBe(`${url}/`);
-      expect(assertRouteSummary(summary, { strictTouchTargets: true })).toEqual([expect.stringContaining("unexpected destination")]);
+      expect(assertRouteSummary(summary, strictTouch)).toEqual([expect.stringContaining("unexpected destination")]);
     });
   });
 });
@@ -786,7 +785,7 @@ describe("mobile hydration signals", () => {
       page.emit("console", consoleMessage("error", "Hydration failed because the server rendered HTML didn't match"));
       page.emit("pageerror", new Error("Minified React error #418"));
     });
-    expect(assertRouteSummary(healthy, { consoleMessages: sink, strictTouchTargets: true })).toEqual([expect.stringContaining("fatal runtime errors=2")]);
+    expect(assertRouteSummary(healthy, { ...strictTouch, consoleMessages: sink })).toEqual([expect.stringContaining("fatal runtime errors=2")]);
   });
 
   it("keeps ordinary warnings and API 503 messages advisory", () => {
@@ -795,7 +794,7 @@ describe("mobile hydration signals", () => {
       page.emit("console", consoleMessage("error", "API request returned 503"));
       page.emit("pageerror", new Error("ordinary uncaught"));
     });
-    expect(assertRouteSummary(healthy, { consoleMessages: sink, strictTouchTargets: true })).toEqual([]);
+    expect(assertRouteSummary(healthy, { ...strictTouch, consoleMessages: sink })).toEqual([]);
     expect(getConsoleScanOutcome(sink).errors).toHaveLength(2);
   });
 
@@ -805,7 +804,7 @@ describe("mobile hydration signals", () => {
     });
     expect(sink[0].text).toHaveLength(240);
     expect(sink[0].fatal).toBe(true);
-    expect(assertRouteSummary(healthy, { consoleMessages: sink, strictTouchTargets: true })).toHaveLength(1);
+    expect(assertRouteSummary(healthy, { ...strictTouch, consoleMessages: sink })).toHaveLength(1);
   });
 
   it("detaches both listeners", () => {

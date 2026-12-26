@@ -23,7 +23,7 @@ import {
 import { measureCoingeckoMicroVolumeDeviation } from "../../lib/coingecko-simple-price";
 import { HIVE_MARKET_POLICY } from "../../lib/hive-market-price";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
-import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_ACTIVE_META_BY_ID, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   type AuthoritativeLivePriceOverrideStats,
   fetchAuthoritativeLivePriceOverrides,
@@ -139,13 +139,19 @@ export async function runPostEnrichmentPricePipeline(
   abortStagePrefix: string,
 ): Promise<PriceValidationResult | CronResult> {
   const {
-    assets,
     db,
     signal,
     validationReferences,
     validationContexts,
     previousTrustedPrices,
   } = input;
+
+  // Staged observations can outlive a freeze or arrive for an absent archive.
+  const frozenIds = new Set(WORKER_FROZEN_IDS);
+  for (const asset of input.assets) {
+    if (asset.frozen) frozenIds.add(asset.id);
+  }
+  const assets = input.assets.filter((asset) => !frozenIds.has(asset.id));
 
   // --- Reject unreasonable prices BEFORE caching ---
   let rejectedCount = 0;
@@ -255,6 +261,11 @@ export async function runPostEnrichmentPricePipeline(
     await loadPriceCorroborationObservations(db, now, signal);
   const postReadNow = Math.floor(Date.now() / 1000);
   for (const [id, observations] of staged) {
+    if (frozenIds.has(id)) {
+      priceObservationEffectiveness.publication.policyRejected += observations.length;
+      staged.delete(id);
+      continue;
+    }
     const admitted = observations.filter((row) => !isRetiredQuote(id, row.source, postReadNow, row.chain));
     priceObservationEffectiveness.publication.policyRejected += observations.length - admitted.length;
     staged.set(id, admitted);

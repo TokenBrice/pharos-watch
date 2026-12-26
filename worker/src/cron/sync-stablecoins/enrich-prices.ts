@@ -1,7 +1,7 @@
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { throwIfAborted } from "../../lib/abort";
 import type { PricingProviderAttemptDiagnostic } from "../../lib/pricing-provider-diagnostics";
-import { hasMissingPrice, type PeggedAsset } from "./enrich-prices-shared";
+import { hasMissingPrice, isFrozenAsset, type PeggedAsset } from "./enrich-prices-shared";
 import { runEnrichmentPasses } from "./enrich-prices-fallback";
 import type { DexScreenerTargetOutcome } from "./enrich-prices-dexscreener-pass";
 import {
@@ -28,7 +28,7 @@ export interface EnrichmentStats {
 }
 
 export async function enrichMissingPrices(
-  assets: PeggedAsset[],
+  allAssets: PeggedAsset[],
   cmcApiKey?: string,
   db?: D1Database,
   signal?: AbortSignal,
@@ -41,6 +41,7 @@ export async function enrichMissingPrices(
   onDexScreenerTargets?: (outcomes: readonly DexScreenerTargetOutcome[]) => void,
 ): Promise<EnrichmentStats> {
   throwIfAborted(signal);
+  const assets = allAssets.filter((asset) => !isFrozenAsset(asset));
   const totalMissing = assets.filter(hasMissingPrice).length;
   await onProgress?.({ phase: "start", totalMissing });
   if (totalMissing === 0) {

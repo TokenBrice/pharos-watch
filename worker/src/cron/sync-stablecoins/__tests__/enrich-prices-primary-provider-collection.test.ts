@@ -253,7 +253,9 @@ describe("critical publication provider collection", () => {
   });
 
   it("returns an inert plan when no asset qualifies for any primary source", async () => {
-    const plan = await buildPrimaryPricePlan([{ id: "unlisted-test", name: "Unlisted", symbol: "ZZZZ" }], mockD1([]));
+    const plan = await buildPrimaryPricePlan([
+      { id: "unlisted-test", name: "Unlisted", symbol: "ZZZZ" }, { ...TEST_ASSET, id: "fpi-frax" }, { ...TEST_ASSET, frozen: true },
+    ], mockD1([]));
     expect(plan).toMatchObject({ candidates: [], geckoIds: [], coinbaseSymbols: [], krakenSymbols: [], shouldFetchBitstamp: false, navPriceIds: [] });
     expect(Object.values(plan.sourceAllowed)).toEqual(Array(8).fill(false));
     expect(shouldAttemptFetch).not.toHaveBeenCalled();
