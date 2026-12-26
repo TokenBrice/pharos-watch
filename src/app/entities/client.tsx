@@ -607,7 +607,7 @@ export function EntitiesDirectoryClient({
         return {
           value: item.code,
           count,
-          label: `${formatJurisdictionLabel(item.code)} (${count})`,
+          label: `${formatJurisdictionLabel(item.code, item.name)} (${count})`,
         };
       })
       .filter((item) => item.count > 0 || item.value === jurisdiction)
@@ -811,7 +811,7 @@ export function EntitiesDirectoryClient({
     if (jurisdiction !== "all") {
       chips.push({
         key: "jurisdiction",
-        label: `Jurisdiction: ${formatJurisdictionLabel(jurisdiction)}`,
+        label: `Jurisdiction: ${formatJurisdictionLabel(jurisdiction, payload.jurisdictions.find((item) => item.code === jurisdiction)?.name)}`,
         onRemove: () => patchState({ jurisdiction: "all" }),
       });
     }
@@ -837,7 +837,7 @@ export function EntitiesDirectoryClient({
       });
     }
     return chips;
-  }, [query, role, perimeter, jurisdiction, selectedGroup, shared, includeEmpty, patchState]);
+  }, [query, role, perimeter, jurisdiction, payload.jurisdictions, selectedGroup, shared, includeEmpty, patchState]);
 
   const activeSecondaryFilterCount =
     (role !== "all" ? 1 : 0) +
@@ -1339,7 +1339,7 @@ export function EntitiesDirectoryClient({
                         {REGULATORY_PERIMETER_LABELS[entry.regulatoryPerimeter]}
                       </span>
                       <p className="text-2xs text-muted-foreground">
-                        {formatJurisdictionLabel(entry.jurisdiction)}
+                        {formatJurisdictionLabel(entry.jurisdiction, entry.jurisdictionName)}
                       </p>
                     </div>
                   </TableCell>

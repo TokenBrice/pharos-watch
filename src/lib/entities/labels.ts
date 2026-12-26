@@ -125,6 +125,8 @@ const REGION_DISPLAY_NAMES =
 const SPECIAL_JURISDICTION_NAMES: Readonly<Record<string, string>> = {
   "multi-chain": "Multi-chain",
   unknown: "Unknown",
+  HK: "Hong Kong",
+  MO: "Macao",
 };
 
 export function formatJurisdictionName(code: string): string {
@@ -141,8 +143,8 @@ export function formatJurisdictionName(code: string): string {
   return code;
 }
 
-export function formatJurisdictionLabel(code: string): string {
-  const name = formatJurisdictionName(code);
+export function formatJurisdictionLabel(code: string, precomputedName?: string): string {
+  const name = precomputedName ?? formatJurisdictionName(code);
   if (code === "multi-chain" || code === "unknown" || name === code) return name;
   return `${code} · ${name}`;
 }
