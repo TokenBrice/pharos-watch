@@ -132,7 +132,8 @@ describe("measured execution durable publication", () => {
   it("matches a closed-session leg from inventory through published quote history before scoring", async () => {
     const { db } = databases.open();
     const at = CLOSED_AT, mark = closedMark();
-    const marketMarks = new Map([[CLOSED_EUR, mark]]);
+    const { stablecoinId: _stablecoinId, ...rawMark } = mark;
+    const marketMarks = new Map([[CLOSED_EUR, rawMark]]);
     const base = ethereumTarget();
     const target = buildMeasuredExecutionTargetValue({ ...base, capturedAt: at,
       tokenOut: { ...base.tokenOut, trackedAssetId: CLOSED_EUR, symbol: "EURC" },
@@ -1094,9 +1095,9 @@ describe("authoritative native diagnostic generations", () => {
     const { db, sqlite, publish, current } = openNative(), value = generation();
     expect(await publish(value)).toBe(true);
     expect(await current()).toEqual(value);
-    for (const table of ["dex_measured_execution_quotes", "dex_measured_execution_targets", quoteCohorts, targetCohorts, ledger]) expectRowCount(sqlite, table, 0);
     expect(await loadNativeDexExecutionDiagnostic({ db, profileId: PROFILE, nowSec: value.publishedAt }))
       .toMatchObject({ status: "current", scoreEligible: false, generationId: value.generationId, quotes: [{ status: "current", slot: nativeFixture.slot }] });
+    for (const table of ["dex_measured_execution_quotes", "dex_measured_execution_targets", quoteCohorts, targetCohorts, ledger]) expectRowCount(sqlite, table, 0);
     expect(() => sqlite.prepare("UPDATE dex_native_generations SET score_eligible = 1").run()).toThrow();
   });
 

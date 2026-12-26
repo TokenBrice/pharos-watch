@@ -1091,8 +1091,11 @@ describe("daily digest Safety Score transitions", () => {
     insHist(sqlite, { historyId: "activation-boundary", transitionKind: "methodology-boundary-baseline", prevGrade: null, prevScore: null });
     insHist(sqlite, { historyId: "other-build", evaluationBuildDigest: "e".repeat(64) });
     insHist(sqlite, { historyId: "other-policy", policyId: "other-policy", policyDigest: "f".repeat(64) });
+    const ctx = mkCtx(db);
+    setDewsAssets(ctx, [usdAsset(USDT_ID, "USDT", 100_000_000)]);
+    ctx.mcapById = new Map([[USDT_ID, 100_000_000]]);
     const grades = [gradeRow(USDT_ID, "USDT", "A", 88, 88, ["bounded-mechanism-review"])];
-    const tr = await colGrades(mkCtx(db), grades, v9Id);
+    const tr = await colGrades(ctx, grades, v9Id);
     expect(tr.value.gradeTransitions).toHaveLength(1);
     expect(tr.value.gradeTransitions?.[0]).toMatchObject({ historyId: "organic-current", model: "v9", symbol: "USDT", fromGrade: "B+", toGrade: "A", safetyScoreIdentity: { model: "v9", policyId: v9Id.policyId, evaluationBuildDigest: v9Id.evaluationBuildDigest, baseInputGenerationId: `report-cards-input:v1:${"d".repeat(64)}`, publicationGenerationId: "report-cards:v9:prior" }, currentPillars: { backing: { score: 88 }, exit: { score: 88 }, control: { score: 88 } } });
   });

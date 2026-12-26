@@ -200,6 +200,7 @@ describe("CI workflow scope", () => {
     expect(fullStatic["continue-on-error"]).toBeUndefined();
     const staticSteps = fullStatic.steps ?? [];
     const save = actionIndex(staticSteps, "actions/cache/save@");
+    expect(save).toBeGreaterThan(-1);
     for (const step of staticSteps) {
       if (!step.run?.startsWith("npm run ")) continue;
       expect(step["continue-on-error"]).toBeUndefined();
@@ -575,6 +576,7 @@ describe("CI workflow scope", () => {
     const workerBootstrap = stepIdx(steps, "npm run bootstrap:generated:worker");
     const packageStep = stepIdx(steps, "npm run check:worker-package");
     const migration = stepIdx(steps, "d1 migrations apply");
+    expect(steps.filter((s) => s.run?.includes("d1 migrations apply"))).toHaveLength(1);
     const heavyDeploy = steps.findIndex((s) => /wrangler deploy.*--config wrangler\.heavy\.toml/.test(s.run ?? ""));
     const publicDeploy = steps.findIndex((s) => /wrangler deploy.*--config wrangler\.toml/.test(s.run ?? ""));
     const heavyVerify = steps.findIndex((s) => s.id === "verify-heavy-deployment");

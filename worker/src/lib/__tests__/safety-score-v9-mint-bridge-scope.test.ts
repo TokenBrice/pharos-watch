@@ -441,12 +441,16 @@ describe("Safety Score v9 Mint Authority / Bridge Risk scope", () => {
       const authorities = satellites.map(({ id, controllerChain: chain, controllerAddress: address }) =>
         address ? `${chain}:${chain === "solana" ? address : address.toLowerCase()}` : `bridge-route:${id}`,
       );
+      expect(mint.length).toBeGreaterThan(0);
+      expect(native.length).toBeGreaterThan(0);
       expect(mint).toHaveLength(metadata.mintAuthority.controls?.length ?? 0);
       expect(mint.every(({ deploymentKey }) => deploymentKey === `asset:${assetId}` || native.includes(deploymentKey))).toBe(true);
       expect(mint.every(({ authority }) => !authorities.includes(authority?.authorityKey ?? ""))).toBe(true);
       expect(bridge.map((row) => row.deploymentKey).sort()).toEqual(satellites.map((row) => row.id).sort());
       const reviewedIds = satellites.filter((row) => row.reviewDisposition === "reviewed").map((row) => row.id);
       const reviewed = bridge.filter((row) => reviewedIds.includes(row.deploymentKey));
+      expect(reviewed.length).toBeGreaterThan(0);
+      expect(reviewed.some((row) => /^solana:.*[A-Z]/.test(row.authority?.authorityKey ?? ""))).toBe(true);
       expect(reviewed.map((row) => row.deploymentKey).sort()).toEqual(reviewedIds.sort());
       expect(reviewed.every((row) => row.capabilities.includes("bridge-mint"))).toBe(true);
       for (const row of satellites) {
