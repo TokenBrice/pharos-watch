@@ -257,6 +257,10 @@ function isReserveAction(action: StatusPageAction): boolean {
   return `${action.label} ${action.path}`.toLowerCase().includes("reserve");
 }
 
+function allowsStalePublicHealth(action: StatusPageAction): boolean {
+  return !action.destructive && (action.kind === "repair" || action.kind === "backfill");
+}
+
 export function buildActionReadiness(
   action: StatusPageAction,
   checks: readonly ActionReadinessCheck[],
@@ -270,7 +274,9 @@ export function buildActionReadiness(
   });
   const readinessChecks = relevantChecks.map<ActionReadinessItem>((check) => {
     const blocking =
-      isWrite && (check.state === "blocked" || (check.id === "fresh-status-view" && check.state !== "ready"));
+      isWrite &&
+      !(check.id === "public-health" && allowsStalePublicHealth(action)) &&
+      (check.state === "blocked" || (check.id === "fresh-status-view" && check.state !== "ready"));
     return { ...check, blocking };
   });
   const reasons = readinessChecks.filter((check) => check.blocking).map((check) => `${check.label}: ${check.detail}`);
