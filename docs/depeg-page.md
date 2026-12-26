@@ -338,12 +338,16 @@ thin-page tiers `noindex, follow` and drops them from the sitemap and
 `public-route-inventory.ts`: events whose opening was held on a
 low-confidence price input (`pendingReason` includes `low-confidence`) and that are still
 open (`endedAt` is null; a closed low-confidence event is indexed), and secondary
-events in a same-coin, same-UTC-day cluster, where the event with the largest absolute
-peak stays indexed: the largest trusted event, or the largest closed low-confidence event when the cluster has no trusted one. Pages with at least one click or at
-least 10 impressions in the 16 months to 2026-10-25 sit in a checked-in allowlist and are
-never noindexed. Noindexed pages stay live, keep their URL and stay listed in the archive,
-so the continuity gate needs no redirect. Events are never merged; the producer owns the
-event vocabulary.
+events in a rolling 7-day same-coin episode window (`DEPEG_EPISODE_WINDOW_SECONDS`), where
+an open event (`endedAt` is null) overlaps subsequent same-coin events rather than closing
+the horizon at `startedAt`. Each episode keeps one indexed lead event: case-study and
+editorial-backed events stay protected, and lead selection prefers verified, search-eligible,
+undisputed events ahead of disputed ones (backed, then trusted, then closed low-confidence,
+ranked by deepest absolute peak). Pages with at least one click or at least 10 impressions
+in the 16 months to 2026-10-25 sit in a checked-in allowlist and, alongside verified
+case-study/editorial pages, are never noindexed by these thin-page rules. Noindexed pages
+stay live, keep their URL and stay listed in the archive, so the continuity gate needs no
+redirect. Events are never merged; the producer owns the event vocabulary.
 
 Published slugs and slug-keyed editorial entries are reserved by event ID before naming
 new rows. Adding or reordering same-day events, including cross-coin duplicate symbols,
