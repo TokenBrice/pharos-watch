@@ -58,7 +58,15 @@ const DEFAULT_BUDGETS = {
   // /freezewatch/[coin]/, /stablecoins/freeze-free/) and CiteThisPage: the
   // export measured 15,817,700 B across 874 chunks (+17.3 KiB) with zero
   // per-route eager JS regressions. Rounded up with ~1.1% headroom.
-  totalJsBytes: 16_000_000,
+  // Re-baselined 2026-12-25 from 16,000,000 B (+1.56%): Swarm #2 (#2842) added
+  // /entities/ (217 hubs) and /portfolio/ v2; Swarm #5 (#2850) adds the /learn/
+  // hub, 4 Jan-2027 guides, 2 case studies, DisclosurePanel, and the Cemetery
+  // 2027 pannable headland (CI run 51856625933 measured 16,003,584 B / +3.50 KiB
+  // across 905 chunks); Swarm #4 (#2854) adds 90d TvlTrendChart markers and
+  // Safety Grade boundary attribution (~4.3 KiB). Zero changes to largestJsBytes
+  // (1_560_000), totalCssBytes, or any per-route eager JS gzip ceiling; initial
+  // HTML dropped -21% to -54% across routes. Rounded up with ~1.5% headroom.
+  totalJsBytes: 16_250_000,
   // Keep generated client-registry growth reviewable.
   largestJsBytes: 1_560_000,
   totalCssBytes: 650_000,

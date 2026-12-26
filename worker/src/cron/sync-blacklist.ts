@@ -472,7 +472,7 @@ export async function syncBlacklist(opts: SyncBlacklistOptions): Promise<SyncBla
     scanStatus === "ok" && failureReasons.length > 0 ? "degraded" : scanStatus;
   const scanReason = scanStatus === "ok" ? null
     : stateConflicts > 0 ? "blacklist-state-conflict"
-    : runtimeBudgetHit || subrequestBudgetReached ? "blacklist-budget-exhausted"
+    : runtimeBudgetHit || prePublicationSubrequestBudgetReached ? "blacklist-budget-exhausted"
     : providerCircuitSkips > 0 ? "blacklist-provider-circuit-open"
     : "blacklist-source-coverage-incomplete";
   const reasons = [...new Set([...(scanReason ? [scanReason] : []), ...failureReasons])];
