@@ -90,6 +90,7 @@ import {
   boundDexLiquidityPriceRefreshMetadata,
   buildDexLiquidityCronMetadata,
   dexLiquidityDegradedReason,
+  getDexIdentityReadFailures,
   getDexLiquiditySourceQualityReasons,
 } from "./orchestrator-metadata";
 import {
@@ -335,6 +336,7 @@ export async function stageDexLiquidityScoring(
       rowsRead: scoringSourceState.primaryRawPoolCount,
       failedSources: scoringSourceState.failedSources,
       degradedSources: scoringSourceState.degradedSources ?? [],
+      poolIdentity: scoringSourceState.poolIdentity,
       ...(scoringSourceState.curveIdentityAttachment ? { curveIdentityAttachment: scoringSourceState.curveIdentityAttachment } : {}),
       uniV3CandidateCarryForward: scoringSourceState.uniV3CandidateCarryForward ?? [],
       uniswapV4CandidateCarryForward: scoringSourceState.uniswapV4CandidateCarryForward ?? [],
@@ -446,6 +448,7 @@ async function consumeLoadedDexLiquidityScoringStage(
         degradedSources: staged.sourceState.degradedSources ?? [],
         fallbackMode: [...new Set(staged.sourceState.fallbackSignals)],
         curveIdentityAttachment: staged.sourceState.curveIdentityAttachment,
+        poolIdentity: staged.sourceState.poolIdentity,
         ...(recovery != null ? { stageRecovery: recovery } : {}),
         persistence: { generationId: null, skipped: true, skippedReason: reason, publicationStarted: false },
       }),
@@ -609,8 +612,6 @@ function buildDexLiquidityScoringSourceState(
   sourceState: DexLiquiditySourceState,
 ): DexLiquidityScoringSourceState {
   const curveIdentityAttachment = sourceState.dataSources.curveIdentityAttachment;
-  const curveIdentityDegraded =
-    curveIdentityAttachment?.status === "unavailable" || curveIdentityAttachment?.status === "partial";
   return {
     validationReferences: sourceState.validationReferences,
     stablecoinPriceById: sourceState.stablecoinPriceById,
@@ -629,9 +630,9 @@ function buildDexLiquidityScoringSourceState(
       ...sourceState.dataSources.curveFailedChains.map(
         (chain) => `${CIRCUIT_SOURCE.CURVE_LIQUIDITY_API}:${chain}`,
       ),
-      ...(curveIdentityDegraded ? ["defillama-curve-identities"] : []),
-      ...(sourceState.dataSources.poolIdentityFailedProjects ?? []).map((project) => `defillama-pool-identities:${project}`),
+      ...getDexIdentityReadFailures(sourceState.dataSources),
     ],
+    poolIdentity: sourceState.dataSources.poolIdentity,
     ...(curveIdentityAttachment ? { curveIdentityAttachment } : {}),
     uniV3CandidateCarryForward: sourceState.subgraphEnrichment.uniV3CandidateCarryForward,
     uniswapV4CandidateCarryForward: sourceState.subgraphEnrichment.uniswapV4CandidateCarryForward,
@@ -1590,7 +1591,12 @@ async function persistDexLiquidityScoreState(
     message: "Staging DEX liquidity generation",
     providerFamily: "d1", total: scoreState.scoreResults.size, counts: { candidateRows: scoreState.scoreResults.size },
   });
-  const upstreamReadFailures = [...sourceState.failedSources, ...(sourceState.degradedSources ?? [])];
+  // Earlier v18 stages also labeled deferrals as identity failures. Keep their quality
+  // diagnostics but require the new breakdown before using those labels for a route hold.
+  const upstreamReadFailures = [...sourceState.failedSources, ...(sourceState.degradedSources ?? [])].filter(
+    (source) => sourceState.poolIdentity != null ||
+      (source !== "defillama-curve-identities" && !source.startsWith("defillama-pool-identities:")),
+  );
   const persistence: DexLiquidityPersistence =
     (await runWithOverloadRetry(
       () =>

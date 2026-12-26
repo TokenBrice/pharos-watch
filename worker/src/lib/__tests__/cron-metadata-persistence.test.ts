@@ -185,6 +185,8 @@ describe("compactCronMetadataForPersistence", () => {
       apiErrorConfigs: [{ configKey: "ethereum-test" }],
       subgraphFailures: [{ source: "uniswap-v4-subgraph", chain: "ethereum", phase: "exact", reason: "graphql", timedOut: false }],
       directApiSourceSummary: { sourceWarnings: ["meteora: malformed pool row"], pagination: [] },
+      poolIdentity: { deferred: 203, deferredProjects: 66, transport: 1, refusal: 2, malformed: 3, collision: 4, unsupportedChain: 1 },
+      curveIdentityAttachment: { status: "ok", curvePoolCount: 278, attachedPoolCount: 278, unmatchedPoolCount: 0, unsupportedChain: 1 },
       poolRejections: [{ reason: "invalid-pool-volume", source: "dl", protocol: "curve", chain: "ethereum",
         poolId: "pool-a", tvlUsd: 50_000, stablecoinIds: ["coin-a"] }],
       poolRejectionMateriality: { material: true, affectedCoins: [{ stablecoinId: "coin-a", lostShare: 0.5 }] },

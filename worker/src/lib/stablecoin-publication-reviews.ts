@@ -163,7 +163,7 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     stablecoinId: "tryb-bilira",
     owner: "ops",
     reason:
-      "Re-reviewed 2026-12-25 17:00 UTC (DEC-20261225-6 D1). CoinGecko bilira last updated at 2026-12-20T03:41:32Z ($0.01940338 on $1.02 in 24h volume) with zero tickers, so its 7-day coingecko-low-volume fallback expires on December 27. DefiLlama detail 300 reports price null, and coins.llama.fi returns no quote for coingecko:bilira or the Ethereum and Avalanche contracts. Exact-contract DexScreener queries return empty on Ethereum and Avalanche. GeckoTerminal lists only sub-floor dust pools (Ethereum: 9 pools, largest TRYB/3Crv at $1,270.25 reserve and $0.00 24h volume; Avalanche: 16 pools, largest TRYB/USDC.e at $57.40 and $0.00 24h volume). BiLira remains operational; Ops rechecks for an admissible market by expiry.",
+      "Re-reviewed 2026-12-25 17:00 UTC (DEC-20261225-6 D1). CoinGecko bilira last updated at 2026-12-20T02:21:32Z ($0.01940338 on $1.02 in 24h volume) with zero tickers, so its 7-day coingecko-low-volume fallback expires on December 27. DefiLlama detail 300 reports price null, and coins.llama.fi returns no quote for coingecko:bilira or the Ethereum and Avalanche contracts. Exact-contract DexScreener queries return empty on Ethereum and Avalanche. GeckoTerminal lists only sub-floor dust pools (Ethereum: 9 pools, largest TRYB/3Crv at $1,270.25 reserve and $0.00 24h volume; Avalanche: 16 pools, largest TRYB/USDC.e at $57.40 and $0.00 24h volume). BiLira remains operational; Ops rechecks for an admissible market by expiry.",
     sources: [
       "https://api.coingecko.com/api/v3/simple/price?ids=bilira&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
       "https://api.coingecko.com/api/v3/coins/bilira/tickers",
@@ -181,7 +181,7 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     stablecoinId: "hbd-hive",
     owner: "ops",
     reason:
-      "Reviewed 2026-12-25 17:00 UTC (DEC-20261225-6 D1, #2838). HBD stays active as a live Hive native asset ($7.48M market cap), but CoinGecko hive_dollar ($0.731102, $0 market cap) remains frozen at 2026-12-07T07:51:45Z with zero tickers and coins.llama.fi returns no quote. Pharos relies on the Hive internal market feed, which intermittently falls below admission thresholds across runs while supply valuation uses the last published market price up to 24h (DEC-20261225-2). Acknowledged while Ops investigates secondary feed coverage; bypassed automatically whenever the Hive market returns an observed price.",
+      "Reviewed 2026-12-25 17:00 UTC (DEC-20261225-6 D1, #2838). HBD stays active as a live Hive native asset ($7.48M market cap), but CoinGecko hive_dollar ($0.731102, $0 market cap) remains frozen at 2026-12-07T06:31:45Z with zero tickers and coins.llama.fi returns no quote. Pharos relies on the Hive internal market feed, which intermittently falls below admission thresholds across runs while supply valuation uses the last published market price up to 24h (DEC-20261225-2). Acknowledged while Ops investigates secondary feed coverage; bypassed automatically whenever the Hive market returns an observed price.",
     sources: [
       "https://api.coingecko.com/api/v3/simple/price?ids=hive_dollar&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
       "https://api.coingecko.com/api/v3/coins/hive_dollar/tickers",

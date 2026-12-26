@@ -733,14 +733,19 @@ describe("dex liquidity stage same-hour recovery", () => {
 
   it("surfaces Curve identity R4 telemetry and Option F2 <2h hold", async () => {
     const now = Math.floor(schedMs / 1e3), src = "defillama-curve-identities";
-    for (const [status, n, id, age, prev, hold] of [["partial", 3, "", 0, "", false], ["unavailable", 0, "g1", 3600, "ok", true], ["unavailable", 0, "g2", 7200, "ok", false], ["unavailable", 0, "g3", 1800, "unavailable", false], ["unavailable", 0, "g4", 1800, "old", false]] as const) {
+    for (const [status, n, id, age, prev, hold] of [["ok", 4, "", 0, "", false], ["partial", 3, "", 0, "", false], ["unavailable", 0, "g1", 3600, "ok", true], ["unavailable", 0, "g2", 7200, "ok", false], ["unavailable", 0, "g3", 1800, "unavailable", false], ["unavailable", 0, "g4", 1800, "old", false]] as const) {
       h.sqlite.exec("DELETE FROM dex_liquidity_publication_generations;DELETE FROM dex_liquidity_scoring_stage_chunks;DELETE FROM dex_liquidity_scoring_stages;");
       if (id) { const t = now - age; h.sqlite.prepare("INSERT INTO dex_liquidity_publication_generations(generation_id,started_at,published_at,state,expected_row_count,created_at,metadata_json)VALUES(?,?,?,'published',2,?,?)").run(id, t, t, t, js({ methodologyVersion: prev === "old" ? "7.55" : LIQUIDITY_METHODOLOGY_VERSION, curveIdentityStatus: prev })); }
       vm(persistScores).mockClear();
-      fx.reset({ primary: fx.primary({ curveIdentityAttachment: { status, curvePoolCount: 4, attachedPoolCount: n, unmatchedPoolCount: 4 - n } }) });
+      const failedFetchCount = status === "partial" ? 0 : 1;
+      const poolIdentity = { deferred: 200, deferredProjects: 66, transport: 0, refusal: failedFetchCount, malformed: 0, collision: 0, unsupportedChain: 1, ...(status === "ok" ? { rateLimitedStatus: 402 } : {}) };
+      fx.reset({ primary: fx.primary({ poolIdentity, curveIdentityAttachment: { failedFetchCount, status, curvePoolCount: 4, attachedPoolCount: n, unmatchedPoolCount: 4 - n, unsupportedChain: 1 } }) });
       await stageHr();
       const r = await consume(), m = readMeta(r);
-      expect([r.status, vm(persistScores).mock.calls.length, qualReasons(m), hold ? m.reason : null]).toEqual([hold ? "skipped_neutral" : "ok", hold ? 0 : 1, [`source-partial:${src}`, `curve-identity-${status}`], hold ? "curve-identity-unavailable" : null]);
+      expect(m.poolIdentity).toEqual(poolIdentity);
+      const reasons = status === "ok" ? ["defillama-pool-identities-rate-limited"] : status === "partial" ? ["curve-identity-partial"] : [`source-partial:${src}`, "curve-identity-unavailable"];
+      if (!hold) expect(vm(persistScores).mock.calls[0]![11]).toEqual(status === "unavailable" ? [src] : undefined);
+      expect([r.status, vm(persistScores).mock.calls.length, qualReasons(m), hold ? m.reason : null]).toEqual([hold ? "skipped_neutral" : "ok", hold ? 0 : 1, reasons, hold ? "curve-identity-unavailable" : null]);
     }
   });
 });

@@ -142,6 +142,7 @@ interface NonCurveIdentityAttachmentOptions {
     freshValidByUuid: Map<string, NonCurveCachedIdentity & { id: string }>;
     cleanNonMatchByUuid: Map<string, NonCurveCachedIdentity>;
     evictedUuids: Set<string>;
+    collisions?: Set<string>;
   };
 }
 
@@ -239,6 +240,7 @@ export function attachDefiLlamaPoolIdentities(
   for (const ids of claimants.values()) {
     if (ids.size > 1) {
       for (const id of ids) {
+        options?.out?.collisions?.add(id);
         collidingUuids.add(id);
         candidates.set(id, null);
         if (freshByUuid.has(id)) freshByUuid.set(id, null);
