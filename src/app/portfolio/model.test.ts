@@ -76,7 +76,7 @@ import { downloadPortfolioRiskPack as dlPack, parsePortfolioImportText as parseI
 import { computePortfolioLoanCollateralExposure as loanFn } from "@/lib/portfolio-workbench/loan-collateral";
 import { buildPortfolioWorkbenchStaticData as buildSd } from "@/lib/portfolio-workbench/server-data";
 import { MIN_INDEXABLE_ENTITY_ACTIVE_COINS as MIN_IDX, getIndexableEntityIds as idxIds } from "@/lib/entities/entity-indexing";
-import { buildEntityHubData as hub, getEntityDirectoryEntries as dirEntries } from "@/lib/entities/hub-model";
+import { buildEntityHubData as hub, getEntityDirectoryPayload as dirPayload } from "@/lib/entities/hub-model";
 import { formatEntityShareLabel as fmtShare, SURFACE_SHORT_LABELS } from "@/lib/entities/labels";
 
 const dlMock = vi.hoisted(() => vi.fn());
@@ -131,7 +131,7 @@ describe("portfolio v2 workbench & entity hubs", () => {
 
   it("enforces hub indexability, ring-fencing, Screener links, and share labels", () => {
     const idx = new Set(idxIds());
-    for (const e of dirEntries()) expect(idx.has(e.id)).toBe(e.activeDirectCoinCount + e.activeBorrowMarketCoinCount >= MIN_IDX || hub(e.id)?.indexable === true);
+    for (const e of dirPayload().entries) expect(idx.has(e.id)).toBe(e.activeDirectCoinCount + e.activeBorrowMarketCoinCount >= MIN_IDX || hub(e.id)?.indexable === true);
     expect(hub("the-bank-of-new-york-mellon")?.groupMembers.length).toBeGreaterThan(0);
     expect(hub("banking-circle-sa")?.groupMembers).toEqual([]);
     expect(hub("banking-circle-sa")?.notToBeConfusedWith.some((e) => e.id === "circle-internet-financial-llc")).toBe(true);

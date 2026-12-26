@@ -48,28 +48,15 @@ import {
 import {
   ENTITY_KIND_LABELS,
   ENTITY_ROLE_LABELS,
-  EXPOSURE_LAYER_LABELS,
-  LOAN_COLLATERAL_CLASS_LABELS,
-  LOAN_COLLATERAL_EXPOSURE_KIND_LABELS,
-  LOAN_COLLATERAL_MEASUREMENT_BASIS_LABELS,
   REGULATORY_PERIMETER_LABELS,
-  SURFACE_SHORT_LABELS,
   SURFACE_TO_GROUP_LABEL,
-  formatJurisdictionLabel,
   formatJurisdictionName,
 } from "./labels";
 
 export {
   ENTITY_KIND_LABELS,
   ENTITY_ROLE_LABELS,
-  EXPOSURE_LAYER_LABELS,
-  LOAN_COLLATERAL_CLASS_LABELS,
-  LOAN_COLLATERAL_EXPOSURE_KIND_LABELS,
-  LOAN_COLLATERAL_MEASUREMENT_BASIS_LABELS,
   REGULATORY_PERIMETER_LABELS,
-  SURFACE_SHORT_LABELS,
-  SURFACE_TO_GROUP_LABEL,
-  formatJurisdictionLabel,
   formatJurisdictionName,
   isEntityHubIndexable,
 };
@@ -219,7 +206,7 @@ function buildDirectorySearchTerms(
   return [...parts].join(" ");
 }
 
-export function getEntityDirectoryEntries(): EntityDirectoryEntry[] {
+function getEntityDirectoryEntries(): EntityDirectoryEntry[] {
   const feedCountByEntity = new Map<string, number>();
   for (const feed of CLIENT_SHARED_ORACLE_FEEDS) {
     if (!feed.providerEntityId) continue;
@@ -736,7 +723,7 @@ export function buildEntityHubData(entityId: string): EntityHubData | null {
   };
 }
 
-export function getAllCorporateGroupFilterOptions(): readonly EntityCorporateGroupOption[] {
+function getAllCorporateGroupFilterOptions(): readonly EntityCorporateGroupOption[] {
   return [...CLIENT_CORPORATE_GROUPS]
     .sort((left, right) => left.name.localeCompare(right.name))
     .map((group) => ({

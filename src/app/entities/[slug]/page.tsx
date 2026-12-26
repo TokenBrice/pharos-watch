@@ -41,22 +41,23 @@ const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 const TRON_BASE58_PATTERN = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 
 function resolveBorrowMarketDisplayRow(row: EntityBorrowMarketRow): EntityBorrowMarketDisplayRow {
+  const chainName = CHAIN_META[row.record.chain]?.name ?? row.record.chain;
   const contractRoleLabel: "Vault contract" | "Coin contract" =
     row.record.exposureKind === "lender-vault-collateral-book" ? "Vault contract" : "Coin contract";
   const address = row.record.vaultOrMarketAddress?.trim();
   if (!address) {
-    return { ...row, explorerUrl: null, contractRoleLabel };
+    return { ...row, chainName, explorerUrl: null, contractRoleLabel };
   }
 
   const chainType = CHAIN_META[row.record.chain]?.type;
   if (chainType === "evm" && !EVM_ADDRESS_PATTERN.test(address)) {
-    return { ...row, explorerUrl: null, contractRoleLabel };
+    return { ...row, chainName, explorerUrl: null, contractRoleLabel };
   }
   if (
     chainType === "tron" &&
     (!TRON_BASE58_PATTERN.test(address) || canonicalTronAddress(address) === null)
   ) {
-    return { ...row, explorerUrl: null, contractRoleLabel };
+    return { ...row, chainName, explorerUrl: null, contractRoleLabel };
   }
 
   const coinMeta = TRACKED_META_BY_ID.get(row.coinId);
@@ -70,7 +71,7 @@ function resolveBorrowMarketDisplayRow(row: EntityBorrowMarketRow): EntityBorrow
       )
       .map((deployment) => deployment.chain);
     if (matchingChains.length > 0 && !matchingChains.includes(row.record.chain)) {
-      return { ...row, explorerUrl: null, contractRoleLabel };
+      return { ...row, chainName, explorerUrl: null, contractRoleLabel };
     }
   }
 
@@ -79,7 +80,7 @@ function resolveBorrowMarketDisplayRow(row: EntityBorrowMarketRow): EntityBorrow
     entityType: "contract",
     value: address,
   });
-  return { ...row, explorerUrl, contractRoleLabel };
+  return { ...row, chainName, explorerUrl, contractRoleLabel };
 }
 
 const SEE_ALSO_LINKS: readonly SeeAlsoLink[] = [

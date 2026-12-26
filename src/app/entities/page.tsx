@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { DisclosurePanel } from "@/components/disclosure-panel";
 import { FaqSection } from "@/components/faq-section";
 import { FeaturePageShell } from "@/components/feature-page-shell";
@@ -47,6 +48,9 @@ const ENTITIES_FAQ_ITEMS: readonly FaqItem[] = [
 export default function EntitiesPage() {
   const payload = getEntityDirectoryPayload();
   const jsonLd = buildEntityDirectoryJsonLd(payload.entries);
+  const indexEntries = [...payload.entries]
+    .filter((entry) => entry.activeDirectCoinCount > 0 || entry.activeBorrowMarketCoinCount > 0)
+    .sort((left, right) => left.displayName.localeCompare(right.displayName));
 
   return (
     <FeaturePageShell
@@ -62,6 +66,25 @@ export default function EntitiesPage() {
       preface={<JsonLdScript json={safeJsonLd(jsonLd)} />}
     >
       <EntitiesDirectoryClient payload={payload} />
+
+      <DisclosurePanel
+        variant="inset"
+        summary={`Complete A–Z directory index (${indexEntries.length} active entities & protocols)`}
+      >
+        <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
+          {indexEntries.map((entry) => (
+            <li key={entry.id}>
+              <Link
+                href={entry.href}
+                prefetch={false}
+                className="pharos-focus-ring rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {entry.displayName}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </DisclosurePanel>
 
       <DisclosurePanel
         variant="inset"

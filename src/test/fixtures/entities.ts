@@ -132,6 +132,7 @@ export function makeEntityBorrowMarketRow(
     name: `Dollar ${i}`,
     href: `/stablecoin/c-${i}/`,
     status: i === 0 ? "pre-launch" : "active",
+    chainName: chain === "ethereum" ? "Ethereum" : "Base",
     explorerUrl: `https://etherscan.io/address/${addr}`,
     contractRoleLabel: "Vault contract",
     record: {

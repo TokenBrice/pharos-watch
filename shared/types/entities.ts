@@ -7,7 +7,7 @@ import {
 import { StablecoinLinkSchema } from "./stablecoin-meta-primitives";
 import { HttpUrlSchema } from "./validators";
 
-export const ENTITY_KIND_VALUES = [
+const ENTITY_KIND_VALUES = [
   "legal-entity",
   "protocol-network",
   "sovereign-issuer",

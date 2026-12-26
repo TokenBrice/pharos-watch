@@ -2,7 +2,6 @@ import {
   CLIENT_ENTITIES,
   getClientCoinIdsForEntity,
   getDirectCustodianCoinIdsForEntity,
-  getIndirectCoinIdsForEntity,
 } from "@shared/lib/entities/client-registry";
 import { getLoanCollateralCoinIdsForProtocol } from "@shared/lib/loan-collateral-exposure";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
@@ -37,11 +36,6 @@ export function getActiveDirectCustodianCoinIdsForEntity(entityId: string): stri
 /** Active coins appearing in non-scoring borrow-market collateral records for this protocol. */
 export function getActiveBorrowMarketCoinIdsForEntity(entityId: string): string[] {
   return filterActiveCoinIds(getLoanCollateralCoinIdsForProtocol(entityId));
-}
-
-/** Active coins where this entity appears only in indirect layers (`look-through-issuer` or `borrower-collateral`). */
-export function getActiveIndirectCoinIdsForEntity(entityId: string): string[] {
-  return filterActiveCoinIds(getIndirectCoinIdsForEntity(entityId));
 }
 
 /**

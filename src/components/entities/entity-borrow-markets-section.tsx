@@ -3,10 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ExternalLink, Info, Search, X } from "lucide-react";
-import { buildExplorerUrl } from "@shared/lib/explorer";
-import { canonicalTronAddress } from "@shared/lib/tron-address";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { CHAIN_META } from "@shared/types/chain-identity";
 import type { LoanCollateralClass } from "@shared/types/loan-collateral-exposure";
 import { getLogoSrc, logosById } from "@/lib/logos";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
@@ -43,8 +40,6 @@ const LIFECYCLE_STATUS_LABELS: Readonly<Record<string, string>> = {
   quarantined: "Quarantined",
 };
 
-const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
-const TRON_BASE58_PATTERN = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 const EMBEDDED_HEX_PATTERN = /0x[0-9a-fA-F]{12,}/g;
 
 function cmpText(left: string, right: string): number {
@@ -61,24 +56,6 @@ function shortenEmbeddedHex(label: string): string {
 function formatAssetLabel(label: string, sharePct: number | null): string {
   const compact = shortenEmbeddedHex(label);
   return sharePct !== null ? `${compact} (${sharePct.toFixed(1)}%)` : compact;
-}
-
-function buildFallbackExplorerUrl(chainKey: string, address: string | undefined): string | null {
-  const trimmed = address?.trim();
-  if (!trimmed) return null;
-  const chainType = CHAIN_META[chainKey]?.type;
-  if (chainType === "evm" && !EVM_ADDRESS_PATTERN.test(trimmed)) return null;
-  if (
-    chainType === "tron" &&
-    (!TRON_BASE58_PATTERN.test(trimmed) || canonicalTronAddress(trimmed) === null)
-  ) {
-    return null;
-  }
-  return buildExplorerUrl({
-    chainKey,
-    entityType: "contract",
-    value: trimmed,
-  });
 }
 
 function CollateralAssetChip({
@@ -118,6 +95,7 @@ function CollateralAssetChip({
 }
 
 export interface EntityBorrowMarketDisplayRow extends EntityBorrowMarketRow {
+  chainName?: string;
   explorerUrl?: string | null;
   contractRoleLabel?: "Vault contract" | "Coin contract";
 }
@@ -142,23 +120,28 @@ export function EntityBorrowMarketsSection({
   const isLargeTable = rows.length > SCALABILITY_THRESHOLD;
 
   const chainOptions = useMemo(() => {
-    const counts = new Map<string, number>();
+    const counts = new Map<string, { label: string; count: number }>();
     for (const row of rows) {
-      counts.set(row.record.chain, (counts.get(row.record.chain) ?? 0) + 1);
+      const existing = counts.get(row.record.chain);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        counts.set(row.record.chain, {
+          label: row.chainName ?? row.record.chain,
+          count: 1,
+        });
+      }
     }
     return [...counts.entries()]
       .sort(
         (left, right) =>
-          right[1] - left[1] ||
-          cmpText(
-            CHAIN_META[left[0]]?.name ?? left[0],
-            CHAIN_META[right[0]]?.name ?? right[0],
-          ),
+          right[1].count - left[1].count ||
+          cmpText(left[1].label, right[1].label),
       )
-      .map(([chain, count]) => ({
+      .map(([chain, meta]) => ({
         chain,
-        label: CHAIN_META[chain]?.name ?? chain,
-        count,
+        label: meta.label,
+        count: meta.count,
       }));
   }, [rows]);
 
@@ -423,7 +406,7 @@ export function EntityBorrowMarketsSection({
             </TableRow>
           ) : (
             visibleRows.map((row, index) => {
-              const chainName = CHAIN_META[row.record.chain]?.name ?? row.record.chain;
+              const chainName = row.chainName ?? row.record.chain;
               const lifecycleLabel =
                 row.status !== "active"
                   ? (LIFECYCLE_STATUS_LABELS[row.status] ?? row.status)
@@ -434,10 +417,7 @@ export function EntityBorrowMarketsSection({
                 (row.record.exposureKind === "lender-vault-collateral-book"
                   ? "Vault contract"
                   : "Coin contract");
-              const marketExplorerUrl =
-                row.explorerUrl !== undefined
-                  ? row.explorerUrl
-                  : buildFallbackExplorerUrl(row.record.chain, marketAddress);
+              const marketExplorerUrl = row.explorerUrl ?? null;
               const shortMarketAddress =
                 marketAddress && marketAddress.length > 16
                   ? `${marketAddress.slice(0, 8)}…${marketAddress.slice(-4)}`
