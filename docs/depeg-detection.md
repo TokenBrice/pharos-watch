@@ -1,6 +1,6 @@
 # Depeg Detection Pipeline
 
-Two-stage depeg detection pipeline for stablecoins. Stage 1 runs every 15 minutes within `sync-stablecoins` and writes admitted, unsuppressed onsets to `depeg_pending`. Stage 2 runs immediately after; promotion requires at least 15 minutes beyond the full trigger threshold and the applicable source-trust rule.
+Two-stage depeg detection pipeline for stablecoins. Stage 1 runs every 15 minutes within `sync-stablecoins` and writes admitted, unsuppressed onsets to `depeg_pending`. Stage 2 runs immediately after; promotion requires a progressing second slot (`>=780s` jitter-tolerant floor, `900s` nominal interval) beyond the full trigger threshold and the applicable source-trust rule.
 
 > **Agent navigation** — [Methodology Versioning](#methodology-versioning) · [Thresholds & Constants](#thresholds--constants) ~13 KB · [Reference admission](#reference-admission-and-calibration) · [Stage 1 -- Detection](#stage-1----detection) ~10 KB · [Long-running re-escalation](#long-running-re-escalation) ~10 KB · [Stage 2 -- Confirmation](#stage-2----confirmation) ~12 KB · [Event Lifecycle](#event-lifecycle) · [API](#api) ~9 KB · [Peg Score](#peg-score-peg-scorets) · [Edge Cases & Guardrails](#edge-cases--guardrails).
 
@@ -243,7 +243,7 @@ If the primary disappears in an open session, confirmation can pair an eligible 
 
 Age checks:
 
-- If age < 15 minutes: skip (wait for next cycle)
+- If age < 15 minutes (`DEPEG_PENDING_MIN_AGE_SEC = 900s`): wait for next cycle, except a progressing two-slot observation may clear the persistence floor once `age >= 780s` (`DEPEG_PENDING_SLOT_MIN_SEC`, two-minute jitter allowance; non-progressing, recovery and re-escalation timers remain on `900s`). On Slot 1, Stage 2 captures only an executable-AMM receipt without running promotion/rejection decisions.
 - If age is past the 45-minute base expiry, delete only when the dynamic final limit is also exceeded. The limit extends to 135 minutes when the current authoritative primary still points in the pending direction or confirmation sources are unavailable/circuit-open, and to 180 minutes for extreme-move pending rows.
 
 ### Secondary Source Checks
