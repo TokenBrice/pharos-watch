@@ -124,7 +124,7 @@ describe("ReportCardsV9Client", () => {
   it("defaults to the sortable Matrix Table with all columns and toggles to Grid view", async () => {
     await renderClient();
     const table = screen.getByTestId("safety-scores-matrix-table");
-    expect(within(table).getAllByTestId("safety-matrix-row")).toHaveLength(2);
+    expect(getMatrixRows()).toHaveLength(2);
     for (const col of [/Coin/, /Grade \/ Score/, /Backing/, /Exit/, /Control/, /Top Driver \/ Cap/, /MCap/, /Peg/]) {
       expect(within(table).getByRole("columnheader", { name: col })).toBeTruthy();
     }
@@ -192,14 +192,15 @@ describe("ReportCardsV9Client", () => {
     expect(getMatrixRows()).toHaveLength(2);
   });
 
-  it("paginates large sets and displays Page X of Y controls", async () => {
-    await renderWithCards(Array.from({ length: 55 }, (_, i) => makeV9Card({ id: `coin-${String(i).padStart(3, "0")}`, grade: "B", score: 75 - (i % 10) })));
-    expect(getMatrixRows()).toHaveLength(48);
-    expect(screen.getAllByText("Page 1 of 2").length).toBeGreaterThan(0);
-
-    fireEvent.click(screen.getAllByRole("button", { name: "Go to next page" })[0]);
-    expect(getMatrixRows()).toHaveLength(7);
-    expect(screen.getAllByText("Page 2 of 2").length).toBeGreaterThan(0);
+  it("renders every coin in both views and keeps a held A- in the A band", async () => {
+    await renderWithCards([usdtCard(), makeV9Card({ id: "held", grade: "A-", score: 70, gradeHold: { rawGrade: "B", heldFromGenerationId: "g" } }),
+      ...Array.from({ length: 53 }, (_, i) => makeV9Card({ id: `c${i}`, grade: "C", score: 60 }))]);
+    expect(getMatrixRows()).toHaveLength(55);
+    fireEvent.click(screen.getAllByRole("button", { name: "Grid" })[0]);
+    const cards = await screen.findAllByTestId("v9-card");
+    expect(cards).toHaveLength(55);
+    expect(cards[0].textContent).toBe("held");
+    expect(screen.getAllByText(/^\d+ coins?$/).map((el) => el.textContent)).toEqual(["1 coin", "1 coin", "53 coins"]);
   });
 
   it("never leaks raw (A) or (B) cause codes in the scoring note and uses Control for compact pillar sort", async () => {
@@ -462,7 +463,6 @@ describe("ReportCardsV9Client", () => {
     act(() => vi.advanceTimersByTime(1));
     expectNoText(/Grades as of 2026-10-27/);
     if (state !== "loading") expect(screen.getByRole("alert").textContent).toContain("Legacy ratings are not used as a fallback");
-    vi.useRealTimers();
   });
 
   it("drops an expired preview after hydration and falls back to the neutral unavailable state", async () => {
@@ -474,13 +474,13 @@ describe("ReportCardsV9Client", () => {
     act(() => { vi.advanceTimersByTime(0); });
     expectNoText(/Grades as of 2026-10-27/);
     expect(screen.getByRole("alert").textContent).toContain("Legacy ratings are not used as a fallback");
-    vi.useRealTimers();
   });
 
   it("gates the Compact/Spacious density toggle to desktop table view (>= 1024px)", async () => {
+    const controls = [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const;
     installMatchMediaMock(false);
     const { unmount } = await renderClient();
-    for (const [role, name] of [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const) {
+    for (const [role, name] of controls) {
       expect(screen.getAllByRole(role, { name }).length).toBeGreaterThan(0);
     }
     fireEvent.click(screen.getAllByRole("radio", { name: "Spacious rows" })[0]);
@@ -489,7 +489,7 @@ describe("ReportCardsV9Client", () => {
 
     installMatchMediaMock(true);
     await renderClient();
-    for (const [role, name] of [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const) {
+    for (const [role, name] of controls) {
       expectNoRole(role, { name });
     }
     mocks.useReportCardsV9.mockReturnValue(query(undefined, { error: new Error("Ratings unavailable") }));
@@ -497,7 +497,6 @@ describe("ReportCardsV9Client", () => {
     holdPreviewClock();
     await renderPreview();
     expect(mocks.freshnessNotices).toHaveBeenCalledWith(expect.objectContaining({ hasData: false }));
-    vi.useRealTimers();
   });
 
   it("filters untracked compare URL IDs before applying the compare slot cap", async () => {

@@ -81,7 +81,7 @@ export const ReportCardMiniV9 = memo(function ReportCardMiniV9({
             showScore
             size="lg"
             animate
-            animationDelayMs={animIndex * 40}
+            animationDelayMs={Math.min(animIndex, 12) * 40}
             versionTopic="safetyScore"
             versionVariant="tooltip-only"
             versionInteractive={false}
