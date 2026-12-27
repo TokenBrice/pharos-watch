@@ -316,6 +316,7 @@ export async function resolveTrackedYieldSources(params: {
               returnDenomination: rateConfig.returnDenomination,
             });
             if (fallbackObservation.source) {
+              tier1PrevRates.set(id, fallbackPrevRow.exchangeRate);
               observation = {
                 ...fallbackObservation,
                 source: { ...fallbackObservation.source, returnWindowDays: 30 },

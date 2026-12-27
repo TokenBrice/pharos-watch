@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hydrateYieldPayload } from "../../../api/yield-rankings-cache-hydration";
+import { makeReportCardsV9Response } from "../../../test-helpers/report-cards-v9";
 import { makeDlYieldPool } from "../../__tests__/yield-resolve.test-support";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -58,11 +60,27 @@ async function resolve(product: ParsedYieldBenchmarkMeta = benchmarks().USD_EFFR
   return { ...result, riskFreeRates };
 }
 
+function publish(
+  { evaluatedSources, bestSourceKeyByCoin, medianApy }: Pick<Awaited<ReturnType<typeof evaluateYieldSourcesCooperative>>, "evaluatedSources" | "bestSourceKeyByCoin" | "medianApy">,
+  usd = benchmarks().USD, generationId?: string,
+) {
+  const dlPoolsMeta = makeYieldSourceMeta();
+  const { viewsByCoinId, provenanceByKey } = buildYieldPublicationViews({ evaluatedSources, bestSourceKeyByCoin, startSec: now, dlPoolsMeta });
+  const rankingsPayload = buildYieldRankingsPayloadFromEvaluatedSources({
+    evaluatedSources, publicationViews: viewsByCoinId, rankingProvenanceByKey: provenanceByKey,
+    riskFreeRate: usd.rate, riskFreeRateMeta: usd, dlPoolsMeta, medianApy, startSec: now,
+    safetySnapshot: { ...makeSafetySnapshotMeta(), safetyScoreIdentity: makeReportCardsV9Response().safetyScoreIdentity },
+    publication: generationId ? { generationId, updatedAt: now, cutoffAt: now, schemaVersion: 1, status: "published" } : undefined,
+  });
+  return { rankingsPayload, viewsByCoinId };
+}
+
 afterEach(() => vi.useRealTimers());
 
 describe("derived source admission", () => {
   it("dispatches standalone staking only from reviewed layers on eligible bases", async () => {
-    const ids = ON_CHAIN_RATE_CONFIGS.filter((c) => c.wrapper).map((c) => c.stablecoinId), usdH = "usdh-hermetica";
+    const wrappers = ON_CHAIN_RATE_CONFIGS.filter((c) => c.wrapper);
+    const ids = wrappers.map((c) => c.stablecoinId), usdH = "usdh-hermetica";
     const candidates = [...ids, usdH, "eurr-stablr", "eurr-revolut"];
     const input = {
       ...baseEvaluationInput(), db: mockD1([{ match: "yield-sync:price-", rows: [] }, { match: "tier1-previous-rate", rows: ids.map((stablecoin_id) => ({
@@ -72,11 +90,27 @@ describe("derived source admission", () => {
       onChainRates: new Map(candidates.map((id) => [id, { rate: 1.001, sourceObservedAt: now, sourceTvlUsd: 300_000 }])),
     };
     for (const score of [49, 50]) {
-      const rows = (await resolveTrackedYieldSources({ ...input, safetyScores: new Map(candidates.map((id) => [id, { score, grade: "D" }])) })).resolved.filter(({ id }) => candidates.includes(id));
+      const safetyScores = new Map(candidates.map((id) => [id, { score, grade: "C-" }]));
+      const rows = (await resolveTrackedYieldSources({ ...input, safetyScores })).resolved.filter(({ id }) => candidates.includes(id));
       expect(rows.map(({ id }) => id).sort()).toEqual(score < 50 ? [] : [...ids, usdH].sort());
       for (const { id, yield: y } of rows) {
         expect(y?.currentApy).toBeGreaterThan(0);
         expect(y).toMatchObject({ sourceKey: id === usdH ? "sUSDh" : `onchain:${id}`, yieldType: "lending-opportunity", sourceRisk: { deploymentPlace: "native-wrapper" } });
+      }
+      if (!rows.length) continue;
+      const { rankingsPayload } = publish(await evaluateYieldSourcesCooperative(baseEvaluationInput({
+        startSec: now, safetyScores, riskFreeRates: benchmarks(), resolved: rows.filter(r => r.id !== usdH),
+      })));
+      const snapshot = { ...makeReportCardsV9Response({ updatedAt: now }),
+        cards: ids.map(id => ({ id, score, grade: "C-" as const, ratingStatus: "rated" as const, partialEvidence: null })) };
+      const live = hydrateYieldPayload(rankingsPayload, snapshot, { kind: "v9", snapshot }, now);
+      expect(live.payload.provenance?.liveSafetyHydration?.kind).toBe("ok");
+      for (const { stablecoinId, wrapper } of wrappers) {
+        const row = rankingsPayload.rankings.find(r => r.id === stablecoinId)!;
+        expect(row.sourceRisk?.venueProtocol).toBe(wrapper!.venueProtocol);
+        expect(live.payload.rankings.find(r => r.id === stablecoinId)).toMatchObject({
+          safetyScore: row.safetyScore, safetyGrade: row.safetyGrade, sourceRisk: { venueProtocol: wrapper!.venueProtocol },
+        });
       }
     }
     expect((await resolveTrackedYieldSources({ ...input, safetySnapshotAvailable: false, safetyScores: new Map(candidates.map((id) => [id, { score: 80, grade: "B+" }])) })).resolved.filter(({ id }) => candidates.includes(id))).toEqual([]);
@@ -157,13 +191,7 @@ describe("derived source admission", () => {
         source_tvl_usd: null, data_source: "onchain", yield_source: "Unitas", yield_type: "nav-appreciation",
       }]]]),
     }));
-    const dlPoolsMeta = makeYieldSourceMeta();
-    const { viewsByCoinId, provenanceByKey } = buildYieldPublicationViews({ evaluatedSources, bestSourceKeyByCoin, startSec: now, dlPoolsMeta });
-    const { rankings: [row] } = buildYieldRankingsPayloadFromEvaluatedSources({
-      evaluatedSources, publicationViews: viewsByCoinId, rankingProvenanceByKey: provenanceByKey,
-      riskFreeRate: riskFreeRates.USD.rate, riskFreeRateMeta: riskFreeRates.USD, dlPoolsMeta, medianApy,
-      safetySnapshot: makeSafetySnapshotMeta(), startSec: now,
-    });
+    const { rankingsPayload: { rankings: [row] } } = publish({ evaluatedSources, bestSourceKeyByCoin, medianApy }, riskFreeRates.USD);
     expect(row).toMatchObject({
       excessYield: null, pharosYieldScore: null, pysNullReason: "missing-inputs", yieldSource: expect.stringContaining("XAUt"),
       warningSignals: expect.arrayContaining(["benchmark-unit-mismatch"]), provenance: { evidenceCompleteness: 0.7143, scoreQualification: "NR" },
@@ -197,7 +225,9 @@ describe("derived source admission", () => {
     });
     const fallbackRow = { exchange_rate: 1.05, recorded_at: now - 30 * D };
     // Production default: 30d fallback activates and withholds apy7d across rankings, linked USDat, and storage-to-digest.
-    const recovered = (await mk(fallbackRow)).resolved.filter((e) => e.id === id);
+    const { resolved, tier1PrevRates } = await mk(fallbackRow);
+    expect(tier1PrevRates.get(id)).toBe(fallbackRow.exchange_rate);
+    const recovered = resolved.filter((e) => e.id === id);
     expect(recovered.some((e) => e.yield?.dataSource === "onchain" && e.yield.comparisonAnchorObservedAt === now - 30 * D && e.yield.returnWindowDays === 30)).toBe(true);
     appendLinkedVariantParentYieldSources(recovered);
     expect(getComparisonAnchorStaleThresholdMs("onchain", `linked-variant:${id}:onchain:${id}`)).toBe(getComparisonAnchorStaleThresholdMs("onchain", `onchain:${id}`));
@@ -207,14 +237,7 @@ describe("derived source admission", () => {
       safetyScores: new Map([[id, { score: 80, grade: "B+" }], [parent, { score: 80, grade: "B+" }]]),
       sourceHistory: new Map([[buildHistoryKey(id, `onchain:${id}`), hist]]),
     }));
-    const dlPoolsMeta = makeYieldSourceMeta();
-    const { viewsByCoinId, provenanceByKey } = buildYieldPublicationViews({ evaluatedSources, bestSourceKeyByCoin, startSec: now, dlPoolsMeta });
-    const rankingsPayload = buildYieldRankingsPayloadFromEvaluatedSources({
-      evaluatedSources, publicationViews: viewsByCoinId, rankingProvenanceByKey: provenanceByKey,
-      riskFreeRate: benchmarks().USD.rate, riskFreeRateMeta: benchmarks().USD, dlPoolsMeta, medianApy,
-      safetySnapshot: makeSafetySnapshotMeta(), startSec: now,
-      publication: { generationId: gen, updatedAt: now, cutoffAt: now, schemaVersion: 1, status: "published" },
-    });
+    const { rankingsPayload, viewsByCoinId } = publish({ evaluatedSources, bestSourceKeyByCoin, medianApy }, benchmarks().USD, gen);
     for (const coinId of [id, parent]) {
       const row = rankingsPayload.rankings.find((r) => r.id === coinId);
       expect(row).toMatchObject({ apy7d: null, provenance: { sourceFreshness: "fresh" } });

@@ -199,7 +199,10 @@ describe("loadYieldHistorySnapshots", () => {
   });
 
   it("keeps every read under D1's bind cap across large coin and pair chunks", async () => {
-    const { sqlite, db } = openCustomSqlite({ onAll: (sql) => { expect(sql.match(/\?/g)?.length ?? 0).toBeLessThanOrEqual(100); } });
+    const { sqlite, db } = openCustomSqlite({ onAll: (sql) => {
+      expect(sql.match(/\?/g)?.length ?? 0).toBeLessThanOrEqual(100);
+      if (sql.includes("history-window") && sql.includes("idx_yield_hist_coin_source")) expect(sql).toContain("h.is_best = 0");
+    } });
     const ids = Array.from({ length: 90 }, (_, i) => `coin-${i}`);
     for (const stablecoinId of ids) {
       insertHistory(sqlite, { stablecoinId, sourceKey: "source-a", recordedAt: 100, isBest: 1, sourceTvlUsd: 10 });

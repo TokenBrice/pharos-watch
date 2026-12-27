@@ -172,6 +172,14 @@ describe("evaluateYieldSourcesCooperative", () => {
     expect(result.divergenceFlags).toBe(1);
     expect(evaluated(result, sourceKey)).toMatchObject({ rejected: true, anomalies: expect.arrayContaining(["diverges-from-canonical"]) });
   });
+  it("keeps Aave eligible against a higher Pendle PT in either order", async () => {
+    const pt = protocolYield("pendle", 15, { yieldType: "fixed-yield" });
+    const aave = coinYield({ dataSource: "defillama-auto", sourceKey: "aave", yieldType: "lending-opportunity", currentApy: 4 });
+    for (const resolved of [[pt, aave], [aave, pt]]) {
+      const result = await evaluate({ resolved });
+      expect([winner(result), result.divergenceFlags]).toEqual(["aave", 0]);
+    }
+  });
   it("computes excessYield = apy30d - riskFreeRate for each source", async () => {
     expect((await firstRow({ resolved: [coinYield({ currentApy: 6 })] })).excessYield).toBeCloseTo(1.8, 6);
   });
@@ -181,7 +189,7 @@ describe("evaluateYieldSourcesCooperative", () => {
       coinYield({ sourceKey: "rate-derived", dataSource: "rate-derived", currentApy: 4, yieldType: "governance-set" }),
       coinYield({ sourceKey: "protocol-api:pendle:ethereum:0xpt", dataSource: "protocol-api", currentApy: 8, yieldType: "fixed-yield" }),
       { yieldType: "fixed-yield", currentApy: 8 }],
-    ["a same-tier holder yield over a fixed-yield PT", protocolYield("holder", 5, { yieldType: "lending-vault" }),
+    ["a first-party yield over a fixed-yield PT", protocolYield("holder", 5, { yieldType: "lending-vault" }),
       coinYield({ sourceKey: "protocol-api:pendle:ethereum:0xpool", dataSource: "protocol-api", currentApy: 12, yieldType: "fixed-yield" }),
       { yieldType: "fixed-yield", currentApy: 12 }],
     ["the higher APY when source risk is missing", protocolYield("higher", 8), defillamaYield("lower", 7), {}],
