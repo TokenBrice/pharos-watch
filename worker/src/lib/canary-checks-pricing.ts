@@ -2,7 +2,7 @@ import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { isMentoMarketClosed } from "@shared/lib/reference-market-hours";
 import { readRecord as asRecord } from "@shared/lib/type-guards";
-import { getActiveAssetServiceBreadthThreshold } from "@shared/lib/status-thresholds";
+import { countActivePriceBreadthGaps, getActiveAssetServiceBreadthThreshold, getActivePriceCoverageBreadthStatus } from "@shared/lib/status-thresholds";
 import { degradedResult, errorResult, failedResult, okResult, unavailableResult, type CanaryCheckOutcome } from "./canary-check-results";
 import type { CanaryCheckContext, CanaryCheckDefinition } from "./canary-checks";
 import { runWithOverloadRetry } from "./d1-overload-retry";
@@ -10,6 +10,7 @@ import { getCache, setCache } from "./db-cache";
 import { boundedJson, parseObjectMetadata } from "./json-metadata";
 import { depegCensusCountsAddUp, parseDepegObservationCensus as parseCensus } from "./depeg-ledger-clock";
 import { assessDepegObservationGaps } from "./canary-checks-depeg";
+import { parseStablecoinCoverageHealth } from "./stablecoin-publication-health";
 import { logWorkerEventArgs } from "./structured-log";
 import type { DepegObservationCensus } from "../cron/depeg-detection/types";
 
@@ -256,10 +257,11 @@ function staleRunReason(row: StablecoinsRunRow, observedAt: number): string | nu
 }
 
 /**
- * Published priced-cohort coverage: an empty cohort is an error, and a missing
- * share at the shared 5% active-asset breadth is degraded. Both thresholds come
- * from the status authority; the check adds a named cohort entry, not a new
- * band. The producer-side collapse rule is separate (`stablecoin-price-coverage-collapse`).
+ * Published priced-cohort coverage: an empty cohort is an error, and undocumented
+ * gaps at the shared 5% active-asset breadth are degraded. The count, threshold
+ * and review/calendar resolution come from the status authority and the public
+ * coverage reader; the check adds a named cohort entry, not a new band. The
+ * producer-side collapse rule is separate (`stablecoin-price-coverage-collapse`).
  */
 async function checkStablecoinsActivePriceCoverage(
   db: D1Database,
@@ -282,6 +284,10 @@ async function checkStablecoinsActivePriceCoverage(
     const pricedActiveCount = integerOrNull(coverage?.pricedActiveCount);
     const missingPriceCount = integerOrNull(coverage?.missingPriceCount);
     const nominalReferenceCount = integerOrNull(coverage?.nominalReferenceCount);
+    const { publication, activePriceCoverage } = parseStablecoinCoverageHealth(row.metadata ?? "", row.started_at, observedAt);
+    const hasPublicationMetadata = metadata?.activePublicationCoverage != null;
+    const publicationMissingIds = publication.status === "incomplete" ? publication.missingActiveIds : [];
+    const breadthGapCount = countActivePriceBreadthGaps(activePriceCoverage, publicationMissingIds);
     const priceSourceHealth = asRecord(metadata?.priceSourceHealth);
     const sizeGuardEvidenceDropped = metadata?.sizeGuardEvidenceDropped === true;
     const finding = {
@@ -290,6 +296,10 @@ async function checkStablecoinsActivePriceCoverage(
       pricedActiveCount,
       missingPriceCount,
       nominalReferenceCount,
+      breadthGapCount,
+      acknowledgedGapCount: activePriceCoverage.acknowledgedGapCount ?? null,
+      scheduledClosureGapCount: activePriceCoverage.status === "unknown"
+        ? null : activePriceCoverage.scheduledClosureGapIds?.length ?? null,
       ...(sizeGuardEvidenceDropped ? { sizeGuardEvidenceDropped: true } : {}),
       previousPricedActiveCount: integerOrNull(
         asRecord(parseObjectMetadata(previousRow?.metadata)?.activePriceCoverage)?.pricedActiveCount,
@@ -321,10 +331,17 @@ async function checkStablecoinsActivePriceCoverage(
     if (pricedActiveCount === 0) {
       return errorResult(`priced active cohort is empty (${expectedActiveCount} expected)`, finding);
     }
-    const breadth = getActiveAssetServiceBreadthThreshold(expectedActiveCount);
-    if (breadth != null && missingPriceCount >= breadth) {
+    // Counts without readable gap detail cannot be graded; public health is `unknown` too.
+    if (activePriceCoverage.status === "unknown" || breadthGapCount == null) {
+      return failedResult(`active-price-${activePriceCoverage.unavailableReason ?? "coverage-malformed"}`, finding);
+    }
+    if (hasPublicationMetadata && publication.status === "unknown") {
+      return failedResult("active-price-publication-malformed", finding);
+    }
+    if (getActivePriceCoverageBreadthStatus(activePriceCoverage, publicationMissingIds) !== "healthy") {
       return degradedResult(
-        `${missingPriceCount}/${expectedActiveCount} active assets are unpriced (breadth ${breadth})`,
+        `${breadthGapCount}/${expectedActiveCount} active assets have undocumented price gaps ` +
+        `(breadth ${getActiveAssetServiceBreadthThreshold(expectedActiveCount)}, ${missingPriceCount} unpriced in total)`,
         finding,
       );
     }

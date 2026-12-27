@@ -280,10 +280,19 @@ function collectFindings(health: HealthResponse, blacklistImpactStatus?: StatusH
         summary: "Live price coverage cannot be verified right now.",
         reason: "price-coverage-unknown",
       }, "stablecoin-coverage");
-    } else if (getActivePriceCoverageBreadthStatus(coverage, publication?.missingActiveIds) !== "healthy") {
+    } else if (getActivePriceCoverageBreadthStatus(
+      coverage,
+      publication?.status === "incomplete" ? publication.missingActiveIds : [],
+    ) !== "healthy") {
+      const publicationMissingIds = publication?.status === "incomplete" ? publication.missingActiveIds : [];
+      const breadthGaps = countActivePriceBreadthGaps(coverage, publicationMissingIds);
+      const totalMissing = coverage.missingPriceCount;
+      // Breadth counts undocumented gaps only; the total keeps every missing price visible.
+      const thresholdDetail = breadthGaps != null && totalMissing != null && totalMissing > breadthGaps
+        ? ` (${breadthGaps} count toward the threshold)` : "";
       add("stablecoin-data", {
         state: "degraded",
-        summary: `${countActivePriceBreadthGaps(coverage, publication?.missingActiveIds) ?? "Many"} of ${coverage.expectedActiveCount} tracked stablecoins have no live price.`,
+        summary: `${totalMissing ?? "Many"} of ${coverage.expectedActiveCount} tracked stablecoins have no live price${thresholdDetail}.`,
         reason: "price-coverage-breadth",
       }, "stablecoin-coverage");
     } else if (coverage.status === "incomplete") {

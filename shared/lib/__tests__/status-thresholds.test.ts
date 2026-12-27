@@ -17,7 +17,6 @@ import {
   getMissingPriceTileSeverity,
   hasReserveScoreInputHold,
   isReserveDriftThresholdExceeded,
-  STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS,
   STATUS_CACHE_RATIO_OVERRIDES,
   STATUS_PUBLIC_PRODUCER_GRACE_RATIOS,
   STATUS_CACHE_RATIO_THRESHOLDS,
@@ -86,25 +85,24 @@ describe("missing-price duration bands", () => {
     return { stablecoinId, consecutiveMissingGenerations };
   }
 
-  it("counts only gaps that persisted two generations (unknown streaks fail closed) and not publication-missing assets", () => {
-    const coverage = {
-      status: "incomplete" as const, expectedActiveCount: 396, missingPriceCount: 30,
-      missingActiveAssets: [
-        ...Array.from({ length: 12 }, (_, index) => breadthGap(`transient-${index}`, 1)),
-        ...Array.from({ length: 15 }, (_, index) => breadthGap(`persistent-${index}`, 2 + index)),
-        breadthGap("unknown-streak", null),
-        breadthGap("unpublished-a", 9), breadthGap("unpublished-b", 9),
-      ],
-    };
-    expect(STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS).toBe(2);
-    expect(countActivePriceBreadthGaps(coverage, ["unpublished-a", "unpublished-b"])).toBe(16);
-    expect(getActivePriceCoverageBreadthStatus(coverage, ["unpublished-a", "unpublished-b"])).toBe("healthy");
-    // Without the publication exclusion the same gaps are 18; four more persistent gaps reach 20.
-    expect(countActivePriceBreadthGaps(coverage)).toBe(18);
-    expect(getActivePriceCoverageBreadthStatus({
-      ...coverage,
-      missingActiveAssets: [...coverage.missingActiveAssets, ...["a", "b"].map((id) => breadthGap(id, 2))],
-    })).toBe("degraded");
+  const review = { owner: "ops", sources: [], reviewedAt: 1 };
+  it.each([
+    ["first-generation miss", 1, {}, {}, 0],
+    ["second-generation gap", 2, {}, {}, 1],
+    ["unknown streak", null, {}, {}, 1],
+    ["publication-missing asset", 9, { stablecoinId: "unpublished" }, {}, 0],
+    ["reviewed row", 9, { acknowledgedGap: { ...review, reason: "r", expiresAt: 2 } }, {}, 0],
+    ["reviewed ID", 9, {}, { acknowledgedGapIds: ["gap"] }, 0],
+    ["market-closed row", 9, { scheduledClosure: { ...review, calendarId: "c", reason: "market-closed" as const, lane: "l", reviewReason: "r", reviewDeadline: 2 } }, {}, 0],
+    ["market-closed ID", 9, {}, { scheduledClosureGapIds: ["gap"] }, 0],
+    ["reopening wait", 9, { alertEligible: false }, {}, 0],
+    ["contradictory positive price", 9, { alertEligible: false, currentPrice: 1 }, {}, 1],
+    ["expired review", 9, { alertEligible: true, acknowledgedGap: null }, { acknowledgedGapIds: [] }, 1],
+  ])("counts only persistent or unknown undocumented gaps toward breadth: %s", (_label, streak, row, ids, expected) => {
+    // The second missing price has no detail row, so it always counts.
+    const coverage = { status: "incomplete" as const, expectedActiveCount: 40, missingPriceCount: 2, missingActiveAssets: [{ ...breadthGap("gap", streak), ...row }], ...ids };
+    expect(countActivePriceBreadthGaps(coverage, ["unpublished"])).toBe(expected + 1);
+    expect(getActivePriceCoverageBreadthStatus(coverage, ["unpublished"])).toBe(expected ? "degraded" : "healthy");
     expect(countActivePriceBreadthGaps({ ...coverage, missingPriceCount: null })).toBeNull();
   });
 });

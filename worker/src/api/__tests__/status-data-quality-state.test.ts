@@ -477,7 +477,7 @@ describe("handleStatus", () => {
           complete: false, expectedActiveCount, presentActiveCount: expectedActiveCount - 1,
           waivedActiveCount: 0, missingActiveIds: [missingId], waivedActiveIds: [], expiredWaiverIds: [],
         },
-        priceCoverage: buildPriceCoverage(expectedActiveCount, [missingId]),
+        priceCoverage: { ...buildPriceCoverage(expectedActiveCount, [missingId]), presentActiveCount: expectedActiveCount - 1 },
       }));
       expect(body.dataQualityStatus).toBe("healthy");
       expect(body.dataQuality).toMatchObject({

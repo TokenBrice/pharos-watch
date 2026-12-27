@@ -276,7 +276,7 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     expect(result.warnings).toContain(`stablecoin-publication-incomplete:${missing.join(",")}`);
   });
 
-  it("keeps a bounded single-asset omission and its short price gap out of overall and website availability", async () => {
+  it("keeps a bounded single-asset omission and its critical-duration price gap out of overall and website availability", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const ids = [...ACTIVE_IDS];
     const missingId = "usyc-hashnote";
@@ -285,13 +285,14 @@ describe("assessPublicHealth upstream provider enrichment", () => {
       nowSec,
       previousAcceptedAssetsById: new Map([[missingId, { id: missingId, circulating: { peggedUSD: 2_115_690_902 }, supplyObservedAt: nowSec - 7 * 86400 }]]),
     });
-    activePriceCoverage.missingActiveAssets[0].consecutiveMissingGenerations = 18;
+    activePriceCoverage.missingActiveAssets[0].consecutiveMissingGenerations = STATUS_MISSING_PRICE_THRESHOLDS.generationsCritical;
     const assessment = await assessMb(nowSec, {
       publicationMetadata: { activePublicationCoverage: evaluateStablecoinPublicationCoverage(assets.map(({ id }) => id), nowSec), activePriceCoverage },
     });
     expect(assessment.overallStatus).toBe("healthy");
     expect(assessment.stablecoinPublicationImpactStatus).toBe("healthy");
     expect(assessment.activePriceCoverageImpactStatus).toBe("healthy");
+    expect(assessment.warnings).toEqual(expect.arrayContaining([`active-price-coverage-critical-duration:${missingId}`, `stablecoin-publication-incomplete:${missingId}`]));
     const response = buildPublicHealthResponse(assessment, nowSec);
     expect(response.components?.find(({ id }) => id === "stablecoin-data")).toMatchObject({
       state: "operational", reasons: ["publication-incomplete:asset-scoped", "price-coverage-incomplete:asset-scoped"],
@@ -332,26 +333,6 @@ describe("assessPublicHealth upstream provider enrichment", () => {
     expect(result.overallStatus).toBe("degraded");
     expect(result.stablecoinPublication.status).toBe("incomplete");
     expect(result.warnings).toContain("stablecoin-publication-incomplete:count-mismatch");
-  });
-
-  it("keeps a critical-duration small absent row warning-only", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    const missingId = [...ACTIVE_IDS][0]!;
-    const metadata = makePriceCoverageMetadata(nowSec, missingId, STATUS_MISSING_PRICE_THRESHOLDS.generationsCritical);
-    Object.assign(metadata.activePublicationCoverage as Record<string, unknown>, {
-      complete: false, presentActiveCount: ACTIVE_IDS.size - 1, missingActiveIds: [missingId],
-    });
-    const coverage = metadata.activePriceCoverage as Record<string, unknown>;
-    coverage.presentActiveCount = ACTIVE_IDS.size - 1;
-    Object.assign((coverage.missingActiveAssets as Record<string, unknown>[])[0]!, {
-      marketCapUsd: null, lastKnownMarketCapUsd: 10_000_000,
-      lastKnownMarketCapObservedAt: nowSec - 3600, lastKnownMarketCapSource: "publication", rejectionReason: "active-row-missing",
-    });
-    const result = await assessMb(nowSec, { publicationMetadata: metadata });
-    expect(result.overallStatus).toBe("healthy");
-    expect(result.activePriceCoverageImpactStatus).toBe("healthy");
-    expect(result.warnings).toContain(`active-price-coverage-critical-duration:${missingId}`);
-    expect(result.warnings).toContain(`stablecoin-publication-incomplete:${missingId}`);
   });
 
   it("fails closed when exact active-universe coverage evidence is unavailable", async () => {
@@ -427,6 +408,19 @@ describe("assessPublicHealth upstream provider enrichment", () => {
       expect(after.warnings).toContain(`active-price-coverage-critical-duration:${review.stablecoinId}`);
       expect(after.activePriceCoverage.expiredGapReviewIds).toContain(review.stablecoinId);
     }
+  });
+
+  it("counts a reviewed gap toward breadth only once its review expires", async () => {
+    const { stablecoinId, expiresAt } = STABLECOIN_PRICE_GAP_REVIEWS[0]!;
+    const ids = [...ACTIVE_IDS];
+    const reviewed = new Set(STABLECOIN_PRICE_GAP_REVIEWS.map((entry) => entry.stablecoinId));
+    const missing = [stablecoinId, ...ids.filter((id) => !reviewed.has(id)).slice(0, PUBLICATION_BREADTH - 1)];
+    const coverage = evaluateStablecoinActivePriceCoverage(ids.map((id) => ({ id, price: missing.includes(id) ? null : 1 })), ids, {
+      nowSec: expiresAt - 1, previousCoverage: { missingActiveIds: missing, missingActiveAssets: [] },
+    });
+    const publicationMetadata = { ...makePriceCoverageMetadata(expiresAt - 1, null), activePriceCoverage: coverage };
+    expect((await assessMb(expiresAt - 1, { publicationMetadata })).activePriceCoverageImpactStatus).toBe("healthy");
+    expect((await assessMb(expiresAt, { publicationMetadata })).activePriceCoverageImpactStatus).toBe("degraded");
   });
 
   it("does not treat frozen USDKG's unavailable archive price as an active health gap", async () => {
