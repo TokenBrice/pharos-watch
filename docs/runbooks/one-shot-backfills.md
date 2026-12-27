@@ -86,12 +86,12 @@ Admin-only one-shot backfill job for `blacklist_current_balances`, intended for 
 
 **Query parameters**
 
-| Param        | Type      | Default | Description                                                                                   |
-| ------------ | --------- | ------- | --------------------------------------------------------------------------------------------- |
-| `stablecoin` | `string`  | —       | Optional uppercase symbol filter; only configs whose `stablecoinId` is active are eligible |
-| `chainId`    | `string`  | —       | Optional chain filter matching the blacklist contract config `chainId`                        |
-| `limit`      | `integer` | `500`   | Max newest canonical addresses per config (`2000` max); retain their transition history |
-| `dryRun`     | `"true"`  | —       | Preview the execution snapshot fold, including retained freezes after releases; unconfirmed Tron order is withheld |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `stablecoin` | `string` | — | Optional uppercase symbol filter; only configs whose `stablecoinId` is active are eligible |
+| `chainId` | `string` | — | Optional chain filter matching the blacklist contract config `chainId` |
+| `limit` | `integer` | `500` | Max newest canonical addresses per config (`2000` max); retain their transition history |
+| `dryRun` | `"true"` | — | Preview the execution snapshot fold, including retained freezes after releases; unconfirmed Tron order is withheld |
 
 `400` is returned when the filters match no configured blacklist contracts.
 
@@ -126,14 +126,14 @@ For commodity-pegged assets, bounded replays limit the peer-median reference fet
 
 **Query parameters**
 
-| Param         | Type                               | Default | Description                                                           |
-| ------------- | ---------------------------------- | ------- | --------------------------------------------------------------------- |
-| `stablecoin`  | `string`                           | —       | Process a single stablecoin ID                                        |
-| `batch`       | `integer`                          | `0`     | Batch offset (3 coins per batch)                                      |
-| `dry-run`     | `"true"`                           | —       | Preview replay-vs-backfill differences without writing `depeg_events` |
-| `startDay`    | `integer \| ISO date (YYYY-MM-DD)` | —       | Lower bound for bounded replay compare/mutation                       |
-| `endDay`      | `integer \| ISO date (YYYY-MM-DD)` | —       | Upper bound for bounded replay compare/mutation                       |
-| `contextDays` | `integer`                          | `7`     | Extra replay context days on each side of a bounded window (max `90`) |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `stablecoin` | `string` | — | Process a single stablecoin ID |
+| `batch` | `integer` | `0` | Batch offset (3 coins per batch) |
+| `dry-run` | `"true"` | — | Preview replay-vs-backfill differences without writing `depeg_events` |
+| `startDay` | `integer \| ISO date (YYYY-MM-DD)` | — | Lower bound for bounded replay compare/mutation |
+| `endDay` | `integer \| ISO date (YYYY-MM-DD)` | — | Upper bound for bounded replay compare/mutation |
+| `contextDays` | `integer` | `7` | Extra replay context days on each side of a bounded window (max `90`) |
 
 Epoch text requires unsigned integer digits or calendar-valid ISO date/date-time text; signed/decimal tokens and rollover dates such as February 30 are rejected before repair-window selection.
 
@@ -155,18 +155,18 @@ Protocol-TVL fallback additionally requires a commodity peg and a dedicated toke
 
 **Query parameters**
 
-| Param                           | Type                               | Default | Description                                                                               |
-| ------------------------------- | ---------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `stablecoin`                    | `string`                           | —       | Process a single stablecoin ID                                                            |
-| `batch`                         | `integer`                          | `0`     | Batch offset for chunked processing                                                       |
-| `batchSize`                     | `integer`                          | `10`    | Coins per batch                                                                           |
-| `dry-run`                       | `"true"`                           | —       | Count eligible writes in `candidateRows`                                                   |
-| `price-clock-only`              | `"true"`                           | —       | Repair missing observation clocks from matching dated market quotes and retained valuations |
-| `overwrite`                     | `"true"`                           | —       | Replace existing `(stablecoin, day)` rows instead of leaving them untouched               |
-| `startDay`                      | `integer \| ISO date (YYYY-MM-DD)` | —       | Lower bound for UTC daily rows written                                                    |
-| `endDay`                        | `integer \| ISO date (YYYY-MM-DD)` | —       | Upper bound for UTC daily rows written; future values clamp to the last completed UTC day |
-| `windowDays`                    | `integer`                          | `30` when windowed | Window size (`1`–`90`); explicit values persist through cursors. Omitting all window/cursor/date parameters processes unbounded history. |
-| `cursor`                        | `string`                           | —       | Opaque continuation cursor pinned to the original coin selection; cursor-only requests resume the stored coin scope and window size (conflicting coin/batch flags or legacy cursors reject with 400), while an explicit `windowDays` overrides and persists a new size |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `stablecoin` | `string` | — | Process a single stablecoin ID |
+| `batch` | `integer` | `0` | Batch offset for chunked processing |
+| `batchSize` | `integer` | `10` | Coins per batch |
+| `dry-run` | `"true"` | — | Count eligible writes in `candidateRows` |
+| `price-clock-only` | `"true"` | — | Repair missing observation clocks from matching dated market quotes and retained valuations |
+| `overwrite` | `"true"` | — | Replace existing `(stablecoin, day)` rows instead of leaving them untouched |
+| `startDay` | `integer \| ISO date (YYYY-MM-DD)` | — | Lower bound for UTC daily rows written |
+| `endDay` | `integer \| ISO date (YYYY-MM-DD)` | — | Upper bound for UTC daily rows written; future values clamp to the last completed UTC day |
+| `windowDays` | `integer` | `30` when windowed | Window size (`1`–`90`); explicit values persist through cursors. Omitting all window/cursor/date parameters processes unbounded history. |
+| `cursor` | `string` | — | Opaque continuation cursor pinned to the original coin selection; cursor-only requests resume the stored coin scope and window size (conflicting coin/batch flags or legacy cursors reject with 400), while an explicit `windowDays` overrides and persists a new size |
 
 ## backfill-stability-index
 

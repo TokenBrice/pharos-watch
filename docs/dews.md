@@ -153,10 +153,11 @@ The shared Depeg/DEWS release changes new admission only and does not relabel st
 
 ### S_black — Blacklist Activity
 
-Only for stablecoin IDs with direct live blacklist tracker configs. Recent `blacklist_events` rows are resolved through tracker provenance (`config_key` / `contract_address`) to the owning canonical stablecoin ID before scoring, so same-symbol siblings do not inherit each other's freeze events. Legacy rows without provenance fall back only when the symbol maps to a single tracker-owned stablecoin ID. Uses 24h event count with spike detection relative to 7d daily average.
-A zero count requires a successful event read and a successful scan of every active deployment within two full scanner cycles (12 hours). The oldest `blacklist_sync_state.last_succeeded_at` sets the coin's scan age. Missing, invalid, future or expired clocks make the signal unavailable (`blacklist-scan-stale`), as does a failed source read (`blacklist-source-failed`). Its weight redistributes across the remaining available signals.
+For directly tracked coins, DEWS compares the 24h event count with the 7d daily average. It maps `blacklist_events` to canonical IDs by `config_key` or `contract_address`. Legacy rows without provenance require a symbol unique to one tracked ID.
 
-Only public events (`suppression_reason IS NULL`) enter either window. Suppressed EURC mirror-zero rows remain stored for provenance but cannot create a blacklist surge. The daily digest applies the same public-event eligibility before counting its rolling 24-hour activity or selecting candidates; unsuppressed zero-value events remain eligible. Excluding rows can change both the numerator and the 7-day baseline, so it does not imply every resulting DEWS score decreases.
+Every count, including zero, requires a successful event read and a successful scan of every active deployment within two cycles (12h). The oldest `blacklist_sync_state.last_succeeded_at` sets scan age. Missing, invalid, future or expired clocks (`blacklist-scan-stale`) and failed reads (`blacklist-source-failed`) make the signal unavailable. DEWS redistributes its weight across the remaining signals.
+
+Both windows and the daily digest's 24h count and candidate selection include only public events (`suppression_reason IS NULL`), even at zero value. Suppressed EURC mirror-zero rows remain for provenance. Exclusions affect both the count and baseline, so scores can move either way.
 
 ### S_flow — Mint/Burn Flow
 
