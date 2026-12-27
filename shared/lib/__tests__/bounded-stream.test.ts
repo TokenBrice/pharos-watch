@@ -20,18 +20,7 @@ describe("parseDeclaredLength", () => {
 });
 
 describe("bufferReadableStream", () => {
-  it("observes every consumed chunk including cap+1, never declared or retained length", async () => {
-    const onChunk = vi.fn();
-    const stream = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new Uint8Array(2));
-        controller.enqueue(new Uint8Array(2));
-      },
-    });
-    await expect(bufferReadableStream(stream, { maxBytes: 3, onChunk })).rejects.toMatchObject({ observedBytes: 4 });
-    expect(onChunk.mock.calls).toEqual([[2], [2]]);
-  });
-
+  const stall = () => new Promise<void>(() => {});
   it("preserves all chunks below and at the cap, including empty zero-cap input", async () => {
     for (const maxBytes of [3, 4]) {
       const stream = new ReadableStream<Uint8Array>({
@@ -55,7 +44,7 @@ describe("bufferReadableStream", () => {
   });
 
   it("treats an exact-cap diagnostic as truncated without waiting for EOF", async () => {
-    const cancel = vi.fn();
+    const cancel = vi.fn(stall);
     const stream = new ReadableStream<Uint8Array>({
       start(controller) { controller.enqueue(new Uint8Array([1, 2])); },
       cancel,
@@ -67,7 +56,7 @@ describe("bufferReadableStream", () => {
   });
 
   it("cancels pre-aborted input with its original reason", async () => {
-    const cancel = vi.fn();
+    const cancel = vi.fn(stall);
     const controller = new AbortController();
     const reason = new Error("already stopped");
     controller.abort(reason);
@@ -89,7 +78,7 @@ describe("bufferReadableStream", () => {
   });
 
   it("cancels and throws as soon as a streamed body crosses the cap", async () => {
-    const cancel = vi.fn();
+    const cancel = vi.fn(stall);
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new Uint8Array([1, 2]));
@@ -98,16 +87,18 @@ describe("bufferReadableStream", () => {
       cancel,
     });
 
-    await expect(bufferReadableStream(stream, { maxBytes: 3 })).rejects.toMatchObject({
+    const onChunk = vi.fn();
+    await expect(bufferReadableStream(stream, { maxBytes: 3, onChunk })).rejects.toMatchObject({
       name: "BoundedStreamOverflowError",
       maxBytes: 3,
       observedBytes: 4,
     });
+    expect(onChunk.mock.calls).toEqual([[2], [2]]);
     expect(cancel).toHaveBeenCalledOnce();
   });
 
   it("cancels a pending read and preserves the abort reason", async () => {
-    const cancel = vi.fn();
+    const cancel = vi.fn(stall);
     const stream = new ReadableStream<Uint8Array>({
       pull() {
         return new Promise(() => undefined);

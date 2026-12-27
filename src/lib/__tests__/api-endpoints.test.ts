@@ -305,8 +305,8 @@ describe("api endpoint registry", () => {
   });
 
   it("provides independently specified status-action safety policies in UI order", () => {
-    expect(getStatusPageActions().map(({ path, method, destructive, acceptsStablecoinFilter, group }) =>
-      [path, method, destructive, acceptsStablecoinFilter, group],
+    expect(getStatusPageActions().map(({ path, method, destructive, scope, group }) =>
+      [path, method, destructive, scope.type === "asset-or-batch", group],
     )).toEqual([
       ["/api/trigger-digest", "POST", false, false, "communications"],
       ["/api/trigger-yield-coverage-audit", "POST", false, false, "audit"],
@@ -328,7 +328,6 @@ describe("api endpoint registry", () => {
       expect(action.preconditions).toBeInstanceOf(Array);
       expect(action.blockedBy).toBeInstanceOf(Array);
       expect(action.resultMode).toMatch(/^(immediate|queued|continuation)$/);
-      expect(action.acceptsStablecoinFilter).toBe(action.scope.type === "asset-or-batch");
       if (action.dryRun.supported) {
         expect(action.dryRun.default).toBe(true);
         expect(action.dryRun.queryParam).toMatch(/^(dry-run|dryRun)$/);

@@ -280,7 +280,11 @@ describe("missing detail price enrichment", () => {
   });
 
   it("keeps a stale published quote visible while warning and disabling reuse", async () => {
-    const result = await overlay(makeDb({}, NOW - 6000));
+    const result = await handleStablecoinDetail(makeDb({}, NOW - 6000, 60), "usdt-tether", makeCtx().ctx);
+    expectHeaders(result, {
+      "X-Data-Freshness": "degraded", "X-Data-Freshness-Reason": "degraded-generation",
+      "X-Data-Freshness-Budget": "4800", "X-Data-Updated-At": String(NOW - 6000),
+    });
     expect(await result.json()).toMatchObject({ price: 0.997 });
     expectNoStore(result);
     expect(result.headers.get("Warning")).toContain("Response is stale");
@@ -293,16 +297,13 @@ describe("missing detail price enrichment", () => {
     expect(response.bodyUsed).toBe(false);
   });
 
-  it.each(["{invalid", "null", "[]"])("preserves a successful unusable detail body %s", async (body) => {
-    const result = await overlay(mockD1([]), makeResponse(body));
-    expect(result.status).toBe(200);
-    expect(result.bodyUsed).toBe(false);
-    expect(await result.text()).toBe(body);
-    const args = [makeDb({}, NOW, 60, body), "usdt-tether", makeCtx().ctx] as const;
-    expect(await (await handleStablecoinDetail(...args)).text()).toBe(body);
-    const live = await handleStablecoinLiveSummary(...args);
-    expect(live.status).toBe(502);
-    expect(await live.json()).toEqual({ error: `Invalid stablecoin detail ${body === "{invalid" ? "JSON" : "data"}` });
+  it.each(["{invalid", "null", "[]", '{"tokens":false}'])("rejects malformed detail cache %s", async (body) => {
+    vi.mocked(routeStablecoinDetail).mockImplementation(async (_, helper) => helper.staleCacheOrError(502, "offline"));
+    for (const read of [handleStablecoinDetail, handleStablecoinLiveSummary]) {
+      const result = await read(makeDb({}, NOW, 60, body), "usdt-tether", makeCtx().ctx);
+      expect(result.status).toBe(502);
+      expectNoStore(result);
+    }
   });
 
   it("removes obsolete entity length without clearing an existing stale policy", async () => {
@@ -549,6 +550,11 @@ describe("detail response paths", () => {
 
   it.each(["public, max-age=30", "no-store"])("releases fresh acquisitions independently of cache profile %s", async (cacheControl) => {
     const db = makeDb({}, NOW - 60, 18_000);
+    const released = () => db.getHistory().some(({ sql, binds }) => sql.startsWith("DELETE FROM cache") && binds[0] === "detail-refresh:usdt-tether");
+    let publish!: () => void;
+    vi.mocked(publishDetailCacheGeneration).mockReturnValueOnce(new Promise((resolve) => {
+      publish = () => resolve({ written: true, skippedBecauseStale: false, generation: 1 });
+    }));
     const { ctx, waits } = makeCtx();
     vi.mocked(routeStablecoinDetail).mockImplementation(async (_config, helper) => {
       const response = helper.createFreshResponseFromTokens(tokens);
@@ -556,9 +562,11 @@ describe("detail response paths", () => {
       return response;
     });
     const response = await handleStablecoinDetail(db, "usdt-tether", ctx);
+    expect(released()).toBe(false);
+    publish();
     await Promise.all(waits);
     expect(response.headers.get("Cache-Control")).toBe(cacheControl);
-    expect(db.getHistory().some(({ sql, binds }) => sql.startsWith("DELETE FROM cache") && binds[0] === "detail-refresh:usdt-tether")).toBe(true);
+    expect(released()).toBe(true);
   });
 
   it("does not enrich retained inactive records", async () => {

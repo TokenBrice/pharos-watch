@@ -16,7 +16,7 @@ expectTypeOf<EndpointDefinitionByKey<"backfill-dews">["methods"]>()
 const ENDPOINT_DEFINITION_KEYS = [
   "key", "path", "methods", "adminRequired", "mutatingAdmin", "cacheBypass",
   "publicApiAccess", "siteDataAccess", "requiredKeyPlans", "strictContract", "probeGroup", "probePath",
-  "cacheKeyIgnoresQuery", "cacheKeyQueryParams", "opsProxyTimeoutMs", "probeSemanticKind", "statusPageAction",
+  "cacheKeyQueryParams", "opsProxyTimeoutMs", "probeSemanticKind", "statusPageAction",
   "routeDependencies",
 ] as const satisfies readonly (keyof EndpointDefinition)[];
 
@@ -60,9 +60,9 @@ describe("endpoint definition factory parity", () => {
   it("bounds the edge-cache query identity of every cacheable public GET", () => {
     const cacheable = ENDPOINT_DEFINITIONS.filter((endpoint) =>
       !endpoint.adminRequired && !endpoint.cacheBypass && endpoint.methods.includes("GET"));
-    expect(cacheable.filter((endpoint) => (endpoint.cacheKeyIgnoresQuery === true) === (endpoint.cacheKeyQueryParams != null))
+    expect(cacheable.filter((endpoint) => endpoint.cacheKeyQueryParams == null)
       .map(({ key }) => key)).toEqual([]);
-    expect(cacheable.filter((endpoint) => endpoint.cacheKeyQueryParams != null).length).toBe(27);
+    expect(cacheable.filter((endpoint) => endpoint.cacheKeyQueryParams?.length).length).toBe(27);
   });
 
   it("registers email pickup and its operator routes", () => {

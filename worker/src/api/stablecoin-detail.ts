@@ -22,17 +22,15 @@ import { routeStablecoinDetail } from "./stablecoin-detail/router";
 import { detailResponse, resolveDetailOverlay, type ResolvedDetail } from "./stablecoin-detail/price";
 
 interface SharedDetailRefreshResponse {
-  acquiredFreshData: boolean;
+  published?: Promise<boolean>;
   body: ArrayBuffer;
   status: number;
   statusText: string;
   headers: [string, string][];
 }
 
-// Per-isolate, best-effort de-dupe of concurrent detail refreshes for the same coin.
-// This Map is scoped to a single Worker isolate and does NOT serialize across isolates,
-// so under load multiple isolates can each run one refresh for the same coin. Cross-isolate
-// herd protection relies on the circuit breaker + D1 cache (stale-serve), not this Map.
+// This Map deduplicates within an isolate. The D1 lease protects stale
+// refreshes across isolates until publication succeeds or the lease expires.
 // Store bytes instead of Response objects so overlapping consumers never share a live body stream.
 let detailRefreshesInFlight = new Map<string, Promise<SharedDetailRefreshResponse>>();
 
@@ -46,9 +44,9 @@ function responseStatusForbidsBody(status: number): boolean {
   return status === 101 || status === 204 || status === 205 || status === 304;
 }
 
-async function materializeSharedResponse(response: Response, acquiredFreshData: boolean): Promise<SharedDetailRefreshResponse> {
+async function materializeSharedResponse(response: Response, published?: Promise<boolean>): Promise<SharedDetailRefreshResponse> {
   return {
-    acquiredFreshData,
+    published,
     body: await response.arrayBuffer(),
     status: response.status,
     statusText: response.statusText,
@@ -87,14 +85,14 @@ function startStablecoinDetailRefresh(config: {
   if (existing) return existing;
 
   const refresh = (async () => {
-    let acquiredFreshData = false;
+    let published: Promise<boolean> | undefined;
     const detail = createDetailResponseHelpers({
       db: config.db,
       stablecoinId: config.id,
       pegType: config.pegType,
       cached: config.cached,
       execCtx: config.ctx,
-      onFreshAcquisition: () => { acquiredFreshData = true; },
+      onPublication: (pending) => { published = pending; },
     });
     const response = await routeStablecoinDetail(
       {
@@ -105,7 +103,7 @@ function startStablecoinDetailRefresh(config: {
       },
       detail,
     );
-    return materializeSharedResponse(response, acquiredFreshData);
+    return materializeSharedResponse(response, published);
   })().finally(() => {
     refreshesInFlight.delete(cacheKey);
   });
@@ -183,16 +181,13 @@ async function releaseDetailRefreshLease(db: D1Database, lease: DetailRefreshLea
   }
 }
 
-function releaseDetailRefreshLeaseAfterSuccess(
+function releaseAfterDetailPublication(
   refresh: Promise<SharedDetailRefreshResponse>,
   db: D1Database,
   lease: DetailRefreshLease,
-): Promise<SharedDetailRefreshResponse> {
-  return refresh.then(async (response) => {
-    if (response.acquiredFreshData) {
-      await releaseDetailRefreshLease(db, lease);
-    }
-    return response;
+): Promise<void> {
+  return refresh.then(async ({ published }) => {
+    if (await published) await releaseDetailRefreshLease(db, lease);
   });
 }
 
@@ -205,15 +200,13 @@ function scheduleStablecoinDetailRefresh(config: {
   coingeckoApiKey?: string | null;
 }, lease?: DetailRefreshLease): void {
   const refresh = startStablecoinDetailRefresh(config);
-  const settled = lease ? releaseDetailRefreshLeaseAfterSuccess(refresh, config.db, lease) : refresh;
+  const settled = lease ? releaseAfterDetailPublication(refresh, config.db, lease) : refresh;
   config.ctx.waitUntil(
-    settled
-      .then(() => undefined)
-      .catch((err) => {
-        logWorkerEventArgs("api", "warn",
-          `[detail] background refresh failed stablecoin=${config.id} error=${String(err).slice(0, 300)}`,
-        );
-      }),
+    settled.catch((err) => {
+      logWorkerEventArgs("api", "warn",
+        `[detail] background refresh failed stablecoin=${config.id} error=${String(err).slice(0, 300)}`,
+      );
+    }),
   );
 }
 
@@ -230,9 +223,9 @@ async function readStablecoinDetail(
   const cacheTimestamp = assessFreshnessTimestamp(Math.floor(Date.now() / 1000), cached?.updatedAt);
   const parsed = cached && cacheTimestamp.reason == null ? parseDetail(cached.value) : undefined;
   const record = readRecord(parsed);
-  if (cached && cacheTimestamp.ageSeconds != null && admitCommodityDetailCache(id, cached, record)) {
+  if (cached && record && cacheTimestamp.ageSeconds != null && admitCommodityDetailCache(id, cached, record)) {
     const age = cacheTimestamp.ageSeconds;
-    const detail = record ? applyCuratedDetailAddress(record, meta) : parsed;
+    const detail = applyCuratedDetailAddress(record, meta);
     const corrected = detail !== parsed;
     const headers = age < CACHE_TTL_SECONDS
       ? createFreshCacheHitHeaders(age, cached.updatedAt)
@@ -259,9 +252,10 @@ async function readStablecoinDetail(
         ctx,
         coingeckoApiKey,
       });
-      const response = leaseClaim.state === "claimed"
-        ? await releaseDetailRefreshLeaseAfterSuccess(refresh, db, leaseClaim.lease)
-        : await refresh;
+      const response = await refresh;
+      if (leaseClaim.state === "claimed" && response.published) {
+        ctx.waitUntil(releaseAfterDetailPublication(refresh, db, leaseClaim.lease));
+      }
       return readSharedDetail(response);
     }
     const leaseClaim = await claimDetailRefreshLease(db, id);

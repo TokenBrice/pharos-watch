@@ -17,7 +17,7 @@ const ASSET_SCOPE: StatusPageAction["scope"] = {
 const makeAction = (overrides: Partial<StatusPageAction> = {}): StatusPageAction => ({
   label: "Repair Blacklist Gaps", path: API_PATHS.remediateBlacklistAmountGaps(),
   confirm: "Backfill supply history snapshots?", destructive: false, method: "POST",
-  acceptsStablecoinFilter: false, group: "recovery", kind: "backfill", risk: "read-only",
+  group: "recovery", kind: "backfill", risk: "read-only",
   scope: { type: "global", label: "Test scope" }, dryRun: { supported: false, default: false, liveSupported: true },
   expectedDuration: "Seconds", preconditions: [], blockedBy: [], resultMode: "immediate", ...overrides,
 });
@@ -82,13 +82,13 @@ describe("AdminActionButton", () => {
   });
 
   it("derives symbol-scoped requests and locks selected asset after settling", async () => {
-    const { unmount } = renderActions([makeAction({ label: "Repair Symbol Rows", path: "/api/repair-symbol-rows", acceptsStablecoinFilter: true, scope: { ...ASSET_SCOPE, assetIdentifier: "symbol", queryParam: "symbol" }, risk: "moderate" })]);
+    const { unmount } = renderActions([makeAction({ label: "Repair Symbol Rows", path: "/api/repair-symbol-rows", scope: { ...ASSET_SCOPE, assetIdentifier: "symbol", queryParam: "symbol" }, risk: "moderate" })]);
     clickBtn("Repair Symbol Rows");
     selectAsset("Tether", /Tether.*USDT/i);
     await confirmAndExpectCall(1, 0, "/api/admin/repair-symbol-rows?symbol=USDT");
     unmount();
 
-    renderActions([makeAction({ acceptsStablecoinFilter: true, scope: ASSET_SCOPE, risk: "moderate" })]);
+    renderActions([makeAction({ scope: ASSET_SCOPE, risk: "moderate" })]);
     clickBtn("Repair Blacklist Gaps");
     selectAsset("CAD Digital", /CAD Digital.*CADD/i);
     clickBtn("Confirm");
@@ -97,7 +97,7 @@ describe("AdminActionButton", () => {
   });
 
   it("requires an explicit asset or acknowledged batch scope", async () => {
-    renderActions([makeAction({ acceptsStablecoinFilter: true, scope: ASSET_SCOPE, risk: "moderate" })]);
+    renderActions([makeAction({ scope: ASSET_SCOPE, risk: "moderate" })]);
     clickBtn("Repair Blacklist Gaps");
     expect(btn("Confirm").disabled).toBe(true);
     fireEvent.click(screen.getByLabelText("Batch"));
@@ -178,7 +178,7 @@ describe("AdminActionButton", () => {
     expect(btn("Confirm").disabled).toBe(true);
     view.unmount();
 
-    renderActions([makeAction({ acceptsStablecoinFilter: true, scope: ASSET_SCOPE, risk: "high", dryRun: { supported: true, default: true, liveSupported: true, queryParam: "dry-run" } })]);
+    renderActions([makeAction({ scope: ASSET_SCOPE, risk: "high", dryRun: { supported: true, default: true, liveSupported: true, queryParam: "dry-run" } })]);
     clickBtn("Repair Blacklist Gaps");
     fireEvent.click(screen.getByLabelText("Batch"));
     fireEvent.click(screen.getByLabelText(/^Dry run/));

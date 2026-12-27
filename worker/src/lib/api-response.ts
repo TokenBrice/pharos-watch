@@ -199,8 +199,7 @@ export function jsonResponseWithHeaders(body: unknown, headers: Record<string, s
 
 export function jsonResponse(body: unknown, options: JsonResponseOptions = {}): Response {
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(options.headers ?? {}),
+    ...options.headers,
   };
   if (options.noStore) {
     headers["Cache-Control"] = "no-store";

@@ -20,7 +20,7 @@ import { getCompletedSupplySnapshot } from "../../lib/supply-snapshot-completion
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isCommodityPeg } from "@shared/lib/filter-tags";
 import type { PegCurrency } from "@shared/types/core";
-import type { DetailTokensSource } from "@shared/types/supply";
+import { StablecoinDetailResponseSchema, type DetailTokensSource } from "@shared/types/supply";
 
 export const CACHE_TTL_SECONDS = PER_COIN_CACHE_TTL_SECONDS;
 export const DETAIL_UPSTREAM_TIMEOUT_MS = 12_000;
@@ -51,9 +51,10 @@ export function hasCurrentCommodityHistory(id: string, detail: Record<string, un
 export function admitCommodityDetailCache(
   id: string, cached: DetailCacheEntry, parsed?: Record<string, unknown> | null,
 ): DetailCacheEntry {
-  if (!cached || commodityHistoryVersion(id) === undefined) return cached;
+  if (!cached) return null;
   const detail = parsed === undefined ? parseJsonObject(cached.value) : parsed;
-  return detail && hasCurrentCommodityHistory(id, detail) ? cached : null;
+  return detail && hasCurrentCommodityHistory(id, detail) && StablecoinDetailResponseSchema.safeParse(detail).success
+    ? cached : null;
 }
 
 type DetailCacheEntry = { value: string; updatedAt: number } | null;
@@ -159,6 +160,7 @@ export function applyWrapperDetailHistoryFreshness(
   headers.set("X-Data-Updated-At", String(clock));
   headers.set("X-Data-Age", meta.ageSeconds == null ? "unavailable" : String(meta.ageSeconds));
   headers.set("X-Data-Freshness", meta.status);
+  headers.set("X-Data-Freshness-Budget", String(DETAIL_HISTORY_MAX_AGE_SECONDS));
   headers.set("X-Data-Freshness-Reason", meta.reason);
   headers.set("Warning", '110 - "Stablecoin detail history is retained fallback data"');
   const cacheControl = headers.get("Cache-Control");
@@ -202,6 +204,7 @@ export function buildFallbackDetailFromTokens(
     "X-Data-Updated-At": meta.updatedAt == null ? "unknown" : String(meta.updatedAt),
     "X-Data-Age": meta.ageSeconds == null ? "unavailable" : String(meta.ageSeconds),
     "X-Data-Freshness": meta.status,
+    "X-Data-Freshness-Budget": String(DETAIL_HISTORY_MAX_AGE_SECONDS),
     "X-Data-Freshness-Reason": meta.reason ?? DETAIL_HISTORY_FALLBACK_REASON,
     Warning: historyUnavailableReason
       ? '110 - "History unavailable"'
@@ -264,7 +267,7 @@ export function createDetailResponseHelpers(config: {
   pegType: string;
   cached: DetailCacheEntry;
   execCtx: ExecutionContext;
-  onFreshAcquisition?: () => void;
+  onPublication?: (published: Promise<boolean>) => void;
 }): DetailResponseHelpers {
   const cacheKey = `detail:${config.stablecoinId}`;
   const cached = admitCommodityDetailCache(config.stablecoinId, config.cached);
@@ -287,40 +290,42 @@ export function createDetailResponseHelpers(config: {
   };
 
   const queueCacheWrite = (body: string): void => {
-    config.execCtx.waitUntil(
-      (async () => {
-        const bodyBytes = new TextEncoder().encode(body).length;
-        if (bodyBytes > DETAIL_CACHE_MAX_VALUE_BYTES) {
-          logWorkerEventArgs("api", "error",
-            `[detail] cache write skipped stablecoin=${config.stablecoinId} bytes=${bodyBytes} exceeds ${DETAIL_CACHE_MAX_VALUE_BYTES}`,
-          );
-          await recordCacheWriteFailure("value-too-large", bodyBytes);
-          return;
+    const published = (async () => {
+      const bodyBytes = new TextEncoder().encode(body).length;
+      if (bodyBytes > DETAIL_CACHE_MAX_VALUE_BYTES) {
+        logWorkerEventArgs("api", "error",
+          `[detail] cache write skipped stablecoin=${config.stablecoinId} bytes=${bodyBytes} exceeds ${DETAIL_CACHE_MAX_VALUE_BYTES}`,
+        );
+        await recordCacheWriteFailure("value-too-large", bodyBytes);
+        return false;
+      }
+      try {
+        const claim = await claimDetailCacheGeneration(config.db, config.stablecoinId);
+        const write = await publishDetailCacheGeneration(config.db, cacheKey, body, claim);
+        if (!write.written) {
+          logWorkerEvent({
+            scope: "api",
+            level: "info",
+            event: "stablecoin_detail.cache_write_superseded",
+            route: "stablecoin-detail",
+            message: "Skipped detail cache write because a newer refresh owns publication",
+            metadata: {
+              stablecoinId: config.stablecoinId,
+              generation: write.generation,
+            },
+          });
         }
-        try {
-          const claim = await claimDetailCacheGeneration(config.db, config.stablecoinId);
-          const write = await publishDetailCacheGeneration(config.db, cacheKey, body, claim);
-          if (!write.written) {
-            logWorkerEvent({
-              scope: "api",
-              level: "info",
-              event: "stablecoin_detail.cache_write_superseded",
-              route: "stablecoin-detail",
-              message: "Skipped detail cache write because a newer refresh owns publication",
-              metadata: {
-                stablecoinId: config.stablecoinId,
-                generation: write.generation,
-              },
-            });
-          }
-        } catch (err) {
-          logWorkerEventArgs("api", "error",
-            `[detail] cache write failed stablecoin=${config.stablecoinId} bytes=${bodyBytes} error=${String(err).slice(0, 300)}`,
-          );
-          await recordCacheWriteFailure("write-error", bodyBytes);
-        }
-      })(),
-    );
+        return write.written;
+      } catch (err) {
+        logWorkerEventArgs("api", "error",
+          `[detail] cache write failed stablecoin=${config.stablecoinId} bytes=${bodyBytes} error=${String(err).slice(0, 300)}`,
+        );
+        await recordCacheWriteFailure("write-error", bodyBytes);
+        return false;
+      }
+    })();
+    config.execCtx.waitUntil(published);
+    config.onPublication?.(published);
   };
 
   const loadSupplyHistoryFallback = async (
@@ -348,9 +353,7 @@ export function createDetailResponseHelpers(config: {
 
   const createFreshResponseFromBody = (body: string): Response => {
     queueCacheWrite(body);
-    const response = createFreshUpstreamResponse(body);
-    config.onFreshAcquisition?.();
-    return response;
+    return createFreshUpstreamResponse(body);
   };
 
   const createFreshResponseFromTokens = (tokens: DetailTokens): Response =>
@@ -395,7 +398,6 @@ export function createDetailResponseHelpers(config: {
       return createFallbackResponseFromTokens(tokens, observedAt, { ...supplyHistoryBody, commodityHistoryObservedAt: observedAt });
     }
     queueCacheWrite(body);
-    config.onFreshAcquisition?.();
     const response = createFreshUpstreamResponse(body);
     response.headers.set("X-Data-Updated-At", String(observedAt));
     return response;

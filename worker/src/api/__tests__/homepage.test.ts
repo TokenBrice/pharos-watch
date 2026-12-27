@@ -37,6 +37,7 @@ const res = (body: unknown, updatedAt: number | null = now, warning?: string) =>
 });
 const flowsBody = { gauge: { score: 12, band: "MINTING", intensitySemantics: "signed-v2", flightToQuality: null, flightIntensity: null, trackedCoins: 1, trackedMcapUsd: 100 }, coins: [], hourly: [], updatedAt: now };
 const blBody = { stats: { recentFreezeCount24h: 3 } };
+const historyDb = () => mockD1([{ match: "cache", rows: [], first: { value: JSON.stringify({ snapshotDate: now }), updated_at: now } }]);
 const snap = (db = mockD1()) => handleHomepageSnapshot(db);
 const parseSnap = async (r: Response) => HomepageSnapshotSchema.parse(await r.json());
 
@@ -58,13 +59,17 @@ afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); vi.unstubAllGlobals(
 
 describe("joined homepage history", () => {
   it("matches the former five-input browser computation and retains aggregate on failed cohorts", async () => {
-    const body = HomepageHistorySchema.parse(await (await handleHomepageHistory(mockD1())).json());
+    const db = historyDb();
+    const body = HomepageHistorySchema.parse(await (await handleHomepageHistory(db)).json());
+    expect(db.getHistory()).toHaveLength(1);
     expect(body.rows).toEqual(buildTotalMcapChartRows(StablecoinChartResponseSchema.parse(fixture.chartPoints), fixture.histories));
     expect([owners.charts.mock.calls.length, owners.supply.mock.calls.length]).toEqual([1, 4]);
-    for (const call of owners.supply.mock.calls) expect(call[1].searchParams.get("days")).toBe("5000");
+    for (const [, url, marker] of owners.supply.mock.calls) {
+      expect([url.searchParams.get("days"), marker.snapshotDate]).toEqual(["5000", now]);
+    }
 
     owners.supply.mockRejectedValue(new Error("read failed"));
-    const failed = await handleHomepageHistory(mockD1()), fBody = HomepageHistorySchema.parse(await failed.json());
+    const failed = await handleHomepageHistory(historyDb()), fBody = HomepageHistorySchema.parse(await failed.json());
     expect(fBody.rows).toEqual(buildTotalMcapChartRows(StablecoinChartResponseSchema.parse(fixture.chartPoints), { usdtHistory: null, usdcHistory: null, usdsHistory: null, daiHistory: null }));
     expect(fBody.sources.usdt).toMatchObject({ updatedAt: null, status: "unknown", reason: "source-read-failed" });
     expect(failed.headers.get("Cache-Control")).toBe("no-store");
@@ -133,7 +138,7 @@ describe("composed homepage cache deadlines", () => {
   it.each(["snapshot", "history"] as const)("never renews %s producer deadline and avoids caching expired compositions", async (kind) => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const handler = kind === "snapshot" ? handleHomepageSnapshot : handleHomepageHistory;
-    const payload: unknown = await (await handler(mockD1())).json();
+    const payload: unknown = await (await handler(historyDb())).json();
     const metas = kind === "snapshot"
       ? (({ market, psi, incidents, pulse }) => [market.meta, psi.meta, incidents.meta, ...(pulse ? [pulse.mintBurn.meta, pulse.freezable.blacklistMeta] : [])])(HomepageSnapshotSchema.parse(payload))
       : Object.values(HomepageHistorySchema.parse(payload).sources);
@@ -142,7 +147,7 @@ describe("composed homepage cache deadlines", () => {
       clock.mockReturnValue((now + budget - 1) * 1000);
       return res(kind === "snapshot" ? data : fixture.chartPoints);
     });
-    const composed = await handler(mockD1());
+    const composed = await handler(historyDb());
     expect([composed.headers.get("Date"), composed.headers.get("Cache-Control")?.includes("s-maxage=1"), composed.headers.has("X-Data-Updated-At")]).toEqual([new Date((now + budget - 1) * 1000).toUTCString(), true, false]);
     clock.mockReturnValue((now + budget + 1) * 1000);
     const dispatched = scopeResponseEtag(composed, `/api/homepage-${kind}`, true);
@@ -154,6 +159,6 @@ describe("composed homepage cache deadlines", () => {
       clock.mockReturnValue((now + 100_000) * 1000);
       return res(kind === "snapshot" ? data : fixture.chartPoints);
     });
-    expect((await handler(mockD1())).headers.get("Cache-Control")).toBe("no-store");
+    expect((await handler(historyDb())).headers.get("Cache-Control")).toBe("no-store");
   });
 });
