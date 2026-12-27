@@ -43,9 +43,10 @@ import {
 import { CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY } from "../../lib/dex-liquidity-price-lineage";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
 import { LATEST_ROUND_DATA_SELECTOR } from "../../lib/evm-selectors";
-import { parseChainlinkLatestRoundData } from "../../lib/chainlink-round-data";
+import { requireCompletedChainlinkRound } from "../../lib/chainlink-round-data";
+import { decodeAbiWordAt } from "../../lib/evm-abi-codec";
 import { CURVE_POOL_CONFIGS, type CurveSellGuardRejectionReason } from "@shared/lib/curve-pool-configs";
-import { CHAINLINK_MARKET_FEEDS } from "@shared/lib/chainlink-market-feeds";
+import { CHAINLINK_MARKET_FEEDS, CHAINLINK_MARKET_FEED_BY_ID, CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC } from "@shared/lib/chainlink-market-feeds";
 import {
   CEX_PROVIDER_AUDIT_CONFIG,
   COINBASE_PRODUCTS,
@@ -79,8 +80,7 @@ const CRVUSD_PRICE_SELECTOR = "0xa035b1fe"; // price() — returns crvUSD price 
 
 // Verified Polygon Chainlink 27s heartbeat USDC/USD feed (8 decimals), consulted
 // strictly as tertiary failover when both Bitstamp and Kraken USDC/USD are absent.
-const POLYGON_CHAINLINK_USDC_USD_FEED = "0xfE4A8cc5b5B2366C1B58Bea3858e81843581b2F7";
-const POLYGON_CHAINLINK_USDC_DECIMALS = 8;
+const POLYGON_USDC_FEED = CHAINLINK_MARKET_FEED_BY_ID.get("usdc-circle")!;
 const ABI_ROUND_DATA_WORDS_RE = /^0x[0-9a-fA-F]{320}$/;
 
 export type PrimaryDexRows = LoadedDexPrices["dexPriceRows"];
@@ -139,6 +139,7 @@ export interface PrimaryConsensusQuoteMaps {
   bitstampObservedAtBySymbol: Map<string, number>;
   coinbasePrices: Map<string, number>;
   coinbaseObservedAtBySymbol: Map<string, number>;
+  coinbaseMaxAgeSecBySymbol?: Map<string, number>;
   curvePrices: Map<string, number>;
   curveObservedAtByCoinId: Map<string, number>;
   curvePricePoolKeysByCoinId: Map<string, readonly string[]>;
@@ -276,27 +277,29 @@ async function loadReserveNavPriceQuotes(params: {
 
 async function fetchPolygonChainlinkUsdcUsdAnchor(
   nowSec: number,
-  maxAgeSec: number,
+  curveMaxAgeSec: number,
   chainRpcs: Map<string, ChainRpcConfig>,
   signal?: AbortSignal,
 ): Promise<CurveAnchorMark | null> {
   try {
     const roundHex = await fetchEvmCallHexAtBlock(
-      "polygon",
-      POLYGON_CHAINLINK_USDC_USD_FEED,
+      POLYGON_USDC_FEED.chainId,
+      POLYGON_USDC_FEED.proxyAddress,
       LATEST_ROUND_DATA_SELECTOR,
       "latest",
       { chainRpcs, signal },
     );
     if (!roundHex || !ABI_ROUND_DATA_WORDS_RE.test(roundHex)) return null;
-    const round = parseChainlinkLatestRoundData(roundHex, "chainlink-polygon-usdc");
-    if (round.invalidReason) return null;
+    const round = requireCompletedChainlinkRound(roundHex, "chainlink-polygon-usdc");
+    const startedAt = decodeAbiWordAt(roundHex, 2);
+    if (!startedAt || BigInt(startedAt) <= 0n) return null;
+    const maxAgeSec = Math.min(curveMaxAgeSec, POLYGON_USDC_FEED.heartbeatSec + CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC);
     if (round.updatedAt > nowSec + CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC || nowSec - round.updatedAt > maxAgeSec) {
       return null;
     }
-    const price = Number(round.answer) / 10 ** POLYGON_CHAINLINK_USDC_DECIMALS;
+    const price = Number(round.answer) / 10 ** POLYGON_USDC_FEED.decimals;
     if (!Number.isFinite(price) || price <= 0) return null;
-    return { price, observedAt: round.updatedAt, venueKey: CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY };
+    return { price, observedAt: round.updatedAt, maxAgeSec, venueKey: CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY };
   } catch (err) {
     if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
     logWorkerEventArgs("handler", "warn", "[primary-prices] Polygon Chainlink USDC/USD anchor read failed:", err);
@@ -764,6 +767,9 @@ export async function collectPrimaryProviderQuotes(params: {
       }
       quoteMaps.coinbasePrices.set(symbol, parent ? price * parent.price : price);
       quoteMaps.coinbaseObservedAtBySymbol.set(symbol, parent ? Math.min(observedAt, parent.observedAt) : observedAt);
+      if (parent?.maxAgeSec != null) {
+        (quoteMaps.coinbaseMaxAgeSecBySymbol ??= new Map()).set(symbol, parent.maxAgeSec);
+      }
       const coinbaseKeys = parent?.venueKey ? ["venue:coinbase", parent.venueKey] : ["venue:coinbase"];
       coinbaseAnchorVenueKeysBySymbol.set(symbol, coinbaseKeys);
     }
@@ -1064,6 +1070,11 @@ export async function collectPrimaryProviderQuotes(params: {
       externalAnchors: { usdcUsd, usdtUsd },
       vetoedQuoteAssetIds: quoteMaps.vetoedQuoteAssetIds,
     });
+    const vetoed = new Set(quoteMaps.vetoedQuoteAssetIds);
+    for (const id of batch.vetoedQuoteAssetIds) {
+      if (id === "usdt-tether" || id === "usdc-circle") vetoed.add(id);
+    }
+    quoteMaps.vetoedQuoteAssetIds = vetoed;
     quoteMaps.additionalCexQuotesByCoinId = batch.quotesByCoinId;
     if (batch.nativePegQuotes.size > 0) quoteMaps.tradedPairNativeQuotes = batch.nativePegQuotes;
     providerDiagnostics.push(...batch.diagnostics);

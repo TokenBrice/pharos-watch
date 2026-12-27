@@ -105,6 +105,10 @@ export function configuredPrimaryUpstreamKeys(
 ): Set<string> {
   const symbol = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.symbol.toUpperCase();
   const keys = new Set(primaryMarkets.flatMap(({ key }) => directUsdVenueKeys(key, symbol, stablecoinId, anchorVenueKey) ?? []));
+  // Reserve configured books for rollback without guessing their live conversion anchor.
+  for (const venue of GLOBAL_CEX_VENUES) {
+    if (GLOBAL_CEX_MARKETS[venue].some((market) => market.stablecoinId === stablecoinId)) keys.add(`venue:${venue}`);
+  }
   const visited = new Set<string>();
   const queue = [stablecoinId];
   while (queue.length > 0) {
@@ -152,14 +156,7 @@ export function directUsdVenueKeys(
   }
   const normalizedSymbol = symbol?.trim().toUpperCase();
   if (!normalizedSymbol) return;
-  const venue = GLOBAL_CEX_VENUES.find((key) => key === source);
-  if (venue) {
-    if (!stablecoinId || WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.symbol.toUpperCase() !== normalizedSymbol) return;
-    const market = GLOBAL_CEX_MARKETS[venue].find((row) => row.stablecoinId === stablecoinId);
-    if (!market) return;
-    // The published run receipt identifies the actual conversion anchor.
-    return [`venue:${venue}`];
-  }
+  // All configured global markets are crosses. Only a run receipt can prove their USD lineage.
   if (
     source === "binance" &&
     BINANCE_MARKETS.some((row) => binanceMarketMatchesAsset(row, normalizedSymbol, stablecoinId) && row.pair === normalizedSymbol + "USD")
@@ -237,9 +234,7 @@ export function classifyDexObservationLineage(row: DexPriceObs): DexObservationL
   const published = readDexPriceLineage(mark);
   if (typeof mark.source !== "string" || !mark.source.trim()) return "counterparty-mark-invalid";
   const symbol = WORKER_TRACKED_META_BY_ID.get(mark.stablecoinId)?.symbol;
-  const venueKeys = mark.source.split("+").map((source) =>
-    published.upstreamKeys?.includes(`venue:${source}`) && GLOBAL_CEX_VENUES.some((key) => key === source)
-      ? [] : directUsdVenueKeys(source, symbol, mark.stablecoinId));
+  const venueKeys = mark.source.split("+").map((source) => directUsdVenueKeys(source, symbol, mark.stablecoinId));
   if (published.upstreamKeys?.length === 0 || (published.pricePoolKeys?.length === 0 && !published.upstreamKeys)) {
     return "counterparty-lineage-unproven";
   }

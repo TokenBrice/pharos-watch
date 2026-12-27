@@ -14,12 +14,12 @@ import { CEX_MAX_BID_ASK_SPREAD_BPS, CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC } from "@s
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isRecord, readRecord } from "@shared/lib/type-guards";
 import { throwIfAborted } from "./abort";
+import { parseCexPrice } from "./cex-tickers";
 import { USER_AGENT } from "./constants";
 import type { CurveAnchorMark } from "./curve-onchain";
 import { fetchTextWithRetry } from "./fetch-retry";
 import type { NativePegQuote } from "./native-peg-quotes";
 import { anchorBooksDisagree } from "./price-divergence";
-import { parsePositiveNumber } from "./number-utils";
 import {
   endpointLabel,
   errorClassFor,
@@ -34,6 +34,7 @@ export interface GlobalCexQuote {
   observedAt: number;
   observedAtMode: "upstream" | "local_fetch";
   upstreamKeys: readonly string[];
+  maxAgeSec?: number;
   isCoingeckoMirror?: boolean;
 }
 
@@ -53,6 +54,7 @@ export interface GlobalCexOptions {
 }
 
 export interface GlobalCexBatch {
+  vetoedQuoteAssetIds: ReadonlySet<string>;
   quotesByCoinId: Map<string, GlobalCexQuote[]>;
   nativePegQuotes: Map<string, NativePegQuote>;
   venueOutcomes: Record<GlobalCexVenueKey, GlobalCexVenueOutcome>;
@@ -65,7 +67,7 @@ interface Book {
   quoteVolume: number;
 }
 
-type Anchor = Pick<Book, "price" | "observedAt"> & { venueKey: string };
+type Anchor = CurveAnchorMark & { venueKey: string };
 
 // All volume fields are denominated in the quote currency, including OKX SPOT.
 const fields = {
@@ -89,15 +91,15 @@ function tickerRows(venue: GlobalCexVenueKey, payload: unknown): unknown[] | nul
 
 function readBook(venue: GlobalCexVenueKey, row: Record<string, unknown>, nowSec: number): Book | PricingProviderRejectionReason {
   const [, bidKey, askKey, volumeKey] = fields[venue];
-  const bid = parsePositiveNumber(row[bidKey]);
-  const ask = parsePositiveNumber(row[askKey]);
+  const bid = parseCexPrice(row[bidKey]);
+  const ask = parseCexPrice(row[askKey]);
   if (!bid || !ask || ask < bid) return "price-rejected";
   const price = (bid + ask) / 2;
   if (!Number.isFinite(price) || (ask - bid) / price * 10_000 > CEX_MAX_BID_ASK_SPREAD_BPS) return "wide-spread";
-  const quoteVolume = parsePositiveNumber(row[volumeKey]);
+  const quoteVolume = parseCexPrice(row[volumeKey]);
   if (!quoteVolume) return "missing-liquidity";
   // Batch snapshot clocks say nothing about the age of a specific instrument.
-  const observedAt = venue === "bitvavo" ? Math.floor((parsePositiveNumber(row.closeTimestamp) ?? NaN) / 1000) : nowSec;
+  const observedAt = venue === "bitvavo" ? Math.floor((parseCexPrice(row.closeTimestamp) ?? NaN) / 1000) : nowSec;
   if (!validatePricingSourceFreshness({
     source: venue, observedAt, nowSec, maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC,
   }).accepted) return "stale";
@@ -107,7 +109,7 @@ function readBook(venue: GlobalCexVenueKey, row: Record<string, unknown>, nowSec
 function validAnchor(mark: CurveAnchorMark | null | undefined, venue: string, nowSec: number): mark is Anchor {
   return !!mark?.venueKey && Number.isFinite(mark.price) && mark.price > 0 &&
     validatePricingSourceFreshness({
-      source: venue, observedAt: mark.observedAt, nowSec, requireObservedAt: true,
+      source: venue, observedAt: mark.observedAt, nowSec, requireObservedAt: true, maxAgeSec: mark.maxAgeSec,
       maxFutureSkewSec: CEX_UPSTREAM_MAX_FUTURE_SKEW_SEC,
     }).accepted;
 }
@@ -173,8 +175,8 @@ function collectVenue(
     }
   }
   const usdc = options.externalAnchors?.usdcUsd;
-  const usdcUsd = !options.vetoedQuoteAssetIds?.has("usdc-circle") && validAnchor(usdc, venue, nowSec) ? usdc : undefined;
-  const usdtUsd = venue === "bitvavo" || options.vetoedQuoteAssetIds?.has("usdt-tether") ? undefined :
+  const usdcUsd = !batch.vetoedQuoteAssetIds.has("usdc-circle") && validAnchor(usdc, venue, nowSec) ? usdc : undefined;
+  const usdtUsd = venue === "bitvavo" || batch.vetoedQuoteAssetIds.has("usdt-tether") ? undefined :
     GLOBAL_CEX_USDT_ANCHOR_ORDER[venue].map((key) => usdtMarks.get(`venue:${key}`))
       .find((mark) => validAnchor(mark, venue, nowSec));
   const rates = {
@@ -221,6 +223,7 @@ function collectVenue(
       source: venue, price, observedAt: Math.min(book.observedAt, anchor.observedAt),
       observedAtMode: venue === "bitvavo" ? "upstream" : "local_fetch",
       upstreamKeys: anchor.venueKey === venueKey ? [venueKey] : [venueKey, anchor.venueKey],
+      ...(anchor.maxAgeSec != null && { maxAgeSec: anchor.maxAgeSec }),
       isCoingeckoMirror: isReviewedCoingeckoMirror(stablecoinId, venue),
     });
     batch.quotesByCoinId.set(stablecoinId, quotes);
@@ -233,7 +236,9 @@ function collectVenue(
 export async function fetchGlobalCexTickers(options: GlobalCexOptions = {}): Promise<GlobalCexBatch> {
   const { signal, allowedVenues } = options;
   throwIfAborted(signal);
+  const vetoedQuoteAssetIds = new Set(options.vetoedQuoteAssetIds);
   const batch: GlobalCexBatch = {
+    vetoedQuoteAssetIds,
     quotesByCoinId: new Map(), nativePegQuotes: new Map(), diagnostics: [],
     venueOutcomes: {} as GlobalCexBatch["venueOutcomes"],
   };
@@ -293,7 +298,9 @@ export async function fetchGlobalCexTickers(options: GlobalCexOptions = {}): Pro
   for (const [key, mark] of usdtMarks) {
     if (!validAnchor(mark, key.slice("venue:".length), nowSec)) usdtMarks.delete(key);
   }
-  if (anchorBooksDisagree([...usdtMarks.values()].map(mark => mark.price))) usdtMarks.clear();
+  if (anchorBooksDisagree([...usdtMarks.values()].map(mark => mark.price))) {
+    vetoedQuoteAssetIds.add("usdt-tether");
+  }
   for (const venue of venues) {
     collectVenue(venue, nowSec, options, usdtMarks, batch);
     if (venue.diagnostic.resolvedCount) batch.venueOutcomes[venue.venue].kind = "ok";

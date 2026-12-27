@@ -13,6 +13,7 @@ import {
   CHAINLINK_MARKET_HEARTBEAT_GRACE_SEC,
   CHAINLINK_MARKET_MAX_FUTURE_SKEW_SEC,
 } from "@shared/lib/chainlink-market-feeds";
+import type { GlobalCexQuote } from "./global-cex-tickers";
 import type { ChainlinkMarketQuote } from "./chainlink-market-feeds";
 import { midDivergenceBps, pricesAgreeWithinBps } from "./price-divergence";
 import { POOL_CHALLENGE_MIN_TVL } from "./price-depeg-voting-policy";
@@ -132,14 +133,7 @@ export interface DlListQuote {
   observedAtMode: PriceObservedAtMode | null;
 }
 
-export interface AdditionalCexQuote {
-  source: "okx" | "bitget" | "bitvavo" | "gate" | "kucoin";
-  price: number;
-  observedAt: number;
-  observedAtMode: "upstream" | "local_fetch";
-  upstreamKeys: readonly string[];
-  isCoingeckoMirror?: boolean;
-}
+export type AdditionalCexQuote = GlobalCexQuote;
 
 /** Only evaluate against the selected price. Quiet rounds never enter consensus or date the cluster. */
 export function evaluateQuietChainlinkCorroboration(
@@ -201,6 +195,7 @@ export interface PrimaryCollectedQuotes {
   bitstampObservedAt: number | null;
   coinbasePrice: number | null;
   coinbaseObservedAt: number | null;
+  coinbaseMaxAgeSec?: number;
   curvePrice: number | null;
   curveObservedAt: number | null;
   curvePricePoolKeys?: readonly string[];
@@ -447,6 +442,7 @@ export function buildPrimarySourceCandidates(
       source: "coinbase",
       price: collected.coinbasePrice,
       observedAt: collected.coinbaseObservedAt,
+      maxAgeSec: collected.coinbaseMaxAgeSec,
       nowSec,
     }),
     buildSourcePrice({
@@ -489,6 +485,7 @@ export function buildPrimarySourceCandidates(
       observedAt: quote.observedAt,
       observedAtMode: quote.observedAtMode,
       upstreamKeys: quote.upstreamKeys,
+      maxAgeSec: quote.maxAgeSec,
       nowSec,
     });
     if (!source) continue;

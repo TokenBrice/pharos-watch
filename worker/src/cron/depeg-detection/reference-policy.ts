@@ -422,10 +422,10 @@ export function assessDetectionReference(input: {
   const subject = asset?.price;
   const primarySources = asset ? getPrimaryTrustSources(asset) : [];
   const primaryFamilies = asset ? primaryVenueKeys(asset) : null;
-  const tradedSubject = primarySources.length > 0 && primarySources.every((source) => {
+  const tradedSubject = primarySources.some((source) => source !== "chainlink-market") && primarySources.every((source) => {
     const entry = getPricingSourceRegistryEntry(source);
     return entry != null && source !== "coingecko-native-implied" && entry.trustTier !== "cached_replay" &&
-      entry.trustTier !== "hard_oracle" && entry.trustTier !== "hard_protocol";
+      (source === "chainlink-market" || (entry.trustTier !== "hard_oracle" && entry.trustTier !== "hard_protocol"));
   });
   const boundary = legacyClosureStart ?? (session.open ? session.sessionOpenedAtSec : session.closureStartSec);
   const subjectClock = sourceObservationClock(asset);

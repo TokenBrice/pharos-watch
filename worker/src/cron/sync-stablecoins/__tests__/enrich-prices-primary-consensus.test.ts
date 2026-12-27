@@ -74,6 +74,10 @@ const usgObservation: DexPriceObs = {
   observedAt: usgNow, price: 0.98, tvl: 1e6, poolKey: usgPool,
 };
 
+const trustOf = (r: PrimaryPriceResult, now: number) => classifyPrimaryDepegTrust({
+  price: r.price, priceSource: r.source, priceConfidence: r.confidence, priceObservedAt: r.observedAt,
+  priceObservedAtMode: r.observedAtMode, agreeSources: r.agreeSources,
+}, now);
 const expectFresh = (result: PrimaryPriceResult, nowSec: number) => expect(validateCompositePricingSourceFreshness({ source: result.source, observedAt: result.observedAt, observedAtMode: result.observedAtMode, nowSec, requireObservedAt: true }).accepted).toBe(true);
 
 describe("buildPrimaryConsensusResults", () => {
@@ -81,7 +85,12 @@ describe("buildPrimaryConsensusResults", () => {
     const id = "fdusd-first-digital", maps = emptyQuotes(), upstreamKeys = ["venue:coinbase", "venue:gate"];
     maps.additionalCexQuotesByCoinId = new Map([[id, [{ source: "gate", price: 1, observedAt: usgNow,
       observedAtMode: "local_fetch", upstreamKeys }]]]);
-    expect(consensusFor({ ...usg, id, symbol: "FDUSD" }, maps)?.upstreamKeys).toEqual(upstreamKeys);
+    const asset = { ...usg, id, symbol: "FDUSD", geckoId: id };
+    expect(consensusFor(asset, maps)?.upstreamKeys).toEqual(upstreamKeys);
+    maps.cgQuotes.set(id, { price: 1, observedAt: usgNow, observedAtMode: "upstream" });
+    const mixed = consensusFor(asset, maps);
+    expect(mixed?.source).toBe("coingecko+gate");
+    expect(mixed).not.toHaveProperty("upstreamKeys");
   });
 
   it.each(["independent", "shared pool", "shared conversion", "shared conversion pool"] as const)(
@@ -130,18 +139,15 @@ describe("buildPrimaryConsensusResults", () => {
           expect(result).toBeUndefined();
           return;
         }
-        expect(result!.fiatPremiumEvidence).toEqual({});
-        const dated = Object.fromEntries(Object.entries(result!.upstreamKeysBySource!).map(([key, upstreamKeys]) =>
-          [key, { upstreamKeys: upstreamKeys!, priceUsd: result!.allPrices![key], observedAtSec: result!.observedAtBySource![key]! }]));
-        expect(dated).toEqual({
+        expect(result!.fiatPremiumEvidence).toEqual({
           "fluid-dex": { priceUsd: price, observedAtSec: at, upstreamKeys: [`ethereum:${address(4)}`, "venue:bitstamp"] },
           "balancer-dex": { priceUsd: price, observedAtSec: at + 10, upstreamKeys: [`ethereum:${address(5)}`, "venue:coinbase"] },
         });
         const candidate = { ...result!, candidatePrices: result!.allPrices, validationReferences: refs,
           validationContext: buildPriceValidationContext({ stablecoinId: id, pegType: "peggedREAL" }),
         };
-        expect(validatePrimaryPriceCandidate(candidate).accepted).toBe(false);
-        expect(validatePrimaryPriceCandidate({ ...candidate, fiatPremiumEvidence: dated }))
+        expect(validatePrimaryPriceCandidate({ ...candidate, fiatPremiumEvidence: {} }).accepted).toBe(false);
+        expect(validatePrimaryPriceCandidate(candidate))
           .toMatchObject({ accepted: true, reason: "corroborated_fiat_premium" });
       } finally {
         sqlite.close();
@@ -156,9 +162,7 @@ describe("buildPrimaryConsensusResults", () => {
           price: 0.98, tvl: 1e6, observedAt: usgNow, updatedAt: usgNow,
           pricePoolKeys: [usgPool], upstreamKeys: [usgPool, `venue:${conversion}`] }]]]),
       })!;
-      expect(classifyPrimaryDepegTrust({ price: result.price, priceSource: result.source, priceConfidence: result.confidence,
-        priceObservedAt: result.observedAt, priceObservedAtMode: result.observedAtMode, agreeSources: result.agreeSources }, usgNow))
-        .toBe(trust);
+      expect(trustOf(result, usgNow)).toBe(trust);
     }
   });
 
@@ -204,6 +208,7 @@ describe("buildPrimaryConsensusResults", () => {
     const pool = usgObservation;
     const mark = { stablecoinId: "usdc-circle", priceUsd: 0.98, observedAtSec: usgNow };
     for (const counterpartyPrice of [
+      { ...mark, stablecoinId: "fdusd-first-digital", source: "gate" },
       { ...mark, source: "bitstamp+coingecko" }, { ...mark, source: "bitstamp", upstreamKeys: [], pricePoolKeys: [] },
     ]) {
       const observed = { ...pool, counterpartyPrice };
@@ -324,13 +329,12 @@ describe("buildPrimaryConsensusResults", () => {
     expect(consensusFor(asset, quotes)).toMatchObject({
       source: "coingecko+kraken", confidence: "high", observedAt: now - 100, observedAtMode: "upstream",
     });
-    // Stale Depth book (> 600s) is rejected rather than re-clocked to krakenObservedAt (local_fetch).
+    expect(consensusFor(asset, quotes)).not.toHaveProperty("upstreamKeys");
     quotes.krakenObservedAt = now - 5;
     quotes.krakenObservedAtBySymbol.set("PAXG", now - 601);
     expect(consensusFor(asset, quotes)).toMatchObject({
       source: "coingecko", confidence: "single-source", observedAt: now - 20, observedAtMode: "upstream",
     });
-    // Non-Depth Ticker quotes still use local_fetch when krakenObservedAtBySymbol has no entry.
     quotes.krakenObservedAtBySymbol.clear();
     expect(consensusFor(asset, quotes)).toMatchObject({
       source: "coingecko+kraken", confidence: "high", observedAt: now - 20, observedAtMode: "local_fetch",
@@ -382,8 +386,7 @@ describe("buildPrimaryConsensusResults", () => {
             agreeSources: primary.agreeSources } }).observation,
       };
     };
-    expect(detectorVerdict(1795135120, baselinePrice).observation).toEqual(coLegs === "cg+cb"
-      ? { kind: "observed" } : { kind: "unavailable", reason: "invalid-reference" });
+    expect(detectorVerdict(1795135120, baselinePrice).observation).toEqual({ kind: "unavailable", reason: "invalid-reference" });
     quotes.krakenPrices.set(symbol, price);
     quotes.krakenObservedAtBySymbol.set(symbol, observedAt);
     const clocked = detectorVerdict(bookCaptureAt, price);
@@ -424,7 +427,6 @@ describe("buildPrimaryConsensusResults", () => {
         price: 1.019, source: "kraken", confidence: "single-source", agreeSources: ["kraken"],
         observedAt: nowSec - 599, observedAtMode: "upstream", priceQuoteBasis: "bid-ask-midpoint",
       });
-      // Once the Depth book ages out (> 600s), it is rejected rather than re-clocked to local_fetch.
       quoteMaps.krakenObservedAt = nowSec + 3;
       expect(consensusFor(asset, quoteMaps, { nowSec: nowSec + 3 })).toMatchObject({
         price: 1.021, source: "coingecko", confidence: "single-source", agreeSources: ["coingecko"],
@@ -543,16 +545,19 @@ describe("buildPrimaryConsensusResults", () => {
     const pmusd: PeggedAsset = { id: "pmusd-precious-metals", name: "Precious Metals USD", symbol: "pmUSD", geckoId: "precious-metals-usd", pegType: "peggedUSD" };
     const routePoolKey = "ethereum:0xecb0f0d68c19bdaadaebe24f6752a4db34e2c2cb", independentPoolKeys = ["ethereum:0x0000000000000000000000000000000000000001"];
 
-    function build(laneAgeSec: number, cgPrice: number | null = 0.534161, pricePoolKeys: string[] | null = independentPoolKeys, protocol = "curve"): PrimaryPriceResult | undefined {
+    function curveQuotes(cgPrice: number | null) {
       const quoteMaps = emptyQuotes();
       if (cgPrice != null) quoteMaps.cgQuotes.set("precious-metals-usd", { price: cgPrice, observedAt: nowSec - 20, observedAtMode: "upstream" });
       quoteMaps.curvePrices.set(pmusd.id, 0.53416);
       quoteMaps.curveObservedAtByCoinId.set(pmusd.id, nowSec - 30);
       quoteMaps.curvePricePoolKeysByCoinId.set(pmusd.id, [routePoolKey]);
-      return consensusFor(pmusd, quoteMaps, { dexPriceSources: new Map([[pmusd.id, [{ protocol, chain: "ethereum", price: 0.53416, tvl: 7_684_693, updatedAt: nowSec - laneAgeSec, pricePoolKeys: pricePoolKeys ?? undefined }]]]), nowSec });
+      return quoteMaps;
     }
 
-    const trustOf = (r: PrimaryPriceResult) => classifyPrimaryDepegTrust({ price: r.price, priceSource: r.source, priceConfidence: r.confidence, priceObservedAt: r.observedAt, priceObservedAtMode: r.observedAtMode, agreeSources: r.agreeSources }, nowSec);
+    function build(laneAgeSec: number, cgPrice: number | null = 0.534161, pricePoolKeys: string[] | null = independentPoolKeys, protocol = "curve"): PrimaryPriceResult | undefined {
+      return consensusFor(pmusd, curveQuotes(cgPrice), { dexPriceSources: new Map([[pmusd.id, [{ protocol, chain: "ethereum", price: 0.53416, tvl: 7_684_693, updatedAt: nowSec - laneAgeSec, pricePoolKeys: pricePoolKeys ?? undefined }]]]), nowSec });
+    }
+
 
     it.each([
       ["curve", "same pool", [routePoolKey]], ["curve", "explicitly unavailable", []],
@@ -563,17 +568,17 @@ describe("buildPrimaryConsensusResults", () => {
       expect(result).toMatchObject({ source: "curve-onchain", confidence: "low", observedAt: nowSec - 30, agreeSources: ["curve-onchain"], diagnosticPrices: { [dexSource]: 0.53416 } });
       expect(result?.allPrices).not.toHaveProperty(dexSource);
       expect(result?.candidateSources).toContain(dexSource);
-      expect(trustOf(result!)).toBe("confirm_required");
+      expect(trustOf(result!, nowSec)).toBe("confirm_required");
     });
 
     it("keeps the legacy DEX vote when its writer omitted pool lineage", () => {
-      expect(trustOf(build(90, 0.545, null, "uniswap-v3")!)).toBe("authoritative");
+      expect(trustOf(build(90, 0.545, null, "uniswap-v3")!, nowSec)).toBe("authoritative");
     });
 
     it.each([1500, 2071])("holds a %ss lane outside the co-leg budget during hard agreement", age => {
       const result = build(age)!;
       expect(result).toMatchObject({ source: "coingecko+curve-onchain", confidence: "high", observedAt: nowSec - 30, candidateSources: ["coingecko", "curve-onchain", "curve-dex"] });
-      expect(trustOf(result)).toBe("authoritative");
+      expect(trustOf(result, nowSec)).toBe("authoritative");
       expectFresh(result, nowSec);
       expect(result.agreeSources).not.toContain("curve-dex");
     });
@@ -582,25 +587,21 @@ describe("buildPrimaryConsensusResults", () => {
       const result = build(100);
       expect(result?.agreeSources).toContain("curve-dex");
       expect(result?.observedAtBySource?.["curve-dex"]).toBe(nowSec - 100);
-      expect(result?.observedAt).toBe(nowSec - 30);
+      expect(result?.observedAt).toBe(nowSec - 100);
     });
 
     it.each([[null, false], [0.545, true]] as const)("keeps Curve agreement through missing/divergent CG (%s), dated by the older lane", (cgPrice, hasDisagree) => {
       const result = build(1_500, cgPrice)!;
       expect(result).toMatchObject({ source: "curve-dex+curve-onchain", confidence: "high", observedAt: nowSec - 1_500 });
       if (hasDisagree) expect(result.disagreeSources).toContain("coingecko");
-      expect(trustOf(result)).toBe("authoritative");
+      expect(trustOf(result, nowSec)).toBe("authoritative");
     });
 
     it.each([
       [0.545, 0.54505, 0.53416, "curve-dex+curve-onchain", "high", nowSec - 1_500, "authoritative"],
       [0.537, 0.537, 0.535, "coingecko+defillama-list", "single-source", nowSec - 25, "confirm_required"],
     ] as const)("handles list-pair vs Curve rejoin (cg=%s lane=%s -> %s)", (cgPrice, dlPrice, lanePrice, source, confidence, observedAt, trust) => {
-      const quoteMaps = emptyQuotes();
-      quoteMaps.cgQuotes.set("precious-metals-usd", { price: cgPrice, observedAt: nowSec - 20, observedAtMode: "upstream" });
-      quoteMaps.curvePrices.set(pmusd.id, 0.53416);
-      quoteMaps.curveObservedAtByCoinId.set(pmusd.id, nowSec - 30);
-      quoteMaps.curvePricePoolKeysByCoinId.set(pmusd.id, [routePoolKey]);
+      const quoteMaps = curveQuotes(cgPrice);
       const results = new Map<string, PrimaryPriceResult>(), stats = createStats();
       buildPrimaryConsensusResults({
         candidates: [pmusd], quoteMaps, dexRows: new Map(), nowSec, results, stats,
@@ -610,7 +611,7 @@ describe("buildPrimaryConsensusResults", () => {
       applyListAggregatorDowngrade(results, stats);
       const result = results.get(pmusd.id)!;
       expect(result).toMatchObject({ source, confidence, observedAt });
-      expect(trustOf(result)).toBe(trust);
+      expect(trustOf(result, nowSec)).toBe(trust);
       if (confidence === "high") expect(result.disagreeSources).toEqual(expect.arrayContaining(["coingecko", "defillama-list"]));
       else {
         expect(result.agreeSources).not.toContain("curve-dex");
@@ -622,7 +623,7 @@ describe("buildPrimaryConsensusResults", () => {
     it("does not rescue a missing CoinGecko leg with a lane past the primary budget", () => {
       const result = build(2_071, null)!;
       expect(result).toMatchObject({ source: "curve-onchain", confidence: "single-source", observedAt: nowSec - 30, candidateSources: ["curve-onchain", "curve-dex"] });
-      expect(trustOf(result)).toBe("confirm_required");
+      expect(trustOf(result, nowSec)).toBe("confirm_required");
     });
   });
 

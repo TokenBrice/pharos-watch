@@ -21,7 +21,7 @@ import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
 import { admittedDepegRecoveryAt } from "../../../lib/tape-projectors/depeg";
 import { decideDepegAsset, emitDepegDiagnostics } from "../decision-engine";
 import type { DepegDetectionRow } from "../types";
-import { attachDetectionReferenceContext, sourceObservationClock } from "../reference-policy";
+import { assessDetectionReference, attachDetectionReferenceContext, sourceObservationClock } from "../reference-policy";
 import {
   BRZ, D, T0, T0_60, T1, T1_60, T2, T3, USDT, cgDlAsset, cgUpAsset, makeAsset, makeDexRow,
   pool, proto, recWin, referenceState, tradedPair, twoProtos, upAt, usdPeg,
@@ -265,6 +265,18 @@ describe("decideDepegAsset", () => {
     } else if (pending) expect(d.commands).toMatchObject([pendingCommand({ pegReference: 1, reason: expect.stringContaining("low-confidence+peer-relative"), peerBasis: expect.stringContaining("coinbase") })]);
     else expect(d.commands).toEqual([]);
   });
+
+  it.each([["paxg-paxos", "PAXG", "GOLD"], ["eurc-circle", "EURC", "EUR"]] as const)(
+    "%s weekend peers require a traded leg alongside Chainlink", (id, symbol, currency) => {
+      const meta = makeMeta(id, symbol, currency), peg = "pegged" + currency, pegRates = { [peg]: 1 };
+      const fields = { ...coinFields(meta, peg), ...upAt(weekend - 60) };
+      const peers = ["coinbase", "binance", "bitstamp"].map(priceSource => makeAsset({ ...fields, id: priceSource, priceSource, price: 1 }));
+      attachDetectionReferenceContext(pegRates, peers, peerMetadata(peers, meta), new Set(), null);
+      const check = (priceSource: string) => assessDetectionReference({ meta, pegRates, pegRateSources: {},
+        now: weekend, signal: null, asset: makeAsset({ ...fields, priceSource, price: 0.93 }) });
+      expect(check("coingecko+kraken+chainlink-market")).toMatchObject({ closed: true, peer: { reference: 1 } });
+      expect(check("chainlink-market")?.peer).toBeNull();
+    });
 
   it("opens on the calibrated BRL benchmark with a stable cohort and a separate native trade", () => {
     const now = weekend, at = now - 60, asset = brzAsset(0.81, { priceSource: "coingecko", ...upAt(at) });

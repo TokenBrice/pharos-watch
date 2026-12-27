@@ -84,7 +84,7 @@ export interface UsdcUsdMark {
   venueKeys?: readonly string[];
 }
 
-export type CurveAnchorMark = UsdcUsdMark;
+export type CurveAnchorMark = UsdcUsdMark & { maxAgeSec?: number };
 export type CurveAnchorMarks = Partial<Record<CurveTerminalQuoteAsset, CurveAnchorMark>>;
 
 interface RawCurveRouteQuote {

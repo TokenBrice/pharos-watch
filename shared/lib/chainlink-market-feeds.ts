@@ -66,16 +66,12 @@ export const CHAINLINK_MARKET_FEEDS: readonly ChainlinkMarketFeedConfig[] = [
 export const CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY = "oracle:chainlink-polygon-usdc";
 export const CHAINLINK_MARKET_FEED_BY_ID = new Map(CHAINLINK_MARKET_FEEDS.map(feed => [feed.stablecoinId, feed]));
 
-function proxyKey(feed: ChainlinkMarketFeedConfig): string {
-  return `oracle:chainlink:${feed.chainId}:${feed.proxyAddress.toLowerCase()}`;
-}
-
 export function chainlinkMarketUpstreamKey(feed: ChainlinkMarketFeedConfig): string {
   return feed.chainId === "polygon" && feed.stablecoinId === "usdc-circle"
-    ? CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY : proxyKey(feed);
+    ? CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY : `oracle:chainlink:${feed.chainId}:${feed.proxyAddress.toLowerCase()}`;
 }
 
-const oracleKeys = new Set([CURVE_POLYGON_CHAINLINK_USDC_ORACLE_KEY, ...CHAINLINK_MARKET_FEEDS.map(proxyKey)]);
+const oracleKeys = new Set(CHAINLINK_MARKET_FEEDS.map(chainlinkMarketUpstreamKey));
 
 export function isCanonicalChainlinkOracleKey(key: unknown): key is string {
   return typeof key === "string" && oracleKeys.has(key);

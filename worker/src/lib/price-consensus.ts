@@ -17,7 +17,8 @@
  */
 import type { PriceConfidence, PriceObservedAtMode } from "@shared/types/price";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { isHardPricingTrustTier } from "@shared/lib/pricing-source-policy";
+import { GLOBAL_CEX_VENUES } from "@shared/lib/pricing-provider-config";
+import { isHardPricingTrustTier, isListAggregatorOnlyPair } from "@shared/lib/pricing-source-policy";
 import { median } from "@shared/lib/stats";
 import {
   buildObservedAtModeRecord,
@@ -253,11 +254,18 @@ export function computePriceConsensus(
     const clusterPrice = medianPrice(bestCluster);
     const chosen = pickBestClusterSource(bestCluster, clusterRef);
     const agreeSources = bestCluster.map((s) => s.source);
-    // Snapshot legs can corroborate an independently clocked consensus.
-    const upstreamMembers = bestCluster.filter(({ source }) =>
-      observedAtModeBySource[source] === "upstream" && observedAtBySource[source] != null);
-    const clockSources = new Set(upstreamMembers.map(independentSourceFamily)).size >= 2
-      ? upstreamMembers.map(({ source }) => source) : agreeSources;
+    // Only dated global batch snapshots may corroborate without dating the cluster.
+    const upstreamMembers = bestCluster.filter(({ source }) => observedAtModeBySource[source] === "upstream");
+    const upstreamSources = upstreamMembers.map(({ source }) => source);
+    const useUpstreamClock = upstreamMembers.length < bestCluster.length &&
+      new Set(upstreamMembers.map(independentSourceFamily)).size >= 2 &&
+      !isListAggregatorOnlyPair(upstreamSources) &&
+      agreeSources.every((source) => observedAtBySource[source] != null && (
+        observedAtModeBySource[source] === "upstream" ||
+        (observedAtModeBySource[source] === "local_fetch" && GLOBAL_CEX_VENUES.some((venue) => venue === source) &&
+          getPricingSourceRegistryEntry(source)?.supportsUpstreamObservedAt === false)
+      ));
+    const clockSources = useUpstreamClock ? upstreamSources : agreeSources;
     const disagreeSources: string[] = [];
     const lineageConflictSources: string[] = [];
     for (const s of independentSources) {
