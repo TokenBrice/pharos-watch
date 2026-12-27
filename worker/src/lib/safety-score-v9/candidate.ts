@@ -250,6 +250,21 @@ function publicExitHolderEligibility(
   }
 }
 
+// The public capacity and the internal weak Exit witness share one route clock,
+// including for ungraded funds whose public breakdown is withheld.
+function routeObservedAtSec(
+  route: CompiledV9FactSetV3["assets"][number]["exitRoutes"][number],
+  evidenceById: ReadonlyMap<string, CompiledV9FactSetV3["assets"][number]["evidence"][number]>,
+): number | null {
+  const rows = route.status.evidenceRefIds.map((id) => evidenceById.get(id));
+  const observation = rows.find((item) =>
+    item?.sourceId === "report-cards-dex-route-observation" ||
+    item?.sourceId === "report-cards-redemption-route-observation" ||
+    item?.sourceId === "safety-score-v9-retained-route-overlay",
+  );
+  return (observation ?? rows.find((item) => item !== undefined))?.observedAtSec ?? null;
+}
+
 export function publicDisplayMetadata(
   asset: CompiledV9FactSetV3["assets"][number],
   metaById: ReadonlyMap<string, V9ExtensionRegistryMeta>,
@@ -326,17 +341,6 @@ export function publicDisplayMetadata(
           }
         })
         .find((part) => chain !== null && part.startsWith(`${chain.toLowerCase()}:`));
-      const routeEvidence = route.status.evidenceRefIds
-        .map((evidenceId) => evidenceById.get(evidenceId))
-        .find(
-          (item) =>
-            item?.sourceId === "report-cards-dex-route-observation" ||
-            item?.sourceId === "report-cards-redemption-route-observation" ||
-            item?.sourceId === "safety-score-v9-retained-route-overlay",
-        );
-      const evidence = routeEvidence ?? route.status.evidenceRefIds
-        .map((evidenceId) => evidenceById.get(evidenceId))
-        .find((item) => item !== undefined);
       const conversionPoint = route.retainsInputExposure && route.coverageClass !== "diagnostic" && route.status.observationState === "known" &&
         route.output.status.observationState === "known" && route.request
         ? route.capacityCurve.find((point) => point.requestedNotionalUsd === route.request!.requestedNotionalUsd &&
@@ -362,7 +366,7 @@ export function publicDisplayMetadata(
           protocol,
           poolId: scopedPool?.slice(scopedPool.indexOf(":") + 1) ?? null,
           evidenceKind: route.evidenceKind,
-          observedAtSec: evidence?.observedAtSec ?? null,
+          observedAtSec: routeObservedAtSec(route, evidenceById),
         },
       ];
     }),
@@ -490,7 +494,7 @@ interface V9InternalTokenizedFundState {
 /** The weak Exit that a later run may have to hold, with the coins its measured routes pay out and its own reading. */
 export function extractV9WeakExitState(
   asset: Pick<V9EvaluatedAsset, "exit">,
-  facts: Pick<CompiledV9FactSetV3["assets"][number], "exitRoutes">,
+  facts: Pick<CompiledV9FactSetV3["assets"][number], "exitRoutes" | "evidence">,
   unknownExitScore: number,
   inputs: ReturnType<typeof projectV9PublicationAssetFacts>["exitInputs"],
 ): SafetyScoreV9WeakExitState | null {
@@ -502,8 +506,11 @@ export function extractV9WeakExitState(
   const payoutKeys = [...new Set(measured.flatMap((route) => route.output.assetKeys))].sort(compareText);
   if (payoutKeys.length === 0) return null;
   const reading = measured.find((route) => route.routeKey === primaryRouteKey) ?? measured[0]!;
+  const redemptionObservedAtSec = reading.lane === "redemption"
+    ? routeObservedAtSec(reading, new Map(facts.evidence.map((row) => [row.evidenceId, row])))
+    : null;
   return { score, payoutKeys, sourceGenerationId: reading.sourceGenerationId,
-    ...(reading.lane === "redemption" && inputs.redemptionObservedAtSec !== null ? { redemptionObservedAtSec: inputs.redemptionObservedAtSec } : {}),
+    ...(redemptionObservedAtSec !== null ? { redemptionObservedAtSec } : {}),
     ...(inputs.chainRows ? { chainRows: true } : {}) };
 }
 
@@ -692,7 +699,6 @@ export function projectV9PublicationAssetFacts(
     backingFromLiveReserves: asset.reserveExposures.some((exposure) => exposure.provenance === "live"),
     dexObservedAtSec: fixedInput.dexLiqMap[asset.assetId]?.updatedAt ?? null,
     exitInputs: {
-      redemptionObservedAtSec: fixedInput.redemptionBackstopMap[asset.assetId]?.updatedAt ?? null,
       chainRows: Object.keys(fixedInput.chainCirculatingById[asset.assetId] ?? {}).length > 0,
     },
     dependencyMetadata: {

@@ -451,7 +451,8 @@ export function buildSafetyScoreV9AcceptedPublicationBaseline(
       continue;
     }
     if (weakExit) {
-      const weakObservedAt = weakExit.redemptionObservedAtSec ?? observedAt;
+      const primary = "breakdowns" in card ? card.breakdowns?.exit.primaryRoute : null;
+      const weakObservedAt = primary?.capacity?.observedAtSec ?? weakExit.redemptionObservedAtSec ?? observedAt;
       const verifiedAtSec =
         weakObservedAt !== undefined && Number.isInteger(weakObservedAt) && weakObservedAt > 0 && weakObservedAt <= publication.publishedAtSec
           ? weakObservedAt

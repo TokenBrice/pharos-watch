@@ -39,6 +39,7 @@ vi.mock("../../../lib/peg-analytics-cache", () => ({
 
 import type { CronProgressReporter, CronResult } from "../../../lib/cron-logger";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import { buildSafetyScoreV9InputIdentity } from "@shared/lib/safety-score-v9-input-identity";
 import type { SafetyScoreV9CaptureTuple } from "@shared/types/safety-score-v9-capture-control";
 import {
@@ -101,14 +102,27 @@ function dexPublicationDb(updatedAt: number): D1Database {
   });
 }
 
-// The :46 gate reads only the capture-control row's commit clock.
+function hourlyCapture(captureClockSec: number): SafetyScoreV9CaptureTuple {
+  const baseInputGenerationId = `report-cards-input:v1:${"a".repeat(64)}`;
+  const sourceGeneration = "report-cards:fixture";
+  return {
+    safetyScoreIdentity: buildSafetyScoreV9InputIdentity({
+      methodologyVersion: SAFETY_SCORE_METHODOLOGY_VERSION, baseInputGenerationId, publicationGenerationId: sourceGeneration,
+    }),
+    baseInputGenerationId, sourceGeneration, clockSec: captureClockSec,
+    registryFingerprint: "b".repeat(64), workerVersion: "worker-old", workerUploadedAtSec: captureClockSec - 60,
+  };
+}
+
 function captureControlDb(updatedAt: number | null | Error): D1Database {
   return makeNoopD1({
     prepare: () => ({
       bind: () => ({
         first: async () => {
           if (updatedAt instanceof Error) throw updatedAt;
-          return updatedAt === null ? null : { updated_at: updatedAt };
+          return updatedAt === null ? null : {
+            updated_at: updatedAt, value: JSON.stringify(buildSafetyScoreV9CaptureControl(hourlyCapture(updatedAt), updatedAt)),
+          };
         },
       }),
     }),
@@ -412,7 +426,7 @@ describe("half-hourly charts scheduling", () => {
   });
 
   it.each([
-    ["missing", 960 - 1_800],
+    ["missing", 959],
     ["missing", null],
     ["unreadable", new Error("D1_ERROR: internal error")],
   ] as const)("re-prepares at :46 when the hour's :16 capture is %s", async (state, updatedAt) => {
@@ -659,46 +673,38 @@ describe("half-hourly charts scheduling", () => {
     expect(mocks.syncStablecoinCharts).toHaveBeenCalled();
   });
 
-  it("re-prepares at :46 when a :22 recapture request, not a capture commit, is the only row write", async () => {
+  it.each([
+    ["missing", 3_600], ["recapture-requested", 0], ["build", 0], ["methodology", 0],
+  ] as const)("re-prepares at :46 after a :20 activation (%s)", async (change, age) => {
     const { db } = fixtures.open();
-    const captureClockSec = Date.parse("2026-10-07T19:17:00Z") / 1_000;
-    const baseInputGenerationId = `report-cards-input:v1:${"a".repeat(64)}`;
-    const sourceGeneration = "report-cards:10.05:fixture";
-    const capture: SafetyScoreV9CaptureTuple = {
-      safetyScoreIdentity: buildSafetyScoreV9InputIdentity({
-        methodologyVersion: "10.05", baseInputGenerationId, publicationGenerationId: sourceGeneration,
-      }),
-      baseInputGenerationId, sourceGeneration, clockSec: captureClockSec,
-      registryFingerprint: "b".repeat(64), workerVersion: "worker-old", workerUploadedAtSec: captureClockSec - 60,
-    };
-    // Last committed capture: the previous hour's :16 tick, stamped at its commit clock.
+    const captureClockSec = Date.parse("2026-10-07T20:17:00Z") / 1_000 - age;
+    const capture = hourlyCapture(captureClockSec);
+    if (change === "build") capture.safetyScoreIdentity.evaluationBuildDigest = "c".repeat(64);
+    if (change === "methodology") capture.safetyScoreIdentity.methodologyVersion = "10.05";
     await commitCaptureControl(db, [], buildSafetyScoreV9CaptureControl(capture, captureClockSec), true, captureClockSec);
-    // A deploy changed the evaluator; the hour's :16 prepare never committed, so
-    // the :22 publisher requests a recapture against the still-current capture.
-    vi.useFakeTimers();
-    vi.setSystemTime(Date.parse("2026-10-07T20:22:00Z"));
-    expect(await requestRecapture(db, capture, {
-      workerVersion: "worker-v2", workerUploadedAtSec: Date.parse("2026-10-07T20:20:00Z") / 1_000,
-      evaluationBuildDigest: "c".repeat(64), registryFingerprint: capture.registryFingerprint,
-    })).toBe("requested");
-    vi.useRealTimers();
-
-    const row = await db.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
-      .bind(SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY)
-      .first<{ value: string; updated_at: number }>();
-    expect(row?.updated_at).toBe(captureClockSec);
-    expect(row && parseSafetyScoreV9CaptureControl(row.value).recaptureRequest).not.toBeNull();
-
     const scheduledRuntime = runtime(db);
+    const timestamp = "2026-10-07T20:20:00Z";
+    scheduledRuntime.env.CF_VERSION_METADATA = { id: "worker-v2", timestamp, tag: "" };
+    if (change === "missing" || change === "recapture-requested") {
+      vi.useFakeTimers();
+      vi.setSystemTime(Date.parse("2026-10-07T20:22:00Z"));
+      expect(await requestRecapture(db, capture, {
+        workerVersion: "worker-v2", workerUploadedAtSec: Date.parse(timestamp) / 1_000,
+        evaluationBuildDigest: capture.safetyScoreIdentity.evaluationBuildDigest, registryFingerprint: "d".repeat(64),
+      })).toBe("requested");
+      vi.useRealTimers();
+      const row = await db.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
+        .bind(SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY)
+        .first<{ value: string; updated_at: number }>();
+      expect(row?.updated_at).toBe(captureClockSec);
+      expect(row && parseSafetyScoreV9CaptureControl(row.value).recaptureRequest).not.toBeNull();
+    }
     scheduledRuntime.slotStartedAt = Date.parse("2026-10-07T20:46:00Z") / 1_000;
     const results = captureJobResults(scheduledRuntime);
-
     await runHalfHourlyChartsSlot(scheduledRuntime);
-
-    // The hour still has no capture, so the :46 tick must prepare one for the :52 retry.
     expect(mocks.prepareSafetyScoreV9Input).toHaveBeenCalledOnce();
     expect(jobMetadata(results, "prepare-safety-score-v9-input")).toMatchObject({
-      hourlyCaptureRecovery: "missing",
+      hourlyCaptureRecovery: change === "build" || change === "methodology" ? "identity-changed" : change,
     });
   });
 });

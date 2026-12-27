@@ -358,6 +358,14 @@ describe("Safety Score V9 publication assessment", () => {
     expect(Object.keys(witnesses)).toEqual(["alpha", "gamma"]);
     expect(witnesses).toEqual({ alpha, gamma: alpha });
 
+    expect(AcceptedPublicationBaselineSchema.safeParse({ ...baseline0, cards: [...baseline0.cards].reverse() }).success).toBe(false);
+    const compact = exitCard("alpha", null);
+    compact.pillars.exit.score = 50;
+    const compactPub = publicationAt([{ ...compact, breakdowns: null }], 60, "compact");
+    expect(exitWitnesses(compactPub, witnesses)).toEqual({ alpha });
+    compact.pillars.exit.reasons = [];
+    expect(exitWitnesses(compactPub, witnesses)).toBeUndefined();
+
     // Intermediate unavailable run within 48h preserves original verifiedAtSec; positive route on gamma clears gamma immediately.
     const pub1 = publicationAt([exitCard("alpha", null), beta, makeWorkerV9Card({ id: "gamma", score: 75, grade: "B+" })], 3_600, "pub1");
     expect(exitWitnesses(pub1, witnesses)).toEqual({ alpha });
@@ -388,6 +396,14 @@ describe("Safety Score V9 publication assessment", () => {
       alpha: { ...alpha, verifiedAtSec: t0 - 60 },
       delta: { ...alpha, verifiedAtSec: t0 - 1_800, scoreCeiling: 37.5, completeMeasured: true },
     });
+    const heldAt = t0 - 12 * 3_600;
+    partialLow.breakdowns!.exit.primaryRoute!.capacity!.observedAtSec = heldAt;
+    const reading = { score: 37.5, payoutKeys: ["usdc-circle"], sourceGenerationId: "redemption:held" };
+    const held = exitWitnesses(publicationAt([lowMeasured, partialLow], 0, "held"), {}, {
+      observedAtByAssetId: { eps: t0 },
+      weakExitStateByAssetId: { delta: { ...reading, redemptionObservedAtSec: heldAt }, eps: reading },
+    });
+    expect([held?.delta?.verifiedAtSec, held?.eps?.verifiedAtSec]).toEqual([heldAt, heldAt]);
     const expectedDelta = { verifiedAtSec: t0 - 1_800, dexGenerationId: "dex:weak", publicationGenerationId: "report-cards:v9:v1:pub0", scoreCeiling: 37.5, completeMeasured: true as const, payoutKeys: ["usdc-circle"], chainRows: true as const };
     expect(exitWitnesses(publicationAt([lowMeasured], 0, "pub0"), {}, { observedAtByAssetId: { delta: t0 }, weakExitStateByAssetId: { delta: { score: 37.5, payoutKeys: ["usdc-circle"], sourceGenerationId: "dex:weak", chainRows: true } } })).toEqual({ delta: expectedDelta });
     expect(exitWitnesses(publicationAt([exitCard("delta", null)], 3_600, "pub1"), { delta: { ...expectedDelta, inputMissingAtSec: t0 + 100 } })).toEqual({ delta: expectedDelta });
@@ -435,8 +451,9 @@ describe("Safety Score V9 publication assessment", () => {
     const weakBase = (weakExitStateByAssetId: object, prior = {}) => exitWitnesses(fundPub1, prior, { weakExitStateByAssetId });
     const measure = (lane: string, chainRows: boolean) => ({ alpha: extractV9WeakExitState(
       { exit: { score: 27, primaryRouteKey: "a", reasons: [], routes: [{ routeKey: "a", capacityPoint: {} }] } } as never,
-      { exitRoutes: [{ routeKey: "a", lane, sourceGenerationId: `${lane}:1`, output: { assetKeys: ["usdc-circle"] } }] } as never,
-      50, { redemptionObservedAtSec: t0 + 60, chainRows })! });
+      { exitRoutes: [{ routeKey: "a", lane, sourceGenerationId: `${lane}:1`, output: { assetKeys: ["usdc-circle"] }, status: { evidenceRefIds: ["a"] } }],
+        evidence: [{ evidenceId: "a", sourceId: "report-cards-redemption-route-observation", observedAtSec: t0 + 60 }] } as never,
+      50, { chainRows })! });
     const weak = weakBase(measure("redemption", true));
     expect(weak).toEqual({ alpha: { verifiedAtSec: t0 + 60, dexGenerationId: "redemption:1", publicationGenerationId: fundPub1.publicationGenerationId,
       scoreCeiling: 27, payoutKeys: ["usdc-circle"], chainRows: true } });

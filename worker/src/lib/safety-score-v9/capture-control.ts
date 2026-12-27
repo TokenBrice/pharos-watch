@@ -1,5 +1,7 @@
 import { getCronSlotStartedAtForSchedule } from "@shared/lib/cron-jobs";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
+import { SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST } from "@shared/data/safety-score-v9/evaluation-build-manifest-v1";
 import { safetyScoreV9InputIdentitiesMatch } from "@shared/lib/safety-score-v9-input-identity";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { SafetyScoreV9CaptureControlSchema, type SafetyScoreV9CaptureControl, type SafetyScoreV9CaptureTuple } from "@shared/types/safety-score-v9-capture-control";
@@ -23,6 +25,26 @@ export function v9WorkerProvenance(metadata?: V9WorkerProvenance): Pick<SafetySc
 
 export function parseSafetyScoreV9CaptureControl(value: unknown): SafetyScoreV9CaptureControl {
   return SafetyScoreV9CaptureControlSchema.parse(typeof value === "string" ? JSON.parse(value) : value);
+}
+
+/** Only a commit advances updated_at. A methodology change can fail exact
+ * admission at :22 before a deployment recapture request is written. */
+export async function loadHourlyV9CaptureState(
+  db: D1Database, slotStartedAt: number, signal?: AbortSignal,
+): Promise<"committed" | "missing" | "unreadable" | "recapture-requested" | "identity-changed"> {
+  const hourlySlotStartedAt = slotStartedAt - CRON_SCHEDULE_CADENCES.halfHourlyChartsOffset.intervalSec;
+  try {
+    const row = await getCache(db, SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY, signal);
+    if (row == null || row.updatedAt < hourlySlotStartedAt) return "missing";
+    const { capture, recaptureRequest } = parseSafetyScoreV9CaptureControl(row.value);
+    if (recaptureRequest != null) return "recapture-requested";
+    const { evaluationBuildDigest, methodologyVersion } = capture.safetyScoreIdentity;
+    return evaluationBuildDigest === SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST &&
+      methodologyVersion === SAFETY_SCORE_METHODOLOGY_VERSION ? "committed" : "identity-changed";
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return "unreadable";
+  }
 }
 
 export function captureTupleMatchesSource(capture: SafetyScoreV9CaptureTuple, source: Readonly<CaptureSource>): boolean {
