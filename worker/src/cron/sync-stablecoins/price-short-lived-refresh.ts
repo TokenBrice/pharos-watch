@@ -44,20 +44,17 @@ function planJupiterChecks(assets: PeggedAsset[], slot: number, gaps?: ReadonlyS
   return { ordinal, minObservedAt, targets, rows: [], summary: { eligible, selected: 0, admitted: 0, rejected: 0, unknown: eligible, reasons: {} } };
 }
 
-function isShortLivedLaneActiveForAsset(
-  asset: Pick<
-    PeggedAsset,
-    "price" | "priceSource" | "priceConfidence" | "priceObservedAt" | "priceUpdatedAt" | "priceSyncedAt" | "agreeSources" | "consensusSources"
-  >,
-  source: string,
-): boolean {
-  if (splitCompositePriceSource(asset.priceSource ?? "").includes(source)) return true;
-  if (!hasPublishableCurrentPrice(asset)) return false;
+// DefiLlama transports both, but a re-export keeps CoinGecko's family and TTL.
+export function isContractRefreshSource(source: string): boolean {
+  return source === "defillama-contract" || source === "coingecko-mirror";
+}
+
+function needsCorroborationRefresh(asset: PeggedAsset, ownsSource: (source: string) => boolean): boolean {
   if (asset.priceConfidence !== "fallback" && asset.priceConfidence !== "low") return false;
   return normalizePricingSourceKeys([
     ...(asset.agreeSources ?? []),
     ...(asset.consensusSources ?? []),
-  ]).includes(source);
+  ]).some(ownsSource);
 }
 
 export async function runShortLivedPriceRefresh(params: {
@@ -79,22 +76,23 @@ export async function runShortLivedPriceRefresh(params: {
   const checks = params.syncStartSec != null && params.jupiterApiKey?.trim()
     ? planJupiterChecks(params.assets, params.syncStartSec, params.reviewedGapIds) : undefined;
   const runPass = async (
-    source: string,
+    source: "defillama-contract" | "jupiter",
     run: (assets: PeggedAsset[], signal: AbortSignal) => Promise<EnrichPassResult>,
   ): Promise<ShortLivedRefreshSummary> => {
     const assets: PeggedAsset[] = [];
     const undated: PeggedAsset[] = [];
+    const ownsSource = source === "defillama-contract" ? isContractRefreshSource : (key: string) => key === source;
     for (const asset of params.assets) {
       if (!WORKER_ACTIVE_META_BY_ID.has(asset.id)) continue;
       const hasCurrentPrice = hasPublishableCurrentPrice(asset);
-      const sourceOwned = splitCompositePriceSource(asset.priceSource ?? "").includes(source);
+      const sourceOwned = splitCompositePriceSource(asset.priceSource ?? "").some(ownsSource);
       // Reviewed price gaps keep only the lane-owned exception; corroboration
       // alone must not sustain a price the review keeps missing.
       if (params.reviewedGapIds?.has(asset.id) && !(hasCurrentPrice && sourceOwned)) continue;
       if (source === "defillama-contract" && canRecoverUndatedListPrice(asset)) {
         // Use tracked deployments, never an address supplied by the list.
         undated.push({ ...asset, address: undefined });
-      } else if (!hasCurrentPrice || isShortLivedLaneActiveForAsset(asset, source)) {
+      } else if (!hasCurrentPrice || sourceOwned || needsCorroborationRefresh(asset, ownsSource)) {
         assets.push({ ...asset });
       }
     }
@@ -115,8 +113,9 @@ export async function runShortLivedPriceRefresh(params: {
       summary.failedPasses = result.failures;
       if (result.completedIds && result.completedIds.length > 0) summary.completedIds = result.completedIds;
       for (const asset of assets) {
-        if (!hasPublishableCurrentPrice(asset) || asset.priceSource !== source || asset.priceObservedAt == null) continue;
-        observations.push({ id: asset.id, source, price: asset.price!,
+        const actualSource = asset.priceSource;
+        if (!actualSource || !ownsSource(actualSource) || asset.priceObservedAt == null || !hasPublishableCurrentPrice(asset)) continue;
+        observations.push({ id: asset.id, source: actualSource, price: asset.price!,
           observedAt: asset.priceObservedAt, observedAtMode: asset.priceObservedAtMode ?? null });
         summary.resolved++;
       }

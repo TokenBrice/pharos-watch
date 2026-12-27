@@ -33,7 +33,7 @@ import { loadFxRatesForPriceBounds } from "./enrich-prices-progress";
 import type { PeggedAsset } from "./enrich-prices-shared";
 import { resolveStablecoinPriceGapReviews } from "../../lib/stablecoin-publication-coverage";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { runShortLivedPriceRefresh, type ShortLivedRefreshSummary } from "./price-short-lived-refresh";
+import { isContractRefreshSource, runShortLivedPriceRefresh, type ShortLivedRefreshSummary } from "./price-short-lived-refresh";
 
 const REFRESH_BUDGET_MS = 45_000;
 // 45-second envelope / (five-second request ceiling + 1.1-second DexScreener pacing).
@@ -606,7 +606,7 @@ export async function runPriceDexRefresh(params: {
   const coveredJupiterIds = new Set<string>();
   for (const obs of stageableObservations) {
     if (obs.source === "coingecko-onchain-address") coveredAddressIds.add(obs.id);
-    else if (obs.source === "defillama-contract") coveredContractIds.add(obs.id);
+    else if (isContractRefreshSource(obs.source)) coveredContractIds.add(obs.id);
     else if (obs.source === "jupiter") coveredJupiterIds.add(obs.id);
   }
   if (shortLivedLaneOk) {

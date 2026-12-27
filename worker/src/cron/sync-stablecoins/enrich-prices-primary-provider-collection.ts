@@ -516,6 +516,29 @@ export async function buildPrimaryPricePlan(
   };
 }
 
+function ammRejectionReason(reason: string): PricingProviderRejectionReason {
+  switch (reason) {
+    case "quote-asset": return "unsupported-quote";
+    case "unsupported-route":
+    case "ineligible-target": return "unsupported-derivation";
+    case "duplicate-route":
+    case "request-budget-exhausted": return "blocked";
+    case "identity":
+    case "unknown-route":
+    case "invalid-quote": return "invalid-shape";
+    case "liquidity": return "missing-liquidity";
+    case "usd-conversion": return "missing-provider";
+    case "quote-age":
+    case "target-age":
+    case "stale-pinned-block":
+    case "future-pinned-block": return "stale";
+    case "runtime-deadline-exceeded": return "timeout";
+    case "sell-depth":
+    case "invalid-price-quote": return "price-rejected";
+    default: return reason.endsWith("-venue-disagreement") ? "price-rejected" : "upstream-error";
+  }
+}
+
 export async function collectPrimaryProviderQuotes(params: {
   plan: PrimaryPricePlan;
   db: D1Database;
@@ -980,10 +1003,7 @@ export async function collectPrimaryProviderQuotes(params: {
     const ok = summary.status === "ok" || summary.status === "partial" || summary.status === "not-needed";
     const rejectionReasonCounts: Partial<Record<PricingProviderRejectionReason, number>> = {};
     for (const [reason, count] of [...Object.entries(rejects), ...Object.entries(summary.rejections ?? {})]) {
-      const category = reason === "liquidity" ? "missing-liquidity" : reason === "usd-conversion" ? "missing-provider"
-        : reason === "quote-age" || reason === "target-age" ? "stale"
-        : reason === "sell-depth" || reason.endsWith("-venue-disagreement") ? "price-rejected"
-        : reason in rejects ? "unsupported-quote" : "upstream-error";
+      const category = ammRejectionReason(reason);
       rejectionReasonCounts[category] = (rejectionReasonCounts[category] ?? 0) + count;
     }
     providerDiagnostics.push({

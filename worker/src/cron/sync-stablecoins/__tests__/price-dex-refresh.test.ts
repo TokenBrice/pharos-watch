@@ -11,7 +11,7 @@ import { makeV3Target } from "../../measured-execution/__tests__/measured-execut
 import { loadPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
 import type * as AbortModule from "../../../lib/abort";
-import { buildSourceDepthDistributionFromAssets } from "@shared/lib/price-source-depth";
+import { buildSourceDepthDistributionFromAssets, hasLiveFamilyAgreement } from "@shared/lib/price-source-depth";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
@@ -337,6 +337,30 @@ describe("DEX refresh continuity", () => {
     await seedCache(PRICE_CORROBORATION_OBSERVATIONS_KEY, [{ ...observation(now), ...hint }]);
     await runRefresh({ syncStartSec: now + 900 });
     expect(fetch.mock.calls[0][7]?.[0].target).toEqual(secondary);
+  });
+
+  it.each(["cngn-compliant-naira", "krwq-iq"])("stages %s contract mirrors on the CoinGecko clock", async id => {
+    vi.useFakeTimers({ now: now * 1000 });
+    vi.mocked(shortLived.runShortLivedPriceRefresh).mockRestore();
+    vi.spyOn(jupiterPass, "runJupiterPass").mockResolvedValue(noQuotes);
+    const { symbol, geckoId, contracts, flags } = ACTIVE_META_BY_ID.get(id)!;
+    const { chain, address } = contracts![0], pegType = "pegged" + flags.pegCurrency;
+    const asset = { ...missingAsset(id, symbol), pegType }, rates = { [pegType]: .0007 };
+    prepareRefresh(asset);
+    vi.mocked(progress.loadFxRatesForPriceBounds).mockResolvedValue(rates);
+    const source = "coingecko-mirror", quote = { symbol, confidence: .99, price: .000701, timestamp: now - 60 };
+    mockFetch([{ match: "coins.llama.fi", body: { coins: { [chain + ":" + address]: quote, ["coingecko:" + geckoId]: quote } } }]);
+    expect((await runRefresh()).sharedRefreshReceipts?.observations).toEqual([
+      { id, source, price: quote.price, observedAt: quote.timestamp, observedAtMode: "upstream" }]);
+    vi.setSystemTime((now + 360) * 1000);
+    await publishPrice(asset, now + 360, { validationReferences: { rates, type: "fresh", updatedAt: now } });
+    expect(asset).toMatchObject({ priceSource: source, priceObservedAt: quote.timestamp, priceConfidence: "fallback" });
+    const pair = [asset.priceSource!, "coingecko"];
+    expect(hasLiveFamilyAgreement(pair, pair)).toBe(false);
+    expect((await loadAt(840)).summary.discarded.sourceExpired).toBe(1);
+    vi.setSystemTime((now + 900) * 1000);
+    expect(await runRefresh({ syncStartSec: now + 900 })).toMatchObject({
+      contractRefresh: { cohortSize: 1 }, sharedRefreshReceipts: { observations: [] } });
   });
 
   it("stages current contract and Jupiter quotes without rewriting their observation clocks", async () => {

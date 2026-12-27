@@ -470,14 +470,13 @@ async function rememberSlipstreamTargets(
   db: D1Database, lane: EvmMeasuredPersistenceLane, generationId: string,
   targets: DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
 ) {
-  const observed = targets.filter(slipstream);
+  // A carried inventory row neither supersedes nor renews the original descriptor.
+  const observed = targets.filter(target => slipstream(target) && freshDescriptor(target, capturedAt));
   if (!observed.length) return;
   try {
     const entries = await readSlipstreamCatalog(db, lane, capturedAt, signal);
     for (const target of observed) {
-      const key = catalogKey(target);
-      if (freshDescriptor(target, capturedAt)) entries.set(key, { target, generationId });
-      else entries.delete(key);
+      entries.set(catalogKey(target), { target, generationId });
     }
     const value = JSON.stringify([...entries.values()]);
     if (new TextEncoder().encode(value).length > 3 * DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES) {
@@ -521,8 +520,8 @@ export async function loadPricingProbeTargets(
     }
     for (const target of inventory.targets) {
       const key = catalogKey(target);
-      rotated?.delete(key);
       if (!freshDescriptor(target, nowSec)) { expired++; continue; }
+      rotated?.delete(key);
       if (!entries.has(key)) entries.set(key, { target, generationId: inventory.generationId });
     }
     for (const [key, row] of rotated ?? []) {
