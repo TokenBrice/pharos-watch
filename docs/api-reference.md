@@ -1,10 +1,10 @@
 # Pharos API Reference
 
-The Pharos API is a REST API served by a Cloudflare Worker backed by a D1 database. It powers the [pharos.watch](https://pharos.watch) stablecoin analytics dashboard through a split website-data lane plus an external integration API. On `https://api.pharos.watch`, all public routes are API-key protected unless this reference explicitly marks them as exempt.
+The Pharos API is a Cloudflare Worker REST API backed by D1. It powers [pharos.watch](https://pharos.watch) through a split website-data lane and an external integration API. On `https://api.pharos.watch`, public routes require an API key unless explicitly exempt.
 
 **Base URL:** `https://api.pharos.watch`
 
-Unless noted otherwise, responses are `Content-Type: application/json`. Exceptions: CORS preflights are bodyless without `Content-Type`; `GET /api/og/*` returns a bodyless `301` for retired image families, a bodyless `302` for dossier fallbacks and `image/png` for dated scorecards and depeg briefings, and can return `text/plain` on errors; `GET /api/badge/:id.svg` returns `image/svg+xml; charset=utf-8` with `Cross-Origin-Resource-Policy: cross-origin`, `Access-Control-Allow-Origin: *`, no `Vary: Origin`, and strict `Content-Security-Policy: default-src 'none'; img-src data:; frame-ancestors 'none'` (pure presentation attributes, no `<style>`, inline `data:` coin logo on `style=card`); and `POST /api/telegram-webhook` returns a plain-text `ok` body. CORS headers are added to every response, but outside the `/api/badge/` embed carveout `Access-Control-Allow-Origin` is restricted by the Worker `CORS_ORIGIN` allowlist (production repo config: `https://pharos.watch,https://ops.pharos.watch`). When the request `Origin` matches an allowlisted entry, the Worker echoes that origin and sets `Vary: Origin`; when a request includes a foreign `Origin`, the worker omits `Access-Control-Allow-Origin`, and `OPTIONS` preflights from foreign origins receive `403` (except `/api/badge/`, which answers `204`). Requests without an `Origin` header keep the existing first-allowlisted-origin fallback. Non-exempt `/api/*` requests on `api.pharos.watch` require a valid `X-API-Key`; missing or invalid keys return `401 Unauthorized`. Per-key rate-limit overages return `429`, and cold auth/limiter dependency failures can still return `503`.
+Unless noted, responses are `Content-Type: application/json`. Exceptions: CORS preflights are bodyless without `Content-Type`; `GET /api/og/*` returns bodyless `301` (retired families), bodyless `302` (dossier fallbacks), `image/png` (dated scorecards/depeg briefings), or `text/plain` on error; `GET /api/badge/:id.svg` returns `image/svg+xml; charset=utf-8` with `Cross-Origin-Resource-Policy: cross-origin`, `Access-Control-Allow-Origin: *`, no `Vary: Origin`, and strict `Content-Security-Policy: default-src 'none'; img-src data:; frame-ancestors 'none'` (presentation attributes, no `<style>`, inline `data:` coin logo on `style=card`); `POST /api/telegram-webhook` returns plain-text `ok`. Outside `/api/badge/`, `Access-Control-Allow-Origin` uses the Worker `CORS_ORIGIN` allowlist (prod: `https://pharos.watch,https://ops.pharos.watch`): allowlisted `Origin` is echoed with `Vary: Origin`, foreign `Origin` omits it and gets `403` on `OPTIONS` (except `/api/badge/` `204`), and absent `Origin` keeps the first-allowlisted fallback. Non-exempt `/api/*` requests on `api.pharos.watch` require `X-API-Key` (`401` if missing/invalid, `429` over rate limit, `503` on cold auth/limiter dependency failure).
 
 > **Agent navigation** — Grep the heading you need: Surface Split · Public API Auth (includes API Key Pickup) · Stablecoin IDs · Response Headers · Response Body Freshness (`_meta`) · Cache-Control Profiles · Polling Guidance · Rate Limits · First Call · Conditional Requests · Versioning And Deprecation · Error Response Conventions · Method Gating Policy · Safety Score Availability · Reserve Availability · Public Endpoints (generated from OpenAPI and the endpoint registry) · Reference, Valuation And Coverage Fields · Pages Function endpoints. For one route, grep its path (for example, `/api/stablecoins`). Operator routes live in the internal [admin reference](./api-reference-admin.md).
 
@@ -646,7 +646,7 @@ Generated from `public/openapi.json` (`Pharos API` v2026-11). REST catalogue ope
 | GET | `/api/redemption-backstops` | Redemption backstops | Risk, Reserves | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/safety-score-history` | Safety score history | Risk, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/safety-score-history-v2` | Safety score history (identity-aware) | Risk, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
-| GET | `/api/yield-rankings` | Yield rankings | Yield | `X-API-Key` required | `projection` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
+| GET | `/api/yield-rankings` | Yield rankings | Yield | `X-API-Key` required | `projection` (query, optional, string); `sourceClock` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/yield-adapter-manifest` | Yield adapter manifest | Yield | `X-API-Key` required | `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/yield-history` | Yield history | Yield, History | `X-API-Key` required | `stablecoin` (query, required, string); `days` (query, optional, integer); `mode` (query, optional, string); `sourceKey` (query, optional, string); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 429, 503 |
 | GET | `/api/mint-burn-flows` | Mint and burn flows | Flows | `X-API-Key` required | `stablecoin` (query, optional, string); `hours` (query, optional, integer); `If-None-Match` (header, optional, string) | 200, 304, 400, 401, 404, 429, 503 |
@@ -1119,10 +1119,10 @@ Modeled issuer/protocol redemption routes and effective-exit scoring for configu
 {
   "coins": {},
   "methodology": {
-    "version": "4.71",
-    "versionLabel": "v4.71",
-    "currentVersion": "4.71",
-    "currentVersionLabel": "v4.71",
+    "version": "4.72",
+    "versionLabel": "v4.72",
+    "currentVersion": "4.72",
+    "currentVersionLabel": "v4.72",
     "changelogPath": "/methodology/redemption-backstop-changelog/",
     "asOf": 0,
     "isCurrent": true,
@@ -1172,7 +1172,7 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 - **Operation ID:** `yieldRankings`
 - **Path:** `/api/yield-rankings`
-- **Parameters:** `projection` (query, optional, string); `If-None-Match` (header, optional, string)
+- **Parameters:** `projection` (query, optional, string); `sourceClock` (query, optional, string); `If-None-Match` (header, optional, string)
 - **Success response schema:** [`YieldRankingsResponse`](https://pharos.watch/openapi.json#/components/schemas/YieldRankingsResponse), [`YieldRankingsSummaryResponse`](https://pharos.watch/openapi.json#/components/schemas/YieldRankingsSummaryResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
 

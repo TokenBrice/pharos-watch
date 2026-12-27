@@ -365,7 +365,7 @@ The dispatcher is protected by the generic `CIRCUIT_SOURCE.TELEGRAM_API` breaker
 
 - An open circuit skips only the drain's Telegram sends. Detection, job creation, fan-out and the sweep still run, so baselines stay continuous and queued rows wait within their TTL.
 - HTTP 401 or 404 from the Bot API opens the shared circuit immediately, even after a successful send in the same wave. The drain stops sending. Rejected and unsent rows retain their bodies in `retry` within their TTL without spending a retry attempt. Digest editions stay pending at the first unconfirmed chunk. Private broadcast canaries also open the circuit on token rejection.
-- Otherwise a run with sends or only chat-local permanent rejections and blocks counts as successful. Zero sends with a transient or ambiguous attempt counts as a failure. No attempts leave the circuit unchanged.
+- Otherwise a run with sends or only chat-local permanent rejections and blocks counts as successful; successful digest retries and an accepted private broadcast canary chunk also close a half-open circuit. Zero sends with a transient or ambiguous attempt counts as a failure. No attempts leave the circuit unchanged.
 
 ## Message Types
 
