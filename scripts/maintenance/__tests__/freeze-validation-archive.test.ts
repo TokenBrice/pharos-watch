@@ -1,11 +1,10 @@
-import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { R2ObjectExistsError } from "../../lib/r2-object-client";
 import * as archive from "../freeze-validation-archive";
 import {
   cexFetch, createEnv, createRollEnv, DAY, EMPTY_SPECS, emptyFetch, EXPECTED_MATRIX_LISTED,
-  jsonFetch, malformedCatalogFetch, MATRIX_SPECS, NOW, PREFIX, readJson, validFetch,
+  jsonFetch, malformedCatalogFetch, marketFetch, MATRIX_SPECS, NOW, PREFIX, readJson, validFetch,
 } from "./fixtures/freeze-validation-archive-fixtures";
 
 it("extracts EEA restrictions from notice text while skipping raw-text elements and comments", () => {
@@ -35,8 +34,7 @@ it("enforces orderbook validity and strict R2 tri-state listed", async () => {
   const asks = [["1", "10"], ["1.02", "5"]], band = archive.measureOrderbookBand;
   expect(band([["1", "10"]], asks)).toMatchObject({ schemaOk: true, bidDepthTruncated: true, askDepthTruncated: false });
   expect(band([["1", "10"], ["bad", "5"]], asks)).toMatchObject({ schemaOk: false, bidDepthQuote1pct: null, reason: "malformed-bid-level" });
-  expect(band([[true, "10"]], asks)).toMatchObject({ schemaOk: false, reason: "malformed-top-of-book" });
-  expect(band([["0x1", "10"]], asks)).toMatchObject({ schemaOk: false, reason: "malformed-top-of-book" });
+  for (const bad of [true, "0x1"]) expect(band([[bad, "10"]], asks)).toMatchObject({ schemaOk: false, reason: "malformed-top-of-book" });
   expect(band([["1.05", "10"]], asks)).toMatchObject({ schemaOk: false, reason: "crossed-orderbook" });
 
   const listed = (rows: archive.MarketDepthRow[]) => rows.map((r) => [r.listed, r.unavailableReason]);
@@ -49,6 +47,23 @@ it("enforces orderbook validity and strict R2 tri-state listed", async () => {
   const rows = await archive.collectGlobalOrderbooks(cexFetch(), NOW, MATRIX_SPECS);
   expect(rows[0]).toMatchObject({ bidDepthQuote1pct: 10, bidDepthUsd1pct: 11, fxRate: 1.1 });
   expect(listed(rows)).toEqual(EXPECTED_MATRIX_LISTED);
+});
+
+it("binds Kraken books and both FX tickers to a single admitted pair", async () => {
+  const specs = archive.GLOBAL_MARKET_SPECS;
+  for (const mode of ["canonical", "altname", "wsname"]) {
+    const rows = await archive.collectGlobalOrderbooks(marketFetch(mode), NOW);
+    expect(rows.map(r => [r.pair, r.listed, r.bidDepthUsd1pct])).toEqual(
+      specs.map(s => [s.pair, true, { USD: 10, EUR: 11, USDC: 9.9 }[s.quoteCurrency]]),
+    );
+  }
+  for (const mode of ["wrong", "swapped", "ambiguous"]) {
+    const rows = await archive.collectGlobalOrderbooks(marketFetch(mode), NOW);
+    for (const row of rows) {
+      if (row.venueId === "kraken-global") expect([row.listed, row.bidDepthQuote1pct]).toEqual([null, null]);
+      if (row.quoteCurrency !== "USD") expect([row.fxRate, row.bidDepthUsd1pct]).toEqual([null, null]);
+    }
+  }
 });
 
 it("enforces conditional PUTs, origin-locked key, and baseline guards", async () => {
@@ -71,7 +86,16 @@ it("enforces conditional PUTs, origin-locked key, and baseline guards", async ()
   await expect(createEnv({ checkDirtySealPaths: () => ["M coin.json"] }).seal()).rejects.toThrow(/uncommitted/);
 });
 
-it("verifies baselines and rejects bad gitSha, date, missing notice, or partial", async () => {
+function verifier<T>(env: ReturnType<typeof createEnv>, original: T, defaultKey: string) {
+  return async (change: Partial<T>, error?: string, key = defaultKey, detail?: string) => {
+    env.store.set(key, Buffer.from(JSON.stringify({ ...original, ...change })));
+    expect(await env.verify(key), env.rawOut()).toBe(error ? 1 : 0);
+    if (error) expect(env.rawOut()).toContain(error);
+    if (detail) expect(env.rawOut()).toContain(detail);
+  };
+}
+
+it("verifies baseline completeness, provenance, and cohort binding", async () => {
   const redirects: unknown[] = [];
   const keyOf = (p: string) => `${PREFIX}${p}/manifest.json`, env = createEnv({ fetch: validFetch({ onInit: (i) => redirects.push(i?.redirect) }) }), mKey = keyOf("pre-cliff-2026-12");
   expect([await env.seal(), env.jsonOut().apiBase, await env.verify(mKey), redirects.includes("error")]).toEqual([0, "https://api.pharos.watch", 0, true]);
@@ -81,48 +105,33 @@ it("verifies baselines and rejects bad gitSha, date, missing notice, or partial"
   const noGit = createEnv({ r2: env.r2, readDesignDocAtGitRef: () => null });
   expect([await noGit.verify(mKey), noGit.rawOut().includes("design-doc-unverifiable-at-git-sha")]).toEqual([1, true]);
 
-  env.store.set(keyOf("n"), Buffer.from(JSON.stringify({ ...sealed, objects: sealed.objects.filter((o) => !o.role.startsWith("regional-eligibility:")) })));
-  expect([await env.verify(keyOf("n")), env.rawOut().includes("missing regionalEligibility object")]).toEqual([1, true]);
+  const verify = verifier(env, sealed, keyOf("scratch"));
+  const malformed = "malformed-manifest", mismatch = "manifest-binding-mismatch";
+  await verify({ objects: sealed.objects.filter(o => !o.role.startsWith("regional-eligibility:")) }, "missing regionalEligibility object");
+  await verify({ capturedAt: "2026-02-31T10:00:00Z" }, malformed);
+  await verify({}, mismatch, keyOf("pre-cliff-2026-11"), `manifest key month 2026-11 does not match baselineDate ${DAY}`);
+  await verify({ capturedDate: "2026-12-30", capturedAt: "2026-12-30T10:00:00.000Z" }, mismatch, undefined, `capturedDate 2026-12-30 does not match baselineDate ${DAY}`);
+  await verify({ apiBase: "https://evil.example" }, mismatch, undefined, "apiBase https://evil.example is not the canonical https://api.pharos.watch");
+  await verify({ compliance: [], cohorts: [] }, malformed, undefined, "compliance: Too small: expected array to have >=1 items; cohorts: Too small");
+  await verify({ cohorts: sealed.cohorts.slice(1) }, malformed, undefined, "cohorts must bind the same unique ids as compliance");
+  await verify({ capturedAt: "2026-12-30T23:00:00Z" }, malformed, undefined, "capturedAt must fall on capturedDate");
+  await verify({}, mismatch, `${PREFIX}rolling/manifests/2027-01-07.json`, "baseline manifest key");
+  expect(await env.verify(mKey)).toBe(0);
+  await expect(env.run("verify", "--prefix", `${PREFIX}../captures/`)).rejects.toThrow();
 
   const pKey = keyOf("p"), pEnv = createEnv({ fetch: jsonFetch(() => ({})) });
   expect([await pEnv.seal(DAY, "--allow-partial", "--prefix", `${PREFIX}p/`), await pEnv.verify(pKey), pEnv.rawOut().includes("partial-archive-not-complete"), await pEnv.verify(pKey, "--allow-partial")]).toEqual([0, 1, true, 0]);
-
-  env.store.set(keyOf("b"), Buffer.from(JSON.stringify({ ...sealed, capturedAt: "2026-02-31T10:00:00Z" })));
-  expect([await env.verify(keyOf("b")), env.rawOut().includes("malformed-manifest")]).toEqual([1, true]);
-  await expect(env.run("verify", "--prefix", `${PREFIX}../captures/`)).rejects.toThrow();
 });
 
-it("binds manifest keys, canonical prefixes, capture provenance and non-empty cohorts on seal and verify", async () => {
-  // Seal: a full seal on a canonical pre-cliff prefix must name --date's month; scratch prefixes stay allowed.
+it("requires canonical seal months and allows scratch prefixes", async () => {
   const monthEnv = createEnv({ fetch: validFetch() });
   await expect(monthEnv.seal(DAY, "--prefix", `${PREFIX}pre-cliff-2026-11/`)).rejects.toThrow(/must seal under pinned\/validation\/pre-cliff-2026-12\//);
   expect(monthEnv.puts).toEqual([]);
   expect(await monthEnv.seal(DAY, "--prefix", `${PREFIX}scratch-2026-11/`)).toBe(0);
   expect([monthEnv.puts.length > 0, monthEnv.puts.every((flag) => flag === "*"), monthEnv.store.has(`${PREFIX}scratch-2026-11/manifest.json`)]).toEqual([true, true, true]);
-
-  // Verify: a baseline copied under another canonical month, or with drifted provenance/cohorts, fails closed.
-  const env = createEnv({ fetch: validFetch() }), mKey = `${PREFIX}pre-cliff-2026-12/manifest.json`;
-  expect(await env.seal()).toBe(0);
-  const sealed = readJson<archive.PreCliffBaselineManifest>(env.store, mKey);
-  const verifyMutation = async (name: string, mutation: Record<string, unknown>, reason: string, detail: string) => {
-    env.store.set(`${PREFIX}${name}/manifest.json`, Buffer.from(JSON.stringify({ ...sealed, ...mutation })));
-    expect([await env.verify(`${PREFIX}${name}/manifest.json`), env.rawOut()]).toEqual([1, expect.stringContaining(reason)]);
-    expect(env.rawOut()).toContain(detail);
-  };
-  await verifyMutation("pre-cliff-2026-11", {}, "manifest-binding-mismatch", "manifest key month 2026-11 does not match baselineDate 2026-12-31");
-  await verifyMutation("drifted-capture", { capturedDate: "2026-12-30", capturedAt: "2026-12-30T10:00:00.000Z" }, "manifest-binding-mismatch", "capturedDate 2026-12-30 does not match baselineDate 2026-12-31");
-  await verifyMutation("drifted-origin", { apiBase: "https://evil.example" }, "manifest-binding-mismatch", "apiBase https://evil.example is not the canonical https://api.pharos.watch");
-  await verifyMutation("empty", { compliance: [], cohorts: [] }, "malformed-manifest", "compliance: Too small: expected array to have >=1 items; cohorts: Too small");
-  await verifyMutation("unbound", { cohorts: sealed.cohorts.slice(1) }, "malformed-manifest", "cohorts must bind the same unique ids as compliance");
-  await verifyMutation("clock", { capturedAt: "2026-12-30T23:00:00Z" }, "malformed-manifest", "capturedAt must fall on capturedDate");
-  const rollingKey = `${PREFIX}rolling/manifests/2027-01-07.json`;
-  env.store.set(rollingKey, Buffer.from(JSON.stringify(sealed)));
-  expect([await env.verify(rollingKey), env.rawOut()]).toEqual([1, expect.stringContaining("manifest-binding-mismatch")]);
-  expect(env.rawOut()).toContain("baseline manifest key");
-  expect(await env.verify(mKey)).toBe(0);
 });
 
-it("enforces 30d retention, canonical partial guards, post-midnight recovery, and range resume", async () => {
+it("guards retention and partial rolls, recovers interrupted uploads and verifies decoded counts", async () => {
   const gEnv = createEnv({ now: () => new Date("2026-12-10T23:00Z"), d1: { queryRaw: () => '[{"success":true,"results":[]}]' } });
   await expect(gEnv.roll("2026-12-10")).rejects.toThrow(/ended/);
   await expect(gEnv.roll("2026-11-01")).rejects.toThrow(/30-day/);
@@ -130,7 +139,21 @@ it("enforces 30d retention, canonical partial guards, post-midnight recovery, an
   await expect(gEnv.roll("2026-12-09", "--allow-partial", "--prefix", `${PREFIX}rolling/partial/`)).rejects.toThrow(/canonical prefix/);
   expect([await gEnv.roll("2026-12-09", "--local", "--allow-partial"), gEnv.jsonOut().forcedDryRunReason]).toEqual([0, "local-d1-target"]);
 
-  const day = "2027-01-07", obs = "2027-01-08", { env, setNow } = createRollEnv(day, `${obs}T23:55Z`);
+  const day = "2027-01-07", obs = "2027-01-08", now = `${obs}T23:55Z`, time = Date.parse(day) / 1000;
+  const attempt = {
+    attempt_row_id: 1, stablecoin_id: "usdc-circle", attempted_at: time, adapter_key: "a", breaker_key: "b",
+    attempt_id: "a", attempt_status: "error", attempt_warning_count: 0, attempt_warnings: null,
+    attempt_last_error: "timeout", attempt_metadata: "{}", composition_row_id: null, fetched_at: null,
+    payload_sha256: null, slices: null, metadata: null, warnings: null, warning_count: null,
+    adapter_source_model: null, adapter_evidence_class: null,
+  };
+  const composition = { ...attempt, attempt_row_id: 2, attempt_id: "b", attempt_status: "ok", attempt_last_error: null,
+    composition_row_id: 1, fetched_at: time, payload_sha256: "a".repeat(64), slices: '[{"name":"Cash","pct":100,"risk":"low"}]', metadata: "{}", warning_count: 0 };
+  for (const rows of [[], [attempt]]) {
+    const { env } = createRollEnv(day, now, rows);
+    expect([await env.roll(day), env.puts, env.rawOut()]).toEqual([1, [], expect.stringContaining("no-reserve-compositions")]);
+  }
+  const { env, setNow } = createRollEnv(day, now, [attempt, composition]);
   await expect(env.roll(day)).rejects.toThrow(/manifest-put-interrupted/);
   const first = [...env.store.keys()].filter((k) => k.startsWith(`${PREFIX}rolling/markets/${obs}.`));
   expect(first).toHaveLength(1);
@@ -145,74 +168,53 @@ it("enforces 30d retention, canonical partial guards, post-midnight recovery, an
   expect(await env.run("roll", "--from", day, "--to", day)).toBe(0);
   expect((env.jsonOut().days as Array<{ alreadySealed?: boolean }>)[0]?.alreadySealed).toBe(true);
 
-  // Verify binds the rolling manifest key and every dated object to the manifest's own day.
-  env.store.set(`${PREFIX}rolling/manifests/2027-01-06.json`, env.store.get(mKey)!);
-  expect([await env.verify(`${PREFIX}rolling/manifests/2027-01-06.json`), env.rawOut()])
-    .toEqual([1, expect.stringContaining("manifest key day 2027-01-06 does not match manifest day 2027-01-07")]);
-  env.store.set(`${PREFIX}rolling/manifests/misplaced.json`, env.store.get(mKey)!);
-  expect([await env.verify(`${PREFIX}rolling/manifests/misplaced.json`), env.rawOut()])
-    .toEqual([1, expect.stringContaining("must end with /manifests/<day>.json")]);
-  env.store.set(mKey, Buffer.from(JSON.stringify({
-    ...doc, objects: doc.objects.map((obj, index) => (index === 0 ? { ...obj, date: "2027-01-06" } : obj)),
-  })));
-  expect([await env.verify(mKey), env.rawOut()])
-    .toEqual([1, expect.stringContaining(`object ${doc.objects[0]!.role} date 2027-01-06 does not match manifest day 2027-01-07`)]);
-  // Cross-day R2 object key reference (Jan 7 manifest pointing to Jan 6 v9-accepted blob) must fail closed.
-  const v9Obj = doc.objects.find((obj) => obj.role === "v9-accepted")!;
-  const priorV9Key = `${PREFIX}rolling/v9-accepted/2027-01-06.json.gz`;
-  env.store.set(priorV9Key, env.store.get(v9Obj.r2Key)!);
-  env.store.set(mKey, Buffer.from(JSON.stringify({
-    ...doc, objects: doc.objects.map((obj) => (obj.role === "v9-accepted" ? { ...obj, r2Key: priorV9Key } : obj)),
-  })));
-  expect([await env.verify(mKey), env.rawOut()])
-    .toEqual([1, expect.stringContaining(`object v9-accepted r2Key ${priorV9Key} does not match expected ${v9Obj.r2Key}`)]);
-  // Markets payload exportDay/observedDate mismatch must fail closed.
-  const marketsObj = doc.objects.find((obj) => obj.role === "markets")!;
-  const origMarketsGz = env.store.get(marketsObj.r2Key)!;
-  const wrongNameKey = `${PREFIX}rolling/markets/${obs}.wrong-name`;
-  env.store.set(wrongNameKey, origMarketsGz);
-  env.store.set(mKey, Buffer.from(JSON.stringify({
-    ...doc,
-    objects: doc.objects.map((obj) => (obj.role === "markets" ? { ...obj, r2Key: wrongNameKey } : obj)),
-  })));
-  expect([await env.verify(mKey), env.rawOut()])
-    .toEqual([1, expect.stringContaining(`object markets r2Key ${wrongNameKey} does not match expected ${marketsObj.r2Key}`)]);
-  // Duplicate markets role entries must fail closed even when both blobs are validly content-addressed.
-  const tamperedMarketsGz = gzipSync(Buffer.from(JSON.stringify({
-    ...JSON.parse(gunzipSync(origMarketsGz).toString("utf8")), exportDay: "2027-01-06",
-  })));
-  const tamperedSha = createHash("sha256").update(tamperedMarketsGz).digest("hex");
-  const tamperedKey = `${PREFIX}rolling/markets/${obs}.${tamperedSha.slice(0, 8)}.json.gz`;
-  env.store.set(tamperedKey, tamperedMarketsGz);
-  env.store.set(mKey, Buffer.from(JSON.stringify({
-    ...doc,
-    objects: [...doc.objects, { ...marketsObj, r2Key: tamperedKey, sha256: tamperedSha, bytes: tamperedMarketsGz.byteLength }],
-  })));
-  expect([await env.verify(mKey), env.rawOut()])
-    .toEqual([1, expect.stringContaining("duplicate object role markets in rolling manifest")]);
-  // Single content-addressed markets payload with wrong exportDay must fail closed.
-  env.store.set(mKey, Buffer.from(JSON.stringify({
-    ...doc,
-    objects: doc.objects.map((obj) => (obj.role === "markets" ? { ...obj, r2Key: tamperedKey, sha256: tamperedSha, bytes: tamperedMarketsGz.byteLength } : obj)),
-  })));
-  expect([await env.verify(mKey), env.rawOut()])
-    .toEqual([1, expect.stringContaining("markets payload exportDay 2027-01-06 does not match manifest day 2027-01-07")]);
-  // Historical manifest (observedDate: null) passes without live objects, but fails if an eligibility object is attached.
-  const eligObj = doc.objects.find((obj) => obj.role.startsWith("regional-eligibility:"))!;
-  const histBase = {
-    ...doc,
-    observedDate: null,
-    objects: doc.objects.filter((obj) => obj.role !== "markets" && !obj.role.startsWith("regional-eligibility:")),
-    skippedFamilies: [{ role: "markets", reason: "historical-day-no-live-orderbook" }],
+  const counts = doc.rowCounts, reserve = "reserve-composition-history";
+  expect(counts).toMatchObject({ [reserve]: 2, "reserve-compositions": 1, "report-card-evidence-journal": 0 });
+  const verify = verifier(env, doc, mKey);
+  const object = (role: string) => doc.objects.find(o => o.role === role)!;
+  const replace = (entry: archive.ArchiveObjectEntry) => doc.objects.map(o => o.role === entry.role ? entry : o);
+  const relocate = (role: string, key: string) => {
+    const obj = object(role);
+    env.store.set(key, env.store.get(obj.r2Key)!);
+    return { objects: replace({ ...obj, r2Key: key }) };
   };
-  env.store.set(mKey, Buffer.from(JSON.stringify(histBase)));
-  expect(await env.verify(mKey)).toBe(0);
-  const unboundEligKey = `${PREFIX}rolling/eligibility/unbound.gz`;
-  env.store.set(unboundEligKey, env.store.get(eligObj.r2Key)!);
-  env.store.set(mKey, Buffer.from(JSON.stringify({
-    ...histBase,
-    objects: [...histBase.objects, { role: eligObj.role, sha256: eligObj.sha256, bytes: eligObj.bytes, r2Key: unboundEligKey }],
-  })));
-  expect([await env.verify(mKey), env.rawOut()])
-    .toEqual([1, expect.stringContaining(`object ${eligObj.role} requires non-null manifest observedDate`)]);
+  const root = `${PREFIX}rolling/`, prior = "2027-01-06";
+  await verify({}, `manifest key day ${prior} does not match manifest day ${day}`, `${root}manifests/${prior}.json`);
+  await verify({}, "must end with /manifests/<day>.json", `${root}manifests/misplaced.json`);
+  await verify({ objects: replace({ ...object(reserve), date: prior }) }, `object ${reserve} date ${prior} does not match manifest day ${day}`);
+  const v9 = `${root}v9-accepted/${prior}.json.gz`, wrong = `${root}markets/${obs}.wrong-name`;
+  await verify(relocate("v9-accepted", v9), `object v9-accepted r2Key ${v9} does not match expected ${object("v9-accepted").r2Key}`);
+  const markets = object("markets");
+  await verify(relocate("markets", wrong), `object markets r2Key ${wrong} does not match expected ${markets.r2Key}`);
+  const payload = JSON.parse(gunzipSync(env.store.get(markets.r2Key)!).toString());
+  const body = gzipSync(JSON.stringify({ ...payload, exportDay: prior })), sha256 = archive.sha256Hex(body);
+  const tampered = { ...markets, sha256, bytes: body.length, r2Key: `${root}markets/${obs}.${sha256.slice(0, 8)}.json.gz` };
+  env.store.set(tampered.r2Key, body);
+  await verify({ objects: [...doc.objects, tampered] }, "duplicate object role markets in rolling manifest");
+  await verify({ objects: replace(tampered) }, `markets payload exportDay ${prior} does not match manifest day ${day}`);
+
+  const historical = {
+    observedDate: null, rowCounts: { ...counts, markets: 0, "regional-eligibility": 0 },
+    objects: doc.objects.filter(o => o.date), skippedFamilies: [{ role: "markets", reason: "historical-day-no-live-orderbook" }],
+  };
+  await verify(historical);
+  await verify({ ...historical, rowCounts: counts }, "counts without markets payload");
+  const elig = doc.objects.find(o => o.role.startsWith("regional-eligibility:"))!;
+  await verify({ ...historical, objects: [...historical.objects, elig] }, `object ${elig.role} requires non-null manifest observedDate`);
+
+  for (const role of Object.keys(counts)) {
+    await verify({ rowCounts: { ...counts, [role]: 9999 } }, `rowCounts.${role} declared 9999`);
+  }
+  const legacy = { ...counts, "reserve-compositions": undefined };
+  await verify({ rowCounts: legacy });
+  const entry = object(reserve);
+  for (const [text, declared, error] of [
+    ["", 0, "no reserve compositions"], ["", 9999, "declared 9999, decoded 0"],
+    [JSON.stringify(attempt), 1, "no reserve compositions"], ["{}", 1, "malformed rolling"],
+  ] as const) {
+    const bytes = gzipSync(text);
+    env.store.set(entry.r2Key, bytes);
+    await verify({ rowCounts: { ...legacy, [reserve]: declared },
+      objects: replace({ ...entry, bytes: bytes.length, sha256: archive.sha256Hex(bytes) }) }, error);
+  }
 });
