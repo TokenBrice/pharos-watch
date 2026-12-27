@@ -235,7 +235,7 @@ export function createCgPoolValuer(
     }
     const missing = [...legsByPool.values()].flatMap(({ keys }) => keys);
     // Pools that need a price which this leaves out report null below.
-    const prices = await loadIndependentTokenPrices(db, new Set(missing), signal, deadlineMs, memo, true).catch((error) => {
+    const prices = await loadIndependentTokenPrices(db, new Set(missing), signal, deadlineMs, memo, "discovery").catch((error) => {
       rethrowIfAborted(error, signal);
       return new Map<string, number | null>();
     });

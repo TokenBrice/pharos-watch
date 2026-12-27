@@ -92,14 +92,15 @@ export function capPoolValueUsd(
   return Math.min(publishedUsd, hasUnpricedToken ? 2 * pricedUsd : pricedUsd);
 }
 
-/** A missing map entry means an unreadable quote. A confirmed absence has a null price. */
+/** An invalid quote is neither a confirmed absence nor a failed batch. */
 async function fetchIndependentTokenPrices(
   requested: string[],
   lastGood: PriceEntries,
   signal?: AbortSignal,
   deadlineMs?: number,
-): Promise<PriceEntries> {
+): Promise<{ prices: PriceEntries; rejected: Set<string> }> {
   const prices: PriceEntries = new Map();
+  const rejected = new Set<string>();
   for (let offset = 0; offset < requested.length; offset += INDEPENDENT_PRICE_BATCH_SIZE) {
     throwIfAborted(signal);
     const batch = requested.slice(offset, offset + INDEPENDENT_PRICE_BATCH_SIZE);
@@ -114,16 +115,20 @@ async function fetchIndependentTokenPrices(
     if (!Object.keys(result.body.coins).length && batch.some((key) => lastGood.get(key)?.[0] != null)) continue;
     for (const key of batch) {
       if (!Object.hasOwn(result.body.coins, key)) {
-        if (lastGood.get(key)?.[0] == null) prices.set(key, [null, now]);
+        const prior = lastGood.get(key);
+        if (prior?.[0] == null || !isUsableClock(prior[1], now)) prices.set(key, [null, now]);
         continue;
       }
       const quote = DLPriceEntrySchema.safeParse(result.body.coins[key]).data;
       if (!quote || quote.price <= 0 || quote.confidence == null || quote.confidence < 0 || quote.confidence > 1 ||
-        quote.timestamp == null || !isUsableClock(quote.timestamp, now)) continue;
+        quote.timestamp == null || !isUsableClock(quote.timestamp, now)) {
+        rejected.add(key);
+        continue;
+      }
       prices.set(key, [quote.confidence >= INDEPENDENT_PRICE_MIN_CONFIDENCE ? quote.price : null, quote.timestamp]);
     }
   }
-  return prices;
+  return { prices, rejected };
 }
 
 function isUsableClock(at: number, now: number): boolean {
@@ -195,20 +200,23 @@ export async function flushIndependentTokenPriceMemo(
   throw new Error("independent-token-prices-write-conflict");
 }
 
-/** A failed read can only use an unexpired prior observation. Discovery can withhold individual pools. */
+/** Direct APIs can withhold malformed quotes. Discovery can also isolate whole failed batches. */
 export async function loadIndependentTokenPrices(
   db: D1Database,
   keys: ReadonlySet<string>,
   signal?: AbortSignal,
   deadlineMs?: number,
   memo?: IndependentTokenPriceMemo,
-  allowPartial = false,
+  consumer: "standalone" | "direct" | "discovery" = "standalone",
 ): Promise<IndependentTokenPrices> {
   if (keys.size === 0) return new Map();
   const run = memo ?? createIndependentTokenPriceMemo();
-  const { entries } = await (run.snapshot ??= readPrices(db, signal));
+  const { entries } = await (run.snapshot ??= readPrices(db, signal).catch((error) => {
+    run.snapshot = undefined;
+    throw error;
+  }));
   const missing = [...keys].filter((key) => !run.readKeys.has(key));
-  const current = await fetchIndependentTokenPrices(missing, entries, signal, deadlineMs);
+  const { prices: current, rejected } = await fetchIndependentTokenPrices(missing, entries, signal, deadlineMs);
   for (const [key, entry] of current) {
     if (mergePrice(entries, key, entry)) run.updatedKeys.add(key);
   }
@@ -220,12 +228,15 @@ export async function loadIndependentTokenPrices(
     if (entry && isUsableClock(entry[1], now)) {
       prices.set(key, entry[0]);
       run.readKeys.add(key);
-    } else if (!allowPartial) throw new Error("independent-token-prices-unavailable");
+    } else if (consumer !== "discovery" && !rejected.has(key)) {
+      throw new Error("independent-token-prices-unavailable");
+    }
   }
+  if (consumer === "standalone" && !prices.size) throw new Error("independent-token-prices-unavailable");
   return prices;
 }
 
-/** Bound every direct-API pool with readable token amounts by `capPoolValueUsd`, in place. */
+/** Bound pools in place and withhold those needing an unreadable quote. */
 export async function capDirectApiPoolValues(
   db: D1Database,
   pools: readonly DexApiPool[],
@@ -233,9 +244,9 @@ export async function capDirectApiPoolValues(
   trackedPrices: ReadonlyMap<string, number>,
   signal?: AbortSignal,
   memo?: IndependentTokenPriceMemo,
-): Promise<void> {
+): Promise<Set<DexApiPool>> {
   const keys = new Set<string>();
-  const valued: { pool: DexApiPool; legs: PoolValueLeg[] }[] = [];
+  const valued: { pool: DexApiPool; legs: PoolValueLeg[]; required: string[] }[] = [];
   for (const pool of pools) {
     const { balances } = pool;
     if (!balances || pool.balancesNormalized === false || balances.length !== pool.tokens.length ||
@@ -249,13 +260,20 @@ export async function capDirectApiPoolValues(
       chain: pool.chain, address: token.address, amount: balances[index]!,
       trackedPriceUsd: trackedPrices.get(trackedIds[index] ?? "") ?? null,
     }));
-    valued.push({ pool, legs });
-    for (const key of independentPriceKeys(pool.tvlUsd, legs)) keys.add(key);
+    const required = independentPriceKeys(pool.tvlUsd, legs);
+    valued.push({ pool, legs, required });
+    for (const key of required) keys.add(key);
   }
-  const prices = await loadIndependentTokenPrices(db, keys, signal, undefined, memo);
-  for (const { pool, legs } of valued) {
+  const prices = await loadIndependentTokenPrices(db, keys, signal, undefined, memo, "direct");
+  const withheld = new Set<DexApiPool>();
+  for (const { pool, legs, required } of valued) {
+    if (required.some((key) => !prices.has(key))) {
+      withheld.add(pool);
+      continue;
+    }
     const valueUsd = capPoolValueUsd(pool.tvlUsd, legs, prices);
     if (valueUsd < pool.tvlUsd) pool.valueBounded = true;
     pool.tvlUsd = valueUsd;
   }
+  return withheld;
 }

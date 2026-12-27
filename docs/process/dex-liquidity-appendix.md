@@ -226,7 +226,7 @@ CG Onchain/GeckoTerminal are isolated discovery sources writing registry observa
 
 CoinGecko listings of $100K or more require a matching `/pools/multi` reread with `include_composition=true`. The lower reserve caps admission even if the second falls below $100K. Two explicit null balances denote a multi-asset pool. Missing, partial or malformed composition withholds the listing. Eligible quiet pools add a serial 8 s Multicall3. Cached balances follow token addresses across side reversals. Only bounded TVL can suppress ticker fallback.
 
-Discovery and direct APIs each share a per-run DefiLlama price memo. Quotes retain their upstream time for 24 hours. Future, stale or malformed quotes cannot establish an unpriced leg. Confirmed omissions use the response clock. Cache writes compare the exact D1 row and merge changed keys by observation time on contention. The v2 key excludes earlier fetch-clock entries.
+Discovery and direct APIs each memoize DefiLlama prices per run and retry failed D1 reads on the next lookup. Quotes keep their upstream time for 24 hours. A nonempty answer can confirm an omitted token as unpriced at response time once its price expires. An empty answer cannot clear a prior price. Future, stale or malformed quotes provide no evidence. Without usable cached evidence, only dependent pools are withheld and the direct census loses authority. The v2 cache excludes old fetch clocks and merges concurrent writes by observation time after comparing exact D1 bytes.
 
 ### DexScreener Discovery
 

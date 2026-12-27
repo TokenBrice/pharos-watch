@@ -81,7 +81,7 @@ export interface DexPoolSourceAdapter {
 }
 export interface DirectApiFetcher extends DexPoolSourceAdapter {
   /** Bounds the fetched pools at DefiLlama prices, outside the provider's circuit: a failure there fails the source, not the provider. */
-  boundValues?: (pools: DexApiPool[], signal?: AbortSignal, memo?: IndependentTokenPriceMemo) => Promise<void>;
+  boundValues?: (pools: DexApiPool[], signal?: AbortSignal, memo?: IndependentTokenPriceMemo) => Promise<Set<DexApiPool>>;
 }
 
 
@@ -198,6 +198,7 @@ function hasTrackedDirectApiToken(
 function compactDirectApiProviderEntry(
   entry: Omit<DirectApiFetchPhaseEntry, "counts" | "measuredExecutionPools">,
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">,
+  withheld?: ReadonlySet<DexApiPool>,
 ): DirectApiFetchPhaseEntry {
   const rawPools = entry.result.pools;
   // Warnings (a handful of malformed rows on one page) do not invalidate the
@@ -216,6 +217,7 @@ function compactDirectApiProviderEntry(
   let skippedInvalidUnitCount = 0;
 
   for (const rawPool of rawPools) {
+    if (withheld?.has(rawPool)) continue;
     if (authoritativeExactPoolKeys) {
       // Published TVL admits a pool to the raw census; its capped value decides
       // whether the pool may still confirm a remembered row at or above the floor.
@@ -444,7 +446,7 @@ export async function runDirectApiFetchPhase(
       const fallbackSignals: string[] = [];
       const sourceWarnings: string[] = [];
       const circuitEvents: DirectApiCircuitEvent[] = [];
-      const finish = (result: PaginatedDexApiFetchResult, scope: DirectApiCensusScope) => ({
+      const finish = (result: PaginatedDexApiFetchResult, scope: DirectApiCensusScope, withheld?: ReadonlySet<DexApiPool>) => ({
         failedSources,
         degradedSources,
         fallbackSignals,
@@ -452,7 +454,7 @@ export async function runDirectApiFetchPhase(
         circuitEvents,
         entry: compactDirectApiProviderEntry({
           name, circuitKey, normalizedProtocol, supportedChains, censusScope: scope, result,
-        }, lookups),
+        }, lookups, withheld),
       });
 
       try {
@@ -471,7 +473,12 @@ export async function runDirectApiFetchPhase(
         const event = directApiCircuitEventFromOutcome(circuitKey, execution.circuitOutcome);
         if (event) circuitEvents.push(event);
         const valueTimeout = AbortSignal.timeout(DIRECT_API_PROVIDER_TIMEOUT_MS);
-        await boundValues?.(result.pools, signal ? AbortSignal.any([signal, valueTimeout]) : valueTimeout, independentPriceMemo);
+        const withheld = await boundValues?.(result.pools, signal ? AbortSignal.any([signal, valueTimeout]) : valueTimeout, independentPriceMemo);
+        if (withheld?.size) {
+          // A valuation gap cannot establish that a remembered pool disappeared.
+          result.degraded = true;
+          result.errors.push(`independent-token-prices-unavailable: ${withheld.size} pools`);
+        }
         sourceWarnings.push(...(result.warnings ?? []).map((warning) => `${circuitKey}: ${warning}`));
         if (result.degraded) {
           sourceWarnings.push(...result.errors.map((error) => `${circuitKey}: ${error}`));
@@ -497,7 +504,7 @@ export async function runDirectApiFetchPhase(
           }
         }
         return finish(result, censusScope === "exhaustive" && result.censusScope !== "bounded-sample"
-          ? "exhaustive" : "bounded-sample");
+          ? "exhaustive" : "bounded-sample", withheld);
       } catch (err) {
         if (err instanceof DirectApiCircuitOpenError) {
           logWorkerEventArgs("handler", "info", `[dex-liquidity] ${name} API circuit open, skipping`);
