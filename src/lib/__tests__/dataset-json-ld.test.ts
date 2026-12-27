@@ -58,6 +58,7 @@ describe("flagship Dataset JSON-LD", () => {
 
   it("gives the cemetery a death-date coverage interval and its data catalog", () => {
     const jsonLd = buildCemeteryDatasetJsonLd();
+    expect(jsonLd.sameAs).toBe(`${SITE_ORIGIN}/cemetery/`);
     expect(jsonLd.temporalCoverage).toMatch(ISO_INTERVAL);
     expect(jsonLd.includedInDataCatalog["@id"]).toBe(PHAROS_PUBLIC_DATA_CATALOG_ID);
     expect(jsonLd.creator["@id"]).toBe("https://pharos.watch#organization");

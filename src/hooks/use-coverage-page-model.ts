@@ -55,16 +55,10 @@ export function useCoveragePageModel({ complianceById, documentationLabels }: Co
 
   const filters = useCoverageFilters(matrix.rows);
 
-  function resetFilters() {
-    filters.setSearch("");
-    filters.setFilter("all");
-  }
-
   return {
     logos: logosById,
     ...matrix,
     safetyScoreDataCoverage,
     ...filters,
-    resetFilters,
   };
 }

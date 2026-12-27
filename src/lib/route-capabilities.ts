@@ -35,7 +35,6 @@ const ROUTE_PRESENTATION: Readonly<Record<string, RoutePresentationDescriptor>> 
   "/methodology": { descendants: true, editorial: true },
   "/learn": { descendants: true, editorial: true },
   "/changelog": { descendants: true, editorial: true },
-  "/legal": { descendants: true, editorial: true },
 };
 
 const ROUTE_PRESENTATION_FAMILIES = Object.entries(ROUTE_PRESENTATION)

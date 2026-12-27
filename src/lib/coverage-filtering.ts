@@ -1,19 +1,8 @@
 import { SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
-import { COVERAGE_FEATURES, type CoverageFeatureKey, type CoverageRow } from "@/lib/coverage";
-import type { CoverageFilterKey, CoverageSortKey } from "@/lib/coverage-page-config";
+import { COVERAGE_FEATURES, type CoverageRow } from "@/lib/coverage";
+import { WEAKEST_SORT_OPTIONS, type CoverageFilterKey, type CoverageSortKey } from "@/lib/coverage-page-config";
 
 const FULL_COVERAGE_COUNT = COVERAGE_FEATURES.length;
-
-const FEATURE_SORT_KEYS: Partial<Record<CoverageSortKey, CoverageFeatureKey>> = {
-  "weakest-price": "price",
-  "weakest-safety": "safety",
-  "weakest-dex": "dex",
-  "weakest-reserves": "reserves",
-  "weakest-redemption": "redemption",
-  "weakest-yield": "yield",
-  "weakest-flows": "flows",
-  "weakest-dependency": "dependency",
-};
 
 function normalizeSearch(search: string) {
   return search.trim().toLowerCase();
@@ -23,6 +12,18 @@ export function matchesCoverageFilter(row: CoverageRow, filter: CoverageFilterKe
   switch (filter) {
     case "all":
       return true;
+    case "mica":
+      return row.statuses.mica.available;
+    case "genius":
+      return row.statuses.genius.available;
+    case "mint-authority":
+      return row.statuses.mintAuthority.available;
+    case "missing-mica":
+      return row.statuses.mica.kind !== "data-unavailable" && !row.statuses.mica.available;
+    case "missing-genius":
+      return row.statuses.genius.kind !== "data-unavailable" && !row.statuses.genius.available;
+    case "missing-mint-authority":
+      return row.statuses.mintAuthority.kind !== "data-unavailable" && !row.statuses.mintAuthority.available;
     case "redemption":
       return row.statuses.redemption.kind !== "none" && row.statuses.redemption.kind !== "data-unavailable";
     case "live-reserves":
@@ -56,13 +57,12 @@ export function matchesCoverageFilter(row: CoverageRow, filter: CoverageFilterKe
     case "missing-flows":
       return row.statuses.flows.kind !== "data-unavailable" && !row.statuses.flows.available;
     case "missing-dependency":
+      // No Dependency intentionally includes both gaps and unavailable data.
       return !row.statuses.dependency.available;
     case "full-available":
       return row.coverageCount === FULL_COVERAGE_COUNT;
     case "full-headline":
       return row.headlineCoverageCount === FULL_COVERAGE_COUNT;
-    default:
-      return true;
   }
 }
 
@@ -130,7 +130,7 @@ export function sortCoverageRows(rows: CoverageRow[], sort: CoverageSortKey): Co
       ]),
     );
   }
-  const featureSortKey = FEATURE_SORT_KEYS[sort];
+  const featureSortKey = WEAKEST_SORT_OPTIONS.find((option) => option.key === sort)?.feature;
   if (featureSortKey) {
     return cloned.sort((left, right) =>
       compareByKeys(left, right, [

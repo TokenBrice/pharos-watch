@@ -44,14 +44,3 @@ export function createDepegTrackerComparator(nowSec?: number) {
     return compareByField(a, b, sort as TableSortState<DepegFieldKey>);
   };
 }
-
-const defaultComparator = createDepegTrackerComparator();
-
-export function compareDepegTrackerRows(
-  a: DepegTrackerRow,
-  b: DepegTrackerRow,
-  sort: TableSortState<DepegTableSortKey>,
-  nowSec?: number,
-): number {
-  return (nowSec == null ? defaultComparator : createDepegTrackerComparator(nowSec))(a, b, sort);
-}

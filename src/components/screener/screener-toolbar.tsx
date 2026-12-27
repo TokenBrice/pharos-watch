@@ -37,6 +37,7 @@ import {
   PEG_METADATA,
   REDEMPTION_ROUTE_FAMILY_DISPLAY,
   SAFETY_EVIDENCE_LABELS,
+  STABLECOIN_STATUS_LABELS,
   THREAT_BAND_LABELS,
   type MintAuthorityScoreFilterValue,
   type MintAuthorityStatusKind,
@@ -58,14 +59,6 @@ import {
 } from "@shared/types/stablecoin-taxonomy";
 import type { PegCurrency } from "@shared/types/core";
 
-const LIFECYCLE_LABELS: Record<StablecoinStatus, string> = {
-  active: "Active",
-  "pre-launch": "Pre-launch",
-  quarantined: "Quarantined",
-  delisted: "Delisted",
-  frozen: "Frozen",
-};
-
 type FilterPillOption<V extends string> = { value: V; label: string; title?: string };
 
 const TYPE_OPTIONS: readonly FilterPillOption<GovernanceType>[] = GOVERNANCE_TYPE_VALUES.map(
@@ -76,7 +69,7 @@ const MECHANISM_OPTIONS: readonly FilterPillOption<MechanismArchetype>[] =
 const BLACKLISTABLE_OPTIONS: readonly FilterPillOption<BlacklistableValue>[] =
   FREEZE_STATUS_KEYS.map((key) => ({ value: FREEZE_STATUS_TAXONOMY[key].bucketKey, label: FREEZE_STATUS_TAXONOMY[key].shortLabel }));
 const LIFECYCLE_OPTIONS: readonly FilterPillOption<StablecoinStatus>[] =
-  SCREENER_LIFECYCLE_VALUES.map((value) => ({ value, label: LIFECYCLE_LABELS[value] }));
+  SCREENER_LIFECYCLE_VALUES.map((value) => ({ value, label: STABLECOIN_STATUS_LABELS[value] }));
 const STATE_OPTIONS: readonly FilterPillOption<ScreenerStateValue>[] = SCREENER_STATE_VALUES.map((value) => ({
   value,
   // The DEWS pill matches a band floor, not any reading, so its visible label names the floor.

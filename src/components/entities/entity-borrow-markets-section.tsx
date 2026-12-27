@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, Info, Search, X } from "lucide-react";
+import { ExternalLink, Info } from "lucide-react";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { LoanCollateralClass } from "@shared/types/loan-collateral-exposure";
 import { getLogoSrc, logosById } from "@/lib/logos";
@@ -16,8 +16,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/table";
+import { useTablePagination } from "@/hooks/use-table-pagination";
 import { TablePagination } from "@/components/table-pagination";
-import { Input } from "@/components/ui/input";
+import { buildTablePaginationProps } from "@/components/stablecoin-directory/data-table-helpers";
+import { EntityCoinCell } from "./entity-coin-cell";
+import {
+  ENTITY_TABLE_PAGE_SIZE,
+  ENTITY_TABLE_SEARCH_THRESHOLD,
+  EntityTableFilter,
+  EntityTableSearch,
+} from "./entity-table-controls";
 import {
   LOAN_COLLATERAL_CLASS_LABELS,
   LOAN_COLLATERAL_EXPOSURE_KIND_LABELS,
@@ -26,19 +34,10 @@ import {
 import type { EntityBorrowMarketRow } from "@/lib/entities/hub-model";
 
 const FILTER_THRESHOLD = 12;
-const SCALABILITY_THRESHOLD = 15;
-const PAGE_SIZE = 25;
 const MAX_INLINE_ASSETS = 4;
 
 const DEFAULT_DISCLAIMER =
   "Borrow-market collateral records are informational and non-scoring. They are excluded from Safety Score backing weights and Dependency Map edges.";
-
-const LIFECYCLE_STATUS_LABELS: Readonly<Record<string, string>> = {
-  "pre-launch": "Pre-launch",
-  frozen: "Frozen",
-  delisted: "Delisted",
-  quarantined: "Quarantined",
-};
 
 const EMBEDDED_HEX_PATTERN = /0x[0-9a-fA-F]{12,}/g;
 
@@ -114,10 +113,9 @@ export function EntityBorrowMarketsSection({
   const [selectedChain, setSelectedChain] = useState<string>("all");
   const [selectedClass, setSelectedClass] = useState<LoanCollateralClass | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [page, setPage] = useState(0);
 
   const showFilters = rows.length > FILTER_THRESHOLD;
-  const isLargeTable = rows.length > SCALABILITY_THRESHOLD;
+  const isLargeTable = rows.length > ENTITY_TABLE_SEARCH_THRESHOLD;
 
   const chainOptions = useMemo(() => {
     const counts = new Map<string, { label: string; count: number }>();
@@ -138,11 +136,7 @@ export function EntityBorrowMarketsSection({
           right[1].count - left[1].count ||
           cmpText(left[1].label, right[1].label),
       )
-      .map(([chain, meta]) => ({
-        chain,
-        label: meta.label,
-        count: meta.count,
-      }));
+      .map(([chain, meta]) => ({ value: chain, label: `${meta.label} (${meta.count})` }));
   }, [rows]);
 
   const classOptions = useMemo(() => {
@@ -161,11 +155,7 @@ export function EntityBorrowMarketsSection({
             LOAN_COLLATERAL_CLASS_LABELS[right[0]],
           ),
       )
-      .map(([cls, count]) => ({
-        cls,
-        label: LOAN_COLLATERAL_CLASS_LABELS[cls],
-        count,
-      }));
+      .map(([cls, count]) => ({ value: cls, label: `${LOAN_COLLATERAL_CLASS_LABELS[cls]} (${count})` }));
   }, [rows]);
 
   const filteredRows = useMemo(() => {
@@ -196,15 +186,12 @@ export function EntityBorrowMarketsSection({
     });
   }, [rows, showFilters, isLargeTable, selectedChain, selectedClass, searchQuery]);
 
-  if (rows.length === 0) return null;
+  const table = useTablePagination(filteredRows, {
+    pageSize: ENTITY_TABLE_PAGE_SIZE,
+    resetPageOnTotalChange: true,
+  });
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
-  const effectivePage = Math.min(page, totalPages - 1);
-  const rangeStart = filteredRows.length === 0 ? 0 : effectivePage * PAGE_SIZE + 1;
-  const rangeEnd = Math.min((effectivePage + 1) * PAGE_SIZE, filteredRows.length);
-  const visibleRows = isLargeTable
-    ? filteredRows.slice(effectivePage * PAGE_SIZE, (effectivePage + 1) * PAGE_SIZE)
-    : filteredRows;
+  if (rows.length === 0) return null;
 
   const isFiltered =
     (showFilters && (selectedChain !== "all" || selectedClass !== "all")) ||
@@ -246,121 +233,43 @@ export function EntityBorrowMarketsSection({
         <div className="space-y-2">
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             {showFilters && chainOptions.length > 1 ? (
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter borrow markets by chain">
-                <span className="pharos-label mr-1">Chain</span>
-                <button
-                  type="button"
-                  aria-pressed={selectedChain === "all"}
-                  onClick={() => {
-                    setSelectedChain("all");
-                    setPage(0);
-                  }}
-                  className={
-                    selectedChain === "all"
-                      ? "pharos-focus-ring pharos-control-pill pharos-control-pill-active px-2.5 py-1 text-xs"
-                      : "pharos-focus-ring pharos-control-pill px-2.5 py-1 text-xs"
-                  }
-                >
-                  All chains ({rows.length})
-                </button>
-                {chainOptions.map((option) => {
-                  const active = selectedChain === option.chain;
-                  return (
-                    <button
-                      key={option.chain}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        setSelectedChain(option.chain);
-                        setPage(0);
-                      }}
-                      className={
-                        active
-                          ? "pharos-focus-ring pharos-control-pill pharos-control-pill-active px-2.5 py-1 text-xs"
-                          : "pharos-focus-ring pharos-control-pill px-2.5 py-1 text-xs"
-                      }
-                    >
-                      {option.label} ({option.count})
-                    </button>
-                  );
-                })}
-              </div>
+              <EntityTableFilter
+                label="Chain"
+                ariaLabel="Filter borrow markets by chain"
+                options={[{ value: "all", label: `All chains (${rows.length})` }, ...chainOptions]}
+                value={selectedChain}
+                onChange={(chain) => {
+                  setSelectedChain(chain);
+                  table.onPageChange(0);
+                }}
+              />
             ) : <div />}
 
             {isLargeTable ? (
-              <div className="relative w-full sm:w-64">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(event) => {
-                    setSearchQuery(event.target.value);
-                    setPage(0);
-                  }}
-                  placeholder="Filter by coin or collateral..."
-                  aria-label="Filter borrow-market records by coin or collateral asset"
-                  className="h-9 pl-8 pr-8 text-xs sm:h-8"
-                />
-                {searchQuery.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery("");
-                      setPage(0);
-                    }}
-                    aria-label="Clear borrow-market search"
-                    className="pharos-focus-ring absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                ) : null}
-              </div>
+              <EntityTableSearch
+                value={searchQuery}
+                onChange={(query) => {
+                  setSearchQuery(query);
+                  table.onPageChange(0);
+                }}
+                placeholder="Filter by coin or collateral..."
+                ariaLabel="Filter borrow-market records by coin or collateral asset"
+                clearLabel="Clear borrow-market search"
+              />
             ) : null}
           </div>
 
           {showFilters && classOptions.length > 1 ? (
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter borrow markets by collateral class">
-              <span className="pharos-label mr-1">Collateral class</span>
-              <button
-                type="button"
-                aria-pressed={selectedClass === "all"}
-                onClick={() => {
-                  setSelectedClass("all");
-                  setPage(0);
-                }}
-                className={
-                  selectedClass === "all"
-                    ? "pharos-focus-ring pharos-control-pill pharos-control-pill-active px-2.5 py-1 text-xs"
-                    : "pharos-focus-ring pharos-control-pill px-2.5 py-1 text-xs"
-                }
-              >
-                All classes
-              </button>
-              {classOptions.map((option) => {
-                const active = selectedClass === option.cls;
-                return (
-                  <button
-                    key={option.cls}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      setSelectedClass(option.cls);
-                      setPage(0);
-                    }}
-                    className={
-                      active
-                        ? "pharos-focus-ring pharos-control-pill pharos-control-pill-active px-2.5 py-1 text-xs"
-                        : "pharos-focus-ring pharos-control-pill px-2.5 py-1 text-xs"
-                    }
-                  >
-                    {option.label} ({option.count})
-                  </button>
-                );
-              })}
-            </div>
+            <EntityTableFilter<LoanCollateralClass | "all">
+              label="Collateral class"
+              ariaLabel="Filter borrow markets by collateral class"
+              options={[{ value: "all", label: "All classes" }, ...classOptions]}
+              value={selectedClass}
+              onChange={(cls) => {
+                setSelectedClass(cls);
+                table.onPageChange(0);
+              }}
+            />
           ) : null}
         </div>
       ) : null}
@@ -372,17 +281,8 @@ export function EntityBorrowMarketsSection({
         footerSlot={
           isLargeTable && filteredRows.length > 0 ? (
             <TablePagination
-              page={effectivePage}
-              totalPages={totalPages}
-              rangeStart={rangeStart}
-              rangeEnd={rangeEnd}
-              total={filteredRows.length}
-              onPrevious={() => setPage((current) => Math.max(0, Math.min(current, totalPages - 1) - 1))}
-              onNext={() =>
-                setPage((current) => Math.min(totalPages - 1, Math.min(current, totalPages - 1) + 1))
-              }
-              showControls={totalPages > 1}
-              noun="market records"
+              {...buildTablePaginationProps(table, { noun: "market records" })}
+              showControls={table.totalPages > 1}
             />
           ) : null
         }
@@ -398,19 +298,15 @@ export function EntityBorrowMarketsSection({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {visibleRows.length === 0 ? (
+          {table.paginatedRows.length === 0 ? (
             <TableRow rowIntent="static">
               <TableCell colSpan={6} className="py-8 text-center text-xs text-muted-foreground">
                 No borrow-market records match the selected filters.
               </TableCell>
             </TableRow>
           ) : (
-            visibleRows.map((row, index) => {
+            table.paginatedRows.map((row, index) => {
               const chainName = row.chainName ?? row.record.chain;
-              const lifecycleLabel =
-                row.status !== "active"
-                  ? (LIFECYCLE_STATUS_LABELS[row.status] ?? row.status)
-                  : null;
               const marketAddress = row.record.vaultOrMarketAddress;
               const contractRoleLabel =
                 row.contractRoleLabel ??
@@ -427,28 +323,7 @@ export function EntityBorrowMarketsSection({
 
               return (
                 <TableRow key={`${row.coinId}:${row.record.chain}:${marketAddress ?? index}`}>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Link
-                        href={row.href}
-                        prefetch={false}
-                        className="pharos-focus-ring inline-flex min-h-8 items-center gap-2 rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline"
-                      >
-                        <StablecoinLogo
-                          src={getLogoSrc(logosById, row.coinId)}
-                          name={row.name}
-                          size={20}
-                        />
-                        <span>{row.symbol}</span>
-                        <span className="text-xs font-normal text-muted-foreground">{row.name}</span>
-                      </Link>
-                      {lifecycleLabel ? (
-                        <span className="inline-flex rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-muted-foreground">
-                          {lifecycleLabel}
-                        </span>
-                      ) : null}
-                    </div>
-                  </TableCell>
+                  <EntityCoinCell row={row} />
 
                   <TableCell className="text-xs">
                     <div className="space-y-0.5">
