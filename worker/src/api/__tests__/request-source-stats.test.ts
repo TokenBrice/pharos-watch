@@ -38,50 +38,49 @@ async function readStats(db: D1Database) {
 describe("handleRequestSourceStats", () => {
   it("executes window boundaries, lane unions, ordering and masked key joins", async () => {
     const { sqlite, db } = fixtures.open();
-    const pages = sqlite.prepare("INSERT INTO site_data_request_stats (bucket_start, route_key, route_path, delivery_path, request_count) VALUES (?, ?, ?, ?, ?)");
+    const pages = sqlite.prepare("INSERT INTO site_data_request_samples VALUES (?, ?, ?, ?, '', 64, ?)");
     pages.run(FROM - 1, "excluded-before", "/before", "pages-cache-hit", 1000);
     pages.run(FROM, "a", "/a", "pages-cache-hit", 20);
     pages.run(NOW - 1, "b", "/b", "pages-upstream-fetch", 10);
     pages.run(NOW, "excluded-after", "/after", "pages-cache-hit", 1000);
-    const consumers = sqlite.prepare("INSERT INTO api_request_consumer_stats VALUES (?, ?, ?, ?, ?, ?)");
-    consumers.run(FROM - 1, "excluded-before", "/before", "public-api", "external", 1000);
-    consumers.run(FROM, "a", "/a", "public-api", "site", 10);
-    consumers.run(FROM, "a", "/a", "public-api", "external", 10);
-    consumers.run(NOW - 1, "b", "/b", "public-api", "external", 30);
-    consumers.run(NOW - 1, "c", "/c", "public-api", "external", 20);
-    consumers.run(NOW - 1, "a", "/a", "site-api", "site", 900);
-    consumers.run(NOW, "excluded-after", "/after", "public-api", "external", 1000);
+    const consumers = sqlite.prepare("INSERT INTO api_request_source_samples VALUES (?, ?, ?, ?, ?, ?, 64, ?)");
+    consumers.run(FROM - 1, "excluded-before", "/before", "public-api", "external", "unkeyed", 1000);
+    consumers.run(FROM, "a", "/a", "public-api", "site", "keyed", 10);
+    consumers.run(FROM, "a", "/a", "public-api", "external", "unkeyed", 10);
+    consumers.run(NOW - 1, "b", "/b", "public-api", "external", "unkeyed", 30);
+    consumers.run(NOW - 1, "c", "/c", "public-api", "external", "keyed", 20);
+    consumers.run(NOW - 1, "a", "/a", "site-api", "site", "not-applicable", 900);
+    consumers.run(NOW, "excluded-after", "/after", "public-api", "external", "unkeyed", 1000);
     const key = sqlite.prepare("INSERT INTO api_keys (id, key_prefix, secret_hash, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)");
-    const keyStats = sqlite.prepare("INSERT INTO api_key_request_stats (api_key_id, bucket_start, request_count) VALUES (?, ?, ?)");
+    const keyStats = sqlite.prepare("INSERT INTO api_key_request_stats (api_key_id, bucket_start, request_count, source_v2_request_count) VALUES (?, ?, ?3, ?3)");
     for (const id of [3, 1, 2]) {
       key.run(id, `prefix${id}`, `secret${id}`, `Partner ${id}`, FROM, FROM);
-      keyStats.run(id, FROM, 10);
+      keyStats.run(id, FROM, 640);
     }
     keyStats.run(1, FROM - 1, 1000);
     keyStats.run(1, NOW, 1000);
 
     const body = await readStats(db);
-    expect(body.totals).toMatchObject({ siteRequests: 40, externalRequests: 60, totalRequests: 100, siteSharePct: 40, externalSharePct: 60 });
-    expect(body.totals.measurement.totalRequests).toMatchObject({ kind: "observed", recordedCount: 100, observedSampleCount: 0, standardError: 0 });
-    expect(body.siteDelivery).toMatchObject({ totalSiteRequests: 40, pagesCacheHits: 20, pagesUpstreamFetches: 10, pagesUpstreamTimeouts: 0, pagesUpstreamErrors: 0, publicApiSiteRequests: 10 });
+    expect(body.totals).toMatchObject({ siteRequests: 2560, externalRequests: 3840, totalRequests: 6400, siteSharePct: 40, externalSharePct: 60 });
+    expect(body.totals.measurement.totalRequests).toMatchObject({ kind: "estimated", recordedCount: 0, observedSampleCount: 100 });
+    expect(body.siteDelivery).toMatchObject({ totalSiteRequests: 2560, pagesCacheHits: 1280, pagesUpstreamFetches: 640, pagesUpstreamTimeouts: 0, pagesUpstreamErrors: 0, publicApiSiteRequests: 640 });
     expect(body.routes).toMatchObject([
-      { routeKey: "a", routePath: "/a", siteRequests: 30, externalRequests: 10, totalRequests: 40, siteSharePct: 75, externalSharePct: 25 },
-      { routeKey: "b", routePath: "/b", siteRequests: 10, externalRequests: 30, totalRequests: 40, siteSharePct: 25, externalSharePct: 75 },
+      { routeKey: "a", routePath: "/a", siteRequests: 1920, externalRequests: 640, totalRequests: 2560, siteSharePct: 75, externalSharePct: 25 },
+      { routeKey: "b", routePath: "/b", siteRequests: 640, externalRequests: 1920, totalRequests: 2560, siteSharePct: 25, externalSharePct: 75 },
     ]);
     expect(body.buckets).toMatchObject([
-      { bucketStart: 1_699_995_600, siteRequests: 30, externalRequests: 10, totalRequests: 40, siteSharePct: 75, externalSharePct: 25 },
-      { bucketStart: 1_699_999_200, siteRequests: 10, externalRequests: 50, totalRequests: 60, siteSharePct: 16.67, externalSharePct: 83.33 },
+      { bucketStart: 1_699_995_600, siteRequests: 1920, externalRequests: 640, totalRequests: 2560, siteSharePct: 75, externalSharePct: 25 },
+      { bucketStart: 1_699_999_200, siteRequests: 640, externalRequests: 3200, totalRequests: 3840, siteSharePct: 16.67, externalSharePct: 83.33 },
     ]);
     expect(body.lanes.map(({ lane, totalRequests }) => ({ lane, totalRequests }))).toEqual([
-      { lane: "public-api", totalRequests: 70 }, { lane: "site-api", totalRequests: 900 },
+      { lane: "public-api", totalRequests: 4480 }, { lane: "site-api", totalRequests: 57600 },
     ]);
     expect(body.apiKeys.map(({ apiKeyId, name, maskedToken, requestCount }) => ({ apiKeyId, name, maskedToken, requestCount }))).toEqual([
-      { apiKeyId: 1, name: "Partner 1", maskedToken: "ph_live_prefix1_********", requestCount: 10 },
-      { apiKeyId: 2, name: "Partner 2", maskedToken: "ph_live_prefix2_********", requestCount: 10 },
+      { apiKeyId: 1, name: "Partner 1", maskedToken: "ph_live_prefix1_********", requestCount: 640 },
+      { apiKeyId: 2, name: "Partner 2", maskedToken: "ph_live_prefix2_********", requestCount: 640 },
     ]);
-    expect(body.keyedPublicApi).toMatchObject({ keyedRequests: 30, unkeyedRequests: 40, totalRequests: 70, keyedSharePct: 42.86, unkeyedSharePct: 57.14, totalKeys: 3, returnedKeys: 2, omittedKeys: 1, omittedRequests: 10, truncated: true });
+    expect(body.keyedPublicApi).toMatchObject({ keyedRequests: 1920, unkeyedRequests: 2560, totalRequests: 4480, keyedSharePct: 42.86, unkeyedSharePct: 57.14, totalKeys: 3, returnedKeys: 2, omittedKeys: 1, omittedRequests: 640, truncated: true });
     expect(body.window).toMatchObject({ from: FROM, to: NOW, durationSec: 3600, bucketSizeSec: 3600, routeLimit: 2, apiKeyLimit: 2 });
-    expect(sqlite.prepare("SELECT DISTINCT source_v2_request_count FROM api_key_request_stats").all()).toEqual([{ source_v2_request_count: 0 }]);
     expect(body.scope).toEqual({ countsTotalSiteDemand: true, countsWorkerLoad: true, includesPagesProxyCacheHits: true });
   });
 
@@ -97,10 +96,9 @@ describe("handleRequestSourceStats", () => {
     expect(prepare).not.toHaveBeenCalled();
   });
 
-  it("adds same-minute legacy and weighted samples without counting site-api demand twice", async () => {
+  it("weights same-minute sample strata without counting site-api demand twice", async () => {
     const { sqlite, db } = fixtures.open();
     sqlite.exec(`
-      INSERT INTO api_request_consumer_stats VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 100);
       INSERT INTO api_request_source_samples VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 'unkeyed', 64, 30);
       INSERT INTO api_request_source_samples VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 'keyed', 32, 2);
       INSERT INTO api_request_source_samples VALUES (${FROM}, 'internal', '/internal', 'site-api', 'site', 'not-applicable', 64, 50);
@@ -108,22 +106,22 @@ describe("handleRequestSourceStats", () => {
       INSERT INTO site_data_request_samples VALUES (${FROM}, 'a', '/a', 'pages-upstream-timeout', 'site-api', 1, 2);
       INSERT INTO site_data_request_samples VALUES (${NOW}, 'excluded', '/excluded', 'pages-upstream-fetch', 'site-api', 64, 1000);
     `);
-    seedPartnerStats(sqlite, 90, 70);
+    seedPartnerStats(sqlite, 90, 90);
     const body = await readStats(db);
-    expect(body.totals).toMatchObject({ siteRequests: 1922, externalRequests: 2084, totalRequests: 4006 });
+    expect(body.totals).toMatchObject({ siteRequests: 1922, externalRequests: 1984, totalRequests: 3906 });
     expect(body.totals.measurement.totalRequests).toMatchObject({
-      kind: "mixed", recordedCount: 100, observedSampleCount: 64, reason: null,
+      kind: "estimated", recordedCount: 0, observedSampleCount: 64, reason: null,
       probabilityStrata: [{ inverseRate: 1, observedSampleCount: 2 }, { inverseRate: 32, observedSampleCount: 2 }, { inverseRate: 64, observedSampleCount: 60 }],
     });
     expect(body.totals.measurement.totalRequests.standardError).toBeCloseTo(Math.sqrt(60 * 64 * 63 + 2 * 32 * 31));
     expect(body.siteDelivery.measurement.pagesUpstreamTimeouts).toMatchObject({ kind: "observed", observedSampleCount: 2, standardError: 0 });
     expect(body.lanes[1].totalRequests).toBe(3200);
     expect(body.routes.map((route) => route.routeKey)).not.toContain("internal");
-    expect(body.keyedPublicApi).toMatchObject({ keyedRequests: 90, unkeyedRequests: 2000, totalRequests: 2090 });
+    expect(body.keyedPublicApi).toMatchObject({ keyedRequests: 90, unkeyedRequests: 1920, totalRequests: 2010 });
     expect(body.keyedPublicApi.measurement.keyedRequests.kind).toBe("observed");
     expect(body.keyedPublicApi.measurement.totalRequests.kind).toBe("mixed");
-    expect(body.apiKeys[0].shareOfTotalPublicApiRequestsPct).toBe(4.31);
-    expect(body.lanes[0].totalRequests).toBe(2084);
+    expect(body.apiKeys[0].shareOfTotalPublicApiRequestsPct).toBe(4.48);
+    expect(body.lanes[0].totalRequests).toBe(1984);
   });
 
   it.each([
@@ -133,16 +131,13 @@ describe("handleRequestSourceStats", () => {
     const { sqlite, db } = fixtures.open();
     const prepare = vi.spyOn(db, "prepare");
     sqlite.exec(`
-      INSERT INTO api_request_consumer_stats VALUES (${FROM}, 'a', '/a', 'public-api', 'site', 5);
-      INSERT INTO api_request_consumer_stats VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 10);
-      INSERT INTO site_data_request_stats (bucket_start, route_key, route_path, delivery_path, request_count) VALUES (${FROM}, 'a', '/a', 'pages-cache-hit', 3);
       INSERT INTO api_request_source_samples VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 'unkeyed', 64, 2);
       INSERT INTO api_request_source_samples VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 'keyed', 64, 1);
       INSERT INTO api_request_source_samples VALUES (${FROM}, 'internal', '/internal', 'site-api', 'site', 'not-applicable', 64, 4);
       INSERT INTO site_data_request_samples VALUES (${FROM}, 'a', '/a', 'pages-upstream-fetch', 'site-api', 64, 3);
       INSERT INTO site_data_request_samples VALUES (${FROM}, 'a', '/a', 'pages-upstream-timeout', 'site-api', 1, 2);
     `);
-    seedPartnerStats(sqlite, 100, 94);
+    seedPartnerStats(sqlite, 100, 100);
     const response = await handleRequestSourceStats({
       db, trustedAdmin: true,
       request: new Request(`https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2${query}`),
@@ -151,20 +146,20 @@ describe("handleRequestSourceStats", () => {
     expectNoStore(response);
     expect(body.measurementVersion).toBe(2);
     expect(body.window.durationSec).toBe(hours * 3600);
-    expect(body.totals).toMatchObject({ siteRequests: 202, externalRequests: 202, totalRequests: 404 });
+    expect(body.totals).toMatchObject({ siteRequests: 194, externalRequests: 192, totalRequests: 386 });
     expect(body.totals.measurement.totalRequests).toMatchObject({
-      kind: "mixed", recordedCount: 18, observedSampleCount: 8,
+      kind: "estimated", recordedCount: 0, observedSampleCount: 8,
       probabilityStrata: [{ inverseRate: 1, observedSampleCount: 2 }, { inverseRate: 64, observedSampleCount: 6 }],
     });
-    expect(body.routes).toMatchObject([{ routeKey: "a", totalRequests: 404 }]);
-    expect(body.buckets.reduce((sum, bucket) => sum + bucket.totalRequests, 0)).toBe(404);
-    expect(body.siteDelivery).toMatchObject({ pagesCacheHits: 3, pagesUpstreamFetches: 192, pagesUpstreamTimeouts: 2, publicApiSiteRequests: 5 });
+    expect(body.routes).toMatchObject([{ routeKey: "a", totalRequests: 386 }]);
+    expect(body.buckets.reduce((sum, bucket) => sum + bucket.totalRequests, 0)).toBe(386);
+    expect(body.siteDelivery).toMatchObject({ pagesCacheHits: 0, pagesUpstreamFetches: 192, pagesUpstreamTimeouts: 2, publicApiSiteRequests: 0 });
     expect(body.lanes.map(({ lane, totalRequests }) => ({ lane, totalRequests }))).toEqual([
-      { lane: "public-api", totalRequests: 207 }, { lane: "site-api", totalRequests: 256 },
+      { lane: "public-api", totalRequests: 192 }, { lane: "site-api", totalRequests: 256 },
     ]);
-    expect(body.keyedPublicApi).toMatchObject({ keyedRequests: 100, unkeyedRequests: 137, totalRequests: 237 });
+    expect(body.keyedPublicApi).toMatchObject({ keyedRequests: 100, unkeyedRequests: 128, totalRequests: 228 });
     const sourceSql = prepare.mock.calls.find(([sql]) => sql.startsWith("WITH raw_events"))?.[0];
-    expect(sourceSql).toBeDefined();
+    expect(sourceSql).not.toMatch(/api_request_consumer_stats|site_data_request_stats/);
     // node:sqlite permits 500 compound terms, but production D1 permits five.
     // A conservative query-wide bound catches the former seven-arm output UNION
     // while these assertions still execute every dimension against real SQLite.
@@ -188,12 +183,10 @@ describe("handleRequestSourceStats", () => {
     [10, 11, "invalid-key-regime"], [10, -1, "invalid-key-regime"], [10, 0, "legacy-keyed-exceeds-source"],
   ])("quarantines an inconsistent keyed denominator (%s/%s), not unrelated demand", async (count, marker, reason) => {
     const { sqlite, db } = fixtures.open();
-    sqlite.exec(`
-      INSERT INTO api_request_consumer_stats VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 5);
-    `);
+    sqlite.exec(`INSERT INTO api_request_source_samples VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 'unkeyed', 64, 1)`);
     seedPartnerStats(sqlite, count, marker);
     const body = await readStats(db);
-    expect(body.totals.totalRequests).toBe(5);
+    expect(body.totals.totalRequests).toBe(64);
     expect(body.keyedPublicApi).toMatchObject({ keyedRequests: count, unkeyedRequests: null, totalRequests: null, keyedSharePct: null });
     expect(body.keyedPublicApi.measurement.totalRequests).toMatchObject({ kind: "unavailable", reason, standardError: null });
     expect(body.apiKeys[0]).toMatchObject({ requestCount: count, shareOfKeyedRequestsPct: 100, shareOfTotalPublicApiRequestsPct: null });
@@ -214,12 +207,9 @@ describe("handleRequestSourceStats", () => {
 
   it("uses the key regime marker to label zero selected source observations", async () => {
     const { sqlite, db } = fixtures.open();
-    sqlite.exec(`
-      INSERT INTO api_request_consumer_stats VALUES (${FROM}, 'a', '/a', 'public-api', 'external', 5);
-    `);
     seedPartnerStats(sqlite, 10, 10);
     const body = await readStats(db);
-    expect(body.totals.measurement.totalRequests).toMatchObject({ kind: "mixed", reason: "low-sample", standardError: null });
+    expect(body.totals.measurement.totalRequests).toMatchObject({ kind: "estimated", reason: "low-sample", standardError: null });
     expect(body.keyedPublicApi.measurement.totalRequests).toMatchObject({ kind: "mixed", reason: "low-sample" });
     expect(body.keyedPublicApi.measurement.keyedRequests.kind).toBe("observed");
   });

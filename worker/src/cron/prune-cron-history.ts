@@ -68,15 +68,11 @@ export async function runPruneCronHistory(db: D1Database, signal?: AbortSignal):
       blockTimestampCacheDeleted: deleted("blockTimestampCache"),
       mintBurnSupplyReconciliationDeleted: deleted("mintBurnSupplyReconciliation"),
       slotExecutionsDeleted: deleted("slotExecutions"),
-      apiRequestConsumerStatsDeleted: deleted("apiRequestConsumerStats"),
-      siteDataRequestStatsDeleted: deleted("siteDataRequestStats"),
       apiKeyEmailGrantsDeleted: deleted("apiKeyEmailGrants"),
       apiKeyRequestStatsDeleted: deleted("apiKeyRequestStats"),
       apiRequestSourceSamplesDeleted: deleted("apiRequestSourceSamples"),
       siteDataRequestSamplesDeleted: deleted("siteDataRequestSamples"),
       requestTelemetryCappedAtLimit: {
-        apiRequestConsumerStats: truncated("apiRequestConsumerStats"),
-        siteDataRequestStats: truncated("siteDataRequestStats"),
         apiKeyRequestStats: truncated("apiKeyRequestStats"),
         apiRequestSourceSamples: truncated("apiRequestSourceSamples"),
         siteDataRequestSamples: truncated("siteDataRequestSamples"),
@@ -90,7 +86,7 @@ export async function runPruneCronHistory(db: D1Database, signal?: AbortSignal):
       cutoffMintBurnSupplyReconciliationSec: cutoff("mintBurnSupplyReconciliation"),
       cutoffSlotExecutionsSec: cutoff("slotExecutions"),
       cutoffApiKeyEmailGrantsSec: cutoff("apiKeyEmailGrants"),
-      cutoffRequestTelemetrySec: cutoff("apiRequestConsumerStats"),
+      cutoffRequestTelemetrySec: cutoff("apiKeyRequestStats"),
     },
   };
   return failure ? createCronResult({
