@@ -15,6 +15,7 @@ import {
   getFxReferenceTypeFromState,
   getFxSourceStatus,
   hydrateFxRateState,
+  isFreshFxObservation,
   loadFxRateState,
   persistFxRateState,
   type FxRateState,
@@ -398,6 +399,43 @@ describe("fx-rate-state generation identity", () => {
       statusFloor: "healthy",
       cacheStatus: { healthy: true, degraded: false, degradedReason: null, sourceStatus: "fresh" },
     });
+  });
+
+  it.each([
+    ["peggedCNY", "24T21:00", "27T09:30", "openExchangeRates", "fresh"],
+    ["peggedCNY", "24T21:00", "27T09:30", null, "stale"],
+    ["peggedCNY", "18T21:00", "19T05:00", "openExchangeRates", "fresh"],
+    ["peggedCNY", "24T21:00", "27T22:00", "openExchangeRates", "stale"],
+    ["peggedGOLD", "24T18:30", "27T22:00", "gold-api.com", "fresh"],
+    ["peggedSILVER", "24T18:30", "27T09:30", "chainlink", "fresh"],
+    ["peggedSILVER", "24T18:30", "27T09:30", "peer-median", "stale"],
+    ["peggedSILVER", "24T19:00", "27T09:30", "chainlink", "stale"],
+    ["peggedMYR", "24T15:59", "27T09:30", "openExchangeRates", "stale"],
+  ] as const)("grades %s from Dec %s at %s with %s for cache health only", (pegKey, mark, clock, source, status) => {
+    const sec = (time: string) => Date.parse(`2026-12-${time}:00Z`) / 1000;
+    const now = sec(clock), observedAtSec = sec(mark);
+    const meta = liveMeta(now);
+    const rates = Object.fromEntries([...EXPECTED_FX_PEG_KEYS, pegKey].map((key) => [key, 1]));
+    const marks: Record<string, number> = { [pegKey]: observedAtSec };
+    // CNY was current at close, but MYR was already overdue by one minute.
+    if (pegKey === "peggedMYR") marks.peggedCNY = sec("24T21:00");
+    meta.observations = {};
+    for (const key of Object.keys(rates)) {
+      meta.sourceUpdatedAtByPeg[key] = marks[key] ?? now;
+      meta.sourceModeByPeg[key] = "cached";
+      meta.sourceCadenceByPeg![key] = "intraday";
+      if (source && marks[key]) {
+        meta.observations[key] = { pegKey: key, usdPerUnit: 1, observedAtSec: marks[key], cadence: "intraday", source };
+      }
+    }
+    const rows = verifiedRows(rates, meta, now);
+    const state = hydrateFxRateState(rows.rates, rows.meta);
+    const result = buildFxCacheStatus(state, 1800, now);
+    expect(result.cacheStatus).toMatchObject({ sourceStatus: status, sourceUpdatedAt: observedAtSec, sourceAgeSeconds: now - observedAtSec });
+    expect(result.statusFloor).toBe(status === "fresh" ? "healthy" : "stale");
+    expect(result.warning).toEqual(status === "fresh" ? undefined : expect.stringContaining(pegKey));
+    expect(isFreshFxObservation(observedAtSec, "cached", now, { pegKey, cadence: "intraday" })).toBe(false);
+    expect(getFxReferenceTypeFromState(state, pegKey, 21600, now)).toBe("stale");
   });
 
   it("cannot report healthy FX status for incomplete expected coverage despite fresh present observations", () => {
