@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asset, fetchEvmCallHexAtBlockMock, fetchEvmMulticall3Aggregate3AtBlockMock, fetchEvmRpcBatchMock, fetchLiveOverrides, freshParent, makeCircuitCacheRow, resetAuthoritativePriceSourceMocks, unpricedChild } from "./authoritative-price-sources.test-support";
 import { AUTHORITATIVE_LIVE_CANDIDATE_TIMEOUT_MS, createAuthoritativeLivePriceOverrideStats } from "../authoritative-price-sources";
-import { observeVaultNavBatchShadow, resolveVaultNavSupplyPrice } from "../authoritative-price-sources/erc4626-nav";
+import { prefetchVaultNavRatesBatch, resolveVaultNavSupplyPrice } from "../authoritative-price-sources/erc4626-nav";
 import { CIRCUIT_SOURCE } from "../constants";
 import { PRICING_SOURCE_REGISTRY } from "@shared/lib/pricing-source-registry";
 import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
@@ -43,44 +43,50 @@ describe("authoritative-price-sources", () => {
       }
     });
   });
-  describe("batched vault reads in shadow mode", () => {
+  describe("batched vault reads", () => {
     type Row = { label: string; success: boolean; returnData: string };
     const ok = (label: string, value: bigint): Row => ({ label, success: true, returnData: `0x${encodeUint256(value)}` });
     const reply = (change: (rows: Row[]) => Row[] | null = (rows) => rows) =>
       fetchEvmMulticall3Aggregate3AtBlockMock.mockImplementation(async (_chain: string, calls: { label: string }[]) => change(calls.map(({ label }) =>
         ok(label, label === "block-timestamp" ? BigInt(currentTimeSec() - 12) : label === "block-number" ? 100n : 1_010_000n))));
-    const observe = (rate: number | undefined, stablecoinIds: string[] = ["gtusdc-gauntlet"], stageDeadlineMs = Infinity) => observeVaultNavBatchShadow({
-      stablecoinIds, stageDeadlineMs, chainRpcs: new Map(),
-      directRates: new Map(rate === undefined ? [] : [["gtusdc-gauntlet", { rate, observedAt: currentTimeSec() }]]),
-    });
+    const prefetch = (stablecoinIds = ["gtusdc-gauntlet"], stageDeadlineMs = Infinity) =>
+      prefetchVaultNavRatesBatch({ stablecoinIds, stageDeadlineMs, chainRpcs: new Map() });
     const swap = (index: number, row: Partial<Row>) => (rows: Row[]) => rows.map((value, at) => at === index ? { ...value, ...row } : value);
     const word = (value: bigint) => ({ returnData: ok("", value).returnData });
-    const unread = (reason: string) => ({ indeterminateVaults: 1, indeterminateChains: { ethereum: reason }, matched: 0, mismatched: 0, unpaired: 0, failedCalls: 0, successfulZero: 0 });
-
     it.each([
-      ["an equal rate", 1.01, undefined, { matched: 1, maxDeltaBps: 0, indeterminateVaults: 0 }],
-      ["a different rate", 1, undefined, { mismatched: 1, maxDeltaBps: expect.closeTo(100, 6) }],
-      ["a vault without a direct read", undefined, undefined, { unpaired: 1, maxDeltaBps: null }],
-      ["a zero both paths reject", 0, swap(2, word(0n)), { successfulZero: 1, matched: 1, failedCalls: 0 }],
-      ["a zero against a live rate", 1.01, swap(2, word(0n)), { successfulZero: 1, mismatched: 1 }],
-      ["an out-of-bounds rate", 1.01, swap(2, word(11_000_000n)), { outOfBounds: 1, mismatched: 1, successfulZero: 0 }],
-      ["a reverted call", 1.01, swap(2, { success: false }), { failedCalls: 1, successfulZero: 0, matched: 0, mismatched: 0 }],
-      ["an empty success", 1.01, swap(2, { returnData: "0x" }), { failedCalls: 1, successfulZero: 0 }],
-      ["a missing row", 1.01, (rows: Row[]) => rows.slice(0, 2), unread("identity-mismatch")],
-      ["another vault's row", 1.01, swap(2, { label: "other" }), unread("identity-mismatch")],
-      ["no timestamp", 1.01, swap(0, { success: false }), unread("metadata-missing")],
-      ["a two-word timestamp", 1.01, swap(0, { returnData: `${ok("", BigInt(currentTimeSec())).returnData}${"0".repeat(64)}` }), unread("metadata-malformed")],
-      ["a short block number", 1.01, swap(1, { returnData: "0x64" }), unread("metadata-malformed")],
-      ["a zero block number", 1.01, swap(1, word(0n)), unread("metadata-impossible")],
-      ["a future timestamp", 1.01, swap(0, word(BigInt(currentTimeSec() + 3600))), unread("timestamp-future")],
-      ["no reply", 1.01, () => null, unread("batch-unavailable")],
-      ["a thrown transport", 1.01, () => { throw new Error("rpc down"); }, unread("batch-unavailable")],
-    ] as const)("classifies %s", async (_title, rate, change, expected) => {
+      ["a reverted call", swap(2, { success: false })],
+      ["an empty success", swap(2, { returnData: "0x" })],
+      ["a missing row", (rows: Row[]) => rows.slice(0, 2)],
+      ["another vault's row", swap(2, { label: "other" })],
+      ["no timestamp", swap(0, { success: false })],
+      ["a two-word timestamp", swap(0, { returnData: ok("", BigInt(currentTimeSec())).returnData + "0".repeat(64) })],
+      ["a short block number", swap(1, { returnData: "0x64" })],
+      ["a zero block number", swap(1, word(0n))],
+      ["an unsafe block number", swap(1, word(2n ** 53n))],
+      ["a future timestamp", swap(0, word(BigInt(currentTimeSec() + 3600)))],
+      ["a stale timestamp", swap(0, word(BigInt(currentTimeSec() - 3600)))],
+      ["no reply", () => null],
+      ["a thrown transport", () => { throw new Error("rpc down"); }],
+    ] as const)("leaves the vault for direct fallback on %s", async (_title, change) => {
       reply(change);
-      expect(await observe(rate)).toMatchObject({ vaults: 1, aggregates: 1, ...expected });
+      expect((await prefetch()).size).toBe(0);
+      expect(fetchEvmMulticall3Aggregate3AtBlockMock).toHaveBeenCalledOnce();
     });
 
-    it("keeps RPC sets apart, never splits an aggregate, and reports one failure per chain", async () => {
+    it.each([{ success: false }, { returnData: "0x" }])("retains a sibling rate when a subcall fails with %j", async (failure) => {
+      const observedAt = currentTimeSec() - 12;
+      reply((rows) => swap(0, word(BigInt(observedAt)))(swap(2, failure)(rows)));
+      const rates = await prefetch(["gtusdcp-gauntlet", "gtusdc-gauntlet"]);
+      expect([...rates]).toEqual([["gtusdc-gauntlet", { status: "ok", rate: 1.01, observedAt }]]);
+    });
+
+    it.each([0n, 11_000_000n])("rejects a completed but invalid quote of %s at the block clock", async (output) => {
+      const observedAt = currentTimeSec() - 12;
+      reply((rows) => swap(0, word(BigInt(observedAt)))(swap(2, word(output))(rows)));
+      expect((await prefetch()).get("gtusdc-gauntlet")).toEqual({ status: "rejected", observedAt });
+    });
+
+    it("keeps RPC sets apart and bounds aggregate size and concurrency", async () => {
       let active = 0, peak = 0;
       fetchEvmMulticall3Aggregate3AtBlockMock.mockImplementation(async () => {
         peak = Math.max(peak, ++active);
@@ -89,16 +95,15 @@ describe("authoritative-price-sources", () => {
         return null;
       });
       const others = ["sparkusdc-spark", "steakusdg-steakhouse", "arcusdc-galaxy", "hyperusdca-hyperithm", "gpyusdse-galaxy"];
-      const stats = await observe(undefined, [...others, ...Array<string>(100).fill("gtusdc-gauntlet")]);
-      expect(stats).toMatchObject({ vaults: 105, aggregates: 7, indeterminateVaults: 105 });
-      expect(Object.keys(stats.indeterminateChains).sort()).toEqual(["arc", "base", "ethereum", "monad", "robinhood", "stable"]);
+      expect((await prefetch([...others, ...Array<string>(100).fill("gtusdc-gauntlet")])).size).toBe(0);
       expect(peak).toBe(4);
       const calls = fetchEvmMulticall3Aggregate3AtBlockMock.mock.calls;
+      expect([...new Set(calls.map(([chain]) => chain))].sort()).toEqual(["arc", "base", "ethereum", "monad", "robinhood", "stable"]);
       expect(calls.map(([, rows]) => rows.length)).toEqual([100, 4, 3, 3, 3, 3, 3]);
       for (const [chain, rows, block, options] of calls) {
         expect([block, options.multicallBatchSize, options.maxRetries, options.chainRpcs === undefined]).toEqual(["latest", rows.length, 0, chain === "stable"]);
       }
-      expect(await observe(1.01, undefined, Date.now() - 1)).toMatchObject({ indeterminateChains: { ethereum: "budget-exhausted" } });
+      expect((await prefetch(undefined, Date.now() - 1)).size).toBe(0);
       expect(calls).toHaveLength(7);
     });
 

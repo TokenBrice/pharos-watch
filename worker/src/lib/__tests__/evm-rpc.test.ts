@@ -38,6 +38,7 @@ vi.mock("../rpc-provider-budget", () => ({
 
 const {
   MULTICALL3_ADDRESS,
+  forkChainRpcs,
   encodeMulticall3Aggregate3CallData,
   fetchEvmRpcBatch,
   isSplittableLogRangeError,
@@ -61,7 +62,7 @@ const {
   parseUint256Hex,
   resolveClosestBlockAtOrBeforeTimestamp,
 } = await import("../evm-rpc");
-const { observeVaultNavBatchShadow } = await import("../authoritative-price-sources/erc4626-nav");
+const { prefetchVaultNavRatesBatch } = await import("../authoritative-price-sources/erc4626-nav");
 
 function rpcResponse(body: unknown): Response {
   // Single-response fixtures must carry the same identity as the real request.
@@ -994,13 +995,15 @@ describe("evm-rpc helpers", () => {
     expect(attemptedUrls()).toEqual([dwellirUrl, publicUrl]);
   });
 
-  it("honors earlier demotions in shadow vault reads without adding any to the live run", async () => {
+  it("isolates new vault batch failures on a fork while honoring the original RPC demotions", async () => {
     const demoted = "https://eth-demoted.n.dwellir.com", healthy = "https://eth-healthy.n.dwellir.com";
     const chainRpcs = chainRpcsWith("ethereum", [dwellirEndpoint(demoted), dwellirEndpoint(healthy)]);
     fetchWithRetryMock.mockRejectedValue(new DOMException("timed out", "TimeoutError"));
     await fetchTokenSupply("ethereum", { chainRpcs, onlyRpcUrl: demoted, maxRetries: 0 });
-    const shadow = { stablecoinIds: ["gtusdc-gauntlet"], directRates: new Map(), stageDeadlineMs: Infinity, chainRpcs };
-    expect((await observeVaultNavBatchShadow(shadow)).indeterminateChains).toEqual({ ethereum: "batch-unavailable" });
+    const fork = forkChainRpcs(chainRpcs);
+    const rates = await prefetchVaultNavRatesBatch({ stablecoinIds: ["gtusdc-gauntlet"], stageDeadlineMs: Infinity, chainRpcs: fork });
+    expect(rates.size).toBe(0);
+    expect(evmRpcUrlsForCalls("ethereum", chainInfoCalls(), { chainRpcs: fork })).toEqual([]);
     expect(attemptedUrls().filter((url) => url.includes("dwellir"))).toEqual([demoted, healthy]);
     expect(evmRpcUrlsForCalls("ethereum", chainInfoCalls(), { chainRpcs })).toEqual([healthy]);
   });
