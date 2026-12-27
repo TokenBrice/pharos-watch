@@ -176,7 +176,6 @@
     "safety-score-v9:anchor-gate": "node --import tsx worker/scripts/check-safety-score-v9-anchor-gate.ts",
     "safety-score-v9:missing-data-registry": "node --import tsx scripts/maintenance/generate-safety-score-v9-missing-data-registry.ts",
     "safety-score-v9:curation-worklist": "node --import tsx scripts/maintenance/generate-safety-score-v9-curation-worklist.mjs",
-    "safety-score-v9:sensitivity": "node --import tsx scripts/maintenance/run-safety-score-v9-policy-sensitivity.ts",
     "generate:safety-score-v9-evaluation-build": "node --import tsx scripts/maintenance/run-generated-artifacts.ts --only=safety-score-v9-evaluation-build",
     "candidates:annotations": "node --import tsx scripts/maintenance/build-annotation-candidates.ts",
     "candidates:ai-summaries": "node --import tsx scripts/maintenance/build-ai-summary-staleness-candidates.ts",

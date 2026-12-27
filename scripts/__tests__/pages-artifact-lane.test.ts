@@ -96,7 +96,7 @@ describe("Pages artifact input profile", () => {
     const only = (ci[0][1] as string[]).find((a) => a.startsWith("--only="))!;
     expect(only.slice(7).split(",")).toEqual(expect.arrayContaining([
       ...RERUN_IDS, "sitemap-dates", "docs-metadata", "safety-score-v9-incident-runtime",
-      "safety-score-v9-incident-review-key-migration", "safety-score-v9-lane-emitter-descriptors",
+      "safety-score-v9-lane-emitter-descriptors",
     ]));
     expect(spawn.mock.calls.some((c) => c[0] === "npm" && c[1].includes(COMP))).toBe(false);
   });

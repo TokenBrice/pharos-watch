@@ -6,12 +6,20 @@ import { describe, expect, it } from "vitest";
 import {
   assertCandidateReportLimitChoice,
   createCandidateReportCliOptions,
+  fetchJson,
   numberValue,
   stringValue,
 } from "../lib/coverage-audit-cli";
 import { parseCoverageAuditCliArgs, runCoverageAuditCli } from "../lib/coverage-audit-cli";
 
 describe("coverage audit CLI helpers", () => {
+  it("bounds the audit request and response body with a signal", async () => {
+    await fetchJson("https://example.org", async (_url, init) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+      return Response.json({});
+    }, undefined);
+  });
+
   it("normalizes finite numbers and trimmed non-empty strings", () => {
     expect(numberValue(12.5)).toBe(12.5);
     expect(numberValue(Number.NaN)).toBeNull();

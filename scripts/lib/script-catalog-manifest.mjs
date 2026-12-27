@@ -1,8 +1,10 @@
 // Explicit membership keeps a new npm script from silently inheriting read-only
 // status. Effect and network describe capabilities. Mode describes the default.
 const groups = [
+  ["local-write", "none", "check", "routing-index", "agent:scripts"],
+  ["local-write", "none", "write", "one-time-and-operator-tools", "migrate:stablecoin-sidecar"],
   ["remote-write", "remote", "dry-run", "one-time-and-operator-tools", "ci:upsert-red-issue"],
-  ["remote-write", "remote", "dry-run", "mutation-safety", "publish:dataset-editions publish:social-previews offload:public-snapshots"],
+  ["remote-write", "remote", "dry-run", "mutation-safety", "publish:dataset-editions publish:social-previews offload:public-snapshots register:telegram"],
   ["remote-write", "remote", "check", "daily-social-posters", "publish:daily-social"],
   ["local-write", "remote", "dry-run", "verified-worktree-bootstrap", "agent:worktree"],
   ["read-only", "none", "check", "local-workspace-preparation", "agent:doctor agent:closure-check"],
@@ -15,7 +17,7 @@ const groups = [
   ["local-write", "remote", "write", "curation-audits", "measure:protocol-api-mechanism-metrics"],
   ["read-only", "none", "check", "operator-cli-contract", "editorial:prompt editorial:scan validate:sidecar-candidate"],
   ["local-write", "remote", "write", "curation-audits", "pulse:fetch"],
-  ["local-write", "none", "write", "curation-audits", "pulse:build"],
+  ["local-write", "none", "write", "curation-audits", "pulse:build safety-score-v9:mint-posture-queue"],
   ["read-only", "remote", "check", "curation-audits", "gate:runtime ops:due-sweep verify:coin-live"],
   ["local-write", "none", "check", "curation-audits", "check:addition"],
   ["local-write", "remote", "dry-run", "curation-audits", "funding:reconcile refresh:bridge-outsider-reach"],
@@ -42,7 +44,7 @@ const groups = [
     generate:safety-score-v9-evaluation-build generate:wrangler-crons logos:compact logos:cemetery-atlas
     subset:fonts build:daily-social build:og-cemetery build:og-evergreen`],
   ["local-write", "remote", "write", "build-and-generated-artifacts", `
-    build prebuild generated:post-refresh generate:public-datasets refresh:html-fixtures sync:digests dependency-scenarios:compute`],
+    build prebuild generated:post-refresh generated:write generate:public-datasets refresh:html-fixtures sync:digests dependency-scenarios:compute`],
   ["local-write", "remote", "write", "safety-score-map-refresh", "build:safety-score-map build:safety-score-map:monthly"],
   ["local-write", "remote", "check", "build-and-generated-artifacts", "check:generated-artifacts"],
   ["local-write", "remote", "write", "worker-incident-evidence-and-status-profile", `
@@ -63,17 +65,18 @@ const groups = [
   ["local-write", "remote", "write", "curation-audits", `
     candidates:annotations candidates:ai-summaries candidates:l2beat-bridge-routes
     audit:mint-burn-conservation-admission ci:census`],
-  ["local-write", "none", "check", "curation-audits", "curation:impact audit:mint-authority-review audit:source-independence backtest:stress-signals digest:curation"],
+  ["local-write", "none", "check", "curation-audits", "curation:impact audit:mint-authority-review audit:dex-pricing-source-gaps audit:source-independence backtest:stress-signals digest:curation"],
   ["local-write", "none", "write", "curation-audits", "scenarios:approve"],
-  ["read-only", "none", "check", "curation-audits", "audit:live-reserve-config-changes audit:mint-bridge-ownership audit:bridge-route-coverage"],
+  ["read-only", "none", "check", "curation-audits", "audit:live-reserve-config-changes audit:mint-bridge-ownership audit:redemption-registry-parity audit:bridge-route-coverage"],
   ["local-write", "remote", "write", "web-vitals-analysis", "fetch:gsc-search-analytics analyze:web-vitals"],
   ["local-write", "remote", "check", "geo-citation-benchmark", "geo:benchmark"],
   ["read-only", "none", "check", "web-vitals-analysis", "analyze:gsc-coverage analyze:gsc-performance"],
+  ["read-only", "remote", "check", "web-vitals-analysis", "audit:seo-render-budget"],
   ["local-write", "remote", "write", "safety-score-capture-time-replay", "safety-score-v9:live-withheld"],
   ["read-only", "remote", "check", "safety-score-capture-time-replay", "safety-score-v9:attribution-evidence"],
   ["local-write", "none", "write", "safety-score-capture-time-replay", `
     report-cards:capture-fixed-input safety-score-v9:admit-receipt safety-score-v9:replay safety-score-v9:diff safety-score-v9:movers
-    safety-score-v9:expiry-queue safety-score-v9:missing-data-registry safety-score-v9:curation-worklist safety-score-v9:sensitivity`],
+    safety-score-v9:expiry-queue safety-score-v9:missing-data-registry safety-score-v9:curation-worklist`],
   ["read-only", "none", "check", "safety-score-capture-time-replay", "safety-score-v9:check-monotonicity safety-score-v9:anchor-gate"],
   ["local-write", "none", "check", "validation-command-index", "check:doc-corpus-budget check:route-context-budgets check:site-csp-sync"],
   ["read-only", "none", "check", "validation-command-index", `
@@ -149,7 +152,7 @@ function optionsFor(name, rules) {
   return rules.flatMap(([names, options]) => names.split(/\s+/).includes(name) ? options.split(" ") : []);
 }
 
-export function scriptCatalogManifest(scripts) {
+export function scriptCatalogManifest() {
   const catalog = Object.create(null);
   function add(name, effect, network, defaultMode, docAnchor) {
     if (catalog[name]) throw new Error(`Duplicate script catalog entry: ${name}`);
@@ -159,19 +162,10 @@ export function scriptCatalogManifest(scripts) {
   for (const [effect, network, mode, anchor, names] of groups) {
     for (const name of names.trim().split(/\s+/)) add(name, effect, network, mode, anchor);
   }
-  // These aliases are wired by the shared package owner.
-  if (Object.hasOwn(scripts, "agent:scripts")) add("agent:scripts", "local-write", "none", "check", "routing-index");
-  if (Object.hasOwn(scripts, "generated:write")) add("generated:write", "local-write", "remote", "write", "build-and-generated-artifacts");
-  if (Object.hasOwn(scripts, "register:telegram")) add("register:telegram", "remote-write", "remote", "dry-run", "mutation-safety");
-  if (Object.hasOwn(scripts, "audit:dex-pricing-source-gaps")) add("audit:dex-pricing-source-gaps", "local-write", "none", "check", "curation-audits");
-  if (Object.hasOwn(scripts, "audit:redemption-registry-parity")) add("audit:redemption-registry-parity", "read-only", "none", "check", "curation-audits");
-  if (Object.hasOwn(scripts, "audit:seo-render-budget")) add("audit:seo-render-budget", "read-only", "remote", "check", "web-vitals-analysis");
-  if (Object.hasOwn(scripts, "safety-score-v9:mint-posture-queue")) add("safety-score-v9:mint-posture-queue", "local-write", "none", "write", "curation-audits");
-  if (Object.hasOwn(scripts, "migrate:stablecoin-sidecar")) add("migrate:stablecoin-sidecar", "local-write", "none", "write", "one-time-and-operator-tools");
   return catalog;
 }
 
-export function scriptCatalogErrors(scripts, catalog = scriptCatalogManifest(scripts)) {
+export function scriptCatalogErrors(scripts, catalog = scriptCatalogManifest()) {
   return [
     ...Object.keys(scripts).filter((name) => !Object.hasOwn(catalog, name)).map((name) => `Missing script catalog entry: ${name}`),
     ...Object.keys(catalog).filter((name) => !Object.hasOwn(scripts, name)).map((name) => `Orphan script catalog entry: ${name}`),

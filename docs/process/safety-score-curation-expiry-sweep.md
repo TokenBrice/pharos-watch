@@ -415,12 +415,10 @@ incident reviews renew on the policy's `reviewedResearchMaxAgeSec` budget (365 d
 the runtime currentness check (`negativeIncidentReviewIsCurrent()` in
 `worker/src/lib/safety-score-v9/extension-incidents.ts`) admits a review only while the
 clock is at or past both `reviewedAt` and `windowEndSec` and no further than that budget
-from either, and the review's research evidence carries the same `maxAgeSec`. A renewal
-row is keyed by the review's stable identity — `reviewId`, or the colon-form
-`stableReviewId` from the incident-review key migration — never by a legacy control
-digest: a metadata control change rotates the digest, so the review is re-authored under
-its authored `(assetId, routeId, controlId|controlIds)` identity, and a `retired` row
-renews nothing and never returns. Review windows follow the standing evidence contract:
+from either, and the review's research evidence carries the same `maxAgeSec`. Renew
+by `reviewId` and authored scope. Metadata changes can rotate a control digest, so
+recheck the exact asset, route and contributors with `npm run check:incident-review-keys`.
+Retired rows preserve provenance and never renew. Review windows follow the standing evidence contract:
 the window starts at the lane's first activity, `windowEndSec` is one pinned instant no
 later than `reviewedAt`, and an in-window operational incident is enumerated in the
 finding rather than written as a negative. Certificates roll with each screening cycle and

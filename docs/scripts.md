@@ -30,7 +30,7 @@ Only the workflow reconciles its bot-owned divergence issue. Update it on diverg
 
 Use `parseStrictCliArgs`, effect-free `--help` and `runDirectCli` from [cli-args.mjs](../scripts/lib/cli-args.mjs). Reject unknown options, missing values, duplicate singletons, unexpected positionals and conflicts before effects. Help exits 0, invalid usage 2 and runtime errors 1. Cancellation returns 130 unless a real command failure takes precedence. Dry runs may read but never mutate. `sync:digests -- --check` is a narrower offline wiring check and conflicts with `--dry-run`.
 
-Enroll each argv reader in [cli-argv-policy.mjs](../scripts/lib/cli-argv-policy.mjs) with its parser. Exemptions need a category and specific reason. Lower the ceiling when migrating an exemption. `check:cli-args-policy` also rejects missing and orphan script records. Update the [manifest](../scripts/lib/script-catalog-manifest.mjs) when adding or changing commands.
+Every discovered `process.argv` reader defaults to strict parsing in its own file. Register only shared parser paths and exemptions in [cli-argv-policy.mjs](../scripts/lib/cli-argv-policy.mjs). Exemptions need a category and specific reason. Lower the ceiling when migrating an exemption. `check:cli-args-policy` also rejects missing and orphan script records. Update the [manifest](../scripts/lib/script-catalog-manifest.mjs) when adding or changing commands.
 
 `offload:public-snapshots` covers bodies older than 30 complete UTC days. Copy requires a permanent lifecycle receipt and create-only R2 writes. Verify object and manifest, compressed and raw lengths, bounded inflate, hashes and inline parity before publishing pointers. Restore into scratch SQLite and prove reader parity. Delete requires reader-floor, restore and lifecycle receipts, Time Travel bookmark and all three confirmations. Limit batches to five rows or 8 MiB, at least 15 seconds apart and 50 rows per window. Stop on drift or acknowledgement failure. See [archive bindings](./worker-infrastructure.md#env-interface).
 
@@ -162,7 +162,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | read-only | none | check | `ops:worker-evidence-report` |
 | [daily social posters](#daily-social-posters) | remote-write | remote | check | `publish:daily-social` |
 | [curation audits](#curation-audits) | local-write | none | write | `pulse:build`, `safety-score-v9:mint-posture-queue`, `scenarios:approve` |
-| [safety score capture time replay](#safety-score-capture-time-replay) | local-write | none | write | `report-cards:capture-fixed-input`, `safety-score-v9:admit-receipt`, `safety-score-v9:curation-worklist`, `safety-score-v9:diff`, `safety-score-v9:expiry-queue`, `safety-score-v9:missing-data-registry`, `safety-score-v9:movers`, `safety-score-v9:replay`, `safety-score-v9:sensitivity` |
+| [safety score capture time replay](#safety-score-capture-time-replay) | local-write | none | write | `report-cards:capture-fixed-input`, `safety-score-v9:admit-receipt`, `safety-score-v9:curation-worklist`, `safety-score-v9:diff`, `safety-score-v9:expiry-queue`, `safety-score-v9:missing-data-registry`, `safety-score-v9:movers`, `safety-score-v9:replay` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | read-only | none | check | `safety-score-v9:anchor-gate`, `safety-score-v9:check-monotonicity` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | read-only | remote | check | `safety-score-v9:attribution-evidence` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | local-write | remote | write | `safety-score-v9:live-withheld` |
@@ -308,6 +308,8 @@ Admit complete D1 envelopes before projecting rows. Reject malformed or failed n
 `check:dex-census-provider-drift` also accepts raw row arrays. Validate identity, outcome and reason on every row.
 
 ### Safety evidence CLI details
+
+`check:safety-score-v9-data` replays the offline golden scenarios and checks unique IDs and pair references. Historical grades and pairwise gaps do not gate current scores.
 
 Count only score or grade changes. First sight without a retained baseline stays separate. Identify generation gaps and identity changes before interpreting movement. Preserve source clocks and original JSON evidence.
 

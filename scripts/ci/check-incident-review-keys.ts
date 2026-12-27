@@ -1,32 +1,17 @@
 #!/usr/bin/env tsx
 /**
- * IR-5 — blocking guard for incident negative-review identity (PLAN §4.7).
- *
- * A review's key must name a compiled control or lane. The authored registry
- * stores either the legacy digest `controlKey` or the migrated authored tuple
- * `(assetId, routeId, controlId | controlIds | "*")`; the digest form is only
- * held for mint rows (no producer sets `authoredControlId` on mint facts yet)
- * and for retired rows, and the migration artefact must account for every row.
- * Orphaned digests are retired with a reason instead of silently contributing.
- *
- * The check reads the authoring metadata directly (the same three directories
- * the review-key migration generator compiles from) and reuses its authored
- * candidate map, so route/control identity has one derivation. Certificate
- * admission is evaluation-time (IR-1b store, joined by subject + screening set),
- * so authored data may name no certificate at all: `laneScreeningRefs` and
- * `coveredControls` are removed shapes and are rejected here. A provider review
- * must carry its `providerIncidents` disclosures, and every disclosed provider
- * incident must survive a renewal (cross-review consistency per providerKey).
+ * Validate live reviews against authored controls, deployments and provider lanes.
+ * Retired rows preserve provenance without claiming any current coverage.
  */
-
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import {
   CanonicalKeySchema,
   CanonicalTextSchema,
-} from "../../shared/types/safety-schema-primitives";
+} from "@shared/types/safety-schema-primitives";
 import {
   V9AuthoredControlReviewScopeSchema,
   V9IncidentReviewRetirementSchema,
@@ -35,10 +20,9 @@ import {
   V9ProviderIncidentDisclosureSchema,
   V9ProviderIncidentReviewScopeSchema,
   v9ProviderExposureIntersectsWindow,
-} from "../../shared/types/safety-score-v9-incidents";
-import { normalizeDeploymentId } from "../../shared/types/deployment-id";
+} from "@shared/types/safety-score-v9-incidents";
+import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
-import { INCIDENT_REVIEW_KEY_MIGRATION_PATH } from "../build-data/generate-safety-score-v9-incident-review-key-migration";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -106,37 +90,6 @@ const ReviewIdentityRowSchema = z
   })
   .passthrough();
 type ReviewIdentityRow = z.output<typeof ReviewIdentityRowSchema>;
-type AuthoredControlScope = z.output<typeof V9AuthoredControlReviewScopeSchema>;
-
-const MigrationRowSchema = z
-  .object({
-    reviewId: CanonicalKeySchema,
-    assetId: CanonicalKeySchema,
-    legacyControlKey: CanonicalKeySchema.nullable().optional(),
-    resolution: z.enum(["lane", "control", "lane-aggregate", "mint-control", "deployment", "retired"]),
-    authored: z
-      .object({
-        assetId: CanonicalKeySchema,
-        routeId: z.string().optional(),
-        controlId: z.string().nullable().optional(),
-        controlIds: z.array(z.string()).optional(),
-      })
-      .passthrough()
-      .nullable(),
-    applied: z.enum(["authored", "legacy-blocked", "retired", "unchanged"]),
-    digestMatch: z.boolean().optional(),
-    stableReviewId: CanonicalKeySchema,
-    reason: z.string().optional(),
-  })
-  .passthrough();
-type MigrationRow = z.output<typeof MigrationRowSchema>;
-
-const MigrationArtifactSchema = z
-  .object({
-    schemaVersion: z.number().int().positive(),
-    rows: z.array(MigrationRowSchema),
-  })
-  .passthrough();
 
 export interface IncidentReviewKeyFinding {
   readonly code: string;
@@ -148,7 +101,7 @@ export interface IncidentReviewKeyReport {
   readonly reviews: number;
   readonly live: number;
   readonly retired: number;
-  readonly legacyDigestHeld: number;
+  readonly liveDigests: number;
   readonly findings: readonly IncidentReviewKeyFinding[];
 }
 
@@ -172,12 +125,6 @@ function addDeployment(inventory: AssetInventory, deploymentId: unknown): void {
   if (normalized !== "") inventory.deploymentIds.add(normalized);
 }
 
-/**
- * Compile the reviewed control inventory from the authored metadata. Mirrors
- * `loadAssetControlMetadata` in the review-key migration generator: the digest
- * candidate map below reuses that generator's derivation, so reference and
- * resolution cannot drift apart.
- */
 export function loadIncidentReviewInventory(root: string): Map<string, AssetInventory> {
   const assets = new Map<string, AssetInventory>();
   const inventoryOf = (assetId: string): AssetInventory => {
@@ -297,10 +244,11 @@ function resolveReviewScope(
       return { ok: true, detail: "" };
     }
     case "control": {
-      if ("controlKey" in scope) return { ok: false, detail: "legacy digest scope is resolved separately" };
+      if ("controlKey" in scope) return { ok: false, detail: "only retired reviews may retain a controlKey" };
       const inventory = assetId === undefined ? undefined : inventoryByAsset.get(assetId);
       if (inventory === undefined) return { ok: false, detail: `asset ${String(assetId)} has no control metadata` };
       if (scope.controlIds !== undefined) {
+        if (scope.controlId !== undefined) return { ok: false, detail: "review mixes controlId and controlIds" };
         if (scope.routeId === undefined) return { ok: false, detail: "aggregate authored identity lacks a routeId" };
         const contributors = inventory.controlIdsByRoute.get(normalizeDeploymentId(scope.routeId));
         if (contributors === undefined) {
@@ -339,79 +287,26 @@ function resolveReviewScope(
   }
 }
 
-function stableKeyOf(value: { routeId?: string; controlId?: string; controlIds?: readonly string[] }): string {
-  return [
-    value.routeId ?? "",
-    value.controlId ?? "",
-    [...(value.controlIds ?? [])].sort().join("\u0000"),
-    value.controlIds === undefined ? "" : "aggregate",
-  ].join("\u0001");
+/** Route ids/mint labels can carry uppercase, slashes or spaces; keys cannot. */
+function canonicalKeySegment(value: string): string {
+  const lowered = value.toLowerCase();
+  const slug = lowered.replace(/[^a-z0-9._:-]+/gu, "-").replace(/^-+|-+$/gu, "");
+  if (slug === lowered && slug !== "") return slug;
+  const suffix = domainDigest("safety-score-v9.incident-review-key-segment.v1", value).slice(0, 8);
+  return `${slug === "" ? "value" : slug}-${suffix}`;
 }
 
-function checkStableId(
-  review: ReviewIdentityRow,
-  row: MigrationRow,
-  seenStableIds: Map<string, string>,
-  emit: FindingEmitter,
-): void {
-  const { stableReviewId } = row;
-  const previous = seenStableIds.get(stableReviewId);
-  if (previous !== undefined) {
-    emit("stable-id-duplicate", review.reviewId, `shares stable id ${stableReviewId} with ${previous}`);
-  } else {
-    seenStableIds.set(stableReviewId, review.reviewId);
-  }
-  if (review.retired !== undefined || review.scope.kind === "deployment" || row.resolution === "deployment") {
-    if (stableReviewId !== review.reviewId) {
-      emit("stable-id", review.reviewId, `retired/deployment identity must keep reviewId, got ${stableReviewId}`);
-    }
-    return;
-  }
-  const authoredRoute = row.authored?.routeId !== undefined && row.authored.routeId !== null;
-  const expectedPrefix = row.resolution === "mint-control" ? "mint:" : authoredRoute ? "bridge:" : null;
-  if (expectedPrefix === null) {
-    if (!stableReviewId.includes(":")) {
-      emit("stable-id", review.reviewId, "non-reviewId stable identity must be ':'-separated");
-    }
-    return;
-  }
-  const segments = stableReviewId.split(":");
-  const assetId = review.assetId ?? row.assetId;
-  if (!stableReviewId.startsWith(expectedPrefix)) {
-    emit("stable-id", review.reviewId, `stable id ${stableReviewId} must start with ${expectedPrefix}`);
-  } else if (segments[1] !== assetId) {
-    emit("stable-id", review.reviewId, `stable id ${stableReviewId} does not carry asset segment ${assetId}`);
-  } else if (!stableReviewId.endsWith(`:${review.windowEndSec}`)) {
-    emit("stable-id", review.reviewId, `stable id ${stableReviewId} does not end at windowEndSec ${review.windowEndSec}`);
-  }
-}
+function stableReviewIdFor(review: ReviewIdentityRow, inventory: AssetInventory | undefined): string {
+  const { assetId, reviewId, scope, windowEndSec } = review;
+  if (review.retired || scope.kind !== "control" || "controlKey" in scope || assetId === undefined) return reviewId;
 
-function checkAuthoredScopeIdentity(
-  review: ReviewIdentityRow,
-  scope: AuthoredControlScope,
-  row: MigrationRow,
-  emit: FindingEmitter,
-): void {
-  if (row.applied !== "authored") {
-    emit("migration-state", review.reviewId, `authored review is '${row.applied}' in the migration artefact`);
+  // Deployment-scoped mint reviews still identify the mint by its label.
+  const asset = canonicalKeySegment(assetId);
+  if (scope.controlId !== undefined && (scope.routeId === undefined || inventory?.mintLabels.has(scope.controlId))) {
+    return `mint:${asset}:${canonicalKeySegment(scope.controlId)}:${windowEndSec}`;
   }
-  if (row.authored === null) {
-    emit("migration-identity", review.reviewId, "authored review has no authored identity in the migration artefact");
-    return;
-  }
-  const stored = stableKeyOf({
-    routeId: scope.routeId,
-    controlId: scope.controlIds === undefined ? scope.controlId : undefined,
-    controlIds: scope.controlIds,
-  });
-  const migrated = stableKeyOf({
-    routeId: row.authored.routeId,
-    controlId: row.authored.controlIds === undefined ? row.authored.controlId ?? undefined : undefined,
-    controlIds: row.authored.controlIds,
-  });
-  if (stored !== migrated) {
-    emit("migration-identity", review.reviewId, "stored authored identity does not match the migration artefact");
-  }
+  if (scope.routeId === undefined) return reviewId; // Invalid scope reported by resolveReviewScope.
+  return `bridge:${asset}:${canonicalKeySegment(scope.routeId)}:${canonicalKeySegment(scope.controlId ?? "lane")}:${windowEndSec}`;
 }
 
 export function checkIncidentReviewKeys(root: string): IncidentReviewKeyReport {
@@ -450,85 +345,45 @@ export function checkIncidentReviewKeys(root: string): IncidentReviewKeyReport {
   }
 
   const inventoryByAsset = loadIncidentReviewInventory(root);
-  const migration = MigrationArtifactSchema.parse(readJson(root, INCIDENT_REVIEW_KEY_MIGRATION_PATH));
-  const migrationByReviewId = new Map<string, MigrationRow>();
-  for (const [index, row] of migration.rows.entries()) {
-    if (migrationByReviewId.has(row.reviewId)) {
-      emit("migration-duplicate", row.reviewId, `migration rows[${index}] repeats reviewId`);
-    }
-    migrationByReviewId.set(row.reviewId, row);
-  }
-
   const seenReviewIds = new Set<string>();
   const seenStableIds = new Map<string, string>();
   let live = 0;
   let retired = 0;
-  let legacyDigestHeld = 0;
+  let liveDigests = 0;
 
   for (const review of reviews) {
-    const { reviewId } = review;
+    const { reviewId, assetId, scope } = review;
     if (seenReviewIds.has(reviewId)) emit("review-id-duplicate", reviewId, "reviewId is not unique");
     seenReviewIds.add(reviewId);
 
-    const migrationRow = migrationByReviewId.get(reviewId);
+    const inventory = assetId === undefined ? undefined : inventoryByAsset.get(assetId);
+    const stableId = stableReviewIdFor(review, inventory);
+    const previous = seenStableIds.get(stableId);
+    if (!CanonicalKeySchema.safeParse(stableId).success) {
+      emit("stable-id", reviewId, `non-canonical stable id ${stableId}`);
+    }
+    if (previous !== undefined) {
+      emit("stable-id-duplicate", reviewId, `shares stable id ${stableId} with ${previous}`);
+    } else {
+      seenStableIds.set(stableId, reviewId);
+    }
+
     if (review.retired !== undefined) {
       retired += 1;
-      if (migrationRow !== undefined) {
-        if (migrationRow.applied !== "retired") {
-          emit("migration-state", reviewId, `retired review is '${migrationRow.applied}' in the migration artefact`);
-        }
-        if ((migrationRow.reason ?? "").trim() === "") emit("retired-reason", reviewId, "migration retirement carries no reason");
-        checkStableId(review, migrationRow, seenStableIds, emit);
-      }
       continue;
     }
     live += 1;
-
-    const scope = review.scope;
-    const inventory = review.assetId === undefined ? undefined : inventoryByAsset.get(review.assetId);
-    const legacyDigest = scope.kind === "control" && "controlKey" in scope;
-    if (!legacyDigest) {
-      if (scope.kind !== "provider") {
-        if (review.assetId === undefined) {
-          emit("unknown-asset", reviewId, "live review has no assetId");
-        } else if (inventory === undefined) {
-          emit("unknown-asset", reviewId, `asset ${review.assetId} has no compiled control metadata`);
-        }
-      }
-      if (review.assetId !== undefined || scope.kind === "provider") {
-        const resolution = resolveReviewScope(scope, review.assetId, inventoryByAsset);
-        if (!resolution.ok) emit("orphan-key", reviewId, resolution.detail);
-      }
+    if (scope.kind === "control" && "controlKey" in scope) {
+      liveDigests += 1;
+      emit("digest-key", reviewId, `only retired reviews may retain controlKey ${scope.controlKey}`);
+      continue;
     }
-
-    if (legacyDigest) {
-      legacyDigestHeld += 1;
-      if (migrationRow === undefined) {
-        emit("digest-key", reviewId, `legacy digest ${scope.controlKey} is absent from the migration artefact`);
-      } else {
-        if (migrationRow.applied !== "legacy-blocked") {
-          emit("migration-state", reviewId, `live digest row is '${migrationRow.applied}' in the migration artefact`);
-        }
-        if (migrationRow.resolution !== "mint-control") {
-          emit("digest-key", reviewId, `legacy digest ${scope.controlKey} is a '${migrationRow.resolution}' key; it must be authored or retired`);
-        } else if (migrationRow.digestMatch !== true) {
-          emit("digest-key-orphan", reviewId, `legacy digest ${scope.controlKey} did not re-derive from a compiled mint control`);
-        }
-        if (migrationRow.legacyControlKey !== scope.controlKey) {
-          emit("migration-identity", reviewId, `migration key ${String(migrationRow.legacyControlKey)} != stored ${scope.controlKey}`);
-        }
-        if (migrationRow.assetId !== review.assetId) {
-          emit("migration-identity", reviewId, `migration asset ${migrationRow.assetId} != stored ${String(review.assetId)}`);
-        }
-      }
-    } else if (scope.kind === "control") {
-      if (migrationRow !== undefined) checkAuthoredScopeIdentity(review, scope, migrationRow, emit);
-    } else if (migrationRow !== undefined && scope.kind === "deployment") {
-      if (migrationRow.applied !== "unchanged") {
-        emit("migration-state", reviewId, `deployment review is '${migrationRow.applied}' in the migration artefact`);
-      }
-    } else if (migrationRow !== undefined && migrationRow.applied !== "authored") {
-      emit("migration-state", reviewId, `${scope.kind} review is '${migrationRow.applied}' in the migration artefact`);
+    if (scope.kind !== "provider" && inventory === undefined) {
+      emit("unknown-asset", reviewId, assetId === undefined ? "live review has no assetId" : `asset ${assetId} has no compiled control metadata`);
+    }
+    if (assetId !== undefined || scope.kind === "provider") {
+      const resolution = resolveReviewScope(scope, assetId, inventoryByAsset);
+      if (!resolution.ok) emit("orphan-key", reviewId, resolution.detail);
     }
 
     if (scope.kind === "provider" && review.providerIncidents === undefined) {
@@ -562,8 +417,6 @@ export function checkIncidentReviewKeys(root: string): IncidentReviewKeyReport {
         }
       }
     }
-
-    if (migrationRow !== undefined) checkStableId(review, migrationRow, seenStableIds, emit);
   }
 
   // A renewal must not silently drop a provider event another current review of
@@ -585,13 +438,7 @@ export function checkIncidentReviewKeys(root: string): IncidentReviewKeyReport {
     }
   }
 
-  for (const row of migration.rows) {
-    if (!seenReviewIds.has(row.reviewId)) {
-      emit("migration-row-extra", row.reviewId, "migration artefact names a review that does not exist");
-    }
-  }
-
-  return { reviews: reviews.length, live, retired, legacyDigestHeld, findings };
+  return { reviews: reviews.length, live, retired, liveDigests, findings };
 }
 
 export interface IncidentReviewKeyWriter {
@@ -617,7 +464,7 @@ export function runIncidentReviewKeyCheck(
   }
   stdout.write(
     `incident-review keys: ${report.reviews} reviews (${report.live} live, ${report.retired} retired, ` +
-      `${report.legacyDigestHeld} legacy digest held) — ${report.findings.length} finding(s)\n`,
+      `${report.liveDigests} live digests) — ${report.findings.length} finding(s)\n`,
   );
   for (const finding of report.findings) {
     stdout.write(`  - [${finding.code}] ${finding.reviewId ?? "<registry>"}: ${finding.detail}\n`);
