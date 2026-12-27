@@ -333,7 +333,7 @@ only when `isSearchEligibleDepegEvent()` holds: an absolute peak of at least
 `MIN_INDEXABLE_DEPEG_DEVIATION_BPS` (200 bps, either direction), a linked case study, or the
 search-demand allowlist below; because page admission already needs 500 bps, this floor removes
 no current page. Unverified peaks and ineligible events are always noindexed. Within the
-eligible set, `buildNoindexDepegEventSlugs()` in `src/lib/depeg-event-config.ts` serves two
+eligible set, `buildNoindexDepegEventSlugs()` in `src/lib/depeg-event-noindex.ts` serves two
 thin-page tiers `noindex, follow` and drops them from the sitemap and
 `public-route-inventory.ts`: events whose opening was held on a
 low-confidence price input (`pendingReason` includes `low-confidence`) and that are still
