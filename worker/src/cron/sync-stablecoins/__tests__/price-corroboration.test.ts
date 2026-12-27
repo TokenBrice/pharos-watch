@@ -149,7 +149,7 @@ describe("hourly price corroboration", () => {
       await runPriceCorroboration({ db, syncStartSec: slot, sharedDexRefresh: receipts });
       expect([dlSpy, jupSpy].map((s) => s.mock.calls[0]?.[0].map((a) => a.id))).toEqual([[cmcFallback.id], [cmcFallback.id]]);
       expect(dexSpy.mock.calls[1]?.[0].map((a) => a.id)).toEqual([cmcFallback.id, missing.id]);
-      expect([cmcSpy, cgSpy].every((s) => s.mock.calls.length === 1)).toBe(true);
+      expect([cmcSpy, jupSpy, cgSpy].every((s) => s.mock.calls.length === 1)).toBe(true);
     } finally {
       for (const s of [...spies, dexSpy, dlSpy, cmcSpy, jupSpy, cgSpy]) s.mockRestore();
       sqlite.close();

@@ -159,19 +159,20 @@ live rate read fails and the asset has no publishable current price, the route p
 `cached rate × fresh trusted parent price` as `protocol-redeem-cached-rate` with `priceConfidence = "low"`. A read that
 completes with a zero or out-of-bounds rate is rejected evidence, not a failure: it never consults the cached rate,
 records `vault-rate-rejected` in the attempt ledger, and
-writes a zero-rate tombstone that cache reads skip, so no later stage or run rescues with the older rate (v6.84). An
+writes a monotonic zero-rate tombstone that cache reads return as a rejection fence while fresh, blocking both cached-rate
+and generic `price_cache` replay until a strictly newer valid live observation clears it (v6.84, hardened v7.75). An
 undecodable response word remains a failed read. The cached
 lane requires the same trusted parent as the live route, rejects rates older than 24 hours or outside the vault sanity
 bounds, never replaces a publishable incumbent price, and is registered non-replay-safe and non-depeg-authoritative so a
 stale rate cannot feed depeg state or replay continuity. The grouped `protocol-redeem` circuit gates live RPC only:
 an open circuit still evaluates the offline cached rate and trusted parent, including pre-intake supply valuation.
-A failed live RPC remains a circuit failure even when the cached rate rescues publication; a purely offline resolution
-does not record a live success or failure. Cron metadata exposes
+A failed live RPC remains a circuit failure even when the cached rate rescues publication or an existing fresh tombstone
+fences replay; a purely offline resolution does not record a live success or failure. Cron metadata exposes
 `cachedRateFallbacks` and the attempt ledger records the cached source per asset.
 
-Afterwards, a shadow pass repeats the ERC-4626 rates in one Multicall3 aggregate per chain and RPC set
-(≤100 calls, never split, with block number and timestamp). `vaultNavBatchShadow` reports parity, batch clock age and
-one indeterminate reason per chain; it never prices, caches, moves a circuit or demotes a live RPC.
+Eligible ERC-4626 vault rates are prefetched in one Multicall3 aggregate per chain and RPC set
+(≤100 calls, never split, with pinned block number and timestamp) ahead of per-vault single-call fallback (`v7.75`),
+dating NAV at the older of the vault block timestamp and parent quote clock.
 
 `erc4626-nav.ts` owns the explicit ERC-4626 route allowlist and parent-trust opt-ins; `defineRegistryErc4626NavVault` derives exact addresses and share/asset decimals from canonical contract metadata on the selected chain. Routes keep the vault rate denominated in
 the tracked parent asset. The rate becomes a USD price only after multiplication by a
