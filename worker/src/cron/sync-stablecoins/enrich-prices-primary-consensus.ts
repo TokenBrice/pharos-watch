@@ -75,7 +75,7 @@ function independentMarketMark(
   pegRef: number | null,
 ): PrimaryPriceWithFiatPremiumEvidence["independentMarketMark"] {
   if (agreeSources.every(isEligibleDexMarketMarkSource)) return undefined;
-  const subset = computePriceConsensus(sources.filter((quote) => agreeSources.includes(quote.source) &&
+  const subset = computePriceConsensus(sources.filter((quote) => !quote.nonVotingReason && agreeSources.includes(quote.source) &&
     isEligibleDexMarketMarkSource(quote.source) && !quote.upstreamKeys?.some(isCanonicalPricePoolKey)),
   pegRef, DIVERGENCE_THRESHOLD_BPS, { mode: "fixed" });
   if (subset?.confidence !== "high" || !hasIndependentMarketFamilies(subset.agreeSources)) return undefined;

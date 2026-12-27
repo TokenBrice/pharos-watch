@@ -619,6 +619,7 @@ function publishNominalPriceReference(asset: PeggedAsset, reference: NominalPric
   delete asset.priceDerivation;
   delete asset.pricePublicationReason;
   delete asset.priceListFillDefault;
+  delete asset.independentMarketMark;
 }
 
 /**
