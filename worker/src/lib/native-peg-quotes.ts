@@ -1,4 +1,5 @@
-import type { QuoteDerivation } from "@shared/types/native-peg-quote";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
+import type { PersistedNativePegQuote, QuoteDerivation } from "@shared/types/native-peg-quote";
 import { throwIfAborted } from "./abort";
 import type { PricingProviderAttemptDiagnostic } from "./pricing-provider-diagnostics";
 
@@ -20,6 +21,8 @@ export interface NativePegQuoteRequest {
 }
 
 export interface NativePegQuote {
+  /** Legacy quotes without a source came from CoinGecko. */
+  source?: PersistedNativePegQuote["source"];
   stablecoinId: string;
   geckoId: string;
   pegCurrency: string;
@@ -53,10 +56,14 @@ interface NativePegSessionEntry {
  */
 export interface NativePegQuoteSession {
   batches: Map<string, NativePegSessionEntry[]>;
+  tradedPairQuotes?: Map<string, NativePegQuote>;
+  disableConversionFallback?: boolean;
 }
 
-export function createNativePegQuoteSession(): NativePegQuoteSession {
-  return { batches: new Map() };
+export function createNativePegQuoteSession(
+  options: Omit<NativePegQuoteSession, "batches"> = {},
+): NativePegQuoteSession {
+  return { batches: new Map(), ...options };
 }
 
 export function normalizeSupportedPegCurrency(pegCurrency: string | null | undefined): string | null {
@@ -79,12 +86,34 @@ export function getNativePegQueryCurrencies(pegCurrency: string | null | undefin
  * contract for real traded-pair producers.
  */
 export async function fetchCurrentNativePegQuotes(
-  _requests: NativePegQuoteRequest[],
+  requests: NativePegQuoteRequest[],
   signal?: AbortSignal,
   _coingeckoApiKey?: string | null,
-  _options?: NativePegQuoteFetchOptions,
-  _session?: NativePegQuoteSession,
+  options?: NativePegQuoteFetchOptions,
+  session?: NativePegQuoteSession,
 ): Promise<Map<string, NativePegQuote>> {
   throwIfAborted(signal);
-  return new Map();
+  const quotes = new Map<string, NativePegQuote>();
+  if (!session?.tradedPairQuotes && !(session?.disableConversionFallback && options?.diagnostics)) return quotes;
+  const nowSec = Math.floor(Date.now() / 1000);
+  for (const { stablecoinId, pegCurrency } of requests) {
+    const quote = session?.tradedPairQuotes?.get(stablecoinId);
+    if (quote?.stablecoinId === stablecoinId && quote.pegCurrency === pegCurrency?.trim().toUpperCase() &&
+        quote.derivation?.kind === "traded-pair" && Number.isFinite(quote.price) && quote.price > 0 &&
+        Number.isSafeInteger(quote.updatedAt) && quote.updatedAt >= nowSec - DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
+        quote.updatedAt <= nowSec + 300) {
+      quotes.set(stablecoinId, quote);
+    }
+  }
+  if (session?.disableConversionFallback && options?.diagnostics) {
+    const remaining = new Set(requests.map((request) => request.stablecoinId)).size - quotes.size;
+    if (remaining > 0) {
+      const rejectionReasonCounts: Record<string, number> = { "unsupported-derivation": remaining };
+      options.diagnostics.push({
+        source: "native-peg", stage: options.stage ?? "depeg-confirmation", endpoint: "traded-pair",
+        status: null, ok: true, success: true, candidateCount: remaining, resolvedCount: 0, rejectionReasonCounts,
+      });
+    }
+  }
+  return quotes;
 }

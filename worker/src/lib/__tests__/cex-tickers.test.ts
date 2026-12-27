@@ -23,7 +23,10 @@ import {
   fetchKrakenPrices,
 } from "../cex-tickers";
 import { ACTIVE_STABLECOINS, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import { BINANCE_MARKETS, BITSTAMP_MARKETS, COINBASE_PRODUCTS, KRAKEN_MARKETS } from "@shared/lib/pricing-provider-config";
+import { fetchGlobalCexTickers } from "../global-cex-tickers";
+import {
+  BINANCE_MARKETS, BITSTAMP_MARKETS, COINBASE_PRODUCTS, GLOBAL_CEX_MARKETS, KRAKEN_MARKETS, isReviewedCoingeckoMirror,
+} from "@shared/lib/pricing-provider-config";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { createDeferredPromise } from "./deferred.test-support";
 
@@ -738,6 +741,11 @@ describe("provider HTTP failures & exchange symbol allowlists", () => {
   });
 
   it("keeps curated symbols uppercase, unique, active, and collision-scoped", () => {
+    for (const { stablecoinId, pair, quoteAsset } of Object.values(GLOBAL_CEX_MARKETS).flat()) {
+      const coin = ACTIVE_STABLECOINS.find((s) => s.id === stablecoinId);
+      expect(coin?.flags.navToken).toBe(false);
+      expect(pair.replace(/[-_]/, "")).toBe(coin!.symbol.toUpperCase() + quoteAsset);
+    }
     const tracked = new Set(ACTIVE_STABLECOINS.map((s) => s.symbol.toUpperCase()));
     const byVenue = [["Binance", BINANCE_MARKETS, BINANCE_KNOWN_SYMBOLS], ["Kraken", KRAKEN_MARKETS, KRAKEN_KNOWN_SYMBOLS], ["Bitstamp", BITSTAMP_MARKETS, BITSTAMP_KNOWN_SYMBOLS], ["Coinbase", COINBASE_PRODUCTS, COINBASE_KNOWN_SYMBOLS]] as const;
     for (const [venue, rows, symbols] of byVenue) {
@@ -755,4 +763,54 @@ describe("provider HTTP failures & exchange symbol allowlists", () => {
       }
     }
   });
+});
+
+it("keeps native trades through USD vetoes and dates each cross", async () => {
+  const nowSec = 1_800_000_000;
+  const mark = (venue: string) => ({ venueKey: "venue:" + venue, observedAt: nowSec - 10, price: 0.99 });
+  const externalAnchors = { usdcUsd: mark("bitstamp"), usdtUsd: [mark("kraken"), mark("coinbase")] };
+  const eur = (market: string, closeTimestamp: number | null = nowSec * 1000, bid = 1) =>
+    ({ market, closeTimestamp, bid, ask: bid, volumeQuote: "20000" });
+  const okx = (instId: string, bidPx: number) => ({ instId, bidPx, askPx: bidPx, volCcy24h: "99000" });
+  const bitget = (symbol: string, askPr = 1, quoteVolume = 20000) => ({ symbol, bidPr: 1, askPr, quoteVolume });
+  const pages = [
+    { code: "0", data: [okx("USDT-USD", 0.98), okx("USDT-BRL", 5), okx("BRL1-BRL", 1), okx("USDS-USDT", 1)] },
+    { code: "00000", data: [bitget("USDTUSD"), bitget("USDGOUSDT"), bitget("TUSDUSDT"),
+      bitget("RLUSDUSDT", 2), bitget("USD1USDT", 1, 999)] },
+    [eur("USDC-EUR", undefined, 0.9), eur("EURC-EUR"), eur("EUROP-EUR"), eur("EURCV-EUR", null)],
+    [{ currency_pair: "FDUSD_USDT", highest_bid: 1, lowest_ask: 1, quote_volume: 5000 }],
+    { code: "200000", data: { ticker: [{ symbol: "XAUM-USDT", buy: 3000, sell: 3000, volValue: 5000 }] } },
+  ];
+
+  let i = 0;
+  vi.stubGlobal("fetch", () => Response.json(pages[i++]));
+  const { quotesByCoinId: q, nativePegQuotes: n } = await fetchGlobalCexTickers({ nowSec, externalAnchors });
+  expect(q.size).toBe(8);
+  expect(q.get("usds-sky")).toMatchObject([{ price: 0.98, upstreamKeys: ["venue:okx"] }]);
+  expect(q.get("brl1-brl1")![0].price).toBeCloseTo(0.196);
+  expect(q.get("usdgo-osl")).toMatchObject([{ isCoingeckoMirror: true }]);
+  expect(q.has("tusd-trueusd")).toBe(true);
+  expect(n.get("brl1-brl1")?.derivation?.kind).toBe("traded-pair");
+  expect(q.get("eurc-circle")).toMatchObject([{ price: expect.closeTo(1.1), observedAtMode: "upstream" }]);
+  expect([...n.keys()]).toEqual(["brl1-brl1", "eurc-circle", "europ-schuman"]);
+  expect(isReviewedCoingeckoMirror("xaum-matrixdock", "kucoin")).toBe(true);
+  for (const [id, venue, parent] of [["fdusd-first-digital", "gate", "coinbase"], ["xaum-matrixdock", "kucoin", "kraken"]]) {
+    expect(q.get(id)).toMatchObject([{ observedAtMode: "local_fetch", observedAt: nowSec - 10,
+      upstreamKeys: ["venue:" + venue, "venue:" + parent] }]);
+  }
+  i = 0;
+  pages[2] = [eur("EURC-EUR", (nowSec - 601) * 1000), eur("EUROP-EUR"), eur("EURCV-EUR", (nowSec + 6) * 1000)];
+  const vetoedQuoteAssetIds = new Set(["usdt-tether", "usdc-circle"]);
+  const allowedVenues = new Set(["okx", "bitget", "bitvavo"] as const);
+  const batch = await fetchGlobalCexTickers({ nowSec, externalAnchors, vetoedQuoteAssetIds, allowedVenues });
+  expect(batch.quotesByCoinId.size).toBe(0);
+  expect([...batch.nativePegQuotes.keys()]).toEqual(["brl1-brl1", "europ-schuman"]);
+});
+
+it("separates blocks from upstream failures", async () => {
+  const statuses = [403, 451, 500, 200, 200];
+  vi.stubGlobal("fetch", () => new Response(statuses.length === 1 ? "{}" : "!", { status: statuses.shift() }));
+  const { venueOutcomes } = await fetchGlobalCexTickers();
+  expect(Object.values(venueOutcomes).map(v => v.kind)).toEqual(
+    ["blocked", "blocked", "upstream-error", "upstream-error", "upstream-error"]);
 });

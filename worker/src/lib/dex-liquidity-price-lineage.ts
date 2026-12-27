@@ -4,6 +4,9 @@ import {
   BINANCE_MARKETS,
   BITSTAMP_MARKETS,
   COINBASE_PRODUCTS,
+  GLOBAL_CEX_MARKETS,
+  GLOBAL_CEX_USDT_ANCHOR_ORDER,
+  GLOBAL_CEX_VENUES,
   KRAKEN_MARKETS,
   binanceMarketMatchesAsset,
   bitstampMarketMatchesAsset,
@@ -136,7 +139,7 @@ export function admitsRollbackDexVote(upstreamKeys: readonly string[] | undefine
   return upstreamKeys === undefined || (upstreamKeys.length > 0 && !upstreamKeys.some((key) => claimedKeys.has(key)));
 }
 
-/** Coinbase stablecoin-quoted books also depend on the active USDC/USD anchor conversion. */
+/** Converted books also depend on the venue that supplied the USD anchor. */
 export function directUsdVenueKeys(
   source: string,
   symbol: string | undefined,
@@ -145,6 +148,17 @@ export function directUsdVenueKeys(
 ): string[] | undefined {
   const normalizedSymbol = symbol?.trim().toUpperCase();
   if (!normalizedSymbol) return;
+  const venue = GLOBAL_CEX_VENUES.find((key) => key === source);
+  if (venue) {
+    if (!stablecoinId || WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.symbol.toUpperCase() !== normalizedSymbol) return;
+    const market = GLOBAL_CEX_MARKETS[venue].find((row) => row.stablecoinId === stablecoinId);
+    if (!market) return;
+    if (market.quoteAsset === "USDC" || venue === "bitvavo") {
+      return [`venue:${venue}`, resolveCurveAnchorVenueKey(usdcAnchorVenueKey)];
+    }
+    // Without a run receipt, reserve every possible conversion venue for overlap checks.
+    return [...new Set([venue, ...GLOBAL_CEX_USDT_ANCHOR_ORDER[venue]])].map((key) => `venue:${key}`);
+  }
   if (
     source === "binance" &&
     BINANCE_MARKETS.some((row) => binanceMarketMatchesAsset(row, normalizedSymbol, stablecoinId) && row.pair === normalizedSymbol + "USD")
@@ -222,7 +236,9 @@ export function classifyDexObservationLineage(row: DexPriceObs): DexObservationL
   const published = readDexPriceLineage(mark);
   if (typeof mark.source !== "string" || !mark.source.trim()) return "counterparty-mark-invalid";
   const symbol = WORKER_TRACKED_META_BY_ID.get(mark.stablecoinId)?.symbol;
-  const venueKeys = mark.source.split("+").map((source) => directUsdVenueKeys(source, symbol, mark.stablecoinId));
+  const venueKeys = mark.source.split("+").map((source) =>
+    published.upstreamKeys?.includes(`venue:${source}`) && GLOBAL_CEX_VENUES.some((key) => key === source)
+      ? [] : directUsdVenueKeys(source, symbol, mark.stablecoinId));
   if (published.upstreamKeys?.length === 0 || (published.pricePoolKeys?.length === 0 && !published.upstreamKeys)) {
     return "counterparty-lineage-unproven";
   }
