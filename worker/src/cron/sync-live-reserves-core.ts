@@ -612,15 +612,20 @@ export async function syncReserveCoin(args: {
           const attemptWarnings = [...warnings, withheldWarning];
           logWorkerEventArgs("handler", "warn", `[sync-live-reserves] ${coin.id}: ${withheldWarning.message}`);
           // A degraded attempt can still serve an already held packet. An observed
-          // veto must close it even when the old composition stays authoritative.
-          const attemptStatus = result.redemptionHoldBlocked ? "error" : "degraded";
+          // veto or tighter limit must close it even when the old composition stays authoritative.
+          let holdBlocked = result.redemptionHoldBlocked === true;
+          if (!holdBlocked && result.redemptionHoldLimits && retained.metadata.redemption) {
+            const { exceedsRedemptionLimits } = await import("../lib/redemption-backstop/reserve-reading");
+            holdBlocked = exceedsRedemptionLimits(retained.metadata.redemption, result.redemptionHoldLimits);
+          }
+          const attemptStatus = holdBlocked ? "error" : "degraded";
           const { finalized } = await recordFailure(
             attemptStatus,
             primaryFallbackWarning.message,
             FALLBACK_WITHHELD_WARNING_CODE,
             attemptWarnings,
             {
-              ...(result.redemptionHoldBlocked ? { redemptionHoldBlocked: true } : {}),
+              ...(holdBlocked ? { redemptionHoldBlocked: true } : {}),
               withheldFallback: {
                 admissionReasons: fallbackAdmission.reasons,
                 retainedSnapshotAttemptId: retained.attemptId ?? null,
@@ -635,7 +640,7 @@ export async function syncReserveCoin(args: {
           }
           return timedResult({
             breakerKey,
-            status: result.redemptionHoldBlocked ? "failed" : "synced",
+            status: holdBlocked ? "failed" : "synced",
             attemptStatus,
             breakerOutcome: true,
             warningMessages: attemptWarnings.map((warning) => `${coin.id}:${warning.code}`),

@@ -1,4 +1,4 @@
-import { V9_PUBLIC_MATERIALIZATION_CENSUS_SQL, V9_SITE_DIGESTS_SQL } from "./v9-slot-window";
+import { readV9MaterializationState, V9_PUBLIC_MATERIALIZATION_CENSUS_SQL, V9_SITE_DIGESTS_SQL } from "./v9-slot-window";
 import { SAFETY_SCORE_V9_PUBLICATION_MAX_READ_STORED_BYTES } from "@shared/lib/safety-score-v9-publication-limits";
 import { createHash } from "node:crypto";
 import { Buffer as NodeBuffer } from "node:buffer";
@@ -332,24 +332,31 @@ export async function materializeV9AcceptedPublication(
   } finally {
     if (timing) timing.materializeSelect = Date.now() - startedAtMs;
   }
-  // A committed selection wins over a late abort or an ambiguous batch response.
+  // A committed selection wins over a late abort or an ambiguous batch response,
+  // but only when the canonical publication and complete marker pass the exact slot predicate.
+  const stagedSiteDigestsJson = stableJsonStringifyV1(staged.siteDigests);
   const selected = await db.prepare(`SELECT 1 FROM cache m JOIN safety_score_public_manifests pub
     ON pub.generation_id = json_extract(m.value, '$.publicationGenerationId')
       AND pub.payload_sha256 = json_extract(m.value, '$.payloadSha256')
       AND pub.projection_version = json_extract(m.value, '$.projectionVersion')
-    WHERE m.key = ? AND pub.generation_id = ? AND pub.payload_sha256 = ? AND pub.projection_version = ?
+    WHERE m.key = ? AND json_valid(m.value)
+      AND json_extract(m.value, '$.publishedAtSec') = ?
+      AND json_extract(m.value, '$.siteRepresentationCount') = ?
+      AND json_extract(m.value, '$.sha256') = ?
+      AND json_extract(m.value, '$.siteDigests') = ?
+      AND pub.generation_id = ? AND pub.payload_sha256 = ? AND pub.projection_version = ?
       AND pub.manifest = ? AND pub.retired_at IS NULL
       AND (SELECT count(*) FROM safety_score_site_manifests s WHERE s.generation_id = pub.generation_id
         AND s.projection_version = pub.projection_version AND s.payload_sha256 = pub.payload_sha256
         AND s.retired_at IS NULL) = ? AND ${V9_PUBLIC_MATERIALIZATION_CENSUS_SQL} AND ${V9_SITE_DIGESTS_SQL} = ?`)
-    .bind(V9_PUBLIC_MATERIALIZATION_CACHE_KEY, generationId, source.payloadSha256, V9_PUBLIC_REPRESENTATION_VERSION,
-      stableJsonStringifyV1(staged.manifest), staged.siteCount, stableJsonStringifyV1(staged.siteDigests)).first();
-  if (selected) {
+    .bind(V9_PUBLIC_MATERIALIZATION_CACHE_KEY, staged.manifest.publishedAtSec, staged.siteCount,
+      staged.manifest.sha256, stagedSiteDigestsJson, generationId, source.payloadSha256, V9_PUBLIC_REPRESENTATION_VERSION,
+      stableJsonStringifyV1(staged.manifest), staged.siteCount, stagedSiteDigestsJson).first();
+  const state = await readV9MaterializationState(db);
+  if (selected && state?.generation_id === generationId && state.payload_sha256 === source.payloadSha256 && state.pending === 0) {
     return { status: "materialized", publicationGenerationId: generationId, siteRepresentationCount: staged.siteCount };
   }
-  const canonical = await db.prepare(`SELECT json_extract(value, '$.identity.publicationGenerationId') AS generation_id
-    FROM cache WHERE key = ?`).bind(SAFETY_SCORE_V9_CACHE_KEYS.publication).first<{ generation_id: string | null }>();
-  if (canonical !== null && canonical.generation_id !== generationId) return { status: "superseded", publicationGenerationId: generationId };
+  if (state !== null && state.generation_id !== generationId) return { status: "superseded", publicationGenerationId: generationId };
   throwIfAborted(signal);
   throw selectionError ?? new Error("v9-public-materialization-selection-unconfirmed");
 }

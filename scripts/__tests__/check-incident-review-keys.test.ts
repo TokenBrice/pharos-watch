@@ -73,6 +73,15 @@ describe("incident review keys pass on authored rows", () => {
     });
     expect(checkIncidentReviewKeys(dir).findings).toEqual([]);
   });
+
+  it("pins bridge control-key compilation to authored review dates instead of wall-clock time", () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2028-12-27T00:00:00Z"));
+    try {
+      expect(checkIncidentReviewKeys(process.cwd()).findings).toEqual([]);
+    } finally {
+      now.mockRestore();
+    }
+  });
 });
 
 describe("incident review keys reject invalid identities, retirements, and stable ids", () => {

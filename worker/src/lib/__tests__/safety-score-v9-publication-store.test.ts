@@ -34,6 +34,7 @@ import {
   loadV9PublicMaterializedResponse as loadMat,
   materializeV9AcceptedPublication as materializePub, stageV9PublicMaterialization, v9StagedPublicMaterializationStatements,
 } from "../report-cards-v9-materialization";
+import { readV9MaterializationState } from "../v9-slot-window";
 import {
   buildSafetyScoreV9AcceptedProjections as buildProj,
   parseSafetyScoreV9AcceptedBaselineProjection as parseBaseProj,
@@ -757,6 +758,18 @@ describe("Safety Score V9 publication payload chunks", () => {
     const restoredDetail = await hDetail(db, detailUrl);
     expect(restoredDetail.status).toBe(200);
     expect(await restoredDetail.text()).toBe(expectedDetail);
+    // Body-only corruption marks materialization pending so scheduled recovery repairs it.
+    sqlite.exec("UPDATE safety_score_site_fragments SET body = 'bad' WHERE representation_key = 'table' AND ordinal = 0");
+    expect((await readV9MaterializationState(db))?.pending).toBe(1);
+    // Rolled-back replacement against a pre-upgrade marker lacking sha256/siteDigests must reject, not report materialized.
+    await materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 });
+    const legacyMarker = JSON.parse(getV(sqlite, MAT_KEY)!);
+    delete legacyMarker.sha256; delete legacyMarker.siteDigests;
+    setV(sqlite, MAT_KEY, JSON.stringify(legacyMarker));
+    sqlite.exec(`CREATE TRIGGER abort_mat BEFORE UPDATE ON cache WHEN NEW.key = '${MAT_KEY}' BEGIN SELECT RAISE(ABORT, 'rollback'); END`);
+    await expect(materializePub(db, { publication: reassembled!, health: currentInput(pub).publicationHealth, payloadSha256: JSON.parse(inline).payloadSha256 })).rejects.toThrow(/rollback/);
+    expect((await readV9MaterializationState(db))?.pending).toBe(1);
+    sqlite.exec("DROP TRIGGER abort_mat");
     sqlite.prepare("DELETE FROM cache WHERE key = ?").run(historical.chunks[historical.chunks.length - 1]!.key);
     await expect(loadPub(db)).rejects.toThrow(/payload chunks/);
   });

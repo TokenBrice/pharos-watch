@@ -15,7 +15,7 @@ import usdfc from "@shared/data/stablecoins/coins/usdfc-secured-finance.json";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { NOW_SEC, WAD, v1Network } from "./fixtures/numeric-corpus-fixtures";
-import type { AdapterResult } from "../types";
+import { RedemptionHoldBlockedError, RedemptionHoldLimitedError, type AdapterResult } from "../types";
 
 function expectNoRedemptionFields(result: AdapterResult, ...fields: string[]) {
   for (const field of fields) expect(result.metadata?.redemption).not.toHaveProperty(field);
@@ -791,6 +791,14 @@ function onchainNetwork(o: { wstEthRaw?: bigint; wstEthDebt?: bigint; wbtcRaw?: 
 describe("fx", () => {
   it.each([["0xee65a03c", "collateral"], ["0xf9d45fd2", "debt"]])("rejects an independently unreadable on-chain %s read", async (selector, kind) => {
     await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing: { pool: WSTETH_POOL, selector } }), nowSec: 1_757_000_000, validate: false })).rejects.toThrow(`fx on-chain ${kind} read failed for wstETH`);
+  });
+
+  it("preserves measured debt veto and ceiling when a collateral read fails", async () => {
+    const missing = { pool: WSTETH_POOL, selector: FX_COLLATERAL_SELECTOR };
+    await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing, wstEthDebt: 0n, wbtcDebt: 0n }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toBeInstanceOf(RedemptionHoldBlockedError);
+    await expect(runAdapter("fx", fxCoin, { network: onchainNetwork({ missing, wstEthDebt: 2n * WAD, wbtcDebt: 1n * WAD }), nowSec: 1_757_000_000, validate: false }))
+      .rejects.toMatchObject({ constructor: RedemptionHoldLimitedError, limits: { capacityUsd: 3 } });
   });
 
   it("values on-chain pool raw collateral in each pool's raw unit (stETH for the wstETH pool)", async () => {

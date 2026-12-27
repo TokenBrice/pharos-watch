@@ -1,6 +1,13 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
-import { RedemptionReadUnavailableError, type AdapterFn, type AdapterContext, type AdapterResult } from "./types";
+import {
+  RedemptionHoldBlockedError,
+  RedemptionHoldLimitedError,
+  RedemptionReadUnavailableError,
+  type AdapterFn,
+  type AdapterContext,
+  type AdapterResult,
+} from "./types";
 import {
   decimalNumberFromBigInt,
   fetchDefiLlamaPrices,
@@ -142,21 +149,29 @@ function resolveFxRedeemGate(read: (label: string) => boolean | null): FxRedeemG
 export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => {
   const input = requireOnchainInput(config.inputs.primary, "fx");
   const params = parseLiveReserveAdapterParams("fx", config.params);
-  const balances = await mapWithConcurrency(FX_POOL_KEYS, 4, async (key): Promise<FxBalance> => {
+  const reads = await mapWithConcurrency(FX_POOL_KEYS, 4, async (key) => {
     const meta = TOKEN_META[key];
     const onchain = bindAdapterCalls(input, params, signal, ctx, 12_000);
     const [amountRaw, debtRaw] = await Promise.all([
       onchain.uint256(meta.poolAddress, GET_TOTAL_RAW_COLLATERALS_SELECTOR),
       onchain.uint256(meta.poolAddress, GET_TOTAL_RAW_DEBTS_SELECTOR),
     ]);
-    if (amountRaw == null) {
-      throw new RedemptionReadUnavailableError(`fx on-chain collateral read failed for ${key}`);
-    }
-    if (debtRaw == null) {
-      throw new RedemptionReadUnavailableError(`fx on-chain debt read failed for ${key}`);
-    }
     return { key, amountRaw, debtRaw };
   });
+  const missing = reads.find(({ amountRaw, debtRaw }) => amountRaw == null || debtRaw == null);
+  if (missing) {
+    const msg = `fx on-chain ${missing.amountRaw == null ? "collateral" : "debt"} read failed for ${missing.key}`;
+    if (reads.every(({ debtRaw }) => debtRaw != null)) {
+      if (reads.every(({ debtRaw }) => debtRaw === 0n)) throw new RedemptionHoldBlockedError(msg);
+      throw new RedemptionHoldLimitedError(msg, {
+        capacityUsd: reads.reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw!, 18), 0),
+      });
+    }
+    throw new RedemptionReadUnavailableError(msg);
+  }
+  const balances: FxBalance[] = reads.map(({ key, amountRaw, debtRaw }) => ({
+    key, amountRaw: amountRaw!, debtRaw: debtRaw!,
+  }));
 
   const gates = await fetchOnchainMulticall3({
     calls: [

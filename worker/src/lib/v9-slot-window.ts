@@ -16,11 +16,11 @@ import { SAFETY_SCORE_V9_CACHE_KEYS } from "./safety-score-v9/publication-cache-
 import type { CronResult } from "./cron-logger";
 import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY, V9_PUBLIC_REPRESENTATION_VERSION } from "@shared/types/report-cards-v9-materialization";
 
-// Both selection and recovery require an exact census. The primary keys
-// guarantee unique ordinals, so integer min/max and count prove continuity.
+// Both selection and recovery require an exact census and matching fragment byte lengths.
 export const V9_PUBLIC_MATERIALIZATION_CENSUS_SQL = `
   (SELECT count(*) = json_array_length(pub.manifest, '$.fragments')
       AND min(ordinal) = 0 AND max(ordinal) = count(*) - 1 AND min(typeof(ordinal) = 'integer')
+      AND sum(CASE WHEN length(CAST(body AS BLOB)) IS json_extract(pub.manifest, '$.fragments[' || ordinal || '].bytes') THEN 1 ELSE 0 END) = count(*)
     FROM safety_score_public_fragments
     WHERE generation_id = pub.generation_id AND projection_version = pub.projection_version
       AND payload_sha256 = pub.payload_sha256)
@@ -35,6 +35,7 @@ export const V9_PUBLIC_MATERIALIZATION_CENSUS_SQL = `
           '$.factSetDigest', '$.resultDigest', '$.publishedAtSec', '$.asOfSec', '$.encoding')
         OR (SELECT count(*) = json_array_length(s.manifest, '$.fragments')
               AND min(ordinal) = 0 AND max(ordinal) = count(*) - 1 AND min(typeof(ordinal) = 'integer')
+              AND sum(CASE WHEN length(CAST(f.body AS BLOB)) IS json_extract(s.manifest, '$.fragments[' || f.ordinal || '].bytes') THEN 1 ELSE 0 END) = count(*)
             FROM safety_score_site_fragments f
             WHERE f.generation_id = s.generation_id AND f.projection_version = s.projection_version
               AND f.payload_sha256 = s.payload_sha256 AND f.representation_key = s.representation_key) IS NOT 1 END))`;

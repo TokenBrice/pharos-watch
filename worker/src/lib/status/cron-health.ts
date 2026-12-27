@@ -885,7 +885,7 @@ export async function loadCronHealth(
     () => db.prepare(`SELECT job, schedule_key, last_invoked_at, last_completed_at, last_outcome,
         COALESCE(last_publication_at, CASE WHEN job = 'yield-coverage-audit'
           AND last_productive_invocation_id = last_invocation_id
-          THEN (SELECT json_extract(value, '$.reportedAt') FROM cache WHERE key = 'yield-coverage-audit') END) AS output_at
+          THEN (SELECT json_extract(value, '$.reportedAt') FROM cache WHERE key = 'yield-coverage-audit' AND json_valid(value)) END) AS output_at
       FROM worker_producer_heads
       WHERE last_outcome <> 'skipped_neutral' OR last_productive_at IS NOT NULL OR last_publication_at IS NOT NULL
       UNION ALL SELECT job, NULL, NULL, NULL, NULL, NULL FROM worker_producer_retained_counts

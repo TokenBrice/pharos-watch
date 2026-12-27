@@ -151,14 +151,35 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
   },
 ];
 
+function normalizePoolId(pool: string | null | undefined): string {
+  const trimmed = pool?.trim() ?? "";
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)
+    ? trimmed.toLowerCase()
+    : trimmed;
+}
+
+function publishedPoolIdFromSourceKey(sourceKey: string): string | undefined {
+  const withoutLink = sourceKey.replace(/^linked-variant:[^:]+:/, "");
+  const candidate = withoutLink.startsWith("defillama-auto:")
+    ? withoutLink.slice("defillama-auto:".length)
+    : withoutLink.startsWith("defillama:")
+      ? withoutLink.slice("defillama:".length)
+      : withoutLink;
+  const normalized = normalizePoolId(candidate);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(normalized)
+    ? normalized
+    : undefined;
+}
+
 export function findReviewedYieldSourceExclusion(params: {
   stablecoinId?: string;
   sourceKey?: string | null;
   project?: string | null;
   pool?: string | null;
 }): YieldOpportunityExclusion | undefined {
+  const normalizedPool = normalizePoolId(params.pool);
   return YIELD_OPPORTUNITY_EXCLUSIONS.find(({ assetSources, poolIds, legacyPoolIds, projects }) => {
-    if (legacyPoolIds?.includes(params.pool ?? "")) return true;
+    if (legacyPoolIds?.includes(normalizedPool)) return true;
     if (assetSources) {
       const { sourceKey } = params;
       return assetSources.stablecoinId === params.stablecoinId && sourceKey != null &&
@@ -166,7 +187,7 @@ export function findReviewedYieldSourceExclusion(params: {
           || assetSources.sourceKeyPrefixes?.some((prefix) => sourceKey.startsWith(prefix)) === true);
     }
     return poolIds
-      ? poolIds.includes(params.pool ?? "")
+      ? poolIds.includes(normalizedPool)
       : projects.includes(params.project?.trim().toLowerCase() ?? "");
   });
 }
@@ -184,9 +205,11 @@ export function isReviewedPublishedYieldSourceExcluded(
       && assetSources.sourceLabels?.includes(yieldSource) === true);
   }
   const ownerId = resolveLinkedVariantSourceOwnerId(stablecoinId, sourceKey);
+  const unwrappedKey = ownerId ? sourceKey.slice(`linked-variant:${ownerId}:`.length) : sourceKey;
   return isReviewedYieldSourceExcluded({
     stablecoinId: ownerId ?? stablecoinId,
-    sourceKey: ownerId ? sourceKey.slice(`linked-variant:${ownerId}:`.length) : sourceKey,
+    sourceKey: unwrappedKey,
+    pool: publishedPoolIdFromSourceKey(unwrappedKey),
   }) || (!ownerId && YIELD_OPPORTUNITY_EXCLUSIONS.some(({ assetSources }) =>
     assetSources?.legacyParent?.stablecoinId === stablecoinId &&
     (assetSources.legacyParent.poolId === sourceKey || assetSources.sourceKeyPrefixes?.some((prefix) => sourceKey.startsWith(prefix)))));

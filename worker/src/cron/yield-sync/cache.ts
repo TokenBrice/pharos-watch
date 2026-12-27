@@ -1,4 +1,5 @@
 import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
+import { findReviewedYieldSourceExclusion } from "../../lib/yield-config/yield-opportunity-exclusions";
 import { YIELD_POOL_MAP, YIELD_POOL_RESTRICTED_REWARD_IDS } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import type {
@@ -77,7 +78,7 @@ function canonicalDlPoolRow<T extends { pool?: unknown }>(row: T): T {
  * the pin read as absent (R2/R6).
  */
 export function createYieldRelevantDlPoolPredicate(): (
-  pool: Pick<DlPool, "pool" | "stablecoin" | "exposure"> & { symbol?: unknown },
+  pool: Pick<DlPool, "pool" | "stablecoin" | "exposure"> & { symbol?: unknown; project?: unknown },
 ) => boolean {
   const pinnedPoolIds = new Set([
     ...Object.values(YIELD_POOL_MAP),
@@ -86,11 +87,18 @@ export function createYieldRelevantDlPoolPredicate(): (
   const variantSymbols = new Set(
     Object.values(YIELD_VARIANT_MAP).map(({ variantSymbol }) => variantSymbol.toLowerCase()),
   );
-  return (pool) => pool.exposure === "single" && (
-    pool.stablecoin
-    || (typeof pool.pool === "string" && pinnedPoolIds.has(canonicalDlPoolId(pool.pool)))
-    || (typeof pool.symbol === "string" && variantSymbols.has(pool.symbol.toLowerCase()))
-  );
+  return (pool) => {
+    const id = typeof pool.pool === "string" ? canonicalDlPoolId(pool.pool) : undefined;
+    if (findReviewedYieldSourceExclusion({
+      project: typeof pool.project === "string" ? pool.project : undefined,
+      pool: id,
+    })?.disposition === "terminal") return true;
+    return pool.exposure === "single" && (
+      pool.stablecoin
+      || (id != null && pinnedPoolIds.has(id))
+      || (typeof pool.symbol === "string" && variantSymbols.has(pool.symbol.toLowerCase()))
+    );
+  };
 }
 
 export const DETERMINISTIC_ONCHAIN_COOLDOWN_SEC = 6 * 3600;

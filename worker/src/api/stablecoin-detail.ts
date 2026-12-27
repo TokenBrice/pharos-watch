@@ -18,6 +18,7 @@ import {
   createDetailResponseHelpers,
   createFreshCacheHitHeaders,
   createStaleCacheHitHeaders,
+  logUpstreamException,
 } from "./stablecoin-detail/shared";
 import { applyCuratedDetailAddress, resetDefiLlamaDetailStateForTests } from "./stablecoin-detail/defillama";
 import { routeStablecoinDetail } from "./stablecoin-detail/router";
@@ -253,10 +254,18 @@ async function readStablecoinDetail(
       const leaseClaim = await claimDetailRefreshLease(db, id);
       if (leaseClaim.state === "busy") {
         if (withinStaleWindow) return hit;
-        // The owner may be this isolate, so share its result. Another isolate's refresh cannot be awaited.
+        // The owner may be this isolate, so share its result. Otherwise serve D1 history without hitting the provider.
         const inFlight = detailRefreshesInFlight.get(cacheKey);
-        return inFlight ? readSharedDetail(await inFlight)
-          : createDetailHistoryUnavailableResponse("detail-refresh-busy");
+        if (inFlight) return readSharedDetail(await inFlight);
+        try {
+          const fallback = await createDetailResponseHelpers({
+            db, stablecoinId: id, pegType, cached: null, execCtx: ctx,
+          }).trySupplyHistoryFallback("detail-refresh-busy");
+          if (fallback) return readSharedDetail(await materializeSharedResponse(fallback));
+        } catch (err) {
+          logUpstreamException("supply-history", id, err);
+        }
+        return createDetailHistoryUnavailableResponse("detail-refresh-busy");
       }
       logWorkerEventArgs("api", "warn",
         `[detail] cache past freshness budget stablecoin=${id} age=${age}; refreshing synchronously`,

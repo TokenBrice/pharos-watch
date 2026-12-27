@@ -293,6 +293,7 @@ export const V9_SCORE_EVALUATOR_SOURCE_PATHS = [
   "worker/src/lib/hash.ts",
   "worker/src/lib/json-parse.ts",
   "worker/src/lib/live-reserve-policy.ts",
+  "worker/src/lib/redemption-backstop/prior-route-fingerprints.ts",
   "worker/src/lib/redemption-backstop/reserve-reading.ts",
   "worker/src/lib/redemption-exit-route-observations.ts",
   "worker/src/lib/report-cards-fixed-input-cache-codec.ts",

@@ -697,7 +697,7 @@ describe("handleStablecoinDetail", () => {
       .toEqual({ count: 0 });
   });
 
-  it.each([[600, false], [600, true], [18_000, false], [18_000, true]] as const)(
+  it.each([[600, false], [600, true], [18_000, false], [18_000, true], [90_000, true], [90_000, false]] as const)(
     "keeps the failed-refresh cooldown for a %ss cache with supply fallback=%s",
     async (age, supplyFallback) => {
       const now = nowSec();
@@ -717,10 +717,14 @@ describe("handleStablecoinDetail", () => {
           const { ctx, waits } = makeCtx();
           const response = await usdtDetail(db, ctx);
           await Promise.all(waits);
-          expect(response.status).toBe(200);
           expectNoStore(response);
           expect(fetchSpy).toHaveBeenCalledTimes(offset === 60 ? 2 : 1);
-          const usedSupply = supplyFallback && age === 18_000 && refresh;
+          if (age === 90_000 && !supplyFallback) {
+            expect(response.status).toBe(refresh ? 502 : 503);
+            continue;
+          }
+          expect(response.status).toBe(200);
+          const usedSupply = supplyFallback && (age === 90_000 || (age === 18_000 && refresh));
           expect(response.headers.get("X-Data-Updated-At")).toBe(String(now - (usedSupply ? 86_400 : age)));
         }
         expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = 'detail:usdt-tether'").get())
