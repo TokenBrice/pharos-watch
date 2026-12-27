@@ -7,7 +7,7 @@ import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { validateCompositePricingSourceFreshness } from "../pricing-source-freshness";
 import { fetchPinnedEthereumRuntime } from "./pinned-ethereum-runtime";
-import { resolveTrustedOverrideParent, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
+import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 
 const SOURCE = "uniswap-v2-exact";
 const A7A5_ID = "a7a5-old-vector";
@@ -179,8 +179,9 @@ export async function fetchA7a5UniswapV2Price(
     if (tvlUsd < UNISWAP_V2_EXACT_POOL_GUARD.minTvlUsd) return reject("tvl-floor");
 
     const nowSec = Math.floor(Date.now() / 1000);
-    const parentClockSelected = parent.trustedParent.observedAt < head.timestamp;
-    const observedAt = parentClockSelected ? parent.trustedParent.observedAt : head.timestamp;
+    const { observedAt, observedAtMode } = selectOldestObservedClock([
+      parent.trustedParent, { observedAt: head.timestamp, observedAtMode: "upstream" },
+    ]);
     if (
       !validateCompositePricingSourceFreshness({ ...parent.trustedParent, nowSec, requireObservedAt: true }).accepted ||
       head.timestamp > nowSec ||
@@ -189,7 +190,6 @@ export async function fetchA7a5UniswapV2Price(
     ) {
       return reject("dependency-age");
     }
-    const observedAtMode = parentClockSelected ? (parent.trustedParent.observedAtMode ?? "upstream") : "upstream";
     return { price, source: SOURCE, confidence: "fallback", observedAt, observedAtMode };
   } catch {
     return reject("state-malformed");

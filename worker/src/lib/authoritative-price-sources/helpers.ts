@@ -506,15 +506,16 @@ export async function fetchGuardedCurvePoolPrice(
   if (Math.abs(impactPrice - smallPrice) / smallPrice > config.maxQuoteImpactRatio) return reject("quote-depth");
 
   // Multiplication must preserve the older dependency clock under this route's budget.
-  const parentClockSelected = quoteParent.trustedParent.observedAt < blockTimestamp;
-  const observedAt = parentClockSelected ? quoteParent.trustedParent.observedAt : blockTimestamp;
+  const { observedAt, observedAtMode } = selectOldestObservedClock([
+    quoteParent.trustedParent, { observedAt: blockTimestamp, observedAtMode: "upstream" },
+  ]);
   if (Math.floor(Date.now() / 1000) - observedAt > maxObservationAgeSec) return reject("dependency-age");
   return {
     price: smallPrice * quoteParent.trustedParent.price,
     source: config.source,
     confidence: "fallback",
     observedAt,
-    observedAtMode: parentClockSelected ? quoteParent.trustedParent.observedAtMode ?? "upstream" : "upstream",
+    observedAtMode,
   };
 }
 
@@ -932,7 +933,8 @@ export function buildCachedRateLiveOverride(
     price,
     source: CACHED_VAULT_RATE_SOURCE,
     confidence: "low",
-    observedAt: Math.min(rateObservedAt, parent.trustedParent.observedAt),
+    // A cached-rate rescue stays local even when its parent supplied the older upstream clock.
+    observedAt: selectOldestObservedClock([parent.trustedParent, { observedAt: rateObservedAt, observedAtMode: "local_fetch" }]).observedAt,
     observedAtMode: "local_fetch",
     metadata: {
       inheritedFrom: parent.parentId,

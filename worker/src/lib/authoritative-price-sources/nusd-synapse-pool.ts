@@ -6,6 +6,7 @@ import {
   PROTOCOL_REDEEM_SOURCE,
   quoteUsdcPrice,
   resolveTrustedOverrideParent,
+  selectOldestObservedClock,
   USDC_CIRCLE_ID,
   type CurrentPriceOverride,
   type LivePriceContext,
@@ -160,13 +161,11 @@ async function fetchNusdSynapsePoolPrice(
 
   const price = smallPrice * freshParent.trustedParent.price;
   if (!Number.isFinite(price) || price <= 0) return reject("price-invalid");
-  const parentOlder = freshParent.trustedParent.observedAt < pinned.blockTs;
   return {
     price,
     source: PROTOCOL_REDEEM_SOURCE,
     confidence: "fallback",
-    observedAt: parentOlder ? freshParent.trustedParent.observedAt : pinned.blockTs,
-    observedAtMode: parentOlder ? freshParent.trustedParent.observedAtMode ?? "upstream" : "upstream",
+    ...selectOldestObservedClock([freshParent.trustedParent, { observedAt: pinned.blockTs, observedAtMode: "upstream" }]),
   };
 }
 

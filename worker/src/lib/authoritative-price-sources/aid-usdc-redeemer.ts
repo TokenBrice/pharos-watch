@@ -9,6 +9,7 @@ import {
   ETHEREUM_CHAIN,
   PROTOCOL_REDEEM_SOURCE,
   resolveTrustedOverrideParent,
+  selectOldestObservedClock,
   USDC_CIRCLE_ID,
   type CurrentPriceOverride,
   type LivePriceContext,
@@ -180,9 +181,9 @@ export async function fetchAidUsdcRedeemerPrice(
   const price = parent.trustedParent.price * quoteUnitsPerToken;
   if (!Number.isFinite(price) || price <= 0) return reject("price-invalid");
 
-  const parentClockSelected = parent.trustedParent.observedAt <= headTimestamp;
-  const observedAt = parentClockSelected ? parent.trustedParent.observedAt : headTimestamp;
-  const observedAtMode = parentClockSelected ? (parent.trustedParent.observedAtMode ?? "upstream") : "upstream";
+  const { observedAt, observedAtMode } = selectOldestObservedClock([
+    parent.trustedParent, { observedAt: headTimestamp, observedAtMode: "upstream" },
+  ]);
   const maxAgeSec = getPricingSourceRegistryEntry(PROTOCOL_REDEEM_SOURCE)?.maxTrustedAgeSec;
   if (maxAgeSec == null || Math.floor(Date.now() / 1000) - observedAt > maxAgeSec) return reject("dependency-age");
 

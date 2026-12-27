@@ -1,3 +1,4 @@
+import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { decodeAbiParameters, encodeAbiParameters, parseAbiParameters, toFunctionSelector } from "viem/utils";
 import { CIRCUIT_SOURCE } from "../constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../dex-cron-constants";
@@ -42,7 +43,8 @@ export async function fetchUsduUniswapV3Price(context: LivePriceContext, signal?
     { allowFreshReplaySafeSingleSourceParent: true });
   if (!parent) return reject("parent-unavailable");
   const age = Math.floor(Date.now() / 1000) - parent.trustedParent.observedAt;
-  if (age < 0 || age >= 300) return reject("parent-age");
+  const maxAgeSec = getPricingSourceRegistryEntry("uniswap-v3-exact")?.maxTrustedAgeSec;
+  if (maxAgeSec == null || age < 0 || age >= maxAgeSec) return reject("parent-age");
   const pinned = await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject, signal);
   if (!pinned) return null;
   const { options, block, head, tag } = pinned;
@@ -97,7 +99,7 @@ export async function fetchUsduUniswapV3Price(context: LivePriceContext, signal?
       { observedAt: head.timestamp, observedAtMode: "upstream" },
       parent.trustedParent,
     ]);
-    if (Math.floor(Date.now() / 1000) - observedAt >= 300) return reject("dependency-age");
+    if (Math.floor(Date.now() / 1000) - observedAt >= maxAgeSec) return reject("dependency-age");
     return { price, source: "uniswap-v3-exact", confidence: "fallback", observedAt, observedAtMode };
   } catch { return reject("state-malformed"); }
 }
