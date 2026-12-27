@@ -282,8 +282,8 @@ export interface LivePriceContext {
   lastRejectionReason?: string | null;
   /** True only when a completed live vault read measured and rejected an invalid/zero rate (distinct from RPC error + cached tombstone). */
   vaultRateLiveRejected?: boolean;
-  /** Durable last-good vault rates loaded once per stage; read-only for providers. */
-  vaultRateCache?: ReadonlyMap<string, CachedVaultRate>;
+  /** An empty map confirms absence. Null means D1 could not verify rejection tombstones. */
+  vaultRateCache?: ReadonlyMap<string, CachedVaultRate> | null;
   /** Fresh live vault rates collected during the stage for one durable post-loop write. */
   vaultRateWrites?: Map<string, CachedVaultRate>;
   /** Primary Multicall3-batched vault rates prefetched for this run; absent vaults fall back to single-call reads. */

@@ -16,11 +16,11 @@ describe("durable authoritative vault rates", () => {
     insert.run("negative", -1, now - 1, now);
     insert.run("", 1, now - 1, now);
     const cache = await readVaultRateCache(db, now);
-    expect([...cache]).toEqual([
+    expect([...cache!]).toEqual([
       ["fresh", { rate: 1.05, observedAt: now - CACHED_VAULT_RATE_MAX_AGE_SEC + 1 }],
       ["zero", { rate: 0, observedAt: now - 1 }],
     ]);
-    expect(cache.has("absent")).toBe(false);
+    expect(cache?.has("absent")).toBe(false);
   });
 
   it("upserts the last-good rate and prunes only observations at the seven-day boundary", async () => {
@@ -34,7 +34,7 @@ describe("durable authoritative vault rates", () => {
       .toEqual({ rate: 1.08, observed_at: now - 2, updated_at: now });
     expect(sqlite.prepare("SELECT stablecoin_id FROM authoritative_vault_rates ORDER BY stablecoin_id").all())
       .toEqual([{ stablecoin_id: "replace" }, { stablecoin_id: "retain" }]);
-    expect((await readVaultRateCache(db, now)).get("replace")).toEqual({ rate: 1.08, observedAt: now - 2 });
+    expect((await readVaultRateCache(db, now))?.get("replace")).toEqual({ rate: 1.08, observedAt: now - 2 });
     // Monotonic clock: zero@100 blocks pos@100, recovery@110 wins, lagging pos@90 is rejected, equal-clock zero@110 wins.
     const step = async (rate: number, at: number) => {
       await writeVaultRateCache(db, new Map([["mono", { rate, observedAt: at }]]), now);
@@ -56,9 +56,10 @@ describe("durable authoritative vault rates", () => {
 
   it("does not invent a usable rate when the optional cache table is unavailable", async () => {
     const { sqlite, db } = fixtures.open();
+    expect(await readVaultRateCache(db, now)).toEqual(new Map());
     sqlite.exec("DROP TABLE authoritative_vault_rates");
-    expect(await readVaultRateCache(db, now)).toEqual(new Map());
+    expect(await readVaultRateCache(db, now)).toBeNull();
     await writeVaultRateCache(db, new Map([["unavailable", { rate: 1, observedAt: now }]]), now);
-    expect(await readVaultRateCache(db, now)).toEqual(new Map());
+    expect(await readVaultRateCache(db, now)).toBeNull();
   });
 });

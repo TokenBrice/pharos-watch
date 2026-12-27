@@ -278,7 +278,7 @@ describe("authoritative-price-sources", () => {
     expect(stats.assetAttempts).toEqual([expect.objectContaining({ assetId: "gtusdc-gauntlet", result: "resolved", source: "protocol-redeem-cached-rate" })]);
   });
 
-  it("keeps a rejected sBOLD supply-valuation rate unavailable to subsequent price enrichment", async () => {
+  it.each([true, false])("fences rejected sBOLD replay with readable ledger %s", async (readable) => {
     const { db, sqlite: handle } = createLatestSchemaSqlite();
     using sqlite = handle;
     const id = "sbold-k3-capital", at = currentTimeSec() - 60, parent = freshParent("bold-liquity", 1, "coingecko+pyth");
@@ -287,6 +287,7 @@ describe("authoritative-price-sources", () => {
     expect(await resolveVaultNavSupplyPrice(id, new Map([[parent.id, parent]]), db)).toBeNull();
     expect(sqlite.prepare("SELECT rate FROM authoritative_vault_rates WHERE stablecoin_id = ?").get(id)).toEqual({ rate: 0 });
     const stats = createStats();
+    if (!readable) sqlite.exec("ALTER TABLE authoritative_vault_rates RENAME TO offline");
     const overrides = await fetchLiveOverrides([unpricedChild(id), parent], { db, stats });
     expect(callAtBlockMock).toHaveBeenCalledTimes(2);
     expect(overrides.has(id)).toBe(false);

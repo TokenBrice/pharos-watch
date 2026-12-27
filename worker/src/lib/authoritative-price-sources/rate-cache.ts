@@ -16,15 +16,16 @@ function tolerateRateTableError(error: unknown): void {
   }
 }
 
-export async function readVaultRateCache(db: D1Database, nowSec: number): Promise<Map<string, CachedVaultRate>> {
+export async function readVaultRateCache(db: D1Database, nowSec: number): Promise<Map<string, CachedVaultRate> | null> {
   try {
     const rows = await db.prepare(
       `SELECT stablecoin_id, rate, observed_at
          FROM authoritative_vault_rates
         WHERE observed_at > ?`,
     ).bind(nowSec - CACHED_VAULT_RATE_MAX_AGE_SEC).all<VaultRateRow>();
+    if (!rows.success || !Array.isArray(rows.results)) return null;
     const cache = new Map<string, CachedVaultRate>();
-    for (const row of rows.results ?? []) {
+    for (const row of rows.results) {
       if (typeof row.stablecoin_id !== "string" || row.stablecoin_id.length === 0) continue;
       if (typeof row.rate !== "number" || !Number.isFinite(row.rate) || row.rate < 0) continue;
       if (typeof row.observed_at !== "number" || !Number.isFinite(row.observed_at) || row.observed_at <= 0) continue;
@@ -33,7 +34,7 @@ export async function readVaultRateCache(db: D1Database, nowSec: number): Promis
     return cache;
   } catch (error) {
     tolerateRateTableError(error);
-    return new Map();
+    return null;
   }
 }
 
