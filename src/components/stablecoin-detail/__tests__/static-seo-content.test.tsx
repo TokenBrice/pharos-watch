@@ -310,7 +310,7 @@ describe("StablecoinDetailSeoContent", () => {
     it("answers from a current reviewed route without implying that the reader qualifies", () => {
       const { items, answer } = getRedeemAnswer(reviewedRoute);
       expect(answer).toBe(
-        "Under the access terms reviewed on 2026-09-21, customers the issuer has verified can redeem TSTD for physical metal. " +
+        "TSTD redeems for physical metal. Pharos lists direct access as “Verified customers (reviewed 2026-09-21)”. " +
         "The redemption minimum is 430 TSTD (reviewed 2026-09-21). The reviewed terms do not establish a payout deadline. " +
         "Whether a given holder qualifies is set by the route's own terms, not by this summary.",
       );
@@ -328,7 +328,7 @@ describe("StablecoinDetailSeoContent", () => {
       expect(getRedeemAnswer({ ...reviewedRoute, outputAssetType: "stable-single", physicalCommodityDelivery: undefined, costModel: { kind: "dynamic-or-unclear", feeDescription: "Internal reviewer note: 0.10% with a $1,000 minimum", feeBpsMax: 10 }, v9RouteCostTerms: { minFeeUsd: 1_000 }, v9RouteReviewTerms: { minRedeemUsd: 100_000 } }).answer).not.toContain("Internal reviewer note");
 
       const unresolved = getRedeemAnswer({ ...reviewedRoute, outputAssetType: "bluechip-collateral", outputAssets: undefined, physicalCommodityDelivery: undefined, unresolvedOutputAssetKeys: ["fiat:USD", "stablecoin:identity-unspecified", "physical:XAU"], unresolvedOutputDisposition: "reviewed-external" }).answer;
-      expect(unresolved).toContain("can redeem TSTD for an unresolved output asset");
+      expect(unresolved).toContain("TSTD redeems for an unresolved output asset");
       expect(unresolved).not.toContain("blue-chip crypto collateral");
 
       expect(getRedeemAnswer({ ...reviewedRoute, outputAssetType: "stable-single", outputAssets: undefined, physicalCommodityDelivery: undefined, unresolvedOutputAssetKeys: ["fiat:MXN"], unresolvedOutputDisposition: "reviewed-external" }).answer).not.toContain("unresolved output asset");

@@ -65,10 +65,7 @@ function docsSupporting(
   docs: readonly RedemptionDoc[] | undefined,
   support: RedemptionDocSourceSupport,
 ): FactSource[] {
-  return (docs ?? [])
-    .filter((doc) => doc.supports?.includes(support))
-    .filter((doc) => isCitationPageUrl(doc.url))
-    .map((doc) => ({ label: doc.label, href: doc.url }));
+  return toCitationSources((docs ?? []).filter((doc) => doc.supports?.includes(support)));
 }
 
 function mergeRowSources(...groups: readonly FactSource[][]): FactSource[] {
@@ -329,7 +326,7 @@ function describeRedemptionOutput(config: RedemptionBackstopConfig): string {
   const outputSymbols = config.outputAssets?.map((asset) =>
     asset.startsWith("asset:") ? asset.slice("asset:".length).toUpperCase() : TRACKED_META_BY_ID.get(asset)?.symbol,
   );
-  if (outputSymbols?.every((symbol): symbol is string => Boolean(symbol))) {
+  if (outputSymbols?.length && outputSymbols.every((symbol): symbol is string => Boolean(symbol))) {
     const listed = outputSymbols.slice(0, 3);
     const rest = outputSymbols.length - listed.length;
     return `for ${formatProseList(rest > 0 ? [...listed, `${rest} other assets`] : listed)}`;
@@ -366,20 +363,21 @@ export function buildRedemptionAnswer(coin: StablecoinMeta): string | null {
       : `Pharos records the reviewed redemption route for ${coin.symbol} as suspended.`;
   }
   const qualification = REDEMPTION_DISPLAY_QUALIFICATIONS[coin.id];
-  const subject = eligibility?.holder && REDEMPTION_ELIGIBILITY_SUBJECTS[eligibility.holder];
+  const access = formatRedemptionFact(eligibility);
   const output = describeRedemptionOutput(config);
   const fee = formatRedemptionFact(feeBasis);
+  const minimumArticle = minimum?.unit === "bar-deposit" ? "a " : "";
   const settlement = config.v9RouteReviewTerms?.missingScoringFields?.includes("settlement")
     || config.physicalCommodityDelivery?.deliveryTermsUnbounded
     ? "The reviewed terms do not establish a payout deadline."
     : REDEMPTION_SETTLEMENT_SENTENCES[resolveReviewedRedemptionSettlement(config)];
   return [
-    qualification?.route && subject
+    qualification?.route && access
       ? `Under the route Pharos reviewed, ${qualification.route}.`
-      : eligibility && subject
-        ? `Under the access terms reviewed on ${eligibility.reviewedAt}, ${subject} can redeem ${coin.symbol} ${output}.`
-        : `${coin.symbol} redeems ${output}. Pharos has no verified eligibility terms for this route.`,
-    minimum ? `The redemption minimum is ${formatRedemptionFact(minimum)}.` : null,
+      : `${coin.symbol} redeems ${output}. ${access
+          ? `Pharos lists direct access as “${access}”.`
+          : "This review does not establish who qualifies."}`,
+    minimum ? `The redemption minimum is ${minimumArticle}${formatRedemptionFact(minimum)}.` : null,
     qualification?.settlement ?? settlement,
     fee ? `Fee basis — ${fee.replace(/\.$/, "")}.` : null,
     qualification?.sources
@@ -390,4 +388,3 @@ export function buildRedemptionAnswer(coin: StablecoinMeta): string | null {
     .filter(Boolean)
     .join(" ");
 }
-

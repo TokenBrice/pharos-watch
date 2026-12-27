@@ -15,7 +15,7 @@ import { renderStablecoinDetail } from "../../../scripts/lib/markdown-renderers"
 
 const llms = new Map(readFileSync("public/llms.txt", "utf8").split("\n").map((line) => [/\/stablecoin\/([^/]+)\/\)/.exec(line)?.[1], line]));
 
-it("states the same freeze, reserve-report, peg and chain facts for every active coin", () => {
+it("aligns freeze, redemption, reserve, peg and chain facts for every active coin", () => {
   const drift: string[] = [];
   for (const coin of ACTIVE_STABLECOINS) {
     const check = (ok: boolean, fact: string) => { if (!ok) drift.push(`${coin.id}: ${fact}`); };
@@ -25,8 +25,8 @@ it("states the same freeze, reserve-report, peg and chain facts for every active
     check(markdown.includes(answer), "redemption FAQ");
     for (const { label, left, leftSources } of buildComparisonEvidenceRows({ ...STATIC_COMPARISON_PAGES[0]!, left: coin })) {
       if (!left || !/redemption/i.test(label)) continue;
-      if (!label.includes("eligibility")) check(answer.includes(left), label);
-      else check(!answer.includes("no verified eligibility"), label);
+      const qualified = label.includes("eligibility") && answer.startsWith("Under the route Pharos reviewed,");
+      check(qualified || answer.includes(left) || (left.startsWith("Route suspended") && answer.includes("as suspended")), label);
       check(!!leftSources?.every(s => markdown.includes(s.href)), label + " sources");
     }
     const status = getResolvedBlacklistStatus(coin.id), freeze = normalizeFreezeStatusFromReview(status);
