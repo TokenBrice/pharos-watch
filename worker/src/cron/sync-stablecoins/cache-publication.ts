@@ -36,6 +36,7 @@ import {
   reviewedOnchainSupplyHoldFields,
   StablecoinListResponseSchema,
   summarizeValidationIssues,
+  validateAssetPricingSourceFreshness,
   writeInvalidStablecoinsDiagnostic,
   type CronResult,
   type StablecoinsPayload,
@@ -77,7 +78,7 @@ export interface ValidateAndCacheInput extends StablecoinsFxSelection {
 
 type PublicationAdmission =
   | { ok: true; payload: StablecoinListResponse; quarantined: PublicationQuarantinedAsset[]; quarantinedIndexes: Set<number> }
-  | { ok: false; issues: string };
+  | { ok: false; issues: string; observedAdmittedCount?: number };
 
 /**
  * DEC-03 publication boundary. Each normalized row is validated on its own against the published row
@@ -86,7 +87,11 @@ type PublicationAdmission =
  * publication below the intake floor. Native overlays and holds can remove observations even without
  * a schema quarantine. A cap without a market quote may publish but cannot establish a healthy cohort.
  */
-function admitPublishableAssets(payload: StablecoinsPayload, fxReferenceObservations?: FxReferenceEvidenceMap): PublicationAdmission {
+function admitPublishableAssets(
+  payload: StablecoinsPayload,
+  validationContext: ValidateAndCacheInput["validationContext"],
+  fxReferenceObservations?: FxReferenceEvidenceMap,
+): PublicationAdmission {
   const envelope = StablecoinListResponseSchema.safeParse({
     peggedAssets: [], fxFallbackRates: payload.fxFallbackRates, fxReferenceObservations,
   });
@@ -115,17 +120,30 @@ function admitPublishableAssets(payload: StablecoinsPayload, fxReferenceObservat
   if (duplicateIds.size > 0) {
     return { ok: false, issues: `identity: duplicate published ids ${[...duplicateIds].join(", ")}` };
   }
+  // An override can refresh the quote without refreshing the underlying CoinGecko cap.
+  const assessmentSec = Math.floor(Date.now() / 1000);
   const observedAdmittedCount = admitted.filter((row) =>
     !row.frozen &&
     row.supplyRestored !== true &&
     row.supplySource !== "onchain-supply-withheld" &&
     row.price != null && row.price > 0 && row.priceSource !== "cached" && isObservedPrice(row) &&
-    getCirculatingRawOrNull(row) !== null,
+    getCirculatingRawOrNull(row) !== null &&
+    (validationContext !== "fallback" || (
+      validateAssetPricingSourceFreshness(row.id, {
+        source: row.priceSource ?? "", observedAt: row.priceObservedAt, observedAtMode: row.priceObservedAtMode,
+        nowSec: assessmentSec, requireObservedAt: true,
+      }).accepted &&
+      (row.supplySource !== "coingecko-fallback" || validateAssetPricingSourceFreshness(row.id, {
+        source: "coingecko", observedAt: row.supplyObservedAt, observedAtMode: "upstream",
+        nowSec: assessmentSec, requireObservedAt: true,
+      }).accepted)
+    )),
   ).length;
   if (observedAdmittedCount < MIN_VALID_ASSET_COUNT) {
     const detail = quarantined.slice(0, 5).map((row) => `${row.id ?? "<no id>"}: ${row.issues}`).join("; ");
     return {
       ok: false,
+      observedAdmittedCount,
       issues: `floor: ${observedAdmittedCount} observed valid rows < ${MIN_VALID_ASSET_COUNT}${detail ? `; ${detail}` : ""}`,
     };
   }
@@ -187,7 +205,7 @@ function selectedPegReferences(pegRates: PegRatesResult, generation: string, leg
  */
 export async function validateAndWriteStablecoinsCache(
   input: ValidateAndCacheInput,
-  buildBlockedResult: (stablecoinsCacheAgeSec: number | null) => CronResult,
+  buildBlockedResult: (stablecoinsCacheAgeSec: number | null, observedAdmittedCount?: number) => CronResult,
 ): Promise<CacheValidationResult | CronResult> {
   const { assets, fxFallbackRates, db, syncStartSec, signal, validationContext } =
     input;
@@ -231,13 +249,13 @@ export async function validateAndWriteStablecoinsCache(
       if (assets[i].priceObservedAt == null) row.priceObservedAt = null;
     });
   }
-  const admission = admitPublishableAssets(normalizedPayload, publicFxEvidence);
+  const admission = admitPublishableAssets(normalizedPayload, validationContext, publicFxEvidence);
 
   if (!admission.ok) {
     const issueSummary = summarizeValidationIssues(admission.issues);
     const stablecoinsCacheAgeSec = await getStablecoinsCacheAgeSec(db);
     logWorkerEventArgs("handler", "error",
-      `[sync-stablecoins] Schema validation failed${validationContext === "fallback" ? " in CG fallback" : ""}; blocking stablecoins cache write:`,
+      `[sync-stablecoins] Publication admission failed${validationContext === "fallback" ? " in CG fallback" : ""}; blocking stablecoins cache write:`,
       issueSummary,
     );
     await writeInvalidStablecoinsDiagnostic(
@@ -253,7 +271,7 @@ export async function validateAndWriteStablecoinsCache(
       skippedBecauseNewer: false,
       cacheKey: "stablecoins",
       syncStartSec,
-      blockedResult: buildBlockedResult(stablecoinsCacheAgeSec),
+      blockedResult: buildBlockedResult(stablecoinsCacheAgeSec, admission.observedAdmittedCount),
       quarantinedAssets: [],
     };
   }

@@ -38,13 +38,13 @@ interface FallbackIntakeInput {
   cgData: CoinGeckoMcapData;
   syncStartSec: number;
   reportProgress?: CronProgressReporter;
-  validationReferences?: PriceValidationReferences;
   stablecoins?: readonly FallbackStablecoinMetadata[];
 }
 
 export function buildInsufficientFallbackResult(assetCount: number): CronResult {
   return {
     metadata: buildSyncMetadata({
+      reason: "observed-floor-not-met",
       rowsRead: assetCount,
       rowsWritten: 0,
       rowsDropped: 0,
@@ -105,7 +105,9 @@ export function buildFallbackAssetsFromCoinGecko(
       mcap: entry.mcap,
       supplyObservedAt: entry.observedAt,
       supplySource: "coingecko-fallback",
-      ...getCoinGeckoCapQuantity(meta, input.cgData[meta.geckoId], entry.mcap, entry.observedAt, input.validationReferences),
+      circulatingNative: null,
+      valuationPriceUsd: null,
+      valuationObservedAtSec: null,
       circulatingPrevDay: null,
       circulatingPrevWeek: null,
       circulatingPrevMonth: null,
@@ -115,6 +117,26 @@ export function buildFallbackAssetsFromCoinGecko(
   }
 
   return assets;
+}
+
+/** Convert only the original cap/quote pair that survived trusted-price prevalidation. */
+export function deriveFallbackCapQuantities(
+  assets: PeggedAsset[],
+  cgData: CoinGeckoMcapData,
+  previousTrustedPrices: ReadonlyMap<string, TrustedPriceReference>,
+  validationReferences?: PriceValidationReferences,
+): void {
+  for (const asset of assets) {
+    if (asset.supplySource !== "coingecko-fallback" || asset.supplyRestored ||
+      asset.priceSource !== "coingecko" || asset.price == null || asset.priceObservedAt !== asset.supplyObservedAt) continue;
+    const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
+    if (!meta?.geckoId) continue;
+    const entry = cgData[meta.geckoId];
+    const cap = getCirculatingRawOrNull(asset);
+    if (entry?.usd !== asset.price || cap == null) continue;
+    Object.assign(asset, getCoinGeckoCapQuantity(meta, entry, cap, asset.supplyObservedAt ?? null,
+      validationReferences, previousTrustedPrices.get(asset.id)));
+  }
 }
 
 export async function runFallbackIntakePhase(

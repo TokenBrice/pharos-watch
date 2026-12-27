@@ -32,7 +32,7 @@ import type { WithheldSevereQuote } from "../../lib/price-publish-policy";
 import { createAuthoritativeLivePriceOverrideStats, fetchAuthoritativeLivePriceOverrides } from "../../lib/authoritative-price-sources";
 import { loadOpenConfirmedDepegs, summarizeOpenDepegContinuity } from "../../lib/open-confirmed-depegs";
 import { isAbortResult, runSharedPriceCompletion } from "./post-enrichment";
-import { overlayFallbackCuratedAggregateSupply, runFallbackIntakePhase } from "./fallback-intake";
+import { deriveFallbackCapQuantities, overlayFallbackCuratedAggregateSupply, runFallbackIntakePhase } from "./fallback-intake";
 import {
   loadStablecoinsPublicationContinuity,
   runStablecoinsPostIntakePublication,
@@ -134,7 +134,7 @@ export async function syncViaCoingeckoFallback(
     "[sync-stablecoins:fallback]",
   );
   const intake = await runFallbackIntakePhase({
-    cgData, validationReferences,
+    cgData,
     syncStartSec,
     reportProgress,
   });
@@ -206,6 +206,7 @@ export async function syncViaCoingeckoFallback(
     assets, previousTrustedPrices, openConfirmedDepegs: openConfirmedDepegs.byId, validationContexts, validationReferences,
     logLabel: "Pre-rejected fallback price",
   });
+  if (replaySnapshot !== null) deriveFallbackCapQuantities(assets, cgData, previousTrustedPrices, validationReferences);
   const authoritativeOverrideStats = createAuthoritativeLivePriceOverrideStats();
   const authoritativeOverrides = await fetchAuthoritativeLivePriceOverrides(
     assets, signal, validationReferences,

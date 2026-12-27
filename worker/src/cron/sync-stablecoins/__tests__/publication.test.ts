@@ -65,7 +65,7 @@ function publicationInput(path: "main" | "fallback", db: D1Database, assets: Peg
 }
 
 const activeAssetWithSupply = (supplyUsd: number) => (meta: { id: string; name: string; symbol: string }) => makePeggedAsset({
-  id: meta.id, name: meta.name, symbol: meta.symbol, price: 1, priceSource: "coingecko",
+  id: meta.id, name: meta.name, symbol: meta.symbol, price: 1, priceSource: "coingecko", priceObservedAt: Math.floor(Date.now() / 1000),
   pegMechanism: "fiat-backed", circulating: { peggedUSD: supplyUsd }, chainCirculating: {}, chains: [],
 });
 

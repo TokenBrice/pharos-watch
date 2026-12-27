@@ -465,22 +465,25 @@ describe("runPostEnrichmentPricePipeline", () => {
 
   it.each([
     ["hbd-hive", 1.13, null, undefined], ["hbd-hive", 0.96, 0.96, undefined],
+    ...["coingecko+kraken", "coingecko+uniswap-v3-dex"].map(source => ["frnt-wyoming", 1, null, undefined, source] as const),
+    ["sbold-k3-capital", 1.09, 1.09, undefined, "protocol-redeem"], ["sbold-k3-capital", 1.09, null, undefined, "protocol-redeem", true],
     ...["frnt-wyoming", "hbd-hive"].flatMap(id => [true, false].map(first => [id, 0.4, null, first] as const)),
-  ] as const)("checks cached and staged CG evidence for %s at %s (expected %s, CG first %s)", async (id, price, expected, first) => {
+  ] as const)("checks cached and staged CG evidence for %s at %s (expected %s, CG first %s)", async (id, price, expected, first, source = "coingecko", unreadable = undefined) => {
     const now = 1_800_000_000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     const { sqlite, db } = makeCacheDb();
     const quote = { price, observedAt: now - 60, observedAtMode: "upstream" as const };
-    const rows = [{ id, source: "coingecko-low-volume", ...quote }];
+    const rows = source !== "coingecko" ? [] : [{ id, source: "coingecko-low-volume", ...quote }];
     if (first != null) rows.push({ id, source: "jupiter", ...quote });
     await writePriceCorroborationObservations(db, first === false ? rows.reverse() : rows, now);
     const asset = makeAsset({ id, pegType: "peggedUSD", price: null, priceSource: undefined, priceConfidence: null });
     try {
       const result = await runPostEnrichmentPricePipeline({
         ...pipelineInput(asset, db), syncStartSec: now, hiveVetoPrice: 0.93, validationReferences: undefined,
+        authoritativeOverrideStats: { ...createAuthoritativeLivePriceOverrideStats(), ...(unreadable && { vaultRateLedgerReason: "vault-rate-ledger-unreadable" }) },
         rejectedCgReasons: id === "hbd-hive" ? undefined : new Map([[id, COINGECKO_MICRO_VOLUME_OUTLIER_REASON]]),
-        priceCache: new Map([[id, { ...quote, updatedAt: quote.observedAt, source: "coingecko", confidence: "single-source",
-          syncedAt: quote.observedAt, agreeSources: ["coingecko"], consensusSources: ["coingecko"] }]]),
+        priceCache: new Map([[id, { ...quote, updatedAt: quote.observedAt, source, confidence: "single-source",
+          syncedAt: quote.observedAt, agreeSources: source.split("+"), consensusSources: source.split("+") }]]),
       }, "");
       if (isAbortResult(result)) throw new Error("unexpected abort");
       expect(asset.price ?? null).toBe(expected);

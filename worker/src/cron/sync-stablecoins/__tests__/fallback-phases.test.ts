@@ -109,8 +109,8 @@ describe("CoinGecko fallback phases", () => {
       id: "fixture-usd", price: 0.999, priceSource: "coingecko", priceConfidence: "single-source",
       supplyObservedAt: NOW_SEC - 60, priceUpdatedAt: NOW_SEC - 60, priceObservedAt: NOW_SEC - 60,
       priceObservedAtMode: "upstream", priceSyncedAt: NOW_SEC, supplySource: "coingecko-fallback",
-      circulating: { peggedUSD: 12_000_000 }, circulatingNative: 12_000_000 / 0.999,
-      valuationPriceUsd: 0.999, valuationObservedAtSec: NOW_SEC - 60,
+      circulating: { peggedUSD: 12_000_000 }, circulatingNative: null,
+      valuationPriceUsd: null, valuationObservedAtSec: null,
       circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: null, chains: [], chainCirculating: {},
     });
     for (const entry of [{ usd: 1, usd_market_cap: 5_000_000, last_updated_at: NOW_SEC - 901 }, { usd: 1, usd_market_cap: 5_000_000 }]) {

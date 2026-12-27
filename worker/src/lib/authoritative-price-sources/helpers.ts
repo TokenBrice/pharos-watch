@@ -833,6 +833,8 @@ function isTrustedCachedVaultRate(entry: CachedVaultRate | undefined, nowSec: nu
   return nowSec - entry.observedAt <= CACHED_VAULT_RATE_MAX_AGE_SEC;
 }
 
+export const VAULT_RATE_LEDGER_UNREADABLE = "vault-rate-ledger-unreadable";
+
 export function isFreshVaultRateTombstone(entry: CachedVaultRate | undefined, nowSec: number): boolean {
   return (
     entry != null &&
@@ -884,6 +886,11 @@ export async function resolveVaultAssetsPerShareWithCache(
   const cached = context.vaultRateWrites?.get(asset.id) ?? context.vaultRateCache?.get(asset.id);
   const freshTombstone = isFreshVaultRateTombstone(cached, nowSec) ? cached : null;
   if (liveRate != null) {
+    // A positive observation cannot supersede a rejection whose clock we could not read.
+    if (context.vaultRateCache === null) {
+      context.lastRejectionReason = VAULT_RATE_LEDGER_UNREADABLE;
+      return null;
+    }
     // A lagging positive RPC read (older than or equal to a fresh zero tombstone)
     // must never clear a rejection or resurrect a pre-rejection NAV.
     if (freshTombstone && liveObservedAt <= freshTombstone.observedAt) {

@@ -241,7 +241,7 @@ describe("sFRAX current-token-stock perimeter", () => {
   it.each(["main", "fallback"] as const)("admits only this run's complete packet at %s publication", async (validationContext) => {
     const asset = await observedAsset();
     const assets = [asset, ...Array.from({ length: MIN_VALID_ASSET_COUNT }, (_, i) => ({
-      id: `peer-${i}`, name: "Peer", symbol: "USD", price: 1, priceSource: "coingecko", pegType: "peggedUSD",
+      id: `peer-${i}`, name: "Peer", symbol: "USD", price: 1, priceSource: "coingecko", priceObservedAt: NOW, pegType: "peggedUSD",
       pegMechanism: "fiat-backed", circulating: { peggedUSD: 1 }, chainCirculating: {}, chains: [],
     }))];
     const db = databases.open().db;

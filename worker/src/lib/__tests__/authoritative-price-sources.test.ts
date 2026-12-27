@@ -237,13 +237,14 @@ describe("authoritative-price-sources", () => {
     expect(circuitReads).toHaveLength(1);
   });
 
-  it.each([true, false])("records one grouped outcome without starving later vaults (success=%s)", async (lastSucceeds) => {
+  it.each([[true, true], [true, false], [false, true]])("records one grouped outcome without starving later vaults (success=%s, ledger=%s)", async (lastSucceeds, readable) => {
     const now = nowSec();
     callAtBlockMock.mockImplementation(async (_chain, target) => {
       if (lastSucceeds && target.toLowerCase() === "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d") return `0x${encodeUint256(10n ** 18n)}`;
       throw new Error("target unavailable");
     });
-    const db = mockD1([makeCircuitCacheRow(CIRCUIT_SOURCE.PROTOCOL_REDEEM)], { assertMatchesUsed: true });
+    const db = mockD1([makeCircuitCacheRow(CIRCUIT_SOURCE.PROTOCOL_REDEEM),
+      ...(readable ? [{ match: "FROM authoritative_vault_rates", rows: [] }] : [])], { assertMatchesUsed: true });
     const stats = createStats();
     const overrides = await fetchLiveOverrides([
       ...["usde-ethena", "usds-sky", "aid-gaib", "gho-aave"].map((id) => freshParent(id, 1, "protocol-redeem", { nowSec: now })),
@@ -251,7 +252,7 @@ describe("authoritative-price-sources", () => {
     ], { db, stats });
     expect(stats.attemptedCount).toBe(4);
     expect(stats.skippedCircuitOpen).toBe(0);
-    expect(overrides.has("sgho-aave")).toBe(lastSucceeds);
+    expect(overrides.has("sgho-aave")).toBe(lastSucceeds && readable);
     const writes = circuitWrites(db, CIRCUIT_SOURCE.PROTOCOL_REDEEM);
     expect(writes).toHaveLength(1);
     expect(JSON.parse(String(writes[0].binds[1]))).toMatchObject({ state: "closed", consecutiveFailures: lastSucceeds ? 0 : 1 });
