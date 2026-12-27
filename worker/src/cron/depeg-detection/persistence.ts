@@ -191,6 +191,12 @@ async function loadEventMeta(
   return new Map(rows.map((row) => [row.id, row]));
 }
 
+export class DepegPersistenceError extends AggregateError {
+  constructor(readonly failures: ReadonlyMap<string, Error>) {
+    super(failures.values(), `depeg-persistence-failed (${failures.size}): ${failures.values().next().value?.message}`);
+  }
+}
+
 export async function persistDepegCommands(
   db: D1Database,
   commands: DepegPersistenceCommand[],
@@ -240,7 +246,7 @@ export async function persistDepegCommands(
     groups.set(assetId, group);
   }
 
-  const failures: Error[] = [];
+  const failures = new Map<string, Error>();
   // Settle serially to keep the D1 pressure bounded across the asset roster.
   for (const [assetId, { statements, duplicateIds }] of groups) {
     throwIfAborted(signal);
@@ -261,11 +267,9 @@ export async function persistDepegCommands(
       await executeAtomicBatch(db, statements, { signal });
     } catch (error) {
       rethrowIfAborted(error, signal);
-      failures.push(new Error(`${assetId}: ${toErrorMessage(error)}`, { cause: error }));
+      failures.set(assetId, new Error(`${assetId}: ${toErrorMessage(error)}`, { cause: error }));
     }
   }
-  if (failures.length) {
-    throw new AggregateError(failures, `depeg-persistence-failed (${failures.length}): ${failures[0].message}`);
-  }
+  if (failures.size) throw new DepegPersistenceError(failures);
   return commands.length;
 }

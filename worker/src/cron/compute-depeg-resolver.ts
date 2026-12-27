@@ -442,7 +442,7 @@ export async function computeDepegResolver(
         quality: {
           reason: degradedReason,
           ...(reviewMetadata.quality ? { reasons: [reviewMetadata.quality.reason] } : {}),
-          detail: publicationFailed ? publication.error : errataState.error,
+          detail: publicationFailed ? publication.error : errataState.error ?? [...failedIncidentKeys].slice(0, 5).join(", "),
         },
       } : {}),
     }),

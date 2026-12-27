@@ -423,11 +423,11 @@ describe("computeDepegResolver", () => {
 
   it("withholds a failed seal even if it committed before the error", async () => {
     freezeRunClock();
-    const { stores } = storesFor();
+    const { stores, sealed } = storesFor();
     vi.mocked(stores.sealPublicNoCall).mockRejectedValueOnce(new Error("seal"));
     const result = await runResolver(activeEventDb(activeEvent({ started_at: NOW_SEC - 72 * 3600 })), stores);
     expect(result.status).toBe("degraded");
-    expect(meta(result)).toMatchObject({ v2LockFailures: 1, reason: "ddr-lock-write-failed" });
+    expect(meta(result)).toMatchObject({ v2LockFailures: 1, reason: "ddr-lock-write-failed", quality: { detail: sealed.incidentKey } });
     expect(stores.writePublicationManifest).not.toHaveBeenCalled();
   });
 
