@@ -1,5 +1,20 @@
 [
   {
+    "version": "7.76",
+    "title": "Pre-consensus executable AMM corroboration, batched Jupiter V3 checks, and severe-crash publish policy",
+    "date": "2026-12-27",
+    "effectiveAt": 1798336800,
+    "summary": "Primary collection now runs in bounded two-wave parallel lanes (<=4/6 peak) with pre-consensus Multicall3 EVM AMM probes across 1- and 2-source coins, fresh depth-verified executable DEX quotes can corroborate CoinGecko, Jupiter V3 checks batch across all 81 Solana non-NAV assets with mandatory $50K liquidity and block-time freshness gates, and severe-downside/temporal-jump/pool-challenge rules close flash-crash blackouts while keeping uncorroborated >50% moves unpublished.",
+    "impact": [
+      "Primary provider collection runs Wave A (CoinGecko, Bitstamp, Kraken, Coinbase, Binance, reserve NAV) then Wave B (Curve Multicall3, Curve oracle, and pre-consensus Multicall3 EVM AMM probes over active + shadow + bounded 24h Slipstream/Aero Metaquoter catalogs) within the 4/6 connection cap, decoupling pricing probes from Safety Score V9 scoring admission while enforcing pinned bytecode hashes, $100K retained TVL, $1K/$10K <=200 bps impact, closing block-hash checks, and disjoint upstream lineage.",
+      "Fresh (<=5m block-pinned), depth-verified executable AMM quotes corroborate CoinGecko in primary consensus (OP-01) without relaxing hourly DEX co-leg freshness budgets; non-voting priceChecks expand to 2-source coins and admit Kraken clocked depth alongside Bitstamp and Coinbase for USDC/USDT conversion.",
+      "Quarter-hourly Jupiter V3 refreshes sweep all 81 eligible single-mint Solana non-NAV assets across two 50-mint batches with a mandatory $50K liquidity gate before RPC reads, JSON-RPC batched getBlockTime lookups, block-time freshness authority, and staged check attachment on 1- and 2-source coins.",
+      "Severe >50% uncorroborated downside withholds clear disagreeing undated DefiLlama intake instead of restamping par and emit quarantined receipts for Stage 1/2 pending confirmation; fresh upstream hard-source and >=2-family directional crashes across 18.2%-50% bypass single-source temporal-jump holds, 5%-50% fallback quotes admit multi-family corroboration, and pool challenge enforces Path-1 directional coherence, per-pool lineage filtering, and upstream clock preservation on pool-tvl-weighted replacements."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.75",
     "title": "Harden Curve pools, USDC anchor failover, Chainlink FX coverage and source-depth accounting",
     "date": "2026-12-26",

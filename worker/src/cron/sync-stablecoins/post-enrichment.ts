@@ -49,9 +49,12 @@ import {
 import {
   resolveContractFillLineageGroup,
   type TrustedPriceReference,
+  type WithheldSevereQuote,
   validateFallbackPriceCandidate,
   validatePublishedAssetPrice,
 } from "../../lib/price-publish-policy";
+import { pendingPriceChecks } from "../../lib/pegged-asset";
+import type { InRunDepegEvidence } from "../pending-depeg-ondemand";
 import type { OpenConfirmedDepegReference } from "../../lib/open-confirmed-depegs";
 import type { NativePegQuoteSession } from "../../lib/native-peg-quotes";
 import {
@@ -580,6 +583,11 @@ export async function runDepegPipeline(
   binanceSession?: BinanceFetchSession,
   nativePegSession?: NativePegQuoteSession,
   detectionFxState?: FxRateState | null,
+  inRunEvidence?: {
+    primaryPriceResults?: ReadonlyMap<string, PrimaryPriceResult>;
+    withheldSevereQuotes?: ReadonlyMap<string, WithheldSevereQuote>;
+    chainRpcs?: Map<string, ChainRpcConfig>;
+  },
 ): Promise<DepegPipelineResult | CronResult> {
   let depegErrorCount = 0;
   const depegErrors: string[] = [];
@@ -591,7 +599,17 @@ export async function runDepegPipeline(
   try {
     const depegAbort = returnIfAborted(signal, `${abortStagePrefix}depeg-detection`);
     if (depegAbort) return depegAbort;
-    const detection = await detectDepegEvents(db, assets, fxFallbackRates, signal, coingeckoApiKey, nativePegSession, detectionFxState);
+    const detection = await detectDepegEvents(
+      db,
+      assets,
+      fxFallbackRates,
+      signal,
+      coingeckoApiKey,
+      nativePegSession,
+      detectionFxState,
+      inRunEvidence?.withheldSevereQuotes,
+      inRunEvidence?.primaryPriceResults,
+    );
     if (detection.status === "held") {
       depegHeldReason = detection.reason;
       if (detection.census == null) depegObservationUnavailableReason = detection.reason;
@@ -608,6 +626,20 @@ export async function runDepegPipeline(
   try {
     const confirmAbort = returnIfAborted(signal, `${abortStagePrefix}depeg-confirmation`);
     if (confirmAbort) return confirmAbort;
+    let confirmEvidence: InRunDepegEvidence | undefined;
+    if (inRunEvidence || assets.some((asset) => pendingPriceChecks in asset)) {
+      const checksById = new Map<string, NonNullable<PeggedAsset[typeof pendingPriceChecks]>>();
+      for (const asset of assets) {
+        const receipt = asset[pendingPriceChecks];
+        if (receipt) checksById.set(asset.id, receipt);
+      }
+      confirmEvidence = {
+        ...(inRunEvidence?.primaryPriceResults ? { primaryPriceResults: inRunEvidence.primaryPriceResults } : {}),
+        ...(checksById.size > 0 ? { pendingPriceChecks: checksById } : {}),
+        ...(inRunEvidence?.chainRpcs ? { chainRpcs: inRunEvidence.chainRpcs } : {}),
+        ...(inRunEvidence?.withheldSevereQuotes ? { withheldSevereQuotes: inRunEvidence.withheldSevereQuotes } : {}),
+      };
+    }
     const confirmation = await confirmPendingDepegs(
       db,
       assets,
@@ -615,7 +647,9 @@ export async function runDepegPipeline(
       signal,
       coingeckoApiKey,
       binanceSession,
-      nativePegSession, detectionFxState,
+      nativePegSession,
+      detectionFxState,
+      confirmEvidence,
     );
     if (confirmation.status === "held") depegHeldReason = confirmation.reason;
     if (confirmation?.providerDiagnostics?.length) {

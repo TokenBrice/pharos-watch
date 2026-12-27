@@ -24,7 +24,7 @@ import { pricesAgreeWithinBps } from "../lib/price-divergence";
 import type { WithheldSevereQuote } from "../lib/price-publish-policy";
 import { independenceKey, isIndependentVenue } from "./depeg-detection/reference-policy";
 import { isDexMeasuredExecutionTargetScoreEligible } from "./measured-execution/admission";
-import { loadActivePriceTargets } from "./measured-execution/persistence";
+import { loadActivePriceTargets, loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC } from "./measured-execution/persistence";
 import { PRICE_PROBE_MAX_AGE_SEC, probePriceRoutes, reversePriceProbeTarget, type PriceQuote } from "./measured-execution/price-probes";
 import { addSource, pendingRevision, type ConfirmationPlanReady, type CollectedConfirmationEvidence } from "./pending-depeg-confirmation";
 import type { PrimaryPriceResult } from "./sync-stablecoins/enrich-prices-shared";
@@ -161,7 +161,7 @@ export async function collectOnDemandConfirmationEvidence(
     const conversion = (quoteId: string) => {
       const result = run.primaryPriceResults?.get(quoteId);
       if (result?.confidence !== "high") return null;
-      for (const source of ["bitstamp", "coinbase"]) {
+      for (const source of ["bitstamp", "kraken", "coinbase"]) {
         const mark = freshMark(result, source, now);
         const keys = result.upstreamKeysBySource?.[source];
         if (mark && result.agreeSources.includes(source) && keys?.length === 1 && keys[0] === mark.venueKey &&
@@ -194,24 +194,33 @@ export async function collectOnDemandConfirmationEvidence(
     if (!cg || !row.last_seen_at || (!checks.length && !rpcs?.size) || evidence.sustainedSingleSourceAtParPoolVeto ||
         evidence.sustainedSingleSourceDexUnreadable || evidence.opposingSources.length || !reserve(0)) return [];
     const quotes = new Set(["usdc-circle", "usdt-tether"]);
-    const inventory = await loadActivePriceTargets(db, new Set([id]), quotes, now, window.signal);
-    if (!inventory || inventory.publishedAt > now || now - inventory.publishedAt >= DEX_FRESHNESS_SEC) return [];
-    const routes = inventory.targets.flatMap((entry) => {
-      const target = entry.stablecoinId === id ? entry : reversePriceProbeTarget(entry);
+    const pricingCatalog = await loadPricingProbeTargets(db, now, window.signal, new Set([id]));
+    const usePricingCatalog = pricingCatalog.telemetry.status === "ok";
+    const activeInventory = usePricingCatalog
+      ? null
+      : await loadActivePriceTargets(db, new Set([id]), quotes, now, window.signal);
+    if (!usePricingCatalog && (!activeInventory || activeInventory.publishedAt > now || now - activeInventory.publishedAt >= DEX_FRESHNESS_SEC)) return [];
+    const catalogTargets = usePricingCatalog ? pricingCatalog.targets : activeInventory!.targets;
+    const targetMaxAgeSec = usePricingCatalog ? PRICING_CATALOG_TTL_SEC : DEX_FRESHNESS_SEC;
+    const routes = catalogTargets.flatMap((entry) => {
+      const target = entry.stablecoinId === id ? entry : reversePriceProbeTarget(entry, usePricingCatalog);
       const quoteId = target?.tokenOut.trackedAssetId;
       return target && target.stablecoinId === id && target.tokenIn.trackedAssetId === id && quoteId && quotes.has(quoteId) &&
         matchesToken(target.chain, target.tokenIn) && matchesToken(target.chain, target.tokenOut) &&
         target.poolId.startsWith(target.chain + ":") && isCanonicalPricePoolKey(target.poolId) &&
         quoteId !== id && target.retainedTvlUsd >= POOL_CHALLENGE_MIN_TVL && !target.carriedFromSnapshot &&
-        target.capturedAt <= now && now - target.capturedAt < DEX_FRESHNESS_SEC &&
-        isDexMeasuredExecutionTargetScoreEligible(target) && independent([target.poolId]) ? [target] : [];
+        target.capturedAt <= now && now - target.capturedAt < targetMaxAgeSec &&
+        (usePricingCatalog || isDexMeasuredExecutionTargetScoreEligible(target)) && independent([target.poolId]) ? [target] : [];
     });
+    const generationForTarget = (targetId: string) =>
+      usePricingCatalog ? pricingCatalog.generationByTargetId.get(targetId) : activeInventory!.generationId;
     const samples: { pool: string; venue: string; price: number; block: number; at: number }[] = [];
     for (const input of checks) {
       const check = PriceCheckSchema.safeParse(input).data;
-      if (check?.kind !== "dex-execution" || check.checkedAt > now || check.generationId !== inventory.generationId ||
+      if (check?.kind !== "dex-execution" || check.checkedAt > now ||
           !independent([check.poolKey, "venue:" + check.quoteSource]) ||
-          !routes.some((r) => r.poolId === check.poolKey && r.tokenOut.trackedAssetId === check.quoteAssetId)) continue;
+          !routes.some((r) => r.poolId === check.poolKey && r.tokenOut.trackedAssetId === check.quoteAssetId &&
+            check.generationId === generationForTarget(r.targetId))) continue;
       samples.push({ pool: check.poolKey, venue: "venue:" + check.quoteSource, price: check.priceUsd, block: check.blockTimestamp, at: check.observedAt });
     }
     if (!checks.length && rpcs?.size && reserve(0) && budget.requests < LIMITS.maxRequests) {
@@ -222,7 +231,7 @@ export async function collectOnDemandConfirmationEvidence(
       // A thrown probe has no usage receipt. Charge the whole reservation in that case.
       budget.requests += maxRequests;
       const result = await probePriceRoutes({ targets, chainRpcs: rpcs, deadlineMs: budget.deadlineMs,
-        signal: window.signal, maxRequests });
+        signal: window.signal, maxRequests, allowPricingTargets: usePricingCatalog });
       budget.requests -= maxRequests - result.requestsUsed;
       for (const quote of result.quotes) {
         const mark = conversion(quote.target.tokenOut.trackedAssetId!);

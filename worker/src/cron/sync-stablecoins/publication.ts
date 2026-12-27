@@ -7,7 +7,9 @@ import type { PricingProviderAttemptDiagnostic } from "../../lib/pricing-provide
 import type { PriceCacheWriteEntry } from "../../lib/price-cache";
 import type { CronProgressReporter } from "../../lib/cron-logger";
 import type { BinanceFetchSession } from "../../lib/cex-tickers";
+import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { NativePegQuoteSession } from "../../lib/native-peg-quotes";
+import type { WithheldSevereQuote } from "../../lib/price-publish-policy";
 import {
   ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS,
   resolveStablecoinPriceGapReviews,
@@ -40,7 +42,7 @@ import {
 } from "./runtime";
 import { createDegradedSyncResult, type CronResult, type PreviousStablecoinsCacheState, type StablecoinsFxSelection } from "./shared";
 import { isFallbackBackedTrackedBaseline, queueTrackedAdditionsNotice } from "./telegram-tracked-additions";
-import type { PeggedAsset } from "./enrich-prices";
+import type { PeggedAsset, PrimaryPriceResult } from "./enrich-prices";
 import { serializeChainDropoutState, type SupplyChainGuardResult } from "./chain-dropout-guard";
 
 type MainMetadataInput = Omit<
@@ -178,8 +180,11 @@ interface StablecoinsPostIntakePublicationBase extends StablecoinsFxSelection {
   signal?: AbortSignal;
   reportProgress?: CronProgressReporter;
   coingeckoApiKey?: string | null;
+  chainRpcs?: Map<string, ChainRpcConfig>;
   priceCacheEntries: PriceCacheWriteEntry[];
   providerDiagnostics: PricingProviderAttemptDiagnostic[];
+  primaryPriceResults?: ReadonlyMap<string, PrimaryPriceResult>;
+  withheldSevereQuotes?: ReadonlyMap<string, WithheldSevereQuote>;
   supplyChainGuard?: SupplyChainGuardResult;
   binanceSession?: BinanceFetchSession;
   nativePegSession?: NativePegQuoteSession;
@@ -412,18 +417,40 @@ export async function runStablecoinsPostIntakePublication(
       labels.depegProgressMessage,
       { itemsTotal: input.assets.length },
     );
-    const depegResult = await runDepegPipeline(
-      input.db,
-      input.assets,
-      input.fxFallbackRates,
-      input.signal,
-      input.coingeckoApiKey,
-      labels.depegAbortStagePrefix,
-      labels.depegLogContext,
-      input.binanceSession,
-      input.nativePegSession,
-      input.detectionFxState,
-    );
+    const hasDepegInRunEvidence =
+      input.primaryPriceResults != null ||
+      (input.withheldSevereQuotes != null && input.withheldSevereQuotes.size > 0) ||
+      input.chainRpcs != null;
+    const depegResult = hasDepegInRunEvidence
+      ? await runDepegPipeline(
+          input.db,
+          input.assets,
+          input.fxFallbackRates,
+          input.signal,
+          input.coingeckoApiKey,
+          labels.depegAbortStagePrefix,
+          labels.depegLogContext,
+          input.binanceSession,
+          input.nativePegSession,
+          input.detectionFxState,
+          {
+            primaryPriceResults: input.primaryPriceResults,
+            withheldSevereQuotes: input.withheldSevereQuotes,
+            chainRpcs: input.chainRpcs,
+          },
+        )
+      : await runDepegPipeline(
+          input.db,
+          input.assets,
+          input.fxFallbackRates,
+          input.signal,
+          input.coingeckoApiKey,
+          labels.depegAbortStagePrefix,
+          labels.depegLogContext,
+          input.binanceSession,
+          input.nativePegSession,
+          input.detectionFxState,
+        );
     if (isAbortResult(depegResult)) return publishedAbort(depegResult);
 
     const result = publishedResult(depegResult);
