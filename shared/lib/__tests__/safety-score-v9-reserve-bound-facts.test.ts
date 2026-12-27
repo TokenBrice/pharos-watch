@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ReserveBoundedFactSchema, type ReserveBoundedFact, type V9ReserveBoundedFact } from "../../types/reserve-bounded-facts";
 import { reserveBoundTermDays, evaluateV9ReserveEligibilityEnvelope, resolveV9ReserveFactorBounds as resolveBounds } from "../safety-score-v9/reserve-bound-facts";
+import { createUnavailableV9BackingResult } from "../safety-score-v9/archetypes/evaluation";
 import { evaluateV9ReserveExposures } from "../safety-score-v9/backing";
 import { unknownQuality, V9_CANDIDATE_POLICY_V1 as V9_POLICY } from "../safety-score-v9/policy";
 import { asset, exposure, knownStatus } from "./safety-score-v9-backing.test-support";
@@ -100,6 +101,13 @@ describe("bounded reserve facts", () => {
     const unknown = unknownQuality("backing", "U");
     const expected = (0.2 * (policy.reserve.assetClassQuality.cash * weights.assetQuality + unknown * weights.liquidity + 100 * weights.maturity) + 0.8 * (policy.reserve.assetClassQuality["bank-deposit"] * weights.assetQuality + unknown * weights.liquidity + unknown * weights.maturity)) / total;
     expect(result.quality).toBeCloseTo(expected);
+    const status = { ...knownStatus("unused"), evidenceRefIds: [], observationState: "missing" as const };
+    const backing = createUnavailableV9BackingResult(
+      { ...asset([], [], status), asOfSec: clock, reserveBoundFacts: [compiled(envelope)] },
+      { archetype: "protocol-position", mechanismRiskReview: { review: null, status } }, V9_POLICY,
+    );
+    expect(backing.contributions.find(row => row.componentKey === "reserve:unclassified-residual"))
+      .toMatchObject({ score: expect.closeTo(expected), evidenceRefIds: ["evidence:bound"] });
     expect(evaluateV9ReserveEligibilityEnvelope([compiled({ ...envelope, exhaustive: false } as ReserveBoundedFact)], policy, clock)).toBeNull();
     expect(ReserveBoundedFactSchema.safeParse({ ...envelope, allocations: [{ assetClass: "cash", minShare: 0.6, maxShare: 0.5, maximumTerm: null }] }).success).toBe(false);
   });

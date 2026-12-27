@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { createV9PublicationAssetCompactor, createV9PublicationResearchHashRebinder, safeParseV9AssetFactsV3 } from "@shared/lib/safety-score-v9/compile";
 import { RejectionSchema, SafetyScoreV9FactSetExtensionV2Schema } from "../safety-score-v9/fact-set-schema";
-import { makeV9Extension, makeV9FixedInput, makeV9ThreeAssetFixedInput, makeV9TwoAssetFixedInput, v9Status } from "../../test-helpers/v9-fixed-input";
+import { makeV9Extension, makeV9FixedInput, makeV9ThreeAssetFixedInput, makeV9TwoAssetFixedInput, v9ExitRouteObservation, v9Status } from "../../test-helpers/v9-fixed-input";
 import { assertSafetyScoreV9ExactExtensionAssets } from "../safety-score-v9/fact-set-boundary";
 import { createSafetyScoreV9BaselineExtensionSource, type V9ExtensionRegistryMeta } from "../safety-score-v9/extension";
 import {
@@ -118,6 +118,12 @@ describe("Safety Score V9 fact-set refinement rejections", () => {
     }];
     expect(() => SafetyScoreV9FactSetExtensionV2Schema.parse(extension))
       .toThrow(`Research evidence ${label} cannot be later than the extension clock`);
+  });
+
+  it("requires a reason for a rejected retained route", () => {
+    const extension = makeV9Extension();
+    extension.assets[0]!.retainedRoutes = [{ lane: "dex", observation: v9ExitRouteObservation(), disposition: "rejected", rejection: null }];
+    expect(() => SafetyScoreV9FactSetExtensionV2Schema.parse(extension)).toThrow("Rejected routes require rejection metadata");
   });
 
   it("rejects a supported mechanism exit that states no quality", () => {
