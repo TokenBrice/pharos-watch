@@ -840,6 +840,22 @@ describe("syncYieldData", () => {
   beforeEach(resetSyncYieldDataTest);
   afterEach(cleanupSyncYieldDataTest);
   afterEach(() => vi.mocked(yieldHelpersModule.computeApyFromPrice).mockReset().mockReturnValue(4));
+  const zeroApyPool = () => makeDlYieldPool({ pool: "pool-sdai-zero", tvlUsd: 500_000_000, apy: 0, apyBase: 0, apyMean30d: 0 });
+  const sdaiPriceTables = (nowSec: number, latestQuoteAt: number) => [
+    {
+      match: "yield-sync:price-latest",
+      matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 38 * 86400, nowSec],
+      rows: [],
+      first: { price: 1.05, price_observed_at: latestQuoteAt },
+    },
+    {
+      match: "yield-sync:price-anchor",
+      matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 45 * 86400, latestQuoteAt - 7 * 86400],
+      rows: [],
+      first: { price: 1.01, price_observed_at: nowSec - 30 * 86400 },
+    },
+  ];
+
   it("tries price-derived as additional source when DL returns 0% APY for navToken", async () => {
     // sDAI (navToken: true) gets a DL pool with 0% APY.
     // The resolve logic should also try price-derived and pick the non-zero source.
@@ -847,25 +863,12 @@ describe("syncYieldData", () => {
     const latestQuoteAt = nowSec - 3600;
     const db = makeYieldHistoryDb([], {
       createDb: yieldMockD1,
-      additionalTables: [
-        {
-          match: "yield-sync:price-latest",
-          matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 38 * 86400, nowSec],
-          rows: [],
-          first: { price: 1.05, price_observed_at: latestQuoteAt },
-        },
-        {
-          match: "yield-sync:price-anchor",
-          matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 45 * 86400, latestQuoteAt - 7 * 86400],
-          rows: [],
-          first: { price: 1.01, price_observed_at: nowSec - 30 * 86400 },
-        },
-      ],
+      additionalTables: sdaiPriceTables(nowSec, latestQuoteAt),
     });
 
     readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai-zero", tvlUsd: 500_000_000, apy: 0, apyBase: 0, apyMean30d: 0 }),
+        zeroApyPool(),
       ], nowSecs()),
       // Scoring evidence: bounded USD benchmark freshness requires both a
       // current fetch timestamp and a parseable observation date.
@@ -958,24 +961,13 @@ describe("syncYieldData", () => {
             exchange_rate: 1.0,
           }],
         },
-        {
-          match: "yield-sync:price-latest",
-          matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 38 * 86400, nowSec],
-          rows: [],
-          first: { price: 1.05, price_observed_at: latestQuoteAt },
-        },
-        {
-          match: "yield-sync:price-anchor",
-          matchBinds: ["100", nowSec - 47 * 86400, Number.MAX_VALUE, nowSec - 45 * 86400, latestQuoteAt - 7 * 86400],
-          rows: [],
-          first: { price: 1.01, price_observed_at: nowSec - 30 * 86400 },
-        },
+        ...sdaiPriceTables(nowSec, latestQuoteAt),
       ],
     });
 
     readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai-zero", tvlUsd: 500_000_000, apy: 0, apyBase: 0, apyMean30d: 0 }),
+        zeroApyPool(),
       ], nowSec),
     });
     offline();
