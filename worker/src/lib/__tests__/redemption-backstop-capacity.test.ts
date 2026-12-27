@@ -81,12 +81,15 @@ it("ends a reserve hold on contrary measurements, changed payouts, or a differen
   const prior = redemptionSnapshot({ ...LIVE_BOUNDED, capacityUsd: 500, outputAssetKeys: ["a"], sourceTimestamp: now - 300 });
   prior.admission = { eligible: true, reasons: [], freshness: assessReserveFetchFreshness({ ...prior, attemptId: "first" }, now, 172800) };
   prior.metadata.redemption = (await bindReserveRedemption(prior, now, async () => null))!;
-  const hold = (packet = {}) => bindReserveRedemption(redemptionSnapshot(packet), now, async () => prior);
+  const hold = (packet = {}, limits = {}) => bindReserveRedemption(redemptionSnapshot(packet), now, async () => prior, limits);
   const held = await hold();
   expect(held?.heldReading?.observedAt).toBe(now - 300);
   expect((await resolveReserveSync(held, { at: now - 300 + 46800 })).immediateCapacityUsd).toBeNull();
   for (const packet of [{ capacityUsd: 0 }, { capacityRatioOfSupply: 0 }, { routeStatus: "paused" },
     { routeStatus: "suspended" }, { outputAssetKeys: ["a", "b"] }]) expect(await hold(packet)).toBeNull();
+  Object.assign(prior.metadata.redemption, { capacityRatioOfSupply: 0.5, feeBps: 10 });
+  expect(await hold({}, { capacityUsd: 500, capacityRatioOfSupply: 0.5, feeBps: 10 })).not.toBeNull();
+  for (const limits of [{ capacityUsd: 499 }, { capacityRatioOfSupply: 0.4 }, { feeBps: 11 }]) expect(await hold({}, limits)).toBeNull();
   prior.metadata.redemption.routeFingerprint = "a".repeat(64);
   expect(await hold()).toBeNull();
 });

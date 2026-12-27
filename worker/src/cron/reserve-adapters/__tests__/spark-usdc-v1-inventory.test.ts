@@ -326,6 +326,7 @@ describe("monolith-lender adapter", () => {
 
   it("withholds capacity and route status when the sUSDS payout ceiling is unreadable", async () => {
     const { result } = await runMonolith(pinnedNetwork({ [`ethereum:${PIN.psmVault}:maxWithdraw(address)`]: null }));
+    expect(result.redemptionHoldLimits?.capacityUsd).toBeCloseTo(Number(PIN.freePsmAssets) / 1e18, 3);
     const redemption = result.metadata?.redemption as Record<string, unknown> | undefined;
     expect(redemption).toBeDefined();
     for (const k of ["capacityUsd", "capacityRatioOfSupply", "capacityKind"]) expect(redemption).not.toHaveProperty(k);

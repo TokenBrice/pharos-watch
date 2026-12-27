@@ -7,7 +7,7 @@ import {
   fetchEvmMulticall3Aggregate3AtBlock,
   fetchEvmStorageAtBlock,
 } from "../../evm-rpc";
-import type { ReserveObservationContext } from "../../reserve-observation/types";
+import { RedemptionReadUnavailableError, type ReserveObservationContext } from "../../reserve-observation/types";
 import { runAdapterIo } from "../../reserve-observation/concurrency";
 import { runtimeCodeHash } from "../../reserve-observation/onchain-identity";
 import { EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS, type ExecutableRedemptionObserverId } from "@shared/types/redemption";
@@ -144,6 +144,9 @@ export async function observeExecutableRedemptionRoute(
     () => client.blockNumber(rpcOptions),
     { signal },
   );
+  if (blockNumber == null && descriptor.sourceLane === "reserve-backed") {
+    throw new RedemptionReadUnavailableError(`${coinId} executable redemption observer failed closed: ${withFailureReason("block number unavailable")}`);
+  }
   if (blockNumber == null || !Number.isSafeInteger(blockNumber) || blockNumber <= 0) {
     fail(coinId, withFailureReason("block number unavailable"));
   }

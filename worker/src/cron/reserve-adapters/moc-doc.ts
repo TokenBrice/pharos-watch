@@ -5,7 +5,7 @@ import { fetchEvmRpcBatch, parseUint256Hex, type EvmRpcBatchCall } from "../../l
 import { decimalNumberFromBigInt, notApplicableFreshnessMetadata, requireOnchainInput, reserveDegradedWarning } from "./helpers";
 import { EIP1967_IMPLEMENTATION_SLOT, implementationAddressFromSlot } from "../../lib/reserve-observation/onchain-identity";
 import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
-import type { AdapterFn } from "./types";
+import { RedemptionReadUnavailableError, type AdapterFn } from "./types";
 import { PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 const KEY = "moc-doc";
@@ -66,7 +66,8 @@ export const fetchMocDocReserves: AdapterFn = async (coin, config, signal, ctx) 
   const read = (label: string, calls: EvmRpcBatchCall[]) => runAdapterIo(ctx, `${KEY}:${label}`, () =>
     fetchEvmRpcBatch(undefined, calls, options));
   const head = await read("head", [{ method: "eth_getBlockByNumber", params: ["latest", false] }]);
-  const block = header(head?.[0]);
+  if (head == null) throw new RedemptionReadUnavailableError(`${KEY}: block header unavailable`);
+  const block = header(head[0]);
   const now = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
   if (block.timestamp > now + 60 || now - block.timestamp > 600) throw new Error(`${KEY}: stale/future RPC block`);
   const call = (to: string, data: string): EvmRpcBatchCall => ({ method: "eth_call", params: [{ to, data }, block.number] });

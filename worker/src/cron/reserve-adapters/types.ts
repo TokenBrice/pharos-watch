@@ -1,3 +1,4 @@
+import type { RedemptionHoldLimits } from "../../lib/redemption-backstop/reserve-reading";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveAdapterDescriptor } from "@shared/types/live-reserve-adapter-declarations";
@@ -33,12 +34,23 @@ export interface AdapterContext {
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
-/** A required redemption read failed without any observed route impairment. */
-export class RedemptionReadUnavailableError extends Error {}
+export { RedemptionReadUnavailableError } from "../../lib/reserve-observation/types";
+
+/** A failed book read must not erase a sibling probe's observed veto. */
+export class RedemptionHoldBlockedError extends Error {}
+
+/** A failed book read must not erase the ceiling or fee a sibling probe measured. */
+export class RedemptionHoldLimitedError extends Error {
+  constructor(message: string, readonly limits: RedemptionHoldLimits, options?: ErrorOptions) {
+    super(message, options);
+  }
+}
 
 export interface AdapterResult {
   /** An observed contradiction survived a partially unreadable redemption probe. */
   redemptionHoldBlocked?: boolean;
+  /** Non-executable partial measurements, never promoted to fresh capacity. */
+  redemptionHoldLimits?: RedemptionHoldLimits;
   slices: ReserveSlice[];
   warnings?: LiveReserveWarning[];
   metadata?: LiveReserveSnapshotMetadata;

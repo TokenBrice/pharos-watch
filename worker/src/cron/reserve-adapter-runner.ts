@@ -4,7 +4,7 @@ import { mergeAbortSignals } from "@shared/lib/abort-signals";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { throwIfAborted } from "../lib/abort";
 import { retainUntilDeadline } from "../lib/cron-abort-settlement";
-import type { AdapterContext, AdapterResult, ReserveAdapterDefinition } from "./reserve-adapters/types";
+import { RedemptionHoldBlockedError, type AdapterContext, type AdapterResult, type ReserveAdapterDefinition } from "./reserve-adapters/types";
 import type { AdapterLatencyCollector, AdapterLatencyStage } from "./sync-live-reserves-core";
 import {
   buildSharedSourceCacheKey,
@@ -331,6 +331,9 @@ export function createReserveAdapterRunner(args: {
           };
           return {
             ...fallbackResult,
+            ...(primaryError instanceof RedemptionHoldBlockedError ||
+              fallbackAttempts.some(({ error }) => error instanceof RedemptionHoldBlockedError)
+              ? { redemptionHoldBlocked: true } : {}),
             warnings: [...(fallbackResult.warnings ?? []), fallbackWarning],
           };
         } catch (error) {

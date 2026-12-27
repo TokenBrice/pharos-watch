@@ -1,6 +1,6 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
-import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
+import { RedemptionReadUnavailableError, type AdapterFn, type AdapterContext, type AdapterResult } from "./types";
 import {
   decimalNumberFromBigInt,
   fetchDefiLlamaPrices,
@@ -150,10 +150,10 @@ export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => 
       onchain.uint256(meta.poolAddress, GET_TOTAL_RAW_DEBTS_SELECTOR),
     ]);
     if (amountRaw == null) {
-      throw new Error(`fx on-chain collateral read failed for ${key}`);
+      throw new RedemptionReadUnavailableError(`fx on-chain collateral read failed for ${key}`);
     }
     if (debtRaw == null) {
-      throw new Error(`fx on-chain debt read failed for ${key}`);
+      throw new RedemptionReadUnavailableError(`fx on-chain debt read failed for ${key}`);
     }
     return { key, amountRaw, debtRaw };
   });
@@ -174,6 +174,10 @@ export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => 
     balances.filter((entry) => entry.amountRaw > 0n),
     gate, signal, ctx,
   );
+  // Total debt still bounds the route when its gate cannot be read.
+  if (!gate) result.redemptionHoldLimits = {
+    capacityUsd: balances.reduce((sum, { debtRaw }) => sum + decimalNumberFromBigInt(debtRaw, 18), 0),
+  };
   if (!gate && (read("allowed") === false || read("manager-paused") ||
       FX_POOL_KEYS.some((key) => read(key)) || balances.every(({ debtRaw }) => debtRaw === 0n))) {
     result.redemptionHoldBlocked = true;

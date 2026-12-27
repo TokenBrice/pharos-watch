@@ -404,6 +404,7 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
 
   let redemptionCapacity: RedemptionCapacityTelemetry | null = null;
   let configuredCapacity: Erc4626CapacityObservation | null = null;
+  let unstakeRatioCeiling: number | undefined;
   let unstakeUnavailableReason: string | undefined;
   let redemptionHoldBlocked = false;
   if (usesInfiniFiUnstake) {
@@ -417,6 +418,11 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
     const vaultYieldSharing = decodeStrictAddressWord(stateWord("vault-yield-sharing"));
     const observedBlock = decodeUint256Word(stateWord("block-number"));
     const convertible = decodeUint256Word(convertResult);
+    // The cash-to-conversion ratio bounds even an unverified gate. Both amounts are in iUSD base units.
+    const availableRaw = idleUnderlyingBalanceRaw != null && convertible != null && convertible > 0n
+      ? (idleUnderlyingBalanceRaw < convertible ? idleUnderlyingBalanceRaw : convertible)
+      : null;
+    if (availableRaw != null && convertible != null) unstakeRatioCeiling = ratioFromRaw(availableRaw, convertible);
     // Inspect every decoded veto before the first missing sibling can short-circuit the probe.
     const mismatched = (left: string | null, right: string | null) =>
       left != null && (BigInt(left) === 0n || (right != null && left !== right));
@@ -444,12 +450,7 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
           : pauseProbe.paused === true ? "InfiniFi StakedToken is paused"
             : unaccruedYield != null && unaccruedYield < 0n ? "InfiniFi YieldSharing has unaccrued losses" : null;
       const paused = pauseReason != null;
-      // Bound the payout by both cash in the vault and its conversion of outstanding shares.
-      const availableRaw = idleUnderlyingBalanceRaw != null && convertible != null && convertible > 0n &&
-        underlyingDecimalsRaw === BigInt(INFINIFI_RECEIPT_DECIMALS)
-        ? (idleUnderlyingBalanceRaw < convertible ? idleUnderlyingBalanceRaw : convertible)
-        : null;
-      const capacityRaw = paused ? 0n : availableRaw;
+      const capacityRaw = paused ? 0n : underlyingDecimalsRaw === BigInt(INFINIFI_RECEIPT_DECIMALS) ? availableRaw : null;
       if (!paused && (gatewayPaused == null || pauseProbe.paused == null || unaccruedYield == null)) {
         unstakeUnavailableReason = "InfiniFi unstake gate could not be read";
       } else if (capacityRaw == null) {
@@ -457,8 +458,7 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
       } else {
         redemptionCapacity = {
           capacityRaw: capacityRaw.toString(),
-          capacityRatioOfSupply: capacityRaw === 0n ? 0
-            : convertible != null ? ratioFromRaw(capacityRaw, convertible) : undefined,
+          capacityRatioOfSupply: capacityRaw === 0n ? 0 : unstakeRatioCeiling,
           ...(capacityRaw === 0n ? { capacityUsd: 0 } : {}),
           underlyingDecimals: INFINIFI_RECEIPT_DECIMALS,
           capacitySource: "infinifi-unstake",
@@ -743,6 +743,8 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
 
   return {
     slices,
+    ...(unstakeUnavailableReason && unstakeRatioCeiling != null
+      ? { redemptionHoldLimits: { capacityRatioOfSupply: unstakeRatioCeiling } } : {}),
     ...(redemptionHoldBlocked ? { redemptionHoldBlocked } : {}),
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {

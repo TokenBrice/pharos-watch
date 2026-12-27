@@ -43,11 +43,13 @@ const RedemptionBaselineSchema = z.object({
   updatedAt: z.int().positive(),
   resolved: z.array(z.string().min(1)),
 });
-// These adapters can publish composition when the separate redemption read
-// fails. evm-branch-balances also owns the evm-branch-redemptions probes.
-const REDEMPTION_INFO_ADAPTERS = new Set<LiveReserveAdapterKey>([
-  "dola-inverse", "reservoir", "infinifi", "erc4626-single-asset", "yamato", "river-protocol-info", "makina-strategy",
+// These adapters can publish an otherwise healthy composition, silently or with
+// only an informational warning, when the separate redemption read fails.
+// evm-branch-balances also owns the evm-branch-redemptions probes.
+export const REDEMPTION_INFO_ADAPTERS = new Set<LiveReserveAdapterKey>([
+  "cap-vault", "monolith-lender", "dola-inverse", "reservoir", "infinifi", "erc4626-single-asset", "yamato", "river-protocol-info", "makina-strategy",
   "re-metrics", "krwq-custodian", "usdxl-facilitators", "curated-validated", "evm-branch-balances",
+  "sky-makercore", "fx", "ethena", "reserve-protocol-dtf",
 ]);
 
 async function checkRedemptionTransitions(

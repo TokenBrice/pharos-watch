@@ -11,3 +11,6 @@ export interface ReserveObservationContext {
   ioLimiter?: AdapterIoLimiter;
   abortSignal?: AbortSignal;
 }
+
+/** A required redemption read failed without any observed route impairment. */
+export class RedemptionReadUnavailableError extends Error {}

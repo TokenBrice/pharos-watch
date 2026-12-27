@@ -3,8 +3,10 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { computeLiveReserveConfigFingerprint, LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
 import { breakerKeyForConfig, CONFIGURED_COINS, type ConfiguredCoin } from "../sync-live-reserves-shared";
 import type { LiveReserveSnapshotMetadata, ReserveSyncStatus } from "@shared/types/live-reserves";
-import { RedemptionReadUnavailableError, type ReserveAdapterDefinition } from "../reserve-adapters/types";
-import { syncReserveCoin } from "../sync-live-reserves-core";
+import { RedemptionHoldBlockedError, RedemptionHoldLimitedError, RedemptionReadUnavailableError, type ReserveAdapterDefinition } from "../reserve-adapters/types";
+import { redemptionRouteFingerprint } from "../../lib/redemption-backstop/reserve-reading";
+import { createReserveAdapterRunner } from "../reserve-adapter-runner";
+import { createAdapterLatencyCollector, syncReserveCoin } from "../sync-live-reserves-core";
 import { readRedemptionReserveEvidence } from "../../lib/redemption-backstop/live-metadata";
 import { getLatestSuccessfulReserveSnapshotMetadata, getReserveSyncState, computeReserveCompositionOverview, loadFreshIndependentLiveReserveMap, loadReserveSyncStateMap } from "../../lib/live-reserves/store";
 import { resolveReserveResult } from "../../lib/live-reserves/store-views";
@@ -310,6 +312,25 @@ describe("syncLiveReserves", () => {
     )).toBe(true);
   });
 
+  it("classifies transport outages across the eligible reserve cohort", async () => {
+    const { db } = fixtures.open();
+    const { getReserveAdapter } = await vi.importActual<typeof import("../reserve-adapters/index")>("../reserve-adapters/index");
+    vi.spyOn(await import("../../lib/abort"), "sleepWithSignal").mockResolvedValue(undefined);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(null, { status: 503 }));
+    const cohort = CONFIGURED_COINS.filter(c => redemptionRouteFingerprint(c.id));
+    expect(cohort).toHaveLength(82);
+    for (const coin of cohort) {
+      const args = syncInputs(db, coin);
+      await syncReserveCoin({
+        ...args, adapter: getReserveAdapter(coin.liveReservesConfig.adapter)!,
+        previousState: previousSuccess(coin, 1, "first"),
+        runAdapter: createReserveAdapterRunner({ signal: args.signal, adapterCtx: {}, adapterTimeoutMs: 20000, telemetry: createAdapterLatencyCollector() }),
+      });
+      const state = await getReserveSyncState(db, coin.id);
+      expect.soft(state?.metadata.redemptionReadFailed, coin.id + " " + state?.lastError).toBe(true);
+    }
+  });
+
   it("keeps feUSD's original redemption through a debt outage and partial commits only until hour 13", async () => {
     const { db, sqlite } = fixtures.open();
     const id = "feusd-felix", coin = CONFIGURED_COINS.find(c => c.id === id)!;
@@ -350,6 +371,23 @@ describe("syncLiveReserves", () => {
     await run(15);
     expect((await run(16)).live.canUseCapacity).toBe(false);
     expect((await run(17)).telemetry).toBeNull();
+  });
+
+  it.each([
+    [new RedemptionHoldBlockedError("HTTP 503"), true],
+    [new RedemptionHoldLimitedError("HTTP 503", { capacityUsd: 4 }), true],
+    [new RedemptionHoldLimitedError("HTTP 503", { capacityUsd: 5, feeBps: 50 }), undefined],
+  ])("ends a hold only on what the failed book's sibling probe disproved (%#)", async (error, blocked) => {
+    const { db } = fixtures.open();
+    const coin = CONFIGURED_COINS.find(c => c.id === "feusd-felix")!;
+    const redemption = { capacityUsd: 5, feeBps: 50, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" } as const;
+    const inputs = syncInputs(db, coin);
+    await syncReserveCoin({ ...inputs, runAdapter: async () => ({
+      slices: [{ name: "a", pct: 100, risk: "low" }], metadata: { freshnessMode: "not-applicable", redemption },
+    }) });
+    await syncReserveCoin({ ...inputs, previousState: await getReserveSyncState(db, coin.id), runAdapter: async () => { throw error; } });
+    const { metadata } = (await getReserveSyncState(db, coin.id))!;
+    expect([metadata.redemptionHoldBlocked, metadata.redemptionReadFailed]).toEqual([blocked, blocked ? undefined : true]);
   });
 
   it("publishes honestly stale reserve-only wARS detail without invented redemption", async () => {

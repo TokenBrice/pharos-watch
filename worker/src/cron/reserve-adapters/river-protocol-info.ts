@@ -2,6 +2,7 @@ import { z } from "zod";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
+import { requireReserveRead } from "./redemption";
 import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { encodeUint256 } from "../../lib/evm-selectors";
 import { getPublicRpcUrl } from "../../lib/public-rpc-registry";
@@ -143,6 +144,7 @@ interface RiverChainRedemption {
 }
 
 interface RiverRedemptionProbe {
+  blockedChain: boolean;
   capacityUsd: number;
   feeBps: number | null;
   chains: RiverChainRedemption[];
@@ -315,6 +317,7 @@ async function probeRiverRedemption(
 
   const feeBpsValues = chains.map((entry) => entry.feeBps).filter((fee): fee is number => fee != null);
   return {
+    blockedChain: results.includes("blocked"),
     capacityUsd: chains.reduce((sum, entry) => sum + entry.capacityUsd, 0),
     feeBps: feeBpsValues.length === chains.length ? Math.max(...feeBpsValues) : null,
     chains,
@@ -382,10 +385,19 @@ function buildRiverRedemptionMetadata(
 }
 
 export const fetchRiverProtocolInfoReserves: AdapterFn = async (coin, config, signal, ctx) => {
-  const [rawPayload, probe] = await Promise.all([
+  const [payload, redemptionRead] = await Promise.allSettled([
     fetchJsonAdapterInput<unknown>(config, "river-protocol-info", signal, 12_000, ctx),
     probeRiverRedemption(coin, signal, ctx),
   ]);
+  const probe = requireReserveRead(redemptionRead);
+  const rawPayload = requireReserveRead(
+    payload,
+    probe === "blocked" || probe?.blockedChain || probe?.capacityUsd === 0,
+    // A dropped chain makes the sum a floor, not a ceiling. The worst verified fee still binds.
+    probe == null || probe === "blocked" ? undefined : {
+      capacityUsd: probe.droppedChains.length ? undefined : probe.capacityUsd, feeBps: probe.feeBps ?? undefined,
+    },
+  );
   const parsed = RiverProtocolInfoPayloadSchema.safeParse(rawPayload);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];

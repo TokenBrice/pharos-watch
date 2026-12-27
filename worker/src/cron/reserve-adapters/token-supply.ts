@@ -1,6 +1,6 @@
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveInput } from "@shared/types/live-reserves";
-import type { AdapterContext } from "./types";
+import { RedemptionReadUnavailableError, type AdapterContext } from "./types";
 import { createAdapterChainObservationContext } from "./request";
 import {
   fetchMoveFungibleAssetSupply as observeMoveFungibleAssetSupply,
@@ -67,7 +67,8 @@ export async function probeOnchainTotalSupply(
     throw new Error(`${adapterName} could not find a ${onchain.chain} contract for ${coin.id}`);
   }
   const supply = await fetchErc20TotalSupply(onchain, contract, signal, ctx, rpcUrl, fallbackRpcUrl);
-  if (supply == null || supply <= 0n) {
+  if (supply == null) throw new RedemptionReadUnavailableError(`${adapterName} totalSupply probe failed for ${coin.id}`);
+  if (supply <= 0n) {
     throw new Error(`${adapterName} totalSupply probe failed for ${coin.id}`);
   }
   return supply;

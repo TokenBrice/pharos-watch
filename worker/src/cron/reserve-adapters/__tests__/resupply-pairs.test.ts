@@ -819,6 +819,7 @@ describe("fx", () => {
     const { result } = await runAdapter("fx", fxCoin, { network: onchainNetwork(options), nowSec: 1_757_000_000 });
     expect(result.redemptionHoldBlocked).toBe(veto);
     expect(result.metadata?.redemption).toMatchObject({ routeStatus });
+    expect(!!result.redemptionHoldLimits?.capacityUsd).toBe(routeStatus === "unknown");
     expect(result.metadata?.redemption?.capacityUsd).toBe(capacityUsd);
   });
 });

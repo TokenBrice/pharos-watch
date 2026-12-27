@@ -47,6 +47,18 @@ export function blocksRedemptionHold(metadata: LiveReserveSnapshotMetadata, warn
       /(?:^|-)(?:paused|suspended|closed)(?:-|$)/.test(code));
 }
 
+/** A partial probe can disprove an old quote without establishing an executable new one. */
+export type RedemptionHoldLimits = Pick<LiveReserveRedemptionTelemetry, "capacityUsd" | "capacityRatioOfSupply" | "feeBps">;
+
+export function exceedsRedemptionLimits(previous: LiveReserveRedemptionTelemetry, limits?: RedemptionHoldLimits): boolean {
+  if (!limits) return false;
+  for (const key of ["capacityUsd", "capacityRatioOfSupply"] as const) {
+    const ceiling = limits[key];
+    if (ceiling != null && (!Number.isFinite(ceiling) || previous[key] == null || previous[key] > ceiling)) return true;
+  }
+  return limits.feeBps != null && (!Number.isFinite(limits.feeBps) || previous.feeBps == null || previous.feeBps < limits.feeBps);
+}
+
 /** Only a prior admitted packet can seed a hold. Never merge partial terms
  * or mask a changed payout, fee, constraint or lower measured limit. */
 export function heldRedemptionPacket(
@@ -56,6 +68,7 @@ export function heldRedemptionPacket(
   observedAt: number,
   now: number,
   next?: LiveReserveRedemptionTelemetry,
+  limits?: RedemptionHoldLimits,
 ): LiveReserveRedemptionTelemetry | null {
   const routeFingerprint = previous.routeFingerprint;
   if (!routeFingerprint || !holdLimit || !Number.isSafeInteger(observedAt) || observedAt <= 0 ||
@@ -63,8 +76,7 @@ export function heldRedemptionPacket(
       (previous.capacityUsd == null && previous.capacityRatioOfSupply == null)) return null;
   const heldReading = previous.heldReading ?? { attemptId, observedAt, routeFingerprint, maxAgeSec: holdLimit };
   if (heldReading.observedAt !== observedAt || !currentRedemptionHold(id, heldReading, now) ||
-      (next?.capacityUsd != null && (previous.capacityUsd == null || next.capacityUsd < previous.capacityUsd)) ||
-      (next?.capacityRatioOfSupply != null && (previous.capacityRatioOfSupply == null || next.capacityRatioOfSupply < previous.capacityRatioOfSupply)) ||
+      exceedsRedemptionLimits(previous, next) || exceedsRedemptionLimits(previous, limits) ||
       (next?.outputAssetKeys && !matchesRedemptionOutputs(next.outputAssetKeys, previous.outputAssetKeys))) return null;
   for (const key of ["feeBps", "settlementDelaySec", "dailyLimitUsd", "minRedeemUsd", "queueDepthUsd",
     "holderEligibility", "executionChain", "sharedResourceKey"] as const) {

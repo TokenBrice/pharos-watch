@@ -1,4 +1,4 @@
-import { redemptionRouteFingerprint, blocksRedemptionHold, currentRedemptionHold, heldRedemptionPacket, matchesRedemptionOutputs } from "./reserve-reading";
+import { type RedemptionHoldLimits, redemptionRouteFingerprint, blocksRedemptionHold, currentRedemptionHold, heldRedemptionPacket, matchesRedemptionOutputs } from "./reserve-reading";
 import type { AcceptedReserveGeneration } from "@shared/types/accepted-reserve-generation";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
 import { getLiveReserveAdapterDefinition, getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapters";
@@ -474,6 +474,7 @@ export async function bindReserveRedemption(
   snapshot: ReserveSnapshotMetadataRecord,
   now: number,
   loadPrevious: () => Promise<ReserveSnapshotMetadataRecord | null>,
+  limits?: RedemptionHoldLimits,
 ): Promise<LiveReserveRedemptionTelemetry | null> {
   const id = snapshot.stablecoinId;
   const routeFingerprint = redemptionRouteFingerprint(id);
@@ -489,7 +490,7 @@ export async function bindReserveRedemption(
   const prior = readRedemptionReserveEvidence(id, previous, now);
   if (!prior.live.canUseCapacity || !prior.telemetry || prior.live.evidenceObservedAt == null ||
       prior.telemetry.routeFingerprint !== routeFingerprint) return null;
-  const packet = heldRedemptionPacket(id, prior.telemetry, attemptId, prior.live.evidenceObservedAt, now, telemetry ?? undefined);
+  const packet = heldRedemptionPacket(id, prior.telemetry, attemptId, prior.live.evidenceObservedAt, now, telemetry ?? undefined, limits);
   if (!packet) return null;
   const candidate = { ...snapshot, metadata: { ...snapshot.metadata, redemption: packet } };
   return readRedemptionReserveEvidence(id, candidate, now).live.canUseCapacity ? packet : null;

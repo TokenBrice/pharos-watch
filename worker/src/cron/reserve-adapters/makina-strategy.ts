@@ -9,6 +9,7 @@ import { CHAIN_META } from "@shared/types/chain-identity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import usdcSource from "@shared/data/stablecoins/coins/usdc-circle.json";
 import usdcRiskReview from "@shared/data/stablecoins/domains/risk-review/usdc-circle.json";
+import { requireReserveRead } from "./redemption";
 import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { addValueToBucket } from "./classification";
 import { rethrowIfAborted } from "../../lib/abort";
@@ -1056,14 +1057,17 @@ export function adaptMakinaStrategyReserves(
 export const fetchMakinaStrategyReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const primary = requireJsonInputFromConfig(config, "makina-strategy");
   const params = readParams(config);
-  const [strategy, allocations, redemptionRead] = await Promise.all([
+  const [strategy, allocations, redemption] = await Promise.allSettled([
     fetchJsonWithRetry<unknown>(primary.url, signal, 12_000, ctx),
     fetchJsonWithRetry<unknown>(params.allocationsUrl, signal, 12_000, ctx),
     fetchMakinaRedemptionState(coin, params, signal, ctx),
   ]);
+  const redemptionRead = requireReserveRead(redemption);
+  const blocked = redemptionRead.redemptionHoldBlocked || redemptionRead.state?.capacityUsd === 0;
+  const limits = redemptionRead.state ? { capacityUsd: redemptionRead.state.capacityUsd } : undefined;
   const result = adaptMakinaStrategyReserves(
-    strategy,
-    allocations,
+    requireReserveRead(strategy, blocked, limits),
+    requireReserveRead(allocations, blocked, limits),
     params,
     redemptionRead.state,
     redemptionRead.warning,

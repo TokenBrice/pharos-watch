@@ -6,6 +6,7 @@ import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
+import { requireReserveRead } from "./redemption";
 import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   decimalNumberFromBigInt,
@@ -403,10 +404,11 @@ const PSM_SELL_FEE_BPS_SELECTOR = "0x23cbe1f3";
 // ERC-4626 maxWithdraw(address) on the sUSDS vault
 const VAULT_MAX_WITHDRAW_SELECTOR = "0xce96cb77";
 
+/** `capacityUsd` is executable only with both raw legs; with one it is a ceiling. */
 interface InversePsmProbe {
   capacityUsd: number;
-  supplyRaw: string;
-  vaultWithdrawableRaw: string;
+  supplyRaw: string | null;
+  vaultWithdrawableRaw: string | null;
 }
 
 /**
@@ -447,18 +449,17 @@ async function probeInversePsm(signal: AbortSignal, ctx?: AdapterContext): Promi
       ),
     ]);
 
-    if (supplyRaw == null || maxWithdrawRaw == null) {
-      return supplyRaw === 0n || maxWithdrawRaw === 0n ? "blocked" : null;
-    }
-
-    const bindingRaw = supplyRaw < maxWithdrawRaw ? supplyRaw : maxWithdrawRaw;
+    const partial = supplyRaw == null || maxWithdrawRaw == null;
+    const bindingRaw = partial ? supplyRaw ?? maxWithdrawRaw : supplyRaw < maxWithdrawRaw ? supplyRaw : maxWithdrawRaw;
+    if (bindingRaw == null) return null;
+    if (partial && bindingRaw === 0n) return "blocked";
     const capacityUsd = decimalNumberFromBigInt(bindingRaw, INVERSE_PSM_DECIMALS);
     if (!Number.isFinite(capacityUsd) || capacityUsd < 0) return null;
 
     return {
       capacityUsd,
-      supplyRaw: supplyRaw.toString(),
-      vaultWithdrawableRaw: maxWithdrawRaw.toString(),
+      supplyRaw: supplyRaw?.toString() ?? null,
+      vaultWithdrawableRaw: maxWithdrawRaw?.toString() ?? null,
     };
   } catch (error) {
     rethrowIfAborted(error, signal);
@@ -557,21 +558,16 @@ async function readFirmInventory(
 }
 export const fetchDolaInverseReserves: AdapterFn = async (coin, config, signal, ctx) => {
   const primaryInput = requireJsonInputFromConfig(config, "dola-inverse");
-  const initialReadsController = new AbortController();
-  const initialReadsSignal = AbortSignal.any([signal, initialReadsController.signal]);
-  const firmPromise = readFirmMarkets(config, primaryInput.url, initialReadsSignal, ctx);
-  const psmPromise = probeInversePsm(initialReadsSignal, ctx);
-  const feePromise = probeInversePsmSellFeeBps(initialReadsSignal, ctx);
-  let payload: FirmMarketsResponse;
-  let probe: Awaited<ReturnType<typeof probeInversePsm>>;
-  let sellFeeBps: number | null;
-  try {
-    [payload, probe, sellFeeBps] = await Promise.all([firmPromise, psmPromise, feePromise]);
-  } catch (error) {
-    initialReadsController.abort();
-    await Promise.allSettled([firmPromise, psmPromise, feePromise]);
-    throw error;
-  }
+  const [firm, psmRead, fee] = await Promise.allSettled([
+    readFirmMarkets(config, primaryInput.url, signal, ctx),
+    probeInversePsm(signal, ctx),
+    probeInversePsmSellFeeBps(signal, ctx),
+  ]);
+  const probe = requireReserveRead(psmRead);
+  const blocked = probe === "blocked" || probe?.capacityUsd === 0;
+  const sellFeeBps = requireReserveRead(fee, blocked);
+  const limits = { capacityUsd: probe === "blocked" ? undefined : probe?.capacityUsd, feeBps: sellFeeBps ?? undefined };
+  const payload = requireReserveRead(firm, blocked, limits);
   // Finish consuming FiRM and RPC response bodies before adding another request
   // to the trigger-wide connection budget.
   const repayments = await readFrontierBadDebt(signal, ctx);
@@ -622,7 +618,7 @@ export const fetchDolaInverseReserves: AdapterFn = async (coin, config, signal, 
       "Frontier repayments did not yield a fresh finite balance within unresolved claims; the whole residual remains insufficient-evidence",
     ));
   }
-  const psm = probe === "blocked" ? null : probe;
+  const psm = probe === "blocked" || probe?.supplyRaw == null || probe.vaultWithdrawableRaw == null ? null : probe;
   if (psm == null) {
     warnings.push(
       reserveInfoWarning(
@@ -634,6 +630,7 @@ export const fetchDolaInverseReserves: AdapterFn = async (coin, config, signal, 
 
   return {
     ...(probe === "blocked" ? { redemptionHoldBlocked: true } : {}),
+    ...(psm == null ? { redemptionHoldLimits: limits } : {}),
     ...adapted,
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
