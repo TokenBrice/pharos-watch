@@ -10,7 +10,7 @@ vi.mock("../../../lib/alchemy-logs", async (imp) => ({ ...await imp<typeof impor
 vi.mock("../../../lib/chain-registry", async (imp) => ({ ...await imp<typeof import("../../../lib/chain-registry")>(), getChainRpc: vi.fn() }));
 
 import { fetchEvmEventsIncremental, getEvmSafeHead, shouldPreferRpcLogScan } from "../evm-source";
-import { createBlacklistRunBudget } from "../../../lib/blacklist/run-budget";
+import { createBlacklistRunBudget, createBlacklistConfigBudget } from "../../../lib/blacklist/run-budget";
 import { fetchEvmLogsForTopicWithCompleteness } from "../../../lib/evm-logs";
 import { fetchAlchemyLogs, getAlchemyBlockNumber, resolveBlockTimestamps } from "../../../lib/alchemy-logs";
 import { buildChainRpcs, getChainRpc, type ChainRpcConfig } from "../../../lib/chain-registry";
@@ -247,6 +247,29 @@ describe("EVM blacklist contiguous coverage", () => {
       return makeConfig("gnosis", BOTH, 100);
     }
 
+    it.each([[0, 97], [101, 95]])("batches Linea topics without an explorer head and dates %i blocks", async (n, pages) => {
+      serve("linea", [dwellirEp("https://linea.invalid")], 20_000_000);
+      const b = createBlacklistConfigBudget(makeBudget(600), 6, true);
+      mBlk.mockImplementationOnce(async (_, budget) => { budget.count++; return 20_000_000; });
+      const logs = Array.from({ length: n }, (_, i) => ({
+        ...mkLog(), blockNumber: "0x" + (i + 1).toString(16), transactionHash: "0x" + String(i).padStart(64, "0"),
+        blockHash: TOPIC_B, transactionIndex: "0x0", removed: false,
+      }));
+      mAlc.mockImplementation(async (_r, _a, _t, from, to, budget) => {
+        budget.count++;
+        return { ...emptyPage(to), logs: from === 1 ? logs : [] };
+      });
+      mTs.mockImplementation(async (_, blocks, budget) => {
+        const dated = blocks.slice(0, (budget.limit - budget.count) * 50);
+        budget.count += Math.ceil(dated.length / 50);
+        return new Map(dated.map(block => [block, 1000]));
+      });
+      const result = await scanRpc(makeConfig("linea", BOTH), undefined, b, true);
+      expect(result).toMatchObject({ scannedToBlock: pages * 10_000, coveredTopicCount: 2,
+        providerCalls: pages, failureSamples: ["behind-safe-head"] });
+      expect(result.rows).toHaveLength(n);
+      expect(mAlc.mock.calls[0][2]).toEqual([{ index: 0, value: BOTH }]);
+    });
     it("enforces 600-page cap, reserve stops, budget boundaries, mid-loop failures, and final short page", async () => {
       const config = setup();
       expect(await scanRpc(config, undefined, makeBudget(2_000))).toMatchObject({ scannedToBlock: 5_400_000, safeHead: 20_000_000, coverageOutcome: "incomplete", providerCalls: 600, coveredTopicCount: 2 });

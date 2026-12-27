@@ -26,6 +26,7 @@ import {
   PRICE_CORROBORATION_OBSERVATIONS_KEY,
   filterStageablePriceObservations,
   toV1PriceObservation,
+  type DexScreenerSummary,
   type JupiterPriceCheck,
   type PriceCorroborationObservation,
 } from "./price-corroboration-observations";
@@ -33,7 +34,7 @@ import { loadFxRatesForPriceBounds } from "./enrich-prices-progress";
 import type { PeggedAsset } from "./enrich-prices-shared";
 import { resolveStablecoinPriceGapReviews } from "../../lib/stablecoin-publication-coverage";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { runShortLivedPriceRefresh, type ShortLivedRefreshSummary } from "./price-short-lived-refresh";
+import { isContractRefreshSource, runShortLivedPriceRefresh, type ShortLivedRefreshSummary } from "./price-short-lived-refresh";
 
 const REFRESH_BUDGET_MS = 45_000;
 // 45-second envelope / (five-second request ceiling + 1.1-second DexScreener pacing).
@@ -46,6 +47,7 @@ const BATCH_SIZE = 30;
 const ADDRESS_REFRESH_BUDGET_MS = 25_000;
 interface ExactTarget { id: string; chain: string; target: string; observedAt?: number }
 interface RefreshState {
+  dexScreenerSummary?: DexScreenerSummary;
   observations: PriceCorroborationObservation[];
   jupiterChecks?: JupiterPriceCheck[];
   targets: ExactTarget[];
@@ -592,6 +594,13 @@ export async function runPriceDexRefresh(params: {
     params.syncStartSec,
   );
   const written = await setCacheIfNewer(params.db, DEX_REFRESH_CACHE_KEY, JSON.stringify({
+    dexScreenerSummary: {
+      cohortSize: Math.max(0, summary.cohortSize - summary.unsupportedAssets),
+      attemptedBatches: summary.attemptedBatches,
+      resolved: summary.resolved,
+      // A denied DexScreener probe records "circuit-open" in errorClasses.
+      failed: summary.errorClasses.length > 0 || summary.timedOut,
+    },
     jupiterChecks: shortLived.jupiterChecks,
     observations: stageableObservations,
     targets: [...plan.targetsById.values()],
@@ -606,7 +615,7 @@ export async function runPriceDexRefresh(params: {
   const coveredJupiterIds = new Set<string>();
   for (const obs of stageableObservations) {
     if (obs.source === "coingecko-onchain-address") coveredAddressIds.add(obs.id);
-    else if (obs.source === "defillama-contract") coveredContractIds.add(obs.id);
+    else if (isContractRefreshSource(obs.source)) coveredContractIds.add(obs.id);
     else if (obs.source === "jupiter") coveredJupiterIds.add(obs.id);
   }
   if (shortLivedLaneOk) {

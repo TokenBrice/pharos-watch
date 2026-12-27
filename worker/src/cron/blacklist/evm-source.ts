@@ -35,6 +35,7 @@ import {
 } from "../../lib/blacklist/shared";
 export { shouldPreferRpcLogScan };
 import {
+  RPC_CATCH_UP_BASE_CALLS,
   blacklistBudgetStop,
   blacklistCatchUpReserveReached,
   blacklistRuntimeBudgetReached,
@@ -78,8 +79,8 @@ const AVALANCHE_INCUMBENT_PAGES = 8;
 /** Serial catch-up calls per config on admitted Dwellir log endpoints and onboarding configs. Splits,
  *  failovers, windows and separately scanned topics all draw on this one allowance. */
 const RPC_CATCH_UP_MAX_CALLS = 600;
-/** Calls admitted unconditionally per config; calls beyond this must leave the shared catch-up reserve intact. */
-const RPC_CATCH_UP_BASE_CALLS = 100;
+/** Leave room for multiple header batches once a queued log walk finds events. */
+const RPC_TIMESTAMP_RESERVE = 4;
 
 type EvmLogLike = Pick<
   EtherscanLogEntry,
@@ -607,14 +608,19 @@ async function scanEvmEventRange(
   };
   const topicQueries = getBlacklistTopicQueries(config);
   const preferRpcLogs = shouldPreferRpcLogScan(config.chain.chainId);
-  const canBatchRpcQueries = preferRpcLogs && topicQueries.every(
+  // Without an explorer head every topic goes straight to RPC. Use the same OR proof as
+  // RPC-first chains so onboarding need not walk identical history once per topic.
+  const canBatchRpcQueries = (preferRpcLogs || (onboarding && knownChainHead == null)) && topicQueries.every(
     (query) => query.indexedTopic?.index === topicQueries[0]?.indexedTopic?.index
       && query.indexedTopic?.value === topicQueries[0]?.indexedTopic?.value,
   );
   // The cursor only reaches the slowest topic, so topics scanned one by one split what the config has left evenly.
-  const topicShare = (limit: number): number => Math.max(0,
-    Math.floor((limit - catchUpSpend.calls) / (canBatchRpcQueries ? 1 : Math.max(1, topicQueries.length))));
-  const topicMaxCalls = topicShare(RPC_CATCH_UP_MAX_CALLS);
+  const groups = canBatchRpcQueries ? 1 : Math.max(1, topicQueries.length);
+  const topicShare = (limit: number): number => Math.max(0, Math.floor((limit - catchUpSpend.calls) / groups));
+  // Allow a head read and at least one log page before reserving more calls for dating.
+  const { count, limit } = runBudget.subrequestBudget;
+  const groupRequests = runBudget.catchUpDeadlineMs == null ? Infinity : Math.floor((limit - count - 1) / groups);
+  const topicMaxCalls = Math.min(topicShare(RPC_CATCH_UP_MAX_CALLS), Math.max(1, groupRequests - 1));
   const topicBaseCalls = topicShare(RPC_CATCH_UP_BASE_CALLS);
   let topicCalls = 0;
   const allowanceSpent = (): boolean => catchUpSpend.capped && topicCalls >= topicMaxCalls;
@@ -655,7 +661,7 @@ async function scanEvmEventRange(
     if (allowanceSpent() && fromBlock <= availableSafeHead) {
       return { safeHead: targetSafeHead, scanToBlock: fromBlock - 1, logs: null, stop: "split-call-cap" };
     }
-    const allowance = catchUpSpend.capped ? topicMaxCalls - topicCalls : Infinity;
+    let allowance = catchUpSpend.capped ? topicMaxCalls - topicCalls : Infinity;
     let finalBlock = catchUp && target.scanWindowBlocks != null
       ? Math.min(availableSafeHead, fromBlock + target.scanWindowBlocks * allowance - 1)
       : config.chain.chainId === "avalanche" && target.scanWindowBlocks != null
@@ -702,10 +708,16 @@ async function scanEvmEventRange(
         break;
       }
       if (!batch.complete) break;
+      if (catchUpSpend.capped && runBudget.catchUpDeadlineMs != null && accepted.logs.length > 0) {
+        // Bound subsequent splits as well as pages. Failover may have spent extra head reads.
+        const remaining = Math.min(groupRequests - topicCalls, limit - runBudget.subrequestBudget.count);
+        allowance = Math.min(allowance, calls + remaining - RPC_TIMESTAMP_RESERVE);
+      }
       const exhausted = end < finalBlock ? stopBeforeNextRead(runBudget) : null;
       budgetStop ??= exhausted;
       if (exhausted || calls >= allowance
-        || (catchUp && topicCalls >= topicBaseCalls && blacklistCatchUpReserveReached(runBudget))) {
+        || (catchUp && (topicCalls >= topicBaseCalls || (onboarding && runBudget.catchUpDeadlineMs != null))
+          && blacklistCatchUpReserveReached(runBudget))) {
         finalBlock = end;
         break;
       }

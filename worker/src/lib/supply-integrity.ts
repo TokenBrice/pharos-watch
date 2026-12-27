@@ -51,6 +51,7 @@ export interface ReviewedSupplyValueRebaseline {
 
 const DECEMBER_26_REVIEW_AT = Date.UTC(2026, 11, 26, 10, 12) / 1000;
 const JANUARY_9_EXPIRY_AT = Date.UTC(2027, 0, 9, 10, 12) / 1000;
+const DECEMBER_27_REVIEW_AT = Date.UTC(2026, 11, 27, 9, 45) / 1000;
 const ethereumSupplyBlock = "https://etherscan.io/block/26713839";
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
@@ -133,19 +134,19 @@ export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [
     stablecoinId: "susd1plus-lorenzo",
     owner: "ops",
     reason: "coingecko-cap-carry",
-    reviewedAt: DECEMBER_26_REVIEW_AT,
-    expiresAt: Date.UTC(2026, 11, 28, 10, 12) / 1000,
+    reviewedAt: DECEMBER_27_REVIEW_AT,
+    expiresAt: Date.UTC(2026, 11, 30, 6, 47, 13) / 1000,
     supplyObservedAt: Date.UTC(2026, 11, 23, 6, 47, 13) / 1000,
-    evidence: "DEC-20261226-6. CoinGecko staked-usd1 still reports the Dec 23 06:47:13 UTC cap of $78,048,119. Pharos carries that observation despite a separate live price. https://www.coingecko.com/en/coins/staked-usd1",
+    evidence: "Renewed 2026-12-27 09:45 UTC (DEC-20261226-6, 7d carry ceiling). CoinGecko staked-usd1 still reports last_updated_at 1798008433 (2026-12-23T06:47:13Z, $78,048,119.21 cap); Pharos carries that observation alongside BSC/ETH on-chain stock. https://www.coingecko.com/en/coins/staked-usd1 https://api.coingecko.com/api/v3/simple/price?ids=staked-usd1&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_last_updated_at=true https://bscscan.com/token/0x4f2760b32720f013e900dc92f65480137391199b https://etherscan.io/token/0x8f18f2c97d2f5ec0e1d5b91c1d2ce245a9151972",
   },
   {
     stablecoinId: "stt-silvertimes",
     owner: "ops",
     reason: "coingecko-cap-carry",
-    reviewedAt: DECEMBER_26_REVIEW_AT,
-    expiresAt: Date.UTC(2026, 11, 28, 10, 12) / 1000,
+    reviewedAt: DECEMBER_27_REVIEW_AT,
+    expiresAt: Date.UTC(2027, 0, 1, 18, 35, 43) / 1000,
     supplyObservedAt: Date.UTC(2026, 11, 25, 18, 35, 43) / 1000,
-    evidence: "DEC-20261226-6. CoinGecko silvertimes-token still reports the Dec 25 18:35:43 UTC cap of $1,409,146. Pharos carries that observation independently of D1 price coverage. https://www.coingecko.com/en/coins/silvertimes-token",
+    evidence: "Renewed 2026-12-27 09:45 UTC (DEC-20261226-6, 7d carry ceiling before DEC-20261226-9 2027-01-02 cutoff). CoinGecko silvertimes-token still reports last_updated_at 1798223743 (2026-12-25T18:35:43Z, $1,409,146.28 cap), matching Ethereum block 26720811 stock of 32,771.957 STT. https://www.coingecko.com/en/coins/silvertimes-token https://api.coingecko.com/api/v3/simple/price?ids=silvertimes-token&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_last_updated_at=true https://etherscan.io/block/26720811 https://etherscan.io/token/0x9f13a262ac5be07a8e6eac09d01daf00be5e0fce",
   },
 ];
 

@@ -36,6 +36,14 @@ const ObservationSchema = z.object({
 });
 export type PriceCorroborationObservation = z.infer<typeof ObservationSchema>;
 
+const DexScreenerSummarySchema = z.object({
+  cohortSize: z.number().int().nonnegative(),
+  attemptedBatches: z.number().int().nonnegative(),
+  resolved: z.number().int().nonnegative(),
+  failed: z.boolean(),
+}).refine(row => row.resolved <= row.cohortSize && (row.resolved === 0 || row.attemptedBatches > 0));
+export type DexScreenerSummary = z.infer<typeof DexScreenerSummarySchema>;
+
 const DISABLED_STAGING_SOURCES = new Set([
   "alchemy-address",
   "moralis-prices",
@@ -206,6 +214,7 @@ export interface PriceObservationEffectiveness {
   stagingSlotStartedAt: number | null;
   hourlyStagingStatus?: PriceObservationEffectiveness["stagingStatus"];
   dexStagingStatus?: PriceObservationEffectiveness["stagingStatus"];
+  dexScreenerSummary?: DexScreenerSummary;
   jupiterChecksStatus?: "ok" | "empty" | "invalid" | "outside-handoff";
   stagingAgeSec: number | null;
   loadedObservationCount: number | null;
@@ -264,10 +273,19 @@ async function loadObservationCache(
     }
     summary.stagingStatus = "invalid";
     const payload: unknown = JSON.parse(cached.value);
-    const rawObservations = key === DEX_REFRESH_CACHE_KEY ? readRecord(payload)?.observations : payload;
-    const checks = key === DEX_REFRESH_CACHE_KEY ? readRecord(payload)?.jupiterChecks : undefined;
+    const dex = key === DEX_REFRESH_CACHE_KEY ? readRecord(payload) : null;
+    const rawObservations = key === DEX_REFRESH_CACHE_KEY ? dex?.observations : payload;
+    const checks = dex?.jupiterChecks;
     if (checks !== undefined) result.jupiterChecks = readJupiterChecks(checks, cached.updatedAt, nowSec, summary);
     if (!Array.isArray(rawObservations)) return result;
+    // Batch outcomes belong to one refresh interval, even when older quotes remain eligible.
+    if (
+      dex?.dexScreenerSummary != null && Number.isSafeInteger(cached.updatedAt) &&
+      summary.stagingAgeSec < CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.intervalSec
+    ) {
+      const parsed = DexScreenerSummarySchema.safeParse(dex.dexScreenerSummary);
+      if (parsed.success) summary.dexScreenerSummary = parsed.data;
+    }
     summary.stagingStatus = "ok";
     summary.loadedObservationCount = rawObservations.length;
     for (const rawItem of rawObservations) {
@@ -337,6 +355,7 @@ export async function loadPriceCorroborationObservations(
   if (dex.summary.jupiterChecksStatus) summary.jupiterChecksStatus = dex.summary.jupiterChecksStatus;
   if (dex.jupiterChecks) hourly.jupiterChecks = dex.jupiterChecks;
   if (dex.summary.stagingStatus === "ok") {
+    if (dex.summary.dexScreenerSummary) summary.dexScreenerSummary = dex.summary.dexScreenerSummary;
     summary.stagingStatus = "ok";
     summary.stagingSlotStartedAt = Math.max(summary.hourlyStagingStatus === "ok" ? summary.stagingSlotStartedAt ?? 0 : 0, dex.summary.stagingSlotStartedAt ?? 0);
     summary.stagingAgeSec = nowSec - summary.stagingSlotStartedAt;

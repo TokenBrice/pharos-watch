@@ -52,6 +52,7 @@ interface ProcessFetchedBlacklistRowsOptions {
   etherscanLimiter: RateLimitedFetch;
   tronLimiter: RateLimitedFetch;
   runBudget: BlacklistRunBudget;
+  scanBudget?: BlacklistRunBudget;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
   /** Cursor before this scan; rows at or below it come from the event-index re-read. */
@@ -195,6 +196,7 @@ export async function processFetchedBlacklistRows(
           etherscanLimiter: options.etherscanLimiter,
           tronLimiter: options.tronLimiter,
           runBudget: options.runBudget,
+          scanBudget: options.scanBudget,
           captureLimit: MAX_SCAN_PHASE_BALANCE_CAPTURES,
           signal: options.signal,
           chainRpcs: options.chainRpcs,
@@ -291,6 +293,7 @@ export async function processFetchedBlacklistRows(
       etherscanLimiter: options.etherscanLimiter,
       tronLimiter: options.tronLimiter,
       runBudget: options.runBudget,
+      scanBudget: options.scanBudget,
       captureLimit: MAX_SCAN_PHASE_BALANCE_CAPTURES,
       signal: options.signal,
       chainRpcs: options.chainRpcs,

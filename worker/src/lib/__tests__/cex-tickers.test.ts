@@ -643,10 +643,18 @@ it("keeps native trades through USD vetoes and dates each cross", async () => {
   expect([...batch.nativePegQuotes.keys()]).toEqual(["europ-schuman"]);
 });
 
-it("separates blocks from upstream failures", async () => {
+it("separates blocks, rate limits, and upstream failures", async () => {
   const statuses = [403, 451, 500, 200, 200];
   vi.stubGlobal("fetch", () => new Response(statuses.length === 1 ? "{}" : "!".repeat(statuses.length > 3 ? 5e6 : 1), { status: statuses.shift() }));
   const { venueOutcomes } = await fetchGlobalCexTickers();
   expect(Object.values(venueOutcomes).map(v => v.kind)).toEqual(
     ["blocked", "blocked", "upstream-error", "upstream-error", "upstream-error"]);
+  vi.stubGlobal("fetch", () => new Response("rate limited", { status: 429, headers: { "Retry-After": "60" } }));
+  const limited = await fetchGlobalCexTickers({ allowedVenues: new Set(["bitvavo", "okx"]) });
+  expect([limited.venueOutcomes.bitvavo, limited.venueOutcomes.okx]).toEqual([
+    { kind: "rate-limited", status: 429 }, { kind: "rate-limited", status: 429 },
+  ]);
+  expect(limited.diagnostics[0]).toMatchObject({
+    status: 429, errorClass: "rate-limited", retryAfterSec: 60, rejectionReasonCounts: { "non-ok": 1 },
+  });
 });

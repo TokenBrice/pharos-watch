@@ -26,6 +26,7 @@ export function getCronMetadataBudgetBytes(job?: string): number {
 const MAX_DIAGNOSTIC_STRING_CHARS = 500;
 const MAX_NESTED_SCALARS = 24;
 export const BLACKLIST_API_ERROR_CONFIG_LIMIT = 10;
+export const BLACKLIST_COVERAGE_FAILURE_CONFIG_LIMIT = 6;
 const BLACKLIST_ERROR_CLASS_MAX_CHARS = 64;
 // Audited readers: cron-output, cron-health, freshness oracle, status supplements,
 // public-health reads, cron-metadata-summary, operator cron detail, the measured-execution ledger and the status self-check.
@@ -198,6 +199,16 @@ export function compactCronMetadataForPersistence(
     // Preserve complete consumer contracts at their original paths. Unread forensic
     // collections and oversized strings move into the existing diagnostics envelope.
     for (const [key, value] of entries) {
+      if (job === "sync-blacklist" && key === "coverageFailureConfigs" && Array.isArray(value)) {
+        // The last sample is the stop reason. Keep attribution even when the full lag map is discarded.
+        retained[key] = value.filter(isRecord).slice(0, BLACKLIST_COVERAGE_FAILURE_CONFIG_LIMIT).map((entry) => ({
+          configKey: typeof entry.configKey === "string" ? blacklistErrorCode(entry.configKey) : null,
+          outcome: typeof entry.outcome === "string" ? blacklistErrorCode(entry.outcome) : null,
+          samples: Array.isArray(entry.samples) ? entry.samples.filter((v): v is string => typeof v === "string")
+            .slice(-1).map(blacklistErrorCode) : [],
+        }));
+        continue;
+      }
       if (CONSUMER_METADATA_KEYS[key] || key.startsWith("mxLedger")
         || key.startsWith("scheduler") || key === "childDisposition") continue;
       if (value == null || typeof value === "number" || typeof value === "boolean"

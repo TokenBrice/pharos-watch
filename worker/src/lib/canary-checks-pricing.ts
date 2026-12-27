@@ -31,7 +31,7 @@ const DEX_ELIGIBLE_MIN_TVL_USD = 50_000;
 const KNOWN_OUTAGE_MAX_DURATION_SEC = 31 * 86_400;
 
 const PRICING_PROVIDER_YIELD_STATE_KEY = "canary:pricing-provider-yield:v1";
-const PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v1";
+const PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v2";
 const PRICING_SOURCE_DEPTH_STATE_KEY = "canary:pricing-source-depth:v1";
 
 const CORE_PRICING_YIELD_PROVIDERS = [
@@ -52,8 +52,9 @@ const ACTIVE_EXECUTION_ADAPTERS = [
   "pancakeswap-dex",
 ] as const;
 
-interface PricingProviderKnownOutageReview {
+export interface PricingProviderKnownOutageReview {
   provider: CorePricingYieldProvider;
+  blockedStatus: number;
   owner: string;
   reason: string;
   sources: readonly string[];
@@ -84,6 +85,7 @@ function resolvePricingProviderKnownOutages(
     if (
       (counts.get(review.provider) ?? 0) > 1 ||
       !(CORE_PRICING_YIELD_PROVIDERS as readonly string[]).includes(review.provider) ||
+      !Number.isSafeInteger(review.blockedStatus) || review.blockedStatus < 400 || review.blockedStatus > 499 ||
       review.owner.trim().length === 0 ||
       review.reason.trim().length === 0 ||
       !validHttps ||
@@ -503,6 +505,8 @@ interface ParsedProviderYield {
   attempted: number | null;
   resolved: number;
   blocked: boolean;
+  blockedStatus: number | null;
+  confirmedNoWork: boolean;
   consecutiveBlocked: number | null;
   blockedAgeSec: number | null;
   status: string;
@@ -525,7 +529,9 @@ function parseProviderYieldMap(
       configured,
       attempted,
       resolved,
-      blocked: entry.blocked === true || entry.status === "blocked",
+      blocked: entry.blocked === true,
+      blockedStatus: integerOrNull(entry.blockedStatus),
+      confirmedNoWork: entry.confirmedNoWork === true && configured === 0 && attempted === 0 && resolved === 0,
       consecutiveBlocked: integerOrNull(entry.consecutiveBlocked),
       blockedAgeSec: integerOrNull(entry.blockedAgeSec),
       status: typeof entry.status === "string" ? entry.status : "ok",
@@ -542,10 +548,10 @@ function parseProviderYieldMap(
 async function checkPricingProviderZeroYield(
   db: D1Database,
   observedAt: number,
-  _context: CanaryCheckContext,
+  context: CanaryCheckContext,
   signal?: AbortSignal,
-  knownOutageReviews: readonly PricingProviderKnownOutageReview[] = PRICING_PROVIDER_KNOWN_OUTAGES,
 ): Promise<CanaryCheckOutcome> {
+  const knownOutageReviews = context.pricingProviderKnownOutages ?? PRICING_PROVIDER_KNOWN_OUTAGES;
   try {
     const measurement = await loadStablecoinsMeasurementRows(db, observedAt, signal);
     if (!measurement.ok) return measurement.finding;
@@ -578,7 +584,14 @@ async function checkPricingProviderZeroYield(
 
     for (const provider of CORE_PRICING_YIELD_PROVIDERS) {
       const cur = currentMap[provider];
-      if (!cur || cur.status === "not-run") continue;
+      if (!cur) continue;
+      if (cur.status === "not-run") {
+        // Unlatch a previously active fallback-only watermark when the fallback did not need to run.
+        if (cur.confirmedNoWork && priorWatermarks[provider]?.active === true) {
+          nextWatermarks[provider] = { baseline: priorWatermarks[provider].baseline, active: false };
+        }
+        continue;
+      }
       const prev = previousMap?.[provider];
       const prevRan = prev != null && prev.status !== "not-run";
       const stored = priorWatermarks[provider];
@@ -597,7 +610,7 @@ async function checkPricingProviderZeroYield(
         configured: cur.configured,
         resolved: cur.resolved,
         status: cur.status,
-        ...(cur.blocked ? { blocked: true } : {}),
+        ...(cur.blocked ? { blocked: true, blockedStatus: cur.blockedStatus } : {}),
         ...(cur.consecutiveBlocked != null ? { consecutiveBlocked: cur.consecutiveBlocked } : {}),
         ...(cur.blockedAgeSec != null ? { blockedAgeSec: cur.blockedAgeSec } : {}),
         baseline,
@@ -605,7 +618,8 @@ async function checkPricingProviderZeroYield(
 
       if (active) {
         nextWatermarks[provider] = { baseline, active: true };
-        if (outages.activeByProvider.has(provider)) {
+        const review = outages.activeByProvider.get(provider);
+        if (review && curZero && cur.blocked && cur.blockedStatus === review.blockedStatus) {
           acknowledgedProviders.push(provider);
           continue;
         }
@@ -654,12 +668,16 @@ async function checkPricingProviderZeroYield(
 }
 
 interface ParsedDexYield {
+  dexYieldVersion: number | null;
+  ammTotal: number;
   promotedAggregate: number;
   promotedByProtocol: Record<string, number>;
   priceChecksByProtocol: Record<string, number>;
   exclusionReasons: Record<string, number>;
   dexGenerationAt: number | null;
   dexGenerationState: "timestamp" | "unavailable" | "legacy";
+  ammCandidateCount: number | null;
+  ammResolvedCount: number | null;
 }
 
 function parseNumberRecord(value: unknown): Record<string, number> {
@@ -685,20 +703,23 @@ function parseDexYield(metadata: Record<string, unknown> | undefined): ParsedDex
     : rawGen != null && rawGen > 0
       ? "timestamp"
       : "unavailable";
+  const promotedByProtocol = parseNumberRecord(dex.promotedByProtocol);
+  const priceChecksByProtocol = parseNumberRecord(dex.priceChecksByProtocol);
+  const ammTotal = [...Object.values(promotedByProtocol), ...Object.values(priceChecksByProtocol)]
+    .reduce((sum, n) => sum + n, 0);
+  const exclusionReasons = parseNumberRecord(dex.exclusionReasons);
   return {
+    dexYieldVersion: integerOrNull(dex.dexYieldVersion),
+    ammTotal,
     promotedAggregate,
-    promotedByProtocol: parseNumberRecord(dex.promotedByProtocol),
-    priceChecksByProtocol: parseNumberRecord(dex.priceChecksByProtocol),
-    exclusionReasons: parseNumberRecord(dex.exclusionReasons),
+    promotedByProtocol,
+    priceChecksByProtocol,
+    exclusionReasons,
     dexGenerationAt: dexGenerationState === "timestamp" ? rawGen : null,
     dexGenerationState,
+    ammCandidateCount: integerOrNull(dex.ammCandidateCount),
+    ammResolvedCount: integerOrNull(dex.ammResolvedCount),
   };
-}
-
-function totalDexPromotionsAndChecks(dex: ParsedDexYield): number {
-  const promotedProtocols = Object.values(dex.promotedByProtocol).reduce((sum, n) => sum + n, 0);
-  const priceChecks = Object.values(dex.priceChecksByProtocol).reduce((sum, n) => sum + n, 0);
-  return dex.promotedAggregate + promotedProtocols + priceChecks;
 }
 
 function adapterDexCount(dex: ParsedDexYield, adapter: string): number {
@@ -762,12 +783,17 @@ async function checkPricingDexPromotionYield(
       return failedResult("pricing-dex-yield-unreported", runTimeMetadata(latestRow, observedAt));
     }
 
+    const currentTotal = currentDex.promotedAggregate + currentDex.ammTotal;
+    if (currentDex.dexYieldVersion !== 2) {
+      return okResult({ ...runTimeMetadata(latestRow, observedAt), rolloutPending: true, currentTotal });
+    }
+
     const findPriorDistinctGeneration = (rows: readonly StablecoinsRunRow[]): { row: StablecoinsRunRow; dex: ParsedDexYield } | null => {
       if (currentDex.dexGenerationState === "unavailable") return null;
       for (const row of rows) {
         if (row.started_at >= latestRow.started_at) continue;
         const parsed = parseDexYield(parseObjectMetadata(row.metadata));
-        if (!parsed) continue;
+        if (parsed?.dexYieldVersion !== 2) continue;
         if (currentDex.dexGenerationState === "timestamp") {
           if (parsed.dexGenerationState === "timestamp" && parsed.dexGenerationAt! < currentDex.dexGenerationAt!) {
             return { row, dex: parsed };
@@ -796,7 +822,8 @@ async function checkPricingDexPromotionYield(
         (raw) => {
           const total = parseWatermarkEntryStrict(raw.total);
           const adapters = parseWatermarkMapStrict(raw.adapters);
-          return total && adapters ? { total, adapters } : null;
+          if (!total || !adapters) return null;
+          return { total, adapters };
         },
         signal,
       ),
@@ -806,8 +833,7 @@ async function checkPricingDexPromotionYield(
     }
 
     const dominant = dominantExclusionReason(currentDex.exclusionReasons);
-    const currentTotal = totalDexPromotionsAndChecks(currentDex);
-    const priorTotal = priorDex ? totalDexPromotionsAndChecks(priorDex) : null;
+    const priorTotal = priorDex ? priorDex.promotedAggregate + priorDex.ammTotal : null;
 
     if (eligibleDexRows === 0) {
       return okResult({
@@ -823,6 +849,7 @@ async function checkPricingDexPromotionYield(
     const nextAdapters: Record<string, WatermarkEntry> = { ...priorAdapters };
 
     const totalBaseline = priorTotalEntry?.baseline ?? Math.max(currentTotal, priorTotal ?? currentTotal);
+
     const totalCollapsedNow =
       (totalBaseline >= 5 && currentTotal < totalBaseline * 0.5) ||
       (eligibleDexRows != null && eligibleDexRows > 0 && currentTotal === 0);
@@ -868,7 +895,12 @@ async function checkPricingDexPromotionYield(
       await writeCanaryWatermarkJson(
         db,
         PRICING_DEX_PROMOTION_STATE_KEY,
-        { version: 1, checkedAt: observedAt, total: nextTotalEntry, adapters: nextAdapters },
+        {
+          version: 1,
+          checkedAt: observedAt,
+          total: nextTotalEntry,
+          adapters: nextAdapters,
+        },
         signal,
       );
     }
@@ -879,6 +911,8 @@ async function checkPricingDexPromotionYield(
       currentTotal,
       priorTotal,
       totalBaseline,
+      ...(currentDex.ammCandidateCount != null ? { ammCandidateCount: currentDex.ammCandidateCount } : {}),
+      ...(currentDex.ammResolvedCount != null ? { ammResolvedCount: currentDex.ammResolvedCount } : {}),
       adapterYields,
       dominantExclusionReason: dominant,
       exclusionReasons: currentDex.exclusionReasons,

@@ -63,7 +63,7 @@ const depegCensusRuns = () => [
 const py = (configured: number, resolved: number, extra: Record<string, unknown> = {}) => ({ configured, attempted: configured, resolved, status: "ok", ...extra });
 const YIELD_OK = {
   providers: { binance: py(2, 2), kraken: py(30, 28), coinbase: py(8, 7), bitstamp: py(2, 2), "curve-onchain": py(12, 10), "dexscreener-exact": py(0, 0, { status: "not-run" }) },
-  dex: { promotedAggregate: 10, promotedByProtocol: { "aerodrome-dex": 2, "uniswap-v3-dex": 8, "uniswap-v4-dex": 3, "pancakeswap-dex": 4 }, priceChecksByProtocol: { "aerodrome-dex": 1, "uniswap-v3-dex": 2, "uniswap-v4-dex": 1, "pancakeswap-dex": 1 }, exclusionReasons: {} },
+  dex: { dexYieldVersion: 2, promotedAggregate: 10, promotedByProtocol: { "aerodrome-dex": 2, "uniswap-v3-dex": 8, "uniswap-v4-dex": 3, "pancakeswap-dex": 4 }, priceChecksByProtocol: { "aerodrome-dex": 1, "uniswap-v3-dex": 2, "uniswap-v4-dex": 1, "pancakeswap-dex": 1 }, exclusionReasons: {} },
 };
 const DEPTH_OK = { ge3: 40, ge2: 120, exact1: 80, missing: 5, agreeingFamiliesGe2: 100 };
 
@@ -649,14 +649,14 @@ describe("worker data invariant canaries", () => {
 describe("pricing canaries", () => {
   const PRICE_ID = "stablecoins-active-price-coverage", DEPEG_ID = "depeg-observation-coverage";
   const skippedRun = (offsetSec: number) => ({ started_at: NOW - offsetSec, status: "skipped_locked", metadata: JSON.stringify({ reason: "lease-locked" }) });
-  const pricingDb = (rows: Record<string, unknown>[], publishedRows?: Record<string, unknown>[]) => mockD1([
+  const pricingDb = (rows: Record<string, unknown>[], publishedRows?: Record<string, unknown>[], cache = matchCacheLookup([], { allowUnused: true })) => mockD1([
     { match: "canary-stablecoins-pricing-runs", matchBinds: [2], rows },
     { match: "canary-stablecoins-published-runs", rows: publishedRows ?? [], allowUnused: !publishedRows },
-    matchCacheLookup([], { allowUnused: true }),
-    matchRows("INSERT INTO cache", [], { allowUnused: true }),
+    matchFirst("canary-dex-eligible-protocols", { eligible_rows: 15 }, { allowUnused: true }),
+    cache, matchRows("INSERT INTO cache", [], { allowUnused: true }),
   ]);
   const runPricingCheck = async (checkId: string, rows: Record<string, unknown>[], publishedRows?: Record<string, unknown>[]) =>
-    findCheck(await runCanaryChecks(pricingDb(rows, publishedRows), { observedAt: NOW, mode: "status" }), checkId);
+    findCheck(await runNow(pricingDb(rows, publishedRows)), checkId);
 
   it("registers and runs the pricing roster's own definitions", async () => {
     expect(PRICING_CANARY_CHECKS.length).toBeGreaterThan(0);
@@ -672,6 +672,7 @@ describe("pricing canaries", () => {
   });
 
   it.each([
+    ["compacted", { sizeGuardEvidenceDropped: true }, { executionFailureReason: "active-price-coverage-evidence-dropped" }],
     ["unreported", { includeCoverage: false }, { status: "error", executionStatus: "failed", executionFailureReason: "active-price-coverage-unreported" }],
     ["future", { startedAt: NOW + 86400 }, { executionFailureReason: "sync-stablecoins-run-future-timestamp", metadata: { runAgeSec: null } }],
     ["aged", { startedAt: NOW - 3_600 }, { status: "error", executionStatus: "failed", executionFailureReason: "sync-stablecoins-run-stale", metadata: { runAgeSec: 3_600, maxAgeSec: 1_800 } }],
@@ -719,36 +720,70 @@ describe("pricing canaries", () => {
   });
 
   it("reports a held or failed depeg stage instead of healthy coverage", async () => {
-    const held = await runPricingCheck(DEPEG_ID, [{ started_at: NOW - 60, status: "degraded", metadata: JSON.stringify({ cacheWriteMode: "published", activePriceCoverage: { expectedActiveCount: ACTIVE_IDS.size, pricedActiveCount: ACTIVE_IDS.size, missingPriceCount: 0 }, quality: { reason: "depeg-open-event-limit-reached", depegObservation: null, depegObservationUnavailableReason: "depeg-open-event-limit-reached" } }) }]);
-    expect(held).toMatchObject({ status: "degraded", severity: "warning", error: expect.stringContaining("depeg-open-event-limit-reached") });
+    const reason = "depeg-open-event-limit-reached";
+    const held = await runPricingCheck(DEPEG_ID, [{ started_at: NOW - 60, status: "degraded", metadata: JSON.stringify({
+      cacheWriteMode: "published", quality: { reason, depegObservation: null, depegObservationUnavailableReason: reason },
+    }) }]);
+    expect(held).toMatchObject({ status: "degraded", severity: "warning", error: expect.stringContaining(reason) });
     expect(await runPricingCheck(DEPEG_ID, stablecoinsRunRows({ includeCensus: false }))).toMatchObject({ status: "error", executionStatus: "failed", executionFailureReason: "depeg-observation-unreported" });
   });
 
-  it("enforces terminal compaction and provider/DEX/depth regression canaries", async () => {
-    expect(await runPricingCheck(PRICE_ID, stablecoinsRunRows({ sizeGuardEvidenceDropped: true }))).toMatchObject({ executionFailureReason: "active-price-coverage-evidence-dropped" });
-    const badY = { ...YIELD_OK, providers: { ...YIELD_OK.providers, binance: py(2, 0, { attempted: 0, blocked: true, consecutiveBlocked: 8, blockedAgeSec: 7200, status: "blocked" }), kraken: py(30, 10, { attempted: null, status: "degraded" }) } };
-    const two = (o: Parameters<typeof stablecoinsRunRows>[0], a = NOW - 60, b = NOW - 960) => [a, b].flatMap((startedAt) => stablecoinsRunRows({ ...o, startedAt }));
-    expect(await runPricingCheck("pricing-provider-zero-yield", two({ pricingYield: badY }))).toMatchObject({ status: "degraded", error: expect.stringMatching(/binance blocked.*kraken resolved 10\/30/) });
-    const badD = { ...YIELD_OK, dex: { promotedAggregate: 0, promotedByProtocol: { "aerodrome-dex": 0 }, priceChecksByProtocol: { "aerodrome-dex": 0, "uniswap-v3-dex": 2, "uniswap-v4-dex": 1, "pancakeswap-dex": 1 }, exclusionReasons: { outside_co_leg_budget: 12 } } };
-    const dexWm = { version: 1, total: { baseline: 32, active: false }, adapters: { "aerodrome-dex": { baseline: 3, active: false } } };
-    const dexCheck = (rows: Record<string, unknown>[], wm?: unknown) => runCanaryChecks(mockD1([
-      { match: "canary-stablecoins-pricing-runs", matchBinds: [2], rows }, { match: "canary-stablecoins-published-runs", rows: [], allowUnused: true },
-      matchFirst("canary-dex-eligible-protocols", { eligible_rows: 15 }), matchCacheLookup(wm !== undefined ? [cacheRow("canary:pricing-dex-promotion-yield:v1", wm)] : [], { allowUnused: wm === undefined }),
-      matchRows("INSERT INTO cache", [], { allowUnused: true }),
-    ]), { observedAt: NOW, mode: "status" }).then((s) => findCheck(s, "pricing-dex-promotion-yield"));
-    const dexRow = (startedAt: number, dexGenerationAt: number | null) => stablecoinsRunRows({ pricingYield: { ...badD, dex: { ...badD.dex, dexGenerationAt } }, startedAt })[0]!;
-    expect(await dexCheck(two({ pricingYield: badD }, NOW - 60, NOW - 3700), dexWm)).toMatchObject({ status: "degraded", error: expect.stringMatching(/aerodrome-dex resolved 0.*outside_co_leg_budget\(12\)/) });
-    expect(await dexCheck([dexRow(NOW - 60, NOW - 1800), dexRow(NOW - 3700, NOW - 5400)], dexWm)).toMatchObject({ status: "degraded" });
-    for (const [a, b] of [[NOW - 1800, NOW - 1800], [null, null], [null, NOW - 5400], [NOW - 1800, null]] as const) {
-      expect(await dexCheck([dexRow(NOW - 60, a), dexRow(NOW - 3700, b)], dexWm)).toMatchObject({ status: "ok", metadata: { priorHourlyRunStartedAt: null } });
-    }
-    expect(await dexCheck(two({ pricingYield: { ...YIELD_OK, dex: { ...YIELD_OK.dex, promotedByProtocol: { ...YIELD_OK.dex.promotedByProtocol, "aerodrome-dex": 0 }, priceChecksByProtocol: { ...YIELD_OK.dex.priceChecksByProtocol, "aerodrome-dex": 0 } } } }, NOW - 60, NOW - 3700))).toMatchObject({ status: "ok" });
-    expect(await dexCheck(two({ pricingYield: badD }, NOW - 60, NOW - 960), dexWm)).toMatchObject({ status: "ok", metadata: { priorHourlyRunStartedAt: null } });
+  const two = (o: Parameters<typeof stablecoinsRunRows>[0], a = NOW - 60, b = NOW - 960) =>
+    [a, b].flatMap(startedAt => stablecoinsRunRows({ ...o, startedAt }));
+
+  it("requires an exact, current environment block review", async () => {
+    const blocked = py(8, 0, { blocked: true, blockedStatus: 403, status: "blocked", consecutiveBlocked: 8, blockedAgeSec: 7200 });
+    const rows = (binance: unknown, kraken?: unknown) => two({ pricingYield: { providers: { binance, kraken } } });
+    expect((await runPricingCheck("pricing-provider-zero-yield", rows(blocked, py(30, 10, { attempted: null }))))?.error).toMatch(/binance blocked.*kraken resolved 10\/30/);
+    const zeroYield = PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-provider-zero-yield")!;
+    const check = (entry: unknown, expiresAt = NOW + 1) => zeroYield.run(pricingDb(rows(entry)), NOW, { pricingProviderKnownOutages: [{
+      provider: "binance", blockedStatus: 403, owner: "ops", reason: "fixture", sources: ["https://example.org"], reviewedAt: NOW - 60, expiresAt,
+    }] });
+    expect(await check(blocked)).toMatchObject({ status: "ok", metadata: { acknowledgedProviders: ["binance"] } });
+    for (const entry of [py(8, 0), py(8, 3), { ...blocked, blockedStatus: 451 }, { ...blocked, resolved: 3 }])
+      expect((await check(entry)).status).toBe("degraded");
+    expect(await check(blocked, NOW)).toMatchObject({ status: "degraded", metadata: { expiredKnownOutages: ["binance"] } });
+  });
+
+  it.each([false, true])("clears the DexScreener latch only for confirmed idle work (%s)", async confirmedNoWork => {
+    const key = "dexscreener-exact", providers = { [key]: { baseline: 3, active: true } };
+    const db = pricingDb(two({ pricingYield: { providers: { [key]: py(0, 0, { status: "not-run", confirmedNoWork }) } } }), undefined,
+      matchCacheLookup([cacheRow("canary:pricing-provider-yield:v1", { version: 1, providers })]));
+    expect((await PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-provider-zero-yield")!.run(db, NOW, {})).status).toBe("ok");
+    expect(db.getHistory().some(h => h.sql.includes("INSERT INTO cache"))).toBe(confirmedNoWork);
+  });
+
+  it("compares only distinct v2 DEX generations without masking aggregate or AMM drops", async () => {
+    const check = PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-dex-promotion-yield")!;
+    const { dex } = YIELD_OK, key = "canary:pricing-dex-promotion-yield:v2";
+    const bad = { ...dex, promotedAggregate: 0, promotedByProtocol: {}, priceChecksByProtocol: { ...dex.priceChecksByProtocol, "aerodrome-dex": 0 }, exclusionReasons: { outside_co_leg_budget: 12 } };
+    const wm = { version: 1, total: { baseline: 32, active: false }, adapters: { "aerodrome-dex": { baseline: 3, active: false } } };
+    const pair = (d: unknown) => two({ pricingYield: { dex: d } }, NOW - 60, NOW - 3700);
+    const run = (rows: ReturnType<typeof pair>, state?: unknown) => check.run(pricingDb(rows, undefined,
+      state ? matchCacheLookup([cacheRow(key, state)]) : undefined), NOW, {});
+    const legacy = pair({ ...dex, dexYieldVersion: undefined, promotedAggregate: 99 });
+    const db = pricingDb(legacy);
+    expect(await check.run(db, NOW, {})).toMatchObject({ status: "ok", metadata: { rolloutPending: true } });
+    expect(db.getHistory().some(h => h.binds.includes(key))).toBe(false);
+    expect((await run([pair(dex)[0]!, legacy[1]!])).metadata).toMatchObject({ priorTotal: null, totalBaseline: 32 });
+    expect(await run(pair(bad), wm)).toMatchObject({ status: "degraded", error: expect.stringMatching(/aerodrome-dex resolved 0.*outside_co_leg_budget\(12\)/) });
+    const timed = (a: number | null, b: number | null) => run([a, b].map((dexGenerationAt, i) => pair({ ...bad, dexGenerationAt })[i]!), wm);
+    expect((await timed(NOW - 1800, NOW - 5400)).status).toBe("degraded");
+    const noPrior = { status: "ok", metadata: { priorHourlyRunStartedAt: null } };
+    for (const [a, b] of [[1, 1], [null, null], [null, 1], [1, null]] as const) expect(await timed(a, b)).toMatchObject(noPrior);
+    expect(await run(two({ pricingYield: { dex: bad } }), wm)).toMatchObject(noPrior);
+    expect((await run(pair({ ...bad, promotedAggregate: 10 }))).status).toBe("ok");
+    expect((await run(pair({ ...dex, promotedAggregate: 0, priceChecksByProtocol: {}, ammCandidateCount: 39, ammResolvedCount: 20 }), { version: 1, total: { baseline: 60, active: false }, adapters: {} })).error).toContain("collapsed");
+  });
+
+  it("keeps depth baselines by regime and fails closed on unreadable state", async () => {
     const wd = Date.UTC(2026, 10, 18, 12) / 1000, sat = Date.UTC(2026, 10, 21, 12) / 1000, drop = { ge3: 30, ge2: 95, exact1: 105, missing: 5, agreeingFamiliesGe2: 80 };
-    const wmKey = "canary:pricing-source-depth:v1", wm = { version: 1, regimes: { weekday: { ge2: { baseline: 120, active: false }, agreeingFamiliesGe2: { baseline: 100, active: false }, ge3: { baseline: 40, active: false } } } };
-    const depth = (at: number, cacheFix = matchCacheLookup([cacheRow(wmKey, wm)])) => {
-      const db = mockD1([{ match: "canary-stablecoins-pricing-runs", matchBinds: [2], rows: two({ nonNavSourceDepth: drop }, at - 60, at - 960) }, cacheFix, matchRows("INSERT INTO cache", [], { allowUnused: true })]);
-      return runCanaryChecks(db, { observedAt: at, mode: "status" }).then((s) => ({ check: findCheck(s, "pricing-source-depth-regression"), writes: db.getHistory().filter((h) => h.sql.includes("INSERT INTO cache") && h.binds[0] === wmKey).length }));
+    const base = (baseline: number) => ({ baseline, active: false });
+    const wmKey = "canary:pricing-source-depth:v1", wm = { version: 1, regimes: { weekday: { ge2: base(120), agreeingFamiliesGe2: base(100), ge3: base(40) } } };
+    const depth = async (at: number, cacheFix = matchCacheLookup([cacheRow(wmKey, wm)])) => {
+      const db = pricingDb(two({ nonNavSourceDepth: drop }, at - 60, at - 960), undefined, cacheFix);
+      const check = await PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-source-depth-regression")!.run(db, at, {});
+      return { check, writes: db.getHistory().filter(h => h.sql.includes("INSERT INTO cache")).length };
     };
     expect((await depth(wd)).check).toMatchObject({ status: "degraded", metadata: { regime: "weekday" } });
     expect((await depth(sat)).check).toMatchObject({ status: "ok", metadata: { regime: "weekend" } });

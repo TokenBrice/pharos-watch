@@ -2,8 +2,9 @@ import { z } from "zod";
 import type { CacheStatus } from "@shared/types/status";
 import { FRESHNESS_RATIOS, STATUS_CACHE_RATIO_THRESHOLDS } from "@shared/lib/status-thresholds";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
-import { REFERENCE_INTRADAY_BUDGET_SEC } from "@shared/lib/reference-admission";
-import { isTargetFixingDay } from "@shared/lib/reference-market-hours";
+import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
+import { heldCloseBenchmarkExtensionSec, REFERENCE_INTRADAY_BUDGET_SEC } from "@shared/lib/reference-admission";
+import { getReferenceMarket, isTargetFixingDay } from "@shared/lib/reference-market-hours";
 import { FxReferenceObservationSchema, FxReferenceSourceSchema, FxSourceCadenceSchema, type FxReferenceEvidenceMap, type FxReferenceObservation, type FxReferenceObservationMap } from "@shared/types/fx-reference";
 import { formatIsoDate } from "@shared/lib/format";
 import { sha256Hex } from "@shared/lib/sha256";
@@ -802,6 +803,19 @@ export async function persistFxRateState(
   return { written: ratesWritten, skippedBecauseNewer: !ratesWritten };
 }
 
+/** Scheduled closures suppress age alerts only. Pricing and replacement still use elapsed age. */
+function assessFxPegHealth(state: FxRateState, pegKey: string, nowSec: number): FxPegAdmission {
+  const admission = assessFxPegAdmission(state, pegKey, nowSec);
+  if (admission.issue || admission.status === "fresh" || admission.cadence !== "intraday") return admission;
+  // Hydration binds the selected, uncontested observation to this generation's rate, cadence and clock.
+  const observation = state.selectedReferenceEvidence?.[pegKey];
+  if (!observation || observation.source === "peer-median") return admission;
+  const market = getReferenceMarket(getPegTaxonomyByType(pegKey)?.currency);
+  return market != null && heldCloseBenchmarkExtensionSec(market, observation.observedAtSec, nowSec) !== null
+    ? { ...admission, status: "fresh", warning: null }
+    : admission;
+}
+
 export function buildFxCacheStatus(
   state: FxRateState | null,
   maxAgeSec: number,
@@ -838,7 +852,7 @@ export function buildFxCacheStatus(
 
   for (const pegKey of Object.keys(state.rates)) {
     if (pegKey === "peggedUSD") continue;
-    const admission = assessFxPegAdmission(state, pegKey, nowSec);
+    const admission = assessFxPegHealth(state, pegKey, nowSec);
     if (admission.issue) {
       admissionIssues.push({ pegKey, issue: admission.issue });
       continue;

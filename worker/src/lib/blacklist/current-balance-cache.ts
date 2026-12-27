@@ -14,7 +14,7 @@ import {
 } from "./balance-providers";
 import type { BlacklistRow } from "./shared";
 import {
-  blacklistRuntimeBudgetReached,
+  blacklistBudgetStop,
   blacklistSubrequestBudgetReached,
   type BlacklistRunBudget,
 } from "./run-budget";
@@ -74,6 +74,8 @@ export type CurrentBalanceFetchContext = {
   etherscanLimiter: RateLimitedFetch;
   tronLimiter: RateLimitedFetch;
   runBudget: BlacklistRunBudget;
+  /** Shared scan ceiling and deadline when runBudget caps this config's requests. */
+  scanBudget?: BlacklistRunBudget;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
   assetPriceUsd?: number | null;
@@ -191,13 +193,15 @@ export async function syncCurrentBalanceCacheForRows(
 
   for (let index = 0; index < latestRows.length; index++) {
     const row = latestRows[index]!;
-    if (
-      blacklistRuntimeBudgetReached(context.runBudget)
-      || blacklistSubrequestBudgetReached(context.runBudget)
-    ) {
+    if (blacklistBudgetStop(context.scanBudget ?? context.runBudget)) {
       counters.budgetExhausted = true;
       counters.skippedDueBudget = latestRows.length - index;
       break;
+    }
+    if (blacklistSubrequestBudgetReached(context.runBudget)) {
+      // The config spent its share. Leave the queued rows intact, bypassing bulk cleanup.
+      counters.deferredToDebt += latestRows.length - index;
+      return counters;
     }
 
     if (row.event_type === "unblacklist") {
@@ -241,11 +245,18 @@ export async function syncCurrentBalanceCacheForRows(
     liveCaptures++;
 
     let amount = await fetchCurrentBalanceForAddress(config, row.address, context);
-    if (amount == null && blacklistRuntimeBudgetReached(context.runBudget)) {
-      // The run's own deadline cut this capture short: no provider verdict, and the row stays durable debt.
-      counters.budgetExhausted = true;
-      counters.skippedDueBudget = latestRows.length - index;
-      break;
+    if (amount == null) {
+      if (blacklistBudgetStop(context.scanBudget ?? context.runBudget)) {
+        // The run's own budget cut this capture short: no provider verdict, and the row stays durable debt.
+        counters.budgetExhausted = true;
+        counters.skippedDueBudget = latestRows.length - index;
+        break;
+      }
+      if (blacklistSubrequestBudgetReached(context.runBudget)) {
+        // The config share ran out mid-failover: defer this and remaining rows without charging provider_failed.
+        counters.deferredToDebt += latestRows.length - index;
+        return counters;
+      }
     }
     let source = "current_balance";
 

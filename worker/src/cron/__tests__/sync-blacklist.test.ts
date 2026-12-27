@@ -18,36 +18,15 @@ function jsonResp(body: unknown, status = 200) {
 
 const emptyTronResponse = () => jsonResp({ success: true, data: [] });
 
-const usdcEvents = vi.hoisted(() => [{ signature: "Blacklisted(address)", topicHash: "0xffa4e6181777692565cf28528fc88fd1516ea86b56da075235fa575af6a4b855", eventType: "blacklist", hasAmount: false }]);
-
-vi.mock("../../lib/blacklist-contracts", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../lib/blacklist-contracts")>(),
-  CONTRACT_CONFIGS: [
-    {
-      configKey: "ethereum-0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-      chain: { chainId: "ethereum", chainName: "Ethereum", evmChainId: 1, explorerUrl: "https://etherscan.io", type: "evm" },
-      stablecoinId: "usdc-circle", stablecoin: "USDC",
-      contractAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", decimals: 6, startBlock: 1,
-      events: usdcEvents,
-    },
-    {
-      configKey: "base-0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
-      chain: { chainId: "base", chainName: "Base", evmChainId: 8453, explorerUrl: "https://basescan.org", type: "evm" },
-      stablecoinId: "usdc-circle", stablecoin: "USDC",
-      contractAddress: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", decimals: 6, startBlock: 19950001,
-      events: usdcEvents,
-    },
-    {
-      configKey: "tron-tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t",
-      chain: { chainId: "tron", chainName: "Tron", evmChainId: null, explorerUrl: "https://tronscan.org", type: "tron" },
-      stablecoinId: "usdt-tether", stablecoin: "USDT",
-      contractAddress: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", decimals: 6,
-      events: [{ signature: "AddedBlackList(address)", topicHash: "0x42e160154868087d6bfdc0ca23d96a1c1cfa32f1b72ba9c306f83367e8cfd27b", eventType: "blacklist", hasAmount: false }],
-    },
-  ],
-  getBlacklistConfigsForSymbolAndChain: () => [],
-  getBlacklistConfigByContract: () => undefined,
-}));
+vi.mock("../../lib/blacklist-contracts", async (imp) => {
+  const lib = await imp<typeof import("../../lib/blacklist-contracts")>();
+  const fixture = (chain: string, startBlock?: number) => {
+    const [c] = lib.getBlacklistConfigsForSymbolAndChain(chain === "tron" ? "USDT" : "USDC", chain);
+    return { ...c, startBlock, events: c!.events.slice(0, 1) };
+  };
+  return { ...lib, CONTRACT_CONFIGS: [fixture("ethereum", 1), fixture("base", 19_950_001), fixture("tron")],
+    getBlacklistConfigsForSymbolAndChain: () => [], getBlacklistConfigByContract: () => undefined };
+});
 
 vi.mock("../../lib/blacklist/amount-recovery", { spy: true });
 vi.mock("../../lib/blacklist/tron-amount-recovery", { spy: true });
@@ -118,7 +97,7 @@ function completeLogPage<T>(logs: T[], scannedToBlock: number) {
   return { logs, complete: true, scannedToBlock, calls: 1, maxDepth: 0 };
 }
 
-const BLACKLISTED_TOPIC = usdcEvents[0].topicHash;
+const BLACKLISTED_TOPIC = CONTRACT_CONFIGS[0].events[0].topicHash;
 const UNBLACKLISTED_TOPIC = "0x117e3210bb9aa7d9baff172026820255c6f6c30ba8999d1c2fd88e2848137c4e";
 const TOPIC_USER = "0x000000000000000000000000abcdef1234567890abcdef1234567890abcdef12";
 const ETH_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
@@ -129,22 +108,14 @@ const mockD1 = createMockD1Preset([
   { match: "blacklist-summary-fence-capture", rows: [], first: { generation: null, summaryValue: null, rollbackValue: null, rollbackUpdatedAt: null } },
   { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
   { match: "SELECT value FROM cache WHERE key = ?", rows: [], first: null },
-  { match: "blacklist:decode-retry:", rows: [] },
-  { match: "INSERT INTO cache", rows: [] },
-  { match: "DELETE FROM cache WHERE key = ?", rows: [] },
-  { match: "FROM blacklist_current_balances", rows: [] },
-  { match: "INSERT INTO blacklist_current_balances", rows: [] },
-  { match: "UPDATE blacklist_current_balances", rows: [] },
-  { match: "DELETE FROM blacklist_current_balances", rows: [] },
-  { match: "FROM blacklist_amount_repair_queue", rows: [] },
   { match: "FROM blacklist_reconciliation_runs", rows: [], first: null },
-  { match: "blacklist-amount-repair-queue-", rows: [] },
-  { match: "blacklist-amount-recovery-evm-candidates", rows: [] },
-  { match: "blacklist-tron-replay-candidates", rows: [] },
-  { match: "UPDATE blacklist_events", rows: [] },
-  { match: "INSERT OR IGNORE INTO blacklist_events", rows: [] },
-  { match: "blacklist-summary-snapshot-write", rows: [] },
-  { match: "blacklist-gap-metrics-cache-write", rows: [] },
+  ...[
+    "blacklist:decode-retry:", "INSERT INTO cache", "DELETE FROM cache WHERE key = ?",
+    "FROM blacklist_current_balances", "INSERT INTO blacklist_current_balances", "UPDATE blacklist_current_balances",
+    "DELETE FROM blacklist_current_balances", "FROM blacklist_amount_repair_queue", "blacklist-amount-repair-queue-",
+    "blacklist-amount-recovery-evm-candidates", "blacklist-tron-replay-candidates", "UPDATE blacklist_events",
+    "INSERT OR IGNORE INTO blacklist_events", "blacklist-summary-snapshot-write", "blacklist-gap-metrics-cache-write",
+  ].map(match => ({ match, rows: [] })),
 ]);
 
 const testChainRpcs = new Map<string, ChainRpcConfig>([["base", baseChainRpcConfig()]]);
@@ -516,6 +487,16 @@ describe("syncBlacklist", () => {
     expect(write!.binds[2]).toBe(now);
   });
 
+  it("defers Base captures at its share and finishes Ethereum", async () => {
+    mAlchemyLogs.mockImplementationOnce(async (_r, _a, _t, _f, to, b) => {
+      b.count = b.limit;
+      return completeLogPage([makeAlchemyLog()], to);
+    });
+    mTimestamps.mockResolvedValueOnce(new Map([[20_000_000, 1718650752]]));
+    await expectRun("ok", { configsSucceeded: 3, scanSubrequestBudgetReached: false, currentBalanceCacheDeferredToDebt: 1,
+      currentBalanceCacheBudgetExhausted: false, currentBalanceCacheSkippedDueBudget: 0, runtimeBudgetReached: false });
+  });
+
   it("handles runtime tail budgets, EVM repair tail caps, and one-contract budget exhaustion", async () => {
     installFetch(async () => { setClock("12:09:30"); return emptyTronResponse(); });
     const stopDb = makeDb(), stop = await runSync({ db: stopDb });
@@ -709,7 +690,8 @@ describe("syncBlacklist", () => {
     });
     mAlchemyLogs.mockImplementationOnce(async (_r, _a, _t, _f, to, b) => { b.count = b.limit; return completeLogPage([], to); });
     mockRepair(25, 2_000);
-    await expectRun("degraded", { reason: "blacklist-budget-exhausted", contractsSkipped: 1, scanSubrequestBudgetLimit: 2_000, maintenanceSubrequestReserve: 1_000, scanSubrequestBudgetReached: true, subrequestBudgetReached: true, budgetUsed: 2_025, budgetLimit: 3_000, producerSnapshotSkipped: false, producerSummarySnapshot: true, amountRepairOutcome: "ok", amountRepairAttempted: 25, tronAmountRepairOutcome: "ok" });
+    await expectRun("degraded", { reason: "blacklist-budget-exhausted", contractsSkipped: 1, scanSubrequestBudgetLimit: 2_000, maintenanceSubrequestReserve: 1_000, scanSubrequestBudgetReached: true, subrequestBudgetReached: true, budgetUsed: 2_025, budgetLimit: 3_000, producerSnapshotSkipped: false, producerSummarySnapshot: true, amountRepairOutcome: "ok", amountRepairAttempted: 25, tronAmountRepairOutcome: "ok" },
+      { db: makeStateDb(() => ({ last_succeeded_at: nowSec() })) });
 
     mEvmLogs.mockImplementationOnce(async (_i, _c, _t, _k, _f, to, _d, _l, b) => { b.count = 500; return completeLogPage([], to); });
     mockRepair(150);
@@ -899,15 +881,15 @@ describe("syncBlacklist", () => {
       mRpcHead.mockResolvedValue(19_960_450);
       mAlchemyLogs.mockImplementationOnce(async (_r, _a, _t, _f, _to, b) => { b.count = b.limit; return completeLogPage([], 19_960_000); });
       const db2 = makeDb(), r2 = await runSync({ db: db2 });
-      expect([r2.result.status, mAlchemyLogs.mock.calls.length, findStateFinalization(db2, BASE_KEY)?.binds[0], findStateFinalization(db2, BASE_KEY)?.binds[11]]).toEqual(["degraded", 1, 19_960_000, "quiet"]);
-      expect(r2.meta).toMatchObject({ runtimeBudgetReached: true, subrequestBudgetReached: true });
+      expect([r2.result.status, mAlchemyLogs.mock.calls.length, findStateFinalization(db2, BASE_KEY)?.binds[0], findStateFinalization(db2, BASE_KEY)?.binds[11]]).toEqual(["ok", 1, 19_960_000, "quiet"]);
+      expect(r2.meta).toMatchObject({ scanSubrequestsUsed: 1_000, contractsSkipped: 0, runtimeBudgetReached: false, subrequestBudgetReached: false });
       expect(mAlchemyLogs.mock.calls[0]?.[2]).toEqual([{ index: 0, value: [BLACKLISTED_TOPIC, UNBLACKLISTED_TOPIC] }]);
       base.events = prevBase;
 
       mRpcHead.mockResolvedValue(20_000_450);
       base.startBlock = 1_000_000;
-      // The onboarding config's catch-up reserve stop is a planned shorter target, not a budget or provider failure.
-      mAlchemyLogs.mockImplementationOnce(async (_r, _a, _t, _f, _to, b) => { b.count = b.limit - 150; return { ...completeLogPage([], 1_049_999), calls: 100 }; });
+      // A planned reserve stop preserves the proven prefix.
+      mAlchemyLogs.mockImplementationOnce(async (_r, _a, _t, _f, _to, b) => { b.count = b.limit - 2; return { ...completeLogPage([], 1_049_999), calls: 100 }; });
       const db3 = makeDb(), r3 = await runSync({ db: db3 });
       expect(r3.result.status).toBe("degraded");
       expect(r3.meta).toMatchObject({ producerSnapshotSkipped: false, producerSummarySnapshot: true, reason: "blacklist-source-coverage-incomplete", configLag: { [base.configKey]: { frontier: 1_049_999, safeHead: 20_000_000, lag: 18_950_001 } } });

@@ -11,7 +11,7 @@ import { makeV3Target } from "../../measured-execution/__tests__/measured-execut
 import { loadPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
 import type * as AbortModule from "../../../lib/abort";
-import { buildSourceDepthDistributionFromAssets } from "@shared/lib/price-source-depth";
+import { buildSourceDepthDistributionFromAssets, hasLiveFamilyAgreement } from "@shared/lib/price-source-depth";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
@@ -339,6 +339,26 @@ describe("DEX refresh continuity", () => {
     expect(fetch.mock.calls[0][7]?.[0].target).toEqual(secondary);
   });
 
+  it.each(["cngn-compliant-naira", "krwq-iq"])("stages %s mirrors on CG clock", async (id) => {
+    vi.useFakeTimers({ now: now * 1000 });
+    vi.mocked(shortLived.runShortLivedPriceRefresh).mockRestore();
+    vi.spyOn(jupiterPass, "runJupiterPass").mockResolvedValue(noQuotes);
+    const { symbol, geckoId, contracts, flags } = ACTIVE_META_BY_ID.get(id)!, { chain, address } = contracts![0];
+    const pegType = "pegged" + flags.pegCurrency, asset = { ...missingAsset(id, symbol), pegType }, rates = { [pegType]: .0007 };
+    prepareRefresh(asset);
+    vi.mocked(progress.loadFxRatesForPriceBounds).mockResolvedValue(rates);
+    const src = "coingecko-mirror", q = { symbol, confidence: .99, price: .000701, timestamp: now - 60 };
+    mockFetch([{ match: "coins.llama.fi", body: { coins: { [`${chain}:${address}`]: q, [`coingecko:${geckoId}`]: q } } }]);
+    expect((await runRefresh()).sharedRefreshReceipts?.observations).toEqual([{ id, source: src, price: q.price, observedAt: q.timestamp, observedAtMode: "upstream" }]);
+    vi.setSystemTime((now + 360) * 1000);
+    await publishPrice(asset, now + 360, { validationReferences: { rates, type: "fresh", updatedAt: now } });
+    expect(asset).toMatchObject({ priceSource: src, priceObservedAt: q.timestamp, priceConfidence: "fallback" });
+    expect(hasLiveFamilyAgreement([src, "coingecko"], [src, "coingecko"])).toBe(false);
+    expect((await loadAt(840)).summary.discarded.sourceExpired).toBe(1);
+    vi.setSystemTime((now + 900) * 1000);
+    expect(await runRefresh({ syncStartSec: now + 900 })).toMatchObject({ contractRefresh: { cohortSize: 1 }, sharedRefreshReceipts: { observations: [] } });
+  });
+
   it("stages current contract and Jupiter quotes without rewriting their observation clocks", async () => {
     prepareRefresh();
     const observations = [
@@ -623,6 +643,10 @@ describe("DEX refresh continuity", () => {
     expect(fetch).toHaveBeenCalledOnce();
     expect(summary).toMatchObject({ attemptedBatches: 1, timedOut: false, errorClasses: ["rate-limited"] });
     expect(summary.deferredBatches).toBeGreaterThanOrEqual(9);
+    expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ cohortSize: summary.cohortSize - summary.unsupportedAssets, attemptedBatches: 1, resolved: 0, failed: true });
+    expect((await loadAt(900)).summary.dexScreenerSummary).toBeUndefined();
+    await seedCache(DEX_REFRESH_CACHE_KEY, { observations: [], dexScreenerSummary: { failed: false } }, now + 1);
+    expect((await loadAt(360)).summary.dexScreenerSummary).toBeUndefined();
     for (const fn of [lifecycle.isProviderCircuitAllowed, lifecycle.recordProviderOutcomeSafe]) {
       expect(fn).toHaveBeenCalledWith(expect.objectContaining({ circuitSource: dexCircuit }));
     }
@@ -631,13 +655,23 @@ describe("DEX refresh continuity", () => {
   it("recovers an open refresh breaker without a probe on an empty cohort and stays a no-op when closed", async () => {
     const fetch = prepareRefresh(primary(id, "USDaf", 0.99));
     const recordOutcome = vi.spyOn(circuit, "recordOutcomeSafe");
-    expect(await runRefresh()).toMatchObject({ cohortSize: 0, attemptedBatches: 0, errorClasses: [], cacheWritten: true });
+    const idle = { cohortSize: 0, attemptedBatches: 0, resolved: 0 };
+    const empty = { ...idle, deferredBatches: 0, errorClasses: [], cacheWritten: true };
+    for (const [asset, syncStartSec, expected] of [
+      [primary(id, "USDaf", 0.99), now, empty],
+      [missingAsset("hbd-hive", "HBD"), now + 30, { cohortSize: 1, unsupportedAssets: 1, attemptedBatches: 0 }],
+    ] as const) {
+      prepareRefresh(asset);
+      expect(await runRefresh({ syncStartSec })).toMatchObject(expected);
+      expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ ...idle, failed: false });
+    }
     expect(recordOutcome).not.toHaveBeenCalled();
+    prepareRefresh(primary(id, "USDaf", 0.99));
 
     for (let attempt = 0; attempt < 3; attempt++) await circuit.recordOutcome(db, dexCircuit, false);
     expect((await circuit.getCircuitRecord(db, dexCircuit)).state).toBe("open");
     const recover = vi.spyOn(lifecycle, "recoverProviderOnNoCandidates");
-    expect(await runRefresh({ syncStartSec: now + 60 })).toMatchObject({ cohortSize: 0, attemptedBatches: 0, resolved: 0, deferredBatches: 0, errorClasses: [], cacheWritten: true });
+    expect(await runRefresh({ syncStartSec: now + 60 })).toMatchObject(empty);
     expect(recover).toHaveBeenCalledWith(expect.objectContaining({ circuitSource: dexCircuit }));
     expect(fetch).not.toHaveBeenCalled();
     expect(lifecycle.recordProviderOutcomeSafe).toHaveBeenCalledWith(expect.objectContaining({
