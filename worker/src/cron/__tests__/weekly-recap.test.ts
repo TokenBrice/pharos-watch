@@ -206,11 +206,8 @@ function expectNoTelegramEdition(): void {
 }
 
 function buildDailyRows() {
-  // Start at Tuesday 2026-03-24 12:00 UTC so all 5 rows fall within the
-  // "current week" window (weekBoundary = todayTs - 6d = Tue 00:00 UTC
-  // given the cron runs Monday 03-30 08:33 UTC).
-  const baseTs = Math.floor(Date.UTC(2026, 2, 24, 12, 0, 0) / 1000);
-  return Array.from({ length: 5 }).map((_, index) => ({
+  const baseTs = Date.UTC(2026, 2, 24, 12) / 1000;
+  return Array.from({ length: 5 }, (_, index) => ({
     generated_at: baseTs + index * 86_400,
     digest_title: `Day ${index + 1}`,
     digest_text: `USDT held near 1.00 on day ${index + 1}.`,
@@ -288,8 +285,6 @@ describe("generateWeeklyRecap", () => {
     expect(result.itemCount).toBe(1);
     expect(result.status).toBeUndefined();
     expect(result.metadata).toContain("telegram: ok");
-    // Delivery runs under the weekly permit; the stored row and the metadata
-    // below are the observable result of the enqueue/deliver pair.
     expect(runTelegramDigestDeliveryWithPermit).toHaveBeenCalledWith(expect.objectContaining({
       owner: "weekly-recap",
       editionKey: "weekly:2026-03-30",
@@ -464,8 +459,6 @@ describe("generateWeeklyRecap", () => {
     const result = await generateWeeklyRecap(db, "anthropic-key", twitterCreds(), telegramCreds());
 
     expect(result.status).toBeUndefined();
-    // Both channels must carry the same dated map, and the ledger key is the
-    // idempotency boundary for the X post.
     expect(vi.mocked(deliverTwitterDigestWithLedger).mock.calls[0]?.[1])
       .toBe("weekly-recap:twitter-sent:2026-03-30");
     expect(vi.mocked(postDigestTweet).mock.calls[0])
@@ -558,7 +551,9 @@ describe("generateWeeklyRecap", () => {
   it("uses the Monday scheduled slot when execution starts after midnight Tuesday", async () => {
     vi.setSystemTime(new Date("2026-03-31T00:01:00.000Z"));
     mockWeeklyClaude();
-    const db = mockD1(makeTables());
+    const dailyRows = buildDailyRows();
+    dailyRows[4].generated_at = mondaySlotSec - 240;
+    const db = mockD1(makeTables({ dailyRows }));
 
     const result = await generateAt(db, mondaySlotSec);
 
@@ -573,54 +568,28 @@ describe("generateWeeklyRecap", () => {
       [currentStart, midnight], [currentStart - 7 * 86_400, currentStart],
     ]);
     expect(insertedInput(db).gradeTransitionPeriods).toEqual({
-      current: { start: Date.parse("2026-03-23T00:00:00Z") / 1000, end: Date.parse("2026-03-30T00:00:00Z") / 1000 },
-      prior: { start: Date.parse("2026-03-16T00:00:00Z") / 1000, end: Date.parse("2026-03-23T00:00:00Z") / 1000 },
+      current: { start: currentStart, end: midnight },
+      prior: { start: currentStart - 7 * 86_400, end: currentStart },
     });
   });
 
-  it("returns a neutral skipped result when this week's recap already exists", async () => {
-    const db = mockD1([storedWeek(delivered)]);
-
-    const result = await generateOnly(db);
+  it.each([true, false])("skips a delivered week (production diagnostics=%s)", async (diagnostics) => {
+    const db = mockD1(diagnostics ? [
+      storedWeek(),
+      { match: "SELECT value FROM cache WHERE key = ?", rows: [{ value: JSON.stringify({ state: "sent" }) }] },
+      { match: "SELECT state FROM telegram_digest_outbox", rows: [{ state: "sent" }] },
+    ] : [storedWeek(delivered)]);
+    const result = diagnostics
+      ? await generateWeeklyRecap(db, "anthropic-key", twitterCreds(), telegramCreds(), undefined, undefined, undefined,
+        { twitterMissing: [], telegramMissing: [] })
+      : await generateOnly(db);
 
     expect(result.status).toBe("skipped_neutral");
     expect(result.itemCount).toBe(0);
     expect(metadataOf(result)).toMatchObject({
-      reason: "weekly-recap-exists",
-      skipped: "weekly-recap-exists",
-      existingGeneratedAt,
+      reason: "weekly-recap-exists", skipped: "weekly-recap-exists", existingGeneratedAt,
     });
     expect(fetchWithRetry).not.toHaveBeenCalled();
-    expectNoTelegramEdition();
-  });
-
-  it("returns the neutral skip for a delivered week under production credential diagnostics", async () => {
-    const twitterLedgerValue = JSON.stringify({ state: "sent" });
-    const db = mockD1([
-      storedWeek(),
-      { match: "SELECT value FROM cache WHERE key = ?", rows: [{ value: twitterLedgerValue }] },
-      { match: "SELECT state FROM telegram_digest_outbox", rows: [{ state: "sent" }] },
-    ]);
-
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      twitterCreds(),
-      telegramCreds(),
-      undefined,
-      undefined,
-      undefined,
-      // Production shape: every credential is configured, so each missing list
-      // is an empty array rather than an omitted field.
-      { twitterMissing: [], telegramMissing: [] },
-    );
-
-    expect(result.status).toBe("skipped_neutral");
-    expect(metadataOf(result)).toMatchObject({
-      reason: "weekly-recap-exists",
-      skipped: "weekly-recap-exists",
-      existingGeneratedAt,
-    });
     expectNoTelegramEdition();
   });
 
@@ -912,32 +881,38 @@ describe("generateWeeklyRecap", () => {
     });
   }));
 
-  it("generates the public recap when only an internal weekly sentinel exists on the edition day", () => withDigestSqlite(async (db, store, weekly) => {
-    vi.setSystemTime(mondaySlotSec * 1000);
-    const rows = buildDailyRows();
-    for (const row of rows) store(row.generated_at, row.digest_title, JSON.parse(row.input_data));
-    // A newer hidden daily row must not displace the public edition before ranking.
-    store(rows[0]!.generated_at + 1, "Hidden daily", {}, { internal: true });
-    // The documented operational sentinel artifact: a hidden weekly row on
-    // the scheduled edition day.
-    store(mondaySlotSec, "__bluechip_replay_guard__", {}, { type: "weekly", internal: true });
-    mockWeeklyClaude();
+  it.each([true, false])("ignores internal rows and defers without spending an attempt (Monday arrives=%s)", (arrives) =>
+    withDigestSqlite(async (db, store, weekly) => {
+      const rows = buildDailyRows();
+      for (const row of rows) store(row.generated_at, row.digest_title, JSON.parse(row.input_data));
+      store(rows[0]!.generated_at + 1, "Hidden daily", {}, { internal: true });
+      const sentinel = "__bluechip_replay_guard__";
+      store(mondaySlotSec, sentinel, {}, { type: "weekly", internal: true });
+      mockWeeklyClaude();
 
-    const result = await generateAt(db, mondaySlotSec);
+      const resumeAt = mondaySlotSec + 900;
+      const wait = await generateAt(db, mondaySlotSec);
+      expect(wait.status).toBe("skipped_neutral");
+      expect(metadataOf(wait)).toMatchObject({ reason: "weekly-daily-edition-pending", resumeAt });
+      expect(fetchWithRetry).not.toHaveBeenCalled();
+      expect(weekly()).toBeUndefined();
 
-    // The sentinel is not this week's published recap, so the run builds one
-    // instead of returning "weekly-recap-exists".
-    expect(result.status).toBeUndefined();
-    expect(result.itemCount).toBe(1);
-    expect(weekly()).toMatchObject({ generated_at: mondaySlotSec, digest_title: "Weekly Calm" });
-    // A hidden placeholder is not a recent weekly angle either.
-    expect(firstClaudeRequest().messages[0]?.content).not.toContain("__bluechip_replay_guard__");
-  }));
+      if (arrives) store(mondaySlotSec + 60, "Monday", JSON.parse(rows[0]!.input_data));
+      const result = await generateAt(db, resumeAt);
+      expect(result.status).toBeUndefined();
+      expect(result.itemCount).toBe(1);
+      expect(weekly()).toMatchObject({ generated_at: resumeAt, digest_title: "Weekly Calm" });
+      const prompt = firstClaudeRequest().messages[0].content;
+      expect(prompt).not.toContain(sentinel);
+      const input = JSON.parse(String(weekly().input_data));
+      expect(input.dailyDigests).toHaveLength(arrives ? 6 : 5);
+      const gap = "weekly-daily-edition-missing:2026-03-30";
+      expect(input.degradedSources?.includes(gap) ?? false).toBe(!arrives);
+      expect(prompt.includes(gap)).toBe(!arrives);
+    }));
 
   it("keys carried-over depegs to the declared window when the first edition is missing", () => withDigestSqlite(async (db, store, weekly) => {
-    // Monday 2026-03-30 08:33 slot: the declared current window is
-    // [Mon 2026-03-23 08:33, scheduledAt]. Tuesday's edition failed, so the six
-    // readable editions start Wednesday and are still above the five-row floor.
+    // Tuesday failed, leaving six readable editions from Wednesday.
     const editionBaseSec = Date.parse("2026-03-25T08:29:00Z") / 1000;
     const startedAt = Date.parse("2026-03-23T14:00:00Z") / 1000;
     const template = JSON.parse(buildDailyRows()[0]!.input_data);
