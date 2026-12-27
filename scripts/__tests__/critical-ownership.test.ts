@@ -395,6 +395,7 @@ describe("critical execution contracts", () => {
       ownership, baseOwnership: new Map([["src/first.ts", ["src/former.test.ts", "src/deleted.test.ts"]]]),
       onBoth: (file) => !/deleted|second/.test(file),
     });
+    expect(paired.args).toContain("--testTimeout=60000");
     expect(paired.tests).toEqual(["src/first.test.ts", "src/former.test.ts"]);
     expect(paired.files).toEqual(["src/first.ts"]);
     expect(paired.excluded).toEqual(["src/deleted.test.ts", "src/second.test.ts", "src/second.ts"]);

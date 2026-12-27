@@ -302,6 +302,12 @@ describe("runDexScreenerPass", () => {
     expect(baseBatches[1][0]).toBe("0xbase30");
   });
 
+  it("propagates cancellation before requesting a batch", async () => {
+    const signal = AbortSignal.abort();
+    await expect(runDexScreenerPass([baseAsset("a", "FIX", "0xabc", 1)], undefined, undefined, signal)).rejects.toBe(signal.reason);
+    expect(fetchPools).not.toHaveBeenCalled();
+  });
+
   it("bounds a stalled batch without issuing another request", async () => {
     vi.useFakeTimers();
     vi.mocked(fetchPools).mockReturnValueOnce(new Promise(() => {}));

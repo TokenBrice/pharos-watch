@@ -178,7 +178,8 @@ export function buildTouchedCoverageArgs(
   const files = [...paired.keys()];
   const tests = collectOwningTests(files, paired);
   if (tests.length) assertExecutableTestFiles(tests, { exists: onBoth });
-  const args = tests.length ? ["run", ...buildCriticalCoverageOptions(files, maxWorkers), ...tests] : [];
+  // Coverage instrumentation can push the full queue case past 20s. Override both revisions' configs.
+  const args = tests.length ? ["run", "--testTimeout=60000", ...buildCriticalCoverageOptions(files, maxWorkers), ...tests] : [];
   return { files, tests, args, excluded: [...excluded] };
 }
 

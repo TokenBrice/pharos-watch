@@ -8,6 +8,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import { assertMatchingFixedInput as sameFi, categorizeReplayChanges, detectMonotonicityViolations as detMono, diffReplayArtifacts, extractCardGrades, runSafetyScoreV9DiffCli } from "../diff-safety-score-v9-replays";
 import { collectMovers, evaluateMonotonicityGate as monGate, evaluateMultiCaptureMonotonicityGate as mcGate, parseMoverManifest } from "../diff-safety-score-v9-movers";
 import { CliUsageError } from "../../../scripts/lib/cli-args.mjs";
+import { evidenceLossVacuity } from "../check-safety-score-v9-monotonicity";
+
+it("accepts unchanged pillars only for fully retained adverse lender ceilings", () => {
+  const check = (retainedLenderCeilings: number, name = "lender-book-expiry", baselineWitnesses = 1, mutatedAssets = 36) =>
+    evidenceLossVacuity({ name, mutatedAssets, movedAssets: 0, baselineWitnesses, retainedLenderCeilings });
+  expect(check(36)).toBeUndefined();
+  expect(check(35)).toBe("no-pillar-movement");
+  expect(check(36, "reserve-bound-expiry")).toBe("no-pillar-movement");
+  expect(check(36, undefined, 0)).toBe("no-adverse-baseline");
+  expect(check(0, undefined, 0, 0)).toBe("no-evidence-lost");
+});
 
 // Minimal artifact shape. The card array lives at `pipeline.candidate.cards`
 // (`SafetyScoreV9CandidatePipelineResult.candidate` is the
