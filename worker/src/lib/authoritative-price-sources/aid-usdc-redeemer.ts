@@ -1,12 +1,8 @@
-import { encodeFunctionData, keccak256, parseAbi } from "viem/utils";
+import { encodeFunctionData, parseAbi } from "viem/utils";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { throwIfAborted } from "../abort";
 import { CIRCUIT_SOURCE } from "../constants";
-import { fetchEvmRpcBatch, type EvmRpcBatchCall } from "../evm-rpc";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
-import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
 import {
-  ETHEREUM_CHAIN,
   PROTOCOL_REDEEM_SOURCE,
   resolveTrustedOverrideParent,
   selectOldestObservedClock,
@@ -15,6 +11,7 @@ import {
   type LivePriceContext,
   type PriceSourceProvider,
 } from "./helpers";
+import { fetchCanonicalPinnedEthereumState, fetchRedemptionHead } from "./pinned-ethereum-runtime";
 
 const AID_GAIB_ID = "aid-gaib";
 const REDEEMER = "0x52323f33551188f170d8de14fe8d8423a839629d";
@@ -44,11 +41,7 @@ const MIN_EXIT_USDC = 1_000n * 10n ** 6n;
 const EXPECTED_DECIMAL_ADJUSTMENT = 10n ** 12n;
 const FEE_DENOMINATOR_BPS = 10_000n;
 const SECONDS_PER_DAY = 86_400n;
-const WORD = /^0x[0-9a-fA-F]{64}$/;
 const addressWord = (address: string) => `0x${address.slice(2).padStart(64, "0")}`;
-const isEvenHex = (value: unknown): value is `0x${string}` =>
-  typeof value === "string" && /^0x[0-9a-f]+$/i.test(value) && value.length % 2 === 0;
-const isWord = (value: unknown): value is `0x${string}` => typeof value === "string" && WORD.test(value);
 
 const ABI = parseAbi([
   "function implementation() view returns (address)",
@@ -83,59 +76,35 @@ export async function fetchAidUsdcRedeemerPrice(
   );
   if (!parent) return null;
 
-  const options = {
-    signal,
-    extraRpcUrls: getPublicFallbackRpcUrls(ETHEREUM_CHAIN),
-    chainRpcs: context.chainRpcs,
-    maxRetries: 0,
-  };
-  const head = (await fetchEvmRpcBatch(ETHEREUM_CHAIN, [
-    { method: "eth_getBlockByNumber", params: ["latest", false] },
-  ], options))?.[0] as { number?: string; hash?: string; timestamp?: string } | undefined;
-  throwIfAborted(signal);
-  if (!head) return reject("head-unavailable");
-  if (!/^0x[0-9a-f]+$/i.test(head.number ?? "") || !WORD.test(head.hash ?? "") ||
-      !/^0x[0-9a-f]+$/i.test(head.timestamp ?? "")) return reject("head-invalid");
-  const blockNumber = Number(BigInt(head.number!));
-  if (!Number.isSafeInteger(blockNumber) || blockNumber <= 0 || BigInt(head.hash!) === 0n) return reject("head-invalid");
-  const headTimestamp = Number(BigInt(head.timestamp!));
-  const now = Math.floor(Date.now() / 1000);
-  if (!Number.isSafeInteger(headTimestamp) || headTimestamp <= 0 ||
-      headTimestamp > now + 60 || now - headTimestamp > 300) return reject("head-stale-or-invalid");
-
-  const block = { blockHash: head.hash, requireCanonical: true };
-  const currentDay = BigInt(headTimestamp) / SECONDS_PER_DAY;
-  const call = (to: string, data: string): EvmRpcBatchCall => ({ method: "eth_call", params: [{ to, data }, block] });
-  const batchCalls: EvmRpcBatchCall[] = [
-    ...REVIEWED_RUNTIME.map(([address]): EvmRpcBatchCall => ({ method: "eth_getCode", params: [address, block] })),
-    { method: "eth_getStorageAt", params: [REDEEMER, EIP1967_BEACON_SLOT, block] },
-    { method: "eth_getStorageAt", params: [AID, EIP1967_IMPL_SLOT, block] },
-    call(BEACON, encodeFunctionData({ abi: ABI, functionName: "implementation" })),
-    call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "aid" })),
-    call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "stablecoin" })),
-    call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "aidDecimals" })),
-    call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "stablecoinDecimals" })),
-    call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "DECIMAL_ADJUSTMENT" })),
-    call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "redemptionFeeBps" })),
-    call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "redeemLimitPerDay" })),
-    call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "dailyRedeemed", args: [currentDay] })),
-    call(AID, encodeFunctionData({ abi: ABI, functionName: "hasRole", args: [REDEEMER_ROLE, REDEEMER] })),
-    call(AID, encodeFunctionData({ abi: ABI, functionName: "paused" })),
-    call(AID, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
-    call(USDC, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
-    call(USDC, encodeFunctionData({ abi: ABI, functionName: "paused" })),
-    call(USDC, encodeFunctionData({ abi: ABI, functionName: "isBlacklisted", args: [REDEEMER] })),
-    call(USDC, encodeFunctionData({ abi: ABI, functionName: "balanceOf", args: [REDEEMER] })),
-  ];
-  const results = await fetchEvmRpcBatch(ETHEREUM_CHAIN, batchCalls, options);
-  throwIfAborted(signal);
-  if (!results) return reject("state-unavailable");
-  if (results.length !== batchCalls.length) return reject("state-invalid");
-
-  const codeResults = results.slice(0, REVIEWED_RUNTIME.length);
-  const words = results.slice(REVIEWED_RUNTIME.length);
-  if (codeResults.some((code, i) => !isEvenHex(code) || keccak256(code) !== REVIEWED_RUNTIME[i][1]) ||
-      !words.every(isWord)) return reject("state-invalid-or-code-mismatch");
+  const head = await fetchRedemptionHead(context, reject, signal);
+  if (!head) return null;
+  const currentDay = BigInt(head.blockTs) / SECONDS_PER_DAY;
+  const pinned = await fetchCanonicalPinnedEthereumState({
+    mode: "redemption",
+    head, reject,
+    reviewedCodeHashes: REVIEWED_RUNTIME,
+    buildCalls: (block, call) => [
+      { method: "eth_getStorageAt", params: [REDEEMER, EIP1967_BEACON_SLOT, block] },
+      { method: "eth_getStorageAt", params: [AID, EIP1967_IMPL_SLOT, block] },
+      call(BEACON, encodeFunctionData({ abi: ABI, functionName: "implementation" })),
+      call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "aid" })),
+      call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "stablecoin" })),
+      call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "aidDecimals" })),
+      call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "stablecoinDecimals" })),
+      call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "DECIMAL_ADJUSTMENT" })),
+      call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "redemptionFeeBps" })),
+      call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "redeemLimitPerDay" })),
+      call(REDEEMER, encodeFunctionData({ abi: ABI, functionName: "dailyRedeemed", args: [currentDay] })),
+      call(AID, encodeFunctionData({ abi: ABI, functionName: "hasRole", args: [REDEEMER_ROLE, REDEEMER] })),
+      call(AID, encodeFunctionData({ abi: ABI, functionName: "paused" })),
+      call(AID, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
+      call(USDC, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
+      call(USDC, encodeFunctionData({ abi: ABI, functionName: "paused" })),
+      call(USDC, encodeFunctionData({ abi: ABI, functionName: "isBlacklisted", args: [REDEEMER] })),
+      call(USDC, encodeFunctionData({ abi: ABI, functionName: "balanceOf", args: [REDEEMER] })),
+    ],
+  });
+  if (!pinned) return null;
 
   const [
     beaconSlotHex, aidImplSlotHex, beaconImplHex,
@@ -143,7 +112,7 @@ export async function fetchAidUsdcRedeemerPrice(
     feeBpsHex, dailyLimitHex, dailyRedeemedHex,
     hasRedeemerRoleHex, aidPausedHex, aidTokenDecimalsHex,
     usdcDecimalsHex, usdcPausedHex, usdcBlacklistedHex, usdcBalanceHex,
-  ] = words;
+  ] = pinned.callResults;
 
   if (beaconSlotHex.toLowerCase() !== addressWord(BEACON) ||
       aidImplSlotHex.toLowerCase() !== addressWord(AID_IMPL) ||
@@ -171,18 +140,14 @@ export async function fetchAidUsdcRedeemerPrice(
     return reject("capacity-insufficient");
   }
 
-  const closing = (await fetchEvmRpcBatch(ETHEREUM_CHAIN, [
-    { method: "eth_getBlockByNumber", params: [head.number, false] },
-  ], options))?.[0] as { hash?: string } | undefined;
-  throwIfAborted(signal);
-  if (closing?.hash !== head.hash) return reject("canonical-check-failed");
+  if (!(await pinned.verifyCanonical())) return null;
 
   const quoteUnitsPerToken = Number(FEE_DENOMINATOR_BPS - feeBps) / Number(FEE_DENOMINATOR_BPS);
   const price = parent.trustedParent.price * quoteUnitsPerToken;
   if (!Number.isFinite(price) || price <= 0) return reject("price-invalid");
 
   const { observedAt, observedAtMode } = selectOldestObservedClock([
-    parent.trustedParent, { observedAt: headTimestamp, observedAtMode: "upstream" },
+    parent.trustedParent, { observedAt: head.blockTs, observedAtMode: "upstream" },
   ]);
   const maxAgeSec = getPricingSourceRegistryEntry(PROTOCOL_REDEEM_SOURCE)?.maxTrustedAgeSec;
   if (maxAgeSec == null || Math.floor(Date.now() / 1000) - observedAt > maxAgeSec) return reject("dependency-age");

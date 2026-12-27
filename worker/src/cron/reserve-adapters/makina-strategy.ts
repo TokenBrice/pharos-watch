@@ -1,3 +1,4 @@
+import { indexMulticallData } from "../../lib/reserve-observation/evm-observation-plan";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
@@ -36,7 +37,7 @@ import { decodeNonZeroAddressWord, decodeStrictAddressWord, decodeStrictBoolWord
 import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
 import { normalizeEvmAddress, resolveCoinContractAddress } from "../../lib/reserve-observation/evm";
 import { fetchOnchainMulticall3, fetchOnchainUint256 } from "./onchain";
-import { EIP1967_BEACON_SLOT, multicallResultByLabel, runtimeCodeHash } from "../../lib/reserve-observation/onchain-identity";
+import { EIP1967_BEACON_SLOT, runtimeCodeHash } from "../../lib/reserve-observation/onchain-identity";
 import { ERC4626_CONVERT_TO_ASSETS_SELECTOR as CONVERT_TO_ASSETS_SELECTOR } from "./erc4626";
 import { getCachedRequest } from "./request";
 
@@ -406,17 +407,18 @@ async function fetchMakinaRedemptionState(
       return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: same-block route state read failed");
     }
 
-    const accountingToken = decodeStrictAddressWord(multicallResultByLabel(reads, "machine-accounting-token"));
+    const readWord = indexMulticallData("makina-strategy", reads);
+    const accountingToken = decodeStrictAddressWord(readWord("machine-accounting-token"));
     if (accountingToken !== CANONICAL_ETHEREUM_USDC) {
       return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: Machine accounting token is not canonical Ethereum USDC");
     }
-    const shareToken = decodeStrictAddressWord(multicallResultByLabel(reads, "machine-share-token"));
+    const shareToken = decodeStrictAddressWord(readWord("machine-share-token"));
     if (shareToken !== shareTokenAddress) {
       return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: Machine share token does not match the tracked DUSD contract");
     }
 
     const accountingDecimals = params.accountingTokenDecimals ?? DEFAULT_ACCOUNTING_DECIMALS;
-    const machineIdleRaw = decodeUint256Word(multicallResultByLabel(reads, "machine-idle-usdc"));
+    const machineIdleRaw = decodeUint256Word(readWord("machine-idle-usdc"));
     const grossIdleCapacityUsd = machineIdleRaw == null ? null : finiteDecimalNumberFromBigInt(machineIdleRaw, accountingDecimals);
     // The Machine accounting read is part of the same batch and does not need
     // the reviewed AsyncRedeemer: keep it when only the redeemer proof fails.
@@ -426,13 +428,13 @@ async function fetchMakinaRedemptionState(
       blockHeader,
       blockNumber,
       nowSec: ctx?.nowSec ?? Math.floor(Date.now() / 1000),
-      machineAumRaw: decodeUint256Word(multicallResultByLabel(reads, "machine-last-total-aum")),
+      machineAumRaw: decodeUint256Word(readWord("machine-last-total-aum")),
       machineAccountedAt: readSafeOnchainNumber(decodeUint256Word(
-        multicallResultByLabel(reads, "machine-last-global-accounting-time"),
+        readWord("machine-last-global-accounting-time"),
       )),
     });
 
-    const hubCaliber = canonicalEvmAddress(decodeStrictAddressWord(multicallResultByLabel(reads, "machine-hub-caliber")), { allowZero: false });
+    const hubCaliber = canonicalEvmAddress(decodeStrictAddressWord(readWord("machine-hub-caliber")), { allowZero: false });
     if (machineAccounting && grossIdleCapacityUsd != null && grossIdleCapacityUsd > 0 && hubCaliber && hubCaliber !== machineAddress) {
       try {
         const key = `makina-hub-caliber-usdc:${hubCaliber}:${machineAccounting.blockHash ?? blockNumber}`;
@@ -451,7 +453,7 @@ async function fetchMakinaRedemptionState(
       }
     }
 
-    const redeemerMachine = decodeStrictAddressWord(multicallResultByLabel(reads, "redeemer-machine"));
+    const redeemerMachine = decodeStrictAddressWord(readWord("redeemer-machine"));
     if (redeemerMachine !== machineAddress) {
       return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: redeemer machine() does not match the configured Machine", machineAccounting);
     }
@@ -498,7 +500,7 @@ async function fetchMakinaRedemptionState(
       );
     }
 
-    const lockedSharesRaw = decodeUint256Word(multicallResultByLabel(reads, "redeemer-locked-shares"));
+    const lockedSharesRaw = decodeUint256Word(readWord("redeemer-locked-shares"));
     if (lockedSharesRaw == null) {
       return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: locked DUSD share balance read failed", machineAccounting);
     }
@@ -514,19 +516,19 @@ async function fetchMakinaRedemptionState(
       return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: queued-share liability conversion failed", machineAccounting);
     }
 
-    const whitelistEnabled = decodeStrictBoolWord(multicallResultByLabel(reads, "redeemer-whitelist"));
-    const sanctionsCheckEnabled = decodeStrictBoolWord(multicallResultByLabel(reads, "redeemer-sanctions-check"));
+    const whitelistEnabled = decodeStrictBoolWord(readWord("redeemer-whitelist"));
+    const sanctionsCheckEnabled = decodeStrictBoolWord(readWord("redeemer-sanctions-check"));
     const minimumFinalizationDelaySec = readSafeOnchainNumber(decodeUint256Word(
-      multicallResultByLabel(reads, "redeemer-finalization-delay"),
+      readWord("redeemer-finalization-delay"),
     ));
     const nextRequestId = readSafeOnchainNumber(decodeUint256Word(
-      multicallResultByLabel(reads, "redeemer-next-request-id"),
+      readWord("redeemer-next-request-id"),
     ));
     const lastFinalizedRequestId = readSafeOnchainNumber(decodeUint256Word(
-      multicallResultByLabel(reads, "redeemer-last-finalized-request-id"),
+      readWord("redeemer-last-finalized-request-id"),
     ));
-    const minimumRedeemRaw = decodeUint256Word(multicallResultByLabel(reads, "redeemer-min-redeem-amount"));
-    const reservedUnclaimedRaw = decodeUint256Word(multicallResultByLabel(reads, "redeemer-reserved-usdc"));
+    const minimumRedeemRaw = decodeUint256Word(readWord("redeemer-min-redeem-amount"));
+    const reservedUnclaimedRaw = decodeUint256Word(readWord("redeemer-reserved-usdc"));
     if (
       whitelistEnabled == null ||
       sanctionsCheckEnabled == null ||

@@ -26,6 +26,7 @@ import { makePool } from "../dex-liquidity/__tests__/scoring-test-builders";
 import {
   buildDexLiquidityPublicationGenerationId as buildGenerationId,
   buildDexScoreDetailsJson,
+  commitDexLiquidityPublication,
   DEX_LIQUIDITY_PERSISTENCE_BATCH_SIZE,
   persistScores,
   pruneOldDexLiquidityGenerations,
@@ -776,7 +777,7 @@ describe("dex-liquidity persistence", () => {
     });
   });
 
-  it("persists the TVL-bounded challenger projection beyond the display top-10 slice", async () => {
+  it("keeps challengers beyond the display top-10 slice in the retained pool set", async () => {
     const { sqlite, db } = openDexFixture();
     const actual = await vi.importActual<typeof DbModule>("../../lib/db");
     vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
@@ -821,21 +822,21 @@ describe("dex-liquidity persistence", () => {
       result.retainedPoolsByStablecoin,
     );
 
-    const row = sqlite.prepare(`SELECT top_pools_json, challenger_pools_json
+    sqlite.prepare(`INSERT INTO dex_liquidity (stablecoin_id, symbol, updated_at, challenger_pools_json)
+      VALUES ('usdt-tether', 'USDT', ?, '[{"priceUsd":0.9}]')`).run(now - 1);
+    await commitDexLiquidityPublication(db, { generationId: buildGenerationId(now), nowSec: now, priceRowCount: 0 });
+    expect(sqlite.prepare("SELECT updated_at, challenger_pools_json FROM dex_liquidity WHERE stablecoin_id = 'usdt-tether'").get())
+      .toEqual({ updated_at: now, challenger_pools_json: null });
+
+    const row = sqlite.prepare(`SELECT top_pools_json
         FROM dex_liquidity_run_rows WHERE stablecoin_id = 'usdt-tether'`).get() as {
       top_pools_json: string;
-      challenger_pools_json: string;
     };
     // The display projection is volume-ranked and capped at ten rows.
     expect(JSON.parse(row.top_pools_json).map((pool: { poolId: string }) => pool.poolId)).not.toContain(dormant.poolId);
-    expect(JSON.parse(row.challenger_pools_json)).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        poolId: dormant.poolId,
-        protocol: "aerodrome-slipstream",
-        priceUsd: 0.9,
-        tvlUsd: 50_000_000,
-      }),
-    ]));
+    expect(result.retainedPoolsByStablecoin.get("usdt-tether")).toContainEqual(
+      expect.objectContaining({ poolId: dormant.poolId, price: 0.9, tvlUsd: 50_000_000 }),
+    );
   });
 
   it("persists the uncapped global headline and volume denominators from the same retained population", async () => {
@@ -973,8 +974,6 @@ describe("dex-liquidity persistence", () => {
       snapshotRowsWritten: 0,
       skipped: false,
       writeFailed: true,
-      historyRowsPruned: 0,
-      retentionPruneFailed: false,
     });
 
     expect(batchExecute).not.toHaveBeenCalled();

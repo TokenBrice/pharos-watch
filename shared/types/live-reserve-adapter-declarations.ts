@@ -2340,26 +2340,6 @@ const kerneSignedPorParamsSchema = z
   })
   .strict();
 
-// Djed (Cardano) bank read: the ADA reserve, the unissued DJED stock, and the
-// pool marker NFT live in the single bank script address; `asset_info`
-// supplies the (fixed) minted supplies so circulating DJED = minted - bank
-// stock. The SHEN unit is optional diagnostics (junior equity), not a slice.
-const cardanoUnitSchema = z
-  .object({
-    policyId: z.string().regex(/^[0-9a-f]{56}$/i),
-    assetNameHex: z.string().regex(/^[0-9a-f]+$/i).min(1),
-    decimals: z.number().int().nonnegative().max(36),
-  })
-  .strict();
-
-const djedCardanoParamsSchema = z
-  .object({
-    bankAddress: z.string().trim().regex(/^addr1[a-z0-9]+$/),
-    djedUnit: cardanoUnitSchema,
-    shenUnit: cardanoUnitSchema.optional(),
-  })
-  .strict();
-
 // DGLD's Gold Token SA bar registry emits a single allocated-PAMP-gold slice
 // (untracked-exogenous-asset, no coinId), so params carry only the reviewed
 // slice identity; the reserve-oz / supply ratio is measured from the registry.
@@ -2540,6 +2520,10 @@ const ADAPTER_DECLARATIONS = {
     validation: LAGGED_QUARTERLY_ATTESTATION_VALIDATION,
   }),
   "myrc-independent-assurance": declareAdapter(myrcAssuranceParamsSchema, HTTP_DISCLOSURE_ATTESTATION_V1, {
+    provenance: {
+      status: "staged",
+      rationale: "MYRC retains reviewed report replay pending a new examination inside its source-age budget.",
+    },
     primaryInputKinds: ["http-json"],
     sourceOriginClass: "independent-assurance",
     sharedSourceMode: "source-invariant",
@@ -2868,13 +2852,6 @@ const ADAPTER_DECLARATIONS = {
     // redemption route), so the profile's no-telemetry policy is intentional.
     validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
   }),
-  "hliquity-hedera": declareAdapter(noParamsSchema, HTTP_INDEXED_SINGLE_BUCKET_V1, {
-    preferredFreshnessMode: "not-applicable",
-    configValidation: CONFIG_COLLATERAL_V2,
-    // System debt/TCR is not an eligible-trove redemption census. Neither
-    // redeemable capacity nor the unread baseRate + 0.5% fee is measured.
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-  }),
   "kerne-signed-por": declareAdapter(kerneSignedPorParamsSchema, HTTP_INDEXED_SINGLE_BUCKET_V1, {
     preferredFreshnessMode: "verified",
     provenance: {
@@ -2964,17 +2941,6 @@ const ADAPTER_DECLARATIONS = {
     redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
     validation: DASHBOARD_VALIDATION,
   }),
-  "money-llamma": {
-    primaryInputKinds: ["onchain-evm"],
-    paramsSchema: noParamsSchema,
-    sourceModel: "dynamic-mix",
-    evidenceClass: "independent",
-    preferredFreshnessMode: "not-applicable",
-    sharedSourceMode: "none",
-    configValidation: CONFIG_COLLATERAL_V1,
-    redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
-    validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
-  },
   // One pinned Multicall batch reads the Lender's immutable wiring, both
   // holdings, the protocol oracle and the debt/supply counters; the PSM sell
   // capacity is the Lender's own freePsmAssets accounting, cross-bounded by the
@@ -3219,10 +3185,6 @@ const ADAPTER_DECLARATIONS = {
     configValidation: CONFIG_PROTOCOL_V3,
   }),
 
-  "djed-cardano": declareAdapter(djedCardanoParamsSchema, HTTP_INDEXED_SINGLE_BUCKET_V1, {
-    preferredFreshnessMode: "not-applicable",
-    configValidation: CONFIG_COLLATERAL_V1,
-  }),
   "matrixdock-frs": declareAdapter(matrixdockFrsParamsSchema, ONCHAIN_SINGLE_ASSET_NO_TELEMETRY_V1, {
     evidenceClass: "weak-live-probe",
     sourceOriginClass: "issuer-attested",

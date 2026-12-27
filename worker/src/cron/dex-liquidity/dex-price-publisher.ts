@@ -561,11 +561,10 @@ async function stageAndCommitDexPrices({
     const countedLineage = publishedObservations === medianInputObs ? lineage : getDexGroupLineage(publishedObservations);
     const meta = WORKER_TRACKED_META_BY_ID.get(id);
     const primaryKeys = configuredPrimaryUpstreamKeys(id);
-    // The old fallback reads protocol prices even when their voting clock is withheld.
     const { displaySources, votingSources, lineageSources, laneOutcomes } = projectProtocolSources(protocolSources, aggregateObservedAt, primaryKeys, admittedAtSec);
     recordPriceLanes(sanePriceObs, laneOutcomes);
     const hasDisplayOnlySources = votingSources.length !== displaySources.length;
-    // Main also treats protocol sources as individual fallback challengers.
+    // Receipt-bearing votes stay separate so only lineage-aware readers can use them.
     const sources = votingSources.filter((source) => source.upstreamKeys === undefined);
     const priceSources = {
       ...(hasDisplayOnlySources && aggregateObservedAt != null

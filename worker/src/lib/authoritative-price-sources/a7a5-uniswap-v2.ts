@@ -2,11 +2,9 @@ import { decodeAbiParameters, encodeAbiParameters, parseAbiParameters, toFunctio
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { CIRCUIT_SOURCE } from "../constants";
 import { UNISWAP_V2_EXACT_POOL_GUARD } from "../dex-cron-constants";
-import { fetchEvmBlockHeader, fetchEvmRpcBatch } from "../evm-rpc";
-import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { validateCompositePricingSourceFreshness } from "../pricing-source-freshness";
-import { fetchPinnedEthereumRuntime } from "./pinned-ethereum-runtime";
+import { fetchCanonicalPinnedEthereumState } from "./pinned-ethereum-runtime";
 import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 
 const SOURCE = "uniswap-v2-exact";
@@ -67,44 +65,33 @@ export async function fetchA7a5UniswapV2Price(
   const parentAge = Math.floor(Date.now() / 1000) - parent.trustedParent.observedAt;
   if (parentAge < 0 || parentAge >= maxObservationAgeSec) return reject("parent-age");
 
-  const pinned = await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject, signal);
+  const pinned = await fetchCanonicalPinnedEthereumState({
+    mode: "number",
+    context, signal, reject,
+    maxBlockAgeSec: maxObservationAgeSec,
+    reviewedCodeHashes: REVIEWED_RUNTIME,
+    buildCalls: (_tag, call) => [
+      call(PAIR, toFunctionSelector("token0()")),
+      call(PAIR, toFunctionSelector("token1()")),
+      call(PAIR, toFunctionSelector("factory()")),
+      call(FACTORY, GET_PAIR_CALLDATA),
+      call(PAIR, toFunctionSelector("getReserves()")),
+      call(A7A5, toFunctionSelector("decimals()")),
+      call(USDT, toFunctionSelector("decimals()")),
+      call(A7A5, toFunctionSelector("paused()")),
+      call(USDT, toFunctionSelector("paused()")),
+      call(A7A5, addressCalldata("isBlackListed(address)", PAIR)),
+      call(USDT, addressCalldata("isBlackListed(address)", PAIR)),
+      call(USDT, toFunctionSelector("deprecated()")),
+      call(A7A5, toFunctionSelector("basisPointsRate()")),
+      call(USDT, toFunctionSelector("basisPointsRate()")),
+      call(A7A5, addressCalldata("balanceOf(address)", PAIR)),
+      call(USDT, addressCalldata("balanceOf(address)", PAIR)),
+    ],
+  });
   if (!pinned) return null;
-  const { options, block, head, tag } = pinned;
-
-  const calls = [
-    [PAIR, toFunctionSelector("token0()")],
-    [PAIR, toFunctionSelector("token1()")],
-    [PAIR, toFunctionSelector("factory()")],
-    [FACTORY, GET_PAIR_CALLDATA],
-    [PAIR, toFunctionSelector("getReserves()")],
-    [A7A5, toFunctionSelector("decimals()")],
-    [USDT, toFunctionSelector("decimals()")],
-    [A7A5, toFunctionSelector("paused()")],
-    [USDT, toFunctionSelector("paused()")],
-    [A7A5, addressCalldata("isBlackListed(address)", PAIR)],
-    [USDT, addressCalldata("isBlackListed(address)", PAIR)],
-    [USDT, toFunctionSelector("deprecated()")],
-    [A7A5, toFunctionSelector("basisPointsRate()")],
-    [USDT, toFunctionSelector("basisPointsRate()")],
-    [A7A5, addressCalldata("balanceOf(address)", PAIR)],
-    [USDT, addressCalldata("balanceOf(address)", PAIR)],
-  ].map(([to, data]) => ({ method: "eth_call", params: [{ to, data }, tag] }));
-
-  const rows = await fetchEvmRpcBatch("ethereum", calls, options);
-  throwIfAborted(signal);
-  if (
-    !rows ||
-    rows.length !== calls.length ||
-    rows.some((r) => typeof r !== "string" || !/^0x[0-9a-fA-F]+$/.test(r) || (r.length - 2) % 64 !== 0 || r.length === 2)
-  ) {
-    return reject("state-unavailable");
-  }
-  const closing = await fetchEvmBlockHeader("ethereum", block, options);
-  throwIfAborted(signal);
-  if (closing?.hash !== head.hash) return reject("canonical-check");
-
+  const { blockTs, callResults: data } = pinned;
   try {
-    const data = rows as `0x${string}`[];
     const uint = (i: number) => decodeAbiParameters(UINT_TYPES, data[i])[0];
     const address = (i: number) => decodeAbiParameters(ADDRESS_TYPES, data[i])[0].toLowerCase();
     const bool = (i: number) => decodeAbiParameters(BOOL_TYPES, data[i])[0];
@@ -133,8 +120,8 @@ export async function fetchA7a5UniswapV2Price(
     if (reserve0 <= 0n || reserve1 <= 0n) return reject("pool-state");
     if (
       blockTimestampLast <= 0 ||
-      blockTimestampLast > head.timestamp ||
-      head.timestamp - blockTimestampLast > UNISWAP_V2_EXACT_POOL_GUARD.maxLastTradeAgeSec
+      blockTimestampLast > blockTs ||
+      blockTs - blockTimestampLast > UNISWAP_V2_EXACT_POOL_GUARD.maxLastTradeAgeSec
     ) {
       return reject("pool-stale");
     }
@@ -180,11 +167,11 @@ export async function fetchA7a5UniswapV2Price(
 
     const nowSec = Math.floor(Date.now() / 1000);
     const { observedAt, observedAtMode } = selectOldestObservedClock([
-      parent.trustedParent, { observedAt: head.timestamp, observedAtMode: "upstream" },
+      parent.trustedParent, { observedAt: blockTs, observedAtMode: "upstream" },
     ]);
     if (
       !validateCompositePricingSourceFreshness({ ...parent.trustedParent, nowSec, requireObservedAt: true }).accepted ||
-      head.timestamp > nowSec ||
+      blockTs > nowSec ||
       parent.trustedParent.observedAt > nowSec ||
       nowSec - observedAt >= maxObservationAgeSec
     ) {

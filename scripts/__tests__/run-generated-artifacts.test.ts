@@ -26,14 +26,13 @@ import * as automationRegistry from "../lib/automation-registry.mjs";
 import { createRequire } from "node:module";
 import { cachedGlobMatcher } from "../lib/glob-matcher.mts";
 import { collectModuleSpecifiers, resolveModuleSpecifier } from "../lib/pr-import-graph.mts";
-import { V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
+import { V9_EVALUATION_BUILD_SOURCE_PATHS, V9_SCORE_INPUT_DATA_PATHS, V9_SCORE_EVALUATOR_SOURCE_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
 import { buildGeneratedArtifactPhases as phases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
 import { tmpdir } from "node:os";
 import ensureFresh, { refreshArtifactsIfChanged, stablecoinWorkspaceDigest as digest } from "../test/ensure-fresh-stablecoin-artifacts";
 import { assertBootstrapTrackedOutputsUnchanged } from "../lib/bootstrap-tracked-outputs.mts";
 import { collectStagedFiles } from "../lib/changed-files.mts";
 import {
-  V9_EVALUATION_BUILD_SOURCE_PATHS,
   buildV9EvaluationBuildManifest,
   renderV9EvaluationBuildManifest,
 } from "../maintenance/generate-safety-score-v9-evaluation-build-manifest";
@@ -207,7 +206,7 @@ describe("generated-artifact runner lifecycle selection", () => {
 
 describe("evaluation manifest scheduling", () => {
   const id = "safety-score-v9-evaluation-build", only = `--only=${id}`;
-  it.each([["", 0, 8], ["--check", 0, 8], ["--dry-run", 0, 0], ["--check", 1, 7]] as const)(
+  it.each([["", 0, 9], ["--check", 0, 9], ["--dry-run", 0, 0], ["--check", 1, 8]] as const)(
     "forwards mode %s with prerequisite status %s", async (mode, failure, count) => {
       expect(pkg.scripts[`generate:${id}`]).toBe(`node --import tsx scripts/maintenance/run-generated-artifacts.ts ${only}`);
       const child = vi.fn(async (cmd: string) => {
@@ -220,18 +219,26 @@ describe("evaluation manifest scheduling", () => {
       if (failure) expect(child.mock.calls.some(([cmd]) => cmd.includes("evaluation-build-manifest"))).toBe(false);
     },
   );
-  it.each(["missing", "stale", "current"])("converges; %s check preserves bytes", (state) => {
+  it.each(["missing", "stale", "new import", "current"])("converges; %s check preserves bytes", (state) => {
     const source = shock.collectShockCoverageCaptureSources()[0]!,
-      files = Object.fromEntries(v9.V9_EVALUATION_BUILD_SOURCE_PATHS.map((p) => [p, "{}"]));
+      files = Object.fromEntries(V9_EVALUATION_BUILD_SOURCE_PATHS.map((p) => [p, "{}"]));
     files[relative(process.cwd(), source.summaryPath)] = JSON.stringify(source.summary);
     withTempRepo("v9", files, (root) => {
-      const paths = [shock.SHOCK_COVERAGE_REGISTRY_PATH, "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts"].map((p) => join(root, p)),
+      const paths = [shock.SHOCK_COVERAGE_REGISTRY_PATH, "scripts/lib/safety-score-v9-evaluation-inputs.mts", "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts"].map((p) => join(root, p)),
         bytes = () => paths.map((p) => existsSync(p) ? readFileSync(p) : null),
         generate = (args: string[]) => { shock.runShockCoverageMeasurementRegistryGenerator(args, root); v9.runV9EvaluationBuildManifestGenerator(args, root); };
       generate([]);
       let before = bytes();
       generate([]);
       expect(bytes()).toEqual(before);
+      if (state === "new import") {
+        const entry = join(root, "worker/src/lib/safety-score-v9/candidate.ts");
+        writeFileSync(entry, 'import type { T } from "./types"; export * from "./new-leaf";');
+        writeFileSync(join(dirname(entry), "new-leaf.ts"), "export const n = 1;");
+        generate([]);
+        for (const output of paths.slice(1)) expect(readFileSync(output, "utf8")).toContain("new-leaf.ts");
+        writeFileSync(paths[1], before[1]!);
+      }
       if (state === "missing") rmSync(paths[0]);
       if (state === "stale") writeFileSync(paths[0], "{}");
       before = bytes();
@@ -543,7 +550,7 @@ it("rejects bootstrap/cache repairs of a stale committed manifest, including sta
     writeFileSync(join(cwd, path), text);
   };
   const output = "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts";
-  const generate = () => renderV9EvaluationBuildManifest(buildV9EvaluationBuildManifest(cwd));
+  const generate = () => renderV9EvaluationBuildManifest(buildV9EvaluationBuildManifest(cwd, V9_SCORE_EVALUATOR_SOURCE_PATHS));
   try {
     git("init");
     git("config", "user.email", "fixture@example.invalid");

@@ -231,9 +231,15 @@ describe("Safety Score capture archive export", () => {
   it("rejects index identity drift and mismatched retention clocks even with valid object SHA", async () => {
     const fixture = await archiveFixture();
     await expect(decodeArchiveExport({ ...fixture.row, policy_digest: "0".repeat(64) }, fixture.bytes)).rejects.toThrow("index-identity-mismatch");
+    const decode = () => {
+      const bytes = Buffer.from(JSON.stringify(fixture.object));
+      return decodeArchiveExport({ ...fixture.row, object_bytes: bytes.length, object_sha256: createHash("sha256").update(bytes).digest("hex") }, bytes);
+    };
+    fixture.object.delta.value = (await buildSafetyScoreV9PublicationReplayCapture(
+      { ...fixture.publication, publicationGenerationId: "other" }, fixture.base, null, null)).value;
+    await expect(decode()).rejects.toThrow("delta-identity-mismatch");
     fixture.object.delta.updatedAt++;
-    const bytes = Buffer.from(JSON.stringify(fixture.object));
-    await expect(decodeArchiveExport({ ...fixture.row, object_bytes: bytes.length, object_sha256: createHash("sha256").update(bytes).digest("hex") }, bytes)).rejects.toThrow("retention-clock-mismatch");
+    await expect(decode()).rejects.toThrow("retention-clock-mismatch");
   });
 
   it("reports accepted-attempt index gaps using real SQL, excluding held, archived and out-of-window rows across pages", async () => {

@@ -1,27 +1,25 @@
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
-import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
+import { canonicalExitRouteScopedId, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { getGeckoTerminalDiscoveryTarget } from "@shared/lib/dex-deployment-coverage";
-import { sleepWithSignal } from "../../lib/abort";
+import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import { RATE_LIMITS } from "../../lib/rate-limit";
-import { crawlTokenPools, type CrawlToken } from "../dex-liquidity/crawl-helpers";
 import { fetchGtTokenPools, getGtPoolType, parseGtPool } from "../dex-liquidity/geckoterminal-shared";
-import type { GtNewPool, DexPriceObs } from "../dex-liquidity/types";
 import { classifyCgPool } from "../dex-liquidity/coingecko-onchain-shared";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
-import { DISCOVERY_STAGE_TIMEOUT_MS, buildStageSignal, type CrawlStageContext, toStagedPool } from "./staged-pool";
+import { DISCOVERY_STAGE_TIMEOUT_MS, type CrawlStageContext, toStagedPool } from "./staged-pool";
 import type { DexDeploymentProviderCheck } from "./types";
+import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, isBlockedDexId } from "../../lib/dex-cron-constants";
+import { logWorkerEventArgs } from "../../lib/structured-log";
+import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
+import { CURVE_CHAINS } from "../dex-liquidity/constants";
+import { createPoolPriceCoherenceAdmissionGate } from "../dex-liquidity/pool-price-coherence";
+import { buildPoolFingerprint } from "../dex-liquidity/pool-normalization";
+import { exceedsPoolTurnoverLimit } from "../dex-liquidity/pool-volume-sanity";
 
-type GeckoTerminalNewPool = GtNewPool & {
-  // Null when GeckoTerminal published no parseable 24h volume (stored absent, never 0).
-  volume24hUsd: number | null;
-  baseToken: string;
-  quoteToken: string;
-  quoteSymbol: string | null;
-};
+const NATIVE_CURVE_API_CHAINS = new Set<string>(CURVE_CHAINS);
 
 export interface GeckoTerminalPoolsStageDependencies {
-  crawlTokenPools: typeof crawlTokenPools;
   fetchGtTokenPools: typeof fetchGtTokenPools;
   sleepWithSignal: typeof sleepWithSignal;
 }
@@ -31,7 +29,6 @@ export interface GeckoTerminalPoolsStageResult {
 }
 
 const defaultGeckoTerminalPoolsStageDependencies: GeckoTerminalPoolsStageDependencies = {
-  crawlTokenPools,
   fetchGtTokenPools,
   sleepWithSignal,
 };
@@ -49,124 +46,85 @@ export async function crawlGeckoTerminalPoolsStage({
   context,
   dependencies = defaultGeckoTerminalPoolsStageDependencies,
 }: CrawlGeckoTerminalPoolsStageOptions): Promise<GeckoTerminalPoolsStageResult> {
-  const gtTokens: CrawlToken[] = [];
-  const gtChainAddressToId = new Map<string, string>();
-  const deploymentAddressByQueryKey = new Map<string, string>();
+  const targets = [];
+  const queryKeys = new Set<string>();
   const providerChecks: DexDeploymentProviderCheck[] = [];
-
   for (const { chain, address } of coinTargets) {
     const target = getGeckoTerminalDiscoveryTarget(chain, address);
-    if (!target) continue;
-    if (cgPriceObservationTargets.has(buildChainAddressKey(chain, address))) continue;
-    gtTokens.push({
-      sourceChain: target.network,
-      ourChain: chain,
-      address: target.address,
-      stablecoinId: context.stablecoinId,
-    });
-    const queryKey = buildChainAddressKey(chain, target.address);
-    gtChainAddressToId.set(queryKey, context.stablecoinId);
-    deploymentAddressByQueryKey.set(queryKey, address);
+    if (!target || cgPriceObservationTargets.has(buildChainAddressKey(chain, address))) continue;
+    targets.push({ chain, address, target });
+    queryKeys.add(buildChainAddressKey(chain, target.address));
   }
 
-  if (gtTokens.length === 0 || context.timeExceeded()) {
-    return { providerChecks };
-  }
+  const coherence = createPoolPriceCoherenceAdmissionGate("dex-discovery", "GT");
+  const timeoutMs = DISCOVERY_STAGE_TIMEOUT_MS.geckoTerminal;
+  let first = true;
+  for (const { chain, address, target } of targets) {
+    throwIfAborted(context.signal);
+    if (context.timeExceeded()) break;
+    if (!first) await dependencies.sleepWithSignal(RATE_LIMITS.GECKO_TERMINAL_MS, context.signal);
+    first = false;
+    try {
+      const page = await dependencies.fetchGtTokenPools(
+        target.address, target.network, context.buildStageSignal(timeoutMs), 0, timeoutMs,
+      );
+      // Unreadable rows prevent an exhaustive census. Count matched rows before
+      // policy filters so rejected pools do not look like provider-empty reads.
+      let unreadable = false;
+      let providerReturnedRows = 0;
+      const queried = canonicalExitRouteScopedId(chain, target.address);
+      for (const rawPool of page.rows) {
+        let pool;
+        try {
+          pool = parseGtPool(rawPool, chain);
+        } catch {
+          unreadable = true;
+          continue;
+        }
+        if (!pool?.dexId.trim() || !Number.isFinite(pool.tvlUsd) || pool.tvlUsd < 0) {
+          unreadable = true;
+          continue;
+        }
+        const { baseTokenAddress, quoteTokenAddress, dexId, tvlUsd, volume24hUsd } = pool;
+        // Prefer an exact match before another deployment of the same coin.
+        const side = baseTokenAddress === queried ? "base" : quoteTokenAddress === queried ? "quote"
+          : queryKeys.has(buildChainAddressKey(chain, baseTokenAddress)) ? "base"
+          : queryKeys.has(buildChainAddressKey(chain, quoteTokenAddress)) ? "quote" : null;
+        if (!side) continue;
+        providerReturnedRows++;
+        if (tvlUsd < 1_000 || tvlUsd > 1e12 || isBlockedDexId(dexId)) continue;
+        if (dexId.startsWith("curve") && NATIVE_CURVE_API_CHAINS.has(chain)) continue;
+        if (!coherence.admits(side, pool)) continue;
 
-  const gtNewPools = new Map<string, GeckoTerminalNewPool[]>();
-  const gtPriceObs = new Map<string, DexPriceObs[]>();
+        const price = side === "base" ? pool.baseTokenPriceUsd : pool.quoteTokenPriceUsd;
+        const hasPrice = Number.isFinite(price) && price > 0;
+        if (hasPrice && !isPlausibleDexObservationPrice(context.stablecoinId, price, context.references)) continue;
+        if (hasPrice && tvlUsd >= DEX_PRICE_OBSERVATION_MIN_TVL_USD) context.hasUsablePoolPrice = true;
 
-  await dependencies.crawlTokenPools<unknown, GeckoTerminalNewPool>({
-    sourceLabel: "GT",
-    tokens: gtTokens,
-    chainAddressToId: gtChainAddressToId,
-    knownPoolAddrs: context.knownPoolIdsForStablecoin(),
-    protocolTvlCaps: new Map(),
-    newPools: gtNewPools,
-    priceObs: gtPriceObs,
-    references: context.references,
-    signal: context.signal,
-    minTvlUsd: 1_000,
-    beforeRequest: async ({ requestCount }) => {
-      if (context.timeExceeded()) return false;
-      if (requestCount > 0) {
-        await dependencies.sleepWithSignal(RATE_LIMITS.GECKO_TERMINAL_MS, context.signal);
+        const poolId = canonicalExitRouteScopedKey(chain, pool.poolAddress);
+        const fingerprint = buildPoolFingerprint(chain, dexId, [baseTokenAddress, quoteTokenAddress]);
+        if (context.hasKnownPool(poolId) || (fingerprint != null && context.hasKnownPool(fingerprint))) continue;
+        if (exceedsPoolTurnoverLimit(tvlUsd, volume24hUsd)) continue;
+        if (!(volume24hUsd != null && volume24hUsd > 0) && tvlUsd < 10_000) continue;
+        context.addPool(toStagedPool(context, {
+          poolId, chain, source: "gecko_terminal", protocol: normalizeProtocol(dexId), dexId,
+          symbol: pool.poolName, tvlUsd, volume24h: volume24hUsd,
+          qualityMultiplier: classifyCgPool(pool, {}).qualityMultiplier, poolType: getGtPoolType(dexId),
+          feeTier: null, balanceRatio: null, isStable: null,
+          baseToken: baseTokenAddress, quoteToken: quoteTokenAddress, quoteSymbol: null,
+          priceUsd: hasPrice ? price : null, lockedLiqPct: null, rawJson: null,
+        }));
       }
-      return true;
-    },
-    fetchPools: (tokenAddress, sourceChain, requestSignal) =>
-      dependencies.fetchGtTokenPools(
-        tokenAddress,
-        sourceChain,
-        buildStageSignal(requestSignal, context.deadlineMs, DISCOVERY_STAGE_TIMEOUT_MS.geckoTerminal),
-        0,
-        DISCOVERY_STAGE_TIMEOUT_MS.geckoTerminal,
-      ),
-    onRequestResult: (token, status, pagination) => {
       providerChecks.push({
-        chain: token.ourChain,
-        address:
-          deploymentAddressByQueryKey.get(buildChainAddressKey(token.ourChain, token.address)) ?? token.address,
-        provider: "geckoterminal",
-        status,
-        ...(status === "failure" ? { retryable: true as const } : {}),
-        ...(pagination ? { paginationComplete: pagination.complete, providerReturnedRows: pagination.providerReturnedRows } : {}),
+        chain, address, provider: "geckoterminal", status: page.complete && !unreadable ? "success" : "degraded",
+        paginationComplete: page.complete, providerReturnedRows,
       });
-    },
-    parsePool: parseGtPool,
-    buildNewPool: ({ parsed, chain, price, maturityDays }) => ({
-      address: parsed.poolAddress,
-      chain,
-      dexId: parsed.dexId,
-      name: parsed.poolName,
-      tvlUsd: parsed.tvlUsd,
-      volume24hUsd: parsed.volume24hUsd,
-      qualityMultiplier: classifyCgPool(parsed, {}).qualityMultiplier,
-      maturityDays,
-      poolType: getGtPoolType(parsed.dexId),
-      price,
-      symbol: parsed.poolName,
-      baseToken: parsed.baseTokenAddress,
-      quoteToken: parsed.quoteTokenAddress,
-      quoteSymbol: null,
-      sourceFamily: "gecko_terminal",
-    }),
-  });
-
-  const gtPools = gtNewPools.get(context.stablecoinId) ?? [];
-  for (const pool of gtPools) {
-    const poolId = canonicalExitRouteScopedKey(pool.chain, pool.address);
-    if (context.hasKnownPool(poolId)) continue;
-    // Small pools without a positive reading are not worth staging.
-    if (!(pool.volume24hUsd != null && pool.volume24hUsd > 0) && pool.tvlUsd < 10_000) continue;
-
-    context.addPool(
-      toStagedPool(context, {
-        poolId,
-        source: "gecko_terminal",
-        chain: pool.chain,
-        protocol: normalizeProtocol(pool.dexId),
-        dexId: pool.dexId,
-        symbol: pool.name,
-        tvlUsd: pool.tvlUsd,
-        volume24h: pool.volume24hUsd,
-        qualityMultiplier: pool.qualityMultiplier,
-        poolType: pool.poolType,
-        feeTier: null,
-        balanceRatio: null,
-        isStable: null,
-        baseToken: pool.baseToken || null,
-        quoteToken: pool.quoteToken || null,
-        quoteSymbol: pool.quoteSymbol,
-        priceUsd: pool.price > 0 ? pool.price : null,
-        lockedLiqPct: null,
-        rawJson: null,
-      }),
-    );
+    } catch (err) {
+      if (context.signal?.aborted) throw err;
+      providerChecks.push({ chain, address, provider: "geckoterminal", status: "failure", retryable: true });
+      logWorkerEventArgs("handler", "warn", `[dex-discovery] GT pool crawl error for ${chain}:${target.address}:`, err);
+    }
   }
-
-  if ((gtPriceObs.get(context.stablecoinId)?.length ?? 0) > 0) {
-    context.hasUsablePoolPrice = true;
-  }
+  coherence.flush();
   return { providerChecks };
 }

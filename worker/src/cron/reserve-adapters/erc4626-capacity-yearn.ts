@@ -1,7 +1,7 @@
 import { encodeAddress } from "../../lib/evm-selectors";
 import { decodeAbiWordAt, decodeStrictAddressArrayWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { fetchOnchainMulticall3 } from "./helpers";
-import { multicallResultOrNull } from "./erc4626";
+import { indexMulticallData } from "../../lib/reserve-observation/evm-observation-plan";
 import { probeFailure, type CapacityProbeResult, type ObserveConfiguredErc4626CapacityInput } from "./erc4626-capacity-observation";
 
 type OnchainProbeInput = Pick<ObserveConfiguredErc4626CapacityInput, "coinId" | "contractAddress" | "signal" | "ctx" | "rpcMode" | "chain" | "rpcUrl" | "fallbackRpcUrl" | "timeoutMs">;
@@ -30,8 +30,9 @@ export async function fetchYearnV3WithdrawableCapacity(input: OnchainProbeInput 
     fallbackRpcUrl: input.fallbackRpcUrl,
     timeoutMs: input.timeoutMs,
   });
-  const totalIdleResult = multicallResultOrNull(listResults, "yearn-total-idle");
-  const defaultQueueResult = multicallResultOrNull(listResults, "yearn-default-queue");
+  const readList = indexMulticallData("yearn-v3", listResults);
+  const totalIdleResult = readList("yearn-total-idle");
+  const defaultQueueResult = readList("yearn-default-queue");
   if (!totalIdleResult || !defaultQueueResult) {
     return probeFailure("yearn-v3-withdrawable-unavailable", `Yearn V3 withdrawable-capacity probes failed for ${input.coinId}`);
   }
@@ -72,10 +73,11 @@ export async function fetchYearnV3WithdrawableCapacity(input: OnchainProbeInput 
       })
     : [];
 
+  const readStrategy = indexMulticallData("yearn-v3", strategyResults);
   let withdrawableRaw = totalIdleRaw;
   for (const [index, strategyAddress] of defaultQueue.entries()) {
     const currentDebtRaw = decodeUint256Word(decodeAbiWordAt(
-      multicallResultOrNull(strategyResults, `yearn-strategy-${index}-params`),
+      readStrategy(`yearn-strategy-${index}-params`),
       2,
     ));
     if (currentDebtRaw == null) {
@@ -84,7 +86,7 @@ export async function fetchYearnV3WithdrawableCapacity(input: OnchainProbeInput 
     if (currentDebtRaw === 0n) continue;
 
     const strategyWithdrawableRaw = decodeUint256Word(
-      multicallResultOrNull(strategyResults, `yearn-strategy-${index}-max-withdraw`),
+      readStrategy(`yearn-strategy-${index}-max-withdraw`),
     );
     if (strategyWithdrawableRaw == null) {
       return probeFailure("yearn-v3-strategy-max-withdraw-unavailable", `Yearn V3 strategy maxWithdraw() failed for ${input.coinId} strategy ${strategyAddress}`);

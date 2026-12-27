@@ -1,3 +1,4 @@
+import { EIP1967_IMPLEMENTATION_SLOT, EIP1967_BEACON_SLOT } from "../reserve-observation/onchain-identity";
 import type { ExitExecutionCertificate, ExitExecutionModelReview, ExitExecutionRequestPoint } from "@shared/types/exit-route";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { requestedExitRawInput, exitRawUsd } from "@shared/lib/safety-score-v9/exit-execution-units";
@@ -5,8 +6,6 @@ import { sha256Hex } from "@shared/lib/sha256";
 import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmCodeAtBlock, fetchEvmStorageAtBlock, fetchEvmRpcBatchDetailed, type EvmRpcOptions } from "../evm-rpc";
 import { encodeAddress, encodeUint256, BALANCE_OF_SELECTOR, PAUSED_SELECTOR } from "../evm-selectors";
 
-const IMPLEMENTATION_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-const BEACON_SLOT = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50";
 // Selectors from the verified SecuritizeOffRamp implementation ABI (R2F5).
 const SELECTORS = { asset: "0x1ba46cfd", provider: "0x5b8bec55", liquidityToken: "0x43cd8f7e", paused: PAUSED_SELECTOR, liquidity: "0x74375359", twoStep: "0x571a06ff", burn: "0xbfbd008e", quote: "0x5e345e73", beforeFee: "0xa18d74b0", redeem: "0x7cbc2373" };
 
@@ -28,9 +27,9 @@ export async function observeSecuritizeOffRampExit(args: {
   const header = await fetchEvmBlockHeader(config.chain, block, options);
   if (!header) throw new Error("offramp-header-unavailable");
   const code = await fetchEvmCodeAtBlock(config.chain, config.contract, block, options);
-  const implementation = await fetchEvmStorageAtBlock(config.chain, config.contract, IMPLEMENTATION_SLOT, block, options);
+  const implementation = await fetchEvmStorageAtBlock(config.chain, config.contract, EIP1967_IMPLEMENTATION_SLOT, block, options);
   const implementationCode = await fetchEvmCodeAtBlock(config.chain, config.implementation, block, options);
-  const beacon = await fetchEvmStorageAtBlock(config.chain, config.contract, BEACON_SLOT, block, options);
+  const beacon = await fetchEvmStorageAtBlock(config.chain, config.contract, EIP1967_BEACON_SLOT, block, options);
   if (!beacon || !/^0x[0-9a-fA-F]{64}$/.test(beacon) || BigInt(beacon) !== 0n) throw new Error("offramp-beacon-implementation-unsupported");
   if (!code || !implementationCode || !implementation || `0x${implementation.slice(-40)}`.toLowerCase() !== config.implementation.toLowerCase() || sha256Hex(code) !== config.codeSha256 || sha256Hex(implementationCode) !== config.implementationCodeSha256) throw new Error("offramp-implementation-unreviewed");
   const blockTag = `0x${block.toString(16)}`;
@@ -56,8 +55,8 @@ export async function observeSecuritizeOffRampExit(args: {
     const reviewedCode = config.dependencyCodeIdentities.find((entry) => entry.address.toLowerCase() === address.toLowerCase());
     const dependencyCode = await fetchEvmCodeAtBlock(config.chain, address, block, options);
     if (!reviewedCode || !dependencyCode || sha256Hex(dependencyCode) !== reviewedCode.codeSha256) throw new Error("offramp-dependency-code-unreviewed");
-    const pointer = await fetchEvmStorageAtBlock(config.chain, address, IMPLEMENTATION_SLOT, block, options);
-    const dependencyBeacon = await fetchEvmStorageAtBlock(config.chain, address, BEACON_SLOT, block, options);
+    const pointer = await fetchEvmStorageAtBlock(config.chain, address, EIP1967_IMPLEMENTATION_SLOT, block, options);
+    const dependencyBeacon = await fetchEvmStorageAtBlock(config.chain, address, EIP1967_BEACON_SLOT, block, options);
     if (!dependencyBeacon || !/^0x[0-9a-fA-F]{64}$/.test(dependencyBeacon) || BigInt(dependencyBeacon) !== 0n) throw new Error("offramp-dependency-beacon-unsupported");
     if (!pointer || !/^0x[0-9a-fA-F]{64}$/.test(pointer)) throw new Error("offramp-dependency-implementation-unavailable");
     if (BigInt(pointer) !== 0n) {

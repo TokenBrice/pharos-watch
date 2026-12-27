@@ -1,3 +1,4 @@
+import { indexEvmObservationResults } from "../../lib/reserve-observation/evm-observation-plan";
 import { uint256FromMulticallResult } from "./onchain";
 import { z } from "zod";
 import { mapWithConcurrency } from "../../lib/concurrency";
@@ -450,15 +451,16 @@ export const fetchKrwqCustodianReserves: AdapterFn = async (coin, config, signal
   if (ethCalls.length > 0) {
     const results = await fetchOnchainMulticall3({ chain: "ethereum", calls: ethCalls, signal, ctx });
     if (results != null) {
+      const byLabel = indexEvmObservationResults("krwq-custodian", results);
       for (const leg of KRWQ_LEGS) {
         if (leg.key === "treasury") continue;
-        onchain[leg.key] = uint256FromMulticallResult(results.find((result) => result.label === `${leg.key}-balance`));
-        const krwq = results.find((result) => result.label === `${leg.key}-krwq`);
-        const collateral = results.find((result) => result.label === `${leg.key}-collateral`);
+        onchain[leg.key] = uint256FromMulticallResult(byLabel.get(`${leg.key}-balance`));
+        const krwq = byLabel.get(`${leg.key}-krwq`);
+        const collateral = byLabel.get(`${leg.key}-collateral`);
         bindings[leg.key] = krwq?.success === true && collateral?.success === true
           && decodeStrictAddressWord(krwq.returnData) === KRWQ_ETHEREUM
           && decodeStrictAddressWord(collateral.returnData) === leg.tokenAddress;
-        const read = (name: string) => results.find((result) => result.label === `${leg.key}-${name}`);
+        const read = (name: string) => byLabel.get(`${leg.key}-${name}`);
         const fee = uint256FromMulticallResult(read("fee"));
         const price = uint256FromMulticallResult(read("price"));
         const access = read("public");
@@ -467,8 +469,8 @@ export const fetchKrwqCustodianReserves: AdapterFn = async (coin, config, signal
           terms[leg.key] = { feeBps: Number(fee) / 1e14, isPublic, krwUsd: decimalNumberFromBigInt(price, 8) };
         }
       }
-      const krwqSupply = uint256FromMulticallResult(results.find((result) => result.label === "krwq-supply"));
-      const krwqEscrow = uint256FromMulticallResult(results.find((result) => result.label === "krwq-escrow"));
+      const krwqSupply = uint256FromMulticallResult(byLabel.get("krwq-supply"));
+      const krwqEscrow = uint256FromMulticallResult(byLabel.get("krwq-escrow"));
       if (krwqSupply != null && krwqEscrow != null && krwqEscrow <= krwqSupply) {
         terms.ethereumKrwq = decimalNumberFromBigInt(krwqSupply - krwqEscrow, 18);
       }

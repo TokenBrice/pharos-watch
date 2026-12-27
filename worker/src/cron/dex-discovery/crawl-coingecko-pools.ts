@@ -1,3 +1,4 @@
+import { exceedsPoolTurnoverLimit } from "../dex-liquidity/pool-volume-sanity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { getDexDiscoveryProviders, getGeckoTerminalDiscoveryNetwork } from "@shared/lib/dex-deployment-coverage";
@@ -21,7 +22,7 @@ import {
 } from "../../lib/coingecko-onchain";
 import { RATE_LIMITS } from "../../lib/rate-limit";
 import { classifyCgPool, parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
-import type { ParsedPool } from "../dex-liquidity/crawl-helpers";
+import type { ParsedPool } from "../dex-liquidity/geckoterminal-shared";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import {
@@ -191,7 +192,7 @@ export function admitCgOnchainPool({
   }
 
   const volume24h = cgPoolVolume24hReading(pool.attributes);
-  if (volume24h != null && tvlUsd > 0 && volume24h / tvlUsd > 50) return { reason: "turnover-ceiling" };
+  if (exceedsPoolTurnoverLimit(tvlUsd, volume24h)) return { reason: "turnover-ceiling" };
   if (valueUsd === null || (valueUsd != null && (!Number.isFinite(valueUsd) || valueUsd < 0))) {
     return { reason: "value-unavailable" };
   }

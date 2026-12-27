@@ -8,7 +8,7 @@ import { MULTICALL3_ADDRESS } from "../../lib/evm-rpc";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import { decodeAbiWordAt, decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { ERC4626_ASSET_SELECTOR, ERC4626_TOTAL_ASSETS_SELECTOR } from "./erc4626";
-import { multicallResultByLabel } from "../../lib/reserve-observation/onchain-identity";
+import { indexMulticallData } from "../../lib/reserve-observation/evm-observation-plan";
 import {
   buildUnknownExposureWarning,
   fetchTextWithRetry,
@@ -423,8 +423,9 @@ async function anchorUsdAiComposition(
     ],
   });
   if (!results) throw new Error("Multicall3 is unavailable");
+  const readWord = indexMulticallData("usdai-proof-of-reserves", results);
   const uint = (label: string) => {
-    const value = decodeUint256Word(multicallResultByLabel(results, label));
+    const value = decodeUint256Word(readWord(label));
     if (value == null) throw new Error(`${label} returned no valid uint256`);
     return value;
   };
@@ -435,7 +436,7 @@ async function anchorUsdAiComposition(
   if (block <= 0n || timestamp <= 0n || block > BigInt(Number.MAX_SAFE_INTEGER) || timestamp > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new Error("invalid observed block evidence");
   }
-  if (decodeStrictAddressWord(multicallResultByLabel(results, "asset"))?.toLowerCase() !== anchor.assetAddress.toLowerCase()
+  if (decodeStrictAddressWord(readWord("asset"))?.toLowerCase() !== anchor.assetAddress.toLowerCase()
     || uint("vault-decimals") !== 18n || uint("asset-decimals") !== 18n) {
     return mismatch("vault asset or decimals changed");
   }
@@ -479,7 +480,7 @@ async function anchorUsdAiComposition(
     else dealRemainingAmount += remaining;
   }
   const twoWords = (label: string): [bigint, bigint] | null => {
-    const raw = multicallResultByLabel(results, label);
+    const raw = readWord(label);
     if (raw?.length !== 2 + 128) return null;
     const first = decodeUint256Word(decodeAbiWordAt(raw, 0));
     const second = decodeUint256Word(decodeAbiWordAt(raw, 1));
@@ -491,7 +492,7 @@ async function anchorUsdAiComposition(
   const vaultDepositBalance = vaultBalances && vaultBalances[0] >= vaultBalances[1]
     ? vaultBalances[0] - vaultBalances[1]
     : null;
-  const depositTimelock = decodeUint256Word(multicallResultByLabel(results, "deposit-timelock"));
+  const depositTimelock = decodeUint256Word(readWord("deposit-timelock"));
   if (vaultDepositBalance == null || depositTimelock == null) corroborationGap ??= "vault-balances-unreadable";
   const checkedRows = [];
   let totalLiquidBalance = 0n;

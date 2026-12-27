@@ -84,59 +84,42 @@ function jsonReplay(
   );
 }
 
-function reasonsFromNames(
-  names: readonly string[],
-  reasonFor: (name: string) => string,
-  overrides: Readonly<Record<string, string>> = {},
-): Record<string, string> {
-  return Object.fromEntries(names.map((name) => [name, overrides[name] ?? reasonFor(name)]));
+function reportReplayOwner(suite: string): string {
+  return `The byte-pinned report and discovery index are replayed by ${suite}.test.ts.`;
 }
 
-const INDEPENDENT_ASSURANCE_REASON = "Hash-pinned issuer report: the replayable capture is the byte-pinned PDF plus its discovery index, not a JSON/HTML wire payload; owned by independent-assurance.test.ts.";
+const assurance = reportReplayOwner("independent-assurance");
+const fiatAssurance = reportReplayOwner("paxos-fiat-assurance");
+export const CORPUS_NOT_REPLAYABLE: Record<string, string> = {
+  "anchorage-independent-assurance": assurance,
+  "agora-independent-assurance": assurance,
+  "attestation-pdf-index": reportReplayOwner("attestation-pdf-index"),
+  "audd-independent-assurance": assurance,
+  "audx-independent-assurance": assurance,
+  "brla-independent-assurance": assurance,
+  "cadd-independent-assurance": assurance,
+  "europ-independent-assurance": assurance,
+  "fdusd-independent-assurance": fiatAssurance,
+  "fidd-independent-assurance": fiatAssurance,
+  "gemini-independent-assurance": fiatAssurance,
+  "issuer-attested-report": assurance,
+  "rlusd-independent-assurance": fiatAssurance,
+  "sbc-independent-assurance": fiatAssurance,
+  "usda-independent-assurance": assurance,
+  "usdgo-transparency": reportReplayOwner("usdgo-transparency"),
+  "straitsx-independent-assurance": assurance,
+  "paxos-independent-assurance": fiatAssurance,
+  "myrc-independent-assurance": fiatAssurance,
+};
 
-const CORPUS_NOT_REPLAYABLE_NAMES = [
-  "anchorage-independent-assurance", "agora-independent-assurance", "attestation-pdf-index",
-  "audd-independent-assurance", "audx-independent-assurance", "brla-independent-assurance", "cadd-independent-assurance",
-  "europ-independent-assurance", "fdusd-independent-assurance", "fidd-independent-assurance", "gemini-independent-assurance",
-  "issuer-attested-report", "rlusd-independent-assurance", "sbc-independent-assurance",
-  "usda-independent-assurance", "usdgo-transparency",
-  "straitsx-independent-assurance", "paxos-independent-assurance", "myrc-independent-assurance",
-] as const;
-export const CORPUS_NOT_REPLAYABLE = reasonsFromNames(
-  CORPUS_NOT_REPLAYABLE_NAMES,
-  (name) => `Hash-pinned issuer report: the replayable capture is the byte-pinned PDF plus its discovery index, not a JSON/HTML wire payload; owned by ${name}.test.ts.`,
-  {
-    "agora-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
-    "anchorage-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
-    "audd-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
-    "brla-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
-    "cadd-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
-    "audx-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
-    "europ-independent-assurance": "Hash-pinned issuer report: the replayable capture is the byte-pinned PDF plus its discovery index, not a JSON/HTML wire payload; owned by its adapter test file.",
-    "straitsx-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
-    "usda-independent-assurance": INDEPENDENT_ASSURANCE_REASON,
-  },
-);
-
-const CORPUS_BACKLOG_NAMES = [
-  "crvusd", "djed-cardano", "dola-inverse", "hliquity-hedera", "kerne-signed-por",
-  "leverup-lvusd", "money-llamma", "parallelizer-balances", "sodax-sonic",
-] as const;
-export const CORPUS_BACKLOG = reasonsFromNames(
-  CORPUS_BACKLOG_NAMES,
-  (name) => `No committed wire capture yet; owned by ${name}.test.ts.`,
-  {
-    crvusd: "Bound solely to crvusd-curve (excluded from Swarm #3 capture scope); behavioral coverage remains owned by crvusd.test.ts.",
-    "djed-cardano": "Frozen coin (djed-coti) with no active catalog liveReservesConfig; behavioral coverage remains owned by m0-solana-wrapper.test.ts.",
-    "dola-inverse": "Optional repayments-v2 sidecar emits an informational warning (dola-frontier-bad-debt-unavailable) rather than a degraded warning on HTTP failure, which does not satisfy the G6 fault gate without an explicit reviewed exemption; behavioral coverage remains owned by dola-inverse.test.ts.",
-    "hliquity-hedera": "Frozen coin (hchf-hedera-swiss-franc) with no active catalog liveReservesConfig; behavioral coverage remains owned by m0-solana-wrapper.test.ts.",
-    "kerne-signed-por": "Pre-launch kUSD adapter; the signed payload is synthetic test data rather than a committed wire capture, so replay remains owned by kerne-signed-por.test.ts.",
-    "leverup-lvusd": "Six captured Monad state responses at block 111423307 replay through the real RPC/price network boundary in leverup-lvusd.test.ts, including the severe designated-reserve deficit. A score-grade happy-path corpus capture is unavailable: the real book is undercollateralized and the historical market quote has no retained timestamp/confidence.",
-    "money-llamma": "Frozen coin (money-defi-money) with no active catalog liveReservesConfig; behavioral coverage remains owned by resupply-pairs.test.ts.",
-    "parallelizer-balances": "Live HyperEVM identity multicall fails on both public and archive RPCs as of 2026-12-25; behavioral coverage remains owned by xdai-bridge.test.ts.",
-    "sodax-sonic": "Live Sonic pool lists 45 reserves, exceeding MAX_RESERVES (40) as of 2026-12-25; behavioral coverage remains owned by leverup-lvusd.test.ts.",
-  },
-);
+export const CORPUS_BACKLOG: Record<string, string> = {
+  crvusd: "Bound solely to crvusd-curve (excluded from Swarm #3 capture scope); behavioral coverage remains owned by crvusd.test.ts.",
+  "dola-inverse": "Optional repayments-v2 sidecar emits an informational warning (dola-frontier-bad-debt-unavailable) rather than a degraded warning on HTTP failure, which does not satisfy the G6 fault gate without an explicit reviewed exemption; behavioral coverage remains owned by dola-inverse.test.ts.",
+  "kerne-signed-por": "Pre-launch kUSD adapter; the signed payload is synthetic test data rather than a committed wire capture, so replay remains owned by kerne-signed-por.test.ts.",
+  "leverup-lvusd": "Six captured Monad state responses at block 111423307 replay through the real RPC/price network boundary in leverup-lvusd.test.ts, including the severe designated-reserve deficit. A score-grade happy-path corpus capture is unavailable: the real book is undercollateralized and the historical market quote has no retained timestamp/confidence.",
+  "parallelizer-balances": "Live HyperEVM identity multicall fails on both public and archive RPCs as of 2026-12-25; behavioral coverage remains owned by xdai-bridge.test.ts.",
+  "sodax-sonic": "Live Sonic pool lists 45 reserves, exceeding MAX_RESERVES (40) as of 2026-12-25; behavioral coverage remains owned by leverup-lvusd.test.ts.",
+};
 
 const CORPUS_BUNDLE = readGzipJsonFixture<{
   liveCases: Record<string, WireCaptureEntry>;

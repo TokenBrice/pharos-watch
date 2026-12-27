@@ -1,7 +1,7 @@
 import { SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST } from "@shared/data/safety-score-v9/evaluation-build-manifest-v1";
 import { computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
 import { getScheduledTaskDescriptor } from "@shared/lib/scheduled-runner-registry";
-import type { V9PublicationHoldReason } from "@shared/types/report-cards-v9";
+import { summarizeHoldReasons } from "../lib/safety-score-v9/publication-lifecycle-helpers";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "@shared/types/safety-score-cache-keys";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
 import type { admitV9Continuation } from "./v9-continuation-admission";
@@ -34,23 +34,6 @@ import {
 export interface HandleV9ContinuationOptions {
   /** Test-only hook for deterministic evaluation-error quarantine tests. */
   onBeforeEvaluateAsset?: RunChunkedV9StageOptions["onBeforeEvaluateAsset"];
-}
-
-function summarizeQueueHoldReasons(reasons: readonly V9PublicationHoldReason[]): string {
-  return reasons
-    .map((reason) => {
-      if (reason.code === "coverage-floor-failed") {
-        return `${reason.code}:${reason.floorIds.join("|")}`;
-      }
-      if (reason.code === "producer-failed-pipeline-gap") {
-        return `${reason.code}:${reason.assetId}:${reason.reasonCode}:${reason.effect}`;
-      }
-      if (reason.code === "assessment-failed") {
-        return `${reason.code}:${reason.detail}`;
-      }
-      return reason.code;
-    })
-    .join(",");
 }
 
 async function recordQueueCommitCronEvidence(
@@ -112,6 +95,7 @@ async function recordQueueCommitCronEvidence(
     runId: input.fence.runId,
     stage: "commit",
     outcome: step.status,
+    ...step.diagnostics,
     deliveryId: input.fence.deliveryId,
     deliveryAttempt: input.deliveryAttempt,
     outputPublishedAt: step.status === "held" ? null : step.publishedAtSec,
@@ -119,7 +103,7 @@ async function recordQueueCommitCronEvidence(
       ? {
           reason: "v9-publication-held",
           attemptedPublicationGenerationId: step.attemptedPublicationGenerationId,
-          holdReasonCodes: summarizeQueueHoldReasons(step.reasons),
+          holdReasonCodes: summarizeHoldReasons(step.reasons),
         }
       : {
           publicationGenerationId: step.publicationGenerationId,

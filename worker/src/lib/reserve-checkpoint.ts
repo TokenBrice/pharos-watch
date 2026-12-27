@@ -178,6 +178,7 @@ const LIVE_RESERVE_SLOT_JOBS = flattenScheduledSlotPlanJobs(
 const LIVE_RESERVE_CHILD_PREREQUISITES = getScheduledSlotPlanChainPrerequisites(
   SCHEDULED_SLOT_PLANS.fourHourlyReserveSync,
 );
+const QUARANTINE_REASON = "platform-abandoned-quarantine";
 const PLATFORM_ABANDONED_ERROR = "scheduled invocation ended before terminal checkpoint";
 
 
@@ -592,6 +593,32 @@ function buildReserveAttemptAbandonmentStatements(
   ];
 }
 
+// Only a second interrupted domain attempt at this exact cohort frontier
+// qualifies. A normal yield or a crash after a committed write is not a strike.
+async function shouldQuarantineReserveItem(db: D1Database, checkpoint: ScheduledRecoveryCheckpoint): Promise<boolean> {
+  const { currentItemKey, currentDomainAttemptId, itemsDone, itemsTotal } = checkpoint;
+  if (!currentItemKey || !currentDomainAttemptId || checkpoint.attemptNo < 2
+    || checkpoint.queueHash !== LIVE_RESERVE_QUEUE_HASH || itemsTotal !== SYNC_ORDERED_CONFIGURED_COINS.length
+    || checkpoint.nextItemKey !== currentItemKey || SYNC_ORDERED_CONFIGURED_COINS[itemsDone]?.id !== currentItemKey) {
+    return false;
+  }
+  const prior = await runWithOverloadRetry(() => db.prepare(
+    `SELECT 1 FROM worker_scheduled_checkpoints c
+       JOIN reserve_sync_attempt_history h ON h.stablecoin_id = c.current_item_key
+        AND h.attempt_id = c.current_domain_attempt_id
+       JOIN reserve_sync_state s ON s.stablecoin_id = c.current_item_key
+      WHERE c.schedule_key = ? AND c.slot_started_at = ? AND c.job = ?
+        AND c.queue_hash = ? AND c.attempt_no < ? AND c.state = 'platform_abandoned'
+        AND c.items_done = ? AND c.current_item_key = ? AND c.current_domain_attempt_id <> ?
+        AND h.status = 'error' AND h.last_error = ?
+        AND s.pending_attempt_id = ? AND s.last_attempt_id = s.pending_attempt_id
+      LIMIT 1`,
+  ).bind(checkpoint.scheduleKey, checkpoint.slotStartedAt, checkpoint.job, checkpoint.queueHash,
+    checkpoint.attemptNo, itemsDone, currentItemKey, currentDomainAttemptId, PLATFORM_ABANDONED_ERROR,
+    currentDomainAttemptId).first());
+  return prior != null;
+}
+
 async function prepareCheckpointAttemptForRecovery(
   db: D1Database,
   checkpoint: ScheduledRecoveryCheckpoint,
@@ -634,7 +661,24 @@ async function prepareCheckpointAttemptForRecovery(
     checkpoint.job,
     recoveryAttemptNo,
   ].join(":");
-  const recoveryNextItem = checkpoint.currentItemKey ?? checkpoint.nextItemKey;
+  const quarantine = await shouldQuarantineReserveItem(db, checkpoint);
+  const error = quarantine ? QUARANTINE_REASON : PLATFORM_ABANDONED_ERROR;
+  const itemsDone = checkpoint.itemsDone + (quarantine ? 1 : 0);
+  const recoveryNextItem = quarantine
+    ? SYNC_ORDERED_CONFIGURED_COINS[itemsDone]?.id ?? null
+    : checkpoint.currentItemKey ?? checkpoint.nextItemKey;
+  if (quarantine) {
+    const previous = checkpoint.cohortGrading;
+    recoveryChildDispositions._reserveSyncGrading = {
+      itemsDone,
+      complete: checkpoint.itemsDone === 0 || (previous?.itemsDone === checkpoint.itemsDone && previous.complete),
+      synced: previous?.synced ?? 0,
+      failed: (previous?.failed ?? 0) + 1,
+      persistenceFailed: previous?.persistenceFailed ?? 0,
+      circuitSkipped: previous?.circuitSkipped ?? 0,
+      attemptedCoins: (previous?.attemptedCoins ?? 0) + 1,
+    } satisfies LiveReserveCohortGrading;
+  }
 
   const checkpointAbandonedExistsSql = `EXISTS (
     SELECT 1
@@ -646,11 +690,11 @@ async function prepareCheckpointAttemptForRecovery(
   )`;
   const checkpointAbandonedBinds = [
     ...identityBinds(checkpoint),
-    PLATFORM_ABANDONED_ERROR,
+    error,
     timestamp,
   ];
   const abandonmentMetadata = JSON.stringify({
-    reason: "platform-abandoned",
+    reason: quarantine ? QUARANTINE_REASON : "platform-abandoned",
     failureCategory: "platform-abandoned",
     reconciledAt: timestamp,
   });
@@ -661,16 +705,21 @@ async function prepareCheckpointAttemptForRecovery(
               child_dispositions_json = ?, recovery_owner = NULL, recovery_lease_until = NULL
         WHERE ${identityWhereSql()}
           AND state IN ('running', 'recovering')
+          AND current_item_key IS ? AND current_domain_attempt_id IS ? AND items_done = ?
+          AND (? = 0 OR EXISTS (SELECT 1 FROM reserve_sync_state
+            WHERE stablecoin_id = ? AND pending_attempt_id = ? AND last_attempt_id = pending_attempt_id))
           AND NOT EXISTS (SELECT 1 FROM reserve_continuation_executions queue_event
             WHERE queue_event.invocation_id = worker_scheduled_checkpoints.invocation_id
               AND queue_event.state IN ('running', 'reconciling'))`,
     )
     .bind(
-      PLATFORM_ABANDONED_ERROR,
+      error,
       timestamp,
       timestamp,
       JSON.stringify(abandonedChildDispositions),
       ...identityBinds(checkpoint),
+      checkpoint.currentItemKey, checkpoint.currentDomainAttemptId, checkpoint.itemsDone,
+      Number(quarantine), checkpoint.currentItemKey, checkpoint.currentDomainAttemptId,
     );
   const readyAttemptCreation = db
     .prepare(
@@ -681,7 +730,7 @@ async function prepareCheckpointAttemptForRecovery(
          child_dispositions_json, source_attempt_no, error, created_at, updated_at
        )
        SELECT schedule_key, slot_started_at, job, ?, ?, ?, worker_version, queue_hash,
-              'ready', ?, NULL, current_domain_attempt_id, ?, items_total, ?, attempt_no, ?, ?, ?
+              'ready', ?, NULL, ?, ?, items_total, ?, attempt_no, ?, ?, ?
          FROM worker_scheduled_checkpoints
         WHERE ${identityWhereSql()}
           AND state = 'platform_abandoned'`,
@@ -691,7 +740,8 @@ async function prepareCheckpointAttemptForRecovery(
       recoveryGeneration,
       recoveryInvocationId,
       recoveryNextItem,
-      checkpoint.itemsDone,
+      quarantine ? null : checkpoint.currentDomainAttemptId,
+      itemsDone,
       JSON.stringify(recoveryChildDispositions),
       checkpoint.error,
       timestamp,
@@ -703,7 +753,7 @@ async function prepareCheckpointAttemptForRecovery(
       checkpointAbandonment,
       ...buildReserveAttemptAbandonmentStatements(db, checkpoint, {
         timestamp,
-        error: PLATFORM_ABANDONED_ERROR,
+        error,
         metadata: abandonmentMetadata,
         checkpointGuardSql: checkpointAbandonedExistsSql,
         checkpointGuardBinds: checkpointAbandonedBinds,
@@ -712,6 +762,15 @@ async function prepareCheckpointAttemptForRecovery(
     ]),
   );
   if (((results[0] as D1Result | undefined)?.meta.changes ?? 0) !== 1) return null;
+
+  if (quarantine) {
+    logWorkerEvent({
+      scope: "lib", level: "error", event: QUARANTINE_REASON, status: "error",
+      message: "Two interrupted reserve attempts at the same coin. Resuming with the remaining cohort.",
+      metadata: { reason: QUARANTINE_REASON, slotStartedAt: checkpoint.slotStartedAt,
+        coinId: checkpoint.currentItemKey, attemptNo: checkpoint.attemptNo, recoveryNextItem },
+    });
+  }
 
   return {
     abandonedAttemptNo: checkpoint.attemptNo,

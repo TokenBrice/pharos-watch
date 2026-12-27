@@ -1,7 +1,7 @@
 import { ratioToNumber } from "../../lib/authoritative-price-sources/helpers";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
-import { programAddress, publicKeyBytes } from "../dex-liquidity/solana/program-address";
+import { programAddress, publicKeyBytes } from "../../lib/solana-whirlpool/program-address";
 import { buildCoverageShortfallWarnings, notApplicableFreshnessMetadata, reserveInfoWarning } from "./helpers";
 import { fetchSolanaAccountsWithPrograms } from "./solana";
 import { readSolanaMint, scaledSolanaRawAmount, solanaPublicKey, SOLANA_TOKEN_PROGRAM, SOLANA_TOKEN_2022_PROGRAM } from "../../lib/solana-observation";

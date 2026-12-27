@@ -42,8 +42,9 @@ export const observeAegisSyusdInstant: ExecutableRedemptionObserverDescriptor["o
   if (totalAssets <= 0n || feeBps > 10_000) fail(COIN_ID, "vault assets or fee out of range");
   // The instant path reverts without a fee recipient.
   const healthy = cooldownSec === 0 || BigInt(s["insurance-fund"] as string) !== 0n;
+  const idleUnderlyingBalanceRaw = s["vault-yusd"] as bigint;
   const capacity = boundedVaultCapacity({
-    available: s["vault-yusd"] as bigint, totalAssets, paused: false, healthy, emptyState: "measured",
+    available: idleUnderlyingBalanceRaw, totalAssets, paused: false, healthy, emptyState: "measured",
   });
   return {
     ...capacity,
@@ -58,6 +59,10 @@ export const observeAegisSyusdInstant: ExecutableRedemptionObserverDescriptor["o
     outputAssetKeys: ["yusd-aegis"],
     blockNumber,
     sourceTimestamp: blockTimestamp,
+    vault: {
+      chain: "ethereum", address: VAULT, assetAddress: YUSD,
+      totalAssetsRaw: totalAssets, idleUnderlyingBalanceRaw,
+    },
     sourceUrls: [`https://etherscan.io/address/${VAULT}#readProxyContract`],
     diagnostics: { outputAssetAddress: YUSD, cooldownExitSec: cooldownSec, instantFeeBps: s["instant-fee"] },
   };

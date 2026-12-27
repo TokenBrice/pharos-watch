@@ -1,0 +1,1886 @@
+{
+  "entities": [
+    {
+      "id": "anchorage-digital-affiliate",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "anchorage-digital-bank-na",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "arion-bank",
+      "roles": [
+        "bank"
+      ]
+    },
+    {
+      "id": "banco-genial-sa",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "banking-circle-sa",
+      "roles": [
+        "bank",
+        "custodian"
+      ]
+    },
+    {
+      "id": "bbva-mexico",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "bbva-sa",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "bermuda-commercial-bank",
+      "roles": [
+        "bank"
+      ]
+    },
+    {
+      "id": "bitgo-bank-and-trust-na",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "bitgo-trust-company-inc",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "blackrock-inc",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "bny-mellon-fund-management-lux",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "bny-mellon-sa-nv",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "bny-mellon-trust-company-na",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "brinks-global-services-ltd",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ]
+    },
+    {
+      "id": "brinks-hong-kong-ltd",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ]
+    },
+    {
+      "id": "brinks-singapore",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ]
+    },
+    {
+      "id": "caceis-bank",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "casa-de-bolsa-base",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "ceffu",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "cimb-bank-berhad-singapore",
+      "roles": [
+        "bank"
+      ]
+    },
+    {
+      "id": "circle-international-bermuda-ltd",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "circle-internet-financial-llc",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "circle-national-trust",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "coinbase-custody-trust-company-llc",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "coinbase-inc",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "copper-markets-ag",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "dbs-bank-ltd",
+      "roles": [
+        "bank"
+      ]
+    },
+    {
+      "id": "fidelity-digital-assets-na",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "fidelity-investments",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "fireblocks-inc",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "first-digital-trust-ltd",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "flagstar-bank-na",
+      "roles": [
+        "bank"
+      ]
+    },
+    {
+      "id": "ggbr-trust",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "grupo-financiero-actinver",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "herculis-house",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "icbc-standard-bank",
+      "roles": [
+        "subcustodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "jpmorgan-chase-bank-na",
+      "roles": [
+        "bank",
+        "custodian"
+      ]
+    },
+    {
+      "id": "jpmorgan-se-dublin",
+      "roles": [
+        "bank",
+        "custodian"
+      ]
+    },
+    {
+      "id": "krona-two-sarl",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "kstn-capital-ltd",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "le-petit-bouffant-ltd",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "lead-bank",
+      "roles": [
+        "bank",
+        "custodian"
+      ]
+    },
+    {
+      "id": "lhv-bank",
+      "roles": [
+        "bank"
+      ]
+    },
+    {
+      "id": "loomis-international",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ]
+    },
+    {
+      "id": "loomis-schweiz-ag",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ]
+    },
+    {
+      "id": "malca-amit-singapore",
+      "roles": [
+        "custodian",
+        "subcustodian"
+      ]
+    },
+    {
+      "id": "marex-capital-markets-inc",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "mks-pamp-sa",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "on-re-sac-ltd",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "paxos-digital-singapore-pte",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "paxos-trust-company-llc",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "paxos-trust-company-na",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "philoro-edelmetallhandel-ag",
+      "roles": [
+        "subcustodian",
+        "custodian"
+      ]
+    },
+    {
+      "id": "ripple-prime",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "securitize-llc",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "societe-generale-sa",
+      "roles": [
+        "bank",
+        "custodian"
+      ]
+    },
+    {
+      "id": "standard-chartered-bank-sg",
+      "roles": [
+        "bank",
+        "custodian"
+      ]
+    },
+    {
+      "id": "state-street-bank-and-trust-company",
+      "roles": [
+        "bank",
+        "custodian"
+      ]
+    },
+    {
+      "id": "state-street-global-advisors-europe",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "stichting-quantoz",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "telcoin-digital-asset-bank",
+      "roles": [
+        "bank"
+      ]
+    },
+    {
+      "id": "the-bank-of-new-york-mellon",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "transguard-group",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "umb-bank-na",
+      "roles": [
+        "custodian",
+        "bank"
+      ]
+    },
+    {
+      "id": "vortx-servicos-fiduciarios",
+      "roles": [
+        "custodian"
+      ]
+    },
+    {
+      "id": "western-alliance-bank",
+      "roles": [
+        "bank"
+      ]
+    },
+    {
+      "id": "westpac-banking-corporation",
+      "roles": [
+        "bank"
+      ]
+    },
+    {
+      "id": "zodia-custody",
+      "roles": [
+        "custodian"
+      ]
+    }
+  ],
+  "aliases": [
+    {
+      "raw": "0x6adc3de83e00c4a74fda9403043828b831d0f5c3 MorphoMarketV1 adapter and Morpho markets",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "krusdc-keyrock"
+      ],
+      "entityId": "morpho",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Anchorage Digital",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "syrupusdc-maple"
+      ],
+      "entityId": "anchorage-digital-bank-na",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Anchorage Digital (Sui custody wallets)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "suiusde-sui"
+      ],
+      "entityId": "anchorage-digital-affiliate",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Anchorage Digital Bank",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "usde-ethena"
+      ],
+      "entityId": "anchorage-digital-bank-na",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Anchorage Digital Bank, N.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "anchorage-digital-bank-na",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Anchorage Digital Bank, National Association",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "anchorage-digital-bank-na",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Anchorage Porto",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "jupusd-jupiter"
+      ],
+      "entityId": "anchorage-digital-affiliate",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Arion Bank",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "arion-bank",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Banco Bilbao Vizcaya Argentaria, S.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "cetes-etherfuse"
+      ],
+      "entityId": "bbva-mexico",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Banco Genial S.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "banco-genial-sa",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Bank of New York Mellon",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "frnt-wyoming"
+      ],
+      "entityId": "the-bank-of-new-york-mellon",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Banking Circle",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "audd-novatti",
+        "u-united-stables"
+      ],
+      "entityId": "banking-circle-sa",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Banking Circle S.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "banking-circle-sa",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Banking Circle S.A. fiduciary estate",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "euri-banking-circle"
+      ],
+      "entityId": "banking-circle-sa",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Bermuda Commercial Bank",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "bermuda-commercial-bank",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "BitGo",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "frxusd-frax",
+        "syrupusdc-maple"
+      ],
+      "entityId": "bitgo-trust-company-inc",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "BitGo Bank & Trust, N.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "bitgo-bank-and-trust-na",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "BitGo Trust Company, Inc.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "bitgo-trust-company-inc",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "BitGo Trust Company, Inc. (fiat reserves)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "usda-anzens"
+      ],
+      "entityId": "bitgo-trust-company-inc",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "BlackRock",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "cash-phantom",
+        "musd-metamask",
+        "ousd-open-standard",
+        "usdsui-sui"
+      ],
+      "entityId": "blackrock-inc",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "BNY",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "ousd-open-standard",
+        "tbill-openeden"
+      ],
+      "entityId": "the-bank-of-new-york-mellon",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "BNY Mellon",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "ustbl-spiko"
+      ],
+      "entityId": "the-bank-of-new-york-mellon",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "BNY Mellon Fund Management (Luxembourg) S.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "bny-mellon-fund-management-lux",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Brink's",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "xauh-herculis"
+      ],
+      "entityId": "brinks-global-services-ltd",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Brink's Global Services Ltd.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "brinks-global-services-ltd",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Brink's Hong Kong (historical June 30 inventory)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "xaum-matrixdock"
+      ],
+      "entityId": "brinks-hong-kong-ltd",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Brink's Hong Kong (June 30, 2026 silver inventory)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "xagm-matrixdock"
+      ],
+      "entityId": "brinks-hong-kong-ltd",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Brink's Hong Kong Limited",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "brinks-hong-kong-ltd",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Brink's Singapore (historical June 30 inventory)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "xaum-matrixdock"
+      ],
+      "entityId": "brinks-singapore",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Brinks",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "kag-kinesis"
+      ],
+      "entityId": "brinks-global-services-ltd",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Brinks (underlying native-KAU bullion custody only)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "kau-kinesis"
+      ],
+      "entityId": "brinks-global-services-ltd",
+      "confidence": "probable",
+      "exposureLayer": "look-through-issuer"
+    },
+    {
+      "raw": "CACEIS Bank",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "caceis-bank",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Casa de Bolsa BASE",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "casa-de-bolsa-base",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Ceffu",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "ceffu",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Ceffu (digital-asset custodian; MirrorX off-exchange settlement)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "u-united-stables"
+      ],
+      "entityId": "ceffu",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Ceffu (issuer-disclosed upstream USDf off-exchange custody)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "susdf-falcon"
+      ],
+      "entityId": "ceffu",
+      "confidence": "verified",
+      "exposureLayer": "look-through-issuer"
+    },
+    {
+      "raw": "Ceffu (MirrorX off-exchange settlement)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "usdf-astherus"
+      ],
+      "entityId": "ceffu",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Ceffu (named by Noon's custody page as the off-exchange custodian for funding-rate arbitrage; $1.00 attributed in the dated split)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "usn-noon"
+      ],
+      "entityId": "ceffu",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Ceffu (upstream custodial partner for USDF's USDT; deploys into Binance/MirrorX delta-neutral strategies)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "asusdf-astherus"
+      ],
+      "entityId": "ceffu",
+      "confidence": "verified",
+      "exposureLayer": "look-through-issuer"
+    },
+    {
+      "raw": "CIMB Bank Berhad Singapore Branch",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "cimb-bank-berhad-singapore",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Circle (issuer of the underlying USDC)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "roxusdcy-rockawayx"
+      ],
+      "entityId": "circle-internet-financial-llc",
+      "confidence": "verified",
+      "exposureLayer": "look-through-issuer"
+    },
+    {
+      "raw": "Circle National Trust, custodian of native BTC backing borrower cirBTC collateral",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "krusdc-keyrock"
+      ],
+      "entityId": "circle-national-trust",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Circle USDC",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "eearn-ember"
+      ],
+      "entityId": "circle-internet-financial-llc",
+      "confidence": "probable",
+      "exposureLayer": "look-through-issuer"
+    },
+    {
+      "raw": "Coinbase",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "jupusd-jupiter",
+        "tbill-openeden"
+      ],
+      "entityId": "coinbase-custody-trust-company-llc",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Coinbase (BTC custody behind borrower cbBTC collateral)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "steakcusdc-steakhouse"
+      ],
+      "entityId": "coinbase-custody-trust-company-llc",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Coinbase (look-through cbBTC backing custodian)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "gusdcq-galaxy",
+        "gusdtq-galaxy"
+      ],
+      "entityId": "coinbase-custody-trust-company-llc",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Coinbase (Prime and Ethereum custody wallets)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "suiusde-sui"
+      ],
+      "entityId": "coinbase-custody-trust-company-llc",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Coinbase (USDC custody for ONED Custom Stablecoin)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "oned-gennius"
+      ],
+      "entityId": "coinbase-custody-trust-company-llc",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Coinbase, custodian of BTC backing borrower cbBTC collateral; not direct custodian of the vault's USDC receivable",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "sparkusdc-spark"
+      ],
+      "entityId": "coinbase-custody-trust-company-llc",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Copper",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "usde-ethena",
+        "usx-solstice",
+        "yusd-aegis"
+      ],
+      "entityId": "copper-markets-ag",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Copper Clearloop (off-exchange settlement and custody)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "uty-xsy"
+      ],
+      "entityId": "copper-markets-ag",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Copper Markets (Switzerland) AG ($472,573.22 of BTC, USDT and USDC at 2026-09-30)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "usdh-hermetica"
+      ],
+      "entityId": "copper-markets-ag",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "DBS Bank Ltd",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "dbs-bank-ltd",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Fidelity",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "cash-phantom"
+      ],
+      "entityId": "fidelity-investments",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Fidelity Investments",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "musd-metamask",
+        "usdsui-sui"
+      ],
+      "entityId": "fidelity-investments",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Fireblocks",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "reusd-re-protocol",
+        "usde-ethena",
+        "usdf-falcon",
+        "yusd-aegis"
+      ],
+      "entityId": "fireblocks-inc",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Fireblocks (issuer-disclosed upstream USDf custody infrastructure)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "susdf-falcon"
+      ],
+      "entityId": "fireblocks-inc",
+      "confidence": "probable",
+      "exposureLayer": "look-through-issuer"
+    },
+    {
+      "raw": "First Digital Trust Limited",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "first-digital-trust-ltd",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Flagstar Bank N.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "flagstar-bank-na",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "GGBR Trust (disclosed Happy 2 claims holder)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "ggbr-goldfish-gold"
+      ],
+      "entityId": "ggbr-trust",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Grupo Financiero Actinver, S.A. de C.V.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "grupo-financiero-actinver",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Herculis House",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "herculis-house",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "ICBC Standard Bank",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "icbc-standard-bank",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "J.P. Morgan",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "thbill-theo"
+      ],
+      "entityId": "jpmorgan-chase-bank-na",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "JPMorgan Chase Bank, N.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "jpmorgan-chase-bank-na",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Keyrock Prime USDC Morpho Vault V2",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "krusdc-keyrock"
+      ],
+      "entityId": "morpho",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Krona Two S.à.r.l.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "krona-two-sarl",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "KSTN Capital Ltd (issuer group asset-holding entity; underlying physical vault custodian unnamed in operative terms)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "gdlr-doma",
+        "sdlr-doma"
+      ],
+      "entityId": "kstn-capital-ltd",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Le Petit Bouffant, Ltd (issuer-disclosed trustee)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "ggbr-goldfish-gold"
+      ],
+      "entityId": "le-petit-bouffant-ltd",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Lead Bank",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "lead-bank",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Lead Bank (account held by affiliate Figure Payments Corporation)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "ylds-figure"
+      ],
+      "entityId": "lead-bank",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "LHV Bank",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "lhv-bank",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Loomis",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "xauh-herculis"
+      ],
+      "entityId": "loomis-schweiz-ag",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Loomis Schweiz AG, Kloten, the Swiss vault operator holding the gold bars underlying GLD NFTs (named in the 2025-09 KPMG factual-findings report)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "gldt-gold-dao"
+      ],
+      "entityId": "loomis-schweiz-ag",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Loomis Zurich",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "kag-kinesis"
+      ],
+      "entityId": "loomis-schweiz-ag",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Loomis Zurich (underlying native-KAU bullion custody only)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "kau-kinesis"
+      ],
+      "entityId": "loomis-schweiz-ag",
+      "confidence": "probable",
+      "exposureLayer": "look-through-issuer"
+    },
+    {
+      "raw": "Malca-Amit Singapore (historical June 30 inventory)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "xaum-matrixdock"
+      ],
+      "entityId": "malca-amit-singapore",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Malca-Amit Singapore (June 30, 2026 silver inventory)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "xagm-matrixdock"
+      ],
+      "entityId": "malca-amit-singapore",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Marex",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "usd0-usual",
+        "usyc-hashnote"
+      ],
+      "entityId": "marex-capital-markets-inc",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "MKS PAMP SA",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "mks-pamp-sa",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Morpho Blue Ethereum lending markets",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "gtusdtp-gauntlet",
+        "gusdcq-galaxy",
+        "gusdtq-galaxy",
+        "kpkusdcprime-kpk",
+        "kpkusdcyield-kpk"
+      ],
+      "entityId": "morpho",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Morpho borrower markets",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "senpyusdmain-sentora",
+        "senpyusdprimev2-sentora",
+        "senrlusdv2-sentora"
+      ],
+      "entityId": "morpho",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Morpho lending markets",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "gtusdc-gauntlet",
+        "gtusdcp-gauntlet"
+      ],
+      "entityId": "morpho",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Morpho lending markets 0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "bbqusdc-steakhouse-v2",
+        "cscbusdc-clearstar",
+        "ethenausdc-steakhouse",
+        "steakcusdc-steakhouse"
+      ],
+      "entityId": "morpho",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "MorphoMarketV1AdapterV2 0x17bc9aa135cef1a5c3a91925e0f865d526318718",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "steakcusdc-steakhouse"
+      ],
+      "entityId": "morpho",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "On Re SAC Ltd segregated account (ONyc Pool); Bermuda Monetary Authority Class IIGB insurer and Class F digital-asset business, registration 55347",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "onyc-onre"
+      ],
+      "entityId": "on-re-sac-ltd",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Paxos Trust Company, LLC (underlying native Stable PYUSD issuer)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "gpyusdse-galaxy"
+      ],
+      "entityId": "paxos-trust-company-llc",
+      "confidence": "verified",
+      "exposureLayer": "look-through-issuer"
+    },
+    {
+      "raw": "Paxos Trust Company, N.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "paxos-trust-company-na",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "PayPal USD Main immutable VaultV2 and 0xc2a11ba52ad80124ccc60774c881f93738f334d4 Morpho adapter",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "senpyusdmain-sentora"
+      ],
+      "entityId": "morpho",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Philoro Edelmetallhandel AG",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "philoro-edelmetallhandel-ag",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Ripple Prime (digital asset custodian and prime broker)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "tbrl-tenbin",
+        "tmxn-tenbin"
+      ],
+      "entityId": "ripple-prime",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Societe Generale",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "usdcv-societe-generale-forge"
+      ],
+      "entityId": "societe-generale-sa",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Societe Generale S.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "societe-generale-sa",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Standard Chartered Bank",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "thbill-theo"
+      ],
+      "entityId": "standard-chartered-bank-sg",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Standard Chartered Bank (Singapore) Ltd",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "standard-chartered-bank-sg",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "State Street",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "gbpa-agant"
+      ],
+      "entityId": "state-street-bank-and-trust-company",
+      "confidence": "probable",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "State Street Bank and Trust Company",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "state-street-bank-and-trust-company",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "State Street Global Advisors Europe",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "state-street-global-advisors-europe",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Steakhouse High Yield USDC Edition VaultV2 and Morpho adapter 0x4a70dc70cef79f51cc7f79c08f863b2841311165",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "sirloinusdc-steakhouse"
+      ],
+      "entityId": "morpho",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Steakhouse USDG VaultV2 and Morpho adapter 0x44abc1d6ccff2696d98890b92e2157af242179c2",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "steakusdg-steakhouse"
+      ],
+      "entityId": "morpho",
+      "confidence": "verified",
+      "exposureLayer": "borrower-collateral"
+    },
+    {
+      "raw": "Stichting Quantoz",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "stichting-quantoz",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Stichting Quantoz (Quantoz Foundation, reserve safeguarding entity)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "eurq-quantoz"
+      ],
+      "entityId": "stichting-quantoz",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "The Bank of New York Mellon",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "the-bank-of-new-york-mellon",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "The Bank of New York Mellon (USYC)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "usd0-usual"
+      ],
+      "entityId": "the-bank-of-new-york-mellon",
+      "confidence": "verified",
+      "exposureLayer": "look-through-issuer"
+    },
+    {
+      "raw": "The Bank of New York Mellon Corporation (BNY) - primary reserve custodian",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "rlusd-ripple"
+      ],
+      "entityId": "the-bank-of-new-york-mellon",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "The Bank of New York Mellon SA/NV",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "bny-mellon-sa-nv",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "TransGuard Group",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "transguard-group",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "UMB Bank N.A.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "umb-bank-na",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "USDC upstream issuer (Circle Internet Financial)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "usdm-mega"
+      ],
+      "entityId": "circle-internet-financial-llc",
+      "confidence": "verified",
+      "exposureLayer": "look-through-issuer"
+    },
+    {
+      "raw": "Vórtx Serviços Fiduciários Ltda.",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "vortx-servicos-fiduciarios",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Westpac Banking Corporation",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "entityId": "westpac-banking-corporation",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    },
+    {
+      "raw": "Zodia Custody",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "scopeCoinIds": [
+        "itry-brix",
+        "syrupusdc-maple",
+        "witry-brix"
+      ],
+      "entityId": "zodia-custody",
+      "confidence": "verified",
+      "exposureLayer": "direct"
+    }
+  ],
+  "dispositions": [
+    {
+      "raw": "Additional NYDFS-approved U.S. depository institutions and asset custodians (not publicly identified)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed"
+    },
+    {
+      "raw": "BitGo Bank & Trust (money market fund shares and a deposit at Western Alliance Bank)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit"
+    },
+    {
+      "raw": "Carniceria Tropical SA (Steakhouse vault service operator and curator)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "non-custodian-curator"
+    },
+    {
+      "raw": "Circle International Bermuda Limited; cirBTC BTC held at First National Digital Currency Bank, N.A. (Circle National Trust)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit"
+    },
+    {
+      "raw": "Circle-deployed xReserve smart contract",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody"
+    },
+    {
+      "raw": "Copper / Ceffu off-exchange settlement custody routes",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit"
+    },
+    {
+      "raw": "Custodian(s) not publicly named in the June 2026 report",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed"
+    },
+    {
+      "raw": "Exact Spark Morpho vault and Morpho lending contracts",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit"
+    },
+    {
+      "raw": "Fidelity and Western Asset Management",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit"
+    },
+    {
+      "raw": "JTC Luxembourg (independent fund administrator; monthly NAV valuation)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "non-custodian-curator"
+    },
+    {
+      "raw": "M0 minter collateral SPVs",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "generic-category"
+    },
+    {
+      "raw": "Mento governance-approved strategies and operational accounts",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "generic-category"
+    },
+    {
+      "raw": "Mento Reserve safes and protocol contracts",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody"
+    },
+    {
+      "raw": "OnRe Safe 0x5c13F4cc53B4CD95350e796C190D25C94DA47e4B (custody and treasury on Ethereum)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody"
+    },
+    {
+      "raw": "OnRe Squads v4 multisig vault 45YnzauhsBM8CpUz96Djf8UG5vqq2Dua62wuW9H3jaJ5 (program-controlled collateral on Solana)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody"
+    },
+    {
+      "raw": "ORIGYN GLDT swap canister (Internet Computer)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody"
+    },
+    {
+      "raw": "Paxos Trust Company, N.A. and qualified custodians or sub-custodians",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit"
+    },
+    {
+      "raw": "Reserve custodians and counterparties (not publicly identified)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed"
+    },
+    {
+      "raw": "Sentora Digital Holdings (BVI) Ltd, risk curator; issuer states it is not a custodian",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "non-custodian-curator"
+    },
+    {
+      "raw": "Standard Chartered / Libeara",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit"
+    },
+    {
+      "raw": "Steakhouse Confidential Prime USDC VaultV2 0xbeef00a59b577423653a1526c7009bde103f542b",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "onchain-self-custody"
+    },
+    {
+      "raw": "Undisclosed Futures Commission Merchant (FCM) clearing partner(s)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed"
+    },
+    {
+      "raw": "Undisclosed pathUSD-specific depository institutions, securities custodians and digital-asset wallet providers",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed"
+    },
+    {
+      "raw": "Undisclosed qualified gold custodians",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "undisclosed"
+    },
+    {
+      "raw": "USDtb upstream reserve context (BUIDL/Securitize; Anchorage Digital Bank issuance)",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "multi-party-unsplit"
+    },
+    {
+      "raw": "WBTC Bitcoin custodians backing borrower WBTC collateral; not direct custodian of the vault's USDT receivable",
+      "surfaces": [
+        "custody-provider"
+      ],
+      "disposition": "generic-category"
+    }
+  ]
+}

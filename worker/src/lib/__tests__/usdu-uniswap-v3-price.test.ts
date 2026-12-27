@@ -7,7 +7,7 @@ import { fetchUsduUniswapV3Price, usduUniswapV3Provider } from "../authoritative
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { fetchUsdafUniswapV4Price, usdafUniswapV4Provider } from "../authoritative-price-sources/usdaf-uniswap-v4";
-import { fetchPinnedEthereumRuntime } from "../authoritative-price-sources/pinned-ethereum-runtime";
+import { fetchCanonicalPinnedEthereumState } from "../authoritative-price-sources/pinned-ethereum-runtime";
 
 const reviewedRuntime = readGzipJsonFixture<{ code: string }[]>(
   new URL("./fixtures/usdu-uniswap-v3-runtime.json.gz", import.meta.url),
@@ -215,44 +215,53 @@ describe("USDaf exact Uniswap v4 recovery", () => {
 
 describe("pinned Ethereum runtime contract", () => {
   const NOW = 1_790_981_071;
-  const CODE = "0x6000";
+  const CODE = "0x6000", WORD = `0x${"0".repeat(64)}`, maxBlockAgeSec = 90;
   const REVIEWED_RUNTIME = [["0x0000000000000000000000000000000000000001", keccak256(CODE)]] as const;
   const context: LivePriceContext = { assetsById: new Map() };
   const reject = vi.fn((_reason: string): null => null);
 
+  const fetchState = (signal?: AbortSignal) => fetchCanonicalPinnedEthereumState({
+    mode: "number", context, signal, reject, maxBlockAgeSec, reviewedCodeHashes: REVIEWED_RUNTIME,
+    buildCalls: (_tag, call) => [call(REVIEWED_RUNTIME[0][0], "0x12345678")],
+  });
+
   beforeEach(() => {
     vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
     blockNumber.mockResolvedValue(42);
-    blockHeader.mockResolvedValue({ number: 42, hash: "0xabc", timestamp: NOW - 299 });
+    blockHeader.mockResolvedValue({ number: 42, hash: "0xabc", timestamp: NOW - maxBlockAgeSec + 1 });
     rpcBatch.mockResolvedValue([CODE]);
   });
   afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
 
   it("admits reviewed runtime at the last fresh second and pins its block identity", async () => {
-    const pinned = await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject);
-    expect(pinned).toMatchObject({ block: 42, tag: "0x2a", head: { hash: "0xabc", timestamp: NOW - 299 } });
+    rpcBatch.mockResolvedValueOnce([CODE]).mockResolvedValueOnce([WORD]);
+    const pinned = await fetchState();
+    expect(pinned).toEqual({ block: 42, blockTs: NOW - maxBlockAgeSec + 1, callResults: [WORD] });
+    for (const [, calls] of rpcBatch.mock.calls) expect(calls[0].params[1]).toBe("0x2a");
+    expect(blockHeader).toHaveBeenLastCalledWith("ethereum", 42, expect.anything());
     expect(reject).not.toHaveBeenCalled();
   });
-  it.each([NOW - 300, NOW + 1])("rejects an invalid block timestamp %s before reading runtime", async (timestamp) => {
+  it.each([NOW - maxBlockAgeSec, NOW + 1])("rejects an invalid block timestamp %s before reading runtime", async (timestamp) => {
     blockHeader.mockResolvedValue({ number: 42, hash: "0xabc", timestamp });
-    expect(await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject)).toBeNull();
+    expect(await fetchState()).toBeNull();
     expect(reject).toHaveBeenCalledWith("block-age");
     expect(rpcBatch).not.toHaveBeenCalled();
   });
   it("rejects a missing block number without attempting pinned reads", async () => {
     blockNumber.mockResolvedValue(null);
-    expect(await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject)).toBeNull();
+    expect(await fetchState()).toBeNull();
     expect(reject).toHaveBeenCalledWith("block-unavailable");
     expect(blockHeader).not.toHaveBeenCalled();
   });
   it.each([null, [], ["0x6001"], ["0x1"], ["0xzz"], [1]])("rejects unavailable, changed or malformed runtime %j", async (codes) => {
     rpcBatch.mockResolvedValue(codes);
-    expect(await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject)).toBeNull();
+    expect(await fetchState()).toBeNull();
     expect(reject).toHaveBeenCalledWith("runtime-code");
+    expect(rpcBatch).toHaveBeenCalledTimes(1);
   });
   it("propagates cancellation rather than accepting reviewed runtime", async () => {
     const controller = new AbortController(); controller.abort();
-    await expect(fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject, controller.signal)).rejects.toThrow();
+    await expect(fetchState(controller.signal)).rejects.toThrow();
     expect(reject).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,5 @@
+import { deflateRawSync } from "node:zlib";
+import { sha256Hex } from "@shared/lib/sha256";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
@@ -11,9 +13,12 @@ vi.mock("@shared/types/safety-score-v9-coverage", () => ({
 import { computeSafetyScoreV9 } from "../compute-safety-score-v9";
 import { createNativeSafetyScoreV9CohortInput, FULL_REGISTRY_CLOCK_SEC } from "../../lib/__tests__/fixtures/safety-score-v9-full-registry-input";
 import { runChunkedV9EvalStep } from "../../lib/safety-score-v9/chunked-eval-pipeline";
-import { finishV9Continuation, loadV9EvalRun, markV9EvalRunCompletedAndPrune, stopV9EvalRunAndPrune } from "../../lib/safety-score-v9/chunked-eval-store";
 import {
-  deliverV9Continuation, insertSyntheticV9Exec, makePublishableV9Input,
+  finishV9Continuation, loadV9EvalRun, markV9EvalRunCompletedAndPrune, readV9EvalChunk,
+  stopV9EvalRunAndPrune, V9_EVAL_CHUNK_MAX_JSON_BYTES,
+} from "../../lib/safety-score-v9/chunked-eval-store";
+import {
+  deliverV9Continuation, insertSyntheticV9Exec, insertSyntheticV9Run, makePublishableV9Input,
   prepareV9SeedPayload, seedPreparedV9Db, V9_QUEUE_TEST_WORKER_META, V9_QUEUE_TEST_WORKER_VERSION,
 } from "../../test-helpers/v9-queue-harness";
 
@@ -22,10 +27,10 @@ const COHORT_INPUT = makePublishableV9Input(createNativeSafetyScoreV9CohortInput
 let cachedSeed: ReturnType<typeof prepareV9SeedPayload> | null = null;
 const seedDb = (db: D1Database) => (cachedSeed ??= prepareV9SeedPayload(COHORT_INPUT)).then((p) => seedPreparedV9Db(db, p));
 
-async function seedRun(db: D1Database) {
+async function seedRun(db: D1Database, maxChunkAssets = 2) {
   let first: V9ContinuationMessage | undefined;
   await computeSafetyScoreV9(db, undefined, undefined, {
-    queueMode: "on", deferPublicMaterialization: true, maxChunkAssets: 2, slotStartedAt: Math.floor(Date.now() / 1_000),
+    queueMode: "on", deferPublicMaterialization: true, maxChunkAssets, slotStartedAt: Math.floor(Date.now() / 1_000),
     sourceInvocationId: "test:seed", workerMetadata: V9_QUEUE_TEST_WORKER_META, onContinuation: (m) => { first = m; },
   });
   return first!;
@@ -86,5 +91,39 @@ describe("Safety Score V9 queue lost-ack readbacks", () => {
     const faulty = createSqliteD1(sqlite, { rowsWritten: () => { writes++; throw new Error("Network connection lost"); } });
     expect(await finishV9Continuation(faulty, { ...first, deliveryId: "lost", owner: "prev-owner" } as never, "ok", null, {})).toBe(true);
     expect(writes).toBe(1);
+  });
+});
+
+describe("Safety Score V9 Queue diagnostics and replay integrity", () => {
+  it.each(["published", "held"])("records %s Commit evidence on the cron run", async (state) => {
+    const { db } = fixtures.open();
+    await seedDb(db);
+    if (state === "held") coverageFloor.minRateableAssets = COHORT_IDS.length + 1;
+    const first = await seedRun(db, COHORT_IDS.length);
+    const [commit] = (await deliverV9Continuation(db, first)).sent;
+    expect(commit?.stage).toBe("commit");
+    expect((await deliverV9Continuation(db, commit)).acked).toBe(true);
+    const row = await db.prepare("SELECT metadata FROM cron_runs WHERE idempotency_key = ?")
+      .bind(`v9-queue-commit:${first.runId}`).first<{ metadata: string }>();
+    expect(JSON.parse(row!.metadata)).toMatchObject(state === "held" ? {
+      outputPublishedAt: null, coverageFloorVerdicts: expect.stringContaining("minimum-rateable-assets:"),
+      captureArchive: { reason: "publication-held" },
+    } : {
+      outputPublishedAt: COHORT_INPUT.clockSec, coverageFloorVerdicts: expect.stringContaining("active-result-count:pass"),
+      laneCertificateWarnings: expect.any(Array), bridgeJoinDiagnostics: expect.objectContaining({ assetCount: expect.any(Number) }),
+      captureArchive: { reason: "archive-binding-unavailable" },
+    });
+  });
+
+  it("rejects a checksum-valid chunk that exceeds the decompressed byte ceiling", async () => {
+    const { db, sqlite } = fixtures.open();
+    const runId = "oversized", now = COHORT_INPUT.clockSec;
+    await insertSyntheticV9Run(db, runId, now, COHORT_INPUT.registryFingerprint);
+    const payload = deflateRawSync("0" + " ".repeat(V9_EVAL_CHUNK_MAX_JSON_BYTES)).toString("base64");
+    sqlite.prepare(`INSERT INTO v9_eval_chunks
+      (run_id, chunk_kind, chunk_index, encoding, payload, payload_bytes, payload_sha256, created_at)
+      VALUES (?, 'fact_shard', 0, 'deflate-base64', ?, ?, ?, ?)`).run(runId, payload, payload.length, sha256Hex(payload), now);
+    await expect(readV9EvalChunk(db, { runId, chunkKind: "fact_shard", chunkIndex: 0, quarantineEpoch: 0 }))
+      .rejects.toThrow(/larger than|byte ceiling/);
   });
 });

@@ -2,10 +2,8 @@ import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-regist
 import { decodeAbiParameters, encodeAbiParameters, keccak256, parseAbiParameters, toFunctionSelector } from "viem/utils";
 import { CIRCUIT_SOURCE } from "../constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../dex-cron-constants";
-import { fetchEvmBlockHeader, fetchEvmRpcBatch } from "../evm-rpc";
-import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
-import { fetchPinnedEthereumRuntime } from "./pinned-ethereum-runtime";
+import { fetchCanonicalPinnedEthereumState } from "./pinned-ethereum-runtime";
 import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 import { DECIMALS_SELECTOR } from "../evm-selectors";
 
@@ -42,26 +40,25 @@ export async function fetchUsdafUniswapV4Price(context: LivePriceContext, signal
   const maxAgeSec = getPricingSourceRegistryEntry("uniswap-v4-exact")?.maxTrustedAgeSec;
   if (maxAgeSec == null || parentAge < 0 || parentAge >= maxAgeSec) return reject("parent-age");
   if (keccak256(encodeAbiParameters(parseAbiParameters("address,address,uint24,int24,address"), KEY)) !== POOL_ID) return reject("pool-identity");
-  const pinned = await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject, signal);
-  if (!pinned) return null;
-  const { options, block, head, tag } = pinned;
   // Direct pinned calls preserve Quoter sender semantics. ReservesLens integrates
   // actual tick-range principal: active liquidity's virtual reserves are NOT TVL.
   const tvlCalldata = TVL_SELECTOR +
     encodeAbiParameters(parseAbiParameters("address,(address,address,uint24,int24,address)"), [MANAGER, KEY]).slice(2);
-  const rows = await fetchEvmRpcBatch("ethereum", [
-    [LENS, tvlCalldata], [QUOTER, encodeQuoteCalldata(UNIT)], [QUOTER, encodeQuoteCalldata(1_000n * UNIT)],
-    [USDAF, DECIMALS_SELECTOR], [USDT, DECIMALS_SELECTOR],
-    [USDT, toFunctionSelector("paused()")],
-    [USDT, toFunctionSelector("isBlackListed(address)") + MANAGER.slice(2).padStart(64, "0")],
-  ].map(([to, data]) => ({ method: "eth_call", params: [{ to, data }, tag] })), options);
-  throwIfAborted(signal);
-  if (!rows || rows.length !== 7 || rows.some((r) => typeof r !== "string" || !/^0x[0-9a-fA-F]+$/.test(r) || (r.length - 2) % 64 !== 0 || r.length === 2)) return reject("state-unavailable");
-  const closing = await fetchEvmBlockHeader("ethereum", block, options);
-  throwIfAborted(signal);
-  if (closing?.hash !== head.hash) return reject("canonical-check");
+  const pinned = await fetchCanonicalPinnedEthereumState({
+    mode: "number",
+    context, signal, reject,
+    maxBlockAgeSec: maxAgeSec,
+    reviewedCodeHashes: REVIEWED_RUNTIME,
+    buildCalls: (_tag, call) => [
+      call(LENS, tvlCalldata), call(QUOTER, encodeQuoteCalldata(UNIT)), call(QUOTER, encodeQuoteCalldata(1_000n * UNIT)),
+      call(USDAF, DECIMALS_SELECTOR), call(USDT, DECIMALS_SELECTOR),
+      call(USDT, toFunctionSelector("paused()")),
+      call(USDT, toFunctionSelector("isBlackListed(address)") + MANAGER.slice(2).padStart(64, "0")),
+    ],
+  });
+  if (!pinned) return null;
+  const { block, blockTs, callResults: data } = pinned;
   try {
-    const data = rows as `0x${string}`[];
     const [reserve0, reserve1, , , , , sqrtPrice, , liquidity, snapshotBlock, , , custom, hookStatus] = decodeAbiParameters(TVL_TYPES, data[0]);
     if (snapshotBlock !== BigInt(block) || sqrtPrice <= 0n || liquidity <= 0n || custom || hookStatus !== 0) return reject("pool-state");
     if (BigInt(data[3]) !== 18n || BigInt(data[4]) !== 6n) return reject("decimals");
@@ -75,7 +72,7 @@ export async function fetchUsdafUniswapV4Price(context: LivePriceContext, signal
     const tvlUsd = Number(reserve0) / 1e18 * price + Number(reserve1) / 1e6 * parent.trustedParent.price;
     if (!Number.isFinite(tvlUsd) || tvlUsd < DEX_PRICE_OBSERVATION_MIN_TVL_USD) return reject("tvl-floor");
     const { observedAt, observedAtMode } = selectOldestObservedClock([
-      { observedAt: head.timestamp, observedAtMode: "upstream" },
+      { observedAt: blockTs, observedAtMode: "upstream" },
       parent.trustedParent,
     ]);
     if (Math.floor(Date.now() / 1000) - observedAt >= maxAgeSec) return reject("dependency-age");

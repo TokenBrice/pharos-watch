@@ -5,7 +5,6 @@ import { USER_AGENT } from "../../lib/constants";
 import { GT_API_BASE } from "../../lib/dex-cron-constants";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { fetchPagedTokenPools, type PagedTokenPoolsResult } from "../../lib/paged-token-pools";
-import type { ParsedPool } from "./crawl-helpers";
 import { GT_TOKEN_POOLS_MAX_PAGES, GT_TOKEN_POOLS_PAGE_SIZE } from "./constants";
 import { parseStrictFiniteDecimal } from "./direct-api-json";
 
@@ -143,6 +142,29 @@ function extractGtRelationshipTokenAddress(chain: string, tokenId: string | null
   }
   return tokenId.split("_").pop() ?? "";
 }
+
+/**
+ * One GT-shaped provider pool. `TVolume` is the provider's 24h volume reading:
+ * GeckoTerminal leaves an absent or unparseable reading `null` (DEC-19, never a
+ * fresh 0); CoinGecko onchain resolves its own reading during admission.
+ */
+export type ParsedPool<TVolume extends number | null = number> = {
+  dexId: string;
+  poolAddress: string;
+  tvlUsd: number;
+  volume24hUsd: TVolume;
+  baseTokenAddress: string;
+  quoteTokenAddress: string;
+  baseTokenPriceUsd: number;
+  quoteTokenPriceUsd: number;
+  /** Pair-ratio inputs for the pool-price coherence policy; `undefined` = field absent from the payload, `null` = present but unusable. */
+  baseTokenPriceQuoteToken?: number | null;
+  quoteTokenPriceBaseToken?: number | null;
+  baseTokenPriceNativeCurrency?: number | null;
+  quoteTokenPriceNativeCurrency?: number | null;
+  createdAt: string | null;
+  poolName: string;
+};
 
 // Shared projection for both GT-shaped providers; the 24h volume and the
 // pool_created_at normalization are provider-specific and passed in.

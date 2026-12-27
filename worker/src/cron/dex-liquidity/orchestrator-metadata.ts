@@ -72,7 +72,6 @@ export function dexLiquidityDegradedReason(params: {
     return "retention-prune-failed";
   }
   if (params.historicalSnapshot.writeFailed) return "historical-snapshot-write-failed";
-  if (params.historicalSnapshot.retentionPruneFailed) return "historical-snapshot-retention-prune-failed";
   return null;
 }
 
@@ -199,8 +198,6 @@ export function buildDexLiquidityCronMetadata(params: {
       historicalSnapshotRowsWritten: historicalSnapshot.snapshotRowsWritten,
       historicalSnapshotSkipped: historicalSnapshot.skipped,
       historicalSnapshotWriteFailed: historicalSnapshot.writeFailed,
-      historicalSnapshotRowsPruned: historicalSnapshot.historyRowsPruned,
-      historicalSnapshotRetentionPruneFailed: historicalSnapshot.retentionPruneFailed,
     },
   };
 }

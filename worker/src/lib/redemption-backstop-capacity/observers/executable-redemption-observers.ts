@@ -147,12 +147,23 @@ export async function observeExecutableRedemptionRoute(
   if (blockNumber == null || !Number.isSafeInteger(blockNumber) || blockNumber <= 0) {
     fail(coinId, withFailureReason("block number unavailable"));
   }
-  const blockTimestamp = await runAdapterIo(
-    ctx,
-    `${coinId}-redemption-block-timestamp`,
-    () => client.blockTimestamp(blockNumber, rpcOptions),
-    { signal },
-  );
+  let blockTimestamp: number | null;
+  let observedBlockHash: string | undefined;
+  if (descriptor.sourceLane === "direct" && descriptor.capacityCapability === "measured") {
+    if (!client.blockHeader) fail(coinId, "block header transport unavailable");
+    const header = await runAdapterIo(ctx, `${coinId}-redemption-block-header`,
+      () => client.blockHeader!(blockNumber, rpcOptions), { signal });
+    if (!header || header.number !== blockNumber || !/^0x[0-9a-f]{64}$/i.test(header.hash)) {
+      fail(coinId, !header ? withFailureReason("block header identity unavailable") : "block header identity unavailable");
+    }
+    blockTimestamp = header.timestamp;
+    observedBlockHash = header.hash;
+    rpcOptions.stateBlockHash = header.hash;
+    rpcOptions.multicallFallbackBlockHash = header.hash;
+  } else {
+    blockTimestamp = await runAdapterIo(ctx, `${coinId}-redemption-block-timestamp`,
+      () => client.blockTimestamp(blockNumber, rpcOptions), { signal });
+  }
   if (
     blockTimestamp == null || !Number.isSafeInteger(blockTimestamp) || blockTimestamp <= 0 ||
     blockTimestamp < nowSec - EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC ||
@@ -164,18 +175,6 @@ export async function observeExecutableRedemptionRoute(
         ? withFailureReason("block timestamp is unavailable or out of range")
         : "block timestamp is unavailable or out of range",
     );
-  }
-  let observedBlockHash: string | undefined;
-  if (descriptor.sourceLane === "direct" && descriptor.capacityCapability === "measured") {
-    if (!client.blockHeader) fail(coinId, "block header transport unavailable");
-    const header = await runAdapterIo(ctx, `${coinId}-redemption-block-header`,
-      () => client.blockHeader!(blockNumber, rpcOptions), { signal });
-    if (!header || header.number !== blockNumber || header.timestamp !== blockTimestamp || !/^0x[0-9a-f]{64}$/i.test(header.hash)) {
-      fail(coinId, !header ? withFailureReason("block header identity unavailable") : "block header identity unavailable");
-    }
-    observedBlockHash = header.hash;
-    rpcOptions.stateBlockHash = header.hash;
-    rpcOptions.multicallFallbackBlockHash = header.hash;
   }
   const observation = await descriptor.observe(blockNumber, blockTimestamp, rpcOptions, client, ctx, signal);
   if (signal.aborted) throw signal.reason ?? new Error("Executable observer aborted");

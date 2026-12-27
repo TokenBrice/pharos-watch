@@ -1,3 +1,4 @@
+import { EIP1967_IMPLEMENTATION_SLOT, EIP1967_BEACON_SLOT } from "../reserve-observation/onchain-identity";
 import { decodeFunctionResult, encodeAbiParameters, encodeFunctionData, keccak256, parseAbi, parseAbiParameters } from "viem/utils";
 import type { ExitExecutionCanonicalAttempt, ExitExecutionCertificate, ExitExecutionModelReview, ExitExecutionRequestPoint } from "@shared/types/exit-route";
 import { requestedExitRawInput, exitRawUsd, exitUsdBoundary } from "@shared/lib/safety-score-v9/exit-execution-units";
@@ -19,8 +20,6 @@ const ABI = parseAbi([
 ]);
 const MULTICALL_ABI = parseAbi(["function aggregate3((address target,bool allowFailure,bytes callData)[] calls) payable returns ((bool success,bytes returnData)[] returnData)"]);
 const ZERO_SLOT = `0x${"0".repeat(64)}`;
-const IMPLEMENTATION_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-const BEACON_SLOT = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50";
 const HOLDER = MULTICALL3_ADDRESS as `0x${string}`;
 const word = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}`;
 const uint = (value: string) => {
@@ -177,14 +176,14 @@ async function observeOnOneProvider(args: {
   };
   const code = await checkCode(vault, config.codeSha256, "erc4626-code-identity-mismatch");
   await checkCode(HOLDER, config.multicallCodeSha256, "erc4626-code-identity-mismatch");
-  const implementation = await readStorage(vault, config.implementation?.slot ?? IMPLEMENTATION_SLOT);
+  const implementation = await readStorage(vault, config.implementation?.slot ?? EIP1967_IMPLEMENTATION_SLOT);
   if (config.implementation) {
     const implementationAddress = config.implementation.slot
       ? `0x${implementation.slice(-40)}`
       : /^0x363d3d373d3d3d363d73[0-9a-fA-F]{40}5af43d82803e903d91602b57fd5bf3$/.test(code) ? `0x${code.slice(22, 62)}` : null;
     if (implementationAddress?.toLowerCase() !== config.implementation.address.toLowerCase()) throw new Error("erc4626-implementation-mismatch");
   } else if (implementation.toLowerCase() !== ZERO_SLOT) throw new Error("erc4626-implementation-unreviewed");
-  if (uint(await readStorage(vault, BEACON_SLOT)) !== 0n) throw new Error("erc4626-proxy-identity-unavailable");
+  if (uint(await readStorage(vault, EIP1967_BEACON_SLOT)) !== 0n) throw new Error("erc4626-proxy-identity-unavailable");
   if (config.implementation) await checkCode(config.implementation.address, config.implementation.codeSha256, "erc4626-implementation-mismatch");
   for (const dependency of config.dependencyCodeIdentities ?? []) {
     await checkCode(dependency.address, dependency.codeSha256, "erc4626-dependency-identity-mismatch");
@@ -192,11 +191,11 @@ async function observeOnOneProvider(args: {
   if (externalShares) {
     if (config.chain !== "ethereum" || config.maxFunctions !== "binding") throw new Error("erc4626-external-share-model-unsupported");
     await checkCode(shareToken, externalShares.codeSha256, "erc4626-share-token-identity-mismatch");
-    const shareImplementation = await readStorage(shareToken, IMPLEMENTATION_SLOT);
+    const shareImplementation = await readStorage(shareToken, EIP1967_IMPLEMENTATION_SLOT);
     if (externalShares.implementation) {
       if (`0x${shareImplementation.slice(-40)}`.toLowerCase() !== externalShares.implementation.address.toLowerCase()) throw new Error("erc4626-share-implementation-mismatch");
     } else if (shareImplementation.toLowerCase() !== ZERO_SLOT) throw new Error("erc4626-share-implementation-unreviewed");
-    if (uint(await readStorage(shareToken, BEACON_SLOT)) !== 0n) throw new Error("erc4626-share-token-identity-mismatch");
+    if (uint(await readStorage(shareToken, EIP1967_BEACON_SLOT)) !== 0n) throw new Error("erc4626-share-token-identity-mismatch");
     if (externalShares.implementation) await checkCode(externalShares.implementation.address, externalShares.implementation.codeSha256, "erc4626-share-implementation-mismatch");
   }
   const balanceKey = keccak256(encodeAbiParameters(parseAbiParameters("bytes32,bytes32"), config.balanceStorage.keyOrder === "account-slot"

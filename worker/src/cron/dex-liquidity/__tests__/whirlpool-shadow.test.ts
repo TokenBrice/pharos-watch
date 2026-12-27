@@ -15,8 +15,7 @@ import { fetchSolanaAccountBatch, type SolanaAccount } from "../../../lib/chain-
 import { decodeWhirlpool } from "../../../lib/solana-whirlpool/whirlpool-quote";
 import * as WhirlpoolQuote from "../../../lib/solana-whirlpool/whirlpool-quote";
 import type { SolanaDexBankCapture } from "@shared/types/solana-dex-bank";
-import { loadCurrentNativeDexGeneration } from "../../measured-execution/native-generation-store";
-import { loadNativeDexExecutionDiagnostic } from "../../measured-execution/join";
+import { readNativePublication } from "../../measured-execution/__tests__/persistence.test-support";
 
 vi.mock("../orchestrator-phases/lookups", () => ({ loadTrackedStablecoinMaps: vi.fn(async () => ({ stablecoinPriceById: new Map([["usx-solstice", 1], ["jupusd-jupiter", 1], ["usdc-circle", 1]]) })) }));
 vi.mock("../../../lib/chain-observation", async (original) => ({ ...await original<typeof SolanaModule>(), fetchSolanaAccountBatch: vi.fn() }));
@@ -95,7 +94,7 @@ describe("Orca native shadow producer", () => {
     expect(result).toMatchObject({ attempted: 1, persisted: 1, failed: 0, scoreEligible: false });
     expect(peak()).toBe(1);
     expect(batch.mock.calls.map(([addresses]) => addresses.length)).toEqual([1, 2, 8]);
-    const generation = await loadCurrentNativeDexGeneration(db, "orca-whirlpool-exact-v1");
+    const generation = await readNativePublication(db, "orca-whirlpool-exact-v1");
     expect(generation).toMatchObject({ generationId: result.nativeGenerationId, sourceGenerationId: "shadow-fixture",
       scoreEligible: false, quotes: [{ bank: { slot: fixture.slot, programClosureComplete: false, independentExecution: false },
         points: [expect.objectContaining({ status: "full-fill", amountOutRaw: fixture.amountOut, slot: fixture.slot }),
@@ -130,8 +129,8 @@ describe("Orca native shadow producer", () => {
       return result;
     });
     expect(await collectWhirlpoolShadowQuotes({ db })).toMatchObject({ attempted: 1, persisted: 0, failed: 1 });
-    expect(await loadNativeDexExecutionDiagnostic({ db, profileId: "orca-whirlpool-exact-v1", nowSec: Math.floor(Date.now() / 1_000) }))
-      .toMatchObject({ status: "unavailable", scoreEligible: false, quotes: [{ slot: null, points: expect.arrayContaining([
+    expect(await readNativePublication(db, "orca-whirlpool-exact-v1"))
+      .toMatchObject({ scoreEligible: false, quotes: [{ bank: null, points: expect.arrayContaining([
         expect.objectContaining({ status: "unavailable", reason: expect.stringContaining("native-bank-unavailable") }),
       ]) }] });
   });
@@ -189,7 +188,7 @@ describe("Orca native shadow producer", () => {
       skippedIneligible: { "adaptive-fee-whirlpool": 5, "trusted-input-price-unavailable": 1 },
     });
     expect(batch.mock.calls.some(([addresses]) => addresses.includes("7".repeat(32)))).toBe(false);
-    expect((await loadCurrentNativeDexGeneration(db, "orca-whirlpool-exact-v1"))?.quotes[0]!.points[0])
+    expect((await readNativePublication(db, "orca-whirlpool-exact-v1"))?.quotes[0]!.points[0])
       .toMatchObject({ status: "full-fill", amountOutRaw: fixture.amountOut });
   });
 
@@ -210,11 +209,11 @@ describe("Orca native shadow producer", () => {
     expect(captures[0]).toMatchObject({ profileId: "raydium-clmm-exact-v1", slot: raydiumFixture.slot, independentExecution: false, programClosureComplete: false });
     expect(captures[0].accounts.every((entry) => entry.account != null)).toBe(true);
     expectNoEvmMeasuredWrites(sqlite);
-    const generation = await loadCurrentNativeDexGeneration(db, "raydium-clmm-exact-v1");
+    const generation = await readNativePublication(db, "raydium-clmm-exact-v1");
     expect(generation).toMatchObject({ generationId: result.nativeGenerationId, profileId: "raydium-clmm-exact-v1",
       scoreEligible: false, quotes: [{ bank: { slot: raydiumFixture.slot },
         points: expect.arrayContaining([expect.objectContaining({ status: "full-fill", amountOutRaw: raydiumFixture.amountOut })]) }] });
-    expect(await loadCurrentNativeDexGeneration(db, "orca-whirlpool-exact-v1")).toBeNull();
+    expect(await readNativePublication(db, "orca-whirlpool-exact-v1")).toBeNull();
     await collectRaydiumShadowQuotes({ db });
   });
 
@@ -235,7 +234,7 @@ describe("Orca native shadow producer", () => {
     const result = await collectWhirlpoolShadowQuotes({ db });
     expect(result).toMatchObject({ attempted: 1, persisted: 1, failed: 0, quotePointsPersisted: 4, quotePointsRejected: 1, scoreEligible: false });
     expect(result.failures).toEqual([expect.stringContaining("@25000000:")]);
-    const generation = await loadCurrentNativeDexGeneration(db, "orca-whirlpool-exact-v1");
+    const generation = await readNativePublication(db, "orca-whirlpool-exact-v1");
     expect(generation?.quotes[0]!.points.filter((point) => point.status === "full-fill")
       .map((point) => [point.slot, point.notionalUsd, point.amountOutRaw])).toEqual([
       [capture.slot, 1000, "1000297197"],

@@ -1,6 +1,5 @@
 import { MAX_OPEN_DEPEG_EVENTS as CAP } from "../../lib/depeg-threshold-policy";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { createMockD1Preset } from "@shared/test-utils/mock-d1";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { seedOpenEvent, seedDexEvidence } from "./detect-depegs.test-support";
@@ -9,9 +8,7 @@ const { open: openDb } = setupSqliteFixtures(afterEach);
 const mockD1 = createMockD1Preset([
   { match: "FROM cache WHERE key IN", rows: [] },
   { match: "FROM dex_pool_registry", rows: [] },
-  { match: "FROM dex_price_challenger_snapshots", rows: [] },
-  { match: "FROM dex_price_challengers", rows: [] },
-  { match: "SELECT stablecoin_id, top_pools_json", rows: [] },
+  { match: "FROM dex_price_challenger_heads_v2", rows: [] },
   { match: "INSERT INTO depeg_pending", rows: [] },
 ]);
 
@@ -326,13 +323,16 @@ describe("detectDepegEvents", () => {
       .toEqual([{ id: 1, ended_at: now, recovery_price: 1.001, recovery_first_seen_at: now - 900 }]);
   });
 
-  it("keeps the recovery veto at the legacy aggregate's pricing deadline", async () => {
+  it("keeps the recovery veto from qualifying published pools", async () => {
     const now = nowSec();
     const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 900, recovery_last_seen_at: now - 900 });
-    const sources = ["curve", "balancer"].map((protocol) => ({ protocol, chain: "ethereum", price: 0.92, tvl: 2e6 }));
-    seedDexEvidence(sqlite, 1, sources);
-    sqlite.prepare("UPDATE dex_prices SET price_sources_json = ?").run(JSON.stringify({ aggregateObservedAt: now - DEX_FRESHNESS_SEC, sources }));
+    sqlite.exec(`INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at, sealed)
+        VALUES (1, 'liq', ${now}, ${now}, 1);
+      INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES ('usdt-tether', 1, 1);
+      INSERT INTO dex_price_challenger_payloads_v2 (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd, price_observed_at)
+        VALUES (1, 'usdt-tether', 'pool', 'ethereum', 'curve', 'curve', 0.92, 2000000, ${now - 60}),
+               (1, 'usdt-tether', 'pool2', 'ethereum', 'balancer', 'balancer', 0.92, 2000000, ${now - 60});`);
     await detectDepegEvents(db, [usdt(1)]);
     expect(sqlite.prepare("SELECT ended_at, recovery_first_seen_at FROM depeg_events").get()).toEqual({ ended_at: null, recovery_first_seen_at: null });
   });
