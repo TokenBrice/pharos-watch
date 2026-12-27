@@ -8,6 +8,7 @@ import { normalizeDexSymbol } from "../../lib/dex-cron-constants";
 import { normalizeTokenAddress } from "../../lib/dex-liquidity-token-resolution";
 import { logWorkerEventArgs, logWorkerEvent } from "../../lib/structured-log";
 import type { DlPool, ResolvedYieldCandidate, ResolvedYieldEntry, SafetyScoreSnapshot } from "./types";
+import { indexUniqueDlPools } from "./cache";
 import { resolveYieldSourceLabel, resolveYieldTypeLabel } from "./source-risk";
 import { meetsYieldSafetyFloor, MIN_LENDING_POOL_APY, MIN_LENDING_POOL_TVL_SHARE_OF_STABLECOIN_SUPPLY, MIN_LENDING_POOL_TVL_USD, MIN_LENDING_POOL_TVL_USD_SMALL_ECOSYSTEM, MIN_SAFETY_SCORE_FOR_YIELD } from "../../lib/yield-config/policy";
 import { corroboratesUnderlyingSet, findBestLendingPool, isBlockedYieldOpportunitySource, resolvePoolChain } from "../yield-helpers";
@@ -288,7 +289,7 @@ const FINAL_TVL_ELIGIBILITY_YIELD_TYPES: Record<string, true> = Object.fromEntri
   [...EXTERNAL_OPPORTUNITY_YIELD_TYPES].map((yieldType) => [yieldType, true as const]),
 );
 
-function finalOpportunityTvlFloor(stablecoinId: string, chain: string | null | undefined, supply: Map<string, number>) {
+export function finalOpportunityTvlFloor(stablecoinId: string, chain: string | null | undefined, supply: Map<string, number>) {
   const supplyUsd = supply.get(stablecoinId);
   if (supplyUsd == null || !Number.isFinite(supplyUsd) || supplyUsd <= 0) return null;
   return Math.max(
@@ -408,10 +409,15 @@ export function explainExplicitYieldPoolEligibility(
   config: ExplicitYieldPoolConfig,
   pool: DlPool,
   supply: Map<string, number>,
+  safetyScore?: number,
 ) {
   const meta = getActiveStablecoinMeta(stablecoinId);
   if (!meta || pool.pool !== config.poolId || !matchesExplicitYieldPool(pool, config, meta)) {
     return { reason: "identity-mismatch", requiredMinTvlUsd: null };
+  }
+  if (config.requireSafetyScore && !meetsYieldSafetyFloor(safetyScore)) {
+    const reason = safetyScore == null || !Number.isFinite(safetyScore) ? "safety-score-unavailable" : "below-safety-score";
+    return { reason, requiredMinTvlUsd: null };
   }
   if (!Number.isFinite(pool.apy) || pool.apy < (config.minApy ?? MIN_LENDING_POOL_APY)) {
     return { reason: "below-apy-floor", requiredMinTvlUsd: null };
@@ -602,7 +608,7 @@ function isAlreadyResolved(resolved: ResolvedYieldEntry[], id: string, sourceKey
 
 function appendExplicitPoolSources(
   resolved: ResolvedYieldEntry[],
-  dlPools: DlPool[],
+  poolsById: ReadonlyMap<string, DlPool>,
   stablecoinSupplyById: Map<string, number>,
   stablecoinSupplyMapState: StablecoinSupplyMapState,
   safetyScores: ReadonlyMap<string, SafetyScoreSnapshot> | null,
@@ -612,17 +618,13 @@ function appendExplicitPoolSources(
     if (!meta) continue;
 
     for (const config of configs) {
-      if (config.requireSafetyScore) {
-        const score = safetyScores?.get(stablecoinId)?.score;
-        if (score == null || !Number.isFinite(score) || score < MIN_SAFETY_SCORE_FOR_YIELD) continue;
-      }
       if (isAlreadyResolved(resolved, stablecoinId, config.poolId)) {
         continue;
       }
 
-      const pool = dlPools.find((entry) => entry.pool === config.poolId);
+      const pool = poolsById.get(config.poolId);
       if (!pool || (EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(config.yieldType) && stablecoinSupplyMapState !== "ok")) continue;
-      if (explainExplicitYieldPoolEligibility(stablecoinId, config, pool, stablecoinSupplyById).reason) continue;
+      if (explainExplicitYieldPoolEligibility(stablecoinId, config, pool, stablecoinSupplyById, safetyScores?.get(stablecoinId)?.score).reason) continue;
 
       resolved.push({
         id: meta.id,
@@ -649,7 +651,7 @@ function appendExplicitPoolSources(
 
 function appendDeterministicAutoLending(params: {
   resolved: ResolvedYieldEntry[];
-  dlPools: DlPool[];
+  poolsById: ReadonlyMap<string, DlPool>;
   safetyScores: Map<string, SafetyScoreSnapshot>;
   safetySnapshotAvailable: boolean;
   stablecoinSupplyById: Map<string, number>;
@@ -661,7 +663,7 @@ function appendDeterministicAutoLending(params: {
   for (const [stablecoinId, poolId] of Object.entries(AUTO_LENDING_POOL_MAP).sort(([a], [b]) => a.localeCompare(b))) {
     if (params.autoDiscoveredIds.has(stablecoinId)) continue;
 
-    const pool = params.dlPools.find((entry) => entry.pool === poolId);
+    const pool = params.poolsById.get(poolId);
     if (!pool) continue;
     const eligibility = explainDeterministicAutoLendingEligibility({
       stablecoinId,
@@ -688,6 +690,7 @@ function appendDeterministicAutoLending(params: {
 }
 
 function appendDynamicAutoLending(params: {
+  poolsById: ReadonlyMap<string, DlPool>;
   resolved: ResolvedYieldEntry[];
   dlPools: DlPool[];
   safetyScores: Map<string, SafetyScoreSnapshot>;
@@ -758,7 +761,8 @@ function appendDynamicAutoLending(params: {
       continue;
     }
 
-    const fullPool = params.dlPools.find((candidate) => candidate.pool === pool.pool)!;
+    const fullPool = params.poolsById.get(pool.pool);
+    if (!fullPool) continue;
     appendResolvedAutoDiscoveredYield(params.resolved, params.autoDiscoveredIds, meta, fullPool);
     dynamicCount++;
   }
@@ -801,7 +805,8 @@ export function appendPoolFamilyYieldSources(params: {
 
   // Native and variant matches are already in resolved. Apply the same venue
   // identity before linked projections copy them, leaving provider inputs intact.
-  const poolsById = new Map(params.dlPools.map((pool) => [pool.pool, pool]));
+  const poolsById = indexUniqueDlPools(params.dlPools);
+  const dlPools = [...poolsById.values()];
   for (const { yield: source } of params.resolved) {
     if (source?.dataSource !== "defillama" || source.sourcePool !== source.sourceKey) continue;
     const pool = poolsById.get(source.sourceKey);
@@ -810,7 +815,7 @@ export function appendPoolFamilyYieldSources(params: {
 
   appendExplicitPoolSources(
     params.resolved,
-    params.dlPools,
+    poolsById,
     params.stablecoinSupplyById,
     params.stablecoinSupplyMapState,
     params.safetySnapshotAvailable ? params.safetyScores : null,
@@ -827,7 +832,7 @@ export function appendPoolFamilyYieldSources(params: {
 
   const deterministicCount = appendDeterministicAutoLending({
     resolved: params.resolved,
-    dlPools: params.dlPools,
+    poolsById,
     safetyScores: params.safetyScores,
     safetySnapshotAvailable: params.safetySnapshotAvailable,
     stablecoinSupplyById: params.stablecoinSupplyById,
@@ -837,7 +842,8 @@ export function appendPoolFamilyYieldSources(params: {
 
   const dynamicCount = appendDynamicAutoLending({
     resolved: params.resolved,
-    dlPools: params.dlPools,
+    poolsById,
+    dlPools,
     safetyScores: params.safetyScores,
     safetySnapshotAvailable: params.safetySnapshotAvailable,
     stablecoinSupplyById: params.stablecoinSupplyById,
@@ -850,5 +856,5 @@ export function appendPoolFamilyYieldSources(params: {
     `[sync-yield-data] Auto-discovery: ${deterministicCount + dynamicCount} lending pools (${deterministicCount} deterministic, ${dynamicCount} dynamic)`,
   );
 
-  logNewVariantScan(params.dlPools);
+  logNewVariantScan(dlPools);
 }

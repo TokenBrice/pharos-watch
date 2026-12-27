@@ -263,6 +263,7 @@ export async function runYieldCoverageAudit(
     envelopeRejectedPoolIds = [],
     rejectedPoolIds = [],
   } = await loadDlStablecoinPools(db, signal);
+  const unavailablePoolIds = new Set([...envelopeRejectedPoolIds, ...rejectedPoolIds]);
   await reportAuditProgress("pool-load", "Loaded DeFiLlama stablecoin yield pools", 1, {
     providerFamilies: ["defillama-yields"],
     countTotals: {
@@ -297,7 +298,10 @@ export async function runYieldCoverageAudit(
     return createCronResult({
       status: "degraded",
       itemCount: 0,
-      metadata: { reason: "no-dl-pools", poolMeta },
+      metadata: {
+        reason: "no-dl-pools", poolMeta, dlRejectedPoolCount: unavailablePoolIds.size,
+        dlRejectedPoolIds: [...unavailablePoolIds].slice(0, REPORT_HEADLINE_ITEM_LIMIT),
+      },
     });
   }
 
@@ -404,8 +408,7 @@ export async function runYieldCoverageAudit(
   }
   // Every identifiable row the validator rejected (envelope, missing symbol,
   // null TVL, ...) was read this run, so its pin is unavailable rather than dead.
-  const unavailablePoolIds = new Set([...envelopeRejectedPoolIds, ...rejectedPoolIds]);
-  const explicit = auditExplicitYieldPools(dlPools, stablecoinSupplyById, unavailablePoolIds);
+  const explicit = auditExplicitYieldPools(dlPools, stablecoinSupplyById, unavailablePoolIds, safetySnapshot.scores);
   // Failed pins have their own findings. Do not recommend adding them again.
   const failedExplicitIds = new Set(explicit.failures.map((row) => row.pool));
   const coveredPools = new Set([
@@ -510,6 +513,7 @@ export async function runYieldCoverageAudit(
   // metadata. The two payloads otherwise diverge deliberately.
   const auditCounts = {
     totalDlPools: dlPools.length,
+    dlRejectedPoolCount: unavailablePoolIds.size,
     dlApyEnvelopeRejectedCount,
     coveredPoolCount: coveredPools.size,
     manifestYieldBearingCount: YIELD_ADAPTER_MANIFEST.length,
@@ -531,6 +535,7 @@ export async function runYieldCoverageAudit(
   const report = {
     reportedAt,
     ...auditCounts,
+    dlRejectedPoolIds: [...unavailablePoolIds],
     manifestMissingIds,
     intentionalGapIds,
     yieldBearingMissingFromRankings,

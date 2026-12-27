@@ -131,21 +131,13 @@ describe("parseDlStablecoinPoolsCache", () => {
   });
 
   it("drops malformed cached DL rows while keeping valid rows", () => {
-    const raw = JSON.stringify({
-      updatedAt: nowSec - 3600,
-      source: "sync-dex-liquidity",
-      poolCount: 5,
-      data: [
-        makeDlYieldPool({ pool: "bad-apy", project: "sdai", tvlUsd: 1e8, apy: Number.NaN }),
-        makeDlYieldPool({ pool: "valid", project: "sdai", tvlUsd: 1e8, apyBase: 4, apyReward: 1 }),
-        makeDlYieldPool({ pool: steak, apy: 403.8, apyBase: 3.8, apyReward: 400 }),
-        makeDlYieldPool({ pool: steak, apy: 7, apyBase: 400 }),
-        makeDlYieldPool({ pool: steak, apy: 7, apyBase: null }),
-      ],
-    });
-
-    const result = parseDlStablecoinPoolsCache(raw, nowSec);
-
+    const valid = makeDlYieldPool({ pool: "valid", apyBase: 4, apyReward: 1 });
+    const baseOnly = makeDlYieldPool({ pool: steak, apy: 403.8, apyBase: 3.8, apyReward: 400 });
+    const parse = (...rows: typeof valid[]) => parseDlStablecoinPoolsCache(
+      buildDlStablecoinPoolsCache([makeDlYieldPool({ pool: "bad-apy", apy: NaN }), valid, baseOnly, ...rows], nowSec), nowSec);
+    const conflict = parse(...[400, null].map(apyBase => makeDlYieldPool({ pool: steak, apy: 7, apyBase })));
+    expect(conflict).toMatchObject({ pools: [valid], rejectedPoolIds: ["bad-apy", steak], envelopeRejectedCount: 2 });
+    const result = parse({ ...baseOnly });
     expect(result?.pools.map(({ pool, apy, apyBase, apyReward }) => [pool, apy, apyBase, apyReward])).toEqual([["valid", 5, 4, 1], [steak, 3.8, 3.8, null]]);
     expect(result?.meta.poolCount).toBe(2);
   });

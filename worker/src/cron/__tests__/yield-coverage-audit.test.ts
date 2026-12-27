@@ -366,6 +366,7 @@ describe("runYieldCoverageAudit", () => {
     // A row read but rejected by validation is unavailable evidence, not proof
     // that the curated pin disappeared (R2/R6); the envelope count stays separate.
     expect(report.dlApyEnvelopeRejectedCount).toBe(envelopeRejectedCount);
+    expect(report).toMatchObject({ dlRejectedPoolCount: 2, dlRejectedPoolIds: [pinnedPool, overridePool] });
     expect(report.deadCuratedPins.find(
       (pin) => pin.registry === "native-pool"
         && pin.stablecoinId === pinnedCoin
@@ -807,6 +808,8 @@ describe("identifyCoverageGaps", () => {
       { pool: "be50b874-8147-440d-b8ca-f2c202e9ed64", reasons: expect.arrayContaining(["below-apy-floor", "below-tvl-floor"]) }],
     ["the supply-relative TVL floor of hourly publication", "usdx-hex-trust", usdxPool({ tvlUsd: 500_000 }), 1_000_000_000, undefined,
       { requiredMinTvlUsd: 1_000_000, reasons: expect.arrayContaining(["below-tvl-floor"]) }],
+    ["missing coin supply", "eurcv-societe-generale-forge", eurcvPool, null, [50],
+      { requiredMinTvlUsd: null, reasons: ["supply-unavailable"] }],
     ["the safety gate", "eurcv-societe-generale-forge", eurcvPool, 1_000_000, [49],
       { reasons: expect.arrayContaining(["below-safety-score"]) }],
     // The snapshot is available, but this coin has no rated card.
@@ -814,7 +817,7 @@ describe("identifyCoverageGaps", () => {
       { reasons: ["safety-score-unavailable"] }],
   ])("flags a deterministic auto-lending override that fails %s", (_name, stablecoinId, pool, supply, scores, expected) => {
     const stale = identifyStaleAutoLendingOverrides([pool], {
-      stablecoinSupplyById: new Map([[stablecoinId, supply]]),
+      stablecoinSupplyById: new Map(supply == null ? [] : [[stablecoinId, supply]]),
       ...(scores ? { safetyScores: new Map(scores.map((score) => [stablecoinId, { score }])), overridePoolMap: { [stablecoinId]: pool.pool } } : {}),
     });
     expect(stale.find((entry) => entry.stablecoinId === stablecoinId)).toMatchObject(expected);
@@ -880,6 +883,18 @@ describe("identifyDeadCuratedPins variant liveness", () => {
 });
 
 describe("explicit and linked opportunities", () => {
+  it("requires rated USDRIF safety for LayerBank", () => {
+    const id = "usdrif-rif", pool = EXPLICIT_YIELD_SOURCE_POOL_MAP[id][0].poolId;
+    const row = makeDlYieldPool({ pool, chain: "Rootstock", symbol: "USDRIF", project: "layerbank",
+      underlyingTokens: ["0x3a15461d8ae0f0fb5fa2629e9da7d66a794a6e37"] });
+    for (const score of [null, 49, 50]) {
+      const audit = auditExplicitYieldPools([row], new Map([[id, 1e6]]), new Set(), new Map(score == null ? [] : [[id, { score }]]));
+      expect(audit.eligible.has(pool)).toBe(score === 50);
+      expect(audit.failures.find(r => r.pool === pool)?.reasons[0])
+        .toBe(score == null ? "safety-score-unavailable" : score < 50 ? "below-safety-score" : undefined);
+    }
+  });
+
   it("reports thin gold pins, contradictory addresses and unmeasured supply", () => {
     const x = "xaut-tether", p = "paxg-paxos";
     const pools = [x, p].flatMap(id => EXPLICIT_YIELD_SOURCE_POOL_MAP[id].map(c => makeDlYieldPool({

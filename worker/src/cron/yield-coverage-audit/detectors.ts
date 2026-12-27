@@ -18,7 +18,7 @@ import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { isBlockedYieldOpportunitySource, selectVariantDlPool } from "../yield-helpers";
 import { resolveYieldSourceKeyRoute } from "../yield-sync/family-registry";
-import { explainExplicitYieldPoolEligibility, explainDeterministicAutoLendingEligibility, type AutoLendingEligibilityReasonCode } from "../yield-sync/resolve-pools";
+import { explainExplicitYieldPoolEligibility, explainDeterministicAutoLendingEligibility, finalOpportunityTvlFloor, type AutoLendingEligibilityReasonCode } from "../yield-sync/resolve-pools";
 import type { DlPool } from "../yield-sync/types";
 
 /** Minimum TVL (USD) for a pool to be flagged as an unmatched high-TVL pool. */
@@ -976,7 +976,10 @@ export function identifyStaleAutoLendingOverrides(
       stablecoinSupplyById,
       stablecoinSupplyMapState: options.stablecoinSupplyMapState ?? (options.stablecoinSupplyById ? "ok" : "missing"),
     });
-    if (verdict.eligible) continue;
+    // Discovery may use the absolute floor alone. Publication requires this coin's supply.
+    const missingSupply = !verdict.reasonCodes.includes("supply-map-unavailable")
+      && finalOpportunityTvlFloor(stablecoinId, pool.chain, stablecoinSupplyById) == null;
+    if (verdict.eligible && !missingSupply) continue;
     // The shared runtime predicate fails closed with score 0 when a coin has no
     // rated card; the audit must name that as unavailable rather than below 50.
     const safetyScoreUnavailable = safetyScores != null && !safetyScores.has(stablecoinId);
@@ -984,6 +987,7 @@ export function identifyStaleAutoLendingOverrides(
       reason === "safety-score" && safetyScoreUnavailable
         ? SAFETY_SCORE_UNAVAILABLE_AUDIT_REASON
         : AUTO_LENDING_AUDIT_REASON[reason]);
+    if (missingSupply) reasons.push("supply-unavailable");
 
     staleOverrides.push({
       stablecoinId,
@@ -994,7 +998,7 @@ export function identifyStaleAutoLendingOverrides(
       chain: pool.chain,
       tvlUsd: pool.tvlUsd,
       apy: pool.apy,
-      requiredMinTvlUsd: verdict.requiredMinTvlUsd,
+      requiredMinTvlUsd: missingSupply ? null : verdict.requiredMinTvlUsd,
     });
   }
 
@@ -1006,6 +1010,7 @@ export function auditExplicitYieldPools(
   pools: DlPool[],
   supply: Map<string, number>,
   unavailable: ReadonlySet<string>,
+  safetyScores?: ReadonlyMap<string, { score: number }>,
 ) {
   const eligible = new Set<string>();
   const failures: StaleAutoLendingOverride[] = [];
@@ -1014,7 +1019,7 @@ export function auditExplicitYieldPools(
       const pool = pools.find((row) => row.pool === config.poolId);
       if (!pool && unavailable.has(config.poolId)) continue;
       const verdict = pool
-        ? explainExplicitYieldPoolEligibility(stablecoinId, config, pool, supply)
+        ? explainExplicitYieldPoolEligibility(stablecoinId, config, pool, supply, safetyScores?.get(stablecoinId)?.score)
         : { reason: "missing-pool", requiredMinTvlUsd: null };
       if (!verdict.reason) {
         eligible.add(config.poolId);
