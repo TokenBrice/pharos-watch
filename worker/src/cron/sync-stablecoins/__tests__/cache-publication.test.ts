@@ -1,3 +1,4 @@
+import * as policy from "../../../lib/stablecoin-intake-policy";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as currentPeg from "../../../lib/current-peg-observations";
 import { buildPricingOperatorConditions } from "../../operator-watch-pricing";
@@ -83,6 +84,12 @@ const degradedResult = () => ({ status: "degraded" as const, itemCount: 0, metad
 type Publication = Pick<ValidateAndCacheInput, "db" | "assets"> & Partial<ValidateAndCacheInput>;
 
 function publish(input: Publication, blocked = () => ({ metadata: "blocked" })) {
+  // Single-row and empty fixtures isolate downstream behavior from cohort admission.
+  vi.spyOn(policy, "MIN_VALID_ASSET_COUNT", "get").mockReturnValue(0);
+  return publishCohort(input, blocked);
+}
+
+function publishCohort(input: Publication, blocked = () => ({ metadata: "blocked" })) {
   return validateAndWriteStablecoinsCache({ syncStartSec, validationContext: "main", ...input }, blocked);
 }
 
@@ -520,7 +527,7 @@ describe("validateAndWriteStablecoinsCache", () => {
     seed.run(companionKey, "companion", 50);
     const controller = new AbortController();
     if (gate === "aborted") controller.abort("cancelled before cache publication");
-    const result = await publish({
+    const result = await (gate === "invalid" ? publishCohort : publish)({
       db, assets: gate === "invalid" ? [makePeggedAsset({ name: 42 as never })] : [],
       syncStartSec: gate === "newer" ? 100 : 300,
       signal: controller.signal, chainDropoutState: "unpublished",
@@ -609,7 +616,7 @@ describe("validateAndWriteStablecoinsCache", () => {
     });
     const assets = [...healthy, invalid, unbound];
 
-    const result = await publish({ assets, db });
+    const result = await publishCohort({ assets, db });
 
     expect(result).toMatchObject({ written: true, quarantinedAssets: [
       { id: invalid.id }, { id: unbound.id, issues: expect.stringContaining("nativeChainPartition") },
@@ -628,7 +635,15 @@ describe("validateAndWriteStablecoinsCache", () => {
       .toEqual(expectedChains);
     expect(sqlite.prepare("SELECT key FROM cache WHERE key = ?").all("stablecoins:invalid-last")).toHaveLength(1);
 
-    // Withheld, carried, and archived frozen rows cannot satisfy the post-quarantine floor (R2).
+    const prior = await getCache(db, "stablecoins");
+    const collapsed = Array.from({ length: 150 }, (_, i) => publishable(String(i), i < 100
+      ? { supplyRestored: true, supplyObservedAt: syncStartSec - 60 }
+      : { price: null, supplySource: "coingecko-fallback" }));
+    for (const validationContext of ["main", "fallback"] as const) {
+      expect(await publishCohort({ db, assets: collapsed, validationContext })).toMatchObject({ written: false });
+      expect(await getCache(db, "stablecoins")).toEqual(prior);
+    }
+
     const floorDb = fixtures.open().db;
     const frozenId = [...FROZEN_IDS][0];
     const nonObserved = [
@@ -636,7 +651,7 @@ describe("validateAndWriteStablecoinsCache", () => {
       publishable("restored-peer", { supplyRestored: true, supplyObservedAt: syncStartSec - 60 }),
       ...(frozenId ? [publishable(frozenId, { frozen: true })] : []),
     ];
-    const blocked = await publish({
+    const blocked = await publishCohort({
       assets: [...healthy.slice(0, 49), ...nonObserved, invalid],
       db: floorDb,
     });

@@ -5,6 +5,7 @@ import {
   WORKER_TRACKED_META_BY_ID,
 } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { formatSchemaLikeIssues } from "@shared/lib/schema-like";
+import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { derivePegRates, normalizePegType, type PegRatesResult } from "@shared/lib/peg-rates";
 import { readRecord } from "@shared/lib/type-guards";
@@ -82,10 +83,8 @@ type PublicationAdmission =
  * DEC-03 publication boundary. Each normalized row is validated on its own against the published row
  * schema; a schema-invalid row is quarantined with its issues while valid peers publish. The whole list is
  * held only for a global failure: an invalid envelope (FX map), a duplicate published id (identity), or a
- * quarantine that leaves fewer freshly observed non-withheld rows than the `MIN_VALID_ASSET_COUNT` intake
- * floor (the cohort-wide schema drift that would otherwise publish a near-empty list). Withheld stubs,
- * carried rows (`supplyRestored`), and archived `frozen` rows cannot satisfy that floor (R2). Intake
- * already enforced the floor, so a cohort without quarantined rows is never re-held here.
+ * publication below the intake floor. Native overlays and holds can remove observations even without
+ * a schema quarantine. A cap without a market quote may publish but cannot establish a healthy cohort.
  */
 function admitPublishableAssets(payload: StablecoinsPayload, fxReferenceObservations?: FxReferenceEvidenceMap): PublicationAdmission {
   const envelope = StablecoinListResponseSchema.safeParse({
@@ -120,9 +119,10 @@ function admitPublishableAssets(payload: StablecoinsPayload, fxReferenceObservat
     !row.frozen &&
     row.supplyRestored !== true &&
     row.supplySource !== "onchain-supply-withheld" &&
+    row.price != null && row.price > 0 && row.priceSource !== "cached" && isObservedPrice(row) &&
     getCirculatingRawOrNull(row) !== null,
   ).length;
-  if (quarantined.length > 0 && observedAdmittedCount < MIN_VALID_ASSET_COUNT) {
+  if (observedAdmittedCount < MIN_VALID_ASSET_COUNT) {
     const detail = quarantined.slice(0, 5).map((row) => `${row.id ?? "<no id>"}: ${row.issues}`).join("; ");
     return {
       ok: false,

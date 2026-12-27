@@ -123,8 +123,7 @@ export async function runFallbackIntakePhase(
 ): Promise<{ assets: PeggedAsset[] } | CronResult> {
   await reportStablecoinsStage(input.reportProgress, "fallback-intake", "Building CoinGecko fallback intake");
   const coingeckoAssets = buildFallbackAssetsFromCoinGecko(input);
-  // The floor grades the CoinGecko-served cohort; archived frozen rows must not
-  // make a collapsed feed look sufficient.
+  // Cheap preflight only. Both paths recheck observed rows after native overlays and holds at publication.
   if (coingeckoAssets.length < MIN_VALID_ASSET_COUNT) {
     logWorkerEventArgs("handler", "error",
       `[sync-stablecoins] CG fallback only got ${coingeckoAssets.length} assets (need ${MIN_VALID_ASSET_COUNT}+), skipping cache write`,
