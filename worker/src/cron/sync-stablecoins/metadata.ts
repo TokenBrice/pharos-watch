@@ -108,6 +108,7 @@ export interface PricingYieldSummary {
     promotedByProtocol: Record<string, number>;
     priceChecksByProtocol: Record<string, number>;
     exclusionReasons: Record<string, number>;
+    dexGenerationAt?: number | null;
   };
 }
 
@@ -538,6 +539,7 @@ function buildPricingYieldSummary(input: {
   providerDiagnostics: readonly PricingProviderAttemptDiagnostic[];
   singleSourceChecks?: PriceValidationResult["singleSourceChecks"];
   priceObservationEffectiveness?: PriceObservationEffectiveness;
+  dexGenerationAt?: number | null;
   isFallback: boolean;
 }): PricingYieldSummary {
   const activeSourceCounts = new Map<string, number>();
@@ -698,6 +700,7 @@ function buildPricingYieldSummary(input: {
       ),
       priceChecksByProtocol,
       exclusionReasons,
+      ...(input.dexGenerationAt !== undefined ? { dexGenerationAt: input.dexGenerationAt } : {}),
     },
   };
 }
@@ -914,11 +917,15 @@ export function buildStablecoinsSyncResult(input: {
       previousAcceptedAssetsById: input.previousAcceptedAssetsById,
     });
   const priceSourceHealth = buildActivePriceSourceHealth(input.assets, activePriceCoverage, nowSec);
+  const dexGenerationAt = input.priceValidationStats && typeof input.priceValidationStats === "object" && "dexGenerationAt" in input.priceValidationStats
+    ? (input.priceValidationStats as { dexGenerationAt?: number | null }).dexGenerationAt
+    : undefined;
   const pricingYield = buildPricingYieldSummary({
     assets: input.assets,
     providerDiagnostics: input.providerDiagnostics ?? [],
     singleSourceChecks: input.singleSourceChecks,
     priceObservationEffectiveness: input.priceObservationEffectiveness,
+    dexGenerationAt,
     isFallback: false,
   });
   const nonNavSourceDepth = buildNonNavSourceDepth(input.assets);

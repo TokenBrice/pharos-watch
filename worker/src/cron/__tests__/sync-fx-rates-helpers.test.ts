@@ -568,12 +568,13 @@ describe("FX references across publications", () => {
     expect(ok.applyChainlinkQuotes(chainlinkRound("peggedTRY", 1 / 40, ok.syncStartSec, "polygon"))).toBe(1);
     const res = published(ok);
     expect([res.contestedByPeg, res.observations?.peggedTRY?.source, res.observations?.peggedTRY?.usdPerUnit]).toEqual([undefined, "chainlink", 0.025]);
-    // Newer dated daily fixings (Frankfurter & ExchangeRate-API) confirm candidate or incumbent without live OXR.
-    for (const [tryRate, expected] of [[40, 1 / 40], [35, 1 / 35]] as const) {
+    for (const [tryRate, expected, withOxr] of [[40, 1 / 40, false], [40, 1 / 40, true], [35, 1 / 35, false]] as const) {
       const nextDay = publicationAt("2026-11-19T16:00:00Z", contested);
       nextDay.applyFrankfurterRates({ TRY: tryRate, BRL: 5.5 }, "2026-11-19", tryBrlMappings);
+      if (withOxr) expect(nextDay.applyRealtimeOverlayRates({ observedAt: nextDay.syncStartSec, rates: new Map([["peggedTRY", expected]]) })).toBe(1);
       const settled = published(nextDay);
-      expect([settled.contestedByPeg, settled.observations?.peggedTRY?.source, settled.rates.peggedTRY]).toEqual([undefined, "frankfurter", expected]);
+      expect([settled.contestedByPeg, settled.selectedReferenceEvidence?.peggedTRY?.source, settled.rates.peggedTRY])
+        .toEqual([undefined, withOxr ? "openExchangeRates" : "frankfurter", expected]);
     }
     const eraRun = publicationAt("2026-11-19T08:00:00Z", contested);
     expect(eraRun.hasRegimeCandidates()).toBe(true);

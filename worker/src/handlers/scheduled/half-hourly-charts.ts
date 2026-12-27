@@ -187,6 +187,7 @@ async function refreshPegAnalyticsCache(db: D1Database): Promise<boolean> {
       fxReferenceObservations,
       methodologyAsOf: stablecoins.updatedAt,
       includeNavTokens: true,
+      allowCorruptRecovery: true,
     }));
   } catch (error) {
     if (error instanceof IncidentProjectionUnavailableError) return false;

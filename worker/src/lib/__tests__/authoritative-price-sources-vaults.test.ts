@@ -121,17 +121,18 @@ describe("authoritative-price-sources", () => {
         expect(stats.rejectedVaultRateIds).toEqual(["gtusdc-gauntlet"]);
         expect(sqlite.prepare("SELECT stablecoin_id, rate, observed_at FROM authoritative_vault_rates").all())
           .toEqual([{ stablecoin_id: "gtusdc-gauntlet", rate: 0, observed_at: vaultTs }]);
-        // Reloaded tombstone fences replay when RPC fails, and a newer valid rate clears it.
         fetchEvmMulticall3Aggregate3AtBlockMock.mockResolvedValueOnce(null);
         fetchEvmCallHexAtBlockMock.mockRejectedValueOnce(new Error("rpc down"));
         const failed = createAuthoritativeLivePriceOverrideStats();
-        expect((await fetchLiveOverrides(gtusdcPair(nowSec), { db, stats: failed })).size).toBe(0);
-        expect(failed.rejectedVaultRateIds).toEqual(["gtusdc-gauntlet"]);
+        expect([(await fetchLiveOverrides(gtusdcPair(nowSec), { db, stats: failed })).size, failed.failedCount, failed.rejectedVaultRateIds]).toEqual([0, 1, ["gtusdc-gauntlet"]]);
+        reply((rows) => swap(0, word(BigInt(vaultTs - 60)))(swap(2, word(1_010_000n))(rows)));
+        const lag = createAuthoritativeLivePriceOverrideStats();
+        expect([(await fetchLiveOverrides(gtusdcPair(nowSec), { db, stats: lag })).size, lag.rejectedVaultRateIds]).toEqual([0, ["gtusdc-gauntlet"]]);
+        expect(sqlite.prepare("SELECT rate FROM authoritative_vault_rates WHERE stablecoin_id = ?").get("gtusdc-gauntlet")).toEqual({ rate: 0 });
         reply((rows) => swap(2, word(1_010_000n))(rows));
-        const recovered = createAuthoritativeLivePriceOverrideStats();
-        expect((await fetchLiveOverrides(gtusdcPair(nowSec), { db, stats: recovered })).get("gtusdc-gauntlet")?.price).toBeCloseTo(1.01 * 0.9999, 8);
-        expect(recovered.rejectedVaultRateIds).toBeUndefined();
-        expect(sqlite.prepare("SELECT rate FROM authoritative_vault_rates WHERE stablecoin_id = ?").get("gtusdc-gauntlet")).toEqual({ rate: 1.01 });
+        const rec = createAuthoritativeLivePriceOverrideStats();
+        expect((await fetchLiveOverrides(gtusdcPair(nowSec), { db, stats: rec })).get("gtusdc-gauntlet")?.price).toBeCloseTo(1.01 * 0.9999, 8);
+        expect([rec.rejectedVaultRateIds, sqlite.prepare("SELECT rate FROM authoritative_vault_rates WHERE stablecoin_id = ?").get("gtusdc-gauntlet")]).toEqual([undefined, { rate: 1.01 }]);
         reply((rows) => swap(2, word(0n))(rows));
       }
       const untrusted = createAuthoritativeLivePriceOverrideStats();

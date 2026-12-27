@@ -559,6 +559,7 @@ export async function fetchAuthoritativeLivePriceOverrides(
       ...liveContext,
       lastUntrustedParent: null,
       lastRejectionReason: null,
+      vaultRateLiveRejected: false,
       vaultRateCacheOnly: !liveAllowed,
     };
     let outcome: "resolved" | "empty" | "failed" = "failed";
@@ -619,6 +620,9 @@ export async function fetchAuthoritativeLivePriceOverrides(
       }
     } catch (error) {
       rethrowIfAborted(error, signal);
+      if (candidateContext.lastRejectionReason === "vault-rate-rejected") {
+        recordRejectedVaultRateId(asset.id);
+      }
       if (budgetSignal?.aborted && !signal?.aborted) {
         if (stats) {
           stats.timedOut = true;

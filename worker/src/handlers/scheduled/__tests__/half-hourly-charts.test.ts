@@ -397,7 +397,7 @@ describe("half-hourly charts scheduling", () => {
     expectNoV9InputPrepared();
     // The skipped preparation still keeps the 30-minute peg-analytics cache fresh.
     expect(mocks.derivePegAnalyticsSnapshot).toHaveBeenCalledWith(scheduledRuntime.db, {
-      peggedAssets: [], fxFallbackRates: {}, methodologyAsOf: 900, includeNavTokens: true,
+      peggedAssets: [], fxFallbackRates: {}, methodologyAsOf: 900, includeNavTokens: true, allowCorruptRecovery: true,
     });
     expect(mocks.publishPegAnalyticsCache).toHaveBeenCalledOnce();
     expect(jobMetadata(results, "prepare-safety-score-v9-input")).toEqual({

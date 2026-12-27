@@ -280,6 +280,8 @@ export interface LivePriceContext {
   lastUntrustedParent?: { parentId: string; reason: string } | null;
   /** Fixed provider-owned rejection code for the current attempt; never upstream error text. */
   lastRejectionReason?: string | null;
+  /** True only when a completed live vault read measured and rejected an invalid/zero rate (distinct from RPC error + cached tombstone). */
+  vaultRateLiveRejected?: boolean;
   /** Durable last-good vault rates loaded once per stage; read-only for providers. */
   vaultRateCache?: ReadonlyMap<string, CachedVaultRate>;
   /** Fresh live vault rates collected during the stage for one durable post-loop write. */
@@ -878,7 +880,15 @@ export async function resolveVaultAssetsPerShareWithCache(
     liveError = error;
     logWorkerEventArgs("lib", "warn", `[authoritative-price-sources] ${asset.id}: live vault rate failed; consulting cached rate:`, error);
   }
+  const cached = context.vaultRateWrites?.get(asset.id) ?? context.vaultRateCache?.get(asset.id);
+  const freshTombstone = isFreshVaultRateTombstone(cached, nowSec) ? cached : null;
   if (liveRate != null) {
+    // A lagging positive RPC read (older than or equal to a fresh zero tombstone)
+    // must never clear a rejection or resurrect a pre-rejection NAV.
+    if (freshTombstone && liveObservedAt <= freshTombstone.observedAt) {
+      context.lastRejectionReason = "vault-rate-rejected";
+      return null;
+    }
     context.vaultRateWrites?.set(asset.id, { rate: liveRate, observedAt: liveObservedAt });
     return { rate: liveRate, observedAt: upstreamObservedAt, cachedObservedAt: null };
   }
@@ -888,12 +898,15 @@ export async function resolveVaultAssetsPerShareWithCache(
   if (liveError == null && !context.vaultRateCacheOnly) {
     context.vaultRateWrites?.set(asset.id, { rate: 0, observedAt: liveObservedAt });
     context.lastRejectionReason = "vault-rate-rejected";
+    context.vaultRateLiveRejected = true;
     return null;
   }
 
-  const cached = context.vaultRateWrites?.get(asset.id) ?? context.vaultRateCache?.get(asset.id);
-  if (isFreshVaultRateTombstone(cached, nowSec)) {
+  if (freshTombstone) {
     context.lastRejectionReason = "vault-rate-rejected";
+    // Preserve RPC failure propagation so a cached tombstone never heals or masks
+    // an outage on the shared circuit breaker, while still fencing generic replay.
+    if (liveError != null) throw liveError;
     return null;
   }
   if (!hasPublishableCurrentPrice(asset) && isTrustedCachedVaultRate(cached, nowSec)) {

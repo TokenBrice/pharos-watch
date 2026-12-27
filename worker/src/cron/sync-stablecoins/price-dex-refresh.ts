@@ -1,12 +1,12 @@
 import { readRecord } from "@shared/lib/type-guards";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { normalizePricingSourceKeys, splitCompositePriceSource } from "@shared/lib/pricing-sources";
+import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { throwIfAborted, rethrowIfAborted } from "../../lib/abort";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
-import { getCircuitRecord, recordOutcomeDecision, shouldAttemptFetch } from "../../lib/circuit-breaker";
+import { recordOutcomeDecision, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { dsRateLimit } from "../../lib/dexscreener";
 import { isProviderCircuitAllowed, recoverProviderOnNoCandidates, recordProviderOutcomeSafe } from "../../lib/pricing-provider-lifecycle";
 import { hasPublishableCurrentPrice } from "../../lib/price-publication-state";
@@ -18,10 +18,9 @@ import {
   isCoingeckoOnchainAddressEnabled,
   type AddressPriceProviderRuntimeConfig,
 } from "../../lib/address-price-providers";
-import { canRecoverUndatedListPrice, clearPriceMetadata, loadPreviousStablecoinsById } from "./shared";
+import { clearPriceMetadata, loadPreviousStablecoinsById } from "./shared";
 import { applyTrackedAssetOverrides } from "./phase-helpers";
 import { buildDexScreenerTargets, runDexScreenerPass, type DexScreenerBatchTarget } from "./enrich-prices-dexscreener-pass";
-import { SOLANA_MINT_BY_ID } from "./enrich-prices-pass-common";
 import {
   DEX_REFRESH_CACHE_KEY,
   PRICE_CORROBORATION_OBSERVATIONS_KEY,
@@ -286,30 +285,6 @@ export function nextDexRefreshCursor(
   return (plan.start + refreshAttempted) % refreshBatchCount;
 }
 
-function selectShortLivedCohortIds(
-  assets: Iterable<PeggedAsset>,
-  source: "defillama-contract" | "jupiter",
-  reviewedGapIds: ReadonlySet<string>,
-): Set<string> {
-  const ids = new Set<string>();
-  for (const asset of assets) {
-    if (!WORKER_ACTIVE_META_BY_ID.has(asset.id)) continue;
-    if (source === "jupiter" && !SOLANA_MINT_BY_ID.has(asset.id)) continue;
-    const hasCurrentPrice = hasPublishableCurrentPrice(asset);
-    const sourceOwned = splitCompositePriceSource(asset.priceSource ?? "").includes(source);
-    if (reviewedGapIds.has(asset.id) && !(hasCurrentPrice && sourceOwned)) continue;
-    const laneActive = sourceOwned || (
-      hasCurrentPrice &&
-      (asset.priceConfidence === "fallback" || asset.priceConfidence === "low") &&
-      normalizePricingSourceKeys([...(asset.agreeSources ?? []), ...(asset.consensusSources ?? [])]).includes(source)
-    );
-    if ((source === "defillama-contract" && canRecoverUndatedListPrice(asset)) || !hasCurrentPrice || laneActive) {
-      ids.add(asset.id);
-    }
-  }
-  return ids;
-}
-
 async function runAddressRefresh(params: {
   db: D1Database;
   syncStartSec: number;
@@ -468,10 +443,6 @@ export async function runPriceDexRefresh(params: {
     failedSummary.failureClasses.push(errorClassFor(error));
     address = { summary: failedSummary, observations: [], targets: [], unresolvedIds: [], coveredIds: new Set() };
   }
-  const contractCohortIds = selectShortLivedCohortIds(previousAssetsById.values(), "defillama-contract", reviewedGapIds);
-  const jupiterCohortIds = selectShortLivedCohortIds(previousAssetsById.values(), "jupiter", reviewedGapIds);
-  const dlCoinsAllowed = contractCohortIds.size === 0 || await shouldAttemptFetch(params.db, CIRCUIT_SOURCE.DL_COINS);
-  const jupiterAllowed = jupiterCohortIds.size === 0 || await shouldAttemptFetch(params.db, CIRCUIT_SOURCE.JUPITER_PRICES);
   let shortLived: Awaited<ReturnType<typeof runShortLivedPriceRefresh>>;
   let shortLivedLaneOk = true;
   try {
@@ -638,28 +609,9 @@ export async function runPriceDexRefresh(params: {
     else if (obs.source === "defillama-contract") coveredContractIds.add(obs.id);
     else if (obs.source === "jupiter") coveredJupiterIds.add(obs.id);
   }
-  if (
-    shortLivedLaneOk &&
-    dlCoinsAllowed &&
-    !shortLived.contractRefresh.timedOut &&
-    shortLived.contractRefresh.failedPasses.length === 0 &&
-    shortLived.contractRefresh.cohortSize > 0
-  ) {
-    for (const id of contractCohortIds) coveredContractIds.add(id);
-  }
-  if (
-    shortLivedLaneOk &&
-    jupiterAllowed &&
-    !shortLived.jupiterRefresh.timedOut &&
-    shortLived.jupiterRefresh.failedPasses.length === 0 &&
-    shortLived.jupiterRefresh.cohortSize > 0 &&
-    jupiterCohortIds.size > 0
-  ) {
-    const jupiterClean = shortLived.jupiterRefresh.resolved > 0 ||
-      (await getCircuitRecord(params.db, CIRCUIT_SOURCE.JUPITER_PRICES)).consecutiveFailures === 0;
-    if (jupiterClean) {
-      for (const id of jupiterCohortIds) coveredJupiterIds.add(id);
-    }
+  if (shortLivedLaneOk) {
+    for (const id of shortLived.contractRefresh.completedIds ?? []) coveredContractIds.add(id);
+    for (const id of shortLived.jupiterRefresh.completedIds ?? []) coveredJupiterIds.add(id);
   }
   summary.sharedRefreshReceipts = {
     observations: stageableObservations,

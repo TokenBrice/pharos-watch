@@ -169,6 +169,7 @@ export async function runJupiterPass(
   let successfulCalls = 0;
   let slotReference: SolanaObservation | null = null;
   const blockTimes = new Map<number, number | null>();
+  const completedIds = new Set<string>();
   let checkBlockReads = 0;
   let onlyChecksRemain = recovery.length === 0;
   let completedChecks = 0;
@@ -222,6 +223,7 @@ export async function runJupiterPass(
         const blockId = payload?.blockId;
         const liquidity = payload?.liquidity;
         if (usdPrice == null || !Number.isFinite(usdPrice) || usdPrice <= 0 || blockId == null) {
+          if (entry.mode !== "check") completedIds.add(entry.asset.id);
           decline("missing-quote");
           continue;
         }
@@ -238,10 +240,12 @@ export async function runJupiterPass(
           continue;
         }
         if (!isFreshJupiterBlock(blockId, slotReference.value)) {
+          if (entry.mode !== "check") completedIds.add(entry.asset.id);
           decline("slot-range", true);
           continue;
         }
         if (liquidity != null && (!Number.isFinite(liquidity) || liquidity < JUPITER_MIN_LIQUIDITY_USD)) {
+          if (entry.mode !== "check") completedIds.add(entry.asset.id);
           decline("liquidity", true);
           const counts = diagnostic.rejectionReasonCounts ??= {};
           counts["price-rejected"] = (counts["price-rejected"] ?? 0) + 1;
@@ -249,6 +253,7 @@ export async function runJupiterPass(
         }
 
         if (!isUsableFallbackPrice(entry.asset, usdPrice, fxRates)) {
+          if (entry.mode !== "check") completedIds.add(entry.asset.id);
           decline("price", true);
           continue;
         }
@@ -262,11 +267,13 @@ export async function runJupiterPass(
           const block = await fetchSolanaObservation("getBlockTime", [slotReference.rpcUrl], diagnostics, deadlineMs, signal, [blockId]);
           blockTimes.set(blockId, block.value);
         }
+        const blockTimeVal = blockTimes.get(blockId);
         const freshness = validatePricingSourceFreshness({
-          source: "jupiter", observedAt: blockTimes.get(blockId), requireObservedAt: true, maxFutureSkewSec: 0,
+          source: "jupiter", observedAt: blockTimeVal, requireObservedAt: true, maxFutureSkewSec: 0,
         });
         if (!freshness.accepted) {
-          decline(freshness.reason, blockTimes.get(blockId) != null);
+          if (entry.mode !== "check" && blockTimeVal != null) completedIds.add(entry.asset.id);
+          decline(freshness.reason, blockTimeVal != null);
           const counts = diagnostic.rejectionReasonCounts ??= {};
           const reason = freshness.reason === "stale_observed_at" ? "stale" : "price-rejected";
           counts[reason] = (counts[reason] ?? 0) + 1;
@@ -285,10 +292,14 @@ export async function runJupiterPass(
           check.summary.unknown--;
           completedChecks++;
         } else if (entry.mode === "fallback") {
+          completedIds.add(entry.asset.id);
           applyResolvedPrice(assets[entry.index], usdPrice, "jupiter", "fallback", freshness.observedAt, "upstream");
           resolved += 1;
         } else if (applyJupiterPrimaryAugmentation(assets[entry.index], usdPrice)) {
+          completedIds.add(entry.asset.id);
           augmented += 1;
+        } else {
+          completedIds.add(entry.asset.id);
         }
       }
     }
@@ -311,7 +322,7 @@ export async function runJupiterPass(
     });
   }
 
-  return { resolved, augmented, failures, diagnostics };
+  return { resolved, augmented, failures, diagnostics, completedIds: [...completedIds] };
 }
 
 function collectPrimaryAugmentationCandidates(assets: PeggedAsset[]): JupiterCandidate[] {

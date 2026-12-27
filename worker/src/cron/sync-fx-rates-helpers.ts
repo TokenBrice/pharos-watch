@@ -418,9 +418,10 @@ export class FxSyncRunState {
         const delta = Math.abs(winningRate - contested.candidateUsdPerUnit) / contested.candidateUsdPerUnit;
         const clockOk = resolution.expectedObservedAtSec == null || winningAt >= resolution.expectedObservedAtSec;
         if (clockOk && delta <= resolution.maxDivergence) {
-          if (resolution.replacement) this.baselines[pegKey] = resolution.replacement;
-          if (resolution.previous && resolution.replacement) {
-            this.previousRegimeByPeg[pegKey] = { previous: resolution.previous, replacement: resolution.replacement };
+          const acceptedBaseline = this.observations[pegKey] ?? resolution.replacement;
+          if (acceptedBaseline) this.baselines[pegKey] = acceptedBaseline;
+          if (resolution.previous && acceptedBaseline) {
+            this.previousRegimeByPeg[pegKey] = { previous: resolution.previous, replacement: acceptedBaseline };
           }
           delete this.contestedByPeg[pegKey];
           this.pendingRegimePegs.delete(pegKey);
@@ -1067,10 +1068,24 @@ export class FxSyncRunState {
       if (!diverged && this.validateRate(pegKey, realtimeRate, baseline?.usdPerUnit)) {
         const contested = this.activeContested(pegKey);
         if (contested && observation.observedAt >= contested.observedAtSec) {
-          this.pendingContestResolutions.set(pegKey, {
-            kind: "confirm-incumbent",
-            maxDivergence: REALTIME_OVERLAY_MAX_DIVERGENCE,
-          });
+          const matchesCandidate =
+            Math.abs(realtimeRate - contested.candidateUsdPerUnit) / contested.candidateUsdPerUnit <= REALTIME_OVERLAY_MAX_DIVERGENCE;
+          const matchesIncumbent =
+            Math.abs(realtimeRate - contested.incumbentUsdPerUnit) / contested.incumbentUsdPerUnit <= REALTIME_OVERLAY_MAX_DIVERGENCE;
+          const existingPending = this.pendingContestResolutions.get(pegKey);
+          if (matchesCandidate && !matchesIncumbent && existingPending?.kind === "confirm-candidate") {
+            // Preserve prior daily-fixing candidate confirmation when fresh OXR also agrees with the candidate.
+          } else if (matchesIncumbent && !matchesCandidate) {
+            this.pendingContestResolutions.set(pegKey, {
+              kind: "confirm-incumbent",
+              maxDivergence: REALTIME_OVERLAY_MAX_DIVERGENCE,
+            });
+          } else if (!matchesCandidate) {
+            this.pendingContestResolutions.set(pegKey, {
+              kind: "confirm-incumbent",
+              maxDivergence: REALTIME_OVERLAY_MAX_DIVERGENCE,
+            });
+          }
         }
         if (keepIncumbent) recordFxSourceSample(this.referenceSourceSamples, candidate, isObservationFreshAt);
         else {

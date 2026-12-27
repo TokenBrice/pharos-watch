@@ -116,20 +116,23 @@ async function fetchPriceMapByIds(
   prices: Map<string, DefiLlamaContractQuote>;
   failed: boolean;
   diagnostics: PricingProviderAttemptDiagnostic[];
+  completedCoinIds: Set<string>;
 }> {
   const prices = new Map<string, DefiLlamaContractQuote>();
   const diagnostics: PricingProviderAttemptDiagnostic[] = [];
-  if (ids.length === 0) return { prices, failed: false, diagnostics };
+  const completedCoinIds = new Set<string>();
+  if (ids.length === 0) return { prices, failed: false, diagnostics, completedCoinIds };
 
   if (db && !(await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_COINS))) {
-    return { prices, failed: false, diagnostics };
+    return { prices, failed: false, diagnostics, completedCoinIds };
   }
 
   // DefiLlama IDs are one URL path segment. Preserve the documented chain:id
   // separator while escaping embedded slashes such as Osmosis IBC denoms.
   const prefix = `${DEFILLAMA_COINS}/prices/current/`;
-  const batches: string[] = [];
+  const batches: Array<{ encoded: string; rawIds: string[] }> = [];
   let batch = "";
+  let batchRawIds: string[] = [];
   let failed = false;
   let providerOutcome: boolean | null = null;
   for (const id of new Set(ids)) {
@@ -139,14 +142,16 @@ async function fetchPriceMapByIds(
       continue;
     }
     if (batch && prefix.length + batch.length + 1 + encoded.length > DL_CONTRACT_MAX_URL_LENGTH) {
-      batches.push(batch);
+      batches.push({ encoded: batch, rawIds: batchRawIds });
       batch = "";
+      batchRawIds = [];
     }
     batch += `${batch ? "," : ""}${encoded}`;
+    batchRawIds.push(id);
   }
-  if (batch) batches.push(batch);
+  if (batch) batches.push({ encoded: batch, rawIds: batchRawIds });
 
-  for (const encodedBatch of batches) {
+  for (const { encoded: encodedBatch, rawIds } of batches) {
     throwIfAborted(signal);
     if (budget.remaining <= 0) {
       failed = true;
@@ -202,10 +207,11 @@ async function fetchPriceMapByIds(
       providerOutcome ??= false;
     } else {
       providerOutcome = true;
+      for (const rawId of rawIds) completedCoinIds.add(rawId);
     }
   }
   if (db && providerOutcome != null) await recordOutcome(db, CIRCUIT_SOURCE.DL_COINS, providerOutcome);
-  return { prices, failed, diagnostics };
+  return { prices, failed, diagnostics, completedCoinIds };
 }
 
 function isDefiLlamaContractQuoteUsable(
@@ -367,6 +373,8 @@ export async function runDlContractPasses(
   let fillDefaultRejectedCount = 0;
   const failures: string[] = [];
   const diagnostics: PricingProviderAttemptDiagnostic[] = [];
+  const completedCoinIds = new Set<string>();
+  const completedIds = new Set<string>();
   const budget = { remaining: DL_CONTRACT_MAX_BATCHES };
 
   try {
@@ -418,6 +426,7 @@ export async function runDlContractPasses(
         pass1Count += 1;
       }
       diagnostics.push(...pass1Prices.diagnostics);
+      for (const coinId of pass1Prices.completedCoinIds) completedCoinIds.add(coinId);
       if (pass1Prices.failed) {
         failures.push("dl-contracts");
       }
@@ -480,9 +489,28 @@ export async function runDlContractPasses(
           pass1bCount += 1;
         }
         diagnostics.push(...pass1bPrices.diagnostics);
+        for (const coinId of pass1bPrices.completedCoinIds) completedCoinIds.add(coinId);
         if (pass1bPrices.failed && !failures.includes("dl-contracts")) {
           failures.push("dl-contracts");
         }
+      }
+    }
+
+    const lookupsByAssetIndex = new Map<number, string[]>();
+    for (const lookup of withAddress) {
+      const list = lookupsByAssetIndex.get(lookup.index) ?? [];
+      list.push(lookup.coinId);
+      lookupsByAssetIndex.set(lookup.index, list);
+    }
+    for (const [index, primaryIds] of lookupsByAssetIndex) {
+      const asset = assets[index];
+      if (!hasMissingPrice(asset)) {
+        completedIds.add(asset.id);
+        continue;
+      }
+      const allTrackedIds = [...new Set([...primaryIds, ...buildTrackedDeploymentCoinIds(asset)])];
+      if (allTrackedIds.length > 0 && allTrackedIds.every((coinId) => completedCoinIds.has(coinId))) {
+        completedIds.add(asset.id);
       }
     }
 
@@ -508,6 +536,7 @@ export async function runDlContractPasses(
     failures,
     pass1: pass1Count,
     pass1b: pass1bCount,
+    completedIds: [...completedIds],
     ...(diagnostics.length > 0 ? { diagnostics } : {}),
   };
 }

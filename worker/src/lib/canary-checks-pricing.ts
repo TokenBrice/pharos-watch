@@ -26,8 +26,7 @@ import type { DepegObservationCensus } from "../cron/depeg-detection/types";
 const MAX_CANARY_METADATA_JSON_CHARS = 4_000;
 /** Two producer intervals: older evidence is not a current measurement (R3). */
 const STABLECOINS_RUN_MAX_AGE_SEC = CRON_INTERVALS["sync-stablecoins"] * 2;
-const HOURLY_GENERATION_MIN_GAP_SEC = 2_700;
-const HOURLY_RUN_LOOKBACK_SEC = 3 * 3_600;
+const HOURLY_RUN_LOOKBACK_SEC = 4 * 3_600;
 const DEX_ELIGIBLE_MIN_TVL_USD = 50_000;
 const KNOWN_OUTAGE_MAX_DURATION_SEC = 31 * 86_400;
 
@@ -659,6 +658,7 @@ interface ParsedDexYield {
   promotedByProtocol: Record<string, number>;
   priceChecksByProtocol: Record<string, number>;
   exclusionReasons: Record<string, number>;
+  dexGenerationAt: number | null;
 }
 
 function parseNumberRecord(value: unknown): Record<string, number> {
@@ -682,6 +682,7 @@ function parseDexYield(metadata: Record<string, unknown> | undefined): ParsedDex
     promotedByProtocol: parseNumberRecord(dex.promotedByProtocol),
     priceChecksByProtocol: parseNumberRecord(dex.priceChecksByProtocol),
     exclusionReasons: parseNumberRecord(dex.exclusionReasons),
+    dexGenerationAt: integerOrNull(dex.dexGenerationAt),
   };
 }
 
@@ -752,15 +753,28 @@ async function checkPricingDexPromotionYield(
       return failedResult("pricing-dex-yield-unreported", runTimeMetadata(latestRow, observedAt));
     }
 
-    let priorHourlyRow: StablecoinsRunRow | undefined =
-      measurement.rows[1] && latestRow.started_at - measurement.rows[1].started_at >= HOURLY_GENERATION_MIN_GAP_SEC
-        ? measurement.rows[1]
-        : undefined;
-    if (!priorHourlyRow) {
-      const wider = await loadPublishedStablecoinsRuns(db, observedAt, 10, signal, HOURLY_RUN_LOOKBACK_SEC);
-      priorHourlyRow = wider.find((row) => latestRow.started_at - row.started_at >= HOURLY_GENERATION_MIN_GAP_SEC);
+    const findPriorDistinctGeneration = (rows: readonly StablecoinsRunRow[]): { row: StablecoinsRunRow; dex: ParsedDexYield } | null => {
+      for (const row of rows) {
+        if (row.started_at >= latestRow.started_at) continue;
+        const parsed = parseDexYield(parseObjectMetadata(row.metadata));
+        if (!parsed) continue;
+        if (currentDex.dexGenerationAt != null) {
+          if (parsed.dexGenerationAt != null && parsed.dexGenerationAt < currentDex.dexGenerationAt) {
+            return { row, dex: parsed };
+          }
+          continue;
+        }
+        if (latestRow.started_at - row.started_at >= 3_600) return { row, dex: parsed };
+      }
+      return null;
+    };
+    let priorMatch = findPriorDistinctGeneration(measurement.rows.slice(1));
+    if (!priorMatch) {
+      const wider = await loadPublishedStablecoinsRuns(db, observedAt, 16, signal, HOURLY_RUN_LOOKBACK_SEC);
+      priorMatch = findPriorDistinctGeneration(wider);
     }
-    const priorDex = priorHourlyRow ? parseDexYield(parseObjectMetadata(priorHourlyRow.metadata)) : null;
+    const priorHourlyRow = priorMatch?.row;
+    const priorDex = priorMatch?.dex ?? null;
 
     const [eligibleDexRows, watermarkRead] = await Promise.all([
       loadEligibleDexProtocolRowCount(db, observedAt, signal),

@@ -463,7 +463,7 @@ export async function loadNativeSafetyScoreV9CaptureSources(
     derivePegAnalyticsSnapshot(db, {
       peggedAssets, fxFallbackRates, fxReferenceObservations: stablecoinsCached.payload.fxReferenceObservations,
       missingPriceObservedAtIds: stablecoinsCached.missingPriceObservedAtIds,
-      methodologyAsOf: stablecoinsCached.updatedAt, includeNavTokens: true,
+      methodologyAsOf: stablecoinsCached.updatedAt, includeNavTokens: true, allowCorruptRecovery: true,
     }),
     loadSafetyDirectMetalReferences(db).catch(() => null),
   ]);

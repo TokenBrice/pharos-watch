@@ -192,7 +192,7 @@ function createVaultNavProvider(input: {
         );
       });
       if (!resolved) {
-        return context.lastRejectionReason === "vault-rate-rejected" ? VALIDATED_LIVE_PRICE_NO_QUOTE : null;
+        return context.vaultRateLiveRejected ? VALIDATED_LIVE_PRICE_NO_QUOTE : null;
       }
       if (resolved.cachedObservedAt != null) return buildCachedRateLiveOverride(parent, resolved.rate, resolved.cachedObservedAt);
       const override = buildParentDerivedLiveOverride(parent, resolved.rate, resolved.observedAt);

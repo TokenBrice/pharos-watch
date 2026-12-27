@@ -133,7 +133,7 @@ describe("hourly price corroboration", () => {
       vi.spyOn(progress, "loadFxRatesForPriceBounds").mockResolvedValue(undefined),
       vi.spyOn(lifecycle, "isProviderCircuitAllowed").mockResolvedValue(true),
       vi.spyOn(lifecycle, "recordProviderOutcomeSafe").mockResolvedValue(undefined),
-      vi.spyOn(shortLived, "runShortLivedPriceRefresh").mockResolvedValue({ contractRefresh: { cohortSize: 1, resolved: 0, failedPasses: [], timedOut: false }, jupiterRefresh: { cohortSize: 0, resolved: 0, failedPasses: [], timedOut: false }, observations: [] }),
+      vi.spyOn(shortLived, "runShortLivedPriceRefresh").mockResolvedValue({ contractRefresh: { cohortSize: 1, resolved: 0, failedPasses: [], timedOut: false, completedIds: [missing.id] }, jupiterRefresh: { cohortSize: 2, resolved: 0, failedPasses: [], timedOut: false, completedIds: [missing.id] }, observations: [] }),
     ];
     const dexSpy = vi.spyOn(dexPass, "runDexScreenerPass")
       .mockResolvedValueOnce({ resolved: 0, failures: [], diagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "test", status: 429, ok: false, success: false, errorClass: "rate-limited" }] })
