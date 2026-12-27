@@ -88,12 +88,14 @@ describe("buildPrimaryConsensusResults", () => {
     expect(consensusFor(asset, maps)?.upstreamKeys).toEqual(upstreamKeys);
     maps.cgQuotes.set(id, { price: 1, observedAt: usgNow, observedAtMode: "upstream" });
     const mixed = consensusFor(asset, maps);
-    expect([mixed?.source, mixed?.upstreamKeys]).toEqual(["coingecko+gate", undefined]);
-    const poolOnly = emptyQuotes(); poolOnly.bitstampPrices.set("USDT", 1); poolOnly.bitstampObservedAtBySymbol.set("USDT", usgNow);
-    const twoLane = consensusFor({ id: "usdt-tether", name: "USDT", symbol: "USDT", pegType: "peggedUSD" }, poolOnly, {
-      dexPriceSources: new Map([["usdt-tether", [{ protocol: "curve", chain: "ethereum", price: 1, tvl: 2e6, updatedAt: usgNow - 10, pricePoolKeys: [usgPool] }]]]),
+    expect(mixed?.source).toBe("coingecko+gate");
+    expect(mixed).not.toHaveProperty("upstreamKeys");
+    const po = emptyQuotes(); po.bitstampPrices.set("USDT", 1); po.bitstampObservedAtBySymbol.set("USDT", usgNow);
+    const tl = consensusFor({ id: "usdt-tether", name: "USDT", symbol: "USDT", pegType: "peggedUSD" }, po, {
+      dexPriceSources: new Map([["usdt-tether", [{ protocol: "curve", chain: "ethereum", price: 1, tvl: 2e6, observedAt: usgNow - 10, updatedAt: usgNow - 10, pricePoolKeys: [usgPool] }]]]),
     });
-    expect([twoLane?.source, twoLane?.upstreamKeys]).toEqual(["bitstamp+curve-dex", undefined]);
+    expect(tl?.source).toBe("bitstamp+curve-dex");
+    expect(tl).not.toHaveProperty("upstreamKeys");
   });
 
   it.each(["independent", "shared pool", "shared conversion", "shared conversion pool"] as const)(
