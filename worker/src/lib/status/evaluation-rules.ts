@@ -1059,7 +1059,8 @@ const DATA_QUALITY_STATUS_RULES: readonly StatusRule<DataQualityEvaluationInput>
         const closureMessage = scheduledIds.size > 0
           ? ` ${scheduledIds.size} scheduled market closure gap(s) (market-closed): ${[...scheduledIds].join(", ")}.` : "";
         const baseMessage = `Live prices are missing for ${coverage.missingPriceCount ?? "an unknown number of"} active asset(s).${acknowledgement}${closureMessage}`;
-        const publicationMissingIds = input.dataQuality.stablecoinPublication?.missingActiveIds ?? [];
+        const publicationMissingIds = input.dataQuality.stablecoinPublication?.status === "incomplete"
+          ? input.dataQuality.stablecoinPublication.missingActiveIds : [];
         const breadthDegraded = getActivePriceCoverageBreadthStatus(coverage, publicationMissingIds) !== "healthy";
         // With no alert-eligible gap, only unverifiable detail or cohort counts reach breadth.
         const notAlerting = breadthDegraded
@@ -1084,19 +1085,34 @@ const DATA_QUALITY_STATUS_RULES: readonly StatusRule<DataQualityEvaluationInput>
         if (breadthDegraded) {
           const threshold = getActiveAssetServiceBreadthThreshold(coverage.expectedActiveCount);
           const breadthGapCount = countActivePriceBreadthGaps(coverage, publicationMissingIds);
-          // Split the total so documented gaps are never read as breadth. "Recent"
-          // is the rest: first-generation misses and the post-reopening wait.
-          const recentCount = coverage.missingPriceCount == null
-            ? null
-            : coverage.missingPriceCount - alertIds.length - reviewed.length - scheduledIds.size;
-          const breakdown = recentCount == null || recentCount < 0
+          // Partition actual detail rows so documented, unknown-streak, and
+          // unmatched/detail-less gaps are never double-counted or mislabeled.
+          const alertIdSet = new Set(alertIds);
+          let persistentAlertCount = 0;
+          let unknownStreakCount = 0;
+          let detailedReviewedCount = 0;
+          let detailedClosedCount = 0;
+          let recentCount = 0;
+          for (const asset of coverage.missingActiveAssets) {
+            if (scheduledIds.has(asset.stablecoinId) || asset.scheduledClosure != null) detailedClosedCount++;
+            else if (acknowledgedIds.has(asset.stablecoinId) || asset.acknowledgedGap != null) detailedReviewedCount++;
+            else if (alertIdSet.has(asset.stablecoinId) || asset.alertEligible) {
+              if (asset.consecutiveMissingGenerations == null) unknownStreakCount++;
+              else persistentAlertCount++;
+            } else recentCount++;
+          }
+          const withoutDetail = coverage.missingPriceCount == null
+            ? 0
+            : Math.max(0, coverage.missingPriceCount - coverage.missingActiveAssets.length);
+          const breakdown = coverage.missingPriceCount == null
+            || coverage.missingPriceCount < coverage.missingActiveAssets.length
             ? ""
-            : ` (${alertIds.length} unreviewed persistent, ${reviewed.length} under review, ${scheduledIds.size > 0 ? `${scheduledIds.size} market-closed, ` : ""}${recentCount} recent)`;
+            : ` (${persistentAlertCount} unreviewed persistent, ${detailedReviewedCount} under review, ${detailedClosedCount > 0 ? `${detailedClosedCount} market-closed, ` : ""}${recentCount} recent${unknownStreakCount > 0 ? `, ${unknownStreakCount} unknown streak` : ""}${withoutDetail > 0 ? `, ${withoutDetail} without detail` : ""})`;
           causes.push(makeCause(
             "data-quality",
             "active_price_coverage_breadth_degraded",
             "warning",
-            `Live prices are unavailable for ${coverage.missingPriceCount ?? "an unknown number of"} of ${coverage.expectedActiveCount ?? "an unknown number of"} active assets${breakdown}; ${breadthGapCount ?? "an unknown number"} unreviewed persisted ${STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS}+ generations outside publication gaps, reaching the service-wide breadth threshold${threshold == null ? "" : ` (${threshold})`}.`,
+            `Live prices are unavailable for ${coverage.missingPriceCount ?? "an unknown number of"} of ${coverage.expectedActiveCount ?? "an unknown number of"} active assets${breakdown}; ${breadthGapCount ?? "an unknown number"} undocumented gap(s) count toward the service-wide breadth threshold${threshold == null ? "" : ` (${threshold})`} (${STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS}+ generations or unverifiable detail, outside publication gaps).`,
             { metric: "missingActivePrices", value: breadthGapCount ?? undefined, threshold: threshold ?? undefined },
           ));
         }

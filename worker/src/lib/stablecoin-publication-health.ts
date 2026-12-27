@@ -86,7 +86,38 @@ function parseStablecoinPublicationHealth(
     : 0;
   const missingActiveIds = stringArray(coverage.missingActiveIds);
   const waivedActiveIds = stringArray(coverage.waivedActiveIds);
+  const missingIdSet = new Set(missingActiveIds);
+  const waivedIdSet = new Set(waivedActiveIds);
+  const price = isRecord(metadata) && isRecord(metadata.activePriceCoverage) ? metadata.activePriceCoverage : null;
+  // Reject contradictory publication omissions (e.g., claiming complete with named
+  // omissions, duplicate/overlapping IDs, non-reconciling counts, or cross-record
+  // disagreement with same-generation activePriceCoverage) so inconsistent metadata
+  // cannot subtract gaps from active-price breadth.
+  const validCounts = Number.isSafeInteger(expectedActiveCount) && expectedActiveCount >= 0
+    && Number.isSafeInteger(presentActiveCount) && presentActiveCount >= 0
+    && Number.isSafeInteger(waivedActiveCount) && waivedActiveCount >= 0;
+  const uniqueDisjointIds = missingIdSet.size === missingActiveIds.length
+    && waivedIdSet.size === waivedActiveIds.length
+    && !missingActiveIds.some((id) => waivedIdSet.has(id));
+  const priceAccounted = price == null ? null : new Set([
+    ...stringArray(price.pricedActiveIds), ...stringArray(price.nominalReferenceIds),
+  ]);
+  const priceDisagrees = price != null && (
+    (typeof price.expectedActiveCount === "number" && price.expectedActiveCount !== expectedActiveCount)
+    || (typeof price.presentActiveCount === "number" && price.presentActiveCount !== presentActiveCount)
+    || (priceAccounted != null && missingActiveIds.some((id) => priceAccounted.has(id)))
+  );
+  const contradictoryOmissions = missingActiveIds.length > 0 && (
+    coverage.complete === true
+    || waivedActiveIds.length !== waivedActiveCount
+    || presentActiveCount + waivedActiveCount + missingActiveIds.length !== expectedActiveCount
+    || priceDisagrees
+  );
+  if (!validCounts || !uniqueDisjointIds || contradictoryOmissions) {
+    return unknownStablecoinPublicationHealth(observedAt);
+  }
   const ownCatalogComplete = coverage.complete === true
+    && expectedActiveCount > 0
     && presentActiveCount + waivedActiveCount === expectedActiveCount
     && missingActiveIds.length === 0;
   if (ownCatalogComplete) {
@@ -94,7 +125,6 @@ function parseStablecoinPublicationHealth(
     // deployed catalog. Price coverage partitions every published-catalog ID into
     // priced, nominal or missing, so retired IDs drop out and newly listed IDs are
     // named as missing. Lists that do not cover the published catalog stay incomplete.
-    const price = isRecord(metadata) && isRecord(metadata.activePriceCoverage) ? metadata.activePriceCoverage : null;
     const publishedCatalog = new Set(price == null ? [] : [
       ...stringArray(price.pricedActiveIds), ...stringArray(price.nominalReferenceIds), ...stringArray(price.missingActiveIds),
     ]);
@@ -166,6 +196,14 @@ function parseActivePriceCoverageHealth(
       const { firstMissingAt: _firstMissingAt, ...gap } = entry;
       return [gap];
     });
+  // Fail closed on contradictory missing-price evidence: duplicate/overlapping
+  // missing IDs or a missing row carrying a positive currentPrice cannot enter
+  // exemption checks.
+  if (new Set(missingActiveIds).size !== missingActiveIds.length
+    || missingActiveIds.some((id) => accountedIdSet.has(id))
+    || missingActiveAssets.some((entry) => entry.currentPrice != null && entry.currentPrice > 0)) {
+    return unknownActivePriceCoverageHealth(observedAt, "coverage-malformed");
+  }
   const derivedAlertEligibleIds = missingActiveAssets
     .filter((entry) => entry.alertEligible)
     .map((entry) => entry.stablecoinId);

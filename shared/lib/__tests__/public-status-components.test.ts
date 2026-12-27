@@ -155,7 +155,7 @@ describe("public status components", () => {
     [20, 0, 0, "degraded", ["publication-incomplete", "price-coverage-incomplete:asset-scoped"], "20 tracked stablecoins are missing"],
     [0, 19, 5, "operational", ["price-coverage-incomplete:asset-scoped"], "24 tracked assets have no live price."],
     [0, 20, 0, "degraded", ["price-coverage-breadth"], "20 of 396 tracked stablecoins have no live price."],
-    [0, 20, 5, "degraded", ["price-coverage-breadth"], "25 of 396 tracked stablecoins have no live price (20 unreviewed)."],
+    [0, 20, 5, "degraded", ["price-coverage-breadth"], "25 of 396 tracked stablecoins have no live price (20 count toward the threshold)."],
   ] as const)("grades %s unpublished, %s unreviewed and %s reviewed gaps of 396 by cohort breadth", (unpublished, unreviewed, reviewed, state, reasons, summary) => {
     const health = assetScopedHealth();
     const count = unpublished + unreviewed + reviewed, alertEligibleCount = count - reviewed;

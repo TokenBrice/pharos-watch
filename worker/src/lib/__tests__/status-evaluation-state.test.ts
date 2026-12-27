@@ -917,7 +917,7 @@ describe("status cause text", () => {
     expect(transitionHasPublicImpact(result.causes)).toBe(breadth);
     if (breadth) {
       expect(result.causes.find((entry) => entry.code === "active_price_coverage_breadth_degraded")).toMatchObject({ value: count, message:
-        expect.stringContaining(`${count} of 396 active assets (${count} unreviewed persistent, 0 under review, 0 recent); ${count} unreviewed persisted 2+ generations`) });
+        expect.stringContaining(`${count} of 396 active assets (${count} unreviewed persistent, 0 under review, 0 recent); ${count} undocumented gap(s) count toward the service-wide breadth threshold`) });
     }
   });
 
@@ -1227,7 +1227,7 @@ describe("review expiry reminders", () => {
     const breadth = () => evaluateDataQualityStatus(input).causes.find((entry) => entry.code === "active_price_coverage_breadth_degraded");
     expect(breadth()).toBeUndefined();
     input.activePriceCoverage.missingPriceCount = 6;
-    expect(breadth()).toMatchObject({ severity: "warning", value: 1, message: expect.stringContaining("5 market-closed") });
+    expect(breadth()).toMatchObject({ severity: "warning", value: 1, message: expect.stringMatching(/5 market-closed, 0 recent, 1 without detail/) });
   });
 
   it.each(["invalid", "expired"] as const)("reports %s calendar reviews separately from gap acknowledgements", (kind) => {

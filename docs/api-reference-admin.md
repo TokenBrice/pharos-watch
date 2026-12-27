@@ -764,7 +764,7 @@ Admin-only bounded remediation endpoint for recoverable **EVM** blacklist rows. 
 
 For chains in `DWELLIR_ONLY_REGISTRY_CHAINS` (e.g. `linea`) without HTTP log-scan RPC, explicit `chainId` returns `400` before event reads or writes. Scheduled `sync-blacklist` repair handles these gaps with Dwellir.
 
-Any freeze or release with a known config but no HTTP log-scan RPC counts as `unsupported_rpc` in `resolutionCounts` and dry-run `sample[].resolution`. Writes report `applied.skippedUnsupportedRpc` and leave those rows and attempt counts unchanged. Destroy events use Etherscan receipts.
+Any freeze or release with a known config but no HTTP log-scan RPC counts as `unsupported_rpc` in `resolutionCounts` and dry-run `sample[].resolution`. Writes report `applied.skippedUnsupportedRpc` and leave those rows and attempt counts unchanged. If an unfiltered call returns `truncated: true` with only `unsupported_rpc` rows, scope by `chainId` to reach actionable chains. Destroy events use Etherscan receipts.
 
 **Authentication:** same admin auth as other ops endpoints.
 

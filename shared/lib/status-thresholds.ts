@@ -208,7 +208,7 @@ export const STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS = 2;
 type ActivePriceBreadthCoverage = Pick<ActivePriceCoverageHealth,
   "status" | "expectedActiveCount" | "missingPriceCount" | "acknowledgedGapIds" | "scheduledClosureGapIds"> & {
   missingActiveAssets: readonly (Pick<ActivePriceCoverageGap, "stablecoinId" | "consecutiveMissingGenerations">
-    & Partial<Pick<ActivePriceCoverageGap, "alertEligible" | "acknowledgedGap" | "scheduledClosure">>)[];
+    & Partial<Pick<ActivePriceCoverageGap, "alertEligible" | "acknowledgedGap" | "scheduledClosure" | "currentPrice">>)[];
 };
 
 /**
@@ -233,10 +233,15 @@ export function countActivePriceBreadthGaps(
     ...publicationMissingIds, ...(coverage.acknowledgedGapIds ?? []), ...(coverage.scheduledClosureGapIds ?? []),
   ]);
   const withoutDetail = Math.max(0, coverage.missingPriceCount - coverage.missingActiveAssets.length);
-  return withoutDetail + coverage.missingActiveAssets.filter((asset) => !excludedIds.has(asset.stablecoinId)
-    && asset.acknowledgedGap == null && asset.scheduledClosure == null && asset.alertEligible !== false
-    && (asset.consecutiveMissingGenerations == null
-      || asset.consecutiveMissingGenerations >= STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS)).length;
+  return withoutDetail + coverage.missingActiveAssets.filter((asset) => {
+    // A missing-price row carrying a positive price is contradictory metadata:
+    // never let a derived `alertEligible: false` exempt it from breadth.
+    if (asset.currentPrice != null && asset.currentPrice > 0) return true;
+    return !excludedIds.has(asset.stablecoinId)
+      && asset.acknowledgedGap == null && asset.scheduledClosure == null && asset.alertEligible !== false
+      && (asset.consecutiveMissingGenerations == null
+        || asset.consecutiveMissingGenerations >= STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS);
+  }).length;
 }
 
 /**

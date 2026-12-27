@@ -285,6 +285,12 @@ describe("handleRemediateBlacklistAmountGaps", () => {
     });
     expect(row.get(id)).toEqual(before);
     expect(fetchEvmTokenBalanceRaw).not.toHaveBeenCalled();
+    // Skip-only write leaves row and derived caches untouched.
+    expect(await readJsonResponse(await postRemediate(db, { query: "dryRun=false", chainRpcs }), 200)).toMatchObject({
+      applied: { resolved: 0, skippedUnsupportedRpc: 1, providerFailed: 0 },
+      cacheInvalidation: { attempted: 0, deleted: 0, failed: 0 },
+    });
+    expect(row.get(id)).toEqual(before);
   });
 
   it.each([true, false])("excludes Tron before the bounded default candidate selection (dryRun=%s)", async (dryRun) => {

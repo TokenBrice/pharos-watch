@@ -927,7 +927,10 @@ export async function assessPublicHealth(
   const criticalDurationIds = getCriticalDurationActivePriceGapIds(activePriceCoverage);
   const activePriceCoverageImpactStatus: HealthResponse["status"] =
     activePriceCoverage.status === "unknown"
-      || getActivePriceCoverageBreadthStatus(activePriceCoverage, stablecoinPublication.missingActiveIds) !== "healthy"
+      || getActivePriceCoverageBreadthStatus(
+        activePriceCoverage,
+        stablecoinPublication.status === "incomplete" ? stablecoinPublication.missingActiveIds : [],
+      ) !== "healthy"
       ? "degraded"
       : "healthy";
   if (activePriceCoverage.status === "unknown") {

@@ -96,6 +96,7 @@ describe("missing-price duration bands", () => {
     ["market-closed row", 9, { scheduledClosure: { ...review, calendarId: "c", reason: "market-closed" as const, lane: "l", reviewReason: "r", reviewDeadline: 2 } }, {}, 0],
     ["market-closed ID", 9, {}, { scheduledClosureGapIds: ["gap"] }, 0],
     ["reopening wait", 9, { alertEligible: false }, {}, 0],
+    ["contradictory positive price", 9, { alertEligible: false, currentPrice: 1 }, {}, 1],
     ["expired review", 9, { alertEligible: true, acknowledgedGap: null }, { acknowledgedGapIds: [] }, 1],
   ])("counts only persistent or unknown undocumented gaps toward breadth: %s", (_label, streak, row, ids, expected) => {
     // The second missing price has no detail row, so it always counts.

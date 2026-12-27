@@ -285,7 +285,9 @@ async function checkStablecoinsActivePriceCoverage(
     const missingPriceCount = integerOrNull(coverage?.missingPriceCount);
     const nominalReferenceCount = integerOrNull(coverage?.nominalReferenceCount);
     const { publication, activePriceCoverage } = parseStablecoinCoverageHealth(row.metadata ?? "", row.started_at, observedAt);
-    const breadthGapCount = countActivePriceBreadthGaps(activePriceCoverage, publication.missingActiveIds);
+    const hasPublicationMetadata = metadata?.activePublicationCoverage != null;
+    const publicationMissingIds = publication.status === "incomplete" ? publication.missingActiveIds : [];
+    const breadthGapCount = countActivePriceBreadthGaps(activePriceCoverage, publicationMissingIds);
     const priceSourceHealth = asRecord(metadata?.priceSourceHealth);
     const sizeGuardEvidenceDropped = metadata?.sizeGuardEvidenceDropped === true;
     const finding = {
@@ -333,7 +335,10 @@ async function checkStablecoinsActivePriceCoverage(
     if (activePriceCoverage.status === "unknown" || breadthGapCount == null) {
       return failedResult(`active-price-${activePriceCoverage.unavailableReason ?? "coverage-malformed"}`, finding);
     }
-    if (getActivePriceCoverageBreadthStatus(activePriceCoverage, publication.missingActiveIds) !== "healthy") {
+    if (hasPublicationMetadata && publication.status === "unknown") {
+      return failedResult("active-price-publication-malformed", finding);
+    }
+    if (getActivePriceCoverageBreadthStatus(activePriceCoverage, publicationMissingIds) !== "healthy") {
       return degradedResult(
         `${breadthGapCount}/${expectedActiveCount} active assets have undocumented price gaps ` +
         `(breadth ${getActiveAssetServiceBreadthThreshold(expectedActiveCount)}, ${missingPriceCount} unpriced in total)`,
