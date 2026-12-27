@@ -163,7 +163,7 @@ export function PortfolioInstitutionalWorkbench({
             isLoading={isScenariosLoading}
             isError={isScenariosError}
             nowSec={scenariosNowSec}
-            baselinePublicationGenerationId={reportCardsGenerationId ?? graphData?.publicationGenerationId ?? null}
+            baselinePublicationGenerationId={reportCardsGenerationId}
             baselineScoresById={safetyCardsById}
           />
 

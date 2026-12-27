@@ -99,8 +99,11 @@ describe("portfolio v2 workbench & entity hubs", () => {
     expect(borrow.disclaimer).toContain("excluded from Safety Score");
     expect(borrow.protocols.some((p) => p.protocolEntityId === "morpho")).toBe(true);
 
-    const ey = eyFn(book, null, null, { rankings: [{ id: T, apy30d: 8, currentApy: 8, pharosYieldScore: 70, yieldSource: "t" }] } as never)!;
-    expect(ey).toMatchObject({ blendedApy30d: 8, apyExcludedCoinIds: [U] });
+    const ey = eyFn(book, null, null, { rankings: [{ id: T, apy30d: -0.21, currentApy: 8, pharosYieldScore: 70, yieldSource: "t" }] } as never)!;
+    expect(ey).toMatchObject({ blendedApy30d: -0.21, apyExcludedCoinIds: [U], flaggedExitCount: null });
+    expect(eyFn(book, { coins: {
+      [U]: { resolutionState: "resolved", immediateCapacityUsd: 0 }, [T]: { routeStatus: "cohort-limited" },
+    } } as never)).toMatchObject({ flaggedExitCount: 2, rows: [{ exitFlag: "exceeds-capacity" }, { exitFlag: "impaired-route" }] });
 
     const b = { publishedRatingStatus: "rated" as const, publishedPartialEvidence: null, modeledPartialEvidence: null };
     const sc: DependencyScenarioArtifact["scenarios"][number] = {
@@ -114,6 +117,9 @@ describe("portfolio v2 workbench & entity hubs", () => {
       beforeWeightedScore: 90, afterWeightedScore: 78, deltaWeightedScore: -12, coveredUsd: 500, impactedUsd: 1000, downgradedCount: 1, withoutStressedScoreCount: 2, excludedCoinIds: [U, "x"],
     });
 
+    expect(simFn({ ...sc, failures: [{ assetId: T, code: "gap" }] }, book, new Map([[T, { score: 90, grade: "A" }]])))
+      .toMatchObject({ coveredUsd: 0, afterWeightedScore: null, excludedCoinIds: [U, T] });
+
     const a = "0xdac17f958d2ee523a2206206994597c13d831ec7";
     const lines = parseImp(`symbol,amount\nUSDC,"1,000,000"\nUSDT,"$250,000"\nUSDT,$250,000\nUSDC,-50\nUSDC,bad\nethereum:${a},250`);
     const mf = async () => new Response(JSON.stringify({ mode: "batch", matchedCount: 1, unresolvedCount: 0, results: [{ input: `ethereum:${a}`, chain: "ethereum", address: a, normalizedAddress: a, matched: true, reason: null, coin: { id: T, symbol: "USDT", name: "T", geckoId: "t", status: "active", pegCurrency: "USD", governance: "centralized", navToken: false }, deployment: { chain: "ethereum", chainName: "E", evmChainId: 1, address: a, normalizedAddress: a, decimals: 6, role: "canonical" }, links: { compliance: "/a", riskCheck: "/b", detail: "/c", summary: "/d" } }] }));
@@ -125,7 +131,9 @@ describe("portfolio v2 workbench & entity hubs", () => {
     dlMock.mockClear();
     dlPack("csv", pack);
     dlPack("json", pack);
-    expect(String(dlMock.mock.calls[0]?.[0]?.[0])).toContain(`${U},USDC,600`);
+    const csv = String(dlMock.mock.calls[0]?.[0]?.[0]);
+    expect(csv).toContain(`${U},USDC,600`);
+    expect(csv).toContain(",-0.21,");
     expect(JSON.parse(String(dlMock.mock.calls[1]?.[0]?.[0])).schema).toBe("pharos-portfolio-risk-pack-v2");
   });
 

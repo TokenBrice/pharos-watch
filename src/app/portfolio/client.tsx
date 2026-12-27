@@ -247,24 +247,7 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
 
   const handleMergeHoldings = useCallback(
     async (items: readonly { coinId: string; amount: number }[]): Promise<number> => {
-      if (items.length === 0) return 0;
-      const existingById = new Map(portfolio.holdings.map((holding) => [holding.coinId, holding.amount]));
-      const toAdd: { coinId: string; amount: number }[] = [];
-      let updatedCount = 0;
-
-      for (const item of items) {
-        const existing = existingById.get(item.coinId);
-        if (existing !== undefined) {
-          portfolio.setAmount(item.coinId, existing + item.amount);
-          updatedCount += 1;
-        } else {
-          toAdd.push(item);
-        }
-      }
-      if (toAdd.length > 0) {
-        const added = await portfolio.addHoldings(toAdd);
-        updatedCount += added.length;
-      }
+      const updatedCount = await portfolio.mergeHoldings(items);
       if (updatedCount > 0) {
         setShareFallbackUrl(null);
         showToast(`Imported ${updatedCount} ${updatedCount === 1 ? "holding" : "holdings"}`);
@@ -490,6 +473,7 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS, rev
 
         {portfolio.initialized ? (
           <PortfolioInstitutionalWorkbench
+            key={`workbench-${portfolio.ownerKey}`}
             holdings={portfolio.holdings}
             totalUsd={portfolio.totalUsd}
             safetyAggregateScore={v9Projection?.status === "available" ? v9Projection.value.score : null}

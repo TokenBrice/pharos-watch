@@ -589,7 +589,7 @@ function buildPortfolioRiskPackCsv(input: PortfolioRiskPackInput): string {
     return [
       holding.coinId,
       meta?.symbol ?? holding.coinId,
-      String(holding.amount),
+      holding.amount,
       weight,
       card?.grade ?? "",
       card?.score ?? "",
@@ -601,7 +601,7 @@ function buildPortfolioRiskPackCsv(input: PortfolioRiskPackInput): string {
       exitRow?.apy30d ?? "",
       exitRow?.pysScore ?? "",
     ]
-      .map((cell) => escapeCsvField(cell === null || cell === undefined ? "" : String(cell)))
+      .map(escapeCsvField)
       .join(",");
   });
   return [headers.join(","), ...rows].join("\n") + "\n";

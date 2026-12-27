@@ -221,11 +221,21 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     expect(write.mock.calls.filter(([k]) => k === key)).toHaveLength(recovered ? 0 : 1);
   });
 
-  it("announces only confirmed new watchlist coins", async () => {
+  it.each([false, true])("announces only committed imports (CSV %s)", async (csv) => {
     realPortfolio = true;
     mutateWatchlist(() => [USDC, USDT]);
     renderPortfolio();
-    const click = () => act(async () => { fireEvent.click(screen.getByText("Import my Watchlist (2)")); });
+    if (csv) {
+      fireEvent.click(await screen.findByText("Import CSV / Contracts"));
+      const edit = (value: string) => fireEvent.change(screen.getByRole("textbox", { name: /Paste CSV/ }), { target: { value } });
+      const resolve = () => act(async () => { fireEvent.click(screen.getByText("Resolve lines")); });
+      edit("USDC,1");
+      await resolve();
+      edit("USDC,2\nUSDT,3");
+      expectNoText(/^Merge /);
+      await resolve();
+    }
+    const click = () => act(async () => { fireEvent.click(screen.getByText(csv ? /^Merge / : "Import my Watchlist (2)")); });
     const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw Error(); });
     await click();
     expect(saved()).toBeNull();
@@ -236,8 +246,8 @@ describe("PortfolioClient URL sync and risk workspace", () => {
       return commit();
     } } });
     await click();
-    expect(saved()).toEqual([h(USDC, 125), h(USDT, 0)]);
-    screen.getByText(/Imported 1 watchlist coin\./);
+    expect(saved()).toEqual([h(USDC, csv ? 127 : 125), h(USDT, csv ? 3 : 0)]);
+    expectText(csv ? /Merged 2 holdings/ : /Imported 1 watchlist coin\./);
   });
 
   it("auto-focuses newly added holding inputs, debounces amount edits, and shows live % weights", () => {
@@ -441,7 +451,8 @@ describe("PortfolioClient URL sync and risk workspace", () => {
   it("does not manufacture a grade or aggregate when every holding has a Pipeline gap", () => {
     renderPortfolio([h(USDC, 100)], res(makeReportCardsV9PipelineGapCard("control", "A", { id: USDC })));
     expectText("Pipeline gap");
-    expect(screen.getAllByText("Unavailable")).toHaveLength(3);
+    const pillars = screen.getByText("Exit · known-only subtotal").closest("dl")!;
+    expect(within(pillars).getAllByText("Unavailable")).toHaveLength(3);
     expectText(/Pipeline gap · fewer than two pillars available/);
     expectNoText(/NR|0\/100|100\/100/);
   });
@@ -480,10 +491,11 @@ describe("PortfolioClient URL sync and risk workspace", () => {
   });
 
   it("renders human protocol display names instead of raw slugs in BorrowCollateralDrawer rows", () => {
+    const protocols = [["morpho", "Morpho"], ["aave", "Aave"]] as const;
     render(
       <BorrowCollateralDrawer summary={{
         disclaimer: "Informational only.", totalPortfolioUsd: 1000, exposedUsd: 1000, exposedSharePct: 100,
-        protocols: [{ protocolEntityId: "morpho", protocolName: "Morpho", heldUsd: 1000, coinIds: [USDC], recordCount: 1 }, { protocolEntityId: "aave", protocolName: "Aave", heldUsd: 1000, coinIds: [USDC], recordCount: 1 }],
+        protocols: protocols.map(([protocolEntityId, protocolName]) => ({ protocolEntityId, protocolName, heldUsd: 1000, coinIds: [USDC], recordCount: 1 })),
         rows: [{
           coinId: USDC, amountUsd: 1000, weightPct: 100, protocolIds: ["aave", "morpho"], collateralClasses: ["native-eth"],
           records: [
@@ -495,8 +507,10 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /Inspect 1 exposed holdings/i }));
     const items = screen.getAllByRole("listitem");
-    expect([within(items[0]!).getByRole("link", { name: "Morpho" }).getAttribute("href"), within(items[1]!).getByRole("link", { name: "Aave" }).getAttribute("href")]).toEqual([expect.stringMatching(/^\/entities\/morpho\/?$/), expect.stringMatching(/^\/entities\/aave\/?$/)]);
-    expect([items[0]!.textContent, items[1]!.textContent]).toEqual([expect.not.stringMatching(/\bmorpho\b/), expect.not.stringMatching(/\baave\b/)]);
+    protocols.forEach(([id, name], i) => {
+      expect(within(items[i]!).getByRole("link", { name }).getAttribute("href")).toMatch(new RegExp(`^/entities/${id}/?$`));
+      expect(items[i]!.textContent).not.toMatch(new RegExp(`\\b${id}\\b`));
+    });
   });
 });
 

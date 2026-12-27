@@ -107,12 +107,14 @@ export function ContagionStressCard({
     return picks;
   }, [artifact, rankedScenarios]);
 
+  const baseline = selection.generation && selection.generation === baselinePublicationGenerationId
+    ? baselineScoresById : undefined;
   const simulation = useMemo(
     () =>
       selection.showNumbers && activeScenario
-        ? simulatePortfolioContagionScenario(activeScenario, holdings, baselineScoresById)
+        ? simulatePortfolioContagionScenario(activeScenario, holdings, baseline)
         : null,
-    [selection.showNumbers, activeScenario, holdings, baselineScoresById],
+    [selection.showNumbers, activeScenario, holdings, baseline],
   );
 
   const computedIso = artifact
@@ -252,12 +254,14 @@ export function ContagionStressCard({
                     </p>
                   </div>
                   <div className="pharos-inset px-3 py-2.5">
-                    <dt className="pharos-label">Impacted exposure</dt>
+                    <dt className="pharos-label">Known impacted exposure</dt>
                     <dd className="pharos-numeric mt-1 text-lg font-semibold text-foreground">
-                      {formatUsd(simulation.impactedUsd)}
-                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                        ({simulation.impactedSharePct.toFixed(1)}%)
-                      </span>
+                      {simulation.rows.every((row) => row.failureCode) ? "Unavailable" : formatUsd(simulation.impactedUsd)}
+                      {simulation.withoutStressedScoreCount === 0 ? (
+                        <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                          ({simulation.impactedSharePct.toFixed(1)}%)
+                        </span>
+                      ) : null}
                     </dd>
                   </div>
                   <div className="pharos-inset px-3 py-2.5">
@@ -335,11 +339,13 @@ export function ContagionStressCard({
                             </span>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
-                            {row.coinId === simulation.rootId
-                              ? "Shock root"
-                              : row.inScenario
-                                ? `${row.minHop !== null ? `${row.minHop}-hop` : "Modeled"}${row.roles.length ? ` · ${row.roles.slice(0, 2).join(", ")}` : ""}`
-                                : "Unaffected in scenario"}
+                            {row.failureCode
+                              ? `Modeled unavailable (${row.failureCode})`
+                              : !row.inScenario
+                                ? "No modeled change stored"
+                                : row.coinId === simulation.rootId
+                                  ? "Shock root"
+                                  : `${row.minHop !== null ? `${row.minHop}-hop` : "Modeled"}${row.roles.length ? ` · ${row.roles.slice(0, 2).join(", ")}` : ""}`}
                           </TableCell>
                         </TableRow>
                       );

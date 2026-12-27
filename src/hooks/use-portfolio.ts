@@ -27,6 +27,7 @@ interface PortfolioState {
   isFromUrl: boolean;
   ownerKey: number;
   addHoldings: (holdings: readonly PortfolioHolding[], options?: { onlyIfEmpty: boolean }) => Promise<PortfolioHolding[]>;
+  mergeHoldings: (holdings: readonly PortfolioHolding[]) => Promise<number>;
   addCoin: (coinId: string, amount: number) => void;
   removeCoin: (coinId: string) => void;
   setAmount: (coinId: string, amount: number) => void;
@@ -116,6 +117,21 @@ export function usePortfolio(
     return change ? change.next.slice(change.previous.length) : [];
   }, [editHoldings]);
 
+  const mergeHoldings = useCallback<PortfolioState["mergeHoldings"]>(async (items) => {
+    const ids = new Set(items.map((item) => item.coinId));
+    if (!ids.size || items.some((item) => !normalizePortfolioHolding(item))) return 0;
+    const change = await editHoldings((previous) => {
+      // Recompute on the revision actually being committed, including on a retry.
+      const next = migratePortfolioIds([...previous, ...items]);
+      // Overflow drops a coin during normalization. Reject the entire edit instead.
+      if (next.length !== new Set([...previous.map((item) => item.coinId), ...ids]).size) return previous;
+      return next;
+    });
+    if (!change) return 0;
+    const prior = new Map(change.previous.map((item) => [item.coinId, item.amount]));
+    return change.next.filter((item) => prior.get(item.coinId) !== item.amount).length;
+  }, [editHoldings]);
+
   const addCoin = useCallback((coinId: string, amount: number) => {
     void addHoldings([{ coinId, amount }]);
   }, [addHoldings]);
@@ -168,6 +184,7 @@ export function usePortfolio(
     isFromUrl: initialized && isFromUrl,
     ownerKey,
     addHoldings,
+    mergeHoldings,
     addCoin,
     removeCoin,
     setAmount,
