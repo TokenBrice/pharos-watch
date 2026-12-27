@@ -162,6 +162,7 @@ const SOURCE_LOGO_PATHS: Record<string, string> = {
   redstone: "/price-sources/redstone.svg",
   "curve-onchain": PROTOCOL_LOGOS.curve,
   "curve-oracle": PROTOCOL_LOGOS.curve,
+  "chainlink-market": "/price-sources/chainlink.svg",
   "chainlink-nav": "/price-sources/chainlink.svg",
   "superstate-liquidity": "/price-sources/superstate.png",
   "dex-promoted": "/price-sources/dexscreener.png",
@@ -223,6 +224,9 @@ function SourceLogo({ sourceKey, compact = false }: { sourceKey: string; compact
 
 function checkBasis(check: PriceCheck): string {
   if (check.kind === "jupiter") return "Solana price feed";
+  if (check.kind === "chainlink-heartbeat") {
+    return `${CHAIN_META[check.chain]?.name ?? check.chain} · Chainlink quiet heartbeat`;
+  }
   const [chain] = check.poolKey.split(":");
   const quote = check.quoteAssetId === "usdc-circle" ? "USDC" : "USDT";
   const fee = check.feeTierPips == null ? "" : ` · ${check.feeTierPips / 10_000}% fee tier`;

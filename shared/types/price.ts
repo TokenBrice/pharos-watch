@@ -35,9 +35,18 @@ export const PriceCheckSchema = z.discriminatedUnion("kind", [
     blockId: z.number().int().positive(),
     liquidityUsd: z.number().finite().positive(),
   }),
+  z.strictObject({
+    kind: z.literal("chainlink-heartbeat"),
+    source: z.literal("chainlink-market"),
+    chain: CanonicalTextSchema,
+    proxyAddress: z.string().regex(/^0x[a-f0-9]{40}$/),
+    heartbeatSec: z.number().int().positive(),
+    deviationBps: z.number().finite().positive(),
+    ...checkFields,
+  }),
 ]).refine((check) =>
   check.observedAt <= check.checkedAt && check.checkedAt - check.observedAt <= check.freshnessBudgetSec &&
-  (check.kind === "jupiter" || (
+  (check.kind !== "dex-execution" || (
     check.observedAt === Math.min(check.blockTimestamp, check.quoteObservedAt) &&
     Math.max(check.blockTimestamp, check.quoteObservedAt) <= check.checkedAt
   )), "Invalid price check clocks");
