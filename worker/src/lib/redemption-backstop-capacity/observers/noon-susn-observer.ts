@@ -153,6 +153,10 @@ export async function observeSusnNoon(
     holderEligibility: "any-holder",
     blockNumber,
     sourceTimestamp: blockTimestamp,
+    vault: {
+      chain: "ethereum", address: NOON_SUSN.vault.address, assetAddress: NOON_SUSN.assetAddress,
+      totalAssetsRaw, idleUnderlyingBalanceRaw: idleUsnRaw, assetDecimals,
+    },
     sourceUrls: [...NOON_SUSN.sourceUrls],
     diagnostics: {
       outputAssetAddress: NOON_SUSN.assetAddress,

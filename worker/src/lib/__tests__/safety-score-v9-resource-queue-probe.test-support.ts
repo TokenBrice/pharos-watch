@@ -206,6 +206,7 @@ if (mode === "parity") {
     const chunkSizes = plan!.chunkAssetIds.map((chunkIds) => chunkIds.length);
     assert.equal(chunkSizes.reduce((a, b) => a + b), count);
     assert.ok(Math.max(...chunkSizes) <= V9_EVAL_DEFAULT_MAX_CHUNK_ASSETS);
+    const captureArchive = { put: async () => { sample(); return {}; } } as unknown as R2Bucket;
     let delivered = 0;
     let message: V9ContinuationMessage | undefined = first;
     let escalatedAt: string | undefined;
@@ -216,7 +217,7 @@ if (mode === "parity") {
       assert.ok(delivered++ < chunkSizes.length * 2 + 3);
       stage = `e${quarantineEpoch}:${kind}${kind === "eval" ? chunkIndex : ""}`;
       sample();
-      const result = await deliverV9Continuation(db, message, { deliveryId: `resources-${delivered}` });
+      const result = await deliverV9Continuation(db, message, { captureArchive, deliveryId: `resources-${delivered}` });
       sample();
       assert.equal(result.acked, true, stage);
       const next = result.sent[0];
@@ -242,6 +243,7 @@ if (mode === "parity") {
     const marker = JSON.parse(String(queueSqlite.prepare("SELECT value FROM cache WHERE key = ?").get(V9_PUBLIC_MATERIALIZATION_CACHE_KEY)?.value));
     const sha = String(canonicalSha(queueSqlite));
     assert.match(sha, /^[0-9a-f]{64}$/u);
+    assert.ok(queueSqlite.prepare("SELECT 1 FROM safety_score_capture_archive WHERE generation_id = ?").get(marker.publicationGenerationId));
     assert.equal(marker.payloadSha256, sha);
     assert.equal(marker.publicationGenerationId, run?.publication_generation_id);
     assert.equal(run?.state, "completed");

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import {
   cleanupEnrichMissingPricesTest,
   installPrimaryPriceRoutes,
@@ -49,12 +49,15 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
   });
 
   function makePoolChallengeDb(
-    poolSources: Array<{ stablecoin_id: string; price_sources_json: string; updated_at: number }>,
+    pools: Array<{ protocol: string; chain: string; price: number; tvl: number }>, snapshotAt: number, observedAt = snapshotAt,
   ) {
-    return makePrimaryPricingDb([
-      { match: "circuit", rows: [], allowUnused: true },
-      { match: "price_sources_json", rows: poolSources },
-    ]);
+    return makePrimaryPricingDb([{
+      match: "FROM dex_price_challenger_heads_v2",
+      rows: pools.map(({ protocol, chain, price, tvl }) => ({
+        stablecoin_id: id, snapshot_at: snapshotAt, published_at: snapshotAt, has_rows: 1, source_coverage_complete: 1,
+        pool_id: protocol, protocol, chain, source_family: protocol, price_usd: price, tvl_usd: tvl, price_observed_at: observedAt,
+      })),
+    }]);
   }
 
   const id = "dola-inverse-finance";
@@ -64,11 +67,7 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
     const assets = [makePeggedAsset({ id, name: "Dola", symbol: "DOLA", geckoId: "dola-usd" })];
     const observedAt = Math.floor(Date.now() / 1000) - 60;
     installPrimaryPriceRoutes({ coingecko: { body: { "dola-usd": { usd: 0.995, last_updated_at: observedAt } } } });
-    const db = makePoolChallengeDb([{
-      stablecoin_id: id,
-      price_sources_json: JSON.stringify(sources),
-      updated_at: observedAt,
-    }]);
+    const db = makePoolChallengeDb(sources, observedAt);
     const dlListPrices = new Map([
       [id, { price: 0.994, observedAt, observedAtMode: "upstream" as const }],
     ]);
@@ -122,23 +121,10 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
     expect(results.get(id)!.source).not.toBe("pool-tvl-weighted");
   });
 
-  it.each([
-    ["envelope", -1, 0.92], ["envelope", 0, 1], ["array", -1, 1], ["array", 0, 1], ["invalid", 0, 1],
-    ["dated", 0, 0.92], ["dated", 1, 1],
-  ])("requires eligible observation clocks for the legacy DOLA pool challenge (%s, %ss)", async (shape, offset, expected) => {
-    const aggregateObservedAt = 1_700_000_000;
-    const nowSec = aggregateObservedAt + DEX_FRESHNESS_SEC + offset;
-    const sources = ["curve", "balancer"].map((protocol, index) => ({
-      protocol, chain: "ethereum", price: 0.92, tvl: 1e6,
-      ...(shape === "array" && index === 0 && { aggregateObservedAt }),
-      ...(shape === "dated" && { observedAt: aggregateObservedAt + DEX_FRESHNESS_SEC - DEX_PROTOCOL_SOURCE_FRESHNESS_SEC }),
-    }));
-    const db = makePoolChallengeDb([{
-      stablecoin_id: id, updated_at: nowSec - 60,
-      price_sources_json: JSON.stringify(shape === "array" ? sources : {
-        aggregateObservedAt: shape === "invalid" ? null : aggregateObservedAt, sources,
-      }),
-    }]);
+  it.each([[0, 0.92], [1, 1]])("checks the DOLA pool observation deadline (%ss past)", async (offset, expected) => {
+    const nowSec = 1_700_000_000;
+    const sources = ["curve", "balancer"].map((protocol) => ({ protocol, chain: "ethereum", price: 0.92, tvl: 1e6 }));
+    const db = makePoolChallengeDb(sources, nowSec - 60, nowSec - DEX_PROTOCOL_SOURCE_FRESHNESS_SEC - offset);
     const { results, stats } = makePoolChallengeInputs({
       assetId: id, result: consensusResult({ observedAt: nowSec - 30 }),
     });

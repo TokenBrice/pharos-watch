@@ -8,9 +8,9 @@ const fetchDsTokenPairsWithStatusMock = vi.hoisted(() => vi.fn());
 const fetchDsTokenPoolsWithStatusMock = vi.hoisted(() => vi.fn());
 const censusStageMocks = vi.hoisted(() => ({ aquarius: vi.fn(), tezos: vi.fn() }));
 
-vi.mock("../../dex-liquidity/crawl-helpers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../dex-liquidity/crawl-helpers")>();
-  return { ...actual, crawlTokenPools: vi.fn().mockResolvedValue({ stoppedEarly: false }) };
+vi.mock("../../dex-liquidity/geckoterminal-shared", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../dex-liquidity/geckoterminal-shared")>();
+  return { ...actual, fetchGtTokenPools: vi.fn() };
 });
 
 vi.mock("../../../lib/abort", async () => {
@@ -58,7 +58,7 @@ import {
 } from "../crawl-dexscreener-pools";
 import { createCrawlStageContext, knownPoolIdKey } from "../staged-pool";
 import { classifyDexDeploymentOutcomes } from "../deployment-outcomes";
-import { crawlTokenPools } from "../../dex-liquidity/crawl-helpers";
+import { fetchGtTokenPools } from "../../dex-liquidity/geckoterminal-shared";
 import { dsRateLimit, fetchDsTokenPairsWithStatus as fetchPairs, fetchDsTokenPoolsWithStatus } from "../../../lib/dexscreener";
 import { fetchCgTokenPoolsWithStatus } from "../../../lib/coingecko-onchain";
 import { fetchJsonWithRetry } from "../../../lib/fetch-retry";
@@ -91,8 +91,8 @@ function createCoinGeckoStageContext() {
 
 describe("crawlCoin DexScreener hardening", () => {
   beforeEach(() => {
-    vi.mocked(crawlTokenPools).mockReset();
-    vi.mocked(crawlTokenPools).mockResolvedValue({ stoppedEarly: false });
+    vi.mocked(fetchGtTokenPools).mockReset();
+    vi.mocked(fetchGtTokenPools).mockResolvedValue({ rows: [], complete: false, cappedAtMaxPages: true, failedAfterRows: null });
     dsFetch.mockReset();
     vi.mocked(fetchDsTokenPoolsWithStatus).mockReset();
     vi.mocked(dsRateLimit).mockReset();
@@ -379,7 +379,7 @@ describe("crawlCoin DexScreener hardening", () => {
       priceUsd: 1.0002, lockedLiqPct: null,
     });
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.CG_ONCHAIN, true);
-    expect(crawlTokenPools).not.toHaveBeenCalled();
+    expect(fetchGtTokenPools).not.toHaveBeenCalled();
     expect(fetchPairs).not.toHaveBeenCalled();
     expect(fetchJsonWithRetry).toHaveBeenCalledWith(
       "https://api.curve.finance/v1/getPools/all/ethereum",
@@ -546,7 +546,7 @@ describe("crawlCoin DexScreener hardening", () => {
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.CG_ONCHAIN, true);
     dsFetch.mockResolvedValue({ ok: true, degraded: true, pairs: [] });
     const result = await crawl("usdc-circle", [at("ethereum", "0xabc", 6)], "test-key", knownIds);
-    expect(crawlTokenPools).toHaveBeenCalledTimes(degraded ? 1 : 0);
+    expect(fetchGtTokenPools).toHaveBeenCalledTimes(degraded ? 1 : 0);
     expect(fetchPairs).toHaveBeenCalledTimes(degraded ? 1 : 0);
     expect(result.pools).toHaveLength(tvl === "mixed" ? 1 : 0);
     expect(result.deploymentOutcomes[0]).toMatchObject({
@@ -607,22 +607,13 @@ describe("crawlCoin DexScreener hardening", () => {
 
   it.each([false, true, "unreadable"] as const)("allows fallback after a capped CG census and only complete GT suppresses DexScreener: %s", async (gtComplete) => {
     cgFetch.mockResolvedValueOnce({ transportOk: true, schemaDegraded: false, complete: false, pools: [] });
-    vi.mocked(crawlTokenPools).mockImplementationOnce(async (config) => {
-      if (gtComplete === "unreadable") {
-        const actual = await vi.importActual<typeof import("../../dex-liquidity/crawl-helpers")>("../../dex-liquidity/crawl-helpers");
-        return actual.crawlTokenPools({ ...config, fetchPools: async () => ({
-          rows: [null, coinGeckoPool({ reserve: "bad" })] as never,
-          complete: true, cappedAtMaxPages: false, failedAfterRows: null,
-        }) });
-      }
-      for (const token of config.tokens) config.onRequestResult?.(token, "success", {
-        complete: gtComplete, cappedAtMaxPages: !gtComplete, failedAfterRows: null,
-      });
-      return { stoppedEarly: false };
+    vi.mocked(fetchGtTokenPools).mockResolvedValueOnce({
+      rows: gtComplete === "unreadable" ? [null, coinGeckoPool({ reserve: "bad" })] : [],
+      complete: gtComplete !== false, cappedAtMaxPages: !gtComplete, failedAfterRows: null,
     });
     dsFetch.mockResolvedValue({ ok: true, degraded: true, pairs: [] });
     const result = await crawl("usdc-circle", [at("ethereum", "0xAbC", 6)], "test-key");
-    expect(crawlTokenPools).toHaveBeenCalledTimes(1);
+    expect(fetchGtTokenPools).toHaveBeenCalledTimes(1);
     if (gtComplete === "unreadable") expect(result.deploymentOutcomes[0]).toMatchObject({
       outcome: "provider_inaccessible", reason: "Provider census is not exhaustive for this chain",
     });
@@ -632,14 +623,9 @@ describe("crawlCoin DexScreener hardening", () => {
 
   it("preserves non-EVM token case in GeckoTerminal requests", async () => {
     dsFetch.mockResolvedValueOnce({ ok: true, pairs: [] });
-    vi.mocked(crawlTokenPools).mockImplementationOnce(async (config) => {
-      expect(config.tokens).toEqual([{ sourceChain: "solana", ourChain: "solana", address: "MintCase", stablecoinId: "eusd-telcoin" }]);
-      return { stoppedEarly: false };
-    });
-
     await crawl("eusd-telcoin", [at("solana", "MintCase", 6)]);
 
-    expect(crawlTokenPools).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(fetchGtTokenPools).mock.calls[0]?.slice(0, 2)).toEqual(["MintCase", "solana"]);
   });
 
   it("preserves provider order and fallback target policy when earlier stages miss", async () => {
@@ -650,14 +636,10 @@ describe("crawlCoin DexScreener hardening", () => {
       events.push(`cg:${network}`);
       return { transportOk: false, schemaDegraded: false, complete: false, pools: [] };
     });
-    vi.mocked(crawlTokenPools).mockImplementation(async (config) => {
-      events.push("gt");
-      for (const token of config.tokens) {
-        config.onRequestResult?.(token, token.ourChain === "ethereum" ? "failure" : "success", {
-          complete: token.ourChain !== "ethereum", cappedAtMaxPages: false, failedAfterRows: token.ourChain === "ethereum" ? 0 : null,
-        });
-      }
-      return { stoppedEarly: false };
+    vi.mocked(fetchGtTokenPools).mockImplementation(async (_, network) => {
+      events.push(`gt:${network}`);
+      if (network === "eth") throw new Error("GT unavailable");
+      return { rows: [], complete: true, cappedAtMaxPages: false, failedAfterRows: null };
     });
     dsFetch.mockImplementation(async (chain) => {
       events.push(`ds:${chain}`);
@@ -683,7 +665,8 @@ describe("crawlCoin DexScreener hardening", () => {
     expect(events).toEqual([
       "cg:eth",
       "cg:plasma",
-      "gt",
+      "gt:eth",
+      "gt:plasma",
       "ds:ethereum",
       "tickers",
       "curve:ethereum",

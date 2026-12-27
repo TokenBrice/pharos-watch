@@ -3,7 +3,7 @@ import { logWorkerEventArgs } from "../../lib/structured-log";
 /**
  * Pool price coherence policy — single owning registry (ADR-32) for the
  * thresholds, rejection vocabulary, and admission gate used by GeckoTerminal /
- * CoinGecko onchain pool admission (the GT crawl in `crawl-helpers.ts` and the
+ * CoinGecko onchain pool admission (the GT crawl in `dex-discovery/crawl-geckoterminal-pools.ts` and the
  * CG onchain crawl in `dex-discovery/crawl-coingecko-pools.ts`).
  *
  * The guarded failure mode is a provider pricing break on one leg of the

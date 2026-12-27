@@ -743,8 +743,8 @@ describe("handleDepegEvents", () => {
         }]), queryRows("FROM dex_prices", [{
           stablecoin_id: "usdt-tether", source_pool_count: count, source_total_tvl: tvl, updated_at: nowSec - 60,
           price_sources_json: JSON.stringify({ aggregateObservedAt: age == null ? null : nowSec - age, sources: [] }),
-        }]), queryRows("FROM dex_price_challenger_snapshots", [{
-          stablecoin_id: "usdt-tether", snapshot_at: nowSec - 60, has_rows: pool ? 1 : 0,
+        }]), queryRows("FROM dex_price_challenger_heads_v2", [{
+          stablecoin_id: "usdt-tether", snapshot_at: nowSec - 60, published_at: nowSec, has_rows: pool ? 1 : 0,
         }])]);
       for (const filter of ["", "&stablecoin=usdt-tether"]) {
         const res = await call(db, `?includeTotal=false&includePending=true${filter}`);
@@ -787,7 +787,7 @@ describe("handleDepegEvents", () => {
           stablecoin_id: "usdt-tether", source_pool_count: 1, source_total_tvl: 2_500_000, updated_at: nowSec - 60,
           price_sources_json: JSON.stringify(staleNavPayload),
         }]),
-        queryRows("FROM dex_price_challenger_snapshots"),
+        queryRows("FROM dex_price_challenger_heads_v2"),
       ]);
       const res = await call(db, "?includeTotal=false&includePending=true&stablecoin=usdt-tether");
       const body = await readDepegPage(res);
@@ -796,7 +796,7 @@ describe("handleDepegEvents", () => {
     });
   });
 
-  it("reports pending pool availability from accepted v2 membership, retaining v1 only before a head exists", async () => {
+  it("reports pending pool availability only from sealed, complete v2 membership", async () => {
     const nowSec = 1_800_000_000;
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(nowSec * 1000);
@@ -804,9 +804,6 @@ describe("handleDepegEvents", () => {
     sqlite.prepare(`INSERT INTO depeg_pending
       (stablecoin_id, symbol, peg_type, direction, first_seen_bps, first_seen_at, first_price, peg_reference)
       VALUES ('usdt-tether', 'USDT', 'peggedUSD', 'below', -200, ?, .98, 1)`).run(nowSec - 60);
-    sqlite.prepare(`INSERT INTO dex_price_challenger_snapshots
-      (stablecoin_id, snapshot_at, published_at, has_rows, source_coverage_complete)
-      VALUES ('usdt-tether', ?, ?, 1, 1)`).run(nowSec - 60, nowSec - 60);
     const assertAvailability = async (available: boolean) => {
       for (const filter of ["", "&stablecoin=usdt-tether"]) {
         const res = await call(db, `?includeTotal=false&includePending=true${filter}`);
@@ -815,21 +812,23 @@ describe("handleDepegEvents", () => {
         expect(pending?.missingConfirmationCategories.includes("pool")).toBe(!available);
       }
     };
-    await assertAvailability(true);
+    await assertAvailability(false);
     sqlite.prepare(`INSERT INTO dex_price_challenger_publications_v2
       (publication_id, generation_id, snapshot_at, published_at) VALUES (1, 'generation', ?, ?)`)
       .run(nowSec - 60, nowSec);
-    await assertAvailability(true); // Staging is not a visibility authority.
+    await assertAvailability(false); // Staging is not a visibility authority.
     sqlite.exec(`UPDATE dex_price_challenger_publications_v2 SET sealed = 1;
       INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows)
       VALUES ('usdt-tether', 1, 0);`);
-    await assertAvailability(false); // Accepted empty overrides fresh legacy rows.
+    await assertAvailability(false);
     sqlite.exec(`INSERT INTO dex_price_challenger_payloads_v2
       (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd)
       VALUES (1, 'usdt-tether', 'pool', 'Ethereum', 'curve', 'dl', .98, 100000);
-      UPDATE dex_price_challenger_heads_v2 SET has_rows = 1;
-      UPDATE dex_price_challenger_snapshots SET snapshot_at = 1;`);
-    await assertAvailability(true); // Fresh v2 no longer depends on frozen v1.
+      UPDATE dex_price_challenger_heads_v2 SET has_rows = 1;`);
+    await assertAvailability(true);
+    sqlite.exec("UPDATE dex_price_challenger_publications_v2 SET published_at = published_at + 1");
+    await assertAvailability(false);
+    sqlite.exec("UPDATE dex_price_challenger_publications_v2 SET published_at = published_at - 1");
     sqlite.exec("UPDATE dex_price_challenger_heads_v2 SET source_coverage_complete = 0");
     await assertAvailability(false);
     sqlite.exec(`UPDATE dex_price_challenger_heads_v2 SET source_coverage_complete = 1;

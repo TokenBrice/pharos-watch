@@ -32,7 +32,7 @@ import { runVerifiedCas } from "../fenced-atomic-publish";
 import { logWorkerEvent } from "../structured-log";
 import { loadSafetyScoreV9AcceptedBaselineState } from "./accepted-projection-readers";
 import { buildSafetyScoreV9AcceptedProjections } from "./accepted-projections";
-import { archiveSafetyScoreCapture } from "./capture-archive";
+import { archiveSafetyScoreCapture, type SafetyScoreCaptureArchiveResult } from "./capture-archive";
 import { measuredExitExpiryMessage, v9PolicyVersion, type SafetyScoreV9BridgeJoinDiagnostic } from "./candidate";
 import {
   assembleV9ChunkedCandidate,
@@ -93,7 +93,10 @@ import {
   extractReplayCaptureInput,
   heldPublicationHealth,
   loadReviewedLaneCertificatesForClock,
+  logPublicationGenerationDeltas,
   observationCoverageFloors,
+  summarizeBridgeJoinDiagnostics,
+  summarizeCoverageFloors,
   persistAlertEnvelopeBestEffort,
   publicationAttempt,
 } from "./publication-lifecycle-helpers";
@@ -1106,6 +1109,14 @@ function assertRunMatchesRunningBuild(
   return runningWorkerVersion!.trim();
 }
 
+interface V9CommitDiagnostics {
+  laneCertificateWarnings: string[];
+  laneCertificateWarningCount: number;
+  bridgeJoinDiagnostics: ReturnType<typeof summarizeBridgeJoinDiagnostics>;
+  coverageFloorVerdicts: string;
+  captureArchive: SafetyScoreCaptureArchiveResult;
+}
+
 export type V9ChunkedStageStepResult =
   | {
       status: "ok";
@@ -1122,6 +1133,7 @@ export type V9ChunkedStageStepResult =
     }
   | {
       status: "published-pending-materialize";
+      diagnostics: V9CommitDiagnostics;
       stage: "commit";
       publicationGenerationId: string;
       payloadSha256: string | null;
@@ -1134,6 +1146,7 @@ export type V9ChunkedStageStepResult =
     }
   | {
       status: "published-materialized";
+      diagnostics: V9CommitDiagnostics;
       stage: "commit";
       publicationGenerationId: string;
       payloadSha256: string | null;
@@ -1146,6 +1159,7 @@ export type V9ChunkedStageStepResult =
     }
   | {
       status: "held";
+      diagnostics: V9CommitDiagnostics;
       stage: "commit";
       attemptedPublicationGenerationId: string;
       publishedAtSec: number;
@@ -1715,6 +1729,15 @@ async function commitV9Evaluation(
     commitContext.activeAssetCount,
     publication.completeness.ratedCount,
   );
+  if (!alreadyCommitted) logPublicationGenerationDeltas(publication, liveBaseline);
+  const diagnostics: V9CommitDiagnostics = {
+    laneCertificateWarnings: commitContext.laneCertificateWarnings.slice(0, 20),
+    laneCertificateWarningCount: commitContext.laneCertificateWarnings.length,
+    bridgeJoinDiagnostics: summarizeBridgeJoinDiagnostics(commitContext.bridgeJoinDiagnostics),
+    coverageFloorVerdicts: summarizeCoverageFloors(coverageFloors),
+    captureArchive: { status: "skipped", reason: options.captureArchiveBucket
+      ? "accepted-replay-unavailable" : "archive-binding-unavailable" },
+  };
   const measuredExitExpiryAssetIds = [...expiryWitnesses.keys()].sort(compareText);
   const measuredExitExpiryWitnessesByAssetId = Object.fromEntries(
     [...expiryWitnesses].sort(([left], [right]) => compareText(left, right)),
@@ -1754,6 +1777,7 @@ async function commitV9Evaluation(
   };
 
   if (assessment.decision === "hold") {
+    diagnostics.captureArchive = { status: "skipped", reason: "publication-held" };
     await requireRunOwnership(db, run, "committing", runningWorkerVersion, nowSec, "before persisting held commit", options.signal);
     const alreadyHeld =
       liveHealth?.status === "held" &&
@@ -1793,6 +1817,7 @@ async function commitV9Evaluation(
     await completeRunOrThrow(db, run, null, null, nowSec, "completing held commit", options);
     return {
       status: "held",
+      diagnostics,
       stage: "commit",
       attemptedPublicationGenerationId: publication.publicationGenerationId,
       publishedAtSec: header.clockSec,
@@ -1942,7 +1967,7 @@ async function commitV9Evaluation(
           };
         }
       } catch {
-        // Best-effort archive recovery must never fail an already-committed run.
+        diagnostics.captureArchive = { status: "failed", reason: "capture-recovery-read-failed" };
       }
     }
   }
@@ -2054,6 +2079,7 @@ async function commitV9Evaluation(
     )!;
     return {
       status: "published-pending-materialize",
+      diagnostics,
       stage: "commit",
       publicationGenerationId: publication.publicationGenerationId,
       payloadSha256,
@@ -2077,6 +2103,7 @@ async function commitV9Evaluation(
   );
   return {
     status: "published-materialized",
+    diagnostics,
     stage: "commit",
     publicationGenerationId: publication.publicationGenerationId,
     payloadSha256,
@@ -2098,7 +2125,10 @@ export async function runChunkedV9CommitStep(
 ): Promise<V9ChunkedStageStepResult> {
   const archive: { input?: Parameters<typeof archiveSafetyScoreCapture>[0] } = {};
   const result = await commitV9Evaluation(db, run, sourceInvocationId, options, archive);
-  if (archive.input) await archiveSafetyScoreCapture(archive.input).catch(() => undefined);
+  if (archive.input && "diagnostics" in result) {
+    result.diagnostics.captureArchive = await archiveSafetyScoreCapture(archive.input)
+      .catch(() => ({ status: "failed" as const, reason: "capture-archive-failed" }));
+  }
   return result;
 }
 

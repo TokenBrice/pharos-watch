@@ -1,4 +1,5 @@
-import { decodedAnchorLabel, decodeUrlish } from "./html";
+import { collectPdfAnchors } from "./helpers";
+import { decodedAnchorLabel, decodeUrlish, readHtmlAttribute } from "./html";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { fetchIndependentAssuranceReserves } from "./independent-assurance";
 import { fetchTextResponseWithRetry } from "./request";
@@ -39,47 +40,30 @@ export function fiddReportDate(href: string, text: string): string | null {
   return formatValidIsoDate(year, month, lastDayOfMonth(year, month)!, 2000);
 }
 
-interface AccordionYearRange {
-  start: number;
-  end: number;
-  year: string;
-}
-
-/**
- * Maps each Fidelity year-accordion content panel (`<h5 class="coh-accordion-title">`
- * paired with `<div id="...">`) to its character span so yearless monthly slugs
- * like `---october` inherit only their enclosing year tab and never guess a year
- * outside the accordion.
- */
-function extractAccordionYearRanges(html: string): AccordionYearRange[] {
-  const ranges: AccordionYearRange[] = [];
-  const headingPattern =
-    /<h5\b[^>]*\bclass="[^"]*\bcoh-accordion-title\b[^"]*"[^>]*>\s*<a\b[^>]*\bhref="#([^"]+)"[^>]*>\s*((?:19|20)\d{2})\s*<\/a>\s*<\/h5>/gi;
-  const divTagPattern = /<(\/?)div\b[^>]*>/gi;
-  for (const heading of html.matchAll(headingPattern)) {
-    const panelId = heading[1];
-    const year = heading[2];
-    const searchFrom = (heading.index ?? 0) + heading[0].length;
-    const escapedId = panelId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    // eslint-disable-next-line security/detect-non-literal-regexp -- panelId is escaped above before matching the sibling panel div.
-    const panelOpen = new RegExp(`<div\\b[^>]*\\bid="${escapedId}"[^>]*>`, "i");
-    const tail = html.slice(searchFrom);
-    const openMatch = panelOpen.exec(tail);
-    if (!openMatch) continue;
-    const start = searchFrom + openMatch.index;
-    divTagPattern.lastIndex = start + openMatch[0].length;
-    let depth = 1;
-    let end = html.length;
-    for (let tag = divTagPattern.exec(html); tag !== null; tag = divTagPattern.exec(html)) {
-      depth += tag[1] === "/" ? -1 : 1;
-      if (depth === 0) {
-        end = tag.index + tag[0].length;
-        break;
-      }
-    }
-    ranges.push({ start, end, year });
-  }
-  return ranges;
+// Fidelity links year headings to panels by fragment ID. A yearless viewer
+// inherits a date only inside that panel, including its nested divs.
+function collectFiddViewers(html: string, viewerPattern: RegExp) {
+  const years = new Map<string, string>();
+  const viewers = new Map<string, string | null>();
+  let heading = false;
+  let year: string | null = null;
+  let depth = 0;
+  collectPdfAnchors(html, {
+    tag(tag) {
+      if (/^<h5\b/i.test(tag)) heading = /\bcoh-accordion-title\b/.test(readHtmlAttribute(tag, "class") ?? "");
+      else if (/^<\/h5>/i.test(tag)) heading = false;
+      else if (/^<div\b/i.test(tag)) {
+        year ??= years.get(readHtmlAttribute(tag, "id") ?? "") ?? null;
+        if (year) depth++;
+      } else if (/^<\/div>/i.test(tag) && depth && --depth === 0) year = null;
+    },
+    anchor({ href, text }) {
+      if (heading && href.startsWith("#") && /^(?:19|20)\d{2}$/.test(text)) years.set(href.slice(1), text);
+      if (viewerPattern.test(href) && viewers.get(href) == null) viewers.set(href, year);
+    },
+  });
+  if (depth) throw new Error("fidd-independent-assurance: unterminated year panel");
+  return viewers;
 }
 
 function assertWidenHost(value: string, label: string): void {
@@ -127,18 +111,7 @@ export function fiddIndependentAssuranceProfile(
     indexHeaders: { "User-Agent": FIDD_INDEX_USER_AGENT },
     prepareIndexHtml: async (html, signal, ctx, manifest) => {
       if (!manifest) throw new Error("fidd-independent-assurance: viewer discovery requires the reviewed manifest");
-      const yearRanges = extractAccordionYearRanges(html);
-      const viewerByUrl = new Map<string, string | null>();
-      for (const match of html.matchAll(/href\s*=\s*"([^"]+)"/gi)) {
-        const url = match[1].replace(/&amp;/g, "&");
-        if (!viewerPattern.test(url)) continue;
-        const pos = match.index ?? 0;
-        const accordionYear = yearRanges.find((range) => pos >= range.start && pos < range.end)?.year ?? null;
-        if (!viewerByUrl.has(url) || (viewerByUrl.get(url) == null && accordionYear != null)) {
-          viewerByUrl.set(url, accordionYear);
-        }
-      }
-      const viewerCandidates = [...viewerByUrl.entries()]
+      const viewerCandidates = [...collectFiddViewers(html, viewerPattern)]
         .map(([url, accordionYear]) => {
           const contextText = accordionYear ? `${FIDD_YEAR_CONTEXT_PREFIX}${accordionYear}` : "";
           const date = fiddReportDate(url, contextText);
@@ -167,16 +140,21 @@ export function fiddIndependentAssuranceProfile(
         validateResponse: (res) => assertWidenHost(res.url || viewer.url, "viewer response"),
       });
       assertWidenHost(response.finalUrl, "viewer response");
-      const downloadAnchor = response.body.match(/<a\b[^>]*\bid="download"[^>]*\bhref\s*=\s*"([^"]+)"[^>]*>/i);
-      if (!downloadAnchor) {
-        throw new Error("fidd-independent-assurance: download link is missing from the Widen viewer page");
+      const downloads: { href: string; start: number; end: number }[] = [];
+      collectPdfAnchors(response.body, {
+        anchor({ href }, tag, start) {
+          if (readHtmlAttribute(tag, "id") === "download") downloads.push({ href, start, end: start + tag.length });
+        },
+      });
+      if (downloads.length !== 1) {
+        throw new Error("fidd-independent-assurance: download link is missing from the Widen viewer page or duplicated");
       }
-      const absolute = new URL(downloadAnchor[1].replace(/&amp;/g, "&"), viewer.url).href;
+      const { href, start, end } = downloads[0]!;
+      const absolute = new URL(href, viewer.url).href;
       assertWidenHost(absolute, "download");
-      const rewrittenAnchor =
-        `${downloadAnchor[0].replace(downloadAnchor[1], absolute)}${FIDD_YEAR_CONTEXT_PREFIX}${viewer.year} `;
       return {
-        html: response.body.replace(downloadAnchor[0], rewrittenAnchor),
+        html: response.body.slice(0, start) + `<a href="${absolute}">${FIDD_YEAR_CONTEXT_PREFIX}${viewer.year} `
+          + response.body.slice(end),
         newerUnreviewedReport: newest.date > manifest.reportDate ? { reportDate: newest.date, reportUrl: newest.url } : null,
       };
     },

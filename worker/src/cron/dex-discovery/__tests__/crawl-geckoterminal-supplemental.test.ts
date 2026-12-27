@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { sleepWithSignal } from "../../../lib/abort";
-import { crawlTokenPools } from "../../dex-liquidity/crawl-helpers";
 import { fetchGtTokenPools } from "../../dex-liquidity/geckoterminal-shared";
 import type { GtPool } from "../../dex-liquidity/types";
 import { crawlGeckoTerminalPoolsStage } from "../crawl-geckoterminal-pools";
@@ -48,11 +47,48 @@ function crawlSupplemental(
 ) {
   return crawlGeckoTerminalPoolsStage({
     coinTargets, cgPriceObservationTargets: new Set(), context,
-    dependencies: { crawlTokenPools, fetchGtTokenPools: fetchPools, sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}) },
+    dependencies: { fetchGtTokenPools: fetchPools, sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}) },
   });
 }
 
 describe("supplemental GeckoTerminal deployment discovery", () => {
+  it.each([
+    ["ethereum", "0xabc", "0xabc", "curve", "0", 0],
+    ["bsc", "0xabc", "0xabc", "curve-bsc", "0", 1],
+    ["solana", "MintCase", "mintCase", "orca", "0", 0],
+    ["solana", "MintCase", "MintCase", "orca", "5000000", 1],
+    ["solana", "MintCase", "MintCase", "orca", "5000001", 0],
+  ] as const)("checks venue, mint case and turnover on %s %s/%s %s %s", async (chain, address, baseToken, dex, volume, count) => {
+    const stage = context("usdc-circle");
+    const row = coinGeckoPool({ network: chain, baseToken, dex, volume, reserve: "100000", address: "PoolCase" });
+    await crawlSupplemental([{ chain, address, decimals: 6 }], stage, async () => ({
+      rows: [row], complete: true, cappedAtMaxPages: false, failedAfterRows: null,
+    }));
+    expect(stage.pools).toHaveLength(count);
+    if (count && chain === "solana") expect(stage.pools[0]?.poolId).toBe("solana:PoolCase");
+  });
+
+  it.each([null, "0.8", "1"])("checks quiet pool coherence before recording a price (ratio %s)", async (ratio) => {
+    const stage = context("usdc-circle");
+    const pool = coinGeckoPool({ volume: "0", basePrice: "1", quotePrice: "1" });
+    Object.assign(pool.attributes, { base_token_price_quote_token: ratio });
+    const result = await crawlSupplemental([{ chain: "ethereum", address: "0xabc", decimals: 6 }], stage,
+      async () => ({ rows: [pool], complete: true, cappedAtMaxPages: false, failedAfterRows: null }));
+    expect(result.providerChecks[0]).toMatchObject({ status: "success", providerReturnedRows: 1 });
+    expect(stage.hasUsablePoolPrice).toBe(ratio === "1");
+    expect(stage.pools).toHaveLength(ratio === "1" ? 1 : 0);
+  });
+
+  it("quarantines malformed TVL and keeps unreadable prices and volumes absent", async () => {
+    const stage = context("usdc-circle");
+    const rows = [coinGeckoPool({ reserve: "100000usd" }), coinGeckoPool({ basePrice: "1.001usd" }),
+      coinGeckoPool({ address: "0xPool2", volume: "100usd" })];
+    const result = await crawlSupplemental([{ chain: "ethereum", address: "0xabc", decimals: 6 }], stage,
+      async () => ({ rows, complete: true, cappedAtMaxPages: false, failedAfterRows: null }));
+    expect(result.providerChecks[0]?.status).toBe("degraded");
+    expect(stage.pools).toMatchObject([{ priceUsd: null }, { volume24h: null }]);
+  });
+
   it.each([
     ...[null, undefined, "bad", "NaN", "Infinity", "-1"].map((tvl) => [tvl, "1", false, false, 0, true] as const),
     ["bad", "1", true, false, 0, true],

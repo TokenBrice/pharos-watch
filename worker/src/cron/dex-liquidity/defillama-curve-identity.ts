@@ -4,8 +4,6 @@ import { CURVE_API_CHAIN_PATHS } from "./constants";
 import { isStructurallyCompleteDefiLlamaEnrichedRow } from "./defillama-v4-identity";
 import type { LlamaPool } from "./types";
 
-export const DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES = 64 * 1024;
-export const DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS = 10_000;
 const DEFILLAMA_CURVE_IDENTITIES_MAX_ROWS = 2_000;
 
 export interface CurveCachedIdentity {

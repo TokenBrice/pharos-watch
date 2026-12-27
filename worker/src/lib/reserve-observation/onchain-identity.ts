@@ -1,6 +1,5 @@
 import { keccak256 } from "viem/utils";
 import { fetchEvmStorageAtBlock } from "../evm-rpc";
-import type { EvmMulticall3Result } from "../evm-rpc";
 import type { LiveReserveInput } from "@shared/types/live-reserves";
 import { runAdapterIo } from "./concurrency";
 import type { ReserveObservationContext } from "./types";
@@ -21,14 +20,6 @@ export function implementationAddressFromSlot(word: Hex | null): string | null {
 
 export function runtimeCodeHash(code: Hex | null): string | null {
   return code ? keccak256(code).toLowerCase() : null;
-}
-
-export function multicallResultByLabel(
-  results: readonly EvmMulticall3Result[],
-  label: string,
-): Hex | null {
-  const result = results.find((candidate) => candidate.label === label);
-  return result?.success && result.returnData !== "0x" ? result.returnData : null;
 }
 
 /**

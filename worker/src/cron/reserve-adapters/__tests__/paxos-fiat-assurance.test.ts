@@ -728,6 +728,7 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
   it("rejects a yearless viewer link outside any year accordion and duplicate reviewed-period viewers", async () => {
     installAdapterNetwork({ html: { [VIEWER_URL]: viewerFixture() } });
     const prepare = prepareViewer();
+    await expect(prepare(link(VIEWER_URL, "November").repeat(5001))).rejects.toThrow("anchor candidates");
     await expect(prepare(link(VIEWER_URL, "November outside accordion"))).rejects.toThrow("no dated attestation viewer link found");
     const revised = link(viewerUrl("otherviewer", "november"), "November revised");
     await expect(prepare(fiddIndexFixture(revised))).rejects.toThrow("reviewed-period viewer link is missing or duplicated");
@@ -1164,6 +1165,8 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("dates every real archive row, including escaped apostrophes and two-digit years", async () => {
+    await expect(profile.prepareIndexHtml!(link(newer, "November").repeat(5001), new AbortController().signal, undefined))
+      .rejects.toThrow("anchor candidates");
     const anchors = await archiveAnchors();
     expect(anchors).toHaveLength(23);
     expect(anchors.every(({ href, text }) => profile.isReportCandidate(href, text))).toBe(true);

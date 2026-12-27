@@ -38,7 +38,7 @@ import {
   DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE, getCurveFiatMarketAssetId,
 } from "../measured-execution/valuation-admission";
 import { isOperationalDexMeasuredFailure } from "../measured-execution/evidence-reader";
-import { buildStoredChallengerPoolsJson, evaluateDexPriceChallengerPoolAdmission } from "./challenger-publish";
+import { evaluateDexPriceChallengerPoolAdmission } from "./challenger-publish";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
@@ -99,7 +99,7 @@ export function buildStoredTopPoolsJson(
     if (challenger && !challenger.upstreamKeys && !challenger.curveNavSpotQuote && challenger.tvlUsd === pool.tvlUsd) {
       return { ...pool, price };
     }
-    // Main weights the top-pool price by total inventory, regardless of its receipt.
+    // Keep restricted quotes display-only for readers that cannot verify their support.
     return {
       ...pool,
       displayPrice: price,
@@ -756,8 +756,6 @@ export interface HistoricalSnapshotWriteResult {
   snapshotRowsWritten: number;
   skipped: boolean;
   writeFailed: boolean;
-  historyRowsPruned: number;
-  retentionPruneFailed: boolean;
 }
 
 interface CandidateGenerationCoverage {
@@ -1343,9 +1341,7 @@ export async function persistScores(
         JSON.stringify(m.chainTvl),
         // `volumeReading` is producer-internal raw evidence (aged readings included); never published.
         buildStoredTopPoolsJson(id, m.topPools, challengerNowSec, coinCurveNavRejections, retainedPools ?? m.topPools),
-        retainedPools == null
-          ? null
-          : buildStoredChallengerPoolsJson(id, retainedPools, POOL_CHALLENGE_MIN_TVL, challengerNowSec, coinCurveNavRejections),
+        null, // Clear legacy quotes for one release so rollback readers cannot reuse them with a fresh updated_at.
         sr.score,
         sr.hhi,
         sr.avgStress,
@@ -1520,10 +1516,6 @@ export async function writeHistoricalSnapshots(
       .filter(([, scoreResult]) => buildDexExitRouteHistoryJson(scoreResult) != null)
       .map(([id]) => id),
   );
-  // Daily DEX liquidity history is a permanent archive (no automatic age delete).
-  const historyRowsPruned = 0;
-  const retentionPruneFailed = false;
-
   try {
     throwIfAborted(signal);
     const existing = await db
@@ -1560,8 +1552,6 @@ export async function writeHistoricalSnapshots(
         snapshotRowsWritten: 0,
         skipped: true,
         writeFailed: false,
-        historyRowsPruned,
-        retentionPruneFailed,
       };
     }
 
@@ -1628,8 +1618,6 @@ export async function writeHistoricalSnapshots(
       snapshotRowsWritten: snapshotRows.length,
       skipped: false,
       writeFailed: false,
-      historyRowsPruned,
-      retentionPruneFailed,
     };
   } catch (err) {
     rethrowIfAborted(err, signal);
@@ -1638,8 +1626,6 @@ export async function writeHistoricalSnapshots(
       snapshotRowsWritten: 0,
       skipped: false,
       writeFailed: true,
-      historyRowsPruned,
-      retentionPruneFailed,
     };
   }
 }

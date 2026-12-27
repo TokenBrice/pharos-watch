@@ -13,7 +13,7 @@ import {
 } from "./helpers";
 import type { AdapterFn, AdapterContext } from "./types";
 import { decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
+import { indexEvmObservationResults, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 
 const ADAPTER_KEY = "alchemix-myt";
 const SELECTORS = {
@@ -106,7 +106,7 @@ async function readDeployment(
       stateBlockHash: plan.observedBlock.blockHash,
     });
     if (!results || results.length !== calls.length) fail(chain, `${stage} multicall failed`);
-    const byLabel = new Map(results.map((result) => [result.label, result]));
+    const byLabel = indexEvmObservationResults("alchemix-myt", results, new Set(calls.map(({ label }) => label)));
     // Fails closed unless the caller checks hasData() first.
     const raw = (label: string): string => {
       const result = byLabel.get(label);

@@ -42,11 +42,8 @@ export const PUBLIC_RPC_URLS: Readonly<Record<string, string>> = {
   etherlink: "https://node.mainnet.etherlink.com",
   // Hedera's public read surface is the mirror node REST API (contracts/call
   // for EVM-equivalent view calls, blocks, tokens) — not a JSON-RPC endpoint.
-  // Consumed by the hliquity-hedera reserve adapter family.
   hedera: "https://mainnet-public.mirrornode.hedera.com/api/v1",
-  // Cardano's public query surface is the Koios REST API (tip, address_info,
-  // asset_info) — not a JSON-RPC endpoint. Consumed by the djed-cardano
-  // reserve adapter through the koios.ts bounded reader.
+  // Cardano supply reads use the Koios REST API (tip and asset_info).
   cardano: "https://api.koios.rest/api/v1",
   // Tezos's public query surface is the TzKT indexer REST API (head, contract
   // storage, bigmap keys at a pinned level) — not a JSON-RPC endpoint.

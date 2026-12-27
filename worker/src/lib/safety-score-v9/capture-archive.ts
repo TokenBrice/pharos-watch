@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Buffer as NodeBuffer } from "node:buffer";
 import { safetyScoreCaptureArchiveKey } from "./capture-archive-contract";
 import type { SafetyScoreCaptureArchiveCacheRows, SafetyScoreCaptureArchiveObject } from "@shared/types/safety-score-capture-archive";
@@ -55,12 +56,21 @@ function waitForArchiveOperation<T>(operation: Promise<T>, signal: AbortSignal):
 }
 
 async function persistArchiveIndex(db: D1Database, index: ArchiveIndex, signal: AbortSignal): Promise<void> {
-  await executeAtomicBatch(db, [db.prepare(`INSERT OR IGNORE INTO safety_score_capture_archive
-    (generation_id, published_at, methodology_version, policy_digest, evaluation_build_digest,
-     r2_key, object_sha256, object_bytes, archived_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+  const identity = [
     index.generationId, index.publishedAt, index.methodologyVersion, index.policyDigest,
-    index.evaluationBuildDigest, index.key, index.digest, index.bytes, Math.floor(Date.now() / 1_000),
-  )], { signal });
+    index.evaluationBuildDigest, index.key, index.digest, index.bytes,
+  ];
+  // A retry may observe an earlier archive clock, but every identity field must agree.
+  const [, verified] = await executeAtomicBatch(db, [
+    db.prepare(`INSERT OR IGNORE INTO safety_score_capture_archive
+      (generation_id, published_at, methodology_version, policy_digest, evaluation_build_digest,
+       r2_key, object_sha256, object_bytes, archived_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(...identity, Math.floor(Date.now() / 1_000)),
+    db.prepare(`SELECT 1 FROM safety_score_capture_archive WHERE generation_id = ? AND published_at = ?
+      AND methodology_version = ? AND policy_digest = ? AND evaluation_build_digest = ?
+      AND r2_key = ? AND object_sha256 = ? AND object_bytes = ?`).bind(...identity),
+  ], { signal, returnResults: true });
+  if (verified?.results.length !== 1) throw new Error("capture-index-conflict");
 }
 
 async function persistArchiveIndexWithinBudget(db: D1Database, index: ArchiveIndex): Promise<void> {
@@ -71,6 +81,12 @@ async function persistArchiveIndexWithinBudget(db: D1Database, index: ArchiveInd
     await waitForArchiveOperation(persistArchiveIndex(db, index, timeout.signal), timeout.signal);
   } finally {
     timeout.dispose();
+  }
+}
+
+class CaptureObjectConflict extends Error {
+  constructor() {
+    super("capture-object-conflict");
   }
 }
 
@@ -106,6 +122,7 @@ function handOffArchiveOperation(
         job: "compute-safety-score-v9", message: "Late Safety capture completion did not confirm indexing",
         metadata: { generationId: index.generationId, uploaded,
           reason: continuation.isTimedOut() ? "capture-continuation-timeout"
+            : error instanceof CaptureObjectConflict ? error.message
             : uploaded ? "capture-index-write-failed" : "capture-upload-failed",
           ...(continuation.isTimedOut() || (error instanceof Error && error.message === "capture-index-write-timeout")
             ? { outcome: "outcome-unknown" } : {}),
@@ -182,16 +199,27 @@ export async function archiveSafetyScoreCapture(input: {
       methodologyVersion: object.methodologyVersion, policyDigest: object.policyDigest,
       evaluationBuildDigest: object.evaluationBuildDigest, key, digest, bytes: objectBytes,
     };
-    const upload = input.bucket.put(key, value, {
+    const bucket = input.bucket;
+    const upload = bucket.put(key, value, {
+      onlyIf: { etagDoesNotMatch: "*" },
       httpMetadata: { contentType: "application/json" },
       customMetadata: {
         sha256: digest, generationId: object.generationId, publishedAt: String(object.publishedAt),
         methodologyVersion: object.methodologyVersion, policyDigest: object.policyDigest,
         evaluationBuildDigest: object.evaluationBuildDigest,
       },
-    }).then(stored => {
-      if (!stored) throw new Error("capture-upload-not-stored");
-      return stored;
+    }).then(async stored => {
+      if (stored) return;
+      // A conditional miss can repair a missing index only for the exact same object.
+      const existing = await bucket.get(key);
+      if (!existing || existing.size !== objectBytes) {
+        await existing?.body.cancel();
+        throw new CaptureObjectConflict();
+      }
+      const body = new Uint8Array(await existing.arrayBuffer());
+      if (body.byteLength !== objectBytes || createHash("sha256").update(body).digest("hex") !== digest) {
+        throw new CaptureObjectConflict();
+      }
     });
     pending = upload;
     await waitForArchiveOperation(upload, budget.signal);
@@ -204,6 +232,7 @@ export async function archiveSafetyScoreCapture(input: {
     const interrupted = input.signal?.aborted || budget?.isTimedOut();
     if (input.signal?.aborted) reason = "capture-aborted";
     else if (budget?.isTimedOut() && phase === "upload") reason = "capture-upload-timeout";
+    else if (error instanceof CaptureObjectConflict) reason = error.message;
     const outcome = interrupted && pending && index
       ? handOffArchiveOperation(pending, input.db, index, phase, input.ctx) : undefined;
     logWorkerEvent({ scope: "lib", level: "warn", event: "safety_score_capture_archive_failed",

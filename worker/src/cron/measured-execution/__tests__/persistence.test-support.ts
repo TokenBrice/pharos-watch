@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { DexMeasuredExecutionProfile, DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { restoreSolanaAccountDataTuple } from "@shared/lib/__tests__/gzip-fixture.test-support";
-import { SolanaDexBankCaptureSchema, type SolanaDexNativeGeneration } from "@shared/types/solana-dex-bank";
+import { SolanaDexNativeGenerationSchema, SolanaDexBankCaptureSchema, type SolanaDexNativeGeneration } from "@shared/types/solana-dex-bank";
 import nativeFixture from "../../dex-liquidity/__tests__/fixtures/whirlpool-slot-449058549.json";
 import { decodeWhirlpool } from "../../../lib/solana-whirlpool/whirlpool-quote";
 import { packMeasuredCohortParts, utf8ByteLength, type PersistedMeasuredQuoteCohortRecord } from "../cohort-store";
@@ -242,4 +242,15 @@ export function makeNativeGenerationFixture(generationId = "native-current", sta
       dependencyAddresses: [],
       inputPriceUsd: 1, inputDecimals: 6, points: [{ status: "full-fill", notionalUsd: 1_000, quotedAt: startedAt + 30,
         slot: nativeFixture.slot, amountInRaw: nativeFixture.amountIn, amountOutRaw: nativeFixture.amountOut, outputRef: `${bankRef}:quote:1000` }] }] };
+}
+
+export async function readNativePublication(db: D1Database, profileId: string) {
+  const row = await db.prepare(`SELECT generation_id AS generationId, source_generation_id AS sourceGenerationId,
+      started_at AS startedAt, published_at AS publishedAt, json_group_array(json(quote_json)) FILTER (WHERE quote_json IS NOT NULL) AS quotes
+    FROM dex_native_publication_pointers JOIN dex_native_generations USING (profile_id, generation_id)
+    LEFT JOIN dex_native_generation_quotes USING (generation_id)
+    WHERE profile_id = ? GROUP BY generation_id`).bind(profileId).first<{ quotes: string }>();
+  return row && SolanaDexNativeGenerationSchema.parse({
+    ...row, profileId, schemaVersion: "solana-dex-generation-v1", scoreEligible: false, quotes: JSON.parse(row.quotes),
+  });
 }

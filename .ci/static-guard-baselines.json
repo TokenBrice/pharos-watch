@@ -1405,11 +1405,10 @@
       },
       "worker/src/cron/reserve-adapters/fidd-independent-assurance.ts": {
         "eslint-disable": {
-          "count": 2,
+          "count": 1,
           "kind": "eslint-disable",
           "reason": "Legacy ESLint suppressions retained only for the listed statements.",
           "fingerprints": [
-            "b509d2b0ce64cb600a26975e",
             "aeee58ea62ea424b154c7ba4"
           ]
         }

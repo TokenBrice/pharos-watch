@@ -1,3 +1,4 @@
+import { exceedsPoolTurnoverLimit } from "../dex-liquidity/pool-volume-sanity";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { canonicalExitRouteScopedId, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
@@ -270,7 +271,7 @@ export async function crawlDexScreenerPoolsStage({
         const rawVol24h: unknown = pair.volume?.h24;
         const vol24h = typeof rawVol24h === "number" && Number.isFinite(rawVol24h) && rawVol24h >= 0 ? rawVol24h : null;
         if (!(vol24h != null && vol24h > 0) && liquidityUsd < 10_000) continue;
-        if (vol24h != null && liquidityUsd > 0 && vol24h / liquidityUsd > 50) continue;
+        if (exceedsPoolTurnoverLimit(liquidityUsd, vol24h)) continue;
 
         if (isBlockedDexId(dexId)) continue;
 

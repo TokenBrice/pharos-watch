@@ -54,6 +54,7 @@ jobs:
             public/postman/pharos-api.postman_environment.json
             shared/data/entities/entities.client.generated.json
             shared/data/loan-collateral-exposure/index.generated.json
+            shared/data/safety-score-v9/custody-entities.generated.json
             shared/data/safety-score-v9/evidence-gap-classifications-v1.json
             shared/data/safety-score-v9/incident-reviews-v1.json
             shared/data/safety-score-v9/incident-runtime-v1.generated.json
