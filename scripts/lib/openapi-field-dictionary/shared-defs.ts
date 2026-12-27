@@ -50,7 +50,7 @@ export const SHARED_DEFS_DICTIONARY: SchemaDictionaryFragment = {
       degraded: "Count of tracked rows in the degraded age band.",
       stale: "Count of tracked rows past the staleness threshold.",
     },
-    Shared_array: {
+    Shared_array_2: {
       id: "Canonical Pharos stablecoin ID.",
       score: "Published Safety Score numeric value (0-100), or null on not-rated or pipeline-gap.",
       grade: "Published Safety Score letter grade (e.g. `A`, `B+`, `NR`), or null on pipeline-gap.",

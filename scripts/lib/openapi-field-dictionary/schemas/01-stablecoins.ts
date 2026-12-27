@@ -25,16 +25,28 @@ const jupiterCheck = {
   blockId: "Block identifier reported by Jupiter.",
   liquidityUsd: "Liquidity reported by Jupiter in USD.",
 };
+const chainlinkCheck = {
+  ...comparison,
+  agrees: "True when the quiet Chainlink heartbeat quote was within max(50, deviationBps) basis points of the published market price.",
+  chain: "Canonical Pharos EVM chain ID hosting the Chainlink aggregator proxy.",
+  proxyAddress: "Lowercase EVM address of the verified Chainlink aggregator proxy.",
+  heartbeatSec: "Configured Chainlink feed heartbeat interval in seconds.",
+  deviationBps: "Configured Chainlink feed deviation threshold in basis points.",
+};
 
 /**
  * Domain 01: StablecoinListResponse, StablecoinDetailResponse,
  * StablecoinSummaryResponse, StablecoinChartResponse, ResolveResponse.
  */
 export const SCHEMA_DICTIONARY_01_STABLECOINS: SchemaDictionaryFragment = {
-  sharedDefs: { Shared_kind_source_priceUsd: dexCheck, Shared_kind_source_mint: jupiterCheck },
+  sharedDefs: {
+    Shared_kind_source_priceUsd: dexCheck,
+    Shared_kind_source_mint: jupiterCheck,
+    Shared_kind_source_chain: chainlinkCheck,
+  },
   paths: {
-    // The normalized list embeds the same two variants inline.
-    ...Object.fromEntries(Object.entries({ ...dexCheck, ...jupiterCheck }).map(([field, text]) =>
+    // The normalized list embeds all three variants inline.
+    ...Object.fromEntries(Object.entries({ ...dexCheck, ...jupiterCheck, ...chainlinkCheck, agrees: comparison.agrees }).map(([field, text]) =>
       [`StablecoinListResponse.peggedAssets.priceChecks.${field}`, text])),
     "ResolveResponse.mode": "Resolution mode matched by the request (`deployment`, `address`, `coin`, or `batch`).",
     "ResolveResponse.matched": "True when the requested contract or deployment resolved to a tracked Pharos asset.",

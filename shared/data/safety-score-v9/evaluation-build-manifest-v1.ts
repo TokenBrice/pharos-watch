@@ -133,6 +133,10 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "sha256": "07634124fafb230b8e11abcc711f2f3f186c39c96d962fa47f454d3173adbba5"
     },
     {
+      "path": "shared/lib/chainlink-market-feeds.ts",
+      "sha256": "6656efa45614cdde52a4ddcb730506ed4460f7703420fe60a75c987f64cb9ce7"
+    },
+    {
       "path": "shared/lib/chains/circulating.ts",
       "sha256": "a3a5979df78a2a68518eb1508dced4be95bdd7c34914a9e90e052a13042df35a"
     },
@@ -1503,7 +1507,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "05575a468ffe33b7af50ae4c24e3154ec6ce2d2f07ec881de6bb220a972cf854"
+  "digest": "eccd0ec3fb1978d7b08e5a80cc4ccb70cdbd1b47e471b8cefddd6aff3eb47cfd"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

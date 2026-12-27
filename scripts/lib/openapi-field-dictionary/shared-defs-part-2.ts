@@ -24,12 +24,12 @@ export const SHARED_DEFS_PATH_PART_2: Record<string, string> = {
   "SharedComponents.$defs.Shared_aggregateUniverse_totalMcapUsd_supplyCoverage.safetyScores.provenance.model":
     "Safety Score model generation (`v9` or legacy `v8`) attested by the publication provenance envelope.",
 
-  // Shared_array_113 — nested path disambiguations (exit breakdown alternatives)
-  "SharedComponents.$defs.Shared_array_113.routeSuspension.routeId":
+  // Shared_array_114 — nested path disambiguations (exit breakdown alternatives)
+  "SharedComponents.$defs.Shared_array_114.routeSuspension.routeId":
     "Canonical route identifier naming the specific suspended redemption channel.",
-  "SharedComponents.$defs.Shared_array_113.conversion.inputCapacityUsd":
+  "SharedComponents.$defs.Shared_array_114.conversion.inputCapacityUsd":
     "Observed gross input capacity in USD for the conversion step, or null when unmeasured.",
-  "SharedComponents.$defs.Shared_array_113.testedInput.inputCapacityUsd":
+  "SharedComponents.$defs.Shared_array_114.testedInput.inputCapacityUsd":
     "Observed gross input capacity in USD available at the tested notional size.",
 
   // Shared_Union_68 — safetySnapshot vs liveSafetyHydration disambiguations
@@ -267,7 +267,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Total elapsed duration of the resolved depeg incident in hours.",
   },
 
-  Shared_array_113: {
+  Shared_array_114: {
     key:
       "Unique exit-breakdown route key distinguishing this alternative route within the asset's Exit pillar.",
     routeId:
@@ -509,7 +509,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "SGD SORA benchmark metadata slot; currently null while no stable public feed is wired.",
   },
 
-  Shared_array_109: {
+  Shared_array_110: {
     key:
       "Unique sorted component key identifying this Backing reserve exposure, residual, concentration, or mechanism row.",
     label:
@@ -807,7 +807,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Resulting maximum score ceiling (0-100), equal to `max(0, floor(parentScore - appliedDiscount))`.",
   },
 
-  Shared_array_107: {
+  Shared_array_108: {
     key:
       "Backing sub-group identifier (`reserves` or `mechanism`).",
     label:
@@ -822,7 +822,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Normalized weight (0-1) applied to this Backing sub-group; defaults to 0 when excluded.",
   },
 
-  Shared_array_79: {
+  Shared_array_80: {
     upstreamAssetId:
       "Canonical Pharos stablecoin ID of the required serial upstream parent asset.",
     score:
@@ -960,7 +960,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Unit basis label describing the raw integer scale of the keeper supply screen fields.",
   },
 
-  Shared_array_95: {
+  Shared_array_96: {
     source:
       "Originating V9 evaluation stage (`active-depeg`, `parent-score`, `peg-performance`, `pillar-score`, `reason`, `structural-signal`, or `realized-holder-loss`).",
     path:
@@ -1046,7 +1046,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Concise analyst explanation of the ecosystem dependency concentration risk.",
   },
 
-  Shared_array_22: {
+  Shared_array_23: {
     upstreamAssetId:
       "Canonical Pharos stablecoin ID of the upstream asset in this economic dependency role.",
     economicRole:
@@ -1123,7 +1123,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Upper Wilson confidence interval bound (0-1) on the horizon resolution probability.",
   },
 
-  Shared_array_86: {
+  Shared_array_87: {
     kind:
       "Failure-domain category (`reserve-issuer`, `reserve-custodian`, `mint-control`, `upgrade-control`, `oracle-feed`, `bridge-route`, `redemption-rail`, `output-asset`, `chain`, or `dex-protocol`).",
     key:

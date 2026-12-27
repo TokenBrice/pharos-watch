@@ -8,24 +8,24 @@
  */
 
 export const SHARED_DEFS_PATH_PART_1: Record<string, string> = {
-  // Shared_array_5 (`ReserveBoundedFactOutputSchema`) nested-path disambiguations
-  "SharedComponents.$defs.Shared_array_5.scope.kind":
+  // Shared_array_6 (`ReserveBoundedFactOutputSchema`) nested-path disambiguations
+  "SharedComponents.$defs.Shared_array_6.scope.kind":
     "Granularity discriminator for the bounded-fact scope (`reserve-envelope`, `exposure`, or `sub-instrument`).",
-  "SharedComponents.$defs.Shared_array_5.scope.instrumentId":
+  "SharedComponents.$defs.Shared_array_6.scope.instrumentId":
     "Identifier of the specific sub-instrument within the referenced reserve exposure targeted by this fact.",
-  "SharedComponents.$defs.Shared_array_5.scope.coverageAsOfSec":
+  "SharedComponents.$defs.Shared_array_6.scope.coverageAsOfSec":
     "Unix-second (UTC) snapshot timestamp for `scope.coveredShare`, matching the fact `asOfSec`.",
-  "SharedComponents.$defs.Shared_array_5.provenance.kind":
+  "SharedComponents.$defs.Shared_array_6.provenance.kind":
     "Provenance mode (`reviewed-research` for analyst-verified terms or `producer-observation` for automated telemetry).",
-  "SharedComponents.$defs.Shared_array_5.maximumTerm.unit":
+  "SharedComponents.$defs.Shared_array_6.maximumTerm.unit":
     "Calendar unit (`days` or `calendar-months`) for the contractual maximum maturity term.",
-  "SharedComponents.$defs.Shared_array_5.allocations.maximumTerm":
+  "SharedComponents.$defs.Shared_array_6.allocations.maximumTerm":
     "Maximum permitted maturity term (`value` and `unit`) for this eligible asset class, or null when uncapped.",
-  "SharedComponents.$defs.Shared_array_5.allocations.maximumTerm.unit":
+  "SharedComponents.$defs.Shared_array_6.allocations.maximumTerm.unit":
     "Calendar unit (`days` or `calendar-months`) for this eligible asset class's maximum maturity term.",
-  "SharedComponents.$defs.Shared_array_5.instruments.denomination":
+  "SharedComponents.$defs.Shared_array_6.instruments.denomination":
     "Currency or unit denomination of this holding's `grossMarkedValue`, matching the parent fact `denomination`.",
-  "SharedComponents.$defs.Shared_array_5.businessDayTerms.stages.businessDays":
+  "SharedComponents.$defs.Shared_array_6.businessDayTerms.stages.businessDays":
     "Non-negative integer business days allocated to this sequential realization or payment stage.",
 
   // Shared_Union_262 (`SafetyScoreV9BreakdownsSchema`) pillar-specific component lists
@@ -36,7 +36,7 @@ export const SHARED_DEFS_PATH_PART_1: Record<string, string> = {
 };
 
 export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
-  Shared_array_5: {
+  Shared_array_6: {
     factKey: "Stable unique key identifying this bounded reserve fact within the reserve snapshot.",
     scope: "Target coverage scope of the bounded fact (`reserve-envelope`, `exposure`, or `sub-instrument`).",
     coveredShare: "Fraction (0-1) of the reserve exposure represented by the targeted sub-instrument, or null when unmeasured.",
@@ -185,7 +185,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     issuerId: "Canonical issuer identifier for a direct `issuer`-scoped primary redemption route.",
   },
 
-  Shared_array_91: {
+  Shared_array_92: {
     signalKey: "Canonical key identifying the deployment-risk signal that triggered this score adjustment.",
     sourceSignalKeys: "Unique sorted underlying signal keys aggregated into this deployment-risk adjustment.",
     riskEventKey: "Identifier of the shared failure or risk event modeled by this deployment adjustment.",
@@ -280,7 +280,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     repricing: "Optional session-open repricing metadata comparing the pre-close reference against the first in-session tick.",
   },
 
-  Shared_array_81: {
+  Shared_array_82: {
     upstreamAssetId: "Canonical Pharos ID of the upstream reserve or collateral asset in this dependency basket.",
     weight: "Normalized basket exposure weight (0-1 fraction) of this upstream asset within the dependent asset's reserves.",
     score: "Upstream asset Backing-pillar or effective score (0-100) entering the basket calculation, or null when unavailable.",
@@ -343,7 +343,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     freezeLookthrough: "Optional diagnostic lookthrough quantifying upstream reserve freeze reach across holdings, or null.",
   },
 
-  Shared_array_70: {
+  Shared_array_71: {
     upstreamLabel: "Human-readable name of the upstream reserve or dependency entity from the source disclosure.",
     upstreamAssetId: "Canonical Pharos stablecoin ID of the upstream asset, or null when `identityVerified` is false or untracked.",
     share: "Exposed reserve share (0-1 fraction) attributable to this upstream entity, or null when unquantified.",
@@ -379,7 +379,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     documentation: "Optional additive T2 summary isolating documentation-classified non-critical facts and reason counts.",
   },
 
-  Shared_array_75: {
+  Shared_array_76: {
     code: "Canonical Safety Score V9 reason code naming the gap, exclusion, or condition causing `NR` or withhold.",
     message: "Human-readable explanation of the condition that prevented full rating of the asset.",
     field: "Exact input or card field path implicated by this `NR` reason, or null when asset-wide.",
@@ -427,7 +427,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     reasonCodes: "Unique sorted Safety Score V9 reason codes generated while resolving this asset's dependencies.",
   },
 
-  Shared_array_126: {
+  Shared_array_127: {
     code: "Canonical Safety Score V9 reason code grouped in the publication-level open-evidence summary.",
     bucket: "Disjoint open-evidence bucket (`documentation`, `issuer`, or `open`) counted by this reason row.",
     questions: "Count of unique open-evidence questions in `bucket` attributed to this reason `code`.",
@@ -476,7 +476,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     unavailableAmountEvents: "Count of blacklist events on the UTC day whose USD amount was unavailable rather than zero.",
   },
 
-  Shared_Union_178: {
+  Shared_Union_179: {
     agrees: "True when the TVL-weighted DEX reference price agrees with the primary price within tolerance.",
     sourcePools: "Number of admitted DEX liquidity pools contributing to the DEX price cross-check.",
     sourceTvl: "Total TVL in USD across the DEX pools contributing to the DEX price cross-check.",
@@ -488,7 +488,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     bonus: "Additive Exit Capacity pillar score bonus (0-100 points) credited for independent route diversification.",
   },
 
-  Shared_array_16: {
+  Shared_array_17: {
     code: "Machine-readable warning code identifying a yield rankings degradation or coverage caveat.",
     message: "Human-readable explanation of the active yield rankings warning.",
     reasons: "Optional list of granular sub-reason codes detailing the underlying causes of the warning.",
@@ -536,7 +536,7 @@ export const SHARED_DEFS_PART_1: Record<string, Record<string, string>> = {
     reason: "Machine-readable cause explaining a non-fresh or unavailable dependency status, or null when fresh.",
   },
 
-  Shared_array_127: {
+  Shared_array_128: {
     reason: "Documentation-class reason code (`no-scoring-path`, `unknown-scores-as-no-credit`, `unscored-diagnostic`, `coverage-label`, `immaterial-deployment`, or `reserve-dust`).",
     datums: "Count of documentation-classified evidence datums carrying this exact reason code.",
   },
