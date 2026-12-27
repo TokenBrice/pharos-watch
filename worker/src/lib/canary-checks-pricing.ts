@@ -26,7 +26,7 @@ import type { DepegObservationCensus } from "../cron/depeg-detection/types";
 const MAX_CANARY_METADATA_JSON_CHARS = 4_000;
 /** Two producer intervals: older evidence is not a current measurement (R3). */
 const STABLECOINS_RUN_MAX_AGE_SEC = CRON_INTERVALS["sync-stablecoins"] * 2;
-const HOURLY_GENERATION_MIN_GAP_SEC = 3_000;
+const HOURLY_GENERATION_MIN_GAP_SEC = 2_700;
 const HOURLY_RUN_LOOKBACK_SEC = 3 * 3_600;
 const DEX_ELIGIBLE_MIN_TVL_USD = 50_000;
 const KNOWN_OUTAGE_MAX_DURATION_SEC = 31 * 86_400;
@@ -418,37 +418,72 @@ interface WatermarkEntry {
   active: boolean;
 }
 
-function parseWatermarkMap(value: unknown): Record<string, WatermarkEntry> {
+type WatermarkReadResult<T> =
+  | { kind: "absent" }
+  | { kind: "ok"; value: T }
+  | { kind: "read-error"; error: unknown }
+  | { kind: "malformed" };
+
+function parseWatermarkEntryStrict(value: unknown): WatermarkEntry | null {
+  const entry = asRecord(value);
+  if (
+    !entry ||
+    typeof entry.baseline !== "number" ||
+    !Number.isFinite(entry.baseline) ||
+    entry.baseline < 0 ||
+    typeof entry.active !== "boolean"
+  ) {
+    return null;
+  }
+  return { baseline: entry.baseline, active: entry.active };
+}
+
+function parseWatermarkMapStrict(value: unknown): Record<string, WatermarkEntry> | null {
   const rec = asRecord(value);
-  if (!rec) return {};
+  if (!rec) return null;
   const out: Record<string, WatermarkEntry> = {};
   for (const [key, raw] of Object.entries(rec)) {
-    const entry = asRecord(raw);
-    if (
-      entry &&
-      typeof entry.baseline === "number" &&
-      Number.isFinite(entry.baseline) &&
-      entry.baseline >= 0 &&
-      typeof entry.active === "boolean"
-    ) {
-      out[key] = { baseline: entry.baseline, active: entry.active };
-    }
+    const entry = parseWatermarkEntryStrict(raw);
+    if (!entry) return null;
+    out[key] = entry;
   }
   return out;
 }
 
-async function readCanaryWatermarkJson(
+async function readCanaryWatermark<T>(
   db: D1Database,
   key: string,
+  parse: (raw: Record<string, unknown>) => T | null,
   signal?: AbortSignal,
-): Promise<Record<string, unknown> | null> {
+): Promise<WatermarkReadResult<T>> {
+  let cached: { value: string; updatedAt: number } | null;
   try {
-    const cached = await getCache(db, key, signal);
-    if (!cached?.value) return null;
-    return parseObjectMetadata(cached.value) ?? null;
-  } catch {
-    return null;
+    cached = await getCache(db, key, signal);
+  } catch (error) {
+    return { kind: "read-error", error };
   }
+  if (cached === null) return { kind: "absent" };
+  const raw = parseObjectMetadata(cached.value);
+  if (!raw || raw.version !== 1) return { kind: "malformed" };
+  const parsed = parse(raw);
+  return parsed ? { kind: "ok", value: parsed } : { kind: "malformed" };
+}
+
+function watermarkFailureOutcome(
+  read: Extract<WatermarkReadResult<unknown>, { kind: "read-error" | "malformed" }>,
+  key: string,
+  baseMetadata: Record<string, unknown>,
+): CanaryCheckOutcome {
+  return failedResult(
+    read.kind === "read-error" ? "pricing-watermark-read-failed" : "pricing-watermark-malformed",
+    {
+      ...baseMetadata,
+      watermarkKey: key,
+      ...(read.kind === "read-error"
+        ? { error: read.error instanceof Error ? read.error.message : String(read.error) }
+        : {}),
+    },
+  );
 }
 
 async function writeCanaryWatermarkJson(
@@ -466,7 +501,7 @@ async function writeCanaryWatermarkJson(
 
 interface ParsedProviderYield {
   configured: number;
-  attempted: number;
+  attempted: number | null;
   resolved: number;
   blocked: boolean;
   consecutiveBlocked: number | null;
@@ -484,9 +519,9 @@ function parseProviderYieldMap(
     const entry = asRecord(providers[provider]);
     if (!entry) continue;
     const configured = integerOrNull(entry.configured);
-    const attempted = integerOrNull(entry.attempted);
+    const attempted = entry.attempted === null ? null : integerOrNull(entry.attempted);
     const resolved = integerOrNull(entry.resolved);
-    if (configured == null || attempted == null || resolved == null) continue;
+    if (configured == null || (entry.attempted !== null && attempted == null) || resolved == null) continue;
     parsed[provider] = {
       configured,
       attempted,
@@ -525,8 +560,16 @@ async function checkPricingProviderZeroYield(
       return failedResult("pricing-yield-unreported", runTimeMetadata(latestRow, observedAt));
     }
     const previousMap = previousRow ? parseProviderYieldMap(parseObjectMetadata(previousRow.metadata)) : null;
-    const storedState = await readCanaryWatermarkJson(db, PRICING_PROVIDER_YIELD_STATE_KEY, signal);
-    const priorWatermarks = parseWatermarkMap(storedState?.providers);
+    const watermarkRead = await readCanaryWatermark(
+      db,
+      PRICING_PROVIDER_YIELD_STATE_KEY,
+      (raw) => parseWatermarkMapStrict(raw.providers),
+      signal,
+    );
+    if (watermarkRead.kind === "read-error" || watermarkRead.kind === "malformed") {
+      return watermarkFailureOutcome(watermarkRead, PRICING_PROVIDER_YIELD_STATE_KEY, runTimeMetadata(latestRow, observedAt));
+    }
+    const priorWatermarks = watermarkRead.kind === "ok" ? watermarkRead.value : {};
     const nextWatermarks: Record<string, WatermarkEntry> = { ...priorWatermarks };
     const outages = resolvePricingProviderKnownOutages(observedAt, knownOutageReviews);
 
@@ -714,20 +757,27 @@ async function checkPricingDexPromotionYield(
         ? measurement.rows[1]
         : undefined;
     if (!priorHourlyRow) {
-      try {
-        const wider = await loadPublishedStablecoinsRuns(db, observedAt, 10, signal, HOURLY_RUN_LOOKBACK_SEC);
-        priorHourlyRow = wider.find((row) => latestRow.started_at - row.started_at >= HOURLY_GENERATION_MIN_GAP_SEC);
-      } catch {
-        // Fall through to immediate predecessor when wider query is unavailable.
-      }
-      priorHourlyRow ??= measurement.rows[1];
+      const wider = await loadPublishedStablecoinsRuns(db, observedAt, 10, signal, HOURLY_RUN_LOOKBACK_SEC);
+      priorHourlyRow = wider.find((row) => latestRow.started_at - row.started_at >= HOURLY_GENERATION_MIN_GAP_SEC);
     }
     const priorDex = priorHourlyRow ? parseDexYield(parseObjectMetadata(priorHourlyRow.metadata)) : null;
 
-    const [eligibleDexRows, storedState] = await Promise.all([
+    const [eligibleDexRows, watermarkRead] = await Promise.all([
       loadEligibleDexProtocolRowCount(db, observedAt, signal),
-      readCanaryWatermarkJson(db, PRICING_DEX_PROMOTION_STATE_KEY, signal),
+      readCanaryWatermark(
+        db,
+        PRICING_DEX_PROMOTION_STATE_KEY,
+        (raw) => {
+          const total = parseWatermarkEntryStrict(raw.total);
+          const adapters = parseWatermarkMapStrict(raw.adapters);
+          return total && adapters ? { total, adapters } : null;
+        },
+        signal,
+      ),
     ]);
+    if (watermarkRead.kind === "read-error" || watermarkRead.kind === "malformed") {
+      return watermarkFailureOutcome(watermarkRead, PRICING_DEX_PROMOTION_STATE_KEY, runTimeMetadata(latestRow, observedAt));
+    }
 
     const dominant = dominantExclusionReason(currentDex.exclusionReasons);
     const currentTotal = totalDexPromotionsAndChecks(currentDex);
@@ -742,8 +792,8 @@ async function checkPricingDexPromotionYield(
       });
     }
 
-    const priorTotalEntry = parseWatermarkMap({ total: storedState?.total }).total;
-    const priorAdapters = parseWatermarkMap(storedState?.adapters);
+    const priorTotalEntry = watermarkRead.kind === "ok" ? watermarkRead.value.total : undefined;
+    const priorAdapters = watermarkRead.kind === "ok" ? watermarkRead.value.adapters : {};
     const nextAdapters: Record<string, WatermarkEntry> = { ...priorAdapters };
 
     const totalBaseline = priorTotalEntry?.baseline ?? Math.max(currentTotal, priorTotal ?? currentTotal);
@@ -773,7 +823,7 @@ async function checkPricingDexPromotionYield(
       adapterYields[adapter] = curCount;
       const storedAdapter = priorAdapters[adapter];
       const adapterBaseline = storedAdapter?.baseline ?? Math.max(curCount, prevCount ?? curCount);
-      const adapterExpected = adapterBaseline > 0 || (eligibleDexRows != null && eligibleDexRows > 0);
+      const adapterExpected = adapterBaseline > 0;
       const adapterActive =
         adapterExpected &&
         curCount === 0 &&
@@ -882,9 +932,27 @@ async function checkPricingSourceDepthRegression(
         ? parseNonNavSourceDepth(parseObjectMetadata(previousRow.metadata))
         : null;
 
-    const storedState = await readCanaryWatermarkJson(db, PRICING_SOURCE_DEPTH_STATE_KEY, signal);
-    const storedRegimes = asRecord(storedState?.regimes) ?? {};
-    const priorRegimeMap = parseWatermarkMap(storedRegimes[regime]);
+    const watermarkRead = await readCanaryWatermark(
+      db,
+      PRICING_SOURCE_DEPTH_STATE_KEY,
+      (raw) => {
+        const regimes = asRecord(raw.regimes);
+        if (!regimes) return null;
+        const out: Record<string, Record<string, WatermarkEntry>> = {};
+        for (const [regimeKey, rawMap] of Object.entries(regimes)) {
+          const parsedMap = parseWatermarkMapStrict(rawMap);
+          if (!parsedMap) return null;
+          out[regimeKey] = parsedMap;
+        }
+        return out;
+      },
+      signal,
+    );
+    if (watermarkRead.kind === "read-error" || watermarkRead.kind === "malformed") {
+      return watermarkFailureOutcome(watermarkRead, PRICING_SOURCE_DEPTH_STATE_KEY, runTimeMetadata(latestRow, observedAt));
+    }
+    const storedRegimes = watermarkRead.kind === "ok" ? watermarkRead.value : {};
+    const priorRegimeMap = storedRegimes[regime] ?? {};
     const nextRegimeMap: Record<string, WatermarkEntry> = { ...priorRegimeMap };
 
     const issues: string[] = [];

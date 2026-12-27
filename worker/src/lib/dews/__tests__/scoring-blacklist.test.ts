@@ -120,19 +120,13 @@ describe("buildDewsScoringResult peg reference admission", () => {
   });
 
   it("retains peer contagion across an isolated-flow WARNING crossing", () => {
-    const sourceState = createSourceState();
-    const assets = ["usdt-tether", "usdc-circle"].map<StablecoinData>((id, i) => ({ ...createAsset(id),
-      priceConfidence: i ? "low" : "fallback", circulating: { peggedUSD: 1e10 }, circulatingNative: 1e10 }));
-    sourceState.nativeHistory = new Map(assets.map((asset, i) => {
-      const anchor = i ? 1.08e10 : 1e11;
-      return [asset.id, { day: anchor, week: anchor }];
-    }));
-    assets.forEach((a, i) => sourceState.dexPrices.dexPriceMap.set(a.id, { dexPriceUsd: i ? 0.99 : 0.9, sourceTotalTvl: 2e6, updatedAt: 1 }));
-    const score = () => scoreRows(new Map(assets.map((a) => [a.id, a])), sourceState).find((r) => r.stablecoinId === "usdc-circle")!;
+    const s = createSourceState(), assets = ["usdt-tether", "usdc-circle"].map<StablecoinData>((id, i) => ({ ...createAsset(id), priceConfidence: i ? "low" : "fallback", circulating: { peggedUSD: 1e10 }, circulatingNative: 1e10 }));
+    s.nativeHistory = new Map(assets.map((a, i) => [a.id, { day: i ? 1.08e10 : 1e11, week: i ? 1.08e10 : 1e11 }]));
+    assets.forEach((a, i) => s.dexPrices.dexPriceMap.set(a.id, { dexPriceUsd: i ? 0.99 : 0.9, sourceTotalTvl: 2e6, updatedAt: 1 }));
+    const score = () => scoreRows(new Map(assets.map((a) => [a.id, a])), s).find((r) => r.stablecoinId === "usdc-circle")!;
     const base = score();
-    sourceState.mintBurn.mintBurnAgeSecById.set("usdc-circle", 0);
-    sourceState.mintBurn.mintBurnMap.set("usdc-circle", { isolated: true, epochIssue: null, burn24h: 3e6, mint24h: 5e5,
-      burnBaseline: 7e5, mintBaseline: 0, baselineDays: 30, valuation24h: "complete", burnBaselineValuation: "complete" });
+    s.mintBurn.mintBurnAgeSecById.set("usdc-circle", 0);
+    s.mintBurn.mintBurnMap.set("usdc-circle", { isolated: true, epochIssue: null, burn24h: 3e6, mint24h: 5e5, burnBaseline: 7e5, mintBaseline: 0, baselineDays: 30, valuation24h: "complete", burnBaselineValuation: "complete" });
     expect(base.score).toBe(63);
     const raised = score();
     expect(raised.score).toBe(65);
@@ -141,65 +135,49 @@ describe("buildDewsScoringResult peg reference admission", () => {
     expect(score().amplifiers.contagion).toBe(1);
   });
   it("applies only other coins' bumps across an ordinary WARNING crossing", () => {
-    const state = createSourceState();
-    const recipient = { ...createAsset("usdc-circle"), priceConfidence: "low" as const,
-      circulating: { peggedUSD: 1e10 }, circulatingNative: 1e10 };
-    const peer = { ...recipient, id: "usdt-tether", priceConfidence: "fallback" as const };
-    state.dexPrices.dexPriceMap.set(recipient.id, { dexPriceUsd: 0.99, sourceTotalTvl: 2e6, updatedAt: 1 });
+    const state = createSourceState(), rec = { ...createAsset("usdc-circle"), priceConfidence: "low" as const, circulating: { peggedUSD: 1e10 }, circulatingNative: 1e10 }, peer = { ...rec, id: "usdt-tether", priceConfidence: "fallback" as const };
+    state.dexPrices.dexPriceMap.set(rec.id, { dexPriceUsd: 0.99, sourceTotalTvl: 2e6, updatedAt: 1 });
     state.dexPrices.dexPriceMap.set(peer.id, { dexPriceUsd: 0.9, sourceTotalTvl: 2e6, updatedAt: 1 });
-    const results = [1.08e10, 1.09e10].map((anchor) => {
-      state.nativeHistory = new Map([[peer.id, { day: 1e11, week: 1e11 }], [recipient.id, { day: anchor, week: anchor }]]);
-      const firstPass = scoreRows(new Map([[recipient.id, recipient]]), state)[0]!;
-      const final = scoreRows(new Map<string, StablecoinData>([[peer.id, peer], [recipient.id, recipient]]), state)
-        .find((row) => row.stablecoinId === recipient.id)!;
+    const res = [1.08e10, 1.09e10].map((anchor) => {
+      state.nativeHistory = new Map([[peer.id, { day: 1e11, week: 1e11 }], [rec.id, { day: anchor, week: anchor }]]);
+      const firstPass = scoreRows(new Map([[rec.id, rec]]), state)[0]!;
+      const final = scoreRows(new Map<string, StablecoinData>([[peer.id, peer], [rec.id, rec]]), state).find((r) => r.stablecoinId === rec.id)!;
       expect(final.amplifiers.contagion).toBe(1.15);
       return { firstPass, final };
     });
-    expect(results.map(({ firstPass }) => firstPass.band)).toEqual(["ALERT", "WARNING"]);
-    expect(results[1].final.score).toBeGreaterThanOrEqual(results[0].final.score);
+    expect(res.map(({ firstPass }) => firstPass.band)).toEqual(["ALERT", "WARNING"]);
+    expect(res[1].final.score).toBeGreaterThanOrEqual(res[0].final.score);
   });
 
   it("fails a missing peg type closed instead of scoring a non-USD coin against $1", () => {
-    const eurc = {
-      ...createAsset("eurc-circle"), pegType: undefined, price: 1.09, priceConfidence: "high",
-      circulating: { peggedEUR: 50_000_000 }, circulatingPrevDay: { peggedEUR: 50_000_000 },
-      circulatingPrevWeek: { peggedEUR: 50_000_000 },
-    } as unknown as StablecoinData;
-
+    const eurc = { ...createAsset("eurc-circle"), pegType: undefined, price: 1.09, priceConfidence: "high", circulating: { peggedEUR: 5e7 }, circulatingPrevDay: { peggedEUR: 5e7 }, circulatingPrevWeek: { peggedEUR: 5e7 } } as unknown as StablecoinData;
     const state = createSourceState();
-    state.nativeHistory = new Map([[eurc.id, { day: 10_000_000, week: 10_000_000 }]]);
-    const result = buildDewsScoringResult({
-      assetById: new Map([["eurc-circle", eurc]]),
-      pegRates: { peggedEUR: 1.09 },
-      pegRateSources: { peggedEUR: "fallback" },
-      pegRateContributorCounts: { peggedEUR: 2 },
-      sourceState: state,
-      registerMalformedPersistedInput: () => {},
-    });
-
-    const row = result.results.find((entry) => entry.stablecoinId === "eurc-circle");
+    state.nativeHistory = new Map([[eurc.id, { day: 1e7, week: 1e7 }]]);
+    const row = buildDewsScoringResult({ assetById: new Map([["eurc-circle", eurc]]), pegRates: { peggedEUR: 1.09 }, pegRateSources: { peggedEUR: "fallback" }, pegRateContributorCounts: { peggedEUR: 2 }, sourceState: state, registerMalformedPersistedInput: () => {} }).results.find((e) => e.stablecoinId === "eurc-circle");
     expect(row).toBeDefined();
-    // R1: a missing peg type is unreadable evidence, not a $1 reference. The
-    // 1.09 EUR price must not score as a 900 bps depeg or grant market-price
-    // evidence for a coin trading at par.
-    expect(row!.signals.diverg).toMatchObject({
-      available: false,
-      value: 0,
-      unavailableReason: "peg-type-unavailable",
-    });
+    expect(row!.signals.diverg).toMatchObject({ available: false, value: 0, unavailableReason: "peg-type-unavailable" });
     expect(row!.evidenceKinds).not.toContain("market-price");
     expect(row!.score).toBe(0);
   });
 
-  it("keeps the USD identity spread with a live clock and a legacy DEX row", async () => {
-    const nowSec = Date.parse("2026-11-21T00:00:00Z") / 1000;
-    const asset = { ...createAsset("usdc-circle"), price: 1.0015, priceSource: "coinbase", priceObservedAt: nowSec - 60 };
+  it("keeps the USD identity spread with a live clock and a legacy DEX row, and withholds display-only venue spreads", async () => {
+    const nowSec = Date.parse("2026-11-21T00:00:00Z") / 1000, clock = nowSec - 60;
+    const asset = { ...createAsset("usdc-circle"), price: 1.0015, priceSource: "coinbase", priceObservedAt: clock };
     const state = createSourceState();
     state.dexPrices = await hydrateDexSpread(asset.id, 0.9985, nowSec, null);
-    const [row] = buildDewsScoringResult({ assetById: new Map([[asset.id, asset]]), nowSec, pegRates: {},
-      sourceState: state, registerMalformedPersistedInput: () => {} }).results;
+    const [row] = buildDewsScoringResult({ assetById: new Map([[asset.id, asset]]), nowSec, pegRates: {}, sourceState: state, registerMalformedPersistedInput: () => {} }).results;
     expect(row.signals.diverg).toMatchObject({ available: true, primaryDevBps: 15, dexDevBps: 15, venueSpreadBps: 30, value: 13 });
     expect(row.evidenceKinds).toContain("market-price");
+    const disp = { ...createAsset("usdc-circle"), price: 1.01, priceSource: "coinbase", priceObservedAt: clock, priceObservedAtMode: "upstream" as const };
+    state.dexPrices = await hydrateDexPrices({ nowSec, registerSourceFailure: () => {}, registerMalformedPersistedInput: () => {},
+      db: mockD1([{ match: "FROM dex_prices", rows: [{ stablecoin_id: asset.id, dex_price_usd: 0.99, source_total_tvl: 2e6, updated_at: nowSec - 20, source_pool_count: 1, price_sources_json: JSON.stringify({
+        aggregateObservedAt: null, displayAggregateObservedAt: clock, sources: [], aggregateContributors: [{ venueFamily: "dex:curve", providerFamily: "dex:curve" }],
+        displaySources: [{ protocol: "curve", price: 0.99, tvl: 2e6, observedAt: clock, aggregateObservedAt: null, displayAggregateObservedAt: clock }],
+      }) }] }]) });
+    expect(state.dexPrices.dexPriceMap.get(asset.id)?.displayOnly).toBe(true);
+    const [dRow] = buildDewsScoringResult({ assetById: new Map([[asset.id, disp]]), nowSec, pegRates: {}, sourceState: state, registerMalformedPersistedInput: () => {} }).results;
+    expect(dRow.signals.diverg).toMatchObject({ available: true, primaryDevBps: 100, dexDevBps: 100, spreadBps: 100, value: 75 });
+    expect(dRow.signals.diverg.venueSpreadBps).toBeUndefined();
   });
 
   it.each<[string, {
@@ -299,42 +277,21 @@ describe("buildDewsScoringResult blacklist attribution", () => {
   });
 
   it("applies blacklist counts only to the tracker stablecoin id for same-symbol assets", () => {
-    const result = scoreRows(new Map([
-      ["xusd-straitsx", createAsset("xusd-straitsx", "XUSD")],
-      ["xusd-babelfish", createAsset("xusd-babelfish", "XUSD")],
-    ]), createSourceState());
-
-    const straitsx = result.find((row) => row.stablecoinId === "xusd-straitsx");
-    const babelfish = result.find((row) => row.stablecoinId === "xusd-babelfish");
-
-    expect(straitsx?.signals.black).toMatchObject({
-      available: true,
-      events24h: 10,
-      events7d: 10,
-    });
-    expect(babelfish?.signals.black).toMatchObject({
-      available: false,
-      value: 0,
-    });
+    const result = scoreRows(new Map([["xusd-straitsx", createAsset("xusd-straitsx", "XUSD")], ["xusd-babelfish", createAsset("xusd-babelfish", "XUSD")]]), createSourceState());
+    expect(result.find((r) => r.stablecoinId === "xusd-straitsx")?.signals.black).toMatchObject({ available: true, events24h: 10, events7d: 10 });
+    expect(result.find((r) => r.stablecoinId === "xusd-babelfish")?.signals.black).toMatchObject({ available: false, value: 0 });
   });
 
   it("marks tracked blacklist evidence unavailable when the source load failed", () => {
-    const observedZeroState = createSourceState();
-    observedZeroState.blacklist.blacklistCounts = new Map();
-    const failedState = createSourceState();
-    failedState.blacklist.blacklistCounts = new Map();
-    failedState.blacklist.blacklistSourceOk = false;
-
-    const assetById = new Map([["xusd-straitsx", createAsset("xusd-straitsx", "XUSD")]]);
-    const observedZero = scoreRows(assetById, observedZeroState)[0]!;
-    const sourceFailed = scoreRows(assetById, failedState)[0]!;
-    expect(observedZero.signals.black).toMatchObject({ value: 0, available: true });
-    expect(sourceFailed.signals.black).toMatchObject({
-      value: 0,
-      available: false,
-      unavailableReason: "blacklist-source-failed",
-    });
-    expect(sourceFailed.availableWeight).toBeCloseTo(observedZero.availableWeight - 0.1);
-    expect(sourceFailed.effectiveWeights.black).toBeUndefined();
+    const zeroState = createSourceState(), failState = createSourceState();
+    zeroState.blacklist.blacklistCounts = new Map();
+    failState.blacklist.blacklistCounts = new Map();
+    failState.blacklist.blacklistSourceOk = false;
+    const byId = new Map([["xusd-straitsx", createAsset("xusd-straitsx", "XUSD")]]);
+    const obsZero = scoreRows(byId, zeroState)[0]!, failed = scoreRows(byId, failState)[0]!;
+    expect(obsZero.signals.black).toMatchObject({ value: 0, available: true });
+    expect(failed.signals.black).toMatchObject({ value: 0, available: false, unavailableReason: "blacklist-source-failed" });
+    expect(failed.availableWeight).toBeCloseTo(obsZero.availableWeight - 0.1);
+    expect(failed.effectiveWeights.black).toBeUndefined();
   });
 });

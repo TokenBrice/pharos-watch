@@ -374,6 +374,7 @@ export function computeDivergSignal(input: DEWSInput): SignalResult {
   const primaryDevBps = readLeg(price, referenceAdmission?.primary);
   const dexDevBps = readLeg(dexPriceUsd, referenceAdmission?.dex);
   const venueSpreadBps = input.venueSpreadBps !== undefined ? input.venueSpreadBps
+    : input.dexPriceAffirmative === false ? null
     : primaryDevBps != null && dexDevBps != null && price != null && dexPriceUsd != null
       ? deriveDepegSignal(price, dexPriceUsd)?.absBps ?? null : null;
   const referenceBps = primaryDevBps == null && dexDevBps == null ? null

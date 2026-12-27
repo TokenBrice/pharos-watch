@@ -354,25 +354,28 @@ describe("pricing operator conditions", () => {
   });
 
   it("keeps both FX conditions unknown when the cache carries no parsed state", async () => {
-    const conditions = await conditionsFor({
-      [CACHE_FRESHNESS_LANES.fxRates.cacheKey]: { publishedAt: null },
-    });
-    expect(conditions.filter((condition) => condition.section === "fx-rates")).toEqual(expect.arrayContaining([
+    const conds = await conditionsFor({ [CACHE_FRESHNESS_LANES.fxRates.cacheKey]: { publishedAt: null } });
+    expect(conds.filter((c) => c.section === "fx-rates")).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "source-stale", active: false, unknown: true }),
       expect.objectContaining({ id: "cached-fallback", active: false, unknown: true }),
     ]));
-    expect(pricingOperatorRuleIds(conditions)).toEqual([]);
+    expect(pricingOperatorRuleIds(conds)).toEqual([]);
   });
 
-  it("watches GOLD/SILVER, skips zero-coin FX, flags 2-cycle tier-1 circuits, and scans reviews", async () => {
+  it("watches GOLD/SILVER, skips zero-coin FX, flags 2-cycle tier-1 circuits across probes, and scans reviews", async () => {
     const wd = Date.UTC(2026, 10, 18, 14) / 1000;
     const conds = await buildPricingOperatorConditions(mockD1([
-      { match: "FROM cache WHERE key IN", rows: [{ key: "circuit:kraken-prices", value: JSON.stringify({ state: "open", consecutiveFailures: 4, lastFailureAt: wd - 60, lastSuccessAt: null, openedAt: wd - 1900 }), updated_at: wd - 60 }] },
+      { match: "FROM cache WHERE key IN", rows: [
+        { key: "circuit:kraken-prices", value: JSON.stringify({ state: "open", consecutiveFailures: 4, lastFailureAt: wd - 60, lastSuccessAt: null, openedAt: wd - 1900 }), updated_at: wd - 60 },
+        { key: "circuit:fx-frankfurter", value: JSON.stringify({ state: "half-open", consecutiveFailures: 5, lastFailureAt: wd - 1800, lastSuccessAt: null, openedAt: wd - 60, firstOpenedAt: wd - 3700 }), updated_at: wd - 60 },
+        { key: "circuit:chainlink-feeds", value: JSON.stringify({ state: "open", consecutiveFailures: 5, lastFailureAt: wd - 60, lastSuccessAt: null, openedAt: wd - 60, firstOpenedAt: wd - 3700 }), updated_at: wd - 60 },
+      ] },
       { match: "FROM cache AS coverage", rows: [] },
     ]), { caches: {}, nowSec: wd });
     const ids = conds.map((c) => c.id);
     expect(ids).toEqual(expect.arrayContaining(["reference-admission-outage:GOLD", "reference-admission-outage:SILVER"]));
     expect(ids).not.toContain("reference-admission-outage:CZK");
+    for (const k of ["kraken-prices", "fx-frankfurter", "chainlink-feeds"]) expect(conds.find((c) => c.id === `tier1-pricing-circuit-open:${k}`)?.active).toBe(true);
     expect(pricingOperatorRuleIds(conds)).toContain("tier1-pricing-circuit-open");
     expect(pricingOperatorRuleIds(await buildPricingOperatorConditions(pricingDb(), { caches: {}, nowSec: Date.UTC(2027, 0, 7, 12) / 1000 }))).toContain("pricing-review-expiry");
   });
@@ -456,176 +459,82 @@ describe("dex/yield operator watch", () => {
   }
 
   it("activates yield coverage only after two consecutive generations below the pre-event baseline", async () => {
-    const options = {
-      yieldRuns: [yieldRow({ rankings: 86 }), yieldRow({ rankings: 100 })],
-    };
-    const { db } = fakeDb(options);
-    const first = await loadYieldDataCoverageWatch(db, 1_700_000_000);
-    expect(first.conditions.find((condition) => condition.id === "yield-data-coverage")).toMatchObject({
-      active: false,
-    });
-
-    options.yieldRuns = [yieldRow({ rankings: 80 }), yieldRow({ rankings: 86 })];
-    const second = await loadYieldDataCoverageWatch(db, 1_700_000_900);
-    const coverage = second.conditions.find((condition) => condition.id === "yield-data-coverage");
-    expect(coverage).toMatchObject({ active: true });
-    expect(coverage?.label).toContain("rankings 80 vs 100");
-    expect(coverage?.label).toContain("budget 90%");
-
-    options.yieldRuns = [yieldRow({ rankings: 95 }), yieldRow({ rankings: 80 })];
-    const recovered = await loadYieldDataCoverageWatch(db, 1_700_001_800);
-    expect(recovered.conditions.find((condition) => condition.id === "yield-data-coverage")).toMatchObject({
-      active: false,
-    });
+    const opts = { yieldRuns: [yieldRow({ rankings: 86 }), yieldRow({ rankings: 100 })] }, { db } = fakeDb(opts);
+    const find = (r: Awaited<ReturnType<typeof loadYieldDataCoverageWatch>>) => r.conditions.find((c) => c.id === "yield-data-coverage");
+    expect(find(await loadYieldDataCoverageWatch(db, 1_700_000_000))).toMatchObject({ active: false });
+    opts.yieldRuns = [yieldRow({ rankings: 80 }), yieldRow({ rankings: 86 })];
+    expect(find(await loadYieldDataCoverageWatch(db, 1_700_000_900))).toMatchObject({ active: true, label: expect.stringMatching(/rankings 80 vs 100.*budget 90%/) });
+    opts.yieldRuns = [yieldRow({ rankings: 95 }), yieldRow({ rankings: 80 })];
+    expect(find(await loadYieldDataCoverageWatch(db, 1_700_001_800))).toMatchObject({ active: false });
   });
 
   it("keeps a confirmed coverage loss active until the level recovers", async () => {
-    const state = {
-      version: 1,
-      series: { rankings: { baseline: 100, active: true } },
-    };
-    const { db } = fakeDb({
-      cache: {
-        "operator-watch:yield-data-coverage:v1": { value: JSON.stringify(state), updated_at: 1_700_000_000 },
-      },
-      yieldRuns: [yieldRow({ rankings: 70 }), yieldRow({ rankings: 72 })],
-    });
-    const result = await loadYieldDataCoverageWatch(db, 1_700_000_900);
-    expect(result.conditions.find((condition) => condition.id === "yield-data-coverage")).toMatchObject({
-      active: true,
-    });
+    const { db } = fakeDb({ cache: { "operator-watch:yield-data-coverage:v1": { value: JSON.stringify({ version: 1, series: { rankings: { baseline: 100, active: true } } }), updated_at: 1_700_000_000 } }, yieldRuns: [yieldRow({ rankings: 70 }), yieldRow({ rankings: 72 })] });
+    expect((await loadYieldDataCoverageWatch(db, 1_700_000_900)).conditions.find((c) => c.id === "yield-data-coverage")).toMatchObject({ active: true });
   });
 
   it("reports unknown when a yield coverage count cannot be read", async () => {
-    const { db } = fakeDb({
-      yieldRuns: [yieldRow({ rankings: null }), yieldRow({ rankings: 100 })],
-    });
-    const result = await loadYieldDataCoverageWatch(db, 1_700_000_000);
-    expect(result.conditions.find((condition) => condition.id === "yield-data-coverage")).toMatchObject({
-      active: false,
-      unknown: true,
-    });
+    const { db } = fakeDb({ yieldRuns: [yieldRow({ rankings: null }), yieldRow({ rankings: 100 })] });
+    expect((await loadYieldDataCoverageWatch(db, 1_700_000_000)).conditions.find((c) => c.id === "yield-data-coverage")).toMatchObject({ active: false, unknown: true });
   });
 
   it("names a degraded supplemental family from the latest successful yield publication", async () => {
-    const { db } = fakeDb({
-      yieldRuns: [
-        yieldRow({ rankings: 90, reasons: ["yield-supplemental:family-degraded:morpho:family-count-drop"] }),
-        yieldRow({ rankings: 90 }),
-      ],
-    });
-    const result = await loadYieldDataCoverageWatch(db, 1_700_000_000);
-    const family = result.conditions.find((condition) => condition.id === "yield-supplemental-family-degraded");
-    expect(family).toMatchObject({ active: true });
-    expect(family?.label).toContain("morpho:family-count-drop");
+    const { db } = fakeDb({ yieldRuns: [yieldRow({ rankings: 90, reasons: ["yield-supplemental:family-degraded:morpho:family-count-drop"] }), yieldRow({ rankings: 90 })] });
+    expect((await loadYieldDataCoverageWatch(db, 1_700_000_000)).conditions.find((c) => c.id === "yield-supplemental-family-degraded")).toMatchObject({ active: true, label: expect.stringContaining("morpho:family-count-drop") });
   });
 
   it("reports unknown when the yield history read fails", async () => {
-    const { db } = fakeDb({ failQuery: "'sync-yield-data'" });
-    const result = await loadDexYieldWatchConditions(db, 1_700_000_000);
-    expect(result.conditions.find((condition) => condition.id === "yield-data-coverage")?.unknown).toBe(true);
-    expect(result.conditions.find((condition) => condition.id === "yield-supplemental-family-degraded")?.unknown)
-      .toBe(true);
-    // A sibling detector whose own read succeeded keeps its own evidence.
-    expect(result.conditions.find((condition) => condition.id === "measured-execution-chain-coverage"))
-      .toMatchObject({ active: false, unknown: true });
+    const { db } = fakeDb({ failQuery: "'sync-yield-data'" }), res = await loadDexYieldWatchConditions(db, 1_700_000_000);
+    expect(res.conditions.find((c) => c.id === "yield-data-coverage")?.unknown).toBe(true);
+    expect(res.conditions.find((c) => c.id === "yield-supplemental-family-degraded")?.unknown).toBe(true);
+    expect(res.conditions.find((c) => c.id === "measured-execution-chain-coverage")).toMatchObject({ active: false, unknown: true });
   });
 
   it("reports the supplemental family unknown when no successful yield generation exists", async () => {
     const { db } = fakeDb({ yieldRuns: [] });
-    const result = await loadYieldDataCoverageWatch(db, 1_700_000_000);
-    expect(result.conditions.find((condition) => condition.id === "yield-supplemental-family-degraded"))
-      .toMatchObject({ active: false, unknown: true });
+    expect((await loadYieldDataCoverageWatch(db, 1_700_000_000)).conditions.find((c) => c.id === "yield-supplemental-family-degraded")).toMatchObject({ active: false, unknown: true });
   });
 
   it("reports the supplemental family unknown when the latest metadata is unreadable", async () => {
-    const { db } = fakeDb({
-      yieldRuns: [{ ...yieldRow({ rankings: 90 }), metadata_valid: 0 }],
-    });
-    const result = await loadYieldDataCoverageWatch(db, 1_700_000_000);
-    expect(result.conditions.find((condition) => condition.id === "yield-supplemental-family-degraded"))
-      .toMatchObject({ active: false, unknown: true });
+    const { db } = fakeDb({ yieldRuns: [{ ...yieldRow({ rankings: 90 }), metadata_valid: 0 }] });
+    expect((await loadYieldDataCoverageWatch(db, 1_700_000_000)).conditions.find((c) => c.id === "yield-supplemental-family-degraded")).toMatchObject({ active: false, unknown: true });
   });
 
   it("flags a chain with score-eligible targets and no measured quote across two generations", async () => {
-    const chains = { base: { scoreEligibleTargets: 4, measured: 0, failed: 4, deferred: 0 } };
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, chains_json: JSON.stringify(chains) },
-        { started_at: 1, chains_json: JSON.stringify(chains) },
-      ],
-    });
-    const result = await loadMeasuredExecutionChainWatch(db);
-    const condition = result.conditions[0];
-    expect(condition).toMatchObject({ active: true });
-    expect(condition.label).toContain("base 0/4");
+    const c = JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 0, failed: 4, deferred: 0 } });
+    const { db } = fakeDb({ measuredRuns: [{ started_at: 2, chains_json: c }, { started_at: 1, chains_json: c }] });
+    expect((await loadMeasuredExecutionChainWatch(db)).conditions[0]).toMatchObject({ active: true, label: expect.stringContaining("base 0/4") });
   });
 
   it("does not flag a chain that measured in either generation", async () => {
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 0, failed: 4, deferred: 0 } }) },
-        { started_at: 1, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } }) },
-      ],
-    });
+    const { db } = fakeDb({ measuredRuns: [
+      { started_at: 2, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 0, failed: 4, deferred: 0 } }) },
+      { started_at: 1, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } }) },
+    ] });
     expect(await firstMeasured(db)).toMatchObject({ active: false });
   });
 
   it("does not flag chains whose targets were budget-deferred at production scale", async () => {
-    const deferredChains = Object.fromEntries(
-      ["base", "ethereum", "arbitrum", "polygon", "bsc", "optimism"].map((chain) => [
-        chain,
-        { scoreEligibleTargets: 60, measured: 0, failed: 0, deferred: 60 },
-      ]),
-    );
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, lane: "active", chains_json: JSON.stringify(deferredChains) },
-        { started_at: 1, lane: "active", chains_json: JSON.stringify(deferredChains) },
-      ],
-    });
-    const result = await loadMeasuredExecutionChainWatch(db);
-    expect(result.conditions[0]).toMatchObject({ active: false });
-    expect(result.conditions[0].unknown).toBeUndefined();
+    const c = JSON.stringify(Object.fromEntries(["base", "ethereum", "arbitrum", "polygon", "bsc", "optimism"].map((k) => [k, { scoreEligibleTargets: 60, measured: 0, failed: 0, deferred: 60 }])));
+    const { db } = fakeDb({ measuredRuns: [{ started_at: 2, lane: "active", chains_json: c }, { started_at: 1, lane: "active", chains_json: c }] });
+    const res = await firstMeasured(db);
+    expect(res).toMatchObject({ active: false });
+    expect(res.unknown).toBeUndefined();
   });
 
   it("does not flag a chain whose zero is partly explained by budget deferrals", async () => {
-    const chains = { base: { scoreEligibleTargets: 10, measured: 0, failed: 2, deferred: 8 } };
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, lane: "active", chains_json: JSON.stringify(chains) },
-        { started_at: 1, lane: "active", chains_json: JSON.stringify(chains) },
-      ],
-    });
+    const c = JSON.stringify({ base: { scoreEligibleTargets: 10, measured: 0, failed: 2, deferred: 8 } });
+    const { db } = fakeDb({ measuredRuns: [{ started_at: 2, lane: "active", chains_json: c }, { started_at: 1, lane: "active", chains_json: c }] });
     expect(await firstMeasured(db)).toMatchObject({ active: false });
   });
 
-  it("reports unknown when chain evidence is missing from a generation", async () => {
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, chains_json: null },
-        { started_at: 1, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } }) },
-      ],
-    });
-    expect(await firstMeasured(db)).toMatchObject({ active: false, unknown: true });
-  });
-
-  it("reports unknown when a generation carries no chain evidence", async () => {
-    const { db } = fakeDb({
-      measuredRuns: [
-        { started_at: 2, chains_json: "{}" },
-        { started_at: 1, chains_json: "{}" },
-      ],
-    });
-    expect(await firstMeasured(db)).toMatchObject({ active: false, unknown: true });
-  });
-
-  it("reports unknown until two active generations exist", async () => {
-    const chains = { base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } };
-    const { db } = fakeDb({
-      measuredRuns: [{ started_at: 1, lane: "active", chains_json: JSON.stringify(chains) }],
-    });
-    expect(await firstMeasured(db)).toMatchObject({ active: false, unknown: true });
+  it("reports unknown when chain evidence is missing, empty, or fewer than two active generations", async () => {
+    const ok = JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } });
+    for (const measuredRuns of [
+      [{ started_at: 2, chains_json: null }, { started_at: 1, chains_json: ok }],
+      [{ started_at: 2, chains_json: "{}" }, { started_at: 1, chains_json: "{}" }],
+      [{ started_at: 1, lane: "active", chains_json: ok }],
+    ]) expect(await firstMeasured(fakeDb({ measuredRuns }).db)).toMatchObject({ active: false, unknown: true });
   });
 
   it("pairs active generations instead of the daily shadow generation", async () => {
