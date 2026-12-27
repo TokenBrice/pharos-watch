@@ -672,7 +672,7 @@ async function runAaveFamily(
 
   const candidates: ResolvedYieldCandidate[] = [];
   for (const { stablecoinId, symbol, apy, chain, assetAddress, sourceTvlUsd, venue, sourceObservedAt } of results) {
-    if (apy <= 0 || (venue && sourceObservedAt == null)) continue;
+    if (apy <= 0 || sourceObservedAt == null) continue;
     candidates.push({
       stablecoinId,
       symbol,
@@ -691,7 +691,7 @@ async function runAaveFamily(
         yieldSource: `${venue?.projectLabel ?? "Aave v3"} (${chain})`,
         ...(venue ? { venueProtocol: venue.venueProtocol } : {}),
         yieldType: "lending-opportunity",
-        sourceObservedAt: sourceObservedAt ?? context.startSec,
+        sourceObservedAt,
         comparisonAnchorObservedAt: null,
       },
     });

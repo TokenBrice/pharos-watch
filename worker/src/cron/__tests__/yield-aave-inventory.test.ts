@@ -21,7 +21,7 @@ vi.mock("../yield-sync/sources-rpc", async (importOriginal) => {
     createOptionalRpcFamilyTelemetry: (targetCount: number) => ({ ...emptyRpcTelemetry(), targetCount }),
     fetchCompoundV3SupplyRates: async () => ({ results: [], telemetry: emptyRpcTelemetry() }),
     fetchAaveV3SupplyRates: vi.fn(async (targets: AaveV3RateTarget[]) => ({
-      results: targets.map((target) => ({ ...target, apy: 4, sourceTvlUsd: 100_000_000 })),
+      results: targets.map((target) => ({ ...target, sourceObservedAt: Date.now() / 1000 - 10, apy: 4, sourceTvlUsd: 100_000_000 })),
       telemetry: { ...emptyRpcTelemetry(), targetCount: targets.length, attemptedCount: targets.length,
         resolvedTargetCount: targets.length, emittedCount: targets.length },
     })),
@@ -90,15 +90,15 @@ describe("Aave pinned inventory snapshots", () => {
       expect(snapshot.data).toHaveLength(6);
       for (const pin of AAVE_V3_PINNED_RESERVES) {
         expect(snapshot.data.find((row) => row.stablecoinId === pin.stablecoinId && row.chain === pin.chain)?.yield)
-          .toMatchObject({ sourceKey: `aave-v3-onchain:${pin.chain}:${pin.assetAddress}`, sourceObservedAt: time });
+          .toMatchObject({ sourceKey: `aave-v3-onchain:${pin.chain}:${pin.assetAddress}`, sourceObservedAt: time - 10 });
       }
     }
     const [first, second] = snapshots;
     const secondKeys = new Set(second!.map((row) => row.yield.sourceKey));
     const departed = first!.filter((row) => !secondKeys.has(row.yield.sourceKey));
     expect(departed).toHaveLength(3);
-    expect(departed.every((row) => row.yield.sourceObservedAt === now)).toBe(true);
-    expect(second!.every((row) => row.yield.sourceObservedAt === now + 4 * 3600)).toBe(true);
+    expect(departed.every((row) => row.yield.sourceObservedAt === now - 10)).toBe(true);
+    expect(second!.every((row) => row.yield.sourceObservedAt === now + 4 * 3600 - 10)).toBe(true);
   });
 
   it("uses the inclusive producer-generation budget independently of the quote clock", async () => {

@@ -48,6 +48,14 @@ function buildAaveReserveDataHex(): string {
   return `0x${words.join("")}`;
 }
 
+function rpcResponse(init: RequestInit | undefined, resolve: (data: string) => string) {
+  const { method, params } = JSON.parse(String(init?.body));
+  const result = method === "eth_getBlockByNumber"
+    ? { number: "0x2a", timestamp: "0x123456", hash: "0x" + "ab".repeat(32) }
+    : params[1] === "0x2a" ? resolve(params[0].data) : null;
+  return jsonResponse({ jsonrpc: "2.0", id: 1, result });
+}
+
 function installRpcFetchStub(params: {
   hangUrls: readonly string[];
   resolveResult: (callData: string) => string;
@@ -69,9 +77,7 @@ function installRpcFetchStub(params: {
         signal?.addEventListener("abort", () => reject(signal.reason ?? new Error("aborted")), { once: true });
       });
     }
-    const body = JSON.parse(String(init?.body ?? "{}")) as { params?: Array<{ data?: string }> };
-    const callData = body.params?.[0]?.data ?? "";
-    return jsonResponse({ jsonrpc: "2.0", id: 1, result: params.resolveResult(callData) });
+    return rpcResponse(init, params.resolveResult);
   });
   return { calls, callsByUrl };
 }
@@ -208,14 +214,14 @@ describe("optional RPC family endpoint pacing", () => {
       peak = Math.max(peak, active);
       await new Promise<void>((resolve) => setTimeout(resolve, 1_000));
       active -= 1;
-      const body = JSON.parse(String(init?.body)) as { params: Array<{ data: string }> };
-      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: resolveAaveResult(body.params[0]!.data) }));
+      return rpcResponse(init, resolveAaveResult);
     });
     const { value, elapsedMs } = await settleWithinBudget(
       fetchAaveV3SupplyRates(AAVE_TARGETS, undefined, makeChainRpcs(["ethereum", "base", "arbitrum"])),
       28_000,
     );
     expect(peak).toBe(3);
+    expect(value.results.every(row => row.sourceObservedAt === 0x123456)).toBe(true);
     expect(active).toBe(0);
     expect(value.results.map((row) => `${row.chain}:${row.symbol}`).sort()).toEqual(
       AAVE_TARGETS.map((row) => `${row.chain}:${row.symbol}`).sort(),
@@ -274,7 +280,7 @@ describe("optional RPC family endpoint pacing", () => {
     expect(telemetry.attemptedCount).toBe(4);
     expect(telemetry.missingTargetCount).toBe(4);
     const stallMisses =
-      (telemetry.missingReasonCounts["utilization-unavailable"] ?? 0)
+      (telemetry.missingReasonCounts["block-header-unavailable"] ?? 0)
       + (telemetry.missingReasonCounts["budget-exhausted"] ?? 0);
     expect(stallMisses).toBe(4);
     expect(elapsedMs).toBeLessThanOrEqual(FAMILY_BUDGET_MS + 1_000);

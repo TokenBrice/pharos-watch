@@ -178,7 +178,8 @@ it("requires a fresh cache clock independently of the quote", async () => {
 
 it("values configured Compound decimals without symbol inference and rejects nominal quotes", async () => {
   const targets = [{ stablecoinId: "usdc-circle", chain: "base", symbol: "alias", comet: "comet" }];
-  vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(word(2_000_000n)));
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => Response.json(
+    JSON.parse(String(init?.body)).method === "eth_getBlockByNumber" ? header : word(2_000_000n)));
   const read = (source: string) => fetchCompoundV3SupplyRates(targets, undefined, chains, prices("usdc-circle", 0.9, source));
   expect((await read("coingecko")).results[0].yield.sourceTvlUsd).toBe(1.8);
   expect((await read("protocol-par")).telemetry.missingReasonCounts).toEqual({ "usd-price-unavailable": 1 });
