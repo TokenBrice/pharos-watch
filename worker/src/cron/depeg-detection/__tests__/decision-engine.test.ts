@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { seedOpenEvent } from "../../__tests__/detect-depegs.test-support";
+import { persistDepegCommands } from "../persistence";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PegAssetBase } from "@shared/types/price";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { DEPEG_SUSTAINED_SINGLE_SOURCE_ONSET_SEC, REFERENCE_CLOSURE_HOLD_BANDS_BPS } from "@shared/lib/depeg-config";
@@ -69,6 +72,8 @@ const makeUsdEvent = (overrides: Partial<DepegDetectionRow> = {}, pricing = true
   makeExistingEvent({ stablecoin_id: USDT, symbol: "USDT", peg_type: "peggedUSD", direction: "below", ...(pricing ? eventPrices(-200, 0.98) : {}), peg_reference: 1, ...overrides });
 
 type DecIn = Parameters<typeof decideDepegAsset>[0];
+const fixtures = createLatestSchemaFixtureTracker();
+afterEach(() => fixtures.closeAll());
 const decide = decideDepegAsset;
 const runUsd0 = (asset: Partial<PegAssetBase> = {}, extra: Partial<DecIn> = {}) => decide({ ...usdInput, asset: makeAsset(asset), ...extra });
 const runUsd = (asset: Partial<PegAssetBase> = {}, extra: Partial<DecIn> = {}) => decide({ ...usdInput, now: T1, asset: makeAsset(asset), ...extra });
@@ -182,6 +187,7 @@ describe("decideDepegAsset", () => {
       const d = decide({ now, asset, meta, pegRates, pegRateSources: { peggedEUR: "fx" }, pegRateCounts: {}, referenceContext });
       expect(d.commands).toMatchObject(expected ? [pendingCommand({ bps: -300 })] : []);
       expect(admittedDepegRecoveryAt({ ...makeUsdEvent(eventCoin(meta, "peggedEUR")),
+        last_trusted_price_at: now-1800, price_coverage_json: '{"intervals":[]}',
         started_at: now-3600, ended_at: now+1800, close_reason: "recovered-primary", recovery_price: 1.1,
         recovery_peg_reference: 1.1, recovery_confirmed_first_in_band_at: expected ? now+900 : now-3600 })).toBe(expected ? now+900 : null);
     }
@@ -385,7 +391,7 @@ describe("decideDepegAsset", () => {
     expect(d.commands.map(({ type }) => type)).toEqual([price === 97 ? "upsert-pending" : "begin-recovery"]);
   });
 
-  it.each([0, 60, 900, 1201])("uses two original DEX clocks to advance recovery by %s seconds", (advance) => {
+  it.each([0, 60, 900, 1201])("uses two original DEX clocks to advance recovery by %s seconds", async (advance) => {
     const firstSeenAt = T0, observedAt = firstSeenAt + advance;
     const observe = (at: number, existing: DepegDetectionRow) => decide({
       ...usdInput, now: at + 60, asset: makeAsset({ price: 1, priceSource: "coingecko", priceConfidence: "low", ...upAt(at) }),
@@ -395,8 +401,16 @@ describe("decideDepegAsset", () => {
     expect(start).toMatchObject({ type: "begin-recovery", source: "dex", firstSeenAt });
     if (start.type !== "begin-recovery") throw new Error("Missing initial DEX observation");
     const d = observe(observedAt, makeUsdEvent({ ...recovery(start.firstSeenAt, start.lastSeenAt + 60), recovery_secondary_observed_at: start.lastSeenAt, recovery_evidence_source: start.source }));
-    expect(d.commands).toMatchObject(advance === 1201 ? [{ type: "begin-recovery", firstSeenAt: observedAt }] : advance === 0 ? [] : advance === 60 ? [{ type: "continue-recovery", lastSeenAt: observedAt }]
+    expect(d.commands).toMatchObject(advance === 1201 ? [{ type: "begin-recovery", firstSeenAt: observedAt, lastSeenAt: observedAt, source: "dex" }] : advance === 0 ? [] : advance === 60 ? [{ type: "continue-recovery", lastSeenAt: observedAt }]
       : [{ type: "close-event", closeReason: "recovered-dex", recoveryPegReference: 1 }]);
+    if (advance === 1201) {
+      const { db, sqlite } = fixtures.open();
+      seedOpenEvent(sqlite, { id: start.id });
+      await persistDepegCommands(db, d.commands, observedAt + 60);
+      expect(sqlite.prepare("SELECT * FROM depeg_events").get()).toMatchObject({
+        recovery_secondary_observed_at: observedAt, recovery_last_seen_at: observedAt + 60, recovery_evidence_source: "dex",
+      });
+    }
   });
 
   describe("original aggregate clocks", () => {
@@ -646,16 +660,24 @@ describe("decideDepegAsset", () => {
     expect(d.commands).toMatchObject([closeCmd(7, T1, "recovered-native", { recoveryPrice: 0.999, recoveryPegReference: 1 })]);
   });
 
+  it.each(["pyth", "coingecko"] as const)("admits a native-only USD-domain BRZ close (%s)", async priceSource => {
+    const { db, sqlite } = fixtures.open();
+    const existing = makeExistingEvent({ quote_mode: "usd", direction: "below", peg_reference: .19, ...nativeRecovery });
+    seedOpenEvent(sqlite, { id: existing.id, ...eventCoin(brlMeta, "peggedREAL"), started_at: existing.started_at, peg_reference: .19 });
+    const { commands } = runBrl(.18, { ...brlBenchmark(.19, T1_60), existing,
+      nativePegQuote: brzQuote(1, T1_60) }, { priceSource, ...upAt(T1_60) });
+    expect(commands).toMatchObject([closeCmd(7, T1, "recovered-native", { recoveryPegReference: null })]);
+    await persistDepegCommands(db, commands);
+    const row = await db.prepare("SELECT * FROM depeg_events").first<Parameters<typeof admittedDepegRecoveryAt>[0]>();
+    expect(row).toMatchObject({ close_reason: "recovered-native", recovery_price: null, recovery_peg_reference: null });
+    expect(admittedDepegRecoveryAt(row!)).toBe(T0_60);
+  });
+
   type BrzCase = readonly [string, () => ReturnType<typeof decide>, (d: ReturnType<typeof decide>) => void];
   it.each<BrzCase>([
     ["closes native-peg event after sustained native recovery",
       () => runBrl(0.1919, { existing: makeExistingEvent({ ...brzNativeEvent(), ...nativeRecovery }), nativePegQuote: brzQuote(0.997, T1_60) }),
       (d) => expect(d.commands).toMatchObject([closeCmd(7, T1, "recovered-native", { recoveryPrice: 0.997, recoveryPegReference: 1 })])],
-    ...(["pyth", "coingecko"] as const).map((priceSource): BrzCase => [
-      `closes USD-domain row from native-only recovery (${priceSource})`,
-      () => runBrl(0.18, { ...brlBenchmark(0.19, T1_60), existing: makeExistingEvent({ quote_mode: "usd", direction: "below", peg_reference: 0.19, ...nativeRecovery }), nativePegQuote: brzQuote(1, T1_60) }, { priceSource, ...upAt(T1_60) }),
-      (d) => expect(d.commands).toMatchObject([closeCmd(7, T1, "recovered-native", { recoveryPegReference: null })]),
-    ]),
     ["holds native-peg event open when native quote is missing",
       () => runBrl(0.1919, { existing: brzNativeEvent() }),
       (d) => expect([d.seenEventIds, d.commands]).toEqual([[7], []])],

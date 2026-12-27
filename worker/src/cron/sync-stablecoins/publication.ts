@@ -7,9 +7,8 @@ import type { PricingProviderAttemptDiagnostic } from "../../lib/pricing-provide
 import type { PriceCacheWriteEntry } from "../../lib/price-cache";
 import type { CronProgressReporter } from "../../lib/cron-logger";
 import type { BinanceFetchSession } from "../../lib/cex-tickers";
-import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { NativePegQuoteSession } from "../../lib/native-peg-quotes";
-import type { WithheldSevereQuote } from "../../lib/price-publish-policy";
+import type { InRunDepegEvidence } from "../pending-depeg-ondemand";
 import {
   ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS,
   resolveStablecoinPriceGapReviews,
@@ -42,7 +41,7 @@ import {
 } from "./runtime";
 import { createDegradedSyncResult, type CronResult, type PreviousStablecoinsCacheState, type StablecoinsFxSelection } from "./shared";
 import { isFallbackBackedTrackedBaseline, queueTrackedAdditionsNotice } from "./telegram-tracked-additions";
-import type { PeggedAsset, PrimaryPriceResult } from "./enrich-prices";
+import type { PeggedAsset } from "./enrich-prices";
 import { serializeChainDropoutState, type SupplyChainGuardResult } from "./chain-dropout-guard";
 
 type MainMetadataInput = Omit<
@@ -169,7 +168,7 @@ function publicationLabels(path: "main" | "fallback"): StablecoinsPublicationLab
     };
 }
 
-interface StablecoinsPostIntakePublicationBase extends StablecoinsFxSelection {
+interface StablecoinsPostIntakePublicationBase extends StablecoinsFxSelection, Omit<InRunDepegEvidence, "pendingPriceChecks"> {
   publishFxReferenceEvidence?: boolean;
   db: D1Database;
   assets: PeggedAsset[];
@@ -180,11 +179,8 @@ interface StablecoinsPostIntakePublicationBase extends StablecoinsFxSelection {
   signal?: AbortSignal;
   reportProgress?: CronProgressReporter;
   coingeckoApiKey?: string | null;
-  chainRpcs?: Map<string, ChainRpcConfig>;
   priceCacheEntries: PriceCacheWriteEntry[];
   providerDiagnostics: PricingProviderAttemptDiagnostic[];
-  primaryPriceResults?: ReadonlyMap<string, PrimaryPriceResult>;
-  withheldSevereQuotes?: ReadonlyMap<string, WithheldSevereQuote>;
   supplyChainGuard?: SupplyChainGuardResult;
   binanceSession?: BinanceFetchSession;
   nativePegSession?: NativePegQuoteSession;
@@ -418,7 +414,7 @@ export async function runStablecoinsPostIntakePublication(
       { itemsTotal: input.assets.length },
     );
     const hasDepegInRunEvidence =
-      input.primaryPriceResults != null ||
+      input.primaryPriceResults != null || (input.vetoedQuoteAssetIds?.size ?? 0) > 0 ||
       (input.withheldSevereQuotes != null && input.withheldSevereQuotes.size > 0) ||
       input.chainRpcs != null;
     const depegResult = hasDepegInRunEvidence
@@ -434,6 +430,7 @@ export async function runStablecoinsPostIntakePublication(
           input.nativePegSession,
           input.detectionFxState,
           {
+            vetoedQuoteAssetIds: input.vetoedQuoteAssetIds,
             primaryPriceResults: input.primaryPriceResults,
             withheldSevereQuotes: input.withheldSevereQuotes,
             chainRpcs: input.chainRpcs,

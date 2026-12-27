@@ -57,7 +57,8 @@ import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { midDivergenceBps } from "../../lib/price-divergence";
-import { runPreConsensusAmmProbes, USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS } from "./single-source-price-checks";
+import { runPreConsensusAmmProbes, waveAnchorMarks } from "./single-source-price-checks";
+import { USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS, type QuoteAssetId } from "./quote-anchor";
 import type { DlListQuote, NavTelemetryQuote, PreConsensusAmmQuote } from "../../lib/primary-price-collector";
 import { isFrozenAsset, isUsableGeckoId, type PeggedAsset } from "./enrich-prices-shared";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -107,6 +108,7 @@ export interface PrimaryPricePlan {
 }
 
 export interface PrimaryConsensusQuoteMaps {
+  vetoedQuoteAssetIds?: ReadonlySet<QuoteAssetId>;
   preConsensusAmmQuotesByCoinId?: Map<string, PreConsensusAmmQuote[]>;
   cgQuotes: Map<string, CoingeckoSimplePriceEntry>;
   binancePrices: Map<string, number>;
@@ -649,6 +651,21 @@ export async function collectPrimaryProviderQuotes(params: {
     }
   }
 
+  // Compare the direct books before converting USDC pairs. Unregistered
+  // books may veto but never become conversion candidates or primary votes.
+  if (coinbase) {
+    for (const symbol of ["USDC", "USDT"]) {
+      const price = coinbase.prices.get(symbol), at = coinbase.observedAtBySymbol.get(symbol);
+      if (price != null && at != null && coinbase.quoteAssetBySymbol.get(symbol) === "USD" && coinbase.clockBySymbol.has(symbol)) {
+        quoteMaps.coinbasePrices.set(symbol, price);
+        quoteMaps.coinbaseObservedAtBySymbol.set(symbol, at);
+      }
+    }
+  }
+  const waveAnchors = waveAnchorMarks(quoteMaps, !!usdcAnchorVetoReason);
+  quoteMaps.vetoedQuoteAssetIds = waveAnchors.vetoedQuoteAssetIds;
+  if (waveAnchors.vetoedQuoteAssetIds.has("usdc-circle")) usdcAnchorVetoReason ??= "usdc_anchor_venue_disagreement";
+
   // Ordered single-winner USDC/USD failover: Bitstamp primary -> Kraken clockedDepth secondary ->
   // Polygon Chainlink 27s USDC/USD tertiary (never a median that smears venue:kraken onto Curve).
   let usdcUsd: CurveAnchorMark | null = null;
@@ -669,14 +686,6 @@ export async function collectPrimaryProviderQuotes(params: {
   const coinbaseAnchorVenueKeysBySymbol = new Map<string, readonly string[]>();
 
   if (coinbase) {
-    // Preserve a returned direct USDC/USD book for the Wave B veto. Only a
-    // registered product can supply a conversion or a primary vote.
-    const usdc = coinbase.prices.get("USDC");
-    const at = coinbase.observedAtBySymbol.get("USDC");
-    if (usdc != null && at != null && coinbase.quoteAssetBySymbol.get("USDC") === "USD" && coinbase.clockBySymbol.has("USDC")) {
-      quoteMaps.coinbasePrices.set("USDC", usdc);
-      quoteMaps.coinbaseObservedAtBySymbol.set("USDC", at);
-    }
     for (const { symbol, productId } of COINBASE_PRODUCTS) {
       const price = coinbase.prices.get(symbol);
       const quoteAsset = coinbase.quoteAssetBySymbol.get(symbol);
@@ -763,7 +772,7 @@ export async function collectPrimaryProviderQuotes(params: {
         { source: "bitstamp", price: quoteMaps.bitstampPrices.get("USDT"), observedAt: quoteMaps.bitstampObservedAtBySymbol.get("USDT"), venueKey: "venue:bitstamp" },
         { source: "coinbase", price: quoteMaps.coinbasePrices.get("USDT"), observedAt: quoteMaps.coinbaseObservedAtBySymbol.get("USDT"), venueKey: "venue:coinbase" },
       ]);
-      if (usdtAnchor) anchorUsdMarks.USDT = usdtAnchor;
+      if (usdtAnchor && !waveAnchors.vetoedQuoteAssetIds.has("usdt-tether")) anchorUsdMarks.USDT = usdtAnchor;
 
       const coinbaseEurcVenueKeys = coinbaseAnchorVenueKeysBySymbol.get("EURC");
       const eurcAnchor = pickCurveAnchor([
@@ -904,9 +913,10 @@ export async function collectPrimaryProviderQuotes(params: {
   };
   const collectAmm = async () => {
     if (!chainRpcs?.size) return;
-    const { quotes, summary, rejects } = await runPreConsensusAmmProbes(
-      { db, signal, chainRpcs, syncStartSec: nowSec }, plan.candidates, quoteMaps, !!usdcAnchorVetoReason,
+    const { quotes, summary, rejects, vetoedQuoteAssetIds } = await runPreConsensusAmmProbes(
+      { db, signal, chainRpcs, syncStartSec: nowSec }, plan.candidates, quoteMaps,
     );
+    quoteMaps.vetoedQuoteAssetIds = vetoedQuoteAssetIds;
     quoteMaps.preConsensusAmmQuotesByCoinId = quotes;
     const resolved = [...quotes.values()].flat();
     const ok = summary.status === "ok" || summary.status === "partial" || summary.status === "not-needed";

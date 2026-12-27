@@ -1,3 +1,4 @@
+import type { QuoteAssetId } from "./quote-anchor";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { throwIfAborted } from "../../lib/abort";
@@ -34,6 +35,7 @@ export async function fetchPrimaryPrices(
   results: Map<string, PrimaryPriceResult>;
   stats: PriceValidationStats;
   providerDiagnostics?: PricingProviderAttemptDiagnostic[];
+  vetoedQuoteAssetIds?: ReadonlySet<QuoteAssetId>;
   preConsensusAmmQuotesByCoinId?: Map<string, PreConsensusAmmQuote[]>;
   rejectedCgReasons?: Map<string, string>;
   hiveVetoPrice?: number | null;
@@ -123,6 +125,7 @@ export async function fetchPrimaryPrices(
     results,
     stats,
     providerDiagnostics,
+    vetoedQuoteAssetIds: quoteMaps.vetoedQuoteAssetIds,
     preConsensusAmmQuotesByCoinId: quoteMaps.preConsensusAmmQuotesByCoinId,
     rejectedCgReasons,
     hiveVetoPrice: quoteMaps.hiveVetoMid?.price ?? quoteMaps.hiveNativeQuote?.price ?? null,

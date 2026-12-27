@@ -77,7 +77,7 @@ vi.mock("@shared/lib/stablecoins/frozen-snapshots", () => ({ FROZEN_SNAPSHOTS: [
 vi.mock("../sync-stablecoins/enrich-prices", () => ({
   enrichMissingPrices: vi.fn(async () => ({ totalMissing: 0, pass1: 0, pass1b: 0, passCmc: 0, passJupiter: 0, passDex: 0, passCgLowVolume: 0, finalMissing: 0, failedPasses: [] })),
   hasMissingPrice: vi.fn((asset: { price?: number | null }) => asset.price == null || typeof asset.price !== "number" || asset.price === 0),
-  fetchPrimaryPrices: vi.fn(async () => ({ results: new Map(), stats: { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 } })),
+  fetchPrimaryPrices: vi.fn(),
 }));
 vi.mock("../detect-depegs", () => ({ detectDepegEvents: vi.fn(async () => ({ status: "completed", census: depegCensus })) }));
 vi.mock("../confirm-pending-depegs", () => ({ confirmPendingDepegs: vi.fn(async () => ({ status: "completed", providerDiagnostics: [] })) }));
@@ -132,6 +132,8 @@ function throwingDlResponse(): Response {
   return new Response("truncated{", { headers: { "Content-Type": "application/json" } });
 }
 
+const emptyPrimary = () => ({ results: new Map(), stats: { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 } });
+
 describe("syncStablecoins", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -140,7 +142,7 @@ describe("syncStablecoins", () => {
     vi.mocked(recordOutcome).mockReset().mockResolvedValue(mockCircuitOutcomeRecord());
     fetchWithRetryMock.mockReset();
     vi.mocked(enrichMissingPrices).mockReset().mockResolvedValue({ totalMissing: 0, pass1: 0, pass1b: 0, passCmc: 0, passJupiter: 0, passDex: 0, passCgLowVolume: 0, finalMissing: 0, failedPasses: [] });
-    vi.mocked(fetchPrimaryPrices).mockReset().mockResolvedValue({ results: new Map(), stats: { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 } });
+    vi.mocked(fetchPrimaryPrices).mockReset().mockResolvedValue(emptyPrimary());
     vi.mocked(fetchAuthoritativeLivePriceOverrides).mockReset().mockResolvedValue(new Map());
     vi.mocked(detectDepegEvents).mockReset().mockResolvedValue({ status: "completed", census: depegCensus });
     vi.mocked(confirmPendingDepegs).mockReset().mockResolvedValue({ status: "completed", providerDiagnostics: [] });
@@ -201,6 +203,8 @@ describe("syncStablecoins", () => {
   });
 
   it("publishes the DefiLlama snapshot and runs the downstream depeg workflow", async () => {
+    const vetoedQuoteAssetIds = new Set(["usdc-circle"] as const);
+    vi.mocked(fetchPrimaryPrices).mockResolvedValueOnce({ ...emptyPrimary(), vetoedQuoteAssetIds });
     const db = makeSyncDb();
     const assertCost = observeMockD1Cost(db);
     const prepare = vi.fn();
@@ -222,8 +226,11 @@ describe("syncStablecoins", () => {
     expect(trackedDb).not.toBe(db);
     expect(primaryCall?.[8]).toMatchObject({ previousAssetsById: expect.any(Map) });
     expect(enrichMissingPrices).not.toHaveBeenCalled();
-    expect(detectDepegEvents).toHaveBeenCalledWith(trackedDb, expect.any(Array), undefined, undefined, undefined, expect.any(Object), null);
-    expect(confirmPendingDepegs).toHaveBeenCalledWith(trackedDb, expect.any(Array), undefined, undefined, undefined, expect.any(Object), expect.any(Object), null);
+    const args = [trackedDb, expect.any(Array), undefined, undefined, undefined, expect.any(Object)];
+    expect(detectDepegEvents).toHaveBeenCalledWith(...args, null, new Map(), new Map());
+    expect(confirmPendingDepegs).toHaveBeenCalledWith(...args, expect.any(Object), null, {
+      primaryPriceResults: new Map(), withheldSevereQuotes: new Map(), vetoedQuoteAssetIds,
+    });
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), "defillama-stablecoins", true);
   });
 
@@ -293,10 +300,19 @@ describe("syncStablecoins", () => {
     expect(fetchWithRetryMock).not.toHaveBeenCalled();
   });
 
-  it("clears a disagreeing undated list price when a primary source reports a severe downside", async () => {
+  function mockUsdt(dlPrice: number, price: number) {
     const data = makeDlResponse(60);
-    Object.assign(data.peggedAssets[0], { id: "usdt-tether", name: "Tether", symbol: "USDT", price: 0.9998, priceSource: "defillama", priceConfidence: "single-source", circulating: { peggedUSD: 100_000_000 } });
-    vi.mocked(fetchPrimaryPrices).mockResolvedValueOnce({ results: new Map([["usdt-tether", { price: 0.15, source: "coingecko", confidence: "single-source", dlPrice: 0.9998, cgPrice: 0.15, candidateSources: ["coingecko"], agreeSources: ["coingecko"] }]]), stats: { attempted: 1, high: 0, singleSource: 1, cgOnly: 1, low: 0 } });
+    Object.assign(data.peggedAssets[0], { id: "usdt-tether", name: "Tether", symbol: "USDT",
+      price: dlPrice, priceSource: "defillama", priceConfidence: "single-source", circulating: { peggedUSD: 100_000_000 } });
+    vi.mocked(fetchPrimaryPrices).mockResolvedValueOnce({ results: new Map([["usdt-tether", {
+      price, source: "coingecko", confidence: "single-source", dlPrice, cgPrice: price,
+      candidateSources: ["coingecko"], agreeSources: ["coingecko"],
+    }]]), stats: { attempted: 1, high: 0, singleSource: 1, cgOnly: 1, low: 0 } });
+    return data;
+  }
+
+  it("clears a disagreeing undated list price when a primary source reports a severe downside", async () => {
+    const data = mockUsdt(.9998, .15);
     const db = makeSyncDb();
     const writes = trackCacheWrites(db);
     mockFetchWithRetry(defaultSyncRoutes(data));
@@ -311,9 +327,8 @@ describe("syncStablecoins", () => {
     const now = Math.floor(Date.now() / 1000);
     const previous = { peggedAssets: [{ id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether", pegType: "peggedUSD", pegMechanism: "fiat-backed", price: 0.5, priceSource: "pyth", priceConfidence: "single-source", priceUpdatedAt: now - 120, priceObservedAt: now - 120, priceSyncedAt: now - 90, consensusSources: ["pyth"], agreeSources: ["pyth"], supplySource: "defillama", circulating: { peggedUSD: 100_000_000 }, circulatingPrevDay: {}, circulatingPrevWeek: {}, circulatingPrevMonth: {}, chainCirculating: {}, chains: ["Ethereum"] }] };
     const db = makeSyncDb([{ match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [], first: { value: JSON.stringify(previous), updated_at: now - 90 } }]);
-    const data = makeDlResponse(60);
-    Object.assign(data.peggedAssets[0], { id: "usdt-tether", name: "Tether", symbol: "USDT", geckoId: "tether", price: 0.5, priceSource: "defillama", priceConfidence: "single-source", circulating: { peggedUSD: 100_000_000 } });
-    vi.mocked(fetchPrimaryPrices).mockResolvedValueOnce({ results: new Map([["usdt-tether", { price: 1.05, source: "coingecko", confidence: "single-source", dlPrice: 0.5, cgPrice: 1.05, candidateSources: ["coingecko"], agreeSources: ["coingecko"] }]]), stats: { attempted: 1, high: 0, singleSource: 1, cgOnly: 1, low: 0 } });
+    const data = mockUsdt(.5, 1.05);
+    Object.assign(data.peggedAssets[0], { geckoId: "tether" });
     const writes = trackCacheWrites(db);
     mockFetchWithRetry(defaultSyncRoutes(data));
     await syncStablecoins(db);

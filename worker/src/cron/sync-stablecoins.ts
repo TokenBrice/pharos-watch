@@ -193,6 +193,7 @@ export async function syncStablecoins(
     priceCacheEntries,
     providerDiagnostics,
     primaryPriceResults,
+    vetoedQuoteAssetIds,
     withheldSevereQuotes,
   } = pricingStage;
   return runStablecoinsPostIntakePublication({
@@ -212,6 +213,7 @@ export async function syncStablecoins(
     supplyChainGuard,
     providerDiagnostics,
     primaryPriceResults,
+    vetoedQuoteAssetIds,
     withheldSevereQuotes,
     reportProgress,
     binanceSession,

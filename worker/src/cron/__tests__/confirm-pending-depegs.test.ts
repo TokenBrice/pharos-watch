@@ -1,7 +1,9 @@
+import { seedOpenEvent } from "./detect-depegs.test-support";
+import { handleDepegEvents } from "../../api/depeg-events";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockFetchRetry } from "../../test-helpers/cron";
-import { insertDexPrice, insertPendingDepeg, makePendingDepegRow } from "../../test-helpers/pending-depeg-fixtures";
+import { insertDexPrice, insertPendingDepeg as insertPending, makePendingDepegRow as makePendingRow } from "../../test-helpers/pending-depeg-fixtures";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { tradedPair } from "../depeg-detection/__tests__/reference-fixtures";
@@ -42,36 +44,91 @@ import { sealPublicFixture, type SqliteD1 } from "../../lib/__tests__/depeg-reso
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 
 const NOW_SEC = 1_700_000_000, sqliteFixtures = createLatestSchemaFixtureTracker(), openFixture = sqliteFixtures.open;
-const makePendingRow = makePendingDepegRow, insertPending = insertPendingDepeg;
 function seeded(overrides?: Parameters<typeof makePendingRow>[0]) {
   const { db, sqlite } = openFixture(), pending = makePendingRow(overrides);
   insertPending(sqlite, pending);
   return { db, sqlite, pending };
 }
-const insertOpenEvent = (s: DatabaseSync, id: string, sym: string) => s.prepare("INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peak_price, peg_reference, source) VALUES (?, ?, 'peggedUSD', 'below', 100, ?, 0.99, 0.99, 1, 'live')").run(id, sym, NOW_SEC - 3_600);
-function insertPoolChallenger(s: DatabaseSync, id: string, price: number, tvl: number) {
-  s.prepare("INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at, sealed) VALUES (1, 'test-liquidity', ?, ?, 1)").run(NOW_SEC - 60, NOW_SEC - 60);
-  s.prepare("INSERT INTO dex_price_challenger_payloads_v2 (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd, price_observed_at) VALUES (1, ?, ?, 'Ethereum', 'curve', 'curve', ?, ?, ?)").run(id, `${id}:curve`, price, tvl, NOW_SEC - 60);
-  s.prepare("INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES (?, 1, 1)").run(id);
+const insertOpenEvent = (s: DatabaseSync, stablecoin_id: string, symbol: string) => seedOpenEvent(s, {
+  id: null, stablecoin_id, symbol, peak_deviation_bps: 100, start_price: .99, peak_price: .99,
+});
+function seedChallenger(s: DatabaseSync, id: string, at: number, row?: [string, string, string, string, number, number | string]) {
+  s.prepare("INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at, sealed) VALUES (1, 'liq', ?, ?, 1)").run(at, at);
+  if (row) s.prepare("INSERT INTO dex_price_challenger_payloads_v2 (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd, price_observed_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, ...row, at);
+  s.prepare("INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES (?, 1, ?)").run(id, Number(!!row));
 }
+const insertPoolChallenger = (s: DatabaseSync, id: string, price: number, tvl: number) =>
+  seedChallenger(s, id, NOW_SEC - 60, [id + ":curve", "Ethereum", "curve", "curve", price, tvl]);
 const makeLowConfidenceAsset = (p: ReturnType<typeof makePendingRow>, price: number, geckoId = "tether") => makeAsset({ id: p.stablecoin_id, symbol: p.symbol, geckoId, price, priceSource: "coingecko", priceConfidence: "low", agreeSources: ["coingecko"], priceObservedAt: NOW_SEC - 30, priceUpdatedAt: NOW_SEC - 30, priceSyncedAt: NOW_SEC - 30 });
-const twoDex = (s: DatabaseSync, id: string, sym: string, price: number, at?: number) => insertDexPrice(s, id, sym, price, [{ price, tvl: 3e6, protocol: "curve", sourceFamily: "curve", chain: "ethereum" }, { price: price - 0.001, tvl: 2e6, protocol: "uniswap", sourceFamily: "uniswap", chain: "ethereum" }], at);
-const oneDex = (s: DatabaseSync, id: string, sym: string, price: number) => { insertDexPrice(s, id, sym, price, [{ price, tvl: 3e6, protocol: "curve", sourceFamily: "curve", chain: "ethereum" }]); insertPoolChallenger(s, id, price, 3e6); };
+const dex = (price: number, protocol = "curve", tvl = 3e6) => ({ price, tvl, protocol, sourceFamily: protocol, chain: "ethereum" });
+const twoDex = (s: DatabaseSync, id: string, sym: string, price: number, at?: number) =>
+  insertDexPrice(s, id, sym, price, [dex(price), dex(price - .001, "uniswap", 2e6)], at);
+const oneDex = (s: DatabaseSync, id: string, sym: string, price: number) => { insertDexPrice(s, id, sym, price, [dex(price)]); insertPoolChallenger(s, id, price, 3e6); };
 const countOf = (s: DatabaseSync, tbl: string) => s.prepare(`SELECT COUNT(*) AS count FROM ${tbl}`).get();
 const pendAsset = (p: ReturnType<typeof makePendingRow>, extra: Parameters<typeof makeAsset>[0] = {}) => makeAsset({ id: p.stablecoin_id, symbol: p.symbol, ...extra });
 const disableFetch = () => vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
 const highPair = { priceSource: "pyth+binance", agreeSources: ["pyth", "binance"], priceConfidence: "high" as const, priceObservedAtMode: "upstream" as const };
 const NULL_ESC = { peak_escalated_at: null, peak_escalation_anchor_bps: null, peak_escalation_candidate_at: null };
-const lifecycle = (s: DatabaseSync, id: string, pid: number) => ({
+const lifecycle = (s: DatabaseSync, { stablecoin_id: id, id: pid }: { stablecoin_id: string; id: number }) => ({
   pending: s.prepare("SELECT id FROM depeg_pending WHERE id = ?").get(pid) as { id: number } | undefined,
-  events: s.prepare("SELECT stablecoin_id, symbol, peak_deviation_bps, started_at, start_price, peak_price, peg_reference, source, confirmation_sources, pending_reason FROM depeg_events WHERE stablecoin_id = ? ORDER BY id").all(id) as Array<Record<string, unknown>>,
-  outcomes: s.prepare("SELECT pending_id, stablecoin_id, outcome, peak_seen_bps, peak_price, peg_reference, confirming_sources, opposing_sources, unavailable_sources, circuit_open_sources, final_decision_reason FROM depeg_pending_outcomes WHERE pending_id = ? ORDER BY id").all(pid) as Array<Record<string, unknown>>,
+  events: s.prepare("SELECT * FROM depeg_events WHERE stablecoin_id = ? ORDER BY id").all(id) as Array<Record<string, unknown>>,
+  outcomes: s.prepare("SELECT * FROM depeg_pending_outcomes WHERE pending_id = ? ORDER BY id").all(pid) as Array<Record<string, unknown>>,
 });
 const setClock = (t = NOW_SEC) => vi.spyOn(Date, "now").mockReturnValue(t * 1000);
 beforeEach(() => { setClock(); });
 afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); vi.mocked(fetchWithRetry).mockReset(); vi.mocked(fetchCurrentNativePegQuotes).mockReset().mockResolvedValue(new Map()); vi.mocked(shouldAttemptFetch).mockReset().mockResolvedValue(true); vi.mocked(fetchBinancePricesDetailed).mockReset().mockResolvedValue(binanceOutcome("no-data", 200)); sqliteFixtures.closeAll(); });
 
 describe("crisis replay", () => {
+  async function stageOne(age: number) {
+    const { db, sqlite } = openFixture();
+    disableFetch();
+    for (const at of [NOW_SEC - age, NOW_SEC]) {
+      setClock(at);
+      await detectDepegEvents(db, [makeAsset({ ...highPair, price: .97, priceObservedAt: at })]);
+    }
+    return { db, sqlite };
+  }
+  it.each([60, 780, 899])("handles recovery and supersession at %is", async age => {
+    const { db, sqlite } = await stageOne(age);
+    const confirm = () => confirmPendingDepegs(db, [makeAsset({ ...highPair, priceObservedAt: NOW_SEC })]);
+    await confirm();
+    if (age === 60) {
+      expect(countOf(sqlite, "depeg_pending")).toEqual({ count: 1 });
+      insertOpenEvent(sqlite, "usdt-tether", "USDT");
+      await confirm();
+    }
+    expect(sqlite.prepare("SELECT outcome FROM depeg_pending_outcomes").all()).toEqual([{ outcome: age === 60 ? "superseded" : "recovered" }]);
+  });
+  it("rejects invalid pending immediately", async () => {
+    const { db, sqlite } = seeded({ peg_reference: 0, first_seen_at: NOW_SEC - 60 });
+    await confirmPendingDepegs(db, []);
+    expect(sqlite.prepare("SELECT outcome FROM depeg_pending_outcomes").get()).toEqual({ outcome: "rejected" });
+  });
+  it("resets both ways across quarantine", async () => {
+    const { db, sqlite } = openFixture();
+    for (const [i, price] of [.30, .97, .30].entries()) {
+      const at = NOW_SEC + i * 900, held = price < .5;
+      setClock(at);
+      sqlite.exec("UPDATE depeg_pending SET confirmation_evidence_json='{}'");
+      const asset = makeAsset({ price: held ? null : price, priceSource: "coingecko", priceConfidence: "single-source", priceObservedAt: at });
+      await detectDepegEvents(db, [asset], undefined, undefined, undefined, undefined, undefined, new Map([[asset.id, {
+        price, source: "coingecko", observedAt: at, observedAtMode: "upstream", reason: "severe_downside_requires_corroboration",
+      }]]));
+      expect(sqlite.prepare("SELECT * FROM depeg_pending").get()).toMatchObject({
+        first_seen_at: at, first_price: price, peak_price: price, confirmation_evidence_json: null,
+      });
+      const page = await handleDepegEvents(db, new URL("https://test/api/depeg-events?includePending=true"));
+      expect(await page.json()).toMatchObject({ pending: held ? [] : [{ firstSeenAt: at, firstSeenBps: -300, peakSeenBps: -300 }] });
+    }
+  });
+  it("excludes an earlier primary from the independently confirmed peak", async () => {
+    const { db, sqlite } = await stageOne(960);
+    insertPoolChallenger(sqlite, "usdt-tether", .981, 5e6);
+    await confirmPendingDepegs(db, [makeAsset({ ...highPair, price: .93, priceObservedAt: NOW_SEC - 961 })]);
+    expect(sqlite.prepare("SELECT *,json_extract(peer_basis_json,'$.peak.observedAt') AS peak_at FROM depeg_events").get()).toMatchObject({
+      peak_price: .97, peak_deviation_bps: -300, peak_at: NOW_SEC - 960, last_trusted_price_at: NOW_SEC,
+    });
+  });
   it("preserves HBD primary onset across an hourly DEX tick", async () => {
     const { db, sqlite } = openFixture(), id = "hbd-hive", symbol = "HBD", first = NOW_SEC - 86400;
     insertOpenEvent(sqlite, id, symbol);
@@ -161,7 +218,7 @@ describe("confirmPendingDepegs", () => {
     await confirmPendingDepegs(db, [makeAsset({
       ...highPair, id, price: 0.98, circulating: { peggedUSD: 10e6 }, priceUpdatedAt: lastSeen, priceObservedAt: lastSeen,
     })]);
-    const result = lifecycle(sqlite, id, row.id);
+    const result = lifecycle(sqlite, row);
     expect(result.outcomes).toMatchObject([{ outcome }]);
     expect(result.pending).toBeUndefined();
     expect(result.events).toHaveLength(outcome === "promoted" ? 1 : 0);
@@ -202,21 +259,21 @@ describe("confirmPendingDepegs", () => {
     const { sqlite, db, pending } = seeded({ id: 12, first_seen_at: NOW_SEC - DEPEG_PENDING_MIN_AGE_SEC + 60, last_seen_at: NOW_SEC - 30 });
     await expect(confirmPendingDepegs(db, [pendAsset(pending, { geckoId: "tether", price: 0.94 })]))
       .resolves.toMatchObject({ status: "completed" });
-    expect(lifecycle(sqlite, pending.stablecoin_id, pending.id)).toEqual({ pending: { id: pending.id }, events: [], outcomes: [] });
+    expect(lifecycle(sqlite, pending)).toEqual({ pending: { id: pending.id }, events: [], outcomes: [] });
   });
 
   it("keeps pending after a confirmation provider failure", async () => {
     const { sqlite, db, pending } = seeded({ id: 91 });
     vi.mocked(fetchWithRetry).mockRejectedValueOnce(new Error("timeout"));
     await confirmPendingDepegs(db, [pendAsset(pending, { geckoId: "tether", price: 0.94 })]);
-    expect(lifecycle(sqlite, pending.stablecoin_id, pending.id)).toEqual({ pending: { id: pending.id }, events: [], outcomes: [] });
+    expect(lifecycle(sqlite, pending)).toEqual({ pending: { id: pending.id }, events: [], outcomes: [] });
   });
 
   it("promotes with independent DEX confirmations even when Binance throws", async () => {
     const { sqlite, db, pending } = seeded({ id: 10, first_seen_bps: -220, first_price: 0.978 }); twoDex(sqlite, pending.stablecoin_id, pending.symbol, 0.97);
     vi.mocked(fetchBinancePricesDetailed).mockRejectedValueOnce(new Error("Binance transport failed"));
     await confirmPendingDepegs(db, [pendAsset(pending, { geckoId: undefined, price: 0.97, priceSource: "defillama", priceConfidence: "low", priceObservedAt: NOW_SEC - 30, priceUpdatedAt: NOW_SEC - 30, priceSyncedAt: NOW_SEC - 30 })]);
-    const state = lifecycle(sqlite, pending.stablecoin_id, pending.id);
+    const state = lifecycle(sqlite, pending);
     expect(state.pending).toBeUndefined(); expect(state.events).toHaveLength(1);
     expect(state.events[0]).toMatchObject({ stablecoin_id: pending.stablecoin_id, source: "live", pending_reason: "large-cap" });
     expect(String(state.events[0]?.confirmation_sources)).toContain("dex:curve+dex:uniswap");
@@ -229,7 +286,7 @@ describe("confirmPendingDepegs", () => {
     sqlite.prepare("UPDATE depeg_pending SET peer_basis_json = ? WHERE id = ?").run(JSON.stringify({ onset: { basis: "native-peg", observedAt: pending.first_seen_at, venue: "bitso", price: pending.first_price, bps: pending.first_seen_bps, pegReference: 1 } }), pending.id);
     vi.mocked(fetchCurrentNativePegQuotes).mockResolvedValue(new Map([[pending.stablecoin_id, { stablecoinId: pending.stablecoin_id, geckoId: "brz", pegCurrency: "BRL", price: 0.995, updatedAt: NOW_SEC - 60, derivation: tradedPair }]]));
     await confirmPendingDepegs(db, [pendAsset(pending, { geckoId: "brz", pegType: "peggedREAL", price: 0.190587 })]);
-    const state = lifecycle(sqlite, pending.stablecoin_id, pending.id);
+    const state = lifecycle(sqlite, pending);
     expect(state.pending).toBeUndefined(); expect(state.events).toHaveLength(0);
     expect(state.outcomes[0]).toMatchObject({ outcome: "recovered", final_decision_reason: "native-peg-recovered" });
   });
@@ -250,7 +307,7 @@ describe("confirmPendingDepegs", () => {
     twoDex(sqlite, pending.stablecoin_id, pending.symbol, 0.998);
     vi.mocked(fetchBinancePricesDetailed).mockResolvedValueOnce(outcome);
     await confirmPendingDepegs(db, [makeLowConfidenceAsset(pending, 0.998)]);
-    const state = lifecycle(sqlite, pending.stablecoin_id, pending.id);
+    const state = lifecycle(sqlite, pending);
     expect(state.pending).toBeUndefined();
     expect(state.outcomes).toHaveLength(1);
     expect(state.outcomes[0]).toMatchObject({ outcome: "rejected", final_decision_reason: "secondary-evidence-opposes" });
@@ -263,7 +320,7 @@ describe("confirmPendingDepegs", () => {
     oneDex(sqlite, pending.stablecoin_id, pending.symbol, 0.978);
     vi.mocked(fetchBinancePricesDetailed).mockResolvedValueOnce(binanceOutcome("upstream-error", 503, [], "HTTP 503"));
     await confirmPendingDepegs(db, [makeLowConfidenceAsset(pending, 0.978)]);
-    const state = lifecycle(sqlite, pending.stablecoin_id, pending.id);
+    const state = lifecycle(sqlite, pending);
     expect(state.pending).toEqual({ id: pending.id });
     expect(state.outcomes).toEqual([]);
   });
@@ -275,7 +332,7 @@ describe("confirmPendingDepegs", () => {
       oneDex(sqlite, pending.stablecoin_id, pending.symbol, 0.978);
       vi.mocked(fetchBinancePricesDetailed).mockResolvedValueOnce(outcome);
       await confirmPendingDepegs(db, [makeLowConfidenceAsset(pending, 0.978, "dai")]);
-      const state = lifecycle(sqlite, pending.stablecoin_id, pending.id);
+      const state = lifecycle(sqlite, pending);
       expect(state.pending).toBeUndefined();
       expect(state.outcomes).toHaveLength(1);
       expect(state.outcomes[0]).toMatchObject({ outcome: "expired", final_decision_reason: "expired-after:3600s;limit:2700s" });
@@ -361,20 +418,17 @@ describe("confirmPendingDepegs", () => {
         return makeAsset({ id, symbol: sym, price: 0.9734, priceSource: "coingecko", agreeSources: ["coingecko"], priceConfidence: "single-source", priceObservedAtMode: "upstream", priceObservedAt: fresh, priceUpdatedAt: fresh, circulating: { peggedUSD: 74e6 } });
       };
       const assets = [seed("usdt-tether", "USDT", 601)];
-      const putV2 = (at: number, hasRows: number, row?: [string, string, number | string]) => {
-        sqlite.prepare("INSERT INTO dex_price_challenger_publications_v2 (publication_id, generation_id, snapshot_at, published_at, sealed) VALUES (1, 'liq', ?, ?, 1)").run(at, at);
-        sqlite.prepare("INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows) VALUES ('usdt-tether', 1, ?)").run(hasRows);
-        if (row) sqlite.prepare("INSERT INTO dex_price_challenger_payloads_v2 (publication_id, stablecoin_id, pool_id, chain, protocol, source_family, price_usd, tvl_usd, price_observed_at) VALUES (1, 'usdt-tether', ?, 'Base', ?, 'direct_api', 1, ?, ?)").run(row[0], row[1], row[2], at);
-      };
+      const putV2 = (at: number, pool?: string, tvl: number | string = 80_000) =>
+        seedChallenger(sqlite, "usdt-tether", at, pool ? [pool, "Base", "curve", "direct_api", 1, tvl] : undefined);
       const putLiq = (top: string | null, chal: string | null, at: number) => sqlite.prepare("INSERT INTO dex_liquidity (stablecoin_id, symbol, total_tvl_usd, pool_count, top_pools_json, challenger_pools_json, updated_at) VALUES ('usdt-tether', 'USDT', 80000, 1, ?, ?, ?)").run(top, chal, at);
-      if (mode === "bad-tvl") putV2(fresh, 1, ["p1", "curve", "bad"]);
-      else if (mode === "empty-head") putV2(fresh, 0);
-      else if (mode === "stale-head") { putV2(stale, 1, ["eth:curve", "curve", 80_000]); putLiq(null, JSON.stringify([{ poolId: "base:aero", chain: "Base", protocol: "aero", priceUsd: 0.97, tvlUsd: 80_000, priceObservedAt: fresh }]), fresh); }
+      if (mode === "bad-tvl") putV2(fresh, "p1", "bad");
+      else if (mode === "empty-head") putV2(fresh);
+      else if (mode === "stale-head") { putV2(stale, "eth:curve"); putLiq(null, JSON.stringify([{ poolId: "base:aero", chain: "Base", protocol: "aero", priceUsd: 0.97, tvlUsd: 80_000, priceObservedAt: fresh }]), fresh); }
       else if (mode === "stale-legacy") putLiq(JSON.stringify([{ poolId: "eth:curve", chain: "Ethereum", project: "curve", price: 1, tvlUsd: 80_000, priceObservedAt: stale }]), null, stale);
       else { assets.push(seed("dai-makerdao", "DAI", 602)); putLiq(null, "[null]", fresh); }
       await confirmPendingDepegs(db, assets);
-      expect(lifecycle(sqlite, "usdt-tether", 601).events).toHaveLength(mode === "empty-head" ? 1 : 0);
-      if (mode === "null-chal") expect(lifecycle(sqlite, "dai-makerdao", 602).events).toHaveLength(1);
+      expect(lifecycle(sqlite, { stablecoin_id: "usdt-tether", id: 601 }).events).toHaveLength(mode === "empty-head" ? 1 : 0);
+      if (mode === "null-chal") expect(lifecycle(sqlite, { stablecoin_id: "dai-makerdao", id: 602 }).events).toHaveLength(1);
     },
   );
 });

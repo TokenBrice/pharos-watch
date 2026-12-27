@@ -50,7 +50,6 @@ import {
 import {
   resolveContractFillLineageGroup,
   type TrustedPriceReference,
-  type WithheldSevereQuote,
   validateFallbackPriceCandidate,
   validatePublishedAssetPrice,
 } from "../../lib/price-publish-policy";
@@ -93,6 +92,7 @@ export interface PostEnrichmentInput {
   validationReferences?: PriceValidationReferences;
   validationContexts: { get: (asset: PeggedAsset) => PriceValidationContext };
   primaryPriceResults?: Map<string, PrimaryPriceResult>;
+  vetoedQuoteAssetIds?: InRunDepegEvidence["vetoedQuoteAssetIds"];
   preConsensusAmmQuotesByCoinId?: Parameters<typeof checkSingleSourcePrices>[0]["preConsensusAmmQuotesByCoinId"];
   previousTrustedPrices?: Map<string, TrustedPriceReference>;
   openConfirmedDepegs?: ReadonlyMap<string, OpenConfirmedDepegReference>;
@@ -522,6 +522,7 @@ export async function runPostEnrichmentPricePipeline(
 
   const singleSourceChecks = input.primaryPriceResults?.size ? await checkSingleSourcePrices({
     db, chainRpcs: input.chainRpcs, assetsById, primary: input.primaryPriceResults, reviewedGaps, jupiterChecks, signal,
+    vetoedQuoteAssetIds: input.vetoedQuoteAssetIds,
     preConsensusAmmQuotesByCoinId: input.preConsensusAmmQuotesByCoinId,
     syncStartSec: input.syncStartSec, contexts: validationContexts, references: validationReferences,
   }) : undefined;
@@ -603,11 +604,7 @@ export async function runDepegPipeline(
   binanceSession?: BinanceFetchSession,
   nativePegSession?: NativePegQuoteSession,
   detectionFxState?: FxRateState | null,
-  inRunEvidence?: {
-    primaryPriceResults?: ReadonlyMap<string, PrimaryPriceResult>;
-    withheldSevereQuotes?: ReadonlyMap<string, WithheldSevereQuote>;
-    chainRpcs?: Map<string, ChainRpcConfig>;
-  },
+  inRunEvidence?: Omit<InRunDepegEvidence, "pendingPriceChecks">,
 ): Promise<DepegPipelineResult | CronResult> {
   let depegErrorCount = 0;
   const depegErrors: string[] = [];
@@ -654,6 +651,7 @@ export async function runDepegPipeline(
         if (receipt) checksById.set(asset.id, receipt);
       }
       confirmEvidence = {
+        ...(inRunEvidence?.vetoedQuoteAssetIds && { vetoedQuoteAssetIds: inRunEvidence.vetoedQuoteAssetIds }),
         ...(inRunEvidence?.primaryPriceResults ? { primaryPriceResults: inRunEvidence.primaryPriceResults } : {}),
         ...(checksById.size > 0 ? { pendingPriceChecks: checksById } : {}),
         ...(inRunEvidence?.chainRpcs ? { chainRpcs: inRunEvidence.chainRpcs } : {}),

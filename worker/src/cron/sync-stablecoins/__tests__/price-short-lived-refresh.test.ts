@@ -105,7 +105,7 @@ describe("short-lived fallback refresh", () => {
     expect(result.jupiterRefresh.checks!.selected).toBe(sizes[0] + sizes[1]);
   });
 
-  it.each([0, 1, 35, 50])("reserves %i mints before Jupiter checks", async reserved => {
+  it.each([0, 1, 2, 35, 50])("reserves %i mints before Jupiter checks", async reserved => {
     mockContracts();
     const slot = now + 540;
     vi.useFakeTimers({ now: slot * 1000 });
@@ -123,11 +123,12 @@ describe("short-lived fallback refresh", () => {
       }])) },
       { match: "solana.com", matchBody: "getSlot", body: { jsonrpc: "2.0", id: 1, result: 8050 } },
       { match: "solana.com", respond: async request => {
-        const body = await request.json() as { id: number; params: number[] }[];
-        const reply = ({ id, params: [block] }: typeof body[number]) => ({ jsonrpc: "2.0", id,
+        type Call = { id: number; params: number[] };
+        const body = await request.json() as Call | Call[];
+        const reply = ({ id, params: [block] }: Call) => ({ jsonrpc: "2.0", id,
           result: slot - (block === 5000 ? 10 : block === 5005 ? 270 : block === 5004 ? 271 : 20) });
-        if (!Array.isArray(body)) return Response.json(reply(body));
-        if (reserved === 1) return new Response("", { status: 400 });
+        if (!Array.isArray(body)) return reserved === 2 && body.params[0] !== 5000 ? { stall: true } : Response.json(reply(body));
+        if (reserved === 1 || reserved === 2) return new Response("", { status: 400 });
         return Response.json(body.map(reply).reverse());
       } },
     ]);
@@ -141,13 +142,18 @@ describe("short-lived fallback refresh", () => {
     expect(requests.flat()).toEqual(batch.concat([...ids, "usde-ethena"].sort()).map(mint));
     expect(calls.filter(r => r.body?.includes("getSlot"))).toHaveLength(1);
     const blocks = calls.filter(r => r.body?.includes("getBlockTime")).map(r => JSON.parse(r.body!));
+    expect(observations).toEqual(reserved ? [
+      { id: xo, source: "jupiter", price: .998, observedAt: slot - 10, observedAtMode: "upstream" },
+    ] : []);
+    if (reserved === 2) {
+      expect(rows ?? []).toEqual([]);
+      expect(jupiterRefresh).toMatchObject({ timedOut: false, failedPasses: [], checks: { admitted: 0, reasons: { deadline: expect.any(Number) } } });
+      return;
+    }
     expect(blocks.length).toBe(reserved === 1 ? 15 : reserved >= 35 ? 2 : 1);
     expect(new Set(blocks.flat().map(r => r.params[0]))).toEqual(new Set([
       ...(reserved ? [5000] : []), ...ids.map((_, i) => 5001+i).filter(n => ![5002,5003].includes(n)),
     ]));
-    expect(observations).toEqual(reserved ? [
-      { id: xo, source: "jupiter", price: .998, observedAt: slot - 10, observedAtMode: "upstream" },
-    ] : []);
     const admitted = reserved ? 13 : 12;
     const selected = jupiterRefresh.checks!.selected;
     expect(selected).toBeGreaterThanOrEqual(16);

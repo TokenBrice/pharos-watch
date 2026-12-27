@@ -20,6 +20,7 @@ import { validatePriceCandidate, type PriceValidationReferences } from "../../li
 import { getDexCoLegBudgetSec, type PreConsensusAmmQuote } from "../../lib/primary-price-collector";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import { loadPricingProbeTargets, PRICING_CATALOG_TTL_SEC } from "../measured-execution/persistence";
+import { anchorBooksDisagree, vetoedQuoteAssets, type QuoteAssetId } from "./quote-anchor";
 import type { PrimaryConsensusQuoteMaps } from "./enrich-prices-primary-provider-collection";
 import { PRICE_PROBE_MAX_AGE_SEC, probePriceRoutes, reversePriceProbeTarget, type PriceQuote } from "../measured-execution/price-probes";
 import { UNISWAP_V4_ADAPTER_PROFILE_ID } from "../measured-execution/uniswap-v4";
@@ -28,7 +29,6 @@ import { overlapsJupiter, type JupiterPriceCheck } from "./price-corroboration-o
 import { getPrimaryCandidatePricesForCurrentAsset, type ValidationContextResolver } from "./pricing";
 
 type ExecutionCheck = Extract<PriceCheck, { kind: "dex-execution" }>;
-type QuoteAssetId = ExecutionCheck["quoteAssetId"];
 interface Conversion {
   source: ExecutionCheck["quoteSource"];
   price: number;
@@ -39,6 +39,7 @@ interface Inputs {
   syncStartSec: number;
   assetsById: ReadonlyMap<string, PeggedAsset>;
   primary: ReadonlyMap<string, PrimaryPriceResult & { preConsensusAmmQuotes?: readonly PreConsensusAmmQuote[] }>;
+  vetoedQuoteAssetIds?: ReadonlySet<QuoteAssetId>;
   preConsensusAmmQuotesByCoinId?: ReadonlyMap<string, readonly PreConsensusAmmQuote[]>;
   reviewedGaps: ReadonlyMap<string, unknown>;
   jupiterChecks?: ReadonlyMap<string, JupiterPriceCheck>;
@@ -52,7 +53,6 @@ interface Inputs {
 const PROBE_BUDGET_MS = 10_000;
 const PUBLICATION_RESERVE_MS = 60_000;
 const MAX_ROUTES = 120;
-export const USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS = 100;
 // Leave room for endpoint failover in addition to the closing reads.
 const MAX_RPC_REQUESTS = 80;
 const EXECUTION_SOURCES = new Map<string, ExecutionCheck["source"]>([
@@ -294,15 +294,45 @@ async function collectExecutionChecks(
   }
 }
 
-export async function runPreConsensusAmmProbes(
-  input: ProbeInput, assets: readonly PeggedAsset[], wave: PrimaryConsensusQuoteMaps, vetoUsdc: boolean,
-) {
-  const eligible = new Map<string, ProbeCandidate>();
-  const books = [
+function anchorBooks(wave: PrimaryConsensusQuoteMaps) {
+  return [
     ["bitstamp", wave.bitstampPrices, wave.bitstampObservedAtBySymbol, matchesCuratedBitstampAsset],
     ["kraken", wave.krakenPrices, wave.krakenObservedAtBySymbol, matchesCuratedKrakenAsset],
     ["coinbase", wave.coinbasePrices, wave.coinbaseObservedAtBySymbol, matchesCuratedCoinbaseAsset],
   ] as const;
+}
+
+export function waveAnchorMarks(wave: PrimaryConsensusQuoteMaps, vetoUsdc: boolean) {
+  const books = anchorBooks(wave);
+  const vetoedQuoteAssetIds = new Set(wave.vetoedQuoteAssetIds);
+  if (vetoUsdc) vetoedQuoteAssetIds.add("usdc-circle");
+  const marks = new Map<QuoteAssetId, Conversion[]>();
+  const nowSec = Math.floor(Date.now() / 1000);
+  for (const [id, symbol] of [["usdc-circle", "USDC"], ["usdt-tether", "USDT"]] as const) {
+    if (vetoedQuoteAssetIds.has(id)) continue;
+    const fresh: Conversion[] = [];
+    for (const [source, prices, times] of books) {
+      const price = prices.get(symbol), at = times.get(symbol);
+      if (price && Number.isFinite(price) && price > 0 && at &&
+          validatePricingSourceFreshness({ source, observedAt: at, observedAtMode: "upstream", nowSec,
+            maxFutureSkewSec: 0, maxAgeSec: PRICE_PROBE_MAX_AGE_SEC }).accepted) fresh.push({ source, price, at });
+    }
+    if (anchorBooksDisagree(fresh.map(mark => mark.price))) {
+      vetoedQuoteAssetIds.add(id);
+      continue;
+    }
+    const rows = fresh.filter(mark => directUsdVenueKeys(mark.source, symbol, id)?.length === 1);
+    if (rows.length) marks.set(id, rows);
+  }
+  return { marks, vetoedQuoteAssetIds };
+}
+
+export async function runPreConsensusAmmProbes(
+  input: ProbeInput, assets: readonly PeggedAsset[], wave: PrimaryConsensusQuoteMaps,
+  vetoUsdc = false,
+) {
+  const eligible = new Map<string, ProbeCandidate>();
+  const books = anchorBooks(wave);
   for (const asset of assets) {
     const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
     if (!meta || meta.flags.navToken || asset.frozen || asset.navToken || getOnchainSupplyHoldReason(asset.id) ||
@@ -320,31 +350,12 @@ export async function runPreConsensusAmmProbes(
     if (depth <= 2) eligible.set(asset.id, { depth, claimed });
   }
   const rejects: Record<string, number> = {};
-  const marks = new Map<QuoteAssetId, Conversion[]>();
-  const nowSec = Math.floor(Date.now() / 1000);
-  for (const [id, symbol] of [["usdc-circle", "USDC"], ["usdt-tether", "USDT"]] as const) {
-    if (vetoUsdc && symbol === "USDC") continue;
-    const fresh: Conversion[] = [];
-    for (const [source, prices, times] of books) {
-      const price = prices.get(symbol), at = times.get(symbol);
-      if (price && Number.isFinite(price) && price > 0 && at &&
-          validatePricingSourceFreshness({ source, observedAt: at, observedAtMode: "upstream", nowSec,
-            maxFutureSkewSec: 0, maxAgeSec: PRICE_PROBE_MAX_AGE_SEC }).accepted) fresh.push({ source, price, at });
-    }
-    // Any fresh book can veto, even if its venue is unavailable for conversion
-    // or already claimed by the asset. The extremes bound all pairwise spreads.
-    const prices = fresh.map(mark => mark.price);
-    if (prices.length > 1 && midDivergenceBps(Math.min(...prices), Math.max(...prices)) > USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS) {
-      rejects[id + "-venue-disagreement"] = 1;
-      continue;
-    }
-    const rows = fresh.filter(mark => directUsdVenueKeys(mark.source, symbol, id)?.length === 1);
-    if (rows.length) marks.set(id, rows);
-  }
+  const { marks, vetoedQuoteAssetIds } = waveAnchorMarks(wave, vetoUsdc);
+  for (const id of vetoedQuoteAssetIds) rejects[id + "-venue-disagreement"] = 1;
   const quotes = new Map<string, PreConsensusAmmQuote[]>();
   const summary = await collectExecutionChecks(input, eligible, marks,
     (reason, count = 1) => { rejects[reason] = (rejects[reason] ?? 0) + count; }, quotes);
-  return { quotes, summary, rejects };
+  return { quotes, summary, rejects, vetoedQuoteAssetIds };
 }
 
 /** Called only after price decisions and replay staging. Market observations
@@ -399,7 +410,12 @@ export async function checkSingleSourcePrices(input: Inputs) {
   }
   const direct = new Map<string, PreConsensusAmmQuote[]>();
   const remaining = new Map<string, ProbeCandidate>();
+  const vetoed = vetoedQuoteAssets(input.primary, startedAt, input.vetoedQuoteAssetIds);
   const addQuote = (asset: Incumbent, quote: PreConsensusAmmQuote) => {
+    if (vetoed.has(quote.quoteAssetId)) {
+      reject(quote.quoteAssetId + "-venue-disagreement");
+      return;
+    }
     if (!Number.isFinite(quote.tvlUsd) || quote.tvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD) {
       reject("liquidity");
       return;
@@ -432,6 +448,7 @@ export async function checkSingleSourcePrices(input: Inputs) {
   }
   const marks = new Map<QuoteAssetId, Conversion[]>();
   for (const id of ["usdc-circle", "usdt-tether"] as const) {
+    if (vetoed.has(id)) continue;
     const rows = usdConversions(id, input, startedAt);
     if (rows.length) marks.set(id, rows);
   }

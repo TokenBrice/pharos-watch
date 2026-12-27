@@ -5,7 +5,7 @@ import { nativePegQuoteRequest } from "./depeg-detection/hydration";
 import type { FxRateState } from "../lib/fx-rate-state";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
-import { DEPEG_PENDING_MIN_AGE_SEC, DEPEG_PENDING_SLOT_MIN_SEC, DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PENDING_SLOT_MIN_SEC, DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_AT_PAR_POOL_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import type { PegAssetBase } from "@shared/types/price";
 import { CIRCUIT_SOURCE } from "../lib/constants";
 import { MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
@@ -210,7 +210,7 @@ export async function confirmPendingDepegs(
       });
 
       if (plan.kind === "mutate") {
-        if (now - row.first_seen_at >= DEPEG_PENDING_MIN_AGE_SEC) await executeCandidateMutations(plan.statements);
+        await executeCandidateMutations(plan.statements);
         continue;
       }
       const heldAt = plan.kind === "wait" && plan.reason === "reference-market-closed" && !plan.legacyClosure ? now : null;

@@ -4,7 +4,7 @@ import { createAuthoritativeLivePriceOverrideStats } from "../../../lib/authorit
 import { createEmptyPrimaryConsensusQuoteMaps } from "../enrich-prices-primary-provider-collection";
 import { buildPrimaryConsensusResults } from "../enrich-prices-primary-consensus";
 import { applyConsensusResults, createValidationContextResolver } from "../pricing";
-import { runPostEnrichmentPricePipeline, type PostEnrichmentInput } from "../post-enrichment";
+import { runDepegPipeline, runPostEnrichmentPricePipeline, type PostEnrichmentInput } from "../post-enrichment";
 import * as checks from "../single-source-price-checks";
 import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
 import { loadPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
@@ -29,7 +29,7 @@ import { coingeckoResponse } from "../../../lib/__tests__/address-price-provider
 import * as coverage from "../../../lib/stablecoin-publication-coverage";
 import type { StablecoinPriceGapReview } from "../../../lib/stablecoin-publication-coverage";
 import { DEX_REFRESH_CACHE_KEY, PRICE_CORROBORATION_OBSERVATIONS_KEY, loadPriceCorroborationObservations } from "../price-corroboration-observations";
-import type { PeggedAsset } from "../enrich-prices-shared";
+import { pendingPriceChecks, type PeggedAsset } from "../../../lib/pegged-asset";
 import { nextDexRefreshCursor, planDexRefresh, runPriceDexRefresh } from "../price-dex-refresh";
 import { makePeggedAsset, makePrimaryPriceResultFixture as mark } from "./_fixtures";
 import * as shortLived from "../price-short-lived-refresh";
@@ -439,6 +439,70 @@ describe("DEX refresh continuity", () => {
     }
   });
 
+  function resolveWave(asset: PeggedAsset, quoteMaps: ReturnType<typeof createEmptyPrimaryConsensusQuoteMaps>, nowSec: number) {
+    const results = new Map();
+    buildPrimaryConsensusResults({ candidates: [{ ...asset, geckoId: asset.id }], quoteMaps, nowSec, resolveDlListQuote: () => undefined,
+      results, dexRows: new Map(), dexPriceSources: new Map(), stats: { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 } });
+    return results;
+  }
+
+  function setupSell(stablecoinId: string, retainedTvlUsd = 100_000, rate = 990000, usdt = false) {
+    const tokenIn = { ...makeV3Target().tokenIn, address: "0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5" as const,
+      trackedAssetId: stablecoinId, decimals: 18 };
+    const tokenOut = usdt ? { ...makeV3Target().tokenOut, address: "0xdac17f958d2ee523a2206206994597c13d831ec7" as const }
+      : { ...makeV3Target().tokenIn, address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" as const };
+    const route = makeV3Target({ retainedTvlUsd, stablecoinId, tokenIn, tokenOut, poolTokenAddresses: [tokenIn.address, tokenOut.address], capturedAt: now });
+    const reverse = probes.reversePriceProbeTarget(route)!;
+    const point = (size: number) => ({ amountInRaw: String(BigInt(size) * 10n ** 18n), amountOutRaw: String(size * rate),
+      inputUsd: size, outputUsd: size, callData: "0x00", returnData: "0x", costBps: 0, passesCostBound: true });
+    const quote = { target: route, small: point(1000), depth: point(10000), blockNumber: 123,
+      blockHash: ("0x" + "a".repeat(64)) as `0x${string}`, blockTimestamp: now - 1 };
+    const response = { quotes: [quote], requestsUsed: 6, rejections: {} };
+    const probe = vi.spyOn(probes, "probePriceRoutes").mockResolvedValue(response);
+    return { route, reverse, probe, quote, point };
+  }
+
+  it.each(["forward", "reverse", "plain", "Jupiter", "opposed", "veto", "direct", "USDC", "USDT"])("hands off two execution slots (%s)", async mode => {
+    vi.useFakeTimers();
+    vi.spyOn(circuit, "shouldAttemptFetch").mockResolvedValue(false);
+    const id = "usd0-usual", { route, reverse, quote } = setupSell(id, 1e6, 970000, mode === "USDT");
+    await publishDexMeasuredTargetInventory({ db, capturedAt: now, targets: [mode === "reverse" ? reverse : route] });
+    const chainRpcs = buildChainRpcs(), wave = createEmptyPrimaryConsensusQuoteMaps();
+    const conflict = mode.startsWith("USD"), direct = conflict || mode === "direct";
+    const blocked = mode === "veto" || conflict;
+    for (const at of [now, now + 900]) {
+      vi.setSystemTime(at * 1000);
+      const asset: PeggedAsset = { ...cg(id, "USD0", at), geckoId: id, circulating: { peggedUSD: 1e8 } };
+      wave.cgQuotes.set(id, { price: .97, observedAt: at, observedAtMode: "upstream" });
+      wave.bitstampPrices.set(route.tokenOut.symbol, 1);
+      wave.bitstampObservedAtBySymbol.set(route.tokenOut.symbol, at);
+      quote.blockTimestamp = at;
+      const { quotes } = await checks.runPreConsensusAmmProbes({ db, chainRpcs, syncStartSec: at }, [asset], wave);
+      wave.preConsensusAmmQuotesByCoinId = direct || mode === "plain" && at > now ? undefined : quotes;
+      const primaryPriceResults = resolveWave(asset, wave, at);
+      const contexts = createValidationContextResolver();
+      applyConsensusResults({ assets: [asset], primaryPriceResults, reason: "primary", syncStartSec: at, validationContexts: contexts });
+      await checks.checkSingleSourcePrices({ db, syncStartSec: at, primary: primaryPriceResults, preConsensusAmmQuotesByCoinId: direct ? undefined : quotes,
+        assetsById: new Map([[id, asset]]), reviewedGaps: new Map(), contexts });
+      const receipts = asset[pendingPriceChecks]?.checks ?? [];
+      if (!direct) expect(receipts[0]?.kind).toBe("dex-execution");
+      if (mode === "Jupiter") receipts.unshift({ kind: "jupiter", source: "jupiter", priceUsd: 1,
+        mint: "test", liquidityUsd: 5e5, blockId: 1, freshnessBudgetSec: 300, checkedAt: at, observedAt: at, agrees: false });
+      if (mode === "opposed" && at > now) receipts.push({ ...receipts[0], priceUsd: 1, agrees: false });
+      if (direct) primaryPriceResults.set(route.tokenOut.trackedAssetId, mark({ confidence: "high",
+        agreeSources: ["bitstamp"], upstreamKeysBySource: { bitstamp: ["venue:bitstamp"] },
+        allPrices: { bitstamp: 1, kraken: conflict ? .98 : 1 }, observedAtBySource: { bitstamp: at, kraken: at },
+        observedAtModeBySource: { bitstamp: "upstream", kraken: "upstream" } }));
+      await runDepegPipeline(db, [asset], undefined, undefined, undefined, "", "", undefined, undefined, undefined,
+        { primaryPriceResults, chainRpcs, vetoedQuoteAssetIds: mode === "veto" ? new Set(["usdc-circle"]) : undefined });
+      const promoted = !blocked && mode !== "opposed" && at > now;
+      expect(await db.prepare("SELECT confirmation_evidence_json FROM depeg_pending").first()).toEqual(
+        promoted ? null : { confirmation_evidence_json: blocked ? null : expect.stringContaining(route.poolId) });
+      expect(await db.prepare("SELECT confirmation_sources FROM depeg_events").first()).toEqual(
+        promoted ? { confirmation_sources: expect.stringContaining("dex-execution:") } : null);
+    }
+  });
+
   it.each([99_999, 100_000])("checks pinned sells at $%i TVL and votes only from $100k", async retainedTvlUsd => {
     vi.useFakeTimers().setSystemTime(now * 1000);
     const asset = cg("usd0-usual", "USD0", now);
@@ -451,24 +515,14 @@ describe("DEX refresh continuity", () => {
     const primaryPriceResults = new Map([[asset.id, incumbent], [anchor.id, venue]]);
     const assets = [asset, anchor];
     const chainRpcs = buildChainRpcs();
-    const tokenIn = { ...makeV3Target().tokenIn, address: "0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5" as const,
-      trackedAssetId: asset.id, decimals: 18 };
-    const tokenOut = { ...makeV3Target().tokenIn, address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" as const };
-    const route = makeV3Target({ retainedTvlUsd, stablecoinId: asset.id, tokenIn, tokenOut, poolTokenAddresses: [tokenIn.address, tokenOut.address], capturedAt: now });
-    const reverse = probes.reversePriceProbeTarget(route)!;
+    const { route, reverse, probe, quote, point } = setupSell(asset.id, retainedTvlUsd);
     expect(probes.reversePriceProbeTarget({ ...reverse, targetId: route.targetId })).toBeNull();
     await publishDexShadowMeasuredTargetInventory({ db, capturedAt: now, targets: [route] });
     const { generationId } = await publishDexMeasuredTargetInventory({ db, capturedAt: now, targets: [
       reverse,
-      makeV3Target({ ...route, poolId: "ethereum:0x" + "4".repeat(40), feePips: 500, tokenIn: { ...tokenIn, decimals: 6 } }),
+      makeV3Target({ ...route, poolId: "ethereum:0x" + "4".repeat(40), feePips: 500, tokenIn: { ...route.tokenIn, decimals: 6 } }),
       makeV3Target({ ...route, feePips: 3000, capturedAt: now - 86401 }),
     ] });
-    const point = (size: number) => ({ amountInRaw: String(BigInt(size) * 10n ** 18n), amountOutRaw: String(size * 990000),
-      inputUsd: size, outputUsd: size, callData: "0x00", returnData: "0x", costBps: 0, passesCostBound: true });
-    const quote = { target: route, small: point(1000), depth: point(10000), blockNumber: 123,
-      blockHash: ("0x" + "a".repeat(64)) as `0x${string}`, blockTimestamp: now - 1 };
-    const response = { quotes: [quote], requestsUsed: 6, rejections: {} };
-    const probe = vi.spyOn(probes, "probePriceRoutes").mockResolvedValue(response);
     const result = await publishPrice(asset, now, { assets, primaryPriceResults, chainRpcs });
     expect(result).toMatchObject({ singleSourceChecks: {
       checkedAssets: 1, agreeingAssets: 0, rejects: { identity: 1, "target-age": 1 },
@@ -478,9 +532,9 @@ describe("DEX refresh continuity", () => {
       priceChecks: [{ source: "uniswap-v3-dex", feeTierPips: 100, observedAt: now - 5, priceUsd: .99 * .999, agrees: false }] });
     expect(classifyPrimaryDepegTrust(asset, now)).toBe("confirm_required");
     expect(JSON.stringify("priceCacheEntries" in result && result.priceCacheEntries)).not.toContain("uniswap");
-    async function unchecked(expected: object) {
+    async function unchecked(expected: object, vetoedQuoteAssetIds?: Parameters<typeof checks.checkSingleSourcePrices>[0]["vetoedQuoteAssetIds"]) {
       const summary = await checks.checkSingleSourcePrices({
-        db, chainRpcs, assetsById: new Map(assets.map(row => [row.id, row])), primary: primaryPriceResults,
+        db, chainRpcs, vetoedQuoteAssetIds, assetsById: new Map(assets.map(row => [row.id, row])), primary: primaryPriceResults,
         syncStartSec: now, reviewedGaps: new Map(), contexts: createValidationContextResolver(),
       });
       expect(summary).toMatchObject({ checkedAssets: 0, ...expected });
@@ -513,16 +567,10 @@ describe("DEX refresh continuity", () => {
     wave.krakenPrices.set("USDC", 1);
     wave.krakenObservedAtBySymbol.set("USDC", now - 2);
     wave.cgQuotes.set(asset.id, { price: .99, observedAt: now, observedAtMode: "upstream" });
-    const run = () => checks.runPreConsensusAmmProbes({ db, chainRpcs, syncStartSec: now }, [asset], wave, false);
+    const run = () => checks.runPreConsensusAmmProbes({ db, chainRpcs, syncStartSec: now }, [asset], wave);
     const { quotes } = await run();
     wave.preConsensusAmmQuotesByCoinId = quotes;
-    const resolve = (at: number) => {
-      const results = new Map();
-      buildPrimaryConsensusResults({ candidates: [{ ...asset, geckoId: asset.id }], quoteMaps: wave,
-        nowSec: at, resolveDlListQuote: () => undefined, results, dexRows: new Map(), dexPriceSources: new Map(),
-        stats: { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 } });
-      return results.get(asset.id);
-    };
+    const resolve = (at: number) => resolveWave(asset, wave, at).get(asset.id);
     const resultNow = resolve(now);
     expect(resultNow).toMatchObject(retainedTvlUsd < 100_000 ? { source: "coingecko" } : {
       source: "coingecko+uniswap-v3-dex", confidence: "high",
@@ -541,9 +589,11 @@ describe("DEX refresh continuity", () => {
       wave.coinbasePrices.set(symbol, .98);
       wave.coinbaseObservedAtBySymbol.set(symbol, now);
     }
-    expect((await run()).rejects).toMatchObject({
+    const conflict = await run();
+    expect(conflict.rejects).toMatchObject({
       "usd-conversion": 1, "usdc-circle-venue-disagreement": 1, "usdt-tether-venue-disagreement": 1,
     });
+    await unchecked({}, conflict.vetoedQuoteAssetIds);
     expect(probe).toHaveBeenCalledTimes(6);
     await db.prepare("DELETE FROM dex_measured_execution_target_cohorts").run();
     await unchecked({ execution: { status: "read-error" } });

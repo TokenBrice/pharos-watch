@@ -362,7 +362,7 @@ export function overlapsJupiter(sources: readonly string[], upstreamKeys: Iterab
 function independentMoveInputs(a: string, b: string, keys?: UpstreamKeysBySource): boolean {
   for (const source of [a, b]) {
     const entry = getPricingSourceRegistryEntry(source);
-    const poolDerived = source === "jupiter" || source === "curve-onchain" || entry?.trustTier === "soft_dex" ||
+    const poolDerived = source === "curve-onchain" || entry?.trustTier === "soft_dex" ||
       entry?.depegSourceFamily.startsWith("dex:");
     if (poolDerived && !keys?.[source]?.length) return false;
   }

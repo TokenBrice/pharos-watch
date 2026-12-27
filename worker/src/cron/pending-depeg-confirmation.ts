@@ -181,6 +181,7 @@ export interface ConfirmationPlanReady {
   nativeQuoteImplausibility: NativeQuoteImplausibility | null;
   nativeSourceKey: string;
   authoritativePrice: number | null;
+  authoritativeObservedAt?: number | null;
   primaryStatus: DirectionalSignalStatus;
   primarySameDirectionDepegged: boolean;
   primaryConfirmationSources: string[];
@@ -880,6 +881,7 @@ export function buildConfirmationPlan(input: ConfirmationPlanInput): Confirmatio
     nativeQuoteImplausibility,
     nativeSourceKey,
     authoritativePrice,
+    authoritativeObservedAt: isNativeOrigin ? admittedNativePegQuote?.updatedAt : primaryClock,
     primaryStatus: currentPrimaryStatus,
     primarySameDirectionDepegged,
     primaryConfirmationSources,

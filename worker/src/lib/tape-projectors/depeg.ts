@@ -241,6 +241,10 @@ export function admittedDepegRecoveryAt(row: DepegTransitionEvidence & {
   const confirmed = row.recovery_confirmed_first_in_band_at;
   if (confirmed != null && (!Number.isSafeInteger(confirmed) || confirmed < row.started_at || confirmed > end)) return null;
   const currency = pegCurrencyForType(row.peg_type ?? "");
+  // A traded native pair can close a USD-domain incident without a USD
+  // conversion. Its confirmed clock is independent of the FX session.
+  if (confirmed != null && currency != null && currency !== "USD" && row.close_reason === "recovered-native" &&
+      row.recovery_price == null && row.recovery_peg_reference == null) return confirmed;
   const recoveryReference = row.recovery_peg_reference ?? (currency === "USD" ? 1 : null);
   const recovery = recoveryReference != null && row.recovery_price != null
     ? deriveDepegSignal(row.recovery_price, recoveryReference) : null;
@@ -252,8 +256,7 @@ export function admittedDepegRecoveryAt(row: DepegTransitionEvidence & {
   const atPar = observedAt >= row.started_at && observedAt <= end && end - observedAt <= DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC
     && coverage?.atParIntervals?.some(([from, to]) => from <= observedAt && observedAt <= to);
   const market = getReferenceMarket(currency);
-  if (isReferenceMarketClosed(market, end) || isReferenceMarketClosed(market, candidate) ||
-      isReferenceMarketClosed(market, observedAt)) {
+  if (isReferenceMarketClosed(market, end) || isReferenceMarketClosed(market, candidate)) {
     return atPar && row.recovery_peg_reference != null && recovery &&
       coverage?.atParIntervals?.some(([from, to]) => from <= candidate && candidate <= to) ? candidate : null;
   }

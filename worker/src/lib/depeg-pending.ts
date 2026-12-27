@@ -279,6 +279,7 @@ export function buildUpsertPendingDepegStmt(
   const preservesEpisode =
     `depeg_pending.direction = excluded.direction AND ` +
     `depeg_pending.peg_type = excluded.peg_type AND ` +
+    `COALESCE(depeg_pending.pending_class, 'standard') = COALESCE(excluded.pending_class, 'standard') AND ` +
     `excluded.last_seen_at - depeg_pending.last_seen_at <= ${DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC} AND ` +
     `${nextQuoteClock} - (${lastQuoteClock}) BETWEEN 1 AND ${DEPEG_PRIMARY_PRICE_MAX_AGE_SEC} AND ` +
     `(instr('+' || COALESCE(depeg_pending.reason, '') || '+', '+${NATIVE_ORIGIN_PENDING_REASON_FLAG}+') > 0) = ` +

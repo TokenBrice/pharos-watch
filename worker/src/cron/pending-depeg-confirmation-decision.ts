@@ -93,8 +93,10 @@ export function evaluatePromotionDecision(
     !sustainedSingleSourceBlocked;
   if (standardPromotable || sustainedSingleSourcePromotable) {
     const startedAt = plan.eventStartedAt ?? pendingState.firstSeenAt;
+    const quoteAt = plan.authoritativeObservedAt;
     const currentSignal =
-      authoritativePrice != null
+      authoritativePrice != null && (isNativeOrigin || primaryStatus === "confirm") &&
+      quoteAt != null && Number.isSafeInteger(quoteAt) && quoteAt >= plan.voteFloorAt && quoteAt <= now
         ? deriveDepegSignal(authoritativePrice, pegReference)
         : null;
     const currentDirectionalSignal =
@@ -107,10 +109,10 @@ export function evaluatePromotionDecision(
       ? plan.trustedObservationAt : pendingState.lastSeenAt;
     const currentCorroboration = plan.independentConfirmation?.peerReceipt
       ? JSON.parse(plan.independentConfirmation.peerReceipt) as unknown : undefined;
-    const currentReceipt: DepegObservationReceipt | null = currentDirectionalSignal && authoritativePrice != null
+    const currentReceipt: DepegObservationReceipt | null = currentDirectionalSignal && authoritativePrice != null && quoteAt != null
       ? {
           basis: isNativeOrigin ? "native-peg" : currentCorroboration ? "peer-relative" : "benchmark",
-          observedAt: trustedObservationAt,
+          observedAt: quoteAt,
           price: authoritativePrice,
           pegReference,
           bps: currentDirectionalSignal.rawBps,
