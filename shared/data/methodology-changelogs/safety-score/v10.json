@@ -1,5 +1,18 @@
 [
   {
+    "version": "10.77",
+    "title": "A missed redemption check can use a recent reading for 82 more coins",
+    "date": "2026-12-27",
+    "effectiveAt": 1798387200,
+    "summary": "When a redemption check fails for one of 82 eligible coins, Pharos can use the last verified amount for up to 13 hours from the original reading. Fresh reserve balances still count immediately.",
+    "impact": [
+      "Sovryn Dollar (DLLR) and YieldFi yUSD are suspended and cannot use earlier readings. The original time stays with the reading. A pause, suspension, change in the route or payout, or a measured zero ends the hold. Another missed check cannot extend it.",
+      "Both December 27 comparisons kept the same scores and grades for all 363 coins. In a simulated outage, Felix (feUSD) kept 71 B with the earlier reading and scored 60 C+ without it."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.76",
     "title": "Tiny trades and redemptions no longer erase a weak Exit reading",
     "date": "2026-12-27",

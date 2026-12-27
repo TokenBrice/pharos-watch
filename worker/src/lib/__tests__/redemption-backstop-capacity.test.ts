@@ -1,4 +1,8 @@
+import { makeV9ScoringInput } from "@shared/lib/__tests__/safety-score-v9-score.test-support";
+import { scoreV9Input } from "@shared/lib/safety-score-v9/formula";
 import { describe, expect, it } from "vitest";
+import { assessReserveFetchFreshness } from "../live-reserves/store-snapshot-state";
+import { bindReserveRedemption } from "../redemption-backstop/live-metadata";
 import { resolveCapacityBasis, resolveRedemptionCapacity } from "../redemption-backstop/capacity";
 import { liveSnapshot } from "./redemption-backstop-sources.test-support";
 import { getRedemptionBackstopConfig as getBackstop, resolveV9RedemptionRouteCostBpsAtNotional, type RedemptionCapacityModel } from "@shared/lib/redemption-backstops";
@@ -72,6 +76,20 @@ function expectNullCapacity(result: ResolvedCapacity, eventual?: "null" | "nulli
     expect(result.eventualCapacityRatio).toBeUndefined();
   }
 }
+
+it("ends a reserve hold on contrary measurements, changed payouts, or a different review", async () => {
+  const prior = redemptionSnapshot({ ...LIVE_BOUNDED, capacityUsd: 500, outputAssetKeys: ["a"], sourceTimestamp: now - 300 });
+  prior.admission = { eligible: true, reasons: [], freshness: assessReserveFetchFreshness({ ...prior, attemptId: "first" }, now, 172800) };
+  prior.metadata.redemption = (await bindReserveRedemption(prior, now, async () => null))!;
+  const hold = (packet = {}) => bindReserveRedemption(redemptionSnapshot(packet), now, async () => prior);
+  const held = await hold();
+  expect(held?.heldReading?.observedAt).toBe(now - 300);
+  expect((await resolveReserveSync(held, { at: now - 300 + 46800 })).immediateCapacityUsd).toBeNull();
+  for (const packet of [{ capacityUsd: 0 }, { capacityRatioOfSupply: 0 }, { routeStatus: "paused" },
+    { routeStatus: "suspended" }, { outputAssetKeys: ["a", "b"] }]) expect(await hold(packet)).toBeNull();
+  prior.metadata.redemption.routeFingerprint = "a".repeat(64);
+  expect(await hold()).toBeNull();
+});
 
 describe("resolveCapacityBasis", () => {
   it.each([
@@ -703,6 +721,37 @@ function compileV9Asset(row: RedemptionBackstopEntry, clockSec = rd2Now, genId =
   if (withRetained) extension.assets[0]!.retainedRoutes = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, assetId);
   return compileSafetyScoreV9FactSet(fixed, extension).assets[0]!;
 }
+
+it("scores a held feUSD exit only before hour 13", async () => {
+  const id = "feusd-felix", clock = 1798373954, fetchedAt = clock - 46799;
+  const snapshot = (at: number) => liveSnapshot(id, { freshnessMode: "not-applicable" }, { fetchedAt: at, source: "liquity-v2-branches" });
+  const prior = snapshot(fetchedAt), current = snapshot(clock);
+  const fresh = (row: typeof prior) => assessReserveFetchFreshness({ ...row, attemptId: String(row.fetchedAt) }, clock, 172800);
+  prior.admission = { eligible: true, reasons: [], freshness: fresh(prior) };
+  prior.metadata.redemption = { ...LIVE_BOUNDED, capacityUsd: 5e6, feeBps: 50 };
+  prior.metadata.redemption = (await bindReserveRedemption(prior, fetchedAt, async () => null))!;
+  current.metadata.redemption = (await bindReserveRedemption(current, clock, async () => prior))!;
+  const row = await buildRedemptionBackstopEntry(DB, id, getBackstop(id)!, supplyUsd, null, clock, {
+    reserveSnapshotMetadata: current, reserveInput: {
+      generationId: "reserve:book", stablecoinId: id, contentSha256: "c".repeat(64), configFingerprint: "a".repeat(64),
+      freshness: fresh(current), attemptId: String(clock), heldRedemption: current.metadata.redemption.heldReading,
+    },
+  });
+  const missing = await produceWithoutTelemetry(id, clock);
+  for (const [entry, at] of [[row, clock], [row, clock + 1], [missing, clock]] as const) {
+    const asset = compileV9Asset({ ...entry, updatedAt: at }, at);
+    const routes = asset.exitRoutes.filter(r => r.lane === "redemption");
+    const exit = evaluateV9Exit({ circulatingUsd: asset.supply.circulatingUsd, routes: routes.map(projectV9ExitEvaluationRoute), gaps: asset.gaps }, V9_CANDIDATE_POLICY_V1);
+    const held = entry === row && at === clock;
+    if (at > clock) expect(routes[0]?.factorStatuses.capacity?.observationState).toBe("unsupported");
+    expect(exit.primaryRouteKey != null).toBe(held);
+    if (at > clock) continue;
+    // Other pillars and peg from the accepted Dec 27 12:19 UTC Felix card.
+    const score = scoreV9Input(makeV9ScoringInput({ assetId: id, pegScore: 95, trackRecordMonths: 18,
+      pillars: { backing: 74.165, control: 60, exit: exit.score } }), V9_CANDIDATE_POLICY_V1);
+    expect([exit.score, score.finalScore, score.finalGrade]).toEqual(held ? [83.25, 71, "B"] : [50, 60, "C+"]);
+  }
+});
 
 // Published issuer tariffs: cost is known while capacity and settlement stay withheld.
 const KNOWN_COST_IDS = new Set(["mxnt-tether", "pyusdx-moonpay"]);

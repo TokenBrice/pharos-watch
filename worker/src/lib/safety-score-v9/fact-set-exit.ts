@@ -48,6 +48,7 @@ import { canonicalV9ExecutionCostKey } from "@shared/types/safety-score-v9-fact-
 import {
   findRedemptionReserveQuarantine, redemptionReserveQuarantineScope, resolveRedemptionReserveQuarantineCause,
 } from "./redemption-reserve-quarantine";
+import { currentRedemptionHold } from "../redemption-backstop/reserve-reading";
 import { reserveBackedRedemptionRouteMaxAgeSec } from "./redemption-route-freshness";
 import { resolveOutput, usesPrimaryRedemptionReviewTerms } from "../redemption-exit-route-observations";
 import {
@@ -150,12 +151,13 @@ function routeEvidence(
   disposition: "observed" | "rejected",
   rejection: z.infer<typeof RejectionSchema> | null,
   retained: boolean,
+  hold?: NonNullable<RedemptionBackstopEntry["reserveInput"]>["heldRedemption"],
 ): string {
-  const generationId = observation.executionCertificate?.observationGenerationId ??
+  const generationId = hold?.attemptId ?? observation.executionCertificate?.observationGenerationId ??
     (lane === "dex" ? context.fixedInput.dexGenerationId : context.fixedInput.redemptionGenerationId);
   // Documented-terms evidence lives on the review cadence the policy states
   // (semantic.exit.documentedTermsMaxAgeSec), not the producer cron cadence.
-  const maxAgeSec = observation.executionCertificate?.sourceMaxAgeSec ?? (
+  const maxAgeSec = hold?.maxAgeSec ?? observation.executionCertificate?.sourceMaxAgeSec ?? (
     lane === "dex"
       ? observation.evidenceKind === "measured-executable-depth"
         ? Math.max(context.extension.routeFreshness.dexMaxAgeSec, getDexMeasuredExecutionFreshnessMaxSec())
@@ -174,7 +176,7 @@ function routeEvidence(
     createV9EvidenceReference(
       {
         evidenceId: `${context.asset.assetId}:route:${lane}:${observation.routeId}:${retained ? "retained" : "base"}`,
-        sourceId: retained ? "safety-score-v9-retained-route-overlay" : `report-cards-${lane}-route-observation`,
+        sourceId: hold ? "held-reserve-redemption" : retained ? "safety-score-v9-retained-route-overlay" : `report-cards-${lane}-route-observation`,
         sourceGenerationId: retained ? context.extension.sources.researchOverlays.generationId : generationId,
         disposition,
         observedAtSec: observation.observedAt,
@@ -383,6 +385,16 @@ function buildRoute(
   if (suspension) return buildSuspendedRoute(context, suspension);
   const redemption = args.lane === "redemption"
     ? context.fixedInput.redemptionBackstopMap[context.asset.assetId] : undefined;
+  const hold = !args.retained && !args.observation.executionCertificate && redemption &&
+    args.observation.routeId === redemptionRouteId(context.asset.assetId, redemption.routeFamily)
+    ? redemption.reserveInput?.heldRedemption : undefined;
+  if (hold && (args.observation.observedAt !== hold.observedAt ||
+      !currentRedemptionHold(context.asset.assetId, hold, context.fixedInput.clockSec))) {
+    args = { ...args, disposition: "rejected", rejection: {
+      code: "redemption-hold-invalid", reason: "The held reading expired or no longer matches the route.",
+      rejectedAtSec: context.fixedInput.clockSec,
+    } };
+  }
   if (redemption && (redemption.routeStatus === "paused" || redemption.routeStatus === "suspended") &&
     usesPrimaryRedemptionReviewTerms(context.asset.assetId, args.observation)) {
     args = { ...args, disposition: "rejected", rejection: {
@@ -427,6 +439,7 @@ function buildRoute(
     args.disposition,
     args.rejection,
     args.retained,
+    hold,
   );
   const evidence = context.evidence.get(evidenceId)!;
   const baseDomains = scopeFailureDomains(args.observation, args.lane);

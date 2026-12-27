@@ -481,6 +481,8 @@ export const fetchReserveProtocolDtfReserves: AdapterFn = async (coin, config, s
   }
 
   return {
+    ...(!redemption && (rawRedemptionAvailable === 0n || rawTotalSupply === 0n ||
+      (rawBasketStatus != null && rawBasketStatus !== COLLATERAL_STATUS_SOUND)) ? { redemptionHoldBlocked: true } : {}),
     slices: slicesFromValues(values),
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {

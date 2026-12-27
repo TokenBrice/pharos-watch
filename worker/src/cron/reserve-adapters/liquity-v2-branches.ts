@@ -15,7 +15,7 @@ import {
 } from "../../lib/evm-selectors";
 import { rethrowIfAborted } from "../../lib/abort";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
+import { RedemptionReadUnavailableError, type AdapterFn, type AdapterContext, type AdapterResult } from "./types";
 import { executeEvmObservationPlan, rawObservation } from "../../lib/reserve-observation/evm-observation-plan";
 import { defillamaAssetKey } from "./defillama";
 import { ERC4626_ASSET_SELECTOR, ERC4626_TOTAL_ASSETS_SELECTOR } from "./erc4626";
@@ -77,6 +77,7 @@ interface LiquityV2MechanismMetricResult {
   >;
   warnings: LiveReserveWarning[];
   branchRedeemability: ReadonlyMap<string, boolean> | null;
+  redemptionHoldBlocked?: boolean;
 }
 
 function readParams(config: LiveReservesConfig): LiquityV2BranchParams {
@@ -438,9 +439,6 @@ function decodeMechanismBranchPrice(
       [{ type: "uint256" }, { type: "uint256" }, { type: "bool" }],
       raw,
     ) as readonly [bigint, bigint, boolean];
-    if (priceRaw <= 0n) {
-      throw new Error(`protocol price is ${priceRaw.toString()} with redeemable=${redeemable}`);
-    }
     return { priceRaw, redeemable };
   } catch (error) {
     throw new Error(
@@ -469,6 +467,7 @@ async function fetchLiquityV2MechanismMetrics(
   const config = params.mechanismMetrics;
   if (!config) return null;
   let branchRedeemability: ReadonlyMap<string, boolean> | null = null;
+  let redemptionHoldBlocked = false;
 
   const calls: OnchainMulticall3Call[] = [
     {
@@ -518,15 +517,19 @@ async function fetchLiquityV2MechanismMetrics(
     const byLabel = observation.rawByLabel;
 
     const branchPrices = new Map<string, { priceRaw: bigint; redeemable: boolean }>();
-    for (const binding of config.branches) {
-      branchPrices.set(
-        binding.name,
-        decodeMechanismBranchPrice(
-          byLabel.get(`mechanism:price:${binding.name}`),
-          binding.name,
-        ),
-      );
+    // Withhold incomplete totals, but keep any observed veto across sibling failures.
+    let priceError: unknown;
+    for (const { name } of config.branches) {
+      try {
+        const state = decodeMechanismBranchPrice(byLabel.get(`mechanism:price:${name}`), name);
+        redemptionHoldBlocked ||= !state.redeemable;
+        if (state.priceRaw <= 0n) throw new Error(`invalid protocol-price result for ${name}: protocol price is zero`);
+        branchPrices.set(name, state);
+      } catch (error) {
+        priceError ??= error;
+      }
     }
+    if (priceError) throw priceError;
     branchRedeemability = new Map(
       [...branchPrices].map(([name, state]) => [name, state.redeemable]),
     );
@@ -646,6 +649,7 @@ async function fetchLiquityV2MechanismMetrics(
     const detail = redactProviderUrls(toErrorMessage(error));
     return {
       metadata: {},
+      redemptionHoldBlocked,
       warnings: [
         reserveInfoWarning(
           "liquity-v2-mechanism-metrics-unavailable",
@@ -837,7 +841,9 @@ export const fetchLiquityV2BranchReserves: AdapterFn = async (_coin, config, sig
     .filter((entry) => entry.debtRaw == null)
     .map((entry) => entry.entry.branch.name);
   if (unreadableDebtBranches.length > 0) {
-    throw new Error(`${ADAPTER_KEY} could not read active-pool debt for: ${unreadableDebtBranches.join(", ")}`);
+    const message = `${ADAPTER_KEY} could not read active-pool debt for: ${unreadableDebtBranches.join(", ")}`;
+    if (debts.some((branch) => branch.shutDown === true)) throw new Error(message);
+    throw new RedemptionReadUnavailableError(message);
   }
 
   const snapshot = {
@@ -885,6 +891,7 @@ export const fetchLiquityV2BranchReserves: AdapterFn = async (_coin, config, sig
       },
     },
   });
+  if (mechanismMetrics?.redemptionHoldBlocked) result.redemptionHoldBlocked = true;
   const warnings = [
     ...buildLiquityV2Warnings(snapshot),
     ...priceMapWarnings,

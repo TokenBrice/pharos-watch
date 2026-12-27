@@ -168,10 +168,15 @@ export const fetchFxReserves: AdapterFn = async (_coin, config, signal, ctx) => 
     signal, ctx, timeoutMs: 12_000,
   });
 
-  return buildFxResult(
+  const read = (label: string) => decodeStrictBoolWord(multicallResultOrNull(gates, label));
+  const gate = resolveFxRedeemGate(read);
+  const result = await buildFxResult(
     balances.filter((entry) => entry.amountRaw > 0n),
-    resolveFxRedeemGate((label) => decodeStrictBoolWord(multicallResultOrNull(gates, label))),
-    signal,
-    ctx,
+    gate, signal, ctx,
   );
+  if (!gate && (read("allowed") === false || read("manager-paused") ||
+      FX_POOL_KEYS.some((key) => read(key)) || balances.every(({ debtRaw }) => debtRaw === 0n))) {
+    result.redemptionHoldBlocked = true;
+  }
+  return result;
 };

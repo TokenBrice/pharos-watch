@@ -755,6 +755,7 @@ describe("fetchMakinaStrategyReserves redemption telemetry", () => {
       ["machine-share-token", `${MAKINA_MACHINE}:0x6c9fa59e`],
     ] as const) {
       const { result } = await runRedemptionReplay({ [key]: UNRELATED_ADDRESS });
+      expect(result.redemptionHoldBlocked).toBe(true);
       expect(result.metadata?.totalReserveUsd, label).toBe(11_000);
       expect(result.metadata?.redemption, label).toBeUndefined();
       expect(result.warnings?.map(({ code }) => code), label).toContain("makina-redemption-telemetry-unavailable");

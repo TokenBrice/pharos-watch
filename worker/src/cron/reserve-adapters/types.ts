@@ -33,7 +33,12 @@ export interface AdapterContext {
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
+/** A required redemption read failed without any observed route impairment. */
+export class RedemptionReadUnavailableError extends Error {}
+
 export interface AdapterResult {
+  /** An observed contradiction survived a partially unreadable redemption probe. */
+  redemptionHoldBlocked?: boolean;
   slices: ReserveSlice[];
   warnings?: LiveReserveWarning[];
   metadata?: LiveReserveSnapshotMetadata;

@@ -162,9 +162,10 @@ describe("resupply-pairs adapter", () => {
       [FRAX_PAIR]: pairAnswers({ underlying: FRXUSD, collateral: FRAX_COLLATERAL, totalBorrowAmount: 40n * WAD, totalCollateralShares: 40n * WAD, collateralAssets: 40n * WAD }),
     });
     const { result, network } = await runResupply({ network: { ...networkSpec, rpc: { ...networkSpec.rpc, [`${REDEMPTION_HANDLER}:${selector}`]: value } } });
-    expect(result.slices.map(({ pct, coinId }) => ({ pct, coinId }))).toEqual([{ pct: 60, coinId: "crvusd-curve" }, { pct: 40, coinId: "frxusd-frax" }]);
+    expect(result.slices).toEqual([curveSlice(60), fraxSlice(40)]);
     expect(result.metadata?.totalCollateralAssetsUsd).toBe(100);
     expect(result.metadata?.redemption).toBeUndefined();
+    expect(!!result.redemptionHoldBlocked).toBe(selector !== GET_MAX_REDEEMABLE_DEBT_SELECTOR);
     expectAdapterWarning(result, "resupply-redemption-telemetry-failed", "degraded");
     expect(network.rpcCalls).toHaveLength(17);
     expect(network.rpcCalls.every((c) => c.viaMulticall)).toBe(true);
@@ -329,6 +330,7 @@ describe("fetchYamatoReserves", () => {
     const result = await fetchWithCap({ responses: { [toFunctionSelector("yamato()")]: addressWord(PRICE_FEED_ADDRESS) } });
     expectNoRedemptionFields(result, "capacityUsd", "routeStatus", "routeStatusSource");
     expect(result.metadata).not.toHaveProperty("redeemableCapJpy");
+    expect(result.redemptionHoldBlocked).toBe(true);
     expectWarningCodes(result, "yamato-redeemables-cap-unreadable");
   });
 
@@ -474,8 +476,12 @@ describe("USDXL facilitators", () => {
     for (const flag of [{ frozen: 1n }, { seized: 1n }, { canSwap: 0n }]) {
       expect((await run(flag)).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, capacityRatioOfSupply: 0, routeStatus: "paused", outputAssetKeys: ["usdt-tether"] });
     }
+    for (const flags of [{ frozen: null, canSwap: 0n }, { frozen: 1n }, { seized: 1n }, { liquidity: 0n }]) {
+      expect((await run({ canSwap: null, ...flags })).result.redemptionHoldBlocked).toBe(true);
+    }
     const unread = (await run({ canSwap: null })).result;
     expect(unread.metadata).not.toHaveProperty("redemption");
+    expect(unread.redemptionHoldBlocked).toBeFalsy();
     expectAdapterWarning(unread, "usdxl-redemption-status-unavailable", "info");
   });
 
@@ -803,8 +809,15 @@ describe("fx", () => {
     expect(result.metadata?.redemption?.capacityUsd).toBeCloseTo(totalDebtUsd, 6);
   });
 
-  it.each([["price gate closed", { redeemAllowed: false }, "paused", 0], ["manager paused", { managerPaused: true }, "paused", 0], ["one pool paused", { wbtcPaused: true }, "open", 1], ["gate unreadable", { redeemAllowed: null }, "unknown", undefined]] as const)("binds fxUSD capacity to the redemption gate: %s", async (_c, options, routeStatus, capacityUsd) => {
+  it.each([
+    [{ redeemAllowed: false }, "paused", 0],
+    [{ managerPaused: true }, "paused", 0],
+    [{ wbtcPaused: true }, "open", 1],
+    [{ redeemAllowed: null }, "unknown", undefined],
+    [{ redeemAllowed: null, managerPaused: true }, "unknown", undefined, true],
+  ] as const)("fxUSD gates %o", async (options, routeStatus, capacityUsd, veto?: boolean) => {
     const { result } = await runAdapter("fx", fxCoin, { network: onchainNetwork(options), nowSec: 1_757_000_000 });
+    expect(result.redemptionHoldBlocked).toBe(veto);
     expect(result.metadata?.redemption).toMatchObject({ routeStatus });
     expect(result.metadata?.redemption?.capacityUsd).toBe(capacityUsd);
   });

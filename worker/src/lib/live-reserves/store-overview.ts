@@ -602,7 +602,7 @@ export async function loadFreshIndependentLiveReserveMap(
   return map;
 }
 
-function buildReserveSnapshotMetadataRecord(
+export function buildReserveSnapshotMetadataRecord(
   stablecoinId: string,
   record: ReserveCompositionRecord,
   syncState: ReserveSyncStateRecord | null,
@@ -618,6 +618,7 @@ function buildReserveSnapshotMetadataRecord(
     sourceModel: record.adapterSourceModel,
     evidenceClass: record.adapterEvidenceClass,
     syncStatus: syncState?.lastStatus ?? "error",
+    ...(syncState?.metadata.redemptionReadFailed === true ? { redemptionReadFailed: true } : {}),
     admission,
   };
 }

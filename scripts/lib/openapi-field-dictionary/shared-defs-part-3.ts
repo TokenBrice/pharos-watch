@@ -454,7 +454,7 @@ export const SHARED_DEFS_PART_3: Record<string, Record<string, string>> = {
   },
 
   // ConsumedReserveInputSchema (RedemptionBackstopsResponse.coins.*.reserveInput)
-  Shared_attemptId_configFingerprint_contentSha256_hbc19fc3eaaf3: {
+  Shared_attemptId_configFingerprint_contentSha256_h90a6861e034d: {
     generationId: "Canonical accepted reserve-generation identifier (`reserve:<slotStartedAt>:<queueHash>`).",
     attemptId: "Identifier of the specific reserve-sync attempt that produced this snapshot, or null when unrecorded.",
     freshness: "Independent reserve snapshot freshness view with fetch age, source age, and active staleness reasons.",

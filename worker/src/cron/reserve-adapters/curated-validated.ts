@@ -31,24 +31,29 @@ async function readOndoRouterRedemption(
 ) {
   const { managerAddress, routerAddress, outputTokenAddress, outputDecimals } = capacity;
   const token = tokenAddress.toLowerCase();
-  const identity = (expected: string) => (value: string) => value === expected.toLowerCase() ? null : "reviewed identity drift";
   const { observedBlock, ctx: pinned } = await pinnedBlockPlan({ chain: "ethereum", signal, ctx, ...rpc });
   const { values } = await executeEvmObservationPlan({
     adapterKey: "curated-validated",
     fields: [
-      addressObservation({ label: "router", contract: managerAddress, data: "0x8f4f9613", verify: identity(routerAddress) }), // ondoTokenRouter()
-      addressObservation({ label: "token", contract: managerAddress, data: "0x0c5bf351", verify: identity(token) }), // rwaToken()
-      boolObservation({ label: "paused", contract: managerAddress, data: "0xb235d468" }), // redeemPaused()
-      boolObservation({ label: "accepted", contract: managerAddress, data: encodeAddressCallData("0x884a0501", outputTokenAddress) }), // acceptedRedemptionTokens(address)
+      addressObservation({ label: "router", contract: managerAddress, data: "0x8f4f9613", optional: true }), // ondoTokenRouter()
+      addressObservation({ label: "token", contract: managerAddress, data: "0x0c5bf351", optional: true }), // rwaToken()
+      boolObservation({ optional: true, label: "paused", contract: managerAddress, data: "0xb235d468" }), // redeemPaused()
+      boolObservation({ optional: true, label: "accepted", contract: managerAddress, data: encodeAddressCallData("0x884a0501", outputTokenAddress) }), // acceptedRedemptionTokens(address)
       uint256Observation({ // availableToWithdraw(address,address,bytes32) with no user-specific sources
-        label: "available", contract: routerAddress, data: `${encodeAddressCallData("0x6cde714a", token, outputTokenAddress)}${"0".repeat(64)}`,
+        optional: true, label: "available", contract: routerAddress, data: `${encodeAddressCallData("0x6cde714a", token, outputTokenAddress)}${"0".repeat(64)}`,
       }),
-      uint256Observation({ label: "supply", contract: token, data: TOTAL_SUPPLY_SELECTOR }),
+      uint256Observation({ optional: true, label: "supply", contract: token, data: TOTAL_SUPPLY_SELECTOR }),
     ] as const,
     read: (calls) => fetchOnchainMulticall3({
       calls: [...calls], chain: "ethereum", signal, ctx: pinned, blockNumberOrTag: observedBlock.number, ...rpc,
     }),
   });
+  if ((values.router && values.router !== routerAddress.toLowerCase()) ||
+      (values.token && values.token !== token)) return "blocked";
+  if (!values.router || !values.token || values.available == null || values.supply == null ||
+      values.paused == null || values.accepted == null) {
+    return values.paused || values.accepted === false || values.available === 0n || values.supply === 0n ? "blocked" : null;
+  }
   const open = !values.paused && values.accepted;
   return buildRedemptionSnapshotMetadata({
     capacityUsd: open
@@ -89,7 +94,7 @@ export const fetchCuratedValidatedReserves: AdapterFn = async (coin, config, sig
   const capacity = params.redemptionCapacity;
   const deployment = coin.contracts?.find(({ chain }) => chain === "ethereum");
   // The curated book stands on its own; a failed inventory read only withholds capacity.
-  const observed = capacity && deployment?.decimals != null
+  const probe = capacity && deployment?.decimals != null
     ? await readOndoRouterRedemption(
         deployment.address, deployment.decimals, capacity,
         { rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl }, signal, ctx,
@@ -99,7 +104,9 @@ export const fetchCuratedValidatedReserves: AdapterFn = async (coin, config, sig
       })
     : null;
 
+  const observed = probe === "blocked" ? null : probe;
   return {
+    ...(probe === "blocked" ? { redemptionHoldBlocked: true } : {}),
     slices: coin.reserves,
     ...(capacity && !observed ? {
       warnings: [reserveInfoWarning("redemption-inventory-unread", "Redemption inventory could not be read; capacity is unavailable")],

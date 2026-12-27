@@ -25,7 +25,7 @@ import {
   RedemptionRouteStatusSchema,
   RedemptionRouteStatusSourceSchema,
 } from "./redemption";
-import { ReserveFreshnessViewSchema, LiveReserveAdmissionRejectionCodeSchema } from "./reserve-input";
+import { heldRedemptionReadingSchema, ReserveFreshnessViewSchema, LiveReserveAdmissionRejectionCodeSchema } from "./reserve-input";
 export { ReserveFreshnessViewSchema } from "./reserve-input";
 export type { ReserveFreshnessView, LiveReserveAdmissionRejectionCode } from "./reserve-input";
 
@@ -292,6 +292,9 @@ const NonNegativeFiniteSecondsSchema = /* @__PURE__ */ (() => z.number().finite(
 
 export const LiveReserveRedemptionTelemetrySchema = /* @__PURE__ */ (() => z
   .object({
+    /** Producer-owned. Legacy packets without a route binding cannot seed a hold. */
+    routeFingerprint: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    heldReading: heldRedemptionReadingSchema().optional(),
     capacityUsd: NonNegativeFiniteUsdSchema.optional(),
     capacityValueBasis: RedemptionCapacityValueBasisSchema.optional(),
     executionChain: z.string().trim().min(1).optional(),

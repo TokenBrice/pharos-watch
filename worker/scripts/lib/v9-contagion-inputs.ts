@@ -135,6 +135,7 @@ export const V9_CONTAGION_BUNDLED_PREFIXES: readonly string[] = [
   "worker/src/lib/hash.ts",
   "worker/src/lib/json-parse.ts",
   "worker/src/lib/live-reserve-policy.ts",
+  "worker/src/lib/redemption-backstop/reserve-reading.ts",
   "worker/src/lib/redemption-exit-route-observations.ts",
   "worker/src/lib/safe-error-message.ts",
   "worker/src/lib/sensitive-metadata.ts",

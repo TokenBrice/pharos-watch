@@ -162,8 +162,9 @@ async function executeRiverObservation(
       label: entry.label,
       contract: entry.contract,
       data: entry.data,
-      allowFailure: entry.allowFailure,
-      optional: entry.allowFailure,
+      // Preserve decoded vetoes even when a sibling call reverts.
+      allowFailure: true,
+      optional: true,
     })),
     read: (planCalls) => fetchOnchainMulticall3({
       calls: planCalls,
@@ -191,8 +192,9 @@ async function probeRiverChain(
   satUsdAddress: string,
   signal: AbortSignal,
   ctx?: AdapterContext,
-): Promise<RiverChainRedemption | null> {
+): Promise<RiverChainRedemption | "blocked" | null> {
   const app = SATOSHI_APP_BY_CHAIN[chain];
+  let empty = false;
   const rpcUrl = getPublicRpcUrl(chain);
   if (!app || !rpcUrl) return null;
 
@@ -217,18 +219,22 @@ async function probeRiverChain(
     }
     const appResults = await executeRiverObservation(appCalls, chain, signal, plan.ctx, rpcUrl);
 
-    if (decodeStrictAddressWord(appResults.get("app:debt-token")) !== satUsdAddress.toLowerCase()) return null;
+    const expected = satUsdAddress.toLowerCase();
+    const debtToken = decodeStrictAddressWord(appResults.get("app:debt-token"));
+    if (debtToken != null && debtToken !== expected) return "blocked";
 
     const totalDebtRaw = decodeUint256Word(decodeAbiWordAt(appResults.get("app:balances"), 1));
+    empty = totalDebtRaw === 0n;
     const tcrRaw = decodeUint256Word(appResults.get("app:tcr"));
     const countRaw = decodeUint256Word(appResults.get("app:trove-manager-count"));
-    if (totalDebtRaw == null || tcrRaw == null || countRaw == null) return null;
-    if (countRaw <= 0n || countRaw > BigInt(MAX_TROVE_MANAGERS_PER_CHAIN)) return null;
+    if (countRaw === 0n || (countRaw != null && countRaw > BigInt(MAX_TROVE_MANAGERS_PER_CHAIN))) return "blocked";
+    if (countRaw == null) return empty ? "blocked" : null;
 
     const troveManagers: string[] = [];
     for (let index = 0; index < Number(countRaw); index += 1) {
       const address = decodeStrictAddressWord(appResults.get(`app:trove-manager:${index}`));
-      if (!address) return null;
+      if (!address) return empty ? "blocked" : null;
+      if (BigInt(address) === 0n) return "blocked";
       troveManagers.push(address);
     }
 
@@ -241,25 +247,25 @@ async function probeRiverChain(
     const branchResults = await executeRiverObservation(branchCalls, chain, signal, plan.ctx, rpcUrl);
 
     let maxRateRaw = 0n;
-    let maxMcrRaw = 0n;
+    let incomplete = debtToken == null || tcrRaw == null;
     let sunsettingBranches = 0;
     for (let index = 0; index < troveManagers.length; index += 1) {
-      if (decodeStrictAddressWord(branchResults.get(`branch:debt-token:${index}`)) !== satUsdAddress.toLowerCase()) {
-        return null;
-      }
+      const branchToken = decodeStrictAddressWord(branchResults.get(`branch:debt-token:${index}`));
+      if (branchToken != null && branchToken !== expected) return "blocked";
       const rateRaw = decodeUint256Word(branchResults.get(`branch:rate:${index}`));
       const mcrRaw = decodeUint256Word(branchResults.get(`branch:mcr:${index}`));
       const sunsetting = decodeStrictBoolWord(branchResults.get(`branch:sunsetting:${index}`));
-      if (rateRaw == null || mcrRaw == null || sunsetting == null) return null;
+      // redeemCollateral() reverts below any branch MCR.
+      if (tcrRaw != null && mcrRaw != null && tcrRaw < mcrRaw) return "blocked";
+      if (branchToken == null || rateRaw == null || mcrRaw == null || sunsetting == null) {
+        incomplete = true;
+        continue;
+      }
       if (rateRaw > maxRateRaw) maxRateRaw = rateRaw;
-      if (mcrRaw > maxMcrRaw) maxMcrRaw = mcrRaw;
       if (sunsetting) sunsettingBranches += 1;
     }
 
-    // redeemCollateral() reverts on "Cannot redeem when TCR < MCR", so a chain
-    // whose global TCR sits under its deepest branch requirement cannot pay any
-    // holder this run.
-    if (tcrRaw < maxMcrRaw) return null;
+    if (incomplete || tcrRaw == null || totalDebtRaw == null) return empty ? "blocked" : null;
 
     const capacityUsd = decimalNumberFromBigInt(totalDebtRaw, SATUSD_DEBT_DECIMALS);
     if (!Number.isFinite(capacityUsd) || capacityUsd < 0) return null;
@@ -282,7 +288,7 @@ async function probeRiverChain(
     };
   } catch (error) {
     rethrowIfAborted(error, signal);
-    return null;
+    return empty ? "blocked" : null;
   }
 }
 
@@ -295,7 +301,7 @@ async function probeRiverRedemption(
   coin: ReserveAdapterCoin,
   signal: AbortSignal,
   ctx?: AdapterContext,
-): Promise<RiverRedemptionProbe | null> {
+): Promise<RiverRedemptionProbe | "blocked" | null> {
   const probeable = (coin.contracts ?? []).filter((contract) => SATOSHI_APP_BY_CHAIN[contract.chain]);
   if (probeable.length === 0) return null;
 
@@ -304,8 +310,8 @@ async function probeRiverRedemption(
     4,
     (contract) => probeRiverChain(contract.chain, contract.address, signal, ctx),
   );
-  const chains = results.filter((entry): entry is RiverChainRedemption => entry != null);
-  if (chains.length === 0) return null;
+  const chains = results.filter((entry): entry is RiverChainRedemption => entry != null && entry !== "blocked");
+  if (chains.length === 0) return results.includes("blocked") ? "blocked" : null;
 
   const feeBpsValues = chains.map((entry) => entry.feeBps).filter((fee): fee is number => fee != null);
   return {
@@ -386,8 +392,9 @@ export const fetchRiverProtocolInfoReserves: AdapterFn = async (coin, config, si
     throw new Error(`river-protocol-info payload invalid${issue?.path.length ? `.${issue.path.join(".")}` : ""}: ${issue?.message}`);
   }
   const adapted = adaptRiverProtocolInfo(parsed.data);
-  if (probe == null) {
+  if (probe == null || probe === "blocked") {
     return {
+      ...(probe === "blocked" ? { redemptionHoldBlocked: true } : {}),
       ...adapted,
       warnings: [
         ...(adapted.warnings ?? []),

@@ -371,6 +371,7 @@ export const fetchResupplyPairsReserves: AdapterFn = async (_coin, config, signa
   const warnings: NonNullable<AdapterResult["warnings"]> = [];
   let snapshotsWithRedemption: readonly ResupplyPairSnapshot[] = snapshots;
   let redemptionTelemetry: RedemptionTelemetryInput | undefined;
+  let redemptionHoldBlocked = false;
   if (redemptionHandlerAddress) {
     try {
       const guard: RedemptionGuardSnapshot = {
@@ -392,6 +393,11 @@ export const fetchResupplyPairsReserves: AdapterFn = async (_coin, config, signa
       }));
       redemptionTelemetry = { redemptionHandlerAddress, guard };
     } catch (error) {
+      const values = firstStage.values;
+      const price = values["reusd-oracle-price"];
+      const threshold = values["permissionless-price-threshold"];
+      redemptionHoldBlocked = (values["guard-enabled"] === true && price != null && threshold != null && price >= threshold) ||
+        snapshots.every((_, index) => values[`pair:${index}:max-redeemable-debt`] === 0n);
       warnings.push(reserveDegradedWarning(
         "resupply-redemption-telemetry-failed",
         `Resupply redemption telemetry decode failed; reserves published without redemption metadata: ${toErrorMessage(error)}`,
@@ -406,6 +412,7 @@ export const fetchResupplyPairsReserves: AdapterFn = async (_coin, config, signa
   );
   return {
     ...result,
+    ...(redemptionHoldBlocked ? { redemptionHoldBlocked } : {}),
     ...(warnings.length > 0 ? { warnings: [...(result.warnings ?? []), ...warnings] } : {}),
     metadata: { ...result.metadata, observedBlock: plan.observedBlock },
   };

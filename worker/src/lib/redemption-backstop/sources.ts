@@ -404,7 +404,7 @@ export async function buildRedemptionBackstopEntry(
     staticEvidence: staticRouteStatus,
     liveEvidence: routeSuspension ? null : liveRouteStatus,
     severeMarketImplied: routeSuspension ? null : options.routeAvailability ?? null,
-    allowSevereMarketOpenException: hasStrongLiveDirectRoute && liveRouteStatus?.routeStatus === "open",
+    allowSevereMarketOpenException: !liveMetadata.heldReading && hasStrongLiveDirectRoute && liveRouteStatus?.routeStatus === "open",
   });
   const routeStatus = mergedRouteStatus.routeStatus;
   const routeStatusSource = mergedRouteStatus.routeStatusSource;

@@ -77,7 +77,7 @@ export function resolveCostScenarioScores(
 /** A non-USD fee component without a fresh fiat reference scores at the fallback, never at a guessed rate. */
 export const REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE = "redemption-cost-fiat-reference-unavailable";
 
-type LiveFeeEvidence = Pick<RedemptionBackstopLiveMetadata, "canUseFee" | "redemptionFeeBps" | "updatedAt" | "feeReason">;
+type LiveFeeEvidence = Pick<RedemptionBackstopLiveMetadata, "canUseFee" | "redemptionFeeBps" | "updatedAt" | "feeReason" | "heldReading">;
 
 function resolveRedemptionCost(
   stablecoinId: string,
@@ -142,9 +142,11 @@ function resolveRedemptionCost(
       score: resolveBoundedFeeScore(feeBps),
       feeBps,
       costScenarioScores: resolveCostScenarioScores(costModel, feeBps),
-      feeDescription: `Fresh live redemption fee telemetry: ${feeBps} bps.`,
+      feeDescription: resolvedLiveMetadata.heldReading
+        ? `Last observed redemption fee: ${feeBps} bps.`
+        : `Fresh live redemption fee telemetry: ${feeBps} bps.`,
       notes:
-        costModel.kind === "fee-bps" && feeBps !== Math.max(0, costModel.feeBps)
+        !resolvedLiveMetadata.heldReading && costModel.kind === "fee-bps" && feeBps !== Math.max(0, costModel.feeBps)
           ? ["Using fresh live redemption fee telemetry in place of the reviewed fallback bound"]
           : [],
     });

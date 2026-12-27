@@ -267,13 +267,13 @@ const getter = (functionName: "underlying" | "underlyingBalance" | "rusd" | "sru
   "decimals" | "DECIMAL_FACTOR" | "redeemFee" | "currentPrice" | "MINTER") =>
   encodeFunctionData({ abi: RESERVOIR_PROBE_ABI, functionName });
 const RESERVOIR_PSM_FIELDS = [
-  rawObservation({ label: "underlying", contract: RESERVOIR_USDC_PSM_ADDRESS, data: getter("underlying") }),
-  rawObservation({ label: "balance", contract: RESERVOIR_USDC_PSM_ADDRESS, data: getter("underlyingBalance") }),
-  rawObservation({ label: "paused", contract: RESERVOIR_USDC_PSM_ADDRESS, data: PAUSED_SELECTOR }),
-  rawObservation({ label: "usdcDecimals", contract: RESERVOIR_PSM_UNDERLYING_ADDRESS, data: getter("decimals") }),
-  rawObservation({ label: "decimalFactor", contract: RESERVOIR_USDC_PSM_ADDRESS, data: getter("DECIMAL_FACTOR") }),
-  rawObservation({ label: "rusd", contract: RESERVOIR_USDC_PSM_ADDRESS, data: getter("rusd") }),
-  rawObservation({ label: "rusdDecimals", contract: RESERVOIR_RUSD_ADDRESS, data: getter("decimals") }),
+  rawObservation({ optional: true, label: "underlying", contract: RESERVOIR_USDC_PSM_ADDRESS, data: getter("underlying") }),
+  rawObservation({ optional: true, label: "balance", contract: RESERVOIR_USDC_PSM_ADDRESS, data: getter("underlyingBalance") }),
+  rawObservation({ optional: true, label: "paused", contract: RESERVOIR_USDC_PSM_ADDRESS, data: PAUSED_SELECTOR }),
+  rawObservation({ optional: true, label: "usdcDecimals", contract: RESERVOIR_PSM_UNDERLYING_ADDRESS, data: getter("decimals") }),
+  rawObservation({ optional: true, label: "decimalFactor", contract: RESERVOIR_USDC_PSM_ADDRESS, data: getter("DECIMAL_FACTOR") }),
+  rawObservation({ optional: true, label: "rusd", contract: RESERVOIR_USDC_PSM_ADDRESS, data: getter("rusd") }),
+  rawObservation({ optional: true, label: "rusdDecimals", contract: RESERVOIR_RUSD_ADDRESS, data: getter("decimals") }),
 ] as const;
 const RESERVOIR_MINTER_FIELD = rawObservation({
   label: "minter", contract: RESERVOIR_RUSD_ADDRESS, data: getter("MINTER"), optional: true, allowFailure: true,
@@ -325,14 +325,13 @@ async function probeReservoirSavings(
   signal: AbortSignal,
   ctx: AdapterContext,
   identity: ReservoirIdentityValues,
-): Promise<ReservoirSavingsProbe | null> {
+): Promise<ReservoirSavingsProbe | "blocked" | null> {
   const amount = BigInt(psm.capacityRaw) * 10n ** 12n;
   const preview = (shares: bigint) => encodeFunctionData({
     abi: RESERVOIR_PROBE_ABI, functionName: "previewRedeem", args: [shares],
   });
   try {
     const minter = identity.minter;
-    if (!minter || !/^0x[a-fA-F0-9]{64}$/.test(minter)) return null;
     const wrapped = coinId === "wsrusd-reservoir";
     const unitOutput = wrapped ? decodeUint256Word(identity.unitOutput) : null;
     const fee = wrapped ? 0n : decodeUint256Word(identity.savingsFee);
@@ -341,26 +340,28 @@ async function probeReservoirSavings(
       // Current verified Savingcoin burns its shares and mints rUSD directly;
       // it does not transit srUSD/SavingModule or incur that module's fee.
       if (decodeStrictAddressWord(identity.wrapperAsset) !== RESERVOIR_RUSD_ADDRESS ||
-        decodeUint256Word(identity.wrapperDecimals) !== 18n || unitOutput == null || unitOutput <= 0n) return null;
+        decodeUint256Word(identity.wrapperDecimals) !== 18n || unitOutput == null || unitOutput <= 0n) return "blocked";
     } else if (
       decodeStrictAddressWord(identity.savingsRusd) !== RESERVOIR_RUSD_ADDRESS ||
       decodeStrictAddressWord(identity.savingsSrusd) !== RESERVOIR_SRUSD_ADDRESS ||
       decodeUint256Word(identity.savingsDecimals) !== 18n ||
       fee == null || fee < 0n || fee >= RESERVOIR_REDEEM_FEE_DENOMINATOR || price == null || price < 100_000_000n
-    ) return null;
+    ) return "blocked";
+    if (!minter || !/^0x[a-fA-F0-9]{64}$/.test(minter)) return null;
     // Only the role argument and full-notional preview depend on the first
     // batch's observed MINTER word and PSM cash. Read them together at its pin.
     const { authorized, previewAmount } = await readReservoirBatch([
-      boolObservation({ label: "authorized", contract: RESERVOIR_RUSD_ADDRESS,
+      boolObservation({ optional: true, label: "authorized", contract: RESERVOIR_RUSD_ADDRESS,
         data: encodeFunctionData({ abi: RESERVOIR_PROBE_ABI, functionName: "hasRole",
           args: [minter as `0x${string}`, wrapped ? RESERVOIR_WSRUSD_ADDRESS : RESERVOIR_SAVING_MODULE_ADDRESS] }) }),
-      uint256Observation({ label: "previewAmount",
+      uint256Observation({ optional: true, label: "previewAmount",
         contract: wrapped ? RESERVOIR_WSRUSD_ADDRESS : RESERVOIR_SAVING_MODULE_ADDRESS,
         data: wrapped
           ? encodeFunctionData({ abi: RESERVOIR_PROBE_ABI, functionName: "previewWithdraw", args: [amount] })
           : preview(amount) }),
     ] as const, signal, ctx);
-    if (!authorized) return null;
+    if (authorized === false) return "blocked";
+    if (authorized == null || previewAmount == null) return null;
     if (wrapped) {
       const onchain = makeOnchainCallers({ chain: "ethereum" }, { signal, ctx });
       // The verified wrapper ignores rounding direction. This is the only
@@ -374,10 +375,10 @@ async function probeReservoirSavings(
       if (adjacentOutput == null) return null;
       const output = floorOutput >= amount ? floorOutput : adjacentOutput;
       const previousOutput = floorOutput >= amount ? adjacentOutput : floorOutput;
-      if (output < amount || (shares > 0n && previousOutput >= amount)) return null;
+      if (output < amount || (shares > 0n && previousOutput >= amount)) return "blocked";
       return { feeBps: 0, previewAmountRaw: amount.toString(), burnAmountRaw: shares.toString(), conversionRateRaw: unitOutput!.toString() };
     }
-    if (price == null || fee == null || previewAmount !== (amount * 100_000_000n + price - 1n) / price) return null;
+    if (price == null || fee == null || previewAmount !== (amount * 100_000_000n + price - 1n) / price) return "blocked";
     const burnWithFee = previewAmount * (RESERVOIR_REDEEM_FEE_DENOMINATOR + fee) / RESERVOIR_REDEEM_FEE_DENOMINATOR;
     return {
       feeBps: Number(fee) / Number(RESERVOIR_REDEEM_FEE_DENOMINATOR) * 10_000,
@@ -396,27 +397,31 @@ interface ReservoirPsmProbe {
 }
 
 /**
- * Same-run read of the terminal USDC PSM leg. Returns `null` when any read
- * fails or the underlying identity no longer matches the pinned USDC address,
- * so the caller can withhold redemption telemetry rather than publish an
- * unproven route.
+ * Only a missing read can reuse prior evidence. An observed PSM identity
+ * mismatch, pause or empty balance rules out a hold even if another leg fails.
  */
 async function probeReservoirUsdcPsm(
   coinId: string, signal: AbortSignal, ctx: AdapterContext,
-): Promise<{ psm: ReservoirPsmProbe; identity: ReservoirIdentityValues } | null> {
+): Promise<{ psm: ReservoirPsmProbe; identity: ReservoirIdentityValues } | "blocked" | null> {
   try {
     const identity = await readReservoirBatch(
       coinId === "rusd-reservoir" ? RESERVOIR_PSM_FIELDS :
         coinId === "wsrusd-reservoir" ? RESERVOIR_WSRUSD_FIELDS : RESERVOIR_SRUSD_FIELDS,
       signal, ctx,
     );
-    if (decodeStrictAddressWord(identity.underlying) !== RESERVOIR_PSM_UNDERLYING_ADDRESS ||
-      decodeStrictAddressWord(identity.rusd) !== RESERVOIR_RUSD_ADDRESS ||
-      decodeUint256Word(identity.usdcDecimals) !== 6n ||
-      decodeUint256Word(identity.decimalFactor) !== 6n || decodeUint256Word(identity.rusdDecimals) !== 18n) return null;
+    const bindings = [
+      [decodeStrictAddressWord(identity.underlying), RESERVOIR_PSM_UNDERLYING_ADDRESS],
+      [decodeStrictAddressWord(identity.rusd), RESERVOIR_RUSD_ADDRESS],
+      [decodeUint256Word(identity.usdcDecimals), 6n],
+      [decodeUint256Word(identity.decimalFactor), 6n],
+      [decodeUint256Word(identity.rusdDecimals), 18n],
+    ] as const;
+    if (bindings.some(([value, expected]) => value != null && value !== expected)) return "blocked";
     const paused = decodeStrictBoolWord(identity.paused);
     const balanceRaw = decodeUint256Word(identity.balance);
-    if (paused == null || balanceRaw == null || balanceRaw < 0n) return null;
+    if (paused == null || balanceRaw == null || bindings.some(([value]) => value == null)) {
+      return paused || balanceRaw === 0n ? "blocked" : null;
+    }
     const capacityUsd = decimalNumberFromBigInt(balanceRaw, RESERVOIR_PSM_UNDERLYING_DECIMALS);
     if (!Number.isFinite(capacityUsd) || capacityUsd < 0) return null;
     return { psm: { capacityUsd, capacityRaw: balanceRaw.toString(), paused }, identity };
@@ -569,10 +574,13 @@ export const fetchReservoirReserves: AdapterFn = async (coin, config, parentSign
       try {
         const plan = await pinnedBlockPlan({ chain: "ethereum", signal, ctx });
         const terminal = await probeReservoirUsdcPsm(coin.id, signal, plan.ctx);
+        if (terminal === "blocked") return { ...plan, psm: null, savings: null, redemptionHoldBlocked: true };
         const savings = terminal && coin.id !== "rusd-reservoir"
           ? await probeReservoirSavings(coin.id, terminal.psm, signal, plan.ctx, terminal.identity)
           : null;
-        return { ...plan, psm: terminal?.psm ?? null, savings };
+        const psm = terminal?.psm ?? null;
+        const redemptionHoldBlocked = savings === "blocked" || psm?.paused === true || psm?.capacityUsd === 0;
+        return { ...plan, psm, savings: savings === "blocked" ? null : savings, redemptionHoldBlocked };
       } catch (error) {
         rethrowIfAborted(error, signal);
         return null;
@@ -655,6 +663,7 @@ export const fetchReservoirReserves: AdapterFn = async (coin, config, parentSign
 
   return {
     slices: adapted.slices,
+    ...(observed?.redemptionHoldBlocked ? { redemptionHoldBlocked: true } : {}),
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
       ...(observed ? { observedBlock: observed.observedBlock } : {}),

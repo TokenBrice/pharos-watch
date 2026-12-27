@@ -1,5 +1,13 @@
 import type { SchemaDictionaryFragment } from "../types";
 
+const heldReading = {
+  provenance: "Original redemption reading retained after a failed probe while the reserve composition was refreshed.",
+  attemptId: "Identifier of the reserve-sync attempt that observed the retained redemption reading.",
+  observedAt: "Original redemption observation time in Unix seconds (UTC). A later reserve refresh leaves this time unchanged.",
+  routeFingerprint: "SHA-256 digest of the asset and redemption route configuration when this reading was observed.",
+  maxAgeSec: "Age in seconds from the original observation at which the retained reading expires.",
+};
+
 /**
  * Domain 06: StablecoinReservesResponse, RedemptionBackstopsResponse.
  */
@@ -7,6 +15,11 @@ export const SCHEMA_DICTIONARY_06_RESERVES_REDEMP: SchemaDictionaryFragment = {
   paths: {
     "RedemptionBackstopsResponse.coins": "Map keyed by canonical stablecoin ID containing modeled primary redemption backstop entries.",
     "RedemptionBackstopsResponse.coins.reserveInput": "Live-reserve snapshot input provenance consumed when modeling redemption capacity.",
+    "SharedComponents.$defs.Shared_attemptId_configFingerprint_contentSha256_h90a6861e034d.heldRedemption": heldReading.provenance,
+    "SharedComponents.$defs.Shared_attemptId_configFingerprint_contentSha256_h90a6861e034d.heldRedemption.attemptId": heldReading.attemptId,
+    "SharedComponents.$defs.Shared_attemptId_configFingerprint_contentSha256_h90a6861e034d.heldRedemption.observedAt": heldReading.observedAt,
+    "SharedComponents.$defs.Shared_attemptId_configFingerprint_contentSha256_h90a6861e034d.heldRedemption.routeFingerprint": heldReading.routeFingerprint,
+    "SharedComponents.$defs.Shared_attemptId_configFingerprint_contentSha256_h90a6861e034d.heldRedemption.maxAgeSec": heldReading.maxAgeSec,
     "RedemptionBackstopsResponse.coins.score": "Overall primary redemption backstop score (0-100), or null when unrated or impaired.",
     "RedemptionBackstopsResponse.coins.effectiveExitScore": "Combined exit score (0-100) blending primary redemption backstop and DEX liquidity, or null.",
     "RedemptionBackstopsResponse.coins.dexLiquidityScore": "Paired DEX liquidity score (0-100) combined into `effectiveExitScore`, or null.",
@@ -159,6 +172,12 @@ export const SCHEMA_DICTIONARY_06_RESERVES_REDEMP: SchemaDictionaryFragment = {
     "StablecoinReservesResponse.metadata.buyFeeBpsMin": "Minimum observed mint/buy fee in basis points.",
     "StablecoinReservesResponse.metadata.buyFeeBpsMax": "Maximum observed mint/buy fee in basis points.",
     "StablecoinReservesResponse.metadata.redemption": "Structured live redemption capacity, route status, fees, and output valuation telemetry.",
+    "StablecoinReservesResponse.metadata.redemption.routeFingerprint": heldReading.routeFingerprint,
+    "StablecoinReservesResponse.metadata.redemption.heldReading": heldReading.provenance,
+    "StablecoinReservesResponse.metadata.redemption.heldReading.attemptId": heldReading.attemptId,
+    "StablecoinReservesResponse.metadata.redemption.heldReading.observedAt": heldReading.observedAt,
+    "StablecoinReservesResponse.metadata.redemption.heldReading.routeFingerprint": heldReading.routeFingerprint,
+    "StablecoinReservesResponse.metadata.redemption.heldReading.maxAgeSec": heldReading.maxAgeSec,
     "StablecoinReservesResponse.metadata.redemption.capacityUsd": "Live observed immediately redeemable capacity in USD.",
     "StablecoinReservesResponse.metadata.redemption.capacityValueBasis": "Valuation basis used to express live redemption capacity in USD.",
     "StablecoinReservesResponse.metadata.redemption.executionChain": "Canonical chain ID where the live redemption contract executes.",

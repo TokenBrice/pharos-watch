@@ -1,3 +1,4 @@
+import { encodeFunctionData, parseAbi } from "viem/utils";
 import { URL } from "node:url";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { describe, expect, it, vi } from "vitest";
@@ -49,15 +50,9 @@ const farmsCalldata = (index: number) => `0x7da470ea${encodeUint256(BigInt(index
 
 // The gateway's string-keyed registry reads share one selector, so the rpc
 // table keys them by full calldata.
-const GATEWAY_REDEEM_CONTROLLER_CALLDATA =
-  "0xbf40fac10000000000000000000000000000000000000000000000000000000000000020"
-  + "000000000000000000000000000000000000000000000000000000000000001072656465656d436f6e74726f6c6c657200000000000000000000000000000000";
-const GATEWAY_YIELD_SHARING_CALLDATA =
-  "0xbf40fac10000000000000000000000000000000000000000000000000000000000000020"
-  + "000000000000000000000000000000000000000000000000000000000000000c7969656c6453686172696e670000000000000000000000000000000000000000";
-const GATEWAY_RECEIPT_TOKEN_CALLDATA =
-  "0xbf40fac10000000000000000000000000000000000000000000000000000000000000020"
-  + "000000000000000000000000000000000000000000000000000000000000000c72656365697074546f6b656e0000000000000000000000000000000000000000";
+const registry = (key: string) => encodeFunctionData({
+  abi: parseAbi(["function getAddress(string) view returns (address)"]), functionName: "getAddress", args: [key],
+});
 
 // The rate-history fixture's latest point; the validation clock hangs off it
 // so a verified run sees a fresh source timestamp.
@@ -99,9 +94,9 @@ const OPEN_ROUTE: RouteState = {
 function routeRpcTable(state: RouteState): Record<string, AdapterRpcValue> {
   const table: Record<string, AdapterRpcValue> = {
     [`ethereum:${GATEWAY}:${PAUSED_SELECTOR}`]: state.gatewayPaused,
-    [`ethereum:${GATEWAY}:${GATEWAY_REDEEM_CONTROLLER_CALLDATA}`]: REDEEM_CONTROLLER,
-    [`ethereum:${GATEWAY}:${GATEWAY_YIELD_SHARING_CALLDATA}`]: YIELD_SHARING,
-    [`ethereum:${GATEWAY}:${GATEWAY_RECEIPT_TOKEN_CALLDATA}`]: IUSD,
+    [`ethereum:${GATEWAY}:${registry("redeemController")}`]: REDEEM_CONTROLLER,
+    [`ethereum:${GATEWAY}:${registry("yieldSharing")}`]: YIELD_SHARING,
+    [`ethereum:${GATEWAY}:${registry("receiptToken")}`]: IUSD,
     [`ethereum:${REDEEM_CONTROLLER}:${PAUSED_SELECTOR}`]: state.controllerPaused,
     [`ethereum:${REDEEM_CONTROLLER}:${ASSET_TOKEN_SELECTOR}`]: USDC,
     [`ethereum:${REDEEM_CONTROLLER}:${BEFORE_REDEEM_HOOK_SELECTOR}`]: BEFORE_REDEEM_HOOK,
@@ -451,8 +446,10 @@ describe("fetchInfiniFiReserves", () => {
     ["a farm removed from the registry", [{ usd: 20n }, { usd: 10n, listed: false }], 20.000669],
     ["an unreadable farm", [{ usd: 20n }, { usd: null }], null],
     ["an unreadable farm list", [], null],
-  ] as const)("counts only what the hook can withdraw with %s", async (_label, farms, expected) => {
-    const { result } = await run(infinifiNetwork({ routeState: { farms: [...farms] } }));
+    ["a pause and unreadable farm", [{ usd: null }], null, true],
+  ] as const)("counts only what the hook can withdraw with %s", async (_label, farms, expected, paused?: boolean) => {
+    const { result } = await run(infinifiNetwork({ routeState: { farms: [...farms], controllerPaused: !!paused } }));
+    expect(result.redemptionHoldBlocked).toBe(paused);
     if (expected == null) expect(result.metadata).not.toHaveProperty("redemption");
     else expect(result.metadata?.redemption?.capacityUsd).toBeCloseTo(expected, 6);
   });

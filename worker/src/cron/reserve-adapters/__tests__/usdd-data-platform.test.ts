@@ -635,6 +635,7 @@ describe("fetchUsddDataPlatformReserves Tron PSM redemption telemetry", () => {
       nowSec: NOW_SEC,
     });
 
+    expect(result.redemptionHoldBlocked).toBe(true);
     expect(result.metadata?.redemption).toBeUndefined();
   });
 

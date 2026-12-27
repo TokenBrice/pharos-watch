@@ -27,7 +27,7 @@ import { fetchWithBrowserFallback, getCachedRequest } from "./request";
 import { requireJsonInput } from "./input-guards";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { extractEscapedJsonValueAfterKey } from "./html";
-import { fetchMentoRedemptionMetadata, MentoFxMarketClosedError } from "./mento-redemption";
+import { fetchMentoRedemptionMetadata, MentoFxMarketClosedError, MentoRedemptionBlockedError } from "./mento-redemption";
 import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { parseDecimalNumber } from "./strict-amount";
@@ -1113,15 +1113,16 @@ export const fetchMentoReserves: AdapterFn = async (coin, config, signal, ctx) =
   } catch (error) {
     // A measured FX closure can withhold route telemetry without degrading
     // an otherwise valid reserve composition.
+    const blocked = error instanceof MentoRedemptionBlockedError || error instanceof MentoFxMarketClosedError;
     warnings.push(error instanceof MentoFxMarketClosedError
       ? reserveInfoWarning(
         "mento-redemption-fx-market-closed",
         `Mento redemption capacity unavailable while the FX market is closed: ${toErrorMessage(error)}`,
       )
       : reserveDegradedWarning(
-        "mento-redemption-telemetry-failed",
+        blocked ? "mento-redemption-route-blocked" : "mento-redemption-telemetry-failed",
         `Mento redemption telemetry read failed: ${toErrorMessage(error)}`,
       ));
-    return { ...result, warnings };
+    return { ...result, warnings, ...(blocked ? { redemptionHoldBlocked: true } : {}) };
   }
 };

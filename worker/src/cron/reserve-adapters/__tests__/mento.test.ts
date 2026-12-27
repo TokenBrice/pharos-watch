@@ -533,6 +533,16 @@ describe("mento redemption telemetry", () => {
     expectWarningEffect(result, "mento-redemption-telemetry-failed", "degraded");
   });
 
+  it("vetoes a hold on a foreign Broker", async () => {
+    const { result } = await runBrlPools({
+      ...brlGuard(POOL_A, USDM, 1000), [exchangeIdsKey]: encodeExchangeIds([POOL_A]),
+      [poolKey(POOL_A)]: pool(BRLM, USDM, 1000n, 1000n),
+      [`celo:${BRLM}:${toFunctionSelector("broker()")}`]: `0x${"0".repeat(64)}`,
+    });
+    expect(result.redemptionHoldBlocked).toBe(true);
+    expectWarningEffect(result, "mento-redemption-route-blocked", "degraded");
+  });
+
   it("sums matched counter-asset buckets and takes the max spread as the fee", async () => {
     const { result } = await runBrlPools({
       ...brlGuard(POOL_A, USDC, 1000),

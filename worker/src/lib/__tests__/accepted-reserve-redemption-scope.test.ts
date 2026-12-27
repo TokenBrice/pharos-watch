@@ -1,3 +1,4 @@
+import { redemptionRouteFingerprint } from "../redemption-backstop/reserve-reading";
 import { describe, expect, it } from "vitest";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
@@ -57,6 +58,15 @@ describe("independent redemption evidence in consumed reserve bindings", () => {
     expect(input.freshness.sourceTimestamp).toBeNull();
     expect(input.redemptionCapacityEvidence).toEqual({ sourceTimestamp, blockNumber: 26164363, outputAssetKeys: ["usdc-circle"] });
     expect(assessConsumedRedemptionReserves([row], metadata, clock, clock + 60)).toEqual({ state: "fresh", quarantined: {} });
+  });
+
+  it("expires held capacity at the consumer clock", () => {
+    const { row, input, metadata } = consume(fixture());
+    const id = row.stablecoinId;
+    metadata.consumedReserveInputs[id] = input;
+    input.heldRedemption = { attemptId: "prior", observedAt: clock - 46799, routeFingerprint: redemptionRouteFingerprint(id)!, maxAgeSec: 46800 };
+    const read = (at: number) => assessConsumedRedemptionReserves([row], metadata, clock, at).quarantined[id];
+    expect([read(clock), read(clock + 1)]).toEqual([undefined, "stale"]);
   });
 
   it("cannot rescue fatal retained evidence with independently fresh nested capacity", () => {

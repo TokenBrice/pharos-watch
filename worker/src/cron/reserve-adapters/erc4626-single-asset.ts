@@ -405,20 +405,34 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
   let redemptionCapacity: RedemptionCapacityTelemetry | null = null;
   let configuredCapacity: Erc4626CapacityObservation | null = null;
   let unstakeUnavailableReason: string | undefined;
+  let redemptionHoldBlocked = false;
   if (usesInfiniFiUnstake) {
     const { number: blockNumber, timestamp: sourceTimestamp } = pin.observedBlock;
     const gatewayPaused = decodeStrictBoolWord(stateWord("gateway-paused"));
     const unaccruedYield = decodeInt256Word(dependentWord("unaccrued-yield"));
     const core = decodeStrictAddressWord(dependentWord("yield-sharing-core"));
     const gatewayHasEntryPoint = decodeStrictBoolWord(dependentWord("gateway-entry-point-role"));
-    if (
-      assetAddress !== INFINIFI_RECEIPT_TOKEN ||
-      decodeStrictAddressWord(stateWord("gateway-receipt-token")) !== assetAddress ||
-      decodeStrictAddressWord(stateWord("gateway-staked-token")) !== contractAddress.toLowerCase() ||
-      yieldSharing == null || yieldSharing !== decodeStrictAddressWord(stateWord("vault-yield-sharing"))
-    ) {
+    const receipt = decodeStrictAddressWord(stateWord("gateway-receipt-token"));
+    const staked = decodeStrictAddressWord(stateWord("gateway-staked-token"));
+    const vaultYieldSharing = decodeStrictAddressWord(stateWord("vault-yield-sharing"));
+    const observedBlock = decodeUint256Word(stateWord("block-number"));
+    const convertible = decodeUint256Word(convertResult);
+    // Inspect every decoded veto before the first missing sibling can short-circuit the probe.
+    const mismatched = (left: string | null, right: string | null) =>
+      left != null && (BigInt(left) === 0n || (right != null && left !== right));
+    redemptionHoldBlocked = mismatched(assetAddress, INFINIFI_RECEIPT_TOKEN) ||
+      mismatched(receipt, INFINIFI_RECEIPT_TOKEN) || mismatched(staked, contractAddress.toLowerCase()) ||
+      mismatched(vaultYieldSharing, yieldSharing) || mismatched(core, gatewayCore) ||
+      decodeUint256Word(stateWord("gateway-yield-sharing")) === 0n || decodeUint256Word(stateWord("gateway-core")) === 0n ||
+      (observedBlock != null && observedBlock !== BigInt(blockNumber)) ||
+      (underlyingDecimalsRaw != null && underlyingDecimalsRaw !== BigInt(INFINIFI_RECEIPT_DECIMALS)) ||
+      gatewayPaused === true || pauseProbe.paused === true || gatewayHasEntryPoint === false ||
+      (unaccruedYield != null && unaccruedYield < 0n) ||
+      idleUnderlyingBalanceRaw === 0n || convertible === 0n || totalSupplyRaw === 0n;
+    if (assetAddress !== INFINIFI_RECEIPT_TOKEN || receipt !== assetAddress ||
+        staked !== contractAddress.toLowerCase() || yieldSharing == null || yieldSharing !== vaultYieldSharing) {
       unstakeUnavailableReason = "InfiniFi gateway, vault or YieldSharing identity could not be verified";
-    } else if (decodeUint256Word(stateWord("block-number")) !== BigInt(blockNumber)) {
+    } else if (observedBlock !== BigInt(blockNumber)) {
       unstakeUnavailableReason = "InfiniFi unstake observation block could not be verified";
     } else if (gatewayCore == null || core !== gatewayCore) {
       unstakeUnavailableReason = "InfiniFi YieldSharing Core identity could not be verified";
@@ -430,7 +444,6 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
           : pauseProbe.paused === true ? "InfiniFi StakedToken is paused"
             : unaccruedYield != null && unaccruedYield < 0n ? "InfiniFi YieldSharing has unaccrued losses" : null;
       const paused = pauseReason != null;
-      const convertible = decodeUint256Word(convertResult);
       // Bound the payout by both cash in the vault and its conversion of outstanding shares.
       const availableRaw = idleUnderlyingBalanceRaw != null && convertible != null && convertible > 0n &&
         underlyingDecimalsRaw === BigInt(INFINIFI_RECEIPT_DECIMALS)
@@ -730,6 +743,7 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
 
   return {
     slices,
+    ...(redemptionHoldBlocked ? { redemptionHoldBlocked } : {}),
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
       ...notApplicableFreshnessMetadata({

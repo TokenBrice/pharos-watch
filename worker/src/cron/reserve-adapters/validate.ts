@@ -119,6 +119,9 @@ function validateRedemptionTelemetry(
     return warnings;
   }
   const redemption = decoded.telemetry;
+  if (redemption.heldReading || redemption.routeFingerprint) {
+    return [reserveFatalWarning("invalid-redemption-telemetry", "Only the reserve producer can bind a redemption reading")];
+  }
   const warnings: LiveReserveWarning[] = [];
   const hasCapacityTelemetry = redemption.capacityUsd != null || redemption.capacityRatioOfSupply != null;
   const hasFeeTelemetry = redemption.feeBps != null;

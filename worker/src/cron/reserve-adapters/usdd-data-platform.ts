@@ -544,7 +544,7 @@ interface UsddPsmProbe {
  * so the caller withholds redemption telemetry rather than publishing an
  * unproven route.
  */
-async function probeUsddTronPsm(signal: AbortSignal, ctx?: AdapterContext): Promise<UsddPsmProbe | null> {
+async function probeUsddTronPsm(signal: AbortSignal, ctx?: AdapterContext): Promise<UsddPsmProbe | "blocked" | null> {
   const gemJoinHex = await tronBase58ToHex(USDD_PSM_GEM_JOIN_ADDRESS);
   if (!gemJoinHex) return null;
 
@@ -563,19 +563,17 @@ async function probeUsddTronPsm(signal: AbortSignal, ctx?: AdapterContext): Prom
       ),
     ]);
 
-    if (decodeTronWordAddress(gemJoinWord) !== gemJoinHex) return null;
-    if (decodeTronWordAddress(usddWord) !== (await tronBase58ToHex(USDD_PSM_USDD_ADDRESS))) return null;
-
+    const gem = decodeTronWordAddress(gemJoinWord);
+    const usdd = decodeTronWordAddress(usddWord);
+    if ((gem && gem !== gemJoinHex) || (usdd && usdd !== await tronBase58ToHex(USDD_PSM_USDD_ADDRESS))) return "blocked";
     const buyEnabledRaw = decodeTronWordUint(buyEnabledWord);
-    if (buyEnabledRaw == null || buyEnabledRaw > 1n) return null;
-
     const toutRaw = decodeTronWordUint(toutWord);
-    if (toutRaw == null) return null;
-    const feeBps = Number(toutRaw) / USDD_PSM_WAD_PER_BPS;
-    if (!Number.isFinite(feeBps) || feeBps < 0 || feeBps > USDD_PSM_MAX_FEE_BPS) return null;
-
     const balanceRaw = decodeTronWordUint(balanceWord);
-    if (balanceRaw == null) return null;
+    if (!gem || !usdd || buyEnabledRaw == null || buyEnabledRaw > 1n || toutRaw == null || balanceRaw == null) {
+      return buyEnabledRaw === 0n || balanceRaw === 0n ? "blocked" : null;
+    }
+    const feeBps = Number(toutRaw) / USDD_PSM_WAD_PER_BPS;
+    if (!Number.isFinite(feeBps) || feeBps < 0 || feeBps > USDD_PSM_MAX_FEE_BPS) return "blocked";
     const capacityUsd = decimalNumberFromBigInt(balanceRaw, USDD_PSM_GEM_DECIMALS);
     if (!Number.isFinite(capacityUsd) || capacityUsd < 0) return null;
 
@@ -636,6 +634,7 @@ export const fetchUsddDataPlatformReserves: AdapterFn = async (_coin, config, si
   // Sequenced after the collateral fetch so the PSM's reads never widen this
   // adapter's peak connection count beyond the cron trigger's shared pool.
   const psm = isTronCollateralFeed(input.url) ? await probeUsddTronPsm(signal, ctx) : null;
+  if (psm === "blocked") return { ...adapted, redemptionHoldBlocked: true };
   if (psm == null) return adapted;
 
   return {

@@ -563,6 +563,7 @@ describe("fetchEvmBranchBalancesReserves", () => {
     const unread = (await mk({ paused: null })).result;
     expect(unread.metadata).not.toHaveProperty("redemption");
     expectAdapterWarning(unread, "usdn-redemption-unavailable", "info");
+    expect((await mk({ paused: null, bv: 0n })).result.redemptionHoldBlocked).toBe(true);
   });
 
   it("emits an undercollateralized warning when collateralizationRatio < 1.0", async () => {
@@ -911,6 +912,7 @@ describe("branch multichain and receipt observations", () => {
     for (const drift of [{ [`${nest.nestVault}:share()`]: 1n }, { [`plume:${nest.nestVault}:asset()`]: BigInt(branches[2].token.address) }]) {
       const unread = (await run(supply, 600, drift)).result;
       expect(unread.metadata).not.toHaveProperty("redemption");
+      expect(unread.redemptionHoldBlocked).toBe(true);
       expectAdapterWarning(unread, "pusd-redemption-unread", "info");
     }
     for (const sign of [1n, -1n]) {
@@ -1148,6 +1150,8 @@ describe("nUSD LP-attributable reserve observation", () => {
     expect((await runSnapshot(SNAPSHOTS[0], { multicall: true, quote: (lp) => (lp * 97_000n) / (100_000n * 10n ** 12n) })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, capacityRatioOfSupply: 0, routeStatus: "open", feeBps: 300 });
     // An unexplained revert of the minimum quote is unavailable while the pool still holds USDC.
     const reverted = (await runSnapshot(SNAPSHOTS[0], { multicall: true, quote: () => null })).result;
+    expect(reverted.redemptionHoldBlocked).toBe(true);
+    expect((await runSnapshot(SNAPSHOTS[0], { multicall: true, quote: () => 0n })).result.redemptionHoldBlocked).toBe(true);
     expect(reverted.metadata).not.toHaveProperty("redemption");
     expectAdapterWarning(reverted, "nexus-pool-redemption-unavailable", "info");
     expect((await runSnapshot(SNAPSHOTS[0], { multicall: true, poolPaused: 1n })).result.metadata?.redemption).toMatchObject({ capacityUsd: 0, routeStatus: "paused" });

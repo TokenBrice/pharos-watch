@@ -110,7 +110,7 @@ export async function observeNexusPoolOneTokenRedemption(
   ctx: AdapterContext | undefined,
   rpcUrl: string | undefined,
   fallbackRpcUrl: string | undefined,
-): Promise<RedemptionCapacityObservation> {
+): Promise<RedemptionCapacityObservation & { redemptionHoldBlocked?: boolean }> {
   const {
     poolAddress,
     lpTokenAddress,
@@ -156,7 +156,12 @@ export async function observeNexusPoolOneTokenRedemption(
     token !== outputTokenAddress.toLowerCase() ||
     tokenBalance == null || erc20Balance == null || lpSupply == null
   ) {
-    return nexusUnavailable("NexusPool state or token identity checks failed; USDC redemption telemetry omitted");
+    return {
+      ...nexusUnavailable("NexusPool state or token identity checks failed; USDC redemption telemetry omitted"),
+      redemptionHoldBlocked: poolPaused === true || outputPaused === true || tokenBalance === 0n || erc20Balance === 0n ||
+        lpSupply === 0n || (lpToken != null && lpToken !== lpTokenAddress.toLowerCase()) ||
+        (token != null && token !== outputTokenAddress.toLowerCase()),
+    };
   }
 
   const swapFeeBps = swapFeeRaw != null && swapFeeRaw <= 100_000_000_000n
@@ -235,15 +240,18 @@ export async function observeNexusPoolOneTokenRedemption(
   }
   const ladderAmounts = buildSortedUniqueAmounts(ladderCandidates);
   const ladderEvals = await probeBatch(ladderAmounts);
-  if (!ladderEvals || ladderEvals.some((entry) => entry.kind === "malformed")) {
+  const minimum = ladderEvals?.[0];
+  if (minimum?.kind === "revert" || minimum?.kind === "ineligible") {
+    return {
+      ...nexusUnavailable(`NexusPool minimum withdrawal quote is unusable (${minimum.kind}) while the pool holds output; USDC redemption telemetry omitted`),
+      redemptionHoldBlocked: true,
+    };
+  }
+  if (!ladderEvals || (minimum?.kind !== "over-cost" && ladderEvals.some((entry) => entry.kind === "malformed"))) {
     return nexusUnavailable("NexusPool quote probe failed or returned malformed data; USDC redemption telemetry omitted");
   }
 
   const minEval = ladderEvals[0]!;
-  // The pool holds output and LP supply here, so a failed minimum quote is unexplained: unavailable, never a measured zero.
-  if (minEval.kind !== "admissible" && minEval.kind !== "over-cost") {
-    return nexusUnavailable(`NexusPool minimum withdrawal quote is unusable (${minEval.kind}) while the pool holds output; USDC redemption telemetry omitted`);
-  }
   if (minEval.kind === "over-cost") {
     const exhaustedFeeBps = minEval.costBps <= 10_000
       ? roundBps(minEval.costBps)
@@ -359,7 +367,7 @@ export async function readUsdnImbalanceHeadroomState(
   ctx: AdapterContext | undefined,
   rpcUrl: string | undefined,
   fallbackRpcUrl: string | undefined,
-): Promise<{ state?: UsdnHeadroomState; warning?: ReturnType<typeof reserveInfoWarning> }> {
+): Promise<{ state?: UsdnHeadroomState; warning?: ReturnType<typeof reserveInfoWarning>; redemptionHoldBlocked?: boolean }> {
   const { protocolAddress, expectedAssetAddress, assetDecimals, outputAssetId, sourceUrls } = params;
   const results = await fetchOnchainMulticall3({
     chain: input.chain,
@@ -403,6 +411,9 @@ export async function readUsdnImbalanceHeadroomState(
     balanceLong == null || totalExpo == null || imbalanceLimitBps == null
   ) {
     return {
+      redemptionHoldBlocked: paused === true || (asset != null && asset !== expectedAssetAddress.toLowerCase()) ||
+        (balanceVault != null && pendingBalanceVault != null && balanceVault + pendingBalanceVault <= 0n) ||
+        (vaultFeeRaw != null && vaultFeeRaw > BPS_DIVISOR),
       warning: reserveInfoWarning(
         "usdn-redemption-unavailable",
         "UsdnProtocol imbalance-headroom state or asset identity check failed; USDN redemption telemetry omitted",

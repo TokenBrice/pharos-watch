@@ -361,6 +361,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
   it.each(["gem", "pocket"] as const)("withholds attribution when the pinned %s identity differs", async (field) => {
     const { result } = await runSky(SAMPLE_GROUPS, { [field]: "0x0000000000000000000000000000000000000001" });
     expect(result.slices.filter((slice) => slice.coinId)).toEqual([]);
+    expect(result.redemptionHoldBlocked).toBe(true);
     expect(result.metadata?.sharedBookMeasuredHoldings).toBeUndefined();
     expect(result.slices.find((slice) => slice.sourceKey === "sky-makercore:module:stablecoins-residual")?.risk)
       .toBe("very-low");
@@ -431,6 +432,7 @@ describe("fetchSkyMakercoreReserves PSM attribution", () => {
 
   it.each([
     [{ tout: HALTED_SWAP_FEE }, "paused", "onchain"],
+    [{ tin: null, tout: HALTED_SWAP_FEE }, "paused", "onchain"],
     [{ tin: null }, "unknown", "static-config"],
   ] as const)("publishes %s LitePSM route evidence without changing capacity", async (
     networkOptions,

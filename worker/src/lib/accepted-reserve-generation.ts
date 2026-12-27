@@ -19,6 +19,7 @@ import { parseSnapshotMetadata, parseWarningsStrict } from "./live-reserves/stor
 import { decodeLiveReserveRedemptionTelemetry, LiveReserveDiagnosticsSchema, type ReserveSyncStatus } from "@shared/types/live-reserves";
 import type { ScheduledCheckpointIdentity } from "./scheduled-checkpoint-primitives";
 import type { CronResult } from "./cron-logger";
+import { currentRedemptionHold } from "./redemption-backstop/reserve-reading";
 import { createRedemptionEvidenceIndex, matchesRedemptionOutputs } from "./redemption-backstop/live-metadata";
 
 export const ACCEPTED_RESERVE_GENERATION_KEY = "live-reserves:accepted-generation:v2";
@@ -148,7 +149,10 @@ export async function sealAcceptedReserveGeneration(
         adapterSourceModel: row.adapter_source_model ?? adapter?.sourceModel, adapterEvidenceClass: row.adapter_evidence_class ?? adapter?.evidenceClass, configFingerprint: row.config_fingerprint ?? null,
         sliceCount: row.slice_count, lastSuccessAt: row.last_success_at, lastSuccessAttemptId: row.last_success_attempt_id ?? null });
       return { stablecoinId: row.stablecoin_id, snapshot: parsed.success && !malformed ? parsed.data : null,
-        latestAttempt: { attemptId: row.last_attempt_id ?? null, attemptedAt: row.last_attempted_at ?? null, status: row.last_status ?? null } };
+        latestAttempt: {
+          ...(row.last_status === "error" && parseSnapshotMetadata(row.state_metadata).redemptionReadFailed === true
+            ? { redemptionReadFailed: true as const } : {}),
+          attemptId: row.last_attempt_id ?? null, attemptedAt: row.last_attempted_at ?? null, status: row.last_status ?? null } };
     }),
   };
   const envelope = AcceptedReserveGenerationSchema.parse({ ...content, contentSha256: await contentDigest(content) });
@@ -214,6 +218,7 @@ export function acceptedReserveMetadataMap(envelope: AcceptedReserveGeneration, 
     if (admission.reasons.includes("config-mismatch")) continue;
     map.set(member.stablecoinId, { stablecoinId: member.stablecoinId, fetchedAt: snapshot.fetchedAt, source: snapshot.source, metadata: snapshot.metadata,
       warningCount: snapshot.warningCount, warnings: snapshot.warnings, sourceModel: snapshot.adapterSourceModel, evidenceClass: snapshot.adapterEvidenceClass,
+      ...(member.latestAttempt.redemptionReadFailed ? { redemptionReadFailed: true } : {}),
       syncStatus: member.latestAttempt.status ?? "skipped", admission });
   }
   return map;
@@ -241,6 +246,7 @@ export function consumedReserveInput(
     ? { sourceTimestamp: redemption.sourceTimestamp, blockNumber: redemption.blockNumber, outputAssetKeys: redemption.outputAssetKeys }
     : undefined;
   return { generationId: envelope.generationId, contentSha256: envelope.contentSha256, stablecoinId, attemptId: snapshot.attemptId, configFingerprint: snapshot.configFingerprint, freshness,
+    ...(observation.live.canUseCapacity && redemption?.heldReading ? { heldRedemption: redemption.heldReading } : {}),
     ...(redemptionCapacityEvidence ? { redemptionCapacityEvidence } : {}) };
 }
 
@@ -309,6 +315,13 @@ export function assessConsumedRedemptionReserves(entries: readonly RedemptionBac
       ...(f.sourceTimestamp !== null ? { sourceTimestamp: f.sourceTimestamp } : {}),
       diag: { invalidFreshness: f.sourceFreshnessInvalid },
     } };
+    // This is a hard deadline. The ordinary run-to-run carry below cannot renew it.
+    const hold = input.heldRedemption;
+    if (hold && (!currentRedemptionHold(entry.stablecoinId, hold, runClockSec) ||
+        !currentRedemptionHold(entry.stablecoinId, hold, now))) {
+      quarantined[entry.stablecoinId] = "stale";
+      continue;
+    }
     const capacityEvidence = input.redemptionCapacityEvidence;
     const undatedCapUsd = input.undatedCapacityCapUsd;
     if (undatedCapUsd !== undefined) {

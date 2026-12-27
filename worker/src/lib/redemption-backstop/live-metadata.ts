@@ -1,3 +1,4 @@
+import { redemptionRouteFingerprint, blocksRedemptionHold, currentRedemptionHold, heldRedemptionPacket, matchesRedemptionOutputs } from "./reserve-reading";
 import type { AcceptedReserveGeneration } from "@shared/types/accepted-reserve-generation";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
 import { getLiveReserveAdapterDefinition, getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapters";
@@ -30,7 +31,10 @@ import {
   type SfrxusdCrosschainV9RouteState,
 } from "../sfrxusd-crosschain-redemption-route";
 
+export { matchesRedemptionOutputs } from "./reserve-reading";
+
 export interface RedemptionBackstopLiveMetadata {
+  heldReading?: LiveReserveRedemptionTelemetry["heldReading"];
   updatedAt: number | null;
   isFresh: boolean;
   hasScoringEligibleFreshness: boolean;
@@ -228,6 +232,10 @@ function evaluateCapacityAdmission(
   if (now - snapshot.fetchedAt > LIVE_RESERVE_FRESHNESS_SEC) return reject("stale");
   if (parsed.status === "invalid") return reject("malformed-telemetry");
   const telemetry = parsed.status === "valid" ? parsed.telemetry : {};
+  const hold = telemetry.heldReading;
+  if (hold && (hold.routeFingerprint !== telemetry.routeFingerprint ||
+      (telemetry.sourceTimestamp != null && telemetry.sourceTimestamp !== hold.observedAt) ||
+      !currentRedemptionHold(stablecoinId, hold, now))) return reject("stale");
   const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   const adapterValidation = meta?.liveReservesConfig && getLiveReserveAdapterValidationPolicy(meta.liveReservesConfig.adapter);
   const { sourceAgeBudgetSec } = resolveLiveReserveSourceAgeBudget(
@@ -426,10 +434,6 @@ export function maskUnboundRouteOutput(metadata: RedemptionBackstopLiveMetadata)
   };
 }
 
-export function matchesRedemptionOutputs(required: readonly string[], observed: readonly string[] | null | undefined): boolean {
-  return Array.isArray(observed) && observed.length === required.length && required.every((key) => observed.includes(key));
-}
-
 export type RedemptionReserveEvidence = ReturnType<typeof readRedemptionReserveEvidence>;
 
 /** Scope a decoded observation to one retained member and one assessment clock.
@@ -440,12 +444,55 @@ export function readRedemptionReserveEvidence(
   now: number,
 ) {
   const parsed = decodeLiveReserveRedemptionTelemetry(snapshot?.metadata ?? {});
-  const admission = evaluateCapacityAdmission(stablecoinId, snapshot, now, parsed);
-  const live = projectRedemptionMetadata(stablecoinId, snapshot, now, parsed, admission);
+  // A failed whole read leaves the book and its success linkage untouched.
+  // Only a positively identified read outage can reuse its nested packet.
+  const attemptId = snapshot?.admission?.freshness?.attemptId;
+  if (snapshot?.redemptionReadFailed && snapshot.syncStatus === "error" && attemptId && parsed.status === "valid") {
+    const packet = parsed.telemetry;
+    const held = heldRedemptionPacket(stablecoinId, packet, attemptId,
+      packet.heldReading?.observedAt ?? packet.sourceTimestamp ?? snapshot.fetchedAt, now);
+    if (held) parsed.telemetry = held;
+  }
+  const hold = parsed.status === "valid" ? parsed.telemetry.heldReading : null;
+  // Only the capacity and fee verdicts use the earlier successful read.
+  // Keep the original record (including every warning) for composition admission.
+  const selected = hold && snapshot && (snapshot.syncStatus === "degraded" ||
+    (snapshot.syncStatus === "error" && snapshot.redemptionReadFailed)) &&
+    snapshot.warningCount === snapshot.warnings.length && !blocksRedemptionHold(snapshot.metadata, snapshot.warnings)
+    ? { ...snapshot, syncStatus: "ok" as const, warnings: [], warningCount: 0 } : snapshot;
+  const admission = evaluateCapacityAdmission(stablecoinId, selected, now, parsed);
+  const live = projectRedemptionMetadata(stablecoinId, selected, now, parsed, admission);
   return {
     stablecoinId, snapshot, assessedAt: now, admission, live,
     telemetry: parsed.status === "valid" ? parsed.telemetry : null,
   } as const;
+}
+
+/** Bind new usable readings before the fenced write. Only a failed probe
+ * needs a D1 lookup, and only the nested packet can cross that boundary. */
+export async function bindReserveRedemption(
+  snapshot: ReserveSnapshotMetadataRecord,
+  now: number,
+  loadPrevious: () => Promise<ReserveSnapshotMetadataRecord | null>,
+): Promise<LiveReserveRedemptionTelemetry | null> {
+  const id = snapshot.stablecoinId;
+  const routeFingerprint = redemptionRouteFingerprint(id);
+  if (!routeFingerprint || blocksRedemptionHold(snapshot.metadata, snapshot.warnings)) return null;
+  const { live, telemetry } = readRedemptionReserveEvidence(id, snapshot, now);
+  if (live.canUseCapacity && live.evidenceObservedAt != null && live.evidenceObservedAt <= now && telemetry) {
+    return { ...telemetry, routeFingerprint };
+  }
+  if (live.routeOutputContradicted || live.capacityRejectionReason === "malformed-telemetry") return null;
+  const previous = await loadPrevious();
+  const attemptId = previous?.admission?.freshness?.attemptId;
+  if (!previous || !attemptId || previous.stablecoinId !== id) return null;
+  const prior = readRedemptionReserveEvidence(id, previous, now);
+  if (!prior.live.canUseCapacity || !prior.telemetry || prior.live.evidenceObservedAt == null ||
+      prior.telemetry.routeFingerprint !== routeFingerprint) return null;
+  const packet = heldRedemptionPacket(id, prior.telemetry, attemptId, prior.live.evidenceObservedAt, now, telemetry ?? undefined);
+  if (!packet) return null;
+  const candidate = { ...snapshot, metadata: { ...snapshot.metadata, redemption: packet } };
+  return readRedemptionReserveEvidence(id, candidate, now).live.canUseCapacity ? packet : null;
 }
 
 /** Index only this accepted generation. Decode lazily so an unused or bad
@@ -504,12 +551,13 @@ function projectRedemptionMetadata(
   const metadata = snapshotMetadata?.metadata ?? {};
   const redemptionTelemetry: LiveReserveRedemptionTelemetry = parsedRedemptionTelemetry.status === "valid" ? parsedRedemptionTelemetry.telemetry : {};
   const redemptionTelemetryMalformed = parsedRedemptionTelemetry.status === "invalid";
-  const updatedAt = snapshotMetadata?.fetchedAt ?? null;
+  const hold = redemptionTelemetry.heldReading;
+  const updatedAt = hold?.observedAt ?? snapshotMetadata?.fetchedAt ?? null;
   const trackedMeta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   const adapterKey = trackedMeta?.liveReservesConfig?.adapter ?? null;
   const adapterDefinition = adapterKey ? getLiveReserveAdapterDefinition(adapterKey) : null;
   const isFresh = updatedAt != null && Number.isSafeInteger(updatedAt) && updatedAt > 0 && updatedAt <= now &&
-    now - updatedAt <= LIVE_RESERVE_FRESHNESS_SEC;
+    now - updatedAt <= LIVE_RESERVE_FRESHNESS_SEC && (!hold || admission.eligible);
   const hasScoringEligibleFreshness = hasScoringEligibleLiveReserveFreshness(metadata, now);
   const { canUseDegradedSyncCapacity, hasBlockingWarnings, capacityNotes } =
     evaluateWarningPolicy(stablecoinId, snapshotMetadata, redemptionTelemetry);
@@ -557,6 +605,9 @@ function projectRedemptionMetadata(
   const capacityTelemetryInvalid = redemptionTelemetryMalformed;
   const feeTelemetryInvalid = redemptionTelemetryMalformed;
   const telemetryWarnings = [
+    ...(hold && admission.eligible ? [
+      `Redemption reading held after a failed probe (age ${now - hold.observedAt}s, limit ${hold.maxAgeSec}s)`,
+    ] : []),
     ...(redemptionTelemetryMalformed ? ["Live redemption telemetry is malformed and was ignored"] : []),
     ...[buyFeeBpsMin, buyFeeBpsMax].flatMap((value) => value.warning ? [value.warning] : []),
   ];
@@ -653,6 +704,7 @@ function projectRedemptionMetadata(
   const outputAssetKeys = redemptionTelemetry.outputAssetKeys ?? null;
   return {
     updatedAt,
+    ...(hold && preserveEvidence ? { heldReading: hold } : {}),
     isFresh,
     hasScoringEligibleFreshness,
     hasBlockingWarnings,

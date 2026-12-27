@@ -1,3 +1,4 @@
+import { decodeStrictAddressWord, decodeStrictBoolWord } from "../../lib/evm-abi-codec";
 import { CANONICAL_ETH_RESERVE_RISK } from "@shared/lib/reserve-asset-risk";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
@@ -160,54 +161,40 @@ function decodeYamatoEthJpyPrice(raw: string): bigint {
  * aggregate bound the deployed contracts expose. The registry is resolved from
  * the Yamato proxy and then bound back to it through `yamato()`, so a swapped
  * registry withholds telemetry instead of publishing a foreign contract's cap.
- * Returns `null` when any leg fails, and the caller then omits the whole
- * capacity surface rather than guessing.
+ * A decoded pause or identity change vetoes reuse even if another read fails.
  */
 async function probeYamatoRedemption(
   onchain: ReturnType<typeof bindAdapterCalls>,
   yamatoAddress: string,
   signal: AbortSignal,
-): Promise<YamatoRedemptionProbe | null> {
+): Promise<YamatoRedemptionProbe | "blocked" | null> {
+  let paused: boolean | null = null;
   try {
     const [pausedRaw, registryRaw] = await Promise.all([
       onchain.raw(yamatoAddress, YAMATO_PAUSED_SELECTOR),
       onchain.raw(yamatoAddress, YAMATO_PRIORITY_REGISTRY_SELECTOR),
     ]);
-    if (!pausedRaw || !registryRaw) return null;
-
-    const paused = decodeFunctionResult({
-      abi: YAMATO_REDEMPTION_ABI,
-      functionName: "paused",
-      data: asHex(pausedRaw, "yamato paused()"),
-    });
-    const priorityRegistryAddress = decodeFunctionResult({
-      abi: YAMATO_REDEMPTION_ABI,
-      functionName: "priorityRegistry",
-      data: asHex(registryRaw, "yamato priorityRegistry()"),
-    }).toLowerCase();
-
-    const registryOwnerRaw = await onchain.raw(priorityRegistryAddress, PRIORITY_REGISTRY_YAMATO_SELECTOR);
-    if (!registryOwnerRaw) return null;
-    const registryOwner = decodeFunctionResult({
-      abi: PRIORITY_REGISTRY_ABI,
-      functionName: "yamato",
-      data: asHex(registryOwnerRaw, "priorityRegistry yamato()"),
-    }).toLowerCase();
-    if (registryOwner !== yamatoAddress.toLowerCase()) return null;
+    paused = decodeStrictBoolWord(pausedRaw);
+    const priorityRegistryAddress = decodeStrictAddressWord(registryRaw);
+    if (!priorityRegistryAddress) return paused ? "blocked" : null;
+    if (BigInt(priorityRegistryAddress) === 0n) return "blocked";
+    const registryOwner = decodeStrictAddressWord(await onchain.raw(priorityRegistryAddress, PRIORITY_REGISTRY_YAMATO_SELECTOR));
+    if (!registryOwner) return paused ? "blocked" : null;
+    if (registryOwner !== yamatoAddress.toLowerCase()) return "blocked";
 
     const capRaw = await onchain.raw(priorityRegistryAddress, PRIORITY_REGISTRY_GET_REDEEMABLES_CAP_SELECTOR);
-    if (!capRaw) return null;
+    if (!capRaw) return paused ? "blocked" : null;
     const redeemableCapJpyRaw = decodeFunctionResult({
       abi: PRIORITY_REGISTRY_ABI,
       functionName: "getRedeemablesCap",
       data: asHex(capRaw, "priorityRegistry getRedeemablesCap()"),
     });
-    if (redeemableCapJpyRaw < 0n) return null;
+    if (paused == null) return redeemableCapJpyRaw === 0n ? "blocked" : null;
 
     return { paused, priorityRegistryAddress, redeemableCapJpyRaw };
   } catch (error) {
     rethrowIfAborted(error, signal);
-    return null;
+    return paused ? "blocked" : null;
   }
 }
 
@@ -381,7 +368,7 @@ export const fetchYamatoReserves: AdapterFn = async (_coin, config, signal, ctx)
     throw new Error("yamato getStates() call failed");
   }
 
-  const [priceRaw, redemption] = await Promise.all([
+  const [priceRaw, probe] = await Promise.all([
     onchain.raw(priceFeedAddress, YAMATO_GET_PRICE_SELECTOR),
     probeYamatoRedemption(onchain, params.yamatoAddress, signal),
   ]);
@@ -389,6 +376,7 @@ export const fetchYamatoReserves: AdapterFn = async (_coin, config, signal, ctx)
     throw new Error("yamato priceFeed.getPrice() call failed");
   }
 
+  const redemption = probe === "blocked" ? null : probe;
   // Only a non-zero cap needs an external price, so a healthy system with
   // nothing redeemable costs no extra request.
   const warnings: LiveReserveWarning[] = [];
@@ -427,6 +415,7 @@ export const fetchYamatoReserves: AdapterFn = async (_coin, config, signal, ctx)
     });
   return {
     ...result,
+    ...(probe === "blocked" || redemption?.paused ? { redemptionHoldBlocked: true } : {}),
     metadata: { ...result.metadata, observedBlock: plan.observedBlock },
     ...(warnings.length > 0 ? { warnings } : {}),
   };

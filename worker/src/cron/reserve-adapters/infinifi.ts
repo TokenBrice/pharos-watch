@@ -484,13 +484,18 @@ async function readHookFarmLiquidityUsd(
 async function probeInfiniFiRedeemRoute(
   signal: AbortSignal,
   ctx?: AdapterContext,
-): Promise<InfiniFiRouteProbe | null> {
+): Promise<InfiniFiRouteProbe | "blocked" | null> {
+  let blocked = false;
+  function rejectIdentity(reason: string) {
+    blocked = true;
+    return reason;
+  }
   const chain = "ethereum";
   const rpcUrl = getPublicRpcUrl(chain);
   if (!rpcUrl) return null;
   const probeSignal = AbortSignal.any([signal, AbortSignal.timeout(ROUTE_PROBE_TIMEOUT_MS)]);
-  const read = (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) =>
-    fetchOnchainMulticall3({
+  const read = async (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) => {
+    const rows = await fetchOnchainMulticall3({
       calls,
       chain,
       signal: probeSignal,
@@ -498,6 +503,18 @@ async function probeInfiniFiRedeemRoute(
       rpcUrl,
       timeoutMs: ROUTE_PROBE_TIMEOUT_MS,
     });
+    // Guard against the observation plan aborting on a different missing field.
+    for (const { label, success, returnData } of rows ?? []) {
+      if (!success) continue;
+      const address = decodeStrictAddressWord(returnData);
+      blocked ||= (label.endsWith(":paused") && decodeStrictBoolWord(returnData) === true) ||
+        (label === "gateway:receipt-token" && address != null && address !== INFINIFI_RECEIPT_TOKEN) ||
+        (label === "rc:asset-token" && address != null && address !== INFINIFI_ASSET_TOKEN) ||
+        (["gateway:redeem-controller", "gateway:yield-sharing"].includes(label) && address === ZERO_ADDRESS) ||
+        (["rc:liquidity", "rc:receipt-to-asset"].includes(label) && decodeUint256Word(returnData) === 0n);
+    }
+    return rows;
+  };
 
   try {
     const gateway = await executeEvmObservationPlan({
@@ -508,24 +525,25 @@ async function probeInfiniFiRedeemRoute(
           label: "gateway:redeem-controller",
           contract: INFINIFI_GATEWAY,
           data: GATEWAY_REDEEM_CONTROLLER_CALLDATA,
-          verify: (value) => value === ZERO_ADDRESS ? "redeem controller is the zero address" : null,
+          verify: (value) => value === ZERO_ADDRESS ? rejectIdentity("redeem controller is the zero address") : null,
         }),
         addressObservation({
           label: "gateway:yield-sharing",
           contract: INFINIFI_GATEWAY,
           data: GATEWAY_YIELD_SHARING_CALLDATA,
-          verify: (value) => value === ZERO_ADDRESS ? "yield sharing is the zero address" : null,
+          verify: (value) => value === ZERO_ADDRESS ? rejectIdentity("yield sharing is the zero address") : null,
         }),
         addressObservation({
           label: "gateway:receipt-token",
           contract: INFINIFI_GATEWAY,
           data: GATEWAY_RECEIPT_TOKEN_CALLDATA,
-          verify: (value) => value === INFINIFI_RECEIPT_TOKEN ? null : "receipt-token identity drifted",
+          verify: (value) => value === INFINIFI_RECEIPT_TOKEN ? null : rejectIdentity("receipt-token identity drifted"),
         }),
       ] as const,
       read,
     });
     const gatewayPaused = gateway.values["gateway:paused"];
+    blocked ||= gatewayPaused;
     const redeemController = gateway.values["gateway:redeem-controller"];
     const yieldSharing = gateway.values["gateway:yield-sharing"];
 
@@ -537,7 +555,7 @@ async function probeInfiniFiRedeemRoute(
           label: "rc:asset-token",
           contract: redeemController,
           data: ASSET_TOKEN_SELECTOR,
-          verify: (value) => value === INFINIFI_ASSET_TOKEN ? null : "asset-token identity drifted",
+          verify: (value) => value === INFINIFI_ASSET_TOKEN ? null : rejectIdentity("asset-token identity drifted"),
         }),
         addressObservation({ label: "rc:hook", contract: redeemController, data: BEFORE_REDEEM_HOOK_SELECTOR }),
         uint256Observation({ label: "rc:queue-length", contract: redeemController, data: QUEUE_LENGTH_SELECTOR }),
@@ -548,7 +566,7 @@ async function probeInfiniFiRedeemRoute(
           label: "rc:receipt-to-asset",
           contract: redeemController,
           data: `${RECEIPT_TO_ASSET_SELECTOR}${encodeUint256(10n ** BigInt(INFINIFI_RECEIPT_DECIMALS))}`,
-          verify: (value) => value > 0n ? null : "receipt-to-asset rate is not positive",
+          verify: (value) => value > 0n ? null : rejectIdentity("receipt-to-asset rate is not positive"),
         }),
         boolObservation({ label: "ys:paused", contract: yieldSharing, data: PAUSED_SELECTOR }),
         customObservation({
@@ -576,6 +594,7 @@ async function probeInfiniFiRedeemRoute(
 
     // The hook is optional in the controller. A paused hook moves nothing, so
     // redeem() pays only the controller's dust and queues the rest.
+    blocked ||= controllerPaused || yieldSharingPaused || unaccruedYield < 0n || queueLengthRaw > 0n;
     const hook = controller.values["rc:hook"];
     let hookPaused: boolean | null = null;
     let hookFarmLiquidityUsd = 0;
@@ -617,10 +636,10 @@ async function probeInfiniFiRedeemRoute(
       && probeSignal.reason instanceof DOMException
       && probeSignal.reason.name === "TimeoutError"
     ) {
-      return null;
+      return blocked ? "blocked" : null;
     }
     rethrowIfAborted(error, signal);
-    return null;
+    return blocked ? "blocked" : null;
   }
 }
 
@@ -693,7 +712,7 @@ export const fetchInfiniFiReserves: AdapterFn = async (_coin, config, signal, ct
   // budget (including retries) so a slow probe can never push the attempt past
   // the orchestrator's 20s wall and cost us an otherwise-good snapshot.
   const rateHistoryUrl = new URL(INFINIFI_RATE_HISTORY_PATH, url).toString();
-  const [rateHistory, routeProbe] = await Promise.all([
+  const [rateHistory, probe] = await Promise.all([
     catchAndWarn(
       fetchJsonWithRetry<unknown>(
         rateHistoryUrl,
@@ -708,6 +727,7 @@ export const fetchInfiniFiReserves: AdapterFn = async (_coin, config, signal, ct
     probeInfiniFiRedeemRoute(signal, ctx),
   ]);
   const freshness = resolveInfiniFiFreshness(payload, rateHistory);
+  const routeProbe = probe === "blocked" ? null : probe;
   const route = routeProbe == null ? null : resolveInfiniFiRouteStatus(routeProbe);
   // A nonempty queue enqueues new redemptions behind it, so nothing settles
   // immediately for a new redeemer until the queue is funded.
@@ -726,6 +746,7 @@ export const fetchInfiniFiReserves: AdapterFn = async (_coin, config, signal, ct
 
   return {
     slices: adapted.slices,
+    ...(probe === "blocked" ? { redemptionHoldBlocked: true } : {}),
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
       farmCount: payload.data.farms.length,

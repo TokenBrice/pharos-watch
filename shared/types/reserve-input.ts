@@ -21,9 +21,19 @@ export const ReserveFreshnessViewSchema = z.object({
 }).strict();
 export type ReserveFreshnessView = z.output<typeof ReserveFreshnessViewSchema>;
 
+/** A held packet has a different lineage from its enclosing reserve composition. */
+export const heldRedemptionReadingSchema = () => z.object({
+  attemptId: z.string().trim().min(1),
+  observedAt: z.number().int().positive(),
+  routeFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  maxAgeSec: z.number().int().positive(),
+}).strict();
+export type HeldRedemptionReading = z.output<ReturnType<typeof heldRedemptionReadingSchema>>;
+
 export const ConsumedReserveInputSchema = z.object({
   generationId: z.string().min(1), contentSha256: z.string().regex(/^[a-f0-9]{64}$/), stablecoinId: z.string().min(1),
   attemptId: z.string().nullable(), configFingerprint: z.string().regex(/^[a-f0-9]{64}$/), freshness: ReserveFreshnessViewSchema,
+  heldRedemption: heldRedemptionReadingSchema().optional(),
   /** Independently admitted on-chain redemption scope; never verifies composition. */
   redemptionCapacityEvidence: z.object({
     sourceTimestamp: z.number().int().positive(),

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
-import { decodeNonZeroAddressWord } from "../../lib/evm-abi-codec";
+import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import { parseFiniteNumber } from "./strict-amount";
 import { rethrowIfAborted } from "../../lib/abort";
@@ -270,7 +270,8 @@ async function fetchSkyLitePsmUsdcCapacity(
   routeObserved: boolean;
   routeStatus: "open" | "paused" | "unknown";
   observedBlock: NonNullable<AdapterContext["observedBlock"]>;
-} | null> {
+} | "blocked" | null> {
+  let halted = false;
   try {
     const plan = await pinnedBlockPlan({
       chain: "ethereum", signal, ctx,
@@ -297,32 +298,29 @@ async function fetchSkyLitePsmUsdcCapacity(
       onchain.uint256(SKY_LITE_PSM_ADDRESS, TIN_SELECTOR),
       onchain.uint256(SKY_LITE_PSM_ADDRESS, TOUT_SELECTOR),
     ]);
-    const gem = decodeNonZeroAddressWord(gemRaw);
-    const pocket = decodeNonZeroAddressWord(pocketRaw);
-    if (gem !== SKY_LITE_PSM_USDC_ADDRESS || pocket !== SKY_LITE_PSM_USDC_POCKET) {
-      return null;
-    }
+    const gem = decodeStrictAddressWord(gemRaw);
+    const pocket = decodeStrictAddressWord(pocketRaw);
+    halted = tin === HALTED_SWAP_FEE || tout === HALTED_SWAP_FEE;
+    if ((gem != null && gem !== SKY_LITE_PSM_USDC_ADDRESS) ||
+        (pocket != null && pocket !== SKY_LITE_PSM_USDC_POCKET)) return "blocked";
+    if (!gem || !pocket) return halted ? "blocked" : null;
 
     const balanceRaw = await onchain.uint256(
       SKY_LITE_PSM_USDC_ADDRESS,
       encodeBalanceOfCallData(SKY_LITE_PSM_USDC_POCKET),
     );
-    if (balanceRaw == null) return null;
-    const routeObserved = tin != null && tout != null;
+    if (balanceRaw == null) return halted ? "blocked" : null;
+    const routeObserved = halted || (tin != null && tout != null);
     return {
       observedBlock: plan.observedBlock,
       capacityUsd: decimalNumberFromBigInt(balanceRaw, SKY_LITE_PSM_USDC_DECIMALS),
       capacityRaw: balanceRaw.toString(),
       routeObserved,
-      routeStatus: !routeObserved
-        ? "unknown"
-        : tin === HALTED_SWAP_FEE || tout === HALTED_SWAP_FEE
-          ? "paused"
-          : "open",
+      routeStatus: halted ? "paused" : routeObserved ? "open" : "unknown",
     };
   } catch (error) {
     rethrowIfAborted(error, signal);
-    return null;
+    return halted ? "blocked" : null;
   }
 }
 
@@ -364,7 +362,8 @@ export const fetchSkyMakercoreReserves: AdapterFn = async (_coin, config, signal
   // Fail the attempt before on-chain attribution and retain the last good book.
   const groups = parseSkyGroupDebts(payload.results);
 
-  const litePsmCapacity = await fetchSkyLitePsmUsdcCapacity(signal, ctx);
+  const probe = await fetchSkyLitePsmUsdcCapacity(signal, ctx);
+  const litePsmCapacity = probe === "blocked" ? null : probe;
   const psmReconciliation = reconcileSkyPsm(groups, litePsmCapacity?.capacityUsd ?? null);
   const slices = adaptParsedSkyModules(groups, litePsmCapacity?.capacityUsd ?? null);
   if (slices.length === 0) {
@@ -442,6 +441,7 @@ export const fetchSkyMakercoreReserves: AdapterFn = async (_coin, config, signal
     : {};
 
   return {
+    ...(probe === "blocked" || litePsmCapacity?.routeStatus === "paused" ? { redemptionHoldBlocked: true } : {}),
     slices,
     metadata: {
       tokenCount: groups.length,

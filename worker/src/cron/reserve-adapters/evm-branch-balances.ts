@@ -134,8 +134,11 @@ async function readNestInstantRedemption(
     // The roster holds native USDC and one bridged token; only the native branch is a reviewed payout.
     const held = `${chain}:${asset}` === bridgedKey ? null
       : balances.find(({ branch }) => branch.chain === chain && branch.token.address.toLowerCase() === asset)?.balanceRaw;
-    if (decodeNonZeroAddressWord(shareRaw)?.toLowerCase() !== vault.toLowerCase() || held == null || paused == null ||
+    const share = decodeNonZeroAddressWord(shareRaw)?.toLowerCase();
+    if (share !== vault.toLowerCase() || held == null || paused == null ||
         paid == null || fee == null || paid + fee === 0n) {
+      if (paused || chains.some((leg) => leg.paused) || (share && share !== vault.toLowerCase()) ||
+          (asset && held == null)) return "blocked";
       return null;
     }
     const supply = BigInt(supplyByChain[chain]!);
@@ -416,10 +419,10 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
       : {}),
     ...(redemptionCapacity.metadata ?? {}),
     ...(usdnRedemption.metadata ?? {}),
-    ...nestRedemption,
+    ...(nestRedemption === "blocked" ? {} : nestRedemption),
   };
   const commonWarnings = [...priceMapWarnings, ...redemptionCapacity.warnings, ...usdnRedemption.warnings];
-  if (plume && !nestRedemption) {
+  if (plume && (!nestRedemption || nestRedemption === "blocked")) {
     commonWarnings.push(reserveInfoWarning(
       "pusd-redemption-unread",
       "The pUSD instant redemption contracts could not be read; redemption capacity is unavailable",
@@ -436,6 +439,11 @@ export const fetchEvmBranchBalancesReserves: AdapterFn = async (coin, config, si
     details: { ...observationDetails, ...(nominalReconciliation ? { nominalReconciliation } : {}) },
     metadata: { ...baseMetadata, ...(totalDebtUsd != null ? { totalDebtUsd } : {}) },
   });
+  if (nestRedemption === "blocked" ||
+      ("redemptionHoldBlocked" in redemptionCapacity && redemptionCapacity.redemptionHoldBlocked) ||
+      ("redemptionHoldBlocked" in usdnHeadroomRead && usdnHeadroomRead.redemptionHoldBlocked)) {
+    result.redemptionHoldBlocked = true;
+  }
   if (plume) {
     const bridged = result.slices.find((slice) => slice.sourceKey === `${ADAPTER_KEY}:${plume.bridgedKey}`);
     if (bridged) bridged.intermediary = plume.bridge;

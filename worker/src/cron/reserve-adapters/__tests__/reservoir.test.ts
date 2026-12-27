@@ -195,6 +195,7 @@ describe("adaptReservoirReserves", () => {
 
   it("reports the route paused when the PSM paused() read returns true", async () => {
     const { result } = await runReservoir("srusd-reservoir", SAMPLE_RESPONSE, { paused: true });
+    expect(result.redemptionHoldBlocked).toBe(true);
     expect(result.metadata?.redemption).toMatchObject({ routeStatus: "paused", routeStatusSource: "onchain" });
   });
 

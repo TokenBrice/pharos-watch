@@ -516,6 +516,7 @@ export async function syncRedemptionBackstops(
   // The capacity coverage floor is an input-evidence condition over runtime
   // missing capacity. Partial gaps are quality findings on admitted runs.
   const capacityCoverageFloorBreached = !missingCapacityWithinTolerance;
+  const heldIds = snapshots.filter((entry) => entry.reserveInput?.heldRedemption).map((entry) => entry.stablecoinId);
   const runMetadata: CronMetadataRecord & RedemptionReserveRunMetadata = {
     reserveViewSchemaVersion: 2,
     reserveGenerationId: acceptedReserveGeneration.generationId,
@@ -552,7 +553,11 @@ export async function syncRedemptionBackstops(
     routeStatusProducerFetches: directObserverAttemptedCount > 0,
     latencySummary,
     coverageOutcomeCounts,
-    capacityTelemetry: { capacityRejectionReasonCounts },
+    capacityTelemetry: {
+      capacityRejectionReasonCounts,
+      heldReadingCount: heldIds.length,
+      ...cappedList("heldReadingIds", heldIds),
+    },
     sourceFailures,
     ...(Object.keys(exitExecutionFailures).length > 0
       ? { exitExecutionFailures, exitExecutionFailureReasons: byCountDescending(exitExecutionFailureReasons) } : {}),

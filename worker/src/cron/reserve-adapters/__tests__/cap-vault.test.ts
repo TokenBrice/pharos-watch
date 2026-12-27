@@ -216,6 +216,7 @@ describe("adaptCapVaultState", () => {
       assets: [makeCapAsset({ totalBorrowed: 100, available: 0 })],
     });
 
+    expect(result.redemptionHoldBlocked).toBe(true);
     expect(result.metadata?.redemption).toMatchObject({
       capacityUsd: 0,
       routeStatus: "degraded",

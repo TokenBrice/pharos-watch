@@ -204,6 +204,7 @@ export interface MakinaRedemptionState {
 
 interface MakinaRedemptionRead {
   state: MakinaRedemptionState | null;
+  redemptionHoldBlocked?: boolean;
   /** Same-run Machine AUM anchor, retained when only the redeemer proof fails. */
   machineAccounting?: MakinaMachineAccounting;
   warning?: LiveReserveWarning;
@@ -249,6 +250,10 @@ function readParams(config: LiveReservesConfig): MakinaStrategyParams {
 function readSafeOnchainNumber(value: bigint | null): number | null {
   if (value == null || value < 0n || value > BigInt(Number.MAX_SAFE_INTEGER)) return null;
   return Number(value);
+}
+
+function redemptionIdentityMismatch(message: string, accounting?: MakinaMachineAccounting): MakinaRedemptionRead {
+  return { ...redemptionTelemetryUnavailable(message, accounting), redemptionHoldBlocked: true };
 }
 
 function redemptionTelemetryUnavailable(
@@ -410,11 +415,11 @@ async function fetchMakinaRedemptionState(
     const readWord = indexMulticallData("makina-strategy", reads);
     const accountingToken = decodeStrictAddressWord(readWord("machine-accounting-token"));
     if (accountingToken !== CANONICAL_ETHEREUM_USDC) {
-      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: Machine accounting token is not canonical Ethereum USDC");
+      return redemptionIdentityMismatch("Makina AsyncRedeemer telemetry withheld: Machine accounting token is not canonical Ethereum USDC");
     }
     const shareToken = decodeStrictAddressWord(readWord("machine-share-token"));
     if (shareToken !== shareTokenAddress) {
-      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: Machine share token does not match the tracked DUSD contract");
+      return redemptionIdentityMismatch("Makina AsyncRedeemer telemetry withheld: Machine share token does not match the tracked DUSD contract");
     }
 
     const accountingDecimals = params.accountingTokenDecimals ?? DEFAULT_ACCOUNTING_DECIMALS;
@@ -455,7 +460,7 @@ async function fetchMakinaRedemptionState(
 
     const redeemerMachine = decodeStrictAddressWord(readWord("redeemer-machine"));
     if (redeemerMachine !== machineAddress) {
-      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: redeemer machine() does not match the configured Machine", machineAccounting);
+      return redemptionIdentityMismatch("Makina AsyncRedeemer telemetry withheld: redeemer machine() does not match the configured Machine", machineAccounting);
     }
     const beaconSlot = await runAdapterIo(
       ctx,
@@ -465,7 +470,7 @@ async function fetchMakinaRedemptionState(
     );
     const beaconAddress = decodeNonZeroAddressWord(beaconSlot);
     if (!beaconAddress) {
-      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: AsyncRedeemer proxy beacon was not resolved", machineAccounting);
+      return redemptionIdentityMismatch("Makina AsyncRedeemer telemetry withheld: AsyncRedeemer proxy beacon was not resolved", machineAccounting);
     }
     const implementationRaw = await runAdapterIo(
       ctx,
@@ -481,7 +486,7 @@ async function fetchMakinaRedemptionState(
     );
     const implementationAddress = decodeNonZeroAddressWord(implementationRaw);
     if (implementationAddress !== REVIEWED_ASYNC_REDEEMER_IMPLEMENTATION) {
-      return redemptionTelemetryUnavailable(
+      return redemptionIdentityMismatch(
         "Makina AsyncRedeemer telemetry withheld: proxy implementation changed from the reviewed standard AsyncRedeemer",
         machineAccounting,
       );
@@ -494,7 +499,7 @@ async function fetchMakinaRedemptionState(
     );
     const implementationRuntimeCodeHash = runtimeCodeHash(implementationCode);
     if (implementationRuntimeCodeHash !== REVIEWED_ASYNC_REDEEMER_IMPLEMENTATION_CODE_HASH) {
-      return redemptionTelemetryUnavailable(
+      return redemptionIdentityMismatch(
         "Makina AsyncRedeemer telemetry withheld: reviewed AsyncRedeemer runtime code hash did not match",
         machineAccounting,
       );
@@ -1056,7 +1061,7 @@ export const fetchMakinaStrategyReserves: AdapterFn = async (coin, config, signa
     fetchJsonWithRetry<unknown>(params.allocationsUrl, signal, 12_000, ctx),
     fetchMakinaRedemptionState(coin, params, signal, ctx),
   ]);
-  return adaptMakinaStrategyReserves(
+  const result = adaptMakinaStrategyReserves(
     strategy,
     allocations,
     params,
@@ -1065,4 +1070,6 @@ export const fetchMakinaStrategyReserves: AdapterFn = async (coin, config, signa
     redemptionRead.machineAccounting,
     ctx?.nowSec,
   );
+  if (redemptionRead.redemptionHoldBlocked) result.redemptionHoldBlocked = true;
+  return result;
 };

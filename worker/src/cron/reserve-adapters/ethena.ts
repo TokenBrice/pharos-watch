@@ -10,7 +10,7 @@ import { redactProviderUrls } from "../../lib/safe-error-message";
 import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import {
   decodeAbiWordAt,
-  decodeNonZeroAddressWord,
+  decodeStrictAddressWord,
   decodeStrictBoolWord,
   decodeUint256Word,
   decodeUint8Word,
@@ -337,7 +337,7 @@ function ethenaBalanceLabel(asset: string): string {
 export function buildEthenaRedemptionTelemetry(
   reads: EthenaMintRedeemReads,
 ): (LiveReserveRedemptionTelemetry & { routeStatusSource: "onchain"; routeObserved: true }) | null {
-  if (decodeNonZeroAddressWord(reads.usde ?? null)?.toLowerCase() !== ETHENA_USDE_ADDRESS) return null;
+  if (decodeStrictAddressWord(reads.usde ?? null)?.toLowerCase() !== ETHENA_USDE_ADDRESS) return null;
 
   // globalConfig() -> (uint128 globalMaxMintPerBlock, uint128 globalMaxRedeemPerBlock)
   const globalMaxRedeemPerBlockRaw = decodeUint256Word(decodeAbiWordAt(reads.globalConfig ?? null, 1));
@@ -400,7 +400,7 @@ export function buildEthenaRedemptionTelemetry(
 async function fetchEthenaRedemptionTelemetry(
   signal: AbortSignal,
   ctx?: AdapterContext,
-): Promise<(LiveReserveRedemptionTelemetry & { routeStatusSource: "onchain"; routeObserved: true }) | null> {
+): Promise<(LiveReserveRedemptionTelemetry & { routeStatusSource: "onchain"; routeObserved: true }) | "blocked" | null> {
   try {
     const results = await fetchOnchainMulticall3({
       calls: [
@@ -432,7 +432,20 @@ async function fetchEthenaRedemptionTelemetry(
     for (const result of results) {
       reads[result.label] = result.success ? result.returnData : null;
     }
-    return buildEthenaRedemptionTelemetry(reads);
+    const telemetry = buildEthenaRedemptionTelemetry(reads);
+    if (telemetry) return telemetry;
+    const token = decodeStrictAddressWord(reads.usde);
+    if ((token && token !== ETHENA_USDE_ADDRESS) ||
+        decodeUint256Word(decodeAbiWordAt(reads.globalConfig, 1)) === 0n) return "blocked";
+    for (const asset of ETHENA_REDEEM_COLLATERAL) {
+      const config = reads[ethenaTokenConfigLabel(asset.label)];
+      const kind = decodeUint8Word(decodeAbiWordAt(config, 0));
+      if ((kind != null && kind !== ETHENA_TOKEN_TYPE_STABLE) ||
+          decodeStrictBoolWord(decodeAbiWordAt(config, 1)) === false ||
+          decodeUint256Word(decodeAbiWordAt(config, 3)) === 0n ||
+          decodeUint256Word(reads[ethenaBalanceLabel(asset.label)]) === 0n) return "blocked";
+    }
+    return null;
   } catch (error) {
     rethrowIfAborted(error, signal);
     return null;
@@ -495,10 +508,12 @@ export const fetchEthenaReserves: AdapterFn = async (_coin, config, signal, ctx)
       `Ethena asset bucketed into other-crypto: ${asset}`,
     )),
   ];
-  const redemption = await fetchEthenaRedemptionTelemetry(signal, ctx);
+  const probe = await fetchEthenaRedemptionTelemetry(signal, ctx);
+  const redemption = probe === "blocked" ? null : probe;
 
   return {
     ...adapted,
+    ...(probe === "blocked" ? { redemptionHoldBlocked: true } : {}),
     ...((adapted.warnings?.length ?? 0) + warnings.length > 0
       ? { warnings: [...(adapted.warnings ?? []), ...warnings] }
       : {}),
