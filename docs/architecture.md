@@ -245,7 +245,7 @@ Read an individual decision rather than the entire record collection: [ADR-1](#a
 
 **Relations:** applies [ADR-30](#adr-30), [ADR-33](#adr-33) · **Enforcement:** `shared/lib/__tests__/reference-admission.test.ts`
 
-- **ADR-45 — One reference-session authority and one current-deviation verdict.** `shared/lib/reference-market-hours.ts` owns market-reference sessions. A reviewed source closure only suppresses operator escalation. Consumers use `evaluateReferenceAdmission`: non-admitted verdicts project null, an admitted zero is a measurement, and quantity stays separate from USD. [Applications](process/architecture-appendix.md#adr-45-applications).
+- **ADR-45 — One reference-session authority and one current-deviation verdict.** `shared/lib/reference-market-hours.ts` owns market-reference sessions. A reviewed source closure only suppresses operator escalation and price-breadth counting (Operator policy, 2026-12-27). Consumers use `evaluateReferenceAdmission`: non-admitted verdicts project null, an admitted zero is a measurement, and quantity stays separate from USD. [Applications](process/architecture-appendix.md#adr-45-applications).
 
 #### ADR-48
 
@@ -343,7 +343,7 @@ Read an individual decision rather than the entire record collection: [ADR-1](#a
 
 **Status:** Demoted to [active price coverage health](process/pricing-pipeline-appendix.md#active-price-coverage-health) · **Evidence:** `c00b8630f`
 
-- **ADR-43 — Reviewed source market hours.** The Mento calendar is owned by [price coverage health](process/pricing-pipeline-appendix.md#active-price-coverage-health); the escalation-only rule lives in [ADR-45](#adr-45).
+- **ADR-43 — Reviewed source market hours.** The Mento calendar is owned by [price coverage health](process/pricing-pipeline-appendix.md#active-price-coverage-health); the suppression rule lives in [ADR-45](#adr-45).
 
 #### ADR-44
 

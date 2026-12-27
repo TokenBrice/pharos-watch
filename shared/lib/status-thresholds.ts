@@ -200,39 +200,51 @@ function exceedsPublicationServiceBreadth(
  * Consecutive missing `sync-stablecoins` generations before an unpriced asset
  * counts toward price-coverage breadth (2026-10-23). Single-generation fetch
  * misses (5 of 12 gaps in the 2026-10-23 sample) flapped breadth across its
- * threshold every hour; a gap that persists into a second generation counts.
+ * threshold every hour; a gap that persists into a second generation counts,
+ * and keeps counting until it recovers.
  */
 export const STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS = 2;
 
-/**
- * Unpriced active assets that count toward breadth: gaps that persisted for
- * `STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS`, or whose streak or detail
- * row is unknown (fail closed). Assets missing from the publication itself are excluded:
- * publication coverage already reports them (`publication-incomplete`), so one
- * gap is not counted twice. Null when the count is unavailable.
- */
-type ActivePriceBreadthCoverage = Pick<ActivePriceCoverageHealth, "status" | "expectedActiveCount" | "missingPriceCount"> & {
-  missingActiveAssets: readonly Pick<ActivePriceCoverageGap, "stablecoinId" | "consecutiveMissingGenerations">[];
+type ActivePriceBreadthCoverage = Pick<ActivePriceCoverageHealth,
+  "status" | "expectedActiveCount" | "missingPriceCount" | "acknowledgedGapIds" | "scheduledClosureGapIds"> & {
+  missingActiveAssets: readonly (Pick<ActivePriceCoverageGap, "stablecoinId" | "consecutiveMissingGenerations">
+    & Partial<Pick<ActivePriceCoverageGap, "alertEligible" | "acknowledgedGap" | "scheduledClosure">>)[];
 };
 
+/**
+ * Unpriced active assets that count toward breadth: undocumented gaps that
+ * persisted for `STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS`, or whose streak
+ * or detail row is unknown (fail closed). Operator policy revision 2026-12-27:
+ * breadth detects the pricing pipeline failing on many assets at once, so gaps
+ * under a current review, inside a scheduled market closure, or otherwise not
+ * alert-eligible (the post-reopening wait) are excluded. The coverage reader
+ * resolves those registries at read time, so an expired or invalid review or
+ * calendar counts again. Assets missing from the publication itself are also
+ * excluded: publication coverage already reports them
+ * (`publication-incomplete`), so one gap is not counted twice. Null when the
+ * count is unavailable.
+ */
 export function countActivePriceBreadthGaps(
-  coverage: Pick<ActivePriceBreadthCoverage, "missingPriceCount" | "missingActiveAssets">,
+  coverage: Omit<ActivePriceBreadthCoverage, "status" | "expectedActiveCount">,
   publicationMissingIds: readonly string[] = [],
 ): number | null {
   if (coverage.missingPriceCount == null) return null;
-  const publicationMissing = new Set(publicationMissingIds);
+  const excludedIds = new Set([
+    ...publicationMissingIds, ...(coverage.acknowledgedGapIds ?? []), ...(coverage.scheduledClosureGapIds ?? []),
+  ]);
   const withoutDetail = Math.max(0, coverage.missingPriceCount - coverage.missingActiveAssets.length);
-  return withoutDetail + coverage.missingActiveAssets.filter((asset) => !publicationMissing.has(asset.stablecoinId)
+  return withoutDetail + coverage.missingActiveAssets.filter((asset) => !excludedIds.has(asset.stablecoinId)
+    && asset.acknowledgedGap == null && asset.scheduledClosure == null && asset.alertEligible !== false
     && (asset.consecutiveMissingGenerations == null
       || asset.consecutiveMissingGenerations >= STATUS_ACTIVE_PRICE_BREADTH_MIN_GENERATIONS)).length;
 }
 
 /**
- * Unavailable live prices (every missing active price, reviewed or not: each is
- * unavailable to readers) degrade the service at the shared breadth threshold,
- * counted by `countActivePriceBreadthGaps`. Unknown coverage has its own
- * fail-closed path; only an incomplete payload is graded here, and missing
- * counts fail closed.
+ * Undocumented missing live prices degrade the service at the shared breadth
+ * threshold, counted by `countActivePriceBreadthGaps`; reviewed and
+ * market-closed gaps stay named in the payload without counting. Unknown
+ * coverage has its own fail-closed path; only an incomplete payload is graded
+ * here, and missing counts fail closed.
  */
 export function getActivePriceCoverageBreadthStatus(
   coverage: ActivePriceBreadthCoverage,

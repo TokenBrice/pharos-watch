@@ -61,7 +61,7 @@ Inspect `acknowledgedUnavailableIds.noParityQuoteByDesign` and the raw and actio
 
 ### Market-hours calendars
 
-For an exempt Mento gap, verify the recorded first-missing clock against the matching half-open closure. Pre-close and unknown-onset gaps retain ordinary alert eligibility through reopening. For compact metadata, inspect the optional evaluation clock and gap onset separately from the public breadth count.
+For an exempt Mento gap, verify the recorded first-missing clock against the matching half-open closure. Pre-close and unknown-onset gaps retain ordinary alert eligibility through reopening. For compact metadata, inspect the optional evaluation clock and gap onset. An exempt gap leaves the public breadth count; an expired calendar or price-gap review returns its gaps to it.
 
 Mento's standing source calendar is separate from `STABLECOIN_PRICE_GAP_REVIEWS`; do not recreate monthly weekend acknowledgements. Inspect `/api/health.activePriceCoverage.scheduledClosureGapIds` and `missingActiveAssets[].scheduledClosure` for `market-closed`, lane, owner, sources, review date and `reviewDeadline`. Calendar scope, closure windows, the reopening gate, tile counts and invalid/expired calendar behaviour are owned by [active price coverage health](../process/pricing-pipeline-appendix.md#active-price-coverage-health); this section owns only the annual revalidation.
 

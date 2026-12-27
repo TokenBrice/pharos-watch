@@ -231,6 +231,18 @@ export interface StablecoinCoverageHealthSnapshot {
   activePriceCoverage: ActivePriceCoverageHealth;
 }
 
+/** One published run's coverage, with reviews and calendars resolved at `nowSec`. */
+export function parseStablecoinCoverageHealth(
+  metadataJson: string,
+  observedAt: number,
+  nowSec: number,
+): StablecoinCoverageHealthSnapshot {
+  return {
+    publication: parseStablecoinPublicationHealth(metadataJson, observedAt),
+    activePriceCoverage: parseActivePriceCoverageHealth(metadataJson, observedAt, nowSec),
+  };
+}
+
 export async function loadStablecoinCoverageHealth(
   db: D1Database,
   now = Math.floor(Date.now() / 1000),
@@ -253,10 +265,7 @@ export async function loadStablecoinCoverageHealth(
     .bind(now - 7 * 24 * 60 * 60)
     .first<{ started_at: number; metadata: string }>();
   return row?.metadata
-    ? {
-        publication: parseStablecoinPublicationHealth(row.metadata, row.started_at),
-        activePriceCoverage: parseActivePriceCoverageHealth(row.metadata, row.started_at, now),
-      }
+    ? parseStablecoinCoverageHealth(row.metadata, row.started_at, now)
     : {
         publication: unknownStablecoinPublicationHealth(),
         activePriceCoverage: unknownActivePriceCoverageHealth(),

@@ -281,9 +281,13 @@ function collectFindings(health: HealthResponse, blacklistImpactStatus?: StatusH
         reason: "price-coverage-unknown",
       }, "stablecoin-coverage");
     } else if (getActivePriceCoverageBreadthStatus(coverage, publication?.missingActiveIds) !== "healthy") {
+      const breadthGaps = countActivePriceBreadthGaps(coverage, publication?.missingActiveIds);
+      const totalMissing = coverage.missingPriceCount;
+      // Breadth counts unreviewed gaps only; the total keeps every missing price visible.
+      const unreviewed = breadthGaps != null && totalMissing != null && totalMissing > breadthGaps ? ` (${breadthGaps} unreviewed)` : "";
       add("stablecoin-data", {
         state: "degraded",
-        summary: `${countActivePriceBreadthGaps(coverage, publication?.missingActiveIds) ?? "Many"} of ${coverage.expectedActiveCount} tracked stablecoins have no live price.`,
+        summary: `${totalMissing ?? "Many"} of ${coverage.expectedActiveCount} tracked stablecoins have no live price${unreviewed}.`,
         reason: "price-coverage-breadth",
       }, "stablecoin-coverage");
     } else if (coverage.status === "incomplete") {

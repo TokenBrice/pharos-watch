@@ -11,8 +11,9 @@ export const STABLECOIN_PRICE_GAP_REVIEW_MAX_DURATION_SEC = 31 * 86_400;
 
 /** A dated, owned, expiring review that acknowledges one stablecoin's
  * missing live price. The gap stays listed as missing in every coverage
- * payload; it stops being alert-eligible only while the review applies, before
- * `expiresAt`. Renewal requires a fresh review; expiry re-arms the alert. */
+ * payload; it stops being alert-eligible and counting toward price breadth only
+ * while the review applies, before `expiresAt`. Renewal requires a fresh
+ * review; expiry re-arms both. */
 export interface StablecoinPriceGapReview {
   stablecoinId: string;
   owner: string;
@@ -311,7 +312,8 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.
- * The calendar suppresses operator escalation only; missing counts and streaks remain. */
+ * The calendar suppresses operator escalation and price-breadth counting only
+ * (Operator policy 2026-12-27); missing counts and streaks remain. */
 export const STABLECOIN_MARKET_HOURS_CALENDARS = [{
   calendarId: "mento-fx",
   owner: "ops",

@@ -919,8 +919,8 @@ export async function assessPublicHealth(
   // is a catalog decision (re-source or retire): it is always named, at any
   // market cap, but never degrades status on its own. Reviewed gaps remain
   // missing in the payload but do not warn; the coverage reader re-arms them at
-  // expiry. Only breadth degrades: unavailable prices reaching the shared
-  // active-asset breadth threshold, whatever their size or review state.
+  // expiry. Only breadth degrades: undocumented gaps, of any size, reaching the
+  // shared active-asset threshold. Reviewed and market-closed gaps do not count.
   const acknowledgedGapIds = new Set(activePriceCoverage.acknowledgedGapIds ?? []);
   const alertEligibleIds = activePriceCoverage.alertEligibleIds.filter((id) => !acknowledgedGapIds.has(id));
   const activePriceCoverageAlertEligible = alertEligibleIds.length > 0;
