@@ -95,7 +95,7 @@ async function writeBundle(root: string, date = DATE) {
       topic, rows: Array.from({ length: count }, (_, id) => ({ id })),
       columns: [{ header: "id", accessor: (row) => row.id }], methodologyLabel: "fixture",
       displayProjection: legacyProjection(date),
-    }, AS_OF), date);
+    }, AS_OF.replace(DATE, date)), date);
   }
   return dirs;
 }
@@ -369,6 +369,8 @@ describe("generate-public-datasets", () => {
       ] : []),
     ]);
     const inputs = await loadInputs();
+    mockFetchStrict([{ match: SNAPSHOT_URL, body: makeEnvelope("2026-05-14") }]);
+    await expect(loadInputs()).rejects.toThrow("expected 2026-05-16");
     expect(inputs.effectiveSnapshotDate).toBe(fallback ? "2026-05-15" : "2026-05-16");
     if (fallback) {
       const specs = buildTopicSpecs(inputs.envelope, inputs.depegEvents, inputs.effectiveSnapshotDate, { historical: false });
@@ -583,9 +585,10 @@ describe("generate-public-datasets", () => {
     });
 
     const projection = legacyProjection();
-    await writeArtifacts(dirs, "scores-latest", {
-      json: JSON.stringify({ _meta: { endpoint: "scores-latest", rowCount: 493, displayProjection: projection }, rows }, null, 2),
-    });
+    await writeArtifacts(dirs, "scores-latest", buildTopicArtifacts({
+      topic: "scores-latest", rows, columns: [{ header: "stablecoinId", accessor: (r) => r.stablecoinId }],
+      displayProjection: projection, methodologyLabel: "fixture",
+    }, AS_OF));
     expect(checkTopic("scores-latest", dirs)).toEqual({ ok: true });
     for (const [patch, reason] of [
       [{ snapshotDate: "2026-05-15" }, "expected 2026-05-16"],
@@ -916,6 +919,9 @@ describe("PR mirror integrity mode", () => {
     ["redirect", "redirects", " 200\n", " 301\n", "200 rewrite"],
     ["Sheets chain", "redirects", "/sheets/top-stablecoins.csv /datasets/top-stablecoins/2026-05-16.csv", "/sheets/top-stablecoins.csv /datasets/top-stablecoins/latest.csv", "rewrite directly"],
     ...["csv", "json", "ndjson"].map((ext) => [`${ext} preamble`, ext, "", "broken", "missing preamble"] as const),
+    ["CSV drift", "csv", "\n0\n", "\n1\n", "parity"],
+    ["NDJSON drift", "ndjson", '"id":0', '"id":1', "parity"],
+    ["mixed dates", "redirects", "2026-05-16.ndjson", "2026-05-15.ndjson", "snapshot date"],
     ["rowCount type", "json", '"rowCount": 493', '"rowCount": "493"', "numeric _meta.rowCount"],
     ["projection", "scores", '"version": 2', '"version": 1', "displayProjection"],
     ["module mismatch", "module", "", "wrong", "does not match"],
@@ -955,24 +961,15 @@ describe("PR mirror integrity mode", () => {
     }
   });
 
-  it("keeps CLI checks read-only and generation/fallback strict", async () => {
+  it("rejects stale mirrors in CLI freshness checks and fallback without writing", async () => {
     const root = await makeRoot();
     await copyDatasetWorkspace(root);
     const dirs = await writeBundle(root, "2000-01-01");
     expect(checkAllTopics(dirs, true)).toEqual({ ok: true });
     expect(checkAllTopics(dirs).reason).toContain("no more than 2 days old");
     const before = await datasetBytes(root);
-    const checked = await runGenerator(root, ["--check", "--integrity-only"]);
-    expect(checked.stdout).toContain("integrity passed");
-    expect(checked.stdout).not.toContain("are current");
-    const badSnapshot = path.join(root, "bad-snap.json");
-    await writeFile(badSnapshot, JSON.stringify(makeEnvelope("2026-05-15")));
     for (const [args, env, reason] of [
-      [["--integrity-only"], {}, "requires --check"],
-      [["--check", "--snapshot-file", badSnapshot], {}, "cannot be used together"],
-      [["--snapshot-file", badSnapshot], { PAGES_RELEASE_ALLOW_EXISTING_DATA_ON_FETCH_FAILURE: "1" }, `expected ${DATE}`],
       [["--check"], {}, "no more than 2 days old"],
-      [[], { PUBLIC_DATASETS_REQUIRE_API: "1" }, "No public dataset API source configured"],
       [[], {}, "no more than 2 days old"],
       [[], { PUBLIC_DATASETS_API_URL: "http://127.0.0.1:9", PAGES_RELEASE_ALLOW_EXISTING_DATA_ON_FETCH_FAILURE: "1" }, "checked-in mirrors are not current: .*no more than 2 days old"],
     ] as const) {

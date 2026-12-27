@@ -129,7 +129,7 @@ export async function publishDatasetEditions({
   outDir?: string;
   backfill?: { from: string; to: string };
   execute?: boolean;
-  client?: Pick<SignedR2ObjectClient, "list" | "put">;
+  client?: Pick<SignedR2ObjectClient, "list" | "put" | "get">;
   env?: Env;
   fetchImpl?: typeof fetch;
 } = {}): Promise<{ files: number; created: number; existing: number; missing: string[]; dryRun: boolean }> {
@@ -155,13 +155,29 @@ export async function publishDatasetEditions({
     secretKeyEnv: "R2_SOCIAL_PREVIEWS_SECRET_ACCESS_KEY",
   });
   const stored = new Set(await r2.list(DATASET_EDITION_OBJECT_PREFIX));
-  const absent = editions.filter(({ key }) => !stored.has(key));
+  const verifyExisting = async (key: string, bytes: Uint8Array) => {
+    if (!(await r2.get(key))?.equals(bytes)) {
+      throw new Error(`Permanent dataset edition byte mismatch: ${key}. Resume with the original export or backfill the first serving Pages release. Never overwrite R2. See docs/deployment-process.md#social-preview-storage-prerequisites.`);
+    }
+  };
+  // A completed date belongs to its first release. A partial date may only be
+  // resumed from matching bytes, including across topics and racing releases.
+  const pending = new Set(editions.filter(({ key }) => !stored.has(key)).map(({ date }) => date));
+  const absent: Edition[] = [];
+  for (const edition of editions) {
+    if (!pending.has(edition.date)) continue;
+    if (stored.has(edition.key)) await verifyExisting(edition.key, edition.bytes);
+    else absent.push(edition);
+  }
+  // Every writer (including backfill) must encounter the first differing key
+  // before it can create any later file from a different generation.
+  absent.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
   const { created, existing } = await createMissingR2Objects(r2, absent.map(({ key, bytes, extension }) => ({
     key, bytes, options: {
       contentType: DATASET_EDITION_CONTENT_TYPES[extension], cacheControl: DATASET_EDITION_CACHE_CONTROL,
       customMetadata: { sha256: createHash("sha256").update(bytes).digest("hex") },
     },
-  })));
+  })), verifyExisting);
   return { files: editions.length, created, existing: editions.length - absent.length + existing, missing, dryRun: false };
 }
 

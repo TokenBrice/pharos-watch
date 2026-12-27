@@ -9,7 +9,7 @@ import {
 import type {
   ScenarioCheckContext, ScenarioDocument, ScenarioReadClient,
 } from "@shared/lib/failure-scenario-checks/context";
-import { documentText, parseDocumentRefreshSelection, planDocumentRefresh } from "../verify-failure-scenarios";
+import { assertScenarioRegistry, pinScenarioChain, documentText, parseDocumentRefreshSelection, planDocumentRefresh } from "../verify-failure-scenarios";
 import {
   assertApprovalReference, buildScenarioBrief, findApprovedBaseline, recordScenarioApproval, renderScenarioBrief,
 } from "../approve-failure-scenario";
@@ -38,6 +38,23 @@ async function compareDocuments(recorded: ScenarioDocument, fetched: ScenarioDoc
 function html(noise: string, substance = "Verified customers may redeem at a minimum of $100,000.") {
   return `<html><head><script nonce="${noise}">window.timestamp="${noise}";window.session="${noise}";</script><link href="/assets/${noise}.css?cache=${noise}"></head><body><main data-build-id="${noise}"><h1>Redemption terms</h1><p>Last updated: February 26, 2026</p><p>${substance}</p><img src="/assets/${noise}.png?token=${noise}"><a href="/fees?session=${noise}">Fees</a></main><footer>Request ${noise}</footer></body></html>`;
 }
+
+it("admits only matching records and providers on the pinned chain and fork", async () => {
+  assertScenarioRegistry(records);
+  for (const invalid of [{ ...records, orphan: record }, {}]) expect(() => assertScenarioRegistry(invalid)).toThrow("registry mismatch");
+  const providers = ["wrong", "height", "primary", "fork", "backup"].map((host) => `https://${host}.test`);
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+    const { id, method } = JSON.parse(String(init?.body));
+    const host = new URL(String(url)).hostname.split(".")[0];
+    const result = method === "eth_chainId" ? (host === "wrong" ? "0x2" : "0x1")
+      : { number: host === "height" ? "0x2" : "0x1", timestamp: "0x1", hash: "0x" + (host === "fork" ? "b" : "a").repeat(64) };
+    return Response.json({ jsonrpc: "2.0", id, result });
+  });
+  try {
+    expect((await pinScenarioChain(1, providers, 1n)).providers).toEqual(["primary.test", "backup.test"]);
+    await expect(pinScenarioChain(1, providers, 3n)).rejects.toThrow("No provider");
+  } finally { fetch.mockRestore(); }
+});
 
 describe("scenario document substance fingerprints", () => {
   it("still detects an injected substantive redemption edit with unchanged transport headers", async () => {

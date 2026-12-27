@@ -157,6 +157,8 @@ describe("check-unused-code production reachability", () => {
           'import { victimValue } from "../test-only-barrel";\n\ntest("victim", () => victimValue);\n',
         "shared/victim.ts": "export const victimValue = 1;\n",
         "src/app/page.tsx": 'export const load = () => import("@/lib/barrel");\n',
+        "scripts/maintenance/restore.ts": 'import(new URL("../../worker/scripts/lib/reader.ts", import.meta.url).href);',
+        "worker/scripts/lib/reader.ts": "export const read = 1;",
         "src/lib/barrel.ts": 'export { exposed } from "./owner";\n',
         "src/lib/owner.ts": "export const exposed = 1, hidden = 2, testOnly = 3;\n",
         "src/lib/__tests__/owner.test.ts": 'import { testOnly } from "../owner";\n',
@@ -172,7 +174,7 @@ describe("check-unused-code production reachability", () => {
       "shared/victim.ts (only referenced from modules that are not production-reachable)",
     );
     expect(output).toMatch(/orphan\.tsx \(unreferenced[^]*owner\.ts :: hidden\n[^]*: 1 \(shrink-only baseline 0\)\.\n[^]*grew above/);
-    expect(output).not.toMatch(/:: (exposed|testOnly)/);
+    expect(output).not.toMatch(/reader\.ts|:: (exposed|testOnly)/);
     expect(status).toBe(1);
   });
 

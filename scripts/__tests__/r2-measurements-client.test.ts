@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { uploadWorkerCatalogBlob } from "../build-data/generate-worker-stablecoin-catalog";
 import { createR2MeasurementsClient } from "../lib/r2-measurements-client";
 import { createHash, randomBytes } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -19,7 +20,7 @@ import {
   publicSnapshotArchiveObjectKey,
   type PublicSnapshotArchiveRow,
 } from "../../shared/lib/public-snapshot-archive";
-import { runPublicSnapshotOffloadCli } from "../maintenance/offload-public-snapshots";
+import { createScratchTables, runPublicSnapshotOffloadCli } from "../maintenance/offload-public-snapshots";
 import { createTempRepoTracker } from "./helpers/test-state";
 
 const { makeRoot, cleanup } = createTempRepoTracker("social-preview-publisher");
@@ -154,6 +155,10 @@ describe("shared R2 object transport", () => {
     expect(new Headers(firstInit?.headers).get("authorization")).toContain("Signature=bbd01e504270fd78a9f5c1965f51d9731844c77b8e34ab50ec6573a2d9534f39");
     expect(new Headers(secondInit?.headers).get("authorization")).toContain("Signature=06dfd24c8c13589c79abe2e10505180332ca29ecfa3d3dbbf1d7db24cdbb41dc");
     await expect(client.list("evergreen/v2/")).rejects.toThrow(/LIST.*403/);
+    fetchMock.mockResolvedValueOnce(new Response("<ListBucketResult><IsTruncated>false</IsTruncated>"))
+      .mockResolvedValueOnce(page([], "a")).mockResolvedValueOnce(page([], "b")).mockResolvedValueOnce(page([], "a"));
+    await expect(client.list("x")).rejects.toThrow("malformed XML");
+    await expect(client.list("x")).rejects.toThrow("repeated");
   });
 });
 
@@ -200,6 +205,7 @@ async function publicationFixture(assets = 1) {
   });
   const stored = new Map<string, { bytes: Buffer; options: R2PutOptions }>();
   const client = {
+    get: vi.fn(async (key: string) => stored.get(key)?.bytes ?? null),
     list: vi.fn(async (prefix: string) => {
       events.push("list");
       return [...stored.keys()].filter((key) => key.startsWith(prefix));
@@ -410,6 +416,14 @@ describe("dated dataset edition archive", () => {
     write("out/datasets/scores-latest/2026-12-24.csv", body("scores-latest", "csv").replace("\na,", "\nchanged,"));
     await expect(publish(true)).resolves.toMatchObject({ created: 0, existing: 12 });
     expect(stored.get("datasets/v1/scores-latest/2026-12-24.csv")?.bytes.toString()).toBe(body("scores-latest", "csv"));
+    const missing = "datasets/v1/scores-latest/2026-12-24.json";
+    stored.delete(missing);
+    await expect(publish(true)).rejects.toThrow(/byte mismatch.*original export or backfill.*Never overwrite R2/);
+    client.list.mockResolvedValueOnce([...stored.keys()].filter((key) => !key.endsWith("24.csv")));
+    await expect(publish(true)).rejects.toThrow("byte mismatch");
+    expect(stored.has(missing)).toBe(false);
+    write("out/datasets/scores-latest/2026-12-24.csv", body("scores-latest", "csv"));
+    await expect(publish(true)).resolves.toMatchObject({ created: 1 });
     const refuse = async (extension: string, value: string, message: string) => {
       write(`out/datasets/depeg-history/2026-12-24.${extension}`, value);
       await expect(publish(true)).rejects.toThrow(message);
@@ -477,52 +491,32 @@ describe("public snapshot archive CLI", () => {
     return { objects, rows };
   }
 
-  /** D1 double: pointers, delete candidates and only chunked `hex(substr(payload_gz, ...))` body reads. */
-  function createSnapshotD1(rows: readonly ArchivedSnapshot[], inline = new Map(rows.map(({ row, gz }) => [row.snapshot_date, gz]))) {
+  const databases: DatabaseSync[] = [];
+  afterEach(() => databases.splice(0).forEach((db) => db.close()));
+
+  function createSnapshotD1(rows: readonly ArchivedSnapshot[], inline?: Map<string, Buffer>) {
+    const db = new DatabaseSync(":memory:");
+    databases.push(db);
+    createScratchTables(db);
+    for (const { row, gz } of rows) {
+      const { snapshot_date: date, methodology_versions, content_hash, byte_size, created_at } = row;
+      db.prepare("INSERT INTO public_snapshots VALUES (?,?,?,?,?,?)").run(
+        date, inline?.get(date) ?? gz, methodology_versions, content_hash, byte_size, created_at);
+      db.prepare("INSERT INTO public_snapshot_archive VALUES (?,?,?,?,?,?,?,?,?,?)").run(...Object.values(row), 1);
+    }
     const calls: string[] = [];
     const deleteStatements: string[] = [];
     const d1 = {
       queryRaw: (sql: string) => {
         calls.push(sql);
-        let results: unknown[] = [];
-        if (sql.includes("JOIN public_snapshot_archive")) {
-          results = rows.map(({ row: r }) => ({
-            snapshot_date: r.snapshot_date,
-            inline_methodology_versions: r.methodology_versions, inline_content_hash: r.content_hash,
-            inline_byte_size: r.byte_size, inline_created_at: r.created_at, inline_stored_bytes: r.compressed_byte_size,
-            archive_methodology_versions: r.methodology_versions, archive_content_hash: r.content_hash,
-            archive_byte_size: r.byte_size, archive_created_at: r.created_at,
-            compressed_sha256: r.compressed_sha256, compressed_byte_size: r.compressed_byte_size,
-            object_key: r.object_key, manifest_sha256: r.manifest_sha256,
-          }));
-        } else if (sql.includes("FROM public_snapshot_archive")) {
-          results = rows.map(({ row }) => row);
-        } else if (sql.includes("hex(substr(payload_gz,")) {
-          const date = /snapshot_date (?:= |IN \()'([^']+)'/.exec(sql)?.[1] ?? "";
-          const chunk = /hex\(substr\(payload_gz, (\d+), (\d+)\)\)/.exec(sql);
-          const body = inline.get(date);
-          const start = Number(chunk?.[1] ?? 0) - 1;
-          results = body && chunk ? [{ payload_gz_hex: body.subarray(start, start + Number(chunk[2])).toString("hex") }] : [];
-        } else if (sql.includes("length(payload_gz) AS inline_compressed_byte_size")) {
-          const date = /snapshot_date (?:= |IN \()'([^']+)'/.exec(sql)?.[1] ?? "";
-          const row = rows.find(({ row }) => row.snapshot_date === date)?.row;
-          const body = inline.get(date);
-          results = row && body ? [{
-            snapshot_date: row.snapshot_date,
-            methodology_versions: row.methodology_versions,
-            content_hash: row.content_hash,
-            byte_size: row.byte_size,
-            created_at: row.created_at,
-            inline_compressed_byte_size: body.byteLength,
-          }] : [];
-        }
-        return JSON.stringify([{ success: true, results }]);
+        return JSON.stringify([{ success: true, results: db.prepare(sql).all() }]);
       },
       executeStatements: (statements: string[]) => {
         deleteStatements.push(...statements);
+        statements.forEach((sql) => db.exec(sql));
       },
     };
-    return { d1, calls, deleteStatements };
+    return { db, d1, calls, deleteStatements };
   }
 
   function writeGateReceipts(root: string) {
@@ -558,25 +552,15 @@ describe("public snapshot archive CLI", () => {
   ];
 
   it("defaults delete-inline to dry-run and enforces execute gates", async () => {
-    let executed = false;
+    const { rows } = buildArchivedSnapshots(["2026-01-01"], () => "{}");
+    const { d1, deleteStatements } = createSnapshotD1(rows);
     let out = "";
-    const d1 = {
-      queryRaw: (sql: string) => JSON.stringify([{
-        success: true,
-        results: sql.includes("JOIN public_snapshot_archive")
-          ? [{ snapshot_date: "2026-01-01", compressed_byte_size: 10 }]
-          : [],
-      }]),
-      executeStatements: () => {
-        executed = true;
-      },
-    };
     await runPublicSnapshotOffloadCli(["delete-inline", "--date", "2026-01-01"], {
       d1,
       stdout: { write: (text: string) => { out += text; } },
     });
-    expect([JSON.parse(out).dryRun, JSON.parse(out).candidateCount, executed])
-      .toEqual([true, 1, false]);
+    expect([JSON.parse(out).dryRun, JSON.parse(out).candidateCount, deleteStatements.length])
+      .toEqual([true, 1, 0]);
     await expect(
       runPublicSnapshotOffloadCli(["delete-inline", "--date", "2026-01-01", "--execute"], { d1 }),
     ).rejects.toThrow("--confirm-reader-floor");
@@ -592,45 +576,17 @@ describe("public snapshot archive CLI", () => {
     expect(calls).toEqual([]);
   });
 
-  it("executes paced delete-inline batches with valid receipts", async () => {
-    const root = makeRoot();
-    const dates = Array.from({ length: 6 }, (_, index) => `2026-01-0${index + 1}`);
-    const { objects, rows } = buildArchivedSnapshots(dates, (date) => JSON.stringify({ snapshotDate: date }));
-    const { d1, calls, deleteStatements } = createSnapshotD1(rows);
-    const gates = writeGateReceipts(root);
-    writeFileSync(join(root, "restore.json"), JSON.stringify({
-      schemaVersion: 1,
-      kind: "public-snapshot-archive-restore",
-      parity: true,
-      restored: rows.map(({ row }) => ({
-        snapshotDate: row.snapshot_date, compressedSha256: row.compressed_sha256, manifestSha256: row.manifest_sha256,
-      })),
-      restoredDates: dates,
-      verifiedAt: new Date(NOW.getTime() - 3_600_000).toISOString(),
-    }));
-    let out = "";
-    const sleep = vi.fn(async (_ms: number) => {});
-    await runPublicSnapshotOffloadCli(deleteInlineArgs(gates, join(root, "restore.json"), dates), {
-      d1, r2: r2For(objects), sleep, now: () => NOW, stdout: { write: (text: string) => { out += text; } },
-    });
-    const result = JSON.parse(out) as { deleted: string[]; batches: number; spacingMs: number };
-    expect(result.deleted).toEqual(dates);
-    expect([result.batches, result.spacingMs]).toEqual([2, 15_000]);
-    expect(sleep.mock.calls).toEqual([[15_000]]);
-    expect(deleteStatements).toHaveLength(2);
-    expect(deleteStatements[0]).toContain("'2026-01-05'");
-    expect(deleteStatements[0]).not.toContain("'2026-01-06'");
-    expect(deleteStatements[1]).toContain("'2026-01-06'");
-    const chunkReads = calls.filter((sql) => sql.includes("hex(substr(payload_gz, 1,")).length;
-    expect(chunkReads).toBeGreaterThanOrEqual(dates.length);
-    expect(calls.some((sql) => sql.includes("hex(payload_gz)"))).toBe(false);
+  it("refuses a restore receipt when the verified bytes fail the Worker reader", async () => {
+    const { objects, rows } = buildArchivedSnapshots(["2026-01-01"], (snapshotDate) => JSON.stringify({ snapshotDate }));
+    await expect(runPublicSnapshotOffloadCli(["restore", "--sqlite", join(makeRoot(), "scratch.db")],
+      { d1: createSnapshotD1(rows).d1, r2: r2For(objects) })).rejects.toThrow("response-parity");
   });
 
   it("round-trips an actual restore receipt into delete-inline and rejects tampered or stale receipts", async () => {
     const root = makeRoot();
-    const dates = ["2026-01-01", "2026-01-02"];
-    const { objects, rows } = buildArchivedSnapshots(dates, (date) => JSON.stringify({ snapshotDate: date, stablecoins: [{ id: "usdc-circle" }] }));
-    const { d1, deleteStatements } = createSnapshotD1(rows);
+    const dates = Array.from({ length: 6 }, (_, i) => `2026-01-0${i + 1}`);
+    const { objects, rows } = buildArchivedSnapshots(dates, (date) => JSON.stringify({ snapshotDate: date, methodologyVersions: {}, reportCards: { scores: {} }, stablecoins: [{ id: "usdc-circle" }] }));
+    const { db, d1, calls, deleteStatements } = createSnapshotD1(rows);
     const gates = writeGateReceipts(root);
     const receiptPath = join(root, "restore.json");
     let out = "";
@@ -638,7 +594,7 @@ describe("public snapshot archive CLI", () => {
     await runPublicSnapshotOffloadCli(["restore", "--sqlite", join(root, "scratch.sqlite"), "--dates", dates.join(","), "--receipt", receiptPath], deps);
     const receipt = JSON.parse(out) as Record<string, unknown> & { restored: Array<Record<string, unknown>> };
     expect(receipt).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       kind: "public-snapshot-archive-restore",
       parity: true,
       restoredDates: dates,
@@ -651,6 +607,7 @@ describe("public snapshot archive CLI", () => {
       ["tampered", { ...receipt, restored: receipt.restored.map((entry, index) => (index === 0 ? { ...entry, compressedSha256: "0".repeat(64) } : entry)) },
         `restore-receipt-archive-mismatch:${dates[0]}`],
       ["stale", { ...receipt, verifiedAt: new Date(NOW.getTime() - 25 * 3_600_000).toISOString() }, "restore-receipt-invalid"],
+      ["legacy", { ...receipt, schemaVersion: 1 }, "restore-receipt-invalid"],
       ["unbound", { ...receipt, kind: undefined, restored: undefined }, "restore-receipt-invalid"],
     ];
     for (const [name, value, error] of badReceipts) {
@@ -659,9 +616,30 @@ describe("public snapshot archive CLI", () => {
       await expect(runPublicSnapshotOffloadCli(deleteInlineArgs(gates, path, dates), { ...deps, stdout: { write: () => {} } })).rejects.toThrow(error);
     }
     expect(deleteStatements).toEqual([]);
-    await runPublicSnapshotOffloadCli(deleteInlineArgs(gates, receiptPath, dates), { ...deps, stdout: { write: () => {} } });
-    expect(deleteStatements).toHaveLength(1);
-    expect(deleteStatements[0]).toContain("'2026-01-01'");
+    for (const mutation of ["public_snapshot_archive SET manifest_sha256=lower(hex(zeroblob(32)))", "public_snapshots SET created_at=2"]) {
+      const raced = createSnapshotD1(rows);
+      const executeStatements = (sql: string[]) => {
+        raced.db.exec(`UPDATE ${mutation} WHERE snapshot_date='2026-01-02'`);
+        raced.d1.executeStatements(sql);
+      };
+      await expect(runPublicSnapshotOffloadCli(deleteInlineArgs(gates, receiptPath, dates),
+        { ...deps, d1: { ...raced.d1, executeStatements } })).rejects.toThrow("ack-drift");
+      expect(raced.db.prepare("SELECT snapshot_date FROM public_snapshots").all()).toHaveLength(dates.length);
+    }
+    out = "";
+    const sleep = vi.fn(async (_ms: number) => {
+      expect(db.prepare("SELECT snapshot_date FROM public_snapshots").all()).toEqual([{ snapshot_date: dates[5] }]);
+    });
+    await runPublicSnapshotOffloadCli(deleteInlineArgs(gates, receiptPath, dates), { ...deps, sleep });
+    const result = JSON.parse(out) as { deleted: string[]; batches: number; spacingMs: number };
+    expect(result.deleted).toEqual(dates);
+    expect([result.batches, result.spacingMs]).toEqual([2, 15_000]);
+    expect(sleep.mock.calls).toEqual([[15_000]]);
+    expect(deleteStatements).toHaveLength(2);
+    expect(db.prepare("SELECT snapshot_date FROM public_snapshots").all()).toEqual([]);
+    const chunkReads = calls.filter((sql) => sql.includes("hex(substr(payload_gz, 1,")).length;
+    expect(chunkReads).toBeGreaterThanOrEqual(dates.length);
+    expect(calls.some((sql) => sql.includes("hex(payload_gz)"))).toBe(false);
   });
 
   it("reads inline bodies above D1's hex limit in bounded substr chunks and verifies inline byte parity", async () => {

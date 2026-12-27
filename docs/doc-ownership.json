@@ -1728,6 +1728,10 @@
       ],
       "testOwnership": [
         {
+          "sources": ["scripts/maintenance/generate-public-datasets.ts"],
+          "tests": ["scripts/__tests__/public-dataset-cli.test.ts"]
+        },
+        {
           "sources": [
             "scripts/lib/app-route-catalog.mjs",
             "scripts/lib/app-route-catalog.d.mts",
