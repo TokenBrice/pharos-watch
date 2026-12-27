@@ -1,12 +1,12 @@
 import { readRecord } from "@shared/lib/type-guards";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
+import { normalizePricingSourceKeys, splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { throwIfAborted, rethrowIfAborted } from "../../lib/abort";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
-import { recordOutcomeDecision, shouldAttemptFetch } from "../../lib/circuit-breaker";
+import { getCircuitRecord, recordOutcomeDecision, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { dsRateLimit } from "../../lib/dexscreener";
 import { isProviderCircuitAllowed, recoverProviderOnNoCandidates, recordProviderOutcomeSafe } from "../../lib/pricing-provider-lifecycle";
 import { hasPublishableCurrentPrice } from "../../lib/price-publication-state";
@@ -18,9 +18,10 @@ import {
   isCoingeckoOnchainAddressEnabled,
   type AddressPriceProviderRuntimeConfig,
 } from "../../lib/address-price-providers";
-import { clearPriceMetadata, loadPreviousStablecoinsById } from "./shared";
+import { canRecoverUndatedListPrice, clearPriceMetadata, loadPreviousStablecoinsById } from "./shared";
 import { applyTrackedAssetOverrides } from "./phase-helpers";
 import { buildDexScreenerTargets, runDexScreenerPass, type DexScreenerBatchTarget } from "./enrich-prices-dexscreener-pass";
+import { SOLANA_MINT_BY_ID } from "./enrich-prices-pass-common";
 import {
   DEX_REFRESH_CACHE_KEY,
   PRICE_CORROBORATION_OBSERVATIONS_KEY,
@@ -285,6 +286,30 @@ export function nextDexRefreshCursor(
   return (plan.start + refreshAttempted) % refreshBatchCount;
 }
 
+function selectShortLivedCohortIds(
+  assets: Iterable<PeggedAsset>,
+  source: "defillama-contract" | "jupiter",
+  reviewedGapIds: ReadonlySet<string>,
+): Set<string> {
+  const ids = new Set<string>();
+  for (const asset of assets) {
+    if (!WORKER_ACTIVE_META_BY_ID.has(asset.id)) continue;
+    if (source === "jupiter" && !SOLANA_MINT_BY_ID.has(asset.id)) continue;
+    const hasCurrentPrice = hasPublishableCurrentPrice(asset);
+    const sourceOwned = splitCompositePriceSource(asset.priceSource ?? "").includes(source);
+    if (reviewedGapIds.has(asset.id) && !(hasCurrentPrice && sourceOwned)) continue;
+    const laneActive = sourceOwned || (
+      hasCurrentPrice &&
+      (asset.priceConfidence === "fallback" || asset.priceConfidence === "low") &&
+      normalizePricingSourceKeys([...(asset.agreeSources ?? []), ...(asset.consensusSources ?? [])]).includes(source)
+    );
+    if ((source === "defillama-contract" && canRecoverUndatedListPrice(asset)) || !hasCurrentPrice || laneActive) {
+      ids.add(asset.id);
+    }
+  }
+  return ids;
+}
+
 async function runAddressRefresh(params: {
   db: D1Database;
   syncStartSec: number;
@@ -293,13 +318,15 @@ async function runAddressRefresh(params: {
   previousAssetsById: Map<string, PeggedAsset>;
   reviewedGapIds: ReadonlySet<string>;
   hints: readonly ExactTarget[];
-}): Promise<{ summary: AddressRefreshSummary; observations: PriceCorroborationObservation[]; targets: ExactTarget[]; unresolvedIds: string[] }> {
+}): Promise<{ summary: AddressRefreshSummary; observations: PriceCorroborationObservation[]; targets: ExactTarget[]; unresolvedIds: string[]; coveredIds: Set<string> }> {
   const summary: AddressRefreshSummary = { enabled: false, cohortSize: 0, targetCount: 0, resolved: 0,
     attemptedRequests: 0, successfulRequests: 0, cappedTargets: 0, failureClasses: [], circuitOpen: false, timedOut: false };
   const observations: PriceCorroborationObservation[] = [];
   const resolvedTargets = new Map<string, ExactTarget>();
   const definitiveIds = new Set<string>();
-  const none = { summary, observations, targets: [] as ExactTarget[], unresolvedIds: [] as string[] };
+  const definitiveTargetKeys = new Set<string>();
+  const coveredIds = new Set<string>();
+  const none = { summary, observations, targets: [] as ExactTarget[], unresolvedIds: [] as string[], coveredIds };
   if (!isCoingeckoOnchainAddressEnabled(params.addressProvider) || !params.addressProvider) return none;
   summary.enabled = true;
   const deploymentHints = new Map(params.hints.map((hint) => [hint.id, { chain: hint.chain, address: hint.target }] as const));
@@ -314,8 +341,14 @@ async function runAddressRefresh(params: {
     cohort: "coverage-refresh",
     deploymentHints,
   });
+  const targetsByAssetId = new Map<string, Set<string>>();
+  for (const target of targets) {
+    const keys = targetsByAssetId.get(target.stablecoinId) ?? new Set<string>();
+    keys.add(`${target.chain}:${target.address}`);
+    targetsByAssetId.set(target.stablecoinId, keys);
+  }
   summary.targetCount = targets.length;
-  summary.cohortSize = new Set(targets.map((target) => target.stablecoinId)).size;
+  summary.cohortSize = targetsByAssetId.size;
   // No targets means nothing this lane can price; requesting anyway would spend
   // the request cap and record a meaningless provider outcome.
   if (targets.length === 0) return none;
@@ -353,7 +386,18 @@ async function runAddressRefresh(params: {
     for (const diagnostic of result.diagnostics) {
       if (!diagnostic.success && diagnostic.status !== 404) continue;
       for (const attempt of diagnostic.assetAttempts ?? []) {
-        if (attempt.state === "attempted") definitiveIds.add(attempt.assetId);
+        if (attempt.state !== "attempted") continue;
+        definitiveIds.add(attempt.assetId);
+        if (attempt.chain && attempt.target) {
+          definitiveTargetKeys.add(`${attempt.assetId}:${attempt.chain}:${attempt.target}`);
+        }
+      }
+    }
+    for (const id of resolvedTargets.keys()) coveredIds.add(id);
+    for (const [id, assetTargetKeys] of targetsByAssetId) {
+      if (coveredIds.has(id) || deploymentHints.has(id) || assetTargetKeys.size === 0) continue;
+      if ([...assetTargetKeys].every((targetKey) => definitiveTargetKeys.has(`${id}:${targetKey}`))) {
+        coveredIds.add(id);
       }
     }
     const unresolvedLaneOwned = [...definitiveIds].some((id) => !resolvedTargets.has(id)
@@ -367,7 +411,7 @@ async function runAddressRefresh(params: {
     summary.timedOut = true;
   } finally { timeout.dispose(); }
   return { summary, observations, targets: [...resolvedTargets.values()],
-    unresolvedIds: [...definitiveIds].filter((id) => !resolvedTargets.has(id)) };
+    unresolvedIds: [...definitiveIds].filter((id) => !resolvedTargets.has(id)), coveredIds };
 }
 
 export async function runPriceDexRefresh(params: {
@@ -422,8 +466,12 @@ export async function runPriceDexRefresh(params: {
     addressLaneOk = false;
     const failedSummary = emptyAddressSummary();
     failedSummary.failureClasses.push(errorClassFor(error));
-    address = { summary: failedSummary, observations: [], targets: [], unresolvedIds: [] };
+    address = { summary: failedSummary, observations: [], targets: [], unresolvedIds: [], coveredIds: new Set() };
   }
+  const contractCohortIds = selectShortLivedCohortIds(previousAssetsById.values(), "defillama-contract", reviewedGapIds);
+  const jupiterCohortIds = selectShortLivedCohortIds(previousAssetsById.values(), "jupiter", reviewedGapIds);
+  const dlCoinsAllowed = contractCohortIds.size === 0 || await shouldAttemptFetch(params.db, CIRCUIT_SOURCE.DL_COINS);
+  const jupiterAllowed = jupiterCohortIds.size === 0 || await shouldAttemptFetch(params.db, CIRCUIT_SOURCE.JUPITER_PRICES);
   let shortLived: Awaited<ReturnType<typeof runShortLivedPriceRefresh>>;
   let shortLivedLaneOk = true;
   try {
@@ -463,6 +511,7 @@ export async function runPriceDexRefresh(params: {
   const timeout = createTimeoutSignal({ timeoutMs: REFRESH_BUDGET_MS, timeoutReason: new DOMException("DEX refresh deadline", "TimeoutError"), parentSignal: params.signal });
   let successfulBatches = 0;
   const observations: PriceCorroborationObservation[] = [];
+  const coveredDexScreenerIds = new Set<string>();
   try {
     // An empty batch plan is not a provider verdict, so it must not consume the
     // breaker's probe or be recorded as one. Mirror the exact pass's documented
@@ -503,6 +552,7 @@ export async function runPriceDexRefresh(params: {
       const rows = result.diagnostics ?? [];
       summary.providerDiagnostics.push(...rows.map(({ status, success, candidateCount, responseRowCount, resolvedCount, errorClass }) =>
         ({ chain: batch[0].target.chain, status, success, candidateCount, responseRowCount, resolvedCount, errorClass })));
+      const batchSucceeded = rows.length > 0 && rows.every((row) => row.success);
       if (rows.some((row) => row.success)) successfulBatches++;
       summary.errorClasses.push(...rows.filter((row) => !row.success).map((row) => row.errorClass ?? "upstream-error"));
       for (const attempt of rows.flatMap((row) => row.assetAttempts ?? [])) {
@@ -511,6 +561,7 @@ export async function runPriceDexRefresh(params: {
       }
       for (const outcome of result.targetOutcomes ?? []) {
         if (outcome.result === "empty") {
+          if (batchSucceeded) coveredDexScreenerIds.add(outcome.assetId);
           const hint = plan.targetsById.get(outcome.assetId);
           if (hint && hint.chain === outcome.chain && hint.target === outcome.target) {
             plan.targetsById.delete(outcome.assetId);
@@ -522,9 +573,13 @@ export async function runPriceDexRefresh(params: {
         const target = { id: asset.id, chain: outcome.chain, target: outcome.target,
           ...(asset.priceObservedAt == null ? {} : { observedAt: asset.priceObservedAt }) };
         plan.targetsById.set(asset.id, target);
+        coveredDexScreenerIds.add(asset.id);
         observations.push({ ...target, source: "dexscreener-exact", price: asset.price!,
           recentActivity: outcome.recentActivity, observedAt: asset.priceObservedAt ?? null,
           observedAtMode: asset.priceObservedAtMode ?? null });
+      }
+      if (batchSucceeded && (!result.targetOutcomes || result.targetOutcomes.length === 0)) {
+        for (const { entry } of batch) coveredDexScreenerIds.add(entry.asset.id);
       }
       // A 429/Cloudflare-1015 refusal throttles the shared egress IP; issuing the
       // remaining batches this slot would only collect the same refusal. They stay
@@ -575,23 +630,43 @@ export async function runPriceDexRefresh(params: {
   } satisfies RefreshState), params.syncStartSec, params.signal);
   summary.cacheWritten = written.written;
   summary.addressRefresh = address.summary;
-  const nonReviewedIds = new Set(
-    [...previousAssetsById.keys()].filter((id) => WORKER_ACTIVE_META_BY_ID.has(id) && !reviewedGapIds.has(id)),
-  );
+  const coveredAddressIds = new Set<string>(addressLaneOk && address.summary.enabled && !address.summary.circuitOpen ? address.coveredIds : []);
+  const coveredContractIds = new Set<string>();
+  const coveredJupiterIds = new Set<string>();
+  for (const obs of stageableObservations) {
+    if (obs.source === "coingecko-onchain-address") coveredAddressIds.add(obs.id);
+    else if (obs.source === "defillama-contract") coveredContractIds.add(obs.id);
+    else if (obs.source === "jupiter") coveredJupiterIds.add(obs.id);
+  }
+  if (
+    shortLivedLaneOk &&
+    dlCoinsAllowed &&
+    !shortLived.contractRefresh.timedOut &&
+    shortLived.contractRefresh.failedPasses.length === 0 &&
+    shortLived.contractRefresh.cohortSize > 0
+  ) {
+    for (const id of contractCohortIds) coveredContractIds.add(id);
+  }
+  if (
+    shortLivedLaneOk &&
+    jupiterAllowed &&
+    !shortLived.jupiterRefresh.timedOut &&
+    shortLived.jupiterRefresh.failedPasses.length === 0 &&
+    shortLived.jupiterRefresh.cohortSize > 0 &&
+    jupiterCohortIds.size > 0
+  ) {
+    const jupiterClean = shortLived.jupiterRefresh.resolved > 0 ||
+      (await getCircuitRecord(params.db, CIRCUIT_SOURCE.JUPITER_PRICES)).consecutiveFailures === 0;
+    if (jupiterClean) {
+      for (const id of jupiterCohortIds) coveredJupiterIds.add(id);
+    }
+  }
   summary.sharedRefreshReceipts = {
     observations: stageableObservations,
-    ...(addressLaneOk && address.summary.enabled && !address.summary.circuitOpen && !address.summary.timedOut
-      ? { coveredAddressIds: nonReviewedIds }
-      : {}),
-    ...(shortLivedLaneOk && !shortLived.contractRefresh.timedOut && shortLived.contractRefresh.failedPasses.length === 0
-      ? { coveredContractIds: nonReviewedIds }
-      : {}),
-    ...(shortLivedLaneOk && !shortLived.jupiterRefresh.timedOut && shortLived.jupiterRefresh.failedPasses.length === 0
-      ? { coveredJupiterIds: nonReviewedIds }
-      : {}),
-    ...(summary.deferredBatches === 0 && !summary.timedOut && summary.errorClasses.length === 0
-      ? { coveredDexScreenerIds: nonReviewedIds }
-      : {}),
+    ...(coveredAddressIds.size > 0 ? { coveredAddressIds } : {}),
+    ...(coveredContractIds.size > 0 ? { coveredContractIds } : {}),
+    ...(coveredJupiterIds.size > 0 ? { coveredJupiterIds } : {}),
+    ...(coveredDexScreenerIds.size > 0 ? { coveredDexScreenerIds } : {}),
   };
   return summary;
 }

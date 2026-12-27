@@ -81,6 +81,7 @@ export interface UsdcUsdMark {
   price: number;
   observedAt: number;
   venueKey?: string;
+  venueKeys?: readonly string[];
 }
 
 export type CurveAnchorMark = UsdcUsdMark;
@@ -541,6 +542,14 @@ function resolveCurveStablecoin(
   return combined;
 }
 
+function resolveAnchorVenueKeys(anchor: CurveAnchorMark): readonly string[] {
+  const keys = [
+    ...(anchor.venueKeys ?? []),
+    ...(anchor.venueKey ? [anchor.venueKey] : []),
+  ].filter((key) => key.length > 0);
+  return keys.length > 0 ? [...new Set(keys)] : [CURVE_USDC_USD_VENUE_KEY];
+}
+
 function resolveSingleCurveConfig(
   config: CurvePoolConfig,
   context: CurveResolutionContext,
@@ -568,14 +577,13 @@ function resolveSingleCurveConfig(
     if (!anchor) return null;
     const quoteAssetUsdPrice = anchor.price;
     const quoteDepthUsd = raw.quoteDepthTokens != null ? raw.quoteDepthTokens * quoteAssetUsdPrice : undefined;
-    const anchorVenueKey = anchor.venueKey ?? CURVE_USDC_USD_VENUE_KEY;
     return normalizeResolvedCurveRoute(
       raw.impliedPrice * quoteAssetUsdPrice,
       Math.min(block.blockTimestamp, anchor.observedAt),
       routeType,
       0,
       ownPoolKeys,
-      [anchorVenueKey],
+      resolveAnchorVenueKeys(anchor),
       quoteDepthUsd,
     );
   }

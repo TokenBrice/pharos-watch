@@ -52,6 +52,7 @@ import {
   type LivePriceReferenceContext,
   type PriceSourceProvider,
   getRegistryLivePriceDiagnosticTarget,
+  isFreshVaultRateTombstone,
   isValidatedLivePriceNoQuote,
   projectPriceDerivation,
 } from "./helpers";
@@ -506,6 +507,12 @@ export async function fetchAuthoritativeLivePriceOverrides(
     }
   };
 
+  const recordRejectedVaultRateId = (assetId: string): void => {
+    if (!stats) return;
+    const rejectedIds = stats.rejectedVaultRateIds ?? (stats.rejectedVaultRateIds = []);
+    if (!rejectedIds.includes(assetId)) rejectedIds.push(assetId);
+  };
+
   let budgetExhaustedLogged = false;
   const logBudgetExhaustedOnce = (): void => {
     if (budgetExhaustedLogged) return;
@@ -584,9 +591,8 @@ export async function fetchAuthoritativeLivePriceOverrides(
         outcome = "empty";
         if (stats) stats.emptyCount += 1;
         const untrustedParent = readLastUntrustedParent(candidateContext);
-        if (candidateContext.lastRejectionReason === "vault-rate-rejected" && stats) {
-          const rejectedIds = stats.rejectedVaultRateIds ?? (stats.rejectedVaultRateIds = []);
-          if (!rejectedIds.includes(asset.id)) rejectedIds.push(asset.id);
+        if (candidateContext.lastRejectionReason === "vault-rate-rejected") {
+          recordRejectedVaultRateId(asset.id);
         }
         recordAttempt(index, asset, provider, {
           state: "attempted",
@@ -692,6 +698,13 @@ export async function fetchAuthoritativeLivePriceOverrides(
           chainRpcs: options?.chainRpcs,
           signal: liveSignal,
         });
+        // Persist and fence prefetched zero/out-of-bounds rejections BEFORE any
+        // parent-trust or stage-budget skips can bypass candidate execution.
+        for (const [assetId, prefetched] of liveContext.prefetchedVaultRates) {
+          if (prefetched.status !== "rejected") continue;
+          liveContext.vaultRateWrites?.set(assetId, { rate: 0, observedAt: prefetched.observedAt });
+          recordRejectedVaultRateId(assetId);
+        }
       }
     }
   }
@@ -781,6 +794,23 @@ export async function fetchAuthoritativeLivePriceOverrides(
         "warn",
         `[authoritative-price-sources] ${skippedIndices.length} live override candidates left undispatched without a budget abort`,
       );
+    }
+  }
+
+  // Fence generic price_cache replay for any candidate still carrying an
+  // uncleared fresh tombstone (e.g., skipped by parent-trust or stage budget).
+  if (stats && liveContext.vaultRateCache) {
+    const tombstoneNowSec = Math.floor(Date.now() / 1000);
+    for (const { asset, provider } of prioritizedCandidates) {
+      if (!provider.supportsCachedVaultRate || results.has(asset.id)) continue;
+      const written = liveContext.vaultRateWrites?.get(asset.id);
+      if (written) {
+        if (written.rate === 0) recordRejectedVaultRateId(asset.id);
+        continue;
+      }
+      if (isFreshVaultRateTombstone(liveContext.vaultRateCache.get(asset.id), tombstoneNowSec)) {
+        recordRejectedVaultRateId(asset.id);
+      }
     }
   }
 

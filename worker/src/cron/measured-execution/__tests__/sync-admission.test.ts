@@ -751,37 +751,22 @@ describe("measured execution overflow admission", () => {
     const unavailable = build();
     expect(hasCurveFiatMarketValuation(unavailable, capturedAt)).toBe(false);
     expect(hasCurveFiatMarketValuation(build(new Map([[counterId, { ...mark, observedAtSec: capturedAt - 1801 }]])), capturedAt)).toBe(false);
-    for (const bad of [
-      { upstreamKeys: undefined, pricePoolKeys: undefined },
-      { upstreamKeys: [] },
-      { upstreamKeys: ["venue:coingecko"] },
-      { upstreamKeys: [input.poolId] },
-      { upstreamKeys: undefined, pricePoolKeys: [input.poolId] },
-      { observedAtMode: undefined },
-    ]) {
+    for (const bad of [{ upstreamKeys: undefined, pricePoolKeys: undefined }, { upstreamKeys: [] }, { upstreamKeys: ["venue:coingecko"] }, { upstreamKeys: [input.poolId] }, { upstreamKeys: undefined, pricePoolKeys: [input.poolId] }, { observedAtMode: undefined }]) {
       expect(hasCurveFiatMarketValuation(build(new Map([[counterId, { ...mark, ...bad }]])), capturedAt)).toBe(false);
     }
-    expect(summarizeMeasuredExecutionQuoteFailures([{
-      target: unavailable, status: "failed", failureReason: DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE,
-    }])).toMatchObject({ scoreEligibleDiagnosticFailureCount: 1, scoreEligibleBlockingFailureCount: 0 });
-
+    expect(hasCurveFiatMarketValuation(build(new Map([[counterId, { ...mark, upstreamKeys: ["venue:coinbase", "oracle:chainlink-polygon-usdc"] }]])), capturedAt)).toBe(true);
+    expect(summarizeMeasuredExecutionQuoteFailures([{ target: unavailable, status: "failed", failureReason: DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE }]))
+      .toMatchObject({ scoreEligibleDiagnosticFailureCount: 1, scoreEligibleBlockingFailureCount: 0 });
     const measured = DexMeasuredExecutionTargetSchema.parse(build(new Map([[counterId, mark]])));
     const { valuationPolicy, ...legacy } = measured.tokenOut.marketMark!;
     expect(valuationPolicy).toBe("independent-token-market-v1");
     const legacyTarget = DexMeasuredExecutionTargetSchema.parse({ ...measured, tokenOut: { ...measured.tokenOut, marketMark: legacy } });
-    expect(hasCurveFiatMarketValuation(legacyTarget, capturedAt)).toBe(false);
-    expect(hasCurveFiatMarketValuation(measured, capturedAt)).toBe(true);
-    expect(measured.tokenOut.referencePriceUsd).toBe(marketUsd / 1e6);
+    expect([hasCurveFiatMarketValuation(legacyTarget, capturedAt), hasCurveFiatMarketValuation(measured, capturedAt), measured.tokenOut.referencePriceUsd]).toEqual([false, true, marketUsd / 1e6]);
     const issues = (amountOutRaw: bigint) => {
-      const point = materializeEvmQuotePoint({ amountInRaw: 1_000_000_000n, amountOutRaw, callData: "0x12",
-        returnData: "0x34", tokenIn: measured.tokenIn, tokenOut: measured.tokenOut, adapterMetadata: {} })!;
-      const profile = DexMeasuredExecutionProfileSchema.parse(buildDexMeasuredExecutionProfile({ target: measured, points: [point], targetGenerationId: "targets",
-        quoteGenerationId: "quotes", quotedAt: capturedAt, blockNumber: 1, blockHash: `0x${"ab".repeat(32)}`,
-        endpointAddress: pool as `0x${string}`, endpointCodeHash: `0x${"cd".repeat(32)}` }));
-      expect(hasQuotedCurveFiatMarketValuation(measured, profile)).toBe(true);
-      expect(hasQuotedCurveFiatMarketValuation(measured, { ...profile, tokenOut: legacyTarget.tokenOut })).toBe(false);
-      return validateDexMeasuredExecutionProfile({ profile, quotedTarget: measured, currentTarget: measured,
-        expectedTargetGenerationId: "targets", expectedQuoteGenerationId: "quotes", nowSec: capturedAt });
+      const point = materializeEvmQuotePoint({ amountInRaw: 1_000_000_000n, amountOutRaw, callData: "0x12", returnData: "0x34", tokenIn: measured.tokenIn, tokenOut: measured.tokenOut, adapterMetadata: {} })!;
+      const profile = DexMeasuredExecutionProfileSchema.parse(buildDexMeasuredExecutionProfile({ target: measured, points: [point], targetGenerationId: "targets", quoteGenerationId: "quotes", quotedAt: capturedAt, blockNumber: 1, blockHash: `0x${"ab".repeat(32)}`, endpointAddress: pool as `0x${string}`, endpointCodeHash: `0x${"cd".repeat(32)}` }));
+      expect([hasQuotedCurveFiatMarketValuation(measured, profile), hasQuotedCurveFiatMarketValuation(measured, { ...profile, tokenOut: legacyTarget.tokenOut })]).toEqual([true, false]);
+      return validateDexMeasuredExecutionProfile({ profile, quotedTarget: measured, currentTarget: measured, expectedTargetGenerationId: "targets", expectedQuoteGenerationId: "quotes", nowSec: capturedAt });
     };
     expect(issues(1_000_000_000_000n)).not.toContain("quote-price-mismatch");
     expect(issues(1_040_000_000_000n)).toContain("quote-price-mismatch");

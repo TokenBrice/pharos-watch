@@ -106,12 +106,18 @@ async function fetchKavaJson(
     return null;
   }
   if (options?.blockHeight != null) {
-    const responseHeight = result.response.headers.get("x-cosmos-block-height");
-    if (responseHeight !== String(options.blockHeight)) {
+    const expectedHeight = String(options.blockHeight);
+    // grpc-gateway commonly prefixes the metadata; require at least one echo,
+    // and reject conflicting echoes instead of trusting the request header.
+    const echoes = [
+      result.response.headers.get("grpc-metadata-x-cosmos-block-height"),
+      result.response.headers.get("x-cosmos-block-height"),
+    ].filter((value): value is string => value !== null);
+    if (echoes.length === 0 || echoes.some((value) => value !== expectedHeight)) {
       logWorkerEventArgs(
         "lib",
         "warn",
-        `[kava-pricefeed] (${family}) response block height mismatch: expected ${options.blockHeight}, got ${responseHeight ?? "missing"}`,
+        `[kava-pricefeed] (${family}) response block height mismatch: expected ${expectedHeight}, got ${echoes.length > 0 ? echoes.join(",") : "missing"}`,
       );
       return null;
     }

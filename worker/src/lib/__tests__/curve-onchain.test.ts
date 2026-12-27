@@ -119,7 +119,7 @@ describe("fetchCurveOnchainPrices", () => {
   it("batches all 46 CURVE_POOL_CONFIGS via Multicall3 with multi-anchor support and closing-block verification", async () => {
     const anchors: CurveAnchorMarks = {
       USDC: PAR_MARK,
-      EURC: { price: 1.07, observedAt: NOW / 1000 - 15, venueKey: "venue:kraken" },
+      EURC: { price: 1.07, observedAt: NOW / 1000 - 15, venueKeys: ["venue:coinbase", "venue:kraken"] },
       PAXG: { price: 3_600, observedAt: NOW / 1000 - 20, venueKey: "venue:kraken" },
     };
     mockHealthyMulticall(CURVE_POOL_CONFIGS);
@@ -130,10 +130,9 @@ describe("fetchCurveOnchainPrices", () => {
     expect(mockMulticall3).toHaveBeenCalled();
     expect(mockMulticall3.mock.calls.every(([, , , opts]) => opts?.multicallBatchSize === 24)).toBe(true);
     expect(full.value.prices.get("europ-schuman")).toBeCloseTo(1.07, 4);
-    expect(full.value.anchorVenueKeysByCoinId?.get("europ-schuman")).toEqual(["venue:kraken"]);
+    expect(full.value.anchorVenueKeysByCoinId?.get("europ-schuman")).toEqual(["venue:coinbase", "venue:kraken"]);
     expect(full.value.prices.get("xaut-tether")).toBeCloseTo(3_600, 1);
     expect(full.value.anchorVenueKeysByCoinId?.get("xaut-tether")).toEqual(["venue:kraken"]);
-    // 4 chains x 2 (opening + closing header verification)
     expect(mockBlockHeader).toHaveBeenCalledTimes(8);
   });
 
@@ -141,16 +140,10 @@ describe("fetchCurveOnchainPrices", () => {
     const keys = CURVE_POOL_CONFIGS.map((c) => `${c.stablecoinId}:${c.chain}:${c.poolAddress.toLowerCase()}:${c.inputIndex}:${c.outputIndex}`);
     expect(new Set(keys).size).toBe(keys.length);
     const upstream = configuredPrimaryUpstreamKeys("alusd-alchemix", "venue:kraken");
-    for (const k of [
-      "ethereum:0x17f9682c9cd1a448b31c0428f1d0783ed13a9fa3",
-      "ethereum:0x13e12bb0e6a2f1a3d6901a59a9d585e89a6243e1",
-      "ethereum:0x4dece678ceceb27446b35c672dc7d61f30bad69e",
-      "venue:kraken",
-    ]) expect(upstream.has(k)).toBe(true);
+    for (const k of ["ethereum:0x17f9682c9cd1a448b31c0428f1d0783ed13a9fa3", "ethereum:0x13e12bb0e6a2f1a3d6901a59a9d585e89a6243e1", "ethereum:0x4dece678ceceb27446b35c672dc7d61f30bad69e", "venue:kraken"]) expect(upstream.has(k)).toBe(true);
     expect(upstream.has("venue:bitstamp")).toBe(false);
     const usd1Upstream = configuredPrimaryUpstreamKeys("usd1-world-liberty-financial");
-    expect(usd1Upstream.has("ethereum:0xc09e82f81cb811db0922dd48206fc2e212322caf")).toBe(true);
-    expect(usd1Upstream.has("ethereum:0x4f493b7de8aac7d55f71853688b1f7c8f0243c85")).toBe(true);
+    expect([usd1Upstream.has("ethereum:0xc09e82f81cb811db0922dd48206fc2e212322caf"), usd1Upstream.has("ethereum:0x4f493b7de8aac7d55f71853688b1f7c8f0243c85")]).toEqual([true, true]);
   });
 
   it.each([
@@ -203,31 +196,18 @@ describe("fetchCurveOnchainPrices", () => {
   });
 
   it("publishes [metapoolKey, basePoolKey] for useUnderlying metapools and skips LP-index balances()", async () => {
-    const usd1 = CURVE_POOL_CONFIGS.find((c) => c.stablecoinId === "usd1-world-liberty-financial")!;
-    const callsSeen: EvmMulticall3Call[] = [];
-    mockMulticall3.mockImplementation(async (_chain, calls) => {
-      callsSeen.push(...calls);
-      return calls.map((c) => ({ label: c.label, success: true, returnData: hexWord("1001003134504998648") }));
-    });
+    const usd1 = CURVE_POOL_CONFIGS.find((c) => c.stablecoinId === "usd1-world-liberty-financial")!, callsSeen: EvmMulticall3Call[] = [];
+    mockMulticall3.mockImplementation(async (_c, calls) => { callsSeen.push(...calls); return calls.map((c) => ({ label: c.label, success: true, returnData: hexWord("1001003134504998648") })); });
     const outcome = await fetchCurveOnchainPrices([usd1], PAR_MARK);
     expect(outcome.kind).toBe("ok");
     expect(outcome.value.prices.get("usd1-world-liberty-financial")).toBeCloseTo(1 / 1.0010031345049986, 10);
-    expect(outcome.value.pricePoolKeysByCoinId.get("usd1-world-liberty-financial")).toEqual([
-      "ethereum:0xc09e82f81cb811db0922dd48206fc2e212322caf",
-      "ethereum:0x4f493b7de8aac7d55f71853688b1f7c8f0243c85",
-    ]);
-    // Only get_dy_underlying, never balances() on metapools
-    expect(callsSeen).toHaveLength(1);
-    expect(callsSeen[0]!.callData.startsWith("0x07211ef7")).toBe(true);
+    expect(outcome.value.pricePoolKeysByCoinId.get("usd1-world-liberty-financial")).toEqual(["ethereum:0xc09e82f81cb811db0922dd48206fc2e212322caf", "ethereum:0x4f493b7de8aac7d55f71853688b1f7c8f0243c85"]);
+    expect([callsSeen.length, callsSeen[0]!.callData.startsWith("0x07211ef7")]).toEqual([1, true]);
   });
 
   it("uses buy/sell midpoint on Twocrypto (uint256) pools and buy price on StableSwap (int128)", async () => {
-    const twoCrypto = makeCurveConfig({
-      stablecoinId: "zchf-frankencoin", poolAddress: addr(77), indexAbi: "uint256", inputDecimals: 18, outputDecimals: 18,
-    });
-    const stableSwap = makeCurveConfig({
-      stablecoinId: "usd0-usual", poolAddress: addr(78), inputDecimals: 6, outputDecimals: 18,
-    });
+    const twoCrypto = makeCurveConfig({ stablecoinId: "zchf-frankencoin", poolAddress: addr(77), indexAbi: "uint256", inputDecimals: 18, outputDecimals: 18 });
+    const stableSwap = makeCurveConfig({ stablecoinId: "usd0-usual", poolAddress: addr(78), inputDecimals: 6, outputDecimals: 18 });
     mockHealthyMulticall([twoCrypto, stableSwap], {
       priceByPool: {
         [twoCrypto.poolAddress.toLowerCase()]: { buyPrice: 1.164, sellSmallPrice: 1.156, sellImpactPrice: 1.154 },
@@ -243,19 +223,10 @@ describe("fetchCurveOnchainPrices", () => {
   it("combines passing routes via exit-depth weighted median and oldest clock", async () => {
     const routes = [1, 2, 3].map((n) => makeCurveConfig({ stablecoinId: "multi", poolAddress: addr(n) }));
     mockHealthyMulticall(routes, {
-      priceByPool: {
-        [addr(1)]: { buyPrice: 1.0 },
-        [addr(2)]: { buyPrice: 1.002 },
-        [addr(3)]: { buyPrice: 1.25 },
-      },
-      quoteBalRawByPool: {
-        [addr(1)]: 70_000_000_000n,
-        [addr(2)]: 65_000_000_000n,
-        [addr(3)]: 40_000_000_000n,
-      },
+      priceByPool: { [addr(1)]: { buyPrice: 1.0 }, [addr(2)]: { buyPrice: 1.002 }, [addr(3)]: { buyPrice: 1.25 } },
+      quoteBalRawByPool: { [addr(1)]: 70_000_000_000n, [addr(2)]: 65_000_000_000n, [addr(3)]: 40_000_000_000n },
     });
-    const outcome = await fetchCurveOnchainPrices(routes, PAR_MARK);
-    expect(outcome.value.prices.get("multi")).toBeCloseTo(1.002, 3);
+    expect((await fetchCurveOnchainPrices(routes, PAR_MARK)).value.prices.get("multi")).toBeCloseTo(1.002, 3);
   });
 
   it.each([null, { price: 0.87, observedAt: NOW / 1000 - 301 }])("withholds Curve prices without a fresh USDC/USD mark", async (mark) => {
@@ -345,27 +316,21 @@ describe("fetchCurveOnchainPrices", () => {
       hopToken("token-b", 2, { hop: { viaStablecoinId: "token-c" } }),
       hopToken("token-c", 3),
     ];
-    mockHealthyMulticall(routes, {
-      priceByPool: { [addr(1)]: { buyPrice: 1.003 }, [addr(2)]: { buyPrice: 1.002 }, [addr(3)]: { buyPrice: 1.001 } },
-    });
+    mockHealthyMulticall(routes, { priceByPool: { [addr(1)]: { buyPrice: 1.003 }, [addr(2)]: { buyPrice: 1.002 }, [addr(3)]: { buyPrice: 1.001 } } });
     const ok = await fetchCurveOnchainPrices(routes, PAR_MARK);
     expect(ok.value.prices.get("token-a")).toBeCloseTo(1.003 * 1.002 * 1.001, 4);
     expect(ok.value.hopDepthByCoinId.get("token-a")).toBe(2);
-
     const cyclic = [
       hopToken("a", 10, { hop: { viaStablecoinId: "b" }, routeType: "chained-hop", maxHopDepth: 2 }),
       hopToken("b", 11, { hop: { viaStablecoinId: "a" }, routeType: "chained-hop", maxHopDepth: 2 }),
     ];
     mockHealthyMulticall(cyclic);
     expect((await fetchCurveOnchainPrices(cyclic, PAR_MARK)).value.prices.size).toBe(0);
-
     mockBlockNumber.mockImplementation(async (chain) => chain === "base" ? null : FRESH_BLOCK_NUMBER);
     const partialRoutes = [makeCurveConfig(), makeCurveConfig({ stablecoinId: "on-base", chain: "base", poolAddress: addr(50) })];
     mockHealthyMulticall(partialRoutes);
     const partial = await fetchCurveOnchainPrices(partialRoutes, PAR_MARK);
-    expect(partial.kind).toBe("ok");
-    expect([...partial.value.prices.keys()]).toEqual(["usdt-tether"]);
-    expect(Object.keys(partial.value.unavailableChains!)).toEqual(["base"]);
+    expect([partial.kind, [...partial.value.prices.keys()], Object.keys(partial.value.unavailableChains!)]).toEqual(["ok", ["usdt-tether"], ["base"]]);
   });
 
   it.each([[300, "ok", 1], [301, "upstream-error", 0]] as const)(
@@ -403,13 +368,7 @@ describe("fetchCurveOracleEma", () => {
   it("rejects out-of-band EMA values, >30s future skew, and missing RPC values", async () => {
     vi.mocked(fetchEvmBlockNumber).mockResolvedValue(200);
     const nowSec = NOW / 1000;
-    for (const [raw, timestamp] of [
-      [10n * U18, nowSec],
-      [0n, nowSec],
-      [null, nowSec],
-      [U18, null],
-      [U18, nowSec + 31],
-    ] as const) {
+    for (const [raw, timestamp] of [[10n * U18, nowSec], [0n, nowSec], [null, nowSec], [U18, null], [U18, nowSec + 31]] as const) {
       vi.mocked(fetchEvmUint256AtBlock).mockResolvedValue(raw);
       vi.mocked(fetchEvmBlockTimestamp).mockResolvedValue(timestamp);
       expect(await fetchCurveOracleEma("ethereum", "0xaa", "0xbb", new Map())).toBeNull();

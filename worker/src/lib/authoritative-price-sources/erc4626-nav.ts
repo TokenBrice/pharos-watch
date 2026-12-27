@@ -21,15 +21,18 @@ import {
   ERC4626_NAV_MIN_RATIO,
   ETHEREUM_CHAIN,
   fetchVaultAssetsPerShareViaSelector,
+  isValidatedLivePriceNoQuote,
   PROTOCOL_REDEEM_SOURCE,
   ratioToNumber,
   resolveTrustedOverrideParent,
   resolveVaultAssetsPerShareWithCache,
   USDC_CIRCLE_ID,
+  VALIDATED_LIVE_PRICE_NO_QUOTE,
   type CachedVaultRate,
   type CurrentPriceOverride,
   type Erc4626NavVaultConfig,
   type LivePriceContext,
+  type LivePriceFetchResult,
   type PrefetchedVaultRate,
   type PriceSourceProvider,
 } from "./helpers";
@@ -156,7 +159,7 @@ function createVaultNavProvider(input: {
       asset: PeggedAsset,
       context: LivePriceContext,
       signal?: AbortSignal,
-    ): Promise<CurrentPriceOverride | null> {
+    ): Promise<LivePriceFetchResult> {
       const config = input.vaultsById.get(asset.id);
       if (!config) return null;
       const parent = resolveTrustedOverrideParent(
@@ -173,7 +176,11 @@ function createVaultNavProvider(input: {
       const prefetched = context.prefetchedVaultRates?.get(asset.id);
       const resolved = await resolveVaultAssetsPerShareWithCache(asset, context, () => {
         if (prefetched) {
-          return Promise.resolve(prefetched.status === "ok" ? prefetched.rate : null);
+          return Promise.resolve(
+            prefetched.status === "ok"
+              ? { rate: prefetched.rate, observedAt: prefetched.observedAt }
+              : { rate: null, observedAt: prefetched.observedAt },
+          );
         }
         return fetchVaultAssetsPerShareViaSelector(
           config,
@@ -184,9 +191,11 @@ function createVaultNavProvider(input: {
           { throwOnNullQuote: true, chainRpcs: context.chainRpcs },
         );
       });
-      if (!resolved) return null;
+      if (!resolved) {
+        return context.lastRejectionReason === "vault-rate-rejected" ? VALIDATED_LIVE_PRICE_NO_QUOTE : null;
+      }
       if (resolved.cachedObservedAt != null) return buildCachedRateLiveOverride(parent, resolved.rate, resolved.cachedObservedAt);
-      const override = buildParentDerivedLiveOverride(parent, resolved.rate);
+      const override = buildParentDerivedLiveOverride(parent, resolved.rate, resolved.observedAt);
       // Name the vault method only for this successful live read; cached rates keep their own clock.
       return override && { ...override, metadata: { ...override.metadata, navMethod: input.methodLabel } };
     },
@@ -492,7 +501,11 @@ export async function resolveVaultNavSupplyPrice(
     const override = await provider.fetchLivePrice!(stub, context, signal);
     if (db) {
       if (liveAllowed && override) {
-        await recordOutcomeSafe(db, circuitSource, "source" in override && override.source !== CACHED_VAULT_RATE_SOURCE);
+        await recordOutcomeSafe(
+          db,
+          circuitSource,
+          isValidatedLivePriceNoQuote(override) || ("source" in override && override.source !== CACHED_VAULT_RATE_SOURCE),
+        );
       }
       if (context.vaultRateWrites!.size > 0) {
         await writeVaultRateCache(db, context.vaultRateWrites!, nowSec);

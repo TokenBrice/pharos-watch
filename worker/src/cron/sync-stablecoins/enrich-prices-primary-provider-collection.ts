@@ -396,31 +396,39 @@ export async function buildPrimaryPricePlan(
   const geckoIds = [...new Set(candidates.map((asset) => asset.geckoId).filter(isUsableGeckoId))];
   if (candidates.some((asset) => asset.id === "hbd-hive") && !geckoIds.includes("hive")) geckoIds.push("hive");
 
-  const coinbaseSymbols = [
-    ...new Set(
-      candidates
-        .filter((asset) => matchesCuratedCoinbaseAsset(asset.symbol, asset.id))
-        .map((asset) => asset.symbol.toUpperCase()),
-    ),
-  ];
+  const coinbaseSymbolSet = new Set(
+    candidates
+      .filter((asset) => matchesCuratedCoinbaseAsset(asset.symbol, asset.id))
+      .map((asset) => asset.symbol.toUpperCase()),
+  );
   const krakenSymbolSet = new Set(
     candidates
       .filter((asset) => matchesCuratedKrakenAsset(asset.symbol, asset.id))
       .map((asset) => asset.symbol.toUpperCase()),
   );
   const curveRequested = candidates.some((asset) => curveEligibleIds.has(asset.id));
+  if (curveAllowed && curveRequested) {
+    const candidateIdSet = new Set(candidates.map((asset) => asset.id));
+    for (const config of CURVE_POOL_CONFIGS) {
+      if (!candidateIdSet.has(config.stablecoinId)) continue;
+      if (config.terminalQuoteAsset === "EURC") {
+        if (krakenAllowed) krakenSymbolSet.add("EURC");
+        if (coinbaseAllowed) coinbaseSymbolSet.add("EURC");
+      }
+      if (config.terminalQuoteAsset === "PAXG") {
+        if (krakenAllowed) krakenSymbolSet.add("PAXG");
+        if (coinbaseAllowed) coinbaseSymbolSet.add("PAXG");
+      }
+      if (config.terminalQuoteAsset === "USDT" && coinbaseAllowed) {
+        coinbaseSymbolSet.add("USDT");
+      }
+    }
+  }
+  const coinbaseSymbols = [...coinbaseSymbolSet];
   const coinbaseNeedsUsdcAnchor = coinbaseAllowed && coinbaseSymbols.some((symbol) => COINBASE_PRODUCTS.some((product) =>
     product.symbol === symbol && product.quoteAsset === "USDC"));
   if (krakenAllowed && ((curveAllowed && curveRequested) || coinbaseNeedsUsdcAnchor)) {
     krakenSymbolSet.add("USDC");
-  }
-  if (krakenAllowed && curveAllowed && curveRequested) {
-    const candidateIdSet = new Set(candidates.map((asset) => asset.id));
-    for (const config of CURVE_POOL_CONFIGS) {
-      if (!candidateIdSet.has(config.stablecoinId)) continue;
-      if (config.terminalQuoteAsset === "EURC") krakenSymbolSet.add("EURC");
-      if (config.terminalQuoteAsset === "PAXG") krakenSymbolSet.add("PAXG");
-    }
   }
   const krakenSymbols = [...krakenSymbolSet];
   const shouldFetchBitstamp = candidates.some((asset) => matchesCuratedBitstampAsset(asset.symbol, asset.id)) ||
@@ -634,6 +642,7 @@ export async function collectPrimaryProviderQuotes(params: {
         }
       }
       quoteMaps.usdcAnchorVenueKey = usdcUsd?.venueKey ?? null;
+      const coinbaseAnchorVenueKeysBySymbol = new Map<string, readonly string[]>();
 
       if (sourceAllowed.coinbase && coinbaseSymbols.length > 0) {
         await runPrimaryProviderFetch(db, signal, CIRCUIT_SOURCE.COINBASE_PRICES, "Coinbase ticker", async () => {
@@ -666,6 +675,8 @@ export async function collectPrimaryProviderQuotes(params: {
             }
             quoteMaps.coinbasePrices.set(symbol, parent ? price * parent.price : price);
             quoteMaps.coinbaseObservedAtBySymbol.set(symbol, parent ? Math.min(observedAt, parent.observedAt) : observedAt);
+            const coinbaseKeys = parent?.venueKey ? ["venue:coinbase", parent.venueKey] : ["venue:coinbase"];
+            coinbaseAnchorVenueKeysBySymbol.set(symbol, coinbaseKeys);
           }
           return isSuccessfulOutcome(outcome);
         });
@@ -682,11 +693,22 @@ export async function collectPrimaryProviderQuotes(params: {
           curveCheckNowSec - mark.observedAt <= curveMaxAgeSec;
 
         const pickCurveAnchor = (
-          candidatesList: Array<{ source: "bitstamp" | "kraken" | "coinbase"; price: number | undefined; observedAt: number | undefined; venueKey: string }>,
+          candidatesList: Array<{
+            source: "bitstamp" | "kraken" | "coinbase";
+            price: number | undefined;
+            observedAt: number | undefined;
+            venueKey?: string;
+            venueKeys?: readonly string[];
+          }>,
         ): CurveAnchorMark | undefined => {
           for (const candidate of candidatesList) {
             if (isFreshUpstreamAnchor(candidate.source, candidate.price, candidate.observedAt, curveCheckNowSec, curveMaxAgeSec)) {
-              return { price: candidate.price!, observedAt: candidate.observedAt!, venueKey: candidate.venueKey };
+              return {
+                price: candidate.price!,
+                observedAt: candidate.observedAt!,
+                ...(candidate.venueKey ? { venueKey: candidate.venueKey } : {}),
+                ...(candidate.venueKeys ? { venueKeys: candidate.venueKeys } : {}),
+              };
             }
           }
           return undefined;
@@ -713,9 +735,17 @@ export async function collectPrimaryProviderQuotes(params: {
         ]);
         if (usdtAnchor) anchorUsdMarks.USDT = usdtAnchor;
 
+        const coinbaseEurcVenueKeys = coinbaseAnchorVenueKeysBySymbol.get("EURC");
         const eurcAnchor = pickCurveAnchor([
           { source: "kraken", price: quoteMaps.krakenPrices.get("EURC"), observedAt: quoteMaps.krakenObservedAtBySymbol.get("EURC"), venueKey: "venue:kraken" },
-          { source: "coinbase", price: quoteMaps.coinbasePrices.get("EURC"), observedAt: quoteMaps.coinbaseObservedAtBySymbol.get("EURC"), venueKey: "venue:coinbase" },
+          {
+            source: "coinbase",
+            price: quoteMaps.coinbasePrices.get("EURC"),
+            observedAt: quoteMaps.coinbaseObservedAtBySymbol.get("EURC"),
+            ...(coinbaseEurcVenueKeys && coinbaseEurcVenueKeys.length > 1
+              ? { venueKeys: coinbaseEurcVenueKeys }
+              : { venueKey: "venue:coinbase" }),
+          },
         ]);
         if (eurcAnchor) anchorUsdMarks.EURC = eurcAnchor;
 

@@ -12,33 +12,18 @@ vi.mock("../../../lib/stablecoins-cache", async (importOriginal) => ({
 import { loadTrackedStablecoinMaps } from "../orchestrator-phases/lookups";
 import { computePriceConsensus } from "../../../lib/price-consensus";
 import { getClosedReferenceDexValuation } from "../../../lib/dex-api-token-pricing";
+import { classifyDexObservationLineage } from "../../../lib/dex-liquidity-price-lineage";
 
 const NOW_SEC = 1_700_000_000;
 
 function makeAsset(overrides: Partial<StablecoinData> & Pick<StablecoinData, "id" | "price">): StablecoinData {
-  const base = {
-    name: overrides.id,
-    symbol: overrides.id,
-    geckoId: null,
-    pegType: "peggedUSD",
-    pegMechanism: "test",
-    priceSource: "coingecko",
-    priceConfidence: "single-source",
-    priceUpdatedAt: NOW_SEC - 60,
-    priceObservedAt: NOW_SEC - 60,
-    priceObservedAtMode: "upstream",
-    priceSyncedAt: NOW_SEC - 60,
-    consensusSources: [],
-    agreeSources: ["coingecko"],
-    circulating: { peggedUSD: 1_000_000 },
-    circulatingPrevDay: {},
-    circulatingPrevWeek: {},
-    circulatingPrevMonth: {},
-    chainCirculating: {},
-    chains: [],
-    supplySource: undefined,
-  };
-  return { ...base, ...overrides } as StablecoinData;
+  return {
+    name: overrides.id, symbol: overrides.id, geckoId: null, pegType: "peggedUSD", pegMechanism: "test",
+    priceSource: "coingecko", priceConfidence: "single-source", priceUpdatedAt: NOW_SEC - 60, priceObservedAt: NOW_SEC - 60,
+    priceObservedAtMode: "upstream", priceSyncedAt: NOW_SEC - 60, consensusSources: [], agreeSources: ["coingecko"],
+    circulating: { peggedUSD: 1_000_000 }, circulatingPrevDay: {}, circulatingPrevWeek: {}, circulatingPrevMonth: {},
+    chainCirculating: {}, chains: [], supplySource: undefined, ...overrides,
+  } as StablecoinData;
 }
 
 describe("loadTrackedStablecoinMaps", () => {
@@ -46,31 +31,35 @@ describe("loadTrackedStablecoinMaps", () => {
     loadStablecoinsCache.mockReset();
   });
 
+  it("leaves upstreamKeys undefined when any USDC contributor is unmapped (counterparty-venue-unmapped)", async () => {
+    loadStablecoinsCache.mockResolvedValue({
+      kind: "ok", updatedAt: NOW_SEC,
+      payload: { peggedAssets: [makeAsset({
+        id: "usdc-circle", symbol: "USDC", price: 1, priceSource: "binance+coingecko",
+        agreeSources: ["binance", "coingecko"], priceConfidence: "high",
+      })] },
+    });
+    const { stablecoinPriceById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
+    const mark = stablecoinPriceById.marketMarks?.get("usdc-circle");
+    expect(mark?.upstreamKeys).toBeUndefined();
+    expect("venueMarketMarks" in stablecoinPriceById).toBe(false);
+    expect(classifyDexObservationLineage({
+      price: 1, tvl: 1e6, chain: "ethereum", protocol: "uniswap-v3", observedAt: NOW_SEC - 60,
+      identityConfidence: "exact", sourceFamily: "direct_api",
+      poolKey: "ethereum:0x1111111111111111111111111111111111111111",
+      counterpartyPrice: { stablecoinId: "usdc-circle", ...mark! },
+    })).toBe("counterparty-venue-unmapped");
+  });
+
   it("retains fresh corroborated NAV prices for CL target references", async () => {
     loadStablecoinsCache.mockResolvedValue({
-      kind: "ok",
-      updatedAt: NOW_SEC,
-      payload: {
-        peggedAssets: [
-          makeAsset({
-            id: "slvon-ondo",
-            price: 52.37,
-            priceConfidence: "high",
-            circulating: { peggedUSD: 100, peggedEUR: 250 },
-            agreeSources: ["coingecko", "coingecko-onchain-address", "alchemy-address"],
-          }),
-          makeAsset({
-            id: "susn-noon",
-            price: 1.2055005012280287,
-            priceConfidence: "high",
-            agreeSources: ["coingecko", "coingecko-onchain-address", "alchemy-address"],
-          }),
-        ],
-      },
+      kind: "ok", updatedAt: NOW_SEC,
+      payload: { peggedAssets: [
+        makeAsset({ id: "slvon-ondo", price: 52.37, priceConfidence: "high", circulating: { peggedUSD: 100, peggedEUR: 250 }, agreeSources: ["coingecko", "coingecko-onchain-address", "alchemy-address"] }),
+        makeAsset({ id: "susn-noon", price: 1.2055005012280287, priceConfidence: "high", agreeSources: ["coingecko", "coingecko-onchain-address", "alchemy-address"] }),
+      ] },
     });
-
     const { stablecoinPriceById, stablecoinMcapById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
-
     expect(stablecoinPriceById.get("slvon-ondo")).toBe(52.37);
     expect(stablecoinPriceById.get("susn-noon")).toBe(1.2055005012280287);
     expect(stablecoinMcapById).toEqual(new Map([["slvon-ondo", 350], ["susn-noon", 1_000_000]]));
@@ -78,23 +67,10 @@ describe("loadTrackedStablecoinMaps", () => {
 
   it("rejects fallback-only multi-source tracked prices for CL target references", async () => {
     loadStablecoinsCache.mockResolvedValue({
-      kind: "ok",
-      updatedAt: NOW_SEC,
-      payload: {
-        peggedAssets: [
-          makeAsset({
-            id: "usdc-circle",
-            price: 0.42,
-            priceConfidence: "high",
-            priceSource: "dexscreener-address+alchemy-address",
-            agreeSources: ["dexscreener-address", "alchemy-address"],
-          }),
-        ],
-      },
+      kind: "ok", updatedAt: NOW_SEC,
+      payload: { peggedAssets: [makeAsset({ id: "usdc-circle", price: 0.42, priceConfidence: "high", priceSource: "dexscreener-address+alchemy-address", agreeSources: ["dexscreener-address", "alchemy-address"] })] },
     });
-
     const { stablecoinPriceById, stablecoinMcapById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
-
     expect(stablecoinPriceById.has("usdc-circle")).toBe(false);
     expect(stablecoinMcapById).toEqual(new Map([["usdc-circle", 1_000_000]]));
   });
@@ -119,14 +95,14 @@ describe("loadTrackedStablecoinMaps", () => {
       : undefined);
   });
 
-  it("retains physical dependencies of the trUSD primary price only for Curve pool execution", async () => {
-    const asset = makeAsset({ id: "trusd-tori", price: 0.997, priceSource: "coingecko+curve-onchain",
+  it("retains physical dependencies of a Curve-priced primary only for Curve pool execution", async () => {
+    const asset = makeAsset({ id: "dusd-alto", price: 0.997, priceSource: "coingecko+curve-onchain",
       agreeSources: ["coingecko", "curve-onchain"], priceConfidence: "high" });
     loadStablecoinsCache.mockResolvedValue({ kind: "ok", updatedAt: NOW_SEC, payload: { peggedAssets: [asset] } });
     const { stablecoinPriceById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
     expect(stablecoinPriceById.marketMarks?.has(asset.id)).toBe(false);
     expect(stablecoinPriceById.curveExecutionMarks?.get(asset.id)?.upstreamKeys).toContain(
-      "ethereum:0xd1d954bc94c843815ec7b8119f2de00af27fa6ff",
+      "ethereum:0x104d6a1b97a6cef88d905d7b865a378d90be932a",
     );
   });
 
@@ -137,51 +113,31 @@ describe("loadTrackedStablecoinMaps", () => {
       { source: "coingecko", weight: 1, price: 1.051, observedAt: at - 30, observedAtMode: "upstream" },
     ], 1.05, 100)!;
     expect(quote).toMatchObject({ observedAt: at - 60, observedAtMode: "local_fetch" });
-    loadStablecoinsCache.mockResolvedValue({ kind: "ok", updatedAt: at, payload: { peggedAssets: [makeAsset({
-      id: "eurc-circle", price: quote.price, priceSource: quote.source, agreeSources: quote.agreeSources,
-      priceConfidence: quote.confidence, priceObservedAt: quote.observedAt, priceObservedAtMode: quote.observedAtMode,
-    })] } });
+    loadStablecoinsCache.mockResolvedValue({ kind: "ok", updatedAt: at, payload: { peggedAssets: [makeAsset({ id: "eurc-circle", price: quote.price, priceSource: quote.source, agreeSources: quote.agreeSources, priceConfidence: quote.confidence, priceObservedAt: quote.observedAt, priceObservedAtMode: quote.observedAtMode })] } });
     const { stablecoinPriceById } = await loadTrackedStablecoinMaps({} as D1Database, at);
     expect(stablecoinPriceById.get("eurc-circle")).toBeCloseTo(1.0505);
-    expect(getClosedReferenceDexValuation(stablecoinPriceById, "eurc-circle", at)?.mark)
-      .toMatchObject({ observedAtSec: at - 60, corroboration: "multi-source" });
+    expect(getClosedReferenceDexValuation(stablecoinPriceById, "eurc-circle", at)?.mark).toMatchObject({ observedAtSec: at - 60, corroboration: "multi-source" });
     const { corroboration: _, ...singleSource } = stablecoinPriceById.marketMarks!.get("eurc-circle")!;
-    const singleSourcePrices = Object.assign(new Map(stablecoinPriceById), { marketMarks: new Map([["eurc-circle", singleSource]]) });
-    expect(getClosedReferenceDexValuation(singleSourcePrices, "eurc-circle", at)?.mark).toBeNull();
+    expect(getClosedReferenceDexValuation(Object.assign(new Map(stablecoinPriceById), { marketMarks: new Map([["eurc-circle", singleSource]]) }), "eurc-circle", at)?.mark).toBeNull();
   });
 
   it("admits fresh observed soft primaries only as comparison anchors", async () => {
     loadStablecoinsCache.mockResolvedValue({
-      kind: "ok",
-      updatedAt: NOW_SEC,
-      payload: {
-        peggedAssets: [
-          makeAsset({ id: "mai-qidao", price: 0.996 }),
-          makeAsset({ id: "usda-alpha-partner", price: 0.92, priceObservedAt: NOW_SEC - 1_800 }),
-          makeAsset({ id: "pathusd-bridge", price: 0.999 }),
-          makeAsset({ id: "wars-argentine-peso", price: 0.0006 }),
-          makeAsset({ id: "stale", price: 1, priceObservedAt: NOW_SEC - 1_801 }),
-          makeAsset({ id: "future", price: 1, priceObservedAt: NOW_SEC + 1 }),
-          makeAsset({ id: "unclocked", price: 1, priceObservedAt: undefined, priceUpdatedAt: undefined }),
-          makeAsset({ id: "null-market-clock", price: 1, priceObservedAt: null, priceUpdatedAt: NOW_SEC }),
-          makeAsset({ id: "nominal", price: 1, priceSource: "protocol-par" }),
-          makeAsset({ id: "invalid", price: Number.NaN }),
-          makeAsset({ id: "zero", price: 0 }),
-          makeAsset({ id: "fallback", price: 1, priceConfidence: "fallback" }),
-          makeAsset({ id: "cached", price: 1, priceSource: "cached" }),
-        ],
-      },
+      kind: "ok", updatedAt: NOW_SEC,
+      payload: { peggedAssets: [
+        makeAsset({ id: "mai-qidao", price: 0.996 }), makeAsset({ id: "usda-alpha-partner", price: 0.92, priceObservedAt: NOW_SEC - 1_800 }),
+        makeAsset({ id: "pathusd-bridge", price: 0.999 }), makeAsset({ id: "wars-argentine-peso", price: 0.0006 }),
+        makeAsset({ id: "stale", price: 1, priceObservedAt: NOW_SEC - 1_801 }), makeAsset({ id: "future", price: 1, priceObservedAt: NOW_SEC + 1 }),
+        makeAsset({ id: "unclocked", price: 1, priceObservedAt: undefined, priceUpdatedAt: undefined }),
+        makeAsset({ id: "null-market-clock", price: 1, priceObservedAt: null, priceUpdatedAt: NOW_SEC }),
+        makeAsset({ id: "nominal", price: 1, priceSource: "protocol-par" }), makeAsset({ id: "invalid", price: Number.NaN }),
+        makeAsset({ id: "zero", price: 0 }), makeAsset({ id: "fallback", price: 1, priceConfidence: "fallback" }),
+        makeAsset({ id: "cached", price: 1, priceSource: "cached" }),
+      ] },
     });
-
-    const { stablecoinPriceById, primaryPriceById, stablecoinPriceProvenanceById } =
-      await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
-
-    expect(primaryPriceById).toEqual(new Map([
-      ["mai-qidao", 0.996], ["usda-alpha-partner", 0.92],
-      ["pathusd-bridge", 0.999], ["wars-argentine-peso", 0.0006],
-    ]));
-    expect(stablecoinPriceById.size).toBe(0);
-    expect(stablecoinPriceProvenanceById.size).toBe(0);
+    const { stablecoinPriceById, primaryPriceById, stablecoinPriceProvenanceById } = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
+    expect(primaryPriceById).toEqual(new Map([["mai-qidao", 0.996], ["usda-alpha-partner", 0.92], ["pathusd-bridge", 0.999], ["wars-argentine-peso", 0.0006]]));
+    expect([stablecoinPriceById.size, stablecoinPriceProvenanceById.size]).toEqual([0, 0]);
   });
 
   it.each([
@@ -210,25 +166,15 @@ describe("loadTrackedStablecoinMaps", () => {
 
   it("omits nonpositive circulating amounts without dropping trusted prices", async () => {
     loadStablecoinsCache.mockResolvedValue({
-      kind: "ok",
-      updatedAt: NOW_SEC,
+      kind: "ok", updatedAt: NOW_SEC,
       payload: { peggedAssets: [
-        makeAsset({
-          id: "zero", price: 1, circulating: { peggedUSD: 0 },
-          priceConfidence: "high", agreeSources: ["coingecko", "coingecko-onchain-address", "alchemy-address"],
-        }),
-        makeAsset({
-          id: "negative", price: 1, circulating: { peggedUSD: -1 },
-          priceConfidence: "high", agreeSources: ["coingecko", "coingecko-onchain-address", "alchemy-address"],
-        }),
+        makeAsset({ id: "zero", price: 1, circulating: { peggedUSD: 0 }, priceConfidence: "high", agreeSources: ["coingecko", "coingecko-onchain-address", "alchemy-address"] }),
+        makeAsset({ id: "negative", price: 1, circulating: { peggedUSD: -1 }, priceConfidence: "high", agreeSources: ["coingecko", "coingecko-onchain-address", "alchemy-address"] }),
       ] },
     });
     const maps = await loadTrackedStablecoinMaps({} as D1Database, NOW_SEC);
-    expect(maps.stablecoinMcapById).toEqual(new Map());
-    expect(maps.stablecoinPriceById).toEqual(new Map([["zero", 1], ["negative", 1]]));
-    expect(maps.stablecoinPriceProvenanceById.get("zero")).toEqual({
-      referencePriceSourceId: "coingecko", referencePriceObservedAt: NOW_SEC - 60,
-    });
+    expect([maps.stablecoinMcapById, maps.stablecoinPriceById]).toEqual([new Map(), new Map([["zero", 1], ["negative", 1]])]);
+    expect(maps.stablecoinPriceProvenanceById.get("zero")).toEqual({ referencePriceSourceId: "coingecko", referencePriceObservedAt: NOW_SEC - 60 });
   });
 
   it("returns empty price, provenance and market-cap maps when the cache is unavailable", async () => {

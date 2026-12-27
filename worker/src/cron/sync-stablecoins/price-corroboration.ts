@@ -288,8 +288,8 @@ export async function runPriceCorroboration(params: {
   }
   let providerDiagnosticCount = 0;
   if (addressProviderEnabled && params.addressProvider) {
-    const uncoveredAddressAssets = shared?.coveredAddressIds
-      ? cohort.filter((asset) => !shared.coveredAddressIds!.has(asset.id))
+    const uncoveredAddressAssets = shared
+      ? cohort.filter((asset) => !shared.coveredAddressIds?.has(asset.id) && !addressQuotes.has(asset.id))
       : cohort;
     const targets = uncoveredAddressAssets.length > 0
       ? buildAddressPriceTargets({
