@@ -7980,12 +7980,12 @@
     "factsAsOf": "2026-12-27"
   },
   "tako-takenos": {
-    "title": "Bridge-issued Solana dollar for Takenos accounts",
-    "text": "Takenos USD (TAKO) is a dollar stablecoin issued on Solana through Bridge for Takenos users across Latin America. Bridge publishes self-reported cash and Treasury reserve categories that sum to reported reserve assets, though the Treasury bucket groups direct bills with money-market funds without disclosing fund identities, depository banks, or an independent attestation. Its Token-2022 mint defaults new accounts to initialized with no transfer hook, enabling open-loop transfers, while retaining a two-of-three multisig permanent delegate able to transfer or burn arbitrary holder balances. Pharos keeps TAKO outside live monitoring because no admitted price lane is available. Unaudited reserve categories and permanent-delegate seizure authority remain the main structural constraints.",
-    "updatedAt": "2026-11-27",
+    "title": "Bridge-issued dollar kept inside the Takenos app",
+    "text": "Takenos USD (TAKO) is a dollar stablecoin that Bridge issues on Solana for users of the Takenos app in Latin America. Bridge's documentation names TAKO as an example of a closed-loop coin, a type 'designed to only be used within your platform'. The mint itself has no transfer hook and opens accounts unfrozen, so that limit is not enforced on-chain. Takenos's terms for Bolivian users pay crypto withdrawals in USDT, not TAKO. Bridge reported $17.81 million of reserves against 17.79 million TAKO on December 27, 2026, about 92% of it in a Treasury category that includes money-market funds. Pharos found no independent {{term:attestation}}attestation{{/term}} of those reserves. On December 22, 2026 the permanent delegate, which can move or burn any holder's balance, passed from a two-of-three multisig to a single wallet. Pharos delisted TAKO on December 27, 2026, because a coin meant to stay inside one app falls outside its listing scope.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "lavausd-lava": {
     "title": "Bridge-issued Solana dollar built for Lava",

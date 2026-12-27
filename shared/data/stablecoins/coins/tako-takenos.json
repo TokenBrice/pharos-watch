@@ -3,9 +3,9 @@
   "name": "Takenos USD",
   "symbol": "TAKO",
   "brand": "Takenos",
-  "status": "pre-launch",
+  "status": "delisted",
   "llamaId": "470",
-  "oneLiner": "TAKO is Takenos's Solana dollar stablecoin issued through Bridge, backed by issuer-reported cash and Treasury reserves, awaiting an admitted price lane.",
+  "oneLiner": "TAKO is a Solana dollar stablecoin that Bridge issues for use inside the Takenos app, backed by issuer-reported cash and Treasury reserves.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized",
@@ -15,7 +15,7 @@
   },
   "mechanismArchetype": "fiat-cash",
   "collateral": "Bridge reports U.S. dollar cash and a Treasury category that includes money-market funds with Treasury-bill ladders of less than three-month duration. Named cash banks, fund allocations, and an independent TAKO reserve attestation were not retrieved.",
-  "pegMechanism": "Bridge issues TAKO on Solana as a Token-2022 stablecoin connected to Bridge fiat on and off-ramps for Takenos users across Latin America. Default token accounts are initialized with no transfer hook; token-specific direct redemption terms for non-app holders remain unverified.",
+  "pegMechanism": "Bridge issues TAKO on Solana as a Token-2022 stablecoin connected to Bridge fiat on and off-ramps for Takenos users across Latin America. Bridge documents TAKO as a closed-loop coin meant for use inside the Takenos platform, although the mint has no transfer hook and opens accounts unfrozen. Bridge Building Inc.'s general stablecoin terms promise one U.S. dollar per coin only to holders who become Bridge users; they do not name TAKO.",
   "proofOfReserves": {
     "type": "self-reported",
     "url": "https://reserves.bridge.xyz/tako",
@@ -50,6 +50,10 @@
     {
       "label": "Twitter",
       "url": "https://x.com/TakenosApp"
+    },
+    {
+      "label": "Bridge closed-loop documentation",
+      "url": "https://apidocs.bridge.xyz/platform/issuance/designing-your-stablecoin"
     }
   ],
   "jurisdiction": {
@@ -59,8 +63,7 @@
   "custodyModel": "unknown",
   "governanceQuality": "single-entity",
   "launchDate": "2024-07-30",
-  "launchPhase": "launched",
-  "launchPhaseDetail": "TAKO is issued on Solana as an open-loop Token-2022 mint with initialized default accounts and no transfer hook. The recorded launch date reflects the first observed mint on Solana; Bridge publishes live supply and reserve categories, but no admitted price lane exists.",
+  "launchPhaseDetail": "TAKO is issued on Solana as a Token-2022 mint with initialized default accounts and no transfer hook. Bridge, its issuer, documents it as a closed-loop stablecoin, a type designed to be used only within the partner's platform. Takenos's terms for Bolivian users accept crypto deposits in USDC or USDT and pay crypto withdrawals in USDT, and do not offer withdrawal in TAKO. The recorded launch date reflects the first observed mint on Solana. Bridge reported 17,788,441.21 TAKO against $17,807,060.21 of reserves on December 27 2026. On December 22 2026 the permanent delegate moved from a two-of-three multisig to a single wallet. No exchange, pool or price source quotes TAKO.",
   "milestones": [
     {
       "date": "2024-07-24",
@@ -75,15 +78,21 @@
       "title": "First positive TAKO issuance is recorded on Solana",
       "description": "A Token-2022 mintToChecked instruction mints an initial 10 TAKO at the Takenos Solana mint.",
       "sourceUrl": "https://solscan.io/tx/5PtYzqZGk9qvLW2b9p5St2oTeHaNo1zT8MTrqY8rVz9VedbTY5cHbnvfKQPQtQdJXjsScVpCFdcSjEpmn4R8ar2R"
+    },
+    {
+      "date": "2026-12-22",
+      "type": "milestone",
+      "title": "TAKO permanent delegate moves from a two-of-three multisig to a single wallet",
+      "description": "A Solana transaction reassigns the mint's permanent delegate, which can transfer or burn any holder's balance, from multisig GGXxderQwPcCEXuoQPAcQSf9GJ4P7mwpkFKifsEsqSxf to wallet E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw. The transfer-hook, confidential-transfer and mint-close authorities move to the same wallet later the same evening.",
+      "sourceUrl": "https://solscan.io/tx/245HAY6G84YWUjZLHnhkpXs8Lvwocmx9WDtNQyw1vU45s2qQbYW86krwhAPpbG2TXvmRGSuyCvQCBbtdfCcVwwtB"
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-11-27",
-    "reason": "No admitted price lane: DefiLlama price is null, the exact-mint quote is empty, CoinGecko returns 404 for takenos-usd, and DexScreener reports zero pools. DefiLlama supply and pinned Solana issuance are positive.",
-    "reviewBy": "2027-01-26",
+    "changedAt": "2026-12-27",
+    "reason": "Out of scope: Bridge names TAKO as a custom closed-loop stablecoin, a type it designs to be used only within the partner platform. No exchange, pool or price source quotes TAKO. The mint itself enforces no transfer restriction.",
     "source": {
-      "label": "Issuer supply and reserves",
-      "url": "https://reserves.bridge.xyz/tako"
+      "label": "Bridge closed-loop documentation",
+      "url": "https://apidocs.bridge.xyz/platform/issuance/designing-your-stablecoin"
     }
   }
 }

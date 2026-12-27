@@ -531,6 +531,21 @@
       "origin": "2026-12-26 60-Agent Tri-Model SEO Audit & Execution Pack (A1-A10; #2821, #1730, #2830)"
     },
     {
+      "id": "DEC-20261227-5",
+      "date": "2026-12-27",
+      "domain": "listings",
+      "question": "Should TAKO (tako-takenos) stay a pre-launch entry, given that its issuer Bridge names it as a closed-loop stablecoin?",
+      "decision": "Delist TAKO as out of scope, following the October 25 USDB precedent. Keep its sourced record and read-only page.",
+      "alternativesConsidered": [
+        "Renew the launched review to 2027-02-25, because the mint enforces no transfer restriction and Bridge does not state that TAKO cannot go to third parties."
+      ],
+      "bindsTo": [
+        "shared/data/stablecoins/coins/tako-takenos.json",
+        "shared/data/stablecoins/listing-decisions.json"
+      ],
+      "origin": "Weekly pre-launch update, 2026-12-27"
+    },
+    {
       "id": "DEC-20261227-6",
       "date": "2026-12-27",
       "domain": "listings",
