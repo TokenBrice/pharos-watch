@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COVERAGE_FEATURES, type CoverageFeatureKey, type CoverageRow, type CoverageStatus } from "@/lib/coverage";
-import { FILTER_OPTIONS, type CoverageFilterKey } from "@/lib/coverage-page-config";
+import { COVERAGE_MATRIX_URL_SCHEMA, FILTER_OPTIONS, getCoverageMatrixFilterGroups, type CoverageFilterKey } from "@/lib/coverage-page-config";
 import { filterCoverageRows, matchesCoverageFilter, sortCoverageRows } from "@/lib/coverage-filtering";
-import {
-  COVERAGE_MATRIX_URL_SCHEMA,
-  getCoverageMatrixFilterGroups,
-  matchesCoverageMatrixFilter,
-  sortCoverageMatrixRows,
-  type CoverageMatrixFilterKey,
-} from "@/components/coverage/coverage-matrix-controls";
 import { decodeState } from "@/lib/url-state";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -175,12 +168,12 @@ describe("coverage filtering", () => {
 
   it("matches full-coverage filters only at the exact feature-count boundary", () => {
     const full = makeRow({ id: "full", name: "Full House", symbol: "FUL", coverageCount: FEATURE_COUNT, headlineCoverageCount: FEATURE_COUNT });
-    const coverageOnly = makeRow({ id: "cov-only", name: "Coverage Only", symbol: "COV", coverageCount: FEATURE_COUNT, headlineCoverageCount: FEATURE_COUNT - 1 });
-    const short = makeRow({ id: "short", name: "Short One", symbol: "SRT", coverageCount: FEATURE_COUNT - 1, headlineCoverageCount: FEATURE_COUNT - 1 });
+    const coverageOnly = { ...full, id: "cov-only", headlineCoverageCount: FEATURE_COUNT - 1 };
+    const short = { ...coverageOnly, id: "short", coverageCount: FEATURE_COUNT - 1 };
     const candidates = [full, coverageOnly, short];
 
-    expect(candidates.filter((row) => matchesCoverageFilter(row, "full-available")).map((row) => row.id)).toEqual(["full", "cov-only"]);
-    expect(candidates.filter((row) => matchesCoverageFilter(row, "full-headline")).map((row) => row.id)).toEqual(["full"]);
+    expect(candidates.filter((row) => matchesCoverageFilter(row, "full-available"))).toEqual([full, coverageOnly]);
+    expect(candidates.filter((row) => matchesCoverageFilter(row, "full-headline"))).toEqual([full]);
   });
 
   it("filters observed price depths only", () => {
@@ -191,9 +184,9 @@ describe("coverage filtering", () => {
       depth(1, "price-only"), depth(1, "data-unavailable"), depth(1, "missing"),
       depth(), depth(0), depth(1), depth(2), depth(3),
     ];
-    const counts = (key: CoverageMatrixFilterKey) => {
+    const counts = (key: CoverageFilterKey) => {
       const { filter } = decodeState(`filter=${key}`, COVERAGE_MATRIX_URL_SCHEMA);
-      return depths.filter((r) => matchesCoverageMatrixFilter(r, filter)).map((r) => r.statuses.price.sourceCount);
+      return depths.filter((r) => matchesCoverageFilter(r, filter)).map((r) => r.statuses.price.sourceCount);
     };
     expect(counts("weak-price")).toEqual([0, 1, 2]);
     expect(counts("price-1-source")).toEqual([1]);
@@ -202,6 +195,7 @@ describe("coverage filtering", () => {
 
   it.each<[CoverageFilterKey, CoverageFeatureKey]>([
     ["missing-safety", "safety"], ["missing-dex", "dex"],
+    ["missing-mica", "mica"], ["missing-genius", "genius"], ["missing-mint-authority", "mintAuthority"],
     ["missing-live-reserves", "reserves"], ["missing-flows", "flows"],
   ])("keeps source outages out of the %s gap filter", (filter, feature) => {
     const row = makeRow({ id: "test", name: "Test", symbol: "TST" });
@@ -213,7 +207,7 @@ describe("coverage filtering", () => {
     expect(matchesCoverageFilter(row, filter)).toBe(false);
     if (feature === "reserves") {
       row.statuses[feature] = status("checking", false);
-      expect(matchesCoverageMatrixFilter(row, filter)).toBe(false);
+      expect(matchesCoverageFilter(row, filter)).toBe(false);
       row.statuses[feature] = status("curated", true);
       expect(matchesCoverageFilter(row, filter)).toBe(true);
     }
@@ -246,17 +240,7 @@ describe("coverage filtering", () => {
   });
 
   it("supports MiCA, GENIUS, and Mint Auth filter and weakest-first sort parity", () => {
-    const chips = getCoverageMatrixFilterGroups().flat();
-    expect(chips.map((c) => c.key)).toEqual(
-      expect.arrayContaining([
-        "mica",
-        "genius",
-        "mint-authority",
-        "missing-mica",
-        "missing-genius",
-        "missing-mint-authority",
-      ]),
-    );
+    expect(getCoverageMatrixFilterGroups().flat()).toEqual(FILTER_OPTIONS);
 
     const assessed = makeRow({
       id: "assessed",
@@ -269,39 +253,18 @@ describe("coverage filtering", () => {
         mintAuthority: status("issuer-or-backend-mint", true, 3),
       },
     });
-    const unassessed = makeRow({
-      id: "unassessed",
-      name: "Unassessed USD",
-      symbol: "UNA",
-      marketCapUsd: 500,
-      statuses: {
-        mica: status("unassessed", false, 0),
-        genius: status("unassessed", false, 0),
-        mintAuthority: status("unknown", false, 0),
-      },
-    });
+    const unassessed = makeRow({ id: "unassessed", name: "Unassessed USD", symbol: "UNA", marketCapUsd: 500 });
     const pair = [assessed, unassessed];
 
-    const filterCases: Array<[CoverageMatrixFilterKey, string[]]> = [
-      ["mica", ["assessed"]],
-      ["missing-mica", ["unassessed"]],
-      ["genius", ["assessed"]],
-      ["missing-genius", ["unassessed"]],
-      ["mint-authority", ["assessed"]],
-      ["missing-mint-authority", ["unassessed"]],
-    ];
-    for (const [key, expected] of filterCases) {
-      expect(pair.filter((row) => matchesCoverageMatrixFilter(row, key)).map((row) => row.id)).toEqual(expected);
+    for (const key of ["mica", "genius", "mint-authority"]) {
+      const { filter, sort } = decodeState(`filter=${key}&sort=weakest-${key}`, COVERAGE_MATRIX_URL_SCHEMA);
+      const gap = decodeState(`filter=missing-${key}`, COVERAGE_MATRIX_URL_SCHEMA);
+      expect(filterCoverageRows(pair, filter, sort, "USD")).toEqual([assessed]);
+      expect(filterCoverageRows(pair, gap.filter, sort, "USD")).toEqual([unassessed]);
+      expect(sort).toBe(`weakest-${key}`);
+      expect(sortCoverageRows(pair, sort)).toEqual([unassessed, assessed]);
     }
-
-    expect(sortCoverageMatrixRows(pair, "weakest-mica").map((row) => row.id)).toEqual(["unassessed", "assessed"]);
-    expect(sortCoverageMatrixRows(pair, "weakest-genius").map((row) => row.id)).toEqual(["unassessed", "assessed"]);
-    expect(sortCoverageMatrixRows(pair, "weakest-mint-authority").map((row) => row.id)).toEqual([
-      "unassessed",
-      "assessed",
-    ]);
   });
-
 });
 
 describe("RemovedStablecoinsSection", () => {

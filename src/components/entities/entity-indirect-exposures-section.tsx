@@ -1,6 +1,4 @@
-import Link from "next/link";
-import { getLogoSrc, logosById } from "@/lib/logos";
-import { StablecoinLogo } from "@/components/stablecoin-logo";
+import { EntityCoinCell } from "./entity-coin-cell";
 import {
   TableBody,
   TableCell,
@@ -11,13 +9,6 @@ import {
 } from "@/components/table";
 import { EXPOSURE_LAYER_LABELS } from "@/lib/entities/labels";
 import type { EntityExposedCoinRow } from "@/lib/entities/hub-model";
-
-const LIFECYCLE_STATUS_LABELS: Readonly<Record<string, string>> = {
-  "pre-launch": "Pre-launch",
-  frozen: "Frozen",
-  delisted: "Delisted",
-  quarantined: "Quarantined",
-};
 
 export interface EntityIndirectExposuresSectionProps {
   entityName: string;
@@ -66,49 +57,21 @@ export function EntityIndirectExposuresSection({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((row, index) => {
-            const lifecycleLabel =
-              row.status !== "active"
-                ? (LIFECYCLE_STATUS_LABELS[row.status] ?? row.status)
-                : null;
-
-            return (
-              <TableRow key={`${row.coinId}:${row.exposureLayer}:${index}`}>
-                <TableCell>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Link
-                      href={row.href}
-                      prefetch={false}
-                      className="pharos-focus-ring inline-flex min-h-8 items-center gap-2 rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline"
-                    >
-                      <StablecoinLogo
-                        src={getLogoSrc(logosById, row.coinId)}
-                        name={row.name}
-                        size={20}
-                      />
-                      <span>{row.symbol}</span>
-                      <span className="text-xs font-normal text-muted-foreground">{row.name}</span>
-                    </Link>
-                    {lifecycleLabel ? (
-                      <span className="inline-flex rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-muted-foreground">
-                        {lifecycleLabel}
-                      </span>
-                    ) : null}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <span className="inline-flex rounded-sm border border-border/60 bg-muted/40 px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
-                    {EXPOSURE_LAYER_LABELS[row.exposureLayer]}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span className="inline-flex rounded-sm border border-border/60 bg-background px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
-                    {row.confidence === "verified" ? "Verified" : "Probable"}
-                  </span>
-                </TableCell>
-              </TableRow>
-            );
-          })}
+          {rows.map((row, index) => (
+            <TableRow key={`${row.coinId}:${row.exposureLayer}:${index}`}>
+              <EntityCoinCell row={row} />
+              <TableCell>
+                <span className="inline-flex rounded-sm border border-border/60 bg-muted/40 px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
+                  {EXPOSURE_LAYER_LABELS[row.exposureLayer]}
+                </span>
+              </TableCell>
+              <TableCell>
+                <span className="inline-flex rounded-sm border border-border/60 bg-background px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
+                  {row.confidence === "verified" ? "Verified" : "Probable"}
+                </span>
+              </TableCell>
+            </TableRow>
+          ))}
         </TableBody>
       </TableFrame>
     </section>

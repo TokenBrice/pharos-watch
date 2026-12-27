@@ -507,12 +507,12 @@ describe("check-seo-static", () => {
     for (const term of ["core profile module reserves", "Dataset.isPartOf", "ProfilePage.mainEntity", "additionalType", "SVG URL"]) expect(result.errors.join()).toContain(term);
   });
 
-  it("checks dataset mirror anchors", async () => {
+  it("checks dataset identities and mirror anchors", async () => {
     const root = await makeOutDir();
-    await writeBaselinePages(root, [], { "/": { extraHead: jsonLdScript({ "@type": "Dataset", "@id": "https://pharos.watch/datasets/a/#dataset", url: "/x" }) } });
+    await writeBaselinePages(root, [], { "/": { extraHead: jsonLdScript({ "@type": "Dataset", "@id": "https://pharos.watch/datasets/a/#dataset", url: "/x", sameAs: "/x.json" }) } });
     await writePage(root, "/api/reference/", { extraMain: '<p id="dataset-b">' });
     expect(collectSeoStaticCheckResult({ outDir: root, structuredDataRouteMatrix: [] }).errors.join("\n"))
-      .toMatch(/a mirror Dataset url must be \S+#dataset-a \(got \/x\)\n.*anchor id="dataset-a" is missing/);
+      .toMatch(/Dataset\.sameAs.*\n.*a mirror Dataset url must be \S+#dataset-a \(got \/x\)\n.*anchor id="dataset-a" is missing/);
   });
 });
 

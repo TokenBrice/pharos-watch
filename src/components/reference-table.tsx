@@ -31,6 +31,9 @@ export interface ReferenceTableProps<T> {
   /** Filter/search/sort signature; a change returns the table to page 1. */
   resetKey?: string;
   caption?: React.ReactNode;
+  viewportClassName?: string;
+  cardClassName?: string;
+  cardPaginationClassName?: string;
   tableClassName?: string;
   tableProps?: React.ComponentProps<typeof TableFrame>["tableProps"];
   className?: string;
@@ -56,6 +59,9 @@ export function ReferenceTable<T>({
   pageParam = "page",
   resetKey,
   caption,
+  viewportClassName,
+  cardClassName = "[contain-intrinsic-size:auto_240px] [content-visibility:auto]",
+  cardPaginationClassName = "mt-3 rounded-xl border border-border/60",
   tableClassName,
   tableProps,
   className,
@@ -120,7 +126,9 @@ export function ReferenceTable<T>({
         )}
         tableClassName={tableClassName}
         tableProps={tableProps}
-        // No scroll container around the table: the sticky header pins to the page.
+        // By default the sticky header pins to the page. Wide tables can
+        // supply responsive overflow and header offsets on the viewport.
+        viewportClassName={viewportClassName}
         viewportProps={{
           compactBottomPadding: false,
           horizontal: false,
@@ -141,12 +149,12 @@ export function ReferenceTable<T>({
         <div className="@5xl:hidden">
           <ul className="space-y-3">
             {pageRows.map((row) => (
-              <li key={getRowKey(row)} className="[contain-intrinsic-size:auto_240px] [content-visibility:auto]">
+              <li key={getRowKey(row)} className={cardClassName}>
                 {renderCard(row)}
               </li>
             ))}
           </ul>
-          <div className="mt-3 rounded-xl border border-border/60">{renderPagination(false)}</div>
+          <div className={cardPaginationClassName}>{renderPagination(false)}</div>
         </div>
       ) : null}
     </div>

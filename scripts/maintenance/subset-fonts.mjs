@@ -6,11 +6,10 @@
  * Output:
  *   src/assets/fonts/Geist-Regular.woff2
  *   src/assets/fonts/Geist-Bold.woff2
- *   src/assets/fonts/GeistMono-Regular.woff2
  *   src/assets/fonts/Newsreader-Variable.subset.woff2
  *   src/assets/fonts/Newsreader-Italic-Variable.subset.woff2
  *
- * Geist/GeistMono are converted format-only (no glyph subset). Newsreader is
+ * Geist is converted format-only (no glyph subset). Newsreader is
  * subsetted against `data/fonts/glyphs-allowlist.txt` while preserving the
  * `wght 200..800` variable axis.
  *
@@ -97,7 +96,6 @@ for job in json.loads(sys.argv[1]):
 const GEIST_JOBS = [
   { ttf: "Geist-Regular.ttf", woff2: "Geist-Regular.woff2" },
   { ttf: "Geist-Bold.ttf", woff2: "Geist-Bold.woff2" },
-  { ttf: "GeistMono-Regular.ttf", woff2: "GeistMono-Regular.woff2" },
 ];
 
 const NEWSREADER_JOBS = [

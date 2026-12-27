@@ -1,8 +1,8 @@
 # Font Originals
 
-Source TTFs for the `subset:fonts` maintenance script. They live outside `src/`
-because the app never loads them: `src/lib/fonts/{geist,digest}.ts` reference
-the generated `.woff2` files in `src/assets/fonts/`.
+The digest loader uses the Newsreader subsets. The cemetery card uses Geist
+Regular and Bold. Geist Mono is a test fixture for social preview builds.
+Keep these originals outside the app tree.
 
 Do not delete. Regenerate woff2 with `npm run subset:fonts`.
 
