@@ -161,8 +161,11 @@ export async function collectOnDemandConfirmationEvidence(
   // discount its own inputs from history, never from the current quote.
   const executionClaims = new Set(claimed);
   if (prior && asset.priceSource === "coingecko") {
-    for (const key of [prior.pool, prior.venue]) {
-      if (!currentKeys.has(key)) executionClaims.delete(key);
+    if (!currentKeys.has(prior.pool)) executionClaims.delete(prior.pool);
+    const normalizedVenue = prior.venue.startsWith("venue:") ? independenceKey(prior.venue.slice(6), id) : null;
+    if (!currentKeys.has(prior.venue) && (!normalizedVenue || !currentKeys.has(normalizedVenue))) {
+      executionClaims.delete(prior.venue);
+      if (normalizedVenue) executionClaims.delete(normalizedVenue);
     }
   }
   const cgKeys = primary?.upstreamKeysBySource?.coingecko ?? (fusedSource ? undefined : asset.upstreamKeys);

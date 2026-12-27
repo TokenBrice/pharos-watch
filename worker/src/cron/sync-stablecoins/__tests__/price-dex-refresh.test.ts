@@ -482,6 +482,7 @@ describe("DEX refresh continuity", () => {
       const primaryPriceResults = resolveWave(asset, wave, at);
       const contexts = createValidationContextResolver();
       applyConsensusResults({ assets: [asset], primaryPriceResults, reason: "primary", syncStartSec: at, validationContexts: contexts });
+      if (mode === "plain" && at === now) { asset.upstreamKeys = [route.poolId, "venue:bitstamp"]; asset.pricePoolKeys = [route.poolId]; }
       await checks.checkSingleSourcePrices({ db, syncStartSec: at, primary: primaryPriceResults, preConsensusAmmQuotesByCoinId: direct ? undefined : quotes,
         assetsById: new Map([[id, asset]]), reviewedGaps: new Map(), contexts });
       const receipts = asset[pendingPriceChecks]?.checks ?? [];

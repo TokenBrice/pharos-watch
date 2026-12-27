@@ -243,7 +243,7 @@ If the primary disappears in an open session, confirmation can pair an eligible 
 
 Age checks:
 
-- Wait while age < `900s`, except progressing two-slot observations clear persistence at `>=780s` (`DEPEG_PENDING_SLOT_MIN_SEC`; non-progressing, recovery and re-escalation keep `900s`). Slot 1 records an executable-AMM receipt without running promotion/rejection decisions.
+- Wait while age < `900s`, except progressing two-slot observations (including pending recovery clears) qualify at `>=780s` (`DEPEG_PENDING_SLOT_MIN_SEC`; open-event recovery and re-escalation keep `900s`). Invalid/superseded rows clear at any age; immature Slot-1 rows record only an executable-AMM receipt without promotion/rejection decisions.
 - Past `45m` base expiry, delete only past the dynamic limit (`135m` if authoritative primary stays same-direction or confirmers are unavailable/circuit-open; `180m` for extreme moves).
 
 ### Secondary Source Checks
@@ -288,14 +288,14 @@ Every off-chain, CEX and aggregate DEX confirmation requires a same-direction de
 
 | Temporal persistence | Source confirmation | Contradiction | Action |
 |----------------------|---------------------|---------------|--------|
-| Less than 15 minutes | any | no terminal guard or recovery | Keep pending |
-| Full 15 minutes beyond the trigger threshold | fresh primary cluster spanning at least 2 independent families | none decisive | PROMOTE |
-| Full 15 minutes beyond the trigger threshold | independent CoinGecko, CEX, corroborated aggregate DEX, or qualifying pool evidence | none decisive | PROMOTE |
-| Full 15 minutes beyond the trigger threshold | native-origin candidate plus a fresh non-CoinGecko canonical USD family normalized through authoritative FX, both beyond threshold in the same direction | none decisive | PROMOTE |
-| Full 15 minutes beyond the trigger threshold | native-origin candidate only | normalized independent canonical price is at peg or points in the opposite direction | REJECT |
-| Full 15 minutes | only soft off-chain evidence on a `low-confidence` row | none | Keep pending; require CEX, aggregate DEX, or pool confirmation |
-| Full 24 hours continuously at `>=200 bps` USD / `>=300 bps` non-USD | fresh upstream-dated `single-source` primary on a `$1M–$500M` USD-domain coin | no opposing secondary source, and no veto: a clocked `$50K+` DEX pool inside threshold or opposite direction vetoes up to 75 min old; any older, clockless, incomplete or malformed one blocks promotion only (ADR-28) | PROMOTE (`temporal:24h+sustained-single-source`, low severity weight, blind coverage) |
-| At least 15 minutes | any | decisive opposing evidence with no same-direction rescue | REJECT under the safeguards below |
+| Less than persistence floor (`780s` progressing / `900s` static) | any | no invalid/superseded guard or recovery | Keep pending |
+| Persistence floor met (`>=780s` progressing / `>=900s` static) | fresh primary cluster spanning >=2 independent families | none decisive | PROMOTE |
+| Persistence floor met | independent CG, CEX, corroborated DEX, or qualifying pool evidence | none decisive | PROMOTE |
+| Persistence floor met | native-origin + fresh non-CG canonical USD normalized via FX, same direction | none decisive | PROMOTE |
+| Persistence floor met | native-origin only | normalized independent canonical price at peg or opposite | REJECT |
+| Persistence floor met | only soft off-chain evidence on `low-confidence` row | none | Keep pending; require CEX, DEX, or pool |
+| 24h continuously at `>=200 bps` USD / `>=300 bps` non-USD | fresh upstream `single-source` primary (`$1M–$500M` USD-domain) | no opposing source, no `$50K+` at-par/opposite DEX veto (<=75m) or unreadable DEX block (ADR-28) | PROMOTE (`temporal:24h+sustained-single-source`, low weight, blind) |
+| Persistence floor met | any | decisive opposing evidence with no same-direction rescue | REJECT under safeguards below |
 | any | none | none | Keep pending until dynamic expiry, then expire or record `unconfirmed-severe` |
 
 **Primary-still-depegged safeguard:** the REJECT rows above assume the refreshed authoritative primary price no longer shows the pending direction. When it still does (`primarySameDirectionDepegged`), a single opposing secondary source cannot reject the row -- rejection then requires at least two independent hard-opposing sources (reason `two-hard-opposing-sources:...`); otherwise one opposing source suffices (reason `secondary-evidence-opposes`).
@@ -316,7 +316,7 @@ Price crosses threshold
         +-- Otherwise --> INSERT/UPDATE depeg_pending
                               |
                    remain beyond full threshold
-                      for at least 15 minutes?
+                      for >=780s (2 slots) / 900s?
                               |
                    yes -------+------- no
                     |                  |

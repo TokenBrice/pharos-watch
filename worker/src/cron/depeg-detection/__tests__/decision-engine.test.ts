@@ -187,9 +187,9 @@ describe("decideDepegAsset", () => {
       const d = decide({ now, asset, meta, pegRates, pegRateSources: { peggedEUR: "fx" }, pegRateCounts: {}, referenceContext });
       expect(d.commands).toMatchObject(expected ? [pendingCommand({ bps: -300 })] : []);
       expect(admittedDepegRecoveryAt({ ...makeUsdEvent(eventCoin(meta, "peggedEUR")),
-        last_trusted_price_at: now-1800, price_coverage_json: '{"intervals":[]}',
-        started_at: now-3600, ended_at: now+1800, close_reason: "recovered-primary", recovery_price: 1.1,
-        recovery_peg_reference: 1.1, recovery_confirmed_first_in_band_at: expected ? now+900 : now-3600 })).toBe(expected ? now+900 : null);
+        last_trusted_price_at: now-5400, price_coverage_json: '{"intervals":[]}',
+        started_at: now-7200, ended_at: now+1800, close_reason: "recovered-primary", recovery_price: 1.1,
+        recovery_peg_reference: 1.1, recovery_confirmed_first_in_band_at: expected ? now+900 : now-7200 })).toBe(expected ? now+900 : null);
     }
   });
 

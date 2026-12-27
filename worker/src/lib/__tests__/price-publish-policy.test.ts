@@ -214,6 +214,7 @@ describe("validatePrimaryPriceCandidate — weak fallback fixed-peg depegs", () 
     ["rejects depeg-sized address-provider quote", "primary", priceRow(0.9459920248, "coingecko-onchain-address", "single-source"), false, weak],
     ["accepts Jupiter plus CoinGecko", "fallback", { ...priceRow(.75, "jupiter", "fallback"), candidatePrices: { coingecko: .75 } }, true],
     ["rejects Jupiter plus Orca", "fallback", { ...priceRow(.75, "jupiter", "fallback"), candidatePrices: { "orca-dex": .75 } }, false],
+    ["rejects Jupiter plus CG onchain", "fallback", { ...priceRow(.75, "jupiter", "fallback"), candidatePrices: { "coingecko-onchain-address": .75 } }, false],
     ["accepts near-peg address-provider quote", "primary", priceRow(0.99967, "coingecko-onchain-address", "single-source"), true],
     ["allows exact DefiLlama contract fallback", "primary", priceRow(0.9459920248, "defillama-contract", "single-source"), true],
     ["allows depeg-sized hard-source quotes", "primary", priceRow(0.9459920248, "pyth", "single-source"), true],

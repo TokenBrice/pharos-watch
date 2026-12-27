@@ -147,7 +147,11 @@ describe("short-lived fallback refresh", () => {
     ] : []);
     if (reserved === 2) {
       expect(rows ?? []).toEqual([]);
-      expect(jupiterRefresh).toMatchObject({ timedOut: false, failedPasses: [], checks: { admitted: 0, reasons: { deadline: expect.any(Number) } } });
+      expect(blocks.flat().some(r => r.params[0] === 5000)).toBe(true);
+      expect(blocks.flat().filter(r => r.params[0] !== 5000).length).toBeGreaterThan(0);
+      expect(jupiterRefresh).toMatchObject({ timedOut: false, failedPasses: [], checks: {
+        eligible: 17, selected: 17, admitted: 0, rejected: 2, unknown: 15, reasons: { deadline: expect.any(Number) },
+      } });
       return;
     }
     expect(blocks.length).toBe(reserved === 1 ? 15 : reserved >= 35 ? 2 : 1);

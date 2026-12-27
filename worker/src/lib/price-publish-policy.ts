@@ -354,9 +354,15 @@ function allowsSevereDownsidePublication(input: PublishablePriceInput): boolean 
 // V3 supplies a mint and block, but no pool receipt. It cannot prove
 // independence from a Solana pool or an aggregate with unknown constituents.
 export function overlapsJupiter(sources: readonly string[], upstreamKeys: Iterable<string>): boolean {
-  return sources.some(source => source === "jupiter" || source === "dex-promoted" ||
-    ["dex:orca", "dex:raydium", "dex:meteora"].includes(getPricingSourceRegistryEntry(source)?.depegSourceFamily ?? "")) ||
-    [...upstreamKeys].some(key => key.startsWith("solana:"));
+  const keys = [...upstreamKeys];
+  const nonSolanaKeyed = keys.length > 0 && keys.every((key) => !key.startsWith("solana:"));
+  return sources.some((source) => {
+    if (source === "jupiter" || source === "dex-promoted") return true;
+    const family = getPricingSourceRegistryEntry(source)?.depegSourceFamily ?? "";
+    if (["dex:orca", "dex:raydium", "dex:meteora"].includes(family)) return true;
+    const onchainAddress = source === "coingecko-onchain-address" || source.endsWith("-address") || source.startsWith("dexscreener");
+    return onchainAddress && !nonSolanaKeyed;
+  }) || keys.some((key) => key.startsWith("solana:"));
 }
 
 function independentMoveInputs(a: string, b: string, keys?: UpstreamKeysBySource): boolean {
