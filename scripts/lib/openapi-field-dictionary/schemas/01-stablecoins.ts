@@ -40,9 +40,9 @@ const chainlinkCheck = {
  */
 export const SCHEMA_DICTIONARY_01_STABLECOINS: SchemaDictionaryFragment = {
   sharedDefs: {
-    Shared_kind_source_priceUsd: dexCheck,
-    Shared_kind_source_mint: jupiterCheck,
-    Shared_kind_source_chain: chainlinkCheck,
+    Shared_agrees_blockHash_blockNumber_hbc342a45e6ef: dexCheck,
+    Shared_agrees_blockId_checkedAt_h978bbc063f02: jupiterCheck,
+    Shared_agrees_chain_checkedAt_h25f7ffb474a2: chainlinkCheck,
   },
   paths: {
     // The normalized list embeds all three variants inline.

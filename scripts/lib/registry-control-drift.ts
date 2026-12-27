@@ -15,6 +15,7 @@ const WORKERS_PER_CHAIN = 4;
 const MAX_BLOCK_AGE_MS = 60 * 60_000;
 /** A run that could not read this share of the recorded values may not end clean. */
 const UNREAD_LIMIT = 0.25;
+export const belowComparisonFloor = (compared: number, expected: number) => compared < expected * (1 - UNREAD_LIMIT);
 
 /** Keyless endpoints that reviewed records or readers already use and the shared registry leaves out. */
 const EXTRA_OPERATORS: Readonly<Record<string, string>> = {
@@ -76,8 +77,9 @@ type ControlReader = (url: string, address: string, facts: ReadonlySet<ControlFa
 const evmAddresses = (values: readonly string[] | undefined) => (values ?? []).filter(isEvmAddress).map((value) => value.toLowerCase());
 const listed = (values: readonly string[]) => `${values.slice(0, 3).join(", ")}${values.length > 3 ? ` and ${values.length - 3} more` : ""}`;
 
-function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; withoutChain: number; withoutOwner: number } {
+function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; withoutChain: number; withoutOwner: number; ambiguous: number } {
   const claims = new Map<string, Claim>();
+  let ambiguous = 0;
   let withoutChain = 0;
   let withoutOwner = 0;
   for (const coin of coins) {
@@ -116,14 +118,39 @@ function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; wit
       });
     }
 
-    const implementations = evmAddresses(upgrade?.implementationAddresses);
-    const admins = evmAddresses(upgrade?.adminAddresses);
-    for (const proxy of new Set(evmAddresses(upgrade?.proxyAddresses))) {
+    const proxies = upgrade?.proxyAddresses?.map((value) => value.toLowerCase()) ?? [];
+    const adminsByContract = new Map<string, string[]>();
+    // Parallel arrays refer to proxy positions, not the order of the deployment
+    // roster. Never zip filtered arrays: a non-EVM entry would shift every later match.
+    const scoped = (contract: string, values: readonly string[] | undefined) => {
+      if (!values?.length) return [];
+      const unique = new Set(values.map((value) => value.toLowerCase()));
+      if (unique.size === 1) return evmAddresses([...unique]);
+      const proxy = contract.split(":")[1]!;
+      const index = proxies.indexOf(proxy);
+      if (values.length === proxies.length && index === proxies.lastIndexOf(proxy)
+        && covered.filter((ref) => ref.endsWith(`:${proxy}`)).length <= 1) {
+        return evmAddresses(values.slice(index, index + 1));
+      }
+      // The same proxy address can be deployed on multiple chains. Only a
+      // deployment-aligned list can disambiguate these rows.
+      const refs = upgrade?.deploymentRefs?.map((ref) => ref.toLowerCase()) ?? [];
+      if (values.length === refs.length && refs.includes(contract)
+        && (refs.every((ref) => ref.endsWith(`:${proxy}`)) || refs.every((ref, i) => ref.endsWith(`:${proxies[i]}`)))) {
+        return evmAddresses([values[refs.indexOf(contract)]!]);
+      }
+      ambiguous++;
+      return [];
+    };
+    for (const proxy of new Set(evmAddresses(proxies))) {
       const at = covered.filter((ref) => ref.endsWith(`:${proxy}`));
       // Other chains may run another implementation, so only a coin on a single chain settles an unlisted proxy.
       if (!at.length && chains.length === 1) at.push(`${chains[0]}:${proxy}`);
       if (!at.length) withoutChain += 1;
       for (const contract of at) {
+        const implementations = scoped(contract, upgrade?.implementationAddresses);
+        const admins = scoped(contract, upgrade?.adminAddresses);
+        adminsByContract.set(contract, admins);
         if (implementations.length) claim(contract, "implementation", ({ implementation }) => !implementation ? ""
           : implementations.includes(implementation) || `implementation is ${implementation}, recorded ${listed(implementations)}`);
         // Records name the ProxyAdmin contract or the account that owns it.
@@ -142,7 +169,7 @@ function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; wit
       if (!named.length) { withoutOwner += 1; continue; }
       const judgeOwner = (label: string, owner: string | null | undefined) => {
         if (!owner) return null;
-        if (named.includes(owner) || admins.includes(owner)) return true;
+        if (named.includes(owner) || adminsByContract.get(contract)?.includes(owner)) return true;
         if (owner === ZERO_ADDRESS) return "";
         // An address that only another control or the prose names, sometimes shortened, is neither a recorded owner nor a new one.
         return !mentioned(owner) && `${label} is ${owner}, not named in the record`;
@@ -151,7 +178,7 @@ function controlClaims(coins: readonly ControlledCoin[]): { claims: Claim[]; wit
       claim(contract, "admin-owner", ({ adminOwner }) => judgeOwner("proxy admin owner()", adminOwner));
     }
   }
-  return { claims: [...claims.values()], withoutChain, withoutOwner };
+  return { claims: [...claims.values()], withoutChain, withoutOwner, ambiguous };
 }
 
 /** Keyless endpoints of different operators, in registry order. */
@@ -233,12 +260,12 @@ export async function compareControls(
   coins: readonly ControlledCoin[], earlier: readonly Finding[] = [], read: ControlReader = createControlReader(),
   operatorsOf: (chain: string) => Promise<string[]> = publicOperators,
 ): Promise<Comparison> {
-  const { claims, withoutChain, withoutOwner } = controlClaims(coins);
+  const { claims, withoutChain, withoutOwner, ambiguous } = controlClaims(coins);
   const inIssue = new Set(earlier.map(({ key }) => claimOf(key)));
   const findings: Finding[] = [];
   const unread = new Map<string, string>();
   /** Without two equal answers that show a value, a finding in the open issue stays. */
-  const unsettled = new Set<string>();
+  const unsettled = new Set(inIssue);
   let [compared, nothing, elsewhere] = [0, 0, 0];
   const judge = async (rows: readonly Claim[], operators: readonly string[]) => {
     const answers = new Map(rows.map((row) => [row, [] as { verdict: ReturnType<Claim["judge"]>; value: string }[]]));
@@ -254,6 +281,7 @@ export async function compareControls(
       const first = answer?.verdict;
       const empty = !first && first !== false;
       if (empty || second?.value !== answer?.value) unsettled.add(row.key);
+      else unsettled.delete(row.key);
       if (first === undefined || (second === undefined ? first === "" : second.value !== answer?.value)) unread.set(row.key, row.chain);
       else if (empty) nothing += 1;
       else if (first === false) elsewhere += 1;
@@ -275,11 +303,12 @@ export async function compareControls(
     nothing ? `${nothing} have nothing to compare on chain, for example no owner() or proxy admin` : "",
     elsewhere ? `${elsewhere} owners are named only elsewhere in the record` : "",
     withoutOwner ? `${withoutOwner} contracts have no recorded owner on their chain` : "",
+    ambiguous ? `${ambiguous} upgrade values have no unambiguous deployment` : "",
     withoutChain ? `${withoutChain} proxies are recorded without a chain` : "",
   ].filter(Boolean);
   return {
     compared, note: notes.join("; ") || undefined, findings: findings.sort((a, b) => a.key.localeCompare(b.key)),
     unread: (key) => unsettled.has(claimOf(key)) && !findings.some((finding) => finding.key === key),
-    mostlyUnread: unread.size > claims.length * UNREAD_LIMIT,
+    mostlyUnread: belowComparisonFloor(claims.length - unread.size, claims.length + ambiguous),
   };
 }

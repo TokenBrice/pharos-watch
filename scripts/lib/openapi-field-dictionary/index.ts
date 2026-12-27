@@ -2,7 +2,6 @@ import { isRecord } from "@shared/lib/type-guards";
 import { COMMON_FIELD_DESCRIPTIONS } from "./common";
 import { MAX_UNDESCRIBED_OPENAPI_PROPERTIES } from "./ratchet";
 import { SHARED_DEFS_DICTIONARY } from "./shared-defs";
-import { POSITIONAL_SHARED_DEF_SIGNATURES } from "./positional-def-signatures";
 import { SHARED_DEFS_PART_1, SHARED_DEFS_PATH_PART_1 } from "./shared-defs-part-1";
 import { SHARED_DEFS_PART_2, SHARED_DEFS_PATH_PART_2 } from "./shared-defs-part-2";
 import { SHARED_DEFS_PART_3, SHARED_DEFS_PATH_PART_3 } from "./shared-defs-part-3";
@@ -21,28 +20,8 @@ import { SCHEMA_DICTIONARY_11_DIGEST_SNAP_CHAIN } from "./schemas/11-digest-snap
 import { SCHEMA_DICTIONARY_12_COMPLIANCE_DEP } from "./schemas/12-compliance-dep";
 import type { OpenApiFieldDictionaryAudit, SchemaDictionaryFragment } from "./types";
 
-export { COMMON_FIELD_DESCRIPTIONS, MAX_UNDESCRIBED_OPENAPI_PROPERTIES, POSITIONAL_SHARED_DEF_SIGNATURES };
+export { COMMON_FIELD_DESCRIPTIONS, MAX_UNDESCRIBED_OPENAPI_PROPERTIES };
 export type { OpenApiFieldDictionaryAudit, SchemaDictionaryFragment };
-
-export function collectDefPropertySignature(node: unknown, acc = new Set<string>()): string[] {
-  if (Array.isArray(node)) {
-    for (const child of node) collectDefPropertySignature(child, acc);
-    return [...acc].sort();
-  }
-  if (!isRecord(node)) return [...acc].sort();
-  if (isRecord(node.properties)) {
-    for (const [key, value] of Object.entries(node.properties)) {
-      acc.add(key);
-      collectDefPropertySignature(value, acc);
-    }
-  }
-  for (const childKey of STRUCTURAL_CHILD_KEYS) {
-    if (childKey in node && node[childKey] !== undefined) {
-      collectDefPropertySignature(node[childKey], acc);
-    }
-  }
-  return [...acc].sort();
-}
 
 export const OPENAPI_DESCRIPTION_MIN_LENGTH = 12;
 export const OPENAPI_DESCRIPTION_MAX_LENGTH = 280;

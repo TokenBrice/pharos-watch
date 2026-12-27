@@ -1,70 +1,70 @@
 /**
- * OpenAPI field descriptions for SharedComponents.$defs — Shard 2/4 (57 $defs, 506 properties).
+ * OpenAPI field descriptions for SharedComponents.$defs — Shard 2/4.
  * Grounded in owning Zod contracts under `shared/types/`.
  */
 
 export const SHARED_DEFS_PATH_PART_2: Record<string, string> = {
-  // Shared_aggregateUniverse_totalMcapUsd_supplyCoverage — nested path disambiguations
-  "SharedComponents.$defs.Shared_aggregateUniverse_totalMcapUsd_supplyCoverage.chainSupplyRotation.change7dUsd":
+  // Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e — nested path disambiguations
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.chainSupplyRotation.change7dUsd":
     "Signed 7-day stablecoin market-cap change in USD on this blockchain network.",
-  "SharedComponents.$defs.Shared_aggregateUniverse_totalMcapUsd_supplyCoverage.chainSupplyRotation.topMovers.change7dUsd":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.chainSupplyRotation.topMovers.change7dUsd":
     "Signed 7-day market-cap change in USD for this top-moving stablecoin on the chain.",
-  "SharedComponents.$defs.Shared_aggregateUniverse_totalMcapUsd_supplyCoverage.storyClusters.id":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.storyClusters.id":
     "Stable unique identifier of the multi-pipeline digest story cluster.",
-  "SharedComponents.$defs.Shared_aggregateUniverse_totalMcapUsd_supplyCoverage.biggestSupplyChange.id":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.biggestSupplyChange.id":
     "Canonical Pharos stablecoin ID of the asset with the largest 7-day supply move.",
-  "SharedComponents.$defs.Shared_aggregateUniverse_totalMcapUsd_supplyCoverage.stabilityIndex.score":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.stabilityIndex.score":
     "Pharos Stability Index score (0-100) captured for this digest snapshot.",
-  "SharedComponents.$defs.Shared_aggregateUniverse_totalMcapUsd_supplyCoverage.safetyScores.mentionedCoins.score":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.safetyScores.mentionedCoins.score":
     "Published Safety Score numeric value (0-100) for the mentioned coin, or null when unrated in V9.",
-  "SharedComponents.$defs.Shared_aggregateUniverse_totalMcapUsd_supplyCoverage.safetyScores.mentionedCoins.pillars.backing":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.safetyScores.mentionedCoins.pillars.backing":
     "V9 Backing pillar snapshot (`score`, `aggregationDisposition`, `pricedUnknown`, evidence level, freshness, reasons).",
-  "SharedComponents.$defs.Shared_aggregateUniverse_totalMcapUsd_supplyCoverage.safetyScores.model":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.safetyScores.model":
     "Safety Score model generation (`v9` or legacy `v8`) represented in this digest snapshot.",
-  "SharedComponents.$defs.Shared_aggregateUniverse_totalMcapUsd_supplyCoverage.safetyScores.provenance.model":
+  "SharedComponents.$defs.Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e.safetyScores.provenance.model":
     "Safety Score model generation (`v9` or legacy `v8`) attested by the publication provenance envelope.",
 
-  // Shared_array_114 — nested path disambiguations (exit breakdown alternatives)
-  "SharedComponents.$defs.Shared_array_114.routeSuspension.routeId":
+  // Shared_array_h0e1bfe252112 — nested path disambiguations (exit breakdown alternatives)
+  "SharedComponents.$defs.Shared_array_h0e1bfe252112.routeSuspension.routeId":
     "Canonical route identifier naming the specific suspended redemption channel.",
-  "SharedComponents.$defs.Shared_array_114.conversion.inputCapacityUsd":
+  "SharedComponents.$defs.Shared_array_h0e1bfe252112.conversion.inputCapacityUsd":
     "Observed gross input capacity in USD for the conversion step, or null when unmeasured.",
-  "SharedComponents.$defs.Shared_array_114.testedInput.inputCapacityUsd":
+  "SharedComponents.$defs.Shared_array_h0e1bfe252112.testedInput.inputCapacityUsd":
     "Observed gross input capacity in USD available at the tested notional size.",
 
-  // Shared_Union_69 — safetySnapshot vs liveSafetyHydration disambiguations
-  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.kind":
+  // Shared_Union_h91c0d1b9538b — safetySnapshot vs liveSafetyHydration disambiguations
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.kind":
     "Availability state of the publish-time Safety Score snapshot (`ok` or `degraded`).",
-  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.coverageRatio":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.coverageRatio":
     "Fraction (0-1) of tracked coins covered by the publish-time Safety Score snapshot, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.coveredCount":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.coveredCount":
     "Number of tracked coins carrying a Safety Score in the publish-time snapshot.",
-  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.trackedCount":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.trackedCount":
     "Total tracked coins expected in the publish-time Safety Score snapshot, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.reason":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.reason":
     "Machine-readable degradation reason for the publish-time Safety Score snapshot, or null when `ok`.",
-  "SharedComponents.$defs.Shared_Union_69.safetySnapshot.source":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.safetySnapshot.source":
     "Upstream authority for the publish-time Safety Score snapshot (`safety-score-v9-publication` or legacy `report-card-cache`).",
-  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.kind":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.kind":
     "Availability state of request-time live Safety Score hydration (`ok` or `degraded`).",
-  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.coverageRatio":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.coverageRatio":
     "Fraction (0-1) of tracked coins covered by live Safety Score hydration, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.coveredCount":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.coveredCount":
     "Number of tracked coins successfully hydrated with live Safety Scores at request time.",
-  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.trackedCount":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.trackedCount":
     "Total tracked coins evaluated during live Safety Score hydration, or null when unknown.",
-  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.reason":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.reason":
     "Machine-readable reason live Safety Score hydration degraded, or null when `ok`.",
-  "SharedComponents.$defs.Shared_Union_69.liveSafetyHydration.source":
+  "SharedComponents.$defs.Shared_Union_h91c0d1b9538b.liveSafetyHydration.source":
     "Source backing live Safety Score hydration (`safety-score-v9-publication` or historical cache/snapshot labels).",
 
-  // Shared_scopeId_liabilityBookKey_deploymentRefs_2 — denominator digest disambiguation
-  "SharedComponents.$defs.Shared_scopeId_liabilityBookKey_deploymentRefs_2.wholeAssetDenominator.sourceSha256":
+  // Shared_completeness_confidence_deploymentRefs_h264c3d244e35 — denominator digest disambiguation
+  "SharedComponents.$defs.Shared_completeness_confidence_deploymentRefs_h264c3d244e35.wholeAssetDenominator.sourceSha256":
     "Lowercase SHA-256 hex digest of the source document attesting the whole-asset denominator.",
 };
 
 export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
-  Shared_aggregateUniverse_totalMcapUsd_supplyCoverage: {
+  Shared_activeDepegCount_aggregateUniverse_biggestSupplyChange_hd2690f28b68e: {
     supplyCoverage:
       "Supply observation completeness counts for `totalMcapUsd`; totals are known subtotals unless complete.",
     mcap7dDelta:
@@ -267,7 +267,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Total elapsed duration of the resolved depeg incident in hours.",
   },
 
-  Shared_array_114: {
+  Shared_array_h0e1bfe252112: {
     key:
       "Unique exit-breakdown route key distinguishing this alternative route within the asset's Exit pillar.",
     routeId:
@@ -326,7 +326,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Fraction (0-1) of the requested stress exit notional executable within the configured cost cap.",
   },
 
-  Shared_id_localCauseGaps_foreignCauseGapRefs: {
+  Shared_accessPosture_backingFromLiveReserves_bindingCap_h95cccbd27a9e: {
     id:
       "Canonical Pharos stablecoin ID (lowercase kebab-case) for this Safety Score V9 card.",
     localCauseGaps:
@@ -385,7 +385,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Optional card-local interned witness-text string table for compact wire transport of repeated strings.",
   },
 
-  Shared_Union_69: {
+  Shared_Union_h91c0d1b9538b: {
     selectionMethod:
       "Algorithm used to pick the primary yield source per coin (`confidence-weighted`).",
     benchmark:
@@ -408,7 +408,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Present as `publish-time-snapshot` when live hydration fell back to the cached publish-time safety values.",
   },
 
-  Shared_scopeId_liabilityBookKey_deploymentRefs_3: {
+  Shared_blocks_completeness_confidence_hc8ad42013b82: {
     scopeId:
       "Stable identifier of the reviewed reserve scope covered by this on-chain observation.",
     liabilityBookKey:
@@ -447,7 +447,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Accounting unit basis shared by `numerator` and `denominator` (e.g. token units or USD).",
   },
 
-  Shared_scopeId_liabilityBookKey_deploymentRefs_2: {
+  Shared_completeness_confidence_deploymentRefs_h264c3d244e35: {
     scopeId:
       "Stable identifier of the reviewed reserve scope covered by this portfolio observation.",
     liabilityBookKey:
@@ -480,7 +480,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Accounting unit basis in which `amount` is denominated (e.g. `USD` or native token units).",
   },
 
-  Shared_USD_USD_EFFR_EUR: {
+  Shared_AUD_BRL_CAD_hb9436c409b4c: {
     USD:
       "USD 3-month U.S. Treasury Bill risk-free benchmark rate metadata.",
     USD_EFFR:
@@ -509,7 +509,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "SGD SORA benchmark metadata slot; currently null while no stable public feed is wired.",
   },
 
-  Shared_array_110: {
+  Shared_array_ha8d1657d8bc0: {
     key:
       "Unique sorted component key identifying this Backing reserve exposure, residual, concentration, or mechanism row.",
     label:
@@ -536,7 +536,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Sub-factor score breakdown (`assetClass`, `liquidity`, `maturity`, `obligorConcentration`) for reserve exposures.",
   },
 
-  Shared_key_label_currency: {
+  Shared_ageSeconds_currency_fallbackMode_h35be08bc6f53: {
     key:
       "Canonical yield benchmark series key (`USD`, `USD_EFFR`, `EUR`, `CHF`, `GBP`, `JPY`, `MXN`, `BRL`, `AUD`, `CAD`, `RUB`, `TRY`, or `SGD`).",
     label:
@@ -563,7 +563,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Elapsed age in seconds of `recordDate` at publication time, or null when `recordDate` is absent or unparseable.",
   },
 
-  Shared_Union_243: {
+  Shared_Union_hfa7f8aec4149: {
     method:
       "Pillar aggregation formula identifier (`smooth-bounded-headroom`).",
     score:
@@ -588,7 +588,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Upper score bound (0-100) equal to `weightedPillarMean` supported by the evaluated pillars.",
   },
 
-  Shared_observationState_qualified_largestSingleControllerShareBps: {
+  Shared_affiliatedAggregateShareBps_affiliatedUnilateralRouteCount_censusReconciliationCount_h82ecd68d453c: {
     observationState:
       "Whether governance voting power distribution was fully reconciled (`known` or `unknown`).",
     qualified:
@@ -613,7 +613,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Number of voting-power census checks that failed exact pinned-supply conservation.",
   },
 
-  Shared_stale_staleReasons_assessedAt: {
+  Shared_assessedAt_attemptId_fetchAgeSec_h571c2525d752: {
     stale:
       "True when the reserve snapshot exceeds its fetch or source-age freshness budget or has an invalid clock.",
     staleReasons:
@@ -638,7 +638,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Policy tier setting `sourceAgeBudgetSec` (`scoring`, `adapter`, or `fetch-budget`), or null when unbudgeted.",
   },
 
-  Shared_legacyAliases_aggregation_stages: {
+  Shared_adverseAttribution_aggregation_boundedUncertaintyAttribution_h2675a2eb5239: {
     legacyAliases:
       "Semantic mapping documenting how top-level V9 card fields map to score-trace stage names.",
     aggregation:
@@ -661,7 +661,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Reviewed provider supply rows excluded from deployment attribution on this card when present.",
   },
 
-  Shared_controlKey_authority_minimumCryptographicSignatures: {
+  Shared_authority_controlKey_diagnostics_hcbb13a19e23a: {
     controlKey:
       "Unique sorted identifier of the evaluated deployment control surface (mint, upgrade, oracle, or bridge).",
     authority:
@@ -682,7 +682,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Enumerated contract execution paths reachable by this authority (target, entrypoints, activation, reach, capabilities).",
   },
 
-  Shared_source_kind_label: {
+  Shared_appliedPoints_configuredPoints_kind_h879e520608f4: {
     source:
       "Origin category of this score adjustment (`asset-premium`).",
     kind:
@@ -703,7 +703,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Published rounded score (0-100) after applying this adjustment.",
   },
 
-  Shared_key_label_score: {
+  Shared_cause_causeGapRefs_effectiveScoringWeight_hd439195c7ef1: {
     key:
       "Canonical Exit pillar component key (`access`, `settlement`, `executionCertainty`, `capacity`, `outputAssetQuality`, or `cost`).",
     label:
@@ -722,7 +722,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Product of `score` and `effectiveScoringWeight` (0-100) contributed to the primary route score.",
   },
 
-  Shared_Union_155: {
+  Shared_Union_h27a717eb5833: {
     reviewedAt:
       "Unix-second (UTC) timestamp when this scheduled market-closure calendar review was recorded.",
     calendarId:
@@ -741,7 +741,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Unix-second (UTC) deadline by which the scheduled-closure review must be renewed.",
   },
 
-  Shared_aggregationDisposition_supportedComponentKeys_causeGapRefs: {
+  Shared_aggregationDisposition_causeGapRefs_components_h8e65a73eb75c: {
     aggregationDisposition:
       "Whether this pillar entered card aggregation (`included`, `excluded-a-b`, or `unavailable`); defaults to `included`.",
     supportedComponentKeys:
@@ -758,7 +758,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Deduplicated public reason entries explaining penalties, limits, or exclusions on this pillar.",
   },
 
-  Shared_dewsBand_dewsScore_liquidityScore: {
+  Shared_dewsBand_dewsScore_liquidityScore_h67fca70d8f8b: {
     dewsBand:
       "Qualitative DEWS stress band (`CALM` to `DANGER`) captured alongside the DDR event, or null when unavailable.",
     dewsScore:
@@ -775,7 +775,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "True when abnormal mint expansion occurred into the depeg break, or null when supply coverage is missing.",
   },
 
-  Shared_kind_currency_sameNotionalEligible: {
+  Shared_assetKeys_basketWeights_currency_hcd48b43a87ed: {
     kind:
       "Exit route output class (`tracked-stablecoin`, `fiat`, `collateral`, `physical-commodity-delivery`, `unresolved-asset`, `unresolved-basket`, or `unknown`).",
     currency:
@@ -792,7 +792,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Normalized payout asset weights (`assetId`, `symbol`, `weight` in 0-1) for multi-asset basket outputs.",
   },
 
-  Shared_Union_260: {
+  Shared_Union_h4c609d8e69d4: {
     parentKind:
       "Relationship triggering the parent score ceiling (`serial` wrapper or `concentrated-collateral`).",
     parentAssetId:
@@ -807,7 +807,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Resulting maximum score ceiling (0-100), equal to `max(0, floor(parentScore - appliedDiscount))`.",
   },
 
-  Shared_array_108: {
+  Shared_array_h3099887cdf6d: {
     key:
       "Backing sub-group identifier (`reserves` or `mechanism`).",
     label:
@@ -822,7 +822,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Normalized weight (0-1) applied to this Backing sub-group; defaults to 0 when excluded.",
   },
 
-  Shared_array_80: {
+  Shared_array_he8e03ab9b784: {
     upstreamAssetId:
       "Canonical Pharos stablecoin ID of the required serial upstream parent asset.",
     score:
@@ -837,7 +837,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Source, evidence date, and intermediary provenance backing this serial dependency edge.",
   },
 
-  Shared_expectedCount_ratedCount_notRatedCount: {
+  Shared_expectedCount_notRatedCount_notRatedIds_hfd993176f6bf: {
     expectedCount:
       "Total number of tracked stablecoins expected in this Safety Score V9 publication cohort.",
     ratedCount:
@@ -852,7 +852,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Unique sorted list of Pharos stablecoin IDs with `ratingStatus: \"pipeline-gap\"`.",
   },
 
-  Shared_kind_actualEndedAt_actualRemainingSec: {
+  Shared_actualEndedAt_actualRemainingSec_kind_ha55c65b90c3c: {
     reviewedAt:
       "Unix-second (UTC) timestamp when this DDRR actual-outcome record was reviewed.",
     kind:
@@ -869,7 +869,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Calendar granularity of `terminalEvidenceAt` (`day`, `month`, or `unknown`), or null when non-terminal.",
   },
 
-  Shared_stablecoinId_symbol_effectiveExitScore: {
+  Shared_effectiveExitScore_feeBps_immediateCapacityRatio_h698880bb0695: {
     symbol:
       "Ticker symbol of the stablecoin.",
     effectiveExitScore:
@@ -884,7 +884,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Estimated DEX execution slippage in basis points for a $1,000,000 sell trade, or null when unavailable.",
   },
 
-  Shared_chain_number_hash: {
+  Shared_chain_finality_hash_hc01159a9ee7d: {
     chain:
       "Canonical Pharos blockchain network identifier on which this block was observed.",
     number:
@@ -897,7 +897,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Consensus finality commitment level of the pinned block (`safe` or `finalized`).",
   },
 
-  Shared_currentEventId_ageSec_peakDeviationBps: {
+  Shared_ageSec_currentDeviationBps_currentDeviationObservedAtSec_hadbbf03bacef: {
     currentEventId:
       "Live database ID of the currently matched depeg event row, or null when the source event is missing.",
     currentDeviationObservedAtSec:
@@ -910,7 +910,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Machine-readable reason why live overlay refresh degraded, or null when healthy.",
   },
 
-  Shared_key_deploymentRef_selector: {
+  Shared_decimals_deploymentRef_key_hcdd5e0aa5ebc: {
     key:
       "Logical identifier naming this pinned on-chain reserve quantity read.",
     deploymentRef:
@@ -923,7 +923,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Token or accounting decimal precision (0-36) scaling `rawAmount`.",
   },
 
-  Shared_questions_open_issuer: {
+  Shared_documentation_issuer_obligations_h7cdd4a0eb0f9: {
     questions:
       "Total published Safety Score V9 open-evidence questions (`open + issuer + documentation`).",
     open:
@@ -936,7 +936,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Total distinct underlying evidence obligations summed across all open-evidence questions.",
   },
 
-  Shared_Union_154: {
+  Shared_Union_hc66349701226: {
     reviewedAt:
       "Unix-second (UTC) timestamp when this active-price coverage gap acknowledgement was reviewed.",
     owner:
@@ -949,7 +949,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Unix-second (UTC) expiration timestamp after which the price gap resumes alert eligibility.",
   },
 
-  Shared_Union_296: {
+  Shared_Union_h5f1e56d163d8: {
     nativeSupplyRaw:
       "Exact unsigned raw integer circulating native supply denominator used for keeper reward screening, or null.",
     maxFixedRewardRaw:
@@ -960,7 +960,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Unit basis label describing the raw integer scale of the keeper supply screen fields.",
   },
 
-  Shared_array_96: {
+  Shared_array_h9806a47bd6c8: {
     source:
       "Originating V9 evaluation stage (`active-depeg`, `parent-score`, `peg-performance`, `pillar-score`, `reason`, `structural-signal`, or `realized-holder-loss`).",
     path:
@@ -971,7 +971,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Fixed responsibility classification (`measured-adverse`) distinguishing observed risk from evidence gaps.",
   },
 
-  Shared_chain_chainName_evmChainId: {
+  Shared_address_chain_chainName_h935102c3320c: {
     chain:
       "Canonical Pharos chain slug identifying the blockchain network (e.g. `ethereum`, `arbitrum`).",
     address:
@@ -982,7 +982,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Deployment classification on this chain (`canonical` official deployment or `traded` bridged/secondary token).",
   },
 
-  Shared_gateId_verdict_evidenceId: {
+  Shared_evidenceId_gateId_observedAtSec_hadd7bcc1a4e8: {
     gateId:
       "Identifier of the pre-execution redemption gate checked for this route certificate.",
     verdict:
@@ -993,7 +993,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Machine-readable reason explaining a non-`passed` gate verdict, or null when `passed`.",
   },
 
-  Shared_lastSuccessfulSyncAt_freshnessStatus_warning: {
+  Shared_classificationWarning_criticalLaneHealthy_freshnessStatus_ha8a7bd50b484: {
     lastSuccessfulSyncAt:
       "Unix-second (UTC) timestamp of the most recent successful mint/burn ingestion sync, or null when unknown.",
     warning:
@@ -1004,7 +1004,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "True when the critical-tier Ethereum mint/burn sync lane is healthy and within its freshness budget.",
   },
 
-  Shared_questions_datums_facts: {
+  Shared_datums_facts_questions_h0c2614c01fbd: {
     questions:
       "Count of distinct open-evidence questions classified in the documentation bucket.",
     datums:
@@ -1015,7 +1015,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Unique sorted breakdown of documentation-classification reason codes and their datum counts.",
   },
 
-  Shared_stablecoinId_symbol_ageDays: {
+  Shared_ageDays_currentBps_mcapUsd_h2650ead469a4: {
     symbol:
       "Ticker symbol of the stablecoin carrying a chronic ongoing depeg condition.",
     ageDays:
@@ -1026,7 +1026,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Peak signed peg deviation in basis points reached during the ongoing incident.",
   },
 
-  Shared_version_policy: {
+  Shared_policy_version_hdeeaabf13e9a: {
     version:
       "Safety Score V9 methodology version string governing this publication response.",
     policy:
@@ -1037,7 +1037,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Lowercase 64-character SHA-256 hex digest pinning the exact semantic Safety Score V9 policy ruleset.",
   },
 
-  Shared_Union_43: {
+  Shared_Union_hb42955f5ee7b: {
     ecosystem:
       "Underlying protocol or collateral ecosystem where yield-source risk is concentrated.",
     severity:
@@ -1046,7 +1046,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Concise analyst explanation of the ecosystem dependency concentration risk.",
   },
 
-  Shared_array_23: {
+  Shared_array_h435060ee0598: {
     upstreamAssetId:
       "Canonical Pharos stablecoin ID of the upstream asset in this economic dependency role.",
     economicRole:
@@ -1055,7 +1055,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Exposure share (0-1) attributed to this upstream asset under the named economic role.",
   },
 
-  Shared_autoRepaired_repairSources_parentIncidentKey: {
+  Shared_autoRepaired_parentIncidentKey_repairSources_he76fde1e2971: {
     autoRepaired:
       "Present as `true` when the underlying DDRR incident record underwent automated source-event repair.",
     repairSources:
@@ -1064,7 +1064,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Canonical incident key of the parent depeg incident when this row was merged or split from another.",
   },
 
-  Shared_id_state_reasons: {
+  Shared_id_reasons_state_h20b9b8466952: {
     id:
       "Public status component identifier (`website-api`, `stablecoin-data`, `charts`, `risk-signals`, `safety-scores`, `liquidity`, `yield`, `mint-burn`, `blacklist`, or `data-refresh`).",
     state:
@@ -1073,7 +1073,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Machine-readable cause codes explaining a non-operational component state; empty when operational.",
   },
 
-  Shared_observation_model_capacityMethod: {
+  Shared_capacityMethod_model_observation_hf4897fee30c7: {
     observation:
       "Confidence multiplier and causal gaps for the freshness and directness of exit-route observations.",
     model:
@@ -1082,7 +1082,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Confidence multiplier and causal gaps for the method measuring executable redemption or DEX capacity.",
   },
 
-  Shared_reasonCode_excludedPillars_causes: {
+  Shared_causes_excludedPillars_reasonCode_hea4c67bc338d: {
     reasonCode:
       "Fixed partial-evidence marker (`partial-evidence-pipeline-gap`) indicating A/B exclusions on a rated asset.",
     excludedPillars:
@@ -1091,7 +1091,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Sorted evidence-gap cause codes (`A` pipeline or `B` uncurated) behind the partial-evidence state.",
   },
 
-  Shared_sourceKey_yieldSource_apy30dDelta: {
+  Shared_apy30dDelta_calculationMode_confidenceTier_h580f09625bc3: {
     apy30dDelta:
       "Signed 30-day APY difference in percentage points relative to the selected primary yield source.",
     rejectionReasonCode:
@@ -1100,7 +1100,7 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "1-based rank assigned to this candidate source during confidence-weighted yield selection.",
   },
 
-  Shared_state_title_affected: {
+  Shared_affected_state_title_hef0b1bc28b01: {
     state:
       "Overall reader-facing Pharos platform status (`operational`, `delayed`, `degraded`, `partial-outage`, or `major-outage`).",
     title:
@@ -1109,72 +1109,63 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Non-operational public status component IDs ordered worst-first; empty when operational.",
   },
 
-  Shared_Union_103: {
+  Shared_Union_hb10d01a56cad: {
     cohort:
       "Root stablecoin IDs and selection rule defining the stress-test scenario cohort.",
     scenarios:
       "Evaluated contagion stress scenarios (up to 45) with shocks, assumptions, modeled score deltas, and failures.",
   },
 
-  Shared_Union_242: {
+  Shared_Union_h57c8565a24b5: {
     lower:
       "Lower Wilson confidence interval bound (0-1) on the horizon resolution probability.",
     upper:
       "Upper Wilson confidence interval bound (0-1) on the horizon resolution probability.",
   },
 
-  Shared_array_87: {
+  Shared_array_h2f27d7c3743e: {
     kind:
       "Failure-domain category (`reserve-issuer`, `reserve-custodian`, `mint-control`, `upgrade-control`, `oracle-feed`, `bridge-route`, `redemption-rail`, `output-asset`, `chain`, or `dex-protocol`).",
     key:
       "Canonical entity, contract, or infrastructure identifier within the failure-domain category.",
   },
 
-  Shared_backing_exit_control_2: {
-    backing:
-      "V9 Backing pillar summary containing score, aggregation disposition, evidence level, freshness, components, and reasons.",
-    exit:
-      "V9 Exit pillar summary containing score, aggregation disposition, evidence level, freshness, components, and reasons.",
-    control:
-      "V9 Control pillar summary containing score, aggregation disposition, evidence level, freshness, components, and reasons.",
-  },
-
-  Shared_chainId_currentUsd_source: {
+  Shared_chainId_currentUsd_observedAt_h4b79845d8e9b: {
     currentUsd:
       "On-chain circulating or total supply in USD read directly for this missing provider chain leg.",
     source:
       "Reviewed on-chain read method (`onchain-total-supply` or `onchain-circulating-supply` excluding named wallets).",
   },
 
-  Shared_factor_cause_causeGapRefs: {
+  Shared_cause_causeGapRefs_factor_ha34901442968: {
     factor:
       "Confidence scaling multiplier (0-1) applied to this exit-route confidence dimension; always 1 for A/B gaps.",
     cause:
       "Evidence-gap cause taxonomy code (`A`, `B`, `C`, `U`, or `D`) when this factor is reduced or diagnostic, or null.",
   },
 
-  Shared_knownCount_unavailableCount: {
+  Shared_knownCount_unavailableCount_h9cb11e6c0d81: {
     knownCount:
       "Number of blacklist events in this bucket carrying a resolved USD balance valuation.",
     unavailableCount:
       "Number of blacklist events in this bucket whose USD valuation could not be resolved (never counted as zero).",
   },
 
-  Shared_semantics_items: {
+  Shared_items_semantics_h4e8a61596a0f: {
     semantics:
       "Fixed adverse-attribution contract version identifier (`causal-measured-adverse-v1`).",
     items:
       "Unique sorted list of measured adverse factors causally reducing this asset's V9 Safety Score.",
   },
 
-  Shared_url_quote: {
+  Shared_quote_url_hc7543bc590a8: {
     url:
       "Primary-source HTTP/HTTPS URL documenting the redemption channel suspension.",
     quote:
       "Verbatim excerpt from `url` attesting the suspension terms and effective date.",
   },
 
-  Shared_quantity_observedAt: {
+  Shared_observedAt_quantity_hab5125a1f4cc: {
     quantity:
       "Observed circulating supply in native token units at the pinned supply checkpoint.",
   },

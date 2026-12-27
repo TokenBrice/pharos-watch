@@ -23,6 +23,7 @@ describe("native XRPL issued-currency exact amounts", () => {
   });
   it("makes issued decimals explicit and refuses fixed-unit overrides without changing EVM/Solana semantics", () => {
     const issued = ContractDeploymentSchema.parse({ chain: "xrpl", address: issuer, decimals: null, amountEncoding: { kind: "xrpl-issued-currency" } });
+    expect(ContractDeploymentSchema.safeParse({ chain: "xrpl", address: issuer, decimals: 6 }).success).toBe(false);
     expect(isFixedDecimalDeployment(issued)).toBe(false);
     expect(resolveTrackedContractConfigCore({ contracts: [issued] }, "xrpl", { addressOverride: issuer, decimalsOverride: 18 })).toBeNull();
     expect(ContractDeploymentSchema.safeParse({ ...issued, chain: "ethereum" }).success).toBe(false);

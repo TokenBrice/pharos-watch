@@ -1,4 +1,4 @@
-import { DEPLOY_IMPACT_REGISTRY } from "./automation-registry.mjs";
+import { DEPLOY_IMPACT_REGISTRY, SOCIAL_CARD_FONT_PREFIX } from "./automation-registry.mjs";
 
 export function normalizeRepoPath(path: string): string {
   return path.replaceAll("\\", "/");
@@ -88,7 +88,7 @@ const OG_RENDER_PREFIXES = [
   "public/dexes/",
   "public/logos/",
   "shared/lib/social-card/",
-  "worker/assets/fonts/social-card/",
+  SOCIAL_CARD_FONT_PREFIX,
 ] as const;
 
 export function hasOgRenderImpact(files: readonly string[]): boolean {

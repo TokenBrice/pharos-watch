@@ -148,21 +148,28 @@ interface ReleaseRun {
   head_repository?: { full_name: string };
 }
 
+const nonempty = (value: unknown) => typeof value === "string" && value.trim() !== "";
+const validId = (id: number) => Number.isSafeInteger(id) && id > 0;
+const validSha = (sha: string) => typeof sha === "string" && /^[a-f0-9]{40}$/.test(sha);
+function validListingEntry(entry: ReleaseRun | ReleaseArtifact): boolean {
+  return entry != null && validId(entry.id) && nonempty(entry.created_at) && Number.isFinite(Date.parse(entry.created_at));
+}
+
 export function selectPagesReleaseArtifacts(artifacts: readonly ReleaseArtifact[]): ReleaseArtifact[] {
-  return artifacts.filter((artifact) => Number.isSafeInteger(artifact.id) && artifact.id > 0
+  return artifacts.filter((artifact) => validId(artifact.id)
     && !artifact.expired && artifact.workflow_run?.head_branch === "main"
     && artifact.workflow_run.head_repository_id === artifact.workflow_run.repository_id
     && artifact.name === `pages-release-data-${artifact.workflow_run.head_sha}`
-    && /^[a-f0-9]{40}$/.test(artifact.workflow_run.head_sha))
+    && validSha(artifact.workflow_run.head_sha))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 export function selectPagesReleaseRuns(runs: readonly ReleaseRun[]): ReleaseRun[] {
   const seen = new Set<number>();
   return runs.filter((run) => {
-    if (!Number.isSafeInteger(run.id) || run.id <= 0 || seen.has(run.id)) return false;
+    if (!validId(run.id) || seen.has(run.id)) return false;
     if (run.status !== "completed" || run.conclusion !== "success" || run.head_branch !== "main"
-      || !/^[a-f0-9]{40}$/.test(run.head_sha) || !TRUSTED_EVENTS.includes(run.event)
+      || !validSha(run.head_sha) || !TRUSTED_EVENTS.includes(run.event)
       || run.head_repository?.full_name !== REPOSITORY || !TRUSTED_WORKFLOW_PATHS.includes(run.path)) return false;
     seen.add(run.id);
     return true;
@@ -186,7 +193,12 @@ function acquireReleaseData(directory: string, repoRoot: string): AcquiredReleas
       const response = JSON.parse(
         gh(["api", "--method", "GET", `repos/${REPOSITORY}/actions/workflows/${workflow}/runs?branch=main&status=success&per_page=30`]).toString(),
       ) as { workflow_runs?: ReleaseRun[] };
-      if (Array.isArray(response.workflow_runs)) runs.push(...response.workflow_runs);
+      if (!Array.isArray(response.workflow_runs) || response.workflow_runs.some((run) =>
+        !validListingEntry(run) || ![run.status, run.conclusion, run.head_branch, run.path, run.event,
+          run.head_repository?.full_name].every(nonempty) || !validSha(run.head_sha))) {
+        throw new Error("Malformed workflow listing");
+      }
+      runs.push(...response.workflow_runs);
     } catch (error) {
       failedWorkflows.push(workflow);
       lastWorkflowError = error;
@@ -202,7 +214,13 @@ function acquireReleaseData(directory: string, repoRoot: string): AcquiredReleas
     const response = JSON.parse(
       gh(["api", "--method", "GET", `repos/${REPOSITORY}/actions/runs/${run.id}/artifacts?name=${expectedName}&per_page=100`]).toString(),
     ) as { artifacts?: ReleaseArtifact[] };
-    const artifact = selectPagesReleaseArtifacts(Array.isArray(response.artifacts) ? response.artifacts : [])
+    if (!Array.isArray(response.artifacts) || response.artifacts.some((item) =>
+      !validListingEntry(item) || !nonempty(item.name) || typeof item.expired !== "boolean" || !item.workflow_run
+      || !validId(item.workflow_run.id) || !validId(item.workflow_run.repository_id) || !validId(item.workflow_run.head_repository_id)
+      || !nonempty(item.workflow_run.head_branch) || !validSha(item.workflow_run.head_sha))) {
+      throw new Error("Malformed artifact listing");
+    }
+    const artifact = selectPagesReleaseArtifacts(response.artifacts)
       .find((candidate) => candidate.workflow_run?.id === run.id && candidate.workflow_run?.head_sha === run.head_sha);
     if (!artifact) continue;
     const zip = join(directory, "release-data.zip");

@@ -1,0 +1,530 @@
+[
+  {
+    "id": "apxusd-apyx",
+    "sha256": "a7e83d24229a1477256da922201a79b688069f2008c12ceb73985279830d3372"
+  },
+  {
+    "id": "apyusd-apyx",
+    "sha256": "b0fafb0a0a4e2570dfc2843c1dd460cd6dd3af8a91da6a048cc22cb137d1f5e3"
+  },
+  {
+    "id": "asusdf-astherus",
+    "sha256": "0a00ea07195603444610bcc8cdb30710eb7bba0801ad937773b04c5034a7f3ef"
+  },
+  {
+    "id": "audx-aussie-dollar-token",
+    "sha256": "1166255915680b5abb9c069ec7dae391e06641fca1be05ef7cfcfd0e2f1a60b1"
+  },
+  {
+    "id": "ausd-agora",
+    "sha256": "cef6a59d65eb62a480bb99c40d16fb408539ee64cabb90898ebdbe60e40dd48a"
+  },
+  {
+    "id": "axcnh-anchorx",
+    "sha256": "0c92b0a8a03c6e9b69c4f49e101cad817a72e9b48bfd747af5165182cbba4984"
+  },
+  {
+    "id": "brla-brla-digital",
+    "sha256": "8bb7136526f3f0a09a0afa07682303736452d952bda131e682de3c93f34e219c"
+  },
+  {
+    "id": "brlv-crown",
+    "sha256": "c693a8954ef36e65d647c0e645c49f3b51f85bbef9c51e1739941ccbf3e417e3"
+  },
+  {
+    "id": "brz-transfero",
+    "sha256": "71c5ec2dd3ed4d69e0358ba390fb5ccae9bb2aab26b29d8051bdb1b2bd9303bc"
+  },
+  {
+    "id": "buidl-blackrock",
+    "sha256": "9b1de6089cc225f3278b06dc4bcc78338cc0467df21162d6f0430768ee525b5e"
+  },
+  {
+    "id": "cadc-cad-coin",
+    "sha256": "670b3b2e5a2e1ab9bb610c4a1aa822da26fd5f6353024d35f5e90545bb28e309"
+  },
+  {
+    "id": "cadd-cad-digital",
+    "sha256": "31133d7fc49b039eb661d273b8580be41685856cb9d5a00294cba590d5e787d8"
+  },
+  {
+    "id": "cdp-enosys",
+    "sha256": "4e6829fce3fe183acac606a0cb2b3020b2a099f1dd8380416f4dc23132ae98d6"
+  },
+  {
+    "id": "cetes-etherfuse",
+    "sha256": "9c06bcbe70d610f8cdea81ebee48ce7160b2f401b39d5f5c6859a938f22fc584"
+  },
+  {
+    "id": "chfau-allunity",
+    "sha256": "52d15979bd2f5a9b494c99c9dc402c339b1db16e079d380a605e6da6ac41d73c"
+  },
+  {
+    "id": "chfm-mento",
+    "sha256": "695f82bab0f8a41c464f83d801dadf641a7de56dde47e1ff7ed938abc80d41e8"
+  },
+  {
+    "id": "cusd-cap",
+    "sha256": "09d6bfc48651d37722bff83ca59ed63c6f21c49578b2551adfa62843abc2bbfb"
+  },
+  {
+    "id": "cusd-celo",
+    "sha256": "cb863de98a1e27c2de9d699504bc025d4861e8d83a8f813c49d160c08ce6464a"
+  },
+  {
+    "id": "cusdo-openeden",
+    "sha256": "78f5f21c831ade1f8a049181662ec8389eeb379a09ecf6db0dde9d03c8aa2b05"
+  },
+  {
+    "id": "dgld-gold-token-sa",
+    "sha256": "23e2e83af6e291511e5755b2efa5d37ff1a7aed8358f8a9c3ad18be3f3013dfd"
+  },
+  {
+    "id": "dusd-dialectic",
+    "sha256": "a952ed5f2fb011d36008bc4cceb391f9c2d6781b0ee1d78138135a2c6d001055"
+  },
+  {
+    "id": "eearn-ember",
+    "sha256": "52d3fa380fcfa121bff450ac3322b104b647aeabd59211a0b8dbb0f69bef6f64"
+  },
+  {
+    "id": "eurau-allunity",
+    "sha256": "0f46803d37a50ee731897a18186b42dfa8a95f2097e2fca29431de131762c48b"
+  },
+  {
+    "id": "eurc-circle",
+    "sha256": "2f6b44dc3f4e4a780327d448185c9977f9aaa6dc8fe69ba0055e34379d6beed5"
+  },
+  {
+    "id": "eurcv-societe-generale-forge",
+    "sha256": "e9bed5933ae1d8cd9f04d9accf769663dd76130672d79e4a0d5e0333b4096588"
+  },
+  {
+    "id": "euri-banking-circle",
+    "sha256": "b5bfb1d4cad211ef1d4844515408cf9ce7b0b19320c1553cfb333904a498dfce"
+  },
+  {
+    "id": "eurot-token-teknoloji",
+    "sha256": "eec3b8796aef4196b7dec7da252b4bf93de6cd6b9e527f07974b3066d255d072"
+  },
+  {
+    "id": "eutbl-spiko",
+    "sha256": "440220c252c5ddba5eb89e68f4ffddd7590ee153baa86e5098bc9f885742f60b"
+  },
+  {
+    "id": "frxusd-frax",
+    "sha256": "3e801142233afe49ac41eb68063c13ca12f39446496032dff2c24a8d52d9b6ba"
+  },
+  {
+    "id": "ftusd-flying-tulip",
+    "sha256": "abc0d92867a164863a2c71dc04ac8e2296135a68fedfebb171d735cdd5c881c8"
+  },
+  {
+    "id": "gbpe-monerium",
+    "sha256": "2a33bd127cc1f10098dd080c06e173a346ec2f3fb792c313a12798627827f3b0"
+  },
+  {
+    "id": "ggbr-goldfish-gold",
+    "sha256": "ae4fdb422294a75fc841c8eb6fa0aafc2b617346f2af4531cc96d3b1b1255e89"
+  },
+  {
+    "id": "gldt-gold-dao",
+    "sha256": "f2af842ad426140c69cef2baa45b5c5ccfa5d52db69a2cabea0f71c302adbcbd"
+  },
+  {
+    "id": "gldy-streamex",
+    "sha256": "27e4a133a5d351e2379915815248082f2f959aa5a2e35e9e31c7506736626f27"
+  },
+  {
+    "id": "hbd-hive",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  {
+    "id": "hbusdt-hyperbeat",
+    "sha256": "d30c3ba8fd2740994c203ae279c6efd5776625556fd67bc2ad696504d2df1fc8"
+  },
+  {
+    "id": "idrt-rupiah-token",
+    "sha256": "0c1b26946686dab6499db35e77b515700cbe6f7e9df0abe42f466f5e01495d8d"
+  },
+  {
+    "id": "idrx-idrx",
+    "sha256": "ba265286a7a410341297a112eb08bf4108a320d7479cda8d58c09c35a798f3bb"
+  },
+  {
+    "id": "jaaa-janus-henderson-anemoy",
+    "sha256": "953abd9c793b817b885cbaee7f8230dfb954b4e44016ca03b6f7bd1cdd799c98"
+  },
+  {
+    "id": "jltxx-jpmorgan",
+    "sha256": "e50e39259703add297273e36a0fa4e805ced9f6ee5ea136289b4d52180a724cc"
+  },
+  {
+    "id": "jpym-mento",
+    "sha256": "b3f994d7f2b20877a2143d2679f6f84cfa7169fd689ceebc2926204db675bda3"
+  },
+  {
+    "id": "jpyt-dephaser",
+    "sha256": "bbf3f5d86b4ec2b61020321f9f0ffa252416ff63f2648eba5fb5495a5a13ab0c"
+  },
+  {
+    "id": "jtrsy-anemoy",
+    "sha256": "0c05a899ac9c809c6b799e6e25fe22276371ae980cfecd4b9248dead80011602"
+  },
+  {
+    "id": "kag-kinesis",
+    "sha256": "4a6f43712e42cbdf93e4fa2beaed3b9be5df9414f6aaac4269dd4df2f3f5d4d0"
+  },
+  {
+    "id": "kau-kinesis",
+    "sha256": "99a21e6847e030775adb67254781b94b6b6ef5580d5bfd6e21d6b3a7f580ae64"
+  },
+  {
+    "id": "kgst-kyrgyz-som",
+    "sha256": "f64e9ffc42ffa1c424e1aa7eac621149c0a19992cd180d317ece04634e80fcd4"
+  },
+  {
+    "id": "krwq-iq",
+    "sha256": "06774706144aaa3f6aa736d8e2d09b44b6ad50f9f86b44fbee508cc6f812586b"
+  },
+  {
+    "id": "lisusd-lista",
+    "sha256": "187e06ee4671bf70ce3d04dd72ef94be215f41f77eb8e01eeb21affd107cf9d7"
+  },
+  {
+    "id": "m-m0",
+    "sha256": "67ab7174944d2b4d8a28ae7cb26a06de134c40d3f5bc9f5d9b504da40e07f325"
+  },
+  {
+    "id": "mai-qidao",
+    "sha256": "46a3734eb7aa9b85a1c1c34fdd8cb385959633c81decf9d3707497a5703d5a70"
+  },
+  {
+    "id": "meusd-mezo",
+    "sha256": "3987cd133beee1e3511d388a27183a1afc331fe61b85110bd4d4ec0574340ac5"
+  },
+  {
+    "id": "mf-one-midas",
+    "sha256": "ab0399a00d0c06de7ec42092b7949f5c6b83601892f142c3eaee443cc03e5be5"
+  },
+  {
+    "id": "mglo-midas-fasanara",
+    "sha256": "7a0d6b35f74844267c1f33a381093ccbb4e95060a0eb9291fe0659702c728a65"
+  },
+  {
+    "id": "mglobal-midas-fasanara",
+    "sha256": "d015bfe4c5d00cd93fc35c7bc22e4204f867fead0d7ce0fcf6e02b114b5f27b7"
+  },
+  {
+    "id": "money-defi-money",
+    "sha256": "57a09533fb5ffdfb7179cbf7f9beeb082d36b0f5676be516fb075764b73c9814"
+  },
+  {
+    "id": "moveusd-cfx",
+    "sha256": "faae03729476a48c447def23db81d2b0b886c8ea014fbd8b246630da1b650bf8"
+  },
+  {
+    "id": "msusd-metronome",
+    "sha256": "3b970d0d87c2afc6ced43013a0dca42ee14e6d126ffaa96b747297d8da471a60"
+  },
+  {
+    "id": "mxnb-juno",
+    "sha256": "2d2b944debb5835a4799c0ddb6331d19a8ecb420a677c41539dee4d6eca90570"
+  },
+  {
+    "id": "mxne-real-mxn",
+    "sha256": "014f978ed22622295f0d841f1bcb2d80698c7395d02e259df7be1b6c586f1ae0"
+  },
+  {
+    "id": "myrc-blox",
+    "sha256": "270a4b1c96ce035731f8a326d27dee47137f1d84e6e53cd43155d8ba399a9d7a"
+  },
+  {
+    "id": "onyc-onre",
+    "sha256": "7d487f52bc2a8d55cd645579cb1ac1d3986be82af8af21b3e177875d78872448"
+  },
+  {
+    "id": "ousd-open-standard",
+    "sha256": "ae6752776f4f196cf3d60b4e284c0d31fc282f86925c9f0384900e2802ac9282"
+  },
+  {
+    "id": "paxg-paxos",
+    "sha256": "8a84e2f13efc4fa4af50e4a04c492282a92dc65861108953d103cb0c5390de66"
+  },
+  {
+    "id": "pgold-pleasing",
+    "sha256": "2f31228bc31e02296a81e494a9a18570d4ef7f0d479f301b60fb9b803a4ccd08"
+  },
+  {
+    "id": "pyusdx-moonpay",
+    "sha256": "7807e445458b2aa9a3c4b524a64a48bdf78f449f00235903db36c10ba6475bd4"
+  },
+  {
+    "id": "reusd-re-protocol",
+    "sha256": "fa398d72f9b269cf9ec40ba113cd944df97f5359b9982eca329b8de05a5fd980"
+  },
+  {
+    "id": "savusd-avant",
+    "sha256": "4ea376c3730d43125afea4bf6aef70f9bb34f4720aae727237b2416183fd5421"
+  },
+  {
+    "id": "sbc-brale",
+    "sha256": "2ae196eef50265fbef2c5bdadfd1441c01970ec36ff4ee8bbf64df059380bfca"
+  },
+  {
+    "id": "scrvusd-curve",
+    "sha256": "4118860d089e8c854014606c60a2c863a5795d0571cbcee67f679e78dad9b0a6"
+  },
+  {
+    "id": "sdai-sky",
+    "sha256": "bd490a9cd48fa2d1a198a2e7f4b4b080a039d90191cd8d610e00ee4750a74d0a"
+  },
+  {
+    "id": "sdola-inverse-finance",
+    "sha256": "ef5808c83f92a2c7da868e444bfd4a396e8d1b795410f5c14b57158de6bf6215"
+  },
+  {
+    "id": "sfrax-frax",
+    "sha256": "920aab3689f856417e5ef0d2429a463f7b1ec00754e9d5df2128f4d270a96741"
+  },
+  {
+    "id": "siusd-infinifi",
+    "sha256": "6265fa30f6e081881cbbc73d859d1afcae4146b7a6e5e4aa6eba567066da6aba"
+  },
+  {
+    "id": "srusd-reservoir",
+    "sha256": "680181636b09b3447ee47962aa75317b7cb14353c2b68797f4e7a5707d0d5742"
+  },
+  {
+    "id": "strusd-tori",
+    "sha256": "f3f26ea42331c0f09e1f8c15c9d68b11d0a68381c302d1695e53ea7c6c207593"
+  },
+  {
+    "id": "susd-solayer",
+    "sha256": "56749563c0685e7d11841d1624f696ebbddb694273a52aaa7bd5df91da410727"
+  },
+  {
+    "id": "susdai-usd-ai",
+    "sha256": "d17061005d5c9dffb63c578c0c3a01d75e3093b514044a937a7a1b2cd5761b95"
+  },
+  {
+    "id": "susdat-saturn",
+    "sha256": "2ce23157ae95d7e0af929d073b5c0a27d6468afdc51dbc73623bc841d4417d6d"
+  },
+  {
+    "id": "susdc-spark",
+    "sha256": "d1477b5290b1e78f7ab12db8c084f2dd69140349bfc44637a966e5e04ac3230a"
+  },
+  {
+    "id": "susdc-spark-v1",
+    "sha256": "18215d75ccaf8a0e848a18f4dbc80cb7ab2f831d69830669bfdfcc851e03d9a7"
+  },
+  {
+    "id": "susdd-tron-dao-reserve",
+    "sha256": "efdc8cfddc90affe23a018b72b9b98e0101e5d99551d7bb2e21ec615521d8bc0"
+  },
+  {
+    "id": "susde-ethena",
+    "sha256": "308126b9cdbb6af5e9db9112fb28cdb276f619adfa2de23eb0d23c853252c748"
+  },
+  {
+    "id": "susds-sky",
+    "sha256": "36723148840eaf652bcf6c693adfd8df3b731209b2b946b9353b1a184cae683b"
+  },
+  {
+    "id": "susdt-spark",
+    "sha256": "56d21bca2335d6863f7beda2497bc49b45ff2d88debe38fd28152cd6390a3f27"
+  },
+  {
+    "id": "susn-noon",
+    "sha256": "8e17cccfe1926a09f66dec69b2ed6714061996f44111bf103484bc2458ef694f"
+  },
+  {
+    "id": "svzchf-frankencoin",
+    "sha256": "f1959400c6ac461ba1932869bbf0af9fc0507fce66472d6cf863e54df7bba9a2"
+  },
+  {
+    "id": "syrupusdc-maple",
+    "sha256": "edec4df6c73b595a862db94bf56cacdae329416ce21d9ad0b045af81f5110930"
+  },
+  {
+    "id": "syrupusdg-maple",
+    "sha256": "fa6f4b42035cebb416dec6cb3fc6bbd5a103c5f03783c2084e9dfbe965b693f4"
+  },
+  {
+    "id": "syrupusdt-maple",
+    "sha256": "e822b5eea0e7b60e2fe21d176037f9978238210dc1f19b1185f636962f67e06f"
+  },
+  {
+    "id": "syusd-aegis",
+    "sha256": "640bd5f221743a0589b2748be99843d9875d2e114e8129e1029736d059d124fe"
+  },
+  {
+    "id": "syzusd-yuzu",
+    "sha256": "5b7bb6e3f70208defab31aff5a1b7fa83bbd86f6b820034590ec2d7e07799ad4"
+  },
+  {
+    "id": "tbill-openeden",
+    "sha256": "29cdbd4e8c7b73dbcd5cfa7882db5585828fc82ecb9a41d852ea712d44ed2bde"
+  },
+  {
+    "id": "tgbp-tokenised",
+    "sha256": "61a73a9724ea9855d6998d3a177fcdc05c346f86ba2d05db316a5a5c82caa5b1"
+  },
+  {
+    "id": "thbill-theo",
+    "sha256": "308e693eb4b592d4ca5b104711680f11ce489dd06342cb8074af040cec69a819"
+  },
+  {
+    "id": "thusd-theo",
+    "sha256": "adfb1d9bdb5ad86a1dc61bde0f555110f4b97eaf0ec953d451fb450ffff9d7e8"
+  },
+  {
+    "id": "usat-tether",
+    "sha256": "abfbb97ee1f9b0b02c677a977d8aa2422359fddaf83715b78ef7c78255c6e9a7"
+  },
+  {
+    "id": "usd3-3jane",
+    "sha256": "7ec30dd4b2d2b7cb1884e5763692cc9ac0c006c192c88e102a58dbf65e2036df"
+  },
+  {
+    "id": "usdat-saturn",
+    "sha256": "c54d31f33f18df4ee578f4e87b98019f5e846bf07a0134ae55f8f00cf54e5e7c"
+  },
+  {
+    "id": "usdcx-movement",
+    "sha256": "1e1b66bb963e3d768349d28cee8fe7816142957b14b9befc573c5da77a94b493"
+  },
+  {
+    "id": "usdg-paxos",
+    "sha256": "287ca6fc1bef7949020301f2403f000cae19bcb4e286816e3b65b4cdee90867e"
+  },
+  {
+    "id": "usdk-kast",
+    "sha256": "779a4e7504461454783ec24571910b5e852f58fbefea692c176ed1f9269e0e3f"
+  },
+  {
+    "id": "usdon-ondo",
+    "sha256": "9ad752504d3267c4152a7851a20cb0ceba80c7871e39290e3bcf8b0fb1c72597"
+  },
+  {
+    "id": "usdrf-realfi",
+    "sha256": "0c6b3740ed6d07580df8487f56c895fb722e83c61644f8b6d5209fa4344c0ca1"
+  },
+  {
+    "id": "usdsc-startale",
+    "sha256": "ae9973c4fbc9c9284b84ca69c2be61667a8b2b1df81a3c6e39c5825d55d67fb2"
+  },
+  {
+    "id": "usdx-hex-trust",
+    "sha256": "bba6a34fcd40f86678752581b5dd227287c7590c0444c2f20d7f1782dc70e477"
+  },
+  {
+    "id": "usg-tangent",
+    "sha256": "ac1b705d53f2c63970daacceeba9dbc3b5e390f1ebbbb10f0a935876872db367"
+  },
+  {
+    "id": "ustb-superstate",
+    "sha256": "641f5a796b138c9c6d2d5953400a69be1dd96dd4fc11a682954f5e03cd213121"
+  },
+  {
+    "id": "ustbl-spiko",
+    "sha256": "9bd555ba39d4bbde3b3404fbd4348718d1fb351a4defbec17489427254895829"
+  },
+  {
+    "id": "usyc-hashnote",
+    "sha256": "325b14dcb429380d67d9da9af5c5cf179676da2ed4a18cf818972a125c63acbd"
+  },
+  {
+    "id": "uty-xsy",
+    "sha256": "385748a009f9cadcdb071823c24d6505cda4406f0920762d9c8319a26617d282"
+  },
+  {
+    "id": "uusd-anything-labs",
+    "sha256": "b03881d79f9f8c2f5049eb83ae98fbf84d95cef291e87b82c3138a2b51132bcf"
+  },
+  {
+    "id": "vbill-vaneck",
+    "sha256": "894423b7f7263484a042dd5346ef7f27b313563eeee3069204bb0fa0223d1872"
+  },
+  {
+    "id": "wars-argentine-peso",
+    "sha256": "2b061071102d0d1ea0c813745bdf51bea611afbfe28d1f0315a3036f51ec34cd"
+  },
+  {
+    "id": "witry-brix",
+    "sha256": "efb3fc8eaf261ea467d4cfa8879088e56edcb64fb849c8dc68cf1bbeb318278c"
+  },
+  {
+    "id": "wm-m0",
+    "sha256": "0c1b237f47a2fec6b74daacc7d7e9ed662263280cbc345213627660ec4c30a9c"
+  },
+  {
+    "id": "wsrusd-reservoir",
+    "sha256": "c959edd40ca0c1c0382594c593445d44439e7472731941d12d93189f5ed65ad8"
+  },
+  {
+    "id": "wtgxx-wisdomtree",
+    "sha256": "30c23e72e64450a92953c507b6ef850c55aadbda908246e31afa64595f7abe8f"
+  },
+  {
+    "id": "xaum-matrixdock",
+    "sha256": "afb9eac598f9dd2b6407196c82e993ad9f389e7bb47e9961d68011e4b635e6f4"
+  },
+  {
+    "id": "xdai-gnosis",
+    "sha256": "b2f887e55cdb505a9bfb7c333b228c43fc72c4b4638dfa99380f9420c94de330"
+  },
+  {
+    "id": "xgld-unitas",
+    "sha256": "f0eb023773c2525dffb3919469fa0ba0633e963c760cb5a7d1b7404d8633ad50"
+  },
+  {
+    "id": "xmd-metal-dollar",
+    "sha256": "60f48ac485f4d2ba9100d248c5107c8043992b621d89a79fd973e5923d94308f"
+  },
+  {
+    "id": "xo-exodus",
+    "sha256": "8f3bc38f8b3799912e866575cee1c7f63bf7773335702dcc151e11645b8ae3c4"
+  },
+  {
+    "id": "xofm-mento",
+    "sha256": "bbd04d2187e87c9d8062d4e1d6806a86963fbc4e96d67284d4e01b5e93a42e9b"
+  },
+  {
+    "id": "xusd-straitsx",
+    "sha256": "8703b3d08eca34457be69ef93433bce875e843a43d43e928f6c3754a879c51be"
+  },
+  {
+    "id": "yousd-yield-optimizer",
+    "sha256": "e65facc9c45907a23275766061cdecf3874c750f22ecbe94501f57d587ea8f43"
+  },
+  {
+    "id": "yusd-yieldfi",
+    "sha256": "240859ddecb728c2be4185ed2bb1a93fdaef1e4fcedf2d24eec8e5b0f5e2a129"
+  },
+  {
+    "id": "zarm-mento",
+    "sha256": "eecfced8c9075ff8fd4f0611ba5fa60cb583a8b8ad7e696718a5a347c37c91f2"
+  },
+  {
+    "id": "zarp-zarp",
+    "sha256": "5489e66a3f7190823c2bb575b1041715437a6c9dfe21baf3f91ba6fae87f79ba"
+  },
+  {
+    "id": "zaru-blocktower",
+    "sha256": "9694fc3379f16134c8d652620b8963519ca654a58187f435497fdcd9a36602a7"
+  },
+  {
+    "id": "zchf-frankencoin",
+    "sha256": "33732a9d6b3eaed537a811190e69a9dae9383326a30d5c59fca4baaf972d344e"
+  },
+  {
+    "id": "zsd-zephyr-protocol",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  {
+    "id": "zys-zephyr-protocol",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  }
+]

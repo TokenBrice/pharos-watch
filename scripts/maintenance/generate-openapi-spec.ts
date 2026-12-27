@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { isRecord } from "@shared/lib/type-guards";
 import { API_PARTNER_ACCESS_URL, PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { getEndpointDefinitionByKey } from "@shared/lib/api-endpoints/definitions";
 import { StablecoinDataOutputSchema, StablecoinDataSchema } from "@shared/types/supply";
@@ -317,27 +319,62 @@ function assertArrayItemsAreDocumented(name: string, value: unknown, path = name
 }
 
 const SHARED_COMPONENT_NAME = "SharedComponents";
+const SHARED_REF_PREFIX = `${OPENAPI_SCHEMA_PREFIX}__shared#/$defs/`;
 
-function normalizeComponentRefs(
-  value: unknown,
-  sharedSchemaNames: Record<string, string>,
-): unknown {
-  if (Array.isArray(value)) {
-    return value.map((child) => normalizeComponentRefs(child, sharedSchemaNames));
+// Canonicalize object keys and required sets for hashing only. Preserve tuple and
+// union order, and leave the published schema in its author's field order.
+function schemaSignature(schema: Record<string, unknown>): string {
+  return JSON.stringify(schema, (key, value: unknown) => {
+    if (key === "required" && Array.isArray(value)) return [...value].sort();
+    if (!isRecord(value)) return value;
+    return Object.fromEntries(Object.keys(value).sort().map((field) => [field, value[field]]));
+  });
+}
+
+// Zod numbers shared definitions in traversal order. Resolve their references bottom-up
+// so neither a definition nor its parents inherit those temporary IDs.
+function buildSharedComponents(definitions: Record<string, unknown>) {
+  const names = new Map<string, string>();
+  const resolving = new Set<string>();
+  const components = new Map<string, Record<string, unknown>>();
+
+  function normalize(value: unknown): unknown {
+    if (Array.isArray(value)) return value.map(normalize);
+    if (!isRecord(value)) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => {
+      if (key === "$ref" && typeof child === "string" && child.startsWith(SHARED_REF_PREFIX)) {
+        const name = resolveName(child.slice(SHARED_REF_PREFIX.length));
+        return [key, `${OPENAPI_SCHEMA_PREFIX}${SHARED_COMPONENT_NAME}/$defs/${name}`];
+      }
+      return [key, normalize(child)];
+    }));
   }
-  if (typeof value === "object" && value !== null) {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, child]) => [key, normalizeComponentRefs(child, sharedSchemaNames)]),
-    );
-  }
-  if (typeof value === "string") {
-    const prefix = `${OPENAPI_SCHEMA_PREFIX}__shared#/$defs/`;
-    if (value.startsWith(prefix)) {
-      const schemaName = value.slice(prefix.length);
-      return `${OPENAPI_SCHEMA_PREFIX}${SHARED_COMPONENT_NAME}/$defs/${sharedSchemaNames[schemaName] ?? "SharedComponent_Unknown"}`;
+
+  function resolveName(id: string): string {
+    const existing = names.get(id);
+    if (existing) return existing;
+    if (resolving.has(id)) throw new Error(`Recursive OpenAPI definition ${id} needs an explicit component ID`);
+    resolving.add(id);
+    const schema = normalize(definitions[id]);
+    if (!isRecord(schema)) throw new Error(`Invalid shared OpenAPI definition: ${id}`);
+    resolving.delete(id);
+
+    const fields = isRecord(schema.properties) ? Object.keys(schema.properties).sort().slice(0, 3) : [];
+    const shape = fields.join("_") || (typeof schema.type === "string" ? schema.type : "Union");
+    const signature = schemaSignature(schema);
+    const hash = createHash("sha256").update(signature).digest("hex").slice(0, 12);
+    const name = `Shared_${shape.replace(/[^a-zA-Z0-9]+/g, "_")}_h${hash}`;
+    const previous = components.get(name);
+    if (previous && schemaSignature(previous) !== signature) {
+      throw new Error(`OpenAPI component hash collision: ${name}`);
     }
+    names.set(id, name);
+    components.set(name, schema);
+    return name;
   }
-  return value;
+
+  for (const id of Object.keys(definitions)) resolveName(id);
+  return { normalize, $defs: Object.fromEntries([...components].sort(([a], [b]) => a.localeCompare(b))) };
 }
 
 function registerResponseSchemas(
@@ -350,38 +387,6 @@ function registerResponseSchemas(
     registry.add(schema, { id: name });
   }
   return registry;
-}
-
-function buildSharedSchemaNames(
-  sharedDefinitions: Record<string, unknown>,
-): Record<string, string> {
-  const usedNames = new Set([SHARED_COMPONENT_NAME]);
-  return Object.fromEntries(
-    Object.entries(sharedDefinitions)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([definitionName, definition]) => {
-        const schema = definition as Record<string, unknown>;
-        const properties = schema.properties;
-        const propertyNames =
-          typeof properties === "object" && properties !== null && !Array.isArray(properties)
-            ? Object.keys(properties).slice(0, 3)
-            : [];
-        const shapeName = propertyNames.length > 0
-          ? propertyNames.join("_")
-          : typeof schema.type === "string"
-            ? schema.type
-            : "Union";
-        const baseName = `Shared_${shapeName.replace(/[^a-zA-Z0-9]+/g, "_")}`;
-        let componentName = baseName;
-        let suffix = 2;
-        while (usedNames.has(componentName)) {
-          componentName = `${baseName}_${suffix}`;
-          suffix += 1;
-        }
-        usedNames.add(componentName);
-        return [definitionName, componentName];
-      }),
-  );
 }
 
 function buildRawOpenApiResponseSchemas(
@@ -413,7 +418,7 @@ function buildRawOpenApiResponseSchemas(
   });
 
   const sharedDefinitions = (schemas.__shared as { $defs?: Record<string, unknown> } | undefined)?.$defs ?? {};
-  const sharedSchemaNames = buildSharedSchemaNames(sharedDefinitions);
+  const shared = buildSharedComponents(sharedDefinitions);
 
   return Object.fromEntries(
     Object.entries(schemas)
@@ -430,19 +435,10 @@ function buildRawOpenApiResponseSchemas(
           }
         }
         const { $schema: _dialect, $id: _id, ...schemaWithoutDialect } = schema;
-        const openApiSchema = normalizeComponentRefs(schemaWithoutDialect, sharedSchemaNames) as Record<string, unknown>;
-        if (name === "__shared") {
-          openApiSchema.$defs = Object.fromEntries(
-            Object.entries(sharedDefinitions)
-              .sort(([left], [right]) => left.localeCompare(right))
-              .map(([definitionName, definition]) => [
-                sharedSchemaNames[definitionName],
-                normalizeComponentRefs(definition, sharedSchemaNames),
-              ]),
-          );
-        } else {
-          assertResponseSchemaIsDocumented(name, openApiSchema);
-        }
+        const openApiSchema = name === "__shared"
+          ? { $defs: shared.$defs }
+          : shared.normalize(schemaWithoutDialect) as Record<string, unknown>;
+        if (name !== "__shared") assertResponseSchemaIsDocumented(name, openApiSchema);
         assertArrayItemsAreDocumented(name, openApiSchema);
         return [name === "__shared" ? SHARED_COMPONENT_NAME : name, openApiSchema];
       }),

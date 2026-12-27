@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { missingBridgeMatcher } from "../lib/mint-burn-bridge-coverage";
 import { runAdmissionAuditCli } from "../audit-mint-burn-conservation-admission";
 import { MINT_BURN_CONFIGS } from "../../src/lib/mint-burn-contracts";
 import { transferMintBurn } from "../../src/lib/mint-burn-contracts-helpers";
@@ -84,6 +86,13 @@ const expectUnchanged = (f: AdmissionFixture, before: string) => {
 const replayArgs = (f: AdmissionFixture, journal: string, extra: string[] = []) => ["--ids", config.stablecoinId, "--out", join(f.directory, "replay"), "--replay", journal, ...extra];
 const draftArgs = (f: AdmissionFixture) => ["--semantic-dir", f.semanticDir, "--emit-sidecar-draft"];
 const draft = (f: AdmissionFixture): ReviewedConservationEntry[] => readJson(join(f.directory, "replay", "sidecar-draft.json"));
+
+it("requires a matcher for an external validator deployment", () => {
+  const leg = MINT_BURN_CONFIGS.find((c) => c.stablecoinId === "rlusd-ripple" && c.chain.chainId === "ethereum")!;
+  const coin = TRACKED_META_BY_ID.get(leg.stablecoinId)!;
+  expect(missingBridgeMatcher(coin, leg)).toBeNull();
+  expect(missingBridgeMatcher(coin, { ...leg, bridgeDetection: [] })).toContain(leg.contractAddress);
+});
 
 describe("conservation admission CLI journal and write boundary", () => {
   it("keeps the reviewed XAUH implementation guard without a replacement semantic file", async () => {

@@ -19,6 +19,7 @@ import {
 } from "@shared/types/dependency-graph";
 import {
   DigestArchiveResponseSchema,
+  DigestSafetyContextSchema,
   DigestSnapshotResponseSchema,
   DigestChangeSummarySchema,
   DigestForwardLookOutcomeSchema,
@@ -83,6 +84,9 @@ import {
 } from "@shared/types/report-cards-v9";
 import { ReportCardsV9ResponseSchema } from "@shared/types/report-cards-v9-current";
 import { ReportCardsV9DetailResponseSchema } from "@shared/types/report-cards-v9-projections";
+import { DexRetiredSolidlyLegacyModelSchema } from "@shared/types/dex-execution-legacy";
+import { SafetyScoreV9CommonModeGroupsSchema, SafetyScoreV9CurrentCardSchema } from "@shared/types/safety-score-v9-public";
+import { SafetyScoreV9ScoreTraceSchema } from "@shared/types/safety-score-v9-public-trace";
 import { SafetyScorePublicationIdentitySchema } from "@shared/types/safety-score-publication";
 import {
   SafetyScoreHistoryResponseSchema,
@@ -215,6 +219,9 @@ export const ApiErrorSchema = z.looseObject({
   reason: z.string().optional(),
 });
 
+const digestUnavailable = DigestSafetyContextSchema.options.find((branch) => branch.shape.status.value === "unavailable");
+if (!digestUnavailable) throw new Error("Missing unavailable digest safety context schema");
+
 /**
  * Named nested contracts keep the largest response families readable in the
  * generated components section without changing their runtime validators.
@@ -228,6 +235,13 @@ export const PUBLIC_API_RESPONSE_COMPONENT_SCHEMAS = {
   DdrrRow: DdrrRowSchema,
   DdrrV2SummaryMetrics: DdrrV2SummaryMetricsSchema,
   DdrrV2SummarySegment: DdrrV2SummarySegmentSchema,
+  // These contracts share field signatures with other components but need distinct descriptions.
+  DigestSafetyContextUnavailable: digestUnavailable,
+  RetiredSolidlyQuoteCheck: DexRetiredSolidlyLegacyModelSchema.in.shape.solidlyState.shape.quoteChecks.element,
+  SafetyScoreV9CardPillars: SafetyScoreV9CurrentCardSchema.shape.pillars,
+  SafetyScoreV9EffectiveScoringWeights: SafetyScoreV9ScoreTraceSchema.shape.aggregation.unwrap().shape.effectiveScoringWeights,
+  SafetyScoreV9BoundedUncertaintyAttribution: SafetyScoreV9ScoreTraceSchema.shape.boundedUncertaintyAttribution,
+  SafetyScoreV9CommonModeGroup: SafetyScoreV9CommonModeGroupsSchema.element,
   ListingClass: ListingClassSchema,
   ReportCardsV9DependencyGraph: ReportCardsV9DependencyGraphSchema,
   DependencyGraphNode: DependencyGraphNodeSchema,

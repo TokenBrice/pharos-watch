@@ -31,6 +31,12 @@ export interface KnownOutage { worker: Worker; job: Job; reason: string; issue: 
 // Upstream outages that are not this deployment's fault. A row is a waiver, so the Operator approves each one.
 const KNOWN_OUTAGES: readonly KnownOutage[] = [];
 
+// #2864: only an attributed, completed follow-up can resolve these degradations.
+const TRANSIENT_REASONS = new Map([
+  ["prepare-safety-score-v9-input", "stablecoins-generation-pending"],
+  ["sync-blacklist", "blacklist-source-coverage-incomplete"],
+]);
+
 export function changedCronJobs(files: readonly string[]) {
   const slots = new Set<string>();
   // Use the loader map for non-literal names such as daily-0800 and hourly-yield.
@@ -92,16 +98,17 @@ type Mode = "first" | "recover" | "unconfirmed";
 // passedAfter: a later execution in the same serving window passed.
 // childJobs: the jobs whose run of the same delivery is graded in place of a degraded queue delivery.
 type ExecutionVerdict = {
-  outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "superseded" | "known-outage";
+  outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "recovered" | "skip" | "superseded" | "known-outage";
   reason: string; degradedReason?: string; passedAfter?: boolean; childJobs?: Job[];
 };
 type JobVerdict = ExecutionVerdict & { worker: Worker; job: Job; deployment: Deployment | null; active: boolean };
 type Issue = { recurring?: string[]; jobs: Job[]; due: string | null };
 type Verdict = {
-  status: "skip" | "pending" | "passed" | "failed" | "unavailable";
+  status: "skip" | "pending" | "passed" | "recovered" | "failed" | "unavailable";
   jobs: JobVerdict[];
   reason?: string;
   issue?: Issue;
+  pendingWarning?: string;
   canCloseIssue?: boolean;
 };
 
@@ -203,6 +210,7 @@ function readCronRuns(input: unknown, job: Job, since: number) {
       id: typeof row.id === "number" ? row.id : null,
       job, startedAt: row.started_at, durationMs: row.duration_ms, status: row.status,
       degradedReason: typeof reason === "string" ? reason.trim() : "",
+      reasons: fields.reasons,
       childJobs: queue?.child ? [queue.child] : children.map((child) => String(child.job)),
       // On the queue's receipt, or on the run that its delivery recorded for a child job.
       deliveryId: row.delivery_id ?? fields.deliveryId ?? (isRecord(fields.reserveQueue) ? fields.reserveQueue.deliveryId : undefined),
@@ -351,13 +359,19 @@ function evaluateJob(
   if (recovering && unreadFrom(Math.max(from, candidates.at(-1)?.startedAt ?? from))) return truncated;
   const excused = candidates.filter((run) => inspect(run).outcome === "failed" && knownOutage(run));
   const graded = candidates.filter((run) => !excused.includes(run));
-  for (const candidate of graded) {
-    const failure = inspect(candidate);
-    if (failure.outcome === "failed") {
-      const last = graded.findLast(attributed);
-      return { ...failure, ...(candidate.degradedReason ? { degradedReason: candidate.degradedReason } : {}),
-        passedAfter: last !== undefined && inspect(last).outcome === "passed" };
+  const failures = graded.filter(run => inspect(run).outcome === "failed");
+  if (failures.length) {
+    const transient = TRANSIENT_REASONS.get(job);
+    const hardFailure = failures.find(run => !transient || !attributed(run) || run.status !== "degraded" ||
+      run.degradedReason !== transient || (run.reasons != null &&
+        (!Array.isArray(run.reasons) || run.reasons.some(reason => reason !== transient))));
+    const candidate = hardFailure ?? failures[0];
+    const last = graded.at(-1)!;
+    const passedAfter = last.startedAt >= candidate.startedAt && qualifies(last);
+    if (!hardFailure && passedAfter && !unreadFrom(activationAtSec)) {
+      return { outcome: "recovered", reason: "subsequent-execution-confirmed", degradedReason: transient };
     }
+    return { ...inspect(candidate), ...(candidate.degradedReason ? { degradedReason: candidate.degradedReason } : {}), passedAfter };
   }
   const first = graded.find(attributed);
   // A recent activation's first execution must lie in read rows, not between split pages.
@@ -446,7 +460,7 @@ function recurringReasons({ runs, gap }: CronEvidence, window: ServingWindow) {
 
 // Verdicts are newest window first. Windows without a graded execution neither extend nor break the run.
 function repeatedFailures(verdicts: readonly ExecutionVerdict[]): Set<ExecutionVerdict> {
-  const executed = verdicts.filter(({ outcome, reason }) => outcome === "failed" || outcome === "passed" ||
+  const executed = verdicts.filter(({ outcome, reason }) => outcome === "failed" || outcome === "passed" || outcome === "recovered" ||
     reason === "superseded-publication-advanced");
   const end = executed.findIndex((entry) => entry.outcome !== "failed" || entry.passedAfter ||
     entry.reason !== executed[0].reason || entry.degradedReason !== executed[0].degradedReason);
@@ -464,6 +478,7 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
   const issue = readOpenIssue(input.openIssue);
   if (!issue) return { status: "unavailable", reason: "issue-input-unavailable", jobs, canCloseIssue: false };
   const activeRecurring = new Set<string>();
+  const repeatedSuperseded: string[] = [];
   const publishedGeneration = isRecord(input.publishedStablecoins) && isRecord(input.publishedStablecoins._meta)
     ? input.publishedStablecoins._meta.updatedAt : null;
   const publicationUnavailable = !isTimestamp(publishedGeneration) || publishedGeneration > input.nowSec;
@@ -501,11 +516,16 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
         }
       }
       const repeated = repeatedFailures(graded.map(({ verdict }) => verdict));
+      const prior = repeated.values().next().value;
+      if (prior && graded.some(({ window, verdict }) => window.active && verdict.outcome === "pending")) {
+        repeatedSuperseded.push(`${worker}:${job}:${safeReason(prior.degradedReason || prior.reason)}`);
+      }
       for (const { window, verdict } of graded) {
-        // Only the active version turns the check red, unless replacing it did not stop the failure.
-        const outcome = !window.active && (verdict.outcome === "unavailable" || (verdict.outcome === "failed" && !repeated.has(verdict)))
+        // Keep recurrence evidence without re-filing an incident for a replaced version.
+        const outcome = !window.active && (verdict.outcome === "unavailable" || verdict.outcome === "failed")
           ? "superseded" : verdict.outcome;
         if (outcome === "failed" && runs) {
+          if (repeated.has(verdict)) activeRecurring.add(`${worker}:${job}:${safeReason(verdict.degradedReason || verdict.reason)}`);
           for (const reason of recurringReasons(runs, window)) {
             activeRecurring.add(`${worker}:${job}:${reason}`);
           }
@@ -519,7 +539,7 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
   for (const key of issue.recurring ?? []) {
     const [markerWorker, markerJob] = key.split(":", 2);
     if (jobs.some((entry) => entry.active && entry.worker === markerWorker && entry.job === markerJob &&
-      entry.outcome !== "passed")) {
+      entry.outcome !== "passed" && entry.outcome !== "recovered")) {
       activeRecurring.add(key);
     }
   }
@@ -531,17 +551,24 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
   const nextIssue: Issue = { ...issue, recurring: [...activeRecurring] };
   const reason = publicationUnavailable ? "publication-input-unavailable"
     : input.diffUnavailable ? "deployment-diff-unavailable" : undefined;
-  const status = jobs.some(({ outcome }) => outcome === "failed") ? "failed"
-    : reason || jobs.some(({ outcome }) => outcome === "unavailable") ? "unavailable"
-    : jobs.some(({ outcome }) => outcome === "pending") ? "pending"
-    : jobs.some(({ outcome }) => outcome === "passed") ? "passed" : "skip";
   const affectedJobs = workers
     .filter(([, tracked]) => tracked.some((job) => issue.jobs.includes(job)))
     .flatMap(([, tracked]) => tracked.filter(job => issue.jobs.includes(job) ||
       (!QUEUES.has(job) && jobs.some(entry => entry.active && entry.job === job))));
-  const canCloseIssue = status !== "unavailable" && status !== "failed" && affectedJobs.length > 0 &&
-    affectedJobs.every((job) => jobs.some((entry) => entry.active && entry.job === job && entry.outcome === "passed"));
-  return { status, jobs, issue: nextIssue, canCloseIssue, ...(reason ? { reason } : {}) };
+  const unresolved = affectedJobs.filter(job => !jobs.some(entry => entry.active && entry.job === job &&
+    (entry.outcome === "passed" || entry.outcome === "recovered")));
+  const status = jobs.some(({ outcome }) => outcome === "failed") ? "failed"
+    : reason || jobs.some(({ outcome }) => outcome === "unavailable") ? "unavailable"
+    : unresolved.length || jobs.some(({ outcome }) => outcome === "pending") ? "pending"
+    : jobs.some(entry => entry.active && entry.outcome === "recovered") ? "recovered"
+    : jobs.some(({ outcome }) => outcome === "passed") ? "passed" : "skip";
+  const canCloseIssue = affectedJobs.length > 0 && (status === "passed" || status === "recovered");
+  const pendingWarning = status === "pending"
+    ? "First execution pending." +
+      (repeatedSuperseded.length ? ` Repeated superseded failures: ${repeatedSuperseded.join(", ")}.` : "") +
+      (issue.jobs.length ? ` Open failure scope retained: ${issue.jobs.join(", ")}.` : "")
+    : undefined;
+  return { status, jobs, issue: nextIssue, canCloseIssue, pendingWarning, ...(reason ? { reason } : {}) };
 }
 
 function safeReason(value: string) {
@@ -551,6 +578,7 @@ function safeReason(value: string) {
 export function renderPostDeployFirstExecutionSummary(verdict: Verdict, nowSec: number): string {
   const lines = [`Post-deploy first-execution verdict: **${verdict.status}**`, ""];
   if (verdict.reason) lines.push(`Reason: \`${verdict.reason}\``, "");
+  if (verdict.pendingWarning) lines.push(verdict.pendingWarning, "");
   if (verdict.status === "failed") {
     const failures = verdict.jobs.filter(({ outcome }) => outcome === "failed");
     const failedJobs = new Set([...(verdict.issue?.jobs ?? []), ...failures.map(({ job }) => job)]);

@@ -242,13 +242,12 @@
       },
       "scripts/maintenance/offload-public-snapshots.ts": {
         "interpolation": {
-          "count": 4,
+          "count": 3,
           "kind": "debt",
           "reason": "Reviewed V08-B08 baseline: wrangler d1 execute CLI query using sqlString/sqlValue/quotedList escaping or static SQL constants.",
           "fingerprints": [
             "febb21f2d16c02c8da3af972",
             "b3ca159c1a4dca84def6dc74",
-            "cb1388cb6b7d0285402e6801",
             "6fa92ec0c54d0c4cb396bd12"
           ]
         }
@@ -878,15 +877,14 @@
       },
       "scripts/maintenance/offload-public-snapshots.ts": {
         "safety": {
-          "count": 5,
+          "count": 4,
           "kind": "safety",
           "reason": "Legacy SQL reviews retained only for the listed statements.",
           "fingerprints": [
             "e51a72773c54388f5e0ad075",
             "e714ec41ee441bba46fb1e60",
             "f481a849c28f741443b2acf2",
-            "63e912803ec5837cdd329750",
-            "4e9d6d8283307c5b7e930a84"
+            "63e912803ec5837cdd329750"
           ]
         }
       },

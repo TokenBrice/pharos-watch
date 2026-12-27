@@ -1238,7 +1238,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/stablecoin-meta-primitives.ts",
-      "sha256": "f73ec36cfd15cedf990865908eb04e79a5f5789e5b0732f7d0542c2b14a9f402"
+      "sha256": "973e23f923b80b0751d1a0a6c65d9775ddc0cf1f94e695db09e9d0352a422ef6"
     },
     {
       "path": "shared/types/stablecoin-taxonomy.ts",
@@ -1507,7 +1507,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "6dae9a2060a2b0e26950f15ac086697cbb716877a9b04ee157e59d89fc6046b6"
+  "digest": "5e51d5c3b503e904068aabdea696bf6a3fa7a9adee948b5362bc9a833f40971c"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

@@ -1,73 +1,73 @@
 /**
- * OpenAPI field descriptions for SharedComponents.$defs — Shard 4/4 (59 defs, 506 properties).
+ * OpenAPI field descriptions for SharedComponents.$defs — Shard 4/4.
  *
  * All descriptions are source-grounded in `shared/types/*.ts` and adhere to ADR-28 null
  * semantics, explicit units/clocks, and 12..280 character hygiene ending with a period.
  */
 
 export const SHARED_DEFS_PATH_PART_4: Record<string, string> = {
-  // Shared_governance_process_diagnostics — disambiguate governance vs process fields
-  "SharedComponents.$defs.Shared_governance_process_diagnostics.governance.coverage":
+  // Shared_diagnostics_governance_process_hb095121d0580 — disambiguate governance vs process fields
+  "SharedComponents.$defs.Shared_diagnostics_governance_process_hb095121d0580.governance.coverage":
     "Issuance governance proof coverage (`complete` when all governance gates reconcile, or `incomplete`).",
-  "SharedComponents.$defs.Shared_governance_process_diagnostics.governance.diagnosticCount":
+  "SharedComponents.$defs.Shared_diagnostics_governance_process_hb095121d0580.governance.diagnosticCount":
     "Total count of issuance governance diagnostics attached to the governance proof summary.",
-  "SharedComponents.$defs.Shared_governance_process_diagnostics.process.coverage":
+  "SharedComponents.$defs.Shared_diagnostics_governance_process_hb095121d0580.process.coverage":
     "Overall affirmative operational-flow issuance process coverage (`complete` or `incomplete`).",
-  "SharedComponents.$defs.Shared_governance_process_diagnostics.process.diagnosticCount":
+  "SharedComponents.$defs.Shared_diagnostics_governance_process_hb095121d0580.process.diagnosticCount":
     "Total count of operational-flow diagnostics attached to the issuance process summary.",
 
-  // Shared_resolution_duration_relatedContext — disambiguate frozen top-level vs sourceRow fields
-  "SharedComponents.$defs.Shared_resolution_duration_relatedContext.resolution":
+  // Shared_duration_relatedContext_resolution_h3134374940e7 — disambiguate frozen top-level vs sourceRow fields
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.resolution":
     "Sealed Stage 1 DDR mechanistic resolution outlook (tier, kill/anchor factors, and missing-input reasons).",
-  "SharedComponents.$defs.Shared_resolution_duration_relatedContext.duration":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.duration":
     "Sealed Stage 2 DDR duration forecast anchored to wall-clock target timestamps from the lock point.",
-  "SharedComponents.$defs.Shared_resolution_duration_relatedContext.relatedContext":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.relatedContext":
     "Sealed market, DEWS, liquidity, Safety Score, and supply context captured at prediction lock.",
-  "SharedComponents.$defs.Shared_resolution_duration_relatedContext.sourceRow.status":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.sourceRow.status":
     "Registry lifecycle status (`active` or `frozen`) of the stablecoin at capture time, or null when unavailable.",
-  "SharedComponents.$defs.Shared_resolution_duration_relatedContext.sourceRow.resolution":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.sourceRow.resolution":
     "Stage 1 DDR mechanistic resolution verdict recorded on the underlying source row before freezing.",
-  "SharedComponents.$defs.Shared_resolution_duration_relatedContext.sourceRow.duration":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.sourceRow.duration":
     "Unanchored Stage 2 DDR empirical landmark duration estimate recorded on the underlying source row.",
-  "SharedComponents.$defs.Shared_resolution_duration_relatedContext.sourceRow.relatedContext":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.sourceRow.relatedContext":
     "Sealed related market, DEWS, liquidity, safety, and supply context embedded on the underlying source row.",
-  "SharedComponents.$defs.Shared_resolution_duration_relatedContext.sourceRow.inputs.structural.status":
+  "SharedComponents.$defs.Shared_duration_relatedContext_resolution_h3134374940e7.sourceRow.inputs.structural.status":
     "Stablecoin registry lifecycle status captured in the `ddr-inputs-v1` structural snapshot, or null when unavailable.",
 
-  // Shared_id_rootId_shock — disambiguate assetId across shock, results, and failures
-  "SharedComponents.$defs.Shared_id_rootId_shock.shock.assetId":
+  // Shared_assumptions_failures_id_hcd7a497dc224 — disambiguate assetId across shock, results, and failures
+  "SharedComponents.$defs.Shared_assumptions_failures_id_hcd7a497dc224.shock.assetId":
     "Canonical Pharos stablecoin ID of the root asset receiving the hypothetical contagion shock.",
-  "SharedComponents.$defs.Shared_id_rootId_shock.results.assetId":
+  "SharedComponents.$defs.Shared_assumptions_failures_id_hcd7a497dc224.results.assetId":
     "Canonical Pharos stablecoin ID of the root or downstream asset evaluated under this scenario.",
-  "SharedComponents.$defs.Shared_id_rootId_shock.failures.assetId":
+  "SharedComponents.$defs.Shared_assumptions_failures_id_hcd7a497dc224.failures.assetId":
     "Canonical Pharos stablecoin ID of the asset whose hypothetical scenario evaluation failed.",
 
-  // Shared_Union_203 — disambiguate top-level docs label/url vs sources[] label/url
-  "SharedComponents.$defs.Shared_Union_203.label":
+  // Shared_Union_h1eef8e06025c — disambiguate top-level docs label/url vs sources[] label/url
+  "SharedComponents.$defs.Shared_Union_h1eef8e06025c.label":
     "Human-readable title of the primary redemption documentation or backstop reference.",
-  "SharedComponents.$defs.Shared_Union_203.url":
+  "SharedComponents.$defs.Shared_Union_h1eef8e06025c.url":
     "Primary HTTPS URL documenting the redemption route terms, access rules, or capacity.",
-  "SharedComponents.$defs.Shared_Union_203.sources.label":
+  "SharedComponents.$defs.Shared_Union_h1eef8e06025c.sources.label":
     "Human-readable citation label identifying an individual supporting redemption documentation source.",
-  "SharedComponents.$defs.Shared_Union_203.sources.url":
+  "SharedComponents.$defs.Shared_Union_h1eef8e06025c.sources.url":
     "HTTPS URL of an individual supporting redemption documentation source.",
 
-  // Shared_mica_genius (`ComplianceRegimesEnvelopeSchema`) MiCA review freshness fields
-  "SharedComponents.$defs.Shared_mica_genius.mica.cliffRemediationDate":
+  // Shared_genius_mica_h22ab465b3ead (`ComplianceRegimesEnvelopeSchema`) MiCA review freshness fields
+  "SharedComponents.$defs.Shared_genius_mica_h22ab465b3ead.mica.cliffRemediationDate":
     "ISO date (`YYYY-MM-DD`) of the EU MiCA cliff-remediation baseline used to classify review freshness.",
-  "SharedComponents.$defs.Shared_mica_genius.mica.latestReviewedAt":
+  "SharedComponents.$defs.Shared_genius_mica_h22ab465b3ead.mica.latestReviewedAt":
     "Most recent ISO review date (`YYYY-MM-DD`) recorded across tracked EU MiCA compliance profiles, or null when undated.",
-  "SharedComponents.$defs.Shared_mica_genius.mica.oldestReviewedAt":
+  "SharedComponents.$defs.Shared_genius_mica_h22ab465b3ead.mica.oldestReviewedAt":
     "Oldest ISO review date (`YYYY-MM-DD`) recorded across tracked EU MiCA compliance profiles, or null when undated.",
-  "SharedComponents.$defs.Shared_mica_genius.mica.datedRows":
+  "SharedComponents.$defs.Shared_genius_mica_h22ab465b3ead.mica.datedRows":
     "Count of tracked EU MiCA compliance profiles carrying an explicit `reviewedAt` ISO date.",
-  "SharedComponents.$defs.Shared_mica_genius.mica.undatedRows":
+  "SharedComponents.$defs.Shared_genius_mica_h22ab465b3ead.mica.undatedRows":
     "Count of tracked EU MiCA compliance profiles currently lacking a `reviewedAt` ISO date.",
 };
 
 export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   // 1. SafetyScoreV9IssuanceSummarySchema (54 unique fields + 4 path overrides = 58)
-  Shared_governance_process_diagnostics: {
+  Shared_diagnostics_governance_process_hb095121d0580: {
     governance:
       "Issuance governance proof summary covering governor authority, decision rules, voting control, and diagnostics.",
     governorAuthorityKey:
@@ -179,7 +179,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 2. DdrV2FrozenPayloadSchema (48 unique fields + 8 path overrides = 56)
-  Shared_resolution_duration_relatedContext: {
+  Shared_duration_relatedContext_resolution_h3134374940e7: {
     sourceRow:
       "Underlying unanchored DDR assessment row captured at the moment the prediction was sealed.",
     symbol:
@@ -279,7 +279,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 3. DependencyScenarioArtifactSchema.scenarios[] (27 unique fields + 3 path overrides = 32 total occurrences)
-  Shared_id_rootId_shock: {
+  Shared_assumptions_failures_id_hcd7a497dc224: {
     id:
       "Unique scenario identifier within the precomputed dependency contagion artifact.",
     rootId:
@@ -333,7 +333,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 4. SafetyScoreV9ExitBreakdownSchema.primaryRoute (29 properties)
-  Shared_Union_278: {
+  Shared_Union_h5e5a32408661: {
     key:
       "Stable route identifier key within the asset's Safety Score V9 Exit breakdown.",
     routeId:
@@ -395,7 +395,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 5. ReferenceAdmissionSchema (6 union-wide fields covering 4 branches × 6 = 24 occurrences)
-  Shared_Union_165: {
+  Shared_Union_hc283b4ed5428: {
     kind:
       "Peg reference source category (`fx`, `median`, `fallback`, or `none` when no reference was available).",
     source:
@@ -411,7 +411,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 6. ActivePriceCoverageGapSchema[] (18 properties)
-  Shared_array_53: {
+  Shared_array_he66b8248bc7b: {
     symbol:
       "Ticker symbol of the active stablecoin currently missing an admitted market price.",
     marketCapUsd:
@@ -451,7 +451,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 7. PhysicalToUsdTraceSchema (17 properties)
-  Shared_endpoint_holderScope_branch: {
+  Shared_assumptions_branch_costBps_habcfe72f2d49: {
     endpoint:
       "Target fiat settlement endpoint currency (`USD`) for the modeled physical-commodity cash-out trace.",
     holderScope:
@@ -489,7 +489,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 8. DexMeasuredExecutionTokenSchema (15 properties)
-  Shared_address_symbol_decimals_2: {
+  Shared_address_decimals_marketMark_hba9c5d3bd241: {
     address:
       "Canonical lowercase EVM smart-contract address (`0x`-prefixed 40 hex chars) of the quoted pool token.",
     symbol:
@@ -523,7 +523,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 9. DexVolumeAvailabilitySchema (13 properties)
-  Shared_completeness_reason_partialGrossUsd: {
+  Shared_admittedTvlUsd_asOfSec_completeness_h47f453b8dec2: {
     completeness:
       "Aggregate volume window completeness across retained pools (`complete`, `partial`, `missing`, `stale`, or `unknown`).",
     reason:
@@ -553,7 +553,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 10. DigestNextTriggerSchema (12 properties)
-  Shared_id_label_metric: {
+  Shared_candidateId_comparator_detail_h9190c7b9554f: {
     id:
       "Stable trigger identifier used to track follow-up outcomes across consecutive digest editions.",
     label:
@@ -581,7 +581,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 11. ExitExecutionCertificateSchema.source (7 union-wide fields covering 2 branches = 11 occurrences)
-  Shared_Union_122: {
+  Shared_Union_h7be57c654263: {
     kind:
       "Execution state anchor discriminator (`block` for on-chain RPC state or `venue` for off-chain orderbook/API snapshots).",
     number:
@@ -599,7 +599,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 12. DexAmmExecutionTokenSchema (11 properties)
-  Shared_address_symbol_decimals: {
+  Shared_address_balance_decimals_h73f16104eb8f: {
     address:
       "Smart-contract or native token address of this pool token on the pool's chain.",
     symbol:
@@ -625,7 +625,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 13. AdmittedProviderRowExclusionSchema (11 properties)
-  Shared_review_deploymentRouteKey_supplyShare: {
+  Shared_deploymentRouteKey_review_supplyShare_h164283c6a282: {
     review:
       "Human-reviewed exclusion record proving an upstream provider chain row belongs to a distinct stablecoin asset.",
     assetId:
@@ -651,7 +651,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 14. SafetyScoreV9ControlBreakdownSchema.components[] (10 properties)
-  Shared_array_121: {
+  Shared_array_h765ca3419730: {
     key:
       "Unique sorted component identifier within the Safety Score V9 Control pillar breakdown.",
     label:
@@ -675,7 +675,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 15. ReportCardsV9DependencyEdgeSchema[] (9 properties)
-  Shared_array_26: {
+  Shared_array_h486bf921e3b4: {
     from:
       "Canonical Pharos stablecoin ID of the upstream dependency asset providing backing, peg, or wrapper support.",
     to:
@@ -697,7 +697,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 16. DdrHorizonCellSchema (9 properties)
-  Shared_horizon_state_probability: {
+  Shared_horizon_intervalClosures_intervalNonClosures_h8a005494041b: {
     horizon:
       "Forward evaluation window from the assessment landmark (`6h`, `24h`, `7d`, or `30d`).",
     state:
@@ -719,7 +719,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 17. V9AccessLookthroughSummarySchema (8 properties)
-  Shared_Union_226: {
+  Shared_Union_haab286c343a5: {
     diagnosticOnly:
       "Always `true`, marking freeze lookthrough as a diagnostic-only read that does not alter transfer inheritance or scores.",
     coverageState:
@@ -739,7 +739,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 18. DigestV9SafetyPillarSchema (8 properties)
-  Shared_score_aggregationDisposition_pricedUnknown_2: {
+  Shared_aggregationDisposition_evidenceLevel_freshness_h4bc78a5e61b9: {
     score:
       "Safety Score V9 pillar numeric score (0-100) for this digest-mentioned coin, or null when excluded or unavailable.",
     aggregationDisposition:
@@ -759,7 +759,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 19. RedemptionDocsSchema (3 unique fields + 4 path overrides = 7)
-  Shared_Union_203: {
+  Shared_Union_h1eef8e06025c: {
     provenance:
       "Origin of the redemption documentation entry (`config-reviewed`, `live-reserve-display`, `proof-of-reserves`, or `preferred-link`).",
     sources:
@@ -769,7 +769,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 20. SafetyScoreV9UnresolvedDeploymentExposureSchema[] (7 properties)
-  Shared_array_94: {
+  Shared_array_had06a5e36f45: {
     signalKey:
       "Canonical identifier of the deployment-scoped risk signal whose supply share could not be resolved.",
     riskEventKey:
@@ -787,7 +787,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 21. SafetyScoreV9ControlDetailSchema.executionPaths[] (7 properties)
-  Shared_id_targetDeployment_entrypointKind: {
+  Shared_activation_capabilities_entrypointKind_hfb4014998d6e: {
     id:
       "Unique execution-path identifier within the controller's reviewed V9 execution scope.",
     targetDeployment:
@@ -805,7 +805,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 22. ReviewedProviderRowExclusionSchema.provenance (7 properties)
-  Shared_provider_providerAssetId_adapterSourceUrl: {
+  Shared_adapterSourceUrl_blockHash_blockNumber_h45c809f579dd: {
     provider:
       "Upstream supply provider identifier (`defillama`) whose chain row is being excluded.",
     providerAssetId:
@@ -823,7 +823,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 23. ExitExecutionRouteFailureSchema[] (6 properties)
-  Shared_array_62: {
+  Shared_array_hac9b4d1116e2: {
     modelId:
       "Identifier of the exit execution model that withheld a route certificate.",
     reason:
@@ -839,7 +839,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 24. DigestSupplyCoverageSchema (6 properties)
-  Shared_complete_observedCount_unavailableCount: {
+  Shared_carriedCount_carriedIds_complete_h5e0cfbc33f7b: {
     complete:
       "True when every core stablecoin in the aggregate universe had a fresh observed supply (zero unavailable and zero carried).",
     observedCount:
@@ -855,7 +855,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 25. DependencyGraphCommonModeGroupSchema[] (6 properties)
-  Shared_id_kind_key: {
+  Shared_id_key_kind_hd251108e33dc: {
     id:
       "Canonical common-mode failure-domain identifier formatted as `<kind>:<key>`.",
     kind:
@@ -871,7 +871,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 26. LenderBookFailedAttemptSchema (6 properties)
-  Shared_schemaVersion_assetId_sourceGenerationId_2: {
+  Shared_acquiredAtSec_assetId_contentSha256_h4b4f43f099bf: {
     assetId:
       "Canonical Pharos stablecoin ID whose on-chain lender-book observation attempt failed.",
     acquiredAtSec:
@@ -887,7 +887,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 27. PegSummaryCoinSchema.pegReference (5 properties)
-  Shared_Union_176: {
+  Shared_Union_h03eca269b5e3: {
     valueUsd:
       "Authoritative peg reference value in USD per single token unit (positive number).",
     usdPerTroyOunce:
@@ -901,7 +901,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 28. ExitExecutionIdentitySchema (5 properties)
-  Shared_assetId_deployment_endpoint: {
+  Shared_assetId_deployment_endpoint_h7e8dbf4e0b27: {
     assetId:
       "Canonical Pharos stablecoin ID of the input asset being exited.",
     deployment:
@@ -915,7 +915,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 29. SafetyScoreV9PublicReasonSchema[] (5 properties)
-  Shared_code_message_path: {
+  Shared_cause_causeGapRefs_code_h56d28e3120bc: {
     code:
       "Machine-readable Safety Score V9 reason code identifying a scoring cap, evidence gap, or adverse finding.",
     message:
@@ -929,7 +929,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 30. DigestSignalChangeSchema[] (5 properties)
-  Shared_id_label_kind: {
+  Shared_detail_id_kind_h4d83a7b43836: {
     id:
       "Stable signal identifier used to diff new, worsened, improved, resolved, and repeated signals across editions.",
     label:
@@ -943,7 +943,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 31. ReserveIntermediarySchema (5 properties)
-  Shared_kind_label_chain: {
+  Shared_chain_contract_kind_h60d26bddaeaa: {
     kind:
       "Intermediary wrapper or custody mechanism (`bridge`, `wrapper-token`, or `vault-share`).",
     label:
@@ -957,7 +957,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 32. LenderBookObservationSchema ok branch (5 properties)
-  Shared_schemaVersion_assetId_sourceGenerationId: {
+  Shared_acquiredAtSec_assetId_censusScope_h0e41d3a6dd6b: {
     assetId:
       "Canonical Pharos stablecoin ID whose on-chain lender collateral book was observed.",
     acquiredAtSec:
@@ -971,7 +971,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 33. ChainsSupplyCoverageSchema (4 properties)
-  Shared_aggregateUnavailableAssetCount_missingAssetIds_chainUnavailableObservationCount: {
+  Shared_aggregateUnavailableAssetCount_chainIdsWithUnavailableObservations_chainUnavailableObservationCount_h04b2cd077bb7: {
     aggregateUnavailableAssetCount:
       "Count of tracked assets with unavailable aggregate supply (excluded from `globalTotalUsd`), including missing core IDs.",
     missingAssetIds:
@@ -983,7 +983,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 34. FxMedianContributorSchema (4 properties)
-  Shared_assetId_observedAtMode_observedAtSec: {
+  Shared_assetId_derivation_observedAtMode_hc349d4fc287c: {
     assetId:
       "Canonical Pharos stablecoin ID of the peer contributor included in the median peg reference, when recorded.",
     observedAtMode:
@@ -995,7 +995,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 35. ResolveLinksSchema (4 properties)
-  Shared_compliance_riskCheck_detail: {
+  Shared_compliance_detail_riskCheck_he6203bf6a6d3: {
     compliance:
       "Relative Pharos API path to fetch regulatory compliance details for the resolved stablecoin.",
     riskCheck:
@@ -1007,7 +1007,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 36. DigestV9SafetyCapSchema (4 properties)
-  Shared_kind_limit_reason: {
+  Shared_binding_kind_limit_h2d83647384b0: {
     kind:
       "Safety Score V9 cap rule category applied to this mentioned coin.",
     limit:
@@ -1019,7 +1019,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 37. SafetyScoreV9DeploymentRiskTraceSchema (4 properties)
-  Shared_method_totalAdjustmentPoints_adjustments: {
+  Shared_adjustments_method_totalAdjustmentPoints_h34809a617392: {
     method:
       "Deployment-risk scoring algorithm literal (`holder-slice-exposure-weighted-v2`).",
     totalAdjustmentPoints:
@@ -1031,7 +1031,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 38. SafetyScoreV9DocumentationEvidenceSchema (4 properties)
-  Shared_semantics_totalFactCount_criticalFactCount: {
+  Shared_criticalFactCount_semantics_summaries_h3ea8e7cf19e3: {
     semantics:
       "Documentation-class evidence carrier schema literal (`documentation-class-v1`).",
     totalFactCount:
@@ -1042,20 +1042,8 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
       "Per-reason counts of documentation-classified facts reconciled against `totalFactCount`.",
   },
 
-  // 39. DigestSafetyContextSchema unavailable branch (4 properties)
-  Shared_status_expectedModel_identity_2: {
-    status:
-      "Unavailable Safety Score context discriminator literal (`unavailable`).",
-    expectedModel:
-      "Safety Score model version (`v8` or `v9`) expected by this digest edition.",
-    identity:
-      "Always `null` when digest Safety Score context is unavailable.",
-    reason:
-      "Machine-readable reason explaining why Safety Score context could not be attached to this digest.",
-  },
-
   // 40. DigestSnapshotResponseSchema.comparison (3 properties)
-  Shared_Union_131: {
+  Shared_Union_hf86bb5ae1f7f: {
     fromDate:
       "UTC calendar date (`YYYY-MM-DD`) of the earlier captured daily snapshot in the comparison pair.",
     toDate:
@@ -1065,7 +1053,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 41. SafetyScoreV9ExitBreakdownSchema.stressRequest (3 properties)
-  Shared_Union_277: {
+  Shared_Union_h360cbd5592cf: {
     comparisonWindowSec:
       "Settlement comparison window in seconds used to evaluate exit routes on a common time horizon.",
     supplyObservedAtSec:
@@ -1075,7 +1063,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 42. V9OpenEvidenceOwnerSchema[] (3 properties)
-  Shared_array_126: {
+  Shared_array_h3a83a7207662: {
     responsibility:
       "Evidence gap owner classification (canonical V9 responsibility such as `issuer-undisclosed` or `producer-failed`, or `mixed` for multi-owner questions).",
     questions:
@@ -1085,7 +1073,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 43. ReserveObservationEnvelopeSchema.obligations[] (3 properties)
-  Shared_array_9: {
+  Shared_array_h044fdc90d79d: {
     key:
       "Canonical obligation identifier naming a required reserve-observation check or leg.",
     disposition:
@@ -1095,7 +1083,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 44. V9LocalAuthorityExposureSchema.slices[] (3 properties)
-  Shared_deploymentLabel_share_quality: {
+  Shared_deploymentLabel_quality_share_he7eecdb12755: {
     deploymentLabel:
       "Human-readable deployment or chain-group label for this display-only local authority slice.",
     share:
@@ -1105,7 +1093,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 45. SafetyScoreV9EvidenceSummarySchema (3 properties)
-  Shared_level_freshness_reasons: {
+  Shared_freshness_level_reasons_h4038f10bba85: {
     level:
       "Overall card evidence strength level (`strong`, `adequate`, `limited`, or `insufficient`).",
     freshness:
@@ -1115,7 +1103,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 46. NominalPriceReferenceSchema (3 properties)
-  Shared_price_source_mode: {
+  Shared_fxObservedAt_fxReferenceType_mode_hd969d18209ab: {
     price:
       "Nominal par reference price in USD per token unit (distinct from observed market quotes).",
     source:
@@ -1125,7 +1113,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 47. RedemptionCostScenarioScoresSchema (3 properties)
-  Shared_retail_activeUser_institutional: {
+  Shared_activeUser_institutional_retail_hf5e7d82c351e: {
     retail:
       "Redemption cost-efficiency score (0-100) for a retail-sized exit notional, or null when unavailable.",
     activeUser:
@@ -1135,7 +1123,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 48. SafetyScoreV9DependencyProvenanceSchema (3 properties)
-  Shared_source_evidenceAsOf_intermediary: {
+  Shared_evidenceAsOf_intermediary_source_h88000a67cfde: {
     source:
       "Origin of the dependency edge (`live-reserve`, `live-unmapped`, `curated-reserve`, `manual`, `none`, or `variant`).",
     evidenceAsOf:
@@ -1144,18 +1132,8 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
       "Verified or unverified bridge, wrapper-token, or vault-share intermediary standing in the dependency chain, or null.",
   },
 
-  // 49. DexAmmExecutionModelSchema.solidlyState.quoteChecks[] (3 properties)
-  Shared_tokenInIndex_amountIn_amountOut_2: {
-    tokenInIndex:
-      "Zero-based pool token index (`0` or `1`) of the input token verified by this Solidly on-chain quote check.",
-    amountIn:
-      "Positive raw integer input token amount (base units as decimal string) passed to the Solidly `getAmountOut` check.",
-    amountOut:
-      "Non-negative raw integer output token amount (base units as decimal string) returned by the Solidly quote check.",
-  },
-
   // 50. SafetyScoreV9IssuanceGovernanceSummarySchema.incompleteReasonCounts[] (2 properties)
-  Shared_array_116: {
+  Shared_array_h61dc9526b7f1: {
     code:
       "Machine-readable governance incomplete-coverage reason code.",
     count:
@@ -1163,7 +1141,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 51. YieldResponseFreshnessMetaSchema (2 properties)
-  Shared_assessedAt_freshBudgetSec_degradedBudgetSec_2: {
+  Shared_ageSeconds_assessedAt_degradedBudgetSec_hbee21cb64214: {
     reason:
       "Machine-readable freshness degradation or staleness reason for the yield rankings snapshot, or null when fresh.",
     status:
@@ -1171,7 +1149,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 52. DexAmmExecutionModelSchema.capture (2 properties)
-  Shared_blockNumber_blockHash_blockTimestamp: {
+  Shared_blockHash_blockNumber_blockTimestamp_ha65bc042dac0: {
     blockHash:
       "32-byte `0x`-prefixed hex block hash pinning the exact EVM state captured for the AMM execution model.",
     blockTimestamp:
@@ -1179,7 +1157,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 53. SafetyScoreV9CurrentCard.supply (2 properties)
-  Shared_circulatingUsdAtEvaluation_asOfSec_generationId: {
+  Shared_asOfSec_circulatingUsdAtEvaluation_generationId_hfa5c6184130c: {
     circulatingUsdAtEvaluation:
       "Circulating stablecoin supply in USD observed at Safety Score evaluation time, or null when unavailable.",
     generationId:
@@ -1187,7 +1165,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 54. ExitPayoutAssetsSchema[] (2 properties)
-  Shared_key_symbol: {
+  Shared_key_symbol_h0c86ae262570: {
     key:
       "Canonical Pharos asset key (stablecoin ID, fiat key, or `commodity:*` key) of the redemption payout asset.",
     symbol:
@@ -1195,7 +1173,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 55. V9ReserveCompositionAdmissionSchema (2 properties)
-  Shared_reasons_age: {
+  Shared_age_reasons_hb4c50ddcb76e: {
     reasons:
       "Non-empty list of machine-readable admission blocker codes explaining why local reserve composition was not admitted.",
     age:
@@ -1203,7 +1181,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 56. DdrrTerminalEvidenceIntervalSchema (2 properties)
-  Shared_start_end: {
+  Shared_end_start_h25e81779b87b: {
     start:
       "Inclusive lower-bound Unix-second (UTC) timestamp of the uncertainty interval for terminal collapse evidence.",
     end:
@@ -1211,13 +1189,13 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 57. SafetyScoreV8PublicationIdentitySchema (1 property)
-  Shared_Union_119: {
+  Shared_Union_h30df182c5bcd: {
     model:
       "Retired Safety Score model discriminator literal (`v8`) retained on historical publication identities.",
   },
 
   // 58. ComplianceRegimesEnvelopeSchema (2 properties)
-  Shared_mica_genius: {
+  Shared_genius_mica_h22ab465b3ead: {
     mica:
       "EU MiCA review freshness summary (cliff remediation date, oldest/latest review dates, and dated vs undated row counts).",
     genius:
@@ -1225,7 +1203,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
   },
 
   // 59. RedemptionOutputDependencyResolutionSchema (1 property)
-  Shared_stablecoinId_resolutionState: {
+  Shared_resolutionState_stablecoinId_h3b60bfddc9d4: {
     resolutionState:
       "Resolution state of the redemption output stablecoin's own exit backstop (`resolved`, `missing-cache`, `missing-capacity`, `failed`, or `impaired`).",
   },

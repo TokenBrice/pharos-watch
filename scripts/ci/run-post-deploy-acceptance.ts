@@ -16,12 +16,147 @@ import {
   summarizePostDeployAcceptance,
   summarizePostDeployRouteSweep,
 } from "../lib/post-deploy-acceptance.mts";
+import { isSuccessorCommit } from "./verify-worker-deployment.ts";
 import { runDirectCli } from "../lib/cli-args.mjs";
 import { collectWorkerHttpProbes, fetchJsonProbe } from "../lib/worker-http-probes.mts";
 
 export const PAGES_SHELL_URL = "https://stablecoin-dashboard.pages.dev";
 export const WORKER_API_URL = "https://api.pharos.watch";
 const WORKER_HEALTH_URL = `${WORKER_API_URL}/api/health`;
+
+const healthOptions = { apiUrl: WORKER_API_URL, timeoutMs: 10_000, noCache: true };
+
+function stringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(item => typeof item === "string" && item.trim());
+}
+
+// Only these warning families carry lists. Other warnings may contain prose with commas.
+const LIST_WARNINGS = new Set([
+  "active-price-coverage-incomplete", "active-price-coverage-critical-duration",
+  "stablecoin-publication-incomplete", "publication-incomplete",
+  "cache-quality", "cache-quality-degraded", "cache-quality-unknown",
+  "cache-freshness", "cache-freshness-query-failed",
+]);
+
+const COMPONENT_LIST_REASON_RE = /^(cache:[^:]+:quality:(?:incomplete-expected-fx-coverage|fx-source-provenance-unknown)):(.+)$/;
+const CACHE_QUALITY_LIST_PREFIX_RE = /^(fx-rates:(?:incomplete-expected-fx-coverage|fx-source-provenance-unknown)):(.+)$/;
+
+function addCsvItems(prefix: string, rawList: string, causes: Set<string>): boolean {
+  const items = rawList.split(",");
+  for (const item of items) {
+    const trimmed = item.trim();
+    if (!trimmed) return false;
+    causes.add(`${prefix}:${trimmed}`);
+  }
+  return true;
+}
+
+function addCacheQualityItems(family: string, rawList: string, causes: Set<string>): boolean {
+  let activePrefix: string | null = null;
+  for (const item of rawList.split(",")) {
+    const trimmed = item.trim();
+    if (!trimmed) return false;
+    const listPrefix = CACHE_QUALITY_LIST_PREFIX_RE.exec(trimmed);
+    if (listPrefix) {
+      const firstId = listPrefix[2].trim();
+      if (!firstId) return false;
+      activePrefix = listPrefix[1];
+      causes.add(`${family}:${activePrefix}:${firstId}`);
+      continue;
+    }
+    if (activePrefix && !trimmed.includes(":")) {
+      causes.add(`${family}:${activePrefix}:${trimmed}`);
+      continue;
+    }
+    activePrefix = null;
+    causes.add(`${family}:${trimmed}`);
+  }
+  return true;
+}
+
+function addNormalizedFxWarning(body: string, causes: Set<string>): boolean {
+  const clauses = body.split("; ").map((part) => part.trim()).filter(Boolean);
+  if (clauses.length === 0) return false;
+  for (const clause of clauses) {
+    if (/^using cached fallback FX rates \(\d+ consecutive runs?\)$/.test(clause)) {
+      causes.add("fx-rates:cached-fallback");
+      continue;
+    }
+    const intraday = /^(\S+) intraday reference is \d+h old$/.exec(clause);
+    if (intraday) {
+      causes.add(`fx-rates:intraday-reference-aged:${intraday[1]}`);
+      continue;
+    }
+    const businessDaily = /^(\S+) business-daily reference is \d+ publish(?:es)? behind \(latest \d{4}-\d{2}-\d{2}, expected \d{4}-\d{2}-\d{2}\)$/.exec(clause);
+    if (businessDaily) {
+      causes.add(`fx-rates:business-daily-reference-behind:${businessDaily[1]}`);
+      continue;
+    }
+    const daily = /^(\S+) calendar-daily reference is \d+ days? behind \(latest \d{4}-\d{2}-\d{2}, expected \d{4}-\d{2}-\d{2}\)$/.exec(clause);
+    if (daily) {
+      causes.add(`fx-rates:calendar-daily-reference-behind:${daily[1]}`);
+      continue;
+    }
+    const metadata = /^FX metadata ([^:]+): no verifiable source provenance for \d+ rates?$/.exec(clause);
+    if (metadata) {
+      causes.add(`fx-rates:metadata-${metadata[1].trim()}`);
+      continue;
+    }
+    const provenance = /^source provenance unknown for (.+)$/.exec(clause);
+    if (provenance) {
+      if (!addCsvItems("fx-rates:source-provenance-unknown", provenance[1], causes)) return false;
+      continue;
+    }
+    const missing = /^missing expected FX rates: (.+)$/.exec(clause);
+    if (missing) {
+      if (!addCsvItems("fx-rates:missing-expected-fx-rates", missing[1], causes)) return false;
+      continue;
+    }
+    causes.add(`fx-rates:${clause}`);
+  }
+  return true;
+}
+
+// Compare stable cause identifiers, never response clocks, ages or human summaries.
+function healthSnapshot(payload: unknown) {
+  if (!payload || typeof payload !== "object" || !("status" in payload)) return null;
+  const { status } = payload;
+  if (status !== "healthy" && status !== "degraded" && status !== "stale") return null;
+  const warnings = "warnings" in payload ? payload.warnings : [];
+  if (!stringList(warnings)) return null;
+  const causes = new Set<string>();
+  for (const warning of warnings) {
+    if (warning.startsWith("fx-rates:")) {
+      if (!addNormalizedFxWarning(warning.slice("fx-rates:".length), causes)) return null;
+      continue;
+    }
+    const colon = warning.indexOf(":");
+    const family = warning.slice(0, colon);
+    if (colon < 0 || !LIST_WARNINGS.has(family)) {
+      causes.add(warning);
+      continue;
+    }
+    const added = family === "cache-quality-degraded"
+      ? addCacheQualityItems(family, warning.slice(colon + 1), causes)
+      : addCsvItems(family, warning.slice(colon + 1), causes);
+    if (!added) return null;
+  }
+  if ("components" in payload) {
+    if (!Array.isArray(payload.components)) return null;
+    for (const component of payload.components) {
+      if (typeof component?.id !== "string" || !stringList(component.reasons)) return null;
+      for (const reason of component.reasons) {
+        const listReason = COMPONENT_LIST_REASON_RE.exec(reason);
+        if (listReason) {
+          if (!addCsvItems(`${component.id}:${listReason[1]}`, listReason[2], causes)) return null;
+          continue;
+        }
+        causes.add(`${component.id}:${reason}`);
+      }
+    }
+  }
+  return { status, warnings: [...causes] };
+}
 
 export interface PostDeployProbeReport extends PostDeployProbe {
   detail: string;
@@ -133,6 +268,9 @@ export async function runPostDeployAcceptance({
   observedWorkerVersion,
   expectedHeavyWorkerVersion,
   observedHeavyWorkerVersion,
+  preDeployHealth,
+  workerSupersededBy,
+  heavySupersededBy,
   apiKey,
 }: PostDeployAcceptanceDependencies & {
   pagesDeployed?: boolean;
@@ -142,20 +280,26 @@ export async function runPostDeployAcceptance({
   observedWorkerVersion?: string;
   expectedHeavyWorkerVersion?: string;
   observedHeavyWorkerVersion?: string;
+  preDeployHealth?: unknown;
+  workerSupersededBy?: string;
+  heavySupersededBy?: string;
   apiKey?: string;
 } = {}): Promise<PostDeployAcceptanceRun> {
   const probes = selectPostDeployProbes({ pagesDeployed, workerDeployed });
   const results: PostDeployProbeReport[] = [];
   const identityFailures: string[] = [];
   const operationalFailures: string[] = [];
-  if (workerDeployed && (expectedHeavyWorkerVersion !== undefined || observedHeavyWorkerVersion !== undefined)
+  const superseded = new Set<string>();
+  if (workerDeployed && expectedHeavyWorkerVersion && observedHeavyWorkerVersion && heavySupersededBy) {
+    superseded.add(`heavy Worker by ${heavySupersededBy}`);
+  } else if (workerDeployed && (expectedHeavyWorkerVersion !== undefined || observedHeavyWorkerVersion !== undefined)
     && (!expectedHeavyWorkerVersion || observedHeavyWorkerVersion !== expectedHeavyWorkerVersion)) {
     identityFailures.push("heavy worker active version");
   }
 
   for (const probe of probes) {
     if (probe.id === "pages-shell") {
-      const response = await fetchJson({ apiUrl: PAGES_SHELL_URL }, "/__pharos_release.json");
+      const response = await fetchJson({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
       let releaseCommit: unknown;
       if (
         response.payload
@@ -168,40 +312,37 @@ export async function runPostDeployAcceptance({
       const identityMatches = typeof expectedPagesCommit === "string"
         && expectedPagesCommit.length > 0
         && releaseCommit === expectedPagesCommit;
-      if (!response.ok || !identityMatches) identityFailures.push("pages-shell release marker");
+      const newer = response.ok && isSuccessorCommit(expectedPagesCommit, releaseCommit);
+      if (newer) superseded.add(`Pages by ${releaseCommit}`);
+      else if (!response.ok || !identityMatches) identityFailures.push("pages-shell release marker");
       results.push({
         ...probe,
         detail: `GET ${response.url} returned ${response.status}; release commit ${String(releaseCommit ?? "<missing>")}.`,
-        outcome: response.ok && identityMatches ? "passed" : "failed",
+        outcome: newer ? "superseded" : response.ok && identityMatches ? "passed" : "failed",
       });
       continue;
     }
 
     if (probe.id === "worker-health") {
-      const { health } = await collectWorkerProbes({ apiUrl: WORKER_API_URL }, { includeHealth: true });
-      const healthPayload = health?.payload;
-      const healthState = healthPayload
-        && typeof healthPayload === "object"
-        && !Array.isArray(healthPayload)
-        && "status" in healthPayload
-        ? healthPayload.status
-        : undefined;
-      const identityMatches = typeof expectedWorkerVersion === "string"
-        && expectedWorkerVersion.length > 0
-        && observedWorkerVersion === expectedWorkerVersion;
-      if (!identityMatches) identityFailures.push("worker active version");
-      // `degraded` means the surface is served with named data-quality findings
-      // (a long-unpriced asset, a producer's degraded streak); only `stale` says
-      // the public surface itself is not being served within its budgets.
-      const served = healthState === "healthy" || healthState === "degraded";
-      const warningList = healthPayload && typeof healthPayload === "object" && "warnings" in healthPayload
-        && Array.isArray(healthPayload.warnings)
-        ? healthPayload.warnings.map(String)
-        : [];
-      if (!health?.ok || !served) {
+      const { health } = await collectWorkerProbes(healthOptions, { includeHealth: true });
+      const current = healthSnapshot(health?.payload);
+      const baseline = healthSnapshot(preDeployHealth);
+      const healthState = current?.status;
+      const warningList = current?.warnings ?? [];
+      const added = warningList.filter(cause => !baseline?.warnings.includes(cause));
+      const newer = Boolean(expectedWorkerVersion && observedWorkerVersion && workerSupersededBy);
+      const identityMatches = !!expectedWorkerVersion && observedWorkerVersion === expectedWorkerVersion;
+      if (newer) superseded.add(`public Worker by ${workerSupersededBy}`);
+      else if (!identityMatches) identityFailures.push("worker active version");
+      // Healthy responses can carry asset-scoped and cache-quality notices. An
+      // impaired response needs evidence of both prior impact and matching causes.
+      const accepted = health?.ok && current && (healthState === "healthy" ||
+        (baseline && baseline.status !== "healthy" && warningList.length > 0 && !added.length &&
+          (healthState !== "stale" || baseline.status === "stale")));
+      if (!accepted) {
         operationalFailures.push(
           `worker-health: ${String(healthState ?? "unreadable")} (HTTP ${health?.status ?? 0})`
-          + (warningList.length > 0 ? `; ${warningList.join("; ")}` : ""),
+          + (added.length ? `; new or unverified: ${added.join("; ")}` : ""),
         );
       }
       results.push({
@@ -209,8 +350,9 @@ export async function runPostDeployAcceptance({
         detail: `GET ${health?.url ?? WORKER_HEALTH_URL} returned ${health?.status ?? 0}`
           + (healthState ? ` (${String(healthState)});` : ";")
           + ` active version ${observedWorkerVersion ?? "<missing>"}.`
-          + (warningList.length > 0 ? ` Warnings: ${warningList.join(" | ")}` : ""),
-        outcome: Boolean(health?.ok) && served && identityMatches ? "passed" : "failed",
+          + (warningList.length ? ` Warnings: ${warningList.join(", ")}` : "")
+          + (baseline ? ` Baseline: ${baseline.status}. New: ${added.join(", ") || "none"}.` : " Baseline unavailable."),
+        outcome: newer ? "superseded" : accepted && identityMatches ? "passed" : "failed",
       });
       continue;
     }
@@ -234,9 +376,11 @@ export async function runPostDeployAcceptance({
   const probeAcceptance = summarizePostDeployAcceptance(results);
   const acceptance: PostDeployAcceptanceRun["acceptance"] = identityFailures.length > 0
     ? { outcome: "failed", failureKind: "deployment", reason: `deployment acceptance failed: ${identityFailures.join("; ")}` }
-    : operationalFailures.length > 0
+    : operationalFailures.length > 0 && !workerSupersededBy
       ? { outcome: "failed", failureKind: "operational", reason: `activated; operational acceptance failed: ${operationalFailures.join("; ")}` }
-      : probeAcceptance;
+      : superseded.size > 0
+        ? { outcome: "superseded", reason: `Superseded: ${[...superseded].join(", ")}.` }
+        : probeAcceptance;
   const summary = [
     "## Post-deploy operational acceptance",
     "",
@@ -262,10 +406,20 @@ export async function runPostDeployAcceptanceCli(
   env: NodeJS.ProcessEnv = process.env,
   dependencies: PostDeployAcceptanceDependencies = {},
 ): Promise<number> {
+  if (env.CAPTURE_PRE_DEPLOY_HEALTH === "true") {
+    const { health } = await (dependencies.collectWorkerProbes ?? collectWorkerHttpProbes)(healthOptions);
+    const baseline = health?.ok ? healthSnapshot(health.payload) : null;
+    if (!baseline) console.warn("::warning::Pre-deploy health unavailable");
+    if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `health=${JSON.stringify(baseline)}\n`);
+    return 0;
+  }
   const run = await runPostDeployAcceptance({
     ...dependencies,
     pagesDeployed: env.PAGES_DEPLOYED === "true",
     workerDeployed: env.WORKER_DEPLOYED === "true",
+    preDeployHealth: env.PRE_DEPLOY_HEALTH ? JSON.parse(env.PRE_DEPLOY_HEALTH) : null,
+    workerSupersededBy: env.WORKER_SUPERSEDED_BY,
+    heavySupersededBy: env.HEAVY_SUPERSEDED_BY,
     expectedPagesCommit: env.EXPECTED_PAGES_COMMIT,
     expectedWorkerVersion: env.EXPECTED_WORKER_VERSION,
     observedWorkerVersion: env.OBSERVED_WORKER_VERSION,

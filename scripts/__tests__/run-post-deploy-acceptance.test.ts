@@ -107,13 +107,13 @@ describe("runPostDeployAcceptance", () => {
       ["worker-route-sweep", "worker", "passed"],
     ]);
     expect(run.summary).toContain(`| pages-shell | pages | passed | GET ${RELEASE_URL} returned 200; release commit ${RELEASE_COMMIT}. |`);
-    expect(run.summary).toContain(`| worker-health | worker | passed | GET ${HEALTH_URL} returned 200 (healthy); active version ${WORKER_VERSION}. |`);
+    expect(run.summary).toContain(`| worker-health | worker | passed | GET ${HEALTH_URL} returned 200 (healthy); active version ${WORKER_VERSION}. Baseline unavailable. |`);
   });
 
   it("probes only the Pages shell for a Pages-only release", async () => {
     const deps = dependencies();
     const run = await runPostDeployAcceptance({ ...deps, pagesDeployed: true, expectedPagesCommit: RELEASE_COMMIT });
-    expect(deps.fetchJson).toHaveBeenCalledWith({ apiUrl: PAGES_SHELL_URL }, "/__pharos_release.json");
+    expect(deps.fetchJson).toHaveBeenCalledWith({ apiUrl: PAGES_SHELL_URL, noCache: true }, "/__pharos_release.json");
     expect(deps.collectWorkerProbes).not.toHaveBeenCalled();
     expect(run.probes.map((probe) => probe.id)).toEqual(["pages-shell"]);
     expect(run.acceptance.outcome).toBe("passed");
@@ -124,7 +124,7 @@ describe("runPostDeployAcceptance", () => {
     deps.fetchJson.mockRejectedValueOnce(new Error("cold Worker"));
     const run = await runPostDeployAcceptance({ ...deps, ...workerOpts() });
 
-    expect(deps.collectWorkerProbes).toHaveBeenCalledWith({ apiUrl: WORKER_API_URL }, { includeHealth: true });
+    expect(deps.collectWorkerProbes).toHaveBeenCalledWith({ apiUrl: WORKER_API_URL, noCache: true, timeoutMs: 10_000 }, { includeHealth: true });
     expect(deps.fetchJson).toHaveBeenCalledWith(
       { apiUrl: WORKER_API_URL, apiKey: "ci-key", timeoutMs: 10_000, noCache: true },
       "/api/stablecoins",
@@ -134,20 +134,7 @@ describe("runPostDeployAcceptance", () => {
       { apiUrl: WORKER_API_URL, apiKey: "ci-key", timeoutMs: 20_000, noCache: true }, `/api/${route}`,
     ]));
     expect(run.acceptance.outcome).toBe("passed");
-    expect(deps.fetchJson.mock.calls.slice(3).map(([, path]) => path).sort()).toEqual(`
-      stablecoins stablecoin/pyusd-paypal stablecoin-summary/usdt-tether stablecoin-reserves/iusd-infinifi
-      stablecoin-charts peg-summary health public-status-history blacklist blacklist-summary
-      depeg-events events usds-status dex-liquidity
-      dex-liquidity-history?stablecoin=usdt-tether supply-history?stablecoin=usdt-tether
-      daily-digest digest-archive snapshots/index yield-rankings yield-adapter-manifest
-      yield-history?stablecoin=usdt-tether safety-score-history?stablecoin=usdt-tether
-      safety-score-history-v2?stablecoin=usdt-tether&days=3650 stability-index report-cards/v9
-      report-cards/v9-detail?stablecoin=usdt-tether safety-grades dependency-graph/v1 dependency-scenarios/v1 compliance compliance/usdc-circle
-      resolve?chain=ethereum&address=0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48
-      risk-check?ids=usdc-circle%2Cusdt-tether depeg-resolver depeg-resolver-review
-      redemption-backstops mint-burn-flows mint-burn-events?stablecoin=usdt-tether stress-signals
-      chains non-usd-share?days=90 telegram-pulse
-    `.trim().split(/\s+/).map((path) => `/api/${path}`).sort());
+    expect(deps.fetchJson.mock.calls.slice(3).map(([, path]) => path).sort()).toEqual(getProbePaths("public").sort());
   });
 
   it("fails a healthy Worker when the active deployment version is stale", async () => {
@@ -183,18 +170,81 @@ describe("runPostDeployAcceptance", () => {
     expect(run.exitCode).toBe(1);
   });
 
-  it("passes a reachable Worker whose health is degraded and records its warnings", async () => {
-    const run = await runWorker({}, { health: workerHealth({ payload: { status: "degraded", warnings: ["cache-quality-degraded: yield-data:producer-degraded-since-last-clean-run"] } }) });
-    expect(run.probes[0]).toMatchObject({
-      detail: `GET ${HEALTH_URL} returned 200 (degraded); active version ${WORKER_VERSION}. Warnings: cache-quality-degraded: yield-data:producer-degraded-since-last-clean-run`,
-      outcome: "passed",
-    });
-    expect(run.exitCode).toBe(0);
+  it.each(["degraded", "stale"])("compares %s causes against the saved pre-deploy evidence", async status => {
+    const output = join(summaryDir(), "output");
+    const payload = { status, warnings: ["old"], components: [{ id: "yield", reasons: ["held"] }] };
+    await runPostDeployAcceptanceCli({ NODE_ENV: "test", CAPTURE_PRE_DEPLOY_HEALTH: "true", GITHUB_OUTPUT: output },
+      dependencies({ health: workerHealth({ payload }) }));
+    const preDeployHealth = JSON.parse(readFileSync(output, "utf8").slice(7));
+    const check = () => runWorker({ preDeployHealth }, { health: workerHealth({ payload }) });
+    expect((await check()).acceptance.outcome).toBe("passed");
+    payload.components[0].reasons.push("new");
+    expect((await check()).acceptance).toMatchObject({ failureKind: "operational", reason: expect.stringContaining("yield:new") });
+  });
+
+  it("compares impaired health by affected ID and keeps healthy notices informational", async () => {
+    const before = { status: "degraded", warnings: [
+      "active-price-coverage-incomplete:a,b", "stablecoin-publication-incomplete:a,b",
+      "cache-quality-degraded: x:held, y:held", "cache-freshness-query-failed: x, y",
+    ] };
+    const check = (status: string, warnings: string[], preDeployHealth = before) =>
+      runWorker({ preDeployHealth }, { health: workerHealth({ payload: { status, warnings } }) });
+    const smaller = before.warnings.map(warning => warning.split(",")[0]);
+    expect((await check("degraded", smaller)).exitCode).toBe(0);
+    const added = await check("degraded", ["active-price-coverage-incomplete:b,c,a"]);
+    expect(added.exitCode).toBe(1);
+    expect(added.acceptance.reason).toContain("new or unverified: active-price-coverage-incomplete:c");
+    const notices = ["active-price-coverage-critical-duration:c", "cache-quality-unknown: z:unknown"];
+    expect((await check("healthy", notices)).exitCode).toBe(0);
+    expect((await check("degraded", smaller, { ...before, status: "healthy" })).exitCode).toBe(1);
+    expect((await check("stale", smaller)).exitCode).toBe(1);
+  });
+
+  it("normalizes volatile FX warning counts/ages and splits list-valued component reasons", async () => {
+    const before = {
+      status: "degraded",
+      warnings: [
+        "fx-rates: using cached fallback FX rates (3 consecutive runs); peggedEUR business-daily reference is 2 publishes behind (latest 2026-12-20, expected 2026-12-23); peggedUSD intraday reference is 7h old; peggedGBP calendar-daily reference is 2 days behind (latest 2026-12-24, expected 2026-12-26); missing expected FX rates: peggedCHF, peggedJPY",
+        "cache-quality-degraded: fx-rates:incomplete-expected-fx-coverage:peggedCHF,peggedJPY, yield-data:held",
+      ],
+      components: [{
+        id: "stablecoin-data",
+        reasons: ["cache:fx-rates:cached-fallback", "cache:fx-rates:quality:incomplete-expected-fx-coverage:peggedCHF,peggedJPY"],
+      }],
+    };
+    const probe = (warnings: string[], reasons: string[]) =>
+      runWorker({ preDeployHealth: before }, { health: workerHealth({ payload: { status: "degraded", warnings, components: [{ id: "stablecoin-data", reasons }] } }) });
+    const unchanged = await probe(
+      [
+        "fx-rates: using cached fallback FX rates (4 consecutive runs); peggedEUR business-daily reference is 3 publishes behind (latest 2026-12-20, expected 2026-12-24); peggedUSD intraday reference is 8h old; peggedGBP calendar-daily reference is 3 days behind (latest 2026-12-24, expected 2026-12-27); missing expected FX rates: peggedJPY",
+        "cache-quality-degraded: fx-rates:incomplete-expected-fx-coverage:peggedJPY, yield-data:held",
+      ],
+      ["cache:fx-rates:cached-fallback", "cache:fx-rates:quality:incomplete-expected-fx-coverage:peggedJPY"],
+    );
+    expect(unchanged.exitCode).toBe(0);
+    const addedPeg = await probe(
+      ["fx-rates: using cached fallback FX rates (4 consecutive runs); peggedEUR business-daily reference is 3 publishes behind (latest 2026-12-20, expected 2026-12-24); peggedSEK intraday reference is 7h old"],
+      ["cache:fx-rates:cached-fallback"],
+    );
+    expect(addedPeg.exitCode).toBe(1);
+    expect(addedPeg.acceptance.reason).toContain("fx-rates:intraday-reference-aged:peggedSEK");
+    const addedComp = await probe(
+      ["fx-rates: using cached fallback FX rates (4 consecutive runs)", "cache-quality-degraded: fx-rates:incomplete-expected-fx-coverage:peggedJPY,peggedAUD"],
+      ["cache:fx-rates:cached-fallback", "cache:fx-rates:quality:incomplete-expected-fx-coverage:peggedJPY,peggedAUD"],
+    );
+    expect(addedComp.exitCode).toBe(1);
+    expect(addedComp.acceptance.reason).toContain("cache-quality-degraded:fx-rates:incomplete-expected-fx-coverage:peggedAUD");
+    expect(addedComp.acceptance.reason).toContain("stablecoin-data:cache:fx-rates:quality:incomplete-expected-fx-coverage:peggedAUD");
+  });
+
+  it("distinguishes a proven replacement from a UUID mismatch", async () => {
+    const run = await runWorker({ observedWorkerVersion: "v3", workerSupersededBy: "a".repeat(40) });
+    expect([run.acceptance.outcome, run.exitCode]).toEqual(["superseded", 0]);
   });
 
   it("fails a reachable Worker whose health endpoint reports the surface stale", async () => {
     const run = await runWorker({}, { health: workerHealth({ payload: { status: "stale" } }) });
-    expect(run.probes[0]).toMatchObject({ detail: `GET ${HEALTH_URL} returned 200 (stale); active version ${WORKER_VERSION}.`, outcome: "failed" });
+    expect(run.probes[0]).toMatchObject({ detail: `GET ${HEALTH_URL} returned 200 (stale); active version ${WORKER_VERSION}. Baseline unavailable.`, outcome: "failed" });
     expect(run.acceptance).toMatchObject({ outcome: "failed", failureKind: "operational" });
     expect(run.acceptance.reason.startsWith("activated; operational acceptance failed")).toBe(true);
     for (const token of ["worker-health", "stale", "200"]) expect(run.acceptance.reason).toContain(token);
@@ -203,7 +253,7 @@ describe("runPostDeployAcceptance", () => {
 
   it("fails with a zero status when the Worker health probe never completed", async () => {
     const run = await runWorker({}, { health: null });
-    expect(run.probes[0]).toMatchObject({ detail: `GET ${HEALTH_URL} returned 0; active version ${WORKER_VERSION}.`, outcome: "failed" });
+    expect(run.probes[0]).toMatchObject({ detail: `GET ${HEALTH_URL} returned 0; active version ${WORKER_VERSION}. Baseline unavailable.`, outcome: "failed" });
     expect(run.exitCode).toBe(1);
   });
 
@@ -364,7 +414,7 @@ describe("post-deploy acceptance outcomes", () => {
       { id: "pages-shell", outcome: first },
       { id: "worker-health", outcome: second },
     ]).outcome).toBe(outcome);
-    expect(POST_DEPLOY_ACCEPTANCE_OUTCOMES).toEqual(["passed", "failed", "pending"]);
+    expect(POST_DEPLOY_ACCEPTANCE_OUTCOMES).toEqual(["passed", "failed", "pending", "superseded"]);
   });
 
   it("rejects invalid outcomes with the responsible probe identity", () => {

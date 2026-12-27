@@ -4,6 +4,6 @@
  * reaches `0`; never raise it without an explicit ADR/review decision.
  *
  * Baseline before B3b: 5,534 undescribed properties (0.32% described).
- * Current floor: 0 (100% described across all 65 component schemas and SharedComponents.$defs).
+ * Current floor: 0 (100% described across all component schemas and SharedComponents.$defs).
  */
 export const MAX_UNDESCRIBED_OPENAPI_PROPERTIES = 0;

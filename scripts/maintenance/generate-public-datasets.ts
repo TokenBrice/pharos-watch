@@ -38,6 +38,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:f
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PUBLIC_DATASET_TOPICS, type PublicDatasetTopic } from "@shared/lib/api-endpoints/datasets";
+import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import { buildPublicDatasetSourceUrl, renderDatasetRows, type PublicDatasetMetadata } from "../lib/public-dataset-artifacts";
 import { formatUtcDateOnly } from "@shared/lib/format";
 import type { DepegEvent } from "@shared/types/peg";
 import { PublicSnapshotEnvelopeSchema } from "@shared/types/public-snapshot";
@@ -112,6 +114,9 @@ async function fetchSnapshot(apiBase: string, date: string): Promise<SnapshotEnv
   if (!parsed.success || !isProjectionEnvelope(parsed.data)) {
     console.warn(`[generate-public-datasets] ${url} returned an invalid public snapshot envelope`);
     return null;
+  }
+  if (parsed.data.snapshotDate !== date) {
+    throw new Error(`Public snapshot at ${url} is dated ${parsed.data.snapshotDate}; expected ${date}`);
   }
   return parsed.data;
 }
@@ -275,24 +280,17 @@ function overwritesCurrentScores(snapshotDate: string, dirs = DEFAULT_ARTIFACT_D
     && readFileSync(dirs.currentDatasetModulePath, "utf8").includes(`from "../../../public${scoresPath}.json"`);
 }
 
-interface JsonArtifactMetadata {
-  rowCount: number;
-  actualRowCount: number;
-  displayProjection: unknown;
+interface JsonArtifact {
+  _meta: Omit<PublicDatasetMetadata, "sourceUrl"> & { rowCount: number; sourceUrl: string };
+  rows: Parameters<typeof renderDatasetRows>[0];
 }
 
-function readJsonArtifactMetadata(path: string, topic: PublicDatasetTopic): JsonArtifactMetadata | null {
+function readJsonArtifact(text: string, topic: PublicDatasetTopic): JsonArtifact | null {
   try {
-    const parsed = JSON.parse(readFileSync(path, "utf8")) as {
-      _meta?: { endpoint?: string; rowCount?: unknown; displayProjection?: unknown };
-      rows?: unknown;
-    };
-    if (parsed._meta?.endpoint !== topic || typeof parsed._meta.rowCount !== "number") return null;
-    return {
-      rowCount: parsed._meta.rowCount,
-      actualRowCount: Array.isArray(parsed.rows) ? parsed.rows.length : -1,
-      displayProjection: parsed._meta.displayProjection,
-    };
+    const parsed = JSON.parse(text) as JsonArtifact;
+    if (parsed._meta?.endpoint !== topic || !Number.isSafeInteger(parsed._meta.rowCount)
+      || !Array.isArray(parsed.rows) || parsed.rows.some((row) => !row || typeof row !== "object" || Array.isArray(row))) return null;
+    return parsed;
   } catch {
     return null;
   }
@@ -327,11 +325,21 @@ function checkTopic(
     return { ok: false, reason: `${sheetSource} must rewrite directly to the dated CSV artifact` };
   }
 
+  const artifactDate = basename(resolved.get("json")!, ".json");
+  const current = rules.get("/datasets/top-stablecoins/latest.json")?.destination;
+  if (current !== `/datasets/top-stablecoins/${artifactDate}.json`) {
+    return { ok: false, reason: `${topic} aliases disagree on snapshot date` };
+  }
+  const files = { csv: "", json: "", ndjson: "" };
   for (const [variant, path] of resolved) {
+    if (basename(path) !== `${artifactDate}.${variant}`) {
+      return { ok: false, reason: `${topic} aliases disagree on snapshot date` };
+    }
     if (!existsSync(path)) {
       return { ok: false, reason: `${path} missing` };
     }
-    const head = readFileSync(path, "utf8").slice(0, 512);
+    files[variant] = readFileSync(path, "utf8");
+    const head = files[variant].slice(0, 512);
     const hasPreamble = variant === "csv"
       ? head.startsWith("# Pharos pharos.watch")
       : variant === "json"
@@ -342,24 +350,42 @@ function checkTopic(
     }
   }
   const jsonPath = resolved.get("json")!;
-  const jsonMetadata = readJsonArtifactMetadata(jsonPath, topic);
+  const artifact = readJsonArtifact(files.json, topic);
   const floor = ROW_FLOORS[topic];
-  if (jsonMetadata == null) {
+  if (!artifact) {
     return { ok: false, reason: `${jsonPath} missing numeric _meta.rowCount` };
   }
-  if (jsonMetadata.actualRowCount !== jsonMetadata.rowCount) {
+  const { _meta: jsonMetadata, rows } = artifact;
+  if (rows.length !== jsonMetadata.rowCount) {
     return {
       ok: false,
-      reason: `${topic} rowCount ${jsonMetadata.rowCount} does not match rows length ${jsonMetadata.actualRowCount}`,
+      reason: `${topic} rowCount ${jsonMetadata.rowCount} does not match rows length ${rows.length}`,
     };
   }
   if (jsonMetadata.rowCount < floor) {
     return { ok: false, reason: `${topic} rowCount ${jsonMetadata.rowCount} below required floor ${floor}` };
   }
   if (topic === "scores-latest") {
-    const artifactDate = /^(\d{4}-\d{2}-\d{2})\.json$/.exec(basename(jsonPath))?.[1] ?? "";
     const projection = validateScoresLatestDisplayProjection(jsonMetadata.displayProjection, artifactDate);
     if (!projection.ok) return projection;
+  }
+  // Older committed exports used latest.* for provenance. Preserve that
+  // contract only when the embedded snapshot clock still dates the edition.
+  const clock = jsonMetadata.windowSnapshotAsOfISO ?? jsonMetadata.asOfISO;
+  const legacy = jsonMetadata.sourceUrl === buildPublicDatasetSourceUrl(SITE_ORIGIN, topic, "json");
+  if (typeof clock !== "string" || clock.slice(0, 10) !== artifactDate || typeof jsonMetadata.methodologyLabel !== "string") {
+    return { ok: false, reason: `${topic} metadata does not match ${artifactDate}` };
+  }
+  const headers = rows.length ? Object.keys(rows[0]!) : files.csv.split("\n", 2)[1]?.split(",") ?? [];
+  if (!headers.length || headers.some((header) => !header)) return { ok: false, reason: `${topic} missing CSV columns` };
+  if (rows.some((row) => Object.keys(row).length !== headers.length || headers.some((name) => !Object.hasOwn(row, name)))) {
+    return { ok: false, reason: `${topic} inconsistent JSON columns` };
+  }
+  const expected = renderDatasetRows(rows, headers, {
+    ...jsonMetadata, sourceUrl: (variant) => buildPublicDatasetSourceUrl(SITE_ORIGIN, topic, variant, legacy ? undefined : artifactDate),
+  });
+  for (const variant of ["json", "ndjson", "csv"] as const) {
+    if (files[variant] !== expected[variant]) return { ok: false, reason: `${topic} ${variant} format parity failed` };
   }
   return { ok: true };
 }
@@ -501,7 +527,6 @@ export async function loadPublicDatasetLiveInputs(
       }
     }
   }
-  effectiveSnapshotDate = envelope.snapshotDate || effectiveSnapshotDate;
   const asOfISO = asOfIsoFromEnvelope(envelope, effectiveSnapshotDate);
 
   const depegEvents = readDepegEventsFromShards();

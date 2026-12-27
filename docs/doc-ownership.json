@@ -70,6 +70,7 @@
       "risk": "high",
       "sources": [
         "shared/data/stablecoins/coins/**",
+        "shared/data/stablecoins/coins/.gitkeep",
         "shared/data/stablecoins/canonical-order.json",
         "shared/data/stablecoins/listing-decisions.json",
         "shared/data/owner-rulings.json",
@@ -1108,6 +1109,7 @@
         "shared/lib/safety-score-v9/**",
         "shared/lib/safety-score-v9-capacity-limits.ts",
         "shared/types/safety-score-v9*.ts",
+        "data/digests.json",
         "shared/types/digest*.ts",
         "shared/data/safety-score-v9/**",
         "scripts/maintenance/curation-impact.ts",
@@ -1233,7 +1235,7 @@
           "local": [{ "path": "docs/safety-score-map.md", "anchor": "digest-map-pairing-bounded-carry-forward" }]
         },
         {
-          "sources": ["shared/types/digest*.ts", "worker/src/cron/daily-digest.ts", "worker/src/cron/daily-digest/**", "worker/src/cron/digest/**", "worker/src/cron/digest-publication-watchdog.ts", "worker/src/handlers/scheduled/digest-trigger-poll.ts", "docs/digest-pipeline.md"],
+          "sources": ["data/digests.json", "shared/types/digest*.ts", "worker/src/cron/daily-digest.ts", "worker/src/cron/daily-digest/**", "worker/src/cron/digest/**", "worker/src/cron/digest-publication-watchdog.ts", "worker/src/handlers/scheduled/digest-trigger-poll.ts", "docs/digest-pipeline.md"],
           "local": [{ "path": "docs/digest-pipeline.md", "anchor": "generation" }],
           "contract": [{ "path": "docs/digest-pipeline.md", "anchor": "distribution" }]
         },
@@ -1612,6 +1614,8 @@
         ".github/workflows/backfill-dataset-editions.yml",
         ".github/workflows/validation-archive-roll.yml",
         "assets/fonts/**",
+        "data/fonts/**",
+        "public/fonts/abc-whyte-inktrap/.gitkeep",
         "public/critical-css-loader.js",
         "public/datasets/top-stablecoins/**",
         "public/datasets/depeg-history/**",
@@ -1632,7 +1636,7 @@
           ]
         },
         {
-          "sources": ["assets/fonts/**", "scripts/maintenance/subset-fonts.mjs"],
+          "sources": ["assets/fonts/**", "data/fonts/**", "public/fonts/abc-whyte-inktrap/.gitkeep", "scripts/maintenance/subset-fonts.mjs"],
           "local": [{ "path": "docs/process/font-assets.md" }]
         },
         {
@@ -1643,6 +1647,9 @@
             "public/datasets/peg-mechanism-distribution/**",
             "scripts/maintenance/generate-public-datasets.ts",
             "scripts/lib/public-dataset-artifacts.ts",
+            "scripts/lib/public-dataset-projections.ts",
+            "scripts/lib/depeg-ledger-capture.ts",
+            "scripts/lib/retired-public-routes.mjs",
             "src/lib/datasets/public-dataset-current.ts"
           ],
           "local": [
@@ -1715,6 +1722,10 @@
             { "path": "docs/runbooks/workflow-incidents.md", "anchor": "assurance-report-age" },
             { "path": "docs/live-reserves.md", "anchor": "adding-a-new-adapter" }
           ]
+        },
+        {
+          "sources": ["scripts/lib/reviewed-supply-deployments.json", "scripts/ci/check-stablecoin-data.ts"],
+          "local": [{ "path": "docs/scripts.md", "anchor": "catalog-and-static-export-checks" }]
         }
       ],
       "background": [
@@ -1727,6 +1738,10 @@
         "npx vitest run scripts/maintenance/__tests__/probe-page-performance.test.ts scripts/maintenance/__tests__/report-build-size.test.ts scripts/maintenance/__tests__/analyze-web-vitals.test.ts"
       ],
       "testOwnership": [
+        {
+          "sources": ["scripts/maintenance/generate-public-datasets.ts"],
+          "tests": ["scripts/__tests__/public-dataset-cli.test.ts"]
+        },
         {
           "sources": [
             "scripts/lib/app-route-catalog.mjs",
@@ -1978,6 +1993,15 @@
         "public/partners/**",
         "public/blog/**",
         "public/chains/**",
+        "public/dexes/**",
+        "public/featured/**",
+        "public/price-sources/**",
+        "public/icons/**",
+        "public/*.png",
+        "public/*.svg",
+        "public/pharosville-teaser.webp",
+        "public/fce37558ad19b24e90b37a7e5c2b5a57.txt",
+        "worker/assets/fonts/social-card/**",
         "public/datasets/stablecoin-cemetery.*",
         "scripts/maintenance/generate-llms-txt.ts",
         "public/og-cemetery.png",
@@ -2037,7 +2061,7 @@
           "local": [{ "path": "docs/og-images.md", "anchor": "2-editorial-content-cards-publicog-editorial-png" }]
         },
         {
-          "sources": ["shared/lib/social-preview.ts", "shared/lib/social-preview-asset.ts", "shared/lib/social-preview-storage.ts", "shared/lib/social-scorecard.ts", "shared/types/social-scorecard.ts", "worker/src/api/og-scorecard.tsx", "worker/src/lib/og-render.ts", "functions/share/scorecard/**", "functions/_site-data/scorecard.ts", "functions/og/v2/**", "functions/lib/social-scorecard.ts", "scripts/lib/social-preview*", "scripts/lib/social-card-*", "shared/lib/social-card/**", "scripts/maintenance/build-og-evergreen.*", "scripts/maintenance/publish-social-previews.ts"],
+          "sources": ["worker/assets/fonts/social-card/**", "shared/lib/social-preview.ts", "shared/lib/social-preview-asset.ts", "shared/lib/social-preview-storage.ts", "shared/lib/social-scorecard.ts", "shared/types/social-scorecard.ts", "worker/src/api/og-scorecard.tsx", "worker/src/lib/og-render.ts", "functions/share/scorecard/**", "functions/_site-data/scorecard.ts", "functions/og/v2/**", "functions/lib/social-scorecard.ts", "scripts/lib/social-preview*", "scripts/lib/social-card-*", "shared/lib/social-card/**", "scripts/maintenance/build-og-evergreen.*", "scripts/maintenance/publish-social-previews.ts"],
           "local": [
             { "path": "docs/og-images.md", "anchor": "1-route-cards" },
             { "path": "docs/og-images.md", "anchor": "dated-scorecards" },
@@ -2185,6 +2209,14 @@
         {
           "sources": ["worker/src/handlers/scheduled/yield-coverage-audit-manual.ts"],
           "required": [{ "path": "docs/api-reference-admin.md", "anchor": "post-apitrigger-yield-coverage-audit" }]
+        },
+        {
+          "sources": ["worker/scripts/lib/public-snapshot-parity.ts"],
+          "local": [{ "path": "docs/scripts.md", "anchor": "operator-cli-contract" }]
+        },
+        {
+          "sources": ["worker/scripts/lib/mint-burn-bridge-coverage.ts"],
+          "local": [{ "path": "docs/scripts.md", "anchor": "catalog-and-static-export-checks" }]
         }
       ],
       "background": [
@@ -2204,6 +2236,10 @@
       ],
       "alsoRead": ["worker/AGENTS.md"],
       "testOwnership": [
+        {
+          "sources": ["worker/scripts/lib/public-snapshot-parity.ts"],
+          "tests": ["scripts/__tests__/r2-measurements-client.test.ts"]
+        },
         {
           "sources": ["worker/src/**/*.{ts,tsx}", "shared/lib/**/*.{ts,tsx}", "functions/**/*.{ts,tsx}", "scripts/lib/isolate-local-state-registry-check.ts"],
           "tests": ["scripts/__tests__/isolate-local-state-registry.test.ts"]
@@ -2299,7 +2335,6 @@
     }
   ],
   "exclusions": [
-    { "sources": ["shared/data/stablecoins/coins/.gitkeep"], "reason": "Directory sentinel only; read the stablecoin registry contract for real entries." },
     { "sources": ["shared/test-utils/**", "shared/types/__tests__/**", "shared/contracts/__tests__/**", "src/__tests__/**", "src/test/**", "src/test-utils/**", "worker/src/__mocks__/**", "worker/src/__tests__/**", "worker/scripts/__tests__/**", "worker/scripts/data/**"], "reason": "Implementation-only tests and fixtures; read the matched parent contract." },
     { "sources": ["src/assets/**", "worker/assets/**"], "reason": "Implementation-only generated or licensed assets; read the matched design or font contract." }
   ]

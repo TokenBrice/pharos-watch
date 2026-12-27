@@ -87,20 +87,27 @@ export function buildPublicDatasetArtifacts<T>({
   const projectedRows: Array<Record<string, DatasetValue>> = rows.map((row, rowIndex) =>
     Object.fromEntries(columns.map((column) => [column.header, column.accessor(row, rowIndex)])),
   );
-  const csvRows = projectedRows.map((row) => columns.map((column) => {
-    const value = row[column.header];
+  return renderDatasetRows(projectedRows, columns.map(({ header }) => header), metadata);
+}
+
+/** Reuse the exact wire encoding when checking sibling formats against the JSON projection. */
+export function renderDatasetRows(
+  projectedRows: Record<string, DatasetValue>[], headers: string[], metadata: PublicDatasetMetadata,
+) {
+  const csvRows = projectedRows.map((row) => headers.map((header) => {
+    const value = row[header];
     return escapeCsvField(value !== null && typeof value === "object" ? JSON.stringify(value) : value);
   }).join(","));
 
   return {
     csv: [
       `# ${preambleLine(metadata, "csv")}`,
-      columns.map((column) => column.header).join(","),
+      headers.join(","),
       ...csvRows,
     ].join("\n") + "\n",
     json: JSON.stringify(
       {
-        _meta: { ...metadataFields(metadata, "json"), rowCount: rows.length },
+        _meta: { ...metadataFields(metadata, "json"), rowCount: projectedRows.length },
         rows: projectedRows,
       },
       null,

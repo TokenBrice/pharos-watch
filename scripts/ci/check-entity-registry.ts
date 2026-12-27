@@ -300,6 +300,7 @@ export function detectMultiPartyEntities(
 
 export function validateEntityRegistry(root: string = REPO_ROOT): {
   readonly violations: GuardViolation[];
+  readonly warnings: string[];
   readonly stats: {
     readonly entities: number;
     readonly groups: number;
@@ -309,6 +310,7 @@ export function validateEntityRegistry(root: string = REPO_ROOT): {
   };
 } {
   const violations: GuardViolation[] = [];
+  const warnings: string[] = [];
   const push = (rule: string, file: string, message: string, fix?: string) => {
     violations.push({ rule, file, message, ...(fix ? { fix } : {}) });
   };
@@ -671,7 +673,9 @@ export function validateEntityRegistry(root: string = REPO_ROOT): {
     }
   }
 
-  // 3b. All custodyProfile.providers appearing on >=2 active coins
+  // 3b. Shared names require coverage. An exact singleton name suggests a missing binding, never a safe auto-merge.
+  const canonicalNames = new Set(entitiesFile.entities.flatMap(({ legalName, displayName }) =>
+    [normalizeAliasRaw(legalName), normalizeAliasRaw(displayName)]));
   const activeCoinsByCustodyRaw = new Map<string, Set<string>>();
   for (const coin of activeCoins) {
     for (const provider of coin.custodyProfile?.providers ?? []) {
@@ -682,10 +686,14 @@ export function validateEntityRegistry(root: string = REPO_ROOT): {
     }
   }
   for (const [raw, ids] of activeCoinsByCustodyRaw.entries()) {
-    if (ids.size < 2) continue;
+    if (ids.size < 2 && !canonicalNames.has(raw)) continue;
     for (const coinId of ids) {
       const res = resolver.resolve("custody-provider", raw, { coinId });
       if (res.status === "unresolved") {
+        if (ids.size === 1) {
+          warnings.push(`${coinId}: unresolved custody provider "${raw}" matches a canonical name. Review a scoped alias or disposition.`);
+          continue;
+        }
         push(
           "coverage-multi-coin-custody",
           "shared/data/entities/aliases.json",
@@ -823,6 +831,7 @@ export function validateEntityRegistry(root: string = REPO_ROOT): {
 
   return {
     violations,
+    warnings,
     stats: {
       entities: entitiesFile.entities.length,
       groups: groupsFile.groups.length,
@@ -846,14 +855,15 @@ function runCli(): void {
     return;
   }
 
-  const { violations, stats } = validateEntityRegistry(REPO_ROOT);
+  const { violations, warnings, stats } = validateEntityRegistry(REPO_ROOT);
+  if (!values.json) for (const warning of warnings) process.stdout.write(`warning: ${warning}\n`);
   const status = reportViolations({
     guard: "entity-registry",
     violations,
     json: values.json === true,
     summary:
       violations.length === 0
-        ? `Entity registry & loan-collateral shards OK (${stats.entities} entities, ${stats.groups} groups, ${stats.aliases} aliases, ${stats.dispositions} dispositions, ${stats.loanCollateralRecords} loan-collateral records)`
+        ? `Entity registry & loan-collateral shards OK (${stats.entities} entities, ${stats.groups} groups, ${stats.aliases} aliases, ${stats.dispositions} dispositions, ${stats.loanCollateralRecords} loan-collateral records, ${warnings.length} warnings)`
         : undefined,
   });
   process.exitCode = status;

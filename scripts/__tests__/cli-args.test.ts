@@ -9,7 +9,6 @@ import {
   runDirectCli,
 } from "../lib/cli-args.mjs";
 import {evaluateCliArgsPolicy as check,sourceUsesProcessArgv as uses} from "../ci/check-cli-args-policy.ts"
-import {CLI_ARGV_POLICY} from "../lib/cli-argv-policy.mjs"
 
 describe("strict operator CLI arguments", () => {
   it.each([
@@ -74,16 +73,12 @@ describe("strict operator CLI arguments", () => {
   });
 });
 
-const path="scripts/operator.mjs",parserPath="scripts/parser.ts",entry={path,parserPath:path}
+const path="scripts/operator.mjs",parserPath="scripts/parser.ts",entry={path,parserPath}
 const unguarded='import { parseStrictCliArgs } from "./lib/cli-args.mjs"; const { values } = parseStrictCliArgs(process.argv);'
 const parser=unguarded+'if (values.help) { console.log("Usage"); process.exit(0); }'
 const missingHelp=`Strict parser ${path} must handle --help before running the action and exit successfully.`
 const reason="Reports repository state without persistent mutation."
 const bad=`Strict parser ${path} must import scripts/lib/cli-args.mjs and call parseStrictCliArgs().`
-it.each(["doctor","scripts","worktree"])("strict agent %s",name=>{
-const path=`scripts/maintenance/agent-${name}.ts`
-e(CLI_ARGV_POLICY.strict.filter(entry=>entry.path===path)).toEqual([{path,parserPath:path}])
-})
 it.each([
 ['"process.argv"; // process.argv',false],['process.argv',true],
 ['globalThis.process.argv',true],['const {argv:a}=require("node:process")',true],['const {argv}=require("process")',true],
@@ -96,31 +91,37 @@ it.each([
 ])("argv discovery: %s → %s",(source,want)=>e(uses(source)).toBe(want))
 it.each([
 ...["", "// if (values.help) return;", "if (values.help) log();", "if (values.help) process.exit(1);", "if (values.help) return write();"]
-.map(tail=>[[entry],[],unguarded+tail,[missingHelp]] as const),
-[[],[],parser,[`Unclassified process.argv entrypoint: ${path}`]],
+.map(tail=>[[],[],unguarded+tail,[missingHelp]] as const),
+[[],[],parser,[]],
 ...["process.argv",`/* ${parser} */ process.argv;`,`const help = \`${parser}\`; process.argv;`]
-.map(source=>[[entry],[],source,[bad]] as const),
+.map(source=>[[],[],source,[bad]] as const),
 [[],[{path,category:"operator",reason:"temporary"}],parser,[
 `Invalid CLI exemption category for ${path}: operator`,`CLI exemption ${path} must have a specific audit reason.`,
 ]],
 [[entry,entry],[{path,category:"build",reason}],parser,[
-`Duplicate strict CLI policy entry: ${path}`,`CLI path cannot be both strict and exempt: ${path}`,
+`Duplicate CLI parser override: ${path}`,`CLI path cannot be both strict and exempt: ${path}`,
 ]],
-[[entry],[],parser,[]],[[{path,parserPath}],[],'import "./bridge"; process.argv;',[]],
-[[{path,parserPath}],[],'// import "./parser.ts";\nprocess.argv;',[
+[[{path,parserPath:path}],[],parser,[`Invalid strict parser path for ${path}: ${path}`]],
+[[entry],[],'import "./bridge"; process.argv;',[]],
+[[entry],[],'// import "./parser.ts";\nprocess.argv;',[
 `Strict CLI entrypoint ${path} does not import its declared parser ${parserPath}.`,
 ]],
-] as const)("strict policy %#",(strict,exemptions,source,errors)=>{
+] as const)("strict policy %#",(parserOverrides,exemptions,source,errors)=>{
 const sources:Record<string,string>={[path]:source,[parserPath]:parser,
 "scripts/bridge.mjs":'import "./operator.mjs"; export { parse } from "./parser.js";'}
-e(check({policy:{strict,exemptions},discoveredPaths:[path],readSource:p=>{
+e(check({policy:{parserOverrides,exemptions},discoveredPaths:[path],readSource:p=>{
 if(!(p in sources)) throw Error("Missing source");return sources[p]
 }}).errors).toEqual(errors)
 })
-it("unsorted strict/exempt",()=>{
+it("rejects stale parser overrides and exemptions", () => {
+  const policy = { parserOverrides: [entry], exemptions: [{ path: parserPath, category: "test", reason }] };
+  expect(check({ discoveredPaths: [], policy, readSource: () => parser }).errors)
+    .toEqual([path, parserPath].map(name => `Stale CLI policy entry no longer uses process.argv: ${name}`));
+});
+it("counts discovered strict readers and exemptions regardless of order",()=>{
 const paths=["z","a"].map(n=>`scripts/${n}-operator.mjs`),exempt=["z","a"].map(n=>`scripts/ci/${n}-report.mjs`)
 e(check({discoveredPaths:[...paths,...exempt],policy:{
-strict:paths.map(path=>({path,parserPath:path})),exemptions:exempt.map(path=>({path,category:"read-only",reason})),
+parserOverrides:[],exemptions:exempt.map(path=>({path,category:"read-only",reason})),
 },readSource:()=>parser})).toEqual({errors:[],counts:{discovered:4,strict:2,exempt:2}})
 })
 
@@ -136,7 +137,8 @@ it("rejects missing and orphan scripts and exemption growth", async () => {
   expect(scriptCatalogErrors({ added: "" }, { removed: {} })).toEqual([
     "Missing script catalog entry: added", "Orphan script catalog entry: removed",
   ]);
-  const exemptions = Array.from({ length: 81 }, (_, i) => ({ path: String(i), category: "test", reason }));
-  expect(check({ discoveredPaths: exemptions.map(x => x.path), policy: { strict: [], exemptions }, readSource: () => "" }).errors)
+  expect(scriptCatalogErrors({})).toContain("Orphan script catalog entry: agent:scripts");
+  const exemptions = Array.from({ length: 61 }, (_, i) => ({ path: String(i), category: "test", reason }));
+  expect(check({ discoveredPaths: exemptions.map(x => x.path), policy: { parserOverrides: [], exemptions }, readSource: () => "" }).errors)
     .toEqual([expect.stringContaining("ceiling")]);
 });

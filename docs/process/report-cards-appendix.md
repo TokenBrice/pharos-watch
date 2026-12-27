@@ -665,9 +665,7 @@ At capture, chain maturity waits for the reviewed UTC day and every source acces
 
 `physical-commodity-delivery` remains diagnostic: captured unscaled USD/troy ounce × deliverable ounces, net of published fees, output tier 65 (55 for unbounded delivery), and `sameNotionalEligible: false`. It is not cash. Composed metal-sale scoring follows the single [physical-to-USD contract](../redemption-backstops.md#physical-to-usd-exit-capability), without changing standalone delivery scores.
 
-Policy sensitivity includes isolated `semantic.exit.outputAssetScores.physical-commodity-delivery` and `semantic.exit.unboundedDeliveryCap` parameters with default perturbations of −1 and +1. Policy validation enforces unbounded delivery < bounded physical delivery ≤ `stable-single` (fiat-par); these tiers do not change coupled weights or reference notionals.
-
-The sensitivity harness is permanent research-only tooling for the active model under the stable V9 implementation namespace, not a shadow publisher or latent activation lane. Golden baseline invariants are authoritative tests; perturbation outputs are not live inputs and are never automatically adopted.
+Policy validation enforces unbounded delivery < bounded physical delivery ≤ `stable-single` (fiat-par); these tiers do not change coupled weights or reference notionals.
 
 Exit maximizes unrounded feasible singleton/independent-pair scores. Stronger route is primary; bonus=`min(10,100 − primary) × backup/100`, with exact-notional/output/cost/resource gates. Tie order: combined, primary, backup, ascending code-unit keys. Round once, no unknown floor. >64 candidates retain proved reader-limit A, never truncate. Each physical rail scores once; same-rail supersession follows P4.
 
