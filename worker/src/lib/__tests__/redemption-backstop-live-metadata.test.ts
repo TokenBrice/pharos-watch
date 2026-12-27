@@ -624,11 +624,15 @@ describe("capacity-specific reserve evidence admission", () => {
     [{ blockNumber: 1.5 }, "missing-block-number"],
     [{ outputAssetKeys: undefined }, "route-output-identity-unobserved"],
     [{ outputAssetKeys: ["usdt-tether"] }, "route-output-identity-unobserved"],
+    [{ outputAssetKeys: ["usdc-circle", "usdt-tether"] }, "route-output-identity-unobserved"],
     [{ capacityUsd: undefined }, "redeemable-capacity-unobserved"],
   ] as const)("rejects incomplete nested evidence %j with typed cause %s", (changes, cause) => {
     const result = readRedemptionBackstopLiveMetadata("srusd-reservoir", snapshot({ ...nested, ...changes }), now);
     expect(result.canUseCapacity).toBe(false);
     expect(result.capacityRejectionReason).toBe(cause);
+    if ("outputAssetKeys" in changes && changes.outputAssetKeys) {
+      expect(result).toMatchObject({ routeOutputContradicted: true, immediateRedeemableUsd: null });
+    }
   });
 
   it.each(["config-mismatch", "inconsistent-snapshot", "stale", "suspended"] as const)(
