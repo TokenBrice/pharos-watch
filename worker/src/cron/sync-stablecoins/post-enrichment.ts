@@ -89,6 +89,7 @@ export interface PostEnrichmentInput {
   validationReferences?: PriceValidationReferences;
   validationContexts: { get: (asset: PeggedAsset) => PriceValidationContext };
   primaryPriceResults?: Map<string, PrimaryPriceResult>;
+  preConsensusAmmQuotesByCoinId?: Parameters<typeof checkSingleSourcePrices>[0]["preConsensusAmmQuotesByCoinId"];
   previousTrustedPrices?: Map<string, TrustedPriceReference>;
   openConfirmedDepegs?: ReadonlyMap<string, OpenConfirmedDepegReference>;
   authoritativeOverrides: Map<string, ProtocolPriceOverride>;
@@ -282,7 +283,12 @@ export async function runPostEnrichmentPricePipeline(
         ? observations.find((row) => row.source === "defillama-contract")
         : undefined;
       if (contract) pending.push({ asset, candidates: [contract] });
-      priceObservationEffectiveness.publication.alreadyPriced += observations.length - (contract ? 1 : 0);
+      // A V3 recovery quote can also carry a separate, mint-verified
+      // comparison receipt. Only the latter is eligible on an incumbent.
+      const check = jupiterChecks?.get(id);
+      const compared = check && observations.some(row => row.source === "jupiter" &&
+        row.price === check.price && row.observedAt === check.observedAt);
+      priceObservationEffectiveness.publication.alreadyPriced += observations.length - Number(!!contract) - Number(!!compared);
     }
   }
   if (pending.length > 0) {
@@ -493,6 +499,7 @@ export async function runPostEnrichmentPricePipeline(
 
   const singleSourceChecks = input.primaryPriceResults?.size ? await checkSingleSourcePrices({
     db, chainRpcs: input.chainRpcs, assetsById, primary: input.primaryPriceResults, reviewedGaps, jupiterChecks, signal,
+    preConsensusAmmQuotesByCoinId: input.preConsensusAmmQuotesByCoinId,
     syncStartSec: input.syncStartSec, contexts: validationContexts, references: validationReferences,
   }) : undefined;
   const finalNow = Math.floor(Date.now() / 1000);

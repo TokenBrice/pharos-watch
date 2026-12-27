@@ -5,7 +5,6 @@ import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { hasPublishableCurrentPrice } from "../../lib/price-publication-state";
-import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
 import { getDexCoLegBudgetSec } from "../../lib/primary-price-collector";
 import { runDlContractPasses } from "./enrich-prices-defillama-pass";
 import { runJupiterPass, type JupiterCheckBatch } from "./enrich-prices-jupiter-pass";
@@ -31,23 +30,17 @@ export interface ShortLivedRefreshSummary {
 function planJupiterChecks(assets: PeggedAsset[], slot: number, gaps?: ReadonlySet<string>): JupiterCheckBatch {
   const targets: JupiterCheckBatch["targets"] = [];
   for (const asset of assets) {
-    if (asset.priceSource !== "coingecko" || asset.priceConfidence !== "single-source" ||
-        asset.priceObservedAtMode !== "upstream" || !Number.isSafeInteger(asset.priceObservedAt) ||
-        !hasPublishableCurrentPrice(asset) || asset.frozen || asset.navToken || gaps?.has(asset.id) ||
-        asset.supplySource === "onchain-supply-withheld" || asset.pricePublicationReason || asset.priceDerivation ||
-        (asset.priceSelectedSource != null && asset.priceSelectedSource !== "coingecko") ||
-        asset.consensusSources?.length !== 1 || asset.consensusSources[0] !== "coingecko" ||
-        asset.agreeSources?.length !== 1 || asset.agreeSources[0] !== "coingecko") continue;
+    if (asset.frozen || asset.navToken || gaps?.has(asset.id) ||
+        asset.supplySource === "onchain-supply-withheld" || asset.pricePublicationReason || asset.priceDerivation) continue;
     const deployment = jupiterCheckDeployment(asset.id);
-    if (!deployment || !validatePricingSourceFreshness({ source: "coingecko", observedAt: asset.priceObservedAt,
-      nowSec: slot, requireObservedAt: true, maxFutureSkewSec: 0 }).accepted) continue;
+    if (!deployment) continue;
     targets.push({ asset: { ...asset }, ...deployment });
   }
   targets.sort((a, b) => a.asset.id.localeCompare(b.asset.id));
   const eligible = targets.length;
   const ordinal = Math.floor(slot / CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.intervalSec);
   applyTrackedAssetOverrides(targets.map(target => target.asset));
-  const minObservedAt = slot + STAGING_TO_NEXT_PUBLICATION_SEC - getDexCoLegBudgetSec([{ source: "coingecko" }]);
+  const minObservedAt = slot + STAGING_TO_NEXT_PUBLICATION_SEC + 90 - getDexCoLegBudgetSec([{ source: "coingecko" }]);
   return { ordinal, minObservedAt, targets, rows: [], summary: { eligible, selected: 0, admitted: 0, rejected: 0, unknown: eligible, reasons: {} } };
 }
 

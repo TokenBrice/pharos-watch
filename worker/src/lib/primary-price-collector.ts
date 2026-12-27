@@ -1,3 +1,5 @@
+import { PRICE_PROBE_MAX_AGE_SEC, type PriceCheck } from "@shared/types/price";
+import { DEX_MEASURED_MAX_COST_BPS } from "@shared/types/measured-execution";
 import type { PriceObservedAtMode, PriceSourceConfidenceProfile } from "@shared/types/price";
 import type { HiveNativePriceQuote } from "@shared/types/hive-market-price";
 import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
@@ -16,6 +18,24 @@ interface PrimaryPriceAssetLike {
   id: string;
   symbol: string;
   geckoId?: string | null;
+}
+
+export type PreConsensusAmmQuote = Omit<Extract<PriceCheck, { kind: "dex-execution" }>, "agrees"> & {
+  price: number;
+  tvlUsd: number;
+  impactBps: number;
+  upstreamKeys: readonly [string, string];
+  executableDepthVerified: true;
+};
+
+function isFreshExecutableQuote(quote: PreConsensusAmmQuote, nowSec: number): boolean {
+  return quote.executableDepthVerified === true && Number.isFinite(quote.price) && quote.price > 0 &&
+    quote.price === quote.priceUsd && Number.isFinite(quote.tvlUsd) && quote.tvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD &&
+    quote.impactBps >= 0 && quote.impactBps <= DEX_MEASURED_MAX_COST_BPS &&
+    quote.observedAt === Math.min(quote.blockTimestamp, quote.quoteObservedAt) &&
+    Math.max(quote.blockTimestamp, quote.quoteObservedAt) <= nowSec && nowSec - quote.observedAt <= PRICE_PROBE_MAX_AGE_SEC &&
+    isCanonicalPricePoolKey(quote.poolKey) && quote.upstreamKeys.length === 2 &&
+    quote.upstreamKeys[0] === quote.poolKey && quote.upstreamKeys[1] === "venue:" + quote.quoteSource;
 }
 
 interface DexProtocolSourceQuote {
@@ -130,6 +150,7 @@ export interface PrimaryCollectedQuotes {
   navQuote?: NavTelemetryQuote;
   hiveNativeQuote?: HiveNativePriceQuote;
   protocolSources?: DexProtocolSourceQuote[];
+  preConsensusAmmQuotes?: readonly PreConsensusAmmQuote[];
   dexAggregateQuote?: DexAggregateQuote;
 }
 
@@ -409,7 +430,19 @@ export function buildPrimarySourceCandidates(
 
   const dexCandidateTelemetry: PrimaryDexCandidateTelemetry[] = [];
   const promotedDexProtocolCandidates: SourcePrice[] = [];
-  for (const protocolSource of collected.protocolSources ?? []) {
+  // Hourly rows never inherit execution authority, even when they name the same pool.
+  const coLegNowSec = nowSec ?? Math.floor(Date.now() / 1000);
+  const executable = new Map<string, DexProtocolSourceQuote>();
+  for (const quote of collected.preConsensusAmmQuotes ?? []) {
+    if (!isFreshExecutableQuote(quote, coLegNowSec)) continue;
+    const protocol = quote.source.replace(/-dex$/, "");
+    executable.set(protocol, { protocol, price: quote.price, tvl: quote.tvlUsd, chain: quote.poolKey.split(":")[0],
+      updatedAt: quote.observedAt, pricePoolKeys: [quote.poolKey], upstreamKeys: quote.upstreamKeys });
+  }
+  const protocolSources = [...executable.values(),
+    ...(collected.protocolSources ?? []).filter(row => !executable.has(row.protocol))];
+  for (const protocolSource of protocolSources) {
+    const verified = executable.get(protocolSource.protocol) === protocolSource;
     const sourceKey = `${protocolSource.protocol}-dex`;
     const telemetryBase = {
       stablecoinId: asset.id,
@@ -434,6 +467,7 @@ export function buildPrimarySourceCandidates(
     const freshness = validatePricingSourceFreshness({
       source: sourceKey,
       observedAt: protocolSource.updatedAt,
+      ...(verified ? { observedAtMode: "upstream" as const } : {}),
       nowSec,
     });
     if (!freshness.accepted) {
@@ -452,7 +486,8 @@ export function buildPrimarySourceCandidates(
       observedAtMode: freshness.observedAtMode,
       nowSec,
       upstreamKeys: protocolSource.upstreamKeys ?? protocolSource.pricePoolKeys,
-      metadata: { tvl: protocolSource.tvl, chain: protocolSource.chain, pricePoolKeys: protocolSource.pricePoolKeys },
+      metadata: { tvl: protocolSource.tvl, chain: protocolSource.chain, pricePoolKeys: protocolSource.pricePoolKeys,
+        ...(verified ? { executableDepthVerified: true } : {}) },
     });
     if (!source) {
       dexCandidateTelemetry.push({
@@ -501,7 +536,6 @@ export function buildPrimarySourceCandidates(
 
   // Beside base legs a lane must fit the co-leg budget, and only lanes that fit
   // it can corroborate one another; otherwise one lane would date the composite.
-  const coLegNowSec = nowSec ?? Math.floor(Date.now() / 1000);
   const coLegBudgetSec = votingBaseSources.length > 0 ? getDexCoLegBudgetSec(votingBaseSources) : null;
   const laneAgeSec = (dexSource: SourcePrice): number | null =>
     typeof dexSource.observedAt === "number" ? coLegNowSec - dexSource.observedAt : null;
@@ -513,7 +547,10 @@ export function buildPrimarySourceCandidates(
   const votingDexCandidates = promotedDexProtocolCandidates.filter((source) => source.nonVotingReason == null);
   const coLegLanes = votingDexCandidates.filter(fitsCoLegBudget);
   const admittedPromotedDexProtocolSources = coLegLanes.filter((dexSource) =>
-    agreesWithHardSource(dexSource) || agreesWithIndependentDexSource(dexSource, coLegLanes));
+    agreesWithHardSource(dexSource) || agreesWithIndependentDexSource(dexSource, coLegLanes) ||
+    (dexSource.metadata?.executableDepthVerified === true && cgSource && !cgSource.nonVotingReason &&
+      cgSource.observedAtMode === "upstream" && haveDisjointPriceInputs(dexSource, cgSource) &&
+      pricesAgreeWithinBps(dexSource.price, cgSource.price, divergenceThresholdBps)));
   // Degraded fallback: when the fresh legs cannot agree on their own (one is
   // missing or diverging), a lane inside the primary budget that agrees with a
   // fresh hard leg may still join. Consensus then dates the result by the
@@ -542,7 +579,7 @@ export function buildPrimarySourceCandidates(
   const coLegHeldDexSources = new Set<string>();
   for (const source of promotedDexProtocolCandidates) {
     const sourceProtocol = source.source.replace(/-dex$/, "");
-    const matchingInput = (collected.protocolSources ?? []).find((entry) => entry.protocol === sourceProtocol);
+    const matchingInput = protocolSources.find((entry) => entry.protocol === sourceProtocol);
     let outcome: Parameters<typeof buildPromotedDexCandidateTelemetry>[3];
     if (source.nonVotingReason) {
       sources.push(source);

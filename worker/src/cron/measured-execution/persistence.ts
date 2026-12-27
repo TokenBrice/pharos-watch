@@ -7,7 +7,10 @@ import {
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { readRecord } from "@shared/lib/type-guards";
-import { sleepWithSignal } from "../../lib/abort";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { getCache, setCacheIfNewer } from "../../lib/db-cache";
+import { logWorkerEventArgs } from "../../lib/structured-log";
+import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import {
   D1_HEAVY_STATEMENT_IDLE_RATIO,
   D1_RESOURCE_WINDOW_MS,
@@ -15,6 +18,7 @@ import {
 } from "../../lib/d1-overload-retry";
 import { runCappedPruneFamily } from "../shared/capped-delete";
 import {
+  MeasuredTargetReadLimitError,
   compareMeasuredKey,
   decodeTargetCohortRow,
   DEX_MEASURED_COHORT_READ_PAGE_SIZE,
@@ -426,6 +430,107 @@ export function loadActivePriceTargets(
   return loadLatestPublishedEvmMeasuredTargets(DEX_PERSISTENCE, db, signal, { stablecoinIds, quoteAssetIds, nowSec });
 }
 
+export const PRICING_CATALOG_TTL_SEC = 24 * 3600;
+const SLIPSTREAM_CACHE_PREFIX = "price:slipstream-targets:v1:";
+type CatalogEntry = { target: DexMeasuredExecutionTarget; generationId: string };
+
+function catalogKey(target: DexMeasuredExecutionTarget) {
+  return [target.chain, target.poolId, target.adapterProfileId].join("|");
+}
+
+function freshDescriptor(target: DexMeasuredExecutionTarget, nowSec: number) {
+  return !target.carriedFromSnapshot && target.capturedAt <= nowSec && nowSec - target.capturedAt <= PRICING_CATALOG_TTL_SEC;
+}
+
+function slipstream(target: DexMeasuredExecutionTarget) {
+  return target.adapterProfileId === "aerodrome-slipstream-quoter-v2" || target.adapterProfileId === "aero-slipstream-metaquoter";
+}
+
+async function readSlipstreamCatalog(db: D1Database, lane: EvmMeasuredPersistenceLane, nowSec: number, signal?: AbortSignal) {
+  const entries = new Map<string, CatalogEntry>();
+  const row = await getCache(db, SLIPSTREAM_CACHE_PREFIX + lane.activation, signal);
+  if (!row || row.updatedAt > nowSec || nowSec - row.updatedAt > PRICING_CATALOG_TTL_SEC) return entries;
+  const raw = parsePersistedJson(row.value, "Slipstream catalog");
+  if (!Array.isArray(raw)) throw new Error("Invalid Slipstream catalog");
+  for (const item of raw) {
+    const record = readRecord(item);
+    const target = DexMeasuredExecutionTargetSchema.safeParse(record?.target).data;
+    const generationId = record?.generationId;
+    if (target && slipstream(target) && freshDescriptor(target, nowSec) &&
+        typeof generationId === "string" && generationId.startsWith(lane.targetGenerationPrefix + "-")) {
+      entries.set(catalogKey(target), { target, generationId });
+    }
+  }
+  return entries;
+}
+
+// The hourly cursor rotates immutable pool identities. Retain descriptors only
+// after publication, on their original clocks, outside the scoring inventory.
+async function rememberSlipstreamTargets(
+  db: D1Database, lane: EvmMeasuredPersistenceLane, generationId: string,
+  targets: DexMeasuredExecutionTarget[], capturedAt: number, signal?: AbortSignal,
+) {
+  const observed = targets.filter(slipstream);
+  if (!observed.length) return;
+  try {
+    const entries = await readSlipstreamCatalog(db, lane, capturedAt, signal);
+    for (const target of observed) {
+      const key = catalogKey(target);
+      if (freshDescriptor(target, capturedAt)) entries.set(key, { target, generationId });
+      else entries.delete(key);
+    }
+    const value = JSON.stringify([...entries.values()]);
+    if (new TextEncoder().encode(value).length > 3 * DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES) {
+      throw new MeasuredTargetReadLimitError("Slipstream catalog exceeds its byte budget");
+    }
+    await setCacheIfNewer(db, SLIPSTREAM_CACHE_PREFIX + lane.activation, value, capturedAt, signal);
+  } catch (error) {
+    throwIfAborted(signal);
+    logWorkerEventArgs("handler", "warn", "[pricing] Slipstream catalog unavailable", error);
+  }
+}
+
+export async function loadPricingProbeTargets(
+  db: D1Database, nowSec: number, signal?: AbortSignal,
+  stablecoinIds: ReadonlySet<string> = new Set(WORKER_ACTIVE_META_BY_ID.keys()),
+) {
+  const entries = new Map<string, CatalogEntry>();
+  const generations: Partial<Record<EvmMeasuredPersistenceLane["activation"], string>> = {};
+  let expired = 0;
+  const finish = (status: "ok" | "missing-generation" | "inventory-limit" | "read-error") => {
+    const rows = status === "ok" ? [...entries.values()] : [];
+    return {
+      targets: rows.map(row => row.target),
+      generationByTargetId: new Map(rows.map(row => [row.target.targetId, row.generationId])),
+      telemetry: { status, generations, expired },
+    };
+  };
+  try {
+    for (const lane of [DEX_PERSISTENCE, DEX_SHADOW_PERSISTENCE]) {
+      const inventory = await loadLatestPublishedEvmMeasuredTargets(lane, db, signal, {
+        stablecoinIds, quoteAssetIds: new Set(["usdc-circle", "usdt-tether"]), nowSec, pricingCatalog: true,
+      });
+      if (!inventory) return finish("missing-generation");
+      generations[lane.activation] = inventory.generationId;
+      const rotated = await readSlipstreamCatalog(db, lane, nowSec, signal);
+      for (const target of inventory.targets) {
+        const key = catalogKey(target);
+        rotated.delete(key);
+        if (!freshDescriptor(target, nowSec)) { expired++; continue; }
+        if (!entries.has(key)) entries.set(key, { target, generationId: inventory.generationId });
+      }
+      for (const [key, row] of rotated) {
+        if (!entries.has(key) && (stablecoinIds.has(row.target.stablecoinId) ||
+            stablecoinIds.has(row.target.tokenOut.trackedAssetId ?? ""))) entries.set(key, row);
+      }
+    }
+    return finish("ok");
+  } catch (error) {
+    throwIfAborted(signal);
+    return finish(error instanceof MeasuredTargetReadLimitError ? "inventory-limit" : "read-error");
+  }
+}
+
 export async function publishDexShadowMeasuredTargetInventory(input: {
   db: D1Database;
   targets: readonly DexMeasuredExecutionTarget[];
@@ -606,18 +711,19 @@ async function publishEvmMeasuredTargetInventory(
       activation: config.activation,
       storageFormat: DEX_MEASURED_COHORT_STORAGE_FORMAT,
     });
-    return { generationId: id, rowCount: targets.length };
   } catch (error) {
     await store.markFailed(error);
     throw error;
   }
+  await rememberSlipstreamTargets(input.db, config, id, targets, input.capturedAt, input.signal);
+  return { generationId: id, rowCount: targets.length };
 }
 
 async function loadLatestPublishedEvmMeasuredTargets(
   config: EvmMeasuredPersistenceLane,
   db: D1Database,
   signal?: AbortSignal,
-  price?: { stablecoinIds: ReadonlySet<string>; quoteAssetIds: ReadonlySet<string>; nowSec: number },
+  price?: { stablecoinIds: ReadonlySet<string>; quoteAssetIds: ReadonlySet<string>; nowSec: number; pricingCatalog?: boolean },
 ): Promise<PublishedDexMeasuredTargets | null> {
   const generation = await latestPublishedGeneration(db, config.targetSurface, signal);
   if (!generation) return null;
@@ -629,18 +735,18 @@ async function loadLatestPublishedEvmMeasuredTargets(
   if (price) {
     const { expected_rows: count, published_at: at, validation_summary_json: summary } = generation;
     const manifest = summary && readRecord(parsePersistedJson(summary, "active price target manifest"));
-    if (!manifest || manifest.activation !== "active" || !generation.generation_id.trim() ||
+    if (!manifest || manifest.activation !== config.activation || !generation.generation_id.trim() ||
         count == null || !Number.isSafeInteger(count) || count <= 0 ||
         count !== generation.published_rows || count !== manifest.exactTargetCount ||
         at == null || !Number.isSafeInteger(at) || at < generation.started_at || at > price.nowSec) {
       throw new Error("Invalid active price target publication");
     }
-    if (price.nowSec - at >= DEX_FRESHNESS_SEC) return null;
+    if (price.pricingCatalog ? price.nowSec - at > PRICING_CATALOG_TTL_SEC : price.nowSec - at >= DEX_FRESHNESS_SEC) return null;
     // One bounded allowance for the candidate group and one for each of
     // the two quote assets. The transport still batches at 384 KiB.
     subset = {
       stablecoinIds: new Set([...price.stablecoinIds, ...price.quoteAssetIds]),
-      expectedCount: count, maxBytes: 3 * DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES,
+      expectedCount: count, maxBytes: (price.pricingCatalog ? 8 : 3) * DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES,
     };
   }
   const targets: DexMeasuredExecutionTarget[] = [];

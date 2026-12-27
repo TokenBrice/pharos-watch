@@ -1,3 +1,4 @@
+import { PRICE_PROBE_MAX_AGE_SEC } from "@shared/types/price";
 import {
   buildDexMeasuredExecutionTargetId,
   DexMeasuredExecutionTargetSchema,
@@ -20,7 +21,7 @@ import {
   verifyUniswapV4Deployment,
 } from "./uniswap-v4";
 
-export const PRICE_PROBE_MAX_AGE_SEC = 5 * 60;
+export { PRICE_PROBE_MAX_AGE_SEC } from "@shared/types/price";
 const REQUEST_TIMEOUT_MS = 2_500;
 const MAX_HEAD_SKEW_SEC = 5;
 type Deployment = Extract<TargetDeployment, { kind: "quoter-v2" | "uniswap-v4" }>;
@@ -34,8 +35,9 @@ export interface PriceQuote {
   depth: DexMeasuredRawQuotePoint;
 }
 
-function activeDeployment(target: DexMeasuredExecutionTarget): Deployment | null {
-  if (!DexMeasuredExecutionTargetSchema.safeParse(target).success || !isDexMeasuredExecutionTargetScoreEligible(target)) return null;
+function probeDeployment(target: DexMeasuredExecutionTarget, allowPricingTargets = false): Deployment | null {
+  if (!DexMeasuredExecutionTargetSchema.safeParse(target).success ||
+    (!allowPricingTargets && !isDexMeasuredExecutionTargetScoreEligible(target))) return null;
   const deployment = resolveTargetDeployment(target);
   if (deployment?.kind !== "quoter-v2" && deployment?.kind !== "uniswap-v4") return null;
   const { chain, protocol, adapterProfileId, tokenIn, tokenOut, poolTokenAddresses: tokens } = target;
@@ -50,7 +52,8 @@ function activeDeployment(target: DexMeasuredExecutionTarget): Deployment | null
   // V4 validates the complete hook-free PoolKey against the pool id during binding.
   if (deployment.kind === "quoter-v2") {
     if (protocol !== "uniswap-v3" && protocol !== "pancakeswap" &&
-      !(protocol === "aerodrome-slipstream" && chain === "base")) return null;
+      !(protocol === "aerodrome-slipstream" && chain === "base") &&
+      !(allowPricingTargets && protocol === "aero-slipstream" && adapterProfileId === "aero-slipstream-metaquoter")) return null;
     const validKey = isTickSpacingQuoterV2Profile(adapterProfileId)
       ? target.tickSpacing != null && target.feePips == null
       : target.feePips != null && target.tickSpacing == null;
@@ -63,10 +66,10 @@ function activeDeployment(target: DexMeasuredExecutionTarget): Deployment | null
 /** A reviewed pool may be indexed only under its stable counterparty. Bind
  * the original descriptor before deriving a new exact-input sell request.
  * The old rate, balances and quote proofs supply no part of the result. */
-export function reversePriceProbeTarget(target: DexMeasuredExecutionTarget): DexMeasuredExecutionTarget | null {
+export function reversePriceProbeTarget(target: DexMeasuredExecutionTarget, allowPricingTargets = false): DexMeasuredExecutionTarget | null {
   const { tokenIn: tokenOut, tokenOut: tokenIn } = target;
   const stablecoinId = tokenIn.trackedAssetId;
-  if (!stablecoinId || stablecoinId === target.stablecoinId || !activeDeployment(target)) return null;
+  if (!stablecoinId || stablecoinId === target.stablecoinId || !probeDeployment(target, allowPricingTargets)) return null;
   return {
     ...target, stablecoinId, tokenIn, tokenOut, retainedPoolPriceUsd: tokenIn.referencePriceUsd,
     targetId: buildDexMeasuredExecutionTargetId({
@@ -169,6 +172,7 @@ export async function probePriceRoutes(input: {
   signal: AbortSignal;
   deadlineMs: number;
   maxRequests: number;
+  allowPricingTargets?: boolean;
 }): Promise<{ quotes: PriceQuote[]; requestsUsed: number; rejections: Record<string, number> }> {
   const { signal, deadlineMs, maxRequests } = input;
   signal.throwIfAborted();
@@ -178,7 +182,7 @@ export async function probePriceRoutes(input: {
   const reject = (reason: string, count = 1) => { rejections[reason] = (rejections[reason] ?? 0) + count; };
   const chains = new Map<string, Map<string, Group>>();
   for (const target of input.targets) {
-    const deployment = activeDeployment(target);
+    const deployment = probeDeployment(target, input.allowPricingTargets);
     if (!deployment) {
       reject("ineligible-target");
       continue;

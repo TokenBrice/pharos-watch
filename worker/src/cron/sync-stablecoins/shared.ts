@@ -1,7 +1,7 @@
 import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result";
 import { logWorkerEvent, logWorkerEventArgs } from "../../lib/structured-log";
 import { ChainPartitionProvenanceSchema, decodePublishedPegType, StablecoinListResponseSchema, SupplyChainGuardProvenanceSchema, SupplyObservedAtKindSchema } from "@shared/types/supply";
-import { PriceChecksSchema, PriceDerivationSchema, PricePublicationReasonSchema } from "@shared/types/price";
+import { canCarryPriceChecks, PriceChecksSchema, PriceDerivationSchema, PricePublicationReasonSchema } from "@shared/types/price";
 import type { PriceSourceHealth } from "@shared/types/status";
 import { WORKER_ACTIVE_META_BY_ID, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
@@ -261,9 +261,9 @@ export function normalizeStablecoinsPayload(payload: StablecoinsPayload, runStar
       // sources can survive into price_cache after the receipt itself expires.
       const checks = pending && pending.syncedAt === runStartedAt && pending.syncedAt === priceSyncedAt &&
         pending.price === asset.price && pending.source === asset.priceSource && pending.observedAt === priceObservedAt &&
-        confidence === "single-source" && priceObservedAtMode === "upstream" &&
-        asset.consensusSources?.length === 1 && asset.consensusSources[0] === pending.source &&
-        asset.agreeSources?.length === 1 && asset.agreeSources[0] === pending.source
+        canCarryPriceChecks(asset) && asset.agreeSources?.slice().sort().join("+") === pending.source &&
+        asset.consensusSources?.length === asset.agreeSources.length &&
+        asset.agreeSources.every(source => asset.consensusSources?.includes(source))
         ? PriceChecksSchema.safeParse(pending.checks).data : undefined;
       const priceSelectedSource = !hasUsablePrice
         ? null

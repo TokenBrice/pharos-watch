@@ -168,7 +168,7 @@ describe("critical publication provider collection", () => {
     mockCoinbaseOk([["USDS", 1.0001, observedAt, "USD", "book"]]);
     const outcomes = vi.spyOn(circuit, "recordOutcomeSafe");
     expect((await collectPrimaryProviderQuotes({ db, plan })).quoteMaps.krakenObservedAt).toBeNull();
-    expect(outcomes.mock.calls.map(([, k, ok]) => [k, ok])).toEqual([[CIRCUIT_SOURCE.KRAKEN_PRICES, true], [CIRCUIT_SOURCE.COINBASE_PRICES, true]]);
+    expect(outcomes.mock.calls.map(([, k, ok]) => [k, ok]).sort()).toEqual([[CIRCUIT_SOURCE.COINBASE_PRICES, true], [CIRCUIT_SOURCE.KRAKEN_PRICES, true]]);
     const { results } = await fetchPrimaryPrices(assets, db);
     expect(results.get("eurcv-societe-generale-forge")).toMatchObject({ source: "kraken", observedAt, observedAtMode: "upstream" });
     expect(results.get("ousd-open-standard")).toMatchObject({ source: "kraken", observedAt, observedAtMode: "upstream" });

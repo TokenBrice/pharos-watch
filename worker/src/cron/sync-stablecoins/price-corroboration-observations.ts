@@ -45,6 +45,14 @@ const DISABLED_STAGING_SOURCES = new Set([
 // Comparison evidence has no fallback source or local-fetch representation.
 export const JUPITER_MIN_LIQUIDITY_USD = 50_000;
 export const JUPITER_MAX_IDS_PER_REQUEST = 50;
+// V3 supplies a mint and block, but no pool receipt. It cannot prove
+// independence from a Solana pool or an aggregate with unknown constituents.
+export function overlapsJupiter(sources: readonly string[], upstreamKeys: Iterable<string>): boolean {
+  return sources.some(source => source === "jupiter" || source === "dex-promoted" ||
+    ["dex:orca", "dex:raydium", "dex:meteora"].includes(getPricingSourceRegistryEntry(source)?.depegSourceFamily ?? "")) ||
+    [...upstreamKeys].some(key => key.startsWith("solana:"));
+}
+
 const JupiterCheckSchema = z.strictObject({
   id: z.string().min(1),
   mint: z.string().min(1),
@@ -80,13 +88,14 @@ export function jupiterCheckDeployment(id: string) {
 }
 
 function readJupiterChecks(raw: unknown, slot: number, nowSec: number, summary: PriceObservationEffectiveness) {
-  const publication = getCronSlotStartedAtForSchedule("quarterHourly", nowSec * 1_000);
+  // Permit an early publication handoff without moving the block-time clock.
+  const publication = getCronSlotStartedAtForSchedule("quarterHourly", (nowSec + 60) * 1_000);
   const leadSec = publication - slot;
   if (leadSec <= 0 || leadSec > 2 * STAGING_TO_NEXT_PUBLICATION_SEC) {
     summary.jupiterChecksStatus = "outside-handoff";
     return;
   }
-  if (!Array.isArray(raw) || raw.length > JUPITER_MAX_IDS_PER_REQUEST) {
+  if (!Array.isArray(raw) || raw.length > 2 * JUPITER_MAX_IDS_PER_REQUEST) {
     summary.jupiterChecksStatus = "invalid";
     return;
   }
@@ -107,7 +116,7 @@ function readJupiterChecks(raw: unknown, slot: number, nowSec: number, summary: 
     }
     seen.add(row.id);
     if (jupiterCheckDeployment(row.id)?.mint !== row.mint || !maxAge ||
-        row.observedAt > publication || nowSec - row.observedAt >= maxAge) continue;
+        row.observedAt > nowSec || nowSec - row.observedAt > maxAge) continue;
     checks.set(row.id, row);
   }
   summary.jupiterChecksStatus = checks.size === raw.length ? "ok" : "invalid";

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CanonicalTextSchema, UnixSecondsSchema } from "./safety-schema-primitives";
 
+export const PRICE_PROBE_MAX_AGE_SEC = 5 * 60;
 const checkClock = UnixSecondsSchema.positive();
 const checkFields = {
   priceUsd: z.number().finite().positive(),
@@ -22,7 +23,7 @@ export const PriceCheckSchema = z.discriminatedUnion("kind", [
     blockHash: z.string().regex(/^0x[a-f0-9]{64}$/),
     blockTimestamp: checkClock,
     quoteAssetId: z.enum(["usdc-circle", "usdt-tether"]),
-    quoteSource: z.enum(["bitstamp", "coinbase"]),
+    quoteSource: z.enum(["bitstamp", "coinbase", "kraken"]),
     quoteObservedAt: checkClock,
     generationId: CanonicalTextSchema,
   }),
@@ -57,13 +58,17 @@ export function canCarryPriceChecks(row: {
   priceObservedAtMode?: PriceObservedAtMode | null;
   currentPeg?: { currentPriceUnavailable: boolean };
   frozen?: boolean;
+  navToken?: boolean;
   priceDerivation?: PriceDerivation;
 }): boolean {
+  const sources = row.priceSource?.split("+") ?? [];
   return typeof row.price === "number" && Number.isFinite(row.price) && row.price > 0 &&
-    !row.frozen && !row.currentPeg?.currentPriceUnavailable && !row.priceDerivation &&
-    row.priceConfidence === "single-source" && row.priceObservedAtMode === "upstream" &&
+    !row.frozen && !row.navToken && !row.currentPeg?.currentPriceUnavailable && !row.priceDerivation &&
+    ((sources.length === 1 && row.priceConfidence === "single-source") ||
+      (sources.length === 2 && sources[0] !== sources[1] && row.priceConfidence === "high")) &&
+    row.priceObservedAtMode === "upstream" &&
     row.priceObservedAt != null && Number.isSafeInteger(row.priceObservedAt) && row.priceObservedAt > 0 &&
-    !!row.priceSource && !row.priceSource.includes("+") && row.priceSource !== "cached";
+    sources.every(source => !!source.trim() && source !== "cached");
 }
 
 export const DETAIL_PROVIDER_VALUES = ["defillama", "coingecko", "commodity"] as const;

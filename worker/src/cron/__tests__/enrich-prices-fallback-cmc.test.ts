@@ -1138,7 +1138,7 @@ describe("enrichMissingPrices", () => {
       }]);
       const fetchSpy = mockFetch([
         completed ? { match: "api.jup.ag/price/v3", body: Object.fromEntries(ids.map((id, index) => [
-          SOLANA_MINT_BY_ID.get(id)!, { usdPrice: 1, decimals: 6, blockId: head - index },
+          SOLANA_MINT_BY_ID.get(id)!, { usdPrice: 1, decimals: 6, liquidity: 50000, blockId: head - index },
         ])) } : { match: "api.jup.ag/price/v3", respond: () => ({ stall: true }) },
         { match: "api.mainnet-beta.solana.com", matchBody: '"getSlot"', body: solanaSlotResponse(head) },
         { match: "api.mainnet-beta.solana.com", matchJson: { jsonrpc: "2.0", id: 1, method: "getBlockTime", params: [head] },
@@ -1187,13 +1187,13 @@ describe("enrichMissingPrices", () => {
     expect(JSON.stringify(result.diagnostics)).not.toContain("test-drpc-secret");
   });
   it.each([
-    ["omitted", {}, true],
-    ["null", { liquidity: null }, true],
+    ["omitted", {}, false],
+    ["null", { liquidity: null }, false],
     ["sufficient", { liquidity: 50_000 }, true],
     ["insufficient", { liquidity: 49_999 }, false],
     ["negative", { liquidity: -1 }, false],
     ["nonfinite", { liquidity: Infinity }, false],
-  ])("applies optional %s liquidity to both recovery and primary augmentation", async (_label, liquidity, accepted) => {
+  ])("checks %s liquidity to both recovery and primary augmentation", async (_label, liquidity, accepted) => {
     for (const primary of [false, true]) {
       const asset = primary ? makePeggedAsset({
         id: "usdg-paxos", symbol: "USDG", price: 1.0001,
@@ -1212,7 +1212,7 @@ describe("enrichMissingPrices", () => {
       expect(primary ? result.augmented : result.resolved).toBe(accepted ? 1 : 0);
       if (primary) expect(result.resolved).toBe(0);
       expect(result.diagnostics?.[0]?.rejectionReasonCounts?.["price-rejected"]).toBe(
-        _label === "insufficient" || _label === "negative" ? 1 : undefined,
+        !accepted && _label !== "nonfinite" ? 1 : undefined,
       );
       if (primary) {
         expect(asset.price).toBe(1.0001);
@@ -1322,7 +1322,7 @@ describe("enrichMissingPrices", () => {
   it("rejects Jupiter quotes with stale block ids", async () => {
     const assets = [paxosDollar()];
 
-    mockFetch(jupiterRoutes(currentSlot, jupQuote(currentSlot - 3_000, {
+    mockFetch(jupiterRoutes(currentSlot, jupQuote(currentSlot - 10_001, {
       liquidity: 100_000, priceChange24h: 0.01,
     })));
 
@@ -1340,7 +1340,7 @@ describe("enrichMissingPrices", () => {
         const slot = 418_913_760;
         const blockTime = age == null ? null : now - age;
         const asset = paxosDollar();
-        const fetchSpy = mockFetch(jupiterRoutes(slot, jupQuote(slot), blockTime));
+        const fetchSpy = mockFetch(jupiterRoutes(slot, jupQuote(slot, { liquidity: 50000 }), blockTime));
         const result = await runJupiter([asset]);
         expect(result.resolved).toBe(accepted ? 1 : 0);
         const read = fetchSpy.getHistory().find(({ body }) => body?.includes('"getBlockTime"'));
