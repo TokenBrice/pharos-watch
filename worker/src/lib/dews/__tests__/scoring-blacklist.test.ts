@@ -74,14 +74,14 @@ describe("buildDewsScoringResult peg reference admission", () => {
     state.references = new Map([["peggedSILVER", { kind: "fallback", usdPerUnit: 30, preCloseUsdPerUnit: 29,
       observation: { pegKey: "peggedSILVER", usdPerUnit: 30, source: "gold-api.com", cadence: "intraday", observedAtSec: now - 60 } }]]);
     state.nativeHistory = new Map([[asset.id, { day: 10_000_000, week: 10_000_000 }]]);
-    state.dexPrices.dexPriceMap.set(asset.id, { dexPriceUsd: 29, updatedAt: now - 30, sourceTotalTvl: 10e6 });
+    state.dexPrices.dexPriceMap.set(asset.id, { dexPriceUsd: 29, updatedAt: now - 90, sourceTotalTvl: 10e6 });
     const [row] = buildDewsScoringResult({ assetById: new Map([[asset.id, asset]]), nowSec: now, pegRates: {},
       sourceState: state, registerMalformedPersistedInput: () => {} }).results;
     expect(row.signals.diverg).toMatchObject({ available: true, primaryDevBps: 0, dexDevBps: undefined,
       referenceAdmission: { primary: { status: "admitted" }, dex: { status: "unavailable" } } });
   });
 
-  it.each([0, 30])("requires the independent DEX quote's own entitlement for market evidence (%s seconds)", (age) => {
+  it.each([0, 90])("requires the independent DEX quote's own entitlement for market evidence (%s seconds)", (age) => {
     const now = Date.parse("2026-11-17T16:00:00Z") / 1000;
     const asset = { ...silverAsset(now), priceSource: "mento-broker", price: 27 };
     const state = createSourceState();
@@ -107,14 +107,14 @@ describe("buildDewsScoringResult peg reference admission", () => {
         pegRateSources: { peggedSILVER: "fallback" }, sourceState: state, registerMalformedPersistedInput: () => {} }).results[0]!;
     };
 
-    expect(score(open, 24, 30, false).signals.diverg).toMatchObject({ primaryDevBps: 16, dexDevBps: 2_000 });
-    const corrected = score(open, 24, 30);
+    expect(score(open, 24, 90, false).signals.diverg).toMatchObject({ primaryDevBps: 16, dexDevBps: 2_000 });
+    const corrected = score(open, 24, 90);
     expect(corrected).toMatchObject({ score: 0, band: "CALM", evidenceKinds: [] });
     expect(corrected.signals.diverg).toMatchObject({ primaryDevBps: 0, dexDevBps: undefined, spreadBps: 0 });
     const overlapping = score(open, 24, 0).signals.diverg;
     expect(overlapping).toMatchObject({ primaryDevBps: 0, dexDevBps: 1_987 });
     expect(overlapping.venueSpreadBps).toBeUndefined();
-    expect(score(closed, 21, 30).signals.diverg).toMatchObject({ available: false, unavailableReason: "reference-market-closed" });
+    expect(score(closed, 21, 90).signals.diverg).toMatchObject({ available: false, unavailableReason: "reference-market-closed" });
     expect(score(closed, 24, 0).signals.diverg).toMatchObject({ available: false, unavailableReason: "reference-market-closed" });
     expect(score(closed, 21, 0).signals.diverg).toMatchObject({ available: true, dexDevBps: 2_989 });
   });

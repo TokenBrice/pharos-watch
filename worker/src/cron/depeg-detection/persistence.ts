@@ -142,6 +142,11 @@ async function loadEventMeta(
   db: D1Database,
   commands: DepegPersistenceCommand[],
 ): Promise<Map<number, EventCloseMeta>> {
+  const hasLiveCloseOrDelete = commands.some((command) =>
+    command.type === "delete-event"
+    || (command.type === "close-event" && command.closeReason !== "orphan-tracking-removed"),
+  );
+  if (!hasLiveCloseOrDelete) return new Map();
   const eventIds = [...new Set(commands.flatMap((command) =>
     command.type === "upsert-pending" ? [] : [command.id]
   ))];
