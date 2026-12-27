@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { DEFILLAMA_COINS } from "../../lib/constants";
-import { getCache, setCache } from "../../lib/db-cache";
+import { getCache, reportCacheRowSize } from "../../lib/db-cache";
+import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import type { DexApiPool } from "../../lib/dex-api-types";
 import { resolveStablecoinIdForDexApiToken } from "../../lib/dex-api-token-pricing";
 import { fetchJsonWithSchema } from "../../lib/fetch-retry";
@@ -16,10 +17,13 @@ const INDEPENDENT_PRICE_BATCH_SIZE = 100;
 const INDEPENDENT_PRICE_TIMEOUT_MS = 8_000;
 const INDEPENDENT_PRICE_MAX_RESPONSE_BYTES = 1024 * 1024;
 
-const LAST_GOOD_PRICES_CACHE_KEY = "dex-independent-token-prices";
+// Earlier rows used the local fetch time and cannot prove quote freshness.
+const LAST_GOOD_PRICES_CACHE_KEY = "dex-independent-token-prices:v2";
 const LAST_GOOD_PRICES_MAX_AGE_SEC = 24 * 3600;
-/** `chain:address` → [USD price, or null when DefiLlama answered without a usable one, read clock]. */
-const LastGoodPricesSchema = z.record(z.string(), z.tuple([z.number().nullable(), z.number()]));
+/** Only a confirmed absence uses the response clock. Quotes carry their upstream clock. */
+const PriceEntry = z.tuple([z.number().positive().nullable(), z.number().int().positive()]);
+type PriceEntry = z.infer<typeof PriceEntry>;
+type PriceEntries = Map<string, PriceEntry>;
 
 const DEFILLAMA_PREFIX_BY_CHAIN: Readonly<Record<string, string>> = {
   avalanche: "avax",
@@ -88,21 +92,14 @@ export function capPoolValueUsd(
   return Math.min(publishedUsd, hasUnpricedToken ? 2 * pricedUsd : pricedUsd);
 }
 
-/**
- * Serial DefiLlama contract prices; a token missing from the answer is missing
- * here. Returns null when any batch fails: a failed read is not an unpriced
- * token, and neither is an empty answer for tokens that had a price. It stays
- * off the shared `DL_COINS` circuit so long-tail token reads can never stop
- * stablecoin pricing.
- */
+/** A missing map entry means an unreadable quote. A confirmed absence has a null price. */
 async function fetchIndependentTokenPrices(
-  keys: ReadonlySet<string>,
-  hadPrice: (key: string) => boolean,
+  requested: string[],
+  lastGood: PriceEntries,
   signal?: AbortSignal,
   deadlineMs?: number,
-): Promise<IndependentTokenPrices | null> {
-  const requested = [...keys];
-  const prices = new Map<string, number | null>();
+): Promise<PriceEntries> {
+  const prices: PriceEntries = new Map();
   for (let offset = 0; offset < requested.length; offset += INDEPENDENT_PRICE_BATCH_SIZE) {
     throwIfAborted(signal);
     const batch = requested.slice(offset, offset + INDEPENDENT_PRICE_BATCH_SIZE);
@@ -112,33 +109,60 @@ async function fetchIndependentTokenPrices(
       { timeoutMs: INDEPENDENT_PRICE_TIMEOUT_MS, deadlineMs, maxResponseBytes: INDEPENDENT_PRICE_MAX_RESPONSE_BYTES },
     ).catch(() => null);
     throwIfAborted(signal);
-    if (!result?.success || !result.response.ok) return null;
-    if (Object.keys(result.body.coins).length === 0 && batch.some(hadPrice)) return null;
+    if (!result?.success || !result.response.ok) break;
+    const now = Math.floor(Date.now() / 1000);
+    if (!Object.keys(result.body.coins).length && batch.some((key) => lastGood.get(key)?.[0] != null)) continue;
     for (const key of batch) {
-      if (!(key in result.body.coins)) continue;
+      if (!Object.hasOwn(result.body.coins, key)) {
+        if (lastGood.get(key)?.[0] == null) prices.set(key, [null, now]);
+        continue;
+      }
       const quote = DLPriceEntrySchema.safeParse(result.body.coins[key]).data;
-      prices.set(key, quote && quote.price > 0 && (quote.confidence ?? 0) >= INDEPENDENT_PRICE_MIN_CONFIDENCE
-        ? quote.price : null);
+      if (!quote || quote.price <= 0 || quote.confidence == null || quote.confidence < 0 || quote.confidence > 1 ||
+        quote.timestamp == null || !isUsableClock(quote.timestamp, now)) continue;
+      prices.set(key, [quote.confidence >= INDEPENDENT_PRICE_MIN_CONFIDENCE ? quote.price : null, quote.timestamp]);
     }
   }
   return prices;
 }
 
-/** Optional in-run memo so serial direct-API adapters read/write the 200 KB D1 cache once per phase. */
+function isUsableClock(at: number, now: number): boolean {
+  return Number.isSafeInteger(at) && at > 0 && at <= now && now - at <= LAST_GOOD_PRICES_MAX_AGE_SEC;
+}
+
+interface PriceSnapshot {
+  raw: string | null;
+  entries: PriceEntries;
+}
+
 export interface IndependentTokenPriceMemo {
-  lastGood?: Map<string, [number | null, number]>;
-  dirty: boolean;
-  updatedKeys?: Set<string>;
+  snapshot?: Promise<PriceSnapshot>;
+  updatedKeys: Set<string>;
+  readKeys: Set<string>;
 }
 
 export function createIndependentTokenPriceMemo(): IndependentTokenPriceMemo {
-  return { dirty: false, updatedKeys: new Set() };
+  return { updatedKeys: new Set(), readKeys: new Set() };
 }
 
-function parseLastGoodPrices(raw: string | undefined, nowSec: number): Map<string, [number | null, number]> {
-  return new Map(Object.entries(
-    LastGoodPricesSchema.catch({}).parse(tryParseJson(raw, "dex independent token prices")),
-  ).filter(([, [, readAtSec]]) => nowSec - readAtSec <= 30 * LAST_GOOD_PRICES_MAX_AGE_SEC));
+async function readPrices(db: D1Database, signal?: AbortSignal): Promise<PriceSnapshot> {
+  const raw = (await getCache(db, LAST_GOOD_PRICES_CACHE_KEY, signal))?.value ?? null;
+  const parsed = z.record(z.string(), z.unknown()).safeParse(tryParseJson(raw ?? undefined, "dex independent token prices"));
+  const entries: PriceEntries = new Map();
+  const now = Math.floor(Date.now() / 1000);
+  for (const [key, value] of Object.entries(parsed.data ?? {})) {
+    const entry = PriceEntry.safeParse(value).data;
+    // Retain expired history only to distinguish a missing answer from a never-priced token.
+    if (entry && entry[1] <= now && now - entry[1] <= 30 * LAST_GOOD_PRICES_MAX_AGE_SEC) entries.set(key, entry);
+  }
+  return { raw, entries };
+}
+
+function mergePrice(entries: PriceEntries, key: string, next: PriceEntry): boolean {
+  const prior = entries.get(key);
+  if (prior && (prior[1] > next[1] || (prior[1] === next[1] && next[0] == null))) return false;
+  entries.set(key, next);
+  return true;
 }
 
 export async function flushIndependentTokenPriceMemo(
@@ -146,72 +170,59 @@ export async function flushIndependentTokenPriceMemo(
   memo: IndependentTokenPriceMemo,
   signal?: AbortSignal,
 ): Promise<void> {
-  if (!memo.dirty || !memo.lastGood) return;
-  const nowSec = Math.floor(Date.now() / 1000);
-  const cached = await getCache(db, LAST_GOOD_PRICES_CACHE_KEY, signal);
-  const merged = parseLastGoodPrices(cached?.value, nowSec);
-  const keysToMerge = memo.updatedKeys ?? memo.lastGood.keys();
-  for (const key of keysToMerge) {
-    const entry = memo.lastGood.get(key);
-    if (!entry) continue;
-    const existing = merged.get(key);
-    if (
-      !existing ||
-      entry[1] > existing[1] ||
-      (entry[1] === existing[1] && (entry[0] != null || existing[0] == null))
-    ) {
-      merged.set(key, entry);
+  if (!memo.updatedKeys.size || !memo.snapshot) return;
+  const snapshot = await memo.snapshot;
+  // Compare the exact bytes, since two independent writers can share the same
+  // second. On contention rebase only this run's edits against the winning row.
+  let base = snapshot;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    throwIfAborted(signal);
+    const value = JSON.stringify(Object.fromEntries(base.entries));
+    reportCacheRowSize(LAST_GOOD_PRICES_CACHE_KEY, value);
+    const result = await runWithOverloadRetry(() => db.prepare(
+      `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+       WHERE cache.value IS ?`,
+    ).bind(LAST_GOOD_PRICES_CACHE_KEY, value, Math.floor(Date.now() / 1000), base.raw).run(), 3, signal);
+    if (result.meta.changes === 1) {
+      memo.snapshot = Promise.resolve({ raw: value, entries: base.entries });
+      memo.updatedKeys.clear();
+      return;
     }
+    base = await readPrices(db, signal);
+    for (const key of memo.updatedKeys) mergePrice(base.entries, key, snapshot.entries.get(key)!);
   }
-  await setCache(db, LAST_GOOD_PRICES_CACHE_KEY, JSON.stringify(Object.fromEntries(merged)), signal);
-  memo.lastGood = merged;
-  memo.updatedKeys?.clear();
-  memo.dirty = false;
+  throw new Error("independent-token-prices-write-conflict");
 }
 
-/**
- * Current independent prices. A token without an answer keeps its last good price
- * of the past 24 hours, under the clock of that read. Throws when a failed read
- * leaves a needed token without one, so the source fails and its accepted rows
- * are retained instead of being capped or republished unproven.
- */
+/** A failed read can only use an unexpired prior observation. Discovery can withhold individual pools. */
 export async function loadIndependentTokenPrices(
   db: D1Database,
   keys: ReadonlySet<string>,
   signal?: AbortSignal,
   deadlineMs?: number,
   memo?: IndependentTokenPriceMemo,
+  allowPartial = false,
 ): Promise<IndependentTokenPrices> {
   if (keys.size === 0) return new Map();
-  const nowSec = Math.floor(Date.now() / 1000);
-  let lastGood = memo?.lastGood;
-  if (!lastGood) {
-    const cached = await getCache(db, LAST_GOOD_PRICES_CACHE_KEY, signal);
-    // An expired price is not used, but it still proves that an empty answer is no finding about its token.
-    lastGood = parseLastGoodPrices(cached?.value, nowSec);
-    if (memo) memo.lastGood = lastGood;
+  const run = memo ?? createIndependentTokenPriceMemo();
+  const { entries } = await (run.snapshot ??= readPrices(db, signal));
+  const missing = [...keys].filter((key) => !run.readKeys.has(key));
+  const current = await fetchIndependentTokenPrices(missing, entries, signal, deadlineMs);
+  for (const [key, entry] of current) {
+    if (mergePrice(entries, key, entry)) run.updatedKeys.add(key);
   }
-  const usable = (key: string) => {
-    const entry = lastGood.get(key);
-    return entry && nowSec - entry[1] <= LAST_GOOD_PRICES_MAX_AGE_SEC ? entry : null;
-  };
-  const current = await fetchIndependentTokenPrices(keys, (key) => lastGood.get(key)?.[0] != null, signal, deadlineMs);
-  if (current) {
-    for (const key of keys) {
-      const priceUsd = current.get(key);
-      if (priceUsd !== undefined || usable(key)?.[0] == null) {
-        lastGood.set(key, [priceUsd ?? null, nowSec]);
-        memo?.updatedKeys?.add(key);
-      }
-    }
-    if (memo) memo.dirty = true;
-    else await setCache(db, LAST_GOOD_PRICES_CACHE_KEY, JSON.stringify(Object.fromEntries(lastGood)), signal);
+  if (!memo) await flushIndependentTokenPriceMemo(db, run, signal);
+  const now = Math.floor(Date.now() / 1000);
+  const prices = new Map<string, number | null>();
+  for (const key of keys) {
+    const entry = entries.get(key);
+    if (entry && isUsableClock(entry[1], now)) {
+      prices.set(key, entry[0]);
+      run.readKeys.add(key);
+    } else if (!allowPartial) throw new Error("independent-token-prices-unavailable");
   }
-  return new Map([...keys].map((key) => {
-    const entry = usable(key);
-    if (!entry) throw new Error("independent-token-prices-unavailable");
-    return [key, entry[0]];
-  }));
+  return prices;
 }
 
 /** Bound every direct-API pool with readable token amounts by `capPoolValueUsd`, in place. */

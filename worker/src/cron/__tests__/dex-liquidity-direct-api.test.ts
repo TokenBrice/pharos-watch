@@ -309,23 +309,31 @@ describe("direct API pool value", () => {
       expect(await read()).toEqual(valued);
     }
     vi.setSystemTime(Date.now() + 4 * 3_600_000);
-    coins = { "a:b": quote };
-    await loadIndependentTokenPrices(db, new Set(["a:b"]));
+    const load = (...keys: string[]) => loadIndependentTokenPrices(db, new Set(keys));
+    const now = Math.floor(Date.now() / 1000);
+    for (const bad of [{}, { timestamp: now + 1 }, { timestamp: undefined }, { timestamp: now, price: "bad" }]) {
+      coins = { "a:b": { ...quote, ...bad } };
+      await expect(load("a:b")).rejects.toThrow("independent-token-prices-unavailable");
+    }
+    quote.timestamp = now;
+    coins = { "a:b": quote, "a:c": { ...quote, confidence: 0.1 } };
+    expect((await load("a:b", "a:c")).get("a:c")).toBeNull();
     for (coins of [{}, null]) expect(await read()).toEqual({ failed: ["raydium-api"], tvl: [], confirmed: [] });
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:raydium-api'").get()).toEqual({ value: expect.stringContaining('"consecutiveFailures":0') });
-    // Flush re-reads D1 and keeps the newest timestamp per key so concurrent discovery writes are preserved.
+    // The first memo flush races the direct write and must preserve its newer m:a and disjoint m:b.
     const memo = createIndependentTokenPriceMemo(), t1 = Math.floor(Date.now() / 1000);
     coins = { "m:a": quote };
     await loadIndependentTokenPrices(db, new Set(["m:a"]), undefined, undefined, memo);
     vi.setSystemTime(Date.now() + 60_000);
     const t2 = Math.floor(Date.now() / 1000);
+    quote.timestamp = t2 - 1;
     coins = { "m:a": { ...quote, price: 0.5 }, "m:b": { ...quote, price: 0.8 } };
-    await loadIndependentTokenPrices(db, new Set(["m:a", "m:b"]));
+    await load("m:a", "m:b");
     coins = { "m:c": { ...quote, price: 0.9 } };
     await loadIndependentTokenPrices(db, new Set(["m:c"]), undefined, undefined, memo);
     await flushIndependentTokenPriceMemo(db, memo);
-    const cached = JSON.parse((sqlite.prepare("SELECT value FROM cache WHERE key = 'dex-independent-token-prices'").get() as { value: string }).value);
-    expect([cached["m:a"], cached["m:b"], cached["m:c"], t1 < t2]).toEqual([[0.5, t2], [0.8, t2], [0.9, t2], true]);
+    const cached = JSON.parse((sqlite.prepare("SELECT value FROM cache WHERE key = 'dex-independent-token-prices:v2'").get() as { value: string }).value);
+    expect([cached["m:a"], cached["m:b"], cached["m:c"], t1 < t2]).toEqual([[0.5, t2 - 1], [0.8, t2 - 1], [0.9, t2 - 1], true]);
   });
 });
 
