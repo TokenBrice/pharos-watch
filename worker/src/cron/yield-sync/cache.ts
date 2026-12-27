@@ -59,6 +59,17 @@ export {
   type SupplementalFamilyCacheResult,
 } from "../../lib/yield-cache-readers";
 
+// UUIDs are case-insensitive. Other provider keys keep their exact spelling.
+function canonicalDlPoolId(id: string): string {
+  return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id.toLowerCase() : id;
+}
+
+function canonicalDlPoolRow<T extends { pool?: unknown }>(row: T): T {
+  if (typeof row.pool !== "string") return row;
+  const pool = canonicalDlPoolId(row.pool);
+  return pool === row.pool ? row : { ...row, pool };
+}
+
 /**
  * The cache producer applies this to raw provider rows before validation, so a
  * malformed symbol must not hide a stablecoin or pinned row: it reaches
@@ -77,7 +88,7 @@ export function createYieldRelevantDlPoolPredicate(): (
   );
   return (pool) => pool.exposure === "single" && (
     pool.stablecoin
-    || pinnedPoolIds.has(pool.pool)
+    || (typeof pool.pool === "string" && pinnedPoolIds.has(canonicalDlPoolId(pool.pool)))
     || (typeof pool.symbol === "string" && variantSymbols.has(pool.symbol.toLowerCase()))
   );
 }
@@ -326,18 +337,20 @@ function isValidDlPool(value: unknown): value is DlPool {
 export function createDlStablecoinPoolsCacheRowPredicate() {
   const isRelevant = createYieldRelevantDlPoolPredicate();
   let duplicates: Set<string> | undefined;
-  return (row: unknown, index?: number, rows?: unknown[]): row is DlPool => {
+  return (input: unknown, index?: number, rows?: unknown[]): input is DlPool => {
     // Keep both sides even if only one would survive relevance filtering.
     if (index === 0 && rows) {
       const seen = new Set<string>();
       duplicates = new Set();
       for (const entry of rows) {
         if (!isRecord(entry) || typeof entry.pool !== "string") continue;
-        if (seen.has(entry.pool)) duplicates.add(entry.pool);
-        seen.add(entry.pool);
+        const id = canonicalDlPoolId(entry.pool);
+        if (seen.has(id)) duplicates.add(id);
+        seen.add(id);
       }
     }
-    if (!isRecord(row)) return false;
+    if (!isRecord(input)) return false;
+    const row = canonicalDlPoolRow(input);
     if (typeof row.pool === "string" && row.pool.trim() !== "" && (duplicates?.has(row.pool) || !isValidDlPool(row))) return true;
     return isRelevant(row as Parameters<typeof isRelevant>[0]);
   };
@@ -353,7 +366,8 @@ function dlPoolEvidence(row: DlPool) {
 
 export function indexUniqueDlPools(rows: DlPool[], rejectedIds = new Set<string>()): Map<string, DlPool> {
   const byId = new Map<string, DlPool>();
-  for (const row of rows) {
+  for (const input of rows) {
+    const row = canonicalDlPoolRow(input);
     if (rejectedIds.has(row.pool)) continue;
     const previous = byId.get(row.pool);
     if (!previous) byId.set(row.pool, row);
@@ -378,7 +392,8 @@ export function filterValidDlPools(
 } {
   const valid: DlPool[] = [];
   const rejected: unknown[] = [];
-  for (const row of rows) {
+  for (const input of rows) {
+    const row = isRecord(input) ? canonicalDlPoolRow(input) : input;
     if (isValidDlPool(row)) valid.push(row);
     else rejected.push(row);
   }

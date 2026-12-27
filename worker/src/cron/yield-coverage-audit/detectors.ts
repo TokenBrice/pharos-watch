@@ -16,6 +16,7 @@ import { AUTO_LENDING_POOL_MAP, LENDING_PROTOCOL_ALLOWLIST } from "../../lib/yie
 import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
+import { findReviewedYieldSourceExclusion } from "../../lib/yield-config/yield-opportunity-exclusions";
 import { isBlockedYieldOpportunitySource, selectVariantDlPool } from "../yield-helpers";
 import { resolveYieldSourceKeyRoute } from "../yield-sync/family-registry";
 import { explainExplicitYieldPoolEligibility, explainDeterministicAutoLendingEligibility, finalOpportunityTvlFloor, type AutoLendingEligibilityReasonCode } from "../yield-sync/resolve-pools";
@@ -85,7 +86,16 @@ export function buildProtocolCategoryLookupFromCachePayload(payload: unknown): {
   return { protocolCount: rows.length, categoriesByProject };
 }
 
+interface TerminalHoldAdvisory {
+  project: string;
+  examplePool: string;
+  poolCount: number;
+  reopenTrigger: string;
+}
+
 export interface CoverageAuditOperatorQueue {
+  /** Review signals stay outside disposition, truncation and health budgets. */
+  terminalHoldAdvisories: TerminalHoldAdvisory[];
   persistence: "deferred" | "durable";
   promotionMode: "human-reviewed";
   allowedActions: YieldCoverageAuditQueueAction[];
@@ -271,6 +281,7 @@ export interface IdentifyCoverageGapsOptions {
 }
 
 export interface CoverageGaps {
+  terminalHoldAdvisories: TerminalHoldAdvisory[];
   /**
    * High-TVL uncovered pools on unsupported protocols whose DeFiLlama category
    * is a lending family or unknown, so an allowlist entry can still fix them.
@@ -698,6 +709,7 @@ export function buildCoverageAuditOperatorQueue({
 
   return {
     persistence: "deferred",
+    terminalHoldAdvisories: gaps.terminalHoldAdvisories,
     promotionMode: "human-reviewed",
     allowedActions: [...OPERATOR_QUEUE_ACTIONS],
     headlineGaps,
@@ -778,6 +790,7 @@ export function identifyCoverageGaps(
   protocolCategoriesByProject: Map<string, string> = new Map(),
   options: IdentifyCoverageGapsOptions = {},
 ): CoverageGaps {
+  const terminalHolds = new Map<string, TerminalHoldAdvisory>();
   const highTvlUnsupportedPools: CoverageGapPool[] = [];
   const uncoveredStablecoinPools: CoverageGapPool[] = [];
   const venueRiskConfigMissingPools: CoverageGapPool[] = [];
@@ -787,7 +800,16 @@ export function identifyCoverageGaps(
     .map(({ corroboratingPoolId }) => corroboratingPoolId));
 
   for (const pool of dlPools) {
-    if (isBlockedYieldOpportunitySource({ project: pool.project, pool: pool.pool })) continue;
+    const hold = findReviewedYieldSourceExclusion({ project: pool.project, pool: pool.pool });
+    if (hold) {
+      if (hold.disposition === "terminal") {
+        const project = hold.projects[0];
+        const advisory = terminalHolds.get(project);
+        if (advisory) advisory.poolCount++;
+        else terminalHolds.set(project, { project, examplePool: pool.pool, poolCount: 1, reopenTrigger: hold.reopenTrigger });
+      }
+      continue;
+    }
     const protocolCategory = protocolCategoriesByProject.get(normalizeProtocolProjectKey(pool.project)) ?? null;
     const poolEntry = buildCoverageGapPool(pool, protocolCategory);
     const coveredByProtocolOrExactPool = supportedProtocols.has(pool.project) || coveredPools.has(pool.pool);
@@ -930,6 +952,7 @@ export function identifyCoverageGaps(
   ];
 
   return {
+    terminalHoldAdvisories: [...terminalHolds.values()],
     unmatchedHighTvlPools,
     missingProtocols,
     protocolRecommendations,

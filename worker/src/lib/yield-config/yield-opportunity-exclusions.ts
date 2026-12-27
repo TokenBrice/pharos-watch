@@ -4,6 +4,8 @@ type YieldOpportunityExclusion = {
   projects: readonly string[];
   /** Exact DeFiLlama UUIDs keep replacement deployments outside the hold. */
   poolIds?: readonly string[];
+  /** Also hold known contracts if the feed changes their project slug. */
+  legacyPoolIds?: readonly string[];
   assetSources?: {
     stablecoinId: string;
     sourceKeys: readonly string[];
@@ -38,7 +40,7 @@ export const YIELD_OPPORTUNITY_EXCLUSIONS: readonly YieldOpportunityExclusion[] 
   {
     projects: ["truefi"],
     // Legacy BUSD, USDT, TUSD and USDC contracts, mapped by https://yields.llama.fi/distinctID.
-    poolIds: [
+    legacyPoolIds: [
       "51752c3a-a277-4c54-b07f-5023bc476b71", "64bb6a50-3ace-4c90-960a-7e1e828e944f",
       "53406189-a08c-4654-8588-2eb4e83a44c9", "ca6ed758-967b-46ec-9e88-8fe50d7cc188",
     ],
@@ -155,7 +157,8 @@ export function findReviewedYieldSourceExclusion(params: {
   project?: string | null;
   pool?: string | null;
 }): YieldOpportunityExclusion | undefined {
-  return YIELD_OPPORTUNITY_EXCLUSIONS.find(({ assetSources, poolIds, projects }) => {
+  return YIELD_OPPORTUNITY_EXCLUSIONS.find(({ assetSources, poolIds, legacyPoolIds, projects }) => {
+    if (legacyPoolIds?.includes(params.pool ?? "")) return true;
     if (assetSources) {
       const { sourceKey } = params;
       return assetSources.stablecoinId === params.stablecoinId && sourceKey != null &&
