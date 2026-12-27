@@ -279,7 +279,8 @@ describe("worker-shared eligibility", () => {
       const cwd = fixture();
       const write = suiteWriter(cwd, adapters);
       mkdirSync(join(cwd, "worker/src/test-helpers"), { recursive: true });
-      write("erc4626-single-asset.test-support.ts",
+      write("erc4626-single-asset.test-support.ts", 'import { install } from "./erc4626-network.test-support";\nexport { install };');
+      write("erc4626-network.test-support.ts",
         "let activeNetwork;\nexport function install() { activeNetwork = 1; }\nexport function resetErc4626NetworkForTests(): void { activeNetwork = undefined; }\n",
       );
       write("imports-state.test.ts", 'import { install } from "./erc4626-single-asset.test-support";\ninstall();\n');

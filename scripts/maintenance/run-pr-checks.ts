@@ -80,7 +80,7 @@ export interface RunPrChecksOptions {
   repoRoot?: string;
   runtimeVersions?: () => RuntimeVersions;
   inspectCheckout?: (base: string, head: string) => { headSha: string; requestedHeadSha: string; mergeBase: string; treeClean: boolean };
-  selectPlanTestFiles?: (base: string, changedFiles: readonly string[], env: NodeJS.ProcessEnv) => string[];
+  selectPlanTestFiles?: (base: string, changedFiles: readonly string[], env: NodeJS.ProcessEnv) => string[] | Promise<string[]>;
   runSecrets?: typeof runLocalTrustedGitleaks;
 }
 
@@ -286,7 +286,7 @@ export async function runPrChecks(
     repoRoot = process.cwd(),
     runtimeVersions = readRuntimeVersions,
     inspectCheckout: inspect = (base, head) => inspectPrCheckout(base, head, repoRoot),
-    selectPlanTestFiles: selectTests = (base, files, env) => selectPlanTestFiles(base, files, env).files,
+    selectPlanTestFiles: selectTests = async (base, files, env) => (await selectPlanTestFiles(base, files, env)).files,
     runSecrets = runLocalTrustedGitleaks,
   }: RunPrChecksOptions = {},
 ): Promise<number> {
@@ -365,7 +365,7 @@ export async function runPrChecks(
       let testFiles: string[] = [];
       if (lanes.includes("pr-tests")) {
         const testPaths = collectPrTestPaths(changedFiles, { cwd: repoRoot });
-        const plan = createPrTestPlan(baseSha, selectTests(baseSha, testPaths, env));
+        const plan = createPrTestPlan(baseSha, await selectTests(baseSha, testPaths, env));
         testFiles = plan.shards.flat();
         log(`[check:pr] Selected test files (${plan.fileCount}):\n${plan.shards.flat().join("\n")}`);
         log(`[check:pr] CI partitions (${plan.shardCount}; local tests are unsharded): ${JSON.stringify(plan.shards)}`);

@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createPrTestPlan, readPrTestPlan } from "../lib/pr-test-plan.mts";
 import * as prTestSelection from "../lib/pr-test-selection.mts";
+import { runPrStaticChecks } from "../maintenance/run-pr-static-checks";
 import { runPrTests } from "../maintenance/run-pr-tests";
 import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 import {
@@ -42,28 +43,29 @@ function selection(files: string[]) {
 describe("PR test runner prepared plans", () => {
   afterEach(() => { for (const directory of temporary.splice(0)) rmSync(directory, { recursive: true, force: true }); });
 
-  it("retains critical-owner files despite a retired coverage-deferral environment flag", () => {
+  it("retains critical-owner files despite a retired coverage-deferral environment flag", async () => {
     const spawn = selectingSpawn("worker/src/telegram/webhook/telegram-webhook-auth.ts\0");
-    runPrTests({ env: { ...env, PR_TESTS_DEFER_CRITICAL_OWNERS: "1" }, spawn: spawn as never, planSelection: selection([]) });
+    await runPrTests({ env: { ...env, PR_TESTS_DEFER_CRITICAL_OWNERS: "1" }, spawn: spawn as never, planSelection: selection([]) });
     expect(spawn.mock.calls.find(([, args]) => args[0] === "run")?.[1])
       .toContain("worker/src/telegram/webhook/__tests__/telegram-webhook-auth.test.ts");
   });
 
-  it("executes only the requested prepared files without rerunning selection or native Vitest sharding", () => {
+  it("executes only the requested prepared files without rerunning selection or native Vitest sharding", async () => {
     const path = planPath();
     const files = ["scripts/__tests__/run-pr-tests.test.ts", "scripts/__tests__/critical-ownership.test.ts"];
     const plan = createPrTestPlan("base", files);
     writeFileSync(path, JSON.stringify(plan));
     const spawn = selectingSpawn();
-    expect(runPrTests({ argv: ["--base=base", "--shard=1/1", "--reporter=dot"], env: { ...env, PR_TEST_PLAN_FILE: path }, spawn: spawn as never })).toBe(0);
+    expect(await runPrTests({ argv: ["--base=base", "--shard=1/1", "--reporter=dot"], env: { ...env, PR_TEST_PLAN_FILE: path }, spawn: spawn as never })).toBe(0);
     expect(spawn).toHaveBeenCalledTimes(1);
-    expect(spawn.mock.calls[0][1]).toEqual(["run", ...plan.shards[0], "--reporter=dot", "--tagsFilter=!nightly"]);
+    expect(spawn).toHaveBeenCalledWith(expect.any(String), ["run", ...plan.shards[0], "--reporter=dot", "--tagsFilter=!nightly"],
+      expect.objectContaining({ env: expect.objectContaining({ PR_TEST_PLAN_FILE: undefined }) }));
   });
 
-  it("filters the nightly tier from every PR shard without dropping a caller's own tag filter", () => {
+  it("filters the nightly tier from every PR shard without dropping a caller's own tag filter", async () => {
     const files = ["scripts/__tests__/run-pr-tests.test.ts", "scripts/__tests__/critical-ownership.test.ts"];
     const spawn = selectingSpawn();
-    expect(runPrTests({
+    expect(await runPrTests({
       argv: ["--base=base", "--shard=1/1", "--tagsFilter=network"],
       env,
       spawn: spawn as never,
@@ -75,25 +77,25 @@ describe("PR test runner prepared plans", () => {
     expect(args).toContain("--tagsFilter=!nightly");
   });
 
-  it("uses the same deterministic partitions for local shards and prepared plans", () => {
+  it("uses the same deterministic partitions for local shards and prepared plans", async () => {
     const path = planPath();
     const prepare = selectingSpawn();
     const shards = ["a", "b"].map((suffix) => Array.from({ length: 31 }, (_, index) =>
       `scripts/__tests__/${index + 100}${suffix}.test.ts`));
     const select = vi.spyOn(prTestSelection, "selectPrTestFiles").mockReturnValue(shards.flat());
     onTestFinished(() => { select.mockRestore(); });
-    expect(runPrTests({ argv: ["--plan-out", path], env, spawn: prepare as never, planSelection: selection([]) })).toBe(0);
+    expect(await runPrTests({ argv: ["--plan-out", path], env, spawn: prepare as never, planSelection: selection([]) })).toBe(0);
     expect(prepare.mock.calls.some(([, args]) => args[0] === "run")).toBe(false);
     const plan = readPrTestPlan(path);
     expect(plan.shards).toEqual(shards);
     for (const [index, files] of shards.entries()) {
       const spawn = selectingSpawn();
-      expect(runPrTests({ argv: [`--shard=${index + 1}/2`], env, spawn: spawn as never, planSelection: selection([]) })).toBe(0);
+      expect(await runPrTests({ argv: [`--shard=${index + 1}/2`], env, spawn: spawn as never, planSelection: selection([]) })).toBe(0);
       expect(spawn.mock.calls.find(([, args]) => args[0] === "run")?.[1]).toEqual(["run", ...files, "--tagsFilter=!nightly"]);
     }
   });
 
-  it("plans a duration partition from nightly timings and ignores unusable timing evidence", () => {
+  it("plans a duration partition from nightly timings and ignores unusable timing evidence", async () => {
     const files = ["scripts/__tests__/run-pr-tests.test.ts", "scripts/__tests__/critical-ownership.test.ts"];
     const timings = temporaryPath("timings.json");
     writeFileSync(timings, JSON.stringify({
@@ -102,7 +104,7 @@ describe("PR test runner prepared plans", () => {
       files: Object.fromEntries(files.map((file) => [file, 2_000])),
     }));
     const path = planPath();
-    expect(runPrTests({ argv: ["--plan-out", path, `--timings=${timings}`], env, spawn: selectingSpawn() as never, planSelection: selection(files) })).toBe(0);
+    expect(await runPrTests({ argv: ["--plan-out", path, `--timings=${timings}`], env, spawn: selectingSpawn() as never, planSelection: selection(files) })).toBe(0);
     const planned = readPrTestPlan(path);
     expect(planned.partitionMode).toBe("duration");
     expect(planned.timingsGeneratedAt).toBeDefined();
@@ -110,17 +112,17 @@ describe("PR test runner prepared plans", () => {
     const stale = temporaryPath("stale.json");
     writeFileSync(stale, JSON.stringify({ version: 1, generatedAt: "2020-01-01T00:00:00.000Z", files: { "a.test.ts": 1_000 } }));
     const stalePlan = planPath();
-    expect(runPrTests({ argv: ["--plan-out", stalePlan, "--timings", stale], env, spawn: selectingSpawn() as never, planSelection: selection(files) })).toBe(0);
+    expect(await runPrTests({ argv: ["--plan-out", stalePlan, "--timings", stale], env, spawn: selectingSpawn() as never, planSelection: selection(files) })).toBe(0);
     expect(readPrTestPlan(stalePlan).partitionMode).toBe("round-robin");
-    expect(() => runPrTests({ argv: ["--timings", timings], env, spawn: selectingSpawn() as never, planSelection: selection(files) })).toThrow("--timings requires --plan-out");
+    await expect(runPrTests({ argv: ["--timings", timings], env, spawn: selectingSpawn() as never, planSelection: selection(files) })).rejects.toThrow("--timings requires --plan-out");
   });
 
-  it("keeps catalog owners alongside Vitest results on unresolved imports", () => {
+  it("keeps catalog owners alongside Vitest results on unresolved imports", async () => {
     const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const spawn = selectingSpawn("shared/data/stablecoins/coins/usdc.json\0");
     const owner = "scripts/__tests__/stablecoin-catalog-sources.test.ts";
     try {
-      expect(runPrTests({
+      expect(await runPrTests({
         argv: ["--base=base"],
         env,
         spawn: spawn as never,
@@ -135,63 +137,52 @@ describe("PR test runner prepared plans", () => {
     expect(run).toContain(owner);
   });
 
-  it("drops the doc invariant suites from the docs-driven selection only", () => {
-    const docsOnly = planPath();
-    expect(runPrTests({
-      argv: ["--plan-out", docsOnly],
-      env,
-      spawn: vi.fn(() => ({ status: 0, stdout: "docs/testing.md\0", stderr: "" })) as never,
-      planSelection: selection([]),
-    })).toBe(0);
-    const docsPlan = readPrTestPlan(docsOnly).shards.flat();
-    expect(docsPlan).not.toContain(docOwnership);
-    expect(docsPlan).not.toContain(changeContractTest);
-    expect(docsPlan.length).toBeGreaterThan(0);
-
-    // package.json is a non-doc source of the documentation declaration, so the
-    // ratchet stays; every agent-hooks source is documentation, so the router
-    // suite stays with the static-guards docs owner.
-    const mixed = planPath();
-    expect(runPrTests({
-      argv: ["--plan-out", mixed],
-      env,
-      spawn: vi.fn(() => ({ status: 0, stdout: "docs/testing.md\0package.json\0", stderr: "" })) as never,
-      planSelection: selection([]),
-    })).toBe(0);
-    const mixedPlan = readPrTestPlan(mixed).shards.flat();
-    expect(mixedPlan).toContain(docOwnership);
-    expect(mixedPlan).not.toContain(changeContractTest);
-
-    // A changed test file is its own reason to run.
-    const changedTest = planPath();
-    expect(runPrTests({
-      argv: ["--plan-out", changedTest],
-      env,
-      spawn: vi.fn(() => ({ status: 0, stdout: "docs/testing.md\0", stderr: "" })) as never,
-      planSelection: selection([changeContractTest]),
-    })).toBe(0);
-    expect(readPrTestPlan(changedTest).shards.flat()).toContain(changeContractTest);
+  it.each([
+    ["docs/testing.md", [], [docOwnership, changeContractTest]],
+    ["docs/testing.md\0package.json", [], [changeContractTest]],
+    ["docs/testing.md", [changeContractTest], [docOwnership]],
+    ["docs/testing.md\0package.json", [changeContractTest], []],
+  ] as const)("runs each invariant once and propagates failures for %s (%j)", async (changes, affected, remaining) => {
+    const path = planPath();
+    await runPrTests({ argv: ["--plan-out", path], env, spawn: selectingSpawn(changes) as never, planSelection: selection([...affected]) });
+    const planned = readPrTestPlan(path).shards.flat();
+    expect(planned.length).toBeGreaterThan(0);
+    const ran: string[] = [];
+    const guards = (base: string) => runPrStaticChecks({
+      argv: ["--group=guards", "--base", base], changedFiles: changes.split("\0"),
+      env: { ...env, PR_TEST_PLAN_FILE: path }, stdout: { write: vi.fn() }, stderr: { write: vi.fn() },
+      runCommandImpl: async (cmd) => {
+        if (cmd.scriptName !== "doc-ownership-invariants") return 0;
+        ran.push(...cmd.args.slice(4));
+        return 1;
+      },
+    });
+    await expect(guards("other")).rejects.toThrow("does not match");
+    expect(await guards("base")).toBe(remaining.length ? 1 : 0);
+    expect(ran).toEqual(remaining);
+    expect([...planned.filter((file) => [docOwnership, changeContractTest].includes(file)), ...ran].sort())
+      .toEqual([docOwnership, changeContractTest]);
   });
 
-  it("fails closed on missing/malformed plans, missing coordinates, and mismatched base/count", () => {
+  it("fails closed on missing/malformed plans, missing coordinates, and mismatched base/count", async () => {
     const path = planPath();
     const spawn = selectingSpawn();
     const options = { env: { ...env, PR_TEST_PLAN_FILE: path }, spawn: spawn as never };
-    expect(() => runPrTests({ ...options, argv: ["--shard=1/1"] })).toThrow();
+    await expect(runPrTests({ ...options, argv: ["--shard=1/1"] })).rejects.toThrow();
     writeFileSync(path, "{}");
-    expect(() => runPrTests({ ...options, argv: ["--shard=1/1"] })).toThrow();
+    await expect(runPrTests({ ...options, argv: ["--shard=1/1"] })).rejects.toThrow();
     writeFileSync(path, JSON.stringify(createPrTestPlan("base", ["scripts/__tests__/run-pr-tests.test.ts"])));
-    expect(() => runPrTests({ ...options, argv: [] })).toThrow("requires --shard");
-    expect(() => runPrTests({ ...options, argv: ["--shard=2/2"] })).toThrow("does not match");
-    expect(() => runPrTests({ ...options, argv: ["--base=other", "--shard=1/1"] })).toThrow("does not match");
+    await expect(runPrTests({ ...options, argv: [] })).rejects.toThrow("requires --shard");
+    await expect(runPrTests({ ...options, argv: ["--shard=2/2"] })).rejects.toThrow("does not match");
+    await expect(runPrTests({ ...options, argv: ["--base=other", "--shard=1/1"] })).rejects.toThrow("does not match");
     expect(spawn).not.toHaveBeenCalled();
   });
 
-  it("rejects a plan whose explicit shards cannot cover the selection", () => {
+  it("rejects a plan whose explicit shards cannot cover the selection", async () => {
     const path = planPath();
     writeFileSync(path, JSON.stringify({ version: 1, base: "base", fileCount: 2, shardCount: 1, shards: [[]] }));
     const spawn = selectingSpawn();
-    expect(() => runPrTests({ argv: ["--shard=1/1"], env: { ...env, PR_TEST_PLAN_FILE: path }, spawn: spawn as never })).toThrow();
+    await expect(runPrTests({ argv: ["--shard=1/1"], env: { ...env, PR_TEST_PLAN_FILE: path }, spawn: spawn as never })).rejects.toThrow();
     expect(spawn).not.toHaveBeenCalled();
   });
 });

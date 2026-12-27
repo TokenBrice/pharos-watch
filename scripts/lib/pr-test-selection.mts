@@ -7,7 +7,7 @@ import { hasOnlyInternalDocsImpact } from "./deploy-impact.mts";
 import { DECLARED_TEST_OWNERSHIP, matchesOwnershipGlob } from "./doc-ownership-registry.mts";
 import { isNightlyTestFile } from "./nightly-test-tier.mts";
 import { buildPrImportGraph, selectImportGraphTests, type PrImportGraph } from "./pr-import-graph.mts";
-import { PR_DOC_COMMANDS } from "./pr-lanes.mts";
+import { PR_DOC_OWNER_TEST_FILES } from "./pr-lanes.mts";
 import { collectSourceFilesUnderRoots } from "./source-files.mts";
 export { ALWAYS_RUN_TEST_FILES };
 
@@ -113,17 +113,6 @@ export function collectCompressedFixtureConsumers(changedSourceFiles: readonly s
 // Compatibility for callers that only select gzip fixtures.
 export { collectCompressedFixtureConsumers as collectGzipFixtureConsumers };
 
-/**
- * Test files the docs owner already reruns through `PR_DOC_COMMANDS`. A
- * doc-only declaration is skipped only when every one of its tests is here;
- * any other doc-owned test keeps its place in the plan.
- */
-export const PR_DOC_OWNER_TEST_FILES: ReadonlySet<string> = new Set(
-  PR_DOC_COMMANDS.flatMap((command) =>
-    command.args.filter((arg) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(arg)).map(normalizeOwnershipPath)),
-);
-
-
 export function parseVitestFileList(output: unknown): string[] {
   return String(output)
     .split(/\r?\n/)
@@ -168,9 +157,8 @@ export function selectPrTestFiles(
     const matchingSources = changedSourceFiles.filter((file) =>
       declaration.sources.some((glob) => matchesOwnershipGlob(normalizeOwnershipPath(file), glob)));
     if (matchingSources.length === 0) continue;
-    // The docs owner already runs the doc-ownership/router invariants; skip a
-    // declaration only when it has nothing else to run and every changed source
-    // is documentation. Other doc-owned suites (e.g. a runbook validator) stay.
+    // Keep independent selection reasons intact. Static guards subtract only
+    // suites actually present in the validated frozen partition.
     if (docsChanged
       && matchingSources.every((file) => hasOnlyInternalDocsImpact([normalizeOwnershipPath(file)]))
       && declaration.tests.every((test) => PR_DOC_OWNER_TEST_FILES.has(normalizeOwnershipPath(test)))) {

@@ -354,7 +354,7 @@ jobs:
           PR_LANE_ID: ${{ matrix.lane }}
           PR_LANE_SHARD: ${{ matrix.shard }}
           PR_LANE_SHARD_COUNT: ${{ matrix.shardCount }}
-          PR_TEST_PLAN_FILE: ${{ matrix.lane == 'tests' && '.tmp/pr-test-plan.json' || '' }}
+          PR_TEST_PLAN_FILE: ${{ (matrix.lane == 'tests' || matrix.lane == 'static-guards') && '.tmp/pr-test-plan.json' || '' }}
           V9_CONTAGION_REQUIRED: ${{ needs.prepare.outputs.v9_contagion_required }}
         run: *run-manifest
       - name: Upload compact lane result

@@ -27,7 +27,8 @@ import {
 import { PATH_FAMILIES, enumerateDocReferences, matchesOwnershipGlob } from "../lib/doc-ownership-registry.mts";
 import { hasStaticGuardBaselineEntry } from "../lib/static-guard-baseline.mjs";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { PR_DOC_COMMANDS, prArtifactCheckArgs, type PrLaneCommandDefinition } from "../lib/pr-lanes.mts";
+import { readPrTestPlan } from "../lib/pr-test-plan.mts";
+import { remainingDocCommands, prArtifactCheckArgs, type PrLaneCommandDefinition } from "../lib/pr-lanes.mts";
 import { SENSITIVE_COPY_ROOTS } from "../ci/check-sensitive-page-copy.ts";
 import { isHomepageCopyPath } from "../ci/check-homepage-health-copy.ts";
 
@@ -406,9 +407,9 @@ export function partitionPrStaticCheckPlan(commands: readonly PrStaticCheckComma
 
 export function buildPrStaticCheckPlan(
   changedFiles: readonly string[],
-  { cwd = process.cwd(), group }: { cwd?: string; group?: PrStaticCheckGroup } = {},
+  { cwd = process.cwd(), group, plannedTests }: { cwd?: string; group?: PrStaticCheckGroup; plannedTests?: ReadonlySet<string> } = {},
 ) {
-  const { classification, commands: baselineChecks } = selectPrBaselineChecks(changedFiles);
+  const { classification, commands: baselineChecks } = selectPrBaselineChecks(changedFiles, plannedTests);
   const commands: PrStaticCheckCommand[] = [
     {
       name: changedFiles.some((file) => FULL_LINT_TRIGGER_PATHS.has(file) || file.startsWith("scripts/lib/eslint-rules/"))
@@ -544,11 +545,11 @@ export function buildPrStaticCheckPlan(
 }
 
 /** Shared selector inventory for PR and focused authoring checks; never includes structural guards. */
-export function selectPrBaselineChecks(changedFiles: readonly string[]) {
+export function selectPrBaselineChecks(changedFiles: readonly string[], plannedTests: ReadonlySet<string> = new Set()) {
   const classification = classifyChangedFiles(changedFiles);
   const commands: PrStaticCheckCommand[] = [];
   if (classification.docsChanged) {
-    commands.push(...PR_DOC_COMMANDS.map((command) => ({
+    commands.push(...remainingDocCommands(plannedTests).map((command) => ({
       name: command.args[0] === "run" ? command.args[1] : command.id,
       manifestCommand: command,
     })));
@@ -660,7 +661,10 @@ export async function runPrStaticChecks({
   }
   const group: PrStaticCheckGroup | undefined = groupValue;
   const changedFiles = suppliedChangedFiles ? [...suppliedChangedFiles] : collectChangedFiles({ base, head });
-  const { classification, commands } = buildPrStaticCheckPlan(changedFiles, { group });
+  const plannedTests = group === "guards" && env.PR_TEST_PLAN_FILE
+    ? new Set(readPrTestPlan(env.PR_TEST_PLAN_FILE, base).shards.flat())
+    : undefined;
+  const { classification, commands } = buildPrStaticCheckPlan(changedFiles, { group, plannedTests });
   const logOutput = json ? stderr : stdout;
   const log = (message: string) => logOutput.write(message + "\n");
   log(
