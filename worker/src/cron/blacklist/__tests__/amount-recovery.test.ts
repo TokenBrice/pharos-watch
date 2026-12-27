@@ -50,19 +50,7 @@ const DEFAULT_BLACKLIST_AMOUNT_D1_TABLES: MockTableConfig[] = [
 function mockD1(tables: MockTableConfig[] = [], options: MockD1Options = {}) {
   return createMockD1([...tables, ...DEFAULT_BLACKLIST_AMOUNT_D1_TABLES], options);
 }
-function configChain(chainId: string) {
-  const config = CONTRACT_CONFIGS.find((c) => c.chain.chainId === chainId);
-  if (!config) throw new Error(`Missing test chain config: ${chainId}`);
-  return config.chain;
-}
-function makeConfig(): ContractEventConfig {
-  return {
-    stablecoin: "USDC", stablecoinId: "usdc-circle", chain: configChain("ethereum"),
-    contractAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", decimals: 6,
-    events: [{ signature: "Blacklisted(address)", eventType: "blacklist", topicHash: "0x00", hasAmount: false, addressTopicIndex: 1 }],
-    configKey: "USDC:ethereum",
-  };
-}
+const makeConfig = () => CONTRACT_CONFIGS.find((c) => c.stablecoin === "USDC" && c.chain.chainId === "ethereum")!;
 const makeDestroyConfig = (): ContractEventConfig => ({
   ...makeConfig(),
   events: [{ signature: "DestroyedBlackFunds(address,uint256)", eventType: "destroy", topicHash: "0xdestroy", hasAmount: true }],
@@ -71,13 +59,9 @@ const word = (v: string) => v.replace(/^0x/, "").padStart(64, "0");
 const amountWord = (raw: bigint) => raw.toString(16).padStart(64, "0");
 const ADDR1 = "0x1111111111111111111111111111111111111111", ADDR2 = "0x2222222222222222222222222222222222222222";
 const XFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", ZERO_TOPIC = "0x" + "0".repeat(64);
-const makeRow = (overrides: Partial<BlacklistRow> = {}): BlacklistRow => ({
-  id: "row-1", stablecoin: "USDC", chain: "Ethereum", chain_id: "ethereum",
-  address: ADDR1, event_type: "blacklist", block_number: 100, tx_hash: "0xabc",
-  log_index: 0, timestamp: 1_700_000_000, amount_native: null, amount_usd_at_event: null, amount_source: null,
-  amount_status: null, amount_attempt_count: 0, amount_last_attempted_at: null, amount_last_error_class: null,
-  amount_last_provider: null, ...overrides,
-} as BlacklistRow);
+const makeRow = (overrides: Partial<BlacklistRow> = {}) => makePendingBlacklistRow({
+  stablecoin: "USDC", address: ADDR1, block_number: 100, ...overrides,
+});
 const makeRunBudget = (overrides: Partial<BlacklistRunBudget> = {}): BlacklistRunBudget => ({
   subrequestBudget: { count: 0, limit: 1 }, deadlineMs: Date.now() + 10_000, minimumConfigWindowMs: 0, ...overrides,
 });
@@ -86,19 +70,21 @@ const throwLimiter = async () => { throw new Error("provider should not be calle
 
 const recoveryConfig = CONTRACT_CONFIGS.find((candidate) =>
   candidate.stablecoin === "USDT" && candidate.chain.chainId === "ethereum")!;
-const pendingDestroy = (id: string, extra: Record<string, unknown> = {}) => makePendingBlacklistRow({
-  id, stablecoin: "USDT", chain_id: "ethereum", event_type: "destroy",
+const tx = "0x" + "ab".repeat(32);
+const identity = { blockNumber: "0x64", transactionHash: tx, timeStamp: "0x65000000" };
+const pendingDestroy = (id = `ethereum-${tx}-1`, extra: Record<string, unknown> = {}) => makePendingBlacklistRow({
+  id, tx_hash: tx, block_number: 100, event_type: "destroy",
   config_key: recoveryConfig.configKey, contract_address: recoveryConfig.contractAddress, address: ADDR1, ...extra,
 });
 
-function receiptResponse(amount: number | null) {
+function receiptResponse(amount: number | null, transactionHash = tx) {
   return {
     response: new Response(null, { status: 200 }),
     body: { result: { logs: amount == null ? [] : [{
       address: recoveryConfig.contractAddress,
       topics: [recoveryConfig.events.find((event) => event.eventType === "destroy")!.topicHash],
       data: "0x" + word(ADDR1) + amountWord(BigInt(amount) * 1_000_000n),
-      blockNumber: "0x64", transactionHash: "0xabc", logIndex: "0x1", timeStamp: "0x65000000",
+      ...identity, transactionHash, logIndex: "0x1",
     }] } },
   };
 }
@@ -113,8 +99,12 @@ describe("enrichRowBalances", () => {
     { rows: 520, count: 0, limit: 10_000, attempted: 500 },
   ])("keeps destroy repair inside the shared reserve and total row ceiling: $attempted", async ({ rows, count, limit, attempted }) => {
     const { db, sqlite } = sqliteFixtures.open();
-    await insertBlacklistRows(db, Array.from({ length: rows }, (_, i) => pendingDestroy(`destroy-${i}`)));
-    vi.mocked(fetchJsonWithRetry).mockReset().mockResolvedValue(receiptResponse(25));
+    await insertBlacklistRows(db, Array.from({ length: rows }, (_, i) => {
+      const hash = "0x" + amountWord(BigInt(i));
+      return pendingDestroy(`ethereum-${hash}-1`, { tx_hash: hash });
+    }));
+    vi.mocked(fetchJsonWithRetry).mockImplementation(async (url) =>
+      receiptResponse(25, new URL(String(url)).searchParams.get("txhash")!));
 
     const result = await backfillAmounts(db, null, noopLimiter, makeRunBudget({ subrequestBudget: { count, limit } }));
     expect(result).toMatchObject({ runtimeBudgetReached: false, attempted, resolved: attempted });
@@ -156,7 +146,7 @@ describe("enrichRowBalances", () => {
     [10, "resolved"], [null, "resolved"], [10, "suppressed"], [null, "suppressed"],
   ] as const)("rejects stale recovery %s after an operator %s generation", async (providerAmount, mutation) => {
     const { db, sqlite } = sqliteFixtures.open();
-    await insertBlacklistRows(db, [pendingDestroy("raced")]);
+    await insertBlacklistRows(db, [pendingDestroy()]);
     let resume!: (value: number | null) => void;
     let selected!: () => void;
     const providerStarted = new Promise<void>((resolve) => { selected = resolve; });
@@ -167,27 +157,27 @@ describe("enrichRowBalances", () => {
     const pending = runBackfill(db);
     await providerStarted;
     sqlite.prepare(mutation === "suppressed"
-      ? "UPDATE blacklist_events SET suppression_reason = 'operator-suppressed' WHERE id = 'raced'"
-      : "UPDATE blacklist_events SET amount_native = 777, amount_usd_at_event = 777, amount_status = 'resolved', provenance_source = 'operator-verified', provenance_observed_at = 123, amount_attempt_count = 8 WHERE id = 'raced'").run();
-    const operatorRow = sqlite.prepare("SELECT * FROM blacklist_events WHERE id = 'raced'").get();
-    const queueRow = sqlite.prepare("SELECT * FROM blacklist_amount_repair_queue WHERE event_id = 'raced'").get();
+      ? "UPDATE blacklist_events SET suppression_reason = 'operator-suppressed'"
+      : "UPDATE blacklist_events SET amount_native = 777, amount_usd_at_event = 777, amount_status = 'resolved', provenance_source = 'operator-verified', provenance_observed_at = 123, amount_attempt_count = 8").run();
+    const operatorRow = sqlite.prepare("SELECT * FROM blacklist_events").get();
+    const queueRow = sqlite.prepare("SELECT * FROM blacklist_amount_repair_queue").get();
     resume(providerAmount);
     expect(await pending).toMatchObject({ attempted: 0, resolved: 0, retried: 0, unrecoverable: 0 });
-    expect(sqlite.prepare("SELECT * FROM blacklist_events WHERE id = 'raced'").get()).toEqual(operatorRow);
-    expect(sqlite.prepare("SELECT * FROM blacklist_amount_repair_queue WHERE event_id = 'raced'").get()).toEqual(queueRow);
+    expect(sqlite.prepare("SELECT * FROM blacklist_events").get()).toEqual(operatorRow);
+    expect(sqlite.prepare("SELECT * FROM blacklist_amount_repair_queue").get()).toEqual(queueRow);
   });
 
   it.each([false, true])("repairs an unchanged null or legacy-zero generation (legacy=%s)", async (legacy) => {
     const { db, sqlite } = sqliteFixtures.open();
-    await insertBlacklistRows(db, [pendingDestroy("eligible", {
+    await insertBlacklistRows(db, [pendingDestroy(undefined, {
       amount_native: legacy ? 0 : null, amount_source: legacy ? "derived" : "unavailable",
       amount_status: legacy ? "resolved" : "recoverable_pending",
     })]);
     vi.mocked(fetchJsonWithRetry).mockResolvedValue(receiptResponse(25));
     expect(await runBackfill(db)).toMatchObject({ attempted: 1, resolved: 1, retried: 0 });
-    expect(sqlite.prepare("SELECT amount_native, amount_status FROM blacklist_events WHERE id = 'eligible'").get())
+    expect(sqlite.prepare("SELECT amount_native, amount_status FROM blacklist_events").get())
       .toEqual({ amount_native: 25, amount_status: "resolved" });
-    expect(sqlite.prepare("SELECT status, attempt_count FROM blacklist_amount_repair_queue WHERE event_id = 'eligible'").get())
+    expect(sqlite.prepare("SELECT status, attempt_count FROM blacklist_amount_repair_queue").get())
       .toEqual({ status: "resolved", attempt_count: 1 });
   });
 
@@ -207,7 +197,6 @@ describe("enrichRowBalances", () => {
     [0, "incoming"], [100, "outgoing"],
   ] as const)("proves EURC freeze amounts after same-block %s balance / %s transfer", async (priorBalance, direction) => {
     const config = CONTRACT_CONFIGS.find((c) => c.stablecoin === "EURC" && c.chain.chainId === "ethereum")!;
-    const identity = { blockNumber: "0x64", transactionHash: "0x" + "ab".repeat(32), timeStamp: "0x65000000" };
     const transfer = {
       ...identity, address: config.contractAddress, logIndex: "0x0",
       topics: [XFER_TOPIC, "0x" + word(direction === "incoming" ? ADDR2 : ADDR1), "0x" + word(direction === "incoming" ? ADDR1 : ADDR2)],
@@ -241,7 +230,6 @@ describe("enrichRowBalances", () => {
 
   it.each([[0, "incoming"], [100, "outgoing"]] as const)("does not attribute same-block transfers to an amountless wipe (prior balance %s, %s)", async (priorBalance, direction) => {
     const config = CONTRACT_CONFIGS.find((c) => c.stablecoin === "PYUSD" && c.chain.chainId === "ethereum")!;
-    const identity = { blockNumber: "0x64", transactionHash: "0x" + "ab".repeat(32), timeStamp: "0x65000000" };
     const logs = [{
       ...identity, address: config.contractAddress, logIndex: "0x0",
       topics: [XFER_TOPIC, "0x" + word(direction === "incoming" ? ADDR2 : ADDR1), direction === "incoming" ? "0x" + word(ADDR1) : ZERO_TOPIC],
@@ -271,7 +259,7 @@ describe("enrichRowBalances", () => {
 
   it("leaves historical Tron event amounts unresolved", async () => {
     const row = makeRow({ chain_id: "tron", address: "TBlacklisted", amount_source: "unavailable", amount_status: "recoverable_pending" });
-    const config: ContractEventConfig = { ...makeConfig(), stablecoin: "USDT", stablecoinId: "usdt-tether", chain: configChain("tron"), contractAddress: "TRONCONTRACT", configKey: "USDT:tron" };
+    const config = CONTRACT_CONFIGS.find((c) => c.stablecoin === "USDT" && c.chain.chainId === "tron")!;
     expect(await enrichRowBalances({ rows: [row], config, etherscanApiKey: null, etherscanLimiter: noopLimiter, runBudget: makeRunBudget() })).toEqual({ attempted: 0, succeeded: 0, failed: 0 });
     expect(row).toMatchObject({ amount_native: null, amount_usd_at_event: null, amount_source: "unavailable", amount_status: "recoverable_pending" });
   });
@@ -389,40 +377,24 @@ describe("enrichRowBalances", () => {
       .toMatchObject({ attempted: 0, unrecoverable: 0 });
   });
 
-  it("selects destroy receipt amounts for the intended affected address", () => {
-    const config = makeDestroyConfig(), base = { address: config.contractAddress, topics: ["0xdestroy"], blockNumber: "0x1", timeStamp: "0x1", transactionHash: "0xtx" };
-    expect(extractDestroyAmountFromReceiptLogs(config, [
-      { ...base, data: "0x" + word(ADDR2) + amountWord(999_000000n), logIndex: "0x0" },
-      { ...base, data: "0x" + word(ADDR1) + amountWord(123_000000n), logIndex: "0x1" },
-    ], ADDR1)).toBe(123);
-  });
-
-  it("uses an explicit destroy quantity after a transfer, not the transfer quantity", () => {
-    const config = makeDestroyConfig(), identity = { blockNumber: "0x64", transactionHash: "0xabc", timeStamp: "0x65000000" };
-    const logs = [{
-      ...identity, address: config.contractAddress, logIndex: "0x0",
-      topics: [XFER_TOPIC, "0x" + word(ADDR1), ZERO_TOPIC], data: "0x" + amountWord(20_000000n),
-    }, { ...identity, address: config.contractAddress, logIndex: "0x1", topics: ["0xdestroy"], data: "0x" + word(ADDR1) + amountWord(30_000000n) }];
-    expect(extractDestroyAmountFromReceiptLogs(config, logs, ADDR1)).toBe(30);
-    expect(extractDestroyAmountFromReceiptLogs(config, [logs[0]], ADDR1)).toBeNull();
-    expect(extractDestroyAmountFromReceiptLogs(config, [...logs, { ...logs[1], logIndex: "0x2", data: "0x" + word(ADDR1) + amountWord(40_000000n) }], ADDR1)).toBeNull();
-  });
-
-  it.each([false, true])("rejects malformed destroy address padding with indexed=%s", (indexed) => {
-    const config = makeDestroyConfig(), malformed = "f".repeat(24) + ADDR1.slice(2);
-    expect(extractDestroyAmountFromReceiptLogs(config, [{
-      address: config.contractAddress, topics: indexed ? ["0xdestroy", "0x" + malformed] : ["0xdestroy"],
-      data: "0x" + (indexed ? "" : malformed) + amountWord(123_000000n),
-      blockNumber: "0x1", timeStamp: "0x1", transactionHash: "0xtx", logIndex: "0x0",
-    }], ADDR1)).toBeNull();
-  });
-
-  it("treats short destroy amount data as unresolved instead of zero", () => {
+  it("binds explicit destroy quantities to the exact, non-removed event", () => {
     const config = makeDestroyConfig();
-    expect(extractDestroyAmountFromReceiptLogs(config, [{
-      address: config.contractAddress, topics: ["0xdestroy"], data: "0x" + word(ADDR1),
-      blockNumber: "0x1", timeStamp: "0x1", transactionHash: "0xtx", logIndex: "0x0",
-    }], ADDR1)).toBeNull();
+    const base = { ...identity, address: config.contractAddress, topics: ["0xdestroy"], logIndex: "0x01" };
+    const destroy = { ...base, data: "0x" + word(ADDR1) + amountWord(30_000000n) };
+    const extract = (...logs: typeof destroy[]) => extractDestroyAmountFromReceiptLogs(config, logs, pendingDestroy());
+    const transfer = { ...base, logIndex: "0x0", topics: [XFER_TOPIC, "0x" + word(ADDR1), ZERO_TOPIC], data: "0x" + amountWord(20_000000n) };
+    expect(extract(transfer, destroy)).toBe(30);
+    expect(extract(transfer)).toBeNull();
+    const other = { ...destroy, data: "0x" + word(ADDR2) + amountWord(999_000000n) };
+    expect(extract({ ...other, logIndex: "0x0" }, destroy)).toBe(30);
+    expect(extract(other)).toBeNull();
+    expect(extract(destroy, { ...destroy, logIndex: "0x1", data: "0x" + word(ADDR1) + amountWord(40_000000n) })).toBeNull();
+    const malformed = "f".repeat(24) + ADDR1.slice(2);
+    for (const patch of [
+      { transactionHash: "0x" + "cd".repeat(32) }, { blockNumber: "0x65" }, { logIndex: "0x2" }, { removed: true },
+      { data: "0x" + word(ADDR1) }, { data: "0x" + malformed + amountWord(123_000000n) },
+      { topics: ["0xdestroy", "0x" + malformed], data: "0x" + amountWord(123_000000n) },
+    ]) expect(extract({ ...destroy, ...patch })).toBeNull();
   });
 
   it("recovers 6-dec PYUSD wipe amount from live Ethereum tx 0x2e681c28 (1,850 PYUSD)", () => {
@@ -435,7 +407,7 @@ describe("enrichRowBalances", () => {
       { ...base, topics: ["0x1b7e18241beced0d7f41fbab1ea8ed468732edbcb74ec4420151654ca71c8a63", victimTopic], data: raw1850, logIndex: "0x6a" },
       { ...base, topics: ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", victimTopic, "0x" + "0".repeat(64)], data: raw1850, logIndex: "0x6b" },
     ];
-    expect(extractDestroyAmountFromReceiptLogs(config, logs, victim, { id: `ethereum-${txHash}-0x69`, event_type: "destroy", address: victim, block_number: 23_799_618, tx_hash: txHash })).toBe(1850);
+    expect(extractDestroyAmountFromReceiptLogs(config, logs, { id: `ethereum-${txHash}-0x69`, event_type: "destroy", address: victim, block_number: 23_799_618, tx_hash: txHash })).toBe(1850);
   });
 });
 
