@@ -4,10 +4,10 @@ import { sha256Hex } from "@shared/lib/sha256";
 import { USYC_ETHEREUM_RECEIPT_PROOF, type MintBurnContractConfig, type MintBurnEventDef } from "./mint-burn-contracts";
 import type { MintBurnSupplyBurnProof } from "./mint-burn-contracts-types";
 import type { AlchemyLogEntry, AlchemyTopicFilter } from "./alchemy-logs";
-import { createMintBurnLogIdentityValidator, mintBurnLogQuantity as quantity, MINT_BURN_TRANSFER_TOPIC as TRANSFER } from "./mint-burn-log-identity";
+import { createMintBurnLogIdentityValidator, mintBurnLogQuantity as quantity } from "./mint-burn-log-identity";
 import { readDataWord, type SubrequestBudget } from "./evm-logs";
 import type { MintBurnRow } from "./mint-burn-pipeline/types";
-import { mintBurnConfigKey } from "./mint-burn-contract-identity";
+import { isCanonicalTransferPair, mintBurnConfigKey, MINT_BURN_TRANSFER_TOPIC as TRANSFER, ZERO_ADDRESS_PADDED as ZERO } from "./mint-burn-contract-identity";
 import { decimalNumberFromBigInt } from "./bigint";
 import { fetchEvmRpcBatchDetailed, type EvmRpcBatchCall } from "./evm-rpc";
 import { getCaches } from "./db-cache";
@@ -19,7 +19,6 @@ import type { RpcEndpoint } from "./chain-registry";
 import type { MintBurnSupplyProofEvidence } from "./mint-burn-supply-proofs";
 import { TOTAL_SUPPLY_SELECTOR } from "./evm-selectors";
 
-const ZERO = `0x${"0".repeat(64)}`;
 const WORD = /^0x[0-9a-fA-F]{64}$/;
 const SELECTOR = /^0x[0-9a-f]{8}$/;
 // TetherToken.deprecated() — when true the configured address forwards totalSupply() to upgradedAddress.
@@ -210,14 +209,6 @@ const REVIEWED_CONSERVATION_INDEX: ReadonlyMap<string, MintBurnConservationRunti
   buildReviewedConservationIndex(
     (conservationRuntimeLookup as MintBurnConservationRuntimeLookup).entries);
 
-function canonicalTransferPairSupported(config: MintBurnContractConfig): boolean {
-  return config.events.length === 2 && ["mint", "burn"].every((direction) =>
-    config.events.filter((event) => event.direction === direction &&
-      event.signature === "Transfer(address,address,uint256)" && event.topicHash.toLowerCase() === TRANSFER &&
-      event.amountEncoding === "transfer-value" && event.dataSlot == null && event.counterpartyEncoding == null &&
-      event.filterTopic?.index === (direction === "mint" ? 1 : 2) && event.filterTopic.value.toLowerCase() === ZERO).length === 1);
-}
-
 /**
  * Eligibility for one config against one reviewed law (or no entry). `admitted` additionally
  * requires the config's event shape to match the reviewed law: the canonical zero-address
@@ -240,7 +231,7 @@ export function resolveMintBurnConservationEligibility(entry: MintBurnConservati
       ["mint", "burn"].every((direction) => summed.some((def) => def.direction === direction))
       ? { supported: true } : { supported: false, reason: UNREVIEWED_REASON };
   }
-  return entry.eventSet === "transfer" && canonicalTransferPairSupported(config) && config.adapterKind === "transfer-zero-address"
+  return entry.eventSet === "transfer" && isCanonicalTransferPair(config.events) && config.adapterKind === "transfer-zero-address"
     ? { supported: true } : { supported: false, reason: UNREVIEWED_REASON };
 }
 
@@ -267,7 +258,7 @@ export function resolveMintBurnRangeProofEligibility(entry: MintBurnConservation
     (entry.eventSet != null && entry.eventSet !== "transfer") ||
     (entry.invariant != null && entry.invariant !== "transfer-supply") ||
     config.chain.chainId !== "ethereum" || config.adapterKind !== "transfer-zero-address" ||
-    !canonicalTransferPairSupported(config) || range?.law !== "paired-supply-zero-transfers-v1" ||
+    !isCanonicalTransferPair(config.events) || range?.law !== "paired-supply-zero-transfers-v1" ||
     !["source-only", "require-empty"].includes(range.mintEvidence) ||
     reviewedConservationIdentityKey(entry.chainId, entry.stablecoinId, entry.address, entry.decimals) !==
       reviewedConservationIdentityKey(config.chain.chainId, config.stablecoinId, config.contractAddress, config.decimals)) {

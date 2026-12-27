@@ -75,6 +75,8 @@ import { getChainRpc, type ChainRpcConfig } from "../../lib/chain-registry";
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import { BLACKLIST_COVERAGE_LAG_TOLERANCE_BLOCKS } from "../blacklist/config-scan";
 import { backfillAmounts } from "../../lib/blacklist/amount-recovery";
+import { insertBlacklistRows } from "../blacklist/persistence";
+import { makePendingBlacklistRow } from "../blacklist/__tests__/balance.test-support";
 import { backfillTronBlacklistAmounts } from "../../lib/blacklist/tron-amount-recovery";
 import { resolveTronBlacklistOrder } from "../../lib/blacklist/tron-order-recovery";
 import * as tronReplayProvider from "../../lib/blacklist/tron-replay-provider";
@@ -360,6 +362,30 @@ describe("syncBlacklist", () => {
     expect(called(tronFetch, "trongrid.io/v1/contracts")).toBe(false);
   });
 
+  it("preserves destroy attempts while Etherscan is open and still scans balance debt", async () => {
+    const { sqlite } = sqliteFixtures.open();
+    const reads: string[] = [];
+    const db = createSqliteD1(sqlite, { onAll: (sql) => reads.push(sql) });
+    await useActualBatchExecute();
+    const now = nowSec();
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('circuit:etherscan', ?, ?)")
+      .run(JSON.stringify({ state: "open", consecutiveFailures: 3, lastFailureAt: now, lastSuccessAt: null, openedAt: now }), now);
+    await insertBlacklistRows(db, [
+      makePendingBlacklistRow({ id: "pending", event_type: "destroy" }),
+      makePendingBlacklistRow({ id: "legacy", event_type: "destroy", amount_source: "derived",
+        amount_native: 0, amount_status: "resolved", amount_attempt_count: 2 }),
+    ]);
+    const { meta } = await runSync({ db });
+    expect(mBackfill).not.toHaveBeenCalled();
+    expect(meta).toMatchObject({ amountRepairOutcome: "skipped", amountRepairReason: "provider-circuit-open",
+      amountRepairAttempted: null, currentBalanceDebtOutcome: "ok" });
+    expect(reads.some((sql) => sql.includes("FROM cache AS debt"))).toBe(true);
+    expect(sqlite.prepare("SELECT id, amount_attempt_count, amount_status FROM blacklist_events ORDER BY id").all()).toEqual([
+      { id: "legacy", amount_attempt_count: 2, amount_status: "resolved" },
+      { id: "pending", amount_attempt_count: 0, amount_status: "recoverable_pending" },
+    ]);
+  });
+
   it("keeps a historical Tron event unresolved after refreshing its current balance", async () => {
     const { sqlite } = sqliteFixtures.open();
     const history: string[] = [];
@@ -394,7 +420,7 @@ describe("syncBlacklist", () => {
   ])("handles final decode diagnostics failure: $error", async ({ error, failures, attempts, recovers }) => {
     const diagnosticFixture = {
       match: "blacklist:decode-retry:",
-      rows: [{ configKey: CONTRACT_CONFIGS[0].configKey, count: 2 }],
+      rows: [{ configKey: CONTRACT_CONFIGS[0].configKey, pending: 2, exhausted: 1 }],
       throwError: undefined as Error | undefined,
     };
     const db = makeDb([], [diagnosticFixture]);
@@ -416,6 +442,7 @@ describe("syncBlacklist", () => {
       expect(outcome.result?.status).toBe("ok");
       expect(JSON.parse(outcome.result!.metadata)).toMatchObject({
         configsSucceeded: CONTRACT_CONFIGS.length, decodeRetryCounts: { [CONTRACT_CONFIGS[0].configKey]: 2 },
+        decodeQuarantineCounts: { [CONTRACT_CONFIGS[0].configKey]: 1 },
       });
     } else {
       expect(outcome.result).toBeNull();
@@ -572,7 +599,7 @@ describe("syncBlacklist", () => {
       expect(meta.apiErrorClasses).toEqual(timedOut ? { "provider-error": 1 } : {});
       const { binds } = findStateFinalization(db, CONTRACT_CONFIGS[0].configKey)!;
       expect([binds[0], binds[11]]).toEqual([100, outcome]);
-      expect(db.getHistory().some((e) => e.sql.includes("INSERT INTO cache") && e.binds.includes("circuit:etherscan"))).toBe(timedOut);
+      expect(db.getHistory().some((e) => e.sql.includes("INSERT INTO cache") && e.binds.includes("circuit:etherscan"))).toBe(true);
     },
   );
 
@@ -677,11 +704,6 @@ describe("syncBlacklist", () => {
       expect(meta).toMatchObject({ tronAmountRepairOutcome: "partial", tronAmountRepairReason: pageCapReached ? "blacklist-tron-amount-repair-page-cap" : "blacklist-budget-exhausted", tronAmountRepairAttempted: 2, tronAmountRepairLimit: 24, producerSnapshotSkipped: false, producerSummarySnapshot: true });
       expect(meta.quality?.reason).toBe(pageCapReached ? meta.tronAmountRepairReason : undefined);
     }
-
-    mBackfill.mockClear();
-    expect((await runSync({ db: openCircuitDb("circuit:etherscan", nowSec()) })).meta)
-      .toMatchObject({ amountRepairOutcome: "skipped", amountRepairReason: "provider-circuit-open", amountRepairAttempted: null });
-    expect(backfillAmounts).not.toHaveBeenCalled();
 
     const mockRepair = (n: number, expectCount?: number) => mBackfill.mockImplementationOnce(async (_d, _k, _l, b) => {
       if (expectCount != null) expect([b.subrequestBudget.count, b.subrequestBudget.limit]).toEqual([expectCount, 2_600]);

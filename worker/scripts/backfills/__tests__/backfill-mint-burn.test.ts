@@ -38,7 +38,7 @@ import {
 import { getMintBurnFinalizedHead } from "../../../src/lib/mint-burn-pipeline/rpc";
 import { MINT_BURN_CONFIGS } from "../../../src/lib/mint-burn-contracts";
 import { normalizeMintBurnBridgeDetections } from "../../../src/lib/mint-burn-contracts-types";
-import { BRIDGE_RECEIPTS, receiptContext } from "../../../src/lib/__tests__/mint-burn-bridge-classifier.test-support";
+import { BRIDGE_RECEIPTS } from "../../../src/lib/__tests__/mint-burn-bridge-classifier.test-support";
 
 const TRON_USDT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 
@@ -128,9 +128,9 @@ describe("handleBackfillMintBurn", () => {
     const ZERO_TOPIC = "0x0000000000000000000000000000000000000000000000000000000000000000";
     const detection = normalizeMintBurnBridgeDetections(MINT_BURN_CONFIGS.find((config) => config.stablecoinId === "usdc-circle" && config.chain.chainId === "ethereum")!.bridgeDetection)[0]!;
     if (detection.protocol !== "cctp") throw new Error("USDC must have CCTP detection");
-    const receiveContext = receiptContext(BRIDGE_RECEIPTS.find((fixture) => fixture.name === "v2-receive")!);
-    const transferIndex = receiveContext.receiptLogs!.findIndex((log) => log.topics[0] === TRANSFER_TOPIC);
-    const transfer = receiveContext.receiptLogs![transferIndex]!;
+    const receiveContext = BRIDGE_RECEIPTS.find((fixture) => fixture.name === "v2-receive")!;
+    const transferIndex = receiveContext.logs.findIndex((log) => log.topics[0] === TRANSFER_TOPIC);
+    const transfer = receiveContext.logs[transferIndex]!;
     const USDC_CONTRACT = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
     const TX_HASH = `0x${"d".repeat(64)}`;
     const BLOCK_HASH = `0x${"a".repeat(64)}`;
@@ -155,10 +155,10 @@ describe("handleBackfillMintBurn", () => {
         .mockResolvedValue(new Map([[BLOCK_NUMBER, Math.floor(Date.now() / 3_600_000) * 3600 - 3600]]));
     };
     const makeTxContext = () => ({
-      tx: { hash: TX_HASH, to: receiveContext.to, input: receiveContext.inputSelector!, blockHash: BLOCK_HASH },
+      tx: { hash: TX_HASH, to: receiveContext.to, input: receiveContext.inputSelector, blockHash: BLOCK_HASH },
       receipt: {
         transactionHash: TX_HASH, to: receiveContext.to, status: "0x1", blockHash: BLOCK_HASH,
-        logs: receiveContext.receiptLogs!.map((log, index) => ({
+        logs: receiveContext.logs.map((log, index) => ({
           ...log, blockNumber: "0x" + BLOCK_NUMBER.toString(16), transactionHash: TX_HASH,
           transactionIndex: "0x0", blockHash: BLOCK_HASH, logIndex: "0x" + index.toString(16), removed: false,
         })),

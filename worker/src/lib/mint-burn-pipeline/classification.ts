@@ -156,13 +156,9 @@ function toTxContext(batch: AlchemyTransactionContextBatch): TxContextResolution
     return { context: null, shortfall: true };
   }
 
-  const logTopics: string[] = [];
-  const logAddresses: string[] = [];
   const receiptLogs: NonNullable<MintBurnTxContext["receiptLogs"]> = [];
   for (const log of receiptRecord.logs) {
     const logRecord = log as Record<string, unknown>;
-    logAddresses.push(logRecord.address as string);
-    logTopics.push(...(logRecord.topics as string[]));
     if (typeof logRecord.data === "string") {
       receiptLogs.push({
         address: logRecord.address as string,
@@ -193,9 +189,6 @@ function toTxContext(batch: AlchemyTransactionContextBatch): TxContextResolution
   return {
     context: {
       to: typeof txRecord.to === "string" ? txRecord.to : null,
-      inputSelector: txRecord.input.slice(0, 10),
-      logTopics,
-      logAddresses,
       receiptLogs,
       ...(supplyProofContext ? { supplyProofContext } : {}),
     },

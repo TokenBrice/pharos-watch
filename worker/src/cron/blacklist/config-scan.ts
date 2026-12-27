@@ -129,13 +129,23 @@ type ScanBlacklistConfigsArgs = {
   shardCount?: number;
 };
 
+// Destroy receipts can be requested without a key. Deny those at the limiter too.
+export const blockedEtherscanFetch: RateLimitedFetch = async () => {
+  throw new Error("Etherscan circuit open");
+};
+
+type EvmRunState = {
+  explorerAllowed: boolean;
+  chainHeads: Map<number, number>;
+  rpcHeads: Map<string, number>;
+};
+
 type ScanSingleConfigArgs = ScanBlacklistConfigsArgs & {
   state: ScanState;
   scanBudget: BlacklistRunBudget;
   configState: BlacklistConfigState;
   attempt: BlacklistConfigAttempt;
-  etherscanCircuitAllowed: boolean;
-  chainHeadCache: Map<number, number>;
+  evm: EvmRunState;
   tronReader?: TronJsonRpcReader;
   tronGridAllowed: boolean;
   getChainTimestampCache: (chainId: string) => Map<string, number>;
@@ -210,12 +220,11 @@ async function scanBlacklistConfig(args: {
   lastBlock: number;
   runBudget: BlacklistRunBudget;
   etherscanApiKey: string | null;
-  etherscanCircuitAllowed: boolean;
+  evm: EvmRunState;
   trongridApiKey: string | null;
   etherscanLimiter: RateLimitedFetch;
   tronLimiter: RateLimitedFetch;
   signal?: AbortSignal;
-  chainHeadCache: Map<number, number>;
   tronReader?: TronJsonRpcReader;
   tronGridAllowed: boolean;
   chainRpcs?: Map<string, ChainRpcConfig>;
@@ -262,8 +271,9 @@ async function scanBlacklistConfig(args: {
       failureSamples: ["missing-bootstrap-block"],
     };
   }
-  let knownChainHead = args.chainHeadCache.get(evmChainId) ?? null;
-  if (knownChainHead == null && args.etherscanCircuitAllowed && !shouldPreferRpcLogScan(args.config.chain.chainId)) {
+  let knownChainHead = args.evm.chainHeads.get(evmChainId) ?? null;
+  let headFailed = false;
+  if (knownChainHead == null && args.evm.explorerAllowed && !shouldPreferRpcLogScan(args.config.chain.chainId)) {
     knownChainHead = await getEvmBlockNumber(
       evmChainId,
       args.etherscanApiKey,
@@ -272,7 +282,7 @@ async function scanBlacklistConfig(args: {
       args.signal,
       args.runBudget.deadlineMs,
     );
-    if (knownChainHead != null) args.chainHeadCache.set(evmChainId, knownChainHead);
+    headFailed = knownChainHead == null && !blacklistBudgetStop(args.runBudget);
   }
 
   const result = await fetchEvmEventsIncremental(
@@ -287,9 +297,15 @@ async function scanBlacklistConfig(args: {
     args.chainRpcs,
     knownChainHead,
     args.onboarding,
+    { explorerAllowed: args.evm.explorerAllowed && !headFailed, rpcHeads: args.evm.rpcHeads },
   );
 
-  if (result.chainHead != null) args.chainHeadCache.set(evmChainId, result.chainHead);
+  const explorerOutcome = headFailed ? false : result.explorerOutcome;
+  if (args.evm.explorerAllowed && explorerOutcome != null) {
+    const recorded = await recordOutcomeSafe(args.db, CIRCUIT_SOURCE.ETHERSCAN, explorerOutcome);
+    if (recorded?.after.state === "open") args.evm.explorerAllowed = false;
+  }
+  if (result.chainHead != null) args.evm.chainHeads.set(evmChainId, result.chainHead);
 
   return buildEvmScanResult({ result, lastCursor: args.lastBlock });
 }
@@ -406,18 +422,20 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
   const { configState, state } = args;
   const { config, configKey, cursorValue: lastBlock } = configState;
   try {
+    if (config.chain.type === "evm" && !args.evm.explorerAllowed && !shouldPreferRpcLogScan(config.chain.chainId)) {
+      state.etherscanCircuitSkips++;
+    }
     const result = await scanBlacklistConfig({
       db: args.db,
       config,
       lastBlock,
       runBudget: args.runBudget,
       etherscanApiKey: args.etherscanApiKey,
-      etherscanCircuitAllowed: args.etherscanCircuitAllowed,
+      evm: args.evm,
       trongridApiKey: args.trongridApiKey,
       etherscanLimiter: args.etherscanLimiter,
       tronLimiter: args.tronLimiter,
       signal: args.signal,
-      chainHeadCache: args.chainHeadCache,
       tronReader: args.tronReader,
       tronGridAllowed: args.tronGridAllowed,
       chainRpcs: args.chainRpcs,
@@ -447,11 +465,6 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
         recordApiErrorConfig(state.apiErrorConfigs, configKey, config.stablecoin, config.chain.chainId, result.tronRpc ? "tron-rpc-failed" : "trongrid-failed");
       }
     } else {
-      // As on Tron, a local stop before any topic was proven is no evidence about the explorer either way.
-      const unobserved = result.incomplete && !result.apiError && result.coveredTopicCount === 0;
-      if (!shouldPreferRpcLogScan(config.chain.chainId) && args.etherscanCircuitAllowed && !unobserved) {
-        await recordOutcomeSafe(args.db, CIRCUIT_SOURCE.ETHERSCAN, !result.apiError);
-      }
       if (result.usedRpcLogs) state.rpcLogConfigs++;
     }
 
@@ -460,10 +473,10 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       config,
       rows: result.rows,
       chainLabel: config.chain.type === "tron" ? "tron" : "evm",
-      etherscanApiKey: args.etherscanApiKey,
+      etherscanApiKey: args.evm.explorerAllowed ? args.etherscanApiKey : null,
       drpcApiKey: args.drpcApiKey,
       trongridApiKey: args.trongridApiKey,
-      etherscanLimiter: args.etherscanLimiter,
+      etherscanLimiter: args.evm.explorerAllowed ? args.etherscanLimiter : blockedEtherscanFetch,
       tronLimiter: args.tronLimiter,
       runBudget: args.runBudget,
       scanBudget: args.scanBudget,
@@ -614,7 +627,11 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
     nowSec: Math.floor(Date.now() / 1000),
   });
   const orderedConfigStates = shardSelection.selectedStates;
-  const etherscanCircuitAllowed = await shouldAttemptFetch(args.db, CIRCUIT_SOURCE.ETHERSCAN);
+  const evm: EvmRunState = {
+    explorerAllowed: await shouldAttemptFetch(args.db, CIRCUIT_SOURCE.ETHERSCAN),
+    chainHeads: new Map(),
+    rpcHeads: new Map(),
+  };
   await reportCronProgress(
     args.onProgress,
     {
@@ -625,7 +642,6 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
     },
     args.runBudget.subrequestBudget,
   );
-  const chainHeadCache = new Map<number, number>();
   let tronReader = args.dwellirNative && args.dwellirNative.isNetworkEnabled?.("tron") !== false ? new TronJsonRpcReader({
     dwellirNative: args.dwellirNative, trongridApiKey: args.trongridApiKey, trongridAllowed: false,
     budget: args.runBudget.subrequestBudget, deadlineMs: args.runBudget.deadlineMs,
@@ -700,8 +716,7 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
       state,
       configState,
       attempt,
-      etherscanCircuitAllowed,
-      chainHeadCache,
+      evm,
       tronReader,
       tronGridAllowed,
       getChainTimestampCache,
@@ -716,6 +731,6 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
     shardConfigStates: orderedConfigStates,
     shardSelection,
     zeroCursorConfigs,
-    etherscanCircuitAllowed,
+    etherscanCircuitAllowed: evm.explorerAllowed,
   };
 }

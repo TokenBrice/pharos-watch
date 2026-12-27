@@ -24,6 +24,7 @@ const tronConfig: ContractEventConfig = {
   chain: { chainId: "tron", chainName: "Tron", evmChainId: null, explorerUrl: "https://tronscan.org", type: "tron" },
   stablecoinId: "usdt-tether", stablecoin: "USDT", contractAddress: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t", decimals: 6, events: [],
 };
+const ACCOUNT = "0x0000000000000000000000000000000000000abc";
 const noop = async <T>(fn: () => Promise<T>) => fn();
 const readTron = (addr: string, budget = createBudget(10)) => fetchTronTokenCurrentBalance(tronConfig, addr, null, noop, budget);
 
@@ -66,7 +67,7 @@ describe.each([100, "latest"] as const)("fetchEvmTokenBalance at %s", (blockNumb
     const rpcs = chainRpcFixture(["https://chain-rpc.test"]);
     const dw = (url: string, o: Partial<RpcEndpoint> = {}): RpcEndpoint => ({ url, operator: "dwellir", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", ...o });
     rpcs.get("ethereum")!.endpoints = [dw("https://dw-r.t", { stateHistory: "recent" }), dw("https://dw-d.t", { routingDisabled: true }), dw("https://dw-ok.t"), ...rpcs.get("ethereum")!.endpoints];
-    const read = () => fetchEvmTokenBalance(ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag, null, null, async (fn) => fn(), createBudget(10), undefined, rpcs);
+    const read = () => fetchEvmTokenBalance(ethereumConfig, ACCOUNT, blockNumberOrTag, null, null, noop, createBudget(10), undefined, rpcs);
     const m1 = mockFetch([{ match: "chain-rpc.test", body: { id: 1, result: `0x${word(1_000_000)}` } }], { requireMatch: true });
     expect([await read(), m1.getHistory().map((c) => c.url)]).toEqual([1, ["https://chain-rpc.test/"]]);
     const m2 = mockFetch([{ match: "chain-rpc.test", body: { id: 1, result: null } }, { match: "dw-ok.t", body: { id: 1, result: `0x${word(2_000_000)}` } }], { requireMatch: true });
@@ -75,7 +76,7 @@ describe.each([100, "latest"] as const)("fetchEvmTokenBalance at %s", (blockNumb
 
   it("reads the requested balance via the Etherscan proxy path", async () => {
     const fetchMock = mockFetch([{ match: "etherscan.io", body: { status: "1", message: "OK", result: "0x0000000000000000000000000000000000000000000000000000000002faf080" } }]);
-    const amount = await fetchEvmTokenBalance(ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag, "test-key", null, noop, createBudget(10));
+    const amount = await fetchEvmTokenBalance(ethereumConfig, ACCOUNT, blockNumberOrTag, "test-key", null, noop, createBudget(10));
     expect([amount, new URL(fetchMock.getHistory()[0].url).searchParams.get("tag")]).toEqual([50, blockNumberOrTag === "latest" ? "latest" : "0x64"]);
   });
 
@@ -85,7 +86,8 @@ describe.each([100, "latest"] as const)("fetchEvmTokenBalance at %s", (blockNumb
       { match: "chain-rpc.test", body: { id: 1, result: failures > 1 ? null : `0x${word(2_000_000)}` } },
       { match: "etherscan.io", body: { result: `0x${word(3_000_000)}` } },
     ], { requireMatch: true });
-    const amount = await fetchEvmTokenBalance(ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag, "etherscan-key", "drpc-key", noop, createBudget(10), undefined, chainRpcFixture(["https://chain-rpc.test"]));
+    const amount = await fetchEvmTokenBalance(ethereumConfig, ACCOUNT, blockNumberOrTag, "etherscan-key", "drpc-key", noop, createBudget(10), undefined,
+      chainRpcFixture(["https://lb.drpc.org/ogrpc?network=ethereum&dkey=drpc-key", "https://chain-rpc.test"]));
     expect(amount).toBe(failures + 1);
     const history = fetchMock.getHistory();
     expect(history.map(({ url }) => new URL(url).hostname)).toEqual(["lb.drpc.org", "chain-rpc.test", "api.etherscan.io"].slice(0, failures + 1));
@@ -94,7 +96,7 @@ describe.each([100, "latest"] as const)("fetchEvmTokenBalance at %s", (blockNumb
 
   it("retains an observed zero without consulting later providers", async () => {
     const fetchMock = mockFetch([{ match: "drpc.org", body: { id: 1, result: `0x${"0".repeat(64)}` } }], { requireMatch: true });
-    expect([await fetchEvmTokenBalance(ethereumConfig, "0x0000000000000000000000000000000000000abc", blockNumberOrTag, "etherscan-key", "drpc-key", noop, createBudget(10)), fetchMock.getHistory().length]).toEqual([0, 1]);
+    expect([await fetchEvmTokenBalance(ethereumConfig, ACCOUNT, blockNumberOrTag, "etherscan-key", "drpc-key", noop, createBudget(10)), fetchMock.getHistory().length]).toEqual([0, 1]);
   });
 });
 
@@ -110,8 +112,8 @@ describe("fetchEvmTokenBalanceRaw", () => {
     const budget = createBudget(10);
     const onProviderAttempt = vi.fn();
     expect(await fetchEvmTokenBalanceRaw(
-      ethereumConfig, "0x0000000000000000000000000000000000000abc", 100,
-      "etherscan-key", provider === "drpc" ? "drpc-key" : null, async (fn) => fn(), budget,
+      ethereumConfig, ACCOUNT, 100,
+      "etherscan-key", provider === "drpc" ? "drpc-key" : null, noop, budget,
       undefined, provider === "chain_rpc" ? chainRpcFixture(["https://chain-rpc.test"]) : undefined,
       { onProviderAttempt },
     )).toBe(raw);
@@ -126,8 +128,8 @@ describe("fetchEvmTokenBalanceRaw", () => {
     const fetchMock = mockFetch([{ match: "chain-rpc.test", body: { jsonrpc: "2.0", id: 1, result } }], { requireMatch: true });
     const budget = createBudget(10);
     expect(await fetchEvmTokenBalanceRaw(
-      ethereumConfig, "0x0000000000000000000000000000000000000abc", header.number,
-      "etherscan-key", "drpc-key", async (fn) => fn(), budget,
+      ethereumConfig, ACCOUNT, header.number,
+      "etherscan-key", "drpc-key", noop, budget,
       undefined, chainRpcFixture(["https://chain-rpc.test"]),
       { finalizedPin: { chainId: "ethereum", header, finalized: header, observedAtSec: now, maxAgeSec: 300 } },
     )).toBe(expected);
@@ -144,8 +146,8 @@ describe("fetchEvmTokenBalanceRaw", () => {
     ], { requireMatch: true });
     const budget = createBudget(10);
     expect(await fetchEvmTokenBalanceRaw(
-      ethereumConfig, "0x0000000000000000000000000000000000000abc", 100,
-      "etherscan-key", "drpc-key", async (fn) => fn(), budget,
+      ethereumConfig, ACCOUNT, 100,
+      "etherscan-key", "drpc-key", noop, budget,
       undefined, chainRpcFixture(["https://chain-rpc.test"]),
     )).toBe(0n);
     expect(budget.count).toBe(2);
@@ -158,8 +160,8 @@ describe("fetchEvmTokenBalanceRaw", () => {
     ], { requireMatch: true });
     const budget = createBudget(1);
     expect(await fetchEvmTokenBalanceRaw(
-      ethereumConfig, "0x0000000000000000000000000000000000000abc", 100,
-      "etherscan-key", provider === "drpc" ? "drpc-key" : null, async (fn) => fn(), budget,
+      ethereumConfig, ACCOUNT, 100,
+      "etherscan-key", provider === "drpc" ? "drpc-key" : null, noop, budget,
     )).toBeNull();
     expect(budget.count).toBe(1);
     expect(fetchMock.getHistory()).toHaveLength(1);
@@ -176,8 +178,8 @@ describe("fetchEvmTokenBalanceRaw", () => {
     }], { requireMatch: true });
     const budget = createBudget(10);
     expect(await fetchEvmTokenBalanceRaw(
-      ethereumConfig, "0x0000000000000000000000000000000000000abc", 100,
-      "etherscan-key", null, async (fn) => fn(), budget,
+      ethereumConfig, ACCOUNT, 100,
+      "etherscan-key", null, noop, budget,
       undefined, chainRpcFixture(["https://chain-rpc.test", "https://fallback.test"]),
       { deadlineMs: now + 100 },
     )).toBeNull();
@@ -190,7 +192,7 @@ describe("fetchEvmTokenBalanceRaw", () => {
     const fetchMock = mockFetch([], { requireMatch: true });
     const budget = createBudget(10);
     expect(await fetchEvmTokenBalanceRaw(
-      ethereumConfig, "0x0000000000000000000000000000000000000abc", 100,
+      ethereumConfig, ACCOUNT, 100,
       "etherscan-key", null, async (fn) => {
         vi.spyOn(Date, "now").mockReturnValue(now + 100);
         return fn();

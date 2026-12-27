@@ -61,6 +61,9 @@ afterEach(() => {
 
 const DESTROY_EVENTS = [{ signature: "DestroyedBlackFunds(address,uint256)" }];
 
+const fetchDestroy = (ctx: TronReplayProviderContext, limit?: number) =>
+  fetchTronDestroyWindowClear(ctx, CONTRACT, ACCOUNT, DESTROY_EVENTS, WINDOW_START, WINDOW_END, limit);
+
 function destroyUrl(fingerprint: string): string {
   const url = new URL(`https://api.trongrid.io/v1/contracts/${CONTRACT}/events`);
   for (const [key, value] of Object.entries({
@@ -84,7 +87,7 @@ describe("fetchTronDestroyWindowClear", () => {
       .mockResolvedValueOnce(transferPage([], destroyUrl("page2")))
       .mockResolvedValueOnce(transferPage([])));
     const ctx = providerContext();
-    const result = await fetchTronDestroyWindowClear(ctx, CONTRACT, ACCOUNT, DESTROY_EVENTS, WINDOW_START, WINDOW_END);
+    const result = await fetchDestroy(ctx);
     expect(result.outcome).toBe("clear");
     expect(result.observation).toMatchObject({ pagesFetched: 2, watermarkMs: WINDOW_END + 60_000, outcome: "clear" });
     expect(result.observation.urls[1]).toBe(destroyUrl("page2"));
@@ -94,15 +97,14 @@ describe("fetchTronDestroyWindowClear", () => {
   it("rejects a window longer than its page cap", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(transferPage([], destroyUrl("page2"))));
     const ctx = providerContext();
-    expect(await fetchTronDestroyWindowClear(ctx, CONTRACT, ACCOUNT, DESTROY_EVENTS, WINDOW_START, WINDOW_END, 1))
+    expect(await fetchDestroy(ctx, 1))
       .toMatchObject({ outcome: "evidence_mismatch", capExceeded: true });
     expect(ctx.pagesFetched.count).toBe(1);
   });
 
   it.each([ACCOUNT, USDT_CONTRACT_HEX, USDT_CONTRACT_HEX.slice(2), USDT_CONTRACT_HEX.slice(4)])("rejects a matching victim in base58 or hex form: %s", async (victim) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(transferPage([destroyEvent(victim)])));
-    expect((await fetchTronDestroyWindowClear(providerContext(), CONTRACT, ACCOUNT,
-      DESTROY_EVENTS, WINDOW_START, WINDOW_END)).outcome).toBe("evidence_mismatch");
+    expect((await fetchDestroy(providerContext())).outcome).toBe("evidence_mismatch");
   });
 
   it("uses the configured victim key and admits an unrelated victim", async () => {
@@ -115,29 +117,25 @@ describe("fetchTronDestroyWindowClear", () => {
 
   it.each([WINDOW_START - 1, WINDOW_END + 1])("rejects out-of-window evidence at %s", async (timestamp) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(transferPage([destroyEvent(ADDRESS_HEX, timestamp)])));
-    await expect(fetchTronDestroyWindowClear(providerContext(), CONTRACT, ACCOUNT,
-      DESTROY_EVENTS, WINDOW_START, WINDOW_END)).rejects.toMatchObject({ errorClass: "provider_null" });
+    await expect(fetchDestroy(providerContext())).rejects.toMatchObject({ errorClass: "provider_null" });
   });
 
   it("classifies a malformed response as a metered provider failure", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ success: true, data: [] })));
     const ctx = providerContext();
-    await expect(fetchTronDestroyWindowClear(ctx, CONTRACT, ACCOUNT,
-      DESTROY_EVENTS, WINDOW_START, WINDOW_END)).rejects.toMatchObject({ errorClass: "provider_null" });
+    await expect(fetchDestroy(ctx)).rejects.toMatchObject({ errorClass: "provider_null" });
     expect(ctx.pagesFetched.count).toBe(1);
   });
 
   it("distinguishes a stale watermark from mismatching evidence", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ success: true, data: [], meta: { at: WINDOW_END - 1 } })));
-    expect((await fetchTronDestroyWindowClear(providerContext(), CONTRACT, ACCOUNT,
-      DESTROY_EVENTS, WINDOW_START, WINDOW_END)).outcome).toBe("state_raced");
+    expect((await fetchDestroy(providerContext())).outcome).toBe("state_raced");
   });
 
   it("stops before opening a request when runtime expires", async () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
-    expect((await fetchTronDestroyWindowClear(providerContext({ shouldStop: () => true }), CONTRACT, ACCOUNT,
-      DESTROY_EVENTS, WINDOW_START, WINDOW_END)).outcome).toBe("runtime_budget");
+    expect((await fetchDestroy(providerContext({ shouldStop: () => true }))).outcome).toBe("runtime_budget");
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -145,7 +143,7 @@ describe("fetchTronDestroyWindowClear", () => {
     const ctx = providerContext();
     ctx.shouldStop = () => ctx.pagesFetched.count >= 1;
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(transferPage([], destroyUrl("page2"))));
-    const result = await fetchTronDestroyWindowClear(ctx, CONTRACT, ACCOUNT, DESTROY_EVENTS, WINDOW_START, WINDOW_END);
+    const result = await fetchDestroy(ctx);
     expect(result.outcome).toBe("runtime_budget");
     expect(result.observation.pagesFetched).toBe(1);
   });
@@ -164,8 +162,7 @@ describe("fetchTronDestroyWindowClear", () => {
     const fetch = vi.fn().mockResolvedValue(transferPage([], next.toString()));
     vi.stubGlobal("fetch", fetch);
     const ctx = providerContext();
-    await expect(fetchTronDestroyWindowClear(ctx, CONTRACT, ACCOUNT,
-      DESTROY_EVENTS, WINDOW_START, WINDOW_END)).rejects.toMatchObject({ errorClass: "provider_null" });
+    await expect(fetchDestroy(ctx)).rejects.toMatchObject({ errorClass: "provider_null" });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(ctx.pagesFetched.count).toBe(2);
   });
@@ -201,33 +198,18 @@ describe("fetchTronBlockTransactionPositions", () => {
 });
 
 describe("validateTronTransferPaginationUrl", () => {
+  const validate = (url: string) => validateTronTransferPaginationUrl(url, ACCOUNT_PATH, CONTRACT, WINDOW_START, WINDOW_END);
   it("accepts the canonical window URL and a fingerprint hop", () => {
-    expect(validateTronTransferPaginationUrl(windowUrl(), ACCOUNT_PATH, CONTRACT, WINDOW_START, WINDOW_END)).toBe(windowUrl());
-    expect(validateTronTransferPaginationUrl(windowUrl("abc"), ACCOUNT_PATH, CONTRACT, WINDOW_START, WINDOW_END)).toBe(windowUrl("abc"));
+    for (const url of [windowUrl(), windowUrl("abc")]) expect(validate(url)).toBe(url);
   });
 
   it("rejects changed bounds, foreign hosts, and extra filters", () => {
-    const changedBounds = new URL(windowUrl());
-    changedBounds.searchParams.set("max_timestamp", String(WINDOW_END + 1));
-    expect(validateTronTransferPaginationUrl(changedBounds.toString(), ACCOUNT_PATH, CONTRACT, WINDOW_START, WINDOW_END)).toBeNull();
-
-    const otherContract = new URL(windowUrl());
-    otherContract.searchParams.set("contract_address", "TElsewhere");
-    expect(validateTronTransferPaginationUrl(otherContract.toString(), ACCOUNT_PATH, CONTRACT, WINDOW_START, WINDOW_END)).toBeNull();
-
-    expect(
-      validateTronTransferPaginationUrl(
-        windowUrl().replace("api.trongrid.io", "evil.example.com"),
-        ACCOUNT_PATH,
-        CONTRACT,
-        WINDOW_START,
-        WINDOW_END,
-      ),
-    ).toBeNull();
-
-    const extraFilter = new URL(windowUrl());
-    extraFilter.searchParams.set("min_block_timestamp", "0");
-    expect(validateTronTransferPaginationUrl(extraFilter.toString(), ACCOUNT_PATH, CONTRACT, WINDOW_START, WINDOW_END)).toBeNull();
+    for (const [key, value] of [["max_timestamp", String(WINDOW_END + 1)], ["contract_address", "TElsewhere"], ["min_block_timestamp", "0"]]) {
+      const url = new URL(windowUrl());
+      url.searchParams.set(key, value);
+      expect(validate(url.toString())).toBeNull();
+    }
+    expect(validate(windowUrl().replace("api.trongrid.io", "evil.example.com"))).toBeNull();
   });
 });
 
@@ -282,6 +264,15 @@ describe("fetchTronTransferWindow", () => {
     const window = await fetchWindow(ctx, 10);
     expect(window).toMatchObject({ complete: true, stopped: false, watermarkMs: WINDOW_END - 1 });
     expect(ctx.pagesFetched.count).toBe(2);
+  });
+
+  it.each([true, false])("rejects a pagination cycle before refetching (destroy=%s)", async (destroy) => {
+    const url = destroy ? destroyUrl : windowUrl, ctx = providerContext();
+    const fetch = vi.fn(async () => transferPage([], url("same")));
+    vi.stubGlobal("fetch", fetch);
+    await expect(destroy ? fetchDestroy(ctx)
+      : fetchWindow(ctx, 10)).rejects.toMatchObject({ errorClass: "provider_null" });
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("follows fingerprints, counts pages on the shared meter, and drops non-transfer records", async () => {

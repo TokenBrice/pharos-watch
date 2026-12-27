@@ -21,7 +21,6 @@ vi.mock("../tron-rpc-source", () => mocks);
 vi.mock("../post-fetch", () => mocks);
 vi.mock("../../../lib/structured-log", () => ({ logWorkerEventArgs: vi.fn() }));
 
-import { shouldPreferRpcLogScan } from "../evm-source";
 import { BLACKLIST_COVERAGE_LAG_TOLERANCE_BLOCKS, scanBlacklistConfigs } from "../config-scan";
 
 const EVM_CONFIG = CONTRACT_CONFIGS.find((config) => config.chain.type === "evm")!;
@@ -107,10 +106,15 @@ describe("blacklist config scan accounting", () => {
   });
   it("leaves the explorer circuit neutral when a budget stop proved no topic", async () => {
     loadOnlyConfigState(makeState());
-    vi.mocked(shouldPreferRpcLogScan).mockReturnValueOnce(true).mockReturnValueOnce(false);
     mocks.fetchEvmEventsIncremental.mockResolvedValueOnce(behind({ coveredTopicCount: 0 }));
     await scan();
     expect(mocks.recordOutcomeSafe).not.toHaveBeenCalled();
+  });
+  it("records explorer failure independently of successful RPC rescue", async () => {
+    loadOnlyConfigState(makeState());
+    mocks.fetchEvmEventsIncremental.mockResolvedValueOnce({ ...evmResult(), explorerOutcome: false });
+    expect((await scan()).configsSucceeded).toBe(1);
+    expect(mocks.recordOutcomeSafe).toHaveBeenCalledExactlyOnceWith(expect.anything(), CIRCUIT_SOURCE.ETHERSCAN, false);
   });
   it("keeps Tron failure diagnostic units and source reason", async () => {
     const state = makeState(TRON_CONFIG); loadOnlyConfigState(state);
