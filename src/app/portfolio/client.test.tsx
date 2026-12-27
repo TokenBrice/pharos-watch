@@ -508,8 +508,8 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /Inspect 1 exposed holdings/i }));
     const items = screen.getAllByRole("listitem");
     protocols.forEach(([id, name], i) => {
-      expect(within(items[i]!).getByRole("link", { name }).getAttribute("href")).toMatch(new RegExp(`^/entities/${id}/?$`));
-      expect(items[i]!.textContent).not.toMatch(new RegExp(`\\b${id}\\b`));
+      expect(within(items[i]!).getByRole("link", { name }).getAttribute("href")?.replace(/\/$/, "")).toBe(`/entities/${id}`);
+      expect(items[i]!.textContent?.split(/\b/)).not.toContain(id);
     });
   });
 });

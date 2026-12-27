@@ -642,7 +642,7 @@ export function DEWSRadarPanel({ logos, className, activeDepegIds, maxHeight = 4
         <DEWSLegend bandCounts={viewModel.bandCounts} updatedAtLabel={viewModel.updatedAtLabel} activeDepegCount={haloCount} />
       )}
       {viewModel.unknownCount > 0 && (
-        <p className="pharos-empty-note">Unrecognized DEWS bands excluded from radar: {viewModel.unknownCount}</p>
+        <p className="pharos-empty-note">Assets with unrecognized DEWS bands ({viewModel.unknownCount}) are excluded from the radar.</p>
       )}
     </>
   ) : null;

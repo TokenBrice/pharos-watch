@@ -12,7 +12,6 @@ import { getDewsAmplifiers, getTopDewsContributors } from "@/lib/dews-signal-uti
 import { CLIENT_PSI_ELIGIBLE_META_BY_ID as PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible-client";
 import type { StressSignalEntry } from "@shared/types/stress";
 import { THREAT_BAND_ORDER, type ThreatBand } from "@shared/lib/classification";
-
 import { collectDewsCensus } from "./dews-summary-model";
 
 interface DEWSAlertFeedProps {
@@ -100,7 +99,7 @@ export function DEWSAlertFeed({ signals, logos, allowedIds, className, embedded,
       >
         {census.unknownCount > 0 && (
           <p className={cn("pharos-empty-note", embedded && "lg:col-span-3")}>
-            Unrecognized DEWS bands on {census.unknownCount} assets. The alert count is unavailable.
+            The alert count is unavailable. Assets with unrecognized DEWS bands ({census.unknownCount}) are excluded.
           </p>
         )}
         {census.alertCount === 0 ? (
