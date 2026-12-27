@@ -102,6 +102,7 @@ export interface PricingProviderYieldEntry {
   configured: number;
   attempted: number | null;
   resolved: number;
+  confirmedNoWork?: true;
   blocked?: boolean;
   blockedStatus?: number | null;
   consecutiveBlocked?: number;
@@ -113,6 +114,7 @@ export interface PricingYieldSummary {
   providers: Record<CorePricingYieldProvider, PricingProviderYieldEntry> &
     Partial<Record<Tier2PricingYieldProvider, PricingProviderYieldEntry>>;
   dex: {
+    dexYieldVersion: 2;
     promotedAggregate: number;
     promotedByProtocol: Record<string, number>;
     priceChecksByProtocol: Record<string, number>;
@@ -611,12 +613,21 @@ function buildPricingYieldSummary(input: {
     if (diag.source === "protocol-dex" || diag.source === "dex-promoted" || diag.source === "dexscreener-exact") {
       addReasonCounts(exclusionReasons, diag.rejectionReasonCounts);
     }
+    if (diag.source === "protocol-dex" && !diag.ok) {
+      addReasonCounts(exclusionReasons, { [diag.errorClass ?? "probe-error"]: 1 });
+    }
   }
   const oracleRejects: Record<string, number> = {};
   for (const [key, count] of Object.entries(input.singleSourceChecks?.rejects ?? {})) {
     addReasonCounts(key.startsWith("chainlink-") ? oracleRejects : exclusionReasons, { [key]: count });
   }
-  addReasonCounts(exclusionReasons, input.singleSourceChecks?.execution?.rejections);
+  // Terminal compaction drops singleSourceChecks. Keep lane failures with the yield.
+  const execution = input.singleSourceChecks?.execution;
+  addReasonCounts(exclusionReasons, execution?.rejections);
+  if (execution && !["ok", "not-needed", "partial"].includes(execution.status)) {
+    addReasonCounts(exclusionReasons, { [execution.status]: 1 });
+  }
+  if (execution?.deferred) addReasonCounts(exclusionReasons, { "route-limit": execution.deferred });
   if (input.priceObservationEffectiveness?.discarded) {
     addReasonCounts(exclusionReasons, input.priceObservationEffectiveness.discarded);
   }
@@ -683,31 +694,37 @@ function buildPricingYieldSummary(input: {
   const dsCandidateSum = dsKnownCandidateDiags.reduce((sum, d) => sum + d.candidateCount!, 0);
   const dsResolvedSum = dsDiags.reduce((sum, d) => sum + (d.resolvedCount ?? d.matchedCount ?? 0), 0);
   const dsResolved = Math.max(activeSourceCounts.get("dexscreener-exact") ?? 0, dsResolvedSum);
-  const dsRan = dsDiags.length > 0 || dsResolved > 0;
-  const dsConfigured = Math.max(dsCandidateSum, dsResolved);
-  const dsAttempted: number | null = dsKnownCandidateDiags.length > 0 ? dsCandidateSum : null;
-  const dsEntry: PricingProviderYieldEntry = dsBlockedDiag
-    ? {
-        configured: dsConfigured,
-        attempted: dsAttempted,
-        resolved: dsResolved,
-        blocked: true,
-        ...(dsBlockedDiag.status != null ? { blockedStatus: dsBlockedDiag.status } : {}),
-        status: "blocked",
-      }
-    : !dsRan
-      ? { configured: 0, attempted: 0, resolved: 0, status: "not-run" }
-      : {
-          configured: dsConfigured,
-          attempted: dsAttempted,
-          resolved: dsResolved,
-          status:
-            dsResolved > 0
-              ? "ok"
-              : dsDiags.some((d) => !d.ok || !d.success)
-                ? "zero"
-                : "not-run",
-        };
+  const refresh = input.priceObservationEffectiveness?.dexScreenerSummary;
+  let dsEntry: PricingProviderYieldEntry;
+  if (dsDiags.length) {
+    dsEntry = {
+      configured: Math.max(dsCandidateSum, dsResolved),
+      attempted: dsKnownCandidateDiags.length > 0 ? dsCandidateSum : null,
+      resolved: dsResolved,
+      status: dsBlockedDiag
+        ? "blocked"
+        : dsResolved > 0
+          ? "ok"
+          : dsDiags.some((d) => !d.ok || !d.success) ? "zero" : "not-run",
+      ...(dsBlockedDiag ? { blocked: true } : {}),
+      ...(dsBlockedDiag?.status != null ? { blockedStatus: dsBlockedDiag.status } : {}),
+    };
+  } else if (refresh && (refresh.cohortSize > 0 || refresh.attemptedBatches > 0 || refresh.failed)) {
+    const resolved = Math.max(dsResolved, refresh.resolved);
+    dsEntry = {
+      configured: Math.max(refresh.cohortSize, dsResolved),
+      attempted: refresh.attemptedBatches,
+      resolved,
+      status: resolved > 0 ? "ok" : "zero",
+    };
+  } else if (dsResolved > 0) {
+    dsEntry = { configured: dsResolved, attempted: null, resolved: dsResolved, status: "ok" };
+  } else {
+    dsEntry = {
+      configured: 0, attempted: 0, resolved: 0, status: "not-run",
+      ...(refresh ? { confirmedNoWork: true } : {}),
+    };
+  }
 
   const protocolDexDiags = diagsBySource.get("protocol-dex") ?? [];
   const protocolDexCandidateDiags = protocolDexDiags.filter(
@@ -754,6 +771,7 @@ function buildPricingYieldSummary(input: {
       ...tier2Providers,
     },
     dex: {
+      dexYieldVersion: 2,
       promotedAggregate,
       promotedByProtocol: Object.fromEntries(
         Object.entries(promotedByProtocol).sort(([a], [b]) => a.localeCompare(b)),

@@ -643,6 +643,10 @@ describe("DEX refresh continuity", () => {
     expect(fetch).toHaveBeenCalledOnce();
     expect(summary).toMatchObject({ attemptedBatches: 1, timedOut: false, errorClasses: ["rate-limited"] });
     expect(summary.deferredBatches).toBeGreaterThanOrEqual(9);
+    expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ cohortSize: summary.cohortSize, attemptedBatches: 1, resolved: 0, failed: true });
+    expect((await loadAt(900)).summary.dexScreenerSummary).toBeUndefined();
+    await seedCache(DEX_REFRESH_CACHE_KEY, { observations: [], dexScreenerSummary: { failed: false } }, now + 1);
+    expect((await loadAt(360)).summary.dexScreenerSummary).toBeUndefined();
     for (const fn of [lifecycle.isProviderCircuitAllowed, lifecycle.recordProviderOutcomeSafe]) {
       expect(fn).toHaveBeenCalledWith(expect.objectContaining({ circuitSource: dexCircuit }));
     }
@@ -651,13 +655,16 @@ describe("DEX refresh continuity", () => {
   it("recovers an open refresh breaker without a probe on an empty cohort and stays a no-op when closed", async () => {
     const fetch = prepareRefresh(primary(id, "USDaf", 0.99));
     const recordOutcome = vi.spyOn(circuit, "recordOutcomeSafe");
-    expect(await runRefresh()).toMatchObject({ cohortSize: 0, attemptedBatches: 0, errorClasses: [], cacheWritten: true });
+    const idle = { cohortSize: 0, attemptedBatches: 0, resolved: 0 };
+    const empty = { ...idle, deferredBatches: 0, errorClasses: [], cacheWritten: true };
+    expect(await runRefresh()).toMatchObject(empty);
     expect(recordOutcome).not.toHaveBeenCalled();
+    expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ ...idle, failed: false });
 
     for (let attempt = 0; attempt < 3; attempt++) await circuit.recordOutcome(db, dexCircuit, false);
     expect((await circuit.getCircuitRecord(db, dexCircuit)).state).toBe("open");
     const recover = vi.spyOn(lifecycle, "recoverProviderOnNoCandidates");
-    expect(await runRefresh({ syncStartSec: now + 60 })).toMatchObject({ cohortSize: 0, attemptedBatches: 0, resolved: 0, deferredBatches: 0, errorClasses: [], cacheWritten: true });
+    expect(await runRefresh({ syncStartSec: now + 60 })).toMatchObject(empty);
     expect(recover).toHaveBeenCalledWith(expect.objectContaining({ circuitSource: dexCircuit }));
     expect(fetch).not.toHaveBeenCalled();
     expect(lifecycle.recordProviderOutcomeSafe).toHaveBeenCalledWith(expect.objectContaining({

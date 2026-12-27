@@ -1114,7 +1114,8 @@ export async function collectPrimaryProviderQuotes(params: {
       } else if (probes.has(venue) && (outcome.kind === "ok" || outcome.kind === "no-data")) {
         await recordProviderEnvironmentAvailable(db, venue, observedAt);
       }
-      // HTTP 403/451 environment blocks surface in pricingYield without masking transport health.
+      // HTTP 403/451 environment blocks and shared-egress 429 rate limits keep the transport
+      // breaker healthy, including on probes. Only upstream errors (5xx, transport, parse) fail it.
       await recordOutcomeSafe(db, venueCircuit[venue], outcome.kind !== "upstream-error");
     }
   };

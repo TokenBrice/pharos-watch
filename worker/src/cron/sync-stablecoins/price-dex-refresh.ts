@@ -26,6 +26,7 @@ import {
   PRICE_CORROBORATION_OBSERVATIONS_KEY,
   filterStageablePriceObservations,
   toV1PriceObservation,
+  type DexScreenerSummary,
   type JupiterPriceCheck,
   type PriceCorroborationObservation,
 } from "./price-corroboration-observations";
@@ -46,6 +47,7 @@ const BATCH_SIZE = 30;
 const ADDRESS_REFRESH_BUDGET_MS = 25_000;
 interface ExactTarget { id: string; chain: string; target: string; observedAt?: number }
 interface RefreshState {
+  dexScreenerSummary?: DexScreenerSummary;
   observations: PriceCorroborationObservation[];
   jupiterChecks?: JupiterPriceCheck[];
   targets: ExactTarget[];
@@ -592,6 +594,13 @@ export async function runPriceDexRefresh(params: {
     params.syncStartSec,
   );
   const written = await setCacheIfNewer(params.db, DEX_REFRESH_CACHE_KEY, JSON.stringify({
+    dexScreenerSummary: {
+      cohortSize: summary.cohortSize,
+      attemptedBatches: summary.attemptedBatches,
+      resolved: summary.resolved,
+      // A denied DexScreener probe records "circuit-open" in errorClasses.
+      failed: summary.errorClasses.length > 0 || summary.timedOut,
+    },
     jupiterChecks: shortLived.jupiterChecks,
     observations: stageableObservations,
     targets: [...plan.targetsById.values()],

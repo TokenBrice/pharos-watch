@@ -520,7 +520,10 @@ export async function loadPricingProbeTargets(
     }
     for (const target of inventory.targets) {
       const key = catalogKey(target);
-      if (!freshDescriptor(target, nowSec)) { expired++; continue; }
+      if (!freshDescriptor(target, nowSec)) {
+        if (!target.carriedFromSnapshot || !rotated?.has(key)) expired++;
+        continue;
+      }
       rotated?.delete(key);
       if (!entries.has(key)) entries.set(key, { target, generationId: inventory.generationId });
     }

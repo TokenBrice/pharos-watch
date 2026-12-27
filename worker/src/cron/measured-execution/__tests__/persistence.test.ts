@@ -137,6 +137,7 @@ describe("measured execution durable publication", () => {
     await publishTargets(db, [{ ...target, carriedFromSnapshot: true }], target.capturedAt + 3600);
     const expiry = target.capturedAt + PRICING_CATALOG_TTL_SEC;
     const rows = await loadPricingProbeTargets(db, expiry);
+    expect(rows.telemetry.expired).toBe(0);
     expect(rows.targets).toEqual([target]);
     expect(rows.generationByTargetId.get(target.targetId)).toBe(generationId);
     expect((await loadPricingProbeTargets(db, expiry + 1)).targets).toEqual([]);

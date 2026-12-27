@@ -338,9 +338,11 @@ describe("stablecoins pricing metadata", () => {
 
   it("separates oracle checks and environment blocks from DEX yield", () => {
     const assets = pricedAssets(), [a0, a1] = assets;
-    const mk = () => ({ kind: "dex-execution" as const, source: "uniswap-v3-dex" as const, poolKey: "ethereum:0x0000000000000000000000000000000000000001", quoteSource: "coinbase" as const, quoteAssetId: "usdc-circle" as const, priceUsd: 1, observedAt: 1, blockTimestamp: 1, quoteObservedAt: 1, checkedAt: 1, freshnessBudgetSec: 900, agrees: true });
-    Object.assign(a0!, { priceSource: "coingecko+uniswap-v3-dex", consensusSources: ["coingecko", "uniswap-v3-dex"], [pendingPriceChecks]: { syncedAt: 1, price: 1, source: "coingecko+uniswap-v3-dex", observedAt: 1, checks: [mk()] } });
-    Object.assign(a1!, { [pendingPriceChecks]: { syncedAt: 1, price: 1, source: "coingecko", observedAt: 1, checks: [mk()] } });
+    const source = "uniswap-v3-dex", ds = "dexscreener-exact";
+    Object.assign(a0!, { priceSource: "coingecko+" + source, consensusSources: ["coingecko", source] });
+    for (const asset of [a0!, a1!]) Object.assign(asset, { [pendingPriceChecks]: {
+      syncedAt: 1, price: 1, source: asset.priceSource, observedAt: 1, checks: [{ kind: "dex-execution", source }],
+    } });
     const { providers, dex } = mainMetadata({ ...syncInput(assets), providerDiagnostics: [
       { source: "gate", endpoint: "gate:environment-ttl", stage: "health-probe", ok: false, success: false, status: 403 },
       { source: "protocol-dex", endpoint: "multicall3-price-probes", stage: "primary", ok: true, success: true, status: null, candidateCount: 34, resolvedCount: 28 },
@@ -349,12 +351,20 @@ describe("stablecoins pricing metadata", () => {
       eligibleAssets: 2, checkedAt: 1, checkedAssets: 2, agreeingAssets: 2, execution: { status: "not-needed" }, jupiterObservations: null },
     }).pricingYield;
     expect(providers).toMatchObject({ gate: { attempted: 0, status: "blocked" }, "chainlink-market": { heartbeatChecks: 2 }, "dexscreener-exact": { configured: 0, attempted: 0, resolved: 0, status: "not-run" } });
-    expect(dex).toMatchObject({ promotedByProtocol: { "uniswap-v3-dex": 1 }, priceChecksByProtocol: { "uniswap-v3-dex": 1 }, ammCandidateCount: 34, ammResolvedCount: 28 });
+    expect(dex).toMatchObject({ dexYieldVersion: 2, promotedByProtocol: { "uniswap-v3-dex": 1 }, priceChecksByProtocol: { "uniswap-v3-dex": 1 }, ammCandidateCount: 34, ammResolvedCount: 28 });
     expect(dex.priceChecksByProtocol).not.toHaveProperty("chainlink-market");
     expect(dex.exclusionReasons).not.toHaveProperty("chainlink-suspect-frozen");
-    const ds = pricedAssets(); ds[0]!.priceSource = "dexscreener-exact";
-    expect(mainMetadata(syncInput(ds)).pricingYield.providers["dexscreener-exact"]).toMatchObject({ configured: 1, resolved: 1, status: "ok" });
-    expect(mainMetadata({ ...syncInput(pricedAssets()), providerDiagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "api.dexscreener.com", status: 500, ok: false, success: false, candidateCount: 3, resolvedCount: 0 }] }).pricingYield.providers["dexscreener-exact"]).toMatchObject({ configured: 3, attempted: 3, resolved: 0, status: "zero" });
+    expect(providers[ds].confirmedNoWork).toBeUndefined();
+    const refresh = (cohortSize: number, attemptedBatches: number, resolved = 0, failed = false) =>
+      mainMetadata({ ...syncInput(assets), priceObservationEffectiveness: { ...observationEffectiveness,
+        dexScreenerSummary: { cohortSize, attemptedBatches, resolved, failed } } }).pricingYield.providers[ds];
+    expect(refresh(0, 0).confirmedNoWork).toBe(true);
+    expect(refresh(0, 0, 0, true).status).toBe("zero");
+    expect(refresh(3, 1)).toMatchObject({ configured: 3, attempted: 1, resolved: 0, status: "zero" });
+    expect(refresh(3, 1, 2)).toMatchObject({ resolved: 2, status: "ok" });
+    expect(mainMetadata({ ...syncInput(assets), providerDiagnostics: [{ source: ds, stage: "fallback", endpoint: ds, status: 500, ok: false, success: false, candidateCount: 3, resolvedCount: 0 }] }).pricingYield.providers[ds]).toMatchObject({ configured: 3, attempted: 3, resolved: 0, status: "zero" });
+    a1!.priceSource = ds;
+    expect(mainMetadata(syncInput(assets)).pricingYield.providers[ds]).toMatchObject({ configured: 1, resolved: 1, status: "ok" });
   });
 
   it("keeps health evidence intact after scheduler metadata enrichment and terminal compaction", async () => {
@@ -541,22 +551,24 @@ describe("stablecoins pricing metadata", () => {
 });
 
 describe("priced-cohort collapse", () => {
-  const pricedAssets = (n: number): PeggedAsset[] => {
-    const unpriced = new Set(ACTIVE_STABLECOINS.slice(0, n).map((c) => c.id));
-    return ACTIVE_STABLECOINS.map((c) => ({ ...identity(c), price: unpriced.has(c.id) ? null : 1, priceSource: unpriced.has(c.id) ? "missing" : "defillama-list", priceConfidence: "single-source" as const, circulating: { peggedUSD: 1 } })) as PeggedAsset[];
-  };
+  const pricedAssets = (n: number) => ACTIVE_STABLECOINS.map((c, i): PeggedAsset => ({
+    ...identity(c), price: i < n ? null : 1, priceSource: i < n ? "missing" : "defillama-list",
+    priceConfidence: "single-source", circulating: { peggedUSD: 1 },
+  }));
   const previousFullCohort = { missingActiveIds: [], missingActiveAssets: [], pricedActiveCount: ACTIVE_STABLECOINS.length, expectedActiveCount: ACTIVE_STABLECOINS.length };
 
   it("degrades a run whose priced cohort drops materially against the previous generation", () => {
-    const result = buildStablecoinsSyncResult({ ...syncInput(pricedAssets(40)), previousActivePriceCoverage: previousFullCohort });
+    const run = (n: number, previousActivePriceCoverage = previousFullCohort) =>
+      buildStablecoinsSyncResult({ ...syncInput(pricedAssets(n)), previousActivePriceCoverage });
+    const result = run(40);
     expect(result.status).toBe("degraded");
     expect(metadataOf(result)).toMatchObject(COLLAPSED);
-    expect(buildStablecoinsSyncResult({ ...syncInput(pricedAssets(4)), previousActivePriceCoverage: previousFullCohort }).status).toBe("ok");
-    expect(buildStablecoinsSyncResult({ ...syncInput(pricedAssets(4)), previousActivePriceCoverage: { ...previousFullCohort, pricedActiveCount: 8 } }).status).toBe("ok");
+    expect(run(4).status).toBe("ok");
+    expect(run(4, { ...previousFullCohort, pricedActiveCount: 8 }).status).toBe("ok");
     const zero = buildStablecoinsSyncResult(syncInput(pricedAssets(ACTIVE_STABLECOINS.length)));
     expect(zero.status).toBe("degraded");
-    expect(metadataOf(zero)).toMatchObject({ reason: "stablecoin-price-coverage-collapse" });
-    const single = buildStablecoinsSyncResult({ ...syncInput(pricedAssets(1)), previousActivePriceCoverage: previousFullCohort });
+    expect(metadataOf(zero)).toMatchObject({ reason: COLLAPSED.reason });
+    const single = run(1);
     expect(single.status).toBe("ok");
     expect(metadataOf(single).reason).toBeUndefined();
   });
@@ -569,13 +581,15 @@ describe("priced-cohort collapse", () => {
   });
 
   it("records unavailable open-depeg continuity in quality without degrading sync status", () => {
-    const assets = pricedAssets(0);
-    const ok = buildStablecoinsSyncResult({ ...syncInput(assets), openDepegContinuity: { status: "ok", openEventCount: 1, publishedCount: 1, publishedAssetIds: ["pmusd-raac"] } });
-    expect(ok.status).toBe("ok");
-    expect(metadataOf(ok)).toMatchObject({ openDepegContinuity: { status: "ok", openEventCount: 1, publishedCount: 1, publishedAssetIds: ["pmusd-raac"] } });
-    expect(metadataOf(ok).quality).toBeUndefined();
-    const unavail = buildStablecoinsSyncResult({ ...syncInput(assets), openDepegContinuity: { status: "unavailable", unavailableReason: "open-depeg-read-failed", openEventCount: null, publishedCount: 0 } });
-    expect(unavail.status).toBe("ok");
-    expect(metadataOf(unavail)).toMatchObject({ openDepegContinuity: { status: "unavailable", unavailableReason: "open-depeg-read-failed", openEventCount: null, publishedCount: 0 }, quality: { reason: "open-depeg-continuity-unavailable", openDepegContinuityUnavailableReason: "open-depeg-read-failed" } });
+    const run = (openDepegContinuity: PathInput["openDepegContinuity"]) => {
+      const result = buildStablecoinsSyncResult({ ...syncInput(pricedAssets(0)), openDepegContinuity });
+      expect(result.status).toBe("ok");
+      expect(metadataOf(result).openDepegContinuity).toMatchObject(openDepegContinuity!);
+      return metadataOf(result).quality;
+    };
+    expect(run({ status: "ok", openEventCount: 1, publishedCount: 1, publishedAssetIds: ["pmusd-raac"] })).toBeUndefined();
+    const unavailableReason = "open-depeg-read-failed";
+    expect(run({ status: "unavailable", unavailableReason, openEventCount: null, publishedCount: 0 }))
+      .toMatchObject({ reason: "open-depeg-continuity-unavailable", openDepegContinuityUnavailableReason: unavailableReason });
   });
 });
