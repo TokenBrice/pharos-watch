@@ -32,7 +32,7 @@ import { handleReportCardsV9 as hFull } from "../../api/report-cards-v9";
 import {
   V9_PUBLIC_MATERIALIZATION_CACHE_KEY as MAT_KEY,
   loadV9PublicMaterializedResponse as loadMat,
-  materializeV9AcceptedPublication as materializePub,
+  materializeV9AcceptedPublication as materializePub, stageV9PublicMaterialization, v9StagedPublicMaterializationStatements,
 } from "../report-cards-v9-materialization";
 import {
   buildSafetyScoreV9AcceptedProjections as buildProj,
@@ -543,6 +543,20 @@ describe("Safety Score V9 publication store", () => {
     const scoreIndex = JSON.parse(getV(sqlite, K.scoreIndex)!) as { scores: Record<string, { grade: string | null; notRatedReason?: string }> };
     expect(scoreIndex.scores["buidl-blackrock"]).toMatchObject({ grade: "NR", notRatedReason: "tokenized-fund-not-graded" });
     expect(scoreIndex.scores["usdc-circle"]).toMatchObject({ grade: "B", gradeHold });
+  });
+
+  it("rejects shifted ordinals and mismatched manifests, then replaces abandoned staging", async () => {
+    const { db, sqlite } = database();
+    const { acceptedMaterialization: m } = await persist(db, { ...currentInput(mkPub()), deferPublicMaterialization: true });
+    const staged = await stageV9PublicMaterialization(db, m!.publication, m!.health, m!.payloadSha256);
+    const select = () => db.batch(v9StagedPublicMaterializationStatements(db, staged));
+    sqlite.exec("UPDATE safety_score_site_fragments SET ordinal = 99 WHERE representation_key = 'table'");
+    await expect(select()).rejects.toThrow();
+    sqlite.exec("UPDATE safety_score_site_fragments SET ordinal = 0 WHERE representation_key = 'table'; UPDATE safety_score_public_manifests SET manifest = '{}'");
+    await expect(select()).rejects.toThrow();
+    sqlite.exec("UPDATE safety_score_public_fragments SET body = 'bad'");
+    await materializePub(db, m!);
+    expect((await loadMat(db)).representationIdentity.generationId).toBe(m!.publication.publicationGenerationId);
   });
 
   function cloneGenVersion(s: DatabaseSync, genId: string, fromVer: 3 | 4, toVer: 3 | 4, deleteFrom = false) {

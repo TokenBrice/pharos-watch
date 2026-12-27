@@ -21,6 +21,7 @@ import {
   addressObservation,
   boolObservation,
   executeEvmObservationPlan,
+  indexMulticallData,
   pinnedBlockPlan,
   uint256Observation,
   type EvmObservationTransportCall,
@@ -200,6 +201,10 @@ describe("executeEvmObservationPlan", () => {
   });
 
   it("fails closed on duplicate labels and missing required results", async () => {
+    const row = { label: "supply", success: true, returnData: "0x" } as const;
+    expect(() => indexMulticallData("batch", [row, row])).toThrow("duplicate label");
+    const read = indexMulticallData("batch", [row, { ...row, label: "failed", success: false }]);
+    expect([read("supply"), read("failed"), read("absent")]).toEqual(["0x", null, null]);
     const duplicateFields = [
       uint256Observation({ label: "supply", contract: "0x1", data: "0x1" }),
       uint256Observation({ label: "supply", contract: "0x2", data: "0x2" }),

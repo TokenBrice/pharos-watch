@@ -6,7 +6,7 @@ import { fetchEvmBlockTimestamp } from "../../lib/evm-rpc";
 import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
 import { decodeAbiWordAt, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
-import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
+import { indexEvmObservationResults, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { fetchOnchainLogs, fetchOnchainMulticall3, fetchOnchainUint256 } from "./onchain";
 import {
   fetchJsonPostWithRetry,
@@ -464,7 +464,7 @@ async function fetchM0OnchainCollateral(
   const results = await fetchOnchainMulticall3({ calls, signal, ctx: pinnedCtx, chain: M0_ONCHAIN_CHAIN });
   if (!results) throw new Error("M0 on-chain collateral Multicall3 batch failed");
 
-  const byLabel = new Map(results.map((result) => [result.label, result]));
+  const byLabel = indexEvmObservationResults("m0", results, new Set(calls.map(({ label }) => label)));
   const reads = minters.map((minter) => {
     const approvedResult = byLabel.get(`approved:${minter}`);
     const collateralResult = byLabel.get(`collateral:${minter}`);

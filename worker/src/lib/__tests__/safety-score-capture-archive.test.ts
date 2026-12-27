@@ -280,17 +280,30 @@ describe("accepted Safety capture archive", () => {
     expect(archiveRowCount(sqlite)).toBe(0);
   });
 
-  it("repeated same-generation upload uses identical bytes and INSERT OR IGNORE preserves one index", async () => {
+  it("reuses only identical objects and index rows on a create-only retry", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const { sqlite, db } = fixtures.open();
     const { bucket, put } = bucketFixture();
     const input = { db, bucket, publication: makePublication(), cacheRows: rows() };
     await expect(archiveSafetyScoreCapture(input)).resolves.toMatchObject({ status: "written" });
     const firstIndex = sqlite.prepare("SELECT * FROM safety_score_capture_archive").get();
+    const [, value, options] = put.mock.calls[0]!;
+    expect(options.onlyIf).toEqual({ etagDoesNotMatch: "*" });
+    put.mockResolvedValue(null);
+    const get = vi.fn().mockImplementation(() => ({ size: Buffer.byteLength(value), arrayBuffer: async () => Buffer.from(value) }));
+    Object.assign(bucket, { get });
     vi.setSystemTime(Date.now() + 1_000);
     await expect(archiveSafetyScoreCapture(input)).resolves.toMatchObject({ status: "written" });
     expect(put.mock.calls[1]).toEqual(put.mock.calls[0]);
+    get.mockResolvedValueOnce({ size: Buffer.byteLength(value), arrayBuffer: async () => Buffer.alloc(Buffer.byteLength(value)) });
+    expect(await archiveSafetyScoreCapture(input)).toMatchObject({ status: "failed", reason: "capture-object-conflict" });
+    const cancel = vi.fn();
+    get.mockResolvedValueOnce({ size: Buffer.byteLength(value) + 1, body: { cancel } });
+    expect(await archiveSafetyScoreCapture(input)).toMatchObject({ status: "failed", reason: "capture-object-conflict" });
+    expect(cancel).toHaveBeenCalledOnce();
     expect(sqlite.prepare("SELECT * FROM safety_score_capture_archive").all()).toEqual([firstIndex]);
+    sqlite.exec("UPDATE safety_score_capture_archive SET object_bytes = 1");
+    expect(await archiveSafetyScoreCapture(input)).toMatchObject({ status: "failed", reason: "capture-index-write-failed" });
   });
 });
 

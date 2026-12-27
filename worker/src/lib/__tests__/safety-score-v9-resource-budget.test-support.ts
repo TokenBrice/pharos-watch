@@ -916,6 +916,7 @@ export const EXPECTED_CONTAGION_INPUTS = [
   "shared/lib/peg-score.ts",
   "shared/lib/report-card-evidence-journal.ts",
   "shared/data/stablecoins/coins.generated.json",
+  "shared/data/safety-score-v9/custody-entities.generated.json",
   "worker/src/test-helpers/v9-fixed-input.ts",
   "worker/src/lib/safety-score-v9/candidate.ts",
 ] as const;

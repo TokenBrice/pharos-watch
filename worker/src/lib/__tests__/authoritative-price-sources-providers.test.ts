@@ -56,7 +56,7 @@ import { nusdSynapsePoolProvider } from "../authoritative-price-sources/nusd-syn
 import { usduFinanceCurvePoolProvider } from "../authoritative-price-sources/usdu-finance-curve-pool";
 import { moveusdOrcaProvider } from "../authoritative-price-sources/moveusd-orca";
 import { fetchSolanaAccountBatch, fetchSolanaAccounts, SOLANA_TOKEN_PROGRAM } from "../chain-observation";
-import { publicKeyBytes } from "../../cron/dex-liquidity/solana/program-address";
+import { publicKeyBytes } from "../solana-whirlpool/program-address";
 import { ORCA_WHIRLPOOL_PROGRAM_ID } from "../solana-whirlpool/whirlpool-quote";
 
 vi.mock("viem/utils", async (original) => {

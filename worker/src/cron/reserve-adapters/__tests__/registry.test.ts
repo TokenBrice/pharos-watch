@@ -3,6 +3,7 @@ import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-sup
 import { describe, expect, it, vi } from "vitest";
 import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveWarning } from "@shared/types/live-reserves";
 import {
+  LIVE_RESERVE_ADAPTER_DEFINITIONS,
   LiveReservesConfigSchema,
   parseLiveReserveAdapterParams,
 } from "@shared/lib/live-reserve-adapters";
@@ -69,8 +70,18 @@ describe("adapter registry completeness", () => {
     }
   });
 
-  it("retires C17 executable keys without removing archives or static research", () => {
-    for (const key of ["solomon-protocol", "usdh-native-markets", "abracadabra", "stoneyield-router-pool", "openeden-usdo", "usdy-holdings-report", "blast-usdb-yield-manager", "anzen-usdz", "frnt-ledgerlens"]) {
+  it("requires an active binding or explicit staging for every executable adapter", { tags: ["nightly"] }, () => {
+    const bound = new Set(ACTIVE_STABLECOINS.flatMap(({ liveReservesConfig: config }) =>
+      config && !config.suspended ? [config.adapter] : []));
+    for (const key of LIVE_RESERVE_ADAPTER_KEYS) {
+      const { provenance } = LIVE_RESERVE_ADAPTER_DEFINITIONS[key];
+      expect(provenance.status, key).toBe(bound.has(key) ? "active" : "staged");
+      expect(provenance.rationale.trim(), key).not.toBe("");
+    }
+  });
+
+  it("retires executable keys without removing archives or static research", () => {
+    for (const key of ["solomon-protocol", "usdh-native-markets", "abracadabra", "stoneyield-router-pool", "openeden-usdo", "usdy-holdings-report", "blast-usdb-yield-manager", "anzen-usdz", "frnt-ledgerlens", "djed-cardano", "hliquity-hedera", "money-llamma"]) {
       expect(Object.keys(LIVE_RESERVE_ADAPTER_FETCHERS)).not.toContain(key);
       expect([...LIVE_RESERVE_ADAPTER_KEYS]).not.toContain(key);
       expect(LiveReservesConfigSchema.safeParse({
@@ -79,7 +90,7 @@ describe("adapter registry completeness", () => {
       }).success).toBe(false);
     }
     const coins = new Map(TRACKED_SOURCE_COINS.map((coin) => [coin.id, coin]));
-    for (const id of ["usdv-solomon", "usdh-native-markets", "mim-abracadabra", "stusd-stoneyield", "usdo-openeden", "usdz-anzen", "frnt-wyoming"]) {
+    for (const id of ["usdv-solomon", "usdh-native-markets", "mim-abracadabra", "stusd-stoneyield", "usdo-openeden", "usdz-anzen", "frnt-wyoming", "djed-coti", "hchf-hedera-swiss-franc", "money-defi-money"]) {
       expect(coins.get(id)).toBeDefined();
       expect(coins.get(id)?.liveReservesConfig).toBeUndefined();
     }

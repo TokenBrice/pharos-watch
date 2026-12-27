@@ -1,3 +1,5 @@
+import * as observers from "../../../lib/redemption-backstop-capacity/observers/executable-redemption-observers";
+import { installErc4626Network, resetErc4626NetworkForTests, runTrackedVault } from "./erc4626-single-asset.test-support";
 import { URL } from "node:url";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { describe, expect, it, vi, afterEach } from "vitest";
@@ -500,6 +502,7 @@ describe("specialized executable redemption observers", () => {
       expect(projectErc4626RedemptionMetadata(telemetry)).not.toHaveProperty("redemptionCapacityRaw");
       expect(observation).toMatchObject({
         capacityRaw: 0n,
+        vault: { address: EARN_VAULT, idleUnderlyingBalanceRaw: 199000000n, assetDecimals: 6 },
         capacitySource: "eearn-operator-batched-no-immediate-capacity",
         settlementBoundUnproven: true,
         routeStatus: "open",
@@ -515,6 +518,24 @@ describe("specialized executable redemption observers", () => {
       });
     },
   );
+
+  it("reuses the observed Ember vault and pins only the remaining NAV reads", async () => {
+    const observation = await observeEarn(client("earn"));
+    const spy = vi.spyOn(observers, "observeExecutableRedemptionRoute").mockResolvedValue(observation);
+    try {
+      const network = installErc4626Network({ vault: EARN_VAULT, asset: USDC, convertedAssets: 3_200_000_000_000n });
+      const result = await runTrackedVault("eearn-ember");
+      expect(result.metadata).toMatchObject({ assetAddress: USDC, totalAssetsRaw: "3200000000000" });
+      expect(network.rpcCalls.map(({ selector }) => selector)).toEqual(["0x18160ddd", "0x07a2d13a"]);
+      expect(network.rpcCalls.every(({ block }) => block === toHex(BLOCK))).toBe(true);
+      await expect(runTrackedVault("eearn-ember", undefined, {
+        observedBlock: { chain: "ethereum", number: BLOCK + 1, timestamp: NOW - 30 },
+      })).rejects.toThrow("block mismatch");
+    } finally {
+      spy.mockRestore();
+      resetErc4626NetworkForTests();
+    }
+  });
 
   it("withholds the unproven-settlement-bound marker when eEARN withdrawals are paused", async () => {
     const observation = await observeEarn(client("earn", { earnOverrides: { withdrawalsPaused: true } }));
@@ -549,6 +570,7 @@ describe("specialized executable redemption observers", () => {
 
     expect(observation).toMatchObject({
       capacityRaw: 35_610_286_304_365_360_371_879_357n,
+      vault: { address: NOON_SUSN_VAULT, assetDecimals: 18, idleUnderlyingBalanceRaw: 35_610_286_304_365_360_371_879_357n },
       capacitySource: "noon-susn-withdrawal-handler-idle-usn",
       capacityKind: "live-direct-bounded",
       settlementDelaySec: 604_800,
@@ -773,7 +795,12 @@ const CASES = [
 for (const { descriptor, fixture } of CASES) {
   describe(descriptor.coinId, () => {
     it("retains the original numbered block and source clock", async () => {
-      const result = await observe(descriptor, fixture);
+      const client = fixtureClient(fixture);
+      const timestamp = vi.spyOn(client, "blockTimestamp");
+      const header = vi.spyOn(client, "blockHeader");
+      const result = await observeRoute(descriptor.coinId, descriptor.inputContract, new AbortController().signal, undefined,
+        { client, nowSec: fixture.block.timestamp }, descriptor.observerId);
+      expect(timestamp.mock.calls.length + header.mock.calls.length).toBe(1);
       expect(result).toMatchObject({ blockNumber: fixture.block.number, sourceTimestamp: fixture.block.timestamp, outputAssetKeys: [...descriptor.outputAssetKeys] });
       if (descriptor.capacityCapability === "measured") expect(result?.diagnostics.observedBlockHash).toBe(fixture.block.hash);
     });
@@ -827,7 +854,7 @@ describe("sYUSD instant exit", () => {
     "instant-fee": words(50), "insurance-fund": words("0x4fe78ef65bd8edded480efab030ba680646503c8"), "vault-yusd": words(VAULT_YUSD), ...state,
   } });
   it("pays the vault's YUSD at once for the live fee while the cooldown is on", async () => {
-    expect(await observeWith()).toMatchObject({ capacityRaw: VAULT_YUSD, routeStatus: "open", settlementDelaySec: 0, feeBps: 50, diagnostics: { cooldownExitSec: 604_800 } });
+    expect(await observeWith()).toMatchObject({ vault: { totalAssetsRaw: VAULT_YUSD, idleUnderlyingBalanceRaw: VAULT_YUSD }, capacityRaw: VAULT_YUSD, routeStatus: "open", settlementDelaySec: 0, feeBps: 50, diagnostics: { cooldownExitSec: 604_800 } });
     expect(await observeWith({ cooldown: words(0), "insurance-fund": words(0) })).toMatchObject({ capacityRaw: VAULT_YUSD, feeBps: 0 });
   });
   it("closes without a fee recipient and withholds a changed or unreadable vault", async () => {

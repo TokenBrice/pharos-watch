@@ -43,7 +43,7 @@ import {
   YIELD_SHARING_SELECTOR,
   decodeInt256Word,
 } from "./infinifi";
-import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
+import { indexMulticallData, pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
 import { hasDegradingWarnings } from "./validate";
 import { reserveInfoWarning } from "./warnings";
 import {
@@ -52,7 +52,6 @@ import {
   ERC4626_TOTAL_ASSETS_SELECTOR,
   computeErc4626NavConsistencyFromResult,
   makeContractRawCaller,
-  multicallResultOrNull,
 } from "./erc4626";
 import type { Erc4626CapacityPauseProbe, RedemptionCapacityTelemetry, Erc4626CapacityObservation } from "./erc4626-capacity-observation";
 import {
@@ -157,7 +156,7 @@ async function readDeployedHoldingRaw(
       { label: "decimals", contract: holding.tokenAsset, data: DECIMALS_SELECTOR },
     ],
   });
-  const word = (label: string) => multicallResultOrNull(results, label);
+  const word = indexMulticallData("erc4626-single-asset", results);
   const [balance, rate, decimals] = ["balance", "rate", "decimals"].map((label) => decodeUint256Word(word(label)));
   if (
     decodeStrictBoolWord(word("taker")) !== true || decodeStrictAddressWord(word("asset")) !== holding.tokenAsset.toLowerCase()
@@ -185,7 +184,7 @@ async function readAdditionalVaults(
         { label: "decimals", contract: vault.assetAddress, data: DECIMALS_SELECTOR },
       ],
     });
-    const word = (label: string) => multicallResultOrNull(results, label);
+    const word = indexMulticallData("erc4626-single-asset", results);
     const [totalRaw, idleRaw, decimals] = ["total", "idle", "decimals"].map((label) => decodeUint256Word(word(label)));
     if (
       decodeStrictAddressWord(word("asset")) !== vault.assetAddress.toLowerCase()
@@ -229,6 +228,10 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
     coin.id, contractAddress, signal, _ctx,
     { extraRpcUrls: [params.rpcUrl, params.fallbackRpcUrl].filter((url): url is string => Boolean(url)) },
   ) : null;
+  const vault = executableObservation?.vault;
+  if (vault && (vault.chain !== primaryInput.chain || vault.address.toLowerCase() !== contractAddress.toLowerCase())) {
+    throw new Error(`ERC-4626 executable vault identity mismatch for ${coin.id}`);
+  }
   const observedBlock = executableObservation ? {
     chain: primaryInput.chain, number: executableObservation.blockNumber, timestamp: executableObservation.sourceTimestamp,
   } : _ctx?.observedBlock;
@@ -245,23 +248,24 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
     ...(usesInfiniFiUnstake ? { stateBlockHash: pin.observedBlock.blockHash } : {}),
   };
   const call = makeContractRawCaller({ ...batchOptions, contractAddress, rpcMode: primaryInput.rpcMode });
-  const usesVaultRedemption = !usesInfiniFiUnstake;
 
   let pauseProbe: Erc4626CapacityPauseProbe = { paused: null, shutdown: null };
-  let assetResult: string | null;
-  let totalAssetsResult: string | null;
+  let assetResult: string | null = null;
+  let totalAssetsResult: string | null = null;
   let totalSupplyResult: string | null;
-  let stateResults: Awaited<ReturnType<typeof fetchOnchainMulticall3>> = null;
+  let stateWord: ReturnType<typeof indexMulticallData> = () => null;
   const locks = params.redemptionLock ?? [];
   let settlementDelaySec: number | undefined;
   let unstakeWindowSec: number | undefined;
   let lockPaused = false;
 
   if (usesGenericBatch || locks.length > 0) {
-    stateResults = await fetchOnchainMulticall3({
+    const stateResults = await fetchOnchainMulticall3({
       calls: [
-        { label: "asset", contract: contractAddress, data: ERC4626_ASSET_SELECTOR },
-        { label: "total-assets", contract: contractAddress, data: ERC4626_TOTAL_ASSETS_SELECTOR },
+        ...(!vault ? [
+          { label: "asset", contract: contractAddress, data: ERC4626_ASSET_SELECTOR },
+          { label: "total-assets", contract: contractAddress, data: ERC4626_TOTAL_ASSETS_SELECTOR },
+        ] : []),
         { label: "total-supply", contract: contractAddress, data: TOTAL_SUPPLY_SELECTOR },
         { label: "paused", contract: contractAddress, data: PAUSED_SELECTOR },
         ...(usesInfiniFiUnstake ? [
@@ -286,17 +290,18 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
       ],
       ...batchOptions,
     });
-    assetResult = multicallResultOrNull(stateResults, "asset");
-    totalAssetsResult = multicallResultOrNull(stateResults, "total-assets");
-    totalSupplyResult = multicallResultOrNull(stateResults, "total-supply");
+    stateWord = indexMulticallData("erc4626-single-asset", stateResults);
+    assetResult = stateWord("asset");
+    totalAssetsResult = stateWord("total-assets");
+    totalSupplyResult = stateWord("total-supply");
     pauseProbe = {
-      paused: decodeStrictBoolWord(multicallResultOrNull(stateResults, "paused")),
+      paused: decodeStrictBoolWord(stateWord("paused")),
       shutdown: probesYearnShutdown
-        ? decodeStrictBoolWord(multicallResultOrNull(stateResults, "yearn-shutdown"))
+        ? decodeStrictBoolWord(stateWord("yearn-shutdown"))
         : null,
     };
     for (const [index, lock] of locks.entries()) {
-      const result = multicallResultOrNull(stateResults, `redemption-lock-${index}`);
+      const result = stateWord(`redemption-lock-${index}`);
       if (lock.kind === "paused-bool") {
         const paused = decodeStrictBoolWord(result);
         if (paused == null) throw new Error(`ERC-4626 redemption lock ${lock.selector} unreadable for ${coin.id}`);
@@ -314,24 +319,26 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
       }
     }
   } else {
-    [assetResult, totalAssetsResult] = await Promise.all([
-      call(ERC4626_ASSET_SELECTOR),
-      call(ERC4626_TOTAL_ASSETS_SELECTOR),
-    ]);
+    if (!vault) {
+      [assetResult, totalAssetsResult] = await Promise.all([
+        call(ERC4626_ASSET_SELECTOR),
+        call(ERC4626_TOTAL_ASSETS_SELECTOR),
+      ]);
+    }
     totalSupplyResult = await call(TOTAL_SUPPLY_SELECTOR);
   }
 
-  if (!totalAssetsResult) {
+  if (!vault && !totalAssetsResult) {
     throw new Error(`ERC-4626 totalAssets() call failed for ${coin.id}`);
   }
   const decodeAmount = strictUint256Decoder(`ERC-4626 ${coin.id}`);
-  const totalAssetsRaw = decodeAmount(totalAssetsResult, "totalAssets()");
+  const totalAssetsRaw = vault?.totalAssetsRaw ?? decodeAmount(totalAssetsResult!, "totalAssets()");
   if (totalAssetsRaw <= 0n) {
     throw new Error(`ERC-4626 totalAssets() is zero for ${coin.id}`);
   }
 
   const warnings: LiveReserveWarning[] = [];
-  const assetAddress = assetResult ? decodeStrictAddressWord(assetResult as `0x${string}`) : null;
+  const assetAddress = vault?.assetAddress ?? (assetResult ? decodeStrictAddressWord(assetResult as `0x${string}`) : null);
   if (!assetAddress && expectedAssetAddress) {
     throw new Error(
       `ERC-4626 asset() could not be read for ${coin.id}; expected ${expectedAssetAddress}`,
@@ -352,40 +359,35 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
   if (totalSupplyResult != null) {
     totalSupplyRaw = decodeAmount(totalSupplyResult, "totalSupply()");
   }
-  const stateWord = (label: string) => multicallResultOrNull(stateResults, label);
   const yieldSharing = decodeNonZeroAddressWord(stateWord("gateway-yield-sharing"));
   const gatewayCore = decodeNonZeroAddressWord(stateWord("gateway-core"));
-  const dependentResults = await fetchOnchainMulticall3({
-    calls: [
-      ...(totalSupplyRaw != null && totalSupplyRaw > 0n
-        ? [{
-            label: "convert-to-assets",
-            contract: contractAddress,
-            data: `${ERC4626_CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(totalSupplyRaw)}`,
-          }]
-        : []),
-      ...(yieldSharing != null ? [
-        { label: "unaccrued-yield", contract: yieldSharing, data: UNACCRUED_YIELD_SELECTOR },
-        { label: "yield-sharing-core", contract: yieldSharing, data: CORE_SELECTOR },
-      ] : []),
-      // The first batch supplies the Core target. YieldSharing must confirm it in this batch.
-      ...(gatewayCore != null
-        ? [{ label: "gateway-entry-point-role", contract: gatewayCore, data: GATEWAY_ENTRY_POINT_ROLE_CALLDATA }]
-        : []),
-      ...(assetAddress
-        ? [
-            {
-              label: "idle-underlying-balance",
-              contract: assetAddress,
-              data: encodeBalanceOfCallData(contractAddress),
-            },
-            { label: "underlying-decimals", contract: assetAddress, data: DECIMALS_SELECTOR },
-          ]
-        : []),
-    ],
-    ...batchOptions,
-  });
-  const convertResult = multicallResultOrNull(dependentResults, "convert-to-assets");
+  const dependentCalls = [
+    ...(totalSupplyRaw != null && totalSupplyRaw > 0n
+      ? [{
+          label: "convert-to-assets",
+          contract: contractAddress,
+          data: `${ERC4626_CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(totalSupplyRaw)}`,
+        }]
+      : []),
+    ...(yieldSharing != null ? [
+      { label: "unaccrued-yield", contract: yieldSharing, data: UNACCRUED_YIELD_SELECTOR },
+      { label: "yield-sharing-core", contract: yieldSharing, data: CORE_SELECTOR },
+    ] : []),
+    // The first batch supplies the Core target. YieldSharing must confirm it in this batch.
+    ...(gatewayCore != null
+      ? [{ label: "gateway-entry-point-role", contract: gatewayCore, data: GATEWAY_ENTRY_POINT_ROLE_CALLDATA }]
+      : []),
+    ...(assetAddress && !vault ? [{
+      label: "idle-underlying-balance", contract: assetAddress, data: encodeBalanceOfCallData(contractAddress),
+    }] : []),
+    ...(assetAddress && vault?.assetDecimals == null
+      ? [{ label: "underlying-decimals", contract: assetAddress, data: DECIMALS_SELECTOR }]
+      : []),
+  ];
+  const dependentWord = indexMulticallData("erc4626-single-asset", dependentCalls.length
+    ? await fetchOnchainMulticall3({ calls: dependentCalls, ...batchOptions })
+    : null);
+  const convertResult = dependentWord("convert-to-assets");
   if (convertResult != null) decodeAmount(convertResult, "convertToAssets()");
   const navCheck = computeErc4626NavConsistencyFromResult({
     totalAssetsRaw,
@@ -393,10 +395,10 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
     convertResult,
     warningCode: "erc4626-nav-divergence",
   });
-  const idleBalanceResult = multicallResultOrNull(dependentResults, "idle-underlying-balance");
-  const decimalsResult = multicallResultOrNull(dependentResults, "underlying-decimals");
-  const idleUnderlyingBalanceRaw = idleBalanceResult ? decodeUint256Word(idleBalanceResult) : null;
-  const underlyingDecimalsRaw = decimalsResult ? decodeUint256Word(decimalsResult) : null;
+  const idleBalanceResult = dependentWord("idle-underlying-balance");
+  const decimalsResult = dependentWord("underlying-decimals");
+  const idleUnderlyingBalanceRaw = vault?.idleUnderlyingBalanceRaw ?? decodeUint256Word(idleBalanceResult);
+  const underlyingDecimalsRaw = vault?.assetDecimals != null ? BigInt(vault.assetDecimals) : decodeUint256Word(decimalsResult);
   const { navConsistencyRatio, convertToAssetsRaw } = navCheck;
   warnings.push(...navCheck.warnings);
 
@@ -407,9 +409,9 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
   if (usesInfiniFiUnstake) {
     const { number: blockNumber, timestamp: sourceTimestamp } = pin.observedBlock;
     const gatewayPaused = decodeStrictBoolWord(stateWord("gateway-paused"));
-    const unaccruedYield = decodeInt256Word(multicallResultOrNull(dependentResults, "unaccrued-yield"));
-    const core = decodeStrictAddressWord(multicallResultOrNull(dependentResults, "yield-sharing-core"));
-    const gatewayHasEntryPoint = decodeStrictBoolWord(multicallResultOrNull(dependentResults, "gateway-entry-point-role"));
+    const unaccruedYield = decodeInt256Word(dependentWord("unaccrued-yield"));
+    const core = decodeStrictAddressWord(dependentWord("yield-sharing-core"));
+    const gatewayHasEntryPoint = decodeStrictBoolWord(dependentWord("gateway-entry-point-role"));
     const receipt = decodeStrictAddressWord(stateWord("gateway-receipt-token"));
     const staked = decodeStrictAddressWord(stateWord("gateway-staked-token"));
     const vaultYieldSharing = decodeStrictAddressWord(stateWord("vault-yield-sharing"));
@@ -476,7 +478,7 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
     if (unstakeUnavailableReason) {
       warnings.push(reserveInfoWarning("infinifi-unstake-unavailable", unstakeUnavailableReason));
     }
-  } else if (assetAddress && usesVaultRedemption) {
+  } else if (assetAddress) {
     const supplyAssetsRaw = convertToAssetsRaw ?? totalAssetsRaw;
     if (executableObservation) {
       redemptionCapacity = buildExecutableRedemptionCapacityTelemetry(
@@ -715,7 +717,7 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
     }
   }
 
-  const onchainPaused = usesVaultRedemption && (lockPaused || pauseProbe.paused === true || pauseProbe.shutdown === true);
+  const onchainPaused = !usesInfiniFiUnstake && (lockPaused || pauseProbe.paused === true || pauseProbe.shutdown === true);
   const observedRoute = redemptionCapacity ?? configuredCapacity?.route;
   const routeStatus = onchainPaused ? "paused" as const : observedRoute?.routeStatus ?? "unknown" as const;
   const routeStatusSource = onchainPaused ? "onchain" as const : observedRoute?.routeStatusSource;

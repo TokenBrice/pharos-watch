@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { logWorkerEvent, logWorkerEventArgs } from "./structured-log";
 import { MAX_OPEN_DEPEG_EVENTS } from "./depeg-threshold-policy";
 import { DEX_FRESHNESS_SEC, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC } from "@shared/lib/depeg-config";
@@ -193,8 +194,7 @@ export function createDexPriceSourceLoadTelemetry(): DexPriceSourceLoadTelemetry
 }
 
 /**
- * Load all qualifying individual pool prices per asset from the published challenger snapshot,
- * with safe legacy fallback when the challenger tables are absent.
+ * Load all qualifying individual pool prices per asset from the published challenger snapshot.
  * Used as "pool challengers" - if ANY large pool diverges from consensus,
  * it signals that aggregators may be picking up small misleading pools
  * while ignoring large pools showing depeg.
@@ -209,16 +209,14 @@ export async function loadDexPoolChallengers(
 ): Promise<Map<string, Array<DexPriceLineage & {
   price: number; tvlUsd: number; protocol: string; chain: string; observedAt?: number; sourceFamily?: string;
   poolId?: string;
-  legacyAggregateObservedAt?: number | null;
 }>>> {
   let loaded;
   try {
     loaded = await loadPublishedDexPoolChallengers(db, minPoolTvlUsd, maxAgeSec, nowSec);
   } catch (err) {
-    // Pool challengers are optional corroboration for depeg confirmation and
-    // price hardening; exactly a missing challenger/dex table yields no
-    // challengers, while every other D1 failure propagates.
+    // Optional corroboration can be absent, but a missing table cannot clear the pending veto.
     if (isMissingTableError(err)) {
+      if (unreadableCoins) for (const id of WORKER_ACTIVE_IDS) unreadableCoins.add(id);
       return new Map();
     }
     logWorkerEventArgs("lib", "error", "[depeg-helpers] Unexpected error loading pool challengers:", toErrorMessage(err));
@@ -235,22 +233,15 @@ export async function loadDexPoolChallengers(
     }
   }
 
-  if (diagnostics.mode !== "absent") {
-    if (diagnostics.incompletePublishedCoins.length > 0) {
-      logWorkerEventArgs("lib", "warn",
-        `[depeg-helpers] Incomplete challenger snapshots fell back for: ${diagnostics.incompletePublishedCoins.join(", ")}`,
-      );
-    }
-    if (diagnostics.emptyPublishedCoins.length > 0) {
-      logWorkerEventArgs("lib", "info",
-        `[depeg-helpers] Published empty challenger snapshots for: ${diagnostics.emptyPublishedCoins.join(", ")}`,
-      );
-    }
-    if (diagnostics.legacyFallbackCoins.length > 0 && diagnostics.mode !== "legacy") {
-      logWorkerEventArgs("lib", "info",
-        `[depeg-helpers] Legacy challenger fallback used for: ${diagnostics.legacyFallbackCoins.join(", ")}`,
-      );
-    }
+  if (diagnostics.incompletePublishedCoins.length > 0) {
+    logWorkerEventArgs("lib", "warn",
+      `[depeg-helpers] Incomplete challenger snapshots for: ${diagnostics.incompletePublishedCoins.join(", ")}`,
+    );
+  }
+  if (diagnostics.emptyPublishedCoins.length > 0) {
+    logWorkerEventArgs("lib", "info",
+      `[depeg-helpers] Published empty challenger snapshots for: ${diagnostics.emptyPublishedCoins.join(", ")}`,
+    );
   }
 
   return new Map(
@@ -264,7 +255,6 @@ export async function loadDexPoolChallengers(
         chain: row.chain,
         observedAt: row.priceObservedAt ?? undefined,
         sourceFamily: row.sourceFamily,
-        ...(row.legacyAggregateObservedAt !== undefined && { legacyAggregateObservedAt: row.legacyAggregateObservedAt }),
         ...readDexPriceLineage(row),
       })),
     ]),

@@ -10,11 +10,16 @@ import type {
 } from "../../types/entities";
 import { normalizeAliasRaw } from "./normalize";
 
-interface EntityRegistryDataset {
+export const SCORING_CUSTODIAN_ROLES: ReadonlySet<string> = new Set(["custodian", "subcustodian", "bank"]);
+
+type EntityIdentity = Pick<CanonicalEntity, "id" | "roles" | "corporateGroupId">;
+type DispositionKey = Pick<NonEntityDisposition, "raw" | "surfaces" | "scopeCoinIds" | "disposition">;
+
+interface EntityRegistryDataset<E = CanonicalEntity, D = NonEntityDisposition> {
   readonly groups: readonly CorporateGroup[];
-  readonly entities: readonly CanonicalEntity[];
+  readonly entities: readonly E[];
   readonly aliases: readonly EntityAliasBinding[];
-  readonly dispositions: readonly NonEntityDisposition[];
+  readonly dispositions: readonly D[];
 }
 
 interface ResolveEntityOptions {
@@ -30,21 +35,21 @@ interface ResolveEntityOptions {
   readonly allowedExposureLayers?: readonly ExposureLayer[];
 }
 
-type EntityResolutionResult =
+type EntityResolutionResult<E, D> =
   | {
       readonly status: "entity";
-      readonly entity: CanonicalEntity;
+      readonly entity: E;
       readonly binding: EntityAliasBinding;
       readonly exposureLayer: ExposureLayer;
       readonly confidence: AliasConfidence;
     }
   | {
       readonly status: "non-entity";
-      readonly disposition: NonEntityDisposition;
+      readonly disposition: D;
     }
   | {
       readonly status: "ineligible-for-scoring";
-      readonly entity: CanonicalEntity;
+      readonly entity: E;
       readonly binding: EntityAliasBinding;
       readonly reason: "unverified-confidence" | "non-direct-exposure-layer";
     }
@@ -98,14 +103,14 @@ export function classifyCustodyShare(input: CustodyShareInput): CustodyShareClas
   };
 }
 
-interface EntityResolver {
-  readonly entitiesById: ReadonlyMap<string, CanonicalEntity>;
+interface EntityResolver<E, D> {
+  readonly entitiesById: ReadonlyMap<string, E>;
   readonly groupsById: ReadonlyMap<string, CorporateGroup>;
-  readonly entitiesByGroupId: ReadonlyMap<string, readonly CanonicalEntity[]>;
-  resolve(surface: AliasSurface, raw: string, options?: ResolveEntityOptions): EntityResolutionResult;
-  resolveCustodyProvider(raw: string, coinId: string, options?: { scoringEligibleOnly?: boolean }): EntityResolutionResult;
-  resolveDirectCustodyProvider(raw: string, coinId: string): EntityResolutionResult;
-  resolveForScoring(surface: AliasSurface, raw: string, coinId?: string): EntityResolutionResult;
+  readonly entitiesByGroupId: ReadonlyMap<string, readonly E[]>;
+  resolve(surface: AliasSurface, raw: string, options?: ResolveEntityOptions): EntityResolutionResult<E, D>;
+  resolveCustodyProvider(raw: string, coinId: string, options?: { scoringEligibleOnly?: boolean }): EntityResolutionResult<E, D>;
+  resolveDirectCustodyProvider(raw: string, coinId: string): EntityResolutionResult<E, D>;
+  resolveForScoring(surface: AliasSurface, raw: string, coinId?: string): EntityResolutionResult<E, D>;
 }
 
 function scopedKey(surface: AliasSurface, normalizedRaw: string, coinId: string): string {
@@ -116,8 +121,18 @@ function unscopedKey(surface: AliasSurface, normalizedRaw: string): string {
   return `${surface}\0${normalizedRaw}`;
 }
 
-export function createEntityResolver(dataset: EntityRegistryDataset): EntityResolver {
-  const entitiesById = new Map<string, CanonicalEntity>();
+export function createEntityResolver(dataset: EntityRegistryDataset) {
+  return createResolver(dataset);
+}
+
+export function createCustodyEntityResolver(dataset: Omit<EntityRegistryDataset<EntityIdentity, DispositionKey>, "groups">) {
+  return createResolver({ ...dataset, groups: [] });
+}
+
+function createResolver<E extends EntityIdentity, D extends DispositionKey>(
+  dataset: EntityRegistryDataset<E, D>,
+): EntityResolver<E, D> {
+  const entitiesById = new Map<string, E>();
   for (const entity of dataset.entities) {
     entitiesById.set(entity.id, entity);
   }
@@ -127,7 +142,7 @@ export function createEntityResolver(dataset: EntityRegistryDataset): EntityReso
     groupsById.set(group.groupId, group);
   }
 
-  const entitiesByGroupId = new Map<string, CanonicalEntity[]>();
+  const entitiesByGroupId = new Map<string, E[]>();
   for (const entity of dataset.entities) {
     if (!entity.corporateGroupId) continue;
     const list = entitiesByGroupId.get(entity.corporateGroupId) ?? [];
@@ -150,8 +165,8 @@ export function createEntityResolver(dataset: EntityRegistryDataset): EntityReso
     }
   }
 
-  const scopedDispositions = new Map<string, NonEntityDisposition>();
-  const unscopedDispositions = new Map<string, NonEntityDisposition>();
+  const scopedDispositions = new Map<string, D>();
+  const unscopedDispositions = new Map<string, D>();
   for (const disposition of dataset.dispositions) {
     const normalized = normalizeAliasRaw(disposition.raw);
     for (const surface of disposition.surfaces) {
@@ -168,7 +183,7 @@ export function createEntityResolver(dataset: EntityRegistryDataset): EntityReso
   function applyBindingFilters(
     binding: EntityAliasBinding,
     options: ResolveEntityOptions | undefined,
-  ): EntityResolutionResult {
+  ): EntityResolutionResult<E, D> {
     const entity = entitiesById.get(binding.entityId);
     if (!entity) return { status: "unresolved" };
     if (options?.scoringEligibleOnly) {
@@ -213,7 +228,7 @@ export function createEntityResolver(dataset: EntityRegistryDataset): EntityReso
     surface: AliasSurface,
     raw: string,
     options?: ResolveEntityOptions,
-  ): EntityResolutionResult {
+  ): EntityResolutionResult<E, D> {
     const normalized = normalizeAliasRaw(raw);
     if (!normalized) return { status: "unresolved" };
 

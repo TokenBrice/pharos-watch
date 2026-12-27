@@ -1,7 +1,7 @@
-import { decodeUrlish } from "./html";
+import { decodeUrlish, readHtmlAttribute } from "./html";
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
-import { decodeHtmlEntities } from "./helpers";
+import { collectPdfAnchors, decodeHtmlEntities } from "./helpers";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
 
 // Ripple's archive uses month-only anchor labels and groups the reports under
@@ -16,7 +16,6 @@ const FILENAME_MONTH_DAY_YEAR = new RegExp(`\\b(${MONTH_LABEL})[ -]+(\\d{1,2})(?
 const FILENAME_MONTH_YEAR = new RegExp(`\\b(${MONTH_LABEL})(?:[ '\\u2019-]+(20\\d{2})|[ -]*['\\u2019](\\d{2}))\\b`, "i");
 const FILENAME_MONTH = new RegExp(`\\b(${MONTH_LABEL})\\b`, "i");
 const ARCHIVE_YEAR = /\b(?:19|20)\d{2}\b/;
-const ARCHIVE_SECTION_HEADING = /<div\b[^>]*\bclass="[^"]*\btext-heading2\b[^"]*"[^>]*>\s*((?:19|20)\d{2})\s*<\/div>/gi;
 
 function rlusdReportDate(href: string, text: string): string | null {
   const filename = (decodeHtmlEntities(decodeUrlish(href)).split("/").pop() ?? "").replace(/_/g, " ");
@@ -43,34 +42,35 @@ function rlusdReportDate(href: string, text: string): string | null {
 // links, so only anchors inside the grid belong to the year. Anchors outside
 // every heading (and non-PDF links) keep their text unchanged and therefore
 // stay undated.
-function archiveGridEnd(html: string, from: number): number | null {
-  const tag = /<div\b|<\/div>/gi;
-  tag.lastIndex = from;
-  let depth = 0;
-  for (let match = tag.exec(html); match !== null; match = tag.exec(html)) {
-    depth += match[0][1] === "/" ? -1 : 1;
-    if (depth === 0) return match.index;
-  }
-  return null;
-}
-
 function annotateArchiveSectionYears(html: string): string {
-  const sections: Array<{ start: number; end: number; year: string }> = [];
-  for (const heading of html.matchAll(ARCHIVE_SECTION_HEADING)) {
-    const gridStart = html.indexOf("<div", (heading.index ?? 0) + heading[0].length);
-    const gridEnd = gridStart === -1 ? null : archiveGridEnd(html, gridStart);
-    if (gridStart === -1 || gridEnd === null) return html;
-    sections.push({ start: gridStart, end: gridEnd, year: heading[1]! });
-  }
-  if (sections.length === 0) return html;
-  return html.replace(
-    /<a\b([^>]*)>([\s\S]*?)<\/a>/gi,
-    (anchor, attributes: string, inner: string, offset: number) => {
-      const section = sections.find((candidate) => offset >= candidate.start && offset < candidate.end);
-      if (!section || !/\.pdf/i.test(attributes) || ARCHIVE_YEAR.test(inner)) return anchor;
-      return `<a${attributes}>${inner} ${section.year}</a>`;
+  let headingStart: number | null = null;
+  let year: string | undefined;
+  let gridDepth = 0;
+  let cursor = 0;
+  const fragments: string[] = [];
+  collectPdfAnchors(html, {
+    tag(tag, offset) {
+      if (/^<div\b/i.test(tag)) {
+        if (year) gridDepth++;
+        else if (/\btext-heading2\b/.test(readHtmlAttribute(tag, "class") ?? "")) headingStart = offset + tag.length;
+      } else if (/^<\/div>/i.test(tag)) {
+        if (headingStart != null) {
+          year = html.slice(headingStart, offset).trim().match(/^(?:19|20)\d{2}$/)?.[0];
+          headingStart = null;
+        } else if (gridDepth && --gridDepth === 0) year = undefined;
+      }
     },
-  );
+    anchor({ href, text }, tag, start, close) {
+      if (!/\.pdf/i.test(href)) return;
+      // Re-encode quotes after entity decoding so they cannot end the attribute.
+      const url = href.replace(/"/g, "%22").replace(/'/g, "%27").replace(/</g, "%3C").replace(/>/g, "%3E");
+      fragments.push(html.slice(cursor, start), `<a href="${url}">`, html.slice(start + tag.length, close));
+      if (gridDepth && year && !ARCHIVE_YEAR.test(text)) fragments.push(` ${year}`);
+      cursor = close;
+    },
+  });
+  if (gridDepth) throw new Error("rlusd-independent-assurance: unterminated archive grid");
+  return fragments.join("") + html.slice(cursor);
 }
 
 export const RLUSD_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
@@ -100,9 +100,5 @@ export const RLUSD_INDEPENDENT_ASSURANCE_PROFILE: HtmlAssuranceProfile = {
   // artifact when a non-reviewed index entry cannot be dated; the engine then
   // emits `undated-index-report-candidate` per entry instead of failing the
   // whole snapshot. The reviewed URL itself must still date to the manifest.
-  // Decode HTML-escaped apostrophes/ampersands before the shared URL matcher;
-  // percent-encode quotes so decoding cannot change the attribute boundary.
-  // The archive year annotation runs on the decoded markup.
-  prepareIndexHtml: async (html) => annotateArchiveSectionYears(html.replace(/\bhref=("([^"]*)"|'([^']*)')/gi, (_match, _attribute: string, double: string | undefined, single: string | undefined) =>
-    `href="${decodeHtmlEntities(double ?? single ?? "").replace(/"/g, "%22").replace(/'/g, "%27")}"`)),
+  prepareIndexHtml: async (html) => annotateArchiveSectionYears(html),
 };

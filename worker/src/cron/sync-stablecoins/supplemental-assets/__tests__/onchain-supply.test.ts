@@ -11,7 +11,7 @@ import * as evmRpc from "../../../../lib/evm-rpc";
 import * as nativeSupply from "../../../../lib/native-token-supply";
 import { TOTAL_SUPPLY_SELECTOR } from "../../../../lib/evm-selectors";
 import { CURATED_ONCHAIN_SUPPLY_EXCLUSIONS } from "../../../../lib/onchain-supply-exclusions";
-import { publicKeyBytes } from "../../../dex-liquidity/solana/program-address";
+import { publicKeyBytes } from "../../../../lib/solana-whirlpool/program-address";
 import { SOLANA_TOKEN_2022_PROGRAM, SOLANA_TOKEN_PROGRAM, type SolanaAccount } from "../../../../lib/solana-observation";
 import { restorePreferredNativeSupply } from "../../shared";
 

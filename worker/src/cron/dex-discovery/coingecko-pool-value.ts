@@ -8,7 +8,7 @@ import { rethrowIfAborted } from "../../lib/abort";
 import { isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
 import { parseStrictFiniteDecimal } from "../dex-liquidity/direct-api-json";
 import { parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
-import type { ParsedPool } from "../dex-liquidity/crawl-helpers";
+import type { ParsedPool } from "../dex-liquidity/geckoterminal-shared";
 import {
   capPoolValueUsd,
   independentPriceKeys,

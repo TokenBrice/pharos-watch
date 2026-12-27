@@ -79,7 +79,6 @@ export const V9_CONTAGION_BUNDLED_PREFIXES: readonly string[] = [
   "shared/data/stablecoins/",
   "shared/data/safety-score-v9/",
   "shared/data/business-calendars/",
-  "shared/data/entities/",
   "shared/test-utils/",
   "shared/types/safety-score-",
   "shared/types/report-card",

@@ -9,6 +9,7 @@ import type { V9LaneEmitterDescriptor } from "@shared/types/safety-score-v9-inci
 import { persistAlertSafetyV9SourceEnvelope } from "../alert-safety-source-cache";
 import { buildSafetyScoreV9PublicationIdentity } from "../report-cards-v9-cache";
 import { logWorkerEvent } from "../structured-log";
+import type { SafetyScoreV9BridgeJoinDiagnostic } from "./candidate";
 import type { LaneIncidentCertificateView } from "./extension-incidents";
 import type { V9AssetQuarantine } from "./fact-set";
 import { loadReviewedLaneEmitterCatalog } from "./lane-emitter-catalog";
@@ -33,6 +34,178 @@ import {
 } from "./publication-replay-capture";
 import { persistSafetyScoreV9PublicationAttempt } from "./publication-store";
 import type { SafetyScoreV9TransferMaterialityGeneration } from "./transfer-materiality";
+
+/**
+ * A held attempt is only attributable if the numbers it was decided on reach
+ * `cron_runs.metadata`. The metadata compactor reduces every array diagnostic to
+ * a `<key>Count` scalar once the payload crosses the 64 KiB cap — which this
+ * producer always does — so `coverageFloors` and `reasons` arrive as bare counts
+ * and a `coverage-floor-failed` hold shows no observed-vs-required value at all.
+ * These two formatters mirror the same verdicts as bounded scalars that survive
+ * compaction.
+ */
+export function summarizeCoverageFloors(
+  floors: readonly V9PublicationCoverageFloor[],
+): string {
+  return floors
+    .map(
+      (floor) =>
+        `${floor.id}:${floor.status}:observed=${floor.observed ?? "null"},required=${floor.required}`,
+    )
+    .join(";");
+}
+
+export function summarizeHoldReasons(
+  reasons: readonly V9PublicationHoldReason[],
+): string {
+  return reasons
+    .map((reason) => {
+      if (reason.code === "coverage-floor-failed") {
+        return `${reason.code}:${reason.floorIds.join("|")}`;
+      }
+      if (reason.code === "producer-failed-pipeline-gap") {
+        return `${reason.code}:${reason.assetId}:${reason.reasonCode}:${reason.effect}`;
+      }
+      if (reason.code === "assessment-failed") {
+        return `${reason.code}:${reason.detail}`;
+      }
+      return reason.code;
+    })
+    .join(",");
+}
+
+/**
+ * Per-asset bridge-join diagnostics are the largest field this producer emits
+ * (~240 assets carrying nested join arrays) and alone hold the row past the
+ * 64 KiB persistence cap — where the compactor rewrote the whole array as a
+ * single count anyway and stamped the run `cron-metadata-over-64-kib`,
+ * masking its real degradation reason. Emit the bounded aggregate eagerly so
+ * the counts survive under the cap; per-asset detail stays replayable from the
+ * publication candidate.
+ */
+export function summarizeBridgeJoinDiagnostics(
+  diagnostics: readonly SafetyScoreV9BridgeJoinDiagnostic[],
+): {
+  assetCount: number;
+  applicableAssetCount: number;
+  unmatchedRowIdentityCount: number;
+  unprovenRouteJoinCount: number;
+} {
+  let applicableAssetCount = 0;
+  let unmatchedRowIdentityCount = 0;
+  let unprovenRouteJoinCount = 0;
+  for (const diagnostic of diagnostics) {
+    if (diagnostic.applicabilityBranch === "applicable") {
+      applicableAssetCount += 1;
+    }
+    unmatchedRowIdentityCount += diagnostic.unmatchedRowIdentities.length;
+    unprovenRouteJoinCount += diagnostic.unprovenRouteJoins.length;
+  }
+  return {
+    assetCount: diagnostics.length,
+    applicableAssetCount,
+    unmatchedRowIdentityCount,
+    unprovenRouteJoinCount,
+  };
+}
+
+export function logPublicationGenerationDeltas(
+  candidate: SafetyScoreV9CurrentResponse,
+  accepted: SafetyScoreV9AcceptedPublicationBaseline | null,
+): void {
+  if (accepted === null) return;
+  const acceptedById = new Map(accepted.cards.map((card) => [card.id, card]));
+  const primaryRouteChurn: Array<Record<string, unknown>> = [];
+  const capacityChanges: Array<Record<string, unknown>> = [];
+  const pillarChanges: Array<Record<string, unknown>> = [];
+  for (const card of candidate.cards) {
+    const prior = acceptedById.get(card.id);
+    if (
+      prior === undefined ||
+      !("breakdowns" in card) ||
+      card.breakdowns === null ||
+      prior.pillarScores === null
+    ) {
+      continue;
+    }
+    const candidatePrimary = card.breakdowns.exit.primaryRoute?.key ?? null;
+    const acceptedPrimary = prior.primaryRouteKey;
+    const candidateCapacity =
+      card.breakdowns.exit.primaryRoute?.capacity?.executableUsd ?? null;
+    const acceptedCapacity = prior.primaryRouteCapacityUsd;
+    if (
+      candidatePrimary !== acceptedPrimary &&
+      primaryRouteChurn.length < 20
+    ) {
+      primaryRouteChurn.push({
+        assetId: card.id,
+        acceptedPrimary,
+        candidatePrimary,
+        exitScoreDelta:
+          card.breakdowns.exit.publishedScore === null || prior.pillarScores.exit === null
+            ? null : card.breakdowns.exit.publishedScore - prior.pillarScores.exit,
+      });
+    }
+    if (
+      candidateCapacity !== acceptedCapacity &&
+      capacityChanges.length < 20
+    ) {
+      capacityChanges.push({
+        assetId: card.id,
+        acceptedCapacityUsd: acceptedCapacity,
+        candidateCapacityUsd: candidateCapacity,
+        deltaUsd:
+          candidateCapacity === null || acceptedCapacity === null
+            ? null
+            : candidateCapacity - acceptedCapacity,
+      });
+    }
+    for (const pillar of ["backing", "exit", "control"] as const) {
+      const currentScore = card.breakdowns[pillar].publishedScore;
+      const priorScore = prior.pillarScores[pillar];
+      const delta = currentScore === null || priorScore === null ? null : currentScore - priorScore;
+      if (delta !== null && Math.abs(delta) >= 1 && pillarChanges.length < 20) {
+        pillarChanges.push({ assetId: card.id, pillar, delta });
+      }
+    }
+  }
+  if (
+    primaryRouteChurn.length === 0 &&
+    capacityChanges.length === 0 &&
+    pillarChanges.length === 0
+  ) return;
+  logWorkerEvent({
+    scope: "lib",
+    level:
+      primaryRouteChurn.some(
+        (item) =>
+          typeof item.exitScoreDelta === "number" &&
+          Math.abs(item.exitScoreDelta) >= 10,
+      ) ||
+      capacityChanges.some((item) => {
+        const acceptedCapacity = item.acceptedCapacityUsd;
+        const candidateCapacity = item.candidateCapacityUsd;
+        return (
+          typeof acceptedCapacity === "number" &&
+          acceptedCapacity >= 100_000 &&
+          typeof candidateCapacity === "number" &&
+          candidateCapacity <= acceptedCapacity * 0.5
+        );
+      })
+        ? "warn"
+        : "info",
+    event: "safety_score_v9_generation_delta",
+    job: "compute-safety-score-v9",
+    message: "Safety Score V9 route or pillar state changed between accepted generations",
+    metadata: {
+      acceptedPublicationGenerationId: accepted.publicationGenerationId,
+      candidatePublicationGenerationId: candidate.publicationGenerationId,
+      primaryRouteChurn,
+      capacityChanges,
+      pillarChanges,
+    },
+  });
+}
 
 export function observationCoverageFloors(
   observedCount: number,

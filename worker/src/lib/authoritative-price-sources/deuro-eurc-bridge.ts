@@ -1,10 +1,7 @@
-import { encodeFunctionData, keccak256, parseAbi } from "viem/utils";
+import { encodeFunctionData, parseAbi } from "viem/utils";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { throwIfAborted } from "../abort";
 import { CIRCUIT_SOURCE } from "../constants";
-import { fetchEvmRpcBatch, type EvmRpcBatchCall } from "../evm-rpc";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
-import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
 import {
   buildParentDerivedLiveOverride,
   PROTOCOL_REDEEM_SOURCE,
@@ -15,6 +12,7 @@ import {
   type PriceSourceProvider,
   type TrustedOverrideParent,
 } from "./helpers";
+import { fetchCanonicalPinnedEthereumState, fetchRedemptionHead, type RedemptionHead } from "./pinned-ethereum-runtime";
 
 const EURC_BRIDGE = "0xdcc4835b34b4c05eb28b8defac4d03d00842c2df";
 const EURS_BRIDGE = "0x73f38ca06b27eaefb1612d062d885f58924f5897";
@@ -44,59 +42,35 @@ const ABI = parseAbi([
   "function flags(address) view returns (uint256)",
   "function calculateFee(uint256) view returns (uint256)",
 ]);
-const WORD = /^0x[0-9a-fA-F]{64}$/;
 const addressWord = (address: string) => `0x${address.slice(2).padStart(64, "0")}`;
-const isEvenHex = (value: unknown): value is `0x${string}` =>
-  typeof value === "string" && /^0x[0-9a-f]+$/i.test(value) && value.length % 2 === 0;
-const isWord = (value: unknown): value is `0x${string}` => typeof value === "string" && WORD.test(value);
-
-interface PinnedHead {
-  number: string;
-  hash: string;
-  observedAt: number;
-}
-
-async function confirmCanonicalHead(
-  head: PinnedHead,
-  options: { signal?: AbortSignal; extraRpcUrls: string[]; chainRpcs: LivePriceContext["chainRpcs"]; maxRetries: number },
-): Promise<boolean> {
-  const closing = (await fetchEvmRpcBatch("ethereum", [
-    { method: "eth_getBlockByNumber", params: [head.number, false] },
-  ], options))?.[0] as { hash?: string } | undefined;
-  throwIfAborted(options.signal);
-  return closing?.hash === head.hash;
-}
 
 async function evaluateEurcBridgeLane(
   parent: TrustedOverrideParent,
-  head: PinnedHead,
-  options: { signal?: AbortSignal; extraRpcUrls: string[]; chainRpcs: LivePriceContext["chainRpcs"]; maxRetries: number },
+  head: RedemptionHead,
   reject: (lane: string, reason: string) => null,
 ): Promise<CurrentPriceOverride | null> {
   const lane = "deuro-eurc-bridge";
-  const block = { blockHash: head.hash, requireCanonical: true };
-  const call = (to: string, data: string): EvmRpcBatchCall => ({ method: "eth_call", params: [{ to, data }, block] });
-  const results = await fetchEvmRpcBatch("ethereum", [
-    { method: "eth_getCode", params: [EURC_BRIDGE, block] },
-    { method: "eth_getCode", params: [DEURO, block] },
-    call(EURC_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "eur" })),
-    call(EURC_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "dEURO" })),
-    call(EURC_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "minted" })),
-    call(DEURO, encodeFunctionData({ abi: ABI, functionName: "isMinter", args: [EURC_BRIDGE] })),
-    call(EURC, encodeFunctionData({ abi: ABI, functionName: "balanceOf", args: [EURC_BRIDGE] })),
-    call(EURC, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
-    call(EURC, encodeFunctionData({ abi: ABI, functionName: "paused" })),
-    call(EURC, encodeFunctionData({ abi: ABI, functionName: "isBlacklisted", args: [EURC_BRIDGE] })),
-  ], options);
-  throwIfAborted(options.signal);
-  if (!results) return reject(lane, "state-unavailable");
-  if (results.length !== 10) return reject(lane, "state-invalid");
-  const [bridgeCode, tokenCode, ...words] = results;
-  if (!isEvenHex(bridgeCode) || !isEvenHex(tokenCode) ||
-      keccak256(bridgeCode) !== EURC_BRIDGE_CODE_HASH ||
-      keccak256(tokenCode) !== DEURO_CODE_HASH ||
-      !words.every(isWord)) return reject(lane, "state-invalid-or-code-mismatch");
-  const [eur, deuro, mintedHex, minterHex, balanceHex, decimalsHex, pausedHex, blacklistedHex] = words;
+  const pinned = await fetchCanonicalPinnedEthereumState({
+    mode: "redemption",
+    head,
+    reject: (reason) => reject(lane, reason),
+    reviewedCodeHashes: [
+      [EURC_BRIDGE, EURC_BRIDGE_CODE_HASH],
+      [DEURO, DEURO_CODE_HASH],
+    ],
+    buildCalls: (_block, call) => [
+      call(EURC_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "eur" })),
+      call(EURC_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "dEURO" })),
+      call(EURC_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "minted" })),
+      call(DEURO, encodeFunctionData({ abi: ABI, functionName: "isMinter", args: [EURC_BRIDGE] })),
+      call(EURC, encodeFunctionData({ abi: ABI, functionName: "balanceOf", args: [EURC_BRIDGE] })),
+      call(EURC, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
+      call(EURC, encodeFunctionData({ abi: ABI, functionName: "paused" })),
+      call(EURC, encodeFunctionData({ abi: ABI, functionName: "isBlacklisted", args: [EURC_BRIDGE] })),
+    ],
+  });
+  if (!pinned) return null;
+  const [eur, deuro, mintedHex, minterHex, balanceHex, decimalsHex, pausedHex, blacklistedHex] = pinned.callResults;
   if (eur.toLowerCase() !== addressWord(EURC) || deuro.toLowerCase() !== addressWord(DEURO) ||
       BigInt(minterHex) !== 1n || BigInt(decimalsHex) !== 6n || BigInt(pausedHex) !== 0n ||
       BigInt(blacklistedHex) !== 0n) return reject(lane, "identity-or-redemption-disabled");
@@ -105,49 +79,44 @@ async function evaluateEurcBridgeLane(
   // Deployed immutable burn ignores the mint horizon, but requires minter permission,
   // allowance and minted capacity. Require 1,000 EUR exit depth and full bridge coverage.
   if (minted < MIN_EXIT_DEURO || balance * 10n ** 12n < minted) return reject(lane, "capacity-insufficient");
-  if (!(await confirmCanonicalHead(head, options))) return reject(lane, "canonical-check-failed");
-  return buildParentDerivedLiveOverride(parent, 1, head.observedAt);
+  if (!(await pinned.verifyCanonical())) return null;
+  return buildParentDerivedLiveOverride(parent, 1, pinned.blockTs);
 }
 
 async function evaluateEursBridgeLane(
   parent: TrustedOverrideParent,
-  head: PinnedHead,
-  options: { signal?: AbortSignal; extraRpcUrls: string[]; chainRpcs: LivePriceContext["chainRpcs"]; maxRetries: number },
+  head: RedemptionHead,
   reject: (lane: string, reason: string) => null,
 ): Promise<CurrentPriceOverride | null> {
   const lane = "deuro-eurs-bridge";
-  const block = { blockHash: head.hash, requireCanonical: true };
-  const call = (to: string, data: string): EvmRpcBatchCall => ({ method: "eth_call", params: [{ to, data }, block] });
   // StablecoinBridge._burn is fee-less (18 -> 2 decimal truncation via 10^16);
   // EURSToken has no paused()/isBlacklisted(), so pin its active zero-fee delegate,
   // frozen slot, address flags and calculateFee(1000 EURS) == 0 alongside bridge coverage.
-  const results = await fetchEvmRpcBatch("ethereum", [
-    { method: "eth_getCode", params: [EURS_BRIDGE, block] },
-    { method: "eth_getCode", params: [DEURO, block] },
-    { method: "eth_getCode", params: [EURS, block] },
-    { method: "eth_getCode", params: [EURS_DELEGATE, block] },
-    { method: "eth_getStorageAt", params: [EURS, EURS_DELEGATE_SLOT, block] },
-    { method: "eth_getStorageAt", params: [EURS, EURS_FROZEN_SLOT, block] },
-    call(EURS_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "eur" })),
-    call(EURS_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "dEURO" })),
-    call(EURS_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "minted" })),
-    call(DEURO, encodeFunctionData({ abi: ABI, functionName: "isMinter", args: [EURS_BRIDGE] })),
-    call(EURS, encodeFunctionData({ abi: ABI, functionName: "balanceOf", args: [EURS_BRIDGE] })),
-    call(EURS, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
-    call(EURS, encodeFunctionData({ abi: ABI, functionName: "flags", args: [EURS_BRIDGE] })),
-    call(EURS, encodeFunctionData({ abi: ABI, functionName: "calculateFee", args: [EURS_FEE_PROBE_RAW] })),
-  ], options);
-  throwIfAborted(options.signal);
-  if (!results) return reject(lane, "state-unavailable");
-  if (results.length !== 14) return reject(lane, "state-invalid");
-  const [bridgeCode, tokenCode, eursCode, delegateCode, ...words] = results;
-  if (!isEvenHex(bridgeCode) || !isEvenHex(tokenCode) || !isEvenHex(eursCode) || !isEvenHex(delegateCode) ||
-      keccak256(bridgeCode) !== EURS_BRIDGE_CODE_HASH ||
-      keccak256(tokenCode) !== DEURO_CODE_HASH ||
-      keccak256(eursCode) !== EURS_CODE_HASH ||
-      keccak256(delegateCode) !== EURS_DELEGATE_CODE_HASH ||
-      !words.every(isWord)) return reject(lane, "state-invalid-or-code-mismatch");
-  const [delegateSlotHex, frozenSlotHex, eur, deuro, mintedHex, minterHex, balanceHex, decimalsHex, flagsHex, feeHex] = words;
+  const pinned = await fetchCanonicalPinnedEthereumState({
+    mode: "redemption",
+    head,
+    reject: (reason) => reject(lane, reason),
+    reviewedCodeHashes: [
+      [EURS_BRIDGE, EURS_BRIDGE_CODE_HASH],
+      [DEURO, DEURO_CODE_HASH],
+      [EURS, EURS_CODE_HASH],
+      [EURS_DELEGATE, EURS_DELEGATE_CODE_HASH],
+    ],
+    buildCalls: (block, call) => [
+      { method: "eth_getStorageAt", params: [EURS, EURS_DELEGATE_SLOT, block] },
+      { method: "eth_getStorageAt", params: [EURS, EURS_FROZEN_SLOT, block] },
+      call(EURS_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "eur" })),
+      call(EURS_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "dEURO" })),
+      call(EURS_BRIDGE, encodeFunctionData({ abi: ABI, functionName: "minted" })),
+      call(DEURO, encodeFunctionData({ abi: ABI, functionName: "isMinter", args: [EURS_BRIDGE] })),
+      call(EURS, encodeFunctionData({ abi: ABI, functionName: "balanceOf", args: [EURS_BRIDGE] })),
+      call(EURS, encodeFunctionData({ abi: ABI, functionName: "decimals" })),
+      call(EURS, encodeFunctionData({ abi: ABI, functionName: "flags", args: [EURS_BRIDGE] })),
+      call(EURS, encodeFunctionData({ abi: ABI, functionName: "calculateFee", args: [EURS_FEE_PROBE_RAW] })),
+    ],
+  });
+  if (!pinned) return null;
+  const [delegateSlotHex, frozenSlotHex, eur, deuro, mintedHex, minterHex, balanceHex, decimalsHex, flagsHex, feeHex] = pinned.callResults;
   if (delegateSlotHex.toLowerCase() !== addressWord(EURS_DELEGATE) ||
       BigInt(frozenSlotHex) !== 0n ||
       eur.toLowerCase() !== addressWord(EURS) || deuro.toLowerCase() !== addressWord(DEURO) ||
@@ -157,10 +126,10 @@ async function evaluateEursBridgeLane(
   const minted = BigInt(mintedHex);
   const balance = BigInt(balanceHex);
   if (minted < MIN_EXIT_DEURO || balance * 10n ** 16n < minted) return reject(lane, "capacity-insufficient");
-  if (!(await confirmCanonicalHead(head, options))) return reject(lane, "canonical-check-failed");
+  if (!(await pinned.verifyCanonical())) return null;
   const price = parent.trustedParent.price;
   const { observedAt, observedAtMode } = selectOldestObservedClock([
-    parent.trustedParent, { observedAt: head.observedAt, observedAtMode: "upstream" },
+    parent.trustedParent, { observedAt: pinned.blockTs, observedAtMode: "upstream" },
   ]);
   const maxAgeSec = getPricingSourceRegistryEntry(PROTOCOL_REDEEM_SOURCE)?.maxTrustedAgeSec;
   if (maxAgeSec == null || Math.floor(Date.now() / 1000) - observedAt > maxAgeSec) return reject(lane, "dependency-age");
@@ -220,29 +189,15 @@ export async function fetchDeuroEurcBridgePrice(context: LivePriceContext, signa
   }
 
   const headLane = eurcParent ? "deuro-eurc-bridge" : "deuro-eurs-bridge";
-  const options = { signal, extraRpcUrls: getPublicFallbackRpcUrls("ethereum"), chainRpcs: context.chainRpcs, maxRetries: 0 };
-  const head = (await fetchEvmRpcBatch("ethereum", [
-    { method: "eth_getBlockByNumber", params: ["latest", false] },
-  ], options))?.[0] as { number?: string; hash?: string; timestamp?: string } | undefined;
-  throwIfAborted(signal);
-  if (!head) return reject(headLane, "head-unavailable");
-  if (!/^0x[0-9a-f]+$/i.test(head.number ?? "") || !WORD.test(head.hash ?? "") ||
-      !/^0x[0-9a-f]+$/i.test(head.timestamp ?? "")) return reject(headLane, "head-invalid");
-  const blockNumber = Number(BigInt(head.number!));
-  if (!Number.isSafeInteger(blockNumber) || blockNumber <= 0 || BigInt(head.hash!) === 0n) return reject(headLane, "head-invalid");
-  const observedAt = Number(BigInt(head.timestamp!));
-  const now = Math.floor(Date.now() / 1000);
-  if (!Number.isSafeInteger(observedAt) || observedAt <= 0 || observedAt > now + 60 || now - observedAt > 300) {
-    return reject(headLane, "head-stale-or-invalid");
-  }
-  const pinnedHead: PinnedHead = { number: head.number!, hash: head.hash!, observedAt };
+  const head = await fetchRedemptionHead(context, (reason) => reject(headLane, reason), signal);
+  if (!head) return null;
 
   // Preserve both lane refusals in lastRejectionReason (with lastUntrustedParent cleared)
   // so the attempt ledger never drops either EURC bridge failure or EURS parent refusal (R4).
   const rejections: string[] = [];
   if (eurcParent) {
     laneRejection = null;
-    const eurcResult = await evaluateEurcBridgeLane(eurcParent, pinnedHead, options, reject);
+    const eurcResult = await evaluateEurcBridgeLane(eurcParent, head, reject);
     if (eurcResult) {
       context.lastRejectionReason = null;
       return eurcResult;
@@ -253,7 +208,7 @@ export async function fetchDeuroEurcBridgePrice(context: LivePriceContext, signa
   }
   if (eursParent) {
     laneRejection = null;
-    const eursResult = await evaluateEursBridgeLane(eursParent, pinnedHead, options, reject);
+    const eursResult = await evaluateEursBridgeLane(eursParent, head, reject);
     if (eursResult) {
       context.lastRejectionReason = null;
       return eursResult;

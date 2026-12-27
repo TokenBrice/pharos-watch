@@ -1,3 +1,4 @@
+import { hasValidChallengerClocks } from "../lib/dex-liquidity-challengers/types";
 import { DEPEG_LEDGER_MANIFEST_KEY, DEPEG_LEDGER_PAGE_SIZE, DepegLedgerManifestSchema } from "@shared/types/depeg-event-projection";
 import { Sha256Schema } from "@shared/types/safety-schema-primitives";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -74,16 +75,9 @@ interface DexAvailabilityRow {
 
 interface PoolAvailabilityRow {
   stablecoin_id: string;
-  snapshot_at: number | null;
-  has_rows: number | null;
-}
-
-function isFreshTimestamp(timestamp: number | null | undefined, nowSec: number, maxAgeSec: number): boolean {
-  return typeof timestamp === "number" &&
-    Number.isFinite(timestamp) &&
-    timestamp > 0 &&
-    timestamp <= nowSec &&
-    nowSec - timestamp <= maxAgeSec;
+  snapshot_at: number;
+  published_at: number;
+  has_rows: number;
 }
 
 async function loadDexAvailability(
@@ -142,29 +136,25 @@ async function loadPoolAvailability(
   nowSec: number,
 ): Promise<Map<string, boolean>> {
   try {
-    const where = stablecoinId ? " WHERE stablecoin_id = ?" : " WHERE stablecoin_id != '__global__'";
+    const where = stablecoinId ? "heads.stablecoin_id = ?" : "heads.stablecoin_id != '__global__'";
     const stmt = db.prepare(
-      `SELECT /* pharos:depeg-events:pool-availability */ stablecoin_id, snapshot_at, has_rows
-         FROM (
-           SELECT heads.stablecoin_id, publication.snapshot_at,
-                  CASE WHEN heads.source_coverage_complete = 1 THEN heads.has_rows ELSE 0 END AS has_rows
-             FROM dex_price_challenger_heads_v2 heads
-             JOIN dex_price_challenger_publications_v2 publication
-               ON publication.publication_id = heads.publication_id AND publication.sealed = 1
-           UNION ALL
-           SELECT snapshots.stablecoin_id, snapshots.snapshot_at,
-                  CASE WHEN snapshots.source_coverage_complete = 1 THEN snapshots.has_rows ELSE 0 END AS has_rows
-             FROM dex_price_challenger_snapshots snapshots
-            WHERE NOT EXISTS (SELECT 1 FROM dex_price_challenger_heads_v2 heads
-                               WHERE heads.stablecoin_id = snapshots.stablecoin_id)
-         )${where}`,
+      `SELECT /* pharos:depeg-events:pool-availability */ heads.stablecoin_id, publication.snapshot_at,
+              publication.published_at, heads.has_rows
+         FROM dex_price_challenger_heads_v2 heads
+         JOIN dex_price_challenger_publications_v2 publication
+           ON publication.publication_id = heads.publication_id AND publication.sealed = 1
+        WHERE ${where} AND heads.source_coverage_complete = 1 AND heads.has_rows = 1
+          AND EXISTS (SELECT 1 FROM dex_price_challenger_payloads_v2 payload
+                       WHERE payload.publication_id = heads.publication_id
+                         AND payload.stablecoin_id = heads.stablecoin_id)`,
     );
     const result = stablecoinId
       ? await stmt.bind(stablecoinId).all<PoolAvailabilityRow>()
       : await stmt.all<PoolAvailabilityRow>();
     return new Map((result.results ?? []).map((row) => [
       row.stablecoin_id,
-      row.has_rows === 1 && isFreshTimestamp(row.snapshot_at, nowSec, DEX_FRESHNESS_SEC),
+      row.has_rows === 1 && hasValidChallengerClocks(row.snapshot_at, row.published_at, nowSec) &&
+        nowSec - row.snapshot_at <= DEX_FRESHNESS_SEC,
     ]));
   } catch (err) {
     const msg = toErrorMessage(err);

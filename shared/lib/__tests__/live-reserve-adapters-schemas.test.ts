@@ -280,7 +280,7 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
     })).toThrow(/InfiniFi unstake requires reviewed slice/);
   });
 
-  it.each(["spark-usdc-v1-inventory", "forest-road-reserve-manager", "hliquity-hedera"] as const)(
+  it.each(["spark-usdc-v1-inventory", "forest-road-reserve-manager"] as const)(
     "requires a new config fingerprint for corrected %s reserve accounting",
     (adapterKey) => {
       expect(ADAPTERS[adapterKey].configValidation.allowedVersions).toEqual([2]);

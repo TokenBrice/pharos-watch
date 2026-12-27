@@ -55,6 +55,16 @@ type ObserverWireFields = Required<Pick<LiveReserveRedemptionTelemetryKnownField
 >>;
 
 export interface ExecutableRedemptionObservation extends ObserverWireFields {
+  /** Verified vault reads at this observation's blockNumber and sourceTimestamp. */
+  vault?: {
+    chain: string;
+    address: string;
+    assetAddress: string;
+    totalAssetsRaw: bigint;
+    idleUnderlyingBalanceRaw: bigint;
+    /** Only set when measured on-chain, never inferred from the output asset. */
+    assetDecimals?: number;
+  };
   capacityRaw: bigint;
   capacitySource: string;
   /** A placeholder zero is never a measured zero. */

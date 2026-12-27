@@ -24,7 +24,8 @@ import {
   decodePublicationDictionary,
   PUBLICATION_DICTIONARY_MAX_READ_PACKED_BYTES,
 } from "../../src/lib/safety-score-v9/publication-dictionary";
-import { parseSafetyScoreV9PublicationReplayCacheRows } from "../../src/lib/safety-score-v9/publication-replay-capture";
+import { parseSafetyScoreV9InputCacheValue } from "../../src/lib/safety-score-v9/native-input";
+import { parseSafetyScoreV9PublicationReplayCacheRows, parseSafetyScoreV9PublicationReplayCapture } from "../../src/lib/safety-score-v9/publication-replay-capture";
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);
 export const SafetyScoreCaptureArchiveIndexSchema = z.object({
@@ -338,5 +339,11 @@ export async function decodeArchiveExport(index: SafetyScoreCaptureArchiveIndex,
   if (cards.publicationGenerationId !== object.generationId || cards.publishedAtSec !== object.publishedAt ||
       cards.policyVersion !== object.methodologyVersion || cards.policy.semanticDigest !== object.policyDigest ||
       cards.evaluationBuildDigest !== object.evaluationBuildDigest) throw new Error("capture-archive-cards-identity-mismatch");
+  const base = await parseSafetyScoreV9InputCacheValue(rows.baseValue);
+  if (base.baseInputGenerationId !== cards.baseInputGenerationId || base.clockSec !== object.publishedAt) {
+    throw new Error("capture-archive-base-identity-mismatch");
+  }
+  const replay = await parseSafetyScoreV9PublicationReplayCapture(rows.deltaValue, base);
+  if (replay.publicationGenerationId !== object.generationId) throw new Error("capture-archive-delta-identity-mismatch");
   return { cacheExport, cards };
 }

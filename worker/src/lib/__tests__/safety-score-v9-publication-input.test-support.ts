@@ -122,7 +122,14 @@ async function archiveG5AcceptedCapture(compiledInput: NativeSafetyScoreV9Input,
   } as unknown as R2Bucket;
   const db = {
     prepare: () => ({ bind: (...args: unknown[]) => ({ args }) }),
-    batch: async (stmts: Array<{ args?: unknown[] }>) => { capturedBinds = stmts[0]?.args ?? []; return stmts.map(() => ({ success: true, results: [], meta: { changes: 1 } })); },
+    batch: async (stmts: Array<{ args?: unknown[] }>) => {
+      capturedBinds = stmts[0]?.args ?? [];
+      return stmts.map((stmt, index) => ({
+        success: true,
+        results: index === 1 && JSON.stringify(capturedBinds.slice(0, 8)) === JSON.stringify(stmt.args) ? [{ 1: 1 }] : [],
+        meta: { changes: 1 },
+      }));
+    },
   } as unknown as D1Database;
   const archiveResult = await archiveSafetyScoreCapture({
     db, bucket, publication,

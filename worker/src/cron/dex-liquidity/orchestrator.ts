@@ -1581,8 +1581,6 @@ async function persistDexLiquidityScoreState(
         snapshotRowsWritten: 0,
         skipped: true,
         writeFailed: false,
-        historyRowsPruned: 0,
-        retentionPruneFailed: false,
       },
     };
   }
@@ -1692,8 +1690,6 @@ async function persistDexLiquidityScoreState(
       snapshotRowsWritten: 0,
       skipped: false,
       writeFailed: false,
-      historyRowsPruned: 0,
-      retentionPruneFailed: false,
     };
   await ctx.reportDexProgress("persistence-history-complete", {
     message: "Reconciled DEX liquidity history", providerFamily: "d1", done: historicalSnapshot.snapshotRowsWritten,
@@ -1705,14 +1701,13 @@ async function persistDexLiquidityScoreState(
     metadata: {
       generationId: persistence.generationId,
       orphanCleanupFailed: persistence.orphanCleanupFailed,
-      retentionPruneFailed: historicalSnapshot.retentionPruneFailed,
       dexPriceDiagnostics,
     },
     counts: {
       rowsWritten: scoreState.scoreResults.size, placeholderRowsWritten: persistence.placeholderCount,
       inactiveMetricRowsSkipped: persistence.inactiveMetricRowsSkipped,
       inactiveMetricIdsSkipped: persistence.inactiveMetricIdsSkipped?.slice(0, 25) ?? [], orphanRowsDeleted: persistence.orphanRowsDeleted,
-      historicalSnapshotRows: historicalSnapshot.snapshotRowsWritten, historicalRowsPruned: historicalSnapshot.historyRowsPruned,
+      historicalSnapshotRows: historicalSnapshot.snapshotRowsWritten,
     },
   });
 

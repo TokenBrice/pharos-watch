@@ -312,25 +312,6 @@ export function selectDexPriceChallengerRowsFromPools(
   return selectedPools;
 }
 
-/**
- * Non-display challenger projection persisted on the current/run rows. It uses
- * the same TVL-bounded membership as the v2 publication so the legacy fallback
- * does not depend on the display-oriented top-10 top_pools_json slice.
- */
-export function buildStoredChallengerPoolsJson(
-  stablecoinId: string,
-  pools: PoolEntry[],
-  minPoolTvlUsd: number,
-  nowSec = Math.floor(Date.now() / 1000),
-  curveNavRejections?: readonly CurveNavQuoteRejectionRecord[],
-): string | null {
-  const rows = selectDexPriceChallengerRowsFromPools(stablecoinId, pools, minPoolTvlUsd, nowSec, curveNavRejections);
-  return rows.length === 0
-    ? null
-    : JSON.stringify(rows.map(({ stablecoinId: _stablecoinId, priceUsd, ...row }) =>
-      row.upstreamKeys || row.curveNavSpotQuote ? { ...row, lineagePriceUsd: priceUsd } : { ...row, priceUsd }));
-}
-
 export async function publishDexPriceChallengerSnapshots(
   db: D1Database,
   input: {
@@ -433,14 +414,6 @@ export async function publishDexPriceChallengerSnapshots(
               ) THEN 1 ELSE 0 END
          FROM dex_price_challenger_publications_v2 publication, json_each(?) coins
         WHERE publication.publication_id = ? AND coins.type = 'text'
-          AND (EXISTS (
-            SELECT 1 FROM dex_price_challenger_heads_v2 head
-             WHERE head.stablecoin_id = CAST(coins.value AS TEXT)
-          ) OR NOT EXISTS (
-            SELECT 1 FROM dex_price_challenger_snapshots legacy
-             WHERE legacy.stablecoin_id = CAST(coins.value AS TEXT)
-               AND legacy.snapshot_at > publication.snapshot_at
-          ))
           AND EXISTS (
             SELECT 1 FROM dex_liquidity current
             JOIN dex_liquidity_publication_generations generation

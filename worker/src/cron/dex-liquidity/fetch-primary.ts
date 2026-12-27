@@ -72,8 +72,6 @@ import {
 import {
   attachDefiLlamaCurvePoolIdentities,
   curveTokenSet,
-  DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES,
-  DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS,
   type CurveCacheEntry,
   type CurveCachedIdentity,
   type CurveNegativeCachedIdentity,
@@ -88,7 +86,6 @@ import { parseStrictFiniteDecimal } from "./direct-api-json";
 import { DEX_CURVE_FETCH_CONCURRENCY } from "@shared/lib/cron-jobs";
 const PRIMARY_SOURCE_JSON_TIMEOUT_MS = 30_000;
 const POOL_IDENTITY_PHASE_BUDGET_MS = 30_000;
-const CURVE_IDENTITY_PHASE_BUDGET_MS = 30_000;
 /** DeFiLlama pool UUID → physical pool id. Cached mappings refresh via deterministic hourly slices. */
 const POOL_IDENTITIES_CACHE_KEY = "dex-defillama-pool-identities";
 const POOL_IDENTITIES_CACHE_LIMIT = 10_000;
@@ -112,17 +109,15 @@ interface PoolIdentityFetchBudget {
   deferredProjects: Set<string>;
 }
 
-function deferIdentity(budget: PoolIdentityFetchBudget, project: string, count = 1) {
-  if (!count) return;
-  budget.summary.deferred += count;
+function deferIdentity(budget: PoolIdentityFetchBudget, project: string) {
+  budget.summary.deferred++;
   budget.deferredProjects.add(project);
   budget.summary.deferredProjects = budget.deferredProjects.size;
 }
 
 /** Record only attempted reads as provider failures. The retry helper drains non-OK responses and can return null. */
 async function fetchIdentity(
-  uuid: string, budget: PoolIdentityFetchBudget, deadlineMs: number, timeoutMs: number,
-  maxResponseBytes: number, signal?: AbortSignal,
+  uuid: string, budget: PoolIdentityFetchBudget, deadlineMs: number, signal?: AbortSignal,
 ) {
   throwIfAborted(signal);
   const remainingMs = deadlineMs - Date.now();
@@ -134,7 +129,8 @@ async function fetchIdentity(
     res = await fetchJsonWithRetry<unknown>(
       defiLlamaPoolEnrichedUrl(uuid), { headers: { "User-Agent": USER_AGENT }, signal }, 0,
       {
-        timeoutMs: Math.min(timeoutMs, remainingMs), deadlineMs, maxResponseBytes,
+        timeoutMs: Math.min(DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS, remainingMs), deadlineMs,
+        maxResponseBytes: DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES,
         throwOnFinalNetworkError: true,
         beforeRequest: () => budget.summary.rateLimitedStatus == null,
         onResponse: (response) => {
@@ -182,13 +178,9 @@ function parseCurveIdentityCache(raw: unknown): Record<string, CurveCacheEntry> 
   return parsed;
 }
 
-function parseNonCurveIdentityCache(raw: unknown): {
-  rawKnown: Record<string, NonCurveCachedIdentity | string>;
-  structuredKnown: Map<string, NonCurveCachedIdentity>;
-} {
+function parseNonCurveIdentityCache(raw: unknown): Record<string, NonCurveCachedIdentity | string> {
   const rawKnown: Record<string, NonCurveCachedIdentity | string> = {};
-  const structuredKnown = new Map<string, NonCurveCachedIdentity>();
-  if (!isRecord(raw)) return { rawKnown, structuredKnown };
+  if (!isRecord(raw)) return rawKnown;
   for (const [uuid, value] of Object.entries(raw)) {
     if (typeof value === "string") {
       // Legacy bare-string entry: retain unlisted entries on write, but never trust as validated.
@@ -214,9 +206,8 @@ function parseNonCurveIdentityCache(raw: unknown): {
       updatedAt: value.updatedAt,
     };
     rawKnown[uuid] = entry;
-    structuredKnown.set(uuid, entry);
   }
-  return { rawKnown, structuredKnown };
+  return rawKnown;
 }
 
 /**
@@ -457,8 +448,6 @@ function isEligibleForPoolIdentityFetch(pool: LlamaPool, dexProjects: ReadonlySe
   return (pool.project === "uniswap-v4" || dexProjects.has(pool.project)) &&
     pool.exposure !== "single" &&
     pool.tvlUsd >= DEX_LIQUIDITY_POOL_MIN_TVL_USD &&
-    pool.project !== "curve-dex" &&
-    !isDefiLlamaPoolIdentityExcluded(pool.project, pool.chain) &&
     !isTrustworthyExactPoolId(pool.pool, pool.project);
 }
 
@@ -466,6 +455,123 @@ function poolIdentityLookupPriority(project: string): number {
   if (project === "fluid-dex") return 0;
   if (project === "uniswap-v4") return 1;
   return 2;
+}
+
+interface IdentityTarget {
+  uuid: string;
+  project: string;
+  chain: string;
+  tokens: string;
+  tvlUsd: number;
+}
+
+type IdentityEntry = CurveCacheEntry | NonCurveCachedIdentity;
+
+function physicalId(entry: IdentityEntry) {
+  return "poolAddress" in entry ? entry.poolAddress : entry.id;
+}
+
+function sameIdentity(left: IdentityEntry, right: IdentityEntry) {
+  return left.chain === right.chain && left.tokens === right.tokens &&
+    ("project" in left ? left.project : "curve-dex") === ("project" in right ? right.project : "curve-dex") &&
+    physicalId(left) === physicalId(right);
+}
+
+/** Keep both wire formats, including unlisted legacy strings, without renewing positive entries on every read. */
+async function persistIdentityCache(
+  db: D1Database, key: string, limit: number, cache: Record<string, IdentityEntry | string>,
+  evicted: Set<string>, writes: Map<string, IdentityEntry>, nowMs: number, signal?: AbortSignal,
+) {
+  let changed = false;
+  for (const [uuid, entry] of writes) {
+    evicted.delete(uuid);
+    const prev = cache[uuid];
+    if (!prev || typeof prev === "string" || physicalId(entry) === null || !sameIdentity(prev, entry)) changed = true;
+  }
+  if (!changed && ![...evicted].some((uuid) => Object.hasOwn(cache, uuid))) return;
+
+  const keep = Object.entries(cache).filter(([uuid, entry]) => {
+    if (evicted.has(uuid) || writes.has(uuid)) return false;
+    return typeof entry === "string" || physicalId(entry) !== null ||
+      ("updatedAt" in entry && nowMs - entry.updatedAt < POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS);
+  });
+  try {
+    await setCache(db, key, JSON.stringify(Object.fromEntries([...keep, ...writes].slice(-limit))), signal);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    // This run already has the identities. A later run can retry the cache write.
+  }
+}
+
+/** Check cached claims before spending either phase's shared lookup budget. */
+async function resolveIdentityTargets<T>(
+  eligible: Map<string, IdentityTarget>,
+  readCache: (target: IdentityTarget) => { id: string; value: T } | { id: null; updatedAt: number } | undefined,
+  budget: PoolIdentityFetchBudget, phaseCap: number, nowMs: number, signal?: AbortSignal,
+) {
+  const positive = new Map<string, T>();
+  const claimants = new Map<string, string>();
+  const collisions = new Set<string>();
+  const uncached: IdentityTarget[] = [];
+  for (const target of eligible.values()) {
+    const cached = readCache(target);
+    if (!cached || cached.id === null) {
+      if (!cached || nowMs - cached.updatedAt >= POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS) uncached.push(target);
+      continue;
+    }
+    const key = `${target.project}:${target.chain}:${cached.id}`;
+    const previous = claimants.get(key);
+    if (previous !== undefined) {
+      collisions.add(previous);
+      collisions.add(target.uuid);
+    } else {
+      claimants.set(key, target.uuid);
+    }
+    positive.set(target.uuid, cached.value);
+  }
+  for (const uuid of collisions) {
+    positive.delete(uuid);
+    uncached.push(eligible.get(uuid)!);
+  }
+  uncached.sort((a, b) => poolIdentityLookupPriority(a.project) - poolIdentityLookupPriority(b.project) ||
+    b.tvlUsd - a.tvlUsd || a.uuid.localeCompare(b.uuid));
+  const cached = [...positive.keys()].sort().map((uuid) => eligible.get(uuid)!);
+  const { selected, selectedRefreshCount, deferredUncached } = selectBoundedIdentityTargets(
+    uncached, cached, budget.summary.rateLimitedStatus == null ? Math.min(phaseCap, budget.remaining) : 0, nowMs,
+  );
+
+  const failedProjects = new Set<string>();
+  const rowsByProject = new Map<string, unknown[]>();
+  let skippedFetchCount = 0;
+  let failedFetchCount = 0;
+  for (const target of deferredUncached) deferIdentity(budget, target.project);
+  const deadlineMs = Date.now() + POOL_IDENTITY_PHASE_BUDGET_MS;
+  await mapWithConcurrency(selected, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
+    const outcome = await fetchIdentity(target.uuid, budget, deadlineMs, signal);
+    if (outcome === "deferred") {
+      skippedFetchCount++;
+      deferIdentity(budget, target.project);
+    } else if (typeof outcome === "string") {
+      budget.summary[outcome]++;
+      failedFetchCount++;
+      failedProjects.add(target.project);
+    } else {
+      const rows = rowsByProject.get(target.project) ?? [];
+      rows.push(outcome);
+      rowsByProject.set(target.project, rows);
+    }
+  });
+
+  return {
+    positive, rowsByProject, failedProjects, collisions, failedFetchCount,
+    metadata: {
+      fetchedCount: selected.length - skippedFetchCount,
+      skippedFetchCount,
+      deferredCount: deferredUncached.length,
+      cachedCount: cached.length - selectedRefreshCount,
+      ...(budget.summary.rateLimitedStatus != null ? { rateLimitedStatus: budget.summary.rateLimitedStatus } : {}),
+    },
+  };
 }
 
 /**
@@ -500,141 +606,35 @@ async function attachCurvePoolIdentities(
   const rawCachedByUuid = parseCurveIdentityCache(tryParseJson(cachedRow?.value, "dex curve pool identities"));
 
   // Partition EVM-eligible Curve pools into valid positive cache, fresh negative cache, vs uncached.
-  const cachedPhysicalClaimants = new Map<string, Set<string>>();
-  const eligibleByUuid = new Map<string, { uuid: string; chain: string; tokens: string; tvlUsd: number }>();
+  const eligibleByUuid = new Map<string, IdentityTarget>();
   for (const pool of curvePools) {
     const tokens = curveTokenSet(pool.underlyingTokens);
     if (tokens === null) continue;
     const chain = canonicalExitRouteChain(pool.chain);
     const existing = eligibleByUuid.get(pool.pool);
     if (!existing || pool.tvlUsd > existing.tvlUsd) {
-      eligibleByUuid.set(pool.pool, { uuid: pool.pool, chain, tokens, tvlUsd: pool.tvlUsd });
+      eligibleByUuid.set(pool.pool, { uuid: pool.pool, project: pool.project, chain, tokens, tvlUsd: pool.tvlUsd });
     }
   }
-  const matchingPositiveCached: Record<string, CurveCachedIdentity> = {};
-  const uncachedTargets: Array<{ uuid: string; chain: string; tokens: string; tvlUsd: number }> = [];
-  for (const target of eligibleByUuid.values()) {
-    const cached = rawCachedByUuid[target.uuid];
-    if (cached && cached.chain === target.chain && cached.tokens === target.tokens) {
-      if (cached.poolAddress === null) {
-        if (nowMs - cached.updatedAt < POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS) continue;
-        uncachedTargets.push(target);
-        continue;
-      }
-      matchingPositiveCached[target.uuid] = cached;
-      const physicalKey = `${cached.chain}:${cached.poolAddress}`;
-      const claimants = cachedPhysicalClaimants.get(physicalKey) ?? new Set<string>();
-      claimants.add(target.uuid);
-      cachedPhysicalClaimants.set(physicalKey, claimants);
-    } else {
-      uncachedTargets.push(target);
-    }
-  }
-  const collidingCachedUuids = new Set<string>();
-  for (const claimants of cachedPhysicalClaimants.values()) {
-    if (claimants.size > 1) for (const uuid of claimants) collidingCachedUuids.add(uuid);
-  }
-  const cleanPositiveCached: Record<string, CurveCachedIdentity> = {};
-  const cleanCachedUuids: string[] = [];
-  for (const [uuid, entry] of Object.entries(matchingPositiveCached)) {
-    if (collidingCachedUuids.has(uuid)) {
-      const target = eligibleByUuid.get(uuid);
-      if (target) uncachedTargets.push(target);
-      continue;
-    }
-    cleanPositiveCached[uuid] = entry;
-    cleanCachedUuids.push(uuid);
-  }
-  cleanCachedUuids.sort();
-  uncachedTargets.sort((left, right) => right.tvlUsd - left.tvlUsd || left.uuid.localeCompare(right.uuid));
-
-  const cleanCachedTargets = cleanCachedUuids.map((uuid) => eligibleByUuid.get(uuid)!);
-  const { selected: toFetchTargets, selectedRefreshCount, deferredUncached } = selectBoundedIdentityTargets(
-    uncachedTargets,
-    cleanCachedTargets,
-    budget.summary.rateLimitedStatus == null ? budget.remaining : 0,
-    nowMs,
+  const { positive, rowsByProject, collisions, failedFetchCount, metadata } = await resolveIdentityTargets<CurveCachedIdentity>(
+    eligibleByUuid, (target) => {
+      const entry = rawCachedByUuid[target.uuid];
+      if (!entry || entry.chain !== target.chain || entry.tokens !== target.tokens) return;
+      return entry.poolAddress === null ? { id: null, updatedAt: entry.updatedAt } : { id: entry.poolAddress, value: entry };
+    }, budget, budget.remaining, nowMs, signal,
   );
-
-  const fetchedRows: unknown[] = [];
-  let fetchedCount = 0;
-  let skippedFetchCount = 0;
-  let failedFetchCount = 0;
-  deferIdentity(budget, "curve-dex", deferredUncached.length);
-  const deadlineMs = Date.now() + CURVE_IDENTITY_PHASE_BUDGET_MS;
-  await mapWithConcurrency(toFetchTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
-    const outcome = await fetchIdentity(target.uuid, budget, deadlineMs,
-      DEFILLAMA_CURVE_IDENTITIES_TIMEOUT_MS, DEFILLAMA_CURVE_IDENTITIES_MAX_RESPONSE_BYTES, signal);
-    if (outcome === "deferred") {
-      skippedFetchCount++;
-      deferIdentity(budget, "curve-dex");
-      return;
-    }
-    fetchedCount++;
-    if (typeof outcome === "string") {
-      budget.summary[outcome]++;
-      failedFetchCount++;
-    } else {
-      fetchedRows.push(outcome);
-    }
-  });
 
   const freshValidByUuid = new Map<string, CurveCachedIdentity>();
   const cleanNonMatchByUuid = new Map<string, CurveNegativeCachedIdentity>();
-  const collisions = new Set(collidingCachedUuids);
-  const evictedUuids = new Set<string>(collidingCachedUuids);
-  const attachedPoolCount = attachDefiLlamaCurvePoolIdentities(curvePools, { data: fetchedRows }, {
-    cachedByUuid: cleanPositiveCached,
+  const evictedUuids = new Set(collisions);
+  const attachedPoolCount = attachDefiLlamaCurvePoolIdentities(curvePools, { data: rowsByProject.get("curve-dex") ?? [] }, {
+    cachedByUuid: Object.fromEntries(positive),
     nowMs,
     out: { freshValidByUuid, cleanNonMatchByUuid, evictedUuids, collisions },
   });
   budget.summary.collision += collisions.size;
-  for (const uuid of freshValidByUuid.keys()) evictedUuids.delete(uuid);
-  for (const uuid of cleanNonMatchByUuid.keys()) evictedUuids.delete(uuid);
-
-  const nextWrites = new Map<string, CurveCacheEntry>([
-    ...freshValidByUuid.entries(),
-    ...cleanNonMatchByUuid.entries(),
-  ]);
-  let cacheChanged = false;
-  for (const uuid of evictedUuids) {
-    if (Object.prototype.hasOwnProperty.call(rawCachedByUuid, uuid)) {
-      cacheChanged = true;
-      break;
-    }
-  }
-  if (!cacheChanged) {
-    for (const [uuid, entry] of nextWrites) {
-      const prev = rawCachedByUuid[uuid];
-      if (
-        !prev ||
-        prev.poolAddress !== entry.poolAddress ||
-        prev.chain !== entry.chain ||
-        prev.tokens !== entry.tokens ||
-        (prev.poolAddress === null && entry.poolAddress === null)
-      ) {
-        cacheChanged = true;
-        break;
-      }
-    }
-  }
-  if (cacheChanged) {
-    const nextEntries: [string, CurveCacheEntry][] = [
-      ...Object.entries(rawCachedByUuid).filter(([uuid, entry]) => {
-        if (evictedUuids.has(uuid) || nextWrites.has(uuid)) return false;
-        if (entry.poolAddress === null && nowMs - entry.updatedAt >= POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS) {
-          return false;
-        }
-        return true;
-      }),
-      ...nextWrites.entries(),
-    ].slice(-CURVE_IDENTITIES_CACHE_LIMIT);
-    try {
-      await setCache(db, CURVE_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries(nextEntries)), signal);
-    } catch (cacheError) {
-      if (signal?.aborted) throw cacheError;
-    }
-  }
+  await persistIdentityCache(db, CURVE_IDENTITIES_CACHE_KEY, CURVE_IDENTITIES_CACHE_LIMIT, rawCachedByUuid,
+    evictedUuids, new Map<string, CurveCacheEntry>([...freshValidByUuid, ...cleanNonMatchByUuid]), nowMs, signal);
 
   const unmatchedPoolCount = curvePoolCount - attachedPoolCount;
   const status: CurveIdentityAttachment["status"] =
@@ -654,12 +654,8 @@ async function attachCurvePoolIdentities(
       curvePoolCount,
       unsupportedChain,
       unmatchedPoolCount,
-      fetchedCount,
-      skippedFetchCount,
-      deferredCount: deferredUncached.length,
-      cachedCount: Math.max(0, cleanCachedUuids.length - selectedRefreshCount),
+      ...metadata,
       failedFetchCount,
-      ...(budget.summary.rateLimitedStatus != null ? { rateLimitedStatus: budget.summary.rateLimitedStatus } : {}),
     },
   });
   return { failedFetchCount, unsupportedChain, curvePoolCount, attachedPoolCount, unmatchedPoolCount, status };
@@ -681,12 +677,12 @@ async function attachNonCurvePoolIdentities(
 ): Promise<string[]> {
   const nowMs = Date.now();
   const cached = await getCache(db, POOL_IDENTITIES_CACHE_KEY, signal);
-  const { rawKnown, structuredKnown } = parseNonCurveIdentityCache(
+  const rawKnown = parseNonCurveIdentityCache(
     tryParseJson(cached?.value, "dex pool identities"),
   );
 
   const excludedCachedUuids = new Set<string>();
-  const eligibleByUuid = new Map<string, { uuid: string; project: string; chain: string; tokens: string; tvlUsd: number }>();
+  const eligibleByUuid = new Map<string, IdentityTarget>();
   pools.forEach((pool, index) => {
     const uuid = uuids[index]!;
     if (pool.project === "curve-dex") return;
@@ -706,107 +702,14 @@ async function attachNonCurvePoolIdentities(
     }
   });
 
-  if (eligibleByUuid.size === 0) {
-    if (excludedCachedUuids.size > 0) {
-      const nextEntries = Object.entries(rawKnown)
-        .filter(([uuid]) => !excludedCachedUuids.has(uuid))
-        .slice(-POOL_IDENTITIES_CACHE_LIMIT);
-      try {
-        await setCache(db, POOL_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries(nextEntries)), signal);
-      } catch (cacheError) {
-        if (signal?.aborted) throw cacheError;
-      }
-    }
-    return [];
-  }
-
-  // Re-validate every cached entry against (project, chain, tokens). Legacy bare strings
-  // and mismatched entries are treated as unvalidated/stale and queued for revalidation.
-  const validPositiveCached = new Map<string, NonCurveCachedIdentity & { id: string }>();
-  const cachedPhysicalClaimants = new Map<string, Set<string>>();
-  const uncachedTargets: Array<{ uuid: string; project: string; chain: string; tokens: string; tvlUsd: number }> = [];
-  for (const target of eligibleByUuid.values()) {
-    const entry = structuredKnown.get(target.uuid);
-    const metaMatches =
-      entry != null &&
-      entry.project === target.project &&
-      entry.chain === target.chain &&
-      entry.tokens === target.tokens &&
-      !isDefiLlamaPoolIdentityExcluded(entry.project, entry.chain);
-    if (metaMatches && entry.id === null) {
-      if (nowMs - entry.updatedAt < POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS) continue;
-      uncachedTargets.push(target);
-      continue;
-    }
-    if (metaMatches && typeof entry.id === "string" && entry.id.length > 0) {
-      validPositiveCached.set(target.uuid, { ...entry, id: entry.id });
-      const key = `${entry.project}:${entry.chain}:${entry.id}`;
-      const claimants = cachedPhysicalClaimants.get(key) ?? new Set<string>();
-      claimants.add(target.uuid);
-      cachedPhysicalClaimants.set(key, claimants);
-      continue;
-    }
-    uncachedTargets.push(target);
-  }
-
-  const collidingCachedUuids = new Set<string>();
-  for (const claimants of cachedPhysicalClaimants.values()) {
-    if (claimants.size > 1) for (const uuid of claimants) collidingCachedUuids.add(uuid);
-  }
-  const cleanPositiveCached = new Map<string, NonCurveCachedIdentity & { id: string }>();
-  const cleanCachedUuids: string[] = [];
-  for (const [uuid, entry] of validPositiveCached) {
-    if (collidingCachedUuids.has(uuid)) {
-      const target = eligibleByUuid.get(uuid);
-      if (target) uncachedTargets.push(target);
-      continue;
-    }
-    cleanPositiveCached.set(uuid, entry);
-    cleanCachedUuids.push(uuid);
-  }
-  cleanCachedUuids.sort();
-  uncachedTargets.sort(
-    (left, right) =>
-      poolIdentityLookupPriority(left.project) - poolIdentityLookupPriority(right.project) ||
-      right.tvlUsd - left.tvlUsd ||
-      left.uuid.localeCompare(right.uuid),
+  const { positive, rowsByProject, failedProjects, collisions, metadata } = await resolveIdentityTargets<NonCurveCachedIdentity & { id: string }>(
+    eligibleByUuid, (target) => {
+      const entry = rawKnown[target.uuid];
+      if (!entry || typeof entry === "string" || entry.project !== target.project ||
+          entry.chain !== target.chain || entry.tokens !== target.tokens) return;
+      return entry.id === null ? { id: null, updatedAt: entry.updatedAt } : { id: entry.id, value: { ...entry, id: entry.id } };
+    }, budget, MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN, nowMs, signal,
   );
-
-  const cleanCachedTargets = cleanCachedUuids.map((uuid) => eligibleByUuid.get(uuid)!);
-  const phaseCap = budget.summary.rateLimitedStatus == null
-    ? Math.min(MAX_NON_CURVE_POOL_IDENTITY_LOOKUPS_PER_RUN, budget.remaining)
-    : 0;
-  const { selected: boundedTargets, selectedRefreshCount, deferredUncached } = selectBoundedIdentityTargets(
-    uncachedTargets,
-    cleanCachedTargets,
-    phaseCap,
-    nowMs,
-  );
-
-  const failedProjects = new Set<string>();
-  const rowsByProject = new Map<string, unknown[]>();
-  let fetchedCount = 0;
-  let skippedFetchCount = 0;
-  for (const deferred of deferredUncached) deferIdentity(budget, deferred.project);
-  const deadlineMs = Date.now() + POOL_IDENTITY_PHASE_BUDGET_MS;
-  await mapWithConcurrency(boundedTargets, DEX_CURVE_FETCH_CONCURRENCY, async (target) => {
-    const outcome = await fetchIdentity(target.uuid, budget, deadlineMs,
-      DEFILLAMA_POOL_IDENTITIES_TIMEOUT_MS, DEFILLAMA_POOL_IDENTITIES_MAX_RESPONSE_BYTES, signal);
-    if (outcome === "deferred") {
-      skippedFetchCount++;
-      deferIdentity(budget, target.project);
-      return;
-    }
-    fetchedCount++;
-    if (typeof outcome === "string") {
-      budget.summary[outcome]++;
-      failedProjects.add(target.project);
-      return;
-    }
-    const projectRows = rowsByProject.get(target.project) ?? [];
-    projectRows.push(outcome);
-    rowsByProject.set(target.project, projectRows);
-  });
 
   // Apply eligibility/exclusions and cached fallback FIRST, then run ONE unified
   // per-project injectivity pass over ALL fresh + cached candidates before persisting.
@@ -816,8 +719,7 @@ async function attachNonCurvePoolIdentities(
 
   const freshValidByUuid = new Map<string, NonCurveCachedIdentity & { id: string }>();
   const cleanNonMatchByUuid = new Map<string, NonCurveCachedIdentity>();
-  const collisions = new Set(collidingCachedUuids);
-  const evictedUuids = new Set<string>([...excludedCachedUuids, ...collidingCachedUuids]);
+  const evictedUuids = new Set<string>([...excludedCachedUuids, ...collisions]);
   let attachedPoolCount = 0;
   for (const project of eligibleProjects) {
     attachedPoolCount += attachDefiLlamaPoolIdentities(
@@ -826,69 +728,18 @@ async function attachNonCurvePoolIdentities(
       { data: rowsByProject.get(project) ?? [] },
       {
         eligibleUuids,
-        cachedByUuid: cleanPositiveCached,
+        cachedByUuid: positive,
         nowMs,
         out: { freshValidByUuid, cleanNonMatchByUuid, evictedUuids, collisions },
       },
     );
   }
   budget.summary.collision += collisions.size;
-  for (const uuid of freshValidByUuid.keys()) evictedUuids.delete(uuid);
-  for (const uuid of cleanNonMatchByUuid.keys()) evictedUuids.delete(uuid);
-
-  const nextWrites = new Map<string, NonCurveCachedIdentity>([
-    ...freshValidByUuid.entries(),
-    ...cleanNonMatchByUuid.entries(),
-  ]);
-  let changed = false;
-  for (const uuid of evictedUuids) {
-    if (Object.prototype.hasOwnProperty.call(rawKnown, uuid)) {
-      changed = true;
-      break;
-    }
-  }
-  if (!changed) {
-    for (const [uuid, entry] of nextWrites) {
-      const prev = structuredKnown.get(uuid);
-      if (
-        !prev ||
-        prev.id !== entry.id ||
-        prev.project !== entry.project ||
-        prev.chain !== entry.chain ||
-        prev.tokens !== entry.tokens ||
-        (prev.id === null && entry.id === null)
-      ) {
-        changed = true;
-        break;
-      }
-    }
-  }
-  if (changed) {
-    try {
-      const nextEntries: [string, NonCurveCachedIdentity | string][] = [
-        // A pool can leave the listing for some runs, so names stay until newer ones need the room.
-        ...Object.entries(rawKnown).filter(([uuid, entry]) => {
-          if (evictedUuids.has(uuid) || nextWrites.has(uuid)) return false;
-          if (
-            typeof entry !== "string" &&
-            entry.id === null &&
-            nowMs - entry.updatedAt >= POOL_IDENTITY_NEGATIVE_CACHE_TTL_MS
-          ) {
-            return false;
-          }
-          return true;
-        }),
-        ...nextWrites.entries(),
-      ].slice(-POOL_IDENTITIES_CACHE_LIMIT);
-      await setCache(db, POOL_IDENTITIES_CACHE_KEY, JSON.stringify(Object.fromEntries(nextEntries)), signal);
-    } catch (cacheError) {
-      if (signal?.aborted) throw cacheError;
-      // Non-critical: this run already has the names it needs, and the next one writes again.
-    }
-  }
+  await persistIdentityCache(db, POOL_IDENTITIES_CACHE_KEY, POOL_IDENTITIES_CACHE_LIMIT, rawKnown,
+    evictedUuids, new Map<string, NonCurveCachedIdentity>([...freshValidByUuid, ...cleanNonMatchByUuid]), nowMs, signal);
 
   const failedList = [...failedProjects].sort();
-  if (boundedTargets.length > 0 || deferredUncached.length > 0 || failedList.length > 0) {
+  if (metadata.fetchedCount || metadata.skippedFetchCount || metadata.deferredCount) {
     logWorkerEvent({
       scope: "lib",
       job: "sync-dex-liquidity",
@@ -896,13 +747,9 @@ async function attachNonCurvePoolIdentities(
       event: "defillama-pool-identities",
       message: "Joined exact DeFiLlama pool identities",
       metadata: {
-        fetchedCount,
-        skippedFetchCount,
-        deferredCount: deferredUncached.length,
-        cachedCount: Math.max(0, cleanCachedUuids.length - selectedRefreshCount),
+        ...metadata,
         attachedPoolCount,
         failedProjects: failedList,
-        ...(budget.summary.rateLimitedStatus != null ? { rateLimitedStatus: budget.summary.rateLimitedStatus } : {}),
       },
     });
   }

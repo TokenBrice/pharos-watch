@@ -29,7 +29,7 @@ import {
 import { RATE_LIMITS } from "../../lib/rate-limit";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
-import type { ParsedPool } from "../dex-liquidity/crawl-helpers";
+import type { ParsedPool } from "../dex-liquidity/geckoterminal-shared";
 import {
   createPoolPriceCoherenceAdmissionGate,
   type PoolPriceCoherenceAdmissionGate,
