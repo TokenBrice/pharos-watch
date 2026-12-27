@@ -374,6 +374,8 @@ Active 30-day notices issued 2026-12-22, with changes planned for 2027-01-22:
 - `GET /api/safety-score-history` will return `410 Gone`. Migrate to `/api/safety-score-history-v2`.
 - `GET /api/health` will drop five fields from `mintBurn`: `latestEventTs`, `latestHourlyTs`, `freshnessAgeSec`, `majorStaleCount` and `staleMajorSymbols`. Use `mintBurn.sync` and `mintBurn.totalEvents`.
 
+**OpenAPI changelog (2026-12-27)** — Shared schema names now use hashes or explicit IDs. Regenerate clients and update `$ref` links. Responses are unchanged.
+
 ### Retry Guidance
 
 - Respect the `Retry-After` header when present

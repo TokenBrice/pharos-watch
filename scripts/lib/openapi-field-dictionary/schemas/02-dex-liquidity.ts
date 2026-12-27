@@ -247,6 +247,14 @@ export const SCHEMA_DICTIONARY_02_DEX_LIQUIDITY: SchemaDictionaryFragment = {
     "DexLiquidityHistoryResponse.reviewedDisposition.reason": "Plain-language summary of the reviewed historical finding.",
   },
   schemas: {
+    RetiredSolidlyQuoteCheck: {
+      tokenInIndex:
+        "Zero-based pool token index (`0` or `1`) of the input token verified by this Solidly on-chain quote check.",
+      amountIn:
+        "Positive raw integer input token amount (base units as decimal string) passed to the Solidly `getAmountOut` check.",
+      amountOut:
+        "Non-negative raw integer output token amount (base units as decimal string) returned by the Solidly quote check.",
+    },
     DexLiquidityHistoryResponse: {
       tvl: "Total observed DEX pool TVL in USD on this historical day, or null when withheld.",
       volume24h: "Complete measured 24-hour DEX volume in USD, or null when volume completeness is not `complete`.",
