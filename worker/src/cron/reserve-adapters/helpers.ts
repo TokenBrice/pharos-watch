@@ -39,10 +39,13 @@ function isAnchorCloseTag(tag: string): boolean {
  * the next `>`, anchor text by the next `</a>`, and a page past the candidate
  * bound fails closed as a normal, recorded adapter error.
  */
-export function collectPdfAnchors(html: string): PdfAnchor[] {
+export function collectPdfAnchors(html: string, visit?: {
+  tag?: (tag: string, offset: number) => void;
+  anchor?: (anchor: PdfAnchor, tag: string, start: number, close: number) => void;
+}): PdfAnchor[] {
   const anchors: PdfAnchor[] = [];
   const gated: PdfAnchor[] = [];
-  let openAnchor: { href: string; textStart: number } | null = null;
+  let openAnchor: { href: string; textStart: number; start: number; tag: string } | null = null;
   let index = 0;
   const failIfExceeded = (): void => {
     if (anchors.length + gated.length > MAX_PDF_ANCHOR_CANDIDATES) {
@@ -58,6 +61,7 @@ export function collectPdfAnchors(html: string): PdfAnchor[] {
     index = tagEnd + 1;
     if (tagEnd - tagStart + 1 > MAX_HTML_TAG_CHARS) continue;
     const tag = html.slice(tagStart, tagEnd + 1);
+    visit?.tag?.(tag, tagStart);
     if (GATED_URL_ATTRIBUTE.test(tag)) {
       const href = readAttribute(tag, "data-gated-url");
       if (href != null) {
@@ -67,7 +71,9 @@ export function collectPdfAnchors(html: string): PdfAnchor[] {
     }
     if (openAnchor) {
       if (isAnchorCloseTag(tag)) {
-        anchors.push({ href: openAnchor.href, text: stripHtmlTags(html.slice(openAnchor.textStart, tagStart)) });
+        const anchor = { href: openAnchor.href, text: stripHtmlTags(html.slice(openAnchor.textStart, tagStart)) };
+        anchors.push(anchor);
+        visit?.anchor?.(anchor, openAnchor.tag, openAnchor.start, tagStart);
         failIfExceeded();
         openAnchor = null;
       }
@@ -75,7 +81,7 @@ export function collectPdfAnchors(html: string): PdfAnchor[] {
     }
     if (!isAnchorOpenTag(tag) || !HREF_ATTRIBUTE.test(tag)) continue;
     const href = readAttribute(tag, "href");
-    if (href != null) openAnchor = { href, textStart: tagEnd + 1 };
+    if (href != null) openAnchor = { href, textStart: tagEnd + 1, start: tagStart, tag };
   }
   // Anchors keep their historical precedence over data-gated buttons.
   return [...anchors, ...gated];

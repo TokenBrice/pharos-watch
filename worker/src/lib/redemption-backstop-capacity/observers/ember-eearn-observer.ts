@@ -177,6 +177,8 @@ export async function observeEarn(
     fail(EARN.coinId, "USDC decimals drift");
   }
 
+  const totalAssetsRaw = state.values["earn-total-assets"] as bigint;
+  const idleUnderlyingBalanceRaw = state.values["earn-idle-usdc"] as bigint;
   const queueOpen =
     !pauseStatus[1] &&
     !pauseStatus[2] &&
@@ -193,6 +195,10 @@ export async function observeEarn(
     holderEligibility: withdrawAllowListCount === 0n ? "any-holder" : "whitelisted-primary",
     blockNumber,
     sourceTimestamp: blockTimestamp,
+    vault: {
+      chain: "ethereum", address: EARN.vault.address, assetAddress: EARN.assetAddress,
+      totalAssetsRaw, idleUnderlyingBalanceRaw, assetDecimals,
+    },
     sourceUrls: [...EARN.sourceUrls],
     diagnostics: {
       outputAssetAddress: EARN.assetAddress,
@@ -213,8 +219,8 @@ export async function observeEarn(
       minWithdrawableSharesRaw: (state.values["earn-min-withdrawable-shares"] as bigint).toString(),
       depositAllowListCount: (state.values["earn-deposit-allow-list-count"] as bigint).toString(),
       withdrawAllowListCount: withdrawAllowListCount.toString(),
-      totalAssetsRaw: (state.values["earn-total-assets"] as bigint).toString(),
-      idleUnderlyingBalanceRaw: (state.values["earn-idle-usdc"] as bigint).toString(),
+      totalAssetsRaw: totalAssetsRaw.toString(),
+      idleUnderlyingBalanceRaw: idleUnderlyingBalanceRaw.toString(),
       idleUnderlyingUsedAsCapacity: false,
     },
   };

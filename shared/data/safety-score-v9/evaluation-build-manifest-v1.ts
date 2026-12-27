@@ -118,7 +118,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/chain-rpc-registry.ts",
-      "sha256": "07634124fafb230b8e11abcc711f2f3f186c39c96d962fa47f454d3173adbba5"
+      "sha256": "0d2624029024426ab055f74edff59b5e83e4cfa64f06e8c6f8d8a83d284c5d45"
     },
     {
       "path": "shared/lib/chainlink-market-feeds.ts",
@@ -958,7 +958,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/live-reserve-adapter-declarations.ts",
-      "sha256": "b62409888db5d882a93bf7e54bd9a8208438f5b57ce7f90311f10021c7fc3c9f"
+      "sha256": "4e730525177c32e91dea52aa1daf258fb9b9d77a7fa30904bb3ab5a0b3b0e07f"
     },
     {
       "path": "shared/types/live-reserve-adapter-policy.ts",
@@ -966,7 +966,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/live-reserve-core.ts",
-      "sha256": "c37cfc1d8fa31b21f13fe4fda67a026d47fcd3f0e45681d4a6269657af12d3c6"
+      "sha256": "7bb8928e4b468287d30c3595c9d1bf080be1d2f658608deeff6ff7a7c656f54a"
     },
     {
       "path": "shared/types/measured-execution.ts",
@@ -1495,7 +1495,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "e2ebfd7c1c562197725b387045e19a4d0d970b6af64cb989ae68665860614d98"
+  "digest": "d4fa72552b1c280b549a4e5cb0f702b5edfb249087dd9dccc51595d6b7f99ec8"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

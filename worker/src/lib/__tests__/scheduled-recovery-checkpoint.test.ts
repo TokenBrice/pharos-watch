@@ -20,6 +20,7 @@ import {
   buildLiveReserveCheckpointItemStartedStatement,
   ScheduledCheckpointOwnershipLostError,
 } from "../scheduled-checkpoint-primitives";
+import { SYNC_ORDERED_CONFIGURED_COINS } from "../live-reserves/sync-queue-roster";
 import { LIVE_RESERVE_QUEUE_HASH } from "../../cron/sync-live-reserves-shared";
 
 const markItemStarted = (
@@ -685,6 +686,36 @@ describe("scheduled recovery checkpoint", () => {
     await seedFrontier(db, 1_650, 1_651, { invocationId: "original-owner" });
     await expect(beginLiveReserveCheckpoint(db, { slotStartedAt: 1_650, invocationId: "late-owner", nowSec: 1_700 }))
       .rejects.toBeInstanceOf(ScheduledCheckpointOwnershipLostError);
+  });
+
+  it.each([0, SYNC_ORDERED_CONFIGURED_COINS.length - 1])("quarantines only the second interruption at frontier %i", async (itemsDone) => {
+    const { sqlite, db } = harness();
+    const slotStartedAt = 2_000;
+    const owner = await beginLiveReserveCheckpoint(db, { slotStartedAt, invocationId: "producer", nowSec: slotStartedAt });
+    const coinId = SYNC_ORDERED_CONFIGURED_COINS[itemsDone]!.id;
+    const progress = { itemKey: coinId, itemsDone, itemsTotal: owner.itemsTotal };
+    seedPendingAttempt(sqlite, "first", { coinId });
+    sqlite.prepare("INSERT INTO reserve_composition (stablecoin_id, slices, fetched_at, source, attempt_id) VALUES (?, '[]', 999, 'm0', 'good')").run(coinId);
+    sqlite.exec("UPDATE reserve_sync_state SET last_success_at = 999, last_success_attempt_id = 'good'");
+    await markItemStarted(db, owner, { ...progress, domainAttemptId: "first", nowSec: 2_001 });
+    await prepareRecovery(db, { slotStartedAt, nowSec: 2_100 });
+    const retry = await claimFixtureRecovery(db, "retry", 2_101, 60);
+    if (retry.disposition !== "claimed") throw new Error("expected retry");
+    expect(retry.checkpoint).toMatchObject({ nextItemKey: coinId, itemsDone });
+    await markItemStarted(db, retry.checkpoint, { ...progress, domainAttemptId: "second", nowSec: 2_102 });
+    sqlite.exec("UPDATE reserve_sync_state SET pending_attempt_id = 'second', last_attempt_id = 'second'");
+    expect(await claimFixtureRecovery(db, "resume", 2_200)).toMatchObject({
+      disposition: "claimed", checkpoint: {
+        nextItemKey: SYNC_ORDERED_CONFIGURED_COINS[itemsDone + 1]?.id ?? null, itemsDone: itemsDone + 1,
+        currentItemKey: null, currentDomainAttemptId: null, cohortGrading: { failed: 1, attemptedCoins: 1 },
+      },
+    });
+    expect(sqlite.prepare("SELECT * FROM reserve_sync_state").get()).toMatchObject({
+      last_status: "error", pending_attempt_id: null, last_success_at: 999, last_success_attempt_id: "good",
+    });
+    expect(sqlite.prepare("SELECT fetched_at, attempt_id FROM reserve_composition").get()).toEqual({ fetched_at: 999, attempt_id: "good" });
+    expect(sqlite.prepare("SELECT json_extract(metadata, '$.reason') AS reason FROM reserve_sync_attempt_history WHERE attempt_id = 'second'").get())
+      .toEqual({ reason: "platform-abandoned-quarantine" });
   });
 
   it("requeues an expired recovery under the next attempt number", async () => {

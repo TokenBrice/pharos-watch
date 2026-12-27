@@ -72,6 +72,40 @@ export interface EvmObservationTransportResult {
   returnData: `0x${string}`;
 }
 
+/** Index each batch once. A second result must never silently replace the first. */
+export function indexEvmObservationResults<Result extends EvmObservationTransportResult>(
+  adapterKey: string,
+  results: readonly Result[],
+  labels?: ReadonlySet<string>,
+): ReadonlyMap<string, Result> {
+  if (labels && results.length !== labels.size) {
+    throw new Error(
+      `${adapterKey} observation result count mismatch: ${results.length} != ${labels.size}`,
+    );
+  }
+
+  const resultByLabel = new Map<string, Result>();
+  for (const result of results) {
+    if (labels && !labels.has(result.label)) {
+      throw new Error(`${adapterKey} observation returned unknown label: ${result.label}`);
+    }
+    if (resultByLabel.has(result.label)) {
+      throw new Error(`${adapterKey} observation returned duplicate label: ${result.label}`);
+    }
+    resultByLabel.set(result.label, result);
+  }
+  return resultByLabel;
+}
+
+/** Keep successful empty data distinct from a failed call for strict decoders. */
+export function indexMulticallData(adapterKey: string, results: readonly EvmObservationTransportResult[] | null) {
+  const index = indexEvmObservationResults(adapterKey, results ?? []);
+  return (label: string) => {
+    const result = index.get(label);
+    return result?.success ? result.returnData : null;
+  };
+}
+
 type ObservationDecoder<T> = (raw: `0x${string}`, label: string) => T;
 type ObservationVerifier<T, Values> = (value: T, values: Values) => string | null;
 type ObservationWarning<T, Values> = (
@@ -503,22 +537,7 @@ export async function executeEvmObservationPlan<
     ...(allowFailure != null ? { allowFailure } : {}),
   })), anchor);
   if (results == null) throw new Error(`${plan.adapterKey} observation transport failed`);
-  if (results.length !== plan.fields.length) {
-    throw new Error(
-      `${plan.adapterKey} observation result count mismatch: ${results.length} != ${plan.fields.length}`,
-    );
-  }
-
-  const resultByLabel = new Map<string, EvmObservationTransportResult>();
-  for (const result of results) {
-    if (!labels.has(result.label)) {
-      throw new Error(`${plan.adapterKey} observation returned unknown label: ${result.label}`);
-    }
-    if (resultByLabel.has(result.label)) {
-      throw new Error(`${plan.adapterKey} observation returned duplicate label: ${result.label}`);
-    }
-    resultByLabel.set(result.label, result);
-  }
+  const resultByLabel = indexEvmObservationResults(plan.adapterKey, results, labels);
 
   const values: Record<string, unknown> = {};
   const rawByLabel = new Map<string, `0x${string}`>();

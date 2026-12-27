@@ -23,13 +23,13 @@ import {
   unverifiedFreshnessMetadata,
   verifiedFreshnessMetadata,
 } from "./helpers";
-import { multicallResultOrNull } from "./erc4626";
 import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import {
   addressObservation,
   boolObservation,
   customObservation,
   executeEvmObservationPlan,
+  indexMulticallData,
   uint256Observation,
 } from "../../lib/reserve-observation/evm-observation-plan";
 import { cefiPositionMeta, wrapperAssetMeta } from "./wrapper-assets";
@@ -459,9 +459,10 @@ async function readHookFarmLiquidityUsd(
     { label: `${farm}:asset`, contract: farm, data: ASSET_TOKEN_SELECTOR },
     { label: `${farm}:liquidity`, contract: farm, data: LIQUIDITY_SELECTOR },
   ]));
+  const readFarm = indexMulticallData("infinifi", rows);
   let total = 0n;
   for (const farm of farms) {
-    const word = (field: string) => multicallResultOrNull(rows, `${farm}:${field}`);
+    const word = (field: string) => readFarm(`${farm}:${field}`);
     const listed = decodeStrictBoolWord(word("listed"));
     const paused = decodeStrictBoolWord(word("paused"));
     const liquidity = decodeUint256Word(word("liquidity"));
