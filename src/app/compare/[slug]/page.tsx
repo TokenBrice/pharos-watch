@@ -76,8 +76,7 @@ function StaticComparisonContent(page: (typeof STATIC_COMPARISON_PAGES)[number])
   // One build-time clock feeds both the evidence projection and its JSON-LD.
   const comparisonRows = buildComparisonAtAGlanceRows(page);
   const hasDatedGrades = getSnapshotSafetyAssessment(page.left.id) && getSnapshotSafetyAssessment(page.right.id);
-  // The evidence-scoped note describes rows only the pilot pairs carry; a
-  // structural-only pair keeps its StablecoinMeta provenance note.
+  // Keep the structural note when neither side has admissible evidence.
   const evidenceNote = hasComparisonEvidenceRows(comparisonRows);
   const faqItems = buildComparisonFaqItems(page);
   const researchLinks = buildComparisonResearchLinks(page);

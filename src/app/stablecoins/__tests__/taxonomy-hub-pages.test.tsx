@@ -60,6 +60,9 @@ describe("stablecoin taxonomy hub pages", () => {
     // Pre-launch-only peg hubs (HKD, AED, PLN) list after the active pegs, badged upcoming.
     for (const page of PRE_LAUNCH_PEG_TAXONOMY_PAGES) expect(html).toContain(`>${page.title}</span>`);
     expect(html.split(">upcoming</span>")).toHaveLength(PRE_LAUNCH_PEG_TAXONOMY_PAGES.length + 1);
+    expect(html).toContain('href="/stablecoins/freeze-free/"');
+    expect(html).toContain(">Tether</span> <span class=\"shrink-0 text-xs text-muted-foreground\">(USDT)</span>");
+    expect(html).not.toContain(">Tether</span><span");
   });
 
   it("reconciles every exhaustive axis count with the universe it states, in HTML and JSON-LD", () => {

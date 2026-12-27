@@ -666,7 +666,7 @@ export function evaluateSentinels({
       if (!candidate.gradesAsOf) return { status: "missing", reason: "grades-as-of-label-missing", count: candidate.gradeDates.length };
       if (!candidate.caption) return { status: "missing", reason: "preview-caption-missing", count: null };
       if (candidate.caption.shown < 1) return { status: "missing", reason: "preview-caption-without-rows", count: 0 };
-      if (candidate.caption.shown > 20) return { status: "missing", reason: "preview-row-bound-exceeded", count: candidate.caption.shown };
+      if (candidate.caption.shown > 50) return { status: "missing", reason: "preview-row-bound-exceeded", count: candidate.caption.shown };
       if (candidate.gradeBadges < candidate.caption.shown) {
         return { status: "missing", reason: "preview-grade-facts-missing", count: candidate.gradeBadges };
       }

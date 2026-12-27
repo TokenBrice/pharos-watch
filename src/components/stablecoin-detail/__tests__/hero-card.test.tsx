@@ -43,7 +43,10 @@ vi.mock("@/components/ui/popover", async (orig) => {
 });
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 vi.mock("@/lib/feature-flags", async (orig) => ({ ...(await orig<typeof FeatureFlags>()), isHeroVerdictEnabled: () => true }));
-vi.mock("@/components/share-button", () => ({ ShareButton: ({ label }: { label?: string }) => <button type="button">{label ?? "Share"}</button> }));
+vi.mock("@/components/share-button", () => ({
+  ShareButton: ({ label }: { label?: string }) => <button type="button">{label ?? "Share"}</button>,
+  EmbedBadgeButton: ({ coinSymbol }: { coinSymbol: string }) => <button type="button" aria-label={`Embed live ${coinSymbol} Safety Score badge`}>Embed badge</button>,
+}));
 vi.mock("@/components/stablecoin-logo", () => ({ StablecoinLogo: ({ name, size }: { name: string; size?: number }) => <span data-logo-size={size}>logo:{name}</span> }));
 vi.mock("@/components/methodology-hint", () => ({
   MethodologyHint: ({ topic }: { topic: string }) => <span data-testid={`methodology-hint-${topic}`} />,
@@ -255,8 +258,11 @@ describe("HeroIdentityHeader", () => {
     view.unmount();
     const hdr = renderHdr();
     has(hdr.match(/<p class="[^"]*" data-safety-verdict-line="[^"]*">(.*?)<\/p>/)![1]!, ">\u00a0·\u00a0<");
-    has(hdr, ">Watch<", ">Portfolio<", ">Alerts<", 'aria-label="More compare options for', 'aria-label="More actions"');
+    has(hdr, ">Watch<", ">Portfolio<", ">Alerts<", ">Embed badge<", 'aria-label="More compare options for', 'aria-label="More actions"');
     expect(hdr).toMatch(/aria-label="Compare USDC[^"]*"/);
+    lacks(hdr, 'data-nosnippet="true" class="sm:row-span-3 xl:hidden"');
+    has(renderHdr({ reportCard: null }, "pending"), 'data-nosnippet="true" class="sm:row-span-3 xl:hidden"');
+    lacks(renderHdr({ coin: { id: "buidl-blackrock", name: "BUIDL", symbol: "BUIDL" } }), ">Embed badge<");
 
     has(renderHdr({ coin: CLIENT_META.get("susde-ethena")! }), ">Yield workbench<", 'href="/yield/coin/?id=susde-ethena"');
     lacks(renderHdr({ coin: CLIENT_META.get("usdc-circle")! }), ">Yield workbench<");
@@ -265,7 +271,13 @@ describe("HeroIdentityHeader", () => {
     has(renderHdr({ reportCard: null }, "pending"), 'aria-label="Loading Safety Score"');
     lacks(renderHdr({ reportCard: null }), "Grade unavailable");
     const savedAssessment = { grade: "B-", score: 61, provisional: true, gradeHoldRawGrade: "C+", dewsScore: null, dewsBand: null, liquidityScore: null, asOfMs: 1 } as const;
-    has(renderHdr({ reportCard: null, savedAssessment, pendingReads: { reportCard: true } }, "pending"), ">Provisional<", ">Grade held<", "data-safety-verdict-pending", "data-hero-status-row");
+    const pSaved = renderHdr({ reportCard: null, savedAssessment, pendingReads: { reportCard: true } }, "pending");
+    has(pSaved, ">Provisional<", ">Grade held<", "data-safety-verdict-pending", "data-hero-status-row", ">Embed badge<");
+    lacks(pSaved, 'data-nosnippet="true" class="sm:row-span-3 xl:hidden"');
+    for (const rc of [makeV9Card({ id: "usdc-circle", grade: null, score: null, ratingStatus: "not-rated" }), null]) {
+      const b = renderHdr({ reportCard: rc, savedAssessment }, "settled");
+      has(b, 'data-nosnippet="true" class="sm:row-span-3 xl:hidden"'); lacks(b, ">Embed badge<");
+    }
   });
 
   it("hydrates initialRedeemability without a passport reserve placeholder", () => {

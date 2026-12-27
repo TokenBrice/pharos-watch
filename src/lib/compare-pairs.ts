@@ -58,6 +58,7 @@ export const STATIC_COMPARE_PAIRS = [
   ["gho-aave", "sgho-aave"],
   ["usdf-falcon", "susdf-falcon"],
   ["apxusd-apyx", "apyusd-apyx"],
+  ["usdc-circle", "ousd-open-standard"],
 ] as const;
 
 export function buildStaticComparisonSlug(leftId: string, rightId: string): string {

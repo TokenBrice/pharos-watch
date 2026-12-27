@@ -23,6 +23,7 @@ function SectionHeading({ id, title, description }: { id: string; title: string;
 export function PegAtAGlanceSection({
   shortLabel,
   rows,
+  brlComparison,
   total,
   showMica,
   comparableCount,
@@ -97,6 +98,26 @@ export function PegAtAGlanceSection({
         columns={columns}
         rows={tableRows}
       />
+      {brlComparison && (
+        <section aria-labelledby="brl-comparison" className="space-y-2 pt-3 text-sm leading-relaxed text-muted-foreground">
+          <h3 id="brl-comparison" className="font-semibold text-foreground">wBRL vs BRZ vs BRL1</h3>
+          <ul className="space-y-2">
+            {brlComparison.entries.map((entry) => (
+              <li key={entry.id}>
+                <Link href={entry.href} className={LINK_CLASS}>{entry.label}</Link>
+                {" · "}{entry.detail}{" "}
+                <a href={entry.url} className={LINK_CLASS}>{entry.citation}</a>
+              </li>
+            ))}
+          </ul>
+          <p>
+            {brlComparison.allOnPolygon && "Pharos tracks all three on Polygon. "}
+            For adoption, compare circulating supply and which payment services accept each token.
+            For liquidity, compare pool depth and slippage for the same trade size on the same chain.{" "}
+            <Link href={brlComparison.href} className={LINK_CLASS}>Compare all three live</Link>.
+          </p>
+        </section>
+      )}
     </section>
   );
 }
@@ -173,7 +194,7 @@ export function UpcomingPegCoinsSection({
       {launched.length > 0 ? (
         <div className="space-y-2">
           <LaunchedHeading id="peg-launched" className="pharos-label">
-            Launched – not yet tracked
+            Launched (awaiting tracking)
           </LaunchedHeading>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {launched.map((entry) => (

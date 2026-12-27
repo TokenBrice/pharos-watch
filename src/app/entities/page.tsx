@@ -9,6 +9,7 @@ import { ShareButton } from "@/components/share-button";
 import {
   buildEntityDirectoryJsonLd,
   getEntityDirectoryPayload,
+  isEntityHubIndexable,
 } from "@/lib/entities/hub-model";
 import type { FaqItem } from "@/lib/faq";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -48,8 +49,8 @@ const ENTITIES_FAQ_ITEMS: readonly FaqItem[] = [
 export default function EntitiesPage() {
   const payload = getEntityDirectoryPayload();
   const jsonLd = buildEntityDirectoryJsonLd(payload.entries);
-  const indexEntries = [...payload.entries]
-    .filter((entry) => entry.activeDirectCoinCount > 0 || entry.activeBorrowMarketCoinCount > 0)
+  const indexableEntries = [...payload.entries]
+    .filter((entry) => isEntityHubIndexable(entry.id))
     .sort((left, right) => left.displayName.localeCompare(right.displayName));
 
   return (
@@ -67,24 +68,33 @@ export default function EntitiesPage() {
     >
       <EntitiesDirectoryClient payload={payload} />
 
-      <DisclosurePanel
-        variant="inset"
-        summary={`Complete A–Z directory index (${indexEntries.length} active entities & protocols)`}
+      <section
+        aria-labelledby="entity-directory-hubs-heading"
+        className="pharos-card-shell space-y-3 px-4 py-4 sm:px-5"
       >
-        <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
-          {indexEntries.map((entry) => (
+        <div className="space-y-1">
+          <h2 id="entity-directory-hubs-heading" className="pharos-label">
+            Primary issuers, custodians &amp; shared protocol hubs ({indexableEntries.length})
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Direct links to regulated primary issuers, multi-family custodians, and shared infrastructure hubs. Use the
+            directory filters above to search all {payload.entries.length} tracked entities and protocols.
+          </p>
+        </div>
+        <ul className="flex flex-wrap gap-1.5 text-xs">
+          {indexableEntries.map((entry) => (
             <li key={entry.id}>
               <Link
                 href={entry.href}
                 prefetch={false}
-                className="pharos-focus-ring rounded-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                className="pharos-focus-ring inline-flex min-h-11 items-center rounded-md border border-border/55 bg-muted/30 px-2.5 text-muted-foreground transition-colors hover:border-border hover:bg-muted/60 hover:text-foreground sm:min-h-7 sm:px-2"
               >
                 {entry.displayName}
               </Link>
             </li>
           ))}
         </ul>
-      </DisclosurePanel>
+      </section>
 
       <DisclosurePanel
         variant="inset"

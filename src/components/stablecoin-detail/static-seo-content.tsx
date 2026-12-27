@@ -7,10 +7,12 @@ import {
   BACKING_LABELS,
   GOVERNANCE_LABELS,
   STABLECOIN_STATUS_LABELS,
+  getMechanismArchetypeCtaNoun,
   getProfilePegLabel,
   getProofOfReservesLabel,
   lacksVerifiedReserveReport,
   NO_VERIFIED_RESERVE_REPORT_LABEL,
+  resolveMechanismArchetype,
 } from "@shared/lib/classification";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { getInfrastructureLabel } from "@shared/lib/infrastructure";
@@ -103,21 +105,34 @@ const ACTION_ICON_CLASS = "h-3.5 w-3.5 shrink-0 text-muted-foreground";
 const INLINE_LINK_CLASS = "pharos-focus-ring rounded-sm text-brand-accent-text underline-offset-2 hover:underline";
 
 const EN_SENTENCE_SEGMENTER = new Intl.Segmenter("en", { granularity: "sentence" });
+const ABBREVIATION_STOP_PATTERN = /\b(?:(?:[A-Z]\.){2,}|S\.r\.l\.|Inc\.|Ltd\.|Corp\.|No\.|vs\.|e\.g\.|i\.e\.)\s*$/;
+
+function segmentSentences(text: string): string[] {
+  const merged: string[] = [];
+  for (const { segment } of EN_SENTENCE_SEGMENTER.segment(text)) {
+    if (merged.length > 0 && ABBREVIATION_STOP_PATTERN.test(merged[merged.length - 1]!)) {
+      merged[merged.length - 1] += segment;
+    } else {
+      merged.push(segment);
+    }
+  }
+  return merged;
+}
 
 function summarizeText(text: string, maxLength = 280): string {
   const normalized = normalizeWhitespace(stripTermMarkup(text));
   if (normalized.length <= maxLength) return normalized;
 
-  const sentences = [...EN_SENTENCE_SEGMENTER.segment(normalized)];
+  const sentences = segmentSentences(normalized);
   let complete = "";
-  for (const { segment } of sentences) {
+  for (const segment of sentences) {
     const candidate = `${complete}${segment}`;
     if (candidate.trimEnd().length > maxLength) break;
     complete = candidate;
   }
   // A single long sentence is preferable to a fragment that can drop a
   // redemption restriction or other qualification.
-  return complete.trimEnd() || sentences[0]!.segment.trim();
+  return complete.trimEnd() || sentences[0]!.trim();
 }
 
 function formatJurisdiction(coin: StablecoinMeta): string | null {
@@ -338,23 +353,124 @@ function compactReserveEvidence(coin: StablecoinMeta): string {
 }
 
 /**
- * The grade-free half of the "Is {SYM} safe?" answer for the dossier's first
- * fold (SEO plan A3): recorded freeze, redemption and reserve evidence only.
- * The dated grade sentence stays in the collapsed FAQ, so a cached snippet
- * never quotes a grade from an older scoring generation. Null where the
- * dossier carries no Safety Score (funds, archives, inactive records).
+ * Static/verdict reserve-evidence label grounded in the coin's reviewed
+ * provenance. Never labels static, historical, scoped, or undisclosed slices
+ * as "(a live reserve feed)".
+ */
+function compactVerdictReserveEvidence(coin: StablecoinMeta, isUnknownAllocation: boolean): string {
+  const proof = coin.proofOfReserves;
+  if (lacksVerifiedReserveReport(proof)) return NO_VERIFIED_RESERVE_REPORT_LABEL.replace(/^No/, "no");
+  if (proof) return compactReserveEvidence(coin);
+  if (coin.liveReservesConfig?.adapter === "alchemix-myt") {
+    return "a dated reserve review of gross V3 MYT vault assets alongside a display-only on-chain vault probe";
+  }
+  if (coin.id === "msusd-metronome" && coin.reserveReview?.knownUnknownExposurePct === 100) {
+    return "reviewed collateral eligibility with no verified msUSD allocation";
+  }
+  if (coin.id === "dusd-alto" && coin.reserveReview?.scope === "selected-slices") {
+    return "an on-chain estimate of outside collateral at the protocol's own oracle prices";
+  }
+  if (coin.reserveReview?.scope === "selected-slices") {
+    if (isUnknownAllocation) return "a reserve review with unresolved allocation";
+    return coin.reserveReview.scopedWeights ? "a scoped reserve report" : "a review of selected holdings";
+  }
+  if (isUnknownAllocation) return "no proof-of-reserves report listed";
+  if (coin.reserves?.length) return "a reviewed reserve composition";
+  return "no proof-of-reserves report listed";
+}
+
+function buildCoinSpecificVerdictSentence(coin: StablecoinMeta): string {
+  const backingLabel = BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing;
+  const parent = coin.variantOf && coin.variantKind ? TRACKED_META_BY_ID.get(coin.variantOf) : undefined;
+  const archetype = resolveMechanismArchetype(coin, TRACKED_META_BY_ID);
+
+  const review = coin.reserveReview;
+  const issuancePaths = coin.id === "dusd-alto" && review?.scope === "selected-slices";
+  const holdingsOnly = review?.scope === "selected-slices" && !review.scopedWeights && !issuancePaths;
+  const isScopedWeights = review?.scope === "selected-slices" && Boolean(review.scopedWeights) && !issuancePaths;
+  const slices = (coin.reserves?.length ? getReserves(coin)!.reserves : []).filter((slice) => slice.pct > 0);
+  if (!holdingsOnly) slices.sort((left, right) => right.pct - left.pct);
+
+  // A single aggregate bucket gives no weights within it. Multiple reviewed
+  // weights can be known even when every upstream exposure is unresolved.
+  const hasWeights = !holdingsOnly && slices.length > 1;
+  const unresolved = review?.knownUnknownExposurePct;
+  const isUnknownAllocation = !hasWeights && (unresolved === 100
+    || (holdingsOnly && review.nonLinkDispositions?.some((row) => row.disposition === "insufficient-evidence") === true));
+  const dated = review?.compositionAsOf
+    ? ` as of ${formatIsoDayLabel(review.compositionAsOf)}`
+    : review?.reviewedAt
+      ? ` in its ${formatIsoDayLabel(review.reviewedAt)} review`
+      : "";
+  const reserveEvidence = compactVerdictReserveEvidence(coin, isUnknownAllocation);
+
+  const fallbackUsesBackingLabel = !isUnknownAllocation && slices.length === 0;
+  const subjectNoun = parent && coin.variantKind
+    ? `This ${getVariantAccessibleLabel(coin.variantKind).toLowerCase()} of ${formatCoinDisplayLabel(parent)}`
+    : archetype
+      ? `This ${getMechanismArchetypeCtaNoun(archetype)} stablecoin`
+      : fallbackUsesBackingLabel
+        ? "This stablecoin"
+        : `This ${backingLabel} stablecoin`;
+
+  let backingClause: string;
+  if (isUnknownAllocation) {
+    backingClause = `has an undisclosed or unverified reserve allocation (${reserveEvidence})`;
+  } else if (issuancePaths && slices.length > 0) {
+    const top = slices[0]!;
+    backingClause = `shows ${formatPercent(top.pct)} ${top.name} among reviewed outside collateral${dated} (${reserveEvidence})`;
+  } else if (isScopedWeights && slices.length > 0) {
+    const top = slices[0]!;
+    const denominator = SCOPED_RESERVE_DENOMINATORS[coin.id] ?? "its scoped reserve report";
+    backingClause = `records ${formatPercent(top.pct)} ${top.name} of ${denominator}${dated} (${reserveEvidence})`;
+  } else if (holdingsOnly && slices.length > 0) {
+    backingClause = `identifies ${slices[0]!.name} among selected holdings${dated} (${reserveEvidence})`;
+  } else if (slices.length > 0) {
+    const top = slices[0]!;
+    backingClause = coin.id === "alusdb-alchemix"
+      ? `records ${formatPercent(top.pct)} ${top.name} of gross Base MYT vault assets${dated} (${reserveEvidence})`
+      : `is led by ${formatPercent(top.pct)} ${top.name}${dated} (${reserveEvidence})`;
+  } else {
+    backingClause = `is classified as ${backingLabel} (${reserveEvidence})`;
+  }
+  if (hasWeights && unresolved != null && unresolved >= 1) {
+    backingClause += unresolved === 100
+      ? ", with underlying exposure fully unresolved"
+      : `, with ${formatPercent(unresolved)} of underlying exposure unresolved`;
+  }
+
+  const redemptionConfig = getCurrentRedemptionConfig(coin.id);
+  const controlFacts = [
+    describeFreezeControl(buildFreezeControlDescriptor(coin, getResolvedBlacklistStatus(coin.id))).compact,
+    redemptionConfig ? describeRedemptionFact(coin.id, redemptionConfig) : null,
+  ].filter((fact): fact is string => fact !== null);
+
+  if (controlFacts.length === 0) {
+    return `${subjectNoun} ${backingClause}.`;
+  }
+  return `${subjectNoun} ${backingClause}, where ${controlFacts.join(", and ")}.`;
+}
+
+/**
+ * First-fold answer for "Is {X} safe?" on active stablecoin profiles
+ * (Operator A6): leads with the dated Safety Score grade when published
+ * (or dated unrated notice when absent), followed by a coin-specific
+ * one-sentence verdict grounded in mechanism, backing/reserve evidence,
+ * freeze controls, and redemption eligibility. Null for funds and inactive records.
  */
 export function buildFirstFoldSafetySummary(coin: StablecoinMeta, release?: SnapshotReleasePin): string | null {
   if (!isActiveStablecoinMeta(coin) || isTokenizedFundId(coin.id)) return null;
-  const coinFact = buildCoinSpecificRiskSentence(coin);
-  const reserveEvidence = describeReserveEvidence(coin);
-  const reserveSentence = coinFact.includes(reserveEvidence) ? "" : ` Reserve evidence: ${compactReserveEvidence(coin)}.`;
-  const rated = release ? Boolean(release.assessments[coin.id]) : getSnapshotSafetyAssessment(coin.id) !== null;
-  // An unrated coin never claims an active Safety Score weighing this evidence.
-  const scoreSentence = rated
-    ? "The Safety Score on this page weighs this evidence with peg and liquidity data."
-    : `As of ${formatIsoDayLabel(release?.snapshotDate ?? PUBLIC_DATASET_CURRENT_DATE)}, Pharos had not published a Safety Score grade for ${coin.symbol}.`;
-  return `${coinFact}${reserveSentence} ${scoreSentence}`;
+  const snapshotDate = release?.snapshotDate ?? PUBLIC_DATASET_CURRENT_DATE;
+  const displayLabel = formatCoinDisplayLabel(coin);
+  const assessment = release ? (release.assessments[coin.id] ?? null) : getSnapshotSafetyAssessment(coin.id);
+  const lead = assessment
+    ? `As of ${snapshotDate}, ${displayLabel} holds a Pharos Safety Score of ${
+        assessment.score !== null
+          ? `${assessment.grade} (${assessment.score}/100${formatSafetyQualifierSuffix(assessment)})`
+          : `${assessment.grade}${formatSafetyQualifierSuffix(assessment)}`
+      }.`
+    : `As of ${snapshotDate}, Pharos had not published a Safety Score grade for ${displayLabel}.`;
+  return `${lead} ${buildCoinSpecificVerdictSentence(coin)}`;
 }
 
 /** Leading "{SYM} is {Issuer}'s …" in the curated one-liner, for a label that only repeats the ticker. */
@@ -381,7 +497,54 @@ function getWebsiteHost(coin: StablecoinMeta): string | null {
   }
 }
 
-const GENERIC_NAME_WORDS: ReadonlySet<string> = new Set(["stablecoin", "token", "coin", "dollar", "usd", "the", "legacy"]);
+const GENERIC_NAME_WORDS: ReadonlySet<string> = new Set([
+  "stablecoin",
+  "token",
+  "coin",
+  "dollar",
+  "usd",
+  "us",
+  "the",
+  "legacy",
+  "by",
+  "euro",
+  "eur",
+  "pound",
+  "gbp",
+  "franc",
+  "chf",
+  "peso",
+  "yen",
+  "real",
+  "savings",
+  "yield",
+  "protocol",
+  "finance",
+]);
+
+/**
+ * Concise issuer qualifier for coins whose ticker is shared by another tracked
+ * record (e.g. `usdf-falcon` → `"Falcon USDf"`), keeping unique tickers bare.
+ */
+export function formatFaqQuestionSubject(coin: StablecoinMeta): string {
+  if (getSameTickerStablecoins(coin).length === 0) return coin.symbol;
+  const ticker = coin.symbol.trim().toLowerCase();
+  const stripped = coin.name
+    .split(/\s+/)
+    .filter((word) => {
+      const clean = word.replace(/[()]/g, "").toLowerCase();
+      return clean && clean !== ticker && !GENERIC_NAME_WORDS.has(clean);
+    })
+    .join(" ")
+    .trim();
+  const qualifier = coin.brand
+    ?? (stripped && stripped.toLowerCase() !== ticker ? stripped : null)
+    ?? getOneLinerIssuer(coin)
+    ?? getWebsiteHost(coin);
+  if (!qualifier) return formatCoinDisplayLabel(coin);
+  if (qualifier.toLowerCase().includes(ticker)) return qualifier;
+  return `${qualifier} ${coin.symbol}`;
+}
 
 /**
  * Same-ticker peer label that tells the records apart: the display label,
@@ -424,13 +587,14 @@ export function SameTickerNotice({ coin }: { coin: StablecoinMeta }) {
 
 export function StablecoinFirstFoldAnswer({ coin, includePeers = true }: { coin: StablecoinMeta; includePeers?: boolean }) {
   const summary = buildFirstFoldSafetySummary(coin);
+  const questionSubject = formatFaqQuestionSubject(coin);
   return (
     <>
       {includePeers ? <SameTickerNotice coin={coin} /> : null}
       {summary ? (
         <section aria-labelledby="stablecoin-first-fold-safety-title" className="mt-3">
           <h2 id="stablecoin-first-fold-safety-title" className="text-sm font-semibold text-foreground">
-            Is {coin.symbol} safe?
+            Is {questionSubject} safe?
           </h2>
           <p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground">{summary}</p>
         </section>
@@ -845,14 +1009,15 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
     .join(" ");
 
   const identityQuestion = `What is ${formatCoinDisplayLabel(coin)}?`;
+  const questionSubject = formatFaqQuestionSubject(coin);
 
   return [
     { question: identityQuestion, answer: /[.!?]$/.test(identityAnswer) ? identityAnswer : `${identityAnswer}.` },
-    { question: `Is ${coin.symbol} safe?`, answer: buildSafetyAnswer(coin, release) },
-    { question: `What backs ${coin.symbol}?`, answer: buildBackingAnswer(coin) },
-    { question: `Can ${coin.symbol} be frozen or blacklisted?`, answer: freezeAnswer },
-    ...(redemptionAnswer ? [{ question: `How do you redeem ${coin.symbol}?`, answer: redemptionAnswer }] : []),
-    ...(regulatoryAnswer ? [{ question: `Is ${coin.symbol} regulated?`, answer: regulatoryAnswer }] : []),
+    { question: `Is ${questionSubject} safe?`, answer: buildSafetyAnswer(coin, release) },
+    { question: `What backs ${questionSubject}?`, answer: buildBackingAnswer(coin) },
+    { question: `Can ${questionSubject} be frozen or blacklisted?`, answer: freezeAnswer },
+    ...(redemptionAnswer ? [{ question: `How do you redeem ${questionSubject}?`, answer: redemptionAnswer }] : []),
+    ...(regulatoryAnswer ? [{ question: `Is ${questionSubject} regulated?`, answer: regulatoryAnswer }] : []),
     ...(coin.id === "usdp-paxos" && isActiveStablecoinMeta(coin) ? [{
       question: "How does USDP maintain its dollar peg?",
       answer: "Paxos backs USDP with cash deposits and U.S. Treasury-collateralized repos held in segregated accounts. Under the [Paxos redemption terms](https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions), eligible verified customers can redeem one USDP for one U.S. dollar on the Paxos platform. That conversion supports the dollar peg. Paxos previously operated under NYDFS oversight and now issues USDP under OCC oversight. The [OCC active national trust bank directory](https://www.occ.gov/topics/charters-and-licensing/financial-institution-lists/trust-by-name.pdf) lists Paxos Trust Company, N.A. under charter 25379.",
@@ -1209,6 +1374,10 @@ export function StablecoinDetailSeoContent({
             <div className="pharos-inset px-3 py-3">
               <p className="pharos-label">Next actions</p>
               <div className="mt-3 flex flex-wrap gap-2">
+                <IntentLink href="/stablecoins/" className={ACTION_LINK_CLASS}>
+                  <ArrowRight aria-hidden="true" className={ACTION_ICON_CLASS} />
+                  All tracked stablecoins
+                </IntentLink>
                 {isActiveStablecoinMeta(coin) ? (
                   <IntentLink href={compareHref} className={ACTION_LINK_CLASS}>
                     <ArrowRight aria-hidden="true" className={ACTION_ICON_CLASS} />

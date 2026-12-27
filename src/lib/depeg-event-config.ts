@@ -49,7 +49,7 @@ interface DepegEventIndexCandidate {
   startedAt: number;
 }
 
-interface DepegEventPageCandidate {
+export interface DepegEventPageCandidate {
   id?: number;
   stablecoinId?: string;
   peakDeviationBps: number;
@@ -113,12 +113,10 @@ export function selectStaticDepegEventPages<T extends DepegEventStaticPageCandid
  * report filtered to /depeg/, 2026-10-25 SEO plan). They stay `index,follow`
  * whatever the thin-page rules below say.
  */
-const SEARCH_IMPRESSION_DEPEG_EVENT_SLUGS: ReadonlySet<string> = new Set([
+export const SEARCH_IMPRESSION_DEPEG_EVENT_SLUGS: ReadonlySet<string> = new Set([
   "aid-2026-03-02",
   "alusd-2026-05-01-down-89786",
   "apxusd-2026-06-02",
-  "apxusd-2026-06-16",
-  "cgo-2026-01-30-up-68653",
   "dusd-2026-03-17-down-87692",
   "eurm-2026-07-05",
   "eurr-2026-05-24",
@@ -131,13 +129,8 @@ const SEARCH_IMPRESSION_DEPEG_EVENT_SLUGS: ReadonlySet<string> = new Set([
   "honey-2026-01-25",
   "idrt-2026-07-04",
   "jpyc-2026-05-12",
-  "kag-2026-02-28-up-76729",
-  "kag-2026-03-01-down",
-  "kag-2026-03-01-up-78521",
   "kag-2026-06-14",
   "kag-2026-06-29",
-  "kau-2026-03-08-up",
-  "kau-2026-03-14-up-87527",
   "mai-2026-05-13",
   "mai-2026-06-13",
   "mai-2026-06-24",
@@ -150,9 +143,6 @@ const SEARCH_IMPRESSION_DEPEG_EVENT_SLUGS: ReadonlySet<string> = new Set([
   "nect-2026-02-21-down-49474",
   "pgold-2026-01-29",
   "pmusd-2026-05-02",
-  "pusd-2026-03-16",
-  "pusd-2026-03-17",
-  "pusd-2026-03-19-down-87900",
   "reur-2026-06-22",
   "reusd-2026-06-24",
   "rusd-2026-06-22",
@@ -171,7 +161,6 @@ const SEARCH_IMPRESSION_DEPEG_EVENT_SLUGS: ReadonlySet<string> = new Set([
   "usdx-2026-07-16",
   "usdxl-2026-05-20-up-90019",
   "usdxl-2026-05-29",
-  "usn-2026-03-02",
   "usnd-2026-02-17",
   "usnd-2026-03-10-up",
   "usx-2026-06-21",
@@ -206,67 +195,6 @@ export function isSearchEligibleDepegEvent(
     || SEARCH_IMPRESSION_DEPEG_EVENT_SLUGS.has(event.slug);
 }
 
-interface DepegEventNoindexCandidate extends DepegEventPageCandidate {
-  slug: string;
-  stablecoinId: string;
-  startedAt: number;
-  endedAt: number | null;
-  pendingReason?: string | null;
-}
-
-export function isLowConfidenceDepegEvent(event: Pick<DepegEventNoindexCandidate, "pendingReason">): boolean {
+export function isLowConfidenceDepegEvent(event: { pendingReason?: string | null }): boolean {
   return (event.pendingReason ?? "").split("+").includes("low-confidence");
-}
-
-/**
- * Permanent event pages served `noindex, follow` and left out of the sitemap
- * and public route inventory. They stay live and listed in the archive, so
- * the published-URL continuity gate is satisfied without redirects.
- *
- * This reverses the earlier "every event page is indexable" policy (2026-10-25
- * SEO plan, decision D5). Same-day fragments of one episode read as near
- * duplicates (Google chose a sibling canonical for one GYD fragment), and
- * most event pages earn no search demand. Pages are not merged:
- * the producer owns the event vocabulary. Two thin-page rules apply:
- * - the event's opening was held for verification on a low-confidence price
- *   input and the event is still open; a closed low-confidence event is indexed;
- * - it is a secondary event in a same-coin, same-UTC-day cluster. The cluster
- *   leads with its largest trusted event, or with its largest closed
- *   low-confidence event when it has no trusted one.
- * Pages with recent search impressions are never noindexed by those rules.
- * An unverified peak, or an event outside `isSearchEligibleDepegEvent`, is
- * always noindexed.
- */
-export function buildNoindexDepegEventSlugs(
-  events: readonly DepegEventNoindexCandidate[],
-  caseStudyEventSlugs: ReadonlySet<string> = new Set(),
-): ReadonlySet<string> {
-  const clusters = new Map<string, DepegEventNoindexCandidate[]>();
-  for (const event of events) {
-    const key = `${event.stablecoinId}:${new Date(event.startedAt * 1000).toISOString().slice(0, 10)}`;
-    const cluster = clusters.get(key);
-    if (cluster) cluster.push(event);
-    else clusters.set(key, [event]);
-  }
-
-  const noindex = new Set<string>();
-  for (const cluster of clusters.values()) {
-    const ranked = [...cluster].sort((a, b) =>
-      getPeakDeviationMagnitudeBps(b) - getPeakDeviationMagnitudeBps(a)
-      || a.startedAt - b.startedAt
-      || a.slug.localeCompare(b.slug));
-    const lead = ranked.find((event) => !isLowConfidenceDepegEvent(event))
-      ?? ranked.find((event) => event.endedAt != null)
-      ?? ranked[0];
-    for (const event of cluster) {
-      if (hasUnverifiedDepegPeak(event) || !isSearchEligibleDepegEvent(event, caseStudyEventSlugs)) {
-        noindex.add(event.slug);
-        continue;
-      }
-      if (SEARCH_IMPRESSION_DEPEG_EVENT_SLUGS.has(event.slug)) continue;
-      const thinLowConfidence = isLowConfidenceDepegEvent(event) && event.endedAt == null;
-      if (thinLowConfidence || event !== lead) noindex.add(event.slug);
-    }
-  }
-  return noindex;
 }

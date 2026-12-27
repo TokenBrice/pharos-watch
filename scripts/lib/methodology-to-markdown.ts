@@ -16,6 +16,7 @@ import {
 import { getListedDefinitions } from "../../src/lib/definitions";
 import { METHODOLOGY_INDEX_SECTION_CONTENT } from "../../src/lib/methodology-content";
 import { absolutizeMarkdownLinks, frontMatterBlock } from "./markdown-renderers";
+import { robotsFrontMatter } from "./markdown-format-helpers";
 import { validateMethodologyVersion } from "./editorial-content";
 
 export type MethodologyChangelogKey = MethodologyChangelogMarkdownKey;
@@ -91,6 +92,7 @@ export function buildMethodologyChangelogMarkdown(key: MethodologyChangelogKey, 
     title: config.markdownTitle,
     canonical: `https://pharos.watch${archive?.path ?? config.publicPath}`,
     description: `${config.markdownTitle} - Pharos methodology version history.`,
+    robots: robotsFrontMatter(!archive),
     urn: formatPharosUrn("methodology", config.markdownKey, (archive?.archive ?? config.currentLabel).toLowerCase()),
   }) + `# ${config.markdownTitle}\n\n${archiveLinks}\n\n${sections}\n`;
 }

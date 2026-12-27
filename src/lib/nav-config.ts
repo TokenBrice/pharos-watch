@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   CircleDollarSign,
+  Database,
   LayoutDashboard,
   Waves,
   Skull,
@@ -215,6 +216,24 @@ const PORTFOLIO_NAV_ITEM: NavItem = {
   keywords: "portfolio holdings my coins wallet exposure",
 };
 
+const TIMELINE_NAV_ITEM: NavItem = {
+  href: "/timeline/",
+  label: "Timeline",
+  icon: ScrollText,
+  description: "Every depeg, freeze, and grade change",
+  keywords: "timeline tape events history feed",
+};
+
+/**
+ * Utility routes that stay accessible in the command palette, user shortcuts,
+ * and 404 route-guess without occupying sitewide crawl chrome in `NAV_GROUPS`
+ * (both carry `noindex`).
+ */
+const UTILITY_NAV_ITEMS: readonly NavItem[] = [
+  PORTFOLIO_NAV_ITEM,
+  TIMELINE_NAV_ITEM,
+];
+
 const ALERT_BOT_NAV_ITEM: NavItem = {
   href: "/pharoswatchbot/",
   label: "Alert Bot",
@@ -306,7 +325,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/entities/", label: "Issuers & Custodians", icon: Vault, description: "Banks, attestors, and rails behind coins", keywords: "entities entity issuers issuer custodians custodian custody banks bank counterparties counterparty attestor auditor oracle bridge lender infrastructure ring-fencing" },
       { href: "/dependency-map/", label: "Dependency Map", icon: Network, description: "Collateral and wrapper dependency graph", keywords: "dependency map contagion collateral wrapper graph exposure" },
       { href: "/cemetery/", label: "Cemetery", icon: Skull, description: "Failed stablecoins and their lessons", keywords: "cemetery dead failed collapsed defunct graveyard" },
-      { href: "/timeline/", label: "Timeline", icon: ScrollText, description: "Every depeg, freeze, and grade change", keywords: "timeline tape events history feed" },
     ],
     quickBarLinks: [
       { ...SAFETY_SCORES_NAV_ITEM, shortLabel: "Safety Scores" },
@@ -320,8 +338,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       SCREENER_NAV_ITEM,
       COMPARE_NAV_ITEM,
-      PORTFOLIO_NAV_ITEM,
       ALERT_BOT_NAV_ITEM,
+      { href: "/datasets/", label: "Datasets", icon: Database, description: "Download snapshots or import into Sheets", keywords: "datasets download export csv json ndjson google sheets snapshots mit" },
       { href: "/api/", label: "API", icon: KeyRound, description: "Free grades, endpoints, and access keys", keywords: "api key developer access endpoint docs reference integration" },
     ],
   },
@@ -392,6 +410,7 @@ export const NAV_ITEMS: NavItem[] = (() => {
     ...canonicalRailItems,
     ...NAV_GROUPS.flatMap((group) => group.items),
     ...QUICK_NAV_ITEMS,
+    ...UTILITY_NAV_ITEMS,
   ]) {
     const key = normalizeNavPath(item.href);
     if (seen.has(key)) continue;

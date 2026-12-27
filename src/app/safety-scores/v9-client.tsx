@@ -23,6 +23,7 @@ import { useStablecoinMcaps } from "@/hooks/use-stablecoins";
 import { useTablePagination } from "@/hooks/use-table-pagination";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import type { TableDensity } from "@/hooks/use-table-density";
+import { SiteSessionRequiredError } from "@/lib/api";
 import { MAX_COMPARE_COINS } from "@/lib/compare-config";
 import { buildLiveCompareUrl } from "@/lib/compare-links";
 import type { CsvColumn } from "@/lib/exports/csv";
@@ -616,7 +617,9 @@ export function ReportCardsV9Client({
     && samePreviewMethodology(liveData.safetyScoreIdentity, initialPreview)
     && liveData.updatedAt < initialPreview.publishedAtSec;
   const usePreview = previewActive && (liveData === undefined || previewOutranksLive);
-  const matchesFirstFlush = reportCardsQuery.isLoading && usePreview === (initialPreview !== null);
+  const refreshError = reportCardsQuery.error ?? stablecoinsQuery.error;
+  const sessionPending = usePreview && refreshError instanceof SiteSessionRequiredError;
+  const matchesFirstFlush = sessionPending || (reportCardsQuery.isLoading && usePreview === (initialPreview !== null));
   useLayoutEffect(() => {
     if (!matchesFirstFlush) onHandoff?.();
   }, [matchesFirstFlush, onHandoff]);
@@ -627,7 +630,7 @@ export function ReportCardsV9Client({
     hasData = hasReportCards || hasMcapData,
   ) => (
     <QueryFreshnessNotices
-      error={reportCardsQuery.error ?? stablecoinsQuery.error}
+      error={refreshError}
       hasData={hasData}
       onRetry={handleRetry}
       queries={[
@@ -654,7 +657,7 @@ export function ReportCardsV9Client({
   if (reportCardsQuery.isLoading || usePreview) {
     return (
       <div className="space-y-6">
-        {!reportCardsQuery.isLoading && renderFreshnessNotices(false, false)}
+        {!reportCardsQuery.isLoading && !sessionPending && renderFreshnessNotices(false, false)}
         <SafetyScoresContentLoadingState preview={usePreview ? initialPreview : null} />
       </div>
     );

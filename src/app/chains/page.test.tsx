@@ -12,9 +12,7 @@ vi.mock("next/link", async (original) => {
   } };
 });
 
-vi.mock("./client", () => ({
-  ChainsLeaderboardClient: () => <div data-testid="chains-client">chains client</div>,
-}));
+vi.mock("@/hooks/use-chains", () => ({ useChains: () => ({ isLoading: true }) }));
 
 describe("ChainsPage", () => {
   it("keeps every chain profile link and the ItemList in the static HTML, folded after the leaderboard", () => {
@@ -25,7 +23,8 @@ describe("ChainsPage", () => {
     expect(html).toContain(`All ${ids.length} chain profiles`);
     for (const id of ids) expect(html).toContain(`href="/chains/${id}"`);
     expect(html).toContain('"@type":"ItemList"');
-    expect(html).not.toContain("tracked deployment");
+    expect(html.match(/<tr\b/g)).toHaveLength(16);
+    expect(html).toMatch(/widest coverage as of \d{4}-\d{2}-\d{2} was on [^<]+ \(\d+ stablecoins\)/);
 
     expect(html).toContain("Where stablecoin supply lives, how concentrated it is, and which chains are moving.");
     expect(html).toContain(`Chain Health methodology ${CHAIN_HEALTH_METHODOLOGY_VERSION}`);
@@ -33,7 +32,7 @@ describe("ChainsPage", () => {
     expect(html).toContain("What is the Chain Health Score?");
     expect(html).toContain('"@type":"FAQPage"');
 
-    const client = html.indexOf("chains client");
+    const client = html.indexOf("Networks by stablecoin coverage");
     const faq = html.indexOf("FAQ and Chain Health methodology");
     const directory = html.indexOf(`All ${ids.length} chain profiles`);
     const footer = html.indexOf("Supply from the Pharos stablecoin snapshot");

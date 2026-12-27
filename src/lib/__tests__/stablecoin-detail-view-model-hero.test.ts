@@ -248,14 +248,16 @@ describe("hero trend direction, excess-yield help, and tracker links", () => {
     expect(usdcLinks).toEqual({
       "stablecoin-profile": "/stablecoin/usdc-circle/", "safety-score": "/stablecoin/usdc-circle/#overview",
       liquidity: "/stablecoin/usdc-circle/#liquidity", "depeg-history": "/stablecoin/usdc-circle/#history",
-      yield: "/yield/", flows: "/flows/", freezewatch: "/freezewatch/?stablecoin=USDC", timeline: "/timeline/?coin=usdc-circle",
+      yield: "/yield/", flows: "/flows/", freezewatch: "/freezewatch/usdc/", timeline: "/timeline/?coin=usdc-circle",
     });
     expect(new Set(Object.values(usdcLinks)).size).toBe(Object.keys(usdcLinks).length);
     expect(buildCoinTrackerLink("susde-ethena", "yield", "sUSDe").href).toBe("/yield/coin/?id=susde-ethena");
     expect([
+      ["usdt-tether", "USDT"], ["paxg-paxos", "PAXG"],
       ["usdf-falcon", "USDf"], ["usdf-astherus", "USDF"], ["usdf-flipcash", "USDF"],
       ["usda-avalon", "USDA"], ["aeur-anchored-coins", "AEUR"], ["dai-makerdao", "DAI"],
     ].map(([id, sym]) => buildCoinTrackerLink(id, "freezewatch", sym).href)).toEqual([
+      "/freezewatch/usdt/", "/freezewatch/paxg/",
       "/freezewatch/?stablecoin=USDF", "/freezewatch/", "/freezewatch/",
       "/freezewatch/?stablecoin=USDA", "/freezewatch/?stablecoin=AEUR", "/freezewatch/",
     ]);

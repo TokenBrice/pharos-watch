@@ -16,6 +16,7 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { MicaProfile } from "@shared/types/stablecoin-meta-compliance-schemas";
 import type { PegCurrency } from "@shared/types/core";
 import { formatRegisterDeathDate } from "@/components/cemetery/cemetery-register-model";
+import { buildComparePrefillUrl } from "@/lib/compare-links";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";
 import { buildSafetyScoresPreview, formatSafetyQualifierSuffix, SAFETY_SCORES_PREVIEW_MAX_ROWS } from "@/lib/safety-grade-snapshot";
@@ -96,6 +97,45 @@ function describeReserveEvidence(id: string): string {
   return "—";
 }
 
+const BRL_COMPARISON = [
+  {
+    id: "wbrl-ripio",
+    label: "wBRL",
+    detail: "Ripio backs wBRL with reais. Its terms give holders no right to redeem with the issuer, so an exit depends on a buyer or an available off-ramp.",
+    source: "Docs",
+    citation: "Ripio wFIAT white paper",
+  },
+  {
+    id: "brz-transfero",
+    label: "BRZ",
+    detail: "Transfero’s terms allow eligible holders in Brazil to redeem at one real per BRZ through an authorized distributor. The terms set no deadline for payout.",
+    source: "Holder Terms",
+    citation: "Transfero holder terms",
+  },
+  {
+    id: "brl1-brl1",
+    label: "BRL1",
+    detail: "BRL1 uses issuer-managed redemption. The consortium reports Brazilian federal bonds, repurchase agreements and cash as backing.",
+    source: "Proof of Reserve",
+    citation: "BRL1 reserve disclosure",
+  },
+];
+
+function buildBrlComparison(coins: readonly AtAGlanceCoin[]) {
+  const entries = BRL_COMPARISON.flatMap(({ id, label, detail, source, citation }) => {
+    const coin = coins.find((member) => member.id === id);
+    if (!coin) return [];
+    const url = TRACKED_META_BY_ID.get(id)?.links?.find((link) => link.label === source)?.url;
+    return url ? [{ id, label, detail, citation, url, href: buildStablecoinUrl(id), chains: coin.chainIds }] : [];
+  });
+  if (entries.length !== BRL_COMPARISON.length) return null;
+  return {
+    entries,
+    href: buildComparePrefillUrl(entries.map(({ id }) => id)),
+    allOnPolygon: entries.every(({ chains }) => chains?.includes("polygon")),
+  };
+}
+
 export function buildPegAtAGlanceRows(
   peg: PegCurrency,
   /** Full active, non-fund cohort from the peg taxonomy. */
@@ -149,6 +189,7 @@ export function buildPegAtAGlanceRows(
   });
   return {
     rows,
+    brlComparison: peg === "BRL" ? buildBrlComparison(coins) : null,
     total: coins.length,
     showMica,
     comparableCount,

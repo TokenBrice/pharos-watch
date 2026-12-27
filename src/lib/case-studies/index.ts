@@ -71,6 +71,12 @@ export const CASE_STUDY_OUTCOME_COUNTS: Readonly<Record<CaseStudy["outcome"], nu
     { survived: 0, wounded: 0, died: 0 },
   );
 
+export const CASE_STUDY_HUB = {
+  title: `Stablecoin Collapse Post-Mortems: ${CASE_STUDY_LIST.length} Case Studies`,
+  heading: "Stablecoin Collapse Post-Mortems & Case Studies",
+  description: `${CASE_STUDY_LIST.length} historical stablecoin post-mortems and failure case studies, from Terra to USDC at SVB. See what broke and how each played out (${CASE_STUDY_OUTCOME_COUNTS.died} died, ${CASE_STUDY_OUTCOME_COUNTS.wounded} wounded, ${CASE_STUDY_OUTCOME_COUNTS.survived} survived).`,
+};
+
 export const CASE_STUDIES: Record<string, CaseStudy> = Object.fromEntries(
   CASE_STUDY_LIST.map((study) => [study.slug, study]),
 );

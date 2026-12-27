@@ -1,4 +1,3 @@
-import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "@/lib/presentation-pilots.mjs";
 // @vitest-environment jsdom
 
 import { renderToStaticMarkup } from "react-dom/server";
@@ -10,7 +9,11 @@ import {
 } from "@/lib/compare-pages";
 import ComparePairPage, { generateMetadata } from "./page";
 
-const FIXED_NOW_SEC = Date.parse("2026-10-28T00:00:00Z") / 1_000;
+const FIXED_NOW_SEC = Date.parse("2026-12-26T00:00:00Z") / 1_000;
+const SAMPLES = [
+  "usdc-circle-vs-ousd-open-standard", "usdc-circle-vs-usdg-paxos", "usdt-tether-vs-usdc-circle",
+  "usde-ethena-vs-usds-sky", "paxg-paxos-vs-xaut-tether", "usds-sky-vs-dai-makerdao",
+];
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -122,7 +125,7 @@ describe("ComparePairPage", () => {
 
 describe("ComparePairPage reviewed evidence rows", () => {
   it("renders every admitted row once and keeps source anchors inside the existing table", async () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
+    for (const slug of SAMPLES) {
       const page = STATIC_COMPARISON_PAGE_BY_SLUG.get(slug)!;
       const rows = buildComparisonAtAGlanceRows(page, FIXED_NOW_SEC);
       const document = await renderPair(slug);
@@ -187,14 +190,12 @@ describe("ComparePairPage reviewed evidence rows", () => {
     );
   });
 
-  it("keeps the untreated route's layout and adds no evidence rows", async () => {
-    const document = await renderPair("usdt-tether-vs-dai-makerdao");
-    const rows = readComparisonRows(document);
-    expect(rows.map((row) => row.label)).not.toContain("Latest reviewed report period");
-    expect(rows.map((row) => row.label)).not.toContain("Assurance scope");
-    expect(rows.map((row) => row.label)).not.toContain("Direct redemption eligibility");
-    expect(document.querySelectorAll("h1")).toHaveLength(1);
-    expect(getComparisonTable(document)).not.toBeNull();
+  it("distinguishes Open USD from Origin Dollar and cites the pre-launch examination", async () => {
+    const document = await renderPair("usdc-circle-vs-ousd-open-standard");
+    expect(document.body.textContent).toContain("Origin Dollar");
+    expect(readComparisonRows(document).find((r) => r.label === "Latest reviewed report period")?.right)
+      .toContain("2026-08-31");
+    expect(document.querySelector('a[href^="https://transparency.bridge.xyz/"]')).toBeNull();
   });
 
   it("replaces the blanket attestation strings with resolved engagement labels", async () => {
@@ -205,8 +206,8 @@ describe("ComparePairPage reviewed evidence rows", () => {
     expect(text).toContain("Examination");
   });
 
-  it("keeps one H1 and a self canonical on all pilot and untreated routes", async () => {
-    for (const slug of [...COMPARISON_EVIDENCE_PILOT_SLUGS, "usdt-tether-vs-dai-makerdao"]) {
+  it("keeps one H1 and a self canonical on routes with and without evidence", async () => {
+    for (const slug of SAMPLES) {
       const document = await renderPair(slug);
       expect(document.querySelectorAll("h1"), slug).toHaveLength(1);
       const metadata = await generateMetadata({ params: Promise.resolve({ slug }) });
@@ -215,7 +216,7 @@ describe("ComparePairPage reviewed evidence rows", () => {
   });
 
   it("keeps JSON-LD ItemList values equal to the visible row text without anchors", async () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
+    for (const slug of SAMPLES) {
       const page = STATIC_COMPARISON_PAGE_BY_SLUG.get(slug)!;
       const rows = buildComparisonAtAGlanceRows(page, FIXED_NOW_SEC);
       const document = await renderPair(slug);
@@ -240,8 +241,8 @@ describe("ComparePairPage reviewed evidence rows", () => {
     expect(sectionText).not.toContain("Source: checked-in StablecoinMeta profile fields");
   });
 
-  it("keeps the pre-wave provenance note on pairs without evidence rows", async () => {
-    const document = await renderPair("usdt-tether-vs-dai-makerdao");
+  it("keeps the structural provenance note on pairs without evidence rows", async () => {
+    const document = await renderPair("usds-sky-vs-dai-makerdao");
     const sectionText = getComparisonTable(document)?.closest("section")?.textContent ?? "";
     expect(sectionText).toContain(
       "Source: checked-in StablecoinMeta profile fields in the current Pharos build. Static deployment counts and reserve-provider labels are structural context; open the live detail and compare tools for current market, peg, liquidity, and reserve freshness.",

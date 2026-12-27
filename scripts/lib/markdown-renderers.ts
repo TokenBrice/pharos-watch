@@ -46,7 +46,7 @@ import {
   rankChainDeployments,
   type ChainTrackedDeployment,
 } from "../../src/app/chains/static-chain-content";
-import { CASE_STUDY_LIST, CASE_STUDY_OUTCOME_COUNTS } from "../../src/lib/case-studies";
+import { CASE_STUDY_HUB, CASE_STUDY_LIST, CASE_STUDY_OUTCOME_COUNTS } from "../../src/lib/case-studies";
 import {
   DEFENDER_VERDICT_LABEL,
   EVIDENCE_LABEL,
@@ -74,7 +74,9 @@ import {
 import { MECHANISM_EXPLAINER_TITLES } from "../../src/lib/mechanism-explainer-registry";
 import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
 import {
+  getPegLaunchFaq,
   getRelatedPegHubs,
+  partitionPegLaunches,
   PEG_HUB_PAGES,
   PEG_TAXONOMY_PAGES,
   PRE_LAUNCH_PEG_TAXONOMY_PAGES,
@@ -121,6 +123,7 @@ import {
 } from "../../src/lib/safety-grade-snapshot";
 import { buildCurrentSafetyScoresPreview } from "../../src/lib/peg-hub-content";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "../../src/lib/stablecoin-detail-blacklistability-client";
+import { buildAiDisclosureLine } from "../../src/components/ai-summary/ai-disclosure";
 import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
 import { getFreezeExposureQualification, getFreezeFreeStablecoins } from "../../src/lib/freezewatch-subhubs";
 import { isActiveStablecoinMeta, isQuarantinedStablecoinMeta } from "@shared/lib/stablecoins/status";
@@ -253,6 +256,8 @@ function renderPublicSnapshotsSection(releaseDate: string): string {
   ].join("\n\n");
 }
 
+const EDITORIAL_POLICY_LINK = mdLink("Editorial AI policy", "/about/#editorial-ai-policy");
+
 export function renderStablecoinDetail(
   id: string,
   summariesById: StablecoinAiSummariesById = summaries,
@@ -324,6 +329,9 @@ export function renderStablecoinDetail(
     ].filter(Boolean).join("\n\n");
     parts.push(`## Overview\n\n${overview}`);
   }
+
+  const disclosure = resolvedSummary && summary && buildAiDisclosureLine(summary, { dateFormat: "iso" });
+  if (disclosure) parts.push(`${disclosure} · ${EDITORIAL_POLICY_LINK}`);
 
   const collateral = cleanMarkdownText(coin.collateral);
   if (collateral) parts.push(`## Collateral\n\n${collateral}`);
@@ -686,6 +694,7 @@ function renderPegHubMarkdown(page: (typeof PEG_HUB_PAGES)[number]): string {
   const cohortIds = new Set(page.coins.map((coin) => coin.id));
   const comparisons = STATIC_COMPARISON_PAGES.filter((comparison) =>
     cohortIds.has(comparison.left.id) && cohortIds.has(comparison.right.id));
+  const { launched, announced } = partitionPegLaunches(page.upcomingCoins);
   const related = [...(PEG_REGIME_HUBS[page.value] ?? []), ...getRelatedPegHubs(page)];
   return finishMarkdown([
     familyFrontMatter({
@@ -696,14 +705,13 @@ function renderPegHubMarkdown(page: (typeof PEG_HUB_PAGES)[number]): string {
     }),
     `# ${page.title}`,
     page.intro,
-    page.riskSummary,
-    page.preLaunchOnly
-      ? `## Announced projects (${page.coins.length})\n\nEvery tracked ${page.shortLabel} stablecoin is pre-launch; the market table opens once one qualifies for active tracking.\n\n${page.coins.map(coinLine).join("\n")}`
-      : `## Active stablecoins (${page.coins.length})\n\n${page.coins.map(coinLine).join("\n")}`,
+    !page.preLaunchOnly && page.riskSummary,
+    !page.preLaunchOnly && `## Active stablecoins (${page.coins.length})\n\n${page.coins.map(coinLine).join("\n")}`,
     page.trackedFunds.length > 0 &&
       `## Tracked tokenized funds (${page.trackedFunds.length})\n\nTokenized funds on this peg are listed beside the hub; they are not stablecoins and are not counted as cohort members.\n\n${page.trackedFunds.map((coin) => `- ${coinLink(coin)}`).join("\n")}`,
-    !page.preLaunchOnly && page.upcomingCoins.length > 0 &&
-      `## Upcoming (${page.upcomingCoins.length})\n\n${page.upcomingCoins.map((coin) => `- ${coinLink(coin)}`).join("\n")}`,
+    announced.length > 0 && `## Announced projects (${announced.length})\n\n${announced.map(coinLine).join("\n")}`,
+    launched.length > 0 && `## Launched (awaiting tracking) (${launched.length})\n\n${launched.map(coinLine).join("\n")}`,
+    ...(page.preLaunchOnly ? getPegLaunchFaq(page).map(({ question, answer }) => `## ${question}\n\n${answer}`) : []),
     comparisons.length > 0 && `## Comparisons\n\n${comparisons.map((comparison) => `- ${mdLink(comparison.shortTitle, comparison.href)}`).join("\n")}`,
     related.length > 0 && `## Related hubs\n\n${related.map((hub) => `- ${mdLink(hub.title, hub.href)}`).join("\n")}`,
     STATIC_CONTEXT_NOTE,
@@ -1028,12 +1036,12 @@ export function renderCaseStudiesHubMarkdown(): string {
   const counts = CASE_STUDY_OUTCOME_COUNTS;
   return finishMarkdown([
     familyFrontMatter({
-      title: `Stablecoin Depeg History: ${CASE_STUDY_LIST.length} Case Studies`,
+      title: CASE_STUDY_HUB.title,
       path: "/learn/case-studies/",
-      description: `${CASE_STUDY_LIST.length} stablecoin depeg and failure case studies, from Terra to USDC at SVB: what broke, why the design allowed it, and how each played out (${counts.died} died, ${counts.wounded} wounded, ${counts.survived} survived).`,
+      description: CASE_STUDY_HUB.description,
       urn: formatPharosUrn("page", "case-studies"),
     }),
-    "# Stablecoin Depeg Case Studies",
+    `# ${CASE_STUDY_HUB.heading}`,
     `${CASE_STUDY_LIST.length} long-form retrospectives on stablecoin depegs, failures and recoveries: ${counts.died} died, ${counts.wounded} wounded, ${counts.survived} survived.`,
     CASE_STUDY_LIST.map((study) =>
       `- ${mdLink(study.title, `/learn/case-studies/${study.slug}/`)} (${study.eventDateLabel}; ${MECHANISM_ARCHETYPE_LABELS[study.archetype]}; ${study.outcome}): ${cleanProse(study.subtitle)}`,
@@ -1105,6 +1113,7 @@ export function renderMechanismMarkdown(archetype: MechanismArchetype): string {
       urn: formatPharosUrn("page", `mechanism-${archetype}`),
     }),
     `# ${content.headline}`,
+    `Edited by ${mdLink("TokenBrice", "/about/#team")} for Pharos · ${EDITORIAL_POLICY_LINK} · Sources checked ${content.lastChecked}`,
     cleanProse(content.subtitle),
     ...content.lead.map(cleanProse),
     `## How it works\n\n${content.howItWorks.map((step, index) => `${index + 1}. **${step.title}.** ${cleanProse(step.body)}`).join("\n")}`,
@@ -1115,6 +1124,7 @@ export function renderMechanismMarkdown(archetype: MechanismArchetype): string {
     `## What to watch\n\n${content.whatToWatch.map((item) => `- ${cleanProse(item)}`).join("\n")}`,
     (content.decommissioned?.length ?? 0) > 0 &&
       `## Decommissioned\n\n${(content.decommissioned ?? []).map((entry) => `- **${entry.name} (${entry.date}):** ${cleanProse(entry.obituary)}`).join("\n")}`,
+    `## Primary sources\n\n${content.sources.map(({ label, href }, index) => `${index + 1}. ${mdLink(label, href)}`).join("\n")}`,
     content.crossLinks.length > 0 && `## Related pages\n\n${content.crossLinks.map((link) => `- ${mdLink(link.label, link.href)}`).join("\n")}`,
   ]);
 }

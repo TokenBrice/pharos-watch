@@ -2,11 +2,13 @@ import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { getActiveByArchetype } from "@shared/lib/stablecoins/by-mechanism";
 import { resolveMechanismArchetype } from "@shared/lib/classification/resolve-mechanism-archetype";
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { ARCHETYPE_CONTENT } from "./index";
 
 /** The explainer fields the guard reads; the authored modules narrow to these. */
 interface MechanismExplainerContent {
   readonly archetype: string;
+  readonly lastChecked?: string;
   readonly representativeCoins: readonly { readonly coinId: string; readonly note: string }[];
   readonly whatToWatch: readonly string[];
 }
@@ -48,6 +50,10 @@ export function mechanismExplainerIssues(
   const issues: string[] = [];
   for (const archetype of sources.archetypes) {
     const content = sources.content[archetype];
+    // Focused fixtures may omit the field. Authored explainers must always supply it.
+    if ((!overrides.content || "lastChecked" in content) && !isValidIsoDateOnly(content.lastChecked)) {
+      issues.push(`src/lib/mechanism-explainers: ${archetype} has an invalid lastChecked date`);
+    }
     if (content.archetype !== archetype) {
       issues.push(`src/lib/mechanism-explainers: ${archetype} content declares archetype ${content.archetype}`);
     }

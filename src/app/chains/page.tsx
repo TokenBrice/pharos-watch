@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ContentTable } from "@/components/table";
+import { getChainPreview } from "@/lib/hub-static-snapshots";
+import { formatProseList } from "@shared/lib/format";
 import {
   CHAIN_HEALTH_METHODOLOGY_VERSION,
   CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
@@ -10,12 +13,11 @@ import { buildPageMetadata } from "@/lib/page-metadata";
 import { safeJsonLd } from "@/lib/json-ld";
 import { buildChainDirectoryJsonLd } from "@/lib/chain-json-ld";
 import type { FaqItem } from "@/lib/faq";
-import { FaqSection } from "@/components/faq-section";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { ChainTypeBadge } from "@/components/chain-type-badge";
 import { ShareButton } from "@/components/share-button";
 import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
-import { ChainsLeaderboardClient } from "./client";
+import { ChainsFaq, ChainsLeaderboardClient } from "./client";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { getChainDirectoryEntries, type ChainDirectoryEntry } from "./static-chain-content";
 
@@ -26,6 +28,38 @@ export const metadata: Metadata = buildPageMetadata({
   canonical: "/chains/",
 });
 
+const preview = getChainPreview();
+
+function ChainPreview() {
+  if (!preview) return null;
+  return (
+    <section className="space-y-2" aria-labelledby="chain-preview">
+      <h2 id="chain-preview" className="pharos-section-title">Networks by stablecoin coverage</h2>
+      <p className="pharos-meta">
+        Top {preview.rows.length} of {preview.count} mapped networks as of <time>{preview.date}</time>.
+        Each active stablecoin with observed supply counts once per listed network.
+      </p>
+      <ContentTable
+        variant="lean"
+        tableAriaLabel="Stablecoin coverage by chain"
+        columns={[
+          { id: "chain", header: "Network", rowHeader: true },
+          { id: "count", header: "Stablecoins", cellClassName: "pharos-numeric" },
+          { id: "examples", header: "Examples by global supply" },
+        ]}
+        rows={preview.rows.map(({ id, name, count, examples }) => ({
+          id,
+          cells: {
+            chain: <Link href={`/chains/${id}/`} prefetch={false} className="pharos-prose-link">{name}</Link>,
+            count,
+            examples: examples.join(", "),
+          },
+        }))}
+      />
+    </section>
+  );
+}
+
 const CHAINS_FAQ_ITEMS = [
   {
     question: "What is the Chain Health Score?",
@@ -34,10 +68,11 @@ const CHAINS_FAQ_ITEMS = [
   },
   {
     question: "Which chains have the most stablecoin supply?",
-    answer:
-      "The leaderboard ranks chains by the latest stablecoin supply snapshot, but supply alone doesn't tell the full story. Concentration risk and backing diversity also matter: a chain with slightly lower total supply but better distribution across high-quality, diverse stablecoins may have a higher Chain Health Score.",
+    answer: preview
+      ? `The widest coverage as of ${preview.date} was on ${formatProseList(preview.rows.slice(0, 3).map(({ name, count }) => `${name} (${count} stablecoins)`))}. The dated export lists networks for each coin but gives only global supply. Use the live leaderboard for dollar rankings, which depend on how much of each coin circulates on each chain.`
+      : "The live leaderboard ranks networks by the stablecoin supply attributed to each chain. The dated deployment breakdown is unavailable.",
   },
-] satisfies readonly FaqItem[];
+] as const satisfies readonly FaqItem[];
 
 const SUPPLY_REFRESH_MINUTES = Math.round(FRONTEND_API_QUERY_DESCRIPTORS.chains.producerIntervalMs / 60_000);
 
@@ -92,11 +127,11 @@ export default function ChainsPage() {
         <JsonLdScript json={safeJsonLd(chainDirectoryJsonLd)} />
       }
     >
-      <ChainsLeaderboardClient />
+      <ChainsLeaderboardClient preview={preview ? <ChainPreview /> : null} />
       <div className="space-y-0">
         <ModuleDisclosure label="FAQ and Chain Health methodology">
           <div className="mt-2 space-y-3">
-            <FaqSection items={CHAINS_FAQ_ITEMS} title="Chains FAQ" includeJsonLd />
+            <ChainsFaq items={CHAINS_FAQ_ITEMS} />
             <p className="text-sm">
               <Link href={methodologyAnchorFor("chain-health")} className="pharos-focus-ring rounded-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
                 How the Chain Health score is built &rarr;

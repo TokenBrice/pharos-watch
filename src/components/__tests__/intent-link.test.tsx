@@ -78,7 +78,11 @@ describe("Footer route discovery", () => {
     expect(explore.length).toBeGreaterThanOrEqual(10);
     expect(about.length).toBeGreaterThanOrEqual(3);
     const hrefs = (links: HTMLElement[]) => links.map((link) => link.getAttribute("href"));
-    expect(hrefs(explore)).toEqual(expect.arrayContaining(["/docs/", "/digest/", "/compare/", "/upcoming/", "/compliance/", "/entities/", "/learn/scenarios/"]));
+    expect(hrefs(explore)).toEqual(expect.arrayContaining([
+      "/docs/", "/digest/", "/compare/", "/upcoming/", "/compliance/", "/compliance/mica/", "/compliance/genius-act/",
+      "/entities/", "/learn/", "/learn/scenarios/", "/datasets/", "/depeg/", "/safety-scores/", "/freezewatch/", "/stablecoins/freeze-free/",
+    ]));
+    expect(screen.getByText(/independent stablecoin analytics platform, not affiliated with Pharos Network/)).toBeTruthy();
     expect(within(exploreNav).getByRole("link", { name: "Issuers & Custodians" }).getAttribute("href")).toBe("/entities/");
     expect(hrefs(about)).toContain("/status/");
     expect(within(aboutNav).getByRole("link", { name: "About" }).getAttribute("href")).toBe("/about/");

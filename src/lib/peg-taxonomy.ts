@@ -8,6 +8,7 @@ import { isTokenizedFundListingClass } from "@shared/lib/stablecoins/listing-cla
 import { pegCurrencyToFilterTag } from "@shared/lib/filter-tags";
 import { formatProseList } from "@shared/lib/format";
 import type { PegCurrency } from "@shared/types/core";
+import { isLaunchedAwaitingData } from "@/lib/pre-launch";
 import { BACKING_LABELS_SHORT, GOVERNANCE_LABELS_SHORT } from "@shared/lib/classification";
 import {
   ACTIVE_PEGS,
@@ -31,18 +32,16 @@ export interface PegTaxonomyPage {
   topCoins: StablecoinClientMeta[];
   riskSummary: string;
   filterTag: ReturnType<typeof pegCurrencyToFilterTag>;
-  /** Active coins; on a pre-launch-only hub, the pre-launch coins it lists. */
+  /** Active coins, or only future launches for the directory badge. */
   coins: StablecoinClientMeta[];
   /** Active tokenized funds on this peg: listed beside the hub, never cohort members, counts or table rows. */
   trackedFunds: StablecoinClientMeta[];
-  /** Pre-launch coins sharing this peg, in canonical order (the static "Upcoming" list). */
+  /** Full pre-launch registry cohort for both upcoming and launched-awaiting-tracking cards. */
   upcomingCoins: StablecoinClientMeta[];
   /** Every tracked coin on this peg is pre-launch: no live table, no risk ranking yet. */
   preLaunchOnly: boolean;
 }
 
-/** Commodity and index pegs keep their plain label: "Gold (GOLD)" adds nothing. */
-const UNCODED_TITLE_PEGS: ReadonlySet<PegCurrency> = new Set<PegCurrency>(["GOLD", "SILVER", "VAR"]);
 /** The root " | Pharos" title template brings these cores to at most 60 characters. */
 const MAX_TITLE_CORE_LENGTH = 51;
 
@@ -76,7 +75,8 @@ function getTrackedCountLabel(count: number): string {
 }
 
 function buildPegTaxonomyTitle(peg: PegCurrency, shortLabel: string, coins: readonly StablecoinClientMeta[]): string {
-  const name = UNCODED_TITLE_PEGS.has(peg) ? shortLabel : `${shortLabel} (${peg})`;
+  if (peg === "GOLD" || peg === "SILVER") return `${shortLabel} Stablecoins and Tokenized ${shortLabel}`;
+  const name = peg === "VAR" ? shortLabel : `${shortLabel} (${peg})`;
   if (coins.length === 1) {
     const { symbol } = coins[0];
     return firstWithinTitleBudget([
@@ -92,7 +92,11 @@ function buildPegTaxonomyTitle(peg: PegCurrency, shortLabel: string, coins: read
 }
 
 /** A pre-launch-only hub ranks nothing yet, so its title names the launches instead. */
-function buildPreLaunchPegTaxonomyTitle(peg: PegCurrency, shortLabel: string, count: number): string {
+function buildPreLaunchPegTaxonomyTitle(peg: PegCurrency, shortLabel: string, count: number, launched: number): string {
+  if (launched > 0) {
+    const split = `${launched} Launched, ${count} Upcoming`;
+    return firstWithinTitleBudget([`${shortLabel} (${peg}) Stablecoins: ${split}`, `${peg} Stablecoins: ${split}`]);
+  }
   const name = `${shortLabel} (${peg})`;
   return firstWithinTitleBudget([
     `${name} Stablecoins: ${count} Upcoming Launches`,
@@ -197,32 +201,63 @@ export const PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = ACTIVE_PEGS.map((p
   };
 });
 
+export function partitionPegLaunches(coins: readonly StablecoinClientMeta[]) {
+  return {
+    launched: coins.filter(isLaunchedAwaitingData),
+    announced: coins.filter((coin) => !isLaunchedAwaitingData(coin)),
+  };
+}
+
+export function getPegLaunchFaq({ shortLabel, upcomingCoins, riskSummary }: PegTaxonomyPage) {
+  const { launched, announced } = partitionPegLaunches(upcomingCoins);
+  return [
+    ...(launched.length ? [{
+      question: `Which ${shortLabel} stablecoins have launched but still await tracking?`,
+      answer: `${formatProseList(launched.map((coin) => coin.symbol))} ${launched.length === 1 ? "has" : "have"} launched. Pharos is waiting for reliable price and supply data.`,
+    }] : []),
+    ...(announced.length ? [{
+      question: `Which ${shortLabel} stablecoins does Pharos track before launch?`,
+      answer: `Pharos follows ${announced.length} announced project${announced.length === 1 ? "" : "s"} (${formatProseList(announced.map((coin) => coin.symbol))}). Each profile records the issuer, the stated peg and the reported launch phase.`,
+    }, {
+      question: `What do target launch dates mean for ${shortLabel} stablecoins?`,
+      answer: "Target dates reflect issuer schedules. Dates can change, and restricted access and testing may precede a public release.",
+    }] : []),
+    { question: `When will the ${shortLabel} hub show market data?`, answer: riskSummary },
+  ];
+}
+
 /**
  * Hubs for pegs whose tracked coins are all pre-launch (owner decision D3).
  * Copy names launches only: there is no live table, price or risk grade yet.
  */
 export const PRE_LAUNCH_PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = PRE_LAUNCH_HUB_PEGS.map((peg) => {
   const slug = PEG_HUB_SLUGS[peg];
-  const coins = getUpcomingPegCoins(peg);
+  const upcomingCoins = getUpcomingPegCoins(peg);
+  const { launched, announced: coins } = partitionPegLaunches(upcomingCoins);
   const shortLabel = PEG_LABELS_SHORT[peg];
   const primaryCoins = coins.filter((coin) => !coin.variantOf);
   const topCoins = (primaryCoins.length > 0 ? primaryCoins : coins).slice(0, 4);
   const count = coins.length;
+  const status = launched.length
+    ? `${formatProseList(launched.map((coin) => coin.symbol))} ${launched.length === 1 ? "has" : "have"} launched. Market tracking is pending. `
+    : "";
 
   return {
     slug: slug!,
     value: peg,
     href: `/stablecoins/${slug}/`,
-    title: buildPreLaunchPegTaxonomyTitle(peg, shortLabel, count),
+    title: buildPreLaunchPegTaxonomyTitle(peg, shortLabel, count, launched.length),
     shortLabel,
-    description: `${count} announced stablecoins pegged to ${PEG_LABELS[peg]} (${formatCoinSymbolList(topCoins)}). Follow launch phases, target dates and issuer milestones.`,
-    intro: `${PEG_INTRO[peg] ?? `Stablecoins announced against ${PEG_LABELS[peg]}.`} Pharos records ${count} announced ${shortLabel} stablecoins. The launch profiles include ${formatCoinList(topCoins)}.`,
+    description: count
+      ? `${status}Pharos lists ${count} upcoming ${shortLabel} stablecoin${count === 1 ? "" : "s"} (${formatCoinSymbolList(topCoins)}). Follow target dates and issuer milestones.`
+      : `${status}Explore the issuers, launch dates and milestones for these ${shortLabel} stablecoins.`,
+    intro: PEG_INTRO[peg] ?? PEG_MARKET_CONTEXT[peg] ?? `These stablecoins target ${PEG_LABELS[peg]}.`,
     topCoins,
-    riskSummary: `Each profile records the issuer's launch phase, current target date and dated milestones from its sources. When one of these coins launches and Pharos starts tracking it live, this hub gains the live ${shortLabel} market table.`,
+    riskSummary: `An issuer can launch before Pharos has reliable price and supply data. The ${shortLabel} market table opens when a project qualifies for live tracking.`,
     filterTag: pegCurrencyToFilterTag(peg),
     coins,
     trackedFunds: [],
-    upcomingCoins: coins,
+    upcomingCoins,
     preLaunchOnly: true,
   };
 });

@@ -75,7 +75,7 @@ import { computePortfolioExitYieldOverlay as eyFn } from "@/lib/portfolio-workbe
 import { downloadPortfolioRiskPack as dlPack, parsePortfolioImportText as parseImp, resolvePortfolioImportLines as resolveImp } from "@/lib/portfolio-workbench/import-export";
 import { computePortfolioLoanCollateralExposure as loanFn } from "@/lib/portfolio-workbench/loan-collateral";
 import { buildPortfolioWorkbenchStaticData as buildSd } from "@/lib/portfolio-workbench/server-data";
-import { MIN_INDEXABLE_ENTITY_ACTIVE_COINS as MIN_IDX, getIndexableEntityIds as idxIds } from "@/lib/entities/entity-indexing";
+import { getIndexableEntityIds as idxIds, isEntityHubIndexable as isHubIdx } from "@/lib/entities/entity-indexing";
 import { buildEntityHubData as hub, getEntityDirectoryPayload as dirPayload } from "@/lib/entities/hub-model";
 import { formatEntityShareLabel as fmtShare, SURFACE_SHORT_LABELS } from "@/lib/entities/labels";
 
@@ -131,7 +131,9 @@ describe("portfolio v2 workbench & entity hubs", () => {
 
   it("enforces hub indexability, ring-fencing, Screener links, and share labels", () => {
     const idx = new Set(idxIds());
-    for (const e of dirPayload().entries) expect(idx.has(e.id)).toBe(e.activeDirectCoinCount + e.activeBorrowMarketCoinCount >= MIN_IDX || hub(e.id)?.indexable === true);
+    for (const e of dirPayload().entries) expect(idx.has(e.id)).toBe(isHubIdx(e.id));
+    for (const id of ["circle-internet-financial-llc", "ethena-bvi-ltd", "paxos-trust-company-na", "tether-international-sa-de-cv"]) expect([idx.has(id), hub(id)?.indexable], id).toEqual([true, true]);
+    for (const id of ["paxos-trust-company-llc", "circle-national-trust", "kk-yap-and-associates", "kms-labs-s-a", "moore-jhb-pty-ltd", "falcon-digital-limited", "reservoir-protocol", "zodia-custody"]) expect([idx.has(id), hub(id)?.indexable], id).toEqual([false, false]);
     expect(hub("the-bank-of-new-york-mellon")?.groupMembers.length).toBeGreaterThan(0);
     expect(hub("banking-circle-sa")?.groupMembers).toEqual([]);
     expect(hub("banking-circle-sa")?.notToBeConfusedWith.some((e) => e.id === "circle-internet-financial-llc")).toBe(true);

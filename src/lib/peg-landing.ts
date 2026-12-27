@@ -109,9 +109,9 @@ export const PEG_INTRO: Partial<Record<PegCurrency, string>> = {
 
   CZK: `Czech Koruna stablecoins provide on-chain CZK exposure. Pharos tracks peg performance and supply data for CZK-pegged tokens against a live Czech koruna FX reference.`,
 
-  PLN: `Polish Zloty stablecoins provide on-chain PLN exposure. Pharos tracks peg performance and supply data for PLN-pegged tokens against a live Polish zloty FX reference.`,
+  PLN: `Polish zloty stablecoins target one PLN per token. These profiles cover reserve plans and launch progress for projects awaiting active market tracking on Pharos.`,
 
-  AED: `UAE Dirham stablecoins provide on-chain AED exposure. Pharos tracks peg performance and supply data for AED-pegged tokens against a live dirham FX reference rather than treating them as USD pegs.`,
+  AED: `UAE dirham stablecoins target one AED per token. These profiles cover planned launches and tokens already issued but still awaiting active market tracking on Pharos.`,
 
   NZD: `New Zealand Dollar stablecoins provide on-chain NZD exposure for Oceanian payments, treasury, and FX use cases. Pharos tracks peg performance and supply data for NZD-pegged tokens against a live New Zealand dollar FX reference.`,
 

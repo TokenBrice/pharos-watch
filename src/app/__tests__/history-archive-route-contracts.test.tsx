@@ -31,7 +31,8 @@ describe("registry-backed static history documents", () => {
   it("enrolls exactly the generated archive params in the public inventory", () => {
     expect(methodologyArchiveRoute.generateStaticParams()).toEqual(METHODOLOGY_HISTORY_ARCHIVES.map(({ slug, archive }) => ({ slug, archive })));
     expect(changelogArchiveRoute.generateStaticParams()).toEqual(CHANGELOG_MONTH_ARCHIVES.map(({ month }) => ({ month })));
-    for (const archive of METHODOLOGY_HISTORY_ARCHIVES) expect(PUBLIC_ROUTE_PATHS).toContain(archive.path);
+    // Methodology archives remain exported and readable, but are noindex and excluded from the public inventory.
+    for (const archive of METHODOLOGY_HISTORY_ARCHIVES) expect(PUBLIC_ROUTE_PATHS).not.toContain(archive.path);
     // Only the newest three month shards are indexable inventory; older months stay exported but noindex.
     expect(CHANGELOG_MONTH_ARCHIVES.map(({ path }) => PUBLIC_ROUTE_PATHS.includes(path))).toEqual(CHANGELOG_MONTH_ARCHIVES.map((_, index) => index < 3));
     expect(PUBLIC_ROUTE_PATHS).toContain("/api/reference/");
@@ -128,7 +129,9 @@ describe("registry-backed static history documents", () => {
   it("gives archive documents self-canonicals and rejects missing archives", async () => {
     const archive = METHODOLOGY_HISTORY_ARCHIVES[0];
     const params = Promise.resolve({ slug: archive.slug, archive: archive.archive });
-    expect((await methodologyArchiveRoute.generateMetadata({ params })).alternates?.canonical).toBe(archive.path);
+    const archiveMeta = await methodologyArchiveRoute.generateMetadata({ params });
+    expect(archiveMeta.alternates?.canonical).toBe(archive.path);
+    expect(archiveMeta.robots).toMatchObject({ index: false, follow: true });
     const monthMetadata = (index: number) => changelogArchiveRoute.generateMetadata({ params: Promise.resolve({ month: CHANGELOG_MONTH_ARCHIVES[index].month }) });
     expect((await monthMetadata(0)).alternates?.canonical).toBe(CHANGELOG_MONTH_ARCHIVES[0].path);
     expect([(await monthMetadata(2)).robots, (await monthMetadata(3)).robots]).toMatchObject([{ index: true }, { index: false, follow: true }]);

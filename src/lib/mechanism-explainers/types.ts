@@ -38,8 +38,14 @@ export interface ArchetypeDecommissionedEntry {
 
 export type ArchetypeDecommissioned = ReadonlyArray<ArchetypeDecommissionedEntry>;
 
+interface ArchetypeSource {
+  readonly label: string;
+  readonly href: `https://${string}`;
+}
 
 export interface ArchetypeContent {
+  readonly lastChecked: string;
+  readonly sources: readonly [ArchetypeSource, ...ArchetypeSource[]];
   readonly archetype: MechanismArchetype;
   readonly headline: string;
   readonly subtitle: string;

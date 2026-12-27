@@ -67,10 +67,12 @@ function HeroStat({ label, value, loading }: { label: string; value: string; loa
 
 export default function FreezeWatchClient({
   children,
+  preview,
   initialCoin,
   eventTypes = "freeze, release or wipe",
 }: {
   children?: ReactNode;
+  preview?: ReactNode;
   initialCoin?: BlacklistStablecoin;
   eventTypes?: string;
 }) {
@@ -265,6 +267,7 @@ export default function FreezeWatchClient({
             />
           </FeatureHeroSplit>
 
+          {(!controller.summary || heroUnavailable || heroLoading) && preview}
           <BlacklistStats
             summary={controller.summary}
             isLoading={controller.summaryLoading}

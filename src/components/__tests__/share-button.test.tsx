@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { act } from "react";
-import type { ReactNode } from "react";
+import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ShareButton } from "@/components/share-button";
+import { EmbedBadgeButton, ShareButton } from "@/components/share-button";
 import { CiteThisPage } from "@/components/cite-this-page";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { trackEvent } from "@/lib/analytics";
@@ -24,6 +23,7 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
 }));
 
 const button = (name: string) => screen.getByRole("button", { name });
+const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
 const renderCoin = () => render(<ShareButton stablecoinId="usdc-circle" coinSymbol="USDC" />);
 
 function select(name: string) {
@@ -35,6 +35,7 @@ function select(name: string) {
 
 const expectNoScorecard = () => expect(screen.queryByRole("link", { name: "Open dated scorecard" })).toBeNull();
 const expectCreationError = () => expect(screen.getByRole("alert").textContent).toContain("Could not create a dated scorecard");
+const enableTurnstile = () => vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
 const shareDated = () => select("Share dated scorecard");
 
 function retainedLinks(digit = "a") {
@@ -178,14 +179,14 @@ describe("ShareButton", () => {
     expect(fetchMock.getHistory()).toMatchObject([{ method: "POST", body: JSON.stringify({ stablecoinId: "usdc-circle" }) }]);
     expect(writeText).toHaveBeenCalledWith(url);
     expect(trackEvent).toHaveBeenCalledWith("social_share", { action: "dated_scorecard", outcome: "success", surface: "stablecoin" });
-    expect(screen.getByRole("link", { name: "Open dated scorecard" }).getAttribute("href")).toBe(url);
-    expect(screen.getByRole("link", { name: "Download dated PNG" }).getAttribute("href")).toBe(imageUrl);
+    expect(href("Open dated scorecard")).toBe(url);
+    expect(href("Download dated PNG")).toBe(imageUrl);
   });
 
   it("opens the dated briefing from the depeg share menu", () => {
     const url = "https://api.pharos.watch/api/og/v2/depeg/briefing";
     render(<ShareButton depegBriefingUrl={url} />);
-    expect(screen.getByRole("link", { name: "Open dated depeg briefing" }).getAttribute("href")).toBe(url);
+    expect(href("Open dated depeg briefing")).toBe(url);
   });
 
   it("offers no dated scorecard for a coin without a published grade", () => {
@@ -196,7 +197,7 @@ describe("ShareButton", () => {
 
   it("leaves session acquisition disabled when the browser rollout flag is off", async () => {
     vi.stubEnv("NEXT_PUBLIC_PHAROS_SITE_SESSION_CHECK", "false");
-    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
+    enableTurnstile();
     mockCopy();
     const fetchMock = mockEdition();
     renderCoin();
@@ -218,7 +219,7 @@ describe("ShareButton", () => {
   });
 
   it("waits for the shared browser session before creating a dated edition", async () => {
-    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
+    enableTurnstile();
     const ready = Promise.withResolvers<void>();
     const session = makeSessionGate({ waitForSiteSession: vi.fn(() => ready.promise) });
     vi.mocked(getSiteSessionGate).mockReturnValue(session);
@@ -237,7 +238,7 @@ describe("ShareButton", () => {
   });
 
   it.each(["cancel", "unmount", "supersede"])("suppresses creation after %s while awaiting the shared session", async (action) => {
-    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
+    enableTurnstile();
     const ready = Promise.withResolvers<void>();
     vi.mocked(getSiteSessionGate).mockReturnValue(makeSessionGate({ waitForSiteSession: () => ready.promise }));
     const writeText = mockCopy();
@@ -259,7 +260,7 @@ describe("ShareButton", () => {
   });
 
   it.each(["success", "required", "unauthorized"])("renews only session-hinted rejections, outcome=%s", async (outcome) => {
-    vi.stubEnv("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "test-site-key");
+    enableTurnstile();
     const session = makeSessionGate({ hasValidSiteSession: vi.fn(() => true) });
     vi.mocked(getSiteSessionGate).mockReturnValue(session);
     const writeText = mockCopy();
@@ -406,6 +407,32 @@ describe("ShareButton", () => {
     render(<ShareButton {...props} />);
     expect(screen.queryByRole("button", { name: "Copy live badge (Markdown)" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Copy live badge (HTML)" })).toBeNull();
+  });
+
+  it("embeds live badges with style/theme toggles and manual-copy fallback", async () => {
+    const writeText = mockCopy(), u = "https://api.pharos.watch/api/badge/usdc-circle.svg?style=card", p = "https://pharos.watch/stablecoin/usdc-circle/";
+    render(<EmbedBadgeButton stablecoinId="usdc-circle" coinSymbol="USDC" />);
+    const toggle = button("Embed live USDC Safety Score badge");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("dialog", { name: "Live USDC Safety Score badge" })).toBeTruthy();
+    fireEvent.click(button("card"));
+    fireEvent.click(button("light"));
+    await select("Copy USDC badge Markdown");
+    expect(writeText).toHaveBeenCalledWith(`[![USDC Safety Score on Pharos](${u}&theme=light)](${p})`);
+    writeText.mockRejectedValueOnce(new Error("blocked"));
+    const original = document.execCommand;
+    const exec = document.execCommand = vi.fn(() => false);
+    try {
+      await select("Copy USDC badge HTML");
+      expect(exec).toHaveBeenCalledWith("copy");
+    } finally { document.execCommand = original; }
+    expect(screen.getByRole("textbox", { name: "Live badge snippet" })).toHaveProperty("value", `<a href="${p}"><img src="${u}&amp;theme=light" alt="USDC Safety Score on Pharos" /></a>`);
+    fireEvent.click(button("dark"));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await select("Copy USDC badge HTML");
+    fireEvent.click(toggle);
+    fireEvent.click(toggle);
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 
 });

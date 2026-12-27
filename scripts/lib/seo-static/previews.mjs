@@ -66,7 +66,7 @@ const SNIPPET_LOADING_PATTERN = /\b(?:(?:PSI|Deviation|Active depegs|Loading(?: 
 // Unprefixed hidden classes are hidden at mobile widths. The existing text
 // extractor also drops invisible content such as React's streamed scripts.
 const MOBILE_FINANCIAL_SNIPPET_TEXT = new Map([
-  ["/", /\bindependent safety grades, peg stress, freeze risk, and liquidity across [\d,]+ active stablecoins\b/i],
+  ["/", /\bPharos Watch provides independent stablecoin analytics, safety scores, and risk ratings for [\d,]+ active stablecoins\b/i],
   ["/stablecoin/usdt-tether/", /\bUSDT \(Tether\) is [^.]{1,120}\bbacked by short-term U\.S\. Treasuries\b[^.!?]*\./i],
   ["/stablecoin/usdc-circle/", /\bUSDC is [^.]{1,120}\bbacked by U\.S\. Treasuries\b[^.!?]*\./i],
 ]);

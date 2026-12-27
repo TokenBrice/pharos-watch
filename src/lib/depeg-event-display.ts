@@ -1,6 +1,6 @@
 import { hasUnverifiedDepegPeak } from "./depeg-event-config";
 import type { DepegEvent } from "@shared/types/peg";
-import { formatDeviationBps, formatIsoDate, formatLongDate, formatPrice, formatUsdPriceAdaptive } from "@shared/lib/format";
+import { formatDeviationBps, formatIsoDate, formatPrice, formatShortDate, formatUsdPriceAdaptive } from "@shared/lib/format";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
 import {
   getReferenceMarket,
@@ -14,6 +14,9 @@ import { formatApproxDurationSeconds } from "@shared/lib/relative-time";
 import { classifyDepegClosure, isDepegRecovery } from "@shared/lib/depeg-closure";
 import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 import { DEPEG_AUDIT_DISPUTED_BADGE, DEPEG_CLOSURE_LABELS } from "@shared/lib/classification";
+import { formatEventLongDate, formatEventTimestamp, formatEventUtcTime } from "./depeg-event-format";
+
+export { formatEventTimestamp, formatEventUtcTime };
 
 const META_DESCRIPTION_MAX_CHARS = 180;
 
@@ -92,25 +95,6 @@ export function buildSameDayDirectionCollisionSlugs(events: readonly DepegEventD
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return new Set(events.filter((event) => (counts.get(collisionKey(event)) ?? 0) > 1).map((event) => event.slug));
-}
-
-function formatEventLongDate(seconds: number): string {
-  return formatLongDate(new Date(seconds * 1000), { utc: true });
-}
-
-export function formatEventUtcTime(seconds: number): string {
-  const time = new Date(seconds * 1000).toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: "UTC",
-  });
-  return `${time} UTC`;
-}
-
-export function formatEventTimestamp(seconds: number, includeTime: boolean): string {
-  const date = formatEventLongDate(seconds);
-  return includeTime ? `${date} at ${formatEventUtcTime(seconds)}` : date;
 }
 
 type EventPricePoint = "start" | "peak" | "recovery" | "reference";
@@ -206,16 +190,24 @@ export function buildDepegEventTitle(event: DepegEventDisplayInput, includeTime:
   return `${base}: ${direction}${qualifier}`;
 }
 
-/** Search-snippet <title>: fits "<title> | Pharos" in 70 characters, dropping the figure before its qualifier. */
-export function buildDepegEventMetaTitle(event: DepegEventDisplayInput, includeTime: boolean): string {
-  const full = buildDepegEventTitle(event, includeTime);
-  if (`${full} | Pharos`.length <= 70) return full;
-  const date = formatEventTimestamp(event.startedAt, includeTime);
-  const base = getDepegEventOnset(event).qualified ? `${event.symbol} Depeg Recorded ${date}` : `${event.symbol} Depeg, ${date}`;
+export function formatDepegEventTitleForSubject(
+  event: DepegEventDisplayInput,
+  subject: string,
+  includeTime: boolean,
+): string {
+  const prefix = getDepegEventOnset(event).qualified ? `${subject} Depeg Recorded` : `${subject} Depeg,`;
+  const base = `${prefix} ${formatEventTimestamp(event.startedAt, includeTime)}`;
   const direction = `${event.direction === "below" ? "Below" : "Above"} ${event.peakBasis ? "Peer Median" : "Peg"}`;
   const qualifier = disputedQualifier(event);
-  return [`${base}: ${direction}${qualifier}`, `${base}: ${direction}`, base]
-    .find((title) => `${title} | Pharos`.length <= 70) ?? base;
+  const deviation = formatEventDeviation(event);
+  const full = deviation ? `${base}: ${deviation} ${direction}${qualifier}` : `${base}: ${direction}${qualifier}`;
+  const fits = (title: string) => `${title} | Pharos`.length <= 70;
+  const title = [full, `${base}: ${direction}${qualifier}`, `${base}${qualifier}`].find(fits);
+  if (title) return title;
+  const shortDate = formatShortDate(new Date(event.startedAt * 1000), { utc: true });
+  const shortBase = `${prefix} ${shortDate}${includeTime ? ` at ${formatEventUtcTime(event.startedAt)}` : ""}`;
+  return [`${shortBase}: ${direction}${qualifier}`, `${shortBase}${qualifier}`, `${base}: ${direction}`, base]
+    .find(fits) ?? shortBase;
 }
 
 export function getDepegEventClosurePresentation(event: EventClosureInput) {

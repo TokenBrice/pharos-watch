@@ -120,7 +120,9 @@ function mockRedemption(id: string, config: RedemptionBackstopConfig | null) {
 /** The reviewed report projection: the coin's verified latestReport, never a storage type. */
 function expectedReportFacts(coin: StablecoinMeta): { period: string; scope: string } {
   const report = coin.proofOfReserves?.latestReport;
-  if (!report || report.confidence !== "verified") return { period: "Not recorded", scope: "Not recorded" };
+  if (report?.confidence !== "verified" || !report.sources.some(({ url }) => !url.includes("/api/"))) {
+    return { period: "Not recorded", scope: "Not recorded" };
+  }
   return {
     period: report.periodEnd ?? "Not recorded",
     scope: `${PROOF_ASSURANCE_METHOD_LABELS[report.assuranceMethod]}; ${PROOF_ASSURANCE_SCOPE_LABELS[report.scope]}; ${LIABILITY_RECONCILIATION_LABELS[report.liabilityReconciliation]}`,
@@ -215,12 +217,14 @@ describe("static comparison brief", () => {
     const answer = buildComparisonSnippetAnswer(page);
     expect(answer.answer.startsWith(page.editorial!.answer)).toBe(true);
     expect(answer.answer).toContain("USDG held a B Safety Score grade (73/100)");
+    expect(page.editorial?.sourcesCheckedAt).toBe("2026-12-26");
+    expect(page.editorial?.sections[0].answer).toContain("separate written non-objection");
     expect(answer.caveat).toContain("does not rank either token as categorically safer");
     expect(buildComparisonFaqItems(page)[0].answer).toBe(answer.answer);
   });
 
   it("publishes sourced copy for every static comparison page", () => {
-    expect(STATIC_COMPARISON_PAGES.length).toBeGreaterThanOrEqual(53);
+    expect(STATIC_COMPARISON_PAGES.length).toBeGreaterThanOrEqual(54);
     for (const page of STATIC_COMPARISON_PAGES) {
       expect(page.editorial, `${page.slug} missing editorial`).toBeDefined();
       expect(page.editorial!.sections.length, `${page.slug} missing sections`).toBeGreaterThan(0);
@@ -256,39 +260,32 @@ describe("static comparison brief", () => {
   });
 });
 
-describe("comparison evidence pilot scope", () => {
-  it("registers exactly the six canonical pilot slugs, RLUSD first, in plan order", () => {
-    expect([...COMPARISON_EVIDENCE_PILOT_SLUGS]).toEqual([
-      "usdc-circle-vs-usdg-paxos",
-      "usdt-tether-vs-usdg-paxos",
-      "rlusd-ripple-vs-usdc-circle",
-      "paxg-paxos-vs-xaut-tether",
-      "usdt-tether-vs-usdc-circle",
-      "usde-ethena-vs-usds-sky",
-    ]);
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      expect(STATIC_COMPARISON_PAGE_BY_SLUG.has(slug), slug).toBe(true);
-    }
+describe("comparison evidence coverage", () => {
+  it("includes every canonical pair in the sitemap evidence dates", () => {
+    expect([...COMPARISON_EVIDENCE_PILOT_SLUGS]).toEqual([...STATIC_COMPARISON_PAGE_BY_SLUG.keys()]);
     expect(STATIC_COMPARISON_PAGE_BY_SLUG.has("usdc-circle-vs-rlusd-ripple")).toBe(false);
-    expect(getPage("rlusd-ripple-vs-usdc-circle").left.id).toBe("rlusd-ripple");
   });
 
-  it("keeps every non-pilot pair on its existing structural rows", () => {
-    const page = getPage("usdt-tether-vs-dai-makerdao");
-    expect(buildComparisonEvidenceRows(page, NOW_SEC)).toEqual([]);
-    const labels = buildComparisonAtAGlanceRows(page, NOW_SEC).map((row) => row.label);
-    for (const label of [...REPORT_ROWS, ...REDEMPTION_ROWS]) expect(labels).not.toContain(label);
+  it("keeps physical delivery terms and fractional minimums specific to the asset", () => {
+    expect(findRow(comparisonRows("xaut-tether-vs-xaum-matrixdock"), "Redemption minimum")?.right)
+      .toBe("32.148 XAUm (reviewed 2026-12-18)");
   });
 
   it("places at most five evidence rows immediately after Reserve signal", () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const page = getPage(slug);
+    for (const page of STATIC_COMPARISON_PAGES) {
+      const { slug } = page;
       const labels = buildComparisonAtAGlanceRows(page, NOW_SEC).map((row) => row.label);
       const signalIndex = labels.indexOf("Reserve signal");
       const chainsIndex = labels.indexOf("Tracked chains");
       expect(signalIndex).toBeGreaterThan(-1);
       expect(chainsIndex).toBeGreaterThan(signalIndex);
-      const evidenceLabels = buildComparisonEvidenceRows(page, NOW_SEC).map((row) => row.label);
+      const evidence = buildComparisonEvidenceRows(page, NOW_SEC);
+      for (const row of evidence) {
+        expect(row.left ?? row.right, slug).not.toBeNull();
+        expect(Boolean(row.leftSources?.length), slug).toBe(row.left !== null);
+        expect(Boolean(row.rightSources?.length), slug).toBe(row.right !== null);
+      }
+      const evidenceLabels = evidence.map((row) => row.label);
       expect(labels.slice(signalIndex + 1, chainsIndex)).toEqual(evidenceLabels);
       expect(evidenceLabels.length).toBeLessThanOrEqual(5);
     }
@@ -296,16 +293,6 @@ describe("comparison evidence pilot scope", () => {
 });
 
 describe("reviewed report evidence", () => {
-  it("renders the reviewed report period and scope for every pilot pair", () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const page = getPage(slug), rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
-      for (const side of ["left", "right"] as const) {
-        const { period, scope } = expectedReportFacts(page[side]);
-        expect(REPORT_ROWS.map((label) => findRow(rows, label)?.[side]), slug).toEqual([period, scope]);
-      }
-    }
-  });
-
   it("keeps USDT partial and USDe unknown instead of promoting either", () => {
     expect(findRow(comparisonRows(USDT_USDC), "Assurance scope")?.left).toBe("Attestation; assets and liabilities; partial liability reconciliation");
     expect(findRow(comparisonRows("usde-ethena-vs-usds-sky"), "Assurance scope")?.left)
@@ -331,12 +318,6 @@ describe("reviewed report evidence", () => {
     ]);
     expect(usdeRow?.leftSources?.[1]?.label).toContain("September");
     expect(JSON.stringify(usdeRow)).not.toContain("Chaos Labs");
-  });
-
-  it("never leaks the long USDe provider note into a fact", () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      expect(JSON.stringify(comparisonRows(slug))).not.toContain("real-time dashboard and monthly custodian reporting");
-    }
   });
 });
 
@@ -398,11 +379,26 @@ describe("report evidence admission", () => {
 });
 
 describe("reviewed redemption evidence", () => {
-  it("renders the reviewed eligibility, minimum and fee basis for every pilot pair", () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const page = getPage(slug), rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
+  it("checks each pair’s report, redemption terms and fee chronology", () => {
+    for (const page of STATIC_COMPARISON_PAGES) {
+      const { slug } = page, rows = comparisonRows(slug);
+      expect(JSON.stringify(rows)).not.toContain("real-time dashboard and monthly custodian reporting");
       for (const side of ["left", "right"] as const) {
-        expect(REDEMPTION_ROWS.map((label) => findRow(rows, label)?.[side] ?? "Not recorded"), slug)
+        const values = (labels: readonly string[]) => labels.map((label) => findRow(rows, label)?.[side] ?? "Not recorded");
+        const { period, scope } = expectedReportFacts(page[side]);
+        expect(values(REPORT_ROWS), slug).toEqual([period, scope]);
+        const terms = values(REDEMPTION_ROWS);
+        const fee = terms[2];
+        const [claim, stamp] = fee.split(" (reviewed ");
+        if (page[side].symbol === "USD1") expect(stamp).toMatch(/^2026-12-23/);
+        if (page[side].symbol === "USD0") expect(claim).toContain("2026-10-03");
+        if (stamp) {
+          for (const date of claim.match(/\d{4}-\d\d-\d\d|[A-Z][a-z]+ \d+, \d{4}|\d+ [A-Z][a-z]+ \d{4}/g) ?? []) {
+            expect(Date.parse(date + " UTC"), fee).toBeLessThanOrEqual(Date.parse(stamp.slice(0, 10)));
+          }
+        }
+        if (!(page[side].id in REDEMPTION_FACTS)) continue;
+        expect(terms, slug)
           .toEqual(REDEMPTION_FACTS[page[side].id].map((fact) => fact ?? "Not recorded"));
       }
     }
@@ -545,8 +541,8 @@ describe("reviewed redemption evidence", () => {
 
 describe("comparison rows and JSON-LD parity", () => {
   it("serializes the exact visible row set without anchors or placeholder values", () => {
-    for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const page = getPage(slug);
+    for (const page of STATIC_COMPARISON_PAGES) {
+      const { slug } = page;
       const rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
       const [, itemList] = buildStaticComparisonJsonLd(page, rows) as [
         unknown,

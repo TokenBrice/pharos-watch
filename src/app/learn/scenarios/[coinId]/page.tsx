@@ -36,11 +36,12 @@ import {
   WITHDRAWN_FAILURE_SCENARIO_COINS,
   type PublishedFailureScenario,
 } from "@/lib/failure-scenario-index";
-import { buildArticleJsonLd, safeJsonLd } from "@/lib/json-ld";
+import { buildArticleJsonLd, PHAROS_PERSON_TOKENBRICE_NODE, safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata, getPageSocialPreview } from "@/lib/page-metadata";
 import { PHAROS_EDITORIAL_LICENSE_URL } from "@/lib/stablecoin-detail-json-ld";
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { LearnPageShell } from "../../_shared/learn-page-shell";
+import { LearnEditorByline } from "../../case-studies/case-study-meta";
 import { SectionHeading, SectionKicker } from "../../_shared/section-primitives";
 
 const HUB_PATH = "/learn/scenarios/";
@@ -82,6 +83,7 @@ function buildDossierArticleJsonLd({ id, coin, scenario, reviewedAt }: Published
     datePublished: approvedAt,
     dateModified: approvedAt > pinnedAt ? approvedAt : pinnedAt,
     extra: {
+      editor: { "@id": PHAROS_PERSON_TOKENBRICE_NODE["@id"] },
       isPartOf: `${SITE_ORIGIN}${HUB_PATH}`,
       articleSection: "Failure scenarios",
       abstract: scenario.thesis,
@@ -244,6 +246,8 @@ function renderPublished({ entry }: Extract<DossierPage, { kind: "published" }>)
       subtitle={scenario.thesis}
       headerMeta={
         <p className="pharos-meta text-sm">
+          <LearnEditorByline />
+          <br />
           Hypothetical · not a prediction · not a Safety Score input · Content approved{" "}
           <time dateTime={approvedDay} className="pharos-numeric text-foreground/85">{approvedDay}</time> · Evidence pinned{" "}
           <time dateTime={pinDay} className="pharos-numeric text-foreground/85">{pinDay}</time>

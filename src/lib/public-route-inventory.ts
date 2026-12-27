@@ -2,7 +2,6 @@ import failureScenarios from "@data/failure-scenarios.json";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
 import { failureScenarioDossierPath, partitionFailureScenarioDossiers } from "@shared/lib/failure-scenarios";
 import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/registry";
-import { METHODOLOGY_ARCHIVE_PATHS } from "@shared/lib/methodology-versions/archives";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
@@ -61,6 +60,7 @@ export const PUBLIC_REFERENCE_ROUTES = [
   [API_ACCESS_PAGE_PATH, "monthly", 0.5],
   ["/api/reference/", "monthly", 0.5],
   ["/api/terms/", "yearly", 0.3],
+  ["/datasets/", "daily", 0.7],
   ["/stablecoins/", "weekly", 0.7],
   ["/stablecoins/backing/", "weekly", 0.6],
   ["/stablecoins/governance/", "weekly", 0.6],
@@ -91,7 +91,6 @@ export const PUBLIC_ROUTE_PATHS: readonly string[] = [...new Set([
   ...PUBLIC_PRIMARY_ROUTES.map(([href]) => href),
   ...PUBLIC_REFERENCE_ROUTES.map(([href]) => href),
   ...METHODOLOGY_CHANGELOG_SITEMAP_PATHS,
-  ...METHODOLOGY_ARCHIVE_PATHS,
   ...INDEXABLE_CHANGELOG_MONTH_ARCHIVES.map((archive) => archive.path),
   ...CLIENT_TRACKED_STABLECOINS.map((coin) => buildStablecoinUrl(coin.id)),
   ...PUBLIC_ROUTE_FAMILY_PATHS.chains,

@@ -1,6 +1,6 @@
 import type { DepegEventEntry } from "@shared/types/peg";
 import { CASE_STUDY_BY_DEPEG_SLUG } from "@/lib/case-studies";
-import { buildNoindexDepegEventSlugs } from "@/lib/depeg-event-config";
+import { buildNoindexDepegEventSlugs } from "@/lib/depeg-event-noindex";
 import { DEPEG_EVENT_DATA_DIR, readDepegEventPageEntries } from "@/lib/depeg-event-snapshot";
 import {
   buildSameDayDirectionCollisionSlugs,

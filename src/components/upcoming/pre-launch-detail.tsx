@@ -53,6 +53,7 @@ interface PreLaunchDetailProps {
   logoSrc: string | undefined;
   summary: StablecoinAiSummary | null;
   attestorEntityId?: string;
+  issuerEntities?: ReadonlyArray<{ readonly id: string; readonly displayName: string }>;
 }
 
 /**
@@ -61,7 +62,7 @@ interface PreLaunchDetailProps {
  * filled with registry launch facts only. Live surfaces are named once in an
  * explicit "Activates at launch" strip, never drawn as empty cards.
  */
-export function PreLaunchDetail({ coin, logoSrc, summary, attestorEntityId }: PreLaunchDetailProps) {
+export function PreLaunchDetail({ coin, logoSrc, summary, attestorEntityId, issuerEntities }: PreLaunchDetailProps) {
   const launched = isLaunchedAwaitingData(coin);
   return (
     <StablecoinDetailIdentityProvider symbol={coin.symbol} logoSrc={logoSrc}>
@@ -99,7 +100,14 @@ export function PreLaunchDetail({ coin, logoSrc, summary, attestorEntityId }: Pr
         </div>
         <aside aria-label={`${coin.symbol} profile`} className="mt-4 grid gap-4 md:grid-cols-2 xl:mt-0 xl:grid-cols-1">
           <PlannedProfileCard coin={coin} />
-          <KeyLinksCard meta={attestorEntityId ? { ...coin, attestorEntityId } : coin} anchors />
+          <KeyLinksCard
+            meta={{
+              ...coin,
+              ...(attestorEntityId ? { attestorEntityId } : {}),
+              ...(issuerEntities?.length ? { issuerEntities } : {}),
+            }}
+            anchors
+          />
           <RelatedCard coin={coin} />
         </aside>
       </div>

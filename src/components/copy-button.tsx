@@ -6,10 +6,11 @@ import { cn } from "@/lib/utils";
 
 interface CopyButtonProps {
   text: string;
+  ariaLabel?: string;
   className?: string;
 }
 
-export function CopyButton({ text, className }: CopyButtonProps) {
+export function CopyButton({ text, ariaLabel = "Copy to clipboard", className }: CopyButtonProps) {
   const { copied, copy } = useCopyToClipboard(2000);
 
   const Icon = copied ? Check : Copy;
@@ -18,11 +19,11 @@ export function CopyButton({ text, className }: CopyButtonProps) {
     <button
       type="button"
       onClick={() => void copy(text)}
-      aria-label={copied ? "Copied" : "Copy to clipboard"}
+      aria-label={copied ? "Copied" : ariaLabel}
       className={cn(
         "pharos-focus-ring inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-        copied && "text-state-positive hover:text-state-positive",
         className,
+        copied && "text-state-positive hover:text-state-positive",
       )}
     >
       <Icon className="size-3.5" />

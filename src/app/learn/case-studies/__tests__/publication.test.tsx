@@ -16,16 +16,20 @@ import { CaseStudyList, type CaseStudyListItem } from "../case-study-list";
 import CaseStudiesHub, { metadata as hubMetadata } from "../page";
 import CaseStudyPage, { generateMetadata } from "../[slug]/page";
 
-const MOCKED_SVB_MODIFIED = "2026-09-30T12:00:00+00:00";
-
 vi.mock("@/generated/sitemap-dates.json", () => ({
-  default: { "/learn/case-studies/usdc-svb-2023/": "2026-09-30T12:00:00+00:00" },
+  default: { "/learn/case-studies/terra-ust-2022/": "2026-12-26" },
+}));
+vi.mock("@/generated/case-study-content-dates.json", () => ({
+  default: { "usdc-svb-2023": "2026-09-30T12:00:00+00:00" },
 }));
 
 vi.mock("../case-study-chart", () => ({
   CaseStudyFigure: () => <div data-testid="case-study-chart" />,
 }));
 
+const articleOf = (study: CaseStudy) => JSON.parse(
+  renderToStaticMarkup(<CaseStudyArticleJsonLd study={study} />).replace(/^<script[^>]*>|<\/script>$/g, ""),
+);
 const studyBySlug = (slug: string) => CASE_STUDY_LIST.find((entry) => entry.slug === slug)!;
 const renderBody = (slug: string) => renderToStaticMarkup(<CaseStudyBody study={studyBySlug(slug)} />);
 
@@ -41,12 +45,13 @@ describe("case-study publication metadata", () => {
   });
 
   it("counts the archive and its outcomes in the hub title and description", () => {
-    expect(hubMetadata.title).toBe(`Stablecoin Depeg History: ${CASE_STUDY_LIST.length} Case Studies`);
+    expect(hubMetadata.title).toBe(`Stablecoin Collapse Post-Mortems: ${CASE_STUDY_LIST.length} Case Studies`);
     const description = String(hubMetadata.description);
+    expect(description.length).toBeLessThanOrEqual(180);
     expect(description).toContain(
       `(${CASE_STUDY_OUTCOME_COUNTS.died} died, ${CASE_STUDY_OUTCOME_COUNTS.wounded} wounded, ${CASE_STUDY_OUTCOME_COUNTS.survived} survived)`,
     );
-    expect(description).toContain("depeg and failure case studies");
+    expect(description).toContain("historical stablecoin post-mortems and failure case studies");
     expect(description).not.toMatch(/reconstructed stablecoin depegs|how each ended/i);
     expect(CASE_STUDY_OUTCOME_COUNTS.died + CASE_STUDY_OUTCOME_COUNTS.wounded + CASE_STUDY_OUTCOME_COUNTS.survived).toBe(CASE_STUDY_LIST.length);
   });
@@ -106,15 +111,12 @@ describe("case-study publication metadata", () => {
     expect(html.match(/—/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("keeps the authored Published byline, article fold order, and per-study sitemap dateModified", async () => {
+  it("keeps the publication date, fold order and content revision", async () => {
     const study = studyBySlug("usdc-svb-2023");
-    const metaHtml = renderToStaticMarkup(<CaseStudyArticleMeta study={study} />);
-    expect(metaHtml).toContain(`Published <time dateTime="${study.datePublished}">`);
-    expect(metaHtml).toMatch(/href="\/about\/?#editorial-ai-policy"/);
-    expect(metaHtml).not.toMatch(/Updated/);
+    const pageHtml = renderToStaticMarkup(await CaseStudyPage({ params: Promise.resolve({ slug: study.slug }) }));
+    expect(pageHtml).toMatch(/href="\/about\/?#editorial-ai-policy"/);
+    expect(pageHtml).toMatch(/Edited by <a [^>]*href="\/about\/?#team"[^>]*>TokenBrice/);
 
-    const pageEl = await CaseStudyPage({ params: Promise.resolve({ slug: study.slug }) });
-    const pageHtml = renderToStaticMarkup(pageEl);
     expect(pageHtml).toContain("All case studies");
     expect(pageHtml).toContain(`Published <time dateTime="${study.datePublished}">`);
     expect(pageHtml).toContain('aria-label="Case study table of contents"');
@@ -125,12 +127,11 @@ describe("case-study publication metadata", () => {
     expect(factStripIdx).toBeGreaterThan(-1);
     expect(tocIdx).toBeGreaterThan(factStripIdx);
     expect(leadIdx).toBeGreaterThan(tocIdx);
-    expect(pageHtml).not.toMatch(/Updated/);
+    expect(pageHtml).toContain(`Page updated <time dateTime="2026-09-30">`);
 
-    const article = JSON.parse(
-      renderToStaticMarkup(<CaseStudyArticleJsonLd study={study} />).replace(/^<script[^>]*>|<\/script>$/g, ""),
-    ) as { dateModified: string; datePublished: string };
-    expect(article.dateModified).toBe(MOCKED_SVB_MODIFIED);
+    const article = articleOf(study);
+    expect(article.dateModified).toBe("2026-09-30T12:00:00+00:00");
+    expect(article).toMatchObject({ editor: { "@id": expect.stringMatching(/#person-tokenbrice$/) } });
     expect(article.datePublished.startsWith(study.datePublished.slice(0, 10))).toBe(true);
   });
 
@@ -144,12 +145,10 @@ describe("case-study publication metadata", () => {
     expect(relatedSlice).not.toMatch(/href="\/learn\/case-studies\/dai-black-thursday\/?"/);
   });
 
-  it("falls back to the publication date when a study has no sitemap date", () => {
-    const study = CASE_STUDY_LIST.find((entry) => entry.slug !== "usdc-svb-2023")!;
-    const article = JSON.parse(
-      renderToStaticMarkup(<CaseStudyArticleJsonLd study={study} />).replace(/^<script[^>]*>|<\/script>$/g, ""),
-    ) as { dateModified: string };
-    expect(article.dateModified).toBe(study.datePublished);
+  it("ignores template-only edits", () => {
+    const study = studyBySlug("terra-ust-2022");
+    expect(articleOf(study).dateModified).toBe(study.datePublished);
+    expect(renderToStaticMarkup(<CaseStudyArticleMeta study={study} />)).not.toContain("Page updated");
   });
 });
 

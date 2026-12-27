@@ -38,51 +38,36 @@ async function renderChainPage(chain: string) {
   return renderToStaticMarkup(await ChainProfilePage({ params: Promise.resolve({ chain }) }));
 }
 
-/**
- * `<Link>` keeps the canonical `trailingSlash` form in a real build and strips
- * it in this bare SSR environment, so accept either before the fragment.
- */
-function expectContractModuleHref(html: string, href: string) {
+// Bare SSR strips the trailing slash kept in the exported URLs.
+function expectHref(html: string, href: string, fragment = "") {
   const base = href.replace(/\/+$/, "");
-  const candidates = [`href="${base}#contracts"`, `href="${base}/#contracts"`];
-  expect(candidates.some((candidate) => html.includes(candidate)), candidates.join(" | ")).toBe(true);
-}
-
-function expectHrefAllowTrailingSlash(html: string, href: string) {
-  const base = href.replace(/\/+$/, "");
-  expect(html.includes(`href="${base}"`) || html.includes(`href="${base}/"`)).toBe(true);
+  expect(html.includes(`href="${base}${fragment}"`) || html.includes(`href="${base}/${fragment}"`), href).toBe(true);
 }
 
 describe("ChainProfilePage", () => {
   it("decouples visible H1 from SEO title and folds the deployment list inside a disclosure", async () => {
-    const html = renderToStaticMarkup(
-      await ChainProfilePage({ params: Promise.resolve({ chain: "ethereum" }) }),
-    );
+    const html = await renderChainPage("ethereum");
     const meta = await generateMetadata({ params: Promise.resolve({ chain: "ethereum" }) });
 
     expect(meta.title).toContain("Ethereum Stablecoins: USDT, USDC, and USDe, Supply & Risk");
     expect(html).toContain(">Ethereum Stablecoins</h1>");
     expect(html).not.toContain("Ethereum Stablecoins: USDT, USDC, and USDe, Supply &amp; Risk</h1>");
     expect(html).not.toContain("Crawlable links");
-    expect(html).toContain("Ethereum has");
-    expect(html).toContain("Compare cohort");
-    expect(html).toContain("Set up alerts");
-    expect(html).toContain("chain client ethereum");
-    expect(html).toContain("Tracked stablecoins on Ethereum");
-    expect(html).toContain("<details");
-    expect(html).toContain('href="/stablecoin/usdc-circle"');
-    expect(html).toContain('href="/stablecoins"');
-    expect(html).toContain('href="/safety-scores"');
-    expect(html).toContain("Stablecoin Research Surfaces");
-    expect(html.indexOf("chain client ethereum")).toBeLessThan(html.indexOf("Tracked stablecoins on Ethereum"));
-    expect(html.indexOf("Tracked stablecoins on Ethereum")).toBeLessThan(html.indexOf("Related Stablecoin Hubs"));
-    expect(html.indexOf("chain client ethereum")).toBeLessThan(html.indexOf("Related Stablecoin Hubs"));
+    const client = "chain client ethereum";
+    const profiles = "Tracked stablecoins on Ethereum";
+    const related = "Related Stablecoin Hubs";
+    for (const text of [
+      "Ethereum has", "Compare cohort", "Set up alerts", client, profiles, "<details", related,
+      'href="/stablecoin/usdc-circle"', 'href="/stablecoins"', 'href="/safety-scores"', "Stablecoin Research Surfaces",
+    ]) expect(html).toContain(text);
+    expect(html.indexOf(client)).toBeLessThan(html.indexOf(profiles));
+    expect(html.indexOf(profiles)).toBeLessThan(html.indexOf(related));
   });
 
   it("links the leading base stablecoins, not a parent coin plus its wrappers", async () => {
     const html = await renderChainPage("ethereum");
     const coins = "usdt-tether,usdc-circle,usde-ethena,usds-sky";
-    expect(html.includes(`href="/compare#coins=${coins}"`) || html.includes(`href="/compare/#coins=${coins}"`)).toBe(true);
+    expectHref(html, "/compare", `#coins=${coins}`);
   });
 
   it("lets variants fill the compare cohort only after every base coin", () => {
@@ -150,7 +135,7 @@ describe("ChainProfilePage", () => {
 
     for (const { deployment, contract } of shown) {
       expect(html).toContain(`>${contract.address}<`);
-      expectContractModuleHref(html, deployment.href);
+      expectHref(html, deployment.href, "#contracts");
     }
   });
 
@@ -161,12 +146,12 @@ describe("ChainProfilePage", () => {
 
     expect(deployments.length).toBeGreaterThan(0);
     for (const deployment of deployments) {
-      expectHrefAllowTrailingSlash(html, deployment.href);
+      expectHref(html, deployment.href);
     }
     expect(html).toContain("Tracked stablecoins on");
     if (candidates.length > 20) {
       const lastDeployment = deployments[deployments.length - 1];
-      expectHrefAllowTrailingSlash(html, lastDeployment.href);
+      expectHref(html, lastDeployment.href);
     }
   });
 
@@ -181,7 +166,7 @@ describe("ChainProfilePage", () => {
     const contract = deployment!.contracts[0];
 
     expect(html).toContain(contract.address);
-    expectContractModuleHref(html, deployment!.href);
+    expectHref(html, deployment!.href, "#contracts");
   });
 
   it("tags the C6 original cohort", () => {
@@ -189,17 +174,11 @@ describe("ChainProfilePage", () => {
     for (const p of PILOT_CHAINS) expect(CHAIN_META[p.chain]?.name).toBe(p.chainName);
   });
 
-  it("keeps a nonpilot profile unchanged", async () => {
-    const html = await renderChainPage("avalanche");
+  it.each(["avalanche", "bittorrent"])("shows mapped deployments without a pilot table on %s", async (chain) => {
+    const html = await renderChainPage(chain);
     expect(html).not.toContain("chain-contract-addresses");
     expect(html).not.toContain("Recorded contract addresses on");
-    expect(html).toContain("Tracked stablecoins on Avalanche");
-  });
-
-  it("adds no table to a nonpilot chain with no recorded deployment", async () => {
-    const html = await renderChainPage("bittorrent");
-    expect(html).not.toContain("chain-contract-addresses");
-    expect(html).not.toContain("Recorded contract addresses on");
+    if (chain === "avalanche") expect(html).toMatch(/<details[^>]* open=""[^>]*>[^]*?Tracked stablecoins on Avalanche/);
   });
 
   it("keeps chain JSON-LD coin-level, never one entry per address", () => {
@@ -233,7 +212,7 @@ describe("ChainProfilePage", () => {
         ? "1 tracked tokenized fund, which is not a stablecoin"
         : `${funds.length} tracked tokenized funds, which are not stablecoins`);
       expect(html, chain).toContain("Tracked tokenized funds on");
-      expectHrefAllowTrailingSlash(html, firstFund.href);
+      expectHref(html, firstFund.href);
       expect(`${metadata.title} ${metadata.description}`, chain).not.toContain(firstFund.symbol);
       expect(itemList.numberOfItems).toBe(stablecoins.length);
     }

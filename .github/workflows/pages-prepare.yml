@@ -75,6 +75,7 @@ jobs:
             src/generated/command-palette-search-data.ts
             src/generated/docs-metadata.json
             src/generated/docs-metadata.json.d.ts
+            src/generated/case-study-content-dates.json
             src/generated/sitemap-dates.json
             src/generated/sitemap-dates.json.d.ts
             src/generated/stablecoin-static-data.ts

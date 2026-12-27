@@ -1,9 +1,21 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Activity, ArrowUpRight, BookOpenCheck, Code2, Fingerprint } from "lucide-react";
 import { CopyButton } from "@/components/copy-button";
+import { useSafetyGrades } from "@/hooks/api-hooks";
+import { useCachedSafetyPublication, useSafetyScoreFreshness } from "@/hooks/use-safety-score-freshness";
+import { cn } from "@/lib/utils";
 import { API_PATHS } from "@shared/lib/api-endpoints";
 import { API_BREAKING_CHANGE_NOTICE_DAYS, API_PAGE_ANCHORS, PUBLIC_API_HOST } from "@shared/lib/public-api-contract";
-import { renderSafetyBadgeSvg } from "@shared/lib/safety-badge-svg";
+import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
+import {
+  formatSafetyBadgeAsOfDate,
+  renderSafetyBadgeSvg,
+  type SafetyBadgeState,
+} from "@shared/lib/safety-badge-svg";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { ApiCoverageFacts, ApiPreviewExamples } from "./api-landing-data";
 
 const formatCount = (value: number): string => value.toLocaleString("en-US");
@@ -67,9 +79,9 @@ export function ApiFreeAccess() {
         <li className="min-w-0">
           <h3 className={ITEM_TITLE_CLASS_NAME}>Datasets you can cite</h3>
           <p className={ITEM_BODY_CLASS_NAME}>
-            Dated daily files for scores, supply and depeg history, with a ready-made citation.
+            Dated daily files for scores, supply, depeg history, and defunct coins, with ready-made citations.
           </p>
-          <Link href="/api/reference/#public-datasets" className="pharos-prose-link mt-2 inline-block text-sm text-foreground">
+          <Link href="/datasets/" className="pharos-prose-link mt-2 inline-block text-sm text-foreground">
             Browse the datasets
           </Link>
         </li>
@@ -162,8 +174,86 @@ export function ApiTrustPoints({ methodologyLabel }: { methodologyLabel: string 
   );
 }
 
-function badgeDataUri(badge: NonNullable<ApiPreviewExamples["badge"]>, style: "flat" | "card", theme: "dark" | "light"): string {
-  return `data:image/svg+xml;utf8,${encodeURIComponent(renderSafetyBadgeSvg({ kind: "rated", ...badge }, { style, theme }))}`;
+interface BadgePickerCoin {
+  readonly id: string;
+  readonly symbol: string;
+  readonly name: string;
+}
+
+const DEFAULT_BADGE_COIN_ID = "usdc-circle";
+
+const BADGE_PICKER_COINS: readonly BadgePickerCoin[] = [
+  { id: "usdc-circle", symbol: "USDC", name: "USD Coin" },
+  { id: "usdt-tether", symbol: "USDT", name: "Tether" },
+  { id: "usds-sky", symbol: "USDS", name: "Sky Dollar" },
+  { id: "usde-ethena", symbol: "USDe", name: "Ethena USDe" },
+  { id: "dai-makerdao", symbol: "DAI", name: "Dai" },
+  { id: "pyusd-paypal", symbol: "PYUSD", name: "PayPal USD" },
+  { id: "usdg-paxos", symbol: "USDG", name: "Global Dollar" },
+  { id: "rlusd-ripple", symbol: "RLUSD", name: "Ripple USD" },
+  { id: "usd1-world-liberty-financial", symbol: "USD1", name: "World Liberty Financial USD" },
+  { id: "xaut-tether", symbol: "XAUT", name: "Tether Gold" },
+  { id: "paxg-paxos", symbol: "PAXG", name: "PAX Gold" },
+  { id: "eurc-circle", symbol: "EURC", name: "EURC" },
+  { id: "fdusd-first-digital", symbol: "FDUSD", name: "First Digital USD" },
+  { id: "gho-aave", symbol: "GHO", name: "GHO" },
+  { id: "lusd-liquity", symbol: "LUSD", name: "Liquity USD" },
+  { id: "bold-liquity", symbol: "BOLD", name: "Liquity BOLD" },
+  { id: "crvusd-curve", symbol: "crvUSD", name: "crvUSD" },
+  { id: "frxusd-frax", symbol: "FRXUSD", name: "Frax USD" },
+  { id: "usdf-falcon", symbol: "USDf", name: "Falcon USD" },
+  { id: "usdp-paxos", symbol: "USDP", name: "Pax Dollar" },
+  { id: "usd0-usual", symbol: "USD0", name: "Usual USD" },
+  { id: "eure-monerium", symbol: "EURE", name: "Monerium EUR emoney" },
+] as const;
+
+const QUICK_PICK_IDS = [
+  "usdc-circle",
+  "usdt-tether",
+  "usds-sky",
+  "usde-ethena",
+  "dai-makerdao",
+  "eurc-circle",
+  "paxg-paxos",
+] as const;
+
+const BADGE_SYMBOL_COUNTS = new Map<string, number>();
+for (const coin of BADGE_PICKER_COINS) {
+  const key = coin.symbol.toLowerCase();
+  BADGE_SYMBOL_COUNTS.set(key, (BADGE_SYMBOL_COUNTS.get(key) ?? 0) + 1);
+}
+
+function formatBadgeOptionLabel(coin: BadgePickerCoin): string {
+  const colliding = (BADGE_SYMBOL_COUNTS.get(coin.symbol.toLowerCase()) ?? 0) > 1;
+  const base = coin.name.trim().toLowerCase() === coin.symbol.trim().toLowerCase()
+    ? coin.symbol
+    : `${coin.symbol} — ${coin.name}`;
+  return colliding ? `${base} (${coin.id})` : base;
+}
+
+function useLiveBadgeGrades(enabled: boolean) {
+  const { data, isLoading, isError, refetch } = useSafetyGrades({ enabled, retry: false });
+  const feed = enabled && data && Number.isSafeInteger(data.updatedAt) && data.updatedAt > 0 ? data : undefined;
+  const freshness = useSafetyScoreFreshness(feed);
+  // An invalid or future clock must not block a corrected feed in the publication cache.
+  const cached = useCachedSafetyPublication(Boolean(feed) && freshness?.reason !== "accepted-evidence-future");
+  const current = feed && cached?.feed === feed && feed.publicationStatus === "current"
+    && !cached.held && !isError && freshness?.withinBudget
+    && Number.isSafeInteger(feed.asOfSec) && feed.asOfSec > 0 && feed.asOfSec <= feed.updatedAt
+    ? feed : undefined;
+  const byId = useMemo(() => new Map(current?.grades.map((row) => [row.id, row])), [current]);
+  return {
+    isLoading,
+    isError,
+    held: cached?.held || freshness?.held,
+    asOfDate: current && formatSafetyBadgeAsOfDate(current.asOfSec),
+    byId,
+    refetch,
+  };
+}
+
+function badgeDataUri(state: SafetyBadgeState, style: "flat" | "card", theme: "dark" | "light"): string {
+  return `data:image/svg+xml;utf8,${encodeURIComponent(renderSafetyBadgeSvg(state, { style, theme }))}`;
 }
 
 function Snippet({ label, code }: { label: string; code: string }) {
@@ -171,7 +261,11 @@ function Snippet({ label, code }: { label: string; code: string }) {
     <div className="overflow-hidden rounded-xl border border-border/60 bg-[var(--code-surface-bg)] text-[var(--code-surface-fg)]">
       <div className="flex items-center justify-between border-b border-[var(--code-surface-border)] px-3 py-2">
         <span className="text-2xs font-semibold text-[var(--code-surface-muted)]">{label}</span>
-        <CopyButton text={code} className="size-8 shrink-0" />
+        <CopyButton
+          text={code}
+          ariaLabel={`Copy ${label} snippet`}
+          className="size-11 shrink-0 scheme-dark text-[var(--code-surface-fg)]/80 hover:bg-[var(--code-surface-fg)]/10 hover:text-[var(--code-surface-fg)] sm:size-8"
+        />
       </div>
       <pre className="whitespace-pre-wrap px-3 py-3 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">
         <code>{code}</code>
@@ -180,13 +274,113 @@ function Snippet({ label, code }: { label: string; code: string }) {
   );
 }
 
-const BADGE_COIN_ID = "usdc-circle";
-const BADGE_URL = `${PUBLIC_API_HOST}${API_PATHS.safetyBadge(BADGE_COIN_ID)}`;
-const BADGE_MARKDOWN = `[![USDC Safety Score on Pharos](${BADGE_URL})](https://pharos.watch/stablecoin/${BADGE_COIN_ID}/)`;
-const BADGE_HTML = `<a href="https://pharos.watch/stablecoin/${BADGE_COIN_ID}/"><img src="${BADGE_URL}?style=card&amp;theme=dark" alt="USDC Safety Score on Pharos" /></a>`;
+function escapeHtmlAttr(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function buildApiBadgeSnippets(coin: BadgePickerCoin): { markdown: string; html: string } {
+  const badgeUrl = `${PUBLIC_API_HOST}${API_PATHS.safetyBadge(coin.id)}`;
+  const pageUrl = `${SITE_ORIGIN}${buildStablecoinUrl(coin.id)}`;
+  const alt = `${coin.symbol} Safety Score on Pharos`;
+  const markdown = `[![${alt.replace(/[\\\[\]]/g, "\\$&")}](${badgeUrl})](${pageUrl})`;
+  const html = `<a href="${pageUrl}"><img src="${badgeUrl}?style=card&amp;theme=dark" alt="${escapeHtmlAttr(alt)}" /></a>`;
+  return { markdown, html };
+}
+
+function resolvePreviewBadgeState(
+  coin: BadgePickerCoin,
+  defaultBadge: ApiPreviewExamples["badge"],
+  liveGrades: ReturnType<typeof useLiveBadgeGrades>,
+): { state: SafetyBadgeState | null; caption: string; canRetry: boolean } | null {
+  if (coin.id === DEFAULT_BADGE_COIN_ID) {
+    if (!defaultBadge) return null;
+    return {
+      state: { kind: "rated", ...defaultBadge },
+      caption: "",
+      canRetry: false,
+    };
+  }
+
+  if (liveGrades.isLoading) {
+    return {
+      state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
+      caption: "Loading live preview grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.",
+      canRetry: false,
+    };
+  }
+
+  if (liveGrades.isError) {
+    return {
+      state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
+      caption: "Could not load the live grade preview; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.",
+      canRetry: true,
+    };
+  }
+
+  if (liveGrades.held) {
+    return {
+      state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
+      caption: "Safety Score publication is currently held; the live SVG badge serves Unavailable until a fresh publication resumes.",
+      canRetry: false,
+    };
+  }
+
+  if (!liveGrades.asOfDate) {
+    return {
+      state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
+      caption: "Safety Score publication is stale or outside its freshness budget; the live SVG badge serves Unavailable until a fresh publication lands.",
+      canRetry: true,
+    };
+  }
+
+  const row = liveGrades.byId.get(coin.id);
+  if (row?.ratingStatus === "rated" && row.grade && row.score !== null) {
+    return {
+      state: {
+        kind: "rated",
+        symbol: coin.symbol,
+        name: coin.name,
+        grade: row.grade,
+        score: row.score,
+        asOfDate: liveGrades.asOfDate,
+      },
+      caption: `Shown with the live ${liveGrades.asOfDate} grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.`,
+      canRetry: false,
+    };
+  }
+
+  if (row?.ratingStatus === "not-rated") {
+    return {
+      state: {
+        kind: "not-rated",
+        symbol: coin.symbol,
+        name: coin.name,
+        asOfDate: liveGrades.asOfDate,
+      },
+      caption: "Currently not rated; the live SVG badge updates automatically once graded.",
+      canRetry: false,
+    };
+  }
+
+  return {
+    state: { kind: "unavailable", symbol: coin.symbol, name: coin.name },
+    caption: "Grade is currently unavailable for this stablecoin; the live SVG badge serves Unavailable until it is published.",
+    canRetry: false,
+  };
+}
 
 /** Free embeddable grade badges: their own section, so they never read as part of a paid plan. */
 export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples["badge"]; asOfDate: string }) {
+  const [selectedCoinId, setSelectedCoinId] = useState<string>(DEFAULT_BADGE_COIN_ID);
+  const liveGrades = useLiveBadgeGrades(selectedCoinId !== DEFAULT_BADGE_COIN_ID);
+
+  const selectedCoin = BADGE_PICKER_COINS.find((coin) => coin.id === selectedCoinId) ?? BADGE_PICKER_COINS[0]!;
+  const snippets = buildApiBadgeSnippets(selectedCoin);
+  const preview = resolvePreviewBadgeState(selectedCoin, badge, liveGrades);
+  const previewCaption = selectedCoin.id === DEFAULT_BADGE_COIN_ID
+    ? `Shown with the ${asOfDate} grade; the live SVG badge serves the current grade while fresh, or Unavailable if held or stale.`
+    : preview?.caption ?? "";
+
   return (
     <section id={API_PAGE_ANCHORS.badges} aria-labelledby="api-badges-title" className="scroll-mt-20 space-y-5 border-t border-border/55 pt-8">
       <div className="space-y-1.5">
@@ -195,29 +389,85 @@ export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples
           Safety Score badges
         </h2>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          Show a stablecoin&apos;s current grade in a README, docs page or app. Replace the ID and ticker with those of a tracked stablecoin;
-          add <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">style=card</code> or{" "}
+          Show a stablecoin&apos;s current grade in a README, docs page or app. Pick a tracked stablecoin below or replace
+          the canonical ID in the URL; add{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">style=card</code> or{" "}
           <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">theme=light</code> to change
           the look. When a grade is held or stale, the badge shows Unavailable instead of an old grade.
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
-        {badge ? (
-          <div className="pharos-inset flex flex-col items-start gap-4 p-5">
-            <div className="flex flex-wrap items-center gap-3">
-              <img src={badgeDataUri(badge, "flat", "dark")} alt={`Flat dark Safety Score badge for ${badge.symbol}`} height={26} />
-              <img src={badgeDataUri(badge, "flat", "light")} alt={`Flat light Safety Score badge for ${badge.symbol}`} height={26} />
+
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
+        <label
+          htmlFor="api-badge-coin-select"
+          className="flex min-w-0 max-w-full flex-1 items-center gap-2 text-xs font-medium text-muted-foreground sm:flex-initial"
+        >
+          <span className="pharos-label shrink-0">Coin</span>
+          <select
+            id="api-badge-coin-select"
+            aria-label="Select stablecoin for live badge"
+            value={selectedCoin.id}
+            onChange={(event) => setSelectedCoinId(event.target.value)}
+            className="pharos-focus-ring min-h-11 w-full min-w-0 max-w-full truncate rounded-md border border-border/70 bg-card px-2.5 py-1.5 text-sm font-medium text-foreground sm:min-h-9 sm:w-auto"
+          >
+            {BADGE_PICKER_COINS.map((coin) => (
+              <option key={coin.id} value={coin.id}>
+                {formatBadgeOptionLabel(coin)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div role="group" aria-label="Popular badge coins" className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+          {QUICK_PICK_IDS.map((coinId) => {
+            const coin = BADGE_PICKER_COINS.find((entry) => entry.id === coinId);
+            if (!coin) return null;
+            const active = coin.id === selectedCoin.id;
+            return (
+              <button
+                key={coin.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedCoinId(coin.id)}
+                className={cn(
+                  "pharos-control-pill pharos-focus-ring cursor-pointer text-xs",
+                  active && "border-foreground/40 bg-foreground text-background hover:bg-foreground/90",
+                )}
+              >
+                {coin.symbol}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid min-w-0 max-w-full grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+        {preview?.state ? (
+          <div className="pharos-inset flex min-w-0 max-w-full flex-col items-start gap-4 p-5">
+            <div className="flex max-w-full flex-wrap items-center gap-3">
+              <img src={badgeDataUri(preview.state, "flat", "dark")} alt={`Flat dark Safety Score badge for ${selectedCoin.symbol}`} height={26} className="max-w-full" />
+              <img src={badgeDataUri(preview.state, "flat", "light")} alt={`Flat light Safety Score badge for ${selectedCoin.symbol}`} height={26} className="max-w-full" />
             </div>
-            <div className="flex flex-wrap items-start gap-3">
-              <img src={badgeDataUri(badge, "card", "dark")} alt={`Card dark Safety Score badge for ${badge.symbol}`} height={84} />
-              <img src={badgeDataUri(badge, "card", "light")} alt={`Card light Safety Score badge for ${badge.symbol}`} height={84} />
+            <div className="flex max-w-full flex-wrap items-start gap-3">
+              <img src={badgeDataUri(preview.state, "card", "dark")} alt={`Card dark Safety Score badge for ${selectedCoin.symbol}`} height={84} className="max-w-full" />
+              <img src={badgeDataUri(preview.state, "card", "light")} alt={`Card light Safety Score badge for ${selectedCoin.symbol}`} height={84} className="max-w-full" />
             </div>
-            <p className="pharos-meta">Shown with the {asOfDate} grade; the live badge always serves the current one.</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="pharos-meta">{previewCaption}</p>
+              {preview.canRetry ? (
+                <button
+                  type="button"
+                  onClick={() => void liveGrades.refetch()}
+                  className="pharos-control-pill pharos-focus-ring min-h-11 cursor-pointer text-xs sm:min-h-8"
+                >
+                  Retry preview
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : null}
         <div className="min-w-0 space-y-3">
-          <Snippet label="Markdown" code={BADGE_MARKDOWN} />
-          <Snippet label="HTML (card style)" code={BADGE_HTML} />
+          <Snippet label="Markdown" code={snippets.markdown} />
+          <Snippet label="HTML (card style)" code={snippets.html} />
         </div>
       </div>
     </section>

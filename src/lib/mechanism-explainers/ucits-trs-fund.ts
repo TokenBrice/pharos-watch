@@ -2,6 +2,17 @@ import type { ArchetypeContent } from "./types";
 
 export const content: ArchetypeContent = {
   archetype: "ucits-trs-fund",
+  lastChecked: "2026-12-26",
+  sources: [
+    {
+      label: "Spiko SICAV prospectus",
+      href: "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+    },
+    {
+      label: "Spiko and Amundi on SAFO’s investment strategy",
+      href: "https://www.spiko.io/blog/spiko-amundi-safo",
+    },
+  ],
   headline: "Own a fund share, not a cash reserve claim",
   subtitle:
     "Physical securities and total-return swaps can target a cash-like return without turning the portfolio into Treasury bills.",

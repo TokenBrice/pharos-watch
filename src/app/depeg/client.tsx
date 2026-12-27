@@ -146,7 +146,7 @@ function DepegBoardWithSearchDraft({
   );
 }
 
-export function DepegClient() {
+export function DepegClient({ preview, stageClassName }: { preview?: React.ReactNode; stageClassName?: string } = {}) {
   // Ticks so an open session's board keeps its relative event ages current; a
   // mount-time timestamp would freeze them in whatever state they loaded in.
   const [nowSeconds, setNowSeconds] = useState(() => Math.floor(Date.now() / 1000));
@@ -402,9 +402,10 @@ export function DepegClient() {
     document.getElementById("forecast-grading")?.scrollIntoView?.();
   }, [showInitialSkeleton]);
 
-  // Loading state
+  // Either live read supersedes the dated bands, even if the other source fails.
+  const fallback = !pegData && !dewsAvailable ? preview : null;
   if (showInitialSkeleton) {
-    return <DepegContentLoadingState />;
+    return <div className={stageClassName}>{fallback ?? <DepegContentLoadingState />}</div>;
   }
 
   const pipelineSteps = [
@@ -417,6 +418,7 @@ export function DepegClient() {
 
   return (
     <div className="space-y-6">
+      {fallback}
       <QueryFreshnessNotices
         error={globalError}
         hasData={!!pegData?.coins?.length}

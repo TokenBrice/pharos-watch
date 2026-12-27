@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { ExternalLink, Globe } from "lucide-react";
 import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
@@ -8,6 +9,11 @@ import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-
 import { cn } from "@/lib/utils";
 import { getProofOfReservesLabel, lacksVerifiedReserveReport } from "@shared/lib/classification";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+
+interface KeyLinkIssuerEntity {
+  readonly id: string;
+  readonly displayName: string;
+}
 
 const SHORT_PROVIDER_MAX_CHARS = 80;
 
@@ -63,12 +69,17 @@ export function KeyLinksCard({
   meta,
   anchors = false,
 }: {
-  meta: Pick<StablecoinMeta, "links" | "proofOfReserves"> & { attestorEntityId?: string | null };
+  meta: Pick<StablecoinMeta, "links" | "proofOfReserves"> & {
+    id?: string;
+    attestorEntityId?: string | null;
+    issuerEntities?: readonly KeyLinkIssuerEntity[] | null;
+  };
   anchors?: boolean;
 }) {
   const links = meta.links ?? [];
   const proofOfReserves = meta.proofOfReserves ?? null;
-  if (links.length === 0 && !proofOfReserves) return null;
+  const issuerEntities = meta.issuerEntities ?? [];
+  if (links.length === 0 && !proofOfReserves && issuerEntities.length === 0) return null;
 
   return (
     <RailCard title="Key links" ariaLabel="Key links" {...(anchors ? {} : { anchorTwin: "attestation" })}>
@@ -91,6 +102,25 @@ export function KeyLinksCard({
                 {link.label}
               </a>
             ))}
+          </div>
+        ) : null}
+        {issuerEntities.length > 0 ? (
+          <div className={anchors ? "flex flex-wrap items-center gap-x-3 gap-y-1.5" : "space-y-1.5"}>
+            <p className="pharos-label">{issuerEntities.length === 1 ? "Issuer" : "Issuers"}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {issuerEntities.map((entity, index) => (
+                <Fragment key={entity.id}>
+                  {index > 0 ? ", " : null}
+                  <Link
+                    href={`/entities/${entity.id}/`}
+                    prefetch={false}
+                    className="pharos-focus-ring inline-flex min-h-11 items-center rounded-sm underline decoration-border/80 underline-offset-4 hover:text-brand-accent-text hover:decoration-current sm:min-h-0"
+                  >
+                    {entity.displayName}
+                  </Link>
+                </Fragment>
+              ))}
+            </p>
           </div>
         ) : null}
         {proofOfReserves ? (() => {

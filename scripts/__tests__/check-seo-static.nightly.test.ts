@@ -187,7 +187,7 @@ describe("check-seo-static", () => {
 
   it("guards mobile snippets and Markdown claims", async () => {
     const root = await makeOutDir();
-    const financial = "Independent safety grades, peg stress, freeze risk, and liquidity across 348 active stablecoins.";
+    const financial = "Pharos Watch provides independent stablecoin analytics, safety scores, and risk ratings for 348 active stablecoins.";
     await writePage(root, "/", { mainText: "<div data-nosnippet><span>PSI …</span> Updated —</div>", extraMain: financial });
     expect(buildSeoPageRecord(pagePath(root, "/"), root).snippetTextErrors).toEqual([]);
     await writePage(root, "/", { mainText: "<p data-nosnippet>Loading cohort</p>", extraMain: `<section data-nosnippet>${financial}</section>` });
@@ -624,7 +624,7 @@ describe("safety scores dated preview", () => {
   it("projects the expected preview from the committed dataset instead of an inventory", () => {
     expect(SAFETY_EXPECTATION.status).toBe("ok");
     expect(SAFETY_PREVIEW.rows.length).toBeGreaterThan(0);
-    expect(SAFETY_PREVIEW.rows.length).toBeLessThanOrEqual(20);
+    expect(SAFETY_PREVIEW.rows.length).toBeLessThanOrEqual(50);
     expect(SAFETY_PREVIEW.eligibleRatedCount).toBeGreaterThanOrEqual(SAFETY_PREVIEW.rows.length);
     expect(SAFETY_PREVIEW.publishedAtIso).toBe(new Date(SAFETY_PREVIEW.publishedAtSec * 1000).toISOString());
     expect(SAFETY_PREVIEW.rows.every((row) => row.href === `/stablecoin/${row.id}/`)).toBe(true);

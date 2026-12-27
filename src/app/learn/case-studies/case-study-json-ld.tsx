@@ -3,10 +3,11 @@ import {
   getMechanismArchetypeLabel,
   getMechanismExplainerPath,
 } from "@shared/lib/classification";
-import { buildArticleJsonLd, safeJsonLd } from "@/lib/json-ld";
+import { buildArticleJsonLd, PHAROS_PERSON_TOKENBRICE_NODE, safeJsonLd } from "@/lib/json-ld";
 import { getPageSocialPreview } from "@/lib/page-metadata";
 import { JsonLdScript } from "@/components/json-ld-script";
-import sitemapDates from "@/generated/sitemap-dates.json";
+import contentDates from "@/generated/case-study-content-dates.json";
+import { CASE_STUDY_HUB } from "@/lib/case-studies";
 import type { CaseStudy } from "@shared/types/editorial-content";
 import {
   caseStudyWordCount,
@@ -14,20 +15,21 @@ import {
 } from "./case-study-reading-time";
 
 const HUB_PATH = "/learn/case-studies/";
-const SITEMAP_DATES = sitemapDates as Record<string, string>;
+const CONTENT_DATES: Record<string, string> = contentDates;
 
 function caseStudyUrl(slug: string): string {
   return `${SITE_ORIGIN}${HUB_PATH}${slug}/`;
 }
 
+/** Use the per-study Git date for both the byline and the article. */
+export function caseStudyDateModified(study: CaseStudy): string {
+  const edited = CONTENT_DATES[study.slug];
+  return Date.parse(edited) > Date.parse(study.datePublished) ? edited : study.datePublished;
+}
+
 /** `Article` document for a single case study detail page. */
 function buildCaseStudyArticleJsonLd(study: CaseStudy): Record<string, unknown> {
   const url = caseStudyUrl(study.slug);
-  // Git-derived per-study modified date (falls back to publish date) so the
-  // markup never claims every study changed on every build — matches the
-  // mechanism-explainer and sitemap date handling.
-  const dateModified =
-    SITEMAP_DATES[`${HUB_PATH}${study.slug}/`] ?? study.datePublished;
   const wordCount = caseStudyWordCount(study);
   const timeRequired = `PT${estimateCaseStudyReadingMinutes(study)}M`;
   const archetypeLabel = getMechanismArchetypeLabel(study.archetype);
@@ -49,8 +51,9 @@ function buildCaseStudyArticleJsonLd(study: CaseStudy): Record<string, unknown> 
     datePublished: study.datePublished.includes("T")
       ? study.datePublished
       : `${study.datePublished}T00:00:00Z`,
-    dateModified,
+    dateModified: caseStudyDateModified(study),
     extra: {
+      editor: { "@id": PHAROS_PERSON_TOKENBRICE_NODE["@id"] },
       isPartOf: `${SITE_ORIGIN}${HUB_PATH}`,
       articleSection: study.eyebrow,
       about: {
@@ -78,9 +81,8 @@ function buildCaseStudyListJsonLd(
     "@context": "https://schema.org",
     "@type": "ItemList",
     "@id": `${SITE_ORIGIN}${HUB_PATH}`,
-    name: "Stablecoin Depeg Case Studies",
-    description:
-      "Long-form retrospectives of major stablecoin depeg and failure events, sourced from Pharos data.",
+    name: CASE_STUDY_HUB.heading,
+    description: CASE_STUDY_HUB.description,
     url: `${SITE_ORIGIN}${HUB_PATH}`,
     numberOfItems: studies.length,
     itemListElement: studies.map((study, index) => {
