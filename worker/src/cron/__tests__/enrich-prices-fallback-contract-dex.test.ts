@@ -759,10 +759,18 @@ describe("enrichMissingPrices", () => {
     }));
   });
 
+  it("skips unscoped hex addresses in both passes", async () => {
+    const asset = makePeggedAsset({ id: "unknown", address: "0xabc", chains: [], price: null });
+    expect(buildDexScreenerTargets(asset)).toEqual([]);
+    const fetch = installFetch(async () => Response.json({ coins: {} }));
+    await runDlContractPasses([asset], undefined);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("withholds a pass-1 quote once pass 1b reveals the same price as a fill default", async () => {
     const now = Math.floor(Date.now() / 1000), placeholder = 0.99987355779;
     const assets: PeggedAsset[] = [
-      makePeggedAsset({ id: "nusd-nexus", symbol: "NUSD", price: null, chains: [], address: "0x1111111111111111111111111111111111111111" }),
+      makePeggedAsset({ id: "nusd-nexus", symbol: "NUSD", price: null, chains: ["Ethereum"], address: "0x1111111111111111111111111111111111111111" }),
       makePeggedAsset({ id: "usdt-tether", symbol: "USDT", price: null, address: "ethereum:0x0000000000000000000000000000000000000001" }),
     ];
     mockFetch([{ match: "coins.llama.fi/prices", body: { coins: {

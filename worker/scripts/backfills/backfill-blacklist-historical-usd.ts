@@ -66,6 +66,7 @@ export interface HistoricalBlacklistUsdRepairOptions {
   dryRun?: boolean;
   limit?: number;
   stablecoin?: BlacklistStablecoin | null;
+  afterId?: string | null;
   coingeckoApiKey?: string | null;
   nowSec?: number;
   signal?: AbortSignal;
@@ -145,7 +146,7 @@ async function loadRepairSupplyHistory(
 /**
  * Programmatic Layer-2 historical chart backfill helper for FreezeWatch
  * non-USD/gold/NAV events predating `supply_history.price_observed_at`
- * (no standalone CLI entrypoint).
+ * via the one-shot backfill CLI.
  *
  * Precedence: `supply_history` (DEC-08) -> CoinGecko `market_chart/range` ->
  * DefiLlama `coingecko:{geckoId}` chart -> DefiLlama `{chain}:{address}` chart.
@@ -168,6 +169,13 @@ export async function repairHistoricalBlacklistUsdPrices(
       })()
     : getNonUsdBlacklistStablecoins();
 
+  const afterTimestamp = options.afterId == null ? null : await db
+    .prepare("SELECT timestamp FROM blacklist_events WHERE id = ?")
+    .bind(options.afterId).first<number>("timestamp");
+  if (options.afterId != null && afterTimestamp == null) {
+    throw new Error("Unknown afterId: no matching event in blacklist_events");
+  }
+
   if (targetSymbols.length === 0) {
     return { dryRun, limit, selected: 0, recovered: 0, updated: 0, irreducible: 0, deferredForRetry: 0, dispositions: [] };
   }
@@ -183,10 +191,11 @@ export async function repairHistoricalBlacklistUsdPrices(
            AND amount_usd_at_event IS NULL
            AND suppression_reason IS NULL
            AND stablecoin IN (${symbolIn.sql})
+           AND (? IS NULL OR (timestamp, id) > (?, ?))
          ORDER BY timestamp ASC, id ASC
          LIMIT ?`,
       )
-      .bind(...symbolIn.binds, limit)
+      .bind(...symbolIn.binds, afterTimestamp, afterTimestamp, options.afterId ?? null, limit)
       .all<BlacklistHistoricalUsdCandidateRow>()
   ).results ?? [];
 
@@ -364,11 +373,12 @@ export async function repairHistoricalBlacklistUsdPrices(
               `UPDATE blacklist_events
                SET amount_usd_at_event = ?
                WHERE id = ?
+                 AND stablecoin = ? AND chain_id = ? AND timestamp = ?
                  AND amount_native IS ?
                  AND amount_usd_at_event IS NULL
                  AND suppression_reason IS NULL`,
             )
-            .bind(amountUsd, row.id, row.amount_native),
+            .bind(amountUsd, row.id, row.stablecoin, row.chain_id, row.timestamp, row.amount_native),
         );
       }
     } else if (outcome.disposition === "retry") {
@@ -419,7 +429,8 @@ export async function repairHistoricalBlacklistUsdPrices(
       }
     }
     if (updated > 0) {
-      await invalidateBlacklistDerivedCaches(db);
+      const invalidation = await invalidateBlacklistDerivedCaches(db);
+      if (invalidation.failed) throw new Error("blacklist-historical-usd-cache-invalidation-failed");
     }
   }
 
@@ -433,4 +444,25 @@ export async function repairHistoricalBlacklistUsdPrices(
     deferredForRetry,
     dispositions,
   };
+}
+
+export async function handleBackfillBlacklistHistoricalUsd({
+  db, url, coingeckoApiKey, request,
+}: { db: D1Database; url: URL; coingeckoApiKey: string | null; request: Request }): Promise<Response> {
+  const params = url.searchParams;
+  for (const key of params.keys()) {
+    if (!["dryRun", "stablecoin", "limit", "afterId"].includes(key) || params.getAll(key).length !== 1 || !params.get(key)) {
+      throw new Error("Invalid or repeated historical USD repair parameter");
+    }
+  }
+  const stablecoin = params.get("stablecoin");
+  if (stablecoin != null && !isBlacklistStablecoin(stablecoin)) throw new Error("Unknown blacklist symbol");
+  const dryRun = params.get("dryRun");
+  if (dryRun !== "true" && dryRun !== "false") throw new Error("Preview with dryRun=true before specifying dryRun=false");
+  const limit = params.get("limit");
+  if (limit != null && !/^[0-9]+$/.test(limit)) throw new Error("Invalid limit");
+  return Response.json(await repairHistoricalBlacklistUsdPrices(db, {
+    dryRun: dryRun !== "false", stablecoin, coingeckoApiKey, signal: request.signal,
+    limit: limit == null ? undefined : Number(limit), afterId: params.get("afterId"),
+  }));
 }

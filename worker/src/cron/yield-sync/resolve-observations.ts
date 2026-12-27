@@ -9,6 +9,7 @@ import { YIELD_VARIANT_CHILD_VENUE_PROTOCOLS } from "@shared/lib/yield-source-ri
 import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { isBlockedYieldOpportunitySource, matchAllDlPools, selectVariantDlPool } from "../yield-helpers";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
+import { indexUniqueDlPools } from "./cache";
 import { getPriceDerivedApy } from "./state";
 import { LAYER3_EXCLUDED_VENUE_PROJECTS } from "../../lib/yield-config/yield-config-lending-protocols";
 import { ON_CHAIN_RATE_CONFIGS, PRICE_DERIVED_FALLBACK_IDS, RATE_DERIVED_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
@@ -211,12 +212,8 @@ export async function resolveTrackedYieldSources(params: {
   const onChainRateConfigById = buildConfigByStablecoinId(ON_CHAIN_RATE_CONFIGS);
   const rateDerivedConfigById = buildConfigByStablecoinId(RATE_DERIVED_CONFIGS);
   const morphoNetConfigById = buildConfigByStablecoinId(Object.values(MORPHO_NET_YIELD_SOURCES));
-  const dlPoolByPoolId = new Map<string, DlPool>();
-  for (const pool of params.dlPools) {
-    if (!dlPoolByPoolId.has(pool.pool)) {
-      dlPoolByPoolId.set(pool.pool, pool);
-    }
-  }
+  const dlPoolByPoolId = indexUniqueDlPools(params.dlPools);
+  const dlPools = [...dlPoolByPoolId.values()];
   // Only reviewed strategies join the non-holder cohort. In particular a
   // missing vault or DL match cannot turn into a base-token yield estimate.
   const holders = new Set(ACTIVE_YIELD_BEARING_STABLECOINS.map(({ id }) => id));
@@ -316,6 +313,7 @@ export async function resolveTrackedYieldSources(params: {
               returnDenomination: rateConfig.returnDenomination,
             });
             if (fallbackObservation.source) {
+              tier1PrevRates.set(id, fallbackPrevRow.exchangeRate);
               observation = {
                 ...fallbackObservation,
                 source: { ...fallbackObservation.source, returnWindowDays: 30 },
@@ -374,10 +372,10 @@ export async function resolveTrackedYieldSources(params: {
     const variant = holder || (!resolvedWrapper && isStandaloneYieldOpportunity(id, "variant-pool"))
       ? YIELD_VARIANT_MAP[id]
       : undefined;
-    const wrapperPool = variant ? selectVariantDlPool(variant, params.dlPools, {
+    const wrapperPool = variant ? selectVariantDlPool(variant, dlPools, {
       isExcluded: (pool) => reservedExplicitPoolIds.has(pool.pool) || LAYER3_EXCLUDED_VENUE_PROJECTS.has(pool.project.trim().toLowerCase()),
     }).selected : null;
-    const holderPools = holder ? matchAllDlPools(id, symbol, params.dlPools, YIELD_POOL_MAP, {
+    const holderPools = holder ? matchAllDlPools(id, symbol, dlPools, YIELD_POOL_MAP, {
       chainFilter: buildDlChainFilter(meta),
       contractAddresses: getTrackedContractAddresses(meta),
       reservedPoolIds: reservedExplicitPoolIds,

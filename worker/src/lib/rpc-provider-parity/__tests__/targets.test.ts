@@ -31,6 +31,14 @@ function target(chainId: string): RpcParityTarget {
 describe("rpc parity targets", () => {
   it("reads reviewed nominal block intervals from CHAIN_META", () => {
     expect(target("bsc").blockTimeSec).toBe(0.45);
+    // First/last headBefore headers from the 2026-12-27 parity window. Review drift over 10%.
+    for (const [id, from, start, to, end] of [
+      ["polygon", 99434821, 1797857756, 99780416, 1798376156],
+      ["avalanche", 103711561, 1797857758, 104213980, 1798376157],
+      ["bsc", 140644596, 1797857762, 141796038, 1798376161],
+    ] as const) {
+      expect(Math.abs((end - start) / (to - from) / target(id).blockTimeSec - 1), id).toBeLessThan(0.1);
+    }
     for (const entry of RPC_PARITY_TARGETS) {
       const reviewed = getNominalBlockIntervalSec(entry.chainId);
       if (reviewed != null) expect(entry.blockTimeSec).toBe(reviewed);

@@ -77,8 +77,8 @@ export function FlowComparisonChart({
               : formatChartDate(timestamp, "short")}
             yTickFormatter={formatCurrencyTick}
             valueFormatter={(value) => `${value >= 0 ? "+" : ""}${formatCurrency(value, 1)}`}
-            tooltipLabelFormatter={(timestamp) => formatChartDate(timestamp, hours <= 24 ? "with-time" : "short")}
-            tableDateFormatter={(timestamp) => formatChartDate(timestamp, hours <= 24 ? "with-time" : "short")}
+            tooltipLabelFormatter={(timestamp) => formatChartDate(timestamp, "with-time")}
+            tableDateFormatter={(timestamp) => formatChartDate(timestamp, "with-time")}
             tableCaption={(rows, truncated, total) => truncated
               ? `Net flow comparison — most recent ${rows.length} of ${total} data points`
               : `Net flow comparison — ${total} data points`}

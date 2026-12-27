@@ -5,7 +5,7 @@ import type { StagedPool } from "../dex-discovery/types";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
-import { CG_POOL_VALUE_MIN_RESERVE_USD } from "../dex-discovery/coingecko-pool-value";
+import { CG_POOL_VALUE_MIN_RESERVE_USD, isCgPoolRetirement } from "../dex-discovery/coingecko-pool-value";
 import {
   CG_POOL_REVIEW_VERSION,
   DEX_UNREAD_VOLUME_CANDIDATES_MAX_ENTRIES,
@@ -250,19 +250,24 @@ function collapsePairViews(observations: StagedPool[], nowSec: number): StagedPo
  * Returns the dropped rows.
  */
 function dropPoolsBelowReserveFloor(observations: StagedPool[], knownPoolIndex: KnownPoolIdentityIndex): StagedPool[] {
-  const isBelow = (pool: StagedPool) =>
-    pool.source === "cg_onchain" && pool.tvlUsd != null && pool.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD;
   const readAtByPoolId = new Map<string, number>();
   for (const pool of observations) {
-    if (isBelow(pool)) readAtByPoolId.set(pool.poolId, Math.max(readAtByPoolId.get(pool.poolId) ?? 0, pool.refreshedAt));
+    // Older, uncorroborated dust rows are ineligible but cannot erase other observations.
+    if (isCgPoolRetirement(pool) && hasReviewVersion(pool, CG_POOL_REVIEW_VERSION)) {
+      readAtByPoolId.set(pool.poolId, Math.max(readAtByPoolId.get(pool.poolId) ?? 0, pool.refreshedAt));
+    }
   }
   const dropped: StagedPool[] = [];
-  if (readAtByPoolId.size === 0) return dropped;
   removeBlockedRows(observations, (pool) => {
+    if (isCgPoolRetirement(pool)) {
+      dropped.push(pool);
+      return true;
+    }
+    if (readAtByPoolId.size === 0) return false;
     const pairOf = resolvePairViewPoolId(pool.chain, pool.poolId, pool.baseToken, pool.quoteToken);
     const poolId = pairOf ? canonicalExitRouteScopedKey(pool.chain, pairOf) : pool.poolId;
-    const superseded = pool.refreshedAt <= (readAtByPoolId.get(poolId) ?? 0) && !knownPoolIndex.exactKeys.has(poolId);
-    if (!isBelow(pool) && !superseded) return false;
+    const superseded = pool.refreshedAt <= (readAtByPoolId.get(poolId) ?? Number.NEGATIVE_INFINITY) && !knownPoolIndex.exactKeys.has(poolId);
+    if (!superseded) return false;
     dropped.push(pool);
     return true;
   });

@@ -1,8 +1,10 @@
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { isRecord } from "@shared/lib/type-guards";
 import { readDexPriceLineage, type DexPriceLineage } from "../dex-liquidity-price-lineage";
-import { loadLegacyDexPoolChallengers } from "./legacy";
+import { isValidChallengerClock, loadLegacyDexPoolChallengers } from "./legacy";
 import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../dex-liquidity";
 import {
   isFreshDexPoolObservation,
@@ -52,8 +54,6 @@ function isChallengerObservationFresh(row: DexPriceChallengerLoadRow, nowSec: nu
     }
     const maxAgeSec = CURVE_NAV_SPOT_QUOTE_POLICY.quoteMaxAgeSec;
     if (
-      row.snapshotAt > nowSec ||
-      row.publishedAt > nowSec ||
       nowSec - row.snapshotAt >= maxAgeSec ||
       nowSec - row.publishedAt >= maxAgeSec
     ) {
@@ -154,6 +154,7 @@ async function hasLegacyCandidatesWithoutSnapshots(db: D1Database): Promise<bool
          SELECT 1 FROM dex_price_challenger_heads_v2 heads
           WHERE heads.stablecoin_id = dex_liquidity.stablecoin_id
        )
+       AND stablecoin_id IN (SELECT value FROM json_each(?))
      LIMIT 1`,
     `SELECT stablecoin_id
      FROM dex_prices
@@ -166,11 +167,13 @@ async function hasLegacyCandidatesWithoutSnapshots(db: D1Database): Promise<bool
          SELECT 1 FROM dex_price_challenger_heads_v2 heads
           WHERE heads.stablecoin_id = dex_prices.stablecoin_id
        )
+       AND stablecoin_id IN (SELECT value FROM json_each(?))
      LIMIT 1`,
   ];
 
+  const active = JSON.stringify([...WORKER_ACTIVE_IDS]);
   for (const sql of sources) {
-    const rows = await db.prepare(sql).all<{ stablecoin_id: string }>();
+    const rows = await db.prepare(sql).bind(active).all<{ stablecoin_id: string }>();
     if ((rows.results ?? []).length > 0) return true;
   }
 
@@ -279,6 +282,13 @@ export async function loadPublishedDexPoolChallengers(
   const agedAtMinTvlRows: DexPriceChallengerLoadRow[] = [];
   const headRequiredPools = new Map<string, DexPriceChallengerLoadRow[] | "unmatchable">();
   for (const snapshot of snapshotByCoin.values()) {
+    // Validate heads before considering any payload or accepting an authoritative empty.
+    if (!isValidChallengerClock(snapshot.snapshot_at, nowSec) || !isValidChallengerClock(snapshot.published_at, nowSec) ||
+      snapshot.published_at < snapshot.snapshot_at) {
+      staleSnapshotCoins.push(snapshot.stablecoin_id);
+      unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
+      continue;
+    }
     const key = `${snapshot.stablecoin_id}:${snapshot.snapshot_at}`;
     const rows = rowsByCoinAndSnapshot.get(key) ?? [];
     const freshRows = rows.filter((row) => isChallengerObservationFresh(row, nowSec));
@@ -294,7 +304,7 @@ export async function loadPublishedDexPoolChallengers(
     const ageSec = nowSec - snapshot.snapshot_at;
     if (ageSec > maxAgeSec) {
       staleSnapshotCoins.push(snapshot.stablecoin_id);
-      legacyFallbackCoins.add(snapshot.stablecoin_id);
+      if (WORKER_ACTIVE_IDS.has(snapshot.stablecoin_id)) legacyFallbackCoins.add(snapshot.stablecoin_id);
       if (hasKnownAtMinTvl || !snapshot.source_coverage_complete) {
         unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
         headRequiredPools.set(
@@ -309,7 +319,7 @@ export async function loadPublishedDexPoolChallengers(
 
     if (!snapshot.source_coverage_complete) {
       incompletePublishedCoins.push(snapshot.stablecoin_id);
-      legacyFallbackCoins.add(snapshot.stablecoin_id);
+      if (WORKER_ACTIVE_IDS.has(snapshot.stablecoin_id)) legacyFallbackCoins.add(snapshot.stablecoin_id);
       unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
       headRequiredPools.set(snapshot.stablecoin_id, "unmatchable");
       continue;
@@ -334,7 +344,7 @@ export async function loadPublishedDexPoolChallengers(
       publishedCoins.add(snapshot.stablecoin_id);
     } else {
       unreadableAtMinTvlCoins.add(snapshot.stablecoin_id);
-      legacyFallbackCoins.add(snapshot.stablecoin_id);
+      if (WORKER_ACTIVE_IDS.has(snapshot.stablecoin_id)) legacyFallbackCoins.add(snapshot.stablecoin_id);
       headRequiredPools.set(snapshot.stablecoin_id, "unmatchable");
     }
   }
@@ -346,7 +356,7 @@ export async function loadPublishedDexPoolChallengers(
   if (needsLegacy) {
     const loadedLegacy = await loadLegacy();
     for (const [coinId, legacyRows] of loadedLegacy) {
-      if (publishedCoins.has(coinId)) continue;
+      if (!WORKER_ACTIVE_IDS.has(coinId) || publishedCoins.has(coinId)) continue;
       if (!legacyFallbackCoins.has(coinId) && snapshotByCoin.has(coinId)) continue;
       for (const row of legacyRows) {
         if (isChallengerObservationFresh(row, nowSec)) continue;
@@ -366,10 +376,10 @@ export async function loadPublishedDexPoolChallengers(
           requiredHeadPools === undefined ||
           (requiredHeadPools !== "unmatchable" &&
             requiredHeadPools.every((headRow) => {
-              const headPoolId = headRow.poolId.trim().toLowerCase();
-              return headPoolId.length > 0 && freshLegacyRows.some((legacyRow) =>
+              const headPoolId = canonicalExitRouteScopedKey(headRow.chain, headRow.poolId);
+              return headRow.poolId.trim().length > 0 && freshLegacyRows.some((legacyRow) =>
                 legacyRow.sourceFamily !== "legacy-price-sources" &&
-                legacyRow.poolId.trim().toLowerCase() === headPoolId &&
+                canonicalExitRouteScopedKey(legacyRow.chain, legacyRow.poolId) === headPoolId &&
                 legacyRow.snapshotAt > headRow.snapshotAt &&
                 isFreshDexPoolObservation(legacyRow.priceObservedAt, nowSec),
               );

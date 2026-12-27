@@ -95,9 +95,11 @@ describe("independent redemption evidence in consumed reserve bindings", () => {
     const { input, row, metadata } = consume(fixture());
     const altered = { ...input, redemptionCapacityEvidence: { ...input.redemptionCapacityEvidence!, blockNumber: 26164364 } };
     expect(assessConsumedRedemptionReserves([{ ...row, reserveInput: altered }], metadata, clock, clock).state).toBe("unavailable");
-    input.redemptionCapacityEvidence!.outputAssetKeys = ["usdt-tether"];
     metadata.consumedReserveInputs[row.stablecoinId] = input;
-    expect(assessConsumedRedemptionReserves([row], metadata, clock, clock).quarantined[row.stablecoinId]).toBe("freshness-unverified");
+    for (const keys of [["usdt-tether"], ["usdc-circle", "usdt-tether"]]) {
+      input.redemptionCapacityEvidence!.outputAssetKeys = keys;
+      expect(assessConsumedRedemptionReserves([row], metadata, clock, clock).quarantined[row.stablecoinId]).toBe("freshness-unverified");
+    }
   });
 
   it("never admits an invalid composition freshness diagnosis through the scoped exception", () => {

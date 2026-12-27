@@ -19,7 +19,7 @@ import { parseSnapshotMetadata, parseWarningsStrict } from "./live-reserves/stor
 import { decodeLiveReserveRedemptionTelemetry, LiveReserveDiagnosticsSchema, type ReserveSyncStatus } from "@shared/types/live-reserves";
 import type { ScheduledCheckpointIdentity } from "./scheduled-checkpoint-primitives";
 import type { CronResult } from "./cron-logger";
-import { createRedemptionEvidenceIndex } from "./redemption-backstop/live-metadata";
+import { createRedemptionEvidenceIndex, matchesRedemptionOutputs } from "./redemption-backstop/live-metadata";
 
 export const ACCEPTED_RESERVE_GENERATION_KEY = "live-reserves:accepted-generation:v2";
 export class AcceptedReserveViewError extends Error {
@@ -333,7 +333,7 @@ export function assessConsumedRedemptionReserves(entries: readonly RedemptionBac
           entry.sourceTimestamp !== capacityEvidence.sourceTimestamp || entry.liveHolderEligibility == null ||
           (entry.capacityKind !== "live-direct" && entry.capacityKind !== "live-direct-bounded" &&
             entry.capacityKind !== "live-queue" && entry.capacityKind !== "live-proxy-validated") ||
-          !requiredOutputs?.length || !requiredOutputs.every((key) => capacityEvidence.outputAssetKeys.includes(key)) ||
+          !requiredOutputs?.length || !matchesRedemptionOutputs(requiredOutputs, capacityEvidence.outputAssetKeys) ||
           capacityEvidence.sourceTimestamp > f.fetchedAt + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC ||
           capacityEvidence.sourceTimestamp > runClockSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
         quarantined[entry.stablecoinId] = "freshness-unverified";

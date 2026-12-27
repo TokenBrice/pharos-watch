@@ -1,3 +1,5 @@
+import { resolveChainId } from "@shared/types/chain-identity";
+import { normalizeAddressForKey, resolveFallbackChain } from "../../lib/address-price-providers/shared";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   buildPriceReasonablenessOptions,
@@ -36,6 +38,29 @@ export interface FallbackPriceQuote {
 export interface MissingPriceCandidate {
   asset: PeggedAsset;
   index: number;
+}
+
+/** A bare address needs chain evidence. Exact registry deployments take precedence over supply chains. */
+export function resolveUnscopedAddressTargets(asset: PeggedAsset, address: string): { chain: string; address: string }[] {
+  const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
+  const key = normalizeAddressForKey(address);
+  const targets = new Map<string, string>();
+  for (const deployment of [...(meta?.contracts ?? []), ...(meta?.tradedContracts ?? [])]) {
+    if (deployment.kind === "native-denom" || normalizeAddressForKey(deployment.address) !== key) continue;
+    const chain = resolveChainId(deployment.chain);
+    if (chain) targets.set(chain, deployment.address.trim());
+  }
+  if (!targets.size) {
+    for (const raw of asset.chains ?? []) {
+      const chain = resolveChainId(raw);
+      if (chain) targets.set(chain, address);
+    }
+  }
+  if (!targets.size) {
+    const chain = resolveFallbackChain(address);
+    if (chain) targets.set(chain, address);
+  }
+  return Array.from(targets, ([chain, address]) => ({ chain, address }));
 }
 
 export function collectMissingPriceCandidates<T extends object = Record<never, never>>(

@@ -36,7 +36,8 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { PegCurrency } from "@shared/types/core";
 import type { GovernanceType } from "@shared/types/stablecoin-taxonomy";
 import type { StressSignalsAllResponse } from "@shared/types/stress";
-import { PEG_LABELS_SHORT, GOVERNANCE_LABELS, THREAT_BAND_ORDER, isThreatBand } from "@shared/lib/classification";
+import { collectDewsCensus } from "@/components/dews/dews-summary-model";
+import { PEG_LABELS_SHORT, GOVERNANCE_LABELS } from "@shared/lib/classification";
 import type { DepegTrackerRow } from "@/lib/depeg-sort";
 import { DepegContentLoadingState } from "./loading-state";
 import { useStablecoins } from "@/hooks/use-stablecoins";
@@ -333,13 +334,7 @@ export function DepegClient({ preview, stageClassName }: { preview?: React.React
   const dewsAlertCount = useMemo(() => {
     const signals = dewsData?.signals;
     if (!dewsAvailable || !signals || !trackedIds) return null;
-    let count = 0;
-    for (const [id, entry] of Object.entries(signals)) {
-      if (trackedIds && !trackedIds.has(id)) continue;
-      if (!isThreatBand(entry.band)) continue;
-      if ((THREAT_BAND_ORDER[entry.band] ?? 0) >= THREAT_BAND_ORDER.ALERT) count += 1;
-    }
-    return count;
+    return collectDewsCensus(signals, trackedIds).alertCount;
   }, [dewsAvailable, dewsData, trackedIds]);
 
   const handleRowClick = useCallback((id: string) => {
@@ -463,7 +458,7 @@ export function DepegClient({ preview, stageClassName }: { preview?: React.React
         dewsAlertCount={dewsAlertCount}
         logos={logos}
         alertQueue={(reserveSpace) =>
-          dewsAvailable || dewsPending ? (
+          (dewsAvailable && trackedIds) || dewsPending ? (
             <SectionErrorBoundary name="dews-alert-feed">
               <DEWSAlertFeed signals={dewsData?.signals} logos={logos} allowedIds={trackedIds} embedded reserveSpace={reserveSpace} />
             </SectionErrorBoundary>

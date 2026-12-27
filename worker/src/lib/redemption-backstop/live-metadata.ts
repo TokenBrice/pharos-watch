@@ -66,7 +66,7 @@ export interface RedemptionBackstopLiveMetadata {
   v9OutputValuation?: LiveReserveRedemptionOutputValuation | null;
   outputAssetKeys?: string[] | null;
   /**
-   * The evidence names payout output(s) that omit the route's required output.
+   * The evidence names a different payout set, including extra outputs.
    * Tracked independently of freshness: a stale contradiction is still known
    * adverse evidence, so it can never be replaced by configured fallback capacity.
    */
@@ -265,8 +265,7 @@ function evaluateCapacityAdmission(
     const model = getRedemptionBackstopConfig(stablecoinId)?.capacityModel;
     const requiredOutputs = model?.kind === "reserve-sync-metadata" || model?.kind === "executable-observer"
       ? model.requiredOutputAssetKeys : undefined;
-    if (!requiredOutputs?.length ||
-      !requiredOutputs.every((key) => telemetry.outputAssetKeys?.includes(key))) {
+    if (!requiredOutputs?.length || !matchesRedemptionOutputs(requiredOutputs, telemetry.outputAssetKeys)) {
       return reject("route-output-identity-unobserved");
     }
     if (telemetry.routeStatusSource !== "onchain" || telemetry.holderEligibility == null) return reject("invalid-freshness");
@@ -587,7 +586,7 @@ function projectRedemptionMetadata(
   const requiredOutputs = model?.kind === "reserve-sync-metadata" || model?.kind === "executable-observer"
     ? model.requiredOutputAssetKeys : undefined;
   const outputIdentityMissing = !!requiredOutputs?.length &&
-    !requiredOutputs.every((key) => redemptionTelemetry.outputAssetKeys?.includes(key));
+    !matchesRedemptionOutputs(requiredOutputs, redemptionTelemetry.outputAssetKeys);
   // Missing output identity is absent evidence; a named different output is a contradiction.
   const routeOutputContradicted = outputIdentityMissing && (redemptionTelemetry.outputAssetKeys?.length ?? 0) > 0;
   const settlementBoundCapacityUnavailable = settlementBoundUnproven &&

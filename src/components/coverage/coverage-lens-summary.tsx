@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { formatCurrency } from "@shared/lib/format";
-import { summarizeCoverageMarketCap, type CoverageRow } from "@/lib/coverage";
+import { formatCoveragePercent, summarizeCoverageMarketCap, type CoverageRow } from "@/lib/coverage";
 import {
   FILTER_OPTIONS,
   type CoverageFilterKey,
@@ -23,14 +23,7 @@ export function CoverageLensSummary({ rows, filteredRows, search, filter }: Cove
       (filteredCap.totalUsd != null || filteredRows.length === 0)
       ? ((filteredCap.totalUsd ?? 0) / totalCap.totalUsd) * 100
       : null;
-    // A nonzero share never rounds to 0%, and a partial universe never reads 100%.
-    const filteredMcapShareLabel = filteredMcapSharePct == null
-      ? "n/a"
-      : filteredMcapSharePct > 0 && filteredMcapSharePct < 1
-        ? "<1%"
-        : filteredMcapSharePct > 99 && filteredMcapSharePct < 100
-          ? ">99%"
-          : `${Math.round(filteredMcapSharePct)}%`;
+    const filteredMcapShareLabel = filteredMcapSharePct == null ? "n/a" : formatCoveragePercent(filteredMcapSharePct);
     const activeFilterLabel =
       FILTER_OPTIONS.find((option) => option.key === filter)?.label ?? "All";
     const trimmedSearch = search.trim();

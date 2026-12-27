@@ -323,13 +323,46 @@ function isValidDlPool(value: unknown): value is DlPool {
  * reader's validator rejects (e.g. a pinned row without `exposure`), so the
  * cached path names the same `rejectedPoolIds` as a direct fetch (R2/R6).
  */
-export function createDlStablecoinPoolsCacheRowPredicate(): (row: unknown) => row is DlPool {
+export function createDlStablecoinPoolsCacheRowPredicate() {
   const isRelevant = createYieldRelevantDlPoolPredicate();
-  return (row: unknown): row is DlPool => {
+  let duplicates: Set<string> | undefined;
+  return (row: unknown, index?: number, rows?: unknown[]): row is DlPool => {
+    // Keep both sides even if only one would survive relevance filtering.
+    if (index === 0 && rows) {
+      const seen = new Set<string>();
+      duplicates = new Set();
+      for (const entry of rows) {
+        if (!isRecord(entry) || typeof entry.pool !== "string") continue;
+        if (seen.has(entry.pool)) duplicates.add(entry.pool);
+        seen.add(entry.pool);
+      }
+    }
     if (!isRecord(row)) return false;
-    if (typeof row.pool === "string" && row.pool.trim() !== "" && !isValidDlPool(row)) return true;
-    return isRelevant(row as Parameters<ReturnType<typeof createYieldRelevantDlPoolPredicate>>[0]);
+    if (typeof row.pool === "string" && row.pool.trim() !== "" && (duplicates?.has(row.pool) || !isValidDlPool(row))) return true;
+    return isRelevant(row as Parameters<typeof isRelevant>[0]);
   };
+}
+
+// Compare the fields retained by the DEX cache, independent of provider key order.
+function dlPoolEvidence(row: DlPool) {
+  return JSON.stringify([
+    row.chain, row.project, row.symbol, row.poolMeta, row.tvlUsd, row.apy, row.apyBase, row.apyReward,
+    row.apyMean30d ?? row.apy, row.stablecoin, row.exposure, row.underlyingTokens,
+  ]);
+}
+
+export function indexUniqueDlPools(rows: DlPool[], rejectedIds = new Set<string>()): Map<string, DlPool> {
+  const byId = new Map<string, DlPool>();
+  for (const row of rows) {
+    if (rejectedIds.has(row.pool)) continue;
+    const previous = byId.get(row.pool);
+    if (!previous) byId.set(row.pool, row);
+    else if (dlPoolEvidence(previous) !== dlPoolEvidence(row)) {
+      byId.delete(row.pool);
+      rejectedIds.add(row.pool);
+    }
+  }
+  return byId;
 }
 
 export function filterValidDlPools(
@@ -343,18 +376,22 @@ export function filterValidDlPools(
   envelopeRejectedPoolIds: string[];
   rejectedPoolIds: string[];
 } {
-  const pools: DlPool[] = [];
+  const valid: DlPool[] = [];
   const rejected: unknown[] = [];
   for (const row of rows) {
-    if (isValidDlPool(row)) {
-      pools.push(isRestrictedRewardDlPool(row) ? { ...row, apy: row.apyBase!, apyReward: null } : row);
-    } else {
-      rejected.push(row);
-    }
+    if (isValidDlPool(row)) valid.push(row);
+    else rejected.push(row);
   }
   const envelopeRejected = rejected.filter((row) => isRecord(row) && exceedsDlPoolApyEnvelope(row));
   const identifiablePoolIds = (rows: unknown[]) => rows.flatMap((row) =>
     isRecord(row) && typeof row.pool === "string" && row.pool.trim() !== "" ? [row.pool] : []);
+  const rejectedIds = new Set(identifiablePoolIds(rejected));
+  const unique = indexUniqueDlPools(valid, rejectedIds);
+  if (rejectedIds.size) {
+    for (const row of valid) if (rejectedIds.has(row.pool)) rejected.push(row);
+  }
+  const pools = Array.from(unique.values(), row =>
+    isRestrictedRewardDlPool(row) ? { ...row, apy: row.apyBase!, apyReward: null } : row);
   const rejectedExamples = summarizeInvalidRows(rejected, (row, index) => {
     if (isRecord(row) && typeof row.pool === "string") return row.pool;
     return `row-${index}`;
@@ -385,7 +422,7 @@ export function filterValidDlPools(
     envelopeRejectedPoolIds: identifiablePoolIds(envelopeRejected),
     // Every identifiable rejected row (envelope, missing symbol, null TVL, ...)
     // was read this run; a curated pin among them is unavailable, not dead.
-    rejectedPoolIds: identifiablePoolIds(rejected),
+    rejectedPoolIds: [...rejectedIds],
   };
 }
 

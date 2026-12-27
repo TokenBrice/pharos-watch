@@ -4,6 +4,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../../lib/stablecoin-intake-policy", () => ({ MIN_VALID_ASSET_COUNT: 1 }));
 vi.mock("../../lib/stablecoins-cache", async (importOriginal) => ({
   ...await importOriginal<typeof import("../../lib/stablecoins-cache")>(),
   loadStablecoinsCache: vi.fn(),

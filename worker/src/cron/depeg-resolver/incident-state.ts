@@ -1,3 +1,4 @@
+import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import {
   DDR_LOCK_ON_TIME_GRACE_SEC,
   DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC,
@@ -8,11 +9,13 @@ import { getPegTaxonomyByCurrency, getPegTaxonomyByType } from "@shared/lib/peg-
 import type {
   DdrCanonicalIncident,
   DdrLockTiming,
+  DdrLockOpportunityInput,
   DdrV2StoreContracts,
 } from "../depeg-resolver-v2-contracts";
 import type { ComputeDepegResolverV2Options, DdrEventDbRow, DdrPendingPromotionOutcomeRow } from "./types";
 import {
   fallbackIncidentForEvent,
+  formatDdrrFailure,
   toCanonicalIncidentInput,
 } from "./utils";
 import { queryRowsChunked } from "./context";
@@ -176,9 +179,27 @@ export async function ensureCanonicalIncidentsForEvents(
   return { byEventId, quarantined };
 }
 
-export async function recordSystemHealthDeferrals(input: {
+export interface IncidentWriteContext {
   stores: DdrV2StoreContracts;
   db: D1Database;
+  signal?: AbortSignal;
+  failedIncidentKeys?: Set<string>;
+}
+
+export async function recordIncidentDeferral(input: IncidentWriteContext, lock: DdrLockOpportunityInput): Promise<boolean> {
+  throwIfAborted(input.signal);
+  try {
+    await input.stores.recordLockDeferral(input.db, lock);
+    return true;
+  } catch (error) {
+    rethrowIfAborted(error, input.signal);
+    input.failedIncidentKeys?.add(lock.incidentKey);
+    console.warn(`[ddr] ${lock.action}-failed:${lock.incidentKey}:${formatDdrrFailure(error)}`);
+    return false;
+  }
+}
+
+export async function recordSystemHealthDeferrals(input: IncidentWriteContext & {
   incidentsByEventId: Map<number, DdrCanonicalIncident>;
   activeRows: DdrEventDbRow[];
   nowSec: number;
@@ -196,7 +217,7 @@ export async function recordSystemHealthDeferrals(input: {
       continue;
     }
     const backstopDelaySec = Math.max(0, incident.eligibleAt - incident.startedAt);
-    await input.stores.recordLockDeferral(input.db, {
+    const recorded = await recordIncidentDeferral(input, {
       incidentKey: incident.incidentKey,
       eventId: row.id,
       runId: input.ddrRunId,
@@ -210,14 +231,12 @@ export async function recordSystemHealthDeferrals(input: {
       backstopAt: incident.eligibleAt,
       backstopDelaySec,
     });
-    count += 1;
+    if (recorded) count += 1;
   }
   return count;
 }
 
-export async function recordConfirmedSeenOpportunities(input: {
-  stores: DdrV2StoreContracts;
-  db: D1Database;
+export async function recordConfirmedSeenOpportunities(input: IncidentWriteContext & {
   activeRows: DdrEventDbRow[];
   incidentsByEventId: Map<number, DdrCanonicalIncident>;
   confirmedAtByEventId: Map<number, number>;
@@ -237,7 +256,7 @@ export async function recordConfirmedSeenOpportunities(input: {
       continue;
     }
     const backstopDelaySec = Math.max(0, incident.eligibleAt - incident.startedAt);
-    await input.stores.recordLockDeferral(input.db, {
+    const recorded = await recordIncidentDeferral(input, {
       incidentKey: incident.incidentKey,
       eventId: row.id,
       runId: input.ddrRunId,
@@ -253,7 +272,7 @@ export async function recordConfirmedSeenOpportunities(input: {
       backstopAt: incident.eligibleAt,
       backstopDelaySec,
     });
-    count += 1;
+    if (recorded) count += 1;
   }
   return count;
 }

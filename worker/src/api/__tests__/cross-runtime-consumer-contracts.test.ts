@@ -12,6 +12,7 @@ import { handleStablecoins } from "../cache-handlers";
 import { handleChains } from "../chains";
 import { handleReportCardsV9 } from "../report-cards-v9";
 import { validateAndWriteStablecoinsCache } from "../../cron/sync-stablecoins/cache-publication";
+import { MIN_VALID_ASSET_COUNT } from "../../lib/stablecoin-intake-policy";
 import { makePeggedAsset } from "../../cron/sync-stablecoins/__tests__/_fixtures";
 import { makeAsset, makeBlacklistRow, makeDepegRow, makeMintBurnRow } from "../../test-helpers/__shared/fixtures";
 import {
@@ -63,11 +64,11 @@ describe("stablecoins publication → GET /api/stablecoins readers", () => {
   it("serves a published cohort whose body and _meta satisfy the shared reader contracts", async () => {
     const { db } = fixtures.open();
     const result = await validateAndWriteStablecoinsCache({
-      assets: [makePeggedAsset({
+      assets: Array.from({ length: MIN_VALID_ASSET_COUNT }, (_, i) => makePeggedAsset({ id: `peer-${i}`,
         pegMechanism: "fiat-backed", price: 1, priceSource: "coingecko",
         circulating: { peggedUSD: 100 }, circulatingPrevDay: { peggedUSD: 90 },
         chainCirculating: { Ethereum: { chainId: "ethereum", current: 100 } }, chains: ["Ethereum"],
-      })],
+      })),
       db,
       syncStartSec: SEC,
       validationContext: "main",

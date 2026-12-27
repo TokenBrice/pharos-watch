@@ -96,6 +96,7 @@ export interface SignalResult {
   isolatedNet24hUsd?: number;
   baselineDays?: number;
   sourceAgeSeconds?: number;
+  freshnessBudgetSec?: number;
   warnings?: string[];
   unavailableReason?: string;
 }
@@ -145,8 +146,8 @@ export interface DEWSInput {
   dexPriceUsd: number | null;
   /** Individually admitted non-Mento protocol marks; the aggregate cannot prove independence. */
   independentDexPrices?: readonly number[];
-  blacklistEvents24h: number;
-  blacklistEvents7d: number;
+  blacklistEvents24h: number | null;
+  blacklistEvents7d: number | null;
   hasBlacklistTracking: boolean;
   blacklistSourceOk?: boolean;
   // Mint/burn flow (optional — from mint_burn_hourly)

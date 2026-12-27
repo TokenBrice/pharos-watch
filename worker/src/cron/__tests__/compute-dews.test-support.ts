@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import { MINT_BURN_WRITER_EPOCH } from "../../lib/mint-burn-pipeline/scan-coverage";
 import * as publishedMintBurn from "../../lib/mint-burn-published-gauge";
@@ -45,10 +46,7 @@ export function dewsCache(peggedAssets = [dewsCoin()], extra: Record<string, unk
   };
 }
 
-/**
- * A payload built by the real publisher, so the DEWS consumer is tested against
- * what production writes into `cache.yield-rankings` (D10).
- */
+// Exercise the production yield-rankings payload (D10).
 export function publishShapedRankingsPayload() {
   const startSec = Math.floor(Date.now() / 1000);
   const source = makeEvaluatedSource({
@@ -153,14 +151,7 @@ interface MakeDbOptions {
     total_mint: number;
     latest_hour_ts?: number | null;
   }>;
-  mintBurn30dRows?: Array<{
-    stablecoin_id: string;
-    chain_id?: string;
-    total_burn: number;
-    total_mint: number;
-    days_with_data: number;
-    latest_hour_ts?: number | null;
-  }>;
+  mintBurn30dRows?: Array<NonNullable<MakeDbOptions["mintBurn24hRows"]>[number] & { days_with_data: number }>;
   blacklistRows?: Array<{
     stablecoin: string;
     chain_id?: string;
@@ -192,14 +183,7 @@ interface MakeDbOptions {
     failed_at: number | null;
     failure_reason: string | null;
   };
-  dexPublicationLatestPublished?: {
-    generation_id: string;
-    state: string;
-    started_at: number | null;
-    published_at: number | null;
-    failed_at: number | null;
-    failure_reason: string | null;
-  };
+  dexPublicationLatestPublished?: MakeDbOptions["dexPublicationLatest"];
   failDexPublicationDiagnostics?: boolean;
   psiSample?: { score: number; stored_at: number } | null;
   onBind?: (sql: string, args: unknown[]) => void;
@@ -283,6 +267,9 @@ export function makeDb(sqlSeen: string[], opts: MakeDbOptions = {}): D1Database 
           volume_availability_json: dexCaptureClock(historyCaptureSec),
           methodology_version: opts.dexHistoryMethodologyVersion ?? null,
         }]);
+      }
+      if (sql.includes("FROM blacklist_sync_state")) {
+        return result(CONTRACT_CONFIGS.map(({ configKey }) => ({ config_key: configKey, last_succeeded_at: nowSec })));
       }
       if (sql.includes("FROM blacklist_events")) {
         return result((opts.blacklistRows ?? []).map((row) => ({

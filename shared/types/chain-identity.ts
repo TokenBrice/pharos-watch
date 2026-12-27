@@ -22,9 +22,9 @@ export interface ChainMeta {
   providers?: ChainProviders;
   /**
    * Reviewed nominal seconds between canonical blocks, for head-relative block
-   * arithmetic only (safe-head margins, head-lag tolerances). Never a block
-   * timestamp or historical span: block intervals change at hard forks, so
-   * historical windows keep their own dated authority. Omitted when unreviewed;
+   * arithmetic (safe-head margins, lag tolerances and the grandfathered
+   * mint/burn cursor estimate). Never evidence of a block timestamp or of
+   * historical scan coverage. Omitted when unreviewed;
    * each consumer keeps its own unknown-chain fallback.
    */
   nominalBlockIntervalSec?: number;
@@ -94,8 +94,8 @@ export const CHAIN_META: Record<string, ChainMeta> = {
   arbitrum:  { name: "Arbitrum",  explorerUrl: "https://arbiscan.io",               evmChainId: 42161, type: "evm",  logoPath: "/chains/arbitrum.png",  providers: { coingecko: "arbitrum", dexscreener: "arbitrum", geckoTerminal: "arbitrum", alchemy: ALCHEMY_RPC_NAMES.arbitrum, moralis: "arbitrum", dexpaprika: "arbitrum", birdeye: "arbitrum" }, nominalBlockIntervalSec: 0.25 },
   base:      { name: "Base",      explorerUrl: "https://basescan.org",              evmChainId: 8453,  type: "evm",  logoPath: "/chains/base.png",      providers: { coingecko: "base", dexscreener: "base", geckoTerminal: "base", alchemy: ALCHEMY_RPC_NAMES.base, moralis: "base", dexpaprika: "base", birdeye: "base" }, nominalBlockIntervalSec: 2 },
   optimism:  { name: "Optimism",  explorerUrl: "https://optimistic.etherscan.io",   evmChainId: 10,    type: "evm",  logoPath: "/chains/optimism.png",  providers: { coingecko: "optimism", dexscreener: "optimism", geckoTerminal: "optimism", alchemy: ALCHEMY_RPC_NAMES.optimism, moralis: "optimism", dexpaprika: "optimism", birdeye: "optimism" }, nominalBlockIntervalSec: 2 },
-  polygon:   { name: "Polygon",   explorerUrl: "https://polygonscan.com",           evmChainId: 137,   type: "evm",  logoPath: "/chains/polygon.png",   providers: { coingecko: "polygon_pos", dexscreener: "polygon", geckoTerminal: "polygon_pos", alchemy: ALCHEMY_RPC_NAMES.polygon, moralis: "polygon", dexpaprika: "polygon", birdeye: "polygon" }, nominalBlockIntervalSec: 2 },
-  avalanche: { name: "Avalanche", explorerUrl: "https://snowscan.xyz",              evmChainId: 43114, type: "evm",  logoPath: "/chains/avalanche.png", providers: { coingecko: "avax", dexscreener: "avalanche", geckoTerminal: "avax", alchemy: ALCHEMY_RPC_NAMES.avalanche, moralis: "avalanche", dexpaprika: "avalanche", birdeye: "avalanche" }, nominalBlockIntervalSec: 2 },
+  polygon:   { name: "Polygon",   explorerUrl: "https://polygonscan.com",           evmChainId: 137,   type: "evm",  logoPath: "/chains/polygon.png",   providers: { coingecko: "polygon_pos", dexscreener: "polygon", geckoTerminal: "polygon_pos", alchemy: ALCHEMY_RPC_NAMES.polygon, moralis: "polygon", dexpaprika: "polygon", birdeye: "polygon" }, nominalBlockIntervalSec: 1.5 },
+  avalanche: { name: "Avalanche", explorerUrl: "https://snowscan.xyz",              evmChainId: 43114, type: "evm",  logoPath: "/chains/avalanche.png", providers: { coingecko: "avax", dexscreener: "avalanche", geckoTerminal: "avax", alchemy: ALCHEMY_RPC_NAMES.avalanche, moralis: "avalanche", dexpaprika: "avalanche", birdeye: "avalanche" }, nominalBlockIntervalSec: 1.1 },
   bsc:       { name: "BSC",       explorerUrl: "https://bscscan.com",               evmChainId: 56,    type: "evm",  logoPath: "/chains/bsc.png",       providers: { coingecko: "bsc", dexscreener: "bsc", geckoTerminal: "bsc", moralis: "bsc", dexpaprika: "bsc", birdeye: "bsc" }, nominalBlockIntervalSec: 0.45 },
   gnosis:    { name: "Gnosis",    explorerUrl: "https://gnosisscan.io",             evmChainId: 100,   type: "evm",  logoPath: "/chains/gnosis.png",    providers: { coingecko: "xdai", dexscreener: "gnosis", geckoTerminal: "xdai", moralis: "gnosis" }, nominalBlockIntervalSec: 5 },
   fantom:    { name: "Fantom",    explorerUrl: "https://ftmscan.com",               evmChainId: 250,   type: "evm",  logoPath: "/chains/fantom.png",    providers: { coingecko: "ftm", dexscreener: "fantom", geckoTerminal: "ftm", moralis: "fantom" } },

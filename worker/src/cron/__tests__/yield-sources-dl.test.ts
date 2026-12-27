@@ -95,7 +95,10 @@ describe("loadDlStablecoinPools", () => {
       // then rejects both with their ids named.
       const { symbol: _symbol, ...malformed } = makeDlYieldPool({ pool: pinnedPool, stablecoin: false });
       const { exposure: _exposure, ...noExposure } = makeDlYieldPool({ pool: "no-exposure" });
-      const rows = [makeDlYieldPool({ pool: "valid" }), { ...malformed, tvlUsd: null }, noExposure, { symbol: "anonymous" }];
+      const valid = makeDlYieldPool({ pool: "valid" });
+      const aave = makeDlYieldPool({ pool: "conflict", symbol: "USDC", project: "aave-v3" });
+      const rows = [valid, { ...valid }, { ...malformed, tvlUsd: null }, noExposure, { symbol: "anonymous" },
+        { ...aave, symbol: "USDT", project: "unknown", stablecoin: false }, aave];
       if (mode === "dex-cache") {
         const data = rows.filter(createDlStablecoinPoolsCacheRowPredicate());
         vi.mocked(getCache).mockResolvedValue({ value: JSON.stringify({ updatedAt: nowSec, data }), updatedAt: nowSec });
@@ -106,7 +109,7 @@ describe("loadDlStablecoinPools", () => {
       const result = await loadDlStablecoinPools({} as D1Database);
       expect(result.meta.mode).toBe(mode);
       expect(result.pools.map((pool) => pool.pool)).toEqual(["valid"]);
-      expect(result).toMatchObject({ rejectedPoolIds: [pinnedPool, "no-exposure"], envelopeRejectedCount: 0, envelopeRejectedPoolIds: [] });
+      expect(result).toMatchObject({ rejectedPoolIds: [pinnedPool, "no-exposure", "conflict"], envelopeRejectedCount: 0, envelopeRejectedPoolIds: [] });
       const pins = identifyDeadCuratedPins(result.pools, { unavailablePoolIds: new Set(result.rejectedPoolIds) });
       expect(pins.some((pin) => pin.missingPoolIds.includes(pinnedPool))).toBe(false);
     },

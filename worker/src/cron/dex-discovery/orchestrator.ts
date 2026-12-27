@@ -24,7 +24,8 @@ import {
   isCurrentDexCensusStateComplete,
 } from "../../lib/dex-census-state-machine";
 import { buildSymbolLookups } from "../dex-liquidity/pool-helpers";
-import { createCgPoolValuer } from "./coingecko-pool-value";
+import { createIndependentTokenPriceMemo, flushIndependentTokenPriceMemo } from "../dex-liquidity/independent-pool-value";
+import { createCgPoolValuer, isCgPoolRetirement } from "./coingecko-pool-value";
 import { crawlCoin } from "./crawl-sources";
 import type { CurveCensusRunCache } from "./crawl-curve-pools";
 import { createSundaeSwapAdaUsdLoader } from "./crawl-sundaeswap-pools";
@@ -588,7 +589,8 @@ export async function syncDexDiscovery(
         logWorkerEventArgs("handler", "warn", "DEX market marks unavailable", toErrorMessage(err));
         return undefined;
       });
-    const valuePools = createCgPoolValuer(db, loadMarketPrices, buildSymbolLookups().chainAddressToId, chainRpcs);
+    const priceMemo = createIndependentTokenPriceMemo();
+    const valuePools = createCgPoolValuer(db, loadMarketPrices, buildSymbolLookups().chainAddressToId, chainRpcs, priceMemo);
     deploymentOutcomesWritten += await upsertDexDeploymentOutcomes(
       db,
       buildStaticInaccessibleDeploymentOutcomes(nowSec),
@@ -824,7 +826,7 @@ export async function syncDexDiscovery(
           curveCensusCache,
           valuePools,
         );
-        const discoveredPools = result.pools.filter((pool) => pool.source !== "cg_tickers");
+        const discoveredPools = result.pools.filter((pool) => pool.source !== "cg_tickers" && !isCgPoolRetirement(pool));
         const discoveredPoolCount = discoveredPools.length;
 
         try {
@@ -932,6 +934,12 @@ export async function syncDexDiscovery(
 
     await finalizeDexScreenerOutcome();
     await persistCheckpoint();
+    try {
+      await flushIndependentTokenPriceMemo(db, priceMemo, signal);
+    } catch (error) {
+      rethrowIfAborted(error, signal);
+      logWorkerEventArgs("handler", "warn", "[dex-discovery] Failed to cache independent token prices", toErrorMessage(error));
+    }
 
     await onProgress?.({
       stage: completedCandidates.size < eligibleCoins.length || refreshPending ? "deferred" : "complete",

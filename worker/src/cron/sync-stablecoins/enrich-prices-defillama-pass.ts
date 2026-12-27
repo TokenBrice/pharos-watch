@@ -27,6 +27,7 @@ import {
   isFreshFallbackObservedAt,
   isUsableFallbackPrice,
   quarantineInvalidFallbackRows,
+  resolveUnscopedAddressTargets,
 } from "./enrich-prices-pass-common";
 import { TRACKED_ASSET_ADDRESS_OVERRIDES } from "./tracked-asset-overrides";
 
@@ -49,19 +50,6 @@ function isEvmChain(chain: string): boolean {
 
 function normalizeAddressForDefiLlamaChain(chain: string, address: string): string {
   return isEvmChain(chain) && address.startsWith("0x") ? address.toLowerCase() : address;
-}
-
-function addressToCoinId(address: string): string {
-  const separatorIndex = address.indexOf(":");
-  if (separatorIndex >= 0) {
-    const chain = address.slice(0, separatorIndex);
-    const rawAddress = address.slice(separatorIndex + 1);
-    return `${chain}:${normalizeAddressForDefiLlamaChain(chain, rawAddress)}`;
-  }
-  if (address.startsWith("0x")) {
-    return `ethereum:${address.toLowerCase()}`;
-  }
-  return `solana:${address}`;
 }
 
 interface DefiLlamaContractQuote extends FallbackPriceQuote {
@@ -273,35 +261,14 @@ function buildPrimaryContractCoinIds(asset: PeggedAsset): string[] {
     // Separately curated token/receipt deployments remain eligible.
     return buildTrackedDeploymentCoinIds(asset);
   }
-  if (rawAddress.includes(":")) {
-    return [addressToCoinId(rawAddress)];
+  if (separatorIndex >= 0) {
+    const chain = rawAddress.slice(0, separatorIndex);
+    const address = normalizeAddressForDefiLlamaChain(chain, rawAddress.slice(separatorIndex + 1));
+    return [`${chain}:${address}`];
   }
 
-  const matchedDeploymentIds = new Set<string>();
-  const normalizedAddress = rawAddress.toLowerCase();
-  for (const deployment of deployments) {
-    if (deployment.kind === "native-denom") continue;
-    const chain = resolveChainId(deployment.chain);
-    const address = deployment.address?.trim();
-    if (!chain || !address) continue;
-    if (address.toLowerCase() !== normalizedAddress) continue;
-    matchedDeploymentIds.add(buildDefiLlamaCoinIdForChainAddress(chain, address));
-  }
-  if (matchedDeploymentIds.size > 0) {
-    return [...matchedDeploymentIds];
-  }
-
-  const explicitChainIds = new Set<string>();
-  for (const rawChain of asset.chains ?? []) {
-    const chain = resolveChainId(rawChain);
-    if (!chain) continue;
-    explicitChainIds.add(buildDefiLlamaCoinIdForChainAddress(chain, rawAddress));
-  }
-  if (explicitChainIds.size > 0) {
-    return [...explicitChainIds];
-  }
-
-  return [addressToCoinId(rawAddress)];
+  return resolveUnscopedAddressTargets(asset, rawAddress)
+    .map(({ chain, address }) => buildDefiLlamaCoinIdForChainAddress(chain, address));
 }
 
 interface SelectedDefiLlamaContractQuote {

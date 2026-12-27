@@ -8,3 +8,7 @@ export type YieldExportRow = YieldWorkbenchRanking & {
   sourceDepthLens: YieldSourceDepthLens;
   sourcePosture: YieldSourcePosture;
 };
+
+export function isYieldRankingSummary(row: YieldWorkbenchRanking): row is YieldRankingSummary {
+  return "alternateSourceCount" in row;
+}

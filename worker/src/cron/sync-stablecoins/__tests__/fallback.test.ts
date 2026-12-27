@@ -436,47 +436,24 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
       .toEqual(frozenRow.chainCirculating);
   });
 
-  // (c) Non-USD pegged coin: circulating is USD-denominated
-  //
-  // The CoinGecko `usd_market_cap` for a EUR-pegged coin is already in USD.
-  // buildFallbackAssetsFromCoinGecko must store it under `peggedEUR` WITHOUT
-  // multiplying by price (that would be denomination drift).
-  it("(c) stores usd_market_cap directly (no price multiplication) for non-USD pegs", () => {
-    const testCoin = {
-      id: "fixture-eur", name: "Fixture EUR", symbol: "FEUR", geckoId: "fixture-eur",
-      flags: { pegCurrency: "EUR" as const, backing: "fiat-backed" as const },
-    };
-    const USD_MARKET_CAP = 80_000_000; // represents ~€74M at EUR/USD ~0.93
-    const EUR_USD_PRICE = 1.07; // current EUR price in USD terms
-
+  it.each([1.07, 0.3])("keeps EURQ's USD cap and admits only a validated conversion at %s", (usd) => {
+    const cap = 100_000_000;
     const assets = buildFallbackAssetsFromCoinGecko({
       syncStartSec: NOW_SEC,
-      cgData: {
-        [testCoin.geckoId!]: {
-          usd: EUR_USD_PRICE,
-          usd_market_cap: USD_MARKET_CAP,
-          last_updated_at: NOW_SEC,
-        },
-      },
-      // Explicit metadata keeps denomination coverage independent of catalog membership.
-      stablecoins: [testCoin],
+      cgData: { "quantoz-eurq": { usd, usd_market_cap: cap, last_updated_at: NOW_SEC } },
+      validationReferences: { rates: { peggedEUR: 1.1 }, type: "fresh", updatedAt: NOW_SEC },
+      stablecoins: [ACTIVE_META_BY_ID.get("eurq-quantoz")!],
     });
-
     expect(assets).toHaveLength(1);
-    const asset = assets[0]!;
-
+    const [asset] = assets;
     expect(asset.pegType).toBe("peggedEUR");
-
-    // The circulating value stored under peggedEUR must equal usd_market_cap
-    // directly — NOT multiplied by price. It is already USD-denominated.
     expect(asset.circulating).toBeDefined();
-    const stored = asset.circulating!["peggedEUR"];
-    expect(stored).toBe(USD_MARKET_CAP);
+    const stored = asset.circulating!.peggedEUR;
+    expect(stored).toBe(cap);
     expect(stored).toBeGreaterThan(0);
-
-    // Guard: it must NOT be the price-multiplied value
-    const wrongValue = USD_MARKET_CAP * EUR_USD_PRICE;
-    expect(stored).not.toBeCloseTo(wrongValue, 0);
+    expect(stored).not.toBeCloseTo(cap * usd, 0);
+    expect([asset.circulatingNative, asset.valuationPriceUsd, asset.valuationObservedAtSec])
+      .toEqual(usd === 0.3 ? [null, null, null] : [cap / usd, usd, NOW_SEC]);
   });
 
   it("(d) skips absent identity and zero supply while retaining the valid peer", () => {

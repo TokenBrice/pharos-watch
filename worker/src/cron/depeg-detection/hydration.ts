@@ -9,7 +9,7 @@ import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import type { PegAssetBase } from "@shared/types/price";
 import { MAX_OPEN_DEPEG_EVENTS } from "../../lib/depeg-threshold-policy";
 import { POOL_CHALLENGE_HIGH_TVL_USD, POOL_CHALLENGE_MIN_TVL } from "../../lib/price-depeg-voting-policy";
-import { throwIfAborted } from "../../lib/abort";
+import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import {
   loadDexPoolChallengers,
@@ -89,7 +89,7 @@ export async function hydrateDepegDetection(
       DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC, DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC,
     );
   } catch (err) {
-    throwIfAborted(signal);
+    rethrowIfAborted(err, signal);
     // Any auxiliary metadata failure (missing table, malformed JSON/BLOB in DDR tables)
     // falls back to the base open-event query without marking onset as canonically hydrated,
     // so display-only escalation metadata never aborts detection or wipes carried state.
@@ -117,19 +117,29 @@ export async function hydrateDepegDetection(
     ? pools.flatMap((pool) => pool.tvlUsd >= POOL_CHALLENGE_HIGH_TVL_USD && pool.poolId && pool.observedAt != null
       ? [{ id, pool }] : []) : []);
   if (largePools.length) {
-    const rows = await db.prepare(`SELECT stablecoin_id, pool_id, MAX(volume_24h) AS volume
-      FROM dex_pool_registry WHERE stablecoin_id IN (SELECT value FROM json_each(?))
-        AND refreshed_at BETWEEN ? AND ? AND volume_24h > 0 GROUP BY stablecoin_id, pool_id`)
-      .bind(JSON.stringify([...activeIds]), now - STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC - DEX_FRESHNESS_SEC, now)
-      .all<{stablecoin_id: string; pool_id: string; volume: number}>();
-    const activity = new Map(rows.results.map((row) => [row.stablecoin_id + ":" + row.pool_id, row.volume]));
-    for (const { id, pool } of largePools) {
-      const volume24hUsd = activity.get(id + ":" + pool.poolId);
-      if (volume24hUsd != null) Object.assign(pool, { volume24hUsd });
+    try {
+      const rows = await db.prepare(`SELECT stablecoin_id, pool_id, MAX(volume_24h) AS volume
+        FROM dex_pool_registry WHERE stablecoin_id IN (SELECT value FROM json_each(?))
+          AND refreshed_at BETWEEN ? AND ? AND volume_24h > 0 GROUP BY stablecoin_id, pool_id`)
+        .bind(JSON.stringify([...activeIds]), now - STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC - DEX_FRESHNESS_SEC, now)
+        .all<{stablecoin_id: string; pool_id: string; volume: number}>();
+      const activity = new Map(rows.results.map((row) => [row.stablecoin_id + ":" + row.pool_id, row.volume]));
+      for (const { id, pool } of largePools) {
+        const volume24hUsd = activity.get(id + ":" + pool.poolId);
+        if (volume24hUsd != null) Object.assign(pool, { volume24hUsd });
+      }
+    } catch (error) {
+      rethrowIfAborted(error, signal);
+      logWorkerEventArgs("handler", "warn", "[depeg-hydration] pool-activity-unavailable", toErrorMessage(error));
     }
   }
   if (nativePegQuotes.size > 0) {
-    await persistActiveNativeEventQuotes(db, nativePegQuotes, signal);
+    try {
+      await persistActiveNativeEventQuotes(db, nativePegQuotes, signal);
+    } catch (error) {
+      rethrowIfAborted(error, signal);
+      logWorkerEventArgs("handler", "warn", "[depeg-hydration] native-quote-cache-write-failed", toErrorMessage(error));
+    }
   }
 
   throwIfAborted(signal);

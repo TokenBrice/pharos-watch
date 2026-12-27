@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, SearchX, X } from "lucide-react";
-import { formatCoverageRatio } from "@shared/lib/format";
 import { getPricingSourceLabel } from "@shared/lib/pricing-sources";
 import { CoverageLensSummary } from "@/components/coverage/coverage-lens-summary";
 import { FilterSearchInput } from "@/components/filter-search-input";
@@ -10,7 +9,7 @@ import { SafetyScoreDataCoverage } from "@/components/safety-scores/data-coverag
 import { TableCell, TableHead, TableRow } from "@/components/table";
 import { ReferenceTable } from "@/components/reference-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { COVERAGE_FEATURES, type CoverageRow } from "@/lib/coverage";
+import { COVERAGE_FEATURES, formatCoveragePercent, type CoverageRow } from "@/lib/coverage";
 import {
   AUTHORITATIVE_ACCENT,
   FEATURE_ACCENT_CLASSES,
@@ -110,7 +109,7 @@ export function CoverageFeatureSnapshotCard({
                     Avg. reach
                   </dt>
                   <dd className="pharos-numeric text-sm font-semibold leading-none text-foreground">
-                    {averageCoveragePct == null ? "n/a" : `${averageCoveragePct.toFixed(0)}%`}
+                    {averageCoveragePct == null ? "n/a" : formatCoveragePercent(averageCoveragePct)}
                   </dd>
                   <span className="text-2xs text-muted-foreground">headline</span>
                 </div>
@@ -140,7 +139,7 @@ export function CoverageFeatureSnapshotCard({
                   <span aria-hidden="true" className="mx-1.5 text-muted-foreground/60">·</span>
                   {sourceDepthProgress.atTargetMcapPct == null
                     ? "n/a"
-                    : `${formatCoverageRatio(sourceDepthProgress.atTargetMcapPct / 100, 0)} ${sourceDepthProgress.marketCapComplete ? "cap" : "known cap"}`}
+                    : `${formatCoveragePercent(sourceDepthProgress.atTargetMcapPct)} ${sourceDepthProgress.marketCapComplete ? "cap" : "known cap"}`}
                 </>
               }
             />
@@ -151,7 +150,7 @@ export function CoverageFeatureSnapshotCard({
                 detail={
                   <>
                     <span className="text-foreground">
-                      {widestFeature.coveragePct == null ? "n/a" : `${widestFeature.coveragePct.toFixed(0)}%`}
+                      {widestFeature.coveragePct == null ? "n/a" : formatCoveragePercent(widestFeature.coveragePct)}
                     </span>
                     <span aria-hidden="true" className="mx-1.5 text-muted-foreground/60">·</span>
                     {widestFeature.availableCount}/{widestFeature.totalCount}
@@ -166,7 +165,7 @@ export function CoverageFeatureSnapshotCard({
                 detail={
                   <>
                     <span className="text-foreground">
-                      {narrowestFeature.coveragePct == null ? "n/a" : `${narrowestFeature.coveragePct.toFixed(0)}%`}
+                      {narrowestFeature.coveragePct == null ? "n/a" : formatCoveragePercent(narrowestFeature.coveragePct)}
                     </span>
                     <span aria-hidden="true" className="mx-1.5 text-muted-foreground/60">·</span>
                     {narrowestFeature.availableCount}/{narrowestFeature.totalCount}
@@ -183,11 +182,11 @@ export function CoverageFeatureSnapshotCard({
                     <span className="text-foreground">
                       {mostConcentratedFeature.mcapSharePct == null
                         ? "n/a"
-                        : `${mostConcentratedFeature.mcapSharePct.toFixed(0)}%`}
+                        : formatCoveragePercent(mostConcentratedFeature.mcapSharePct)}
                     </span>
                     <span className="ml-1 text-muted-foreground/80">{mostConcentratedFeature.marketCapComplete ? "cap" : "known cap"}</span>
                     <span aria-hidden="true" className="mx-1.5 text-muted-foreground/60">·</span>
-                    {mostConcentratedFeature.coveragePct == null ? "n/a" : `${mostConcentratedFeature.coveragePct.toFixed(0)}%`} count
+                    {mostConcentratedFeature.coveragePct == null ? "n/a" : formatCoveragePercent(mostConcentratedFeature.coveragePct)} count
                   </>
                 }
               />

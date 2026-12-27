@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveYieldRankings } from "@/hooks/use-live-yield-rankings";
 import { useEffect, useMemo } from "react";
 import {
   useDexLiquidityTable,
@@ -77,9 +78,9 @@ export function PortfolioInstitutionalWorkbench({
   const { data: dexData, isLoading: isDexLoading } = useDexLiquidityTable({
     enabled: hasPositiveHoldings,
   });
-  const { data: yieldData, isLoading: isYieldLoading } = useYieldRankingsSummary({
+  const { data: yieldData, isLoading: isYieldLoading } = useLiveYieldRankings(useYieldRankingsSummary({
     enabled: hasPositiveHoldings,
-  });
+  }));
 
   const compliance = useMemo(
     () => computePortfolioComplianceReadiness(holdings, workbenchData.complianceByCoinId),
@@ -162,7 +163,7 @@ export function PortfolioInstitutionalWorkbench({
             isLoading={isScenariosLoading}
             isError={isScenariosError}
             nowSec={scenariosNowSec}
-            baselinePublicationGenerationId={reportCardsGenerationId ?? graphData?.publicationGenerationId ?? null}
+            baselinePublicationGenerationId={reportCardsGenerationId}
             baselineScoresById={safetyCardsById}
           />
 

@@ -350,6 +350,21 @@ describe("fetchFiatCoinGeckoTokens", () => {
     } finally { FIAT_CG_METAS.pop(); }
   });
 
+  it("retains the EURQ cap without converting it at a rejected FX quote", async () => {
+    fetchWithRetryMock.mockImplementation(emptyPrices);
+    FIAT_CG_METAS.push({ ...FIAT_CG_METAS[0]!, id: "eurq-quantoz", geckoId: "eurq", contracts: [],
+      flags: { ...FIAT_CG_METAS[0]!.flags, pegCurrency: "EUR", navToken: false, yieldBearing: false } });
+    try {
+      const rates = { peggedEUR: 1.1 };
+      const rows = await fetchFiatTokens({ eurq: { usd: 0.3, usd_market_cap: 1e8, last_updated_at: nowSec } },
+        undefined, undefined, rates, undefined, undefined, undefined, undefined, nowSec, new Map(), undefined,
+        { rates, type: "fresh", updatedAt: nowSec });
+      expect(rows.find(row => row.id === "eurq-quantoz")).toMatchObject({
+        circulating: { peggedEUR: 1e8 }, circulatingNative: null, valuationPriceUsd: null, valuationObservedAtSec: null,
+      });
+    } finally { FIAT_CG_METAS.pop(); }
+  });
+
   it("keeps fresh CoinGecko market cap when its on-chain partition cannot be read", async () => {
     fetchWithRetryMock.mockImplementationOnce(emptyPrices);
     const result = await fetchFiatTokens({ "flying-tulip-usd": { usd: 1, usd_market_cap: 868_459.9588768134, last_updated_at: nowSec } });

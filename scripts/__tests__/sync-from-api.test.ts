@@ -23,6 +23,7 @@ import type {
   StressSignalsAllResponse,
 } from "@shared/types/stress";
 import {
+  assessSummary,
   buildCurrentMap,
   extractFindings,
   extractSidecarFindings,
@@ -190,6 +191,10 @@ describe("maintenance API access", () => {
 });
 
 describe("AI summary V9 current-value projection", () => {
+  const zeroCard = (id: string) => ({
+    id, grade: "F", score: 0,
+    pillars: { backing: { score: 0 }, exit: { score: 0 }, control: { score: 0 } },
+  });
 
   it("does not turn a missing current grade into a not-rated mismatch", () => {
     expect(extractFindings("NR overall grade", makeCurrent())).toEqual([]);
@@ -200,10 +205,7 @@ describe("AI summary V9 current-value projection", () => {
 
 
   it("joins supply buckets and zero-valued metrics by card ID, ignoring unrelated rows", () => {
-    const cards = ["audit-zero", "audit-other"].map((id) => ({
-      id, grade: "F", score: 0,
-      pillars: { backing: { score: 0 }, exit: { score: 0 }, control: { score: 0 } },
-    })) as unknown as ReportCardsV9CurrentResponse["cards"];
+    const cards = ["audit-zero", "audit-other"].map(zeroCard) as unknown as ReportCardsV9CurrentResponse["cards"];
     const peg = [
       { id: "audit-other", name: "Other", symbol: "OTHER", pegScore: 90, eventCount: 9 },
       { id: "unrelated", name: "Unrelated", symbol: "NO", pegScore: 99, eventCount: 99 },
@@ -235,8 +237,7 @@ describe("AI summary V9 current-value projection", () => {
 
   it("falls back to card identity and null optional metrics when joins are missing", () => {
     const cards = [{
-      id: "audit-missing", grade: "F", score: 0,
-      pillars: { backing: { score: 0 }, exit: { score: 0 }, control: { score: 0 } },
+      ...zeroCard("audit-missing"),
       caps: [{ source: "parent" }, { source: "track-record" }], bindingCap: { source: "parent" },
       breakdowns: { backing: { components: [
         { source: "reserve-exposure", label: "USDC", wholeAssetWeight: 0.25 },
@@ -253,14 +254,13 @@ describe("AI summary V9 current-value projection", () => {
     }));
   });
   it("keeps unavailable circulation out of numeric drift but preserves observed-zero drift", () => {
-    const cards = [{ id: "audit-supply", grade: "F", score: 0,
-      pillars: { backing: { score: 0 }, exit: { score: 0 }, control: { score: 0 } },
-    }] as unknown as ReportCardsV9CurrentResponse["cards"];
+    const cards = [zeroCard("audit-supply")] as unknown as ReportCardsV9CurrentResponse["cards"];
     for (const circulating of [{}, { peggedUSD: 0 }]) {
       const supply = [{ id: "audit-supply", circulating }] as unknown as StablecoinListResponse["peggedAssets"];
       const current = buildCurrentMap(cards, {}, [], supply).get("audit-supply")!;
       expect(current.circulatingUsd).toBe("peggedUSD" in circulating ? 0 : null);
       const findings = extractFindings("$20M in circulation", current);
+      expect(extractFindings("$1.25 million remained in circulation", current)[0].claimed).toBe("1250000"); // xtusd-xt
       expect(findings.some((finding) => finding.kind === "volatile-dollar-claim")).toBe(true);
       expect(findings.some((finding) => finding.kind === "cross-chain-circulation-drift")).toBe("peggedUSD" in circulating);
     }
@@ -318,7 +318,7 @@ describe("AI candidate body deadlines", () => {
   });
 });
 
-describe("AI summary weakest-pillar claims", () => {
+describe("AI summary claims", () => {
   it("flags a contradiction and clears the corrected weakest-pillar claim", () => {
     const current = makeCurrent({ weakestPillar: "exit" });
     expect(extractFindings("Economic control is the weakest pillar.", current)).toEqual([
@@ -352,13 +352,39 @@ describe("AI summary weakest-pillar claims", () => {
     expect(extractFindings(text, card).map((finding) => finding.kind)).toEqual([kind]);
   });
 
+  it.each<[string, string, string?, number?]>([
+    ["cusd-celo", "AUSD made up just over half"],
+    ["ceur-celo", "AUSD at about half"],
+    ["brlm-mento", "AUSD at just over half"],
+    ["copm-mento", "AUSD at roughly half"],
+    ["yousd-yield-optimizer", "17.1% of combined vault assets sat idle as USDC", "Yield Optimizer USD idle underlying", 5],
+    ["usdaf-asymmetry", "scrvUSD (12.8%)", "scrvUSD"],
+    ["usdt-tether", "bitcoin (4.4%)", "BTC"],
+  ])("detects %s reserve drift", (_, text, label = "AUSD (Agora Dollar)", pct = 20.4) => {
+    const reserveShares = [{ label, pct }, { label: "Other", pct: 100 - pct }];
+    expect(assessSummary({ text }, { ...card, reserveShares })).toMatchObject({
+      findings: [{ kind: "reserve-share" }], numericClaims: [{ outcome: "contradicted" }],
+    });
+  });
+
+  it("separates swanusd-swan terms from reserve shares", () => {
+    const text = "85% wstETH collateral factor, wstETH at 8.9%, 1% wstETH fee, wstETH LTV 50%, ratio 99% wstETH";
+    const reserveShares = [{ label: "wstETH collateral", pct: 8.85 }, { label: "PSM", pct: 91.15 }];
+    expect(assessSummary({ text }, { ...card, reserveShares })).toMatchObject({
+      findings: [], numericClaims: [{ outcome: "matched" }],
+    });
+  });
+
   it("clears matching claims, tied pillars, single-slice reserves and years before holders", () => {
     for (const text of [
       "Exit is the strongest pillar.", "The grade is held down by economic control.",
       "The card carries a track-record cap.", "The basket is led by Smart Allocator.", "TRX is 40% of it.",
       "In 2026 holders redeemed at par.",
     ]) expect(extractFindings(text, card)).toEqual([]);
-    expect(extractFindings("About 20% is held in TRX.", { ...card, reserveShares: [{ label: "TRX", pct: 100 }] })).toEqual([]);
+    const audit = assessSummary({ text: "About 20% is held in TRX." }, { ...card, reserveShares: [{ label: "TRX", pct: 100 }] });
+    expect(audit.findings).toEqual([]);
+    expect(audit.numericClaims[0].outcome).toBe("unadjudicated:insufficient-reserve-slices");
+    expect(assessSummary({ text: "20% TRX" }, makeCurrent(), "missing-card").numericClaims[0].outcome).toBe("unadjudicated:missing-card");
   });
 
   it("checks sidecars, delisted/frozen lifecycle, new tokens, and offline sidecars-only mode", async () => {
@@ -366,11 +392,22 @@ describe("AI summary weakest-pillar claims", () => {
     const mixed = { newestDate: "2026-12-06", byDomain: { risk: "2026-12-06", compliance: "2026-11-02" } };
     expect([extractSidecarFindings({ text: "x", factsAsOf: "2026-11-01" }, sc)[0]?.severity, extractSidecarFindings({ text: "x", factsAsOf: "2026-11-01" }, mixed)[0]?.severity, extractSidecarFindings({ text: "x" }, sc)[0]?.kind, extractSidecarFindings({ text: "x" }, sc, { status: "frozen" }).length, extractSidecarFindings({ text: "Active." }, undefined, { status: "delisted" })[0]?.kind, extractSidecarFindings({ text: "Delisted." }, undefined, { status: "delisted" }).length]).toEqual(["high", "medium", "missing-facts-as-of", 0, "delisted-missing-lifecycle-framing", 0]);
     const c = makeCurrent({ micaStatus: "authorized", chainCount: 8 });
-    expect([extractSummaryFindings({ text: "MiCA non-compliant, deployed on 2 chains." }, c).map((f) => f.kind), extractSummaryFindings({ text: "{{micaStatus}}", claimTokens: [{ token: "micaStatus", placeholder: "{{micaStatus}}", source: "compliance.mica-status", factsAsOf: "2026-12-01" }] }, c, { sidecarsOnly: true })]).toEqual([["mica-status", "chain-count"], []]);
+    const factsAsOf = "2026-12-01";
+    const grade = { token: "grade", placeholder: "{{grade}}", source: "report-card.grade", factsAsOf } as const;
+    const mica = { token: "micaStatus", placeholder: "{{micaStatus}}", source: "compliance.mica-status", factsAsOf } as const;
+    expect(extractSummaryFindings({ text: mica.placeholder, claimTokens: [mica] }, c, { sidecarsOnly: true })).toEqual([]);
+    const audit = assessSummary({
+      text: "MiCA non-compliant, deployed on 2 chains. {{grade}} {{micaStatus}} {{score}}",
+      claimTokens: [grade, mica],
+    }, c);
+    expect(audit.tokens.map(t => t.status)).toEqual(["unavailable", "resolved", "invalid"]);
+    expect(audit.findings.map(f => f.kind)).toEqual(["mica-status", "chain-count", "claim-token-unavailable", "claim-token-evidence"]);
     const root = makeRoot();
     mkdirSync(join(root, "data"), { recursive: true });
-    writeFileSync(join(root, "data/ai-summaries.json"), JSON.stringify({ x: { text: "Active.", updatedAt: "2026-12-01" } }));
+    const x = { text: "Active. {{grade}} 60% USDC", updatedAt: factsAsOf, claimTokens: [grade] };
+    writeFileSync(join(root, "data/ai-summaries.json"), JSON.stringify({ x }));
     const res = await runAiSummaryStalenessCandidates(["--sidecars-only"], { root });
     expect(res?.candidates[0]?.findings[0]?.kind).toBe("missing-facts-as-of");
+    expect(res).toMatchObject({ autoClosedTokenClaims: 0, tokenCoverage: { unchecked: 1 }, numericCoverage: { unadjudicated: 1 } });
   });
 });

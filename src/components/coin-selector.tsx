@@ -55,7 +55,7 @@ export function CoinSelector({
 
   // Filter coins by search (must be above early return so keyboard handler can reference it)
   const filtered = useMemo(() => {
-    const query = search.toLowerCase();
+    const query = search.trim().toLowerCase();
     return query
       ? coins.filter(
           (c) =>
@@ -67,7 +67,7 @@ export function CoinSelector({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (!open || disabled) return;
+      if (!open || disabled || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
       switch (e.key) {
         case "Escape":
           dismiss();

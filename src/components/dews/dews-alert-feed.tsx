@@ -11,7 +11,8 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 import { getDewsAmplifiers, getTopDewsContributors } from "@/lib/dews-signal-utils";
 import { CLIENT_PSI_ELIGIBLE_META_BY_ID as PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible-client";
 import type { StressSignalEntry } from "@shared/types/stress";
-import { THREAT_BAND_ORDER, isThreatBand, type ThreatBand } from "@shared/lib/classification";
+import { THREAT_BAND_ORDER, type ThreatBand } from "@shared/lib/classification";
+import { collectDewsCensus } from "./dews-summary-model";
 
 interface DEWSAlertFeedProps {
   signals?: Record<string, StressSignalEntry>;
@@ -38,25 +39,12 @@ export function DEWSAlertFeed({ signals, logos, allowedIds, className, embedded,
   const prefetch = usePrefetchStablecoin();
   const [page, setPage] = useState(0);
 
-  const alertCoins = useMemo((): AlertCoin[] => {
-    if (!signals) return [];
-
-    const result: AlertCoin[] = [];
-    for (const [id, entry] of Object.entries(signals)) {
-      if (allowedIds && !allowedIds.has(id)) continue;
-      if (!isThreatBand(entry.band)) continue;
-      if ((THREAT_BAND_ORDER[entry.band] ?? 0) < THREAT_BAND_ORDER.ALERT) continue;
-
+  const census = useMemo(() => collectDewsCensus(signals ?? {}, allowedIds), [signals, allowedIds]);
+  const alertCoins = useMemo(() => {
+    const result = census.alerts.map(({ id, band, entry }): AlertCoin => {
       const meta = PSI_ELIGIBLE_META_BY_ID.get(id);
-      result.push({
-        id,
-        symbol: meta?.symbol ?? id,
-        name: meta?.name ?? id,
-        score: entry.score,
-        band: entry.band,
-        entry,
-      });
-    }
+      return { id, band, entry, score: entry.score, symbol: meta?.symbol ?? id, name: meta?.name ?? id };
+    });
 
     result.sort((a, b) => {
       const bandDelta = (THREAT_BAND_ORDER[b.band] ?? 0) - (THREAT_BAND_ORDER[a.band] ?? 0);
@@ -66,7 +54,7 @@ export function DEWSAlertFeed({ signals, logos, allowedIds, className, embedded,
     });
 
     return result;
-  }, [signals, allowedIds]);
+  }, [census]);
 
   const totalPages = Math.max(1, Math.ceil(alertCoins.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
@@ -92,7 +80,7 @@ export function DEWSAlertFeed({ signals, logos, allowedIds, className, embedded,
 
   // An empty census means the aggregate was unreadable, not that every asset
   // was observed below ALERT; omit the module instead of publishing an all-clear.
-  if (Object.keys(signals).length === 0) return null;
+  if (!census.admitted.length && !census.unknownCount) return null;
 
   return (
     <div className={cn(embedded ? "flex flex-col" : "pharos-card-shell flex flex-col p-4", className)}>
@@ -100,7 +88,7 @@ export function DEWSAlertFeed({ signals, logos, allowedIds, className, embedded,
         {embedded ? <h3 className="pharos-section-title">DEWS alert queue</h3> : <h2 className="pharos-section-title">DEWS alert queue</h2>}
         {/* The hero rail owns the tracked ALERT+ count; repeating it here would
             put the same figure twice inside one shell. */}
-        {embedded ? null : <span className="pharos-meta">{alertCoins.length} at alert or worse</span>}
+        {embedded || census.alertCount === null ? null : <span className="pharos-meta">{census.alertCount} at alert or worse</span>}
       </div>
       <div
         className={cn(
@@ -109,7 +97,12 @@ export function DEWSAlertFeed({ signals, logos, allowedIds, className, embedded,
         )}
         aria-live="polite"
       >
-        {alertCoins.length === 0 ? (
+        {census.unknownCount > 0 && (
+          <p className={cn("pharos-empty-note", embedded && "lg:col-span-3")}>
+            The alert count is unavailable. Assets with unrecognized DEWS bands ({census.unknownCount}) are excluded.
+          </p>
+        )}
+        {census.alertCount === 0 ? (
           <p className={cn("pharos-empty-note", embedded && "lg:col-span-3")}>All peg-catalog assets with DEWS coverage are below ALERT.</p>
         ) : (
           pageCoins.map((coin) => {

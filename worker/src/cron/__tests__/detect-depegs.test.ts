@@ -2,10 +2,10 @@ import { MAX_OPEN_DEPEG_EVENTS as CAP } from "../../lib/depeg-threshold-policy";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { createMockD1Preset } from "@shared/test-utils/mock-d1";
-import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { seedOpenEvent, seedDexEvidence } from "./detect-depegs.test-support";
 
-const sqliteFixtures = createLatestSchemaFixtureTracker();
+const { open: openDb } = setupSqliteFixtures(afterEach);
 const mockD1 = createMockD1Preset([
   { match: "FROM cache WHERE key IN", rows: [] },
   { match: "FROM dex_pool_registry", rows: [] },
@@ -110,7 +110,7 @@ const brz = (price: number | null, extra: Partial<Parameters<typeof makeAsset>[0
   makeAsset({ id: "brz-transfero", symbol: "BRZ", pegType: "peggedREAL", price, ...extra });
 const a7a5 = (price: number | null, extra: Partial<Parameters<typeof makeAsset>[0]> = {}) =>
   makeAsset({ id: "a7a5-old-vector", symbol: "A7A5", pegType: "peggedRUB", price, ...extra });
-const qAll = (s: ReturnType<typeof sqliteFixtures.open>["sqlite"], sql: string) => s.prepare(sql).all();
+const qAll = (s: ReturnType<typeof openDb>["sqlite"], sql: string) => s.prepare(sql).all();
 
 describe("detectDepegEvents", () => {
   beforeEach(() => {
@@ -118,10 +118,10 @@ describe("detectDepegEvents", () => {
     vi.setSystemTime(new Date("2025-06-18T12:00:00Z"));
     vi.mocked(fetchCurrentNativePegQuotes).mockReset().mockResolvedValue(new Map());
   });
-  afterEach(() => { vi.useRealTimers(); sqliteFixtures.closeAll(); vi.restoreAllMocks(); });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
   it("persists a traded-pair native hydration quote for an active event without fetching again", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     const now = nowSec();
     seedOpenEvent(sqlite, { id: 90738, stablecoin_id: "eurc-circle", symbol: "EURC", peg_type: "peggedEUR", started_at: now - 77 * 86400 });
     const derivation = { kind: "traded-pair" as const, lineage: { venue: "kraken", pair: "EURC/EUR" } };
@@ -135,7 +135,7 @@ describe("detectDepegEvents", () => {
   });
 
   it("records a sticky coverage gap for an omitted asset without closing its incident", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     const now = nowSec();
     seedOpenEvent(sqlite, { price_coverage_json: JSON.stringify({ intervals: [[now - 900, now]] }), last_trusted_price_at: now });
     for (const off of [900, 3600]) { vi.setSystemTime((now + off) * 1000); await detectDepegEvents(db, []); }
@@ -146,19 +146,19 @@ describe("detectDepegEvents", () => {
   });
 
   it.each(["invalid-json", '{"intervals":[[200,100]]}'])("continues processing healthy events when another row has malformed coverage: %s", async (malformed) => {
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     const now = nowSec();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     seedOpenEvent(sqlite, { price_coverage_json: malformed });
     seedOpenEvent(sqlite, { id: 2, stablecoin_id: "usdc-circle", symbol: "USDC", price_coverage_json: JSON.stringify({ intervals: [[now - 900, now - 900]], lastObservationKind: "trusted-off-peg" }), last_trusted_price_at: now - 900 });
-    await detectDepegEvents(db, [makeAsset({ id: "usdt-tether", symbol: "USDT", price: null }), makeAsset({ id: "usdc-circle", symbol: "USDC", price: 0.96 })]);
+    await detectDepegEvents(db, [usdt(null), usdc(0.96)]);
     const events = (sqlite.prepare("SELECT * FROM depeg_events ORDER BY id").all() as unknown as DepegRow[]).map(rowToDepegEvent);
     expect([events[0]!.endedAt, mergeDepegSeconds([events[0]!], now - 3600, now), events[1]!.peakDeviationBps, mergeDepegSeconds([events[1]!], now - 3600, now)]).toEqual([null, 0, -400, 900]);
     expect(warn.mock.calls.map(([line]) => JSON.parse(String(line))).some((r) => r.level === "warn" && r.metadata?.eventId === 1)).toBe(true);
   });
 
   it("does not repair duplicates or persist candidates when hydration is cancelled", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     seedOpenEvent(sqlite);
     seedOpenEvent(sqlite, { id: 2, started_at: nowSec() - 7200 });
     const controller = new AbortController();
@@ -169,8 +169,21 @@ describe("detectDepegEvents", () => {
     expect(qAll(sqlite, "SELECT * FROM depeg_pending")).toEqual([]);
   });
 
+  it("isolates a rolled-back duplicate repair", async () => {
+    const { sqlite, db } = openDb();
+    seedOpenEvent(sqlite);
+    seedOpenEvent(sqlite, { id: 2, started_at: nowSec() - 7200 });
+    sqlite.exec("CREATE TRIGGER stop BEFORE DELETE ON depeg_events BEGIN SELECT RAISE(ABORT,'dupe'); END");
+    const run = () => detectDepegEvents(db, [usdt(0.9), usdc(0.9)]);
+    await expect(run()).rejects.toThrow("dupe");
+    expect(qAll(sqlite, "SELECT stablecoin_id FROM depeg_pending")).toEqual([{ stablecoin_id: "usdc-circle" }]);
+    expect(qAll(sqlite, "SELECT peak_price FROM depeg_events")).toEqual([{ peak_price: 0.98 }, { peak_price: 0.98 }]);
+    sqlite.exec("CREATE TRIGGER fail BEFORE INSERT ON depeg_pending BEGIN SELECT RAISE(ABORT,'main'); END");
+    await expect(run()).rejects.toHaveProperty("failures.size", 2);
+  });
+
   it("rejects main persistence failure without continuing orphan cleanup", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     seedOpenEvent(sqlite);
     seedOpenEvent(sqlite, { id: 99, stablecoin_id: "removed-coin" });
     sqlite.exec("CREATE TRIGGER fail_peak BEFORE UPDATE OF peak_deviation_bps ON depeg_events BEGIN SELECT RAISE(ABORT, 'peak write failed'); END");
@@ -199,13 +212,13 @@ describe("detectDepegEvents", () => {
   });
 
   it("creates neither pending nor live rows for stable prices, NAV tokens, or invalid prices", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     await detectDepegEvents(db, [usdt(1.001), usdc(0.999), makeAsset({ id: "nav-token-test", symbol: "NAVT", price: 0.5 }), eurc(null), brz(NaN), a7a5(0)]);
     expect([qAll(sqlite, "SELECT * FROM depeg_pending"), qAll(sqlite, "SELECT * FROM depeg_events")]).toEqual([[], []]);
   });
 
   it("censuses every non-NAV eligible asset with the first failing gate and leaves event writes unchanged", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     const now = nowSec();
     seedOpenEvent(sqlite, { id: 7, stablecoin_id: "eurc-circle", symbol: "EUROC", peg_type: "peggedEUR", peg_reference: 1.08, source: "backfill" });
     const lifecycle = "SELECT id, ended_at, peak_deviation_bps, peak_price, recovery_price, close_reason FROM depeg_events ORDER BY id";
@@ -237,14 +250,14 @@ describe("detectDepegEvents", () => {
     "does not count duplicate Solayer redemption marks when the first quote has %s",
     async (_scenario, invalid) => {
       const mark = makeAsset({ id: "susd-solayer", symbol: "sUSD", price: 1.1814, priceSource: "protocol-redeem", priceObservedAtMode: "upstream" });
-      const res = await detectDepegEvents(sqliteFixtures.open().db, [{ ...mark, ...invalid } as ReturnType<typeof makeAsset>, mark]);
+      const res = await detectDepegEvents(openDb().db, [{ ...mark, ...invalid } as ReturnType<typeof makeAsset>, mark]);
       expect(res.status === "completed" ? res.census.unavailableAssets?.filter((asset) => asset.reason === "primary-unusable") : null)
         .toEqual([{ id: "susd-solayer", reason: "primary-unusable", reviewedNominalReference: false }]);
     },
   );
 
   it("names reference and native-quote gaps in the census", async () => {
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { id: 8, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", peg_reference: 1, start_price: 0.97, peak_price: 0.97, peak_deviation_bps: -300 });
     const gaps = await detectDepegEvents(db, [brz(0.1876), a7a5(0.02)], { peggedREAL: 0.18765951 });
     expect(gaps.status === "completed" ? gaps.census.reasonCounts : null).toEqual({ "native-quote-unavailable": 1, "non-authoritative-reference": 1, "asset-absent": 4 });
@@ -255,21 +268,21 @@ describe("detectDepegEvents", () => {
   });
 
   it("returns an all-absent census for empty input", async () => {
-    expect(await detectDepegEvents(sqliteFixtures.open().db, [])).toMatchObject({
+    expect(await detectDepegEvents(openDb().db, [])).toMatchObject({
       status: "completed", census: { eligibleCount: 6, observedCount: 0, belowFloorCount: 0, unavailableCount: 6, reasonCounts: { "asset-absent": 6 } },
     });
   });
 
   it.each([true, false])("records reviewed nominal source facts (reviewed=%s)", async (reviewed) => {
     const ref = { price: 1, source: "protocol-par", mode: "nominal_reference" as const };
-    const res = await detectDepegEvents(sqliteFixtures.open().db, [{ ...usdc(1, { priceSource: "protocol-par" }), ...(reviewed ? { nominalPriceReference: ref } : {}) }]);
+    const res = await detectDepegEvents(openDb().db, [{ ...usdc(1, { priceSource: "protocol-par" }), ...(reviewed ? { nominalPriceReference: ref } : {}) }]);
     expect(res.census?.unavailableAssets).toContainEqual({ id: "usdc-circle", reason: "primary-unusable", reviewedNominalReference: reviewed });
   });
 
   it("excludes an absent historical member from the census but still flags a missing active member", async () => {
     const active = () => [usdt(1), usdc(1), { ...makeAsset({ id: "susd-solayer", symbol: "sUSD", price: 1 }), parityQuoteUnit: "accrued-token" as const }, eurc(1.08), brz(0.18765951), a7a5(0.02)];
     const censusOf = async (assets: ReturnType<typeof makeAsset>[]) => {
-      const r = await detectDepegEvents(sqliteFixtures.open().db, assets);
+      const r = await detectDepegEvents(openDb().db, assets);
       if (r.status !== "completed") throw new Error("Expected completed");
       return r.census;
     };
@@ -285,7 +298,7 @@ describe("detectDepegEvents", () => {
     ["usdt-tether", "USDT", "peggedUSD", 1, 99, false], ["usdt-tether", "USDT", "peggedUSD", 1, 100, true],
     ["eurc-circle", "EUROC", "peggedEUR", 1.08, 149, false], ["eurc-circle", "EUROC", "peggedEUR", 1.08, 150, true],
   ] as const)("routes %s at %i reference and %i bps to pending=%s", async (id, symbol, pegType, reference, bps, pending) => {
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     const now = nowSec();
     const fx = referenceState({ peggedEUR: 1.08 }, now - 60);
     await persistFxRateState(db, fx.rates, fx, now - 60);
@@ -297,7 +310,7 @@ describe("detectDepegEvents", () => {
 
   it("persists a worsening peak without replacing the event's origin", async () => {
     const now = nowSec();
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { started_at: now - 600 });
     await detectDepegEvents(db, [usdt(0.96)]);
     expect(qAll(sqlite, "SELECT id, started_at, start_price, peak_deviation_bps, peak_price, ended_at FROM depeg_events"))
@@ -306,7 +319,7 @@ describe("detectDepegEvents", () => {
 
   it("persists sustained recovery at the observed price and time", async () => {
     const now = nowSec();
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 900, recovery_last_seen_at: now - 900 });
     await detectDepegEvents(db, [usdt(1.001)]);
     expect(qAll(sqlite, "SELECT id, ended_at, recovery_price, recovery_first_seen_at FROM depeg_events"))
@@ -315,7 +328,7 @@ describe("detectDepegEvents", () => {
 
   it("keeps the recovery veto at the legacy aggregate's pricing deadline", async () => {
     const now = nowSec();
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 900, recovery_last_seen_at: now - 900 });
     const sources = ["curve", "balancer"].map((protocol) => ({ protocol, chain: "ethereum", price: 0.92, tvl: 2e6 }));
     seedDexEvidence(sqlite, 1, sources);
@@ -326,7 +339,7 @@ describe("detectDepegEvents", () => {
 
   it("closes the old direction and persists the opposite pending candidate", async () => {
     const now = nowSec();
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     seedOpenEvent(sqlite);
     await detectDepegEvents(db, [usdt(1.02)]);
     expect(qAll(sqlite, "SELECT id, direction, ended_at, recovery_price, close_reason FROM depeg_events"))
@@ -337,7 +350,7 @@ describe("detectDepegEvents", () => {
 
   it("merges duplicates into the earliest event and absorbs the worst peak", async () => {
     const now = nowSec();
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { id: 2, started_at: now - 3600, peak_deviation_bps: -300, peak_price: 0.97 });
     seedOpenEvent(sqlite, { id: 7, started_at: now - 7200, start_price: 0.985, peak_deviation_bps: -150, peak_price: 0.985 });
     await detectDepegEvents(db, [usdt(0.98)]);
@@ -347,7 +360,7 @@ describe("detectDepegEvents", () => {
 
   it.each([[{}, false], [{ ethereum: 0 }, true]] as const)("evaluates supply-loss closure for supply %j (closed=%s)", async (circulating, closed) => {
     const now = nowSec();
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     seedOpenEvent(sqlite);
     await detectDepegEvents(db, [usdt(0.9, { circulating })]);
     expect(qAll(sqlite, "SELECT id, ended_at, recovery_price, close_reason FROM depeg_events"))
@@ -355,7 +368,7 @@ describe("detectDepegEvents", () => {
   });
 
   it.each([[5, "above"], [0.01, "below"]] as const)("routes extreme price %s into %s pending confirmation", async (price, direction) => {
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     await detectDepegEvents(db, [usdt(price)]);
     expect(qAll(sqlite, "SELECT stablecoin_id, direction, first_price FROM depeg_pending")).toEqual([{ stablecoin_id: "usdt-tether", direction, first_price: price }]);
     expect(qAll(sqlite, "SELECT * FROM depeg_events")).toEqual([]);
@@ -363,7 +376,7 @@ describe("detectDepegEvents", () => {
 
   it("persists ambiguous recovery corroborated by independent DEX protocols", async () => {
     const now = nowSec();
-    const { sqlite, db } = sqliteFixtures.open();
+    const { sqlite, db } = openDb();
     seedOpenEvent(sqlite, { recovery_first_seen_at: now - 960, recovery_last_seen_at: now - 960, recovery_evidence_source: "dex" });
     seedDexEvidence(sqlite, 0.9998, [{ protocol: "fluid", price: 0.9997, tvl: 900_000 }, { protocol: "balancer", price: 1.0001, tvl: 700_000 }, { protocol: "curve", price: 0.9999, tvl: 300_000 }]);
     await detectDepegEvents(db, [usdt(0.9999, { priceSource: "cached", priceConfidence: "fallback", priceUpdatedAt: now - 600 })]);
@@ -481,7 +494,7 @@ describe("detectDepegEvents", () => {
 
   describe("long-running (>30d) re-escalation", () => {
     const D = 86_400;
-    const readEsc = (s: ReturnType<typeof sqliteFixtures.open>["sqlite"], id = 1) =>
+    const readEsc = (s: ReturnType<typeof openDb>["sqlite"], id = 1) =>
       s.prepare("SELECT peak_deviation_bps, peak_escalated_at, peak_escalation_anchor_bps, peak_escalation_candidate_at, peak_escalation_candidate_seen_at FROM depeg_events WHERE id = ?").get(id);
     const esc = (bps: number, escAt: number | null, anchor: number | null, cand: number | null = null, seen: number | null = cand) =>
       ({ peak_deviation_bps: bps, peak_escalated_at: escAt, peak_escalation_anchor_bps: anchor, peak_escalation_candidate_at: cand, peak_escalation_candidate_seen_at: seen });
@@ -493,7 +506,7 @@ describe("detectDepegEvents", () => {
     };
 
     it("never arms re-escalation through Day 30", async () => {
-      const { sqlite, db } = sqliteFixtures.open();
+      const { sqlite, db } = openDb();
       const t0 = nowSec();
       seedOpenEvent(sqlite, { started_at: t0 - 28 * D, peak_deviation_bps: -300, peak_price: 0.97 });
       await runAt(db, t0, [auth(t0, 0.8)]);
@@ -505,7 +518,7 @@ describe("detectDepegEvents", () => {
 
     it("seeds a Day-30+ anchor and confirms consecutive qualifying ticks spanning at least 15 minutes", async () => {
       const t0 = nowSec();
-      const { sqlite, db } = sqliteFixtures.open();
+      const { sqlite, db } = openDb();
       seedOpenEvent(sqlite, { started_at: t0 - 31 * D, peak_deviation_bps: -1_500, peak_price: 0.85 });
       await runAt(db, t0, [auth(t0, 0.96)]);
       expect(readEsc(sqlite)).toEqual(esc(-1_500, null, 400));
@@ -522,7 +535,7 @@ describe("detectDepegEvents", () => {
     });
 
     it("requires a new qualifying run after interruptions and coverage gaps", async () => {
-      const { sqlite, db } = sqliteFixtures.open();
+      const { sqlite, db } = openDb();
       const t0 = nowSec();
       seedOpenEvent(sqlite, { started_at: t0 - 35 * D, peak_deviation_bps: -400, peak_escalation_anchor_bps: 400 });
       await runAt(db, t0, [auth(t0, 0.93)]);
@@ -546,7 +559,7 @@ describe("detectDepegEvents", () => {
 
     it("accumulates slow creep against the initial re-escalation anchor", async () => {
       const t0 = nowSec();
-      const { sqlite, db } = sqliteFixtures.open();
+      const { sqlite, db } = openDb();
       seedOpenEvent(sqlite, { started_at: t0 - 31 * D, peak_deviation_bps: -400, peak_price: 0.96 });
       await runAt(db, t0, [auth(t0, 0.96)]);
       for (const [d, p] of [[1, 0.95], [2, 0.94]] as const) {
@@ -561,7 +574,7 @@ describe("detectDepegEvents", () => {
 
     it("caps the required re-escalation move at 1500 bps", async () => {
       const t0 = nowSec();
-      const { sqlite, db } = sqliteFixtures.open();
+      const { sqlite, db } = openDb();
       seedOpenEvent(sqlite, { started_at: t0 - 45 * D, peak_deviation_bps: -8_000, peak_price: 0.2, peak_escalation_anchor_bps: 8_000 });
       await runAt(db, t0, [auth(t0, 0.06)]);
       expect(readEsc(sqlite)).toMatchObject({ peak_escalated_at: null, peak_escalation_anchor_bps: 8_000, peak_escalation_candidate_at: null });
@@ -572,7 +585,7 @@ describe("detectDepegEvents", () => {
 
     it("does not escalate from confirmation-required or DEX-supported ticks", async () => {
       const t0 = nowSec();
-      const { sqlite, db } = sqliteFixtures.open();
+      const { sqlite, db } = openDb();
       seedOpenEvent(sqlite, { started_at: t0 - 35 * D, peak_deviation_bps: -300, peak_price: 0.97 });
       seedDexEvidence(sqlite, 0.9, [{ protocol: "curve", price: 0.9, tvl: 3e6 }, { protocol: "uniswap", price: 0.9, tvl: 2e6 }]);
       await runAt(db, t0, [auth(t0, 0.9, { priceSource: "coingecko", priceConfidence: "low" })]);
@@ -586,7 +599,7 @@ describe("detectDepegEvents", () => {
 
     it("carries escalation through a duplicate merge and a reopen within six hours", async () => {
       const t0 = nowSec();
-      const { sqlite, db } = sqliteFixtures.open();
+      const { sqlite, db } = openDb();
       const escAt = t0 - 3 * D;
       seedOpenEvent(sqlite, { id: 1, started_at: t0 - 40 * D, peak_deviation_bps: -250, peak_price: 0.975, peak_escalation_anchor_bps: 300, peak_escalated_at: null });
       seedOpenEvent(sqlite, { id: 2, started_at: t0 - 39 * D, peak_deviation_bps: -900, peak_price: 0.91, peak_escalation_anchor_bps: 600, peak_escalated_at: escAt });
@@ -602,7 +615,7 @@ describe("detectDepegEvents", () => {
 
     it("escalates native-domain events using traded quotes", async () => {
       const t0 = nowSec();
-      const { sqlite, db } = sqliteFixtures.open();
+      const { sqlite, db } = openDb();
       seedOpenEvent(sqlite, { id: 20, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", started_at: t0 - 35 * D, start_price: 0.98, peak_price: 0.98, peak_deviation_bps: -200, peg_reference: 1, pending_reason: "confirmation-window+native-origin" });
       for (const [offset, nPrice] of [[0, 0.98], [900, 0.95], [1_800, 0.95]] as const) {
         const ts = t0 + offset;

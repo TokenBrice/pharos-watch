@@ -1,4 +1,5 @@
 import type { YieldEvidenceClass } from "@shared/types/yield";
+import { EXTERNAL_OPPORTUNITY_YIELD_TYPES } from "@shared/lib/yield-opportunity-risk";
 import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { isMorphoNetYieldSourceKey } from "@shared/lib/yield-source-history";
 import {
@@ -150,7 +151,9 @@ export function selectYieldSourceGroup(params: {
   const morphoSource = Object.values(MORPHO_NET_YIELD_SOURCES).find((source) => source.stablecoinId === params.stablecoinId);
   let canonicalReference: EvaluatedYieldSource | undefined;
   for (const candidate of params.provisional) {
-    if (candidate.rejected || candidate.confidenceTier === "discovered" || candidate.sourceKey === morphoSource?.corroboratingPoolId) continue;
+    if (candidate.rejected || candidate.confidenceTier === "discovered" ||
+        EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(candidate.yieldType) ||
+        candidate.sourceKey === morphoSource?.corroboratingPoolId) continue;
     if (!canonicalReference || compareCandidates(candidate, canonicalReference) < 0) {
       canonicalReference = candidate;
     }

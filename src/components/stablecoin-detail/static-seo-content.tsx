@@ -28,15 +28,6 @@ import {
   GENIUS_ENFORCEMENT_STATUS_LABELS,
 } from "@shared/lib/genius";
 import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
-import {
-  resolveDefaultHolderEligibility,
-  resolveReviewedRedemptionSettlement,
-  type RedemptionBackstopConfig,
-} from "@shared/lib/redemption-backstop-configs/shared";
-import type {
-  RedemptionHolderEligibility,
-  RedemptionSettlementModel,
-} from "@shared/types/redemption";
 import type {
   StablecoinAiSummary,
 } from "@shared/types/editorial";
@@ -62,7 +53,7 @@ import { dateScore, formatFuzzyDate, isWithinPostLaunchRetentionWindow } from "@
 import type { FaqItem } from "@/lib/faq";
 import { normalizeWhitespace } from "@/lib/page-metadata";
 import { formatSafetyQualifierSuffix, getSnapshotSafetyAssessment, type SnapshotReleasePin } from "@/lib/safety-grade-snapshot";
-import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
+import { buildRedemptionAnswer, describeRedemptionFact } from "@/lib/redemption-facts";
 import { STABLECOIN_HISTORICAL_CONTEXT } from "@/lib/stablecoin-detail-historical-context";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
 import {
@@ -439,10 +430,9 @@ function buildCoinSpecificVerdictSentence(coin: StablecoinMeta): string {
       : `, with ${formatPercent(unresolved)} of underlying exposure unresolved`;
   }
 
-  const redemptionConfig = getCurrentRedemptionConfig(coin.id);
   const controlFacts = [
     describeFreezeControl(buildFreezeControlDescriptor(coin, getResolvedBlacklistStatus(coin.id))).compact,
-    redemptionConfig ? describeRedemptionFact(coin.id, redemptionConfig) : null,
+    describeRedemptionFact(coin),
   ].filter((fact): fact is string => fact !== null);
 
   if (controlFacts.length === 0) {
@@ -607,233 +597,21 @@ function formatIsoDayLabel(isoDate: string): string {
   return formatUtcDayLabel(new Date(`${isoDate}T00:00:00Z`));
 }
 
-const REDEMPTION_ELIGIBILITY_SUBJECTS: Record<RedemptionHolderEligibility, string | null> = {
-  "any-holder": "any holder",
-  "verified-customer": "customers the issuer has verified",
-  "whitelisted-primary": "whitelisted primary-market participants",
-  "pre-incident-holder": "holders from before a recorded incident",
-  "issuer-discretionary": "holders the issuer accepts case by case",
-  unknown: null,
-};
-
-function getRedemptionEligibility(config: RedemptionBackstopConfig): RedemptionHolderEligibility {
-  return config.holderEligibility ?? resolveDefaultHolderEligibility(config);
-}
-
-function describeRedemptionFact(coinId: string, config: RedemptionBackstopConfig): string | null {
-  if (config.routeStatus === "suspended") return "its reviewed redemption route is suspended";
-  const qualifiedFact = REDEMPTION_DISPLAY_QUALIFICATIONS[coinId]?.riskFact;
-  if (qualifiedFact) return qualifiedFact;
-  const eligibility = getRedemptionEligibility(config);
-  switch (eligibility) {
-    case "any-holder":
-      return "any holder can use its reviewed redemption route";
-    case "unknown":
-      return null;
-    default:
-      return `direct redemption is limited to ${REDEMPTION_ELIGIBILITY_SUBJECTS[eligibility]}`;
-  }
-}
-
 /**
  * One coin-specific sentence from build-time evidence. The release's scores
  * mirror carries no pillar breakdown, so this names recorded freeze controls
  * and redemption eligibility, falling back to the backing classification.
  */
 function buildCoinSpecificRiskSentence(coin: StablecoinMeta): string {
-  const redemptionConfig = getCurrentRedemptionConfig(coin.id);
   const facts = [
     describeFreezeControl(buildFreezeControlDescriptor(coin, getResolvedBlacklistStatus(coin.id))).compact,
-    redemptionConfig ? describeRedemptionFact(coin.id, redemptionConfig) : null,
+    describeRedemptionFact(coin),
   ].filter((fact): fact is string => fact !== null);
   if (facts.length === 0) {
     const backingLabel = BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing;
     return `Pharos classifies its backing as ${backingLabel}, with ${describeReserveEvidence(coin)}.`;
   }
   return `Pharos's reviews record that ${facts.join(", and ")}.`;
-}
-
-function formatBpsAsPercent(bps: number): string {
-  return `${Number((bps / 100).toFixed(3))}%`;
-}
-
-function describeRedemptionFee(config: RedemptionBackstopConfig): string | null {
-  // The v9 route terms carry extra terms of the same reviewed schedule.
-  const cost = { ...config.costModel, ...config.v9RouteCostTerms };
-  const min = cost.kind === "fee-bps" ? cost.feeBps : cost.feeBpsMin;
-  const max = cost.feeBpsMax ?? (cost.kind === "fee-bps" ? cost.feeBps : undefined);
-  const suffix = config.outputAssetType === "physical-commodity-delivery" ? ", before delivery and third-party costs" : "";
-  if (max === 0) return `The reviewed terms charge no percentage redemption fee${suffix}.`;
-  if (max !== undefined && (min === undefined || min === max)) {
-    return min === undefined
-      ? `The reviewed redemption fee is at most ${formatBpsAsPercent(max)}${suffix}.`
-      : `The reviewed redemption fee is ${formatBpsAsPercent(max)}${suffix}.`;
-  }
-  if (max !== undefined && min !== undefined) {
-    return `The reviewed redemption fee ranges from ${formatBpsAsPercent(min)} to ${formatBpsAsPercent(max)}${suffix}.`;
-  }
-  // A minimum alone is a floor, never evidence of the payable maximum.
-  if (min !== undefined) return `The reviewed redemption fee is at least ${formatBpsAsPercent(min)}${suffix}.`;
-  return "The fee is variable or not fully published.";
-}
-
-interface RedemptionDisplayQualification {
-  /** Omit the umbrella route-review date when it does not date the claims below. */
-  undated?: true;
-  /** Who can redeem, for what; replaces the generic eligibility and output clause. */
-  route?: string;
-  settlement?: string;
-  fee?: string;
-  /** Primary records the qualification rests on, rendered as answer links. */
-  sources?: readonly { label: string; url: string }[];
-  /** Replaces the generic eligibility clause in the "Is X safe?" risk sentence. */
-  riskFact?: string;
-}
-
-/**
- * Sourced display wording for reviewed routes whose public terms are narrower
- * than the coarse settlement and fee labels their scoring config carries. Each
- * entry restates that config's own reviewed notes and fee description; free
- * text is never pattern-matched into a claim. Presentation only, behind the
- * same current-review gate: the config files are hashed into the Safety Score
- * evaluation build manifest and stay untouched.
- */
-const REDEMPTION_DISPLAY_QUALIFICATIONS: Readonly<Record<string, RedemptionDisplayQualification>> = {
-  "usdgo-osl": {
-    undated: true,
-    route: "onboarded Anchorage Digital Bank clients can redeem USDGO for US dollars at par; holders who are not clients have no contractual redemption right until onboarded",
-    settlement: "Completed-payout timing is not bounded by the reviewed sources; Pharos records no public payout-timing bound for this route.",
-    fee: "Anchorage's Covered Stablecoin Service Fee Schedule (updated Aug 25, 2026; reviewed by Pharos on Oct 7, 2026) charges no covered-stablecoin service fee for USDGO; that is the issuer service fee only, and client, bank and network costs are separate.",
-    sources: [
-      { label: "Anchorage covered stablecoin terms", url: "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms" },
-      { label: "fee schedule", url: "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule" },
-      { label: "reserve examination", url: "https://www.anchorage.com/platform/usdgo-reserve-attestations" },
-    ],
-  },
-  "thbill-theo": {
-    settlement: "Theo's documentation states T+1 and its product page T+0; Pharos adopts neither as a bound.",
-  },
-  "rlusd-ripple": {
-    settlement: "Pharos has not established a payout-time bound for this route.",
-    fee: "Ripple Mint discloses no mint or redeem fee; that is the issuer fee only, not an all-in cost guarantee, and Customer Agreement conditions and bank or payment costs still apply.",
-  },
-  "chfau-allunity": {
-    settlement: "AllUnity's Redemption Policy aims to complete a redemption within five business days after documentation is fully received and verified; that is a target, not a guaranteed bank-credit deadline.",
-    fee: "AllUnity's Redemption Policy charges no issuer administrative, processing or redemption fee; holders pay third-party blockchain gas.",
-  },
-  "usdpt-western-union": {
-    settlement: "The reviewed Anchorage disclosures publish no redemption completion timeframe; the terms commit only to commercially reasonable efforts to process requests promptly.",
-    fee: "Anchorage's Covered Stablecoin Service Fee Schedule charges no service fee for USDPT; that is the issuer fee only, and network, Western Union cash-out and other third-party charges are separate.",
-  },
-  "eurau-allunity": {
-    fee: "AllUnity advertises no-cost minting and redemption for institutions; that is its currently advertised issuer fee only, the governing terms defer redemption fees to a separate fee schedule, and holders pay third-party blockchain gas.",
-  },
-  "alusd-alchemix": {
-    route: "any holder on Ethereum, Optimism, or Arbitrum can queue alUSD in the V3 Transmuter for chain-specific mixUSDC MYT vault shares (subject to per-chain deposit caps and V3 issuance); unwrapping MYT shares to USDC is a separate vault withdrawal",
-    settlement: "Requests vest over a fixed block term set at deposit: nominally about 120.8 days on Ethereum, 90 days on Optimism, and 152.2 days on Arbitrum at the reviewed blocks.",
-    fee: "Vested claims carried 0% transmutationFee at review, but both transmutationFee and the early-exit fee (1% on Ethereum/Optimism, 2.5% on Arbitrum on unvested alUSD) are admin-mutable up to 100% and read live at claim, and bad debt scales payouts down pro rata.",
-    sources: [
-      { label: "Alchemix V3 Transmuter docs", url: "https://docs.alchemix.fi/user/concepts/transmuter" },
-      { label: "pinned Transmuter.sol", url: "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/Transmuter.sol" },
-    ],
-  },
-  "alusdb-alchemix": {
-    route: "any holder on Base can queue alUSDb in the V3 Transmuter for Base mixUSDC MYT vault shares (subject to V3 issuance and deposit cap); unwrapping MYT shares to USDC is a separate vault withdrawal",
-    settlement: "Requests vest over a fixed block term set at deposit: nominally 28 days (12,096,000 Base blocks at 200 ms) at the reviewed block.",
-    fee: "Vested claims carried 0% transmutationFee at review, but both transmutationFee and the 1% early-exit fee on unvested alUSDb are admin-mutable up to 100% and read live at claim, and bad debt scales payouts down pro rata.",
-    sources: [
-      { label: "Alchemix V3 Transmuter docs", url: "https://docs.alchemix.fi/user/concepts/transmuter" },
-      { label: "Base Transmuter contract", url: "https://basescan.org/address/0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba" },
-      { label: "pinned Transmuter.sol", url: "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/Transmuter.sol" },
-    ],
-  },
-};
-
-const REDEMPTION_SETTLEMENT_SENTENCES: Record<RedemptionSettlementModel, string> = {
-  atomic: "Redemption settles atomically on-chain.",
-  immediate: "Settlement is immediate.",
-  "same-day": "Settlement is same-day.",
-  days: "Settlement takes multiple days.",
-  queued: "Requests go through a redemption queue.",
-};
-
-function formatTokenAmount(value: number): string {
-  return value.toLocaleString("en-US", { maximumSignificantDigits: 4 });
-}
-
-function formatUsdAmount(value: number): string {
-  return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-}
-
-function describeRedemptionOutput(coin: StablecoinMeta, config: RedemptionBackstopConfig): string {
-  const physical = config.physicalCommodityDelivery;
-  const minimum = physical
-    ? `, starting at ${formatTokenAmount(physical.minimumDeliveryTokens)} ${coin.symbol}`
-    : config.v9RouteReviewTerms?.minRedeemUsd
-      ? `, with a ${formatUsdAmount(config.v9RouteReviewTerms.minRedeemUsd)} minimum`
-      : "";
-  const outputSymbols = config.outputAssets?.map((asset) =>
-    asset.startsWith("asset:") ? asset.slice("asset:".length).toUpperCase() : TRACKED_META_BY_ID.get(asset)?.symbol,
-  );
-  if (outputSymbols?.every((symbol): symbol is string => Boolean(symbol))) {
-    const listed = outputSymbols.slice(0, 3);
-    const rest = outputSymbols.length - listed.length;
-    return `for ${formatProseList(rest > 0 ? [...listed, `${rest} other assets`] : listed)}${minimum}`;
-  }
-  // A reviewed fiat payout is a known identity; only an output the review
-  // could not identify stays unresolved.
-  const hasUnresolvedIdentity = config.unresolvedOutputAssetKeys?.some((key) => !key.startsWith("fiat:"));
-  if (hasUnresolvedIdentity) {
-    return `for an unresolved output asset${minimum}`;
-  }
-  switch (config.outputAssetType) {
-    case "stable-single":
-      return `for a single stable asset, such as cash or a stablecoin${minimum}`;
-    case "stable-basket":
-      return `for a basket of stable assets${minimum}`;
-    case "bluechip-collateral":
-      return `for blue-chip crypto collateral${minimum}`;
-    case "physical-commodity-delivery":
-      return `for physical metal${minimum}`;
-    case "mixed-collateral":
-      return `for a mix of collateral assets${minimum}`;
-    case "nav":
-      return `at its net asset value${minimum}`;
-  }
-}
-
-/**
- * "How do you redeem X?" from the reviewed redemption route. Null without a
- * current review; the answer never implies that the reader qualifies.
- */
-function buildRedemptionAnswer(coin: StablecoinMeta): string | null {
-  if (!isActiveStablecoinMeta(coin)) return null;
-  const config = getCurrentRedemptionConfig(coin.id);
-  if (!config?.reviewedAt) return null;
-  if (config.routeStatus === "suspended") {
-    return `Pharos records the reviewed redemption route for ${coin.symbol} as suspended.`;
-  }
-  const output = describeRedemptionOutput(coin, config);
-  const subject = REDEMPTION_ELIGIBILITY_SUBJECTS[getRedemptionEligibility(config)];
-  const qualification = REDEMPTION_DISPLAY_QUALIFICATIONS[coin.id];
-  const lead = qualification?.undated
-    ? "Under the route Pharos reviewed,"
-    : `Under the route Pharos reviewed on ${formatIsoDayLabel(config.reviewedAt)},`;
-  return [
-    qualification?.route
-      ? `${lead} ${qualification.route}.`
-      : subject
-        ? `${lead} ${subject} can redeem ${coin.symbol} ${output}.`
-        : `${lead} ${coin.symbol} redeems ${output}; holder eligibility is not documented.`,
-    qualification?.settlement ?? REDEMPTION_SETTLEMENT_SENTENCES[resolveReviewedRedemptionSettlement(config)],
-    qualification?.fee ?? describeRedemptionFee(config),
-    qualification?.sources
-      ? `Sources: ${formatProseList(qualification.sources.map((source) => `[${source.label}](${source.url})`))}.`
-      : null,
-    "Whether a given holder qualifies is set by the route's own terms, not by this summary.",
-  ]
-    .filter(Boolean)
-    .join(" ");
 }
 
 function formatPercent(value: number): string {

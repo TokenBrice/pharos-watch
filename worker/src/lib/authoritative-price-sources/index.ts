@@ -800,10 +800,15 @@ export async function fetchAuthoritativeLivePriceOverrides(
 
   // Fence generic price_cache replay for any candidate still carrying an
   // uncleared fresh tombstone (e.g., skipped by parent-trust or stage budget).
-  if (stats && liveContext.vaultRateCache) {
+  if (stats && liveContext.vaultRateCache !== undefined) {
     const tombstoneNowSec = Math.floor(Date.now() / 1000);
     for (const { asset, provider } of prioritizedCandidates) {
       if (!provider.supportsCachedVaultRate || results.has(asset.id)) continue;
+      // A failed D1 read cannot rule out a fresh rejection for an unresolved vault.
+      if (liveContext.vaultRateCache === null) {
+        recordRejectedVaultRateId(asset.id);
+        continue;
+      }
       const written = liveContext.vaultRateWrites?.get(asset.id);
       if (written) {
         if (written.rate === 0) recordRejectedVaultRateId(asset.id);

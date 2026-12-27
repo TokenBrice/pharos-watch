@@ -1,11 +1,13 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../lib/live-reserve-policy";
+import { z } from "zod";
+import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
 import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
 import { STATUS_RESERVE_ADAPTER_ALERT_THRESHOLDS } from "@shared/lib/status-thresholds";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { isRecord } from "@shared/lib/type-guards";
-import type { LiveReserveAdapterValidationPolicy } from "@shared/types/live-reserve-core";
+import type { LiveReserveAdapterKey, LiveReserveAdapterValidationPolicy } from "@shared/types/live-reserve-core";
 import { buildAlertReserveSourceEnvelope } from "../lib/alert-reserve-source-cache";
 import { rethrowIfAborted, throwIfAborted } from "../lib/abort";
 import { checkCollateralDrift, type CollateralDriftCheckResult } from "../lib/collateral-drift";
@@ -14,6 +16,7 @@ import { recordCronFailure } from "../lib/cron-logger";
 import { buildInClause, chunkArray, D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../lib/db";
 import { getCache, setCache } from "../lib/db-cache";
 import { runWithOverloadRetry } from "../lib/d1-overload-retry";
+import { parseJsonObjectWithSchema } from "../lib/json-parse";
 import { computeReserveCompositionOverview, getMaxSyncAge, loadPublishedReserveScoringEvidence, loadReserveSyncStateMap } from "../lib/live-reserves/store";
 import {
   evaluateReserveCompositionCensus,
@@ -34,6 +37,65 @@ const CURATED_FALLBACK_WARNING_COUNT_THRESHOLD = 5;
 
 const RESERVE_ALERT_STATE_KEY = "reserve-post-sync-watchdog:adapter-alerts:v1";
 const RESERVE_CENSUS_STATE_KEY = "reserve-post-sync-watchdog:composition-census:v1";
+const REDEMPTION_STATE_KEY = "reserve-post-sync-watchdog:redemption:v1";
+const RedemptionBaselineSchema = z.object({
+  runId: z.string().min(1),
+  updatedAt: z.int().positive(),
+  resolved: z.array(z.string().min(1)),
+});
+// These adapters can publish composition when the separate redemption read
+// fails. evm-branch-balances also owns the evm-branch-redemptions probes.
+const REDEMPTION_INFO_ADAPTERS = new Set<LiveReserveAdapterKey>([
+  "dola-inverse", "reservoir", "infinifi", "erc4626-single-asset", "yamato", "river-protocol-info", "makina-strategy",
+  "re-metrics", "krwq-custodian", "usdxl-facilitators", "curated-validated", "evm-branch-balances",
+]);
+
+async function checkRedemptionTransitions(
+  db: D1Database,
+  states: ReadonlyMap<string, ReserveSyncStateRecord>,
+  signal?: AbortSignal,
+) {
+  throwIfAborted(signal);
+  const { getRedemptionBackstopConfig } = await import("@shared/lib/redemption-backstops");
+  const watched = SYNC_ORDERED_CONFIGURED_COINS.filter(({ id, liveReservesConfig: config }) =>
+    config && !config.suspended && REDEMPTION_INFO_ADAPTERS.has(config.adapter)
+      && getRedemptionBackstopConfig(id)?.capacityModel.kind === "reserve-sync-metadata");
+  if (!watched.length) return null;
+
+  const { selectAdmittedRedemptionBackstopRun } = await import("../lib/redemption-backstops-store");
+  throwIfAborted(signal);
+  const { run, map } = await selectAdmittedRedemptionBackstopRun(db, new Set(watched.map(({ id }) => id)));
+  const updatedAt = run.max_updated_at;
+  const now = Math.floor(Date.now() / 1000);
+  const maxAgeSec = API_FRESHNESS_MAX_AGE_SEC.redemptionBackstops;
+  // A held publication from before this reserve sync cannot report a new transition.
+  if (updatedAt == null || !Number.isSafeInteger(updatedAt) || updatedAt <= 0 || updatedAt > now || now - updatedAt > maxAgeSec) {
+    throw new Error("Missing or stale redemption run clock");
+  }
+  const cached = await getCache(db, REDEMPTION_STATE_KEY, signal);
+  const prior = parseJsonObjectWithSchema(cached?.value, RedemptionBaselineSchema);
+  if (prior && prior.updatedAt > updatedAt) throw new Error("Redemption run predates watchdog baseline");
+  const resolved: string[] = [];
+  const losses = [];
+  for (const { id, liveReservesConfig } of watched) {
+    const attemptedAt = states.get(id)?.lastAttemptedAt;
+    if (!map[id] || (attemptedAt != null && attemptedAt > updatedAt)) {
+      throw new Error(`Missing current redemption coverage for ${id}`);
+    }
+    const { resolutionState, capacityRejectionReason } = map[id];
+    if (resolutionState === "resolved") resolved.push(id);
+    if ((resolutionState === "missing-capacity" || resolutionState === "failed") && prior?.resolved.includes(id)) {
+      losses.push({ stablecoinId: id, adapter: liveReservesConfig?.adapter, reason: capacityRejectionReason ?? resolutionState });
+    }
+  }
+  const runId = run.run_id;
+  if (prior?.runId !== runId) {
+    await setCache(db, REDEMPTION_STATE_KEY, JSON.stringify({ runId, updatedAt, resolved }), signal);
+  }
+  if (cached && !prior) throw new Error("Unreadable redemption baseline reseeded");
+  return { runId, updatedAt, maxAgeSec, previousRunId: prior?.runId ?? null, losses };
+}
+
 /** Bounded newest-attempt scan: covers the sustain count, a success between stalls, plus margin. */
 const RESERVE_ALERT_ATTEMPT_SCAN_LIMIT = Math.max(
   STATUS_RESERVE_ADAPTER_ALERT_THRESHOLDS.failureSustainedCycles,
@@ -574,6 +636,23 @@ export async function runReservePostSyncWatchdog(
     recordCronFailure("reserve-post-sync-watchdog", error, { metadata: { stage: "reserve-adapter-alerts" } });
   }
 
+  let redemptionAlert = null;
+  if (reserveSyncById.size > 0) {
+    try {
+      redemptionAlert = await checkRedemptionTransitions(db, reserveSyncById, signal);
+      if (redemptionAlert?.losses.length) {
+        firedRuleIds.push("reserve-redemption-unobserved");
+        for (const { stablecoinId } of redemptionAlert.losses) {
+          activeAlertReasons.push(`reserve-redemption-unobserved:${stablecoinId}`);
+        }
+      }
+    } catch (error) {
+      rethrowIfAborted(error, signal);
+      degradedReasons.push("reserve-redemption-evidence-unavailable");
+      recordCronFailure("reserve-post-sync-watchdog", error, { metadata: { stage: "redemption-evidence" } });
+    }
+  }
+
   const activeRuleIds = [...new Set(firedRuleIds)];
   // One quality object carries both findings: the per-coin adapter transitions
   // with their machine reason, plus every fired rule id. A rule already named
@@ -596,6 +675,7 @@ export async function runReservePostSyncWatchdog(
       maxPersistentlyStaleAgeSec,
       syncDegradedCoinCount,
       compositionCensus,
+      redemptionAlert,
       reserveAdapterAlert: adapterAlert,
       activeAdapterAlertReasons: activeAlertReasons,
       reserveAdapterAlertThresholds: STATUS_RESERVE_ADAPTER_ALERT_THRESHOLDS,

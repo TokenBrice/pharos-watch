@@ -11,7 +11,7 @@ export const TEZOS_POOL_IDENTITY_REVIEW_VERSION = "tezos-reviewed-v1";
  */
 export const DIRECT_POOL_REVIEW_VERSION = "direct-pool-v2";
 export const REVIEWED_DIRECT_POOL_TYPE_PATTERN = /slipstream|^raydium-|^aero-/;
-/** CoinGecko rows whose pool value liquidity v7.68 bounded, or could not bound for lack of a two-token composition. */
+/** Reviewed large CoinGecko reserves and corroborated sub-floor retirement readings. */
 export const CG_POOL_REVIEW_VERSION = "cg-pool-v1";
 
 /** Bounded kv_config queue of exact-ID live pools still lacking 24h volume after the hourly merge. */

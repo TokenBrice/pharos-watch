@@ -6,6 +6,7 @@ import type {
   RedemptionSettlementModel,
 } from "@shared/types/redemption";
 import type { YieldRankingsSummaryResponse } from "@shared/types/yield-summary";
+import { isRedemptionImpaired } from "@/lib/redemption-impairment";
 import type { PortfolioHolding } from "@/lib/portfolio-codec";
 
 export interface HoldingExitYieldRow {
@@ -39,7 +40,7 @@ export interface PortfolioExitYieldSummary {
   /** Sum of holdings with a measured immediate redemption capacity. */
   exitCapacityMeasuredUsd: number;
   exitCapacityUnmeasuredUsd: number;
-  flaggedExitCount: number;
+  flaggedExitCount: number | null;
   rows: HoldingExitYieldRow[];
 }
 
@@ -67,7 +68,6 @@ export function computePortfolioExitYieldOverlay(
 
   let exitCapacityMeasuredUsd = 0;
   let exitCapacityUnmeasuredUsd = 0;
-  let flaggedExitCount = 0;
 
   const rows: HoldingExitYieldRow[] = positive.map((holding) => {
     const redemption = redemptions?.coins[holding.coinId];
@@ -75,7 +75,8 @@ export function computePortfolioExitYieldOverlay(
     const yld = yieldById.get(holding.coinId);
 
     const immediateCapacityUsd =
-      redemption && redemption.resolutionState === "resolved"
+      redemption?.resolutionState === "resolved" && redemption.immediateCapacityUsd != null
+        && Number.isFinite(redemption.immediateCapacityUsd) && redemption.immediateCapacityUsd >= 0
         ? redemption.immediateCapacityUsd
         : null;
     const capacityUtilizationPct =
@@ -90,24 +91,12 @@ export function computePortfolioExitYieldOverlay(
     }
 
     let exitFlag: HoldingExitYieldRow["exitFlag"] = "unmeasured";
-    if (
-      redemption &&
-      (redemption.routeStatus === "paused" ||
-        redemption.routeStatus === "suspended" ||
-        redemption.routeStatus === "degraded")
-    ) {
+    if (isRedemptionImpaired(redemption)) {
       exitFlag = "impaired-route";
-      flaggedExitCount += 1;
+    } else if (immediateCapacityUsd !== null && holding.amount > immediateCapacityUsd) {
+      exitFlag = "exceeds-capacity";
     } else if (capacityUtilizationPct !== null) {
-      if (capacityUtilizationPct > 100) {
-        exitFlag = "exceeds-capacity";
-        flaggedExitCount += 1;
-      } else if (capacityUtilizationPct >= 25) {
-        exitFlag = "high-utilization";
-        flaggedExitCount += 1;
-      } else {
-        exitFlag = "ok";
-      }
+      exitFlag = capacityUtilizationPct >= 25 ? "high-utilization" : "ok";
     }
 
     const apy30d =
@@ -166,7 +155,8 @@ export function computePortfolioExitYieldOverlay(
     pysExcludedCoinIds,
     exitCapacityMeasuredUsd,
     exitCapacityUnmeasuredUsd,
-    flaggedExitCount,
+    flaggedExitCount: rows.some((row) => row.exitFlag === "unmeasured")
+      ? null : rows.filter((row) => row.exitFlag !== "ok").length,
     rows,
   };
 }

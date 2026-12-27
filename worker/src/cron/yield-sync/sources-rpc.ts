@@ -580,6 +580,31 @@ async function fetchRateHead(chain: string, rpc: ChainRpcConfig | undefined, api
   return parsed.success ? parsed.data.result : null;
 }
 
+// Run-local promises share both the pin and a failed admission across targets.
+// Start the lookup inside the existing batch slot, under its own deadline.
+function createRateHeadReader<Args extends unknown[]>(
+  load: (chain: string, ...args: Args) => ReturnType<typeof fetchRateHead>,
+) {
+  const heads = new Map<string, ReturnType<typeof fetchRateHead>>();
+  return (chain: string, ...args: Args) => {
+    const head = heads.get(chain) ?? load(chain, ...args);
+    heads.set(chain, head);
+    return head;
+  };
+}
+
+function createOptionalRateHeadReader(signal: AbortSignal, stateReads: number) {
+  return createRateHeadReader((chain, urls: string[], deadlineMs: number) => {
+    // A stalled header endpoint must leave time for the pinned state calls.
+    const shareMs = Math.floor((deadlineMs - Date.now()) / (1 + stateReads));
+    return runOptionalRpcEndpointPasses(urls, deadlineMs, (attempt) =>
+      fetchEvmBlockHeaderAtTag(chain, "latest", {
+        ...attempt, timeoutMs: Math.min(attempt.timeoutMs, shareMs), extraRpcUrls: urls, signal, maxRetries: 0,
+      }),
+    );
+  });
+}
+
 async function readRateBatch(
   reads: RpcWord[],
   rpc: ChainRpcConfig | undefined,
@@ -706,20 +731,15 @@ export async function fetchOnChainRates(
     // Required rates take priority over optional TVL. Each slot handles its
     // endpoint failover and explorer reads serially under the same deadline.
     // Cache the in-flight promise as well as the result across chunks and TVL reads.
-    const heads = new Map<string, ReturnType<typeof fetchRateHead>>();
+    const readHead = createRateHeadReader((chain) => fetchRateHead(chain, getChainRpc(chainRpcs, chain), etherscanApiKey, budget));
     const runBatches = (groups: RpcWord[][]) =>
       mapWithConcurrency(groups, ON_CHAIN_RATE_MAX_CONCURRENCY, async (batch) => {
         const options = requestOptions(budget);
         if (!batch.length || !options) return;
         const chain = batch[0].config.chain;
         const rpc = getChainRpc(chainRpcs, chain);
-        let head = heads.get(chain);
-        if (!head) {
-          head = fetchRateHead(chain, rpc, etherscanApiKey, budget);
-          heads.set(chain, head);
-        }
         for (const read of batch) read.attempted = true;
-        const header = await head;
+        const header = await readHead(chain);
         if (!header) {
           for (const read of batch) read.failure = requestOptions(budget) ? "block-header-unavailable" : "deadline-exceeded";
           return;
@@ -729,7 +749,7 @@ export async function fetchOnChainRates(
     await runBatches(batches);
     for (const read of reads) {
       if (read.raw && read.config.tvlRead?.kind === "astherus-net-usdf") {
-        const head = await heads.get(read.config.chain);
+        const head = await readHead(read.config.chain);
         if (head) await readAstherusNetBacking(read, head.number, chainRpcs, options.prices, budget);
         signal?.throwIfAborted();
       }
@@ -829,6 +849,7 @@ export async function fetchCompoundV3SupplyRates(
   const telemetry = createOptionalRpcFamilyTelemetry(targets.length);
   const accountedTargets = new Set<string>();
   const budget = createOptionalSourceBudget("Compound V3 supply rates", OPTIONAL_PROTOCOL_RPC_BUDGET_MS, signal);
+  const readHead = createOptionalRateHeadReader(budget.signal, 3);
   try {
     for (const [index, target] of targets.entries()) {
       const targetLabel = buildOptionalRpcTargetLabel(target.chain, target.symbol);
@@ -850,9 +871,16 @@ export async function fetchCompoundV3SupplyRates(
           budget.deadlineMs - Date.now(),
           targets.length - index,
         );
+        const head = await readHead(target.chain, extraRpcUrls, targetDeadlineMs);
+        if (!head) {
+          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "block-header-unavailable");
+          accountedTargets.add(targetLabel);
+          continue;
+        }
         const fetchCompoundWord = (data: string) =>
           runOptionalRpcEndpointPasses<bigint>(extraRpcUrls, targetDeadlineMs, (attempt) =>
-            fetchEvmUint256AtBlock(target.chain, target.comet, data, "latest", {
+            fetchEvmUint256AtBlock(target.chain, target.comet, data, head.number, {
+              observedHeadBlock: head.number,
               extraRpcUrls,
               signal: budget.signal,
               maxRetries: 0,
@@ -925,7 +953,7 @@ export async function fetchCompoundV3SupplyRates(
             sourceKey: `protocol-api:compound-v3-supply:${target.chain}:${target.comet.toLowerCase()}`,
             yieldSource: `Compound V3 (${target.chain})`,
             yieldType: "lending-opportunity",
-            sourceObservedAt: Math.floor(Date.now() / 1000),
+            sourceObservedAt: head.timestamp,
             comparisonAnchorObservedAt: null,
           },
         });
@@ -1030,7 +1058,7 @@ function buildAaveTargetLabel(target: AaveV3RateTarget): string {
 
 export interface AaveV3SupplyRateRow {
   venue?: PinnedReserveVenue;
-  sourceObservedAt?: number;
+  sourceObservedAt: number;
   stablecoinId: string;
   symbol: string;
   chain: string;
@@ -1081,7 +1109,7 @@ async function readPinnedReserve(
   if (((config >> 48n) & 255n) !== decimals) return null;
   const check = await fetchEvmBlockHeader(chain, head.header.number, options);
   if (check?.hash !== head.header.hash || check.timestamp !== head.header.timestamp) return null;
-  return { hex, supply, sourceObservedAt: head.header.timestamp };
+  return { hex, supply, ...head.header };
 }
 
 export async function fetchAaveV3SupplyRates(
@@ -1107,6 +1135,7 @@ export async function fetchAaveV3SupplyRates(
   }
 
   const budget = createOptionalSourceBudget("Aave V3 supply rates", options?.budgetMs ?? AAVE_V3_RPC_BUDGET_MS, signal);
+  const readHead = createOptionalRateHeadReader(budget.signal, 2);
   const aaveBatchSize = options?.maxConcurrency ?? AAVE_V3_RPC_MAX_CONCURRENCY;
 
   try {
@@ -1154,8 +1183,10 @@ export async function fetchAaveV3SupplyRates(
           try {
             telemetry.attemptedCount += 1;
             const pin = venue ? await readPinnedReserve(target, venue, callData, budget.signal, batchDeadlineMs) : null;
-            if (venue && !pin) {
-              recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "pinned-reserve-unavailable");
+            const head = venue ? pin : await readHead(target.chain, rpcUrls, batchDeadlineMs);
+            if (!head) {
+              recordOptionalRpcMiss(telemetry, target.chain, targetLabel,
+                venue ? "pinned-reserve-unavailable" : "block-header-unavailable");
               accountedTargets.add(targetLabel);
               return;
             }
@@ -1163,7 +1194,8 @@ export async function fetchAaveV3SupplyRates(
               rpcUrls,
               batchDeadlineMs,
               (attempt) =>
-                fetchEvmCallHexAtBlock(target.chain, poolAddress, callData, "latest", {
+                fetchEvmCallHexAtBlock(target.chain, poolAddress, callData, head.number, {
+                  observedHeadBlock: head.number,
                   extraRpcUrls: rpcUrls,
                   signal: budget.signal,
                   maxRetries: 0,
@@ -1217,8 +1249,9 @@ export async function fetchAaveV3SupplyRates(
                   target.chain,
                   aTokenAddress,
                   TOTAL_SUPPLY_SELECTOR,
-                  "latest",
+                  head.number,
                   {
+                    observedHeadBlock: head.number,
                     extraRpcUrls: rpcUrls,
                     signal: budget.signal,
                     maxRetries: 0,
@@ -1262,7 +1295,8 @@ export async function fetchAaveV3SupplyRates(
               symbol: target.symbol,
               chain: target.chain,
               assetAddress: target.assetAddress,
-              ...(pin ? { venue, sourceObservedAt: pin.sourceObservedAt } : {}),
+              ...(venue ? { venue } : {}),
+              sourceObservedAt: head.timestamp,
               apy,
               sourceTvlUsd,
             });

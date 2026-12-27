@@ -26,10 +26,10 @@ Every stablecoin with `flags.yieldBearing: true` and `active` or `pre-launch` li
 
 Open USD (`ousd-open-standard`) is not a holder-yield asset: its [reserve page](https://reserves.bridge.xyz/ousd) describes earnings shared with platforms, not on-chain holder return (no intentional gap needed). Origin Dollar's `OUSD` native pool belongs to `ousd-origin-protocol`; address or chain-scoped symbol evidence cannot transfer it to Open USD. Revisit if a holder-return instrument or identity-bound lending market appears.
 
-| Field         | Type        | Description                                                                                   |
-| ------------- | ----------- | --------------------------------------------------------------------------------------------- |
-| `yieldSource` | `string`    | Human-readable source name (e.g. "Ethena staking"). Optional for auto-discovered lending rows |
-| `yieldType`   | `YieldType` | Mechanism classification (see below). Optional for auto-discovered lending rows               |
+| Field | Type | Description |
+| --- | --- | --- |
+| `yieldSource` | `string` | Human-readable source name (e.g. "Ethena staking"). Optional for auto-discovered lending rows |
+| `yieldType` | `YieldType` | Mechanism classification (see below). Optional for auto-discovered lending rows |
 
 ### Yield Types
 
@@ -588,7 +588,8 @@ During a Worker rollback, Pages applies the same benchmark-unit guard to the ful
 - Full and summary rankings and history publish `_meta` with `updatedAt`, `ageSeconds`, `status`, `assessedAt`, `freshBudgetSec`, `degradedBudgetSec`, and nullable `reason`. Assessment fields are required whenever `_meta` is present.
 - Full, summary and coin rankings bound browser and edge reuse by the earliest evidence transition across the cohort, including source, benchmark and Safety clocks. This includes the first second a future source, comparison anchor or benchmark fetch enters the allowed clock skew. Conditional responses retain the original deadline.
 - Site-only coin rankings expose `cohortValidUntil` (Unix seconds). The browser withdraws live rank and movement at this full-cohort evidence deadline, even if the coin's PYS remains eligible.
-- Summary rows retain `benchmarkSelectionMode`, `benchmarkIsFallback`, benchmark age bounds, `provenance.sourceMaxAgeSeconds`, selected anomalies, and up to eight alternate lane projections (`yieldType`, `yieldSource`, `apy30d`). `alternateSourceCount` stays complete; source-board lanes disclose omissions and missing anomaly evidence. Feed fallback is independent of selection policy.
+- Summary rows retain `benchmarkSelectionMode`, `benchmarkIsFallback`, benchmark age bounds, `provenance.sourceMaxAgeSeconds`, `provenance.sourceFetchedAt`, selected anomalies, and up to eight alternate lane projections (`yieldType`, `yieldSource`, `apy30d`). `alternateSourceCount` stays complete; source-board lanes disclose omissions and missing anomaly evidence. Feed fallback is independent of selection policy.
+- Cached delivery-only scores expire on the first whole second beyond the published budget. DeFiLlama uses the pool batch clock, Pendle and Beefy their own fetch clocks, including on Portfolio and Screener. Missing delivery evidence withholds the score.
 - Detailed provenance retains nullable `sourceObservedAt` and `sourceAgeSeconds` without discarding other evidence. `apy30dAnchorObservedAt` is the anchor of a share-price `apy30d` and null otherwise. Unavailable `medianApy` remains null. Rankings, alternatives, and history preserve raw nonnegative `sourceRisk.rewardShare`, including ratios above 1. Public serialization does not replace unavailable values with zero or cap persisted evidence.
 - Source selection ranks start with the published winner. When a vault's Morpho net quote wins among multiple sources, the full decision ledger adds optional `selectedReasonDetail: "morpho-net-preferred"`. Both projections use the existing reason codes so older Workers can read the cache.
 - Safety provenance preserves the accepted safety generation and its original `publishedAt`, with `maxAgeSeconds: 86400`; publishing a new yield generation never renews the safety clock. `safety-snapshot-coverage` is emitted only for measured coverage below the shared 0.75 floor; unavailable coverage names `safety-snapshot-unavailable`, while `safety-snapshot-held` is a quality advisory.

@@ -1,6 +1,6 @@
 # One-shot historical backfills
 
-> **Agent navigation** — Read the matched section only: [Operator contract](#operator-contract) · [Transport safety](#transport-safety) · [Interruption and cleanup](#interruption-and-cleanup) · [Classification evidence](#classification-evidence) · [Supply history](#backfill-supply-history) · [PSI history](#backfill-stability-index) · [Depeg replay](#backfill-depegs) · [Depeg audit](#audit-depeg-history) · [Reference-market artifacts](#repair-reference-market-artifacts) · [CG prices](#backfill-cg-prices) · [Yield history](#backfill-yield-history) · [Mint/burn ingestion](#backfill-mint-burn) · [Mint/burn prices](#backfill-mint-burn-prices) · [Roundtrip reclassification](#reclassify-atomic-roundtrips) · [TAPE](#backfill-tape) · [Blacklist balances](#backfill-blacklist-current-balances) · [JLTXX capture](#bootstrap-jltxx-reserves).
+> **Agent navigation** — Read the matched section only: [Operator contract](#operator-contract) · [Transport safety](#transport-safety) · [Interruption and cleanup](#interruption-and-cleanup) · [Classification evidence](#classification-evidence) · [Supply history](#backfill-supply-history) · [PSI history](#backfill-stability-index) · [Depeg replay](#backfill-depegs) · [Depeg audit](#audit-depeg-history) · [Reference-market artifacts](#repair-reference-market-artifacts) · [CG prices](#backfill-cg-prices) · [Yield history](#backfill-yield-history) · [Mint/burn ingestion](#backfill-mint-burn) · [Mint/burn prices](#backfill-mint-burn-prices) · [Roundtrip reclassification](#reclassify-atomic-roundtrips) · [TAPE](#backfill-tape) · [Blacklist historical USD](#backfill-blacklist-historical-usd) · [Blacklist balances](#backfill-blacklist-current-balances) · [JLTXX capture](#bootstrap-jltxx-reserves).
 
 These operator jobs run outside the deployed Worker. Their former HTTP routes are unregistered (authenticated requests return 404); they are not admin dashboard actions. Recurring repairs remain in the Worker.
 
@@ -16,7 +16,7 @@ Default database is `stablecoin-db`, default target is remote; `--database <name
 
 `--query` retains the documented parameter spelling, values, repeated keys and continuation cursors. `--body-json` retains optional body/query precedence where supported. `--method GET` is accepted only for audit previews; otherwise POST is the default. The CLI writes the unchanged job response body plus a final newline and exits nonzero on a non-2xx response. Save the output receipt and review embedded `errors`, `done`, `continuationCursor`, `hasMore` and any unavailable-input diagnostics before continuing: a successful process exit does not certify complete historical coverage.
 
-Live operation requires `--execute`. Without it only an explicit supported preview query is accepted: `dry-run=true` for depegs, PSI, depeg audit, `repair-reference-market-artifacts`, mint/burn prices or TAPE; `dryRun=true` for blacklist balances. Supply history also accepts `dry-run=true`. CG prices, ingestion, yield history, roundtrip reclassification and staged reserve capture require execution. Never assume an ignored parameter makes a command read-only.
+Live operation requires `--execute`. Without it only an explicit supported preview query is accepted: `dry-run=true` for depegs, PSI, depeg audit, `repair-reference-market-artifacts`, mint/burn prices or TAPE; `dryRun=true` for blacklist balances and historical USD. Supply history also accepts `dry-run=true`. CG prices, ingestion, yield history, roundtrip reclassification and staged reserve capture require execution. Never assume an ignored parameter makes a command read-only.
 
 Before writing, record the exact scope, schema/release identity, a fresh D1 Time Travel bookmark and the prior rows needed for reconciliation. Use bounded windows/batches and run one operator job at a time. Existing algorithm leases and guarded publication checks are retained, but there is no HTTP idempotency reservation or automatic replay. `--idempotency-key` is a run identity for live price repair and staged capture, not a generic retry guarantee. On interruption reconcile committed rows before explicitly resuming; do not blindly retry a destructive replay. No migration or deletion of product tables is part of this cutover.
 
@@ -38,6 +38,7 @@ The atomic jobs listed below (owned by `ATOMIC_IMPORT_BACKFILL_JOBS` in `worker/
 | `reclassify-atomic-roundtrips` | Per-hour aggregate delete/insert pairs after reclassification. |
 | `repair-reference-market-artifacts` | Artifact deletes and marked PSI corrections for the closures packed into one batch. |
 | `bootstrap-jltxx-reserves` | Fenced composition/state/history publication under the live reserve lease. |
+| `backfill-blacklist-historical-usd` | Guarded event valuation batches and subsequent derived-cache invalidation. |
 | `backfill-blacklist-current-balances` | Conditional Tron address-alias canonicalization plus alias deletion in one batch; the job-level gate applies even to non-Tron scopes. |
 
 Only those jobs accept `--allow-atomic-import`; previews reject it and do not import. Single-statement writes use commands even in the atomic lane. Multi-statement batches in the atomic lane use one **unchunked** `--file` import for each existing algorithm batch, not one transaction for the whole job. Do not split a destructive batch to avoid the gate. Schedule these jobs in a coordinated maintenance window: [Wrangler's remote import implementation](https://github.com/cloudflare/workers-sdk/blob/wrangler%404.129.0/packages/wrangler/src/d1/execute.ts) warns that **D1 may be unavailable to the live Worker during import**. The flag explicitly acknowledges that impact; `--execute` alone is insufficient. A completed import commits atomically, but killing the operator process or losing the response does not prove rollback.
@@ -65,6 +66,16 @@ These Wrangler examples are operator instructions, not checks to run during impl
 
 `ONE_SHOT_BACKFILL_JOBS` and `ATOMIC_IMPORT_BACKFILL_JOBS` in `worker/scripts/one-shot-backfill.ts` own the job/transport inventory. Recurring repairs stay deployed; shared historical-price, extraction and day-window libraries remain shared runtime code. This runbook is an operating contract, not proof that historical repairs completed.
 
+## backfill-blacklist-historical-usd
+
+Preview the oldest unsuppressed events with known native amounts and missing event-time USD values. Omit `stablecoin` for all historically priced assets. The default limit is 100, with a maximum of 500.
+
+```bash
+npx tsx worker/scripts/one-shot-backfill.ts backfill-blacklist-historical-usd --query 'dryRun=true&stablecoin=XAUT&limit=50'
+```
+
+Review each disposition, price clock and source. Supply history takes precedence over CoinGecko and DefiLlama charts. Leave retryable and irreducible gaps unpriced. In an approved maintenance window follow [transport safety](#transport-safety), repeat the reviewed scope with `dryRun=false` and add `--execute --allow-atomic-import`. The job rereads evidence and updates only unchanged, still-unpriced events. Reconcile `updated` against `recovered` and verify cache invalidation. To continue, keep the symbol scope and pass the last reviewed event ID as URL-encoded `afterId` to both commands. Unknown IDs fail. Revisit deferred rows separately.
+
 ## backfill-blacklist-current-balances
 
 Admin-only one-shot backfill job for `blacklist_current_balances`, intended for blacklist configs whose historical events were ingested before the current-balance cache existed.
@@ -75,12 +86,12 @@ Admin-only one-shot backfill job for `blacklist_current_balances`, intended for 
 
 **Query parameters**
 
-| Param        | Type      | Default | Description                                                                                   |
-| ------------ | --------- | ------- | --------------------------------------------------------------------------------------------- |
-| `stablecoin` | `string`  | —       | Optional uppercase symbol filter; only configs whose `stablecoinId` is active are eligible |
-| `chainId`    | `string`  | —       | Optional chain filter matching the blacklist contract config `chainId`                        |
-| `limit`      | `integer` | `500`   | Max newest canonical addresses per config (`2000` max); retain their transition history |
-| `dryRun`     | `"true"`  | —       | Preview the execution snapshot fold, including retained freezes after releases; unconfirmed Tron order is withheld |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `stablecoin` | `string` | — | Optional uppercase symbol filter; only configs whose `stablecoinId` is active are eligible |
+| `chainId` | `string` | — | Optional chain filter matching the blacklist contract config `chainId` |
+| `limit` | `integer` | `500` | Max newest canonical addresses per config (`2000` max); retain their transition history |
+| `dryRun` | `"true"` | — | Preview the execution snapshot fold, including retained freezes after releases; unconfirmed Tron order is withheld |
 
 `400` is returned when the filters match no configured blacklist contracts.
 
@@ -115,14 +126,14 @@ For commodity-pegged assets, bounded replays limit the peer-median reference fet
 
 **Query parameters**
 
-| Param         | Type                               | Default | Description                                                           |
-| ------------- | ---------------------------------- | ------- | --------------------------------------------------------------------- |
-| `stablecoin`  | `string`                           | —       | Process a single stablecoin ID                                        |
-| `batch`       | `integer`                          | `0`     | Batch offset (3 coins per batch)                                      |
-| `dry-run`     | `"true"`                           | —       | Preview replay-vs-backfill differences without writing `depeg_events` |
-| `startDay`    | `integer \| ISO date (YYYY-MM-DD)` | —       | Lower bound for bounded replay compare/mutation                       |
-| `endDay`      | `integer \| ISO date (YYYY-MM-DD)` | —       | Upper bound for bounded replay compare/mutation                       |
-| `contextDays` | `integer`                          | `7`     | Extra replay context days on each side of a bounded window (max `90`) |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `stablecoin` | `string` | — | Process a single stablecoin ID |
+| `batch` | `integer` | `0` | Batch offset (3 coins per batch) |
+| `dry-run` | `"true"` | — | Preview replay-vs-backfill differences without writing `depeg_events` |
+| `startDay` | `integer \| ISO date (YYYY-MM-DD)` | — | Lower bound for bounded replay compare/mutation |
+| `endDay` | `integer \| ISO date (YYYY-MM-DD)` | — | Upper bound for bounded replay compare/mutation |
+| `contextDays` | `integer` | `7` | Extra replay context days on each side of a bounded window (max `90`) |
 
 Epoch text requires unsigned integer digits or calendar-valid ISO date/date-time text; signed/decimal tokens and rollover dates such as February 30 are rejected before repair-window selection.
 
@@ -144,18 +155,18 @@ Protocol-TVL fallback additionally requires a commodity peg and a dedicated toke
 
 **Query parameters**
 
-| Param                           | Type                               | Default | Description                                                                               |
-| ------------------------------- | ---------------------------------- | ------- | ----------------------------------------------------------------------------------------- |
-| `stablecoin`                    | `string`                           | —       | Process a single stablecoin ID                                                            |
-| `batch`                         | `integer`                          | `0`     | Batch offset for chunked processing                                                       |
-| `batchSize`                     | `integer`                          | `10`    | Coins per batch                                                                           |
-| `dry-run`                       | `"true"`                           | —       | Count eligible writes in `candidateRows`                                                   |
-| `price-clock-only`              | `"true"`                           | —       | Repair missing observation clocks from matching dated market quotes and retained valuations |
-| `overwrite`                     | `"true"`                           | —       | Replace existing `(stablecoin, day)` rows instead of leaving them untouched               |
-| `startDay`                      | `integer \| ISO date (YYYY-MM-DD)` | —       | Lower bound for UTC daily rows written                                                    |
-| `endDay`                        | `integer \| ISO date (YYYY-MM-DD)` | —       | Upper bound for UTC daily rows written; future values clamp to the last completed UTC day |
-| `windowDays`                    | `integer`                          | `30` when windowed | Window size (`1`–`90`); explicit values persist through cursors. Omitting all window/cursor/date parameters processes unbounded history. |
-| `cursor`                        | `string`                           | —       | Opaque continuation cursor pinned to the original coin selection; cursor-only requests resume the stored coin scope and window size (conflicting coin/batch flags or legacy cursors reject with 400), while an explicit `windowDays` overrides and persists a new size |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `stablecoin` | `string` | — | Process a single stablecoin ID |
+| `batch` | `integer` | `0` | Batch offset for chunked processing |
+| `batchSize` | `integer` | `10` | Coins per batch |
+| `dry-run` | `"true"` | — | Count eligible writes in `candidateRows` |
+| `price-clock-only` | `"true"` | — | Repair missing observation clocks from matching dated market quotes and retained valuations |
+| `overwrite` | `"true"` | — | Replace existing `(stablecoin, day)` rows instead of leaving them untouched |
+| `startDay` | `integer \| ISO date (YYYY-MM-DD)` | — | Lower bound for UTC daily rows written |
+| `endDay` | `integer \| ISO date (YYYY-MM-DD)` | — | Upper bound for UTC daily rows written; future values clamp to the last completed UTC day |
+| `windowDays` | `integer` | `30` when windowed | Window size (`1`–`90`); explicit values persist through cursors. Omitting all window/cursor/date parameters processes unbounded history. |
+| `cursor` | `string` | — | Opaque continuation cursor pinned to the original coin selection; cursor-only requests resume the stored coin scope and window size (conflicting coin/batch flags or legacy cursors reject with 400), while an explicit `windowDays` overrides and persists a new size |
 
 ## backfill-stability-index
 
@@ -169,11 +180,11 @@ The replay supply window includes the full 21-day lookback needed by target/prio
 
 **Query parameters**
 
-| Param      | Type                               | Default                | Description                                                                      |
-| ---------- | ---------------------------------- | ---------------------- | -------------------------------------------------------------------------------- |
-| `dry-run`  | `"true"`                           | —                      | Preview the rebuild window and change summary without mutating `stability_index` |
-| `startDay` | `integer \| ISO date (YYYY-MM-DD)` | earliest depeg day     | Lower bound for rebuilt UTC days                                                 |
-| `endDay`   | `integer \| ISO date (YYYY-MM-DD)` | last completed UTC day | Upper bound for rebuilt UTC days                                                 |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `dry-run` | `"true"` | — | Preview the rebuild window and change summary without mutating `stability_index` |
+| `startDay` | `integer \| ISO date (YYYY-MM-DD)` | earliest depeg day | Lower bound for rebuilt UTC days |
+| `endDay` | `integer \| ISO date (YYYY-MM-DD)` | last completed UTC day | Upper bound for rebuilt UTC days |
 
 ## backfill-cg-prices
 
@@ -181,11 +192,11 @@ Backfills market prices for the PSI-eligible universe, including off-catalog his
 
 **Query parameters**
 
-| Param        | Type      | Default | Description                         |
-| ------------ | --------- | ------- | ----------------------------------- |
-| `stablecoin` | `string`  | —       | Process a single stablecoin ID      |
-| `batchSize`  | `integer` | `10`    | Coins per batch                     |
-| `batch`      | `integer` | `0`     | Batch offset for chunked processing |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `stablecoin` | `string` | — | Process a single stablecoin ID |
+| `batchSize` | `integer` | `10` | Coins per batch |
+| `batch` | `integer` | `0` | Batch offset for chunked processing |
 
 ## backfill-yield-history
 
@@ -193,11 +204,11 @@ Backfills protocol API yield-history rows for the curated `TARGET_YIELD_HISTORY_
 
 **Query parameters**
 
-| Param        | Type      | Default | Description                              |
-| ------------ | --------- | ------- | ---------------------------------------- |
-| `stablecoin` | `string`  | —       | Process a single supported stablecoin ID |
-| `batchSize`  | `integer` | `10`    | Coins per batch                          |
-| `batch`      | `integer` | `0`     | Batch offset for chunked processing      |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `stablecoin` | `string` | — | Process a single supported stablecoin ID |
+| `batchSize` | `integer` | `10` | Coins per batch |
+| `batch` | `integer` | `0` | Batch offset for chunked processing |
 
 ## backfill-tape
 
@@ -207,14 +218,14 @@ Runs the same TAPE projectors as `project-tape` with operator window/limit overr
 
 Query parameters win when the same field is supplied in both places.
 
-| Param     | Type      | Default | Description                                                            |
-| --------- | --------- | ------- | ---------------------------------------------------------------------- |
-| `class`   | `string`  | all     | Query-only repeatable projector filter, for example `class=depeg.opened` |
-| `since`   | `integer` | none    | Lower source-row timestamp bound in Unix seconds                       |
-| `until`   | `integer` | none    | Upper source-row timestamp bound in Unix seconds                       |
-| `maxRows` | `integer` | `5000`  | Per-class scan cap, min `1`, max `50000`                               |
-| `dryRun`  | `boolean` | `false` | Compute results without writing rows or advancing projector watermarks |
-| `dry-run` | `boolean` | `false` | Query/body alias for `dryRun`                                          |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `class` | `string` | all | Query-only repeatable projector filter, for example `class=depeg.opened` |
+| `since` | `integer` | none | Lower source-row timestamp bound in Unix seconds |
+| `until` | `integer` | none | Upper source-row timestamp bound in Unix seconds |
+| `maxRows` | `integer` | `5000` | Per-class scan cap, min `1`, max `50000` |
+| `dryRun` | `boolean` | `false` | Compute results without writing rows or advancing projector watermarks |
+| `dry-run` | `boolean` | `false` | Query/body alias for `dryRun` |
 
 Supported classes come from `TAPE_PROJECTOR_JOBS` in `worker/src/lib/tape-projectors/registry.ts`. `dews.band_transitions` emits both `dews.escalated` and `dews.deescalated` events. `depeg.resolved` projects only recovery-backed closures, not coverage-loss, orphan, or superseded-direction terminal rows.
 
@@ -288,13 +299,13 @@ If `configKey` is omitted, the job auto-selects one tracked EVM config using a c
 
 **Request body or query parameters**
 
-| Param       | Type      | Default         | Description                                                                              |
-| ----------- | --------- | --------------- | ---------------------------------------------------------------------------------------- |
-| `configKey` | `string`  | auto-selected   | Optional config key: `{chainId}-{contractAddress}` across the tracked EVM issuance-chain set |
-| `fromBlock` | `integer` | from sync state | Start block override                                                                     |
-| `toBlock`   | `integer` | finalized head  | End block override (clamped to the validated chain-specific finalized head)              |
-| `chunkSize` | `integer` | `50000`         | Block span per fetch chunk (max 50000)                                                   |
-| `maxChunks` | `integer` | `24`            | Maximum chunks to process per request                                                    |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `configKey` | `string` | auto-selected | Optional config key: `{chainId}-{contractAddress}` across the tracked EVM issuance-chain set |
+| `fromBlock` | `integer` | from sync state | Start block override |
+| `toBlock` | `integer` | finalized head | End block override (clamped to the validated chain-specific finalized head) |
+| `chunkSize` | `integer` | `50000` | Block span per fetch chunk (max 50000) |
+| `maxChunks` | `integer` | `24` | Maximum chunks to process per request |
 
 Every EVM response uses the cron's shared identity validator regardless of conservation-law support. Removed logs, wrong emitters or topics/direction, out-of-range blocks, inconsistent block hashes and conflicting duplicate identities fail the chunk with `502` before ingestion writes; retry the range after the provider response is corrected.
 
@@ -316,10 +327,10 @@ After any failure, reconcile uncertain atomic-import receipts using [Interruptio
 
 **Query parameters**
 
-| Param          | Type      | Default         | Description                                                                                                                                 |
-| -------------- | --------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `since`        | `integer` | `now - 90 days` | Unix seconds cutoff for group discovery; `0` requests a full-table sweep and may exceed D1 CPU limits without `stablecoinId` |
-| `stablecoinId` | `string`  | —               | Optional Pharos stablecoin ID filter applied to group discovery                                                                                  |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `since` | `integer` | `now - 90 days` | Unix seconds cutoff for group discovery; `0` requests a full-table sweep and may exceed D1 CPU limits without `stablecoinId` |
+| `stablecoinId` | `string` | — | Optional Pharos stablecoin ID filter applied to group discovery |
 | `cursor` | `string` | — | JSON string returned as `nextCursor`; continue with the same `since` and `stablecoinId` |
 
 **Response**
@@ -376,15 +387,15 @@ The audit can only rule on episodes whose stored move CoinGecko's own history do
 
 **Query parameters**
 
-| Param        | Type                                                   | Default  | Description                                                                                                                 |
-| ------------ | ------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `limit`      | `integer`                                              | `25`     | Max events or repair candidates to inspect per request (`max 25`)                                                           |
-| `offset`     | `integer`                                              | `0`      | Pagination offset                                                                                                           |
-| `dry-run`    | `"true"`                                               | GET required; POST optional | Preview only; POST without it may mutate |
-| `min-supply` | `integer`                                              | `0`      | Minimum audit supply (USD) |
-| `symbol`     | `string`                                               | —        | Case-insensitive filter |
-| `repair`     | `"synthetic-splits" \| "contradictory-recovery-price"` | —        | Preview or execute the selected repair instead of CG audit |
-| `delete`     | `string`                                               | —        | POST-only comma-separated exact IDs; skips CG audit; `dry-run=true` previews deletion |
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| `limit` | `integer` | `25` | Max events or repair candidates to inspect per request (`max 25`) |
+| `offset` | `integer` | `0` | Pagination offset |
+| `dry-run` | `"true"` | GET required; POST optional | Preview only; POST without it may mutate |
+| `min-supply` | `integer` | `0` | Minimum audit supply (USD) |
+| `symbol` | `string` | — | Case-insensitive filter |
+| `repair` | `"synthetic-splits" \| "contradictory-recovery-price"` | — | Preview or execute the selected repair instead of CG audit |
+| `delete` | `string` | — | POST-only comma-separated exact IDs; skips CG audit; `dry-run=true` previews deletion |
 
 ### Live audit and repair
 

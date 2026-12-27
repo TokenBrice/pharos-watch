@@ -116,6 +116,7 @@ export const SCHEMA_DICTIONARY_08_YIELD: SchemaDictionaryFragment = {
     "YieldRankingsSummaryResponse.rankings.rankPysDelta": "Signed change in Pharos Yield Score points since the prior publication, or null.",
     "YieldRankingsSummaryResponse.rankings.provenance": "Compact source-freshness, safety-hydration, and anomaly provenance for this summary row, or null.",
     "YieldRankingsSummaryResponse.rankings.provenance.sourceFreshness": "Freshness verdict of the selected yield source (`fresh`, `stale`, or `unknown`).",
+    "YieldRankingsSummaryResponse.rankings.provenance.sourceFetchedAt": "Fetch timestamp in Unix seconds (UTC) when the selected yield source was polled, or null.",
     "YieldRankingsSummaryResponse.rankings.provenance.sourceMaxAgeSeconds": "Maximum allowed age in seconds for the selected yield source before staleness, or null.",
     "YieldRankingsSummaryResponse.rankings.provenance.sourceSwitch": "True when the winning primary yield source changed relative to the previous publication.",
     "YieldRankingsSummaryResponse.rankings.provenance.usedDefaultSafety": "True when default fallback safety assumptions were used instead of a live Safety Score.",

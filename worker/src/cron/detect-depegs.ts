@@ -14,7 +14,7 @@ import { decideDepegAsset, emitDepegDiagnostics } from "./depeg-detection/decisi
 import { hydrateDepegDetection, loadOpenEventPages } from "./depeg-detection/hydration";
 import { detectionPrice, hasIncompatibleParityPrice, sourceObservationClock } from "./depeg-detection/reference-policy";
 import { MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
-import { persistDepegCommands } from "./depeg-detection/persistence";
+import { DepegPersistenceError, persistDepegCommands } from "./depeg-detection/persistence";
 import { logOpenDepegEventLimitReached } from "../lib/depeg-helpers";
 import {
   buildDuplicateOpenEventRepair,
@@ -128,10 +128,18 @@ export async function detectDepegEvents(
   );
 
   const duplicateRepair = buildDuplicateOpenEventRepair(hydrated.openRows);
+  let repairError: DepegPersistenceError | undefined;
   if (duplicateRepair.commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, duplicateRepair.commands);
-    logWorkerEventArgs("handler", "info", `[depeg] Merged duplicate open events, ${operationCount} DB ops`);
+    try {
+      const operationCount = await persistDepegCommands(db, duplicateRepair.commands, undefined, signal);
+      logWorkerEventArgs("handler", "info", `[depeg] Merged duplicate open events, ${operationCount} DB ops`);
+    } catch (error) {
+      if (!(error instanceof DepegPersistenceError)) throw error;
+      // A failed batch rolled back its keeper, including any merged coverage.
+      repairError = error;
+      for (const id of error.failures.keys()) duplicateRepair.openEvents.delete(id);
+    }
   }
 
   // Track event IDs that are still legitimately open after this run.
@@ -139,6 +147,7 @@ export async function detectDepegEvents(
   // Track coins that are still part of the current PSI universe, even when a
   // partial upstream payload omits them entirely for this run.
   const trackedCoinIds = new Set<string>(PSI_ELIGIBLE_META_BY_ID.keys());
+  repairError?.failures.forEach((_, id) => trackedCoinIds.add(id));
   const commands: DepegPersistenceCommand[] = [];
   const observations = new Map<string, DepegObservationOutcome>();
   const nominalReferenceIds = new Set<string>();
@@ -147,6 +156,7 @@ export async function detectDepegEvents(
 
   for (const asset of assets) {
     throwIfAborted(signal);
+    if (repairError?.failures.has(asset.id)) continue;
     const existing = duplicateRepair.openEvents.get(asset.id);
     const withheld = withheldSevereQuotes?.get(asset.id);
     const quarantine = !existing && withheld && (asset.price == null || asset.priceSource === "cached") &&
@@ -229,10 +239,15 @@ export async function detectDepegEvents(
     });
   }
 
+  function rethrowWithRepairFailures(error: unknown): never {
+    if (!repairError || !(error instanceof DepegPersistenceError)) throw error;
+    throw new DepegPersistenceError(new Map([...repairError.failures, ...error.failures]));
+  }
+
   // Execute main loop statements before orphan cleanup.
   if (commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, commands, hydrated.now);
+    const operationCount = await persistDepegCommands(db, commands, hydrated.now, signal).catch(rethrowWithRepairFailures);
     logWorkerEventArgs("handler", "info", `[depeg] Wrote ${operationCount} depeg event updates`);
   }
 
@@ -254,9 +269,10 @@ export async function detectDepegEvents(
   emitDepegDiagnostics(orphanRepair.diagnostics);
   if (orphanRepair.commands.length > 0) {
     throwIfAborted(signal);
-    const operationCount = await persistDepegCommands(db, orphanRepair.commands);
+    const operationCount = await persistDepegCommands(db, orphanRepair.commands, undefined, signal).catch(rethrowWithRepairFailures);
     logWorkerEventArgs("handler", "info", `[depeg] Closed ${operationCount} orphaned depeg events`);
   }
+  if (repairError) throw repairError;
   if (hydrated.openRowsLimitReached || orphanRows.length >= MAX_OPEN_DEPEG_EVENTS) {
     if (!hydrated.openRowsLimitReached) logOpenDepegEventLimitReached("orphan-cleanup");
     return { status: "held", reason: "depeg-open-event-limit-reached", census };

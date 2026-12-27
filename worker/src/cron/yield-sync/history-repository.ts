@@ -241,7 +241,7 @@ export async function loadYieldHistorySnapshots(
         const values = buildSourcePairValues(pairs);
         return {
           index: "idx_yield_hist_coin_source",
-          predicate: `(h.stablecoin_id, h.source_key) IN (VALUES ${values.sql})`,
+          predicate: `h.is_best = 0 AND (h.stablecoin_id, h.source_key) IN (VALUES ${values.sql})`,
           binds: values.binds,
         };
       }),

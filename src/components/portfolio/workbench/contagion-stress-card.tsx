@@ -107,14 +107,17 @@ export function ContagionStressCard({
     return picks;
   }, [artifact, rankedScenarios]);
 
+  const baseline = selection.generation && selection.generation === baselinePublicationGenerationId
+    ? baselineScoresById : undefined;
   const simulation = useMemo(
     () =>
       selection.showNumbers && activeScenario
-        ? simulatePortfolioContagionScenario(activeScenario, holdings, baselineScoresById)
+        ? simulatePortfolioContagionScenario(activeScenario, holdings, baseline)
         : null,
-    [selection.showNumbers, activeScenario, holdings, baselineScoresById],
+    [selection.showNumbers, activeScenario, holdings, baseline],
   );
 
+  const comparableCount = simulation ? simulation.rows.length - simulation.excludedCoinIds.length : 0;
   const computedIso = artifact
     ? new Date(artifact.computedAtSec * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC"
     : null;
@@ -252,21 +255,25 @@ export function ContagionStressCard({
                     </p>
                   </div>
                   <div className="pharos-inset px-3 py-2.5">
-                    <dt className="pharos-label">Impacted exposure</dt>
+                    <dt className="pharos-label">Known impacted exposure</dt>
                     <dd className="pharos-numeric mt-1 text-lg font-semibold text-foreground">
-                      {formatUsd(simulation.impactedUsd)}
-                      <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                        ({simulation.impactedSharePct.toFixed(1)}%)
-                      </span>
+                      {simulation.rows.every((row) => !row.impacted && row.modeledScore === null) ? "Unavailable" : formatUsd(simulation.impactedUsd)}
+                      {simulation.withoutStressedScoreCount === 0 ? (
+                        <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+                          ({simulation.impactedSharePct.toFixed(1)}%)
+                        </span>
+                      ) : null}
                     </dd>
                   </div>
                   <div className="pharos-inset px-3 py-2.5">
                     <dt className="pharos-label">Downgraded holdings</dt>
                     <dd className="pharos-numeric mt-1 text-lg font-semibold text-foreground">
-                      {simulation.downgradedCount}
-                      <span className="ml-1 text-xs font-normal text-muted-foreground">
-                        of {simulation.rows.length}
-                      </span>
+                      {comparableCount ? simulation.downgradedCount : "Unavailable"}
+                      {comparableCount > 0 && (
+                        <span className="ml-1 text-xs font-normal text-muted-foreground">
+                          of {comparableCount} comparable
+                        </span>
+                      )}
                     </dd>
                     {simulation.withoutStressedScoreCount > 0 ? (
                       <p className="mt-0.5 text-2xs text-muted-foreground">
@@ -335,11 +342,13 @@ export function ContagionStressCard({
                             </span>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">
-                            {row.coinId === simulation.rootId
-                              ? "Shock root"
-                              : row.inScenario
-                                ? `${row.minHop !== null ? `${row.minHop}-hop` : "Modeled"}${row.roles.length ? ` · ${row.roles.slice(0, 2).join(", ")}` : ""}`
-                                : "Unaffected in scenario"}
+                            {row.failureCode
+                              ? `Modeled unavailable (${row.failureCode})`
+                              : !row.inScenario
+                                ? "No modeled change stored"
+                                : row.coinId === simulation.rootId
+                                  ? "Shock root"
+                                  : `${row.minHop !== null ? `${row.minHop}-hop` : "Modeled"}${row.roles.length ? ` · ${row.roles.slice(0, 2).join(", ")}` : ""}`}
                           </TableCell>
                         </TableRow>
                       );

@@ -69,10 +69,12 @@ export function ExitYieldOverlayCard({
           <div className="pharos-inset px-3 py-2.5">
             <dt className="pharos-label">Exit capacity flags</dt>
             <dd className="pharos-numeric mt-1 text-lg font-semibold text-foreground">
-              {summary.flaggedExitCount}
-              <span className="ml-1 text-xs font-normal text-muted-foreground">
-                of {summary.rows.length} holdings
-              </span>
+              {summary.flaggedExitCount ?? "Unavailable"}
+              {summary.flaggedExitCount !== null && (
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
+                  of {summary.rows.length} holdings
+                </span>
+              )}
             </dd>
             <p className="mt-0.5 text-2xs text-muted-foreground">
               Measured capacity on {formatUsd(summary.exitCapacityMeasuredUsd)}
@@ -140,9 +142,11 @@ export function ExitYieldOverlayCard({
                             : "pharos-numeric text-xs text-muted-foreground"
                       }
                     >
-                      {row.capacityUtilizationPct === null
-                        ? "—"
-                        : `${row.capacityUtilizationPct < 0.1 ? "<0.1" : row.capacityUtilizationPct.toFixed(1)}%`}
+                      {row.exitFlag === "impaired-route" ? "Impaired" : row.immediateCapacityUsd === 0
+                        ? "Exceeds capacity"
+                        : row.capacityUtilizationPct === null
+                          ? "—"
+                          : `${row.capacityUtilizationPct < 0.1 ? "<0.1" : row.capacityUtilizationPct.toFixed(1)}%`}
                     </span>
                   </TableCell>
                   <TableCell className="text-right">

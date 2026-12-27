@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 
 vi.mock("../../lib/evm-rpc", () => ({
+  fetchEvmBlockHeaderAtTag: vi.fn(async () => ({ number: 42, timestamp: Math.floor(Date.now() / 1000) - 12 })),
   fetchEvmCallHexAtBlock: vi.fn(),
   fetchEvmUint256AtBlock: vi.fn(),
 }));
@@ -13,47 +14,18 @@ vi.mock("../../lib/db-cache", () => ({
   setCacheIfNewer: vi.fn(async () => ({ written: true, skippedBecauseNewer: false })),
 }));
 
-// Every sibling supplemental family reaches the network. Only the Aave family is
-// under test here, so the other fetchers reject and their families fall back to an
-// empty result, which is what the runtime does for a real upstream failure.
-vi.mock("../yield-sync/sources-optional-vaults", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../yield-sync/sources-optional-vaults")>();
-
-  const failingFamilyFetch = vi.fn(async () => {
-    throw new Error("family stubbed by the Aave suite");
-  });
-  return {
-    ...actual,
-    fetchMorphoVaultSources: failingFamilyFetch,
-    fetchPendleMarketSources: failingFamilyFetch,
-    fetchYearnKongSources: failingFamilyFetch,
-    fetchBeefySources: failingFamilyFetch,
-  };
-});
-
-vi.mock("../yield-sync/sources-optional-royco", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../yield-sync/sources-optional-royco")>();
-
-  const failingFamilyFetch = vi.fn(async () => {
-    throw new Error("family stubbed by the Aave suite");
-  });
-  return {
-    ...actual,
-    fetchRoycoDawnSources: failingFamilyFetch,
-  };
-});
-
-vi.mock("../yield-sync/sources-rpc", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../yield-sync/sources-rpc")>();
-
-  const failingFamilyFetch = vi.fn(async () => {
-    throw new Error("family stubbed by the Aave suite");
-  });
-  return {
-    ...actual,
-    fetchCompoundV3SupplyRates: failingFamilyFetch,
-  };
-});
+const failSibling = vi.hoisted(() => async () => { throw new Error("family stubbed by the Aave suite"); });
+vi.mock("../yield-sync/sources-optional-vaults", async (load) => ({
+  ...await load<typeof import("../yield-sync/sources-optional-vaults")>(),
+  fetchMorphoVaultSources: failSibling, fetchPendleMarketSources: failSibling,
+  fetchYearnKongSources: failSibling, fetchBeefySources: failSibling,
+}));
+vi.mock("../yield-sync/sources-optional-royco", async (load) => ({
+  ...await load<typeof import("../yield-sync/sources-optional-royco")>(), fetchRoycoDawnSources: failSibling,
+}));
+vi.mock("../yield-sync/sources-rpc", async (load) => ({
+  ...await load<typeof import("../yield-sync/sources-rpc")>(), fetchCompoundV3SupplyRates: failSibling,
+}));
 
 vi.mock("../sync-stablecoins", () => ({ syncStablecoins: vi.fn() }));
 vi.mock("../sync-fx-rates", () => ({ syncFxRates: vi.fn(async () => ({ status: "ok" })) }));
@@ -63,7 +35,7 @@ vi.mock("../snapshot-psi", () => ({ snapshotPsiDaily: vi.fn() }));
 vi.mock("../snapshot-public-dataset", () => ({ snapshotPublicDataset: vi.fn() }));
 
 
-import { fetchEvmCallHexAtBlock, fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
+import { fetchEvmBlockHeaderAtTag, fetchEvmCallHexAtBlock, fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
 import { fetchAaveV3SupplyRates, type AaveV3RateTarget } from "../yield-sync/sources-rpc";
 import { loadSupplementalSourceFamilies } from "../yield-sync/sources-supplemental";
@@ -90,34 +62,18 @@ function makeChainRpcs(chains: string[] = ["ethereum", "arbitrum", "base"]): Map
   ]));
 }
 
-/**
- * Build a synthetic getReserveData response hex string.
- *
- * The Aave V3 Pool.getReserveData struct encodes several uint256 fields.
- * currentLiquidityRate is the 3rd field (zero-indexed: index 2), which
- * starts at byte offset 64 (characters 128–191 after stripping "0x").
- *
- * Fields before currentLiquidityRate:
- *   [0] configuration (uint256) — bytes 0–31
- *   [1] liquidityIndex (uint256) — bytes 32–63
- *   [2] currentLiquidityRate (uint256) — bytes 64–95  ← we care about this
- *   ...more fields follow
- */
 function buildGetReserveDataHex(
   currentLiquidityRate: bigint,
   aTokenAddress = "0xBcca60bB61934080951369a648Fb03DF4F96263C",
   config = 1n << 56n,
 ): `0x${string}` {
-  const configuration = config.toString(16).padStart(64, "0"); // slot 0
-  const liquidityIndex = "0".repeat(64); // slot 1
-  const liquidityRateHex = currentLiquidityRate.toString(16).padStart(64, "0"); // slot 2
-  const slots3to7 = "0".repeat(64 * 5);
-  const aToken = aTokenAddress.replace("0x", "").toLowerCase().padStart(64, "0"); // slot 8
-  const trailing = "0".repeat(64 * 5); // remaining fields
-  return `0x${configuration}${liquidityIndex}${liquidityRateHex}${slots3to7}${aToken}${trailing}` as `0x${string}`;
+  const words = Array<bigint>(14).fill(0n);
+  words[0] = config;
+  words[2] = currentLiquidityRate;
+  words[8] = BigInt(aTokenAddress);
+  return `0x${words.map(word => word.toString(16).padStart(64, "0")).join("")}`;
 }
 
-// RAY = 10^27
 const RAY = 10n ** 27n;
 
 function priceEvidence(price = 1): NonNullable<AaveV3RateTarget["usdPriceEvidence"]> {
@@ -191,7 +147,7 @@ describe("fetchAaveV3SupplyRates", () => {
     expect(snapshot.data.length).toBeGreaterThan(0);
     expect(snapshot.data.filter((row: { stablecoinId: string }) => row.stablecoinId === "usdc-circle")
       .every((row: { yield: { sourceTvlUsd: number; sourceObservedAt: number } }) =>
-        row.yield.sourceTvlUsd === 980_000 && row.yield.sourceObservedAt === producerFinishedAt)).toBe(true);
+        row.yield.sourceTvlUsd === 980_000 && row.yield.sourceObservedAt === producerFinishedAt - 12)).toBe(true);
     expect(quote.priceObservedAt).toBe(observedAt);
     expect(quote.priceUpdatedAt).toBe(observedAt);
   });
@@ -293,6 +249,7 @@ describe("fetchAaveV3SupplyRates", () => {
       makeChainRpcs(),
     );
 
+    expect(fetchEvmBlockHeaderAtTag).toHaveBeenCalledTimes(1);
     expect(telemetry.missingTargetCount).toBe(2);
     expect(telemetry.missingTargets).toHaveLength(2);
     expect(new Set(telemetry.missingTargets).size).toBe(2);
@@ -333,71 +290,22 @@ describe("fetchAaveV3SupplyRates", () => {
     expect(telemetry.missingReasonCounts["unsupported-pool-chain"]).toBe(1);
   });
 
-  it("handles multiple targets across different chains", async () => {
-    const rate5pct = BigInt(Math.round(0.05 * Number(RAY)));
-    const rate3pct = BigInt(Math.round(0.03 * Number(RAY)));
-
+  const baseTarget = { ...USDC_TARGET, chain: "base", assetAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" };
+  it.each([USDT_TARGET, baseTarget])("keeps distinct markets for USDC and $symbol on $chain", async (other) => {
     mockFetchEvmCallHexAtBlock
-      .mockResolvedValueOnce(buildGetReserveDataHex(rate5pct)) // USDC on ethereum
-      .mockResolvedValueOnce(buildGetReserveDataHex(rate3pct)); // USDT on arbitrum
-    mockFetchEvmUint256AtBlock
-      .mockResolvedValueOnce(125_000_000_000_000n)
-      .mockResolvedValueOnce(75_000_000_000_000n);
-
-    const { results } = await fetchAaveV3SupplyRates(
-      [USDC_TARGET, USDT_TARGET],
-      undefined,
-      makeChainRpcs(),
-    );
-
+      .mockResolvedValueOnce(buildGetReserveDataHex(RAY / 20n))
+      .mockResolvedValueOnce(buildGetReserveDataHex(RAY * 3n / 100n));
+    mockFetchEvmUint256AtBlock.mockResolvedValueOnce(125_000_000_000_000n).mockResolvedValueOnce(75_000_000_000_000n);
+    const { results, telemetry } = await fetchAaveV3SupplyRates([USDC_TARGET, other], undefined, makeChainRpcs());
     expect(results).toHaveLength(2);
-    const usdc = results.find((row) => row.stablecoinId === "usdc-circle");
-    const usdt = results.find((row) => row.stablecoinId === "usdt-tether");
-    expect(usdc?.apy).toBeGreaterThan(5);
-    expect(usdt?.apy).toBeGreaterThan(3);
-    expect(usdt?.apy).toBeLessThan(5);
-  });
-
-  it("preserves per-market rows for same-stablecoin targets across chains", async () => {
-    const rate5pct = BigInt(Math.round(0.05 * Number(RAY)));
-    const rate3pct = BigInt(Math.round(0.03 * Number(RAY)));
-    const baseTarget: AaveV3RateTarget = {
-      stablecoinId: "usdc-circle",
-      symbol: "USDC",
-      chain: "base",
-      assetAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-      usdPriceEvidence: priceEvidence(),
-    };
-
-    mockFetchEvmCallHexAtBlock
-      .mockResolvedValueOnce(buildGetReserveDataHex(rate5pct))
-      .mockResolvedValueOnce(buildGetReserveDataHex(rate3pct));
-    mockFetchEvmUint256AtBlock
-      .mockResolvedValueOnce(125_000_000_000_000n)
-      .mockResolvedValueOnce(75_000_000_000_000n);
-
-    const { results, telemetry } = await fetchAaveV3SupplyRates(
-      [USDC_TARGET, baseTarget],
-      undefined,
-      makeChainRpcs(),
-    );
-
-    expect(results).toHaveLength(2);
-    expect(results).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        stablecoinId: "usdc-circle",
-        chain: "ethereum",
-        assetAddress: USDC_TARGET.assetAddress,
-        sourceTvlUsd: 125_000_000,
-      }),
-      expect.objectContaining({
-        stablecoinId: "usdc-circle",
-        chain: "base",
-        assetAddress: baseTarget.assetAddress,
-        sourceTvlUsd: 75_000_000,
-      }),
-    ]));
     expect(telemetry.emittedCount).toBe(2);
+    for (const [target, tvl, rate] of [[USDC_TARGET, 125e6, 5], [other, 75e6, 3]] as const) {
+      const { chain, assetAddress, stablecoinId } = target;
+      const row = results.find(r => r.chain === chain)!;
+      expect(row).toMatchObject({ stablecoinId, assetAddress, sourceTvlUsd: tvl });
+      expect(row.apy).toBeGreaterThan(rate);
+      if (rate === 3) expect(row.apy).toBeLessThan(5);
+    }
   });
 
   it.each([0n, 3n << 56n, 0x11n << 56n])("excludes disabled reserves with a positive liquidity rate (%s)", async (config) => {
@@ -445,12 +353,9 @@ describe("fetchAaveV3SupplyRates", () => {
     }
   });
 
-  it("stamps the run clock on every Aave candidate the family publishes", async () => {
-    mockFetchEvmCallHexAtBlock.mockResolvedValue(
-      buildGetReserveDataHex(BigInt(Math.round(0.05 * Number(RAY)))),
-    );
-    mockFetchEvmUint256AtBlock.mockResolvedValue(125_000_000_000_000n);
-
+  it("keeps the block time on every published Aave candidate", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    mockHealthyReserves();
     const startSec = Math.floor(Date.now() / 1000);
     vi.mocked(getCache).mockResolvedValue({
       value: JSON.stringify({ peggedAssets: [
@@ -472,11 +377,8 @@ describe("fetchAaveV3SupplyRates", () => {
     expect(aaveCandidates.length).toBeGreaterThan(0);
     for (const candidate of aaveCandidates) {
       expect(candidate.yield.currentApy).toBeGreaterThan(0);
-      // B11/D8: the family — not the adapter — stamps the observation for Aave rows.
-      // Without a finite stamp every candidate classifies `source-freshness-unknown`,
-      // is rejected, and its coin can never score.
       expect(Number.isFinite(candidate.yield.sourceObservedAt)).toBe(true);
-      expect(candidate.yield.sourceObservedAt).toBe(startSec);
+      expect(candidate.yield.sourceObservedAt).toBe(startSec - 12);
       expect(candidate.yield.comparisonAnchorObservedAt).toBeNull();
     }
   });
@@ -484,20 +386,13 @@ describe("fetchAaveV3SupplyRates", () => {
   it("calls the correct Aave V3 pool address for each chain", async () => {
     mockFetchEvmCallHexAtBlock.mockResolvedValue(null);
 
-    const baseTarget: AaveV3RateTarget = {
-      stablecoinId: "usdc-circle",
-      symbol: "USDC",
-      chain: "base",
-      assetAddress: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-    };
-
     await fetchAaveV3SupplyRates([baseTarget], undefined, makeChainRpcs());
 
     expect(mockFetchEvmCallHexAtBlock).toHaveBeenCalledWith(
       "base",
       "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5", // Aave V3 Base pool
       expect.any(String),
-      "latest",
+      42,
       expect.objectContaining({
         extraRpcUrls: [
           "https://fallback.base.example.com",

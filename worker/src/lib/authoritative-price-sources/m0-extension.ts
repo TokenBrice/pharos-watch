@@ -156,14 +156,7 @@ async function fetchM0ExtensionPrice(
   );
   if (!freshParent) return null;
 
-  const override = buildParentDerivedLiveOverride(freshParent, 1);
-  if (!override) return null;
-  const blockOlder = pinned.blockTs < freshParent.trustedParent.observedAt;
-  return {
-    ...override,
-    observedAt: blockOlder ? pinned.blockTs : freshParent.trustedParent.observedAt,
-    observedAtMode: blockOlder ? "upstream" : override.observedAtMode,
-  };
+  return buildParentDerivedLiveOverride(freshParent, 1, pinned.blockTs);
 }
 
 export const m0ExtensionProvider: PriceSourceProvider = {

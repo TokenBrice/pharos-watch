@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Download, FileSpreadsheet, Printer, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -25,11 +25,15 @@ export function ImportExportToolbar({
 }) {
   const [importOpen, setImportOpen] = useState(false);
   const [rawText, setRawText] = useState("");
+  const resolution = useRef(0);
+  const [merging, setMerging] = useState(false);
   const [resolving, setResolving] = useState(false);
   const [resolved, setResolved] = useState<ResolvedImportItem[] | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const handleResolve = async () => {
+    const request = ++resolution.current;
+    setResolved(null);
     const parsed = parsePortfolioImportText(rawText);
     if (parsed.length === 0) {
       setResolved([]);
@@ -40,18 +44,21 @@ export function ImportExportToolbar({
     setStatusMessage(null);
     try {
       const items = await resolvePortfolioImportLines(parsed);
+      if (request !== resolution.current) return;
       setResolved(items);
       const matched = items.filter((item) => item.status === "matched").length;
       setStatusMessage(
         `Resolved ${matched} of ${items.length} ${items.length === 1 ? "line" : "lines"}. Review below before merging.`,
       );
+    } catch {
+      if (request === resolution.current) setStatusMessage("Could not resolve these lines. Try again.");
     } finally {
-      setResolving(false);
+      if (request === resolution.current) setResolving(false);
     }
   };
 
   const handleMerge = async () => {
-    if (!resolved) return;
+    if (!resolved || merging || resolving) return;
     const matchedHoldings = resolved
       .filter(
         (item): item is ResolvedImportItem & { coinId: string; amountUsd: number } =>
@@ -63,18 +70,23 @@ export function ImportExportToolbar({
       .map((item) => ({ coinId: item.coinId, amount: item.amountUsd }));
     if (matchedHoldings.length === 0) return;
 
-    // Aggregate duplicate coins inside one pasted batch before merging
-    const aggregated = new Map<string, number>();
-    for (const item of matchedHoldings) {
-      aggregated.set(item.coinId, (aggregated.get(item.coinId) ?? 0) + item.amount);
+    setMerging(true);
+    setStatusMessage(null);
+    try {
+      const mergedCount = await onMergeHoldings(matchedHoldings);
+      if (mergedCount === 0) {
+        setStatusMessage("No changes were saved. Review the amounts and try again.");
+        return;
+      }
+      setStatusMessage(`Merged ${mergedCount} ${mergedCount === 1 ? "holding" : "holdings"} into your portfolio.`);
+      setResolved(null);
+      setRawText("");
+      setImportOpen(false);
+    } catch {
+      setStatusMessage("Could not save the import. Try again.");
+    } finally {
+      setMerging(false);
     }
-    const mergedCount = await onMergeHoldings(
-      [...aggregated.entries()].map(([coinId, amount]) => ({ coinId, amount })),
-    );
-    setStatusMessage(`Merged ${mergedCount} ${mergedCount === 1 ? "holding" : "holdings"} into your portfolio.`);
-    setResolved(null);
-    setRawText("");
-    setImportOpen(false);
   };
 
   const matchedCount = resolved?.filter((item) => item.status === "matched").length ?? 0;
@@ -152,7 +164,14 @@ export function ImportExportToolbar({
             <textarea
               rows={4}
               value={rawText}
-              onChange={(event) => setRawText(event.target.value)}
+              disabled={merging}
+              onChange={(event) => {
+                resolution.current++;
+                setRawText(event.target.value);
+                setResolving(false);
+                setResolved(null);
+                setStatusMessage(null);
+              }}
               placeholder={"USDC,500000\nethereum:0xdac17f958d2ee523a2206206994597c13d831ec7,250000\nusde-ethena,100000"}
               aria-label="Paste CSV or contract address list to import"
               className="pharos-numeric pharos-focus-ring w-full rounded-lg border border-border bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground"
@@ -162,7 +181,7 @@ export function ImportExportToolbar({
               <Button
                 type="button"
                 size="sm"
-                disabled={resolving || rawText.trim().length === 0}
+                disabled={merging || resolving || rawText.trim().length === 0}
                 onClick={() => {
                   void handleResolve();
                 }}
@@ -175,6 +194,7 @@ export function ImportExportToolbar({
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled={merging || resolving}
                   onClick={() => {
                     void handleMerge();
                   }}

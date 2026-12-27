@@ -19,6 +19,7 @@ import { readDewsDexAggregateFamilies } from "../reference-evidence";
 import { resolveCronTimeoutBudget } from "../../cron-timeouts";
 import { decodeJsonString } from "../../cache-json";
 import { runWithOverloadRetry } from "../../d1-overload-retry";
+import { loadBlacklistConfigStates } from "../../blacklist/config-states";
 import { BLACKLIST_PUBLIC_EVENT_SQL, type BlacklistPersistedRow } from "../../blacklist/shared";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { logWorkerEventArgs } from "../../structured-log";
@@ -495,9 +496,12 @@ function resolveBlacklistEventStablecoinId(row: BlacklistEventHydrationRow): str
 
 export async function hydrateBlacklistEvents(ctx: HydrationContext): Promise<BlacklistHydration> {
   const blacklistCounts: BlacklistCountByStablecoinId = new Map();
+  const scanAgeSecById = new Map<string, number | null>();
   let blacklistRowsRead = 0;
   let blacklistSourceOk = false;
   try {
+    // Read proof first so a scan completing between reads cannot certify an older empty ledger.
+    const { configStates } = await loadBlacklistConfigStates(ctx.db);
     const rows = await ctx.db
       .prepare(
         `SELECT /* pharos:dews:blacklist-events-7d */
@@ -507,11 +511,10 @@ export async function hydrateBlacklistEvents(ctx: HydrationContext): Promise<Bla
       )
       .bind(ctx.nowSec - 7 * DAY_SECONDS)
       .all<BlacklistEventHydrationRow>();
-    blacklistRowsRead = rows.results?.length ?? 0;
-    blacklistSourceOk = true;
+    blacklistRowsRead = rows.results.length;
 
     const cutoff24h = ctx.nowSec - DAY_SECONDS;
-    for (const row of rows.results ?? []) {
+    for (const row of rows.results) {
       const stablecoinId = resolveBlacklistEventStablecoinId(row);
       if (!stablecoinId) continue;
       const counts = blacklistCounts.get(stablecoinId) ?? { count24h: 0, count7d: 0 };
@@ -519,10 +522,18 @@ export async function hydrateBlacklistEvents(ctx: HydrationContext): Promise<Bla
       if (row.timestamp >= cutoff24h) counts.count24h += 1;
       blacklistCounts.set(stablecoinId, counts);
     }
+    for (const { config, lastSucceededAt } of configStates) {
+      const id = config.stablecoinId;
+      const previous = scanAgeSecById.get(id);
+      const age = lastSucceededAt != null && Number.isSafeInteger(lastSucceededAt) && lastSucceededAt > 0
+        ? assessFreshnessTimestamp(ctx.nowSec, lastSucceededAt, 0).ageSeconds : null;
+      scanAgeSecById.set(id, previous === null || age == null ? null : Math.max(previous ?? 0, age));
+    }
+    blacklistSourceOk = true;
   } catch (error) {
     ctx.registerSourceFailure("blacklist-events", error);
   }
-  return { blacklistCounts, blacklistSourceOk, rowsRead: blacklistRowsRead };
+  return { blacklistCounts, blacklistSourceOk, scanAgeSecById, rowsRead: blacklistRowsRead };
 }
 
 export async function hydratePreviousStressSignals(ctx: HydrationContext): Promise<PreviousStressSignalsHydration> {

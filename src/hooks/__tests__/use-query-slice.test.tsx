@@ -18,7 +18,7 @@ import type { YieldRankingsSummaryResponse } from "@shared/types/yield-summary";
 import { makeDeliveryOnlyYieldResponse } from "@/components/__tests__/yield-detail.test-support";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
 import { useYieldRankings, useYieldRankingsSummary } from "../api-hooks";
-import { useLiveYieldRankings } from "../use-yield-source-clock";
+import { useLiveYieldRankings } from "../use-live-yield-rankings";
 
 const META: ApiMeta = { updatedAt: 1_700_000_000, ageSeconds: 12, status: "fresh" };
 
@@ -68,9 +68,7 @@ describe("useQuerySlice", () => {
     expect(baselineSlice.error).toBe(stableError);
     expect(baselineSlice.meta).toBe(META);
 
-    // One axis moves per case; every other input keeps its identity, so a dropped
-    // dependency cannot be masked by an incidentally reallocated neighbour.
-    // (Same-props identity stability is pinned separately by the stable-group test.)
+    // Change one input at a time so a new reference cannot mask a missing dependency.
     for (const changed of [
       { data: { n: 2 } },
       { dataUpdatedAt: 2 },
@@ -184,17 +182,16 @@ describe("useYieldRankingsSummary", () => {
       previousRank: 3, rankDelta: 1, previousPys: 48, pysDelta: 2, primaryDriver: "apy", driverContributions: {},
     } });
     const data = makeDeliveryOnlyYieldResponse([peer]);
-    const queryClient = new QueryClient();
+    const client = new QueryClient();
     const { yieldRankings, yieldRankingsSummary } = FRONTEND_API_QUERY_DESCRIPTORS;
-    queryClient.setQueryData(yieldRankings.queryKey, { data, meta: null });
-    queryClient.setQueryData(yieldRankingsSummary.queryKey, { data: projectYieldRankingsSummary(data), meta: null });
-    const wrapper = queryWrapper(queryClient);
+    client.setQueryData(yieldRankings.queryKey, { data, meta: null });
+    client.setQueryData(yieldRankingsSummary.queryKey, { data: projectYieldRankingsSummary(data), meta: null });
     const { result } = renderHook(() => [
       useLiveYieldRankings(useYieldRankings()), useLiveYieldRankings(useYieldRankingsSummary()),
-    ] as const, { wrapper });
+    ] as const, { wrapper: queryWrapper(client) });
 
     act(() => vi.advanceTimersByTime(50));
-    act(() => vi.advanceTimersByTime(1949));
+    act(() => vi.advanceTimersByTime(2949));
     for (const query of result.current) expect(query.data?.rankings[0]?.pharosYieldScore).toBe(64);
     expect(result.current[0].data?.rankings[1]?.rankChangeAttribution?.rankDelta).toBe(1);
     expect(result.current[1].data?.rankings[1]?.rankDelta).toBe(1);
@@ -210,7 +207,7 @@ describe("useYieldRankingsSummary", () => {
       sourceAgeSeconds: null, scoreQualification: "NR", scoreQualified: false,
     });
     expect(result.current[1].data?.rankings[0]?.rankDelta).toBeUndefined();
-    expect(queryClient.getQueryData(yieldRankings.queryKey)).toMatchObject({ data });
+    expect(client.getQueryData(yieldRankings.queryKey)).toMatchObject({ data });
   });
 
   it("keeps the previous rankings visible until a pending refetch replaces them", async () => {
@@ -229,8 +226,7 @@ describe("useYieldRankingsSummary", () => {
       },
     ], { requireMatch: true });
 
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = queryWrapper(queryClient);
+    const wrapper = queryWrapper(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
     const { result } = renderHook(() => useLiveYieldRankings(useYieldRankingsSummary()), { wrapper });
 
     await waitFor(() => expect(result.current.data?.rankings[0]?.id).toBe("usdc-circle"));

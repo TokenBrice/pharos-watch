@@ -454,7 +454,7 @@ describe("YieldDetailSection", () => {
         safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
       } }) });
       renderUsdn();
-      act(() => vi.advanceTimersByTime(1999));
+      act(() => vi.advanceTimersByTime(2999));
       expectLabel(/Pharos Yield Score 64 out of 100/);
       expectText("Partial evidence");
       act(() => vi.advanceTimersByTime(1));

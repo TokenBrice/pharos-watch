@@ -77,7 +77,7 @@ const EURC_ADDR = "0x60a3e35cc302bfa44cb288bc5a4f316fdb1adb42";
 const BASE_USDC_ADDR = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 
 const aaveRate = (stablecoinId: string, symbol: string, chain: string, assetAddress: string, apy: number, sourceTvlUsd: number) =>
-  ({ stablecoinId, symbol, chain, assetAddress, apy, sourceTvlUsd });
+  ({ stablecoinId, symbol, chain, assetAddress, apy, sourceTvlUsd, sourceObservedAt: Math.floor(Date.now() / 1000) - 1 });
 const usdcRate = () => aaveRate("usdc-circle", "USDC", "ethereum", USDC_ADDR, 4.25, 100_000_000);
 const usdtRate = () => aaveRate("usdt-tether", "USDT", "ethereum", USDT_ADDR, 3.75, 80_000_000);
 

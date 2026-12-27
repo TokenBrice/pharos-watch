@@ -10,8 +10,8 @@ import type { CronProgressReporter } from "../../lib/cron-logger";
 import type { DwellirNativeCapability } from "../../lib/dwellir-native";
 import { throwIfAborted } from "../../lib/abort";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
-import { buildPriceValidationContext, type PriceValidationReferences } from "../../lib/price-validation";
-import { validatePublishedAssetPrice, type TrustedPriceReference } from "../../lib/price-publish-policy";
+import type { PriceValidationReferences } from "../../lib/price-validation";
+import type { TrustedPriceReference } from "../../lib/price-publish-policy";
 import type { CronResult } from "./shared";
 import { buildSyncMetadata, hydrateGeckoIdAliases, restorePreferredNativeSupply } from "./shared";
 import { filterStructurallyValidAssets, normalizeChainCirculating } from "./phase-helpers";
@@ -21,7 +21,7 @@ import { mergeFrozenSnapshots } from "./intake";
 import { NAV_PARENT_ONLY_GECKO_IDS } from "./supplemental-assets";
 import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
 import type { OnChainMcapResult } from "./supplemental-assets/onchain-supply";
-import { buildSupplementalAsset, getCoinGeckoCapQuantity, pegTypeKey, toPositiveFiniteNumber, type CoinGeckoMcapData } from "./supplemental-assets/shared";
+import { admitsSupplementalValuation, buildSupplementalAsset, getCoinGeckoCapQuantity, pegTypeKey, toPositiveFiniteNumber, type CoinGeckoMcapData } from "./supplemental-assets/shared";
 
 interface FallbackStablecoinMetadata {
   id: string;
@@ -38,6 +38,7 @@ interface FallbackIntakeInput {
   cgData: CoinGeckoMcapData;
   syncStartSec: number;
   reportProgress?: CronProgressReporter;
+  validationReferences?: PriceValidationReferences;
   stablecoins?: readonly FallbackStablecoinMetadata[];
 }
 
@@ -72,9 +73,7 @@ export function resolveFreshCoinGeckoFallbackEntry(entry: CoinGeckoMcapData[stri
 }
 
 export function buildFallbackAssetsFromCoinGecko(
-  input: Pick<FallbackIntakeInput, "cgData" | "syncStartSec"> & {
-    stablecoins?: readonly FallbackStablecoinMetadata[];
-  },
+  input: FallbackIntakeInput,
 ): PeggedAsset[] {
   const stablecoins = input.stablecoins ?? WORKER_ACTIVE_STABLECOINS;
   const assets: PeggedAsset[] = [];
@@ -106,7 +105,7 @@ export function buildFallbackAssetsFromCoinGecko(
       mcap: entry.mcap,
       supplyObservedAt: entry.observedAt,
       supplySource: "coingecko-fallback",
-      ...getCoinGeckoCapQuantity(meta, input.cgData[meta.geckoId], entry.mcap, entry.observedAt),
+      ...getCoinGeckoCapQuantity(meta, input.cgData[meta.geckoId], entry.mcap, entry.observedAt, input.validationReferences),
       circulatingPrevDay: null,
       circulatingPrevWeek: null,
       circulatingPrevMonth: null,
@@ -123,8 +122,7 @@ export async function runFallbackIntakePhase(
 ): Promise<{ assets: PeggedAsset[] } | CronResult> {
   await reportStablecoinsStage(input.reportProgress, "fallback-intake", "Building CoinGecko fallback intake");
   const coingeckoAssets = buildFallbackAssetsFromCoinGecko(input);
-  // The floor grades the CoinGecko-served cohort; archived frozen rows must not
-  // make a collapsed feed look sufficient.
+  // Cheap preflight only. Both paths recheck observed rows after native overlays and holds at publication.
   if (coingeckoAssets.length < MIN_VALID_ASSET_COUNT) {
     logWorkerEventArgs("handler", "error",
       `[sync-stablecoins] CG fallback only got ${coingeckoAssets.length} assets (need ${MIN_VALID_ASSET_COUNT}+), skipping cache write`,
@@ -180,12 +178,8 @@ export async function overlayFallbackCuratedAggregateSupply(
 
     const priceUsd = toPositiveFiniteNumber(asset.price);
     let onChainMcap: OnChainMcapResult | null = null;
-    const commodity = meta.flags.pegCurrency === "GOLD" || meta.flags.pegCurrency === "SILVER";
-    if (priceUsd != null && ((!commodity && !prefersOnChainSupplyMcap(meta)) || (previousTrustedPrices !== null && validatePublishedAssetPrice({
-      asset, validationContext: buildPriceValidationContext({ stablecoinId: meta.id }),
-      previousTrustedPrice: previousTrustedPrices?.get(meta.id),
-      validationReferences,
-    }).accepted))) {
+    if (priceUsd != null && previousTrustedPrices !== null &&
+        admitsSupplementalValuation(meta, asset, validationReferences, previousTrustedPrices?.get(meta.id))) {
       onChainMcap = await fetchCuratedAggregateOnChainMcap(meta, priceUsd, chainRpcs, signal, dwellirNative);
       // A preferred single-register asset has no curated roster but still owns
       // a readable native stock; withholding it would publish unavailable

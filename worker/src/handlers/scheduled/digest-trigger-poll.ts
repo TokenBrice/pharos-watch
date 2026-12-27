@@ -691,7 +691,8 @@ export async function runDigestTriggerPollSlot(runtime: ScheduledRuntimeContext)
   const status = result?.status;
   const reason = parseJsonObjectWithSchema(result?.metadata, DigestFailureMetadata)?.reason;
   const failed = !leaseLocked && (Boolean(caught) || status === "error" || status === "degraded"
-    || (status === "skipped_neutral" && (reason === "weekly-event-cutoff-not-reached" || reason === "missing-api-key")));
+    || (status === "skipped_neutral" && (reason === "weekly-event-cutoff-not-reached"
+      || reason === "weekly-daily-edition-pending" || reason === "missing-api-key")));
   const outcome = caught ? "error" : leaseLocked ? "skipped_locked"
     : status === "skipped_neutral" ? "skipped" : status === "degraded" || status === "error" ? status : "ok";
   const errorMessage = caught ? toErrorMessage(caught) : failed ? resultFailureMessage(result, job) : null;

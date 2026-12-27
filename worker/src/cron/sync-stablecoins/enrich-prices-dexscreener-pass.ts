@@ -18,6 +18,7 @@ import { applyResolvedPrice, type PeggedAsset } from "./enrich-prices-shared";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import {
   collectMissingPriceCandidates,
+  resolveUnscopedAddressTargets,
   type EnrichPassResult,
   isUsableFallbackPrice,
 } from "./enrich-prices-pass-common";
@@ -107,12 +108,12 @@ export function buildDexScreenerTargets(asset: PeggedAsset): DexScreenerTarget[]
 
   const targets: DexScreenerTarget[] = [];
   const seen = new Set<string>();
-  const pushTarget = (chain: string | null, address: string, expectedSymbol?: string) => {
+  const pushTarget = (chain: string | null, address: string) => {
     if (!chain || !DS_CHAIN_MAP[chain]) return;
     const trimmedAddress = address.trim();
     const normalizedAddress = trimmedAddress.startsWith("0x") ? trimmedAddress.toLowerCase() : trimmedAddress;
     if (!normalizedAddress) return;
-    const normalizedExpectedSymbol = expectedSymbol?.trim();
+    const normalizedExpectedSymbol = asset.symbol.trim();
     const key = `${chain}:${normalizedAddress}`;
     if (seen.has(key)) return;
     seen.add(key);
@@ -130,13 +131,7 @@ export function buildDexScreenerTargets(asset: PeggedAsset): DexScreenerTarget[]
   }
 
   if (rawAddress) {
-    for (const rawChain of asset.chains ?? []) {
-      pushTarget(resolveChainId(rawChain), rawAddress);
-    }
-
-    if (targets.length === 0) {
-      pushTarget(rawAddress.startsWith("0x") ? "ethereum" : "solana", rawAddress);
-    }
+    for (const { chain, address } of resolveUnscopedAddressTargets(asset, rawAddress)) pushTarget(chain, address);
     return targets;
   }
 
@@ -145,7 +140,7 @@ export function buildDexScreenerTargets(asset: PeggedAsset): DexScreenerTarget[]
   for (const deployment of deployments) {
     const address = deployment.address?.trim();
     if (!address || (quoteChain && deployment.chain !== quoteChain)) continue;
-    pushTarget(resolveChainId(deployment.chain), address, asset.symbol);
+    pushTarget(resolveChainId(deployment.chain), address);
   }
 
   return targets;

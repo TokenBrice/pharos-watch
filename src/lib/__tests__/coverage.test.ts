@@ -95,7 +95,7 @@ describe("coverage helpers", () => {
     expect(gap.statuses.safety.spokenLabel).not.toMatch(/NR|Not rated/);
     expect([matchesFilter(gap, "missing-safety"), matchesFilter(nr, "missing-safety")]).toEqual([false, true]);
     const s = sum("safety", [rated, nr, gap]);
-    match(s, { availableCount: 1, totalCount: 2, coveragePct: 50, mcapSharePct: 200 / 300 * 100 });
+    match(s, { availableCount: 1, totalCount: 2, coveragePct: 50, mcapSharePct: 200 / 300 * 100, marketCapComplete: false });
     expect(s.breakdown).toEqual([...bks(["rated", 1], ["nr", "NR", 1]), dna(1)]);
 
     const fund = row("buidl-blackrock", { coin: { ...mkCoin(), listingClass: "tokenized-fund" }, ...NR, safetyReasonCodes: ["tokenized-fund-not-graded"] }, 500, "BUIDL");

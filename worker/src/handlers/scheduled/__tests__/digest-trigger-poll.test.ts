@@ -41,6 +41,8 @@ import { drainTelegramDigestOutbox, type TelegramDigestOutboxDrainSummary } from
 import { runDigestTriggerPollSlot as runPoll } from "../digest-trigger-poll";
 import { generateWeeklyRecap } from "../../../cron/weekly-recap";
 
+const daily = vi.mocked(generateDailyDigest);
+const weekly = vi.mocked(generateWeeklyRecap);
 const INTENT_KEY = "digest:force-run-request";
 const RESULT_KEY = "digest:last-trigger-result";
 const CLEARED_INTENT_KEY = "test:cleared-digest-intent";
@@ -198,7 +200,6 @@ describe("runDigestTriggerPollSlot", () => {
   });
 
   it("runs the bounded global sweep on a poll with no digest demand", async () => {
-    vi.useFakeTimers();
     const slot = Date.parse("2027-01-14T11:00:00Z") / 1_000;
     vi.setSystemTime((slot + 420) * 1_000);
     const insert = fixture.sqlite.prepare(`
@@ -352,7 +353,7 @@ describe("runDigestTriggerPollSlot", () => {
     expect(runLeasedCron).toHaveBeenCalledTimes(1);
     expect(runLeasedCron.mock.calls[0][0]).toBe("daily-digest");
     expect(generateDailyDigest).toHaveBeenCalledTimes(1);
-    const digestArgs = vi.mocked(generateDailyDigest).mock.calls[0];
+    const digestArgs = daily.mock.calls[0];
     // (db, anthropicApiKey, twitterCreds, force, telegramCreds, signal)
     expect(digestArgs[2]).toEqual({
       apiKey: "tw-key",
@@ -399,11 +400,10 @@ describe("runDigestTriggerPollSlot", () => {
   });
 
   it("retries transient failures with backoff then dead-letters after MAX_ATTEMPTS", async () => {
-    vi.useFakeTimers();
     vi.setSystemTime(new Date(1_800_000_000 * 1000));
     const firstIntent = buildIntent("manual-digest-transient");
     seedIntent(firstIntent);
-    vi.mocked(generateDailyDigest).mockRejectedValueOnce(new Error("network timeout"));
+    daily.mockRejectedValueOnce(new Error("network timeout"));
     runLeasedCron.mockImplementation(runLeasedJob);
 
     await runPoll(buildRuntime());
@@ -418,7 +418,7 @@ describe("runDigestTriggerPollSlot", () => {
     expect(retryOne?.nextAttemptAt).toBe(1_800_000_600);
 
     vi.setSystemTime(new Date((retryOne?.nextAttemptAt ?? 0) * 1000));
-    vi.mocked(generateDailyDigest).mockRejectedValueOnce(new Error("D1 unavailable"));
+    daily.mockRejectedValueOnce(new Error("D1 unavailable"));
 
     await runPoll(buildRuntime());
 
@@ -431,7 +431,7 @@ describe("runDigestTriggerPollSlot", () => {
     expect(retryTwo?.nextAttemptAt).toBe(1_800_001_800);
 
     vi.setSystemTime(new Date((retryTwo?.nextAttemptAt ?? 0) * 1000));
-    vi.mocked(generateDailyDigest).mockRejectedValueOnce(new Error("Anthropic 503"));
+    daily.mockRejectedValueOnce(new Error("Anthropic 503"));
 
     await runPoll(buildRuntime());
 
@@ -445,7 +445,7 @@ describe("runDigestTriggerPollSlot", () => {
   it("dead-letters a permanent failure immediately", async () => {
     const intent = buildIntent("manual-digest-permanent");
     seedIntent(intent);
-    vi.mocked(generateDailyDigest).mockRejectedValueOnce(new Error("validation failed: invalid prompt"));
+    daily.mockRejectedValueOnce(new Error("validation failed: invalid prompt"));
     runLeasedCron.mockImplementationOnce(runLeasedJob);
 
     await runPoll(buildRuntime());
@@ -463,14 +463,13 @@ describe("runDigestTriggerPollSlot", () => {
     const queued = status.includes("pending") || status.startsWith("queued:");
     const metadata = { reason: queued ? "delivery-not-completed" : status, summary: "D1 timeout 503",
       channels: { telegram: { status, disposition: "retryable" } } };
-    vi.mocked(generateDailyDigest).mockResolvedValueOnce({ status: "degraded", metadata: JSON.stringify(metadata) });
+    daily.mockResolvedValueOnce({ status: "degraded", metadata: JSON.stringify(metadata) });
     runLeasedCron.mockImplementation(runLeasedJob);
     await runPoll(buildRuntime());
     expect(readIntent()).toMatchObject(queued ? { attempts: 0, state: "failed_transient" } : { state: "dead_letter" });
   });
 
   it("drains X from stored copy without generation or replay on reply failure", async () => {
-    vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-12T11:00Z"));
     const key = "weekly-recap:twitter-sent:2026-10-12", now = Date.now() / 1000;
     await queueTwitterDigestDelivery(fixture.db, key, null, now);
@@ -493,7 +492,7 @@ describe("runDigestTriggerPollSlot", () => {
 
   it("reports degraded outcome when digest returned status=degraded", async () => {
     seedIntent(buildIntent("manual-digest-deg"));
-    vi.mocked(generateDailyDigest).mockResolvedValueOnce({ status: "degraded", itemCount: 1, metadata: "" });
+    daily.mockResolvedValueOnce({ status: "degraded", itemCount: 1, metadata: "" });
     runLeasedCron.mockImplementationOnce(runLeasedJob);
 
     await runPoll(buildRuntime());
@@ -511,7 +510,6 @@ describe("runDigestTriggerPollSlot", () => {
   });
 
   it("durably consumes three terminated starts and dead-letters without a fourth generation", async () => {
-    vi.useFakeTimers();
     vi.setSystemTime(1_800_000_000 * 1000);
     seedIntent(buildIntent("manual-digest-crashes"));
     runLeasedCron.mockImplementation(runLeasedJob);
@@ -519,7 +517,7 @@ describe("runDigestTriggerPollSlot", () => {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       let started!: () => void;
       const generationStarted = new Promise<void>((resolve) => { started = resolve; });
-      vi.mocked(generateDailyDigest).mockImplementationOnce(() => {
+      daily.mockImplementationOnce(() => {
         started();
         // Model isolate termination: no producer result or post-run settlement.
         return new Promise<never>(() => {});
@@ -585,7 +583,7 @@ describe("runDigestTriggerPollSlot", () => {
       const paused = new Promise<void>((resolve) => { release = resolve; });
       let started!: () => void;
       const claimed = new Promise<void>((resolve) => { started = resolve; });
-      vi.mocked(generateDailyDigest).mockImplementationOnce(async () => {
+      daily.mockImplementationOnce(async () => {
         started();
         await paused;
         if (completion === "failure") throw new Error("network timeout");
@@ -609,7 +607,7 @@ describe("runDigestTriggerPollSlot", () => {
         outcome: completion === "success" ? "ok" : "error",
       });
 
-      vi.mocked(generateDailyDigest).mockResolvedValueOnce({ status: "ok", itemCount: 1 });
+      daily.mockResolvedValueOnce({ status: "ok", itemCount: 1 });
       await runPoll(buildRuntime());
       expect(generateDailyDigest).toHaveBeenCalledTimes(2);
       expect(readCache(CLEARED_INTENT_KEY)).toMatchObject({ requestId: newIntent.requestId, state: "succeeded" });
@@ -640,7 +638,6 @@ describe("runDigestTriggerPollSlot", () => {
     ["2026-08-31T08:48:00Z", "2026-09-01T00:05:00Z", 1],
     ["2026-09-01T08:48:00Z", "2026-09-01T08:48:00Z", 0],
   ])("reserves the primary weekly budget by scheduled time (%s delivered %s -> %i resumes)", async (scheduledAt, deliveredAt, expectedResumes) => {
-    vi.useFakeTimers();
     vi.setSystemTime(new Date(deliveredAt));
     runLeasedCron.mockResolvedValue({ itemCount: 1, metadata: "weekly ok" });
     const runtime = buildRuntime();
@@ -655,7 +652,6 @@ describe("runDigestTriggerPollSlot", () => {
   });
 
   it.each(["missing", "published", "queued"])("handles explicit weekly after the cap (%s)", async (state) => {
-    vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-12T11:00:00Z"));
     const requestedAt = Date.now() / 1_000;
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -668,7 +664,7 @@ describe("runDigestTriggerPollSlot", () => {
     if (state === "queued") await queueTwitterDigestDelivery(fixture.db, "weekly-recap:twitter-sent:2026-10-12", null, requestedAt);
     vi.mocked(buildTelegramCreds).mockReturnValue({ botToken: "bot", chatId: "channel" });
     vi.mocked(buildTwitterCreds).mockReturnValue({ apiKey: "k", apiSecret: "s", accessToken: "a", accessTokenSecret: "t" });
-    vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ status: "skipped_neutral", metadata: "weekly-recap-exists" });
+    weekly.mockResolvedValueOnce({ status: "skipped_neutral", metadata: "weekly-recap-exists" });
     runLeasedCron.mockImplementation(runLeasedJob);
     const runtime = buildRuntime();
     runtime.slotStartedAt = requestedAt;
@@ -678,7 +674,7 @@ describe("runDigestTriggerPollSlot", () => {
     expect(runLeasedCron).toHaveBeenCalledWith("weekly-recap", expect.any(Function));
     expect(drainTelegramDigestOutbox).toHaveBeenCalledTimes(1);
     expect(generateWeeklyRecap).toHaveBeenCalledOnce();
-    expect(vi.mocked(generateWeeklyRecap).mock.calls[0]?.[6]).toBe(requestedAt);
+    expect(weekly.mock.calls[0]?.[6]).toBe(requestedAt);
     expect(generateDailyDigest).not.toHaveBeenCalled();
     expect(resumeDailyDigestDelivery).not.toHaveBeenCalled();
     expect(readCache(CLEARED_INTENT_KEY)).toMatchObject({ kind: "weekly", state: "succeeded", attempts: 1 });
@@ -690,7 +686,6 @@ describe("runDigestTriggerPollSlot", () => {
   });
 
   it("expires a daily retry after its requested UTC day", async () => {
-    vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-14T00:01:00Z"));
     const requestedAt = Date.now() / 1000 - 120;
     seedIntent(buildIntent("daily-queued", { kind: "daily", requestedAt }));
@@ -699,14 +694,14 @@ describe("runDigestTriggerPollSlot", () => {
     expect(generateDailyDigest).not.toHaveBeenCalled();
   });
 
-  it("retains weekly kind across bounded transient retries", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-10-12T11:00:00Z"));
+  it.each([false, true])("retains weekly kind across transient retries (daily pending %s)", async (pending) => {
+    vi.setSystemTime(new Date("2026-10-12T08:35:00Z"));
     const requestedAt = Date.now() / 1_000;
     seedIntent(buildIntent("manual-weekly-retries", { kind: "weekly", requestedAt, nextAttemptAt: requestedAt }));
     let running: DigestForceRunIntent | undefined;
-    vi.mocked(generateWeeklyRecap).mockImplementation(async () => {
+    weekly.mockImplementation(async () => {
       running = readIntent();
+      if (pending && running?.attempts === 1) return { status: "skipped_neutral", metadata: '{"reason":"weekly-daily-edition-pending"}' };
       throw new Error("network timeout");
     });
     runLeasedCron.mockImplementation(runLeasedJob);
@@ -731,11 +726,10 @@ describe("runDigestTriggerPollSlot", () => {
     ["2026-10-13T00:05:00Z", "2026-10-13T00:05:00Z", 0, 0],
     ["2026-10-12T23:55:00Z", "2026-10-13T00:05:00Z", 0, 1_800],
   ])("binds a weekly intent to its requested Monday (%s delivered %s -> %i runs, retry delay %i)", async (scheduledAt, deliveredAt, expectedRuns, retryDelaySec) => {
-    vi.useFakeTimers();
     vi.setSystemTime(new Date(deliveredAt));
     const requestedAt = Date.parse("2026-10-12T23:50:00Z") / 1_000;
     seedIntent(buildIntent("manual-weekly-late", { kind: "weekly", requestedAt, nextAttemptAt: requestedAt + retryDelaySec }));
-    vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ itemCount: 1 });
+    weekly.mockResolvedValueOnce({ itemCount: 1 });
     runLeasedCron.mockImplementation(runLeasedJob);
     const runtime = buildRuntime();
     runtime.slotStartedAt = Date.parse(scheduledAt) / 1_000;
@@ -770,9 +764,8 @@ describe("runDigestTriggerPollSlot", () => {
   });
 
   it("resumes a missing weekly recap on Monday after the primary budget", async () => {
-    vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-31T09:00:00Z"));
-    vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ itemCount: 1, metadata: "weekly ok" });
+    weekly.mockResolvedValueOnce({ itemCount: 1, metadata: "weekly ok" });
     runLeasedCron.mockImplementationOnce(async (_job, fn) => {
       await fn(new AbortController().signal, async () => {});
       return { itemCount: 1, metadata: "weekly ok" } as CronResult;
@@ -807,7 +800,6 @@ describe("runDigestTriggerPollSlot", () => {
     [2, 1],
     [3, 0],
   ])("caps Monday weekly generations per edition day (%i prior runs -> %i resumes)", async (priorRuns, expectedResumes) => {
-    vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-09-01T00:05:00Z"));
     const slot = Date.parse("2026-08-31T09:00:00Z") / 1_000;
     const afterMidnight = Date.parse("2026-09-01T00:01:00Z") / 1_000;
@@ -818,7 +810,7 @@ describe("runDigestTriggerPollSlot", () => {
     seedRun(slot, slot, "skipped_neutral");
     seedRun(slot, slot, "skipped_locked");
     seedRun(slot, slot, "error", "daily-digest");
-    vi.mocked(generateWeeklyRecap).mockResolvedValueOnce({ itemCount: 1 });
+    weekly.mockResolvedValueOnce({ itemCount: 1 });
     runLeasedCron.mockImplementation(runLeasedJob);
     const runtime = buildRuntime();
     runtime.slotStartedAt = slot;

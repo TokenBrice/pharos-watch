@@ -129,8 +129,12 @@ export async function syncViaCoingeckoFallback(
   if (aborted) return aborted;
   logWorkerEventArgs("handler", "warn", "[sync-stablecoins] Using CoinGecko supply fallback");
 
+  const { fxFallbackRates, fxReferenceObservations, detectionFxState, validationReferences } = await loadFreshFxRates(
+    db,
+    "[sync-stablecoins:fallback]",
+  );
   const intake = await runFallbackIntakePhase({
-    cgData,
+    cgData, validationReferences,
     syncStartSec,
     reportProgress,
   });
@@ -153,10 +157,6 @@ export async function syncViaCoingeckoFallback(
     });
     return buildUnreadablePreviousPublicationResult(assets.length, rowsRead);
   }
-  const { fxFallbackRates, fxReferenceObservations, detectionFxState, validationReferences } = await loadFreshFxRates(
-    db,
-    "[sync-stablecoins:fallback]",
-  );
   // Reuse this snapshot for trusted continuity and downstream cached fallback
   // instead of loading the full price_cache table a second time per run.
   const replaySnapshot = await loadReplayPriceCacheForTrustedContinuity(db, true).catch(() => null);

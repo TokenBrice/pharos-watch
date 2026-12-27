@@ -13,9 +13,8 @@
  * `agents/ai-summary-candidates.{md,json}` under the gitignored `agents/`
  * scratch folder. It never edits summaries — the rewrite is editorial and is
  * driven by the `write-ai-summaries` skill.
- * Registered claim tokens are resolved by the page from current data. A valid
- * token therefore closes value-only drift here, while malformed registrations
- * remain candidates for evidence review.
+ * Only tokens with a validated registration and available source close drift.
+ * Numeric comparisons and unchecked tokens are retained outside the queue.
  *
  * Live data comes from four authenticated public API endpoint families
  * (report-cards/v9, stress-signals, peg-summary, stablecoins). Override the
@@ -28,6 +27,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
+import { escapeRegExp } from "@shared/lib/escape-regexp";
 import { scoreToGrade } from "@shared/lib/report-card-core";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import {
@@ -206,14 +206,8 @@ function parseCount(raw: string): number | null {
 function parseUsdAmount(raw: string, suffix: string | undefined): number | null {
   const value = Number(raw.replace(/,/g, ""));
   if (!Number.isFinite(value)) return null;
-  const multiplier = suffix?.toUpperCase() === "B"
-    ? 1_000_000_000
-    : suffix?.toUpperCase() === "M"
-      ? 1_000_000
-      : suffix?.toUpperCase() === "K"
-        ? 1_000
-        : 1;
-  return value * multiplier;
+  const scale = suffix?.[0].toLowerCase();
+  return value * (scale === "b" ? 1e9 : scale === "m" ? 1e6 : scale === "k" ? 1e3 : 1);
 }
 
 interface LiveEndpoint {
@@ -359,19 +353,6 @@ function gradeFinding(
   return { kind, claim, claimed, current, severity };
 }
 
-function scoreFinding(
-  kind: string,
-  claim: string,
-  claimed: number,
-  current: number | null,
-): Finding | null {
-  if (current == null) return null;
-  const diff = Math.abs(claimed - current);
-  if (diff < 3) return null;
-  const severity: Severity = diff >= 5 ? "medium" : "low";
-  return { kind, claim, claimed: String(claimed), current: String(current), severity };
-}
-
 function retiredDimensionFinding(
   kind: string,
   claim: string,
@@ -464,82 +445,170 @@ function capFindings(sentence: string, cur: Current): Finding[] {
   return findings;
 }
 
-const SHARE_WORDS: Record<string, number> = {
-  "a quarter": 25, "a third": 33, "half": 50, "two thirds": 67, "three quarters": 75, "four fifths": 80,
+type LiveGap = "sidecars-only" | "missing-card";
+type NumericClaim = Pick<Finding, "kind" | "claim" | "claimed"> & {
+  current: string | null;
+  outcome: "matched" | "contradicted" | `unadjudicated:${string}`;
 };
-const SHARE = `(?:(\\d{1,3}(?:\\.\\d+)?)\\s?(?:%|percent)|(${Object.keys(SHARE_WORDS).join("|")}))`;
 
-/** Slice label without its qualifier, shortened to two words when that still names one slice. */
-function reserveSliceName(label: string, labels: readonly string[]): string {
-  const base = label.split(/\s*[(,]/)[0];
-  const short = base.split(/\s+/).slice(0, 2).join(" ");
-  const name = labels.filter((other) => other.startsWith(short)).length === 1 ? short : base;
-  return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+type ReserveSlice = NonNullable<Current["reserveShares"]>[number];
+const SHARE_WORDS: Record<string, number> = {
+  "a quarter": 25, "a third": 100 / 3, half: 50, "two thirds": 200 / 3, "three quarters": 75, "four fifths": 80,
+};
+const SHARE = new RegExp(
+  `(?<![\\w.])(\\d+(?:\\.\\d+)?)\\s*(?:%|percent\\b)|\\b(${Object.keys(SHARE_WORDS).join("|")})\\b(?!-)`, "gi",
+);
+const NOT_COMPOSITION = /\b(?:factors?|ratios?|ltv|loan-to-value|fees?|penalt(?:y|ies)|apy|apr|refills?|targets?|up to)\b/i;
+const CLAUSE_BREAK = /[,;:]|\b(?:and|while|with|but|alongside|versus|inside|outside)\b/i;
 
-function reserveShareFindings(sentence: string, cur: Current): Finding[] {
-  const shares = cur.reserveShares ?? [];
-  // One slice means the card carries no composition to compare against.
-  if (shares.length < 2) return [];
-  const top = shares.reduce((a, b) => (b.pct > a.pct ? b : a));
-  const labels = shares.map(({ label }) => label);
-  return shares.flatMap(({ label, pct }): Finding[] => {
-    const name = reserveSliceName(label, labels);
-    const share = sentence.match(new RegExp(`${SHARE}\\s+(?:(?!and\\b|with\\b|inside\\b|outside\\b)[\\w'-]+\\s+){0,6}?${name}(?![\\w])`, "i"))
-      ?? sentence.match(new RegExp(`\\b${name}(?:\\s+\\w+)?,\\s+(?:\\w+\\s+){0,2}${SHARE}\\s+of\\s+(?:the|its)\\s+(?:book|reserve|basket|backing)`, "i"));
-    if (share) {
-      const claimed = share[1] ? Number(share[1]) : SHARE_WORDS[share[2].toLowerCase()];
-      if (Math.abs(claimed - pct) >= 10) {
-        return [{ kind: "reserve-share", claim: share[0], claimed: `${claimed}%`, current: `${pct.toFixed(1)}%`, severity: "medium" }];
-      }
+// Match the longest unique name. A shared prefix or ticker cannot identify a slice.
+function reserveAliases(shares: readonly ReserveSlice[]) {
+  const aliases = new Map<string, ReserveSlice | null>();
+  for (const slice of shares) {
+    const base = normalize(slice.label).split(/[(,]/)[0].trim();
+    const short = base.split(" ").slice(0, 2).join(" ");
+    const names = [base, short.replace(/ and$/i, "")];
+    const ticker = base.match(/^[a-z]*[A-Z][a-zA-Z]*[A-Z][a-zA-Z0-9]*\b/)?.[0];
+    if (ticker) names.push(ticker);
+    const symbol = slice.label.match(/\(([a-z]*[A-Z]{2,}[a-zA-Z0-9]*)\)/)?.[1];
+    if (symbol) names.push(symbol);
+    if (/^(?:bitcoin|btc)\b/i.test(base)) names.push("bitcoin", "btc");
+    if (/\bidle\b/i.test(base)) names.push("idle");
+    if (/\bdeployed strateg/i.test(base)) names.push("deployed");
+    if (/^precious metals$/i.test(base)) names.push("physical gold bars");
+    for (const name of new Set(names.map((value) => value.toLowerCase()))) {
+      if (name) aliases.set(name, aliases.has(name) ? null : slice);
     }
-    const leader = sentence.match(new RegExp(`\\b(?:led by|dominated by|largest (?:reserve )?(?:slice|component|holding|position|share)(?: is|,)?)\\s+(?:the\\s+)?${name}(?![\\w])`, "i"));
-    return leader && pct < top.pct
-      ? [{ kind: "reserve-leader", claim: leader[0], claimed: label, current: top.label, severity: "medium" }]
-      : [];
-  });
+  }
+  // An unqualified symbol can mean the combined amount, e.g. USDC plus Treasury USDC.
+  for (const [name, slice] of aliases) {
+    if (!slice || !/^\w+$/.test(name)) continue;
+    const symbol = new RegExp(`\\b${escapeRegExp(name)}\\b`, "i");
+    if (shares.some((other) => other !== slice && symbol.test(other.label.split("(")[0]))) aliases.set(name, null);
+  }
+  const names = [...aliases.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  const pattern = names.length ? new RegExp(`(?<!\\w)(?:${names.join("|")})(?!\\w)`, "gi") : null;
+  return { aliases, pattern };
 }
 
-export function extractFindings(text: string, cur: Current): Finding[] {
+type RecordNumeric = (
+  kind: string, claim: string, claimed: string, current: string | null, severity: Severity | null, reason?: string,
+) => void;
+
+function assessReserves(
+  sentence: string,
+  shares: readonly ReserveSlice[],
+  { aliases, pattern }: ReturnType<typeof reserveAliases>,
+  numeric: RecordNumeric,
+  push: (finding: Finding) => void,
+  liveGap?: LiveGap,
+) {
+  const names = pattern ? [...sentence.matchAll(pattern)] : [];
+  for (const name of names) {
+    const slice = aliases.get(name[0].toLowerCase());
+    if (!slice || shares.length < 2) continue;
+    const leader = sentence.slice(0, name.index).match(/\b(?:led by|dominated by|largest (?:reserve )?(?:slice|component|holding|position|share)(?: is|,)?) (?:the )?$/i);
+    if (!leader) continue;
+    const top = shares.reduce((a, b) => b.pct > a.pct ? b : a);
+    if (slice.pct < top.pct) push({
+      kind: "reserve-leader", claim: leader[0] + name[0], claimed: slice.label, current: top.label, severity: "medium",
+    });
+  }
+  const amounts = [...sentence.matchAll(SHARE)];
+  for (const amount of amounts) {
+    const start = amount.index;
+    const end = start + amount[0].length;
+    const before = sentence.slice(0, start).split(CLAUSE_BREAK).at(-1)!;
+    const after = sentence.slice(end).split(CLAUSE_BREAK)[0];
+    if (NOT_COMPOSITION.test(before) || NOT_COMPOSITION.test(after)) continue;
+    const claimed = amount[1] ? Number(amount[1]) : SHARE_WORDS[amount[2].toLowerCase()];
+    // Stop at another number or clause. A parenthetical label qualifier
+    // may intervene, as in "ysyBOLD (a Yearn position) made up 56%".
+    const nearby = names.flatMap((name) => {
+      const nameEnd = name.index + name[0].length;
+      const between = nameEnd <= start ? sentence.slice(nameEnd, start) : sentence.slice(end, name.index);
+      const gap = between.replace(/\([^()%]*\)/g, "").replace(/, (?=more than |about |roughly )/i, " ");
+      if (CLAUSE_BREAK.test(gap) || /[%\d]|\bfrom\b.*\bto\b/i.test(gap) || gap.trim().split(" ").length > 8) return [];
+      return [{ name, distance: gap.length, slice: aliases.get(name[0].toLowerCase()) }];
+    }).sort((a, b) => a.distance - b.distance);
+    const nearest = nearby[0];
+    const slice = nearest?.slice;
+    const amountEnd = sentence[end] === ")" ? end + 1 : end;
+    const claim = nearest ? sentence.slice(
+      Math.min(start, nearest.name.index),
+      Math.max(amountEnd, nearest.name.index + nearest.name[0].length),
+    ) : amount[0];
+    const value = `${Number(claimed.toFixed(2))}%`;
+    // "EURC and EURS covering 7.6%" does not assign that share to EURS.
+    const grouped = amounts.length === 1 && nearest && names.some((name) => {
+      const first = name.index + name[0].length;
+      return (nearest.name.index < start && /^ and $/i.test(sentence.slice(first, nearest.name.index)))
+        || (nearest.name.index > start && /^ and $/i.test(sentence.slice(nearest.name.index + nearest.name[0].length, name.index)));
+    });
+    if (!slice || shares.length < 2 || grouped || nearby[1]?.distance === nearest.distance) {
+      numeric("reserve-share", claim, value, null, null, liveGap ?? (shares.length < 2
+        ? "insufficient-reserve-slices" : nearest ? "ambiguous-reserve-label" : "unknown-reserve-label"));
+      continue;
+    }
+    // Keep the ten-point ceiling, but catch relative moves in smaller slices.
+    const tolerance = Math.max(1, Math.min(10, slice.pct * 0.2));
+    numeric("reserve-share", claim, value, `${slice.pct.toFixed(1)}%`,
+      Math.abs(claimed - slice.pct) >= tolerance ? "medium" : null);
+  }
+}
+
+function assessText(text: string, cur: Current, liveGap?: LiveGap) {
+  const numericClaims: NumericClaim[] = [];
   const t = normalize(text);
   const out: Finding[] = [];
   const seen = new Set<string>();
   const push = (f: Finding | null) => {
     if (!f) return;
-    const key = `${f.kind}|${f.claimed}|${f.current}`;
+    const key = `${f.kind}|${f.claimed}|${f.current}${f.kind === "reserve-share" ? f.claim : ""}`;
     if (seen.has(key)) return;
     seen.add(key);
     out.push(f);
   };
 
-  // Static adoption and balance-sheet figures require a dated, displayed
-  // source even when no current producer can compare like-for-like values.
-  const volatileUsdRe = /\$([\d,.]+)(?: ([KMB])|([KMB]))? (?:in )?(circulation|market cap|TVL)\b/gi;
+  // A missing value must never be inferred to match just because no finding was queued.
+  const numeric: RecordNumeric = (kind, claim, claimed, current, severity, reason = liveGap ?? "value-unavailable") => {
+    numericClaims.push({
+      kind, claim, claimed, current,
+      outcome: current == null ? `unadjudicated:${reason}` : severity ? "contradicted" : "matched",
+    });
+    if (current != null && severity) push({ kind, claim, claimed, current, severity });
+  };
+  function score(kind: string, claim: string, claimed: number, current: number | null) {
+    const diff = current == null ? null : Math.abs(claimed - current);
+    numeric(kind, claim, String(claimed), current?.toString() ?? null,
+      diff == null || diff < 3 ? null : diff >= 5 ? "medium" : "low");
+  }
+  function manual(finding: Finding) {
+    numeric(finding.kind, finding.claim, finding.claimed, null, null, "manual-review");
+    push(finding);
+  }
+
+  // Keep the dated-source review even when a circulation claim agrees today.
+  const volatileUsdRe = /(?<!\w)\$(\d[\d,]*\.\d+|\d[\d,]*)\s*(million|billion|[KMB])? (?:remained |remains |was |is )?(?:in )?(circulation|circulating|market cap|TVL)\b/gi;
   for (const match of t.matchAll(volatileUsdRe)) {
-    const claimed = parseUsdAmount(match[1], match[2] ?? match[3]);
+    const claimed = parseUsdAmount(match[1], match[2]);
+    const value = claimed == null ? match[0] : String(claimed);
     push({
-      kind: "volatile-dollar-claim",
-      claim: match[0],
-      claimed: claimed == null ? match[0] : String(claimed),
-      current: "manual dated/source review required",
-      severity: "medium",
+      kind: "volatile-dollar-claim", claim: match[0], claimed: value,
+      current: "manual dated/source review required", severity: "medium",
     });
-    if (claimed == null || cur.circulatingUsd == null || !/circulation|market cap/i.test(match[4])) continue;
-    const ratio = Math.abs(claimed - cur.circulatingUsd) / Math.max(cur.circulatingUsd, 1);
-    if (ratio < 0.1) continue;
-    push({
-      kind: "cross-chain-circulation-drift",
-      claim: match[0],
-      claimed: String(claimed),
-      current: String(cur.circulatingUsd),
-      severity: ratio >= 0.5 ? "high" : "medium",
-    });
+    const tvl = /^TVL$/i.test(match[3]);
+    const current = tvl || claimed == null ? null : cur.circulatingUsd;
+    const ratio = current == null || claimed == null ? null : Math.abs(claimed - current) / Math.max(current, 1);
+    numeric(tvl ? "tvl" : "cross-chain-circulation-drift", match[0], value, current?.toString() ?? null,
+      ratio == null || ratio < 0.1 ? null : ratio >= 0.5 ? "high" : "medium",
+      tvl ? "tvl-unavailable" : liveGap ?? "circulation-unavailable");
   }
 
   // Token-standard names ("ERC-20 holder") and years ("in 2026 holders") are not holder counts.
   const holderScopeRe = /(?<![\w-])(?!(?:19|20)\d{2}\s)(\d[\d,]*)\s+(holders?|users?)\b/gi;
   for (const match of t.matchAll(holderScopeRe)) {
-    push({
+    manual({
       kind: "holder-address-scope",
       claim: match[0],
       claimed: match[1],
@@ -548,9 +617,9 @@ export function extractFindings(text: string, cur: Current): Finding[] {
     });
   }
 
-  const financingComparisonRe = /[^.]{0,120}(?:\braised\b[^.]{0,120}\$[\d,.]+\s*[KMB]?|\$[\d,.]+\s*[KMB]?[^.]{0,120}\braised\b)[^.]{0,160}\b(?:circulation|market\s+cap|supply|used)\b[^.]{0,80}/gi;
+  const financingComparisonRe = /[^.]{0,120}(?:\braised\b[^.]{0,120}\$[\d,.]+\s*(?:million|billion|[KMB])?|\$[\d,.]+\s*(?:million|billion|[KMB])?[^.]{0,120}\braised\b)[^.]{0,160}\b(?:circulation|market\s+cap|supply|used)\b[^.]{0,80}/gi;
   for (const match of t.matchAll(financingComparisonRe)) {
-    push({
+    manual({
       kind: "financing-to-product-scale",
       claim: match[0],
       claimed: "parent/project financing compared with product scale",
@@ -568,7 +637,7 @@ export function extractFindings(text: string, cur: Current): Finding[] {
   for (const m of t.matchAll(gradeScoreRe)) {
     if (!isGrade(m[1])) continue;
     push(gradeFinding("overall-grade", m[0], m[1], cur.overallGrade));
-    push(scoreFinding("overall-score", m[0], Number(m[2]), cur.overallScore));
+    score("overall-score", m[0], Number(m[2]), cur.overallScore);
   }
 
   // 2. Bare grade-at-score with a multi-char grade: "the A- at 82" (number 0-100).
@@ -580,7 +649,7 @@ export function extractFindings(text: string, cur: Current): Finding[] {
     const n = Number(m[2]);
     if (n > 100) continue;
     push(gradeFinding("overall-grade", m[0], m[1], cur.overallGrade));
-    push(scoreFinding("overall-score", m[0], n, cur.overallScore));
+    score("overall-score", m[0], n, cur.overallScore);
   }
 
   // 3. Overall grade only: "X safety grade", "X overall grade", "safety grade of X".
@@ -645,11 +714,11 @@ export function extractFindings(text: string, cur: Current): Finding[] {
     }
   }
   const dewsScoreRe = /\bDEWS\b[^.]{0,20}?\bat\s+(\d{1,3})\b/gi;
-  for (const m of t.matchAll(dewsScoreRe)) push(scoreFinding("dews-score", m[0], Number(m[1]), cur.dewsScore));
+  for (const m of t.matchAll(dewsScoreRe)) score("dews-score", m[0], Number(m[1]), cur.dewsScore);
 
   // 6. Peg score: "peg score of 99", "peg score at 95".
   const pegScoreRe = /\bpeg\s+score\s+(?:of|at|is|sits?\s+at)\s+(\d{1,3})\b/gi;
-  for (const m of t.matchAll(pegScoreRe)) push(scoreFinding("peg-score", m[0], Number(m[1]), cur.pegScore));
+  for (const m of t.matchAll(pegScoreRe)) score("peg-score", m[0], Number(m[1]), cur.pegScore);
 
   const pillarScores: Array<[RegExp, number | null, string]> = [
     [/\bbacking\s+score\s+(?:of|at|is)\s+(\d{1,3})\b/gi, cur.backingScore, "backing"],
@@ -657,17 +726,17 @@ export function extractFindings(text: string, cur: Current): Finding[] {
     [/\b(?:economic )?control score (?:of|at|is) (\d{1,3})\b/gi, cur.controlScore, "control"],
   ];
   for (const [pattern, current, label] of pillarScores) {
-    for (const m of t.matchAll(pattern)) push(scoreFinding(`${label}-score`, m[0], Number(m[1]), current));
+    for (const m of t.matchAll(pattern)) score(`${label}-score`, m[0], Number(m[1]), current);
   }
 
   const legacyScoreRe =
     /\b(liquidity|resilience|decentralization|dependency(?: risk)?) score (?:of|at|is) (\d{1,3})\b/gi;
   for (const m of t.matchAll(legacyScoreRe)) {
     if (m[1].toLowerCase() === "liquidity") {
-      push(liquidityFinding(t, m, m[2], "score"));
+      manual(liquidityFinding(t, m, m[2], "score"));
       continue;
     }
-    push({
+    manual({
       kind: `legacy-${m[1].toLowerCase().replace(/\s+/g, "-")}-score`,
       claim: m[0],
       claimed: m[2],
@@ -680,19 +749,20 @@ export function extractFindings(text: string, cur: Current): Finding[] {
   const depegRe = /\b([\d,]+|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (?:lifetime |recorded )?depeg events?\b/gi;
   for (const m of t.matchAll(depegRe)) {
     const claimed = parseCount(m[1]);
-    if (claimed == null || cur.depegCount == null) continue;
-    if (claimed === cur.depegCount) continue;
-    // Counts grow over time; only loud when the printed figure is materially wrong.
-    const diff = Math.abs(claimed - cur.depegCount);
-    const ratio = diff / Math.max(cur.depegCount, 1);
-    const severity: Severity = ratio >= 0.5 || diff >= 50 ? "medium" : "low";
-    push({ kind: "depeg-count", claim: m[0], claimed: String(claimed), current: String(cur.depegCount), severity });
+    if (claimed == null) continue;
+    const diff = cur.depegCount == null ? null : Math.abs(claimed - cur.depegCount);
+    const severity = diff != null && diff > 0 && cur.depegCount != null
+      ? diff >= Math.max(cur.depegCount, 1) * 0.5 || diff >= 50 ? "medium" : "low"
+      : null;
+    numeric("depeg-count", m[0], String(claimed), cur.depegCount?.toString() ?? null, severity);
   }
 
+  const shares = cur.reserveShares ?? [];
+  const names = reserveAliases(shares);
   for (const sentence of t.split(SENTENCE_BREAK)) {
     for (const finding of pillarRankFindings(sentence, cur)) push(finding);
     for (const finding of capFindings(sentence, cur)) push(finding);
-    for (const finding of reserveShareFindings(sentence, cur)) push(finding);
+    assessReserves(sentence, shares, names, numeric, push, liveGap);
   }
 
   // 10. Superseded Safety Score majors ("v9's freshness bound"). Protocol versions (Liquity V2,
@@ -732,25 +802,19 @@ export function extractFindings(text: string, cur: Current): Finding[] {
     }
   }
 
-  // 12. Hard-coded chain-count claims when tracked deployments differ materially.
-  if (cur.chainCount != null && cur.chainCount > 0) {
-    const chainCountRe = /\b(?:deployed|tracked|live|available|issued|circulates?)\s+(?:across|on)\s+(\d{1,3})\s+(?:block)?chains?\b/gi;
-    for (const m of t.matchAll(chainCountRe)) {
-      const claimed = Number(m[1]);
-      const diff = Math.abs(claimed - cur.chainCount);
-      if (diff >= 2) {
-        push({
-          kind: "chain-count",
-          claim: m[0],
-          claimed: String(claimed),
-          current: String(cur.chainCount),
-          severity: diff >= 4 ? "medium" : "low",
-        });
-      }
-    }
+  const chainCountRe = /\b(?:deployed|tracked|live|available|issued|circulates?)\s+(?:across|on)\s+(\d{1,3})\s+(?:block)?chains?\b/gi;
+  for (const m of t.matchAll(chainCountRe)) {
+    const current = cur.chainCount && cur.chainCount > 0 ? cur.chainCount : null;
+    const diff = current == null ? null : Math.abs(Number(m[1]) - current);
+    numeric("chain-count", m[0], m[1], current?.toString() ?? null,
+      diff == null || diff < 2 ? null : diff >= 4 ? "medium" : "low", "chain-count-unavailable");
   }
 
-  return out;
+  return { findings: out, numericClaims };
+}
+
+export function extractFindings(text: string, cur: Current): Finding[] {
+  return assessText(text, cur).findings;
 }
 
 function parseIsoDay(raw: string): string | null {
@@ -899,42 +963,62 @@ function buildClaimValuesFromCurrent(cur: Current): AiSummaryClaimValues {
   };
 }
 
-export function extractSummaryFindings(
-  entry: SummaryEntry,
-  cur: Current,
-  opts: { sidecarsOnly?: boolean } = {},
-): Finding[] {
-  const text = entry.text ?? "";
-  const tokenIssues = validateAiSummaryClaimTokens(text, entry.claimTokens);
-  const findings = extractFindings(text, cur);
+type TokenStatus = "resolved" | "unavailable" | "invalid" | "unchecked";
+type TokenAssessment = { token: string; status: TokenStatus; findings: Finding[] };
 
-  for (const issue of tokenIssues) {
-    findings.push({
+function assessTokens(entry: SummaryEntry, cur: Current, liveGap?: LiveGap): TokenAssessment[] {
+  const claims = entry.claimTokens ?? [];
+  const issues = validateAiSummaryClaimTokens(entry.text ?? "", claims);
+  const values = buildClaimValuesFromCurrent(cur);
+  const invalid = (token: string, errors: typeof issues): TokenAssessment => ({
+    token,
+    status: "invalid",
+    findings: errors.map((issue) => ({
       kind: "claim-token-evidence",
       claim: issue.token ?? issue.code,
       claimed: issue.code,
       current: "registered token, placeholder, source, and factsAsOf must match",
       severity: "medium",
-    });
-  }
-
-  if (tokenIssues.length === 0 && entry.claimTokens?.length) {
-    const claimValues = buildClaimValuesFromCurrent(cur);
-    for (const claim of entry.claimTokens) {
-      if (opts.sidecarsOnly && !STATIC_CLAIM_TOKENS.has(claim.token)) continue;
-      if (!hasAvailableAiSummaryClaims(claim.placeholder, [claim], claimValues)) {
-        findings.push({
-          kind: "claim-token-unavailable",
-          claim: claim.placeholder,
-          claimed: claim.source,
-          current: "unavailable (summary will be withheld on page)",
-          severity: "medium",
-        });
-      }
+    })),
+  });
+  const assessments = claims.map((claim): TokenAssessment => {
+    const token = claim.token;
+    const errors = issues.filter((issue) => issue.token === token || issue.token === claim.placeholder);
+    if (errors.length) return invalid(token, errors);
+    if (liveGap && !STATIC_CLAIM_TOKENS.has(token)) return { token, status: "unchecked", findings: [] };
+    if (hasAvailableAiSummaryClaims(claim.placeholder, [claim], values)) {
+      return { token, status: "resolved", findings: [] };
+    }
+    return { token, status: "unavailable", findings: [{
+      kind: "claim-token-unavailable",
+      claim: claim.placeholder,
+      claimed: claim.source,
+      current: "unavailable (summary will be withheld on page)",
+      severity: "medium",
+    }] };
+  });
+  // A placeholder without any declaration is itself an invalid claim.
+  for (const issue of issues) {
+    if (issue.code === "unregistered-placeholder" && !claims.some((claim) => claim.placeholder === issue.token)) {
+      assessments.push(invalid(issue.token!, [issue]));
     }
   }
+  return assessments;
+}
 
-  return findings;
+export function assessSummary(entry: SummaryEntry, cur: Current, liveGap?: LiveGap) {
+  const { findings, numericClaims } = assessText(entry.text ?? "", cur, liveGap);
+  const tokens = assessTokens(entry, cur, liveGap);
+  for (const token of tokens) findings.push(...token.findings);
+  return { findings, numericClaims, tokens: tokens.map(({ token, status }) => ({ token, status })) };
+}
+
+export function extractSummaryFindings(
+  entry: SummaryEntry,
+  cur: Current,
+  opts: { sidecarsOnly?: boolean } = {},
+): Finding[] {
+  return assessSummary(entry, cur, opts.sidecarsOnly ? "sidecars-only" : undefined).findings;
 }
 
 const SEV_RANK: Record<Severity, number> = { high: 3, medium: 2, low: 1 };
@@ -975,6 +1059,13 @@ export interface RunStalenessResult {
   total: number;
   counts: Record<Severity, number>;
   autoClosedTokenClaims: number;
+  tokenCoverage: Record<TokenStatus, number>;
+  numericCoverage: Record<"matched" | "contradicted" | "unadjudicated", number>;
+  insufficientReserveSlices: number;
+  coverage: Array<Omit<ReturnType<typeof assessSummary>, "findings"> & {
+    id: string;
+    reserves: LiveGap | "insufficient-reserve-slices" | "available";
+  }>;
 }
 
 export async function runAiSummaryStalenessCandidates(
@@ -1013,41 +1104,33 @@ export async function runAiSummaryStalenessCandidates(
   const candidates: Candidate[] = [];
   let unmatched = 0;
   let frozenSkipped = 0;
-  let autoClosedTokenClaims = 0;
+  const coverage: RunStalenessResult["coverage"] = [];
+  const tokenCoverage = { resolved: 0, unavailable: 0, invalid: 0, unchecked: 0 };
+  const numericCoverage = { matched: 0, contradicted: 0, unadjudicated: 0 };
+  let insufficientReserveSlices = 0;
   for (const [id, entry] of Object.entries(summaries)) {
     const meta = metaById.get(id);
     if (meta?.status === "frozen") {
       frozenSkipped += 1;
       continue;
     }
-    const sidecarFindings = extractSidecarFindings(entry, sidecarMap.get(id), meta);
-    const isActiveCoin = !meta?.status || meta.status === "active";
-    const cur = sidecarsOnly
-      ? (isActiveCoin ? buildStaticCurrent(id, meta) : undefined)
-      : current?.get(id);
-    if (!cur) {
-      if (sidecarFindings.length === 0) {
-        unmatched += 1;
-        continue;
-      }
-      const maxSeverity = sidecarFindings.reduce<Severity>(
-        (acc, f) => (SEV_RANK[f.severity] > SEV_RANK[acc] ? f.severity : acc),
-        "low",
-      );
-      candidates.push({
-        id,
-        name: meta?.name ?? id,
-        symbol: meta?.symbol ?? "",
-        updatedAt: entry.updatedAt ?? "",
-        factsAsOf: entry.factsAsOf ?? null,
-        maxSeverity,
-        findings: sidecarFindings,
-      });
-      continue;
+    const card = current?.get(id);
+    const liveGap = sidecarsOnly ? "sidecars-only" : card ? undefined : "missing-card";
+    const cur = card ?? buildStaticCurrent(id, meta);
+    const reserves = liveGap ?? ((cur.reserveShares?.length ?? 0) < 2 ? "insufficient-reserve-slices" : "available");
+    if (liveGap === "missing-card") unmatched += 1;
+    if (reserves === "insufficient-reserve-slices") insufficientReserveSlices += 1;
+
+    const { findings: summaryFindings, numericClaims, tokens } = assessSummary(entry, cur, liveGap);
+    coverage.push({ id, reserves, numericClaims, tokens });
+    for (const { status } of tokens) tokenCoverage[status] += 1;
+    for (const { outcome } of numericClaims) {
+      numericCoverage[outcome === "matched" || outcome === "contradicted" ? outcome : "unadjudicated"] += 1;
     }
-    const tokenIssues = validateAiSummaryClaimTokens(entry.text ?? "", entry.claimTokens);
-    if (tokenIssues.length === 0) autoClosedTokenClaims += entry.claimTokens?.length ?? 0;
-    const findings = [...extractSummaryFindings(entry, cur, { sidecarsOnly }), ...sidecarFindings];
+    // Inactive summaries keep their lifecycle-only queue policy even when
+    // numeric coverage is recorded for them.
+    const findings = extractSidecarFindings(entry, sidecarMap.get(id), meta);
+    if (card || !meta?.status || meta.status === "active") findings.push(...summaryFindings);
     if (findings.length === 0) continue;
     const maxSeverity = findings.reduce<Severity>(
       (acc, f) => (SEV_RANK[f.severity] > SEV_RANK[acc] ? f.severity : acc),
@@ -1078,25 +1161,23 @@ export async function runAiSummaryStalenessCandidates(
     frozenSkipped,
     total: Object.keys(summaries).length,
     counts,
-    autoClosedTokenClaims,
+    autoClosedTokenClaims: tokenCoverage.resolved,
+    tokenCoverage,
+    numericCoverage,
+    insufficientReserveSlices,
+    coverage,
   };
 
-  writeOutputs(candidates, {
-    unmatched,
-    frozenSkipped,
-    total: result.total,
-    counts,
-    autoClosedTokenClaims,
-    sourceLabel,
-    outputMd,
-    outputJson,
-  });
-
-  console.log(
-    `Audited ${result.total} summaries (${frozenSkipped} frozen excluded, ${unmatched} not in live report cards).`,
-  );
-  console.log(`Stale: ${candidates.length}  [high ${counts.high} · medium ${counts.medium} · low ${counts.low}]`);
-  console.log(`Auto-closed tokenised value claims: ${autoClosedTokenClaims}`);
+  const auditLines = [
+    `Summaries: ${result.total} total, ${frozenSkipped} frozen excluded. ${sidecarsOnly
+      ? "Live cards unchecked (offline)."
+      : `${unmatched} missing cards, ${insufficientReserveSlices} cards with fewer than two reserve slices.`}`,
+    `Stale: ${candidates.length} — high ${counts.high}, medium ${counts.medium}, low ${counts.low}.`,
+    `Numeric claims: ${numericCoverage.matched} matched, ${numericCoverage.contradicted} contradicted, ${numericCoverage.unadjudicated} unadjudicated.`,
+    `Tokens: ${tokenCoverage.resolved} resolved (auto-closed), ${tokenCoverage.unavailable} unavailable, ${tokenCoverage.invalid} invalid, ${tokenCoverage.unchecked} unchecked.`,
+  ];
+  writeOutputs(result, { sourceLabel, outputMd, outputJson, auditLines });
+  console.log(auditLines.join("\n"));
   console.log(`Wrote ${outputMd} and ${outputJson}`);
   for (const c of candidates.filter((x) => x.maxSeverity !== "low")) {
     const head = c.findings.filter((f) => f.severity !== "low").map((f) => `${f.kind} ${f.claimed}->${f.current}`);
@@ -1116,13 +1197,9 @@ async function main(): Promise<void> {
 }
 
 function writeOutputs(
-  candidates: Candidate[],
+  result: RunStalenessResult,
   meta: {
-    unmatched: number;
-    frozenSkipped: number;
-    total: number;
-    counts: Record<Severity, number>;
-    autoClosedTokenClaims: number;
+    auditLines: string[];
     sourceLabel: string;
     outputMd: string;
     outputJson: string;
@@ -1137,16 +1214,14 @@ function writeOutputs(
     `Generated ${today} by \`npm run candidates:ai-summaries\`.`,
     `Source: ${meta.sourceLabel}`,
     "",
-    `Audited ${meta.total} summaries; ${meta.frozenSkipped} frozen summaries excluded per policy, ${meta.unmatched} have no live report card (non-active lifecycle) and were skipped.`,
-    `Stale: ${candidates.length} — high ${meta.counts.high}, medium ${meta.counts.medium}, low ${meta.counts.low}.`,
-    `Auto-closed tokenised value claims: ${meta.autoClosedTokenClaims}.`,
+    ...meta.auditLines,
     "",
     "Severity: **high** = visible hero contradiction (overall grade, DEWS band, or MiCA status changed, or >30d reserve/compliance sidecar lag); ",
     "**medium** = pillar-grade change, missing factsAsOf, >30d sidecar lag, delisted summary missing lifecycle framing, retired V8 claim, or score off by 5+; **low** = minor lag/score/count drift.",
     "Refresh `high`/`medium` first. The rewrite is editorial — drive it with the `write-ai-summaries` skill.",
     "",
   ];
-  for (const c of candidates) {
+  for (const c of result.candidates) {
     lines.push(`## ${c.id} — ${c.name} (${c.symbol}) · ${c.maxSeverity.toUpperCase()}`);
     lines.push(`updatedAt ${c.updatedAt || "?"} · factsAsOf ${c.factsAsOf ?? "?"}`);
     for (const f of c.findings) {
@@ -1161,12 +1236,7 @@ function writeOutputs(
     JSON.stringify({
       generatedAt: today,
       source: meta.sourceLabel,
-      unmatched: meta.unmatched,
-      frozenSkipped: meta.frozenSkipped,
-      total: meta.total,
-      counts: meta.counts,
-      autoClosedTokenClaims: meta.autoClosedTokenClaims,
-      candidates,
+      ...result,
     }, null, 2),
     "utf8",
   );

@@ -21,7 +21,7 @@ function makeMissingAsset(overrides: Partial<PeggedAsset> = {}): PeggedAsset {
   return {
     id: "143",
     name: "Verified USD",
-    symbol: "USDV",
+    symbol: "FIX",
     pegType: "peggedUSD",
     pegMechanism: "fiat-backed",
     price: null,
@@ -146,7 +146,7 @@ describe("runDexScreenerPass", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([absentVolume, zeroVolume, rejected, recent]))));
     vi.mocked(fetchPools).mockImplementationOnce(actual.fetchDsTokenPoolsWithStatus);
 
-    const asset = makeMissingAsset({ id: "exact-usd", symbol: "EXACT", address: "0xabc", chains: ["Base"] });
+    const asset = makeMissingAsset({ id: "exact-usd", symbol: "FIX", address: "0xabc", chains: ["Base"] });
     const result = await runDexScreenerPass([asset], undefined, undefined);
 
     await expect(vi.mocked(fetchPools).mock.results[0]?.value).resolves.toMatchObject({
@@ -208,8 +208,8 @@ describe("runDexScreenerPass", () => {
       ],
     });
 
-    const multiChain = baseAsset("multi-chain", "MULTI", "0xaaa", 2_000_000);
-    const singleChain = baseAsset("single-chain", "SINGLE", "0xbbb", 1_000_000);
+    const multiChain = baseAsset("multi-chain", "FIX", "0xaaa", 2_000_000);
+    const singleChain = baseAsset("single-chain", "FIX", "0xbbb", 1_000_000);
 
     const result = await runDexScreenerPass([multiChain, singleChain,
       makeMissingAsset({ id: "invalid", address: "0xbad", chains: ["Base"] }),
@@ -240,7 +240,7 @@ describe("runDexScreenerPass", () => {
     }));
     const db = circuitClosedDb();
     vi.spyOn(Date, "now").mockReturnValue(0);
-    const streaked = baseAsset("streaked", "STRK", "0xstreaked", 1);
+    const streaked = baseAsset("streaked", "FIX", "0xstreaked", 1);
     const fresh = Array.from({ length: 30 }, (_, index) =>
       makeMissingAsset({
         id: `fresh-${index}`,

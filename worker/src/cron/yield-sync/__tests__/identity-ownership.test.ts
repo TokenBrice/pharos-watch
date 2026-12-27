@@ -37,6 +37,12 @@ async function evaluated(entry: ResolvedYieldEntry): Promise<EvaluatedYieldSourc
 }
 
 describe("yield identity and ownership boundaries", () => {
+  it("quarantines a conflicting pool UUID before lending discovery", () => {
+    const other = pool({ project: "unknown", symbol: "USDT" });
+    expect(resolve([pool(), pool()]).map(r => r.id)).toEqual(["usdc-circle"]);
+    for (const rows of [[other, pool()], [pool(), other, pool()]]) expect(resolve(rows)).toEqual([]);
+  });
+
   it("selects an independent pool and rejects held supplemental opportunities", () => {
     const resolved = resolve([
       pool({ project: "radiant-v2", pool: "held", tvlUsd: 9_000_000 }), pool(),

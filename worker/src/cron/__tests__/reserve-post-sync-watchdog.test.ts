@@ -11,10 +11,12 @@ const mocks = vi.hoisted(() => ({
   states: vi.fn(),
   acknowledged: vi.fn(),
   scoringEvidence: vi.fn(),
+  redemption: vi.fn(),
 }));
 const cache = vi.hoisted(() => new Map<string, string>());
 
 vi.mock("../../lib/collateral-drift", () => ({ checkCollateralDrift: mocks.drift }));
+vi.mock("../../lib/redemption-backstops-store", () => ({ selectAdmittedRedemptionBackstopRun: mocks.redemption }));
 vi.mock("../../lib/live-reserves/store", () => ({
   computeReserveCompositionOverview: mocks.overview,
   getMaxSyncAge: mocks.maxAge,
@@ -44,7 +46,7 @@ import {
   type ReserveAdapterAlertEvaluation,
 } from "../reserve-post-sync-watchdog";
 import { SNAPSHOT_KEYS } from "../telegram/sources/telegram-alert-snapshots";
-import { SYNC_ORDERED_CONFIGURED_COINS } from "../sync-live-reserves-shared";
+import { CONFIGURED_COINS, SYNC_ORDERED_CONFIGURED_COINS } from "../sync-live-reserves-shared";
 import { setCache } from "../../lib/db-cache";
 
 const COIN = "iusd-infinifi";
@@ -66,6 +68,8 @@ const scoreState = { failureRaised: false, scoreIneligibleRaised: true, clockRai
 const priorState = (state: ReserveAdapterAlertState["coins"][string]): ReserveAdapterAlertState =>
   ({ version: 1, coins: { [COIN]: state } });
 const failedAttempts = () => cycleTimes.map(attemptedAt => attempt({ attemptedAt }));
+const success = (attemptedAt: number, sourceTimestamp: number | null = null, freshnessMode: string | null = null) =>
+  attempt({ attemptedAt, status: "ok", failureCategory: null, sourceTimestamp, freshnessMode });
 const degraded = (attemptedAt: number) => attempt({ attemptedAt, status: "degraded", failureCategory: null });
 const scoringEvidence = (scoreIneligibleIds: string[] = [], unknownIds: string[] = []) => ({
   structuralOnlyIds: new Set<string>(), scoreIneligibleIds: new Set(scoreIneligibleIds), unknownIds: new Set(unknownIds),
@@ -96,10 +100,7 @@ function evaluate(
 
 describe("evaluateReserveAdapterAlerts", () => {
   it("raises the failure rule at the third consecutive failed cycle, not before", () => {
-    const two = evaluate([
-      attempt({ attemptedAt: NOW - 14_400 }),
-      attempt({ attemptedAt: NOW - 28_800 }),
-    ]);
+    const two = evaluate(failedAttempts().slice(1));
     expect(two.raised).toEqual([]);
     expect(two.state.coins[COIN] ?? null).toBeNull();
 
@@ -111,25 +112,16 @@ describe("evaluateReserveAdapterAlerts", () => {
 
   it("does not re-raise a sustained failure and recovers exactly once", () => {
     const prior = priorState(failureState);
-    const stillFailing = evaluate([
-      attempt({ attemptedAt: NOW }),
-      attempt({ attemptedAt: NOW - 14_400 }),
-      attempt({ attemptedAt: NOW - 28_800 }),
-      attempt({ attemptedAt: NOW - 43_200 }),
-    ], { prior });
+    const stillFailing = evaluate([...failedAttempts(), attempt({ attemptedAt: NOW - 43_200 })], { prior });
     expect(stillFailing.raised).toEqual([]);
     expect(stillFailing.recovered).toEqual([]);
     expect(stillFailing.state.coins[COIN]?.failureRaised).toBe(true);
 
-    const recovered = evaluate([
-      attempt({ attemptedAt: NOW, status: "ok", failureCategory: null }),
-    ], { prior: stillFailing.state });
+    const recovered = evaluate([success(NOW)], { prior: stillFailing.state });
     expect(recovered.recovered).toEqual(["reserve-adapter-failure-sustained"]);
     expect(recovered.state.coins[COIN]).toBeUndefined();
 
-    const afterRecovery = evaluate([
-      attempt({ attemptedAt: NOW + 14_400, status: "ok", failureCategory: null }),
-    ], { prior: recovered.state });
+    const afterRecovery = evaluate([success(NOW + 14_400)], { prior: recovered.state });
     expect(afterRecovery.recovered).toEqual([]);
   });
 
@@ -145,7 +137,7 @@ describe("evaluateReserveAdapterAlerts", () => {
     const result = evaluateReserveAdapterAlerts({
       nowSec: NOW,
       attemptsByCoin: new Map([
-        [COIN, [attempt({ attemptedAt: NOW, status: "ok", failureCategory: null })]],
+        [COIN, [success(NOW)]],
         [other, failedAttempts()],
       ]),
       sourceAgeBudgetByCoin: new Map([[COIN, 7_200], [other, 7_200]]),
@@ -202,8 +194,8 @@ describe("evaluateReserveAdapterAlerts", () => {
 
   it("raises the stalled-clock rule only when a successful verified clock is frozen past its budget", () => {
     const frozen = (sourceTimestamp: number, freshnessMode: string | null = "verified") => [
-      attempt({ attemptedAt: NOW, status: "ok", failureCategory: null, sourceTimestamp, freshnessMode }),
-      attempt({ attemptedAt: NOW - 14_400, status: "ok", failureCategory: null, sourceTimestamp, freshnessMode }),
+      success(NOW, sourceTimestamp, freshnessMode),
+      success(NOW - 14_400, sourceTimestamp, freshnessMode),
     ];
 
     const stalled = evaluate(frozen(NOW - 101), { budget: 100 });
@@ -217,14 +209,14 @@ describe("evaluateReserveAdapterAlerts", () => {
 
     expect(evaluate(frozen(NOW - 100), { budget: 100 }).raised).toEqual([]);
     expect(evaluate([
-      attempt({ attemptedAt: NOW, status: "ok", failureCategory: null, sourceTimestamp: NOW - 500 }),
-      attempt({ attemptedAt: NOW - 14_400, status: "ok", failureCategory: null, sourceTimestamp: NOW - 900 }),
+      success(NOW, NOW - 500),
+      success(NOW - 14_400, NOW - 900),
     ], { budget: 100 }).raised).toEqual([]);
     expect(evaluate(frozen(NOW - 500, "unverified"), { budget: 100 }).raised).toEqual([]);
     expect(evaluate([
       attempt({ attemptedAt: NOW, status: "error", sourceTimestamp: NOW - 500 }),
-      attempt({ attemptedAt: NOW - 14_400, status: "ok", failureCategory: null, sourceTimestamp: NOW - 500 }),
-      attempt({ attemptedAt: NOW - 28_800, status: "ok", failureCategory: null, sourceTimestamp: NOW - 500 }),
+      success(NOW - 14_400, NOW - 500),
+      success(NOW - 28_800, NOW - 500),
     ], { budget: 100 }).raised).toEqual([]);
   });
 
@@ -238,7 +230,7 @@ describe("evaluateReserveAdapterAlerts", () => {
     expect(three.scoreIneligibleSources).toEqual([{ stablecoinId: COIN, degradedCycles: 3 }]);
     expect(three.state.coins[COIN]).toMatchObject({ scoreIneligibleRaised: true });
 
-    const recovered = evaluate([attempt({ attemptedAt: NOW + 14_400, status: "ok", failureCategory: null })],
+    const recovered = evaluate([success(NOW + 14_400)],
       { prior: three.state, scoreIneligible: false });
     expect(recovered.recovered).toEqual(["reserve-score-ineligible-sustained"]);
     expect(recovered.scoreIneligibleSources).toEqual([]);
@@ -263,7 +255,7 @@ describe("evaluateReserveAdapterAlerts", () => {
 
   it("holds a raised score-ineligible alert while the published evidence is unreadable", () => {
     const prior = priorState(scoreState);
-    const result = evaluate([attempt({ attemptedAt: NOW, status: "ok", failureCategory: null })],
+    const result = evaluate([success(NOW)],
       { prior, scoreIneligible: false, scoreIneligibleUnknown: true });
     expect(result.raised).toEqual([]);
     expect(result.recovered).toEqual([]);
@@ -281,7 +273,7 @@ describe("evaluateReserveAdapterAlerts", () => {
   it("does not count an interrupted degraded streak", () => {
     const result = evaluate([
       attempt({ attemptedAt: NOW, status: "degraded", failureCategory: null }),
-      attempt({ attemptedAt: NOW - 14_400, status: "ok", failureCategory: null }),
+      success(NOW - 14_400),
       attempt({ attemptedAt: NOW - 28_800, status: "degraded", failureCategory: null }),
     ]);
     expect(result.raised).toEqual([]);
@@ -289,13 +281,10 @@ describe("evaluateReserveAdapterAlerts", () => {
   });
 
   it("recovers the stalled-clock rule once the clock advances", () => {
-    const prior: ReserveAdapterAlertState = {
-      version: 1,
-      coins: { [COIN]: { failureRaised: false, scoreIneligibleRaised: false, clockRaised: true } },
-    };
+    const prior = priorState({ failureRaised: false, scoreIneligibleRaised: false, clockRaised: true });
     const advanced = evaluate([
-      attempt({ attemptedAt: NOW, status: "ok", failureCategory: null, sourceTimestamp: NOW - 10 }),
-      attempt({ attemptedAt: NOW - 14_400, status: "ok", failureCategory: null, sourceTimestamp: NOW - 500 }),
+      success(NOW, NOW - 10),
+      success(NOW - 14_400, NOW - 500),
     ], { prior, budget: 100 });
     expect(advanced.recovered).toEqual(["reserve-source-clock-stalled"]);
     expect(advanced.state.coins[COIN]).toBeUndefined();
@@ -303,6 +292,11 @@ describe("evaluateReserveAdapterAlerts", () => {
 });
 
 describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
+  const staked = "siusd-infinifi";
+  const publication = (resolutionState: string) => ({
+    run: { run_id: resolutionState, max_updated_at: Math.floor(Date.now() / 1000) },
+    map: { [COIN]: { resolutionState }, [staked]: { resolutionState } },
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     SYNC_ORDERED_CONFIGURED_COINS.splice(1);
@@ -313,6 +307,7 @@ describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
     mocks.states.mockResolvedValue(new Map([[COIN, { lastStatus: "error" }]]));
     mocks.acknowledged.mockResolvedValue(new Set<string>());
     mocks.scoringEvidence.mockResolvedValue(scoringEvidence());
+    mocks.redemption.mockImplementation(async () => publication("resolved"));
   });
 
   it("ignores malformed metadata outside the ranked history window", async () => {
@@ -365,6 +360,24 @@ describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
     };
   }
 
+  it.each(["missing-capacity", "failed"])("alerts once on resolved to %s across a failed read", async (state) => {
+    SYNC_ORDERED_CONFIGURED_COINS.push(CONFIGURED_COINS.find(c => c.id === staked)!);
+    mocks.states.mockResolvedValue(new Map([[COIN, { lastStatus: "ok" }]]));
+    expect((await readAlert([])).quality).toBeUndefined();
+    if (state === "failed") mocks.redemption.mockRejectedValueOnce(Error("unreadable"));
+    else mocks.redemption.mockResolvedValueOnce({ ...publication(state), map: {} });
+    expect((await readAlert([])).degradedReasons).toContain("reserve-redemption-evidence-unavailable");
+    mocks.redemption.mockResolvedValue(publication(state));
+    expect(await readAlert([])).toMatchObject({
+      degradedReasons: [], firedRuleIds: ["reserve-redemption-unobserved"],
+      quality: { reasons: [COIN, staked].map(id => `reserve-redemption-unobserved:${id}`) },
+    });
+    expect((await readAlert([])).quality).toBeUndefined();
+    mocks.redemption.mockResolvedValueOnce(publication("resolved")).mockResolvedValueOnce(publication("impaired"));
+    await readAlert([]);
+    expect((await readAlert([])).quality).toBeUndefined();
+  });
+
   it("publishes an explicit non-continuous gap for an empty observed census so recovery cold-seeds", async () => {
     const interval = CRON_INTERVALS["sync-live-reserves"];
     const t0 = NOW;
@@ -411,7 +424,7 @@ describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
   });
 
   it.each([false, true])("fires once at the third cycle and recovers once (legacy=%s)", async (legacy) => {
-    const second = await readAlert([historyRow(NOW - 14_400, "error"), historyRow(NOW - 28_800, "error")]);
+    const second = await readAlert(historyRows("error").slice(1));
     expect(second.reserveAdapterAlert?.raised).toEqual([]);
     expect(second.firedRuleIds).not.toContain("reserve-adapter-failure-sustained");
 
@@ -422,10 +435,7 @@ describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
       version: 1, coins: { [COIN]: { failureRaised: true, clockRaised: false } },
     }));
 
-    const fourth = await readAlert([
-      historyRow(NOW + 14_400, "error"), historyRow(NOW, "error"),
-      historyRow(NOW - 14_400, "error"), historyRow(NOW - 28_800, "error"),
-    ]);
+    const fourth = await readAlert([historyRow(NOW + 14_400, "error"), ...historyRows("error")]);
     expect(fourth.reserveAdapterAlert?.raised).toEqual([]);
     expect(fourth.reserveAdapterAlert?.failedSources).toEqual([{ stablecoinId: COIN, failedCycles: 4 }]);
     expect(fourth.firedRuleIds).toContain("reserve-adapter-failure-sustained");

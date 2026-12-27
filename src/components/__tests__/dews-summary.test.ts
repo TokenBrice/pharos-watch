@@ -3,29 +3,23 @@ import {
   CX,
   CY,
   buildDewsSummaryViewModel,
-  computeBandCounts,
+  collectDewsCensus,
   elevatedVisualRadius,
   mcapDotRadius,
   resolveRadarClick,
 } from "@/components/dews/dews-summary-model";
 import { scoreToRadius } from "@/lib/dews-radar-utils";
 
-describe("computeBandCounts", () => {
-  it("counts each known threat band and ignores unknown values", () => {
-    expect(computeBandCounts({
+describe("collectDewsCensus", () => {
+  it("counts admitted bands and withholds incomplete totals", () => {
+    expect(collectDewsCensus({
       usdc: { score: 8, band: "CALM" },
       usdt: { score: 20, band: "WATCH" },
       frax: { score: 44, band: "ALERT" },
       lusd: { score: 66, band: "WARNING" },
       susde: { score: 81, band: "DANGER" },
       ghost: { score: 0, band: "UNKNOWN" },
-    })).toEqual({
-      CALM: 1,
-      WATCH: 1,
-      ALERT: 1,
-      WARNING: 1,
-      DANGER: 1,
-    });
+    })).toMatchObject({ bandCounts: { CALM: 1, WATCH: 1, ALERT: 1, WARNING: 1, DANGER: 1 }, unknownCount: 1, alertCount: null });
   });
 });
 

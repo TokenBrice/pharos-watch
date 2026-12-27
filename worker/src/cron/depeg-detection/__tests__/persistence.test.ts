@@ -71,10 +71,10 @@ describe("persistDepegCommands", () => {
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM depeg_pending").get()).toEqual({ count: 51 });
   });
 
-  it("does not partially apply a later failing asset group", async () => {
+  it("rolls back only the failed asset and still commits later siblings", async () => {
     const { sqlite, db } = fixtures.open();
     sqlite.exec("CREATE TRIGGER fail_atomic_depeg_pending BEFORE INSERT ON depeg_pending WHEN NEW.stablecoin_id = 'atomic-fail' BEGIN SELECT RAISE(ABORT, 'injected pending failure'); END");
-    const commands = ["atomic-ok-1", "atomic-ok-2", "atomic-fail"].flatMap((id, i) => [
+    const commands = ["atomic-ok-1", "atomic-fail", "atomic-ok-2"].flatMap((id, i) => [
       closeCommand(insertOpenEvent(sqlite, id, i + 1), 10_000), pendingCommand(id, 10_000),
     ]);
     await expect(persistDepegCommands(db, commands)).rejects.toThrow("injected pending failure");

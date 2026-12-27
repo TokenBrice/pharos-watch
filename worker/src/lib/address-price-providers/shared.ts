@@ -1,3 +1,4 @@
+import { throwIfAborted } from "../abort";
 export { isRecord } from "@shared/lib/type-guards";
 import { coerceNonNegativeNumber } from "@shared/lib/type-guards";
 import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
@@ -53,6 +54,18 @@ async function readProviderResponseSnippet(response: Response, signal?: AbortSig
 
 export function hasValue(value: string | null | undefined): value is string {
   return typeof value === "string" && value.trim().length > 0;
+}
+
+/**
+ * Last-resort chain guess for an asset whose `address` carries no `chain:` prefix
+ * AND whose `chains` array is empty. Reachable only for assets with neither a
+ * structured deployment nor an ACTIVE_META contracts entry. Bare `0x` addresses
+ * are undecidable because they could be Ethereum or any EVM chain, so they are
+ * skipped unless metadata supplies a chain. Non-`0x` addresses are treated as
+ * Solana base58 addresses for the legacy fallback path.
+ */
+export function resolveFallbackChain(rawAddress: string): "solana" | null {
+  return rawAddress.startsWith("0x") ? null : "solana";
 }
 
 export function normalizeAddressForKey(address: string): string {
@@ -132,6 +145,7 @@ export async function fetchProviderJson(params: {
     },
   );
   if (!response) {
+    throwIfAborted(params.signal);
     return {
       json: null,
       diagnostic: buildPricingProviderDiagnostic(baseDiagnostic, {
@@ -167,6 +181,7 @@ export async function fetchProviderJson(params: {
   try {
     return { json: JSON.parse(await readProviderResponseText(response, params.signal)) as unknown, diagnostic };
   } catch (error) {
+    throwIfAborted(params.signal);
     return {
       json: null,
       diagnostic: applyJsonParseFailureDiagnostic(diagnostic, error),

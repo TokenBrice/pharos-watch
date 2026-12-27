@@ -282,8 +282,8 @@ export interface LivePriceContext {
   lastRejectionReason?: string | null;
   /** True only when a completed live vault read measured and rejected an invalid/zero rate (distinct from RPC error + cached tombstone). */
   vaultRateLiveRejected?: boolean;
-  /** Durable last-good vault rates loaded once per stage; read-only for providers. */
-  vaultRateCache?: ReadonlyMap<string, CachedVaultRate>;
+  /** An empty map confirms absence. Null means D1 could not verify rejection tombstones. */
+  vaultRateCache?: ReadonlyMap<string, CachedVaultRate> | null;
   /** Fresh live vault rates collected during the stage for one durable post-loop write. */
   vaultRateWrites?: Map<string, CachedVaultRate>;
   /** Primary Multicall3-batched vault rates prefetched for this run; absent vaults fall back to single-call reads. */
@@ -506,15 +506,16 @@ export async function fetchGuardedCurvePoolPrice(
   if (Math.abs(impactPrice - smallPrice) / smallPrice > config.maxQuoteImpactRatio) return reject("quote-depth");
 
   // Multiplication must preserve the older dependency clock under this route's budget.
-  const parentClockSelected = quoteParent.trustedParent.observedAt < blockTimestamp;
-  const observedAt = parentClockSelected ? quoteParent.trustedParent.observedAt : blockTimestamp;
+  const { observedAt, observedAtMode } = selectOldestObservedClock([
+    quoteParent.trustedParent, { observedAt: blockTimestamp, observedAtMode: "upstream" },
+  ]);
   if (Math.floor(Date.now() / 1000) - observedAt > maxObservationAgeSec) return reject("dependency-age");
   return {
     price: smallPrice * quoteParent.trustedParent.price,
     source: config.source,
     confidence: "fallback",
     observedAt,
-    observedAtMode: parentClockSelected ? quoteParent.trustedParent.observedAtMode ?? "upstream" : "upstream",
+    observedAtMode,
   };
 }
 
@@ -932,7 +933,8 @@ export function buildCachedRateLiveOverride(
     price,
     source: CACHED_VAULT_RATE_SOURCE,
     confidence: "low",
-    observedAt: Math.min(rateObservedAt, parent.trustedParent.observedAt),
+    // A cached-rate rescue stays local even when its parent supplied the older upstream clock.
+    observedAt: selectOldestObservedClock([parent.trustedParent, { observedAt: rateObservedAt, observedAtMode: "local_fetch" }]).observedAt,
     observedAtMode: "local_fetch",
     metadata: {
       inheritedFrom: parent.parentId,

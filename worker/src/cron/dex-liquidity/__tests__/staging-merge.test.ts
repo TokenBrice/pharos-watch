@@ -301,6 +301,9 @@ describe("mergeStagedPools", () => {
   it("stops counting every older row of a pool once CoinGecko reads it below the floor", async () => {
     const drained = `robinhood:${EXACT_ADDR}`, refilled = `robinhood:${NEW_ADDR}`, old = NOW - 48 * 3600;
     const row = (pool_id: string, source: StagedPoolRow["source"], tvl_usd: number, refreshed_at: number, stablecoin_id = USDC_ID) => staged({ pool_id, chain: "robinhood", source, tvl_usd, refreshed_at, stablecoin_id, price_usd: null });
+    const prior = [USDC_ID, USDT_ID].map((id) => row(drained, "dl", 5e6, NOW - 1, id));
+    const kept = await runMerge([...prior, { ...row(drained, "cg_onchain", 123, NOW), raw_json: null }]);
+    expect([...kept.metrics.values()].map((m) => m.pools[0]?.tvlUsd)).toEqual([5e6, 5e6]);
     const { result, metrics } = await runMerge([row(drained, "cg_onchain", 0, NOW), row(drained, "dl", 4e7, old), row(drained, "dl", 4e7, old, USDT_ID), row(`${drained}-${BASE_TOKEN}-${QUOTE_TOKEN}`, "dexscreener", 3e7, old), row(refilled, "cg_onchain", 32.5, old), row(refilled, "dl", 2e6, NOW)]);
     expect([[...metrics].map(([id, { pools }]) => [id, pools.map((p) => p.tvlUsd)]), result.skipDimensions.map(({ reason, count }) => [reason, count])]).toEqual([[[USDC_ID, [2e6]]], [["below_reserve_floor", 5]]]);
   });

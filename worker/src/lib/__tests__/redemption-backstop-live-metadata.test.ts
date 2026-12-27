@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
+import { createV9EvidenceReference } from "@shared/lib/safety-score-v9/evidence";
+import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
 import { readRedemptionBackstopLiveMetadata } from "../redemption-backstop/live-metadata";
 import type { ReserveSyncStateRecord } from "../live-reserves/store";
 import { parseReserveCompositionRow } from "../live-reserves/store-row-decoding";
@@ -46,6 +49,32 @@ describe("redemption evidence observation clock", () => {
 
   it("does not invent an observation for a missing snapshot", () => {
     expect(readRedemptionBackstopLiveMetadata("lusd-liquity", null, now).evidenceObservedAt).toBeNull();
+  });
+});
+
+describe("retained redemption evidence", () => {
+  const now = 1_790_467_200;
+  it.each([0, 9, 40, 47.9])("keeps a %sh producing clock separate from publication", async (hours) => {
+    const observedAt = now - hours * 3600;
+    const entry = await buildRedemptionBackstopEntry(
+      {} as D1Database, "lusd-liquity", getRedemptionBackstopConfig("lusd-liquity")!,
+      10_000_000, null, now,
+      { reserveSnapshotMetadata: liveSnapshot("lusd-liquity", {
+        freshnessMode: "not-applicable",
+        redemption: { capacityUsd: 10_000_000, capacityKind: "live-direct-bounded",
+          freshnessKind: "same-run-onchain", feeBps: 50, routeStatus: "open", routeStatusSource: "onchain" },
+      }, { fetchedAt: observedAt, source: "liquity-v1", sourceModel: "single-bucket" }) },
+    );
+    const observation = entry.capacityProfile?.exitRouteObservations?.[0];
+    expect(entry.updatedAt).toBe(now);
+    expect(observation?.observedAt).toBe(observedAt);
+    expect(observation?.freshnessSeconds).toBe(hours * 3600);
+    const evidence = createV9EvidenceReference({
+      evidenceId: "lusd:route", sourceId: "report-cards-redemption-route-observation",
+      sourceGenerationId: "test-generation", disposition: "observed",
+      observedAtSec: observation!.observedAt, maxAgeSec: 8 * 3600,
+    }, now);
+    expect(evidence.freshness.state).toBe(hours > 8 ? "stale" : "current");
   });
 });
 
@@ -624,11 +653,15 @@ describe("capacity-specific reserve evidence admission", () => {
     [{ blockNumber: 1.5 }, "missing-block-number"],
     [{ outputAssetKeys: undefined }, "route-output-identity-unobserved"],
     [{ outputAssetKeys: ["usdt-tether"] }, "route-output-identity-unobserved"],
+    [{ outputAssetKeys: ["usdc-circle", "usdt-tether"] }, "route-output-identity-unobserved"],
     [{ capacityUsd: undefined }, "redeemable-capacity-unobserved"],
   ] as const)("rejects incomplete nested evidence %j with typed cause %s", (changes, cause) => {
     const result = readRedemptionBackstopLiveMetadata("srusd-reservoir", snapshot({ ...nested, ...changes }), now);
     expect(result.canUseCapacity).toBe(false);
     expect(result.capacityRejectionReason).toBe(cause);
+    if ("outputAssetKeys" in changes && changes.outputAssetKeys) {
+      expect(result).toMatchObject({ routeOutputContradicted: true, immediateRedeemableUsd: null });
+    }
   });
 
   it.each(["config-mismatch", "inconsistent-snapshot", "stale", "suspended"] as const)(

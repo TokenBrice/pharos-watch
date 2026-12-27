@@ -6,6 +6,14 @@ import { countsTowardSafetyCoverage } from "@/lib/coverage/safety";
 import { yieldEligibilityFilter, type YieldStrategy } from "@/lib/coverage/yield";
 import type { CoverageFeatureDefinition } from "@/lib/coverage-types";
 
+/** Preserve measured zero and complete coverage as distinct endpoints. */
+export function formatCoveragePercent(pct: number, decimals = 0): string {
+  const precision = 10 ** -decimals;
+  if (pct > 0 && pct < precision) return `<${precision}%`;
+  if (pct < 100 && pct > 100 - precision) return `>${100 - precision}%`;
+  return `${pct.toFixed(decimals)}%`;
+}
+
 export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
   {
     key: "price",
@@ -13,7 +21,7 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
     shortLabel: "Price",
     description: "Live price monitoring, peg summary coverage, and depeg event detection.",
     headlineCountLabel: `≥${SOURCE_DEPTH_TARGET} observed sources`,
-    headlineCoverageLabel: (coveragePct) => `${coveragePct.toFixed(0)}% with ≥${SOURCE_DEPTH_TARGET} observed sources`,
+    headlineCoverageLabel: (coveragePct) => `${formatCoveragePercent(coveragePct)} with ≥${SOURCE_DEPTH_TARGET} observed sources`,
     headlineFilter: (row) => (row.statuses.price.sourceCount ?? 0) >= SOURCE_DEPTH_TARGET,
     denominatorFilter: countsTowardPriceDepth,
     href: "/depeg/",
@@ -27,7 +35,7 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
     shortLabel: "Safety",
     description:
       "Overall report-card grade on the Safety Scores surface. Intentionally ungraded tokenized funds are excluded from Safety coverage denominators.",
-    headlineCoverageLabel: (coveragePct) => `${coveragePct.toFixed(0)}% of gradable coins`,
+    headlineCoverageLabel: (coveragePct) => `${formatCoveragePercent(coveragePct)} of gradable coins`,
     denominatorFilter: countsTowardSafetyCoverage,
     href: "/safety-scores/",
     statusKinds: modules.safety.statusKinds,
@@ -53,7 +61,7 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
       "Detail-page reserve views are separated from score-grade live reserve inputs. The headline counts assets whose current report-card snapshot used fresh independent live reserve data.",
     headlineKinds: ["live"],
     headlineCountLabel: "Score-grade live",
-    headlineCoverageLabel: (coveragePct) => `${coveragePct.toFixed(0)}% with score-grade live reserves`,
+    headlineCoverageLabel: (coveragePct) => `${formatCoveragePercent(coveragePct)} with score-grade live reserves`,
     headlineShareLabel: "Score-grade live reserve market-cap reach",
     legendLabel: "Reserves",
     statusKinds: modules.reserves.statusKinds,
@@ -67,7 +75,7 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
     description:
       "Modeled issuer or protocol exit routes beyond secondary-market DEX liquidity. Heuristic supply-based routes are broken out separately below.",
     headlineCountLabel: "Strong coverage",
-    headlineCoverageLabel: (coveragePct) => `${coveragePct.toFixed(0)}% with strong redemption coverage`,
+    headlineCoverageLabel: (coveragePct) => `${formatCoveragePercent(coveragePct)} with strong redemption coverage`,
     headlineShareLabel: "Strong redemption market-cap reach",
     href: "/methodology/#safety-scores-methodology",
     legendLabel: "Redemption",
@@ -102,7 +110,7 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
     description:
       "Resolved freeze / blacklist status across every tracked stablecoin. Coins covered by the live FreezeWatch event tracker are called out separately.",
     headlineCountLabel: "Statuses resolved",
-    headlineCoverageLabel: (coveragePct) => `${coveragePct.toFixed(0)}% with resolved freezable status`,
+    headlineCoverageLabel: (coveragePct) => `${formatCoveragePercent(coveragePct)} with resolved freezable status`,
     headlineShareLabel: "Resolved status market-cap reach",
     href: "/freezewatch/",
     legendLabel: "Blacklist Status",
@@ -117,7 +125,7 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
     description:
       "Structured EU MiCA assessment status from the compliance tracker. Reviewed out-of-scope and non-compliant findings count as assessed coverage; missing metadata does not.",
     headlineCountLabel: "Assessed assets",
-    headlineCoverageLabel: (coveragePct) => `${coveragePct.toFixed(0)}% with MiCA assessment`,
+    headlineCoverageLabel: (coveragePct) => `${formatCoveragePercent(coveragePct)} with MiCA assessment`,
     headlineShareLabel: "MiCA-assessed market-cap reach",
     href: "/compliance/?regime=mica",
     statusKinds: modules.mica.statusKinds,
@@ -131,7 +139,7 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
     description:
       "Structured U.S. GENIUS Act implementation-watch posture from the compliance tracker. Reviewed no-authorization, not-applicable, and unknown findings count as assessed coverage; missing metadata does not.",
     headlineCountLabel: "Assessed assets",
-    headlineCoverageLabel: (coveragePct) => `${coveragePct.toFixed(0)}% with GENIUS assessment`,
+    headlineCoverageLabel: (coveragePct) => `${formatCoveragePercent(coveragePct)} with GENIUS assessment`,
     headlineShareLabel: "GENIUS-assessed market-cap reach",
     href: "/compliance/?regime=genius",
     statusKinds: modules.genius.statusKinds,
@@ -155,7 +163,7 @@ export const COVERAGE_FEATURES: readonly CoverageFeatureDefinition[] = [
     description:
       "Curated mint-authority review breadth by mint path plus published V10 mint-component posture bands. V10 is the sole mint score.",
     headlineCountLabel: "Reviewed authority",
-    headlineCoverageLabel: (coveragePct) => `${coveragePct.toFixed(0)}% with reviewed mint authority`,
+    headlineCoverageLabel: (coveragePct) => `${formatCoveragePercent(coveragePct)} with reviewed mint authority`,
     headlineShareLabel: "Reviewed mint-authority market-cap reach",
     statusKinds: modules.mintAuthority.statusKinds,
     legendItems: modules.mintAuthority.legendItems,
@@ -205,7 +213,7 @@ export function coverageLensFeatures(
           ? "Loading yield adapter manifest."
           : "Yield adapter manifest unavailable.",
       denominatorFilter: yieldEligibilityFilter(strategies),
-      headlineCoverageLabel: (pct) => `${pct.toFixed(0)}% of eligible assets`,
+      headlineCoverageLabel: (pct) => `${formatCoveragePercent(pct)} of eligible assets`,
     },
   ];
 }

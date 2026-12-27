@@ -1,3 +1,4 @@
+import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { decodeAbiParameters, encodeAbiParameters, keccak256, parseAbiParameters, toFunctionSelector } from "viem/utils";
 import { CIRCUIT_SOURCE } from "../constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../dex-cron-constants";
@@ -38,7 +39,8 @@ export async function fetchUsdafUniswapV4Price(context: LivePriceContext, signal
     { allowFreshReplaySafeSingleSourceParent: true });
   if (!parent) return reject("parent-unavailable");
   const parentAge = Math.floor(Date.now() / 1000) - parent.trustedParent.observedAt;
-  if (parentAge < 0 || parentAge >= 300) return reject("parent-age");
+  const maxAgeSec = getPricingSourceRegistryEntry("uniswap-v4-exact")?.maxTrustedAgeSec;
+  if (maxAgeSec == null || parentAge < 0 || parentAge >= maxAgeSec) return reject("parent-age");
   if (keccak256(encodeAbiParameters(parseAbiParameters("address,address,uint24,int24,address"), KEY)) !== POOL_ID) return reject("pool-identity");
   const pinned = await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject, signal);
   if (!pinned) return null;
@@ -76,7 +78,7 @@ export async function fetchUsdafUniswapV4Price(context: LivePriceContext, signal
       { observedAt: head.timestamp, observedAtMode: "upstream" },
       parent.trustedParent,
     ]);
-    if (Math.floor(Date.now() / 1000) - observedAt >= 300) return reject("dependency-age");
+    if (Math.floor(Date.now() / 1000) - observedAt >= maxAgeSec) return reject("dependency-age");
     return { price, source: "uniswap-v4-exact", confidence: "fallback", observedAt, observedAtMode };
   } catch { return reject("state-malformed"); }
 }

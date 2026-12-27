@@ -189,6 +189,9 @@ describe("CoverageFeatureSnapshotRow", () => {
     ]);
     render(<CoverageFeatureSnapshotRow summary={summary} />);
     expectText("of known cap");
+    render(<CoverageFeatureSnapshotRow summary={{ ...summary, coveragePct: 0.1, mcapSharePct: 99.9 }} />);
+    expectText("<1%");
+    expectText(">99%");
   });
 
   it("renders a report-cards outage as a data n/a reserve segment, not a coverage gap", () => {

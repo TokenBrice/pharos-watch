@@ -32,6 +32,7 @@ import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyP
 import {
   fetchSupplementalPriceData,
   buildSupplementalAsset,
+  admitsSupplementalValuation,
   getCoinGeckoCapQuantity,
   getSupplementalDefiLlamaContractPriceKey,
   pegTypeKey,
@@ -352,7 +353,12 @@ export async function fetchFiatCoinGeckoTokens(
         // accrual again. Without the payout the row is restored or withheld, never valued at a quote.
         const payout = meta.id === "susd-solayer"
           ? await fetchSusdSolayerNavPrice({ assetsById: new Map(), chainRpcs }, signal) : undefined;
-        const priceForSupply = payout !== undefined ? payout?.price : navLikeAsset
+        const rejectedFx = !navLikeAsset && meta.flags.pegCurrency !== "USD" && supplyPriceResolution &&
+          !admitsSupplementalValuation(meta, {
+            price: supplyPriceResolution.price, priceSource: supplyPriceResolution.source,
+            priceConfidence: lowVolumeSupplyQuote ? "fallback" : "single-source",
+          }, validationReferences, previousTrustedPrices.get(meta.id));
+        const priceForSupply = rejectedFx ? null : payout !== undefined ? payout?.price : navLikeAsset
           ? supplyPriceResolution?.price ?? navSupplyPrice
           : supplyPriceResolution?.price ?? navSupplyPrice ?? pegReferencePrice ?? usdPegDefault;
 
@@ -489,7 +495,7 @@ export async function fetchFiatCoinGeckoTokens(
           valuationObservedAtSec: circulatingNative == null ? null
             : payout ? payout.observedAt : supplyPriceResolution ? supplyPriceResolution.observedAt : navSupplyObservedAt,
           ...(supplySource === "coingecko-fallback" ? getCoinGeckoCapQuantity(meta, cgData[meta.geckoId!], mcap,
-            supplyObservedAt, previousTrustedPrices.get(meta.id)) : {}),
+            supplyObservedAt, validationReferences, previousTrustedPrices.get(meta.id)) : {}),
           circulatingPrevDay: null,
           circulatingPrevWeek: null,
           circulatingPrevMonth: null,

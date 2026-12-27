@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { blacklistEventIdentity } from "@shared/lib/blacklist-event-order";
 import { logWorkerEventArgs } from "../structured-log";
 import {
   computeBlacklistAmountUsdAtEvent,
@@ -39,7 +40,7 @@ import {
   type BlacklistAmountSelectedState,
 } from "./amount-persistence";
 
-import { decodeBlacklistEvmPayload, type BlacklistEvmPayload } from "./evm-payload";
+import { decodeBlacklistEvmPayload } from "./evm-payload";
 import { BlacklistDecodeError } from "./decode-quarantine";
 import type { ChainRpcConfig } from "../chain-registry";
 import {
@@ -187,28 +188,6 @@ function normalizeEvmAddress(address: string): string | null {
   return value;
 }
 
-
-// Keyed by `${chainId}:${contractAddress.toLowerCase()}` so Paxos contracts on any chain
-// and decimal scale decode with `config.decimals` and `config.chain.chainId` row IDs.
-const PAXOS_WIPE_CONTRACTS: ReadonlySet<string> = new Set([
-  // PAXG (Ethereum, 18 dec)
-  "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
-  // USDP (Ethereum, 18 dec)
-  "ethereum:0x8e870d67f660d95d5be530380d0ec0bd388289e1",
-  // PYUSD (Ethereum / Arbitrum / Ink, 6 dec — live wipe proven on Ethereum tx 0x2e681c28)
-  "ethereum:0x6c3ea9036406852006290770bedfcaba0e23a0e8",
-  "arbitrum:0x46850ad61c2b7d64d08c9c754f45254596696984",
-  "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef",
-  // USDG (Ethereum / Arbitrum / Mantle / Robinhood, 6 dec — source-proven TokenAdminFacet, no live wipe observed yet)
-  "ethereum:0xe343167631d89b6ffc58b88d6b7fb0228795491d",
-  "arbitrum:0x004b506865409877c9fa29bfb1eba929984b9bbc",
-  "mantle:0x063c1d1ef6e9099ce3e8e9ad5c6173d12c49c086",
-  "robinhood:0x5fc5360d0400a0fd4f2af552add042d716f1d168",
-]);
-
-function isPaxosWipeContract(config: ContractEventConfig): boolean {
-  return PAXOS_WIPE_CONTRACTS.has(`${config.chain.chainId}:${config.contractAddress.toLowerCase()}`);
-}
 const PAXOS_SUPPLY_DECREASED = "0x1b7e18241beced0d7f41fbab1ea8ed468732edbcb74ec4420151654ca71c8a63";
 const ZERO_WORD = `0x${"0".repeat(64)}`;
 
@@ -220,37 +199,26 @@ const ReceiptLogSchema = z.object({
   blockNumber: z.string(),
   transactionHash: z.string(),
   logIndex: z.string(),
+  removed: z.boolean().optional(),
 });
 type ReceiptLog = z.infer<typeof ReceiptLogSchema>;
 const TransactionReceiptSchema = z.object({
-  result: z.object({ logs: z.array(ReceiptLogSchema) }).nullable().optional(),
+  result: z.object({
+    transactionHash: z.string().optional(),
+    blockNumber: z.string().optional(),
+    logs: z.array(ReceiptLogSchema),
+  }).nullable().optional(),
 });
 
 function paxosWipeAmount(
-  config: ContractEventConfig, logs: readonly ReceiptLog[], account: string, row: RecoverableAmountRow,
+  config: ContractEventConfig, byIndex: ReadonlyMap<number, ReceiptLog>, account: string, wipe: ReceiptLog,
 ): number | null {
   const contract = config.contractAddress.toLowerCase();
-  const byIndex = new Map<number, ReceiptLog>();
-  let wipe: ReceiptLog | undefined;
-  for (const log of logs) {
-    if (!/^0x[0-9a-f]+$/i.test(log.logIndex)) return null;
-    const index = Number(log.logIndex);
-    if (!Number.isSafeInteger(index) || byIndex.has(index)) return null;
-    byIndex.set(index, log);
-    if (log.address.toLowerCase() === contract
-      && getBlacklistEventByTopic(config, log.topics[0], log.topics)?.signature === "FrozenAddressWiped(address)") {
-      if (wipe) return null;
-      wipe = log;
-    }
-  }
-
   const accountWord = `0x${account.slice(2).padStart(64, "0")}`;
-  if (!wipe || wipe.topics.length !== 2 || wipe.topics[1].toLowerCase() !== accountWord || wipe.data !== "0x") return null;
+  if (wipe.topics.length !== 2 || wipe.topics[1].toLowerCase() !== accountWord || wipe.data !== "0x") return null;
   const index = Number(wipe.logIndex);
-  if (row.id !== `${config.chain.chainId}-${row.tx_hash.toLowerCase()}-0x${index.toString(16)}`) return null;
   const decrease = byIndex.get(index + 1), burn = byIndex.get(index + 2);
   const sameEvent = (log: ReceiptLog) => log.address.toLowerCase() === contract
-    && log.transactionHash.toLowerCase() === row.tx_hash.toLowerCase() && Number(log.blockNumber) === row.block_number
     && log.topics[1]?.toLowerCase() === accountWord;
   if (!decrease || !burn || !sameEvent(wipe) || !sameEvent(decrease) || !sameEvent(burn)
     || decrease.topics.length !== 2 || decrease.topics[0]?.toLowerCase() !== PAXOS_SUPPLY_DECREASED
@@ -259,44 +227,48 @@ function paxosWipeAmount(
   return decodeUint256Word(decrease.data, config.decimals);
 }
 
-export function extractDestroyAmountFromReceiptLogs<L extends ReceiptLog>(
+export function extractDestroyAmountFromReceiptLogs(
   config: ContractEventConfig,
-  logs: readonly L[],
-  affectedAddress: string,
-  row?: RecoverableAmountRow,
+  logs: readonly ReceiptLog[],
+  row: RecoverableAmountRow,
 ): number | null {
-  const normalizedAffectedAddress = normalizeEvmAddress(affectedAddress);
-  if (!normalizedAffectedAddress) return null;
+  const account = normalizeEvmAddress(row.address);
+  if (!account || row.event_type !== "destroy" || !/^0x[0-9a-f]{64}$/i.test(row.tx_hash)
+    || !Number.isSafeInteger(row.block_number) || row.block_number < 0) return null;
+  const chainId = config.chain.chainId;
+  const txHash = row.tx_hash.toLowerCase();
+  const target = blacklistEventIdentity({ chainId, txHash, id: row.id });
   const contract = config.contractAddress.toLowerCase();
-  if (isPaxosWipeContract(config)) {
-    return row ? paxosWipeAmount(config, logs, normalizedAffectedAddress, row) : null;
-  }
-  let recovered: number | null = null;
-  let matches = 0;
-
+  const byIndex = new Map<number, ReceiptLog>();
+  let matched: ReceiptLog | undefined;
+  let wipes = 0;
   for (const log of logs) {
+    if (log.removed === true || log.transactionHash.toLowerCase() !== txHash
+      || !/^0x[0-9a-f]+$/i.test(log.blockNumber) || Number(log.blockNumber) !== row.block_number
+      || !/^0x[0-9a-f]+$/i.test(log.logIndex)) return null;
+    const index = Number(log.logIndex);
+    if (!Number.isSafeInteger(index) || byIndex.has(index)) return null;
+    byIndex.set(index, log);
     if (log.address.toLowerCase() !== contract) continue;
-    const matchingEvent = getBlacklistEventByTopic(config, log.topics[0], log.topics);
-    if (matchingEvent?.eventType !== "destroy") continue;
-
-    let payload: BlacklistEvmPayload;
-    try {
-      payload = decodeBlacklistEvmPayload(matchingEvent, log, config.decimals);
-    } catch (error) {
-      if (!(error instanceof BlacklistDecodeError)) throw error;
-      continue;
-    }
-    if (payload.address !== normalizedAffectedAddress) continue;
-
-    // A receipt can contain several wipes of the same account. Without an
-    // exact target log identity, neither another wipe nor a burn-shaped Transfer
-    // proves this event's quantity.
-    matches++;
-    if (matches > 1 || !matchingEvent.hasAmount) return null;
-    recovered = payload.amount;
+    if (getBlacklistEventByTopic(config, log.topics[0], log.topics)?.signature === "FrozenAddressWiped(address)") wipes++;
+    const id = `${chainId}-${txHash}-${log.logIndex}`;
+    if (blacklistEventIdentity({ chainId, txHash, id }) === target) matched = log;
   }
-
-  return recovered;
+  if (!matched) return null;
+  const event = getBlacklistEventByTopic(config, matched.topics[0], matched.topics);
+  if (event?.eventType !== "destroy") return null;
+  // Only the reviewed Paxos families declare this amountless wipe signature.
+  if (event.signature === "FrozenAddressWiped(address)") {
+    return wipes === 1 ? paxosWipeAmount(config, byIndex, account, matched) : null;
+  }
+  if (!event.hasAmount) return null;
+  try {
+    const payload = decodeBlacklistEvmPayload(event, matched, config.decimals);
+    return payload.address === account ? payload.amount : null;
+  } catch (error) {
+    if (!(error instanceof BlacklistDecodeError)) throw error;
+    return null;
+  }
 }
 
 async function fetchDestroyAmountFromLog(
@@ -335,9 +307,10 @@ async function fetchDestroyAmountFromLog(
       return receipt.success ? receipt.data : null;
     });
 
-    const logs = json?.result?.logs;
-    if (!logs) return null;
-    return extractDestroyAmountFromReceiptLogs(config, logs, row.address, row);
+    const receipt = json?.result;
+    if (!receipt || (receipt.transactionHash != null && receipt.transactionHash.toLowerCase() !== row.tx_hash.toLowerCase())
+      || (receipt.blockNumber != null && Number(receipt.blockNumber) !== row.block_number)) return null;
+    return extractDestroyAmountFromReceiptLogs(config, receipt.logs, row);
   } catch (error) {
     rethrowIfAborted(error, signal);
     logWorkerEventArgs("lib", "warn", "[sync-blacklist] fetchDestroyAmountFromLog failed:", error);

@@ -8,6 +8,7 @@ import { handleDepegEvents } from "../depeg-events";
 import { handleStablecoins } from "../cache-handlers";
 import { route } from "../../router";
 import { validateAndWriteStablecoinsCache } from "../../cron/sync-stablecoins/cache-publication";
+import { MIN_VALID_ASSET_COUNT } from "../../lib/stablecoin-intake-policy";
 import { makePeggedAsset } from "../../cron/sync-stablecoins/__tests__/_fixtures";
 import { getResponseReadyCacheKey } from "../../lib/api-cache-read";
 
@@ -80,10 +81,10 @@ describe("/api/stablecoins single-row admission", () => {
     // sync-stablecoins publication boundary, which quarantines per asset).
     const { sqlite, db: fixtureDb } = fixtures.open();
     await validateAndWriteStablecoinsCache({
-      assets: [makePeggedAsset({
+      assets: Array.from({ length: MIN_VALID_ASSET_COUNT }, (_, i) => makePeggedAsset({ id: `peer-${i}`,
         pegMechanism: "fiat-backed", price: 1, priceSource: "coingecko",
         circulating: { peggedUSD: 100 }, chainCirculating: {}, chains: [],
-      })],
+      })),
       db: fixtureDb,
       syncStartSec: SEC,
       validationContext: "main",

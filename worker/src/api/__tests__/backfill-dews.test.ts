@@ -38,7 +38,7 @@ vi.mock("../../lib/stablecoins-cache", () => ({
 }));
 
 vi.mock("../../lib/dews/source-state", async () => {
-  const { emptyDewsDependencyDiagnostics, makeDewsSourceState } = await import("../../lib/dews/__tests__/source-state.test-support");
+  const { emptyDewsDependencyDiagnostics, makeDewsSourceState } = await import("../../lib/__tests__/dews.test-support");
   const dependencyDiagnostics = emptyDewsDependencyDiagnostics();
   return {
     loadDewsSourceState: vi.fn(async () => makeDewsSourceState({ sourceCoverage: { dexPrices: 1, dexLiquidity: 1 }, dependencyDiagnostics })),

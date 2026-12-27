@@ -199,7 +199,7 @@ Whenever a row is written to `depeg_pending`, the worker now upserts directional
 - same direction after a gap greater than 1200 seconds: reset first/last/peak fields to the new observation; a blind interval cannot prove persistence
 - opposite direction: reset the row as a new incident instead of preserving stale first-seen direction metadata
 
-Detection persistence commits all mutations for one stablecoin as one ordered atomic transition, then proceeds to the next asset.
+Detection commits ordered mutations atomically per stablecoin. If duplicate repair rolls back, detection skips that asset, processes its peers and reports repair failures together with any later write failures. Cancellation stops new batches. An unavailable pool-activity read withholds the activity veto. A failed native-quote cache write leaves in-memory evidence usable without refreshing stored evidence.
 
 **Path C -- Deviation inside the trigger threshold AND event open**
 

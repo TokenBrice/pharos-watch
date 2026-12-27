@@ -312,9 +312,8 @@ export async function runPostEnrichmentPricePipeline(
       price: number,
     ): boolean => {
       if (!isCoingeckoAggregatorSource(source)) return false;
-      if (asset.id === "hbd-hive" && input.hiveVetoPrice != null) {
-        return !pricesAgreeWithinBps(price, input.hiveVetoPrice, HIVE_MARKET_POLICY.cgDivergenceVetoMaxBps);
-      }
+      if (asset.id === "hbd-hive" && input.hiveVetoPrice != null &&
+        !pricesAgreeWithinBps(price, input.hiveVetoPrice, HIVE_MARKET_POLICY.cgDivergenceVetoMaxBps)) return true;
       // This run's CoinGecko read already measured volume below the floor; an
       // older staged CoinGecko quote for the same coin inherits that verdict.
       if (input.rejectedCgReasons?.get(asset.id) === COINGECKO_MICRO_VOLUME_OUTLIER_REASON) {
@@ -381,11 +380,16 @@ export async function runPostEnrichmentPricePipeline(
     }
     const stagedContractFillDefaults = detectDefiLlamaContractFillDefaultPrices(contractQuoteRows);
 
-    for (const { asset, candidates } of pending) {
+    for (const { asset, candidates: stagedCandidates } of pending) {
+      // A vetoed quote cannot corroborate a different source, even if that source sorts first.
+      const candidates = stagedCandidates.filter(({ source, price }) => !isWithheldByPrimaryQualityGate(asset, source, price));
+      priceObservationEffectiveness.publication.policyRejected += stagedCandidates.length - candidates.length;
       const replacingList = !hasMissingPrice(asset);
       // The list can veto a conflict, never corroborate its own provider family.
       const primaryPriceResult = replacingList ? undefined : input.primaryPriceResults?.get(asset.id);
       const openConfirmedDepeg = input.openConfirmedDepegs?.get(asset.id) ?? null;
+      const primaryPrices = Object.fromEntries(Object.entries(primaryPriceResult?.allPrices ?? {})
+        .filter(([source, price]) => !isWithheldByPrimaryQualityGate(asset, source, price)));
       const datedCandidates = candidates.filter((candidate) => !candidate.recentActivity);
       for (const [candidateIndex, candidate] of candidates.entries()) {
         const validationContext = validationContexts.get(asset);
@@ -398,16 +402,12 @@ export async function runPostEnrichmentPricePipeline(
           priceObservationEffectiveness.publication.policyRejected++;
           continue;
         }
-        if (isWithheldByPrimaryQualityGate(asset, candidate.source, candidate.price)) {
-          priceObservationEffectiveness.publication.policyRejected++;
-          continue;
-        }
         const agreeSources = [...new Set([candidate.source, ...datedCandidates
           .filter((other) => pricesAgreeWithinBps(candidate.price, other.price, DIVERGENCE_THRESHOLD_BPS))
           .map((other) => other.source)])];
         // Replace a source's price, lineage and clock together. An unproven
         // staged quote cannot inherit the primary candidate's pool identities.
-        const candidatePrices = { ...primaryPriceResult?.allPrices };
+        const candidatePrices = { ...primaryPrices };
         const upstreamKeysBySource = { ...primaryPriceResult?.upstreamKeysBySource };
         const observedAtBySource = { ...primaryPriceResult?.observedAtBySource };
         const observedAtModeBySource = { ...primaryPriceResult?.observedAtModeBySource };
@@ -451,7 +451,7 @@ export async function runPostEnrichmentPricePipeline(
           observedAt: candidate.observedAt,
           observedAtMode: candidate.observedAtMode,
           consensusSources: decision.publicationReason && primaryPriceResult?.allPrices
-            ? [...new Set([...candidates.map((row) => row.source), ...Object.keys(primaryPriceResult.allPrices)])]
+            ? [...new Set([...candidates.map((row) => row.source), ...Object.keys(primaryPrices)])]
             : candidates.map((row) => row.source),
           agreeSources,
           sourceConfidenceProfile: null,

@@ -1,8 +1,7 @@
-import { readJsonResponse } from "../../../src/test-helpers/__shared/auth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { makeApiUrl, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
+import { makeApiUrl, readJsonResponse, stubCryptoForAuth } from "../../../src/test-helpers/__shared/auth";
 import { makeNoopD1 } from "../../../src/test-helpers/noop-d1";
 import { registerStablecoinParameterContract } from "../../../src/test-helpers/__shared/endpoint-contracts";
 import { mockFetchRetry } from "../../../src/test-helpers/cron/mock-fetch-retry";
@@ -10,6 +9,18 @@ import { fetchJsonWithRetry } from "../../../src/lib/fetch-retry";
 import { handleBackfillCgPricesTrusted } from "../backfill-cg-prices";
 
 stubCryptoForAuth();
+
+async function backfill(db: D1Database, id = "jpyc-jpyc") {
+  const res = await handleBackfillCgPricesTrusted({ db, url: makeApiUrl(`/api/backfill-cg-prices?stablecoin=${id}`) });
+  return await readJsonResponse(res, 200) as {
+    coinsProcessed: number;
+    totalRowsInserted: number;
+    totalPricesFilled: number;
+    totalSupplyRowsSkipped?: number;
+    coinDetails?: { supplyRowsSkipped?: number }[];
+    errors?: string[];
+  };
+}
 
 vi.mock("../../../src/lib/fetch-retry", () => mockFetchRetry({
   fetchWithRetry: vi.fn(async () => (
@@ -36,9 +47,9 @@ describe("handleBackfillCgPrices", () => {
   });
 
   it.each([
-    ["fills NULL prices for existing supply rows", "/api/backfill-cg-prices?stablecoin=usdt-tether", 100_000_000],
-    ["accepts PSI historical assets for price backfills", "/api/backfill-cg-prices?stablecoin=ust-terra", 15_000_000_000],
-  ] as const)("%s", async (_title, path, circulating_usd) => {
+    ["fills NULL prices for existing supply rows", "usdt-tether", 100_000_000],
+    ["accepts PSI historical assets for price backfills", "ust-terra", 15_000_000_000],
+  ] as const)("%s", async (_title, id, circulating_usd) => {
     const snapshotDate = Math.floor(1_700_000_000 / 86400) * 86400;
     const db = mockD1([
       {
@@ -47,14 +58,8 @@ describe("handleBackfillCgPrices", () => {
       },
       { match: "UPDATE supply_history", rows: [] },
     ]);
-    const res = await handleBackfillCgPricesTrusted({ db, url: makeApiUrl(path) });
-
-    const body = (await readJsonResponse(res, 200)) as {
-      coinsProcessed: number;
-      totalPricesFilled: number;
-      totalRowsInserted: number;
-      errors?: string[];
-    };
+    const body = await backfill(db, id);
+    expect(db.getHistory().some(({ sql }) => sql.includes("historyRevision"))).toBe(false);
     expect(body.coinsProcessed).toBe(1);
     expect(body.totalPricesFilled).toBe(1);
     expect(body.totalRowsInserted).toBe(0);
@@ -87,40 +92,22 @@ describe("handleBackfillCgPrices", () => {
   });
 
   it.each([
-    [[1_700_000_000_000, "Infinity"]],
-    [[1_700_000_000_000, "1e400"]],
-    [[1_700_000_000_000, Number.POSITIVE_INFINITY]],
-    [[null, 123_456_789]],
-  ])("rejects a non-numeric or non-finite CoinGecko market cap (%j) instead of storing text", async (mcap) => {
+    [[1_700_000_000_000, "Infinity"], true],
+    [[1_700_000_000_000, "1e400"], true],
+    [[1_700_000_000_000, Number.POSITIVE_INFINITY], true],
+    [[null, 123_456_789], true],
+    [[1_700_000_000_000.5, 123_456_789], false],
+  ] as const)("skips invalid caps and fractional clocks (%j)", async (mcap, invalid) => {
     const { db, sqlite } = createLatestSchemaSqlite();
     try {
       vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({
         response: new Response(null, { status: 200 }),
         body: { prices: [[1_700_000_000_000, 1.001]], market_caps: [mcap] },
       } as never);
-      const body = await readJsonResponse(await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=jpyc-jpyc") }), 200) as {
-        totalRowsInserted: number; errors?: string[];
-      };
+      const body = await backfill(db);
       expect(body.totalRowsInserted).toBe(0);
-      expect(body.errors?.[0]).toMatch(/failed validation/);
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM supply_history").get()).toEqual({ count: 0 });
-    } finally {
-      sqlite.close();
-    }
-  });
-
-  it("withholds a CoinGecko market cap whose clock is not a whole millisecond", async () => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({
-        response: new Response(null, { status: 200 }),
-        body: { prices: [[1_700_000_000_000, 1.001]], market_caps: [[1_700_000_000_000.5, 123_456_789]] },
-      } as never);
-      const body = await readJsonResponse(await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=jpyc-jpyc") }), 200) as {
-        totalRowsInserted: number; errors?: string[];
-      };
-      expect(body).toMatchObject({ totalRowsInserted: 0 });
-      expect(body.errors).toBeUndefined();
+      if (invalid) expect(body.errors?.[0]).toMatch(/failed validation/);
+      else expect(body.errors).toBeUndefined();
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM supply_history").get()).toEqual({ count: 0 });
     } finally {
       sqlite.close();
@@ -130,8 +117,10 @@ describe("handleBackfillCgPrices", () => {
   it("stores a validated numeric CoinGecko market cap as a REAL supply value", async () => {
     const { db, sqlite } = createLatestSchemaSqlite();
     try {
-      const res = await handleBackfillCgPricesTrusted({ db, url: makeApiUrl("/api/backfill-cg-prices?stablecoin=jpyc-jpyc") });
-      expect(await readJsonResponse(res, 200)).toMatchObject({ totalRowsInserted: 1 });
+      sqlite.exec("INSERT INTO cache VALUES ('snapshot-supply:last-write', '{}', 1)");
+      expect(await backfill(db)).toMatchObject({ totalRowsInserted: 1 });
+      expect(sqlite.prepare("SELECT json_extract(value, '$.historyRevision') AS revision, updated_at FROM cache").get())
+        .toEqual({ revision: expect.any(String), updated_at: 1 });
       expect(sqlite.prepare("SELECT typeof(circulating_usd) AS kind, circulating_usd FROM supply_history").get())
         .toEqual({ kind: "real", circulating_usd: 123_456_789 });
     } finally {
@@ -139,46 +128,22 @@ describe("handleBackfillCgPrices", () => {
     }
   });
 
+  const insertTables = [
+    { match: "AS price FROM supply_history", rows: [] },
+    { match: "INSERT INTO supply_history", rows: [] },
+    { match: "UPDATE cache SET value = json_set", rows: [] },
+  ];
+
   it("inserts a CoinGecko market cap only for a CoinGecko-authority coin", async () => {
-    const insertTables = [
-      { match: "AS price FROM supply_history", rows: [] },
-      { match: "INSERT OR IGNORE INTO supply_history", rows: [] },
-    ];
     const cgAuthorityDb = mockD1(insertTables);
-    const cgAuthority = await handleBackfillCgPricesTrusted({
-      db: cgAuthorityDb,
-      url: makeApiUrl("/api/backfill-cg-prices?stablecoin=jpyc-jpyc"),
-    });
-    const cgBody = (await readJsonResponse(cgAuthority, 200)) as {
-      totalRowsInserted: number;
-      totalSupplyRowsSkipped?: number;
-      errors?: string[];
-    };
+    const cgBody = await backfill(cgAuthorityDb);
     expect(cgBody.totalRowsInserted).toBe(1);
     expect(cgBody.totalSupplyRowsSkipped).toBeUndefined();
     expect(cgBody.errors).toBeUndefined();
-
-    // feUSD's frozen 75.0M CoinGecko cap is another provider's circulating
-    // snapshot; the DefiLlama detail history owns this coin's supply.
-    const dlAuthorityDb = mockD1([insertTables[0]!]);
-    const dlAuthority = await handleBackfillCgPricesTrusted({
-      db: dlAuthorityDb,
-      url: makeApiUrl("/api/backfill-cg-prices?stablecoin=feusd-felix"),
-    });
-    const dlBody = (await readJsonResponse(dlAuthority, 200)) as {
-      totalRowsInserted: number;
-      totalSupplyRowsSkipped?: number;
-      coinDetails?: Array<{ supplyRowsSkipped?: number }>;
-      errors?: string[];
-    };
-    expect(dlBody.totalRowsInserted).toBe(0);
-    expect(dlBody.totalSupplyRowsSkipped).toBe(1);
-    expect(dlBody.coinDetails?.[0]?.supplyRowsSkipped).toBe(1);
-    expect(dlBody.errors).toBeUndefined();
-    expect(dlAuthorityDb.getHistory().some(({ sql }) => sql.includes("INSERT OR IGNORE INTO supply_history"))).toBe(false);
   });
 
   it.each([
+    ["feusd-felix", "DefiLlama detail history owns the supply"],
     ["usyc-hashnote", "reviewed preferMcap on-chain supply plan"],
     ["jltxx-jpmorgan", "pinned native shares workflow"],
     ["mxnb-juno", "historical on-chain totalSupply replay"],
@@ -186,40 +151,20 @@ describe("handleBackfillCgPrices", () => {
     ["usdrf-realfi", "undefined detailProvider (DefiLlama default)"],
   ])("refuses CoinGecko supply inserts for %s (%s)", async (stablecoinId) => {
     const db = mockD1([{ match: "AS price FROM supply_history", rows: [] }]);
-    const res = await handleBackfillCgPricesTrusted({
-      db,
-      url: makeApiUrl(`/api/backfill-cg-prices?stablecoin=${stablecoinId}`),
-    });
-    const body = (await readJsonResponse(res, 200)) as {
-      coinsProcessed: number;
-      totalRowsInserted: number;
-      totalSupplyRowsSkipped?: number;
-      coinDetails?: Array<{ supplyRowsSkipped?: number }>;
-      errors?: string[];
-    };
+    const body = await backfill(db, stablecoinId);
     expect(body.coinsProcessed).toBe(1);
     expect(body.totalRowsInserted).toBe(0);
     expect(body.totalSupplyRowsSkipped).toBe(1);
     expect(body.coinDetails?.[0]?.supplyRowsSkipped).toBe(1);
     expect(body.errors).toBeUndefined();
-    expect(db.getHistory().some(({ sql }) => sql.includes("INSERT OR IGNORE INTO supply_history"))).toBe(false);
+    expect(db.getHistory().some(({ sql }) => sql.includes("INSERT INTO supply_history"))).toBe(false);
   });
 
   it.each(["kau-kinesis", "kag-kinesis"] as const)(
     "admits CoinGecko supply for %s before wrapper cutover and rejects ambiguous or post-cutover days",
     async (stablecoinId) => {
-      const db = mockD1([
-        { match: "AS price FROM supply_history", rows: [] },
-        { match: "INSERT OR IGNORE INTO supply_history", rows: [] },
-      ]);
-      const res = await handleBackfillCgPricesTrusted({
-        db,
-        url: makeApiUrl(`/api/backfill-cg-prices?stablecoin=${stablecoinId}`),
-      });
-      const body = (await readJsonResponse(res, 200)) as {
-        totalRowsInserted: number;
-        totalSupplyRowsSkipped?: number;
-      };
+      const db = mockD1(insertTables);
+      const body = await backfill(db, stablecoinId);
       expect(body.totalRowsInserted).toBe(1);
       expect(body.totalSupplyRowsSkipped ?? 0).toBe(0);
 

@@ -561,7 +561,10 @@ describe("A7A5 exact Uniswap v2 recovery", () => {
     expect(validatePublishedAssetPrice({ asset: { price: res!.price, priceSource: res!.source, priceConfidence: res!.confidence, agreeSources: [res!.source] }, validationContext: vc, validationReferences: vr }).accepted).toBe(true);
     expect(validatePublishedAssetPrice({ asset: { price: 0.004, priceSource: res!.source, priceConfidence: res!.confidence, agreeSources: [res!.source] }, validationContext: vc, validationReferences: vr })).toMatchObject({ accepted: false, reason: "severe_downside_requires_corroboration" });
     setA7a5Rpc({ 14: abi("uint256", [R0 + (R0 * 40n) / 10_000n]) });
-    expect(await fetchA7a5UniswapV2Price(a7a5Ctx({ priceSource: "binance", priceObservedAtMode: "local_fetch" }))).toMatchObject({ observedAt: NOW - 20, observedAtMode: "local_fetch" });
+    for (const observedAt of [NOW - 20, NOW - 5]) {
+      expect(await fetchA7a5UniswapV2Price(a7a5Ctx({ observedAt, priceSource: "binance", priceObservedAtMode: "local_fetch" })))
+        .toMatchObject({ observedAt, observedAtMode: "local_fetch" });
+    }
     expect(await fetchA7a5UniswapV2Price(a7a5Ctx({ observedAt: NOW - 2 }))).toMatchObject({ observedAt: NOW - 5, observedAtMode: "upstream" });
   });
 

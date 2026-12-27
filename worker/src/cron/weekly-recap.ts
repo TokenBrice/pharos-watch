@@ -4,6 +4,7 @@ import { formatIsoDate } from "@shared/lib/format";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import type { CronProgressReporter, CronResult } from "../lib/cron-logger";
 import { createCronResult, createNeutralSkippedCronResult } from "../lib/cron-result";
+import { SCHEDULED_EVENT_WALL_CLOCK_LIMIT_MS } from "../lib/cron-timeouts";
 import type { TelegramCreds } from "../telegram/delivery/telegram";
 import type { TwitterCreds } from "../lib/twitter";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -199,6 +200,13 @@ export async function generateWeeklyRecap(
     },
   });
 
+  // The recovery poll excludes neutral skips from its generation budget.
+  const missingMonday = !currentRows.some((row) => row.generated_at >= editionDayStart);
+  const resumeAt = eventCutoff + SCHEDULED_EVENT_WALL_CLOCK_LIMIT_MS / 1_000;
+  if (missingMonday && scheduledAtSec < resumeAt) {
+    return createNeutralSkippedCronResult("weekly-daily-edition-pending", { digestDate, resumeAt });
+  }
+
   if (currentRows.length < 5) {
     await reportCronProgress(reportProgress, {
       stage: "skipped",
@@ -255,6 +263,11 @@ export async function generateWeeklyRecap(
     return createNeutralSkippedCronResult("weekly-input-unavailable");
   }
 
+  if (missingMonday) {
+    const source = `weekly-daily-edition-missing:${digestDate}`;
+    weeklyData.degradedSources = [...(weeklyData.degradedSources ?? []), source];
+    weeklyData.degradedSourcesThisWeek = [...(weeklyData.degradedSourcesThisWeek ?? []), source];
+  }
   const userPrompt = buildWeeklyPrompt(weeklyData, recentWeeklyMeta);
   const styleGateMode = await resolveDigestStyleGateMode(db, "weekly", signal);
   const llmProfile = await resolveDigestLlmProfile(db, "weekly", signal);

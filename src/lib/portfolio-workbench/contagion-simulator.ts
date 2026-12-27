@@ -9,6 +9,7 @@ export interface SimulatedHoldingImpact {
   amountUsd: number;
   weightPct: number;
   inScenario: boolean;
+  failureCode: string | null;
   publishedScore: number | null;
   publishedGrade: ReportCardGrade | null;
   modeledScore: number | null;
@@ -56,8 +57,8 @@ export function formatShockLabel(shock: ScenarioEntry["shock"]): string {
 
 /**
  * Evaluate a single pre-computed hub shock against the user's entered holdings.
- * Preserves ADR-28: holdings absent from the scenario artifact keep their
- * baseline score when provided, or stay excluded (never coerced to 0).
+ * Only omitted holdings can carry a same-generation baseline forward.
+ * Explicit failures override both a baseline and any stored result.
  */
 export function simulatePortfolioContagionScenario(
   scenario: ScenarioEntry,
@@ -68,6 +69,7 @@ export function simulatePortfolioContagionScenario(
   const totalUsd = positive.reduce((sum, h) => sum + h.amount, 0);
   if (totalUsd <= 0) return null;
 
+  const failures = new Map(scenario.failures.map(({ assetId, code }) => [assetId, code]));
   const resultByAsset = new Map(scenario.results.map((row) => [row.assetId, row]));
 
   let comparableBeforeSum = 0;
@@ -82,8 +84,9 @@ export function simulatePortfolioContagionScenario(
   const excludedCoinIds: string[] = [];
 
   const rows: SimulatedHoldingImpact[] = positive.map((holding) => {
-    const scenarioRow = resultByAsset.get(holding.coinId);
-    const baseline = baselineCardScores?.get(holding.coinId);
+    const failureCode = failures.get(holding.coinId) ?? null;
+    const scenarioRow = failureCode ? undefined : resultByAsset.get(holding.coinId);
+    const baseline = failureCode ? undefined : baselineCardScores?.get(holding.coinId);
     const publishedScore = scenarioRow ? scenarioRow.publishedScore : (baseline?.score ?? null);
     const publishedGrade = scenarioRow ? scenarioRow.publishedGrade : (baseline?.grade ?? null);
     const modeledScore = scenarioRow ? scenarioRow.modeledScore : (baseline?.score ?? null);
@@ -132,7 +135,8 @@ export function simulatePortfolioContagionScenario(
       coinId: holding.coinId,
       amountUsd: holding.amount,
       weightPct: (holding.amount / totalUsd) * 100,
-      inScenario: scenarioRow !== undefined,
+      inScenario: failureCode !== null || scenarioRow !== undefined,
+      failureCode,
       publishedScore,
       publishedGrade,
       modeledScore,

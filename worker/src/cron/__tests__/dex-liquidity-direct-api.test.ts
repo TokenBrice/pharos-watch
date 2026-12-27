@@ -15,7 +15,7 @@ import {
   orcaRoute,
 } from "./dex-liquidity-direct-api.test-support";
 import { RAYDIUM_CAPTURES as recorded, SOLANA_TRX, SOLANA_USDC } from "../dex-liquidity/__tests__/fixtures/pool-value-captures";
-import { acknowledgeDexSourcePagination } from "../dex-liquidity/source-pagination-state";
+import { acknowledgeDexSourcePagination as acknowledge } from "../dex-liquidity/source-pagination-state";
 import { buildAuthoritativeStagedPoolConfirmationIndex as buildPoolIndex } from "../dex-liquidity/orchestrator-phases/authoritative";
 import { buildDexDirectApiFetchers, runDirectApiFetchPhase } from "../dex-liquidity/orchestrator-phases/direct-api";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
@@ -280,7 +280,8 @@ describe("direct API pool value", () => {
       db, graphApiKey: null, ...lookups, stablecoinPriceById: new Map([["usdc-circle", 1]]),
     }).filter(({ name }) => name === "Raydium");
     const quote = { decimals: 6, symbol: "TRX", price: 0.31707374606647976, timestamp: 1_797_985_386, confidence: 0.99 };
-    let coins: object | null = { [`solana:${SOLANA_TRX.address}`]: quote };
+    const trx = `solana:${SOLANA_TRX.address}`, home = `solana:${recorded[0]!.mintA.address}`;
+    let coins: object | null = { [trx]: quote };
     mockFetch.mockImplementation(async (input) => {
       const url = String(input);
       if (url.startsWith("https://coins.llama.fi/prices/current/")) {
@@ -304,28 +305,44 @@ describe("direct API pool value", () => {
     };
     expect(await read()).toEqual(valued);
     // An empty answer, one without TRX and an outage all leave the priced token its first reading and clock.
-    for (coins of [{}, { [`solana:${recorded[0]!.mintA.address}`]: { ...quote, confidence: 0 } }, null]) {
+    for (coins of [{}, { [home]: { ...quote, confidence: 0 } }, null]) {
       vi.setSystemTime(Date.now() + 7 * 3_600_000);
       expect(await read()).toEqual(valued);
     }
     vi.setSystemTime(Date.now() + 4 * 3_600_000);
-    coins = { "a:b": quote };
-    await loadIndependentTokenPrices(db, new Set(["a:b"]));
+    const load = (...keys: string[]) => loadIndependentTokenPrices(db, new Set(keys));
+    const now = Math.floor(Date.now() / 1000);
+    for (const bad of [{}, { timestamp: now + 1 }, { timestamp: undefined }, { timestamp: now, price: "bad" }]) {
+      coins = { "a:b": { ...quote, ...bad } };
+      await expect(load("a:b")).rejects.toThrow("independent-token-prices-unavailable");
+    }
+    quote.timestamp = now;
     for (coins of [{}, null]) expect(await read()).toEqual({ failed: ["raydium-api"], tvl: [], confirmed: [] });
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = 'circuit:raydium-api'").get()).toEqual({ value: expect.stringContaining('"consecutiveFailures":0') });
-    // Flush re-reads D1 and keeps the newest timestamp per key so concurrent discovery writes are preserved.
-    const memo = createIndependentTokenPriceMemo(), t1 = Math.floor(Date.now() / 1000);
+    coins = { [home]: quote, [trx]: { price: 1, timestamp: now } };
+    expect(await read()).toEqual({ failed: [], tvl: [73_732_020, 4_491], confirmed: [] });
+    const memo = createIndependentTokenPriceMemo();
     coins = { "m:a": quote };
-    await loadIndependentTokenPrices(db, new Set(["m:a"]), undefined, undefined, memo);
+    const readMemo = (...keys: string[]) => loadIndependentTokenPrices(db, new Set(keys), undefined, undefined, memo, "direct");
+    vi.spyOn(db, "prepare").mockImplementationOnce(() => { throw Error("D1 offline"); });
+    await expect(readMemo("m:a")).rejects.toThrow("D1 offline");
+    expect((await readMemo("m:a")).get("m:a")).toBe(quote.price);
+    coins = {};
+    expect([...await readMemo("m:a", trx)]).toEqual([["m:a", quote.price], [trx, null]]);
+    expect(String(mockFetch.mock.calls.at(-1)?.[0]).split("/").pop()).toBe(trx);
+    coins = { "a:b": quote, "a:c": { ...quote, confidence: 0.1 }, bad: { ...quote, confidence: undefined } };
+    expect([...await load(trx, "a:b", "a:c", "bad")]).toEqual([[trx, null], ["a:b", quote.price], ["a:c", null]]);
+    // A racing write has newer m:a and disjoint m:b.
     vi.setSystemTime(Date.now() + 60_000);
     const t2 = Math.floor(Date.now() / 1000);
+    quote.timestamp = t2 - 1;
     coins = { "m:a": { ...quote, price: 0.5 }, "m:b": { ...quote, price: 0.8 } };
-    await loadIndependentTokenPrices(db, new Set(["m:a", "m:b"]));
+    await load("m:a", "m:b");
     coins = { "m:c": { ...quote, price: 0.9 } };
-    await loadIndependentTokenPrices(db, new Set(["m:c"]), undefined, undefined, memo);
+    await readMemo("m:c");
     await flushIndependentTokenPriceMemo(db, memo);
-    const cached = JSON.parse((sqlite.prepare("SELECT value FROM cache WHERE key = 'dex-independent-token-prices'").get() as { value: string }).value);
-    expect([cached["m:a"], cached["m:b"], cached["m:c"], t1 < t2]).toEqual([[0.5, t2], [0.8, t2], [0.9, t2], true]);
+    const cached = JSON.parse((sqlite.prepare("SELECT value FROM cache WHERE key = 'dex-independent-token-prices:v2'").get() as { value: string }).value);
+    expect([cached["m:a"], cached["m:b"], cached["m:c"], now < t2]).toEqual([[0.5, t2 - 1], [0.8, t2 - 1], [0.9, t2 - 1], true]);
   });
 });
 
@@ -419,7 +436,7 @@ describe("fetchOrcaPools", () => {
     expect([result.pools.length, result.censusScope]).toEqual([200, "bounded-sample"]);
     expect(result.pagination).toMatchObject({ state: "partial", cycleCompleted: false });
     expect(buildPoolIndex([{ name: "Orca", circuitKey: "orca", normalizedProtocol: "orca", supportedChains: ["solana"], censusScope: "exhaustive", result, authoritativeExactPoolKeys: new Set(result.physicalPoolCensus?.exactPoolKeys ?? []) }]).enforcedChainsByProtocol.has("orca")).toBe(false);
-    await acknowledgeDexSourcePagination(db, result.pendingPaginationUpdates ?? []);
+    await acknowledge(db, result.pendingPaginationUpdates ?? []);
     const persisted = sqlite.prepare("SELECT cursor, completed_at FROM dex_source_pagination_state WHERE source_key = 'orca:solana'").get() as { cursor: string | null; completed_at: number | null } | undefined;
     expect(persisted?.completed_at ?? null).toBeNull();
   });
@@ -434,7 +451,7 @@ describe("fetchOrcaPools", () => {
     expect(result.pagination).toMatchObject({ state: "partial", headRefreshed: true, cycleCompleted: true });
     expect(buildPoolIndex([{ name: "Orca", circuitKey: "orca", normalizedProtocol: "orca", supportedChains: ["solana"], censusScope: "exhaustive", result, authoritativeExactPoolKeys: new Set(["solana:head", "solana:stored-tail"]) }]).enforcedChainsByProtocol.has("orca")).toBe(false);
     expect(state.cursor).toBe("stored-cursor");
-    await acknowledgeDexSourcePagination(db, result.pendingPaginationUpdates ?? []);
+    await acknowledge(db, result.pendingPaginationUpdates ?? []);
     expect(state.cursor).toBeNull();
   });
 
@@ -445,11 +462,11 @@ describe("fetchOrcaPools", () => {
     ], { requireMatch: true, strictUrl: true });
     const { db, state } = makeCursorDb("stored-tail", 1), failedWrite = await fetchOrcaPools(undefined, db);
     expect(state.writeAttempts).toBe(0);
-    const failedAck = await acknowledgeDexSourcePagination(db, failedWrite.pendingPaginationUpdates ?? []);
+    const failedAck = await acknowledge(db, failedWrite.pendingPaginationUpdates ?? []);
     const retriedWrite = await fetchOrcaPools(undefined, db);
     expect([failedWrite, retriedWrite]).toEqual([expect.objectContaining({ ok: true, degraded: false }), expect.objectContaining({ ok: true, degraded: false })]);
     expect(failedAck).toEqual({ attempts: 1, written: 0, failures: [{ sourceKey: "orca:solana", errorClass: "write-failed" }] });
-    expect(await acknowledgeDexSourcePagination(db, retriedWrite.pendingPaginationUpdates ?? [])).toEqual({ attempts: 1, written: 1, failures: [] });
+    expect(await acknowledge(db, retriedWrite.pendingPaginationUpdates ?? [])).toEqual({ attempts: 1, written: 1, failures: [] });
     expect(String(mockFetch.mock.calls[1]?.[0])).toContain("next=stored-tail");
     expect(String(mockFetch.mock.calls[3]?.[0])).toContain("next=stored-tail");
     expect(state.cursor).toBeNull();
@@ -461,9 +478,9 @@ describe("fetchOrcaPools", () => {
       orcaRoute("far-tail-cursor", [{ response: new Response("temporary upstream failure", { status: 503 }) }, { body: orcaResponse([makeOrcaPool("far-tail-retry")]) }]),
     ], { requireMatch: true, strictUrl: true });
     const { db, state } = makeCursorDb("far-tail-cursor"), transientFailure = await fetchOrcaPools(undefined, db);
-    await acknowledgeDexSourcePagination(db, transientFailure.pendingPaginationUpdates ?? []);
+    await acknowledge(db, transientFailure.pendingPaginationUpdates ?? []);
     const retriedTail = await fetchOrcaPools(undefined, db);
-    await acknowledgeDexSourcePagination(db, retriedTail.pendingPaginationUpdates ?? []);
+    await acknowledge(db, retriedTail.pendingPaginationUpdates ?? []);
     expect(transientFailure).toMatchObject({ ok: true, degraded: true, pagination: { state: "partial", cursor: "far-tail-cursor", cycleCompleted: false } });
     expect(retriedTail).toMatchObject({ ok: true, degraded: false });
     expect(String(mockFetch.mock.calls[1]?.[0])).toContain("next=far-tail-cursor");
@@ -477,7 +494,7 @@ describe("fetchOrcaPools", () => {
     expect(result.pagination).toMatchObject({ state: "partial", cursor: "fresh-head-tail" });
     expect(result.errors).toContain("API rejected tail cursor (404); restarting from refreshed head");
     expect(state.cursor).toBe("expired-tail");
-    await acknowledgeDexSourcePagination(db, result.pendingPaginationUpdates ?? []);
+    await acknowledge(db, result.pendingPaginationUpdates ?? []);
     expect(state.cursor).toBe("fresh-head-tail");
   });
 

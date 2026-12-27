@@ -78,7 +78,7 @@ describe("EVM blacklist contiguous coverage", () => {
     serve("polygon", [alchemyEp("https://poly.x")], 11_250);
     mEvm.mockResolvedValue(gapPage(0));
     const polyRes = await scanRpc(makeConfig("polygon", undefined, 137));
-    expect([mAlc.mock.calls[0]?.[3], mAlc.mock.calls[0]?.[4], polyRes.scannedToBlock, polyRes.incomplete]).toEqual([1, 10_800, 10_800, false]);
+    expect([mAlc.mock.calls[0]?.[3], mAlc.mock.calls[0]?.[4], polyRes.scannedToBlock, polyRes.incomplete]).toEqual([1, 10_650, 10_650, false]);
   });
 
   it.each([{ data: "malformed" }, { transactionHash: "malformed" }, { topics: ["malformed"] }])(
@@ -130,7 +130,7 @@ describe("EVM blacklist contiguous coverage", () => {
     expect(await scanExp(config, 25_368_326, 25_370_200)).toMatchObject({ scannedToBlock: 25_370_125, coverageOutcome: "quiet", providerCalls: 6, maxSplitDepth: 2 });
   });
 
-  it("advances Avalanche fallback faster than a moving six-hour safe head without exceeding per-call caps", async () => {
+  it.each([3, 6])("bounds Avalanche fallback and measures lag after %ih", async (hours) => {
     const config = makeConfig("avalanche", undefined, 43114);
     serve("avalanche", [pubEp("https://avalanche.invalid")]);
     mAlc.mockImplementation(async (_r, _a, _t, from, to) => { expect(to - from + 1).toBeLessThanOrEqual(2_000); return emptyPage(to); });
@@ -142,8 +142,9 @@ describe("EVM blacklist contiguous coverage", () => {
       expect(res).toMatchObject({ coverageOutcome: "incomplete", failureSamples: expect.arrayContaining(["behind-safe-head"]) });
       expect([mAlc.mock.calls.length - before, res.scannedToBlock! > cursor]).toEqual([8, true]);
       const lag = res.safeHead! - res.scannedToBlock!;
-      expect(lag).toBeLessThan(prevLag);
-      prevLag = lag; cursor = res.scannedToBlock!; head += 10_800;
+      if (c && hours === 6) expect(lag).toBeGreaterThan(prevLag);
+      else expect(lag).toBeLessThan(prevLag);
+      prevLag = lag; cursor = res.scannedToBlock!; head += Math.ceil(hours * 3600 / 1.1);
     }
   });
 
@@ -152,7 +153,7 @@ describe("EVM blacklist contiguous coverage", () => {
     function setup(chainId: keyof typeof ids, disabled = false, alchemy = true) {
       const config = makeConfig(chainId, BOTH, ids[chainId]);
       mRpc.mockReturnValue(buildChainRpcs(alchemy ? "alchemy" : undefined, undefined, { dwellirApiKey: "dwellir", dwellirRoutingDisabledChains: disabled ? new Set([chainId]) : undefined }).get(chainId));
-      mBlk.mockResolvedValue(chainId === "arbitrum" ? 20_003_600 : 20_000_450);
+      mBlk.mockResolvedValue(chainId === "arbitrum" ? 20_003_600 : chainId === "avalanche" ? 20_000_819 : 20_000_450);
       mAlc.mockImplementation(async (_r, _a, _t, _f, to, b) => { b.count++; return emptyPage(to); });
       return config;
     }

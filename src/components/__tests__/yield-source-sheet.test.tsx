@@ -58,7 +58,7 @@ describe("YieldSourceSheet", () => {
     const data = makeDeliveryOnlyYieldResponse();
     useRankMock.mockReturnValue({ data, dataUpdatedAt: Date.now() });
     render(<QueryClientProvider client={new QueryClient()}><YieldLeaderboard rows={[makeYieldViewModelRow(data.rankings[0])]} logos={{}} riskFreeRate={4.25} medianApy={4} scalingFactor={8} /></QueryClientProvider>);
-    clickBtn("2 sources"); act(() => vi.advanceTimersByTime(50)); act(() => vi.advanceTimersByTime(1949));
+    clickBtn("2 sources"); act(() => vi.advanceTimersByTime(50)); act(() => vi.advanceTimersByTime(2949));
     expectText("Partial evidence");
     act(() => vi.advanceTimersByTime(1));
     expectNoText("Partial evidence"); expectText("Not rated");

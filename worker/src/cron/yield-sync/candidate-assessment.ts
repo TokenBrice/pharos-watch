@@ -32,7 +32,7 @@ import {
 import type { ResolvedYield } from "./types";
 import { buildHistoryKey, pickHistoryRowsForSource } from "./history-evidence";
 import { resolveDependencyConcentration } from "@shared/lib/yield-source-risk-registry";
-import { isCoinSupplyTvlSource, resolveYieldRowSafety } from "@shared/lib/yield-opportunity-risk";
+import { EXTERNAL_OPPORTUNITY_YIELD_TYPES, isCoinSupplyTvlSource, resolveYieldRowSafety } from "@shared/lib/yield-opportunity-risk";
 import { resolveYieldBenchmarkDependencies } from "../../lib/yield-config/yield-benchmark-dependencies";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 import { resolveLinkedVariantSourceOwnerId } from "../../lib/yield-source-links";
@@ -52,11 +52,8 @@ import {
 import { resolvePenaltyOrderingFields } from "./candidate-scoring";
 import { computeYieldCandidateStatistics } from "./candidate-statistics";
 
-/** Third-party venues: their API describes the venue, not what the coin itself earns. */
-const EXTERNAL_VENUE_YIELD_TYPES: ReadonlySet<YieldType | undefined> = new Set<YieldType>(["lending-opportunity", "structured-tranche"]);
-
 function getConfidenceTier(source: Pick<ResolvedYield, "dataSource" | "yieldType">): ConfidenceTier {
-  if (EXTERNAL_VENUE_YIELD_TYPES.has(source.yieldType)) return "discovered";
+  if (source.yieldType && EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(source.yieldType)) return "discovered";
 
   switch (source.dataSource) {
     case "onchain":
@@ -84,7 +81,7 @@ function resolveCalculationMode(source: ResolvedYield): YieldCalculationMode {
 }
 
 export function resolveEvidenceClass(source: ResolvedYield): YieldEvidenceClass {
-  if (EXTERNAL_VENUE_YIELD_TYPES.has(source.yieldType)) return "discovered-observation";
+  if (source.yieldType && EXTERNAL_OPPORTUNITY_YIELD_TYPES.has(source.yieldType)) return "discovered-observation";
 
   switch (source.dataSource) {
     case "onchain":
@@ -268,22 +265,18 @@ export function assessYieldSourceGroup(
     // underlying stablecoin's report card is one component, not the score.
     // Royco Dawn tranches keep their bespoke market-health model and publish
     // the same contract; missing critical market evidence produces NR.
+    const venueProtocol = resolveYieldVenueProtocol({
+      venueProtocol: y.sourceRisk?.venueProtocol ?? y.venueProtocol,
+      sourceKey,
+      project: y.project,
+      stablecoinId,
+    });
     const safetyResolution = resolveYieldRowSafety({
       yieldType,
       underlyingSafety: safety,
       defaultSafetyScore: DEFAULT_SAFETY_SCORE,
       safetySnapshotUnavailable,
-      // A8: one venue resolver. The same call feeds the published row
-      // (`buildYieldSourceRisk`), so a row can no longer be scored against one
-      // venue and labelled with another — explicit venueProtocol, then the
-      // variant child-id map, then the DeFiLlama project slug, then the
-      // sourceKey route.
-      venueProtocolHint: resolveYieldVenueProtocol({
-        venueProtocol: y.sourceRisk?.venueProtocol ?? y.venueProtocol ?? null,
-        sourceKey: y.sourceKey,
-        project: y.project ?? null,
-        stablecoinId,
-      }),
+      venueProtocolHint: venueProtocol,
       sourceRisk: y.sourceRisk ?? null,
       sourceTvlUsd: y.sourceTvlUsd,
       ratedProvenance: "cached-publish",
@@ -465,7 +458,7 @@ export function assessYieldSourceGroup(
       sourceTvlUsd: y.sourceTvlUsd,
       sourceTvlFromPool: y.sourceTvlFromPool,
       sourceTvlBasis: y.sourceTvlBasis,
-      venueProtocol: y.project ?? null,
+      venueProtocol,
       venueChain: y.chain ?? null,
       sourceRisk,
       ...penaltyDerivedFields,

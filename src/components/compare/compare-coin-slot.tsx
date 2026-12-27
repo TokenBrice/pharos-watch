@@ -68,7 +68,7 @@ export function CompareCoinSlot({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (!open || disabled) return;
+      if (!open || disabled || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
       switch (e.key) {
         case "Escape":
           dismiss();

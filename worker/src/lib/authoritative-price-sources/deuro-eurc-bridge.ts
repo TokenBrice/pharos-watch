@@ -9,6 +9,7 @@ import {
   buildParentDerivedLiveOverride,
   PROTOCOL_REDEEM_SOURCE,
   resolveTrustedOverrideParent,
+  selectOldestObservedClock,
   type CurrentPriceOverride,
   type LivePriceContext,
   type PriceSourceProvider,
@@ -105,9 +106,7 @@ async function evaluateEurcBridgeLane(
   // allowance and minted capacity. Require 1,000 EUR exit depth and full bridge coverage.
   if (minted < MIN_EXIT_DEURO || balance * 10n ** 12n < minted) return reject(lane, "capacity-insufficient");
   if (!(await confirmCanonicalHead(head, options))) return reject(lane, "canonical-check-failed");
-  const override = buildParentDerivedLiveOverride(parent, 1);
-  if (!override) return null;
-  return { ...override, observedAt: Math.min(head.observedAt, parent.trustedParent.observedAt) };
+  return buildParentDerivedLiveOverride(parent, 1, head.observedAt);
 }
 
 async function evaluateEursBridgeLane(
@@ -160,9 +159,9 @@ async function evaluateEursBridgeLane(
   if (minted < MIN_EXIT_DEURO || balance * 10n ** 16n < minted) return reject(lane, "capacity-insufficient");
   if (!(await confirmCanonicalHead(head, options))) return reject(lane, "canonical-check-failed");
   const price = parent.trustedParent.price;
-  const parentClockSelected = parent.trustedParent.observedAt <= head.observedAt;
-  const observedAt = parentClockSelected ? parent.trustedParent.observedAt : head.observedAt;
-  const observedAtMode = parentClockSelected ? (parent.trustedParent.observedAtMode ?? "upstream") : "upstream";
+  const { observedAt, observedAtMode } = selectOldestObservedClock([
+    parent.trustedParent, { observedAt: head.observedAt, observedAtMode: "upstream" },
+  ]);
   const maxAgeSec = getPricingSourceRegistryEntry(PROTOCOL_REDEEM_SOURCE)?.maxTrustedAgeSec;
   if (maxAgeSec == null || Math.floor(Date.now() / 1000) - observedAt > maxAgeSec) return reject(lane, "dependency-age");
   // Explicit source + fallback confidence prevents a single-source CoinGecko parent's

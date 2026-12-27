@@ -44,6 +44,7 @@ import {
 import {
   CG_POOL_VALUE_MIN_RESERVE_USD,
   cgTokenBalance,
+  isBelowFloorReading,
   isEvmPair,
   isPriceStrippedSelfCustodyDexId,
   type CgPoolHeldBalances,
@@ -979,21 +980,6 @@ export async function refreshStaleRegistryPools({
   return summary;
 }
 
-/**
- * CoinGecko read the pool and put its reserve below the floor, and the tracked
- * side's own balance agrees. It also reports zero for a pool it could not price,
- * so a zero needs both sides to agree. A missing reserve is no reading.
- */
-function isBelowFloorReading({ attributes }: CgPool, parsed: ParsedPool, trackedAddress: string): boolean {
-  if (!(parsed.tvlUsd >= 0 && parsed.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD)) return false;
-  const base = [cgTokenBalance(attributes.base_token_balance), parsed.baseTokenPriceUsd];
-  const quote = [cgTokenBalance(attributes.quote_token_balance), parsed.quoteTokenPriceUsd];
-  const sides = parsed.tvlUsd === 0 ? [base, quote] : [trackedAddress === parsed.baseTokenAddress ? base : quote];
-  if (sides.some(([held]) => Number.isNaN(held))) return parsed.tvlUsd > 0;
-  const heldUsd = sides.reduce((sum, [held, priceUsd]) => sum + (held === 0 ? 0 : priceUsd! > 0 ? held! * priceUsd! : Infinity), 0);
-  return heldUsd < CG_ONCHAIN_MIN_RESERVE_USD;
-}
-
 /** What both on-chain sides are worth at fresh references, or null while either side lacks one. */
 function valueHeldSides(
   parsed: ParsedPool,
@@ -1005,6 +991,7 @@ function valueHeldSides(
 ): number | null {
   let totalUsd = 0;
   for (const [side, address] of [parsed.baseTokenAddress, parsed.quoteTokenAddress].entries()) {
+    if (!Number.isFinite(held[side]) || held[side]! < 0) return null;
     if (held[side] === 0) continue;
     let priceUsd: number | null = null;
     for (const [key, addresses] of deployments) {
@@ -1013,7 +1000,7 @@ function valueHeldSides(
       priceUsd = getFreshReferencePriceForContext(buildPriceValidationContext({ stablecoinId: stablecoinId! }), references, nowSec);
       break;
     }
-    if (priceUsd == null) return null;
+    if (priceUsd == null || !Number.isFinite(priceUsd) || priceUsd <= 0) return null;
     totalUsd += held[side]! * priceUsd;
   }
   return totalUsd;

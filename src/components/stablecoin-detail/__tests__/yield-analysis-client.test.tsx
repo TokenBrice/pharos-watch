@@ -161,7 +161,7 @@ describe("YieldAnalysisClient", () => {
     const data = makeDeliveryOnlyYieldResponse();
     data.rankings[0].id = "usdn-smardex";
     setRankingsQuery({ data, dataUpdatedAt: receivedAt });
-    vi.setSystemTime(receivedAt + 2000);
+    vi.setSystemTime(receivedAt + 3000);
     renderWorkbench();
     const score = screen.getByTestId("pys-breakdown");
     expect(score.hasAttribute("data-score")).toBe(false);
@@ -176,7 +176,7 @@ describe("YieldAnalysisClient", () => {
     renderWorkbench();
     const peer = () => within(screen.getByRole("link", { name: /Compare USDT with/ }));
     const score = () => screen.getByTestId("pys-breakdown");
-    act(() => vi.advanceTimersByTime(1999));
+    act(() => vi.advanceTimersByTime(2999));
     expect(score().getAttribute("data-score")).toBe("64");
     expect(peer().getByText("#2")).toBeTruthy();
     expect(peer().getByText("Below")).toBeTruthy();
