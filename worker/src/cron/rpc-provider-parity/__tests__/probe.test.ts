@@ -43,16 +43,16 @@ function rpcBlockHeader(block: unknown): FakeReply {
   return rpcResult({ number: block, hash: `0x${"a".repeat(64)}`, parentHash: `0x${"a".repeat(64)}` });
 }
 
-/** Transport double that records every call and measures how many were open at once. */
-/** A fake transport whose head is block 0x64 and that serves any block header; `reply` answers the rest. */
-function headAt100Transport(reply: (call: RecordedCall) => FakeReply) {
-  return createFakeTransport((call) => {
-    if (call.method === "eth_blockNumber") return rpcResult("0x64");
-    if (call.method === "eth_getBlockByNumber") return rpcBlockHeader(call.params[0]);
-    return reply(call);
-  });
+function headAt100(call: RecordedCall) {
+  if (call.method === "eth_blockNumber") return rpcResult("0x64");
+  if (call.method === "eth_getBlockByNumber") return rpcBlockHeader(call.params[0]);
 }
 
+function headAt100Transport(reply: (call: RecordedCall) => FakeReply) {
+  return createFakeTransport((call) => headAt100(call) ?? reply(call));
+}
+
+/** Transport double that records every call and measures how many were open at once. */
 function createFakeTransport(reply: (call: RecordedCall) => FakeReply) {
   const calls: RecordedCall[] = [];
   let inFlight = 0;
@@ -113,6 +113,11 @@ function runProbe(options: {
       },
     },
   });
+}
+
+async function probeChain(transport: ReturnType<typeof createFakeTransport>, chainId: string) {
+  const { samples: [sample] } = await runProbe({ targets: [target(chainId)], fetchText: transport.fetchText });
+  return sample;
 }
 
 describe("rpc parity probe", () => {
@@ -189,7 +194,7 @@ describe("rpc parity probe", () => {
         }
         return rpcResult([]);
       });
-      const { samples: [sample] } = await runProbe({ targets: [target("base")], fetchText: transport.fetchText });
+      const sample = await probeChain(transport, "base");
       expect(sample.tokenFreshness).toMatchObject({ verdict: "indeterminate", reason: "reference-unavailable" });
       expect(sample.latestFreshness?.verdict).toBe("indeterminate");
       expect(sample.errorClass).toBeNull();
@@ -223,7 +228,7 @@ describe("rpc parity probe", () => {
       }
       return rpcResult([]);
     });
-    const { samples: [sample] } = await runProbe({ targets: [target("base")], fetchText: transport.fetchText });
+    const sample = await probeChain(transport, "base");
     expect(sample.errorClass).toBe("rpc-error");
     expect(sample.failures?.some((failure) => failure.operator === "comparator" && failure.step === "state")).toBe(true);
     expect(sample.failures?.every((failure) => failure.errorClass === "rpc-error" && failure.message.length <= 160)).toBe(true);
@@ -241,7 +246,7 @@ describe("rpc parity probe", () => {
       }
       return rpcResult([]);
     });
-    const { samples: [sample] } = await runProbe({ targets: [target("base")], fetchText: transport.fetchText });
+    const sample = await probeChain(transport, "base");
     expect(sample.failedSteps.dwellir.reference).toBe(true);
     expect(sample.failedSteps.dwellir.latest).toBe(false);
     expect(sample.errorClass).toBe("rpc-error");
@@ -382,8 +387,8 @@ describe("rpc parity probe", () => {
       if (call.url.startsWith("https://base-mainnet.g.alchemy.com")) {
         return { kind: "raw", body: "error code: 1010", status: 403 };
       }
-      if (call.method === "eth_blockNumber") return rpcResult("0x64");
-      if (call.method === "eth_getBlockByNumber") return rpcBlockHeader(call.params[0]);
+      const header = headAt100(call);
+      if (header) return header;
       if (call.method === "eth_call") return rpcResult("0x1");
       return rpcResult([]);
     });
@@ -420,8 +425,8 @@ describe("rpc parity probe", () => {
         comparatorStateCalls += 1;
         return { kind: "raw", body: "error code: 1010", status: 403 };
       }
-      if (call.method === "eth_blockNumber") return rpcResult("0x64");
-      if (call.method === "eth_getBlockByNumber") return rpcBlockHeader(call.params[0]);
+      const header = headAt100(call);
+      if (header) return header;
       if (call.method === "eth_call") return rpcResult("0x1");
       return rpcResult([]);
     });
@@ -452,8 +457,8 @@ describe("rpc parity probe", () => {
       if (isDwellir(call.url) && call.url.includes("api-megaeth-mainnet") && call.method === "eth_call") {
         return { kind: "throw", error: new DOMException("fetch timed out after 8000ms", "TimeoutError") };
       }
-      if (call.method === "eth_blockNumber") return rpcResult("0x64");
-      if (call.method === "eth_getBlockByNumber") return rpcBlockHeader(call.params[0]);
+      const header = headAt100(call);
+      if (header) return header;
       if (call.method === "eth_call") return rpcResult("0x1");
       return rpcResult([{ transactionHash: "0xaa", logIndex: "0x0" }]);
     });
@@ -549,8 +554,8 @@ describe("rpc parity probe", () => {
   it("records a mismatch without blaming the provider for returning an answer", async () => {
     const transport = createFakeTransport((call) => {
       const dwellir = isDwellir(call.url);
-      if (call.method === "eth_blockNumber") return rpcResult("0x64");
-      if (call.method === "eth_getBlockByNumber") return rpcBlockHeader(call.params[0]);
+      const header = headAt100(call);
+      if (header) return header;
       if (call.method === "eth_call") return rpcResult(dwellir ? "0x1" : "0x2");
       return rpcResult(dwellir ? [{ transactionHash: "0xaa", logIndex: "0x0" }] : [
         { transactionHash: "0xaa", logIndex: "0x0" },
@@ -577,8 +582,8 @@ describe("rpc parity probe", () => {
       if (call.url.includes("api-megaeth-mainnet")) {
         return { kind: "raw", body: "<html>This method does not support this operation</html>", status: 403 };
       }
-      if (call.method === "eth_blockNumber") return rpcResult("0x64");
-      if (call.method === "eth_getBlockByNumber") return rpcBlockHeader(call.params[0]);
+      const header = headAt100(call);
+      if (header) return header;
       if (call.method === "eth_call") return rpcResult("0x1");
       return rpcResult([]);
     });
@@ -667,8 +672,8 @@ describe("rpc parity probe", () => {
         clock += 7_999;
         return { kind: "throw", error: new DOMException("fetch timed out after 8000ms", "TimeoutError") };
       }
-      if (call.method === "eth_blockNumber") return rpcResult("0x64");
-      if (call.method === "eth_getBlockByNumber") return rpcBlockHeader(call.params[0]);
+      const header = headAt100(call);
+      if (header) return header;
       if (call.method === "eth_call") return rpcResult("0x64");
       return rpcResult([]);
     });
@@ -925,7 +930,7 @@ describe("rpc parity probe", () => {
       );
       return rpcResult([]);
     });
-    const { samples: [sample] } = await runProbe({ targets: [target("base")], fetchText: transport.fetchText });
+    const sample = await probeChain(transport, "base");
     expect(sample.sentinelFreshness).toMatchObject({
       method: "multicall3-block-number", verdict: scenario.verdict, reason: scenario.reason,
       servedBlock: scenario.served, lagBlocks: scenario.lag, toleranceBlocks: 3, numericValues: [],
@@ -948,7 +953,7 @@ describe("rpc parity probe", () => {
       }
       return rpcResult(call.method === "eth_call" ? "0x7" : []);
     });
-    const { samples: [sample] } = await runProbe({ targets: [target(chainId)], fetchText: transport.fetchText });
+    const sample = await probeChain(transport, chainId);
     expect(sample.sentinelFreshness).toMatchObject({
       method: "arbsys-block-number", verdict: "fresh", reason: "served-block-in-range",
       servedBlock: localHead, lagBlocks: 0, discriminating: true, toleranceBlocks: chainId === "arbitrum" ? 24 : chainId === "elysium" ? 30 : 48,
@@ -976,7 +981,7 @@ describe("rpc parity probe", () => {
       );
       return rpcResult([]);
     });
-    const { samples: [sample] } = await runProbe({ targets: [target(scenario.chainId)], fetchText: transport.fetchText });
+    const sample = await probeChain(transport, scenario.chainId);
     expect(sample.sentinelFreshness).toMatchObject({
       verdict: scenario.verdict, reason: scenario.reason, lagBlocks: -scenario.offset,
       toleranceBlocks: scenario.tolerance, servedBlock: 100 + scenario.offset,
@@ -1102,7 +1107,7 @@ describe("rpc parity probe", () => {
       rpcResult(call.method === "eth_blockNumber" ? "0x64" : call.method === "eth_call"
         ? call.params[1] === "latest" ? `0x${"f".repeat(64)}` : "0x7" : [])
     ));
-    const { samples: [sample] } = await runProbe({ targets: [target("base")], fetchText: transport.fetchText });
+    const sample = await probeChain(transport, "base");
     expect(sample.latestFreshness).toMatchObject({ verdict: "indeterminate", reason: "step-failed" });
     expect(sample.failedSteps.dwellir.latest).toBe(true);
     expect(sample.calls?.dwellir.find((call) => call.step === "latest")?.errorClass).toBe("invalid-response");
@@ -1119,7 +1124,7 @@ describe("rpc parity probe", () => {
       if (call.method === "eth_getBlockByNumber") return rpcBlockHeader(call.params[0]);
       return rpcResult([]);
     });
-    const { samples: [sample] } = await runProbe({ targets: [target("base")], fetchText: transport.fetchText });
+    const sample = await probeChain(transport, "base");
     expect(sample.latestFreshness).toMatchObject({ verdict: "indeterminate", reason: "step-failed" });
     expect(sample.failedSteps.dwellir.head).toBe(true);
     expect(sample.failedSteps.dwellir.latest).toBe(false);
@@ -1133,7 +1138,7 @@ describe("rpc parity probe", () => {
       if (call.method === "eth_call") return rpcResult("0x1");
       return rpcResult([]);
     });
-    const { samples: [sample] } = await runProbe({ targets: [target("base")], fetchText: transport.fetchText });
+    const sample = await probeChain(transport, "base");
     expect(sample.latestFreshness).toMatchObject({ verdict: "indeterminate", reason: "step-failed" });
     expect(sample.calls?.dwellir.find((call) => call.step === "latest")?.errorClass).toBe("invalid-response");
     expect(sample.failedSteps.dwellir.latest).toBe(true);

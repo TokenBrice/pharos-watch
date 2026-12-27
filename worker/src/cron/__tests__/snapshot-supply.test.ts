@@ -48,6 +48,7 @@ const SEED_HISTORY = "INSERT INTO supply_history (stablecoin_id, snapshot_date, 
 const wroteLastWrite = (db: { getHistory(): Array<{ sql: string; binds: unknown[] }> }) =>
   db.getHistory().some((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === LAST_WRITE);
 const meta = (result: { metadata?: string | null }) => JSON.parse(String(result.metadata));
+const supply = (id: string, peggedUSD: number) => ({ id, circulating: { peggedUSD } });
 const smallPair = () => [
   makeAsset(),
   makeAsset({ id: "usdc-circle", symbol: "USDC", circulating: { peggedUSD: 50 } }),
@@ -563,6 +564,8 @@ describe("snapshotSupply", () => {
     const requiredIds = ["usdt-tether", "usdc-circle", "dai-sky", "pyusd-paypal", "fdusd-first-digital"];
     type DayRow = { stablecoin_id: string; circulating_usd: number };
 
+    const restored = (id: string, amount: number) => ({ ...supply(id, amount), supplyRestored: true });
+
     function openDay() {
       const { sqlite, db } = openSqlite();
       const nowSec = nowS();
@@ -588,18 +591,18 @@ describe("snapshotSupply", () => {
       try {
         // A CoinGecko hiccup at the day's first write leaves only USDT observed.
         await day.snapshotAt(0, [
-          { id: "usdt-tether", circulating: { peggedUSD: 100 } },
-          ...requiredIds.slice(1).map((id) => ({ id, circulating: { peggedUSD: 1 }, supplyRestored: true })),
+          supply("usdt-tether", 100),
+          ...requiredIds.slice(1).map((id) => restored(id, 1)),
         ]);
         expect(day.dayRows()).toEqual([{ stablecoin_id: "usdt-tether", circulating_usd: 100 }]);
 
         // CoinGecko is back while USDT is restored: the recovered coins are written and USDT keeps its row.
         const recovered = [
-          { id: "usdt-tether", circulating: { peggedUSD: 999 }, supplyRestored: true },
-          { id: "usdc-circle", circulating: { peggedUSD: 50 } },
-          { id: "dai-sky", circulating: { peggedUSD: 10 } },
-          { id: "pyusd-paypal", circulating: { peggedUSD: 20 } },
-          { id: "fdusd-first-digital", circulating: { peggedUSD: 30 } },
+          restored("usdt-tether", 999),
+          supply("usdc-circle", 50),
+          supply("dai-sky", 10),
+          supply("pyusd-paypal", 20),
+          supply("fdusd-first-digital", 30),
         ];
         await day.snapshotAt(900, recovered);
         const replaced: DayRow[] = supplyRows(50);
@@ -619,19 +622,19 @@ describe("snapshotSupply", () => {
       try {
         // A DefiLlama outage spans the day start: the 08:00 net writes the one coin CoinGecko observed.
         await day.snapshotAt(0, [
-          { id: "usdc-circle", circulating: { peggedUSD: 55 } },
+          supply("usdc-circle", 55),
           ...requiredIds.filter((id) => id !== "usdc-circle")
-            .map((id) => ({ id, circulating: { peggedUSD: 1 }, supplyRestored: true })),
+            .map((id) => restored(id, 1)),
         ], true);
         expect(day.dayRows()).toEqual([{ stablecoin_id: "usdc-circle", circulating_usd: 55 }]);
 
         // DefiLlama recovers but restores USDC: every recovered coin is written and USDC keeps its row.
         await day.snapshotAt(3600, [
-          { id: "usdt-tether", circulating: { peggedUSD: 100 } },
-          { id: "usdc-circle", circulating: { peggedUSD: 999 }, supplyRestored: true },
-          { id: "dai-sky", circulating: { peggedUSD: 10 } },
-          { id: "pyusd-paypal", circulating: { peggedUSD: 20 } },
-          { id: "fdusd-first-digital", circulating: { peggedUSD: 30 } },
+          supply("usdt-tether", 100),
+          restored("usdc-circle", 999),
+          supply("dai-sky", 10),
+          supply("pyusd-paypal", 20),
+          supply("fdusd-first-digital", 30),
         ]);
         const recoveredDay: DayRow[] = supplyRows(55);
         expect(day.dayRows()).toEqual(recoveredDay);
@@ -639,11 +642,11 @@ describe("snapshotSupply", () => {
 
         // USDC observed again is already owned: the day keeps its first observations.
         expect(await day.snapshotAt(4500, [
-          { id: "usdt-tether", circulating: { peggedUSD: 101 } },
-          { id: "usdc-circle", circulating: { peggedUSD: 56 } },
-          { id: "dai-sky", circulating: { peggedUSD: 11 } },
-          { id: "pyusd-paypal", circulating: { peggedUSD: 21 } },
-          { id: "fdusd-first-digital", circulating: { peggedUSD: 31 } },
+          supply("usdt-tether", 101),
+          supply("usdc-circle", 56),
+          supply("dai-sky", 11),
+          supply("pyusd-paypal", 21),
+          supply("fdusd-first-digital", 31),
         ])).toMatchObject({ reason: "already_written_today" });
         expect(day.dayRows()).toEqual(recoveredDay);
       } finally {
@@ -668,7 +671,7 @@ describe("snapshotSupply", () => {
 
       putCache.run("stablecoins", JSON.stringify({ peggedAssets: [
         makeAsset({ id: "coin-0" }),
-        makeAsset({ id: "coin-1", circulating: { peggedUSD: 50 } }),
+        makeAsset(supply("coin-1", 50)),
         ...requiredIds.slice(2).map((id) => makeAsset({
           id, circulating: { peggedUSD: 1 }, supplyRestored: true,
         })),
@@ -682,7 +685,7 @@ describe("snapshotSupply", () => {
       // The recovered cohort forces a day rewrite, but coin-1's supply cannot be
       // read this generation. Its earlier observation is not a redemption.
       putCache.run("stablecoins", JSON.stringify({ peggedAssets: [
-        makeAsset({ id: "coin-0", circulating: { peggedUSD: 120 } }),
+        makeAsset(supply("coin-0", 120)),
         makeAsset({ id: "coin-1", circulating: {} }),
         ...requiredIds.slice(2).map((id) => makeAsset({ id, circulating: { peggedUSD: 2 } })),
       ] }), nowSec + 60);
@@ -886,7 +889,7 @@ describe("snapshotSupply", () => {
       const nowSec = nowS();
       const asset = makeAsset();
       sqlite.prepare(INSERT_CACHE).run("stablecoins", JSON.stringify({
-        peggedAssets: [asset, makeAsset({ id: "usdc-circle", circulating: { peggedUSD: 50 } })],
+        peggedAssets: [asset, makeAsset(supply("usdc-circle", 50))],
       }), nowSec);
       const result = await snapshotSupply(db, undefined, { nowSec, ...DEFAULT_OPTS });
       expect(result.itemCount).toBe(2);
@@ -1246,11 +1249,11 @@ describe("snapshotSupply", () => {
 
     // 00:30Z writes EURC (null market price) & WUSD; BRLA is restored. 14:00Z recovers BRLA & repairs EURC price.
     expect((await runAt(day + 1800, ["eurc-circle", "wusd-delisted", "brla-brla-digital"], [
-      eurcAt(day + 1740, 460_000_000, null), { id: "wusd-delisted", circulating: { peggedUSD: 10 } },
+      eurcAt(day + 1740, 460_000_000, null), supply("wusd-delisted", 10),
       native("brla-brla-digital", day + 1740, 290_000_000, { supplyRestored: true }),
     ])).itemCount).toBe(2);
     const recovered = await runAt(day + 50_400, ["eurc-circle", "wusd-delisted", "brla-brla-digital"], [
-      eurcAt(day + 50_340, 461_000_000, 1.08), { id: "wusd-delisted", circulating: { peggedUSD: 11 } },
+      eurcAt(day + 50_340, 461_000_000, 1.08), supply("wusd-delisted", 11),
       native("brla-brla-digital", day + 50_340, 292_000_000),
     ]);
     expect(recovered.itemCount).toBe(2);

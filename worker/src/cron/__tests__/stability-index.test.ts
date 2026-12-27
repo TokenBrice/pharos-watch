@@ -25,6 +25,7 @@ import { PSI_HISTORICAL_IDS } from "@shared/lib/psi-historical-assets";
 import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
 
 const fixtures = createLatestSchemaFixtureTracker();
+const nowSecs = () => Math.floor(Date.now() / 1000);
 const CNGN_ID = "cngn-compliant-naira";
 
 interface TestDb extends D1Database {
@@ -74,7 +75,7 @@ interface PsiMetadata {
 }
 
 function makeStabilityAsset(overrides: Partial<StablecoinData> = {}): StablecoinData {
-  const nowSec = Math.floor(Date.now() / 1000);
+  const nowSec = nowSecs();
   return makeStablecoin({
     id: "usdt-tether", name: "Tether USD", symbol: "USDT", geckoId: "tether",
     listingClass: "core-stablecoin",
@@ -99,7 +100,7 @@ function makeUnpricedFalconAsset(): StablecoinData {
 
 function cacheOk(
   peggedAssets: StablecoinData[],
-  updatedAt = Math.floor(Date.now() / 1000),
+  updatedAt = nowSecs(),
 ): StablecoinsCacheLoadOk {
   return { kind: "ok", payload: { peggedAssets }, updatedAt };
 }
@@ -154,7 +155,7 @@ function makeDb(opts: {
   priceCacheRows?: Array<{ asset_id: string; price: number; updated_at: number }>;
 } = {}): TestDb {
   const { sqlite, db } = fixtures.open();
-  const nowSec = Math.floor(Date.now() / 1000);
+  const nowSec = nowSecs();
   const configuredDewsRows = opts.dewsRows ?? [
     { stablecoin_id: "usdt-tether", score: 72, band: "WARNING", computed_at: nowSec - 300 },
   ];
@@ -225,7 +226,7 @@ function makeDb(opts: {
   return Object.assign(db, { sqlite }) as TestDb;
 }
 
-function readInsertedInputSnapshot(db: TestDb): PsiSnapshot {
+function readSnapshot(db: TestDb): PsiSnapshot {
   const row = db.sqlite.prepare(
     "SELECT input_snapshot FROM stability_index_samples ORDER BY stored_at DESC LIMIT 1",
   ).get() as { input_snapshot: string } | undefined;
@@ -235,7 +236,7 @@ function readInsertedInputSnapshot(db: TestDb): PsiSnapshot {
 
 async function runWithSnapshot(db: TestDb) {
   const result = await computeIndex(db);
-  return { result, snapshot: readInsertedInputSnapshot(db) };
+  return { result, snapshot: readSnapshot(db) };
 }
 
 function persistedSampleCount(db: TestDb): number {
@@ -261,7 +262,7 @@ describe("computeAndStoreStabilityIndex", () => {
   it.each([30 * 86400 + 1, 30 * 86400 + 51839, 30 * 86400 + 51841, 31 * 86400])(
     "persists exact contributor inputs for a %s-second-old chronic depeg",
     async (ageSec) => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSecs();
       const db = makeDb({ depegRows: [depegRow("usdt-tether", now - ageSec)] });
       vi.mocked(loadStablecoinsCache).mockResolvedValue(cacheOk([
         makeStabilityAsset({ price: 0.99, circulating: { peggedUSD: 1e9 } }),
@@ -269,7 +270,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ], now));
 
       await computeIndex(db);
-      const snapshot = readInsertedInputSnapshot(db);
+      const snapshot = readSnapshot(db);
       const [contributor] = snapshot.contributors;
       const exactFactor = getDepreciationFactor(ageSec / 86400);
       expect(contributor.factor).toBe(exactFactor);
@@ -295,20 +296,20 @@ describe("computeAndStoreStabilityIndex", () => {
     ["jpyc-jpyc", "peggedJPY", 0.0067],
     ["usdt-tether", "peggedUSD", 0.98],
   ])("keeps %s event evidence in its quote domain", async (id, pegType, usdPrice) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSecs();
     const db = makeDb({ depegRows: [depegRow(id, now - 60)] });
     db.sqlite.prepare("UPDATE depeg_events SET peg_type = ?, start_price = 0.98").run(pegType);
     vi.mocked(loadStablecoinsCache).mockResolvedValue(cacheOk([makeStabilityAsset({ id, pegType, price: usdPrice })], now));
     await computeIndex(db);
-    const first = readInsertedInputSnapshot(db);
+    const first = readSnapshot(db);
     expect(first.contributors).toEqual([expect.objectContaining({ id, bps: -200 })]);
     if (pegType !== "peggedUSD") {
       vi.mocked(loadStablecoinsCache).mockResolvedValue(cacheOk([makeStabilityAsset({ id, pegType, price: usdPrice * 1.2 })], now));
       await computeIndex(db);
-      expect(readInsertedInputSnapshot(db).contributors).toEqual(first.contributors);
+      expect(readSnapshot(db).contributors).toEqual(first.contributors);
       db.sqlite.prepare("UPDATE depeg_events SET started_at = ?").run(now - 6 * 3600);
       await computeIndex(db);
-      const missing = readInsertedInputSnapshot(db);
+      const missing = readSnapshot(db);
       expect(missing.contributors).toEqual([]);
       expect(missing.degradedComponents).toEqual(["open-depeg-no-price", "universe-coverage"]);
       expect(missing.openDepegsWithoutPrice).toBe(1);
@@ -316,7 +317,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("computes cNGN's long-open native event from the producer's persisted upstream quote", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSecs();
     const db = makeDb({ depegRows: [depegRow(CNGN_ID, now - 77 * 86400)] });
     db.sqlite.prepare("UPDATE depeg_events SET id = 90738, peg_type = 'peggedNGN', start_price = 0.95").run();
     vi.mocked(loadStablecoinsCache).mockResolvedValue(cacheOk([
@@ -332,8 +333,8 @@ describe("computeAndStoreStabilityIndex", () => {
     const result = await computeStatus(db, "ok");
     expect(result.itemCount).toBe(1);
     expect(metadataOf(result).reason).toBe("psi-sample-published");
-    expect(readInsertedInputSnapshot(db).contributors).toEqual([expect.objectContaining({ id: CNGN_ID, bps: -200 })]);
-    expect(readInsertedInputSnapshot(db).degradedComponents).toEqual(["universe-coverage"]);
+    expect(readSnapshot(db).contributors).toEqual([expect.objectContaining({ id: CNGN_ID, bps: -200 })]);
+    expect(readSnapshot(db).degradedComponents).toEqual(["universe-coverage"]);
 
     await persistActiveNativeEventQuotes(db, cngnQuotes(0.9, now - 120));
     expect(db.sqlite.prepare("SELECT value FROM cache WHERE key = ?")
@@ -347,7 +348,7 @@ describe("computeAndStoreStabilityIndex", () => {
   it.each(["absent", "stale", "future", "invalid", "legacy", "conversion"] as const)(
     "admits only a fresh compatible quote from %s persisted native evidence",
     async (kind) => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSecs();
       const db = makeDb({ depegRows: [depegRow(CNGN_ID, now - 77 * 86400)] });
       db.sqlite.prepare("UPDATE depeg_events SET id = 90738, peg_type = 'peggedNGN', start_price = 0.95").run();
       vi.mocked(loadStablecoinsCache).mockResolvedValue(cacheOk([
@@ -366,7 +367,7 @@ describe("computeAndStoreStabilityIndex", () => {
         );
       }
       const result = await computeStatus(db, "ok");
-      const snapshot = readInsertedInputSnapshot(db);
+      const snapshot = readSnapshot(db);
       if (kind === "legacy") {
         expect(snapshot.contributors).toEqual([expect.objectContaining({ id: CNGN_ID, bps: -200 })]);
         expect(snapshot.openDepegsWithoutPrice).toBe(0);
@@ -405,8 +406,8 @@ describe("computeAndStoreStabilityIndex", () => {
         JSON.stringify({ value, observedAt: now - 60, source: "coingecko", derivation }),
         now - 60,
       );
-      expect((await computeIndex(db)).status).toBe("ok");
-      expect(readInsertedInputSnapshot(db).contributors.map(({ bps }) => bps)).toEqual(expectedBps == null ? [] : [expectedBps]);
+      await computeStatus(db, "ok");
+      expect(readSnapshot(db).contributors.map(({ bps }) => bps)).toEqual(expectedBps == null ? [] : [expectedBps]);
       if (expectedBps === -3000) {
         expect(db.sqlite.prepare("SELECT score FROM stability_index_samples").get()).toMatchObject({ score: 84.1 });
       }
@@ -419,7 +420,7 @@ describe("computeAndStoreStabilityIndex", () => {
     { price: 0.98, age: -60, currency: "NGN" },
     { price: 0.98, age: 60, currency: "EUR" },
   ])("does not persist invalid, stale, future, or wrong-domain producer quotes: %j", async ({ price, age, currency }) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSecs();
     const db = makeDb({ depegRows: [depegRow(CNGN_ID, now - 86400)] });
     db.sqlite.prepare("UPDATE depeg_events SET id = 90738, peg_type = 'peggedNGN'").run();
     await persistActiveNativeEventQuotes(db, cngnQuotes(price, now - age, currency));
@@ -457,7 +458,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("returns degraded when latest DEWS rows are stale", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const staleComputedAt = nowSec - CRON_INTERVALS["compute-dews"] * 2 - 1;
     const db = makeDb({
       dewsRows: [{ stablecoin_id: "usdt-tether", score: 72, band: "WARNING", computed_at: staleComputedAt }],
@@ -475,7 +476,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("uses only the stale published generation while a fresher generation is staging", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const staleComputedAt = nowSec - CRON_INTERVALS["compute-dews"] * 2 - 1;
     const freshComputedAt = nowSec - 60;
     nextCache(cacheOk([
@@ -506,7 +507,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("fails closed when no DEWS publication pointer is available", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const fallbackWindowSec = CRON_INTERVALS["compute-dews"] * 4;
     const beyondWindowAt = nowSec - fallbackWindowSec - 1;
     const freshAt = nowSec - 300;
@@ -527,7 +528,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("ignores DEWS rows newer than the published generation when computing PSI stress breadth", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const publishedAt = nowSec - 300;
     const db = makeDb({
       dewsPublishedAt: publishedAt,
@@ -545,7 +546,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("reads only the exact published DEWS generation instead of stale retained rows", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const publishedAt = nowSec - 300;
     const staleComputedAt = nowSec - CRON_INTERVALS["compute-dews"] * 2 - 1;
     const db = makeDb({
@@ -563,7 +564,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("keeps variant DEWS rows monitored but outside PSI stress breadth", async () => {
-    const publishedAt = Math.floor(Date.now() / 1000) - 300;
+    const publishedAt = nowSecs() - 300;
     const db = makeDb({
       dewsPublishedAt: publishedAt,
       dewsRows: [
@@ -597,8 +598,8 @@ describe("computeAndStoreStabilityIndex", () => {
   }
 
   async function expectDewsScore(db: TestDb, count: number, stress: number, score: number, unpriced: number) {
-    expect((await computeIndex(db)).status).toBe("ok");
-    const snapshot = readInsertedInputSnapshot(db);
+    await computeStatus(db, "ok");
+    const snapshot = readSnapshot(db);
     expect(snapshot.contributors).toHaveLength(count);
     expect(snapshot.openDepegsWithoutPrice).toBe(unpriced);
     expect(snapshot.dewsStressBreadth).toBeCloseTo(stress, 4);
@@ -637,15 +638,15 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("counts an unpriced open depeg once per canonical asset after its siblings are adjudicated", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSecs();
     const db = makeDb({ depegRows: [depegRow("usdt-tether", now - 7200), depegRow("usdt-tether", now - 3600)] });
     // The older row lapsed out of its admitted coverage and never reaches the grouped siblings.
     db.sqlite.prepare("UPDATE depeg_events SET last_trusted_price_at = ?, admitted_coverage_json = ? WHERE id = 1")
       .run(now - 5400, JSON.stringify([{ fromSec: now - 7200, toSec: now - 5399 }]));
     for (const [price, contributors] of [[0.98, 1], [null, 0]] as const) {
       nextCache(cacheOk([makeStabilityAsset({ price })], now));
-      expect((await computeIndex(db)).status).toBe("ok");
-      const snapshot = readInsertedInputSnapshot(db);
+      await computeStatus(db, "ok");
+      const snapshot = readSnapshot(db);
       expect(snapshot.contributors).toHaveLength(contributors);
       expect(snapshot.openDepegsWithoutPrice).toBe(1);
       expect(snapshot.degradedComponents).toContain("open-depeg-no-price");
@@ -676,11 +677,11 @@ describe("computeAndStoreStabilityIndex", () => {
       ], now);
       cache.payload.fxFallbackRates = { peggedEUR: 1.1 };
       nextCache(cache);
-      expect((await computeIndex(db)).status).toBe("ok");
+      await computeStatus(db, "ok");
       expect(db.sqlite.prepare("SELECT score FROM stability_index_samples").get()).toMatchObject({ score });
-      expect(readInsertedInputSnapshot(db).contributors.map(({ bps }) => bps)).toEqual(score === 90.9 ? [-3000] : []);
+      expect(readSnapshot(db).contributors.map(({ bps }) => bps)).toEqual(score === 90.9 ? [-3000] : []);
       // Only the admitted continuity quote prices the out-of-ledger event.
-      expect(readInsertedInputSnapshot(db).openDepegsWithoutPrice).toBe(score === 90.9 ? 0 : 1);
+      expect(readSnapshot(db).openDepegsWithoutPrice).toBe(score === 90.9 ? 0 : 1);
     }
   });
 
@@ -740,7 +741,7 @@ describe("computeAndStoreStabilityIndex", () => {
     const failedAt = closed + 1200;
     const failedOpenAt = opened + 3600;
     db.prepare = (sql) => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowSecs();
       if ((now === failedAt || now === failedOpenAt) && sql.includes("SELECT input_snapshot FROM stability_index_samples WHERE stored_at <=")) {
         throw new Error("transient prior-sample read failure");
       }
@@ -791,7 +792,7 @@ describe("computeAndStoreStabilityIndex", () => {
         samplesWritten++;
       }
       expect(persistedSampleCount(db)).toBe(samplesWritten);
-      const snapshot = readInsertedInputSnapshot(db);
+      const snapshot = readSnapshot(db);
       expect(snapshot.contributors).toEqual([
         expect.objectContaining({ id: "xaut-tether", bps: expect.closeTo(bps, 0) }),
       ]);
@@ -800,7 +801,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("scores a verified legacy EUR event in a GBP-clocked generation", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSecs();
     const id = "eurc-circle";
     const db = makeDb({ depegRows: [depegRow(id, now - 86400)], dewsRows: [
       { stablecoin_id: id, score: 1, band: "CALM", computed_at: now },
@@ -817,8 +818,8 @@ describe("computeAndStoreStabilityIndex", () => {
     expect(persistedSampleCount(db)).toBe(0);
 
     eurc.currentPeg = legacyFxPeg(now, 1.1, 200);
-    expect((await computeIndex(db)).status).toBe("ok");
-    expect(readInsertedInputSnapshot(db).contributors).toEqual([expect.objectContaining({ id, bps: 200 })]);
+    await computeStatus(db, "ok");
+    expect(readSnapshot(db).contributors).toEqual([expect.objectContaining({ id, bps: 200 })]);
     expect(db.sqlite.prepare("SELECT score FROM stability_index_samples").get()).toMatchObject({ score: 82.6 });
   });
 
@@ -849,8 +850,8 @@ describe("computeAndStoreStabilityIndex", () => {
     for (const observations of peerOnset ? [undefined, {}] : [undefined]) {
       cache.payload.fxReferenceObservations = observations;
       nextCache(cache);
-      expect((await computeIndex(db)).status).toBe("ok");
-      expect(readInsertedInputSnapshot(db)).toMatchObject({
+      await computeStatus(db, "ok");
+      expect(readSnapshot(db)).toMatchObject({
         contributors: [{ id, bps: expect.closeTo(bps, precision) }],
         eventContributions: { 1: { basis: "peer-relative", confidence: "low", observedAt: quoteAt } },
         ...(peerOnset ? { referenceAdmissions: {} } : {}),
@@ -881,13 +882,13 @@ describe("computeAndStoreStabilityIndex", () => {
         } };
       }
       nextCache(cache);
-      expect((await computeIndex(db)).status).toBe("ok");
-      expect(readInsertedInputSnapshot(db).contributors).toMatchObject([{ id, bps: 0 }]);
+      await computeStatus(db, "ok");
+      expect(readSnapshot(db).contributors).toMatchObject([{ id, bps: 0 }]);
       if (!clocked) {
         delete cache.payload.peggedAssets[0]!.commodityEntitlement;
         nextCache(cache);
         await computeIndex(db);
-        expect(readInsertedInputSnapshot(db)).toMatchObject({ contributors: [], openDepegsWithoutPrice: 1 });
+        expect(readSnapshot(db)).toMatchObject({ contributors: [], openDepegsWithoutPrice: 1 });
       }
     }
   });
@@ -905,8 +906,8 @@ describe("computeAndStoreStabilityIndex", () => {
       valuationPriceUsd: 1.1, valuationObservedAtSec: now - 60, supplyChangeBaselines: { week },
     });
     nextCache(cacheOk([asset], now));
-    expect((await computeIndex(db)).status).toBe("ok");
-    expect(readInsertedInputSnapshot(db)).toMatchObject({
+    await computeStatus(db, "ok");
+    expect(readSnapshot(db)).toMatchObject({
       mcap7dChangePct: 10, nativeQuantityMomentum: { "eurc-circle": 0 },
     });
     for (const overrides of [{ supplyChangeBaselines: {} }, { supplyChangeBaselines: { day: week, week: null } },
@@ -917,8 +918,8 @@ describe("computeAndStoreStabilityIndex", () => {
       expect(metadataOf(result)).toMatchObject({ reason: "trend-inputs-unavailable", trendUnavailableIds: ["eurc-circle"] });
     }
     nextCache(cacheOk([{ ...asset, supplyChangeBaselines: { day: week } }], now));
-    expect((await computeIndex(db)).status).toBe("ok");
-    expect(readInsertedInputSnapshot(db).mcap7dChangePct).toBe(0);
+    await computeStatus(db, "ok");
+    expect(readSnapshot(db).mcap7dChangePct).toBe(0);
   });
 
   it("uses dated DefiLlama dollar caps when the optional token valuation lacks a clock", async () => {
@@ -934,8 +935,8 @@ describe("computeAndStoreStabilityIndex", () => {
     nextCache(cacheOk([usdt,
       makeStabilityAsset({ id: "usdc-circle", circulating: { peggedUSD: 75e9 }, circulatingPrevWeek: { peggedUSD: 75e9 } }),
     ], now));
-    expect((await computeIndex(db)).status).toBe("ok");
-    const snapshot = readInsertedInputSnapshot(db);
+    await computeStatus(db, "ok");
+    const snapshot = readSnapshot(db);
     expect(snapshot.mcap7dChangePct).toBeCloseTo(-4.255319, 6);
     expect(snapshot.trendUnavailableIds).toEqual([]);
     expect(snapshot).not.toHaveProperty("nativeQuantityMomentum");
@@ -947,7 +948,7 @@ describe("computeAndStoreStabilityIndex", () => {
     ["per-observation", null, "selected-reference-unavailable"],
     ["per-observation", "peer-relative", "event-quote-basis-unsupported"],
   ] as const)("uses the legacy FX cache with reference mode %s and quote mode %s", async (referenceMode, quoteMode, reason) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSecs();
     const db = makeDb({ depegRows: [depegRow("xaut-tether", now - 3600)] });
     db.sqlite.prepare("UPDATE depeg_events SET peg_type = 'peggedGOLD', peg_reference = 4051").run();
     if (quoteMode) {
@@ -973,14 +974,14 @@ describe("computeAndStoreStabilityIndex", () => {
       expect(persistedSampleCount(db)).toBe(0);
     } else {
       expect(result.status).toBe("ok");
-      expect(readInsertedInputSnapshot(db)).toMatchObject({
+      expect(readSnapshot(db)).toMatchObject({
         referenceScoringMode: "legacy", contributors: [{ id: "xaut-tether", bps: -500 }],
       });
     }
   });
 
   it("falls back to recent replay-safe cached prices for open depegs missing current snapshot prices", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     nextCache(cacheOk([makeUnpricedFalconAsset()], nowSec));
     const db = makeDb({
       depegRows: [depegRow("usdf-falcon", nowSec - 3_600)],
@@ -999,7 +1000,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("maps legacy PSI depeg ids onto the canonical live cache asset", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     nextCache(cacheOk([
       makeStabilityAsset({
         id: "ust-terra", name: "TerraUSD", symbol: "UST", geckoId: "terrausd",
@@ -1012,7 +1013,7 @@ describe("computeAndStoreStabilityIndex", () => {
     const db = makeDb({ depegRows: [depegRow("ust-terra-classic", nowSec - 3_600)] });
 
     await computeIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const snapshot = readSnapshot(db);
 
     expect(snapshot.depegCount).toBe(1);
     expect(snapshot.contributors).toHaveLength(1);
@@ -1040,7 +1041,7 @@ describe("computeAndStoreStabilityIndex", () => {
     ["usdf-falcon", "protocol-redeem", null, true],
     ["usbd-bima", "protocol-par", "nominal_reference", false],
   ] as const)("admits replay price for %s from %s (%s) only when it is replay-safe", async (id, source, observedAtMode, observed) => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     nextCache(cacheOk([makeStabilityAsset({ id, price: null })], nowSec));
     const db = makeDb({
       depegRows: [depegRow(id, nowSec - 3600)],
@@ -1168,7 +1169,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("publishes ok with explicit input quality when an open depeg has no usable price", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     nextCache(cacheOk([makeUnpricedFalconAsset()], nowSec));
 
     const db = makeDb({
@@ -1196,7 +1197,7 @@ describe("computeAndStoreStabilityIndex", () => {
     ["negative", { peggedUSD: -1 }],
     ["overflow", { peggedUSD: Number.MAX_VALUE, peggedEUR: Number.MAX_VALUE }],
   ])("omits %s current supply from denominators, stressed weights and contributors", async (_label, circulating) => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSecs();
     nextCache(cacheOk([
       makeStabilityAsset({ price: 0.98 }),
       makeStabilityAsset({ id: "usdc-circle", symbol: "USDC", circulating, price: 0.9 }),
@@ -1208,7 +1209,7 @@ describe("computeAndStoreStabilityIndex", () => {
       })),
     });
     const result = await computeStatus(db, "ok");
-    expect(readInsertedInputSnapshot(db)).toMatchObject({
+    expect(readSnapshot(db)).toMatchObject({
       totalMcapUsd: 100_000_000,
       dewsStressBreadth: 0,
       supplyUnavailableIds: ["usdc-circle"],
@@ -1234,7 +1235,7 @@ describe("computeAndStoreStabilityIndex", () => {
       })]));
       const db = makeDb();
       await computeStatus(db, "ok");
-      expect(readInsertedInputSnapshot(db)).toMatchObject({
+      expect(readSnapshot(db)).toMatchObject({
         totalMcapUsd: 1_000_000_000,
         mcap7dChangePct: ((100_000_000 - 98_000_000) / 98_000_000) * 100,
         trendUnavailableIds: ["usdc-circle"],
@@ -1246,7 +1247,7 @@ describe("computeAndStoreStabilityIndex", () => {
     "preserves the previous sample when no positive paired trend denominator exists", async (circulatingPrevWeek) => {
       const db = makeDb();
       await computeIndex(db);
-      const priorSnapshot = readInsertedInputSnapshot(db);
+      const priorSnapshot = readSnapshot(db);
       vi.advanceTimersByTime(1_800_000);
       nextCache(cacheOk([makeStabilityAsset({ circulatingPrevWeek })]));
       const result = await computeStatus(db, "degraded");
@@ -1255,7 +1256,7 @@ describe("computeAndStoreStabilityIndex", () => {
         reason: "trend-inputs-unavailable", mcap7dChangePct: null, preservedCurrentSample: true,
       });
       expect(persistedSampleCount(db)).toBe(1);
-      expect(readInsertedInputSnapshot(db)).toEqual(priorSnapshot);
+      expect(readSnapshot(db)).toEqual(priorSnapshot);
     },
   );
 
@@ -1272,7 +1273,7 @@ describe("computeAndStoreStabilityIndex", () => {
 
   it("pairs a 7d baseline whose finalized stock clock straddled UTC midnight", async () => {
     vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSecs();
     nextCache(cacheOk([
       makeStabilityAsset({
         id: "xaut-tether", symbol: "XAUT", pegType: "peggedGOLD",
