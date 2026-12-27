@@ -9,6 +9,7 @@
  */
 import { getBlacklistLedgerStablecoinById } from "@shared/lib/blacklist-contract-specs";
 import { buildStablecoinUrl, buildYieldWorkbenchUrl } from "@shared/lib/urls";
+import { FREEZEWATCH_SUBHUB_ROUTES } from "@/lib/freezewatch-subhub-routes";
 import { hasYieldWorkbenchCoverage } from "@/lib/yield-workbench-link";
 
 export type TrackerKind =
@@ -38,24 +39,14 @@ const TRACKER_LABELS: Record<TrackerKind, string> = {
   timeline: "Tape",
 };
 
-const FREEZEWATCH_SUBHUB_BY_COIN_ID: Readonly<Record<string, string>> = {
-  "usdt-tether": "/freezewatch/usdt/",
-  "usdc-circle": "/freezewatch/usdc/",
-  "paxg-paxos": "/freezewatch/paxg/",
-};
-
-const FREEZEWATCH_SUBHUB_BY_SYMBOL: Readonly<Record<string, string>> = {
-  USDT: "/freezewatch/usdt/",
-  USDC: "/freezewatch/usdc/",
-  PAXG: "/freezewatch/paxg/",
-};
-
 /**
  * Route coins with a dedicated FreezeWatch sub-hub directly to `/freezewatch/<coin>/`;
  * other tracked blacklist symbols fall back to `/freezewatch/?stablecoin=<SYMBOL>`.
  */
 export function buildFreezeWatchSymbolHref(symbol: string): string {
-  return FREEZEWATCH_SUBHUB_BY_SYMBOL[symbol.toUpperCase()] ?? `/freezewatch/?stablecoin=${encodeURIComponent(symbol)}`;
+  const normalized = symbol.toUpperCase();
+  const subhub = FREEZEWATCH_SUBHUB_ROUTES.find((route) => route.symbol === normalized);
+  return subhub?.href ?? `/freezewatch/?stablecoin=${encodeURIComponent(symbol)}`;
 }
 
 /**
@@ -68,7 +59,7 @@ export function buildFreezeWatchSymbolHref(symbol: string): string {
  * - `depeg-history` → `/stablecoin/<id>/#history`
  * - `yield` → `/yield/coin/?id=<id>` for coins with expected yield coverage, otherwise `/yield/`
  * - `flows` → `/flows/`
- * - `freezewatch` → `/freezewatch/<coin>/` for dedicated coin sub-hubs (USDT, USDC, PAXG), `/freezewatch/?stablecoin=<SYMBOL>` for other tracked ledger coins, otherwise `/freezewatch/`
+ * - `freezewatch` → `/freezewatch/<coin>/` for dedicated coin sub-hubs, `/freezewatch/?stablecoin=<SYMBOL>` for other tracked ledger coins, otherwise `/freezewatch/`
  * - `timeline` → `/timeline/?coin=<id>`
  */
 export function buildCoinTrackerLink(
@@ -83,7 +74,7 @@ export function buildCoinTrackerLink(
     case "stablecoin-profile":
       return { tracker, label, href: profileHref };
     case "freezewatch": {
-      const subhubHref = FREEZEWATCH_SUBHUB_BY_COIN_ID[coinId];
+      const subhubHref = FREEZEWATCH_SUBHUB_ROUTES.find(({ id }) => id === coinId)?.href;
       if (subhubHref) {
         return { tracker, label, href: subhubHref };
       }

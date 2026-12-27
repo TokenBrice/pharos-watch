@@ -411,9 +411,12 @@ export function validateStructuredData(pageRecords, outDir, structuredDataRouteM
         }
       }
     }
-    // Public dataset mirrors (`/datasets/<slug>/#dataset`) have no /datasets/
-    // page: each must resolve to its rendered /api/reference/ anchor.
     for (const dataset of record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, "Dataset"))) {
+      const references = Array.isArray(dataset.sameAs) ? dataset.sameAs : [dataset.sameAs];
+      if (!dataset.url || !references.length || references.some((url) => url !== dataset.url)) {
+        errors.push(`${record.route}: Dataset.sameAs must match the canonical HTML url (${dataset.url})`);
+      }
+      // Public mirrors resolve to rendered /api/reference/ anchors.
       const slug = /^https:\/\/pharos\.watch\/datasets\/([a-z0-9-]+)\/#dataset$/.exec(String(dataset["@id"] ?? ""))?.[1];
       if (!slug) continue;
       if (dataset.url !== `https://pharos.watch/api/reference/#dataset-${slug}`) {

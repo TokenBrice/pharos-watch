@@ -50,21 +50,14 @@ export const StablecoinSafetyScoreV9Card = dynamic(
   () => import("@/components/stablecoin-detail/stablecoin-safety-score-v9-card").then((mod) => mod.StablecoinSafetyScoreV9Card),
   { loading: () => <Skeleton className="min-h-[580px] w-full rounded-xl" /> },
 );
-const DeferredHistoryTabs = dynamic(
-  () => import("@/components/stablecoin-detail/history-tabs").then((mod) => mod.HistoryTabs),
-  { loading: () => <Skeleton className="h-[360px] w-full rounded-xl" /> },
-);
-// Keep the pilot's static slot synchronous and the other profiles' existing
-// lazy boundary. The shell owns every live module's viewport and tab gates.
+
+// The preview renders synchronously. Other profiles mount the same shell
+// near the viewport. The shell gates live modules by viewport and tab.
 export function HistoryTabs(props: ComponentProps<typeof HistoryTabsShell>) {
-  return props.depegHistoryPreview ? (
-    <HistoryTabsShell {...props} />
-  ) : (
-    <LazySection minHeight={390}>
-      <DeferredHistoryTabs {...props} />
-    </LazySection>
-  );
+  const tabs = <HistoryTabsShell {...props} />;
+  return props.depegHistoryPreview ? tabs : <LazySection minHeight={390}>{tabs}</LazySection>;
 }
+
 export const FlowsSection = dynamic(
   () => import("@/components/stablecoin-detail/flows-section").then((mod) => mod.FlowsSection),
   { loading: () => <Skeleton className="h-[320px] w-full rounded-xl" /> },

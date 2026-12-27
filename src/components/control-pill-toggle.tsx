@@ -21,6 +21,7 @@ interface ControlPillToggleProps<T extends string | number | boolean> {
   formatLabel?: (value: T) => string;
   /** When provided, the container is exposed as a labelled `role="group"`. */
   ariaLabel?: string;
+  leadingContent?: React.ReactNode;
   /** Exact container classes (layout/overflow); nothing is injected. */
   className?: string;
   /** Per-button sizing/typography classes appended to the shared pill pair. */
@@ -46,6 +47,7 @@ export function ControlPillToggle<T extends string | number | boolean>({
   onChange,
   formatLabel,
   ariaLabel,
+  leadingContent,
   className,
   buttonClassName,
   variant = "pill",
@@ -57,6 +59,7 @@ export function ControlPillToggle<T extends string | number | boolean>({
       role={ariaLabel ? "group" : undefined}
       aria-label={ariaLabel}
     >
+      {leadingContent}
       {options.map((option) => {
         const descriptor = typeof option === "object" ? option : null;
         const optionValue = typeof option === "object" ? option.value : option;

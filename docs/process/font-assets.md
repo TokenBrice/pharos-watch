@@ -6,7 +6,7 @@ How the self-hosted webfonts under `src/assets/fonts/` are produced and staged. 
 
 | Face | Source | Produced by |
 | --- | --- | --- |
-| Geist, Geist Mono | TTFs in `assets/fonts/originals/` | `npm run subset:fonts` — TTF→woff2 conversion, all glyphs retained, hinting removed |
+| Geist Regular and Bold | TTFs in `assets/fonts/originals/` | `npm run subset:fonts` — TTF→woff2 conversion, all glyphs retained, hinting removed |
 | Newsreader (roman + italic variable) | TTFs in `assets/fonts/originals/` | `npm run subset:fonts` — subsetted against `data/fonts/glyphs-allowlist.txt`, `wght 200..800` preserved |
 | Bricolage Grotesque, JetBrains Mono | committed woff2, no tracked original | none — there is no regeneration path; replace the woff2 by hand |
 | Social-card instances (static TTF) | the four faces above | `npm run subset:fonts -- --social-card` — see [Social-card instances](#social-card-instances) |
@@ -36,7 +36,7 @@ Requires `pyftsubset` (fontTools) on PATH; the command exits `127` with install 
 
 ## What `--check` Does Not Cover
 
-`npm run subset:fonts -- --check` is structural only: the five pipeline-produced woff2 files (Geist Regular, Geist Bold, Geist Mono Regular, Newsreader roman, and Newsreader italic) must exist, parse through fontTools (so `--check` needs Python with `fontTools` importable), carry a `cmap`, and — for the Newsreader subsets — retain a `wght` axis spanning `200..800` and a non-trivial glyph count. It does not open the manually supplied Bricolage Grotesque or JetBrains Mono files, so it cannot certify those runtime faces. It deliberately does not compare bytes, because pyftsubset's woff2 compressor is not deterministic across runs, so a byte comparison would never pass.
+`npm run subset:fonts -- --check` is structural only: the pipeline-produced woff2 files (Geist Regular and Bold, Newsreader roman and italic) must exist, parse through fontTools (so `--check` needs Python with `fontTools` importable), carry a `cmap`, and — for the Newsreader subsets — retain a `wght` axis spanning `200..800` and a non-trivial glyph count. It does not open the manually supplied Bricolage Grotesque or JetBrains Mono files, so it cannot certify those runtime faces. It deliberately does not compare bytes, because pyftsubset's woff2 compressor is not deterministic across runs, so a byte comparison would never pass.
 
 Two gaps follow from that, and both need operator discipline:
 

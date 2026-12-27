@@ -161,6 +161,19 @@ describe("Entity detail hub", () => {
     }
   });
 
+  it("resets direct exposures on sort and same-count search changes", () => {
+    const rows = Array.from({ length: 26 }, (_, i) => ({ ...SAMPLE_ENTITY_EXPOSURE_ROWS[0]!, coinId: String(i) }));
+    render(<EntityExposuresTable entityName="Test" rows={rows} screenerHref={null} screenerCustodyHref={null} hasOtherSections={false} />);
+    const next = screen.getByLabelText("Go to next page");
+    fireEvent.click(next);
+    expect(next.hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "USD" } });
+    expect(next.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(next);
+    fireEvent.click(screen.getByText("Stablecoin"));
+    expect(next.hasAttribute("disabled")).toBe(false);
+  });
+
   it("renders exposures role filter, Protocol rail label, indirect firewall, oracle disclosure, and borrow market filters", () => {
     mocks.useStablecoins.mockReturnValue({ data: { peggedAssets: [{ id: "usdc-circle", circulating: { peggedUSD: 5e10 } }] }, isLoading: false, isError: false });
     mocks.useCoinStates.mockReturnValue({
