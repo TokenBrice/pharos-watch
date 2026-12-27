@@ -80,7 +80,7 @@ export function createBlacklistConfigBudget(
 ): BlacklistRunBudget {
   const { count, limit } = scan.subrequestBudget;
   const remaining = limit - count;
-  const share = Math.floor(remaining / remainingConfigs);
+  const share = Math.max(1, Math.floor(remaining / remainingConfigs));
   const baseWithHead = RPC_CATCH_UP_BASE_CALLS + 1;
   const allowance = onboarding || share <= baseWithHead ? share : remaining - baseWithHead * (remainingConfigs - 1);
   const now = Date.now();

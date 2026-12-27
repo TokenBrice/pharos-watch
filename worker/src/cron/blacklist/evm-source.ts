@@ -79,6 +79,8 @@ const AVALANCHE_INCUMBENT_PAGES = 8;
 /** Serial catch-up calls per config on admitted Dwellir log endpoints and onboarding configs. Splits,
  *  failovers, windows and separately scanned topics all draw on this one allowance. */
 const RPC_CATCH_UP_MAX_CALLS = 600;
+/** Leave room for multiple header batches once a queued log walk finds events. */
+const RPC_TIMESTAMP_RESERVE = 4;
 
 type EvmLogLike = Pick<
   EtherscanLogEntry,
@@ -615,10 +617,10 @@ async function scanEvmEventRange(
   // The cursor only reaches the slowest topic, so topics scanned one by one split what the config has left evenly.
   const groups = canBatchRpcQueries ? 1 : Math.max(1, topicQueries.length);
   const topicShare = (limit: number): number => Math.max(0, Math.floor((limit - catchUpSpend.calls) / groups));
-  // Leave a head read and a timestamp batch per group inside the physical request cap.
+  // Allow a head read and at least one log page before reserving more calls for dating.
   const { count, limit } = runBudget.subrequestBudget;
-  const topicMaxCalls = runBudget.catchUpDeadlineMs == null ? topicShare(RPC_CATCH_UP_MAX_CALLS)
-    : Math.min(topicShare(RPC_CATCH_UP_MAX_CALLS), Math.max(1, Math.floor((limit - count - 1) / groups) - 1));
+  const groupRequests = runBudget.catchUpDeadlineMs == null ? Infinity : Math.floor((limit - count - 1) / groups);
+  const topicMaxCalls = Math.min(topicShare(RPC_CATCH_UP_MAX_CALLS), Math.max(1, groupRequests - 1));
   const topicBaseCalls = topicShare(RPC_CATCH_UP_BASE_CALLS);
   let topicCalls = 0;
   const allowanceSpent = (): boolean => catchUpSpend.capped && topicCalls >= topicMaxCalls;
@@ -659,7 +661,7 @@ async function scanEvmEventRange(
     if (allowanceSpent() && fromBlock <= availableSafeHead) {
       return { safeHead: targetSafeHead, scanToBlock: fromBlock - 1, logs: null, stop: "split-call-cap" };
     }
-    const allowance = catchUpSpend.capped ? topicMaxCalls - topicCalls : Infinity;
+    let allowance = catchUpSpend.capped ? topicMaxCalls - topicCalls : Infinity;
     let finalBlock = catchUp && target.scanWindowBlocks != null
       ? Math.min(availableSafeHead, fromBlock + target.scanWindowBlocks * allowance - 1)
       : config.chain.chainId === "avalanche" && target.scanWindowBlocks != null
@@ -706,6 +708,11 @@ async function scanEvmEventRange(
         break;
       }
       if (!batch.complete) break;
+      if (catchUpSpend.capped && runBudget.catchUpDeadlineMs != null && accepted.logs.length > 0) {
+        // Bound subsequent splits as well as pages. Failover may have spent extra head reads.
+        const remaining = Math.min(groupRequests - topicCalls, limit - runBudget.subrequestBudget.count);
+        allowance = Math.min(allowance, calls + remaining - RPC_TIMESTAMP_RESERVE);
+      }
       const exhausted = end < finalBlock ? stopBeforeNextRead(runBudget) : null;
       budgetStop ??= exhausted;
       if (exhausted || calls >= allowance

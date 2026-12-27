@@ -14,6 +14,7 @@ import {
 } from "./balance-providers";
 import type { BlacklistRow } from "./shared";
 import {
+  blacklistBudgetStop,
   blacklistRuntimeBudgetReached,
   blacklistSubrequestBudgetReached,
   type BlacklistRunBudget,
@@ -74,6 +75,8 @@ export type CurrentBalanceFetchContext = {
   etherscanLimiter: RateLimitedFetch;
   tronLimiter: RateLimitedFetch;
   runBudget: BlacklistRunBudget;
+  /** Shared scan ceiling and deadline when runBudget caps this config's requests. */
+  scanBudget?: BlacklistRunBudget;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
   assetPriceUsd?: number | null;
@@ -191,13 +194,15 @@ export async function syncCurrentBalanceCacheForRows(
 
   for (let index = 0; index < latestRows.length; index++) {
     const row = latestRows[index]!;
-    if (
-      blacklistRuntimeBudgetReached(context.runBudget)
-      || blacklistSubrequestBudgetReached(context.runBudget)
-    ) {
+    if (blacklistBudgetStop(context.scanBudget ?? context.runBudget)) {
       counters.budgetExhausted = true;
       counters.skippedDueBudget = latestRows.length - index;
       break;
+    }
+    if (blacklistSubrequestBudgetReached(context.runBudget)) {
+      // The config spent its share. Leave the queued rows intact, bypassing bulk cleanup.
+      counters.deferredToDebt += latestRows.length - index;
+      return counters;
     }
 
     if (row.event_type === "unblacklist") {

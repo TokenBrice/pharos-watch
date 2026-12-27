@@ -487,6 +487,16 @@ describe("syncBlacklist", () => {
     expect(write!.binds[2]).toBe(now);
   });
 
+  it("defers Base captures at its share and finishes Ethereum", async () => {
+    mAlchemyLogs.mockImplementationOnce(async (_r, _a, _t, _f, to, b) => {
+      b.count = b.limit;
+      return completeLogPage([makeAlchemyLog()], to);
+    });
+    mTimestamps.mockResolvedValueOnce(new Map([[20_000_000, 1718650752]]));
+    await expectRun("ok", { configsSucceeded: 3, scanSubrequestBudgetReached: false, currentBalanceCacheDeferredToDebt: 1,
+      currentBalanceCacheBudgetExhausted: false, currentBalanceCacheSkippedDueBudget: 0, runtimeBudgetReached: false });
+  });
+
   it("handles runtime tail budgets, EVM repair tail caps, and one-contract budget exhaustion", async () => {
     installFetch(async () => { setClock("12:09:30"); return emptyTronResponse(); });
     const stopDb = makeDb(), stop = await runSync({ db: stopDb });

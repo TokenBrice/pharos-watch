@@ -20,6 +20,7 @@ import { fetchTronEventsWithRpc } from "./tron-rpc-source";
 import type { BlacklistScanResult, TronScanTelemetry } from "../../lib/blacklist/shared";
 import { isRereadBlacklistRow, processFetchedBlacklistRows } from "./post-fetch";
 import {
+  blacklistBudgetStop,
   blacklistShouldStopBeforeNextConfig,
   blacklistSubrequestBudgetReached,
   createBlacklistConfigBudget,
@@ -130,7 +131,7 @@ type ScanBlacklistConfigsArgs = {
 
 type ScanSingleConfigArgs = ScanBlacklistConfigsArgs & {
   state: ScanState;
-  scanSubrequestLimit: number;
+  scanBudget: BlacklistRunBudget;
   configState: BlacklistConfigState;
   attempt: BlacklistConfigAttempt;
   etherscanCircuitAllowed: boolean;
@@ -424,8 +425,8 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       onboarding: isBlacklistConfigOnboarding(configState),
     });
 
-    if (result.incomplete && !result.apiError && args.runBudget.subrequestBudget.limit < args.scanSubrequestLimit
-      && blacklistSubrequestBudgetReached(args.runBudget) && Date.now() < args.runBudget.deadlineMs
+    if (result.incomplete && !result.apiError && blacklistSubrequestBudgetReached(args.runBudget)
+      && !blacklistBudgetStop(args.scanBudget)
       && (result.localBudgetStop || result.failureSamples.some((reason) =>
         reason === "subrequest-budget-exhausted" || reason === "tron-rpc-budget-exhausted"))) {
       result.failureSamples.splice(3, Infinity, "config-subrequest-limit");
@@ -465,6 +466,7 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       etherscanLimiter: args.etherscanLimiter,
       tronLimiter: args.tronLimiter,
       runBudget: args.runBudget,
+      scanBudget: args.scanBudget,
       signal: args.signal,
       chainRpcs: args.chainRpcs,
       previousCursor: lastBlock,
@@ -694,7 +696,7 @@ export async function scanBlacklistConfigs(args: ScanBlacklistConfigsArgs): Prom
     const singleConfigArgs: ScanSingleConfigArgs = {
       ...args,
       runBudget,
-      scanSubrequestLimit: args.runBudget.subrequestBudget.limit,
+      scanBudget: args.runBudget,
       state,
       configState,
       attempt,
