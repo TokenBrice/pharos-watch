@@ -6,6 +6,7 @@ import { buildPrimaryConsensusResults } from "../enrich-prices-primary-consensus
 import { applyConsensusResults, createValidationContextResolver } from "../pricing";
 import { runDepegPipeline, runPostEnrichmentPricePipeline, type PostEnrichmentInput } from "../post-enrichment";
 import * as checks from "../single-source-price-checks";
+import { anchorBooksDisagree, freshMark, vetoedQuoteAssets } from "../quote-anchor";
 import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
 import { loadPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
@@ -956,5 +957,12 @@ describe("exact-address coverage refresh", () => {
     });
     await publishPrice(sttCrossing, cutoff - 1, { primaryPriceResults: new Map([["usdt-tether", mark()]]) });
     expect(sttCrossing.price).toBeNull();
+  });
+
+  it("validates quote-anchor vetoes", () => {
+    const ok = mark({ allPrices: { bitstamp: 1, kraken: 0.98 }, observedAtBySource: { bitstamp: now - 10, kraken: now - 5 }, observedAtModeBySource: { bitstamp: "upstream", kraken: "upstream" } });
+    expect([freshMark(ok, "bitstamp", now), freshMark(ok, "bitstamp", now + 400)]).toEqual([{ price: 1, observedAt: now - 10, venueKey: "venue:bitstamp" }, null]);
+    expect([anchorBooksDisagree([1, 1.005]), anchorBooksDisagree([1, 0.98])]).toEqual([false, true]);
+    expect([...vetoedQuoteAssets(new Map([["usdc-circle", ok]]), now, new Set(["usdt-tether"]))]).toEqual(["usdt-tether", "usdc-circle"]);
   });
 });
