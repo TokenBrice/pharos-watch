@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 
 import { parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
@@ -31,6 +32,13 @@ export interface VerifiedWorkerDeployment {
 export interface WorkerActivationSelection {
   activationAtSec: number | null;
   createdOn: string | null;
+}
+
+/** A changed marker alone could be a rollback. Unknown ancestry is never proof. */
+export function isSuccessorCommit(expected: string | undefined, observed: unknown): boolean {
+  return !!expected && typeof observed === "string" && expected !== observed &&
+    /^[a-f0-9]{40}$/.test(expected) && /^[a-f0-9]{40}$/.test(observed) &&
+    spawnSync("git", ["merge-base", "--is-ancestor", expected, observed], { stdio: "ignore" }).status === 0;
 }
 
 export function workerDeployMessage(sha: string | undefined): string {
@@ -194,6 +202,16 @@ export async function runWorkerDeploymentVerification(
     }
     const deployment = deployments[0];
     if (!deployment) throw new Error("Cloudflare Worker deployment history is empty; active identity is unavailable.");
+    // Only the read-only acceptance recheck can observe a successor. The deploy
+    // steps still require exact SHA proof before writing activation markers.
+    if (env.ACCEPTANCE_RECHECK === "true") {
+      const sha = /^GitHub Actions deploy ([a-f0-9]{40})$/.exec(deployment.annotations?.["workers/message"] ?? "")?.[1];
+      if (sha && isSuccessorCommit(env.GITHUB_SHA, sha)) {
+        const active = verifyActiveWorkerDeployment(deployment, workerDeployMessage(sha));
+        appendGithubOutput(env, `worker_version=${active.workerVersion}\nsuperseded_by=${sha}\n`);
+        return;
+      }
+    }
     try {
       verified = verifyActiveWorkerDeployment(deployment, expectedMessage);
       if (Date.now() < deadline) break;

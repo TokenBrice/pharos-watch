@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, 
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { compileInputStageArtifacts, criticalCssScopeForLane, dropRetiredDepegEventEntries, ogRenderCheckForLane, pagesArtifactEnvironment, preparedWorkspaceCompileInputArtifacts, runPagesArtifactLane } from "../ci/run-pages-artifact-lane.ts";
+import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { depegLedgerCaptureId } from "../lib/depeg-ledger-capture.ts";
 import { PAGES_RELEASE_DATA_ARCHIVE, createPagesReleaseDataArchive, isPagesReleaseDataMember, mergeDatasetAliases, overlayPagesReleaseData, preparePagesReleaseData, selectPagesReleaseArtifacts, selectPagesReleaseRuns } from "../lib/pages-release-data.mts";
@@ -51,6 +52,13 @@ function dataFixture(root: string): void {
 const fixtureRoot = () => { const r = makeRoot(); dataFixture(r); return r; };
 
 describe("Pages artifact input profile", () => {
+  it.each([
+    "worker/assets/fonts/social-card/Newsreader-72pt-500.ttf", "scripts/lib/depeg-ledger-capture.ts",
+    "scripts/lib/public-dataset-artifacts.ts", "scripts/lib/public-dataset-projections.ts", "scripts/lib/retired-public-routes.mjs",
+  ])("selects the Pages artifact lane for %s", (path) => {
+    expect(classifyChangedFiles([path])).toMatchObject({ pagesChanged: true, pagesArtifactRequired: true });
+  });
+
   it("forces the production proxy and disables ambient live acquisition/continuity", () => {
     const env = pagesArtifactEnvironment({
       PUBLIC_DATASETS_API_URL: "https://not-allowed.example", API_BASE_URL: "https://not-allowed.example",

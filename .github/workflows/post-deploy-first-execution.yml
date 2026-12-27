@@ -98,6 +98,12 @@ jobs:
           printf 'status=%s\n' "$(jq -r '.status' "$verdict")" >> "$GITHUB_OUTPUT"
           printf 'can_close_issue=%s\n' "$(jq -r '.canCloseIssue == true' "$verdict")" >> "$GITHUB_OUTPUT"
 
+      - name: Await first execution on the active deployment
+        if: ${{ steps.evaluate.outputs.status == 'pending' }}
+        run: |
+          warning="$(jq -er '.pendingWarning' "$RUNNER_TEMP/post-deploy-first-execution/verdict.json")"
+          printf '::warning::%s\n' "$warning"
+
       - name: Prepare issue evidence
         if: ${{ steps.evaluate.outputs.status == 'failed' || steps.evaluate.outputs.can_close_issue == 'true' }}
         run: |

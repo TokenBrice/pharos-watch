@@ -86,6 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
+      pre_deploy_health: ${{ steps.health-baseline.outputs.health }}
       worker_version: ${{ steps.verify-worker-deployment.outputs.worker_version }}
       heavy_worker_version: ${{ steps.verify-heavy-deployment.outputs.worker_version }}
     environment:
@@ -105,6 +106,11 @@ jobs:
           npm run bootstrap:generated:worker
           node --input-type=module -e 'import { assertBootstrapTrackedOutputsUnchanged } from "./scripts/lib/bootstrap-tracked-outputs.mts"; assertBootstrapTrackedOutputsUnchanged();'
           node --import tsx scripts/build-data/generate-worker-stablecoin-catalog.ts --check
+      - id: health-baseline
+        name: Record public health before production mutations
+        env:
+          CAPTURE_PRE_DEPLOY_HEALTH: "true"
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/run-post-deploy-acceptance.ts
       - id: worker-preflight
         name: Run read-only Worker preflights before D1 mutation
         env:
@@ -305,6 +311,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -312,6 +319,7 @@ jobs:
         name: Re-verify active public Worker release identity
         if: ${{ needs.deploy-worker.result == 'success' }}
         env:
+          ACCEPTANCE_RECHECK: "true"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/verify-worker-deployment.ts --script-name stablecoin-api
@@ -319,6 +327,7 @@ jobs:
         name: Re-verify active heavy Worker release identity
         if: ${{ always() && needs.deploy-worker.result == 'success' }}
         env:
+          ACCEPTANCE_RECHECK: "true"
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/verify-worker-deployment.ts --script-name stablecoin-heavy
@@ -327,6 +336,9 @@ jobs:
         env:
           PAGES_DEPLOYED: ${{ needs.pages-release.result == 'success' }}
           WORKER_DEPLOYED: ${{ needs.deploy-worker.result == 'success' }}
+          PRE_DEPLOY_HEALTH: ${{ needs.deploy-worker.outputs.pre_deploy_health }}
+          WORKER_SUPERSEDED_BY: ${{ steps.verify-worker-identity.outputs.superseded_by }}
+          HEAVY_SUPERSEDED_BY: ${{ steps.verify-heavy-identity.outputs.superseded_by }}
           EXPECTED_PAGES_COMMIT: ${{ github.sha }}
           EXPECTED_WORKER_VERSION: ${{ needs.deploy-worker.outputs.worker_version }}
           OBSERVED_WORKER_VERSION: ${{ steps.verify-worker-identity.outputs.worker_version }}

@@ -14,11 +14,12 @@ import {
 import { getVerifiedDocFiles } from "../lib/doc-files.mts";
 import { PATH_FAMILIES, unmatchedOwnershipGlobs, createOwnershipGlobMatcher, enumerateDocReferences, type DocReference, type DocOwnershipRegistry } from "../lib/doc-ownership-registry.mts";
 import { assertExecutableTestFiles } from "../lib/critical-ownership.mts";
+import { hasDeployImpact } from "../lib/deploy-impact.mts";
 import { editOwnership } from "../maintenance/doc-ownership-edit.ts";
 import { parseArchitectureAdrs } from "../lib/architecture-adrs.mts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
-const COVERAGE_ROOTS = ["src/", "shared/", "worker/", "functions/", "scripts/", "docs/", ".github/"];
+const COVERAGE_ROOTS = ["data/", "public/", "src/", "shared/", "worker/", "functions/", "scripts/", "docs/", ".github/"];
 const SPECIFIC_COVERAGE_THRESHOLD = 80;
 
 type OwnershipRegistry = DocOwnershipRegistry & { exclusions?: { sources: string[] }[] };
@@ -310,20 +311,20 @@ describe("doc-ownership registry integrity", () => {
     },
   );
   it("reports fallback-inclusive coverage while enforcing honest specific coverage", () => {
-    const inScope = trackedFiles.filter((f) => COVERAGE_ROOTS.some((r) => f.startsWith(r)));
+    const inScope = trackedFiles.filter((f) => COVERAGE_ROOTS.some((r) => f.startsWith(r)) || hasDeployImpact([f]));
     const spec = mappings.filter((m) => m.tier !== "fallback").map((m) => (f: string) => matchesAny(f, m.sources));
     const fb = mappings.filter((m) => m.tier === "fallback").map((m) => (f: string) => matchesAny(f, m.sources));
     const excl = exclusions.map((e) => (f: string) => matchesAny(f, e.sources));
     let specCount = 0;
     const fallbackOnly: string[] = [], uncovered: string[] = [];
     for (const f of inScope) {
-      if (spec.some((fn) => fn(f)) || excl.some((fn) => fn(f))) specCount += 1;
+      if (spec.some((fn) => fn(f)) || (!hasDeployImpact([f]) && excl.some((fn) => fn(f)))) specCount += 1;
       else (fb.some((fn) => fn(f)) ? fallbackOnly : uncovered).push(f);
     }
     const specPct = (specCount / inScope.length) * 100, fbPct = ((inScope.length - uncovered.length) / inScope.length) * 100;
     console.info(`doc-ownership coverage: specific ${specPct.toFixed(2)}%; fallback-inclusive ${fbPct.toFixed(2)}% (${fallbackOnly.length} fallback-only, ${uncovered.length} uncovered)`);
     expect(specPct, `Fallback-only files:\n${fallbackOnly.join("\n")}\n\nUncovered files:\n${uncovered.join("\n")}`).toBeGreaterThanOrEqual(SPECIFIC_COVERAGE_THRESHOLD);
-    expect(fbPct, `Uncovered files:\n${uncovered.join("\n")}`).toBeGreaterThanOrEqual(95);
+    expect(uncovered).toEqual([]);
   });
   it("owns every skill input", () => {
     const failures: string[] = [];
