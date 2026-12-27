@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
 import { appendFileSync } from "node:fs";
+import { getCircuitScope } from "../../shared/lib/circuit-sources.ts";
+import { isRecord } from "../../shared/lib/type-guards.ts";
 
 import {
   POST_DEPLOY_ROUTE_SWEEP_CONCURRENCY,
@@ -117,6 +119,23 @@ function addNormalizedFxWarning(body: string, causes: Set<string>): boolean {
   return true;
 }
 
+// The component lists only a sample of source keys. Its count is distinct providers,
+// so multiple open keys can contribute to the same provider.
+function addOpenCircuits(circuits: unknown, reason: string, causes: Set<string>): boolean {
+  const match = /^upstream-circuits-open:([1-9]\d*):/.exec(reason);
+  if (!match || !isRecord(circuits)) return false;
+  let open = 0;
+  for (const [key, circuit] of Object.entries(circuits)) {
+    if (getCircuitScope(key) !== "source-wide") continue;
+    if (!key.trim() || !isRecord(circuit)) return false;
+    if (circuit.state === "closed" || circuit.state === "half-open") continue;
+    if (circuit.state !== "open") return false;
+    causes.add(`data-refresh:upstream-circuit-open:${key}`);
+    open++;
+  }
+  return open >= Number(match[1]);
+}
+
 // Compare stable cause identifiers, never response clocks, ages or human summaries.
 function healthSnapshot(payload: unknown) {
   if (!payload || typeof payload !== "object" || !("status" in payload)) return null;
@@ -143,9 +162,18 @@ function healthSnapshot(payload: unknown) {
   }
   if ("components" in payload) {
     if (!Array.isArray(payload.components)) return null;
+    const pricesOperational = payload.components.find(component => component?.id === "stablecoin-data")?.state === "operational";
+    if (pricesOperational) {
+      for (const cause of causes) if (cause.startsWith("active-price-coverage-incomplete:")) causes.delete(cause);
+    }
     for (const component of payload.components) {
       if (typeof component?.id !== "string" || !stringList(component.reasons)) return null;
       for (const reason of component.reasons) {
+        if (pricesOperational && component.id === "stablecoin-data" && reason === "price-coverage-incomplete:asset-scoped") continue;
+        if (component.id === "data-refresh" && reason.startsWith("upstream-circuits-open:")) {
+          if (!("circuits" in payload) || !addOpenCircuits(payload.circuits, reason, causes)) return null;
+          continue;
+        }
         const listReason = COMPONENT_LIST_REASON_RE.exec(reason);
         if (listReason) {
           if (!addCsvItems(`${component.id}:${listReason[1]}`, listReason[2], causes)) return null;

@@ -182,6 +182,24 @@ describe("runPostDeployAcceptance", () => {
     expect((await check()).acceptance).toMatchObject({ failureKind: "operational", reason: expect.stringContaining("yield:new") });
   });
 
+  it("compares all open sources while ignoring operational price gaps", async () => {
+    const keys = Array.from({ length: 12 }, (_, i) => `s${i}`);
+    const snapshot = (last: string, state = "operational") => ({
+      status: "degraded", warnings: [`active-price-coverage-incomplete:${last}`],
+      components: [{ id: "stablecoin-data", state, reasons: ["price-coverage-incomplete:asset-scoped"] },
+        { id: "data-refresh", reasons: [`upstream-circuits-open:13:${keys}`] }],
+      circuits: Object.fromEntries([...keys, last].map(key => [key, { state: "open" }])),
+    });
+    const preDeployHealth = snapshot("x");
+    const check = (payload: unknown) => runWorker({ preDeployHealth }, { health: workerHealth({ payload }) });
+    const current = snapshot("y");
+    expect((await check(current)).acceptance.reason).toContain("upstream-circuit-open:y");
+    current.circuits = { ...preDeployHealth.circuits, "hive-market": { state: "open" } };
+    expect((await check(current)).exitCode).toBe(0);
+    current.components[0].state = "degraded";
+    expect((await check(current)).exitCode).toBe(1);
+  });
+
   it("compares impaired health by affected ID and keeps healthy notices informational", async () => {
     const before = { status: "degraded", warnings: [
       "active-price-coverage-incomplete:a,b", "stablecoin-publication-incomplete:a,b",

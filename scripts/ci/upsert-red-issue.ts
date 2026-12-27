@@ -54,7 +54,7 @@ export function redIssuePlan(
   const body = [marker, `<!-- ${lane}-red-run: ${id} -->`, "",
     `${name} validation on main is ${state}. [Latest run](${url}).`, ...missing].join("\n");
   // The jobs API also returns advisory steps outside the issue writer's needs.
-  const blockingLog = log.replace(/^Failed: (?:Advisory invariants\b|Weekly CI report \/).*$/gm, "");
+  const blockingLog = log.replace(/^Failed: (?:Advisory invariants\b|Node 26 advisory typecheck compatibility \/|Weekly CI report \/).*$/gm, "");
   const errors = actionableLines(blockingLog).slice(0, 5).map((line) => "    " + line.slice(0, 300));
   const comment = [`[${name} validation](${url}) is ${state}.`, "", ...failures.map((job) => `- ${job}`), ...missing,
     "", ...(failures.length ? errors : [])].join("\n").trim();

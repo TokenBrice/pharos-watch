@@ -954,6 +954,9 @@ describe("CI workflow scope", () => {
     expect(failed.state).toBe("red");
     expect(failed.comment).toMatch(/- tests[\s\S]*Failed: Tests/);
     expect(failed.comment).not.toContain("Advisory invariants");
+    const advisory = weeklyWorkflow().jobs["node26-proof"].name;
+    expect(redIssuePlan("weekly", "https://github.com/o/r/actions/runs/1", { tests: { result: "failure" } },
+      `Failed: ${advisory} / tsc`).comment).not.toContain(advisory);
     expect(plan("skipped").state).toBe("red");
     expect(plan("success")).toMatchObject({ state: "cancelled", body: expect.stringContaining("Cancelled jobs: lint") });
   });

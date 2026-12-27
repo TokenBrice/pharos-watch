@@ -891,6 +891,7 @@ export function runGitleaksConfigSelfTest(
       ...[
         "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
         "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
+        "shared/data/safety-score-v9/incident-review-key-migration-v1.generated.json",
       ].map((path) => ({
         path,
         value: { routeIds: ["susds-base-l1-token-bridge", "susds-base-l2-governance-relay"] },
