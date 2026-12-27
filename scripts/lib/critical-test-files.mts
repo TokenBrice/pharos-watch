@@ -152,19 +152,34 @@ function buildCriticalCoverageOptions(criticalFiles: readonly string[], maxWorke
   ];
 }
 
-/**
- * Advisory PR scope: measure `sources` with only the tests that import them.
- * Indirect hits from other owners are missing, so a source at its floor is
- * conclusive and a shortfall still needs the weekly full-owner run.
- */
+/** Pair direct owners across revisions, including suites that dropped an import.
+ * A source or owner present on just one side has no comparable measurement. */
 export function buildTouchedCoverageArgs(
   sources: readonly string[],
-  { ownership = CRITICAL_OWNERSHIP, exists, maxWorkers }: Pick<CriticalCoverageBuildOptions, "ownership" | "exists" | "maxWorkers"> = {},
-): { args: string[]; tests: string[] } {
-  const tests = collectOwningTests(sources, ownership);
-  if (tests.length === 0) throw new Error("Empty critical coverage test selection");
-  assertExecutableTestFiles(tests, { exists });
-  return { args: ["run", ...buildCriticalCoverageOptions(sources, maxWorkers), ...tests], tests };
+  { ownership = CRITICAL_OWNERSHIP, baseOwnership, onBoth, maxWorkers }: {
+    ownership?: CriticalOwnership;
+    baseOwnership: CriticalOwnership;
+    onBoth: (path: string) => boolean;
+    maxWorkers?: number;
+  },
+) {
+  const paired = new Map<string, string[]>();
+  const excluded = new Set<string>();
+  for (const source of sources) {
+    const owners = new Set([...(ownership.get(source) ?? []), ...(baseOwnership.get(source) ?? [])]);
+    const common = [...owners].filter((test) => {
+      if (onBoth(test)) return true;
+      excluded.add(test);
+      return false;
+    });
+    if (common.length && onBoth(source)) paired.set(source, common);
+    else excluded.add(source);
+  }
+  const files = [...paired.keys()];
+  const tests = collectOwningTests(files, paired);
+  if (tests.length) assertExecutableTestFiles(tests, { exists: onBoth });
+  const args = tests.length ? ["run", ...buildCriticalCoverageOptions(files, maxWorkers), ...tests] : [];
+  return { files, tests, args, excluded: [...excluded] };
 }
 
 export function buildCriticalContractTestArgs(extraArgs: readonly string[] = []): string[] {
