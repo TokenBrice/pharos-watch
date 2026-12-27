@@ -11,6 +11,7 @@ import { parseOptionalRequestJsonObject } from "../lib/api-json-body";
 import { executeAtomicBatch, buildInClause } from "../lib/db";
 import { D1_BATCH_SIZE } from "../lib/constants";
 import {
+  CONTRACT_CONFIGS,
   getBlacklistConfigByContract,
   getBlacklistConfigByKey,
   getBlacklistConfigsForSymbolAndChain,
@@ -52,14 +53,21 @@ type GapRow = BlacklistAmountSelectedState & {
 };
 
 type ResolvedCandidate =
-  | { row: GapRow; kind: "resolved" | "unsupported_rpc"; config: ContractEventConfig }
+  | { row: GapRow; kind: "resolved"; config: ContractEventConfig }
   | { row: GapRow; kind: "missing_config" | "ambiguous_config" };
+
+const GAP_COLUMNS = `id, stablecoin, chain_id, event_type, address, tx_hash, block_number, timestamp, amount_status,
+                amount_attempt_count, amount_last_attempted_at, contract_address, config_key,
+                amount_last_error_class,
+                amount_native, amount_usd_at_event, amount_source, provenance_source, provenance_observed_at`;
+// Destroy receipts need the scheduled explorer lane; freeze and release proofs need HTTP log-scan RPC.
+const SUPPORTED_GAP_SQL = "event_type != 'destroy' AND chain_id NOT IN (SELECT value FROM json_each(?))";
 
 function lacksLogScanRpc(chainId: string, chainRpcs?: Map<string, ChainRpcConfig>): boolean {
   return chainRpcs != null && logScanRpcEndpoints(getChainRpc(chainRpcs, chainId)).length === 0;
 }
 
-function resolveCandidate(row: GapRow, chainRpcs?: Map<string, ChainRpcConfig>): ResolvedCandidate {
+function resolveCandidate(row: GapRow): ResolvedCandidate {
   const stablecoin = row.stablecoin.toUpperCase() as BlacklistStablecoin;
   if (!VALID_STABLECOINS.has(stablecoin)) {
     return { row, kind: "missing_config" };
@@ -73,10 +81,7 @@ function resolveCandidate(row: GapRow, chainRpcs?: Map<string, ChainRpcConfig>):
           const matches = getBlacklistConfigsForSymbolAndChain(stablecoin, row.chain_id);
           return matches.length === 1 ? matches[0] : undefined;
         })();
-  if (config) {
-    const unsupported = row.event_type !== "destroy" && lacksLogScanRpc(config.chain.chainId, chainRpcs);
-    return { row, kind: unsupported ? "unsupported_rpc" : "resolved", config };
-  }
+  if (config) return { row, kind: "resolved", config };
 
   const matches = getBlacklistConfigsForSymbolAndChain(stablecoin, row.chain_id);
   return { row, kind: matches.length > 1 ? "ambiguous_config" : "missing_config" };
@@ -170,32 +175,59 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
       binds.push(maxAttempts);
     }
 
+    // Exclude rows this route cannot prove before the limit so they never crowd out actionable gaps.
+    const where = conditions.join(" AND ");
+    const unsupportedChains = JSON.stringify([...new Set(CONTRACT_CONFIGS.map((config) => config.chain.chainId))]
+      .filter((id) => lacksLogScanRpc(id, chainRpcs)));
     const rows = await db
       .prepare(
-        `SELECT id, stablecoin, chain_id, event_type, address, tx_hash, block_number, timestamp, amount_status,
-                amount_attempt_count, amount_last_attempted_at, contract_address, config_key,
-                amount_last_error_class,
-                amount_native, amount_usd_at_event, amount_source, provenance_source, provenance_observed_at
+        `SELECT ${GAP_COLUMNS}
          FROM blacklist_events
-         WHERE ${conditions.join(" AND ")}
+         WHERE ${where} AND ${SUPPORTED_GAP_SQL}
          ORDER BY timestamp ASC, id ASC
          LIMIT ?`,
       )
-      .bind(...binds, limit + 1)
+      .bind(...binds, unsupportedChains, limit + 1)
       .all<GapRow>();
+    const skipped = await db
+      .prepare(
+        `SELECT COUNT(*) FILTER (WHERE event_type = 'destroy') AS unsupported,
+                COUNT(*) FILTER (WHERE event_type != 'destroy') AS unsupported_rpc
+         FROM blacklist_events
+         WHERE ${where} AND NOT (${SUPPORTED_GAP_SQL})`,
+      )
+      .bind(...binds, unsupportedChains)
+      .first<{ unsupported: number; unsupported_rpc: number }>();
 
     const selectedRows = rows.results ?? [];
     const truncated = selectedRows.length > limit;
-    const candidates = selectedRows.slice(0, limit).map((row) => resolveCandidate(row, chainRpcs));
-    const resolutionCounts = candidates.reduce<Record<ResolvedCandidate["kind"], number>>(
+    const candidates = selectedRows.slice(0, limit).map(resolveCandidate);
+    const resolutionCounts = candidates.reduce<Record<ResolvedCandidate["kind"] | "unsupported" | "unsupported_rpc", number>>(
       (acc, candidate) => {
         acc[candidate.kind]++;
         return acc;
       },
-      { resolved: 0, missing_config: 0, ambiguous_config: 0, unsupported_rpc: 0 },
+      { resolved: 0, missing_config: 0, ambiguous_config: 0,
+        unsupported: skipped?.unsupported ?? 0, unsupported_rpc: skipped?.unsupported_rpc ?? 0 },
     );
 
     if (dryRun) {
+      const sampleRoom = 10 - candidates.length;
+      const skippedSample = sampleRoom > 0 && resolutionCounts.unsupported + resolutionCounts.unsupported_rpc > 0
+        ? (await db
+          .prepare(
+            `SELECT ${GAP_COLUMNS}
+             FROM blacklist_events
+             WHERE ${where} AND NOT (${SUPPORTED_GAP_SQL})
+             ORDER BY timestamp ASC, id ASC
+             LIMIT ?`,
+          )
+          .bind(...binds, unsupportedChains, sampleRoom)
+          .all<GapRow>()).results.map((row) => ({
+            ...resolveCandidate(row),
+            kind: row.event_type === "destroy" ? "unsupported" as const : "unsupported_rpc" as const,
+          }))
+        : [];
       return jsonResponse({
         ok: true,
         dryRun: true,
@@ -213,7 +245,7 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
         skippedDueBudget: 0,
         budgetUsed: 0,
         budgetLimit: 900,
-        sample: candidates.slice(0, 10).map((candidate) => ({
+        sample: [...candidates.slice(0, 10), ...skippedSample].map((candidate) => ({
           id: candidate.row.id,
           chainId: candidate.row.chain_id,
           stablecoin: candidate.row.stablecoin,
@@ -247,16 +279,15 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
     let budgetExhausted = false;
     let skippedDueBudget = 0;
 
-    const actionable = candidates.filter((candidate) => candidate.kind !== "unsupported_rpc");
-    for (let index = 0; index < actionable.length; index++) {
+    for (let index = 0; index < candidates.length; index++) {
       if (blacklistRuntimeBudgetReached(runBudget) || blacklistSubrequestBudgetReached(runBudget)
         || updates.length + 2 > D1_BATCH_SIZE) {
         budgetExhausted = true;
-        skippedDueBudget = actionable.length - index;
+        skippedDueBudget = candidates.length - index;
         break;
       }
 
-      const candidate = actionable[index]!;
+      const candidate = candidates[index]!;
       if (candidate.kind !== "resolved") {
         const errorClass = candidate.kind === "ambiguous_config" ? "ambiguous_config" : "config_missing";
         outcomes.push(candidate.kind === "ambiguous_config" ? "configAmbiguous" : "configMissing");
@@ -282,7 +313,7 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
       });
       if (recovery.lastErrorClass === "runtime_budget" || recovery.lastErrorClass === "budget_exhausted") {
         budgetExhausted = true;
-        skippedDueBudget = actionable.length - index;
+        skippedDueBudget = candidates.length - index;
         break;
       }
 
@@ -405,6 +436,7 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
         providerFailed,
         configMissing,
         configAmbiguous,
+        skippedUnsupported: resolutionCounts.unsupported,
         skippedUnsupportedRpc: resolutionCounts.unsupported_rpc,
         budgetUsed: budget.count,
         budgetLimit: budget.limit,

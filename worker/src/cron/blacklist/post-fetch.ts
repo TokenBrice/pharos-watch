@@ -55,6 +55,8 @@ interface ProcessFetchedBlacklistRowsOptions {
   scanBudget?: BlacklistRunBudget;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
+  /** False while the Etherscan breaker is open. */
+  explorerAllowed?: boolean;
   /** Cursor before this scan; rows at or below it come from the event-index re-read. */
   previousCursor: number;
 }
@@ -248,6 +250,7 @@ export async function processFetchedBlacklistRows(
     runBudget: options.runBudget,
     signal: options.signal,
     eventTimePriceContext,
+    explorerAllowed: options.explorerAllowed,
   });
 
   for (const row of newRows) {

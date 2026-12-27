@@ -483,6 +483,7 @@ async function processConfigScan(args: ScanSingleConfigArgs): Promise<void> {
       signal: args.signal,
       chainRpcs: args.chainRpcs,
       previousCursor: lastBlock,
+      explorerAllowed: args.evm.explorerAllowed,
     });
     recordProcessedRows(state.counters, processed);
 

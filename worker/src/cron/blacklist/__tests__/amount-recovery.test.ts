@@ -14,6 +14,7 @@ import {
   enrichRowBalances,
   extractDestroyAmountFromReceiptLogs,
 } from "../../../lib/blacklist/amount-recovery";
+import { buildChainRpcs } from "../../../lib/chain-registry";
 import { fetchJsonWithRetry } from "../../../lib/fetch-retry";
 import { parseEvmLogsWithCoverage } from "../evm-source";
 import { shouldSuppressAsMirrorZero } from "../../../lib/blacklist/shared";
@@ -113,6 +114,20 @@ describe("enrichRowBalances", () => {
     expect(vi.mocked(fetchJsonWithRetry).mock.calls.every(([, , retries]) => retries === 0)).toBe(true);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM blacklist_amount_repair_queue WHERE status = 'pending'").get())
       .toEqual({ n: rows - attempted });
+  });
+
+  it("repairs only RPC-provable rows while the explorer breaker is open", async () => {
+    const { db, sqlite } = sqliteFixtures.open();
+    const deferred = pendingDestroy();
+    expect(await enrichRowBalances({ rows: [deferred], config: recoveryConfig, etherscanApiKey: null, explorerAllowed: false,
+      etherscanLimiter: throwLimiter, runBudget: makeRunBudget() })).toEqual({ attempted: 0, succeeded: 0, failed: 0 });
+    // Newer blocked rows sort first, so the breaker must apply before the one-row limit.
+    await insertBlacklistRows(db, [deferred,
+      pendingDestroy("no-rpc", { event_type: "blacklist", chain_id: "linea" }),
+      pendingDestroy("rpc", { event_type: "blacklist", timestamp: 1 })]);
+    expect(await backfillAmounts(db, null, throwLimiter, makeRunBudget(), undefined, { explorerAllowed: false, maxRows: 1,
+      chainRpcs: buildChainRpcs() })).toMatchObject({ attempted: 1 });
+    expect(sqlite.prepare("SELECT id FROM blacklist_events WHERE amount_attempt_count > 0").all()).toEqual([{ id: "rpc" }]);
   });
 
   it("caps multi-call EVM proofs at 2,600 without charging a failed attempt or spending post-EVM reserve", async () => {
@@ -339,7 +354,7 @@ describe("enrichRowBalances", () => {
     const db = mockD1([{ match: "blacklist-amount-recovery-evm-candidates", rows: candidates }]);
     expect(await backfillAmounts(db, null, noopLimiter, makeRunBudget({ subrequestBudget: { count: 0, limit: 100 } }), undefined, { maxRows: 10 }))
       .toEqual({ runtimeBudgetReached: false, attempted: 10, resolved: 0, retried: 0, unrecoverable: 10 });
-    expect(db.getHistory().find((e) => e.sql.includes("blacklist-amount-recovery-evm-candidates"))?.binds).toEqual([3, "[]", 10]);
+    expect(db.getHistory().find((e) => e.sql.includes("blacklist-amount-recovery-evm-candidates"))?.binds).toEqual([null, 3, "[]", 10]);
   });
 
   it("marks exhausted legacy derived-zero rows permanently unavailable when config cannot be resolved", async () => {

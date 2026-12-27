@@ -11,6 +11,7 @@ import { loadEventTimePriceContextBatch, type EventTimePriceContext } from "../e
 import { resolveBlacklistEventTimePrice } from "./d1-historical-usd";
 import { rethrowIfAborted, throwIfAborted } from "../abort";
 import {
+  CONTRACT_CONFIGS,
   getBlacklistConfigByContract,
   getBlacklistConfigByKey,
   getBlacklistConfigsForSymbolAndChain,
@@ -46,6 +47,7 @@ import type { ChainRpcConfig } from "../chain-registry";
 import {
   evmBracketProofAdmitted,
   evmBracketProofSubrequestCeiling,
+  hasRpcBracketLogSource,
   recoverEvmBracketAmount,
   TRANSFER_TOPIC,
 } from "./evm-amount-recovery";
@@ -117,6 +119,8 @@ export async function enrichRowBalances(opts: {
   runBudget: BlacklistRunBudget;
   signal?: AbortSignal;
   eventTimePriceContext?: EventTimePriceContext;
+  /** False while the Etherscan breaker is open: destroy receipts wait for repair without an attempt. */
+  explorerAllowed?: boolean;
 }): Promise<{ attempted: number; succeeded: number; failed: number }> {
   const { rows, config, etherscanApiKey, etherscanLimiter, runBudget, signal } =
     opts;
@@ -140,6 +144,7 @@ export async function enrichRowBalances(opts: {
       continue;
     } else if (config.chain.evmChainId != null) {
       // Deferred rows keep their pending status and attempt clock for post-scan repair.
+      if (row.event_type === "destroy" && opts.explorerAllowed === false) continue;
       if (row.event_type !== "destroy") {
         if (bracketProofs >= 10 || !evmBracketProofAdmitted(runBudget)) continue;
         bracketProofs++;
@@ -366,6 +371,8 @@ export interface BlacklistAmountBackfillOptions {
   queueRefreshed?: boolean;
   /** Latest instant a queue refresh may wait out a D1 resource window. */
   queueWaitLimitMs?: number;
+  /** False while the Etherscan breaker is open: only rows an RPC can prove are selected. */
+  explorerAllowed?: boolean;
   drpcApiKey?: string | null;
   chainRpcs?: Map<string, ChainRpcConfig>;
 }
@@ -538,6 +545,11 @@ export async function backfillAmounts(
       amountStatus: status,
     }, { selectedState: row });
 
+  // Apply the breaker before the limit so blocked rows neither spend attempts nor starve RPC repair.
+  const rpcOnlyChains = options.explorerAllowed === false
+    ? JSON.stringify([...new Set(CONTRACT_CONFIGS.map((config) => config.chain.chainId))]
+      .filter((chainId) => hasRpcBracketLogSource(chainId, options.chainRpcs, options.drpcApiKey)))
+    : null;
   let processedRepairRows = 0;
   let resolvedRepairRows = 0;
   let retriedRepairRows = 0;
@@ -568,6 +580,7 @@ export async function backfillAmounts(
          LEFT JOIN blacklist_amount_repair_queue AS queue ON queue.event_id = events.id
          WHERE events.event_type IN ('blacklist', 'unblacklist', 'destroy')
            AND chain_id != 'tron'
+           AND (?1 IS NULL OR (events.event_type != 'destroy' AND events.chain_id IN (SELECT value FROM json_each(?1))))
            AND events.suppression_reason IS NULL
            AND (
                  events.amount_status IN ('recoverable_pending', 'provider_failed', 'ambiguous')
@@ -582,22 +595,22 @@ export async function backfillAmounts(
                    AND events.amount_native = 0
                    AND events.amount_status = 'resolved'
                    AND (
-                     COALESCE(events.amount_attempt_count, 0) < ?
+                     COALESCE(events.amount_attempt_count, 0) < ?2
                      OR events.amount_last_error_class IN ('runtime_budget', 'budget_exhausted')
                    )
                  )
                )
            AND COALESCE(queue.status, 'pending') IN ('pending', 'retry')
            AND COALESCE(queue.available_at, 0) <= unixepoch()
-           AND events.id NOT IN (SELECT value FROM json_each(?))
+           AND events.id NOT IN (SELECT value FROM json_each(?3))
          ORDER BY
            COALESCE(queue.priority, 100) ASC,
            COALESCE(queue.attempt_count, 0) ASC,
            CASE WHEN events.amount_status IN ('recoverable_pending', 'provider_failed', 'ambiguous') THEN 0 ELSE 1 END ASC,
            events.timestamp DESC
-         LIMIT ?`,
+         LIMIT ?4`,
       )
-      .bind(MAX_DERIVED_RECOVERY_ATTEMPTS, JSON.stringify([...seenIds]), Math.min(BACKFILL_BATCH_SIZE, maxRows - seenIds.size))
+      .bind(rpcOnlyChains, MAX_DERIVED_RECOVERY_ATTEMPTS, JSON.stringify([...seenIds]), Math.min(BACKFILL_BATCH_SIZE, maxRows - seenIds.size))
       .all<{
         id: string;
         chain_id: string;

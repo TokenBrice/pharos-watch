@@ -68,6 +68,18 @@ describe("durable current snapshot reconciliation", () => {
       .get(`${CURRENT_BALANCE_DEBT_PREFIX}*`)).toEqual({ n: 24 });
   });
 
+  it("rotates every sibling of a failed address and reports backlog progress", async () => {
+    const { sqlite, db } = fixtures.open();
+    const row = (id: string, address: string) => makeCacheRow({ id, address, config_key: ethereumConfig.configKey });
+    await insertBlacklistRows(db, [row("a1", "0xa"), row("a2", "0xa"), row("b", "0xb")]);
+    const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, 1)");
+    for (const id of ["a1", "a2", "b"]) insert.run(`${CURRENT_BALANCE_DEBT_PREFIX}${id}`, id);
+    vi.mocked(fetchEvmTokenBalance).mockResolvedValueOnce(null);
+    expect(await retryDebt(db)).toEqual({ pending: 2, drained: 1, oldestAgeSec: expect.any(Number) });
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key GLOB ? AND updated_at > 1 ORDER BY value")
+      .all(`${CURRENT_BALANCE_DEBT_PREFIX}*`)).toEqual([{ value: "a1" }, { value: "a2" }]);
+  });
+
   it("recovers budget-skipped freeze capture on quiet maintenance without rewinding the event cursor", async () => {
     const { sqlite, db } = fixtures.open();
     const row = makeCacheRow({ id: "debt-freeze", config_key: ethereumConfig.configKey });
