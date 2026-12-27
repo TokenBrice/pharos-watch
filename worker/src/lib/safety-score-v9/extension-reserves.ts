@@ -1,15 +1,6 @@
 import type { DependencyRejectionReason } from "@shared/lib/dependency-derivation";
-import aliasesFile from "@shared/data/entities/aliases.json";
-import corporateGroupsFile from "@shared/data/entities/corporate-groups.json";
-import entitiesFile from "@shared/data/entities/entities.json";
-import nonEntityDispositionsFile from "@shared/data/entities/non-entity-dispositions.json";
-import { classifyCustodyShare, createEntityResolver } from "@shared/lib/entities/resolve";
-import type {
-  CanonicalEntity,
-  CorporateGroup,
-  EntityAliasBinding,
-  NonEntityDisposition,
-} from "@shared/types/entities";
+import custodyEntities from "@shared/data/safety-score-v9/custody-entities.generated.json";
+import { classifyCustodyShare, createCustodyEntityResolver, SCORING_CUSTODIAN_ROLES } from "@shared/lib/entities/resolve";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { compareText, domainDigest, normalizeFailureDomains } from "@shared/lib/safety-score-v9/primitives";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -47,20 +38,7 @@ import type { ReviewEvidenceBuilder } from "@shared/lib/safety-score-v9/review-e
 const REVIEWED_RESERVE_CLASSIFICATION_MAX_AGE_SEC =
   V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.reviewedReserveClassificationMaxAgeSec;
 
-const ENTITY_RESOLVER = createEntityResolver({
-  groups: (corporateGroupsFile as unknown as { groups: readonly CorporateGroup[] }).groups,
-  entities: (entitiesFile as unknown as { entities: readonly CanonicalEntity[] }).entities,
-  aliases: (aliasesFile as unknown as { aliases: readonly EntityAliasBinding[] }).aliases,
-  dispositions: (nonEntityDispositionsFile as unknown as { dispositions: readonly NonEntityDisposition[] }).dispositions,
-});
-const CANONICAL_ENTITY_BY_ID = ENTITY_RESOLVER.entitiesById;
-const resolveCustodyProvider = ENTITY_RESOLVER.resolveCustodyProvider.bind(ENTITY_RESOLVER);
-
-const SCORING_CUSTODIAN_ROLES: ReadonlySet<string> = new Set([
-  "custodian",
-  "subcustodian",
-  "bank",
-]);
+const ENTITY_RESOLVER = createCustodyEntityResolver(custodyEntities as Parameters<typeof createCustodyEntityResolver>[0]);
 
 export interface VerifiedCustodyProfileDomains {
   readonly wholeBookCustodianDomain: V9FailureDomainRef | null;
@@ -76,7 +54,7 @@ export function resolveSliceCustodianDomain(
   slice: Pick<ReserveSlice, "custodianEntityId">,
 ): V9FailureDomainRef | null {
   if (!slice.custodianEntityId) return null;
-  const entity = CANONICAL_ENTITY_BY_ID.get(slice.custodianEntityId);
+  const entity = ENTITY_RESOLVER.entitiesById.get(slice.custodianEntityId);
   if (!entity || !entity.roles.some((role) => SCORING_CUSTODIAN_ROLES.has(role))) {
     return null;
   }
@@ -125,7 +103,7 @@ export function resolveVerifiedCustodyProfileDomains(
   for (const provider of profile.providers) {
     if (provider.sharePct === 0) continue;
     if (!SCORING_CUSTODIAN_ROLES.has(provider.role)) continue;
-    const match = resolveCustodyProvider(provider.name, meta.id, { scoringEligibleOnly: true });
+    const match = ENTITY_RESOLVER.resolveCustodyProvider(provider.name, meta.id, { scoringEligibleOnly: true });
     if (match.status !== "entity") continue;
     if (!match.entity.roles.some((role) => SCORING_CUSTODIAN_ROLES.has(role))) continue;
     const share = classifyCustodyShare({

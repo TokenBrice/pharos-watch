@@ -13,28 +13,16 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "sha256": "db2e6f466cfbcae96c42ff6e094d68bd1b377b3231d69ddb297aad3c2872e705"
     },
     {
-      "path": "shared/data/entities/aliases.json",
-      "sha256": "bf5470ece4ed47d77bf46783edb8a0c63ba0f4b2fb7ae82586eb6f58f40aaf7c"
-    },
-    {
-      "path": "shared/data/entities/corporate-groups.json",
-      "sha256": "5111e13c6dbb417a39304ce86d7d53f93daef3a864d18d3e8912eb60018977d1"
-    },
-    {
-      "path": "shared/data/entities/entities.json",
-      "sha256": "147629ce084232afa2208209b06e6d6c75bd874f160e161cad79ee3a82287248"
-    },
-    {
-      "path": "shared/data/entities/non-entity-dispositions.json",
-      "sha256": "e98946d6a2e8b3bd47e2894ac5134710e7c1ad7cdadadedb28932d9f7be26110"
-    },
-    {
       "path": "shared/data/safety-score-v9/access-lookthrough-reviews-v1.json",
       "sha256": "38bda23acedc72d38320bbebb3c67f36fd3068db206755b3c1ff37d47d7054ca"
     },
     {
       "path": "shared/data/safety-score-v9/chain-maturity-reviews-v1.ts",
       "sha256": "9c3d57dc6e198660e97a9e45bfb7e25734c5662b080714648a3a4790a6a7469f"
+    },
+    {
+      "path": "shared/data/safety-score-v9/custody-entities.generated.json",
+      "sha256": "b9bb8688a2c9e0bfb4bc7bb0fb370c296e9d8665a5f15e5e6bd68f23cad77e96"
     },
     {
       "path": "shared/data/safety-score-v9/evidence-gap-classifications-v1.json",
@@ -234,7 +222,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/entities/resolve.ts",
-      "sha256": "f8be8bd8df378cf49d8caa6109906b198fd8c0d581b65a436c638c996b0fcd6e"
+      "sha256": "088ec68750edf940114a639f8f2189ba6034719becac7541a5f92b2f3e9b69de"
     },
     {
       "path": "shared/lib/error-utils.ts",
@@ -1362,7 +1350,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-reserves.ts",
-      "sha256": "30aa9fd6d04f9dcf222a7fc802d9f0b8ce24345089916c22914bedc56b023c32"
+      "sha256": "1cccd930f9a5aceda4e59929140edf9f979425c77e5f711fa45eb3e0bcbb777e"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-routes.ts",
@@ -1507,7 +1495,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-26-block-26713879-shock-coverage.json.gz"
     }
   ],
-  "digest": "5f150146b85a74afbdcfead639d4eeb43658563dcd1797504e224211f24a15a8"
+  "digest": "e2ebfd7c1c562197725b387045e19a4d0d970b6af64cb989ae68665860614d98"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

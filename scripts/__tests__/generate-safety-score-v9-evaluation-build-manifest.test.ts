@@ -1,19 +1,21 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, extname, join, posix, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { buildCustodyEntities } from "../build-data/generate-safety-score-v9-custody-entities";
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
-import { resolveLocalPackageImport } from "../lib/package-imports.mts";
+import { collectV9EvaluatorSourcePaths, evaluatorRuntimeImports } from "../lib/safety-score-v9-evaluation-closure.mts";
 import { parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 import {
-  V9_EVALUATION_BUILD_DIGEST_DOMAIN,
   V9_EVALUATION_BUILD_SOURCE_PATHS,
   V9_SCORE_INPUT_DATA_PATHS,
   V9_SCORE_EVALUATOR_SOURCE_PATHS,
-  buildV9EvaluationBuildManifest,
+} from "../lib/safety-score-v9-evaluation-inputs.mts";
+import {
+  V9_EVALUATION_BUILD_DIGEST_DOMAIN,
+  buildV9EvaluationBuildManifest as buildManifest,
   collectV9EvaluationBuildSourcePaths,
   renderV9EvaluationBuildManifest,
 } from "../maintenance/generate-safety-score-v9-evaluation-build-manifest";
@@ -21,92 +23,9 @@ import { createTempRepoTracker } from "./helpers/test-state";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const EVALUATOR_ENTRY = "shared/lib/safety-score-v9/evaluate-set.ts";
-const POLICY_ENTRY = "shared/lib/safety-score-v9/policy.ts";
 const CANDIDATE_ENTRY = "worker/src/lib/safety-score-v9/candidate.ts";
-const CHUNKED_EVAL_PLAN_ENTRY = "worker/src/lib/safety-score-v9/chunked-eval-plan.ts";
 const LANE_CATALOG_ENTRY = "worker/src/lib/safety-score-v9/lane-emitter-catalog.ts";
-// The evaluator embeds this generated digest; hashing it would be recursive.
-const MANIFEST_PATH = "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts";
-
-function resolveStaticImport(fromPath: string, specifier: string): string | null {
-  const privateTarget = resolveLocalPackageImport(specifier, REPO_ROOT);
-  if (!privateTarget && !specifier.startsWith(".") && !specifier.startsWith("@shared/")) return null;
-  const base = privateTarget
-    ? posix.normalize(privateTarget.slice(REPO_ROOT.length + 1))
-    : specifier.startsWith("@shared/")
-      ? `shared/${specifier.slice("@shared/".length)}`
-      : posix.normalize(posix.join(posix.dirname(fromPath), specifier));
-  const extension = extname(base);
-  const candidates = extension
-    ? [base, ...(extension === ".js" ? [`${base.slice(0, -3)}.ts`, `${base.slice(0, -3)}.tsx`] : [])]
-    : [
-        base,
-        `${base}.ts`,
-        `${base}.tsx`,
-        `${base}.mts`,
-        `${base}.json`,
-        `${base}/index.ts`,
-        `${base}/index.tsx`,
-      ];
-  return (
-    candidates.find((candidate) => {
-      const absolute = resolve(REPO_ROOT, candidate);
-      return existsSync(absolute) && statSync(absolute).isFile();
-    }) ?? null
-  );
-}
-
-function hasRuntimeBindings(importClause: ts.ImportClause | undefined): boolean {
-  if (!importClause) return true;
-  if (importClause.isTypeOnly) return false;
-  if (importClause.name || importClause.namedBindings?.kind === ts.SyntaxKind.NamespaceImport) return true;
-  if (importClause.namedBindings?.kind !== ts.SyntaxKind.NamedImports) return false;
-  return importClause.namedBindings.elements.some((element) => !element.isTypeOnly);
-}
-
-function runtimeImports(path: string): string[] {
-  // JSON data has no imports; parsing the multi-MB packed catalog as TypeScript
-  // only burns time and cannot contribute closure members.
-  if (extname(path) === ".json") return [];
-  const source = readFileSync(resolve(REPO_ROOT, path), "utf8");
-  const sourceFile = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  const imports: string[] = [];
-  function visit(node: ts.Node): void {
-    if (ts.isImportDeclaration(node) && hasRuntimeBindings(node.importClause)) {
-      const specifier = node.moduleSpecifier;
-      if (ts.isStringLiteralLike(specifier)) imports.push(specifier.text);
-    }
-    if (ts.isExportDeclaration(node) && !node.isTypeOnly && node.moduleSpecifier &&
-      (!node.exportClause || !ts.isNamedExports(node.exportClause) ||
-        node.exportClause.elements.some((element) => !element.isTypeOnly))) {
-      const specifier = node.moduleSpecifier;
-      if (ts.isStringLiteralLike(specifier)) imports.push(specifier.text);
-    }
-    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-      const specifier = node.arguments[0];
-      if (specifier && ts.isStringLiteralLike(specifier)) imports.push(specifier.text);
-    }
-    ts.forEachChild(node, visit);
-  }
-  visit(sourceFile);
-  return imports;
-}
-
-function collectRuntimeImportClosure(): Set<string> {
-  const closure = new Set<string>();
-  const pending = [CANDIDATE_ENTRY, CHUNKED_EVAL_PLAN_ENTRY, EVALUATOR_ENTRY, POLICY_ENTRY, LANE_CATALOG_ENTRY];
-  while (pending.length > 0) {
-    const current = pending.pop();
-    if (!current || closure.has(current) || current === MANIFEST_PATH) continue;
-    closure.add(current);
-    for (const specifier of runtimeImports(current)) {
-      const imported = resolveStaticImport(current, specifier);
-      if (imported && !closure.has(imported)) pending.push(imported);
-    }
-  }
-  return closure;
-}
-
+const buildV9EvaluationBuildManifest = (root: string) => buildManifest(root, V9_SCORE_EVALUATOR_SOURCE_PATHS);
 const roots = createTempRepoTracker("pharos-v9-build-manifest");
 afterEach(() => roots.cleanup());
 // JSON data members hash their canonical parse, so fixtures must be valid JSON.
@@ -145,9 +64,11 @@ describe("Safety Score v9 evaluation-build manifest", () => {
   it("enrolls every fixed identity input and recursive capture summaries for regeneration", () => {
     const artifact = GENERATED_ARTIFACT_REGISTRY
       .find((entry: { id: string }) => entry.id === "safety-score-v9-evaluation-build")!;
+    expect(artifact.outputPaths).toContain("scripts/lib/safety-score-v9-evaluation-inputs.mts");
     expect(artifact.sourcePaths).toEqual(expect.arrayContaining([
       ...V9_EVALUATION_BUILD_SOURCE_PATHS,
-      "scripts/lib/safety-score-v9-evaluation-inputs.mts",
+      "scripts/lib/safety-score-v9-evaluation-closure.mts",
+      "scripts/lib/safety-score-v9-evaluation-data.mts",
       "scripts/lib/mechanism-measurement/capture-summary.ts",
       "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json",
     ]));
@@ -155,6 +76,7 @@ describe("Safety Score v9 evaluation-build manifest", () => {
     // the data assertion above keeps every fixed identity source enrolled.
     for (const source of [
       V9_EVALUATION_BUILD_SOURCE_PATHS[0]!,
+      "shared/data/entities/aliases.json",
       "shared/data/safety-score-v9/mechanism-measurements/one.summary.json",
       "shared/data/safety-score-v9/mechanism-measurements/nested/deleted.summary.json",
       "scripts/lib/mechanism-measurement/capture-summary.ts",
@@ -173,14 +95,17 @@ describe("Safety Score v9 evaluation-build manifest", () => {
   });
   it("pins exactly the offline candidate import graph, reviewed score inputs and catalog decoder", () => {
     const root = fixtureRoot();
-    const paths = collectV9EvaluationBuildSourcePaths(root);
+    const actual = collectV9EvaluatorSourcePaths(REPO_ROOT);
+    const paths = collectV9EvaluationBuildSourcePaths(REPO_ROOT, actual);
     const expected = [...new Set([
-      ...collectRuntimeImportClosure(),
+      ...V9_SCORE_EVALUATOR_SOURCE_PATHS,
       ...V9_SCORE_INPUT_DATA_PATHS,
       "shared/types/worker-catalog.ts",
       "worker/src/lib/full-stablecoin-catalog.ts",
     ])].sort();
     expect(paths).toEqual(expected);
+    expect(actual).toEqual(V9_SCORE_EVALUATOR_SOURCE_PATHS);
+    expect(paths.some((path) => path.startsWith("shared/data/entities/"))).toBe(false);
     expect(new Set(paths).size).toBe(paths.length);
     expect(V9_SCORE_EVALUATOR_SOURCE_PATHS).toContain(EVALUATOR_ENTRY);
     expect(V9_SCORE_EVALUATOR_SOURCE_PATHS).toContain("shared/lib/safety-score-v9/compile.ts");
@@ -224,6 +149,37 @@ describe("Safety Score v9 evaluation-build manifest", () => {
       expect(paths).not.toContain(path);
     }
     expect(buildV9EvaluationBuildManifest(root)).toEqual(buildV9EvaluationBuildManifest(root));
+  });
+
+  it("binds custody scope and eligibility while ignoring other alias surfaces", () => {
+    const root = fixtureRoot();
+    const dir = "shared/data/entities";
+    mkdirSync(resolve(root, dir), { recursive: true });
+    for (const file of ["aliases.json", "entities.json", "non-entity-dispositions.json"]) {
+      copyFileSync(resolve(REPO_ROOT, dir, file), resolve(root, dir, file));
+    }
+    const path = resolve(root, dir, "aliases.json");
+    const source = JSON.parse(readFileSync(path, "utf8"));
+    const digest = () => {
+      writeFileSync(path, JSON.stringify(source));
+      writeFileSync(resolve(root, "shared/data/safety-score-v9/custody-entities.generated.json"), JSON.stringify(buildCustodyEntities(root)));
+      return buildV9EvaluationBuildManifest(root).digest;
+    };
+    const before = digest();
+    const binding = { raw: "Fixture", entityId: source.aliases[0].entityId, confidence: "verified",
+      exposureLayer: "direct", surfaces: ["oracle-provider", "bridge-protocol"], scopeCoinIds: ["usdt-tether"] };
+    source.aliases.push(binding);
+    expect(digest()).toBe(before);
+    binding.surfaces.push("custody-provider");
+    const custody = digest();
+    expect(custody).not.toBe(before);
+    binding.surfaces = ["custody-provider"];
+    expect(digest()).toBe(custody);
+    binding.confidence = "probable";
+    expect(digest()).not.toBe(custody);
+    binding.confidence = "verified";
+    binding.scopeCoinIds = ["usdc-circle"];
+    expect(digest()).not.toBe(custody);
   });
 
   it.each([
@@ -274,17 +230,15 @@ describe("Safety Score v9 evaluation-build manifest", () => {
     expect(alias).toBeDefined();
     const decoder = posix.normalize(posix.join("worker", unquote(alias?.value) ?? ""));
     expect(V9_EVALUATION_BUILD_SOURCE_PATHS).toContain(decoder);
-    const packed = runtimeImports(decoder)
-      .map((specifier) => resolveStaticImport(decoder, specifier))
-      .find((path) => path?.endsWith("coins.worker-full.generated.json"));
-    expect(packed).toBeDefined();
+    const packed = "shared/data/stablecoins/coins.worker-full.generated.json";
+    expect(evaluatorRuntimeImports(REPO_ROOT, decoder)).toContain(packed);
     expect(V9_EVALUATION_BUILD_SOURCE_PATHS).toContain(packed);
     const root = fixtureRoot();
     const before = buildV9EvaluationBuildManifest(root);
     writeFileSync(resolve(root, decoder), "changed decoder\n");
     const changedDecoder = buildV9EvaluationBuildManifest(root);
     expect(changedDecoder.digest).not.toBe(before.digest);
-    writeFileSync(resolve(root, packed!), fixtureBytes(packed!, "changed full metadata"));
+    writeFileSync(resolve(root, packed), fixtureBytes(packed, "changed full metadata"));
     expect(buildV9EvaluationBuildManifest(root).digest).not.toBe(changedDecoder.digest);
   });
 

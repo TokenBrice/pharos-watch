@@ -411,6 +411,24 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     ],
   }),
   generatedArtifact({
+    id: "safety-score-v9-custody-entities",
+    buildLifecycle: "compile-input",
+    checkCommand: "node --import tsx scripts/build-data/generate-safety-score-v9-custody-entities.ts --check",
+    command: "node --import tsx scripts/build-data/generate-safety-score-v9-custody-entities.ts",
+    bootstrap: true,
+    dependsOn: [],
+    outputPaths: ["shared/data/safety-score-v9/custody-entities.generated.json"],
+    phase: 0,
+    script: "scripts/build-data/generate-safety-score-v9-custody-entities.ts",
+    sourcePaths: [
+      "shared/data/entities/aliases.json",
+      "shared/data/entities/entities.json",
+      "shared/data/entities/non-entity-dispositions.json",
+      "shared/lib/entities/resolve.ts",
+      "shared/types/entities.ts",
+    ],
+  }),
+  generatedArtifact({
     id: "safety-score-v9-evaluation-build",
     buildLifecycle: "maintenance-only",
     // Regenerated once per integration head, not per commit: CI prepare still
@@ -421,16 +439,22 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     bootstrap: true,
     // The packed score-input bytes must exist before their identity is hashed.
     dependsOn: [
-      "safety-score-v9-sharded-registries",
+      "safety-score-v9-sharded-registries", "safety-score-v9-custody-entities",
       "stablecoin-worker-full-catalog", "safety-score-v9-incident-runtime", "stablecoin-client-registry",
       "safety-score-v9-shock-coverage-registry", "safety-score-v9-lane-emitter-descriptors",
     ],
-    outputPaths: ["shared/data/safety-score-v9/evaluation-build-manifest-v1.ts"],
+    outputPaths: [
+      "scripts/lib/safety-score-v9-evaluation-inputs.mts",
+      "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts",
+    ],
     phase: 2,
     script: "scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts",
     sourcePaths: [
       ...V9_EVALUATION_BUILD_SOURCE_PATHS,
-      "scripts/lib/safety-score-v9-evaluation-inputs.mts",
+      "scripts/lib/safety-score-v9-evaluation-closure.mts",
+      "scripts/lib/safety-score-v9-evaluation-data.mts",
+      "scripts/lib/package-imports.mts",
+      "package.json",
       "scripts/lib/mechanism-measurement/capture-summary.ts",
       "scripts/lib/mechanism-measurement/shock-schema.ts",
       "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json",
