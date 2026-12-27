@@ -605,7 +605,9 @@ describe("buildFxReferenceClosureMarks", () => {
     const prices = Object.assign(new Map<string, number>(), { marketMarks: marks });
     expect(getClosedReferenceDexValuation(prices, id, at)?.mark).toMatchObject({ priceUsd: 1.09, source: "fx-reference:peggedEUR" });
     expect(getAdmittedDexMarketMark(prices, id, at)).toBeNull();
-    expect(buildFxReferenceClosureMarks(new Map([[id, 1.09]]), refs, at, [id]).size).toBe(0);
+    for (const [price, value] of [[1.1, 1.09], [1.09 * 1.0152, undefined], [NaN, undefined]] as const) {
+      expect(buildFxReferenceClosureMarks(new Map([[id, price]]), refs, at, [id]).get(id)?.priceUsd).toBe(value);
+    }
     expect(buildFxReferenceClosureMarks(new Map(), refs, Date.parse("2026-11-20T15:00:00Z") / 1000, [id]).size).toBe(0);
     expect(isClosureValuationMark(marks.get(id), at, fixing + 7 * 86_400)).toBe(false);
   });

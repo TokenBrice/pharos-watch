@@ -8,9 +8,12 @@ import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { configuredPrimaryUpstreamKeys, readDexPriceLineage } from "../../../lib/dex-liquidity-price-lineage";
+import { pricesAgreeWithinBps } from "../../../lib/price-divergence";
+import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
+import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import type { DexAmmExecutionToken } from "@shared/types/dex-execution";
 import type { StablecoinData } from "@shared/types/supply";
-import { isEligibleDexMarketMarkSource, type DexMarketMark, type DexValuationPrices } from "../../../lib/dex-api-token-pricing";
+import { hasIndependentMarketFamilies, isEligibleDexMarketMarkSource, type DexMarketMark, type DexValuationPrices } from "../../../lib/dex-api-token-pricing";
 import {
   classifyPrimaryDepegTrust,
   hasFreshMultiSourcePrimaryAgreement,
@@ -32,6 +35,25 @@ function marketMarkSourceScope(asset: StablecoinData): "market" | "curve-pools" 
   });
   if (!eligible) return null;
   return sources.includes("curve-onchain") ? "curve-pools" : "market";
+}
+
+/** Re-proves the non-DEX subset of a DEX-backed price before it can value a leg. */
+function admitIndependentMarketMark(asset: StablecoinData, nowSec: number): DexMarketMark | null {
+  const mark = asset.independentMarketMark;
+  if (!mark || WORKER_TRACKED_META_BY_ID.get(asset.id)?.flags.navToken) return null;
+  const { priceUsd, observedAtSec, observedAtMode, source } = mark;
+  const sources = normalizePricingSourceKeys(source);
+  const agreeing = normalizePricingSourceKeys(asset.agreeSources);
+  if (!hasIndependentMarketFamilies(sources) || !sources.every((key) => agreeing.includes(key))) return null;
+  if (!Number.isSafeInteger(observedAtSec) || observedAtSec <= 0 || observedAtSec > nowSec ||
+    nowSec - observedAtSec > DEPEG_PRIMARY_PRICE_MAX_AGE_SEC ||
+    (observedAtMode !== "upstream" && observedAtMode !== "local_fetch")) return null;
+  if (!Number.isFinite(priceUsd) || priceUsd <= 0 ||
+    !pricesAgreeWithinBps(priceUsd, asset.price ?? Number.NaN, DIVERGENCE_THRESHOLD_BPS)) return null;
+  const { upstreamKeys, pricePoolKeys } = readDexPriceLineage(mark);
+  if (pricePoolKeys || upstreamKeys?.length === 0 || upstreamKeys?.some(isCanonicalPricePoolKey)) return null;
+  return { priceUsd, observedAtSec, source, corroboration: "multi-source",
+    ...(observedAtMode === "upstream" ? { observedAtMode } : {}), ...(upstreamKeys ? { upstreamKeys } : {}) };
 }
 
 /** A navToken's guarded NAV reference for measured-execution input legs: the
@@ -101,6 +123,8 @@ export async function loadTrackedStablecoinMaps(
             referencePriceObservedAt: observedAt!,
           });
           const scope = observedAt === asset.priceObservedAt ? marketMarkSourceScope(asset) : null;
+          const independentMark = scope === "market" ? null : admitIndependentMarketMark(asset, syncStartSec);
+          if (independentMark) marketMarks.set(asset.id, independentMark);
           if (scope) {
             const lineage = readDexPriceLineage(asset);
             const mark: DexMarketMark = { priceUsd: asset.price, observedAtSec: observedAt!, source: asset.priceSource,

@@ -237,6 +237,19 @@ describe("buildPrimaryConsensusResults", () => {
     }
   });
 
+  it("keeps a DEX-backed EURCV quote's market subset only with two families and a hard venue", () => {
+    const id = "eurcv-societe-generale-forge", asset = { ...usg, id, symbol: "EURCV", geckoId: "eurcv" }, maps = emptyQuotes();
+    maps.cgQuotes.set("eurcv", { price: 1.09, observedAt: usgNow - 30, observedAtMode: "upstream" });
+    maps.curvePrices.set(id, 1.092); maps.curveObservedAtByCoinId.set(id, usgNow - 90); maps.curvePricePoolKeysByCoinId.set(id, [usgPool]);
+    maps.usdcAnchorVenueKey = "venue:kraken";
+    const mixed = consensusFor(asset, maps);
+    expect(mixed?.source).toBe("coingecko+curve-onchain");
+    expect(mixed).not.toHaveProperty("independentMarketMark");
+    maps.bitstampPrices.set("EURCV", 1.091); maps.bitstampObservedAtBySymbol.set("EURCV", usgNow - 60);
+    expect(consensusFor(asset, maps)).toMatchObject({ observedAt: usgNow - 90, independentMarketMark: {
+      priceUsd: 1.0905, observedAtSec: usgNow - 60, observedAtMode: "upstream", source: "bitstamp+coingecko" } });
+  });
+
   it("withholds an undated CoinGecko price from primary consensus", () => {
     const q = emptyQuotes(); q.cgQuotes.set("freedom-dollar", { price: 0.842295, observedAt: null, observedAtMode: null });
     expect(consensusFor({ id: "fusd-freedom-dollar", name: "Freedom Dollar", symbol: "FUSD", geckoId: "freedom-dollar" }, q)).toBeUndefined();

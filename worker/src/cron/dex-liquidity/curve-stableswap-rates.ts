@@ -5,6 +5,7 @@ import {
 } from "@shared/types/exit-route-identity";
 import type { DexAmmExecutionModel, DexExecutionCapabilityGate } from "@shared/types/dex-execution";
 import { toTokenUnits } from "@shared/lib/math";
+import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import {
   DEX_VOLUME_OBSERVATION_MAX_AGE_SEC,
   classifyDexPoolVolumeObservation,
@@ -1188,7 +1189,7 @@ function resolveIndependentCounterMark(input: {
     raw &&
     !raw.fxReference &&
     raw.observedAtMode === "upstream" &&
-    raw.priceUsd === stablecoinPriceById?.get(counterId) &&
+    pricesAgreeWithinBps(raw.priceUsd, stablecoinPriceById?.get(counterId) ?? Number.NaN, DIVERGENCE_THRESHOLD_BPS) &&
     Number.isFinite(raw.priceUsd) &&
     raw.priceUsd > 0 &&
     raw.source.trim().length > 0 &&

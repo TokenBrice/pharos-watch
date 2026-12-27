@@ -2,11 +2,14 @@ import type { PriceValidationReferences } from "./price-validation";
 import type { FxSourceCadence } from "@shared/types/fx-reference";
 import type { FxRateSourceMode } from "./fx-rate-state";
 import { inferFxSourceCadence } from "./fx-cadence";
-import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEX_FRESHNESS_SEC, getDepegThresholdBps } from "@shared/lib/depeg-config";
+import { relativeBps } from "@shared/lib/depeg-signals";
+import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { getReferenceMarket, getReferenceMarketClosureStart } from "@shared/lib/reference-market-hours";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { buildPriceValidationContext, getFreshReferencePriceForContext, getReferencePriceForContext } from "./price-validation";
+import { pricesAgreeWithinBps } from "./price-divergence";
 import { isUsdReferenceSymbol, normalizeDexSymbol } from "./dex-cron-constants";
 import { logWorkerEvent } from "./structured-log";
 import { resolveTrackedStablecoinId } from "./dex-liquidity-token-resolution";
@@ -48,6 +51,14 @@ export function isEligibleDexMarketMarkSource(source: string): boolean {
   );
 }
 
+/** At least two independent source families, all eligible as market marks, including one hard market. */
+export function hasIndependentMarketFamilies(sources: readonly string[]): boolean {
+  if (!sources.every(isEligibleDexMarketMarkSource)) return false;
+  const entries = sources.map((source) => getPricingSourceRegistryEntry(source)!);
+  return new Set(entries.map((entry) => entry.depegSourceFamily)).size >= 2 &&
+    entries.some((entry) => entry.trustTier === "hard_market");
+}
+
 export function getAdmittedDexMarketMark(
   prices: DexValuationPrices | undefined,
   stablecoinId: string,
@@ -57,7 +68,8 @@ export function getAdmittedDexMarketMark(
 ): DexMarketMark | null {
   const mark = marks?.get(stablecoinId);
   if (
-    !mark || mark.fxReference || mark.priceUsd !== prices?.get(stablecoinId) ||
+    !mark || mark.fxReference ||
+    !pricesAgreeWithinBps(mark.priceUsd, prices?.get(stablecoinId) ?? Number.NaN, DIVERGENCE_THRESHOLD_BPS) ||
     !Number.isFinite(mark.priceUsd) || mark.priceUsd <= 0 || !mark.source.trim() ||
     !Number.isSafeInteger(assessedAtSec) ||
     !Number.isSafeInteger(mark.observedAtSec) || mark.observedAtSec <= 0 ||
@@ -95,8 +107,9 @@ export function isClosureValuationMark<T extends ClosureMarkFields>(
 }
 
 /**
- * Closed-session FX reference marks for assets without a tracked price, the ones open-session measured
- * valuation prices by their FX reference. Built only while the asset's reference market is closed.
+ * Closed-session FX reference marks for assets without a market mark. A tracked price never sets the
+ * mark's value; it only withholds the reference from a coin trading at or beyond its depeg threshold.
+ * Built only while the asset's reference market is closed.
  */
 export function buildFxReferenceClosureMarks(
   prices: DexValuationPrices,
@@ -106,13 +119,16 @@ export function buildFxReferenceClosureMarks(
 ): Map<string, DexMarketMark> {
   const marks = new Map<string, DexMarketMark>();
   for (const id of stablecoinIds) {
-    if (prices.has(id) || prices.marketMarks?.has(id)) continue;
+    if (prices.marketMarks?.has(id)) continue;
     const context = buildPriceValidationContext({ stablecoinId: id });
     const pegKey = context.pegType;
     if (context.navToken || !pegKey || getReferenceMarketClosureStart(getReferenceMarket(context.pegCurrency), assessedAtSec) == null) continue;
     const priceUsd = getFreshReferencePriceForContext(context, references, assessedAtSec);
     const observedAtSec = references?.updatedAtByPeg?.[pegKey];
     if (priceUsd == null || observedAtSec == null) continue;
+    const trackedPrice = prices.get(id);
+    if (trackedPrice !== undefined &&
+      !((relativeBps(trackedPrice, priceUsd)?.absRawBps ?? Infinity) < getDepegThresholdBps(pegKey))) continue;
     const mode = references?.sourceModeByPeg?.[pegKey];
     marks.set(id, { priceUsd, observedAtSec, source: `fx-reference:${pegKey}`, fxReference: {
       pegKey, cadence: inferFxSourceCadence(pegKey, references?.sourceCadenceByPeg?.[pegKey]),

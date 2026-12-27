@@ -422,6 +422,7 @@ export function stampPriceMetadata(
   delete asset.priceQuoteBasis;
   delete asset.pricePoolKeys;
   delete asset.upstreamKeys;
+  delete asset.independentMarketMark;
   delete asset.parityQuoteUnit;
   asset.priceSelectedSource = selectedSource ?? source;
   asset.priceConfidence = confidence ?? null;
@@ -493,6 +494,7 @@ export function clearPriceMetadata(asset: PeggedAsset): void {
   delete asset.priceQuoteBasis;
   delete asset.pricePoolKeys;
   delete asset.upstreamKeys;
+  delete asset.independentMarketMark;
   delete asset.parityQuoteUnit;
   asset.priceSource = undefined;
   asset.priceSelectedSource = null;
