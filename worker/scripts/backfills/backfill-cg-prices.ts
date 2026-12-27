@@ -5,7 +5,12 @@ import { cgUrl, cgHeaders } from "../../src/lib/coingecko";
 import { USER_AGENT } from "../../src/lib/constants";
 import { batchExecute } from "../../src/lib/db";
 import { CoinGeckoMarketChartSchema } from "../../src/lib/external-api-schemas";
-import { SUPPLY_HISTORY_MARKET_PRICE_SQL, SUPPLY_HISTORY_REPAIR_MARKET_QUOTE_SQL } from "../../src/lib/supply-history-db";
+import {
+  SUPPLY_HISTORY_INSERT_MISSING_SQL,
+  SUPPLY_HISTORY_MARKET_PRICE_SQL,
+  SUPPLY_HISTORY_REPAIR_MARKET_QUOTE_SQL,
+  writeSupplyHistoryBatch,
+} from "../../src/lib/supply-history-db";
 import { fetchJsonWithRetry } from "../../src/lib/fetch-retry";
 import { jsonResponse } from "../../src/lib/api-response";
 import { RATE_LIMITS } from "../../src/lib/rate-limit";
@@ -151,19 +156,13 @@ async function executeBackfillCgPrices(db: D1Database, url: URL, cgApiKey?: stri
           if (mcap !== undefined && !isCoinGeckoSupplyAuthority(meta, date)) {
             supplyRowsSkipped++;
           } else if (mcap !== undefined) {
-            supplyInserts.push(
-              db
-                .prepare(
-                  "INSERT OR IGNORE INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price) VALUES (?, ?, ?, ?)",
-                )
-                .bind(meta.id, date, mcap, price),
-            );
+            supplyInserts.push(db.prepare(SUPPLY_HISTORY_INSERT_MISSING_SQL).bind(meta.id, date, mcap, price));
           }
         }
       }
 
       const pricesFilled = await batchExecute(db, priceRepairs);
-      const rowsInserted = await batchExecute(db, supplyInserts);
+      const rowsInserted = await writeSupplyHistoryBatch(db, supplyInserts);
 
       totalPricesFilled += pricesFilled;
       totalRowsInserted += rowsInserted;
