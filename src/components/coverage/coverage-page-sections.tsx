@@ -1,29 +1,26 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, SearchX, X } from "lucide-react";
 import { formatCoverageRatio } from "@shared/lib/format";
 import { getPricingSourceLabel } from "@shared/lib/pricing-sources";
 import { CoverageLensSummary } from "@/components/coverage/coverage-lens-summary";
 import { FilterSearchInput } from "@/components/filter-search-input";
 import { SafetyScoreDataCoverage } from "@/components/safety-scores/data-coverage-module";
-import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
-import { TablePagination } from "@/components/table-pagination";
+import { TableCell, TableHead, TableRow } from "@/components/table";
+import { ReferenceTable } from "@/components/reference-table";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useReferenceTablePage } from "@/hooks/use-reference-table-page";
 import { COVERAGE_FEATURES, type CoverageRow } from "@/lib/coverage";
 import {
   AUTHORITATIVE_ACCENT,
   FEATURE_ACCENT_CLASSES,
   getLegendGroups,
-} from "@/lib/coverage-page-config";
-import {
-  COVERAGE_FEATURE_SORT_KEYS,
-  COVERAGE_MATRIX_SORT_OPTIONS,
+  WEAKEST_SORT_OPTIONS,
+  SORT_OPTIONS,
   getCoverageMatrixFilterGroups,
-  type CoverageMatrixFilterKey,
-  type CoverageMatrixSortKey,
-} from "@/components/coverage/coverage-matrix-controls";
+  type CoverageFilterKey,
+  type CoverageSortKey,
+} from "@/lib/coverage-page-config";
 import { SOURCE_DEPTH_TARGET } from "@/lib/price-source-depth";
 import { cn } from "@/lib/utils";
 import { CoverageBadge } from "@/components/coverage/coverage-badge";
@@ -76,7 +73,7 @@ export function CoverageFeatureSnapshotCard({
   "featureSummaries" | "sourceDepthProgress" | "widestFeature" | "narrowestFeature" | "mostConcentratedFeature"
 > & {
   lenses?: CoveragePageModel["featureSummaries"];
-  onFilterFeature?: (filter: CoverageMatrixFilterKey) => void;
+  onFilterFeature?: (filter: CoverageFilterKey) => void;
 }) {
   const activeCoinTotal = featureSummaries.reduce((total, summary) => Math.max(total, summary.totalCount), 0);
   const knownCoveragePcts = featureSummaries
@@ -347,24 +344,22 @@ export function CoveragePricingSourcesCard({
   );
 }
 
-export interface CoverageMatrixCardProps
-  extends Pick<
-    CoveragePageModel,
-    | "logos"
-    | "rows"
-    | "search"
-    | "setSearch"
-    | "filteredRows"
-    | "hasActiveFilters"
-    | "resetFilters"
-    | "unavailableFeatures"
-    | "dataAsOfMs"
-  > {
-  filter: CoverageMatrixFilterKey;
-  setFilter: (next: CoverageMatrixFilterKey) => void;
-  sort: CoverageMatrixSortKey;
-  setSort: (next: CoverageMatrixSortKey) => void;
-}
+export type CoverageMatrixCardProps = Pick<
+  CoveragePageModel,
+  | "logos"
+  | "rows"
+  | "search"
+  | "setSearch"
+  | "filteredRows"
+  | "hasActiveFilters"
+  | "resetFilters"
+  | "unavailableFeatures"
+  | "dataAsOfMs"
+  | "filter"
+  | "setFilter"
+  | "sort"
+  | "setSort"
+>;
 
 const COVERAGE_COLUMN_GUIDE_ID = "coverage-matrix-column-guide";
 const COVERAGE_COLUMN_GUIDE_TEXT = COVERAGE_FEATURES.map(
@@ -382,84 +377,35 @@ function CoverageMatrixTable({
   rows: readonly CoverageRow[];
   totalCount: number;
   logos: Record<string, string> | undefined;
-  sort: CoverageMatrixSortKey;
-  setSort: (next: CoverageMatrixSortKey) => void;
+  sort: CoverageSortKey;
+  setSort: (next: CoverageSortKey) => void;
   resetKey: string;
 }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const { page, totalPages, pageStartIndex, rangeStart, rangeEnd, setPage } = useReferenceTablePage({
-    totalRows: rows.length,
-    pageSize: COVERAGE_PAGE_SIZE,
-    param: "page",
-    resetKey,
-  });
-  const pageRows = rows.slice(pageStartIndex, pageStartIndex + COVERAGE_PAGE_SIZE);
-
-  const goToPage = useCallback(
-    (next: number) => {
-      setPage(next);
-      const top = rootRef.current?.getBoundingClientRect().top;
-      if (top != null && top < 0) rootRef.current?.scrollIntoView({ block: "start" });
-    },
-    [setPage],
-  );
-
-  const isFiltered = totalCount !== rows.length;
   const stablecoinAriaSort: "ascending" | "descending" | "none" =
     sort === "name" ? "ascending" : sort === "market-cap" ? "descending" : "none";
   const isStablecoinSorted = stablecoinAriaSort !== "none";
 
-  const renderPagination = (bordered: boolean) => (
-    <TablePagination
-      bordered={bordered}
-      page={page - 1}
-      totalPages={totalPages}
-      rangeStart={rangeStart}
-      rangeEnd={rangeEnd}
-      total={rows.length}
-      noun="coins"
-      onPrevious={() => goToPage(page - 1)}
-      onNext={() => goToPage(page + 1)}
-      showControls={totalPages > 1}
-      supplementaryText={
-        isFiltered || totalPages > 1 ? (
-          <>
-            {totalPages > 1 ? `Page ${page} of ${totalPages}` : null}
-            {isFiltered && totalPages > 1 ? " · " : null}
-            {isFiltered ? `filtered from ${totalCount.toLocaleString("en-US")}` : null}
-          </>
-        ) : null
-      }
-    />
-  );
-
   return (
-    <div ref={rootRef} className="scroll-mt-[var(--table-header-top,0px)]">
+    <>
       <p id={COVERAGE_COLUMN_GUIDE_ID} className="sr-only">
         {COVERAGE_COLUMN_GUIDE_TEXT}
       </p>
-      <TableFrame
+      <ReferenceTable
         tableId="coverage-matrix"
         testId="coverage-matrix-table"
         caption={`Per-coin feature availability across ${totalCount} active stablecoins.`}
-        captionClassName="sr-only"
-        chrome="default"
-        density="compact"
-        stickyHeader
-        className="hidden overflow-clip @5xl:block"
+        rows={rows}
+        totalCount={totalCount}
+        getRowKey={(row) => row.id}
+        noun="coins"
+        pageSize={COVERAGE_PAGE_SIZE}
+        resetKey={resetKey}
         tableClassName="w-full min-w-[1220px] border-collapse"
         tableProps={{ "aria-describedby": COVERAGE_COLUMN_GUIDE_ID }}
         viewportClassName="overflow-x-auto overscroll-x-contain scroll-shadow [--table-header-top:0px] min-[1360px]:overflow-visible min-[1360px]:bg-none min-[1360px]:[--table-header-top:var(--sticky-header-bottom,3.75rem)]"
-        viewportProps={{
-          compactBottomPadding: false,
-          horizontal: false,
-          mobileScrollHint: false,
-          overscrollX: false,
-          scrollShadow: false,
-        }}
-        footerSlot={renderPagination(true)}
-      >
-        <TableHeader>
+        cardClassName="[contain-intrinsic-size:auto_220px] [content-visibility:auto]"
+        cardPaginationClassName="pharos-card-shell mt-3 overflow-hidden"
+        head={
           <TableRow className="hover:bg-transparent">
             <TableHead
               scope="col"
@@ -496,7 +442,7 @@ function CoverageMatrixTable({
               </button>
             </TableHead>
             {COVERAGE_FEATURES.map((feature) => {
-              const featureSortKey = COVERAGE_FEATURE_SORT_KEYS[feature.key];
+              const featureSortKey = WEAKEST_SORT_OPTIONS.find((option) => option.feature === feature.key)?.key;
               const isSorted = featureSortKey != null && sort === featureSortKey;
               const headerLabel =
                 feature.shortLabel === feature.label ? (
@@ -547,36 +493,25 @@ function CoverageMatrixTable({
               );
             })}
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {pageRows.map((row) => (
-            <TableRow key={row.id} rowIntent="scan" className="group">
-              <TableHead
-                scope="row"
-                className="sticky left-0 z-1 h-auto w-[200px] min-w-[200px] max-w-[200px] whitespace-normal border-r border-border/60 bg-card px-4 py-2.5 text-left font-normal text-foreground shadow-[var(--table-sticky-column-shadow)] transition-colors group-hover:bg-[var(--table-row-hover)] min-[1360px]:shadow-none"
-              >
-                <CoverageCoinIdentity row={row} logoSrc={logos?.[row.id]} logoSize={24} linked />
-              </TableHead>
-              {COVERAGE_FEATURES.map((feature) => (
-                <TableCell key={feature.key} className="px-1.5 py-2.5 align-middle">
-                  <CoverageBadge status={row.statuses[feature.key]} compact />
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </TableFrame>
-      <div className="@5xl:hidden">
-        <ul className="space-y-3">
-          {pageRows.map((row) => (
-            <li key={row.id} className="[contain-intrinsic-size:auto_220px] [content-visibility:auto]">
-              <CoverageMobileCard row={row} logoSrc={logos?.[row.id]} />
-            </li>
-          ))}
-        </ul>
-        <div className="pharos-card-shell mt-3 overflow-hidden">{renderPagination(false)}</div>
-      </div>
-    </div>
+        }
+        renderRow={(row) => (
+          <TableRow rowIntent="scan" className="group">
+            <TableHead
+              scope="row"
+              className="sticky left-0 z-1 h-auto w-[200px] min-w-[200px] max-w-[200px] whitespace-normal border-r border-border/60 bg-card px-4 py-2.5 text-left font-normal text-foreground shadow-[var(--table-sticky-column-shadow)] transition-colors group-hover:bg-[var(--table-row-hover)] min-[1360px]:shadow-none"
+            >
+              <CoverageCoinIdentity row={row} logoSrc={logos?.[row.id]} logoSize={24} linked />
+            </TableHead>
+            {COVERAGE_FEATURES.map((feature) => (
+              <TableCell key={feature.key} className="px-1.5 py-2.5 align-middle">
+                <CoverageBadge status={row.statuses[feature.key]} compact />
+              </TableCell>
+            ))}
+          </TableRow>
+        )}
+        renderCard={(row) => <CoverageMobileCard row={row} logoSrc={logos?.[row.id]} />}
+      />
+    </>
   );
 }
 
@@ -662,11 +597,11 @@ export function CoverageMatrixCard(model: CoverageMatrixCardProps) {
             <span className="pharos-label shrink-0">Sort</span>
             <select
               value={model.sort}
-              onChange={(event) => model.setSort(event.target.value as CoverageMatrixSortKey)}
+              onChange={(event) => model.setSort(event.target.value as CoverageSortKey)}
               className="pharos-focus-ring h-11 rounded-md border border-border/65 bg-background/45 px-3 text-sm text-foreground transition-colors hover:border-foreground/20 sm:h-9"
               aria-label="Sort coverage table"
             >
-              {COVERAGE_MATRIX_SORT_OPTIONS.map((group) => (
+              {SORT_OPTIONS.map((group) => (
                 <optgroup key={group.group} label={group.group}>
                   {group.options.map((option) => (
                     <option key={option.key} value={option.key}>

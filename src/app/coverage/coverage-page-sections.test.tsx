@@ -155,6 +155,8 @@ describe("CoverageMatrixCard", () => {
     expect(document.getElementById("coverage-matrix-column-guide")?.textContent).toContain("Safety Score:");
 
     const headers = [...table.querySelectorAll("thead th")];
+    expect(table.parentElement?.className).toContain("overflow-x-auto");
+    expect(table.querySelector("tbody th")?.className).toContain("sticky");
     expect(headers[0].className).toContain("sticky");
     expect(headers[0].className).toContain("left-0");
     // No 30-word description prose repeated inside every <th>.

@@ -4,15 +4,15 @@ import { useMemo } from "react";
 import { formatCurrency } from "@shared/lib/format";
 import { summarizeCoverageMarketCap, type CoverageRow } from "@/lib/coverage";
 import {
-  COVERAGE_MATRIX_FILTER_OPTIONS,
-  type CoverageMatrixFilterKey,
-} from "@/components/coverage/coverage-matrix-controls";
+  FILTER_OPTIONS,
+  type CoverageFilterKey,
+} from "@/lib/coverage-page-config";
 
 interface CoverageLensSummaryProps {
   rows: CoverageRow[];
   filteredRows: CoverageRow[];
   search: string;
-  filter: CoverageMatrixFilterKey;
+  filter: CoverageFilterKey;
 }
 
 export function CoverageLensSummary({ rows, filteredRows, search, filter }: CoverageLensSummaryProps) {
@@ -32,7 +32,7 @@ export function CoverageLensSummary({ rows, filteredRows, search, filter }: Cove
           ? ">99%"
           : `${Math.round(filteredMcapSharePct)}%`;
     const activeFilterLabel =
-      COVERAGE_MATRIX_FILTER_OPTIONS.find((option) => option.key === filter)?.label ?? "All";
+      FILTER_OPTIONS.find((option) => option.key === filter)?.label ?? "All";
     const trimmedSearch = search.trim();
     const lensSummary = trimmedSearch
       ? `Search lens: "${trimmedSearch}"`

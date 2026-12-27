@@ -8,11 +8,9 @@ import {
   COVERAGE_GAP_BAR_CLASS,
   FEATURE_ACCENT_CLASSES,
   FEATURE_ICON,
-} from "@/lib/coverage-page-config";
-import {
   COVERAGE_FEATURE_SNAPSHOT_FILTERS,
-  type CoverageMatrixFilterKey,
-} from "@/components/coverage/coverage-matrix-controls";
+  type CoverageFilterKey,
+} from "@/lib/coverage-page-config";
 import { DisclosurePanel } from "@/components/disclosure-panel";
 import { cn } from "@/lib/utils";
 import { CoverageFeatureLink } from "@/components/coverage/coverage-feature-link";
@@ -98,7 +96,7 @@ export interface CoverageFeatureSnapshotRowProps {
     "atLeastTwoCount" | "atLeastTwoMcapPct" | "agreementCount" | "agreementObservedCount"
   >;
   lenses?: CoverageFeatureSummary[];
-  onFilterFeature?: (filter: CoverageMatrixFilterKey) => void;
+  onFilterFeature?: (filter: CoverageFilterKey) => void;
 }
 
 function getStackedBarItems(summary: CoverageFeatureSummary): CoverageBreakdownItem[] {

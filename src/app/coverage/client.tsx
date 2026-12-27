@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useDeferredValue, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import {
   CoverageFeatureSnapshotCard,
@@ -9,20 +9,13 @@ import {
   CoveragePricingSourcesCard,
   CoverageSafetyScoreDataCard,
 } from "@/components/coverage/coverage-page-sections";
-import {
-  COVERAGE_MATRIX_URL_SCHEMA,
-  filterCoverageMatrixRows,
-  hasCoverageMatrixFilters,
-  type CoverageMatrixFilterKey,
-  type CoverageMatrixSortKey,
-} from "@/components/coverage/coverage-matrix-controls";
+import type { CoverageFilterKey } from "@/lib/coverage-page-config";
 import type { CoveragePageData } from "@/lib/coverage-matrix-model";
 import { buildCoverageFeatureSummary } from "@/lib/coverage";
 import { coverageLensFeatures } from "@/lib/coverage-features";
 import { useYieldAdapterManifest } from "@/hooks/api-hooks";
 import { useCoveragePageModel } from "@/hooks/use-coverage-page-model";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
-import { useUrlState } from "@/hooks/use-url-state";
 
 export default function CoveragePageClient(data: CoveragePageData) {
   const model = useCoveragePageModel(data);
@@ -33,16 +26,10 @@ export default function CoveragePageClient(data: CoveragePageData) {
     [manifest.isPending, model.rows, strategies],
   );
   const prefersReducedMotion = usePrefersReducedMotion();
-  const { state: matrixUrlState, patchState: patchMatrixUrlState } = useUrlState(COVERAGE_MATRIX_URL_SCHEMA);
-  const deferredSearch = useDeferredValue(model.search);
-
-  const setFilter = useCallback(
-    (next: CoverageMatrixFilterKey) => patchMatrixUrlState({ filter: next }),
-    [patchMatrixUrlState],
-  );
+  const { setFilter } = model;
   const handleSnapshotFilter = useCallback(
-    (next: CoverageMatrixFilterKey) => {
-      patchMatrixUrlState({ filter: next });
+    (next: CoverageFilterKey) => {
+      setFilter(next);
       const matrixSection = document.getElementById("coverage-matrix");
       if (!matrixSection) return;
       matrixSection.scrollIntoView({
@@ -50,21 +37,8 @@ export default function CoveragePageClient(data: CoveragePageData) {
         block: "start",
       });
     },
-    [patchMatrixUrlState, prefersReducedMotion],
+    [setFilter, prefersReducedMotion],
   );
-  const setSort = useCallback(
-    (next: CoverageMatrixSortKey) => patchMatrixUrlState({ sort: next }),
-    [patchMatrixUrlState],
-  );
-  const filteredRows = useMemo(
-    () => filterCoverageMatrixRows(model.rows, matrixUrlState.filter, matrixUrlState.sort, deferredSearch),
-    [deferredSearch, matrixUrlState.filter, matrixUrlState.sort, model.rows],
-  );
-  const hasActiveFilters = hasCoverageMatrixFilters(matrixUrlState.filter, model.search);
-  const resetFilters = useCallback(() => {
-    model.setSearch("");
-    patchMatrixUrlState({ filter: "all" });
-  }, [model, patchMatrixUrlState]);
 
   return (
     // The reserve keeps the static sections below the first viewport in every
@@ -84,21 +58,7 @@ export default function CoveragePageClient(data: CoveragePageData) {
             pricingSources={model.pricingSources}
             authoritativeSources={model.authoritativeSources}
           />
-          <CoverageMatrixCard
-            logos={model.logos}
-            rows={model.rows}
-            filter={matrixUrlState.filter}
-            setFilter={setFilter}
-            sort={matrixUrlState.sort}
-            setSort={setSort}
-            search={model.search}
-            setSearch={model.setSearch}
-            filteredRows={filteredRows}
-            hasActiveFilters={hasActiveFilters}
-            resetFilters={resetFilters}
-            unavailableFeatures={model.unavailableFeatures}
-            dataAsOfMs={model.dataAsOfMs}
-          />
+          <CoverageMatrixCard {...model} />
         </>
       )}
     </div>

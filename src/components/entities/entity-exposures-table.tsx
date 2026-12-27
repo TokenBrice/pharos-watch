@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { Search, X } from "lucide-react";
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { useReportCardsV9Table } from "@/hooks/api-hooks";
 import { useCoinStates } from "@/hooks/use-coin-states";
@@ -23,17 +22,21 @@ import {
   GENIUS_STATUS_SHORT_LABELS,
 } from "@shared/lib/genius";
 import type { AliasSurface, EntityKind, EntityRole } from "@shared/types/entities";
-import { getLogoSrc, logosById } from "@/lib/logos";
-import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
-import { CoinStateChip } from "@/components/coin-state-chip";
 import {
   DataTableEmptyRow,
   DataTableShell,
   type DataTableColumn,
 } from "@/components/data-table-shell";
 import { TableCell, TableRow } from "@/components/table";
-import { Input } from "@/components/ui/input";
+import { buildTablePaginationProps } from "@/components/stablecoin-directory/data-table-helpers";
+import { EntityCoinCell } from "./entity-coin-cell";
+import {
+  ENTITY_TABLE_PAGE_SIZE,
+  ENTITY_TABLE_SEARCH_THRESHOLD,
+  EntityTableFilter,
+  EntityTableSearch,
+} from "./entity-table-controls";
 import {
   SURFACE_SHORT_LABELS,
   formatEntityShareLabel,
@@ -49,9 +52,6 @@ interface SupplyRowObservation {
   frozenAt: string | null;
 }
 
-const SCALABILITY_THRESHOLD = 15;
-const PAGE_SIZE = 25;
-
 const SURFACE_FILTER_ORDER: readonly AliasSurface[] = [
   "custody-provider",
   "mica-issuer",
@@ -63,13 +63,6 @@ const SURFACE_FILTER_ORDER: readonly AliasSurface[] = [
   "bridge-protocol",
   "infrastructure-tag",
 ];
-
-const LIFECYCLE_STATUS_LABELS: Readonly<Record<string, string>> = {
-  "pre-launch": "Pre-launch",
-  frozen: "Frozen",
-  delisted: "Delisted",
-  quarantined: "Quarantined",
-};
 
 function cmpText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
@@ -201,7 +194,7 @@ export function EntityExposuresTable({
   }, [rows]);
 
   const showRoleFilters = surfaceCounts.length > 1;
-  const isLargeTable = rows.length > SCALABILITY_THRESHOLD;
+  const isLargeTable = rows.length > ENTITY_TABLE_SEARCH_THRESHOLD;
 
   const filteredRows = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -313,7 +306,7 @@ export function EntityExposuresTable({
     defaultKey: "supply",
     defaultDirection: "desc",
     compareRows,
-    pageSize: isLargeTable ? PAGE_SIZE : Math.max(rows.length, PAGE_SIZE),
+    pageSize: ENTITY_TABLE_PAGE_SIZE,
     resetPageOnTotalChange: true,
   });
 
@@ -446,65 +439,34 @@ export function EntityExposuresTable({
       {showRoleFilters || isLargeTable ? (
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           {showRoleFilters ? (
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter exposures by role">
-              <button
-                type="button"
-                aria-pressed={selectedSurface === "all"}
-                onClick={() => setSelectedSurface("all")}
-                className={
-                  selectedSurface === "all"
-                    ? "pharos-focus-ring pharos-control-pill pharos-control-pill-active px-2.5 py-1 text-xs"
-                    : "pharos-focus-ring pharos-control-pill px-2.5 py-1 text-xs"
-                }
-              >
-                All ({rows.length})
-              </button>
-              {surfaceCounts.map(({ surface, count }) => {
-                const active = selectedSurface === surface;
-                return (
-                  <button
-                    key={surface}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setSelectedSurface(surface)}
-                    className={
-                      active
-                        ? "pharos-focus-ring pharos-control-pill pharos-control-pill-active px-2.5 py-1 text-xs"
-                        : "pharos-focus-ring pharos-control-pill px-2.5 py-1 text-xs"
-                    }
-                  >
-                    {getSurfaceLabel(surface, entityRoles)} ({count})
-                  </button>
-                );
-              })}
-            </div>
+            <EntityTableFilter<AliasSurface | "all">
+              ariaLabel="Filter exposures by role"
+              options={[
+                { value: "all", label: `All (${rows.length})` },
+                ...surfaceCounts.map(({ surface, count }) => ({
+                  value: surface,
+                  label: `${getSurfaceLabel(surface, entityRoles)} (${count})`,
+                })),
+              ]}
+              value={selectedSurface}
+              onChange={(surface) => {
+                setSelectedSurface(surface);
+                table.onPageChange(0);
+              }}
+            />
           ) : null}
 
           {isLargeTable ? (
-            <div className="relative w-full sm:w-64">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Filter by coin symbol or name..."
-                aria-label="Filter exposed stablecoins by symbol or name"
-                className="h-9 pl-8 pr-8 text-xs sm:h-8"
-              />
-              {searchQuery.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear coin filter"
-                  className="pharos-focus-ring absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
+            <EntityTableSearch
+              value={searchQuery}
+              onChange={(query) => {
+                setSearchQuery(query);
+                table.onPageChange(0);
+              }}
+              placeholder="Filter by coin symbol or name..."
+              ariaLabel="Filter exposed stablecoins by symbol or name"
+              clearLabel="Clear coin filter"
+            />
           ) : null}
         </div>
       ) : null}
@@ -525,7 +487,10 @@ export function EntityExposuresTable({
         sort={{
           sortKey: table.sortKey,
           sortDirection: table.sortDirection,
-          toggleSort: table.toggleSort,
+          toggleSort: (key) => {
+            table.toggleSort(key);
+            table.onPageChange(0);
+          },
           getAriaSortValue: table.getAriaSortValue,
         }}
         tableProps={{
@@ -536,15 +501,8 @@ export function EntityExposuresTable({
         pagination={
           isLargeTable
             ? {
-                page: table.effectivePage,
-                totalPages: table.totalPages,
-                rangeStart: table.rangeStart,
-                rangeEnd: table.rangeEnd,
-                total: table.totalRows,
-                onPrevious: table.onPreviousPage,
-                onNext: table.onNextPage,
+                ...buildTablePaginationProps(table, { noun: "stablecoins" }),
                 showControls: table.totalPages > 1,
-                noun: "stablecoins",
               }
             : undefined
         }
@@ -558,12 +516,6 @@ export function EntityExposuresTable({
             const supplyObs = supplyById.get(row.coinId) ?? null;
             const isFrozenRow = row.status === "frozen" || supplyObs?.isFrozenSnapshot === true;
             const safety = safetyById[row.coinId];
-            const coinStates = coinStatesById.get(row.coinId) ?? [];
-            const leadState = coinStates[0] ?? null;
-            const fallbackLifecycleLabel =
-              row.status !== "active" && !coinStates.some((state) => state.kind === row.status)
-                ? (LIFECYCLE_STATUS_LABELS[row.status] ?? row.status)
-                : null;
             const micaBadge = row.micaStatus ? MICA_STATUS_BADGE_STYLES[row.micaStatus] : null;
             const geniusBadge = row.geniusStatus
               ? GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES[row.geniusStatus]
@@ -574,37 +526,16 @@ export function EntityExposuresTable({
 
             return (
               <TableRow key={row.coinId}>
-                <TableCell>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Link
-                      href={row.href}
-                      prefetch={false}
-                      className="pharos-focus-ring inline-flex min-h-8 items-center gap-2 rounded-sm font-medium text-foreground hover:text-brand-accent-text hover:underline"
+                <EntityCoinCell row={row} states={coinStatesById.get(row.coinId)}>
+                  {row.confidence === "probable" ? (
+                    <span
+                      title="Probable canonical entity match — awaiting primary legal filing confirmation"
+                      className="inline-flex rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-muted-foreground"
                     >
-                      <StablecoinLogo
-                        src={getLogoSrc(logosById, row.coinId)}
-                        name={row.name}
-                        size={20}
-                      />
-                      <span>{row.symbol}</span>
-                      <span className="text-xs font-normal text-muted-foreground">{row.name}</span>
-                    </Link>
-                    {leadState ? <CoinStateChip state={leadState} /> : null}
-                    {fallbackLifecycleLabel ? (
-                      <span className="inline-flex rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-muted-foreground">
-                        {fallbackLifecycleLabel}
-                      </span>
-                    ) : null}
-                    {row.confidence === "probable" ? (
-                      <span
-                        title="Probable canonical entity match — awaiting primary legal filing confirmation"
-                        className="inline-flex rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs font-medium text-muted-foreground"
-                      >
-                        Probable
-                      </span>
-                    ) : null}
-                  </div>
-                </TableCell>
+                      Probable
+                    </span>
+                  ) : null}
+                </EntityCoinCell>
 
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
