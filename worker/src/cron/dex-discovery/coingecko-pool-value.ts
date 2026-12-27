@@ -2,20 +2,23 @@ import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import { encodeFunctionData, parseAbi } from "viem/utils";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
-import { cgPoolVolume24hReading, type CgPool } from "../../lib/coingecko-onchain";
+import { CG_ONCHAIN_MIN_RESERVE_USD, cgPoolVolume24hReading, type CgPool } from "../../lib/coingecko-onchain";
 import { fetchEvmMulticall3Aggregate3AtBlock } from "../../lib/evm-rpc";
 import { rethrowIfAborted } from "../../lib/abort";
 import { isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
+import { parseStrictFiniteDecimal } from "../dex-liquidity/direct-api-json";
 import { parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
 import type { ParsedPool } from "../dex-liquidity/crawl-helpers";
 import {
   capPoolValueUsd,
   independentPriceKeys,
+  createIndependentTokenPriceMemo,
   loadIndependentTokenPrices,
   type PoolValueLeg,
 } from "../dex-liquidity/independent-pool-value";
 import { decodeStagedMulticallResult, mapStagedMulticallResults, rawAmountToDecimal } from "../dex-liquidity/staged-pool-recovery";
 import type { SymbolLookups } from "../dex-liquidity/types";
+import type { StagedPool } from "./types";
 
 /** Smaller pools keep CoinGecko's reserve: reading their balances would cost more than it corrects. */
 export const CG_POOL_VALUE_MIN_RESERVE_USD = 100_000;
@@ -90,17 +93,13 @@ async function readHeldBalances(
       const decimals = decodeStagedMulticallResult<number>(results.get(`${poolAddress}-${side}-decimals`), ERC20_ABI, "decimals");
       return raw == null || decimals == null ? null : rawAmountToDecimal(raw, decimals);
     });
-    if (base != null && quote != null && base + quote > 0) held.set(poolAddress, [base, quote]);
+    if (base != null && quote != null && Number.isFinite(base + quote) && base >= 0 && quote >= 0 && base + quote > 0) held.set(poolAddress, [base, quote]);
   }
   return held;
 }
 
-/**
- * Pool address to the value its balances support at independent prices. A pool
- * is absent when CoinGecko gave no composition for it, and null when its prices
- * or its balances on chain could not be read, so the retained row must stay as it is.
- */
 export type CgPoolHeldBalances = ReadonlyMap<string, readonly [number, number]>;
+/** A null value withholds the pool. Only pools outside the valuation policy may be absent. */
 export type CgPoolValues = ReadonlyMap<string, number | null>;
 export type CgPoolValuer = ((
   chain: string,
@@ -117,7 +116,37 @@ export type CgPoolValuer = ((
 };
 
 export function cgTokenBalance(value: unknown): number {
-  return typeof value === "string" && value.trim() ? Number(value) : Number.NaN;
+  const amount = parseStrictFiniteDecimal(value);
+  return amount != null && amount >= 0 ? amount : Number.NaN;
+}
+
+export function isCgPoolRetirement(pool: Pick<StagedPool, "source" | "tvlUsd">): boolean {
+  return pool.source === "cg_onchain" && pool.tvlUsd != null && pool.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD;
+}
+
+/** CoinGecko explicitly sends two nulls for pools of three or more tokens. */
+export function cgPoolComposition({ attributes }: CgPool): readonly [number, number] | "multi" | null {
+  const { base_token_balance: base, quote_token_balance: quote } = attributes;
+  if (base === null && quote === null) return "multi";
+  const amounts = [cgTokenBalance(base), cgTokenBalance(quote)] as const;
+  return amounts.every(Number.isFinite) ? amounts : null;
+}
+
+/** A low reserve needs the tracked side's support. For zero, both sides must agree. */
+export function isBelowFloorReading(pool: CgPool, parsed: ParsedPool, trackedAddress: string): boolean {
+  if (!(parsed.tvlUsd >= 0 && parsed.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD) ||
+    ![parsed.baseTokenAddress, parsed.quoteTokenAddress].includes(trackedAddress)) return false;
+  const balances = cgPoolComposition(pool);
+  if (!balances || balances === "multi") return false;
+  let heldUsd = 0;
+  for (const [i, address] of [parsed.baseTokenAddress, parsed.quoteTokenAddress].entries()) {
+    if (parsed.tvlUsd > 0 && address !== trackedAddress) continue;
+    if (balances[i] === 0) continue;
+    const price = i === 0 ? parsed.baseTokenPriceUsd : parsed.quoteTokenPriceUsd;
+    if (!Number.isFinite(price) || price <= 0) return false;
+    heldUsd += balances[i]! * price;
+  }
+  return heldUsd < CG_ONCHAIN_MIN_RESERVE_USD;
 }
 
 /** One valuer per discovery run: every token is priced at most once, and a chain that did not answer is not asked again. */
@@ -126,10 +155,10 @@ export function createCgPoolValuer(
   loadTrackedPrices: () => Promise<DexValuationPrices | undefined>,
   chainAddressToId: SymbolLookups["chainAddressToId"],
   chainRpcs?: Map<string, ChainRpcConfig>,
+  memo = createIndependentTokenPriceMemo(),
 ): CgPoolValuer {
-  const prices = new Map<string, number | null>();
   const silentChains = new Set<string>();
-  const cachedHeldByChain = new Map<string, Map<string, readonly [number, number]>>();
+  const heldByPool = new Map<string, ReadonlyMap<string, number>>();
 
   const loadHeldBalances = async (
     chain: string,
@@ -138,34 +167,30 @@ export function createCgPoolValuer(
     deadlineMs?: number,
   ): Promise<CgPoolHeldBalances | null> => {
     if (!chainRpcs?.has(chain) || parsedPools.length === 0) return null;
-    const chainCache = cachedHeldByChain.get(chain);
-    const seen = new Set<string>();
-    const uncached: ParsedPool[] = [];
-    for (const parsed of parsedPools) {
-      if (seen.has(parsed.poolAddress)) continue;
-      seen.add(parsed.poolAddress);
-      if (!chainCache?.has(parsed.poolAddress)) uncached.push(parsed);
-    }
+    const key = (address: string) => canonicalExitRouteAssetKey(chain, address);
+    const requested = new Map(parsedPools.map((pool) => [pool.poolAddress, pool]));
+    const uncached = [...requested.values()].filter((pool) => !heldByPool.has(key(pool.poolAddress)));
     if (uncached.length > 0 && !silentChains.has(chain)) {
       const fetched = await readHeldBalances(chain, uncached, chainRpcs, signal, deadlineMs);
       if (!fetched) {
         if (Date.now() < (deadlineMs ?? Infinity)) silentChains.add(chain);
-        if (!chainCache) return null;
       } else {
-        let nextCache = chainCache;
-        if (!nextCache) {
-          nextCache = new Map<string, readonly [number, number]>();
-          cachedHeldByChain.set(chain, nextCache);
+        for (const { poolAddress, baseTokenAddress, quoteTokenAddress } of uncached) {
+          const pair = fetched.get(poolAddress);
+          if (pair) heldByPool.set(key(poolAddress), new Map([
+            [key(baseTokenAddress), pair[0]], [key(quoteTokenAddress), pair[1]],
+          ]));
         }
-        for (const [address, pair] of fetched) nextCache.set(address, pair);
       }
     }
-    const activeCache = cachedHeldByChain.get(chain);
-    if (!activeCache) return null;
     const result = new Map<string, readonly [number, number]>();
-    for (const address of seen) {
-      const pair = activeCache.get(address);
-      if (pair) result.set(address, pair);
+    for (const { poolAddress, baseTokenAddress, quoteTokenAddress } of requested.values()) {
+      const balances = heldByPool.get(key(poolAddress));
+      const base = balances?.get(key(baseTokenAddress));
+      const quote = balances?.get(key(quoteTokenAddress));
+      if (base != null && quote != null && key(baseTokenAddress) !== key(quoteTokenAddress)) {
+        result.set(poolAddress, [base, quote]);
+      }
     }
     return result;
   };
@@ -176,11 +201,17 @@ export function createCgPoolValuer(
     const large = pools.flatMap((pool) => {
       const parsed = parseCgPool(pool, chain);
       if (!parsed || !needsCgPoolValue(chain, parsed)) return [];
+      const composition = cgPoolComposition(pool);
+      if (!composition || composition === "multi" || parsed.baseTokenAddress === parsed.quoteTokenAddress) {
+        const multi = composition === "multi" && parsed.baseTokenAddress !== parsed.quoteTokenAddress;
+        values.set(parsed.poolAddress, multi ? parsed.tvlUsd : null);
+        return [];
+      }
       const sides = [
-        [parsed.baseTokenAddress, cgTokenBalance(pool.attributes.base_token_balance)],
-        [parsed.quoteTokenAddress, cgTokenBalance(pool.attributes.quote_token_balance)],
+        [parsed.baseTokenAddress, composition[0]],
+        [parsed.quoteTokenAddress, composition[1]],
       ] as const;
-      return sides.every(([, amount]) => Number.isFinite(amount) && amount >= 0) ? [{ pool, parsed, sides }] : [];
+      return [{ pool, parsed, sides }];
     });
     const quiet = chainRpcs?.has(chain) ? large.filter(({ pool, parsed }) => needsHeldBalances(pool, parsed)) : [];
     const held = quiet.length === 0
@@ -202,15 +233,17 @@ export function createCgPoolValuer(
       const publishedUsd = contradicted ? Infinity : parsed.tvlUsd;
       legsByPool.set(parsed.poolAddress, { tvlUsd: parsed.tvlUsd, publishedUsd, legs, keys: independentPriceKeys(publishedUsd, legs) });
     }
-    const missing = [...legsByPool.values()].flatMap(({ keys }) => keys).filter((key) => !prices.has(key));
+    const missing = [...legsByPool.values()].flatMap(({ keys }) => keys);
     // Pools that need a price which this leaves out report null below.
-    const loaded = await loadIndependentTokenPrices(db, new Set(missing), signal, deadlineMs).catch((error) => {
+    const prices = await loadIndependentTokenPrices(db, new Set(missing), signal, deadlineMs, memo, true).catch((error) => {
       rethrowIfAborted(error, signal);
-      return null;
+      return new Map<string, number | null>();
     });
-    for (const [key, priceUsd] of loaded ?? []) prices.set(key, priceUsd);
     for (const [address, { tvlUsd, publishedUsd, legs, keys }] of legsByPool) {
-      values.set(address, keys.every((key) => prices.has(key)) ? Math.min(tvlUsd, capPoolValueUsd(publishedUsd, legs, prices)) : null);
+      const value = Math.min(tvlUsd, capPoolValueUsd(publishedUsd, legs, prices));
+      // A cap of zero with nonempty, entirely unpriced legs cannot prove a drain.
+      const valued = value > 0 || legs.every(({ amount }) => amount === 0);
+      values.set(address, valued && keys.every((key) => prices.has(key)) ? value : null);
     }
     return values;
   };

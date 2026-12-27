@@ -16,6 +16,7 @@ import {
 } from "@shared/types/exit-route-identity";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
+import { isCgPoolRetirement } from "./coingecko-pool-value";
 import { batchExecute } from "../../lib/db";
 import { STAGED_POOL_FRESH_HOURS, type DexDeploymentProviderCheck, type StagedPool } from "./types";
 import {
@@ -112,9 +113,10 @@ function supersededLowercaseAddress(canonicalAddress: string): string | null {
   return lowercased === canonicalAddress ? null : lowercased;
 }
 
-type StagedDeploymentPool = Pick<StagedPool, "chain" | "source" | "baseToken" | "quoteToken">;
+type StagedDeploymentPool = Pick<StagedPool, "chain" | "source" | "baseToken" | "quoteToken" | "tvlUsd">;
 
 function matchesDeployment(pool: StagedDeploymentPool, deployment: Pick<ContractDeployment, "chain" | "address">): boolean {
+  if (isCgPoolRetirement(pool)) return false;
   if (canonicalExitRouteChain(pool.chain) !== canonicalExitRouteChain(deployment.chain)) return false;
   const canonicalAddress = (address: string): string =>
     pool.source === "gecko_terminal"
@@ -283,7 +285,7 @@ export async function withholdContradictedEmptyCensuses(
   if (empty.length === 0) return outcomes;
   const ids = [...new Set(empty.map((outcome) => outcome.stablecoinId))];
   const staged = await db.prepare(
-    `SELECT stablecoin_id AS stablecoinId, chain, source, base_token AS baseToken, quote_token AS quoteToken
+    `SELECT stablecoin_id AS stablecoinId, chain, source, tvl_usd AS tvlUsd, base_token AS baseToken, quote_token AS quoteToken
        FROM dex_pool_registry WHERE stablecoin_id IN (SELECT value FROM json_each(?))
         AND refreshed_at BETWEEN ? AND ? AND (tvl_usd IS NULL OR tvl_usd > 0) AND source <> 'cg_tickers'`,
   ).bind(JSON.stringify(ids), nowSec - STAGED_POOL_FRESH_HOURS * 3600, nowSec)

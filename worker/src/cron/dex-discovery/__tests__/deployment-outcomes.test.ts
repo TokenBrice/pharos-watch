@@ -363,7 +363,7 @@ describe("DEX deployment outcomes", () => {
     ]);
   });
 
-  it.each([[false, null], [true, null], [true, 10_000], [true, 0]])(
+  it.each([[false, null], [true, null], [true, 10_000], [true, 0], [true, 123]])(
     "attributes clean flips and preserves fresh staged contradictions (fresh=%s, TVL=%s)", async (fresh, tvlUsd) => {
     const { sqlite, db } = fixtures.open();
     const flippedAddress = "0x0000000000000000000000000000000000000002";
@@ -382,12 +382,12 @@ describe("DEX deployment outcomes", () => {
         { ...deployment, provider: "dexscreener", status: "failure", retryable: true },
       ]) });
     await upsertStagedPools(db, [stagedPool({
-      baseToken: flippedAddress, source: "gecko_terminal", tvlUsd, refreshedAt: fresh ? nowSec - 60 : 1,
+      baseToken: flippedAddress, source: tvlUsd === 123 ? "cg_onchain" : "gecko_terminal", tvlUsd, refreshedAt: fresh ? nowSec - 60 : 1,
     })]);
     const outcomes = await withholdContradictedEmptyCensuses(db, candidates, nowSec);
     await upsertDexDeploymentOutcomes(db, outcomes, undefined, diagnostics);
 
-    const contradicted = fresh && tvlUsd !== 0;
+    const contradicted = fresh && tvlUsd !== 0 && tvlUsd !== 123;
     expect(sqlite.prepare("SELECT outcome, observed_at FROM dex_deployment_outcomes WHERE contract_address = ?").get(flippedAddress))
       .toEqual(contradicted ? { outcome: "observed_pools", observed_at: 50 }
         : { outcome: "verified_no_pools", observed_at: nowSec });
