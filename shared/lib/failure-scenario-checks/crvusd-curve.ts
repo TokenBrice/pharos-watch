@@ -1,5 +1,8 @@
 import { encodeFunctionData, keccak256, parseAbi } from "viem";
 import {
+  SAFE_SENTINEL,
+  SAFE_SLOTS,
+  readSafeFirstPage,
   compareEvidence, isExecutionRevert, memoizeRead, readScenarioCodeBytes, readScenarioCodeHash,
   requireScenarioChain, scenarioFalsifierBlock, scenarioRecordedFigure, scenarioSourceAddress,
   scenarioStageTargetAddress,
@@ -18,9 +21,6 @@ const ABI = parseAbi([
   "function daoOperator() view returns (address)",
   "function voteOwnership() view returns (address)",
   "function voteDelegate() view returns (address)",
-  "function getThreshold() view returns (uint256)",
-  "function getOwners() view returns (address[])",
-  "function getModulesPaginated(address start, uint256 pageSize) view returns (address[], address)",
   "function operatorCount() view returns (uint256)",
   "function operatorList(uint256 index) view returns (address)",
   "function operators(address account) view returns (bool)",
@@ -40,8 +40,6 @@ const ABI = parseAbi([
   "function execute(address target, bytes data) returns (bytes)",
   "function execute(address target, uint256 value, bytes data)",
 ]);
-const GUARD_SLOT = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
-const SENTINEL = "0x0000000000000000000000000000000000000001";
 const ZERO_SLOT = `0x${"0".repeat(64)}`;
 /** Fresh plain address (no code, no Factory residual) used only as an eth_call recipient. */
 const MINT_PROBE = "0x1000000000000000000000000000000000000001";
@@ -64,11 +62,9 @@ function readSafe(context: ScenarioCheckContext, sourceId: string, blockNumber: 
   return memoizeRead(context, `1:${blockNumber}:safe:${sourceId}`, async () => {
     const { client } = requireScenarioChain(context);
     const safe = scenarioSourceAddress(context.record, sourceId);
-    const [threshold, owners, modules, guard, singleton] = await Promise.all([
-      client.readContract({ address: safe, abi: ABI, functionName: "getThreshold", blockNumber }),
-      client.readContract({ address: safe, abi: ABI, functionName: "getOwners", blockNumber }),
-      client.readContract({ address: safe, abi: ABI, functionName: "getModulesPaginated", args: [SENTINEL, 100n], blockNumber }),
-      client.getStorageAt({ address: safe, slot: GUARD_SLOT, blockNumber }),
+    const [[threshold, owners, modules], guard, singleton] = await Promise.all([
+      readSafeFirstPage(context, 1, safe, blockNumber, 100n),
+      client.getStorageAt({ address: safe, slot: SAFE_SLOTS.guard, blockNumber }),
       client.getStorageAt({ address: safe, slot: "0x0", blockNumber }),
     ]);
     if (!guard || guard.length !== 66 || !singleton || singleton.length !== 66) throw new Error(`Incomplete Safe storage read for ${sourceId}`);
@@ -215,7 +211,7 @@ const checks: readonly ScenarioCheck[] = [
       ]);
       return compareEvidence(
         { owners: current.owners, singleton: current.singleton, modules: current.modules, nextModule: current.nextModule, thresholdAtLeast3: current.threshold >= 3 },
-        { owners: baseline.owners, singleton: baseline.singleton, modules: [], nextModule: SENTINEL, thresholdAtLeast3: true },
+        { owners: baseline.owners, singleton: baseline.singleton, modules: [], nextModule: SAFE_SENTINEL, thresholdAtLeast3: true },
         "Signer rotation, a lower threshold or an enabled module leaves the path standing but outdates the record.",
       );
     },

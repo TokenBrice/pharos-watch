@@ -443,6 +443,8 @@ Send `{ deliveryId }` with a 32-character lowercase hexadecimal ID. Returns `200
 
 ### `GET /api/backfill-dews`
 
+For `repair=refresh-current`, preview excludes assets quarantined for malformed core inputs. POST prepares the scores once under the scheduled job's lease and uses those same rows for preview and execution. Preview targets are candidates. Check execution metadata for publication status.
+
 Backtest targets use effective reviewed-eligible incidents and their admitted onsets. For a peer-confirmed event with a benchmark opening, the backtest checks the receipt against the stored opening price, reference, direction and time. Review exclusion counters before interpreting metrics.
 
 `backfill-dews?mode=backtest-metrics` is the primary calibration path over stored daily history/curated anchors (precision/recall, false-positive days, false negatives, P50/P90 lead time, churn, transition stability and cohort metrics). Default reconstruction is diagnostic, not a complete live-signal/trust-gate replay; unevaluable events retain `predicted=null`, excluded/partial coverage and missing supply anchors rather than false negatives. `repair=refresh-current` republishes current rows under the live $1M DEX trust floor; `repair=prune-history` deletes bounded daily windows whose retained snapshots lack DEX trust metadata. GET allows backtests/read-only `dry-run=true` repair previews; mutations require POST and operator Access service-token authentication.

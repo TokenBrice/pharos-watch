@@ -145,25 +145,19 @@ describe("persistDepegResolverReviewArtifacts", () => {
     });
   });
 
-  it.each([undefined, "not-json", '{"degraded":null}'])(
-    "does not claim review health when returned quality metadata is unavailable (%s)",
-    async (metadata) => {
-      const { db, sqlite } = fixtures.open();
-      vi.spyOn(reviewer, "computeAndStoreDepegResolverReview").mockResolvedValueOnce({ itemCount: 7, metadata });
-
-      const result = await persistDepegResolverReviewArtifacts(db, diagnostic(), DEFAULT_DDR_V2_STORE_CONTRACTS);
-
-      expect(result).toMatchObject({
-        assessmentWriteCount: 3, reviewRows: 7, reviewError: "ddrr-review-metadata-unavailable",
-      });
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM depeg_resolver_assessments").get()).toEqual({ count: 3 });
-    },
-  );
+  it("does not claim health when review quality is missing", async () => {
+    const { db } = fixtures.open();
+    const review = { reviewedEventCount: 7, degraded: false, degradedReason: null };
+    Reflect.deleteProperty(review, "degraded");
+    vi.spyOn(reviewer, "computeAndStoreDepegResolverReview").mockResolvedValueOnce(review);
+    expect(await persistDepegResolverReviewArtifacts(db, diagnostic(), DEFAULT_DDR_V2_STORE_CONTRACTS))
+      .toMatchObject({ assessmentWriteCount: 3, reviewRows: 7, reviewError: "ddrr-review-metadata-unavailable" });
+  });
 
   it("retains degraded state when a returned review has no reason", async () => {
     const { db } = fixtures.open();
     vi.spyOn(reviewer, "computeAndStoreDepegResolverReview").mockResolvedValueOnce({
-      itemCount: 7, metadata: JSON.stringify({ degraded: true }),
+      reviewedEventCount: 7, degraded: true, degradedReason: null,
     });
 
     const result = await persistDepegResolverReviewArtifacts(db, diagnostic(), DEFAULT_DDR_V2_STORE_CONTRACTS);

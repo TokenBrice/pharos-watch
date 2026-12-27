@@ -6,7 +6,7 @@ import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
 import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
 import { isRetiredFromCatalog } from "@shared/lib/stablecoin-lifecycle";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { BRZ_UNVERIFIED_PEAK_EVENT_IDS } from "@shared/data/depegs/backfill-replay-suppressions";
+import { BRZ_UNVERIFIED_PEAK_EVENT_IDS } from "@shared/data/depegs/brz-unverified-peak-event-ids";
 import { reviewedDepegDisputeEvidenceSql, reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { mergeDepegIntervals } from "@shared/lib/peg-utils";
 import { admittedDepegRecoveryAt } from "./tape-projectors/depeg";

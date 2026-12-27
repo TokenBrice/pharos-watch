@@ -18,7 +18,6 @@ const stores = vi.hoisted(() => ({
   recordLockDeferral: vi.fn(),
   recordLockOpportunity: vi.fn(),
   loadFirstPublicationMembership: vi.fn(),
-  loadLatestPublicationManifest: vi.fn(),
   loadPredictionErrata: vi.fn(),
   loadSealedPublicPredictions: vi.fn(),
   sealPublicNoCall: vi.fn(),
@@ -36,7 +35,6 @@ vi.mock("../../../lib/depeg-resolver-incident-store", () => ({
 
 vi.mock("../../../lib/depeg-resolver-publication-store", () => ({
   loadFirstPublicationMembership: stores.loadFirstPublicationMembership,
-  loadLatestPublicationManifest: stores.loadLatestPublicationManifest,
   loadSealedPublicPredictions: stores.loadSealedPublicPredictions,
   sealPublicNoCall: stores.sealPublicNoCall,
   sealPublicPrediction: stores.sealPublicPrediction,
@@ -214,7 +212,6 @@ beforeEach(() => {
   stores.recordLockDeferral.mockResolvedValue(undefined);
   stores.recordLockOpportunity.mockResolvedValue(undefined);
   stores.loadFirstPublicationMembership.mockResolvedValue([]);
-  stores.loadLatestPublicationManifest.mockResolvedValue(null);
   stores.loadPredictionErrata.mockResolvedValue([]);
   stores.loadSealedPublicPredictions.mockResolvedValue([STORE_SEALED]);
   stores.writePublicationManifest.mockResolvedValue(STORE_MANIFEST);
@@ -427,9 +424,6 @@ describe("DDR storage adapters", () => {
       publicPredictionIds: [77],
       publicPredictionRowHashes: { 77: "a".repeat(64) },
     });
-    stores.loadLatestPublicationManifest.mockResolvedValueOnce(STORE_MANIFEST);
-    await expect(STORE_CONTRACTS.loadLatestPublicationManifest?.(db)).resolves.toBe(STORE_MANIFEST);
-    await expect(STORE_CONTRACTS.loadLatestPublicationManifest?.(db)).resolves.toBeNull();
     await expect(STORE_CONTRACTS.loadPredictionErrata?.(db, {})).resolves.toBe(errata);
   });
 

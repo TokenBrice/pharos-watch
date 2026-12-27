@@ -2,6 +2,9 @@ import { encodeFunctionData, formatUnits, keccak256, parseAbi, parseEther, toHex
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext } from "./context";
 import {
+  ERC1967_SLOTS,
+  SAFE_SENTINEL,
+  readSafeFirstPage,
   compareEvidence,
   formatRoundedScenarioUnits,
   memoizeRead,
@@ -15,10 +18,6 @@ import {
   scenarioStageTargetAddress,
   simulateScenarioCall,
 } from "./context";
-
-// EIP-1967 TransparentUpgradeableProxy storage slots.
-const IMPLEMENTATION_SLOT: Hex = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-const ADMIN_SLOT: Hex = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103";
 
 // Active AnchorageTokenUSDtb governance and operational roles.
 const DEFAULT_ADMIN_ROLE: Hex = zeroHash;
@@ -35,7 +34,6 @@ const MONITORED_ROLE_HASHES = new Set<string>(Object.values(MONITORED_ROLES).map
 
 // Fresh, code-less probe address used solely inside read-only eth_call simulations.
 const PROBE_ADDRESS: Address = "0x00000000000000000000000000000000000a77ac";
-const SAFE_SENTINEL: Address = "0x0000000000000000000000000000000000000001";
 const ETH_USDC: Address = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const ARB_EID = 30110;
 const SOL_EID = 30168;
@@ -54,9 +52,6 @@ const ABI = parseAbi([
   "function grantRole(bytes32 role, address account)",
   "function mint(address to, uint256 amount)",
   "function burn(address from, uint256 amount)",
-  "function getThreshold() view returns (uint256)",
-  "function getOwners() view returns (address[])",
-  "function getModulesPaginated(address start, uint256 pageSize) view returns (address[] array, address next)",
   "function rateLimits(uint32 eid) view returns (uint256 amountInFlight, uint256 lastUpdated, uint256 limit, uint256 window)",
   "function coins(uint256 index) view returns (address)",
   "function balances(uint256 index) view returns (uint256)",
@@ -77,8 +72,8 @@ function ethControlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
     const pauser = scenarioStageTargetAddress(context, "PAUSER_ROLE holder", 1);
 
     const [implementation, proxyAdmin, tokenOwner, paused] = await Promise.all([
-      readScenarioStoredAddress(context, 1, token, IMPLEMENTATION_SLOT, blockNumber),
-      readScenarioStoredAddress(context, 1, token, ADMIN_SLOT, blockNumber),
+      readScenarioStoredAddress(context, 1, token, ERC1967_SLOTS.implementation, blockNumber),
+      readScenarioStoredAddress(context, 1, token, ERC1967_SLOTS.admin, blockNumber),
       client.readContract({ address: token, abi: ABI, functionName: "owner", blockNumber }),
       client.readContract({ address: token, abi: ABI, functionName: "paused", blockNumber }),
     ]);
@@ -143,11 +138,7 @@ function oftSafeState(context: ScenarioCheckContext, chainId: 1 | 42161, blockNu
     if (ownerCode === 0) {
       return { oft: oft.toLowerCase(), owner, ownerCodeBytes: 0, threshold: null, ownerCount: null, modulesEmpty: null };
     }
-    const [threshold, owners, [modules, next]] = await Promise.all([
-      client.readContract({ address: owner, abi: ABI, functionName: "getThreshold", blockNumber }),
-      client.readContract({ address: owner, abi: ABI, functionName: "getOwners", blockNumber }),
-      client.readContract({ address: owner, abi: ABI, functionName: "getModulesPaginated", args: [SAFE_SENTINEL, 1n], blockNumber }),
-    ]);
+    const [threshold, owners, [modules, next]] = await readSafeFirstPage(context, chainId, owner, blockNumber, 1n);
     return {
       oft: oft.toLowerCase(),
       owner,

@@ -1,5 +1,9 @@
 import { formatUnits, hexToString, keccak256, pad, parseAbi, parseAbiItem, toHex } from "viem";
 import {
+  ERC1967_SLOTS,
+  SAFE_SENTINEL,
+  SAFE_SLOTS,
+  readSafeFirstPage,
   compareEvidence,
   createSkyGovernanceHelpers,
   memoizeRead,
@@ -42,9 +46,6 @@ const ABI = parseAbi([
   "function cfgs(bytes32 key) view returns (uint96 min, uint96 max, uint64 step)",
   "function tau() view returns (uint256)",
   "function bad() view returns (uint256)",
-  "function getThreshold() view returns (uint256)",
-  "function getOwners() view returns (address[])",
-  "function getModulesPaginated(address start, uint256 pageSize) view returns (address[] array, address next)",
   "function pocket() view returns (address)",
   "function psm() view returns (address)",
   "function tout() view returns (uint256)",
@@ -53,10 +54,7 @@ const ABI = parseAbi([
   "function isBlacklisted(address account) view returns (bool)",
 ]);
 
-const IMPL_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" as const;
-const SAFE_GUARD_SLOT = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8" as const;
 const ZERO = "0x0000000000000000000000000000000000000000";
-const SENTINEL = "0x0000000000000000000000000000000000000001";
 const RAY = 10n ** 27n;
 const WAD = 10n ** 18n;
 const SSR_CFG_KEY = pad(toHex("SSR"), { dir: "right", size: 32 });
@@ -73,7 +71,7 @@ function code(context: ScenarioCheckContext, sourceId: string, blockNumber: bigi
 }
 
 async function readImplSlot(context: ScenarioCheckContext, sourceId: string, blockNumber: bigint): Promise<string> {
-  const address = await readScenarioStoredAddress(context, 1, scenarioSourceAddress(context.record, sourceId), IMPL_SLOT, blockNumber);
+  const address = await readScenarioStoredAddress(context, 1, scenarioSourceAddress(context.record, sourceId), ERC1967_SLOTS.implementation, blockNumber);
   if (address === ZERO) throw new Error(`${sourceId} implementation slot is empty`);
   return address;
 }
@@ -631,14 +629,12 @@ const checks: readonly ScenarioCheck[] = [
     kind: "observation",
     label: "sUSDS idle USDS backing and SPBEAM facilitator Safe posture",
     async run(context) {
-      const { client, blockNumber } = requireScenarioChain(context);
+      const { blockNumber } = requireScenarioChain(context);
       const safe = scenarioSourceAddress(context.record, "spbeam-safe");
-      const [snap, threshold, owners, modulesPage, guard] = await Promise.all([
+      const [snap, [threshold, owners, modulesPage], guard] = await Promise.all([
         susdsVaultSnapshot(context, blockNumber),
-        client.readContract({ address: safe, abi: ABI, functionName: "getThreshold", blockNumber }),
-        client.readContract({ address: safe, abi: ABI, functionName: "getOwners", blockNumber }),
-        client.readContract({ address: safe, abi: ABI, functionName: "getModulesPaginated", args: [SENTINEL, 10n], blockNumber }),
-        readScenarioStoredAddress(context, 1, safe, SAFE_GUARD_SLOT, blockNumber),
+        readSafeFirstPage(context, 1, safe, blockNumber, 10n),
+        readScenarioStoredAddress(context, 1, safe, SAFE_SLOTS.guard, blockNumber),
       ]);
       const [modules, nextModule] = modulesPage;
       const projectedAccrual = snap.totalAssets > snap.usdsBalanceInVault ? snap.totalAssets - snap.usdsBalanceInVault : 0n;
@@ -660,10 +656,10 @@ const checks: readonly ScenarioCheck[] = [
         safeOwnerCount: owners.length,
         safeOwners: owners.map((addr) => addr.toLowerCase()).sort(),
         safeGuard: guard,
-        safeModulesEmpty: modules.length === 0 && nextModule.toLowerCase() === SENTINEL,
+        safeModulesEmpty: modules.length === 0 && nextModule.toLowerCase() === SAFE_SENTINEL,
       };
       const holds = snap.ssr >= RAY && snap.chi >= RAY && threshold === 2n && owners.length === 3
-        && guard === ZERO && modules.length === 0 && nextModule.toLowerCase() === SENTINEL;
+        && guard === ZERO && modules.length === 0 && nextModule.toLowerCase() === SAFE_SENTINEL;
       return {
         verdict: holds ? "holds" : "changed",
         recorded,

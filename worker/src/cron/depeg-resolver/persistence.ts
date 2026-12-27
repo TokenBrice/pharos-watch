@@ -1,6 +1,5 @@
 import { computeAndStoreDepegResolverReview } from "../compute-depeg-resolver-review";
 import { writeDepegResolverAssessments } from "../../lib/depeg-resolver-assessment-store";
-import { parseJsonObject } from "../../lib/json-parse";
 import type { DdrV2StoreContracts } from "../depeg-resolver-v2-contracts";
 import type { DdrDiagnosticResponse } from "./types";
 import { formatDdrrFailure } from "./utils";
@@ -27,15 +26,14 @@ export async function persistDepegResolverReviewArtifacts(
   try {
     assessmentWriteCount = await writeDepegResolverAssessments(db, snapshot);
     const reviewResult = await computeAndStoreDepegResolverReview(db, signal, { storeContracts });
-    reviewRows = reviewResult.itemCount ?? 0;
-    const metadata = parseJsonObject(reviewResult.metadata);
-    if (!metadata || typeof metadata.degraded !== "boolean") {
+    reviewRows = reviewResult.reviewedEventCount;
+    if (typeof reviewResult.degraded !== "boolean") {
       throw new Error("ddrr-review-metadata-unavailable");
     }
-    reviewDegraded = metadata.degraded;
+    reviewDegraded = reviewResult.degraded;
     reviewDegradedReason = reviewDegraded
-      ? typeof metadata.degradedReason === "string" && metadata.degradedReason.trim()
-        ? metadata.degradedReason
+      ? typeof reviewResult.degradedReason === "string" && reviewResult.degradedReason.trim()
+        ? reviewResult.degradedReason
         : "ddrr-review-degraded"
       : null;
   } catch (error) {

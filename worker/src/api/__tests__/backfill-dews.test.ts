@@ -38,7 +38,6 @@ vi.mock("../../lib/stablecoins-cache", () => ({
 }));
 
 vi.mock("../../lib/dews/source-state", async () => {
-  // Vitest hoists this factory before static imports; load its fixture inside the factory.
   const { emptyDewsDependencyDiagnostics, makeDewsSourceState } = await import("../../lib/dews/__tests__/source-state.test-support");
   const dependencyDiagnostics = emptyDewsDependencyDiagnostics();
   return {
@@ -47,28 +46,22 @@ vi.mock("../../lib/dews/source-state", async () => {
 });
 
 vi.mock("../../lib/dews/scoring", () => ({
-  buildDewsScoringResult: vi.fn(() => ({
-    results: [
-      { stablecoinId: "usdt-tether", score: 67, band: "WARNING", signals: {} },
-      { stablecoinId: "usdc-circle", score: 18, band: "WATCH", signals: {} },
-    ],
+  buildDewsScoringResult: vi.fn(({ assetById }) => ({
+    results: [...assetById.keys()].map((stablecoinId) => ({ stablecoinId, score: 67, band: "WARNING", signals: {} })),
+    noCurrentSupplyIds: [],
     liqHistCoverageCount: 0,
     insufficientDataCount: 1,
   })),
 }));
 
-vi.mock("../../lib/dews/service", () => ({
-  computeAndStoreDEWS: vi.fn(async () => ({
-    itemCount: 2,
-    status: "degraded",
-    metadata: JSON.stringify({ rowsWritten: 2, rowsDropped: 3, sourceCoverage: { dexPrices: 1 }, sourceFailures: [], validationFailures: 0 }),
-  })),
+vi.mock("../../lib/dews/persistence", () => ({
+  persistDewsResults: vi.fn(async () => ({ rowsDropped: 3, publicationPointerWritten: false })),
 }));
 
 import { computeHistoricalDEWS } from "../../lib/dews";
 import type { DEWSResult } from "../../lib/dews";
 import { buildDewsScoringResult } from "../../lib/dews/scoring";
-import { computeAndStoreDEWS } from "../../lib/dews/service";
+import { persistDewsResults } from "../../lib/dews/persistence";
 import { loadDewsSourceState } from "../../lib/dews/source-state";
 import { handleBackfillDEWS } from "../backfill-dews";
 
@@ -255,7 +248,7 @@ describe("handleBackfillDEWS", () => {
   it("uses the producer's eligible asset universe and peg-reference provenance in refresh previews", async () => {
     expect(await readJsonResponse(await repair(mockD1(), "refresh-current&dry-run=true", "GET"), 200)).toMatchObject({
       repair: "refresh-current", dryRun: true,
-      preview: { targetCoinCount: 2, targetStablecoinIds: ["usdt-tether", "usdc-circle"], insufficientDataCount: 1 },
+      preview: { targetCoinCount: 1, targetStablecoinIds: ["usdt-tether"], insufficientDataCount: 1 },
     });
     expect(buildDewsScoringResult).toHaveBeenCalledTimes(1);
     expect(buildDewsScoringResult).toHaveBeenCalledWith(
@@ -270,14 +263,19 @@ describe("handleBackfillDEWS", () => {
 
   it("executes current DEWS refresh on POST repair, never beside the scheduled job", async () => {
     const { sqlite, db } = sqliteFixtures.open();
-    expect(await readJsonResponse(await repair(db, "refresh-current"), 200)).toMatchObject({
+    vi.mocked(buildDewsScoringResult).mockClear();
+    const body = await readJsonResponse(await repair(db, "refresh-current"), 200);
+    expect(buildDewsScoringResult).toHaveBeenCalledTimes(1);
+    const [{ nowSec, results }] = vi.mocked(persistDewsResults).mock.calls[0]!;
+    expect(body).toMatchObject({
+      preview: { computedAt: nowSec, targetStablecoinIds: results.map((row) => row.stablecoinId) },
       repair: "refresh-current", dryRun: false,
-      execution: { itemCount: 2, status: "degraded", metadata: { rowsWritten: 2, rowsDropped: 3 } },
+      execution: { itemCount: 1, status: "ok", metadata: { rowsWritten: 1, rowsDropped: 3 } },
     });
     expect(sqlite.prepare("SELECT COUNT(*) AS held FROM cron_leases").get()).toEqual({ held: 0 });
     await acquireCronLease(db, "compute-dews", "schedule", 60);
     expect((await repair(db, "refresh-current")).status).toBe(409);
-    expect(computeAndStoreDEWS).toHaveBeenCalledTimes(1);
+    expect(persistDewsResults).toHaveBeenCalledTimes(1);
   });
 
   it.each(["", "%20"])("rejects a blank prune-history selector before reading history (%j)", async (value) => {
@@ -408,8 +406,6 @@ describe("refresh preview malformed-input diagnostics", () => {
     vi.mocked(loadDewsSourceState).mockImplementationOnce(actual.loadDewsSourceState);
     const nowSec = Math.floor(Date.now() / 1000);
     const computedAt = nowSec - 900;
-    // A published stress-signals generation with one fresh row whose JSON cannot
-    // be decoded is the realistic input hydration quarantines with degradesRun: true.
     const db = mockD1([
       queryBinds("FROM cache WHERE key = ?", ["dews:published-generation"], [{
         key: "dews:published-generation",
@@ -418,13 +414,10 @@ describe("refresh preview malformed-input diagnostics", () => {
       }]),
       matchMarker("dews:previous-stress-published-exact", [{ stablecoin_id: "usdt-tether", signals_json: "{bad-json", band: "CALM", computed_at: computedAt }]),
     ]);
-    const body = await readJsonResponse<{ preview: { validationFailures: number; malformedPersistedInputs: object[] } }>(
+    const body = await readJsonResponse<{ preview: { malformedPersistedInputs: object[] } }>(
       await repair(db, "refresh-current&dry-run=true", "GET"), 200,
     );
-
-    // docs/dews.md#edge-cases and computeAndStoreDEWS normalize asset-scoped core
-    // inputs to degradesRun: false; the asset is quarantined instead of holding the run.
-    expect(body.preview.validationFailures).toBe(1);
+    expect(body.preview).toMatchObject({ targetStablecoinIds: [], validationFailures: 1 });
     expect(body.preview.malformedPersistedInputs).toEqual([{
       source: "stress_signals", context: "stress_signals.signals_json", stablecoinId: "usdt-tether",
       updatedAt: computedAt, reason: "json-parse-failed", degradesRun: false,

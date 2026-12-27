@@ -19,7 +19,6 @@ import {
 } from "../../lib/depeg-resolver-incident-store";
 import {
   loadFirstPublicationMembership as loadFirstPublicationMembershipStore,
-  loadLatestPublicationManifest as loadLatestPublicationManifestStore,
   loadSealedPublicPredictions as loadSealedPublicPredictionsStore,
   sealPublicNoCall as sealPublicNoCallStore,
   sealPublicPrediction as sealPublicPredictionStore,
@@ -149,6 +148,5 @@ export const DEFAULT_DDR_V2_STORE_CONTRACTS: DdrV2StoreContracts = {
       validatorVersion: "ddr-worker-v2",
     });
   },
-  loadLatestPublicationManifest: loadLatestPublicationManifestStore,
   loadPredictionErrata: loadPredictionErrataStore,
 };

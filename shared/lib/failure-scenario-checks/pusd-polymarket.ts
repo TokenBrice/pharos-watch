@@ -2,14 +2,14 @@ import { keccak256, parseAbi, parseAbiItem, toHex, zeroAddress, zeroHash } from 
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import {
+  ERC1967_SLOTS,
+  readSafeState,
   compareEvidence,
   memoizeRead,
-  paginateScenarioSafeModules,
   readScenarioCodeBytes,
   readScenarioCodeHash,
   readScenarioStoredAddress,
   requireScenarioChain,
-  requireScenarioStorageWord,
   scenarioDocumentWatch,
   scenarioRecordedFigure,
   scenarioSourceAddress,
@@ -21,9 +21,6 @@ import {
 // archive read is needed on either chain.
 const ETHEREUM = 1;
 const POLYGON = 137;
-const implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-const guardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
-const singletonSlot = toHex(0n, { size: 32 });
 const managerRole = keccak256(toHex("MANAGER_ROLE"));
 // Solady OwnableRoles bits: ADMIN_ROLE (_ROLE_0) on the ramps and adapters, WRAPPER_ROLE (_ROLE_1) on pUSD.
 const exitAdminRole = 1n;
@@ -94,7 +91,6 @@ const abi = parseAbi([
   "function getMinDelay() view returns (uint256)",
   "function getOwners() view returns (address[])",
   "function getThreshold() view returns (uint256)",
-  "function getModulesPaginated(address,uint256) view returns (address[],address)",
   "function paused(address) view returns (bool)",
   "function rolesOf(address) view returns (uint256)",
   "function owner() view returns (address)",
@@ -111,24 +107,8 @@ function address(context: ScenarioCheckContext, sourceId: string): Address {
 
 function safeState(context: ScenarioCheckContext, chainId: number, safe: Address) {
   const { blockNumber } = requireScenarioChain(context, chainId);
-  return memoizeRead(context, `pusd-safe:${chainId}:${blockNumber}:${safe}`, async () => {
-    const { client } = requireScenarioChain(context, chainId);
-    const threshold = await client.readContract({ address: safe, abi, functionName: "getThreshold", blockNumber });
-    if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} returned invalid threshold ${threshold}`);
-    const owners = await client.readContract({ address: safe, abi, functionName: "getOwners", blockNumber });
-    const guard = await requireScenarioStorageWord(context, chainId, safe, guardSlot, blockNumber);
-    const modules = await paginateScenarioSafeModules(
-      (cursor) => client.readContract({ address: safe, abi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber }),
-      { cycleMessage: `Safe module pagination cycles at ${safe}` },
-    );
-    return {
-      threshold: threshold.toString(),
-      owners: owners.map((owner) => owner.toLowerCase() as Address).sort(),
-      modules: modules.sort(),
-      guard,
-      singleton: await readScenarioStoredAddress(context, chainId, safe, singletonSlot, blockNumber),
-    };
-  });
+  return memoizeRead(context, `pusd-safe:${chainId}:${blockNumber}:${safe}`, () =>
+    readSafeState(context, chainId, safe, blockNumber));
 }
 
 async function safeChecks(context: ScenarioCheckContext, chainId: number, sourceId: string): Promise<ScenarioCheckValue> {
@@ -301,7 +281,7 @@ const checks: readonly ScenarioCheck[] = [
       const { client, blockNumber } = requireScenarioChain(context, POLYGON);
       const vault = address(context, "vault");
       const timelock = address(context, "pm-timelock");
-      const implementation = await readScenarioStoredAddress(context, POLYGON, vault, implementationSlot, blockNumber);
+      const implementation = await readScenarioStoredAddress(context, POLYGON, vault, ERC1967_SLOTS.implementation, blockNumber);
       const holders: Record<string, ScenarioCheckValue> = {};
       for (const [name, role] of [["admin", 0n], ["proposer", 1n], ["executor", 2n], ["canceller", 3n]] as const) {
         holders[name] = (await client.readContract({ address: timelock, abi, functionName: "roleHolders", args: [role], blockNumber })).map((holder) => holder.toLowerCase()).sort();
@@ -372,7 +352,7 @@ const checks: readonly ScenarioCheck[] = [
         exits: exits.observed,
         newWrapperGrants: census.grants,
         pusdOwner: (await client.readContract({ address: token, abi, functionName: "owner", blockNumber })).toLowerCase(),
-        pusdImplementation: await readScenarioStoredAddress(context, POLYGON, token, implementationSlot, blockNumber),
+        pusdImplementation: await readScenarioStoredAddress(context, POLYGON, token, ERC1967_SLOTS.implementation, blockNumber),
       }, {
         exits: exits.recorded, newWrapperGrants: [],
         pusdOwner: address(context, "pm-timelock"), pusdImplementation: address(context, "pusd-impl"),

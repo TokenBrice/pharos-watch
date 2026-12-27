@@ -1,26 +1,20 @@
-import { encodeFunctionData, formatUnits, keccak256, parseAbi, toHex, zeroHash } from "viem";
-import type { Address, Hex } from "viem";
+import { encodeFunctionData, formatUnits, keccak256, parseAbi, zeroHash } from "viem";
+import type { Address } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckVerdict } from "./context";
 import {
+  ERC1967_SLOTS,
+  readSafeCodeState,
   compareEvidence,
   memoizeRead,
-  paginateScenarioSafeModules,
   readScenarioCodeHash,
   readScenarioStoredAddress,
   requireScenarioChain,
-  requireScenarioStorageWord,
   scenarioDocumentWatch,
   scenarioSourceAddress,
   scenarioSourceBlock,
   simulateScenarioCall,
 } from "./context";
 
-// EIP-1967 TransparentUpgradeableProxy storage slots.
-const implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-const adminSlot = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103";
-// Gnosis Safe guard and singleton slots.
-const guardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
-const singletonSlot = toHex(0n, { size: 32 });
 // Code-less recipient used strictly inside eth_call simulations.
 const probeRecipient: Address = "0x00000000000000000000000000000000000a77ac";
 
@@ -28,8 +22,6 @@ const abi = parseAbi([
   "function owner() view returns (address)",
   "function required() view returns (uint256)",
   "function getOwners() view returns (address[])",
-  "function getThreshold() view returns (uint256)",
-  "function getModulesPaginated(address,uint256) view returns (address[],address)",
   "function totalSupply() view returns (uint256)",
   "function decimals() view returns (uint8)",
   "function balanceOf(address) view returns (uint256)",
@@ -52,50 +44,19 @@ type DestChain = (typeof destChains)[number];
 const codeHash = (context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint) =>
   readScenarioCodeHash(context, chainId, address, blockNumber, keccak256);
 
-async function safeState(
-  context: ScenarioCheckContext,
-  chainId: number,
-  safe: Address,
-  blockNumber: bigint,
-) {
-  const { client } = requireScenarioChain(context, chainId);
-  const threshold = await client.readContract({ address: safe, abi, functionName: "getThreshold", blockNumber });
-  if (threshold < 1n) throw new Error(`Safe at ${safe} on chain ${chainId} returned invalid zero threshold`);
-  const owners = await client.readContract({ address: safe, abi, functionName: "getOwners", blockNumber });
-  if (owners.length === 0) throw new Error(`Safe at ${safe} on chain ${chainId} returned empty owners`);
-  const guard = await requireScenarioStorageWord(context, chainId, safe, guardSlot, blockNumber);
-  const modules = await paginateScenarioSafeModules(
-    (cursor) => client.readContract({
-      address: safe, abi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber,
-    }),
-    { cycleMessage: `Safe module pagination cycles at ${safe} on chain ${chainId}` },
-  );
-  const singleton = await readScenarioStoredAddress(context, chainId, safe, singletonSlot, blockNumber);
-  const ownerCodes: { address: string; codeHash: Hex | null }[] = [];
-  for (const address of [...owners].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))) {
-    ownerCodes.push({
-      address: address.toLowerCase(),
-      codeHash: await readScenarioCodeHash(context, chainId, address, blockNumber, keccak256, { allowEmpty: true }),
-    });
-  }
-  return {
-    threshold: threshold.toString(),
-    ownerCount: owners.length,
-    owners: ownerCodes,
-    modules: modules.sort(),
-    guard,
-    safeCodeHash: await codeHash(context, chainId, safe, blockNumber),
-    singleton,
-    singletonCodeHash: await codeHash(context, chainId, singleton, blockNumber),
-  };
+function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
+  return readSafeCodeState(context, chainId, safe, blockNumber, {
+    hashHex: keccak256, requireOwners: true,
+    readOwner: async (address) => ({ address, codeHash: await readScenarioCodeHash(context, chainId, address, blockNumber, keccak256, { allowEmpty: true }) }),
+  });
 }
 
 function issuerControlPlane(context: ScenarioCheckContext, blockNumber: bigint) {
   return memoizeRead(context, `xaut:1:${blockNumber}:issuer-plane`, async () => {
     const { client } = requireScenarioChain(context, 1);
     const token = scenarioSourceAddress(context.record, "token");
-    const implementation = await readScenarioStoredAddress(context, 1, token, implementationSlot, blockNumber);
-    const proxyAdmin = await readScenarioStoredAddress(context, 1, token, adminSlot, blockNumber);
+    const implementation = await readScenarioStoredAddress(context, 1, token, ERC1967_SLOTS.implementation, blockNumber);
+    const proxyAdmin = await readScenarioStoredAddress(context, 1, token, ERC1967_SLOTS.admin, blockNumber);
     const tokenOwner = (await client.readContract({ address: token, abi, functionName: "owner", blockNumber })).toLowerCase() as Address;
     const proxyAdminOwner = (await client.readContract({ address: proxyAdmin, abi, functionName: "owner", blockNumber })).toLowerCase() as Address;
     return {
@@ -118,8 +79,8 @@ function ethOftLockboxPlane(context: ScenarioCheckContext, blockNumber: bigint) 
     const { client } = requireScenarioChain(context, 1);
     const adapter = scenarioSourceAddress(context.record, "eth-oft-adapter");
     const expectedSafe = scenarioSourceAddress(context.record, "xaut0-safe").toLowerCase() as Address;
-    const implementation = await readScenarioStoredAddress(context, 1, adapter, implementationSlot, blockNumber);
-    const proxyAdmin = await readScenarioStoredAddress(context, 1, adapter, adminSlot, blockNumber);
+    const implementation = await readScenarioStoredAddress(context, 1, adapter, ERC1967_SLOTS.implementation, blockNumber);
+    const proxyAdmin = await readScenarioStoredAddress(context, 1, adapter, ERC1967_SLOTS.admin, blockNumber);
     const owner = (await client.readContract({ address: adapter, abi, functionName: "owner", blockNumber })).toLowerCase() as Address;
     const proxyAdminOwner = (await client.readContract({ address: proxyAdmin, abi, functionName: "owner", blockNumber })).toLowerCase() as Address;
     const innerToken = (await client.readContract({ address: adapter, abi, functionName: "token", blockNumber })).toLowerCase();
@@ -149,13 +110,13 @@ function destXaut0Plane(context: ScenarioCheckContext, chain: DestChain, blockNu
     const token = scenarioSourceAddress(context.record, chain.tokenSourceId);
     const oft = scenarioSourceAddress(context.record, chain.oftSourceId);
     const expectedSafe = scenarioSourceAddress(context.record, "xaut0-safe").toLowerCase() as Address;
-    const tokenImpl = await readScenarioStoredAddress(context, chain.chainId, token, implementationSlot, blockNumber);
-    const tokenAdmin = await readScenarioStoredAddress(context, chain.chainId, token, adminSlot, blockNumber);
+    const tokenImpl = await readScenarioStoredAddress(context, chain.chainId, token, ERC1967_SLOTS.implementation, blockNumber);
+    const tokenAdmin = await readScenarioStoredAddress(context, chain.chainId, token, ERC1967_SLOTS.admin, blockNumber);
     const tokenOwner = (await client.readContract({ address: token, abi, functionName: "owner", blockNumber })).toLowerCase() as Address;
     const tokenAdminOwner = (await client.readContract({ address: tokenAdmin, abi, functionName: "owner", blockNumber })).toLowerCase() as Address;
     const tokenOft = (await client.readContract({ address: token, abi, functionName: "oftContract", blockNumber })).toLowerCase();
-    const oftImpl = await readScenarioStoredAddress(context, chain.chainId, oft, implementationSlot, blockNumber);
-    const oftAdmin = await readScenarioStoredAddress(context, chain.chainId, oft, adminSlot, blockNumber);
+    const oftImpl = await readScenarioStoredAddress(context, chain.chainId, oft, ERC1967_SLOTS.implementation, blockNumber);
+    const oftAdmin = await readScenarioStoredAddress(context, chain.chainId, oft, ERC1967_SLOTS.admin, blockNumber);
     const oftOwner = (await client.readContract({ address: oft, abi, functionName: "owner", blockNumber })).toLowerCase() as Address;
     const oftAdminOwner = (await client.readContract({ address: oftAdmin, abi, functionName: "owner", blockNumber })).toLowerCase() as Address;
     const oftToken = (await client.readContract({ address: oft, abi, functionName: "token", blockNumber })).toLowerCase();

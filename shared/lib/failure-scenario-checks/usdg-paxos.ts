@@ -2,6 +2,7 @@ import { encodeFunctionData, keccak256, parseAbi, toHex, zeroAddress, zeroHash }
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext } from "./context";
 import {
+  ERC1967_SLOTS,
   compareEvidence,
   memoizeRead,
   readScenarioCodeBytes,
@@ -16,8 +17,6 @@ import {
   simulateScenarioCall,
 } from "./context";
 
-// Both USDG and SupplyControl are UUPS ERC-1967 proxies.
-const erc1967ImplementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 const defaultAdminRole = zeroHash;
 const managerRole = keccak256(toHex("SUPPLY_CONTROLLER_MANAGER_ROLE"));
 const pauseRole = keccak256(toHex("PAUSE_ROLE"));
@@ -64,9 +63,9 @@ function controlPlane(context: ScenarioCheckContext, chain: Chain, blockNumber: 
     const token = scenarioStageTargetAddress(context, "USDG token proxy", chain.chainId);
     const manager = scenarioStageTargetAddress(context, "Control address", chain.chainId);
     const timelock = scenarioStageTargetAddress(context, "TimelockController", chain.chainId);
-    const tokenImplementation = await readScenarioStoredAddress(context, chain.chainId, token, erc1967ImplementationSlot, blockNumber);
+    const tokenImplementation = await readScenarioStoredAddress(context, chain.chainId, token, ERC1967_SLOTS.implementation, blockNumber);
     const supplyControl = (await client.readContract({ address: token, abi, functionName: "supplyControl", blockNumber })).toLowerCase() as Address;
-    const supplyControlImplementation = await readScenarioStoredAddress(context, chain.chainId, supplyControl, erc1967ImplementationSlot, blockNumber);
+    const supplyControlImplementation = await readScenarioStoredAddress(context, chain.chainId, supplyControl, ERC1967_SLOTS.implementation, blockNumber);
     const tokenDefaultAdmin = (await client.readContract({ address: token, abi, functionName: "defaultAdmin", blockNumber })).toLowerCase() as Address;
     const supplyControlDefaultAdmin = (await client.readContract({ address: supplyControl, abi, functionName: "defaultAdmin", blockNumber })).toLowerCase() as Address;
     const timelockMinDelay = await client.readContract({ address: timelock, abi, functionName: "getMinDelay", blockNumber });

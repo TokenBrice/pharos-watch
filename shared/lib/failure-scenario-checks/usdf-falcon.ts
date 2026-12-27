@@ -11,10 +11,12 @@ import {
   type Hex,
 } from "viem";
 import {
+  ERC1967_SLOTS,
+  SAFE_SLOTS,
+  readSafeCodeState,
   compareEvidence,
   formatRoundedScenarioUnits,
   memoizeRead,
-  paginateScenarioSafeModules,
   readScenarioCodeBytes,
   readScenarioCodeHash,
   readScenarioStoredAddress,
@@ -28,11 +30,6 @@ import {
   type ScenarioCheckContext,
 } from "./context";
 
-const IMPLEMENTATION_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-const ADMIN_SLOT = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103";
-const GUARD_SLOT = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
-const MODULE_GUARD_SLOT = "0xb104e0b93118902c651344349b610029d694cfdec91c589c91ebafbcd0289947";
-const SINGLETON_SLOT = toHex(0n, { size: 32 });
 // Fresh, code-less probe address used exclusively inside eth_call simulations.
 const PROBE: Address = "0x00000000000000000000000000000000000a77ac";
 
@@ -61,9 +58,6 @@ const ABI = parseAbi([
   "function hasRole(bytes32,address) view returns (bool)",
   "function maxSupply() view returns (uint256)",
   "function USDF() view returns (address)",
-  "function getThreshold() view returns (uint256)",
-  "function getOwners() view returns (address[])",
-  "function getModulesPaginated(address,uint256) view returns (address[],address)",
   "function totalAssets() view returns (uint256)",
   "function cooldownDuration() view returns (uint24)",
   "function getRateLimitAdmin() view returns (address)",
@@ -89,49 +83,14 @@ const baselineBlock = (context: ScenarioCheckContext, chainId: number) =>
 const codeHash = (context: ScenarioCheckContext, chainId: number, address: Address, blockNumber: bigint) =>
   readScenarioCodeHash(context, chainId, address, blockNumber, keccak256);
 
-function readSafeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
+function readFalconSafe(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
   return memoizeRead(context, `usdf:safe:${chainId}:${blockNumber}:${safe.toLowerCase()}`, async () => {
-    const { client } = requireScenarioChain(context, chainId);
-    const [threshold, owners, guardWord, moduleGuardWord, singleton, safeCodeHash] = await Promise.all([
-      client.readContract({ address: safe, abi: ABI, functionName: "getThreshold", blockNumber }),
-      client.readContract({ address: safe, abi: ABI, functionName: "getOwners", blockNumber }),
-      requireScenarioStorageWord(context, chainId, safe, GUARD_SLOT, blockNumber),
-      requireScenarioStorageWord(context, chainId, safe, MODULE_GUARD_SLOT, blockNumber),
-      readScenarioStoredAddress(context, chainId, safe, SINGLETON_SLOT, blockNumber),
-      codeHash(context, chainId, safe, blockNumber),
-    ]);
-    if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} reported invalid zero threshold`);
-    const singletonCodeHash = await codeHash(context, chainId, singleton, blockNumber);
-    const modules = await paginateScenarioSafeModules(
-      (cursor) => client.readContract({
-        address: safe,
-        abi: ABI,
-        functionName: "getModulesPaginated",
-        args: [cursor, 100n],
-        blockNumber,
-      }),
-      { cycleMessage: `Safe module pagination cycled at ${safe} on chain ${chainId}` },
-    );
-
-    const ownerCodes: { address: string; codeBytes: number }[] = [];
-    for (const owner of [...owners].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))) {
-      ownerCodes.push({
-        address: owner.toLowerCase(),
-        codeBytes: await readScenarioCodeBytes(context, chainId, owner, blockNumber),
-      });
-    }
-
-    return {
-      threshold: threshold.toString(),
-      ownerCount: owners.length,
-      owners: ownerCodes,
-      modules: modules.sort(),
-      guardWord,
-      moduleGuardWord,
-      singleton: singleton.toLowerCase(),
-      safeCodeHash,
-      singletonCodeHash,
-    };
+    const { guard: guardWord, ...state } = await readSafeCodeState(context, chainId, safe, blockNumber, {
+      hashHex: keccak256,
+      readOwner: async (address) => ({ address, codeBytes: await readScenarioCodeBytes(context, chainId, address, blockNumber) }),
+    });
+    const moduleGuardWord = await requireScenarioStorageWord(context, chainId, safe, SAFE_SLOTS.moduleGuard, blockNumber);
+    return { ...state, guardWord, moduleGuardWord };
   });
 }
 
@@ -147,9 +106,9 @@ function readEthControlPlane(context: ScenarioCheckContext, blockNumber: bigint)
     const ethPool = scenarioSourceAddress(context.record, "eth-ccip-pool");
 
     const [implementation, proxyAdmin, susdfProxyAdmin] = await Promise.all([
-      readScenarioStoredAddress(context, 1, usdf, IMPLEMENTATION_SLOT, blockNumber),
-      readScenarioStoredAddress(context, 1, usdf, ADMIN_SLOT, blockNumber),
-      readScenarioStoredAddress(context, 1, susdf, ADMIN_SLOT, blockNumber),
+      readScenarioStoredAddress(context, 1, usdf, ERC1967_SLOTS.implementation, blockNumber),
+      readScenarioStoredAddress(context, 1, usdf, ERC1967_SLOTS.admin, blockNumber),
+      readScenarioStoredAddress(context, 1, susdf, ERC1967_SLOTS.admin, blockNumber),
     ]);
 
     const [
@@ -197,7 +156,7 @@ function readEthControlPlane(context: ScenarioCheckContext, blockNumber: bigint)
       codeHash(context, 1, implementation, blockNumber),
       codeHash(context, 1, proxyAdmin, blockNumber),
       codeHash(context, 1, minter, blockNumber),
-      readSafeState(context, 1, safe, blockNumber),
+      readFalconSafe(context, 1, safe, blockNumber),
     ]);
 
     return {
@@ -249,7 +208,7 @@ function readBscControlPlane(context: ScenarioCheckContext, blockNumber: bigint)
       poolCodeHash,
       safeState,
     ] = await Promise.all([
-      requireScenarioStorageWord(context, 56, usdfBsc, IMPLEMENTATION_SLOT, blockNumber),
+      requireScenarioStorageWord(context, 56, usdfBsc, ERC1967_SLOTS.implementation, blockNumber),
       client.readContract({ address: usdfBsc, abi: ABI, functionName: "maxSupply", blockNumber }),
       client.readContract({ address: usdfBsc, abi: ABI, functionName: "hasRole", args: [DEFAULT_ADMIN_ROLE, safe], blockNumber }),
       client.readContract({ address: usdfBsc, abi: ABI, functionName: "hasRole", args: [MINTER_ROLE, bscPool], blockNumber }),
@@ -272,7 +231,7 @@ function readBscControlPlane(context: ScenarioCheckContext, blockNumber: bigint)
       }),
       codeHash(context, 56, usdfBsc, blockNumber),
       codeHash(context, 56, bscPool, blockNumber),
-      readSafeState(context, 56, safe, blockNumber),
+      readFalconSafe(context, 56, safe, blockNumber),
     ]);
 
     return {

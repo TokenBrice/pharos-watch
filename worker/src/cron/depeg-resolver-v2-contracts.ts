@@ -130,7 +130,6 @@ export interface DdrV2StoreContracts {
     filters: LoadSealedPublicPredictionsFilters,
   ): Promise<DdrFirstPublicationMembership[]>;
   writePublicationManifest(db: D1Database, input: DdrPublicationManifestInput): Promise<DdrPublicationManifest>;
-  loadLatestPublicationManifest?(db: D1Database): Promise<DdrPublicationManifest | null>;
   loadPredictionErrata?(
     db: D1Database,
     filters: { incidentKeys?: string[]; publicPredictionIds?: number[] },

@@ -1,6 +1,6 @@
 import { admittedDepegOnset, type DepegTransitionEvidence } from "../lib/tape-projectors/depeg";
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
-import { BRZ_UNVERIFIED_PEAK_EVENT_IDS } from "@shared/data/depegs/backfill-replay-suppressions";
+import { BRZ_UNVERIFIED_PEAK_EVENT_IDS } from "@shared/data/depegs/brz-unverified-peak-event-ids";
 import { isDdrIneligibleAuditVerdict } from "@shared/lib/depeg-audit";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import { resolvePsiInclusiveStablecoinId } from "@shared/lib/stablecoin-id-registry";
@@ -26,15 +26,7 @@ import {
 } from "@shared/lib/backtest-window";
 import { computeHistoricalDEWS } from "../lib/dews";
 import type { HistoricalDEWSInput } from "../lib/dews";
-import { assembleDewsScoringInput } from "../lib/dews/input-assembly";
-import { buildDewsScoringResult } from "../lib/dews/scoring";
-import type {
-  MalformedPersistedInput,
-  PersistedJsonDecodeReason,
-  SourceFailure,
-} from "../lib/dews/contracts";
-import { malformedInputDegradesRun } from "../lib/dews/malformed-input";
-import { computeAndStoreDEWS } from "../lib/dews/service";
+import { prepareDewsScoring, persistPreparedDews } from "../lib/dews/service";
 import { acquireCronLease, createLeaseOwner, releaseCronLease } from "../lib/cron-lease-primitives";
 import { getDexLiquidityTrendTolerances, getDexTvlObservedAt, selectLiquidityObservation, assessObservedTrendBaseline } from "../lib/dex-liquidity-response";
 import type { DexHistoryRow } from "../lib/dex-liquidity-response";
@@ -72,18 +64,6 @@ const REFRESH_LEASE_TTL_SEC = 360;
 
 type DewsRepairMode = "refresh-current" | "prune-history";
 
-interface DewsRefreshPreview {
-  computedAt: number;
-  snapshotDay: number;
-  targetCoinCount: number;
-  targetStablecoinIds: string[];
-  insufficientDataCount: number;
-  validationFailures: number;
-  sourceCoverage: Record<string, number>;
-  sourceFailures: SourceFailure[];
-  malformedPersistedInputs: MalformedPersistedInput[];
-}
-
 interface HistoryRowSample {
   stablecoinId: string;
   snapshotDate: number;
@@ -101,83 +81,6 @@ function parseRepairMode(raw: string | null): DewsRepairMode | null {
     return raw;
   }
   return null;
-}
-
-async function buildRefreshPreview(db: D1Database): Promise<DewsRefreshPreview | Response> {
-  const nowSec = Math.floor(Date.now() / 1000);
-  const sourceFailures: SourceFailure[] = [];
-  const malformedPersistedInputs: MalformedPersistedInput[] = [];
-  let validationFailures = 0;
-
-  const registerSourceFailure = (
-    source: string,
-    error: unknown,
-  ): void => {
-    sourceFailures.push({
-      source,
-      reason: String(error),
-    });
-  };
-
-  const registerMalformedPersistedInput = (options: {
-    source: string;
-    context: string;
-    stablecoinId: string;
-    updatedAt?: number | null;
-    reason: PersistedJsonDecodeReason;
-    degradesRun: boolean;
-  }): void => {
-    validationFailures++;
-    malformedPersistedInputs.push({
-      source: options.source,
-      context: options.context,
-      stablecoinId: options.stablecoinId,
-      updatedAt: options.updatedAt ?? null,
-      reason: options.reason,
-      degradesRun: malformedInputDegradesRun(options.degradesRun, options.stablecoinId),
-    });
-  };
-
-  const assembled = await assembleDewsScoringInput({
-    db,
-    nowSec,
-    registerSourceFailure,
-    registerMalformedPersistedInput,
-  });
-  if (assembled.kind !== "ok") {
-    return errorResponse(503, `DEWS refresh preview unavailable: stablecoins cache ${assembled.reason}`);
-  }
-  const {
-    assetById,
-    pegRates,
-    pegRateSources,
-    pegRateContributorCounts,
-    sourceState,
-  } = assembled;
-  const { results, insufficientDataCount } = buildDewsScoringResult({
-    assetById,
-    nowSec,
-    pegRates,
-    pegRateSources,
-    pegRateContributorCounts,
-    sourceState,
-    registerMalformedPersistedInput,
-  });
-
-  return {
-    computedAt: nowSec,
-    snapshotDay: getTodayMidnightUtcSec(nowSec),
-    targetCoinCount: results.length,
-    targetStablecoinIds: results.map((row) => row.stablecoinId),
-    insufficientDataCount,
-    validationFailures,
-    sourceCoverage: {
-      stablecoins: assembled.eligibleAssets.length,
-      ...sourceState.sourceCoverage,
-    },
-    sourceFailures,
-    malformedPersistedInputs,
-  };
 }
 
 function buildHistoryScopeSql(
@@ -335,37 +238,44 @@ async function handleRefreshCurrentRepair(
   db: D1Database,
   dryRun: boolean,
 ): Promise<Response> {
-  const preview = await buildRefreshPreview(db);
-  if (preview instanceof Response) {
-    return preview;
-  }
-
-  if (dryRun) {
-    return jsonResponse({
-      repair: "refresh-current",
-      dryRun: true,
-      preview,
-    });
-  }
-
-  // The scheduled job's own lease, so two generations never run at once or share a clock.
-  const owner = createLeaseOwner("compute-dews");
-  if (!await acquireCronLease(db, "compute-dews", owner, REFRESH_LEASE_TTL_SEC)) {
+  // Acquire the scheduled job's lease before reading the generation we will publish.
+  const owner = dryRun ? null : createLeaseOwner("compute-dews");
+  if (owner != null && !await acquireCronLease(db, "compute-dews", owner, REFRESH_LEASE_TTL_SEC)) {
     return errorResponse(409, "compute-dews is running; retry when it has finished.");
   }
-  const execution = await computeAndStoreDEWS(db).finally(() => releaseCronLease(db, "compute-dews", owner));
-  const executionMetadata = parseJsonObject(execution.metadata);
+  try {
+    const prepared = await prepareDewsScoring(db);
+    if (prepared.kind !== "ok") {
+      return errorResponse(503, `DEWS refresh preview unavailable: stablecoins cache ${prepared.reason}`);
+    }
+    const { nowSec, results, insufficientDataCount, validationFailures, sourceCoverage, sourceFailures, malformedPersistedInputs } = prepared;
+    const preview = {
+      computedAt: nowSec,
+      snapshotDay: getTodayMidnightUtcSec(nowSec),
+      targetCoinCount: results.length,
+      targetStablecoinIds: results.map((row) => row.stablecoinId),
+      insufficientDataCount,
+      validationFailures,
+      sourceCoverage,
+      sourceFailures,
+      malformedPersistedInputs,
+    };
+    if (dryRun) return jsonResponse({ repair: "refresh-current", dryRun, preview });
 
-  return jsonResponse({
-    repair: "refresh-current",
-    dryRun: false,
-    preview,
-    execution: {
-      itemCount: execution.itemCount,
-      status: execution.status ?? "ok",
-      metadata: executionMetadata,
-    },
-  });
+    const execution = await persistPreparedDews(prepared);
+    return jsonResponse({
+      repair: "refresh-current",
+      dryRun,
+      preview,
+      execution: {
+        itemCount: execution.itemCount,
+        status: execution.status ?? "ok",
+        metadata: parseJsonObject(execution.metadata),
+      },
+    });
+  } finally {
+    if (owner != null) await releaseCronLease(db, "compute-dews", owner);
+  }
 }
 
 function isIneligibleBacktestEvent(event: DepegEventRow): boolean {

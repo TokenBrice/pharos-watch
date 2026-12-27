@@ -109,8 +109,8 @@ function makeInput(db: D1Database, spec: Omit<Spec, "label">): ConfirmationPlanI
   const pegRates = { ...spec.rates };
   const referenceAt = spec.now ? Date.UTC(2026, 10, 13, 21, 55) / 1_000 : now - 60;
   const fx = referenceState(pegRates, referenceAt);
-  attachDetectionReferenceContext(pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
-  return { db, row: value, pendingState, asset, meta: spec.meta, pegRates, pegRateSources: spec.rateSources ?? {},
+  const referenceContext = attachDetectionReferenceContext(pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
+  return { db, row: value, pendingState, asset, meta: spec.meta, referenceContext, pegRates, pegRateSources: spec.rateSources ?? {},
     pegRateCounts: spec.rateCounts ?? {}, nativePegQuote: spec.nativePrice == null ? undefined : {
       stablecoinId: value.stablecoin_id, geckoId: spec.meta?.geckoId ?? "brz", pegCurrency: spec.meta?.flags.pegCurrency ?? "BRL",
       price: spec.nativePrice, updatedAt: now - 60, derivation: tradedPair,
@@ -141,7 +141,7 @@ async function planWithFx(
 ) {
   const { db, asset, meta, now } = input;
   const selection = await deriveDetectionPegRates(db, asset ? [asset] : [], new Map([[meta!.id, meta!]]), new Set(), rates, fxState, now);
-  return buildConfirmationPlan({ ...input, pegRates: selection.rates, pegRateSources: selection.sources, pegRateCounts: selection.counts });
+  return buildConfirmationPlan({ ...input, referenceContext: selection.referenceContext, pegRates: selection.rates, pegRateSources: selection.sources, pegRateCounts: selection.counts });
 }
 
 const readSelectedPending = (sqlite: DatabaseSync) =>
@@ -194,7 +194,7 @@ describe("buildConfirmationPlan", () => {
         observedAtSec: now - 90, quoteObservedAtSec: now - 30,
       } },
     });
-    attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), null);
+    input.referenceContext = attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), null);
     const plan = buildConfirmationPlan(input);
     if (plan.kind !== "ready") throw new Error("Expected a valid primary entitlement");
     const status = async (observedAt: number) => (await collectPlanEvidence(db, plan, now, { poolChallengers: curvePool(id, unit * 0.97, observedAt) })).poolStatus;
@@ -211,7 +211,7 @@ describe("buildConfirmationPlan", () => {
     peerContext.rollbackSupportsPeerEvents = true;
     const peerRow = { ...input.row, reason: "low-confidence+peer-relative" };
     const peerPlan = (observedAt: number) => buildConfirmationPlan({
-      ...input, asset, row: peerRow, pendingState: normalizePendingDepegRow(peerRow), pegRateSources: {},
+      ...input, referenceContext: peerContext, asset, row: peerRow, pendingState: normalizePendingDepegRow(peerRow), pegRateSources: {},
       challengerPools: curvePool(id, unit * 0.97, observedAt).get(id),
     });
     expect(peerPlan(now - 240)).toEqual({ kind: "wait", reason: "peg-reference-unavailable" });
@@ -251,7 +251,7 @@ describe("buildConfirmationPlan", () => {
     const pending = sqlite.prepare(SELECT_PENDING_CONFIRMATION_SQL).get() as unknown as PendingDepegRow;
     const input = makeInput(db, { kind: "ready", meta, now, row: pending, asset: { pegType: "peggedEUR", price: null }, rates: { peggedEUR: 1.1 }, rateSources: { peggedEUR: "fx" } });
     const fx = referenceState(input.pegRates, now - 60);
-    attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
+    input.referenceContext = attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), fx, fx.repricingByPeg);
     const plan = buildConfirmationPlan(input);
     if (plan.kind !== "ready") throw new Error(`Expected secondary evaluation, got ${plan.kind}`);
     const collect = (pool: { observedAt: number; upstreamKeys?: string[] }) => collectConfirmationEvidence({
@@ -356,7 +356,7 @@ describe("buildConfirmationPlan", () => {
     await buildUpsertPendingDepegStmt(db, { ...args, seenAt: now, quoteObservedAt: first + 45 }).run();
     const row = readSelectedPending(sqlite);
     const input = makeInput(db, { kind: "ready", row, now, meta, rates: { [peg]: pegRef }, rateSources: { [peg]: "fallback" }, asset: { pegType: peg, price: args.price } });
-    attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), null);
+    input.referenceContext = attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), null);
     const plan = buildConfirmationPlan(input);
     if (plan.kind !== "ready") throw new Error("Expected a confirmable pending episode");
     expect(plan.pendingState.firstSeenAt).toBe(quote);
@@ -373,7 +373,7 @@ describe("buildConfirmationPlan", () => {
       rateSources: { peggedEUR: "fx" }, asset: { pegType: "peggedEUR", price: 0.77, priceSource: "coingecko" },
       row: { stablecoin_id: eurMeta.id, peg_type: "peggedEUR", first_seen_at: close - 1800, last_seen_at: close - 900,
         first_seen_bps: -3000, last_seen_bps: -3000, peak_seen_bps: -3000, peg_reference: 1.1 } });
-    if (mode === "legacy") attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), null);
+    if (mode === "legacy") input.referenceContext = attachDetectionReferenceContext(input.pegRates, [], new Map(), new Set(), null);
     const plan = buildConfirmationPlan(input);
     expect(plan).toMatchObject({ kind: "ready", threshold: 2500 });
     if (plan.kind !== "ready") throw new Error("Expected a weekend confirmation attempt");
@@ -526,7 +526,7 @@ describe("buildConfirmationPlan", () => {
   it("does not record a closure hold from a numeric fallback without denominator metadata", () => {
     const { db } = fixture();
     const input = makeInput(db, PLAN_CASES.find((spec) => spec.row?.id === 15)!);
-    input.pegRates = { ...input.pegRates };
+    input.referenceContext = undefined;
     expect(buildConfirmationPlan(input)).toEqual({ kind: "wait", reason: "reference-market-closed", legacyClosure: true });
   });
 

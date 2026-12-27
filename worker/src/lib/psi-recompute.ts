@@ -25,15 +25,7 @@ import { isNativePegEvent, type NativeEventPriceEvidence } from "@shared/lib/dep
 import type { DepegAdmittedCoverage } from "@shared/types/peg";
 import { readAdmittedNativeEventObservation } from "./psi-reference";
 import type { ReplayHistoricalReferenceLookup } from "./backfill-fx";
-
-export function includePsiEventDeviation(
-  aggregate: { worstBps: number; earliestStart: number },
-  bps: number,
-  startedAt: number,
-): void {
-  if (Math.abs(bps) > Math.abs(aggregate.worstBps)) aggregate.worstBps = bps;
-  if (startedAt < aggregate.earliestStart) aggregate.earliestStart = startedAt;
-}
+import { includePsiEventDeviation } from "./stability-index";
 
 export interface PsiDepegEventRow extends NativeEventPriceEvidence {
   stablecoin_id: string;

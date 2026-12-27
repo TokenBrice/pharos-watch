@@ -117,7 +117,7 @@ export async function confirmPendingDepegs(
   const openEventRows = openEvents.results ?? [];
   const openSet = new Set(openEventRows.map((r) => r.stablecoin_id));
   throwIfAborted(signal);
-  const { rates: pegRates, sources: pegRateSources, counts: pegRateCounts } = await deriveDetectionPegRates(
+  const { rates: pegRates, sources: pegRateSources, counts: pegRateCounts, referenceContext } = await deriveDetectionPegRates(
     db, assets, PSI_ELIGIBLE_META_BY_ID, openSet, fxFallbackRates, detectionFxState, now,
   );
 
@@ -203,6 +203,7 @@ export async function confirmPendingDepegs(
         pegRates,
         pegRateSources,
         pegRateCounts,
+        referenceContext,
         nativePegQuote: nativePegQuotes.get(row.stablecoin_id),
         openSet,
         challengerPools: poolChallengers.get(row.stablecoin_id),

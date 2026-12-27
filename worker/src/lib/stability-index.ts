@@ -20,6 +20,8 @@
  * @see docs/stability-index.md for the verified algorithm specification.
  */
 
+import { canonicalizePsiStablecoinId } from "@shared/lib/stablecoin-id-registry";
+import { isDewsAlertBand } from "@shared/lib/classification";
 import type { PsiConditionBand } from "@shared/types/stability-constants";
 export type ConditionBand = PsiConditionBand;
 import { clampScore, round1, roundTo } from "@shared/lib/math";
@@ -44,14 +46,42 @@ export interface StabilityResult {
   };
 }
 
+const DEWS_STRESS_BREADTH_SCALE = 1.5;
 const GRACE_DAYS = 30;
-
-/** Stress-breadth scale: multiplied by sqrt(mcapUsd/1e9) for each DEWS-stressed coin.
- * Must stay in sync with the live cron (cron/stability-index.ts) and the replay path
- * (lib/psi-replay.ts) — export from here to enforce a single source of truth. */
-export const DEWS_STRESS_BREADTH_SCALE = 1.5;
 const DECAY_DAYS = 120;
 const DEPRECIATION_FLOOR = 0.25;
+
+export function includePsiEventDeviation(
+  aggregate: { worstBps: number; earliestStart: number },
+  bps: number,
+  startedAt: number,
+): void {
+  if (Math.abs(bps) > Math.abs(aggregate.worstBps)) aggregate.worstBps = bps;
+  if (startedAt < aggregate.earliestStart) aggregate.earliestStart = startedAt;
+}
+
+/** Stress membership and market weights are fixed across a day's replay slices. */
+export function buildPsiStressWeights(
+  rows: readonly { stablecoin_id: string; band: string }[],
+  mcapById: ReadonlyMap<string, number>,
+): ReadonlyMap<string, number> {
+  const weights = new Map<string, number>();
+  for (const row of rows) {
+    if (!isDewsAlertBand(row.band)) continue;
+    const id = canonicalizePsiStablecoinId(row.stablecoin_id);
+    const mcap = mcapById.get(id);
+    if (mcap != null) weights.set(id, Math.sqrt(mcap / 1e9) * DEWS_STRESS_BREADTH_SCALE);
+  }
+  return weights;
+}
+
+export function computePsiStressBreadth(weights: ReadonlyMap<string, number>, activeEventIds: ReadonlySet<string>): number {
+  let breadth = 0;
+  for (const [id, weight] of weights) {
+    if (!activeEventIds.has(id)) breadth += weight;
+  }
+  return breadth;
+}
 
 /** Linear decay: full impact for 30d, then fades to 25% floor over 120d. */
 export function getDepreciationFactor(ageDays: number): number {

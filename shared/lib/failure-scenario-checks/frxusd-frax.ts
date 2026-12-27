@@ -2,6 +2,9 @@ import { encodeFunctionData, keccak256, parseAbi } from "viem";
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import {
+  ERC1967_SLOTS,
+  SAFE_SLOTS,
+  readSafeFirstPage,
   compareEvidence,
   isExecutionRevert as isStandardExecutionRevert,
   memoizeRead,
@@ -13,12 +16,7 @@ import {
   simulateScenarioCall,
 } from "./context";
 
-const IMPL_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" as Hex;
-const ADMIN_SLOT = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103" as Hex;
-const SAFE_GUARD_SLOT = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8" as Hex;
-const SAFE_MODULE_GUARD_SLOT = "0xb104e0b93118902c651344349b610029d694cfdec91c589c91ebafbcd0289947" as Hex;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as Address;
-const SENTINEL = "0x0000000000000000000000000000000000000001" as Address;
 // Fresh, code-less probe address used only inside read-only eth_call simulations.
 const PROBE = "0x00000000000000000000000000000000000a77ac" as Address;
 
@@ -197,9 +195,6 @@ const ABI = parseAbi([
   "function setMintRedeemFee(uint256,uint256)",
   "function recoverERC20(address,uint256)",
   "function transfer(address,uint256) returns (bool)",
-  "function getThreshold() view returns (uint256)",
-  "function getOwners() view returns (address[])",
-  "function getModulesPaginated(address,uint256) view returns (address[],address)",
   "function peers(uint32) view returns (bytes32)",
   "function coins(uint256) view returns (address)",
   "function balances(uint256) view returns (uint256)",
@@ -248,14 +243,12 @@ function simulateCall(
 }
 
 async function readSafe(context: ScenarioCheckContext, chainId: number, address: Address) {
-  const { client, blockNumber } = requireScenarioChain(context, chainId);
+  const { blockNumber } = requireScenarioChain(context, chainId);
   return memoizeRead(context, `frxusd:${chainId}:${blockNumber}:safe:${address}`, async () => {
-    const [threshold, owners, modulesPage, guard, moduleGuard] = await Promise.all([
-      client.readContract({ address, abi: ABI, functionName: "getThreshold", blockNumber }),
-      client.readContract({ address, abi: ABI, functionName: "getOwners", blockNumber }),
-      client.readContract({ address, abi: ABI, functionName: "getModulesPaginated", args: [SENTINEL, 10n], blockNumber }),
-      slotAddress(context, chainId, address, SAFE_GUARD_SLOT),
-      slotAddress(context, chainId, address, SAFE_MODULE_GUARD_SLOT),
+    const [[threshold, owners, modulesPage], guard, moduleGuard] = await Promise.all([
+      readSafeFirstPage(context, chainId, address, blockNumber, 10n),
+      slotAddress(context, chainId, address, SAFE_SLOTS.guard),
+      slotAddress(context, chainId, address, SAFE_SLOTS.moduleGuard),
     ]);
     if (threshold < 1n) throw new Error(`Safe ${address} on chain ${chainId} reported invalid zero threshold`);
     return {
@@ -289,8 +282,8 @@ async function readEthereumCore(context: ScenarioCheckContext) {
       client.readContract({ address: FRXUSD, abi: ABI, functionName: "owner", blockNumber }),
       client.readContract({ address: FRXUSD, abi: ABI, functionName: "timelock", blockNumber }),
       client.readContract({ address: FRXUSD, abi: ABI, functionName: "totalSupply", blockNumber }),
-      slotAddress(context, 1, FRXUSD, IMPL_SLOT),
-      slotAddress(context, 1, FRXUSD, ADMIN_SLOT),
+      slotAddress(context, 1, FRXUSD, ERC1967_SLOTS.implementation),
+      slotAddress(context, 1, FRXUSD, ERC1967_SLOTS.admin),
       client.readContract({ address: TIMELOCK_24H, abi: ABI, functionName: "admin", blockNumber }),
       client.readContract({ address: TIMELOCK_24H, abi: ABI, functionName: "delay", blockNumber }),
       client.readContract({ address: FRXUSD, abi: ABI, functionName: "minters", args: [TIMELOCK_24H], blockNumber }),
@@ -552,13 +545,13 @@ const checks: readonly ScenarioCheck[] = [
         codeHash(context, 1, core.tokenProxyAdmin),
         codeHash(context, 1, TIMELOCK_24H),
         codeHash(context, 1, TIMELOCK_48H),
-        slotAddress(context, 1, ETH_LOCKBOX, IMPL_SLOT),
-        slotAddress(context, 1, CUSTODIANS.ustb.proxy, IMPL_SLOT),
-        slotAddress(context, 1, CUSTODIANS.buidl.proxy, IMPL_SLOT),
-        slotAddress(context, 1, CUSTODIANS.usdc.proxy, IMPL_SLOT),
-        slotAddress(context, 1, CUSTODIANS.usdb.proxy, IMPL_SLOT),
-        slotAddress(context, 1, CUSTODIANS.wtgxx.proxy, IMPL_SLOT),
-        slotAddress(context, 1, CUSTODIANS.ausd.proxy, IMPL_SLOT),
+        slotAddress(context, 1, ETH_LOCKBOX, ERC1967_SLOTS.implementation),
+        slotAddress(context, 1, CUSTODIANS.ustb.proxy, ERC1967_SLOTS.implementation),
+        slotAddress(context, 1, CUSTODIANS.buidl.proxy, ERC1967_SLOTS.implementation),
+        slotAddress(context, 1, CUSTODIANS.usdc.proxy, ERC1967_SLOTS.implementation),
+        slotAddress(context, 1, CUSTODIANS.usdb.proxy, ERC1967_SLOTS.implementation),
+        slotAddress(context, 1, CUSTODIANS.wtgxx.proxy, ERC1967_SLOTS.implementation),
+        slotAddress(context, 1, CUSTODIANS.ausd.proxy, ERC1967_SLOTS.implementation),
       ]);
       const [
         lockboxImplHash,
@@ -670,8 +663,8 @@ const checks: readonly ScenarioCheck[] = [
       for (const spoke of PERIPHERAL_OFTS) {
         const { client, blockNumber } = requireScenarioChain(context, spoke.chainId);
         const [impl, proxyAdmin, oftOwner, peerFraxtal] = await Promise.all([
-          slotAddress(context, spoke.chainId, spoke.oft, IMPL_SLOT),
-          slotAddress(context, spoke.chainId, spoke.oft, ADMIN_SLOT),
+          slotAddress(context, spoke.chainId, spoke.oft, ERC1967_SLOTS.implementation),
+          slotAddress(context, spoke.chainId, spoke.oft, ERC1967_SLOTS.admin),
           client.readContract({ address: spoke.oft, abi: ABI, functionName: "owner", blockNumber }),
           client.readContract({ address: spoke.oft, abi: ABI, functionName: "peers", args: [30255], blockNumber }),
         ]);

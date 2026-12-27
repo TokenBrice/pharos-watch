@@ -1,5 +1,7 @@
 import { encodeFunctionData, keccak256, parseAbi, type Hex } from "viem";
 import {
+  SAFE_SLOTS,
+  readSafeFirstPage,
   memoizeRead,
   readScenarioCodeHash,
   requireScenarioChain,
@@ -23,8 +25,6 @@ const stewardAbi = parseAbi([
 ]);
 const safeAbi = parseAbi([
   "function getThreshold() view returns (uint256)",
-  "function getOwners() view returns (address[])",
-  "function getModulesPaginated(address,uint256) view returns (address[],address)",
   "function masterCopy() view returns (address)",
 ]);
 const tokenAbi = parseAbi([
@@ -56,22 +56,17 @@ const reserveAbi = parseAbi([
   "function getEntities() view returns (address[])",
   "function getUsage(address) view returns (uint256,uint256)",
 ]);
-const guardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
-const fallbackSlot = "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5";
-const sentinel = "0x0000000000000000000000000000000000000001";
 const probeRecipient = "0x00000000000000000000000000000000ca1d0001";
 
 function safeState(context: ScenarioCheckContext, address: Hex, blockNumber: bigint) {
   return memoizeRead(context, `gho-safe:1:${blockNumber}:${address}`, async () => {
     const { client } = requireScenarioChain(context);
     const target = { address, abi: safeAbi, blockNumber };
-    const [threshold, owners, [modules, next], singleton, guard, fallback] = await Promise.all([
-      client.readContract({ ...target, functionName: "getThreshold" }),
-      client.readContract({ ...target, functionName: "getOwners" }),
-      client.readContract({ ...target, functionName: "getModulesPaginated", args: [sentinel, 100n] }),
+    const [[threshold, owners, [modules, next]], singleton, guard, fallback] = await Promise.all([
+      readSafeFirstPage(context, 1, address, blockNumber, 100n),
       client.readContract({ ...target, functionName: "masterCopy" }),
-      requireScenarioStorageWord(context, 1, address, guardSlot, blockNumber),
-      requireScenarioStorageWord(context, 1, address, fallbackSlot, blockNumber),
+      requireScenarioStorageWord(context, 1, address, SAFE_SLOTS.guard, blockNumber),
+      requireScenarioStorageWord(context, 1, address, SAFE_SLOTS.fallback, blockNumber),
     ]);
     return {
       threshold: threshold.toString(), owners: owners.map((owner) => owner.toLowerCase()).sort(),

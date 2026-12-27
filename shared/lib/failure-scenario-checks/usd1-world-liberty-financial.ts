@@ -2,32 +2,25 @@ import { formatUnits, isHex, keccak256, parseAbi, toHex, zeroAddress, zeroHash }
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import {
+  ERC1967_SLOTS,
+  readSafeCodeState,
   compareEvidence,
   memoizeRead,
-  paginateScenarioSafeModules,
   readScenarioCodeHash,
   readScenarioStoredAddress,
   requireScenarioChain,
-  requireScenarioStorageWord,
   scenarioDocumentWatch,
   scenarioSourceAddress,
   scenarioSourceBlock,
   scenarioStageTargetAddress,
 } from "./context";
 
-const implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
-const adminSlot = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103";
-const guardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
-const singletonSlot = toHex(0n, { size: 32 });
 const abi = parseAbi([
   "function owner() view returns (address)",
   "function getToken() view returns (address)",
   "function getChecker() view returns (address)",
   "function defaultAdmin() view returns (address)",
   "function getRoleMembers(bytes32) view returns (address[])",
-  "function getOwners() view returns (address[])",
-  "function getThreshold() view returns (uint256)",
-  "function getModulesPaginated(address,uint256) view returns (address[],address)",
   "function totalSupply() view returns (uint256)",
 ]);
 
@@ -73,7 +66,7 @@ async function mintPath(context: ScenarioCheckContext, chainId: number, blockNum
   const { client } = requireScenarioChain(context, chainId);
   const token = tokenAddress(context);
   const governor = await client.readContract({ address: token, abi, functionName: "owner", blockNumber });
-  const implementation = await readScenarioStoredAddress(context, chainId, token, implementationSlot, blockNumber);
+  const implementation = await readScenarioStoredAddress(context, chainId, token, ERC1967_SLOTS.implementation, blockNumber);
   const checker = await client.readContract({ address: governor, abi, functionName: "getChecker", blockNumber });
   const governedToken = await client.readContract({ address: governor, abi, functionName: "getToken", blockNumber });
   return {
@@ -87,37 +80,19 @@ async function mintPath(context: ScenarioCheckContext, chainId: number, blockNum
   };
 }
 
-async function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
-  const { client } = requireScenarioChain(context, chainId);
-  const threshold = await client.readContract({ address: safe, abi, functionName: "getThreshold", blockNumber });
-  if (threshold < 1n) throw new Error(`Safe ${safe} on chain ${chainId} reported invalid zero threshold`);
-  const owners = await client.readContract({ address: safe, abi, functionName: "getOwners", blockNumber });
-  const guard = await requireScenarioStorageWord(context, chainId, safe, guardSlot, blockNumber);
-  const modules = await paginateScenarioSafeModules(
-    (cursor) => client.readContract({ address: safe, abi, functionName: "getModulesPaginated", args: [cursor, 100n], blockNumber }),
-    { cycleMessage: `Safe module pagination cycles at ${safe}` },
-  );
-  const singleton = await readScenarioStoredAddress(context, chainId, safe, singletonSlot, blockNumber);
-  const ownerCodes: { address: string; codeHash: Hex | null }[] = [];
-  for (const address of [...owners].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))) {
-    const code = await readBytecode(context, chainId, address, blockNumber);
-    ownerCodes.push({ address: address.toLowerCase(), codeHash: code ? keccak256(code) : null });
-  }
-  return {
-    threshold: threshold.toString(),
-    ownerCount: owners.length,
-    owners: ownerCodes,
-    modules: modules.sort(),
-    guard,
-    safeCodeHash: await codeHash(context, chainId, safe, blockNumber),
-    singleton: singleton.toLowerCase(),
-    singletonCodeHash: await codeHash(context, chainId, singleton, blockNumber),
-  };
+function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
+  return readSafeCodeState(context, chainId, safe, blockNumber, {
+    hashHex: keccak256,
+    readOwner: async (address) => {
+      const code = await readBytecode(context, chainId, address, blockNumber);
+      return { address, codeHash: code ? keccak256(code) : null };
+    },
+  });
 }
 
 async function upgradePath(context: ScenarioCheckContext, chainId: number, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, chainId);
-  const admin = await readScenarioStoredAddress(context, chainId, tokenAddress(context), adminSlot, blockNumber);
+  const admin = await readScenarioStoredAddress(context, chainId, tokenAddress(context), ERC1967_SLOTS.admin, blockNumber);
   const safe = await client.readContract({ address: admin, abi, functionName: "owner", blockNumber });
   const state = safe.toLowerCase() === scenarioSourceAddress(context.record, "safe-proxyadmin").toLowerCase()
     ? await safeState(context, chainId, safe, blockNumber)

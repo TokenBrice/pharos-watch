@@ -1,5 +1,6 @@
 import { decodeFunctionResult, encodeFunctionData, formatUnits, keccak256, parseAbi, type Address } from "viem";
 import {
+  ERC1967_SLOTS,
   memoizeRead,
   readScenarioReviewedRuntimes,
   requireScenarioChain,
@@ -73,11 +74,6 @@ const WAD = 10n ** 18n;
 const ETH_USD_STALENESS = 86_400n;
 const STETH_USD_STALENESS = 86_400n;
 const RETH_ETH_STALENESS = 172_800n;
-const EIP1967_SLOTS = {
-  implementation: "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc" as const,
-  admin: "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103" as const,
-  beacon: "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50" as const,
-};
 
 const BRANCHES = [
   {
@@ -418,9 +414,9 @@ const checks: readonly ScenarioCheck[] = [
       let allZeroSlots = true;
       for (const sourceId of coreSources) {
         const [implementation, admin, beacon] = await Promise.all([
-          strictStorageWord(context, sourceId, EIP1967_SLOTS.implementation, blockNumber),
-          strictStorageWord(context, sourceId, EIP1967_SLOTS.admin, blockNumber),
-          strictStorageWord(context, sourceId, EIP1967_SLOTS.beacon, blockNumber),
+          strictStorageWord(context, sourceId, ERC1967_SLOTS.implementation, blockNumber),
+          strictStorageWord(context, sourceId, ERC1967_SLOTS.admin, blockNumber),
+          strictStorageWord(context, sourceId, ERC1967_SLOTS.beacon, blockNumber),
         ]);
         proxySlots[sourceId] = { implementation, admin, beacon };
         if (implementation !== ZERO_WORD || admin !== ZERO_WORD || beacon !== ZERO_WORD) allZeroSlots = false;

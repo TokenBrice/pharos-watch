@@ -25,13 +25,11 @@ import {
 import { getPublishedReferenceEvidence, readAdmittedNativeEventObservation } from "../psi-reference";
 import {
   buildHistoricalDewsMap,
-  computePsiStressBreadth,
   historicalPsiInputSnapshot,
   replayHistoricalPsiForDay,
 } from "../psi-replay";
 import * as stabilityIndex from "../stability-index";
-import { computeStabilityIndex, getDepreciationFactor } from "../stability-index";
-import type { StabilityInput } from "../stability-index";
+import { buildPsiStressWeights, computePsiStressBreadth, computeStabilityIndex, getDepreciationFactor, type StabilityInput } from "../stability-index";
 import { getConditionBand, PSI_COMPONENT_LIMITS } from "@shared/lib/psi-policy";
 
 const AUG6 = Date.UTC(2026, 7, 6) / 1000;
@@ -469,7 +467,7 @@ describe("psi-replay", () => {
       supplyRow("usdc-circle", MAY9, 64_000_000_000),
     ]);
     const universe = getPsiHistoricalUniverseForDay(supplyByCoin, MAY9);
-    expect(computePsiStressBreadth(dewsFor(MAY9, [["usdt-tether", "WARNING"], ["usdc-circle", "CALM"]]).get(MAY9)!, universe.mcapById, new Set()))
+    expect(computePsiStressBreadth(buildPsiStressWeights(dewsFor(MAY9, [["usdt-tether", "WARNING"], ["usdc-circle", "CALM"]]).get(MAY9)!, universe.mcapById), new Set()))
       .toBeCloseTo(15, 4);
   });
 
