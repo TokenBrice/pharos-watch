@@ -362,7 +362,11 @@ describe("stablecoins pricing metadata", () => {
     expect(refresh(0, 0, 0, true).status).toBe("zero");
     expect(refresh(3, 1)).toMatchObject({ configured: 3, attempted: 1, resolved: 0, status: "zero" });
     expect(refresh(3, 1, 2)).toMatchObject({ resolved: 2, status: "ok" });
-    expect(mainMetadata({ ...syncInput(assets), providerDiagnostics: [{ source: ds, stage: "fallback", endpoint: ds, status: 500, ok: false, success: false, candidateCount: 3, resolvedCount: 0 }] }).pricingYield.providers[ds]).toMatchObject({ configured: 3, attempted: 3, resolved: 0, status: "zero" });
+    const dsDiag = (d: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+      mainMetadata({ ...syncInput(assets), ...extra, providerDiagnostics: [{ source: ds, stage: "fallback", endpoint: ds, ok: true, success: true, resolvedCount: 0, ...d }] }).pricingYield.providers[ds];
+    expect(dsDiag({ status: 200, candidateCount: 5 })).toMatchObject({ configured: 5, attempted: 5, resolved: 0, status: "zero" });
+    expect(dsDiag({ stage: "no-candidates", status: null, candidateCount: 0 }, { priceObservationEffectiveness: { ...observationEffectiveness, dexScreenerSummary: { cohortSize: 0, attemptedBatches: 0, resolved: 0, failed: true } } }).status).toBe("zero");
+    expect(dsDiag({ status: 500, ok: false, success: false, candidateCount: 3 })).toMatchObject({ configured: 3, attempted: 3, resolved: 0, status: "zero" });
     a1!.priceSource = ds;
     expect(mainMetadata(syncInput(assets)).pricingYield.providers[ds]).toMatchObject({ configured: 1, resolved: 1, status: "ok" });
   });

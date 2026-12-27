@@ -697,6 +697,7 @@ function buildPricingYieldSummary(input: {
   const refresh = input.priceObservationEffectiveness?.dexScreenerSummary;
   let dsEntry: PricingProviderYieldEntry;
   if (dsDiags.length) {
+    const dsZero = dsCandidateSum > 0 || refresh?.failed === true || dsDiags.some((d) => !d.ok || !d.success);
     dsEntry = {
       configured: Math.max(dsCandidateSum, dsResolved),
       attempted: dsKnownCandidateDiags.length > 0 ? dsCandidateSum : null,
@@ -705,7 +706,7 @@ function buildPricingYieldSummary(input: {
         ? "blocked"
         : dsResolved > 0
           ? "ok"
-          : dsDiags.some((d) => !d.ok || !d.success) ? "zero" : "not-run",
+          : dsZero ? "zero" : "not-run",
       ...(dsBlockedDiag ? { blocked: true } : {}),
       ...(dsBlockedDiag?.status != null ? { blockedStatus: dsBlockedDiag.status } : {}),
     };

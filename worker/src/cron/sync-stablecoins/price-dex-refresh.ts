@@ -595,7 +595,7 @@ export async function runPriceDexRefresh(params: {
   );
   const written = await setCacheIfNewer(params.db, DEX_REFRESH_CACHE_KEY, JSON.stringify({
     dexScreenerSummary: {
-      cohortSize: summary.cohortSize,
+      cohortSize: Math.max(0, summary.cohortSize - summary.unsupportedAssets),
       attemptedBatches: summary.attemptedBatches,
       resolved: summary.resolved,
       // A denied DexScreener probe records "circuit-open" in errorClasses.

@@ -670,8 +670,6 @@ async function checkPricingProviderZeroYield(
 interface ParsedDexYield {
   dexYieldVersion: number | null;
   ammTotal: number;
-  primaryGe3: number | null;
-  coverageIntact: boolean;
   promotedAggregate: number;
   promotedByProtocol: Record<string, number>;
   priceChecksByProtocol: Record<string, number>;
@@ -680,49 +678,6 @@ interface ParsedDexYield {
   dexGenerationState: "timestamp" | "unavailable" | "legacy";
   ammCandidateCount: number | null;
   ammResolvedCount: number | null;
-}
-
-interface DexCohortWatermark {
-  ammCandidates: number;
-  ammResolutionRate: number;
-  ammTotal: number;
-  primaryGe3: number;
-}
-
-function parseDexCohortWatermarkStrict(value: unknown): DexCohortWatermark | null {
-  const entry = asRecord(value);
-  const ammCandidates = integerOrNull(entry?.ammCandidates);
-  const ammTotal = integerOrNull(entry?.ammTotal);
-  const primaryGe3 = integerOrNull(entry?.primaryGe3);
-  const ammResolutionRate = entry?.ammResolutionRate;
-  if (
-    !ammCandidates || ammTotal == null || primaryGe3 == null ||
-    typeof ammResolutionRate !== "number" || !Number.isFinite(ammResolutionRate) || ammResolutionRate < 0
-  ) return null;
-  return { ammCandidates, ammResolutionRate, ammTotal, primaryGe3 };
-}
-
-function buildDexCohortSnapshot(dex: ParsedDexYield): DexCohortWatermark | null {
-  if (!dex.ammCandidateCount || dex.ammResolvedCount == null || dex.primaryGe3 == null) return null;
-  return {
-    ammCandidates: dex.ammCandidateCount,
-    ammResolutionRate: dex.ammResolvedCount / dex.ammCandidateCount,
-    ammTotal: dex.ammTotal,
-    primaryGe3: dex.primaryGe3,
-  };
-}
-
-function isHealthyAmmCohortShrinkage(dex: ParsedDexYield, cohort: DexCohortWatermark | null): boolean {
-  // Stronger primary coverage can move assets above the two-leg probe threshold.
-  // Aggregate promotions are unrelated to the number of execution routes retained.
-  return cohort != null && dex.coverageIntact &&
-    dex.primaryGe3 != null && dex.primaryGe3 > 0 && dex.primaryGe3 >= cohort.primaryGe3 &&
-    dex.ammCandidateCount != null && dex.ammCandidateCount < cohort.ammCandidates &&
-    dex.ammCandidateCount >= Math.max(12, Math.ceil(cohort.ammCandidates * 0.4)) &&
-    dex.ammTotal >= Math.max(10, Math.ceil(cohort.ammTotal * 0.35)) &&
-    dex.ammResolvedCount != null && dex.ammResolvedCount > 0 &&
-    dex.ammResolvedCount / dex.ammCandidateCount >= cohort.ammResolutionRate * 0.5 &&
-    dex.ammTotal / dex.ammCandidateCount >= (cohort.ammTotal / cohort.ammCandidates) * 0.5;
 }
 
 function parseNumberRecord(value: unknown): Record<string, number> {
@@ -735,15 +690,6 @@ function parseNumberRecord(value: unknown): Record<string, number> {
   }
   return out;
 }
-
-// Primary probe diagnostics normalize target-age to stale and usd-conversion
-// to missing-provider. Single-source checks preserve the original reason.
-const AMM_COVERAGE_FAILURES = new Set([
-  "inventory-limit", "missing-generation", "expired", "read-error", "no-fresh-targets",
-  "target-age", "quote-age", "stale", "usd-conversion", "missing-provider",
-  "no-rpc", "probe-error", "deadline", "timeout", "upstream-error", "request-budget-exhausted",
-  "route-limit", "runtime-deadline-exceeded", "chain-probe-failed", "stale-pinned-block", "future-pinned-block",
-]);
 
 function parseDexYield(metadata: Record<string, unknown> | undefined): ParsedDexYield | null {
   const dex = asRecord(asRecord(metadata?.pricingYield)?.dex);
@@ -761,16 +707,9 @@ function parseDexYield(metadata: Record<string, unknown> | undefined): ParsedDex
   const priceChecksByProtocol = parseNumberRecord(dex.priceChecksByProtocol);
   const ammTotal = [...Object.values(promotedByProtocol), ...Object.values(priceChecksByProtocol)]
     .reduce((sum, n) => sum + n, 0);
-  const reasons = asRecord(dex.exclusionReasons);
-  const exclusionReasons = parseNumberRecord(reasons);
-  const coverageIntact =
-    reasons != null && Object.keys(reasons).length === Object.keys(exclusionReasons).length &&
-    !Object.entries(exclusionReasons).some(([reason, count]) => count > 0 &&
-      (AMM_COVERAGE_FAILURES.has(reason) || reason.endsWith("-venue-disagreement")));
+  const exclusionReasons = parseNumberRecord(dex.exclusionReasons);
   return {
     dexYieldVersion: integerOrNull(dex.dexYieldVersion),
-    primaryGe3: integerOrNull(asRecord(metadata?.nonNavSourceDepth)?.ge3),
-    coverageIntact,
     ammTotal,
     promotedAggregate,
     promotedByProtocol,
@@ -884,12 +823,7 @@ async function checkPricingDexPromotionYield(
           const total = parseWatermarkEntryStrict(raw.total);
           const adapters = parseWatermarkMapStrict(raw.adapters);
           if (!total || !adapters) return null;
-          if (raw.cohort !== undefined) {
-            const cohort = parseDexCohortWatermarkStrict(raw.cohort);
-            if (!cohort) return null;
-            return { total, adapters, cohort };
-          }
-          return { total, adapters, cohort: null as DexCohortWatermark | null };
+          return { total, adapters };
         },
         signal,
       ),
@@ -912,37 +846,21 @@ async function checkPricingDexPromotionYield(
 
     const priorTotalEntry = watermarkRead.kind === "ok" ? watermarkRead.value.total : undefined;
     const priorAdapters = watermarkRead.kind === "ok" ? watermarkRead.value.adapters : {};
-    const priorCohort = watermarkRead.kind === "ok" ? watermarkRead.value.cohort : null;
     const nextAdapters: Record<string, WatermarkEntry> = { ...priorAdapters };
 
     const totalBaseline = priorTotalEntry?.baseline ?? Math.max(currentTotal, priorTotal ?? currentTotal);
-    const currentCohort = buildDexCohortSnapshot(currentDex);
-    const priorRunCohort = priorDex ? buildDexCohortSnapshot(priorDex) : null;
-    const cohortBaseline =
-      priorCohort ??
-      (priorRunCohort && (!currentCohort || priorRunCohort.ammCandidates >= currentCohort.ammCandidates)
-        ? priorRunCohort
-        : currentCohort);
-    const currentCohortShrinkageHealthy = isHealthyAmmCohortShrinkage(currentDex, cohortBaseline);
-    const priorCohortShrinkageHealthy =
-      priorDex != null && isHealthyAmmCohortShrinkage(priorDex, cohortBaseline);
 
     const totalCollapsedNow =
-      (!currentCohortShrinkageHealthy && totalBaseline >= 5 && currentTotal < totalBaseline * 0.5) ||
+      (totalBaseline >= 5 && currentTotal < totalBaseline * 0.5) ||
       (eligibleDexRows != null && eligibleDexRows > 0 && currentTotal === 0);
     const totalCollapsedPrev =
       priorTotal != null &&
-      ((!priorCohortShrinkageHealthy && totalBaseline >= 5 && priorTotal < totalBaseline * 0.5) ||
+      ((totalBaseline >= 5 && priorTotal < totalBaseline * 0.5) ||
         (eligibleDexRows != null && eligibleDexRows > 0 && priorTotal === 0));
     const totalActive = priorTotalEntry?.active === true ? totalCollapsedNow : totalCollapsedNow && totalCollapsedPrev;
     const nextTotalEntry: WatermarkEntry = totalActive
       ? { baseline: totalBaseline, active: true }
       : { baseline: Math.max(totalBaseline, currentTotal), active: false };
-    const nextCohort: DexCohortWatermark | null = totalActive
-      ? cohortBaseline
-      : currentCohort && (!cohortBaseline || currentTotal >= totalBaseline)
-        ? currentCohort
-        : cohortBaseline;
 
     const issues: string[] = [];
     if (totalActive) {
@@ -971,8 +889,8 @@ async function checkPricingDexPromotionYield(
       }
     }
 
-    const prevStateShape = JSON.stringify({ total: priorTotalEntry ?? null, adapters: priorAdapters, cohort: priorCohort });
-    const nextStateShape = JSON.stringify({ total: nextTotalEntry, adapters: nextAdapters, cohort: nextCohort });
+    const prevStateShape = JSON.stringify({ total: priorTotalEntry ?? null, adapters: priorAdapters });
+    const nextStateShape = JSON.stringify({ total: nextTotalEntry, adapters: nextAdapters });
     if (nextStateShape !== prevStateShape) {
       await writeCanaryWatermarkJson(
         db,
@@ -982,7 +900,6 @@ async function checkPricingDexPromotionYield(
           checkedAt: observedAt,
           total: nextTotalEntry,
           adapters: nextAdapters,
-          ...(nextCohort ? { cohort: nextCohort } : {}),
         },
         signal,
       );
@@ -996,7 +913,6 @@ async function checkPricingDexPromotionYield(
       totalBaseline,
       ...(currentDex.ammCandidateCount != null ? { ammCandidateCount: currentDex.ammCandidateCount } : {}),
       ...(currentDex.ammResolvedCount != null ? { ammResolvedCount: currentDex.ammResolvedCount } : {}),
-      ...(currentCohortShrinkageHealthy ? { cohortAdjusted: true } : {}),
       adapterYields,
       dominantExclusionReason: dominant,
       exclusionReasons: currentDex.exclusionReasons,

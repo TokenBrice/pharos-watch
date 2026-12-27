@@ -643,7 +643,7 @@ describe("DEX refresh continuity", () => {
     expect(fetch).toHaveBeenCalledOnce();
     expect(summary).toMatchObject({ attemptedBatches: 1, timedOut: false, errorClasses: ["rate-limited"] });
     expect(summary.deferredBatches).toBeGreaterThanOrEqual(9);
-    expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ cohortSize: summary.cohortSize, attemptedBatches: 1, resolved: 0, failed: true });
+    expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ cohortSize: summary.cohortSize - summary.unsupportedAssets, attemptedBatches: 1, resolved: 0, failed: true });
     expect((await loadAt(900)).summary.dexScreenerSummary).toBeUndefined();
     await seedCache(DEX_REFRESH_CACHE_KEY, { observations: [], dexScreenerSummary: { failed: false } }, now + 1);
     expect((await loadAt(360)).summary.dexScreenerSummary).toBeUndefined();
@@ -657,9 +657,16 @@ describe("DEX refresh continuity", () => {
     const recordOutcome = vi.spyOn(circuit, "recordOutcomeSafe");
     const idle = { cohortSize: 0, attemptedBatches: 0, resolved: 0 };
     const empty = { ...idle, deferredBatches: 0, errorClasses: [], cacheWritten: true };
-    expect(await runRefresh()).toMatchObject(empty);
+    for (const [asset, syncStartSec, expected] of [
+      [primary(id, "USDaf", 0.99), now, empty],
+      [missingAsset("hbd-hive", "HBD"), now + 30, { cohortSize: 1, unsupportedAssets: 1, attemptedBatches: 0 }],
+    ] as const) {
+      prepareRefresh(asset);
+      expect(await runRefresh({ syncStartSec })).toMatchObject(expected);
+      expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ ...idle, failed: false });
+    }
     expect(recordOutcome).not.toHaveBeenCalled();
-    expect((await loadAt(360)).summary.dexScreenerSummary).toEqual({ ...idle, failed: false });
+    prepareRefresh(primary(id, "USDaf", 0.99));
 
     for (let attempt = 0; attempt < 3; attempt++) await circuit.recordOutcome(db, dexCircuit, false);
     expect((await circuit.getCircuitRecord(db, dexCircuit)).state).toBe("open");

@@ -753,12 +753,12 @@ describe("pricing canaries", () => {
     expect(db.getHistory().some(h => h.sql.includes("INSERT INTO cache"))).toBe(confirmedNoWork);
   });
 
-  it("compares only distinct v2 DEX generations and requires healthy AMM retention", async () => {
+  it("compares only distinct v2 DEX generations without masking aggregate or AMM drops", async () => {
     const check = PRICING_CANARY_CHECKS.find(c => c.checkId === "pricing-dex-promotion-yield")!;
     const { dex } = YIELD_OK, key = "canary:pricing-dex-promotion-yield:v2";
     const bad = { ...dex, promotedAggregate: 0, promotedByProtocol: {}, priceChecksByProtocol: { ...dex.priceChecksByProtocol, "aerodrome-dex": 0 }, exclusionReasons: { outside_co_leg_budget: 12 } };
     const wm = { version: 1, total: { baseline: 32, active: false }, adapters: { "aerodrome-dex": { baseline: 3, active: false } } };
-    const pair = (dex: unknown, ge3 = 40) => two({ pricingYield: { dex }, nonNavSourceDepth: { ...DEPTH_OK, ge3 } }, NOW - 60, NOW - 3700);
+    const pair = (d: unknown) => two({ pricingYield: { dex: d } }, NOW - 60, NOW - 3700);
     const run = (rows: ReturnType<typeof pair>, state?: unknown) => check.run(pricingDb(rows, undefined,
       state ? matchCacheLookup([cacheRow(key, state)]) : undefined), NOW, {});
     const legacy = pair({ ...dex, dexYieldVersion: undefined, promotedAggregate: 99 });
@@ -773,15 +773,7 @@ describe("pricing canaries", () => {
     for (const [a, b] of [[1, 1], [null, null], [null, 1], [1, null]] as const) expect(await timed(a, b)).toMatchObject(noPrior);
     expect(await run(two({ pricingYield: { dex: bad } }), wm)).toMatchObject(noPrior);
     expect((await run(pair({ ...bad, promotedAggregate: 10 }))).status).toBe("ok");
-    const state = { ...wm, total: { baseline: 40, active: false }, adapters: {},
-      cohort: { ammCandidates: 64, ammResolutionRate: .5, ammTotal: 40, primaryGe3: 40 } };
-    const healthy = { ...dex, promotedAggregate: 2, priceChecksByProtocol: {}, ammCandidateCount: 30, ammResolvedCount: 16 };
-    expect(await run(pair(healthy), state)).toMatchObject({ status: "ok", metadata: { cohortAdjusted: true } });
-    for (const rows of [pair(healthy, 39),
-      ...["inventory-limit", "usd-conversion", "stale"].map(reason => pair({ ...healthy, exclusionReasons: { [reason]: 1 } })),
-      pair({ ...healthy, promotedByProtocol: {}, promotedAggregate: 14, ammResolvedCount: 5 }),
-      pair({ ...bad, ammCandidateCount: 4, ammResolvedCount: 4 })])
-      expect((await run(rows, state)).error).toContain("collapsed");
+    expect((await run(pair({ ...dex, promotedAggregate: 0, priceChecksByProtocol: {}, ammCandidateCount: 39, ammResolvedCount: 20 }), { version: 1, total: { baseline: 60, active: false }, adapters: {} })).error).toContain("collapsed");
   });
 
   it("keeps depth baselines by regime and fails closed on unreadable state", async () => {

@@ -15,7 +15,6 @@ import {
 import type { BlacklistRow } from "./shared";
 import {
   blacklistBudgetStop,
-  blacklistRuntimeBudgetReached,
   blacklistSubrequestBudgetReached,
   type BlacklistRunBudget,
 } from "./run-budget";
@@ -246,11 +245,18 @@ export async function syncCurrentBalanceCacheForRows(
     liveCaptures++;
 
     let amount = await fetchCurrentBalanceForAddress(config, row.address, context);
-    if (amount == null && blacklistRuntimeBudgetReached(context.runBudget)) {
-      // The run's own deadline cut this capture short: no provider verdict, and the row stays durable debt.
-      counters.budgetExhausted = true;
-      counters.skippedDueBudget = latestRows.length - index;
-      break;
+    if (amount == null) {
+      if (blacklistBudgetStop(context.scanBudget ?? context.runBudget)) {
+        // The run's own budget cut this capture short: no provider verdict, and the row stays durable debt.
+        counters.budgetExhausted = true;
+        counters.skippedDueBudget = latestRows.length - index;
+        break;
+      }
+      if (blacklistSubrequestBudgetReached(context.runBudget)) {
+        // The config share ran out mid-failover: defer this and remaining rows without charging provider_failed.
+        counters.deferredToDebt += latestRows.length - index;
+        return counters;
+      }
     }
     let source = "current_balance";
 

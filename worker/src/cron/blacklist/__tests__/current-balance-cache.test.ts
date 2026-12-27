@@ -216,33 +216,28 @@ describe("syncCurrentBalanceCacheForRows", () => {
     expect(createBlacklistConfigBudget(runBudget, 2, true).subrequestBudget.limit).toBe(10);
   });
 
-  it.each(["capture", "request"])("retains debt beyond the config %s cap", async (cap) => {
+  it.each(["capture", "request", "mid-failover"] as const)("retains debt beyond the config %s cap", async (cap) => {
     const context = makeContext(), limit = MAX_SCAN_PHASE_BALANCE_CAPTURES;
     context.runBudget.subrequestBudget = createBudget(limit * 2);
+    let calls = 0;
     vi.mocked(fetchEvmTokenBalance).mockImplementation(async () => {
       context.runBudget.subrequestBudget.count++;
-      return 10;
+      return cap === "mid-failover" && ++calls === limit ? null : 10;
     });
     const { sqlite, db } = fixtures.open();
-    const rows = Array.from({ length: limit + 6 }, (_, index) => makeCacheRow({
-      id: `cap-${index}`,
-      address: `0x${(index + 1).toString(16).padStart(40, "0")}`,
-      ...pendingAmount,
-      tx_hash: `0xtx-cap-${index}`,
-      block_number: index + 1,
-      timestamp: 20 + index,
+    const rows = Array.from({ length: limit + 6 }, (_, i) => makeCacheRow({
+      id: `cap-${i}`, address: `0x${(i + 1).toString(16).padStart(40, "0")}`, ...pendingAmount,
+      tx_hash: `0xtx-cap-${i}`, block_number: i + 1, timestamp: 20 + i,
     }));
-
     const result = await syncCurrentBalanceCacheForRows(db, ethereumConfig, rows, {
       ...context, scanBudget: context.runBudget,
-      runBudget: createBlacklistConfigBudget(context.runBudget, cap === "request" ? 2 : 1, true),
+      runBudget: createBlacklistConfigBudget(context.runBudget, cap === "capture" ? 1 : 2, true),
       captureLimit: cap === "capture" ? limit : undefined,
     });
-
-    expect(result).toEqual({ ...oneUpdate, updated: limit, deferredToDebt: 6 });
+    const d = cap === "mid-failover" ? 7 : 6;
+    expect(result).toEqual({ ...oneUpdate, updated: limit - (d - 6), deferredToDebt: d });
     expect(fetchEvmTokenBalance).toHaveBeenCalledTimes(limit);
-    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache WHERE key GLOB ?").get(`${CURRENT_BALANCE_DEBT_PREFIX}*`))
-      .toEqual({ n: 6 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM cache WHERE key GLOB ?").get(`${CURRENT_BALANCE_DEBT_PREFIX}*`)).toEqual({ n: d });
   });
 
   it("records provider failures with scoped identity without supplying replacement amounts", async () => {
