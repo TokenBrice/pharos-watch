@@ -8,7 +8,7 @@ import type { BlacklistStatus } from "@shared/lib/report-card-blacklist-matchers
 import { COVERAGE_FEATURE_MODULES as modules } from "@/lib/coverage-feature-modules";
 import { SOURCE_DEPTH_TARGET, type PriceSourceQuote } from "@/lib/price-source-depth";
 import { DATA_UNAVAILABLE_KIND } from "@/lib/coverage/shared";
-import { COVERAGE_FEATURES } from "@/lib/coverage-features";
+import { COVERAGE_FEATURES, formatCoveragePercent } from "@/lib/coverage-features";
 import type {
   CoverageFeatureDefinition,
   CoverageFeatureKey,
@@ -46,7 +46,7 @@ export type {
   CoverageTone,
 } from "@/lib/coverage-types";
 
-export { COVERAGE_FEATURES };
+export { COVERAGE_FEATURES, formatCoveragePercent };
 
 /**
  * Minimal coin shape consumed by `buildCoverageRow` and the per-feature
@@ -114,9 +114,8 @@ export function buildCoverageFeatureSummary(
   const scopedCap = summarizeCoverageMarketCap(denominatorRows);
   const breakdownMap = new Map<string, number>();
   const denominatorBreakdownMap = new Map<string, number>();
-  // A narrowed denominator leaves known rows outside the ratio, so its cap
-  // share is partial even when every admitted row has an observed cap.
-  const marketCapComplete = scopedCap.complete && denominatorRows.length === knownRows.length;
+  // Completeness is relative to the scope before removing unavailable or ineligible rows.
+  const marketCapComplete = scopedCap.complete && denominatorRows.length === scopedRows.length;
   const coverageUnavailable = scopedRows.length > 0 && knownRows.length === 0;
   const coveragePct =
     denominatorRows.length > 0 ? (primaryRows.length / denominatorRows.length) * 100 : scopedRows.length > 0 ? null : 0;
@@ -148,7 +147,7 @@ export function buildCoverageFeatureSummary(
         ? coverageUnavailable
           ? "Data n/a"
           : "n/a"
-        : feature.headlineCoverageLabel?.(coveragePct) ?? `${coveragePct.toFixed(0)}% of active coins`,
+        : feature.headlineCoverageLabel?.(coveragePct) ?? `${formatCoveragePercent(coveragePct)} of active coins`,
     shareLabel: marketCapComplete
       ? feature.headlineShareLabel ?? "Active market-cap reach"
       : `${feature.headlineShareLabel ?? "Market-cap reach"} (known market cap)`,

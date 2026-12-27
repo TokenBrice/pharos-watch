@@ -1,4 +1,5 @@
-import { formatCompactUsd, formatCoverageRatio } from "@shared/lib/format";
+import { formatCoveragePercent } from "@/lib/coverage-features";
+import { formatCompactUsd } from "@shared/lib/format";
 import { Filter } from "lucide-react";
 import type { CoverageBreakdownItem, CoverageFeatureSummary } from "@/lib/coverage";
 import type { buildCoverageMatrixModel } from "@/lib/coverage-matrix-model";
@@ -147,17 +148,13 @@ export function CoverageFeatureSnapshotRow({
   const missingCount = Math.max(summary.totalCount - (stackedCount - unavailableCount), 0);
   const barTotalCount = stackedCount + missingCount;
   const missingPct = barTotalCount > 0 ? (missingCount / barTotalCount) * 100 : 0;
-  const marketCapLabel = summary.mcapSharePct == null
-    ? "n/a"
-    : isPrice
-      ? formatCoverageRatio(summary.mcapSharePct / 100, 0)
-      : `${summary.mcapSharePct.toFixed(0)}%`;
+  const marketCapLabel = summary.mcapSharePct == null ? "n/a" : formatCoveragePercent(summary.mcapSharePct);
   const coverageLabel =
     summary.coveragePct == null
       ? summary.coverageUnavailable
         ? "Data n/a"
         : "n/a"
-      : `${summary.coveragePct.toFixed(0)}%`;
+      : formatCoveragePercent(summary.coveragePct);
   const segmentLabel = [
     ...barItems.map((item) => `${item.label}${isPrice ? ":" : ""} ${item.count}`),
     missingCount > 0 ? `not covered ${missingCount}` : null,
@@ -296,7 +293,7 @@ export function CoverageFeatureSnapshotRow({
               {" · "}
               {priceDepth.atLeastTwoMcapPct == null ? "cap n/a" : (
                 <>
-                  <span className="pharos-numeric">{formatCoverageRatio(priceDepth.atLeastTwoMcapPct / 100)}</span>{" "}
+                  <span className="pharos-numeric">{formatCoveragePercent(priceDepth.atLeastTwoMcapPct, 1)}</span>{" "}
                   {summary.marketCapComplete ? "cap" : "known cap"}
                 </>
               )}
