@@ -337,11 +337,10 @@ describe("stablecoins pricing metadata", () => {
   });
 
   it("separates oracle checks and environment blocks from DEX yield", () => {
-    const assets = pricedAssets();
-    const [a0, a1] = assets;
-    const mkCheck = (source: "uniswap-v3-dex") => ({ kind: "dex-execution" as const, source, poolKey: "ethereum:0x0000000000000000000000000000000000000001", quoteSource: "coinbase" as const, quoteAssetId: "usdc-circle" as const, priceUsd: 1, observedAt: 1, blockTimestamp: 1, quoteObservedAt: 1, checkedAt: 1, freshnessBudgetSec: 900, agrees: true });
-    Object.assign(a0!, { priceSource: "coingecko+uniswap-v3-dex", consensusSources: ["coingecko", "uniswap-v3-dex"], [pendingPriceChecks]: { syncedAt: 1, price: 1, source: "coingecko+uniswap-v3-dex", observedAt: 1, checks: [mkCheck("uniswap-v3-dex")] } });
-    Object.assign(a1!, { [pendingPriceChecks]: { syncedAt: 1, price: 1, source: "coingecko", observedAt: 1, checks: [mkCheck("uniswap-v3-dex")] } });
+    const assets = pricedAssets(), [a0, a1] = assets;
+    const mk = () => ({ kind: "dex-execution" as const, source: "uniswap-v3-dex" as const, poolKey: "ethereum:0x0000000000000000000000000000000000000001", quoteSource: "coinbase" as const, quoteAssetId: "usdc-circle" as const, priceUsd: 1, observedAt: 1, blockTimestamp: 1, quoteObservedAt: 1, checkedAt: 1, freshnessBudgetSec: 900, agrees: true });
+    Object.assign(a0!, { priceSource: "coingecko+uniswap-v3-dex", consensusSources: ["coingecko", "uniswap-v3-dex"], [pendingPriceChecks]: { syncedAt: 1, price: 1, source: "coingecko+uniswap-v3-dex", observedAt: 1, checks: [mk()] } });
+    Object.assign(a1!, { [pendingPriceChecks]: { syncedAt: 1, price: 1, source: "coingecko", observedAt: 1, checks: [mk()] } });
     const { providers, dex } = mainMetadata({ ...syncInput(assets), providerDiagnostics: [
       { source: "gate", endpoint: "gate:environment-ttl", stage: "health-probe", ok: false, success: false, status: 403 },
       { source: "protocol-dex", endpoint: "multicall3-price-probes", stage: "primary", ok: true, success: true, status: null, candidateCount: 34, resolvedCount: 28 },
@@ -353,9 +352,8 @@ describe("stablecoins pricing metadata", () => {
     expect(dex).toMatchObject({ promotedByProtocol: { "uniswap-v3-dex": 1 }, priceChecksByProtocol: { "uniswap-v3-dex": 1 }, ammCandidateCount: 34, ammResolvedCount: 28 });
     expect(dex.priceChecksByProtocol).not.toHaveProperty("chainlink-market");
     expect(dex.exclusionReasons).not.toHaveProperty("chainlink-suspect-frozen");
-    const dsAssets = pricedAssets();
-    dsAssets[0]!.priceSource = "dexscreener-exact";
-    expect(mainMetadata(syncInput(dsAssets)).pricingYield.providers["dexscreener-exact"]).toMatchObject({ configured: 1, resolved: 1, status: "ok" });
+    const ds = pricedAssets(); ds[0]!.priceSource = "dexscreener-exact";
+    expect(mainMetadata(syncInput(ds)).pricingYield.providers["dexscreener-exact"]).toMatchObject({ configured: 1, resolved: 1, status: "ok" });
     expect(mainMetadata({ ...syncInput(pricedAssets()), providerDiagnostics: [{ source: "dexscreener-exact", stage: "fallback", endpoint: "api.dexscreener.com", status: 500, ok: false, success: false, candidateCount: 3, resolvedCount: 0 }] }).pricingYield.providers["dexscreener-exact"]).toMatchObject({ configured: 3, attempted: 3, resolved: 0, status: "zero" });
   });
 

@@ -411,30 +411,24 @@ describe("fx-rate-state generation identity", () => {
     ["peggedSILVER", "24T18:30", "27T09:30", "peer-median", "stale"],
     ["peggedSILVER", "24T19:00", "27T09:30", "chainlink", "stale"],
     ["peggedMYR", "24T15:59", "27T09:30", "openExchangeRates", "stale"],
-  ] as const)("grades %s from Dec %s at %s with %s for cache health only", (pegKey, mark, clock, source, status) => {
-    const sec = (time: string) => Date.parse(`2026-12-${time}:00Z`) / 1000;
-    const now = sec(clock), observedAtSec = sec(mark);
-    const meta = liveMeta(now);
-    const rates = Object.fromEntries([...EXPECTED_FX_PEG_KEYS, pegKey].map((key) => [key, 1]));
-    const marks: Record<string, number> = { [pegKey]: observedAtSec };
-    // CNY was current at close, but MYR was already overdue by one minute.
-    if (pegKey === "peggedMYR") marks.peggedCNY = sec("24T21:00");
+  ] as const)("grades closed-session %s (%s->%s, %s)", (pegKey, mark, clock, source, status) => {
+    const sec = (t: string) => Date.parse(`2026-12-${t}:00Z`) / 1000;
+    const now = sec(clock), obs = sec(mark), meta = liveMeta(now);
+    const rates = Object.fromEntries([...EXPECTED_FX_PEG_KEYS, pegKey].map((k) => [k, 1]));
+    const marks: Record<string, number> = { [pegKey]: obs, ...(pegKey === "peggedMYR" ? { peggedCNY: sec("24T21:00") } : {}) };
     meta.observations = {};
-    for (const key of Object.keys(rates)) {
-      meta.sourceUpdatedAtByPeg[key] = marks[key] ?? now;
-      meta.sourceModeByPeg[key] = "cached";
-      meta.sourceCadenceByPeg![key] = "intraday";
-      if (source && marks[key]) {
-        meta.observations[key] = { pegKey: key, usdPerUnit: 1, observedAtSec: marks[key], cadence: "intraday", source };
-      }
+    for (const k of Object.keys(rates)) {
+      meta.sourceUpdatedAtByPeg[k] = marks[k] ?? now;
+      meta.sourceModeByPeg[k] = "cached";
+      meta.sourceCadenceByPeg![k] = "intraday";
+      if (source && marks[k]) meta.observations[k] = { pegKey: k, usdPerUnit: 1, observedAtSec: marks[k], cadence: "intraday", source };
     }
-    const rows = verifiedRows(rates, meta, now);
-    const state = hydrateFxRateState(rows.rates, rows.meta);
-    const result = buildFxCacheStatus(state, 1800, now);
-    expect(result.cacheStatus).toMatchObject({ sourceStatus: status, sourceUpdatedAt: observedAtSec, sourceAgeSeconds: now - observedAtSec });
-    expect(result.statusFloor).toBe(status === "fresh" ? "healthy" : "stale");
-    expect(result.warning).toEqual(status === "fresh" ? undefined : expect.stringContaining(pegKey));
-    expect(isFreshFxObservation(observedAtSec, "cached", now, { pegKey, cadence: "intraday" })).toBe(false);
+    const { rates: r, meta: m } = verifiedRows(rates, meta, now);
+    const state = hydrateFxRateState(r, m), res = buildFxCacheStatus(state, 1800, now);
+    expect(res.cacheStatus).toMatchObject({ sourceStatus: status, sourceUpdatedAt: obs, sourceAgeSeconds: now - obs });
+    expect(res.statusFloor).toBe(status === "fresh" ? "healthy" : "stale");
+    expect(res.warning).toEqual(status === "fresh" ? undefined : expect.stringContaining(pegKey));
+    expect(isFreshFxObservation(obs, "cached", now, { pegKey, cadence: "intraday" })).toBe(false);
     expect(getFxReferenceTypeFromState(state, pegKey, 21600, now)).toBe("stale");
   });
 
