@@ -135,7 +135,7 @@ interface CgOnchainPoolAdmissionInput {
   trackedAddress: string;
   context: Pick<CrawlStageContext, "stablecoinId" | "nowSec" | "references">;
   coherence: PoolPriceCoherenceAdmissionGate;
-  /** The pool's entry in `CgPoolValues`; admission gates still read CoinGecko's own reserve. */
+  /** The pool's entry in `CgPoolValues`; turnover uses the lower reserve. */
   valueUsd: number | null | undefined;
 }
 
@@ -192,12 +192,12 @@ export function admitCgOnchainPool({
   }
 
   const volume24h = cgPoolVolume24hReading(pool.attributes);
-  if (exceedsPoolTurnoverLimit(tvlUsd, volume24h)) return { reason: "turnover-ceiling" };
   if (valueUsd === null || (valueUsd != null && (!Number.isFinite(valueUsd) || valueUsd < 0))) {
     return { reason: "value-unavailable" };
   }
   const bounded = Math.min(tvlUsd, valueUsd ?? tvlUsd);
   const retired = bounded < CG_ONCHAIN_MIN_RESERVE_USD;
+  if (!retired && exceedsPoolTurnoverLimit(bounded, volume24h)) return { reason: "turnover-ceiling" };
   return {
     pool: buildCgStagedPool({ pool, parsed, poolId, chain, context }, {
       tvlUsd: bounded,
@@ -267,13 +267,13 @@ async function readLargePoolValues({ chain, cgNetwork, pools, apiKey, context, t
     if (open && fitsCgPoolBatch(cgNetwork, [...open, parsed.poolAddress])) open.push(parsed.poolAddress);
     else batches.push([parsed.poolAddress]);
   }
-  for (const batch of batches) {
+  async function readBatch(batch: string[]) {
     await dependencies.sleepWithSignal(RATE_LIMITS.COINGECKO_ONCHAIN_MS, context.signal);
     const read = await dependencies.fetchCgPoolsByAddressesWithStatus(
       cgNetwork, batch, context.buildStageSignal(DISCOVERY_STAGE_TIMEOUT_MS.cgOnchain), apiKey,
       { maxRetries: 0, timeoutMs: DISCOVERY_STAGE_TIMEOUT_MS.cgOnchain },
     );
-    if (!read.transportOk) continue;
+    if (!read.transportOk) return;
     const answers = new Map<string, CgPool | null>();
     for (const pool of read.pools) {
       const address = canonicalExitRouteScopedId(chain, pool.attributes.address);
@@ -296,11 +296,25 @@ async function readLargePoolValues({ chain, cgNetwork, pools, apiKey, context, t
         values.set(address, parsed.tvlUsd);
       }
     }
-    if (!large.size) continue;
+    if (!large.size) return;
     const bounded = await valuePools(chain, [...large.values()].map(({ pool }) => pool), context.signal, context.deadlineMs);
     for (const [address, { reserve }] of large) {
       const value = bounded.get(address);
       if (value != null) values.set(address, Math.min(value, reserve));
+    }
+  }
+
+  for (const batch of batches) {
+    throwIfAborted(context.signal);
+    if (context.timeExceeded()) break;
+    try {
+      await readBatch(batch);
+    } catch (error) {
+      throwIfAborted(context.signal);
+      // Keep the initial refusals so fallback cannot restore an unbounded reserve.
+      for (const address of batch) values.set(address, null);
+      logWorkerEventArgs("handler", "warn", `[dex-discovery] CG composition batch failed for ${chain}`,
+        classifyCoinGeckoThrownError(error).error);
     }
   }
   return values;
@@ -418,10 +432,12 @@ export async function crawlCoinGeckoPoolsStage({
           valueUsd: values?.get(parsed.poolAddress),
         });
         if (!("pool" in admission)) {
-          if (admission.reason === "value-unavailable" || admission.reason === "shared-exchange-balance") {
-            // The pool exists but nothing bounds its value: later providers must not stage their own unbounded reading.
+          const refused = values?.get(parsed.poolAddress) === null || admission.reason === "value-unavailable";
+          if (refused || admission.reason === "shared-exchange-balance" ||
+              (admission.reason === "turnover-ceiling" && values?.has(parsed.poolAddress))) {
+            // Later providers must not restore an unbounded reading.
             withheldPools = true;
-            valueUnavailable ||= admission.reason === "value-unavailable";
+            valueUnavailable ||= refused;
             context.knownPoolIds.add(knownPoolIdKey(context.stablecoinId, poolId));
           }
           continue;

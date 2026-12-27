@@ -49,7 +49,6 @@ import {
   isPriceStrippedSelfCustodyDexId,
   type CgPoolHeldBalances,
   type CgPoolValuer,
-  type CgPoolValues,
 } from "./coingecko-pool-value";
 import { hasValidStagedPoolTvl, isValidStagedPoolId, upsertStagedPools } from "./persistence";
 import { buildStageSignal, DISCOVERY_STAGE_TIMEOUT_MS } from "./staged-pool";
@@ -910,7 +909,6 @@ export async function refreshStaleRegistryPools({
           const classified = await classifyRefreshBatch(
             batch,
             result.pools,
-            await valuePools?.(batch.candidates[0]!.chain, result.pools, signal, passDeadlineMs),
             valuePools,
             result.schemaDegraded ? "transport" : "notReturned",
             deployments,
@@ -1018,7 +1016,6 @@ function valueHeldSides(
 async function classifyRefreshBatch(
   batch: StalePoolRefreshBatch,
   pools: readonly CgPool[],
-  values: CgPoolValues | undefined,
   valuePools: CgPoolValuer | undefined,
   absentOutcome: "notReturned" | "transport",
   deployments: ReadonlyMap<string, ReadonlySet<string>>,
@@ -1033,12 +1030,23 @@ async function classifyRefreshBatch(
   // Raw provider address → pool, only to tell "not returned" from a pool that
   // came back unparseable or under a different canonical key.
   const returnedByAddress = new Map<string, CgPool>();
+  const seen = new Set<string>();
+  const invalid = new Set<string>();
   for (const pool of pools) {
     const address = pool.attributes.address?.trim().toLowerCase();
     if (address) returnedByAddress.set(address, pool);
+    const id = canonicalExitRouteScopedKey(chain, pool.attributes.address);
     const parsed = parseCgPool(pool, chain);
-    if (parsed) parsedByPoolId.set(canonicalExitRouteScopedKey(chain, parsed.poolAddress), { pool, parsed });
+    if (seen.has(id) || (parsed && parsed.baseTokenAddress === parsed.quoteTokenAddress)) {
+      invalid.add(id);
+      parsedByPoolId.delete(id);
+    } else if (parsed) {
+      parsedByPoolId.set(id, { pool, parsed });
+    }
+    seen.add(id);
   }
+  const admittedPools = [...parsedByPoolId.values()].map(({ pool }) => pool);
+  const values = admittedPools.length ? await valuePools?.(chain, admittedPools, signal, deadlineMs) : undefined;
 
   const staged: StagedPool[] = [];
   const outcomes = new Map<string, AttemptOutcome>();
@@ -1053,6 +1061,10 @@ async function classifyRefreshBatch(
   }> = [];
 
   for (const candidate of batch.candidates) {
+    if (invalid.has(candidate.poolId)) {
+      outcomes.set(candidate.poolId, "invalidRow");
+      continue;
+    }
     const hit = parsedByPoolId.get(candidate.poolId);
     if (!hit) {
       const returned = returnedByAddress.get(candidate.address.toLowerCase());

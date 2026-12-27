@@ -20,8 +20,13 @@ const INDEPENDENT_PRICE_MAX_RESPONSE_BYTES = 1024 * 1024;
 // Earlier rows used the local fetch time and cannot prove quote freshness.
 const LAST_GOOD_PRICES_CACHE_KEY = "dex-independent-token-prices:v2";
 const LAST_GOOD_PRICES_MAX_AGE_SEC = 24 * 3600;
-/** Only a confirmed absence uses the response clock. Quotes carry their upstream clock. */
-const PriceEntry = z.tuple([z.number().positive().nullable(), z.number().int().positive()]);
+// Only omissions use a response clock. Preserve the two-field format for upstream
+// quotes (including low confidence), which compete on their observation clocks.
+const clock = z.number().int().positive();
+const PriceEntry = z.union([
+  z.tuple([z.number().positive().nullable(), clock]),
+  z.tuple([z.null(), clock, z.literal("omitted")]),
+]);
 type PriceEntry = z.infer<typeof PriceEntry>;
 type PriceEntries = Map<string, PriceEntry>;
 
@@ -119,7 +124,7 @@ async function fetchIndependentTokenPrices(
     for (const key of batch) {
       if (!Object.hasOwn(result.body.coins, key)) {
         const prior = lastGood.get(key);
-        if (prior?.[0] == null || !isUsableClock(prior[1], now)) prices.set(key, [null, now]);
+        if (prior?.[0] == null || !isUsableClock(prior[1], now)) prices.set(key, [null, now, "omitted"]);
         continue;
       }
       const quote = DLPriceEntrySchema.safeParse(result.body.coins[key]).data;
@@ -169,7 +174,14 @@ async function readPrices(db: D1Database, signal?: AbortSignal): Promise<PriceSn
 
 function mergePrice(entries: PriceEntries, key: string, next: PriceEntry): boolean {
   const prior = entries.get(key);
-  if (prior && (prior[1] > next[1] || (prior[1] === next[1] && next[0] == null))) return false;
+  if (prior) {
+    // Either writer may win the first CAS. A response clock cannot outrank a
+    // usable upstream quote, even when the quote was observed earlier.
+    const now = Math.floor(Date.now() / 1000);
+    if (next[2] && !prior[2] && isUsableClock(prior[1], now)) return false;
+    if (!(prior[2] && !next[2] && isUsableClock(next[1], now)) &&
+        (prior[1] > next[1] || (prior[1] === next[1] && next[0] == null))) return false;
+  }
   entries.set(key, next);
   return true;
 }
@@ -215,16 +227,17 @@ export async function loadIndependentTokenPrices(
 ): Promise<IndependentTokenPrices> {
   if (keys.size === 0) return new Map();
   const run = memo ?? createIndependentTokenPriceMemo();
-  const { entries } = await (run.snapshot ??= readPrices(db, signal).catch((error) => {
+  const snapshot = await (run.snapshot ??= readPrices(db, signal).catch((error) => {
     run.snapshot = undefined;
     throw error;
   }));
   const missing = [...keys].filter((key) => !run.readKeys.has(key));
-  const { prices: current, rejected } = await fetchIndependentTokenPrices(missing, entries, run, signal, deadlineMs);
+  const { prices: current, rejected } = await fetchIndependentTokenPrices(missing, snapshot.entries, run, signal, deadlineMs);
   for (const [key, entry] of current) {
-    if (mergePrice(entries, key, entry)) run.updatedKeys.add(key);
+    if (mergePrice(snapshot.entries, key, entry)) run.updatedKeys.add(key);
   }
   if (!memo) await flushIndependentTokenPriceMemo(db, run, signal);
+  const { entries } = await run.snapshot;
   const now = Math.floor(Date.now() / 1000);
   const prices = new Map<string, number | null>();
   for (const key of keys) {

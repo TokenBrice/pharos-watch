@@ -52,6 +52,13 @@ function crawlSupplemental(
 }
 
 describe("supplemental GeckoTerminal deployment discovery", () => {
+  it("stops before a request at deadline", async () => {
+    const stage = context(), fetchPools = vi.fn<typeof fetchGtTokenPools>();
+    stage.timeExceeded = () => true;
+    await crawlSupplemental([target("usdc-circle", "ethereum")], stage, fetchPools);
+    expect(fetchPools).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["ethereum", "0xabc", "0xabc", "curve", "0", 0],
     ["bsc", "0xabc", "0xabc", "curve-bsc", "0", 1],
@@ -65,6 +72,7 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
       rows: [row], complete: true, cappedAtMaxPages: false, failedAfterRows: null,
     }));
     expect(stage.pools).toHaveLength(count);
+    expect(stage.hasUsablePoolPrice).toBe(Boolean(count));
     if (count && chain === "solana") expect(stage.pools[0]?.poolId).toBe("solana:PoolCase");
   });
 

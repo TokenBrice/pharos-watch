@@ -13,6 +13,7 @@ import {
   type StalePoolRefreshDependencies,
 } from "../refresh-stale-pools";
 import { coinGeckoPool, stagedPool } from "./discovery.test-support";
+import { createIndependentTokenPriceMemo, flushIndependentTokenPriceMemo, loadIndependentTokenPrices } from "../../dex-liquidity/independent-pool-value";
 import { mergeStagedPools } from "../../dex-liquidity/staging-merge";
 import { createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { COINGECKO_FLOOR_CAPTURES, COINGECKO_VALUE_CAPTURES } from "../../dex-liquidity/__tests__/fixtures/pool-value-captures";
@@ -100,6 +101,21 @@ describe("refreshStaleRegistryPools", () => {
     for (const id of [`base:${b(3)}`, `optimism:${b(4)}`]) expect(rows).not.toContainEqual(expect.objectContaining({ pool_id: id, source: "cg_onchain" }));
   });
 
+  it("keeps quotes over omissions in either flush order but honors newer low confidence", async () => {
+    const { db } = fixtures.open();
+    const q = { price: 2, confidence: 1, timestamp: Math.floor(Date.now() / 1000) - 60 };
+    const read = async (coins: object) => {
+      const memo = createIndependentTokenPriceMemo();
+      vi.stubGlobal("fetch", async () => Response.json({ coins }));
+      return { memo, prices: await loadIndependentTokenPrices(db, new Set(["a", "b", "c"]), undefined, undefined, memo) };
+    };
+    try {
+      const a = await read({ a: q, c: q }), b = await read({ b: q, c: { ...q, timestamp: q.timestamp + 1, confidence: 0 } });
+      for (const { memo } of [a, b]) await flushIndependentTokenPriceMemo(db, memo);
+      expect([...(await read({})).prices.values()]).toEqual([2, 2, null]);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it("stores what the balances are worth at independent prices and withholds Tempo exchange pairs", async () => {
     const { sqlite, db } = fixtures.open();
     vi.useFakeTimers({ toFake: ["Date"], now: NOW * 1000 });
@@ -146,7 +162,7 @@ describe("refreshStaleRegistryPools", () => {
         new Map([[`avalanche:${savUsd}`, "savusd-avant"], [`avalanche:${avUsd}`, "avusd-avant"]]),
         new Map([["avalanche", { chainId: "avalanche", chainName: "Avalanche", type: "evm", explorerUrl: "", endpoints: [{ url: "https://rpc.test",
           operator: "public", keyed: false, position: "registry", stateHistory: "unknown", logsHistory: "unknown" }] }]]));
-      const values = await valuer("avalanche", [pool(drained), pool(traded, undefined, "750.5"), pool(shared, "fluid-avalanche")]);
+      const values = await valuer("avalanche", [pool(drained, undefined, "1usd"), pool(traded, undefined, "750.5"), pool(shared, "fluid-avalanche")]);
       const cached = async (baseTokenAddress: string) => (await valuer.readHeldBalances!("avalanche", [{
         dexId: "traderjoe", poolAddress: drained, baseTokenAddress, quoteTokenAddress: savUsd, tvlUsd: 5e4,
         volume24hUsd: 0, baseTokenPriceUsd: 1, quoteTokenPriceUsd: 1, createdAt: null, poolName: "",
@@ -399,16 +415,18 @@ describe("refreshStaleRegistryPools", () => {
 
   it("stores a zero volume only when the provider also reports zero 24h trades", async () => {
     const { sqlite, db } = fixtures.open(), z = (i: number) => addr("fa", i);
-    await seed(db, [1, 2, 3, 4].map((i) => ({ poolId: `ethereum:${z(i)}`, tvlUsd: 5e6, refreshedAt: NOW - 48 * HOUR })));
+    await seed(db, [1, 2, 3, 4, 5, 6].map((i) => ({ poolId: `ethereum:${z(i)}`, tvlUsd: 5e6, refreshedAt: NOW - 48 * HOUR })));
     const withAttr = (i: number, a: Record<string, unknown>) => { const p = usdcPool("ethereum", z(i)); return { ...p, attributes: { ...p.attributes, ...a } } as CgPool; };
     await refreshFixturePools(db, makeDeps(async () => ok([
       withAttr(1, { volume_usd: { h24: "0.0" }, transactions: { h24: { buys: 0, sells: 0 } } }),
       withAttr(2, { volume_usd: { h24: "0.0" }, transactions: { h24: { buys: 3, sells: 1 } } }),
       withAttr(3, { volume_usd: { h24: null }, transactions: { h24: { buys: null, sells: null } } }),
       withAttr(4, { volume_usd: { h24: "0.0" } }),
+      withAttr(5, {}), withAttr(5, { address: z(5).toUpperCase() }),
+      usdcPool("ethereum", z(6), { quoteToken: USDC.ethereum }),
     ])));
     expect(sqlite.prepare("SELECT pool_id, volume_24h, refreshed_at FROM dex_pool_registry ORDER BY pool_id").all())
-      .toEqual([1, 2, 3, 4].map((i) => ({ pool_id: `ethereum:${z(i)}`, volume_24h: i === 1 ? 0 : null, refreshed_at: NOW })));
+      .toEqual([1, 2, 3, 4, 5, 6].map((i) => ({ pool_id: `ethereum:${z(i)}`, volume_24h: i > 4 ? 1_000 : i === 1 ? 0 : null, refreshed_at: i > 4 ? NOW - 48 * HOUR : NOW })));
   });
 
   it("stops at the run budget and leaves the lowest-TVL remainder due for the next run", async () => {

@@ -390,13 +390,14 @@ describe("crawlCoin DexScreener hardening", () => {
   });
 
   it("reads large pools again with their composition and claims nothing about a pool whose value is missing", async () => {
-    const stage = async (transportOk: boolean, answered: boolean, value: number | null, chain = "ethereum", reserve?: string, balance?: string | null) => {
-      const large = coinGeckoPool({ address: "0xLarge", dex: chain === "tempo" ? "tempo" : undefined });
+    const stage = async (transportOk: boolean, answered: boolean, value: number | null, chain = "ethereum", reserve?: string, balance?: string | null, dex = "uniswap-v3") => {
+      const large = coinGeckoPool({ address: "0xLarge", dex: chain === "tempo" ? "tempo" : dex, volume: value === 50000 ? "2500001" : undefined });
       cgFetch.mockResolvedValue(cgPools(value === 137 ? [large, coinGeckoPool({ address: "0xSmall", reserve: "52313" })] : [large]));
       const context = createCoinGeckoStageContext(), target = at(chain, "0xabc", 6);
-      const detail = coinGeckoPool({ address: "0xLarge", reserve });
+      const detail = coinGeckoPool({ address: "0xLarge", reserve, dex });
       Object.assign(detail.attributes, { base_token_balance: balance, quote_token_balance: balance });
       const fetchCgPoolsByAddressesWithStatus = vi.fn(async () => ({ transportOk, schemaDegraded: false, pools: answered ? [detail] : [] }));
+      if (!transportOk && answered) fetchCgPoolsByAddressesWithStatus.mockRejectedValueOnce(new SyntaxError());
       const { providerChecks } = await crawlCoinGeckoPoolsStage({
         db: createMockDb(), coinTargets: [target], cgApiKey: "test-key", context,
         valuePools: reserve ? createCgPoolValuer(createMockDb(), async () => undefined, new Map())
@@ -407,17 +408,19 @@ describe("crawlCoin DexScreener hardening", () => {
       const [outcome] = classifyDexDeploymentOutcomes({
         stablecoinId: "usdc-circle", deployments: [target], pools: context.pools, nowSec: 1, providerChecks: [...providerChecks, { ...target, provider: "dexscreener", status: "success", observedPoolCount: 0 }],
       });
-      if (reserve || value === 400 || value === 4000) expect(context.hasUsablePoolPrice).toBe(balance === null);
+      if (reserve || value === 400 || value === 4000 || value === 50000) expect(context.hasUsablePoolPrice).toBe(dex === "curve");
       return [providerChecks[0]!.status, outcome!.outcome, context.pools.map((pool) => pool.tvlUsd), context.knownPoolIds.has(knownPoolIdKey("usdc-circle", `${chain}:0xlarge`))];
     };
     expect(await stage(true, true, null, "ethereum", "320", "160")).toEqual(["success", "verified_no_pools", [320], true]);
-    expect(await stage(true, true, null, "ethereum", "160000", null)).toEqual(["success", "observed_pools", [160000], true]);
+    expect(await stage(true, true, null, "ethereum", "160000", null)).toEqual(["degraded", "provider_inaccessible", [], true]);
+    expect(await stage(true, true, 50000)).toEqual(["success", "provider_inaccessible", [], true]);
+    expect(await stage(true, true, null, "ethereum", "160000", null, "curve")).toEqual(["success", "observed_pools", [160000], true]);
     expect(await stage(true, true, null, "ethereum", "160000", "-1")).toEqual(["degraded", "provider_inaccessible", [], true]);
     expect(await stage(true, true, 4000)).toEqual(["success", "observed_pools", [4000], true]);
     expect(await stage(true, true, 400)).toEqual(["success", "verified_no_pools", [400], true]);
     expect(await stage(true, true, 137)).toEqual(["success", "observed_pools", [137, 52_313], true]);
     // The pool stays known, so no later source stages its own unbounded reading of it.
-    for (const [transportOk, answered] of [[true, true], [true, false], [false, false]] as const) {
+    for (const [transportOk, answered] of [[true, true], [true, false], [false, false], [false, true]] as const) {
       expect(await stage(transportOk, answered, null)).toEqual(["degraded", "provider_inaccessible", [], true]);
     }
     expect(await stage(true, true, null, "tempo")).toEqual(["success", "provider_inaccessible", [], true]);
