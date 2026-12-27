@@ -41,7 +41,7 @@
   ],
   "announcedDate": "2026-02-26",
   "launchPhase": "announced",
-  "launchPhaseDetail": "HEURO SAS published its white paper on February 26, 2026 and says HEUR is issued on Ethereum and Solana. Public mainnet addresses and positive supply remain unverified; no admitted price or supply lane is available.",
+  "launchPhaseDetail": "HEURO SAS published its white paper on February 26, 2026 and says HEUR is issued on Ethereum and Solana, but its site publishes no contract address. Third-party trackers map HEUR to Solana mint J1AE56VmY4b5MWwsMM4PZbBz1sCBYubQT6BAQtcn2BVr and Ethereum contract 0xEA11E34c50Aaf9F4D2Cf02cDE43d8A929E2970A4. On December 27, 2026 the Solana mint had zero supply, after burns that ended on August 28, 2026, and the Ethereum contract had a total supply of 11 HEUR. The issuer has not confirmed either address, no public circulation or exchange market was found, and no price or supply lane is available.",
   "milestones": [
     {
       "date": "2026-02-26",

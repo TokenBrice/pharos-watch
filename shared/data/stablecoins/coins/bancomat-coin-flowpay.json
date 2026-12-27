@@ -10,7 +10,7 @@
     "governance": "centralized",
     "yieldBearing": false
   },
-  "collateral": "Planned euro reserves held within the European banking system under BANCOMAT's scheme rules to preserve bank deposits; specific reserve composition, custodians, segregation terms, and attestation arrangements remain unpublished ahead of authorization.",
+  "collateral": "Planned euro reserves held within the European banking system under BANCOMAT's scheme rules to preserve bank deposits; specific reserve composition, custodians, segregation terms, and attestation arrangements remain unpublished as of December 27, 2026.",
   "pegMechanism": "Planned MiCA-oriented euro stablecoin to be initially issued by BANCOMAT subsidiary FlowPay and distributed via participating banks and CASPs, with Arbitrum providing public blockchain infrastructure. Direct holder redemption terms, fees, and smart contract specifications have not yet been published.",
   "mechanismArchetype": "fiat-cash",
   "detailProvider": "defillama",

@@ -10,7 +10,7 @@
     "governance": "centralized",
     "yieldBearing": false
   },
-  "collateral": "Hyperbeat's USD+ documentation states beatUSD is issued by Paxos and backed 1:1 by Paxos Global Dollar (USDG). On-chain, however, the HyperEVM BoringVault contract is controlled by a Hyperbeat 3-of-5 Safe and holds only small residual USDC balances, and no independent Paxos attestation naming beatUSD or public balance-sheet reconciliation for beatUSD liabilities has been published.",
+  "collateral": "Hyperbeat's USD+ documentation states beatUSD is issued by Paxos and backed 1:1 by Paxos Global Dollar (USDG). Paxos Labs, in an April 13, 2026 post, describes it as backed by USDG0, the omnichain extension of USDG issued by Paxos Digital Singapore. On-chain, however, the HyperEVM BoringVault contract is controlled by a Hyperbeat 3-of-5 Safe and held 11,605 USDC and no USDT0 on December 27, 2026, against about 0.85 million beatUSD outstanding. No independent attestation naming beatUSD or public balance-sheet reconciliation for beatUSD liabilities has been found.",
   "pegMechanism": "Non-accruing 6-decimal ERC-20 BoringVault share on HyperEVM used as the Cash Mode spending and settlement balance inside Hyperbeat Liquid Banking. Yield does not accrue to beatUSD itself; users earn yield separately by depositing beatUSD, USDC, or USDT0 into the USD+ vault or through card cashback paid in WHYPE. Direct holder mint and par redemption terms outside Liquid Banking are unpublished.",
   "mechanismArchetype": "fiat-cash",
   "llamaId": "397",
@@ -54,7 +54,7 @@
   "announcedDate": "2026-04-08",
   "launchDate": "2026-04-08",
   "launchPhase": "launched",
-  "launchPhaseDetail": "Hyperbeat launched Liquid Banking on April 8, 2026 with beatUSD as its on-chain Cash Mode spending and settlement token on HyperEVM (0x669abe85f96a9e3b34723f7be9bc6f250abc0cc1, 6 decimals). Live HyperEVM RPC inspection on November 27, 2026 (block 52396858) confirms positive supply of 886,600.43 beatUSD and an unset beforeTransfer hook (open-loop transfers), matching DefiLlama stablecoin ID 397 supply tracking since June 19, 2026. The same CREATE2 BoringVault address is also deployed on Ethereum mainnet with zero supply. No admitted market price lane exists: DefiLlama price is null, exact-contract quotes are empty, DexScreener lists no pairs, and GeckoTerminal reports null USD price.",
+  "launchPhaseDetail": "Hyperbeat launched Liquid Banking on April 8, 2026 with beatUSD as its on-chain Cash Mode spending and settlement token on HyperEVM (0x669abe85f96a9e3b34723f7be9bc6f250abc0cc1, 6 decimals). Live HyperEVM RPC inspection on December 27, 2026 (block 55013144) confirms positive supply of 849,728.52 beatUSD and an unset beforeTransfer hook (open-loop transfers), matching DefiLlama stablecoin ID 397 supply tracking since June 19, 2026. The same CREATE2 BoringVault address is also deployed on Ethereum mainnet with zero supply. No admitted market price lane exists: DefiLlama price is null, exact-contract quotes are empty, DexScreener lists no pairs, and GeckoTerminal lists no pools and a null USD price on December 27, 2026.",
   "featuredContent": [
     {
       "type": "article",
@@ -78,6 +78,13 @@
       "sourceUrl": "https://hyperbeat.org/blog/introducing-liquid-banking"
     },
     {
+      "date": "2026-04-13",
+      "type": "partnership",
+      "title": "Paxos Labs describes beatUSD as backed by USDG0",
+      "description": "Paxos Labs says beatUSD is the native dollar inside every Hyperbeat Liquid Bank account and is backed by USDG0, the omnichain extension of USDG, a stablecoin issued by Paxos Digital Singapore. It says USDG0 reserve economics fund the Liquid Banking rewards program.",
+      "sourceUrl": "https://www.paxoslabs.com/posts/beatusd-the-dollar-behind-liquid-banking"
+    },
+    {
       "date": "2026-11-18",
       "type": "milestone",
       "title": "Hyperbeat launches USD+ yield vault accepting beatUSD deposits",
@@ -86,9 +93,9 @@
     }
   ],
   "listingStatusReview": {
-    "changedAt": "2026-11-27",
-    "reason": "No admitted price lane: DefiLlama ID 397 price is null, coins.llama.fi contract quote is empty, DexScreener has no pairs, and GeckoTerminal price_usd is null. HyperEVM on-chain totalSupply (886,600.43 beatUSD) and DefiLlama supply are positive.",
-    "reviewBy": "2027-01-26",
+    "changedAt": "2026-12-27",
+    "reason": "No admitted price lane on 2026-12-27: DefiLlama 397 has no price, the contract quote is empty, DexScreener has no pairs and GeckoTerminal has no USD price. HyperEVM supply is about 0.85M beatUSD and matches DefiLlama.",
+    "reviewBy": "2027-02-25",
     "source": {
       "label": "Hyperbeat Liquid Banking launch",
       "url": "https://hyperbeat.org/blog/introducing-liquid-banking"

@@ -28,11 +28,11 @@
   },
   "launchDate": "2025-10-15",
   "launchPhase": "launched",
-  "launchPhaseDetail": "Publicly issued on Polygon; Pharos has no admitted price lane.",
+  "launchPhaseDetail": "Publicly issued on Polygon, with 5,100,000 EUROD total supply at Polygon block 99775929 on December 27, 2026, matching the figure on ODDO BHF's page dated November 10, 2026. EUROD trades on Bit2Me against EUR, USDC and BTC. Pharos has no admitted price lane: CoinGecko and DefiLlama return no entry for the contract, and no DEX pool was found.",
   "listingStatusReview": {
-    "changedAt": "2026-11-16",
-    "reason": "No admitted price lane: exact-contract CoinGecko and DefiLlama quotes and DexScreener pools were unavailable on review. Positive Polygon issuance is verified.",
-    "reviewBy": "2027-01-15"
+    "changedAt": "2026-12-27",
+    "reason": "Missing lane: price. On 2026-12-27 CoinGecko, DefiLlama and DexScreener returned nothing for the Polygon contract. EUROD trades on Bit2Me (EUR, USDC and BTC pairs), which is not an admitted Pharos source. Polygon supply is 5,100,000 EUROD.",
+    "reviewBy": "2027-02-25"
   },
   "proofOfReserves": {
     "type": "self-reported",
@@ -62,6 +62,13 @@
       "title": "EUROD launches on Polygon",
       "description": "ODDO BHF announces EUROD for clients and distribution partners, including Bit2Me.",
       "sourceUrl": "https://www.oddo-bhf.com/app/uploads/sites/2/2025/10/cp-oddo-bhf-stablecoins-1510-en.pdf"
+    },
+    {
+      "date": "2026-01-27",
+      "type": "regulatory",
+      "title": "ODDO BHF amends the EUROD white paper and reports 5.1 million EUROD outstanding",
+      "description": "The amended MiCA white paper states an outstanding supply of 5.1 million EUROD and availability on the Spanish exchange Bit2Me as of January 27, 2026. It says ODDO BHF has applied for admission to trading on the main European trading platforms, without naming them.",
+      "sourceUrl": "https://www.oddo-bhf.com/app/uploads/sites/2/2026/01/2026-01-27-oddo-bhf-eurod-emt-whitepaper-mica.pdf"
     }
   ],
   "announcedDate": "2025-10-15"

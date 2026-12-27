@@ -5,7 +5,7 @@
   "status": "pre-launch",
   "launchPhase": "launched",
   "launchDate": "2024-02-06",
-  "launchPhaseDetail": "Publicly issued; active tracking awaits the Safety Score new-asset evidence gate. Price and supply lanes pass, but 17 own open questions and the Mint Authority control inventory remain unresolved.",
+  "launchPhaseDetail": "Publicly issued; active tracking awaits an observed market price and the Safety Score new-asset evidence gate. The supply lane passes, with about 4.12 million USD+ across four chains on December 27, 2026. DefiLlama's USD+ price repeats its USDC quote, and no DEX pool was found. 17 own open questions and the Mint Authority control inventory remain unresolved.",
   "milestones": [
     {
       "date": "2024-02-06",
@@ -17,7 +17,7 @@
   ],
   "listingStatusReview": {
     "changedAt": "2026-12-25",
-    "reason": "DefiLlama 465 price and supply pass, but 17 open Safety Score evidence questions plus unverified v5.0.0 contract source and admin controls block active tracking.",
+    "reason": "Missing lane: price. DefiLlama 465 supply passes, but its USD+ price copies its USDC quote to the last digit, and no USD+ pool was found on Ethereum, Arbitrum or Base. 17 open Safety Score evidence questions and unverified v5.0.0 source also block active tracking.",
     "reviewBy": "2027-02-23"
   },
   "oneLiner": "Dinari's Treasury-backed dollar distributes yield through daily rebasing; eligible account holders redeem through the issuer in USDC.",

@@ -25,7 +25,7 @@
   "status": "pre-launch",
   "announcedDate": "2026-01",
   "launchPhase": "testnet",
-  "launchPhaseDetail": "Polaris has moved from polarisfinance.io to polaris.finance, which launched as a full product site on December 2, 2026 with updated documentation at docs.polaris.finance (December 10), took its earlier blog offline, and brands the asset GOLDp rather than pGOLD. As of December 20, 2026, testnet.polaris.finance states it is preparing the next testnet and that prior balances, positions, and locks will not carry over, while polaris.finance displays a 'Testnet soon' prompt. Security review and audit work are underway without a committed mainnet date. A $1M angel round with Ethereum Foundation, Liquity, LI.FI, Altitude, and Fusion participation was reported on September 4, 2026, without a mainnet date.",
+  "launchPhaseDetail": "Polaris has moved from polarisfinance.io to polaris.finance, which launched as a full product site on December 2, 2026 with updated documentation at docs.polaris.finance (December 10), took its earlier blog offline, and brands the asset GOLDp rather than pGOLD. Polaris published version 1.0 of its whitepaper on December 22, 2026. As of December 27, 2026, testnet.polaris.finance states it is preparing the next testnet and that prior balances, positions, and locks will not carry over, while polaris.finance displays a 'Testnet soon' prompt. Security review and audit work are underway without a committed mainnet date. A $1M angel round with Ethereum Foundation, Liquity, LI.FI, Altitude, and Fusion participation was reported on September 4, 2026, without a mainnet date.",
   "featuredContent": [
     {
       "type": "blog",
@@ -113,6 +113,13 @@
       "title": "Polaris consolidates on polaris.finance; former domain now serves only a move notice",
       "description": "A polaris-docs commit repointed documentation at polaris.finance; polarisfinance.io now shows only the move notice and the retired blog survives solely in web.archive.org captures. The Sepolia testnet app remains labelled Alpha, docs state no production addresses, audit status, or launch status may be inferred from testnet values, and no mainnet date or audit announcement accompanied the consolidation.",
       "sourceUrl": "https://docs.polaris.finance/"
+    },
+    {
+      "date": "2026-12-22",
+      "type": "milestone",
+      "title": "Polaris publishes version 1.0 of its whitepaper",
+      "description": "GOLDp is described as a gold-pegged asset minted against pETH and priced with an XAU/USD oracle. The paper uses a 115% liquidation ratio and a higher ratio, for example 120%, to open a position or add debt, and calls its parameter values examples. It gives no mainnet date and names no audit report.",
+      "sourceUrl": "https://docs.polaris.finance/whitepaper"
     }
   ],
   "mechanismArchetype": "cdp"

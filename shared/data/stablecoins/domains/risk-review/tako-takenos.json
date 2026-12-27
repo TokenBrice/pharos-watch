@@ -12,11 +12,11 @@
         "url": "https://solana.com/docs/tokens/extensions/permanent-delegate"
       },
       {
-        "label": "TAKO permanent-delegate 2-of-3 multisig",
-        "url": "https://solscan.io/account/GGXxderQwPcCEXuoQPAcQSf9GJ4P7mwpkFKifsEsqSxf"
+        "label": "TAKO permanent-delegate wallet",
+        "url": "https://solscan.io/account/E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw"
       }
     ],
-    "evidence": "Read at finalized Solana slot 474608347, blockhash CumeuzxmYFX1WTySmv9eNMZoHceujKGzjhWxoRVbb6Yo, 2026-11-27T15:56:35Z. Token-2022 mint He1ZD1o5WTUCHz5QoVMSdfhZjyqecVgYK75TUg95rnhL retains permanentDelegate GGXxderQwPcCEXuoQPAcQSf9GJ4P7mwpkFKifsEsqSxf, an initialized 2-of-3 SPL Token-2022 multisig with signers 3etmwgxP4Lt2LLEyYpN2f9oKKi1onGy5XHRSP4BRq2vb, DH6TX9TBi48CRGWmLieE83XuZAnB1hXC1zyzXE913nf1, and C32wnRwQxHuorTAkeQyRjdiEftizHSHAhVPVxL6NjpvG. Token-2022 permits that delegate to transfer or burn arbitrary holder balances. Freeze and mint authority addresses are off-curve and their controller topology is unresolved. Default account state is initialized and the transfer-hook program is unset, so no closed-loop transfer allowlist is present. No exercise of seizure is claimed.",
+    "evidence": "Read at finalized Solana slot 486574277 on 2026-12-27. Token-2022 mint He1ZD1o5WTUCHz5QoVMSdfhZjyqecVgYK75TUg95rnhL names permanentDelegate E7JdFMP5AqdndJKstZV2mHdekLwAQbNWRHMpoozyB3qw, an on-curve System Program account with no data. It replaced the 2-of-3 multisig GGXxderQwPcCEXuoQPAcQSf9GJ4P7mwpkFKifsEsqSxf on 2026-12-22 at slot 484763127. Token-2022 permits that delegate to transfer or burn arbitrary holder balances. Freeze authority CA868DLFPmF5ThXERwVmqHR1Z1DLgvZqSwvVDm1oNczt and mint authority 4QS7Jm31ktDzZxxSinFrV7GhgzzxhigkE8vyqUqnDJjQ are off-curve and their controller topology is unresolved. Default account state is initialized and the transfer-hook program is unset, so the mint enforces no transfer allowlist although Bridge documents TAKO as closed loop. No exercise of seizure is claimed.",
     "reviewer": "Pharos Wave 4 pre-launch review",
     "reviewedAt": "2026-11-27"
   }

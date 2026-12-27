@@ -546,7 +546,7 @@
     "wylds-hastra": "review-hold",
     "musd-mercadopago": "core-stablecoin",
     "usds-arq": "core-stablecoin",
-    "tako-takenos": "core-stablecoin",
+    "tako-takenos": "excluded",
     "lavausd-lava": "core-stablecoin",
     "fusd-falcon": "core-stablecoin",
     "beatusd-hyperbeat": "core-stablecoin",

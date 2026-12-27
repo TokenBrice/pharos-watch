@@ -9,11 +9,11 @@
   },
   "gbpq-quantoz": {
     "title": "Deployed sterling token with no circulation",
-    "text": "Quantoz Payments has deployed GBPQ on Ethereum and Stellar, but its token roster says no GBPQ is in circulation and no reserve exists yet. An Ethereum read on November 15 2026 returned six decimals and zero total supply, behind the same implementation, proxy admin and owner contracts as Quantoz's PLNQ. On Stellar, one account holds 1,000,000 GBPQ alongside about one million EURQ and one million USDQ, and the issuer account there can revoke trustline authorization and claw back balances. The white paper describes 1:1 sterling reserves held by Stichting Quantoz, a bankruptcy-remote foundation, with at least 30% in bank deposits, and par redemption for registered holders after compliance checks. Deployment and MiCA notification do not yet establish a circulating supply or an operating holder exit.",
-    "updatedAt": "2026-11-15",
+    "text": "Quantoz Payments has deployed GBPQ on Ethereum and Stellar, but its token roster says no GBPQ is in circulation and no reserve exists yet. An Ethereum read on November 15 2026 returned six decimals and zero total supply, behind the same implementation, proxy admin and owner contracts as Quantoz's PLNQ. On Stellar, 1,000,000 GBPQ were issued in August 2026 to one account, which held 996,000 on December 27, with about 4,000 in two other accounts. The issuer account there can revoke trustline authorization and claw back balances. The white paper describes 1:1 sterling reserves held by Stichting Quantoz, a bankruptcy-remote foundation, with at least 30% in bank deposits, and par redemption for registered holders after compliance checks. Deployment and MiCA notification do not yet establish a circulating supply or an operating holder exit.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-11-15"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "chfs-safirum": {
     "title": "A whitelisted Swiss franc on Solana",
@@ -49,27 +49,27 @@
   },
   "aedz-zand": {
     "title": "Zand Trust's dirham payment token",
-    "text": "AEDZ is the dirham payment token of Zand Trust, a wholly owned Zand Bank subsidiary licensed by the Central Bank of the UAE, issued on Ethereum and Solana. Exactly 1 billion of the roughly 1.006 billion AEDZ on chain on November 1 2026 sat in eleven wallets, each funded by one transfer on September 30 or October 7 2026 and unmoved since. The issuer counts those balances as circulating, and its daily feed showed 1.01 billion AEDZ against AED 1.01 billion of reserves on October 30 2026. AJMS LG's {{term:attestation}}attestation{{/term}} as of October 1 2026 found AED 806.33 million of reserves against 806.30 million AEDZ, mostly term deposits. Pharos lists AEDZ pre-launch because no source prices it, no DEX pool exists and no admitted path sums supply across both chains, though the issuer says it is available on partner exchanges. On Ethereum one admin address has held every role since deployment and can freeze wallets, force transfers, burn from any holder and replace the implementation. Onboarded institutions {{term:redemption}}redeem{{/term}} 1:1 through Zand Bank's corporate banking platform, paying a fee of 10 bps or AED 200, whichever is higher.",
-    "updatedAt": "2026-11-01",
+    "text": "AEDZ is the dirham payment token of Zand Trust, a wholly owned Zand Bank subsidiary licensed by the Central Bank of the UAE, issued on Ethereum and Solana. Exactly 1 billion of the roughly 1.006 billion AEDZ on chain on November 1 2026 sat in eleven wallets, each funded by one transfer on September 30 or October 7 2026. On November 30 one of them sent out 50 million AEDZ, burned the same day, leaving 956.3 million. The issuer counts the wallets as circulating. AJMS LG's {{term:attestation}}attestation{{/term}} as of December 1 2026 found AED 956.94 million of reserves against 956.30 million AEDZ, mostly term deposits. Pharos lists AEDZ pre-launch because no source prices it, no DEX pool exists and no admitted path sums supply across both chains, though the issuer says it is available on partner exchanges. On Ethereum one admin address has held every role since deployment and can freeze wallets, force transfers, burn from any holder and replace the implementation. Onboarded institutions {{term:redemption}}redeem{{/term}} 1:1 through Zand Bank's corporate banking platform, paying a fee of 10 bps or AED 200, whichever is higher.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-11-01"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "ddsc-aedc": {
     "title": "A licensed dirham token on ADI Chain",
-    "text": "DDSC is a dirham payment token licensed by the Central Bank of the UAE and issued on ADI Chain, a zk-rollup Layer 2 that settles to Ethereum. Its October 2025 white paper named the issuer AEDC Stable Coin L.L.C., owned 34% by Sirius Investment Holding and 33% each by IHC Capital Holding and 1968B SPV. The DDSC site now names AEDC Stable Coin Network and Distribution L.L.C. as the licensed issuer. Authorized Distribution Partners, not the issuer, onboard holders after KYC/KYB checks and process 1:1 issuance and {{term:redemption}}redemption{{/term}} to UAE bank accounts. By November 1 2026 the contract had minted 345.7 million DDSC and burned 297.5 million, leaving 48,280,499 across 87 addresses. The white paper commits 100% AED cash in segregated escrow at qualified banks it does not name. The issuer's feed reported reserves equal to supply on November 1 2026 and names Crowe as attestor, but posts no {{term:attestation}}attestation{{/term}} report. Under the white paper, transfers can be frozen or reversed where law, sanctions or fraud prevention require, and the implementation, whose source is unverified, carries freeze, pause and upgrade selectors. Pharos has not admitted DDSC to its runtime data, so it shows no live price or supply for the token.",
-    "updatedAt": "2026-12-24",
+    "text": "DDSC is a dirham payment token licensed by the Central Bank of the UAE and issued on ADI Chain, a zk-rollup Layer 2 that settles to Ethereum. Its October 2025 white paper named the issuer AEDC Stable Coin L.L.C., owned 34% by Sirius Investment Holding and 33% each by IHC Capital Holding and 1968B SPV. The central bank's register lists that company for issuance and AEDC Stable Coin Network and Distribution L.L.C. for conversion, custody and transfer. Authorized Distribution Partners, not the issuer, onboard holders after KYC/KYB checks and process 1:1 issuance and {{term:redemption}}redemption{{/term}} to UAE bank accounts. By November 1 2026 the contract had minted 345.7 million DDSC and burned 297.5 million, leaving 48,280,499 across 87 addresses. The white paper commits 100% AED cash in segregated escrow at qualified banks it does not name. The issuer's feed reported reserves equal to supply on November 1 2026 and names Crowe as attestor, but posts no {{term:attestation}}attestation{{/term}} report. Under the white paper, transfers can be frozen or reversed where law, sanctions or fraud prevention require, and the implementation, whose source is unverified, carries freeze, pause and upgrade selectors. Pharos has not admitted DDSC to its runtime data, so it shows no live price or supply for the token.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-11-01"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "zlusd-zelle": {
     "title": "Zelle's dollar token, issued by Anchorage",
-    "text": "ZelleUSD is the dollar stablecoin that Early Warning Services, operator of the Zelle network, unveiled on June 11 2026 in a release that named no issuer, chain or launch date. The Solana mint identifies Anchorage Digital Bank N.A. as issuer. All 30 mint transactions were signed by the key that also mints the Anchorage-issued USDPT and USDGO, and the token metadata, hosted by Anchorage, names the bank as issuer for Zelle. Supply was 137,650.11 ZLUSD across 14 funded wallets on November 1 2026. No source prices it and no DEX pool exists, so Pharos lists it pre-launch. The permanent delegate, also the mint authority, signed all nine burns from holder accounts without the owners' signatures, 20,612 ZLUSD in total, and can burn or move any holder's balance. A freeze authority has frozen the accounts of five specific wallets, none since thawed, and a pause authority can halt transfers. Anchorage's covered stablecoin terms back every stablecoin the bank issues with one aggregate reserve in a South Dakota express trust. The announcement and token metadata disclose no ZLUSD reserve composition, custodian or {{term:attestation}}attestation{{/term}}. The terms let ZLUSD move to addresses outside Anchorage's client base, but the bank issues to and {{term:redemption}}redeems{{/term}} from its own clients only.",
-    "updatedAt": "2026-11-01",
+    "text": "ZelleUSD (ZLUSD) is the dollar stablecoin that Early Warning Services, operator of the Zelle network, unveiled on June 11 2026. Anchorage Digital Bank N.A. issues it on Solana. Deloitte & Touche LLP has examined its reserves for each month from July to October; the October 31 report counts 137,650 ZLUSD against $237,731, split between cash at insured banks and one money market fund. Supply was 100,151.21 ZLUSD on December 27. No source prices it and no DEX pool was found, so Pharos lists it pre-launch. The permanent delegate, also the mint authority, can burn or move any holder's balance and has signed burns from holder accounts without the owners' signatures. A freeze authority had frozen the accounts of five specific wallets by November 1, and a pause authority can halt transfers. Anchorage's covered stablecoin terms let ZLUSD move to addresses outside its client base, but the bank issues to and {{term:redemption}}redeems{{/term}} from its own clients only.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-11-01"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "dotusd-polkadot": {
     "title": "Polkadot's OpenGov dollar, minted against USDT",
@@ -5590,12 +5590,12 @@
     "factsAsOf": "2026-11-01"
   },
   "brl-b3": {
-    "title": "B3's settlement real, still in testing",
-    "text": "BRL-B3 is the pre-launch real settlement stablecoin from B3, Latin America's largest stock exchange, built for its tokenized {{term:rwa}}real-world-asset{{/term}} platform. Brazilian press and B3's digital-assets director have named Polygon as its chain, and backing is planned to be mainly cash and Tesouro Nacional securities. B3's own second-quarter results note confirmed in August 2026 that infrastructure testing had begun. The launch has slipped repeatedly. A first-half 2026 window passed, the August-to-September window B3's director named at Expert XP passed with no deployment, and at B3 Week on September 15 the company framed readiness for new use cases, including tokenized collateral, for the start of 2027. Pharos moved the expected launch to 2027 on September 27. On October 8 a B3 executive went further: B3RL will not settle the first tokenized shares targeted for early 2027, and the settlement currency for those trades is still undecided between stablecoins, tokenized deposits and a possible Drex link. Pharos moved the launch phase back to testnet on October 18. The constraint has changed shape: B3RL no longer has a confirmed first job on B3's own platform, so its launch now depends on B3 choosing it over those alternatives.",
-    "updatedAt": "2026-10-19",
+    "title": "B3's settlement real, now beside Open BRL",
+    "text": "BRL-B3 tracks B3RL, the real-denominated settlement stablecoin that Latin America's largest stock exchange has been building for its tokenized {{term:rwa}}real-world-asset{{/term}} platform. B3's second-quarter 2026 results note confirmed that infrastructure testing had begun, and backing is planned to be mainly cash and Tesouro Nacional securities. Launch windows in the first half of 2026 and in August to September 2026 passed with no deployment. On October 8 a B3 executive said B3RL will not settle the first tokenized shares targeted for early 2027. On November 27, 2026 B3 announced Open BRL, a real-referenced stablecoin developed with Bradesco, BTG Pactual, Itaú Unibanco, Safra, Santander and XP. B3 will operate the technology and Banco B3 will issue the token, while the six partners develop integrations and evaluate uses. B3's release does not mention B3RL and does not say whether Open BRL replaces it. Pharos keeps the phase at testnet and the expected launch at 2027. B3 has published no contract address, reserve report or launch date for either token.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "usdf-flipcash": {
     "title": "Coinbase's white-label dollar",
@@ -6595,27 +6595,27 @@
   },
   "krw1-bdacs": {
     "title": "Won stablecoin awaiting the Digital Asset Basic Act",
-    "text": "KRW1 is BDACS's won stablecoin, which Pharos still tracks as pre-launch: the September 2025 Avalanche proof of concept put won reserves in escrow at Woori Bank, and commercial issuance awaits Korea's Digital Asset Basic Act. September 2026 widened the gap between distribution and law. BDACS partnered with Rain to make KRW1 spendable across Visa's card network, joined Circle's Arc mainnet at launch as the only won stablecoin, and selected Fireblocks for institutional custody. On September 16 the Seoul Economic Daily reported that BDACS's 2026 whitepaper describes KRW1 as a commercial product already in operation under its existing virtual-asset-service-provider filing, a reading critics said conflates a filing with issuer status; BDACS said it would review the wording. The Act's September public hearing was then cancelled over a delayed government bill. In October Pharos re-pointed its registry to the July 2026 production contracts on Ethereum, Avalanche and Arc named in BDACS's September accountant reserve report, dropping the BNB Chain, Polygon and Plume proof-of-concept rows. Tracked supply remains at proof-of-concept scale, and commercial issuance still waits on the Digital Asset Basic Act.",
-    "updatedAt": "2026-10-19",
+    "text": "KRW1 is BDACS's won stablecoin, which Pharos still tracks as pre-launch. Its September 2025 Avalanche proof of concept put won reserves in escrow at Woori Bank, and production contracts have issued tokens since July 2026. The accountant's report for October 31 2026 matched 6.21 million KRW1 on Ethereum, Avalanche and Arc with won deposits at Woori Bank. On November 24 a further 42.5 billion KRW1 was minted on Arc. After two burns, one address held 41.9 billion on December 27, while BDACS's transparency page still reported 6.71 million issued against 6.71 million won of reserves. Pharos found no BDACS explanation, so the backing of the Arc tokens is unverified. CoinGecko lists no exchange market for KRW1. The government's digital asset bill, published on November 24, would first allow issuance only by consortia with majority bank ownership. BDACS is a custodian, not a bank, so its route to a licence under that plan is unsettled. The bill is before the National Assembly and has not been enacted.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "rusd-revolut": {
     "title": "A Revolut-branded dollar with Bridge as issuer",
-    "text": "Revolut's EEA crypto terms of September 15 2026 name USDR, beside the live euro EURR, as one of two Revolut-branded e-money tokens. They make Bridge Building S.A., Stripe-owned Bridge's e-money institution in Luxembourg, the sole legal issuer, with exclusive financial liability for the reserves. Revolut Digital Assets Europe, authorised by CySEC, acts only as offeror. A holder's {{term:redemption}}redemption{{/term}} right runs directly against Bridge, at par and free of charge. On September 2 2026 the OCC conditionally approved Revolut Bank US, N.A., with opening targeted for the first half of 2027. The decision records that the bank plans to offer Revolut-branded stablecoins through a third party, will not be the issuer, and will not manage reserves. Pharos moved the expected launch to 2027 on the strength of that timeline. Reserve composition, custodians and safeguarding arrangements for USDR are unpublished. ESMA's register listed a white paper for EURR but none for USDR on October 30 2026, and no USDR contract, chain or launch date had been published. Under Revolut's own terms, no Revolut e-money token is offered before its white paper is published.",
-    "updatedAt": "2026-11-01",
+    "text": "Revolut's EEA crypto terms of September 15 2026 name USDR, beside the live euro EURR, as one of two Revolut-branded e-money tokens. They make Bridge Building S.A., Stripe-owned Bridge's e-money institution in Luxembourg, the sole legal issuer, while Revolut Digital Assets Europe acts only as offeror. A holder's {{term:redemption}}redemption{{/term}} right runs directly against Bridge, at par and free of charge. Bridge's reserve page now lists USDR contracts on Ethereum, Polygon, Solana and Tempo. On December 27 2026 it showed 123 USDR against $123 of cash, an amount too small to indicate a public rollout. ESMA's register listed no USDR white paper, and under Revolut's own terms no Revolut e-money token is offered before its white paper is published. Separately, the OCC conditionally approved Revolut Bank US, N.A. on September 2 2026, with opening targeted for the first half of 2027 and any Revolut-branded stablecoins to come from a third party. Pharos's 2027 launch estimate rests on that timeline. Custodian banks and attestations for USDR are unpublished.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-11-01"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "brl-itau": {
     "title": "Brazil's biggest private bank, still undecided",
-    "text": "Itau Unibanco, Brazil's largest private bank by assets, confirmed in April 2025 that it was evaluating its own stablecoin; Head of Digital Assets Guto Antunes told a Sao Paulo industry event the bank is 'always open to understanding whether it makes sense for our clients to have a stablecoin, even one in real, within Itau'. That remains the extent of the public commitment. Brazil's virtual-asset framework, finalised as BCB Resolutions 519 to 521, took effect on February 2, 2026, and Resolution 561, effective October 1, 2026, bars virtual assets in payments or receipts between an eFX provider and its foreign counterparty. Neither produced an Itau decision. In August 2026 Antunes argued that stablecoins and tokenized deposits must coexist, and in September he described the bank as closely tracking stablecoins as potential payment enablers, with no issuance decision, peg choice, ticker or date. The Drex wholesale pilot, which gave Itau distribution-rail experience, has ended. Pharos tracks the placeholder as BRL-denominated because Brazil's retail base makes a real-denominated first launch the more likely design, though a USD option has not been ruled out, and Pharos removed its 2026 launch expectation in September. The rules Itau was waiting on are in force; the remaining constraint is the bank's own product decision.",
-    "updatedAt": "2026-11-08",
+    "text": "Itau Unibanco, Brazil's largest private bank by assets, confirmed in April 2025 that it was evaluating its own stablecoin; Head of Digital Assets Guto Antunes told a Sao Paulo industry event the bank is 'always open to understanding whether it makes sense for our clients to have a stablecoin, even one in real, within Itau'. No issuance decision, peg choice, ticker or date has followed. On November 27, 2026 Itau joined B3, Bradesco, BTG Pactual, Safra, Santander and XP in announcing Open BRL, a real-referenced stablecoin that Banco B3 will issue and B3 will operate. The partner institutions will develop integrations and evaluate uses. Neither the release nor Itau's statement in it says whether Open BRL takes the place of a separate Itau coin. Brazil's virtual-asset framework took effect on February 2, 2026, and Resolution 561 has barred virtual assets in payments between an eFX provider and its foreign counterparty since October 1, 2026. Pharos tracks the placeholder as BRL-denominated because of the bank's Brazilian retail base, though a USD option has not been ruled out.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "openai-codex/gpt-6.1-sol",
-    "factsAsOf": "2026-11-08"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "moveusd-cfx": {
     "title": "CFX's Solana deposit dollar",
@@ -7445,11 +7445,11 @@
   },
   "usd-dinari": {
     "title": "Dinari USD+ is issued; safety evidence remains incomplete",
-    "text": "Dinari announced USD+ availability on Ethereum mainnet on February 6, 2024. The current guide describes Treasury-backed daily rebasing and approved-account redemption into USDC, while the published terms still describe rewards through Staked USD+. Public treasury rosters identify eligible instruments without measured holdings or reconciliation to outstanding USD+, and no current independent reserve report has been verified. Pharos retains USD+ as launched, awaiting data. DefiLlama price and supply lanes pass, but active admission is blocked by the Safety Score new-asset evidence gate: 17 own open questions and an unresolved Mint Authority control inventory across Ethereum, Arbitrum, Base and Plume. Current deployed source and pinned evidence must establish mint, role, limit, rate and upgrade paths, including facets and bypasses. The remaining non-documentation questions and a passing admission receipt are also required before promotion; the listing review is due January 15, 2027.",
-    "updatedAt": "2026-11-16",
+    "text": "Dinari announced USD+ availability on Ethereum mainnet on February 6, 2024. The current guide describes Treasury-backed daily rebasing and redemption into USDC, while the published terms still describe rewards through Staked USD+. Public treasury rosters identify eligible instruments without measured holdings or reconciliation to outstanding USD+, and no current independent reserve report has been verified. Supply was about 4.12 million USD+ across Ethereum, Arbitrum, Base and Plume on December 27, 2026. Pharos retains USD+ as launched, awaiting data. DefiLlama's supply lane passes, but its USD+ price repeats its USDC quote and no DEX pool was found, so no market price has been observed. Active admission also waits on 17 open Safety Score questions and an unresolved Mint Authority control inventory. Current deployed source and pinned evidence must establish mint, role, limit, rate and upgrade paths, including facets and bypasses. The listing review is due February 23, 2027.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "gpt-6",
-    "factsAsOf": "2026-11-16"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "eurpa-gr8-pay": {
     "title": "GR8 Pay's unissued euro token",
@@ -7571,11 +7571,11 @@
   },
   "squsd-squads": {
     "title": "Bridge-issued dollar with a delegated seizure power",
-    "text": "SQUSD is issued on Solana through Bridge, which publishes its supply and reserve categories. Its reserve total does not reconcile to the listed categories. The Treasury category includes money-market funds, leaving the underlying fund allocation and custody structure unresolved. Its Token-2022 mint retains a permanent delegate that can move or burn holder balances. New token accounts default to initialized and the transfer hook is unset. Pharos keeps SQUSD outside live monitoring because no admitted price lane is available. Published reserve totals do not establish an independently reconciled reserve book or a holder-specific redemption route.",
-    "updatedAt": "2026-11-15",
+    "text": "SQUSD is a dollar token issued on Solana through Bridge, which publishes its supply and reserve categories. Supply was 89,197,462.85 SQUSD on December 27, 2026. Bridge reported $9.95 million in cash and $79.31 million in a Treasury category that includes money-market funds, and the two now sum to its reported reserve total. The figures are the issuer's own: no independent SQUSD reserve report was found, and the banks and funds are not named. Bridge's general stablecoin terms offer redemption at one U.S. dollar, less applicable fees, only to holders accepted as Bridge users. The Token-2022 mint retains a permanent delegate that can move or burn holder balances. New token accounts default to initialized and the transfer hook is unset. On December 18 the OCC gave final conditional approval to Bridge National Trust Bank, and Stripe says new and existing stablecoin issuance will move there; neither source names SQUSD. Pharos keeps SQUSD outside live monitoring because no admitted price lane is available.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "GPT-6",
-    "factsAsOf": "2026-11-15"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "eurod-oddo-bhf": {
     "title": "Euro claim on ODDO’s bank balance sheet",
@@ -7949,11 +7949,11 @@
   },
   "usdcx-canton": {
     "title": "Canton Network dollar backed by Circle xReserve",
-    "text": "Canton USDCx is a CIP-0056 dollar token launched on Canton Network in December 2025 through Circle xReserve under remote domain 10001. Ethereum USDC locked in Circle's xReserve contract backs Canton issuance across 13 launch apps and participants, while cross-chain minting and burning require an onboarded BridgeUserAgreement rather than a public retail bridge. Pharos keeps Canton USDCx outside live monitoring because Canton sub-transaction privacy prevents public verification of the live Daml bridge and freeze controllers, and no unauthenticated clocked Canton supply API reconciles the gap between CoinGecko circulating supply ($3.28M) and Ethereum xReserve escrow ($7.79M as of November 27, 2026). Registry transfer control and non-inspectable Daml governance remain the primary structural constraints.",
-    "updatedAt": "2026-11-27",
+    "text": "Canton USDCx is a CIP-0056 dollar token launched on Canton Network in December 2025 through Circle xReserve under remote domain 10001. Ethereum USDC locked in Circle's xReserve contract backs Canton issuance across 13 launch apps and participants, while cross-chain minting and burning require an onboarded BridgeUserAgreement rather than a public retail bridge. The token registry linked from Circle's documentation reported 8.88 million USDCx on December 27, 2026, against 8.90 million USDC in the Ethereum contract for Canton. CoinGecko's circulating figure of 3.28 million does not match either one. Circle also lists native USDC on Canton, a separate instrument that it issues directly. Pharos keeps Canton USDCx outside live monitoring because Canton sub-transaction privacy prevents public verification of the live Daml bridge and freeze controllers. Registry transfer control and non-inspectable Daml governance remain the primary structural constraints.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "wylds-hastra": {
     "title": "Fixed-dollar yield token over Figure credit pools",
@@ -7965,35 +7965,35 @@
   },
   "musd-mercadopago": {
     "title": "Bermuda-licensed dollar built for Mercado Pago",
-    "text": "Meli Dólar (MUSD) is an Ethereum dollar stablecoin issued by Meli ISAC Ltd., a MercadoLibre subsidiary holding a Bermuda Monetary Authority Class M license extended through February 2027. The verified proxy contract permits open-loop ERC-20 transfers while retaining role-gated denylist and pause controls. Meli ISAC states full backing by liquid, bankruptcy-remote reserves and references monthly audits, though no public reserve breakdown or independent attestation report was retrievable without portal access. Pharos keeps MUSD outside live monitoring because no admitted market price or aggregator supply lane is available. Until independent reserve disclosures and liquid secondary pricing appear, holders face opaque backing composition alongside direct issuer freeze powers.",
-    "updatedAt": "2026-11-27",
+    "text": "Meli Dólar (MUSD) is an Ethereum dollar stablecoin issued by Meli ISAC Ltd., a MercadoLibre subsidiary holding a Bermuda Monetary Authority Class M license extended through February 2027. The verified proxy contract permits open-loop ERC-20 transfers while retaining role-gated denylist and pause controls. Meli ISAC states full backing by liquid, bankruptcy-remote reserves and references monthly audits, though no reserve report was retrievable without portal access. Direct redemption at par needs identity checks and at least $100, with a $30 fee. Pharos keeps MUSD outside live monitoring because no admitted market price is available; DefiLlama has tracked its supply since December 17, 2026. Until independent reserve disclosures and liquid secondary pricing appear, holders face opaque backing composition alongside direct issuer freeze powers.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "usds-arq": {
     "title": "Bridge-issued Tempo dollar distributed through ARQ",
-    "text": "ARQ USDs (USDS) is a dollar stablecoin issued natively on Tempo by Bridge Building Inc. and distributed exclusively through ARQ. The TIP-20 token allows open-loop transfers under Tempo chain-global TIP-403 blacklist policy, giving the policy administrator direct blocking authority over senders and recipients. BPM LLP signed an unqualified AICPA examination covering September 2026 reserves across U.S. commercial bank cash and government money-market fund shares, while Bridge publishes live reserve categories that have since shifted heavily toward the broader Treasury category as supply expanded. Pharos keeps USDS outside live monitoring because no admitted price lane exists. The durable constraints are single-distributor reliance, unverified third-party redemption access, and mix shifts between monthly examination dates.",
-    "updatedAt": "2026-11-27",
+    "text": "ARQ USDs (USDS) is a dollar stablecoin issued natively on Tempo by Bridge Building Inc. and distributed exclusively through ARQ. Supply was 279,662,934 USDS on December 27, 2026. The only independent examination listed on ARQ's page, signed by BPM LLP, covers 22,202,587 USDS on September 30. Bridge reports the current reserves itself: 6.3% cash and 93.7% in a Treasury category that includes money-market funds. Its terms redeem each token for one U.S. dollar, less applicable fees, but only for holders accepted as Bridge users. The token allows open-loop transfers under Tempo's chain-global TIP-403 blacklist policy, whose administrator can block senders and recipients. On December 18 the OCC gave final conditional approval to Bridge National Trust Bank, and Stripe says new and existing stablecoin issuance will move there. Neither source names USDS. Pharos keeps USDS outside live monitoring because no admitted price lane exists: the Tempo exchange has no pair for it against pathUSD.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "tako-takenos": {
-    "title": "Bridge-issued Solana dollar for Takenos accounts",
-    "text": "Takenos USD (TAKO) is a dollar stablecoin issued on Solana through Bridge for Takenos users across Latin America. Bridge publishes self-reported cash and Treasury reserve categories that sum to reported reserve assets, though the Treasury bucket groups direct bills with money-market funds without disclosing fund identities, depository banks, or an independent attestation. Its Token-2022 mint defaults new accounts to initialized with no transfer hook, enabling open-loop transfers, while retaining a two-of-three multisig permanent delegate able to transfer or burn arbitrary holder balances. Pharos keeps TAKO outside live monitoring because no admitted price lane is available. Unaudited reserve categories and permanent-delegate seizure authority remain the main structural constraints.",
-    "updatedAt": "2026-11-27",
+    "title": "Bridge-issued dollar kept inside the Takenos app",
+    "text": "Takenos USD (TAKO) is a dollar stablecoin that Bridge issues on Solana for users of the Takenos app in Latin America. Bridge's documentation names TAKO as an example of a closed-loop coin, a type 'designed to only be used within your platform'. The mint itself has no transfer hook and opens accounts unfrozen, so that limit is not enforced on-chain. Takenos's terms for Bolivian users pay crypto withdrawals in USDT, not TAKO. Bridge reported $17.81 million of reserves against 17.79 million TAKO on December 27, 2026, about 92% of it in a Treasury category that includes money-market funds. Pharos found no independent {{term:attestation}}attestation{{/term}} of those reserves. On December 22, 2026 the permanent delegate, which can move or burn any holder's balance, passed from a two-of-three multisig to a single wallet. Pharos delisted TAKO on December 27, 2026, because a coin meant to stay inside one app falls outside its listing scope.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "lavausd-lava": {
     "title": "Bridge-issued Solana dollar built for Lava",
-    "text": "LavaUSD is a dollar stablecoin issued on Solana through Bridge to fund Lava accounts, payments, and stablecoin conversions. Bridge publishes live cash and Treasury reserve totals without naming cash banks, disclosing money-market fund splits, or providing an independent LavaUSD attestation. Its Token-2022 mint initializes new accounts without a transfer hook, permitting open-loop transfers, while keeping an active on-curve permanent delegate able to move or burn balances alongside a freeze authority that has executed on-chain account freezes. Pharos keeps LavaUSD outside live monitoring because no admitted price lane exists. Self-reported reserve buckets and active holder-freeze capabilities remain the core risks.",
-    "updatedAt": "2026-11-27",
+    "text": "LavaUSD is a dollar stablecoin issued on Solana through Bridge to fund Lava accounts, payments, and stablecoin conversions. Supply was 9,214,424.92 LavaUSD on December 27, 2026. Bridge publishes live cash and Treasury reserve totals without naming cash banks, disclosing money-market fund splits, or providing an independent LavaUSD attestation. Its general stablecoin terms offer redemption at one U.S. dollar, less applicable fees, only to holders accepted as Bridge users. The Token-2022 mint initializes new accounts without a transfer hook, permitting open-loop transfers. An active permanent delegate can move or burn balances, and the freeze authority has executed account freezes on-chain. On December 18 the OCC gave final conditional approval to Bridge National Trust Bank, and Stripe says new and existing stablecoin issuance will move there; neither source names LavaUSD. Pharos keeps LavaUSD outside live monitoring because no admitted price lane exists. Self-reported reserves and active holder controls remain the core risks.",
+    "updatedAt": "2026-12-27",
     "authoredBy": "ai",
-    "model": "gemini-4-neon",
-    "factsAsOf": "2026-11-27"
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-27"
   },
   "fusd-falcon": {
     "title": "Federally chartered bank dollar distributed with Falcon",
