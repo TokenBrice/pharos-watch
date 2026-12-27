@@ -41,14 +41,13 @@ vi.mock("../../lib/db-cache", () => ({
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import {
   evaluateReserveAdapterAlerts,
-  REDEMPTION_INFO_ADAPTERS,
   runReservePostSyncWatchdog,
   type ReserveAdapterAlertAttempt,
   type ReserveAdapterAlertState,
   type ReserveAdapterAlertEvaluation,
 } from "../reserve-post-sync-watchdog";
 import { SNAPSHOT_KEYS } from "../telegram/sources/telegram-alert-snapshots";
-import { CONFIGURED_COINS, SYNC_ORDERED_CONFIGURED_COINS } from "../sync-live-reserves-shared";
+import { CONFIGURED_COINS, REDEMPTION_INFO_ADAPTERS, SYNC_ORDERED_CONFIGURED_COINS } from "../sync-live-reserves-shared";
 import { setCache } from "../../lib/db-cache";
 
 const COIN = "iusd-infinifi";
