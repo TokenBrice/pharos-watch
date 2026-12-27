@@ -56,7 +56,8 @@ import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-regist
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
-import { runPreConsensusAmmProbes } from "./single-source-price-checks";
+import { midDivergenceBps } from "../../lib/price-divergence";
+import { runPreConsensusAmmProbes, USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS } from "./single-source-price-checks";
 import type { DlListQuote, NavTelemetryQuote, PreConsensusAmmQuote } from "../../lib/primary-price-collector";
 import { isFrozenAsset, isUsableGeckoId, type PeggedAsset } from "./enrich-prices-shared";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -72,7 +73,6 @@ const CRVUSD_PRICE_SELECTOR = "0xa035b1fe"; // price() — returns crvUSD price 
 const POLYGON_CHAINLINK_USDC_USD_FEED = "0xfE4A8cc5b5B2366C1B58Bea3858e81843581b2F7";
 const POLYGON_CHAINLINK_USDC_DECIMALS = 8;
 const ABI_ROUND_DATA_WORDS_RE = /^0x[0-9a-fA-F]{320}$/;
-const USDC_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS = 100;
 
 export type PrimaryDexRows = LoadedDexPrices["dexPriceRows"];
 export type PrimaryDexPriceSources = LoadedDexPrices["dexPriceSources"];
@@ -627,14 +627,13 @@ export async function collectPrimaryProviderQuotes(params: {
 
   let usdcAnchorVetoReason: string | null = null;
   if (bitstampUsdc && krakenUsdc) {
-    const midpoint = (bitstampUsdc.price + krakenUsdc.price) / 2;
-    const divergenceBps = (Math.abs(bitstampUsdc.price - krakenUsdc.price) / midpoint) * 10_000;
-    if (divergenceBps > USDC_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS) {
+    const divergenceBps = midDivergenceBps(bitstampUsdc.price, krakenUsdc.price);
+    if (divergenceBps > USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS) {
       usdcAnchorVetoReason = `usdc_anchor_venue_disagreement:${Math.round(divergenceBps)}bps`;
       logWorkerEventArgs(
         "handler",
         "warn",
-        `[primary-prices] Withholding USDC/USD anchor: Bitstamp ($${bitstampUsdc.price.toFixed(6)}) vs Kraken ($${krakenUsdc.price.toFixed(6)}) diverge by ${Math.round(divergenceBps)}bps (> ${USDC_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS}bps)`,
+        `[primary-prices] Withholding USDC/USD anchor: Bitstamp ($${bitstampUsdc.price.toFixed(6)}) vs Kraken ($${krakenUsdc.price.toFixed(6)}) diverge by ${Math.round(divergenceBps)}bps (> ${USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS}bps)`,
       );
       providerDiagnostics.push({
         source: "curve-onchain",
@@ -670,6 +669,14 @@ export async function collectPrimaryProviderQuotes(params: {
   const coinbaseAnchorVenueKeysBySymbol = new Map<string, readonly string[]>();
 
   if (coinbase) {
+    // Preserve a returned direct USDC/USD book for the Wave B veto. Only a
+    // registered product can supply a conversion or a primary vote.
+    const usdc = coinbase.prices.get("USDC");
+    const at = coinbase.observedAtBySymbol.get("USDC");
+    if (usdc != null && at != null && coinbase.quoteAssetBySymbol.get("USDC") === "USD" && coinbase.clockBySymbol.has("USDC")) {
+      quoteMaps.coinbasePrices.set("USDC", usdc);
+      quoteMaps.coinbaseObservedAtBySymbol.set("USDC", at);
+    }
     for (const { symbol, productId } of COINBASE_PRODUCTS) {
       const price = coinbase.prices.get(symbol);
       const quoteAsset = coinbase.quoteAssetBySymbol.get(symbol);
@@ -906,7 +913,8 @@ export async function collectPrimaryProviderQuotes(params: {
     const rejectionReasonCounts: Partial<Record<PricingProviderRejectionReason, number>> = {};
     for (const [reason, count] of [...Object.entries(rejects), ...Object.entries(summary.rejections ?? {})]) {
       const category = reason === "liquidity" ? "missing-liquidity" : reason === "usd-conversion" ? "missing-provider"
-        : reason === "quote-age" || reason === "target-age" ? "stale" : reason === "sell-depth" ? "price-rejected"
+        : reason === "quote-age" || reason === "target-age" ? "stale"
+        : reason === "sell-depth" || reason.endsWith("-venue-disagreement") ? "price-rejected"
         : reason in rejects ? "unsupported-quote" : "upstream-error";
       rejectionReasonCounts[category] = (rejectionReasonCounts[category] ?? 0) + count;
     }

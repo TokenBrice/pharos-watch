@@ -9,6 +9,7 @@ import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants
 import { isHardPricingTrustTier } from "@shared/lib/pricing-source-policy";
 import { REVIEWED_COINGECKO_KRAKEN_MIRRORS } from "@shared/lib/pricing-provider-config";
 import { pricesAgreeWithinBps } from "./price-divergence";
+import { POOL_CHALLENGE_MIN_TVL } from "./price-depeg-voting-policy";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "./dex-cron-constants";
 import { haveDisjointPriceInputs, type SourcePrice } from "./price-consensus";
 import { directUsdVenueKeys, resolveCurveAnchorVenueKey } from "./dex-liquidity-price-lineage";
@@ -30,7 +31,7 @@ export type PreConsensusAmmQuote = Omit<Extract<PriceCheck, { kind: "dex-executi
 
 function isFreshExecutableQuote(quote: PreConsensusAmmQuote, nowSec: number): boolean {
   return quote.executableDepthVerified === true && Number.isFinite(quote.price) && quote.price > 0 &&
-    quote.price === quote.priceUsd && Number.isFinite(quote.tvlUsd) && quote.tvlUsd >= DEX_PROTOCOL_SOURCE_MIN_TVL_USD &&
+    quote.price === quote.priceUsd && Number.isFinite(quote.tvlUsd) && quote.tvlUsd >= POOL_CHALLENGE_MIN_TVL &&
     quote.impactBps >= 0 && quote.impactBps <= DEX_MEASURED_MAX_COST_BPS &&
     quote.observedAt === Math.min(quote.blockTimestamp, quote.quoteObservedAt) &&
     Math.max(quote.blockTimestamp, quote.quoteObservedAt) <= nowSec && nowSec - quote.observedAt <= PRICE_PROBE_MAX_AGE_SEC &&
@@ -430,7 +431,7 @@ export function buildPrimarySourceCandidates(
 
   const dexCandidateTelemetry: PrimaryDexCandidateTelemetry[] = [];
   const promotedDexProtocolCandidates: SourcePrice[] = [];
-  // Hourly rows never inherit execution authority, even when they name the same pool.
+  // Check-only quotes below the voting floor must not displace an hourly lane.
   const coLegNowSec = nowSec ?? Math.floor(Date.now() / 1000);
   const executable = new Map<string, DexProtocolSourceQuote>();
   for (const quote of collected.preConsensusAmmQuotes ?? []) {

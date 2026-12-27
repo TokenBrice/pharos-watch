@@ -3,10 +3,9 @@ import { classifyPrimaryDepegTrust } from "@shared/lib/depeg-primary-trust";
 import { createAuthoritativeLivePriceOverrideStats } from "../../../lib/authoritative-price-sources";
 import { createEmptyPrimaryConsensusQuoteMaps } from "../enrich-prices-primary-provider-collection";
 import { buildPrimaryConsensusResults } from "../enrich-prices-primary-consensus";
-import { createValidationContextResolver } from "../pricing";
+import { applyConsensusResults, createValidationContextResolver } from "../pricing";
 import { runPostEnrichmentPricePipeline, type PostEnrichmentInput } from "../post-enrichment";
-import * as singleSourceChecksMod from "../single-source-price-checks";
-const { checkSingleSourcePrices } = singleSourceChecksMod;
+import * as checks from "../single-source-price-checks";
 import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
 import { loadPricingProbeTargets, publishDexShadowMeasuredTargetInventory, publishDexMeasuredTargetInventory } from "../../measured-execution/persistence";
 import * as probes from "../../measured-execution/price-probes";
@@ -425,17 +424,22 @@ describe("DEX refresh continuity", () => {
     expect(probes.reversePriceProbeTarget(target)).toBeNull();
     expect(probes.reversePriceProbeTarget(target, true)).toBeTruthy();
     const write = (at: number, targets = [target]) => publishDexShadowMeasuredTargetInventory({ db, capturedAt: at, targets });
-    await write(now);
     const next = makeV3Target({ capturedAt: now + 3600 });
-    await write(now + 3600, [next]);
     await publishDexMeasuredTargetInventory({ db, capturedAt: now + 3600, targets: [next] });
+    await seedCache("price:slipstream-targets:v1:active", "{");
+    expect(await loadPricingProbeTargets(db, now + 4200)).toMatchObject({
+      targets: [next], telemetry: { status: "ok", lanes: { active: "ok", shadow: "missing-generation" } },
+    });
+    await write(now);
+    expect((await loadPricingProbeTargets(db, now + 86401)).targets).toEqual([next]);
+    await write(now + 3600, [next]);
     for (const age of [86400, 86401]) {
       const rows = await loadPricingProbeTargets(db, now + age);
       expect(rows.targets).toEqual(age === 86400 ? [next, target] : [next]);
     }
   });
 
-  it("values pinned raw sells with the agreeing USD book, never voting, repricing or replaying checks", async () => {
+  it.each([99_999, 100_000])("checks pinned sells at $%i TVL and votes only from $100k", async retainedTvlUsd => {
     vi.useFakeTimers().setSystemTime(now * 1000);
     const asset = cg("usd0-usual", "USD0", now);
     const anchor = { ...cg("usdc-circle", "USDC", now), priceSource: "bitstamp+coingecko",
@@ -450,11 +454,11 @@ describe("DEX refresh continuity", () => {
     const tokenIn = { ...makeV3Target().tokenIn, address: "0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5" as const,
       trackedAssetId: asset.id, decimals: 18 };
     const tokenOut = { ...makeV3Target().tokenIn, address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" as const };
-    const route = makeV3Target({ stablecoinId: asset.id, tokenIn, tokenOut, poolTokenAddresses: [tokenIn.address, tokenOut.address], capturedAt: now });
+    const route = makeV3Target({ retainedTvlUsd, stablecoinId: asset.id, tokenIn, tokenOut, poolTokenAddresses: [tokenIn.address, tokenOut.address], capturedAt: now });
     const reverse = probes.reversePriceProbeTarget(route)!;
     expect(probes.reversePriceProbeTarget({ ...reverse, targetId: route.targetId })).toBeNull();
     await publishDexShadowMeasuredTargetInventory({ db, capturedAt: now, targets: [route] });
-    await publishDexMeasuredTargetInventory({ db, capturedAt: now, targets: [
+    const { generationId } = await publishDexMeasuredTargetInventory({ db, capturedAt: now, targets: [
       reverse,
       makeV3Target({ ...route, poolId: "ethereum:0x" + "4".repeat(40), feePips: 500, tokenIn: { ...tokenIn, decimals: 6 } }),
       makeV3Target({ ...route, feePips: 3000, capturedAt: now - 86401 }),
@@ -475,7 +479,7 @@ describe("DEX refresh continuity", () => {
     expect(classifyPrimaryDepegTrust(asset, now)).toBe("confirm_required");
     expect(JSON.stringify("priceCacheEntries" in result && result.priceCacheEntries)).not.toContain("uniswap");
     async function unchecked(expected: object) {
-      const summary = await checkSingleSourcePrices({
+      const summary = await checks.checkSingleSourcePrices({
         db, chainRpcs, assetsById: new Map(assets.map(row => [row.id, row])), primary: primaryPriceResults,
         syncStartSec: now, reviewedGaps: new Map(), contexts: createValidationContextResolver(),
       });
@@ -509,8 +513,8 @@ describe("DEX refresh continuity", () => {
     wave.krakenPrices.set("USDC", 1);
     wave.krakenObservedAtBySymbol.set("USDC", now - 2);
     wave.cgQuotes.set(asset.id, { price: .99, observedAt: now, observedAtMode: "upstream" });
-    const { quotes } = await singleSourceChecksMod.runPreConsensusAmmProbes(
-      { db, chainRpcs, syncStartSec: now }, [asset], wave, false);
+    const run = () => checks.runPreConsensusAmmProbes({ db, chainRpcs, syncStartSec: now }, [asset], wave, false);
+    const { quotes } = await run();
     wave.preConsensusAmmQuotesByCoinId = quotes;
     const resolve = (at: number) => {
       const results = new Map();
@@ -519,11 +523,27 @@ describe("DEX refresh continuity", () => {
         stats: { attempted: 0, high: 0, singleSource: 0, cgOnly: 0, low: 0 } });
       return results.get(asset.id);
     };
-    expect(resolve(now)).toMatchObject({ source: "coingecko+uniswap-v3-dex", confidence: "high",
+    const resultNow = resolve(now);
+    expect(resultNow).toMatchObject(retainedTvlUsd < 100_000 ? { source: "coingecko" } : {
+      source: "coingecko+uniswap-v3-dex", confidence: "high",
       upstreamKeysBySource: { "uniswap-v3-dex": [route.poolId, "venue:kraken"] } });
     expect(resolve(now + 299).source).toBe("coingecko");
-    await publishPrice(asset, now, { assets, primaryPriceResults, chainRpcs, preConsensusAmmQuotesByCoinId: quotes });
-    expect(serialized(asset)).toMatchObject({ priceChecks: [{ quoteSource: "kraken" }] });
+    const coin = { ...asset }, primary = new Map([[asset.id, resultNow]]);
+    applyConsensusResults({ assets: [coin], primaryPriceResults: primary, reason: "primary", syncStartSec: now,
+      validationContexts: createValidationContextResolver() });
+    await publishPrice(coin, now, { primaryPriceResults: primary, chainRpcs, preConsensusAmmQuotesByCoinId: quotes });
+    expect(serialized(coin)).toMatchObject({ priceSource: resultNow.source,
+      priceChecks: [{ kind: "dex-execution", quoteSource: "kraken",
+      poolKey: route.poolId, generationId, blockTimestamp: now - 1, quoteAssetId: anchor.id }] });
+    wave.bitstampPrices.set("USDT", 1);
+    wave.bitstampObservedAtBySymbol.set("USDT", now);
+    for (const symbol of ["USDC", "USDT"]) {
+      wave.coinbasePrices.set(symbol, .98);
+      wave.coinbaseObservedAtBySymbol.set(symbol, now);
+    }
+    expect((await run()).rejects).toMatchObject({
+      "usd-conversion": 1, "usdc-circle-venue-disagreement": 1, "usdt-tether-venue-disagreement": 1,
+    });
     expect(probe).toHaveBeenCalledTimes(6);
     await db.prepare("DELETE FROM dex_measured_execution_target_cohorts").run();
     await unchecked({ execution: { status: "read-error" } });
@@ -845,29 +865,31 @@ describe("exact-address coverage refresh", () => {
   it("preserves live share-rate contract quotes while expiring STT low-volume quotes across cutoff", async () => {
     vi.useFakeTimers();
     const cutoff = Date.UTC(2027, 0, 2) / 1000;
-    const svzchf = makePeggedAsset({ id: "svzchf-frankencoin", symbol: "svZCHF", pegType: "peggedCHF", navToken: true,
-      price: 1.19, priceSource: "defillama-contract", priceConfidence: "fallback", priceObservedAt: cutoff - 60, priceObservedAtMode: "upstream" });
-    const susdc = makePeggedAsset({ id: "susdc-spark", symbol: "spUSDC", pegType: "peggedUSD", navToken: true,
-      price: 1.04, priceSource: "defillama-contract", priceConfidence: "fallback", priceObservedAt: cutoff - 60, priceObservedAtMode: "upstream" });
-    const sttCached = makePeggedAsset({ id: "stt-silvertimes", symbol: "STT", pegType: "peggedSILVER", commodityOunces: 1,
-      price: 43, priceSource: "cached", priceConfidence: "fallback", agreeSources: ["coingecko-low-volume"], priceObservedAt: cutoff - 60 });
+    const observedAt = cutoff - 60, source = "coingecko-low-volume";
+    const nav = (id: string, symbol: string, price: number, pegType: string) => makePeggedAsset({
+      id, symbol, price, pegType, navToken: true, priceSource: "defillama-contract",
+      priceConfidence: "fallback", priceObservedAt: observedAt, priceObservedAtMode: "upstream",
+    });
+    const svzchf = nav("svzchf-frankencoin", "svZCHF", 1.19, "peggedCHF");
+    const susdc = nav("susdc-spark", "spUSDC", 1.04, "peggedUSD");
+    const silver = { id: "stt-silvertimes", symbol: "STT", pegType: "peggedSILVER", commodityOunces: 1 };
+    const stt = { ...silver, price: 43, priceConfidence: "fallback" as const, priceObservedAt: observedAt };
+    const sttCached = makePeggedAsset({ ...stt, priceSource: "cached", agreeSources: [source] });
     vi.setSystemTime(cutoff * 1_000);
-    await runPostEnrichmentPricePipeline({ assets: [svzchf, susdc, sttCached], db, syncStartSec: cutoff,
-      validationContexts: createValidationContextResolver(), authoritativeOverrides: new Map(),
-      authoritativeOverrideStats: createAuthoritativeLivePriceOverrideStats(), priceCache: new Map() }, "");
+    await publishPrice(svzchf, cutoff, { assets: [svzchf, susdc, sttCached] });
     expect([svzchf.price, susdc.price, sttCached.price]).toEqual([1.19, 1.04, null]);
-    await seedCache(PRICE_CORROBORATION_OBSERVATIONS_KEY, [{ id: "stt-silvertimes", source: "coingecko-low-volume",
-      price: 43, observedAt: cutoff - 60, observedAtMode: "upstream", collectedAt: cutoff - 10 }], cutoff - 10);
+    const quote = { source, price: 43, observedAt, observedAtMode: "upstream" as const };
+    await seedCache(PRICE_CORROBORATION_OBSERVATIONS_KEY, [{ ...quote, id: silver.id, collectedAt: cutoff - 10 }], cutoff - 10);
     const origPrepare = db.prepare.bind(db);
     vi.spyOn(db, "prepare").mockImplementation(((sql: string) => {
       if (sql.includes("cache")) vi.setSystemTime((cutoff + 1) * 1_000);
       return origPrepare(sql);
     }) as typeof db.prepare);
     vi.setSystemTime((cutoff - 1) * 1_000);
-    const sttMissing = makePeggedAsset({ id: "stt-silvertimes", symbol: "STT", pegType: "peggedSILVER", commodityOunces: 1, price: null });
+    const sttMissing = makePeggedAsset({ ...silver, price: null });
     const res = await publishPrice(sttMissing, cutoff - 1, {
       validationReferences: { rates: { peggedSILVER: 42.6 }, type: "fresh", updatedAt: cutoff - 60, updatedAtByPeg: { peggedSILVER: cutoff - 60 }, typeByPeg: { peggedSILVER: "fresh" } },
-      priceCache: new Map([["stt-silvertimes", { price: 43, updatedAt: cutoff - 60, source: "coingecko-low-volume", observedAt: cutoff - 60, observedAtMode: "upstream", agreeSources: ["coingecko-low-volume"] }]]),
+      priceCache: new Map([[silver.id, { ...quote, updatedAt: observedAt, agreeSources: [source] }]]),
     });
     expect(sttMissing.price).toBeNull();
     expect(res).toMatchObject({ priceObservationEffectiveness: { hourlyStagingStatus: "ok", publication: { policyRejected: 1 } } });
@@ -875,13 +897,13 @@ describe("exact-address coverage refresh", () => {
     vi.restoreAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime((cutoff - 1) * 1_000);
-    const sttCrossing = makePeggedAsset({ id: "stt-silvertimes", symbol: "STT", pegType: "peggedSILVER", commodityOunces: 1,
-      price: 43, priceSource: "coingecko-low-volume", priceConfidence: "fallback", priceObservedAt: cutoff - 60 });
-    vi.spyOn(singleSourceChecksMod, "checkSingleSourcePrices").mockImplementationOnce(async () => {
+    const sttCrossing = makePeggedAsset({ ...stt, priceSource: source });
+    const check = checks.checkSingleSourcePrices;
+    vi.spyOn(checks, "checkSingleSourcePrices").mockImplementationOnce(input => {
       vi.setSystemTime((cutoff + 1) * 1_000);
-      return { attempted: 0, checked: 0, agreeing: 0, disagreeing: 0, unavailable: 0, unsupported: 0, skipped: 0, byStatus: {}, byReason: {}, execution: { status: "ok", deadlineMs: 0, elapsedMs: 0 } } as never;
+      return check(input);
     });
-    await publishPrice(sttCrossing, cutoff - 1, { primaryPriceResults: new Map([["usdt-tether", mark({ price: 1, source: "coingecko" })]]) });
+    await publishPrice(sttCrossing, cutoff - 1, { primaryPriceResults: new Map([["usdt-tether", mark()]]) });
     expect(sttCrossing.price).toBeNull();
   });
 });

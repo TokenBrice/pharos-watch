@@ -39,7 +39,7 @@ import {
   DEX_MEASURED_QUOTE_SURFACE, DEX_MEASURED_TARGET_SURFACE, DEX_SHADOW_MEASURED_QUOTE_SURFACE,
   DEX_SHADOW_MEASURED_TARGET_SURFACE, hashMeasuredTargetIds, latestPublishedGeneration, markGenerationFailed,
   measuredGenerationId, parsePersistedJson, publishGenerationPointer, resolveMeasuredExecutionStorageFormat,
-  type MeasuredQuoteGenerationDependency, type MeasuredExecutionStorageFormat,
+  type MeasuredQuoteGenerationDependency, type MeasuredExecutionStorageFormat, type SurfaceGenerationRow,
 } from "./generation-store";
 export { buildDexMeasuredQuoteGenerationId, buildDexShadowMeasuredQuoteGenerationId } from "./generation-store";
 export { isOperationalDexMeasuredFailure, loadLatestPublishedDexMeasuredQuoteEvidence, materializeDexMeasuredQuoteProfile } from "./evidence-reader";
@@ -497,38 +497,50 @@ export async function loadPricingProbeTargets(
   const entries = new Map<string, CatalogEntry>();
   const generations: Partial<Record<EvmMeasuredPersistenceLane["activation"], string>> = {};
   let expired = 0;
-  const finish = (status: "ok" | "missing-generation" | "inventory-limit" | "read-error") => {
-    const rows = status === "ok" ? [...entries.values()] : [];
-    return {
-      targets: rows.map(row => row.target),
-      generationByTargetId: new Map(rows.map(row => [row.target.targetId, row.generationId])),
-      telemetry: { status, generations, expired },
-    };
-  };
-  try {
-    for (const lane of [DEX_PERSISTENCE, DEX_SHADOW_PERSISTENCE]) {
-      const inventory = await loadLatestPublishedEvmMeasuredTargets(lane, db, signal, {
+  type LaneStatus = "ok" | "missing-generation" | "expired" | "inventory-limit" | "read-error";
+  const loadLane = async (lane: EvmMeasuredPersistenceLane): Promise<LaneStatus> => {
+    let inventory;
+    try {
+      const generation = await latestPublishedGeneration(db, lane.targetSurface, signal);
+      if (!generation) return "missing-generation";
+      inventory = await readPublishedEvmMeasuredTargets(lane, db, generation, signal, {
         stablecoinIds, quoteAssetIds: new Set(["usdc-circle", "usdt-tether"]), nowSec, pricingCatalog: true,
       });
-      if (!inventory) return finish("missing-generation");
-      generations[lane.activation] = inventory.generationId;
-      const rotated = await readSlipstreamCatalog(db, lane, nowSec, signal);
-      for (const target of inventory.targets) {
-        const key = catalogKey(target);
-        rotated.delete(key);
-        if (!freshDescriptor(target, nowSec)) { expired++; continue; }
-        if (!entries.has(key)) entries.set(key, { target, generationId: inventory.generationId });
-      }
-      for (const [key, row] of rotated) {
-        if (!entries.has(key) && (stablecoinIds.has(row.target.stablecoinId) ||
-            stablecoinIds.has(row.target.tokenOut.trackedAssetId ?? ""))) entries.set(key, row);
-      }
+      if (!inventory) return "expired";
+    } catch (error) {
+      throwIfAborted(signal);
+      return error instanceof MeasuredTargetReadLimitError ? "inventory-limit" : "read-error";
     }
-    return finish("ok");
-  } catch (error) {
-    throwIfAborted(signal);
-    return finish(error instanceof MeasuredTargetReadLimitError ? "inventory-limit" : "read-error");
-  }
+    generations[lane.activation] = inventory.generationId;
+    let rotated;
+    try {
+      rotated = await readSlipstreamCatalog(db, lane, nowSec, signal);
+    } catch (error) {
+      throwIfAborted(signal);
+      logWorkerEventArgs("handler", "warn", `[pricing] ${lane.activation} Slipstream catalog unavailable`, error);
+    }
+    for (const target of inventory.targets) {
+      const key = catalogKey(target);
+      rotated?.delete(key);
+      if (!freshDescriptor(target, nowSec)) { expired++; continue; }
+      if (!entries.has(key)) entries.set(key, { target, generationId: inventory.generationId });
+    }
+    for (const [key, row] of rotated ?? []) {
+      if (!entries.has(key) && (stablecoinIds.has(row.target.stablecoinId) ||
+          stablecoinIds.has(row.target.tokenOut.trackedAssetId ?? ""))) entries.set(key, row);
+    }
+    return "ok";
+  };
+  // Serial reads keep active precedence for duplicate pools and bound D1 pressure.
+  const lanes = { active: await loadLane(DEX_PERSISTENCE), shadow: await loadLane(DEX_SHADOW_PERSISTENCE) };
+  const outcomes = Object.values(lanes);
+  const status = (["ok", "read-error", "inventory-limit"] as const).find(value => outcomes.includes(value)) ?? "missing-generation";
+  const rows = [...entries.values()];
+  return {
+    targets: rows.map(row => row.target),
+    generationByTargetId: new Map(rows.map(row => [row.target.targetId, row.generationId])),
+    telemetry: { status, lanes, generations, expired } as const,
+  };
 }
 
 export async function publishDexShadowMeasuredTargetInventory(input: {
@@ -719,14 +731,30 @@ async function publishEvmMeasuredTargetInventory(
   return { generationId: id, rowCount: targets.length };
 }
 
+interface PriceTargetFilter {
+  stablecoinIds: ReadonlySet<string>;
+  quoteAssetIds: ReadonlySet<string>;
+  nowSec: number;
+  pricingCatalog?: boolean;
+}
+
 async function loadLatestPublishedEvmMeasuredTargets(
   config: EvmMeasuredPersistenceLane,
   db: D1Database,
   signal?: AbortSignal,
-  price?: { stablecoinIds: ReadonlySet<string>; quoteAssetIds: ReadonlySet<string>; nowSec: number; pricingCatalog?: boolean },
+  price?: PriceTargetFilter,
 ): Promise<PublishedDexMeasuredTargets | null> {
   const generation = await latestPublishedGeneration(db, config.targetSurface, signal);
-  if (!generation) return null;
+  return generation ? readPublishedEvmMeasuredTargets(config, db, generation, signal, price) : null;
+}
+
+async function readPublishedEvmMeasuredTargets(
+  config: EvmMeasuredPersistenceLane,
+  db: D1Database,
+  generation: SurfaceGenerationRow,
+  signal?: AbortSignal,
+  price?: PriceTargetFilter,
+): Promise<PublishedDexMeasuredTargets | null> {
   resolveMeasuredExecutionStorageFormat(
     generation,
     `${config.label} measured target generation ${generation.generation_id}`,

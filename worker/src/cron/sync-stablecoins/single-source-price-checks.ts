@@ -52,6 +52,7 @@ interface Inputs {
 const PROBE_BUDGET_MS = 10_000;
 const PUBLICATION_RESERVE_MS = 60_000;
 const MAX_ROUTES = 120;
+export const USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS = 100;
 // Leave room for endpoint failover in addition to the closing reads.
 const MAX_RPC_REQUESTS = 80;
 const EXECUTION_SOURCES = new Map<string, ExecutionCheck["source"]>([
@@ -236,7 +237,7 @@ async function collectExecutionChecks(
       return { status: inventory.telemetry.status === "missing-generation" ? "no-fresh-targets" : inventory.telemetry.status };
     }
     if (inventory.telemetry.expired) reject("target-age", inventory.telemetry.expired);
-    summary.generationId = inventory.telemetry.generations.active;
+    summary.generationId = inventory.telemetry.generations.active ?? inventory.telemetry.generations.shadow;
     const plan = planRoutes(inventory, eligible, marks, Math.floor(Date.now() / 1000), reject);
     summary.selected = plan.selected.length;
     summary.deferred = plan.deferred;
@@ -318,21 +319,29 @@ export async function runPreConsensusAmmProbes(
     }
     if (depth <= 2) eligible.set(asset.id, { depth, claimed });
   }
+  const rejects: Record<string, number> = {};
   const marks = new Map<QuoteAssetId, Conversion[]>();
   const nowSec = Math.floor(Date.now() / 1000);
   for (const [id, symbol] of [["usdc-circle", "USDC"], ["usdt-tether", "USDT"]] as const) {
     if (vetoUsdc && symbol === "USDC") continue;
-    const rows: Conversion[] = [];
+    const fresh: Conversion[] = [];
     for (const [source, prices, times] of books) {
       const price = prices.get(symbol), at = times.get(symbol);
-      if (price && Number.isFinite(price) && price > 0 && at && directUsdVenueKeys(source, symbol, id)?.length === 1 &&
+      if (price && Number.isFinite(price) && price > 0 && at &&
           validatePricingSourceFreshness({ source, observedAt: at, observedAtMode: "upstream", nowSec,
-            maxFutureSkewSec: 0, maxAgeSec: PRICE_PROBE_MAX_AGE_SEC }).accepted) rows.push({ source, price, at });
+            maxFutureSkewSec: 0, maxAgeSec: PRICE_PROBE_MAX_AGE_SEC }).accepted) fresh.push({ source, price, at });
     }
+    // Any fresh book can veto, even if its venue is unavailable for conversion
+    // or already claimed by the asset. The extremes bound all pairwise spreads.
+    const prices = fresh.map(mark => mark.price);
+    if (prices.length > 1 && midDivergenceBps(Math.min(...prices), Math.max(...prices)) > USD_ANCHOR_CROSS_VENUE_MAX_DIVERGENCE_BPS) {
+      rejects[id + "-venue-disagreement"] = 1;
+      continue;
+    }
+    const rows = fresh.filter(mark => directUsdVenueKeys(mark.source, symbol, id)?.length === 1);
     if (rows.length) marks.set(id, rows);
   }
   const quotes = new Map<string, PreConsensusAmmQuote[]>();
-  const rejects: Record<string, number> = {};
   const summary = await collectExecutionChecks(input, eligible, marks,
     (reason, count = 1) => { rejects[reason] = (rejects[reason] ?? 0) + count; }, quotes);
   return { quotes, summary, rejects };
@@ -391,7 +400,20 @@ export async function checkSingleSourcePrices(input: Inputs) {
   const direct = new Map<string, PreConsensusAmmQuote[]>();
   const remaining = new Map<string, ProbeCandidate>();
   const addQuote = (asset: Incumbent, quote: PreConsensusAmmQuote) => {
-    if (asset.consensusSources?.includes(quote.source) || quote.upstreamKeys.some(key => claimedInputs(asset, input).has(key))) {
+    if (!Number.isFinite(quote.tvlUsd) || quote.tvlUsd < DEX_PROTOCOL_SOURCE_MIN_TVL_USD) {
+      reject("liquidity");
+      return;
+    }
+    // Keep the actual execution receipt for a selected leg. A different
+    // observation of the same source, pool or conversion is still ineligible.
+    const result = input.primary.get(asset.id);
+    const keys = result?.upstreamKeysBySource?.[quote.source];
+    const selected = asset.agreeSources?.includes(quote.source) &&
+      result?.allPrices?.[quote.source] === quote.priceUsd &&
+      result.observedAtBySource?.[quote.source] === quote.observedAt &&
+      result.observedAtModeBySource?.[quote.source] === "upstream" &&
+      keys?.length === 2 && keys.includes(quote.poolKey) && keys.includes("venue:" + quote.quoteSource);
+    if (!selected && (asset.consensusSources?.includes(quote.source) || quote.upstreamKeys.some(key => claimedInputs(asset, input).has(key)))) {
       reject("shared-input");
       return;
     }
