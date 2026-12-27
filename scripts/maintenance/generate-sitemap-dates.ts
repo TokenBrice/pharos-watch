@@ -34,6 +34,7 @@ import {
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
 import { BLOG_POSTS } from "../../src/data/blog";
 import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "../../src/lib/compare-pairs";
+import { FREEZEWATCH_SUBHUB_ROUTES } from "../../src/lib/freezewatch-subhub-routes";
 import { CHAIN_CONTRACT_TABLE_PILOTS, COMPARISON_EVIDENCE_PILOT_SLUGS } from "../../src/lib/presentation-pilots.mjs";
 import { getMechanismExplainerPath } from "../../shared/lib/classification";
 import { MECHANISM_ARCHETYPE_VALUES } from "../../shared/types/stablecoin-taxonomy";
@@ -519,11 +520,9 @@ function addFreezeWatchDates(
 ): void {
   const entryById = new Map(entries.map((entry) => [entry.id, entry]));
   const subhubShared = latestIso(...FREEZEWATCH_SUBHUB_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
-  // `FREEZEWATCH_SUBHUBS`, spelled out: that module reads the generated client
-  // registry, and this phase-0 generator must not depend on it.
-  for (const [coinId, slug] of [["usdt-tether", "usdt"], ["usdc-circle", "usdc"], ["paxg-paxos", "paxg"]] as const) {
-    const entry = entryById.get(coinId);
-    dates[`/freezewatch/${slug}/`] = latestIso(
+  for (const { id, href } of FREEZEWATCH_SUBHUB_ROUTES) {
+    const entry = entryById.get(id);
+    dates[href] = latestIso(
       subhubShared,
       ...(entry ? displayedCoinSources(entry) : []).map((file) => getLastModified(join(REPO_ROOT, file))),
     );

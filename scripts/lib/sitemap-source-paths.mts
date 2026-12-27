@@ -111,6 +111,8 @@ export const GIT_DATE_SCAN_PATHS = Object.values(SOURCE_ROOTS).map((source) => s
 
 export const SITEMAP_COMMIT_DERIVED_SOURCE_PATHS: string[] = [
   ...Object.values(SOURCE_ROOTS).map((source) => source.recursive ? `${source.path}/**` : source.path),
+  // Route selection changes the inventory without dating the underlying content.
+  "src/lib/freezewatch-subhub-routes.ts",
   // Profile-wide revisions are explicit, rather than commit-derived.
   "scripts/lib/sitemap-detail-dates.ts",
 ];

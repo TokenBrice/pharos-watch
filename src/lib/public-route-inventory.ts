@@ -13,6 +13,7 @@ import { getIndexableEntityIds } from "@/lib/entities/entity-indexing";
 import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "@/lib/compare-links";
 import { INDEXABLE_DEPEG_EVENT_ENTRIES } from "@/lib/depeg-event-page-data";
 import { INDEXABLE_DIGEST_ENTRIES } from "@/lib/digest-registry";
+import { FREEZEWATCH_SUBHUB_ROUTES } from "@/lib/freezewatch-subhub-routes";
 import { PEG_HUB_PEGS, PEG_HUB_SLUGS } from "@/lib/peg-landing";
 import { ALL_STABLECOIN_TAXONOMY_PAGES } from "@/lib/stablecoin-taxonomy";
 import { buildStablecoinUrl } from "@shared/lib/urls";
@@ -26,9 +27,7 @@ export const PUBLIC_PRIMARY_ROUTES = [
   ["/coverage/", "weekly", 0.6],
   ["/alt-pegs/", "daily", 0.7],
   ["/freezewatch/", "daily", 0.85],
-  ["/freezewatch/usdt/", "daily", 0.7],
-  ["/freezewatch/usdc/", "daily", 0.7],
-  ["/freezewatch/paxg/", "daily", 0.7],
+  ...FREEZEWATCH_SUBHUB_ROUTES.map(({ href }) => [href, "daily", 0.7] as const),
   ["/depeg/", "daily", 0.8],
   ["/cemetery/", "monthly", 0.7],
   ["/compare/", "weekly", 0.7],

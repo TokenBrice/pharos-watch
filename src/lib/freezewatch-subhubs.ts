@@ -1,6 +1,5 @@
 import {
   BLACKLIST_CONTRACT_SPECS,
-  BLACKLIST_TRACKED_STABLECOIN_ID_LIST,
   type BlacklistEventFamilyId,
 } from "@shared/lib/blacklist-contract-specs";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
@@ -12,12 +11,7 @@ import type { BlacklistEventType } from "@shared/types/blacklist";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { FaqItem } from "@/lib/faq";
-
-const CURATED_SUBHUBS = [
-  ["usdt-tether", "usdt"],
-  ["usdc-circle", "usdc"],
-  ["paxg-paxos", "paxg"],
-] as const;
+import { FREEZEWATCH_SUBHUB_ROUTES } from "@/lib/freezewatch-subhub-routes";
 
 const FREEZE_RELEASE_WIPE = ["blacklist", "unblacklist", "destroy"] as const;
 const EVENTS_BY_FAMILY: Partial<Record<BlacklistEventFamilyId, readonly BlacklistEventType[]>> = {
@@ -28,12 +22,11 @@ const EVENTS_BY_FAMILY: Partial<Record<BlacklistEventFamilyId, readonly Blacklis
   paxg: FREEZE_RELEASE_WIPE,
 };
 
-export const FREEZEWATCH_SUBHUBS = CURATED_SUBHUBS.flatMap(([id, slug]) => {
-  if (!BLACKLIST_TRACKED_STABLECOIN_ID_LIST.includes(id)) return [];
+export const FREEZEWATCH_SUBHUBS = FREEZEWATCH_SUBHUB_ROUTES.map((route) => {
+  const { id } = route;
   const coin = TRACKED_META_BY_ID.get(id);
   const specs = BLACKLIST_CONTRACT_SPECS.filter((spec) => spec.stablecoinId === id);
-  const symbol = specs[0]?.stablecoin;
-  if (!coin || !symbol) throw new Error(`Missing FreezeWatch registry entry for ${id}`);
+  if (!coin) throw new Error(`Missing FreezeWatch registry entry for ${id}`);
 
   const contracts = specs.map((spec) => {
     const resolved = resolveTrackedContractConfigCore(coin, spec.chainId, {
@@ -52,7 +45,7 @@ export const FREEZEWATCH_SUBHUBS = CURATED_SUBHUBS.flatMap(([id, slug]) => {
     };
   });
 
-  return [{ id, slug, href: `/freezewatch/${slug}/` as const, symbol, coin, contracts }];
+  return { ...route, coin, contracts };
 });
 
 export type FreezeWatchSubhubSlug = (typeof FREEZEWATCH_SUBHUBS)[number]["slug"];

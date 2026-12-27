@@ -60,7 +60,7 @@ export function buildCemeteryDatasetJsonLd() {
     license: PHAROS_DATA_LICENSE_URL,
     isAccessibleForFree: true,
     includedInDataCatalog: buildPharosDataCatalogReference(),
-    sameAs: cemeteryDataset.jsonUrl,
+    sameAs: cemeteryDataset.canonicalUrl,
     ...(cemeteryDataset.updatedAt ? { dateModified: cemeteryDataset.updatedAt } : {}),
     ...(cemeteryTemporalCoverage ? { temporalCoverage: cemeteryTemporalCoverage } : {}),
     keywords: [
